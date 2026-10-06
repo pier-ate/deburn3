@@ -118,7 +118,7 @@ void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
     g_sink[17] = (int)this + x;
 }
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
-void C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
+bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -134,6 +134,7 @@ void C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     g_sink[22] = x + y + mode;
     g_sink[23] = mode + x;
     g_sink[24] = mode + y;
+    return true;
 }
 // 0xD6160: index=EAX, mode=ECX; returns the text.
 const unsigned short *ModeTextOn(int index, int mode)

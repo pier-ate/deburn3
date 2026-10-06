@@ -2,6 +2,7 @@
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_FREEROOT
+#define FE_ALLOC
 #include "widget_standins.h"
 
 void C_vt_003AB570::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
@@ -30,6 +31,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CFeWidget *w = &g_widget;
     w->Release();
     g_widget.BuildMilestoneTexts();
+    g_modeOut[0] = (const unsigned short *)(int)g_widget.Func_D6320(g_modeArg[0], g_modeArg[1], g_modeArg[0], g_modeArg[1]);
     g_modeOut[0] = ModeTextOn(g_modeArg[0], g_modeArg[1]);
     g_modeOut[1] = ModeTextOff(g_modeArg[0], g_modeArg[1], &g_widget);
 }

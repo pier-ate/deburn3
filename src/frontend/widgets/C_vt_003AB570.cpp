@@ -12,6 +12,9 @@
 #include "cg1/wstring.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include <stdio.h>
+#include <float.h>
+#include "hud/hudwidget.h"
+#include "frontend/feicons.h"
 extern const unsigned g_milestoneNeed[10];      // 0x0039DE4C total needed per milestone
 extern const int g_messageTextIds[];      // 0x0039E978 (hud/letterboxwidget.h)
 
@@ -105,3 +108,50 @@ void C_vt_003AB570::Release()
 extern float g_feBlendScale;
 float g_feBlendScale;                                    // 0x00571718
 // ==== end datadefs ====
+
+extern float g_fe_571538, g_fe_571518, g_fe_5714dc, g_fe_5714b4;    // 0x00571538.. (layout anchors)
+extern float g_fe_5714a0, g_fe_5714c0;                              // 0x005714A0, 0x005714C0 (text position)
+
+// FUNCTION: 0x000d6320 (NONMATCHING first draft: ours keeps this in ESI (game: EAX copied to ESI), uses a 0x4c frame (game 0x38) and builds the CVec2 arithmetic through more spills; icon/text/colour constants, call order and callee arguments agree; tried: none beyond the first draft; the callee stand-ins are in harness/frontend/widgets/C_vt_003AB570.d6320.cpp)
+// Builds the milestone icon (kind `mode`, id `index`) next to its anchor: allocates the sprite,
+// optionally puts the prompt text on it (when the 0x0C sprite exists) and scales/offsets the icon
+// by kind (1: x1.3, 2: x0.8 + (20, 70)).
+bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
+{
+    BuildMilestoneTexts();
+    m_active = true;
+    m_0B = false;
+    int tex = g_feTextureId;
+    CVec2 pos;
+    if (a == 0)
+        pos = CVec2(g_fe_571538, g_fe_571518);
+    else
+        pos = CVec2(g_fe_5714dc, g_fe_5714b4);
+    int *icon = (int *)GetFeIcon(index, mode);
+    CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
+    m_10 = g_feTexDict.Alloc(m_layer, tex);
+    if (m_0c) {
+        CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
+        CVec2 textPivot(0.5f, 0.5f);
+        CVec4 textColour;
+        textColour.x = textColour.y = textColour.z = 0.9f;
+        textColour.w = 1.0f;
+        ((CHudSprite *)m_0c)->SetPromptText(g_font, 0, &textPos, &textPivot, &textColour, 1, 0, 0,
+                                            38.0f, 0, FLT_MAX);
+    }
+    if (mode == 1)
+        size = size * 1.3f;
+    else if (mode == 2)
+        size = size * 0.8f + CVec2(20.0f, 70.0f);
+    CVec2 anchor = pos - size * 0.5f;
+    CVec2 pivot(0.0f, 0.0f);
+    CVec4 colour;
+    if (c) {
+        colour.x = colour.y = colour.z = 0.15f;
+        colour.w = 0.92f;
+    } else {
+        colour.x = colour.y = colour.z = colour.w = 1.0f;
+    }
+    m_10->SetupIcon(&anchor, &pivot, &size, index, mode, &colour, false);
+    return true;
+}

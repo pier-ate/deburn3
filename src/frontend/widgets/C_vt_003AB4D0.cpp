@@ -737,3 +737,63 @@ void C_vt_003AB4D0::Func_E1CA0(float dt)
     (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, f, count, list);
     *(bool *)((char *)this + 0x290) = false;
 }
+
+// FeFree (CFeTexDict::FreeInline) forced inline: five expansions in one function exceed the plain
+// inline limit.
+static __forceinline void FreeBlock(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000df6e0 (NONMATCHING structure/regs match through the free blocks; the two spilled layer sums (+2 -> ebp-4, +10 -> ebp-0xc) are emitted in the other order (+10 first) and the reload of +2 lands before the first list store; tried: spilled locals declared top/first-use, swapped declaration order, own forced-inline FreeBlock copy)
+// Hands the picker's sprite blocks back to their heap layers (m_layer .. +3, +10) and parks it at
+// the current layout point.
+void C_vt_003AB4D0::Func_DF6E0()
+{
+    int layer = m_layer;
+    int layer2 = layer + 2;
+    int layer10 = layer + 10;
+    if (Raw<void *>(0x204)) {
+        g_feHeapLayers[layer].mode = 0;
+        FreeBlock(Raw<void *>(0x204), layer);
+        Raw<void *>(0x204) = 0;
+    }
+    if (Raw<void *>(0x208)) {
+        g_feHeapLayers[layer + 1].mode = 0;
+        FreeBlock(Raw<void *>(0x208), layer + 1);
+        Raw<void *>(0x208) = 0;
+    }
+    if (Raw<void *>(0x20C)) {
+        g_feHeapLayers[layer2].mode = 0;
+        FreeBlock(Raw<void *>(0x20C), layer2);
+        Raw<void *>(0x20C) = 0;
+    }
+    if (Raw<void *>(0x210)) {
+        g_feHeapLayers[layer + 3].mode = 0;
+        FreeBlock(Raw<void *>(0x210), layer + 3);
+        Raw<void *>(0x210) = 0;
+    }
+    if (Raw<void *>(0x218)) {
+        FreeBlock(Raw<void *>(0x218), layer10);
+        Raw<void *>(0x218) = 0;
+    }
+    int idx = LayoutBase(m_region) + m_pos;
+    CVec2 pt((float)g_layoutPoints[idx].x, (float)g_layoutPoints[idx].y);
+    Raw<CVec2>(0x28) = pt;
+    Raw<char>(0x8E4) = 2;
+    Raw<float>(0x704) = 0.0f;
+    Raw<float>(0x9B0) = 0.0f;
+}

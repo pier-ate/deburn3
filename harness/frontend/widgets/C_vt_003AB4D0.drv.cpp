@@ -20,6 +20,8 @@
 
 SProfileRecord *g_profile;
 CFeTexDict g_feTexDict;
+CFeHeapLayer *g_feHeapLayers;
+void *volatile g_drvEscapeLayers = &g_feHeapLayers;
 char       g_feCameraTarget[16];
 CVec4      g_feColourFade, g_feColourOn, g_feColourOff;
 float      g_feBlendScale;
@@ -276,6 +278,12 @@ static __declspec(noinline) void CallE0250(float t)
     g_psink[3] = &al;
     g_picker.Func_E0250(t);
 }
+static __declspec(noinline) void CallDF6E0()
+{
+    CVec2 al(1.0f, 2.0f);
+    g_psink[3] = &al;
+    g_picker.Func_DF6E0();
+}
 static __declspec(noinline) void CallE0CA0()
 {
     CVec4 al;
@@ -309,6 +317,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0080(t);
     CallE0250(t);
     CallE0CA0();
+    CallDF6E0();
     return r;
 }
 

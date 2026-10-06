@@ -49,6 +49,7 @@ public:
     void  Func_E09F0();                 // 0xE09F0 (this on the stack, ret 4; not decompiled; p258_fe)
     void  Func_DF960();                 // 0xDF960 (this EAX; not decompiled; p258_fe)         // 0xE0080 (this ESI, dt XMM0; p258_fe)
     void  Func_E0250(float dt);         // 0xE0250 (this on the stack, dt XMM0, ret 4; p288_fron: reveal timer update, slides the two slots to the event's track point)
+    void  Func_DF6E0();                 // 0xDF6E0 (this ECX; p370_fron: frees the sprite blocks, parks the picker at the layout point)
     void  Func_E0740();                 // 0xE0740 (this EBX; not decompiled; p288_fron)
     void  Func_DC3E0();                 // 0xDC3E0 (this EDI; not decompiled; p288_fron)
     void  Func_E0CA0();                 // 0xE0CA0 (this EAX; p288_fron: sets up the picker's scale/offset for the current layout box)

@@ -4947,3 +4947,11 @@ address,name,kind,convention,confidence,source,notes
 0x00405E90,s_errPos,data,-,medium,p369_fron,CVec2(0,168) Func_B3E70 text box position (pivot 0x405E98, size 0x405EA0, anchor 0x405EA8)
 0x004A30F0,g_fe_4A30F0,data,-,medium,p369_fron,CVec2 (0,0) pivot used by Func_B3E70 SetupPanelEx
 0x0056BD78,g_fe_56BD78,data,-,medium,p369_fron,float text scale of the goal list cells (Func_82010)
+0x000DF6E0,C_vt_003AB4D0::Func_DF6E0,function,thiscall(this=ECX),medium,p370_fron,frees the picker sprite blocks and parks it at the layout point
+0x00099B90,COnlineScreen3ABECC::Func_99B90,function,custom(this=EAX),medium,p370_fron,option list input: accept/back/up/down/left-right
+0x00571538,g_fe_571538,data,float,low,p370_fron,D6320 anchor x (a==0)
+0x00571518,g_fe_571518,data,float,low,p370_fron,D6320 anchor y (a==0)
+0x005714DC,g_fe_5714dc,data,float,low,p370_fron,D6320 anchor x (a!=0)
+0x005714B4,g_fe_5714b4,data,float,low,p370_fron,D6320 anchor y (a!=0)
+0x005714A0,g_fe_5714a0,data,float,low,p370_fron,D6320 prompt text pos x
+0x005714C0,g_fe_5714c0,data,float,low,p370_fron,D6320 prompt text pos y

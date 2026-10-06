@@ -197,3 +197,42 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     }
     return id;
 }
+
+// FUNCTION: 0x00099b90 (NONMATCHING block structure matches; accept path differs in register choice for the pair copy (idx EDX/a ECX/b EDX vs ours EAX/EDX/EAX), hoisted g_fe_557838 load position and a call-this reg of 9A3A0 stub; tried: SetPair helper, split loads, per-group helpers, local sink pointer, m_14 store order)
+// Option list input (mode 0): accept stores the choice into the output block and fades out, back
+// leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
+void COnlineScreen3ABECC::Func_99B90()
+{
+    if (g_race.input.MenuAccept(0)) {
+        int mode = m_mode;
+        if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
+            m_701 = m_6e8 == 0;
+            m_702 = m_6ec == 0;
+            m_sink->m_14 = mode;
+            m_sink->SetPair(m_pairs[m_6ec].a, m_pairs[m_6ec].b);
+            m_sink->OrHi(m_6f0);
+            m_sink->OrMid(m_optionIds[m_6f4]);
+            COptionSink *s = m_sink;
+            s->b18[3] = 0;
+            s->m_18 |= (unsigned char)g_language << 24;
+            OnlineScreenAccept();
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        OnlineScreenBack(3);
+        return;
+    }
+    if (!(m_disabled && m_mode >= 0 && m_mode <= m_maxDisabled && m_disabled[m_mode])) {
+        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+            m_list.pos--;
+            return;
+        }
+        if (g_race.input.MenuDown(0) && m_list.Next())
+            return;
+    }
+    if (ItemLocked(m_list.pos))
+        return;
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+        Func_9A3A0();
+}
