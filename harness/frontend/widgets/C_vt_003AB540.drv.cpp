@@ -62,6 +62,27 @@ void C_vt_003AB540::Func_C1BD0(int mode)
     g_c1bdClob();
 }
 
+#include "common/align.h"
+#include "core/conv.h"
+#include "cg1/unicode.h"
+static void (*volatile g_clob540)();
+static void *volatile g_esc540[4];
+// 0x1C4A60 (sprite=ESI, 8-aligned frame), 0x1B2C60 Utf8ToUnicode (dst=EAX, src=EDX, size on the stack).
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_clob540(); spr->m_28 = 0; g_clob540(); spr->m_2C = 0; }
+static void __fastcall U8Sink540(int a, const char *src) { g_wrapSink540[2] += *src + a; }
+void *volatile g_u8Pin540 = (void *)&U8Sink540;
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_esc540[0] = dst;
+    U8Sink540(1, src);
+    g_clob540();
+    g_wrapSink540[2] += size;
+}
+extern "C" __declspec(dllexport) void HarnessEntry3(C_vt_003AB540 *w, const unsigned short *text, const char *tag)
+{
+    w->Func_C1ED0(text, tag);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
     w->Release();

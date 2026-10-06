@@ -306,6 +306,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     C_vt_003AB4D0 *p = &g_picker;
     r += p->IndexOfId(i);
     p->RefreshStatus();
+    r += p->Func_D80E0(p->m_region, i);
     r += p->MovePrev();
     r += p->MoveNext();
     FeSetPairAlpha(&g_pair, t);

@@ -5003,3 +5003,5 @@ address,name,kind,convention,confidence,source,notes
 0x0007D8B0,FeProfileMenuSetup,func,edi=mode esi=screen,likely,,p383_fron callee of 0x7DBD0 (switch on mode 0..15; clobbers ebp); not decompiled
 0x0008D020,C_vt_003ABF1C::Func_8D020,func,this on stack ret 4,confirmed,src/frontend/screens/C_vt_003ABF1C.cpp,p383_fron MATCH
 0x000EA640,C_vt_003AB520::Release,func,thiscall slot 1,likely,src/frontend/widgets/widgets_007.cpp,p383_fron NONMATCHING last inline FeFree
+0x000D80E0,C_vt_003AB4D0::Func_D80E0,function,thiscall_stack_this_ret0xC,medium,p384_fron,lists region entries on the slot's course (events or vehicles) and counts unlocked/won/reward; returns unlocked count; caller 0xD8530
+0x000C1ED0,C_vt_003AB540::Func_C1ED0,function,thiscall_edx_text_stack_this_tag_ret8,medium,p384_fron,appends wrapped text line to the 10-row log scrolling rows up; tag + colon in short column

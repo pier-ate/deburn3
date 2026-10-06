@@ -37,7 +37,13 @@ SProfileRecord *g_profile;
 float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
 struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
-void DrawFeRowText(CFeSpriteDef *spr, void *ctx) { g_feSink[9] = (int)spr; }
+#include "frontend/fesprite.h"
+void DrawFeRowText(CFeSpriteDef *spr, void *ctx);
+extern void *volatile g_rowSink[4];
+void *volatile g_rowSink[4];
+static void (*volatile g_rowFp)();
+void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { CONV_STACK(spr); CONV_STACK(ctx); CVec2 a(spr->pos.x, 0); g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[2] = ctx; g_rowFp(); }
+void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { CONV_STACK(spr); CONV_STACK(ctx); CVec4 a; a.x = spr->pos.x; g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[3] = ctx; g_rowFp(); }
 CTexture *g_feIconTextures[8];
 int g_feIconFlags[8];
 float g_fe_571A24;
@@ -193,4 +199,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     CallerSwap(type, flag);
     ProviderE6B70();
     CallRelease();
+    CFeSpriteDef *rs = (CFeSpriteDef *)g_rowSink[0];
+    DrawFeRowText(rs, g_rowSink[1]);
 }

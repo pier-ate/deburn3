@@ -22,6 +22,7 @@
 #include "game/eventrequest.h"
 #include "assets/vehicledb.h"
 #include "assets/events.h"
+#include "frontend/randomunlock.h"   // IsLocked
 #include <string.h>
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
@@ -134,6 +135,113 @@ float FeBlend(float t, int step)
     float hi = lo + 0.3f;
     float c = ClampF(t, lo, hi);
     return (c - lo) * g_feBlendScale;
+}
+
+// FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded: the game inlines both here.
+static __forceinline int TrackRegionOf(CgsID track)
+{
+    int index = -1;
+    for (int t = 0; t < kNumTrackVariants; t++) {
+        if (g_trackVariants[t] == track) {
+            index = t;
+            break;
+        }
+    }
+    char name[16];
+    CgsIDToString(g_trackVariants[index], name);
+    switch (name[0]) {
+    case 'A':
+        return REGION_A;
+    case 'E':
+        return REGION_E;
+    }
+    return name[0] == 'U' ? REGION_U : REGION_OTHER;
+}
+bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
+CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
+
+// FUNCTION: 0x000d80e0 ?Func_D80E0@C_vt_003AB4D0@@QAEHHH@Z (NONMATCHING control flow, both loops, calls and the stack-arg convention (ret 0xC, this on the stack) are right; homes differ: game has slot=EBP, i=ESI, frame 0x14 with the profile pointer and the unlocked counter kept in the dead `this`/`slot` argument slots, ours slot=ESI, i=EBP, frame 0x28 with own spill slots; tried: raw-offset accessors, local profile pointer, inline FindTrackIndex/GetTrackRegion helpers)
+// Fills the slot's list with the region's entries (events when the slot's course is one of the
+// region's first courses, vehicles otherwise) that run on the slot's course, counting how many of
+// them are unlocked, won (+0x7FC) and carry a reward (+0x86C). Returns the unlocked count.
+int C_vt_003AB4D0::Func_D80E0(int region, int slot)
+{
+    CONV_STACK_THIS();
+    signed char *profile = (signed char *)g_profile;
+    Raw<int>(0x7FC + slot * 4) = 0;
+    Raw<int>(0x71C + slot * 4) = 0;
+    Raw<int>(0x86C + slot * 4) = 0;
+    Raw<int>(0x78C + slot * 4) = 0;
+    int cur = m_ids[region][slot];
+    int unlocked = 0;
+    int full;
+    switch (region) {
+    case 0: full = 6; break;
+    case 1: full = 8; break;
+    case 2: full = 4; break;
+    default: full = 0; break;
+    }
+    if (cur >= full) {
+        for (int i = 0; i < kNumVehicleIds; i++) {
+            char name[16];
+            CgsIDToString(g_vehicleIds[i], name);
+            switch (region) {
+            case 0:
+                if (name[6] != 'U')
+                    continue;
+                break;
+            case 1:
+                if (name[6] == 'E')
+                    break;
+                continue;
+            case 2:
+                if (name[6] == 'A')
+                    break;
+                continue;
+            default:
+                continue;
+            }
+            if (!IsOnCourse(region, i, cur))
+                continue;
+            Raw<int>(0x304 + (slot * 12 + Raw<int>(0x78C + slot * 4)) * 4) = i;
+            Raw<int>(0x78C + slot * 4)++;
+            if (IsLocked(i))
+                continue;
+            unlocked++;
+            Raw<int>(0x71C + slot * 4) = unlocked;
+            if (i == -1 || profile[0x3CF + i] == 3)
+                Raw<int>(0x7FC + slot * 4)++;
+            char *v = (char *)FindVehicle(i);
+            if (v && (*(int *)(v + 0x10) | *(int *)(v + 0x14)) != 0)
+                Raw<int>(0x86C + slot * 4)++;
+        }
+    } else {
+        for (int i = 0; i < kNumEvents; i++) {
+            CgsID event = g_events[i];
+            if (event < kNumEventGroups)
+                event = *g_eventGroups[(int)event];
+            if (region != TrackRegionOf(GetEventTrack(event)))
+                continue;
+            if (!IsEventOnCourse(i, region, cur))
+                continue;
+            Raw<int>(0x304 + (slot * 12 + Raw<int>(0x78C + slot * 4)) * 4) = i;
+            Raw<int>(0x78C + slot * 4)++;
+            if (IsEventLocked(i))
+                continue;
+            unlocked++;
+            Raw<int>(0x71C + slot * 4) = unlocked;
+            if (i == -1 || profile[0x386 + i] == 3)
+                Raw<int>(0x7FC + slot * 4)++;
+            char *v = (char *)FindEventVehicle(i);
+            if (!v)
+                continue;
+            if ((*(int *)(v + 0x10) | *(int *)(v + 0x14)) != 0 && i != -1 && profile[0x386 + i] != 3)
+                Raw<int>(0x86C + slot * 4)++;
+            else if (*(int *)(v + 0x30) == 2 && i != -1 && profile[0x386 + i] < 1)
+                Raw<int>(0x86C + slot * 4)++;
+        }
+    }
+    return unlocked;
 }
 
 // FUNCTION: 0x000d84d0 ?IndexOfId@C_vt_003AB4D0@@QAEHH@Z  (NONMATCHING: the game keeps the skeleton of a second, dead region switch (sub eax,0 / je / dec / je / dec) before the loop; the compiler removes it here; tried: dead second switch, empty-case switch, inline helpers with two switches/out-params)

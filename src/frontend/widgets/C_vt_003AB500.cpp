@@ -14,6 +14,7 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/raceobj.h"
 #include "frontend/feicons.h"
+#include "frontend/fesprite.h"           // Draw2DTextA / Draw2DTextOutlineA
 #include "frontend/loadscreen.h"
 #include "hud/timerwidget.h"            // FormatTitleText
 #include "gamemodes/gamemode.h"
@@ -50,6 +51,42 @@ unsigned short *CFeFrontEnd::AddMoney(int value)
     return s;
 }
 
+// Draw callback of the row text: an outline pass, grown by params[1] * 0.2 (draw 0x1C2210), then a
+// fading pass grown by params[0] with the alpha scaled by cos(params[0] * 90 degrees) (draw 0x1C2080).
+// `ctx` is the CFeTextCtx; the +0xC dword is a pointer to the two fade values.
+struct CFeRowTextRect { CVec2 pos; CVec2 size; CVec4 colour; };
+// FUNCTION: 0x000e3b70 (NONMATCHING frame 0x44, calls, constants and control flow match; the CVec2 temporaries differ: the game keeps the grown size in XMM registers (stored to r.size after the pos sub) where ours stores it first and reloads; tried: one expression per statement, named grow/grow2/d/h, named ns stored after pos, separate second local (frame +0x20, fixed by reusing r))
+void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
+{
+    const float *params = *(const float **)((char *)ctx + 0xC);
+    CFeRowTextRect r = *(CFeRowTextRect *)spr;
+    if (params && params[1] >= 0.0f) {
+        CVec2 grow = r.size * params[1];
+        CVec2 grow2 = grow * 0.2f;
+        r.size = grow2 + r.size;
+        CVec2 d = spr->size - r.size;
+        CVec2 h = d * 0.5f;
+        r.pos = h + r.pos;
+    }
+    Draw2DTextOutlineA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
+    if (params && params[0] >= 0.0f) {
+        float c = Cos(params[0] * 90.0f * 0.0174533f);
+        r.pos = spr->pos;
+        r.size = spr->size;
+        r.colour = spr->colour;
+        CVec2 grow = r.size * params[0];
+        r.size = grow + r.size;
+        r.colour.x = spr->colour.x;
+        r.colour.y = spr->colour.x;
+        r.colour.z = spr->colour.x;
+        r.colour.w = spr->colour.w * c;
+        CVec2 d = spr->size - r.size;
+        CVec2 h = d * 0.5f;
+        r.pos = h + r.pos;
+        Draw2DTextA((CFeSpriteDef *)&r, (CFeTextCtx *)ctx);
+    }
+}
+
 // FUNCTION: 0x000e3e90
 void C_vt_003AB500::Init()
 {
@@ -79,7 +116,7 @@ extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
 extern CVec4 g_feRowColourDim;          // 0x004083E0 (0.8, 0.8, 0.8, 1)
 extern CVec4 g_feRowColourHot;          // 0x00408400 (1, 1, 0.3, 1)
-void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback; not decompiled)
+void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback)
 
 extern CVec4 g_feRowColourDim2;         // 0x004083F0 (the item's second sprite at rest)
 extern float g_hudGridRight;            // 0x0054F374
