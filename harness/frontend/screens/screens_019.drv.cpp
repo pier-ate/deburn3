@@ -88,6 +88,8 @@ void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
 void HideHintWidget() { g_ssSink[20]++; g_ssClob(); }
 // 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
+// 0x18B30 SwitchSaveFlow: no arguments, calls out.
+void SwitchSaveFlow() { g_ssSink[17]++; g_ssClob(); }
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).
 static void *volatile g_ssCrtEsc[8];
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
@@ -201,10 +203,12 @@ __declspec(noinline) void CallP118()
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }
+void NameEntryKey(int key, SNameEntryFlow *s);
 __declspec(noinline) void CallKeys()
 {
     SaveMenuKey((SScreenState *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
     ShowSaveMessage((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
+    NameEntryKey(g_ssSink[6], (SNameEntryFlow *)g_ssSink[5]);     // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

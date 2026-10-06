@@ -3,6 +3,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_WIDGETMGR
 #define FE_ALLOC
+#define FE_SETUPTEXT
 #include "widget_standins.h"
 #include "assets/events.h"
 #include "assets/vehicledb.h"
@@ -24,9 +25,10 @@ CFeTexDict g_feTexDict;
 CFeHeapLayer *g_feHeapLayers;
 void *volatile g_drvEscapeLayers = &g_feHeapLayers;
 char       g_feCameraTarget[16];
-CVec4      g_feColourFade, g_feColourOn, g_feColourOff;
+CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
+float      g_fe_5715F8, g_fe_5716D8, g_fe_5717A8, g_fe_571570;
 float      g_feBlendScale;
-void *volatile g_drvEscape[] = { &g_feColourFade, &g_feBlendScale,
+void *volatile g_drvEscape[] = { &g_feColourSelected, &g_fe_5715F8, &g_fe_5716D8, &g_fe_5717A8, &g_fe_571570, &g_feColourFade, &g_feBlendScale,
                                  g_feCameraTarget, &g_profile };
 static volatile int g_sink[8];
 
@@ -58,14 +60,6 @@ int GetCourseStatus(CProfile *profile, int region, int course)
     g_sink[0] = u + v;
     g_sink[1] = u;
     return g_sink[6];
-}
-
-// 0xDD250: this on the stack (ret 4).
-void C_vt_003AB4D0::Rebuild()
-{
-    CONV_STACK_THIS();
-    g_sink[7] = (int)this;
-    g_feClob();
 }
 
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink[0] = (int)spr; }   // 0xD77A0
@@ -241,14 +235,6 @@ void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
     g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
     g_feClob();
     g_sink[5] += (int)u;
-}
-void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, int flag)
-{
-    CONV_STACK(flag);
-    CVec4 al; al.x = u;
-    g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
-    g_feClob();
-    g_sink[5] += (int)u + flag;
 }
 static __declspec(noinline) void CallE0080(float t)
 {

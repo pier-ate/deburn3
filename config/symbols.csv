@@ -150,7 +150,7 @@ address,name,kind,convention,confidence,source,notes
 0x001B2C60,Utf8ToUnicode,func,src=edx dst=eax size=stack,guess,src/cg1/string/unicode.cpp,"100 callers; esc4: (src, dst, size)"
 0x001B2CE0,Utf8ToUnicodeChecked,func,dst=eax src=edx size=stack,guess,src/cg1/string/unicode.cpp,"returns ConversionResult; esc4: (src, dst, size)"
 0x003A6868,kTrailingBytesForUTF8,data,,likely,disasm,"then offsetsFromUTF8 0x3A6968, firstByteMark 0x3A6980"
-0x001B2DF0,WStrCpy,func,dst=eax src=ecx,guess,src/cg1/string/string_001.cpp,header-inline out-of-line copy; esc4: returns UTF16* (end of copy)
+0x001B2DF0,WStrCopy,func,dst=eax src=ecx,matched,src/cg1/string/string_001.cpp,plain copy of the header inline WStrCpy (R6e esc40); esc4: returns UTF16* (end of copy)
 0x001B2E20,WStrNCpy,func,dst=eax src=ecx size=stack,guess,src/cg1/string/string_001.cpp,
 0x001B2E60,WStrCat,func,dst=eax src=ecx,matched,src/cg1/string/string_001.cpp,
 0x001B2EA0,WStrNCat,func,dst=eax src=ecx size=stack,guess,src/cg1/string/string_001.cpp,
@@ -240,7 +240,7 @@ address,name,kind,convention,confidence,source,notes
 0x00021080,CPad::Button17,func,this=ecx ret=xmm0,matched,app_005,
 0x000210E0,CPad::Button18,func,this=ecx ret=xmm0,matched,app_005,
 0x00021140,CPad::Button19Press,func,this=ecx ret=xmm0,matched,app_005,
-0x000211B0,CPad::Button16,func,this=ecx ret=xmm0,matched,app_006,
+0x000211B0,CPad::ClampedButton16,func,this=ecx ret=xmm0,matched,app_006,plain copy of the header inline CPad::Button16 (R6e esc40; 0x117F90 keeps xmm2 across it)
 0x00021210,CPad::IsComboHeld,func,this=ecx ret=eax,matched,app_006,debug button combo; caller 0x17B70
 0x0002DD30,CLapCounter::IsOnLastLap,func,this=ecx ret=al,matched,track_003,this=0x4D5270
 0x0002DDF0,CTexDict::Find,func,this=esi stack1 callee-pop,matched,track_006,
@@ -253,7 +253,7 @@ address,name,kind,convention,confidence,source,notes
 0x00019460,CStatusTable::SetDone,func,thiscall,matched,game_007,virtual; tail-called from 0x23A64
 0x000196F0,CStatusTable::GetValue,func,thiscall,matched,game_008,virtual; tail-called from 0x23B6C
 0x000198E0,MaxF,func,cdecl,matched,game_009,inline asm maxss; header copy
-0x00019900,CPadRepeat::Update,func,this=eax value=xmm1 repeat=ecx stack1,matched,game_009,header copy
+0x00019900,CPadRepeat::Update,func,this=eax value=xmm1 repeat=ecx stack1,matched,game_009,plain function; the header inline is UpdateBody (R6e esc40; 0x19A10 keeps edx/xmm5 across it)
 0x00019A10,CMenuInput::Update,func,this=edx pad=edi stack1,guess,game_009,
 0x00156510,CHull::MakeBox,func,this=eax min=edx max=ecx,matched,assets_002,
 0x00156AB0,CSkinData::Skin,func,this=ebx stack2,guess,assets_003,
@@ -5062,3 +5062,9 @@ address,name,kind,convention,confidence,source,notes
 0x00570394,g_fe_570394,data,float,low,p373_fron,badge anchor Y base (0xC2FC0)
 0x00406E10,g_fe_406E10,data,float,low,p373_fron,badge frame padding X (6.0)
 0x00406E14,g_fe_406E14,data,float,low,p373_fron,badge frame padding Y (6.0)
+0x0007FC60,NameEntryKey,function,custom(eax=key;ecx=flow),medium,p395_fron,key handler of the name-entry save flow at 0x55AB74 (state at +8)
+0x000E6320,C_vt_003AB500::Func_E6320,function,thiscall-custom(eax=this;edx=index;ret 0xC),medium,p395_fron,adds a tally row (bar + count text)
+0x005715F8,g_fe_5715F8,data,float,low,p395_fron,dynamic-initialised scale used by FeSlotSlideFrom (alpha ramp)
+0x005716D8,g_fe_5716D8,data,float,low,p395_fron,dynamic-initialised scale used by FeSlotSlideFrom (unit ramp)
+0x005717A8,g_fe_5717A8,data,float,low,p395_fron,text offset for FeSlotSlideFrom (flag 0)
+0x00571570,g_fe_571570,data,float,low,p395_fron,text offset for FeSlotSlideFrom (flag 1)

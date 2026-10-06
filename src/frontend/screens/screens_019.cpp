@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include "score/scoremessage.h"
 #include "gamemodes/savestate.h"
+#include "game/locks.h"
 
 // The screen objects touched below (two state words after the vtable).
 struct SScreenState
@@ -316,6 +317,165 @@ void C_vt_003AC09C::Func_7EF80()
     g_feFlag_55927F = false;
     g_feScreenTimer = g_fe_557838;
     PlayFeStartSound();
+}
+
+// 0x80170: replaces the message box with prompt 6 (style off).
+void ShowPrompt6Off();
+
+// FUNCTION: 0x0007fc60 (NONMATCHING only state 4: the game jumps back into the state-0 key 0x31 block (`jmp 0x7fc8e`), ours repeats the block; tried: goto into the 0x31 case (moves that block after the others))
+// Key handling of the name-entry save flow (s = the object at 0x55AB74, s->sub = its state): each
+// state shows its message box and hint for the key and moves to the next state.
+void NameEntryKey(int key, SNameEntryFlow *s)
+{
+    switch (s->sub) {
+    case 0:
+        switch (key) {
+        case 0x31:
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            return;
+        case 0x2E:
+            ShowPrompt6Off();
+            s->sub = 4;
+            return;
+        case 0x32:
+            s->sub = 4;
+            ShowPrompt6Off();
+            return;
+        case 0x37:
+            s->sub = 4;
+            ShowPrompt6Off();
+            return;
+        case 0x38:
+            s->sub = 4;
+            ShowPrompt6Off();
+            return;
+        case 0x39:
+            s->sub = 4;
+            ShowPrompt6Off();
+            return;
+        case 0x2F: {
+            s->sub = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_saveSpaceFree = g_saveDevice.m_freeClusters;
+            int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+            FormatInt(&missing, s->text, g_textBank->strings[0x85]);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            return;
+        }
+        case 0x3A:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            s->sub = 0xD;
+            return;
+        case 0x33:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            s->sub = 0xD;
+            return;
+        }
+        return;
+    case 4:
+        if (key == 0x31) {
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 1:
+        switch (key) {
+        case 0x32:
+            s->sub = 0;
+            ShowSaveMessage(s, 0);
+            StartLoad();
+            return;
+        case 0x30:
+            s->sub = 0;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            HideHintWidget();
+            StartLoad();
+            return;
+        }
+        return;
+    case 5:
+        switch (key) {
+        case 0x35:
+            s->sub = 6;
+            return;
+        case 0x34:
+            s->sub = 8;
+            if (s->m_04)
+                g_options.pad3F = s->m_20;
+            ShowSaveMessage(s, 6);
+            return;
+        case 0x32:
+            s->sub = 9;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            return;
+        }
+        return;
+    case 10:
+        switch (key) {
+        case 0x3C:
+            s->sub = 5;
+            s->m_24 = 0.0f;
+            ShowSaveMessage(s, 4);
+            SwitchSaveFlow();
+            return;
+        case 0x3B:
+            s->sub = 0xB;
+            ShowSaveMessage(s, 9);
+            return;
+        }
+        return;
+    case 2:
+        if (key == 0x31) {
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 9:
+        if (key == 0x31) {
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 12:
+        if (key == 0x31) {
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 13:
+        if (key == 0x31) {
+            s->sub = 1;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 14:
+        if (key == 0x31) {
+            s->sub = 1;
+            ShowSaveMessage(s, 1);
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        }
+        return;
+    }
 }
 
 // FUNCTION: 0x0007ffe0 (NONMATCHING only the callee-saved EBX push: the game pushes ebx at entry, we shrink-wrap it after the strlen loop; tried: early returns, nested ifs, WStrLen with a typed local)

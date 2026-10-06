@@ -23,6 +23,7 @@
 #include "cg1/fenode.h"
 #include "camera/cartables.h"
 #include <float.h>
+#include "score/scoremessage.h"
 
 static inline int WLen(const UTF16 *s)
 {
@@ -1632,6 +1633,70 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
         IntToWStr(dst, v, 1, 0);
         FeRowSetLabel((CFeSpriteDef *)text, this, n, 2, 0.5f, a);
     }
+}
+
+// FUNCTION: 0x000e6320 ?Func_E6320@C_vt_003AB500@@QAEXHHHH@Z (NONMATCHING prologue, AddChild inline, Alloc, SetPromptText call and convention match; XMM numbering and the sprite maths schedule differ like SetRowType 0xE3F20 (game hoists 1.0 into XMM1, 0 into XMM2, width XMM3, 30.0 XMM4 at entry; ours XMM0/XMM1) and our frame is 0x10 bigger (sub esp,0x34 vs 0x24); tried: item before layer (fixed prologue order), whole-vector copies of the bar pos/size before the wrap maths, plain per-field reads)
+// Adds a tally row (this=EAX, index=EDX): a centre node and a bar sprite of the default row width,
+// then the text (a plain string for a count of 1, else textB with the count formatted in) centred
+// at x=320 in a text sprite, and the bar resized to wrap that text (60 wider, 30 left of it).
+void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
+{
+    CFeRowItem *item = &m_items[index];
+    int layer = m_layer + 1;
+    CFeNode *n = FeAddChildRow((CFeNode *)m_12c);
+    item->m_08 = (int)n;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    m_1c8[index] = 3;
+    m_1c8[8 + index] = 4;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_00 = spr;
+    float width = g_fe_5719C8;
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv = 1.0f / width;
+    spr->invSize.y = k * 19.0f * inv * 30.0f;
+    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    CVec2 pivot(1.0f, 0.5f);
+    CVec2 anchor(g_fe_571A14, 0.0f);
+    CVec2 sz(width, 30.0f);
+    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
+    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->size = sz;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    const UTF16 *text;
+    if (count == 1) {
+        text = g_textBank->strings[textA];
+    } else {
+        UTF16 *buf = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        FormatInt(&count, buf, g_textBank->strings[textB]);
+        text = buf;
+    }
+    CFeSpriteDef *label = g_feTexDict.Alloc(m_layer + 2, item->m_08);
+    item->m_10[0] = label;
+    CVec2 labelPivot(0.5f, 0.5f);
+    CVec2 labelPos(320.0f, 0.0f);
+    ((CHudSprite *)label)->SetPromptText(g_font, text, &labelPos, &labelPivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
+                                         28.0f, 0, FLT_MAX);
+    spr = item->m_00;
+    label = item->m_10[0];
+    CVec2 oldPos = spr->pos;
+    CVec2 oldSize = spr->size;
+    float w = label->size.x + 60.0f;
+    float x = label->pos.x - 30.0f;
+    float h = oldSize.y;
+    float k2 = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv2 = 1.0f / w;
+    spr->invSize.y = k2 * 19.0f * inv2 * h;
+    spr->invSize.x = k2 * 38.0f * inv2 * h;
+    CVec2 pivot2(0.0f, 0.0f);
+    CVec2 anchor2(x, oldPos.y);
+    CVec2 sz2(w, h);
+    CVec2 off2(pivot2.x * sz2.x, pivot2.y * sz2.y);
+    spr->pos = CVec2(anchor2.x - off2.x, anchor2.y - off2.y);
+    spr->size = sz2;
+    spr->colour = spr->colour;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
 }
 
 // FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`); convention, pad and the two other rows match; tried: one expression, stepwise += / -=)

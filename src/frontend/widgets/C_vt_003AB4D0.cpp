@@ -422,6 +422,112 @@ void C_vt_003AB4D0::Slot0(int arg)
     }
 }
 
+// FeFree (CFeTexDict::FreeInline) and CFeTexDict::Alloc (0x1C6850) expanded in Rebuild.
+static __forceinline void FreeEntryBlock(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
+{
+    CFeHeap *heap = g_feTexDict.m_layers[layer].blocks.heap;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+// FUNCTION: 0x000dd250 ?Rebuild@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
+// Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
+// their bars are set up), then frees the extra six again and restores the selection.
+void C_vt_003AB4D0::Rebuild()
+{
+    CVec4 deleted;                      // the original's 16-aligned temporary (gives its `and esp,-16` frame)
+    (void)deleted;
+    int i;
+    int layerA = m_layer + 0x13;
+    int layerB = m_layer + 0x14;
+    unsigned sel = m_sel;
+    for (i = 0; i < Count(); i++) {
+        void **e = (void **)EntryRaw(i);
+        if (e[0]) {
+            FreeEntryBlock(e[0], layerA);
+            e[0] = 0;
+        }
+        if (e[1]) {
+            FreeEntryBlock(e[1], layerA);
+            e[1] = 0;
+        }
+        if (e[2]) {
+            FreeEntryBlock(e[2], layerB);
+            e[2] = 0;
+        }
+    }
+    int base;
+    switch (m_region) {
+    case 0: base = 0; break;
+    case 1: base = 9; break;
+    case 2: base = 0x15; break;
+    }
+    (void)base;
+    m_sel = 0;
+    Count() = 12;
+    Raw<char>(0x8E5) = -1;
+    Raw<char>(0x8E7) = 0;
+    Raw<int>(0x8DC) = 0;
+    for (i = 0; i < Count(); i++) {
+        void **e = (void **)EntryRaw(i);
+        if (!e[0])
+            e[0] = AllocEntryBlock(layerA, Active());
+        if (!e[1])
+            e[1] = AllocEntryBlock(layerA, Active());
+        Func_D6D20(e, 0.0f, 0);
+    }
+    Raw<char>(0x8E7) = 1;
+    for (i = 6; i < Count(); i++) {
+        void **e = (void **)EntryRaw(i);
+        if (e[0]) {
+            FreeEntryBlock(e[0], layerA);
+            e[0] = 0;
+        }
+        if (e[1]) {
+            FreeEntryBlock(e[1], layerA);
+            e[1] = 0;
+        }
+        if (e[2]) {
+            FreeEntryBlock(e[2], layerB);
+            e[2] = 0;
+        }
+    }
+    m_sel = sel;
+    Count() = 6;
+}
+
 // FUNCTION: 0x000dd630
 // Positions the highlight bar of the selected entry, `t` blending it in from the side.
 void C_vt_003AB4D0::PlaceBar(float t)
@@ -602,7 +708,83 @@ void C_vt_003AB4D0::Init()
 static float kPickMax   = 1.2f;                     // 0x5715A8 (dynamic initialiser in the game)
 static float kPickScale = 1.25f;                    // 0x571710 (1 / (1.2 - 0.4))
 void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u);           // 0xD6670 (p ECX, slot EDI, u XMM0; same TU, not decompiled)
-void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, int flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4; same TU, not decompiled)
+void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag);   // 0xD6980 (p ECX, slot EDI, u XMM0, flag on the stack, ret 4)
+
+extern float g_fe_5715F8;               // 0x005715F8 (dynamic initialiser)
+extern float g_fe_5716D8;               // 0x005716D8
+extern float g_fe_5717A8;               // 0x005717A8
+extern float g_fe_571570;               // 0x00571570
+extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
+
+// The picker's slide slot (stride 0x40) as the slide helpers use it: up to four sprites and a
+// direction byte (-1 = pick it from the side of the screen).
+struct SSlideSlot
+{
+    CFeSpriteDef *spr[4];               // +0x00 (bar, text, label, caption)
+    char          pad10[0x22 - 0x10];
+    signed char   dir;                  // +0x22
+};
+
+// FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YAXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
+// Slides the picker's text sprites in (u 0..1 = how far): the text is placed beside the layout
+// point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it
+// is centred on it; everything fades in with the unit alpha.
+void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
+{
+    SSlideSlot *s = (SSlideSlot *)slot;
+    if (!s->spr[1])
+        return;
+    float a, b;
+    if (0.3f > u) {
+        a = g_fe_5715F8 * u;
+        b = 0.0f;
+    } else {
+        a = 1.0f;
+        b = (u - 0.3f) * g_fe_5716D8;
+    }
+    CFeSpriteDef *ref = *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w0070 + 0x228);
+    CVec2 q = ref->pos + ref->size * *p;
+    float dir;
+    if (s->dir < 0)
+        dir = q.x > 320.0f ? 1.0f : 0.0f;
+    else
+        dir = (float)s->dir;
+    float x;
+    if (dir > 0.0f)
+        x = q.x - 5.0f;
+    else
+        x = q.x + 5.0f;
+    CVec2 anchor(x, q.y + 5.0f);
+    float o = flag ? g_fe_571570 : g_fe_5717A8;
+    CVec2 base(0.0f, o - 2.0f);
+    CVec2 size = base * a + CVec2(50.0f, 2.0f);
+    CVec2 pivot(dir, 0.0f);
+    s->spr[1]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
+    if (s->spr[2]) {
+        float left = 25.0f - (s->spr[3]->size.x + s->spr[2]->size.x) * 0.5f;
+        float top = g_fe_5717A8 * 0.5f - s->spr[2]->size.y * 0.25f;
+        s->spr[2]->pos = CVec2(s->spr[1]->pos.x + left, s->spr[1]->pos.y + top);
+        s->spr[3]->pos = CVec2(s->spr[1]->pos.x + (left + s->spr[2]->size.x), s->spr[1]->pos.y + (top + 13.0f));
+        CVec4 c = g_feColourSelected;
+        c.w = b;
+        s->spr[2]->colour = c;
+        s->spr[3]->colour = c;
+    }
+    if (s->spr[0]) {
+        CVec2 sz1 = s->spr[1]->size;
+        float dx = (sz1.x - s->spr[0]->size.x) * 0.5f;
+        float dy = (sz1.y - s->spr[0]->size.y) * 0.5f;
+        if (s->spr[2])
+            dy -= 7.0f;
+        CVec4 col;
+        col.x = 1.0f;
+        col.y = 1.0f;
+        col.z = 1.0f;
+        col.w = b;
+        s->spr[0]->pos = CVec2(s->spr[1]->pos.x + dx, s->spr[1]->pos.y + dy);
+        s->spr[0]->colour = col;
+    }
+}
 
 // FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four out-of-line GetLayoutPoint calls with -inlT56) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order; unsolved why the game is customised)
 // Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the

@@ -125,19 +125,14 @@ void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord)
     dst[size - 1] = lastWord;   // a leaf: leaves the XMM registers alone like the real one
 }
 
-// 0xE6320: this=EAX, index=EDX, three on the stack, ret 0xC; a realign16 frame.
-void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
+// 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 {
-    CONV_STACK(textA);
-    CONV_STACK(textB);
-    CONV_STACK(count);
-    CVec4 v;
-    ALIGN_NEED();
-    g_stubSink[15] = (int)this;
-    g_stubFast(g_stubShiftBy, index);   // index is the pinned fastcall sink's 2nd argument: EDX
-    g_stubAligned16 = &v;
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_stubSink[15] = *value + 1;
     g_stubClob();
-    g_stubSink[11] = textA + textB + count;
+    g_stubSink[11] = (int)dst + (int)fmt;
 }
 
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
