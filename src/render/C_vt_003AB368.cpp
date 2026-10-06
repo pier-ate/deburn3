@@ -3,6 +3,7 @@
 // The range is probably several files (the HUD bar draw callbacks and the tuning tables of segment
 // 84; docs/research/file-split.md). CRandom::Float (0x48760) reads this TU's own copy of H1's 1/2^32
 // (0x54F46C, XCU segment 84), so it was compiled here (consolidation4 moved it from core/random.cpp).
+#include <string.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/boostwidget.h"
 #include "core/random.h"
@@ -11,6 +12,7 @@
 #include "cg1/twod.h"
 #include "core/textbank.h"
 #include "game/racers.h"
+#include "audio/sfxplayer.h"
 
 // FUNCTION: 0x00048680
 // sin and cos of an angle in x and y (z and w are left unset). Called from 0x4CCCC and the HUD
@@ -164,6 +166,84 @@ update:
         m->m_08 = 0.85f;
     m->m_0C = m->m_08;
     return created;
+}
+
+// FUNCTION: 0x0004d310 ?UpdateGlow@CBoostBarWidget@@QAEXM@Z (NONMATCHING drafted from the disassembly, builds 4 (CVec2/CVec4 locals made InitGlow 0x4B1C0 lose its this=EAX convention (R11), so grow is two floats and the white colour four field stores); the six UpdateBoostMessage call sites pass idx on the stack here (EAX in the game, UpdateBoostMessage is itself NONMATCHING), frame 0xb4 vs 0x74; the CVec2 temporaries/int copies and the MinF/MaxF spills in the slide were not iterated; the sound cue, message updates, list walk with the inlined FeFree and the glow grow/slide arithmetic follow the original's flow)
+// Updates the six pop-up messages from the source records (the sound cue plays when one has just got a sprite),
+// then walks the live list: a message whose glow has run out frees its sprite and resets, the others scale
+// and slide their glow sprite towards its slot (each slot is 26 pixels above the one before).
+void CBoostBarWidget::UpdateGlow(float dt)
+{
+    bool created = false;
+    if (UpdateBoostMessage(0, (const SBoostMsgSrc *)((const char *)m_ref + 0x374), 100.0f, dt))
+        created = true;
+    if (UpdateBoostMessage(1, (const SBoostMsgSrc *)((const char *)m_ref + 0x390), 0.0f, dt))
+        created = true;
+    if (UpdateBoostMessage(2, (const SBoostMsgSrc *)((const char *)m_ref + 0x418), 0.0f, dt))
+        created = true;
+    if (UpdateBoostMessage(4, (const SBoostMsgSrc *)((const char *)m_ref + 0x598), 1.0f, dt))
+        created = true;
+    if (UpdateBoostMessage(5, (const SBoostMsgSrc *)((const char *)m_ref + 0x5c4), 1.0f, dt))
+        created = true;
+    if (UpdateBoostMessage(6, (const SBoostMsgSrc *)((const char *)m_ref + 0x564), 1.0f, dt))
+        created = true;
+    float base = m_baseY - g_boostMsgDrop;
+    float low = base - 26.0f;
+    float rate = dt * 300.0f;
+    if (created)
+        g_sfx.Play(g_sfx.m_channelA, 0x79477E7C94566800ui64, *(float *)((char *)&g_sfx + 0x20), 1.0f, false, 0.0f);
+    SBoostMsg *prev = 0;
+    SBoostMsg *m = m_msgList;
+    while (m) {
+        m->m_08 = m->m_08 - dt;
+        float alpha = 1.0f;
+        float gx = 0.0f;
+        float gy = 0.0f;
+        if (m->m_08 < 0.0f) {
+            CHudView *view = &m_owner->players[m_player].view;
+            ((CFeTexDict *)view)->FreeInline(m->spr, m_poolId);
+            m->spr = 0;
+            if (prev)
+                prev->next = m->next;
+            else
+                m_msgList = m->next;
+            m->next = 0;
+            m->level = -1;
+            m->m_1C = 1.0f;
+            m->m_20 = 0.0f;
+            m->m_24 = 0.0f;
+            m = m->next;
+            continue;
+        }
+        if (m->m_08 < 0.25f) {
+            alpha = m->m_08 * 4.0f;
+            float a = (1.0f - alpha) * -0.05f;
+            gx = a * g_boostGlowSize.x;
+            gy = a * g_boostGlowSize.y;
+        } else if (!(m->m_0C > m->m_08)) {
+            float d = (m->m_08 - m->m_0C) * 6.666667f;
+            gx = g_boostGlowSize.x * d * 0.05f;
+            gy = g_boostGlowSize.y * d * 0.05f;
+        }
+        m->spr->colour.x = 1.0f;
+        m->spr->colour.y = 1.0f;
+        m->spr->colour.z = 1.0f;
+        m->spr->colour.w = alpha;
+        m->spr->size.x = gx * 0.5f + g_boostGlowSize.x;
+        m->spr->size.y = gy * 0.5f + g_boostGlowSize.y;
+        float y = MinF(m->y, base);
+        if (low > y)
+            y = MinF(y + rate, low);
+        else if (y > low)
+            y = MaxF(y - rate, low);
+        m->spr->pos.x = g_boostMsgX - gx;
+        m->spr->pos.y = y - gy;
+        m->y = y;
+        low = low - 26.0f;
+        base = base - 26.0f;
+        prev = m;
+        m = m->next;
+    }
 }
 
 // FUNCTION: 0x0004d800  (NONMATCHING: the game has an `and esp,-8` frame here with no visible local)
@@ -484,6 +564,143 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     c.w = a;
     Set2DTexture(g_boostSpriteTex);
     Draw2DRects(corners, (const C2DColour *)&c, &spr->pos, 1, uvs);
+}
+
+// Tuning floats of the flame side strip (.data 0x54F3D0-0x54F4D0; placeholder names).
+extern float g_bf3DC;                   // 0x0054F3DC (also g_spriteTuneC+4)
+extern float g_bf3E0;                   // 0x0054F3E0
+extern float g_bf40C;                   // 0x0054F40C
+extern float g_bf43C;                   // 0x0054F43C
+extern float g_bf468;                   // 0x0054F468
+extern float g_bf478;                   // 0x0054F478
+extern float g_bf488;                   // 0x0054F488
+extern float g_bf4C0;                   // 0x0054F4C0
+extern float g_bf4CC;                   // 0x0054F4CC
+extern C2DTexture *g_boostFlameTexTable[41];   // 0x00460848 (textures of the side strip, picked by the fade level)
+
+// The 2D library's batch flush, inlined here (0x1C69C0; render2d_006.cpp keeps the out-of-line copy).
+struct C2DVertex;
+extern unsigned char g_d3dDirtyFlags;           // 0x0035D6A8
+extern unsigned      g_d3dVSConstShadow[8];     // 0x003609D8
+extern unsigned      g_2dVSConst[8];            // 0x004A1AE0
+extern int           g_2dPrimTable[][3];        // 0x003A7C28
+extern int           g_2dPrim;                  // 0x004A1AD0
+extern C2DVertex     g_2dVerts[];               // 0x00752F78
+void __fastcall D3D_SetVSConstNotInlineFast(int reg, const void *data, int count);   // 0x0034F9A0
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+
+static __forceinline void FlushBatchInline()
+{
+    if (!(g_d3dDirtyFlags & 0x10))
+        memcpy(g_d3dVSConstShadow, g_2dVSConst, sizeof(g_2dVSConst));
+    D3D_SetVSConstNotInlineFast(0xBE, g_2dVSConst, 8);
+    RwXbDrawWithState(g_2dPrimTable[g_2dPrim][0], g_2dBatchCount, (int)g_2dVerts, 0x18);
+    g_2dBatchCount = 0;
+}
+
+// FUNCTION: 0x00049fd0 (NONMATCHING structure, loops, calls, flush and arithmetic match instruction for instruction; differs in register allocation: y arrives in XMM7 (game XMM5: our body hoists g4CC/g4C0/g3DC/sx into xmm2-6 before the first use of y, the game loads g488/1.0/g4C0/g3DC/sx), spr in ESI (game EDI) and the batch count/texture in EBX/EBX; constants 0.125/8.0 hoisted differently; tried: one build of the straightforward statement order)
+// The flame's side strip, drawn as two triangle strips of five segment pairs from the flame's edge `y`
+// outwards, repeated with the textures of g_boostFlameTexTable until the strip's length is used up.
+// spr on the stack, v4/v0 on the stack, y in XMM5.
+void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
+{
+    float p1 = (g_bf488 + g_bf40C + y) * spr->size.x;
+    float inv1 = 1.0f / p1;
+    float p6 = spr->size.x * g_bf4CC;
+    float p7 = (g_bf4CC - g_bf3E0) * spr->size.x;
+    float l1c = g_bf478 * spr->size.y;
+    p6 = p6 * 0.25f;
+    float p2 = (g_bf478 - g_bf4C0) * spr->size.y;
+    float l18 = (l1c + p2) * 0.5f;
+    float l10 = 24.0f;
+    float q2 = g_bf468 - g_bf4C0;
+    float curve = ((g_bf3DC - g_bf4C0) - q2) * v4 + q2;
+    float l3c = v4 * 0.05f + 1.1f;
+    float l2c = v4 * 0.15f + 1.15f;
+    float px = spr->pos.x - spr->size.x * g_bf43C;
+    CVec2 at;
+    at.x = px;
+    at.y = spr->pos.y;
+    curve = curve * y;
+    curve = curve * spr->size.y;
+    float inv7 = 1.0f / p7;
+    float x = p1;
+    CVec2 corners[10];
+    CVec2 uvs[10];
+    do {
+        C2DTexture *tex = g_boostFlameTexTable[(int)(l10 * v0) % 41];
+        if (tex != g_2dTexture) {
+            if (g_2dBatchCount > 0)
+                FlushBatchInline();
+            if (tex->palette)
+                D3DDevice_SetPalette(0, tex->palette);
+            g_2dBoundTexture = tex;
+            g_2dTexture = tex;
+        }
+        float v = 1.0f;
+        float w = x;
+        int n = 0;
+        for (int k = 0; k < 5; k++) {
+            float s = w * inv1;
+            float top = p2 - s * s * curve;
+            float bot = l18;
+            if (s < 0.125f) {
+                top = (top - l1c) * s * 8.0f + l1c;
+                bot = (bot - l1c) * s * 8.0f + l1c;
+            }
+            corners[n].x = w * l2c;
+            uvs[n].y = 0.015625f;
+            corners[n].y = top;
+            uvs[n].x = v;
+            n++;
+            corners[n].x = w * l3c;
+            corners[n].y = bot;
+            uvs[n].x = v;
+            uvs[n].y = 0.65f;
+            n++;
+            if (p6 > w) {
+                if (0.0f >= w)
+                    break;
+                v = v - w / p6 * 0.25f;
+                w = 0.0f;
+            } else {
+                v = v - 0.25f;
+                w = w - p6;
+            }
+        }
+        Draw2DTexturedStrip(corners, &spr->colour, &at, n, uvs);
+        v = 1.0f;
+        w = x;
+        n = 0;
+        for (int k = 0; k < 5; k++) {
+            float s = w * inv1;
+            float yq = l1c;
+            if (s > 0.125f) {
+                float t = (s - 0.125f) * 1.142857f;
+                t = t * t;
+                float t4 = t * t;
+                t4 = t4 * t4;
+                yq = t4 * (spr->size.y - l1c) + l1c;
+            }
+            uvs[n].y = 0.984375f;
+            corners[n].x = w;
+            corners[n].y = yq;
+            uvs[n].x = v;
+            n += 2;
+            if (p6 > w) {
+                if (0.0f >= w)
+                    break;
+                v = v - w / p6 * 0.25f;
+                w = 0.0f;
+            } else {
+                v = v - 0.25f;
+                w = w - p6;
+            }
+        }
+        Draw2DTexturedStrip(corners, &spr->colour, &at, n, uvs);
+        x = (float)(int)((x - 0.001f) * inv7) * p7;
+        l10 = l10 * 0.95f;
+    } while (x > 0.001f);
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

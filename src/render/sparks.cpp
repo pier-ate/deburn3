@@ -8,6 +8,8 @@
 #include "rw/rwcore.h"
 #include "render/sparks.h"
 #include "core/conv.h"
+#include "cg1/twod.h"
+#include "core/ftoi.h"
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
@@ -220,3 +222,96 @@ void EndScrapes()
     RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
     RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_DISABLE);
 }
+
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl, outside LTCG)
+
+// One vertex of the scrape strip (0x18 bytes) and the buffer 0x00754820 the strip is built in.
+struct SScrapeVertex
+{
+    float        x, y, z;
+    unsigned int colour;
+    float        u, v;
+};
+extern SScrapeVertex g_scrapeVerts[];       // 0x00754820
+
+// Start of the texture strip per trail variant (.rdata 0x00387E94, shared literal pool).
+static const float s_scrapeV[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+
+// ARGB from four float components: each is passed by value (the game spills them to stack slots and
+// converts with cvttss2si [mem]); alpha is not masked.
+static __forceinline unsigned int PackScrapeColour(float a, float r, float g, float b)
+{
+    unsigned int c = FloatToInt(a);
+    c = (c << 8) | (FloatToInt(r) & 0xff);
+    c = (c << 8) | (FloatToInt(g) & 0xff);
+    c = (c << 8) | (FloatToInt(b) & 0xff);
+    return c;
+}
+
+#if 0
+// DISABLED-FUNCTION: 0x000453f0 (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
+// Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
+// width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.
+void DrawScrapes(CScrape **list, const CScrapeType *type, int count)
+{
+    CONV_STACK(list);
+    CONV_STACK(type);
+    static CVec4 s_unused;          // guard 0x00754B20; never read
+    float now = g_worldTime;
+    g_2dBoundTexture = type->texture;
+    switch (type->blend) {
+    case 1:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        break;
+    case 2:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        break;
+    case 3:
+        RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+        RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_REVSUBTRACT);
+        break;
+    }
+    for (int i = 0; i < count; i++, list++) {
+        CScrape *s = *list;
+        int n = s->drawList->count;
+        float vOffset = s_scrapeV[s->variant];
+        if (n < 2)
+            continue;
+        SScrapeVertex *vtx = g_scrapeVerts;
+        for (int j = 0; j < n; j++) {
+            CSkidPoint *p = &s->drawList->points[j];
+            float t = (now - p->side.w) / type->fadeTime;
+            if (t > 1.0f)
+                t = 1.0f;
+            CVec4 col;
+            col.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(((const CVec4 *)type->endColour)->v, ((const CVec4 *)type->colour)->v),
+                                          _mm_set1_ps(t)),
+                               ((const CVec4 *)type->colour)->v);
+            CVec4 c255 = col * 255.0f;
+            float halfWidth = ((type->endWidth - type->width) * t + type->width) * 0.5f;
+            CVec4 offset = p->side * halfWidth;
+            offset = offset * vOffset;
+            offset.y = offset.y + 0.0254f;
+            CVec4 left;
+            left.v = _mm_sub_ps(p->pos.v, offset.v);
+            *(RwV3d *)&vtx->x = *(const RwV3d *)&left;
+            vtx->u = (float)(j & 1);
+            vtx->v = 0.0f;
+            vtx->colour = PackScrapeColour(c255.w, c255.x, c255.y, c255.z);
+            CVec4 right;
+            right.v = _mm_add_ps(p->pos.v, offset.v);
+            *(RwV3d *)&vtx[1].x = *(const RwV3d *)&right;
+            vtx[1].u = (float)(j & 1);
+            vtx[1].v = s_scrapeV[s->variant];
+            vtx[1].colour = PackScrapeColour(c255.w, c255.x, c255.y, c255.z);
+            vtx += 2;
+        }
+        RwXbDrawWithState(6, n * 2, (int)g_scrapeVerts, sizeof(SScrapeVertex));
+    }
+}
+#endif

@@ -4834,3 +4834,7 @@ address,name,kind,convention,confidence,source,notes
 0x001BF760,Reset2DRenderState,function,custom,high,p352_cg1,2D lib default RwXb render/stage states then flush
 0x001B7460,CNetSession::Func_1B7460,function,custom(this=EDI;count=EAX;ids=ECX;stack base/total/stride;ret 0xC),medium,p351_cg1,session reset for count players + 32 entries + 20 msg headers + link Init
 0x001B1780,CastSegmentFloatMesh,function,custom(mesh=EAX;stack seg/cb/user),medium,p351_cg1,float-mesh segment cast with per-hit callback (caller CShotTree_Cast 0x1AFC90)
+0x00754820,g_scrapeVerts,data,,medium,p350_rend,"scrape strip vertex buffer, 0x18-byte vertices"
+0x007592A0,g_glowViewBlock,data,,low,p350_rend,"pointer to a block with the near plane at +0x80 (DrawGlowPool)"
+0x00460848,g_boostFlameTexTable,data,,medium,p350_rend,"41 texture pointers used by BoostFlameSide2 (index (int)(l10*v0) % 41)"
+0x00387E94,g_scrapeVOffsets,data,,medium,p350_rend,"rdata pooled floats 0,0.25,0.5,0.75 (scrape texture strip per variant; also 1.0, 2.2369 follow)"

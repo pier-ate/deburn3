@@ -59,14 +59,6 @@ void CBoostBarWidget::Animate(float dt)
     g_hook((int)m_flame + (int)dt);
 }
 
-// 0x4D310: this in EAX (used before any call), dt on the stack, ret 4.
-void CBoostBarWidget::UpdateGlow(float dt)
-{
-    CONV_STACK(dt);
-    g_hook(m_poolId);
-    g_hook((int)dt);
-}
-
 // 0x4E1B0
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_hook((int)t + fadeIn + a + b); }
 void CHudWidget::Slot2(bool on, int state, int prevState) {}

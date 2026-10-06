@@ -4,6 +4,26 @@
 // loop inside it, not a TU.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "render/glowpool.h"
+#include "core/matrix.h"
+#include "cg1/viewcamera.h"
+#include "cg1/twod.h"
+#include "app/racetask.h"
+#include "render/water.h"
+#include "render/graphicsmgr.h"
+
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50 (cdecl, outside LTCG)
+
+// The RenderWare camera-like block the glow pass reads its near plane from (0x7592A0 holds a pointer to it).
+struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
+extern SGlowViewBlock *g_glowViewBlock;     // 0x007592A0
+
+// One vertex of a glow quad (0x18 bytes: position, colour, uv).
+struct SGlowVertex
+{
+    RwV3d        pos;
+    unsigned int colour;
+    float        u, v;
+};
 
 // FUNCTION: 0x00042b00
 void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
@@ -22,5 +42,60 @@ void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size,
         s->dir.z = d.z;
         s->m_2C = 0;
         count++;
+    }
+}
+
+// FUNCTION: 0x00042bc0 DrawGlowPool (NONMATCHING instructions and flow match, stack slot assignment differs: frame 0x1a4 vs 0x1e4 (ToMatrix temp not at the top, r/a vector slots 0x190/0x1a0 swapped), unsigned-char colour vs and 0xff fixed; tried: decl order of right/up and r/a, copy via assign vs ctor, (int)&0xff casts)
+void DrawGlowPool(CGlowPool *pool, C2DTexture *tex)
+{
+    SGlowViewBlock *view = g_glowViewBlock;
+    if (pool->count == 0)
+        return;
+    CMatrix m;
+    m = g_currentView->m_target->m_placement.ToMatrix();
+    CVec4 eye = *(CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 right;
+    right.v = m.row[0].v;
+    CVec4 up;
+    up.v = m.row[1].v;
+    up.Normalise();
+    right.Normalise();
+    NormaliseLook(&m);
+    g_2dBoundTexture = tex;
+    for (int i = 0; i < pool->max; i++) {
+        CGlowSprite *s = &pool->sprites[i];
+        CVec4 p;
+        p = *(CVec4 *)s;
+        CVec4 t = TransformPoint(m, p);
+        if (!(Abs(s->range) > 1.52588e-05f))
+            continue;
+        if (view->nearPlane >= t.z)
+            continue;
+        if (t.z >= s->range)
+            continue;
+        CVec4 r = right * s->halfSize;
+        CVec4 a;
+        a = *(CVec4 *)s;
+        CVec4 u = up * s->halfSize;
+        CVec4 d;
+        d.v = _mm_sub_ps(a.v, eye.v);
+        d.Normalise();
+        float ratio = (t.z - view->nearPlane) / (s->range - view->nearPlane);
+        d = d * s->m_14;
+        unsigned int col = (unsigned int)((1.0f - ratio) * 255.0f);
+        col = (col << 8) | ((int)s->dir.x & 0xff);
+        col = (col << 8) | ((int)s->dir.y & 0xff);
+        col = (col << 8) | ((int)s->dir.z & 0xff);
+        CVec4 c0, c1, c2, c3;
+        c0.v = _mm_sub_ps(_mm_sub_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
+        c1.v = _mm_sub_ps(_mm_sub_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        c2.v = _mm_sub_ps(_mm_add_ps(_mm_sub_ps(a.v, r.v), u.v), d.v);
+        c3.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(a.v, r.v), u.v), d.v);
+        SGlowVertex q[4];
+        q[0].pos = *(RwV3d *)&c0; q[0].colour = col; q[0].u = 0.0f; q[0].v = 0.0f;
+        q[1].pos = *(RwV3d *)&c1; q[1].colour = col; q[1].u = 1.0f; q[1].v = 0.0f;
+        q[2].pos = *(RwV3d *)&c2; q[2].colour = col; q[2].u = 1.0f; q[2].v = 1.0f;
+        q[3].pos = *(RwV3d *)&c3; q[3].colour = col; q[3].u = 0.0f; q[3].v = 1.0f;
+        RwXbDrawWithState(8, 4, (int)q, sizeof(SGlowVertex));
     }
 }

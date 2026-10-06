@@ -6,6 +6,7 @@
 
 #include "rw/rwcore.h"
 #include "core/vec4.h"
+#include "cg1/twod.h"
 
 // One sprite (0x30 bytes).
 struct __declspec(align(16)) CGlowSprite
@@ -28,5 +29,9 @@ struct CGlowPool
     // 0x42B00: this ECX, pos EDX, the rest on the stack (ret 0x10).
     void Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14);
 };
+
+// 0x42BC0: draws the sprites of a pool as camera-facing quads with `tex` bound (cdecl, caller-pop; the pool
+// first, the texture second). Placeholder name.
+void DrawGlowPool(CGlowPool *pool, C2DTexture *tex);
 
 #endif

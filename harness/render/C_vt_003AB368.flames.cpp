@@ -94,17 +94,6 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
     spr->u = y + v;
     spr->v = v;
 }
-// 0x49FD0: spr, v4, v0 on the stack, y in XMM5
-void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
-{
-    CONV_STACK(spr); CONV_STACK(v4); CONV_STACK(v0);
-    ALIGN_NEED();
-    g_fl_esc = spr; g_fl_sink = (int)v4 + (int)v0;
-    g_fl_fa = y;
-    XmmBusy5();
-    g_fl_fb = y;
-    g_fl_fp();
-}
 // 0x4A470: spr, y, v on the stack
 void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {

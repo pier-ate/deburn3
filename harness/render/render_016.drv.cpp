@@ -11,3 +11,39 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_pools[i].Add(*g_glowPos, *g_glowDir, 800.0f, g_glowSize, 1.0f);
     g_pools[i + 1].Add(*g_glowPos, *g_glowDir, 400.0f, g_glowSize, 0.5f);
 }
+
+// ---- DrawGlowPool (0x42BC0): called as DrawGlowPool(pool, texture) from 0x17F9AB ----
+#include "core/matrix.h"
+#include "cg1/viewcamera.h"
+#include "render/graphicsmgr.h"
+#include "app/racetask.h"
+#include "render/water.h"
+#include "common/pin.h"
+#include "core/conv.h"
+
+static void (*volatile g_fp)();
+static volatile int g_sink;
+struct SGlowViewBlock { char pad[0x80]; float nearPlane; };
+SGlowViewBlock *g_glowViewBlock;
+CViewCamera *g_currentView;
+CGraphicsManager g_graphicsManager;
+C2DTexture *g_2dBoundTexture;
+CGlowPool g_glowPoolObj;
+C2DTexture *g_glowTex;
+
+// 0x40AE0 (ret 4, CVec4-class aligned frame)
+static void *volatile g_normEscape;
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); CVec4 v; g_normEscape = &v; g_normEscape = m; g_fp(); }
+// 0x1D7D50 RW draw (cdecl, outside LTCG)
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
+{
+    g_sink = mode + b + a + size;
+    g_fp();
+}
+PIN_FUNC(RwXbDrawWithState);
+
+extern "C" __declspec(dllexport) void HarnessEntry2()
+{
+    DrawGlowPool(&g_glowPoolObj, g_glowTex);
+}
+void *volatile harness_escape_glow[] = { &g_graphicsManager, &g_glowViewBlock, &g_currentView };
