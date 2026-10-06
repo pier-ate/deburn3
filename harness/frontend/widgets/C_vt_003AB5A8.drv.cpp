@@ -192,6 +192,14 @@ static __declspec(noinline) void ProviderCDDD0(int v)
     ALIGN_PROVIDER();
     g_w5A8.Func_CDDD0(v != 0, v);
 }
+int g_language;
+unsigned short *g_feTextHeap;
+void *volatile g_escapeCD7F0[] = { &g_language, &g_feTextHeap };
+static __declspec(noinline) void ProviderCD7F0()
+{
+    ALIGN_PROVIDER();
+    g_feSink[2] = g_w5A8.Func_CD7F0();
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
     w->Release();
@@ -214,4 +222,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     ALIGN_UNTRUSTED_CALL(g_w5A8.Slot0(g_feSink[0]));
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ProviderCDDD0(v);
+    ProviderCD7F0();
 }

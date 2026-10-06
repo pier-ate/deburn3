@@ -46,7 +46,7 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
 struct CS1Pinned { __declspec(noinline) void Touch() { g_s1Sink[11] = (int)this; g_s1Clob(); } };
 typedef void (CS1Pinned::*PFN_S1Touch)();
 PIN_METHOD(CS1Pinned, Touch, PFN_S1Touch);
-void C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; }
+bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CS1Pinned *)this)->Touch(); g_s1Sink[10] = 1; return true; }
 
 // Sound cues (this=EAX); Play comes from fe_standins.h (FE_STANDIN_PLAY).
 void CSfxPlayer::PlayKbMove() { g_s1Sink[12] = (int)this; g_s1Clob(); }

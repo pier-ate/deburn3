@@ -15,6 +15,8 @@ CTextBank *g_textBank;
 #define ONL_BUDDY
 #define ONL_ERRORTEXT
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_REL_AB5D0
+#define ONL_REL_AB5D8
 #include "online_standins.h"
 
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
@@ -126,13 +128,6 @@ void CLobbyClient::Login(const char *name, const char *pass, int unused)
     g_onlSink[28] = (int)name + (int)pass + unused;
     ((COnlPinned *)this)->Touch();
 }
-// 0xA5AA0 PollTermsText (this=EAX, not decompiled): holds an 8-aligned local (EBP frame).
-void COnlineScreen3AC0C0::PollTermsText()
-{
-    g_onlSink[29] = (int)this;
-    ONL_ALIGNED_FRAME();
-    g_onlClob();
-}
 // 0x104440 CNetComms::VoiceInit: this=ESI (kept), calls out.
 extern "C" char g_netCommsStorage[0x8300];
 char g_netCommsStorage[0x8300];
@@ -144,3 +139,24 @@ bool CNetComms::VoiceInit()
     g_onlSink[25] = m_voiceModeWanted;
     return true;
 }
+
+// p378: PollTermsText (0xA5AA0) callees.
+#include "game/raceobj.h"
+#include "common/conv.h"
+// 0xD03D0 C_vt_003AB498::Release (slot 1, called directly): this=ECX, calls out.
+void C_vt_003AB498::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[20] = 1; }
+// 0xD0560 ScrollUp: this=ECX, returns AL.  0xD0440 ScrollDown: this=EAX, returns AL.
+bool C_vt_003AB498::ScrollUp() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); return g_onlSink[21] != 0; }
+bool C_vt_003AB498::ScrollDown() { ONL_ALIGNED_FRAME(); g_onlSink[22] = (int)this; g_onlClob(); return g_onlSink[23] != 0; }
+// 0xD06D0 C_vt_003AB4D8::NumRows (the shared body): this=EAX.
+int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
+char *g_lobbyRecord;
+void *volatile g_onlTosEscape4[] = { &g_lobbyRecord };
+// The lobby library (cdecl, outside LTCG).
+static void *volatile g_tosEsc[4];
+int LobbySessionGetId(void *session) { g_tosEsc[0] = session; g_onlClob(); return g_onlSink[24]; }
+int TagFieldSetNumber(char *buf, int size, const char *tag, int value) { g_tosEsc[1] = buf; g_tosEsc[2] = (void *)tag; g_onlClob(); buf[size] = (char)value; return 0; }
+int LobbySessionSend(void *session, int id, const char *record, LobbySessionCallbackT cb, void *user) { g_tosEsc[3] = (void *)record; g_tosEsc[0] = session; g_tosEsc[1] = user; g_onlClob(); return id + (int)cb; }
+void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client) { g_onlSink[25] = a + b + status + (int)client; g_onlClob(); }
+void *volatile g_pinLoginCb = (void *)&LobbyLoginCallback;
+#include "../../../harness/frontend/online/C_vt_003ABF9C.input.cpp"

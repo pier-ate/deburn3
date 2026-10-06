@@ -57,7 +57,7 @@ public:
     void SetTextUtf8(const char *text, bool flag);  // 0xD0020 (this on the stack, text=EDX, flag on the stack, ret 8)
     // r53 (added; placeholder names): page selectors, all this=EAX.
     void Func_CDF80();                              // 0xCDF80
-    void Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept; p52_hot)
+    bool Func_CD7F0();                              // 0xCD7F0 (this=ECX, kept; p52_hot)
     void Func_CE080();                              // 0xCE080
     void Func_CE140();                              // 0xCE140
     void Func_CE200();                              // 0xCE200

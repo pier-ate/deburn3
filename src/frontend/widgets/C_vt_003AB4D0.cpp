@@ -285,7 +285,7 @@ void C_vt_003AB4D0::Slot0(int arg)
     }
     switch (g_feScreenPhase) {
     case 5:
-        Func_E1F10(arg);
+        Func_E1F10(*(float *)&arg);
         return;
     case 3:
     case 4:
@@ -534,6 +534,125 @@ extern float g_feLayoutRefW;            // 0x005716DC (dynamic initialiser: 416.
 extern float g_fe571610;                // 0x00571610 (dynamic initialiser: 656.0)
 extern float g_fe571778;                // 0x00571778 (dynamic initialiser: 400.0)
 extern float g_fe4A1D64;                // 0x004A1D64 (placeholder: float next to the texture-heap block 0x4A1D58)
+
+extern float g_feFadeRate;              // 0x005715F0 (dynamic initialiser in the game)
+
+// One sprite's alpha fades by k, down to 0 (the colour block is copied through a local).
+static __forceinline void FeFadeSpriteAlpha(CFeSpriteDef *spr, float k)
+{
+    if (spr) {
+        CVec4 c = spr->colour;
+        c.w = MaxF(c.w - k, 0.0f);
+        spr->colour = c;
+    }
+}
+
+// FUNCTION: 0x000e0440 ?Func_E0440@C_vt_003AB4D0@@QAEXH@Z
+// Fades out the picker's slot sprites: four slots of three sprites (+0x40, stride 0x10), then
+// the extra slot at +0x80 (sprites 1, 2, 3, 0); arg is the frame time (a float, on the stack).
+void C_vt_003AB4D0::Func_E0440(int arg)
+{
+    float k = g_feFadeRate * *(float *)&arg;
+    CFeSpriteDef **s = &Raw<CFeSpriteDef *>(0x48);
+    int n = 4;
+    do {
+        FeFadeSpriteAlpha(s[-2], k);
+        FeFadeSpriteAlpha(s[-1], k);
+        FeFadeSpriteAlpha(s[0], k);
+        s += 4;
+    } while (--n);
+    FeFadeSpriteAlpha(Raw<CFeSpriteDef *>(0x84), k);
+    FeFadeSpriteAlpha(Raw<CFeSpriteDef *>(0x88), k);
+    FeFadeSpriteAlpha(Raw<CFeSpriteDef *>(0x8C), k);
+    FeFadeSpriteAlpha(Raw<CFeSpriteDef *>(0x80), k);
+}
+
+extern float g_fe57173C;                // 0x0057173C (dynamic initialiser, 1 / (1.2 - 0.4)-style scale)
+extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0; declared again below)
+
+// FUNCTION: 0x000e1f10 ?Func_E1F10@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING switch, calls and arm layout match; ours keeps a zero in EDI for the 5 zero uses of state 6 (xor edi,edi; push edi; stores) where the game uses immediates and no EDI save, and in state 5 stores m_704 before the compare (game: compare, t spill, m_704); tried: int arg with *(float*)&arg (arg went to EDI), float dt param, bool flag param of E12D0, int64 store of the 8DC/8E0 pair, inline_depth(0) around it (kills Raw))
+// Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
+// 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).
+// dt is the frame time (on the stack).
+void C_vt_003AB4D0::Func_E1F10(float dt)
+{
+    switch (Raw<signed char>(0x8E4)) {
+    case 5: {
+        float t = Raw<float>(0x704) + dt;
+        Raw<float>(0x704) = t;
+        if (g_fe571668 > t) {
+            Func_E12D0(t, true);
+        } else {
+            Func_DAED0();
+            Func_E12D0(g_fe571668, true);
+            Raw<float>(0x704) = 0.0f;
+            Raw<float>(0x708) = 0.0f;
+            Raw<signed char>(0x8E4) = 3;
+        }
+        Func_E0440(*(int *)&dt);
+        Raw<bool>(0x290) = true;
+        Func_E1CA0(1.0f);
+        break;
+    }
+    case 6: {
+        float t = Raw<float>(0x704) - dt;
+        Raw<float>(0x704) = t;
+        Raw<int>(0x9B4) = 0;
+        if (t > 0.0f) {
+            Func_E12D0(t, false);
+        } else {
+            Func_E12D0(0.0f, false);
+            FeSetPairAlpha(&Raw<CFeSpritePair>(0x30), 1.0f);
+            Raw<float>(0x704) = 0.0f;
+            Raw<float>(0x708) = 0.0f;
+            Raw<signed char>(0x8E4) = 2;
+            Raw<int>(0x8DC) = 0;
+            Raw<int>(0x8E0) = 0;
+            Func_DD9C0();
+        }
+        Func_E0440(*(int *)&dt);
+        Raw<bool>(0x290) = true;
+        break;
+    }
+    case 1: {
+        float t = dt + m_710;
+        m_710 = t;
+        if (0.4f > t) {
+            dt = t * g_fe57173C;
+            Func_E1AF0(dt);
+            break;
+        }
+        m_last = m_pos;
+        dt = 1.0f;
+        m_710 = 0.0f;
+        Raw<float>(0x708) = 0.0f;
+        Raw<signed char>(0x8E4) = 2;
+        Raw<bool>(0x290) = true;
+        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        Raw<float>(0x28) = p.x;
+        Raw<float>(0x2C) = p.y;
+        Func_E1AF0(dt);
+        break;
+    }
+    case 2:
+        Raw<float>(0x704) = Raw<float>(0x704) + dt;
+        Raw<float>(0x9B0) = Raw<float>(0x9B0) + dt;
+        Func_DAC70();
+        Func_E0080(dt);
+        Func_E1CA0(dt);
+        break;
+    case 3:
+        Raw<float>(0x704) = Raw<float>(0x704) + dt;
+        g_fe4A1D64 = g_fe4A1D64 + dt;
+        Func_DB4E0();
+        if (!m_isVehicle)
+            Func_E0250(dt);
+        Func_DD850(dt);
+        break;
+    case 4:
+        break;
+    }
+}
 
 // FUNCTION: 0x000e0250 ?Func_E0250@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING convention: the game has this on the stack and dt in XMM0 (ret 4, `addss xmm0,[ebx+0x708]`), LTCG here keeps this=EAX (copied to ESI) and dt on the stack, like 0xE0080; body shape (two slot arms, EventFirstId -> GetEventTrack -> GetTrackPoint, clamp, 1.25 scale) follows; tried: timer += dt, named sum local, no dt reassignment)
 // Advances the picker's reveal timer; before g_fePickStart only the early phase (E09F0) runs,

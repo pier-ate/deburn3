@@ -120,7 +120,7 @@ void C_vt_003AB550::Slot0(int arg) { g_tcSink[2] = arg; }
 
 #include "frontend/online/onlinescreens.h"
 // 0xD0150 C_vt_003AB498::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
-void C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
@@ -134,6 +134,7 @@ void C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     g_tcEsc[3] = (void *)size;
     g_tcEsc[3] = (void *)text;
     g_tcSink[6] = mode;
+    return true;
 }
 
 // 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
@@ -154,11 +155,29 @@ static volatile double g_tcCeil;
 extern "C" double __cdecl ceil(double x) { g_tcCeil = x; g_tcLib(7); return g_tcCeil; }
 void *volatile g_tcPinCeil = (void *)(double (__cdecl *)(double))&ceil;
 
-// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf.
+// 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp), a leaf that
+// clobbers EDX/ECX but no XMM register (p378: the old tiny leaf kept EDX alive across the call).
 CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
 {
     CONV_STACK(parent);
-    return (CFeSpriteDef *)(layer * 4 + parent + (int)this);
+    CFeHeap *heap = m_layers[layer].blocks.heap;
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
 }
 
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.

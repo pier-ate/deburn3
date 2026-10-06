@@ -81,25 +81,23 @@ void C_vt_003AB4D0::Func_DE220(float t)     // this=ESI, t=XMM0, realigns the st
     g_feClob();
     g_sink[2] += (int)this;
 }
-void C_vt_003AB4D0::Func_E1F10(int arg)     // this=EAX, arg on the stack, ret 4, 8-aligned frame
+// 0xE12D0: this=EAX, t and flag on the stack, ret 8; 8-aligned? (realigns the stack).
+void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
 {
-    CONV_STACK(arg);
-    ALIGN_NEED();
+    CONV_STACK(t);
+    CONV_STACK(flag);
     g_sink[4] = (int)this;
+    CVec4 al; al.x = t;
+    g_psink0[2] = &al;
     g_feClob();
-    g_sink[5] = arg;
+    g_sink[5] = flag;
 }
-void C_vt_003AB4D0::Func_E0440(int arg)     // this=ESI, arg on the stack, ret 4, realigns the stack
-{
-    CONV_STACK(arg);
-    CVec4 al; al.x = (float)arg;
-    g_psink0[1] = &al;
-    g_sink[2] = (int)this;
-    g_feClob();
-    g_sink[0] = arg + (int)this;
-    g_feClob();
-    g_sink[1] += (int)this;
-}
+// 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
+void C_vt_003AB4D0::Func_DAED0() { CONV_STACK_THIS(); CVec4 al; al.x = 1.0f; g_psink0[2] = &al; g_sink[4] = (int)this; g_feClob(); }
+void C_vt_003AB4D0::Func_DB4E0() { CONV_STACK_THIS(); CVec4 al; al.x = 2.0f; g_psink0[2] = &al; g_sink[5] = (int)this; g_feClob(); }
+void C_vt_003AB4D0::Func_DD9C0() { g_sink[6] = (int)this; g_feClob(); }
+float g_feFadeRate, g_fe57173C = 1.25f;
+void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
 CFeLoader g_feLoader;
 float g_fe_557A60;
 int g_feScreenPhase;

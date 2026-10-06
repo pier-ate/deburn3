@@ -234,6 +234,62 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
     panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
 }
 
+// FUNCTION: 0x000a5aa0 ?PollTermsText@COnlineScreen3AC0C0@@ (NONMATCHING structure/calls/branches match; the text-box parameter block is the same unsolved region as OnlineTermsShow/PollTermsPrompt: game keeps text in EDI, texture in ECX then EBX, box in ESI and stores g_feTextBoxParams in the order +4,+0x14/+0x16,+0,+0xc,+0x10,+8 interleaved with the texture/font loads; ours text EBX, texture ESI, box EDI and loads the font first; tried: baseline copy of OnlineTermsShow, real-body Alloc stand-in, texture declared first, field stores reordered)
+// State 10, the terms text on screen: accept closes the text and asks for the lobby's TOS
+// acknowledgement, back returns to the previous screen, up/down scroll the text.
+void COnlineScreen3AC0C0::PollTermsText()
+{
+    if (g_race.input.MenuAccept(0)) {
+        m_state = 0;
+        g_widgetMgr.m_w4A70.Release();
+        g_widgetMgr.m_w6078.Release();
+        int texture = g_feTextureId;
+        const unsigned short *text = g_textBank->strings[0xA3];
+        CVec2 offset(0.0f, 0.0f);
+        g_feTextBoxParams.offset = offset;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.font = g_font;
+        g_feTextBoxParams.size = 32.0f;
+        g_fe_55496A = true;
+        g_widgetMgr.m_w4A30.m_0B = false;
+        CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+        box->SetupTextBox(g_fe_56ECCC, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+        g_fe_554990 = box;
+        g_fe_554994 = 0;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+        g_fe_554994 = panel;
+        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+        int id = LobbySessionGetId(g_netSession.m_lobby.m_session);
+        g_lobbyRecord[0] = 0;
+        TagFieldSetNumber(g_lobbyRecord, 0x400, "TOS", 1);
+        LobbySessionSend(g_netSession.m_lobby.m_session, id, g_lobbyRecord, LobbyLoginCallback,
+                         &g_netSession.m_lobby);
+        g_netSession.m_lobby.m_busy = true;
+        g_netSession.m_lobby.m_aborted = false;
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+    } else if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 0x17;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    } else if (g_race.input.MenuUp(0)) {
+        if (g_widgetMgr.m_w4A70.ScrollUp()) {
+            m_list.pos--;
+            m_list.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        }
+    } else if (g_race.input.MenuDown(0)) {
+        if (g_widgetMgr.m_w4A70.ScrollDown()) {
+            m_list.pos++;
+            m_list.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        }
+    }
+}
+
 // FUNCTION: 0x000a52f0 ?OnlineTermsShow@@YG_NPAVC_vt_003AC0C0@@PBD1_N@Z (NONMATCHING the game keeps the zero in EBX and re-reads `screen` from [ebp+8] twice (start, end); ours holds `screen` in EBX (9 uses) so every zero becomes an immediate store and the order of the first stores differs; tried: CONV_STACK/CONV_STACK_ASM(screen), separate casts at start and end, volatile param (changes the mangled name))
 // Opens the terms-of-service screen for a persona: resets the front-end transition state, sets up
 // the entry widgets (title, help text, text box and panel) and logs in to the lobby.

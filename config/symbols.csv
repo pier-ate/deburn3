@@ -4981,3 +4981,13 @@ address,name,kind,convention,confidence,source,notes
 0x0044D1C8,g_settingsCol12,data,,medium,p377_fron,[3][2] cells x 5 ints (columns 1 and 2; row stride 0x28)
 0x005711FC,g_meterPosY,data,,low,p377_fron,float[3] meter anchor y (runtime-filled)
 0x00571208,g_meterPosX,data,,low,p377_fron,float[3] meter anchor x (runtime-filled)
+0x000E12D0,C_vt_003AB4D0::Func_E12D0,func,this_eax_stack2_ret8,low,p378_fron,called with (t flag) from E1F10; not decompiled
+0x000DAED0,C_vt_003AB4D0::Func_DAED0,func,this_stack_ret4,low,p378_fron,called from E1F10 state 5; not decompiled
+0x000DD9C0,C_vt_003AB4D0::Func_DD9C0,func,this_eax,low,p378_fron,called from E1F10 state 6; not decompiled
+0x000DB4E0,C_vt_003AB4D0::Func_DB4E0,func,this_stack_ret4,low,p378_fron,called from E1F10 state 3; not decompiled
+0x005715F0,g_feFadeRate,data,,medium,p378_fron,float multiplied by dt in Func_E0440 (dynamic init)
+0x0057173C,g_fe57173C,data,,low,p378_fron,float scale used by E1F10 state 1 (dynamic init)
+0x00407960,g_feGlyphOrigins,data,,medium,p378_fron,5 x 8-float glyph origin tables chosen by g_language
+0x00407A00,g_feGlyphSize,data,,medium,p378_fron,8 floats 13 15 13 15 28 28 28 28
+0x00407A20,g_feAtlasSize,data,,medium,p378_fron,8 floats 128 32 128 32 128 64 128 64
+0x00570E80,g_feGlyphUv,data,,medium,p378_fron,4 x (min,max) CVec2 UV rects built by Func_CD7F0

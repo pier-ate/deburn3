@@ -17,6 +17,8 @@
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
 #include "net/netsession_min.h"          // g_netEventSink
+#include "audio/musicplayerdata.h"       // g_language
+#include "frontend/online/screens_C_vt_003ABF04.h" // g_feTextHeap
 
 // 0x1C4A60 (sprite=ESI, caller-pop, an 8-aligned frame): render2d_005, not declared yet.
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);
@@ -162,6 +164,58 @@ int CFeIdPair::Is(int t, int i) const
     if (type == t && index == i)
         return 1;
     return 0;
+}
+
+// Keyboard glyph atlas: per language an 8-float table (4 glyph origins), the glyph sizes and the
+// atlas sizes (all .data at 0x407960-0x407A3C, never written). The UV rects land at 0x570E80.
+struct SFeGlyphUv { CVec2 min, max; };
+float g_feGlyphOrigins[6][8] = {
+    { 0, 0, 0, 16, 31, 33, 1, 33 },
+    { 15, 0, 15, 16, 31, 33, 1, 33 },
+    { 30, 0, 30, 16, 31, 33, 1, 33 },
+    { 45, 0, 45, 16, 31, 33, 1, 33 },
+    { 60, 0, 60, 16, 31, 33, 1, 33 },
+    { 0, 0, 0, 0, 0, 0, 0, 0 },
+};
+float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
+float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };
+SFeGlyphUv g_feGlyphUv[4];
+
+// FUNCTION: 0x000cd7f0 ?Func_CD7F0@C_vt_003AB5A8@@QAE_NXZ (NONMATCHING prologue/switch/heap carve match; the glyph UV block differs: game keeps mn at [ebp-0x10] and mx at [ebp-8] and multiplies a copy of iw by x (movaps xmm2,xmm1; mulss xmm2,xmm4), ours puts mn at -8 and copies x; tried: loop with x/y locals, x*iw vs iw*x, y-first, SFeGlyphUv local + struct copy, mx-before-mn)
+// Builds the keyboard glyph UV rects for the current language and carves the widget's text
+// buffers (two 64-char strings and 5 x 15 short key labels) out of the front-end text heap.
+bool C_vt_003AB5A8::Func_CD7F0()
+{
+    const float *o;
+    switch (g_language) {
+    case 4:  o = g_feGlyphOrigins[3]; break;
+    case 5:  o = g_feGlyphOrigins[2]; break;
+    case 6:  o = g_feGlyphOrigins[4]; break;
+    case 11: o = g_feGlyphOrigins[1]; break;
+    default: o = g_feGlyphOrigins[0]; break;
+    }
+    for (int i = 0; i < 4; i++) {
+        float iw = 1.0f / g_feAtlasSize[i * 2];
+        float ih = 1.0f / g_feAtlasSize[i * 2 + 1];
+        float y = o[i * 2 + 1];
+        float x = o[i * 2];
+        CVec2 mn(iw * x, ih * y);
+        CVec2 mx((g_feGlyphSize[i * 2] + x) * iw, (g_feGlyphSize[i * 2 + 1] + y) * ih);
+        g_feGlyphUv[i].min = mn;
+        g_feGlyphUv[i].max = mx;
+    }
+    Raw<UTF16 *>(0x30D4) = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    Raw<UTF16 *>(0x30D8) = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    UTF16 **label = &Raw<UTF16 *>(0x30DC);
+    for (int row = 0; row < 5; row++) {
+        for (int col = 0; col < 15; col++) {
+            *label++ = g_feTextHeap;
+            g_feTextHeap += 2;
+        }
+    }
+    return true;
 }
 
 // FUNCTION: 0x000cdf80
