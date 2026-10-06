@@ -126,7 +126,7 @@ static float g_dirIn[3], g_angOut, g_radOut;
 CTexDict *g_hudTextures;
 int g_sunTexA, g_sunTexC, g_sunTexB;
 __declspec(align(16)) char g_statusTableStorage[0x990];
-#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UCStatusTable@@A=?g_statusTableStorage@@3PADA")
+#pragma comment(linker, "/ALTERNATENAME:?g_statusTable@@3UC_vt_003AAE48@@A=?g_statusTableStorage@@3PADA")
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
@@ -151,8 +151,13 @@ void CIdList::GetTrackPath(char *out, CgsID id)
     g_sink2 = (int)id;
     g_fp();
 }
+struct C_vt_003AAE48 : CStatusTable     // as src/world/environment.cpp declares it
+{
+    virtual int TryLock(int type, int index);
+    virtual int GetValue(int type);
+};
 // 0x23870 / 0x23B00: this=ECX, args on the stack (ret 8 / ret 4).
-int CStatusTable::TryLock(int type, int index)
+int C_vt_003AAE48::TryLock(int type, int index)
 {
     CONV_STACK(type);
     CONV_STACK(index);
@@ -160,7 +165,7 @@ int CStatusTable::TryLock(int type, int index)
     g_fp();
     return type + index;
 }
-int CStatusTable::GetValue(int type)
+int C_vt_003AAE48::GetValue(int type)
 {
     CONV_STACK(type);
     g_sink = (int)this;

@@ -1246,3 +1246,93 @@ void CMusicPlayerImpl::Func_1554A0(int *a, char *path, int *b)
     }
     LoadTrackBank(b, a, *(CgsID *)&g_raceState.f0c, path, 0, 0);
 }
+
+#ifdef B3_MVP
+// FUNCTION: 0x00153be0 (NONMATCHING MVP draft from the disassembly; this=EAX, a on the stack, ret 4)
+// The music player's start step, polled by CFeLoader::Start (state 9, a=0) and 0x13EC1D (a=5). State at +0x5F0:
+// 1/0x18/0x19 restart; 2 cue-bank load tail (unless the race mode is 0x4D4008); 4 stop/reset (unless 0x4D4798);
+// 6/0x17 pick a random start offset and restart the stream; 7 play; then (8+) apply the mode and the volume.
+#include "audio/musicplayer.h"
+extern void *g_raceMode4D5370;                  // 0x004D5370 (g_race's current mode)
+extern char  g_mode4D4008[];                    // 0x004D4008
+extern char  g_mode4D4798[];                    // 0x004D4798
+extern unsigned g_randA4A1BE0;                  // 0x004A1BE0 (g_rand4A1BE0's two words)
+extern unsigned g_randB4A1BE4;                  // 0x004A1BE4
+extern float g_breakerRandScale;                // 0x0054F46C
+extern signed char g_audioVolumeA;              // 0x004AE1D5 (percent)
+extern float g_musicScale3EC928;                // 0x003EC928
+extern float g_musicScale3EC92C;                // 0x003EC92C
+
+template <class T> static __forceinline T &MP(CMusicPlayer *mp, int off) { return *(T *)((char *)mp + off); }
+
+bool Func_153BE0(CMusicPlayer *mp, int a)
+{
+    void *mode = g_raceMode4D5370;
+    int &state = MP<int>(mp, 0x5F0);
+    switch (state) {
+    case 1: case 0x18: case 0x19:
+        mp->m_state = 0xD;
+        state = 2;
+    case 2:
+        if (mode != (void *)g_mode4D4008 && !((CMusicPlayerImpl *)mp)->Func_1543B0())
+            return false;
+        state = 3;
+    case 3:
+        state = 4;
+    case 4:
+        if (mode != (void *)g_mode4D4798 && !((CMusicPlayerImpl *)mp)->Func_152ED0())
+            return false;
+        state = 5;
+    case 5:
+        state = 6;
+    case 6: case 0x17: {
+        mp->Func_155330();
+        unsigned r = (g_randA4A1BE0 << 16) + (short)(g_randA4A1BE0 >> 16) + g_randB4A1BE4;
+        g_randA4A1BE0 = r;
+        g_randB4A1BE4 += r;
+        MP<float>(mp, 0x610) = (float)r * g_breakerRandScale * 10.0f + 60.0f;
+        if (MP<char>(mp, 0x62E) && mp->m_state) {
+            if (a == 5)
+                MP<unsigned char>(mp, 0x564) |= 4;
+            else
+                MP<unsigned char>(mp, 0x564) &= ~4;
+            if (!MP<char>(mp, 0x538) || MP<char>(mp, 0x566) || !mp->IsReady())
+                mp->Restart();
+            if (MP<char>(mp, 0xD0)) {
+                mp->m_state = 0xB;
+                state = 0x17;
+                goto apply;
+            }
+            mp->Func_153230();
+            mp->m_state = 0;
+            if (mp->m_mode == 2) {
+                state = 0x17;
+                return true;
+            }
+        }
+        state = 7;
+    }
+    case 7:
+        if (MP<char>(mp, 0x62E)) {
+            ((CMusicPlayerImpl *)mp)->Func_152F30();
+            if (MP<char>(mp, 0x538) && MP<int>(mp, 0x544) != 2)
+                return false;
+            mp->m_state = 1;
+        } else {
+            mp->m_state = 0xD;
+        }
+        state = 0x17;
+    default:
+        break;
+    }
+apply:
+    mp->SetModeOol(a);
+    float v = (float)g_audioVolumeA * 0.01f;
+    MP<float>(mp, 0x620) = g_musicScale3EC928 * v;
+    MP<float>(mp, 0x0) = v;
+    MP<float>(mp, 0xC) = v;
+    MP<float>(mp, 0x628) = g_musicScale3EC92C * v;
+    mp->Func_1553D0();
+    return true;
+}
+#endif  // B3_MVP

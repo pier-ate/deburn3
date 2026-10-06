@@ -81,7 +81,17 @@ extern const float g_envSunKeys[9][3] = {
     { 8.9f, 20.0f, 0.8f },
 };
 
-extern CStatusTable g_statusTable;      // 0x003F9CC0 (really the derived C_vt_003AAE48)
+// The object at 0x3F9CC0 is the derived status table (vtable 0x3AAE48; its full declaration is in
+// src/gamemodes/C_vt_003AAE48.cpp). LoadStep calls its TryLock 0x23870 / GetValue 0x23B00 directly. Declared
+// as the base CStatusTable, the compiler binds the calls to the base slots 0x19110 / 0x196F0 instead (the
+// object's static type is known), which have no type-4 lock: in the MVP build enviro.dat never loaded.
+// Only the two overrides used here are declared; no vtable is emitted from this TU.
+struct C_vt_003AAE48 : CStatusTable
+{
+    virtual int TryLock(int type, int index);   // 0x00023870
+    virtual int GetValue(int type);             // 0x00023B00
+};
+extern C_vt_003AAE48 g_statusTable;     // 0x003F9CC0
 extern CTexDict    *g_hudTextures;      // 0x004D1FE0
 extern int g_sunTexA, g_sunTexC, g_sunTexB;   // 0x0045BC10 / 0x0045D118 / 0x0045D11C (placeholder names)
 

@@ -464,7 +464,7 @@ extern char         g_onlinePlayersTable[];  // 0x004AE724 (stride 0x188)
 bool  WaitDiscReady(CRaceObj *race);                // 0x00021790 (race=EBX)
 void __fastcall StatusTable_Update(CStatusTable *t);   // 0x00023800 (C_vt_003AAE48::Update, this=ECX)
 void  EntityMgr_Release(CEntityMgr *mgr);           // 0x001AA990 (mgr=EAX)
-bool  __stdcall EntityMgr_Prepare(CEntityMgr *mgr); // 0x001AA100 (ret 4)
+bool  __stdcall EntityMgr_LoadStep(CEntityMgr *mgr); // 0x001AA100 (ret 4; CB3World::Prepare)
 void  RwObjectRelease(int obj);                     // 0x001D9280 (cdecl)
 void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420 (cdecl)
 void  ResetPlayerSlotsB();                          // 0x00190430 (noreturn in the pack)
@@ -787,7 +787,7 @@ void CRaceObj::FrameStep()
         state = 4;
         mode = 4;
     case 4:
-        RaceField<bool>(this, 0x2E1EC) = EntityMgr_Prepare(&g_entityMgr);
+        RaceField<bool>(this, 0x2E1EC) = EntityMgr_LoadStep(&g_entityMgr);
         if (!RaceField<bool>(this, 0x2E1EC)) {
             g_frameCount++;
             g_netClock++;

@@ -438,6 +438,9 @@ def main():
     ap.add_argument("--skip-traps", action="store_true",
                     help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
     ap.add_argument("--max-skips", type=int, default=500)
+    ap.add_argument("--snapshot", action="append", default=[],
+                    help="at the first --break hit, save guest memory <0xVA>:<0xLEN>:<path> (repeatable; e.g. the "
+                         "original's .data at its _main 0x156400, after the static initialisers: mvplink --xcu-snapshot)")
     ap.add_argument("--trap-shots", action="store_true", help="screenshot at every trap too (default: faults/end only)")
     ap.add_argument("--break", dest="brk", action="append", default=[],
                     help="log registers at this address (0xVA or map symbol) and continue (repeatable)")
@@ -587,6 +590,12 @@ def main():
                 continue
             if what and what.startswith("user:"):
                 bhits[eip] = bhits.get(eip, 0) + 1
+                for spec in a.snapshot if bhits[eip] == 1 else ():
+                    sva, sn, spath = spec.split(":", 2)
+                    blob = g.mem(int(sva, 16), int(sn, 16)) or b""
+                    open(spath, "wb").write(blob)
+                    report(f"snapshot {sva}+{sn} -> {spath} ({len(blob):#x} bytes)", shot=False)
+                a.snapshot = []
                 if bhits[eip] > 3 and bhits[eip] % 50:
                     g.resume(eip, bps)
                     continue

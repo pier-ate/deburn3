@@ -831,20 +831,21 @@ CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos)
 struct SFxLayerCfg { const char *name; };
 struct SFxLayer
 {
+    // Two CStreakList-shaped windows (render/trails.h: segs, count, next, +0xC, interval, ...), 0x1C each.
     SFxParticle       *a_items;         // +0x00
     unsigned           a_count;         // +0x04
     int                a_last;          // +0x08
-    float              a_one;           // +0x0C
-    int                a_src;           // +0x10
-    float              a_neg;           // +0x14
-    SFxParticle       *b_items;         // +0x18
-    unsigned           b_count;         // +0x1C
-    int                b_last;          // +0x20
-    int                pad24;
-    float              b_one;           // +0x28
-    int                b_src;           // +0x2C
-    float              b_neg;           // +0x30
-    int                pad34;
+    int                a_0c;            // +0x0C
+    float              a_one;           // +0x10
+    int                a_src;           // +0x14
+    float              a_neg;           // +0x18
+    SFxParticle       *b_items;         // +0x1C
+    unsigned           b_count;         // +0x20
+    int                b_last;          // +0x24
+    int                b_28;            // +0x28
+    float              b_one;           // +0x2C
+    int                b_src;           // +0x30
+    float              b_neg;           // +0x34
     CTexture          *texture;         // +0x38
     const SFxLayerCfg *cfg;             // +0x3C
     char               pad40[0xBC - 0x40];

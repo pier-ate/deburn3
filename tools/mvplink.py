@@ -176,6 +176,65 @@ class Blobs:
         code = t in self.funcs or (self.section_of(t) == ".text" and not self.region_of(t))
         return f"_f_{t:08x}" if code else f"_d_{t:08x}"
 
+    def stringish(self, site):
+        """A data reloc site whose dword is the tail of a C string: relocs.py rates the bytes of "tracks" + backslash
+        at 0x3AE170 (0x005C736B at 0x3AE174) a high-confidence pointer into .data."""
+        b = self.x.read_va(site - 2, 6)
+        pr = lambda c: 0x20 <= c < 0x7F
+        if not b or len(b) < 6:
+            return False
+        w = b[2:6]
+        return pr(b[0]) and pr(b[1]) and all(pr(c) or c == 0 for c in w) and sum(map(pr, w)) >= 2 and             all(c == 0 for c in w[w.index(0):]) if 0 in w else False
+
+    def xcu_store_sites(self):
+        """Bytes of .data that the dropped .CRT$XCU bodies store to by absolute address (mov/movss/... [imm], x).
+        Their values come from xcu_snapshot.bin (the original's .data at _main, tools/xemurun.py --snapshot)."""
+        from capstone import Cs, CS_ARCH_X86, CS_MODE_32
+        from capstone.x86 import X86_OP_MEM
+        da = next(s for s in self.x.sections if s["name"] == ".data")
+        md = Cs(CS_ARCH_X86, CS_MODE_32)
+        md.detail = True
+        sites = set()
+        code = self.x.read_va(INIT[0], INIT[1] - INIT[0])
+        for ins in md.disasm(code, INIT[0]):
+            if not ins.operands or ins.mnemonic.startswith(("cmp", "test", "push", "call", "jmp")):
+                continue
+            op = ins.operands[0]
+            if op.type == X86_OP_MEM and op.mem.base == 0 and op.mem.index == 0 and                     da["va"] <= op.mem.disp < da["va"] + da["vsize"]:
+                sites.update(range(op.mem.disp, op.mem.disp + op.size))
+        return sites
+
+    def xcu_overlay(self, rels, defs, path):
+        """MVP: put the values the dropped static initialisers stored (absolute stores only) into the .data blob.
+        Pointer values become relocations; the rest are copied raw. Returns {va: bytes} for the raw part."""
+        snap = open(path, "rb").read()
+        da = next(s for s in self.x.sections if s["name"] == ".data")
+        r = self.region_of(da["va"])
+        sites = self.xcu_store_sites()
+        relsites = {site for site, *_ in rels[id(r)]}
+        raw = {}
+        for va in sorted(sites):
+            if va in raw or va - da["va"] >= len(snap):
+                continue
+            if va % 4 == 0 and all(va + k in sites for k in range(4)) and va not in relsites:
+                v = struct.unpack_from("<I", snap, va - da["va"])[0]
+                rt = self.region_of(v, end_ok=True)
+                if v >= 0x11000 and (rt is not None or v in self.funcs) and not (INIT[0] <= v < INIT[1]):
+                    name = self.sym(v)
+                    if rt is not None:
+                        defs[id(rt)][name] = v
+                    else:
+                        self.externals[name] = v
+                    rels[id(r)].append((va, "DIR32", name, 0))
+                    self.stats["xcu_ptr"] = self.stats.get("xcu_ptr", 0) + 1
+                    for k in range(4):
+                        raw[va + k] = None
+                    continue
+            if va not in relsites:
+                raw[va] = snap[va - da["va"]]
+        self.stats["xcu_bytes"] = sum(1 for b in raw.values() if b is not None)
+        return {va: b for va, b in raw.items() if b is not None}
+
     def build(self, extra_defs=()):
         """Write one COFF per region. extra_defs: VAs that must be defined as _f_/_d_ symbols (alias targets)."""
         x = self.x
@@ -191,6 +250,9 @@ class Blobs:
                 continue
             if site in bitops:
                 self.stats["kept_bitop_imm"] = self.stats.get("kept_bitop_imm", 0) + 1
+                continue
+            if rs["sec"] != ".text" and tgt not in self.funcs and self.stringish(site):
+                self.stats["kept_string"] = self.stats.get("kept_string", 0) + 1
                 continue
             libd = next(((v, n) for v, sz, n in LIB_DATA if v <= tgt < v + sz), None)
             if libd:
@@ -223,6 +285,10 @@ class Blobs:
                 self.externals[name] = tgt
                 self.ext_from.setdefault(name, set()).add("code" if rs["sec"] == ".text" else rs["name"])
             rels[id(rs)].append((site, typ, name, 0))
+        xcu_raw = {}
+        snap = os.path.join(OUT, "xcu_snapshot.bin")
+        if os.path.exists(snap):
+            xcu_raw = self.xcu_overlay(rels, defs, snap)
         for va in extra_defs:
             rt = self.region_of(va)
             if rt is not None:
@@ -233,6 +299,9 @@ class Blobs:
             raw_end = min(r.get("raw_end", r["end"]), r["end"])
             data = bytearray(r["start"] - base) + bytearray(x.read_va(r["start"], max(0, raw_end - r["start"])))
             data += bytes(r["end"] - base - len(data))
+            for va, b in xcu_raw.items():
+                if r["start"] <= va < r["end"]:
+                    data[va - base] = b
             c = Coff()
             idx = c.section(r["sec"], b"", r["chars"] & ~0x00F00000 | Coff.align_flag(r["align"]))
             for site, typ, name, addend in rels[id(r)]:

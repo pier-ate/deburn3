@@ -617,3 +617,402 @@ done:
     Prep_RestoreBackBuffer(&g_graphicsManager);
 }
 #endif  // B3_ENTITYMGR_PREPARE_BODY
+
+#ifdef B3_MVP
+// ---- 0x1A9C50: the world/entity reset of CRaceObj::Init (this on the stack, ret 4; `and esp,-16` frame) ----
+// MVP draft from the disassembly (0x1A9C50-0x1AA0F5). The harness has no stand-ins for its callees, so it
+// is only built for the MVP link. Offsets are raw until the manager's layout is known.
+#include "game/locks.h"
+#include "world/trafficnet.h"
+#include "world/worldenv.h"
+#include "ai/aiavoidance.h"
+#include "vehicle/vehiclemodel.h"
+#include "physics/corona.h"
+#include "render/flare.h"
+#include "hud/hudwidget.h"
+#include <math.h>
+
+struct CVehicleBank;
+void __stdcall Func_110280(CVehicleBank *bank);         // 0x00110280 (src/vehicle/surfaces.cpp)
+void BuildEffectDome(int pass);                         // 0x00032020 (src/render/render_004.cpp)
+extern CCoronaFx g_fx;                                  // 0x005A9A00
+extern D3DVertexBuffer *g_effectVB;                     // 0x004A1CF8
+extern int   g_effectDrawArg;                           // 0x004A1CFC
+extern int   g_effectDrawArg2;                          // 0x004A1D00
+extern char  g_45BC18[];                                // 0x0045BC18 (placeholder)
+extern char  g_45C698[];                                // 0x0045C698 (placeholder)
+extern int   g_45D120;                                  // 0x0045D120 (placeholder)
+extern int   g_45D124;                                  // 0x0045D124 (placeholder)
+struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
+
+void CEntityMgr::Func_1A9C50()
+{
+    char *m = (char *)this;
+    Field<int>(m, 0x12B790) = 0;
+    Field<int>(m, 0x12B794) = 0;
+    Field<char>(m, 0x12B798) = 0;
+    Field<char>(m, 0x12B799) = 0;
+    Field<int>(m, 0x12B79C) = 0;
+    Field<int>(m, 0x12B7A4) = 0;
+    Field<char>(m, 0x12ADB0) = 0;
+    Field<int>(m, 0x12ADB4) = 0;
+    Field<int>(m, 0x12ADBC) = 0;
+    Field<int>(m, 0x12ADB8) = 1;            // g_flowRecords[2] state (0x7397B8)
+    ((CWorldStream *)(m + 0x12ADC8))->Reset();
+    ((CWorldStream *)(m + 0x12AF94))->Reset();
+    memset(m + 0x12B170, 0, 0x13 * 4);
+    memset(m + 0x12B1BC, 0, 0x23 * 4);
+    Field<char>(m, 0x12B164) = 1;
+    Field<int>(m, 0x12B250) = 1;
+    Field<int>(m, 0x12B258) = 0;
+    Field<int>(m, 0x12B25C) = 0;
+    ((CTrafficWorld *)(m + 0x4DE0))->ResetAll();
+    Field<float>(m, 0x3C864) = 0.25f;
+    Field<float>(m, 0x3C868) = 0.6f;
+    Field<float>(m, 0x3C86C) = 0.6f;
+    Field<float>(m, 0x3C870) = 0.6f;
+    Field<float>(m, 0x3C874) = 0.6f;
+    Field<int>(m, 0x3C878) = 0x3DAA9931;
+    Field<float>(m, 0x3C87C) = 1.0f;
+    Field<char>(m, 0x3C860) = 0;
+    Field<int>(m, 0x3C880) = 0;
+    Field<char>(m, 0x3C2F4) = 0;
+    Field<int>(m, 0x3C2F0) = 0;
+    int lock = g_snapBufferLock.TryAcquire(g_localOwnerId);
+    Field<int>(m, 0x3C900) = lock;
+    Field<int>(m, 0x3C8EC) = lock;
+    Field<int>(m, 0x3C8F0) = lock;
+    Field<int>(m, 0x3C8F4) = lock;
+    Field<int>(m, 0x3C8E8) = 0;
+    Field<int>(m, 0x3C8F8) = g_snapBufferLock.pad;
+    Field<int>(m, 0x3C8FC) = 0;
+    Field<int>(m, 0x3C904) = 0;
+    Field<int>(m, 0x3C908) = 0;
+    Field<char>(m, 0x3C90C) = 0;
+    Func_110280((CVehicleBank *)(m + 0x3C910));
+    ((CWorldEnv *)(m + 0x1265C0))->Reset();
+    Field<int>(m, 0x128C74) = 0;
+    Field<int>(m, 0x128C78) = 0;
+    Field<int>(m, 0x128C7C) = 0;
+    Field<short>(m, 0x128C84) = 0;
+    Field<char>(m, 0x128C86) = 0;
+    Field<int>(m, 0x128C80) = 0;
+    Field<int>(m, 0x128C8C) = 0;
+    Field<int>(m, 0x128C88) = 0;
+    ((IEntReset *)(m + 0x12B260))->Reset();
+    ((CFlowRecord *)(m + 0x128D10))->Setup();
+    ((CFlowRecord *)(m + 0x129D60))->Setup();
+    for (int i = 0x12B7A8; i <= 0x12B7BC; i += 4)
+        Field<int>(m, i) = 0;
+    for (int i = 0; i < 0x40; i++)
+        Field<int>(m, 0x2C + i * 8) = i;
+    Field<int>(m, 0x12B7C0) = 1;
+    Field<int>(m, 0x12B7C4) = 0;
+    Field<int>(m, 0x12B7C8) = 0;
+    Field<char>(m, 0x144333) = 0;
+    Field<char>(m, 0x144332) = 0;
+    Field<char>(m, 0x144380) = 0;
+    Field<char>(m, 0x144381) = 0;
+    for (int i = 0; i < 2; i++) {
+        char *r = m + 0x12B7D0 + i * 0x27E0;
+        Field<int>(r, 0x27D0) = i;
+        ResetAIDriver((C_vt_003B1204 *)r);
+        Field<int>(r, 0x1920) = 0;
+        Field<char>(r, 0x27D9) = 0;
+        Field<char *>(r, 0x1348) = r + 0x2480;
+    }
+    for (int i = 0; i < 5; i++)
+        ResetAIDriver((C_vt_003B1204 *)(m + 0x130790 + i * 0x2470));
+    for (int i = 0; i < 5; i++) {
+        char *d = m + 0x13BDC0 + i * 0x1AB0;
+        ResetModelState((C_vt_003B1204 *)d);
+        Field<int>(d, 0x1A9C) = i;
+        Field<int>(d, 0x1920) = 2;
+        Field<int>(d, 0x1A98) = 0;
+    }
+    for (int i = 0x144334; i <= 0x144344; i += 4)
+        Field<int>(m, i) = -1;
+    g_fx.Construct();
+    g_45D120 = 0x540;
+    g_45D124 = 0;
+    g_effectVB = D3DDevice_CreateVertexBuffer2(0x41C0);
+    g_effectDrawArg = (int)g_45BC18;
+    g_effectDrawArg2 = (int)g_45C698;
+    BuildEffectDome(1);
+    BuildEffectDome(0);
+    g_effectTarget = D3DDevice_CreateSurface2(0x40, 0x20, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8);
+    InitFlareQuad();
+    float *dir = (float *)((char *)&g_environment + 0x80);
+    dir[0] = 1.0f;
+    dir[1] = 1.0f;
+    dir[2] = 1.0f;
+    g_environment.m_130 = -1;
+    Field<int>(&g_environment, 0x140) = 1;
+    Field<int>(&g_environment, 0x148) = 0;
+    float inv = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    dir[0] *= inv;
+    dir[1] *= inv;
+    dir[2] *= inv;
+    dir[3] *= inv;
+    Field<int>(m, 0x00) = 0;
+    Field<int>(m, 0x04) = 0;
+    Field<int>(m, 0x08) = 0;
+    Field<int>(m, 0x0C) = 0;
+    Field<int>(m, 0x10) = 0;
+    Field<int>(m, 0x14) = g_frameCount;
+    Field<int>(m, 0x18) = 1;
+    Field<int>(m, 0x24) = 1;
+    Field<char>(m, 0x28) = 0;
+    Field<float>(m, 0x1C) = 0.0f;
+    Field<float>(m, 0x20) = 0.0f;
+    g_hud.Construct();
+    Field<int>(m, 0x144384) = 1;
+}
+// The TU's .CRT$XCU entry (0x2CB2E0): `mov esi, &g_entityMgr; call 0x1A9930`. The original constructor
+// (and 0x1A99F0, whose vector-constructor-iterator calls use the trivial ctor 0x1A9C40) only stores the
+// vtables below. MVP: SEntityLayout's compiler vtables are not the game's, so the initialiser stores the
+// original ones (the extern "C" vtbl_<hex> symbols resolve into the .rdata blob).
+typedef const void *const VtblArray[];
+extern "C" VtblArray vtbl_3B1108, vtbl_3B1120, vtbl_3B1138, vtbl_3B1160, vtbl_3B11A0, vtbl_3B11C8, vtbl_3B11EC, vtbl_3B1204, vtbl_3B122C, vtbl_3B1240;
+static void SetVtables(char *base, int count, int stride, const void *const *vt)
+{
+    for (int i = 0; i < count; i++)
+        *(const void *const **)(base + i * stride) = vt;
+}
+static struct SEntityMgrInit
+{
+    SEntityMgrInit()
+    {
+        char *m = (char *)&g_entityMgr;
+        char *e = m + 0x3C910;
+        SetVtables(e + 0x1CB80, 2, 0x4AD0, vtbl_3B1160);
+        SetVtables(e + 0x26120, 5, 0x1580, vtbl_3B1240);
+        SetVtables(e + 0x2CCA0, 5, 0x1560, vtbl_3B1138);
+        SetVtables(e + 0x33780, 0x40, 0x2430, vtbl_3B11EC);
+        SetVtables(e + 0xC4380, 0x20, 0x780, vtbl_3B1120);
+        SetVtables(e + 0xD3380, 0x40, 0x4E0, vtbl_3B1108);
+        SetVtables(m + 0x12B260, 1, 0, vtbl_3B122C);
+        SetVtables(m + 0x12B7D0, 2, 0x27E0, vtbl_3B11A0);
+        SetVtables(m + 0x130790, 5, 0x2470, vtbl_3B1204);
+        SetVtables(m + 0x13BDC0, 5, 0x1AB0, vtbl_3B11C8);
+    }
+} s_entityMgrInit;
+// ---- 0x1AA100: the world load/prepare step (CB3World::Prepare; mgr on the stack, ret 4) ----
+// MVP draft from the disassembly (0x1AA100-0x1AA6A2). CRaceObj::Update steps it every frame (state at
+// +0x144384, set to 1 by 0x1A9C50) and runs the front end while it returns false. With no track id
+// (+0x12B790) state 6 jumps straight to the finish (the front end's path).
+#include "audio/audiogame.h"
+#include "vehicle/raceresults.h"
+#include "world/trackbloom.h"
+#include "cg1/unicode.h"
+struct SCrashTableInit;
+struct SStreamCopy;
+struct CTrafficWorldView;
+bool __stdcall Func_10C5F0(SCrashTableInit *table);             // 0x0010C5F0
+bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (self=EAX)
+void ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX)
+void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
+bool __stdcall FxInit17EE00(CCoronaFx *fx);                     // 0x0017EE00
+bool EntityMgr_LoadTraffic(void *traffic);                      // 0x001A13F0 (traffic=EAX; not decompiled)
+bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
+void EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; not decompiled)
+void EntityMgr_ComputeBounds(CEntityMgr *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
+extern CAudioGame g_audioGame40E120;                            // 0x0040E120
+extern bool  g_feFlag_55927C;                                   // 0x0055927C
+extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
+extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
+extern void *g_raceMode4D5370;                                  // 0x004D5370 (g_race's current mode)
+extern char  g_mode4D4290[];                                    // 0x004D4290
+extern char *g_raceSetup4D532C;                                 // 0x004D532C
+extern short g_racerNames4CFAD4[];                              // 0x004CFAD4 (stride 0x24 bytes)
+extern char  g_flow4CFB20[];                                    // 0x004CFB20 (player flows, stride 0xC50)
+extern char  g_name57C398[];                                    // 0x0057C398
+extern char  g_name3B1268[];                                    // 0x003B1268
+struct IFlowNotify { virtual void S0(); virtual void S1(); virtual void S2(); virtual void Notify(int a, int b) = 0; };
+struct IViewPrepare { virtual bool Prepare() = 0; };
+struct IEntResetB { virtual void S0(); virtual void Finish() = 0; };
+struct IViewOwner { virtual void S0(); virtual void S1(); virtual const char *Name() = 0; };
+
+static void SetViewName(char *view, const char *utf8)
+{
+    Utf8ToUnicode(utf8, (UTF16 *)(view + 0x1984), 0x10);
+}
+
+bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
+{
+    char *m = (char *)mgr;
+    if (g_feFlag_55927C)
+        return false;
+    int &state = Field<int>(m, 0x144384);
+    switch (state) {
+    case 1: case 0x17: case 0x18:
+        ((IFlowNotify *)g_flow4CFB20)->Notify(0xE, 0);
+        ((IFlowNotify *)(g_flow4CFB20 + 0xC50))->Notify(0xE, 0);
+        ((CRaceClock *)m)->Init();
+        Field<int>(m, 0x12B7A0) = 0;
+        state = 2;
+    case 2:
+        state = 3;
+    case 3:
+        if (!((CWorldEnv *)(m + 0x1265C0))->Prepare())
+            return false;
+        state = 4;
+    case 4:
+        if (!g_audioGame40E120.Func_13EA20())
+            return false;
+        state = 5;
+    case 5:
+        for (int i = 0; i < g_numNetPlayers5729A8; i++)
+            if (g_netPlayers572988[i])
+                g_netPlayers572988[i][0x5D5] = 1;
+        for (int i = Field<int>(m, 0x12B7A0); i < Field<int>(m, 0x12B79C); i++) {
+            IViewPrepare *v = Field<IViewPrepare *>(m, 0x12B7A8 + Field<int>(m, 0x12B7A0) * 4);
+            if (!v->Prepare())
+                return false;
+            Field<int>(m, 0x12B7A0)++;
+        }
+        state = 6;
+    case 6:
+        if ((Field<int>(m, 0x12B790) | Field<int>(m, 0x12B794)) == 0) {
+            if (g_raceMode4D5370 != (void *)g_mode4D4290) {
+                char *a = m + 0x130790, *b = m + 0x132C00;
+                Field<char *>(m, 0x12B7AC) = b;
+                Field<char *>(m, 0x12B7A8) = a;
+                a[0x19BC] = 0;
+                Field<char *>(m, 0x12B7AC)[0x19BC] = 1;
+            }
+            goto finish;
+        }
+        ((CRaceResults *)(m + 0x126B50))->Init();
+        if (Field<char>(m, 0x144380)) {
+            Field<char>(m, 0x12DFA9) = 1;
+            Field<char>(m, 0x130789) = 1;
+        }
+        state = 7;
+    case 7:
+        if (!g_environment.LoadStep())
+            return false;
+        state = 8;
+    case 8: {
+        int sum = 0;
+        for (int i = 0; i < Field<int>(m, 0x12B760); i++) {
+            char *e = m + 0x274 + i * 0x4C;
+            char *src = Field<char *>(e, -0x48);
+            Field<short>(e, -0x44) = (short)sum;
+            e[-1] = (char)i;
+            e[0] = 0;
+            e[1] = 0;
+            e[-2] = (char)0xFF;
+            sum += Field<int>(src, 0x10);
+        }
+        state = 9;
+    }
+    case 9:
+        if (!UpdateTrackBloom((CTrackBloom *)(m + 0x12ADB0)))
+            return false;
+        state = 0xA;
+    case 0xA:
+        state = 0xB;
+    case 0xB:
+        state = 0xC;
+    case 0xC:
+        if (!Func_10C5F0((SCrashTableInit *)(m + 0x3C2E8)))
+            return false;
+        state = 0xD;
+    case 0xD:
+        if (!EntityMgr_LoadTraffic(m + 0x4DE0))
+            return false;
+        state = 0xE;
+    case 0xE:
+        if (!EntityMgr_LoadRaceFlow())
+            return false;
+        state = 0xF;
+    case 0xF:
+        if (!((CStreamPool *)(m + 0x12B160))->Open(Field<CgsID>(m, 0x12B790)))
+            return false;
+        state = 0x10;
+    case 0x10:
+        if (!((CWorldStream *)(m + 0x12ADC8))->Start(g_numLocalRacers == 2, 0))
+            return false;
+        state = 0x11;
+    case 0x11:
+        if (g_numLocalRacers == 2 && !((CWorldStream *)(m + 0x12AF94))->Start(true, 1))
+            return false;
+        Field<char>(m, 0x12B164) = 0;
+        state = 0x12;
+    case 0x12:
+        if (!Func_18CBC0((SStreamCopy *)(m + 0x128C74)))
+            return false;
+        state = 0x13;
+    default:
+        break;
+    }
+finish:
+    {
+        char flag = Field<char>(m, 0x144332);
+        Field<int>(m, 0x3C904) = 0;
+        unsigned v = Field<unsigned>(m, 0x3C8EC);
+        Field<unsigned>(m, 0x3C8F0) = v;
+        if (v > Field<unsigned>(m, 0x3C8F4))
+            Field<unsigned>(m, 0x3C8F4) = v;
+        if (!flag) {
+            Field<unsigned>(m, 0x3C8F4) = Field<unsigned>(m, 0x3C8EC);
+            Field<int>(m, 0x3C908) = 0;
+        }
+        Field<char>(m, 0x3C90C) = flag;
+    }
+    ((IEntResetB *)(m + 0x12B260))->Finish();
+    Field<char>(m, 0x144333) = Field<char>(m, 0x144332);
+    Field<int>(m, 0x12B78C) = 0;
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *view = Field<char *>(m, 0x12B7A8 + i * 4);
+        switch (Field<int>(view, 0x1920)) {
+        case 0:
+            if (g_fe_5A3759)
+                SetViewName(view, g_name57C398);
+            else
+                EntityMgr_SetName((CEntityMgr *)view, g_racerNames4CFAD4 + Field<int>(view, 0x27D0) * 0x12);
+            break;
+        case 1: {
+            char *tbl = Field<char *>(g_raceSetup4D532C, 0xC);
+            EntityMgr_SetName((CEntityMgr *)view, Field<const short *>(tbl, 0xBF0 + (i - Field<int>(m, 0x12B7C0)) * 4));
+            break;
+        }
+        case 2:
+            SetViewName(view, Field<IViewOwner *>(view, 0x1A98)->Name());
+            break;
+        case 3:
+            SetViewName(view, g_name3B1268);
+            break;
+        }
+    }
+    bool track = (Field<int>(m, 0x12B790) | Field<int>(m, 0x12B794)) != 0;
+    if (track) {
+        ResetEntityTable((CVehicleBank *)(m + 0x3C910));
+        g_hud.Setup();
+    }
+    for (int i = 0; i < g_numNetPlayers5729A8; i++)
+        if (g_netPlayers572988[i])
+            g_netPlayers572988[i][0x5D5] = 0;
+    if (track) {
+        int a = 0;
+        if (Field<int>(m, 0x126B20))
+            a = Field<int>(Field<char *>(m, 0x126B2C), 0x3EC);
+        UpdateTrafficSections((CTrafficWorldView *)(m + 0x4DE0), (int)(m + 0x126948), a);
+    }
+    FxInit17EE00(&g_fx);
+    for (int i = 0x144334; i <= 0x144344; i += 4)
+        if (Field<int>(m, i) == -1)
+            Field<int>(m, i) = 0;
+    if (track)
+        for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
+            EntityMgr_ResetPlayerFlow(g_flow4CFB20 + i * 0xC50);
+    Field<int>(m, 0x12B7A4) = 0;
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        if (Field<int>(Field<char *>(m, 0x12B7A8 + i * 4), 0x16C8))
+            Field<int>(m, 0x12B7A4)++;
+    EntityMgr_ComputeBounds(mgr);
+    state = 0x17;
+    return true;
+}
+#endif  // B3_MVP
