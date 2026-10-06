@@ -243,4 +243,58 @@ SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src);
 // 0x128180 (hull=EAX, src=EDX, caller-pop): fills the twelve-point hull block at hull->m_arr.
 void BuildHull128180(CPartHull *hull, const CVec4 *src);
 
+// ---- added by p400_phys ----
+// 0x130C80: probes the part box corners against the collision mesh (this=EDX, eighteen stack pointers, ret 0x48).
+struct SPartBoxCorners                  // the box block at this+0x14
+{
+    char  pad00[0x720];
+    CVec4 v720, v730;                   // +0x720 / +0x730
+    char  pad740[0x750 - 0x740];
+    CVec4 v750;                         // +0x750
+    char  pad760[0x770 - 0x760];
+    CVec4 v770;                         // +0x770
+    char  pad780[0x790 - 0x780];
+    CVec4 v790;                         // +0x790
+    char  pad7a0[0x7b0 - 0x7a0];
+    CVec4 v7b0;                         // +0x7B0
+    char  pad7c0[0x7e0 - 0x7c0];
+    CVec4 v7e0, v7f0;                   // +0x7E0 / +0x7F0 (v7f0.y = the height cap)
+    char  pad800[0x810 - 0x800];
+    CVec4 v810;                         // +0x810
+    char  pad820[0x830 - 0x820];
+    CVec4 v830;                         // +0x830
+    char  pad840[0x850 - 0x840];
+    CVec4 v850;                         // +0x850
+    char  pad860[0x870 - 0x860];
+    CVec4 v870;                         // +0x870
+};
+struct SPartBoxState                    // the block at this+0x18 (floats read by index)
+{
+    char  pad00[0xA4];
+    float f0a4;                         // +0x0A4
+    char  pad0a8[0x164 - 0xA8];
+    float f164;                         // +0x164
+    char  pad168[0x224 - 0x168];
+    float f224;                         // +0x224
+    char  pad228[0x264 - 0x228];
+    float f264;                         // +0x264
+    char  pad268[0xA70 - 0x268];
+    float fa70;                         // +0xA70
+    char  pad_a74[0xA7C - 0xA74];
+    float fa7c;                         // +0xA7C
+};
+struct CPartBoxProbe
+{
+    char              pad00[0x10];
+    SPartAnchorOwner *m_owner;          // +0x10
+    SPartBoxCorners  *m_box;            // +0x14
+    SPartBoxState    *m_state;          // +0x18
+    char              pad1c[0x28 - 0x1C];
+    float             m_s[4];           // +0x28..+0x34
+    void Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
+                     CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
+                     const SPartMesh *mesh, const CVec4 *verts);
+};
+extern CVec4 g_partProbeAxis[4];        // 0x0040AFA0
+
 #endif

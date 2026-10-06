@@ -114,10 +114,19 @@ static __declspec(noinline) void CallProbe(CPartProbe *pr, int type)
     g_sinkV = loc;
 }
 
+CVec4 g_partProbeAxis[4];                   // 0x0040AFA0
 CVec4 g_partProbeT[7];                      // 0x0040B050
 CVec4 g_partProbeTZero;                     // 0x004A38F0
-void *volatile harness_escape3[] = {g_partProbeT, &g_partProbeTZero};
+void *volatile harness_escape3[] = {g_partProbeT, &g_partProbeTZero, g_partProbeAxis};
 float g_probeOut[4];
+CVec4 g_bp[16];
+void *volatile harness_escape4[] = {g_bp};
+static __declspec(noinline) void CallBoxProbe(CPartBoxProbe *pr)
+{
+    pr->Func_130C80(&g_bp[0], &g_bp[1], &g_bp[2], &g_bp[3], &g_bp[4], &g_bp[5], &g_bp[6], &g_bp[7],
+                    &g_bp[8], &g_bp[9], &g_bp[10], &g_bp[11], &g_bp[12], &g_bp[13], &g_bp[14], &g_bp[15],
+                    &g_meshA, g_meshVerts);     // 0x13172e: this=EDX
+}
 static __declspec(noinline) void CallExtents(CPartProbe *pr)
 {
     PartProbeExtents(g_probeOut, pr, &g_meshA);  // 0x131954: edi = probe, ebx = &out, esi = mesh
@@ -182,6 +191,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallModelPart(fx);
     CallProbe((CPartProbe *)fx, id);
     CallExtents((CPartProbe *)fx);
+    CallBoxProbe((CPartBoxProbe *)fx);
     CallHull((CPartHull *)fx, id, part, n, sel);
     CallPairs(fx, dyn, part);
     CallNearest(fx, (CVec4 *)pa);

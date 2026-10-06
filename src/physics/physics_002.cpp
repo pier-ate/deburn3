@@ -1953,6 +1953,106 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
 }
 #endif
 
+// FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING body shape, call set-ups, constants and block order follow the game but this arrives in EAX (copied to ESI) where the game has it in EDX (mov esi,edx) and hoists the pointer args a9/a11 ([ebp+0x28]/[ebp+0x30]) into EAX/ECX in the prologue; every later register/schedule diff cascades from that; tried: one build only (draft), not yet tried: statement order of the four box-row copies, __fastcall dummy-ECX trick)
+// Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
+// fixed fractions along the part's axes (types 8, then 7 and 6), then keeps the two edge vectors apart by at
+// least 0.2 and pulls the two extra points onto their edges when they fall behind.
+void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec4 *e1, CVec4 *e2, CVec4 *e3, CVec4 *e4,
+                                CVec4 *o5, CVec4 *o6, CVec4 *o7, CVec4 *o8, CVec4 *c1, CVec4 *c2, CVec4 *c3, CVec4 *c4,
+                                const SPartMesh *mesh, const CVec4 *verts)
+{
+    SPartBoxCorners *b = m_box;
+    *o1 = b->v830;
+    *o5 = b->v770;
+    *o3 = b->v870;
+    *o7 = b->v7b0;
+    *o2 = *o1;
+    *o6 = *o5;
+    *o4 = *o3;
+    *o8 = *o7;
+    CVec4 p;
+    p = Vec4Sub(*o1, b->v810 * 0.5f * m_s[0]);
+    float y1 = p.y;
+    p = Vec4Sub(*o5, b->v750 * 0.5f * m_s[1]);
+    float y2 = p.y;
+    p = Vec4Sub(*o3, b->v850 * 0.5f * m_s[2]);
+    float y3 = p.y;
+    p = Vec4Sub(*o7, b->v790 * 0.5f * m_s[3]);
+    float y4 = p.y;
+    o1->y = y1;
+    o5->y = y2;
+    o3->y = y3;
+    o7->y = y4;
+    o2->y = y1 + m_s[0];
+    o6->y = y2 + m_s[1];
+    o4->y = y3 + m_s[2];
+    o8->y = y4 + m_s[3];
+
+    CPartProbe *probe = (CPartProbe *)this;
+    probe->Func_130B40(&g_partProbeAxis[0], mesh, verts, 8, e1);
+    probe->Func_130B40(&g_partProbeAxis[1], mesh, verts, 8, e2);
+    probe->Func_130B40(&g_partProbeAxis[2], mesh, verts, 8, e3);
+    probe->Func_130B40(&g_partProbeAxis[3], mesh, verts, 8, e4);
+    float cap = m_box->v7f0.y;
+    e1->y = MinF(cap, e1->y);
+    e3->y = MinF(cap, e3->y);
+
+    SPartBoxState *c = m_state;
+    float s0 = m_owner->m_40->a.z - m_owner->m_40->b.z;
+    CVec4 V = CVec4(_mm_add_ps(m_box->v7f0.v, (m_box->v7e0 * c->fa7c).v));
+    V.y += (c->f264 - c->f164) * 0.4f;
+    CVec4 W = CVec4(_mm_add_ps(m_box->v730.v, (m_box->v720 * c->fa70).v));
+    W.y += (m_state->f224 - m_state->f0a4) * 0.5f;
+    float inv = 1.0f / s0;
+    float z0 = (V.z * 0.5f - m_owner->m_40->b.z) * inv;
+    float z1 = (W.z * 0.5f - m_owner->m_40->b.z) * inv;
+    CVec4 q, q2, r, s;
+    q.x = 1.0f; q.y = 1.0f; q.z = z0;
+    q2.x = 0.0f; q2.y = 1.0f; q2.z = z0;
+    r.x = 1.0f; r.y = 1.0f; r.z = z1;
+    s.x = 0.0f; s.y = 1.0f; s.z = z1;
+    probe->Func_130B40(&q, mesh, verts, 7, c1);
+    probe->Func_130B40(&q2, mesh, verts, 7, c2);
+    probe->Func_130B40(&r, mesh, verts, 6, c3);
+    probe->Func_130B40(&s, mesh, verts, 6, c4);
+
+    if (Vec4Sub(*c1, *c2).Length() < 0.05f || Vec4Sub(*c3, *c4).Length() < 0.05f) {
+        probe->Func_130B40(&q, mesh, verts, 8, c1);
+        probe->Func_130B40(&q2, mesh, verts, 8, c2);
+        probe->Func_130B40(&r, mesh, verts, 8, c3);
+        probe->Func_130B40(&s, mesh, verts, 8, c4);
+        float y = m_owner->m_40->a.y;
+        c1->y = y;
+        c2->y = y;
+        c3->y = y;
+        c4->y = y;
+    }
+    CVec4 A0 = *c1;
+    CVec4 d1v = Vec4Sub(*c1, *c3);
+    CVec4 B0 = *c3;
+    CVec4 d2v = Vec4Sub(*c2, *c4);
+    if (d1v.Length() < 0.2f || d2v.Length() < 0.2f) {
+        c1->z = c1->z + 0.1f;
+        c3->z = c1->z - 0.1f;
+        c2->z = c1->z + 0.1f;
+        c4->z = c1->z - 0.1f;
+        A0 = *c1;
+        d1v = Vec4Sub(*c1, *c3);
+        B0 = *c3;
+        d2v = Vec4Sub(*c2, *c4);
+    }
+    d1v.Normalise();
+    if (d1v.Dot(Vec4Sub(*e2, A0)) < 0.05f || d1v.Dot(Vec4Sub(*e2, B0)) < 0.05f) {
+        *e2 = *e1;
+        e2->y = c1->y * 0.6f + e1->y * 0.4f;
+    }
+    d2v.Normalise();
+    if (d1v.Dot(Vec4Sub(*e4, *c2)) < 0.05f || d2v.Dot(Vec4Sub(*e4, *c4)) < 0.05f) {
+        *e4 = *e3;
+        e4->y = c2->y * 0.6f + e3->y * 0.4f;
+    }
+}
+
 // FUNCTION: 0x00131780
 void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
 {
