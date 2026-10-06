@@ -226,15 +226,16 @@ struct SBootState
     float m_320[6];
 };
 
-// FUNCTION: 0x00012790 ?Start@CBootTask@@ (NONMATCHING only block layout: the game's `return false` (raceStartDelay > 0, jg) block sits after the final return-true ret, here it is emitted inline right after the compare so every later offset shifts; the float-constant hoist order matches (m_228 written before m_22c); tried: goto fail label at the end, result variable, break + trailing return false, early return)
+// FUNCTION: 0x00012790
+// The `return false` arm is the else of a wrapping if: VC7.1 lays the else after the fall-through into case 2
+// (at the function end); `if (delay > 0) return false;` puts it right after the test (esc33).
 bool CBootTask::Start()
 {
     SBootState *d = (SBootState *)this;
     switch (d->m_step) {
     case 1:
     case 0x18:
-        if (g_raceStartDelay > 0)
-            break;
+        if (g_raceStartDelay <= 0) {
         if (g_localOwnerId != 1)
             g_localOwnerId = 1;
         d->m_step = 2;
@@ -266,7 +267,7 @@ bool CBootTask::Start()
         d->m_24d = false;
         d->m_24c = false;
         d->m_234 = false;
-        // fall through
+        } else return false;
     case 2:
         StartRace();
         d->m_230 = false;

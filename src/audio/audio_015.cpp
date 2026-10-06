@@ -672,20 +672,31 @@ void CAudioGame1150::Init()
         g_audio3EC42C = 0;
 }
 
-// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first)
+// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first; esc33: block layout now equal to the game with one goto label per handler placed in the LAST test that reaches it (types 5 and 6); left: the convention, game flag=ECX/type=EDX/3 stack dwords, ours type=ECX and flag on the stack (ret 0x10); with the || chain it was type=ESI/flag=DL)
 // Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other).
 void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
 {
     CONV_STACK_THIS();
     CONV_STACK(pos);
-    if (type == 0 || type == 1)
+    if (type == 0)
+        goto a;
+    if (type == 1)
+        goto a;
+    if (type == 2)
+        goto b;
+    if (type == 3)
+        goto b;
+    if (type == 4)
+        goto a;
+    if (type == 5) {
+    a:
         Func_150040(pos, t, flag);
-    else if (type == 2 || type == 3)
+        return;
+    }
+    if (type == 6) {
+    b:
         Func_150260(pos, t, flag);
-    else if (type == 4 || type == 5)
-        Func_150040(pos, t, flag);
-    else if (type == 6)
-        Func_150260(pos, t, flag);
+    }
 }
 
 // FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack))

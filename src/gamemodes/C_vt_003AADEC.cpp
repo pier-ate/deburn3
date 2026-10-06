@@ -7,7 +7,7 @@
 #include "core/hconst/h4.h"
 #include "gamemodes/savestate.h"
 
-// FUNCTION: 0x00022520  (NONMATCHING: block layout and tail merging of the identical "failed" arms; the game inlines Notify in one arm only)
+// FUNCTION: 0x00022520  (NONMATCHING: block layout and tail merging of the identical "failed" arms; the game inlines Notify in one arm only; esc33: the game cross-jumps case 0 IDLE and error==3 copies BACK into the case-1 ERROR copy (je 0x22565 / je 0x2256e after the pushes) and keeps the error==3 compare: the copies were IL-different in the source (identical arms in ours are merged early, compare removed, last copy kept))
 // Polls the save device; the result reuses the message argument as its out-parameter.
 void C_vt_003AADEC::OnMessage(int msg, int context, int a, int b)
 {

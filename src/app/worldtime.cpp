@@ -36,7 +36,7 @@ void CRaceTask::Reset()
     owner = 0;
 }
 
-// FUNCTION: 0x0001a000 ?Start@CRaceTask@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried)
+// FUNCTION: 0x0001a000 ?Start@CRaceTask@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second)
 bool CRaceTask::Start()
 {
     g_fe_5A3759 = false;
@@ -302,7 +302,19 @@ bool CNetRaceTask::Start()
     }
 }
 
-// FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ (NONMATCHING prologue, vcalls and the tail (buddy login, stores, clear loop) match in shape; block layout of the unregister/Func_1B88F0 choice differs: the game puts one shared UnregisterAll block right after the IsGameOwner test (je to the other path) and the host==local test after it, ours places Func_1B88F0 first; tried: && chain, nested if/else, gotos in game order, swapped arms)
+// Host test (the inline the group C session modes share, gamemodes_013 IsSessionHost): its returns are
+// jump-threaded into the caller's if (esc23 'Block layout'), which puts one UnregisterAll block after the
+// IsGameOwner test with the host==local compare after it (esc33).
+static __forceinline bool NetIsSessionHost(CLobbyClient *lobby)
+{
+    if (g_fe_5A375A)
+        return lobby->IsGameOwner();
+    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x0001adf0 ?Stop@CNetRaceTask@@UAEXXZ
 void CNetRaceTask::Stop()
 {
     reset = true;
@@ -313,20 +325,10 @@ void CNetRaceTask::Stop()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     CNetMsgPairTable *pairTable = (CNetMsgPairTable *)((char *)&g_netSession + 0x30D90);
     SNetMsgPair *pair = (SNetMsgPair *)((char *)&g_netSession + 0x30D10);
-    if (lobby->IsConnected() || g_fe_5A3759) {
-        if (g_fe_5A375A) {
-            if (!lobby->IsGameOwner())
-                pair->Func_1B88F0();
-            else
-                pairTable->UnregisterAll();
-        } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
-            pairTable->UnregisterAll();
-        } else {
-            pair->Func_1B88F0();
-        }
-    } else {
+    if ((lobby->IsConnected() || g_fe_5A3759) && NetIsSessionHost(lobby))
+        pairTable->UnregisterAll();
+    else
         pair->Func_1B88F0();
-    }
     float now = g_audioTime;
     g_fe_5A3759 = false;
     g_fe_5A375A = true;

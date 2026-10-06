@@ -152,7 +152,7 @@ void COnlineScreen3ABE14::State0()
     }
 }
 
-// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@ (NONMATCHING block layout: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jumping back to Play); we place CE080+Play first; tried: hit||right merged, hit-first with goto, goto-left at the end, else-if chain with tail, !hit nesting)
+// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@ (NONMATCHING block layout: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jumping back to Play); we place CE080+Play first; tried: hit||right merged, hit-first with goto, goto-left at the end, else-if chain with tail, !hit nesting; esc33: inline AnyPad bool helper (threaded) puts the Right arm before the hit arm like the game but the Play tail then follows the Up arm; toy build/agent_esc33/toy t3-t6: 12 source forms (gotos, per-arm calls, else-if, for(;;)+break, forceinline wrapper) all compile to the same code, IL-identical tails keep the LAST copy in source order; the game keeps the earlier copy, i.e. its Up copy was IL-different and cross-jumped late (see ltcg-matching esc33))
 // State 1 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu
 // buttons, back returns to state 0.
 void COnlineScreen3ABE14::State1()

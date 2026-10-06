@@ -246,20 +246,25 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
 }
 
-// FUNCTION: 0x0008aff0 (NONMATCHING block layout: the game's host==local compare block sits after the common tail (cmp/je to the shared MarkPlayersPending2 call, else jmp); ours places it inline and uses sete; tried: nested if, swapped arms, goto done, ternary, bool flag)
+// Session host test (as gamemodes_013 IsSessionHost): inlined, its returns are jump-threaded into the
+// caller's if, which puts the host==local compare after the common tail (esc33).
+static __forceinline bool FeIsSessionHost(CLobbyClient *lobby)
+{
+    if (g_fe_5A375A)
+        return lobby->IsGameOwner();
+    if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x0008aff0
 // Leaves the screen (phase 3, state 0x41): the session controller flags the players first, then
 // the confirm jingle plays once.
 void BoardShow2()
 {
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    if (lobby->IsConnected() || g_fe_5A3759) {
-        if (g_fe_5A375A) {
-            if (lobby->IsGameOwner())
-                MarkPlayersPending2();
-        } else if (g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId) {
-            MarkPlayersPending2();
-        }
-    }
+    if ((lobby->IsConnected() || g_fe_5A3759) && FeIsSessionHost(lobby))
+        MarkPlayersPending2();
     g_fe_557A68 = 0x41;
     g_feFlag_55927F = false;
     g_feScreenTimer = g_fe_557838;

@@ -1046,3 +1046,49 @@ escaped global. Keep the escape arrays to globals the game actually writes.
   member that writes `this->m_randA/m_randB`), but ours keeps it in ESI.
 - The frontend candidates in zero.txt mostly come down to conventions or `this` homing (CONV_STACK,
   alignment), not to this rule.
+
+## esc33: block placement of returns and shared tails
+
+Candidates: build/esc/tail.txt (layout-only NONMATCHING). Toys: build/agent_esc33/toy/t1-t6.cpp
+(`python research/phase4/conventions/run.py build/agent_esc33/toy/t6.cpp -s "?V" --dis`).
+
+- **An early `return K` that the game places at the function end is the else-arm of a wrapping `if`.**
+  `if (bad) return false; body;` lays the return block right after the test (`jle` over it, then-arm
+  falls through). `if (!bad) { body } else return false;` lays the else-arm after the join, and when the
+  then-arm falls through into later code (a switch fall-through into `case 2:`), after everything (game
+  `jg <end>`). Evidence: CBootTask::Start 0x12790 (62 -> 3 lines; `if (c) return false; else {..}` and
+  `do{}while(0)` stay at 62). The last 3 lines were an escaped global: the game hoists the
+  `g_bootKeepView` load above the `m_step` store, so it must not be in the driver's `harness_escape[]`
+  (MATCH, app/boottask 17/18 -> 18/18).
+- **Nested `if (g_5A375A) { if (IsGameOwner()) X; } else if (host == local) X;` is the inlined
+  IsSessionHost helper** (esc23 rule, two more cases): `if ((lobby->IsConnected() || g_5A3759) &&
+  IsSessionHost(lobby)) X; else Y;` with `static __forceinline bool IsSessionHost(CLobbyClient *lobby)
+  { if (g_5A375A) return lobby->IsGameOwner(); if (host == local) return true; return false; }`.
+  Signature: one X block right after the IsGameOwner test, the host==local compare placed later (after the
+  common tail, or after X) with `je` back into X. CNetRaceTask::Stop 0x1ADF0 and BoardShow2 0x8AFF0 MATCH.
+  Call IsGameOwner through a pointer (`lobby->`); `g_netSession.m_lobby.IsGameOwner()` is devirtualised
+  to an unresolved direct call. Still open with the same shape: flow_019 0x6DE50 (none/owner path),
+  C_vt_003ABF34 line 85 (was in flight).
+- **A shared handler placed after a specific test = one goto label inside the arm of the LAST test that
+  reaches it.** 0x14E780 (types 0,1,4,5 -> handler A after the type==5 test, 2,3,6 -> B after type==6):
+  `if (type == 0) goto a; ... if (type == 4) goto a; if (type == 5) { a: A; return; } if (type == 6) { b: B; }`
+  gives the game layout exactly. The `||` if-chain puts the handler at the end; seven single `if`s with
+  the call written in each keep the FIRST copy (type 0) and jump back. (Still NONMATCHING on the
+  convention: flag=ECX/type=EDX in the game.)
+- **IL-identical tails are canonicalised; the kept copy is the last one.** In the toys, 12 source forms of
+  "loop hit / Right / Up arms ending in the same call" (goto label in the first arm, the call written per
+  arm, else-if chain with the call after, `for(;;)`+break, a forceinline wrapper, a named copy of the
+  argument, `(int)false` for 0) all compile to the same bytes: one copy of the tail, after the arm that is
+  last in source order, earlier arms `jmp` forward to it. When one copy differs at IL level (V1: an
+  out-of-line `FlP()->N()`), the remaining identical copies still merge at the last of them.
+- **So a game that keeps the EARLIER copy and has later arms jump back into it (sometimes into the middle,
+  after shared pushes) was cross-jumped late from copies that were different in the source.** Examples:
+  State1 0xAFF30 (Up arm `jmp` back to the hit arm's Play), 0x22520 (case 0 IDLE and error==3 `je` back
+  into the case-1 ERROR copy, with the error==3 compare kept: the two case-0 arms were not identical in the
+  source, ours are and get merged with the compare removed), 0x649E0, 0x9F7D0. What made them different
+  is not known (an inline expansion in one copy only fits 0x22520's "Notify inlined in one arm"). Don't spend
+  retries on goto/else-if/per-arm variants for these: they all canonicalise to the same code.
+- Not solved: CRaceTask::Start 0x1A000 / CNetRaceTask::Start 0x1A930 (the game keeps two `return false`
+  copies, the StartRace one first without `xor al,al`, the delay one second; 14 shapes tried, see the
+  annotation), render2d 0x1C6850 (the game tail-duplicates the `spr` tail into three copies, the null path
+  as `mov eax,8; mov [eax+0x38],ecx`; every if/else form canonicalises to the same 32-line diff).
