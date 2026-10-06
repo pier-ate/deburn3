@@ -5123,3 +5123,9 @@ address,name,kind,convention,confidence,source,notes
 0x0041A520,g_fxScrapeSparkScale,data,float,medium,p407_phys,scrape spark offset scale 0.15 (.data)
 0x0060DFE0,g_fxGlassKinds,data,SFxGlassKind[],medium,p407_phys,12-byte records {pool index; spread; rise} indexed by glass spray kind (0x60DFD0 + 0x10)
 0x0010D1C0,Func_10D1C0,function,stdcall(ret 8; table,dt on stack),medium,p409_vehi,per-frame crash-prop timers of racer slot records and flow-car marks (caller 0x110ECB with g_64ACE8); NONMATCHING
+0x001314D0,PartMeshRefit,func,esi stack2 ret 8,low,p408_phys,recompute hull planes then box/hull (0x130C80/0x127340/0x127CC0/0x128180)
+0x0012FA40,SpawnDebrisPiece,func,eax ecx stack11 ret 0x2C,low,p408_phys,start one debris piece in the part-effects slot
+0x00127340,PartBoxFit,func,eax ecx stack1 ret 4,low,p408_phys,fits box from vertex ref (stand-in only)
+0x0040AF40,g_debrisScaleA,data,,low,p408_phys,CVec4 scale (0x12FA40)
+0x0040AF50,g_debrisScaleB,data,,low,p408_phys,CVec4 scale (0x12FA40)
+0x00478A48,g_partVerts,data,,low,p408_phys,SPartVertRefEx {verts,mesh}; set by 0x1314D0

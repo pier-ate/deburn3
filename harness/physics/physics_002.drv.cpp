@@ -4,6 +4,7 @@
 #include "audio/ambientaudio.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "traffic/carview.h"
 #include "common/align.h"
 #include "gamemodes/carparts.h"
 #include "physics/physicsdebug.h"
@@ -161,7 +162,7 @@ static __declspec(noinline) void CallGetBox(CPhysicsDebug *d, int part)
     d->GetBox(part, &g_boxOut);
 }
 
-SPartVertRef g_partVerts;                   // 0x00478A48 (first dword: the vertex array)
+SPartVertRefEx g_partVerts;                 // 0x00478A48 (first dword: the vertex array)
 SPartBoxPts g_partBoxOut;
 void *volatile harness_escape_box[] = {&g_partVerts};
 static __declspec(noinline) void CallBox()
@@ -196,6 +197,21 @@ static __declspec(noinline) void CallIK(CPartFx *fx, float a, float t, int sel)
 {
     fx->Func_12A210(a, t, sel);             // 0x12b33a: push 1; push edi; push ebx; mov eax,esi
 }
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2);
+CVec4 g_debrisScaleA = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF40
+CVec4 g_debrisScaleB = CVec4(_mm_set_ps(1, 1, 1, 1));       // 0x0040AF50
+// 0x12de9 (in 0x12ac0): ecx = 0xc (type), eax = damage, then the stack tail
+static __declspec(noinline) void CallSpawn(CPartFx *fx, CVec4 *pa, CVec4 *pb, float t, int n)
+{
+    SpawnDebrisPiece((CCarDamageView *)fx, 12, fx, (CCarView *)pa, (CCarDef *)pb, g_sinkP, n, 1, pa, pb, t, 1);
+}
+// 0x12eb75 (in 0x12e4d0): esi = hull, push 0x5a8120 (source vertices), push edi (probe)
+static __declspec(noinline) void CallRefit(SPartRefitHull *hull, CPartBoxProbe *pr)
+{
+    PartMeshRefit(hull, pr, g_meshVerts);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part, float a, float t, CVec4 *out, int sel, int n, CPartDyn *dyn, CVec4 *bounds, CVec4 *pa, CVec4 *pb, CVec4 *pc)
 {
     CallPlay((CPartEffects *)fx, (CCarEntity *)dyn, id, part, t);
@@ -206,6 +222,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallIK(fx, a, t, sel);
     CallAxisAngle();
     CallBox();
+    CallSpawn(fx, pa, pb, t, n);
+    CallRefit((SPartRefitHull *)pc, (CPartBoxProbe *)fx);
     fx->Func_1298B0(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox((CPhysicsDebug *)fx, part);
     g_sinkV.x = fx->Func_129FF0(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a

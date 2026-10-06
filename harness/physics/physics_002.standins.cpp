@@ -30,14 +30,6 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
 
 // ---- p35_phys ----
 CVec4 g_p35v;
-// 0x129770: this=ECX, no stack arguments, returns bool.
-bool CPartDyn::Func_129770()
-{
-    g_p2a = 1 << (int)this;
-    g_p2b = (int)m_model;
-    g_fp();
-    return g_p2b != 0;
-}
 // 0x12C3F0: this=EAX, one stack dword, ret 4; realigns the stack (a CVec4 local). A leaf using
 // xmm0-xmm4 only (the caller keeps its 0.3 constant in xmm5 across the call).
 CVec4 g_p35a, g_p35b, g_p35c, g_p35d, g_p35e;
@@ -133,3 +125,18 @@ CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, 
     r.row[3] = *axis;
     return r;
 }
+
+// ---- p408_phys ----
+// 0x127340: box=EAX, ref=ECX, probe floats on the stack, ret 4. Writes the box, calls out.
+void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *scale)
+{
+    CONV_STACK(scale);
+    box->c[0].x = (float)(int)ref->verts;
+    g_p2a = (int)ref;
+    g_fp();
+    box->c[1].x = scale[0] + scale[1];
+}
+// 0x40AE0 NormaliseLook (ret 4, aligned frame): used by 0x12FA40.
+#include "render/water.h"
+static void *volatile g_normEscape408;
+void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape408 = m; g_fp(); }

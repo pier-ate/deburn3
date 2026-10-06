@@ -300,4 +300,23 @@ struct CPartBoxProbe
 };
 extern CVec4 g_partProbeAxis[4];        // 0x0040AFA0
 
+// ---- added by p408_phys ----
+// 0x478A48 as 0x1314D0 writes it: the vertex array of the box fit, then the mesh the fit belongs to.
+struct SPartVertRefEx : SPartVertRef { const void *mesh; };
+extern SPartVertRefEx g_partVerts;      // 0x00478A48
+// 0x127340 (box=EAX, ref=ECX, probe floats on the stack, ret 4; not yet decompiled): fits the part box from
+// the sixteen vertices `ref` points at.
+void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *scale);
+struct SPartRefitHull                   // the mesh block 0x1314D0 rebuilds (collision hull layout)
+{
+    const unsigned char *tris;          // +0x00 three vertex indices per triangle
+    CVec4               *planes;        // +0x04 one per triangle, w = plane distance
+    CVec4               *verts;         // +0x08
+    char                 pad0c[0x18 - 0x0C];
+    unsigned char        numVerts;      // +0x18
+    unsigned char        numTris;       // +0x19
+};
+// 0x1314D0 (hull=ESI, probe and src on the stack, ret 8; caller 0x12E4D0).
+void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const CVec4 *src);
+
 #endif

@@ -17,6 +17,8 @@
 #include "physics/physicsdebug.h"
 #include "vehicle/collisionhull.h"
 #include "game/raceobj.h"
+#include "traffic/carview.h"
+#include "render/water.h"
 
 // Index of the part with the given type id, or -1.
 static inline int FindPartId(const SPartModel *m, int id)
@@ -535,6 +537,40 @@ extern CVec4 g_partAngleAxis2;          // 0x0040AF80 (.data; second axis vector
             }                                                                                                  \
         }                                                                                                      \
     }
+
+#pragma inline_depth()
+// FUNCTION: 0x00129770 (NONMATCHING game keeps pos in XMM0 across the scale switch (mulps xmm0,xmm1) and passes by-value copies of ext/pos (esp+0x20/0x30) to the min/max; we reload pos after the switch and use the operands in place; tried: Vec4Min/Max helpers vs hand asm, pointer scale, CVec4 scale, extra temporary copies)
+// True when the part-6 pose matrix's height is not above the part-6 box's lower corner (the box maths
+// of GetBox, scaled per model type): the car is not airborne-ish.
+bool CPartDyn::Func_129770()
+{
+    CVec4 r = ((CPartFx *)this)->m_model->slot[g_partSlotTable[6]].pos;
+    CVec4 pos;
+    pos = r;
+    __m128 scale;
+    switch (*(int *)((char *)this + 0x38)) {
+    case 0:
+    case 2:
+        scale = g_boxScale6.v;
+        break;
+    case 1:
+        scale = g_boxScaleB6.v;
+        break;
+    default:
+        scale = g_boxScaleOne.v;
+        break;
+    }
+    CVec4 ext;
+    ext.v = _mm_mul_ps(pos.v, scale);
+    pos.x = (pos.x - ext.x) * 1.4f + pos.x;
+    CVec4 lo4 = Vec4Min(ext, pos);
+    CVec4 hi4 = Vec4Max(ext, pos);
+    CMatrix m = *(const CMatrix *)((char *)m_pose + (g_partSlotTable[6] + 0x1C) * 64);
+    CVec4 p3;
+    p3 = m.row[3];
+    return !(p3.y > ext.y);
+}
+#pragma inline_depth(0)
 
 // FUNCTION: 0x001298b0 (NONMATCHING float t arrives in XMM1 (game XMM3: the game keeps its 1.0 and 0.0 clamp constants in XMM1/XMM2 so the parameter lands in XMM3) and the frame is 0xb4 vs 0xa4 with different spill slots for the two clamp calls; everything else (flow, hand-expanded helpers, calls, the audio tail) follows the game; tried: out-of-line helpers (inline_depth(0) blocks forceinline), hand-expanded FindPartId/ClampF/MaxF/Vec4Min/Vec4Max, clamp local declaration order)
 // Opens the car's bonnet/boot-style part effect by `t` (0..1): the part-6 box (GetBox's maths) bounds
@@ -2052,6 +2088,184 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
         e4->y = c2->y * 0.6f + e3->y * 0.4f;
     }
 }
+
+// FUNCTION: 0x001314d0 ?PartMeshRefit@@YGXPAUSPartRefitHull@@PAUCPartBoxProbe@@PBUCVec4@@@Z (NONMATCHING body and call tail match instruction-for-instruction in shape; ours hoists a zero into EBX (xor ebx,ebx; cmp al,bl) that the game does not (test al,al, immediate 0 stores), which re-homes the triangle-loop offsets (ECX/EDX swapped); tried: guard ifs, do-while, shared/unsigned loop counters, pointer-walk)
+// Rebuilds a part's collision hull from fresh vertices: copies them in, recomputes every triangle's plane
+// (unit normal, w = -n.v0; (0,0,1) for a degenerate one), lets the probe fit sixteen corner records to
+// the mesh (0x130C80), then derives the part box and the twelve-point hull from them (the sixteen records
+// are the vertex array the shared global 0x478A48 points at while the box is fitted).
+// Xbox: `hull` arrives in ESI (LTCG), two stack dwords, callee-pop.
+void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const CVec4 *src)
+{
+    for (int i = 0; i < hull->numVerts; i++)
+        hull->verts[i] = src[i];
+    for (int i = 0; i < hull->numTris; i++) {
+        const unsigned char *t = hull->tris + i * 3;
+        int a = t[0];
+        int b = t[1];
+        int c = t[2];
+        CVec4 v0 = Vec4Sub(hull->verts[b], hull->verts[a]);
+        CVec4 v1 = Vec4Sub(hull->verts[c], hull->verts[a]);
+        CVec4 n = Vec4Cross(v1, v0);
+        if (LengthSq(n) < kVec4ZeroLenSq) {
+            n.x = 0.0f;
+            n.y = 0.0f;
+            n.z = 1.0f;
+        } else
+            n.Normalise();
+        hull->planes[i].x = n.x;
+        hull->planes[i].y = n.y;
+        hull->planes[i].z = n.z;
+        hull->planes[i].w = 0.0f - n.Dot(hull->verts[a]);
+    }
+    SPartVert recs[16];
+    SPartBoxPts box;
+    probe->Func_130C80(&recs[0].pos, &recs[1].pos, &recs[2].pos, &recs[3].pos, &recs[4].pos, &recs[5].pos,
+                       &recs[6].pos, &recs[7].pos, &recs[8].pos, &recs[9].pos, &recs[10].pos, &recs[11].pos,
+                       &recs[12].pos, &recs[13].pos, &recs[14].pos, &recs[15].pos, (const SPartMesh *)hull, src);
+    g_partVerts.verts = recs;
+    g_partVerts.mesh = hull;
+    PartBoxFit(&box, &g_partVerts, probe->m_s);
+    SPartBoxPts *r = PartBoxFromVerts(&box, &g_partVerts);
+    BuildHull128180((CPartHull *)&g_partVerts, (const CVec4 *)r);
+}
+
+#pragma inline_depth(0)                 // the game calls Normalise, Length, IsNearZero, TransformPoint/Direction, operator*= out of line here
+// Scale vectors of the speed step below (.data 0x40AF40 / 0x40AF50; placeholder names).
+extern CVec4 g_debrisScaleA;            // 0x0040AF40
+extern CVec4 g_debrisScaleB;            // 0x0040AF50
+
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK)
+// Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
+// definition and model, normalises the launch direction (flattened when it is mostly vertical and the
+// piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
+// special car ids), scales the speed by the class, takes the part matrix and the world position and
+// direction, copies the per-part values, then fast-tracks it (airborne) or finds the nearest parts and
+// splits part of the speed off as a hit (AddHit) before updating (0x12E4D0).
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2)
+{
+    CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
+    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
+    SCarPartFx *fx = (SCarPartFx *)block;
+    CPartDyn *dyn = (CPartDyn *)block;
+    fx->damage = (SCarDamage *)damage;
+    if (!damage)
+        return;
+    fx->def = (SCarDefinition *)def;
+    if (!def)
+        return;
+    fx->model = fx->def->model;
+    if (!fx->model)
+        return;
+    if (!(dist > 0.0f))
+        return;
+    if (fx->m_046 && one == 2)
+        return;
+    CVec4 d;
+    d = *dir;
+    d.Normalise();
+    if (dist < 1500.0f && d.y > 0.9f) {
+        d *= dist;
+        d.y = 0.0f;
+        dist = d.Length();
+        if (IsNearZero(dist))
+            return;
+        d.Normalise();
+    }
+    float height = fx->def->model->anchorA.y - fx->def->model->anchorB.y;
+    if (c >= 6 && c <= 10) {
+        fx->m_038 = 3;
+    } else {
+        if (height > 5.5f)
+            fx->m_038 = 1;
+        else
+            fx->m_038 = 0;
+        if (owner == 0x7704283867D5A000ULL || owner == 0x7704283867FCB000ULL || owner == 0x770428386823C000ULL ||
+            owner == 0x7704283866EE2E00ULL || owner == 0x790798FBA1422A00ULL)
+            fx->m_038 = 1;
+        else if (owner == 0x77042838671E0800ULL)
+            fx->m_038 = 2;
+    }
+    fx->m_008[1] = (int)(owner >> 32);
+    fx->m_03c = two;
+    fx->m_040 = one;
+    fx->m_17c = dist;
+    fx->m_01c = (int)car;
+    fx->m_008[0] = (int)owner;
+    *(int *)((char *)fx + 0x188) = 0;
+    switch (fx->m_038) {
+    case 0:
+        fx->m_17c = dist * 0.0003125f;
+        break;
+    case 2:
+        fx->m_17c = dist * 0.00020833333f;
+        break;
+    default:
+        fx->m_17c = dist * 0.00015625f;
+        break;
+    }
+    if (fx->m_046)
+        fx->m_17c = fx->m_17c * 1.5f;
+    CMatrix mat = fx->def->m;
+    NormaliseLook(&mat);
+    *(CVec4 *)&fx->m_140 = TransformPoint(mat, *pos);
+    *(CVec4 *)fx->m_150 = TransformDirection(mat, d);
+    for (int i = 0; i < fx->def->model->numParts; i++)
+        fx->m_160[i] = fx->damage->partF90[i];
+    if (fx->m_17c > 5.0f)
+        dyn->Func_12C670(fx->m_17c);
+    CVec4 *v = (CVec4 *)fx->m_150;
+    if (dyn->Func_12E450()) {
+        fx->m_17c = fx->m_024 * fx->m_17c;
+    } else {
+        float t = fx->m_17c;
+        v->v = _mm_mul_ps(v->v, _mm_load1_ps(&t));
+        *v *= fx->m_046 ? g_debrisScaleB : g_debrisScaleA;
+        if (c != 2) {
+            fx->m_17c = v->Length() * fx->m_024;
+            fx->m_150[1] = fx->m_150[1] / fx->m_024;
+        }
+        if (fx->m_17c < 1.52587891e-05f)
+            return;
+        if (IsNearZero(*v))
+            return;
+        v->Normalise();
+        if (*(int *)((char *)fx->model + 0xAC0)) {
+            ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
+            dyn->Func_12F8E0(fx->pairA);
+            dyn->Func_12F8E0(fx->pairB);
+        }
+    }
+    if (!(1.0f < fx->m_024))
+        fx->m_024 = 3.0f;
+    fx->m_17c = fx->m_17c * 0.0125f;
+    float cl;
+#if defined(_M_IX86)
+    // HAND-ASM: ClampF (core/maths.h) expanded because inline_depth(0) keeps the helper out of line.
+    {
+        float hi = 1.0f, lo = 0.0f, x = fx->m_17c;
+        __asm movss xmm0, x
+        __asm maxss xmm0, lo
+        __asm minss xmm0, hi
+        __asm movss cl, xmm0
+    }
+#else
+    cl = fx->m_17c < 0.0f ? 0.0f : (fx->m_17c > 1.0f ? 1.0f : fx->m_17c);
+#endif
+    fx->m_17c = cl;
+    fx->m_180 = cl;
+    if (!one2) {
+        float lim = g_frameTime * 20.0f;
+        if (cl > lim) {
+            AddHit(fx->m_150, dyn, &fx->m_140, cl - lim);
+            fx->m_17c = lim;
+        }
+    }
+    dyn->Func_12E4D0();
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x00131780
 void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
