@@ -74,11 +74,20 @@ void AlignedCaller2()
     g_screenTos.ShowDeclinePrompt();
     g_screenTos.ShowLoadFailedPrompt();
 }
+// esc45: a second Init (0xE2880) call site with another pivot, so LTCG cannot fold ShowTermsText's
+// constant this / &s_scrollPivot into the stand-in (that dropped an argument and moved height to the stack).
+extern float g_fe_56ECCC;
+static CVec2 g_tcPivot2;
+__declspec(noinline) void InitSecondSite()
+{
+    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init((const CFeListPos *)g_onlEsc3[0], &g_tcPivot2, (const CVec2 *)g_onlEsc3[1], g_fe_56ECCC);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ONL_ALIGNED_FRAME();
     g_screenTos.HandleLobbyStatus();
-    g_screenTos.PollDownload();
+    // PollDownload: reached through vs->Slot0() only (esc45: a direct call from this aligned entry padded
+    // ShowTermsText 0xA59A0 and moved its this to the stack).
     g_screenTos.PollTermsPrompt();
     StartTosDownload();
     AlignedCaller1();
@@ -87,6 +96,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     OnlineTermsShow(&g_screenMgr.m_s6C3C, "a", "b", false);        // 0x6E116
     CScreen *vs = &g_screenTos;
     vs->Slot0();                        // virtual: no direct callers
+    InitSecondSite();
 }
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_56ED58, g_fe_56ECCC;

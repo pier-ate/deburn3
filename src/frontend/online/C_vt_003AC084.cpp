@@ -1,6 +1,7 @@
 // Online menu screen C_vt_003AC084 (g_screenMgr+0x6E20 and +0x9500) (config/tu_split.csv tu 250,
 // 0x968F0-0x96A8B; no .CRT$XCU segment). 0x96A90 is not part of this TU: it is slot 0 of
 // C_vt_003ABF84 and heads C_vt_003ABF84.cpp (split correction).
+#include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/online/onlinescreens.h"
@@ -51,11 +52,12 @@ struct CModeTitle
     virtual int GetTitle();
 };
 
-// FUNCTION: 0x00096a90  (NONMATCHING: the game has this=ESI, the player record in EDI and an 8-aligned frame (and esp,-8); this build swaps ESI/EDI and has no aligned local; SetText also gets its width in XMM0 only via the shared stand-in)
+// FUNCTION: 0x00096a90  (NONMATCHING esc45: registers and body now match (this=ESI, player=EDI, pushes at entry); only the realign frame (push ebp/and esp,-8) is missing; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ (kept: pushes at entry), ALIGN_NEED in the 0x8A730 and 0xCAD00 stand-ins)
 // Slot 0 of the leaderboard screen: updates the screen, then re-sets the title text when the
 // game mode's title (mode slot 17) changes.
 void COnlineScreen3ABF84::Slot0()
 {
+    CONV_ALIGN_OBJ();
     if (g_feScreenPhase == 5) {
         COnlinePlayerInput *player = (COnlinePlayerInput *)((char *)g_onlinePlayers + g_onlineActivePlayer * 0x188);
         UpdateOnlineScreen(this, player);

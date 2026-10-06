@@ -29,13 +29,18 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     g_sinkP = (int)screen;
     g_feClob1();
     g_sinkP = (int)player;
+    int k = g_sinkP + 1;                // esc45: a local created later takes ESI, player keeps EDI
     g_feClob2();
-    g_sinkP += (int)player;
+    g_sinkP += (int)player + k;
+    g_feClob1();
+    g_sinkP = k;
 }
 
+// Both Slot0s are virtual-only: call them through the vtable (esc36), not directly.
+CScreen *volatile g_screenPtrA = &g_screen6E20;
+CScreenItemI14 *volatile g_screenPtrB = &g_screen9500;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
-    CScreen *s = &g_screen6E20;
-    s->Slot0();
-    g_screen9500.Slot0();
+    g_screenPtrA->Slot0();
+    g_screenPtrB->Slot0();
 }

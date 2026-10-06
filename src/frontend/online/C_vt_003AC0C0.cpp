@@ -120,7 +120,7 @@ void StartTosDownload()
     g_fe_57C1C4 = 0;
 }
 
-// FUNCTION: 0x000a6030 ?HandleLobbyStatus@COnlineScreen3AC0C0@@ (NONMATCHING only the order of `mov eax,g_lobbyRequestData` / `mov ecx,account` before CBuddyClient::Connect is swapped (2 lines); tried: baseline, account local, persona local, reversed case order)
+// FUNCTION: 0x000a6030 ?HandleLobbyStatus@COnlineScreen3AC0C0@@ (NONMATCHING only the order of `mov eax,g_lobbyRequestData` / `mov ecx,account` before CBuddyClient::Connect is swapped (2 lines); tried: baseline, account local, persona local, reversed case order; esc45: Connect stand-in reading persona first gives account=EDX, same order; same symptom as 0xA59A0)
 // The lobby connection finished: connect the buddy client, start the download, or give up.
 void COnlineScreen3AC0C0::HandleLobbyStatus()
 {
@@ -131,7 +131,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
         if (!g_buddyClient.m_connected)
-            g_buddyClient.Connect(g_lobbyRequestData, g_netSession.m_lobby.m_gameList, (int)host, port);
+            g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
         break;
     }
     case 1:
@@ -144,7 +144,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
     }
 }
 
-// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@ (NONMATCHING this arrives in ESI directly here, the game copies it from EAX and does `add esi,0x1c`; the Setup (0xD0150: this=EDI pos=EBX) stand-in convention is not reproduced (ours this=ESI pos=EDI), which moves every register; tried: text hoisted to the top, three Setup stand-in shapes)
+// FUNCTION: 0x000a59a0 ?ShowTermsText@COnlineScreen3AC0C0@@ (NONMATCHING esc45: only the Init (0xE2880) call set-up order is left: the game moves list into EAX before pivot into ECX, ours ECX first (same as 0xA6030); fixed: rows computed before the list stores through one `list` pointer (this then EAX->ESI), Setup/Init stand-in conventions, no direct PollDownload call from the aligned HarnessEntry)
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
 void COnlineScreen3AC0C0::ShowTermsText()
 {
@@ -156,13 +156,15 @@ void COnlineScreen3AC0C0::ShowTermsText()
     }
     g_fe_554990 = 0;
     g_widgetMgr.m_w4A70.Setup(&s_textPos, &s_textSize, (const unsigned short *)m_text, 0x65);
-    m_list.pos = 0;
-    m_list.count = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    short rows = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
+    CFeListPos *list = &m_list;
+    list->pos = 0;
+    list->count = rows;
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(9, 0, 3);
-    g_widgetMgr.m_w6078.Init(&m_list, &s_scrollPivot, &g_fe_56ECD8, g_fe_56ED58);
+    g_widgetMgr.m_w6078.Init(list, &s_scrollPivot, &g_fe_56ECD8, g_fe_56ED58);
     g_widgetMgr.m_w4A70.PlaceCursor();
     g_widgetMgr.m_w0D08.Release();
 }

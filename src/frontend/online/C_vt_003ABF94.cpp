@@ -110,7 +110,7 @@ bool COnlineScreen3ABF94::Activate()
         char host[0x100];
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
-        g_buddyClient.Connect(g_lobbyRequestData, g_netSession.m_lobby.m_gameList, (int)host, port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
         g_fe_5559A4 = false;
         if (g_fe_55599C) {
             g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);

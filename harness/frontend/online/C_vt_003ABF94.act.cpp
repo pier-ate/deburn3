@@ -43,8 +43,8 @@ void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
     *port = 80;
 }
 
-// 0x1BDBD0 CBuddyClient::Connect: persona=EAX, account=ECX, this=ESI (kept), addr/port on the stack, ret 8.
-int CBuddyClient::Connect(const char *persona, const char *account, int addr, int port)
+// 0x1BDBD0 CBuddyClient::Connect(account, persona, ...): persona=EAX, account=ECX, this=ESI (kept), addr/port on the stack, ret 8.
+int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)
 {
     CONV_STACK(addr);
     CONV_STACK(port);

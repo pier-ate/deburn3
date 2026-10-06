@@ -71,13 +71,13 @@ int CLobbyClient::ReceiveWebText()
     return g_tcSink[11];
 }
 
-// 0x1BDBD0 CBuddyClient::Connect: persona=EAX, account=ECX, this=ESI (kept), addr/port on the stack, ret 8.
-int CBuddyClient::Connect(const char *persona, const char *account, int addr, int port)
+// 0x1BDBD0 CBuddyClient::Connect(account, persona, ...): persona=EAX, account=ECX, this=ESI (kept), addr/port on the stack, ret 8.
+int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)
 {
     CONV_STACK(addr);
     CONV_STACK(port);
     char *p = (char *)this;
-    g_tcEsc[5] = (void *)persona;
+    g_tcEsc[5] = (void *)persona;       // used first: EAX (esc45: declared second, set up first)
     g_tcEsc[6] = (void *)account;
     g_tcLib(5);
     g_tcSink[12] = p[8] + addr;
@@ -145,11 +145,12 @@ bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    g_tcF = height;
-    g_tcSink[7] = list->pos;
-    g_tcSink[8] = (int)pivot->x;
+    g_tcF = height + 1.0f;              // esc45: height used only before the call (XMM0)
+    g_tcEsc[5] = (void *)pivot;
+    g_tcEsc[4] = (void *)list;
+    g_tcSink[10] = (int)list ^ (int)pivot;
     g_tcLib(6);
-    g_tcSink[9] = (int)(height + anchor->x);
+    g_tcSink[9] = (int)anchor->x;
     return true;
 }
 

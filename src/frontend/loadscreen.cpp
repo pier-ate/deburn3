@@ -1394,7 +1394,7 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
     return true;
 }
 
-// FUNCTION: 0x00061cf0 (NONMATCHING orig zeroes with xor edx x4 then xor eax x3 and copies 4+3 dwords interleaved; ours: one xor + 7 stores, copy loads slightly reordered; tried: 7 explicit stores (hoists zero to entry), chained assign, float zeros, memset 16+12, struct copies 4+3 (esi pushed first))
+// FUNCTION: 0x00061cf0 (NONMATCHING esc45: one SIB order left: the 4..7 add loop reads [eax+esi], ours [esi+eax]; zero/copy blocks now match as two char loops each (4 + 3); tried for that loop: add[i]+old, *(add+i), 0-based index, add2 views)
 // Refreshes the result block's running totals: from the race state when `fromRace`, else
 // shifts the previous totals and adds the new increments (this = the block, ECX).
 void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
@@ -1417,9 +1417,14 @@ void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
         block->m_71 = block->m_D6;
     } else {
         if (block->m_DB == 1) {
-            memset(block->m_28, 0, sizeof block->m_28);
+            for (char i = 0; i < 4; i++)
+                block->m_28[i] = 0;
+            for (char i = 4; i < 7; i++)
+                block->m_28[i] = 0;
         } else if (block->m_6C == block->m_DB) {
-            for (int i = 0; i < 7; i++)
+            for (char i = 0; i < 4; i++)
+                block->m_28[i] = block->m_44[i];
+            for (char i = 4; i < 7; i++)
                 block->m_28[i] = block->m_44[i];
         }
         const int *add = (const int *)(rs + 0x17C8);

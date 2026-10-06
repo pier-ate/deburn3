@@ -3,7 +3,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
 
-// FUNCTION: 0x000f2140  (NONMATCHING: stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match)
+// FUNCTION: 0x000f2140  (NONMATCHING: stack-slot layout only. The game puts the glyph copy at esp+8 and the 1/size temporary at esp+0x10 (the harness swaps them) and computes 1/size.x before loading size.y; convention and stores match; esc46 tried: glyph declared before the m_28 store, glyph = assignment, invSize per component, named inv temp)
 // 7 callers (0xD406E ... 0xD45CD).
 void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
 {
@@ -39,7 +39,7 @@ void InitFeGlyphUvs()
     } while (i < 11);
 }
 
-// FUNCTION: 0x000f2220 DrawFeButtonSprite (NONMATCHING: instruction sequence identical, only stack-slot offsets differ: game temps at esp+0x18 and named CVec2 locals at 0x28/0x30/0x38 with corners at 0x18, ours 8 lower (temps 0x10, corners 0x10); tried: named-local orders, spr->size*ctx->scale operator form, named br/tl locals)
+// FUNCTION: 0x000f2220 DrawFeButtonSprite (NONMATCHING: instruction sequence identical, only stack-slot offsets differ: game temps at esp+0x18 and named CVec2 locals at 0x28/0x30/0x38 with corners at 0x18, ours 8 lower (temps 0x10, corners 0x10); tried: named-local orders, spr->size*ctx->scale operator form, named br/tl locals; esc46: one-expression inset (worse))
 // Draws a button glyph (full rect with UV set B and the faded colour, then the inset rect with UV set A and the raw sprite colour).
 void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
 {

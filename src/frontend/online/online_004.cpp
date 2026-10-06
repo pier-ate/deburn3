@@ -86,7 +86,7 @@ bool COnlineScreen3ABDF4::Open()
     return true;
 }
 
-// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@ (NONMATCHING the push ecx pad now matches; left: the game copies this to EAX at entry (its callees take this in EAX) and switches on ECX with movzx (m_state is probably unsigned char), ours keeps this in ECX and copies per arm; tried (esc21): (unsigned char) switch (fixes movzx only))
+// FUNCTION: 0x000a7130 ?Slot0@COnlineScreen3ABDF4@@
 // The per-frame update: dispatches on the menu state once the screen is fully faded in.
 void COnlineScreen3ABDF4::Slot0()
 {

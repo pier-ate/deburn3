@@ -115,7 +115,7 @@ public:
     void SetLogin(const char *user, const char *password, const char *locale); // 0x1BDA40 (this=ECX, user=EAX; ret 8)
     bool Create(const char *user, const char *password, const char *locale, char language); // 0x1BDA80 (this=ESI; ret 0x10)
     void Destroy();                                                     // 0x1BDB70 (this=ESI)
-    int  Connect(const char *persona, const char *account, int addr, int port);  // 0x1BDBD0 (this=ESI; ret 8)
+    int  Connect(const char *account, const char *persona, int addr, int port);  // 0x1BDBD0 (persona=EAX, account=ECX, this=ESI; ret 8)
     int  GetBuddyName(int index, char *out);                           // 0x1BDC90 (this=ECX, index=EAX; ret 4)
     int  GetBuddyState(const char *name, int *out);                    // 0x1BDCD0 (this=ECX, name=EAX, out=ESI)
     int  GetBuddyFlag(const char *name, bool *out);                    // 0x1BDD50 (this=ECX, name=EAX, out=ESI)

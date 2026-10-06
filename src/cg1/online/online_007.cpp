@@ -83,7 +83,7 @@ void CBuddyClient::Destroy()
 }
 
 // FUNCTION: 0x001bdbd0
-int CBuddyClient::Connect(const char *persona, const char *account, int addr, int port)
+int CBuddyClient::Connect(const char *account, const char *persona, int addr, int port)
 {
     char name[0x80];
 

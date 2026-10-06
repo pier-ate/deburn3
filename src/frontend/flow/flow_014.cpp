@@ -112,7 +112,7 @@ void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x0006b5b0 (NONMATCHING only the call to CSeries::LoadStage 0x2D5B0 differs: the stand-in gets this in ECX, the original EDX (`mov edx,0x4d5210`); every other instruction matches; tried: stand-in shift-count ECX busy x3, ECX loaded first, stage-first orders)
+// FUNCTION: 0x0006b5b0 ?OnMessage@C_vt_003AC118@@UAEXHHHH@Z
 // The front-end state shown while the race screens are up: ENTER opens the pause screen
 // (without its slide-in when coming from state +0x400 or +0xA8) and RESULT handles the pause
 // menu's choices (restart, quit to the lobby, ...).

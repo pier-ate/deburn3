@@ -93,7 +93,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, const char *a, con
     case 0: g_buddy.SetLogin(a, b, g_buddyLocales[c]); break;          // 0x6D93A
     case 1: g_buddy.Create(a, b, g_buddyLocales[c], c); break;          // 0x96477
     case 2: g_buddy.Destroy(); break;                                   // 0xFE609
-    case 3: g_result = g_buddy.Connect("", g_account, (int)a, c); break; // 0x923AA
+    case 3: g_result = g_buddy.Connect(g_account, "", (int)a, c); break; // 0x923AA
     case 4: g_result = g_buddy.GetBuddyName((int)a, g_out); break;           // 0xB0BC5
     case 5: if (g_buddy.GetBuddyState((const char *)c, &g_state) == 0) g_result = g_state; break;   // 0x95640
     case 6: if (g_buddy.GetBuddyFlag((const char *)c, &g_flag) == 0) g_result = g_flag; break;      // 0x93FA4

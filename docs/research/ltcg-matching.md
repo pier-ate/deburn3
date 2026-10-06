@@ -1544,3 +1544,40 @@ What did not help (do not retry): renaming; declaration order of address-taken l
 swapping inline-helper parameter order (0x16FCD0 MaxF2(b, a)); a per-loop `float v` or one shared `int i`
 for 0x16FCD0's two MaxF expansions (the two packed slot groups stay swapped: game {loop1 b, loop2 i} at
 0x24, ours at 0x1C); a single-expression inset for 0xF2220 (worse).
+
+## esc45: frontend register homes (2026-10)
+
+Candidates: build/esc/fe_regs.txt (60 frontend NONMATCHING functions with register-home diffs). Report:
+build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATCH lost.
+
+- **Register-argument set-up order at a call = declaration order (R9); the registers themselves = the
+  callee's first-use order.** Every game call of CBuddyClient::Connect 0x1BDBD0 sets `mov eax,persona` before
+  `mov ecx,account`; ours (declared `(persona, account, ...)`) set ECX first. Declaring it
+  `Connect(account, persona, addr, port)` keeps persona=EAX (the body reads persona first) and gives the game's
+  order: 0xA6030 HandleLobbyStatus MATCH, 0x1BDBD0 and the rest of cg1/online/online_007 still 12/12,
+  C_vt_003ABF94 20/28 unchanged. Same symptom open on C_vt_003AB5D8::Init 0xE2880 (game: `mov eax,list` then
+  `mov ecx,pivot` at all six sites, 0x8F8B2..0x9CE8C): the declaration should be `Init(pivot, list, anchor,
+  height)`; it would fix 0xA59A0 (2 lines left) but touches six TUs, left as a merge item.
+- **A constant argument passed by every harness call site is folded into the stand-in** (LTCG constant
+  propagation): `g_widgetMgr.m_w6078.Init(...)` always gets the same `this`, so the stand-in lost its `this`
+  stack slot and the other params shifted (height went to the stack). The game passes the same `this`
+  (0x555FA8) too but has many callers with other args. Use the stand-in shape first; a second call site with
+  different args did not move it here, the stand-in body did (height used only before the call, list/pivot
+  stored in the order the game's registers want).
+- **A direct call from an aligned HarnessEntry to a function the game reaches only from a realigning virtual**
+  (0xA5890 PollDownload, called only from Slot0 0xA5500) gave its callee 0xA59A0 a `push ecx` pad and a stack
+  `this`: drop the direct call, reach it through `vs->Slot0()` (esc36 extended to non-virtual callees of a
+  virtual). Then this=ESI direct; with `rows` computed before the stores and one `CFeListPos *list = &m_list`
+  pointer, `this` arrives in EAX and is copied (`mov esi,eax; ... add esi,0x1c`, R3).
+- **`this` in EDX for a stand-in whose original loads a global into ECX first** (CSeries::LoadStage 0x2D5B0,
+  `mov ecx,[g_race.current]` first): recipe 16, first statement `LsSink((int)g_global, (int)this)` through a
+  pinned `__fastcall` sink. 0x6B5B0 C_vt_003AC118::OnMessage MATCH (harness/frontend/flow/flow_014.drv.cpp).
+- **A two-callee-saved stand-in (`this` ESI in the caller, param EDI)**: a local created *after* the first call
+  and used more takes ESI, the param keeps EDI (UpdateOnlineScreen 0x8A730 stand-in, 0x96A90 now right except
+  its realign frame). A local created at the top instead pushed the param to the stack.
+- Small ones: `switch ((unsigned char)m_state)` for `movzx` dispatch (0xA7130 MATCH, the rest had been fixed
+  since esc21); 4+3 dword zero/copy blocks with two `xor`s = two `char`-counter loops (0x61CF0, 10 -> 1 line;
+  a `[eax+esi]` vs `[esi+eax]` SIB order in the second add loop is left).
+- Checked, not the cause here: moving a /GL CRT `ceil` stand-in to a .nogl.cpp (no change on 0xA59A0); the
+  esc32/esc35 standinaudit on online_004, C_vt_003ABE34, C_vt_003ABE54, C_vt_003AC0C0, C_vt_003ABF34 found no
+  stand-in to fix for these candidates.
