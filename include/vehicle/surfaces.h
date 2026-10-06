@@ -61,9 +61,16 @@ struct CSlotContact
     CEntitySlot  *b;                    // +0x28
     bool          hit;                  // +0x2C
     char          pad2D[3];
+    // 0x00114F30 (this=EAX, two stack pointers, ret 8): bounces each car's contact velocity off its surface normal.
+    void Func_114F30(CVec4 *va, CVec4 *vb);
+    // 0x00111CD0 (this=EAX, world on the stack, ret 4): classifies the pair, runs the matching contact handler, then
+    // spawns the debris/breaker effects for two touching cars.
+    void Func_111CD0(void *world);
 };
 typedef char CheckSize_CSlotContactB[((char *)&((CSlotContact *)0)->b - (char *)0) == 0x28 ? 1 : -1];
 typedef char CheckSize_CSlotContactHit[((char *)&((CSlotContact *)0)->hit - (char *)0) == 0x2C ? 1 : -1];
+// 0x001121F0 (contact on the stack, ret 4; not decompiled): the plain car-vs-car response with no part locks.
+void __stdcall Func_1121F0(CSlotContact *pair);
 // 0x00113890 (stack arguments, ret 8): box-box test of the pair, then takedown scoring and the crash response.
 void __stdcall HandleCrashedPair(void *world, CSlotContact *pair);
 // 0x00114730 (world=EAX, slot=ESI): not decompiled.

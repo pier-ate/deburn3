@@ -23,6 +23,8 @@
 #include "vehicle/crashprops.h"
 #include "world/trafficlight.h"
 #include "gamemodes/modec.h"
+#include "physics/carphyscallees.h"
+#include "game/raceobj.h"
 
 // What 0x10F8D0 reads of a body: the world-space inverse inertia rows at +0x40, the mass at +0x1F0 and the
 // body matrix pointer at +0x204 (the same layout as CImpulseBody in C_vt_003B1108.cpp).
@@ -1666,3 +1668,222 @@ void BuildNearLists(CProximityTable *table)
         }
     }
 }
+
+// The game inlines the dot product and the scaled subtraction here but calls Length, Normalise, operator-,
+// operator*= and IsNearZero out of line, so the SSE maths is written out (inline_depth(0) stops helpers inlining).
+// Removes the part of a contact velocity that points into either car's surface normal (+0x170), keeping its
+// length; falls back to the car's own reversed velocity when nothing is left.
+#pragma inline_depth(0)
+// FUNCTION: 0x00114F30 (NONMATCHING only the stack slots of the float locals differ: game dot=esp+0x1c, len=0x18 (the t copy shares dot's slot), ours dot/t=0x14, len=0x18; tried: per-block locals, top-level locals in both orders, &dot with no t, t at top)
+void CSlotContact::Func_114F30(CVec4 *va, CVec4 *vb)
+{
+    CONV_STACK(va);
+    CONV_STACK(vb);
+    float dot, len;
+    CCarView *carA = (CCarView *)a->obj;
+    CCarView *carB = (CCarView *)b->obj;
+    if (carA->m_212 && !IsNearZero(*va)) {
+        CVec4 d;
+        d.v = va->v;
+        CVec4 n;
+        n.v = carA->m_170.v;
+        __m128 sq = _mm_mul_ps(d.v, n.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 sum = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        sum = _mm_add_ss(sum, zwxy);
+        _mm_store_ss(&dot, sum);
+        if (dot < -0.1f) {
+            len = d.Length();
+            float t = dot;
+            d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            if (!IsNearZero(d))
+                d.Normalise();
+            else
+                d.v = (-carA->m_vel).v;
+            d *= len;
+            va->v = d.v;
+        }
+    }
+    if (carB->m_212 && !IsNearZero(*vb)) {
+        CVec4 d;
+        d.v = vb->v;
+        CVec4 n;
+        n.v = carB->m_170.v;
+        __m128 sq = _mm_mul_ps(d.v, n.v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 sum = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        sum = _mm_add_ss(sum, zwxy);
+        _mm_store_ss(&dot, sum);
+        if (dot < -0.1f) {
+            len = d.Length();
+            float t = dot;
+            d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            if (!IsNearZero(d))
+                d.Normalise();
+            else
+                d.v = (-carB->m_vel).v;
+            d *= len;
+            vb->v = d.v;
+        }
+    }
+}
+#pragma inline_depth()
+
+// Entity-slot kinds, written out because the game inlines these tests here (0x10FB20 / 0x10FB50 are called
+// out of line elsewhere in the same function).
+#define SLOT_KIND_CAR(t)   ((t) == 2 || (t) == 0 || (t) == 1 || (t) == 4 || (t) == 6 || (t) == 7)
+#define SLOT_KIND_PLAIN(t) ((t) == 2 || (t) == 0 || (t) == 1 || (t) == 4)
+
+// 0x0012FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one piece.
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2);
+extern CgsID g_trafficCarIds[];         // 0x00647B70
+
+// The object the session keeps at +0x1B8; slot 42 (+0xA8) tells whether the replay is a network one.
+#define SESSION_DUMMY_VSLOT(n) virtual void s##n();
+struct CSessionRules
+{
+    SESSION_DUMMY_VSLOT(0) SESSION_DUMMY_VSLOT(1) SESSION_DUMMY_VSLOT(2) SESSION_DUMMY_VSLOT(3)
+    SESSION_DUMMY_VSLOT(4) SESSION_DUMMY_VSLOT(5) SESSION_DUMMY_VSLOT(6) SESSION_DUMMY_VSLOT(7)
+    SESSION_DUMMY_VSLOT(8) SESSION_DUMMY_VSLOT(9) SESSION_DUMMY_VSLOT(10) SESSION_DUMMY_VSLOT(11)
+    SESSION_DUMMY_VSLOT(12) SESSION_DUMMY_VSLOT(13) SESSION_DUMMY_VSLOT(14) SESSION_DUMMY_VSLOT(15)
+    SESSION_DUMMY_VSLOT(16) SESSION_DUMMY_VSLOT(17) SESSION_DUMMY_VSLOT(18) SESSION_DUMMY_VSLOT(19)
+    SESSION_DUMMY_VSLOT(20) SESSION_DUMMY_VSLOT(21) SESSION_DUMMY_VSLOT(22) SESSION_DUMMY_VSLOT(23)
+    SESSION_DUMMY_VSLOT(24) SESSION_DUMMY_VSLOT(25) SESSION_DUMMY_VSLOT(26) SESSION_DUMMY_VSLOT(27)
+    SESSION_DUMMY_VSLOT(28) SESSION_DUMMY_VSLOT(29) SESSION_DUMMY_VSLOT(30) SESSION_DUMMY_VSLOT(31)
+    SESSION_DUMMY_VSLOT(32) SESSION_DUMMY_VSLOT(33) SESSION_DUMMY_VSLOT(34) SESSION_DUMMY_VSLOT(35)
+    SESSION_DUMMY_VSLOT(36) SESSION_DUMMY_VSLOT(37) SESSION_DUMMY_VSLOT(38) SESSION_DUMMY_VSLOT(39)
+    SESSION_DUMMY_VSLOT(40) SESSION_DUMMY_VSLOT(41)
+    virtual bool IsNetworkReplay();     // slot 42
+};
+struct CSessionRulesOwner { char pad[0x1B8]; CSessionRules *m_rules; };     // +0x1B8
+
+// Classifies a contact between two entity slots (cars, crashed cars, walls), runs the handler for that pair
+// and, for two plain cars with locked parts, spawns the debris for both and tells the breaker scorer.
+// Calls to out-of-line helpers need inline_depth(0), as in the game.
+#pragma inline_depth(0)
+// FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING body kept under #if 0: enabling it makes CCarView::Func_112170 (0x112170, MATCH) differ, its player param leaves EBX because the CVec4 `dir` local in this frame limits the callees below it (R11); the game has no such limit; also the game keeps sa/sb types in DL/CL and the slots in EDI/EBX, ours caches the type bytes in BL and spills sa; the shape, this=EAX->ESI copy and tail calls otherwise follow the game; tried: ta/tb locals vs direct reads, Func_10E690 stand-in with ESI rng; stand-ins are in build/agent_p406_vehi/surfaces.p406.cpp.disabled)
+#if 0
+void CSlotContact::Func_111CD0(void *world)
+{
+    CONV_STACK(world);
+    point.v = _mm_setzero_ps();
+    normal.v = _mm_setzero_ps();
+    hit = false;
+    depth = 0.0f;
+    pad2D[0] = 0;
+    CEntitySlot *sa = a;
+    if (sa->type == 8)
+        return;
+    CEntitySlot *sb = b;
+    if (sb->type == 8)
+        return;
+    if ((SLOT_KIND_CAR(sa->type) && sb->type == 3) || (SLOT_KIND_CAR(sb->type) && sa->type == 3)) {
+        if (sa->type == 3) {
+            a = sb;
+            b = sa;
+        }
+        if (SLOT_KIND_PLAIN(a->type))
+            Func_112E70(world, this);
+        else
+            HandleCarContact(world, this);
+    } else if ((sa->type == 2 || sa->type == 0 || sa->type == 1) && (sb->type == 2 || sb->type == 0 || sb->type == 1)) {
+        CCarView *objA = (CCarView *)sa->obj;
+        if (!*((char *)objA + 0x210) && !*((char *)sb->obj + 0x210)) {
+            Func_1121F0(this);
+        } else {
+            if (!*((char *)sb->obj + 0x210)) {
+                a = sb;
+                b = sa;
+            }
+            Func_113960(world, this);
+        }
+    } else if ((sa->IsCar() && sb->type == 5) || (sb->IsCar() && sa->type == 5)) {
+        if (sa->type == 5) {
+            a = sb;
+            b = sa;
+        }
+        HandleCrashedPair(world, this);
+    } else if (sa->IsCar() && sb->IsCar()) {
+        if (CrashKindIsLow((const unsigned char *)sb)) {
+            a = sb;
+            b = sa;
+        }
+        Func_113960(world, this);
+    }
+    if (!hit)
+        return;
+    CEntitySlot *slotA = a;
+    if (!SLOT_KIND_PLAIN(slotA->type))
+        return;
+    CEntitySlot *slotB = b;
+    if (!slotB->IsPlainCar())
+        return;
+    CCarView *carA = (CCarView *)slotA->obj;
+    if (!*((char *)carA + 0x210))
+        return;
+    CCarView *carB = (CCarView *)slotB->obj;
+    if (!*((char *)carB + 0x210))
+        return;
+    bool replay = g_race.IsShowingReplay();
+    bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
+    CVec4 dir;
+    dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
+    dir.Normalise();
+    float heat, fA, fB;
+    int cval;
+    CgsID owner;
+
+    // First car.
+    CCarDef *defA = carA->m_def;
+    CCarDamageView *dmgA = carA->m_damage;
+    if (a->type == 4) {
+        owner = g_trafficCarIds[*((unsigned char *)carA + 0x242A)];
+        cval = *(int *)((char *)carA + 0x2420);
+        if (CrashKindIsLow((const unsigned char *)b))
+            carA->Func_112170(replay, dmgA, (char *)b->obj);
+        else
+            carA->Func_112170(replay, dmgA, 0);
+    } else {
+        owner = *(CgsID *)(*(char **)((char *)carA + 0x13F4) + 0x1970);
+        cval = 1;
+    }
+    if (scoreHeat)
+        heat = *(float *)((char *)dmgA + 0x370);
+    SpawnDebrisPiece(dmgA, cval, (char *)dmgA + 0x300, carA, defA, owner, a->type, 0, &point, &dir, depth, 0);
+    if (scoreHeat) {
+        fA = *(float *)((char *)dmgA + 0x370) - heat;
+        if (fA < 0.0f)
+            fA = 0.0f;
+    }
+
+    // Second car, with the direction reversed.
+    CCarDamageView *dmgB = carB->m_damage;
+    CCarDef *defB = carB->m_def;
+    if (b->type == 4) {
+        owner = g_trafficCarIds[*((unsigned char *)carB + 0x242A)];
+        cval = *(int *)((char *)carB + 0x2420);
+        if (CrashKindIsLow((const unsigned char *)a))
+            carB->Func_112170(replay, dmgB, (char *)a->obj);
+        else
+            carB->Func_112170(replay, dmgB, 0);
+    } else {
+        owner = *(CgsID *)(*(char **)((char *)carB + 0x13F4) + 0x1970);
+        cval = 1;
+    }
+    if (scoreHeat)
+        heat = *(float *)((char *)dmgB + 0x370);
+    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, defB, owner, b->type, 0, &point, &(-dir), depth, 0);
+    if (scoreHeat) {
+        fB = *(float *)((char *)dmgB + 0x370) - heat;
+        if (fB < 0.0f)
+            fB = 0.0f;
+    }
+    g_breakerState.Func_17DD20((char *)carA, fA, fB, (char *)carB);
+    Func_10E690((CRandom *)g_64ACE8, (SCrashHit *)this);
+}
+#endif
+#pragma inline_depth()

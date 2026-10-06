@@ -5115,3 +5115,4 @@ address,name,kind,convention,confidence,source,notes
 0x000C28B0,C_vt_003AB5B8::Release,function,thiscall,medium,p403_fron,frees 16 sprites in two layers
 0x0007AF50,C_vt_003ABFBC::Slot0,function,thiscall,medium,p403_fron,debug unlock menu input
 0x0001BFD0,Profile_1BFD0,function,custom(EAX=record),low,p403_fron,unlock everything (called by debug menu row 0)
+0x00114F30,CSlotContact::BounceContactVelocities,function,member-eax-stack8,medium,p406_vehi,bounces each car's contact velocity off its surface normal (+0x170); callers 0x113960

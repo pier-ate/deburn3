@@ -26,6 +26,8 @@ struct CBreakerState
 
     void AddAward(int slot, int kind);              // 0x0017DCF0 (this=ECX, slot=EAX, ret 4)
     int  AwardTotal(int slot);                      // 0x0017DBE0 (this=ECX, slot=EAX)
+    // 0x0017DD20 (this=EAX, car=ECX, the two floats and the other car on the stack, ret 0xC; caller 0x11214B).
+    void Func_17DD20(char *car, float a, float b, char *other);
 };
 
 extern CBreakerState g_breakerState;     // 0x00739C60
