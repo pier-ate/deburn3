@@ -1,3 +1,4 @@
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 // Harness driver for src/frontend/online/online_004.cpp.
 #include "frontend/online/screens_online_004.h"
 #include "cg1/unicode.h"
@@ -23,7 +24,7 @@ bool g_fe_57BD1C;
 #define ONL_FEFREE
 #define ONL_LOBBY
 #define ONL_BUDDY
-#define ONL_WSTRFORMAT
+// WStrFormat: real body in online_004.wstring.cpp (esc50)
 #define ONL_LEAVEGAME
 #define ONL_MOVETOLOBBY
 #define ONL_ESCAPE_SCREEN_GLOBALS
@@ -132,8 +133,27 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     menu->Func_A7D50();
     menu->UpdateMenu();
     menu->Func_A84A0();
-    menu->Open();               // 0x6EF64 / 0x6F0D8
     menu->Func_A9120();         // 0xA718D (Slot0 state 5)
     // The lobby code takes the callbacks' addresses in aligned mode (R7c).
     ALIGN_TAKE((g_alignTaken = (void *)&OnlinePromptCallbackA, g_alignTaken = (void *)&OnlinePromptCallbackB));
+}
+
+// Other game callers of WStrFormat (0x2C0B8 style, as in string_001.drv.cpp) pass real %1..%4
+// args; without them LTCG folds the constant args of Open's call and arg4 leaves EBX (esc50).
+static const UTF16 *volatile g_wfText[6];
+static UTF16 g_wfBuf[2][8];
+static volatile int g_wfSink;
+extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *a)
+{
+    WStrFormat(dst, fmt, g_wfText[0], a, 0, 0);
+    WStrFormat(g_wfBuf[0], fmt, a, 0, 0, 0);
+    g_wfSink += *WStrFormat(g_wfBuf[1], g_wfText[1], g_wfText[2], g_wfText[3], g_wfText[4], g_wfText[5]);
+}
+
+// 0x6EF64 / 0x6F0D8: Open is called from here, outside HarnessEntry's CVec2 frame. An aligned
+// (CVec2) local anywhere above WStrFormat in the call tree re-homes its EBX arg4 to the stack,
+// and then Open loses its constant-zero EBX (esc50, lab build/agent_esc50/lab5.cpp).
+extern "C" __declspec(dllexport) void HarnessOpen()
+{
+    g_screenBDF4.Open();
 }

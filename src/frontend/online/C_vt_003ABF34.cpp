@@ -710,13 +710,13 @@ static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
     return u.id;
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@COnlineScreen3ABF34@@ (NONMATCHING control flow, calls and stack args follow the game; register homes differ: the game keeps constant 0 in EBP (zero compares, zero stores) and this in EBX, ours keeps 1 in EBX and this in ESI, batches the cdecl stack pops (add esp,8) where the game pops after every WStrNCat, and the empty string for WStrFormat is a separate local where the game reuses the info record start; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads)
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@COnlineScreen3ABF34@@ (NONMATCHING register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads)
 // Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
 // or vehicle, laps, vehicle limit) and shows it in the info widget.
 void COnlineScreen3ABF34::BuildGameOptionsText()
 {
     CONV_STACK_THIS();
-    UTF16 space[2] = { 0x20, 0 };
+    UTF16 space[4] = { 0x20, 0 };
     SLobbyGameInfo info;
     g_netSession.m_lobby.GetGameInfo(&info);
     int mode = info.m_mode;

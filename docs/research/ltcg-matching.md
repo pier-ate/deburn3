@@ -1447,6 +1447,56 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    a forceinline wrapper; (b) if the callee is reached through other callees, move the body's aligned objects into
    forceinline helpers that call nothing and turn by-address aligned locals into plain slots.
 
+## esc51: the "inline-operator temporaries" frame class is inline helpers with reference parameters (2026-10)
+
+Cluster: the 11 esc47 functions whose game frame is larger than ours by CVec2/CVec4 temporary slots
+(0xD5F30, 0x1C1250, 0x1C3DB0, 0x1C4FA0, 0xCF820, 0xB7E60, 0x585B0, 0x55400, 0xF9410, 0xC7CF0, 0x5DD40).
+Report build/reports/esc51.txt; labs in build/agent_esc51/.
+
+**The CVec2 operator definitions are not the cause.** Lab: `build/agent_esc51/v2.h`, force-included with
+`/FI` so it replaces core/vec2.h in the whole harness, `/DV2V=n` picks the shape; scored on 0xD5F30
+(baseline 50): 1 `return CVec2(x+o.x, ...)` (RVO) 92; 2 user copy-ctor 88; 3 user `operator=` returning
+a reference 107; 4 copy-ctor + operator= 178; 5 free functions by const& 50 (identical code); 6 by-value
+operands does not compile (C2719: align(8) formal parameter); 7 `__forceinline` 50 (identical); 8
+compound `+=` members with binary forms built on them 109; 9 user `operator=` by value 107. The current
+header (`CVec2 r; r.x = ...; return r;`, implicit copy) is the only shape at the baseline, so keep it.
+
+**The cause: an inlined helper whose parameters are references or pointers.** An object bound to a
+reference (or whose address is passed) to an inline function lives until the end of the full-expression,
+i.e. across the whole expanded body. So the arguments keep their own stack slots, and the operator
+temporaries inside the body are given different slots. Written as plain statements in the caller, the
+same temporaries die at each `;` and the allocator packs them into one slot.
+- **0xD5F30 SlideBars** (C_vt_003AB598.cpp): the game's two-slot alternation (op* and op- results at 0x8,
+  the size copy at 0x18 for the top bar, then the other way round for the bottom bar) and the `off` copy
+  at 0x10 are what an expanded `CFeSprite::Place(anchor, pivot, size, colour, Draw2DSprite)`
+  (frontend/C_vt_003AB5D8.h, `pos = anchor - sz * pivot`) produces. With Place called with named
+  block-scoped anchor/pivot/size locals, the frame (0x10 -> 0x20) and every stack slot equal the game
+  (score 50 -> 22). Left: two hoisted constants swap XMM registers. The out-of-line
+  CFeSpriteDef::SetupRect (0x1C18A0) made inline gives the same result, so Place is used (no header change).
+  Calling Place with temporaries (`Place(CVec2(0,0), CVec2(0,1-phase), ...)`) gives the same frame but moves
+  the phase parameter from XMM4 to XMM5, which costs the caller 0xD6070 its MATCH. Use named locals.
+- **0x585B0 CBarWidget::Refresh** (hud_012.cpp): the bar set-up `pos = org - half; size; colour;
+  draw = HudDrawBar` is the same helper. `size * pivot` with pivot (0.5, 0.5) is constant-folded to
+  (95, 13.5), but it is still stored and copied through the `off` slot. A new header inline
+  `CHudSprite::Place` (hud/hudwidget.h, the HUD twin of CFeSprite::Place) gives the game's frame 0x2C
+  (was 0x1C) and its pivot/off/size slots (score 188 -> 142). Left: Max/Min calls and the inverse-width
+  scheduling.
+- **0xC7CF0 FeArrowDraw / 0xF9410 DrawFeIconSprite** (partial, not applied): the game builds the matrix as
+  (co, -s), (s, co) and **(0, 0)** temporaries, all live together, and copies them into m. Only then does it
+  overwrite m.t with pos + half. So m starts as a pure rotation from an inline helper that takes three rows
+  by reference. A `CMatrix2D(const CVec2&, const CVec2&, const CVec2&)` constructor gives the game's frame
+  0x40 (from 0x38), but MSVC evaluates the arguments right to left, so the row order differs. A free
+  `Set2D(m, x, y, CVec2(0,0))` followed by `m.t = ...` is 160 -> 155. Not applied: header and source restored.
+- Tried with no effect: binding the Vec4Min operand as a temporary instead of a named `tint` (0x1C3DB0,
+  0xCF820: unchanged), and `CVec4 colour; colour = LerpDirect(...)` (0x5DD40: 218 -> 219).
+  0xCF820's frame is *smaller* in the game, so it isn't this class.
+
+**Recipe.** If the game's frame is larger and its temporaries alternate between two or three slots, look
+for a known inline helper with the same store sequence:
+- `pos = anchor - size * pivot; size = ...; colour = ...; draw = ...` is Place;
+- the 2D matrix rows are the case above.
+Call the helper with named locals in a `{ }` per call. Don't change the operator header.
+
 ## esc47: frame SIZE (`sub esp,N` off by 4..0x60) (2026-10)
 
 Cluster: 49 NONMATCHING functions from `build/esc/frame.txt` whose frame size differs from the game's while the
@@ -1587,3 +1637,49 @@ build/reports/esc45.txt. Per-TU JSON before/after in build/agent_esc45/; no MATC
 - Checked, not the cause here: moving a /GL CRT `ceil` stand-in to a .nogl.cpp (no change on 0xA59A0); the
   esc32/esc35 standinaudit on online_004, C_vt_003ABE34, C_vt_003ABE54, C_vt_003AC0C0, C_vt_003ABF34 found no
   stand-in to fix for these candidates.
+
+## esc50: constant zero in a callee-saved register (`xor ebx,ebx` + `push ebx`/`mov [x],bl`) (2026-10)
+
+The frontend/online group (0xA6EE0, 0xA71E0, 0xA7A00, 0xA3D80, 0xB3020, ...) shows the game holding 0 in
+EBX (or EBP) where our build uses immediates. Labs in `build/agent_esc50/lab*.cpp` (callees opaque via an
+indirect call through a volatile pointer, since a `__asm nop` callee still has known register clobbers):
+
+- **What counts.** VC7.1 makes a "zero register" when the function has **>= 4 zero stores to memory**
+  (globals, fields, stack locals; byte or dword; `= false`, `= 0`, `= NULL`) live across a call. Pushed
+  zero args, `cmp`/`test` against 0 and `xor reg,reg` args in scratch registers do **not** count, but once
+  the register exists every push/compare uses it (`push ebx`, `cmp byte ptr [x],bl`, `cmp ax,bx`).
+  lab2: 4 stores -> EBX (T5, T10 with a stack local), 3 stores + 1 compare -> none (T6), 3 stores + 4
+  pushes -> none (T7); lab6: 3 stores + 2-3 compares (char, bool or int) -> none; 4 byte stores ->
+  `xor bl,bl` (T11, byte-only uses give a byte register).
+- **Counted before tail merging.** Identical inline copies count once per copy: 0xA71E0 UpdateMenu has
+  only 3 zero stores after merging, but cases 0 and 1 each carry the whole accept tail
+  (`g_fe_557A68 = 1; g_feFlag_55927F = false; timer; PlayFeStartSound(); return;`), giving 4 before the
+  merge -> EBX zero, three pushes at entry, tail jumps (126 -> 41). Together with the game inliner
+  thresholds (`// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"`, which leaves CloseMenuWidget 0xA8B80 out of line)
+  it is a harness MATCH.
+- **A zero passed in a callee-saved register param counts and pins the register.** WStrFormat 0x1B2FF0
+  takes arg4 in EBX (always 0 in the game's calls). lab3: 2 zero stores + one `WStrFormat(.., 0)` call ->
+  `xor ebx,ebx` at entry and every zero becomes EBX; 1 store + the call -> only the `xor ebx,ebx` at the
+  call. In 0xA3D80 the EBX arg takes EBX (`this` is reloaded into EBX after the call) and the zero goes to
+  EBP.
+- **Harness trap (R7d/R11).** The EBX param of WStrFormat is lost (`push ebx; mov ebx,[esp+0x1c]` in its
+  prologue, all six args on the stack) when the caller sits below an aligned object: lab5 = lab3 plus a
+  `__declspec(align(8))` local in HarnessEntry -> WStrFormat re-homed and TF loses its zero register,
+  which is exactly our 0xA6EE0. The `ONL_WSTRFORMAT` stand-in had the same effect (its args constant-folded,
+  esc45). Fix used: a `<tu>.wstring.cpp` including `src/cg1/string/string_001.cpp` (rename IntToWStr/WStrNCat
+  with `#define` if the TU has stand-ins for them), drop `ONL_WSTRFORMAT`, add the string_001.drv-style
+  `HarnessFormat` with three calls (varied args), and call the target from an exported driver function with
+  no CVec2/CVec4 locals (`HarnessOpen` in online_004.drv.cpp). 0xA6EE0 then gets EBX zero with `xor ebx,ebx`
+  in both arms of its first `if`, as in the game.
+- **A zero-filled array bigger than its initialiser** is the extra zero store: 0xA3D80
+  `UTF16 space[4] = { 0x20, 0 };` (game: `mov word [esp+x],0x20; mov word [x+2],bp; mov dword [x+4],ebp`,
+  frame 0x148) instead of `space[2]` (frame 0x144). Look for a `sub esp` 4 bytes bigger plus a zero dword
+  store to a local the source doesn't have.
+- **Text-heap bump** `p = g_feTextHeap; g_feTextHeap += n; *row = p;` (read, bump, then store through the
+  row pointer) loads the heap once per iteration as the game does. `*row = g_feTextHeap; g_feTextHeap += n;`
+  reloads it, because the `unsigned short **` store may alias the global (0xA6EE0 loop).
+- Not solved: in 0xA6EE0 and 0xA3D80 the game pops cdecl args after every call (`add esp,4` after each
+  WStrNCat/UnicodeToUtf8/strncpy) where ours batches them, and both game frames have 4 more bytes. 0xB3020
+  needs SetHelp 0xCA090's `help` in EBX; a local SetHelp stand-in with extra callee-saved locals moved
+  `this` to the stack instead (70 -> 108, reverted). The real SetHelp body re-homes `help` because of its
+  own CVec2s (see the esc44 forceinline-wrapper rule).

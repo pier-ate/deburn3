@@ -23,7 +23,7 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING the game keeps zero in EBX (xor ebx,ebx in both arms of the first test, bl stores, push ebx for every 0 arg, WStrFormat arg4 in EBX) and has a 0x1e0 frame; ours has no EBX and 0x1e4 (a NEED callee pads); callee stand-ins for 0xA86D0/0xC1970 still take this in ECX and WStrFormat sees arg2..4 constant-folded; the heap-bump loop is unrolled/hoisted differently; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT vs the real WStrFormat body)
+// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING zero in EBX and the heap loop now follow the game (esc50: real WStrFormat with arg4 in EBX, called outside the CVec2 HarnessEntry); left: the game's frame is 4 bytes bigger (0x1e0, 16 bytes below lobbyName), EDI pushed at entry (ours shrink-wraps it), cdecl pops after every call (ours batches them), and the A86D0/C1970 stand-ins take this in ECX; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT)
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.
@@ -40,15 +40,18 @@ bool COnlineScreen3ABDF4::Open()
     unsigned short **row = m_rows;
     int n = 9;
     do {
-        *row = g_feTextHeap;
+        unsigned short *text = g_feTextHeap;
         g_feTextHeap += 0x20;
+        *row = text;
         row++;
         n--;
     } while (n != 0);
-    m_454 = g_feTextHeap;
+    unsigned short *text = g_feTextHeap;
     g_feTextHeap += 0x20;
-    m_458 = g_feTextHeap;
+    m_454 = text;
+    text = g_feTextHeap;
     g_feTextHeap += 0x20;
+    m_458 = text;
     Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_458, 0x20);
     g_widgetMgr.m_w0A98.SetText(14, m_458);
     g_widgetMgr.m_w0000.Open(0);
@@ -211,7 +214,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     CFeListPos *scrollList = (CFeListPos *)&m_24;
     scrollList->pos = 0;
     scrollList->count = 9;
-    g_widgetMgr.m_w6078.Init(scrollList, &s_listPivot, &g_feScrollAnchor, g_feScrollHeight);
+    g_widgetMgr.m_w6078.Init(&s_listPivot, scrollList, &g_feScrollAnchor, g_feScrollHeight);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
     CVec4 *style = &Style(0);
@@ -231,8 +234,10 @@ bool OnlineMenuNameCallback(const char *name, int a1, int a2, int a3, int a4, in
     return true;
 }
 
-// FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@ (NONMATCHING the game keeps three constant/callee-saved registers (ebx=0, esi, edi) and merges the phase=3 stores differently; ours uses immediates and pushes only edi; tried: case merging)
+// FUNCTION: 0x000a71e0 ?UpdateMenu@COnlineScreen3ABDF4@@
 // States 0 and 9: the main menu (this EAX). Accept runs the selected entry, back asks to leave.
+// Cases 0 and 1 each carry the whole accept tail: the duplicated zero stores (counted before the
+// identical tails are merged) are what give the game its constant zero in EBX (esc50).
 void COnlineScreen3ABDF4::UpdateMenu()
 {
     if (m_state == STATE_WAITING) {
@@ -247,11 +252,19 @@ void COnlineScreen3ABDF4::UpdateMenu()
         case 0:
             g_feScreenPhase = 3;
             g_fe_557A6C = g_race.input.m_b38;
-            break;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            PlayFeStartSound();
+            return;
         case 1:
             g_feScreenPhase = 3;
             g_fe_557A6C = g_race.input.m_b38;
-            break;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            PlayFeStartSound();
+            return;
         case 2:
             CloseMenuWidget();
             Func_A80F0();
@@ -262,13 +275,7 @@ void COnlineScreen3ABDF4::UpdateMenu()
             Func_A8330();
             g_sfx.Func_141440();
             return;
-        default:
-            return;
         }
-        g_fe_557A68 = 1;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        PlayFeStartSound();
     } else if (g_race.input.MenuBack(0)) {
         m_state = STATE_LEAVEPROMPT;
         FeSetPrompt(0, g_textBank->strings[0xC3E], 0xf, false);

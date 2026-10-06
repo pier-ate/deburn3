@@ -16,7 +16,7 @@ bool g_fe_5A3759, g_fe_5A375A;
 #define ONL_SETUP_F0EA0
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #define ONL_SETTEXT_CAD00
-#define ONL_WSTRFORMAT
+// WStrFormat: real body in C_vt_003ABF34.wstring.cpp (esc50: arg4 in EBX)
 #include "online_standins.h"
 #include "core/vec4.h"
 static CVec2 *volatile g_onlAlignedPtr;
@@ -281,4 +281,16 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_onlEsc2[1] = (void *)OnPlayerName;
     g_onlEsc2[2] = (void *)OnlineIconSize;
     return g_screenLobby.FindEntry(b);
+}
+
+// Other game callers of WStrFormat (0x2C0B8 style, as in string_001.drv.cpp) pass real %1..%4
+// args; without them LTCG folds the constant args and arg4 leaves EBX (esc50).
+static const UTF16 *volatile g_wfText[6];
+static UTF16 g_wfBuf[2][8];
+static volatile int g_wfSink;
+extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *a)
+{
+    WStrFormat(dst, fmt, g_wfText[0], a, 0, 0);
+    WStrFormat(g_wfBuf[0], fmt, a, 0, 0, 0);
+    g_wfSink += *WStrFormat(g_wfBuf[1], g_wfText[1], g_wfText[2], g_wfText[3], g_wfText[4], g_wfText[5]);
 }
