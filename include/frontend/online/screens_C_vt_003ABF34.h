@@ -149,6 +149,7 @@ public:
     void Func_A1870();                  // 0xA1870 (this=EAX)
     void Func_A1560();                  // 0xA1560 (this=EAX)
     void Func_9F7D0();                  // 0x9F7D0 (this=EAX): menu buttons of the lobby (r53: added)
+    void UpdateNATData();               // 0xA05B0 (this on the stack, ret 4): lobby readiness and NAT link checks between the peers
     void Func_9FA60();                  // 0x9FA60 (this on the stack, ret 4): per-frame voice chat upkeep
     void Func_9ED10(int code);          // 0x9ED10 (this=ECX, code=EAX): closes the open widgets and shows lobby error `code` (state 0x10)
     bool Func_A3C40(CgsID id, bool flag);   // 0xA3C40 (this=EAX, id and flag on the stack, ret 0xC): whether the vehicle `id` fits the game's class limits

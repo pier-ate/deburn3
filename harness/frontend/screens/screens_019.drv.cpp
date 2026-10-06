@@ -14,8 +14,28 @@
 #include "game/savegame.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "gamemodes/savestate.h"
+#include "score/scoremessage.h"
 
 struct SScreenState;
+void SaveMenuKey(SScreenState *s, int key);
+struct SNameEntryFlow;
+void ShowSaveMessage(SNameEntryFlow *s, int kind);
+CSaveDevice g_saveDevice;
+int g_saveSpaceNeeded;          // 0x44CB14
+int g_saveSpaceFree;            // 0x44CB18
+void *volatile g_escapeS19[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice };
+// 0x18790 StartDelete: no arguments, calls out.
+void StartDelete() { g_ssSink[18]++; g_ssClob(); }
+// 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_ssSink[19] = *value + 1;
+    g_ssClob();
+    g_ssSink[7] = (int)dst + (int)fmt;
+}
 void ShowPrompt6On();
 void ShowPrompt6Off();
 void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt);
@@ -181,6 +201,11 @@ __declspec(noinline) void CallP118()
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }
+__declspec(noinline) void CallKeys()
+{
+    SaveMenuKey((SScreenState *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
+    ShowSaveMessage((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
@@ -190,4 +215,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_screen5C.C_vt_003ABE5C::Slot0();
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
     ALIGN_UNTRUSTED_CALL(CallConfirm());
+    ALIGN_UNTRUSTED_CALL(CallKeys());
 }

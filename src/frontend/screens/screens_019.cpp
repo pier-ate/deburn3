@@ -13,6 +13,8 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include <stdio.h>
+#include "score/scoremessage.h"
+#include "gamemodes/savestate.h"
 
 // The screen objects touched below (two state words after the vtable).
 struct SScreenState
@@ -21,6 +23,9 @@ struct SScreenState
     int   state;                        // +0x04
     int   sub;                          // +0x08
 };
+
+extern int g_saveSpaceNeeded;           // 0x0044CB14
+extern int g_saveSpaceFree;             // 0x0044CB18
 
 // The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
 extern const unsigned short *g_fe_553F44;
@@ -97,6 +102,188 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
     sprintf(text, "%u", *value);
     Utf8ToUnicode(text, arg.buf, 30);
     WStrFormat(dst, fmt, arg.text ? arg.text : arg.buf, 0, 0, 0);
+}
+
+// FUNCTION: 0x0007e660 (NONMATCHING instruction order only, state 2 arm: the game does `push 0,0,text; mov ebx; xor cl,cl; push 0` where ours does `push 0,0,text,0; xor cl,cl; mov ebx`; tried: if vs switch, separate case labels (needed for the dword table), duplicated 0x31 arms)
+// Key handling of the save-delete prompt flow (s = the object at 0x55AB68, s->sub = its message
+// buffer): each state shows its message box and hint, and advances to the next state.
+void SaveMenuKey(SScreenState *s, int key)
+{
+    switch (s->state) {
+    case 1:
+        switch (key) {
+        case 0x2E:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x2F:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x32:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x37:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x38:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x39:
+            ShowPrompt6On();
+            s->state = 4;
+            return;
+        case 0x3A:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            s->state = 8;
+            return;
+        case 0x36:
+            if (g_saveDevice.m_error != 1) {
+                if (g_widgetMgr.m_w68F0.m_active)
+                    g_widgetMgr.m_w68F0.Release();
+                g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x87], 1, 0);
+                if (g_widgetMgr.m_w0D80.m_active)
+                    g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+                s->state = 8;
+                return;
+            }
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            {
+                unsigned bytes = g_saveJob.m_bytes;
+                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+            }
+            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x11, 0, 3);
+            s->state = 2;
+            return;
+        case 0x33:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            s->state = 8;
+            return;
+        case 0x31:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            {
+                unsigned bytes = g_saveJob.m_bytes;
+                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+            }
+            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x11, 0, 3);
+            s->state = 2;
+            return;
+        }
+        return;
+    case 2:
+        switch (key) {
+        case 0x30:
+        case 0x32:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            s->state = 1;
+            StartDelete();
+            break;
+        }
+        return;
+    case 4:
+    case 8:
+        if (key == 0x31) {
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            {
+                unsigned bytes = g_saveJob.m_bytes;
+                FormatUnsigned(&bytes, (UTF16 *)s->sub, g_textBank->strings[0x84]);
+            }
+            g_widgetMgr.m_w68F0.Func_D0890(false, 2, (const UTF16 *)s->sub, 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x11, 0, 3);
+            s->state = 2;
+        }
+        return;
+    }
+}
+
+// FUNCTION: 0x0007f9d0 (NONMATCHING one operand: in case 5 the game pushes the hint widget address from ECX (kept across Release) where ours pushes the immediate, 4 bytes longer; everything else matches; tried: goto into case 9 (worse: threads the tails))
+// Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
+// space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
+void ShowSaveMessage(SNameEntryFlow *s, int kind)
+{
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    switch (kind) {
+    case 3:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
+        break;
+    case 0:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+        HideHintWidget();
+        return;
+    case 4:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C0], 0, 0);
+        HideHintWidget();
+        return;
+    case 5:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8BB], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        return;
+    case 6:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8AE], 0, 0);
+    case 9:
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        return;
+    case 10:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BE], 1, 0);
+        break;
+    case 2: {
+        g_saveSpaceFree = g_saveDevice.m_freeClusters;
+        int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+        FormatInt(&missing, s->text, g_textBank->strings[0x85]);
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, s->text, 1, 0);
+        break;
+    }
+    case 11:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+        break;
+    case 14:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        return;
+    case 15:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BD], 1, 0);
+        break;
+    case 13:
+        g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0xC00], 1, 0);
+        break;
+    default:
+        return;
+    }
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
 }
 
 // FUNCTION: 0x0007ee90

@@ -206,7 +206,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
 #ifdef FE_FONTTEXT
 CFont *g_font;
 static void DrawStub(CFeSpriteDef *spr, void *ctx) { g_feSink[0] = (int)spr; }
-PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
+PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 // 0x1C0F50 stand-in: the width of a string in a font (font=EDI, text=EDX, XMM0; leaf, keeps XMM2).

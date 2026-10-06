@@ -1,0 +1,134 @@
+diff --git a/harness/frontend/widgets/C_vt_003AB518.drv.cpp b/harness/frontend/widgets/C_vt_003AB518.drv.cpp
+index 445d80e..55d1dfe 100644
+--- a/harness/frontend/widgets/C_vt_003AB518.drv.cpp
++++ b/harness/frontend/widgets/C_vt_003AB518.drv.cpp
+@@ -1,8 +1,20 @@
+ // Harness driver for src/frontend/widgets/C_vt_003AB518.cpp.
+ #define FE_W3B_SET
++#define FE_FONTTEXT
+ #include "widget_standins.h"
+ #include "cg1/fenode.h"
+ #include "common/align.h"
++#include "core/textbank.h"
++#include "frontend/C_vt_003AB5D8.h"
++#include "frontend/widgets/fe_setimage.h"
++
++void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[1] = (int)spr; }
++CTextBank *g_textBank;
++CFeFade g_feFade;
++CFeUVRect g_feIconUVs[16];
++struct CTexture *g_fe_46465C;
++int g_c518Colours[16];
++char g_feCameraTarget[16];
+ 
+ float g_fe_570418;
+ float g_fe_570410, g_fe_570414, g_fe_406EC0, g_fe_406EC4;
+@@ -10,7 +22,8 @@ struct SC518Entry { unsigned short id, style; };
+ SC518Entry g_c518Table[64];
+ float g_c518Heights[16];
+ void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId, g_c518Table, g_c518Heights, &g_fe_570410,
+-                              &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
++                              &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4, &g_textBank, &g_feFade, g_feIconUVs, &g_fe_46465C,
++                              g_c518Colours, g_feCameraTarget, &g_font };
+ 
+ // 0xC36F0: this=EAX, arg on the stack, ret 4.
+ void C_vt_003AB518::Func_C36F0(int arg)
+@@ -20,19 +33,6 @@ void C_vt_003AB518::Func_C36F0(int arg)
+     g_feSink[5] = arg;
+     g_feClob();
+ }
+-// 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
+-CFeNode *g_c518NodeRet;
+-CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
+-{
+-    CONV_STACK(id);
+-    g_feSink[8] = style;
+-    g_feSink[9] = id;
+-    g_feClob();
+-    g_feSink[10] = (int)this;
+-    g_feClob();
+-    g_feSink[11] = (int)this;
+-    return g_c518NodeRet;
+-}
+ void CFeNode::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
+ void FeCentreNodes(CFeNode *a, CFeNode *b);
+ 
+diff --git a/src/frontend/widgets/C_vt_003AB518.cpp b/src/frontend/widgets/C_vt_003AB518.cpp
+index 43d056a..3f484aa 100644
+--- a/src/frontend/widgets/C_vt_003AB518.cpp
++++ b/src/frontend/widgets/C_vt_003AB518.cpp
+@@ -7,6 +7,11 @@
+ #include "frontend/widgetmgr.h"
+ #include "frontend/fecommon.h"
+ #include "cg1/fenode.h"
++#include "core/textbank.h"
++#include "frontend/feicons.h"
++#include "frontend/screenmgr.h"
++#include "frontend/C_vt_003AB5D8.h"
++#include "hud/hudwidget.h"
+ 
+ // The layout of m_data (the object starts at +0x0C).
+ struct C518Data
+@@ -50,6 +55,9 @@ struct SC518Entry { unsigned short id, style; };
+ extern SC518Entry g_c518Table[];        // 0x003EB150
+ extern float g_c518Heights[];           // 0x00396384
+ 
++extern int g_c518Colours[];             // 0x003963B4 (g_feFade colour index per kind)
++extern struct CTexture *g_fe_46465C;    // 0x0046465C (g_carSlots+0x644)
++
+ void FeCentreNodes(CFeNode *a, CFeNode *b);
+ 
+ // 0x1C1530 CFeNode::AddChild inlined into the widget.
+@@ -169,6 +177,52 @@ void C_vt_003AB518::NextSprite()
+     d.current = d.sprites[slot];
+ }
+ 
++// FUNCTION: 0x000c3e90 (NONMATCHING prompt arm (kinds 8/9) only: the game loads height/g_textBank/strings before the 0.5 constant and pushes the colour then pivot together, ours schedules them later; font and icon arms and the rest match; tried: h/tb/strings/text locals, arm order, local decl order; also makes FeCentreNodes 0x40C0 gain a pad because the real body now gives 0xC3D00 an aligned frame)
++// Sets up the next cached sprite for text-table entry (style, id): a string in the font (kinds 8/9
++// use the prompt layout), or the icon when id is 0xF90 and the kind is 0xA. Returns the sprite
++// and steps the table index, wrapping to a new rate when the table ends.
++CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
++{
++    C518Data &d = *(C518Data *)m_data;
++    CFeSpriteDef *spr = 0;
++    int kind = style & 0xFF;
++    if (id != 0xF90) {
++        NextSprite();
++        if (kind == 8 || kind == 9) {
++            float h = g_c518Heights[kind];
++            CVec2 pivot(0.5f, 0.0f);
++            CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
++            ((CHudSprite *)d.current)->SetPromptText(g_font, g_textBank->strings[id], &pos, &pivot,
++                                                     (const CVec4 *)g_feCameraTarget, 1, 1, 0,
++                                                     h, 0, 3.4028235e38f);
++        } else {
++            CFeSpriteDef *cur = d.current;
++            CVec2 pivot(0.5f, 0.0f);
++            CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
++            cur->SetupFontText(g_font, &pos, &pivot, (const CVec4 *)&g_feFade + g_c518Colours[kind],
++                               g_textBank->strings[id], g_2dTextDraw[2], g_c518Heights[kind]);
++            CVec2 ts(2.0f / cur->size.x, 2.0f / cur->size.y);
++            cur->textScale = *(CFeTextScale *)&ts;
++        }
++        spr = d.current;
++    } else if (kind == 0xA) {
++        NextSprite();
++        CTexture *tex = g_fe_46465C;
++        CVec2 size(400.0f, 100.0f);
++        CVec2 pivot(0.5f, 0.0f);
++        CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
++        ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
++                                           tex, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
++        spr = d.current;
++    }
++    d.m_94++;
++    if (d.m_94 >= 0x2C2) {
++        d.m_A0 = 160.0f / d.value;
++        d.m_94 = -1;
++    }
++    return (CFeNode *)spr;
++}
++
+ // FUNCTION: 0x000c3d00 (NONMATCHING the game loads the table words with `xor esi,esi; mov si,[..]` and takes the callee 0xC3E90 with this=EBX; ours movzx and this in ESI (stand-in convention for 0xC3E90 not reproduced); tried: unsigned int/unsigned short style, two-use stand-in this)
+ // Works out the animated value's target from the current entry of the text table: moves its nodes,
+ // the pixel height it needs (per kind, plus extras for some styles) and the rate to get there.

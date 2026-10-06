@@ -239,6 +239,9 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return (UTF16 *)g_onlSink[19];
 }
 
+// 0x102610 SendPlayerList: p=EDX (fastcall dummy first), esi kept; 0x102730 AllPeersReady: __stdcall.
+void __fastcall SendPlayerList(int unused, CNetPlayer *p) { g_onlSink[30] = p->id; g_onlClob(); }
+bool __stdcall AllPeersReady(CNetPlayer *p) { g_onlSink[31] = (int)p; g_onlClob(); return g_onlSink[30] != 0; }
 extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
 {
     AlignedCaller1(a);
@@ -257,6 +260,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.Func_A1250();
     g_screenLobby.Func_A2DC0();
     g_screenLobby.Func_9FA60();
+    g_screenLobby.UpdateNATData();
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);
     if (!g_screenLobby.Func_A3C40((CgsID)b * c, g_fe_57C3CA))     // callers test AL

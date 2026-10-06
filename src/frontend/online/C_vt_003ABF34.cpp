@@ -633,6 +633,86 @@ void COnlineScreen3ABF34::Func_9ED10(int code)
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
+// 0x102610 / 0x102730 (src/net/C_vt_003AC6E8.cpp).
+void __fastcall SendPlayerList(int unused, CNetPlayer *p);
+bool __stdcall AllPeersReady(CNetPlayer *p);
+typedef void *(__fastcall *PFN_PlayerSlot2)(CNetPlayer *);
+
+// FUNCTION: 0x000a05b0 ?UpdateNATData@COnlineScreen3ABF34@@ (NONMATCHING register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms)
+// Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
+// all are ready, and when this machine is the host and not everyone is, reports every pair of
+// players that has no confirmed link yet to the lobby.
+void COnlineScreen3ABF34::UpdateNATData()
+{
+    CONV_STACK_THIS();
+    At<char>(0x13A4) = 1;
+    int n = g_netSession.m_numPlayers;
+    for (int i = 0; i < n; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p)
+            SendPlayerList(0, p);
+    }
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *p = g_netSession.m_players[i];
+        if (p && p->m_4F0 != 3) {
+            At<char>(0x13A4) = 0;
+            break;
+        }
+    }
+    if (At<char>(0x13A4)) {
+        for (int i = 0; i < n; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && !AllPeersReady(p))
+                At<char>(0x13A4) = 0;
+        }
+    }
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if (!lobby->IsConnected() && !g_fe_5A3759)
+        return;
+    if (g_fe_5A375A) {
+        if (!lobby->IsGameOwner())
+            return;
+    } else if (g_netSession.m_hostPlayerId != g_netSession.m_localPlayerId) {
+        return;
+    }
+    if (At<char>(0x13A4))
+        return;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *a = g_netSession.m_players[i];
+        if (!a)
+            continue;
+        for (int j = 0; j < g_netSession.m_numPlayers; j++) {
+            if (i == j)
+                continue;
+            CNetPlayer *b = g_netSession.m_players[j];
+            int k;
+            if (b == 0) {
+                for (k = 0; k < 8; k++) {
+                    if ((PlayerAt<int *>(a, 0x500)[k] == a->id && PlayerAt<int *>(a, 0x520)[k] == 4) ||
+                        (a->m_blockA[k] == g_netSession.m_localPlayerId && a->m_blockB[k] == 4)) {
+                        g_netSession.m_lobby.Func_1BC900(((PFN_PlayerSlot2)((void **)a->vtable)[2])(a), 3);
+                        break;
+                    }
+                }
+                if (k < 8)
+                    break;
+            } else {
+                for (k = 0; k < 8; k++) {
+                    if ((PlayerAt<int *>(a, 0x500)[k] == b->id && PlayerAt<int *>(a, 0x520)[k] == 4) ||
+                        (b->m_blockA[k] == a->id && b->m_blockB[k] == 4)) {
+                        g_netSession.m_lobby.Func_1BC900(
+                            i > j ? ((PFN_PlayerSlot2)((void **)a->vtable)[2])(a)
+                                  : ((PFN_PlayerSlot2)((void **)b->vtable)[2])(b), 3);
+                        break;
+                    }
+                }
+                if (k < 8)
+                    break;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: only the epilogue: the game has one shared pop sequence and loads `this` before reading g_timeNow, we hoist the pops above the final `je` and duplicate them for the empty-player-list exit; tried: early return, block/float temporary, return in the if, count local forms, struct/array instead of volatile)
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
