@@ -66,14 +66,16 @@ static inline float Dot4(const CVec4 *x, const CVec4 *y)
 #endif
 }
 
-// FUNCTION: 0x0015cdf0 ?QuatSlerp@@YA?AUCVec4@@PBU1@0M@Z (NONMATCHING: everything up to the last blend matches; in the y/z/w blend the game loads b.y/b.z/b.w before a.* (xmm1 = b term, addss xmm0(a*w0), xmm1) and ours loads a first and ends addss on the b term, plus the w store/reload order differs; tried: a*w0+b*w1 vs b*w1+a*w0 vs w0*a (compiler canonicalises, same output), 3-lane Dot vs intrinsic 4-lane vs asm Dot4 (asm matches the ESI/EDI prologue), if/else neg)
+// FUNCTION: 0x0015cdf0 ?QuatSlerp@@YA?AUCVec4@@PBU1@0M@Z
 CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
 {
-    CONV_STACK(a); CONV_STACK(b);
-    float w0 = 1.0f - t;
+    CONV_STACK(a);
+    CONV_STACK(b);
     float w1 = t;
+    float w0 = 1.0f - t;
     float d = Dot4(a, b);
     bool neg;
+    CVec4 r;
     if (d < 0.0f) {
         d = 0.0f - d;
         neg = true;
@@ -83,14 +85,11 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
     if (d < 0.999f) {
         float ang = 1.57079637f - ATan2(d, Sqrt(1.0f - d * d));
         float inv = 1.0f / SinSeries(ang);
-        float a0 = ang * w0;
-        float a1 = ang * t;
-        w0 = SinSeries(a0) * inv;
-        w1 = SinSeries(a1) * inv;
+        w0 = SinSeries(ang * w0) * inv;
+        w1 = SinSeries(ang * t) * inv;
     }
     if (neg)
         w1 = 0.0f - w1;
-    CVec4 r;
     r.x = a->x * w0 + b->x * w1;
     r.y = a->y * w0 + b->y * w1;
     r.z = a->z * w0 + b->z * w1;

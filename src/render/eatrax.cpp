@@ -176,26 +176,32 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
     }
 }
 
-// FUNCTION: 0x0002e7a0  (NONMATCHING: operand order of two commutative ops: offset.x*size.x and uvSize.x+uv.x load the other operand first; ~15 shapes tried)
+// FUNCTION: 0x0002e7a0
 // Draws one line of text at `pos`, glyphs scaled by `scale` (in texels), squeezed horizontally to
 // fit `maxWidth`.
 void DrawFontText(const CVec2 *scale, CFont *font, const C2DColour *colour, const CVec2 *pos,
                   const wchar_t *text, float maxWidth)
 {
-    CVec2 texSize = font->texSize;
+    CVec2 texSize;
+    texSize = font->texSize;
+    const CVec2 *scale_0 = scale;
     CVec2 size = *scale * texSize;
     CVec2 *corner = g_2dCorners;
     CVec2 *uv = g_2dUVs;
     const wchar_t *p = text;
     float width = font->Find(*p)->advance;
-    for (p++; *p; p++)
-        width = font->Find(*p)->advance + width;
+    p++;
+    while (*p) {
+        const CFontGlyph *tmp0 = font->Find(*p);
+        width = tmp0->advance + width;
+        p++;
+    }
     if (size.x * width > maxWidth)
         size.x = maxWidth / width;
     p = text;
     const CFontGlyph *g = font->Find(*p);
     float x = 0.0f - g->offset.x * size.x;
-    for (;;) {
+    while (true) {
         if (g->uv.x >= 0.0f) {
             CVec2 topLeft = g->offset * size + CVec2(x, 0.0f);
             *corner++ = topLeft;
