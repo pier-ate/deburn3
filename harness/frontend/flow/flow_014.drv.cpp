@@ -38,11 +38,13 @@ void *volatile g_escape[] = { &g_race, &g_frontEndRequest, &g_raceMusicId, &g_gr
 
 int *g_lsBase;
 // 0x2D5B0: this=EDX, stage=EAX.
+// esc45: the global goes to ECX and this to EDX through a pinned __fastcall sink (recipe 16).
+static void __fastcall LsSink(int a, int b) { g_sink[4] = a; g_sink[5] = b; }
+static void (__fastcall *volatile g_lsSink)(int, int) = LsSink;
 void CSeries::LoadStage(int stage)
 {
-    int *b = g_lsBase;                  // loaded into ECX first: this arrives in EDX
+    LsSink((int)g_lsBase, (int)this);
     m_stage = stage;
-    b[2] = (int)m_info;
     g_sink[0] = stage;
     g_clob();
 }

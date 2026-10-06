@@ -1420,3 +1420,29 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    against a volatile, do not (the last for an unknown reason). So the game's LTCG did not treat 0x1BCA20 as
    memory-free; the cause is not found and the body stays disabled. Lesson: R6's "memory side effects are part of a
    stand-in's interface" applies in reverse too: a real body can be *more* transparent than the original was.
+4. **(esc44) The EBX re-home is decided by the *pre-inlining direct caller*, so a forceinline call wrapper with no
+   aligned object of its own escapes it; this explains rule 2's game exceptions.** 0x10E690 (crashprops) keeps
+   CVec4 temporaries and an `and esp` frame in the game and still passes 0x10EC10's `this` in EBX. In our harness any
+   16-aligned value in 0x10E690's body re-homes it: a CVec4 local passed to a noinline function, a CVec4 used only by
+   inline SSE, and even a pure `__m128` expression with no named object (variants in `build/agent_esc44/v*.txt`).
+   Removing every vector from the body keeps the 0x10EC10 MATCH; moving the vector code into a forceinline helper
+   that *also* makes the 0x10EC10 call does not. What works is calling 0x10EC10 through `static __forceinline void
+   CrashStartPart(dyn, vel, rng, limit) { dyn->Func_10EC10(...); }` from the unchanged body: 0x10EC10 keeps its MATCH,
+   0x10E690 keeps its aligned frame, CVec4 temporaries and out-of-line Dot/TransformPoint calls. The same wrapper
+   (`CarHit112170`) re-enabled 0x111CD0 (surfaces) without costing 0x112170's EBX `player` MATCH. Limits:
+   - the wrapper must actually inline: `#pragma inline_depth(0)` keeps even `__forceinline` out of line (it then is a
+     separate function; check the map). 0x111CD0 needed `inline_depth(0)` to keep CVec4::Normalise (0x11640) and the
+     negation (0x11570) out of line, so it now uses `inline_depth(1)` and calls those two through member pointers,
+     `(dir.*(&CVec4::Normalise))()`, which stay out of line at depth 1. (In ai_016 the member-pointer form cost two
+     MATCHes, 0x1781C0 / 0x1754B0, probably as an address-take edge (R7c); there the plain call stayed out of line.)
+   - it covers only the wrapped edge. When the EBX callee is reached through other direct callees (0x12BEB0 ->
+     0x12AD10 -> 0x14ECB0), wrapping 0x12BEB0's own 0x14ECB0 calls is not enough; remove the aligned objects from the
+     body instead (rule 2): the two `CDebugBox` locals passed to GetBox became plain 32-byte slots and the moved-test
+     CVec4 went into a forceinline helper that calls nothing. Both were needed; the function still realigns. Result:
+     0x12AC70/0x12ACC0/0x12AD10 keep MATCH, 0x12BEB0's 0x14ECB0 calls now pass pos in EBX as in the game.
+   - two levels down works the same way: 0x171A10 (ai_016) re-homed TargetSpeedA/B's EBX `this` through the out-of-line
+     UpdateTargetSpeed; the cause was the single CVec4 member copy `m_7b0 = *(CVec4 *)(self + 0x770)` in the body.
+     Moved into a forceinline helper that calls nothing, all four MATCHes come back and 0x171A10 is at 10 diff lines.
+   Practical order for a disabled body that re-homes a neighbour's EBX: (a) wrap the direct calls to the EBX callee in
+   a forceinline wrapper; (b) if the callee is reached through other callees, move the body's aligned objects into
+   forceinline helpers that call nothing and turn by-address aligned locals into plain slots.

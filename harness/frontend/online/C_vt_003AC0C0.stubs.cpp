@@ -126,10 +126,13 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(text);
     CONV_STACK(mode);
     char *p = (char *)this;
+    int k = g_tcSink[10];               // esc45: a later local takes ESI, this EDI, pos EBX
     g_tcLib(4);
-    g_tcSink[3] = (int)pos->x;
+    g_tcSink[3] = (int)pos->x + k;
+    g_tcSink[11] = k;
     g_tcLib(5);
-    g_tcSink[4] = (int)pos->y;
+    g_tcSink[4] = (int)pos->y + k;
+    g_tcSink[12] = k;
     g_tcSink[5] = p[8] + p[9] + p[10];
     g_tcEsc[3] = (void *)size;
     g_tcEsc[3] = (void *)text;
@@ -150,10 +153,8 @@ bool C_vt_003AB5D8::Init(const CFeListPos *list, const CVec2 *pivot, const CVec2
     return true;
 }
 
-// CRT ceil (0x243373, not LTCG): standard convention, kept by taking its address.
-static volatile double g_tcCeil;
-extern "C" double __cdecl ceil(double x) { g_tcCeil = x; g_tcLib(7); return g_tcCeil; }
-void *volatile g_tcPinCeil = (void *)(double (__cdecl *)(double))&ceil;
+// CRT ceil (0x243373, not LTCG): in C_vt_003AC0C0.crt.nogl.cpp (esc45: a /GL stand-in holding a
+// double is a W function to LTCG and put ShowTermsText 0xA59A0 into a padded, stack-this frame).
 
 // 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register (p378: the old tiny leaf kept EDX alive across the call).

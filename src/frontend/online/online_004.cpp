@@ -92,7 +92,7 @@ void COnlineScreen3ABDF4::Slot0()
 {
     if (g_feScreenPhase != 5)
         return;
-    switch (m_state) {
+    switch ((unsigned char)m_state) {
     case STATE_MENU:
     case STATE_WAITING:
         UpdateMenu();
