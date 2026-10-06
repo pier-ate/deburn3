@@ -6,6 +6,10 @@
 #include "cg1/wstring.h"
 #include "cg1/lobbyclient.h"
 #include "net/netsession_min.h"
+#include "core/conv.h"
+#include "frontend/C_vt_003AB4C0.h"
+
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
 // FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@ (NONMATCHING: the game builds an EBP frame (and esp,-8) and passes this to the state handlers differently (push ecx / ESI); ours tail-calls; tried: switch/if shapes)
 void COnlineScreen3ABE04::Slot0()
@@ -23,6 +27,61 @@ void COnlineScreen3ABE04::Slot0()
     case 2:
         PollDone();
         break;
+    }
+}
+
+// The text id of each report reason's help line (0x3EB018: {?, help text id} pairs).
+static int s_reasonIds[8][2] = { { 0x42e, 0x435 }, { 0x42f, 0x436 }, { 0x430, 0x437 }, { 0x431, 0x438 },
+                                 { 0x432, 0x439 }, { 0x433, 0x43a }, { 0x434, 0x43b }, { 0xbfd, 0xbfe } };
+
+// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING only: the game pushes ESI at entry (lea edi,[esp+0x10]); ours shrink-wraps the ESI push before MenuAccept; all other instructions match; tried: || form, goto-update form, else-if chain, mode-first load)
+void COnlineScreen3ABE04::PollList()
+{
+    CONV_STACK_THIS();
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool up = false;
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[2].pressed) {
+            up = true;
+            break;
+        }
+    }
+    if ((up && m_list.pos != 0 && (m_list.pos--, true)) ||
+        (g_race.input.MenuDown(0) && m_list.pos + 1 < m_list.count && (m_list.pos++, true))) {
+        g_widgetMgr.m_w0D08.Release();
+        g_fe_46889C.text = g_textBank->strings[s_reasonIds[m_list.pos][1]];
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        if (m_mode == 1 || m_list.pos >= 2) {
+            FeSetPrompt(7, g_textBank->strings[0xD3F], 5, false);
+            m_state = 1;
+        } else {
+            g_netSession.m_lobby.ReportPlayer(m_list.pos, m_persona);
+            FeSetPrompt(2, g_textBank->strings[0x3B7], 0xf, false);
+            m_state = 2;
+        }
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        int mode = m_mode;
+        float timer = g_fe_557838;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = timer;
+        if (mode == 1) {
+            g_fe_557A68 = 0x25;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        } else {
+            g_fe_557A68 = 3;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
     }
 }
 

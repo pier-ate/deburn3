@@ -12,6 +12,10 @@
 #include "vehicle/netsnapshot.h"
 #include "audio/musicplayer.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/vehiclepick.h"
+#include "assets/events.h"
+#include "net/netvoice.h"
+#include "core/conv.h"
 
 // Placeholder front-end globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
@@ -20,6 +24,12 @@ extern int g_fe_463C3C;                 // 0x00463C3C (g_tourEvent + 0xC)
 extern int g_fe_55C44C[4];              // 0x0055C44C
 extern int g_fe_559F70[5];              // 0x00559F70
 extern bool g_fe_559F88;                // 0x00559F88
+extern int g_fe_463B14;                 // 0x00463B14
+extern int g_fe_463B18;                 // 0x00463B18
+extern int g_fe_463B2C[];               // 0x00463B2C (two ints)
+extern int g_fe_55C468;                 // 0x0055C468
+extern unsigned g_fe_55BDA0[5];         // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
+bool __stdcall NameEntryActivate(void *screen);   // 0x6C700 (screens_013.cpp)
 
 // FUNCTION: 0x0006b7a0
 // Shows the message screen for `code`; the text id follows the code and two flags.
@@ -145,6 +155,109 @@ void C_vt_003AC1A4::OnMessage(int msg, int a, int b, int c)
         g_musicPlayer.SetMode(0);
         g_screenMgr.m_s37F8.Show(0xF90, 0, true, 1000.0f);
         return;
+    }
+}
+
+// FUNCTION: 0x0006c410 ?OnMessage@C_vt_003AC1D4@@UAEXHHHH@Z (NONMATCHING block layout: the game keeps ONE FlowStepD copy inline after the m_18 chain of result 3 (result 0 jumps to it) and orders `mov [463AFC],reg` before `mov ecx,esi` in the first FlowStepC arm; ours puts the shared FlowStepD tail after the 0x3E arm; all instructions otherwise equal; tried: return-per-arm vs break-per-arm, case orders, per-branch 463C3C stores, CONV_ALIGN_NEED)
+// State at g_menuFlow+0x100 (the four/five-item mode menu): entering it refills the menu (or
+// goes on at once when c is 3); results come from the menu and the name-entry keyboard.
+void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
+{
+    CONV_ALIGN_NEED();                  // the game's frame is realigned (`and esp,-8`), as C_vt_003AC1F0
+    CFlowSel1D4 *self = (CFlowSel1D4 *)this;
+    switch (msg) {
+    case FLOW_MSG_ENTER:
+        if (c == 3) {
+            FlowStepC(self);
+            break;
+        }
+        g_race.input.ReleasePlayer(1);
+        FlowStepD(self);
+        break;
+    case FLOW_MSG_RESULT:
+        switch (b) {
+        case 0:
+            switch (self->m_18) {
+            case 0:
+                FlowStepD(self);
+                break;
+            case 2:
+                if (g_fe_463AFC == 2 || g_fe_463AFC == 3) {
+                    CgsID event = GetPickedVehicle((const SVehiclePick *)&g_screenMgr.m_s3304);
+                    g_tourTrack = GetEventTrack(event);
+                    g_tourEvent = event;
+                    g_fe_463B08 = 0;
+                    g_fe_463C3C = 0;
+                } else {
+                    ((unsigned *)&g_tourTrack)[0] = g_fe_55BDA0[0];
+                    ((unsigned *)&g_tourTrack)[1] = g_fe_55BDA0[1];
+                    ((unsigned *)&g_tourEvent)[0] = g_fe_55BDA0[2];
+                    ((unsigned *)&g_tourEvent)[1] = g_fe_55BDA0[3];
+                    g_fe_463B08 = g_fe_55BDA0[4];
+                    g_fe_463C3C = 0;
+                }
+                g_fe_463B20 = 0;
+                g_fe_463B2C[0] = 9;
+                g_fe_463B2C[1] = 9;
+                g_menuFlow.SetState(kState_120, 0);
+                break;
+            case 1:
+                g_race.input.m_b3b[0] = 1;
+                g_onlineActivePlayer = (signed char)c;
+                g_netComms.SetVoicePort(c);
+                switch (g_fe_55C468) {
+                case 1:
+                    g_fe_463AFC = 1;
+                    break;
+                case 2:
+                    g_fe_463AFC = 2;
+                    g_fe_463B14 = 2;
+                    g_fe_463B18 = 1;
+                    g_fe_463C64 = true;
+                    break;
+                case 3:
+                    g_fe_463AFC = 3;
+                    g_fe_463B14 = 2;
+                    g_fe_463B18 = 1;
+                    g_fe_463C64 = true;
+                    break;
+                case 4:
+                    g_fe_463AFC = 4;
+                    break;
+                default:
+                    g_fe_463AFC = 0;
+                    break;
+                }
+                FlowStepC(self);
+                break;
+            }
+            break;
+        case 3:
+            switch (self->m_18) {
+            case 0:
+            case 2:
+                FlowStepD(self);
+                break;
+            case 1:
+                g_menuFlow.SetState(kState_0C0, 0);
+                break;
+            }
+            break;
+        case 0x19:
+            break;
+        case 0x1b:
+            if (self->m_18 == 0)
+                g_screenMgr.m_s3194.StoreName();
+            break;
+        case 0x1a:
+            if (self->m_18 == 0)
+                g_screenMgr.m_s3194.HideKeyboard();
+            break;
+        case 0x3e:
+            NameEntryActivate(this);
+            break;
+        }
+        break;
     }
 }
 

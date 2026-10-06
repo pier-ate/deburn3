@@ -17,7 +17,27 @@ CTextBank *g_textBank;
 #include "online_standins.h"
 
 void COnlineScreen3ABE04::Slot1() {}
-void COnlineScreen3ABE04::PollList() { g_onlSink[30] = m_state; }   // 0x97B40 (this on the stack)
+CFeHelpText g_fe_46889C;
+static volatile float g_pollF[2];
+void *volatile g_pollListEscape[] = { &g_fe_46889C };
+// 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_pollF[0] = width;
+    g_onlSink[23] = (int)this + m_layer;
+    int x = g_onlSink[24] + 1;
+    int y = g_onlSink[24] + 2;
+    g_onlClob();
+    g_onlSink[25] = x + (int)list + b;
+    g_onlSink[26] = y + (int)help->text;
+    g_onlClob();
+    g_onlSink[27] = x + y + (int)help;
+}
+// 0xCAD90 C_vt_003AB4C0::Release (virtual slot 1, called directly): this=ECX.
+void C_vt_003AB4C0::Release() { ((COnlPinned *)this)->Touch(); }
+void C_vt_003AB4C0::Slot0(int arg) { g_onlSink[29] = arg; }
 COnlineScreen3ABE04 g_screen6BE0;
 
 extern "C" __declspec(dllexport) void HarnessEntry()

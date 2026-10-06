@@ -9,6 +9,10 @@
 #include "w4a_align.h"
 #include "audio/musicplayer.h"
 #include "frontend/menuflow.h"
+#include "frontend/vehiclepick.h"
+#include "assets/events.h"
+#include "net/netvoice.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -169,6 +173,29 @@ bool CMaskScreenView::Func_87BA0(bool a, const unsigned short *list)
 C_vt_003AC1D8 g_state228;
 C_vt_003AC1C8 g_state528;
 C_vt_003AC1A4 g_state568;
+C_vt_003AC1D4 g_state100;
+CNetComms g_netComms;
+signed char g_onlineActivePlayer;
+int g_fe_463B14, g_fe_463B18, g_fe_463B2C[2], g_fe_55C468;
+unsigned g_fe_55BDA0[5];
+bool g_fe_463C64;
+void *volatile g_escTour2[] = { &g_fe_463B14, &g_fe_463B18, g_fe_463B2C, &g_fe_55C468, g_fe_55BDA0, &g_fe_463C64,
+                                &g_onlineActivePlayer, &g_netComms };
+static volatile CgsID g_sinkId;
+CgsID GetPickedVehicle(const SVehiclePick *picker) { g_sinkId = picker->m_index; g_clob(); return g_sinkId; }
+CgsID GetEventTrack(CgsID event) { g_sinkId = event; g_clob(); return g_sinkId; }
+void CNetComms::SetVoicePort(int port) { g_sink[1] = (int)this; g_sink[5] = port; g_clob(); }
+bool __stdcall NameEntryActivate(void *screen) { CONV_STACK(screen); g_clob(); g_sink[2] = (int)screen; return true; }
+void C_vt_003ABFDC::StoreName() { g_clob(); g_sink[3] = m_keyboard; g_clob(); g_sink[6] = m_field; }
+void C_vt_003ABFDC::HideKeyboard() { g_sink[4] = (int)this; g_clob(); }
+// 0x219C0: this=EDI, player=BL.
+void CInput::ReleasePlayer(char player)
+{
+    g_clob();
+    stop[player] = true;
+    g_clob();
+    m_b3b[player] = 0;
+}
 
 // Tour-pick globals and the five-item screen's neighbours (owners elsewhere).
 CgsID g_tourEvent, g_tourTrack;
@@ -205,7 +232,7 @@ CFlowSel1C4 g_sel1;
 CFlowSel1D4 g_sel2;
 
 // Stand-ins for 0x6B920 / 0x6C410 (the callers).
-extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, bool a)
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, bool a, int c)
 {
     CState *s = &g_state228;
     s->OnMessage(msg, 0, b, 0);
@@ -213,6 +240,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, boo
     s->OnMessage(msg, 0, b, 0);
     s = &g_state568;
     s->OnMessage(msg, 0, b, 0);
+    s = &g_state100;
+    s->OnMessage(msg, 0, b, c);
     FlowStepA(&g_sel1, code);
     FlowStepB(&g_sel1, a, (signed char)code);
     FlowStepC(&g_sel2);

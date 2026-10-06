@@ -4991,3 +4991,7 @@ address,name,kind,convention,confidence,source,notes
 0x00407A00,g_feGlyphSize,data,,medium,p378_fron,8 floats 13 15 13 15 28 28 28 28
 0x00407A20,g_feAtlasSize,data,,medium,p378_fron,8 floats 128 32 128 32 128 64 128 64
 0x00570E80,g_feGlyphUv,data,,medium,p378_fron,4 x (min,max) CVec2 UV rects built by Func_CD7F0
+0x00097B40,COnlineScreen3ABE04::PollList,function,thiscall-stack,medium,p381_fron,this on stack ret 4; reasons list nav/accept/back
+0x0006C410,C_vt_003AC1D4::OnMessage,function,thiscall,medium,p381_fron,state 0x100 message handler; jump table 0x6C690/0x6C6AC
+0x003EB018,s_reasonIds,data,,medium,p381_fron,8 pairs {?,help text id} for the report-reason list
+0x0006C700,NameEntryActivate,function,stdcall,high,p381_fron,screens_013.cpp (already decompiled; pack listed it as unknown)
