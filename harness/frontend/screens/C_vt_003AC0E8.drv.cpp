@@ -69,8 +69,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     CONV_STACK(pitch);
     CONV_STACK(loop);
     CONV_STACK(fade);
+    g_ssSink[0] = channel;              // channel=EAX: read before the aligned-object call (esc36)
     W4A_NEEDS_ALIGNED();
-    g_ssSink[0] = channel;
     g_ssClob2();
     g_ssSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
@@ -120,11 +120,17 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
 
 CPopupView *volatile g_otherPopup;
 
+void C_vt_003AC0E8::Slot1() { ResetSaveFlows(); }   // 0x7F9C0 (screens_019) stand-in
+static C_vt_003AC0E8 s_ac0e8;           // emits the vtable (Slot0 reached only through it)
+C_vt_003AC0E8 *volatile g_ac0e8 = &s_ac0e8;
 extern "C" __declspec(dllexport) void HarnessEntry(int id)
 {
     CPopupViewEx *p = (CPopupViewEx *)g_otherPopup;
     p->Show();
     p->Notify(id);
     p->Start();
-    ALIGN_UNTRUSTED_CALL(((C_vt_003AC0E8 *)g_otherPopup)->C_vt_003AC0E8::Slot0());
+    // esc36: reached through the vtable in the game; an indirect call keeps this=ECX (a direct call
+    // re-homes it in ESI), from a non-aligned context so the target realigns itself.
+    g_ac0e8->Slot0();
+    ((CSfxPlayer *)g_escapeP[0])->Play(1, kSoundFeStart, 1.0f, 1.0f, false, 0.0f);   // other objects/channels exist (keeps channel=EAX)
 }

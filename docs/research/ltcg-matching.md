@@ -1170,3 +1170,28 @@ NEED). Both halves are needed; which object works depends on the callees:
 - Game realigns although its only caller aligns at the call (0xF8480 under 0xF8590, 0x1C8C10 under 0x2ECC0):
   the callee is not AE in the game, ours is. Not solved for 0xF8480 (provider/untrusted driver contexts and a
   CVec2 in an inline helper leave ours AE; the body also differs in XMM numbering).
+
+**esc36 follow-up (alignaudit list; per-TU JSON before/after in build/agent_esc36/, no MATCH lost).**
+- Same-TU dispatcher callees need their own deleted temporaries: 0x85840 C_vt_003AC0E0::Slot0 MATCH with
+  `CONV_ALIGN_NEED()` in Slot0 *and* in both real callees 0x85AC0/0x85DB0 (src/frontend/screens/screens_024.cpp).
+  Evidence that the callees really hold one: 0x85DB0's frame went from `sub esp,0x18` to the game's 0x20, and all
+  six frames of the TU now agree with the game. The esc34 "fix the stand-ins" advice applies to real bodies too.
+- Own object must be a double when a callee has a `this`/register param (R11): 0x97AF0 realigns with
+  CONV_ALIGN_NEED in Slot0 + PollPrompt/PollDone + `#define ONL_ALIGNED_CALLEE` in the driver; with
+  CONV_ALIGN_OBJ (CVec2) in Slot0 instead, the callee 0x97EE0 lost its register `this` (pushed on the stack).
+  Frames now equal; left: PollPrompt's this in EBX (game ESI).
+- Driver context: a virtual-only target called *directly* from the harness takes a custom convention
+  (0x70CB0: `this`=ESI, no `mov esi,ecx`) and doesn't realign. Emit the vtable (one static instance plus
+  stand-ins for the other virtual slots) and call it through a volatile pointer from a non-aligned
+  HarnessEntry: 0x70CB0 then realigned exactly (`and esp,-8; sub esp,0xC00`). The rest was body and stand-in:
+  a one-case `switch (m_result) { case 2: }` (game `mov esi,[esi+8]; sub esi,2; jne`), `d[0] = d[1] = 2`, and
+  the Play stand-in reading `channel` before its W4A aligned-object call (so channel stays in EAX). MATCH.
+  A member-function pointer to a virtual gives a vcall thunk (`??_9@$BA@AE`), which doesn't emit the target.
+- 0xED960 C_vt_003AB590::Slot0 frame right after ALIGN_NEED in the 0x1C3380/0x1C34A0 stand-ins (alignscan
+  lists them as ebp8 callees) and moving the driver's aligned frame + ALIGN_PROVIDER out of HarnessEntry
+  into a noinline helper. Left: a 6-instruction load schedule (permuter candidate).
+- Not solved: 0x96A90 (own double/CVec2 + ALIGN_NEED in both direct callees 0x8A730/0xCAD00 + virtual call: still
+  plain; only 3 W candidates, the 4th is an indirect call), 0x674A0 (ALIGN_NEED in the 0x828F0/0x82FC0
+  stand-ins + double/CVec2 own: no realign, CVec2 again cost 0x67420), 0x76110 (realign16 sub 8 under
+  aligned callers; a dead CVec4 with a value only removes our pad), 0xC3370 (AND-EXTRA; a CVec4-framed noinline
+  caller still pushes `this` on the stack, which breaks the call parity; +ALIGN_PROVIDER cost 0xC40C0).

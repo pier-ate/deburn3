@@ -11,9 +11,10 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@ (NONMATCHING: the game builds an EBP frame (and esp,-8) and passes this to the state handlers differently (push ecx / ESI); ours tail-calls; tried: switch/if shapes)
+// FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@ (NONMATCHING esc36: frame now right (CONV_ALIGN_NEED here and in PollPrompt/PollDone + ONL_ALIGNED_CALLEE in the driver; a CVec2 here instead moved PollPrompt's this to the stack, R11); left: PollPrompt's this arrives in EBX, not ESI; tried earlier: switch/if shapes)
 void COnlineScreen3ABE04::Slot0()
 {
+    CONV_ALIGN_NEED();
     if (g_feScreenPhase != 5)
         return;
 
@@ -88,6 +89,7 @@ void COnlineScreen3ABE04::PollList()
 // FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: load order now matches (mode, timer, started before the stores); register homes only: game this=ECX, mode=EDX, const 1=EAX; ours this/mode=EAX, 1=EDX; tried r3b: no locals (loses early pop), locals in 2 orders, branch swap)
 void COnlineScreen3ABE04::PollDone()
 {
+    CONV_ALIGN_NEED();
     if (g_race.input.MenuAccept(0)) {
         float timer = g_fe_557838;
         bool started = g_sfx.m_started;
@@ -111,10 +113,11 @@ void COnlineScreen3ABE04::PollDone()
     }
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: the game keeps this in ESI, the text in EBX and has the alignment-padding slot (needs the aligned-callee recipe, which in this TU's case file regresses 0x97FF0 by tail-calling WStrFormat); ours puts this in EBX; tried: local references, branch orders)
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: the game keeps this in ESI, the text in EBX; the padding slot is now right (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); ours puts this in EBX and the else arm's table index in ESI (game EDI); tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {
+    CONV_ALIGN_NEED();
     int result = g_widgetMgr.m_w0E70.Poll(0, true);
     if (result == 4) {
         g_widgetMgr.m_w0E70.Func_CCC90();

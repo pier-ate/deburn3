@@ -3,6 +3,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
+#include "common/align.h"
 
 static void (*volatile g_tpClob)();
 static volatile int g_tpSink[8];
@@ -13,6 +14,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
     CONV_STACK(out);
+    ALIGN_NEED();                       // 0x1C3380 has an 8-aligned frame (esc36)
     g_tpSink[0] = index;
     g_tpClob();
     g_tpSink[1] = index;
@@ -25,6 +27,7 @@ CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 {
     CONV_STACK(text);
+    ALIGN_NEED();                       // 0x1C34A0 has an 8-aligned frame (esc36)
     g_tpSink[6] <<= g_tpSink[7];        // busy ECX: index takes EDX
     g_tpSink[4] = index;
     out->x = (float)index;

@@ -61,16 +61,23 @@ void C_vt_003AB550::Slot0(int arg) {}
 C_vt_003AB590 g_w590;
 C_vt_003AB550 g_w550;
 
-extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
+// esc36: 0xED960 (Slot0) is only reached through the vtable and realigns as a provider, so it is called
+// from the non-aligned HarnessEntry; the aligned frame (+provider) that gives EDA80 its aligned entry
+// lives in a separate noinline helper.
+static __declspec(noinline) void AlignedCalls(int arg)
 {
     FE_ALIGNED_FRAME();
-    ALIGN_PROVIDER();                   // HarnessEntry provides an aligned entry to EDA80 (R7b: dead push ecx pad)
+    ALIGN_PROVIDER();                   // provides an aligned entry to EDA80 (R7b: dead push ecx pad)
+    static const CVec2 v0(0, 168), v1(0.5f, 0.5f), v2(64, 112), v3(0, 0), v4(513, 113);
+    g_w550.Func_EDC70(&v0, &v1, arg, 28.0f);
+    g_w550.Func_EDA80(3, &v0, &v1, &v2, &v3, &v4, arg, 32.0f, true, 1.0f, 0x67, 0);
+}
+extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int arg)
+{
     w->Slot0(arg);
     w->Release();
     g_w590.Slot0(arg);
     g_w590.Release();
     g_w550.Release();
-    static const CVec2 v0(0, 168), v1(0.5f, 0.5f), v2(64, 112), v3(0, 0), v4(513, 113);
-    g_w550.Func_EDC70(&v0, &v1, arg, 28.0f);
-    g_w550.Func_EDA80(3, &v0, &v1, &v2, &v3, &v4, arg, 32.0f, true, 1.0f, 0x67, 0);
+    AlignedCalls(arg);
 }

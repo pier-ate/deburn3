@@ -15,7 +15,7 @@
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include <float.h>
 
-// FUNCTION: 0x000ed960 ?Slot0@C_vt_003AB590@@ (NONMATCHING the second index sum is loaded as edi=[+0x1c], edx=[+0x18] and the first result's x-2.0 is computed before the sprite/index loads; ours loads [+0x18] into edi; tried: shared/separate out temps, pivot reusing the first out buffer (fixes the frame), operand order, locals for index/sprite)
+// FUNCTION: 0x000ed960 ?Slot0@C_vt_003AB590@@ (NONMATCHING esc36: frame now right (harness: ALIGN_NEED in the 0x1C3380/0x1C34A0 stand-ins, called from a non-aligned HarnessEntry); left: the second index sum is loaded as edi=[+0x1c], edx=[+0x18] and the first result's x-2.0 is computed before the sprite/index loads; ours loads [+0x18] into edi; tried: shared/separate out temps, pivot reusing the first out buffer (fixes the frame), operand order, locals for index/sprite)
 // Per-frame update: while the screen is in phase 5 and the tracked character index changed,
 // re-places the highlight sprite under that character.
 void C_vt_003AB590::Slot0(int arg)

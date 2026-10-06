@@ -95,7 +95,7 @@ void CPopupView::Start()
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
 }
 
-// FUNCTION: 0x00070cb0 ?Slot0@C_vt_003AC0E8@@UAEXXZ (NONMATCHING: body instruction-for-instruction the same shape but the game's frame is `push ebp; mov ebp,esp; and esp,-8; sub esp,0xc00` (the 0xC00 LAUNCH_DATA at esp+8, so an 8-byte aligned slot sits below it) and ours is `sub esp,0xc08` with no frame / ebp frame without `and`; tried: 3 W stand-ins (D1660, Play, XLaunch) + W D0890, dead named CVec2 local, ALIGN_UNTRUSTED_CALL for the harness call)
+// FUNCTION: 0x00070cb0 ?Slot0@C_vt_003AC0E8@@UAEXXZ
 // Per-frame update while the popup is up (phase 5): polls the prompt widget for the pressed button
 // and advances the prompt (m_result) or leaves the screen.
 void C_vt_003AC0E8::Slot0()
@@ -107,23 +107,27 @@ void C_vt_003AC0E8::Slot0()
     self->m_page = r;
     switch (r) {
     case 4:
-        if (self->m_result == 2) {
+        switch (self->m_result) {
+        case 2:
             g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
+            break;
         }
         break;
     case 5:
-        if (self->m_result == 2) {
+        switch (self->m_result) {
+        case 2:
             g_fe_557A6C = *(signed char *)&g_onlinePlayers[4];
             g_fe_557A68 = 0;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
+            break;
         }
         break;
     case 0:
@@ -132,8 +136,7 @@ void C_vt_003AC0E8::Slot0()
             LAUNCH_DATA data;
             memset(&data, 0, sizeof(data));
             DWORD *d = (DWORD *)&data;
-            d[0] = 2;
-            d[1] = 2;
+            d[0] = d[1] = 2;
             d[2] = 0x75;
             d[3] = g_saveSpaceNeeded;
             XLaunchNewImageA(NULL, &data);

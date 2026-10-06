@@ -9,6 +9,7 @@
 #include "core/textbank.h"
 #include "frontend/menudesc.h"
 #include "frontend/C_vt_003AB4C8.h"
+#include "core/conv.h"
 
 enum { MENU_UP = 2, MENU_DOWN = 3, MENU_ACCEPT = 4, MENU_BACK = 6 };
 
@@ -97,10 +98,11 @@ bool C_vt_003AC0E0::Activate()
     return true;
 }
 
-// FUNCTION: 0x00085840 ?Slot0@C_vt_003AC0E0@@ (NONMATCHING the game has an 8-aligned EBP frame (push ebp / and esp,-8) and saves ESI+EDI up front; same open R7b case as 0x8CDB0 (a Slot0 with two callees that realigns); tried: aligned locals in the callee stand-ins, aligned caller helpers, dead CVec2 / volatile double local)
+// FUNCTION: 0x00085840 ?Slot0@C_vt_003AC0E0@@
 // Idle update: state 0 and 1 hand over to their handlers once the screen is up.
 void C_vt_003AC0E0::Slot0()
 {
+    CONV_ALIGN_NEED();
     if (g_feScreenPhase != 5)
         return;
 
@@ -213,6 +215,7 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
 // highlighted row, left/right change its value.
 void C_vt_003AC0E0::Func_85AC0()
 {
+    CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;
 
     char active = 0;
@@ -285,6 +288,7 @@ moved:
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
 void C_vt_003AC0E0::Func_85DB0()
 {
+    CONV_ALIGN_NEED();
     CScreen0E0View *v = (CScreen0E0View *)this;
     int *cursor;
     int lo;

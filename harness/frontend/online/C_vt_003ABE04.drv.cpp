@@ -6,6 +6,7 @@
 #include "../fe_standins.h"
 #include "online_globals.h"
 CTextBank *g_textBank;
+#define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
 #define ONL_POLL
 #define ONL_CCC90
