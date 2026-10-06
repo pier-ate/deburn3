@@ -329,3 +329,253 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+#include "game/input.h"
+#include "audio/sfxplayer.h"
+#include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
+void FeStartScreenBack(CFeFade *fade, int result, bool flag);   // 0x63B00 (fade=EAX, result=ECX, flag=DL)
+void CheckSaveFlow();                               // 0x18AC0
+
+// Shows the name keyboard (states 1 and 10 of the screen below).
+static __forceinline void FeProfileShowKeyboard(int &state)
+{
+    C_vt_003AB5A8 &kb = g_widgetMgr.m_w0F40;
+    state = 0x11;
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    kb.Func_CDDD0(true, 0);
+    kb.Func_D0120(0x27E);
+    kb.SetText(g_profile->name, true);
+    kb.Raw<int>(0x320C) = 9;
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xF);
+}
+
+// FUNCTION: 0x0007cf30 (NONMATCHING MVP draft from the disassembly (mvploop9))
+// Per-frame update of the DRIVER DETAILS / NEW PROFILE screen (vtable 0x3ABEF4 slot 0, this=ECX),
+// only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_w0F40):
+// the pad moves its cursor and A presses the key under it. Every other state polls the message
+// box (m_w68F0) and acts on the chosen item: 0 = the first item, 1 = the second, 2/3 = back,
+// 9..11 = save slot 0..2, 12 = B. State 6 counts the save time, 7 waits 1 s then shows the
+// result (mode 4).
+void C_vt_003ABEF4::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    int &state = *(int *)((char *)this + 4);
+    int &slot = *(int *)((char *)this + 8);
+    int &savedAutosave = *(int *)((char *)this + 0x1C);
+    float &timer = *(float *)((char *)this + 0x20);
+    C_vt_003AB5A8 &kb = g_widgetMgr.m_w0F40;
+    if (state == 0x11) {
+        if (g_race.input.MenuLeft(0)) {
+            kb.Func_CE080();
+            g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            kb.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            kb.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            kb.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            kb.Func_CF2E0(kb.m_page.type, kb.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            kb.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            kb.SelectPage2();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            if (p && p->menu.rep[14].pressed != 0) {
+                g_sfx.PlayKbSelect();
+                kb.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            if (p && p->menu.rep[15].pressed != 0) {
+                g_sfx.PlayKbSelect();
+                kb.SelectPage4();
+                return;
+            }
+        }
+        return;
+    }
+
+    int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
+    switch (choice) {
+    case 0:
+        switch (state) {
+        case 1:                         // start a new profile: the name keyboard
+            g_sfx.Func_141440();
+            ResetProfile(g_profile);
+            FeProfileShowKeyboard(state);
+            break;
+        case 10:                        // "save your profile?" YES: pick a save slot
+            state = 0;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            HideHintWidget();
+            StartLoad();
+            break;
+        case 11:                        // "autosave will be disabled" YES: leave without saving
+            g_options.autosave = false;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            if (*(bool *)((char *)&g_race + 0x2D09C))
+                g_fe_557A68 = 4;
+            else
+                g_fe_557A68 = 3;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            break;
+        case 12:                        // overwrite confirmed: save into the slot
+            state = 6;
+            timer = 0.0f;
+            savedAutosave = (signed char)g_options.autosave;
+            g_options.autosave = true;
+            g_saveJob.StartSlot(slot, g_profile->name, 1);
+            FeProfileMenuSetup(3, this);
+            break;
+        case 13:
+            state = 0xE;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            CheckSaveFlow();
+            break;
+        }
+        break;
+    case 1:
+        switch (state) {
+        case 1:
+            FeStartScreenForward(&g_feFade, 3, false);
+            break;
+        case 10:
+            state = 0xB;
+            FeProfileMenuSetup(7, this);
+            break;
+        case 11:
+            state = 0xA;
+            FeProfileMenuSetup(6, this);
+            break;
+        case 12:
+        case 13:
+            state = 0;
+            FeProfileMenuSetup(0, this);
+            StartLoad();
+            break;
+        }
+        break;
+    case 2:
+        switch (state) {
+        case 8:
+            if (*(bool *)((char *)&g_race + 0x2D09C))
+                FeStartScreenForward(&g_feFade, 4, false);
+            else
+                FeStartScreenBack(&g_feFade, 3, false);
+            break;
+        case 9:
+        case 15:
+            FeProfileMenuSetup(0, this);
+            state = 0;
+            StartLoad();
+            break;
+        case 16:
+            FeStartScreenBack(&g_feFade, 3, false);
+            break;
+        }
+        break;
+    case 3:
+        if (state == 0x10) {
+            state = 0;
+            FeProfileMenuSetup(0, this);
+            StartLoad();
+        }
+        break;
+    case 9:
+    case 10:
+    case 11:
+        if (state == 5) {
+            int s = choice - 9;
+            if (g_saveGame.m_slots[s].profile.empty) {
+                state = 6;
+                timer = 0.0f;
+                savedAutosave = (signed char)g_options.autosave;
+                g_options.autosave = true;
+                g_saveJob.StartSlot(s, g_profile->name, 1);
+                FeProfileMenuSetup(3, this);
+            } else {
+                slot = s;
+                state = 0xC;
+                FeProfileMenuSetup(8, this);
+            }
+        }
+        break;
+    case 12:
+        switch (state) {
+        case 1:
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            break;
+        case 5:
+        case 11:
+        case 12:
+        case 16:
+            state = 0xA;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            g_sfx.Func_141480();
+            break;
+        case 10:
+            FeProfileShowKeyboard(state);
+            g_sfx.Func_141480();
+            break;
+        }
+        break;
+    }
+
+    if (state == 6) {
+        timer = g_timeStep + timer;
+    } else if (state == 7) {
+        timer = g_timeStep + timer;
+        if (timer > 1.0f) {
+            state = 8;
+            timer = 0.0f;
+            FeProfileMenuSetup(4, this);
+        }
+    }
+}
+#endif // B3_MVP

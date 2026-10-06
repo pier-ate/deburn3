@@ -494,6 +494,9 @@ def main():
                     help="log registers at this address (0xVA or map symbol) and continue (repeatable)")
     ap.add_argument("--arm-at", type=float, default=0, help="set the --break breakpoints only after this many seconds "
                     "(the guest runs at full speed before; for per-frame breaks in a late window)")
+    ap.add_argument("--keys-from", default=None,
+                    help="SPEC[:N]: --keys times count from the Nth hit of SPEC (0xVA or map symbol; e.g. the title "
+                         "screen's set-up), so a key sequence survives our build's variable boot time (mvploop9)")
     ap.add_argument("--arm-after", default=None, help="SPEC[:N]: set the --break breakpoints at the Nth hit of SPEC")
     ap.add_argument("--break-bt", type=int, default=0, help="with each logged --break hit, print N backtrace frames")
     ap.add_argument("--break-log", type=int, default=3, help="log the first N hits of each --break (then every 50th)")
@@ -603,6 +606,13 @@ def main():
             arm_on = (va, int(n or 1))
             g.bp(va)
             bps[va] = "arm:" + spec
+        keys_on, kbase, relq = None, 0.0, []
+        if a.keys_from:                         # SPEC[:N] - start the key clock at the Nth hit of SPEC
+            spec, _, n = a.keys_from.partition(":")
+            va = int(spec, 16) if spec.startswith("0x") else syms.by_name.get(spec)
+            keys_on, kbase = (va, int(n or 1)), None
+            g.bp(va)
+            bps[va] = "keys:" + spec
         for spec in a.brk:                      # also for a plain .xiso (no map): hex addresses only
             va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
             if va and (a.arm_at or a.arm_after):
@@ -620,16 +630,26 @@ def main():
         last_eip = None
         shot_next = float(a.shots.split(":")[0]) if a.shots else None
         keyq = []
+        relq = []                                   # "+T:key" entries: T counts from the --keys-from hit
         for k in (k for k in a.keys.split(",") if k):
+            if k.startswith("+"):
+                relq.append(k[1:])
+                continue
             kt, kn = float(k.split(":")[0]), k.split(":")[1]
             kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
-            keyq += [(kt, kn, False), (kt + (float(hold) if hold else 0.3), kn, True)]
-        keyq.sort()
+            ht = float(hold) if hold else 0.3
+            keyq += [(kt, kn, False), (kt + ht, kn, True)]
+            # mvploop9: re-post the key-down every 0.1 s while held (like keyboard auto-repeat). A press was
+            # still lost in some runs: SDL clears its key state when the window loses focus, and a single
+            # down message then never reaches XInputGetState.
+            keyq += [(kt + i * 0.1, kn, None) for i in range(1, int(ht / 0.1))]
+        keyq.sort(key=lambda e: (e[0], e[2] is True))
         while time.time() - t0 < a.timeout and nstops < a.stops:
             while keyq and time.time() - t0 >= keyq[0][0]:
                 kt, kn, up = keyq.pop(0)
-                send_key(proc.pid, kn, up)
-                report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up)
+                send_key(proc.pid, kn, bool(up))
+                if up is not None:          # None = a repeat of a held key's down message
+                    report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up)
             if shot_next is not None and time.time() - t0 >= shot_next:
                 shot_next += float(a.shots.split(":")[1])
                 report("shot", shot=True)
@@ -697,6 +717,22 @@ def main():
                 continue
             if what == "main":
                 report(f"_main reached eip={eip:#x}")
+                g.resume(eip, bps)
+                continue
+            if what and what.startswith("keys:"):
+                bhits[eip] = bhits.get(eip, 0) + 1
+                if bhits[eip] == keys_on[1]:
+                    kbase = time.time() - t0
+                    report(f"key clock starts: {what[5:]} hit #{bhits[eip]}", shot=True)
+                    for k in relq:
+                        kt, kn = float(k.split(":")[0]) + kbase, k.split(":")[1]
+                        kn, _, hold = kn.partition("*")
+                        ht = float(hold) if hold else 0.3
+                        keyq += [(kt, kn, False), (kt + ht, kn, True)]
+                        keyq += [(kt + i * 0.1, kn, None) for i in range(1, int(ht / 0.1))]
+                    keyq.sort(key=lambda e: (e[0], e[2] is True))
+                    g.bp(eip, False)
+                    del bps[eip]
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("arm:"):

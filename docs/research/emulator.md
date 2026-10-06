@@ -93,3 +93,22 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - Verified on the original: START at the title (~95 s) opens SELECT OPTION (load/new profile). A second START
   opens DRIVER DETAILS / NEW PROFILE, the name keyboard (build/xemurun/062841_100.png, 062841_132.png).
 - `QEMU sendkey` (qRcmd) would not work: it feeds QEMU's PS/2 keyboard, not the SDL state the pad emulation reads.
+
+### Input timing (mvp_loop9)
+- **Skip the intros with A.** On the original, A presses every 3 s from 12 s skip the EA/Criterion movies and the
+  intro FMV: the title ("Press START to continue") is up by ~44 s instead of ~95 s. A does nothing on the title;
+  only START leaves it. Our build skips the same way.
+- Our build's boot time still varies a lot (title built at 76 s, 133 s, 134 s, 159 s in four runs of the same XBE),
+  so absolute key times drift into the wrong screen. `--keys-from SPEC[:N]` starts a second key clock at the Nth
+  hit of SPEC (map symbol or 0xVA; the breakpoint is removed after the hit); keys written `+T:key` count from it,
+  plain `T:key` keys stay absolute. The title anchor is `?Func_EE710@C_vt_003AB510@@QAEXXZ` (BuildTitle 0xEE710).
+- A held key's key-down is now re-posted every 0.1 s (like auto-repeat), in case SDL dropped its state on a focus
+  change.
+- Most "lost" presses in our build were really early presses: a screen ignores input while it slides in
+  (g_feScreenPhase != 5), and our slower frames stretch that. Leave 12-16 s between steps.
+- Shortest route from the title to the main menu, original and ours (`--keys-from` the title):
+  `+6:start` (SELECT OPTION), `+18:start` (NEW PROFILE: the name keyboard, default name BURNOUT, cursor on Done),
+  `+38:a` (Done: "Would you like to save your profile?", NO highlighted), `+54:a` (NO: "Autosave will be
+  disabled. Are you sure?", NO highlighted), `+66:up`, `+74:a` (YES): the main menu (SELECT OPTION: BURNOUT 3 WORLD
+  TOUR ...). YES on the save question goes to the save-slot "Loading" box instead. On the original the same steps
+  work with ~8 s gaps (main menu at ~147 s without the intro skip).

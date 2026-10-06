@@ -31,7 +31,7 @@ struct SGameOptions
     char  pad3B[0x3D - 0x3B];
     bool  flag3D;                       // +0x3D (0x4AE1DD) picks mode 2 or 5 for 0x4D075C
     bool  flag3E;                       // +0x3E (0x4AE1DE) picks mode 2 or 5 for 0x4D13AC
-    char  pad3F;
+    bool  autosave;                     // +0x3F (0x4AE1DF) autosave on (the NEW PROFILE screen 0x7CF30 clears it)
 };
 typedef char CheckSize_SGameOptions[sizeof(SGameOptions) == 0x40 ? 1 : -1];
 

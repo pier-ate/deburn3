@@ -86,7 +86,7 @@ void C_vt_003AC05C::Slot0()
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, 1)) {
     case 0:
         g_fe_557A6C = g_race.input.m_b38;
-        g_options.pad3F = 0;
+        g_options.autosave = 0;
         break;
     case 1:
     case 12:

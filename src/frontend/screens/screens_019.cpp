@@ -416,7 +416,7 @@ void NameEntryKey(int key, SNameEntryFlow *s)
         case 0x34:
             s->sub = 8;
             if (s->m_04)
-                g_options.pad3F = s->m_20;
+                g_options.autosave = s->m_20;
             ShowSaveMessage(s, 6);
             return;
         case 0x32:
@@ -491,8 +491,8 @@ void ConfirmNameEntry(SNameEntryFlow *s)
             s->sub = 5;
             s->m_24 = 0.0f;
             if (s->m_04) {
-                s->m_20 = (signed char)g_options.pad3F;
-                g_options.pad3F = 1;
+                s->m_20 = (signed char)g_options.autosave;
+                g_options.autosave = 1;
             }
             g_saveJob.StartSlot(s->slot, g_profile->name, 0);
             g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

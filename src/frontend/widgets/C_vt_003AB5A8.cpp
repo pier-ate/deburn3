@@ -826,3 +826,297 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
         Func_CED80B(m_18 ^ m_19, m_1A, m_1B);
     Func_CF0D0(true, type, index);
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+#include "frontend/fetextrecord.h"
+#include "frontend/fesprite.h"                  // g_feTextures
+#include "track/texdict.h"
+
+// The keyboard's cell grid (this+0x28; the layout SetupAnchoredRect gets, see render2d_005's
+// SFeMeasureGrid / SFeGridLayout): 5 rows x 15 columns of cells, each with a draw callback, a
+// measure callback and its data.
+struct SFeKbMetric { float offset, extent; bool flexible; };
+struct SFeKbCell
+{
+    void *draw;                                 // +0x00 (pos, size, arg, xf, data)
+    void (*measure)(CVec2 *out, int arg, void *data);   // +0x04
+    void *data;                                 // +0x08
+};
+struct SFeKbGrid
+{
+    float        maxW, maxH;                    // +0x00 (-1 = unlimited)
+    int          rows, cols;                    // +0x08
+    SFeKbMetric *rowv;                          // +0x10
+    SFeKbMetric *colv;                          // +0x14
+    SFeKbCell   *cells;                         // +0x18
+    int          arg;                           // +0x1C
+};
+// One key cell (0x90 bytes at this+0x5D0 + index * 0x90): the key's text record, its background
+// box (CFeImageBox; a zero colour = text only), the text offset, an optional second string (the
+// '|' cursor) offset, a fixed-size flag and the enabled flag.
+struct SFeKeyCell
+{
+    CFeTextRecord text;                         // +0x00 (+0x20 colour, +0x30 pivot, +0x40 height, +0x44 font, +0x48 string)
+    CFeImageBox   box;                          // +0x50 (+0x68 size)
+    CVec2         offset;                       // +0x70
+    CVec2         cursorOffset;                 // +0x78 (-1 = no cursor)
+    bool          fixedSize;                    // +0x80 measure as (0, size.y) / draw with box.size
+    bool          enabled;                      // +0x81
+    char          m_82[0x90 - 0x82];
+};
+typedef char CheckSize_SFeKeyCell[sizeof(SFeKeyCell) == 0x90 ? 1 : -1];
+
+struct CFeStyledCell;
+// 0x1C3750 (render2d_005): draws a styled cell's text fitted to limit->x.
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
+
+extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10)
+extern CVec4 g_feKeyHighlight;                  // 0x00407930 (the selected key's background: 100,18,26)
+extern CVec4 g_feKbIconColour;                  // 0x00407950 (white)
+extern CVec2 g_feKbIconSize[4];                 // 0x00407A40 (21x23.8, 21x23.8, 21x21, 21x21)
+extern const char g_feKbCursor[];               // 0x003AC6C8 "|"
+extern CTexDict *g_hudTextures;                 // 0x004D1FE0 (hud/hudwidget.h)
+
+static __forceinline SFeKeyCell &KeyCell(C_vt_003AB5A8 *w, int i)
+{
+    return ((SFeKeyCell *)((char *)w + 0x5D0))[i];
+}
+
+// FUNCTION: 0x000cfc70 (NONMATCHING MVP draft (mvploop9))
+// Measure callback of a key cell: its box size (width 0 for the fixed-size cells).
+void FeKeyCellMeasure(CVec2 *out, int arg, void *data)
+{
+    SFeKeyCell *cell = (SFeKeyCell *)data;
+    if (cell->fixedSize) {
+        out->x = 0.0f;
+        out->y = cell->box.size.y;
+        return;
+    }
+    out->x = cell->box.size.x;
+    out->y = cell->box.size.y;
+}
+
+// FUNCTION: 0x000cf510 (NONMATCHING MVP draft (mvploop9))
+// Draw callback of a key cell: the background box (or, for a text-only cell, the scaled text
+// record), then the key's label and the blinking cursor string.
+void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data)
+{
+    SFeKeyCell *cell = (SFeKeyCell *)data;
+    if (!cell->enabled)
+        return;
+    if (FeVec4Equal(g_fe_4A33A0, cell->box.colour))
+        FeDrawScaledText((const SFeScaledText *)&cell->box, size, pos, (const SFeTextStyle *)xf);
+    else
+        DrawFeIconAnchored(&cell->box, xf, pos, size);
+    CVec2 p;
+    p.x = cell->offset.x + pos->x;
+    p.y = cell->offset.y + pos->y;
+    DrawFeCellFitB(&p, cell->fixedSize ? &cell->box.size : size, (unsigned short *)arg, xf,
+                   (CFeStyledCell *)cell);
+    if (cell->cursorOffset.x != -1.0f) {
+        p.x = cell->cursorOffset.x + p.x;
+        p.y = cell->cursorOffset.y + p.y;
+        CFeTextRecord rec;
+        rec = cell->text;
+        UTF16 cursor[2];
+        Utf8ToUnicode(g_feKbCursor, cursor, 2);
+        rec.m_text = (const char *)cursor;
+        DrawFeCellFitB(&p, size, (unsigned short *)arg, xf, (CFeStyledCell *)&rec);
+    }
+}
+
+// FUNCTION: 0x000cf0d0 (NONMATCHING MVP draft (mvploop9))
+// Highlights (flag) or un-highlights key (type, index): the key's background takes the selected
+// colour and its text the selected text colour. The arrows (4,12)/(4,14) have their own cells;
+// Shift/Caps Lock keep a faint highlight while latched (m_18/m_19); keys that are greyed out
+// (flag table +0x3080) keep a quarter alpha.
+void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
+{
+    if (type == 3) {
+        if (index > 8 && index < 12)
+            index = 9;
+    } else if (type == 4) {
+        if (index >= 8 && index <= 11)
+            index = 8;
+        else if (index > 1 && index < 8)
+            index = 2;
+    }
+    CFeArrowCell *arrow = 0;
+    if (type == 4 && index == 12)
+        arrow = &Raw<CFeArrowCell>(0x3000);
+    else if (type == 4 && index == 14)
+        arrow = &Raw<CFeArrowCell>(0x3040);
+    if (!flag) {
+        if (type == 1 && index == 1 && m_18) {
+            SFeKeyCell &c = KeyCell(this, 16);
+            c.box.colour = g_feKeyHighlight;
+            c.box.colour.w = 0.25f;
+            c.text.m_20 = g_feColourSelected;
+            c.text.m_20.w = 0.5f;
+        } else if (type == 2 && index == 1 && m_19) {
+            SFeKeyCell &c = KeyCell(this, 31);
+            c.box.colour = g_feKeyHighlight;
+            c.box.colour.w = 0.25f;
+            c.text.m_20 = g_feColourSelected;
+            c.text.m_20.w = 0.5f;
+        } else if (arrow) {
+            arrow->colour = g_fe_4A33A0;
+            arrow->tint = g_feFade.colour;
+        } else {
+            SFeKeyCell &c = KeyCell(this, type * 15 + index);
+            c.box.colour = g_fe_4A33A0;
+            c.text.m_20 = g_feFade.colour;
+        }
+    } else {
+        if (arrow) {
+            arrow->colour = g_feKeyHighlight;
+            arrow->tint = g_feColourSelected;
+        } else {
+            SFeKeyCell &c = KeyCell(this, type * 15 + index);
+            c.box.colour = g_feKeyHighlight;
+            c.text.m_20 = g_feColourSelected;
+        }
+    }
+    int i = type * 15 + index;
+    if (!Raw<char>(0x3080 + i))
+        KeyCell(this, i).text.m_20.w = 0.25f;
+}
+
+// FUNCTION: 0x000ce2b0 (NONMATCHING MVP draft (mvploop9))
+// Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
+// four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
+// every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
+void C_vt_003AB5A8::Func_CE2B0()
+{
+    SFeKbGrid &g = Raw<SFeKbGrid>(0x28);
+    SFeKbMetric *rowv = &Raw<SFeKbMetric>(0x50);
+    SFeKbMetric *colv = &Raw<SFeKbMetric>(0x8C);
+    SFeKbCell *cells = &Raw<SFeKbCell>(0x140);
+    g.cells = cells;
+    g.maxW = -1.0f;
+    g.maxH = -1.0f;
+    g.rowv = rowv;
+    g.rows = 5;
+    g.cols = 15;
+    g.colv = colv;
+    g.arg = 0;
+    rowv[0].offset = 0.0f; rowv[0].extent = 29.0f; rowv[0].flexible = false;
+    rowv[1].offset = 9.0f; rowv[1].extent = 29.0f; rowv[1].flexible = false;
+    for (int r = 2; r < 5; r++) {
+        rowv[r].offset = 4.0f;
+        rowv[r].extent = 29.0f;
+        rowv[r].flexible = false;
+    }
+    colv[0].offset = 0.0f; colv[0].extent = 29.0f; colv[0].flexible = false;
+    colv[1].offset = 2.0f; colv[1].extent = 76.0f; colv[1].flexible = false;
+    for (int c = 2; c < 15; c++) {
+        colv[c].offset = (c == 1 || c == 12) ? 9.0f : 4.0f;
+        colv[c].extent = 29.0f;
+        colv[c].flexible = false;
+    }
+    static const char *const kIconTex[4] = { "TButton", "TButton", "Buttons", "Buttons" };
+    for (int r = 0; r < 5; r++) {
+        for (int c = 0; c < 15; c++) {
+            int i = r * 15 + c;
+            SFeKeyCell &k = KeyCell(this, i);
+            // enabled: everything but row 0 (except the text field), (2,11), (3,10..11),
+            // (4,3..7) and (4,9..11) (the wide keys' spare cells)
+            bool on;
+            if (r == 0)
+                on = c == 1;
+            else if (r == 2 && c == 11)
+                on = false;
+            else if (r == 3 && (c == 10 || c == 11))
+                on = false;
+            else if (r == 4 && ((c >= 3 && c <= 7) || (c >= 9 && c <= 11)))
+                on = false;
+            else
+                on = true;
+            k.enabled = on;
+            if (r >= 1 && c == 0) {
+                CFeIconData *icon = &Raw<CFeIconData>(0x4D0 + (r - 1) * 0x40);
+                cells[i].draw = (void *)DrawFeIcon;
+                cells[i].data = icon;
+                icon->size = g_feKbIconSize[r - 1];
+                icon->colour = g_feKbIconColour;
+                // L/R ("TButton") come from the front-end dictionary, black/white ("Buttons")
+                // from the HUD's
+                icon->texture = (r <= 2 ? g_feTextures : g_hudTextures)->Find(kIconTex[r - 1]);
+                icon->uv0 = g_feGlyphUv[r - 1].min;
+                icon->uv1 = g_feGlyphUv[r - 1].max;
+                icon->pivot.x = 0.5f;
+                icon->pivot.y = 0.5f;
+            } else if (r == 4 && (c == 12 || c == 14)) {
+                CFeArrowCell *a = &Raw<CFeArrowCell>(c == 12 ? 0x3000 : 0x3040);
+                cells[i].draw = (void *)FeDrawArrowCell;
+                cells[i].data = a;
+                a->colour = g_fe_4A33A0;
+                a->size.x = 29.0f;
+                a->size.y = 29.0f;
+                a->m_38 = 0;
+                a->visible = true;
+                a->pointsRight = c == 12;
+                a->tint = g_feFade.colour;
+                a->arrowScale.x = 0.5f;
+                a->arrowScale.y = 0.5f;
+            } else {
+                cells[i].draw = (void *)FeKeyCellDraw;
+                cells[i].data = &k;
+            }
+            cells[i].measure = FeKeyCellMeasure;
+            k.cursorOffset.x = -1.0f;
+            k.cursorOffset.y = -1.0f;
+            k.fixedSize = false;
+            k.offset.x = 0.0f;
+            k.offset.y = 0.0f;
+            k.box.colour = g_fe_4A33A0;
+            k.text.m_20 = g_feFade.colour;
+            k.text.m_30 = 0.5f;
+            k.text.m_34 = 0.5f;
+            *(float *)&k.text.m_40 = 25.0f;
+            k.text.m_44 = (int)g_fontSmall;
+            k.text.m_4c = 0;
+            k.text.m_text = (const char *)Raw<UTF16 *>(0x30DC + i * 4);
+            if (c == 1) {
+                if (r == 0) {
+                    *(float *)&k.text.m_40 = 29.0f;
+                    k.text.m_30 = 0.0f;
+                    k.text.m_34 = 0.5f;
+                    k.box.size.x = 516.0f;
+                    k.box.size.y = 29.0f;
+                    k.fixedSize = true;
+                    k.offset.x = 5.0f;
+                    k.offset.y = -1.0f;
+                    k.text.m_text = (const char *)Raw<UTF16 *>(0x30D8);
+                } else {
+                    k.box.size.x = 76.0f;
+                    k.box.size.y = 29.0f;
+                }
+            } else if (r == 4 && c == 2) {
+                k.box.size.x = 194.0f;
+                k.box.size.y = 29.0f;
+                k.fixedSize = true;
+            } else if (r == 4 && c == 8) {
+                k.box.size.x = 128.0f;
+                k.box.size.y = 29.0f;
+                k.fixedSize = true;
+            } else if (r == 3 && c == 9) {
+                k.box.size.x = 95.0f;
+                k.box.size.y = 29.0f;
+                k.fixedSize = true;
+            } else {
+                k.box.size.x = 29.0f;
+                k.box.size.y = 29.0f;
+            }
+        }
+    }
+    const unsigned short **s = g_textBank->strings;
+    KeyCell(this, 16).text.m_text = (const char *)s[0x9D0 / 4];    // Shift
+    KeyCell(this, 31).text.m_text = (const char *)s[0x9D4 / 4];    // Caps Lock
+    KeyCell(this, 46).text.m_text = (const char *)s[0x9E0 / 4];    // Symbols
+    KeyCell(this, 61).text.m_text = (const char *)s[0x9DC / 4];    // Accents
+    KeyCell(this, 54).text.m_text = (const char *)s[0x9F0 / 4];    // Backspace
+    KeyCell(this, 62).text.m_text = (const char *)s[0x9EC / 4];    // Space
+    KeyCell(this, 68).text.m_text = (const char *)s[0x9F4 / 4];    // Done
+}
+#endif // B3_MVP

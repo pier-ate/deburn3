@@ -1218,3 +1218,55 @@ void Profile_1C1D0(SProfileRecord *record)
     *(int *)(p + 0x37C) = 0;
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+#include "core/textbank.h"
+
+// The bounded copy the game inlines three times below: at most n characters, the terminator
+// written at dst[n] when the source is longer.
+static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned short *src, int n)
+{
+    unsigned short *end = dst + n;
+    *dst = *src;
+    while (dst < end) {
+        if (*src == 0)
+            return;
+        src++;
+        dst++;
+        *dst = *src;
+    }
+    *end = 0;
+}
+
+// FUNCTION: 0x0001af70 (NONMATCHING MVP draft from the disassembly (mvploop9))
+// Resets a profile record (record=EDX) to a new profile: the default name (text 0xC8, "BURNOUT")
+// and the two other default strings (texts 0x1A4 / 0x1A5), all counters and best times cleared,
+// the id tables set to -1 and the record marked empty (+0x49B) and +0x49A set.
+void Profile_1AF70(SProfileRecord *record)
+{
+    char *r = (char *)record;
+    *(float *)(r + 4) = 0.0f;
+    ProfileCopyName((unsigned short *)(r + 0x08), g_textBank->strings[0xC8], 8);
+    ProfileCopyName((unsigned short *)(r + 0x1A), g_textBank->strings[0x1A4], 8);
+    ProfileCopyName((unsigned short *)(r + 0x2C), g_textBank->strings[0x1A5], 8);
+    *(int *)(r + 0x40) = 0;
+    *(int *)(r + 0x44) = 0;
+    memset(r + 0x48, 0, 0x43 * 4);
+    memset(r + 0x154, 0, 0x20C - 0x154);
+    for (int i = 0; i < 0x24; i++) {
+        ((float *)(r + 0x20C))[i] = 0.0f;
+        ((float *)(r + 0x2A0))[i] = 0.0f;
+    }
+    *(int *)(r + 0x29C) = 0;
+    memset(r + 0x330, 0, 0x380 - 0x330);
+    memset(r + 0x386, 0xFF, 0x12 * 4 + 1);
+    memset(r + 0x3CF, 0xFF, 0x19 * 4);
+    memset(r + 0x433, 0, 0x451 - 0x433);
+    memset(r + 0x451, 0, 0x10 * 4 + 3);
+    r[0x384] = 0;
+    *(int *)(r + 0x380) = -1;
+    r[0x49B] = 1;
+    memset(r + 0x494, 0xFF, 6);
+    r[0x49A] = 1;
+}
+#endif // B3_MVP

@@ -30,10 +30,10 @@ bool C_vt_003ABE4C::Activate()
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
     g_widgetMgr.m_w0000.Open(0);
-    // g_options.pad3F is a flag (SGameOptions::pad3F, MERGE ITEM: name it flag3F).
+    // g_options.autosave is a flag (SGameOptions::autosave).
     const unsigned short *const *strings = g_textBank->strings;
     const unsigned short *text;
-    if (g_options.pad3F)
+    if (g_options.autosave)
         text = strings[0x19C];
     else
         text = strings[0x193];
@@ -51,7 +51,7 @@ bool C_vt_003ABE4C::Activate()
 void C_vt_003ABE4C::Func_709E0()
 {
     *(float *)((char *)this + 8) = 0.0f;
-    if (g_options.pad3F) {
+    if (g_options.autosave) {
         *(int *)((char *)this + 4) = 2;
         if (g_widgetMgr.m_w68F0.m_active)
             g_widgetMgr.m_w68F0.Release();
