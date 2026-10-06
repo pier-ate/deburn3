@@ -14,8 +14,21 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "core/conv.h"
 #include "frontend/screens_026.h"      // Func_C8A60
+#include "cg1/twod.h"
+#include "game/racers.h"
+#include "net/netsession_min.h"
+#include "cg1/wstring.h"
+#include "cg1/unicode.h"
+#include "hud/timerwidget.h"
+#include "hud/hudwidget.h"
+#include "frontend/feheap.h"
+#include "core/textbank.h"
+#include "render/matrix2d.h"
+#include "core/maths.h"
 #include <float.h>
 
+extern UTF16 *g_feTextHeap;             // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
+extern bool   g_fe_5A3759;              // 0x005A3759 (app/racetask.h)
 extern float g_fe_570710;               // 0x00570710
 extern float g_fe_5707f4;               // 0x005707f4
 extern float g_fe_570774;               // 0x00570774
@@ -53,6 +66,35 @@ void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const C
     this->size = *size;
     this->colour = *colour;
     draw = FeArrowDraw;
+}
+
+// FUNCTION: 0x000c7cf0 (NONMATCHING same maths and calls as DrawFeIconSprite 0xF9410; ours hoists the zero into XMM4 (game re-xors xmm0), frame 0x38 vs 0x40 (game keeps the half temp and an extra cos slot), uv stores scheduled after the corner/matrix stores; tried: texture read late, m.t zero-then-fields, half assignment forms, no named neg, uvs as CVec2 stores)
+// Draw callback of the arrow sprite: the textured quad (ctx = the sprite's invSize slot: texture, angle in
+// degrees), rotated about its centre.
+void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
+{
+    CVec2 half = spr->size * 0.5f;
+    float angle = ((float *)ctx)[1] * DEG_TO_RAD;
+    float s = Sin(angle);
+    float co = Cos(angle);
+    CMatrix2D m;
+    m.x = CVec2(co, -s);
+    m.y = CVec2(s, co);
+    m.t = CVec2(spr->pos.x + half.x, spr->pos.y + half.y);
+    CVec2 neg = CVec2(0.0f - half.x, 0.0f - half.y);
+    g_2dCorners[0] = CVec2(neg.x, half.y);
+    g_2dCorners[1] = neg;
+    g_2dCorners[2] = half;
+    g_2dCorners[3] = CVec2(half.x, neg.y);
+    g_2dCorners[4].x = 0.0f; g_2dCorners[4].y = 1.0f;
+    g_2dCorners[5].x = 0.0f; g_2dCorners[5].y = 0.0f;
+    g_2dCorners[6].x = 1.0f; g_2dCorners[6].y = 1.0f;
+    g_2dCorners[7].x = 1.0f; g_2dCorners[7].y = 0.0f;
+    TransformPoints(g_2dCorners, g_2dCorners, 4, m);
+    CTexture *texture = ((CTexture **)ctx)[0];
+    Set2DTexture(texture);
+    CVec2 origin(0.0f, 0.0f);
+    Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, 4, &g_2dCorners[4]);
 }
 
 // FUNCTION: 0x000c7f10 (NONMATCHING convention now right (this=EAX, pivot=ECX, anchor=EDX, caller-pop; esc19: the driver stand-in caller no longer holds CVec2 locals, R11); left: the game divides 1/570704 first (xmm2/xmm3) and uses temp slots esp+8/+0xc, ours divides x first into esp+0x10/+0x14; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp)
@@ -183,6 +225,63 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
 {
     CVec2 p(x, y);
     n->size = p;
+}
+
+// FUNCTION: 0x000c8cd0 (NONMATCHING first diff: game keeps the heap pointer in ESI (ours EBX) and passes WStrFormat's name as the immediate 0x73bb54 with a dead [ebp-0x18] store (a name local the call can alias), text selection / frame (0xd8 locals) not yet reproduced; structure (style 0/1 racer / online player name, WStrCpy out of line, inline copy, FormatTitleText, Alloc, SetPromptText) written from the disassembly; tried: 1 build only (budget))
+// Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
+// formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
+void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
+{
+    CONV_STACK(w);
+    UTF16 *heapText = g_feTextHeap;
+    g_feTextHeap = heapText + 0x40;
+    UTF16 buf[0x40];
+    UTF16 name[30];
+    if (g_fe_5A3759) {
+        if (style == 0) {
+            name[0] = 0;
+            const UTF16 *racerName = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+            WStrFormat(buf, g_textBank->strings[752], racerName ? racerName : name, 0, 0, 0);
+        } else if (style == 1) {
+            int id = -1;
+            for (int i = 0; i < g_netSession.m_numPlayers; i++)
+                if (g_netSession.m_players[i])
+                    id = g_netSession.m_players[i]->id;
+            SNetSlot *slot = 0;
+            for (int i = 0; i < g_netSession.m_numSlots; i++) {
+                if (g_netSession.m_slots[i].id == id) {
+                    slot = &g_netSession.m_slots[i];
+                    break;
+                }
+            }
+            const UTF16 *fmt = g_textBank->strings[752];
+            const UTF16 *playerName = 0;
+            Utf8ToUnicode((const char *)&slot->m_04, name, 30);
+            WStrFormat(buf, fmt, playerName ? playerName : name, 0, 0, 0);
+        } else {
+            WStrCpy(buf, g_textBank->strings[2569]);
+        }
+    } else if (style < 2) {
+        name[0] = 0;
+        const UTF16 *racerName = (const UTF16 *)((char *)&g_raceState.racerPool[style] + 0x1984);
+        WStrFormat(buf, g_textBank->strings[752], racerName ? racerName : name, 0, 0, 0);
+    } else {
+        const UTF16 *src = g_textBank->strings[2569];
+        UTF16 *dst = buf;
+        *dst = *src;
+        while (*src) {
+            src++;
+            dst++;
+            *dst = *src;
+        }
+    }
+    FormatTitleText(heapText, buf, 0x40, true);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(30.0f, g_fe_570758);
+    w->m_14 = spr;
+    ((CHudSprite *)spr)->SetPromptText(g_font, heapText, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
+                                        44.0f, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000c97f0

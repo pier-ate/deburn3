@@ -13,6 +13,104 @@
 #include "track/series.h"
 #include "vehicle/netsnapshot.h"
 #include "render/graphicsmgr.h"
+#include "frontend/vehiclepick.h"
+#include "frontend/randomunlock.h"
+#include "frontend/menuflow.h"
+extern bool  g_fe_463C64;               // 0x00463C64
+
+extern CgsID g_tourTracks[];            // 0x00463BE0 the vehicle picked for each round
+extern int   g_fe_463B14;               // 0x00463B14
+extern int   g_fe_463B18;               // 0x00463B18 the number of rounds
+extern int   g_fe_463B2C[];             // 0x00463B2C
+extern bool  g_fe_463C63;               // 0x00463C63
+
+// The tour setup screen C_vt_003AC0E0 (g_screenMgr+0xB40, 0x559ED0): the first fields (placeholder view).
+struct CTourSetupView
+{
+    void *vtbl;                         // +0x00
+    int   m_04;                         // +0x04
+    int   m_08;                         // +0x08
+    unsigned char m_0c;                 // +0x0C
+    unsigned char m_0d;                 // +0x0D the number of rounds
+    bool  m_random;                     // +0x0E the vehicles are drawn at random
+};
+
+// Shows the car-select screen for round `index`.
+static __forceinline void ShowTourRound(int index)
+{
+    const unsigned *id = (const unsigned *)&g_tourTracks[index];
+    g_screenMgr.m_s3304.Start(false, index, id[0], id[1]);
+}
+
+// FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z (NONMATCHING this=ESI/zero=EBX and the code shape match through case 3; left: GetPickedVehicle stand-in takes the picker in ECX not EAX, the bookkeeping block loads m_08/m_0c/m_0d in a different order (game loads all three first, m_08 into EDI), and the fill loop becomes rep stosd (the game reloads g_fe_463B14 each iteration: those globals are one aggregate there); tried: named copies of the three fields, extern-array alias in the harness, real/noinline GetPickedVehicle body)
+// The tour vehicle-pick state: the setup page's accept moves on to picking one vehicle per round (message 5:
+// accept / back), message 3 steps back a round.
+void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
+{
+    CTourSetupView *setup = (CTourSetupView *)&g_screenMgr.m_s0B40;
+    switch (msg) {
+    case 3:
+        if (c == 3 && !setup->m_random) {
+            m_index--;
+            ShowTourRound(m_index);
+            return;
+        }
+        g_screenMgr.m_s0B40.Activate();
+        m_picking = false;
+        break;
+    case 5:
+        switch (b) {
+        case 0:
+        case 1: {
+            if (m_picking) {
+                g_tourTracks[m_index] = GetPickedVehicle((SVehiclePick *)&g_screenMgr.m_s3304);
+                m_index++;
+                if (m_index < g_fe_463B18) {
+                    ShowTourRound(m_index);
+                    return;
+                }
+                g_menuFlow.SetState(kState_120, 0);
+                return;
+            }
+            int mode = setup->m_08;
+            int cars = setup->m_0c;
+            int rounds = setup->m_0d;
+            g_fe_463C63 = mode == 0;
+            g_fe_463C64 = setup->m_04 != 0;
+            g_fe_463B14 = cars;
+            g_fe_463B18 = rounds;
+            for (int i = 0; i < g_fe_463B14; i++)
+                g_fe_463B2C[i] = 9;
+            if (setup->m_random) {
+                for (int i = 0; i < g_fe_463B18; i++)
+                    g_tourTracks[i] = PickRandomUnlocked();
+                g_menuFlow.SetState(kState_120, 0);
+                return;
+            }
+            for (int i = 0; i < g_fe_463B18; i++)
+                g_tourTracks[m_index] = 0;
+            g_screenMgr.m_s3304.Start(false, 0, 0, 0);
+            m_picking = true;
+            m_index = 0;
+            break;
+        }
+        case 3:
+            if (m_picking) {
+                if (m_index == 0) {
+                    g_screenMgr.m_s0B40.Activate();
+                    m_picking = false;
+                    break;
+                }
+                m_index--;
+                ShowTourRound(m_index);
+                return;
+            }
+            g_menuFlow.SetState(kState_100, 0);
+            return;
+        }
+        break;
+    }
+}
 
 // FUNCTION: 0x0006b5b0 (NONMATCHING only the call to CSeries::LoadStage 0x2D5B0 differs: the stand-in gets this in ECX, the original EDX (`mov edx,0x4d5210`); every other instruction matches; tried: stand-in shift-count ECX busy x3, ECX loaded first, stage-first orders)
 // The front-end state shown while the race screens are up: ENTER opens the pause screen

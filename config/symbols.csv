@@ -4827,3 +4827,6 @@ address,name,kind,convention,confidence,source,notes
 0x00571BD4,g_fe_571BD4,data,float,low,p348_fron,Select panel y (no-scroll case)
 0x000A52F0,OnlineTermsShow,func,stdcall screen+3 stack ret 0x10,likely,p346_fron,sets up the terms-of-service screen at g_screenMgr+0x6C3C; callers 0x6E0C0 0x6E4C0
 0x000A5AA0,COnlineScreen3AC0C0::PollTermsText,func,this=eax,likely,p346_fron,state 10 poll of the terms screen (not decompiled)
+0x00463BE0,g_tourTracks,data,CgsID[],low,p347_fron,vehicle picked per tour round (indexed by C_vt_003AC16C m_index); 8-byte entries
+0x0006B380,C_vt_003AC16C::OnMessage,func,thiscall,low,p347_fron,tour vehicle-pick state (NONMATCHING)
+0x000AB520,C_vt_003AC0B8::Slot0,func,thiscall,low,p347_fron,per-frame input of the game-filter screen (NONMATCHING)

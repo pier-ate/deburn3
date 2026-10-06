@@ -13,16 +13,20 @@
 #include "../screens/p23_standins.h"
 #include "core/textbank.h"
 
+#include "frontend/online/screens_C_vt_003ABF34.h"
+COnlinePlayerInput g_onlinePlayers[8];  // 0x004AE724
 float g_fe_572104[16];
 void *volatile g_0B8Escape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer,
-                                 &g_feFlag_55927D, &g_textBank, g_fe_572104 };
+                                 &g_feFlag_55927D, &g_textBank, g_fe_572104, g_onlinePlayers };
 
-void C_vt_003AC0B8::Slot0() {}
 void C_vt_003AC0B8::Slot1() {}
+C_vt_003AC0B8 g_screen0B8;               // keeps the vtable (and Slot0) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry(const SLobbyFilter *filter)
 {
     ALIGN_PROVIDER();                           // the caller (0x6F0E0) has an `and esp,-8` frame
     g_screenMgr.m_sAEA0.Func_AB320(filter);     // 0x6F1D5 (push filter; push 0x564230)
     g_screenMgr.m_sAEA0.Func_AB750();           // 0xAB73A: this=EBX
+    CScreen *s = &g_screen0B8;
+    s->Slot0();                                 // virtual slot 0
 }

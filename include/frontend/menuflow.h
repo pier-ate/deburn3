@@ -82,9 +82,12 @@ class C_vt_003AC16C : public CState       // +0x158, size <= 0x20
 {
 public:
     void OnMessage(int msg, int a, int b, int c);
+    unsigned char m_index;              // +0x18 the round of the tour being picked
+    bool          m_picking;            // +0x19 false: the setup page, true: picking the round's vehicles
 private:
-    char m_data[0x8];
+    char m_data[0x6];
 };
+typedef char CheckSize_C_vt_003AC16C[sizeof(C_vt_003AC16C) == 0x20 ? 1 : -1];
 
 class C_vt_003AC150 : public CState       // +0x178, size <= 0x30
 {

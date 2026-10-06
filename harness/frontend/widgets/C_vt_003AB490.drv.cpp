@@ -23,7 +23,26 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture46468C[4];
 void *volatile g_esc490[] = { g_feCameraTarget, &g_feTextColour, &g_feTextColour2, &g_sfx, g_feTexture46468C,
                               &g_font };
-void FeArrowDraw(CFeSpriteDef *spr, void *ctx) { g_feSink[5] = (int)spr; }
+C2DTexture *g_2dTexture;
+unsigned int g_2dBatchCount;
+C2DTexture *g_2dBoundTexture;
+CVec2 g_2dCorners[508], g_2dUVs[508];
+void Flush2D() { g_feClob(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
+void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
+// 0x1C7710: pts=EAX, colour=ECX, origin/count/uvs on the stack.
+static void *volatile g_esc2;
+void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc2 = (void *)pts;
+    g_esc2 = (void *)colour;
+    g_feClob();
+    g_esc2 = (void *)origin;
+    g_esc2 = (void *)uvs;
+    g_esc2 = (void *)count;
+}
 void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx) { g_feSink[6] = (int)spr; }
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
@@ -80,15 +99,21 @@ void __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
     g_feSink[2] = style + (int)w;
 }
 
-// 0xC8CD0 (style=EAX, w on the stack, ret 4; 8-aligned frame).
-void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
-{
-    CONV_STACK(w);
-    ALIGN_NEED();
-    g_feSink[3] = style;
-    g_feClob();
-    g_feSink[3] += (int)w;
-}
+
+// FeTitleApplyStyle (0xC8CD0) callees and globals.
+#include "core/textbank.h"
+#include "net/netsession_min.h"
+#include "game/racers.h"
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x5A920
+void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);                     // 0xC8CD0
+CTextBank *g_textBank;
+extern "C" char g_netSessionStorage[0x31000];   // no vtable of CLobbyClient wanted
+char g_netSessionStorage[0x31000];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+CRaceState g_raceState;
+UTF16 *g_feTextHeap;
+bool g_fe_5A3759;
+void *volatile g_escApply[] = { &g_textBank, &g_netSession, &g_raceState, &g_feTextHeap, &g_fe_5A3759 };
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -98,4 +123,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_widget.SetText(g_feSink[4], (const unsigned short *)g_feSink[5]);
     g_widget.SetArrow(g_feSink[7], (short)g_feSink[8]);
     Func_C8A60(g_feSink[9], &g_widget);
+    FeTitleApplyStyle(&g_widget, g_feSink[10]);
 }

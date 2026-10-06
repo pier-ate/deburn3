@@ -11,6 +11,10 @@
 #include "render/graphicsmgr.h"
 #include "common/conv.h"
 #include "w4a_align.h"
+#include "frontend/vehiclepick.h"
+#include "frontend/randomunlock.h"
+#include "frontend/menuflow.h"
+#include "assets/vehicledb.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -92,11 +96,77 @@ struct CTaskImpl : CTask
 CTaskImpl g_taskKeep;
 void *volatile g_keep = &g_taskKeep;
 
+
+// Tour pick (0x6B380) stand-ins and globals.
+CgsID g_tourTracks[8];
+bool g_fe_463C63, g_fe_463C64;
+int g_fe_463B14, g_fe_463B18;
+// An extern array the compiler never sees defined, so a store through it may alias the other tour globals (the
+// game keeps reloading g_fe_463B14 inside the fill loop).
+extern "C" int g_tourFillStorage[16];
+int g_tourFillStorage[16];
+#pragma comment(linker, "/alternatename:?g_fe_463B2C@@3PAHA=_g_tourFillStorage")
+void *volatile g_escTour[] = { g_tourTracks, &g_fe_463C63, &g_fe_463C64, &g_fe_463B14, &g_fe_463B18 };
+// 0x73CE0: this=ECX (copied to EDI), flag=AL, three stack args (ret 0xC).
+void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_sink[0] = flag;
+    int t = (int)this + g_sink[6];
+    W4A_NEEDS_ALIGNED();
+    int i = g_sink[7] + a + b + c;
+    int j = g_sink[8];
+    g_clob();
+    g_sink[2] = i;
+    g_sink[3] = j;
+    g_sink[9] = t;
+    g_clob();
+    g_sink[4] = i;
+    g_sink[10] = j;
+    g_sink[11] = t;
+}
+// 0x74640 (picker=EAX, CgsID in EDX:EAX). Ours takes the picker in ECX (tried: real body, noinline real body).
+static volatile CgsID g_sinkId;
+CgsID GetPickedVehicle(const SVehiclePick *picker)
+{
+    int index = picker->m_index;
+    W4A_NEEDS_ALIGNED();
+    g_sinkId = index;
+    g_clob();
+    return g_sinkId;
+}
+// 0x8D630: no arguments, u64 in EDX:EAX.
+CgsID PickRandomUnlocked()
+{
+    g_clob();
+    return g_sinkId;
+}
+// 0x85700: this=EBX.
+static int g_actArr[8];
+static int g_actN;
+bool C_vt_003AC0E0::Activate()
+{
+    g_clob();
+    int *p = g_actArr;
+    for (int n = g_actN; n; n--, p++) {
+        g_clob();
+        *p = n;
+    }
+    g_sink[13] = (int)this;
+    g_sink[14] += (int)this;
+    return true;
+}
+C_vt_003AC16C g_state158;
+
 C_vt_003AC118 g_state090;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {
     CState *s = &g_state090;
     s->OnMessage(msg, 0, b, c);
+    CState *t = &g_state158;
+    t->OnMessage(msg, 0, b, c);
 }
 #include "flow_013.state.cpp"

@@ -8,6 +8,7 @@
 #include "frontend/menudesc.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
@@ -82,6 +83,50 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, view->m_04, g_fe_572104[type]);
     return true;
+}
+
+// FUNCTION: 0x000ab520 ?Slot0@C_vt_003AC0B8@@UAEXXZ (NONMATCHING convention (this=ECX) and branch order right; ours tail-merges the Back / Pressed10 / Accept stores and the Play calls into shared blocks (game keeps each block's stores whole, loads the cue flag before them and shares only the Play call), different layout; tried: OnlineScreenBack helper, else-if chain, filter local)
+// Per-frame input of the screen once it is fully shown (phase 5): back / the home button leave, accept
+// writes the three rows back into the filter, up / down move the selected row, left / right change it.
+void C_vt_003AC0B8::Slot0()
+{
+    CScreenView0B8 *view = (CScreenView0B8 *)this;
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_race.input.MenuPressed10(0)) {
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        SLobbyFilter *filter = (SLobbyFilter *)view->m_filter;
+        filter->kind = kRowValues2[view->m_04];
+        ((SLobbyFilter *)view->m_filter)->a = (short)view->m_08;
+        ((SLobbyFilter *)view->m_filter)->b = (short)view->m_0c;
+        g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+        return;
+    }
+    if (g_race.input.MenuUp(0) && ((CFeListPos *)&view->m_header)->Prev())
+        return;
+    if (g_race.input.MenuDown(0) && ((CFeListPos *)&view->m_header)->Next())
+        return;
+    Func_AB750();
 }
 
 // FUNCTION: 0x000ab750 ?Func_AB750@C_vt_003AC0B8@@QAEXXZ (NONMATCHING identical body; the game pushes EBP lazily after the switch and pops it right after `cmp esi,ebp` (the default path skips it), ours pushes it with ESI/EDI at entry; tried: if-chain instead of switch, old read in each case, now read inside the branch)
