@@ -459,5 +459,5 @@ extern "C" __declspec(dllexport) void HarnessEntry30(CSlotContact *c)
     c->Func_114F30(&g_p406A, &g_p406B);
 }
 
-// ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): body disabled in src (NONMATCHING, regresses 0x112170);
-// the entry and stand-ins are in build/agent_p406_vehi/surfaces.p406.cpp.disabled and surfaces.p406.entry.txt.
+// ---- p406_veh: 0x111CD0 (caller 0x110DF4: lea edi,[table+0xE6C90]; push table; mov eax,edi): entry and stand-ins in
+// surfaces.p406.cpp (re-enabled esc44).

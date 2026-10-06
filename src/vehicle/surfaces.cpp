@@ -1763,10 +1763,17 @@ struct CSessionRulesOwner { char pad[0x1B8]; CSessionRules *m_rules; };     // +
 
 // Classifies a contact between two entity slots (cars, crashed cars, walls), runs the handler for that pair
 // and, for two plain cars with locked parts, spawns the debris for both and tells the breaker scorer.
-// Calls to out-of-line helpers need inline_depth(0), as in the game.
-#pragma inline_depth(0)
-// FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING body kept under #if 0: enabling it makes CCarView::Func_112170 (0x112170, MATCH) differ, its player param leaves EBX because the CVec4 `dir` local in this frame limits the callees below it (R11); the game has no such limit; also the game keeps sa/sb types in DL/CL and the slots in EDI/EBX, ours caches the type bytes in BL and spills sa; the shape, this=EAX->ESI copy and tail calls otherwise follow the game; tried: ta/tb locals vs direct reads, Func_10E690 stand-in with ESI rng; stand-ins are in build/agent_p406_vehi/surfaces.p406.cpp.disabled)
-#if 0
+// The game calls Normalise (0x11640) and the negation (0x11570) out of line; they are called through member pointers so
+// they stay out of line under inline_depth(1). The depth is 1, not 0, so that CarHit112170 is inlined: a direct call to
+// 0x112170 from this body (which holds the CVec4 `dir`) re-homes 0x112170's EBX `player` on the stack under LTCG, a call
+// from a forceinline wrapper with no aligned object does not (esc44; the game passes it in EBX).
+static __forceinline void CarHit112170(CCarView *car, bool replay, CCarDamageView *dmg, char *player)
+{
+    car->Func_112170(replay, dmg, player);
+}
+
+#pragma inline_depth(1)
+// FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING re-enabled esc44; the shape, this=EAX->ESI copy and tail calls follow the game; differs: the game keeps the sa/sb type bytes in DL/CL and the slots in EDI/EBX, ours caches a type byte in BL and spills sa, so the register homes and frame offsets shift; tried (p406): ta/tb locals vs direct reads)
 void CSlotContact::Func_111CD0(void *world)
 {
     CONV_STACK(world);
@@ -1832,7 +1839,7 @@ void CSlotContact::Func_111CD0(void *world)
     bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
-    dir.Normalise();
+    (dir.*(&CVec4::Normalise))();
     float heat, fA, fB;
     int cval;
     CgsID owner;
@@ -1844,9 +1851,9 @@ void CSlotContact::Func_111CD0(void *world)
         owner = g_trafficCarIds[*((unsigned char *)carA + 0x242A)];
         cval = *(int *)((char *)carA + 0x2420);
         if (CrashKindIsLow((const unsigned char *)b))
-            carA->Func_112170(replay, dmgA, (char *)b->obj);
+            CarHit112170(carA, replay, dmgA, (char *)b->obj);
         else
-            carA->Func_112170(replay, dmgA, 0);
+            CarHit112170(carA, replay, dmgA, 0);
     } else {
         owner = *(CgsID *)(*(char **)((char *)carA + 0x13F4) + 0x1970);
         cval = 1;
@@ -1867,16 +1874,16 @@ void CSlotContact::Func_111CD0(void *world)
         owner = g_trafficCarIds[*((unsigned char *)carB + 0x242A)];
         cval = *(int *)((char *)carB + 0x2420);
         if (CrashKindIsLow((const unsigned char *)a))
-            carB->Func_112170(replay, dmgB, (char *)a->obj);
+            CarHit112170(carB, replay, dmgB, (char *)a->obj);
         else
-            carB->Func_112170(replay, dmgB, 0);
+            CarHit112170(carB, replay, dmgB, 0);
     } else {
         owner = *(CgsID *)(*(char **)((char *)carB + 0x13F4) + 0x1970);
         cval = 1;
     }
     if (scoreHeat)
         heat = *(float *)((char *)dmgB + 0x370);
-    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, defB, owner, b->type, 0, &point, &(-dir), depth, 0);
+    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, defB, owner, b->type, 0, &point, &(dir.*(&CVec4::operator-))(), depth, 0);
     if (scoreHeat) {
         fB = *(float *)((char *)dmgB + 0x370) - heat;
         if (fB < 0.0f)
@@ -1885,5 +1892,4 @@ void CSlotContact::Func_111CD0(void *world)
     g_breakerState.Func_17DD20((char *)carA, fA, fB, (char *)carB);
     Func_10E690((CRandom *)g_64ACE8, (SCrashHit *)this);
 }
-#endif
 #pragma inline_depth()

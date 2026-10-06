@@ -455,7 +455,6 @@ extern "C" __declspec(dllexport) void HarnessEntryAfter(unsigned short node, CAI
     AILaneAfter(node, v, at, unk, out);
 }
 
-#if 0   // parked with CB3AIDriver::Update (src/ai/ai_016.cpp)
 // p310_ai: callees of CB3AIDriver::Update 0x171A10 (called from 0x170943 with this=EAX).
 // 0x16AAC0 CAIPlanner::UpdateSteering: this and keep on the stack, ret 8 (0x171a26: push 0; push esi).
 void CAIPlanner::UpdateSteering(bool keep)
@@ -472,18 +471,12 @@ void CB3AIDriver::CalculateSteerAngle()
     m_9d0 = m_9d4;
     m_9d4 = 1.0f;
 }
-// 0x1724F0: this=EAX.
-void CB3AIDriver::CalculateDesiredSpeed()
-{
-    g_s = (int)this;
-    g_fp();
-}
+// 0x1724F0 CalculateDesiredSpeed: the real body (src).
 extern "C" __declspec(dllexport) void HarnessEntryUpdate(CB3AIDriver *d)
 {
     d->Update();
 }
 
-#endif
 // 0x194380 LapDistance: the real body (src/score/score.cpp), so callers see its clobbers.
 float CRaceProgress::LapDistance()
 {

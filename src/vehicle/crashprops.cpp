@@ -514,9 +514,15 @@ static __forceinline bool CrashRand(CRandom *rng, float below)
     return (float)(unsigned)rng->a * g_breakerRandScale < below;
 }
 
-// Disabled at integration (p313): compiling it regresses the 0x10EC10 MATCH in this harness (see note below).
-#if 0
-// DISABLED-FUNCTION: 0x0010e690 (NONMATCHING first draft from the disassembly + pseudo-C, ~1 compare run: structure and callees written, x87/SSE scheduling, the four inlined RNG steps and the car/hit register homes not compared; the in-TU caller makes the harness build 0x10EC10's `this` (EBX) arrive on the stack, which regresses the 0x10EC10 MATCH in this harness only (R7d; a noinline helper around the call did not restore it); tried: noinline call helper)
+// The game's 0x10E690 holds CVec4 temporaries and still passes 0x10EC10's `this` in EBX. A direct call from a body
+// with any 16-aligned value (even an __m128 expression) re-homes that EBX on the stack under LTCG; a call made from a
+// forceinline wrapper with no aligned object of its own does not (esc44: the pre-inlining direct caller decides).
+static __forceinline void CrashStartPart(SCrashCarView *dyn, const CVec4 *vel, CRandom *rng, float limit)
+{
+    ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)vel, (int)rng, limit, false);
+}
+
+// FUNCTION: 0x0010e690 (NONMATCHING first draft, re-enabled esc44: structure, callees and convention (rng=ESI, hit on the stack) right; differs: the two state flags are stored per arm (game: a byte store in each compare arm), register homes of hit/carA/carB and the x87/SSE scheduling of the score; tried: nothing beyond the esc44 convention fix)
 void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
 {
     char sa = hit->m_a->m_state;
@@ -580,7 +586,7 @@ void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
         if (g_race.IsShowingReplay())
             score *= 8.0f;
         if (rng->Float() < score) {
-            ((SCrashCar *)dyn)->Func_10EC10((const CPartVec3 *)&rel.z, (int)rng, rel.x, false);
+            CrashStartPart(dyn, &hi, rng, rel.z);
             if (!g_race.IsShowingReplay())
                 return;
             if (g_fe_5A3759)
@@ -598,7 +604,6 @@ tail:
             SetPartTarget(&hit->m_pos, (CVehicle *)oth);
     }
 }
-#endif
 
 // FUNCTION: 0x0010ec10
 void SCrashCar::Func_10EC10(const CPartVec3 *vel, int unused, float limit, bool noNet)

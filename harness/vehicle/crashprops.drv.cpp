@@ -147,7 +147,7 @@ extern "C" __declspec(dllexport) void HarnessEntry6()
 static SCrashHit *volatile g_crashHit;
 extern "C" __declspec(dllexport) void HarnessEntry7()
 {
-    // Func_10E690((CRandom *)g_netSessionStorage, g_crashHit);   // body disabled in src (p313)
+    Func_10E690((CRandom *)g_netSessionStorage, g_crashHit);
 }
 
 // ---- p349_vehi: 0x10C5F0 (caller 0x1AA33C: push &world->m_3c2e8, test al) ----

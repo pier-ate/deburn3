@@ -1869,20 +1869,29 @@ CVec4 CPartFxEnd::PartAnchor(bool wide, unsigned char fromModel)
 
 struct SPartBox { CVec4 lo, hi; };      // +0x00, +0x10 corners; 0x20 bytes each, at source +0xEA0
 
-#if 0   // p357_phys: DISABLED, compiling it (its calls to 0x12A8B0 etc.) drifted the matched 0x12AC70/0x12ACC0/0x12AD10 in this TU's harness
 // ---- p357_phys: 0x12BEB0 ----
 struct SPartSndSrc { char pad00[0xD]; signed char count; char pad0E[0xBB0 - 0xE]; SPartSlot pts[7]; };   // owner->m_40
 struct SPartSndPose { char pad00[0x30]; SPartSlot slot[7]; char pad1F0[0x4B2 - 0x1F0]; unsigned char state[16]; char pad4C2[0xF78 - 0x4C2]; float f78[6]; float f90[12]; float fc0[8]; };
 
-// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING body, flow, x87 rng compare and call set-ups match instruction for instruction except (1) every Func_14ECB0/14D5F0-adjacent call passes pos on the stack (push) in our build where the game has it in EBX direct (alignment-chain effect on the stand-in, R7d; the harness helper CallSnd is a plain noinline helper), (2) the game loads this into EAX after storing the first float arg (mov eax,esi between mulss and the store) and keeps the idx in EDI with the pose reloaded, ours cached differently in the s1 in {4,5} block (a/b products swapped: game computes a*(1-w) first into [esp+0x18] and b into [esp+0x2c]); tried: pose reload per use, bw/b1 hoisted before the call, CallSnd noinline helper; not tried: ALIGN_NEED on the 14ECB0 stand-in, a2/b2 named in game order)
+// The boxes are plain 4-aligned slots and the moved-test CVec4 lives in this forceinline helper (calls nothing): with a
+// CDebugBox / CVec4 object in 0x12BEB0's own body, LTCG re-homes 0x14ECB0's EBX pos on the stack for the matched
+// 0x12AC70/0x12ACC0/0x12AD10 (esc43 rule 2, esc44).
+static __forceinline bool PartMoved(const CVec4 *a, const CVec4 *b)
+{
+    CVec4 d;
+    d.v = _mm_sub_ps(a->v, b->v);
+    return d.Length() > 0.5f;
+}
+
+// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING re-enabled esc44: frame, call set-ups and Func_14ECB0's pos=EBX now as in the game; differs: the game computes a*(1-w)/b*(1-w) and the s1 in {0,1} block products in another order (a first into [esp+0x18]), keeps idx in EDI with the pose reloaded (ours caches it), so branch offsets shift; tried: pose reload per use, bw/b1 hoisted before the call; not tried: a2/b2 named in game order)
 // Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
 // the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
 void CPartDyn::Func_12BEB0(float a, float b)
 {
     CPartFx *fx = (CPartFx *)this;
-    CDebugBox box0, box1;
-    ((CPhysicsDebug *)this)->GetBox(m_184, &box0);
-    ((CPhysicsDebug *)this)->GetBox(m_185, &box1);
+    struct { float f[8]; } box0, box1;  // CDebugBox layout, plain alignment (esc44)
+    ((CPhysicsDebug *)this)->GetBox(m_184, (CDebugBox *)&box0);
+    ((CPhysicsDebug *)this)->GetBox(m_185, (CDebugBox *)&box1);
     if (m_184 == 0 || m_184 == 1) {
         float bw = b * m_178;
         fx->Func_12A8B0(2, m_184, 0, 1, a * m_178);
@@ -1912,9 +1921,7 @@ void CPartDyn::Func_12BEB0(float a, float b)
         SPartSndPose *pose = (SPartSndPose *)m_pose;
         if (pose->f78[i] < 1.0f) {
             SPartSndSrc *src = (SPartSndSrc *)((SPartOwner *)m_owner)->m_40;
-            CVec4 d;
-            d.v = _mm_sub_ps(pose->slot[i].pos.v, src->pts[i].pos.v);
-            if (d.Length() > 0.5f)
+            if (PartMoved(&pose->slot[i].pos, &src->pts[i].pos))
                 pose->f78[i] = 1.0f;
         }
     }
@@ -1957,7 +1964,6 @@ void CPartDyn::Func_12BEB0(float a, float b)
         fx->Func_129D00(1, b * m_178, a * m_178);
 }
 
-#endif
 
 // FUNCTION: 0x0012c3f0 (NONMATCHING esc25: two body causes found: the `box` pointer local is a copy local (R3b): without it
 // `this` leaves the stack (EBX re-home) and arrives in a register, and the game returns the dword `best` (mov eax,[esp+0x10]),
@@ -2302,8 +2308,7 @@ static __forceinline float PartSign(float v)
     return c.f;
 }
 
-#if 0   // p357_phys: disabled while bisecting the drift of 0x12AC70/0x12ACC0/0x12AD10
-// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
+// FUNCTION: 0x0012c860 ?Func_12C860@CPartDyn@@QAEXXZ (NONMATCHING re-enabled esc44 (no MATCH lost; diff ~390 lines: the game homes this in EBX, ours EDI, and orders the kind/id tests differently); first-draft translation of the Ghidra flow, compiles but not diffed beyond the call set-ups; real extent is 0x12c860-0x12cee6 (the start list false-cuts it at 0x12cdc0); known: the final box block uses the leaked loop index i (state[count]) as in the game; tried: one compile)
 // Per-part wear/flip update: advances each part's timer from its blend factor (by car kind), rotates
 // parts that pass their thresholds, and marks the 0xF90 slot when the tracked part leaves its box.
 void CPartDyn::Func_12C860()
@@ -2429,7 +2434,6 @@ void CPartDyn::Func_12C860()
     }
 }
 
-#endif
 
 // FUNCTION: 0x0012d460 (NONMATCHING only this/index homes swapped: the game has this=ESI and the pre-shifted edge index in EDI, ours this=EDI and index in ESI, plus the wide flag is loaded one instruction earlier; all instructions, XMM roles and the PartAnchor(wide, false) call match; tried: wide as bool/uchar, a/b declaration order and unsigned)
 // The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),

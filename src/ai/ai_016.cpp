@@ -2512,8 +2512,15 @@ void CB3AIDriver::CalculateDesiredSpeed()
     }
 }
 
-#if 0   // CB3AIDriver::Update draft, see the note below
-// PARKED (not compiled: calling UpdateTargetSpeed from this aligned frame flips TargetSpeedA/B's EBX `this` to the stack and regresses 0x173690/0x172BC0/0x172D20 in the harness) FUNCTION: 0x00171a10 (NONMATCHING all ops match; 4 register-choice diffs: the game's second table index goes to EDX (lea edx,[edx+ecx*8+0x1f0]) where ours uses ECX, and the copies of the lap time use EDX/ECX where ours has ECX/EDX, the final byte reload uses AL (ours DL); tried: index as lap+s*8 in each/both, row pointers, m_8c0/m_7c0 field arrays, now-local, signed char slot; permuter candidate)
+// The CVec4 copy lives in a forceinline helper that calls nothing: written in Update's own body it makes Update a
+// 16-class caller, which re-homes TargetSpeedA/B's EBX `this` (two levels down, through UpdateTargetSpeed) on the stack
+// in the harness (esc43 rule 2 / esc44). The game realigns Update and keeps them in EBX.
+static __forceinline void CopyDriverDir(CB3AIDriver *d)
+{
+    d->m_7b0 = *(CVec4 *)((char *)d + 0x770);
+}
+
+// FUNCTION: 0x00171a10 (NONMATCHING re-enabled esc44; all ops match; 4 register-choice diffs: the game's second table index goes to EDX (lea edx,[edx+ecx*8+0x1f0]) where ours uses ECX, the copies of the lap time use EDX/ECX where ours has ECX/EDX, the slot byte reloads use CL/AL (ours AL/DL); tried: index as lap+s*8 in each/both, row pointers, m_8c0/m_7c0 field arrays, now-local, signed char slot; permuter candidate)
 // Per-frame update of the AI driver (the planner block at driver+0x1A00): target speed, steering,
 // lap-time bookkeeping against the racer's lap, drift, desired speed and the boost grant.
 void CB3AIDriver::Update()
@@ -2543,7 +2550,7 @@ void CB3AIDriver::Update()
         }
         m_a10 = (unsigned char)car[0x245C];
     }
-    m_7b0 = *(CVec4 *)(self + 0x770);
+    CopyDriverDir(this);
     m_9c8 = *(float *)(self + 0x784);
     m_7b0.Normalise();
     CalculateSteerAngle();
@@ -2554,7 +2561,6 @@ void CB3AIDriver::Update()
         *(*(char **)((char *)m_racer + 0x2440) + 0x1553) = 1;
 }
 
-#endif
 
 // FUNCTION: 0x001734c0 (NONMATCHING branch structure, ops and callee set-up match; the game keeps -1.0 in XMM0 / lapStart in XMM1 (no movaps copy), the count in ESI and the racer in EDI spilled to [esp+0x10] with a sub esp,8 frame, and re-reads racer+0x2440 in the tail (reloading racer and car from slots); ours has the count in EDI, racer in ESI, a push ecx frame and CSEs the second car load; tried: lapStart/numLaps locals, LapDistance()-ls form, nested ifs; permuter candidate)
 // Rubber-band speed for the AI: speed + 45 when a human player is within a few places ahead (the
