@@ -84,7 +84,7 @@ void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
 
 // ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
 CVec4 g_promptPalette[3][4];
-void *volatile harness_escape_g010c[] = { g_promptPalette };
+// g_promptPalette is not escaped: the game never writes it (esc38 NEVER-WRITTEN).
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);

@@ -27,7 +27,7 @@ void CSoundMgr::Slot1()
     ResumeVoices();
 }
 
-// FUNCTION: 0x00135740  (NONMATCHING: XMM0/XMM1 swapped between the clamped volume and the products in the inlined SetSfxGains; store order matches)
+// FUNCTION: 0x00135740  (esc38: the XMM0/XMM1 swap came from the driver escaping g_sfxGainCScale, which the game never writes)
 // Sets the effects volume (0.1 .. 1).
 void CSoundMgr::SetSfxVolume(float volume)
 {

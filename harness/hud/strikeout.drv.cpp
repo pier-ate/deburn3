@@ -107,7 +107,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
     g_sink = kind + award + extra;
     g_fp();
 }
-void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank, g_hudAnchors };
+void *volatile harness_escape_strike3[] = { &g_sfx, &g_textBank };
 
 // CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }

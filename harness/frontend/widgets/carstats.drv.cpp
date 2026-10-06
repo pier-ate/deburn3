@@ -145,7 +145,7 @@ int g_feTextureId;
 CTexDict *g_feTextures;
 CFeLoader g_feLoader;
 void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
-                                &g_feTextures, &g_feLoader, &g_feTextureId, (void *)g_vehicleCategory };
+                                &g_feTextures, &g_feLoader, &g_feTextureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {

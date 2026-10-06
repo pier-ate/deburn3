@@ -136,27 +136,26 @@ extern float g_fe_570524;               // 0x00570524 start of the second sprite
 extern float g_fe_5704C0;               // 0x005704C0 end of the second sprite's fade
 extern float g_fe_5704B8;               // 0x005704B8 its rate
 
-// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z (NONMATCHING body and flow match; only XMM constant homes differ: game holds the end time in XMM1 and 1.0 in XMM2, ours the reverse (end in XMM2, 1.0 in XMM1); tried: local end, early return (fixed compare order), scale hoisted/after widget check, colour.w reuse, no local; CVec4 operator= out-of-lined for spriteB stores until written via .v)
+// FUNCTION: 0x000c4450 ?Animate@C_vt_003AB4B0@@QAEXH@Z (esc38: the XMM homes followed from two lerps: `k * 0.2f + scale` / `* -0.2f + 1.2f` gave VC the `1.2 - x*0.2` fold and an extra live register; LerpF (core/maths.h) with colour.w stored after it and g_fe_5704D4 read directly)
 // Per-frame animation (`dt` is a float passed as its bits): the root fades in and pops (scale 1.2 ->
 // 1), then the second sprite fades in; jumps to the end while the row widget is skipping.
 void C_vt_003AB4B0::Animate(int dt)
 {
-    float end = g_fe_5704D4;
-    if (m_time >= end)
+    if (m_time >= g_fe_5704D4)
         return;
     {
         CVec4 colour = *(const CVec4 *)g_feCameraTarget;
         float scale = 1.0f;
         if (g_widgetMgr.m_w6620.m_active && g_widgetMgr.m_w6620.m_1c8[0x3c])
-            m_time = end;
+            m_time = g_fe_5704D4;
         else
             m_time = *(float *)&dt + m_time;
         if (m_time < g_fe_57049C) {
             float k = g_fe_5704D8 * m_time;
+            scale = LerpF(scale, 1.2f, k);
             colour.w = k;
-            scale = k * 0.2f + scale;
         } else if (m_time < g_fe_570540) {
-            scale = (m_time - g_fe_57049C) * g_fe_5704E4 * -0.2f + 1.2f;
+            scale = LerpF(1.2f, 1.0f, (m_time - g_fe_57049C) * g_fe_5704E4);
         } else if (!(g_fe_570524 > m_time)) {
             if (m_time < g_fe_5704C0) {
                 if (m_spriteB) {

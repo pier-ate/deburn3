@@ -12,7 +12,7 @@ float          g_feTune[0x24];
 float          g_fe_557A60;
 int            g_feScreenPhase;
 void *volatile g_escape578[] = { &g_feLobby, g_feLobbyPairs, &g_feLobbyBusy, &g_feLobbyCursor,
-                                 g_feTune, &g_fe_557A60, &g_feScreenPhase };
+                                 &g_fe_557A60, &g_feScreenPhase };
 
 C_vt_003AB578 g_w578;
 

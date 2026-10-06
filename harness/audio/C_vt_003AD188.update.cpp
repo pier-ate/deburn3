@@ -12,7 +12,7 @@ static void (*volatile g_ufFp)();
 volatile int g_ufSink, g_ufA, g_ufB;
 float g_sfxVolumeScale, g_audio4A1EF0, g_sfxGainCScale;
 bool g_4D538C;
-void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_audio4A1EF0, &g_sfxGainCScale, &g_4D538C};
+void *volatile harness_escape_uf[] = {&g_sfxVolumeScale, &g_audio4A1EF0, &g_4D538C};
 
 // 0x153E50: this=EAX.
 void CMusicPlayer::Update() { g_ufSink = ((int *)this)[0]; g_ufFp(); }
