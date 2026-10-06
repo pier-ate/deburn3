@@ -5111,3 +5111,7 @@ address,name,kind,convention,confidence,source,notes
 0x000A4900,COnlineScreen3AC08C::Activate,function,stack-this-stack2-ret0xC,medium,p402_fron,makes the screen current; room id -1 lists buddies else prompt/SelectRoom
 0x000A4BC0,OnlineListEntryCb,function,cdecl,medium,p402_fron,CLobbyClient::ListBuddies callback; appends an entry to COnlineScreen3AC08C
 0x001318F0,SCarPartFx::Func_1318F0,function,thiscall-eax-ret8,medium,p405_phys,bind effects object to car definition: probe extents + anchor rows then Reset; returns true
+0x000C24E0,C_vt_003AB5B8::Slot0,function,thiscall,medium,p403_fron,colour state machine of the widget (4 sprite pairs)
+0x000C28B0,C_vt_003AB5B8::Release,function,thiscall,medium,p403_fron,frees 16 sprites in two layers
+0x0007AF50,C_vt_003ABFBC::Slot0,function,thiscall,medium,p403_fron,debug unlock menu input
+0x0001BFD0,Profile_1BFD0,function,custom(EAX=record),low,p403_fron,unlock everything (called by debug menu row 0)

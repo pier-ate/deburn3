@@ -4,6 +4,10 @@
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
+#include "frontend/fesprite.h"
+#include "frontend/screenmgr.h"
+#include "audio/soundmgr.h"
+#include "core/maths.h"
 
 static __forceinline void SetColour(CVec4 &dst, float x, float y, float z, float w)
 {
@@ -37,4 +41,152 @@ void C_vt_003AB5B8::Init()
     Raw<int>(0x54) = -1;
     Raw<int>(0x58) = -2;
     Raw<int>(0x5c) = -3;
+}
+
+static __forceinline void SetZero4(CVec4 &c)
+{
+    c.x = 0.0f;
+    c.y = 0.0f;
+    c.z = 0.0f;
+    c.w = 0.0f;
+}
+
+static __forceinline CVec4 Zero4()
+{
+    CVec4 c;
+    c.x = 0.0f;
+    c.y = 0.0f;
+    c.z = 0.0f;
+    c.w = 0.0f;
+    return c;
+}
+
+// FUNCTION: 0x000c24e0 ?Slot0@C_vt_003AB5B8@@UAEXH@Z (NONMATCHING frame, structure, switch and all colour stores match; the game reloads *sp into ECX for the Max call (push ecx) so the case arms take EDX/EAX/ECX in rotation, we use EAX first; also the first lerp loop: the game keeps the state in ESI and computes (state+7)*16 at run time, we fold state==1 into constants (lea esi,[ebx+0x80]); tried: pointer-walk vs indexed, zero local sharing, local copy of *sp, int/unsigned state local in the lerp loop)
+// Per-frame update: four sprite pairs follow a colour state machine (states 0..6 pick one of the
+// colour presets at +0x70, +0x10 apart; 5 and 6 also tint the second group of four pairs), stepping
+// every 0.2s; between steps the colours are lerped towards the next preset.
+#pragma inline_depth(0)             // the game calls Max (0x11510) out of line here
+static __forceinline int MaxOutOfLine(int a, int b) { return Max(a, b); }
+#pragma inline_depth()
+// Field views of the update (offsets from the widget): sprites +0x10 (pairs; the second group of
+// four pairs starts at +0x30), colour states +0x50 (+0x60: their restart values), colour presets
+// +0x70 (16 bytes each), blend timer +0xe0.
+#define FE_B8_STATE     ((int *)((char *)this + 0x50))
+#define FE_B8_COL(k)    (((CVec4 *)((char *)this + 0x70))[k])
+#define FE_B8_TIMER     (*(float *)((char *)this + 0xe0))
+void C_vt_003AB5B8::Slot0(int arg)
+{
+    if (g_feScreenPhase != 5)
+        return;
+    CVec4 zero;
+    FE_B8_TIMER += g_audio4AE1FC;
+    if (FE_B8_TIMER > 0.2f) {
+        int *sp = FE_B8_STATE;
+        CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);
+        for (int n = 4; n != 0; n--, sp++, pp += 2) {
+            ++*sp;
+            if (FE_B8_STATE[0] == 5) {
+                FE_B8_STATE[1] = 5;
+                FE_B8_STATE[2] = 5;
+                FE_B8_STATE[3] = 5;
+            }
+            if (*sp == 7)
+                *sp = sp[4];
+            switch (MaxOutOfLine(0, *sp)) {
+            case 0:
+                pp[-1]->colour = FE_B8_COL(0);
+                pp[0]->colour = FE_B8_COL(0);
+                SetZero4(zero);
+                pp[7]->colour = zero;
+                pp[8]->colour = Zero4();
+                break;
+            case 1:
+                pp[-1]->colour = FE_B8_COL(1);
+                pp[0]->colour = FE_B8_COL(1);
+                break;
+            case 2:
+                pp[-1]->colour = FE_B8_COL(2);
+                pp[0]->colour = FE_B8_COL(2);
+                break;
+            case 3:
+                pp[-1]->colour = FE_B8_COL(3);
+                pp[0]->colour = FE_B8_COL(3);
+                break;
+            case 4:
+                pp[-1]->colour = FE_B8_COL(4);
+                pp[0]->colour = FE_B8_COL(4);
+                break;
+            case 5:
+                pp[-1]->colour = FE_B8_COL(0);
+                pp[0]->colour = FE_B8_COL(0);
+                pp[7]->colour = FE_B8_COL(5);
+                pp[8]->colour = FE_B8_COL(5);
+                break;
+            case 6:
+                pp[7]->colour = FE_B8_COL(6);
+                pp[8]->colour = FE_B8_COL(6);
+                break;
+            }
+        }
+        FE_B8_TIMER = 0.0f;
+    } else {
+        CFeSpriteDef **pp = (CFeSpriteDef **)((char *)this + 0x14);
+        int *sp = FE_B8_STATE;
+        for (int n = 4; n != 0; n--, sp++, pp += 2) {
+            int st = *sp;
+            if (st == 1) {
+                CVec4 c = Lerp(FE_B8_COL(st), FE_B8_COL(st + 1), FE_B8_TIMER * 5.0f);
+                pp[-1]->colour = c;
+                pp[0]->colour = c;
+            }
+        }
+        if (FE_B8_STATE[0] == 5) {
+            pp = (CFeSpriteDef **)((char *)this + 0x34);
+            sp = FE_B8_STATE;
+            for (int n = 4; n != 0; n--, sp++, pp += 2) {
+                CVec4 c = Lerp(FE_B8_COL(*sp), FE_B8_COL(*sp + 1), FE_B8_TIMER * 5.0f);
+                pp[-1]->colour = c;
+                pp[0]->colour = c;
+            }
+        } else if (FE_B8_STATE[0] == 6) {
+            pp = (CFeSpriteDef **)((char *)this + 0x34);
+            sp = FE_B8_STATE;
+            for (int n = 4; n != 0; n--, sp++, pp += 2) {
+                SetZero4(zero);
+                CVec4 c = Lerp(FE_B8_COL(*sp), zero, FE_B8_TIMER * 5.0f);
+                pp[-1]->colour = c;
+                pp[0]->colour = c;
+            }
+        }
+    }
+}
+#undef FE_B8_STATE
+#undef FE_B8_COL
+#undef FE_B8_TIMER
+
+// FUNCTION: 0x000c28b0 ?Release@C_vt_003AB5B8@@UAEXXZ (NONMATCHING prologue, out-of-line first Free and the first inline unlink match; from the second FreeInline on the game keeps list=ECX / neighbour=EDX in every copy, we put list in EDX and neighbour in ECX (same ECX/EDX swap as 0xB5AE0); tried: spr[0] local before m_active store (fixed the prologue order))
+// Slot 1: frees the sprites (the first through the out-of-line FeFree, the rest inlined): the
+// first group on the widget's layer and the second group of eight on the one above it.
+void C_vt_003AB5B8::Release()
+{
+    void **spr = (void **)((char *)this + 0x0c);
+    void *first = spr[0];
+    m_active = false;
+    g_feTexDict.Free(first, m_layer);
+    g_feTexDict.FreeInline(spr[1], m_layer);
+    g_feTexDict.FreeInline(spr[2], m_layer);
+    g_feTexDict.FreeInline(spr[3], m_layer);
+    g_feTexDict.FreeInline(spr[4], m_layer);
+    g_feTexDict.FreeInline(spr[5], m_layer);
+    g_feTexDict.FreeInline(spr[6], m_layer);
+    g_feTexDict.FreeInline(spr[7], m_layer);
+    g_feTexDict.FreeInline(spr[8], m_layer);
+    g_feTexDict.FreeInline(spr[9], m_layer + 1);
+    g_feTexDict.FreeInline(spr[10], m_layer + 1);
+    g_feTexDict.FreeInline(spr[11], m_layer + 1);
+    g_feTexDict.FreeInline(spr[12], m_layer + 1);
+    g_feTexDict.FreeInline(spr[13], m_layer + 1);
+    g_feTexDict.FreeInline(spr[14], m_layer + 1);
+    g_feTexDict.FreeInline(spr[15], m_layer + 1);
+    g_feTexDict.FreeInline(spr[16], m_layer + 1);
 }

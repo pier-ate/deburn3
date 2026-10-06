@@ -8,6 +8,8 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "game/savegame.h"
 #include "core/textbank.h"
+#include "gamemodes/savestate.h"
+#include "cg1/statemachine.h"
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 #define kFeBlankText ((const unsigned short *)L"  ")      // 0x38E8A8 (pooled literal)
@@ -138,5 +140,103 @@ void Screen_EnterState707E0(int state)
             g_widgetMgr.m_w0D80.Release();
         g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
         break;
+    }
+}
+
+extern CStateMachine g_saveFlowMaster;  // 0x003F9A30 (vtable 0x3AAE00)
+
+// FUNCTION: 0x00070400 ?Func_70400@C_vt_003ABE4C@@QAEXH@Z (NONMATCHING the dispatch order and shared setup blocks are written, but the game is an aligned-mode function (push ecx pad, push edi for the SetState arg = 0) and has the layout [state 6][state 3][state 2]; our build has no pad/edi and the 0x34 arm and the repeated release/help setup are placed differently (the harness alignment context of the driver HarnessEntry4 is probably wrong, no ALIGN_NEED on the Func_D0890/SetHelp stand-ins in this run); tried: switch-order for state 6 (0x35 before 0x34), case order 6/3/2)
+// Key handler of the save-confirm screen (this+4 = its step: 2 asks, 3 saves, 6 reports).
+void C_vt_003ABE4C::Func_70400(int key)
+{
+    int *step = (int *)((char *)this + 4);
+    switch (*step) {
+    case 6:
+        switch (key) {
+        case 0x35:
+            *step = 7;
+            return;
+        case 0x34:
+            *step = 9;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_fe_46889C.text = kFeBlankText;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x8C3], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+            return;
+        }
+        return;
+    case 3:
+        if (key == 0x38) {
+            *step = 6;
+            g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_fe_46889C.text = kFeBlankText;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+        }
+        return;
+    case 2:
+        switch (key) {
+        case 0x2e: case 0x2f: case 0x31: case 0x32: case 0x33: case 0x39: case 0x3a: {
+            int device = *(int *)&g_saveDevice;
+            if (device != 0 && device != 0xd) {
+                *step = 0x10;
+                return;
+            }
+            *step = 3;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_fe_46889C.text = kFeBlankText;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+            g_saveFlow.SetState(0x93CB4D00AA95607Fui64, 0);
+            g_saveFlowMaster.SetState(0x93D12267889D607Fui64, 0);
+            return;
+        }
+        case 0x38:
+            *step = 6;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_fe_46889C.text = kFeBlankText;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8BF], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[0x19F], 0, 80.0f);
+            g_saveJob.StartSlot(*(int *)&g_saveJob, 0, 0);
+            *(float *)((char *)this + 8) = 0.0f;
+            return;
+        }
+        return;
     }
 }

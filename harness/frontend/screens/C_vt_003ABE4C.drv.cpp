@@ -8,6 +8,8 @@
 #include "../flow/w4a_align.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "game/savegame.h"
+#include "gamemodes/savestate.h"
+#include "cg1/statemachine.h"
 
 SGameOptions g_options;
 unsigned short *g_feTextHeap;
@@ -98,4 +100,41 @@ extern "C" __declspec(dllexport) void HarnessEntry3()
 {
     ALIGN_PROVIDER();
     Screen_EnterState707E0(g_stateArg);       // 0x70182: esi = state
+}
+
+// Func_70400 (0x70400): this=ESI, key=ECX; the save-confirm flow's callees.
+CSaveJob g_saveJob;
+CSaveDevice g_saveDevice;
+extern "C" char g_saveFlowStorage[0x100];
+char g_saveFlowStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+extern "C" char g_saveFlowMasterStorage[0x100];
+char g_saveFlowMasterStorage[0x100];
+#pragma comment(linker, "/alternatename:?g_saveFlowMaster@@3VCStateMachine@@A=_g_saveFlowMasterStorage")
+void *volatile g_p70400Escape[] = { &g_saveJob, &g_saveDevice, g_saveFlowStorage, g_saveFlowMasterStorage };
+// 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.
+static void __fastcall SsSinkEdx70(int dummy, int b) { g_ssSink[16] = b + dummy; g_ssClob2(); }
+PIN_FUNC(SsSinkEdx70);
+void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
+{
+    CONV_STACK(name);
+    CONV_STACK(resetProfile);
+    g_ssSink[13] = slot;
+    SsSinkEdx70(0, (int)this);
+    g_ssSink[14] = (int)name + resetProfile;
+}
+// 0x146E0 CStateMachine::SetState: this and id on the stack, arg=EDI, ret 0xC.
+void CStateMachine::SetState(CgsID id, int arg)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(id);
+    g_ssSink[17] = arg;
+    g_ssClob();
+    g_ssSink[18] = arg + 1;
+}
+volatile int g_key70;
+extern "C" __declspec(dllexport) void HarnessEntry4()
+{
+    ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
+    g_screen.Func_70400(g_key70);
 }

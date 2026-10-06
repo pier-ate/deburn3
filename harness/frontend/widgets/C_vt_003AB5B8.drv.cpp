@@ -3,10 +3,23 @@
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
-void C_vt_003AB5B8::Slot0(int arg) { g_feSink[6] = arg; }
-void C_vt_003AB5B8::Release() { g_feSink[7] = 1; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB5B8 *w)
 {
     w->Init();
+}
+
+int   g_feScreenPhase;
+float g_audio4AE1FC;
+void *volatile g_slot0Escape[] = { &g_feScreenPhase, &g_audio4AE1FC };
+extern "C" __declspec(dllexport) void HarnessSlot0(C_vt_003AB5B8 *w)
+{
+    CFeWidget *p = w;
+    p->Slot0(0);
+}
+
+C_vt_003AB5B8 g_vtKeep;     // keeps the vtable (and Slot0) alive
+extern "C" __declspec(dllexport) void HarnessKeep()
+{
+    g_vtKeep.Release();
 }
