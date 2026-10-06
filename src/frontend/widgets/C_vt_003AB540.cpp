@@ -10,6 +10,7 @@
 #include "cg1/unicode.h"
 #include <string.h>
 #include <stdio.h>
+#include "net/fesprites.h"
 extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
 
 struct CFont;
@@ -17,6 +18,70 @@ extern CFont *g_fontSmall;              // 0x004D6188
 // 0x001C1060 (render2d_005; cursor=ECX, text=EDX, font=EDI, scale=XMM3, next and flag on the stack, ret 8)
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
+
+extern CVec2 g_fe_406C60[4];            // 0x00406C60 help box layout (style 0)
+extern CVec2 g_fe_406C80;               // 0x00406C80 pos (style 1)
+extern CVec2 g_fe_4A3270;               // 0x004A3270 pivot (style 1, runtime-initialised)
+extern CVec2 g_fe_406C88;               // 0x00406C88 size (style 1)
+extern CVec2 g_fe_406C90[4];            // 0x00406C90 layout (style 2)
+extern CVec2 g_fe_406CB0[4];            // 0x00406CB0 layout (style 3)
+extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
+extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
+extern CVec4 g_feListColour;            // 0x00557980
+
+// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING the four style arms match except case 2/3 movss position (game loads the float after the 2nd dword); tail: game frame 0x18 with the root/panel temporaries bounced through two stack CVec2 slots, ours 0x20; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0)
+// Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
+// rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
+void C_vt_003AB540::Func_C1630(int style)
+{
+    int mode = 0;
+    float h;
+    switch (style) {
+    case 0:
+        Raw<CVec2>(0x840) = g_fe_406C60[0];
+        Raw<CVec2>(0x848) = g_fe_406C60[1];
+        Raw<CVec2>(0x850) = g_fe_406C60[2];
+        Raw<CVec2>(0x858) = g_fe_406C60[3];
+        Raw<CVec2>(0x10) = g_fe_406C60[3];
+        mode = 0x1d;
+        Raw<float>(0xA8) = 16.0f;
+        break;
+    case 1:
+        Raw<CVec2>(0x840) = g_fe_406C80;
+        Raw<CVec2>(0x848) = g_fe_4A3270;
+        Raw<CVec2>(0x850) = g_fe_406C88;
+        Raw<CVec2>(0x858) = g_fe_406C88;
+        Raw<CVec2>(0x10) = g_fe_406C88;
+        mode = 0x1e;
+        Raw<float>(0xA8) = 9.0f;
+        break;
+    case 2:
+        h = g_fe_5701F0;
+        Raw<CVec2>(0x840) = g_fe_406C90[0];
+        Raw<CVec2>(0x848) = g_fe_406C90[1];
+        Raw<CVec2>(0x850) = g_fe_406C90[2];
+        Raw<CVec2>(0x858) = g_fe_406C90[3];
+        Raw<CVec2>(0x10) = g_fe_406C90[3];
+        Raw<float>(0xA8) = h;
+        break;
+    case 3:
+        h = g_fe_5701FC;
+        Raw<CVec2>(0x840) = g_fe_406CB0[0];
+        Raw<CVec2>(0x848) = g_fe_406CB0[1];
+        Raw<CVec2>(0x850) = g_fe_406CB0[2];
+        Raw<CVec2>(0x858) = g_fe_406CB0[3];
+        Raw<CVec2>(0x10) = g_fe_406CB0[3];
+        Raw<float>(0xA8) = h;
+        break;
+    }
+    CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
+    m_860->SetupAnchoredRect(&Raw<CVec2>(0x858), &Raw<CVec2>(0x848), &Raw<CVec2>(0x10), &anchor, &g_feListColour);
+    CVec2 p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * Raw<CVec2>(0x850);
+    m_root->pos = CVec2(p.x, p.y + 2.0f);
+    m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
+    ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
+    Func_C21F0(9);
+}
 
 // FUNCTION: 0x000c1970
 // Gives the ten text rows their buffers from the screen-text heap (a short one, 0x22 bytes, and a

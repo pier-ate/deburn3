@@ -5028,3 +5028,8 @@ address,name,kind,convention,confidence,source,notes
 0x0044D127,g_44D127,data,,low,p388_fron,bool[3]
 0x0044D617,g_44D617,data,,low,p388_fron,bool[3] copy
 0x0039213C,g_cpuNames,data,,low,p388_fron,"CPU 1".. stride 10
+0x000C1630,C_vt_003AB540::Func_C1630,func,custom(this=EDI;style=EAX),low,p389_fron,help-box layout preset (4 styles) + sprite setup; calls SetupAnchoredRect/SetupPanelEx/Func_C21F0
+0x00406C90,g_fe_406C90,data,CVec2[4],low,p389_fron,help box layout preset style 2
+0x00406CB0,g_fe_406CB0,data,CVec2[4],low,p389_fron,help box layout preset style 3
+0x005701F0,g_fe_5701F0,data,float,low,p389_fron,runtime-initialised style 2 height (stored at widget+0xA8)
+0x005701FC,g_fe_5701FC,data,float,low,p389_fron,runtime-initialised style 3 height (stored at widget+0xA8)

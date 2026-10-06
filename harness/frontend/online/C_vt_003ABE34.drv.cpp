@@ -81,8 +81,7 @@ SOnlineMessage g_onlineMessages[16];
 COnlinePlayerInput g_onlinePlayers[8];
 static int InitMessages() { for (int i = 0; i < 16; i++) { g_onlineMessages[i].textId = 3 + i; g_onlineMessages[i].prompt = (i * 5) & 9; } return 0; }
 static int g_onlineMsgInit = InitMessages();
-// 0xB34F0: this on the stack, ret 4. 0xB4350: this=EDI (0xB3C40 is decompiled in src).
-void COnlineScreen3ABE34::Func_B34F0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[10] = m_390; g_onlClob(); }
+// 0xB4350: this=EDI (0xB3C40 and 0xB34F0 are decompiled in src).
 // 0xB4350 is decompiled now (src); its callees:
 // 0xB4100 polls the pads (returns the character in EAX); 0xB3840 is tail-called.
 extern "C" char g_xnetLinkStorage[0x100];
@@ -180,4 +179,26 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     B34Utf8Sink(1, src);
     g_onlClob();
     g_onlSink[24] += size;
+}
+
+// 0x17BB0 CInput::GetPads: the real body (game_002); p389_fron for 0xB34F0.
+#include <string.h>
+void CInput::GetPads(CPad *out[kNumPads], char player)
+{
+    if (player < 0) {
+        for (char i = 0; i < kNumPads; i++)
+            out[i] = &pads[i];
+        return;
+    }
+    if (m_b3b[player]) {
+        memset(out, 0, sizeof(CPad *) * kNumPads);
+        out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
+        return;
+    }
+    for (char i = 0; i < kNumPads; i++)
+        out[i] = &pads[i];
+    for (char p = 0; p < kNumPlayers; p++) {
+        if (m_b3b[p])
+            out[padOfPlayer[p]] = 0;
+    }
 }

@@ -79,6 +79,106 @@ int OnlineMessageGroup(unsigned kind)
 int  OnlineReadPadChar();
 void OnlineEnterWait();
 
+// FUNCTION: 0x000b34f0 ?Func_B34F0@COnlineScreen3ABE34@@ (NONMATCHING structure, callees, pad scans and the accept/back blocks follow the disassembly; the list-building loop differs: the game keeps the loop index in [esp+0x24] and walks the texts pointer (ESI, names read at ESI-0x260) and items pointer (EDI) with the count reloaded from [EBX], ours indexes with ESI and walks the names in EBX; later blocks shift accordingly; tried: n local for the first count read (now matches the head), initial index form)
+// The sign-in list's state (this on the stack): rebuilds the list from the signed-in users while
+// they change, then up/down move the cursor, accept picks the entry (a user: starts selecting
+// that user; the first two: the exit prompt) and back leaves the screen.
+void COnlineScreen3ABE34::Func_B34F0()
+{
+    SXlUserList *users = (SXlUserList *)((char *)this + 0x6C);
+    unsigned short **texts = (unsigned short **)((char *)this + 0x2D0);
+    CMenuItem *items = (CMenuItem *)((char *)this + 0x17C);
+    CFeListPos *list = (CFeListPos *)((char *)this + 0x2CC);
+    if (!g_xnetLink.UpdateUsers(users)) {
+        g_widgetMgr.m_w0C8C.Func_E3980();
+        int n = users->m_count;
+        if (n > 0) {
+            list->pos = 2;
+            list->count = (unsigned short)(n + 2);
+            for (int i = 0; i < users->m_count; i++) {
+                Utf8ToUnicode(users->m_names[i], texts[i], 0x32);
+                items[2 + i].text = texts[i];
+                items[2 + i].enabled = false;
+            }
+        } else {
+            list->pos = 0;
+            list->count = 1;
+        }
+        items[0].text = g_textBank->strings[0x57];
+        items[0].enabled = false;
+        items[1].text = g_textBank->strings[0x8D];
+        items[1].enabled = false;
+        g_widgetMgr.m_w0C8C.Setup(list, items);
+    }
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[kMenuUp].pressed) {
+            if (list->pos != 0) {
+                list->pos--;
+                return;
+            }
+            break;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[kMenuDown].pressed) {
+            if (list->pos + 1 < list->count) {
+                list->pos++;
+                return;
+            }
+            break;
+        }
+    }
+    if (g_race.input.MenuAccept(0)) {
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        if (list->pos == 0 || list->pos == 1) {
+            m_380 = list->pos != 0;
+            OnlineShowBackPrompt();
+            m_110 = 6;
+            m_37c = 3;
+        } else {
+            char *req = (char *)&g_screenMgr.m_s4BFC + 4;
+            memset(req, 0, 0x3C);
+            *(int *)(req + 8) = 6;
+            *(unsigned char *)(req + 0x1F) = 3;
+            *(unsigned *)(req + 0x18) = (*(unsigned *)(req + 0x18) & 0xFF01FFFF) | 0x10000;
+            strcpy((char *)this + 4, users->m_names[list->pos - 2]);
+            g_xnetLink.Func_1B6640((const char *)this + 4);
+            *(int *)((char *)this + 0x374) = list->pos - 2;
+            m_110 = 2;
+            OnlineEnterWait();
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[6].pressed) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+            break;
+        }
+    }
+}
+
 // FUNCTION: 0x000b3c40 ?Func_B3C40@COnlineScreen3ABE34@@
 // The message prompt's result (this=ESI), by the message group at +0x114: confirming or backing out
 // leaves with the stored result and the exit action for the group, retrying (4/1/5) selects the

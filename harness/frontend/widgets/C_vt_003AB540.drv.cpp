@@ -9,6 +9,7 @@ C_vt_003AB540 g_w540;
 #include "cg1/fenode.h"
 #include "render/eatrax.h"
 #include "common/xmmparam.h"
+#include "common/align.h"
 CFont *g_fontSmall;
 void *volatile g_escapeFont540[] = { &g_fontSmall };
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0 (the real body, as in C_vt_003AB5A8.drv.cpp).
@@ -60,6 +61,8 @@ void C_vt_003AB540::Func_C1BD0(int mode)
     CVec4 v; v.x = (float)mode;
     g_c1bdAligned = &v;
     g_c1bdClob();
+    ALIGN_PROVIDER();
+    Func_C1630(mode);
 }
 
 #include "common/align.h"
@@ -92,3 +95,29 @@ extern "C" __declspec(dllexport) void HarnessEntry2(C_vt_003AB540 *w, int mode)
 {
     w->Func_C1970(mode);
 }
+
+// p389_fron: globals and callees of 0xC1630.
+CVec2 g_fe_406C60[4], g_fe_406C90[4], g_fe_406CB0[4], g_fe_406C80, g_fe_4A3270, g_fe_406C88;
+float g_fe_5701F0, g_fe_5701FC;
+CVec4 g_feListColour, g_feWhite;
+void *volatile g_escape540b[] = { g_fe_406C60, g_fe_406C90, g_fe_406CB0, &g_fe_406C80, &g_fe_4A3270, &g_fe_406C88,
+                                  &g_fe_5701F0, &g_fe_5701FC, &g_feListColour };
+// 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
+void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(data);
+    CONV_STACK(anchor);
+    CONV_STACK(colour);
+    g_feSink[3] = (int)size;
+    g_feSink[4] = (int)pivot;
+    ALIGN_NEED();
+    g_feSink[6] = (int)data;
+    g_feSink[7] = (int)anchor;
+    g_feSink[8] = (int)colour;
+    g_feSink[9] = (int)this;
+    g_feClob();
+}
+// 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
+#include "../../../src/net/net_004.cpp"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }

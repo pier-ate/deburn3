@@ -18,26 +18,10 @@ C_vt_003AB5A8 g_w5A8;
 static volatile int g_pageSeed = 1;
 const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_pageSeed, 1}, {4 * g_pageSeed, 1}, {3, 9}, {4 * g_pageSeed, 2}, {4 * g_pageSeed, 8} };
 
-// 0xCED80: this, a and b on the stack, flag=AL, ret 0xC.
-void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
-    g_feSink[7] = flag;
-    g_feClob();
-    g_feSink[8] = a + b;
-}
-
-// 0xCF2E0: this=EAX, type/index on the stack, ret 8.
-void C_vt_003AB5A8::Func_CF2E0(int type, int index)
-{
-    CONV_STACK(type);
-    CONV_STACK(index);
-    g_feSink[9] = (int)this;
-    g_feClob();
-    g_feSink[10] = type + index;
-}
+// p389_fron: 0xCED80 is decompiled (src); the text bank it reads.
+#include "core/textbank.h"
+CTextBank *g_textBank;
+void *volatile g_escapeTextBank[] = { &g_textBank };
 
 // 0xCF0D0: this=ESI, flag=AL, type/index on the stack, ret 8.
 void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
@@ -224,4 +208,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *tex
     g_feSink[0] = g_fePageIds[0].Is(v, v + 1);
     ProviderCDDD0(v);
     ProviderCD7F0();
+    x->Func_CED80B((unsigned char)v, v > 1, v > 2);
+    x->Func_CF2E0(v, v + 1);
 }

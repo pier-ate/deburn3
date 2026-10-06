@@ -16,6 +16,7 @@
 #include "net/fesprites.h"
 #include "frontend/fecommon.h"          // g_feTextureId
 #include "frontend/feheap.h"
+#include "core/textbank.h"             // g_textBank
 #include "net/netsession_min.h"          // g_netEventSink
 #include "audio/musicplayerdata.h"       // g_language
 #include "frontend/online/screens_C_vt_003ABF04.h" // g_feTextHeap
@@ -681,4 +682,147 @@ bool C_vt_003AB5A8::Func_CDAD0(char arg)
     Func_CE2B0();
     Func_CED80B(m_19 ^ m_18, m_1A, m_1B);
     return true;
+}
+
+// Is `c` one of the characters of the NUL-terminated `row`?
+static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
+{
+    for (; *row; row++)
+        if (*row == c)
+            return true;
+    return false;
+}
+
+// FUNCTION: 0x000ced80 ?Func_CED80B@C_vt_003AB5A8@@QAEXE_N0@Z (NONMATCHING only the last 10 instructions: the game tests the flag with AL, loads the bank into EAX and its table into ECX before the je and moves the picked string through EDX; ours uses CL for the flag and EAX for table/value; everything before matches (loops, row/idx set-up, both cell loops, special key); tried: per-arm bank loads, hoisted strings local, CTextBank* local, named if/else value)
+// Fills the on-screen keyboard's key cells (three rows of letter keys and the special key at
+// +0x3200): each cell shows one character of a text-bank row, is lit (1.0, else 0.25) when that
+// character also occurs in the row of the current keyboard mode (m_3208), and the two shift keys'
+// captions come from three fixed strings.
+void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
+{
+    int row = 0x27e;
+    if (m_3208 == 0x282)
+        row = 0x27f;
+    int idx;
+    if (a)
+        idx = 0x34;
+    else if (b)
+        idx = (flag ? 0x1a : 0) + 0x4e;
+    else
+        idx = flag ? 0x1a : 0;
+    for (int o = 1; o < 4; o++) {
+        int count = (o == 1) ? 0xc : (o == 2) ? 0xb : 9;
+        for (int j = 2; j < count; j++, idx++) {
+            UTF16 **buf = &Raw<UTF16 *>(0x30E4 + o * 0x3C + (j - 2) * 4);
+            **buf = g_textBank->strings[row][idx];
+            (*buf)[1] = 0;
+            bool *on = &Raw<bool>(0x3080 + o * 0xF + j);
+            float *alpha = &Raw<float>(0x71C + o * 0x870 + (j - 2) * 0x90);
+            if (FeRowHasChar(g_textBank->strings[m_3208], **buf)) {
+                *on = true;
+                *alpha = 1.0f;
+            } else {
+                *on = false;
+                *alpha = 0.25f;
+            }
+        }
+    }
+    int idx2 = 0x82;
+    for (int o = 1; o < 4; o++) {
+        for (int j = 12; j < 15; j++, idx2++) {
+            UTF16 **buf = &Raw<UTF16 *>(0x30E4 + o * 0x3C + (j - 2) * 4);
+            **buf = g_textBank->strings[row][idx2];
+            (*buf)[1] = 0;
+            bool *on = &Raw<bool>(0x3080 + o * 0xF + j);
+            float *alpha = &Raw<float>(0x71C + o * 0x870 + (j - 2) * 0x90);
+            if (FeRowHasChar(g_textBank->strings[m_3208], **buf)) {
+                *on = true;
+                *alpha = 1.0f;
+            } else {
+                *on = false;
+                *alpha = 0.25f;
+            }
+        }
+    }
+    *Raw<UTF16 *>(0x3200) = g_textBank->strings[row][idx2];
+    Raw<UTF16 *>(0x3200)[1] = 0;
+    if (FeRowHasChar(g_textBank->strings[m_3208], *Raw<UTF16 *>(0x3200))) {
+        Raw<bool>(0x30C9) = true;
+        Raw<float>(0x2F0C) = 1.0f;
+    } else {
+        Raw<bool>(0x30C9) = false;
+        Raw<float>(0x2F0C) = 0.25f;
+    }
+    const unsigned short **sa = g_textBank->strings;
+    const UTF16 *ta;
+    if (a)
+        ta = sa[0x276];
+    else
+        ta = sa[0x278];
+    Raw<const UTF16 *>(0x1FF8) = ta;
+    const unsigned short **sb = g_textBank->strings;
+    const UTF16 *tb;
+    if (b)
+        tb = sb[0x276];
+    else
+        tb = sb[0x277];
+    Raw<const UTF16 *>(0x2868) = tb;
+}
+
+// FUNCTION: 0x000cf2e0 ?Func_CF2E0@C_vt_003AB5A8@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX))
+// A key cell (type = key group, index = key in it) was pressed on the on-screen keyboard.
+// Shift/caps cells toggle the modifier flags, the special cells edit the shown text, any other
+// cell types its character (CFA90); the modifier/key caption cells are rebuilt when the flags
+// changed and the cursor cell is redrawn. this=EAX; `type` and `index` are the two words of a
+// CFeIdPair passed by value (the pair's address is taken for Is()).
+void C_vt_003AB5A8::Func_CF2E0(int type, int index)
+{
+    const CFeIdPair *page = (const CFeIdPair *)&type;
+    unsigned char shiftState = m_18 ^ m_19;
+    bool altState = m_1A;
+    bool symState = m_1B;
+    if (Raw<bool>(0x3080 + type * 15 + index) == 0)
+        return;
+    if (type == 1 && index == 1) {
+        m_18 = (m_18 == 0);
+    } else if (type == 2 && index == 1) {
+        m_19 = (m_19 == 0);
+    } else if (type == 3 && index == 1) {
+        m_1A = (altState == 0);
+        m_1B = false;
+    } else if (page->Is(g_fePageIds[3].type, g_fePageIds[3].index)) {
+        m_1B = (symState == 0);
+        m_1A = false;
+    } else if (page->Is(g_fePageIds[7].type, g_fePageIds[7].index)) {
+        if (Raw<int>(0x0C) > 0) {
+            Func_CFCC0();
+            Raw<bool>(0x1E) = true;
+            Raw<float>(0x20) = 0.0f;
+        }
+    } else if (page->Is(g_fePageIds[8].type, g_fePageIds[8].index)) {
+        if (Raw<int>(0x0C) < WStrLen(Raw<UTF16 *>(0x30D4))) {
+            Func_CFDE0();
+            Raw<bool>(0x1E) = true;
+            Raw<float>(0x20) = 0.0f;
+        }
+    } else {
+        unsigned short key;
+        if (type == 3 && index >= 9 && index < 12) {
+            key = 8;
+        } else if (type == 4 && index >= 2 && index < 8) {
+            key = 0x20;
+        } else if (type == 4 && index >= 8 && index < 12) {
+            key = 0xA;
+        } else {
+            key = *Raw<UTF16 *>(0x30DC + (type * 15 + index) * 4);
+        }
+        Func_CFA90(key);
+        if (!m_1A && m_18) {
+            m_18 = false;
+            Func_CF0D0(false, g_fePageIds[0].type, g_fePageIds[0].index);
+        }
+    }
+    if (shiftState != (unsigned char)(m_18 ^ m_19) || altState != m_1A || symState != m_1B)
+        Func_CED80B(m_18 ^ m_19, m_1A, m_1B);
+    Func_CF0D0(true, type, index);
 }
