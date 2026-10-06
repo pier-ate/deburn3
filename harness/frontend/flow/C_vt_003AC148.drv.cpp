@@ -42,7 +42,7 @@ void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink[3] = (int)this; g_c
 // 0x61E40 CFrontEndRequest::Func_61E40: this=ESI.
 void CFrontEndRequest::Func_61E40() { g_clob(); g_sink[5] = m_list0[0]; g_sink[6] = m_list0[1]; }
 // 0x828F0: this=EBX, one stack arg (ret 4). 0x82FC0: this=EAX (ECX read), one stack arg (ret 4).
-void C_vt_003ABFD4::Func_828F0(bool x) { CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; }
+bool C_vt_003ABFD4::Func_828F0(bool x) { CONV_STACK(x); g_clob(); g_sink[7] = (int)this + x; g_sink[0] = (int)this; return true; }
 void C_vt_003AC0D0::Func_82FC0(bool x) { CONV_STACK(x); g_sink[7] = m_mode + x; g_clob(); }
 // 0x26C20 C_vt_003A9170::Func_26C20: this=ECX.
 void C_vt_003A9170::Func_26C20() { g_sink[0] = (int)this; g_clob(); }

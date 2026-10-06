@@ -69,8 +69,6 @@ void CSfxPlayer::Func_141440()
 // Not decompiled yet. 0xABE10: this=EAX, calls out.
 void COnlineScreen3AC0F0::BuildMenu() { ALIGN_NEED(); g_onlSink[2] = m_state; g_onlClob(); }
 // 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
-void COnlineScreen3AC0F0::Func_AC170() { ALIGN_NEED(); g_onlSink[3] = (int)this; g_onlClob(); }
-void COnlineScreen3AC0F0::Func_AC440() { ALIGN_NEED(); g_onlSink[4] = (int)this; g_onlClob(); }
 void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
@@ -142,17 +140,14 @@ void AlignedCallerB(int n)
     g_screenC0F0.PollTab2();
     g_screenC0F0.CloseWidgets();
 }
-extern "C" __declspec(dllexport) void HarnessEntry(int arg)
+__declspec(noinline) void AlignedRest(int arg)
 {
     ONL_ALIGNED_FRAME();
-    AlignedCallerA(arg);
-    AlignedCallerB(arg);
     COnlineScreen3AC0F0 *s = &g_screenC0F0;
     s->PollPrompt4();
     s->CloseWidgets();
     s->PollTab2();
     s->AddItem(arg, true, 0x4e);
-    ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
     OnlineFriendsActivate(&g_screenC0F0);      // 0x6E7F6: this=EAX
     g_screenC0F0.ResumeFromState3();
     g_screenC0F0.Func_ADD60();
@@ -160,3 +155,31 @@ extern "C" __declspec(dllexport) void HarnessEntry(int arg)
     ALIGN_TAKE(g_onlPinCb2 = &OnlineShowPrompt);
     ALIGN_TAKE((g_alignTaken = (void *)&PromptCallbackA, g_alignTaken = (void *)&PromptCallbackB));
 }
+// The state dispatcher (and so Func_AC170/Func_AC440) is not in an aligned chain in the game.
+__declspec(noinline) void PlainSlot()
+{
+    ((COnlineScreen3AC0F0 *)&g_screenC0F0)->COnlineScreen3AC0F0::Slot0();
+}
+extern "C" __declspec(dllexport) void HarnessEntry(int arg)
+{
+    AlignedCallerA(arg);
+    AlignedCallerB(arg);
+    AlignedRest(arg);
+    PlainSlot();
+}
+#include "frontend/online/screens_C_vt_003ABF34.h"
+// p376: callees of Func_AC170 / Func_AC440.
+COnlinePlayerInput g_onlinePlayers[4];      // 0x004AE724
+signed char g_onlineActivePlayer;
+// 0x1BE5E0 CBuddyClient::Block: the real body (src/cg1/online/online_008.cpp) over a stubbed library call.
+extern "C" int BuddyApiBlock(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
+{ g_budEsc = n; g_budEsc = u; g_onlSink[26] = (int)r + (int)cb; g_onlClob(); return g_onlSink[26]; }
+PIN_FUNC(BuddyApiBlock);
+int CBuddyClient::Block(const char *name, BuddyDoneT done, void *user)
+{
+    m_blockDone = done;
+    m_blockUser = user;
+    return BuddyTranslateError(BuddyApiBlock(m_ref, name, BuddyBlockCallback, this));
+}
+// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX, tail-called; calls out.
+void C_vt_003AB5A8::Func_D0120(int value) { g_onlSink[27] = value; g_onlSink[28] = (int)this; g_onlClob(); }

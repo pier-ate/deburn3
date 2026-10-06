@@ -149,6 +149,141 @@ void COnlineScreen3AC0F0::CloseWidgets()
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
+// The online player's navigation flags (g_onlinePlayers[g_onlineActivePlayer], stride 0x188):
+// only the ones the persona list reads.
+struct COnlineNavView
+{
+    char  m_pad00[0x28];
+    short m_up;                         // +0x28
+    char  m_pad2a[0x34 - 0x2a];
+    short m_down;                       // +0x34
+    char  m_pad36[0x40 - 0x36];
+    short m_accept;                     // +0x40
+    char  m_pad42[0x58 - 0x42];
+    short m_back;                       // +0x58
+    char  m_pad5a[0x88 - 0x5a];
+    short m_home;                       // +0x88
+};
+
+// FUNCTION: 0x000ac170 ?Func_AC170@COnlineScreen3AC0F0@@
+// State 0: the persona list. Up/down move the cursor (CSfxPlayer's vertical cue is expanded at
+// both sites), accept copies the persona's name and builds the menu, back/home leave the screen.
+void COnlineScreen3AC0F0::Func_AC170()
+{
+    COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
+    C_vt_003AB590 &bar = g_widgetMgr.m_w4A10;
+    if (!bar.m_active) {
+        bar.m_active = true;
+        bar.m_0B = false;
+        bar.Raw<CFeListPos *>(0x0C) = &m_nameList;
+        bar.Raw<int>(0x18) = -1;
+        bar.Raw<int>(0x1C) = 1;
+        bar.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.m_0c;
+    }
+    bool kicked = g_buddyClient.m_kicked;
+    g_buddyClient.m_kicked = false;
+    if (kicked)
+        Func_ACB90();
+    if (nav->m_up && m_nameList.pos) {
+        m_nameList.pos--;
+        if (!g_sfx.m_verticalStarted) {
+            g_sfx.m_verticalStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+        }
+    }
+    if (nav->m_down && m_nameList.pos + 1 < m_nameList.count) {
+        m_nameList.pos++;
+        if (!g_sfx.m_verticalStarted) {
+            g_sfx.m_verticalStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+        }
+    } else if (nav->m_accept) {
+        PlayFeStartSound();
+        strncpy(m_name, (const char *)&g_netSession + 0x9970 + (unsigned char)m_nameList.pos * 16, 0x10);
+        BuildMenu();
+    }
+    if (nav->m_back)
+        OnlineScreenBack(3);
+    else if (nav->m_home) {
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+}
+
+// FUNCTION: 0x000ac440 ?Func_AC440@COnlineScreen3AC0F0@@
+// State 1: the persona's menu. Up/down move the cursor; accept runs the entry's action (block /
+// text / report prompts, or leaves with a result code); back returns to the persona list.
+void COnlineScreen3AC0F0::Func_AC440()
+{
+    COnlineNavView *nav = (COnlineNavView *)&g_onlinePlayers[g_onlineActivePlayer];
+    if (!m_name[0]) {
+        CloseWidgets();
+        return;
+    }
+    if (nav->m_up && m_menuList.pos) {
+        m_menuList.pos--;
+        return;
+    }
+    if (nav->m_down && m_menuList.pos + 1 < m_menuList.count) {
+        m_menuList.pos++;
+        return;
+    }
+    if (nav->m_accept && !m_items[m_menuList.pos].enabled) {
+        g_sfx.Func_141440();
+        switch (m_values[m_menuList.pos]) {
+        case 0:
+            m_state = STATE_2;
+            if (g_buddyClient.Block(m_name, (BuddyDoneT)PromptCallbackA, this) == 0)
+                FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
+            else
+                FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
+            return;
+        case 1:
+            m_state = STATE_7;
+            FeSetPrompt(7, g_textBank->strings[0x43], 5, false);
+            return;
+        case 2:
+            m_state = STATE_3;
+            g_widgetMgr.m_w0F40.Func_CDDD0(true, 1);
+            g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+            return;
+        case 3:
+            g_fe_557A68 = 0x2C;
+            break;
+        case 4:
+            m_state = STATE_5;
+            FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
+            return;
+        case 5:
+            g_fe_557A68 = 0x2A;
+            break;
+        default:
+            return;
+        }
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    } else if (nav->m_back) {
+        CloseWidgets();
+    } else if (nav->m_home) {
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+    }
+}
+
 // FUNCTION: 0x000ac720 ?PollTab2@COnlineScreen3AC0F0@@
 void COnlineScreen3AC0F0::PollTab2()
 {
