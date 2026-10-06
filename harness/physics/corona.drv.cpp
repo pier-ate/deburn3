@@ -209,17 +209,7 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     g_fp();
     g_s2 = (int)(a.x + b.x);
 }
-// 0x183140: kind=ECX, tbl=EAX, seven more stack dwords, ret 0x1C; realigns the stack.
-void __stdcall FxGlassSpray183140(int kind, const CVec4 *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 &axis, int zero, const CVec4 &vel,
-                             float size, float h)
-{
-    CONV_STACK(fx); CONV_STACK(pos); CONV_STACK_ASM(axis); CONV_STACK(zero); CONV_STACK_ASM(vel); CONV_STACK(size); CONV_STACK(h);
-    ALIGN_NEED();
-    g_s3 = (int)tbl + kind;
-    g_fp();
-    g_s1 = (int)fx + (int)pos + (int)&axis + zero + (int)&vel;
-    g_s2 = (int)(size + h);
-}
+// FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D580: this=ECX, car=ESI.
 void CTrackAudio::Func_14D580(CCarEntity *car)
 {
@@ -276,16 +266,7 @@ static __declspec(noinline) void CallStreaks(SFxGlowOwner *o, SFxMatCar *car, co
     FxGlowStreaks(0, 1, o, car, vel, a, size);
     FxGlowStreaksSided(0, 5, o, car, vel, a, a, size);     // 0x187dad: edx = 5
 }
-// 0x182920: flag=AL, seven stack dwords, ret 0x1C.
-void __stdcall FxSpawnImpact(bool flag, void *fx, const CVec4 *p, const CVec4 *vel1, const CVec4 *vel2,
-                             const CVec4 *up, float scale, float h)
-{
-    CONV_STACK(fx); CONV_STACK(p); CONV_STACK(vel1); CONV_STACK(vel2); CONV_STACK(up); CONV_STACK(scale); CONV_STACK(h);
-    g_s1 = flag;
-    g_fp();
-    g_s2 = (int)fx + (int)p + (int)vel1 + (int)vel2 + (int)up;
-    g_s3 = (int)(scale + h);
-}
+// FxSpawnImpact (0x182920) is the real body in src/physics/corona.cpp (p407_phys).
 static __declspec(noinline) void CallImpact(SFxImpCar *car, int kind, void *arg, const CPlayerCar *car2, const CVec4 *pos)
 {
     FxImpact(kind, car, arg, car2, pos);        // 0x183cea
@@ -330,9 +311,14 @@ static __declspec(noinline) void CallBurst1834E0(const CVec4 *end, const CVec4 *
 }
 static void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big);
 static void CallConstruct();
+// 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
+static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A0(&g_fx, car); }
+static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_fx, cue); }
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallConstruct();
+    CallHitSparks((SCarBody *)hc);
+    CallHitContact((CTrackCue *)a);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
     FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
     CallInit17EE00();
@@ -415,6 +401,10 @@ static __declspec(noinline) void CallInit17EE00() { FxInit17EE00(&g_fx); }   // 
 
 // ---- p345_phys: 0x182CB0 ----
 float g_fxSparkAcc;                         // 0x0041A530
+float g_fxImpactAcc;                        // 0x0041A534
+float g_fxScrapeSparkScale = 0.15f;         // 0x0041A520
+float g_fxGlassAcc;                         // 0x0041A52C
+SFxGlassKind g_fxGlassKinds[4];             // 0x0060DFE0
 volatile float g_sparkF;
 // 0x43FC0 CSparkPool::Add: pos=EAX, vel=EDI, height=XMM5, this and time on the stack, ret 8.
 void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float time)
@@ -424,9 +414,11 @@ void CSparkPool::Add(const RwV3d &pos, const RwV3d &vel, float height, float tim
     g_sparkF = height;
     XmmBusy5();
     g_sparkF = height;
+    int k = g_s4;                       // p407: a later local takes ESI so vel lands in EDI
     g_fp();
-    g_s2 = (int)&vel + (int)vel.x;
-    g_s3 = (int)vel.y + (int)&vel;
+    g_s2 = (int)&vel + (int)vel.x + k;
+    g_s3 = (int)vel.y + (int)&vel + k;
+    g_s4 = k + (int)vel.x + k + k;
 }
 static __declspec(noinline) void CallBurst(const CVec4 *d, const CVec4 *p, const CVec4 *v, float rate, float h, bool big)
 {

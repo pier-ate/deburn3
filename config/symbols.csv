@@ -5116,3 +5116,9 @@ address,name,kind,convention,confidence,source,notes
 0x0007AF50,C_vt_003ABFBC::Slot0,function,thiscall,medium,p403_fron,debug unlock menu input
 0x0001BFD0,Profile_1BFD0,function,custom(EAX=record),low,p403_fron,unlock everything (called by debug menu row 0)
 0x00114F30,CSlotContact::BounceContactVelocities,function,member-eax-stack8,medium,p406_vehi,bounces each car's contact velocity off its surface normal (+0x170); callers 0x113960
+0x001868A0,FxHitSparks1868A0,function,custom(ebx=fx;stack 1;ret 4),medium,p407_phys,scrape sparks under an upright car then hit spray; called from 0x1839E0 at 0x183B4C
+0x00183BD0,FxHitContact,function,custom(stack 2;ret 8),medium,p407_phys,contact dispatcher: lower-kind emitter primary; calls FxHit183EF0/FxHitEffects/FxImpact/FxSub188600 then CTrackAudio::Func_14E960
+0x0041A534,g_fxImpactAcc,data,float,medium,p407_phys,fractional impact-spark carry (.data)
+0x0041A52C,g_fxGlassAcc,data,float,medium,p407_phys,fractional glass-spark carry (.data)
+0x0041A520,g_fxScrapeSparkScale,data,float,medium,p407_phys,scrape spark offset scale 0.15 (.data)
+0x0060DFE0,g_fxGlassKinds,data,SFxGlassKind[],medium,p407_phys,12-byte records {pool index; spread; rise} indexed by glass spray kind (0x60DFD0 + 0x10)

@@ -656,7 +656,7 @@ void __stdcall FxDoVehicleGlass(CCoronaFx *fx, SFxCrashCarEx *carp, const SFxPoi
             float heat = car->damage->heat;
             float base = ((float *)car->def)[0x34 / 4];
             FxSpawnGlass(12, 0, fx, &pos, &axis, &light, size, &none, 1.0f, 1, 1);
-            FxGlassSpray183140(2, &axis, fx, &pos, light * 1.75f, 0, light * 1.75f, mist, (pos.y + heat) - base);
+            FxGlassSpray183140(&axis, 2, fx, &pos, light * 1.75f, 0, light * 1.75f, mist, (pos.y + heat) - base);
             pt++;
             count--;
         } while (count);
@@ -2203,7 +2203,7 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
     FxSpawnSteam(15, fx, pos, start, end, count * 4.0f, pts, 1.0f, 0, false, flag);
     FxSpawnSteam(16, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
     FxSpawnSteam(17, fx, pos, start, end, count * 6.0f, pts, 1.0f, 0, false, flag);
-    FxGlassSpray183140(1, start, fx, pos, *end, 0, *dir, count * 16.0f, h);
+    FxGlassSpray183140(start, 1, fx, pos, *end, 0, *dir, count * 16.0f, h);
     tf->rng.Int();
     unsigned a0 = (unsigned)tf->rng.a;
     unsigned idx = a0 - a0 / 4 * 4;
@@ -2255,4 +2255,277 @@ void __stdcall FxBurst1834E0(CCoronaFx *fx, const CVec4 *pos, const CVec4 *start
             n--;
         } while (n);
     }
+}
+
+// ---- added by p407_phys ----
+
+// FUNCTION: 0x00182920 ?FxSpawnImpact@@YGX_NPAXPBUCVec4@@222MM@Z (NONMATCHING flow, constants, RNG/call sequence and the final FxGlassSpray call match; differs: frame (game 0xe4, ours 0xb4: the game keeps lo/quarter/hi/up/ranges/diff in separate 16-byte slots with diff at +0xe0) and XMM numbering (game: scale in XMM5, k in XMM3; ours XMM6/XMM2); tried: scalar vs Dot() for the plane test (Dot is right), LengthSq/Sqrt k, range build order; the extent starts a false function at 0x182AB0)
+// The sparks of one impact: int(scale + carry) trail points (seven times the rate when `flag` is
+// set, the extra ones drawn big) from around p, drifting between the two contact velocities and
+// pushed out of the plane of `up`, then a glass-style spray at 0.6 of the scale.
+void __stdcall FxSpawnImpact(bool flag, void *fxArg, const CVec4 *p, const CVec4 *vel1, const CVec4 *vel2,
+                             const CVec4 *up, float scale, float h)
+{
+    CONV_STACK(fxArg); CONV_STACK(p); CONV_STACK(vel1); CONV_STACK(vel2); CONV_STACK(up); CONV_STACK(scale); CONV_STACK(h);
+    SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    float total = g_fxImpactAcc + scale;
+    int n = (int)total;
+    g_fxImpactAcc = total - (float)n;
+    int count = 0;
+    if (flag) {
+        float big = scale * 7.0f + g_fxImpactAcc;
+        count = (int)big;
+        g_fxImpactAcc = big - (float)count;
+    }
+    float lenSq = LengthSq(*vel1);
+    float k;
+    if (lenSq > 2500.0f)
+        k = 1.0f;
+    else
+        k = Sqrt(lenSq) * 0.02f;
+    count += n;
+    CVec4 u = *up * 1.2f;
+    CVec4 lo, hi, quarter;
+    lo.x = -3.0f; lo.y = 0.5f; lo.z = -3.0f;
+    hi.x = 3.0f; hi.y = 13.0f; hi.z = 3.0f;
+    quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
+    CVec4 lo1 = lo * k;
+    CVec4 hi1 = hi * k;
+    SFxRandRange rangeA, rangeB;
+    rangeA.base.v = _mm_sub_ps(p->v, quarter.v);
+    rangeA.scale.v = _mm_sub_ps(_mm_add_ps(p->v, quarter.v), rangeA.base.v);
+    rangeB.base = lo1;
+    rangeB.scale.v = _mm_sub_ps(hi1.v, lo1.v);
+    CVec4 v0;
+    v0 = *vel1;
+    CVec4 diff;
+    diff.v = _mm_sub_ps(vel2->v, vel1->v);
+    if (count != 0) {
+        do {
+            count--;
+            float r = (float)fx->rng.Int() * g_breakerRandScale;
+            CVec4 q;
+            q.v = _mm_add_ps(v0.v, (diff * r).v);
+            float s = (float)fx->rng.Int() * g_breakerRandScale * 0.25f + 0.25f;
+            CVec4 w;
+            w.v = _mm_add_ps((q * s).v, fx->rng.PointInRange(&rangeB).v);
+            float dot = u.Dot(w);
+            if (dot < 0.0f)
+                w.v = _mm_sub_ps(w.v, (u * dot).v);
+            CVec4 pos = fx->rng.PointInRange(&rangeA);
+            ((CTrail *)((char *)fx + 0x39DD0))->AddPoint(count > n, h, pos, w, fx->m_time);
+        } while (count != 0);
+    }
+    FxGlassSpray183140(vel1, 0, (CCoronaFx *)fx, p, *vel2, 0, *up, scale * 0.6f, h);
+}
+
+
+// FUNCTION: 0x00183140 ?FxGlassSpray183140@@YGXPBUCVec4@@HPAUCCoronaFx@@0ABU1@02MM@Z (NONMATCHING convention (game: tbl=EAX copied to ESI, fx=EBX, n and the pool pointer spilled to [esp+0x18]/[esp+0x50] because CSparkPool::Add takes vel in EDI; ours keeps tbl in EDX and pool/n in callee-saved registers) and frame (0x104 vs 0xc4); flow, constants and the call set-ups are as the game; tried: tbl first in the declaration, Dot() for the plane test, CSparkPool::Add stand-in fixed to vel=EDI)
+// A spray of sparks from around pos along the segment tbl..axis, one spark pool per kind: int(size + carry)
+// sparks whose velocities spread from the direction `vel` and are pushed out of its plane. Kind 3 scales the
+// spread by the length of `spd`, the others by the length of tbl.
+void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CCoronaFx *fxArg, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd,
+                                  const CVec4 &vel, float size, float h)
+{
+    CONV_STACK(fxArg); CONV_STACK(pos); CONV_STACK_ASM(axis); CONV_STACK(spd); CONV_STACK_ASM(vel); CONV_STACK(size); CONV_STACK(h);
+    SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    const SFxGlassKind *gk = &g_fxGlassKinds[kind];
+    float total = g_fxGlassAcc + size;
+    CSparkPool *pool = (CSparkPool *)(gk->pool * 0xE150 + (int)fx + 0x1890);
+    int n = (int)total;
+    g_fxGlassAcc = total - (float)n;
+    float lo, hi;
+    if (kind == 2) {
+        lo = 0.95f;
+        hi = 1.0f;
+    } else {
+        lo = 0.25f;
+        hi = 0.5f;
+    }
+    CVec4 u = vel * 1.2f;
+    float len;
+    if (kind == 3)
+        len = spd->Length();
+    else
+        len = tbl->Length();
+    float k = len * 0.05f;
+    CVec4 a, b, quarter;
+    a.x = -gk->spread; a.y = 0.25f; a.z = -gk->spread;
+    b.x = gk->spread; b.y = gk->rise + 0.25f; b.z = gk->spread;
+    quarter.x = 0.25f; quarter.y = 0.25f; quarter.z = 0.25f;
+    CVec4 lo1 = a * k;
+    CVec4 hi1 = b * k;
+    SFxRandRange rangeA, rangeB;
+    rangeA.base.v = _mm_sub_ps(pos->v, quarter.v);
+    rangeA.scale.v = _mm_sub_ps(_mm_add_ps(pos->v, quarter.v), rangeA.base.v);
+    rangeB.base = lo1;
+    rangeB.scale.v = _mm_sub_ps(hi1.v, lo1.v);
+    CVec4 v0;
+    v0 = *tbl;
+    CVec4 diff;
+    diff.v = _mm_sub_ps(axis.v, tbl->v);
+    float span = hi - lo;
+    if (n > 0) {
+        do {
+            float r = (float)fx->rng.Int() * g_breakerRandScale;
+            CVec4 q;
+            q.v = _mm_add_ps(v0.v, (diff * r).v);
+            float s = (float)fx->rng.Int() * g_breakerRandScale * span + lo;
+            CVec4 w;
+            w.v = _mm_add_ps((q * s).v, fx->rng.PointInRange(&rangeB).v);
+            float dot = u.Dot(w);
+            if (dot < 0.0f)
+                w.v = _mm_sub_ps(w.v, (u * dot).v);
+            CVec4 p = fx->rng.PointInRange(&rangeA);
+            pool->Add(*(const RwV3d *)&p, *(const RwV3d *)&w, h, fx->m_time);
+        } while (--n);
+    }
+}
+
+// ---- p407_phys: 0x1868A0 (scrape sparks under an upright car, then the hit sound) ----
+struct SFxHitPose { CVec4 pos; CVec4 up; char pad20[0x40]; };   // the 0x60 bytes at car+0x160 (m_160/m_170 are its first two rows)
+typedef char CheckSize_SFxHitPose[sizeof(SFxHitPose) == 0x60 ? 1 : -1];
+
+
+// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCCoronaFx@@PAUSCarBody@@@Z (NONMATCHING frame 0xc8 vs 0xb8 (one extra 16-byte temporary), stack slots and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
+// Scrape sparks: while the car sits roughly upright (its up row within 30 degrees of vertical) a scrape
+// point is laid at the car's position, nudged by a random offset; then, depending on the car's contact
+// state, the hit spray and steam are spawned when the car is hit hard from above.
+void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
+{
+    SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    CVec4 p;
+    p = car->matrix->row[3];
+    SFxHitPose pose = *(const SFxHitPose *)&car->m_160;
+    p.y = pose.pos.y;
+    CVec4 vertical;
+    vertical.x = 0.0f; vertical.y = 1.0f; vertical.z = 0.0f;
+    if (vertical.Dot(pose.up) > 0.866f) {
+        float r = (float)fx->rng.Int() * g_breakerRandScale;
+        float v = r * g_fxScrapeSparkScale + g_fxScrapeSparkScale * 0.5f;
+        vertical.x = v;
+        vertical.z = v;
+        p.v = _mm_add_ps(p.v, vertical.v);
+        ((CScrapeEmitter *)((char *)car + 0x290))->AddPoint((CScrapeMgr *)((char *)fx + 0x5B9B0), p, pose.up, 0, 0);
+    }
+    CVec4 pos;
+    pos = car->m_160;
+    CVec4 up;
+    up = car->m_170;
+    float heat = car->m_194;
+    CVec4 vel = ((CPlayerCar *)car)->VelocityAt(&pos);
+    float speed = vel.Length();
+    (void)speed;
+    if (*((unsigned char *)car + 0x2BA) == 2) {
+        CVec4 vel2 = ((CPlayerCar *)car)->VelocityAt(&pos);
+        CVec4 negUp = -up;
+        if (0.707f > vel2.Dot(negUp) && heat > 1750.0f) {
+            SFxPoints pts;
+            float k = 0.75f;
+            CVec4 scaled = vel2 * k;
+            FxPoints180650((const float *)((char *)((SCarBody *)car->trailOwner)->def + 0x5C), &pts);
+            FxGlassSpray183140(&scaled, 3, fxArg, &pos, scaled, &vel2, up, 75.0f, 0.0f);
+            FxGlassSpray183140(&scaled, 1, fxArg, &pos, scaled, 0, up, 75.0f, 0.0f);
+            FxSpawnSteam(2, fxArg, &pos, &scaled, &scaled, 8.0f, &pts, 1.0f, 0, false, false);
+        } else
+            return;
+    }
+    ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxTable60DFD0);
+}
+
+// ---- p407_phys: 0x183BD0 (the contact dispatcher of the effects manager) ----
+
+// The cue sound for a car by its contact state (0: steady at the car's position, 2: crash cue, else the typed one).
+static __forceinline void HitCarSound(CCueCar *car, float t)
+{
+    unsigned char state = *(unsigned char *)&car->m_2BA;
+    if (state == 0)
+        g_trackAudio.Func_150480(&car->m_matrix->row[3], t, false);
+    else if (state == 2)
+        g_trackAudio.Func_14DDF0((CCarEntity *)car, t);
+    else
+        g_trackAudio.Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], t);
+}
+
+// FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCCoronaFx@@PAUCTrackCue@@@Z (NONMATCHING both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
+// Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
+// 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
+// primary kind 6 with a car (7) only plays the cue sound. Every path then updates the track audio cue.
+void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
+{
+    CCueEmitter *a = cue->m_a;
+    CCueEmitter *b = cue->m_b;
+    CCueEmitter *p, *s;
+    if (a->m_type < b->m_type) {
+        p = a;
+        s = b;
+    } else {
+        p = b;
+        s = a;
+    }
+    switch (p->m_type) {
+    case 0:
+        if (*(unsigned char *)((char *)p->m_car + 0x1550) == 0)
+            return;
+    case 1:
+        if (p->m_type == 1) {
+            if (*(unsigned char *)(*(char **)((char *)p->m_car + 0x1550) + 0x1AA0) == 0)
+                return;
+        }
+    case 2: {
+        SCarBody *pc = (SCarBody *)p->m_car;
+        if (*(char *)((char *)pc->racer + 0x18FB) != 0)
+            return;
+        switch (s->m_type) {
+        case 0:
+            if (*(unsigned char *)((char *)s->m_car + 0x1550) == 0)
+                return;
+        case 1:
+            if (s->m_type == 1) {
+                if (*(unsigned char *)(*(char **)((char *)s->m_car + 0x1550) + 0x1AA0) == 0)
+                    return;
+            }
+        case 2:
+            if (*(char *)(*(char **)((char *)s->m_car + 0x13F4) + 0x18FB) != 0)
+                return;
+            FxHit183EF0((const SFxHitSrcB *)cue, (SFxRumbleCar *)pc, fx, (SFxRumbleCar *)s->m_car);
+            break;
+        case 3:
+        case 4:
+            FxHitEffects((const SFxHitSrc *)cue, (SFxRumbleCar *)pc, fx, (SFxHitEnt *)s);
+            break;
+        case 5:
+            break;
+        case 6: {
+            CCueCar *sc = s->m_car;
+            int kind = g_cueTable[sc->m_220[2]];
+            FxImpact(kind, (SFxImpCar *)pc, fx, (const CPlayerCar *)sc, &cue->m_pos);
+            break;
+        }
+        case 7: {
+            CCueCar *sc = s->m_car;
+            CVec4 pos = cue->m_pos;
+            bool slow = *(int *)((char *)pc->racer + 0x1920) == 0;
+            CVec4 vel1 = ((CPlayerCar *)pc)->VelocityAt(&pos);
+            CVec4 vel2 = ((CPlayerCar *)sc)->VelocityAt(&pos);
+            float h = pos.y - pc->def->m.row[3].y + pc->damage->heat;
+            float f = slow ? 1.5f : 1.0f;
+            FxSub188600(fx, &vel2, &g_fxTable60DFD0, &pos, &vel1, h, f, true);
+            HitCarSound(sc, sc->m_194);
+            break;
+        }
+        }
+        break;
+    }
+    case 3:
+    case 4:
+    case 5:
+    case 7:
+        break;
+    case 6:
+        if (s->m_type == 7)
+            HitCarSound(s->m_car, cue->m_t);
+        break;
+    }
+    g_trackAudio.Func_14E960(cue);
 }

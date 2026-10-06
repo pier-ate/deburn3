@@ -334,7 +334,7 @@ void __stdcall FxSpawnGlass(int kind, unsigned char *tbl, CCoronaFx *fx, const C
 
 // ---- added by p353_phys ----
 // 0x183140 (kind=ECX, tbl=EAX, six more stack dwords, ret 0x1C; not yet decompiled): second glass spray.
-void __stdcall FxGlassSpray183140(int kind, const CVec4 *tbl, CCoronaFx *fx, const CVec4 *pos, const CVec4 &axis, int zero, const CVec4 &vel,
+void __stdcall FxGlassSpray183140(const CVec4 *tbl, int kind, CCoronaFx *fx, const CVec4 *pos, const CVec4 &axis, const CVec4 *spd, const CVec4 &vel,
                              float size, float h);
 
 // 0x1834E0 (end=EAX, fx/pos/start/dir/count/h/pts/flag on the stack, ret 0x20; callers 0x1840F6 0x184710 0x185CB4).
@@ -428,4 +428,17 @@ extern SFxSurfaceKind g_fxSurfaceKinds[];       // 0x003A3BF8
 extern float g_fxEmitFracA;             // 0x007547D0 (.data, fractional emit count carried between frames)
 extern float g_fxEmitFracB;             // 0x007547D4
 
+struct SFxGlassKind { int pool; float spread; float rise; };    // 12 bytes: spark pool index and the cone of the spray
+extern SFxGlassKind g_fxGlassKinds[];   // 0x0060DFE0 (.data; 0x60DFD0 + 0x10)
+
+
+// ---- added by p407_phys ----
+struct CTrackCue;
+extern float g_fxImpactAcc;             // 0x0041A534 (fractional impact-spark count)
+extern float g_fxGlassAcc;              // 0x0041A52C (fractional glass-spark count)
+extern float g_fxScrapeSparkScale;      // 0x0041A520 (0.15)
+// 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
+void __stdcall FxHitSparks1868A0(CCoronaFx *fx, SCarBody *car);
+// 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
+void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue);
 #endif
