@@ -1627,7 +1627,161 @@ extern char g_feViewMem464730[];               // 0x00464730 (the front-end spri
 extern CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
 extern int g_fe559668;                         // 0x00559668
 extern int g_fe55966C;                         // 0x0055966C
-void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (this=EDI; resets the widget manager's lists)
+// Links a widget into the front-end widget list and gives it `layers` sprite layers (the inline CFeWidget::Register,
+// on a raw widget address: +4 next, +8 first layer, +0xA active, +0xB).
+static __forceinline void FeRegisterWidget(char *w, int layers)
+{
+    *(bool *)(w + 0xA) = false;
+    *(bool *)(w + 0xB) = false;
+    *(short *)(w + 8) = (short)g_feNextLayer;
+    g_feNextLayer += layers;
+    *(CFeWidget **)(w + 4) = g_feWidgets;
+    g_feWidgets = (CFeWidget *)w;
+}
+
+// FUNCTION: 0x00060570 (NONMATCHING MVP draft generated from the Ghidra pseudo-C and the call-site registers of the
+// disassembly; not tried for a match; mgr=EDI)
+// Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feWidgets (0x557A58) with its run of
+// sprite layers from g_feNextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
+// Without it every widget has layer 0 and CFeFade::Reset (0x63670) finds no widget to release.
+void Func_60570(CWidgetMgr *mgr)
+{
+    char *m = (char *)mgr;
+    ((C_vt_003AB478 *)&mgr->m_w0000)->Init();   // 0xB95B0 (the fader's Init, 6 layers)
+    FeRegisterWidget(m + 0x7580, 1);
+    mgr->m_w0070.Init();
+    FeRegisterWidget(m + 0x5d60, 3);
+    *(int *)(m + 0x5d80) = 0;
+    *(int *)(m + 0x5d90) = 0;
+    *(int *)(m + 0x5d94) = 0;
+    *(int *)(m + 0x5d98) = 0;
+    *(int *)(m + 0x5d9c) = 0;
+    *(int *)(m + 0x5da0) = 0;
+    *(int *)(m + 0x5da4) = 0;
+    *(int *)(m + 0x5da8) = 0;
+    *(int *)(m + 0x5dac) = 0;
+    *(int *)(m + 0x5db0) = 0;
+    mgr->m_w60C0.Init();
+    FeRegisterWidget(m + 0xa60, 1);
+    *(int *)(m + 0xa6c) = 0;
+    *(int *)(m + 0xa74) = 0;
+    *(int *)(m + 0xa70) = 0;
+    FeRegisterWidget(m + 0xa7c, 2);
+    *(int *)(m + 0xa88) = 0;
+    *(int *)(m + 0xa8c) = 0;
+    *(int *)(m + 0xa90) = 0;
+    *(int *)(m + 0xa94) = 0;
+    FeRegisterWidget(m + 0x4160, 2);
+    *(int *)(m + 0x49c4) = 0;
+    *(int *)(m + 0x49c0) = 0;
+    *(int *)(m + 0x49c8) = 0;
+    mgr->m_w61C0.Init();
+    FeRegisterWidget(m + 0xa98, 3);
+    *(int *)(m + 0xaa4) = 0;
+    *(int *)(m + 0xaa8) = 0;
+    *(int *)(m + 0xaac) = 0;
+    *(int *)(m + 0xab0) = 0;
+    mgr->m_w5B58.Init();
+    FeRegisterWidget(m + 0x6ed0, 1);
+    *(int *)(m + 0x6edc) = 0;
+    *(int *)(m + 0x6ee0) = 0;
+    *(int *)(m + 0x6ee4) = 0;
+    *(int *)(m + 0x6ee8) = 0;
+    mgr->m_w0AC4.Init();
+    mgr->m_w0C8C.Init();
+    mgr->m_w0B9C.Init();
+    FeRegisterWidget(m + 0xce8, 1);
+    FeRegisterWidget(m + 0xd08, 1);
+    *(int *)(m + 0xd1c) = 0;
+    *(int *)(m + 0xd28) = 0;
+    *(int *)(m + 0xd20) = 0;
+    *(int *)(m + 0xd24) = 0;
+    *(int *)(m + 0xd14) = 0;
+    *(int *)(m + 0xd18) = 0;
+    FeRegisterWidget(m + 0xf08, 2);
+    *(int *)(m + 0xe44) = 0;
+    *(int *)(m + 0xe48) = 0;
+    FeRegisterWidget(m + 0xe38, 1);
+    mgr->m_w4B00.Init();
+    FeRegisterWidget(m + 0x68f0, 2);
+    *(int *)(m + 0x6978) = 0;
+    *(int *)(m + 0x697c) = 0;
+    FeRegisterWidget(m + 0x49d0, 2);
+    *(int *)(m + 0x49dc) = 0;
+    FeRegisterWidget(m + 0x4a10, 1);
+    *(int *)(m + 0x4a24) = 0;
+    FeRegisterWidget(m + 0x5a80, 3);
+    *(int *)(m + 0x5ab0) = 0;
+    FeRegisterWidget(m + 0x4bf0, 3);
+    *(int *)(m + 0x5a60) = 0;
+    *(int *)(m + 0x5a5c) = 0;
+    FeRegisterWidget(m + 0x4a30, 2);
+    *(int *)(m + 0x4a60) = 0;
+    *(int *)(m + 0x4a64) = 0;
+    *(int *)(m + 0x4a88) = 0;
+    *(int *)(m + 0x4a8c) = 0;
+    FeRegisterWidget(m + 0x4a70, 2);
+    FeRegisterWidget(m + 0x6078, 1);
+    mgr->m_w5AD0.Init();
+    mgr->m_w6428.Init();
+    FeRegisterWidget(m + 0x6548, 3);
+    *(int *)(m + 0x661c) = 1;
+    *(int *)(m + 0x6558) = 0;
+    *(int *)(m + 0x6564) = 0;
+    *(int *)(m + 0x6570) = 0;
+    *(int *)(m + 0x655c) = 0;
+    *(int *)(m + 0x6568) = 0;
+    *(int *)(m + 0x6574) = 0;
+    *(int *)(m + 0x6560) = 0;
+    *(int *)(m + 0x656c) = 0;
+    *(int *)(m + 0x6578) = 0;
+    mgr->m_w6620.Init();
+    FeRegisterWidget(m + 0x5d20, 2);
+    *(int *)(m + 0x5d2c) = 0;
+    *(int *)(m + 0x5d30) = 0;
+    *(int *)(m + 0x5d38) = 0;
+    FeRegisterWidget(m + 0xf40, 3);
+    *(int *)(m + 0xf88) = 0;
+    *(int *)(m + 0xf8c) = 0;
+    FeRegisterWidget(m + 0x4ad0, 2);
+    *(int *)(m + 0x4adc) = 0;
+    *(int *)(m + 0x4ae0) = 0;
+    *(int *)(m + 0x4ae4) = 0;
+    *(int *)(m + 0x4ae8) = 0;
+    *(int *)(m + 0x4aec) = 0;
+    *(int *)(m + 0x4af0) = 0;
+    *(int *)(m + 0x4af4) = 0;
+    *(int *)(m + 0x4af8) = 0;
+    FeRegisterWidget(m + 0x4aa0, 2);
+    *(int *)(m + 0x4ab8) = 0;
+    *(int *)(m + 0x4ac0) = 0;
+    *(int *)(m + 0x4ac4) = 0;
+    *(int *)(m + 0x4abc) = 0;
+    *(int *)(m + 0x4ac8) = 0;
+    *(int *)(m + 0x4acc) = 0;
+    *(int *)(m + 0x4aac) = 0;
+    *(int *)(m + 0x4ab0) = 0;
+    *(int *)(m + 0x4ab4) = 0;
+    FeRegisterWidget(m + 0x5b3c, 2);
+    *(int *)(m + 0x5b48) = 0;
+    *(int *)(m + 0x5b4c) = 0;
+    *(int *)(m + 0x5b50) = 0;
+    *(int *)(m + 0x5b54) = 0;
+    mgr->m_w0D80.Init();
+    FeRegisterWidget(m + 0x6468, 2);
+    FeRegisterWidget(m + 0x6828, 1);
+    FeRegisterWidget(m + 0x6868, 2);
+    FeRegisterWidget(m + 0x6ef0, 1);
+    *(int *)(m + 0x7570) = 0;
+    *(int *)(m + 0x7574) = 0;
+    *(int *)(m + 0x7578) = 0;
+    FeRegisterWidget(m + 0x7634, 2);
+    *(int *)(m + 0x764c) = 0;
+    FeRegisterWidget(m + 0xe70, 2);
+    *(int *)(m + 0xef0) = 0;
+    *(int *)(m + 0xef4) = 0;
+    mgr->m_w5E20.Init();
+}
 
 // FUNCTION: 0x00063050 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end

@@ -141,7 +141,9 @@ class Blobs:
         out = set()
         for site, typ, tgt, kind, conf in self.relocs:
             r = self.region_of(site)
-            if r is None or r["sec"] != ".text":
+            # a jump-table entry is data inside .text: the linear sweep decodes the table itself (0x2080D0
+            # `2E 80 20 00` = `and byte ptr cs:[eax], 0`) and took its first entry for a bit mask (mvp_loop 6)
+            if r is None or r["sec"] != ".text" or kind == "jumptable":
                 continue
             i = bisect.bisect_right(funcs, site) - 1
             f = funcs[i] if i >= 0 else site
@@ -149,7 +151,7 @@ class Blobs:
                 continue
             for ins in md.disasm(self.x.read_va(f, site - f + 16), f):
                 if ins.address <= site < ins.address + ins.size:
-                    if (ins.mnemonic in ("test", "and", "or", "xor") and site == ins.address + ins.size - 4
+                    if (ins.mnemonic in ("test", "and", "or", "xor") and ins.address < site == ins.address + ins.size - 4
                             and ins.operands[-1].type == capstone.x86.X86_OP_IMM):
                         out.add(site)
                     break

@@ -446,6 +446,11 @@ def main():
     ap.add_argument("--trap-shots", action="store_true", help="screenshot at every trap too (default: faults/end only)")
     ap.add_argument("--break", dest="brk", action="append", default=[],
                     help="log registers at this address (0xVA or map symbol) and continue (repeatable)")
+    ap.add_argument("--arm-at", type=float, default=0, help="set the --break breakpoints only after this many seconds "
+                    "(the guest runs at full speed before; for per-frame breaks in a late window)")
+    ap.add_argument("--arm-after", default=None, help="SPEC[:N]: set the --break breakpoints at the Nth hit of SPEC")
+    ap.add_argument("--break-bt", type=int, default=0, help="with each logged --break hit, print N backtrace frames")
+    ap.add_argument("--break-log", type=int, default=3, help="log the first N hits of each --break (then every 50th)")
     ap.add_argument("--watch", action="append", default=[],
                     help="write watchpoint on a dword (0xVA), set at the entry point; logs eip/regs and continues")
     ap.add_argument("--trap-ret", action="append", default=[],
@@ -495,7 +500,7 @@ def main():
         log.flush()
 
     text = next(((sx["va"], sx["va"] + sx["vsize"]) for sx in Xbe(xbe).sections if sx["name"] == ".text"),
-                (0, 0)) if xbe else (0, 0)
+                (0, 0)) if xbe else (0x11000, 0x2CC200)   # plain .xiso: the original game .text
 
     def backtrace(esp, n=256, keep=20, rng=None):
         """Stack scan: dwords that point into .text (or rng: (lo, hi)), likely return addresses, innermost first."""
@@ -532,9 +537,26 @@ def main():
                 if va:
                     g.bp(va)
                     bps[va] = what
+        pending = {}
+
+        def arm(p):
+            for va, w in p.items():
+                g.bp(va)
+                bps[va] = w
+            report(f"armed {len(p)} breakpoints", shot=False)
+            p.clear()
+        arm_on = None
+        if a.arm_after:                         # SPEC[:N] - arm the --break list at the Nth hit of SPEC
+            spec, _, n = a.arm_after.partition(":")
+            va = int(spec, 16) if spec.startswith("0x") else syms.by_name.get(spec)
+            arm_on = (va, int(n or 1))
+            g.bp(va)
+            bps[va] = "arm:" + spec
         for spec in a.brk:                      # also for a plain .xiso (no map): hex addresses only
             va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
-            if va:
+            if va and (a.arm_at or a.arm_after):
+                pending[va] = "user:" + spec
+            elif va:
                 g.bp(va)
                 bps[va] = "user:" + spec
         if not syms:                            # plain .xiso: no entry stop, so set the watchpoints now
@@ -550,12 +572,27 @@ def main():
             if shot_next is not None and time.time() - t0 >= shot_next:
                 shot_next += float(a.shots.split(":")[1])
                 report("shot", shot=True)
+            wait = min(a.sample - (time.time() - last_sample), max(0.5, a.timeout - (time.time() - t0)))
+            if shot_next is not None:           # wake up for the next timed screenshot too
+                wait = min(wait, shot_next - (time.time() - t0))
+            if pending and a.arm_at:
+                wait = min(wait, a.arm_at - (time.time() - t0))
+            if pending and a.arm_at and time.time() - t0 >= a.arm_at:
+                g.interrupt()
+                g.read_packet(10)
+                r = g.regs()
+                arm(pending)
+                g.resume(r["eip"], bps)
+                continue
             try:
-                pkt = g.read_packet(timeout=min(a.sample, max(0.5, a.timeout - (time.time() - t0))))
+                pkt = g.read_packet(timeout=max(0.2, wait))
             except socket.timeout:
                 if proc.poll() is not None:
                     report(f"xemu exited rc={proc.returncode}", shot=False)
                     break
+                if time.time() - last_sample < a.sample:
+                    continue                    # woke for a screenshot only: the guest keeps running
+                last_sample = time.time()
                 g.interrupt()
                 g.read_packet(10)
                 r = g.regs()
@@ -599,6 +636,13 @@ def main():
                 report(f"_main reached eip={eip:#x}")
                 g.resume(eip, bps)
                 continue
+            if what and what.startswith("arm:"):
+                bhits[eip] = bhits.get(eip, 0) + 1
+                if bhits[eip] == arm_on[1]:
+                    report(f"arm point {what[4:]} hit #{bhits[eip]}", shot=False)
+                    arm(pending)
+                g.resume(eip, bps)
+                continue
             if what and what.startswith("user:"):
                 bhits[eip] = bhits.get(eip, 0) + 1
                 for spec in a.snapshot if bhits[eip] == 1 else ():
@@ -607,17 +651,26 @@ def main():
                     open(spath, "wb").write(blob)
                     report(f"snapshot {sva}+{sn} -> {spath} ({len(blob):#x} bytes)", shot=False)
                 a.snapshot = []
-                if bhits[eip] > 3 and bhits[eip] % 50:
+                if bhits[eip] > a.break_log and bhits[eip] % 50:
                     g.resume(eip, bps)
                     continue
                 for spec in a.dump:
                     try:
                         da, dn = spec.split(":") if ":" in spec else (spec, "16")
+                        deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
+                        da = da.lstrip("*")
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
+                            if deref:
+                                da = g.dword(da)
                         else:
-                            da = int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)
+                            dofs = 0
+                            if "+" in da and not da.startswith("0x"):     # map-symbol+0xN
+                                da, dofs = da.rsplit("+", 1)[0], int(da.rsplit("+", 1)[1], 16)
+                            da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
+                            if deref:
+                                da = g.dword(da)
                         vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
                         report(f"    dump {spec} @{da:#x}: " + " ".join(
                             f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)
@@ -627,6 +680,9 @@ def main():
                 report(f"BREAK {what[5:]} #{bhits[eip]} eip={eip:#x} {where(eip)} " +
                        " ".join(f"{k}={r[k]:#x}" for k in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")) +
                        " top=" + " ".join(f"{v:08x}" if v is not None else "????????" for v in top), shot=False)
+                if a.break_bt:
+                    for line in backtrace(r["esp"], keep=a.break_bt):
+                        report("    bt " + line, shot=False)
                 g.resume(eip, bps)
                 continue
             nstops += 1
@@ -678,11 +734,20 @@ def main():
                 for spec in a.dump:
                     try:
                         da, dn = spec.split(":") if ":" in spec else (spec, "16")
+                        deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
+                        da = da.lstrip("*")
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
+                            if deref:
+                                da = g.dword(da)
                         else:
-                            da = int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)
+                            dofs = 0
+                            if "+" in da and not da.startswith("0x"):     # map-symbol+0xN
+                                da, dofs = da.rsplit("+", 1)[0], int(da.rsplit("+", 1)[1], 16)
+                            da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
+                            if deref:
+                                da = g.dword(da)
                         vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
                         report(f"    dump {spec} @{da:#x}: " + " ".join(
                             f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)

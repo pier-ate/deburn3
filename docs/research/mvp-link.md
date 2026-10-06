@@ -230,3 +230,22 @@ Facts learned:
     message 5 (CFeObject::Func_636D0 0x63929).
   - Under B3_MVP, menuflow.cpp now only declares g_menuFlow and constructs it in place. It also guards
     g_netEventArg, g_fe_567820 and g_fe_567822.
+
+## Boot loop round 6 (mvp_loop6, 2026-10-07): Criterion movie, intro FMV, title screen
+
+The build now plays the EA GAMES movie, the Criterion movie and the 60 s intro FMV, and shows the title screen with
+its background movie, frame and "Press START to continue" (build/xemurun/055349_173.png). Facts learned:
+- **Func_60570 (0x60570) registers the front-end widgets.** It was a skipped trap, so every widget had layer 0 and
+  `g_feWidgets` (0x557A58) was empty. CFeFade::Reset (0x63670) then released no widget, and the fader's black
+  full-screen rect from Open(3) leaked in layer 0 after the movie 1 Close. It was drawn after the movie quad of every
+  later movie: every later screen was black. A run of `node -> next` dumps of the layer-0 used list found it
+  (original: only the camera node; ours: camera, then the black SetupRect node).
+- **Src-defined globals must keep the original alignment mod 16.** `g_widgetMgr` (0x54FF30) landed 8 mod 16 when
+  src-defined; the widget Inits store CVec4 members with `movaps` (#GP in C_vt_003AB5B8::Init). `__declspec(align(16))`
+  on the definition had no effect under /LTCG here. It is now a B3_MVP blob hull (placement-new, like g_menuFlow).
+- **mvplink bit-op heuristic vs jump tables.** `bitop_imm_sites` decoded the jump table at 0x2080D0 as
+  `and byte ptr cs:[eax], 0` and kept its first entry raw; the RW-audio update (0x207F70) jumped to 0x20802E in
+  our layout (#PF at the title screen). Jump-table sites are now skipped, and the imm32 must not start the instruction.
+- **XNet start-up stall.** Our build waits about 45 s in CXnNic::NicInit (XnInit from XNetStartup, called by the
+  DirtySock socket create 0x214CD0 with the same arguments as the original); the original passes in under a second.
+  Not solved; it delays every run (the title screen appears at ~135 s instead of ~80 s).

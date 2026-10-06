@@ -69,3 +69,14 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
     fires while trap skips keep the stub busy.
   - Each `--break` line now carries its hit number (`#N`), and the end of the run prints the hit count of every
     break.
+
+### xemurun options added in mvp_loop6
+- `--arm-after SPEC[:N]` sets the `--break` list only at the Nth hit of SPEC (e.g. the 4th
+  `CMovieFrame::Create`): per-frame breaks (DrawVerticesUP) in a late window without slowing the boot.
+  `--arm-at T` does the same by time (less useful: our boot time varies by ±10 s).
+- `--break-log N` logs the first N hits of each break (then every 50th); `--break-bt N` adds a stack-scan
+  backtrace per logged hit (plain .xiso runs scan the original .text 0x11000-0x2CC200).
+- `--dump` accepts `*esp+0xc:N` / `*0xVA:N` (dereference first) and `map-symbol+0xN:N`.
+- `--shots` now wakes the loop on time (shots were taken only when the 10 s sample timer fired).
+- `python tools/pngstat.py "build/xemurun/<run>_*.png"` prints mean/max brightness per screenshot (no PIL), to
+  tell black frames from rendered ones without opening images.
