@@ -1131,11 +1131,12 @@ static __forceinline bool InBox(const CVec4 &lp, const CVec4 &a, const CVec4 &b)
 }
 static __forceinline CVec4 TransformPointInl(const CMatrix &m, const CVec4 &p) { return TransformPoint(m, p); }
 
-// FUNCTION: 0x00162440 (NONMATCHING frame layout only: instructions, branches and the three-way inlining agree (the first TransformPoint is a call, the other two inline), but the stack slots differ (game: lensq 0x18, box b 0x50, TransformPoint slot 0x28, point 0x38; ours 0xc / 0x30 / 0x58 / 0x18, and the loop-2 box slots swapped); tried: pos as a reference param (needed: asm names it, then the prologue and pos reload match), margin local, InBox helper (89 diff lines from 317), a/b declaration order per loop, forceinline TransformPoint wrapper)
+// FUNCTION: 0x00162440 (NONMATCHING frame layout only (esc46: a/b hoisted to function scope, shared by the three loops, fixes the box slots of loops 2/3 (89 -> 78 diff lines); left: a at 0x50 vs game 0x40 with b swapped, and the traffic count n spilled as a dword (movzx; [esp+0x68]) where the game tests AL); instructions, branches and the three-way inlining agree (the first TransformPoint is a call, the other two inline), but the stack slots differ (game: lensq 0x18, box b 0x50, TransformPoint slot 0x28, point 0x38; ours 0xc / 0x30 / 0x58 / 0x18, and the loop-2 box slots swapped); tried: pos as a reference param (needed: asm names it, then the prologue and pos reload match), margin local, InBox helper (89 diff lines from 317), a/b declaration order per loop, forceinline TransformPoint wrapper)
 // True when `pos` lies inside (a margin of 1.5 around) the box of a car near it: the flow cars of
 // the same slot, any racer, or the traffic cars listed near racer `slot`.
 bool Func_162440(const CVec4 &pos, int slot)
 {
+    CVec4 a, b;
     CBoxCar *car = (CBoxCar *)g_slotCars[slot].car;
     if (car->m_210) {
         int id = car->m_slot;
@@ -1145,7 +1146,6 @@ bool Func_162440(const CVec4 &pos, int slot)
                 CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
                 float r = f->m_radius + 1.5f;
                 if (r * r >= LengthSq(d)) {
-                    CVec4 b, a;
                     a = f->m_boxA;
                     b = f->m_boxB;
                     CMatrix m;
@@ -1163,7 +1163,6 @@ bool Func_162440(const CVec4 &pos, int slot)
         CVec4 d = Vec4Sub(f->m_live->m_pos, pos);
         float r = f->m_radius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            CVec4 a, b;
             a = f->m_boxA;
             b = f->m_boxB;
             CMatrix m;
@@ -1180,7 +1179,6 @@ bool Func_162440(const CVec4 &pos, int slot)
         CVec4 d = Vec4Sub(drv->m_matrix.row[3], pos);
         float r = body->m_radius + 1.5f;
         if (r * r >= LengthSq(d)) {
-            CVec4 a, b;
             a = body->m_boxA;
             b = body->m_boxB;
             CMatrix m;

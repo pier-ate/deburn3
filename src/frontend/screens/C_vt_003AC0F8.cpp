@@ -363,7 +363,7 @@ void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
     }
 }
 
-// FUNCTION: 0x00079bf0 (NONMATCHING only the stack slots of count/n and i are swapped ([esp+0x10]/[esp+0x14]); everything else identical incl. the 0x28 frame with two name buffers; tried: single name buffer, int i hoisted, local declaration orders)
+// FUNCTION: 0x00079bf0
 // Picks a random track id among the listed tracks that are not enabled yet but are in the list and
 // open in the profile (names with an 'M' in the fourth character are skipped). Callers 0x790B8, 0x796E1.
 CgsID PickRandomTrackA()
@@ -387,7 +387,7 @@ CgsID PickRandomTrackA()
             count++;
     }
     int pick = g_feRandom.Int() % count;
-    int n = 0;
+    count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
     for (i = 0; i < g_trackList.count; i++) {
         id = g_trackList.ids[i];
         CgsIDToString(id, nameB);
@@ -412,9 +412,9 @@ CgsID PickRandomTrackA()
             }
         }
         if (t == -1 || g_trackOpen[t]) {
-            if (pick == n)
+            if (pick == count)
                 break;
-            n++;
+            count++;
         }
     }
     return id;
@@ -432,7 +432,7 @@ static __forceinline int TrackRegionOf(CgsID id)
     }
 }
 
-// FUNCTION: 0x00079db0 (NONMATCHING only the stack slots of count/n and i are swapped ([esp+0x10]/[esp+0x14]), same as PickRandomTrackA 0x79BF0; separate name buffers per loop match; tried: int i declared first/with init, n declared at top, loop-local i, split declarations)
+// FUNCTION: 0x00079db0
 // Same as PickRandomTrackA but only counts/picks tracks of the given region.
 // Callers 0x790E4, 0x79732. Returns the id in EDX:EAX (this-less, ret 4).
 CgsID __stdcall PickRandomTrackAInRegion(int region)
@@ -458,7 +458,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
         }
     }
     int pick = g_feRandom.Int() % count;
-    int n = 0;
+    count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
     for (i = 0; i < g_trackList.count; i++) {
         id = g_trackList.ids[i];
         if (TrackRegionOf(id) == region) {
@@ -484,9 +484,9 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
                 }
             }
             if (t == -1 || g_trackOpen[t]) {
-                if (pick == n)
+                if (pick == count)
                     break;
-                n++;
+                count++;
             }
         }
     }

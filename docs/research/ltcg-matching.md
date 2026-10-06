@@ -1503,3 +1503,44 @@ the game frame is 0x20 and ours 0x10.
 - *Float in a 16-byte slot* (0x17FFF0: h at [esp+0x3C] alone in a 16-byte slot = the .w of a CVec4, or an
   __m128 temporary's low lane): write h as a CVec4 component or an __m128 expression.
 - Frame already equal now (stale list entry): 0x15A790, 0x101120.
+
+## esc46: stack-slot layout (which local gets which [esp+x]) (2026-10)
+
+Cluster: functions whose instructions match but whose locals/spills sit at permuted `[esp+x]`
+(build/esc/slots.txt). `python tools/slotmap.py <harness --show output>` prints the game->ours slot
+pairs of the `!!` lines that differ only in stack operands; a clean permutation is this problem.
+
+Lab (build/agent_esc46/lab/lab1-6.cpp, /O2 /GL, `--dump`):
+- **Names never matter** (renaming count/i in 0x79BF0: identical code). Rules elsewhere about
+  "symbol order" from older MSVC (hash/name based) do not apply to VC7.1.
+- **Declaration order is only a tie-break** for spilled scalars with the *same* lifetime (lab1 L1/L2:
+  six accumulators, the three spilled ones get descending addresses in declaration order, i.e. later
+  declared = lower address; reversing the declarations reverses the slots). It has no effect once
+  lifetimes differ (lab3 L9 = L11, lab4 L13), and none at all for address-taken scalars (lab6 A1 = A2,
+  ICF'd to one body) or for CVec4 locals (0x162440: `CVec4 a, b` vs `b, a`, per loop or hoisted: no change).
+- **Variable structure decides**: one variable reused for two disjoint roles and two variables packed
+  into one slot are colored differently. lab3 L9 (`count` loop 1 + separate `n` loop 2) puts the
+  long-lived accumulator g at the lowest slot; L10 (`count = 0` reused) puts count lowest; L13 shows this
+  holds even with count declared first. So the slot order follows the live ranges (webs) the source
+  creates, not the text order.
+- Address-taken scalars (lab6): the layout is the same whatever the declaration or argument order; it
+  follows how the values are used (A1 `t + u*v` vs A5 `(t+u)*v` give different layouts with the same
+  declarations). No single "first use = lowest" rule held across all labs, so treat the variable
+  structure as the knob, not a formula.
+
+Recipes that matched:
+- 0x79BF0 PickRandomTrackA / 0x79DB0 PickRandomTrackAInRegion: count and the pick counter n were two
+  variables (packed into one slot, swapped with i at [esp+0x10]/[0x14]); `count = 0;` reused as the pick
+  counter gives the game's slots. MATCH (both).
+- 0x159C90 Solve: the expanded asm Sin/Cos (core/maths.h helpers, out of line under inline_depth(0)) need
+  one *block-scoped* result per expansion, `{ float r; fld rad; fsin; fstp r; sc.x = r; }` twice, as the
+  inlined helpers had. Two function-scope temps (sn, cosv) took two slots and moved sc/p (18 diff lines);
+  one shared `float t` fixed sc/p but swapped rad and t (7); the scoped pair: MATCH.
+- 0x162440 (partial): the box corners a/b declared once at function scope and shared by the three loops
+  fixed the loop-2/3 box slots (89 -> 78 diff lines); a/b still swapped as a pair, plus an unrelated
+  byte-count spill.
+
+What did not help (do not retry): renaming; declaration order of address-taken locals or vectors;
+swapping inline-helper parameter order (0x16FCD0 MaxF2(b, a)); a per-loop `float v` or one shared `int i`
+for 0x16FCD0's two MaxF expansions (the two packed slot groups stay swapped: game {loop1 b, loop2 i} at
+0x24, ours at 0x1C); a single-expression inset for 0xF2220 (worse).

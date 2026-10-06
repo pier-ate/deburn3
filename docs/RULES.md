@@ -122,6 +122,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - Struct field stores are emitted in field-declaration order more often than source order; constructors: assign in declaration order.
 - Store order of independent globals is a permutation of source order: brute-force small permutations with variants.py.
 - Local declaration order sets stack-slot and load order; `= {0}` locals and `memset` choices matter.
+- (esc46) Pure stack-slot swaps (`python tools/slotmap.py <harness --show output>` lists game->ours slot pairs) come from the *variable structure*, not names or declaration order: names never matter; declaration order only breaks ties between same-lifetime spilled scalars (later declared = lower address) and does nothing for address-taken locals or CVec4s. Try (a) one variable reused for two disjoint roles vs two variables (`count = 0` reused as the pick counter: 0x79BF0, 0x79DB0 MATCH), (b) block-scoped temps per inline-helper expansion vs one shared temp vs two function-scope temps (asm Sin/Cos results: 0x159C90 MATCH), (c) per-loop locals hoisted to one function-scope pair shared by every loop (0x162440 89->78). ltcg-matching.md "esc46".
 
 ## Branches, returns, bool
 - `if (c) return true; return false;` (or `c ? true : false`) gives `cmp; setcc al`; `return c;` gives `xor/setcc cl; mov al,cl` or `neg/sbb`.
