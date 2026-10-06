@@ -8,20 +8,24 @@
 
 enum { PAD_BUTTON_MENU20 = 20 };        // menu repeat slot 20: pad+0x100
 
-// FUNCTION: 0x0007a1c0  (NONMATCHING: first 90 lines identical (char enabled temp needed for the cmp/setne); RefreshItem width=XMM5 now reproduced (esc3: XmmBusy5 stand-in); the game schedules the Accept/0x3E exit blocks as separate copies with the timer load hoisted; tried: store order, bool/char temps, three exit shapes)
+// FUNCTION: 0x0007a1c0
 // Re-enables the items that depend on the number of pads when a pad is plugged in or out, then
 // handles the menu input while idle.
 void C_vt_003ABE2C::Slot1()
 {
     char active = 0;
     CPad *pad = g_race.input.pads;
-    for (int n = 4; n != 0; n--, pad++)
-        if (pad->device->port != -1)
-            active++;
+    {
+        short n = 4;
+        while (n != 0) {
+            if (pad->device->port != -1)
+                active++;
+            n--, pad++;
+        }
+    }
     bool single = active <= 1;
     if (single != m_singlePad) {
         m_singlePad = single;
-        C_vt_003AB558 &menu = g_widgetMgr.m_w0AC4;
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
                 char enabled;
@@ -29,54 +33,59 @@ void C_vt_003ABE2C::Slot1()
                     enabled = 0;
                 else
                     enabled = 1;
-                menu.Items()[i].enabled = enabled;
-                menu.RefreshItem(i, menu.Selected() == i, menu.Width());
+                g_widgetMgr.m_w0AC4.Items()[i].enabled = enabled;
+                g_widgetMgr.m_w0AC4.RefreshItem(i, g_widgetMgr.m_w0AC4.Selected() == i, g_widgetMgr.m_w0AC4.Width());
             }
         }
     }
-
-    if (g_feScreenPhase != 5)
-        return;
-
-    CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        if (p && p->menu.rep[PAD_BUTTON_MENU20].pressed) {
-            g_fe_557A68 = 0x3E;
+    if (g_feScreenPhase == 5) {
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            if (pads[i]) {
+                if (pads[i]->menu.rep[PAD_BUTTON_MENU20].pressed) {
+                    g_fe_557A68 = 0x3E;
+                    g_feFlag_55927F = false;
+                    g_feScreenTimer = g_fe_557838;
+                    g_feScreenPhase = 3;
+                    PlayFeStartSound();
+                    return;
+                }
+            }
+        }
+        if (g_race.input.MenuAccept(0)) {
+            int pos = m_list.pos;
+            if (!m_items[pos].enabled) {
+                if (!m_items[pos].enabled && (!m_singlePad || !m_multiOnly[pos])) {
+                    m_cursor = pos;
+                    g_fe_557A6C = g_race.input.m_b38;
+                    g_fe_557A68 = 0;
+                    g_feFlag_55927F = false;
+                    g_feScreenTimer = g_fe_557838;
+                    g_feScreenPhase = 3;
+                    PlayFeStartSound();
+                }
+            }
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            PlayFeStartSound();
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_race.input.MenuUp(0) && m_list.pos != 0) {
+            if (m_list.pos != 0) {
+                m_list.pos--;
+                return;
+            }
+        }
+        if (g_race.input.MenuDown(0))
+            m_list.Next();
+        else {
             return;
         }
     }
-
-    if (g_race.input.MenuAccept(0)) {
-        int pos = m_list.pos;
-        if (!m_items[pos].enabled && (!m_singlePad || !m_multiOnly[pos])) {
-            m_cursor = pos;
-            g_fe_557A6C = g_race.input.m_b38;
-            g_fe_557A68 = 0;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            PlayFeStartSound();
-        }
-        return;
-    }
-    if (g_race.input.MenuBack(0)) {
-        g_fe_557A68 = 3;
-        g_feFlag_55927F = false;
-        g_feScreenTimer = g_fe_557838;
-        g_feScreenPhase = 4;
-        PlayFeBackSound();
-        return;
-    }
-    if (g_race.input.MenuUp(0) && m_list.pos != 0) {
-        m_list.pos--;
-        return;
-    }
-    if (g_race.input.MenuDown(0))
-        m_list.Next();
 }
