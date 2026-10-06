@@ -7,6 +7,10 @@
 #include "frontend/menudesc.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "frontend/fecommon.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "assets/events.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
@@ -144,4 +148,68 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
         int on = *(int *)(p + 0x6b8);
         g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
     }
+}
+
+// FUNCTION: 0x0008cdf0 ?Func_8CDF0@C_vt_003ABF1C@@
+// Phase-5 step in state 0: accept starts the selected event (mode 3 looks its track up from the
+// event table at +0x1E8, otherwise the entry at +0xF0), back leaves with the back cue, up/down
+// move the selection (+0x24 of the +0x26 entries) with the move cue, left/right enter state 1.
+void C_vt_003ABF1C::Func_8CDF0()
+{
+    char *p = (char *)this;
+    unsigned short *selected = (unsigned short *)(p + 0x24);
+    unsigned short *count = (unsigned short *)(p + 0x26);
+    if (g_race.input.MenuAccept(0)) {
+        if (*(int *)(p + 0x20) == 3) {
+            int index = *(int *)(p + 0x6bc);
+            *(CgsID *)(p + 0x10) = *(CgsID *)(p + 0x1e8 + index * 8);
+            *(CgsID *)(p + 0x8) = GetEventTrack(*(CgsID *)(p + 0x10));
+            *(int *)(p + 0x18) = 0;
+        } else {
+            int index = *(int *)(p + 0x6b8);
+            *(CgsID *)(p + 0x8) = *(CgsID *)(p + 0xf0 + index * 8);
+            *(int *)(p + 0x10) = 0;
+            *(int *)(p + 0x14) = 0;
+            *(int *)(p + 0x18) = *(int *)(p + 0x6c0);
+        }
+        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A68 = 0;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuUp(0) && *selected != 0) {
+        (*selected)--;
+        g_sfx.Func_141400();
+        return;
+    }
+    if (g_race.input.MenuDown(0) && (int)*selected + 1 < (int)*count) {
+        (*selected)++;
+        g_sfx.Func_141400();
+        return;
+    }
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+        Func_8D020();
 }

@@ -46,6 +46,7 @@ struct CMaskScreenView
     void PromptCountdown();             // 0x88380 (this=EAX): counts the prompt down; ends it when everyone finished
     void Func_887C0();                  // 0x887C0 (this=ESI): the countdown (115 s) ends the screen
     void Func_87F40(struct COnlinePlayerInput *player);   // 0x87F40 (this=EDI, player on the stack, ret 4; not decompiled)
+    void Func_88490(struct COnlinePlayerInput *player);   // 0x88490 (this=ESI, player on the stack, ret 4)
     bool Func_87D30();                  // 0x87D30 (this=EAX; p49_hot: not decompiled)
 };
 

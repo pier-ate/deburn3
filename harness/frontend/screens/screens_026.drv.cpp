@@ -197,15 +197,27 @@ void C_vt_003AB490::SetArrow(int dir, short value)
 }
 void C_vt_003ABE3C::Slot1() {}
 C_vt_003ABE3C g_e3cDummy;     // keeps the vtable (and Slot0) alive
-// 0x87F40: this=EDI, player on the stack, ret 4.
-void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
+// 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
+void FeStartScreenForward(CFeFade *fade, int result, bool flag)
 {
-    CONV_STACK(player);
-    volatile int *p = &g_ssSink[g_ssSink[22]];
+    g_ssSink[22] = (int)fade;
+    g_ssSink[23] = result;
+    g_ssSink[24] = flag;
     g_ssClob();
-    p[0] = (int)this;
-    g_ssClob2();
-    p[1] += (int)this + (int)player;
+}
+// 0x17810 MenuBack / 0x17850 MenuUp / 0x17890 MenuDown: this=EDX.
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this); return g_ssSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
+// 0xCBDC0 CFeListPos::Next (this=EAX, leaf): the real body.
+bool CFeListPos::Next()
+{
+    if (pos + 1 >= count)
+        return false;
+    pos++;
+    return true;
 }
 
 PIN_FUNC(CompareSortRecords);
@@ -241,6 +253,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     Func_88230(v);
     g_screenMgr.m_s0D28.C_vt_003ABE3C::Slot0();
     v->Func_887C0();
+    v->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
+    v->Func_88490(&g_onlinePlayers[g_onlineActivePlayer]);
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();

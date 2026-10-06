@@ -426,6 +426,117 @@ void C_vt_003ABE3C::Slot0()
     view->Func_87F40(&g_onlinePlayers[g_onlineActivePlayer]);
 }
 
+// FUNCTION: 0x00087f40 ?Func_87F40@CMaskScreenView@@ (NONMATCHING only load scheduling: the game loads `mov al,[edi+4c]` / `movsx edx,[b38]` before the sound-flag test and the timer xmm0 after it, and indexes the signed bytes with ECX (ours EDX, shifting the jcc offsets by 1); ours loads the timer first; tried: BeginScreenExit helper vs open-coded stores with the pad in a local, CFeListPos pos index, 557A6C last, store order of flag/557A68)
+// Per-frame input of the mask screen. With the session flag set the prompt of the screen's kind
+// (m_38: 0 results, 1 select, 2 confirm, 3 countdown) is polled; otherwise back leaves (when the
+// mask allows it), and with the button bar showing the pad moves the selection (+4 of the
+// signed bytes at +0x2C) or confirms, without it accept starts the fade-out.
+void CMaskScreenView::Func_87F40(COnlinePlayerInput *player)
+{
+    if (g_fe_5A3759) {
+        switch (m_38) {
+        case 0:
+            Func_88490(player);
+            Func_887C0();
+            return;
+        case 1:
+            Func_88170(this);
+            Func_887C0();
+            return;
+        case 2:
+            Func_88230(this);
+            Func_887C0();
+            return;
+        case 3:
+            PromptCountdown();
+            break;
+        }
+        Func_887C0();
+        return;
+    }
+    if (m_49 && g_race.input.MenuBack(0)) {
+        g_feFlag_55927F = m_4c;
+        g_fe_557A68 = 3;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_widgetMgr.m_w0AC4.m_active) {
+        if (g_race.input.MenuAccept(0)) {
+            FeStartScreenForward(&g_feFade, ((signed char *)this)[0x2C + ((CFeListPos *)((char *)this + 4))->pos], false);
+            return;
+        }
+        if (g_race.input.MenuUp(0) && ((CFeListPos *)((char *)this + 4))->pos != 0) {
+            ((CFeListPos *)((char *)this + 4))->pos--;
+            return;
+        }
+        if (g_race.input.MenuDown(0))
+            ((CFeListPos *)((char *)this + 4))->Next();
+    } else if (g_race.input.MenuAccept(0)) {
+        BeginScreenExit(false);
+    }
+}
+
+// FUNCTION: 0x00088490 ?Func_88490@CMaskScreenView@@
+// The results prompt of the mask screen: the status mask says which button was pressed. Bit
+// 0x20000 (accept) or 0x800000 (back) acts on the player's own pending result.
+void CMaskScreenView::Func_88490(COnlinePlayerInput *player)
+{
+    unsigned __int64 mask = m_mask;
+    bool a = false, b = false, c = false;
+    if ((mask & 0x20000) == 0x20000) a = true;
+    if ((mask & 0x800000) == 0x800000) b = true;
+    if ((mask & 0x200000) == 0x200000) c = true;
+    if (m_49 && RawAt<unsigned short>(player, 0x58)) {
+        if (a) {
+            g_fe_557A68 = 0x46;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        } else if (b) {
+            if (NetAllPlayersFinished()) {
+                Func_88720();
+            } else {
+                g_fe_557A68 = 0x43;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                PlayFeStartSound();
+            }
+        } else {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+    }
+    if (RawAt<char>(RawAt<void *>(g_session, 0x1B8), 0x5D))
+        Func_88720();
+    if (m_4a && RawAt<unsigned short>(player, 0x40)) {
+        if (c) {
+            if (NetAllPlayersFinished()) {
+                Func_88720();
+                return;
+            }
+            g_fe_557A68 = 0x43;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        } else {
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
+        }
+    }
+}
+
 // FUNCTION: 0x00088230
 // The mask screen's prompt poll (stdcall, the view argument is unused): leaves (Func_88720) when
 // the session flag is set or everyone finished; answer 5 goes to phase 4 (back sound), answer 4
@@ -451,12 +562,13 @@ void __stdcall Func_88230(CMaskScreenView *view)
     }
 }
 
-// FUNCTION: 0x00088380 (NONMATCHING only scheduling of the tail-call block: orig has `mov eax,0x550da0` before `pop edi`, ours after; tried: branch order, prompt pointer local)
+// FUNCTION: 0x00088380 (CONV_ALIGN_NEED(): the alignment pad of its caller 0x87F40 needs this callee to hold an 8-aligned object; MATCH with it)
 // The countdown prompt: answer 1 leaves for phase 3 (state 0x45); otherwise the timer runs down
 // and the screen is left (Func_88720) when it expires or every player finished, else the
 // remaining time is formatted into the prompt text.
 void CMaskScreenView::PromptCountdown()
 {
+    CONV_ALIGN_NEED();
     if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
         MarkPlayersPending4();
         g_widgetMgr.m_w0E70.Func_CCC90();

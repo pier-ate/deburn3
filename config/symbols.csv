@@ -4850,3 +4850,5 @@ address,name,kind,convention,confidence,source,notes
 0x001834e0,FxBurst1834E0,function,custom(eax=end;stack 8;ret 0x20),medium,p353_phys,steam+glass+shape-particle burst along a segment
 0x00128180,BuildHull128180,function,custom(eax=hull;edx=src),medium,p353_phys,12-point icosahedron-style hull: 20 triangles, planes, edges
 0x0012ad60,CPartEffects::PlayEffect,function,custom(this=ebx;eax=car;ret 0x10),medium,p353_phys,closes the two end flaps with a clamped push
+0x00088490,CMaskScreenView::Func_88490,function,thiscall-esi-ret4,medium,p354_fron,results prompt of the mask screen; mask bits 0x20000/0x800000/0x200000
+0x0008DA30,C_vt_003ABF14::Slot0,function,thiscall,medium,p354_fron,idle splash screen phase-5 update (virtual slot 0)
