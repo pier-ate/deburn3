@@ -31,7 +31,12 @@ CFrontEndRequest g_frontEndRequest;
 CFeTextScale g_feRowTextScale = { 1.2f, 1.2f };
 CVec2 g_feRowEndPad(40.0f, 8.0f);
 CVec4 g_feColourSelected, g_feCaptionColour;
-CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot;
+CVec4 g_feWhite, g_feRowColourDim, g_feRowColourHot, g_feRowColourDim2;
+int g_44D14C;
+SProfileRecord *g_profile;
+float g_hudGridRight, g_hudGridLeft, g_fe_571A14, g_fe_5719C8;
+struct CHudSprite;
+void HudDrawBar(CHudSprite *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx) { g_feSink[9] = (int)spr; }
 CTexture *g_feIconTextures[8];
 int g_feIconFlags[8];
@@ -44,7 +49,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_feRowTextScale, &g_feRowEndPad, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {

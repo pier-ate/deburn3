@@ -4938,3 +4938,9 @@ address,name,kind,convention,confidence,source,notes
 0x004A33A0,g_fe_4A33A0,data,,medium,p367_fron,CVec4 marker colour compared by FeDrawArrowCell (text cell)
 0x005720F0,g_fe_5720F0,data,,low,p367_fron,float scale passed to SetItem by Func_EF170
 0x00572044,g_fe_572044,data,,low,p367_fron,dword (float bits) label anchor x passed to Func_EF450 by Func_EF170
+0x00073060,C_vt_003AC0A4::Func_73060,function,thiscall-eax,medium,p368_fron,queues all result rows of the tally screen
+0x00073490,C_vt_003AC0A4::Func_73490,function,thiscall-esi-stack1,low,p368_fron,not decompiled; called by 0x73060 with the takedown-flag byte (ret 4)
+0x000D0150,C_vt_003AB498::Setup,function,custom-edi-ebx-stack3,high,p368_fron,returns bool (AL=1)
+0x00571A14,g_fe_571A14,data,float,medium,p368_fron,default row centre x (SetRowType)
+0x005719C8,g_fe_5719C8,data,float,medium,p368_fron,row width for kind 4
+0x004083F0,g_feRowColourDim2,data,CVec4,medium,p368_fron,second sprite colour at rest (g_feRowColourDim+0x10)

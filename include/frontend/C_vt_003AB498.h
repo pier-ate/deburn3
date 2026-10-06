@@ -19,7 +19,7 @@ public:
     void PlaceCursor();                 // 0xD0610 (this=EAX)
     // 0xD0150 (W4C: added; placeholder name): lays `text` out in a box at `pos` (this=EDI,
     // pos=EBX, size/text/mode on the stack, ret 0xC).
-    void Setup(const struct CVec2f *pos, const struct CVec2f *size, const unsigned short *text, int mode);
+    bool Setup(const struct CVec2f *pos, const struct CVec2f *size, const unsigned short *text, int mode);
 
     char          m_0C[4];
     CVec2         m_origin;             // +0x10 the text sprite's starting position

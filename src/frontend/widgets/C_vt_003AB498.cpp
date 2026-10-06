@@ -6,6 +6,9 @@
 #include "frontend/C_vt_003AB498.h"
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
+#include "cg1/fenode.h"
+#include "net/fesprites.h"
+#include "core/conv.h"
 
 const float kTextLineHeight = 27.0f;
 
@@ -15,7 +18,7 @@ static float  s_lineHeight = kTextLineHeight;   // 0x570FA0 (dynamic initialiser
 // 0x570F10: the text layout the box passes to the 2D library; +0x14 is the first visible line.
 struct CFeTextWindow
 {
-    CVec2f         origin;              // +0x00
+    CVec2          origin;              // +0x00
     float          height;              // +0x08 (26)
     float          scale;               // +0x0C (1)
     void          *font;                // +0x10
@@ -23,6 +26,99 @@ struct CFeTextWindow
     short          numLines;            // +0x16
 };
 static CFeTextWindow s_window;
+
+struct CFont;
+struct CFeFade;
+extern CFont   *g_fontSmall;            // 0x004D6188
+extern CFeFade  g_feFade;               // 0x00557880
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget (as in C_vt_003AB4A0.cpp).
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    float zero = 0.0f;
+    float one = 1.0f;
+    n->pos.x = zero;
+    n->pos.y = zero;
+    n->size.x = one;
+    n->size.y = one;
+    n->colour.x = one;
+    n->colour.y = one;
+    n->colour.z = one;
+    n->colour.w = one;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+
+// FUNCTION: 0x000d0150 ?Setup@C_vt_003AB498@@QAE_NPBUCVec2f@@0PBGH@Z (NONMATCHING convention (this=EDI, pos=EBX direct, size/text/mode stack, ret 0xC), frame and call set-up match; the inlined AddChild stores the parent, then pos/size/colour ascending with xmm7=0 and xmm0=1.0, ours hoists the size/colour stores above the parent store and pos last (same unsolved issue as 0xC4170/0xC9F50); sub esp 0x28 vs 0x20; tried: float zero/one locals, pos/size via CVec2 locals, driver caller with/without aligned frame)
+// Lays `text` out in a clipped box at `pos` (size `size`): a clip node, the text sprite (scrolled
+// by the cursor functions below) and a panel frame. this=EDI, pos=EBX, ret 0xC.
+bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+{
+    CONV_STACK(size);
+    CONV_STACK(text);
+    CONV_STACK(mode);
+    m_active = true;
+    m_0B = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *clip = FeAddChildInline(root);
+    m_clip = (CFeSpriteDef *)clip;
+    FeResetRect(m_clip);
+    {
+        CVec2 p(s_border.x * 0.5f + pos->x, pos->y + s_border.y);
+        m_clip->pos = p;
+    }
+    {
+        CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
+        m_clip->size = sz;
+    }
+    g_feHeapLayers[m_layer + 1].m_0C = (int)m_clip;
+    s_window.scale = 1.0f;
+    s_window.height = 26.0f;
+    {
+        CVec2 o(0.0f, 0.0f);
+        s_window.origin = o;
+    }
+    s_window.font = g_fontSmall;
+    s_window.firstLine = 0;
+    s_window.numLines = (short)(int)(size->y / s_lineHeight + 2.0f);
+    m_text = g_feTexDict.Alloc(m_layer + 1, (int)root);
+    CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
+    CVec2 pivot(0.0f, 0.0f);
+    m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
+    m_frame = (CFeSpriteDef *)g_feTexDict.Alloc(m_layer, (int)root);
+    CVec2 zero(0.0f, 0.0f);
+    ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, 0x1b, 0);
+    m_cursor = 0;
+    m_cursorY = pos->y + s_border.y;
+    m_origin = m_text->pos;
+    return true;
+}
 
 // FUNCTION: 0x000d03d0
 // Slot 1: free the sprites and the clip node.

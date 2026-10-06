@@ -32,7 +32,15 @@ int AlignedCaller2(int n)
     return 0;
 }
 
+// 0x8F580 style caller: this=EDI (g_widgetMgr+0x4A70), pos=EBX, size/text/mode on the stack.
+CVec2f g_pos498, g_size498;
+int AlignedCaller3(const unsigned short *text, int mode)
+{
+    g_w498.Setup(&g_pos498, &g_size498, text, mode);
+    return 5;
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(CFeWidget *w, int n)
 {
-    return AlignedCaller(w, n) + AlignedCaller2(n);
+    return AlignedCaller(w, n) + AlignedCaller2(n) + AlignedCaller3((const unsigned short *)w, n);
 }

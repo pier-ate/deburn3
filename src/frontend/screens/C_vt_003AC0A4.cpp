@@ -10,6 +10,9 @@
 #include "game/racers.h"
 #include "gamemodes/modec.h"
 #include "fx/fxtypes.h"
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+#include "vehicle/netsnapshot.h"
 
 // Where the private m_data of C_vt_003AC0A4 keeps its fields.
 // MERGE ITEM: replace C_vt_003AC0A4::m_data[0x178] with these members.
@@ -72,6 +75,86 @@ bool C_vt_003AC0A4::Func_72FE0()
         return false;
     }
     return true;
+}
+
+// FUNCTION: 0x00073060
+// Queues the result rows of the screen: the crash-breaker awards (when any were earned), the
+// per-player takedown rows, then the mode's closing rows.
+void C_vt_003AC0A4::Func_73060()
+{
+    CRowQueue *q = Q(this);
+    q->count = 0;
+    q->next = 0;
+    int players = (q->splitScreen != 0) + 1;
+    unsigned char total = 0;
+    for (int i = 0; i < players; i++)
+        total += g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
+    if (total > 0) {
+        Kind(this)[q->count] = 0;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+        Func_732E0();
+        Kind(this)[q->count] = 1;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+        Kind(this)[q->count] = 6;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+    }
+    bool any = false;
+    bool flagB = false;
+    CRacer *racer = g_raceState.racerPool;
+    for (int i = 0; i < players; i++) {
+        unsigned char f = *((unsigned char *)racer + 0x1764);
+        int n = 0;
+        if (f & 1)
+            n++;
+        if (f & 4)
+            n++;
+        if (f & 2)
+            n++;
+        if (n > 0)
+            any = true;
+        if (f & 8)
+            flagB = true;
+        racer++;
+    }
+    if (any) {
+        Kind(this)[q->count] = 7;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+        Func_73490(flagB);
+        Kind(this)[q->count] = 2;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+    }
+    CLink *session = (CLink *)g_session;
+    if (q->splitScreen) {
+        if (session->mode->V40()) {
+            Func_739F0(flagB);
+        } else {
+            Kind(this)[q->count] = 0x14;
+            Arg(this)[q->count] = 0;
+            Value(this)[q->count] = 0;
+            q->count++;
+        }
+    } else {
+        Kind(this)[q->count] = 0x13;
+        Arg(this)[q->count] = 0;
+        Value(this)[q->count] = 0;
+        q->count++;
+        if ((void *)session->owner == (void *)&g_race.series)
+            Func_73950();
+    }
+    Kind(this)[q->count] = 2;
+    Arg(this)[q->count] = 0;
+    Value(this)[q->count] = 0;
+    q->count++;
 }
 
 // FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the first dozen instructions differ: the game reads count into CL and splitScreen into BL (zeroing EAX for setne) and keeps `column = 0` for after the players guard; ours takes the count in AL and uses ECX for setne, and the later row-queue loops then match; tried: column declared outside/inside the for, pointer vs index racer walk, per-arm stores vs a value local, pointer-walk award/arg arrays)

@@ -88,23 +88,6 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 static volatile float g_stubFa, g_stubFb;
 static void (__fastcall *volatile g_stubFast)(int, int);
 
-// 0xE3F20: this=EDI, index=EDX, a and b on the stack, ret 8.
-void C_vt_003AB500::SetRowType(int index, int a, int b)
-{
-    CONV_STACK(a);
-    CONV_STACK(b);
-    FE_ALIGNED_FRAME();
-    CFeSpriteDef *s = m_12c;
-    g_stubFast(0, index);
-    m_134 = a;
-    s->size.x = 1.0f;
-    g_stubClob();
-    m_138 = b;
-    s->size.y = 2.0f;
-    s->pos.x = 3.0f;
-    s->pos.y = s->size.x;
-}
-
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_stubSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
@@ -249,11 +232,3 @@ void C_vt_003AB500::Func_E6F60(int mode)
     g_stubClob();
 }
 
-// 0xE7640: this=ESI, mode=ECX (shift count); calls out and uses this afterwards.
-void C_vt_003AB500::Func_E7640(int mode)
-{
-    g_stubShift <<= mode;
-    g_stubClob();
-    m_134 = 3;
-    m_138 = 4;
-}

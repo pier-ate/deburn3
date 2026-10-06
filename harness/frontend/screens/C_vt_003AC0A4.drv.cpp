@@ -5,6 +5,10 @@
 #include "game/racers.h"
 #include "gamemodes/modec.h"
 #include "fx/fxtypes.h"
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+#include "vehicle/netsnapshot.h"
+#include "gamemodes/moderules.standins.h"
 #include "common/conv.h"
 #include "common/align.h"
 
@@ -21,7 +25,7 @@ CBreakerState g_breakerState;
 float g_audioTime;
 float g_audio4AE1FC;
 int g_73B938;
-void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState };
+void *volatile g_escape[] = { &g_raceState, &g_audioTime, &g_audio4AE1FC, &g_73B938, &g_widgetMgrStorage, &g_breakerState, &g_race, &g_session };
 
 // 0xB69A0: this=EAX.
 void C_vt_003AB488::ResetTally()
@@ -56,6 +60,20 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
 void C_vt_003AB4C0::Slot0(int arg) { g_sink[9] = arg; }
 void C_vt_003AB4C0::Release() { g_clob(); }
 
+// 0x73490 (this=ESI, flag on the stack, ret 4).
+void C_vt_003AC0A4::Func_73490(bool flag)
+{
+    CONV_STACK(flag);
+    ALIGN_NEED();
+    char *p = (char *)this;
+    g_clob();
+    g_sink[10] = p[8];
+    g_sink[11] = flag;
+    g_sink[12] = p[9];
+}
+// 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_race.series.
+CSnapSession *g_session;
+CRaceObj g_race;
 void C_vt_003AC0A4::Slot0() {}
 void C_vt_003AC0A4::Slot1() {}
 C_vt_003AC0A4 g_screen;
@@ -74,6 +92,8 @@ extern "C" __declspec(dllexport) bool HarnessEntry(C_vt_003AC0A4 *s, bool flag, 
         s->Func_73950();                // 0x73290
     else if (sel == 2)
         s->Func_732E0();                // 0x73060 calls it with this in ESI
+    else if (sel == 5)
+        s->Func_73060();                // 0x72F22: mov eax,esi
     else
         s->Func_739F0(flag);            // 0x7321D
     return r;

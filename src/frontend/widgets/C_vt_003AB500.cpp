@@ -20,6 +20,7 @@
 #include "gamemodes/modec.h"
 #include "net/netsession_min.h"
 #include "cg1/fenode.h"
+#include "camera/cartables.h"
 #include <float.h>
 
 static inline int WLen(const UTF16 *s)
@@ -79,6 +80,113 @@ extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
 extern CVec4 g_feRowColourDim;          // 0x004083E0 (0.8, 0.8, 0.8, 1)
 extern CVec4 g_feRowColourHot;          // 0x00408400 (1, 1, 0.3, 1)
 void DrawFeRowText(CFeSpriteDef *spr, void *ctx);   // 0xE3B70 (row text draw callback; not decompiled)
+
+extern CVec4 g_feRowColourDim2;         // 0x004083F0 (the item's second sprite at rest)
+extern float g_hudGridRight;            // 0x0054F374
+extern float g_hudGridLeft;             // 0x0054F394
+extern float g_fe_571A14;               // 0x00571A14 (the default centre x of a row)
+extern float g_fe_5719C8;               // 0x005719C8
+struct CHudSprite;
+void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *dst);     // 0xD3CB0
+
+// 0x1C1530 CFeNode::AddChild inlined (as FeAddChildInline below, declared before its first use here).
+static __forceinline CFeNode *FeAddChildRow(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRectRow(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+
+// FUNCTION: 0x000e3f20 ?SetRowType@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING only XMM register numbering and the scheduling of the sprite maths: the game keeps 1.0 in XMM1, the default centre in XMM4, the scale in XMM6 and hoists 30.0 into XMM5 (all loaded at entry), ours uses XMM0/XMM3/XMM4 and memory 30.0; the control flow, the two AddChild store sets, the switch table and all stores match; tried: defaults declared after the Alloc, FeResetRect on the node vs the reloaded item->m_08 (the latter fixed the duplicated reset block), named height local)
+// Makes item `index` a row of kind `b` (a is its type): a centre node under the row's root and a
+// background bar sprite (width by kind), plus a dimmed copy for types from 6 up.
+void C_vt_003AB500::SetRowType(int index, int a, int b)
+{
+    int layer = m_layer + 1;
+    CFeRowItem *item = &m_items[index];
+    float width;
+    float scale = 1.0f;
+    float centre = g_fe_571A14;
+    CFeNode *n = FeAddChildRow((CFeNode *)m_12c);
+    item->m_08 = (int)n;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    m_1c8[index] = (signed char)a;
+    m_1c8[8 + index] = (signed char)b;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    item->m_00 = spr;
+    switch (b) {
+    case 0:
+        width = 300.0f;
+        break;
+    case 1:
+        width = 340.0f;
+        break;
+    case 2:
+        width = 380.0f;
+        break;
+    case 3:
+        width = 480.0f;
+        scale = 0.5f;
+        centre = 320.0f;
+        break;
+    case 4:
+        width = g_fe_5719C8;
+        break;
+    }
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv = 1.0f / width;
+    spr->invSize.y = k * 19.0f * inv * 30.0f;
+    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    CVec2 pivot(scale, 0.5f);
+    CVec2 anchor(centre, 0.0f);
+    CVec2 sz(width, 30.0f);
+    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
+    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->size = sz;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    if (a >= 6) {
+        CFeSpriteDef *second = g_feTexDict.Alloc(m_layer, item->m_08);
+        item->m_04 = second;
+        FeCopySprite(item->m_00, second);
+        second->colour = g_feRowColourDim2;
+        item->m_00->colour = g_feRowColourDim;
+    }
+}
 
 // FUNCTION: 0x000e41a0
 // Gives item `index` a 22 high text sprite (slot `slot`) in the selected colour, `scale` as the pivot x.
@@ -995,6 +1103,74 @@ void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] == type)
             m_items[i].Func_E8A70(value, flag);
+    }
+}
+
+extern int g_44D14C;                    // 0x0044D14C (profile_001.cpp)
+
+// FUNCTION: 0x000e7640 ?Func_E7640@C_vt_003AB500@@QAEXH@Z (NONMATCHING the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); 1 attempt, not pursued)
+// Adds the three "cars to unlock" rows of the summary for `mode` (0, 1 or 2): each one a slot with
+// its limit and request value, a text-and-label row of type 10, then the next car of that class
+// (and, when there is one, a second row for it).
+void C_vt_003AB500::Func_E7640(int mode)
+{
+    int *req = (int *)&g_frontEndRequest;
+    int idx;
+    int lim;
+    int cur;
+    int cls;
+    CFeSpriteDef *spr;
+    switch (mode) {
+    case 2:
+        lim = *(int *)((char *)g_profile + 0x44);
+        idx = m_138;
+        Raw<int>(0x1a0 + idx * 4) = lim;
+        Raw<int>(0x180 + idx * 4) = req[0x80 / 4];
+        Func_E7A70(0.0f, idx);
+        spr = m_140[idx];
+        SetRowType(idx, 10, 4);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, 30.0f);
+        FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        cur = req[0x80 / 4];
+        cls = 10;
+        break;
+    case 1:
+        lim = *(int *)((char *)g_profile + 0x200) + g_44D14C;
+        idx = m_138;
+        Raw<int>(0x1a0 + idx * 4) = lim;
+        Raw<int>(0x180 + idx * 4) = req[0x7c / 4];
+        Func_E7A70(0.0f, idx);
+        spr = m_140[idx];
+        SetRowType(idx, 10, 4);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, 30.0f);
+        FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        cur = req[0x7c / 4];
+        cls = 5;
+        break;
+    case 0:
+    default:
+        lim = *(int *)((char *)g_profile + 0x40);
+        idx = m_138;
+        Raw<int>(0x1a0 + idx * 4) = lim;
+        Raw<int>(0x180 + idx * 4) = req[0x78 / 4];
+        Func_E7A70(0.0f, idx);
+        spr = m_140[idx];
+        SetRowType(idx, 10, 4);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, 30.0f);
+        FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
+        cur = req[0x78 / 4];
+        cls = 4;
+        break;
+    }
+    int n = FindNextCar(cur, lim, cls);
+    FeRowRefreshItem(m_138, this);
+    m_138++;
+    if (n > 0) {
+        Func_E6CB0(n, n, m_138, 0xb, 0x9e0);
+        FeRowRefreshItem(m_138, this);
+        if (n <= lim)
+            m_1c8[0x36] = (signed char)m_138;
+        m_138++;
     }
 }
 

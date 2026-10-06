@@ -30,7 +30,7 @@ void CLobbyClient::GetConfigUrl(char *buf, int size)
 #include "frontend/online/onlinescreens.h"
 #include <math.h>
 // 0xD0150 C_vt_003AB498::Setup: this=EDI (kept), pos=EBX, size/text/mode on the stack, ret 0xC.
-void C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
+bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned short *text, int mode)
 {
     CONV_STACK(size);
     CONV_STACK(text);
@@ -44,6 +44,7 @@ void C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     g_tosEsc[3] = (void *)size;
     g_tosEsc[3] = (void *)text;
     g_tosSink[3] = mode;
+    return true;
 }
 
 // 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8.
