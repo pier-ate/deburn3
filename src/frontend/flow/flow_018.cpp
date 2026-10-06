@@ -16,6 +16,7 @@
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
+#include "frontend/felist.h"
 
 // Placeholder front-end globals (.data; owners elsewhere).
 extern int g_fe_463B08;                 // 0x00463B08
@@ -30,6 +31,17 @@ extern int g_fe_463B2C[];               // 0x00463B2C (two ints)
 extern int g_fe_55C468;                 // 0x0055C468
 extern unsigned g_fe_55BDA0[5];         // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
 bool __stdcall NameEntryActivate(void *screen);   // 0x6C700 (screens_013.cpp)
+extern bool g_fe_463D4C;                // 0x00463D4C
+extern bool g_fe_463D52;                // 0x00463D52
+// The screen-code sequences of C_vt_003AC1C4 (.rdata, each ends with 3).
+static const unsigned char kSeq4EC[] = { 0, 3, 0, 0 };          // 0x0038D4EC
+static const unsigned char kSeq4F0[] = { 0, 1, 2, 3 };          // 0x0038D4F0
+static const unsigned char kSeq4F4[] = { 0, 1, 3, 0 };          // 0x0038D4F4
+static const unsigned char kSeq4F8[] = { 0, 3, 0, 0 };          // 0x0038D4F8
+static const unsigned char kSeq4FC[] = { 0, 2, 3, 0 };          // 0x0038D4FC
+static const unsigned char kSeq500[] = { 1, 2, 3, 0 };          // 0x0038D500
+static const unsigned char kSeq504[] = { 1, 0, 3, 0 };          // 0x0038D504
+static const unsigned char kSeq508[] = { 0, 3, 0, 0 };          // 0x0038D508
 
 // FUNCTION: 0x0006b7a0
 // Shows the message screen for `code`; the text id follows the code and two flags.
@@ -85,6 +97,129 @@ void __stdcall FlowStepB(CFlowSel1C4 *self, bool a, signed char code)
     if (g_race.mode == 5) {
         g_race.thing = &g_feLoader;
         g_race.state = 6;
+    }
+}
+
+// The end of a sequence: the running task's slot 6 if there is one, else back to the state at +0x18.
+static __forceinline void FlowEndSequence()
+{
+    if (g_session && *(CTask **)((char *)g_session + 0x1BC)) {
+        (*(CTask **)((char *)g_session + 0x1BC))->Slot6();
+        return;
+    }
+    g_menuFlow.SetState(kState_018, 0);
+    g_race.state = 7;
+    g_raceOver = false;
+}
+
+// FUNCTION: 0x0006b920 ?OnMessage@C_vt_003AC1C4@@UAEXHHHH@Z (NONMATCHING all case bodies match; block layout differs: the game has the case-7 end-of-sequence code once (non-1c case 8 jumps back into it, its SetState tail right after the slot-6 call), ours duplicates it and merges the SetState tail at the last copy; with a goto label the case-7 block moved after the non-1c switch; tried: inline helper twice, goto endSequence)
+// State at g_menuFlow+0x240 (the message/choice screens): runs a sequence of screen codes, stepping
+// through it with the screen results.
+void C_vt_003AC1C4::OnMessage(int msg, int a, int b, int c)
+{
+    CFlowSel1C4 *self = (CFlowSel1C4 *)this;
+    CFeListPos *list = (CFeListPos *)g_fe_467730;
+    switch (msg) {
+    case FLOW_MSG_RESULT:
+        if (m_1c) {
+            switch (b) {
+            case 11:
+                g_menuFlow.SetState(kState_018, 0);
+                g_raceMusicId = 0x94413E09C8514CA1ui64;
+                g_race.Set2f0(&g_feLoader);
+                return;
+            case 8:
+                if (g_fe_463D49) {
+                    ((CSeriesNextView *)&g_race.series)->Restart(true);
+                    return;
+                }
+            case 7:
+                FlowEndSequence();
+                return;
+            case 3:
+            case 4:
+                FlowStepB(self, false, m_18[list->pos]);
+                return;
+            }
+        } else {
+            switch (b) {
+            case 2:
+                if (list->Next()) {
+                    signed char code = m_18[list->pos];
+                    FlowStepB(self, false, code);
+                } else {
+                    signed char code = 3;
+                    FlowStepB(self, false, code);
+                }
+                return;
+            case 7:
+            case 11:
+                FlowStepA(self, b);
+                return;
+            case 8:
+                if (g_race.IsShowingReplay() && !g_fe_5A3759) {
+                    m_1c = true;
+                    FlowEndSequence();
+                    return;
+                }
+                FlowStepA(self, b);
+                return;
+            case 3: {
+                unsigned short pos = list->pos;
+                if (pos == 0) {
+                    if (g_fe_463D4C) {
+                        g_menuFlow.SetState(kState_228, 0);
+                        return;
+                    }
+                } else {
+                    pos--;
+                    list->pos = pos;
+                }
+                FlowStepB(self, false, m_18[pos]);
+                return;
+            }
+            }
+        }
+        return;
+    case FLOW_MSG_ENTER: {
+        bool fromMessage = b == (int)((char *)&g_menuFlow + 0x228);
+        m_18 = 0;
+        m_1c = false;
+        if (g_fe_463D4F) {
+            if (!g_fe_463D4A) {
+                m_18 = kSeq4F0;
+                fromMessage = true;
+            } else if (g_fe_463D52) {
+                m_18 = kSeq4F4;
+                fromMessage = true;
+            } else {
+                m_18 = kSeq4EC;
+                fromMessage = true;
+            }
+        } else if (g_fe_463D51) {
+            m_18 = kSeq4F8;
+        } else if (g_fe_463D4D) {
+            m_18 = kSeq4FC;
+        } else if (g_fe_463D49) {
+            if (g_fe_463D4A)
+                m_18 = kSeq500;
+            else
+                m_18 = kSeq504;
+        } else {
+            m_18 = kSeq508;
+        }
+        int n = 0;
+        while (m_18[n] != 3)
+            n++;
+        list->count = n;
+        list->pos = 0;
+        FlowStepB(self, fromMessage, m_18[0]);
+        return;
+    }
+    case STATEMSG_INIT:
+        m_18 = 0;
+        m_1c = false;
+        return;
     }
 }
 

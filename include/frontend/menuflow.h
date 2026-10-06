@@ -140,7 +140,9 @@ class C_vt_003AC1C4 : public CState       // +0x240, size <= 0x20
 public:
     void OnMessage(int msg, int a, int b, int c);
 private:
-    char m_data[0x8];
+    const unsigned char *m_18;          // +0x18 the screen codes of the current sequence (ends with 3)
+    bool m_1c;                          // +0x1C a sequence is running (CFlowSel1C4::m_1c)
+    char m_data[0x8 - 5];
 };
 
 class C_vt_003AC15C : public CState       // +0x260, size <= 0x30

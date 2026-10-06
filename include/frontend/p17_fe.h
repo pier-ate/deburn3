@@ -54,7 +54,7 @@ struct CPopupViewEx : CPopupView
 };
 
 // 0x2D510 CSeries::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).
-struct CSeriesNextView { void Slot5(); };
+struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)
 
 // flow_018 helpers: 0x6B7A0 (self=EAX, code=ECX), 0x6B830 (self=EAX, a=ECX, code on the stack),
 // 0x6C8B0 (self=ECX).

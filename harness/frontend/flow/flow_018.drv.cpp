@@ -6,6 +6,7 @@
 #include "gamemodes/task.h"
 #include "vehicle/netsnapshot.h"
 #include "common/conv.h"
+#include "common/pin.h"
 #include "w4a_align.h"
 #include "audio/musicplayer.h"
 #include "frontend/menuflow.h"
@@ -13,6 +14,7 @@
 #include "assets/events.h"
 #include "net/netvoice.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/felist.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -228,13 +230,43 @@ bool C_vt_003ABE2C::Activate()
     g_clob();
     return true;
 }
+// 0x6B920 (C_vt_003AC1C4::OnMessage) callees.
+bool g_fe_463D4C, g_fe_463D4D, g_fe_463D51, g_fe_463D52;
+bool g_fe_5A3759;
+bool g_raceOver;
+void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver };
+C_vt_003AC1C4 g_state240;
+// 0x172F0: this=EAX, one stack arg (ret 4).
+void CRaceObj::Set2f0(CFeLoader *t)
+{
+    if (mode == 5) {
+        thing = t;
+        state = 6;
+    }
+}
+// 0x17310: this=EAX, returns al.
+bool CRaceObj::IsShowingReplay() { g_sink[2] = (int)this; g_clob(); return g_sink[3] != 0; }
+// 0xCBDC0 CFeListPos::Next: this=EAX (the real body, a leaf).
+bool CFeListPos::Next()
+{
+    if (pos + 1 >= count)
+        return false;
+    pos++;
+    return true;
+}
+// 0x2D4B0 CSeries::Restart: undo=AL, this=EDX (a tail-jumping body in the game).
+static void __fastcall RestartSink(int a, int b) { g_sink[4] = a + b; g_clob(); }
+PIN_FUNC(RestartSink);
+void CSeriesNextView::Restart(bool undo) { g_sink[5] = undo; RestartSink(0, (int)this); }
 CFlowSel1C4 g_sel1;
 CFlowSel1D4 g_sel2;
 
 // Stand-ins for 0x6B920 / 0x6C410 (the callers).
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, bool a, int c)
 {
-    CState *s = &g_state228;
+    CState *s = &g_state240;
+    s->OnMessage(msg, 0, b, 0);
+    s = &g_state228;
     s->OnMessage(msg, 0, b, 0);
     s = &g_state528;
     s->OnMessage(msg, 0, b, 0);

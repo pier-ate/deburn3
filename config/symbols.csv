@@ -5005,3 +5005,8 @@ address,name,kind,convention,confidence,source,notes
 0x000EA640,C_vt_003AB520::Release,func,thiscall slot 1,likely,src/frontend/widgets/widgets_007.cpp,p383_fron NONMATCHING last inline FeFree
 0x000D80E0,C_vt_003AB4D0::Func_D80E0,function,thiscall_stack_this_ret0xC,medium,p384_fron,lists region entries on the slot's course (events or vehicles) and counts unlocked/won/reward; returns unlocked count; caller 0xD8530
 0x000C1ED0,C_vt_003AB540::Func_C1ED0,function,thiscall_edx_text_stack_this_tag_ret8,medium,p384_fron,appends wrapped text line to the 10-row log scrolling rows up; tag + colon in short column
+0x00098050,COnlineScreen3ABE54::Activate,func,this=stack ret 4,likely,p385_fron,keyboard screen activation; NONMATCHING
+0x0006B920,C_vt_003AC1C4::OnMessage,func,thiscall this=ecx ret 0x10,likely,p385_fron,message sequence state at g_menuFlow+0x240; NONMATCHING layout
+0x00463D4C,g_fe_463D4C,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage
+0x00463D52,g_fe_463D52,data,,likely,p385_fron,byte read by C_vt_003AC1C4::OnMessage ENTER
+0x0038D4EC,kSeq4EC,data,,likely,p385_fron,screen code sequence ending with 3 (also 0x38D4F0..0x38D508 dwords)

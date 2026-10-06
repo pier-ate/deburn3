@@ -6,6 +6,11 @@
 #define SS_POLL
 #define SS_PLAY
 #define SS_PROMPTTEXTS
+#define SS_FADE
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
 #include "../screens/screen_standins.h"
 
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
@@ -46,6 +51,28 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_ssClob();
 }
 void COnlineScreen3ABE54::Slot1() {}
+// Activate (0x98050) callees.
+unsigned short *g_feTextHeap;
+extern "C" char g_netSessionStorageBE54[0x30E00];
+char g_netSessionStorageBE54[0x30E00];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorageBE54")
+void *volatile g_be54Esc[] = { &g_feTextHeap, g_netSessionStorageBE54, &g_feCurrentScreen, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927F, &g_feFlag_55927D, &g_textBank };
+// 0xCD7F0: this=ECX (kept), calls out.
+bool C_vt_003AB5A8::Func_CD7F0() { ((CSsPinned *)this)->Touch(); g_ssSink[10] = 1; return true; }
+// 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
+void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
+{
+    CONV_STACK(body);
+    SS_ALIGNED_FRAME();
+    g_ssSink[3] = (int)header;
+    g_ssSink[11] = header->columns;
+    g_ssF[0] = centreX;
+    XmmBusy1();
+    g_ssF[1] = centreX;
+    g_ssSink[4] = (int)body + (int)this;
+    g_ssClob();
+    g_ssSink[5] = (int)this;
+}
 COnlineScreen3ABE54 g_screenKeyboard;
 
 void AlignedCaller(int n)
@@ -79,4 +106,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     HarnessAligned(n);
     Call989F0();
+    g_screenKeyboard.Activate();
 }

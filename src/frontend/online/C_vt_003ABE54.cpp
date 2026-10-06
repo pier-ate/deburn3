@@ -14,6 +14,7 @@
 #include "frontend/screenmgr.h"
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
 #include "net/fesprites.h"
 #include "core/conv.h"
 
@@ -291,4 +292,111 @@ void COnlineScreen3ABE54::Func_98BC0()
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_helpAnchor, &g_fe_4A2F50, &s_helpSize, 0x1b, 0);
+}
+
+// FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@ (NONMATCHING prologue, heap stores, strncpy/Utf8ToUnicode calls and the tail match; the four menu-body stores differ: the game keeps `mov word [0x42],4` immediate and loads `mov al,4` only at body 2, ours hoists 4 into a register early and orders title/items loads differently; tried: temp-pointer heap allocs, escaped g_fe globals, local range pointer for m_94, items-before-title, body pointer vs direct member stores)
+// Makes the keyboard screen current: text buffers, title widgets, then the four menu pages (name,
+// password, two lists) filled from the values the caller left in the screen (m_04, m_08, m_0c, m_20).
+bool COnlineScreen3ABE54::Activate()
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        m_98 = text;
+    }
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x11;
+        m_9c = text;
+    }
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        m_a0 = text;
+    }
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x11;
+        m_a4 = text;
+    }
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x11;
+        m_9c = text;
+    }
+    {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x80;
+        m_a8 = text;
+    }
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    m_e4 = m_20 & 0xFF;
+    m_94 = 2;
+    m_96 = 8;
+    m_e0 = 0;
+    m_e8 = m_0c;
+    if (m_04 == 0)
+        strncpy(m_ac, (const char *)&g_netSession + 0x9704, 0x20);
+    else
+        strncpy(m_ac, m_04, 0x20);
+    if (m_08 != 0)
+        strncpy(m_cc, m_08, 0x11);
+    else
+        m_cc[0] = 0;
+    Utf8ToUnicode(m_ac, m_98, 0x20);
+    Utf8ToUnicode(m_cc, m_9c, 0x11);
+    SMenuHeader *header = (SMenuHeader *)&m_40;
+    header->count = 0;
+    header->columns = 4;
+    m_44[0].title = g_textBank->strings[0x3B9];
+    m_44[0].items = m_98;
+    m_44[0].style = 1;
+    m_44[0].kind = 2;
+    m_44[0].m_0e = 0;
+    m_44[0].m_10 = 0;
+    m_44[0].m_04 = 0;
+    m_44[0].m_04 = (int)m_a0;
+    m_44[1].title = g_textBank->strings[0x3BA];
+    m_44[1].items = m_9c;
+    m_44[1].style = 1;
+    m_44[1].kind = 2;
+    m_44[1].m_0e = 0;
+    m_44[1].m_10 = 0;
+    m_44[1].m_04 = 0;
+    m_44[1].m_04 = (int)m_a4;
+    m_44[2].title = g_textBank->strings[0x3BB];
+    m_44[2].items = (void *)0x393524;
+    m_44[2].style = 4;
+    m_44[2].kind = 4;
+    m_44[2].m_0e = 0;
+    m_44[2].m_10 = 0;
+    m_44[2].m_04 = 0;
+    m_44[3].title = g_textBank->strings[0x3BC];
+    m_44[3].items = &m_94;
+    m_44[3].style = (unsigned char)(m_96 - m_94);
+    m_44[3].kind = 5;
+    m_44[3].m_0e = 0;
+    m_44[3].m_10 = 0;
+    m_44[3].m_04 = 0;
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &m_44[0]);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(2, m_e4, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[3].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(3, m_e8, g_fe_572104[type]);
+    Func_98BC0();
+    return true;
 }
