@@ -126,7 +126,7 @@ void PlaceBarGauge(CBarGauge *g, CBarWidget *w)
     g->sprite->size = size;
 }
 
-// FUNCTION: 0x000585b0 ?Refresh@CBarWidget@@QAEXM@Z (NONMATCHING structure/calls/constants match but the game frame is 0x2c (CVec4 at esp+0x20, a at esp+0xc, pivot/pos/size reused at 0x18-0x2c) vs ours 0x1c, and m_total is loaded into EDX before the subtract; tried: view per call vs hoisted, shared pivot/pos locals, total local)
+// FUNCTION: 0x000585b0 ?Refresh@CBarWidget@@QAEXM@Z (NONMATCHING frame 0x2c and the bar's pivot/off/size slots now match the game (esc51: the bar is placed with the inline CHudSprite::Place, whose by-reference arguments keep their own slots; was 0x1c); left: m_total is loaded into EDX before the subtract, the Max/Min calls take different registers, and the bar's inverse-width maths is scheduled differently; tried: view per call vs hoisted, shared pivot/pos locals, total local)
 void CBarWidget::Refresh(float dt)
 {
     m_10c = *(int *)((char *)m_progress + 0x4C) - m_total;
@@ -166,12 +166,7 @@ void CBarWidget::Refresh(float dt)
         m_28 = (int)bar;
         bar->v = inv * 19.0f * 0.14210526f;
         bar->u = inv * 38.0f * 0.14210526f;
-        CVec2 half(95.0f, 13.5f);
-        CVec2 org(0.0f, kBar_c58 - 22.0f);
-        bar->pos = org - half;
-        bar->size = size;
-        bar->colour = g_hudBarColour;
-        bar->draw = HudDrawBar;
+        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hudBarColour, HudDrawBar);
     }
     CVec4 c = g_hudWhite;
     c.w = a;

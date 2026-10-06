@@ -41,6 +41,17 @@ struct CHudSprite
     CHudSprite  *parent;        // 0x38
     HudDrawFn    draw;          // 0x3C custom draw callback (0x48430 bar, 0x4FCA0 ...)
 
+    // Placement as a header inline (the HUD twin of CFeSprite::Place in frontend/C_vt_003AB5D8.h):
+    // pos = anchor - size * pivot. Expanded in 0x585B0 CBarWidget::Refresh (esc51): the by-reference
+    // arguments live across the expanded body, which gives the game's extra temporary slots.
+    void Place(const CVec2 &anchor, const CVec2 &pivot, const CVec2 &sz, const CVec4 &c, HudDrawFn fn)
+    {
+        pos = anchor - sz * pivot;
+        size = sz;
+        colour = c;
+        draw = fn;
+    }
+
     // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; C_vt_003AB32C):
     // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
     // context (timer, owner pointer, last value), colour = g_hudBarColour.
