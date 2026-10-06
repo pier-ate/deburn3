@@ -2387,13 +2387,14 @@ struct SFxHitPose { CVec4 pos; CVec4 up; char pad20[0x40]; };   // the 0x60 byte
 typedef char CheckSize_SFxHitPose[sizeof(SFxHitPose) == 0x60 ? 1 : -1];
 
 
-// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCCoronaFx@@PAUSCarBody@@@Z (NONMATCHING frame 0xc8 vs 0xb8 (one extra 16-byte temporary), stack slots and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
+// FUNCTION: 0x001868a0 ?FxHitSparks1868A0@@YGXPAUCCoronaFx@@PAUSCarBody@@@Z (NONMATCHING frame now 0xb8 like the game (esc47: p/pose/vertical in their own block, so their slots are packed with the later locals); stack slot order and the interleaving of the rng/x87 chain with the vector adds differ; body, calls and call set-ups (FxGlassSpray x2, FxSpawnSteam, Func_187E40) are as the game; tried: CVec4 copy by assignment vs construction, reusing the vertical vector as the offset (the game does: x = z = r*s + s*0.5, y = 1))
 // Scrape sparks: while the car sits roughly upright (its up row within 30 degrees of vertical) a scrape
 // point is laid at the car's position, nudged by a random offset; then, depending on the car's contact
 // state, the hit spray and steam are spawned when the car is hit hard from above.
 void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
 {
     SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    {
     CVec4 p;
     p = car->matrix->row[3];
     SFxHitPose pose = *(const SFxHitPose *)&car->m_160;
@@ -2408,6 +2409,7 @@ void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
         p.v = _mm_add_ps(p.v, vertical.v);
         ((CScrapeEmitter *)((char *)car + 0x290))->AddPoint((CScrapeMgr *)((char *)fx + 0x5B9B0), p, pose.up, 0, 0);
     }
+    }   // p, pose and vertical end here: the game packs their slots with the later locals (frame 0xb8, esc47)
     CVec4 pos;
     pos = car->m_160;
     CVec4 up;

@@ -29,7 +29,7 @@ struct CTallyTextView
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING the head through the Alloc loop matches; after it the game hoists 1.0 (XMM0), 0 (XMM2) and (R-L)*32 (XMM6) before the text-heap bumps and the frame is 0x18 (pos/pivot reuse dead slots) vs our 0x28 with other XMM numbers; tried: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted)
+// FUNCTION: 0x000cd350 ?Setup@C_vt_003AB580@@QAE_NPBUCVec2f@@0@Z (NONMATCHING the head through the Alloc loop matches; after it the game hoists 1.0 (XMM0), 0 (XMM2) and (R-L)*32 (XMM6) before the text-heap bumps and other XMM numbers (frame now 0x18 like the game: esc47 put pos/pivot in a block so they share the dead bar-temporary slots); tried: CVec2f struct copies for the rect, texScale before the heap, u/v scale temporaries, early barX/barY, pivot hoisted)
 // Lays the tally widget out in the rectangle (a = top-left, b = size): six sprites (title text,
 // two names, two numbers, a backing bar) and the two number buffers; LayoutTexts fills them.
 bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
@@ -66,11 +66,13 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     bar->colour = *(const CVec4 *)g_feCameraTarget;
     bar->draw = HudDrawBar;
 
+    {   // pos/pivot in a block: the game packs their slots with the bar temporaries (frame 0x18, esc47)
     CVec2 pos(v->left + 24.0f, midY);
     CVec2 pivot(0.0f, 0.5f);
     ((CHudSprite *)sprites[0])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[0x9CD], &pos, &pivot,
                                                 (const CVec4 *)g_feCameraTarget, 1, 1, 0, v->height * 1.1f, 0,
                                                 FLT_MAX);
+    }
     LayoutTexts();
     return true;
 }

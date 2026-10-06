@@ -1446,3 +1446,60 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    Practical order for a disabled body that re-homes a neighbour's EBX: (a) wrap the direct calls to the EBX callee in
    a forceinline wrapper; (b) if the callee is reached through other callees, move the body's aligned objects into
    forceinline helpers that call nothing and turn by-address aligned locals into plain slots.
+
+## esc47: frame SIZE (`sub esp,N` off by 4..0x60) (2026-10)
+
+Cluster: 49 NONMATCHING functions from `build/esc/frame.txt` whose frame size differs from the game's while the
+body is close. Labs in `build/agent_esc47/lab{1..4}.cpp` (run with `tools/harness.py <lab> --dump Fn`); variant
+files `build/agent_esc47/v*.txt`. esc46 owns slot *order*; this section is only about how many bytes are reserved.
+
+**Rule 1 (proved): VC7.1 packs the stack slots of address-taken locals by lexical scope, not by live range.**
+- lab1 FnA: two CVec4 locals at function scope, disjoint lifetimes, each passed by address to a noinline callee
+  that keeps the pointer: `sub esp,0x20` (two slots). FnB, the same two in sibling `{ }` blocks: `sub esp,0x10`
+  (one slot). FnF/FnE (a 32-byte struct then a CVec4): 0x30 at function scope, 0x20 in blocks. FnG (one in each
+  arm of an if/else): shared.
+- lab2 FnH: an address-taken local inside an *inline function* expanded twice shares one slot (the inlined body is
+  a scope). FnI: a loop-body local never shares with a later function-scope local (the function-scope one lives
+  for the whole function).
+- lab4 (CVec2): function-scope escaping u/d `sub esp,0x14` (2 slots), sibling blocks `sub esp,0xc` (1 slot).
+- Locals that are *not* address-taken (or don't escape) are packed by live range/SRA: moving them between scopes
+  changes nothing (0xD5F30: hoisted, scoped and expression forms all kept frame 0x10).
+- Temporaries end at the `;`, so the temporaries of different statements share; a named copy (`CVec4 t = Make()`)
+  is a function-scope local.
+- Practical: game frame *smaller* by k*16 (or k*8 for CVec2) -> put the address-taken locals the game packs into
+  the narrowest `{ }` / if-arm / loop body (they are usually the ones only used in the first part of the
+  function). Game frame *larger* -> one of the game's locals lived at function scope (hoist it, or reuse one named
+  variable for two values).
+- Applied: **0x1868A0** FxHitSparks (corona.cpp): p/pose/vertical in a block -> frame 0xC8 -> 0xB8 (= game);
+  **0xCD350** C_vt_003AB580::Setup: pos/pivot (passed by address to SetPromptText) in a block -> 0x28 -> 0x18
+  (= game). **0x181130** FxDoVehicleGlass: one named `light*1.75f` local inside the loop body gives the game's 0x114
+  (from 0x124), but the game computes the product twice, so not kept. Neither became a MATCH: what is left is slot
+  order (esc46) and XMM constant hoisting.
+- Disabled body, not tried: 0x5EC40 PickEventCar (game 0x300 vs 0x2F0; joined/name/prefix are function-scope
+  buffers; a second function-scope 16-byte buffer for the second loop is the obvious candidate).
+
+**Rule 2: a single named variable reused for two values is one function-lifetime slot.** 0xD5F30 SlideBars: one
+`CVec2 off` assigned for the top bar and again for the bottom bar puts the top-bar code on the game's exact slot
+sequence (`r` at [esp+8], copied via edx into a separate slot, as in the game: diff 42 -> 34). Two separate
+`up`/`down` locals were packed together with the operator temporary. Kept. The rest is the frame: the game gives
+the `CVec2(w,h)` size temporaries a slot of their own (0x18, then 0x8) where ours reuses the operator slot, so
+the game frame is 0x20 and ours 0x10.
+
+**Classification of the 49 (from the notes, the variant runs and the survey `build/agent_esc47/survey.py`):**
+- *Scope packing of address-taken locals* (Rule 1, source-fixable): 0x1868A0, 0xCD350 (both fixed),
+  0x181130, 0x1270D0, 0x16D420, 0x1B1780, 0x1B26F0, 0x5EC40, 0x13EA20 (string buffers).
+- *Inline-operator temporaries* (`CVec2 r; ...; return r;` copied through integer registers; packed by the
+  allocator, not by scope; scope/expr/named variants don't move them): 0xD5F30, 0x1C1250, 0x1C3DB0, 0x1C4FA0,
+  0xCF820, 0xB7E60, 0x585B0, 0x55400, 0xF9410, 0xC7CF0, 0x5DD40. Open: the game reserves more temporary slots than
+  ours for the same operator chain (0xD5F30, 0x1C1250: game frame larger by 0x10). Leave them to the permuter or
+  to a CVec2 header study.
+- *Symptom of a convention/stand-in problem* (pushed args, return slots, `this` on the stack): 0x16AAC0, 0x149730,
+  0x15C130, 0xE4410, 0xE47B0, 0xE2D80, 0x5C380. Fix the convention first (R1-R7, esc37).
+- *Out-of-line versus inlined helper* (a call's return slot and argument temporaries against an expanded body's
+  locals): 0x15D340 (Length/operator-/Lerp out of line in the game), 0x5C380, 0xE2D80.
+- *Register allocation / spills* (4-byte differences, constants hoisted into XMM, a counter spilled):
+  0x16C4B0, 0x1B6E10, 0xB2520, 0xC1ED0, 0xC21F0, 0xE7A70, 0xCA3A0, 0xEFC60, 0xE6320, 0xB9180, 0x1C59A0, 0x155FD0,
+  0x1019B0, 0x1298B0, 0x184BE0, 0x182CB0, 0x183EF0, 0xE9DA0. Not a frame problem; the frame follows.
+- *Float in a 16-byte slot* (0x17FFF0: h at [esp+0x3C] alone in a 16-byte slot = the .w of a CVec4, or an
+  __m128 temporary's low lane): write h as a CVec4 component or an __m128 expression.
+- Frame already equal now (stale list entry): 0x15A790, 0x101120.

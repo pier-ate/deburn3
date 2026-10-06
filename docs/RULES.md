@@ -115,6 +115,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - (esc36) Realigning dispatcher: put `CONV_ALIGN_NEED()` in the dispatcher *and* its real same-TU callees (0x85840, 0x97AF0), not a CVec2 (R11 pushed 0x97EE0's this to the stack). Call a virtual-only target through its vtable (static instance + volatile pointer, non-aligned HarnessEntry), not directly: a direct call changes its convention and frame (0x70CB0).
 - (esc29) `test; mov ecx,W; jne Fail` + `mov ecx,W; jmp Fail` stubs = the failing call+prompt written again in the inner arm with its own `return` (0x94690, 0x944B0). `mov edx,[obj]; mov ecx,obj; call [edx+4]` = call through a base pointer (`CFeWidget *p = &obj; p->Release();`).
 
+- (esc47) Frame SIZE off by k*16 (CVec4) / k*8 (CVec2): address-taken locals are packed by lexical scope, not live range (function-scope ones never share; sibling `{}`/if-arms/loop bodies/inlined bodies do). Game smaller -> put the game's packed locals in the narrowest block (0x1868A0, 0xCD350 frames fixed); game larger -> hoist one to function scope or reuse one named variable (0xD5F30). Non-escaping locals and inline-operator `r` temporaries are packed by the allocator: moving them between scopes changes nothing. 4-byte differences are spills (register allocation), not a scope problem.
+
 ## Declaration order
 - Parameter declaration order shows in the caller's argument set-up order even when registers don't change (RegisterFloat; swap two pointer params when their registers come out swapped).
 - Struct field stores are emitted in field-declaration order more often than source order; constructors: assign in declaration order.

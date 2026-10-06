@@ -57,7 +57,7 @@ bool C_vt_003AB598::Func_D5DD0()
     return true;
 }
 
-// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING phase arrives in XMM4 like the game (Slot0 still MATCHes) but the hoisted constants swap registers (X=xmm5, 64.0=xmm3 in the game) and the game's frame is 0x20 with a distinct slot per CVec2 temporary (ours 0x10, slots reused); tried: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order)
+// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING phase arrives in XMM4 like the game (Slot0 still MATCHes) but the hoisted constants swap registers (X=xmm5, 64.0=xmm3 in the game) and the game's frame is 0x20 (ours 0x10): esc47 reuses one named `off` for both bar offsets (the game's off slot [esp+0x10] serves both halves; top-half pos now equal), left: the CVec2(w,h) size temporaries get their own slot in the game (0x18, then 0x8) where ours reuses the operator slot; tried: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order)
 // Slides the two bars in from the top and bottom; phase 0 = fully in.
 void C_vt_003AB598::SlideBars(float phase)
 {
@@ -66,14 +66,14 @@ void C_vt_003AB598::SlideBars(float phase)
     float w = g_fe_571474;
     const float h = 64.0f;
     CFeSprite *top = (CFeSprite *)m_barA;
-    CVec2 up = CVec2(w, 1.0f - phase) * CVec2(0.0f, h);
-    top->pos = CVec2(0.0f, 0.0f) - up;
+    CVec2 off = CVec2(w, 1.0f - phase) * CVec2(0.0f, h);
+    top->pos = CVec2(0.0f, 0.0f) - off;
     top->size = CVec2(w, h);
     top->colour = g_feBackdropColour;
     top->draw = Draw2DSprite;
     CFeSprite *bottom = (CFeSprite *)m_barB;
-    CVec2 down = CVec2(w, phase) * CVec2(0.0f, h);
-    bottom->pos = CVec2(0.0f, g_fe_571450) - down;
+    off = CVec2(w, phase) * CVec2(0.0f, h);
+    bottom->pos = CVec2(0.0f, g_fe_571450) - off;
     bottom->size = CVec2(w, h);
     bottom->colour = g_feBackdropColour;
     bottom->draw = Draw2DSprite;
