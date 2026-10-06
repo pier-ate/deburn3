@@ -33,6 +33,73 @@ struct C558Init
     float m_C4;                         // +0xC4
 };
 
+// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+static __forceinline void FeFreeNodeInline(CFeNode *node)
+{
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000f0910 (NONMATCHING structure, branches, every free sequence and the FreeChildren calls agree; game keeps this=EDI and layer=EBP (layer+1/+3/+4 as explicit lea ebp+k then shl, not folded into the displacement), ours this=EBP, layer=ESI/EDI with the +k folded into the displacement; tried: plain layer locals, named layer2 = layer + 2)
+// Virtual slot 1: frees every sprite the menu owns (the four item columns on layers +1..+4, the arrow
+// sprites, the two label nodes and the bar), unregisters the widget and clears its layer.
+void C_vt_003AB4C8::Release()
+{
+    int layer = m_layer;
+    int layer2 = layer + 2;
+    m_active = false;
+    if (g_feScreenPhase == 6 || g_feScreenPhase == 3 || g_feScreenPhase == 4) {
+        for (int i = 0; i < 9; i++)
+            m_extra[i] = 0;
+    }
+    for (int i = 0; i < 9; i++) {
+        if (m_lists[0][i]) {
+            g_feTexDict.FreeInline(m_lists[0][i], layer + 1);
+            m_lists[0][i] = 0;
+        }
+        if (m_lists[1][i]) {
+            g_feTexDict.FreeInline(m_lists[1][i], layer2);
+            m_lists[1][i] = 0;
+        }
+        if (m_lists[2][i]) {
+            g_feTexDict.FreeInline(m_lists[2][i], layer + 3);
+            m_lists[2][i] = 0;
+        }
+        if (m_lists[3][i]) {
+            g_feTexDict.FreeInline(m_lists[3][i], layer + 4);
+            m_lists[3][i] = 0;
+        }
+    }
+    if (m_A4) {
+        g_feTexDict.FreeInline((void *)m_A4, layer2);
+        m_A4 = 0;
+    }
+    if (m_A8) {
+        g_feTexDict.FreeInline((void *)m_A8, layer2);
+        m_A8 = 0;
+    }
+    g_feTexDict.FreeInline((void *)m_D0, layer);
+    m_D0 = 0;
+    g_feHeapLayers[m_layer + 3].m_0C = 0;
+    FeFreeNodeInline((CFeNode *)m_D4);
+    m_D4 = 0;
+    FeFreeNodeInline((CFeNode *)m_D8);
+    m_D8 = 0;
+}
+
 // FUNCTION: 0x000ef060
 void C_vt_003AB4C8::Init()
 {

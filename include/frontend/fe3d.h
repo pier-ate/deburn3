@@ -4,6 +4,7 @@
 
 #include "core/matrix.h"
 #include "game/locks.h"
+#include "core/colour.h"
 
 // A front-end sprite record as the 3D helpers' callers set it up (the widgets' CFeSpriteDef at
 // +0x20 of a CHudWidget-style owner). Only the packed angle/scale words are modelled.
@@ -30,11 +31,23 @@ extern CVec4 g_unitZ;                   // 0x00408F30
 // scratch buffer held by the lock at 0x003FA5C4 (CLock::value).
 enum { kGlobeRows = 33, kGlobeCols = 65, kGlobeVerts = kGlobeRows * kGlobeCols };
 
+// One vertex of the backdrop quads drawn behind the globe (Xbox vertex format: position, then the
+// diffuse colour at +0x18).
+struct SGlobeVertex
+{
+    float    x, y, z;                   // +0x00
+    char     pad0C[0x0C];
+    unsigned colour;                    // +0x18 packed CRGBA
+    char     pad1C[4];
+};
+typedef char CheckSize_SGlobeVertex[sizeof(SGlobeVertex) == 0x20 ? 1 : -1];
+
 struct CGlobeMesh
 {
     CVec4 up[kGlobeVerts];              // +0x00000 the local up vector at each vertex
     CVec4 dir[kGlobeVerts];             // +0x08610 the view direction through the vertex
     CVec4 pos[kGlobeVerts];             // +0x10C20 the flat-map position (x = longitude, y = latitude)
+    SGlobeVertex quad[4];               // +0x19230 the backdrop quad drawn by DrawGlobeQuads (0xF59B0)
 
     // 0x000F2E70 (this=EAX, no stack arguments): fills all three tables.
     void Build();
@@ -55,5 +68,8 @@ bool InitGlobeSprite(CFeSpriteDef *spr);
 
 // 0x000F31E0: the sprite draw callback of the globe (10 KB; not decompiled yet).
 void DrawGlobe(CFeSpriteDef *spr, void *ctx);
+
+// 0x000F59B0 (cdecl, one stack argument): draws the globe's black backdrop quads; `where` = (x, y, scale in z).
+void DrawGlobeQuads(const CVec4 *where);
 
 #endif

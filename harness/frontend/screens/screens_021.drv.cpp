@@ -10,6 +10,11 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "../flow/w4a_align.h"
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
+#include "camera/cartables.h"
+#include "camera/tracktables.h"
+#include "frontend/C_vt_003ABEE4.h"
+#include "game/savegame.h"
+static CVec4 *volatile g_alignedPtr4;
 
 int   g_language;
 UTF16 g_thousandSep = ',';
@@ -28,24 +33,16 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssPtr = (float *)fmt;
 }
 
-// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits/separator on the stack (cdecl); a leaf.
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (cdecl).
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
-    UTF16 digits[16];
-    int length = 0;
-    do {
-        unsigned rest = value / 10;
-        digits[length++] = (UTF16)(value - rest * 10 + '0');
-        value = rest;
-    } while (value != 0 && length < 12);
-    for (int i = length; i < minDigits; i++)
-        *dst++ = '0';
-    while (length > 0)
-        *dst++ = digits[--length] + separator;
-    *dst = 0;
-    return dst;
+    g_ssSink[1] = (int)dst;
+    g_ssSink[2] = value;
+    g_ssSink[3] = minDigits + separator;
+    g_ssClob();
+    return (UTF16 *)g_ssSink[4];
 }
 
 // 0x1B2E60 WStrCat: dst=EAX, src=ECX; a leaf (the real body).
@@ -58,24 +55,35 @@ void WStrCat(UTF16 *dst, const UTF16 *src)
         *++dst = *++src;
 }
 
-// 0x81BB0: goal=ECX, mode=EDX (a pinned __fastcall pair), out on the stack, caller-pop.
-static CVec4 *volatile g_alignedPtr4;
+// 0x81BB0 callees.
 static __declspec(noinline) void Aligned16Leaf()
 {
     CVec4 v;
     g_alignedPtr4 = &v;
 }
-static void __fastcall SsSinkGoal(int goal, int mode) { g_ssSink[1] = goal + mode; g_ssClob(); }
-PIN_FUNC(SsSinkGoal);
-void FormatGoalText(int goal, int mode, UTF16 *out)
-{
-    CONV_STACK(out);
-    SsSinkGoal(goal, mode);
-    CVec4 aligned;                      // a 16-aligned local: callers get `and esp,-16`
-    g_alignedPtr4 = &aligned;
-    Aligned16Leaf();
-    g_ssPtr = (float *)out;
-}
+int   g_44D150, g_44D15C, g_44D160, g_44D168, g_44D1B8, g_44D1BC, g_44D1C0;
+int   g_44D14C, g_numCarsUnlocked, g_numGoalsDone, g_numGoalsDoneB, g_goalExtraCount;
+float g_44D134, g_44D13C;
+extern const int g_carTextIds[67] = { 0x611 };
+struct CSettingCell { int a, b, c, d, e; };
+CSettingCell g_settingsCol0[3];
+SProfileRecord *g_profile;
+void *volatile g_goalEsc2[] = { &g_44D150, &g_44D15C, &g_44D160, &g_44D168, &g_44D1B8, &g_44D1BC, &g_44D1C0,
+                                &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDone, &g_numGoalsDoneB,
+                                &g_goalExtraCount, &g_44D134, &g_44D13C, &g_settingsCol0, &g_profile };
+// 0x7BDD0 FormatBankText: cdecl.
+void FormatBankText(unsigned short *out, ...) { g_ssSink[24] = (int)out; g_ssClob(); }
+PIN_FUNC(FormatBankText);
+// 0x1BD10 ProfileCar / 0x1BA90 / 0x1BB80: no arguments, return EDX:EAX; 0x1BAB0 / 0x1BBA0: record=EAX.
+CgsID ProfileCar() { g_ssClob(); return g_ssSink[25] | ((CgsID)g_ssSink[26] << 32); }
+CgsID SelectedTrackA() { g_ssClob(); return g_ssSink[27] | ((CgsID)g_ssSink[28] << 32); }
+CgsID SelectedTrackB() { g_ssClob(); return g_ssSink[29] | ((CgsID)g_ssSink[30] << 32); }
+CgsID CarAOf(const SProfileRecord *r) { g_ssSink[31] = (int)r; g_ssClob(); return g_ssSink[25]; }
+CgsID CarBOf(const SProfileRecord *r) { g_ssSink[31] = (int)r + 1; g_ssClob(); return g_ssSink[26]; }
+// 0x158A60 FindCarIndex / 0x158640 FindTrackIndex: cdecl; 0x158680 GetTrackNameId: index=EAX.
+int FindCarIndex(CgsID id) { g_ssSink[23] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[22]; }
+int FindTrackIndex(CgsID id) { g_ssSink[22] = (int)id - (int)(id >> 32); g_ssClob(); return g_ssSink[23]; }
+int GetTrackNameId(int index) { g_ssSink[22] = index; g_ssClob(); return g_ssSink[23]; }
 
 // 0xC9240 SetText: this=ECX, style=EAX, text on the stack (ret 4); reaches an aligned frame.
 bool C_vt_003AB490::SetText(int style, const unsigned short *text)
@@ -144,5 +152,6 @@ extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float 
     g_goalScreen.Show();
     g_goalScreen.Slot0();
     RefreshGoalTexts(&g_goalScreen);
+    g_ssSink[0] = FormatGoalText((int)value, (int)metres, buf);
     return g_groupScreen.AllGoalsMet();
 }

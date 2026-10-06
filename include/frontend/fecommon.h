@@ -57,7 +57,7 @@ extern float     g_fe_557838;           // 0x00557838 (the screen timer's restar
 #include "cg1/unicode.h"
 void FormatCountText(UTF16 *dst, int value);          // 0x000817D0 (cdecl; FormatInt of text 0x3B4)
 void FormatDistanceText(UTF16 *dst, float metres);    // 0x00081800 (dst=ESI, metres on the stack)
-void FormatGoalText(int goal, int mode, UTF16 *out);  // 0x00081BB0 (goal=ECX, mode=EDX, out on the stack, caller-pop)
+bool FormatGoalText(int goal, int mode, UTF16 *out);  // 0x00081BB0 (goal=ECX, mode=EDX, out on the stack, caller-pop)
 extern int g_goalNameIds[30];                         // 0x003EAF58 (text ids of the 30 goals)
 
 #endif

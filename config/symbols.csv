@@ -5068,3 +5068,14 @@ address,name,kind,convention,confidence,source,notes
 0x005716D8,g_fe_5716D8,data,float,low,p395_fron,dynamic-initialised scale used by FeSlotSlideFrom (unit ramp)
 0x005717A8,g_fe_5717A8,data,float,low,p395_fron,text offset for FeSlotSlideFrom (flag 0)
 0x00571570,g_fe_571570,data,float,low,p395_fron,text offset for FeSlotSlideFrom (flag 1)
+0x000F59B0,DrawGlobeQuads,function,cdecl(stack: CVec4*),low,p396_fron,three black quad strips behind the globe (SetVertexShaderConstant4 0x70 + RwXbDrawWithState x3)
+0x000F0910,C_vt_003AB4C8::Release,function,thiscall(ECX),medium,p396_fron,frees the 4x9 item sprites, arrows, label nodes; virtual slot 1
+0x0044D150,g_44D150,data,,low,p396_fron,goal 0 value (FormatCountText)
+0x0044D15C,g_44D15C,data,,low,p396_fron,goal 11 value part A (with 0x44D160)
+0x0044D160,g_44D160,data,,low,p396_fron,goal 11 value part B
+0x0044D168,g_44D168,data,,low,p396_fron,goal 14 value (bank text 10)
+0x0044D1B8,g_44D1B8,data,,low,p396_fron,goal 15 value (bank text 0xAD)
+0x0044D1BC,g_44D1BC,data,,low,p396_fron,goal 13 value
+0x0044D1C0,g_44D1C0,data,,low,p396_fron,goal 12 value
+0x0044D134,g_44D134,data,float,low,p396_fron,best distance A (goals 20-22)
+0x0044D13C,g_44D13C,data,float,low,p396_fron,best distance B (goals 23-25)

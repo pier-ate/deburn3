@@ -87,7 +87,11 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #include "../../../src/net/net_005.cpp"
 
 void C_vt_003AB4C8::Slot0(int arg) { g_sink[5] = arg; }
-void C_vt_003AB4C8::Release() { g_sink[6] = 1; }
+// 0x1C1740 CFeNode::FreeChildren: this=ECX, calls out.
+void CFeNode::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
+typedef void (CFeNode::*PFN_FreeKids4C8)();
+PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids4C8);
+int g_feScreenPhase;
 void C_vt_003AB558::Slot0(int arg) { g_sink[7] = arg; }
 void C_vt_003AB558::Release() { g_sink[8] = 1; }
 
