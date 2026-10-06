@@ -50,7 +50,13 @@ void UpdateDebugMaxima();                       // 0x00116110 (vehicle/vehicle_0
 void RegisterBoostBarTuning();                  // 0x0017A0F0 (score/boostbar.cpp)
 void RegisterRumbleTuning();                    // 0x0001F7C0 (input/rumbletuning.cpp)
 
+#ifndef B3_MVP
 CRaceObj g_race;                        // 0x004A71A0, constructed by this TU's .CRT$XCU segment 0
+#else
+// MVP boot build (tools/mvplink.py): g_race stays in the original .data/.bss blob, so that the ~105
+// globals declared inside it (g_loadQueue = g_race+0x7C3C, g_fileDevice = +0x7BFC, ...) are the same storage.
+extern CRaceObj g_race;                 // 0x004A71A0
+#endif
 
 // Vtable addresses of the embedded objects (Xbox image addresses, defined by the classes' TUs).
 extern "C" const void *const vtbl_3A9044[];
@@ -102,7 +108,7 @@ extern "C" const void *const vtbl_3AA118[];
 extern "C" const void *const vtbl_3AA130[];
 extern "C" const void *const vtbl_3AA240[];
 extern "C" const void *const vtbl_3AAE18[];
-#define VT(off, id)     (*reinterpret_cast<unsigned *>(p + (off)) = 0x##id)
+#define VT(off, id)     (*reinterpret_cast<const void *const **>(p + (off)) = vtbl_##id)
 
 // Raw field access for CRaceObj members that are still padding in game/raceobj.h.
 template <typename T> static inline T &RaceField(CRaceObj *race, unsigned off)
@@ -184,27 +190,27 @@ void ConstructPlayerFlow(char *p)
     {
         char *q = p + 0x370;
         for (int i = 0; i < 2; i++, q += 0x28)
-            *reinterpret_cast<unsigned *>(q) = 0x3A9C28;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A9C28;
     }
     {
         char *q = p + 0x3C0;
         for (int i = 0; i < 5; i++, q += 0x40)
-            *reinterpret_cast<unsigned *>(q) = 0x3A975C;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A975C;
     }
     {
         char *q = p + 0x500;
         for (int i = 0; i < 2; i++, q += 0x20)
-            *reinterpret_cast<unsigned *>(q) = 0x3AA118;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3AA118;
     }
     {
         char *q = p + 0x540;
         for (int i = 0; i < 2; i++, q += 0x1F0)
-            *reinterpret_cast<unsigned *>(q) = 0x3A93D0;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A93D0;
     }
     VT(0x920, 3AA0C4);
     char *q = p + 0x930;
     for (int i = 0; i < 4; i++) {
-        *reinterpret_cast<unsigned *>(q) = 0x3A9AEC;
+        *reinterpret_cast<const void *const **>(q) = vtbl_3A9AEC;
         q += 0x50;
     }
     VT(0xAB0, 3A9384);
@@ -226,7 +232,7 @@ CRaceObj *ConstructRaceObj(CRaceObj *self)
     {
         char *q = p + 0x7104;
         for (int i = 0; i < 4; i++, q += 0x120)
-            *reinterpret_cast<unsigned *>(q) = 0x3A9B04;
+            *reinterpret_cast<const void *const **>(q) = vtbl_3A9B04;
     }
     VT(0x83F0, 3A9FA4);
     for (int i = 0; i < 2; i++)
@@ -261,6 +267,14 @@ CRaceObj *ConstructRaceObj(CRaceObj *self)
     VT(0x2E0D0, 3AA0F8);
     return self;
 }
+
+// The TU's .CRT$XCU segment 0 (0x257580): `mov esi, &g_race; call 0x15790`, then atexit(0x2CC1F0, the
+// destructor). CRaceObj stays trivially constructible (see above), so the initialiser is spelled out
+// here. MVP: without it the embedded task objects have no vtables (CRaceObj::Init calls their Reset).
+static struct SRaceObjInit
+{
+    SRaceObjInit() { ConstructRaceObj(&g_race); }
+} s_raceObjInit;
 
 // Globals of the race-object constructor's callees whose owners are not decompiled yet (placeholder names).
 struct SThreadHandle { void *handle; unsigned id; };

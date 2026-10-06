@@ -731,3 +731,10 @@ CUVRect MakeUVRect(const CVec2 &texSize, const CVec2 &size, const CVec2 &topLeft
     r.uv3 = CVec2(a.x, e.y);
     return r;
 }
+
+// MVP draft (no VA: the game's static initialisers call MakeUVRect 0x4D990 directly). The three-argument
+// constructor the source declares, forwarding to MakeUVRect with its (texSize, size, topLeft) order.
+CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size)
+{
+    *this = MakeUVRect(texSize, size, topLeft);
+}

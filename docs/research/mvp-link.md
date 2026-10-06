@@ -181,3 +181,27 @@ Tooling fixes made during the boot work (all in `tools/mvplink.py`):
   `LNK1164: section alignment (64) greater than /ALIGN value`.
 - The linker prints unresolved C++ symbols as `"demangled" (decorated)`. Parse the parenthesised name.
 - imagebld writes debug XOR keys by default (see above).
+
+## Boot loop (mvp_loop, 2026-10-07)
+
+The boot now gets through `CRaceObj::Init` and most of `LoadStep`: Global.txd, the text banks, the vehicle and
+track lists, PrgData.bin, the profile and the records all load. It stops in `CSoundMgr::Start`, where the RW
+audio code calls `SetI3DL2Source` on a voice that has no I3DL2 settings. The full log is
+`build/reports/mvp_loop.txt`.
+
+Facts learned:
+- **Hull globals must stay in the blob.** `g_race` (0x4A71A0) contains about 105 other declared globals, for
+  example `g_loadQueue` at +0x7C3C and `g_fileDevice` at +0x7BFC. If src defines `g_race`, those names alias to
+  the blob copies instead, which are separate storage, and loading stalls. mvplink compiles with `/DB3_MVP`, and
+  `gameobj.cpp` only declares `g_race` under it. `g_screenMgr` is probably another hull.
+- **Some low-confidence data relocations are real pointers.** `relocs.py` marks pointers that no code
+  references as low confidence. That includes the vtable pointers of statically initialised `.data` objects,
+  for example `g_saveFlow` 0x3F9BA0 → 0x3AAE44. mvplink now relocates the ones that are 4-aligned, point into
+  `.rdata`/`.data` and are not text-shaped (`plausible_data_ptr`).
+- **xemurun's `--skip-traps` stack accounting:**
+  - The pop size for member functions comes from the decoration: access letter, cv letter, then convention
+    (static members have no cv letter). Before the fix, every skipped virtual (`UAE`) trap left 16 bytes on the
+    stack.
+  - For `_f_<va>` traps the pop size comes from the original's first `ret N`.
+- **Placeholder names resolve to their address:** `Func_<hex>`, `g_<x><HEX6>` and `vtbl_<hex>`. Declarations
+  inside `extern "C" {` blocks are read as well.

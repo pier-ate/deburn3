@@ -52,10 +52,13 @@ def _obj_path(src):
     return os.path.join(OUT, "obj", os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__") + ".obj")
 
 
+EXTRA_DEFINES = []     # mvplink adds /DB3_MVP (src/ switches for the MVP boot build)
+
+
 def compile_one(src):
     obj = _obj_path(src)
     os.makedirs(os.path.dirname(obj), exist_ok=True)
-    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG",
+    r = xdk.run("cl", ["/nologo", "/c", *shlex.split(FLAGS), "/D_XBOX", "/DNDEBUG", *EXTRA_DEFINES,
                        f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
     return src, obj, (r.stdout + r.stderr) if r.returncode else None
 

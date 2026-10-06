@@ -2755,3 +2755,67 @@ void CSoundPlayer::Func_1CDBC0(float d)
         StepGroupFade(fade + 7, out + 7, d);
     }
 }
+
+#ifdef B3_MVP   // MVP boot build only: the audioengine harness has no stand-ins for these callees yet
+// ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
+#include "cg1/spheretree.h"     // CPool
+extern int g_3F7B80;                                    // 0x003F7B80 (-1 until the first bank node is set up)
+extern "C" void *RwAudioFunc_1F6C40(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
+
+// FUNCTION: 0x001c9b30 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Sets up the bank list (this=EDI, count=EAX, effects=ECX, table=EDX): a pool of `count` 0x3B0-byte bank
+// nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
+void CSoundBankList::Init(int count, void *effects, const void *table)
+{
+    int *self = (int *)this;
+    SBankListRaw *list = (SBankListRaw *)this;
+    self[5] = count;
+    self[0xE] = (int)effects;
+    self[3] = (int)table;
+    int bytes = count * 0x3C0 + 0x20;
+    self[4] = bytes;
+    void *mem = g_onlineAlloc(bytes, 0);
+    self[6] = (int)mem;
+    CPool *pool = (CPool *)(self + 7);
+    pool->Init(16, 0x3B0, self[5], 0, mem);
+    list->free = (SBankFree *)pool;
+    list->head = 0;
+    for (int i = 0; i < self[5]; i++) {
+        SBankNode *node = list->free->head;
+        if (node) {
+            list->free->head = node->next;
+            if (node->next)
+                node->next->prev = 0;
+            if (list->head) {
+                node->next = list->head;
+                list->head->prev = node;
+            } else {
+                node->next = 0;
+            }
+            list->head = node;
+        }
+        if (g_3F7B80 == -1)
+            g_3F7B80 = 0;
+        char *n = (char *)node;
+        *(int *)(n + 0x3A4) = 0;
+        *(int *)(n + 0x3A0) = 0;
+        n[0x3B1] = 0;
+        n[0x3B0] = 0;
+        *(int *)(n + 0x3AC) = 1;
+        n[0x3B3] = 0;
+    }
+    SBankNode *first = list->head;
+    if (first) {
+        SBankNode *tail = first;
+        while (tail->next)
+            tail = tail->next;
+        SBankNode *old = list->free->head;
+        tail->next = old;
+        if (old)
+            old->prev = tail;
+        list->free->head = first;
+        list->head = 0;
+    }
+    self[0] = (int)RwAudioFunc_1F6C40(0);
+}
+#endif // B3_MVP

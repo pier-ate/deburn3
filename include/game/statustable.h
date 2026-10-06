@@ -65,7 +65,7 @@ struct CStatusTable
     // The base vtable (never emitted in the game) as the derived one 0x3AAE48 shows it: slot 2
     // 0x23800 calls Update, and slots 3, 4 and 6 tail-jump to TryLock (0x23994), SetDone (0x23A64)
     // and GetValue (0x23B6C). Slots 0, 1 and 5 are unknown.
-    virtual void V00();
+    virtual void V00();                         // 0x00022F60 (the derived C_vt_003AAE48::V00; CRaceObj::Init calls it directly, this=ECX)
     virtual void V01();
     virtual void Update();                      // slot 2, 0x00018BD0 (this=ECX; game/locks.cpp)
     virtual int  TryLock(int type, int index);  // slot 3, 0x00019110 (this=ECX, ret 8; game/locks.cpp)

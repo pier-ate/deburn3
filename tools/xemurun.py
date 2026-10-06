@@ -155,23 +155,43 @@ def _type(s, i, prev):
     return None, len(s)
 
 
+_ORIG = None
+
+
+def orig_ret_pop(va):
+    """Bytes popped by the original function at `va`: the operand of the first `ret` met in a linear
+    disassembly (the epilogue of LTCG code is almost always reached first). None if not found."""
+    global _ORIG
+    try:
+        import capstone
+        if _ORIG is None:
+            _ORIG = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+        md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+        for ins in md.disasm(_ORIG.read_va(va, 0x2000), va):
+            if ins.mnemonic == "ret":
+                return int(ins.op_str, 0) if ins.op_str else 0
+    except Exception:  # noqa: BLE001 - diagnostics only
+        return None
+    return None
+
+
 def trap_return(name):
     """(bytes the callee pops, 'this'-returning ctor?) for a decorated name, or (None, _) if unknown.
     Calls to the (non-/GL) trap stubs use the standard conventions, so the decoration is reliable."""
     try:
+        m = re.match(r"_f_([0-9a-f]{8})$", name)
+        if m:                                  # an undecompiled original function (blob reference)
+            return orig_ret_pop(int(m.group(1), 16)), False
         if not name.startswith("?"):
             return 0, False                    # C name: cdecl
         k = name.find("@@")
         rest = name[k + 2:]
         ctor = name.startswith("??0")
-        if rest[0] == "Y":
+        if rest[0] in "YZ":                  # global function
             conv, i = rest[1], 2
-        elif rest[0] in "QIAEUM":            # member: access letter, (cv for non-static), convention
-            i = 1 if rest[0] in "MU" or rest[0] not in "QIAE" else 2
-            if rest[0] in "QIAE":
-                i = 2
-            conv, i = rest[i], i + 1
-        elif rest[0] in "SKC":               # static member
+        elif rest[0] in "ABEFIJMNQRUV":      # non-static member (incl. virtual): access, cv, convention
+            conv, i = rest[2], 3
+        elif rest[0] in "CDKLST":            # static member: access, convention
             conv, i = rest[1], 2
         else:
             return None, ctor
@@ -415,6 +435,11 @@ def main():
     ap.add_argument("--skip-traps", action="store_true",
                     help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
     ap.add_argument("--max-skips", type=int, default=500)
+    ap.add_argument("--trap-shots", action="store_true", help="screenshot at every trap too (default: faults/end only)")
+    ap.add_argument("--break", dest="brk", action="append", default=[],
+                    help="log registers at this address (0xVA or map symbol) and continue (repeatable)")
+    ap.add_argument("--dump", action="append", default=[],
+                    help="at a fault, dump memory: <0xVA|map-symbol>[:dwords] (repeatable)")
     a = ap.parse_args()
 
     os.makedirs(OUTDIR, exist_ok=True)
@@ -458,7 +483,7 @@ def main():
     text = next(((sx["va"], sx["va"] + sx["vsize"]) for sx in Xbe(xbe).sections if sx["name"] == ".text"),
                 (0, 0)) if xbe else (0, 0)
 
-    def backtrace(esp, n=96, keep=8):
+    def backtrace(esp, n=256, keep=20):
         """Stack scan: dwords that point into .text (likely return addresses), innermost first."""
         b = g.mem(esp, n * 4) or b""
         out = []
@@ -474,6 +499,7 @@ def main():
         return syms.lookup(va) if syms else f"{va:#x}"
 
     nstops = skipped = 0
+    bhits, thits = {}, {}
     t0 = time.time()
     try:
         g = Gdb(a.port)
@@ -491,6 +517,11 @@ def main():
                 if va:
                     g.bp(va)
                     bps[va] = what
+        for spec in a.brk:                      # also for a plain .xiso (no map): hex addresses only
+            va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+            if va:
+                g.bp(va)
+                bps[va] = "user:" + spec
         report(f"xemu pid {proc.pid} started; breakpoints: " +
                ", ".join(f"{w}@{v:#x}" for v, w in bps.items()), shot=False)
         last_sample = time.time()
@@ -534,6 +565,30 @@ def main():
                 report(f"_main reached eip={eip:#x}")
                 g.resume(eip, bps)
                 continue
+            if what and what.startswith("user:"):
+                bhits[eip] = bhits.get(eip, 0) + 1
+                if bhits[eip] > 3 and bhits[eip] % 50:
+                    g.resume(eip, bps)
+                    continue
+                for spec in a.dump:
+                    try:
+                        da, dn = spec.split(":") if ":" in spec else (spec, "16")
+                        mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
+                        if mreg:                        # register-relative: ebp+0x94
+                            da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
+                        else:
+                            da = int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)
+                        vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
+                        report(f"    dump {spec} @{da:#x}: " + " ".join(
+                            f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)
+                    except Exception as e:  # noqa: BLE001 - diagnostics only
+                        report(f"    dump {spec}: {e}", shot=False)
+                top = [g.dword(r["esp"] + 4 * i) for i in range(6)]
+                report(f"BREAK {what[5:]} eip={eip:#x} {where(eip)} " +
+                       " ".join(f"{k}={r[k]:#x}" for k in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")) +
+                       " top=" + " ".join(f"{v:08x}" if v is not None else "????????" for v in top), shot=False)
+                g.resume(eip, bps)
+                continue
             nstops += 1
             stack = [g.dword(r["esp"] + 4 * i) for i in range(6)]
             sstr = " ".join(f"{v:08x}" if v is not None else "????????" for v in stack)
@@ -542,8 +597,10 @@ def main():
                 name = g.cstr(namep) if namep else None
                 tid = (ret - 10 - stub_base) // 16 if ret and stub_base else None
                 row = traps.get(name or "", {})
-                report(f"TRAP id={tid} {name} va={row.get('va') or '?'} from={row.get('referenced_from', '?')} "
-                       f"caller={stack[2]:#x} {where(stack[2])}")
+                thits[name] = thits.get(name, 0) + 1
+                if thits[name] <= 3 or thits[name] % 100 == 0:
+                  report((f"(x{thits[name]}) " if thits[name] > 1 else "") + f"TRAP id={tid} {name} va={row.get('va') or '?'} from={row.get('referenced_from', '?')} "
+                       f"caller={stack[2]:#x} {where(stack[2])}", shot=a.trap_shots)
                 pop, ctor = trap_return(name or "")
                 if a.skip_traps and stack[2] and pop is not None and skipped < a.max_skips:
                     skipped += 1
@@ -566,7 +623,28 @@ def main():
                     cr2 = f" cr2={m.group(1)}" if m else ""
                 report(f"FAULT {what[6:]} err={stack[0] if o else 0:#x} at eip={feip:#x} {where(feip)}{cr2} "
                        f"stack={sstr}")
-                for line in backtrace(r["esp"] + 4 * (o + 3)):
+                # the faulting context: registers at the handler entry are the faulting code's (except
+                # esp, which the CPU moved past the interrupt frame) and the stack above the frame.
+                fesp = r["esp"] + 4 * (o + 3)
+                top = [g.dword(fesp + 4 * i) for i in range(8)]
+                report("    regs " + " ".join(f"{k}={r[k]:#x}" for k in
+                                              ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp")) +
+                       f" esp={fesp:#x} top=" +
+                       " ".join(f"{v:08x}" if v is not None else "????????" for v in top), shot=False)
+                for spec in a.dump:
+                    try:
+                        da, dn = spec.split(":") if ":" in spec else (spec, "16")
+                        mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
+                        if mreg:                        # register-relative: ebp+0x94
+                            da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
+                        else:
+                            da = int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)
+                        vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
+                        report(f"    dump {spec} @{da:#x}: " + " ".join(
+                            f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)
+                    except Exception as e:  # noqa: BLE001 - diagnostics only
+                        report(f"    dump {spec}: {e}", shot=False)
+                for line in backtrace(fesp):
                     report("    bt " + line, shot=False)
                 if a.continue_faults:
                     g.resume(eip, bps)

@@ -3164,3 +3164,12 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
         return g_slotCars[d->m_target->m_slot].car->velocity.w;
     return speed;
 }
+
+#ifdef B3_MVP   // MVP boot build only: the ai_016 harness driver defines its own AIAcosf stand-in
+// FUNCTION: 0x00175a00 (NONMATCHING MVP draft: `fld [esp+4]; call _CIacos; ret`; not tried for a match)
+// acosf wrapper (cdecl, result in ST0); also called from the RenderWare audio code (0x1F7EAE).
+float AIAcosf(float x)
+{
+    return (float)acos(x);
+}
+#endif // B3_MVP

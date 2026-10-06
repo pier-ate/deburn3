@@ -560,7 +560,7 @@ void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, 
     view->pools = mem;
     CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
     pool->Init(16, 0x40, nodeCount, 0, poolEnd);
-    InitPoolView2D(rest + nodeBytes, layers, view);
+    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;

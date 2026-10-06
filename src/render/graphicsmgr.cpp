@@ -182,3 +182,158 @@ void __stdcall CreateBlurTargets(CGraphicsManager *gm)
     }
     gm->m_renderTargetCount = 4;
 }
+
+// ---- CGraphicsManager::Construct (0x3C8A0) -------------------------------------------------------------------
+#include "cg1/spheretree.h"             // CPackedTable
+#include "game/locks.h"                 // CLock
+#include "cg1/rendertarget.h"           // CRenderTarget
+#include <math.h>
+
+struct SCubeProbe;
+void __stdcall InitBlurEffects(CGraphicsManager *gm);   // 0x2EF90 (render/radialblur.h)
+void __stdcall InitCubeProbe(SCubeProbe *probe);         // 0x40B90 (render/water.h)
+void Reset2DRenderState();                               // 0x1BF760 (cg1/twod.h, which clashes with <xtl.h>)
+
+// The three packed shader/resource images linked into .data: {packed table, byte size, ?}. Construct copies
+// them, back to back, into the block of the lock at 0x3FA64C and registers each resource header of the
+// .data copy against the data of the copied one.
+struct SResourceImage
+{
+    CPackedTable *table;
+    unsigned      size;
+    void         *m_08;
+};
+extern SResourceImage g_resourceImages[3];               // 0x003E7B9C
+extern CLock          g_resourceLock;                    // 0x003FA64C (value = the resource block)
+extern int            g_localOwnerId;                    // 0x003FA644
+extern int            g_rasterExtOffset;                 // 0x00759288 RwRaster plugin offset of the target link
+extern D3DGAMMARAMP   g_gammaRamp;                       // 0x0045D1A8
+
+// Vertex shader declarations (.rdata) and microcode / pixel shader definitions (.data).
+extern const DWORD g_vsDecl387558[], g_vsDecl38756C[], g_vsDecl38758C[], g_vsDecl3875A4[], g_vsDecl3875BC[],
+                   g_vsDecl3875D4[], g_vsDecl3875E8[], g_vsDecl3875F8[], g_vsDecl387604[], g_vsDecl387614[],
+                   g_vsDecl38762C[], g_vsDecl387640[], g_vsDecl387658[], g_vsDecl387674[], g_vsDecl38768C[],
+                   g_vsDecl3876A0[], g_vsDecl3876AC[];
+extern const DWORD g_vs3E7D58[], g_vs3E7F60[], g_vs3E8828[], g_vs3E88C0[], g_vs3E89E8[], g_vs3E8B10[],
+                   g_vs3E92A8[], g_vs3E9360[], g_vs3E96B8[], g_vs3E9760[], g_vs3EA338[], g_vs3EA4D0[],
+                   g_vs3EA678[], g_vs3E99B8[], g_vs3E9A50[], g_vs3E9D70[], g_vs3E9BF8[], g_vs3E9F98[],
+                   g_vs3E9FF0[], g_vs3EA034[], g_vs3EA7F0[], g_vs3EAB38[], g_vs3EAC80[];
+extern const D3DPIXELSHADERDEF g_ps3E8288, g_ps3E8378, g_ps3E8468, g_ps3E8648, g_ps3E8738, g_ps3E8558,
+                   g_ps3E8D08, g_ps3E8DF8, g_ps3E8EE8, g_ps3E8FD8, g_ps3E90C8, g_ps3E91B8, g_ps3E93E8,
+                   g_ps3E94D8, g_ps3E95C8, g_ps3E97D8, g_ps3E98C8, g_ps3EA3E0, g_ps3EA588, g_ps3EA700,
+                   g_ps3E9B08, g_ps3E9DB8, g_ps3E9C80, g_ps3E9EA8, g_ps3EA068, g_ps3EA158, g_ps3EA248,
+                   g_ps3EA868, g_ps3EA958, g_ps3EAA48, g_ps3EAB90;
+
+// Copies one packed image to `dst`, fixes up both tables and registers the resources (all inlined in 0x3C8A0).
+static inline void CopyResourceImage(const SResourceImage &img, char *dst)
+{
+    CPackedTable *src = img.table;
+    CPackedTable *copy = (CPackedTable *)dst;
+    memcpy(copy, src, img.size);
+    src->Fixup();
+    copy->Fixup();
+    for (int i = 0; i < src->m_count; i++)
+        D3DResource_Register((D3DResource *)src->m_entries[i].m_data, copy->m_entries[i].m_data);
+}
+
+#define GM_FIELD(off) (reinterpret_cast<DWORD *>(reinterpret_cast<char *>(this) + (off)))
+#define GM_VS(decl, fn, off) D3DDevice_CreateVertexShader(decl, fn, GM_FIELD(off), 0)
+#define GM_PS(def, off) D3DDevice_CreatePixelShader(&def, GM_FIELD(off))
+
+// FUNCTION: 0x0003c8a0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Brings up the graphics: RenderWare (OpenRenderWare), the blur targets, the packed shader images, every
+// vertex/pixel shader the game uses, the cube probe, the 640x480 frame target, and a 0.95 gamma ramp.
+void CGraphicsManager::Construct()
+{
+    *GM_FIELD(0x3B8) = 0;
+    m_widescreen = (XGetVideoFlags() & XC_VIDEO_FLAGS_WIDESCREEN) == XC_VIDEO_FLAGS_WIDESCREEN;
+    *GM_FIELD(0x4F8) = 640;
+    *GM_FIELD(0x4FC) = 480;
+    OpenRenderWare();
+    CreateBlurTargets(this);
+
+    char *block = (char *)g_resourceLock.TryAcquire(g_localOwnerId);
+    CopyResourceImage(g_resourceImages[0], block);
+    block += g_resourceImages[0].size;
+    CopyResourceImage(g_resourceImages[2], block);
+    block += g_resourceImages[2].size;
+    if (g_resourceImages[1].table)
+        CopyResourceImage(g_resourceImages[1], block);
+
+    InitBlurEffects(this);
+    GM_VS(g_vsDecl387558, g_vs3E7D58, 0x3D0);
+    GM_VS(g_vsDecl38756C, g_vs3E7F60, 0x3D4);
+    GM_PS(g_ps3E8288, 0x3D8);
+    GM_PS(g_ps3E8378, 0x3DC);
+    GM_PS(g_ps3E8468, 0x3E0);
+    GM_PS(g_ps3E8648, 0x3E8);
+    GM_PS(g_ps3E8738, 0x3EC);
+    GM_PS(g_ps3E8558, 0x3E4);
+    GM_VS(g_vsDecl3875A4, g_vs3E8828, 0x3F0);
+    GM_VS(g_vsDecl38758C, g_vs3E88C0, 0x3F4);
+    GM_VS(g_vsDecl38758C, g_vs3E89E8, 0x3F8);
+    GM_VS(g_vsDecl38758C, g_vs3E8B10, 0x3FC);
+    GM_PS(g_ps3E8D08, 0x400);
+    GM_PS(g_ps3E8DF8, 0x404);
+    GM_PS(g_ps3E8EE8, 0x408);
+    GM_PS(g_ps3E8FD8, 0x40C);
+    GM_PS(g_ps3E90C8, 0x410);
+    GM_PS(g_ps3E91B8, 0x414);
+    GM_VS(g_vsDecl3875D4, g_vs3E92A8, 0x420);
+    GM_VS(g_vsDecl3875E8, g_vs3E9360, 0x424);
+    GM_PS(g_ps3E93E8, 0x428);
+    GM_PS(g_ps3E94D8, 0x42C);
+    GM_PS(g_ps3E95C8, 0x430);
+    GM_VS(g_vsDecl3875F8, g_vs3E96B8, 0x434);
+    GM_VS(g_vsDecl387604, g_vs3E9760, 0x438);
+    GM_PS(g_ps3E97D8, 0x43C);
+    GM_PS(g_ps3E98C8, 0x440);
+    GM_VS(g_vsDecl3875A4, g_vs3EA338, 0x460);
+    GM_PS(g_ps3EA3E0, 0x464);
+    GM_VS(g_vsDecl3875A4, g_vs3EA4D0, 0x468);
+    GM_PS(g_ps3EA588, 0x46C);
+    GM_VS(g_vsDecl3875BC, g_vs3EA678, 0x418);
+    GM_PS(g_ps3EA700, 0x41C);
+    GM_VS(g_vsDecl387614, g_vs3E99B8, 0x444);
+    GM_VS(g_vsDecl387614, g_vs3E9A50, 0x448);
+    GM_PS(g_ps3E9B08, 0x44C);
+    GM_VS(g_vsDecl387640, g_vs3E9D70, 0x458);
+    GM_PS(g_ps3E9DB8, 0x45C);
+    GM_VS(g_vsDecl38762C, g_vs3E9BF8, 0x450);
+    GM_PS(g_ps3E9C80, 0x454);
+    GM_PS(g_ps3E9EA8, 0x4A4);
+    GM_VS(g_vsDecl387658, g_vs3E9F98, 0x48C);
+    GM_VS(g_vsDecl387674, g_vs3E9FF0, 0x490);
+    GM_VS(g_vsDecl38768C, g_vs3EA034, 0x494);
+    GM_PS(g_ps3EA068, 0x498);
+    GM_PS(g_ps3EA158, 0x49C);
+    GM_PS(g_ps3EA248, 0x4A0);
+    GM_VS(g_vsDecl3876A0, g_vs3EA7F0, 0x470);
+    GM_PS(g_ps3EA868, 0x474);
+    GM_PS(g_ps3EA958, 0x478);
+    GM_PS(g_ps3EAA48, 0x480);
+    GM_VS(g_vsDecl3876AC, g_vs3EAB38, 0x47C);
+    GM_PS(g_ps3EAB90, 0x488);
+    GM_VS(g_vsDecl3875A4, g_vs3EAC80, 0x484);
+
+    *GM_FIELD(0x9C4) = 0x900;
+    *GM_FIELD(0x9BC) = 0;
+    InitCubeProbe((SCubeProbe *)GM_FIELD(0x9D0));
+    *GM_FIELD(0x4F0) = 0;
+    *GM_FIELD(0x4F4) = 0;
+    RwRaster *raster = RwRasterCreate(640, 480, 32, 0x85);
+    RwRaster *zRaster = RwRasterCreate(640, 480, 32, 1);
+    *(void **)((char *)raster + g_rasterExtOffset) = m_blurSurfaces[0];
+    CRenderTarget *target = (CRenderTarget *)GM_FIELD(0x8F0);
+    target->CreateFromRasters(raster, zRaster);
+    target->m_90 = 1.0f;            // this+0x980
+
+    for (int i = 0; i < 256; i++) {
+        BYTE v = (BYTE)(int)(pow((double)i * (1.0f / 255.0f), 0.95) * 255.0f);
+        g_gammaRamp.red[i] = v;
+        g_gammaRamp.green[i] = v;
+        g_gammaRamp.blue[i] = v;
+    }
+    D3DDevice_SetGammaRamp(D3DSGR_NO_CALIBRATION, &g_gammaRamp);
+    Reset2DRenderState();
+}

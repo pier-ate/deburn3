@@ -72,6 +72,19 @@ LIB_DATA = [(0x35FB48, 4, "_D3D__pDevice"), (0x35FB50, 4, "_D3D__DirtyFlags"),
 MANUAL_LIB_NAMES = {0x24419D: "_malloc", 0x243A41: "_atoi", 0x245642: "_feof", 0x244E9C: "__CIpow",
                     0x243AD0: "_strchr", 0x245C30: "_strcat"}
 INIT = (0x25757B, 0x2CC200)        # .CRT$XCU initialiser bodies (regenerated from src/)
+GAME_DATA = (0x36B7C0, 0x76B940)    # original .rdata + .data
+
+
+def plausible_data_ptr(tgt):
+    """A low-confidence data dword (relocs.py: not a function/section start, not referenced by code) that
+    is still very likely a pointer: 4-aligned into .rdata/.data, and not text (all three low bytes
+    printable ASCII, e.g. 0x5C4324 "$C\\", or the UTF-16 shape 0x00XX00YY). Vtable pointers of statically
+    initialised objects (g_saveFlow 0x3F9BA0 -> 0x3AAE28) and self-linked list heads are such dwords."""
+    if not (GAME_DATA[0] <= tgt < GAME_DATA[1]) or tgt % 4:
+        return False
+    if not tgt & 0xFF00FF00:
+        return False
+    return not all(0x20 <= (tgt >> k) & 0xFF < 0x7F for k in (0, 8, 16))
 GAME = (0x11000, 0x1CF05E)
 
 
@@ -153,6 +166,9 @@ class Blobs:
                 rels[id(rs)].append((site, typ, libd[1], tgt - libd[0]))
                 self.stats["lib_data"] += 1
                 continue
+            if conf == "low" and kind == "data" and plausible_data_ptr(tgt):
+                conf = "promoted"                # e.g. the vtable pointers of statically built objects (g_saveFlow)
+                self.stats["promoted_low"] = self.stats.get("promoted_low", 0) + 1
             if conf == "low" and (kind == "data" or self.region_of(tgt, end_ok=True) is None):
                 self.stats["kept_low"] += 1      # likely an integer that looks like an address (0x40005, 0x2D2D2D)
                 continue
@@ -291,9 +307,15 @@ def decl_function_addresses():
                       r"\s*(?:const\s*)?(?:=\s*0\s*)?;\s*//\s*(?:FUNCTION:?\s*)?(?:0x)?0*([0-9A-Fa-f]{5,6})\b")
     opener = re.compile(r"^(?:struct|class)\s+(?:__declspec\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\b[^;]*$")
     for f in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) +             glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
-        depth, cls, pending = 0, None, None
+        depth, cls, pending, ext_c = 0, None, None, 0
         for line in open(f, encoding="utf-8", errors="replace"):
             code = line.split("//")[0]
+            if re.match(r'\s*extern\s+"C"\s*\{\s*$', code):    # `extern "C" {` blocks stay top level (rwcore.h)
+                ext_c += 1
+                continue
+            if depth == 0 and ext_c and re.match(r"\s*\}\s*$", code):
+                ext_c -= 1
+                continue
             if depth == 0:
                 m = pat.match(line)    # top-level free function
                 if m:
@@ -450,6 +472,7 @@ def main():
     a = ap.parse_args()
     os.makedirs(OUT, exist_ok=True)
     ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
+    ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)
     # (files starting with '_' are scratch variants other tools drop into src/, e.g. _variant_*.cpp)
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))
@@ -577,6 +600,10 @@ def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
     q = qualified(s) or ""
     if kind == "func" or (kind == "cdata" and q in fnames):
         va = fnames.get(q)
+        if va is None:                            # placeholder names carry their address: Func_63050, FUN_00063050
+            mf = re.search(r"(?:^|::)(?:Func|FUN|Fn)_([0-9A-Fa-f]{5,8})$", q)
+            if mf:
+                va = int(mf.group(1), 16)
         if va is not None and s not in bad:
             if blobs.region_of(va):
                 return blobs.sym(va) if blobs.sym(va).startswith("_f_") else f"_f_{va:08x}", va, "blob-func"
@@ -591,6 +618,14 @@ def resolve(s, blobs, fnames, dnames, hits, src_va, zero_data, bad):
     if va is None:
         mv = re.search(r"C_vt_([0-9A-F]{6,8})", s)
         if mv and s.startswith("??_7"):
+            va = int(mv.group(1), 16)
+    if va is None:
+        mv = re.match(r"_vtbl_([0-9A-Fa-f]{6,8})$", s)     # extern "C" vtbl_3A9044[] (src/game/gameobj.cpp)
+        if mv:
+            va = int(mv.group(1), 16)
+    if va is None and idn:                       # placeholder names carry their address: g_3FA65C, g_vsDecl387558
+        mv = re.match(r"g_[A-Za-z]*?([0-9A-F]{6})$", idn)
+        if mv and GAME_DATA[0] <= int(mv.group(1), 16) < GAME_DATA[1]:
             va = int(mv.group(1), 16)
     libd = next((n for v, sz, n in LIB_DATA if v == va), None)
     if libd and s not in bad:
