@@ -13,7 +13,7 @@ The file has five parts:
 
 The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `docs/README.md`).
 
-## Current status (2026-10-05, afternoon)
+## Current status (2026-10-05, afternoon; merged per-TU count 2026-10-06: ≈2,374 / 4,358 = 54.5%)
 
 | Phase | State |
 |---|---|
@@ -42,8 +42,9 @@ The plan itself is in `docs/PLAN.md`; findings go in `docs/research/` (index: `d
 
 ## Active work
 
-- **Permuter batch 11** (`--all-nonmatching --max-size 0x300 --time-per 150`, 24 workers, log build/permuter/batch11.log): 989 NONMATCHING functions, about 41 h of CPU. Apply its matches with `--apply-matches --skip <busy TUs>` at integration points.
-- **No batch agents running** (paused for a context compaction). Resume at **4 concurrent agents** (the user's call after the 9-agent stretch), landing them with `python tools/cycle.py --cut N`.
+- **4 concurrent agents**, mixed: batches (frontend is the only steady source, ~0.5–1 match each; physics/vehicle need the esc42 layouts and still mostly miss on register homes) and cluster escalations (esc29–esc42 below). Land with `python tools/cycle.py --cut N` (`--subs frontend,cg1,ai,audio,game,hud,camera,world,net`, `--maxsize 0x1000`); targeted cuts with `VAS=0x..,0x.. MAXSIZE=0x2000 python tools/mkbatch.py <name> src 4`.
+- **Permuter batch 12** (`--all-nonmatching --max-size 0x600 --time-per 150`, log build/permuter/batch12.log, 1,287 functions). Batches 10+11 matched 105/1,127. Apply with `--apply-matches --skip <busy TUs>`.
+- **Escalation file claims:** build/esc/claimed.txt. Clear an escalation's lines as soon as it lands (p406 lost a run to a stale claim).
 
 ## Next
 
@@ -125,6 +126,15 @@ These were carried over from the wave and consolidation notes. They haven't been
 - the toolchain slows under concurrency on P/E cores (user decision: leave it).
 
 ## History
+
+### 2026-10-06: p260–p411, escalations esc29–esc42, permuter batches 11–12
+
+- **Batches p260–p411 (150 landed): 64 harness matches.** Frontend ~1/batch; physics/vehicle/render ~0. Shared-stand-in clashes (p269, p306) and "new body costs an old MATCH" cases were parked in research/parked/ or put under `#if 0` (never-trade rule; one exception kept in p374: +2 for −1, 0xD8400).
+- **Escalations (harness matches):** esc29 +9 (aligned HarnessEntry re-homes EBX `this`), esc30 +2, esc31 +1 (Rotation convention = inliner thresholds; R3e/R6b), esc32 +4 (opaque asm stand-ins, never-written escapes; R6c), esc33 +3 (late tail merge is not steerable), esc34 +4 (CONV_ALIGN_OBJ, tools/alignaudit.py), esc35 +1 (tools/standinaudit.py, ASM_OPAQUE; R6d), esc36 +2 (vtable-only callers), esc37 +3, esc38 +2 (folded expressions, LerpF; R8d; tools/oddconst.py), esc39 +2 (CgsSoundParams: two ctor definitions; R6e), esc40 (tools/dualhelpers.py, 4 dual helpers), esc41 (merge-item cleanup; R6f), esc42 (physics/vehicle struct groundwork: include/physics/cardamage.h, carphyscallees.h, docs/research/physics-structs.md, tools/fieldscan.py; unblocked p404 +3).
+- **Permuter batch 11** finished (+10, 105/1,127 over batches 10–11); batch 12 started at max-size 0x600.
+- **Tools:** tools/t56sweep.py (game inliner thresholds on all drivers: 0 gains, 15 losses; per-driver only); mkbatch tells agents to run standinaudit before register-home retries.
+- **Incident:** a `git worktree remove --force` followed directory junctions and emptied orig/ and build/map/; restored from the ISO (SHA-1 verified) and regenerated (memory: feedback-worktree-junctions).
+- Merged per-TU harness count ≈2,374 / 4,358 (54.5%); no full run since 10-05 (agents running).
 
 ### Progress timeline (harness matches; evidence, not proof)
 
