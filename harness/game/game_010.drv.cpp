@@ -81,3 +81,26 @@ void Flush2D()
 void *volatile harness_escape_g010b[] = { g_2dCorners, g_2dUVs, g_strikeSlide};
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);
 void *volatile g_keepStrike = (void *)&StrikeSpriteDraw;
+
+// ---- DrawGradientQuads (0x5CA10): called from PromptDrawA with its locals; arguments from globals.
+CVec4 g_promptPalette[3][4];
+void *volatile harness_escape_g010c[] = { g_promptPalette };
+void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
+    ALIGN_NEED();
+    g_g010Sink = (int)pts;
+    g_g010Fp();
+    g_g010Sink = (int)origin + (int)uvs + count + (int)colours;
+}
+void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base, const CVec2 *origin,
+                       const CVec2 *corners, int count, int style, float fade);
+volatile int g_ggStyle;
+static __declspec(noinline) void CallGradient()
+{
+    CVec4 v;
+    v = *g_gqBase;
+    g_gqEsc = &v;
+    DrawGradientQuads(g_gqDir, g_gqSpan, g_gqUvs, g_gqBase, g_gqOrigin, g_gqCorners, g_gqCount, g_ggStyle, g_gqFade);
+}
+extern "C" __declspec(dllexport) void HarnessEntryGradient() { CallGradient(); }

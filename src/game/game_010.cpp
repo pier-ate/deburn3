@@ -244,7 +244,77 @@ static __forceinline CVec4 LerpDirect(const CVec4 &a, const CVec4 &b, float t)
 #endif
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@1000HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals)
+// 0x1C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
+void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs,
+                         const CVec4 *colours);
+extern CVec4 g_promptPalette[3][4];     // 0x003FFA80 (placeholder; three styles of four colour stops)
+
+// Colour stop `t` (0..1) of a four-stop gradient: A->B up to 0.48, B->C up to 0.51, C->D after.
+static __forceinline CVec4 GradientAt(const CVec4 *stop, float t)
+{
+    if (t < 0.48f)
+        return LerpDirect(stop[0], stop[1], t * 2.0833335f);
+    if (t < 0.51f)
+        return LerpDirect(stop[1], stop[2], (t - 0.48f) * 33.333332f);
+    return LerpDirect(stop[2], stop[3], (t - 0.51f) * 2.0408163f);
+}
+
+// FUNCTION: 0x0005ca10 DrawGradientQuads (NONMATCHING first build only, not compared line by line; the original is a 0xFFC-byte function with a 0x454 frame that builds the clipped strips through shared tails (0x5DC3A/0x5DC48/0x5DC55) and inlined Lerps; this is a straight-line rewrite of the same behaviour; tried: one build only)
+// Draw a run of quads (corner pairs, six corners apiece) whose colour follows a four-stop gradient
+// along an axis (dir=EAX, span=ECX, uvs=EDX, the rest on the stack); a quad that crosses the stops at
+// 0.48 or 0.51 is cut into up to four strips, each pair of points with its own colour.
+void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, const CVec4 *base,
+                       const CVec2 *origin, const CVec2 *corners, int count, int style, float fade)
+{
+    float inv = 1.0f / (span->y * dir->x - span->x * dir->y);
+    CVec2 axis(inv * (0.0f - dir->y), dir->x * inv);
+    const CVec4 *src = g_promptPalette[0];
+    if (style == 1)
+        src = g_promptPalette[0];
+    else if (style == 2)
+        src = g_promptPalette[1];
+    else if (style == 3)
+        src = g_promptPalette[2];
+    CVec4 stop[4];
+    for (int i = 0; i < 4; i++)
+        stop[i] = LerpDirect(src[i], g_colourWhite, fade) * *base;
+    if (count < 4)
+        return;
+    int n = (count + 2) / 6;
+    for (int q = 0; q < n; q++, corners += 6, uvs += 6) {
+        float t0 = corners[0].y * axis.y + corners[0].x * axis.x;
+        if (t0 <= 0.0f)
+            t0 = 0.0f;
+        float t1 = corners[2].y * axis.y + corners[2].x * axis.x;
+        if (t1 >= 1.0f)
+            t1 = 1.0f;
+        CVec2 pts[10], tex[10];
+        CVec4 cols[5];
+        int pairs = 0;
+        pts[0] = corners[0]; pts[1] = corners[1];
+        tex[0] = uvs[0]; tex[1] = uvs[1];
+        cols[pairs++] = GradientAt(stop, t0);
+        static const float cuts[2] = { 0.48f, 0.51f };
+        for (int k = 0; k < 2; k++) {
+            if (t0 < cuts[k] && cuts[k] <= t1) {
+                float f = (cuts[k] - t0) / (t1 - t0);
+                pts[pairs * 2] = corners[0] + (corners[2] - corners[0]) * f;
+                pts[pairs * 2 + 1] = corners[1] + (corners[3] - corners[1]) * f;
+                tex[pairs * 2] = uvs[0] + (uvs[2] - uvs[0]) * f;
+                tex[pairs * 2 + 1] = uvs[1] + (uvs[3] - uvs[1]) * f;
+                cols[pairs] = stop[k + 1];
+                pairs++;
+            }
+        }
+        pts[pairs * 2] = corners[2]; pts[pairs * 2 + 1] = corners[3];
+        tex[pairs * 2] = uvs[2]; tex[pairs * 2 + 1] = uvs[3];
+        cols[pairs] = GradientAt(stop, t1);
+        pairs++;
+        Draw2DColouredVerts(pts, origin, pairs * 2, tex, cols);
+    }
+}
+
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on

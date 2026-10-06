@@ -5033,3 +5033,5 @@ address,name,kind,convention,confidence,source,notes
 0x00406CB0,g_fe_406CB0,data,CVec2[4],low,p389_fron,help box layout preset style 3
 0x005701F0,g_fe_5701F0,data,float,low,p389_fron,runtime-initialised style 2 height (stored at widget+0xA8)
 0x005701FC,g_fe_5701FC,data,float,low,p389_fron,runtime-initialised style 3 height (stored at widget+0xA8)
+0x0005CA10,DrawGradientQuads,function,custom,low,p391_game,dir=EAX span=ECX uvs=EDX 6 stack args; four-stop gradient quad strips
+0x003FFA80,g_promptPalette,data,,low,p391_game,3 styles x 4 CVec4 colour stops (styles 1..3)
