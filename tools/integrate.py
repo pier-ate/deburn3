@@ -185,7 +185,8 @@ if risky:
     # over 10 minutes once a batch touched widely included headers, p188/p191)
     from concurrent.futures import ThreadPoolExecutor
     def _run(t):
-        # a private --json: filtered runs merge into build/progress.json, and parallel merges would lose updates
+        # a private --json for this TU's own report; progress.py also merges it into the ledger (build/progress.json)
+        # under a lock, so the parallel re-checks keep the ledger current without losing each other's updates
         j = os.path.join(ROOT, "build", "recheck", t[:-4].replace("/", "__") + ".json")
         os.makedirs(os.path.dirname(j), exist_ok=True)
         return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), "--json", j, t[:-4]],

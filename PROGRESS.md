@@ -127,6 +127,10 @@ These were carried over from the wave and consolidation notes. They haven't been
 
 ## History
 
+### 2026-10-06: tool1, incremental progress.py
+
+- **tools/progress.py is incremental and the ledger is always current.** Per-TU input hash (src + harness files + transitive repo #includes + flags + $HARNESS_LINKFLAGS + harness/xdk/xbe tools + function/vtable lists + xbe size/mtime) cached in build/progress_cache.json; unchanged TUs reuse cached results. Every run merges into build/progress.json under a lock, also with `--json other` (integrate.py's parallel re-checks now keep it current). New flags `--force`, `--why`, `--dry`. Full run: 3640s cold (contended) -> 28s warm; editing include/core/colour.h rebuilt exactly its 17 TUs (102s). Report build/reports/tool1.txt.
+
 ### 2026-10-06: p260–p411, escalations esc29–esc42, permuter batches 11–12
 
 - **Batches p260–p411 (150 landed): 64 harness matches.** Frontend ~1/batch; physics/vehicle/render ~0. Shared-stand-in clashes (p269, p306) and "new body costs an old MATCH" cases were parked in research/parked/ or put under `#if 0` (never-trade rule; one exception kept in p374: +2 for −1, 0xD8400).

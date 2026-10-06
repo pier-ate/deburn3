@@ -46,6 +46,9 @@ CRaceObj::CRaceObj()
 6. **Check progress** across the tree with `python tools/progress.py [filter]`. `python tools/ltcgfull.py` links *all*
    of `src/` together with LTCG and diffs every annotated function. Functions whose callers aren't decompiled
    yet are expected to differ there; the count rises with coverage.
+   progress.py is incremental: it skips TUs whose inputs (src, harness files, transitive #includes, flags, harness
+   tools) hash the same as in build/progress_cache.json, always merges into the ledger build/progress.json (also with
+   `--json other`), and `--force` rebuilds everything.
 
 ## Rules of thumb (short list; the research docs have the evidence)
 

@@ -61,6 +61,7 @@ python tools/blobrelink.py && python tools/xbe_finalize.py build/phase3/blob/def
 python tools/relocs.py && python tools/delink.py   # delinked relink: every reloc recomputed by the linker; must stay byte-identical
 python tools/libmatch.py orig/default.xbe sdk/xdk5849/XDK/xbox/lib/dsound.lib --data --symbols build/hits.csv  # locate library code/data in the XBE
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
+python tools/progress.py [--jobs 6] [--force] [filter]   # incremental (build/progress_cache.json: per-TU hash of src+harness+transitive headers); always merges into build/progress.json
 python tools/permuter.py world/trafficmodels 0x1A5880 --time 600   # unattended source permuter for a NONMATCHING function (--apply, --all-nonmatching; docs/research/permuter.md)
 ```
 
