@@ -151,6 +151,119 @@ void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
     }
 }
 
+// The goal list screen's data as Func_82010 lays it out (C_vt_003ABEB4 keeps it as padding):
+// five name cells and five description cells (0x50-byte rows whose sprite starts 0x20 in), the
+// column table and the list layout the 0xECB60 widget takes.
+extern CVec4 g_feColourSelected;        // 0x00557890
+extern float g_fe_56BD78;               // 0x0056BD78 (text scale)
+extern CFont *g_fontSmall;              // 0x004D6188
+void DrawFeCellFitB();                  // 0x001C3750
+void FeDrawCellText();                  // 0x001C4750
+
+struct SGoalCell                        // 0x30 bytes
+{
+    float          colour[4];           // +0x00 (a CVec4 stored through a cast: the screen is only 4-aligned here)
+    float          pivot[2];            // +0x10
+    char           m_18[8];
+    float          scale;               // +0x20
+    CFont         *font;                // +0x24
+    const UTF16   *text;                // +0x28
+    int            m_2C;                // +0x2C
+};
+struct SGoalRow                         // 0x50 bytes
+{
+    char           m_00[0x20];
+    SGoalCell      cell;                // +0x20
+};
+struct SGoalColumn { float x; float y; bool flag; };       // 0xC bytes
+struct SGoalHook   { void (*draw)(); void (*drawText)(); void *row; };    // 0xC bytes
+struct SGoalScreenView
+{
+    void          *m_vptr;              // +0x000
+    UTF16          names[5][30];        // +0x004
+    SGoalRow       nameRows[5];         // +0x130
+    UTF16          descs[5][44];        // +0x2C0
+    char           m_pad478[0x480 - 0x478];
+    SGoalRow       descRows[5];         // +0x480
+    int            m_610;               // +0x610
+    int            m_614;
+    float          m_618[2];            // +0x618 (a CVec2)
+    int            m_620;               // +0x620 rows shown
+    int            m_624;               // +0x624
+    SGoalColumn   *m_628;               // +0x628
+    float         *m_62C;               // +0x62C
+    SGoalHook     *m_630;               // +0x630
+    int            m_634;               // +0x634
+    SGoalColumn    columns[5];          // +0x638
+    float          m_674;               // +0x674
+    float          m_678;               // +0x678
+    bool           m_67C;               // +0x67C
+    float          m_680;               // +0x680
+    float          m_684;               // +0x684
+    bool           m_688;               // +0x688
+    SGoalHook      hooks[10];           // +0x68C
+    char           m_pad704[0x72C - 0x704];
+};
+typedef char CheckSize_SGoalScreenView[sizeof(SGoalScreenView) == 0x72C ? 1 : -1];
+
+// FUNCTION: 0x00082010 ?Func_82010@C_vt_003ABEB4@@ (NONMATCHING instruction sequence/callees/stores in the same order, but the loop's base register differs (ours bases the cell rows on the text field, +0x28, game on the cell start) and the hoisted constants load in another order; tried: one build, struct view from the disassembly; permuter candidate)
+// Builds the goal list: the column table, the name and description cells and the list widget.
+void C_vt_003ABEB4::Func_82010()
+{
+    SGoalScreenView *v = (SGoalScreenView *)this;
+    v->m_630 = v->hooks;
+    v->m_634 = v->m_610;
+    CVec2 none(-1.0f, -1.0f);
+    *(CVec2 *)v->m_618 = none;
+    v->m_674 = 48.0f;
+    v->m_678 = 304.0f;
+    v->m_684 = 136.0f;
+    v->m_620 = 5;
+    v->m_624 = 2;
+    v->m_628 = v->columns;
+    v->m_62C = &v->m_674;
+    v->m_67C = false;
+    v->m_680 = 0.0f;
+    v->m_688 = false;
+    for (int i = 0; i < 5; i++) {
+        if (i == 0)
+            v->columns[i].x = 0.0f;
+        else
+            v->columns[i].x = 24.0f;
+        v->columns[i].y = g_fe_56BD78;
+        v->columns[i].flag = false;
+    }
+    CVec2 left(0.0f, 0.5f);
+    CVec2 right(1.0f, 0.5f);
+    for (int i = 0; i < 5; i++) {
+        SGoalCell *desc = &v->descRows[i].cell;
+        SGoalCell *name = &v->nameRows[i].cell;
+        *(CVec2 *)desc->pivot = left;
+        *(CVec4 *)desc->colour = g_feColourSelected;
+        desc->text = v->descs[i];
+        desc->scale = g_fe_56BD78;
+        desc->font = g_fontSmall;
+        *(CVec2 *)name->pivot = right;
+        desc->m_2C = 0;
+        *(CVec4 *)name->colour = g_feColourSelected;
+        name->text = v->names[i];
+        name->scale = g_fe_56BD78;
+        name->font = g_fontSmall;
+        v->hooks[2 * i].draw = DrawFeCellFitB;
+        v->hooks[2 * i].drawText = FeDrawCellText;
+        v->hooks[2 * i].row = &v->descRows[i];
+        v->hooks[2 * i + 1].draw = DrawFeCellFitB;
+        v->hooks[2 * i + 1].drawText = FeDrawCellText;
+        v->hooks[2 * i + 1].row = &v->nameRows[i];
+        name->m_2C = 0;
+    }
+    CVec2 size(520.0f, 240.0f);
+    CVec2 origin(40.0f, 128.0f);
+    CVec2 zero(0.0f, 0.0f);
+    g_widgetMgr.m_w49D0.Func_ECB60(1, &size, &origin, &zero, true, v->m_618, &v->m_pad704[0]);
+    RefreshGoalTexts(this);
+}
+
 // FUNCTION: 0x000828c0
 bool C_vt_003AC004::AllGoalsMet()
 {

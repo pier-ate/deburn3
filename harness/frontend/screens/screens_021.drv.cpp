@@ -113,16 +113,22 @@ void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // 0xED8A0 SetArrows: this=ECX, which on the stack, ret 4.
 void C_vt_003AB4A8::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
-// 0x82010: this=ESI, caller-pop.
-void C_vt_003ABEB4::Func_82010()
+// 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
+void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
-    W4A_NEEDS_ALIGNED();
-    g_ssSink[3] = 1;
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    g_ssSink[8] = a;
     g_ssClob();
-    g_ssSink[4] = (int)this;
-    g_ssClob2();
-    g_ssSink[5] = (int)this;
+    g_ssSink[10] = (int)b;
+    g_ssSink[11] = (int)b + 1;
+    g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
 }
+CVec4 g_feColourSelected;
+float g_fe_56BD78;
+CFont *g_fontSmall;
+void DrawFeCellFitB() { g_ssSink[12] = 1; }
+void FeDrawCellText() { g_ssSink[13] = 1; }
+void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
 
 void C_vt_003ABEB4::Slot1() {}
 void C_vt_003AC004::Slot0() {}

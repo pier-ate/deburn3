@@ -1,0 +1,35 @@
+diff --git a/harness/frontend/online/C_vt_003ABE34.drv.cpp b/harness/frontend/online/C_vt_003ABE34.drv.cpp
+index 94de976..5869c90 100644
+--- a/harness/frontend/online/C_vt_003ABE34.drv.cpp
++++ b/harness/frontend/online/C_vt_003ABE34.drv.cpp
+@@ -18,6 +18,7 @@ CTextBank *g_textBank;
+ #include "online_standins.h"
+ 
+ #include <xtl.h>
++#include "common/align.h"
+ int g_language;
+ void *volatile g_b34Esc[] = { &g_netSession, &g_feFade };
+ // 0xB3340 is decompiled now (src).
+@@ -64,8 +65,20 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
+ {
+     g_b34Ptr[2] = fade; int f = flag; g_onlSink[4] = result; OnlFast(result, f); g_onlClob();
+ }
+-// 0xB3E70: this on the stack, ret 4; holds an aligned frame.
+-void COnlineScreen3ABE34::Func_B3E70() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[5] = m_390; g_onlClob(); }
++// 0xB3E70 is decompiled now (src).
++CVec2 g_fe_4A30F0;
++void *volatile g_b34Esc4[] = { &g_fe_4A30F0 };
++// 0xD06F0 C_vt_003AB4D8::Init: this=EDI, holds an 8-aligned frame (ebp8).
++bool C_vt_003AB4D8::Init()
++{
++    ALIGN_NEED();
++    volatile int *p = &g_onlSink[g_onlSink[18]];
++    g_onlClob();
++    p[0] = (int)m_panel;
++    g_onlClob();
++    p[1] = m_1C;
++    return true;
++}
+ // Non-LTCG Live user helpers (cdecl): pointers escape, scratch registers clobbered.
+ int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
+ int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }

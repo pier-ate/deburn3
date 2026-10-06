@@ -1,0 +1,659 @@
+// The Xbox Live sign-in / account screen C_vt_003ABE34 (config/tu_split.csv tu 274,
+// 0xB2FA0-0xB4650 (the first 0x10 bytes are the tail of 0xB2E50), .CRT$XCU segment 259: headers
+// H1 H2 H3 H5 H4 H6 H7).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include "frontend/online/screens_C_vt_003ABE34.h"
+#include "net/netsession_min.h"
+#include "audio/musicplayerdata.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/widgetmgr.h"
+#include "core/textbank.h"
+#include "audio/sfxplayer.h"
+#include "cg1/netconn.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"     // g_onlinePlayers
+#include "frontend/fecommon.h"
+#include "game/raceobj.h"                // g_race.input
+#include "cg1/xnetlink.h"
+#include "frontend/felist.h"           // CFeListPos
+#include "frontend/screenmgr.h"         // CMenuItem
+#include "cg1/unicode.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"    // g_feTextBoxParams
+#include "net/fesprites.h"
+#include "core/conv.h"
+#include "frontend/online/screens_xblserver.h"    // g_xnetLink
+#include <string.h>
+#include <xtl.h>                        // XLaunchNewImageA, LAUNCH_DATA (Xbox-specific)
+
+// 0x31AAD1 (XONLINE library): shuts the online session down; 0x210CC0: the game's session helper.
+extern "C" int __stdcall XOnlineFn_31AAD1(int arg);
+extern void SessionHelper_210CC0(int seq, int arg);
+
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+
+// The fields of the screen Activate fills (COnlineScreen3ABE34 keeps them as padding).
+struct CSignInScreenView
+{
+    void           *m_vptr;             // +0x00
+    bool            m_04;               // +0x04
+    char            m_pad05[0x36 - 0x05];
+    bool            m_36;               // +0x36
+    char            m_pad37[0x114 - 0x37];
+    int             m_114;              // +0x114
+    char            m_pad118[0x2d0 - 0x118];
+    unsigned short *m_texts[0x28];      // +0x2D0 forty text buffers of 0x20 bytes
+    unsigned short *m_370;              // +0x370 the 0x400-byte text buffer
+    int             m_374;
+    int             m_378;              // +0x378
+};
+
+// FUNCTION: 0x000b2fb0 ?OnlineMessageGroup@@
+int OnlineMessageGroup(unsigned kind)
+{
+    switch (kind) {
+    case 0:
+        return 0;
+    case 1:
+        return 1;
+    case 3:
+        return 3;
+    case 4:
+        return 4;
+    case 5:
+        return 5;
+    case 6:
+        return 6;
+    case 7:
+        return 8;
+    case 8:
+        return 9;
+    default:
+        return 2;
+    }
+}
+
+int  OnlineReadPadChar();
+void OnlineEnterWait();
+
+// FUNCTION: 0x000b3c40 ?Func_B3C40@COnlineScreen3ABE34@@
+// Passcode-prompt result poll (this=ESI): maps the prompt answer in each state (m_114) to the
+// leave / back / send actions.
+void COnlineScreen3ABE34::Func_B3C40()
+{
+    int r = g_widgetMgr.m_w0E70.Poll(0, true);
+    switch (m_114) {
+    case 0:
+    case 3:
+    case 5:
+        if (r == 0 || r == 4 || r == 0xd) {
+            OnlineShowBackPrompt();
+            m_380 = m_37c = 3;
+            m_110 = 6;
+            return;
+        }
+        if (r == 1 || r == 5 || r == 0xe) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (!g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            }
+        }
+        return;
+    case 4:
+        if (r == 0 || r == 4) {
+            OnlineShowBackPrompt();
+            m_37c = 1;
+            m_380 = 3;
+            m_110 = 6;
+            return;
+        }
+        if (r == 1 || r == 5) {
+            g_xnetLink.Func_1B6640((const char *)this + 4);
+            m_110 = 2;
+            OnlineEnterWait();
+        }
+        return;
+    case 6:
+        if (r == 0)
+            Func_B3E70();
+        return;
+    case 2:
+    case 7:
+    case 8:
+    case 9:
+        if (r == 0 || r == 4)
+            goto backSound;
+        return;
+    case 1:
+        if (r == 0 || r == 4) {
+            OnlineShowBackPrompt();
+            m_37c = 3;
+            m_380 = 2;
+            m_110 = 6;
+            return;
+        }
+        if (r != 1 && r != 5)
+            return;
+    backSound:
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+}
+
+// 0xB4100: polls the pads for a typed character (0 when none); 0xB3840: continues once the passcode is sent.
+int  OnlineReadPadChar();
+void OnlineEnterWait();
+
+// FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@ (NONMATCHING only the two `push ecx` (this of 0xD5AD0 kept in ECX across Release) vs our stand-in re-materialising the address: the real 0xD5AD0 does not write ECX, a calling stand-in must; tried: leaf stand-in with pinned thiscall (ignored by LTCG), Touch stand-in)
+// Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
+// code with A (sends it, state 2), and removes the last character / leaves with B.
+void COnlineScreen3ABE34::Func_B4350()
+{
+    int c = OnlineReadPadChar();
+    int &count = *(int *)((char *) this + 0x38C);
+    if (count < 4 && c != 0) {
+        ((char *) this + 0x384)[count] = (char) c;
+        count++;
+        if (g_widgetMgr.m_w7634.m_1C < 4) {
+            g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = '*';
+            g_widgetMgr.m_w7634.m_1C++;
+        }
+        if (count != 4) {
+            goto back;
+        }
+        g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0, 0);
+    }
+    if (count == 4 && g_race.input.MenuAccept(0)) {
+        g_xnetLink.Func_1B6750((char *) this + 0x384);
+        m_110 = 2;
+        OnlineEnterWait();
+        return;
+    }
+back :
+    if (g_race.input.MenuBack(0)) {
+        if (count > 0) {
+            if (count == 4) {
+                g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+            }
+            count--;
+            ((char *) this + 0x384)[count] = 0;
+            if (g_widgetMgr.m_w7634.m_1C > 0) {
+                g_widgetMgr.m_w7634.m_1C--;
+                g_widgetMgr.m_w7634.m_text.c[g_widgetMgr.m_w7634.m_1C] = ' ';
+                return;
+            }
+        } else {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                } else {
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                }
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x000b44d0 ?Func_B44D0@COnlineScreen3ABE34@@
+// Starts the lobby connection once the session is up, then continues the sign-in (this ESI).
+void COnlineScreen3ABE34::Func_B44D0()
+{
+    if (g_netSession.Func_FC5D0(1) == 1) {
+        m_110 = 1;
+        g_netSession.m_lobby.Func_1B9480(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
+                                         NetSessionLobbyCallbackB, &g_netSession, g_language);
+        Func_B3340();
+    }
+}
+
+// FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
+void OnlineShowBackPrompt()
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    FeSetPrompt(7, g_textBank->strings[0x86], 5, false);
+}
+
+// FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@ (NONMATCHING only the 0x63B00 stand-in call set-up differs (our stand-in takes the byte flag on the stack, the game in DL); every other instruction in the harness diff matches; tried: param orders, unsigned char/bool/int flag, OnlFast sink forms, member form)
+// Polls the exit prompt: confirming (4) runs the screen's exit action (reboot into the dashboard
+// or log off), 5 leaves the screen with the stored result.
+void COnlineScreen3ABE34::PollExitPrompt()
+{
+    int r = g_widgetMgr.m_w0E70.Poll(0, true);
+    if (r == 4) {
+        switch (m_380) {
+        case 0: {
+            LAUNCH_DATA data;
+            memset(&data, 0, sizeof(data));
+            *(DWORD *)&data = 7;
+            XLaunchNewImageA(NULL, &data);
+            break;
+        }
+        case 1: {
+            LAUNCH_DATA data;
+            memset(&data, 0, sizeof(data));
+            *(DWORD *)&data = 9;
+            XLaunchNewImageA(NULL, &data);
+            break;
+        }
+        case 2:
+            XOnlineFn_31AAD1(0);
+            break;
+        default:
+            SessionHelper_210CC0(*(int *)((char *)&g_netSession + 0x9344), 0);
+            break;
+        }
+    } else if (r == 5) {
+        FeStartScreenBack(&g_feFade, m_37c, false);
+    }
+}
+
+// FUNCTION: 0x000b3340 ?Func_B3340@COnlineScreen3ABE34@@ (NONMATCHING structure/callees/order right; register homes differ: the game keeps this=ESI (reloaded once from the stack), users count via EBX, EBP=1 hoisted at entry and shared by m_110 and list->count, and walks texts/items by pointer (esi/edi) in the user loop with the item[0]/[1] stores after the branch; ours this=EBX/users=EBP and index loops; tried: one build only, structure from the disassembly)
+// Starts the sign-in list: closes the open widgets, makes sure the Live user is in state 2 (not 3),
+// fetches the signed-in users into +0x6C and builds the menu (two fixed entries then one per user,
+// texts at +0x2D0, items at +0x17C, the list position at +0x2CC) before showing it.
+void COnlineScreen3ABE34::Func_B3340()
+{
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+    m_110 = 1;
+    if (g_widgetMgr.m_w0C8C.m_active)
+        g_widgetMgr.m_w0C8C.Func_E3980();
+    if (g_widgetMgr.m_w0B9C.m_active)
+        g_widgetMgr.m_w0B9C.Release();
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    if (XlUserGetState(ref) != 3)
+        XlUserSetState(ref, 2);
+    SXlUserList *users = (SXlUserList *)((char *)this + 0x6C);
+    unsigned short **texts = (unsigned short **)((char *)this + 0x2D0);
+    CMenuItem *items = (CMenuItem *)((char *)this + 0x17C);
+    CFeListPos *list = (CFeListPos *)((char *)this + 0x2CC);
+    users->m_count = 0;
+    g_xnetLink.UpdateUsers(users);
+    if (users->m_count > 0) {
+        list->pos = 2;
+        list->count = (unsigned short)(users->m_count + 2);
+        for (int i = 0; i < users->m_count; i++) {
+            Utf8ToUnicode(users->m_names[i], texts[i], 0x32);
+            items[2 + i].text = texts[i];
+            items[2 + i].enabled = false;
+        }
+    } else {
+        list->pos = 0;
+        list->count = 1;
+    }
+    items[0].text = g_textBank->strings[0x57];
+    items[0].enabled = false;
+    items[1].text = g_textBank->strings[0x8D];
+    items[1].enabled = false;
+    g_widgetMgr.m_w0C8C.Setup(list, items);
+    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x76], false, false, 80.0f);
+}
+
+extern float g_fe_56F598;               // 0x0056F598 (height of the wait text box)
+extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
+static CVec2 s_waitPos    = CVec2(0.0f, 168.0f);        // 0x405EB0 text box position
+static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
+static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
+static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
+
+// FUNCTION: 0x000b3840 ?OnlineEnterWait@@YAXXZ (NONMATCHING callee-saved homes and param-store schedule: game text=EDI, texture=EBX (copy of ECX), box=ESI and every zero an immediate; ours hoists a zero constant into EBX after the text box call and homes text in EBX, texture in EDI; the rest of the instruction sequence is identical (same as 0x98BC0); tried: texture/text declaration order, flag store before the first Free (this one fixed the first block), SetupTextBox stand-in with this=ESI direct)
+// Leaves the open prompts and the passcode widget for the waiting state: replaces the help text
+// box and its panel, and shows the wait text (0x12) with the title bar (0x76).
+void OnlineEnterWait()
+{
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    int texture = g_feTextureId;
+    const unsigned short *text = g_textBank->strings[0x12];
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade, text,
+                      &g_feTextBoxParams, 3, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_waitAnchor, &g_fe_4A30F8, &s_waitSize, 0x1b, 0);
+    g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x12], false, false, 80.0f);
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+    if (g_widgetMgr.m_w0C8C.m_active)
+        g_widgetMgr.m_w0C8C.Func_E3980();
+    if (g_widgetMgr.m_w7634.m_active) {
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_widgetMgr.m_w7634.m_panel = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_widgetMgr.m_w7634.m_active = false;
+    }
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_w0D80;
+        w->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+}
+
+extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
+static CVec2 s_errPos    = CVec2(0.0f, 168.0f);        // 0x405E90 text box position
+static CVec2 s_errPivot  = CVec2(0.5f, 0.5f);          // 0x405E98
+static CVec2 s_errSize   = CVec2(64.0f, 112.0f);       // 0x405EA0 panel size
+static CVec2 s_errAnchor = CVec2(513.0f, 113.0f);      // 0x405EA8 panel anchor
+
+// FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ (NONMATCHING order/structure follows the disassembly; the game homes this=ESI (loaded once from [ebp+8]), name text EDI, WStrFormat arg4 = EBX (xor ebx,ebx, five stack args) and 0x58 locals, ours (WStrFormat real body, harness) homes this in EBX, pushes six args and has 0x50 locals, so every callee-saved home differs; tried: stand-in WStrFormat (ONL_WSTRFORMAT), real string_001 body, direct Release call, CONV_STACK_THIS)
+// Shows the passcode-entry error: formats the message text with the current user's name, replaces
+// the help text box and its panel, and resets the passcode buffer and the state (3).
+void COnlineScreen3ABE34::Func_B3E70()
+{
+    CONV_STACK_THIS();
+    CSignInScreenView *view = (CSignInScreenView *)this;
+    const unsigned short *fmt = g_textBank->strings[12];
+    const unsigned short *title = g_textBank->strings[13];
+    unsigned short empty[32];
+    empty[0] = 0;
+    unsigned short *name = view->m_texts[view->m_374];
+    if (!name)
+        name = empty;
+    WStrFormat(view->m_370, fmt, name, 0, 0, 0);
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, title);
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    unsigned short *text = view->m_370;
+    int texture = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    box->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade, text,
+                      &g_feTextBoxParams, 3, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
+    if (g_widgetMgr.m_w7634.m_active) {
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_widgetMgr.m_w7634.m_panel = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_widgetMgr.m_w7634.m_active = false;
+    }
+    g_widgetMgr.m_w7634.Init();
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_w0D80;
+        w->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+    g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
+    strcpy(m_passcode, "0000");
+    m_38c = 0;
+    m_110 = 3;
+}
+
+// 0xB4100's pad scan, expanded eight times: the pad list of every pad (CInput::GetPads with
+// player -1, inlined) and whether any of them has the menu repeat slot pressed.
+static __forceinline bool AnyPadPressed(int slot)
+{
+    CPad *list[kNumPads];
+    for (char i = 0; i < kNumPads; i++)
+        list[i] = &g_race.input.pads[i];
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = list[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[slot].pressed != 0;
+        if (pressed)
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x000b4100 ?OnlineReadPadChar@@YAHXZ
+// The character the pads type on the passcode screen (the menu slots 23-30 of any pad), 0 for none.
+int OnlineReadPadChar()
+{
+    if (AnyPadPressed(23))
+        return 1;
+    if (AnyPadPressed(24))
+        return 2;
+    if (AnyPadPressed(25))
+        return 3;
+    if (AnyPadPressed(26))
+        return 4;
+    if (AnyPadPressed(27))
+        return 9;
+    if (AnyPadPressed(28))
+        return 10;
+    if (AnyPadPressed(29))
+        return 5;
+    if (AnyPadPressed(30))
+        return 6;
+    return 0;
+}
+
+// Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
+struct SOnlineMessage { int textId; int prompt; };
+extern SOnlineMessage g_onlineMessages[];
+
+// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING block layout and instruction sequence match; only the callee-saved homes differ: game this=EBX (direct), state=EDI, ref=ESI, ours this=EDI, state=EBX (so the game's `push esi/edi` saves and register names differ); tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms)
+// Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
+// on an error it shows that error's message prompt (this=EBX).
+void COnlineScreen3ABE34::PollUserState()
+{
+    XlUserRefT *ref = (XlUserRefT *)RawAt<void *>(&g_netSession, 0x9344);
+    int state = XlUserGetState(ref);
+    switch (XlUserGetError(ref, state)) {
+    case 0:
+    case 4:
+        switch (state) {
+        case 5:
+            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            }
+            break;
+        case 4:
+            Func_B3E70();
+            break;
+        }
+        return;
+    case 3: {
+        int kind = XlUserFn_210C40(ref, XlUserFn_210BB0(ref, state));
+        int group = OnlineMessageGroup(kind);
+        m_114 = group;
+        if (group == 6) {
+            m_378++;
+            if (m_378 >= 3)
+                m_114 = 7;
+        }
+        const unsigned short *text = g_textBank->strings[g_onlineMessages[m_114].textId];
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        int prompt = g_onlineMessages[m_114].prompt;
+        if (prompt == 9) {
+            g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
+                                               g_textBank->strings[0x13E], 0xE, false);
+            m_110 = 5;
+            return;
+        }
+        g_widgetMgr.m_w0E70.SetPrompt(prompt, text, 0xF, false);
+        m_110 = 5;
+        return;
+    }
+    }
+}
+
+// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@ (NONMATCHING all of the body matches except: the game puts the g_feCurrentScreen compare first (cmp [mem],imm) and sets ebx=0 separately in each arm, ours hoists xor ebx above it; push 1 / count=1 are separate immediates in the game (ours shares EDI=1); SetHelp stand-in convention not reproduced (this=EAX, help=EBX): harness issue; tried: text-heap loop forms (now matches), store order of g_fe_46889C)
+// Makes this the current screen: text buffers, the title widgets and help line, then either
+// continues the connection (a session message is pending) or shows the sign-in text, and plays the
+// front-end cue once.
+bool COnlineScreen3ABE34::Activate()
+{
+    CSignInScreenView *view = (CSignInScreenView *)this;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    for (int i = 0; i < 0x28; i++) {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        view->m_texts[i] = text;
+    }
+    unsigned short *buffer = g_feTextHeap;
+    g_feTextHeap += 0x200;
+    view->m_370 = buffer;
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = g_textBank->strings[0xA5];
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    view->m_114 = -1;
+    view->m_04 = false;
+    view->m_36 = false;
+    m_390 = 0;
+    m_380 = 3;
+    if (*((char *)&g_netSession + 0x92e8)) {
+        Func_B3340();
+        m_110 = 1;
+    } else {
+        m_110 = 0;
+        if (g_widgetMgr.m_w0A98.m_active)
+            g_widgetMgr.m_w0A98.Release();
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x76]);
+    }
+    view->m_378 = 0;
+    if (!g_sfx.m_verticalStarted) {
+        g_sfx.m_verticalStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+    }
+    return true;
+}
+
+// FUNCTION: 0x000b31d0 ?Slot0@COnlineScreen3ABE34@@UAEXXZ (NONMATCHING switch/case layout, jump table and callees in the same order; the game saves EBX and pads (push ecx) because its PollUserState call takes this=EBX (the callee, 0xB3A80, is itself NONMATCHING with this=EDI), so ours loses push ebx/push ecx; tried: one build only, structure from the disassembly)
+// Per-frame update (phase 5 only): dispatches on the connection state at +0x110.
+void COnlineScreen3ABE34::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    switch (m_110) {
+    case 0:
+        Func_B44D0();
+        return;
+    case 1:
+        Func_B34F0();
+        return;
+    case 2:
+        m_390++;
+        if (m_390 > 720) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+        } else {
+            PollUserState();
+        }
+        return;
+    case 3:
+        Func_B4350();
+        return;
+    case 4: {
+        int r = g_widgetMgr.m_w0E70.Poll(0, true);
+        if (r == 0 || r == 4)
+            Func_B3340();
+        return;
+    }
+    case 5:
+        Func_B3C40();
+        return;
+    case 6:
+        PollExitPrompt();
+        return;
+    }
+}

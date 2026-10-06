@@ -4944,3 +4944,6 @@ address,name,kind,convention,confidence,source,notes
 0x00571A14,g_fe_571A14,data,float,medium,p368_fron,default row centre x (SetRowType)
 0x005719C8,g_fe_5719C8,data,float,medium,p368_fron,row width for kind 4
 0x004083F0,g_feRowColourDim2,data,CVec4,medium,p368_fron,second sprite colour at rest (g_feRowColourDim+0x10)
+0x00405E90,s_errPos,data,-,medium,p369_fron,CVec2(0,168) Func_B3E70 text box position (pivot 0x405E98, size 0x405EA0, anchor 0x405EA8)
+0x004A30F0,g_fe_4A30F0,data,-,medium,p369_fron,CVec2 (0,0) pivot used by Func_B3E70 SetupPanelEx
+0x0056BD78,g_fe_56BD78,data,-,medium,p369_fron,float text scale of the goal list cells (Func_82010)

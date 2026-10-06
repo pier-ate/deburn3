@@ -31,7 +31,8 @@ public:
     int  m_378;                         // +0x378 retry count
     int  m_37c;                         // +0x37C the screen result to leave with
     int  m_380;                         // +0x380 the exit action (0/1: launch the dashboard, 2: log off)
-    char m_pad384[0x390 - 0x384];
+    char m_passcode[8];                 // +0x384 the passcode text ("0000")
+    int  m_38c;                         // +0x38C
     int  m_390;                         // +0x390
 };
 typedef char CheckSize_COnlineScreen3ABE34[sizeof(COnlineScreen3ABE34) == 0x394 ? 1 : -1];
