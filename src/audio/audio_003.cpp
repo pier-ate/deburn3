@@ -82,16 +82,14 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
     }
 }
 
-// The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX) although it
-// expands it inline in Start: the whole-program inliner's choice, which a per-TU build doesn't
-// make by itself. inline_depth(0) reproduces it (wave3-audio.md).
-#pragma inline_depth(0)
+// The game calls the audio engine's plain constructor out of line here (CgsSoundParams, 0x1CD180,
+// this=EAX) and expands the inline CSoundParams() in Start: two types, not an inliner choice (esc39).
 // FUNCTION: 0x0013e910
 // Moves the voice with the car, or forgets it once it has finished.
 void CEngineDecel::UpdateVoice(CRacer *racer)
 {
     if (m_voice && m_voice->m_id == m_voiceId && m_voice->IsPlaying()) {
-        CSoundParams params;
+        CgsSoundParams params;
         const CRacerSoundPos *pos = (const CRacerSoundPos *)racer;
         params.m_x = pos->x;
         params.m_y = pos->y;
@@ -102,4 +100,3 @@ void CEngineDecel::UpdateVoice(CRacer *racer)
     m_voice = 0;
     m_voiceId = 0;
 }
-#pragma inline_depth()

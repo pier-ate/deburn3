@@ -1199,7 +1199,7 @@ address,name,kind,convention,confidence,source,notes
 0x00135C20,CVehicleAudioAI::StopIdle,func,this=eax,matched,src/audio/vehicleaudioai.cpp,
 0x00135C80,CVehicleAudioAI::StartIdle,func,this=stack ret 4,matched,src/audio/vehicleaudioai.cpp,
 0x00135DC0,CVehicleAudioAI::UpdateIdle,func,this=esi racer=eax,guess,src/audio/vehicleaudioai.cpp,NONMATCHING
-0x001CD180,CSoundParams::CSoundParams,func,this=eax,likely,disasm,18 out-of-line calls; inlined elsewhere
+0x001CD180,CgsSoundParams::CgsSoundParams,func,this=eax,likely,disasm,18 out-of-line calls; inlined elsewhere
 0x001CD760,CSoundPlayer::StopAll,func,this=stack ret 4,likely,disasm,
 0x001CC0C0,CVoicePool::StopAll,func,this=eax,likely,disasm,
 0x001C9DE0,CSoundBankList::Unload,func,this=ebx bank=eax,likely,disasm,

@@ -101,6 +101,25 @@ struct CSoundParams
         m_looped = false;
         m_46 = false;
     }
+
+protected:
+    // Leaves the block unset: only for CgsSoundParams, whose own plain constructor writes the defaults.
+    struct NoInit {};
+    explicit CSoundParams(NoInit) {}
+};
+
+// The same block built by the audio engine's own constructor: a plain (not inline) function,
+// 0x001CD180 in src/cg1/audio/audioengine.cpp (this=EAX), with the same defaults as the inline
+// CSoundParams() above. Under /Ob1 a plain function is never inlined across files, so every
+// `CgsSoundParams params;` is an out-of-line `call 0x1CD180`, and since it is an ordinary LTCG
+// function (not a COMDAT copy of a header inline) callers know its exact clobbers (EAX, ECX,
+// XMM0-XMM2): they keep EDX/XMM3+ live across it (0x152330, 0x150480). Callers that expand the
+// defaults inline (~110 functions) use CSoundParams; callers that `call 0x1CD180` (17 sites in 16
+// functions, never mixed within one function) use this type (esc39, ltcg-matching.md).
+// Harnesses whose targets construct one link harness/common/cgssoundparams.h.
+struct CgsSoundParams : CSoundParams
+{
+    CgsSoundParams();
 };
 
 // Sound manager sub-objects: CSoundMgr::m_banks (+0x4E4, 0x0040B7F4) and CSoundMgr::m_player

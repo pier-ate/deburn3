@@ -154,8 +154,6 @@ void CAudioGame::StartTakeLoop()
     *(float *)&m_3d30 = 3.0f;
 }
 
-static __declspec(noinline) void ConstructSoundParams(CSoundParams *p) { p->CSoundParams::CSoundParams(); }
-
 // Smoothstep (3 - 2v) v^2 of the take-loop fades.
 static __forceinline float TakeFadeOut(float x)
 {
@@ -264,9 +262,7 @@ void CAudioGame::UpdateTakeLoop()
     float *timer = (float *)&m_3d30;
     if (*timer > 0.0f) {
         if (m_3d34 && ((CSoundHandle *)m_3d34)->IsActive()) {
-            char storage[sizeof(CSoundParams)];
-            CSoundParams &params = *(CSoundParams *)storage;
-            ConstructSoundParams(&params);
+            CgsSoundParams params;
             if (*timer >= g_audio5A8558) {
                 params.m_volume = 1.0f - TakeFadeOut(*timer);
             } else {

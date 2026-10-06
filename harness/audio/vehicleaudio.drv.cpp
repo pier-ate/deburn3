@@ -134,7 +134,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char
     va->ResetState();                               // 0x137f68 (this=ESI)
     va->m_layers.Stop();
     va->m_layers.Update(racer);                     // 0x1372fc: this=EBX, racer=EDI
-    CVehicleAudio::UpdateVoiceC(racer, va);                        // 0x13743e: this=ECX, racer=EAX
+    CVehicleAudio::UpdateVoiceC(va, racer);                        // 0x13743e: this=ECX, racer=EAX
     CVehicleAudio::UpdateVoiceD(racer, va);                        // 0x137447: this=EBX, racer=EAX
     g_sink += va->m_layers.Load();                  // 0x137193: this pushed
     g_sink += va->m_decel.Init(name);               // 0x136048: name=EAX, this=EDI, test al

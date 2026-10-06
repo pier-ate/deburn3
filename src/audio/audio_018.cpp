@@ -45,15 +45,14 @@ void CLayeredLoop::Update(bool up)
         UpdateLayer(1);
 }
 
-#pragma inline_depth(0)
-// FUNCTION: 0x00152330  (NONMATCHING: the game passes the sound in EDX and keeps it there across the out-of-line constructor (which leaves EDX alone); here it arrives in EAX and is copied to ESI)
+// FUNCTION: 0x00152330
 void CLayeredLoop::Start(int layer, CSound *sound)
 {
     if (s_fadeInStart[layer] > m_value || s_bendStart[layer] > m_value || !m_trigger)
         return;
     {
         CVec3f pos = { m_pos.x, m_pos.y, m_pos.z };
-        CSoundParams params;
+        CgsSoundParams params;
         params.m_pos = pos;
         params.m_looped = true;
         params.m_volume = 0.0f;
@@ -64,24 +63,29 @@ void CLayeredLoop::Start(int layer, CSound *sound)
             m_voiceIds[layer] = m_voices[layer]->m_id;
     }
 }
-#pragma inline_depth()
 
-// FUNCTION: 0x00152400  (NONMATCHING: the game calls the CSoundParams constructor out of line but expands the MinF/MaxF asm; inline_depth(0) would also out-line the asm helpers. The sample rate comes from an explicit layer == 0 test in the game)
+// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for the cvtsi2ss schedule and the flags37 |= 4 position. tried: <= guard, member pos copy (esc39))
 void CLayeredLoop::UpdateLayer(int layer)
 {
     if (!(s_fadeInStart[layer] > m_value) && !(s_bendStart[layer] > m_value) && m_life > 0) {
-        CSoundParams params;
+        CgsSoundParams params;
         CVec3f pos = { m_pos.x, m_pos.y, m_pos.z };
         params.m_pos = pos;
-        float in = Saturate((m_value - s_fadeInStart[layer]) / (s_fadeInEnd[layer] - s_fadeInStart[layer]));
-        float bend = Saturate((m_value - s_bendStart[layer]) / (s_bendEnd[layer] - s_bendStart[layer]));
+        float in = ClampF((m_value - s_fadeInStart[layer]) / (s_fadeInEnd[layer] - s_fadeInStart[layer]), 0.0f, 1.0f);
+        float bend = ClampF((m_value - s_bendStart[layer]) / (s_bendEnd[layer] - s_bendStart[layer]), 0.0f, 1.0f);
         float pitch = (s_pitchMax[layer] - s_pitchMin[layer]) * in + s_pitchMin[layer];
         float gain = (s_gainMax[layer] - s_gainMin[layer]) * bend + s_gainMin[layer];
         float life = (float)m_life * 0.04f;
-        params.m_frequency = (float)m_sounds[layer]->m_data->m_sampleRate * pitch;
-        params.m_volume = m_volume * gain * life;
-        float a = Saturate(m_fade);
-        float b = Saturate(1.0f - m_fade);
+        if (layer == 0)
+            params.m_frequency = (float)m_sounds[0]->m_data->m_sampleRate;
+        else
+            params.m_frequency = (float)m_sounds[1]->m_data->m_sampleRate;
+        params.m_frequency *= pitch;
+        params.m_volume = m_volume * gain; params.m_volume *= life;
+        float fadeIn = m_fade;
+        float fadeOut = 1.0f - m_fade;
+        float a = ClampF(fadeIn, 0.0f, 1.0f);
+        float b = ClampF(fadeOut, 0.0f, 1.0f);
         params.m_volume *= s_fadeOutGain[layer] * b + s_fadeInGain[layer] * a;
         m_voices[layer]->SetParams(&params);
         return;

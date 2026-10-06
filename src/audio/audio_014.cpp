@@ -1724,8 +1724,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
         r->idB = v->m_id;
 }
 
-#pragma inline_depth(0)
-// FUNCTION: 0x00148080 (NONMATCHING: pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
+// FUNCTION: 0x00148080 (NONMATCHING: esc39: the ctor is CgsSoundParams now (call 0x1CD180, no inline_depth); the game passes `high` to NextHornSoundId 0x146360 in BL with ESI=0x40FBB0 (our stand-in pushes it), which moves the frame; pushes of ESI/EDI sit after the flag switch in ours (game: push ebx; push esi before the jump table, edi after FindSound) and the CSoundParams field stores are scheduled differently (game loads the max-distance float early); calls and convention match; tried: hoisted state-pointer local, maxDistance assigned first)
 // Starts the horn of an ambient slot (kinds 1-3 the high horn, 4-5 the low one).
 void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
 {
@@ -1754,7 +1753,7 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
     }
     CgsID id = NextHornSoundId(high, (CHornState *)&g_soundMgr.m_pad47A0[0x100]);
     r->sound = g_soundMgr.m_banks.FindSound(&id, 0);
-    CSoundParams params;
+    CgsSoundParams params;
     params.m_x = r->pos.x;
     params.m_y = r->pos.y;
     params.m_z = r->pos.z;
@@ -1766,7 +1765,6 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
     r->m_d8 = 0.0f;
     r->voice = g_soundMgr.m_player.Play(&params);
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x001481a0 (NONMATCHING 10 lines: FindListener args set up edx before ecx (game ecx first), the dot-product shuffles are scheduled differently (addss before the second movaps) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local)
 // Doppler-shifts the slot's voice at +0xC8: the pitch follows the closing speed between the listener

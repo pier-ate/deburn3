@@ -1271,3 +1271,60 @@ both by fixing something that the note did not mention; the pure ties stayed uns
   in now's register). So a pure tie like 0x169490 cannot be steered by order. Something
   in the game's function must differ: an extra use, a store of the other value, or an aliasing
   barrier. Neither /Op, /Ob2, /Oa nor /Ow changed 0x169490.
+
+## esc39: one helper both expanded and called = two definitions (CSoundParams / CgsSoundParams, 2026-10)
+
+The sound-parameter block's default constructor is expanded inline in ~110 game functions and called out of line
+(`lea eax,[params]; call 0x1CD180`) at 17 sites in 16 functions (audio_003/014/015/018, vehicleaudio, C_vt_003AD188).
+Earlier notes treated this as an inliner choice (wave3-audio "whole-program inliner", esc37 merge item) and forced
+the calls with `#pragma inline_depth(0)` or a `noinline` helper. That never matched where the caller keeps a value
+in a scratch register across the call: CLayeredLoop::Start 0x152330 keeps `sound` in EDX, UpdateGearSound 0x136C50
+the voice in EDX, Func_150480 XMM3/XMM4. A COMDAT copy of a header inline is treated as clobbering everything (R6b).
+
+**Evidence that it is not the inliner.**
+- The split is per caller function, never per site: no function has both an expanded copy and a `call 0x1CD180`
+  (build/agent_esc39/sites.py: scans .text for the 15.0/50.0 constant references and the E8 calls).
+- No threshold reproduces it. In the audio_018 harness the inline constructor stays expanded in Start even at
+  `/d2:"-inlS0 -inlT10 -inlfcsw0"`: its cost is under the S+5 fast path, so the threshold test never runs.
+- 0x1CD180 sits in the middle of the cg1 audio-engine module, between CVoice::SetMixLevels 0x1CD0D0 and
+  CSoundPlayer::Init 0x1CD200, not at a module head where a COMDAT copy would go. Its callers know its real
+  clobbers (EAX, ECX, XMM0-XMM2), as for any plain LTCG function.
+- An `inline` definition in only one .cpp is not a way out: an unreferenced inline function is not emitted, so
+  the out-of-line references fail to link (LNK2001). If that TU also references it, the other TUs expand it at
+  any threshold.
+
+**Structure (include/audio/soundparams.h).** There are two types with the same layout:
+- `CSoundParams` keeps the inline constructor and is used by every caller that expands the defaults.
+- `struct CgsSoundParams : CSoundParams { CgsSoundParams(); }` declares a plain constructor, defined once in
+  src/cg1/audio/audioengine.cpp at 0x1CD180. It reaches the base through a protected empty `CSoundParams(NoInit)`,
+  so no inline stores come with it.
+
+Under /Ob1 a plain function is never inlined across files, so every `CgsSoundParams params;` is the out-of-line
+call. The derived type converts implicitly to `const CSoundParams *` for Play/SetParams, so call sites do not change.
+Harnesses link the body through `harness/<tu>.cgsparams.cpp`, which includes harness/common/cgssoundparams.h. The
+audioengine driver calls it in `case 199` so that 0x1CD180 stays a target.
+
+**Results (harness, per TU before -> after):**
+
+| TU | before | after | functions |
+|---|---|---|---|
+| audio_018 | 0/3 | 1/3 | Start 0x152330 MATCH (no inline_depth). UpdateLayer 0x152400: 41 diffs, this/layer swapped (see below). |
+| vehicleaudio | 13/21 | 14/21 | UpdateGearSound 0x136C50 MATCH. UpdateVoiceC 0x137D90 went from 5 diffs to 1 (it also needed the `(va, racer)` parameter order). |
+| audio_015 | 19/44 | 19/44 | Func_150480: 71 -> 54 diffs (XMM3/XMM4 now live across the call; m_volume/m_20 stored before FindBankSound). The disabled 0x14FC80/0x14FE60 no longer cost 0x14FC30. |
+| audio_003, audio_014, C_vt_003AD188 | | | No change (0x13E910 still MATCH without inline_depth). |
+| cg1/audioengine | 55/78 | 55/78 | 0x1CD180 MATCH, as a plain function. |
+
+UpdateLayer 0x152400 also needed ClampF (the game's one-asm-block clamp) in place of a local MinF(MaxF()) Saturate,
+the sample-rate `if (layer == 0)` arms stored straight into `params.m_frequency`, and
+`m_volume * gain; params.m_volume *= life`.
+
+**General rule.** Suppose a helper is expanded in some functions and called out of line in others, and three
+things hold:
+- the split is all or nothing per caller;
+- the out-of-line callers keep EDX or XMM3+ alive across the call;
+- the helper stays expanded under `/d2:"-inlT10"`.
+
+Then the original had two definitions: a header inline, and a plain function with the same body in the TU at the
+call target's address. Give the plain one its own name or type (a derived type for constructors) and use it at the
+out-of-line sites. Do not use `inline_depth(0)` or a `noinline` stand-in: both are COMDAT-like and clobber all
+scratch registers.

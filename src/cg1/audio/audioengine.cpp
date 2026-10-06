@@ -561,8 +561,28 @@ void PoolVoiceSetPaused(CPoolVoice *voice, bool paused)
     PoolVoiceUpdate(voice);
 }
 
-// FUNCTION: 0x001cd180 ??0CSoundParams@@QAE@XZ
-HEADER_INLINE(CSoundParams::CSoundParams())
+// FUNCTION: 0x001cd180 ??0CgsSoundParams@@QAE@XZ
+// The audio engine's plain constructor (include/audio/soundparams.h CgsSoundParams); the inline
+// CSoundParams() expands the same stores in place.
+CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
+{
+    m_z = m_y = m_x = 1.175494351e-38f;
+    m_vx = 0.0f;
+    m_vy = 0.0f;
+    m_vz = 0.0f;
+    m_sound = 0;
+    m_volume = -1.0f;
+    m_20 = -1.0f;
+    m_frequency = -1.0f;
+    m_pan = 1.175494351e-38f;
+    m_34 = 0.0f;
+    m_maxDistance = 50.0f;
+    m_minDistance = 15.0f;
+    m_voice = -1;
+    m_priority = 0;
+    m_looped = false;
+    m_46 = false;
+}
 
 // FUNCTION: 0x001cd800 (NONMATCHING the game tests the case-2 flag bit with test [esi],8 jumping into the shared busy-branch (its case block placed last) and keeps the case-0 result as setne/test al; ours branches on the flag directly (case block before the flag test) and drops the setne; tried: bool busy + goto default, !!, bitfield active, forceinline IsActive helper, continue-form (closest))
 CPoolStream *CVoiceSlotPool::AllocStream()

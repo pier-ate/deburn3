@@ -335,6 +335,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 80: ((CSoundPlayer *)out)->Init((SPlayerInit *)(out + 0x2900)); return 0;   // 0x1CA3C9 (this pushed, init=EAX)
     case 81: ((CSoundPlayer *)out)->Func_1CDBC0(f); return 0;   // 0x1CD72E (this=EAX, d=XMM0)
     case 82: { CSoundParams sp; StartVoice((CVoice *)out, &sp); return 0; }   // 0x1CD9DE
+    case 199: { CgsSoundParams sp; return (int)sp.m_sound; }   // 0x1CD180 out of line (game callers: audio TUs, esc39)
     case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)
     case 61: g_voice.SetParams((const CSoundParams *)out); return 0;   // 0x1CC3E0 (this=EAX, params=EDI)
     case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }

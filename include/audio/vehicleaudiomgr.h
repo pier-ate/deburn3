@@ -138,7 +138,7 @@ public:
     void UpdateEngine(CRacer *racer);               // 0x136610 (racer=EAX, this on the stack, ret 4)
     void UpdateGearSound(CRacer *racer);            // 0x136C50 (this=EBX, racer on the stack, ret 4)
     // Free-function shape: racer first (EAX), the sound object second (ECX / EBX).
-    static void UpdateVoiceC(CRacer *racer, CVehicleAudio *va);     // 0x137D90
+    static void UpdateVoiceC(CVehicleAudio *va, CRacer *racer);     // 0x137D90
     static void UpdateVoiceD(CRacer *racer, CVehicleAudio *va);     // 0x137E20
 
     char               pad04[4];

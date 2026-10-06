@@ -170,19 +170,18 @@ void CEngineLayers::Update(const CRacer *racer)
 }
 
 
-// The game calls the CSoundParams constructor out of line here (0x1CD180, this=EAX) and expands
-// it inline in UpdateVoiceD below, as in audio_003.cpp.
-#pragma inline_depth(0)
-// FUNCTION: 0x00137d90  (NONMATCHING: the game loads the voice separately in each arm (ESI / EDX) so the racer is copied EAX->ESI and the sound object arrives in ECX; ours hoists one voice load and takes the racer in EBX; tried: two arm orders)
+// The game calls the audio engine's plain constructor out of line here (CgsSoundParams, 0x1CD180,
+// this=EAX) and expands the inline CSoundParams() in UpdateVoiceD below (esc39).
+// FUNCTION: 0x00137d90 (NONMATCHING one jump: the game sends the null-voice exit to the SetParams path's epilogue (je +0x88), ours to the Stop path's (je +0x3c); tried: if/else with the clear in each arm, early return, explicit return after the clear (esc39: CgsSoundParams + (va, racer) order fixed the registers, 5 -> 1 diff))
 // Moves the voice of the loop with the car, or stops it once it has finished (this=ECX, racer=EAX).
-void CVehicleAudio::UpdateVoiceC(CRacer *racer, CVehicleAudio *va)
+void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
 {
     if (va->m_voiceC) {
         if (!((CVoice *)va->m_voiceC)->IsPlaying()) {
             if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id)
                 ((CVoice *)va->m_voiceC)->Stop();
         } else if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id) {
-            CSoundParams params;
+            CgsSoundParams params;
             const CRacerVA *r = (const CRacerVA *)racer;
             params.m_x = r->m_soundPos.x;
             params.m_y = r->m_soundPos.y;
@@ -193,7 +192,6 @@ void CVehicleAudio::UpdateVoiceC(CRacer *racer, CVehicleAudio *va)
         va->m_voiceC = 0;
     }
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x00137e20
 // The drift loop: started while the racer drifts, moved with the car, faded out afterwards
@@ -343,7 +341,7 @@ void CVehicleAudio::UpdateCommon(CRacer *racer)
     }
     if (!r->m_11EE)
         m_c4 = true;
-    UpdateVoiceC(racer, this);
+    UpdateVoiceC(this, racer);
     UpdateVoiceD(racer, this);
 }
 
@@ -559,15 +557,14 @@ void CVehicleAudio::Stop()
     }
 }
 
-#pragma inline_depth(0)
-// FUNCTION: 0x00136c50  (NONMATCHING: register allocation of the voice/zero registers in the tail: game keeps the voice in EDX across the params ctor and zero in ESI; ours ESI and EDI; tried: store order, comparison direction)
+// FUNCTION: 0x00136c50
 // Plays the gear-change sound when the racer's gear counter has gone up, and keeps its voice with
 // the car (this=EBX, racer on the stack).
 void CVehicleAudio::UpdateGearSound(CRacer *racer)
 {
     const CRacerVA *r = (const CRacerVA *)racer;
     if (m_prevGear != 0 && m_prevGear != -1 && r->m_gearCount > m_prevGear) {
-        CSoundParams params;
+        CgsSoundParams params;
         params.m_volume = m_cfg->m_gearVolume;
         params.m_sound = m_sound18C;
         params.m_x = r->m_soundPos.x;
@@ -582,7 +579,7 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
     }
     m_prevGear = r->m_gearCount;
     if (m_voice190 && m_voice190->IsPlaying() && m_voice190->m_id == m_id194) {
-        CSoundParams params;
+        CgsSoundParams params;
         params.m_x = r->m_soundPos.x;
         params.m_y = r->m_soundPos.y;
         params.m_z = r->m_soundPos.z;
@@ -592,7 +589,6 @@ void CVehicleAudio::UpdateGearSound(CRacer *racer)
     m_voice190 = 0;
     m_id194 = 0;
 }
-#pragma inline_depth()
 
 // FUNCTION: 0x00136460
 // Drops the ValueDB registrations of the car's tuning block and frees the block.
@@ -831,46 +827,52 @@ void CVehicleAudio::ResetState()
     g_boostVolumesRegistered = true;
 }
 
-// FUNCTION: 0x001371a0  (NONMATCHING: one instruction: the game forms the new block's address with `lea eax,[eax+0x479EC8]` where ours emits `add eax, imm` (1 byte shorter); the rest is identical; tried: pointer arithmetic forms, loop shapes)
+// FUNCTION: 0x001371a0
 // Finds the tuning block of a car model that another car of the same kind already loaded, or takes
 // a free one and fills in its defaults (this=ECX, id on the stack).
 void CVehicleAudio::FindConfig(CgsID id)
 {
-    unsigned char i;
-    for (i = 0; i < 6; i++) {
-        if (g_vehicleCfgs[i].m_id == id && g_vehicleCfgs[i].m_kind == m_kind && g_vehicleCfgs[i].m_inUse) {
-            m_cfg = &g_vehicleCfgs[i];
-            m_registered = false;
-            return;
+    unsigned char i = 0;
+    while (i < 6) {
+        if (g_vehicleCfgs[i].m_id == id) {
+            if (g_vehicleCfgs[i].m_kind == m_kind) {
+                if (g_vehicleCfgs[i].m_id == id && g_vehicleCfgs[i].m_kind == m_kind && g_vehicleCfgs[i].m_inUse) {
+                    m_cfg = &g_vehicleCfgs[i];
+                    m_registered = false;
+                    return;
+                }
+            }
         }
+        i++;
     }
-    if (!m_cfg) {
-        for (i = 0; i < 6; i++) {
-            if (g_vehicleCfgs[i].m_inUse)
-                continue;
-            CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
-            m_cfg = cfg;
-            cfg->m_decel.m_minRise = -100.0f;
-            cfg->m_decel.m_maxRise = 100.0f;
-            cfg->m_decel.m_trigger = -100.0f;
-            cfg->m_decel.m_maxFall = -1000.0f;
-            cfg->m_decel.m_fadeStart = 2000.0f;
-            cfg->m_decel.m_fadeEnd = 7500.0f;
-            cfg->m_decel.m_volMin = 0.0f;
-            cfg->m_decel.m_volMax = 0.0f;
-            cfg->m_gearVolume = 0.5f;
-            cfg->m_decel.m_offsetRange = 0;
-            cfg->m_kind = 0;
-            cfg->m_inUse = false;
-            cfg->m_id = 0;
-            cfg->m_24 = 1.0f;
-            m_cfg->m_id = id;
-            m_cfg->m_inUse = true;
-            m_cfg->m_kind = m_kind;
-            g_numVehicleCfgs++;
-            m_registered = true;
-            break;
-        }
+    if (m_cfg) {
+        return;
+    }
+    for (i = 0; i < 6; i++) {
+        if (g_vehicleCfgs[i].m_inUse)
+            continue;
+        CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
+        m_cfg = i + g_vehicleCfgs;
+        cfg->m_decel.m_minRise = -100.0f;
+        cfg->m_decel.m_maxRise = 100.0f;
+        cfg->m_decel.m_trigger = -100.0f;
+        cfg->m_decel.m_maxFall = -1000.0f;
+        cfg->m_decel.m_fadeStart = 2000.0f;
+        cfg->m_decel.m_fadeEnd = 7500.0f;
+        cfg->m_decel.m_volMin = 0.0f;
+        cfg->m_decel.m_volMax = 0.0f;
+        cfg->m_gearVolume = 0.5f;
+        cfg->m_decel.m_offsetRange = 0;
+        cfg->m_kind = 0;
+        cfg->m_inUse = false;
+        cfg->m_id = 0;
+        cfg->m_24 = 1.0f;
+        m_cfg->m_id = id;
+        m_cfg->m_inUse = true;
+        m_cfg->m_kind = m_kind;
+        g_numVehicleCfgs++;
+        m_registered = true;
+        break;
     }
 }
 
