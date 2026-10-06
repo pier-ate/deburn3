@@ -4906,3 +4906,10 @@ address,name,kind,convention,confidence,source,notes
 0x0040A740,g_hullBoundsInitMax,data,,medium,p361_vehi,CVec4 -1000 x4: max accumulator init of BuildContactManifold 0x10B500
 0x0040A750,g_hullBoundsInitMin,data,,medium,p361_vehi,CVec4 1000 x4: min accumulator init of BuildContactManifold 0x10B500
 0x00118410,UpdatePlayerControls,function,stdcall,medium,p361_vehi,per-frame pad/replay control update of a player car; car on the stack ret 4
+0x00183EF0,FxHit183EF0,function,__stdcall src=EAX carA=EBX fx/carB stack ret 8,medium,p363_phys,hit effects between two cars (steam/burst/188600 + jolt both racers)
+0x0041A538,g_fxSparkRange,data,,medium,p363_phys,float[4] 0.5 0.75 0.1 0.9 spark colour ranges
+0x004A1CB0,g_fxJoltMode0,data,,medium,p363_phys,rumble mode 0 small 1 large (0x183EF0 set)
+0x004A1CB4,g_fxJoltFade0,data,,medium,p363_phys,rumble fade
+0x003C846C,g_fxJoltScale0,data,,medium,p363_phys,rumble amount scale
+0x003C8470,g_fxJoltTime0,data,,medium,p363_phys,rumble time
+0x00416190,g_fxHitShift,data,,medium,p363_phys,CVec4 added to the hit position for type-2 contacts

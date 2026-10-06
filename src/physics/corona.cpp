@@ -1201,6 +1201,112 @@ void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *
     }
 }
 
+// ---- p363_phys: 0x183EF0 ----
+// The rumble tail for one racer of 0x183EF0 (both cars use the same mode-0 tuning).
+static __forceinline void FxHitRumble0(float amount, int playerId)
+{
+    amount = amount * g_fxJoltScale0;
+    char player = (char)playerId;
+    switch (g_fxJoltMode0) {
+    case 0: FxJoltSmall(player, g_fxJoltTime0); break;
+    case 1: FxJoltLarge(player, amount, g_fxJoltTime0, g_fxJoltFade0); break;
+    }
+}
+
+// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCCoronaFx@@1@Z (NONMATCHING convention (src=EAX, carA=EBX, fx/carB stack, ret 8), calls and push sets, the Steam/Burst/PlacePos/188600 call set-ups and the rumble tail logic match in shape; differs: frame 0x78 vs 0x68 (the game keeps vel2 at +0x60, d at +0x40; ours vel2 at +0x40, d at +0x60) so every later slot shifts, the k/n block is laid out differently (game: n computed once in a join after both k paths, hit arm placed in the middle), the game loads racer->m_27d0 as a dword where ours loads a byte, and the Jolt tail loads/stores differ in constant order; tried: three k/n layouts, int type, 1500<dist operand order, Length once, Dot(-d) without a named temp, open-coded jolt tail (CanRumble became a call))
+// Sparks, steam and rumble for a contact between two cars: like FxHitEffects (0x184590) but the
+// height of the contact is averaged over both cars and both racers get a jolt along the relative velocity.
+void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB)
+{
+    CONV_STACK(fx);
+    CONV_STACK(carB);
+    CVec4 p;
+    p = src->pos;
+    CVec4 vel1;
+    vel1 = ((const CPlayerCar *)carA)->VelocityAt(&p);
+    CVec4 vel2;
+    vel2 = ((const CPlayerCar *)carB)->VelocityAt(&p);
+    int type = src->type;
+    bool alt;
+    if (*src->kindA == 2 || *src->kindB == 2)
+        alt = true;
+    else
+        alt = false;
+    bool hit;
+    float k;
+    if (carA->m_210 || carB->m_210) {
+        hit = true;
+        if (1500.0f < src->dist) {
+            if (src->dist < 20000.0f)
+                k = (src->dist - 1500.0f) * 0.000810811f;
+            else
+                k = 25.0f;
+        } else
+            k = 0.0f;
+    } else {
+        hit = false;
+        k = 0.0f;
+    }
+    int n;
+    if (700.0f < src->dist) {
+        if (src->dist < 20000.0f)
+            n = (int)((src->dist - 700.0f) * 0.000751295f);
+        else
+            n = 24;
+    } else
+        n = 0;
+    SFxPoints pts;
+    FxPoints180650((const float *)(carA->def + 0x5C), &pts);
+    if (type == 1) {
+        FxSpawnSteam(5, fx, &p, &vel1, &vel2, 12.0f, &pts, 1.0f, 0, false, false);
+        n = 0;
+    } else if (type == 2) {
+        p.v = _mm_add_ps(p.v, g_fxHitShift.v);
+        n += 10;
+    }
+    float hA = (carA->dmg->m_49c + p.y) - *(float *)(carA->def + 0x34);
+    float hB = (carB->dmg->m_49c + p.y) - *(float *)(carB->def + 0x34);
+    float h;
+    if (hA > 1000.0f)
+        h = hB;
+    else if (hB > 1000.0f)
+        h = hA;
+    else
+        h = (hB + hA) * 0.5f;
+    if (n != 0)
+        FxBurst1834E0(fx, &p, &vel1, &g_vecUp, (float)n, h, &pts, hit, &vel2);
+    if (k > 0.0f)
+        FxSpawnSteam(2, fx, &p, &vel1, &vel2, k, &pts, 1.0f, 0, false, true);
+    if (alt) {
+        SFxPlaceCar *pc = (SFxPlaceCar *)carB;
+        if (((SFxCrashCarEx *)carA)->m_215 == 1)
+            pc = (SFxPlaceCar *)carA;
+        p = FxPlacePos(pc, &p);
+    }
+    FxSub188600(fx, &vel2, &g_fxTable60DFC0, &p, &vel1, h, 1.0f, hit);
+    CVec4 d;
+    d.v = _mm_sub_ps(vel1.v, vel2.v);
+    if (!(LengthSq(d) < 2.3283064e-10f)) {
+        float sp = d.Length() * 0.05f;
+        float amount = ClampF(sp * sp, 0.0f, 1.0f);
+        d.Normalise();
+        SFxRumbleRacer *racerA = carA->racer;
+        if (racerA->m_1920 == 0) {
+            float dot = carA->m_vec->Dot(d);
+            float side = ClampF(-dot, -1.0f, 1.0f);
+            (void)side;
+            FxHitRumble0(amount, racerA->m_27d0);
+        }
+        SFxRumbleRacer *racerB = carB->racer;
+        if (racerB->m_1920 == 0) {
+            float dot = carB->m_vec->Dot(-d);
+            float side = ClampF(-dot, -1.0f, 1.0f);
+            (void)side;
+            FxHitRumble0(amount, racerB->m_27d0);
+        }
+    }
+}
+
 // FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms)
 // Impact effect for kinds 3, 5, 6, 8: the contact velocities of both cars at pos and the height of
 // pos above the car's reference point go to the effect spawner (0x188600).
@@ -1405,6 +1511,154 @@ void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
 }
 #pragma inline_depth()
 
+
+// ---- p363_phys: 0x181A80 SpawnSparksAlongLine ----
+// The 0x3A3648 table as the spark line sees it (stride 0x38; SFxSteamKind in corona.h names other fields).
+struct SFxSparkKind
+{
+    int   stream;                       // +0x00 streak index (fx + 0x90 + (stream << 8))
+    float density;                      // +0x04
+    float m08;                          // +0x08
+    float m0c, m10, m14, m18, m1c;      // +0x0C
+    float m20, m24, m28, m2c, m30, m34; // +0x20
+};
+extern float g_fxSparkRange[4];         // 0x0041A538 (0.5, 0.75, 0.1, 0.9)
+// The generator step as the game inlines it here: one expression, so the compiler adds b to the high half first.
+static __forceinline unsigned SparkRngStep(CRandom *r)
+{
+    int a = r->a;
+    int b = r->b;
+    a = (a << 16) + (a >> 16) + b;
+    b += a;
+    r->a = a;
+    r->b = b;
+    return (unsigned)r->a;
+}
+
+// FUNCTION: 0x00181a80 SpawnSparksAlongLine (NONMATCHING convention (kind=EAX, eleven stack dwords, ret 0x2c) and the first third (table lookup, x87 k, count split, frac byte, both Min calls) match; differs: the generator step stores a to the stack before the fild (game: fild straight from [edi], then the b store), the three range vectors are built in a different order/frame (0x154 vs 0x194), the CVec4 loop body is in intrinsics, and AddSegment gets a/b as bools where the game pushes the raw dwords; tried: CONV_STACK on all params, inline_depth(0) (kills Int inlining), scaled-first x87 order, SparkRngStep single-expression with/without local copies)
+// Spawns streak segments for a spark moving from oldPos to newPos: the number of segments comes from
+// the length, fade and kind density (jittered by the effects generator, the fraction carried in
+// *flag as a byte); with `second` set the work is done twice, once for each of the two counts.
+void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fxArg, const CVec4 *newPos, const CVec4 *oldPos,
+                                    const CVec4 *vel, float length, float fade, const CVec2 *uv,
+                                    float width, char *flag, int a, int b)
+{
+    CONV_STACK(fxArg); CONV_STACK(newPos); CONV_STACK(oldPos); CONV_STACK(vel); CONV_STACK(length);
+    CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
+    const SFxSparkKind *def = &((const SFxSparkKind *)g_fxSteamKinds)[kind];
+    SFxTrailFx *fx = (SFxTrailFx *)fxArg;
+    CStreak *streak = (CStreak *)((char *)fxArg + 0x90 + (def->stream << 8));
+    float scaled = length * def->density * fade;
+    float base = (float)*(unsigned char *)flag * 0.00390625f;
+    unsigned r0 = SparkRngStep(&fx->rng);
+    float k = scaled * ((float)r0 * g_breakerRandScale * 0.25f + 0.875f);
+    int n1, n0;
+    float frac;
+    if ((char)b != 0) {
+        float s0 = def->m30 * k * 0.75f + base;
+        n0 = (int)s0;
+        frac = (s0 - (float)n0) + def->m34 * k;
+        n1 = (int)frac;
+    } else {
+        float sum = k * 0.75f + base;
+        n0 = (int)sum;
+        n1 = 0;
+        frac = sum - (float)n0;
+    }
+    *(unsigned char *)flag = (unsigned char)(frac * 255.99f);
+    if (n0 + n1 == 0)
+        return;
+    int c0 = Min(n0, 8);
+    int c1 = Min(n1, 8);
+    float dt = *(float *)((char *)fxArg + 0x64580);
+    CVec4 hi, lo;
+    hi.x = def->m2c * width;
+    hi.y = def->m18;
+    hi.z = def->m24;
+    lo.x = def->m28 * width;
+    lo.y = 0.0f - def->m18;
+    lo.z = def->m20;
+    SFxRandRange rsize;
+    rsize.base = lo;
+    rsize.scale.v = _mm_sub_ps(hi.v, lo.v);
+    CVec4 vh = *vel * def->m0c * 0.5f * 0.5f;
+    CVec4 c, d;
+    c.x = 0.0f - def->m10;
+    c.y = 0.0f;
+    c.z = 0.0f - def->m10;
+    d.x = def->m10;
+    d.y = def->m14;
+    d.z = def->m10;
+    SFxRandRange rpos;
+    rpos.base.v = _mm_add_ps(c.v, vh.v);
+    rpos.scale.v = _mm_sub_ps(_mm_add_ps(d.v, vh.v), rpos.base.v);
+    CVec4 e, f;
+    e.x = e.y = e.z = def->m08;
+    f.x = f.y = f.z = 0.0f - def->m08;
+    SFxRandRange rjit;
+    rjit.base = f;
+    rjit.scale.v = _mm_sub_ps(e.v, f.v);
+    CVec4 g0, g1;
+    g0.x = uv->x * g_fxSparkRange[3];
+    g0.y = uv->y * g_fxSparkRange[1];
+    g0.z = 0.0f;
+    g0.w = 0.0f;
+    g1.x = g0.x + g_fxSparkRange[2];
+    g1.y = (g_fxSparkRange[0] + g_fxSparkRange[1]) * uv->y;
+    g1.z = 1.0f;
+    g1.w = 1.0f;
+    SFxRandRange rcol;
+    rcol.base = g0;
+    rcol.scale.v = _mm_sub_ps(g1.v, g0.v);
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = dt * def->m1c * length;
+    up.z = 0.0f;
+    up.w = 0.0f;
+    do {
+        int count = (char)b ? c1 : c0;
+        if (count > 0) {
+            float inv = 1.0f / (float)count;
+            CVec4 step;
+            step.v = _mm_mul_ps(_mm_sub_ps(oldPos->v, newPos->v), _mm_set1_ps(inv));
+            float r = (float)SparkRngStep(&fx->rng) * g_breakerRandScale;
+            CVec4 p;
+            p.v = _mm_add_ps(newPos->v, _mm_mul_ps(step.v, _mm_set1_ps(r)));
+            float dtStep = fx->m_dt * inv;
+            float time = fx->m_time - fx->m_dt;
+            do {
+                CVec4 v1 = fx->rng.PointInRange(&rsize);
+                if (v1.x > 0.01f) {
+                    CVec4 r2 = fx->rng.Vec4InRange(&rcol);
+                    CVec4 j = fx->rng.PointInRange(&rjit);
+                    CVec4 o = fx->rng.PointInRange(&rpos);
+                    CVec4 q;
+                    q.v = _mm_sub_ps(_mm_add_ps(_mm_add_ps(o.v, _mm_mul_ps(vh.v, _mm_set1_ps(r2.z))),
+                                                _mm_mul_ps(up.v, _mm_set1_ps(r2.w))),
+                                     _mm_mul_ps(j.v, _mm_set1_ps(0.5f)));
+                    float inner = r2.x;
+                    float wd = r2.y;
+                    if (wd < 1.0f) {
+                        if (wd + inner > 1.0f)
+                            inner = 1.0f - wd;
+                    } else {
+                        wd = 1.0f;
+                        inner = 0.0f;
+                    }
+                    CVec4 col;
+                    col.v = _mm_add_ps(p.v, j.v);
+                    streak->AddSegment(q, col, time, inner, wd, v1.z, v1.x, v1.y, a != 0, (char)b != 0);
+                    // (the game passes a and b raw)
+                }
+                p.v = _mm_add_ps(p.v, step.v);
+                time += dtStep;
+            } while (--count);
+        }
+        if ((char)b == 0)
+            return;
+        b &= ~0xff;
+    } while (true);
+}
 
 // FUNCTION: 0x001820d0 FxSpawnSteam (NONMATCHING convention (kind=EAX, one as byte, ret 0x28), flow, calls and constants match in shape; differs: our build hoists the 0.5 and 0.75 constants into XMM registers at entry (the game loads them from memory at each use), keeps frac-to-byte in x87 (fild/fsubr) where the game computes it in SSE and spills it, and the frame is smaller (0xd4 vs 0x114: the game keeps zeroA, dir and the three range pairs in separate slots); tried: ternary vs if/else base, bool params, zeroA local copy, declaration orders)
 // Spawns a burst of steam puffs: the number of puffs is the damage-scaled k (jittered by the effects

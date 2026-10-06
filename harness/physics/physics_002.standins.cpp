@@ -58,18 +58,7 @@ unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
     return (unsigned char)(int)f;
 }
 // ---- p47_hot ----
-// 0x12A210: this=EAX, three stack dwords (ret 0xC).
-void CPartFx::Func_12A210(float intensity, float duration, int flag)
-{
-    CONV_STACK(intensity);
-    CONV_STACK(duration);
-    CONV_STACK(flag);
-    g_p2a = (int)m_matrix;
-    g_p2f = intensity + duration;
-    g_p2b = flag;
-    g_fp();
-    m_pose = 0;
-}
+// 0x12A210: the real body is in src/physics/physics_002.cpp (p363_phys).
 
 // ---- p74_phys ----
 #include "common/align.h"

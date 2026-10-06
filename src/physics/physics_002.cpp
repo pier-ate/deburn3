@@ -794,6 +794,112 @@ float CPartFx::Func_129FF0(float f, unsigned char flag, float *zOut, float *angl
 #ifndef PF_ROWS
 #define PF_ROWS(dst, src) { CVec4 *d_ = (CVec4 *)(dst); const CVec4 *s_ = (const CVec4 *)(src);     d_[0].v = s_[0].v; d_[1].v = s_[1].v; d_[2].v = s_[2].v; d_[3].v = s_[3].v; }
 #endif
+// FUNCTION: 0x0012a210 (NONMATCHING convention (this=EAX, three stack dwords, ret 0xc), the maths, call order and constants follow the game, but only one compare run was spent (batch budget): frame 0xa4 vs 0x114 (the game keeps three separate CMatrix result slots for the three 0x129640 calls and the two operator* results share one; ours reuses one slot), the part-search loop keeps i in a stack slot where the game walks `int *p` with i<=n checked inside the loop and an `if (-1 < i)` test after, the swing store and the length/Length spills differ; tried: nothing beyond the first transcription; not tried: pointer-walk search loop, named CMatrix locals per call, inline_depth(0))
+// Two-bone solve for the type-4 part: the swing is accumulated into the pose, the part's two segment
+// matrices are re-derived from the triangle formed by the pair's rest length and the pose's lengths
+// (law of cosines; the pair angle and gap from 0x129FF0), the angle clamped to +-25 degrees, and the
+// dependent pose matrices rebuilt; the creak is played when `duration` is positive.
+void CPartFx::Func_12A210(float intensity, float duration, int flag)
+{
+    CONV_STACK(intensity);
+    CONV_STACK(duration);
+    CONV_STACK(flag);
+    int i = -1;
+    for (int k = 0; k < m_model->count; k++) {
+        if (m_model->ids[k] == 4) {
+            i = k;
+            break;
+        }
+    }
+    if (i < 0)
+        return;
+    float q = intensity * 0.25f;
+    float *swing = (float *)((char *)m_pose + 0xF90) + i;
+    *swing = q + *swing;
+    float *radii = (float *)((char *)m_pose + 0xF30) + i * 2;
+    float r0 = radii[0];
+    float r1 = radii[1];
+    int off = i << 7;
+    const CVec4 *pa = (const CVec4 *)((char *)m_pose + off + 0xC30);
+    const CVec4 *pb = (const CVec4 *)((char *)m_pose + off + 0xC70);
+    float poseLen = Vec4Sub(*pb, *pa).Length();
+    const CVec4 *ma = (const CVec4 *)((char *)m_model + off + 0x2A0);
+    const CVec4 *mb = (const CVec4 *)((char *)m_model + off + 0x2E0);
+    float modelLen = Sqrt(LengthSq(Vec4Sub(*mb, *ma)));
+    if (poseLen > 0.0f) {
+        if (modelLen <= 0.0f)
+            return;
+        float r0sq = r0 * r0;
+        float a1 = ((r0sq - r1 * r1) / modelLen + modelLen) * 0.5f;
+        float t1 = r0sq - a1 * a1;
+        if (t1 < 0.0f)
+            return;
+        float root1 = Sqrt(t1);
+        float ang1 = ATan2(root1, a1) * 57.29578f;
+        float rem = modelLen - a1;
+        float ang2 = ATan2(root1, rem) * 57.29578f;
+        float z;
+        float angle;
+        float len = Func_129FF0(modelLen, (unsigned char)flag, &z, &angle);
+        if (len > 0.0f) {
+            if (angle > 180.0f)
+                angle -= 360.0f;
+        } else {
+            len = (1.0f - q) * poseLen;
+            float lo = modelLen * 0.8f;
+            if (len < lo)
+                len = lo;
+            angle = 0.0f;
+        }
+        float clamped = ClampF(angle, -25.0f, 25.0f);
+        radii = (float *)((char *)m_pose + 0xF30) + i * 2;
+        r0 = radii[0];
+        r1 = radii[1];
+        if (len <= 0.0f)
+            return;
+        float a2 = ((r0 * r0 - r1 * r1) / len + len) * 0.5f;
+        float t2 = r0 * r0 - a2 * a2;
+        if (t2 < 0.0f)
+            return;
+        float root2 = Sqrt(t2);
+        float angA = ATan2(root2, a2) * 57.29578f;
+        float angB = ATan2(root2, len - a2) * 57.29578f;
+        radii[0] = r0;
+        radii[1] = r1;
+        float c = ((modelLen * modelLen + len * len) - z * z) / (modelLen * len * 2.0f);
+        c = ClampF(c, -1.0f, 1.0f);
+        float acosDeg = ACosDeg(c);
+        CVec4 axis;
+        axis.x = -1.0f;
+        axis.y = 0.0f;
+        axis.z = 0.0f;
+        CVec4 keep0;
+        keep0.v = ((CVec4 *)((char *)m_pose + off + 0xC30))->v;
+        PF_ROWS((char *)m_pose + ((i + 0x18) << 7),
+                Func_129640((const CMatrix *)((char *)m_model + off + 0x270), angA - ang1 - acosDeg, &axis, 0).row);
+        PF_ROWS((char *)m_pose + off + 0xC40,
+                Func_129640((const CMatrix *)((char *)m_model + off + 0x2B0), ang2 - angB - acosDeg, &axis, 0).row);
+        PF_ROWS((char *)m_pose + off + 0xC40,
+                Func_129640((const CMatrix *)((char *)m_pose + off + 0xC40), clamped, &g_partAngleAxis, 0).row);
+        ((CVec4 *)((char *)m_pose + off + 0xC30))->v = keep0.v;
+        CVec4 *rowA = (CVec4 *)((char *)m_pose + off);
+        CVec4 t;
+        t.v = _mm_sub_ps(_mm_add_ps(keep0.v, (rowA[0xC20 / 16] * r0).v), (rowA[0xC60 / 16] * r1).v);
+        rowA[0xC70 / 16].v = t.v;
+    }
+    {
+        CMatrix r2 = *(const CMatrix *)((char *)m_model + off + 0x770) * *(const CMatrix *)((char *)m_pose + ((i + 0x18) << 7));
+        PF_ROWS((char *)m_pose + ((i + 0x12) << 7), &r2);
+    }
+    {
+        CMatrix r3 = *(const CMatrix *)((char *)m_model + off + 0x7B0) * *(const CMatrix *)((char *)m_pose + off + 0xC40);
+        PF_ROWS((char *)m_pose + off + 0x940, &r3);
+    }
+    MarkPart(4);
+    if (duration > 0.0f)
+        g_trackAudio.Func_14EAC0(&m_matrix->row[3], duration);
+}
+
 #pragma inline_depth(0)                 // the game calls CVec4::Length and CMatrix::operator* out of line here
 // FUNCTION: 0x0012a8b0 (NONMATCHING convention (this=ESI, five stack dwords, ret 0x14), frame (0xe8), callees and flow are as the game; differs: the game keeps the part index in EBX and param a in EDI (ours swapped), stores the (0,1,0) axis after the pushes (ours before the model load), and the first PartMatrix result's row3 is copied with movaps; ours is close but the index/a registers and the early scheduling differ; tried: PartMatrix(a).row[3] temporaries with Vec4Sub, named CMatrix m1/m2 with .v subs, axis before/after the search loop, Vec4Add/Vec4Sub/operator*(float) for the blend (out-of-line calls under inline_depth(0)); the game's blend takes t's address (spill + lea + movss + shufps = operator*(float) expanded) and reloads p0 for the add)
 // Swings the hinge part with type id `id` between parts a and b: accumulates `dt` into its swing, moves the two

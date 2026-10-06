@@ -395,4 +395,26 @@ extern float g_fxJoltTimeA;             // 0x003C8478
 extern float g_fxJoltScaleB;            // 0x003C847C
 extern float g_fxJoltTimeB;             // 0x003C8480
 
+
+// ---- added by p363_phys ----
+// The contact record as 0x183EF0 sees it: position, distance, the two entity kind bytes and a type.
+struct SFxHitSrcB
+{
+    CVec4       pos;                    // +0x00
+    char        pad10[0x10];
+    float       dist;                   // +0x20
+    const char *kindA;                  // +0x24 (== 2: a track object)
+    const char *kindB;                  // +0x28
+    char        pad2c;
+    unsigned char type;                 // +0x2D (1: steam only, 2: shifted burst)
+};
+extern int   g_fxJoltMode0;             // 0x004A1CB0 (0 small motor, 1 large)
+extern float g_fxJoltFade0;             // 0x004A1CB4
+extern float g_fxJoltScale0;            // 0x003C846C
+extern float g_fxJoltTime0;             // 0x003C8470
+extern CVec4 g_fxHitShift;              // 0x00416190
+
+// 0x183EF0 (src=EAX, carA=EBX, fx and carB on the stack, ret 8; caller 0x183CAE): hit effects between two cars.
+void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB);
+
 #endif

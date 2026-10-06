@@ -254,6 +254,16 @@ char g_playerFlowsStorage[0xC50 * 2];
 void *volatile harness_escape9[] = {g_playerFlowsStorage};
 CVec4 g_placeOut;
 CVec4 g_vecUp;                          // 0x0040A8C0 (owned by the ai TU)
+int g_fxJoltMode0;                              // 0x004A1CB0
+float g_fxJoltFade0;                            // 0x004A1CB4
+float g_fxJoltScale0 = 1.0f;                    // 0x003C846C
+float g_fxJoltTime0 = 0.05f;                    // 0x003C8470
+CVec4 g_fxHitShift;                             // 0x00416190
+void *volatile g_p363_escape[] = { &g_fxJoltMode0, &g_fxJoltFade0, &g_fxJoltScale0, &g_fxJoltTime0 };
+static __declspec(noinline) void CallHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *a, SFxRumbleCar *b)
+{
+    FxHit183EF0(src, a, &g_fx, b);              // 0x183cae: eax = src, ebx = a, push b; push fx
+}
 void *volatile harness_escape10[] = {&g_vecUp};
 CRandom g_rngA;
 // PIN_FUNC(FxGlowStreaks);  // p287: 0x187C70 calls the real body
@@ -281,20 +291,8 @@ static __declspec(noinline) void CallImpact(SFxImpCar *car, int kind, void *arg,
 }
 int g_fxSparkKinds[3] = { 0x14, 0x15, 0x16 };     // 0x0041A514
 char g_fxSparkFlags[3];                           // 0x007547CC
-// 0x181A80: kind=EAX, eleven stack dwords, ret 0x2C; realigns the stack.
-void __stdcall SpawnSparksAlongLine(int kind, CCoronaFx *fx, const CVec4 *newPos, const CVec4 *oldPos,
-                                    const CVec4 *vel, float length, float fade, const CVec2 *uv,
-                                    float width, char *flag, int a, int b)
-{
-    CONV_STACK(fx); CONV_STACK(newPos); CONV_STACK(oldPos); CONV_STACK(vel); CONV_STACK(length);
-    CONV_STACK(fade); CONV_STACK(uv); CONV_STACK(width); CONV_STACK(flag); CONV_STACK(a); CONV_STACK(b);
-    CVec4 l;
-    l.x = length;
-    g_s1 = kind + (int)&l;
-    g_fp();
-    g_s2 = (int)fx + (int)newPos + (int)oldPos + (int)vel + (int)uv + (int)flag + a + b;
-    g_s3 = (int)(length + fade + width + l.x);
-}
+// 0x181A80 SpawnSparksAlongLine: the real body is in src/physics/corona.cpp (p363_phys).
+float g_fxSparkRange[4] = { 0.5f, 0.75f, 0.1f, 0.9f };   // 0x0041A538
 static __declspec(noinline) void CallCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
 {
     FxCrashSparks(car, fx, uv);                 // 0x181a37: push edi; push ebx; mov eax,esi
@@ -334,6 +332,7 @@ static void CallConstruct();
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallConstruct();
+    CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
     FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
     CallInit17EE00();
     CallBurst(a, b, vel, size, size, arg != 0);
