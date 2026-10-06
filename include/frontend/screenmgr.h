@@ -542,14 +542,18 @@ class C_vt_003ABEE4 : public CScreen
 public:
     void Slot0();
     void Slot1();
-    void Activate();                    // 0x7BE00 (this on the stack, ret 4)
+    bool Activate();                    // 0x7BE00 (this on the stack, ret 4)
     void Func_7CB90(int sel);           // 0x7CB90 (this on the stack, sel ESI, ret 4; p174_fe: added, placeholder name): rebuilds the icon for entry `sel`
     void Func_7C210(int sel);           // 0x7C210 (this ECX, sel EAX; p174_fe: added, placeholder name; not decompiled)
 
     int  m_selection;                   // +0x04
-private:
-    char m_data[0x848];
+    char m_pad08[0x808 - 0x08];
+    int  m_808;                         // +0x808 (-1 after Activate)
+    CFeListPos m_list;                  // +0x80C the entry list
+    CMenuItem  m_items[7];              // +0x810 seven entries (8 bytes each)
+    char m_pad848[8];                   // size kept at the old 0x850
 };
+typedef char CheckSize_C_vt_003ABEE4[sizeof(C_vt_003ABEE4) == 0x850 ? 1 : -1];
 
 // size <= 0x6c
 struct COnlinePlayerInput;
@@ -1104,6 +1108,8 @@ public:
     void Func_73950();                  // 0x73950 (this=EAX): queues the result row for the race state
     void Func_732E0();                  // 0x732E0 (this=ESI): queues the crash-breaker award rows
     void Func_739F0(bool flag);         // 0x739F0 (this=EAX, flag=DL): queues the result rows
+    void Func_73060();                  // 0x73060 (this=EAX): queues all the result rows (p368_fron)
+    void Func_73490(bool flag);         // 0x73490 (this=ESI, flag on the stack, ret 4): not decompiled (p368_fron)
 private:
     char m_data[0x178];
 };

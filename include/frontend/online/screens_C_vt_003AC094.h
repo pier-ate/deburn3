@@ -15,9 +15,11 @@ public:
     void Slot1();
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
     // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8): not decompiled.
-    void Func_AEE30(int index, UTF16 *dst, int flag);
+    bool Func_AEE30(int index, UTF16 *dst, int flag);
 
-    char    m_pad04[0x60c - 0x04];
+    int     m_04, m_08, m_0c, m_10, m_14, m_18, m_1c, m_20;   // +0x04 option values read by Func_AEE30
+    int     m_24, m_28, m_2c, m_30, m_34, m_38, m_3c, m_40;   // +0x24
+    char    m_pad44[0x60c - 0x44];
     UTF16  *m_other[0x95];              // +0x60C
     UTF16  *m_text[0xE1];               // +0x860 row captions
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites

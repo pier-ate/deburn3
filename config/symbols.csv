@@ -4921,3 +4921,7 @@ address,name,kind,convention,confidence,source,notes
 0x00463C67,g_fe_463C67,data,,low,p364_fron,bool set to 1 by 0x6DAC0 after logging out of the lobby
 0x00564900,g_screenMgr.m_sB570,data,,high,p364_fron,= g_screenMgr+0xB570 (C_vt_003ABECC); bytes +0x701/+0x702 cleared by 0x6D100
 0x0055DF90,g_screenMgr.m_s4BFC+4,data,,medium,p364_fron,request block (0x3C bytes) of the keyboard/password screens; fields +8 mode, +0xC track lo, +0x14 mode id, +0x18 flags, +0x1F byte, +0x20 track hi, +0x24/+0x28 event
+0x0039ED70,g_optionTextIds,data,,medium,p365_fron,.rdata 36 text ids indexed by option value (Func_AEE30 case 9; 0x524 0x525 0x526 0x527 0x522 ...)
+0x000F6DC0,FeTextDrawB,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10==0); calls 0xF6B40
+0x000F7C20,FeTextDrawA,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10)
+0x00394570,g_dashDash,data,,medium,p365_fron,L"--" (placeholder text of Func_AEE30)

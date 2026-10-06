@@ -11,7 +11,10 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "core/conv.h"
+#include "game/savegame.h"
+#include "frontend/C_vt_003AB4C0.h"
 #include <stdio.h>
+#include <string.h>
 
 // FUNCTION: 0x0007bdd0
 void FormatBankText(unsigned short *out, ...)
@@ -28,6 +31,55 @@ static inline bool ListPrev(CFeListPos *l)
     if (l->pos == 0)
         return false;
     l->pos--;
+    return true;
+}
+
+extern bool g_carUnlocked[0x58 * 4 + 2];    // 0x0044CFC8 start of the profile blocks
+extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 their copy
+extern CFeHelpText g_fe_46889C;             // 0x0046889C
+
+// FUNCTION: 0x0007be00 (NONMATCHING body and stores follow the game but the game loads `this` (EBX) only after the Reset block and interleaves the Setup argument pushes and the lea of the list/items among the item stores, while ours loads it first and keeps the pushes after the items; the final SetHelp/Func_7CB90 tail also reuses EBX differently; tried: SS_ stand-ins with R7B, escaped globals, named class members instead of a view pointer (fixed the zero-in-EBX), CONV_STACK_THIS before/after SetCurrentScreen)
+// Makes the screen current, snapshots the profile, fills in its seven entries and lays the menu out.
+bool C_vt_003ABEE4::Activate()
+{
+    SetCurrentScreen(this);
+    CONV_STACK_THIS();
+    ApplyProfile(g_profile);
+    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+    m_list.pos = m_selection;
+    m_list.count = 7;
+    m_items[0].text = g_textBank->strings[0x1AF];
+    m_items[0].enabled = false;
+    m_items[0].highlight = false;
+    m_items[1].text = g_textBank->strings[0x36E];
+    m_items[1].enabled = false;
+    m_items[1].highlight = false;
+    m_items[2].text = g_textBank->strings[0x283];
+    m_items[2].enabled = false;
+    m_items[2].highlight = false;
+    m_items[3].text = g_textBank->strings[0x1B0];
+    m_items[3].enabled = false;
+    m_items[3].highlight = false;
+    m_items[4].text = g_textBank->strings[0x1B1];
+    m_items[4].enabled = false;
+    m_items[4].highlight = false;
+    m_items[5].text = g_textBank->strings[0xDC];
+    m_items[5].enabled = false;
+    m_items[5].highlight = false;
+    m_items[6].text = g_textBank->strings[0xBE3];
+    m_items[6].enabled = false;
+    m_items[6].highlight = false;
+    m_808 = -1;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 192.0f, false);
+    g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xC9]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_fe_46889C.text = g_textBank->strings[0xD8];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    Func_7CB90(m_selection);
     return true;
 }
 

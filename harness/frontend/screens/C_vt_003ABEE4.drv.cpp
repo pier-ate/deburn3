@@ -1,6 +1,13 @@
 // Harness driver for src/frontend/screens/C_vt_003ABEE4.cpp.
+#define SS_R7B
 #define SS_GLOBALS
 #define SS_PLAY
+#define SS_FADE
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_F0EA0
+#define SS_CA090
 #include "screen_standins.h"
 #include "frontend/C_vt_003ABEE4.h"
 #include "frontend/felist.h"
@@ -9,8 +16,29 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "cg1/unicode.h"
+#include "game/savegame.h"
+#include "frontend/C_vt_003AB4C0.h"
 #include <stdio.h>
 
+// Activate's callees: 0xB9620 Open holds an aligned frame (ALIGN_NEED).
+bool C_vt_003AB4F0::Open(int mode)
+{
+    ALIGN_NEED();
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    g_ssClob();
+    m_style = (char)mode;
+    return true;
+}
+SProfileRecord *g_profile;
+bool g_carUnlocked[0x58 * 4 + 2];
+bool g_profileCopyB[0x58 * 4 + 2];
+CFeHelpText g_fe_46889C;
+void *volatile g_ee4Escape2[] = { &g_profile, g_carUnlocked, g_profileCopyB, &g_fe_46889C,
+                                  &g_textBank, &g_feCurrentScreen, &g_feFlag_55927D, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase };
+// 0x1BE60 ApplyProfile: record=EAX.
+static SProfileRecord *volatile g_ee4Rec;
+void ApplyProfile(SProfileRecord *record) { g_ee4Rec = record; g_ssClob(); }
 static void (*volatile g_clob7BDD0)();
 static volatile int g_sink7BDD0[4];
 // 0x243215 sprintf (CRT; cdecl, outside LTCG).
@@ -56,8 +84,6 @@ void C_vt_003AB5B0::Release() { ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
 void C_vt_003AB4A8::Func_ED140() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 // 0xCB470: this and seven stack args, count=EAX, colours=EDX (ret 0x1C).
-static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
-PIN_FUNC(SsSinkFast);
 bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a, const float *b,
                           const float *c, const float *d, const float *e)
 {
@@ -93,6 +119,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short *buf, int valu
     CScreen *scr = &g_ee4Screen;
     scr->Slot0();
     CallActivate(&g_ee4Screen);
+    g_ee4Screen.Activate();
     FormatBankText(buf, value, id);
     FormatTextArgs((const int *)g_sink7BDD0[0], buf, (const unsigned short *)g_sink7BDD0[1], (const int *)g_sink7BDD0[2]);
 }

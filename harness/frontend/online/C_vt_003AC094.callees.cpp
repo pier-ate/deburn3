@@ -1,0 +1,67 @@
+// Stand-ins for the callees of COnlineScreen3AC094::Func_AEE30 (0xAEE30), p365_fron.
+#include "core/textbank.h"
+#include "cg1/wstring.h"
+#include "camera/cartables.h"
+#include "frontend/fecommon.h"
+#include "frontend/fetext.h"
+#include "frontend/C_vt_003ABEE4.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+static volatile int g_ecSink[16];
+static void (*volatile g_ecClob)();
+UTF16 g_thousandSep = ',';
+UTF16 g_minusSign = '-';
+extern const int g_carTextIds[67] = { 0x611 };
+extern const int g_optionTextIds[36] = { 0x524 };
+
+// 0x63F50 FormatMoney: out=EAX, value=EDX.
+static void __fastcall EcFast(int a, int b) { g_ecSink[0] = a + b; g_ecClob(); }
+PIN_FUNC(EcFast);
+void FormatMoney(UTF16 *out, int value)
+{
+    g_ecSink[1] = (int)out;
+    EcFast(0, value);
+}
+// 0x7BDD0 FormatBankText: cdecl.
+void FormatBankText(unsigned short *out, ...)
+{
+    g_ecSink[2] = (int)out;
+    g_ecClob();
+}
+PIN_FUNC(FormatBankText);
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack.
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_ecSink[3] = (int)dst;
+    g_ecSink[4] = value;
+    g_ecSink[12] = minDigits + separator;
+    g_ecClob();
+    return (UTF16 *)g_ecSink[13];
+}
+// 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
+CgsID GetCarId(int index) { g_ecSink[5] = index; g_ecClob(); return g_ecSink[6]; }
+// 0x158A60 FindCarIndex: cdecl.
+int FindCarIndex(CgsID id) { g_ecSink[7] = (int)id + (int)(id >> 32); g_ecClob(); return g_ecSink[8]; }
+// 0x1B2E20 WStrNCpy: dst=EAX, src=ECX, size on the stack.
+UTF16 *WStrNCpy(UTF16 *dst, const UTF16 *src, int size)
+{
+    CONV_STACK(size);
+    dst[0] = 0;
+    g_ecSink[9] = (int)src + size;
+    g_ecClob();
+    return (UTF16 *)g_ecSink[11];
+}
+// 0x817D0 FormatCountText: cdecl.
+void FormatCountText(UTF16 *dst, int value) { g_ecSink[10] = (int)dst + value; g_ecClob(); }
+PIN_FUNC(FormatCountText);
+// 0x81800 FormatDistanceText: dst=ESI, metres on the stack.
+void FormatDistanceText(UTF16 *dst, float metres)
+{
+    CONV_STACK(metres);
+    g_ecClob();
+    dst[0] = (UTF16)metres;
+    dst[1] = 0;
+}

@@ -13,11 +13,12 @@ extern "C" int __cdecl _purecall() { return 0; }
 // 0x7BE00 stand-in: this on the stack, ret 4.
 static void (*volatile g_clob7BE00)();
 static volatile int g_sink7BE00;
-void C_vt_003ABEE4::Activate()
+bool C_vt_003ABEE4::Activate()
 {
     CONV_STACK_THIS();
     g_clob7BE00();
     g_sink7BE00 = m_selection;
+    return true;
 }
 
 C_vt_003AC178 g_state138;
