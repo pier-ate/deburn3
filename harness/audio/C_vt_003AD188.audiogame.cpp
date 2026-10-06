@@ -14,10 +14,10 @@ void CVehicleAudioSet::Init()
 {
     g_agFp();
     for (int i = g_agLoop; i != 0; i = g_agLoop + i) {
-        g_agSink = m_pad0[0] + i;
+        g_agSink = ((char *)this)[0] + i;
         g_agFp();
     }
-    g_agSink = m_pad0[1];
+    g_agSink = ((char *)this)[1];
 }
 
 // 0x14A490: this=EAX.

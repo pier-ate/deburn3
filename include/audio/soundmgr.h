@@ -160,7 +160,9 @@ public:
     void         *m_musicStream;        // +0x6370 its CMusicStream::m_stream (IDirectSoundStream)
     char          m_pad6374[0x63A4 - 0x6374];
     unsigned long m_musicFlags;         // +0x63A4 its CMusicStream::m_flags (0x10: stopped)
-    char          m_pad63A8[0x6B50 - 0x63A8];
+    char          m_pad63A8[0x6B38 - 0x63A8];
+    void         *m_engineBank;         // +0x6B38 bank of the engine wheel sounds (UpdateEngine 0x136610)
+    char          m_pad6B3C[0x6B50 - 0x6B3C];
     void         *m_bank;               // +0x6B50 the loaded generic bank (0x1C9C80)
     int           m_6b54;               // +0x6B54
     int           m_6b58;               // +0x6B58

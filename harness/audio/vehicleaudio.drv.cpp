@@ -34,14 +34,6 @@ void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_
 // CVehicleAudio::UpdateCommon (0x1372F0) is defined in src/audio/vehicleaudio.cpp; its callees are not.
 typedef void (CVehicleAudio::*PFN_VA_Update)(CRacer *);
 PIN_METHOD(CVehicleAudio, UpdateCommon, PFN_VA_Update);      // kept at the declared convention (address-taken in the game)
-// 0x136610: racer=EAX, this on the stack, ret 4.
-void CVehicleAudio::UpdateEngine(CRacer *racer)
-{
-    CONV_STACK_THIS();
-    g_coreSink = (int)racer;
-    g_coreFp();
-    g_coreSink = m_bc;
-}
 // 0x1CD0D0: this=ESI, seven stack arguments, ret 0x1C.
 void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, int flag)
 {
@@ -111,19 +103,16 @@ float g_layerScaleA, g_layerScaleB;
 float g_worldTime;
 void *volatile harness_escape_layers[] = {&g_slotCars, &g_layerScaleA, &g_layerScaleB, &g_worldTime};
 
-static const void *const *volatile g_coreEsc;
-// 0x13DE10: wheels=EAX, grounded=ECX, eight stack arguments, ret 0x20 (not decompiled).
-void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, int carField,
-                                CSfxVoice **voices, const CVec4 *pos, int side, int *state, int human, bool noKind)
-{
-    CONV_STACK(layers); CONV_STACK(carField); CONV_STACK(voices); CONV_STACK(pos);
-    CONV_STACK(side); CONV_STACK(state); CONV_STACK(human); CONV_STACK(noKind);
-    g_coreEsc = wheels;
-    g_coreSink = grounded;
-    g_coreFp();
-    g_coreSink = (int)layers + carField + (int)voices + (int)pos + side + (int)state + human + noKind;
-    g_coreFp();
-}
+// 0x136610 / 0x13DE10 globals: wheel-sound tuning (0x3EC074/78), sound ids (0x39BBF8), debug record (0x479DA0).
+float g_engineStepForward = 5.5f, g_engineStepRight = 5.5f;
+const CgsID g_engineSoundIds[18] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18};
+CEngineSoundDebug g_engineSoundDebug;
+float g_slipRateLo = -0.4f, g_slipRateHi = 1.0f, g_humanLayerScale = 0.5f;
+float g_wheelSlipScale[7] = {1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f, 1.0f};
+float g_layerPitchBase[2] = {1000.0f, -1000.0f};
+float g_slipPositiveScale = 0.025f, g_slipLimitHi = 20.0f, g_slipLimitLo = 20.0f;
+void *volatile harness_escape_layertune[] = {&g_slipRateLo, &g_slipRateHi, &g_humanLayerScale, g_wheelSlipScale, g_layerPitchBase, &g_slipPositiveScale, &g_slipLimitHi, &g_slipLimitLo};
+void *volatile harness_escape_dbg[] = {&g_engineSoundDebug, &g_engineStepForward, &g_engineStepRight};
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessEntry(CVehicleAudio *va, const char *name, CRacer *racer, CVehicleAudioSet *set)
 {

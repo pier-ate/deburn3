@@ -5090,3 +5090,16 @@ address,name,kind,convention,confidence,source,notes
 0x00064580,C_vt_003AC10C::OnMessage,func,thiscall ret 0x10,likely,p399_fron,load-confirm flow state at g_menuFlow+0x4D8; NONMATCHING block layout
 0x00070400,C_vt_003ABE4C::Func_70400,func,this=esi key=ecx,likely,p399_fron,screen at g_screenMgr+0x3174 handles save-confirm result keys 0x2E..0x3C
 0x0055C504,g_screenMgr.m_s3174,data,,likely,p399_fron,C_vt_003ABE4C screen (state int at +4 = 0x55C508)
+0x00479DA0,g_engineSoundDebug,data,,medium,p398_audi,0x120 bytes: freq[4] name[4][0x40] volume[4] written by UpdateEngine 0x136610
+0x003EC074,g_engineStepForward,data,,medium,p398_audi,5.5f multiplier of the racer forward vector (0x136610)
+0x003EC078,g_engineStepRight,data,,medium,p398_audi,5.5f multiplier of the racer right vector (0x136610)
+0x0039BBF8,g_engineSoundIds,data,,medium,p398_audi,CgsID per wheel kind (8 bytes each) looked up in the bank at g_soundMgr+0x6B38
+0x003EC1E0,g_slipRateLo,data,,medium,p398_audi,-0.4 UpdateLayerGroup slip rate clamp
+0x003EC1E4,g_slipRateHi,data,,medium,p398_audi,1.0
+0x003EC1E8,g_humanLayerScale,data,,medium,p398_audi,0.5 volume scale for human cars
+0x003EC1EC,g_wheelSlipScale,data,,medium,p398_audi,1.0 x7 indexed by wheel +0x78
+0x003EC210,g_layerPitchBase,data,,medium,p398_audi,1000.0 / -1000.0 by side
+0x003EC218,g_slipPositiveScale,data,,medium,p398_audi,0.025
+0x003EC21C,g_slipLimitHi,data,,medium,p398_audi,20.0
+0x003EC220,g_slipLimitLo,data,,medium,p398_audi,20.0
+0x00411E48,g_soundMgr_engineBank,data,,low,p398_audi,CSoundMgr::m_engineBank (g_soundMgr+0x6B38)

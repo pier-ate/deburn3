@@ -80,8 +80,16 @@ struct CEngineLayers
 
     CSound        *m_sounds[3];         // +0x00 sounds of the generic bank (0x1C99D0)
     CSfxVoice     *m_voices[6];         // +0x0C
-    int            m_state[10];         // +0x24 cleared by Load
-    char           m_pad4C[0x58 - 0x4C];
+    union {
+        int        m_state[10];         // +0x24 cleared by Load
+        struct {
+            float  m_slip[4];           // +0x24 smoothed wheel slip of the two wheel-pair groups (UpdateLayerGroup)
+            int    m_row[6];            // +0x34
+        };
+    };
+    char           m_pad4C[4];
+    int            m_randA;             // +0x50 additive generator picking the sample start (UpdateLayerGroup)
+    int            m_randB;             // +0x54
     void          *m_bank;              // +0x58 generic sound bank (0x1C9C80)
     char           m_pad5C[4];
 };
@@ -112,8 +120,17 @@ extern float g_layerScaleB;                     // 0x003EC20C (3.0)
 struct CVec4;
 // 0x0013DE10 (wheels=EAX, grounded=ECX, eight stack arguments, ret 0x20; not decompiled): updates the
 // voices of one wheel pair (layers=a1 ... a3 = first voice of the group, a6 = its two state words).
-void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, int carField,
-                                CSfxVoice **voices, const CVec4 *pos, int side, int *state, int human, bool noKind);
+void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngineLayers *layers, float carField,
+                                CSfxVoice **voices, const CVec4 *pos, unsigned char side, float *state, bool human, bool noKind);
+// Tuning floats of UpdateLayerGroup (.data 0x003EC1E0-0x003EC220).
+extern float g_slipRateLo;                      // 0x003EC1E0 (-0.4) lowest slip change per frame
+extern float g_slipRateHi;                      // 0x003EC1E4 (1.0)
+extern float g_humanLayerScale;                 // 0x003EC1E8 (0.5) volume scale on a human car
+extern float g_wheelSlipScale[7];               // 0x003EC1EC (1.0 each, indexed by the wheel's +0x78 surface)
+extern float g_layerPitchBase[2];               // 0x003EC210 (1000.0 for side 1, -1000.0 for side 0)
+extern float g_slipPositiveScale;               // 0x003EC218 (0.025)
+extern float g_slipLimitHi;                     // 0x003EC21C (20.0)
+extern float g_slipLimitLo;                     // 0x003EC220 (20.0)
 extern bool g_surroundTuned;                    // 0x004A1DC4
 extern float g_vehicleTuned479EC0;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
 extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use     // 0x003EC108
@@ -175,7 +192,7 @@ public:
     CEngineDecel       m_decel;                     // +0x14C
     CVoice            *m_voices[4];                 // +0x164
     int                m_ids[4];                    // +0x174
-    char               pad184[0x18C - 0x184];
+    float              m_smooth[2];                 // +0x184 smoothed slip of the first two wheels (UpdateEngine)
     CSound            *m_sound18C;                  // +0x18C
     CVoice            *m_voice190;                  // +0x190
     int                m_id194;                     // +0x194
@@ -273,10 +290,36 @@ public:
 };
 typedef char CheckSize_CVehicleSoundSlot[sizeof(CVehicleSoundSlot) == 0xD0 ? 1 : -1];
 
+// Per-surface response curves of UpdateEngine (10 rows each; 0x40E130 and 0x40E220).
+struct CEngineSurfaceCurves
+{
+    float m_lo[10];                     // speed at which the curve starts
+    float m_hi[10];                     // speed at which it ends
+    float m_volLo[10];
+    float m_volHi[10];
+    float m_pitchLo[10];
+    float m_pitchHi[10];
+};
+typedef char CheckSize_CEngineSurfaceCurves[sizeof(CEngineSurfaceCurves) == 0xF0 ? 1 : -1];
+
+// Debug record of the four engine-sound voices of UpdateEngine (0x479DA0, 0x120 bytes).
+struct CEngineSoundDebug
+{
+    float m_freq[4];                    // +0x00
+    char  m_name[4][0x40];              // +0x10 "[sound name]"
+    float m_volume[4];                  // +0x110
+};
+extern CEngineSoundDebug g_engineSoundDebug;    // 0x00479DA0
+extern float g_engineStepForward;               // 0x003EC074 (5.5)
+extern float g_engineStepRight;                 // 0x003EC078 (5.5)
+extern const CgsID g_engineSoundIds[];          // 0x0039BBF8 (8 bytes each, indexed by wheel kind)
+
 // Sub-object at manager+0x10 (out-of-line constructor 0x134FE0).
 struct CVehicleAudioSet
 {
-    char            m_pad0[0x210];
+    CEngineSurfaceCurves m_curves[2];               // +0x000 (0x40E130, 0x40E220): wheels 0/1 and 2/3 of UpdateEngine
+    char            m_pad1E0[8];
+    signed char     m_row[0x28];                    // +0x1E8 (0x40E318) surface row per wheel kind
     CVehicleAudio   m_player[2];                    // +0x210, stride 0x1A0
     CVehicleAudioAI m_ai[5];                        // +0x550, stride 0x168
     char            m_pad1[0xC60 - 0xC58];
