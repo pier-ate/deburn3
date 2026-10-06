@@ -47,6 +47,14 @@ CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 // 0x40AE0 (ret 4).
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_escape = m; g_fp(); }
 CVec4 g_camUp;
+// 0x11B10 GetQuat plain copy (stand-in): matrix=EAX, quat=ECX.
+void GetQuatPlain(const CMatrix *m, CVec4 *q)
+{
+    q->x = m->row[0].x;
+    g_escape = (void *)m;
+    g_fp();
+    q->v = _mm_setzero_ps();
+}
 
 CMatrix g_m[4];
 CVec4   g_v[4];
@@ -63,12 +71,17 @@ static __declspec(noinline) void CallBegin(C_vt_003A9514 *p, CCamOut *out)
     g_cam.Begin(out);   // direct: alignment mode propagates from this aligned caller (p unused)
 }
 
+static __declspec(noinline) void CallCopies(int a, int b)
+{
+    g_m[0] = g_m[a] * g_m[1];
+    g_m[a].GetQuat(g_v[b]);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b, CCamOut *out)
 {
     g_cam.Init(a, b);                    // 0x1676DF: this=EAX, a=ECX, arg pushed
     C_vt_003A9514::Retarget(a, out, &g_cam);              // 0x15C17F
     CallBegin(&g_cam, out);
     // Other callers of the out-of-line header copies (core/vec4 driver): GetQuat matrix=EAX, quat=ECX.
-    g_m[0] = g_m[a] * g_m[1];
-    g_m[a].GetQuat(g_v[b]);
+    CallCopies(a, b);
 }

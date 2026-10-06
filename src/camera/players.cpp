@@ -58,6 +58,9 @@ __declspec(noinline) void C_vt_003A9514::Setup(CCamOut *out)
     m_54 = yaw * 57.29578f;
 }
 
+// The game's plain copy of CMatrix::GetQuat (0x11B10: matrix=EAX, quat=ECX); the header inline is the expanded twin (esc40 R6e).
+void GetQuatPlain(const CMatrix *m, CVec4 *q);
+
 // FUNCTION: 0x0015bef0 (NONMATCHING the game's this arrives directly in ESI with slot=EAX, out=ECX (no ret N) because its GetQuat copy takes matrix=EAX, quat=ECX; the harness's out-of-line GetQuat takes this in ESI, which pushes ours to a stack slot param and copies; tried: member vs static, parameter orders, CopyMatrix helper vs macro, extra driver callers of operator*/GetQuat)
 void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
 {
@@ -69,7 +72,8 @@ void C_vt_003A9514::Retarget(int slot, CCamOut *out, C_vt_003A9514 *cam)
     CopyMatrix(m, m * *(const CMatrix *)((char *)g_slotCars[cam->m_6c].car + 0x70));
     CopyMatrix(m, m * **(const CMatrix **)((char *)to + 0x204));
     cam->m_6c = cam->m_68;
-    qp->FromMatrix(m);
+    GetQuatPlain(&m, &qp->rot);
+    qp->pos.v = m.row[3].v;
 }
 
 // FUNCTION: 0x0015bff0

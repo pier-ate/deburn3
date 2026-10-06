@@ -281,16 +281,16 @@ flagged:
 #undef OWN
 #pragma inline_depth()
 
-// FUNCTION: 0x00169bd0 (NONMATCHING this arrives in EBX, pick in ESI after the loop and the racer loop's induction pointer is based on the slot byte (eax=&r->m_slot, pick = lea) instead of the racer, counter in EDX not EBX; tried: g_raceState.numLocal reloaded loop bound, pointer walk vs index, flag-test-first, slot local, value local, do-while; permuter candidate)
+// FUNCTION: 0x00169bd0 (NONMATCHING pilotB: slot local read before the owner test, owner/best/flag test order and pick declared before m_target now give the game loop (this=EDI, racer induction); only left: the game schedules the min-aggression movss after push esi/xor esi (ours hoists it above sub esp) and a lea ecx,[ecx] pad; old note: this arrives in EBX, pick in ESI after the loop and the racer loop's induction pointer is based on the slot byte (eax=&r->m_slot, pick = lea) instead of the racer, counter in EDX not EBX; tried: g_raceState.numLocal reloaded loop bound, pointer walk vs index, flag-test-first, slot local, value local, do-while; permuter candidate)
 // Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
 // the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
 bool AIBehaviour_PickTarget(CAIBehaviour *b)
 {
-    b->m_target = 0;
+    CRacer *pick = 0;
+    b->m_target = pick;
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     if (g_aiTuning.m_minAggressionAttacking > o->m_23e0)
         return false;
-    CRacer *pick = 0;
     if (g_raceState.numLocal == 1) {
         pick = &g_raceState.racerPool[0];
     } else {
@@ -298,9 +298,10 @@ bool AIBehaviour_PickTarget(CAIBehaviour *b)
         CRacer *r = g_raceState.racerPool;
         for (int i = 0; i < g_raceState.numLocal; i++, r++) {
             CAIRacerView *rv = (CAIRacerView *)r;
-            if (r != (CRacer *)b->m_owner && !rv->m_18fa
-                && Abs(((CAIRacerView *)b->m_owner)->m_18a4[rv->m_slot]) <= best) {
-                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[rv->m_slot]);
+            int slot = rv->m_slot;
+            CAIRacerView *ow = (CAIRacerView *)b->m_owner;
+            if (r != (CRacer *)ow && Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]) <= best && !rv->m_18fa) {
+                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]);
                 pick = r;
             }
         }
