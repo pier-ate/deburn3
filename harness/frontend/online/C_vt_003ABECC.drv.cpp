@@ -44,8 +44,9 @@ static CVec2 *volatile g_eccAl;
 static void (*volatile g_eccClob)();
 static volatile int g_eccSink[8];
 static volatile int g_eccSh;
-void COnlineScreen3ABECC::Func_99E20() { ECC_FRAME(); g_eccSink[1] = m_mode; g_eccClob(); g_eccSink[2] = 1; }
-void COnlineScreen3ABECC::Func_9A0D0() { ECC_FRAME(); g_eccSink[3] = m_mode; g_eccClob(); g_eccSink[4] = 2; }
+// 0x1582D0 GetEventTrack: cdecl, id on the stack, returns EDX:EAX.
+static volatile CgsID g_eccTrack;
+CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack; }
 void COnlineScreen3ABECC::Func_9A3A0() { ECC_FRAME(); g_eccSink[5] = m_mode; g_eccClob(); g_eccSink[6] = 3; }
 void COnlineScreen3ABECC::Func_9A8D0() { ECC_FRAME(); g_eccSink[7] = m_mode; g_eccClob(); g_eccSink[0] = 4; }
 void COnlineScreen3ABECC::Slot1() {}

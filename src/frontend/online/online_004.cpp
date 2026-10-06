@@ -285,6 +285,98 @@ void COnlineScreen3ABDF4::UpdateMenu()
     }
 }
 
+// FUNCTION: 0x000a7410 ?Func_A7410@COnlineScreen3ABDF4@@QAEXXZ
+// State 1 (the page list is shown, first view): navigation of the 0xF40 widget by the pads and the menu
+// buttons; back (any pad's sixth repeat) restores the saved state; the sixteenth button leaves the screen.
+void COnlineScreen3ABDF4::Func_A7410()
+{
+    CONV_STACK_THIS();
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p && p->menu.rep[6].pressed) {
+            RestoreState();
+            return;
+        }
+    }
+    if (g_race.input.MenuLeft(0)) {
+        w.Func_CE080();
+    playBack:
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (g_race.input.MenuRight(0)) {
+        w.Func_CE140();
+        goto playBack;
+    }
+    if (g_race.input.MenuUp(0)) {
+        w.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuDown(0)) {
+        w.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (g_race.input.MenuAccept(0)) {
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed12(0)) {
+        w.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (g_race.input.MenuPressed13(0)) {
+        w.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[14].pressed != 0;
+        if (pressed) {
+            w.SelectPage3();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+    }
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool pressed = false;
+        if (p)
+            pressed = p->menu.rep[15].pressed != 0;
+        if (pressed) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage4();
+            return;
+        }
+    }
+    if (g_race.input.MenuPressed10(0)) {
+        bool started = g_sfx.m_started;
+        float timer = g_fe_557838;
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = timer;
+        g_feScreenPhase = 3;
+        if (!started) {                     // PlayFeStartSound
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+    }
+}
+
 // FUNCTION: 0x000a7d50 ?Func_A7D50@COnlineScreen3ABDF4@@
 // The text entry was confirmed. State 1: the typed line goes out as a lobby chat message (an empty
 // line restores the previous state). State 5: it is sent as a buddy message to the picked name and

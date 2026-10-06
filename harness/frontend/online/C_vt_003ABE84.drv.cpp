@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/online/C_vt_003ABE84.cpp.
 #include "frontend/online/screens_C_vt_003ABE84.h"
+#define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #define ONL_ALIGNED_CALLEE
@@ -10,6 +11,27 @@
 #include "core/textbank.h"
 #include "common/xmmparam.h"
 #include "common/align.h"
+#include "assets/idlist.h"
+#include "assets/events.h"
+CIdList g_trackList;
+extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+void *volatile g_escapeBE84b[] = { &g_trackList, (void *)g_optionTextIds };
+// 0x158640 FindTrackIndex: cdecl, id on the stack.
+int FindTrackIndex(CgsID id) { g_onlSink[12] = (int)id; g_onlClob(); return g_onlSink[13]; }
+// 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
+void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+{
+    char *p = (char *)this;
+    g_onlSink[3] = on;
+    g_onlClob();
+    g_onlSink[4] = p[1] + p[2];
+    g_onlClob();
+    g_onlSink[5] = p[3] + item;
+    g_onlClob();
+    g_onlSink[6] = p[4] + item;
+    CVec2 v(1.0f, 2.0f);
+    g_onlAlignedPtr = &v;
+}
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
@@ -57,8 +79,6 @@ void COnlineScreen3ABE84::Func_B2860()
     for (int i = 0; i < 4; i++) { g_onlClob(); g_onlSink[0] += p[i]; }
     g_onlSink[1] = p[5];
 }
-// 0xB2B90: this on the stack, ret 4.
-void COnlineScreen3ABE84::Func_B2B90() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[2] = m_650; g_onlClob(); }
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

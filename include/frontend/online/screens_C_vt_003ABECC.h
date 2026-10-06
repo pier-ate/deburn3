@@ -10,6 +10,8 @@ extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];    // 0x0039FEA8 ca
 extern bool      g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];    // 0x0044CFC8 (bytes)
 extern const int g_categoryTextIds[];                           // 0x0039376C (0x3BF, 0x3BE, 0x15E...)
 
+struct COptionPair { int a, b; };
+
 // The screen's output block (+0x0F0): packed selection bytes (bytes 3 of m_18, 1 and 3 of m_1c).
 struct COptionSink
 {
@@ -20,10 +22,12 @@ struct COptionSink
     union { unsigned m_18; unsigned char b18[4]; };
     union { unsigned m_1c; unsigned char b1c[4]; };
     int  m_20;
+    COptionPair m_24;
     void SetPair(int a, int b) { m_20 = b; m_0c = a; }
     void OrHi(int v) { b1c[3] = 0; m_1c |= v << 24; }
     void OrMid(int v) { b1c[1] = 0; m_1c |= v << 8; }
     void OrLang(unsigned char v) { b18[3] = 0; m_18 |= v << 24; }
+    void OrMid18(int v) { b18[1] = 0; m_18 |= v << 8; }
 };
 
 class COnlineScreen3ABECC : public CScreen
@@ -59,7 +63,9 @@ public:
     int  m_6ec;                         // index into m_pairs
     int  m_6f0;
     int  m_6f4;                         // index into m_optionIds
-    char m_pad6f8[0x701 - 0x6f8];
+    int  m_6f8;                         // index into m_optionIds
+    int  m_6fc;
+    char m_pad700;
     bool m_701;
     bool m_702;
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }

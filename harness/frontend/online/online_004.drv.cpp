@@ -76,7 +76,6 @@ void *volatile g_onlEscape4[] = { &g_fe_554954 };
 // 0xA71E0, 0xA7A00, 0xA8F80: this=EAX, calls out.
 void COnlineScreen3ABDF4::Func_A7A00() { ONL_ALIGNED_FRAME(); g_onlSink[5] = m_state; g_onlClob(); }
 // 0xA7410: this on the stack (ret 4).
-void COnlineScreen3ABDF4::Func_A7410() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[7] = m_state; g_onlClob(); }
 // 0xA76D0: this=EBX (kept), calls out.
 void COnlineScreen3ABDF4::Func_A76D0()
 {
