@@ -2138,17 +2138,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     g_soundMgr.m_player.Play(&params);
 }
 
-// NONMATCHING 0x14FC80 / 0x14FE60 (kept out of the build with #if 0: defining them makes LTCG pick pos=stack/ECX
-// for them, which regresses the matching caller 0x14FC30 against its stand-ins in harness/audio/audio_015.callees.cpp).
-// esc39: with the out-of-line ctor as CgsSoundParams (a plain function) enabling them no longer costs 0x14FC30,
-// but the driver does not reach them yet (the harness resolves their names to other code).
-// Differences: the game stores the x87 pitch to a stack slot before the out-of-line CSoundParams ctor and reloads
-// params.m_sound from its slot after the Jitter call (ours forwards it in EDI, which pushes pos off EBX);
-// the game's replay/cone block is one if/else with the m_priority store + Play call shared. Tried: helper ctor,
-// direct inline ctor, natural local with /d2:-inlT50 and 30, shared-tail restructure, ClampF.
-#if 0
-
-// DISABLED-FUNCTION: 0x0014fc80
+// FUNCTION: 0x0014fc80 (NONMATCHING esc43: re-enabled; convention this=EAX, pos=EBX now as in the game, so the matching caller 0x14FC30 keeps its MATCH: the cone flag is scoped inside the replay block (declared outside, it lived across the IsShowingReplay call in BL and pushed pos off EBX into EDI); left: the game stores the x87 pitch to a stack slot before the out-of-line ctor and reloads params.m_sound after Jitter (the 0x14ECB0/0x14EEA0 problem); tried: helper ctor, direct inline ctor, /d2:-inlT50 and 30, ClampF)
 // Like Func_14ECB0 for the cue whose time window is at +0x610: fades its volume and pitch across the window
 // and starts the one-shot sound (this=EAX, pos=EBX, t=XMM0).
 void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
@@ -2168,23 +2158,24 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
     static const CgsID kSoundId = 0x5950A10FD86F3640ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
-    bool inCone = false;
     if (g_race.IsShowingReplay()) {
+        bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
         }
+        if (inCone) {
+            params.m_maxDistance = 120.0f;
+            params.m_volume = params.m_volume * 0.85f;
+            goto play;
+        }
     }
-    if (inCone) {
-        params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
-    } else {
-        params.m_maxDistance = 40.0f;
-    }
+    params.m_maxDistance = 40.0f;
+play:
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
 }
 
-// DISABLED-FUNCTION: 0x0014fe60
+// FUNCTION: 0x0014fe60 (NONMATCHING esc43: re-enabled; convention this=EAX, pos=EBX now as in the game, so the matching caller 0x14FC30 keeps its MATCH: the cone flag is scoped inside the replay block (declared outside, it lived across the IsShowingReplay call in BL and pushed pos off EBX into EDI); left: the game stores the x87 pitch to a stack slot before the out-of-line ctor and reloads params.m_sound after Jitter (the 0x14ECB0/0x14EEA0/0x14FC80 problem); tried: helper ctor, direct inline ctor, /d2:-inlT50 and 30, ClampF)
 // Like Func_14ECB0 for the cue whose time window is at +0x628: fades its volume and pitch across the window
 // and starts the one-shot sound (this=EAX, pos=EBX, t=XMM0).
 void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
@@ -2204,22 +2195,22 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
     static const CgsID kSoundId = 0x5950A10FD8964640ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
     params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
-    bool inCone = false;
     if (g_race.IsShowingReplay()) {
+        bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
         }
+        if (inCone) {
+            params.m_maxDistance = 120.0f;
+            params.m_volume = params.m_volume * 0.85f;
+            goto play;
+        }
     }
-    if (inCone) {
-        params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
-    } else {
-        params.m_maxDistance = 40.0f;
-    }
+    params.m_maxDistance = 40.0f;
+play:
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
 }
-#endif
 
 extern unsigned g_audio3EC404;          // 0x003EC404 (12: one in this many alarm picks starts the loop)
 extern float g_audio3EC408;             // 0x003EC408 (volume of the alarm loop)

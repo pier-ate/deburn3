@@ -271,6 +271,8 @@ public:
     void Func_D1830(bool flag, int index, float x);
     // 0xD1930 (this=EAX, t on the stack, ret 4): positions the selection bar (slide factor t).
     void Func_D1930(float t);
+    // 0xD19F0 (this on the stack, sel=EAX, ret 4): fills the item table for the box mode; returns the item count.
+    unsigned short Func_D19F0(unsigned sel);
     // 0xD1E10 (this=EDI, text=ECX, hidden CVec2 return slot and n on the stack, ret 8; p343_fe, placeholder name):
     // sets up the box text sprite for the current mode and returns the (x, y) below the n-th row.
     CVec2 Func_D1E10(const unsigned short *text, int n);

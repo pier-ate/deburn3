@@ -2612,17 +2612,22 @@ void CPartEffects::Func_12FEE0(CCarDef *def_, CCarDamage *damage_)
     }
 }
 
-// FUNCTION: 0x001318f0 (NONMATCHING not enabled: with this caller compiled, PartProbeExtents (0x131780, MATCH on its own) gets `out` on the stack instead of EBX and the 0x128680 callee takes its `out` on the stack (known NONMATCHING); the body itself agrees up to those two call set-ups and the zero-register choice (game uses eax=0, ours ebx=0); tried: CONV_STACK pins, volatile def_, static vs local CMatrix slots, aligned CallBind driver helper, dropping the driver's CallExtents; enable with -DPARTFX_BIND_1318F0)
-#ifdef PARTFX_BIND_1318F0
+// The part matrices come back through a plain 4-byte-aligned slot (RwMatrix layout, not the forced-alignment CMatrix)
+// and the anchor row is copied in an inline helper: a forced-alignment object in this function's own body would
+// re-home the EBX `out` parameter of PartProbeExtents (0x131780) and ModelPartMatrix (0x128680) to the stack (esc43).
+struct SPartMatrixSlot { float m[4][4]; };
+static inline void CopyAnchorRow(CVec4 *dst, const CMatrix *m) { *dst = m->row[3]; }
+
+// FUNCTION: 0x001318f0 (NONMATCHING esc43: enabled; PartProbeExtents 0x131780 keeps EBX `out` and its MATCH, zero now in EAX as in the game; left: ModelPartMatrix 0x128680 still takes `out` on the stack (its own open problem: probably another caller of it in this harness holds a forced-alignment object, ltcg-conventions.md R11 / esc15) and the call set-up scheduling that follows from it)
 // Binds the effects object to a car definition: fits the part box extents from the model's mesh, takes the
 // two anchor rows from part matrices 2 and 3, then resets everything (0x12FEE0).
-bool SCarPartFx::Func_1318F0(SCarDefinition *volatile def_, SCarDamage *damage_)
+bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
 {
-    CMatrix m2, m3;
+    SPartMatrixSlot m2, m3;
     CONV_STACK(def_); CONV_STACK(damage_);
-    damage = 0;
-    m_044 = 0;
     model = 0;
+    m_044 = 0;
+    damage = 0;
     hits[0].dirTime.w = 0.0f;
     hits[1].dirTime.w = 0.0f;
     hits[2].dirTime.w = 0.0f;
@@ -2632,12 +2637,11 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *volatile def_, SCarDamage *damage_)
     def = def_;
     model = def_->model;
     PartProbeExtents(m_028, (CPartProbe *)this, (const SPartMesh *)((char *)def_->model + 0x1060));
-    m_050 = ((CPartFx *)this)->ModelPartMatrix(&m2, 2)->row[3];
-    m_060 = ((CPartFx *)this)->ModelPartMatrix(&m3, 3)->row[3];
+    CopyAnchorRow(&m_050, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m2, 2));
+    CopyAnchorRow(&m_060, ((CPartFx *)this)->ModelPartMatrix((CMatrix *)&m3, 3));
     def = 0;
     model = 0;
     m_047 = 0;
     ((CPartEffects *)this)->Func_12FEE0((CCarDef *)def_, (CCarDamage *)damage_);
     return true;
 }
-#endif

@@ -12,6 +12,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB4E0.h"
 #include "frontend/C_vt_003AB4E8.h"
+#define HARNESS_STANDIN_BD180
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 
 float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by C_vt_003AB4E0 (p192_fe)
@@ -100,7 +101,7 @@ bool C_vt_003AB4C0::Func_C9F50()
     return true;
 }
 // 0xBD180: this=EBX, a=EAX, three stack args (ret 0xC).
-void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
+bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
 {
     ALIGN_NEED();
     CONV_STACK(sel);
@@ -116,7 +117,21 @@ void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
     g_sink[15] = x + y;
     g_sink[16] = (int)this;
     g_sink[17] = (int)this + x;
+    return true;
 }
+float g_fe_570064;
+CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930, g_fe_4A3210;
+int g_feTextureId;
+CFeHeapLayer *g_feHeapLayers;
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
+CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+{
+    CONV_STACK(parent);
+    g_sink[20] = layer + parent;
+    g_clob();
+    return (CFeSpriteDef *)g_sink[21];
+}
+void *volatile g_escapeBD180[] = { &g_feTextureId, &g_feHeapLayers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {

@@ -24,21 +24,7 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
     EdxSink(m_randB, pos);
     g_fp();
 }
-// this=EAX, pos=EBX, t=XMM0 (stand-ins while src/audio/audio_015.cpp keeps 0x14FC80/0x14FE60 under #if 0).
-void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
-{
-    g_csf = t * 2.0f;
-    g_cs5 = m_randA;
-    for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_cs5 += i + j; }
-    g_csf = pos->x + pos->y;
-}
-void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
-{
-    g_csf = t * 3.0f;
-    g_cs6 = m_randB;
-    for (int i = 0; i < g_cs1; i++) for (int j = 0; j < g_cs2; j++) { g_fp(); g_cs6 += i + j; }
-    g_csf = pos->x + pos->y;
-}
+// 0x14FC80/0x14FE60 are defined in src/audio/audio_015.cpp (esc43).
 // ---- r1_audio: the crash streams, the voice pool, RenderWare audio, the clock and the race state.
 #include "audio/soundmgr.h"
 #include "game/racers.h"

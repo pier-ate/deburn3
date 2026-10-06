@@ -1383,3 +1383,40 @@ decides.
   worse), g_fe_406EC0/C4 (AB518 0xC3370 worse), g_audioBufA (gameobj 0x16D00 worse).
 - 0x2EF90 literals: 0.0399438f/0.960056f/0.183571f were not the .rdata values (0x3D239C13, 0x3F75C63F,
   0x3E3BFA08); 9-digit literals now. 0x313E0's -0.429043 is `L * -c1` folded and already right.
+
+## esc43: re-enabling disabled bodies without losing a neighbour's MATCH (2026-10)
+
+Bodies kept under `#if 0` / `-D` guards because defining them regressed a matching caller or callee. Three causes
+found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in any TU touched).
+
+1. **A flag that lives across an unrelated call steals a callee-saved register, and with it the callee's
+   convention.** 0x14FC80 / 0x14FE60 (audio_015) declared `bool inCone = false;` before `if (g_race.IsShowingReplay())`;
+   it lived across that call in BL, so LTCG homed `pos` in EDI and gave the functions this=ECX, pos=EAX. The caller
+   0x14FC30 then set up its tail calls differently and lost its MATCH. With the flag declared inside the replay block
+   (and the shared `m_priority = 3; Play` tail reached by `goto play` from the cone arm, the 0x14ECB0 shape), the
+   bodies get this=EAX, pos=EBX as in the game and 0x14FC30 keeps its MATCH (audio_015 19/44 -> 19/46). The game's
+   flag is in AL, merged with Func_1518F0's return value. Rule: when a callee's convention comes out wrong only
+   because a param's home register changed, look for a local whose live range crosses a call the game's version
+   doesn't cross (bools initialised early are the usual one) and narrow its scope.
+2. **A forced-alignment object in the caller's own body re-homes the EBX parameters of its callees (esc15's open
+   condition, partly answered).** Enabling 0x1318F0 (physics_002) moved PartProbeExtents 0x131780's EBX `out` to
+   the stack (`push ebx; mov ebx,[ebp+8]`) and lost its MATCH. 0x1318F0 held two `CMatrix` locals (forced 16
+   alignment), copied `m_050 = ModelPartMatrix(&m2, 2)->row[3]` (a CVec4 copy) in its own body, and the driver
+   helper had a CVec4 local + ALIGN_PROVIDER. Any one of the three re-homed EBX. With all three removed (a plain
+   4-byte-aligned 64-byte matrix slot `SPartMatrixSlot` (the RwMatrix layout), the row copy in a `static inline
+   CopyAnchorRow`, and a plain driver helper), 0x1318F0 still realigns (`and esp,-16`: it is a provider for its
+   realigning callees, R7b), its zero register moves to EAX as in the game, and 0x131780 keeps EBX direct and its
+   MATCH (physics_002 13/51 -> 13/52; 0x1318F0 score 48 -> 39). This is R11's pre-pass applied to EBX: a forced-
+   alignment object that lives only in an inline helper calling nothing doesn't count. Not explained by it: 0x10E690
+   holds a CVec4 passed by address to the out-of-line Dot 0x13C60 and still calls 0x10EC10 with `this` in EBX
+   directly; so "forced-alignment object in the body" is sufficient in our harness but the game has exceptions.
+   Same class, not yet retried: 0x10E690 -> 0x10EC10 (crashprops), 0x171A10 -> TargetSpeedA/B (ai_016),
+   0x111CD0 -> 0x112170 (surfaces), 0x12BEB0 (physics_002), 0x128680's EBX `out` (its other callers).
+3. **A callee that touches no memory lets the caller move its stores above the call.** 0x1BCA20
+   LobbyTranslateError's real body (a compare tree returning constants: a harness MATCH) makes LTCG schedule
+   LobbyGameCallback 0x1BAF10's `client->m_failed/m_busy` stores before the call (client kept in EDX, zero moves to
+   EBX); the game stores them after it, keeping zero in EDX across the call. Stand-ins reading a volatile global
+   (`g_errBase >> code`, `g_errBase + code`) reproduce the game; pure stand-ins that get inlined, and a compare
+   against a volatile, do not (the last for an unknown reason). So the game's LTCG did not treat 0x1BCA20 as
+   memory-free; the cause is not found and the body stays disabled. Lesson: R6's "memory side effects are part of a
+   stand-in's interface" applies in reverse too: a real body can be *more* transparent than the original was.

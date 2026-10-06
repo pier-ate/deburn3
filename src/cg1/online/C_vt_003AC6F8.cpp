@@ -2050,7 +2050,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 }
 
 #if 0
-// DISABLED-FUNCTION: 0x001bca20 (harness MATCH, but its real body makes the matching LobbyGameCallback 0x1BAF10 differ: c2 then treats it as clobbering EDX)
+// DISABLED-FUNCTION: 0x001bca20 (harness MATCH, but its real body makes the matching LobbyGameCallback 0x1BAF10 differ. esc43: not a clobber problem: the real body touches no memory, so LTCG moves 0x1BAF10's m_failed/m_busy stores above the call (client in EDX, zero in EBX); the game keeps them after the call (zero in EDX across it), so the game's LTCG did not see 0x1BCA20 as memory-free (cause unknown; a stand-in reading a volatile reproduces it; tried: caller store order))
 int LobbyTranslateError(int code)
 {
     int status = 0;
