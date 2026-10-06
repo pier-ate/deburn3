@@ -16,6 +16,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"
+#include "frontend/fesprite.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -100,6 +101,107 @@ int __cdecl CompareGameEntries(const void *pa, const void *pb)
     if (a->maxPlayers < b->maxPlayers)
         return 1;
     return _stricmp(a->name, b->name);
+}
+
+extern CVec4 g_fe_557740;                       // 0x00557740 (the second cell colour of the table's rows)
+extern CFont *g_fontSmall;                      // 0x004D6188
+extern int g_46469C;                            // 0x0046469C (declared in hud/awardswidget.h)
+struct SOnlineColumn { float a, b; bool flag; };   // 0xC bytes: the column geometry records at +0x1598 / +0x1610
+
+// FUNCTION: 0x000aad00 ?OnlineInitTable@@YAXPAVCOnlineScreen3ABE74@@@Z (NONMATCHING convention (this=EAX, plain ret), frame 0x34, stores and branch structure written from the disassembly; differs: the game loads 238/-1/24/11 into XMM1/0/3/2 up front and keeps the 8-entry column loop rolled (ours unrolls it, int counter), loop k lives in EDX with the constant 0 in EBX (ours ESI and a [esp+0x18] spill), the k==4 tail tests EDX not a spill; tried: 1 build only (budget); permuter candidate)
+// Sets up the table's column geometry and its 10 x 5 grid of labels and cells (this=EAX): row 0 is the
+// caption row (text ids from g_onlineRowTexts), the other rows get the item colour, a pointer into the
+// row's text slots and the draw callbacks.
+void OnlineInitTable(COnlineScreen3ABE74 *s)
+{
+    char *p = (char *)s;
+#define OF(off) (*(float *)(p + (off)))
+#define OP(off) (*(void **)(p + (off)))
+    OF(0x1620) = 238.0f;
+    OP(0x1590) = p + 0x164C;
+    OF(0x1628) = 10.0f;
+    CVec2 neg(-1.0f, -1.0f);
+    OF(0x162C) = 105.0f;
+    OP(0x1594) = OP(0x1570);
+    *(CVec2 *)(p + 0x1578) = neg;
+    OF(0x1610) = 7.0f;
+    OF(0x1638) = 78.0f;
+    OF(0x1644) = 70.0f;
+    OF(0x1598) = 5.0f;
+    OP(0x1588) = p + 0x1598;
+    OP(0x158C) = p + 0x1610;
+    OF(0x161C) = 5.0f;
+    OF(0x1634) = 5.0f;
+    OF(0x1640) = 5.0f;
+    *(int *)(p + 0x1580) = 10;
+    *(int *)(p + 0x1584) = 5;
+    OF(0x1614) = 11.0f;
+    p[0x1618] = 0;
+    p[0x1624] = 0;
+    p[0x1630] = 0;
+    p[0x163C] = 0;
+    p[0x1648] = 0;
+    OF(0x159C) = 24.0f;
+    p[0x15A0] = 0;
+    OF(0x15A4) = 0.0f;
+    OF(0x15A8) = 24.0f;
+    p[0x15AC] = 0;
+    for (int n = 0; n < 8; n++) {
+        SOnlineColumn *c = (SOnlineColumn *)(p + 0x15B0) + n;
+        c->a = 5.0f;
+        c->b = 24.0f;
+        c->flag = false;
+    }
+    for (int j = 0; j < 10; j++) {
+        for (int k = 0; k < 5; k++) {
+            int r = j * 5 + k;
+            if (k == 0) {
+                if (j > 0) {
+                    char *row = p + j * 64;
+                    *(CVec2 *)(row + 0x12B0) = CVec2(11.0f, 14.0f);
+                    *(CVec4 *)(row + 0x12A0) = *(CVec4 *)&g_feFade;
+                    *(int *)(row + 0x12D0) = g_46469C;
+                    *(CVec4 *)(row + 0x12C0) = g_fe_557740;
+                    *(CVec2 *)(row + 0x12B8) = CVec2(0.5f, 0.5f);
+                    s->Cell(r).data = row + 0x12A0;
+                }
+                s->Cell(r).draw = 0;
+                s->Cell(r).drawText = 0;
+                continue;
+            }
+            if (j == 0) {
+                *(CVec4 *)s->Label(r).colour = g_feTextColour;
+                s->Label(r).text = g_textBank->strings[g_onlineRowTexts[11 + k]];
+                s->Cell(r).draw = FeDrawCell;
+                s->Cell(r).drawText = FeDrawCellText;
+            } else {
+                *(CVec4 *)s->Label(r).colour = *(CVec4 *)&g_feFade;
+                if (k == 1) {
+                    s->Label(r).text = *(const unsigned short **)(p + 0x1548 + j * 4);
+                    s->Cell(r).draw = FeDrawCell;
+                    s->Cell(r).drawText = FeDrawCellText;
+                } else if (k == 4) {
+                    s->Label(r).text = *(const unsigned short **)(p + 0x1520 + j * 4);
+                    s->Cell(r).draw = FeDrawCell;
+                    s->Cell(r).drawText = FeDrawCellText;
+                } else {
+                    s->Cell(r).draw = 0;
+                    s->Label(r).text = 0;
+                    s->Cell(r).drawText = 0;
+                }
+            }
+            if (k == 4)
+                *(CVec2 *)(s->Label(r).m_10) = CVec2(0.5f, 0.0f);
+            else
+                *(CVec2 *)(s->Label(r).m_10) = CVec2(0.0f, 0.0f);
+            *(float *)(&s->Label(r).m_10[0x10]) = 24.0f;
+            *(CFont **)(&s->Label(r).m_10[0x14]) = g_fontSmall;
+            *(int *)(&s->Label(r).m_2c[0]) = 0;
+            s->Cell(r).data = (char *)&s->Label(r) - 0x20;
+        }
+    }
+#undef OF
+#undef OP
 }
 
 // FUNCTION: 0x000ab240 ?SetRowLabel@COnlineScreen3ABE74@@

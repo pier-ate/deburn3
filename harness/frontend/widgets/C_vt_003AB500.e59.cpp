@@ -29,17 +29,6 @@ inline SNetSlot *CNetSession::FindSlot(int id)
 static void (*volatile g_e59Clob)();
 static volatile int g_e59Sink[4];
 
-// 0xE5570: four stack args, ret 0x10; calls out.
-void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int index, int slot)
-{
-    CONV_STACK(w);
-    CONV_STACK(row);
-    CONV_STACK(index);
-    CONV_STACK(slot);
-    g_e59Sink[0] = (int)w + row + index + slot;
-    g_e59Clob();
-}
-
 // 0x2B3B0: key/id on the stack, ret 8; returns the place.
 int __stdcall Func_2B3B0(int key, int id)
 {
@@ -52,3 +41,17 @@ int __stdcall Func_2B3B0(int key, int id)
 
 // Keeps an out-of-line copy of the inline FindSlot for the linker.
 SNetSlot *(CNetSession::*volatile g_e59FindPin)(int) = &CNetSession::FindSlot;
+
+// 0x1B2C60 Utf8ToUnicode (for 0xE5570): dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+#include "cg1/unicode.h"
+static void __fastcall E59Utf8Sink(int a, const char *src) { g_e59Sink[3] += *src + a; }
+PIN_FUNC(E59Utf8Sink);
+static void *volatile g_e59Esc2[1];
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_e59Esc2[0] = dst;
+    E59Utf8Sink(1, src);
+    g_e59Clob();
+    g_e59Sink[3] += size;
+}

@@ -140,8 +140,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     if (g_screenBrowser.ShowJoinProgress(row))
         g_onlSink[8] = 1;
 }
+void OnlineInitTable(COnlineScreen3ABE74 *s);      // 0xAAD00 (s=EAX)
+__declspec(noinline) void TableCaller() { OnlineInitTable(&g_screenBrowser); }
 extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
 {
+    TableCaller();
     g_screenBrowser.SetRowHeader(row, b);
     g_screenBrowser.SetRowLabel(row, a);
     g_screenBrowser.SetRowCount(a, b, row);

@@ -6,18 +6,6 @@
 
 int g_fe_4D4244;
 
-// 0xB9180 stand-in: this=EDI (kept), plain ret; calls out.
-void C_vt_003AB478::Layout()
-{
-    int *p = (int *)this;
-    g_feSink[4] = 1;
-    g_feClob();
-    g_feSink[5] = p[1];
-    for (int i = 0; i < 4; i++) {
-        g_feClob();
-        g_feSink[6] = p[i];
-    }
-}
 // 0xB8BC0 stand-in: this=EAX, realigns (16-class local), leaf.
 void C_vt_003AB478::Func_B8BC0()
 {

@@ -5162,3 +5162,8 @@ address,name,kind,convention,confidence,source,notes
 0x00393AA0,g_fe_limitTextIds,data,,high,p413_fron,vehicle-limit text ids (0 any, 1, class+2...)
 0x0039FB50,g_fe_39FB50,data,,high,p413_fron,4 text ids 0x6DA..0x6DD of the C_vt_003AB520 rows
 0x00571AFC,g_fe_571AFC,data,,medium,p413_fron,anchor x of C_vt_003AB520 row labels
+0x000AAD00,OnlineInitTable,function,usercall_eax,medium,p414_fron,COnlineScreen3ABE74 table column geometry + 10x5 label/cell grid init (this=EAX; caller 0xA9590)
+0x0056FCA0,g_fe_56FCA0,data,float,low,p414_fron,front-end Layout (0xB9180) cue scale read by elements 0 and 3
+0x00557740,g_fe_557740,data,CVec4,low,p414_fron,second cell colour of the online table rows
+0x003956E0,kLayoutFadeTime,data,float[5],medium,p414_fron,per-element fade duration for C_vt_003AB478::Layout
+0x00395708,kLayoutLayer,data,uchar[5],medium,p414_fron,per-element heap layer offset for C_vt_003AB478::Layout

@@ -974,6 +974,120 @@ extern bool g_fe_463D4F;                // 0x00463D4F
 bool Func_E6780(C_vt_003AB500 *w);      // 0xE6780 (this=EAX; include/frontend/screens_026.h)
 bool Func_E59A0(C_vt_003AB500 *w);      // 0xE59A0 (this=EAX; include/frontend/screens_026.h)
 
+// Per-item arrays inside the 0x140 sprite block (place +0x1c0 bytes, score +0x180 and +0x1a0 ints).
+static inline unsigned char *RowByte(C_vt_003AB500 *w, int off) { return (unsigned char *)w + off; }
+static inline int *RowInt(C_vt_003AB500 *w, int off) { return (int *)((char *)w + off); }
+
+// FUNCTION: 0x000e5570 ?Func_E5570@@YGXPAVC_vt_003AB500@@HHH@Z (NONMATCHING convention (4 stack args, ret 0x10), frame 0x24 and call sequence match in shape; callee-saved homes differ: game w=EBX, item=ESI, parent=EDI with row reloaded from [ebp+0xc] (ours w=ESI, item=EDI, row=EBX), so the sprite float schedule shifts; tried: CONV_STACK on all four params (needed: else w arrives in ESI, ret 0xc), item declared after AddChild (worse), volatile row (worse); permuter candidate)
+// Sets up the result row item `row` for racer `racer` (result slot `slot`): a centre node, a bar sprite of the
+// default row width and a second (copied) sprite, the racer's place and score from the lobby (online) or the
+// race (offline), then the caption, the name text, the label and the place/score figures.
+void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
+{
+    CONV_STACK(w);
+    CONV_STACK(row);
+    CONV_STACK(slot);
+    CONV_STACK(racer);
+    CFeRowItem *item = &w->m_items[row];
+    int layer = w->m_layer + 1;
+    CFeNode *n = FeAddChildRow((CFeNode *)w->m_12c);
+    item->m_08 = (int)n;
+    FeResetRectRow((CFeSpriteDef *)item->m_08);
+    w->m_1c8[row] = 6;
+    w->m_1c8[8 + row] = 4;
+    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    float width = g_fe_5719C8;
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float inv = 1.0f / width;
+    item->m_00 = spr;
+    spr->invSize.y = k * 19.0f * inv * 30.0f;
+    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    CVec2 pivot(1.0f, 0.5f);
+    CVec2 anchor(g_fe_571A14, 0.0f);
+    CVec2 sz(width, 30.0f);
+    CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
+    spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
+    spr->size = sz;
+    spr->colour = *(const CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    CFeSpriteDef *second = g_feTexDict.Alloc(w->m_layer, item->m_08);
+    item->m_04 = second;
+    FeCopySprite(item->m_00, second);
+    second->colour = g_feRowColourDim2;
+    item->m_00->colour = g_feRowColourDim;
+    bool online = g_fe_5A3759;
+    bool isRacer = true;
+    SNetSlot *lobbySlot = 0;
+    if (online) {
+        CNetPlayer *p = g_netSession.m_players[racer];
+        int score;
+        if (p) {
+            int id = p->id;
+            lobbySlot = g_netSession.FindSlot(id);
+            if (lobbySlot) {
+                score = lobbySlot->m_44;
+                if (score < 0)
+                    score = g_playerScore[racer];
+            } else {
+                score = g_playerScore[racer];
+            }
+            isRacer = false;
+            RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, id);
+        } else {
+            score = g_race.current->mode->V58();
+            RowByte(w, 0x1c0)[slot] = (unsigned char)Func_2B3B0(score, g_netSession.m_localPlayerId);
+        }
+        RowInt(w, 0x180)[slot] = g_playerScore[racer];
+        if (score == 0) {
+            RowInt(w, 0x1a0)[slot] = g_playerScore[racer];
+            g_playerScore[racer] = g_playerScore[racer];
+        } else {
+            RowInt(w, 0x1a0)[slot] = score;
+            g_playerScore[racer] = score;
+        }
+    } else {
+        int count = *((unsigned char *)&g_race + 0x2e183);
+        int i;
+        for (i = 0; i < count; i++) {
+            if (*((signed char *)&g_race + 0x2e170 + i) == racer)
+                break;
+        }
+        if (i >= count)
+            i = 0;
+        RowByte(w, 0x1c0)[slot] = (unsigned char)i;
+        int total = *(int *)((char *)&g_race + 0x2e148 + racer * 4);
+        RowInt(w, 0x1a0)[slot] = total;
+        RowInt(w, 0x180)[slot] = total - *(int *)((char *)&g_race + 0x2e128 + racer * 4);
+    }
+    w->Func_E7A70(0.0f, slot);
+    FeRowSetCaption(w, row, 0, slot);
+    int textIdx = racer + (g_fe_463D51 ? 0x242 : 0x2f4);
+    const UTF16 *text;
+    if (online) {
+        if (isRacer) {
+            text = (const UTF16 *)((char *)&g_raceState.racerPool[0] + 0x1984);
+        } else if (lobbySlot) {
+            UTF16 *buf = g_feTextHeap;
+            g_feTextHeap += 0x10;
+            Utf8ToUnicode((const char *)lobbySlot + 4, buf, 0x10);
+            text = buf;
+        } else {
+            text = g_textBank->strings[0x256];
+        }
+    } else {
+        text = g_textBank->strings[textIdx];
+    }
+    FeRowSetText(w, row, 1, text, 0.0f, 60.0f);
+    FeRowSetLabel(w->m_140[slot], w, row, 3, 1.0f, -30.0f);
+    int icon = racer;
+    if (g_fe_463D51) {
+        icon = racer * 2;
+        w->Func_E48E0(row, icon, 4, 270.0f);
+        icon++;
+    }
+    w->Func_E48E0(row, icon, 2, 370.0f);
+}
+
 // FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z (NONMATCHING body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
 // Fills the row with one item per racer in the result order (the lobby's players for an online race,
 // halved for a split view) and sets each one's place from the lobby's scores.

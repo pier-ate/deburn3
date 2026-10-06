@@ -5,6 +5,13 @@
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
 #include "render/trails.h"
+#include "core/maths.h"
+#include "core/vec2.h"
+#include "core/vec4.h"
+#include "frontend/feicons.h"
+#include "audio/sfxplayer.h"
+#include "frontend/fecommon.h"
+#include <stddef.h>
 
 // FUNCTION: 0x000b89e0
 // Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
@@ -119,3 +126,92 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     return true;
 }
 
+
+// Layout tables (.rdata 0x3956E0 / 0x395708): per-element fade duration and heap layer offset.
+static const float kLayoutFadeTime[5] = { 0.3f, 0.3f, 0.3f, 0.25f, 0.6f };
+static const unsigned char kLayoutLayer[5] = { 0, 0, 0, 1, 1 };
+extern float g_fe_56FCA0;               // 0x0056FCA0
+
+// The members of the widget Layout touches (offsets from `this`, which has the vptr and CFeWidget header).
+struct SLayout478
+{
+    char           hdr[0x0C];
+    CFeSpriteDef  *spr[5];              // +0x0C
+    unsigned char  played[5];           // +0x20 (+0x24 is the cue flag of element 4)
+    char           pad25[3];
+    CVec2          pos[2];              // +0x28 base position of elements 1 and 2
+    CVec2          size[2];             // +0x38 base size of elements 1 and 2
+    float          start[5];            // +0x48 when the element starts fading in
+    float          end[5];              // +0x5C when it starts fading out (-1 = never)
+    float          time;                // +0x70
+};
+typedef char CheckLayout478Time[offsetof(SLayout478, time) == 0x70 ? 1 : -1];
+
+// FUNCTION: 0x000b9180 ?Layout@C_vt_003AB478@@QAEXXZ (NONMATCHING control flow, jump table, Play/_ftol2 calls, ebx=1 and the per-iteration sprite re-reads match; differs in XMM numbering (game loads 1.0 into XMM1 at the top and keeps inv in XMM2, ours XMM3/XMM1), frame 0xa8 vs 0x88 (game has more distinct CVec2 temp slots and separate ClampF slots) and the stack offsets that follow; tried: sprite cached in a local (worse, ebx lost), re-read v->spr[i] each use (best); permuter candidate)
+// Animates the five elements (this=EDI): fades each in over its duration, runs the per-element effect
+// (sound cue, pulse, alpha) and fades it out again once its end time has passed.
+void C_vt_003AB478::Layout()
+{
+    SLayout478 *v = (SLayout478 *)this;
+    for (int i = 0; i < 5; i++) {
+        if (!v->spr[i])
+            continue;
+        if (v->start[i] > v->time)
+            continue;
+        g_feHeapLayers[kLayoutLayer[i] + m_layer].mode = 0;
+        float t = ClampF((v->time - v->start[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
+        CVec4 c = v->spr[i]->colour;
+        float inv = 1.0f - t;
+        c.w = 1.0f;
+        if (i == 3)
+            c.w = 1.0f - inv;
+        v->spr[i]->colour = c;
+        switch (i) {
+        case 0:
+        case 3:
+            v->spr[i]->m_2C = g_fe_56FCA0 * inv;
+            if (!v->played[i]) {
+                g_sfx.Play(g_sfx.m_channelB, 0xB9A33E7654300000ui64, 0.7f, 1.0f, false, 0.0f);
+                v->played[i] = 1;
+            }
+            break;
+        case 1:
+        case 2: {
+            float s = (Sin((v->time - (v->start[i] + kLayoutFadeTime[i])) * 360.0f * 0.0174533f) * 0.05f + 1.0f) *
+                          (1.0f - inv) + 0.001f;
+            CVec2 ns(s * v->size[i - 1].x, s * v->size[i - 1].y);
+            CVec2 d = ns - v->size[i - 1];
+            CVec2 h = d * 0.5f;
+            CVec2 p = v->pos[i - 1] - h;
+            v->spr[i]->pos = p;
+            v->spr[i]->size = ns;
+            if (!v->played[i]) {
+                g_sfx.Func_1423F0();
+                v->played[i] = 1;
+            }
+            break;
+        }
+        case 4:
+            if (!v->played[4]) {
+                g_sfx.Func_142420();
+                v->played[4] = 1;
+            }
+            *((unsigned char *)v->spr[i] + 0x37) = (unsigned char)(inv * 255.0f + 0.5f);
+            break;
+        }
+        if (v->end[i] != -1.0f) {
+            float end = v->end[i] + v->start[i];
+            if (v->time > end) {
+                float t2 = ClampF((v->time - end) * 2.0f, 0.0f, 1.0f);
+                float inv2 = 1.0f - t2;
+                if (inv2 == 0.0f) {
+                    g_feHeapLayers[kLayoutLayer[i] + m_layer].mode = 1;
+                } else {
+                    CVec4 c2 = *(const CVec4 *)g_feCameraTarget;
+                    c2.w = inv2;
+                    v->spr[i]->colour = c2;
+                }
+            }
+        }
+    }
+}
