@@ -18,6 +18,7 @@ class C_vt_003AB488 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xB5A40 (the arg is a float frame time)
     void Release();
+    bool Open();                        // 0xB5770 (this=EDI; p371_fron)
     void ResetTally();                  // 0xB69A0 (this=EAX; p13_fe)
     void FreeRows();                    // 0xB69E0 (this=EAX; p243_fe)
     int  GetCount(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)

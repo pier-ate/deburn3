@@ -34,7 +34,7 @@ void __stdcall OnlineListOpenOn(void *list, void *settings);
 
 // 0xB0460: opens the settings screen g_screenMgr+0x6E40 (mode 5 or 6) for a vehicle. All on the
 // stack (ret 0x10).
-void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle);
+bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle);   // returns true (mov al,1)
 
 // 0xAB850: g_screenMgr+0xD020 (C_vt_003AC0F0) activation (this EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen);       // returns true (mov al,1)

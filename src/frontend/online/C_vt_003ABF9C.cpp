@@ -13,6 +13,7 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "frontend/fecommon.h"          // FormatDistanceText
+#include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // Max
@@ -83,6 +84,89 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
     else
         text = g_textBank->strings[0x4DA];
     FeSetPrompt(2, text, 0, false);
+}
+
+extern int g_fe_3EB098;                 // 0x003EB098 (.data, 0x2A2): the help text id of the open settings page
+
+// FUNCTION: 0x000b0460 OnlineSettingsOpen
+// Makes the settings screen the current screen: the 7x5 text slots and the name buffer come from the
+// text heap, the title text and help id are picked by `mode` (0..8), then the first menu is built.
+bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+{
+    CONV_STACK(screen);
+    CONV_STACK(mode);
+    CONV_STACK(vehicle);
+    COnlineScreen3ABF9C *s = (COnlineScreen3ABF9C *)screen;
+    char *self = (char *)screen;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = screen;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    unsigned short **slots = (unsigned short **)(self + 0xB10);
+    for (char row = 0; row < 7; row++) {
+        for (char col = 0; col < 5; col++) {
+            unsigned short *text = g_feTextHeap;
+            g_feTextHeap += 0x20;
+            slots[row * 5 + col] = text;
+        }
+    }
+    unsigned short *nameBuffer = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    *(unsigned short **)(self + 0xC80) = nameBuffer;
+    Utf8ToUnicode(g_netSession.m_lobby.m_userName, *(unsigned short **)(self + 0xB18), 0x20);
+    self[0xF04] = (char)mode;
+    switch ((char)mode) {
+    case 0:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x287]);
+        g_fe_3EB098 = 0x2A2;
+        break;
+    case 1:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x288]);
+        g_fe_3EB098 = 0x2A3;
+        break;
+    case 2:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28A]);
+        g_fe_3EB098 = 0x2A4;
+        break;
+    case 3:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28D]);
+        g_fe_3EB098 = 0x2A5;
+        break;
+    case 4:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x28E]);
+        g_fe_3EB098 = 0x2A5;
+        break;
+    case 5:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x292]);
+        g_fe_3EB098 = 0x2A8;
+        break;
+    case 6:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x293]);
+        g_fe_3EB098 = 0x2A9;
+        break;
+    case 7:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x29C]);
+        g_fe_3EB098 = 0x2A3;
+        break;
+    case 8:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x29D]);
+        g_fe_3EB098 = 0x2A3;
+        break;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    s->Func_B1660();
+    *(int *)(self + 0xEE8) = (int)vehicle;
+    *(int *)(self + 0xEF0) = 0;
+    *(int *)(self + 0xF00) = 1;
+    *(int *)(self + 0xEEC) = (int)(vehicle >> 32);
+    s->Func_B06F0();
+    return true;
 }
 
 // FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@ (NONMATCHING slot-clearing loop: the game keeps row in ECX with eax scratch and addresses the tables as lea eax,[col+row*4]; add eax,row / lea edi,[row*15+0x35a]; ours keeps row in EAX and uses imul row*0x3c, which rotates the later text-bank register chain; everything after the loop is otherwise identical; tried: for/do-while, unsigned counters, pointer-walk, int-index forms)

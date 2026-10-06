@@ -1,5 +1,8 @@
 // Harness driver for src/frontend/online/C_vt_003ABF9C.cpp.
 #include "frontend/online/screens_C_vt_003ABF9C.h"
+#include "frontend/flow_p15.h"
+#include "common/align.h"
+#define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 CTextBank *g_textBank;
@@ -67,8 +70,15 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_onlSink[21] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 
+// 0xB0460: called from the flow handlers (aligned callers) with all arguments on the stack.
+static __declspec(noinline) void OpenHelper(int mode, CgsID v)
+{
+    ALIGN_PROVIDER();
+    OnlineSettingsOpen(&g_screen, mode, v);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    OpenHelper(g_onlSink[1], *(CgsID *)&g_onlSink[2]);
     g_screen.ShowResultPrompt(0);
     g_screen.ShowResultPrompt(1);
     CScreen *vs = &g_screen;

@@ -21,6 +21,7 @@ public:
     void Func_B1190();                  // 0xB1190 (this EAX)
     void Func_B08A0();                  // 0xB08A0 (this EAX; p129_hot)
     void Func_B06F0();                  // 0xB06F0 (this EAX)
+    void Func_B1660();                  // 0xB1660 (this EAX; not decompiled; p371_fron)
     void PollBack();                    // 0xB15A0 (this ESI): waits for the back prompt
 
     char m_pad04[0xf05 - 0x04];

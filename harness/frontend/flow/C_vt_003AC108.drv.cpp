@@ -106,7 +106,7 @@ bool COnlineScreen6E20::Open(CgsID vehicle)
 }
 
 // 0xB0460: all on the stack (ret 0x10).
-void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
+bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 {
     CONV_STACK(screen);
     CONV_STACK(mode);
@@ -114,6 +114,7 @@ void __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
     W4A_NEEDS_ALIGNED();
     g_sink[6] = (int)screen + mode + (int)vehicle;
     g_clob();
+    return true;
 }
 
 // 0xB2520: this=ESI (kept), calls out.

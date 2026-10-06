@@ -4955,3 +4955,8 @@ address,name,kind,convention,confidence,source,notes
 0x005714B4,g_fe_5714b4,data,float,low,p370_fron,D6320 anchor y (a!=0)
 0x005714A0,g_fe_5714a0,data,float,low,p370_fron,D6320 prompt text pos x
 0x005714C0,g_fe_5714c0,data,float,low,p370_fron,D6320 prompt text pos y
+0x000B5770,C_vt_003AB488::Open,func,this=edi,likely,p371_fron,NONMATCHING builds tally widget
+0x000B5AE0,C_vt_003AB488::Release,func,this=ecx virtual slot 1,likely,p371_fron,NONMATCHING
+0x000B1660,COnlineScreen3ABF9C::Func_B1660,func,this=eax,likely,p371_fron,not decompiled
+0x003EB098,g_fe_3EB098,data,int,likely,p371_fron,help text id of the open settings page
+0x003EB120,g_tallyTextureNames,data,const char*[8],likely,p371_fron,HUD_crash_* texture names
