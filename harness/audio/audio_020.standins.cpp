@@ -45,7 +45,6 @@ void CAudioStreamPool::Free(CAudioStream *stream)
 // 0x155BB0: this=EAX. 0x153230: this=EAX.
 void CMusicStream::Resume() { g_mpSink = m_state; g_mpFp(); }
 
-void CMusicPlayer::Func_153230() { g_mpSink = m_state; g_mpFp(); }
 const char *g_awdDir, *g_awdName;
 const CgsID kMusicCueSoundId = 0x36000000;
 void *volatile harness_escape_awd[] = { 0 };

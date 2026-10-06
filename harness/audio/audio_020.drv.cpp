@@ -71,7 +71,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     st->GetSong(g_path[1], (CMusicEntry *)g_path, (WCHAR *)g_path, g_path[2]);  // 0x8460B (this=EAX, index=ECX, out=ESI)
     ((CMusicPlayer *)p)->Restart();     // 0x14A9B (this pushed)
     ((CMusicPlayer *)p)->Func_155330(); // 0x14A6C (this=EAX)
-    ((CMusicPlayer *)p)->Func_153230(); // 0x14ABC (this=EAX)
+    g_musicPlayer.Func_153230();        // 0x14ABC (this=EAX = &g_musicPlayer)
     if (((CMusicPlayer *)p)->IsIdle())   // 0x1541CD (this=EAX)
         r++;
     if (((CMusicPlayer *)p)->Func_153F80())  // 0x13F298 (this=EDI)

@@ -39,16 +39,19 @@ __forceinline void CAudioStream::ApplyStop()
     }
 }
 
-// FUNCTION: 0x001ce050  (NONMATCHING: convention: the game passes this, device and buffers on the stack (ret 0xc); ours keeps buffers in a register)
+// FUNCTION: 0x001ce050
+// esc37: device/buffers pinned to the stack; `buffers + i * size` (not a walked pointer) lets the compiler load
+// buffers only inside the count>0 guard (push edi after the jle), as the game does.
 void CAudioStreamPool::Init(int totalSize, int count, CFileDevice *device, BYTE *buffers)
 {
     CONV_STACK_THIS();
+    CONV_STACK(device);
+    CONV_STACK(buffers);
     int size = totalSize / count;
     m_count = count;
     for (int i = 0; i < m_count; i++) {
-        m_streams[i].Init(buffers, device, size);
+        m_streams[i].Init(buffers + i * size, device, size);
         m_streams[i].m_inUse = false;
-        buffers += size;
     }
 }
 
@@ -163,14 +166,16 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
     return size;
 }
 
-// FUNCTION: 0x001ce3b0  (NONMATCHING: convention: the game takes buffer in EDI and device/size on the stack; ours pushes buffer)
+// FUNCTION: 0x001ce3b0
+// esc37: buffer arrives in EDI only when the body leaves EDI free: the descriptor zeroing (desc before format) and one
+// `data` local for the ring/data size (computed once after m_packets) keep size in ECX instead of a callee-saved home.
 // `buffer` holds the bank header (0x800), the decoded packets and the ring at its end.
 void CAudioStream::Init(BYTE *buffer, CFileDevice *device, int size)
 {
     CONV_STACK(device);
     CONV_STACK(size);
-    WAVEFORMATEX format = { 0 };
     DSSTREAMDESC desc = { 0 };
+    WAVEFORMATEX format = { 0 };
     format.wFormatTag = WAVE_FORMAT_PCM;
     format.nChannels = 2;
     format.nSamplesPerSec = 44100;
@@ -186,8 +191,9 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *device, int size)
     m_volume = 1.0f;
     SetMixVolumes(1.0f, 0.708f, 0.0f, 0.125f);
     m_packets = buffer + STREAM_HEADER_SIZE;
+    int data = size - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
     m_224 = STREAM_HEADER_SIZE;
-    m_ring = m_packets + (size - STREAM_RING_SIZE - STREAM_HEADER_SIZE);
+    m_ring = m_packets + data;
     m_1C = STREAM_HEADER_SIZE;
     m_available = 0;
     m_writeOffset = 0;
@@ -203,7 +209,7 @@ void CAudioStream::Init(BYTE *buffer, CFileDevice *device, int size)
     m_file = NULL;
     m_decoder = NULL;
     m_header = (SStreamBankHeader *)buffer;
-    m_228 = size - STREAM_RING_SIZE - STREAM_HEADER_SIZE;
+    m_228 = data;
     m_ringSize = STREAM_RING_SIZE;
     m_wrap = m_ring + STREAM_RING_SIZE;
     m_device = device;

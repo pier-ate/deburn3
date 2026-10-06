@@ -889,8 +889,10 @@ void CMusicPlayer::Func_155330()
 
 // Kept out of the build: defining it makes LTCG pick this=ECX for it and for its tail-caller
 // Func_1532D0 (0x1532D0 would regress); the harness keeps the EAX stand-in until it matches.
-#if 0
-// FUNCTION: 0x00153230 (NONMATCHING this arrives in ECX not EAX (so temps use al/dl), the Pause call sets flags through eax before the pushes (ours or [mem]); tried: early return vs wrapping if, ~bits forms, trimmed branches; r3b: no `p` copy local (this-cast at each use) enabled with the stand-in removed gives this=EDI, 0x1532D0 unchecked)
+
+// FUNCTION: 0x00153230
+// esc37: the game's not/movzx/shr/and is the compiler's form of an if/else storing 0 or 2 (the hand-written
+// `(~bits >> 4) & 2` takes AL temps and pushes this to ECX); the stream sub-object is one pointer local (lea esi).
 void CMusicPlayer::Func_153230()
 {
 #define P ((CMusicPlayerImpl *)this)
@@ -901,20 +903,22 @@ void CMusicPlayer::Func_153230()
             unsigned char bits = ((unsigned char *)this)[0x564];
             if (bits & 0x10)
                 P->m_streamState = 1;
+            else if (bits & 0x20)
+                P->m_streamState = 0;
             else
-                P->m_streamState = ((unsigned char)~bits >> 4) & 2;
+                P->m_streamState = 2;
         } else if (P->m_streamState == 6)
             P->m_streamState = 0;
     } else {
-        if (!(P->m_stream.m_flags & 2))
-            P->m_stream.CreateDecoder();
-        P->m_stream.m_flags |= 4;
-        IDirectSoundStream_Pause(P->m_stream.m_stream, DSSTREAMPAUSE_PAUSE);
-        P->m_stream.m_flags |= 0x12;
+        CMusicStream *s = &P->m_stream;
+        if (!(s->m_flags & 2))
+            s->CreateDecoder();
+        s->m_flags |= 4;
+        IDirectSoundStream_Pause(s->m_stream, DSSTREAMPAUSE_PAUSE);
+        s->m_flags |= 0x12;
     }
 #undef P
 }
-#endif
 
 // FUNCTION: 0x001543b0
 // Loads the cue sound bank (the .awd file) and picks the next cue sound. this=ESI.

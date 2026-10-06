@@ -19,6 +19,8 @@ void CVehicleAudio::FindConfig(CgsID id) { g_coreSink = (int)id + (int)(id >> 32
 
 // 0x136F80 shared init: this=ECX, id and c on the stack, ret 0xC.
 bool CVehicleAudioAI::InitCommon(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
+typedef bool (CVehicleAudioAI::*PFN_VAAI_InitCommon)(CgsID, int);
+PIN_METHOD(CVehicleAudioAI, InitCommon, PFN_VAAI_InitCommon);   // esc37: unpinned, LTCG gave it this=EDI
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {

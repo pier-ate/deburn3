@@ -612,7 +612,7 @@ void CAudioGame1150::Func_14A710()
     g_valueDB->m_registry.RegisterFloat("Min Volume", g_trkGroup3EC3C0, &Fld<float>(this, 0x7ac), g_cfg3EC32C, 0.0f, 0.0f, 0, 0);
 }
 
-// FUNCTION: 0x0014b3d0 (NONMATCHING the stores and the call match in order; ours takes this in EAX and copies it to ESI (the game gets ESI directly from the caller), keeps the 0x514/0x518 zero in EBX where the game uses a separate xor eax,eax, and spreads the float constants over XMM0/XMM2 where the game rotates XMM0/XMM2/XMM3; tried: one shape, no variants (batch budget))
+// FUNCTION: 0x0014b3d0 (NONMATCHING the stores and the call match in order; this now arrives in ESI directly as in the game (esc37); ours keeps the 0x514/0x518 zero in EBX where the game uses a separate xor eax,eax, and spreads the float constants over XMM0/XMM2 where the game rotates XMM0/XMM2/XMM3; tried: Fld<void *> pair, an inline member Clear() for the 0x514 pair (merged into the BL zero), struct-copy zero)
 // Sets the track audio block to its start-up state: clears the voices and flags, loads the default
 // distances/volumes of the cue windows and the replay listener gain (this=ESI).
 void CAudioGame1150::Init()

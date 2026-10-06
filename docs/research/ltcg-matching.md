@@ -1195,3 +1195,38 @@ NEED). Both halves are needed; which object works depends on the callees:
   stand-ins + double/CVec2 own: no realign, CVec2 again cost 0x67420), 0x76110 (realign16 sub 8 under
   aligned callers; a dead CVec4 with a value only removes our pad), 0xC3370 (AND-EXTRA; a CVec4-framed noinline
   caller still pushes `this` on the stack, which breaks the call parity; +ALIGN_PROVIDER cost 0xC40C0).
+
+## esc37: wrong `this`/param register is usually a symptom (2026-10)
+
+Triage of 45 "this/param in the wrong register" NONMATCHING functions (build/esc/thisreg.txt). Most are not
+convention problems at all: the register follows from something else, and fixing that something moves `this`.
+
+- **Callee-saved param pushed instead of arriving direct = the body needs that register for a temp.**
+  CAudioStream::Init 0x1CE3B0 (game: buffer direct in EDI, never saved): ours put buffer on the stack and used EDI
+  for `size - 0x40800`, computed twice. One `int data = size - RING - HEADER;` local (after the `m_packets`
+  store) plus declaring `DSSTREAMDESC desc` before `WAVEFORMATEX format` (zeroing order, EAX/ECX) freed EDI and
+  the convention followed: MATCH. Its caller CAudioStreamPool::Init 0x1CE050 then MATCHed with CONV_STACK on
+  device/buffers and `buffers + i * size` instead of `buffers += size`: the indexed form lets the compiler load
+  `buffers` (and push EDI) only inside the `count > 0` guard, as the game does.
+- **Scratch `this` in ECX instead of EAX = the body's byte temp wants AL.** CMusicPlayer::Func_153230 0x153230:
+  the game's `not cl; movzx ecx,cl; shr ecx,4; and ecx,2` is the compiler's form of
+  `if (bits & 0x20) x = 0; else x = 2;`. The hand-written `((unsigned char)~bits >> 4) & 2` gave AL temps and
+  moved `this` to ECX. With the if/else (and the stream sub-object as one pointer local, game `lea esi,[eax+8]`)
+  it MATCHes; the driver also had to call it on the global object (`g_musicPlayer.Func_153230()`, game
+  `mov eax,0x4115E8`) instead of through a cast pointer.
+- **this/local swapped between ESI and EDI = an unpinned standard-convention stand-in.** CVehicleAudioAI::Init
+  0x1357E0: the driver's InitCommon stand-in (game: `mov ecx,esi` + 3 pushes, ret 0xC) was not pinned, LTCG gave
+  it this=EDI, so the caller homed `this` in EDI. PIN_METHOD on the stand-in put this=ESI, bank=EDI as in the
+  game. (Body still NONMATCHING: found-slot addressing.)
+- **An out-of-line header-inline callee that keeps EDX alive in the game.** CLayeredLoop::Start 0x152330: the
+  game passes `sound` in EDX and keeps it across the out-of-line `CSoundParams()` (0x1CD180). Our
+  `#pragma inline_depth(0)` copy is a COMDAT, which callers treat as clobbering all scratch (R6b), so sound
+  arrives in EAX and is copied. Experiment (reverted): making the ctor a declared-only member with a plain
+  definition in the driver gave Start MATCH. The game's CSoundParams ctor is expanded inline in ~40 functions
+  and called out of line from 17 sites, so it is an inline function whose out-of-line copy LTCG still knows the
+  clobbers of. R6b (SetBox) is the opposite case; what separates them is open. Thresholds alone
+  (`/d2:"-inlT56 -inlfcsw20"` without inline_depth(0)) inline the ctor and do not reproduce it.
+- Not solved, body-shaped: DvdDevice::NextRequest 0x1B3CD0 (the game reloads m_numFiles/m_next into a register
+  every iteration under pressure; tried index, walk, volatile and start-local forms: 32+ diffs) and
+  CAudioGame1150::Init 0x14B3D0 (this is already ESI direct; left are a separate `xor eax,eax` for 0x514/0x518
+  and the XMM3 hoist; an inline member Clear() for the pair is merged into the BL zero).

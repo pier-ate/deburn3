@@ -48,35 +48,40 @@ struct CRacerAudioView
     CCarEntity *m_car;                  // +0x2440
 };
 
-// FUNCTION: 0x001357e0  (NONMATCHING: this/bank registers swapped (game this=ESI, bank=EDI; ours this=EDI) and the slot search forms the slot as `lea eax,[i*0xd0+0x40ED88]` (+0x12d/+0xd0) in the game; tried: bank local vs m_bank (r3b: both leave this in EDI, bank in ESI; game reloads m_bank into EDI then reuses EDI for c), nested if, pointer result local, slot via g_vehicleAudioMgr.m_slots[i] + break)
+// FUNCTION: 0x001357e0  (NONMATCHING: esc37: convention, homes (this=ESI, bank=EDI) and block layout now match (the this/bank swap was the driver's unpinned InitCommon stand-in, LTCG gave it this=EDI; pinned) and the nested if/else layout reproduces the shared epilogues; left: the found-slot path addresses the slot from base-0xD0 (`lea eax,[i*0xd0+0x40ED88]`, store +0x12D, `add eax,0xd0`) where ours uses +0x5D directly; tried: slot local with goto/break, slot= before/after the m_inUse store, direct g_vehicleAudioMgr.m_slots[i], inline helper)
 // Loads the generic bank, looks up the two idle sounds and takes a free sound slot (this=ECX).
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {
     if (!m_bank)
         m_bank = g_soundMgr.m_banks.Load("sound\generic.awd", 0, 0x2000);
     void *bank = m_bank;
-    if (!bank)
-        return false;
-    CgsID idle = CgsIDFromString("crashescap");
-    m_idleSounds[0] = FindBankSound(&idle, bank, 0);
-    idle = CgsIDFromString("crashescap");
-    m_idleSounds[1] = FindBankSound(&idle, m_bank, 0);
-    StopIdle();
-    if (!InitCommon(id, c))
-        return false;
-    if (!m_slot) {
-        CVehicleSoundSlot *slots = g_vehicleAudioMgr.m_slots;
-        for (unsigned i = 0; i < 5; i++) {
-            if (!slots[i].m_inUse) {
-                slots[i].m_inUse = true;
-                m_slot = &slots[i];
-                goto found;
+    if (bank) {
+        CgsID idle = CgsIDFromString("crashescap");
+        m_idleSounds[0] = FindBankSound(&idle, bank, 0);
+        idle = CgsIDFromString("crashescap");
+        m_idleSounds[1] = FindBankSound(&idle, m_bank, 0);
+        StopIdle();
+        bool ok = InitCommon(id, c);
+        if (ok) {
+            if (!m_slot) {
+                CVehicleSoundSlot *slots = g_vehicleAudioMgr.m_slots;
+                CVehicleSoundSlot *slot;
+                for (unsigned i = 0; i < 5; i++) {
+                    if (!slots[i].m_inUse) {
+                        slots[i].m_inUse = true;
+                        slot = &slots[i];
+                        goto found;
+                    }
+                }
+                slot = 0;
+            found:
+                m_slot = slot;
             }
+            ok = m_slot->Play(0, id, c);
         }
-        m_slot = 0;
+        return ok;
     }
-found:
-    return m_slot->Play(0, id, c);
+    return false;
 }
 
 // FUNCTION: 0x00135c20
