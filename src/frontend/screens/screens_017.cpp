@@ -12,12 +12,148 @@
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "game/raceobj.h"
+#include "score/scoremessage.h"
+#include "gamemodes/savestate.h"
+#include "game/locks.h"
 #include <string.h>
 
 // The fixed profile blocks the loader refreshes (see savegame.cpp): g_vehicleUnlocked is the
 // first byte of g_records.
 struct SRecordHead { char data[0x162]; };
 extern SRecordHead g_recordsShown;      // 0x0044D4B8
+
+extern int g_saveSpaceNeeded;           // 0x0044CB14 (profile block)
+extern int g_saveSpaceFree;             // 0x0044CB18
+void ShowPrompt6Off();                  // 0x00080170 (screens_019)
+
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXHPAVC_vt_003ABEF4@@@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant)
+// Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
+// 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
+// the prompt boxes and calling the state setup (0x7D8B0).
+void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
+{
+    int &state = *(int *)((char *)screen + 4);
+    int mode = 0x10;
+    switch (state) {
+    case 0:
+        switch (key) {
+        case 0x31:
+            state = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            return;
+        case 0x2E:
+            ShowPrompt6Off();
+            state = 5;
+            return;
+        case 0x32:
+            state = 5;
+            ShowPrompt6Off();
+            return;
+        case 0x36:
+        case 0x37:
+        case 0x38:
+        case 0x39:
+            state = 5;
+            ShowPrompt6Off();
+            return;
+        case 0x2F: {
+            state = 3;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_saveSpaceFree = g_saveDevice.m_freeClusters;
+            int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
+            FormatInt(&missing, *(UTF16 **)((char *)screen + 0xC), g_textBank->strings[0x85]);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            return;
+        }
+        case 0x3A:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x88], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            if (state == 0x12) {
+                g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+                state = mode;
+                return;
+            }
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            state = mode;
+            return;
+        case 0x33:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            state = mode;
+            return;
+        }
+        return;
+    case 5:
+        if (key == 0x31) {
+            state = 2;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+        }
+        return;
+    case 2:
+        switch (key) {
+        case 0x30:
+        case 0x32:
+            mode = 0;
+            state = mode;
+            FeProfileMenuSetup(mode, screen);
+            StartLoad();
+        }
+        return;
+    case 6:
+        switch (key) {
+        case 0x35:
+            state = 7;
+            return;
+        case 0x34:
+            state = 9;
+            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            mode = 5;
+            FeProfileMenuSetup(mode, screen);
+            return;
+        case 0x32:
+            state = 0xD;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            return;
+        }
+        return;
+    case 0xE:
+        switch (key) {
+        case 0x3C:
+            state = 6;
+            mode = 3;
+            FeProfileMenuSetup(mode, screen);
+            SwitchSaveFlow();
+            return;
+        case 0x3B:
+            state = 0xF;
+            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            mode = 0xC;
+            FeProfileMenuSetup(mode, screen);
+            return;
+        }
+        return;
+    case 3:
+    case 0xC:
+    case 0xD:
+    case 0x10:
+        if (key == 0x31) {
+            mode = 2;
+            state = mode;
+            FeProfileMenuSetup(mode, screen);
+        }
+        return;
+    }
+}
 
 // FUNCTION: 0x0007d880
 // Reloads the profile and the unlock tables after the saves were reset.

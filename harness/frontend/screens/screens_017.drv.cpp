@@ -13,6 +13,9 @@
 #include "game/savegame.h"
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
+#include "score/scoremessage.h"
+#include "gamemodes/savestate.h"
+#include "game/locks.h"
 
 // Globals and calls owned by other TUs.
 SProfileRecord *g_profile;
@@ -22,6 +25,34 @@ struct SRecordHead { char data[0x162]; };
 SRecordHead g_recordsShown;
 void *volatile g_s017Escape[] = { &g_profile, &g_vehicleUnlocked, &g_recordsShown, &g_feTextHeap };
 
+// For 0x7DBD0 FeProfileMenuKey.
+CSaveDevice g_saveDevice;
+int g_saveSpaceNeeded;          // 0x44CB14
+int g_saveSpaceFree;            // 0x44CB18
+SGameOptions g_options;
+void *volatile g_s017Escape2[] = { &g_saveSpaceNeeded, &g_saveSpaceFree, &g_saveDevice, &g_options };
+// 0x589E0: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_ssSink[19] = *value + 1;
+    g_ssClob();
+    g_ssSink[7] = (int)dst + (int)fmt;
+}
+void ShowPrompt6Off() { g_ssSink[27]++; g_ssClob(); }
+void StartLoad() { g_ssSink[21]++; g_ssClob(); }
+void SwitchSaveFlow() { g_ssSink[28]++; g_ssClob(); }
+// 0x7D8B0 (not decompiled): mode=EDI, screen=ESI.
+void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+{
+    g_ssClob();
+    g_ssSink[29] = mode;
+    g_ssSink[30] = (int)screen;
+    g_ssClob();
+    g_ssSink[29] = mode;
+    g_ssSink[30] = (int)screen;
+}
 // 0x189C0 ResetSaveFlows: no arguments, calls out.
 void ResetSaveFlows() { g_ssSink[0]++; g_ssClob(); }
 // 0x1BE60 ApplyProfile: record=EAX (profile_001 stand-in shape).
@@ -101,4 +132,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     FeProfileNameEntered(&g_screenMgr.m_s1810);     // mov esi,0x55ABA0
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();
+    FeProfileMenuKey(g_ssSink[31], &g_screenMgr.m_s1810);     // mov eax,key; mov ecx,0x55ABA0
 }

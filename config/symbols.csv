@@ -4999,3 +4999,7 @@ address,name,kind,convention,confidence,source,notes
 0x000BA6A0,C_vt_003AB4F0::Slot0,function,thiscall(virtual slot 0 ret 4),likely,p380_fron,per-frame fader update
 0x00391850,g_soundtrackModeTextIds,data,,medium,p382_fron,2 text ids indexed by soundtrack mode (Activate 0x83500)
 0x000837F0,C_vt_003ABED4_Layout,function,custom:this=esi,medium,p382_fron,layout of the soundtrack screen (0x837F0-0x84260) not decompiled
+0x0007DBD0,FeProfileMenuKey,func,eax=key ecx=screen,likely,src/frontend/screens/screens_017.cpp,p383_fron NONMATCHING state-5 jmp-into-block
+0x0007D8B0,FeProfileMenuSetup,func,edi=mode esi=screen,likely,,p383_fron callee of 0x7DBD0 (switch on mode 0..15; clobbers ebp); not decompiled
+0x0008D020,C_vt_003ABF1C::Func_8D020,func,this on stack ret 4,confirmed,src/frontend/screens/C_vt_003ABF1C.cpp,p383_fron MATCH
+0x000EA640,C_vt_003AB520::Release,func,thiscall slot 1,likely,src/frontend/widgets/widgets_007.cpp,p383_fron NONMATCHING last inline FeFree

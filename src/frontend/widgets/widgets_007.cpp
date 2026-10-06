@@ -25,6 +25,76 @@ extern CVec4 g_feBackdropColour;        // 0x00557980
 
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
+// FUNCTION: 0x000ea640 ?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING everything matches except the last inlined FeFree (the root node's unlink): game reloads list->heap into ECX then EDX, ours EDX then ECX, and `pop edi` sits after the first two zero stores; tried: count local vs reload, nested row loops, node->parent direct vs list local (before/after block), freeList local)
+// Slot 1: frees the list's sprites (two with the out-of-line FeFree, the rest inlined), the row
+// pointers and the root node's block, then clears the node pointers.
+void C_vt_003AB520::Release()
+{
+    m_active = false;
+    for (int i = 0; i < Raw<int>(0x60); i++) {
+        void **rows = &Raw<void *>(0x34);
+        g_feTexDict.FreeInline(rows[i], m_layer);
+        rows[i] = 0;
+        if (i < Raw<int>(0x58) && (&Raw<void *>(0x4C))[i]) {
+            g_feTexDict.Free((&Raw<void *>(0x4C))[i], m_layer);
+            (&Raw<void *>(0x4C))[i] = 0;
+        }
+        if (i == 0 && Raw<void *>(0x54)) {
+            g_feTexDict.Free(Raw<void *>(0x54), m_layer);
+            Raw<void *>(0x54) = 0;
+        }
+        g_feTexDict.FreeInline((&Raw<void *>(0x68))[i], m_layer + 1);
+        (&Raw<void *>(0x68))[i] = 0;
+    }
+    void **row = &Raw<void *>(0x80);
+    for (int r = 6; r != 0; r--) {
+        void **p = row;
+        for (int c = 3; c != 0; c--) {
+            if (*p) {
+                g_feTexDict.FreeInline(*p, m_layer + 1);
+                *p = 0;
+            }
+            p++;
+        }
+        row = p;
+    }
+    g_feTexDict.FreeInline(Raw<void *>(0x30), m_layer);
+    Raw<void *>(0x30) = 0;
+    if (Raw<void *>(0x5C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
+        Raw<void *>(0x5C) = 0;
+    }
+    CFeNode *node = Raw<CFeNode *>(0xD0);
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    CFeBlock *f = list->heap->freeList;
+    block->next = f;
+    if (f)
+        f->prev = block;
+    list->heap->freeList = block;
+    Raw<int>(0xD0) = 0;
+    Raw<int>(0xD4) = 0;
+    Raw<int>(0xD8) = 0;
+    Raw<int>(0xEC) = 0;
+    Raw<int>(0xDC) = 0;
+    Raw<int>(0xF0) = 0;
+    Raw<int>(0xE0) = 0;
+    Raw<int>(0xF4) = 0;
+    Raw<int>(0xE4) = 0;
+    Raw<int>(0xF8) = 0;
+    Raw<int>(0xE8) = 0;
+    Raw<int>(0xFC) = 0;
+}
+
 // FUNCTION: 0x000ea950
 // One entry up, with the VERTICAL cue (CSfxPlayer::Func_141400 inlined).
 void C_vt_003AB520::SelectPrev()

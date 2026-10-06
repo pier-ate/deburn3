@@ -28,7 +28,26 @@ void CFeTexDict::Free(void *mem, int layer)
 }
 void *volatile g_wEscape[] = { &g_feTextureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
 void C_vt_003AB520::Slot0(int arg) {}
-void C_vt_003AB520::Release() {}
+C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
+// 0x1C1740 CFeNode::FreeChildren (real body: the game inlines one level into 0xEA640).
+inline void CFeNode::FreeChildren()
+{
+    for (CFeBlock *k = kids.used; k; k = k->next)
+        ((CFeNode *)(k + 1))->FreeChildren();
+    CFeBlock *head = kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        kids.heap->freeList = head;
+        kids.used = 0;
+    }
+}
+typedef void (CFeNode::*PFN_FreeKids7)();
+PIN_METHOD(CFeNode, FreeChildren, PFN_FreeKids7);
 void C_vt_003AB4A8::Slot0(int arg) {}
 void C_vt_003AB4A8::Release() {}
 // 0xED140 is also vtable slot 1 (Release): it keeps the declared thiscall.
@@ -172,6 +191,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
     g_widgetMgr.m_w5B58.SelectPrev();
     g_widgetMgr.m_w5B58.SelectNext();
+    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();     // 0x80831: mov ecx, g_widgetMgr+0x5b58
     g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);
     g_ssSink[9] = (int)FeFitText(row, g_table, 1, g_text);
     g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0

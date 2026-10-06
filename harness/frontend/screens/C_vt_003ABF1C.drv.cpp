@@ -71,7 +71,59 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
-void C_vt_003ABF1C::Func_8D020() { CONV_STACK_THIS(); ALIGNED_FRAME(); g_sk[2] = (int)this; g_clob(); }
+// Stand-ins for the callees of 0x8D020 (p383_fron).
+#include "assets/idlist.h"
+#include "../../../src/cg1/valuedb/valuedb_001.cpp"
+#include "../../../src/assets/assets_007.cpp"
+CIdList g_trackList;                    // 0x004D3000
+bool    g_trackOpen[36];                // 0x0044D0CC
+extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+void *volatile g_escape8D020[] = { &g_trackList, g_trackOpen };
+const CgsID g_trackVariantsB[2] = { 3, 4 };
+int FindTrackIndex(CgsID id)
+{
+    for (int i = 0; i < 2; i++) {
+        if (g_trackVariantsB[i] == id)
+            return i;
+    }
+    return -1;
+}
+// 0x9AC40 / 0x9ADB0 (C_vt_003ABECC, matched): returned in EDX:EAX.
+static volatile CgsID g_pickSink;
+CgsID PickRandomTrackB() { g_pickSink = g_sk[8]; g_clob(); return g_pickSink; }
+CgsID __stdcall PickRandomTrackInRegion(int region) { CONV_STACK(region); g_pickSink = region; g_clob(); return g_pickSink; }
+// 0x17BB0 CInput::GetPads: the real body (game_002).
+void CInput::GetPads(CPad *out[kNumPads], char player)
+{
+    if (player < 0) {
+        for (char i = 0; i < kNumPads; i++)
+            out[i] = &pads[i];
+        return;
+    }
+    if (m_b3b[player]) {
+        memset(out, 0, sizeof(CPad *) * kNumPads);
+        out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
+        return;
+    }
+    for (char i = 0; i < kNumPads; i++)
+        out[i] = &pads[i];
+    for (char p = 0; p < kNumPlayers; p++) {
+        if (m_b3b[p])
+            out[padOfPlayer[p]] = 0;
+    }
+}
+// 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
+void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+{
+    char *p = (char *)this;
+    g_sk[9] = on;
+    g_clob();
+    g_sk[10] = p[1] + p[2];
+    g_clob();
+    g_sk[11] = p[3] + item;
+    g_clob();
+    g_sk[12] = p[4] + item;
+}
 // 0xEF170: this=ESI, header=EAX, centreX=XMM1, body on the stack (ret 4).
 void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const SMenuBody *body)
 {

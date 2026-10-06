@@ -12,6 +12,12 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen);
 // 0x7DFA0 (screen=EAX; called with g_screenMgr.m_s1810 from 0x68620): confirm on the name screen.
 void FeProfileNameConfirm(C_vt_003ABEF4 *screen);
 
+// 0x7DBD0 (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from 0x68620): profile/save menu
+// key handler (placeholder name).
+void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen);
+// 0x7D8B0 (mode=EDI, screen=ESI, not decompiled; placeholder name): opens the prompt for a state.
+void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen);
+
 // Field view of C_vt_003AC0B0 (g_screenMgr+0x17D8).
 struct SSimpleScreenView
 {

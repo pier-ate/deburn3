@@ -11,6 +11,8 @@
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "assets/events.h"
+#include "assets/idlist.h"
+#include "game/input.h"
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
@@ -147,6 +149,133 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b8);
         g_widgetMgr.m_w0B9C.SetItem(1, on, g_fe_572104[type]);
+    }
+}
+
+extern bool g_trackOpen[];              // 0x0044D0CC per track
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+CgsID PickRandomTrackB();               // 0x9AC40 (C_vt_003ABECC)
+CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
+
+static const int kStateMode0[3]  = { 0, 1, 3 };         // 0x392808
+static const int kStateMode1[2]  = { 0, 1 };            // 0x392814
+static const int kStateMode2[2]  = { 0, 1 };            // 0x39281C
+static const int kStateMode3[1]  = { 2 };               // 0x392824
+
+// FUNCTION: 0x0008d020 ?Func_8D020@C_vt_003ABF1C@@
+// Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
+// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list
+// (0x79590 is the same step on the other event screen).
+void C_vt_003ABF1C::Func_8D020()
+{
+    CONV_STACK_THIS();
+    char *p = (char *)this;
+    int mode = *(int *)(p + 0x20);
+    int *cur;
+    int hi;
+    int lo;
+    int variant;
+    switch (mode) {
+    default:
+        variant = kStateMode0[*(unsigned short *)(p + 0x24)];
+        break;
+    case 3:
+        variant = kStateMode3[*(unsigned short *)(p + 0x24)];
+        break;
+    case 2:
+        variant = kStateMode2[*(unsigned short *)(p + 0x24)];
+        break;
+    case 1:
+        variant = kStateMode1[*(unsigned short *)(p + 0x24)];
+        break;
+    }
+
+    switch (variant) {
+    default:
+        hi = *(int *)(p + 0xEC);
+        cur = (int *)(p + 0x6B4);
+        lo = 0;
+        break;
+    case 3:
+        cur = (int *)(p + 0x6C0);
+        lo = *(unsigned short *)(p + 0xC8);
+        hi = *(unsigned short *)(p + 0xCA) + 1;
+        break;
+    case 2:
+        hi = *(int *)(p + 0x6B0);
+        cur = (int *)(p + 0x6BC);
+        lo = 0;
+        break;
+    case 1:
+        hi = *(int *)(p + 0x1E0);
+        cur = (int *)(p + 0x6B8);
+        lo = 0;
+        break;
+    }
+
+    int old = *cur;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool left = false;
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
+            left = true;
+            break;
+        }
+    }
+    if (left) {
+        if (--*cur < lo)
+            *cur = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        if (++*cur >= hi)
+            *cur = lo;
+    }
+    if (*cur == old)
+        return;
+
+    int row = *(unsigned short *)(p + 0x24);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(row, *cur, g_fe_572104[type]);
+    if (!g_sfx.m_verticalStarted) {      // CSfxPlayer::Func_141400 inlined
+        g_sfx.m_verticalStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0xC87DF1D0C73E0000ui64, 0.6f, 1.0f, false, 0.0f);
+    }
+    if (variant != 0)
+        return;
+
+    if (*(int *)(p + 0x6B4) == 0) {
+        *(CgsID *)(p + 0xF0) = PickRandomTrackB();
+        *(int *)(p + 0x1E0) = 1;
+    } else {
+        int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
+        *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
+        *(int *)(p + 0x1E0) = 1;
+        for (int i = 0; i < g_trackList.count; i++) {
+            CgsID id = g_trackList.ids[i];
+            if (g_trackList.Find(id) < 0)
+                continue;
+            int t = FindTrackIndex(id);
+            if (t != -1 && !g_trackOpen[t])
+                continue;
+            if (g_trackList.GetRegion(id) != region)
+                continue;
+            *(CgsID *)(p + 0xF0 + *(int *)(p + 0x1E0) * 8) = id;
+            int index = FindTrackIndex(id);
+            *(int *)(p + 0x190 + *(int *)(p + 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            (*(int *)(p + 0x1E0))++;
+        }
+    }
+    *(int *)(p + 0x6B8) = 0;
+    mode = *(int *)(p + 0x20);
+    if (mode >= 0 && mode <= 2) {
+        g_widgetMgr.m_w0B9C.SetItemEnabled(*(int *)(p + 0x1E0) > 1, 1);
+        type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), g_fe_572104[type]);
     }
 }
 
