@@ -2,6 +2,7 @@
 #include <float.h>
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "game/raceobj.h"
 #include "audio/soundmgr.h"
 
@@ -37,17 +38,17 @@ PIN_FUNC(_controlfp);
 PIN_FUNC(RwCameraShowRaster);
 
 // 0x2F650: float on the stack, ret 4.
-void __stdcall RenderLoadingFrame(float t) { g_entrySink = (int)t; g_entryFp(); }
+void __stdcall RenderLoadingFrame(float t) { ALIGN_NEED(); g_entrySink = (int)t; g_entryFp(); }
 PIN_FUNC(RenderLoadingFrame);
 
 void UnregisterScoreTuning() { g_entryFp(); g_entrySink = 1; }
 void UnregisterBoostBarTuning() { g_entryFp(); g_entrySink = 2; }
 void UnregisterRumbleTuning() { g_entryFp(); g_entrySink = 3; }
 
-// gameobj.cpp: this on the stack, ret 4.
-void CGameObjStartup::Init() { CONV_STACK_THIS(); g_entryFp(); g_entrySink = *(int *)this; }
-bool CGameObjStartup::LoadStep() { CONV_STACK_THIS(); g_entryFp(); return *(char *)this != 0; }
-void CGameObjStartup::Update() { CONV_STACK_THIS(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
+// gameobj.cpp: this on the stack, ret 4. ALIGN_NEED: main (0x156400) realigns as a provider (esc34).
+void CGameObjStartup::Init() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = *(int *)this; }
+bool CGameObjStartup::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return *(char *)this != 0; }
+void CGameObjStartup::Update() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
 // this=EDI (used twice after a call, never written).
 volatile int g_entryLoop;
 void CGameObjStartup::Shutdown() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }

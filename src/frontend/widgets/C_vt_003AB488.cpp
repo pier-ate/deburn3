@@ -9,6 +9,8 @@
 #include "cg1/fenode.h"
 #include "track/texdict.h"
 #include "hud/hudwidget.h"              // g_hudTextures
+#include "core/vec2.h"
+#include "core/conv.h"
 
 extern const char *g_tallyTextureNames[8];      // 0x003EB120 (.data: the HUD_crash_* texture names)
 
@@ -157,10 +159,13 @@ bool C_vt_003AB488::Open()
     return true;
 }
 
-// FUNCTION: 0x000b5a40 (NONMATCHING the game's frame is `push ebp; and esp,-8; push ecx` because the callee 0xB7E60 has an 8-aligned frame without `and esp`, so Slot0 realigns and pads; the loop body and registers are identical; needs the real 0xB7E60 (widgets_002) in the harness; tried: a CVec2 local and two aligned callers in the stand-in)
+// FUNCTION: 0x000b5a40
+// The `push ebp; and esp,-8; push ecx` frame: a deleted CVec2 (CONV_ALIGN_OBJ) in a virtual that calls the
+// aligned-entry 0xB7E60 (esc34).
 // Slot 0: update the tally and advance the clock of every row sprite.
 void C_vt_003AB488::Slot0(int arg)
 {
+    CONV_ALIGN_OBJ();
     float dt = *(float *)&arg;
     m_tally.Update(dt);
     for (int row = 0; row < 2; row++) {

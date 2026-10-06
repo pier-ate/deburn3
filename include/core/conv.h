@@ -16,6 +16,11 @@
 //                       pad their pushes to keep esp 8-aligned at the call (R7b in ltcg-conventions.md;
 //                       `python tools/alignscan.py 0x<caller> --callers` shows the pad). A deleted double
 //                       never adds an `and esp` of its own.
+//   CONV_ALIGN_OBJ()    the original held a CVec2 the optimiser deleted entirely (no slot left): a dead named
+//                       CVec2 counts as the function's *own* aligned object, so a not-aligned-entry function
+//                       realigns (`push ebp; mov ebp,esp; and esp,-8`, no local) where CONV_ALIGN_NEED (a
+//                       double) does not (esc34: 0x1C8C10 CRenderTarget::Create, 0x156400 main with three W
+//                       callees). Needs core/vec2.h at the use site.
 //
 // None of them emits an instruction. Put them at the top of the function body.
 #ifndef CONV_H
@@ -30,5 +35,6 @@
 #define CONV_STACK_ASM(x)
 #endif
 #define CONV_ALIGN_NEED()  { double conv_align_need_ = 0.0; (void)conv_align_need_; }
+#define CONV_ALIGN_OBJ()   { CVec2 conv_align_obj_(0.0f, 0.0f); (void)conv_align_obj_; }
 
 #endif

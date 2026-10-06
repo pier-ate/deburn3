@@ -11,6 +11,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - `--dump <sym>` shows what LTCG built for any symbol (stand-in, HarnessEntry): use it to read the convention it chose.
 - `python tools/convprobe.py xbe 0x<va> --callers 3 [--dis x]`: original convention + call-site set-up.
 - `python tools/alignscan.py 0x<va> --callers` / `--hint`: original stack-alignment mode (realign/pad/aligned calls, R7b).
+- `python tools/alignaudit.py src/<tu>.cpp [--build]`: frame class of game vs our latest harness build (AND-MISSING/AND-EXTRA/AND-WIDTH/EBP/PAD/SIZE) per target; run progress.py on the TU first, the build may be stale (esc34).
 - `python tools/convprobe.py match <src> <drv> [stand-ins] --target 0x<va>=<sym>`: build vs original conventions; SAME/DIFF per stand-in (compares register *sets*, not roles: confirm with --dump).
 - `python tools/variants.py <tu> 0x<va> variants.txt` (blocks split by `=== name` lines; a block must start with the function, not a static).
 - `python tools/xbedis.py orig/default.xbe 0x<va> N`, `python tools/xbedata.py 0x<va> N --as float|ptr|str|wstr`.
@@ -102,6 +103,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - (esc29) ALIGN_UNTRUSTED_CALL inside an aligned HarnessEntry is an aligned edge (R7c): the helper becomes AE and re-homes EBX/EDI `this` of the targets it calls. For a game target reached from a realigning virtual (this=EBX/EDI direct): no aligned object in HarnessEntry, aligned frame in a noinline AlignedHelper (+ALIGN_PROVIDER), target from a plain helper (0x94690, 0x94860, 0x94A30, 0x94C00, 0x931B0).
 - (esc30) A CVec2 temporary stored straight into a member (`p->size = CVec2(s, s)`) does not make a function W: add CONV_ALIGN_NEED() when alignscan lists it as an 8-aligned-frame callee (0xE8A70 -> caller 0xE8B70 MATCH). `a = b` on CVec4 returns a temporary that realigns the frame (`and esp,-16`); copy `.v` (0xE79A0). One mis-shaped caller can force a callee's EBX param onto the stack for all callers (0xE79A0 via 0xE6200).
 - (esc30) SIB order `[index + base]` (game `[edx+eax+0x1c0]`, a=EDX, this=EAX): write integer address arithmetic `(T *)(a + (int)this + 0x1c0)` in a member; pointer forms give `[base + index]` (0xE8420).
+- (esc34) `and esp,-8` with no local in a virtual/callback/main = its own deleted aligned object + aligned-mode callees: try `CONV_ALIGN_NEED()` first (0x4D800), else `CONV_ALIGN_OBJ()` (dead CVec2, include/core/conv.h; 0x8CDB0, 0xB5A40, 0x1C8C10); the CVec2 is W under R11 (cost 0x4B1C0), so re-check the TU. If neither realigns, the callees' stand-ins lack ALIGN_NEED (main 0x156400 needed both: CONV_ALIGN_OBJ + ALIGN_NEED in 3+ callee stand-ins).
 - (esc29) `test; mov ecx,W; jne Fail` + `mov ecx,W; jmp Fail` stubs = the failing call+prompt written again in the inner arm with its own `return` (0x94690, 0x944B0). `mov edx,[obj]; mov ecx,obj; call [edx+4]` = call through a base pointer (`CFeWidget *p = &obj; p->Release();`).
 
 ## Declaration order

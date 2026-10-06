@@ -246,9 +246,12 @@ void CBoostBarWidget::UpdateGlow(float dt)
     }
 }
 
-// FUNCTION: 0x0004d800  (NONMATCHING: the game has an `and esp,-8` frame here with no visible local)
+// FUNCTION: 0x0004d800
+// The `and esp,-8` frame with no local: a deleted 8-aligned temporary (CONV_ALIGN_NEED) in a virtual whose callees
+// realign (esc34; a dead CVec2 instead also realigns but limits 0x4D310's callee 0x4B1C0, R11).
 void CBoostBarWidget::Update(float dt)
 {
+    CONV_ALIGN_NEED();
     Animate(dt);
     if (m_glow)
         UpdateGlow(dt);

@@ -4,6 +4,8 @@
 #include <float.h>
 #include "game/raceobj.h"
 #include "audio/soundmgr.h"
+#include "core/vec2.h"
+#include "core/conv.h"
 
 // TODO(merge): these belong in the owners' headers (game/raceobj.h, net/netsession_min.h,
 // render/, score/, input/). Declared here to keep main() self-contained.
@@ -46,9 +48,12 @@ struct CRaceObjMainView
     int  mode;                          // +0x2E218 (0x4D53B8)
 };
 
-// FUNCTION: 0x00156400 _main  (NONMATCHING: only the frame differs: the game builds an 8-aligned EBP frame (push ebp; and esp,-8) with no local; dead __m64/CVec4/align(8) locals don't reproduce it)
+// FUNCTION: 0x00156400 _main
+// The `push ebp; and esp,-8` frame with no local: main is a stack-alignment provider (esc34, R7b): its own
+// deleted CVec2 plus aligned-frame callees (the driver's Init/LoadStep/Update/RenderLoadingFrame stand-ins).
 int main()
 {
+    CONV_ALIGN_OBJ();
     _controlfp(_PC_24, _MCW_PC);
     _controlfp(_DN_FLUSH, _MCW_DN);
     g_heapSize360A00 = 0x200000;

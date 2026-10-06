@@ -1,3 +1,4 @@
+#include "core/vec2.h"
 // Front-end screen C_vt_003ABF1C (config/tu_split.csv tu 241, 0x8C920-0x8D630, g_screenMgr+0x2340;
 // .CRT$XCU segment 230: headers H1 H2 H3 H5 H4 H6). Start (0x8C920) is not decompiled yet. (p13_fe)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -16,16 +17,22 @@
 
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// FUNCTION: 0x0008cdb0 (NONMATCHING the game's Slot0 has an `and esp,-8; push ecx` frame and non-tail calls; ours is frameless with a tail jmp. esc5 (R7b): with only two callees it cannot be a provider, and no toy realigns such a virtual; a `switch` with a deleted CVec2 local and an untrusted caller gives the right body and pads but no `and esp` (35 vs 45); tried: aligned locals in the callee stand-ins, aligned caller helpers, this-in-EDI stand-in shapes)
+// FUNCTION: 0x0008cdb0
+// The `and esp,-8; push ecx` frame: a deleted CVec2 (CONV_ALIGN_OBJ) in a virtual (never aligned entry) that calls
+// aligned-mode callees (esc34); the `sub eax,0; dec eax` dispatch is a switch.
 // Per-frame update: while the screen is in phase 5, runs the step for its sub-state.
 void C_vt_003ABF1C::Slot0()
 {
+    CONV_ALIGN_OBJ();
     if (g_feScreenPhase == 5) {
-        int state = *(int *)((char *)this + 0x6c4);
-        if (state == 0)
+        switch (*(int *)((char *)this + 0x6c4)) {
+        case 0:
             Func_8CDF0();
-        else if (state == 1)
+            break;
+        case 1:
             Func_8D020();
+            break;
+        }
     }
 }
 

@@ -1,9 +1,12 @@
 // CRenderTarget creation with new rasters, config/tu_split.csv tu 552.
 #include "cg1/rendertarget.h"
+#include "core/vec2.h"
+#include "core/conv.h"
 
-// FUNCTION: 0x001c8c10  (NONMATCHING: frame only. The game builds an aligned frame, push ebp / mov ebp,esp / and esp,-8, and reads depth from [ebp+8]; the harness keeps depth in EBP with no alignment. The body, registers and convention match. No aligned local is visible: probably LTCG stack-alignment propagation from the RenderWare callees)
+// FUNCTION: 0x001c8c10  (NONMATCHING: the `and esp,-8` frame now matches (esc34: a deleted CVec2, CONV_ALIGN_OBJ; CONV_ALIGN_NEED's double does not realign); left: the RW calls' `add esp,0x38` is scheduled before the m_offset stores (game: after them); tried: the CVec2 as m_offset / aspect+viewScale / dead at top or end, inline SetOffset(const CVec2 &), RW stand-ins without /GL or with CVec2 locals)
 void CRenderTarget::Create(int width, int height, int depth)
 {
+    CONV_ALIGN_OBJ();
     m_camera = RwCameraCreate();
     m_frame  = RwFrameCreate();
     RwCameraSetFrame(m_camera, m_frame);

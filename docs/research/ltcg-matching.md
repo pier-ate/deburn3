@@ -1092,3 +1092,41 @@ Candidates: build/esc/tail.txt (layout-only NONMATCHING). Toys: build/agent_esc3
   copies, the StartRace one first without `xor al,al`, the delay one second; 14 shapes tried, see the
   annotation), render2d 0x1C6850 (the game tail-duplicates the `spr` tail into three copies, the null path
   as `mov eax,8; mov [eax+0x38],ecx`; every if/else form canonicalises to the same 32-line diff).
+
+## esc34: frame-shape audit and realigning functions with no local
+
+**Tool.** `python tools/alignaudit.py src/<tu>.cpp [...] [--all] [--build]` (or `--list build/esc/align.txt`) reads
+the prologue of each annotated target in the original and in the TU's latest harness build
+(`build/harness/src__<tu>/case.dll`) and prints the frame class when they differ: `AND-MISSING` (game
+`and esp`, ours not), `AND-EXTRA` (ours realigns, game does not), `AND-WIDTH` (-8 vs -16), `EBP`, `PAD` (dead
+`push ecx` slot) and `SIZE` (only `sub esp,N`). It reads existing builds, so run `progress.py <tu>` or pass
+`--build` first: a stale build shows a frame difference that the current source no longer has (0x96520,
+0x15C070 in esc34). The tree-wide run on 2026-10-06: 354 NONMATCHING, 34 AND-MISSING, 11 AND-EXTRA, 2 AND-WIDTH,
+52 EBP, 52 PAD, 203 SIZE. Most PAD rows are not alignment: a `push ecx` 4-byte slot against `sub esp,4`, or an
+extra callee-saved push that takes the pad's place (0x69340: ours keeps `this` in ESI, the game reloads the
+stack slot and pads; same parity, so it is a homing problem, R2).
+
+**Realign with no local (`push ebp; mov ebp,esp; and esp,-8`, often `push ecx`).** A function that is not
+entered aligned (a virtual, a callback, `main`, or one whose callers do not align for it) realigns with no
+local when it holds *its own* deleted aligned object **and** calls callees that are in alignment mode (W or
+NEED). Both halves are needed; which object works depends on the callees:
+- `CONV_ALIGN_NEED()` (a deleted double) is enough when the callees realign or are W: 0x4D800
+  CBoostBarWidget::Update (callees 0x4C390/0x4D310 realign16) MATCH. Try it first: it has no side effects.
+- A dead named CVec2, new macro `CONV_ALIGN_OBJ()` (include/core/conv.h; needs core/vec2.h), when the double
+  does not realign: 0x8CDB0 C_vt_003ABF1C::Slot0 (with a `switch` for the `sub eax,0; dec eax` dispatch;
+  callees 0x8CDF0/0x8D020 are aligned-mode) MATCH, 0xB5A40 C_vt_003AB488::Slot0 (callee 0xB7E60 is an
+  aligned-entry EBP frame) MATCH, 0x1C8C10 CRenderTarget::Create (RenderWare callees) frame now right
+  (the double did not realign it; an `add esp,0x38` schedule is left).
+- A dead CVec2 is a W object under R11: it limited 0x4D310's callee 0x4B1C0 (lost its MATCH with CONV_ALIGN_OBJ
+  in 0x4D800; CONV_ALIGN_NEED or a CVec2 inside a callee-free inline helper keep it). Check the TU's other
+  functions before keeping CONV_ALIGN_OBJ.
+- `main` 0x156400 MATCH needed CONV_ALIGN_OBJ *and* ALIGN_NEED() in three or more of the driver's stand-ins
+  for its callees (Init/LoadStep/Update/RenderLoadingFrame): the provider count of R7b (>= 4 W including itself).
+  Neither half alone realigned it (also not from an ALIGN_UNTRUSTED_CALL caller).
+- Not fixed by an own object (no realign with CONV_ALIGN_NEED, CONV_ALIGN_OBJ or an inline-helper CVec2):
+  0x96A90, 0x85840, 0x674A0, 0x97AF0. In the harness their callees are not aligned-mode: shared online/screen
+  stand-ins without W (0x97AF0: the real same-TU callee 0x97EE0 lacks its pad because its own stand-in callees
+  are not W). The fix goes in the stand-ins (ALIGN_NEED in the callees the original pads for), not the target.
+- Game realigns although its only caller aligns at the call (0xF8480 under 0xF8590, 0x1C8C10 under 0x2ECC0):
+  the callee is not AE in the game, ours is. Not solved for 0xF8480 (provider/untrusted driver contexts and a
+  CVec2 in an inline helper leave ours AE; the body also differs in XMM numbering).
