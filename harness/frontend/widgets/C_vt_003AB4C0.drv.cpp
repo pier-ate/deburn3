@@ -40,7 +40,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX, origin/count/uvs on the stack.
 static void *volatile g_esc2;
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();

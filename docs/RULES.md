@@ -21,6 +21,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - A harness MATCH is per-function evidence only, never "byte-identical". Jump-table functions may MATCH partially (window stops at the table).
 - The harness ends a function at a direct backward `jmp` that nothing branches past (a loop or a shared tail placed last), and follows switch jump tables. If the extent still looks wrong (a false start inside the function), say so in the report and give the address.
 
+- **A harness MATCH does not check callee identity.** The diff masks addresses, so a call to (or stored pointer of) the wrong function with the same convention still matches. Write the callee the disassembly names (`call 0x1C7710` = Draw2DPoly/Draw2DTexturedStrip, not Draw2DRects 0x1C7430), and run `python tools/mvpcallcheck.py` after an MVP link (ltcg-matching.md "Callee identity").
+
 ## Files
 - src/<tu>.cpp = one original TU (ranges config/tu_split.csv); types in include/ (only ADD declarations to shared headers).
 - harness/<tu>.drv.cpp: `extern "C" __declspec(dllexport) void HarnessEntry(...)` calling targets like the original call sites; defines globals owned by other TUs.

@@ -1704,3 +1704,32 @@ indirect call through a volatile pointer, since a `__asm nop` callee still has k
   needs SetHelp 0xCA090's `help` in EBX; a local SetHelp stand-in with extra callee-saved locals moved
   `this` to the stack instead (70 -> 108, reverted). The real SetHelp body re-homes `help` because of its
   own CVec2s (see the esc44 forceinline-wrapper rule).
+
+
+## Callee identity: the harness does not check it (mvp_loop7, 2026-10-07)
+
+`harness.py` masks addresses when it diffs instructions. A function that calls the WRONG function, or stores the
+address of the wrong one, still reports MATCH as long as the two callees take the same registers and stack
+arguments. Three such bugs were MATCH in src and broke the title screen in the MVP build:
+- Draw2DTextA 0x1C2080 called Draw2DRects 0x1C7430 (two corners per glyph) instead of the triangle strip 0x1C7710
+  that FeTextRectsA lays out (5 points per glyph). The title texts drew as garbled, stretched glyph-sheet quads.
+  The original: `call 0x1C7710` at 0x1C20F5.
+- CFeSprite::SetImage 0x1C19A0 stored Draw2DSprite 0x1C1930 (flat colour) as the draw callback instead of
+  Draw2DImage 0x1C1A60 (`mov [eax+0x3C], 0x1C1A60` at 0x1C1A48). Every image sprite (the title logo) drew as a white
+  box.
+- DrawHelpBox 0x0C9990 called Draw2DRects instead of 0x1C7710 (`call` at 0xC9AD5). The harness driver had a
+  stand-in named Draw2DRects whose comment said 0x1C7710.
+
+Check: `python tools/mvpcallcheck.py [--only <path>] [--all]` after `tools/mvplink.py`. It disassembles every
+FUNCTION in the MVP XBE and in the original, maps our call/jmp targets and imm32 code pointers back to original VAs
+(src functions by their annotation, `_f_<va>` blobs, traps by traps.csv) and lists the functions whose sets
+differ. Pairs with both an "original only" and an "ours only" entry are the real bugs. One-sided entries are
+mostly LTCG inlining differences (Lerp 0x340E0 out of line in ours) or callees we can't map (PlayVoice 0x1CD8D0).
+First full run: 1,677 MATCH functions checked, 72 differ, 3 swapped pairs (the three above; all fixed, harness
+still MATCH).
+
+Harness corollary: the stand-in's NAME decides which function src calls in the final link. When a driver defines
+a stand-in, name it after the function at the address the original calls. In the render2d_005 harness,
+`Draw2DPoly` (a one-line declaration with `// 0x001C7710` in feicons.h) keeps 0x1C2080 MATCH. Calling
+`Draw2DTexturedStrip` (the same function under its render2d_006 name) drifted, because the driver has no stand-in
+for that name.

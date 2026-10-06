@@ -331,6 +331,46 @@ def unescape(p):
 
 
 # ---------------------------------------------------------------- screenshot of the xemu window only
+# xemu's keyboard "controller" (input.bindings.port1 = 'keyboard') reads SDL's keyboard state; SDL updates it from
+# WM_KEYDOWN/WM_KEYUP with the scan code in lParam bits 16-23, so posting them to the xemu window presses a pad
+# button without focusing it. Default xemu keyboard map (xemu-input.c): Return = START, A/B/X/Y = A/B/X/Y,
+# arrows = d-pad, Backspace = BACK.
+KEYS = {"ret": (0x0D, 0x1C), "start": (0x0D, 0x1C), "a": (0x41, 0x1E), "b": (0x42, 0x30), "x": (0x58, 0x2D),
+        "y": (0x59, 0x15), "up": (0x26, 0x48), "down": (0x28, 0x50), "left": (0x25, 0x4B),
+        "right": (0x27, 0x4D), "back": (0x08, 0x0E)}
+
+
+def xemu_windows(pid):
+    u = ctypes.windll.user32
+    found = []
+
+    @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+    def cb(hwnd, _):
+        p = wt.DWORD()
+        u.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
+        if p.value == pid and u.IsWindowVisible(hwnd) and u.GetWindowTextLengthW(hwnd) > 0:
+            found.append(hwnd)
+        return True
+    u.EnumWindows(cb, 0)
+    return found
+
+
+def send_key(pid, key, up=False):
+    """Post a key-down (or key-up) for `key` (a KEYS name) to the xemu window. Never sleep between the two: while
+    the guest sits at a breakpoint or trap stop, nothing runs until the loop resumes it, so a blocking hold froze
+    the guest for the whole press (mvp_loop7: no button ever reached XInputGetState in runs with breaks/traps)."""
+    vk, sc = KEYS[key]
+    u = ctypes.windll.user32
+    u.PostMessageW.argtypes = [wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM]
+    ext = 0x01000000 if key in ("up", "down", "left", "right") else 0
+    for hwnd in xemu_windows(pid):
+        if up:
+            u.PostMessageW(hwnd, 0x0101, vk, 1 | (sc << 16) | ext | 0xC0000000)    # WM_KEYUP
+        else:
+            u.PostMessageW(hwnd, 0x0100, vk, 1 | (sc << 16) | ext)                 # WM_KEYDOWN
+    return True
+
+
 def screenshot(pid, path):
     u, g = ctypes.windll.user32, ctypes.windll.gdi32
     try:
@@ -456,6 +496,9 @@ def main():
     ap.add_argument("--trap-ret", action="append", default=[],
                     help="with --skip-traps: <name-substring>=<value> returns this EAX from matching skipped traps "
                          "(e.g. a polled step function that must report done to get past it)")
+    ap.add_argument("--keys", default="",
+                    help="T:KEY[*HOLD][,...] - press a pad button at T seconds (held HOLD s, default 0.15) (KEY: start a b x y up down left right "
+                         "back); binds the keyboard to port 1")
     ap.add_argument("--dump", action="append", default=[],
                     help="at a fault, dump memory: <0xVA|map-symbol>[:dwords] (repeatable)")
     a = ap.parse_args()
@@ -472,6 +515,8 @@ def main():
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
+    if a.keys and "[input.bindings]" not in toml:
+        toml += "\n[input.bindings]\nport1 = 'keyboard'\n"
     cfg = os.path.join(XEMU_DIR, "xemu_run.toml")
     open(cfg, "w", encoding="utf-8").write(toml)
 
@@ -568,13 +613,25 @@ def main():
         g.send("c")
         last_eip = None
         shot_next = float(a.shots.split(":")[0]) if a.shots else None
+        keyq = []
+        for k in (k for k in a.keys.split(",") if k):
+            kt, kn = float(k.split(":")[0]), k.split(":")[1]
+            kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
+            keyq += [(kt, kn, False), (kt + (float(hold) if hold else 0.3), kn, True)]
+        keyq.sort()
         while time.time() - t0 < a.timeout and nstops < a.stops:
+            while keyq and time.time() - t0 >= keyq[0][0]:
+                kt, kn, up = keyq.pop(0)
+                send_key(proc.pid, kn, up)
+                report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up)
             if shot_next is not None and time.time() - t0 >= shot_next:
                 shot_next += float(a.shots.split(":")[1])
                 report("shot", shot=True)
             wait = min(a.sample - (time.time() - last_sample), max(0.5, a.timeout - (time.time() - t0)))
             if shot_next is not None:           # wake up for the next timed screenshot too
                 wait = min(wait, shot_next - (time.time() - t0))
+            if keyq:
+                wait = min(wait, keyq[0][0] - (time.time() - t0))
             if pending and a.arm_at:
                 wait = min(wait, a.arm_at - (time.time() - t0))
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:

@@ -401,7 +401,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
             if (n > 0) {
                 Set2DTexture(((CFontView *)g_font)->texture);
                 CVec2 origin(0.0f, 0.0f);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+                Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
             }
             if (pos.x > box.x)
                 break;
@@ -450,3 +450,101 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
         Raw<CVec2>(0x38) = m_sprites[1]->pos;
     }
 }
+
+#ifdef B3_MVP
+extern int   g_feScreenPhase;           // 0x00557A64
+extern float g_fe_557A60;               // 0x00557A60 (screen transition progress, 0..1)
+extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
+extern bool  g_752D80;                  // 0x00752D80
+extern float g_audioTime;               // 0x004AE200
+
+// FUNCTION: 0x000ca8f0 (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
+// this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
+// Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
+// 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
+// arrows slide back to their rest x, and the help text scrolls (+0x24 of the text sprite) or is set up again
+// when the help list's current entry changed.
+void C_vt_003AB4C0::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    CFeSpriteDef *box = m_sprites[0];
+    if (!box || g_feScreenPhase < 2)
+        return;
+    unsigned char mode = Raw<unsigned char>(0x6e);
+    if (g_feScreenPhase <= 4) {
+        float cy = g_fe_570848 + 32.0f;
+        float drop = g_fe_557A60 * 32.0f;
+        box->pos.y = (cy - box->size.y * 0.5f) - drop;
+        if (mode == 1 || mode == 2) {
+            CFeSpriteDef *s = m_sprites[1];
+            s->pos.y = (cy - s->size.y * 0.5f) - drop;
+        }
+        if (mode == 2) {
+            CFeSpriteDef *s = m_sprites[3];
+            s->pos.y = (cy - s->size.y * 0.5f) - drop;
+            s = m_sprites[2];
+            s->pos.y = (cy - s->size.y * 0.5f) - drop;
+        }
+        if (mode != 0)
+            return;
+    } else {
+        if (g_feScreenPhase != 5)
+            return;
+        float half = g_fe_570814;
+        for (int i = 0; i < 2; i++) {
+            bool &pulsing = Raw<bool>(0x6f + i);
+            if (!pulsing || !g_752D80)
+                continue;
+            CFeSpriteDef *s = m_sprites[1 + i];
+            const CVec2 &size = Raw<CVec2>(0x28 + 8 * i);
+            const CVec2 &pos = Raw<CVec2>(0x38 + 8 * i);
+            float t = g_audioTime - Raw<float>(0x54 + 4 * i);
+            if (t <= 0.8f) {
+                if (half < t)
+                    t = half - (t - half);
+                float gx = size.x * t * 0.5f;
+                float gy = size.y * t * 0.5f;
+                s->size.x = size.x + gx;
+                s->size.y = size.y + gy;
+                s->pos.x = pos.x + gx * -0.5f;
+                s->pos.y = pos.y + gy * -0.5f;
+            } else {
+                pulsing = false;
+                s->size = size;
+                s->pos = pos;
+            }
+        }
+        if (Raw<bool>(0x6c)) {
+            CFeSpriteDef *s = m_sprites[1];
+            if (s->pos.x < Raw<float>(0x64)) {
+                s->pos.x = (Raw<float>(0x64) - Raw<float>(0x5c)) / (1.0f / dt) + s->pos.x;
+            } else {
+                s->pos.x = Raw<float>(0x64);
+                Raw<bool>(0x6c) = false;
+            }
+            s = m_sprites[2];
+            if (Raw<float>(0x68) < s->pos.x) {
+                s->pos.x = s->pos.x - (Raw<float>(0x60) - Raw<float>(0x68)) / (1.0f / dt);
+            } else {
+                s->pos.x = Raw<float>(0x68);
+                Raw<bool>(0x6c) = false;
+            }
+        }
+        if (mode != 0)
+            return;
+        box = m_sprites[0];
+        float cy = g_fe_570848 + 32.0f;
+        box->pos.y = (cy - box->size.y * 0.5f) - 32.0f;
+    }
+    const unsigned short *cur = (const unsigned short *)Raw<CFeListPos *>(0xc);
+    if ((int)Raw<signed char>(0x6d) == (int)*cur) {
+        CFeSpriteDef *b = m_sprites[0];
+        *(float *)((char *)b + 0x24) = dt + *(float *)((char *)b + 0x24);
+        return;
+    }
+    signed char idx = (signed char)*cur;
+    Raw<signed char>(0x6d) = idx;
+    const unsigned short *const *texts = Raw<const unsigned short *const *>(0x10);
+    ((CFeHelpBox *)m_sprites[0])->Setup(texts[idx], false, false, Raw<float>(0x50));
+}
+#endif  // B3_MVP

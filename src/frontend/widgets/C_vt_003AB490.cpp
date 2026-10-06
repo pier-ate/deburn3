@@ -121,6 +121,82 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = FeTitleBackDraw;
 }
 
+#ifdef B3_MVP
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C7C90
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);   // 0x1C7EC0
+extern CVec4     g_feBackdropColour;    // 0x00557980
+extern CVec4     g_fePanelColourA;      // 0x005579A0
+extern CVec4     g_fePanelColourB;      // 0x005579B0
+extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sprite colour)
+extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
+extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blue arc)
+
+// FUNCTION: 0x000c7ff0 (NONMATCHING MVP draft from the disassembly; not tried for a match. spr/ctx cdecl, EBP frame
+// with `and esp, -16`)
+// The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
+// panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
+// drawn as a 4-point strip and its mirrored 3-point continuation. All in the 2D scratch g_2dCorners
+// (colours at +0, line corners at [12], uvs at [18], banner at [22]).
+void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
+{
+    const CVec2 &scale = *(const CVec2 *)ctx;          // the sprite's 1/size (SetupFull)
+    CVec4 tint = g_feBackdropColour * (spr->colour * g_fe_407250);
+    float sx = spr->size.x * scale.x;
+    float sy = spr->size.y * scale.y;
+    CVec2 origin(0.0f, 0.0f);
+    CVec2 half(sx * 0.0f, sy);
+    float x = spr->pos.x + sx * 0.0f;
+    float y = spr->pos.y + sy * 25.0f;
+    CVec2 *band = g_2dCorners + 22;
+    band[0] = CVec2(x + sx * 161.0f, y);
+    band[1] = CVec2(x + sx * g_fe_570750, y);
+    band[2] = CVec2(x + sx * 76.0f, y + sy * 46.0f);
+    band[3] = CVec2(x + sx * g_fe_570750, y + sy * 46.0f);
+    Draw2DStrip(band, &tint, &origin, 4);
+
+    CVec2 *q = g_2dCorners + 12;
+    CVec4 *cols = (CVec4 *)g_2dCorners;
+    for (int line = 0; line < 2; line++) {
+        const CVec2 &a = band[line * 2];
+        const CVec2 &b = band[line * 2 + 1];
+        q[0] = CVec2(a.x - half.x, a.y - half.y);
+        q[1] = CVec2(a.x + half.x, a.y + half.y);
+        q[4] = CVec2(b.x - half.x, b.y - half.y);
+        q[5] = CVec2(b.x + half.x, b.y + half.y);
+        q[2] = CVec2(spr->size.x * 0.5f, q[0].y);
+        q[3] = CVec2(spr->size.x * 0.5f, q[1].y);
+        if (line == 0) {
+            CVec4 ends = g_fePanelColourB * spr->colour;
+            cols[0] = ends;
+            cols[1] = ends;
+            cols[4] = ends;
+            cols[5] = ends;
+            CVec4 mid = g_fePanelColourA * spr->colour;
+            cols[2] = mid;
+            cols[3] = mid;
+        }
+        DrawFeColouredQuad(q, &origin, 6, cols);
+    }
+
+    CVec2 *uv = g_2dCorners + 18;
+    uv[0] = CVec2(1.0f, 0.0f);
+    uv[1] = CVec2(0.0f, 0.0f);
+    uv[2] = CVec2(1.0f, 0.5f);
+    uv[3] = CVec2(0.0f, 1.0f);
+    q[0] = CVec2(g_fe_407240.x * sx, g_fe_407240.y * 0.0f * sy);
+    q[1] = CVec2(g_fe_407240.x * 0.0f * sx, g_fe_407240.y * 0.0f * sy);
+    q[2] = CVec2(g_fe_407240.x * sx, g_fe_407240.y * 0.5f * sy);
+    q[3] = CVec2(g_fe_407240.x * 0.0f * sx, g_fe_407240.y * sy);
+    Set2DTexture(g_feTitleArcTexture);
+    Draw2DTexturedStrip(q, &spr->colour, &spr->pos, 4, uv);
+    uv[0] = CVec2(1.0f, 1.0f);
+    uv[1] = CVec2(0.0f, 1.0f);
+    uv[2] = CVec2(1.0f, 0.5f);
+    q[1] = CVec2(sx * g_fe_407240.x + q[0].x, q[0].y);
+    Draw2DTexturedStrip(q, &spr->colour, &spr->pos, 3, uv);
+}
+#endif  // B3_MVP
+
 extern char g_feScr_559680[];
 extern char g_feScr_55A2A4[];
 extern char g_feScr_55A388[];

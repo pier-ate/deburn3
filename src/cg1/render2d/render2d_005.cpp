@@ -190,7 +190,9 @@ void CFeSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size
     this->pos = *pos - off;
     this->size = *size;
     this->colour = *colour;
-    draw = Draw2DSprite;
+    // the textured-rect callback 0x1C1A60 (`mov [eax+0x3C], 0x1C1A60`), not the flat Draw2DSprite 0x1C1930: the
+    // harness masks the immediate, so the wrong one still matched (mvp_loop7: the title logo drew as a white box)
+    draw = (PFN_FeSpriteFn)Draw2DImage;
 }
 
 // FUNCTION: 0x001c1b20 ?SetupFontText@CFeSpriteDef@@QAEXPAUCFont@@PBUCVec2@@1PBUCVec4@@PBGP6AXPAU1@PAX@ZM@Z (NONMATCHING 17 instrs differ: the 1/w store is scheduled after the font/text stores and the CVec2 temporaries sit 8 bytes higher in the frame; tried: operator forms, local order, sz local, member-order, hoisted inv)
@@ -399,7 +401,9 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     if (n > 0) {
         Set2DTexture(ctx->font->texture);
         CVec2 origin(0.0f, 0.0f);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+        // FeTextRectsA lays out a triangle strip (5 points per glyph), so this is the strip 0x1C7710, not the
+        // rectangle list 0x1C7430 of set B (call 0x1C20F5; mvp_loop7: Draw2DRects drew the garbled title texts).
+        Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
     }
 }
 

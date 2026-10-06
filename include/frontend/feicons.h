@@ -35,7 +35,7 @@ struct CFeIconCtx
 // first parameter is really the origin.
 struct C2DColour;
 void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
-                const CVec2 *uvs);
+                const CVec2 *uvs);   // 0x001C7710
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
 struct CFont;                           // the bitmap font (include/render/eatrax.h)

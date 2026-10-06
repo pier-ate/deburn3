@@ -80,3 +80,16 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - `--shots` now wakes the loop on time (shots were taken only when the 10 s sample timer fired).
 - `python tools/pngstat.py "build/xemurun/<run>_*.png"` prints mean/max brightness per screenshot (no PIL), to
   tell black frames from rendered ones without opening images.
+
+### Pad input (mvp_loop7)
+- `--keys T:KEY[*HOLD][,...]` presses a pad button at T seconds (KEY: start a b x y up down left right back;
+  HOLD in seconds, default 0.3). It adds `[input.bindings] port1 = 'keyboard'` to the run toml.
+- It posts WM_KEYDOWN/WM_KEYUP (scan code in lParam bits 16-23) to the xemu window. SDL updates its keyboard state
+  from them, and xemu's keyboard controller reads that state, so the window does not need focus. xemu's default
+  keyboard map: Return = START, A/B/X/Y = A/B/X/Y, arrows = d-pad, Backspace = BACK.
+- The key-up is a separate queued event, never a sleep. While the guest sits at a breakpoint or trap stop,
+  nothing runs until xemurun resumes it. A blocking 2 s hold froze the guest for the whole press, so no button
+  ever reached XInputGetState in runs with per-frame breaks or traps.
+- Verified on the original: START at the title (~95 s) opens SELECT OPTION (load/new profile). A second START
+  opens DRIVER DETAILS / NEW PROFILE, the name keyboard (build/xemurun/062841_100.png, 062841_132.png).
+- `QEMU sendkey` (qRcmd) would not work: it feeds QEMU's PS/2 keyboard, not the SDL state the pad emulation reads.

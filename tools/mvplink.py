@@ -413,8 +413,18 @@ def decl_function_addresses():
     opener = re.compile(r"^(?:struct|class)\s+(?:__declspec\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\b[^;]*$")
     for f in glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) +             glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):
         depth, cls, pending, ext_c = 0, None, None, 0
+        held = ""       # a declaration whose parameter list continues on the next line(s)
         for line in open(f, encoding="utf-8", errors="replace"):
+            # join multi-line declarations: `void Draw2DPoly(..., int count,` + `const CVec2 *uvs);   // 0x001C7710`
+            # (mvp_loop7: the address on the last line was missed, so the function became a trap)
+            if held:
+                line = held + " " + line.lstrip()
+                held = ""
             code = line.split("//")[0]
+            if depth <= 1 and code.count("(") > code.count(")") and ";" not in code and "{" not in code \
+                    and re.match(r"^\s*[A-Za-z_]", code) and len(code) < 2000:
+                held = line.split("//")[0].rstrip()
+                continue
             if re.match(r'\s*extern\s+"C"\s*\{\s*$', code):    # `extern "C" {` blocks stay top level (rwcore.h)
                 ext_c += 1
                 continue
@@ -557,7 +567,12 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
         # global is often bigger: undeclared neighbours that XCU also stores to, e.g. g_fe_56FD58 +4/+8)
         j = bisect.bisect_right(ours, syms[sym])
         end = min(end, va + (ours[j] - syms[sym] if j < len(ours) else 4))
-        hit = sorted(v for v in range(va, end) if v in sites and 0 <= v - da["va"] < len(snap))
+        # .bss globals (past .data's raw bytes) are zero at load, so any non-zero snapshot byte there was written
+        # before _main, by the XCU bodies, even where xcu_store_sites can't see the store (mvp_loop7: g_fe_570848
+        # = 400.0, the help bar's y, stayed 0 and the bar drew off the top of the screen)
+        bss0 = da["va"] + da["rsize"]
+        hit = sorted(v for v in range(va, end) if 0 <= v - da["va"] < len(snap) and
+                     (v in sites or (v >= bss0 and snap[v - da["va"]])))
         if not hit:
             continue
         stats["globals"] += 1
@@ -565,7 +580,7 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
         for v in hit:
             if v in done:
                 continue
-            if all(v + k in sites for k in range(4)) and v % 4 == 0:
+            if v % 4 == 0 and all(v + k in sites or v + k >= bss0 for k in range(4)):
                 val = struct.unpack_from("<I", snap, v - da["va"])[0]
                 done.update(range(v, v + 4))
                 if 0x10000 <= val < 0x04000000 or (val >> 28) in (0x8, 0xD):

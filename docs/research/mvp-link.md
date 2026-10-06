@@ -249,3 +249,26 @@ its background movie, frame and "Press START to continue" (build/xemurun/055349_
 - **XNet start-up stall.** Our build waits about 45 s in CXnNic::NicInit (XnInit from XNetStartup, called by the
   DirtySock socket create 0x214CD0 with the same arguments as the original); the original passes in under a second.
   Not solved; it delays every run (the title screen appears at ~135 s instead of ~80 s).
+
+## Boot loop round 7 (mvp_loop7, 2026-10-07): clean title screen, START accepted
+
+The title screen now looks like the original's (ours: build/xemurun/063113_206.png; original: 062841_89.png): the
+two italic top lines, the copyright line, the logo, the banner, the blue arc and the grid. Pressing START (xemurun
+`--keys`) starts the transition to SELECT OPTION. That screen's content is missing (traps, below). Facts learned:
+- **Wrong callees that passed as MATCH.** Draw2DTextA, CFeSprite::SetImage and DrawHelpBox called or stored the
+  wrong function. The harness masks addresses, so it can't see this (ltcg-matching.md "Callee identity"). New
+  check: `tools/mvpcallcheck.py`.
+- **Multi-line declarations lost their address.** `decl_function_addresses` read only one-line declarations.
+  `void Draw2DPoly(...,
+ const CVec2 *uvs);   // 0x001C7710` became a trap (it is now joined across lines).
+  Draw2DPoly and Draw2DTexturedStrip are one function: the alias is src-other-name.
+- **src-defined .bss globals and the snapshot initialiser.** xcu_src_init_obj now also takes non-zero snapshot
+  bytes of src-defined .bss globals that xcu_store_sites does not list. Before _main only the XCU bodies write
+  .bss. No change in this build (53 globals / 91 dwords before and after); it is a safety net.
+- **Drafts (B3_MVP only):** FeTitleBackDraw 0xC7FF0 (the title backdrop: banner strip, two gradient lines, the arc
+  texture g_carSlots+0x650 as a 4+3 point strip) and C_vt_003AB4C0::Slot0 0xCA8F0 (the help box per-frame
+  update).
+- **After START** the popup screen traps: C_vt_003AB538::Func_D0890 0xD0890 (0x4DF, popup text, from
+  CPopupView::Start), CFeSpriteDef::SetupFlagBox 0xF24A0 (0xD0, sets the draw callback 0xF2570, 0x435), Slot0 of
+  C_vt_003AB5D0 0xD5180 (0x934, per frame) and FeTextDrawA 0xF7C20 (0x84B, per frame). The "Change"/"Confirm"
+  help bar is drawn at the top edge, and the old title's EA line stays on screen.
