@@ -5,6 +5,7 @@
 CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_CDDD0
+#define ONL_PROMPTTEXTS
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
@@ -20,6 +21,23 @@ extern "C" void ProtoHttpDestroy(ProtoHttpRefT *http) { g_crtEsc[0] = http; g_on
 PIN_FUNC(ProtoHttpDestroy);
 
 bool g_fe_550E8C;
+const unsigned short *g_fe_553F44;
+float g_fe_572104[16];
+void *volatile g_eaEsc[] = { g_fe_572104, &g_fe_553F44 };
+#include "common/xmmparam.h"
+static volatile float g_eaF[2];
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
+void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(item);
+    CONV_STACK(on);
+    g_eaF[0] = scale;
+    XmmBusy5();
+    g_eaF[1] = scale;
+    g_onlSink[9] = item + on;
+    g_onlClob();
+}
 // 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
 void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
 {
@@ -79,5 +97,6 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int n)
     g_screenForm.FinishForm();
     g_screenDob.ClampMonth();           // this in ECX
     g_screenDob.ClampDay();             // this in EAX
+    g_screenDob.Func_90C50();
     g_entries[n & 3].Init(n, (char)n, n * 3);
 }

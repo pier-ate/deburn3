@@ -4925,3 +4925,10 @@ address,name,kind,convention,confidence,source,notes
 0x000F6DC0,FeTextDrawB,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10==0); calls 0xF6B40
 0x000F7C20,FeTextDrawA,func,cdecl,low,p365_fron,text sprite draw callback (address taken in CFeSprite::SetText for flags&0x10)
 0x00394570,g_dashDash,data,,medium,p365_fron,L"--" (placeholder text of Func_AEE30)
+0x00090C50,COnlineScreen3ABF3C::Func_90C50,function,custom(this=EAX),medium,p366_fron,typed e-mail check: UnicodeToUtf8 + WStrNCpy then length/'.'/'@' validation and prompts
+0x000DAC70,C_vt_003AB4D0::Func_DAC70,function,custom(this=ESI),medium,p366_fron,blink waves of the entry sprites; cues sfx once when clock in 0.6-0.8
+0x000E1CA0,C_vt_003AB4D0::Func_E1CA0,function,stdcall(this+dt on stack ret 8),medium,p366_fron,tints the list panel and points it at the current entry's point list
+0x00419B90,g_fe_419B90,data,,medium,p366_fron,per-vehicle panel point lists: five dwords per entry {?,?,?,items,count}
+0x0041A360,g_fe_41A360,data,,medium,p366_fron,per-event panel point lists: {items,count} (9/12/7 per region)
+0x0039F530,g_fe_39F530,data,,low,p366_fron,per-track float scale (x0.2 for the panel f argument)
+0x005715B0,g_fe_5715B0,data,,low,p366_fron,scale of the entry blink clock (g_fe_5715A8+8)

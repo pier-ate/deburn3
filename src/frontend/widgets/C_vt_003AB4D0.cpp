@@ -18,6 +18,10 @@
 #include "camera/screenlayout.h"     // GetLayoutPoint
 #include "camera/tracktables.h"       // GetTrackPoint
 #include "audio/sfxplayer.h"
+#include "cg1/uilist.h"
+#include "game/eventrequest.h"
+#include "assets/vehicledb.h"
+#include "assets/events.h"
 #include <string.h>
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
@@ -594,4 +598,142 @@ void C_vt_003AB4D0::Func_E0CA0()
         g_sfx.m_countBusy = 60;
         g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
     }
+}
+
+extern float g_fe_5715B0;               // 0x005715B0 (a scale of the blink clock)
+
+// SetPhase (0xD7730), expanded in the game's copy of Func_DAC70.
+static __forceinline void FlashWave(CFeFlashSprite *spr, float t)
+{
+    float f = t - (float)(int)t;
+    float a;
+    if (t < 0.0f) {
+        a = -1.0f;
+    } else if (f >= 0.5f) {
+        a = (f - 1.0f) * -2.0f;
+    } else {
+        a = f * 2.0f;
+    }
+    spr->p.m_24 = a;
+    if (0.5f <= t)
+        spr->p.m_28 = 1.0f;
+    else
+        spr->p.m_28 = f * 2.0f;
+}
+
+// FUNCTION: 0x000dac70 ?Func_DAC70@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame (`and esp,-16`, sub 8, count slot [esp+0xc]), switch and convention (this=ESI) match; left: float register allocation (game t=XMM2 with 0/0.5/1/2 hoisted in XMM4/5/3/6, ours t=XMM3 and a rotated loop with different hoists); tried: SetPhase called (not inlined) vs FlashWave inline copy, CVec4 dead local for the frame)
+// Drives the blink of the region's entry sprites: the selected one gets the flash copy and the triangle
+// waves of the clock, the others rest at 0 with a brighter value while their status is 2 or 3. Cues
+// a sound once when the clock is in 0.6-0.8.
+void C_vt_003AB4D0::Func_DAC70()
+{
+    CVec4 aligned;                      // a deleted 16-aligned temporary: the game's frame is `and esp,-16`
+    (void)aligned;
+    Flag8E8() = false;
+    int count;
+    switch (m_region) {
+    case 0: count = 9; break;
+    case 1: count = 12; break;
+    case 2: count = 7; break;
+    default: count = 0; break;
+    }
+    float t;
+    for (int i = 0; i < count; i++) {
+        if (Spr(i)) {
+            t = Clock() * g_fe_5715B0;
+            if (i == m_pos) {
+                if (!Flash()) {
+                    Flash() = (CFeFlashSprite *)g_feTexDict.Alloc(m_layer + 0xD, SprParent());
+                    Flash()->CopyFrom(Spr(m_pos));
+                    if (m_last != -1)
+                        Spr(m_pos)->p.m_2c = 0.0f;
+                }
+                FlashWave(Flash(), t);
+                Flash()->p.m_2c = 1.0f;
+                FlashWave(Spr(i), t);
+                Spr(i)->p.m_2c = 1.0f;
+            } else {
+                Spr(i)->p.m_24 = 0.0f;
+                Spr(i)->p.m_28 = 0.0f;
+                if (Status(i) == 3 || Status(i) == 2)
+                    Spr(i)->p.m_2c = 1.0f;
+                else
+                    Spr(i)->p.m_2c = 0.5f;
+            }
+        }
+    }
+    *((char *)&g_race + 0x2D09A) = 1;
+    if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
+        g_sfx.m_busy = 8;
+        g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, 0.2f, 1.0f, false, 0.0f);
+    }
+}
+
+// FUNCTION: 0x000e1ca0 ?Func_E1CA0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING convention (this and dt on the stack, ret 8), frame (`and esp,-16`), sin, callee set-ups and the list stores follow; left: the game packs its three CVec4 temporaries/two CVec2 zero pairs into a 0x34 frame by overlapping lifetimes (ours 0x44: separate blink/colour/tint slots), keeps the count in ESI/EDI differently and loads the 1.0/10.0 constants in another order; tried: blink temp + colour copy, tint = colour (movaps), panel reloaded vs local, list stores after the join, zero-pair declaration order)
+// Blinks the panel's colour (state 2) and points the panel at the list of the current entry.
+void C_vt_003AB4D0::Func_E1CA0(float dt)
+{
+    CONV_STACK_THIS();
+    CVec4 colour;
+    int count;
+    if (m_8e4 == 2) {
+        float p = dt + *(float *)((char *)this + 0x28C);
+        *(float *)((char *)this + 0x28C) = p;
+        *(float *)((char *)this + 0x28C) = p - (float)(int)p;
+        float s = Sin(*(float *)((char *)this + 0x28C) * 360.0f * 0.017453292f);
+        float a = s * 0.25f + 0.75f;
+        CVec4 blink;
+        blink.x = 1.0f;
+        blink.y = 1.0f;
+        blink.z = 1.0f;
+        blink.w = a;
+        colour = blink;
+        count = *(int *)((char *)&g_carSlots + 0x5C0);
+    } else {
+        colour.x = 1.0f;
+        colour.y = 1.0f;
+        colour.z = 1.0f;
+        if (m_8e4 == 3) {
+            colour.w = 1.0f;
+            count = *(int *)((char *)&g_carSlots + 0x5BC);
+        } else {
+            colour.w = dt;
+            count = *(int *)((char *)&g_carSlots + 0x5C0);
+        }
+    }
+    (*(SUiPanel **)((char *)this + 0x22C))->m_color = colour;
+    CVec4 tint;
+    tint = colour;
+    if (!*(bool *)((char *)this + 0x290))
+        return;
+    SUiItemList *list = (SUiItemList *)((char *)this + 0x294);
+    int n;
+    if (m_isVehicle && m_8e4 == 3) {
+        int v = FindVehicleIndex(g_vehicleIds[m_entries[g_widgetMgr.m_w0070.m_sel].index]);
+        list->m_items = g_fe_419B90[v].items;
+        n = g_fe_419B90[v].count;
+    } else {
+        int base;
+        switch (m_region) {
+        case 0: base = 0; break;
+        case 1: base = 9; break;
+        case 2: base = 0x15; break;
+        default: base = 0; break;
+        }
+        int e = base + m_id;
+        list->m_items = g_fe_41A360[e].items;
+        n = g_fe_41A360[e].count;
+    }
+    list->m_0c = 1.0f;
+    list->m_count = n;
+    *(float *)&list->m_08 = 10.0f;
+    CVec2 scale(0.0f, 0.0f);
+    CVec2 origin(0.0f, 0.0f);
+    float f;
+    if (!m_isVehicle && m_8e4 == 3)
+        f = g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * 0.2f;
+    else
+        f = -0.2f;
+    (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, f, count, list);
+    *(bool *)((char *)this + 0x290) = false;
 }

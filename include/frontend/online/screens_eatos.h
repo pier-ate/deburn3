@@ -49,15 +49,20 @@ public:
     bool IsEmailValid();                // 0x90F20 (this EAX)
     void CheckEmail();                  // 0x90F00 (this EAX): shows whether the e-mail is acceptable
     void FinishEmail();                 // 0x90EB0 (this EAX)
+    void Func_90C50();                  // 0x90C50 (this EAX): validates the typed e-mail address
 
-    char      m_pad04[0xbc - 0x04];
+    char      m_pad04[0xb8 - 0x04];
+    unsigned short m_phase;             // +0xB8
+    char      m_padba[2];
     SEaDate  *m_date;                   // +0xBC
     unsigned short m_minDay;            // +0xC0
     unsigned short m_maxDay;            // +0xC2 days in the shown month
-    char      m_pad0c4[0xd4 - 0xc4];
+    char      m_pad0c4[0xd0 - 0xc4];
+    unsigned short *m_typed;            // +0xD0 copy of the typed text
     void     *m_text;                   // +0xD4 the downloaded terms text
     char      m_padd8[0xdc - 0xd8];
     char      m_state;                  // +0xDC
+    char      m_dd;                     // +0xDD
 };
 
 

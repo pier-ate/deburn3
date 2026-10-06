@@ -52,12 +52,19 @@ public:
     void  Func_E0740();                 // 0xE0740 (this EBX; not decompiled; p288_fron)
     void  Func_DC3E0();                 // 0xDC3E0 (this EDI; not decompiled; p288_fron)
     void  Func_E0CA0();                 // 0xE0CA0 (this EAX; p288_fron: sets up the picker's scale/offset for the current layout box)
+    void  Func_DAC70();                 // 0xDAC70 (this ESI; p366_fron: animates the entries' blink sprites, cues the sound)
+    void  Func_E1CA0(float dt);         // 0xE1CA0 (this and dt on the stack, ret 8; p366_fron: tints the list panel, picks the list it draws)
     void  UpdateBars(float t);          // 0xDD740 (this EBX, t on the stack, ret 4; p177_fe: fades each entry's bar, then PlaceBar)
 
     // Fields past the named ones, reached by offset until the layout is split further.
     struct CFeSprite *&ArrowUp()    { return *(struct CFeSprite **)((char *)this + 0x220); }
     struct CFeSprite *&ArrowDown()  { return *(struct CFeSprite **)((char *)this + 0x224); }
     unsigned short &Count()         { return *(unsigned short *)((char *)this + 0x252); }
+    struct CFeFlashSprite *&Spr(int i)  { return ((struct CFeFlashSprite **)((char *)this + 0x18C))[i]; }   // p366_fron
+    struct CFeFlashSprite *&Flash()     { return *(struct CFeFlashSprite **)((char *)this + 0x1BC); }
+    int  &SprParent()               { return *(int *)((char *)this + 0x228); }
+    bool &Flag8E8()                 { return *(bool *)((char *)this + 0x8E8); }
+    float &Clock()                  { return *(float *)((char *)this + 0x9B0); }
     int  &Status(int i)             { return ((int *)((char *)this + 0x2A4))[i]; }
     struct CFeSpriteSetup *&Bar()   { return *(struct CFeSpriteSetup **)((char *)this + 0x248); }   // p177_fe
     int  &Active()                  { return *(int *)((char *)this + 0x24C); }
@@ -140,6 +147,15 @@ struct CFeFlashSprite
 float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)
 void  FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t);  // 0xD7E00 (EAX, ECX, EDX, XMM1)
 
+
+// The lists of points the picker's panel draws (p366_fron): 0x419B90 has five dwords per vehicle, 0x41A360 two
+// per event (9 / 12 / 7 per region).
+struct SUiItem;
+struct SPickList5 { int m_00, m_04, m_08; struct SUiItem *items; int count; };
+struct SPickList2 { struct SUiItem *items; int count; };
+extern SPickList5 g_fe_419B90[];        // 0x00419B90
+extern SPickList2 g_fe_41A360[];        // 0x0041A360
+extern float g_fe_39F530[];             // 0x0039F530 per track (const data in the game)
 
 typedef char CheckSize_C_vt_003AB4D0[sizeof(C_vt_003AB4D0) == 0x9F0 ? 1 : -1];
 

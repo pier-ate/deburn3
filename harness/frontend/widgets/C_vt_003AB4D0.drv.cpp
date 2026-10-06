@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_WIDGETMGR
+#define FE_ALLOC
 #include "widget_standins.h"
 #include "assets/events.h"
 #include "assets/vehicledb.h"
@@ -14,8 +15,11 @@
 #include "common/align.h"
 #include "audio/sfxplayer.h"
 #include "camera/screenlayout.h"
+#include "cg1/uilist.h"
+#include "game/eventrequest.h"
 
 SProfileRecord *g_profile;
+CFeTexDict g_feTexDict;
 char       g_feCameraTarget[16];
 CVec4      g_feColourFade, g_feColourOn, g_feColourOff;
 float      g_feBlendScale;
@@ -97,7 +101,6 @@ void C_vt_003AB4D0::Func_E0440(int arg)     // this=ESI, arg on the stack, ret 4
 CFeLoader g_feLoader;
 float g_fe_557A60;
 int g_feScreenPhase;
-CFeTexDict g_feTexDict;
 void *g_fe4A1D58;
 void *volatile g_drvEscapeSfx[] = { &g_feLoader, &g_fe_557A60, &g_feScreenPhase, &g_feTexDict, &g_fe4A1D58 };
 // 0x154A0: this=EDI (kept), calls out.
@@ -166,6 +169,9 @@ void *volatile g_drvEscape3[] = { &g_f };
 // The game's callers hold 16-aligned frames (0xDC3E0, 0xDD850, 0xE12D0).
 CSfxPlayer g_sfx;
 float g_fe4A1D68;
+float g_fe_5715B0 = 1.0f;
+CRaceObj g_race;
+void *volatile g_drvEscapeDAC70[] = { &g_fe_5715B0, &g_race, &g_feTexDict };
 void *volatile g_drvEscapeDD850[] = { &g_sfx, &g_fe4A1D68 };
 // 0x141010 CSfxPlayer::Play: channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18.
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
@@ -174,6 +180,32 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_sink[6] = channel;
     g_feClob();
     g_sink[7] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+// 0x1C0520 SUiPanel::Init: this=ESI, list=EDI, five stack arguments, ret 0x14 (a header inline called out of line).
+void SUiPanel::Init(const CVec2 *origin, const CVec2 *scale, const CVec4 *color, float f, int count, SUiItemList *list)
+{
+    CONV_STACK(origin); CONV_STACK(scale); CONV_STACK(color); CONV_STACK(f); CONV_STACK(count);
+    g_sink[1] = (int)this;
+    g_feClob();
+    g_sink[2] += (int)list + (int)this;
+    g_sink[3] = (int)list;
+    g_sink[4] += (int)list;
+}
+SPickList5 g_fe_419B90[4];
+SPickList2 g_fe_41A360[32];
+float g_fe_39F530[8];
+CCarSlots g_carSlots;
+void *volatile g_drvEscapeE1CA0[] = { &g_carSlots, g_fe_419B90, g_fe_41A360, g_fe_39F530 };
+static __declspec(noinline) void CallE1CA0(float t)
+{
+    CVec4 al;
+    al.x = t;
+    g_psink[3] = &al;
+    g_picker.Func_E1CA0(t);
+}
+static __declspec(noinline) void CallDAC70()
+{
+    g_picker.Func_DAC70();
 }
 static __declspec(noinline) void CallDD850(float t)
 {
@@ -270,6 +302,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     g_picker.UpdateBars(t);
     g_picker.C_vt_003AB4D0::Slot0(i);
     CallDD850(t);
+    CallDAC70();
+    CallE1CA0(t);
     p->Func_E1AF0(t);
     p->Init();
     CallE0080(t);

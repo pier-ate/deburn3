@@ -5,6 +5,10 @@
 #include <string.h>
 #include "frontend/online/screens_eatos.h"
 #include "net/netsession_min.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include "frontend/C_vt_003AB4C8.h"
 
 // FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
@@ -170,4 +174,78 @@ void StartEaTosDownload()
     lobby->m_webPollsLeft = 0x708;
     ProtoHttpGet(g_fe_57C1B8, source, 3);
     g_fe_57C1C4 = 0;
+}
+
+extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
+extern float g_fe_572104[];                     // 0x00572104 the scale per item type
+
+// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING block layout now equal; differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts)
+// The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
+// in one of them shows a message; otherwise the form can go on.
+void COnlineScreen3ABF3C::Func_90C50()
+{
+    const unsigned short *text;
+    if (m_state != 1)
+        return;
+    if (m_phase != 0)
+        goto valid;
+    UnicodeToUtf8(g_fe_553F44, m_date->email, 0x40);
+    WStrNCpy(m_typed, g_fe_553F44, 0x40);
+    {
+        // SetItemOn(0, false), expanded in the game's copy
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(0, false, g_fe_572104[type]);
+    }
+    if (strlen(m_date->email) < 6) {
+        m_state = 3;
+        m_dd = 3;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        text = g_textBank->strings[0x3D8];
+        goto prompt;
+    }
+    if (strchr(m_date->email, '.')) {
+        if (strchr(m_date->email, '@')) {
+            if (m_date->email[strlen(m_date->email) - 1] != '.') {
+                if (m_date->email[strlen(m_date->email) - 1] != '@') {
+                valid:
+                    m_state = 6;
+                    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                    goto check;
+                }
+            }
+            {
+                m_state = 3;
+                m_dd = 3;
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text2 = strings[0x3D9];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[2].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+                if (g_promptButtons[2].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
+                CheckEmail();
+                return;
+            }
+        }
+    }
+    m_state = 3;
+    m_dd = 3;
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    text = g_textBank->strings[0x3D9];
+prompt: {
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[2].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+        if (g_promptButtons[2].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+    }
+check:
+    g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);      // CheckEmail, expanded here
 }
