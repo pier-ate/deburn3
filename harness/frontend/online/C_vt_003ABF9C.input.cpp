@@ -25,3 +25,7 @@ bool CInput::MenuBack(char player) { g_inSink[16] = player; InMenuSink(1, (int)t
 bool CInput::MenuUp(char player) { g_inSink[16] = player; InMenuSink(2, (int)this); return g_inSink[18] != 0; }
 bool CInput::MenuDown(char player) { g_inSink[16] = player; InMenuSink(3, (int)this); return g_inSink[19] != 0; }
 bool CInput::MenuPressed10(char player) { g_inSink[16] = player; InMenuSink(4, (int)this); return g_inSink[21] != 0; }
+bool CInput::MenuPressed16(char player) { g_inSink[16] = player; InMenuSink(5, (int)this); return g_inSink[22] != 0; }
+bool CInput::MenuPressed17(char player) { g_inSink[16] = player; InMenuSink(6, (int)this); return g_inSink[23] != 0; }
+// 0x141400 CSfxPlayer::Func_141400: this=EAX; calls out (Play).
+void CSfxPlayer::Func_141400() { g_inSink[9] = (int)this; g_inClob(); }

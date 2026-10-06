@@ -14,7 +14,7 @@ public:
     void Update(int dt);                // 0xBD850 (this=EAX, dt on the stack, ret 4)
     // 0xBD5E0 (p203_fe; this=ESI=&g_feLobby, cls=EAX, six stack args, ret 0x18): selects a car/page, clamping to an available vehicle, then sets up the list via Func_BD180
     void Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra);
-    void Func_BD180(int a, int sel, int mode, int c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
+    bool Func_BD180(int a, int sel, int mode, bool c);   // 0xBD180 (this=EBX, a=EAX, three stack args, ret 0xC)
 
     // W-r2_fe: pad replaced by named members (same layout). Names are placeholders.
     bool CanStepForward();              // 0xBDED0 (this=EAX)

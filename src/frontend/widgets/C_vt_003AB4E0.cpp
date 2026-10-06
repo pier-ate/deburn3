@@ -13,7 +13,8 @@
 #include "cg1/fenode.h"
 #include "frontend/C_vt_003AB4E8.h"        // g_feShowCars
 #include "frontend/C_vt_003AB5D8.h"        // CFeSprite
-#include "frontend/fesprite.h"             // g_feTextColour
+#include "frontend/fesprite.h"
+#include "net/fesprites.h"             // g_feTextColour
 #include "core/textbank.h"
 #include <float.h>
 
@@ -22,6 +23,9 @@ extern float g_fe_570014;               // 0x00570014 (text height)
 extern float g_fe_57005C;
 extern float g_fe_56FFC4;               // 0x0056FFC4 (arrow / caption x)
 extern float g_fe_57004C;               // 0x0057004C (arrow y)
+extern float g_fe_570064;               // 0x00570064 (caption y of the other modes)
+extern CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930;   // 0x00406900.. (arrow pivot / pos / size / uvs)
+extern CVec2 g_fe_4A3210;               // 0x004A3210 (uv0 of the arrows)
 extern CVec2 g_fe_406938;               // 0x00406938 (12, 24: arrow size)
 extern CVec2 g_fe_406940;               // 0x00406940 (0.3125, 0)
 extern CVec2 g_fe_406948;               // 0x00406948 (0.5, 0)
@@ -139,6 +143,116 @@ void C_vt_003AB4E0::Func_BD0D0()
                                          0x21, FLT_MAX, &pivot, text);
     }
 }
+
+#ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
+// FUNCTION: 0x000bd180 ?Func_BD180@C_vt_003AB4E0@@QAE_NHHH_N@Z (NONMATCHING convention, frame, branch layout and call set-up match; differs: SetVariant(char) gets `xor ecx,ecx; mov cl,al; push ecx` where the game pushes EAX raw, the entry stores load g_feTextureId (push edi) before the member stores instead of after, the caption anchor.y store lands before the pivot zeros, and the CarArrow SetImage `this` goes through EDX (game ECX); tried: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c)
+// Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
+// their "CarArrow" images, the page caption, and the preview sprite at +0x214 (allocated from
+// g_feTextureId's block list, inlined here). `sel` (+0x230): 0 = car list, 1 = the other layout.
+bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
+{
+    m_pos = a;
+    m_prevPos = a;
+    m_active = true;
+    m_0B = false;
+    m_state = 0;
+    m_stateTime = 0.0f;
+    m_234 = mode;
+    Raw<int>(0x230) = sel;
+    int texture = g_feTextureId;
+    float x, w, y, h;
+    if (sel == 1) {
+        x = 96.0f;
+        w = 96.0f;
+        h = 312.0f;
+        y = h;
+    } else {
+        float t = g_fe_570064;
+        x = 32.0f;
+        w = 128.0f;
+        h = 344.0f;
+        y = t;
+    }
+    if (c) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer, texture);
+        Raw<CFeSpriteDef *>(0x20C) = spr;
+        CVec2 size(w, h);
+        CVec2 anchor(x, 72.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        spr->SetupText(&anchor, &pivot, &size, 5, 0.0f);
+    }
+    Func_BE250(this);
+    for (int i = 0; i < 2; i++)
+        Raw<unsigned char>(0x14 + i * 12) = 0;
+    Func_BCBA0(this);
+    if (sel == 0) {
+        if (Raw<int>(0x250) != 0)
+            ((CFeLobby *)this)->SetVariant(Raw<int>(0x250));
+        CTexture *tex = g_feTextures->Find("CarArrow");
+        if (Raw<int>(0x260) == -1) {
+            Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+            Raw<CFeSprite *>(0x224) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+        }
+        if (m_mode == 9) {
+            Raw<CFeSprite *>(0x228) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+            Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+        }
+        if (Raw<int>(0x260) == -1) {
+            Raw<CFeSprite *>(0x220)->SetImage(&g_fe_406908, &g_fe_406900, &g_fe_406918, (const CVec4 *)g_feCameraTarget, tex, &g_fe_4A3210, &g_fe_406930, 0);
+            Raw<CFeSprite *>(0x224)->SetImage(&g_fe_406910, &g_fe_406900, &g_fe_406918, (const CVec4 *)g_feCameraTarget, tex, &g_fe_406928, &g_fe_406920, 0);
+        }
+    }
+    // The block allocation of g_feTexDict.Alloc, inlined (list at +0x40 of the texture record).
+    CFeBlockList *list = (CFeBlockList *)(texture + 0x40);
+    CFeHeap *heap = list->heap;
+    CFeBlock *block = heap->freeList;
+    if (block) {
+        heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)((char *)spr + 0x48) = texture;
+    spr->pos.x = 0.0f;
+    spr->pos.y = 0.0f;
+    spr->size.x = 1.0f;
+    spr->size.y = 1.0f;
+    spr->colour.x = 1.0f;
+    spr->colour.y = 1.0f;
+    spr->colour.z = 1.0f;
+    spr->colour.w = 1.0f;
+    Raw<CFeSpriteDef *>(0x214) = spr;
+    Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, 72.0f);
+    Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
+    g_feHeapLayers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
+    if (c) {
+        CFeSpriteDef *bar = g_feTexDict.Alloc(m_layer + 2, texture);
+        Raw<CFeSpriteDef *>(0x210) = bar;
+        CVec2 anchor(0.0f, 224.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        ((CFeSpriteSetup *)bar)->SetupBar(&anchor, &pivot, x - 8.0f, w + 16.0f, (const CVec4 *)g_feCameraTarget, 300.0f);
+    }
+    Raw<int>(0x218) = 0;
+    Raw<int>(0x21C) = 0;
+    if (Raw<int>(0x230) == 0) {
+        if (m_mode == 9) {
+            Raw<CFeSpriteDef *>(0x218) = g_feTexDict.Alloc(m_layer + 2, texture);
+            Func_BCF50(this);
+        }
+        Raw<CFeSpriteDef *>(0x21C) = g_feTexDict.Alloc(m_layer + 2, texture);
+        Func_BD0D0();
+    }
+    Func_BD730();
+    return true;
+}
+#endif
 
 // FUNCTION: 0x000bd580
 bool __stdcall FeVehicleAvailable(CgsID id)

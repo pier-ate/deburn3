@@ -64,19 +64,3 @@ int CIdList::CountOfClass(int cls)
     return g_sinkP[12];
 }
 
-// 0xBD180 (p203_fe): this=EBX (kept), a=EAX, three stack args (ret 0xC).
-void C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, int c)
-{
-    CONV_STACK(sel);
-    CONV_STACK(mode);
-    CONV_STACK(c);
-    g_sinkP[13] = a;
-    g_clobP();
-    int *p = g_arrP;
-    for (int n = g_nP; n; n--, p++) {
-        g_clobP();
-        *p = n;
-    }
-    g_sinkP[14] = (int)this;
-    g_sinkP[15] = ((int *)this)[1] + sel + mode + c;
-}

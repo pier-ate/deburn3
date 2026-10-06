@@ -13,6 +13,7 @@
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
 #include "frontend/fecommon.h"          // FormatDistanceText
+#include "frontend/fesprite.h"          // g_feTextColour
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include <stdlib.h>
 #include "core/conv.h"
@@ -412,6 +413,280 @@ void COnlineScreen3ABF9C::Func_B1080()
             g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
     }
 }
+
+static __forceinline bool FeListPrev(CFeListPos *p)
+{
+    if (p->pos == 0)
+        return false;
+    p->pos--;
+    return true;
+}
+
+// FUNCTION: 0x000b1190 ?Func_B1190@COnlineScreen3ABF9C@@ (NONMATCHING structure/branches/callee conventions match; the list-row store tails differ: the game re-reads view->pos from memory after the inlined Prev decrement (add dx,[edc]) and loads w[f00] as a dword between the adds, ours forwards the stored pos and loads a word; the Down branch keeps &view in EBX not ESI; tried: view pointer local vs macro, FeListPrev forceinline, total int/short, rows local before pos)
+// Phase 4 (browsing the rank list): accept stores the highlighted entry and leaves, back returns
+// to the start phase, the 0x10 button leaves with a sound, up/down/page keys move the view and
+// refill the rows (Func_B1EA0) when it scrolls past the first or last row.
+void COnlineScreen3ABF9C::Func_B1190()
+{
+    char *self = (char *)this;
+    #define view ((CFeListPos *)(self + 0xEDC))
+    CFeListPos *list = (CFeListPos *)(self + 0xEE0);
+    int *first = (int *)(self + 0xEF0);
+    short *start = (short *)(self + 0xEF8);
+    #define total (*(int *)(self + 0xF00))
+    if (g_race.input.MenuAccept(0)) {
+        int entry = view->pos + *first;
+        if (entry >= 0 && entry < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
+            RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 1, entry, self + 4, 0x10);
+        g_fe_557A68 = 0x2C;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        Func_B06F0();
+        return;
+    }
+    if (g_race.input.MenuPressed10(0)) {
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuUp(0)) {
+        if (FeListPrev(view)) {
+            list->pos = *start + *first + view->pos;
+            list->count = total;
+            g_sfx.Func_141400();
+            return;
+        }
+        if (*first <= 0)
+            return;
+        (*first)--;
+        goto reload;
+    }
+    if (g_race.input.MenuDown(0)) {
+        CFeListPos *v = view;
+        if (v->Next()) {
+            list->pos = *start + *first + v->pos;
+            list->count = total;
+            g_sfx.Func_141400();
+            return;
+        }
+        int rows = RankQueryCount(g_netSession.m_lobby.m_rankQuery);
+        unsigned short pos = v->pos;
+        if (*first + pos < rows - 1) {
+            ++*first;
+            Func_B1EA0(this, *first);
+            v->pos = pos;
+            v->count = v->count;
+            list->pos = *start + *first + pos;
+            list->count = total;
+            g_sfx.Func_141400();
+        }
+        return;
+    }
+    if (g_race.input.MenuPressed16(0)) {
+        if (*first >= 5) {
+            *first -= 5;
+            Func_B1EA0(this, *first);
+            list->pos = *start + view->pos + *first;
+            list->count = total;
+            g_sfx.Func_141400();
+            return;
+        }
+        if (*first == 0)
+            return;
+        unsigned short count = view->count;
+        *first = 0;
+        view->pos = 0;
+        view->count = count;
+        goto reload;
+    }
+    if (g_race.input.MenuPressed17(0)) {
+        if (view->pos + *first + 5 <= RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 5) {
+            *first += 5;
+            goto reload;
+        }
+        if (view->pos + *first < RankQueryCount(g_netSession.m_lobby.m_rankQuery) - 1) {
+            unsigned count = view->count;
+            view->count = (unsigned short)count;
+            view->pos = (unsigned short)(count - 1);
+            goto reload;
+        }
+    }
+    return;
+reload:
+    Func_B1EA0(this, *first);
+    list->pos = *start + *first + view->pos;
+    list->count = total;
+    g_sfx.Func_141400();
+}
+#undef view
+#undef total
+
+// The settings table of the screen (0x7 rows of 5 cells), laid out from the member offsets of
+// Func_B1660 (0xB1660): the cells at +0x20, their text pointers at +0xB10, the per-row records at
+// +0xBA0, the column tables at +0xCA8 / +0xCFC and the draw records at +0xD38 (35 each, row * 5 + column).
+struct SSettingsCell                    // 0x50 bytes
+{
+    char                   m_00[0x20];
+    CVec4                  colour;      // +0x20
+    CVec2                  pivot;       // +0x30
+    float                  textSize;    // +0x40
+    CFont                 *font;        // +0x44
+    const unsigned short  *text;        // +0x48
+    int                    m_4c;
+};
+struct SSettingsRow                     // 0x20 bytes
+{
+    char  m_00[0x10];
+    CVec2 pivot;                        // +0x10
+    CVec2 size;                         // +0x18
+};
+struct SSettingsColumn                  // 0xC bytes
+{
+    float x, y;
+    bool  flag;
+    char  pad[3];
+};
+struct SSettingsDraw                    // 0xC bytes (cf. SOnlineCell)
+{
+    void (*draw)();
+    void (*drawText)();
+    void *data;
+};
+void DrawFeCellFitB();                  // 0x001C3750
+void FeDrawCellText();                  // 0x001C4750
+extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
+extern CFont *g_fontSmall;              // 0x004D6188
+
+// FUNCTION: 0x000b1660 ?Func_B1660@COnlineScreen3ABF9C@@ (NONMATCHING frame, loop structure (rolled) and cell/draw record stores match in shape; the head differs: the game keeps zero in EDX/EDI (byte flag stores `mov [..],dl`, `mov [esp+0x10],edi`) and hoists -1/140/64/0/26 into XMM0-4 once, ours reloads constants per store and uses immediates; the store order of the column tables is a permutation; tried: int/char loop counters (int unrolls fully), do-while loops, pointer locals vs macros (locals spill this out of EAX), explicit flag stores)
+// Builds the settings table: column widths and offsets, the colour / text / font of every cell (row 1
+// holds the captions) and the draw callbacks of every cell record.
+void COnlineScreen3ABF9C::Func_B1660()
+{
+    char *s = (char *)this;
+#define cells ((SSettingsCell *)(s + 0x20))
+#define texts ((const unsigned short **)(s + 0xB10))
+#define rows ((SSettingsRow *)(s + 0xBA0))
+#define colsA ((SSettingsColumn *)(s + 0xCA8))
+#define colsB ((SSettingsColumn *)(s + 0xCFC))
+#define draws ((SSettingsDraw *)(s + 0xD38))
+    CVec2 invalid(-1.0f, -1.0f);
+    CVec2 size(64.0f, 32.0f);
+    CVec2 pivot(0.5f, 0.5f);
+
+    colsB[1].y = 140.0f;
+    colsB[0].x = 12.0f;
+    colsB[2].x = 20.0f;
+    colsB[0].y = 55.0f;
+    colsB[2].y = 149.0f;
+    colsB[1].x = 5.0f;
+    colsB[3].x = 5.0f;
+    colsB[4].x = 5.0f;
+    colsB[3].y = 80.0f;
+    *(int *)(s + 0xCA0) = (int)draws;
+    *(int *)(s + 0xCA4) = *(int *)(s + 0xC80);
+    colsA[1].x = 18.0f;
+    *(SSettingsColumn **)(s + 0xC9C) = colsB;
+    colsA[2].x = 2.0f;
+    *(CVec2 *)(s + 0xC88) = invalid;
+    colsB[4].y = 64.0f;
+    colsA[0].y = 26.0f;
+    colsA[0].x = 0.0f;
+    colsA[1].y = colsA[2].y = colsA[3].y = colsA[4].y = colsA[5].y = colsA[6].y = 32.0f;
+    colsA[3].x = colsA[4].x = colsA[5].x = colsA[6].x = 8.0f;
+    *(int *)(s + 0xC90) = 7;
+    *(int *)(s + 0xC94) = 5;
+    *(SSettingsColumn **)(s + 0xC98) = colsA;
+    colsB[0].flag = false;
+    colsB[1].flag = false;
+    colsB[2].flag = false;
+    colsB[3].flag = false;
+    colsB[4].flag = false;
+    colsA[0].flag = false;
+    colsA[1].flag = true;
+    colsA[2].flag = false;
+    colsA[3].flag = false;
+    colsA[4].flag = false;
+    colsA[5].flag = false;
+    colsA[6].flag = false;
+
+    int i = 0;
+    do {
+        rows[i].size = size;
+        rows[i].pivot = pivot;
+        int j = 0;
+        do {
+            int idx = i * 5 + j;
+            SSettingsCell *cell = &cells[idx];
+            if (i == 1) {
+                cell->colour = g_feTextColour;
+                cell->text = g_textBank->strings[g_settingsCaptionIds[j]];
+            } else {
+                cell->colour = g_feFade.colour;
+                cell->text = texts[idx];
+            }
+            cell->textSize = 26.0f;
+            cell->font = g_fontSmall;
+            cell->m_4c = 0;
+            if (j == 1)
+                cell->pivot = CVec2(1.0f, 0.0f);
+            else if (j == 4)
+                cell->pivot = CVec2(0.5f, 0.0f);
+            else
+                cell->pivot = CVec2(0.0f, 0.0f);
+            j++;
+        } while (j < 5);
+        i++;
+    } while (i < 7);
+    i = 0;
+    do {
+        int j = 0;
+        do {
+            int idx = i * 5 + j;
+            SSettingsDraw *d = &draws[idx];
+            if (i == 1) {
+                d->draw = DrawFeCellFitB;
+                d->drawText = FeDrawCellText;
+                d->data = &cells[idx];
+            } else if (j == 4) {
+                d->draw = 0;
+                d->drawText = 0;
+                d->data = &rows[i];
+            } else {
+                d->draw = 0;
+                d->drawText = 0;
+                d->data = &cells[idx];
+            }
+            j++;
+        } while (j < 5);
+        i++;
+    } while (i < 7);
+}
+#undef cells
+#undef texts
+#undef rows
+#undef colsA
+#undef colsB
+#undef draws
 
 // FUNCTION: 0x000b0a30 ?Slot0@COnlineScreen3ABF9C@@
 void COnlineScreen3ABF9C::Slot0()

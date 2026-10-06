@@ -59,12 +59,3 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     OpFast(0, c);
     g_opSink[9] = a + b + ((int *)this)[3];
 }
-// 0xB1660 Func_B1660: this=EAX (kept in EAX: first read), calls out; holds a 16-aligned frame.
-void COnlineScreen3ABF9C::Func_B1660()
-{
-    g_opSink[10] = (int)this;
-    CVec4 al;
-    al.x = 1.0f;
-    g_opAligned16 = &al;
-    g_opClob();
-}

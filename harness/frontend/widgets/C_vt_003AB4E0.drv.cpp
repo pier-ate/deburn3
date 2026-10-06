@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4E0.cpp.
 #include "frontend/C_vt_003AB4E0.h"
 #define FE_W3B_SET
+#define FE_SETUPTEXT
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
 #include "common/align.h"
@@ -48,6 +49,13 @@ float g_fe_570014, g_fe_57005C, g_fe_56FFD8, g_fe_56FFCC;
 float g_fe_56FFC4, g_fe_57004C;
 CVec2 g_fe_406938(12.0f, 24.0f), g_fe_406940(0.3125f, 0.0f), g_fe_406948(0.5f, 0.0f);
 CVec2 g_fe_406950(0.3125f, 0.65625f), g_fe_406958(0.5f, 0.65625f);
+// 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
+float g_barHeight;
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
+#include "../../../src/net/net_005.cpp"
+float g_fe_570064;
+CVec2 g_fe_406900(0.5f, 0.5f), g_fe_406908(96.0f, 0.0f), g_fe_406910(96.0f, 0.0f), g_fe_406918(24.0f, 24.0f);
+CVec2 g_fe_406920(0.3125f, 0.0f), g_fe_406928(0.0f, 0.0f), g_fe_406930(0.3125f, 0.65625f), g_fe_4A3210(0.0f, 0.0f);
 char g_feCameraTarget[16];
 CTexDict *g_feTextures;
 extern "C" __declspec(naked) int __cdecl _stricmp(const char *a, const char *b)
@@ -83,7 +91,7 @@ void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[7] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 CVec4 g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
-void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958 };
+void *volatile g_escapeB[] = { &g_textBank, &g_fe_570014, &g_fe_57005C, &g_fe_56FFD8, &g_fe_56FFCC, &g_fe_57004C, &g_feCameraTarget, &g_feTextures, &g_fe_406938, &g_fe_406940, &g_fe_406948, &g_fe_406950, &g_fe_406958, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                         const unsigned short *text)
