@@ -218,6 +218,7 @@ public:
     void Select(int index);             // 0xEAA10 (this=EDI, index on the stack, ret 4): clamps and highlights
     void SelectPrev();                  // 0xEA950 (this=EAX): one up, with the VERTICAL cue
     void SelectNext();                  // 0xEA9B0 (this=EAX): one down, with the VERTICAL cue
+    void FeListScroll(int cur);         // 0xEAC60 (this=ESI, cur on the stack, ret 4; not decompiled)
 private:
     char m_data[0x1bc];
 };

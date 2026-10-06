@@ -197,19 +197,21 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
     g_stubSink[1] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
 }
 
-// 0xE7EA0: this=EDI, arg on the stack, ret 4; an 8-aligned frame (ebp8).
-void C_vt_003AB500::Func_E7EA0(int arg)
+// 0xE7EA0 Func_E7EA0 is now defined in src (matched there).
+// 0x141F90 CSfxPlayer::Func_141F90: this=ESI, floats on the stack, ret 8.
+void CSfxPlayer::Func_141F90(float volume, float pitch)
 {
-    CONV_STACK(arg);
-    ALIGN_NEED();
-    int k = g_stubSink[8];
-    g_stubSink[0] = arg;
+    CONV_STACK(volume); CONV_STACK(pitch);
     g_stubClob();
-    g_stubSink[1] = (int)this;
-    g_stubSink[9] = k;
+    g_stubSink[11] = (int)this;
+    g_stubSink[12] = (int)this + (int)volume;
+    g_stubSink[13] = (int)pitch;
+}
+// 0x141400 CSfxPlayer::Func_141400: this=EAX, leaf-ish.
+void CSfxPlayer::Func_141400()
+{
+    g_stubSink[14] = (int)this;
     g_stubClob();
-    g_stubSink[2] = (int)this + k;
-    g_stubSink[10] = k;
 }
 
 // 0xE84E0: this=EDI (ecx used inside), arg on the stack, ret 4; changes EDI.

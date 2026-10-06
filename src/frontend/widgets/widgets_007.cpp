@@ -53,6 +53,65 @@ void C_vt_003AB520::SelectNext()
     }
 }
 
+extern CVec4 g_fe_5578B0;               // 0x005578B0 (unselected row colour)
+extern CVec4 g_feColourSelected;        // 0x00557890
+extern float g_fe_571AD4;               // 0x00571AD4 (selected bar width + left)
+extern float g_fe_571B44;               // 0x00571B44 (bar left)
+extern float g_fe_571AEC;               // 0x00571AEC (row pitch)
+extern float g_fe_571BD0;               // 0x00571BD0
+extern float g_fe_571BD4;               // 0x00571BD4
+void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
+void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0 (not decompiled)
+
+// FUNCTION: 0x000eaa10 ?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver)
+// Clamps `index`, un-highlights the old row, re-lays every bar sprite (the selected one at its own width,
+// the rest 256 wide), repositions the scroll panel and highlights the new row.
+void C_vt_003AB520::Select(int index)
+{
+    CONV_STACK(index);
+    if (index < 0)
+        index = 0;
+    else if (index >= Raw<int>(0x60))
+        index = Raw<int>(0x60) - 1;
+    Raw<CFeSpriteDef *>(0x68 + Raw<int>(0x64) * 4)->colour = g_fe_5578B0;
+    float x = g_fe_571AD4;
+    PFN_FeSpriteDraw draw = FeDrawListBar;
+    for (int i = 0; i < Raw<int>(0x60); i++) {
+        CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x34 + i * 4);
+        float y = (float)i * g_fe_571AEC + 120.0f;
+        CVec2 anchor(g_fe_571B44, y);
+        CVec2 zero(0.0f, 0.0f);
+        if (i == index) {
+            CVec2 size(x - g_fe_571B44, 32.0f);
+            *(int *)&s->invSize = 0;
+            s->pos = anchor - zero * size;
+            s->size = size;
+        } else {
+            CVec2 size(256.0f, 32.0f);
+            *(int *)&s->invSize = 1;
+            s->pos = anchor - zero * size;
+            s->size = size;
+        }
+        s->colour = *(const CVec4 *)g_feCameraTarget;
+        s->draw = draw;
+    }
+    CVec2 top;
+    if (Raw<int>(0x108) != 0) {
+        top.x = g_fe_571BD0;
+        top.y = (float)(Raw<int>(0x60) - 1) * 18.0f + (float)Raw<int>(0x60) * 32.0f - 1.9f;
+    } else {
+        top.x = g_fe_571BD0;
+        top.y = g_fe_571BD4;
+    }
+    CVec2 zero(0.0f, 0.0f);
+    CVec2 size2(x, 120.95f);
+    ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x30))->SetupPanelEx(&top, &zero, &size2, 0x36, 1);
+    Raw<int>(0x64) = index;
+    Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feColourSelected;
+    FeListScroll(Raw<int>(0x64));
+    FeListUpdate(this, index);
+}
+
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`; everything else matches; tried: w + dots, for/break, sum local, do-while, limit < sum, w declared first, WStrLen)
 // Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.
 const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)

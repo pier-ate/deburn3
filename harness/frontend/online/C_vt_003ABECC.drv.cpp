@@ -14,6 +14,7 @@ bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_trackList, &g_feRandom, g_trackOpen };
 CgsID PickRandomTrackB();
+CgsID __stdcall PickRandomTrackInRegion(int region);
 CgsID g_pickOutB;
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 1 };
 bool g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
@@ -48,4 +49,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CScreen *s = &g_screenECC;
     s->Slot0();
     g_pickOutB = PickRandomTrackB();
+    g_pickOutB = PickRandomTrackInRegion(g_screenECC.m_mode);
 }

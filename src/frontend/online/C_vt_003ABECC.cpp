@@ -5,6 +5,7 @@
 #include "frontend/randomunlock.h"
 #include "assets/idlist.h"
 #include "assets/events.h"
+#include "cg1/cgsid.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -118,6 +119,80 @@ CgsID PickRandomTrackB()
             if (pick == n)
                 break;
             n++;
+        }
+    }
+    return id;
+}
+
+// Region of a track id from the first character of its name: 'U' 0, 'E' 1, 'A' 2, anything else 3.
+static __forceinline int TrackRegionOf(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    switch (name[0]) {
+    case 'A': return 2;
+    case 'E': return 1;
+    default:  return name[0] == 'U' ? 0 : 3;
+    }
+}
+
+// FUNCTION: 0x0009adb0
+// Same as PickRandomTrackB but only counts/picks tracks of the given region.
+// Callers 0x6D820, 0x8CB9B, 0x8D1FA, 0x99981, 0x9A61C. Returns the id in EDX:EAX (this-less, ret 4).
+CgsID __stdcall PickRandomTrackInRegion(int region)
+{
+    CgsID id;
+    int count = 0;
+    int i;
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        if (TrackRegionOf(id) == region) {
+            int f = -1;
+            for (int j = 0; j < g_trackList.count; j++) {
+                if (g_trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f >= 0) {
+                int t = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        t = j;
+                        break;
+                    }
+                }
+                if (t == -1 || g_trackOpen[t])
+                    count++;
+            }
+        }
+    }
+    int pick = g_feRandom.Int() % count;
+    int n = 0;
+    for (i = 0; i < g_trackList.count; i++) {
+        id = g_trackList.ids[i];
+        if (TrackRegionOf(id) == region) {
+            int f = -1;
+            for (int j = 0; j < g_trackList.count; j++) {
+                if (g_trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f >= 0) {
+                int t = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == id) {
+                        t = j;
+                        break;
+                    }
+                }
+                if (t == -1 || g_trackOpen[t]) {
+                    if (pick == n)
+                        break;
+                    n++;
+                }
+            }
         }
     }
     return id;

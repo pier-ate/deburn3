@@ -134,7 +134,7 @@ static __declspec(noinline) void ProviderE59A0()
     ALIGN_PROVIDER();
     Func_E59A0(&g_w500);
 }
-float g_fe_5719BC, g_fe_571A08, g_fe_571A0C, g_fe_571AA4;
+float g_fe_5719CC, g_fe_5719BC, g_fe_571A08, g_fe_571A0C, g_fe_571AA4;
 static __declspec(noinline) void CallE7C40(float f)
 {
     float pos[2] = { f, f * 2.0f };

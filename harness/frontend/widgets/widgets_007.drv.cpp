@@ -31,21 +31,27 @@ void C_vt_003AB4A8::Release() {}
 typedef void (C_vt_003AB4A8::*PFN_ED140)();
 PIN_METHOD(C_vt_003AB4A8, Func_ED140, PFN_ED140);
 
-// 0xEAA10 C_vt_003AB520::Select: this=EDI, index on the stack (ret 4); calls out.
-void C_vt_003AB520::Select(int index)
+// Stand-ins for the callees of 0xEAA10 C_vt_003AB520::Select (now defined in src).
+char g_feCameraTarget[16];
+CVec4 g_fe_5578B0, g_feColourSelected;
+float g_fe_571AD4, g_fe_571B44, g_fe_571AEC, g_fe_571BD0, g_fe_571BD4;
+void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
+void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
+// 0xEAC60: this=ESI, cur on the stack, ret 4.
+void C_vt_003AB520::FeListScroll(int cur)
 {
+    CONV_STACK(cur);
+    g_ssClob();
+    g_ssSink[21] = (int)this + cur;
+    g_ssSink[22] = (int)this;
+}
+// 0xEC2E0: both on the stack, ret 8.
+void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
+{
+    CONV_STACK(w);
     CONV_STACK(index);
-    int keep = g_ssSink[14];
-    int keep2 = g_ssSink[15];
-    g_ssSink[0] = Raw<int>(0x60);
+    g_ssSink[23] = (int)w + index;
     g_ssClob();
-    g_ssSink[1] = Raw<int>(0x64) + keep;
-    g_ssSink[2] = (int)this + keep;
-    g_ssClob2();
-    g_ssSink[12] = Raw<int>(0x68) + keep + keep2;
-    g_ssSink[13] = Raw<int>(0x6C) + keep + keep2;
-    g_ssClob();
-    g_ssSink[16] = keep + index;
 }
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).

@@ -4815,3 +4815,13 @@ address,name,kind,convention,confidence,source,notes
 0x005492F0,g_fxStamps,data,float[2][18][20] (one float per 0x50),likely,p345_phys,set to g_worldTime by FxInit17EE00 to 0x549E30
 0x0060E2F0,g_fxRng,data,CRandom,likely,p345_phys,seeded 0xFD462907/0x02B9D6F8 by FxInit17EE00
 0x0041A530,g_fxSparkAcc,data,float,likely,p345_phys,fractional spark count carried between FxBurst182CB0 calls
+0x0009ADB0,PickRandomTrackInRegion,function,stdcall,medium,p348_fron,CgsID(int region) random open track of region U/E/A; callers 0x6D820 0x8CB9B 0x8D1FA 0x99981 0x9A61C
+0x000EAC60,C_vt_003AB520::FeListScroll,function,thiscall(esi),low,p348_fron,this=ESI cur on stack ret 4; called by Select
+0x000EC2E0,FeListUpdate,function,stdcall,low,p348_fron,(C_vt_003AB520 *w; int index) ret 8; called by Select
+0x000F9850,FeDrawListBar,function,cdecl,low,p348_fron,draw callback stored at sprite+0x3C by Select
+0x005719CC,g_fe_5719CC,data,float,low,p348_fron,read by 0xE7EA0 (0 in file)
+0x00571AD4,g_fe_571AD4,data,float,low,p348_fron,Select selected-bar right edge
+0x00571B44,g_fe_571B44,data,float,low,p348_fron,Select bar left
+0x00571AEC,g_fe_571AEC,data,float,low,p348_fron,Select row pitch
+0x00571BD0,g_fe_571BD0,data,float,low,p348_fron,Select panel x
+0x00571BD4,g_fe_571BD4,data,float,low,p348_fron,Select panel y (no-scroll case)
