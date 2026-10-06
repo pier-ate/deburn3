@@ -43,16 +43,6 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return dst;
 }
 
-// 0x85880 is real now (src). 0x85AC0 (this=EDI) stays a stand-in.
-void C_vt_003AC0E0::Func_85AC0()
-{
-    volatile int *p = &g_ssSink[g_ssSink[23]];
-    g_ssClob();
-    p[0] = (int)this;
-    g_ssClob();
-    p[1] = (int)this;
-}
-
 int g_fe_391C8C[16] = { 0, 1, 0x2b8, 0x2b7, 0, 1, 0x1a0, 0x1a1, 0x1a0, 0x1a1 };
 float g_fe_572104[9];
 void *volatile g_escape024[] = { g_fe_391C8C, g_fe_572104 };
@@ -97,7 +87,22 @@ void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
 void C_vt_003AB4C8::Release() { ((CSsPinned *)this)->Touch(); }
 volatile float g_timeNow;
 bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
+#include "../../../src/game/game_001.cpp"
 #include "../../../src/game/game_002.cpp"
+
+// 0xD5DA0 (this=ESI, three stack args, ret 0xC).
+void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    g_ssSink[0] = a + b + c;
+    g_ssClob();
+    g_ssSink[1] = ((volatile int *)this)[1];
+    g_ssSink[2] = ((volatile int *)this)[2];
+}
+// 0x141400 (this=EAX).
+void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 void C_vt_003AC0E0::Slot1() { g_ssClob(); }
 void C_vt_003ABFE4::Slot1() { g_ssClob2(); }
 
@@ -114,6 +119,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
     }
     if (n == 1)
         return g_s0E0.Activate();
+    if (n == 2) {
+        g_s0E0.Func_85AC0();
+        return false;
+    }
     if (n == 3) {
         g_s0E0.Func_85DB0();
         return false;

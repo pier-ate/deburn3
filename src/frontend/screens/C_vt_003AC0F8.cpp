@@ -163,6 +163,128 @@ static __forceinline void InitRangeInl(COption *o, const COptionRange *range, co
     o->m_04 = 0;
 }
 
+CgsID PickRandomTrackA();
+CgsID __stdcall PickRandomTrackAInRegion(int region);
+bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
+extern struct CGoalSet *g_goalSet;      // 0x0044CFBC
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+
+static const int kVariantMode0[3]  = { 0, 1, 3 };       // 0x3900E0
+static const int kVariantMode1[2]  = { 0, 1 };          // 0x3900EC
+static const int kVariantMode23[1] = { 2 };             // 0x3900F4
+
+template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
+
+// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@ (NONMATCHING all else identical; the game also loads g_goalSet (0x44CFBC) into the lo slot [esp+0x34] right before PickRandomTrackAInRegion (a dead store, then i overwrites it) and ours drops it; tried: lo = (int)g_goalSet (eliminated), switch(mode) order 2/3,default,1, lo set per case, case-3 store orders)
+// Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
+// row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list.
+void C_vt_003AC0F8::Func_79590()
+{
+    CONV_STACK_THIS();
+    void *p = this;
+    int mode = At79590<int>(p, 0x20);
+    int *cur;
+    int hi;
+    int lo;
+    int variant;
+    switch (mode) {
+    case 2:
+    case 3:
+        variant = kVariantMode23[At79590<unsigned short>(p, 0x24)];
+        break;
+    default:
+        variant = kVariantMode0[At79590<unsigned short>(p, 0x24)];
+        break;
+    case 1:
+        variant = kVariantMode1[At79590<unsigned short>(p, 0x24)];
+        break;
+    }
+
+    switch (variant) {
+    default:
+        hi = At79590<int>(p, 0xEC);
+        cur = &At79590<int>(p, 0x6B4);
+        lo = 0;
+        break;
+    case 3:
+        cur = &At79590<int>(p, 0x6C0);
+        lo = At79590<unsigned short>(p, 0xC8);
+        hi = At79590<unsigned short>(p, 0xCA) + 1;
+        break;
+    case 2:
+        hi = At79590<int>(p, 0x6B0);
+        cur = &At79590<int>(p, 0x6BC);
+        lo = 0;
+        break;
+    case 1:
+        hi = At79590<int>(p, 0x1E0);
+        cur = &At79590<int>(p, 0x6B8);
+        lo = 0;
+        break;
+    }
+
+    int old = *cur;
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    bool left = false;
+    for (char i = 0; i < kNumPads; i++) {
+        if (pads[i] && pads[i]->menu.rep[kMenuLeft].pressed) {
+            left = true;
+            break;
+        }
+    }
+    if (left) {
+        if (--*cur < lo)
+            *cur = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        if (++*cur >= hi)
+            *cur = lo;
+    }
+    if (*cur == old)
+        return;
+
+    int row = At79590<unsigned short>(p, 0x24);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[row].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(row, *cur, g_fe_572104[type]);
+    if (variant != 0)
+        return;
+
+    if (At79590<int>(p, 0x6B4) == 0) {
+        At79590<CgsID>(p, 0xF0) = PickRandomTrackA();
+        At79590<int>(p, 0x1E0) = 1;
+    } else {
+        int region = At79590<int>(p, 0xCC + At79590<int>(p, 0x6B4) * 4);
+        At79590<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
+        At79590<int>(p, 0x1E0) = 1;
+        for (int i = 0; i < g_trackList.count; i++) {
+            CgsID id = g_trackList.ids[i];
+            char name[CGSID_MAX_CHARS + 1];
+            CgsIDToString(id, name);
+            if (name[3] == 'M')
+                continue;
+            if (g_trackList.IsEnabled(id))
+                continue;
+            if (!IsTrackOpen(id))
+                continue;
+            if (g_trackList.GetRegion(id) != region)
+                continue;
+            At79590<CgsID>(p, 0xF0 + At79590<int>(p, 0x1E0) * 8) = id;
+            int index = FindTrackIndex(id);
+            At79590<int>(p, 0x190 + At79590<int>(p, 0x1E0) * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            At79590<int>(p, 0x1E0)++;
+        }
+    }
+    At79590<int>(p, 0x6B8) = 0;
+    mode = At79590<int>(p, 0x20);
+    if (mode >= 0 && mode <= 1) {
+        g_widgetMgr.m_w0B9C.SetItemEnabled(At79590<int>(p, 0x1E0) > 1, 1);
+        type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(1, At79590<int>(p, 0x6B8), g_fe_572104[type]);
+    }
+}
+
 // FUNCTION: 0x00079880 (NONMATCHING the game keeps `m_0e = style2 > 1 ? 0 : 1` as a jle diamond (movss 240.0f after the join, ebp saved, dl=4 shared) where ours if-converts to setle and hoists the movss; tried: COption inline helpers, if/else, narrow bool, count store after the diamond)
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
 void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)

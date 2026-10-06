@@ -208,6 +208,79 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
     g_widgetMgr.m_w0B9C.SetItemEnabled(v->m_multi, 0);
 }
 
+// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING body shape matches; the game saves EBX/EBP/ESI (EBP is never used, ours pushes EBX/ESI only) and calls Func_85880 with this in EAX (0x85880 itself is NONMATCHING with this on the stack, so the call site differs: push edi vs mov eax,edi, ret 8)); tried: one build)
+// Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
+// highlighted row, left/right change its value.
+void C_vt_003AC0E0::Func_85AC0()
+{
+    CScreen0E0View *v = (CScreen0E0View *)this;
+
+    char active = 0;
+    CPad *pad = g_race.input.pads;
+    for (int n = 4; n != 0; n--, pad++)
+        if (pad->device->port != -1)
+            active++;
+    bool multi = active > 1;
+    if (multi != v->m_multi) {
+        v->m_multi = multi;
+        if (!multi) {
+            v->m_cursor[0] = 0;
+            v->m_cursor[2] = v->m_range[0];
+        }
+        if (At<bool>(&g_widgetMgr.m_w0B9C, 0xA))
+            g_widgetMgr.m_w0B9C.Release();
+        Func_85880(v->m_header.count);
+        return;
+    }
+
+    if (g_race.input.MenuAccept(0)) {
+        At<int>(v, 4) = g_fe_391C8C[v->m_cursor[0]];
+        At<int>(v, 8) = g_fe_391C8C[v->m_cursor[1] + 4];
+        At<char>(v, 0xD) = (char)v->m_cursor[3];
+        At<bool>(v, 0xE) = v->m_cursor[4] == 0;
+        if (g_fe_391C8C[v->m_cursor[0]] == 1)
+            At<char>(v, 0xC) = (char)g_fe_391C8C[v->m_cursor[2] + 10];
+        else
+            At<char>(v, 0xC) = (char)v->m_cursor[2];
+        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A68 = 0;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    CFeListPos *list = (CFeListPos *)&v->m_header;
+    if (g_race.input.MenuUp(0)) {
+        unsigned short p = list->pos;
+        if (p) {
+            list->pos = p - 1;
+            goto moved;
+        }
+    }
+    if (g_race.input.MenuDown(0) && list->Next()) {
+moved:
+        if (v->m_body[list->pos].m_0e) {
+            g_widgetMgr.m_w0D80.Func_D5DA0(At<int>(&g_widgetMgr.m_w0D80, 0x10) & ~4, At<int>(&g_widgetMgr.m_w0D80, 0x14), 3);
+            g_sfx.Func_141400();
+        } else {
+            g_widgetMgr.m_w0D80.Func_D5DA0(At<int>(&g_widgetMgr.m_w0D80, 0x10) | 4, At<int>(&g_widgetMgr.m_w0D80, 0x14), 3);
+            g_sfx.Func_141400();
+        }
+        return;
+    }
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+        Func_85DB0();
+}
+
 // FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING the game pushes EDI at entry and has a 0x20 frame (lo at +0x10, state copy at +0x14, pads at +0x18); ours pushes EDI only around GetPads with a 0x14 frame; instruction stream otherwise equal; tried: state kept in a local, uninitialised default vars)
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
 void C_vt_003AC0E0::Func_85DB0()

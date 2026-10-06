@@ -29,7 +29,19 @@ int FindTrackIndex(CgsID id)
     }
     return -1;
 }
-void *volatile g_escape0F8[] = { &g_textBank, &g_trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
+// 0x1BCC0 IsTrackOpen: the real body (profile_001).
+bool __stdcall IsTrackOpen(CgsID id)
+{
+    if (g_trackList.Find(id) < 0)
+        return false;
+    int t = FindTrackIndex(id);
+    if (t == -1)
+        return true;
+    return g_trackOpen[t];
+}
+struct CGoalSet *g_goalSet;
+void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool C_vt_003AB490::SetText(int style, const unsigned short *text)
@@ -96,6 +108,38 @@ bool CInput::MenuUp(char player) { g_inSink[5] = player; MenuSink(2, (int)this);
 bool CInput::MenuDown(char player) { g_inSink[5] = player; MenuSink(3, (int)this); return g_inSink[8] != 0; }
 bool CInput::MenuLeft(char player) { g_inSink[5] = player; MenuSink(0, (int)this); return g_inSink[9] != 0; }
 bool CInput::MenuRight(char player) { g_inSink[5] = player; MenuSink(1, (int)this); return g_inSink[10] != 0; }
+// 0x17BB0 CInput::GetPads: the real body (game_002).
+void CInput::GetPads(CPad *out[kNumPads], char player)
+{
+    if (player < 0) {
+        for (char i = 0; i < kNumPads; i++)
+            out[i] = &pads[i];
+        return;
+    }
+    if (m_b3b[player]) {
+        memset(out, 0, sizeof(CPad *) * kNumPads);
+        out[padOfPlayer[player]] = &pads[padOfPlayer[player]];
+        return;
+    }
+    for (char i = 0; i < kNumPads; i++)
+        out[i] = &pads[i];
+    for (char p = 0; p < kNumPlayers; p++) {
+        if (m_b3b[p])
+            out[padOfPlayer[p]] = 0;
+    }
+}
+// 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
+void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+{
+    char *p = (char *)this;
+    g_ssSink[10] = on;
+    g_ssClob();
+    g_ssSink[12] = p[1] + p[2];
+    g_ssClob();
+    g_ssSink[13] = p[3] + item;
+    g_ssClob();
+    g_ssSink[14] = p[4] + item;
+}
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 // 0x1582D0 (CgsID on the stack, cdecl): outside this TU.
@@ -103,16 +147,6 @@ static volatile CgsID g_evTrackSink;
 CgsID GetEventTrack(CgsID event) { g_evTrackSink = event; g_ssClob(); return g_evTrackSink; }
 PIN_FUNC(GetEventTrack);
 
-// 0x79590: this on the stack, ret 4.
-void C_vt_003AC0F8::Func_79590()
-{
-    CONV_STACK_THIS();
-    ALIGN_NEED();
-    AlignNeedLeaf2();
-    AlignNeedLeaf3();
-    g_ssSink[2] = (int)this;
-    g_ssClob();
-}
 void C_vt_003AC0F8::Slot1() {}
 C_vt_003AC0F8 g_s0F8;
 CgsID PickRandomTrackA();

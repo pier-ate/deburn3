@@ -4995,3 +4995,5 @@ address,name,kind,convention,confidence,source,notes
 0x0006C410,C_vt_003AC1D4::OnMessage,function,thiscall,medium,p381_fron,state 0x100 message handler; jump table 0x6C690/0x6C6AC
 0x003EB018,s_reasonIds,data,,medium,p381_fron,8 pairs {?,help text id} for the report-reason list
 0x0006C700,NameEntryActivate,function,stdcall,high,p381_fron,screens_013.cpp (already decompiled; pack listed it as unknown)
+0x000B9D10,C_vt_003AB4F0::FadeTo,function,thiscall(this=ESI float on stack ret 4),likely,p380_fron,fader sprites at alpha target
+0x000BA6A0,C_vt_003AB4F0::Slot0,function,thiscall(virtual slot 0 ret 4),likely,p380_fron,per-frame fader update
