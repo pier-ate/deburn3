@@ -302,3 +302,16 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     offset) after every link. Sizes come from the gap to the next symbol of our map, so small globals are
     over-estimated (g_fovMin, g_reverbRoomApplied): read the list as candidates. Big containers (g_widgetMgr,
     g_race, g_screenMgr) had no other entries in round 11.
+
+## Round 12 (mvp_loop12, 2026-10-07): car selectable, event start, race loading screen
+- The profile unlock passes (Profile_1C340/1D4C0/1DBB0 = 0x1C340/0x1D4C0/0x1DBB0) were traps: every car showed locked.
+  Writing them exposed a NONMATCHING-draft bug in CRaceObj::LoadStep (0x15F10): `Relocate(p)` relocated
+  Data/PrgData.bin (the vehicle database, g_vehicleDb = g_race+0x2AE48) against `this` instead of the file's own
+  address, so db->groups pointed into g_race (found with `--watch 0x83dde804`: CRelocSet::Relocate wrote 0x36a160).
+- Blob vtable slots for close/stop were traps that skip-traps could not get past: 0x71F10 (C_vt_003AC044 slot 1),
+  0x14D80 (CFeLoader slot 4, the front end's Stop). The latter left the hint movie streaming and the guest died with
+  KeBugCheck 0x7F (double fault) 0.3 s after the transition with no #PF report; bracketing with `--arm-after` +
+  `--break` on the main-loop calls showed every main-thread call returning, which points at another thread.
+- Furthest point: RACE -> car pick (cars unlocked) -> A -> "RACE TRAINING" first-time hint -> race loading screen
+  ("HAVE YOU DRIVEN..."). The loader polls traps: CAudioGame1150::Func_14B600 (0xEAE bytes), EntityMgr_LoadTraffic
+  0x1A13F0 (0x9F3), EntityMgr_LoadRaceFlow 0x167220 (0x1B9), in that order (with `--trap-ret NAME=1` for each).

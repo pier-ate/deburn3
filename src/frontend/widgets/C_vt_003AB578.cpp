@@ -145,3 +145,117 @@ void C_vt_003AB578::Release()
     FeFreeRootSprite(m_rootPos);
     m_rootPos = 0;
 }
+
+#ifdef B3_MVP
+#include "cg1/fenode.h"                 // CFeNode, HudFontTextWidth
+#include "core/textbank.h"
+#include "track/texdict.h"
+extern CFont *g_fontSmall;              // 0x004D6188
+extern CVec4 g_feItemColour;            // 0x00557880 (g_feFade+0: the normal item colour)
+extern CVec2 g_carCursorTextPivot;      // 0x00406A20 (0.5 0)
+extern CVec2 g_carCursorArrowPivot;     // 0x00406A28 (0.5 0.5)
+extern CVec2 g_carCursorArrowSize;      // 0x00406A30 (0.25 0.4, times the scale)
+extern CVec2 g_carCursorArrowUV0;       // 0x00406A50
+extern CVec2 g_carCursorArrowUV1;       // 0x00406A58
+extern CVec2 g_carCursorTextOffset;     // 0x00406A60 (256 384)
+extern CVec2 g_carCursorArrowOffset;    // 0x00406A68 (256 408)
+extern CVec2 g_carCursorScale;          // 0x00406A70 (384 32)
+extern CVec2 g_carCursorRootPos;        // 0x00406A78 (0 384)
+extern CVec2 g_carCursorRootSize;       // 0x00406A80 (640 32)
+extern CVec4 g_carCursorArrowColourB;   // 0x00406A90 (1 1 1 1)
+extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
+extern CVec2 g_carCursorPos[2];         // 0x00570088 per player (0..1 in the scaled box)
+
+// A root node taken from the front end's root (g_feTextureId) child pool (CFeNode::AddChild inlined).
+static inline CFeNode *OpenRootNode()
+{
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *node = root->AddChild();
+    node->pos = CVec2(0.0f, 0.0f);
+    node->size = CVec2(1.0f, 1.0f);
+    node->colour.x = node->colour.y = node->colour.z = node->colour.w = 1.0f;
+    return node;
+}
+
+// Sprite fields as Open fills them (text: font, string, 1/width; image: uvs, texture).
+struct SCursorSprite
+{
+    CVec2            pos;               // +0x00
+    CVec2            size;              // +0x08
+    CVec4            colour;            // +0x10
+    union {
+        struct { const CFont *font; const unsigned short *text; float invWidth; } t;   // +0x20
+        struct { float uv0[2]; float uv1[2]; CTexture *texture; int zero; } i;    // +0x20
+    };
+    char             m_38[0x3C - 0x38];
+    void            *draw;              // +0x3C
+};
+
+static void OpenCursorText(SCursorSprite *s, const unsigned short *text, const CVec2 &at)
+{
+    CVec2 base(g_carCursorTextOffset.x + g_carCursorScale.x * at.x,
+               g_carCursorTextOffset.y + g_carCursorScale.y * at.y);
+    float w = HudFontTextWidth(g_fontSmall, text);
+    float width = w * 20.0f;
+    s->t.font = g_fontSmall;
+    s->t.text = text;
+    s->t.invWidth = 1.0f / w;
+    s->pos.x = base.x - width * g_carCursorTextPivot.x;
+    s->pos.y = base.y - 20.0f * g_carCursorTextPivot.y;
+    s->size.x = width;
+    s->size.y = 20.0f;
+    s->colour = g_feItemColour;
+    s->draw = (void *)Draw2DTextA;
+}
+
+static void OpenCursorArrow(SCursorSprite *s, const CVec2 &at, const CVec4 &colour)
+{
+    CTexture *tex = g_feTextures->Find("CarArrow");
+    CVec2 size(g_carCursorArrowSize.x * g_carCursorScale.x, g_carCursorArrowSize.y * g_carCursorScale.y);
+    CVec2 pos(at.x * g_carCursorScale.x + g_carCursorArrowOffset.x,
+              at.y * g_carCursorScale.y + g_carCursorArrowOffset.y);
+    s->i.texture = tex;
+    s->i.zero = 0;
+    s->i.uv0[0] = g_carCursorArrowUV0.x;
+    s->i.uv0[1] = g_carCursorArrowUV0.y;
+    s->i.uv1[0] = g_carCursorArrowUV1.x;
+    s->i.uv1[1] = g_carCursorArrowUV1.y;
+    s->pos.x = pos.x - size.x * g_carCursorArrowPivot.x;
+    s->pos.y = pos.y - size.y * g_carCursorArrowPivot.y;
+    s->size = size;
+    s->colour = colour;
+    s->draw = (void *)Draw2DImage;
+}
+
+// FUNCTION: 0x000bec10 (NONMATCHING MVP draft, mvploop12; returns true in AL, which OpenCarShow ignores)
+// Opens the widget: two root nodes (+0x34 the sprites' parent, +0x38 the clip of the three layers at
+// (0,384) 640x32), per player a name text (strings 0x16E/0x170) on layer +0 and two "CarArrow" images
+// (dim on layer +1, white on layer +2) at g_carCursorPos.
+void C_vt_003AB578::Open(bool b)
+{
+    m_active = true;
+    m_0B = false;
+    m_rootPos = (CFeSpriteDef *)OpenRootNode();
+    m_3e = b;
+    for (int i = 0; i < 2; i++) {
+        m_b[i] = g_feTexDict.Alloc(m_layer, (int)m_rootPos);
+        m_a[i] = g_feTexDict.Alloc(m_layer + 1, (int)m_rootPos);
+        m_sprites[i] = g_feTexDict.Alloc(m_layer + 2, (int)m_rootPos);
+    }
+    CFeNode *clip = OpenRootNode();
+    m_root = (CFeSpriteDef *)clip;
+    clip->pos = g_carCursorRootPos;
+    clip->size = g_carCursorRootSize;
+    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    g_feHeapLayers[m_layer + 1].m_0C = (int)m_root;
+    g_feHeapLayers[m_layer + 2].m_0C = (int)m_root;
+    OpenCursorText((SCursorSprite *)m_b[0], g_textBank->strings[0x16E], g_carCursorPos[0]);
+    OpenCursorText((SCursorSprite *)m_b[1], g_textBank->strings[0x170], g_carCursorPos[1]);
+    for (int i = 0; i < 2; i++) {
+        OpenCursorArrow((SCursorSprite *)m_a[i], g_carCursorPos[i], g_carCursorArrowColourA);
+        OpenCursorArrow((SCursorSprite *)m_sprites[i], g_carCursorPos[i], g_carCursorArrowColourB);
+    }
+    m_want = false;
+    m_shown = false;
+}
+#endif

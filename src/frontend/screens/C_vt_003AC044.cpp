@@ -287,6 +287,14 @@ flagsDone:
 #include "frontend/feheap.h"
 extern int g_fe_411BE4;                 // 0x00411BE4 (set to 4 when a car screen opens)
 
+// FUNCTION: 0x00071f10 (NONMATCHING MVP draft, mvploop12)
+// Closing the car-show screen (vtable slot 1): releases the car stats widget and the lobby target.
+void C_vt_003AC044::Slot1()
+{
+    g_widgetMgr.m_w60C0.Release();
+    g_widgetMgr.m_w6428.Release();
+}
+
 // FUNCTION: 0x000717b0 (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the car list (C_vt_003AB4E0::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the

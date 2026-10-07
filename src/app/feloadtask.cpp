@@ -466,6 +466,56 @@ bool CFeLoader::Start()
     return true;
 }
 
+// FUNCTION: 0x00014d80 (NONMATCHING MVP draft from the disassembly, mvploop12; not tried for a match)
+// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
+// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
+// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
+// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
+void CFeLoader::Stop()
+{
+    char *c = (char *)this;
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    Func_154A0();
+    StopMovie();
+    g_lockFeA3FA624.busy = 2;
+    *(int *)(c + 0x25C) = 0;
+    d->m_buffer.Release();
+    if (((char *)&g_netSession)[0x92E8])
+        g_netSession.m_lobby.Vfn05();
+    g_lockFeTex3FA604.busy = 2;
+    *(int *)(c + 0x1C8) = 0;
+    c[0x261] = 0;
+    g_lockStage3FA634.busy = 2;
+    *(int *)(c + 0x1CC) = 0;
+    c[0x262] = 0;
+    g_environment.ResetLighting();
+    ResetTrackBloom(&g_trackBloom7397B0);
+    if (!g_rsQueuedTab[0x7F]) {
+        g_rsList[g_rsCount] = 0x7F;
+        g_rsCount++;
+        g_rsQueuedTab[0x7F] = 1;
+    }
+    g_rsValueTab[0x7F] = 0x80000001;
+    CTaskLink *task = (CTaskLink *)this;
+    task->reset = true;
+    if (task->owner)
+        task->owner->Slot2();
+    if (task->mode)
+        task->mode->Stop();
+    g_raceStartDelay = 2;
+    char *mp = (char *)&g_musicPlayer;
+    if (*(int *)(mp + 0x5FC)) {
+        mp[0x62D] = 0;
+        *(int *)(mp + 0x5FC) = 0;
+    }
+    g_musicPlayer.SetMode(0);
+    c[0x263] = 0;
+    *(int *)(c + 0x238) = 0x18;
+    *(int *)((char *)&g_race + 0x2E0C0) = 0;     // 0x4D5260
+    *(int *)((char *)&g_race + 0x2E0C4) = 0;     // 0x4D5264
+    Func_61BF0(&g_frontEndRequest);
+}
+
 #include "audio/trackaudio.h"
 #include "cg1/audiostream.h"
 

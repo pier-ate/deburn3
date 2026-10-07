@@ -555,7 +555,7 @@ bool CRaceObj::LoadStep()
         if (!RaceField<bool>(this, 0x2AE4E))
             return false;
         RaceField<int>(this, 0x2AE48) = RaceField<int>(this, 0x2E204);
-        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate(p);
+        ((CRelocSet *)RaceField<int>(this, 0x2AE48))->Relocate((char *)RaceField<int>(this, 0x2AE48));   // base = the loaded file itself (0x16170: eax = +0x2E204)
         {
             int *count = (int *)(*(int *)(RaceField<int>(this, 0x2AE48) + 4) + 4);
             if (*count > 6)
