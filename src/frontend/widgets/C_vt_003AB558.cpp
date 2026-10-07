@@ -169,3 +169,265 @@ void C_vt_003AB558::SetFlags(bool a, bool b)
             RefreshItem(i, false, d.m_AC);
     }
 }
+
+#ifdef B3_MVP   // MVP draft: not tried for a match (the harness has no stand-ins for the inlined AddChild/Free)
+// FUNCTION: 0x000f0ea0 (NONMATCHING MVP draft from the disassembly (mvploop10))
+// Lays out the menu: a root node under g_feTextureId, a label sprite per item (layer+2), a title sprite for
+// highlighted items (layer+3; a stale one is freed), each drawn by RefreshItem, then the bar (layer+1).
+// this=ESI, flag=CL, eight arguments on the stack (ret 0x20); returns true (AL) in the game.
+void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
+                          CMenuItem *items, bool b1C, float width, bool flag)
+{
+    C558Data &d = *(C558Data *)m_data;
+    int layer = m_layer;
+    int textLayer = layer + 1;
+    int l2 = layer + 2;
+    int l3 = layer + 3;
+    *(float *)(m_data + 0xCC - 0x0C) = 0.4f;
+    d.m_C0 = width;
+    m_active = true;
+    m_0B = false;
+    *(bool *)(m_data + 0xD0 - 0x0C) = false;
+    *(bool *)(m_data + 0xD1 - 0x0C) = flag;
+    d.width = x;
+    d.m_AC = flag ? x + 320.0f : x - 320.0f;
+    d.m_C8 = -1.0f;
+    d.itemH = itemH;
+    d.list = list;
+    d.items = items;
+    *(int *)(m_data + 0xA4 - 0x0C) = -1;
+    d.m_B4 = gap;
+    CFeNode *root = ((CFeNode *)g_feTextureId)->AddChild();
+    d.root = (CFeSpriteDef *)root;
+    root->pos.x = 0.0f;
+    root->pos.y = 0.0f;
+    root->size.x = 1.0f;
+    root->size.y = 1.0f;
+    root->colour.x = 1.0f;
+    root->colour.y = 1.0f;
+    root->colour.z = 1.0f;
+    root->colour.w = 1.0f;
+    d.y = y - ((float)list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
+    for (int i = 0; i < list->count; i++) {
+        d.sprites[i] = g_feTexDict.Alloc(l2, (int)d.root);
+        CFeSpriteDef *&title = d.sprites[9 + i];
+        if (d.items[i].highlight) {
+            if (!title)
+                title = g_feTexDict.Alloc(l3, (int)d.root);
+        } else if (title) {
+            g_feTexDict.FreeInline(title, l2);    // the game frees it in layer+2 and keeps the pointer
+        }
+        RefreshItem(i, false, d.m_AC);
+    }
+    d.bar = (CFeSpriteSetup *)g_feTexDict.Alloc(textLayer, (int)d.root);
+    MoveBar(0.0f);
+    d.centred = b1C;
+    d.m_60 = 0;
+    d.m_D2 = true;
+    d.m_D3 = true;
+    d.m_C4 = -1.0f;
+}
+
+// The slide/fade globals of the menu (0.0 in the image: set by the .CRT$XCU initialisers).
+extern float g_feMenuAnimTime;          // 0x00572158 (seconds of the slide in/out)
+extern float g_feMenuStagger;           // 0x005721AC (per-item window of the slide)
+extern float g_feMenuStaggerInv;        // 0x00572150 (1 / that window)
+extern float g_feMenuGlowRate;          // 0x0057212C
+extern float g_feMenuFlashRate;         // 0x0057216C
+extern int   g_feScreenPhase;           // 0x00557A64
+#include "audio/sfxplayer.h"
+
+static inline void C558PlaceTitle(C558Data &d, int i)
+{
+    CFeSpriteDef *t = d.sprites[9 + i];
+    if (t)
+        t->pos.x = d.sprites[i]->pos.x - t->size.x * 0.5f;
+}
+
+// The items slide in from the side, one after another (t: 0..1 of the whole slide).
+static void C558SlideItems(C558Data &d, float t, bool flag, bool centred)
+{
+    int n = d.list->count;
+    float half = 0.0f;
+    for (int i = 0; i < d.list->count; i++) {
+        float off = (float)i * (0.9f / (float)n);
+        float v = t;
+        if (v <= off)
+            v = off;
+        if (g_feMenuStagger + off <= v)
+            v = g_feMenuStagger + off;
+        CFeSpriteDef *s = d.sprites[i];
+        if (centred)
+            half = s->size.x * 0.5f;
+        float x = (1.0f - (v - off) * g_feMenuStaggerInv) * 320.0f;
+        x = flag ? x + d.width : d.width - x;
+        s->pos.x = x - half;
+        C558PlaceTitle(d, i);
+    }
+}
+
+// The items other than `keep` move together to the side by (1 - t) * 320; `keep` fades and flashes.
+static void C558SlideOut(C_vt_003AB558 *w, C558Data &d, float t, int keep, bool flag, bool fadeTitle)
+{
+    if (*(int *)((char *)&d + 0x98) >= 0) {
+        *(int *)((char *)&d + 0x98) = -1;
+        for (int i = 0; i < d.list->count; i++) {
+            if (i == keep) {
+                w->RefreshItem(i, true, d.width);
+                d.sprites[i]->m_2C = -1.0f;
+            } else {
+                w->RefreshItem(i, false, d.width);
+            }
+        }
+    }
+    float alpha, flash;
+    if (t >= 0.5f) {
+        flash = -1.0f;
+        alpha = 1.0f;
+    } else {
+        alpha = t * 2.0f;
+        flash = 1.0f - alpha;
+    }
+    float x = (1.0f - t) * 320.0f;
+    x = flag ? x + d.width : d.width - x;
+    for (int i = 0; i < d.list->count; i++) {
+        if (i == keep)
+            continue;
+        CFeSpriteDef *s = d.sprites[i];
+        s->pos.x = (d.centred && !fadeTitle) ? x - s->size.x * 0.5f : x;
+        C558PlaceTitle(d, i);
+    }
+    if (keep >= 0) {
+        CFeSpriteDef *s = d.sprites[keep];
+        s->colour.w = alpha;
+        s->m_2C = flash >= 0.0f ? flash + 2.0f : -1.0f;
+        CFeSpriteDef *t2 = d.sprites[9 + keep];
+        if (fadeTitle && t2) {
+            t2->colour.x = s->colour.x;
+            t2->colour.y = s->colour.y;
+            t2->colour.z = s->colour.z;
+            t2->colour.w = alpha;
+        }
+    }
+}
+
+// FUNCTION: 0x000f1410 (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// Slot 0, the per-frame update (this=ECX, dt on the stack): the slide in/out of the items (timer +0xC4, or
+// the screen transition in phases 2-4), and in phase 5 the root's glow, the selection change (sound, the old
+// and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
+void C_vt_003AB558::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    C558Data &d = *(C558Data *)m_data;
+    bool flag = *(bool *)(m_data + 0xD1 - 0x0C);
+    if (d.m_C4 >= 0.0f)
+        d.m_C4 = dt + d.m_C4;
+    float dur = g_feMenuAnimTime;
+    if (d.m_D2) {
+        if (d.m_C4 >= dur)
+            d.m_C4 = dur;
+    } else if (d.m_C4 >= dur) {
+        d.m_C4 = -1.0f;
+    }
+    if (d.m_C4 >= 0.0f) {
+        if (!d.m_D2) {
+            float t = d.m_C4 / dur;
+            int n = d.list->count;
+            for (int i = 0; i < d.list->count; i++) {
+                float off = (float)i * (0.9f / (float)n);
+                float v = t;
+                if (v <= off)
+                    v = off;
+                if (g_feMenuStagger + off <= v)
+                    v = g_feMenuStagger + off;
+                CFeSpriteDef *s = d.sprites[i];
+                float x = (1.0f - (v - off) * g_feMenuStaggerInv) * 320.0f;
+                s->pos.x = flag ? x + d.width : d.width - x;
+                C558PlaceTitle(d, i);
+            }
+            MoveBar(t);
+            return;
+        }
+        float t = (dur - d.m_C4) / dur;
+        int keep = d.m_D3 ? (int)d.list->pos : -1;
+        C558SlideOut(this, d, t, keep, flag, true);
+        MoveBar(t);
+        return;
+    }
+    float progress = g_fe_557A60;
+    switch (g_feScreenPhase) {
+    case 2:
+        C558SlideItems(d, progress, flag, d.centred);
+        MoveBar(progress);
+        return;
+    case 3:
+    case 4: {
+        int keep = g_feScreenPhase == 3 ? (int)d.list->pos : -1;
+        C558SlideOut(this, d, progress, keep, flag, false);
+        break;
+    }
+    case 5: {
+        float a;
+        if (!*(bool *)(m_data + 0xD0 - 0x0C)) {
+            float p = *(float *)(m_data + 0xCC - 0x0C) + dt;
+            *(float *)(m_data + 0xCC - 0x0C) = p;
+            if (p >= 0.4f) {
+                a = 1.0f;
+                *(float *)(m_data + 0xCC - 0x0C) = 0.4f;
+            } else {
+                a = p * g_feMenuGlowRate;
+            }
+        } else {
+            float p = *(float *)(m_data + 0xCC - 0x0C) - dt;
+            *(float *)(m_data + 0xCC - 0x0C) = p;
+            if (p > 0.0f) {
+                a = p * g_feMenuGlowRate;
+            } else {
+                a = 0.0f;
+                *(float *)(m_data + 0xCC - 0x0C) = 0.0f;
+            }
+        }
+        const CVec4 &white = *(const CVec4 *)g_feCameraTarget;
+        d.root->colour.x = white.x;
+        d.root->colour.y = white.y;
+        d.root->colour.z = white.z;
+        d.root->colour.w = a;
+        int &sel = *(int *)(m_data + 0xA4 - 0x0C);
+        if ((int)d.list->pos != sel) {
+            if (sel < 0) {
+                for (int i = 0; i < d.list->count; i++) {
+                    CFeSpriteDef *s = d.sprites[i];
+                    s->pos.x = d.centred ? d.width - s->size.x * 0.5f : d.width;
+                    C558PlaceTitle(d, i);
+                }
+            } else {
+                RefreshItem(sel, false, d.width);
+            }
+            g_sfx.Func_141400();
+            sel = d.list->pos;
+            RefreshItem(sel, true, d.width);
+            MoveBar(1.0f);
+        }
+        if (d.m_C8 >= 0.0f) {
+            float c = d.m_C8 + dt;
+            d.m_C8 = c;
+            float f = c * g_feMenuFlashRate;
+            if (c >= 0.4f)
+                f = -1.0f;
+            d.sprites[sel]->m_2C = f;
+        }
+        return;
+    }
+    default:
+        return;
+    }
+    MoveBar(progress);
+}
+
+// The older eight-argument declaration (screens_009): the same call with flag (CL) clear.
+void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *cursor, CMenuItem *items, bool flag,
+                          float width)
+{
+    Setup(x, y, itemH, gap, (CFeListPos *)cursor, items, flag, width, false);
+}
+#endif // B3_MVP

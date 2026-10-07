@@ -209,6 +209,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 
 - A run of identical-looking thiscall calls can switch `this`: 0xCE2B0 finds "TButton" in g_feTextures (0x4D41D0) but "Buttons" in g_hudTextures (0x4D1FE0) - Ghidra drops the ESI loads; read them in the disassembly (mvploop9: a null texture #PF).
 - MVP key sequences: anchor them on a function hit (`xemurun --keys-from`, `+T:key`), not on wall time; our boot time varies by 80 s (docs/research/emulator.md, mvploop9).
+- MVP: chain anchors per screen (`@SPEC[:N]` in `--keys`); a src static whose value is 0 in the image may be set by a .CRT$XCU initialiser in the original: read `build/mvp/xcu_snapshot.bin` before trusting the image value (s_helpScale 0x407300 = 1/608, mvploop10).
 
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.

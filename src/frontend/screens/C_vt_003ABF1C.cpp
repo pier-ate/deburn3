@@ -349,3 +349,116 @@ void C_vt_003ABF1C::Func_8CDF0()
     if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
         Func_8D020();
 }
+
+#ifdef B3_MVP   // MVP draft: not tried in a harness
+#include "frontend/randomunlock.h"      // PickRandomUnlocked, g_unlocked, g_vehicleIds
+
+// FUNCTION: 0x0008c920 (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
+// with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
+// +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
+// +0x6B4 cursor) and the open tracks of the chosen region (+0xF0 ids, +0x190 texts, +0x1E0 count, +0x6B8
+// cursor); then the menu for the mode (two or three rows), the title (text 0x181) and the help bar.
+void C_vt_003ABF1C::Start(int mode)
+{
+    char *p = (char *)this;
+    *(int *)(p + 0x20) = mode;
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    g_feCurrentScreen = this;
+    *(unsigned short *)(p + 0xC8) = 0;
+    *(unsigned short *)(p + 0xCA) = 5;
+
+    int &countA = *(int *)(p + 0x6B0);
+    *(int *)(p + 0x518) = 0x2CB;
+    *(CgsID *)(p + 0x1E8) = PickRandomUnlocked();
+    countA = 1;
+    for (int i = 0; i < 100; i++) {
+        if (IsLocked(i))
+            continue;
+        *(CgsID *)(p + 0x1E8 + countA * 8) = g_vehicleIds[i];
+        *(int *)(p + 0x518 + countA * 4) = i < 0 ? 0x47B : i + 0x5AD;
+        countA++;
+    }
+    if (countA <= *(int *)(p + 0x6BC))
+        *(int *)(p + 0x6BC) = 0;
+
+    int &countB = *(int *)(p + 0xEC);
+    *(int *)(p + 0xCC) = 3;
+    *(int *)(p + 0xDC) = 0x2CB;
+    countB = 1;
+    for (int r = 0; r < 3; r++) {
+        for (int i = 0; i < g_trackList.count; i++) {
+            CgsID id = g_trackList.ids[i];
+            if (g_trackList.Find(id) < 0)
+                continue;
+            int t = FindTrackIndex(id);
+            if (t != -1 && !g_trackOpen[t])
+                continue;
+            if (g_trackList.GetRegion(id) != r)
+                continue;
+            *(int *)(p + 0xCC + countB * 4) = r;
+            *(int *)(p + 0xDC + countB * 4) = r == 0 ? 0x2CC : r == 1 ? 0x2CD : r == 2 ? 0x2CE : 0;
+            countB++;
+            break;
+        }
+    }
+    if (countB <= *(int *)(p + 0x6B4))
+        *(int *)(p + 0x6B4) = 0;
+
+    int &countC = *(int *)(p + 0x1E0);
+    *(int *)(p + 0x190) = 0x2CB;
+    if (*(int *)(p + 0x6B4) == 0) {
+        *(CgsID *)(p + 0xF0) = PickRandomTrackB();
+        countC = 1;
+    } else {
+        int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
+        *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
+        countC = 1;
+        for (int i = 0; i < g_trackList.count; i++) {
+            CgsID id = g_trackList.ids[i];
+            if (g_trackList.Find(id) < 0)
+                continue;
+            int t = FindTrackIndex(id);
+            if (t != -1 && !g_trackOpen[t])
+                continue;
+            if (g_trackList.GetRegion(id) != region)
+                continue;
+            *(CgsID *)(p + 0xF0 + countC * 8) = id;
+            int index = FindTrackIndex(id);
+            *(int *)(p + 0x190 + countC * 4) = index > -1 ? g_optionTextIds[index] : 0x4E9;
+            countC++;
+        }
+    }
+    if (countC <= *(int *)(p + 0x6B8))
+        *(int *)(p + 0x6B8) = 0;
+
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x604 / 4]);
+    switch (mode) {
+    case 1:
+    case 2:
+        ShowMenuTwo(0);
+        break;
+    case 3:
+        ShowMenu(0);
+        break;
+    default:
+        ShowMenuThree(0);
+        break;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    *(int *)(p + 0x6C4) = 0;
+}
+
+// Slot 1 is NullFunction (0x20CD0) in the vtable.
+void C_vt_003ABF1C::Slot1()
+{
+}
+#endif // B3_MVP

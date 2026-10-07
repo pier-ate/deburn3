@@ -112,3 +112,21 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   disabled. Are you sure?", NO highlighted), `+66:up`, `+74:a` (YES): the main menu (SELECT OPTION: BURNOUT 3 WORLD
   TOUR ...). YES on the save question goes to the save-slot "Loading" box instead. On the original the same steps
   work with ~8 s gaps (main menu at ~147 s without the intro skip).
+
+### Input reliability and chained anchors (mvp_loop10)
+- **Lost A presses were a harness bug.** The screenshot xemurun takes at each key-down (PrintWindow) stalls
+  xemu's UI thread for ~0.5 s. The key-down, its 0.1 s repeats and the key-up were then all handled in one SDL
+  pump, so the guest never saw the button (runs r1-r3, r5: a random A of the profile route lost; proved with a
+  break on CInput::MenuAccept's `return true` and on Func_D1660). xemurun now measures the stall and pushes
+  that key's pending repeats and key-up back by it, so the hold time survives.
+- **Chained anchors.** In `--keys`, `@SPEC[:N]` starts a further anchor: the `+T:key` entries after it count
+  from the Nth hit of SPEC *after the previous anchor fired* (its breakpoint is set only then, and its hit
+  count starts at 0). A press that is lost stalls the chain instead of landing on the wrong screen.
+- The route to the main menu, chained (build/agent_mvploop10/prof.sh):
+  `--keys-from ?Func_EE710@C_vt_003AB510@@QAEXXZ` (title), `+6:start,+20:start`,
+  `@?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ` (keyboard laid out) `+12:a` (Done),
+  `@?Func_D0890@C_vt_003AB538@@QAEX_NHPBGHH@Z` (save question) `+8:a` (NO),
+  `@?Func_D0890@...` (autosave question) `+8:up,+14:a` (YES), `@?Func_77DC0@@YGXPAVCScreenMgr@@@Z` (main menu).
+  Worked first time in every run after the input fix (r7-r10).
+- **Hold d-pad presses short (0.15 s).** The menus auto-repeat a held direction; once the input fix kept the full
+  hold, a 0.4 s `down` moved the main-menu cursor two items (run r10: MULTIPLAYER instead of SINGLE EVENT).

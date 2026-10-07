@@ -631,9 +631,16 @@ def main():
         shot_next = float(a.shots.split(":")[0]) if a.shots else None
         keyq = []
         relq = []                                   # "+T:key" entries: T counts from the --keys-from hit
+        # mvploop10: "@SPEC[:N]" in --keys starts a further anchor; the "+T:key" entries after it count from
+        # the Nth hit of SPEC, and its breakpoint is set only when the previous anchor fires (a chain).
+        chain = []                                  # [(spec, n, [keys])] after the first anchor
         for k in (k for k in a.keys.split(",") if k):
+            if k.startswith("@"):
+                cs, _, cn = k[1:].partition(":")
+                chain.append((cs, int(cn or 1), []))
+                continue
             if k.startswith("+"):
-                relq.append(k[1:])
+                (chain[-1][2] if chain else relq).append(k[1:])
                 continue
             kt, kn = float(k.split(":")[0]), k.split(":")[1]
             kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
@@ -649,7 +656,16 @@ def main():
                 kt, kn, up = keyq.pop(0)
                 send_key(proc.pid, kn, bool(up))
                 if up is not None:          # None = a repeat of a held key's down message
+                    ts = time.time()
                     report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up)
+                    late = time.time() - ts
+                    if up is False and late > 0.05:
+                        # mvploop10: the key-down screenshot (PrintWindow) stalls xemu's UI thread for ~0.5 s;
+                        # the down, its repeats and the up were then all handled in one SDL pump and the
+                        # guest never saw the press (A presses lost at random). Push this key's pending
+                        # up/repeats back by the stall so the hold time survives.
+                        keyq = [(t + late, n, u) if n == kn else (t, n, u) for (t, n, u) in keyq]
+                        keyq.sort(key=lambda e: (e[0], e[2] is True))
             if shot_next is not None and time.time() - t0 >= shot_next:
                 shot_next += float(a.shots.split(":")[1])
                 report("shot", shot=True)
@@ -733,6 +749,14 @@ def main():
                     keyq.sort(key=lambda e: (e[0], e[2] is True))
                     g.bp(eip, False)
                     del bps[eip]
+                    if chain:                   # arm the next anchor of the chain
+                        cs, cn, relq = chain.pop(0)
+                        nva = int(cs, 16) if cs.startswith("0x") else syms.by_name.get(cs)
+                        keys_on = (nva, cn)
+                        bhits.pop(nva, None)
+                        g.bp(nva)
+                        bps[nva] = "keys:" + cs
+                        report(f"next key anchor: {cs} #{cn} at {nva:#x}", shot=False)
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("arm:"):

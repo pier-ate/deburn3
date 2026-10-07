@@ -272,3 +272,17 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   CPopupView::Start), CFeSpriteDef::SetupFlagBox 0xF24A0 (0xD0, sets the draw callback 0xF2570, 0x435), Slot0 of
   C_vt_003AB5D0 0xD5180 (0x934, per frame) and FeTextDrawA 0xF7C20 (0x84B, per frame). The "Change"/"Confirm"
   help bar is drawn at the top edge, and the old title's EA line stays on screen.
+
+## Boot loop round 10 (mvp_loop10, 2026-10-07): main menu complete, SINGLE EVENT reached
+- The main menu now matches the original (items, selection bar with its arrows, scrolling help line, Change /
+  Select bar) and navigates with the d-pad: C_vt_003AB558::Setup 0xF0EA0 and Slot0 0xF1410, SetHelp 0xCA090
+  (the old #if 0 body under B3_MVP), FeHelpLayoutLine 0xC9B00.
+- **Trap skip = infinite loop.** DrawHelpBox (0xC9990) loops until FeHelpLayoutLine has advanced past the box;
+  the skipped trap returned 0 and the game hung in the menu (run r7). A trap in a loop condition is not a no-op.
+- **src statics with a dynamic initialiser.** `s_helpScale` 0x407300 is (0, 1/28) in the image but (1/608, 1/28)
+  after .CRT$XCU in the original (xcu_snapshot.bin). Our static had x = 0, so the help text never advanced (a
+  second hang, run r8). The xcu overlay only covers globals it can name; check the snapshot for statics.
+- Draw callbacks written: DrawTextSpriteCb 0xF8B90 (+ its strip builder 0xF86A0; the red gradient titles) and
+  DrawFeTextSprite 0xF9CE0 (the box sprite: fill, drop shadow, bevelled edges). Both were per-frame traps.
+- Then SINGLE EVENT / SELECT MODE renders like the original (C_vt_003ABE1C::Slot0 0x76740); RACE leads to the
+  event set-up screen C_vt_003ABF1C::Start 0x8C920 and the car pick state C_vt_003AC1B8::OnMessage 0x66490.

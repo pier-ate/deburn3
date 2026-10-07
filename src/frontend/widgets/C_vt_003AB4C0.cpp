@@ -218,7 +218,9 @@ struct CFontView
     int         m_00;
     C2DTexture *texture;                // +0x04
 };
-static CVec2 s_helpScale(0.0f, 1.0f / 28.0f);   // 0x407300
+// 0x407300. x is 0.0 in the image and 1/608 (1 / the help box width g_fe_57087C) after the .CRT$XCU initialisers
+// (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
+static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
 
 // FUNCTION: 0x000c9870 (NONMATCHING only the pos temporaries order: the game stores 14.0 (r.y) first and loads 0x570868 after it, we do r.x first; tried: CVec2 center-half, anchor-pivot*size, named off, manual off.y first)
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
@@ -266,9 +268,9 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 // FUNCTION: 0x000ca090 (NONMATCHING; body kept under #if 0 because with a real body the harness re-homes `help` to the stack (R7d) and SetHelpOne 0xC9F10 regresses; also the inlined AddChild: the game stores the colour through n (after `add eax,8`) rather than block-relative, and loads 0x570868 earlier; tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-#if 0
+#ifdef B3_MVP   // MVP: the body below with the declared signature (void, int b); the harness keeps it out
 // NOTE: the game returns true (mov al,1) and `b` is a bool (raw dword push to Setup): declare `bool SetHelp(.., bool b)` and SetHelpOne(.., bool b) when this is enabled; 5 harness stand-ins must change with it.
-bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
 {
     m_active = true;
     m_0B = false;
@@ -286,7 +288,6 @@ bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     Raw<signed char>(0x6d) = -1;
     Raw<bool>(0x6e) = false;
     ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, Raw<float>(0x50));
-    return true;
 }
 #endif
 
@@ -408,6 +409,86 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
         }
     }
 }
+
+#ifdef B3_MVP   // MVP draft: not tried in a harness
+extern float g_fe_5708C4;               // 0x005708C4 (help text slant factor)
+
+// FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10))
+// Lays the help text out from *text at *pos into g_2dCorners/g_2dUVs as a strip of slanted glyph quads
+// (5 points each: a joining duplicate, then bottom-left, bottom-right, top-left, top-right), advancing pos.x.
+// Stops after a space (one word per call) with *text at the next character; at the end of the string it
+// rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
+int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
+{
+    // render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
+    struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
+    struct SFont
+    {
+        int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
+        const SGlyph *Find(unsigned short ch) const
+        {
+            const SGlyph *gl = buckets[ch & 0x7F];
+            while (gl->code != ch && gl != last)
+                gl++;
+            return gl;
+        }
+    };
+    const SFont *font = (const SFont *)g_font;
+    const unsigned short *t = *text;
+    const SGlyph *g = font->Find(*t);
+    float baseline = spr->size.y + spr->pos.y;
+    float slant = scale->x * g_fe_5708C4 * 0.6f;
+    float w = scale->x * font->texSize.x * 28.0f;
+    float h = scale->y * font->texSize.y * 28.0f;
+    CVec2 *c = g_2dCorners;
+    CVec2 *u = g_2dUVs;
+    int n = 0;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            if (n > 0x1F7)
+                goto word_end;
+            CVec2 *p = c + n;
+            CVec2 *q = u + n;
+            p[3] = CVec2(pos->x + g->offset.x * w, pos->y + g->offset.y * h);
+            q[3] = g->uv;
+            p[2] = CVec2(p[3].x + g->uvSize.x * w, p[3].y + g->uvSize.y * h);
+            q[2] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
+            p[1] = CVec2(p[3].x, p[2].y);
+            q[1] = CVec2(q[3].x, q[2].y);
+            p[4] = CVec2(p[2].x, p[3].y);
+            q[4] = CVec2(q[2].x, q[3].y);
+            p[1].x = (baseline - p[1].y) * slant + p[1].x;
+            p[2].x = (baseline - p[2].y) * slant + p[2].x;
+            p[0] = p[1];
+            p[3].x = (baseline - p[3].y) * slant + p[3].x;
+            p[4].x = (baseline - p[4].y) * slant + p[4].x;
+            q[0] = q[1];
+            n += 5;
+        }
+        pos->x = g->advance * w + pos->x;
+        t++;
+        if (*t == 0)
+            break;
+        if (g->uv.x < 0.0f)
+            goto word_end;
+        c[n] = c[n - 1];
+        u[n] = u[n - 1];
+        n++;
+        g = font->Find(*t);
+    }
+    *text = ctx->text;
+    pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
+    return n;
+word_end:
+    if (*t != 0) {
+        *text = t;
+        return n;
+    }
+    *text = ctx->text;
+    pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
+    return n;
+}
+#endif // B3_MVP
 
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
 static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310
