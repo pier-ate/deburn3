@@ -37,8 +37,10 @@ extern bool g_fe_5559A4;
 bool g_fe_5559A4;                                        // 0x005559a4
 extern struct CFeSpriteDef *g_fe_55599C;
 struct CFeSpriteDef *g_fe_55599C;                        // 0x0055599c
+#ifndef B3_MVP     // MVP: g_widgetMgr+0x616E (frontend/felobby.h)
 extern signed char g_feLobbyCursor;
 signed char g_feLobbyCursor;                             // 0x0055609e
+#endif
 extern void *g_fe_554954;
 void *g_fe_554954;                                       // 0x00554954
 extern bool g_fe_55490A;

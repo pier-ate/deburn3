@@ -634,6 +634,7 @@ def main():
         # mvploop10: "@SPEC[:N]" in --keys starts a further anchor; the "+T:key" entries after it count from
         # the Nth hit of SPEC, and its breakpoint is set only when the previous anchor fires (a chain).
         chain = []                                  # [(spec, n, [keys])] after the first anchor
+        anchor_armed = {}                           # va -> time a same-VA chained anchor was armed
         for k in (k for k in a.keys.split(",") if k):
             if k.startswith("@"):
                 cs, _, cn = k[1:].partition(":")
@@ -736,6 +737,12 @@ def main():
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("keys:"):
+                # mvploop11: a chained anchor on the same function as the previous one ignores hits in the
+                # first second after it was armed (a second call of the same set-up, seen in one run 0.4 s
+                # after the first, fired both anchors at once and answered two questions together).
+                if anchor_armed.get(eip) and time.time() - anchor_armed[eip] < 1.0:
+                    g.resume(eip, bps)
+                    continue
                 bhits[eip] = bhits.get(eip, 0) + 1
                 if bhits[eip] == keys_on[1]:
                     kbase = time.time() - t0
@@ -754,6 +761,8 @@ def main():
                         nva = int(cs, 16) if cs.startswith("0x") else syms.by_name.get(cs)
                         keys_on = (nva, cn)
                         bhits.pop(nva, None)
+                        if nva == eip:
+                            anchor_armed[nva] = time.time()
                         g.bp(nva)
                         bps[nva] = "keys:" + cs
                         report(f"next key anchor: {cs} #{cn} at {nva:#x}", shot=False)

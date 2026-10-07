@@ -130,3 +130,8 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   Worked first time in every run after the input fix (r7-r10).
 - **Hold d-pad presses short (0.15 s).** The menus auto-repeat a held direction; once the input fix kept the full
   hold, a 0.4 s `down` moved the main-menu cursor two items (run r10: MULTIPLAYER instead of SINGLE EVENT).
+
+- **Same-function chained anchors (mvploop11).** When two consecutive `@SPEC` anchors name the same function
+  (the two profile questions both start in `Func_D0890`), a second call of the set-up 0.4 s after the first
+  fired the next anchor at once and both questions got their keys together. xemurun now ignores hits of a
+  same-VA chained anchor in the first second after it was armed.

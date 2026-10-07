@@ -214,3 +214,4 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.
 - `src/` must never include harness headers (`common/...`, stand-ins). ltcgfull and the final build have no `/I harness`. Use `core/conv.h` for CONV_* macros. A non-static function name+signature must be unique across src/ (`python tools/dupsyms.py`).
+- MVP: a global declared at an address INSIDE a struct that src defines (g_feLobbyCursor 0x55609E = g_widgetMgr+0x616E) is a second copy in the MVP link (its own src definition or the .data blob's bytes); code that names it never sees the struct's field. Name the member (or, under B3_MVP, a macro for it); `build/mvp/interior_aliases.csv` lists candidates (heuristic, mvploop11).

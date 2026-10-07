@@ -1270,3 +1270,104 @@ void Profile_1AF70(SProfileRecord *record)
     r[0x49A] = 1;
 }
 #endif // B3_MVP
+
+#ifdef B3_MVP
+#include "camera/cartables.h"           // g_carClass, g_carRank
+#include "assets/events.h"              // FindEvent, g_eventUnlocked
+extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
+extern int  g_fe_44D14C;                // 0x0044D14C
+extern int  g_fe_44D1BC;                // 0x0044D1BC
+extern int  g_fe_44D158;                // 0x0044D158
+extern int  g_fe_44D168;                // 0x0044D168
+extern int  g_fe_44D1D0;                // 0x0044D1D0
+extern int  g_fe_44D1F8;                // 0x0044D1F8
+extern int  g_fe_44D220;                // 0x0044D220
+extern char g_fe_44D00B[20];            // 0x0044D00B
+extern char g_fe_44D0FA[10];            // 0x0044D0FA
+
+// FUNCTION: 0x0001cbc0 (NONMATCHING MVP draft, mvploop11)
+// Whether car `car` (0..66) is earned under `record`: by its unlock kind g_carClass[car] (0 = always,
+// 1 = its event unlocked, 2 = its event won (result 3), 3 = a whole series won, 4/5/10 = counters, ...).
+bool IsCarEarned(const SProfileRecord *record, int car)
+{
+    const unsigned char *r = (const unsigned char *)record;
+    unsigned kind, arg;
+    if (car == -1 || car > 0x42)
+        return false;
+    kind = g_carClass[car];
+    if (kind == 1 || kind == 2)
+        arg = FindEvent(g_carUnlockEvents[g_carRank[car]]);
+    else
+        arg = g_carRank[car];
+    if (kind > 0xE)
+        return false;
+    int i;
+    switch (kind) {
+    default:
+        return true;
+    case 2:
+        if (r[0x386 + arg] != 3)
+            return false;
+    case 1:
+        return g_eventUnlocked[arg] != 0;
+    case 3: {
+        unsigned lo, hi;
+        switch (arg) {
+        case 1: lo = 0x0B; hi = 0x17; break;
+        case 2: lo = 0x18; hi = 0x25; break;
+        case 3: lo = 0x26; hi = 0x36; break;
+        case 4: lo = 0x37; hi = 0x48; break;
+        default: lo = 0; hi = 10; break;
+        }
+        for (i = lo; i <= (int)hi; i++)
+            if (r[0x386 + i] != 3)
+                return false;
+        return true;
+    }
+    case 4:
+        return arg <= *(const unsigned *)(r + 0x40);
+    case 5:
+        return arg <= (unsigned)(*(const int *)(r + 0x200) + g_fe_44D14C);
+    case 6:
+        return (int)arg <= g_fe_44D220 + g_fe_44D1F8 + g_fe_44D1D0;
+    case 7:
+        for (i = 0; i <= 0x48; i++)
+            if (r[0x386 + i] != 3)
+                return false;
+        return true;
+    case 8:
+        for (i = 0; i <= 99; i++)
+            if (r[0x3CF + i] != 3)
+                return false;
+        return true;
+    case 9:
+        return g_fe_44D1BC > 0xAC;
+    case 10:
+        return arg <= *(const unsigned *)(r + 0x44);
+    case 0xB:
+        for (i = 0; i < 20; i++)
+            if (r[0x433 + i] == 0)
+                return false;
+        return true;
+    case 0xC:
+        if (g_fe_44D158 > 0x13)
+            return true;
+        for (i = 0; i < 20; i++)
+            if (g_fe_44D00B[i] == 0)
+                return false;
+        return false;
+    case 0xD:
+        if (g_fe_44D168 > 9)
+            return true;
+        for (i = 0; i < 10; i++)
+            if (g_fe_44D0FA[i] == 0)
+                return false;
+        return false;
+    case 0xE:
+        for (i = 0; i < 10; i++)
+            if (r[0x447 + i] == 0)
+                return false;
+        return true;
+    }
+}
+#endif

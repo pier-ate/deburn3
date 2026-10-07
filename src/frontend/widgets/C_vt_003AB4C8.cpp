@@ -410,3 +410,304 @@ void C_vt_003AB558::Init()
     }
     d->m_C4 = -1.0f;
 }
+
+
+#ifdef B3_MVP
+// ---------------------------------------------------------------------------------------------------
+// MVP drafts (mvploop11), written from the disassembly and build/decomp/frontend/widgets/C_vt_003AB4C8.c.
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include "track/texdict.h"
+#include "frontend/fesprite.h"
+#include "audio/sfxplayer.h"
+
+extern CTexDict *g_hudTextures;         // 0x004D1FE0 (hud/hudwidget.h)
+extern float g_fe_408A30[2];            // 0x00408A30 (248, 16) the volume bar frame
+extern float g_fe_408A38[2];            // 0x00408A38 (0, 16) a volume bar notch
+extern float g_fe_408A40[2];            // 0x00408A40 (48, 24) the on/off value box
+extern float g_fe_5720A4;               // 0x005720A4 (XCU) the notch spacing
+extern float g_fe_5720D0;               // 0x005720D0 (XCU) the bar width per volume step
+extern float g_fe_5720FC;               // 0x005720FC (XCU) per-item window of the slide-in
+extern float g_fe_572060;               // 0x00572060 (XCU) 1 / that window
+extern float g_fe_572090;               // 0x00572090 (XCU) the flash rate of the selected label
+extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
+
+static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
+
+// FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11)
+// The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
+// ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
+// 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).
+// Long text is cut with an ellipsis into the item's buffer at +4.
+void C_vt_003AB4C8::SetItem(int item, int value, float x)
+{
+    int layer = m_layer;
+    float y = (float)item * 32.0f + Raw<float>(0xE4);
+    float xr = x + 5.0f;
+    float pivX = 0.0f;
+    if (m_lists[1][item] == 0)
+        m_lists[1][item] = g_feTexDict.Alloc(layer + 2, m_D8);
+    CItem4C8 *it = &Items()[item];
+    {
+        CVec2 anchor(x, y);
+        CVec2 pivot(0.0f, 0.5f);
+        CFeSpriteDef *box = (CFeSpriteDef *)m_lists[1][item];
+        if (it->type == 6)
+            box->SetupText(&anchor, &pivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
+        else
+            box->SetupText(&anchor, &pivot, (const CVec2 *)&g_fe_408A28, 5, 0.0f);
+    }
+    int style = it->disabled ? 2 : (Raw<int>(0xDC) == item);
+    const unsigned short *text;
+    void *data = *(void **)((char *)it + 8);
+    switch (it->type) {
+    case 1:
+    case 2:
+        text = (const unsigned short *)data;
+        break;
+    case 3:
+        text = ((const unsigned short **)data)[value];
+        break;
+    case 4:
+        text = g_textBank->strings[((int *)data)[value]];
+        break;
+    case 5:
+        IntToWStr((UTF16 *)m_extra[item], value, 1, 0);
+        text = (const unsigned short *)m_extra[item];
+        break;
+    case 6:
+        text = value == 0 ? g_textBank->strings[0x698 / 4] : g_textBank->strings[0x69C / 4];
+        xr = g_fe_408A40[0] * 0.5f + x;
+        pivX = 0.5f;
+        break;
+    case 7:
+    case 8: {
+        if (m_lists[2][item] == 0)
+            m_lists[2][item] = g_feTexDict.Alloc(layer + 3, m_D8);
+        CVec2 pos(xr, y);
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 uv0(0.0f, 0.5f);
+        CVec2 uv1(it->type == 7 ? 0.9375f : 0.890625f, 1.0f);
+        CTexture *tex = g_hudTextures->Find("volumebar");
+        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
+                                                  &uv0, &uv1, 0);
+        if (m_lists[3][item] == 0)
+            m_lists[3][item] = g_feTexDict.Alloc(layer + 4, m_D8);
+        if (style == 1)
+            style = 0x11;
+        CVec2 nuv0(0.0f, 0.0f);
+        tex = g_hudTextures->Find("volumebar");
+        if (it->type == 7) {
+            CVec2 nuv1((float)value * 0.046875f, 0.5f);
+            CVec2 size((float)value * g_fe_5720D0, 16.0f);
+            ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style), tex, &nuv0, &nuv1, 0);
+        } else {
+            CVec2 nuv1(0.046875f, 0.5f);
+            CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
+            ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
+                                                      tex, &nuv0, &nuv1, 0);
+        }
+        return;
+    }
+    default:
+        text = 0;
+        break;
+    }
+    if (text != 0 && *text != 0) {
+        if (m_lists[2][item] == 0)
+            m_lists[2][item] = g_feTexDict.Alloc(layer + 3, m_D8);
+        float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - 10.0f;
+        UTF16 *buf = *(UTF16 **)((char *)it + 4);
+        if (buf != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {
+            WStrCopy(buf, (const UTF16 *)text);
+            float ell = HudFontTextWidth(g_fontSmall, g_feEllipsis) * 26.0f;
+            int n = 0;
+            while (buf[n] != 0)
+                n++;
+            float w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
+            while (n > 1 && ell + w > avail) {
+                buf[--n] = 0;
+                w = HudFontTextWidth(g_fontSmall, buf) * 26.0f;
+            }
+            WStrCat(buf, (const UTF16 *)g_feEllipsis);
+            text = buf;
+        }
+        CVec2 anchor(xr, y);
+        CVec2 pivot(pivX, 0.5f);
+        ((CFeSpriteDef *)m_lists[2][item])->SetupFontText(g_fontSmall, &anchor, &pivot, FeShade(style), text,
+                                                          (PFN_FeSpriteDraw)Draw2DTextB, 26.0f);
+        return;
+    }
+    if (m_lists[2][item] != 0) {
+        g_feTexDict.Free(m_lists[2][item], layer + 3);
+        m_lists[2][item] = 0;
+    }
+}
+
+void C_vt_003AB4C8::SetItem(int item, bool on, float x)
+{
+    SetItem(item, (int)on, x);
+}
+
+// Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
+// phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).
+static void C4C8PlaceValue(C_vt_003AB4C8 *w, int i, float x, bool arrows)
+{
+    CItem4C8 *it = &w->Items()[i];
+    CFeSpriteDef *box = (CFeSpriteDef *)w->m_lists[1][i];
+    box->pos.x = x;
+    if (arrows && ((CFeListPos *)w->m_0C)->pos == i)
+        w->Func_EFC60(i, x);
+    CFeSpriteDef *val = (CFeSpriteDef *)w->m_lists[2][i];
+    if (val == 0)
+        return;
+    if (it->type == 6)
+        x = (g_fe_408A40[0] * 0.5f + x) - val->size.x * 0.5f;
+    else
+        x = x + 5.0f;
+    val->pos.x = x;
+    CFeSpriteDef *lvl = (CFeSpriteDef *)w->m_lists[3][i];
+    if (lvl == 0)
+        return;
+    if (it->type == 8)
+        x = (float)((unsigned char *)it)[0xC] * g_fe_5720A4 + x;
+    lvl->pos.x = x;
+    lvl->pos.y = val->pos.y;
+}
+
+// FUNCTION: 0x000eff90 (NONMATCHING MVP draft, mvploop11)
+// Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
+// value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
+// redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
+// (+0xE8/+0xEC).
+void C_vt_003AB4C8::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    CFeListPos *list = (CFeListPos *)m_0C;
+    float t = g_fe_557A60;
+    const float labelX = 68.0f;
+    int labelBits = *(const int *)&labelX;
+    int &sel = Raw<int>(0xDC);
+    switch (g_feScreenPhase) {
+    case 2: {
+        int n = list->count;
+        float step = 0.9f / (float)n;
+        float x0 = (1.0f - t) * 320.0f;
+        for (int i = 0; i < list->count; i++) {
+            float off = (float)i * step;
+            float v = t;
+            if (v <= off)
+                v = off;
+            if (g_fe_5720FC + off <= v)
+                v = g_fe_5720FC + off;
+            ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f - (1.0f - (v - off) * g_fe_572060) * 320.0f;
+            CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
+            bar->pos.x = x0 + g_fe_572104[0];
+            bar->pos.y = Raw<float>(0xE4) - 48.0f;
+            if (m_lists[1][i])
+                C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type] + x0, true);
+        }
+        MoveBar(t);
+        return;
+    }
+    case 3:
+    case 4: {
+        int keep = g_feScreenPhase == 3 ? (int)list->pos : -1;
+        if (sel >= 0) {
+            sel = -1;
+            for (int i = 0; i < list->count; i++) {
+                if (i == keep) {
+                    Func_EF450(i, labelBits, true);
+                    ((CFeSpriteDef *)m_lists[0][i])->m_2C = -1.0f;
+                } else {
+                    Func_EF450(i, labelBits, false);
+                }
+            }
+        }
+        float a, b;
+        if (t >= 0.5f) {
+            a = -1.0f;
+            b = 1.0f;
+        } else {
+            b = t * 2.0f;
+            a = 1.0f - b;
+        }
+        float x0 = (1.0f - t) * 320.0f;
+        CFeSpriteDef *bar = (CFeSpriteDef *)m_D4;
+        bar->pos.x = x0 + g_fe_572104[0];
+        bar->pos.y = Raw<float>(0xE4) - 48.0f;
+        for (int i = 0; i < list->count; i++) {
+            if (m_lists[1][i])
+                C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type] + x0, true);
+            if (i != keep)
+                ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f - x0;
+        }
+        if (keep >= 0) {
+            CFeSpriteDef *s = (CFeSpriteDef *)m_lists[0][keep];
+            s->colour.w = b;
+            s->m_2C = a < 0.0f ? -1.0f : a + 2.0f;
+        }
+        MoveBar(t);
+        return;
+    }
+    case 5:
+        break;
+    default:
+        return;
+    }
+    if ((int)list->pos != sel) {
+        g_sfx.Func_141400();
+        if (sel < 0) {
+            for (int i = 0; i < list->count; i++) {
+                ((CFeSpriteDef *)m_lists[0][i])->pos.x = 68.0f;
+                if (m_lists[1][i])
+                    C4C8PlaceValue(this, i, g_fe_572104[Items()[i].type], false);
+            }
+        } else {
+            Func_EF450(sel, labelBits, false);
+            CItem4C8 *old = &Items()[sel];
+            CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
+            if (v && old->type != 7 && old->type != 8)
+                v->colour = *FeShade(old->disabled ? 2 : 0);
+            CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
+            if (l)
+                l->colour = *FeShade(old->disabled ? 2 : 0);
+        }
+        sel = list->pos;
+        CItem4C8 *cur = &Items()[sel];
+        CFeSpriteDef *v = (CFeSpriteDef *)m_lists[2][sel];
+        if (v && cur->type != 7 && cur->type != 8)
+            v->colour = *FeShade(cur->disabled ? 2 : 1);
+        CFeSpriteDef *l = (CFeSpriteDef *)m_lists[3][sel];
+        if (l)
+            l->colour = *FeShade(cur->disabled ? 2 : 0x11);
+        Func_EF450(sel, labelBits, true);
+        Func_EFC60(sel, g_fe_572104[cur->type]);
+        MoveBar(1.0f);
+    }
+    float e0 = Raw<float>(0xE0);
+    if (e0 < 0.0f)
+        return;
+    e0 = dt + e0;
+    Raw<float>(0xE0) = e0;
+    float f = e0 * g_fe_572090;
+    if (e0 >= 0.4f)
+        f = -1.0f;
+    ((CFeSpriteDef *)m_lists[0][sel])->m_2C = f;
+    CFeSpriteDef *la = (CFeSpriteDef *)m_A4;
+    if (la == 0)
+        return;
+    float p = Raw<float>(0xEC) * dt + Raw<float>(0xE8);
+    Raw<float>(0xE8) = p;
+    if (p > 0.4f) {
+        Raw<float>(0xE8) = 0.4f;
+        Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
+    } else if (p < 0.0f) {
+        Raw<float>(0xE8) = 0.0f;
+        Raw<float>(0xEC) = Raw<float>(0xEC) * -1.0f;
+    }
+    float d = dt * 2.5f * Raw<float>(0xEC) * 3.0f;
+    la->pos.x = la->pos.x - d;
+    ((CFeSpriteDef *)m_A8)->pos.x = ((CFeSpriteDef *)m_A8)->pos.x + d;
+}
+#endif

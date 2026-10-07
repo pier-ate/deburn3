@@ -761,6 +761,8 @@ def main():
         if final:
             break
     write_tables(traps, zeros, aliases, why, blobs.ext_from)
+    inner = interior_aliases(aliases, why, syms, objof, dnames, {os.path.basename(o) for o in src_objs})
+    print(f"interior aliases (blob copy of a member of a src-defined global; see interior_aliases.csv): {len(inner)}")
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
     summary = dict(objects=len(objs), compile_failures=len(failed), aliases=len(aliases), traps=len(traps),
                    zero_data=len(zeros), link_rc=rc, unresolved=len(unres), duplicates=sorted(dups)[:50],
@@ -790,6 +792,63 @@ def main():
           f"aliased: {summary['alias_kinds']}")
     print(f"{xbe_out}: {os.path.getsize(xbe_out)} bytes; aliases {len(aliases)}, traps {len(traps)}, "
           f"zero-data {len(zeros)}")
+
+
+def interior_aliases(aliases, why, syms, objof, datas, src_obj_names):
+    """mvploop11: blob-data aliases whose original address lies INSIDE a global that src defines (e.g.
+    g_feLobbyCursor 0x55609E = g_widgetMgr+0x616E). The alias goes to the .data blob's copy, so src code that
+    names the interior symbol and src code that uses the big global see two different objects (the cursor read
+    0 while g_widgetMgr.m_w60C0.m_slotB was -1, and FeLobbyCursorHasVariants faulted). Fix in src: name the
+    member of the big global (or a macro for it), not a separate extern. Written to interior_aliases.csv.
+    HEURISTIC: a global's size is the gap to the next symbol of OUR map, which over-estimates small globals
+    (e.g. g_fovMin), so the list has false positives; check the container's real size before acting."""
+    import bisect
+    ours = sorted(set(syms.values()))
+    ranges = []
+    for sym, addr in syms.items():
+        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
+            continue
+        name = ident(sym)
+        va = datas.get(name) if name else None
+        if va is None:
+            continue
+        j = bisect.bisect_right(ours, addr)
+        size = ours[j] - addr if j < len(ours) else 4
+        if size > 4:
+            ranges.append((va, va + size, name))
+    ranges.sort()
+    starts = [r[0] for r in ranges]
+    out = []
+    for s, t in sorted(aliases.items()):
+        if why.get(s) != "blob-data" or not t.startswith("_d_"):
+            continue
+        va = int(t[3:], 16)
+        i = bisect.bisect_right(starts, va) - 1
+        while i >= 0 and ranges[i][0] > va - 0x100000:
+            lo, hi, name = ranges[i]
+            if lo < va < hi:
+                out.append((s, va, name, va - lo))
+                break
+            i -= 1
+    # src-defined globals inside another src-defined global (two src definitions of one original object,
+    # e.g. widgetmgr.cpp's `signed char g_feLobbyCursor; // 0x55609E` inside g_widgetMgr)
+    for lo2, hi2, name2 in ranges + [(datas.get(ident(s)), 0, ident(s)) for s in syms
+                                     if objof.get(s) in src_obj_names and classify(s) in ("data", "cdata")]:
+        if lo2 is None:
+            continue
+        i = bisect.bisect_right(starts, lo2) - 1
+        while i >= 0 and ranges[i][0] > lo2 - 0x100000:
+            lo, hi, name = ranges[i]
+            if lo < lo2 < hi and name != name2:
+                out.append(("src:" + name2, lo2, name, lo2 - lo))
+                break
+            i -= 1
+    out = sorted(set(out))
+    with open(os.path.join(OUT, "interior_aliases.csv"), "w") as f:
+        f.write("symbol,va,inside,offset\n")
+        for s, va, name, off in out:
+            f.write(f"{s},{va:#x},{name},{off:#x}\n")
+    return out
 
 
 def retail_keys(src, dst):

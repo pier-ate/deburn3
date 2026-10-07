@@ -279,3 +279,102 @@ flagsDone:
         w.Release();
     w.Func_D4700((int)next, (int)(next >> 32), flags);
 }
+
+#ifdef B3_MVP
+#include "frontend/C_vt_003AB578.h"
+#include "frontend/flowscreens.h"
+#include "assets/idlist.h"
+#include "frontend/feheap.h"
+extern int g_fe_411BE4;                 // 0x00411BE4 (set to 4 when a car screen opens)
+
+// FUNCTION: 0x000717b0 (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
+// The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
+// header, the car list (C_vt_003AB4E0::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
+// class from the car, otherwise `shade` is the class (9 = the event's car, given by `car`).
+void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isTeam, int flag, int one,
+                           CgsID car, int colour)
+{
+    SetCurrentScreen(screen);
+    char *p = (char *)screen;
+    *(bool *)(p + 0x34) = (bool)one;
+    *(int *)(p + 0x1C) = shade;
+    *(CgsID *)(p + 0x10) = owner;
+    *(bool *)(p + 0x35) = true;
+    int helpMode = 0;
+    FeSetScreenHeader(shade, owner);
+    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+    g_widgetMgr.m_w0000.m_active = true;
+    g_widgetMgr.m_w0000.m_0B = false;
+    g_widgetMgr.m_w0000.m_style = 0xB;
+    g_widgetMgr.m_w0000.m_fade = -1.0f;
+    g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
+    g_widgetMgr.m_w0000.m_68 = false;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
+    g_widgetMgr.m_w0000.m_handle = 0;
+    *(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10) = ((const CVec4 *)&g_feFade)[0x11];   // 0x557990
+    g_widgetMgr.m_w0000.FadeTo(-1.0f);
+    g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0D08.Func_C9F50();
+    int &cls = *(int *)(p + 0x1C);
+    int &shownCls = *(int *)(p + 0x20);
+    int &shownIdx = *(int *)(p + 0x24);
+    bool fromOwner;
+    if (owner != 0) {
+        int c = GetVehicleClass(owner);
+        cls = c;
+        shownCls = c;
+        int idx = FeVehicleIndexInClass(owner, false);
+        shownIdx = idx;
+        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, cls, idx, idx, isTeam != 0, flag != 0, colour);
+        fromOwner = true;
+    } else if (cls == 9) {
+        helpMode = 0xF;
+        if (car != 0) {
+            shownCls = GetVehicleClass(car);
+            shownIdx = FeVehicleIndexInClass(car, false);
+        }
+        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, 9, -1, shownIdx, isTeam != 0, flag != 0, colour);
+        fromOwner = false;
+    } else {
+        helpMode = 3;
+        if (shownCls != cls) {
+            shownCls = cls;
+            shownIdx = 0;
+        }
+        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, cls, -1, shownIdx, isTeam != 0, flag != 0, colour);
+        fromOwner = false;
+    }
+    g_widgetMgr.m_w60C0.Func_BFCB0(false, !fromOwner);
+    g_widgetMgr.m_w6428.Open(*(CgsID *)(p + 0x10) != 0);
+    if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
+        *(int *)(p + 0x30) = *(int *)((char *)&g_widgetMgr.m_w61C0 + 0x24C);   // 0x55633C
+    else
+        *(int *)(p + 0x30) = g_widgetMgr.m_w61C0.m_count;                      // 0x556338
+    int sel = g_feLobby.m_selected;
+    CgsID slotCar = g_feLobby.SlotCar(sel);
+    if (slotCar != 0) {
+        g_widgetMgr.m_w60C0.m_a0 = (char)g_feLobby.SlotIndex(sel);
+        g_widgetMgr.m_w60C0.m_vehicle = slotCar;
+        g_widgetMgr.m_w60C0.m_e8 = 0;
+    } else {
+        g_widgetMgr.m_w60C0.m_vehicle = 0;
+        g_widgetMgr.m_w60C0.m_a0 = 0;
+        g_widgetMgr.m_w60C0.m_e8 = 0;
+    }
+    g_widgetMgr.m_w60C0.m_ec = 0.0f;
+    *(int *)(p + 0x08) = 0;
+    *(int *)(p + 0x0C) = 0;
+    *(int *)(p + 0x28) = 0;
+    int flags = *(bool *)(p + 0x34) ? 0x4000001 : 0x4000000;
+    flags |= *(CgsID *)(p + 0x10) != 0 ? 0x10 : 4;
+    if (shade == 9 || owner == 0)
+        flags |= 0x100;
+    *(int *)(p + 0x2C) = flags;
+    g_widgetMgr.m_w0D80.Func_D4700(flags, 0, helpMode);
+    if (g_fe_411BE4 != 4)
+        g_fe_411BE4 = 4;
+}
+#endif

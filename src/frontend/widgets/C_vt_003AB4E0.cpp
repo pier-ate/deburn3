@@ -711,3 +711,218 @@ void CFeLobby::SetVariant(char variant)
         }
     }
 }
+
+#ifdef B3_MVP
+#include "game/savegame.h"              // g_profile
+#include "cg1/cgsid.h"
+#include "frontend/feicons.h"
+#include "track/texdict.h"
+extern unsigned char g_fe_44D0FA[10];   // 0x0044D0FA the ten flags of list kind 1
+
+// The unlocked flag of a player car (1 for a car outside the 67-car table); inlined three times in 0xBE250.
+static unsigned char FeCarUnlockedFlag(CgsID id)
+{
+    for (int i = 0; i < NUM_CARS; i++)
+        if (g_carIds[i] == id)
+            return g_vehicleUnlocked[i];
+    return 1;
+}
+
+static bool FeInVehicleList(CgsID id)
+{
+    for (int i = 0; i < g_vehicleList.count; i++)
+        if (g_vehicleList.ids[i] == id)
+            return true;
+    return false;
+}
+
+// The thumbnail of the n-th car of class cls: the texture named after the car's id, the fallback icon
+// when there is none, the "missing" icon for n == -1.
+static C2DTexture *FeCarThumb(int cls, int n)
+{
+    if (n == -1)
+        return g_feIconTextures[FEICON_MISSING];
+    CgsID id = g_vehicleList.GetNthOfClass(cls, n);
+    if (id == 0)
+        return 0;
+    char name[16];
+    CgsIDToTrimmedString(id, name);
+    C2DTexture *tex = (C2DTexture *)g_feTextures->Find(name);
+    if (tex == 0)
+        tex = g_feIconTextures[FEICON_VEHICLE_FALLBACK];
+    return tex;
+}
+
+// One 12-byte list entry at this+0x0C+12*i (+0 thumbnail, +4 index in class, +5 class, +6/+7 flags).
+struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char f6, f7; int m_08; };
+
+// FUNCTION: 0x000be250 (NONMATCHING MVP draft, mvploop11)
+// Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
+// flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
+// (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.
+void __stdcall Func_BE250(C_vt_003AB4E0 *w)
+{
+    char *p = (char *)w;
+    SFeCarEntry *a = (SFeCarEntry *)(p + 0x0C);
+    SFeCarEntry *b = (SFeCarEntry *)(p + 0xFC);
+    unsigned char *prof = (unsigned char *)g_profile;
+    for (int i = 0; i < 20; i++) {
+        a[i].f6 = a[i].f7 = 0;
+        b[i].f6 = b[i].f7 = 0;
+    }
+    int countA = 0, countB = 0;
+    switch (w->m_234) {
+    case 0:
+        for (int i = 0; i < 10; i++)
+            a[i].f6 = a[i].f7 = prof[0x447 + i];
+        countA = 10;
+        break;
+    case 1:
+        for (int i = 0; i < 10; i++)
+            a[i].f6 = a[i].f7 = g_fe_44D0FA[i];
+        countA = 10;
+        break;
+    case 2:
+        for (int i = 0; i < 20; i++)
+            a[i].f6 = a[i].f7 = prof[0x433 + i];
+        countA = 20;
+        break;
+    }
+    if (w->m_234 != 4) {
+        w->m_count = countA;
+        *(int *)(p + 0x24C) = 0;
+        for (int i = 0; i < w->m_count; i++) {
+            a[i].idx = -1;
+            a[i].cls = 9;
+            a[i].tex = GetFeIcon(i, w->m_234);
+        }
+        return;
+    }
+    bool all = *(bool *)(p + 0x265);
+    int mode = w->m_mode;
+    if (mode == 9) {
+        for (int half = 0; half < 2; half++) {
+            int cls = *(int *)(p + (half ? 0x258 : 0x254));
+            SFeCarEntry *e = half ? b : a;
+            int &count = half ? countB : countA;
+            for (int n = 0; n < g_vehicleList.CountOfClass(cls); n++) {
+                if (!all && n == 9)
+                    continue;
+                CgsID id = g_vehicleList.GetNthOfClass(cls, n);
+                int k;
+                for (k = 0; k < g_vehicleList.count; k++)
+                    if (g_vehicleList.ids[k] == id)
+                        break;
+                if (k < g_vehicleList.count && g_vehicleList.enabled[k] == 0)
+                    continue;
+                unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
+                SFeCarEntry &en = e[count];
+                en.f6 = en.f7 = flag;
+                en.idx = (signed char)n;
+                en.cls = (signed char)cls;
+                en.tex = FeCarThumb(cls, n);
+                count++;
+            }
+        }
+    } else if (*(int *)(p + 0x260) == -1) {
+        for (int n = 0; n < g_vehicleList.CountOfClass(mode); n++) {
+            if (!all && n == 9)
+                continue;
+            CgsID id = g_vehicleList.GetNthOfClass(mode, n);
+            if (!g_vehicleList.IsEnabled(id))
+                continue;
+            unsigned char flag = FeInVehicleList(id) ? FeCarUnlockedFlag(id) : 0;
+            SFeCarEntry &en = a[countA];
+            en.f6 = en.f7 = flag;
+            en.idx = (signed char)n;
+            en.cls = (signed char)mode;
+            en.tex = FeCarThumb(mode, n);
+            countA++;
+        }
+    } else {
+        int n = *(int *)(p + 0x260);
+        CgsID id = g_vehicleList.GetNthOfClass(mode, n);
+        SFeCarEntry &en = a[countA];
+        en.f6 = 1;
+        en.f7 = g_vehicleList.Contains(id) ? FeCarUnlockedFlag(id) : 0;
+        en.idx = (signed char)n;
+        en.cls = (signed char)mode;
+        en.tex = FeCarThumb(mode, n);
+        countA++;
+    }
+    w->m_count = countA;
+    *(int *)(p + 0x24C) = countB;
+}
+#endif
+
+#ifdef B3_MVP
+extern const CVec4 g_fe_406960;         // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
+extern const CVec4 g_fe_406970;         // 0x00406970 the lock glyph's colour
+extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
+
+// FUNCTION: 0x000bcba0 (NONMATCHING MVP draft, mvploop11)
+// Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
+// +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
+// the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
+void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
+{
+    char *p = (char *)w;
+    if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
+        return;
+    int texture = g_feTextureId;
+    int idx = w->m_prevPos - 1;
+    if (w->m_state == 1)
+        idx--;
+    CFeSpriteDef **lock = (CFeSpriteDef **)(p + 0x1FC);
+    CFeSpriteDef **icon = (CFeSpriteDef **)(p + 0x1EC);
+    int used = 0;
+    for (int k = 0; k < 4; k++, idx++) {
+        if (idx < 0 || idx >= w->m_count)
+            continue;
+        unsigned char *e = (unsigned char *)(p + 0x0C + idx * 12);     // SFeCarEntry
+        bool unlocked = e[6] != 0;
+        if (!unlocked && w->m_234 == 4)
+            lock[used] = g_feTexDict.Alloc(w->m_layer + 1, texture);
+        else
+            lock[used] = 0;
+        CFeSpriteDef *s = g_feTexDict.Alloc(w->m_layer + 1, texture);
+        icon[used] = s;
+        CVec2 pos;
+        if (w->m_234 == 4) {
+            float h = 120.0f, glyph = 60.0f;
+            if (w->m_state == 0 && w->m_pos == idx && unlocked) {
+                h = 150.0f;
+                glyph = 75.0f;
+            }
+            C2DTexture *tex = *(C2DTexture **)e;
+            int pal = (signed char)e[8] % Min(((unsigned char *)tex)[0x69], 6);
+            Func_BDD90(&pos, w, idx);
+            CVec4 colour;
+            if (!unlocked) {
+                ((CFeSprite *)lock[used])->SetText(&pos, &g_fe_406970, &g_fe_406970, glyph * 0.5f, 1.5f, 0x21, FLT_MAX,
+                                                   &g_fe_406900, g_feLockGlyph);
+                colour = g_fe_406960;
+            } else {
+                colour = ((const CVec4 *)&g_feFade)[0x11];
+            }
+            CVec2 size(h, h);
+            s->SetupVehicleIcon(&pos, &g_fe_406900, &colour, (signed char)e[5], (signed char)e[4], &size, pal != 0);
+        } else {
+            C2DTexture *tex = GetFeIcon(idx, w->m_234);
+            float ar = (float)((int *)tex)[0x3C / 4] * 60.0f / (float)((int *)tex)[0x38 / 4];
+            CVec4 colour;
+            if (unlocked)
+                colour = ((const CVec4 *)&g_feFade)[0x11];
+            else
+                colour.x = colour.y = colour.z = 0.15f, colour.w = 0.92f;
+            CVec2 size(60.0f, ar);
+            s->SetupIcon(Func_BDD90(&pos, w, idx), &g_fe_406900, &size, idx, w->m_234, &colour, false);
+        }
+        used++;
+    }
+    for (; used < 4; used++) {
+        icon[used] = 0;
+        lock[used] = 0;
+    }
+}
+#endif

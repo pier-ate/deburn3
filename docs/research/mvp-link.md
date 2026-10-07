@@ -286,3 +286,19 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   DrawFeTextSprite 0xF9CE0 (the box sprite: fill, drop shadow, bevelled edges). Both were per-frame traps.
 - Then SINGLE EVENT / SELECT MODE renders like the original (C_vt_003ABE1C::Slot0 0x76740); RACE leads to the
   event set-up screen C_vt_003ABF1C::Start 0x8C920 and the car pick state C_vt_003AC1B8::OnMessage 0x66490.
+
+## Round 11 (mvp_loop11, 2026-10-07): two copies of one object
+
+- **Interior globals.** `g_feLobbyCursor` (0x55609E) is `g_widgetMgr.m_w60C0.m_slotB` (g_widgetMgr 0x54FF30
+  + 0x616E). `src/frontend/widgetmgr.cpp` also defined it as its own `signed char` (a datadefs definition), so
+  the car-show code that writes the widget's field (Init/Open set it to -1) and the code that reads
+  `g_feLobbyCursor` (FeLobbyCursorHasVariants 0xBDF90, EntityMgrSetLobbyCursor's caller FeLoaderSlot3 0x14D20)
+  used different bytes. The reader saw 0 instead of -1, indexed show car 0 (no model yet) and faulted on
+  `[model+0x60]` (r3, `cr2=0x60` at FeLobbyCursorHasVariants+0x21).
+  - Fix (B3_MVP only): `felobby.h` defines `g_feLobbyCursor` as `*(signed char *)((char *)&g_widgetMgr + 0x616E)`;
+    the separate definition is compiled out. The faithful fix is to use the member everywhere (merge item).
+  - The same happens when a declaration at an interior address is aliased to the `.data` blob (blob-data alias).
+    `mvplink.interior_aliases()` writes `build/mvp/interior_aliases.csv` (symbol, original VA, container,
+    offset) after every link. Sizes come from the gap to the next symbol of our map, so small globals are
+    over-estimated (g_fovMin, g_reverbRoomApplied): read the list as candidates. Big containers (g_widgetMgr,
+    g_race, g_screenMgr) had no other entries in round 11.

@@ -55,6 +55,15 @@ extern CFeLobby g_feLobby;              // 0x005560F0
 struct CFeLobbyPair { float x, y; };
 extern CFeLobbyPair g_feLobbyPairs[];   // 0x00556000
 extern int          g_feLobbyBusy;      // 0x00556094
+#ifdef B3_MVP
+// MVP (mvploop11): 0x55609E is g_widgetMgr.m_w60C0.m_slotB (g_widgetMgr+0x616E, C_vt_003AB4E8::m_slotB, set by
+// the car-show loader 0xC0230). A separate global here was a second copy that stayed 0 while the widget's own
+// field was -1, and FeLobbyCursorHasVariants faulted on a car slot with no model. MERGE ITEM: use the member.
+class CWidgetMgr;
+extern CWidgetMgr g_widgetMgr;          // 0x0054FF30
+#define g_feLobbyCursor (*(signed char *)((char *)&g_widgetMgr + 0x616E))
+#else
 extern signed char  g_feLobbyCursor;    // 0x0055609E
+#endif
 
 #endif

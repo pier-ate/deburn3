@@ -474,3 +474,108 @@ void FlowStepC(CFlowSel1D4 *self)
     Screen2A08().Func_78DD0(g_fe_463AFC);
 }
 
+
+#ifdef B3_MVP
+#include "frontend/flow.h"
+#include "frontend/screenmgr.h"
+#include "game/eventrequest.h"
+extern int g_gameMode;                  // 0x00463AF4
+extern int g_gameSubMode;               // 0x00463AF8 (0..3)
+extern int g_seriesTable[];             // 0x00463C1C
+// Profile counters (two groups of nine: the race kinds played); all zero = the first time, show the hint.
+extern int g_fe_44D1C8;            // 0x0044D1C8
+extern int g_fe_44D1CC;            // 0x0044D1CC
+extern int g_fe_44D1D0;            // 0x0044D1D0
+extern int g_fe_44D1F0;            // 0x0044D1F0
+extern int g_fe_44D1F4;            // 0x0044D1F4
+extern int g_fe_44D1F8;            // 0x0044D1F8
+extern int g_fe_44D218;            // 0x0044D218
+extern int g_fe_44D21C;            // 0x0044D21C
+extern int g_fe_44D220;            // 0x0044D220
+extern int g_fe_44D1DC;            // 0x0044D1DC
+extern int g_fe_44D1E0;            // 0x0044D1E0
+extern int g_fe_44D1E4;            // 0x0044D1E4
+extern int g_fe_44D204;            // 0x0044D204
+extern int g_fe_44D208;            // 0x0044D208
+extern int g_fe_44D20C;            // 0x0044D20C
+extern int g_fe_44D22C;            // 0x0044D22C
+extern int g_fe_44D230;            // 0x0044D230
+extern int g_fe_44D234;            // 0x0044D234
+
+// FUNCTION: 0x0006bc40 (NONMATCHING MVP draft, mvploop11)
+// State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
+// (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
+// when the message is closed, it starts the event (CEventRequest::Start).
+void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
+{
+    bool &show = *(bool *)&m_data[0];   // +0x18
+    bool &seenB = *(bool *)&m_data[1];  // +0x19
+    bool &seenA = *(bool *)&m_data[2];  // +0x1A
+    switch (msg) {
+    case 0:
+        seenB = false;
+        seenA = false;
+        return;
+    case 2:
+        if (show)
+            g_musicPlayer.SetMode(1);
+        return;
+    case 3: {
+        if (g_gameMode == 4)
+            break;
+        bool kindA = g_gameMode == 0 ? *(int *)((char *)g_seriesTable[0] + 0x14) == 6 : g_gameSubMode == 3;
+        show = false;
+        if (kindA) {
+            g_flowMessage.textId = 0x983;
+            g_flowMessage.value = kH2_A;
+            if (g_fe_44D20C + g_fe_44D1E0 + g_fe_44D1DC + g_fe_44D1E4 + g_fe_44D22C + g_fe_44D230 + g_fe_44D234 +
+                g_fe_44D204 + g_fe_44D208 == 0) {
+                show = !seenA;
+                seenA = true;
+                switch (g_language) {
+                case 2:  g_flowMessage.style = 0x0F; break;
+                case 3:  g_flowMessage.style = 0x0D; break;
+                case 4:  g_flowMessage.style = 0x0C; break;
+                case 5:  g_flowMessage.style = 0x10; break;
+                case 6:  g_flowMessage.style = 0x0E; break;
+                case 10: g_flowMessage.style = 0x0A; break;
+                case 11: g_flowMessage.style = 0x11; break;
+                default: g_flowMessage.style = 0x0B; break;
+                }
+            }
+        } else {
+            g_flowMessage.textId = 0x982;
+            g_flowMessage.value = kH2_B;
+            if (g_fe_44D1F8 + g_fe_44D1C8 + g_fe_44D1CC + g_fe_44D1D0 + g_fe_44D218 + g_fe_44D21C + g_fe_44D220 +
+                g_fe_44D1F0 + g_fe_44D1F4 == 0) {
+                show = !seenB;
+                seenB = true;
+                switch (g_language) {
+                case 2:  g_flowMessage.style = 0x17; break;
+                case 3:  g_flowMessage.style = 0x15; break;
+                case 4:  g_flowMessage.style = 0x14; break;
+                case 5:  g_flowMessage.style = 0x18; break;
+                case 6:  g_flowMessage.style = 0x16; break;
+                case 10: g_flowMessage.style = 0x12; break;
+                case 11: g_flowMessage.style = 0x19; break;
+                default: g_flowMessage.style = 0x13; break;
+                }
+            }
+        }
+        if (show) {
+            g_musicPlayer.SetMode(3);
+            g_screenMgr.m_s37F8.Show(g_flowMessage.textId, g_flowMessage.style, false, g_flowMessage.value);
+            return;
+        }
+        break;
+    }
+    case 5:
+        if (b == 0 || b == 2)
+            break;
+        return;
+    default:
+        return;
+    }
+    g_eventRequest.Start();
+}
+#endif
