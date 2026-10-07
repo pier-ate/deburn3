@@ -195,6 +195,8 @@ def trap_return(name):
             conv, i = rest[1], 2
         else:
             return None, ctor
+        if conv == "A":                      # cdecl: the caller pops, so the argument types don't matter
+            return 0, ctor                   # (mvploop13: function-pointer parameters (P6A...) defeated _type)
         if rest[i] == "@":                  # ctor/dtor: no return type
             i += 1
         else:

@@ -294,3 +294,214 @@ void C_vt_003B1188::Reset()
     t->m_hdr.arr[4] = t->m_e;
     m_116C = 9999.0f;
 }
+
+#ifdef B3_MVP
+// ---- MVP drafts (round 13): the car physics set-up reached from ResetEntityTable / InitRacerSlot. The harness
+// driver has no stand-ins for their callees, so they are only built for the MVP link. Offsets are raw. ----
+#include "physics/cardamage.h"
+#include "vehicle/vehiclesim.h"
+struct CRumbleSlot;
+bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (src/vehicle/C_vt_003B1108.cpp)
+template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
+
+// FUNCTION: 0x00121d70 (NONMATCHING MVP draft from the disassembly; rec on the stack, ret 4; not tried for a match)
+// Resets one part record (0xC0 bytes at car+0xCE0): the world tensor from the identity, the mass 260.
+int __stdcall ResetPartRecord(CInertiaView *rec)
+{
+    CMat3 id;
+    id.row[0].x = 1.0f; id.row[0].y = 0.0f; id.row[0].z = 0.0f;
+    id.row[1].x = 0.0f; id.row[1].y = 1.0f; id.row[1].z = 0.0f;
+    id.row[2].x = 0.0f; id.row[2].y = 0.0f; id.row[2].z = 1.0f;
+    CMat3 id2 = id;
+    rec->m_world = Mat3Mul(rec->m_local, id);
+    rec->m_world = Mat3Mul(id2, rec->m_world);
+    char *r = (char *)rec;
+    memset(r + 0x60, 0, 0x50);
+    CarField<float>(r, 0xB0) = 0.0f;
+    CarField<float>(r, 0xB4) = 260.0f;
+    CarField<int>(r, 0xB8) = 0;
+    CarField<int>(r, 0xBC) = 0;
+    return 0;
+}
+
+// FUNCTION: 0x00121f80 (NONMATCHING MVP draft from the disassembly; rec=EAX, box=ECX; not tried for a match)
+// The part's inverse inertia from its box (min at +0, max at +0x10) and mass (+0xB4).
+void SetPartInertia(CInertiaView *rec, const float *box)
+{
+    float hx = box[0] > -box[4] ? box[0] : -box[4];
+    float hy = box[1] > -box[5] ? box[1] : -box[5];
+    float hz = box[2] > -box[6] ? box[2] : -box[6];
+    float m = CarField<float>(rec, 0xB4);
+    float a = 1.0f / ((hy * hy + hz * hz) * m * 0.5f);
+    float b = 1.0f / ((hx * hx + hz * hz) * m * 0.5f);
+    float c = 1.0f / ((hx * hx + hy * hy) * m * 0.5f);
+    rec->Init(a, b, c);
+}
+
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
+extern char g_rumblePoolA[];            // 0x005A3AB0
+extern char g_rumblePoolB[];            // 0x005A52B0
+extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+
+// FUNCTION: 0x00122500 (NONMATCHING MVP draft from the disassembly; car=ESI; not tried for a match)
+// First-time set-up of a car's physics body (boot, from Func_110280 / ResetNetState): the shared rumble head at
+// +0x200, the body reset, six default wheels and the inertia defaults.
+void Func_122500(CVehicle *car)
+{
+    char *c = (char *)car;
+    CarField<char>(c, 0x215) = 0;
+    CarField<int>(c, 0x204) = 0;
+    CarField<CRumbleHead *>(c, 0x200) = &g_rumbleHead;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    Func_109270((CRumbleSlot *)car);
+    for (int i = 0; i < 6; i++) {
+        char *w = c + 0x820 + i * 0xC0;
+        CarField<float>(w, 0x6C) = 1.0f;
+        CarField<float>(w, 0x70) = 1.0f;
+        CarField<float>(w, 0x50) = 29.0f;
+        CarField<int>(c, 0xCC8 + i * 4) = 0;
+    }
+    CarField<char>(c, 0x1169) = 0;
+    CarField<char>(c, 0x116A) = 0;
+    CarField<float>(c, 0xCA0) = 0.0f;
+    CarField<float>(c, 0xCB0) = 0.0f;
+    CarField<float>(c, 0x1164) = 0.0f;
+    CarField<char>(c, 0x1168) = 0;
+    CarField<float>(c, 0xCAC) = 0.2f;
+    CarField<float>(c, 0xCA8) = 60000.0f;
+    CarField<float>(c, 0xCA4) = 5000.0f;
+    CarField<float>(c, 0xCBC) = 0.2f;
+    CarField<float>(c, 0xCB8) = 60000.0f;
+    CarField<float>(c, 0xCB4) = 5000.0f;
+    CarField<char>(c, 0x1352) = 1;
+    CarField<char>(c, 0x1160) = 0;
+    CarField<char>(c, 0x238) = 0;
+    CarField<char>(c, 0x239) = 0;
+    CarField<char>(c, 0x23A) = 0;
+    CarField<char>(c, 0x20C) = 2;
+    CarField<char *>(c, 0x208) = c + 0x220;
+    CarField<CVec4>(c, 0x1E0) = g_vecZero4A3830;
+    CarField<CVec4>(c, 0x1D0) = g_vecZero4A3830;
+    CarField<float>(c, 0x1C0) = g_vecZero4A3830.x;
+    CarField<float>(c, 0x1C4) = g_vecZero4A3830.y;
+    CarField<float>(c, 0x1C8) = g_vecZero4A3830.z;
+    CarField<float>(c, 0x1CC) = 2.0f;
+}
+
+// FUNCTION: 0x00122710 (NONMATCHING MVP draft from the disassembly; car=ESI; not tried for a match)
+// Clears a car's physics state (wheels, parts, contacts) before its set-up.
+void Func_122710(CVehicle *car)
+{
+    char *c = (char *)car;
+    if (!Func_109270((CRumbleSlot *)car))
+        return;
+    memset(c + 0x220, 0, 0x180 * 4);
+    memset(c + 0x820, 0, 0x120 * 4);
+    memset(c + 0xCA0, 0, 0x20);
+    CarField<int>(c, 0xCC0) = 0;
+    CarField<int>(c, 0xCC4) = 0;
+    memset(c + 0xCC8, 0, 0x18);
+    memset(c + 0xCE0, 0, 0x120 * 4);
+    CarField<float>(c, 0x1164) = 0.0f;
+    CarField<short>(c, 0x1160) = 0;
+    CarField<char>(c, 0x1168) = 0;
+    CarField<char>(c, 0x1169) = 0;
+    CarField<char>(c, 0x116A) = 0;
+    CarField<char>(c, 0x116B) = 0;
+    CarField<float>(c, 0x116C) = 9999.0f;
+    memset(c + 0x1170, 0, 0x40);
+    memset(c + 0x11B0, 0, 0x20);
+    memset(c + 0x11D0, 0, 0x180);
+    CarField<char *>(c, 0x208) = c + 0x220;
+    CarField<char>(c, 0x1350) = 0;
+    CarField<char>(c, 0x1351) = 0;
+    CarField<char>(c, 0x20C) = 2;
+    CarField<char>(c, 0x1353) = 0;
+    CarField<char>(c, 0x1354) = 0;
+}
+
+// FUNCTION: 0x00122830 (NONMATCHING MVP draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
+// Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
+// part effects, the inertia box and the trail state.
+void CVehicle::Func_122830(const void *defp, const void *damagep)
+{
+    char *c = (char *)this;
+    char *def = (char *)defp;
+    char *dmg = (char *)damagep;
+    Func_109270((CRumbleSlot *)this);
+    CarField<char *>(c, 0xCC4) = dmg;
+    CarField<char *>(c, 0xCC0) = def;
+    CarField<char *>(c, 0x204) = def;
+    char *model = CarField<char *>(def, 0x40);
+    CarField<char>(c, 0x1169) = model[0xD];
+    int i = 0;
+    for (; i < CarField<char>(c, 0x1169); i++) {
+        char *w = c + 0x820 + i * 0xC0;
+        ((CWheelRec *)w)->Reset();
+        char *src = dmg + i * 0x40;
+        CarField<char *>(c, 0xCC8 + i * 4) = src;
+        CarField<int>(w, 0x70) = CarField<int>(src, 0);
+        CarField<int>(w, 0x6C) = CarField<int>(src, 0x14);
+        CarField<int>(w, 0x50) = CarField<int>(dmg, 0x4D0 + i * 4);
+    }
+    for (; i < 6; i++)
+        CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
+    ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
+    CarField<char>(c, 0x20C) = 2;
+    CarField<float>(c, 0x1C0) = 0.0f;
+    CarField<float>(c, 0x1C4) = 0.0f;
+    CarField<float>(c, 0x1C8) = 0.0f;
+    CarField<int>(c, 0x1CC) = CarField<int>(CarField<char *>(def, 0x40), 0x14);
+    model = CarField<char *>(def, 0x40);
+    CarField<CVec4>(c, 0x1D0) = CarField<CVec4>(model, 0xE80);
+    CarField<CVec4>(c, 0x1E0) = CarField<CVec4>(model, 0xE90);
+    char *trail = c + 0x220;
+    CopyTrailState((CTrailState *)trail, (const CTrailState *)(CarField<char *>(def, 0x40) + 0x1060));
+    CarField<char *>(trail, 4) = trail + 0xA0;
+    CarField<char *>(trail, 0) = trail + 0x1C;
+    CarField<char *>(trail, 8) = trail + 0x320;
+    CarField<char *>(trail, 0xC) = trail + 0x480;
+    CarField<char *>(trail, 0x10) = trail + 0x4F8;
+    CarField<char *>(c, 0x208) = trail;
+    CarField<char>(c, 0x20C) = 2;
+    memset(c + 0xCE0, 0, 0x120 * 4);
+    for (int k = 0; k < CarField<char>(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40), 0xC); k++) {
+        CInertiaView *rec = (CInertiaView *)(c + 0xCE0 + k * 0xC0);
+        ResetPartRecord(rec);
+        CarField<int>(rec, 0xB0) = CarField<int>(CarField<char *>(def, 0x40), 0xAFC + k * 4);
+        rec->m_basis = (CMat3 *)(dmg + 0x180 + k * 0x40);
+        CarField<int>(rec, 0xBC) = 0;
+        SetPartInertia(rec, (const float *)(CarField<char *>(CarField<char *>(c, 0xCC0), 0x40) + 0xEA0 + k * 0x20));
+    }
+    CarField<char>(c, 0x116A) = CarField<char>(c, 0x1169);
+    char *d = CarField<char *>(c, 0xCC4);
+    d[0x1014] = 0;
+    CarField<float>(c, 0x1164) = 0.0f;
+    CarField<char>(c, 0x1160) = 0;
+    CarField<char>(c, 0x1168) = 0;
+    CarField<float>(c, 0x1F8) = 0.0f;
+    CarField<float>(d, 0x490) = 0.0f;
+    CarField<float>(d, 0x494) = 0.0f;
+    CarField<float>(d, 0x498) = 0.0f;
+    CarField<float>(d, 0x49C) = 9999.0f;
+    memset(c + 0x11D0, 0, 0x60 * 4);
+    CarField<char>(c, 0x1350) = 0;
+    CarField<char>(c, 0x1351) = 0;
+    d[0x1016] = 0;
+    CarField<int>(d, 0x1024) = 0;
+    d[0x1023] = 0;
+    d[0x1015] = 0;
+    d[0x1017] = 0;
+    d[0x1019] = 0;
+    d[0x1018] = 0;
+    d[0x101A] = 0;
+    memset(d + 0xFF0, 0, 0x20);
+    CarField<char>(c, 0x116B) = 0;
+    memset(c + 0x11B0, 0, 0x20);
+    CarField<char>(c, 0x1353) = 0;
+    CarField<char>(c, 0x1354) = 0;
+}
+#endif // B3_MVP

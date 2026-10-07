@@ -1015,4 +1015,230 @@ finish:
     state = 0x17;
     return true;
 }
+
+// ---- 0x1AA990: CB3World::Release (mgr=EAX) ----
+#include "vehicle/surfaces.h"
+#include "camera/cameratuning.h"
+struct CPlayerFlow;
+void CPlayerFlow_Stop(CPlayerFlow *f);                          // 0x00167AA0 (f=ESI; src/race/race_003.cpp)
+void __stdcall TrafficReset_1A1E10(void *traffic);              // 0x001A1E10 (traffic on the stack; not decompiled)
+extern char *g_raceCamData47A134;                               // 0x0047A134 (src/race/race_003.cpp)
+extern int   g_raceCamStep47A12C;                               // 0x0047A12C
+extern int   g_lock3F9D14;                                      // 0x003F9D14 the race camera data lock
+extern int   g_lock3FA4D4;                                      // 0x003FA4D4 (owner 2)
+extern int   g_lock3FA014;                                      // 0x003FA014
+extern int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;  // 0x005B93A4.. (placeholders)
+extern int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;  // ..0x005E3D6C
+struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(); };   // the entities at +0x12B7A8, slot 2
+
+// FUNCTION: 0x001aa990 (NONMATCHING MVP draft from the disassembly; mgr=EAX; not tried for a match)
+// Releases the world: stops the clock, releases the live entities and the environment; with a track loaded
+// also the player flows, the race camera data, the track bloom, the streams, the entity pools and traffic,
+// the lighting, the HUD and the game audio.
+void EntityMgr_Release(CEntityMgr *mgr)
+{
+    char *m = (char *)mgr;
+    Field<int>(m, 0x144384) = 0x18;
+    CRaceClock *clock = (CRaceClock *)m;
+    if (clock->m_running) {
+        clock->Update();
+        clock->m_running = false;
+    }
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        Field<IEntRelease *>(m, 0x12B7A8 + i * 4)->Release();
+    for (int i = 0x12B7A8; i <= 0x12B7BC; i += 4)
+        Field<int>(m, i) = 0;
+    Field<int>(m, 0x12B79C) = 0;
+    Field<int>(m, 0x12B7A4) = 0;
+    ((CWorldEnv *)(m + 0x1265C0))->Shutdown();
+    if (!Field<int>(m, 0x12B790) && !Field<int>(m, 0x12B794))
+        return;
+    for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
+        CPlayerFlow_Stop((CPlayerFlow *)(g_flow4CFB20 + i * 0xC50));
+    if (g_raceCamData47A134) {
+        UnregisterCamTuning(g_raceCamData47A134 + 0x2C30);
+        g_lock3F9D14 = 2;
+        g_raceCamStep47A12C = 0;
+        g_raceCamData47A134 = 0;
+    }
+    if (g_localOwnerId == 2)
+        g_lock3FA4D4 = 2;
+    else
+        g_lock3FA014 = 2;
+    Field<int>(m, 0x128C74) = 0;
+    Field<int>(m, 0x128C78) = 0;
+    Field<int>(m, 0x128C7C) = 0;
+    Field<short>(m, 0x128C84) = 0;
+    Field<char>(m, 0x128C86) = 0;
+    Field<int>(m, 0x128C80) = 0;
+    Field<int>(m, 0x128C8C) = 0;
+    Field<int>(m, 0x128C88) = 0;
+    ResetTrackBloom((CTrackBloom *)(m + 0x12ADB0));
+    ((CWorldStream *)(m + 0x12ADC8))->Stop();
+    ((CWorldStream *)(m + 0x12AF94))->Stop();
+    ((CStreamPool *)(m + 0x12B160))->Close();
+    Field<int>(m, 0x12B258) = 0;
+    Field<int>(m, 0x12B25C) = 0;
+    Field<int>(m, 0x12B790) = 0;
+    Field<int>(m, 0x12B794) = 0;
+    Field<char>(m, 0x12B798) = 0;
+    Field<char>(m, 0x12B799) = 0;
+    ReleasePools((CPoolTableView *)(m + 0x3C910));
+    TrafficReset_1A1E10(m + 0x4DE0);
+    for (int i = 0; i < Field<int>(m, 0x12B760); i++) {
+        char *e = m + 0x275 + i * 0x4C;
+        e[-1] = 0;
+        e[0] = 0;
+        e[-3] = (char)0xFF;
+        e[-2] = (char)0xFF;
+        Field<short>(e, -0x45) = 0;
+    }
+    g_environment.ResetLighting();
+    g_5B93A4 = 0; g_5C74F4 = 0; g_5D5644 = 0; g_5E3794 = 0; g_5E38BC = 0;
+    g_5E39AC = 0; g_5E3A9C = 0; g_5E3B8C = 0; g_5E3C7C = 0; g_5E3D6C = 0;
+    g_hud.Shutdown();
+    g_audioGame40E120.Release();
+}
+
+// ---- 0x1AB1A0: the world bounds (mgr=EAX) ----
+// FUNCTION: 0x001ab1a0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
+// ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
+// at +0x144370, centre at +0x144350.
+void EntityMgr_ComputeBounds(CEntityMgr *mgr)
+{
+    char *m = (char *)mgr;
+    float *mn = &Field<float>(m, 0x144360);
+    float *mx = &Field<float>(m, 0x144370);
+    int nseg = Field<int>(m, 0x12B778);
+    if (nseg > 0) {
+        unsigned top = 0;
+        char *seg = Field<char *>(m, 0x12B768);
+        for (int k = 0; k < nseg; k++, seg += 0x10) {
+            unsigned short *pr = Field<unsigned short *>(seg, 0);
+            for (int n = Field<unsigned short>(seg, 0xC) + 1; n != 0; n--, pr += 2) {
+                if (top < pr[0]) top = pr[0];
+                if (top < pr[1]) top = pr[1];
+            }
+        }
+        float *pts = Field<float *>(m, 0x12B774);
+        for (int c = 0; c < 4; c++) {
+            mn[c] = pts[c];
+            mx[c] = pts[c];
+        }
+        for (unsigned i = 1; i <= top; i++) {
+            const float *p = pts + i * 4;
+            for (int c = 0; c < 3; c++) {
+                if (mx[c] < p[c]) mx[c] = p[c];
+                if (p[c] < mn[c]) mn[c] = p[c];
+            }
+        }
+    }
+    float *centre = &Field<float>(m, 0x144350);
+    for (int c = 0; c < 4; c++)
+        centre[c] = (mn[c] + mx[c]) / 2.0f;
+}
+
+// ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
+extern char g_racerInfo4CFAD0[];                                // 0x004CFAD0 (stride 0x24; the racer names are at +4)
+
+// FUNCTION: 0x001aacb0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Fills the live entity list: numA player cars (+0x12B7D0, stride 0x27E0) then numB opponents (+0x130790,
+// stride 0x2470); in a network race one entry per session player (local car or a network car at +0x13BDC0).
+void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, int numA)
+{
+    char *m = (char *)mgr;
+    int &nA = Field<int>(m, 0x12B7C0);
+    int &nB = Field<int>(m, 0x12B7C4);
+    int &nNet = Field<int>(m, 0x12B7C8);
+    int &count = Field<int>(m, 0x12B79C);
+    char **list = &Field<char *>(m, 0x12B7A8);
+    nA = 0;
+    nB = 0;
+    nNet = 0;
+    count = 0;
+    Field<int>(m, 0x12B7A4) = 0;
+    if (numOpponents < 1) {
+        while (count < numB + numA) {
+            if (nA < numA) {
+                list[count] = m + 0x12B7D0 + nA * 0x27E0;
+                Field<char *>(list[count], 0x2470) = g_racerInfo4CFAD0 + nA * 0x24;
+                nA++;
+            } else if (nB < numB) {
+                list[count] = m + 0x130790 + nB * 0x2470;
+                nB++;
+            }
+            list[count][0x19BC] = (char)count;
+            count++;
+        }
+    } else {
+        count = g_numNetPlayers5729A8;
+        for (int i = 0; i < count; i++) {
+            if (!g_netPlayers572988[i]) {
+                list[i] = m + 0x12B7D0;
+                Field<char *>(m, 0x12DC40) = g_racerInfo4CFAD0;
+            } else {
+                list[i] = m + 0x13BDC0 + nNet * 0x1AB0;
+                nNet++;
+            }
+            list[i][0x19BC] = (char)i;
+        }
+        nA = numA;
+    }
+    for (int i = count; i < 6; i++)
+        list[i] = 0;
+}
+
+// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CRaceObj::UpdateCurrent) ----
+#include "world/texanim.h"
+#include "physics/corona.h"
+void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (traffic=EBX; not decompiled)
+void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0 (ret 8; not decompiled)
+void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
+void ContactTableUpdate_17AAC0();                               // 0x0017AAC0 (not decompiled)
+void EntityBankPost_111850(void *bank);                         // 0x00111850 (bank=ESI; not decompiled)
+struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
+
+// FUNCTION: 0x001aa720 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+void CEntityMgr::Func_1AA720()
+{
+    char *m = (char *)this;
+    if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330)) {
+        // Paused: keep the pads' timestamps current.
+        for (char player = 0; player < 2; player++) {
+            CPad *pads[kNumPads];
+            g_race.input.GetPads(pads, player);
+            for (int i = 0; i < kNumPads; i++)
+                if (pads[i])
+                    Field<float>(pads[i], 0x184) = g_timeNow;
+        }
+    } else {
+        g_environment.Update(Field<float>(m, 0x1C));
+        ((CTexAnimator *)0)->Update((CTexAnimOwner *)(m + 0x12ADB0));
+    }
+    if (!Field<int>(m, 0x12B790) && !Field<int>(m, 0x12B794))
+        return;
+    if (g_race.feLocalPlayer == -1)
+        EntityMgr_Clock(this);
+    if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330))
+        return;
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        Field<IEntUpdate *>(m, 0x12B7A8 + i * 4)->Update();
+    UpdateRaceResults((CRaceResults *)(m + 0x126B50));
+    TrafficUpdate_1A20F0(m + 0x4DE0);
+    ((CWorldEnv *)(m + 0x1265C0))->Update();
+    EntityBankUpdate_110AF0(m + 0x3C910, Field<float>(m, 0x1C));
+    g_fx.EndUpdate();
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        Field<SFxCrashCarEx *>(m, 0x3C98C + i * 0x30)->UpdateEffects(&g_fx);
+    for (int i = 0; i < Field<int>(m, 0x12359C); i++)
+        FxCrashUpdate(&g_fx, Field<SFxCrashCar *>(m, 0x123490 + i * 4));
+    FxUpdate_1839E0(&g_fx);
+    g_fx.Func_17F360();
+    ((CFlowRecord *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
+    ((CFlowRecord *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
+    ContactTableUpdate_17AAC0();
+    EntityBankPost_111850(m + 0x3C910);
+    EntityMgr_RetireLate(this);
+}
 #endif  // B3_MVP

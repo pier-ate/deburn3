@@ -1110,6 +1110,9 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix *src)
     dst->row[2].v = src->row[2].v;
     dst->row[3].v = src->row[3].v;
 }
+#ifdef B3_MVP
+#include "physics/cardamage.h"
+#endif
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
 // FUNCTION: 0x0018d0e0 (NONMATCHING prologue, switch table, case 1/2/3 bodies agree up to the CLock::TryAcquire call set-up (the stand-in in vehiclemodel.p289.cpp puts the lock in ESI where the game passes it in ECX/EDX) and the 0x1318F0 / 0x192EA0 callee conventions are unverified guesses; the rest (case 23 matrix copies, flags, key lookup, score prepare) is written but its diff is dominated by the first shift; tried: pragma inline_depth(0) with CMatrix operator= (out-of-line copies, wrong), .v row copies, dead CVec4 frame local for and esp,-16, g_session escaped, owner read once)
 bool C_vt_003B11C8::Func_18D0E0()
@@ -1184,7 +1187,14 @@ bool C_vt_003B11C8::Func_18D0E0()
         v->m_ff0 = 0.0f; v->m_ff4 = 0.0f; v->m_ff8 = 0.0f; v->m_ffc = 0.0f; v->m_1000 = 0.0f; v->m_1004 = 0.0f;
         if (v->m_69 >= v->m_50->m_60->m_69)
             v->m_69 = v->m_69 % v->m_50->m_60->m_69;
+#ifdef B3_MVP
+        // The real 0x1318F0 is SCarPartFx::Func_1318F0(def, damage) with this = the part effects (v+0x390), def = v+0x10
+        // (its +0x40 is m_50) and damage = v+0x90. Calling it through the 3-argument stdcall alias faulted in the MVP
+        // link (mvploop13: src-other-name aliases must share the convention).
+        ((SCarPartFx *)v->m_390)->Func_1318F0((SCarDefinition *)&v->m_10, (SCarDamage *)v->m_90);
+#else
         Func_1318F0Part(v->m_390, &v->m_10, v->m_90);
+#endif
         for (int i = 0; i < v->m_50->m_0d; i++) {
             v->m_560[i] = v->m_50->m_1c[i] * v->m_50->m_18;
             v->m_578[i] = 0.0f;

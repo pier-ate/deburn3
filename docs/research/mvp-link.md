@@ -315,3 +315,18 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Furthest point: RACE -> car pick (cars unlocked) -> A -> "RACE TRAINING" first-time hint -> race loading screen
   ("HAVE YOU DRIVEN..."). The loader polls traps: CAudioGame1150::Func_14B600 (0xEAE bytes), EntityMgr_LoadTraffic
   0x1A13F0 (0x9F3), EntityMgr_LoadRaceFlow 0x167220 (0x1B9), in that order (with `--trap-ret NAME=1` for each).
+
+## Round 13 (mvp_loop13, 2026-10-07): race load steps, entity list, car physics set-up
+- The race loader now gets past the camera-clip step (EntityMgr_LoadRaceFlow 0x167220, a KfsLoadStep driver for
+  Data\Intro.kfs / Data\After.kfs into the CLock 0x3F9D14 block at 0x47A134), loads the player car's model and its
+  vehicle sound bank, and reaches the track-collision queries. Still skipped with `--trap-ret ...=1`: the audio bank step
+  CAudioGame1150::Func_14B600 (0xEAE) and the traffic load EntityMgr_LoadTraffic 0x1A13F0 (0x8F8).
+- **EntityMgr_StartRace 0x1AACB0 fills the live entity list** (+0x12B79C count, +0x12B7A8 pointers). While it was a trap the
+  list stayed empty, so no car was ever loaded or updated; writing it exposed the car-load chain (C_vt_003B11A0 slot 0).
+- **src-other-name aliases with a different signature are call-convention bugs.** `Func_1318F0Part(fx, m, parts)` (stdcall)
+  was aliased to `SCarPartFx::Func_1318F0(def, damage)` (thiscall); the car model load faulted in PartProbeExtents
+  (cr2 0x1068). Fixed at the call site under B3_MVP. A signature-diff list of all 79 such aliases is in the round-13 report.
+- **Boot traps that set pointers:** Func_122500 (car body first-time set-up, sets car+0x200 = &g_rumbleHead) was a skipped
+  boot trap; the first write-through in 0x109270 at race load faulted. Found with `--watch 0x67EC90` on the original.
+- xemurun: cdecl (`YA`/member `A`) traps pop 0 regardless of their parameter types (function-pointer parameters stopped
+  the skip with "stopped at trap", WalkQuantMeshSphere 0x1B2940).
