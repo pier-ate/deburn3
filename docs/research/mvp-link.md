@@ -333,4 +333,4 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 
-- Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). Not yet compared with the original under the same load: it may be emulator CPU load (the permuter and agents share the machine) or our build (audio update timing, buffer sizes, a stream/voice set-up draft).
+- Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
