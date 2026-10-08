@@ -55,13 +55,23 @@ def kill_tree(pid):
     subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
 
 
-def kill_leftover():
-    if os.path.exists(PIDFILE):
+def pidfile_for(xiso):
+    """One pid file per patched image, so parallel runs on different --xiso images never touch each other."""
+    stem = os.path.splitext(os.path.basename(xiso))[0]
+    return PIDFILE if stem == "b3_mvp" else os.path.join(OUTDIR, f"xemu_{stem}.pid")
+
+
+def kill_leftover(pidfile=PIDFILE):
+    """Kill the leftover xemu of an aborted run on the same image (only if that pid is still an xemu.exe)."""
+    if os.path.exists(pidfile):
         try:
-            kill_tree(int(open(PIDFILE).read().strip()))
+            pid = int(open(pidfile).read().strip())
+            r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True)
+            if "xemu.exe" in r.stdout.lower():
+                kill_tree(pid)
         except ValueError:
             pass
-        os.remove(PIDFILE)
+        os.remove(pidfile)
 
 
 def kill_all_xemu():
@@ -469,8 +479,137 @@ def idt_handlers(gdb):
     return out, text
 
 
+# ---------------------------------------------------------------- input macros (record / replay)
+# Anchors: a key press is timed from the most recent "anchor", never from the wall clock (our build's boot time
+# varies by +-40 s). Two kinds:
+#   ('screen', value) - a write of `value` to g_feCurrentScreen (a write watchpoint). Every screen activation goes
+#                        through it (CScreen::MakeCurrent 0x6FC90 and the inlined SetCurrentScreen), so this is the
+#                        generic screen-change anchor; value is the screen object (usually a g_screenMgr member).
+#   ('bp', va)         - a breakpoint on a set-up function (the title, the name keyboard, the question box and the
+#                        main menu by default: pop-ups that are not screen changes).
+SCREEN_VAR_SYM = "?g_feCurrentScreen@@3PAXA"
+ORIG_SCREEN_VAR = 0x557A70                     # plain .xiso runs of the original game
+ORIG_SCREENMGR = 0x559390
+DEFAULT_ANCHORS = [                            # (map symbol in our build, original VA)
+    ("?Func_EE710@C_vt_003AB510@@QAEXXZ", 0xEE710),             # title screen built
+    ("?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ", 0xCE2B0),             # name keyboard laid out
+    ("?Func_D0890@C_vt_003AB538@@QAEX_NHPBGHH@Z", 0xD0890),     # yes/no question box
+    ("?Func_77DC0@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
+]
+MACRO_HDD_BASE = os.path.join(XEMU_DIR, "hdd_macro_base.qcow2")   # pinned save state for macros (never written)
+MACRO_HDD_RUN = os.path.join(XEMU_DIR, "hdd_run.qcow2")           # per-run copy
+
+
+def screen_members():
+    """g_screenMgr member offset -> 'm_sXXXX C_vt_...' from include/frontend/screenmgr.h (labels only)."""
+    out = {}
+    try:
+        for m in re.finditer(r"^\s*(C_vt_\w+)\s+m_s([0-9A-F]{4})\s*;", open(
+                os.path.join(ROOT, "include", "frontend", "screenmgr.h"), encoding="latin1").read(), re.M):
+            out[int(m.group(2), 16)] = f"m_s{m.group(2)} {m.group(1)}"
+    except OSError:
+        pass
+    return out
+
+
+def read_keys_file(path):
+    """A .keys file -> list of tokens ('T:key*H', '@SPEC[:N]', '+T:key*H'); '#' starts a comment."""
+    toks = []
+    for line in open(path, encoding="utf-8"):
+        toks += [t for t in re.split(r"[\s,]+", line.split("#", 1)[0]) if t]
+    return toks
+
+
+def split_n(spec):
+    """'SPEC:N' -> (SPEC, N); N defaults to 1."""
+    s, sep, n = spec.rpartition(":")
+    return (s, int(n)) if sep and n.isdigit() else (spec, 1)
+
+
+class KeyRecorder:
+    """Polls GetAsyncKeyState for the xemu pad keys only (xemu's default keyboard map), and only while an xemu
+    window is the foreground window. No hook is installed and no other key is ever read."""
+    VKS = {"start": 0x0D, "a": 0x41, "b": 0x42, "x": 0x58, "y": 0x59, "up": 0x26, "down": 0x28, "left": 0x25,
+           "right": 0x27, "back": 0x08}
+
+    def __init__(self, pid):
+        self.pid = pid
+        self.held = {}                          # key -> press record (dict)
+        self.u = ctypes.windll.user32
+        self.u.GetAsyncKeyState.restype = ctypes.c_short
+        self.u.GetForegroundWindow.restype = wt.HWND
+
+    def xemu_focused(self):
+        h = self.u.GetForegroundWindow()
+        if not h:
+            return False
+        p = wt.DWORD()
+        self.u.GetWindowThreadProcessId(h, ctypes.byref(p))
+        return p.value == self.pid
+
+    def poll(self, now):
+        """-> (new presses [(key, t)], released [(key, t)])."""
+        downs, ups = [], []
+        if not self.xemu_focused():             # focus lost: SDL releases everything too
+            for k in list(self.held):
+                ups.append((k, now))
+                del self.held[k]
+            return downs, ups
+        for k, vk in self.VKS.items():
+            pressed = bool(self.u.GetAsyncKeyState(vk) & 0x8000)
+            if pressed and k not in self.held:
+                self.held[k] = now
+                downs.append((k, now))
+            elif not pressed and k in self.held:
+                del self.held[k]
+                ups.append((k, now))
+        return downs, ups
+
+
+class MacroLog:
+    """Anchor events and key presses of a recording; writes the .keys file (rewritten after every change)."""
+
+    def __init__(self, path, header):
+        self.path, self.header = path, header
+        self.events = []                        # [time, key, spec, label, shot]
+        self.presses = []                       # [event index or -1, t_down, key, hold or None]
+        self.open = {}
+
+    def event(self, t, key, spec, label, shot):
+        self.events.append([t, key, spec, label, shot])
+
+    def down(self, k, t):
+        self.presses.append([len(self.events) - 1, t, k, None])
+        self.open[k] = self.presses[-1]
+
+    def up(self, k, t):
+        p = self.open.pop(k, None)
+        if p:
+            p[3] = t - p[1]
+
+    def write(self, t0, now):
+        with_keys = {p[0] for p in self.presses if p[0] >= 0}
+        kept = sorted(with_keys | ({len(self.events) - 1} if self.events else set()))
+        lines = list(self.header)
+        for p in (p for p in self.presses if p[0] < 0):
+            lines.append(f"{p[1] - t0:.2f}:{p[2]}*{max(0.1, p[3] if p[3] is not None else now - p[1]):.2f}"
+                         "    # before the first anchor: from the start of the run")
+        prev = -1
+        for step, j in enumerate(kept, 1):
+            t, key, spec, label, shot = self.events[j]
+            n = sum(1 for e in self.events[prev + 1:j + 1] if e[1] == key)
+            lines.append(f"@{spec}:{n}    # step {step}: {label}" + (f"  shot={shot}" if shot else ""))
+            for p in (p for p in self.presses if p[0] == j):
+                hold = p[3] if p[3] is not None else now - p[1]
+                lines.append(f"+{p[1] - t:.2f}:{p[2]}*{max(0.1, hold):.2f}")
+            prev = j
+        tmp = self.path + ".tmp"
+        open(tmp, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+        os.replace(tmp, self.path)
+
+
 # ---------------------------------------------------------------- main loop
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("image", help=".xbe (patched into --xiso) or .xiso")
     ap.add_argument("--timeout", type=float, default=120)
@@ -512,7 +651,42 @@ def main():
                          "back); binds the keyboard to port 1")
     ap.add_argument("--dump", action="append", default=[],
                     help="at a fault, dump memory: <0xVA|map-symbol>[:dwords] (repeatable)")
-    a = ap.parse_args()
+    ap.add_argument("--keys-file", default=None,
+                    help="replay a recorded macro (.keys: T:key / @ANCHOR[:N] / +T:key*HOLD tokens, # comments); "
+                         "each step waits for its anchor, see --macro-timeout")
+    ap.add_argument("--macro-timeout", type=float, default=None,
+                    help="end the run with 'MACRO STALLED' if a step's anchor does not fire within N s of the "
+                         "previous step's last key (default 60 with --keys-file; off for --keys chains unless set)")
+    ap.add_argument("--macro-first-timeout", type=float, default=300,
+                    help="the same for the first anchor, counted from the start of the run (boot takes 76-160 s)")
+    ap.add_argument("--macro-then-break", action="append", default=[],
+                    help="SPEC: set this --break-style breakpoint once the macro's last anchor fired (repeatable)")
+    ap.add_argument("--macro-then-keys", default="",
+                    help="+T:key*HOLD,... pressed after the macro's last anchor (T counts from it)")
+    ap.add_argument("--macro-then-stop", action="store_true", help="end the run when the macro has completed "
+                    "(after its last keys)")
+    ap.add_argument("--record", default=None, help="record a macro to this .keys file (use tools/xemurecord.py)")
+    ap.add_argument("--anchor", action="append", default=[],
+                    help="with --record: extra anchor function (map symbol or 0xVA), e.g. a screen's set-up")
+    ap.add_argument("--no-default-anchors", action="store_true", help="with --record: only the screen watch and --anchor")
+    ap.add_argument("--anchor-debounce", type=float, default=1.0,
+                    help="hits of one anchor closer than this to its previous hit are ignored (record and replay)")
+    ap.add_argument("--hdd", default=None,
+                    help="boot with a fresh per-run copy of this HDD image (copied to hdd_run.qcow2; the image itself "
+                         "is never written). Default with --record/--keys-file: C:/Tools/xemu/hdd_macro_base.qcow2; "
+                         "otherwise the toml's hdd_path (hdd_work.qcow2) is used as is. 'work' forces that.")
+    a = ap.parse_args(argv)
+    if a.record:
+        a.sample = 1e9                          # no guest interrupts (or their screenshots) while a human plays
+        if a.timeout == 120:
+            a.timeout = 7200
+        a.stops = max(a.stops, 1000)
+    if a.keys_file and a.macro_timeout is None:
+        a.macro_timeout = 60
+    if a.hdd is None and (a.record or a.keys_file):
+        a.hdd = MACRO_HDD_BASE
+    if a.hdd == "work":
+        a.hdd = None
     trap_rets = [(t.split("=", 1)[0], int(t.split("=", 1)[1], 0)) for t in a.trap_ret]
 
     os.makedirs(OUTDIR, exist_ok=True)
@@ -526,21 +700,34 @@ def main():
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
-    if a.keys and "[input.bindings]" not in toml:
+    if (a.keys or a.keys_file or a.record or a.macro_then_keys) and "[input.bindings]" not in toml:
         toml += "\n[input.bindings]\nport1 = 'keyboard'\n"
-    cfg = os.path.join(XEMU_DIR, "xemu_run.toml")
+    # Only our own leftover (the pid file of this --xiso image) is killed; other xemu instances are left alone,
+    # so two runs can share the machine with different --xiso, --port and --hdd (see emulator.md).
+    pidfile = pidfile_for(a.xiso)
+    kill_leftover(pidfile)
+    istem = os.path.splitext(os.path.basename(a.xiso))[0]
+    sfx = "" if istem == "b3_mvp" else "_" + istem
+    if a.hdd:              # a fixed save state: a fresh copy per run, so saves made in the run never reach the pin
+        import shutil
+        if not os.path.exists(a.hdd):
+            raise SystemExit(f"HDD image {a.hdd} not found")
+        run_hdd = MACRO_HDD_RUN.replace(".qcow2", sfx + ".qcow2")
+        shutil.copyfile(a.hdd, run_hdd)
+        toml = re.sub(r"(?m)^hdd_path\s*=.*$", f"hdd_path = '{os.path.abspath(run_hdd)}'".replace("\\", "/"),
+                      toml)
+        print(f"hdd: fresh copy of {a.hdd} -> {run_hdd}", flush=True)
+    cfg = os.path.join(XEMU_DIR, f"xemu_run{sfx}.toml")
     open(cfg, "w", encoding="utf-8").write(toml)
 
-    kill_leftover()
-    kill_all_xemu()        # a second instance would fight over the GDB port and the HDD image
     proc = subprocess.Popen([XEMU, "-config_path", cfg, "-gdb", f"tcp::{a.port}", "-S"], cwd=XEMU_DIR,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    open(PIDFILE, "w").write(str(proc.pid))
+    open(pidfile, "w").write(str(proc.pid))
 
     def cleanup():
         kill_tree(proc.pid)
-        if os.path.exists(PIDFILE):
-            os.remove(PIDFILE)
+        if os.path.exists(pidfile):
+            os.remove(pidfile)
     atexit.register(cleanup)
     stem = time.strftime("%H%M%S")
     log = open(os.path.join(OUTDIR, f"run_{stem}.log"), "w", encoding="utf-8")
@@ -575,6 +762,8 @@ def main():
         return syms.lookup(va) if syms else f"{va:#x}"
 
     nstops = skipped = 0
+    mlog, chain, stalled, mdir = None, [], False, None
+    M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None}
     bhits, thits = {}, {}
     t0 = time.time()
     try:
@@ -608,13 +797,161 @@ def main():
             arm_on = (va, int(n or 1))
             g.bp(va)
             bps[va] = "arm:" + spec
-        keys_on, kbase, relq = None, 0.0, []
-        if a.keys_from:                         # SPEC[:N] - start the key clock at the Nth hit of SPEC
-            spec, _, n = a.keys_from.partition(":")
-            va = int(spec, 16) if spec.startswith("0x") else syms.by_name.get(spec)
-            keys_on, kbase = (va, int(n or 1)), None
-            g.bp(va)
-            bps[va] = "keys:" + spec
+        # ---- key anchors (--keys-from / "@SPEC" in --keys / --keys-file) and recording (--record)
+        # mvploop10: "@SPEC[:N]" starts a further anchor; the "+T:key" entries after it count from the Nth hit of
+        # SPEC after the previous anchor fired (a chain: a lost press stalls the chain instead of landing on the
+        # wrong screen). Every anchor breakpoint stays set for the whole run, and hits of one anchor closer than
+        # --anchor-debounce to its previous hit are ignored (mvploop11: a second call of the question set-up
+        # 0.4 s after the first fired two same-function anchors at once); --record applies the same rules, so
+        # its hit counts replay as recorded.
+        def resolve(spec):
+            """Anchor spec -> key: ('bp', va) or ('screen', value written to g_feCurrentScreen)."""
+            if spec.startswith("screen="):
+                v = spec[7:]
+                base, plus, off = v.rpartition("+")
+                if not plus:
+                    base, off = v, "0"
+                bva = int(base, 16) if base.startswith("0x") else (syms.by_name.get(base) if syms else None)
+                if bva is None:
+                    raise SystemExit(f"anchor {spec}: unknown symbol {base}")
+                return ("screen", (bva + int(off, 16)) & 0xFFFFFFFF)
+            va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+            if va is None:
+                raise SystemExit(f"anchor {spec}: not in the map")
+            return ("bp", va)
+
+        def parse_key(k, base):
+            kt, kn = k.split(":", 1)
+            kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
+            ht = float(hold) if hold else 0.3
+            kt = float(kt) + base
+            # mvploop9: re-post the key-down every 0.1 s while held (like keyboard auto-repeat). A press was
+            # still lost in some runs: SDL clears its key state when the window loses focus, and a single
+            # down message then never reaches XInputGetState.
+            return [(kt, kn, False), (kt + ht, kn, True)] + [(kt + i * 0.1, kn, None) for i in range(1, int(ht / 0.1))]
+
+        keyq = []
+        chain = []                                  # [{spec, key, n, keys}]
+        toks = [k for k in a.keys.split(",") if k]
+        if a.keys_file:
+            if any(k[0] in "@+" for k in toks) or a.keys_from:
+                raise SystemExit("--keys-file: --keys may only add absolute T:key presses (no @/+ or --keys-from)")
+            toks += read_keys_file(a.keys_file)
+        if a.keys_from:
+            toks.insert(0, "@" + a.keys_from)
+        for k in toks:
+            if k.startswith("@"):
+                cs, cn = split_n(k[1:])
+                chain.append({"spec": cs, "key": resolve(cs), "n": cn, "keys": []})
+            elif k.startswith("+"):
+                if chain:
+                    chain[-1]["keys"].append(k[1:])
+                else:
+                    print(f"warning: {k} has no anchor before it; ignored", flush=True)
+            else:
+                keyq += parse_key(k, 0.0)
+        keyq.sort(key=lambda e: (e[0], e[2] is True))
+        then_keys = [k.lstrip("+") for k in a.macro_then_keys.split(",") if k]
+        if chain and a.macro_timeout:
+            M["deadline"] = t0 + max(a.macro_first_timeout,
+                                     max((e[0] for e in keyq), default=0) + a.macro_timeout)
+        anchor_last = {}                            # key -> time of its last counted (debounced) hit
+        rec = None
+        screen_var = None
+        anchor_specs = {}                           # key -> spec (recording)
+        if a.record or any(c["key"][0] == "screen" for c in chain):
+            screen_var = syms.by_name.get(SCREEN_VAR_SYM) if syms else ORIG_SCREEN_VAR
+        if a.record:
+            for spec in ([] if a.no_default_anchors else
+                         [s if syms else f"{o:#x}" for s, o in DEFAULT_ANCHORS]) + a.anchor:
+                try:
+                    anchor_specs[resolve(spec)] = spec
+                except SystemExit as e:
+                    print(f"warning: {e}", flush=True)
+        for c in chain:
+            anchor_specs.setdefault(c["key"], c["spec"])
+        for key, spec in anchor_specs.items():
+            if key[0] == "bp" and key[1] not in bps:
+                g.bp(key[1])
+                bps[key[1]] = "anchor:" + spec
+        members = screen_members()
+        smgr = syms.by_name.get("?g_screenMgr@@3VCScreenMgr@@A") if syms else ORIG_SCREENMGR
+
+        def screen_spec(val):
+            """A g_feCurrentScreen value -> (spec, label), symbolic when it points into a map symbol."""
+            if smgr and 0 <= val - smgr < 0x10000:
+                off = val - smgr
+                base = "?g_screenMgr@@3VCScreenMgr@@A" if syms else f"{smgr:#x}"
+                return f"screen={base}+{off:#x}", "screen g_screenMgr." + members.get(off, f"+{off:#x}")
+            if syms:
+                i = bisect.bisect_right(syms.addrs, val) - 1
+                if i >= 0 and val - syms.addrs[i] < 0x1000 and not syms.names[i][0].startswith("_f_"):
+                    return f"screen={syms.names[i][0]}+{val - syms.addrs[i]:#x}", f"screen {syms.names[i][0]}"
+            return f"screen={val:#x}", f"screen {val:#x}"
+
+        def set_screen_watch():
+            if screen_var is not None:
+                report(f"anchor watch on g_feCurrentScreen {screen_var:#x}: {g.cmd(f'Z2,{screen_var:x},4')!r}",
+                       shot=False)
+
+        def on_anchor(key):
+            now = time.time()
+            if now - anchor_last.get(key, -1e9) < a.anchor_debounce:
+                return
+            anchor_last[key] = now
+            if mlog is not None:
+                spec, label = screen_spec(key[1]) if key[0] == "screen" else (anchor_specs.get(key, f"{key[1]:#x}"),) * 2
+                n = len(mlog.events) + 1
+                shot = screenshot(proc.pid, os.path.join(mdir, f"{n:03d}.png"))
+                shot = os.path.relpath(shot, ROOT).replace("\\", "/") if shot else None
+                mlog.event(now, key, spec, label, shot)
+                mlog.write(t0, now)
+                report(f"anchor #{n}: {label} ({spec})" + (f"  shot={shot}" if shot else ""), shot=False)
+            if M["cur"] < len(chain) and chain[M["cur"]]["key"] == key:
+                M["hits"] += 1
+                st = chain[M["cur"]]
+                if M["hits"] < st["n"]:
+                    return
+                base = now - t0
+                for k in st["keys"]:
+                    keyq.extend(parse_key(k, base))
+                keyq.sort(key=lambda e: (e[0], e[2] is True))
+                last = max((float(k.split(":")[0]) + float((k.split("*") + ["0.3"])[1]) for k in st["keys"]),
+                           default=0.0)
+                M["cur"] += 1
+                M["hits"] = 0
+                report(f"macro step {M['cur']}/{len(chain)}: key clock starts: {st['spec']} hit #{st['n']}",
+                       shot=True)
+                if a.macro_timeout:
+                    M["deadline"] = now + last + a.macro_timeout
+                if M["cur"] == len(chain):
+                    M["done"], M["deadline"] = True, None
+                    report(f"MACRO DONE at {base:.1f} s ({len(chain)} steps)", shot=False)
+                    for spec in a.macro_then_break:
+                        va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+                        if va:
+                            g.bp(va)
+                            bps[va] = "user:" + spec
+                    for k in then_keys:
+                        keyq.extend(parse_key(k, base))
+                    keyq.sort(key=lambda e: (e[0], e[2] is True))
+                    if a.macro_then_stop:
+                        M["stop_at"] = now + max([last] + [float(k.split(":")[0]) + 1 for k in then_keys]) + 1.0
+                else:
+                    nxt = chain[M["cur"]]
+                    report(f"next key anchor: {nxt['spec']} #{nxt['n']}", shot=False)
+
+        if a.record:
+            mdir = os.path.splitext(os.path.abspath(a.record))[0]
+            os.makedirs(mdir, exist_ok=True)
+            rec = KeyRecorder(proc.pid)
+            hdr = [f"# xemu input macro, recorded {time.strftime('%Y-%m-%d %H:%M')} by tools/xemurecord.py",
+                   f"# image: {os.path.relpath(os.path.abspath(a.image), ROOT)}",
+                   f"# hdd base: {a.hdd or 'toml hdd_path (unpinned)'}",
+                   f"# replay: python tools/xemurun.py {a.image} --keys-file {a.record} --skip-traps",
+                   "# @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor"]
+            mlog = MacroLog(os.path.abspath(a.record), hdr)
+            mlog.write(t0, time.time())
         for spec in a.brk:                      # also for a plain .xiso (no map): hex addresses only
             va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
             if va and (a.arm_at or a.arm_after):
@@ -623,6 +960,7 @@ def main():
                 g.bp(va)
                 bps[va] = "user:" + spec
         if not syms:                            # plain .xiso: no entry stop, so set the watchpoints now
+            set_screen_watch()
             for w in a.watch:
                 report(f"watch {w}: {g.cmd(f'Z2,{int(w, 16):x},4')!r}", shot=False)
         report(f"xemu pid {proc.pid} started; breakpoints: " +
@@ -631,30 +969,26 @@ def main():
         g.send("c")
         last_eip = None
         shot_next = float(a.shots.split(":")[0]) if a.shots else None
-        keyq = []
-        relq = []                                   # "+T:key" entries: T counts from the --keys-from hit
-        # mvploop10: "@SPEC[:N]" in --keys starts a further anchor; the "+T:key" entries after it count from
-        # the Nth hit of SPEC, and its breakpoint is set only when the previous anchor fires (a chain).
-        chain = []                                  # [(spec, n, [keys])] after the first anchor
-        anchor_armed = {}                           # va -> time a same-VA chained anchor was armed
-        for k in (k for k in a.keys.split(",") if k):
-            if k.startswith("@"):
-                cs, _, cn = k[1:].partition(":")
-                chain.append((cs, int(cn or 1), []))
-                continue
-            if k.startswith("+"):
-                (chain[-1][2] if chain else relq).append(k[1:])
-                continue
-            kt, kn = float(k.split(":")[0]), k.split(":")[1]
-            kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
-            ht = float(hold) if hold else 0.3
-            keyq += [(kt, kn, False), (kt + ht, kn, True)]
-            # mvploop9: re-post the key-down every 0.1 s while held (like keyboard auto-repeat). A press was
-            # still lost in some runs: SDL clears its key state when the window loses focus, and a single
-            # down message then never reaches XInputGetState.
-            keyq += [(kt + i * 0.1, kn, None) for i in range(1, int(ht / 0.1))]
-        keyq.sort(key=lambda e: (e[0], e[2] is True))
         while time.time() - t0 < a.timeout and nstops < a.stops:
+            if rec:                                 # recording: the pad keys, only while xemu has the focus
+                now = time.time()
+                downs, ups = rec.poll(now)
+                for k, t in ups:
+                    mlog.up(k, t)
+                for k, t in downs:
+                    mlog.down(k, t)
+                    log.write(f"[{t - t0:6.1f}s] rec {k} down\n")
+                if downs or ups:
+                    mlog.write(t0, now)
+            if M["deadline"] and time.time() > M["deadline"]:
+                st = chain[M["cur"]]
+                report(f"MACRO STALLED at step {M['cur'] + 1} (anchor {st['spec']} #{st['n']}; "
+                       f"{M['hits']} hits so far)", shot=True)
+                stalled = True
+                break
+            if M["stop_at"] and time.time() > M["stop_at"] and not keyq:
+                report("macro complete: --macro-then-stop", shot=True)
+                break
             while keyq and time.time() - t0 >= keyq[0][0]:
                 kt, kn, up = keyq.pop(0)
                 send_key(proc.pid, kn, bool(up))
@@ -679,6 +1013,12 @@ def main():
                 wait = min(wait, keyq[0][0] - (time.time() - t0))
             if pending and a.arm_at:
                 wait = min(wait, a.arm_at - (time.time() - t0))
+            if M["deadline"]:
+                wait = min(wait, M["deadline"] - time.time())
+            if M["stop_at"]:
+                wait = min(wait, M["stop_at"] - time.time())
+            if rec:
+                wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
                 g.interrupt()
                 g.read_packet(10)
@@ -687,7 +1027,7 @@ def main():
                 g.resume(r["eip"], bps)
                 continue
             try:
-                pkt = g.read_packet(timeout=max(0.2, wait))
+                pkt = g.read_packet(timeout=max(0.01 if rec else 0.2, wait))
             except socket.timeout:
                 if proc.poll() is not None:
                     report(f"xemu exited rc={proc.returncode}", shot=False)
@@ -710,6 +1050,13 @@ def main():
             r = g.regs()
             eip = r["eip"]
             what = bps.get(eip)
+            mw = re.search(r"watch:([0-9a-fA-F]+)", str(pkt))
+            if mw and screen_var is not None and int(mw.group(1), 16) == screen_var:
+                val = g.dword(screen_var)
+                if val is not None:
+                    on_anchor(("screen", val))
+                g.resume(eip, bps)
+                continue
             if a.watch and "watch" in str(pkt):
                 report(f"WATCH {str(pkt)[:40]} eip={eip:#x} {where(eip)} " +
                        " ".join(f"{k}={r[k]:#x}" for k in ("eax", "ebx", "ecx", "edx", "esi", "edi", "ebp", "esp")),
@@ -727,6 +1074,7 @@ def main():
                         continue
                     g.bp(va)
                     bps[va] = "fault:" + n
+                set_screen_watch()
                 for w in a.watch:                   # write watchpoints (QEMU gdbstub Z2)
                     report(f"watch {w}: {g.cmd(f'Z2,{int(w, 16):x},4')!r}", shot=False)
                 report(f"entry reached eip={eip:#x}; kernel bps {sorted(ke.values())}; "
@@ -738,36 +1086,8 @@ def main():
                 report(f"_main reached eip={eip:#x}")
                 g.resume(eip, bps)
                 continue
-            if what and what.startswith("keys:"):
-                # mvploop11: a chained anchor on the same function as the previous one ignores hits in the
-                # first second after it was armed (a second call of the same set-up, seen in one run 0.4 s
-                # after the first, fired both anchors at once and answered two questions together).
-                if anchor_armed.get(eip) and time.time() - anchor_armed[eip] < 1.0:
-                    g.resume(eip, bps)
-                    continue
-                bhits[eip] = bhits.get(eip, 0) + 1
-                if bhits[eip] == keys_on[1]:
-                    kbase = time.time() - t0
-                    report(f"key clock starts: {what[5:]} hit #{bhits[eip]}", shot=True)
-                    for k in relq:
-                        kt, kn = float(k.split(":")[0]) + kbase, k.split(":")[1]
-                        kn, _, hold = kn.partition("*")
-                        ht = float(hold) if hold else 0.3
-                        keyq += [(kt, kn, False), (kt + ht, kn, True)]
-                        keyq += [(kt + i * 0.1, kn, None) for i in range(1, int(ht / 0.1))]
-                    keyq.sort(key=lambda e: (e[0], e[2] is True))
-                    g.bp(eip, False)
-                    del bps[eip]
-                    if chain:                   # arm the next anchor of the chain
-                        cs, cn, relq = chain.pop(0)
-                        nva = int(cs, 16) if cs.startswith("0x") else syms.by_name.get(cs)
-                        keys_on = (nva, cn)
-                        bhits.pop(nva, None)
-                        if nva == eip:
-                            anchor_armed[nva] = time.time()
-                        g.bp(nva)
-                        bps[nva] = "keys:" + cs
-                        report(f"next key anchor: {cs} #{cn} at {nva:#x}", shot=False)
+            if what and what.startswith("anchor:"):
+                on_anchor(("bp", eip))
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("arm:"):
@@ -903,10 +1223,25 @@ def main():
             report(f"end: timeout/stops reached ({nstops} stops)")
             for bva, bn in sorted(bhits.items()):
                 report(f"    break hits {bva:#x} {where(bva)}: {bn}", shot=False)
+    except KeyboardInterrupt:
+        report("stopped by Ctrl-C", shot=False)
+        if not a.record:
+            raise
     finally:
         cleanup()
+        if mlog is not None:
+            for k in list(mlog.open):           # keys still held at the end
+                mlog.up(k, time.time())
+            mlog.write(t0, time.time())
+            print(f"macro: {len(mlog.events)} anchors, {len(mlog.presses)} key presses -> "
+                  f"{os.path.relpath(mlog.path, ROOT)} (screenshots in {os.path.relpath(mdir, ROOT)})", flush=True)
+        if chain and not M["done"] and not stalled:
+            st = chain[M["cur"]]
+            print(f"macro incomplete at the end of the run: step {M['cur'] + 1}/{len(chain)} "
+                  f"(anchor {st['spec']} #{st['n']})", flush=True)
         log.close()
+    return 3 if stalled else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

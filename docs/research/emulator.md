@@ -63,7 +63,7 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
     - **It always kills the xemu process it started**: on success, trap, crash, timeout, Ctrl-C or error
       (`finally` and `atexit`, `taskkill /T /F`).
       - A pid file catches leftovers from an aborted run on the next start.
-      - Any other running xemu is closed first: two instances would share the GDB port and the HDD image.
+      - (Changed 2026-10-08: it no longer closes every xemu.exe. See "Parallel runs" below.)
 - xemurun additions (round 5):
   - `--shots START:EVERY` screenshots the window on a timer without interrupting the guest. `--sample` rarely
     fires while trap skips keep the stub busy.
@@ -135,3 +135,69 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   (the two profile questions both start in `Func_D0890`), a second call of the set-up 0.4 s after the first
   fired the next anchor at once and both questions got their keys together. xemurun now ignores hits of a
   same-VA chained anchor in the first second after it was armed.
+  - Since 2026-10-08 this is a general debounce (`--anchor-debounce`, default 1.0 s): a hit of an anchor closer
+    than that to its previous counted hit is ignored, and every anchor breakpoint of a chain stays set for the
+    whole run (so record and replay count hits the same way). Same effect for the mvploop11 case.
+
+### Parallel runs (2026-10-08)
+- xemurun kills only the xemu it started, plus the leftover recorded in the pid file of its **own** image. It no
+  longer closes every xemu.exe.
+- Two runs can share the machine if each has its own image, GDB port and HDD:
+  `--xiso C:/Tools/b3_mvp_2.xiso --port 1235 --hdd C:/Tools/xemu/hdd_macro_base.qcow2`.
+  - Each `--xiso` gets its own pid file (`build/xemurun/xemu_<stem>.pid`; `xemu.pid` for the default
+    b3_mvp.xiso), its own run toml (`xemu_run_<stem>.toml`) and, with `--hdd`, its own HDD copy
+    (`hdd_run_<stem>.qcow2`).
+  - Without `--hdd`, both runs would open `hdd_work.qcow2` from the toml. Give the second run an `--hdd`.
+
+### Input macros (parked, WIP: 2026-10-08)
+Goal: a human plays the menus once (main menu → Single Event → car pick → race start), and later runs replay it
+reliably instead of blind timed presses.
+
+- **Fixed save state.** Macros need the same starting HDD. `--hdd FILE` boots from a fresh per-run copy of FILE
+  (`C:\Tools\xemu\hdd_run.qcow2`), so saves made during a run never change FILE. With `--record`/`--keys-file`
+  the default is the pinned `C:\Tools\xemu\hdd_macro_base.qcow2`: a copy of `hdd_work.qcow2` taken 2026-10-08
+  22:25 (SHA-1 8d648545…), which **holds a profile** saved by an earlier original-game run. With it, the title
+  → START → START route goes to DRIVER DETAILS / **LOAD PROFILE** (PROFILE 1/2/3; 0x68980), not NEW PROFILE.
+  Without `--record`/`--keys-file`, runs still use the toml's `hdd_work.qcow2` as before (`--hdd work` forces
+  that). The .keys header records the base.
+- **Anchors.** Every key press is timed from the latest anchor, never from the wall clock:
+  - **screen changes:** a Z2 write watchpoint on `g_feCurrentScreen` (our build `?g_feCurrentScreen@@3PAXA`, the
+    original 0x557A70). Every activation writes it (CScreen::MakeCurrent 0x6FC90 and the inlined
+    SetCurrentScreen), and the value is the screen object, so it is the generic screen anchor. It is written as
+    `@screen=?g_screenMgr@@3VCScreenMgr@@A+0x37f8[:N]`, labelled from screenmgr.h (`m_s37F8 C_vt_003AC06C`).
+    - Each change writes 0 first, then the screen: those `screen=0x0` events are dropped, because no key follows
+      them.
+  - **pop-ups that are not screen changes:** breakpoints on Func_EE710 (title), Func_CE2B0 (name keyboard),
+    Func_D0890 (yes/no box), Func_77DC0 (main menu), plus `--anchor SPEC`.
+  - Both kinds work in the replay chain: `@SPEC:N` = the Nth (debounced) hit after the previous step fired.
+- **Recording:** `python tools/xemurecord.py build/mvp/default.retail.xbe --out build/macros/NAME.keys`
+  (= `xemurun --record FILE --skip-traps`; other xemurun options pass through).
+  - It polls `GetAsyncKeyState` for the ten mapped keys only (Return, A, B, X, Y, the arrows, Backspace), and only
+    while an xemu window is in the foreground. It installs no hook.
+  - It rewrites the .keys file after every key and anchor. Only anchors followed by keys are kept, plus the last
+    one (the checkpoint). Hold times are recorded too (at least 0.1 s).
+  - At each anchor it saves a PrintWindow shot of the xemu window to `build/macros/NAME/NNN.png`. Sampling is off
+    and the timeout is 7200 s. Stop it by closing xemu or with Ctrl-C.
+- **Replay:** `python tools/xemurun.py build/mvp/default.retail.xbe --keys-file build/macros/NAME.keys --skip-traps`.
+  - Each step waits for its anchor. If the anchor has not fired 60 s (`--macro-timeout`) after the previous step's
+    last key, the run prints `MACRO STALLED at step K (anchor X #N; H hits so far)`, takes a screenshot, kills
+    xemu and exits with code 3. The first anchor gets `--macro-first-timeout` (300 s) from the start.
+  - When the last anchor fires, it prints `MACRO DONE`. Then:
+    - `--macro-then-break SPEC` (repeatable) sets --break-style breaks;
+    - `--macro-then-keys +T:key,...` presses more keys, with T counted from that last anchor;
+    - `--macro-then-stop` ends the run.
+  - `--keys` may add absolute `T:key` presses, but no `@`/`+`.
+- **Self-tests (2026-10-08):**
+  - Replay: `build/macros/selftest_profile.keys` (the mvploop10 NEW PROFILE route) on the pinned HDD fired the
+    title anchor at 142.8 s, then stalled cleanly at step 2, Func_CE2B0, 60 s after its last key. The screen was
+    LOAD PROFILE, because of the profile on the HDD. That is the expected result, and the stall path works.
+  - Recording: driven by posted keys, a 300 s run saw the screen watch and the bp anchors, saved a shot of each, and
+    stopped cleanly.
+    - Screens seen: m_s0BFC (51 s), m_s37F8 ×3 (movies), m_s31E4 (title, 125 s, with Func_EE710), m_s3184, and
+      m_s17D8 after the two STARTs. Then Func_D0890 fired 6 times; the posted A did not reach the main menu.
+    - **Open question:** that recording caught 2 `a` presses although nobody typed (182 s, 183 s). xemurun had
+      made xemu the foreground window with SetForegroundWindow. The posted WM_KEYDOWNs may set the async key state,
+      or someone pressed A. Check this before relying on the recorder. A real recording has no posted keys, so it
+      is unaffected either way.
+- **Left to do:** a positive replay to Func_77DC0 on the pinned HDD (route through LOAD PROFILE → PROFILE 1);
+  a real human recording to race start; resolving the open question above.
