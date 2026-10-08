@@ -330,3 +330,7 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   boot trap; the first write-through in 0x109270 at race load faulted. Found with `--watch 0x67EC90` on the original.
 - xemurun: cdecl (`YA`/member `A`) traps pop 0 regardless of their parameter types (function-pointer parameters stopped
   the skip with "stopped at trap", WalkQuantMeshSphere 0x1B2940).
+
+## Known issue (noted 2026-10-08, not yet investigated)
+
+- Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). Not yet compared with the original under the same load: it may be emulator CPU load (the permuter and agents share the machine) or our build (audio update timing, buffer sizes, a stream/voice set-up draft).
