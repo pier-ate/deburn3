@@ -2093,3 +2093,593 @@ void CVehicle::Func_117F90()
     c->m_boostScale = boost;
     ((CPlayerCar *)this)->Func_11ECF0();
 }
+
+#ifdef B3_MVP
+// ---- MVP drafts (round 19, physics): the player car's per-frame update and physics step. Only built for the MVP
+// link (the harness driver has no stand-ins for these callees). Offsets are raw (CarAt); the per-wheel record is
+// 0xC0 bytes from +0x820 (+0x820 world position, +0x830 contact point, +0x840 contact normal, +0x850/+0x860 the
+// previous two, +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
+// +0x88C/+0x890 model scale, +0x894 rest height, +0x8D0 surface id, +0x8D2 bump flag, +0x8D3 contact,
+// +0x8D4 impulse flag). Per-axle tuning: +0xCA4 damping, +0xCA8 stiffness, +0xCAC travel (front), +0xCB4..+0xCBC (rear).
+struct CCtlCarView;
+void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (above)
+extern char g_modeA[];                                          // 0x004D4FFC
+extern char g_modeB[];                                          // 0x004D5070
+extern unsigned char g_finishKind[];                            // 0x007353E8 per racer slot (2, 3: crash finishes)
+struct CImpulseBody;
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
+                              float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
+// Not decompiled (traps; reached only while the car is crashed, +0x210).
+float __stdcall Mvp_CrashStep_121560(void *cursor, int a, int b, int c);   // 0x00121560
+void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt);             // 0x00123000
+void __fastcall Mvp_GatherContacts_122D00(CVehicle *car);                  // 0x00122D00
+
+// The car's vtable as an interface with no definitions: CPlayerCar's own Slot7/Slot9 are defined (vehicle_005.cpp,
+// the C_vt_003B1138 bodies), so LTCG binds `Slot9()` straight to 0x10F670 even for a C_vt_003B1160 car, whose slot 9
+// is 0x117F90 (the pad reader). Calling through this interface keeps a real virtual call.
+struct CMvpCarSlots
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+};
+static inline float MvpSinPoly(float x)
+{
+    float x2 = x * x;
+    return (((((x2 * 1.589691e-10f - 2.505076e-08f) * x2 + 2.7557314e-06f) * x2 - 0.0001984127f) * x2
+             + 0.008333334f) * x2 - 0.16666667f) * x2 * x + x;
+}
+static inline float MvpDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_add_ps(a.v, b.v); return r; }
+static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
+{
+    CVec4 r;
+    r.x = p.x * m->row[0].x + m->row[3].x + p.y * m->row[1].x + p.z * m->row[2].x;
+    r.y = p.x * m->row[0].y + m->row[3].y + p.y * m->row[1].y + p.z * m->row[2].y;
+    r.z = p.x * m->row[0].z + m->row[3].z + p.y * m->row[1].z + p.z * m->row[2].z;
+    r.w = p.x * m->row[0].w + m->row[3].w + p.y * m->row[1].w + p.z * m->row[2].w;
+    return r;
+}
+
+// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING MVP draft, reduced; not tried for a match)
+// Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update. Left out: the
+// car-contact gather 0x1AB820(car+0x1590, [in+0x27D0]) (0xC00 bytes, not drafted) and the pad-rumble tail (the
+// 0x4AED45.. rumble tables, by wheel bumps, speed and 0x3C8414/0x41A4E8 modes).
+void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
+{
+    char *in = CarAt<char *>(car, 0x1580);
+    if (CarAt<int>(in, 0x134C) == 3)
+        CarAt<int>(car, 0x3A50) = 0;
+    if (!CarAt<char>(CarAt<char *>(car, 0x1580), 0x27D8))
+        car->Func_11BE50(arg);
+    else
+        car->Func_104A90(arg);
+    ((CMvpCarSlots *)car)->S7();
+}
+
+// FUNCTION: 0x0011be40 Mvp_PlayerCarPreStep_11BE40 (NONMATCHING MVP draft; not tried for a match)
+// Slot 4 of C_vt_003B1160 (this=ECX): the contact gather of a crashed car.
+void __fastcall Mvp_PlayerCarPreStep_11BE40(CVehicle *car)
+{
+    if (CarAt<char>(car, 0x210))
+        Mvp_GatherContacts_122D00(car);
+}
+
+// FUNCTION: 0x00123790 CastWheelRay (NONMATCHING MVP draft from the disassembly; car=ESI, four stack arguments; not tried)
+// Casts top -> bottom through the car's contact triangles (+0x200); keeps the nearest hit (index, distance along the
+// segment in metres). While the car is driven (+0x215 in 1..3) only road surfaces (ids 0..20, 0x26) count; a crashed
+// car ignores triangles facing away from its up row. Surface 0x26 sets the part state's +0x324 to 0.2.
+bool CastWheelRay(CVehicle *car, const CVec4 *top, const CVec4 *bot, int *idx, float *dist)
+{
+    char st = CarAt<char>(car, 0x215);
+    bool driven = st == 1 || st == 2 || st == 3;
+    CVec4 seg[2];
+    seg[0] = *top;
+    seg[1] = *bot;
+    *dist = 999.0f;
+    *idx = -1;
+    CContactList *cl = CarAt<CContactList *>(car, 0x200);
+    for (int i = 0; i < cl->count; i++) {
+        int id = (unsigned char)cl->ids[i];
+        bool ok = !driven || CarAt<char>(car, 0x210) || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
+        const CVec4 *tri = (const CVec4 *)&cl->tris[i];
+        bool skip = false;
+        if (CarAt<char>(car, 0x210) && MvpDot3(tri[3], car->m_matrix->row[1]) < 0.25f)
+            skip = true;
+        if (!skip && ok) {
+            float t, u, v;
+            if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < *dist) {
+                *dist = t;
+                *idx = i;
+            }
+        }
+        char *ps = CarAt<char *>(car, 0xCC4);
+        if (id == 0x26)
+            CarAt<float>(ps, 0x324) = 0.2f;
+        else if (CarAt<float>(ps, 0x324) == 0.2f)
+            CarAt<float>(ps, 0x324) = 1.2f;
+        cl = CarAt<CContactList *>(car, 0x200);
+    }
+    CVec4 d = Vec4Sub(*top, *bot);
+    *dist = *dist * sqrtf(MvpDot3(d, d));
+    return *idx >= 0;
+}
+
+// FUNCTION: 0x001239c0 CVehicle::Func_1239C0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Wheel ground contacts: keeps last frame's position/contact (+0x850/+0x860), casts each wheel from the top of its
+// travel to full droop (CastWheelRay); a hit stores the contact point, normal (the car's up row on steep triangles),
+// surface id and the compressed height +0x884, a miss hangs the wheel. Then a 30 m drop probe under the car for the
+// shadow (part state +0x490 normal, +0x49C height).
+void CVehicle::Func_1239C0()
+{
+    char *c = (char *)this;
+    int n = m_numWheels;
+    for (int w = 0; w < n; w++) {
+        *(CVec4 *)(c + 0x850 + w * 0xC0) = *(CVec4 *)(c + 0x820 + w * 0xC0);
+        *(CVec4 *)(c + 0x860 + w * 0xC0) = *(CVec4 *)(c + 0x830 + w * 0xC0);
+    }
+    CVec4 up0 = m_matrix->row[1];
+    CVec4 top[4], bot[4];
+    float topY[4], botY[4];
+    char *ps = CarAt<char *>(this, 0xCC4);
+    for (int w = 0; w < n; w++) {
+        const CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
+        top[w] = wm->row[3];
+        bot[w] = top[w];
+        float travel = w < 2 ? CarAt<float>(this, 0xCAC) : CarAt<float>(this, 0xCBC);
+        float rad = CarAt<float>(this, 0x870 + w * 0xC0);
+        float rest = CarAt<float>(this, 0x894 + w * 0xC0);
+        top[w].y = rad + rest;
+        bot[w].y = rest - travel * 0.75f - rad;
+        topY[w] = top[w].y;
+        botY[w] = bot[w].y;
+        if (ps[0x4AC + w] == 2)
+            bot[w].y += rad * 0.25f;
+    }
+    const CMatrix *m = m_matrix;
+    for (int w = 0; w < n; w++)
+        top[w] = MvpTransformFull(m, top[w]);
+    for (int w = 0; w < n; w++)
+        bot[w] = MvpTransformFull(m, bot[w]);
+    float hi = topY[n - 1] > topY[1] ? topY[n - 1] : topY[1];
+    float lo = botY[n - 1] < botY[1] ? botY[n - 1] : botY[1];
+    CVec4 dir = up0 * (0.0f - (hi - lo));
+    for (int w = 0; w < n; w++) {
+        char *W = c + 0x820 + w * 0xC0;
+        int idx;
+        float dist;
+        if (ps[0x4AC + w] != 3 && CastWheelRay(this, &top[w], &bot[w], &idx, &dist)) {
+            W[0xB3] = 1;
+            CContactList *cl = CarAt<CContactList *>(this, 0x200);
+            const CVec4 *tri = (const CVec4 *)&cl->tris[idx];
+            *(CVec4 *)(W + 0x20) = tri[3].y < 0.2f ? m_matrix->row[1] : tri[3];
+            unsigned short id = (unsigned short)cl->ids[idx];
+            int b = id & 0xFF;
+            if (b <= 0x14 || (char)b == 0x26)
+                *(unsigned short *)(W + 0xB0) = id;
+            float len = sqrtf(MvpDot3(dir, dir));
+            *(CVec4 *)(W + 0x10) = MvpAdd(top[w], dir * (dist / len));
+            *(float *)(W + 0x64) = (topY[w] - dist) + *(float *)(W + 0x50);
+        } else {
+            float r = *(float *)(W + 0x50);
+            W[0xB3] = 0;
+            W[0xB4] = 0;
+            *(CVec4 *)(W + 0x10) = Vec4Sub(*(CVec4 *)W, m_matrix->row[1] * r);
+            *(CVec4 *)(W + 0x20) = m_matrix->row[1];
+        }
+    }
+    CarAt<unsigned short>(this, 0x1160) = CarAt<unsigned short>(this, 0x8D0);
+    CVec4 seg[2];
+    seg[0] = m_matrix->row[3];
+    seg[1] = seg[0];
+    seg[1].y = seg[0].y - 30.0f;
+    CarAt<float>(ps, 0x49C) = 9999.0f;
+    float best = 1000.0f;
+    CContactList *cl = CarAt<CContactList *>(this, 0x200);
+    for (int i = 0; i < cl->count; i++) {
+        const CVec4 *tri = (const CVec4 *)&cl->tris[i];
+        float t, u, v;
+        if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < best) {
+            best = t;
+            char *p = CarAt<char *>(this, 0xCC4);
+            CarAt<float>(p, 0x49C) = t * 30.0f;
+            CarAt<float>(p, 0x490) = tri[3].x;
+            CarAt<float>(p, 0x494) = tri[3].y;
+            CarAt<float>(p, 0x498) = tri[3].z;
+            CarAt<unsigned short>(this, 0x1160) = (unsigned short)CarAt<CContactList *>(this, 0x200)->ids[i];
+        }
+        cl = CarAt<CContactList *>(this, 0x200);
+    }
+    CarAt<char>(this, 0x1352) = 1;
+}
+
+// FUNCTION: 0x00123fd0 CVehicle::Func_123FD0 (NONMATCHING MVP draft from the pseudo-C, partial; not tried for a match)
+// Suspension and wheels: per wheel, a spring/damper force along the contact normal from the compression (stiffness
+// +0xCA8/+0xCB8, damping +0xCA4/+0xCB4, travel +0xCAC/+0xCBC), penetration below a quarter of the travel pushes the
+// car out (+0x130) and becomes a contact impulse (0x106720, averaged over the hit wheels); airborne wheels droop.
+// Then each wheel's spin and its model matrix (front wheels steered by +0x1164 degrees). Left out (MVP): the
+// crashed-car blocks (+0x210 set): the hard-landing part damage (0x12C670/0x12E450/0x12E4D0..) and the 0x115C0 calls,
+// the detached-part matrix (state 2: 0x11900/0x116E0), and the 1.2x dt of the 0x4D617E flag.
+void CVehicle::Func_123FD0(float dt)
+{
+    char *c = (char *)this;
+    int pen = 0, hits = 0;
+    CVec4 sumN;
+    sumN.x = sumN.y = sumN.z = sumN.w = 0.0f;
+    CVec4 imp[4];
+    char *ps = CarAt<char *>(this, 0xCC4);
+    bool crashed = CarAt<char>(this, 0x210) != 0;
+    int n = m_numWheels;
+    if (n <= 0)
+        return;
+    for (int w = 0; w < n; w++) {
+        char *W = c + 0x820 + w * 0xC0;
+        W[0xB2] = 0;
+        W[0xB4] = 0;
+        if (ps[0x4AC + w] == 3)
+            continue;
+        float rest = *(float *)(W + 0x74);
+        float k, travel, damp;
+        if (w < 2) {
+            k = CarAt<float>(this, 0xCA8);
+            travel = CarAt<float>(this, 0xCAC);
+            damp = CarAt<float>(this, 0xCA4);
+        } else {
+            k = CarAt<float>(this, 0xCB8);
+            travel = CarAt<float>(this, 0xCBC);
+            damp = CarAt<float>(this, 0xCB4);
+        }
+        float &y0 = *(float *)(W + 0x60);
+        float &y1 = *(float *)(W + 0x64);
+        CVec4 &pos = *(CVec4 *)W;
+        CVec4 &nrm = *(CVec4 *)(W + 0x20);
+        const CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
+        if (!W[0xB3]) {
+            float maxd = travel * 0.75f;
+            y0 = rest - maxd;
+            float fr = 1.0f - travel / (rest - (rest - maxd));
+            if (fr <= 0.0f)
+                fr = 0.0f;
+            if (fr >= 1.0f)
+                fr = 1.0f;
+            float lo = travel * 0.25f;
+            y0 = y0 - fr * k * dt * dt * dt;
+            float d = rest - y0;
+            if (d < lo)
+                y0 = rest - lo;
+            else if (d > maxd)
+                y0 = rest - maxd;
+            CVec4 lp = wm->row[3];
+            lp.y = y0;
+            pos = TransformPoint(*m_matrix, lp);
+        } else {
+            bool doImp = false;
+            W[0xB2] = y1 - y0 > 0.12f;
+            float comp = rest - y1;
+            float lo = travel * 0.25f;
+            if (comp >= lo) {
+                if (crashed && comp > travel * 0.75f)
+                    comp = travel * 0.75f;
+            } else {
+                y1 = rest - lo;
+                float p = lo - comp;
+                if (CarAt<float>(this, 0xBC) > 1.0f || !crashed)
+                    doImp = true;
+                comp = lo;
+                if (p > 0.001f) {
+                    pen++;
+                    sumN = MvpAdd(sumN, nrm * p);
+                }
+            }
+            float x = comp - travel;
+            float vel = (y1 - y0) / dt;
+            y0 = y1;
+            CVec4 lp = wm->row[3];
+            lp.y = y1;
+            pos = TransformPoint(*m_matrix, lp);
+            float F = (0.0f - x * k) + vel * damp;
+            CVec4 f = nrm * F;
+            CarAt<CVec4>(this, 0xF0) = MvpAdd(CarAt<CVec4>(this, 0xF0), f);
+            CVec4 tq;
+            ((CCarEntity *)this)->TorqueAt(tq, pos, f);
+            CarAt<CVec4>(this, 0x100) = MvpAdd(CarAt<CVec4>(this, 0x100), tq);
+            W[0xB4] = 0;
+            if (doImp) {
+                CVec4 v = ((CPlayerCar *)this)->VelocityAt(&pos);
+                float j = Func_106720((CImpulseBody *)this, &nrm, &pos, &v, 0.0f, &imp[w]);
+                if (j > 0.0f) {
+                    W[0xB4] = 1;
+                    hits++;
+                }
+            }
+        }
+    }
+    if (pen > 0)
+        CarAt<CVec4>(this, 0x130) = MvpAdd(CarAt<CVec4>(this, 0x130), sumN * (1.0f / (float)pen));
+    if (hits > 0) {
+        CVec4 up = m_matrix->row[1];
+        CVec4 &force = CarAt<CVec4>(this, 0x110);
+        float d = MvpDot3(force, up);
+        force = Vec4Sub(force, up * d);
+        for (int w = 0; w < 4; w++) {
+            char *W = c + 0x820 + w * 0xC0;
+            if (W[0xB4]) {
+                imp[w] = imp[w] * (1.0f / (float)hits);
+                ((CCarEntity *)this)->ApplyForce(imp[w], *(CVec4 *)W);
+            }
+        }
+    }
+    float s = MvpSinPoly(CarAt<float>(this, 0x1164) * -0.017453292f);
+    float c2 = 1.0f - s * s;
+    float cs = sqrtf(c2 >= 0.0f ? c2 : 0.0f);
+    char st = CarAt<char>(this, 0x215);
+    bool driven = st == 1 || st == 2 || st == 3;
+    for (int w = 0; w < n; w++) {
+        float *pf = (float *)(c + 0x878 + w * 0xC0);
+        if (ps[0x4AC + w] == 3)
+            continue;
+        if (crashed || !driven) {
+            float o = pf[1];
+            pf[1] = o * 0.99f;
+            if (((char *)pf)[0x5B])
+                pf[1] = o * 0.99f * 0.8f;
+        }
+        float a = dt * pf[1] + pf[0];
+        pf[0] = a;
+        if (a > 628.31854f)
+            pf[0] = a - 628.31854f;
+        else if (a < -628.31854f)
+            pf[0] = a + 628.31854f;
+        float r = pf[0] - (float)(int)(pf[0] * 0.15915494f) * 6.2831855f;
+        if (r > 3.1415927f)
+            r -= 6.2831855f;
+        float sa = MvpSinPoly(r);
+        float q = 1.0f - sa * sa;
+        float ca = sqrtf(q >= 0.0f ? q : 0.0f);
+        if (r > 1.5707964f || r < -1.5707964f)
+            ca = -ca;
+        float sy = 0.0f, cy = 1.0f;
+        if (w < 2) {
+            sy = s;
+            cy = cs;
+        }
+        CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
+        float *e = (float *)wm;
+        e[0] = cy;
+        e[1] = 0.0f;
+        e[2] = sy;
+        e[4] = 0.0f - sy * sa;
+        e[5] = ca;
+        e[6] = cy * sa;
+        e[8] = 0.0f - sy * ca;
+        e[9] = 0.0f - sa;
+        e[10] = cy * ca;
+        e[13] = pf[2];
+        CMatrix t;
+        t.row[0].x = pf[6]; t.row[0].y = 0.0f; t.row[0].z = 0.0f; t.row[0].w = 0.0f;
+        t.row[1].x = 0.0f; t.row[1].y = pf[5]; t.row[1].z = 0.0f; t.row[1].w = 0.0f;
+        t.row[2].x = 0.0f; t.row[2].y = 0.0f; t.row[2].z = (w & 1) == 0 ? pf[5] : 0.0f - pf[5]; t.row[2].w = 0.0f;
+        t.row[3].x = 0.0f; t.row[3].y = 0.0f; t.row[3].z = 0.0f; t.row[3].w = 0.0f;
+        *wm = t * *wm;
+        CarAt<float>(ps, 0x4E8 + w * 4) = pf[1];
+    }
+}
+
+// MVP stand-in for 0x001935F0 ScoreUpdate (CB3Score::Update, progress=EAX; 0x7C7 bytes). NOT a decompilation: the
+// real function runs the racer's start countdown, lap/score progress and finish; among other things it moves the
+// racer's state +0x179C from 0 (grid) to 1 (racing) when the start time passes, and the physics step zeroes the car's
+// velocity while that state is 0 or 2 (0x11BE50). This stand-in only does that transition, at once (no countdown).
+// The progress record is embedded in the racer at +0x10D0 (CRacerRefView in this file).
+struct CRaceProgress;
+void ScoreUpdate(CRaceProgress *progress)
+{
+    char *racer = (char *)progress - 0x10D0;
+    if (CarAt<int>(racer, 0x179C) == 0)
+        CarAt<int>(racer, 0x179C) = 1;
+}
+
+// MVP stand-in for 0x0011AEF0 (this=ECX, returns int). NOT a decompilation: the real function tests the body hull
+// against every contact triangle (0x11AC30) and the other cars' hulls (+0x3A50 at car+0x1590) and pushes the car out
+// (+0x160 contact point, +0x198 contact kind); this stand-in reports no body contact.
+int CVehicle::Func_11AEF0()
+{
+    CarAt<int>(this, 0x198) = 0;
+    return 0;
+}
+
+// MVP stand-in for 0x0011D460 (car and dt on the stack, ret 8). NOT a decompilation: the real drive model (0x11D460
+// with its tail 0x11D770 and the tyre model 0x11C7C0, about 0x1900 bytes: engine/gear torque from 0x11ECF0, tyre slip,
+// aero drag, the airborne self-righting) is not drafted. With any wheel on the ground this pushes the car along its
+// forward row by the pad's accelerate (+0x1414) and brake (+0x1404), damps sideways slip and yaws by the steering
+// (+0x1408) in proportion to the forward speed.
+void __stdcall Func_11D460(CVehicle *car, float dt)
+{
+    char *c = (char *)car;
+    if (!c[0x8D3] && !c[0x993] && !c[0xA53] && !c[0xB13])
+        return;
+    const CMatrix *m = car->m_matrix;
+    float mass = CarAt<float>(c, 0x1F0);
+    CVec4 v = CarAt<CVec4>(c, 0xB0);
+    float vf = MvpDot3(v, m->row[2]);
+    float vr = MvpDot3(v, m->row[0]);
+    float thr = CarAt<float>(c, 0x1414);
+    float brk = CarAt<float>(c, 0x1404);
+    float steer = CarAt<float>(c, 0x1408);
+    float avf = vf < 0.0f ? -vf : vf;
+    float a = thr * 18.0f - vf * avf * 0.004f - vf * 0.05f;
+    if (brk > 0.05f)
+        a -= brk * (vf > 0.5f ? 25.0f : 8.0f);
+    float lat = vr * -8.0f;
+    CVec4 f = MvpAdd(m->row[2] * a, m->row[0] * lat) * mass;
+    CVec4 &acc = CarAt<CVec4>(c, 0xF0);
+    acc.x += f.x;
+    acc.y += f.y;
+    acc.z += f.z;
+    float sp = vf / 8.0f;
+    if (sp > 1.0f)
+        sp = 1.0f;
+    if (sp < -1.0f)
+        sp = -1.0f;
+    float want = steer * sp * 1.6f;
+    CVec4 up = m->row[1];
+    float cur = MvpDot3(CarAt<CVec4>(c, 0xD0), up);
+    const CVec4 *ii = (const CVec4 *)(c + 0x40);
+    CVec4 iu;
+    iu.x = MvpDot3(ii[0], up);
+    iu.y = MvpDot3(ii[1], up);
+    iu.z = MvpDot3(ii[2], up);
+    float inv = MvpDot3(iu, up);
+    if (inv > 0.0f && dt > 0.0f) {
+        CVec4 tq = up * ((want - cur) * 0.5f / (inv * dt));
+        CVec4 &ang = CarAt<CVec4>(c, 0x100);
+        ang.x += tq.x;
+        ang.y += tq.y;
+        ang.z += tq.z;
+    }
+}
+
+// FUNCTION: 0x0011be50 CPlayerCar::Func_11BE50 (NONMATCHING MVP draft from the pseudo-C/disassembly; not tried for a match)
+// The player car's physics step (dt as float bits): crashed cars run the crash step 0x121560/0x123000; otherwise
+// contacts (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the
+// normal race state, restoring the wheel positions) of drive, body contact, wheel contacts, suspension and
+// integration; wheel parts, the model, the definition copy, then the finish checks of the crash modes.
+void CPlayerCar::Func_11BE50(int arg)
+{
+    float dt = *(float *)&arg;
+    CVehicle *car = (CVehicle *)this;
+    char *racer = CarAt<char *>(this, 0x13F4);
+    if (!CarAt<char>(racer, 0x19A8))
+        return;
+    if (CarAt<char>(this, 0x210)) {
+        CarAt<float>(this, 0x1530) += dt;
+        if (CarAt<int>(this, 0x14C8) != 0) {
+            CarAt<int>(this, 0x14C8) = 0;
+            CarAt<int>(this, 0x14A4) = 1;
+            CarAt<float>(this, 0x14A0) = 0.35f;
+        }
+        Mvp_CrashStep_121560((char *)this + 0x1448, 0, 0, 0);
+        if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
+            UpdatePlayerControls((CCtlCarView *)this);
+        Mvp_CrashParts_123000(car, dt);
+        car->Func_11C720();
+        return;
+    }
+    if (CarAt<char>(this, 0x153F)) {
+        if (g_worldTime - CarAt<float>(this, 0x1538) <= 0.6f)
+            CarAt<unsigned char>(this, 0x1353) |= 0x10;
+        else
+            CarAt<char>(this, 0x153F) = 0;
+    }
+    car->Func_11BC60(0);
+    ((CMvpCarSlots *)this)->S9();
+    char *obj = CarAt<char *>(this, 0xCC0);
+    obj[0x58] = 0;
+    racer = CarAt<char *>(this, 0x13F4);
+    if (!CarAt<char>(this, 0x210) && !CarAt<char>(CarAt<char *>(this, 0xCC4), 0x101B)) {
+        if (CarAt<int>(this, 0x14C8) != 0) {
+            int rs = CarAt<int>(racer, 0x1920);
+            bool lit;
+            if (rs == 1 || (rs == 0 && CarAt<char>(racer, 0x27D8)))
+                lit = CarAt<char>(this, 0x1552) != 0;
+            else
+                lit = CarAt<float>(this, 0x1420) > 0.1f;
+            if (lit)
+                obj[0x58] |= 0x10;
+        }
+        if (CarAt<int>(this, 0x14C8) == -1)
+            obj[0x58] |= 0x80;
+        obj[0x58] |= CarAt<unsigned char>(racer, 0x18FF);
+    }
+    int rs = CarAt<int>(racer, 0x1920);
+    bool half = rs == 0;
+    if (rs == 2) {
+        void *mode = *(void **)((char *)g_session + 0x1B8);
+        if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
+            half = true;
+    }
+    CVec4 saveA[4], saveB[4];
+    int steps = 1;
+    if (half) {
+        dt *= 0.5f;
+        steps = 2;
+        for (int w = 0; w < m_numWheels; w++) {
+            saveA[w] = CarAt<CVec4>(this, 0x820 + w * 0xC0);
+            saveB[w] = CarAt<CVec4>(this, 0x830 + w * 0xC0);
+        }
+    }
+    do {
+        Func_11D460(car, dt);
+        m_212 = 0;
+        CarAt<char>(this, 0x213) = 0;
+        if (car->Func_11AEF0()) {
+            m_1524 = 3;
+            m_212 = 1;
+        } else if (m_1524 == 3) {
+            m_1524 = 0;
+        }
+        car->Func_1239C0();
+        car->Func_123FD0(dt);
+        int state = CarAt<int>(CarAt<char *>(this, 0x13F4), 0x179C);
+        if ((m_BC < 0.5f && m_1400 <= 0.1f) || state == 0 || state == 2) {
+            m_B0 = 0.0f;
+            m_B4 = 0.0f;
+            m_B8 = 0.0f;
+            m_BC = 0.0f;
+            m_impulse.x = 0.0f;
+            m_impulse.z = 0.0f;
+        }
+        car->Func_109560(dt);
+    } while (--steps);
+    if (half) {
+        for (int w = 0; w < m_numWheels; w++) {
+            CarAt<CVec4>(this, 0x850 + w * 0xC0) = saveA[w];
+            CarAt<CVec4>(this, 0x860 + w * 0xC0) = saveB[w];
+        }
+        dt *= 2.0f;
+    }
+    if (CarAt<float>(this, 0x152C) >= -0.0001f)
+        CarAt<float>(this, 0x152C) -= dt;
+    for (int p = 0; p < *(char *)(*(char **)(obj + 0x40) + 0xC); p++) {
+        if (CarAt<char>(CarAt<char *>(this, 0xCC4), 0x4B2 + p) == 2) {
+            car->Func_126D40(p);
+            Func_126520(car, p, dt);
+        }
+    }
+    Func_18DA00(CarAt<void *>(this, 0x13F4));
+    car->Func_11C720();
+    car->Func_11FFA0();
+    racer = CarAt<char *>(this, 0x13F4);
+    if (m_matrix->row[1].y < 0.5f && CarAt<char>(this, 0x215) != 3)
+        Func_10DCA0(g_64ACE8, (CSlotCar *)this, CarAt<signed char>(racer, 0x19BC), 0, 0);
+    if (!g_session)
+        return;
+    CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+    if (!mode || CarAt<char>(this, 0x215) == 3)
+        return;
+    if (!(mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5))
+        return;
+    if (!CarAt<char>(this, 0x1540)) {
+        for (int w = 0; w < m_numWheels; w++) {
+            if (CarAt<char>(this, 0x8D0 + w * 0xC0) == 0x26) {
+                CarAt<char>(this, 0x1540) = 1;
+                return;
+            }
+        }
+        return;
+    }
+    car->Func_109BB0();
+    for (int w = 0; w < m_numWheels; w++)
+        if (CarAt<char>(this, 0x8D3 + w * 0xC0))
+            return;
+    mode->V40();
+    int slot = CarAt<signed char>(CarAt<char *>(this, 0x13F4), 0x19BC);
+    ((CSlotCar *)this)->Func_10DD20(0, slot, g_64ACE8, 0);
+    if (g_finishKind[slot] == 2) {
+        ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);
+        ((CSlotCar *)this)->Func_125100(8, 0.9f, (char *)m_matrix + 0x10);
+    } else if (g_finishKind[slot] == 3) {
+        ((CSlotCar *)this)->Func_125100(0x10, 0.65f, (char *)m_matrix + 0x10);
+        ((CSlotCar *)this)->Func_125100(4, 0.9f, (char *)m_matrix + 0x10);
+    }
+}
+#endif // B3_MVP

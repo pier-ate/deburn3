@@ -349,7 +349,12 @@ def unescape(p):
 # arrows = d-pad, Backspace = BACK.
 KEYS = {"ret": (0x0D, 0x1C), "start": (0x0D, 0x1C), "a": (0x41, 0x1E), "b": (0x42, 0x30), "x": (0x58, 0x2D),
         "y": (0x59, 0x15), "up": (0x26, 0x48), "down": (0x28, 0x50), "left": (0x25, 0x4B),
-        "right": (0x27, 0x4D), "back": (0x08, 0x0E)}
+        "right": (0x27, 0x4D), "back": (0x08, 0x0E),
+        # xemu's default keyboard map also has the triggers (W = left, O = right) and the left stick (E/S/D/F =
+        # up/left/down/right). B3 accelerates on the RIGHT TRIGGER (CPad::Accelerate 0x20DB0 = value[23]) and
+        # brakes on the left one; A does not drive the car (mvploop19p).
+        "rt": (0x4F, 0x18), "lt": (0x57, 0x11), "sup": (0x45, 0x12), "sleft": (0x53, 0x1F),
+        "sdown": (0x44, 0x20), "sright": (0x46, 0x21)}
 
 
 def xemu_windows(pid):
@@ -650,7 +655,9 @@ def main(argv=None):
                     help="T:KEY[*HOLD][,...] - press a pad button at T seconds (held HOLD s, default 0.15) (KEY: start a b x y up down left right "
                          "back); binds the keyboard to port 1")
     ap.add_argument("--dump", action="append", default=[],
-                    help="at a fault, dump memory: <0xVA|map-symbol>[:dwords] (repeatable)")
+                    help="at a fault/break, dump memory: [*]<0xVA|map-symbol[+0xN]|reg[+0xN]>[@0xM][:dwords] "
+                         "(* = read the dword there as the address; @0xM = then add M, e.g. *esp+0x4@0xb0:4 = "
+                         "field +0xB0 of the object passed at [esp+4]; repeatable)")
     ap.add_argument("--keys-file", default=None,
                     help="replay a recorded macro (.keys: T:key / @ANCHOR[:N] / +T:key*HOLD tokens, # comments); "
                          "each step waits for its anchor, see --macro-timeout")
@@ -1113,6 +1120,9 @@ def main(argv=None):
                         da, dn = spec.split(":") if ":" in spec else (spec, "16")
                         deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
                         da = da.lstrip("*")
+                        post = 0                        # *esp+0x4@0xb0: deref, then add 0xb0 (a field of the object)
+                        if "@" in da:
+                            da, post = da.split("@")[0], int(da.split("@")[1], 16)
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
@@ -1125,6 +1135,7 @@ def main(argv=None):
                             da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
                             if deref:
                                 da = g.dword(da)
+                        da += post
                         vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
                         report(f"    dump {spec} @{da:#x}: " + " ".join(
                             f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)
@@ -1190,6 +1201,9 @@ def main(argv=None):
                         da, dn = spec.split(":") if ":" in spec else (spec, "16")
                         deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
                         da = da.lstrip("*")
+                        post = 0                        # *esp+0x4@0xb0: deref, then add 0xb0 (a field of the object)
+                        if "@" in da:
+                            da, post = da.split("@")[0], int(da.split("@")[1], 16)
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
@@ -1202,6 +1216,7 @@ def main(argv=None):
                             da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
                             if deref:
                                 da = g.dword(da)
+                        da += post
                         vals = [g.dword(da + 4 * i) for i in range(int(dn, 0))]
                         report(f"    dump {spec} @{da:#x}: " + " ".join(
                             f"{v:08x}" if v is not None else "????????" for v in vals), shot=False)

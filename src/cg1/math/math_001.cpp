@@ -1286,3 +1286,51 @@ int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
         return 1;
     return 0;
 }
+
+#ifdef B3_MVP
+// FUNCTION: 0x001b2940 (NONMATCHING MVP draft from the disassembly (round 19); not tried for a match)
+// Walks the leaf's index records (m_dimB records of m_dimA bytes): each is a triangle (i0 i1 i2) and, unless i3 is
+// 0xFF, a second one (i2' = previous i2 -> i0, i1, i3). Every triangle that touches the sphere is reported to cb
+// with its normal and index record.
+int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
+{
+    const unsigned char *rec = mesh->m_indices;
+    const unsigned char *end = rec + mesh->m_dimB * mesh->m_dimA;
+    int any = 0;
+    bool second = false;
+    CVec4 v0, v1, v2;
+    while (rec < end) {
+        if (!second) {
+            v0 = DequantVertex(rec[0], mesh);
+            v1 = DequantVertex(rec[1], mesh);
+            v2 = DequantVertex(rec[2], mesh);
+        } else {
+            v0 = v2;
+            v2 = DequantVertex(rec[3], mesh);
+        }
+        CVec4 n;
+        if (TriangleBoxTest(&v1, &v2, (const CAabb *)sphere, &v0, &n)) {
+            // The game keeps v0 v1 v2 inside the hit record's a/b/c (frame +0x50/+0x60/+0x70 = hit +0x20/+0x30/+0x40);
+            // the contact callback (AddContactTri 0x10A8E0) copies the triangle from there.
+            SMeshHit hit;
+            hit.a = v0;
+            hit.b = v1;
+            hit.c = v2;
+            hit.normal = n;
+            hit.indices = rec;
+            hit.triIndex = 0;
+            hit.verts = mesh->m_verts;
+            if (!cb(&hit, user))
+                return 0;
+            any = 1;
+        }
+        if (rec[3] == 0xFF || second) {
+            rec += mesh->m_dimA;
+            second = false;
+        } else {
+            second = true;
+        }
+    }
+    return any;
+}
+#endif // B3_MVP
