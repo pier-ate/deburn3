@@ -19,8 +19,7 @@ import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-TRAILER = ("\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n"
-           "Claude-Session: https://claude.ai/code/session_01Y5qbuMyFfzSe4fPpYab53o")
+TRAILER = ""   # the user wants no co-author or session trailers on commits
 
 
 def run(*a, **kw):
