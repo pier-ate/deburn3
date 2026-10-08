@@ -12,6 +12,12 @@
 #include "hud/strikeout.h"
 #include "hud/countdownwidget.h"
 #include "hud/awardswidget.h"
+#include "hud/barwidget.h"
+#include "hud/speedwidget.h"
+#include "hud/positionwidget.h"
+#include "hud/lapwidget.h"
+#include "hud/timewidget.h"
+#include "render/boostwidget.h"
 #include "render/graphicsmgr.h"
 #include "cg1/fenode.h"
 #include "core/conv.h"
@@ -29,6 +35,24 @@ extern CCrashBreakerWidget g_crashBreakers[2];  // 0x003FDF10, 0x003FEF88
 extern CCountdownWidget g_countdownWidget;      // 0x003FDF70
 extern CStrikeWidget    g_strikeWidgets[2];     // 0x003FE268, 0x003FEFE8
 extern char             g_strikeArgs[2][0x20];  // 0x003FDC00, 0x003FED50 (widgets of vtable 0x3AB380, passed as Init's `arg`)
+// The widgets CHud::PrepareNormalComponents sets up (one per local player where listed twice).
+extern CBarWidget       g_barWidget0;           // 0x003FDC00
+extern CBarWidget       g_barWidget1;           // 0x003FED50
+extern CSpeedWidget     g_speedWidget0;         // 0x003FDD48
+extern CSpeedWidget     g_speedWidget1;         // 0x003FEE98
+extern CPositionWidget  g_positionWidget0;      // 0x003FD4A0
+extern CPositionWidget  g_positionWidget1;      // 0x003FE5F0
+extern CBoostBarWidget  g_boostWidget0;         // 0x003FD550
+extern CBoostBarWidget  g_boostWidget1;         // 0x003FE6A0
+extern CLapWidget       g_lapWidget0;           // 0x003FD4F8
+extern CLapWidget       g_lapWidget1;           // 0x003FE648
+extern CAwardsWidget    g_awardsWidget0;        // 0x003FDE70
+extern CAwardsWidget    g_awardsWidget1;        // 0x003FEEE8
+extern CBlankWidget     g_blankWidget;          // 0x003FE460
+extern CTimeWidget      g_timeWidget;           // 0x003FDD98
+// 0x003FE250: three fields cleared / set by layout 9 (a byte, then dwords at +4 and +8).
+struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
+extern SHud3FE250       g_hud3FE250;            // 0x003FE250
 extern float            g_hudViewWidth;         // 0x0054FA88
 extern float            g_hudViewHeight;        // 0x0054F8F0
 
@@ -49,6 +73,102 @@ void __stdcall HudInitModeWidgets(CHud *hud)
         } else {
             g_timerWidget.Init(0, 7, 1, false);
         }
+    }
+}
+
+// FUNCTION: 0x00052d50
+// Sets up the components every HUD layout shows (score bar, boost bar, speedometer, position, lap
+// counter, time, awards, timer), chosen by the game mode's layout id (m_174, 1..15).
+void CHud::PrepareNormalComponents()
+{
+    switch (m_174) {
+    case 3:
+        g_blankWidget.Init(5, 1, 0);
+        // fall through
+    case 1:
+        g_barWidget0.Prepare(0, 1, 0, 0xEF);
+        g_speedWidget0.Init(0, 5, 1);
+        g_positionWidget0.Init(0, 1, 1, false, false, false);
+        g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
+        if (!g_raceState.pointToPoint)
+            g_lapWidget0.Init(0, 7, 1, false);
+        break;
+    case 6:
+        g_barWidget0.Prepare(0, 1, 0, 0xEF);
+        g_speedWidget0.Init(0, 5, 1);
+        g_positionWidget0.Init(0, 1, 1, true, false, false);
+        g_lapWidget0.Init(0, 7, 1, false);
+        g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
+        break;
+    case 7:
+        g_barWidget0.Prepare(0, 1, 0, 1);
+        g_speedWidget0.Init(0, 5, 1);
+        g_awardsWidget0.Init(0, 1, 1, false);
+        g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
+        if (g_race.Is370())
+            g_timerWidget.Init(0, 7, 1, false);
+        break;
+    case 9:
+        g_barWidget0.Prepare(0, 1, 0, 0);
+        g_hud3FE250.m_00 = 0;
+        g_hud3FE250.m_04 = 1;
+        g_hud3FE250.m_08 = 1;
+        g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        g_blankWidget.Init(5, 1, 0);
+        break;
+    case 4:
+    case 5:
+        g_boostWidget0.Init(3, 1, 0, true, false, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        g_timeWidget.Init(0, 1, 1, true, g_race.Is370());
+        if (m_174 == 4) {
+            g_barWidget0.Prepare(0, 1, 0, 0xEF);
+            g_lapWidget0.Init(0, 7, 1, false);
+        } else {
+            g_barWidget0.Prepare(0, 1, 0, 0xEF);
+        }
+        break;
+    case 11:
+    case 13:
+    case 15:
+        g_blankWidget.Init(5, 1, 0);
+        // fall through
+    case 10:
+    case 12:
+        g_boostWidget0.Init(3, 1, 0, false, false, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        break;
+    case 14:
+        g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
+        g_speedWidget1.Init(1, 5, 1);
+        break;
+    case 2:
+        g_barWidget0.Prepare(0, 1, 0, 0x1E);
+        g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        g_positionWidget0.Init(0, 1, 1, false, false, true);
+        if (!g_raceState.pointToPoint)
+            g_lapWidget0.Init(0, 7, 1, true);
+        g_barWidget1.Prepare(0, 1, 1, 0x1E);
+        g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
+        g_speedWidget1.Init(1, 5, 1);
+        g_positionWidget1.Init(1, 1, 1, false, false, true);
+        if (!g_raceState.pointToPoint)
+            g_lapWidget1.Init(1, 7, 1, true);
+        break;
+    case 8:
+        g_barWidget0.Prepare(0, 1, 0, 0x10);
+        g_boostWidget0.Init(3, 1, 0, false, true, &g_letterbox);
+        g_speedWidget0.Init(0, 5, 1);
+        g_awardsWidget0.Init(0, 1, 1, false);
+        g_barWidget1.Prepare(0, 1, 1, 0x10);
+        g_boostWidget1.Init(3, 1, 1, false, true, &g_letterbox);
+        g_speedWidget1.Init(1, 5, 1);
+        g_awardsWidget1.Init(1, 1, 1, false);
+        break;
     }
 }
 

@@ -12,6 +12,13 @@
 #include "hud/hud3ab32cwidget.h"
 #include "hud/strikeout.h"
 #include "hud/countdownwidget.h"
+#include "hud/barwidget.h"
+#include "hud/speedwidget.h"
+#include "hud/positionwidget.h"
+#include "hud/lapwidget.h"
+#include "hud/timewidget.h"
+#include "hud/awardswidget.h"
+#include "render/boostwidget.h"
 #include "core/conv.h"
 #include "common/pin.h"
 
@@ -224,9 +231,129 @@ bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
 }
 void CCountdownWidget::Update(float dt) { g_sink[6] = (int)dt + 12; }
 
-// 0x52D50 CHud::PrepareNormalComponents: this=EDI, caller-pops.
-void CHud::PrepareNormalComponents()
+// ---- widget Inits called by 0x52D50 CHud::PrepareNormalComponents (conventions read off the original)
+// 0x56DB0: this=ESI, flags=EAX, anchor=ECX, mask=EDX, player on the stack (ret 4).
+bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
 {
-    g_sink[7] = (int)this;
+    CONV_STACK(player);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = mask;
     g_clobber();
+    m_20 = player;
+    m_24 = (int)this;
+    return true;
+}
+void CBarWidget::Update(float dt) { g_sink[6] = (int)dt + 20; }
+// 0x59850: this=EBX, flags=EAX, anchor=ECX, player on the stack (ret 4).
+bool CSpeedWidget::Init(int player, int anchor, int flags)
+{
+    CONV_STACK(player);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    int a = g_sink[1], b = g_sink[2];
+    g_clobber();
+    m_text[0] = (wchar_t)(a + b + player);
+    m_text[1] = (wchar_t)(a + b);
+    m_text[2] = (wchar_t)(a - b);
+    return true;
+}
+void CSpeedWidget::Update(float dt) { g_sink[6] = (int)dt + 13; }
+// 0x53ED0: this=EBX, flags=EAX, anchor=ECX, four ints on the stack (ret 0x10).
+bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact)
+{
+    CONV_STACK(player);
+    CONV_STACK(flashLead);
+    CONV_STACK(useSlot);
+    CONV_STACK(compact);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    int a = g_sink[1], b = g_sink[2];
+    g_clobber();
+    m_shownPos = a + b + player;
+    m_shownCount = a + b + flashLead;
+    m_pulse = (float)(a - b + useSlot + compact);
+    return true;
+}
+void CPositionWidget::Update(float dt) { g_sink[6] = (int)dt + 14; }
+// 0x4BFC0: this=EBX, flags=EAX, anchor=ECX, four values on the stack (ret 0x10).
+bool CBoostBarWidget::Init(int anchor, int flags, int player, bool glow, bool b2, CHudWidget *partner)
+{
+    CONV_STACK(player);
+    CONV_STACK(glow);
+    CONV_STACK(b2);
+    CONV_STACK(partner);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    int a = g_sink[1], b = g_sink[2];
+    g_clobber();
+    g_sink[3] = a + b + player;
+    g_sink[2] = a - b + glow + b2;
+    g_sink[1] = a * b;
+    m_baseY = (float)(a + b);
+    m_partner = partner;
+    return true;
+}
+void CBoostBarWidget::Update(float dt) { g_sink[6] = (int)dt + 15; }
+void CBoostBarWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink[6] = (int)t + 16; }
+// 0x51650: this on the stack, flags=EAX, anchor=ECX, player=EDX, compact on the stack (ret 8).
+bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(compact);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_compact = compact;
+    return true;
+}
+void CLapWidget::Update(float dt) { g_sink[6] = (int)dt + 17; }
+// 0x51C70: this=ESI, flags=EAX, anchor=ECX, player=EDX, two bools on the stack (ret 8).
+bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
+{
+    CONV_STACK(hasBar);
+    CONV_STACK(b);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_cc = hasBar;
+    m_cd = b;
+    return true;
+}
+void CTimeWidget::Update(float dt) { g_sink[6] = (int)dt + 18; }
+// 0x59D20: this=ESI, flags=EAX, anchor=ECX, player=EDX, alt on the stack (ret 4).
+bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
+{
+    CONV_STACK(alt);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_sink[4] = player;
+    ALIGNED_FRAME();
+    g_clobber();
+    m_alt = alt;
+    m_icons = false;
+    return true;
+}
+void CAwardsWidget::Update(float dt) { g_sink[6] = (int)dt + 19; }
+// 0x5A390: this=ESI, flags=EAX, anchor=ECX, player on the stack (ret 4).
+bool CBlankWidget::Init(int anchor, int flags, int player)
+{
+    CONV_STACK(player);
+    g_sink[6] = flags;
+    g_sink[5] = anchor;
+    g_clobber();
+    m_50 = player;
+    m_54 = (int)this;
+    return true;
+}
+// 0x17370 CRaceObj::Is370 (this=ECX, leaf).
+bool CRaceObj::Is370()
+{
+    if (current && current->owner == reinterpret_cast<CTask *>(&series))
+        return true;
+    return false;
 }

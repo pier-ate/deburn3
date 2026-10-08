@@ -30,3 +30,68 @@ void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *siz
     g_sink521 = (int)pos + (int)pivot + (int)size + (int)colour + (int)texture + (int)uv0 + (int)uv1 + flags;
     g_fp521();
 }
+
+// ---- stand-ins for CTimeWidget::Init (0x51C70)
+#include "common/conv.h"
+
+float g_hudGridRight, g_hudGridLeft;
+CVec4 g_hudBarColour;
+int g_strikePipLayers[17];
+void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
+
+static volatile float g_initF008;
+static volatile int g_initI008;
+// 0x4E100 CHudWidget::Init: this on the stack, player=EAX, nPools=ECX, 4 ints on the stack (ret 0x14).
+bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(nSprites);
+    CONV_STACK(nTexts);
+    CONV_STACK(anchor);
+    CONV_STACK(flags);
+    g_initI008 <<= nPools;
+    m_flags = flags;
+    m_anchor = anchor;
+    m_nPools = nPools;
+    m_player = player;
+    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    g_initF008 = 1.0f;
+    return true;
+}
+int g_hudMaxPools, g_hudMaxSprites, g_hudMaxTexts;
+static inline int Max008(int a, int b) { return a > b ? a : b; }
+void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
+{
+    char *v = (char *)&owner->players[player];
+    m_poolId = *(short *)(v + 0x58);
+    *(int *)(v + 0x58) += nPools;
+    *(int *)(v + 0x5C) += nSprites;
+    *(int *)(v + 0x60) += nTexts;
+    m_next = *(CHudWidget **)(v + 0x68);
+    *(CHudWidget **)(v + 0x68) = this;
+    g_hudMaxTexts = Max008(*(int *)(v + 0x60), g_hudMaxTexts);
+    g_hudMaxSprites = Max008(*(int *)(v + 0x5C), g_hudMaxSprites);
+    g_hudMaxPools = Max008(*(int *)(v + 0x58), g_hudMaxPools);
+}
+
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, pool=EAX, parent on the stack (ret 4).
+struct CPoolNode008 { CPoolNode008 *next, *prev; CHudSprite spr; };
+struct CPoolHeader008 { char pad[0x10]; CPoolNode008 *freeList; };
+struct CPoolRec008 { int id; CPoolHeader008 *hdr; CPoolNode008 *used; int pad; };
+CFeSpriteDef *CFeTexDict::Alloc(int pool, int parentId)
+{
+    CHudSprite *parent = (CHudSprite *)parentId;
+    CPoolRec008 *rec = &((CPoolRec008 *)((CHudView *)this)->pools)[pool];
+    CPoolNode008 *n = rec->hdr->freeList;
+    if (n) {
+        rec->hdr->freeList = n->next;
+        if (n->next)
+            n->next->prev = 0;
+        n->next = rec->used;
+        if (rec->used)
+            rec->used->prev = n;
+        rec->used = n;
+    }
+    n->spr.parent = parent;
+    return (CFeSpriteDef *)&n->spr;
+}

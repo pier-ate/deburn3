@@ -18,15 +18,22 @@ class CTimeWidget : public CHudWidget
 {
 public:
     virtual void Update(float dt);                  // 0x00051FE0 (ret 4, dt unused)
-    // 0x00051C70 (this=ESI, regs EAX/ECX/EDX, two stack args, ret 8; not decompiled): called from CHud::PrepareNormalComponents
-    bool Init(int player, int anchor, bool a, int flags, bool b);
+    // 0x00051C70 (this=ESI, flags=EAX, anchor=ECX, player=EDX, hasBar/b on the stack, ret 8): called from CHud::PrepareNormalComponents
+    bool Init(int player, int anchor, int flags, bool hasBar, bool b);
 
-    char         m_pad20[0x34 - 0x20];
+    CHudSprite  *m_20;                  // +0x20
+    CHudSprite  *m_24;                  // +0x24
+    CHudSprite  *m_28;                  // +0x28 (hasBar only)
+    CHudSprite  *m_2c;                  // +0x2C
+    CHudSprite  *m_30;                  // +0x30 the bar
     CTimeRacer  *m_racer;               // +0x34
     float        m_shown;               // +0x38 the time currently shown
-    char         m_pad3c[0xCC - 0x3C];
-    bool         m_cc;                  // +0xCC
-    char         m_padcd[0xD4 - 0xCD];
+    char         m_pad3c[0xC0 - 0x3C];
+    int          m_icons[3];            // +0xC0
+    bool         m_cc;                  // +0xCC hasBar
+    bool         m_cd;                  // +0xCD
+    char         m_padce[0xD0 - 0xCE];
+    float        m_d0;                  // +0xD0 running y of the bars
     int          m_d4;                  // +0xD4
 };
 

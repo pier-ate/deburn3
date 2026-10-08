@@ -10,6 +10,13 @@
 #include "hud/hud3ab32cwidget.h"
 #include "hud/strikeout.h"
 #include "hud/countdownwidget.h"
+#include "hud/barwidget.h"
+#include "hud/speedwidget.h"
+#include "hud/positionwidget.h"
+#include "hud/lapwidget.h"
+#include "hud/timewidget.h"
+#include "hud/awardswidget.h"
+#include "render/boostwidget.h"
 #include "common/align.h"
 
 // Stand-ins for globals owned by other TUs.
@@ -45,6 +52,16 @@ CCrashBreakerWidget g_crashBreakers[2]; // 0x003FDF10, 0x003FEF88
 CCountdownWidget g_countdownWidget;     // 0x003FDF70
 CStrikeWidget    g_strikeWidgets[2];    // 0x003FE268, 0x003FEFE8
 char             g_strikeArgs[2][0x20]; // 0x003FDC00, 0x003FED50
+CBarWidget       g_barWidget0, g_barWidget1;        // 0x003FDC00, 0x003FED50
+CSpeedWidget     g_speedWidget0, g_speedWidget1;    // 0x003FDD48, 0x003FEE98
+CPositionWidget  g_positionWidget0, g_positionWidget1;  // 0x003FD4A0, 0x003FE5F0
+CBoostBarWidget  g_boostWidget0, g_boostWidget1;    // 0x003FD550, 0x003FE6A0
+CLapWidget       g_lapWidget0, g_lapWidget1;        // 0x003FD4F8, 0x003FE648
+CAwardsWidget    g_awardsWidget0, g_awardsWidget1;  // 0x003FDE70, 0x003FEEE8
+CBlankWidget     g_blankWidget;                     // 0x003FE460
+CTimeWidget      g_timeWidget;                      // 0x003FDD98
+struct SHud3FE250 { char m_00; char pad01[3]; int m_04; int m_08; };
+SHud3FE250       g_hud3FE250;                       // 0x003FE250
 float            g_hudViewWidth, g_hudViewHeight;   // 0x0054FA88, 0x0054F8F0
 bool             g_hudWideBar;                      // 0x004D617F
 bool *volatile   g_escapeWideBar = &g_hudWideBar;
@@ -82,6 +99,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 8: CallLayoutA(); break;   // 0x52C6B
     case 9: CallLayoutB(); break;   // 0x52C72
     case 10: g_hud.SetViews(g_numPlayers); break;   // 0x20A8A
+    case 11: g_hud.PrepareNormalComponents(); break;   // 0x52B33 (CHud::Setup)
     }
     g_widgets[i & 3]->Update(g_dt);
 }

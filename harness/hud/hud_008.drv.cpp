@@ -92,6 +92,7 @@ PIN_FUNC(InitSpriteView);
 struct SRaceTimeView;
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w);
 CTimeWidget g_timeWidget;
+volatile bool g_timeFlag;
 
 extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
 {
@@ -99,4 +100,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, UTF16 *dst)
     g_timeWidget.Update(t);
     UpdateRaceTimeView((SRaceTimeView *)&g_timeWidget);      // 0x521F0 from 0x520D0
     g_hudObj.Construct();               // 0x526C0 from 0x1AA0E0             // 0x51FE0 is only reached through the vtable
+    g_timeWidget.Init(0, 1, 1, true, g_timeFlag);    // 0x52FD6 from CHud::PrepareNormalComponents
 }
