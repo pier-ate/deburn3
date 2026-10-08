@@ -84,7 +84,7 @@ int  TagFieldGetDate(const char *field, int *year, int *month, int *day, int *ho
 }
 
 // Locale names by language (0x3A78F0).
-extern const char *const g_buddyLocales[];
+extern const char *const g_buddyLocales[];   // 0x003A78F0
 
 void BuddyNullCallback();                                       // 0x20CD0 (shared empty function)
 // 0x1BE780 (online_008): the roster sort (a BuddySortT, installed by CBuddyClient::Create).

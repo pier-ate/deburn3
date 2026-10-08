@@ -87,6 +87,32 @@ void CGearbox::Select(float a, float b, float x, volatile float y)
     m_result = v;
 }
 
+#ifdef B3_MVP
+// MVP only (mvploop16): SelectGear is Select 0x121B50 under a second name whose callers also use the gear
+// index it stopped at (EAX). Same body, returning i. MERGE ITEM: one declaration returning int.
+int CGearbox::SelectGear(float a, float b, float x, volatile float y)
+{
+    float limit = m_limit * 0.10471976f;
+    float k = x / y;
+    int i = 1;
+    float v;
+    if (m_count > 1) {
+        const float *p = &m_ratio[0];
+        do {
+            v = *p * m_final * k;
+            if (!(limit < v))
+                break;
+            i++;
+            p++;
+        } while (i < m_count);
+    } else {
+        v = y;
+    }
+    m_result = v;
+    return i;
+}
+#endif
+
 // FUNCTION: 0x00120ec0
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 {

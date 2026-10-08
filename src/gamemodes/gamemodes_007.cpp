@@ -1465,6 +1465,129 @@ void C_vt_003A9D50::V02()
     Func_26D30();
 }
 
+#ifdef B3_MVP   // MVP draft: no harness driver yet
+// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16))
+// Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
+// sibling of C_vt_003A99A8::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
+// mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
+// the loading overlay ends), the race clock restarts and racer timers are armed; afterwards state 2 once
+// g_worldTime passes racer 0's start time. State 2 (racing): music mode 5; when every local racer is out
+// (racer+0x134C == 3) state 3 and back to the front end, else a pad A press picks the local player.
+void C_vt_003A9D50::Func_26D30()
+{
+    CModeSlots *self = (CModeSlots *)this;
+    self->Func_27700();
+    switch (self->m_40) {
+    case 2: {
+        bool rest = true;
+        bool stop = true;
+        g_sfxMixFlagsB |= 4;
+        g_musicPlayer.m_fade = g_sfxScaleD;
+        bool restarted = false;
+        g_musicFlag_40FBAE = true;
+        int old = g_musicPlayer.m_mode;
+        if (old != 5) {
+            g_musicPlayer.m_mode = 5;
+            int state = g_musicPlayer.m_state;
+            switch (old) {      // byte-free jump table 0x27154: old 4 -> 0x26DB0, 1/2/3/5 -> 0x26DB9
+            case 4:
+                if (state != 13) {
+                    rest = false;
+                    stop = false;
+                }
+                // fall through
+            case 1:
+            case 2:
+            case 3:
+            case 5:
+                if (state != 1) {
+                    if (stop) {
+                        g_musicPlayer.Func_155330();
+                        if (g_musicPlayer.m_mode == 3)
+                            goto stopped26;
+                    }
+                    if (rest) {
+                        if (g_musicPlayer.IsIdle() || !g_musicPlayer.IsReady()) {
+                            g_musicPlayer.Restart();
+                            restarted = true;
+                        }
+                        if (g_musicPlayer.m_d0)
+                            g_musicPlayer.m_state = 11;
+                        else {
+                            g_musicPlayer.Func_153230();
+                            g_musicPlayer.m_state = 0;
+                        }
+                    }
+                stopped26:
+                    if (g_musicPlayer.m_mode == 4) {
+                        g_musicPlayer.Func_1552E0();
+                        if (!restarted && (!g_musicPlayer.m_538 || g_musicPlayer.m_566 || !g_musicPlayer.IsReady()))
+                            g_musicPlayer.Restart();
+                        g_musicPlayer.m_state = 0;
+                    }
+                }
+                break;
+            }
+        }
+        self->m_48 = -1.0f;
+        if (!self->CanRestart())
+            ArmRacerTimers();
+        bool allOut = true;
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            CRacer *r = &g_raceState.racerPool[i];
+            if (RawField<int>(r, 0x134C) == 3) {
+                g_playerFlows[i].Notify(0x12, 0);
+                RawField<char>(r, 0x27D9) = 1;
+            } else {
+                allOut = false;
+            }
+        }
+        if (allOut) {
+            self->m_40 = 3;
+            if (!g_752D33) {
+                g_race.current->owner->Slot7();
+                Func_61FC0(g_463C78);
+                ChangeState(&g_menuFlow, 0x94413EA3518C496Cui64, 0);
+            }
+        } else if (g_race.feLocalPlayer == -1 && !g_752D33) {
+            for (char p = 0; p < 2; p++) {
+                if ((&g_raceViewReset)[p * 0x24]) {
+                    if (g_race.input.ButtonAPressed(p, true))
+                        RawField<int>(&g_race, 0x2E1E0) = p;
+                }
+            }
+        }
+        break;
+    }
+    case 1:
+        g_musicPlayer.SetModeOol(4);
+        {
+            bool armed = self->m_05;
+            self->m_48 = -1.0f;
+            if (armed) {
+                g_menuFlow.SetState(0x94413E497BA7576Bui64, 0);
+                g_752D30 = true;
+                if (g_entityClockFlag) {
+                    g_raceClock.Update();
+                    g_entityClockFlag = false;
+                }
+                self->m_05 = false;
+                if (self->CanRestart()) {
+                    self->OnQuit();
+                    ArmRacerTimers();
+                }
+            } else if (self->CanRestart()) {
+                if (g_worldTime > RawField<float>(&g_raceState.racerPool[0], 0x1350))
+                    self->m_40 = 2;
+            }
+        }
+        break;
+    }
+    for (int i = 0; i < g_raceState.numRacers; i++)
+        ScoreUpdate(&g_raceState.racers[i]->progress);
+}
+#endif // B3_MVP
+
 extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250, 500, 1000, ...)
 
 #pragma inline_depth(0)

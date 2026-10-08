@@ -9,7 +9,7 @@ extern int g_netTick;                                   // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
 extern char g_lobbyAddrText[];                          // 0x0057C0F8
 extern unsigned g_lobbyAddr;                            // 0x005733DC
-extern unsigned g_netClock32;
+extern unsigned g_netClock32;                           // 0x004D6B2C (read at 0xFD41B)
 extern char g_lobbyScreen[];                            // 0x004D4008
 extern char *g_activeScreen;                            // 0x004D5370
 

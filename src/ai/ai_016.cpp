@@ -51,7 +51,7 @@ struct SRoadPtPair { unsigned short m_a, m_b; };
 
 // Disabled (not defined) until the convention is solved: defining it replaces the harness stand-in and regresses
 // the matched callers 0x1746F0 and 0x1754B0 (their harness case keeps the stand-in in harness/ai/ai_016.drv.cpp).
-#ifdef B3_ROADSEG_POINT
+#if defined(B3_ROADSEG_POINT) || defined(B3_MVP)   // MVP: the body is needed (CAIPlanner::UpdateTarget draft)
 // FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING body untested against the right convention: game has node=EAX with this and out on the stack (ret 8, and esp,-16 frame), ours gets this=EAX and node on the stack, or everything on the stack (ret 0xc) with CONV_STACK_THIS/CONV_STACK; the old stand-in got node=EAX by storing it first; tried: CONV_STACK_THIS, +CONV_STACK(out), early int copy of node, natural)
 // out = (sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
@@ -873,6 +873,99 @@ int CB3AIDriver::CalcDifficultyIndex()
     }
     return 0;
 }
+
+#ifdef B3_MVP   // MVP draft: no harness driver yet
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16), segment re-sync simplified)
+// CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
+// position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
+// passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
+// target offset (+0x280), distance (+0x1E0), brake distance, spline vectors and behaviour.
+// MVP SIMPLIFICATIONS (draft these for real later):
+// - UpdateCurrentSegment 0x176290 (ret 4, ~0x700 bytes; lane side-by-side checks, the nearest-segment search
+//   0x173CB0 when the driver has no segment, the end-of-loop wrap) is reduced to "no node yet: take the
+//   driver's segment; no segment at all: skip the update".
+// - The original's re-sync when the driver's segment differs (LanesAreSideBySide 0x178310 + a walk along both
+//   links of the track with ClearAhead 0x173C60 / RoadRangeClear 0x173C40) is reduced to "adopt the driver's
+//   segment and node", which is what every arm ends in except the ones that pick a neighbouring segment.
+void CAIPlanner::UpdateTarget()
+{
+    char *self = (char *)this;
+    const char *drv = (const char *)m_driver;
+    CRoadSeg *&seg = *(CRoadSeg **)(self + 0x1D4);
+    unsigned short &node = *(unsigned short *)(self + 0x1D8);
+    bool force = false;
+    if (m_296) {
+        m_296 = false;
+        force = true;
+    }
+    CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
+    unsigned short dnode = *(const unsigned short *)(drv + 0x18C8);
+    if (node == 0xFFFF) {                       // UpdateCurrentSegment, first arm
+        if (!dseg)
+            return;
+        seg = dseg;
+        node = dnode;
+    }
+    if (!seg)
+        return;
+    if (dseg && seg != dseg) {
+        seg = dseg;
+        node = dnode;
+        self[0x290] = drv[0x18CA];
+        ResetLanes();
+        force = true;
+    }
+    const char *car = *(const char *const *)(drv + 0x2440);
+    const CVec4 *carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
+    CVec4 d;
+    d.v = _mm_sub_ps(m_200.v, carPos->v);
+    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    if (g_aiTuning.m_distUpdateTargetPos > len)
+        force = true;
+    CRoadSeg *s = seg;
+    unsigned short n = node;
+    CVec4 dir;
+    s->Point(n, &dir);
+    dir.y = 0.0f;
+    dir.Normalise();
+    float dot = dir.x * d.x + dir.y * d.y + dir.z * d.z;
+    float k = g_aiTuning.m_perpDistUpdateTargetPos;
+    bool step = (k > dot && dot > -k) ? true : force;
+    bool calc = false;
+    switch (m_1f8) {
+    case 0:
+        if (step || s->IsBefore(n, (unsigned short)m_214)) {
+            m_1f8 = 1;
+            calc = true;
+        }
+        break;
+    case 1:
+        if (step || s->IsBefore(n, (unsigned short)m_216)) {
+            m_1f8 = 2;
+            calc = true;
+        }
+        break;
+    case 2:
+        if (step || s->IsBefore(n, (unsigned short)m_node218)) {
+            m_1f8 = 4;
+            m_1fc = 2;
+            calc = true;
+        }
+        break;
+    }
+    if (calc) {
+        CalculateNextTargetPosition();
+        UpdateDriftFlag();
+    }
+    car = *(const char *const *)((const char *)m_driver + 0x2440);
+    carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
+    ((CVec4 *)(self + 0x280))->v = _mm_sub_ps(m_200.v, carPos->v);
+    *(float *)(self + 0x1E0) = DistanceToCarSeg();
+    UpdateBrakeDistance();
+    ((CAISplineBlock *)&m_path)->CalculateSplineVectors();
+    ((CAIBehaviour *)&m_170)->Update();
+}
+#endif // B3_MVP
 
 // FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ (NONMATCHING same stores; original loads m_node into DX first and keeps 2 in ECX then 0xFFFF in ECX, ours has the node in CX and 2/0x10 in EDX; tried: loop vs unrolled, unsigned-short stores, local copies, store order x3)
 // Resets the lane-tracking state to "no lane": nodes follow the planner's node, side slots empty.

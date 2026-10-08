@@ -122,14 +122,14 @@ void RwXbFlushRenderStates();
 //                         list 0x0075D2A0 [n][stage], count 0x0075D940 [stage]
 //   0x0075DB70 [4]: per-stage texture (cleared without a D3D call by 0x43280)
 extern "C" {
-extern RwUInt32 g_rwXbRenderState[168];
-extern RwUInt32 g_rwXbRenderStateDirty[168];
-extern RwUInt32 g_rwXbRenderStateList[168];
-extern RwInt32  g_rwXbRenderStateNumDirty;
-extern RwUInt32 g_rwXbStageState[34][4];
-extern RwUInt32 g_rwXbStageStateDirty[32][4];
-extern RwUInt32 g_rwXbStageStateList[106][4];
-extern RwInt32  g_rwXbStageStateNumDirty[4];
+extern RwUInt32 g_rwXbRenderState[168];          // 0x0075D4A0
+extern RwUInt32 g_rwXbRenderStateDirty[168];     // 0x0075DB80
+extern RwUInt32 g_rwXbRenderStateList[168];      // 0x0075DE20
+extern RwInt32  g_rwXbRenderStateNumDirty;       // 0x0075DB60
+extern RwUInt32 g_rwXbStageState[34][4];         // 0x0075D740
+extern RwUInt32 g_rwXbStageStateDirty[32][4];    // 0x0075D960
+extern RwUInt32 g_rwXbStageStateList[106][4];    // 0x0075D2A0
+extern RwInt32  g_rwXbStageStateNumDirty[4];     // 0x0075D940
 extern void    *g_rwXbStageTexture[4];
 }
 

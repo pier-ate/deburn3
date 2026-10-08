@@ -355,6 +355,36 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   behind the "HAVE YOU DRIVEN..." loading screen, then faults in AILaneLength because CAIPlanner::UpdateTarget
   (0x175B10, 0x579 bytes) is a skipped trap.
 
+## Round 16 (mvp_loop16, 2026-10-08): zero-fill report, race runs without faults
+- **Address parser.** datadefs now reads any hex form on the declaration line (`0x3EC108`, `0x003EC108`) and
+  multi-declarator lines with one address per declarator (`extern const char a[], b[], c[];  // 0x405AA0,
+  0x4A3080, 0x405AA8`). An address only in the comment above is still not read (too ambiguous); the report
+  prints it as a hint.
+- **Zero-fill report** (`build/mvp/data_zero_report.txt`, printed by every mvplink):
+  - A: unresolved externs that are zero-filled, with the declaration and any address near it;
+  - B: globals that src *defines* without an initialiser while the original's .data has bytes there (drafts
+    with `// TODO: initialised data` such as `CVec4 g_unitX;`, the CHullVec axes, g_skidLift, the car-arrow
+    UVs). mvplink copies the original bytes in from a generated .CRT$XCY initialiser (`mvp_srcdata.obj`;
+    original relocation sites become DIR32 relocations). A scalar's decoration limits the copy to its size, so
+    the original's neighbours never land in our padding.
+  - Map VAs are the PE's, not the XBE's (imagebld rebases), so read our bytes from `default.exe`.
+- Zero-data 31 -> 14: g_blurSlotTable 0x4D6C90 (ResetBlurSlotTable's EAX at 0x2F2CF), g_netClock32 0x4D6B2C
+  (0xFD41B), g_onlineMessages 0x3EB0D0, g_buddyLocales 0x3A78F0, g_feTextBox{Pos,Size,Align} (0xABDEB pushes),
+  the seven RW Xbox state-cache arrays in rwcore.h. Left: g_d3dDirtyFlags/g_d3dVSConstShadow (D3D library data
+  0x35D6A8/0x3609D8 with no library symbol yet), g_trafficLights (only the dropped `this` of QueueCars:
+  harmless), 11 `_d_` references from the EA online SDK / XHV blobs into XDK sections (online only).
+- **CAIPlanner::UpdateTarget 0x175B10** (CB3AITarget::Update) drafted for the MVP with the segment re-sync
+  simplified (UpdateCurrentSegment 0x176290 is ~0x700 bytes and not drafted). The AILaneLength #PF is gone:
+  the race frame loop ran from 337 s to the 540 s timeout (r1).
+- **The loading screen** ("HAVE YOU PLAYED..." / "HAVE YOU DRIVEN...") stays because the race mode's per-frame
+  state machine 0x26D30 (slot 2 of 0x3A9048/0x3A9770/0x3A9FB8, the tail of 0x3A9D50's V02, called by
+  CRaceTask::Update) was a trap: the mode never left its intro state 1, whose armed frame sets the menu flow to
+  the in-race state 0x94413E497BA7576B and g_752D30. 0x26D30 is C_vt_003A99A8::V02 0x25050 without the
+  car-part / V67 / AI-driver steps (same music jump table: old mode 4 is the special arm).
+- Forwarders for second names of decompiled functions: CHudSprite::SetImage -> CFeSprite::SetImage 0x1C19A0,
+  HudFlush -> Set2DMode 0x1C82E0, CHudView::Render -> CSpriteView::Render 0x1C67D0 (in eatrax.cpp: CFont clash),
+  CGearbox::SelectGear = Select 0x121B50 returning the gear. CHudSprite::SetText 0xF68E0 is not decompiled.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

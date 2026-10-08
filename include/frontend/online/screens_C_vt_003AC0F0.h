@@ -50,6 +50,6 @@ inline int PromptState() { return *((const char *)&g_widgetMgr.m_w0E70 + 0x94); 
 
 // The text box layout constants passed to g_widgetMgr.m_w49D0.Func_ECA20 (0x405AA0, 0x4A3080,
 // 0x405AA8): placeholders.
-extern const char g_feTextBoxPos[], g_feTextBoxSize[], g_feTextBoxAlign[];
+extern const char g_feTextBoxPos[], g_feTextBoxSize[], g_feTextBoxAlign[];   // 0x405AA0, 0x4A3080, 0x405AA8
 
 #endif

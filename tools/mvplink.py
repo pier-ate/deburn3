@@ -609,6 +609,108 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     return p, stats
 
 
+def pe_reader(path):
+    """read_va(va, n) over a linked PE (the pass-1 default.exe); bytes past a section's raw data read as zero."""
+    d = open(path, "rb").read()
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    nsec, opt = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+    base = struct.unpack_from("<I", d, pe + 24 + 28)[0]
+    secs = []
+    for k in range(nsec):
+        o = pe + 24 + opt + 40 * k
+        vsize, rva, rsize, raw = struct.unpack_from("<IIII", d, o + 8)
+        secs.append((base + rva, max(vsize, rsize), rsize, raw))
+
+    def read_va(va, n):
+        for sva, vs, rs, raw in secs:
+            if sva <= va < sva + vs:
+                out = bytearray(n)
+                k = min(n, max(0, sva + rs - va))
+                out[:k] = d[raw + va - sva:raw + va - sva + k]
+                return bytes(out)
+        return None
+    return read_va
+
+
+def data_init_obj(blobs, syms, objof, datas, src_obj_names):
+    """mvploop16: src-DEFINED globals with a known original address in the original .data raw bytes whose initial
+    bytes in our pass-1 image are all zero while the original's are not (the decompiled definition has no initialiser
+    yet: g_boostRate, g_fovMin, g_unitX, g_rumbleCfg ... 58 of them, all silently zero). A generated .CRT$XCY
+    initialiser copies the original bytes in; dwords at an original relocation site become DIR32 relocations
+    (blobs.sym(target), resolved like blob references). -> (obj path or None, stats, set of target VAs to define)."""
+    read = pe_reader(os.path.join(OUT, "default.exe"))
+    da = next(s for s in blobs.x.sections if s["name"] == ".data")
+    raw_end = da["va"] + da["rsize"]
+    relsite = {r[0]: r[2] for r in blobs.relocs}
+    rev = {}   # original VA -> our src-defined symbol (a pointer to another src global must point at OUR copy)
+    for s in syms:
+        if objof.get(s) in src_obj_names and classify(s) in ("data", "cdata") and ident(s) in datas:
+            rev.setdefault(datas[ident(s)], s)
+    bounds = sorted(set(datas.values()))
+    ours = sorted(set(syms.values()))
+    import bisect
+    code, rels, targets = bytearray(), [], set()
+    stats = dict(globals=0, dwords=0, ptrs=0, names=[])
+    seen = set()
+    for sym, our_va in sorted(syms.items()):
+        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata") or sym.startswith("??_"):
+            continue
+        name = ident(sym)
+        va = datas.get(name) if name else None
+        if va is None or va in seen or not (GAME_DATA[0] <= va < raw_end):
+            continue
+        seen.add(va)
+        i = bisect.bisect_right(bounds, va)
+        j = bisect.bisect_right(ours, our_va)
+        n = min((bounds[i] - va) if i < len(bounds) else 4, (ours[j] - our_va) if j < len(ours) else 4,
+                raw_end - va, 0x800)
+        # a scalar's decoration gives its size: never copy the original's neighbours into our padding
+        # (g_saveLoadResult `3HA` is an int; the next 48 original bytes belong to the save-flow object)
+        sc = re.search(r"@@3(_?[A-Z])[AB]$", sym)
+        if sc:
+            n = min(n, {"H": 4, "I": 4, "J": 4, "K": 4, "M": 4, "N": 8, "_J": 8, "_K": 8}.get(sc.group(1), 0))
+        n &= ~3
+        mine = read(our_va, n) if n > 0 else None
+        if not mine or any(mine):
+            continue
+        orig = blobs.x.read_va(va, n)
+        if not any(orig):
+            continue
+        stats["globals"] += 1
+        stats["names"].append(f"{name}@0x{va:X}+{n:#x}")
+        for off in range(0, len(orig) - 3, 4):
+            val = struct.unpack_from("<I", orig, off)[0]
+            if va + off in relsite:
+                tgt = relsite[va + off]
+                if tgt in rev:
+                    tsym = rev[tgt]
+                else:
+                    tsym = blobs.sym(tgt)
+                    if blobs.region_of(tgt):
+                        targets.add(tgt)
+                rels.append((len(code) + 2, sym, None))          # dst: our global + off
+                rels.append((len(code) + 6, tsym, None))         # value: the target's address
+                code += b"\xC7\x05" + struct.pack("<II", off, 0)
+                stats["ptrs"] += 1
+            elif val:
+                rels.append((len(code) + 2, sym, None))
+                code += b"\xC7\x05" + struct.pack("<II", off, val)
+                stats["dwords"] += 1
+    if not code:
+        return None, stats, targets
+    code += b"\xC3"
+    c = Coff()
+    ti = c.section(".text", bytes(code), Coff.CODE)
+    for off, s, _ in rels:
+        c.reloc(ti, off, s, Coff.DIR32)
+    c.symbol("_MvpSrcDataInit", ti, 0)
+    xi = c.section(".CRT$XCY", b"\0\0\0\0", Coff.DATA)
+    c.reloc(xi, 0, "_MvpSrcDataInit", Coff.DIR32)
+    p = os.path.join(OUT, "mvp_srcdata.obj")
+    c.write(p)
+    return p, stats, targets
+
+
 def stubs_obj(traps, zeros):
     """Trap stubs (code) and zero-filled data definitions in one generated COFF."""
     c = Coff()
@@ -727,6 +829,12 @@ def main():
         sup = [sup, xcu_obj]
     else:
         sup = [sup]
+    init_obj, init_stats, init_targets = data_init_obj(blobs, syms, objof, dnames,
+                                                       {os.path.basename(o) for o in src_objs})
+    print(f"src-defined globals zero in our image but not in the original (copied in by .CRT$XCY): "
+          f"{init_stats['globals']} globals, {init_stats['dwords']} dwords, {init_stats['ptrs']} pointers")
+    if init_obj:
+        sup.append(init_obj)
     aliases, traps, zeros, why = {}, {}, {}, {}
     bad_alias = set()
     for p in range(2, a.passes + 2):
@@ -750,7 +858,8 @@ def main():
                 traps[s] = va
             else:
                 zeros[s] = va
-        blob_objs = blobs.build(extra | {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
+        blob_objs = blobs.build(extra | set(init_targets) |
+                                {int(t[3:], 16) for t in aliases.values() if t.startswith(("_f_", "_d_"))})
         stub = stubs_obj(sorted(traps), [(n, zero_size(n)) for n in sorted(zeros)])
         final = not unres or p == a.passes + 1
         rc, log, unres, dups, ok = link(src_objs + blob_objs + sup + [stub], aliases, False, f"pass{p}")
@@ -792,6 +901,81 @@ def main():
           f"aliased: {summary['alias_kinds']}")
     print(f"{xbe_out}: {os.path.getsize(xbe_out)} bytes; aliases {len(aliases)}, traps {len(traps)}, "
           f"zero-data {len(zeros)}")
+    try:
+        zero_report(zeros, x, Xbe(xbe_out), {os.path.basename(o) for o in src_objs}, dnames,
+                    {n.split("@")[0] for n in init_stats["names"]})
+    except Exception as e:   # noqa: BLE001 - diagnostics only
+        print("  zero_report failed:", e)
+
+
+ZERO_OK = {
+    # zero-filled on purpose / proven harmless (mvploop16): add `name: reason` after checking a global
+    "g_trafficLights": "only `this` of CTrafficLights::QueueCars 0x19E860, which drops it (ret 4)",
+}
+
+
+def zero_report(zeros, xo, xn, src_obj_names, dnames, covered=frozenset()):
+    """mvploop16: print and write build/mvp/data_zero_report.txt, every global that falls back to zero-fill:
+    (A) extern globals no src TU defines and with no usable address (data_zero.csv), with where they are declared
+        and any address found in the comment on the declaration line or the line above;
+    (B) src-DEFINED globals with a known original address in .data's raw bytes whose initial bytes in our image are
+        all zero while the original's are not (a missing initialiser: the global silently starts as zero).
+    Round 15 lost 17 globals (g_engineLayerCfg: null engine sounds, #PF in the first race frame) to a parser that only
+    read `// 0x00XXXXXX` on one-declarator lines."""
+    import datadefs
+    decls = datadefs.declarations()
+    lines = ["# mvplink zero-fill report (A: unresolved externs zero-filled; B: src-defined, zero but original "
+             "is not)", ""]
+    a_rows = []
+    for s in sorted(zeros):
+        idn = ident(s) or s.lstrip("_")
+        where, hint = [], ""
+        for d in decls.get(idn, []):
+            where.append(f"{d['file']}:{d['line']}")
+            try:
+                src = open(os.path.join(ROOT, d["file"]), encoding="utf-8", errors="replace").read().splitlines()
+                ctx = " ".join(src[max(0, d["line"] - 3):d["line"]])
+                h = re.findall(r"\b0x0*([0-9A-Fa-f]{6})\b", ctx)
+                if h and not hint:
+                    hint = "comment mentions 0x" + ",0x".join(h)
+            except OSError:
+                pass
+        va = zeros[s]
+        tag = "OK: " + ZERO_OK[idn] if idn in ZERO_OK else ("ZERO" if va is None else "ZERO (blob data ref)")
+        a_rows.append(f"A {s:45s} {('0x%08X' % va) if va is not None else '-':10s} {tag:8s} "
+                      f"{' '.join(where[:2]) or '(no declaration found)'} {hint}")
+    lines += a_rows + [""]
+    # B: src-defined data in our image vs the original
+    syms = harness.map_symbols(os.path.join(OUT, "default.map"))
+    objof = ltcgfull.map_objects(os.path.join(OUT, "default.map"))
+    da = next(s for s in xo.sections if s["name"] == ".data")
+    raw_end = da["va"] + da["rsize"]
+    ours = sorted(syms.values())
+    read_pe = pe_reader(os.path.join(OUT, "default.exe"))
+    import bisect
+    b_rows = []
+    for sym, our_va in sorted(syms.items()):
+        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
+            continue
+        idn = ident(sym)
+        va = dnames.get(idn) if idn else None
+        if va is None or not (GAME_DATA[0] <= va < raw_end):
+            continue
+        j = bisect.bisect_right(ours, our_va)
+        n = min(64, (ours[j] - our_va) if j < len(ours) else 4, raw_end - va)
+        if n <= 0:
+            continue
+        # map VAs are the PE's (imagebld rebases into the XBE), so read our bytes from default.exe, not the XBE
+        mine, orig = read_pe(our_va, n), xo.read_va(va, n)
+        if mine and not any(mine) and any(orig):
+            fix = "copied in at init (mvp_srcdata.obj)" if idn in covered else "STILL ZERO"
+            b_rows.append(f"B {sym:45s} 0x{va:08X} our 0x{our_va:08X} n={n} {fix} orig={orig[:16].hex()}")
+    lines += b_rows
+    open(os.path.join(OUT, "data_zero_report.txt"), "w").write("\n".join(lines) + "\n")
+    print(f"zero-fill report: {len(a_rows)} unresolved externs zero-filled, {len(b_rows)} src-defined globals zero "
+          f"where the original is not (build/mvp/data_zero_report.txt)")
+    for r in a_rows + b_rows:
+        print("  " + r[:200])
 
 
 def interior_aliases(aliases, why, syms, objof, datas, src_obj_names):

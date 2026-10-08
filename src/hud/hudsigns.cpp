@@ -203,4 +203,22 @@ CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const
 {
     return (CHudSprite *)((CFeNode *)this)->AddChildAt(&pos, &scale, &colour);
 }
+
+// MVP only (mvploop16): the HUD's names for 2D-library functions (no VA on their declarations, so they
+// trapped). CHudSprite::SetImage is CFeSprite::SetImage 0x1C19A0 (render2d_005), HudFlush is Set2DMode
+// 0x1C82E0 (render2d_006). CHudView::Render (CSpriteView::Render 0x1C67D0) is forwarded in
+// src/render/eatrax.cpp's MVP block (eatrax.h's CFont clashes with this header's).
+// MERGE ITEM: one declaration per function.
+#include "frontend/C_vt_003AB5D8.h"
+void Set2DMode(int mode);                                          // 0x001C82E0 (cg1/twod.h)
+void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
+                          struct CTexture *texture, const CVec2 *uv0, const CVec2 *uv1, int flags)
+{
+    ((CFeSprite *)this)->SetImage(pos, pivot, size, colour, texture, uv0, uv1, flags);
+}
+
+void HudFlush(int mode)
+{
+    Set2DMode(mode);
+}
 #endif

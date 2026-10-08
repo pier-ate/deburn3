@@ -22,7 +22,7 @@
 void __stdcall DrawPart(CGraphicsManager *gm, SBlurPart *part, void *arg);        // 0x31AB0
 float g_blurConst;                                                              // 0x004A1CF4
 extern CTexDict *g_hudTextures;                                                 // 0x004D1FE0
-extern char g_blurSlotTable[];
+extern char g_blurSlotTable[];                                                  // 0x004D6C90 (ResetBlurSlotTable's EAX at 0x2F2CF)
 void HudBeginBatch();                                                           // 0x1C72F0
 void HudEndBatch();                                                             // 0x1C6F30
 void Set2DMode(int mode);                                                       // 0x1C82E0 (mode in ESI)

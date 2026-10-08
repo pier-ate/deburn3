@@ -136,13 +136,19 @@ def declarations():
             spec, decls = _declarators(m.group(1))
             if not spec:
                 continue
-            am = re.search(r"\b0x00([0-9A-Fa-f]{6})\b", m.group(2) or "")
-            for ident, d in decls:
+            # mvploop16: any hex form (`0x3EC108`, `0x003EC108`); a multi-declarator line takes one address per
+            # declarator, in order (`extern float a, b;  // 0x3F7128, 0x3F712C`). Before, only `0x00XXXXXX` on a
+            # one-declarator line counted and everything else was silently zero-filled by mvplink.
+            addrs = [int(x, 16) for x in re.findall(r"\b0x0*([0-9A-Fa-f]{6})\b", m.group(2) or "")]
+            for k, (ident, d) in enumerate(decls):
                 if re.search(r"\b" + re.escape(ident) + r"\s*\(", d) and "(*" not in d.replace(" ", ""):
                     continue   # function prototype
+                if len(decls) == 1:
+                    addr = addrs[0] if addrs else None
+                else:
+                    addr = addrs[k] if len(addrs) == len(decls) else None
                 out[ident.split("::")[-1]].append(dict(file=os.path.relpath(f, ROOT).replace(os.sep, "/"), line=i,
-                                                       spec=spec, decl=d,
-                                                       addr=int(am.group(1), 16) if am and len(decls) == 1 else None))
+                                                       spec=spec, decl=d, addr=addr))
     return out
 
 
@@ -172,11 +178,17 @@ def data_address_map():
     out = dict(syms)
     for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):   # file-scope definitions
         for line in open(f, encoding="utf-8", errors="replace"):
-            m = re.match(r'(?:static\s+|extern\s+)?([A-Za-z_][^;{}()]*\S)\s*(?:=[^;]*)?;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b', line)
+            m = re.match(r'(?:static\s+|extern\s+)?([A-Za-z_][^;{}()]*\S)\s*(?:=[^;]*)?;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b(.*)', line)
             if m and not line.startswith((" ", "\t")):
                 spec, decls = _declarators(m.group(1))
                 if spec and len(decls) == 1:
                     out[decls[0][0].split("::")[-1]] = int(m.group(2), 16)
+                elif spec and len(decls) > 1:      # `T a, b;  // 0x3F7128, 0x3F712C`: one address per declarator
+                    addrs = [int(m.group(2), 16)] + [int(x, 16) for x in
+                                                     re.findall(r"\b0x0*([0-9A-Fa-f]{6})\b", m.group(3))]
+                    if len(addrs) == len(decls):
+                        for (ident, _), va in zip(decls, addrs):
+                            out[ident.split("::")[-1]] = va
     for ident, ds in declarations().items():
         a, _ = address_of(ident, ds, syms)
         if a:

@@ -516,7 +516,7 @@ int OnlineReadPadChar()
 
 // Per message group: the text id and the prompt kind (0x003EB0D0, 8 bytes each).
 struct SOnlineMessage { int textId; int prompt; };
-extern SOnlineMessage g_onlineMessages[];
+extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
 // FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING block layout and instruction sequence match; only the callee-saved homes differ: game this=EBX (direct), state=EDI, ref=ESI, ours this=EDI, state=EBX (so the game's `push esi/edi` saves and register names differ); tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms)
 // Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
