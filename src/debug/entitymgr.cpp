@@ -1416,6 +1416,12 @@ static void Mvp_RenderStreamLit_1AD7A0(void *stream)
     RwXbSetStageState(0, 8, 4);
     for (int j = 0; j < 17; j++) {
         int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+#ifdef B3_MVP_DEBUG_NOCULL
+        vis = Field<char *>(stream, 0x7C + j * 4) ? 2 : 0;   // debug (mvp_loop19r): draw every loaded block uncull'd
+#endif
+#ifdef B3_MVP_DEBUG_NOCHAINS
+        vis = 0;                                             // debug (mvp_loop19r): no light chains at all
+#endif
         if (vis && Field<char>(gm, 0x57)) {
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
             for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x73); i++)
@@ -1426,6 +1432,9 @@ static void Mvp_RenderStreamLit_1AD7A0(void *stream)
     RwXbSetStageState(0, 4, 2);
     for (int k = 0; k < 8; k++) {
         signed char c = Field<signed char>(Field<char *>(stream, 0x1C8), 0x74 + k);
+#ifdef B3_MVP_DEBUG_NOCHAINS
+        c = -1;                                              // debug (mvp_loop19r): no near mesh groups either
+#endif
         if (c >= 0 && Field<char>(gm, 0x55)) {
             char *list = Field<char *>(index, 0x24) + c * 8;
             for (int g = 0; g < Field<short>(list, 0); g++)
@@ -1457,6 +1466,9 @@ static void Mvp_RenderStreamB_1ADD60(void *stream)
     Render_Begin();
     for (int j = 16; j >= 0; j--) {
         int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+#ifdef B3_MVP_DEBUG_NOCHAINS
+        vis = 0;
+#endif
         if (vis && Field<char>(gm, 0x57)) {
             D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
             char *t = Field<char *>(stream, 0x1C4);

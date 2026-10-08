@@ -328,6 +328,7 @@ struct SLightTypeA
     unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
 };
 
+#define B3_MVP_CULL_WORKAROUND 1    // mvp_loop19r: see the end of SetType
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
@@ -449,5 +450,13 @@ void CLightVolume::SetType(int *t)
     v.y = 0.0f;
     v.z = 0.0f;
     D3DDevice_SetVertexShaderConstant1(0x63, &v);
+#ifdef B3_MVP_CULL_WORKAROUND
+    // MVP WORKAROUND (mvp_loop19r r12/r13), not the original's behaviour: with D3DRS_CULLMODE (0x93) =
+    // g_rsDefault93 (gm+0x9C4 = 0x900 CW after SetViewTransforms, as in the original) every light-chain
+    // triangle (the road, the sky dome, the near scenery) is culled, so their winding reaches the GPU
+    // flipped relative to the original. With culling off they draw with correct depth. The real cause
+    // is upstream (camera/view matrix handedness or a winding-relevant draft); remove this once found.
+    RwXbSetRenderState(0x93, 0);
+#endif
 }
 #endif  // B3_MVP
