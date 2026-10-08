@@ -193,3 +193,14 @@ void CHudWidget::SetPoolLayers()
     for (int i = 0; i < m_nPools; i++)
         view->pools[m_poolId + i].layer = m_owner->players[m_player].m_64;
 }
+
+#ifdef B3_MVP
+#include "cg1/fenode.h"
+// MVP only: CSpriteLayer::CreateNode is the 2D library's CFeNode::AddChildAt 0x1C15A0 (render2d_005)
+// under a second name. Forwarding keeps each name's own LTCG convention (an alias would not:
+// mvp_loop13 rule). MERGE ITEM: CSpriteLayer is CFeNode; use AddChildAt directly.
+CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const CVec4 &colour)
+{
+    return (CHudSprite *)((CFeNode *)this)->AddChildAt(&pos, &scale, &colour);
+}
+#endif

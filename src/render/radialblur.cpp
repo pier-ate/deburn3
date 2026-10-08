@@ -633,9 +633,13 @@ void SetPartMode(SBlurSet *s, int mode)
 }
 
 // 0x45BB20..0x45BB8C: constant block written by ResetBlurSlotTable. Placeholder names.
-extern int   g_blurTabA, g_blurTabB;                    // 0x45BB20, 0x45BB24
-extern float g_blurLevelLo[8], g_blurLevelMid[8], g_blurLevelHi[8];   // 0x45BB28, 0x45BB48, 0x45BB68
-extern float g_blurTabC, g_blurTabD;                    // 0x45BB88, 0x45BB8C
+extern int   g_blurTabA;                                // 0x0045BB20
+extern int   g_blurTabB;                                // 0x0045BB24
+extern float g_blurLevelLo[8];                          // 0x0045BB28
+extern float g_blurLevelMid[8];                         // 0x0045BB48
+extern float g_blurLevelHi[8];                          // 0x0045BB68
+extern float g_blurTabC;                                // 0x0045BB88
+extern float g_blurTabD;                                // 0x0045BB8C
 
 // FUNCTION: 0x00030150
 // Replaces the -1 ("unset") entries of the six-int slot table with 0, clears its flag byte and

@@ -38,8 +38,8 @@ inline bool &HudLetterboxFlag(CHud *hud) { return *(bool *)((char *)hud + 0xE0);
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).
 extern CTexture *g_hudBarTexture;
-extern CVec2     g_uvTopLeft;
-extern CVec2     g_uvBottomRight;
+extern CVec2     g_uvTopLeft;               // 0x0056FD98
+extern CVec2     g_uvBottomRight;           // 0x0056FDA0
 // Text ids of the racer messages, indexed by CRaceProgress::message ids (0x0039E978).
 extern const int g_messageTextIds[];
 

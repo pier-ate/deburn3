@@ -139,6 +139,13 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
     than that to its previous counted hit is ignored, and every anchor breakpoint of a chain stays set for the
     whole run (so record and replay count hits the same way). Same effect for the mvploop11 case.
 
+### Working key routes (mvploop15, pinned HDD with one profile)
+- Intro skip: `@?LoadMovie@CFeLoader@@QAE_NXZ:1` then A at +1.5/+3.5/+5.5/+7.5 only. The title (Func_EE710) comes
+  ~9 s after the first LoadMovie; A presses that run on past it select LOAD PROFILE at SELECT OPTION (r1).
+- NEW PROFILE: `build/agent_mvploop15/r1.keys` (title +6 START, +18 down*0.15, +24 A, then the mvploop10 chain):
+  main menu at ~126 s. LOAD PROFILE: `build/agent_mvploop15/load.keys` (SELECT OPTION is itself a Func_D0890 box:
+  @D0890 +8 A, @D0890 "Loading" +12 A, @D0890 "Load successful" +8 A): main menu at ~100 s.
+
 ### Parallel runs (2026-10-08)
 - xemurun kills only the xemu it started, plus the leftover recorded in the pid file of its **own** image. It no
   longer closes every xemu.exe.

@@ -114,7 +114,7 @@ struct CEngineLayerCfg
     CgsID id;                           // +0x00 sound looked up in the generic bank
     char  m_cfg[0x48 - 8];
 };
-extern CEngineLayerCfg g_engineLayerCfg[3];
+extern CEngineLayerCfg g_engineLayerCfg[3];     // 0x003EC108
 extern float g_layerScaleA;                     // 0x003EC208 (1.0)
 extern float g_layerScaleB;                     // 0x003EC20C (3.0)
 struct CVec4;

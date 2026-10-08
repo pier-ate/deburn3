@@ -331,6 +331,30 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - xemurun: cdecl (`YA`/member `A`) traps pop 0 regardless of their parameter types (function-pointer parameters stopped
   the skip with "stopped at trap", WalkQuantMeshSphere 0x1B2940).
 
+## Round 15 (mvp_loop15, 2026-10-08): menus to the race, race frame loop, LOAD PROFILE fixed
+- **Route:** `build/agent_mvploop15/r1.keys` (NEW PROFILE route on the pinned HDD: intro A presses at LoadMovie
+  +1.5..+7.5 s only, so none spill past the title; title +6 START, +18 down 0.15 s, +24 A = NEW PROFILE) reaches the
+  main menu at ~126 s every time; SINGLE EVENT keys then start the race load (r2-r5).
+- **LOAD PROFILE loop (14b open bug):** a draft bug, not a save-flow bug. 0x68980's result-0x30 arm indexes a byte table
+  (0x68C44, states 1..8 = `0 1 2 0 0 2 2 0`) into a 3-entry jump table (0x68C38: none, delete, none); only state 2
+  restarts the load. The 14b draft read states 2/6/7. The device-poll state C_vt_003AADFC (0x21D60) sends NOTIFY 0
+  every frame while the device is idle (the original does too), which became 0x30 in state 6 after LoadGame.
+  With the fix the screen shows "Load successful / CONTINUE" (build/xemurun/231738_162.png).
+- Save flows, for the record: g_saveFlow 0x3F9BA0 states (table 0x3850A8, offsets from the machine): +0x18 Reset
+  C_vt_003AAE44, +0x30 Load AAE40, +0x50 Saving AAE24, +0x68 Delete AAE20 (0x22B30), +0x88 Idle AAE1C.
+  g_saveFlowMaster 0x3F9A30 (table 0x384F68): +0x18 idle AAE18, +0x30 device poll AADFC (0x21D60), +0x50 find saves
+  AADF8 (0x21EB0), +0x70 slot writer AADF4 (0x22040), +0x90 slot reader AADF0 (0x222C0), +0xB0 AADEC (0x22520).
+- **Zero-filled data with a known address.** `g_engineLayerCfg` (0x3EC108) had its address only in the comment above
+  the declaration, so mvplink zero-filled it; CEngineLayers::Load looked up sound id 0 in the generic bank and the
+  first race frame faulted in UpdateLayerGroup (`[null+8]`). datadefs reads header externs only as
+  `// 0x00XXXXXX` on the declaration line, one declarator per line. Fixing 17 such declarations took zero-data
+  48 -> 31.
+- `CSpriteLayer::CreateNode` (no VA) is CFeNode::AddChildAt 0x1C15A0 under a second name; a B3_MVP forwarder in
+  hudsigns.cpp replaces the trap (CHudWidget::Init got a null root: #PF in SetFade).
+- Furthest point: the race frame loop (CRaceObj::FrameStep: AI, car physics, entity updates, HUD) runs for ~13 s
+  behind the "HAVE YOU DRIVEN..." loading screen, then faults in AILaneLength because CAIPlanner::UpdateTarget
+  (0x175B10, 0x579 bytes) is a skipped trap.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

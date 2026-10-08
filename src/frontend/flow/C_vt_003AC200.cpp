@@ -21,7 +21,7 @@ void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; scre
 // FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z (NONMATCHING MVP draft from the disassembly (mvploop14b))
 // Enter: starts the delete prompt. Update: runs the save flow's current state. Results: 3 = back (to state
 // 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag) and key 0x31,
-// 0x2E..0x3A = prompt keys (SaveMenuKey), 0x30 in prompt states 2/6/7 closes the message box and starts the
+// 0x2E..0x3A = prompt keys (SaveMenuKey), 0x30 in prompt state 2 closes the message box and starts the
 // delete (StartDelete 0x18790).
 void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
 {
@@ -46,7 +46,10 @@ void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
             return;
         case 0x30: {
             int state = *(int *)((char *)&g_screenMgr.m_s17D8 + 4);
-            if (state == 2 || state == 6 || state == 7) {
+            // byte table 0x68C44 (states 1..8: 0 1 2 0 0 2 2 0) -> jump table 0x68C38 {none, delete, none}:
+            // only state 2 restarts. mvploop15: 14b read states 3/6/7 (index 2 = none) as the delete arm,
+            // and the device-poll state's per-frame NOTIFY 0 (-> 0x30) restarted the load after LoadGame.
+            if (state == 2) {
                 if (g_widgetMgr.m_w68F0.m_active)
                     g_widgetMgr.m_w68F0.Release();
                 const unsigned short *text =

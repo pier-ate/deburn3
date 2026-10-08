@@ -92,8 +92,8 @@ public:
 void CamReseed(C_vt_003A93D0 *cam, float dt);
 extern float g_camDampTime;                                           // 0x3F713C (1.0): CamReseed's damping time
 
-extern float g_camSlopeMin;                                           // 0x3F7128 (25.0)
-extern float g_camSlopeMax;                                           // 0x3F712C (90.0)
+extern float g_camSlopeMin;                                           // 0x003F7128 (25.0)
+extern float g_camSlopeMax;                                           // 0x003F712C (90.0)
 extern float g_camLimitA;                                             // 0x3F7110 (0.3) Resume/Prepare: yaw step scale, modes 1, 3
 extern float g_camStepA;                                              // 0x3F7114 (0.1) Resume/Prepare: pitch step scale, modes 1, 3
 extern float g_camScanSpeedA;                                         // 0x3F7118 (15.0)

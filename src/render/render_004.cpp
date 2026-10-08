@@ -34,9 +34,12 @@ struct SDomeVert
 };
 struct SDomeRing { SDomeVert v[8]; };
 extern SDomeRing g_domeRings[33];               // 0x004D7060 (the last vertex is not uploaded)
-extern float g_domeLoA, g_domeLoB;              // 0x004D9164 / 0x004D9168 (v range, pass 0)
-extern float g_domeHiA, g_domeHiB;              // 0x004D7058 / 0x004D9154 (v range, pass 1)
-extern float g_domeStepT, g_domeStepA;          // 0x004D9174 / 0x004D916C (angle steps)
+extern float g_domeLoA;                         // 0x004D9164 (v range, pass 0)
+extern float g_domeLoB;                         // 0x004D9168
+extern float g_domeHiA;                         // 0x004D7058 (v range, pass 1)
+extern float g_domeHiB;                         // 0x004D9154
+extern float g_domeStepT;                       // 0x004D9174 (angle steps)
+extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
 // FUNCTION: 0x00032020 (NONMATCHING the inlined vertex-buffer lock + push-buffer reserve and the index/vertex copies match; the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); tried: only the single natural form, no variants)
