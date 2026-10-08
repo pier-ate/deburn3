@@ -221,4 +221,15 @@ void HudFlush(int mode)
 {
     Set2DMode(mode);
 }
+
+// MVP only: CHudSprite::SetText is CFeSprite::SetText 0xF68E0 (frontend/render/render_004.cpp).
+// Without this forwarder it trapped, so HUD text sprites never got a draw callback and Draw2DPool
+// called a null pointer (mvploop23 r2). MERGE ITEM: one declaration per function.
+void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
+                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+                         const wchar_t *text)
+{
+    ((CFeSprite *)this)->SetText(pos, colour, colour2, height, scale, flags, maxWidth, pivot,
+                                 (const unsigned short *)text);
+}
 #endif
