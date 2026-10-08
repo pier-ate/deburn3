@@ -704,6 +704,19 @@ def main(argv=None):
         image = xisopatch.patch(xbe, "C:/Tools/b3.xiso", a.xiso)
     syms = Symbols(a.map, a.exe, xbe) if xbe else None
     traps = load_traps(a.traps) if xbe else {}
+    # mvploop20: a --break/--arm-after symbol that isn't an exact map name used to be dropped silently (round 19 r1
+    # logged nothing for a substring). Check before xemu starts, and list the candidates.
+    for opt, spec in [("--break", s) for s in a.brk] + ([("--arm-after", a.arm_after.partition(":")[0])]
+                                                         if a.arm_after else []):
+        if spec.startswith("0x"):
+            continue
+        if not syms:
+            raise SystemExit(f"ERROR {opt} {spec}: symbol names need an .xbe image with a map; use 0xVA")
+        if spec not in syms.by_name:
+            cands = sorted(n for n in syms.by_name if spec.lower() in n.lower())
+            raise SystemExit(f"ERROR {opt} {spec}: not an exact map symbol" +
+                             (f"; candidates: {', '.join(cands[:12])}" + (" ..." if len(cands) > 12 else "")
+                              if cands else "; no map symbol contains it"))
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
@@ -959,6 +972,22 @@ def main(argv=None):
                    "# @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor"]
             mlog = MacroLog(os.path.abspath(a.record), hdr)
             mlog.write(t0, time.time())
+        held = []                               # stop packets that raced a tool interrupt (see halt)
+
+        def halt():
+            """Stop the running guest for a tool action (sample, --arm-at). mvploop20: the stop that arrives may be
+            a real event that beat the interrupt (a trap stub, breakpoint or watchpoint hit). Round 19 r2 resumed
+            such a trap stop as if it were the interrupt, so the guest executed the stub's int3 and died
+            (KeBugCheckEx 0x1E). That packet is now queued in `held` for the event handler and None is returned;
+            otherwise the registers of the interrupted guest."""
+            g.interrupt()
+            pkt = g.read_packet(10)
+            r = g.regs()
+            if bps.get(r["eip"]) is not None or "watch" in str(pkt):
+                held.append(pkt)
+                return None
+            return r
+
         for spec in a.brk:                      # also for a plain .xiso (no map): hex addresses only
             va = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
             if va and (a.arm_at or a.arm_after):
@@ -1027,14 +1056,14 @@ def main(argv=None):
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
-                g.interrupt()
-                g.read_packet(10)
-                r = g.regs()
+                r = halt()                      # the guest is stopped either way: arming is safe here
                 arm(pending)
+                if r is None:
+                    continue                    # a real event raced the interrupt: handled next, which resumes
                 g.resume(r["eip"], bps)
                 continue
             try:
-                pkt = g.read_packet(timeout=max(0.01 if rec else 0.2, wait))
+                pkt = held.pop(0) if held else g.read_packet(timeout=max(0.01 if rec else 0.2, wait))
             except socket.timeout:
                 if proc.poll() is not None:
                     report(f"xemu exited rc={proc.returncode}", shot=False)
@@ -1042,9 +1071,9 @@ def main(argv=None):
                 if time.time() - last_sample < a.sample:
                     continue                    # woke for a screenshot only: the guest keeps running
                 last_sample = time.time()
-                g.interrupt()
-                g.read_packet(10)
-                r = g.regs()
+                r = halt()
+                if r is None:
+                    continue
                 stuck = " (same as last sample)" if r["eip"] == last_eip else ""
                 last_eip = r["eip"]
                 report(f"sample eip={r['eip']:#x} {where(r['eip'])} esp={r['esp']:#x}{stuck}")

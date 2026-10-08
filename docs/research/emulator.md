@@ -155,6 +155,22 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
     b3_mvp.xiso), its own run toml (`xemu_run_<stem>.toml`) and, with `--hdd`, its own HDD copy
     (`hdd_run_<stem>.qcow2`).
   - Without `--hdd`, both runs would open `hdd_work.qcow2` from the toml. Give the second run an `--hdd`.
+- The link must not be shared either (mvploop20): `python tools/mvplink.py --out build/mvp_20` writes objects, map,
+  traps.csv and the XBE to its own directory (default `build/mvp`, unchanged). Run xemurun on
+  `build/mvp_20/default.retail.xbe --map build/mvp_20/default.map --traps build/mvp_20/traps.csv --exe
+  build/mvp_20/default.exe`. A fresh directory compiles everything (no `--relink` objects yet) and reads
+  `xcu_snapshot.bin` from `build/mvp` if it has none.
+
+### Breakpoint arming and symbol checks (mvploop20)
+- **`--arm-at` race, fixed.** To arm by time (and for every periodic sample) the tool interrupts the guest and reads
+  one stop packet. Under `--skip-traps` that packet can be a trap stop that beat the interrupt. The old code took it
+  for the interrupt and resumed the guest at the trap stub, which then executed the stub's own `int3` with no GDB
+  breakpoint behind it: KeBugCheckEx 0x1E 0.5 s after arming (round 19 r2). Now `halt()` checks the stop: if EIP is
+  one of our breakpoints (trap, break, anchor, fault) or the packet is a watchpoint, the packet is queued for the
+  normal event handler, which handles and resumes it. Breakpoints are armed only while the guest is stopped.
+- **Unknown `--break` / `--arm-after` symbols are an ERROR** before xemu starts, with up to 12 map names that contain
+  the text (they used to be dropped silently: round 19 r1 logged nothing for a substring). Use the exact decorated
+  name or `0xVA`.
 
 ### Input macros (parked, WIP: 2026-10-08)
 Goal: a human plays the menus once (main menu → Single Event → car pick → race start), and later runs replay it

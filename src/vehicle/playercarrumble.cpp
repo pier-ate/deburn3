@@ -2465,18 +2465,7 @@ void CVehicle::Func_123FD0(float dt)
     }
 }
 
-// MVP stand-in for 0x001935F0 ScoreUpdate (CB3Score::Update, progress=EAX; 0x7C7 bytes). NOT a decompilation: the
-// real function runs the racer's start countdown, lap/score progress and finish; among other things it moves the
-// racer's state +0x179C from 0 (grid) to 1 (racing) when the start time passes, and the physics step zeroes the car's
-// velocity while that state is 0 or 2 (0x11BE50). This stand-in only does that transition, at once (no countdown).
-// The progress record is embedded in the racer at +0x10D0 (CRacerRefView in this file).
-struct CRaceProgress;
-void ScoreUpdate(CRaceProgress *progress)
-{
-    char *racer = (char *)progress - 0x10D0;
-    if (CarAt<int>(racer, 0x179C) == 0)
-        CarAt<int>(racer, 0x179C) = 1;
-}
+// (mvploop20: round 19's ScoreUpdate 0x1935F0 stand-in is replaced by the MVP draft in src/score/score.cpp.)
 
 // MVP stand-in for 0x0011AEF0 (this=ECX, returns int). NOT a decompilation: the real function tests the body hull
 // against every contact triangle (0x11AC30) and the other cars' hulls (+0x3A50 at car+0x1590) and pushes the car out

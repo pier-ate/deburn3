@@ -746,7 +746,9 @@ struct CShotSubjectEye
 
 // Disabled: defining PlaceAt for real changes the convention LTCG gives it (pos goes to the stack) and regresses its
 // matching caller Place 0x162A30, which matches against the harness stand-in.
-#if 0
+// mvploop20: compiled in the MVP build only (B3_MVP; never in the harness), where it was a per-frame trap of the
+// race camera (C_vt_003A9C28::V04).
+#ifdef B3_MVP
 // DISABLED-FUNCTION: 0x00162a90 (NONMATCHING algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis

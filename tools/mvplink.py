@@ -1,6 +1,9 @@
 """MVP executable link: the first XBE built from src/ (not byte-identical; a base to iterate on).
 
-usage: python tools/mvplink.py [--jobs N] [--relink] [--passes N] [--zero-data]
+usage: python tools/mvplink.py [--jobs N] [--relink] [--passes N] [--zero-data] [--out DIR]
+
+  --out DIR     write everything below to DIR instead of build/mvp (parallel agents: build/mvp_<round>); every
+                "build/mvp" below then means DIR. xcu_snapshot.bin falls back to build/mvp/xcu_snapshot.bin.
 
 Pipeline (docs/research/mvp-link.md):
  1. Compile every src/**/*.cpp with the game flags (/GL; same compile step as tools/ltcgfull.py) into
@@ -54,8 +57,17 @@ from coff import Coff  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
 ROOT = xdk.ROOT
-OUT = os.path.join(ROOT, "build", "mvp")
-LIBS = ["xapilib.lib", "libcmt.lib", "libcpmt.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib", "dsound.lib", "xmv.lib",
+OUT = os.path.join(ROOT, "build", "mvp")          # --out DIR replaces it (main)
+DEFAULT_OUT = OUT
+
+
+def xcu_snapshot_path():
+    """xcu_snapshot.bin of the output directory; falls back to build/mvp's copy (a fresh --out DIR has none)."""
+    p = os.path.join(OUT, "xcu_snapshot.bin")
+    return p if os.path.exists(p) else os.path.join(DEFAULT_OUT, "xcu_snapshot.bin")
+
+
+LIBS =["xapilib.lib", "libcmt.lib", "libcpmt.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib", "dsound.lib", "xmv.lib",
         "xonlines.lib", "xvoice.lib", "xboxkrnl.lib"]
 # libhits.csv names the plain library a function matched; the LTCG flavour we link defines the same symbols
 LIB_EQUIV = {"d3d8.lib": "d3d8ltcg.lib", "xgraphics.lib": "xgraphicsltcg.lib", "xonline.lib": "xonlines.lib"}
@@ -291,7 +303,7 @@ class Blobs:
                 self.ext_from.setdefault(name, set()).add("code" if rs["sec"] == ".text" else rs["name"])
             rels[id(rs)].append((site, typ, name, 0))
         xcu_raw = {}
-        snap = os.path.join(OUT, "xcu_snapshot.bin")
+        snap = xcu_snapshot_path()
         if os.path.exists(snap):
             xcu_raw = self.xcu_overlay(rels, defs, snap)
         for va in extra_defs:
@@ -542,7 +554,7 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     .CRT$XCU bodies left in globals that src *defines* (datadefs .bss definitions such as `float g_fe_56FD58;`, whose
     original value 640.0 came from XCU 0x2A2340). xcu_overlay only covers the .data blob copies. Values come from
     xcu_snapshot.bin; address-like values (possible pointers into the original image or heap) are skipped."""
-    snap_p = os.path.join(OUT, "xcu_snapshot.bin")
+    snap_p = xcu_snapshot_path()
     if not os.path.exists(snap_p):
         return None, {}
     snap = open(snap_p, "rb").read()
@@ -780,7 +792,14 @@ def main():
     ap.add_argument("--relink", action="store_true")
     ap.add_argument("--zero-data", action="store_true")
     ap.add_argument("--passes", type=int, default=4)
+    ap.add_argument("--out", default=None,
+                    help="output directory (default build/mvp). Parallel agents each use their own, e.g. build/mvp_20, "
+                         "so their links don't overwrite each other's objects/maps/xbe. xcu_snapshot.bin is read from "
+                         "build/mvp when the directory has none.")
     a = ap.parse_args()
+    global OUT
+    if a.out:
+        OUT = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out))
     os.makedirs(OUT, exist_ok=True)
     ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
     ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)

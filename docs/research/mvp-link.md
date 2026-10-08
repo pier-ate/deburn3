@@ -417,6 +417,26 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - The original clears colour only on the first race frame (g_loadingFrameDrawn 0x4D6B30, also named g_feClearedFlag
   and g_feView4D6B30 in src). Any area the sky dome does not cover shows stale memory.
 
+## Round 20 (mvp_loop20, 2026-10-09): the camera follows the car, the start countdown runs
+- **Why the view was static:** EntityMgr_ResetPlayerFlow **0x1674B0** (CPlayerFlow's race start, called per flow by the
+  entity manager at 0x1AA640) was a skipped trap. It points the eight camera-shot requests at the player's racer (AcquireSlot
+  0x160690), wires m_states[0..19] (+0x2A0), starts the camera context at flow+0x250, makes it **g_viewCamera.m_target**
+  (0x4D6268; player 2: 0x4D6308) and sets flow+0xC44 = 1. Without it CPlayerFlow::Tick 0x167940 returned at once and
+  CViewCamera::Update 0x1C8A60 kept rendering the front end's car-show target. Draft in src/race/race_003.cpp (B3_MVP). Run r1:
+  frames 5-15 s apart differ (pngstat means 104.2 / 89.2 / 107.7) while the car drives through a junction.
+- **ScoreUpdate 0x1935F0** (CB3Score::Update) is drafted in src/score/score.cpp (B3_MVP) and replaces round 19's stand-in:
+  progress state +0x27C (0 grid, 1 rolling, 2 racing), start time +0x280 against g_worldTime 0x60EA20, race time +0xC,
+  racer+0x179C 0 -> 1 with 0x1204C0 / CAIPlanner::Reset, GO -> g_playerFlows[racer+0x27D0].Notify(0x11, 0), HUD start
+  states, laps, gates, boost bar, position/oncoming/drift/takedown scoring, air-time tracker, crash-breaker end. Five
+  undecompiled detectors (0x194A80, 0x194EE0, 0x195490, 0x1959A0, 0x196940) are left out. r2: state 2 from 4.5 s.
+- PlaceAt 0x162A90 (camera near-clip push, `#if 0` because a real definition costs Place 0x162A30's match) is compiled
+  under B3_MVP only.
+- Still trapping in the race flow: **0x168380** (0x653 bytes), the in-race flow state's OnMessage (rdata slot 0x3A9BD8),
+  hit every frame from CPlayerFlow::Tick (message 4). It picks the camera sub-states (0x168360, Func_167CE0, 0x15B690);
+  the view sits at road level, probably because of it.
+- Tools: `mvplink.py --out DIR` (parallel links), xemurun `--arm-at` is safe under trap skipping (emulator.md), and a
+  `--break`/`--arm-after` name that is not an exact map symbol is an error.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

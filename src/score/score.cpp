@@ -1748,4 +1748,317 @@ void CB3Score::Prepare(int slot)
     *((char *)g_race.current->mode + 6) = 0;
 }
 #undef S_
+
+// ---- 0x1935F0 CB3Score::Update (progress=EAX) --------------------------------------------------------------
+// mvploop20: MVP draft from the disassembly (0x1935F0-0x1941B5), replacing round 19's stand-in in
+// playercarrumble.cpp. Left out (not decompiled; they would be per-frame traps for every racer): the takedown,
+// near-miss, crash-escape and tailgating detectors 0x194A80 / 0x194EE0 / 0x195490 / 0x1959A0 and the air score
+// 0x196940. Everything else is in, including the start countdown: state +0x27C 0 (grid) / 1 (rolling start) /
+// 2 (racing), start time +0x280 against the world clock, race time +0xC, racer state +0x179C 0 -> 1.
+#include "vehicle/vehiclesim.h"     // CVehicle::Func_1204C0 0x1204C0, Func_119C90 0x119C90
+#include "ai/aiplanner.h"           // CAIPlanner::Reset 0x179760
+
+struct CHud;
+extern CHud  g_hud;                                     // 0x0054F900
+void __stdcall HudSetAllStates(CHud *hud);              // 0x00053620 (hud_009.cpp)
+extern float g_worldTime;                               // 0x0060EA20 world clock
+extern float g_frameTime;                               // 0x0060EA1C
+extern float g_scoreStartArg60E5CC;                     // 0x0060E5CC (the float 0x1204C0 gets at the start)
+extern char  g_racerSlotObjs64B38C[];                   // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+extern char  g_racerSlots73A1A8[];                      // 0x0073A1A8 racer pointers
+extern int   g_scoreRacerCount73A19C;                   // 0x0073A19C (g_raceState+0x18)
+extern int   g_scoreRacerCount73A188;                   // 0x0073A188 (g_raceState+0x04) racers in the race
+extern int   g_scoreNumPlayers731F90;                   // 0x00731F90 local player cars
+extern char  g_scorePlayerCars667E90[];                 // 0x00667E90 CPlayerCar[2], stride 0x4AD0
+extern char  g_scorePlayerFlows4CFB20[];                // 0x004CFB20 CPlayerFlow[2], stride 0xC50
+extern char  g_scoreMode4D4B8C[];                       // 0x004D4B8C the mode object the air bonus is paid in
+extern int   g_scoreAirPoints3A4A00[];                  // 0x003A4A00 points per air level
+
+// Undefined slot views (LTCG keeps the calls virtual).
+struct CMvpScoreFlow { virtual void v0(); virtual void v1(); virtual void v2(); virtual void Notify(int a, int b); };
+struct CMvpScoreMode
+{
+    virtual void v00(); virtual void v01(); virtual void v02(); virtual void v03(); virtual void v04();
+    virtual void v05(); virtual void v06(); virtual void v07(); virtual void v08(); virtual void v09();
+    virtual void v10(); virtual void v11(); virtual void v12(); virtual void v13(); virtual void v14();
+    virtual void v15();
+    virtual int  CountsScore();                         // slot 16 (+0x40)
+    virtual void v17(); virtual void v18(); virtual void v19(); virtual void v20(); virtual void v21();
+    virtual void v22(); virtual void v23(); virtual void v24(); virtual void v25(); virtual void v26();
+    virtual void v27(); virtual void v28(); virtual void v29(); virtual void v30(); virtual void v31();
+    virtual void v32(); virtual void v33(); virtual void v34(); virtual void v35();
+    virtual int  ModeKind();                            // slot 36 (+0x90)
+    virtual int  ReplayType();                          // slot 37 (+0x94)
+};
+static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_session, 0x1B8); }
+
+// A per-racer value tracker (CThresholdTracker) closes its sample: the value becomes the previous one.
+static inline void ScoreTrackerClose(char *t)
+{
+    *(int *)(t + 8) = *(int *)t;
+    t[0x12] = t[0x11];
+    *(int *)(t + 4) = *(int *)(*(char **)(t + 0x18) + 0xC);
+    t[0x10] = 0;
+    t[0x11] = (char)0xFF;
+    *(float *)t = 0.0f;
+}
+
+#define P_(T, off) (*(T *)(p + (off)))
+
+// FUNCTION: 0x001935f0 (NONMATCHING MVP draft from the disassembly; progress=EAX; not tried for a match)
+void ScoreUpdate(CRaceProgress *progress)
+{
+    char *p = (char *)progress;
+    bool canRetire = true;
+    ScoreComboUpdate((CScoreCombo *)(p + 0x124));
+    P_(CVec4, 0x2B0) = *(CVec4 *)(P_(char *, 0xC8) + 0x40);   // the racer's position this frame
+    if (0.0f > P_(float, 0x2D0))
+        canRetire = false;
+    if (*(int *)(P_(char *, 0xC8) + 0x1920) == 2)
+        canRetire = false;
+    if (g_race.IsShowingReplay()) {
+        char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
+        if (obj[0x210])
+            canRetire = false;
+    }
+    switch (P_(int, 0x27C)) {
+    case 0: {                                           // grid: the countdown
+        int kind = ScoreMode()->ReplayType();
+        float now = g_worldTime;
+        if (kind == 2 && p[0xA0]) {
+            if (!(P_(float, 0x280) >= 0.0f && 3.0f >= P_(float, 0x280) - now))
+                goto notStarted;
+        } else if (P_(float, 0x280) < 0.0f) {
+            goto notStarted;
+        }
+        if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0) {
+            char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
+            ((CVehicle *)obj)->Func_1204C0(g_scoreStartArg60E5CC);
+            char *racer = P_(char *, 0xC8);
+            if (*(int *)(racer + 0x1920) == 0 && racer[0x27D8] != 1) {
+                racer[0x27D8] = 1;
+                float *z = (float *)(racer + 0x19D0);
+                z[0] = z[1] = z[2] = z[3] = 0.0f;
+                ((CAIPlanner *)(racer + 0x1A00))->Reset();
+            }
+            *(int *)(P_(char *, 0xC8) + 0x179C) = 1;
+            now = g_worldTime;
+        }
+        float t;
+        if (now > P_(float, 0x280)) {                   // the start time has passed: GO
+            char *racer = P_(char *, 0xC8);
+            if (*(int *)(racer + 0x1920) == 0) {
+                if (racer[0x27D8]) {
+                    racer[0x27D8] = 0;
+                    *(float *)(*(char **)(racer + 0x2440) + 0x1534) = 1.0f;
+                    if (*(int *)(*(char **)(racer + 0x2440) + 0x1524) == 4)
+                        *(int *)(*(char **)(racer + 0x2440) + 0x1524) = 0;
+                }
+                ((CMvpScoreFlow *)(g_scorePlayerFlows4CFB20 + *(int *)(racer + 0x27D0) * 0xC50))->Notify(0x11, 0);
+                now = g_worldTime;
+            }
+            t = now - P_(float, 0x280);
+            P_(int, 0x27C) = 2;
+        } else {
+            if (1.4f >= P_(float, 0x280) - now)
+                HudSetAllStates(&g_hud);
+            P_(int, 0x44) = *(short *)p;
+            t = 0.0f;
+        }
+        P_(float, 0xC) = t;
+        if (P_(float, 0x28C) == -1.0f)
+            ProgressStartLap(progress);
+        break;
+    notStarted:
+        P_(char *, 0xC8)[0x18F8] = 0;
+        P_(int, 0x44) = *(short *)p;
+        P_(float, 0xC) = 0.0f;
+        break;
+    }
+    case 1:                                             // rolling start
+        if (P_(float, 0x280) >= 0.0f && g_worldTime > P_(float, 0x280)) {
+            if (*(int *)(P_(char *, 0xC8) + 0x179C) == 0)
+                *(int *)(P_(char *, 0xC8) + 0x179C) = 1;
+            P_(float, 0xC) = g_worldTime - P_(float, 0x280);
+            P_(int, 0x27C) = 2;
+            ProgressStartLap(progress);
+        } else {
+            HudSetAllStates(&g_hud);
+            P_(int, 0x44) = *(short *)p;
+            P_(float, 0xC) = 0.0f;
+        }
+        break;
+    case 2:                                             // racing
+        P_(float, 0xC) = g_worldTime - P_(float, 0x280);
+        P_(float, 0x2C8) = P_(float, 0xC) - P_(float, 0x2CC);
+        if (P_(float, 0x28C) == -1.0f)
+            ProgressStartLap(progress);
+        else if (P_(int, 0x2DC) < P_(int, 0x2E0))
+            ScoreGateCheckB(progress);
+        else
+            ScoreGateCheckA(progress);
+        break;
+    default:
+        ((CBoostBar *)(p + 0xCC))->Update((CRacer *)P_(char *, 0xC8));
+        return;
+    }
+    if (canRetire && P_(float, 0xC) >= P_(float, 0x2D0) && P_(int, 8) == 0)
+        ((CRacer *)P_(char *, 0xC8))->Retire(2);
+
+    char *racer = P_(char *, 0xC8);
+    if (*(int *)(racer + 0x179C) != 0) {
+        CVec4 d = Vec4Sub(P_(CVec4, 0x2B0), P_(CVec4, 0x2A0));  // moved this frame
+        if (!racer[0x18FA] && !racer[0x18FB]) {
+            float len = d.Length();
+            P_(float, 0x288) += len;
+            ScoreWindowAwards(progress);
+            Func_197260(progress);
+            ScorePositionAwards(progress);
+            CalculateScoreForOncoming(progress, len);
+            CalculateScoreForDrift(progress, len);
+            CalculateScoreForTakedowns(progress);
+            if (P_(float, 0xC) > P_(float, 0x58C) + 2.0f)   // 0x3F741C
+                P_(int, 0x590) = 0;
+        } else {
+            CalculateScoreForTakedowns(progress);
+            P_(int, 0x3E8) = -1;
+            P_(int, 0x3EC) = -1;
+            P_(int, 0x3D0) = 0;
+            P_(int, 0x590) = 0;
+            p[0x3C8] = 0;
+            p[0x3C9] = 0;
+            p[0x3CA] = 0;
+            p[0x5B8] = 0;
+            if (P_(int, 0x5B4) != -1) {
+                (*(char **)(g_racerSlots73A1A8 + P_(int, 0x5B4) * 4))[0x1688] = 0;
+                P_(int, 0x5B4) = -1;
+            }
+            for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+                p[0x438 + i] = 0;
+                P_(float, 0x440 + i * 4) = -1.0f;
+                P_(float, 0x528 + i * 4) = 0.0f;
+                p[0x55E + i] = 0;
+                p[0x558 + i] = 0;
+            }
+            ScoreTrackerClose(p + 0x358);
+            ScoreTrackerClose(p + 0x374);
+            ScoreTrackerClose(p + 0x390);
+            ScoreTrackerClose(p + 0x564);
+            ScoreTrackerClose(p + 0x598);
+            ScoreTrackerClose(p + 0x5C4);
+            ScoreTrackerClose(p + 0x418);
+        }
+        racer = P_(char *, 0xC8);
+        if (!racer[0x18FB])
+            P_(float, 0x10) += Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);  // distance driven
+        p[0x2C0] = 0;
+        if (*(int *)(racer + 0x18C4)) {
+            const float *a = (const float *)(racer + 0x18E0), *b = (const float *)(racer + 0x30);
+            if (-0.7f > a[0] * b[0] + a[1] * b[1] + a[2] * b[2])      // 0x39B264: facing backwards
+                p[0x2C0] = 1;
+            int pos = *(int *)(racer + 0x18D0);
+            if (pos >= 0 && g_scoreRacerCount73A188 > 0) {
+                int old = P_(int, 0x344);
+                P_(int, 0x34C) = pos;
+                P_(int, 0x348) = *(int *)(racer + 0x18CC);
+                int hi = g_scoreRacerCount73A188 * 3 / 4 + 1;
+                int lo = g_scoreRacerCount73A188 / 4 + 1;
+                if (old > hi) {
+                    if (P_(int, 0x34C) < lo)
+                        P_(int, 0x350)++;
+                } else if (old < lo && P_(int, 0x34C) > hi) {
+                    P_(int, 0x350)--;
+                }
+                P_(int, 0x344) = P_(int, 0x34C);
+            }
+        }
+    }
+    ((CBoostBar *)(p + 0xCC))->Update((CRacer *)racer);
+
+    bool trackAir = false;
+    if (p[0x11E]) {
+        char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
+        if (*(float *)(obj + 0xBC) * 2.2369363f > 120.0f) {            // faster than 120 mph
+            float v = g_frameTime + P_(float, 0x3AC);
+            P_(int, 0x3B4) = P_(int, 0x3AC);
+            P_(float, 0x3AC) = v;
+            P_(int, 0x3B0) = *(int *)(*(char **)(p + 0x3C4) + 0xC);
+            int n = (signed char)p[0x3BF];
+            signed char lvl = (signed char)p[0x3BD];
+            if (lvl < n - 1 && n != 0) {
+                const float *th = *(const float **)(p + 0x3B8) + n;
+                do {
+                    th--;
+                    n--;
+                    if (v >= *th) {
+                        p[0x3BE] = lvl;
+                        p[0x3BD] = (char)n;
+                        break;
+                    }
+                } while (n);
+            }
+            p[0x3BC] = 1;
+            trackAir = true;
+        }
+    } else {
+        p[0x2D6] = 0;
+    }
+    if (!trackAir) {
+        if (!P_(char *, 0xC8)[0x18FA] && g_session && RawAt<char *>(g_session, 0x1B8) == g_scoreMode4D4B8C &&
+            p[0x3BC] && (signed char)p[0x3BD] >= 0) {
+            int pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
+            if (ScoreMode()->CountsScore() & 1) {
+                int v = (int)(float)pts;
+                P_(int, 0x4C) += v;
+                P_(int, 0xB8) += v;
+            }
+            pts = g_scoreAirPoints3A4A00[(signed char)p[0x3BD]];
+            if (!g_race.IsShowingReplay()) {
+                if (P_(int, 0x254) > 0x75) {
+                    if (ScoreMode()->CountsScore() & 1)
+                        P_(int, 0x258) = Max(pts, P_(int, 0x258));
+                } else {
+                    p[0x135] = 0;
+                    if (!P_(char *, 0x26C)[0x18FA]) {
+                        if (!(ScoreMode()->CountsScore() & 1))
+                            pts = 0;
+                        P_(int, 0x254) = 0x75;
+                        P_(int, 0x258) = Max(pts, P_(int, 0x258));
+                        P_(int, 0x25C) = *(int *)(P_(char *, 0x26C) + 0x10DC);
+                        p[0x134] = 1;
+                        P_(int, 0x260) = (signed char)p[0x3BD];
+                    }
+                }
+            }
+        }
+        P_(int, 0x3B4) = P_(int, 0x3AC);
+        p[0x3BE] = p[0x3BD];
+        P_(int, 0x3B0) = *(int *)(*(char **)(p + 0x3C4) + 0xC);
+        P_(float, 0x3AC) = 0.0f;
+        p[0x3BC] = 0;
+        p[0x3BD] = (char)0xFF;
+    }
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        p[0x558 + i] = p[0x55E + i];
+        p[0x55E + i] = 0;
+    }
+    P_(CVec4, 0x2A0) = P_(CVec4, 0x2B0);
+    if (g_session && RawAt<CMvpScoreMode *>(g_session, 0x1B8)) {
+        CMvpScoreMode *m = RawAt<CMvpScoreMode *>(g_session, 0x1B8);
+        if (m->ModeKind() == 6 || m->ReplayType() == 3 || m->ReplayType() == 4 || m->ReplayType() == 5) {
+            racer = P_(char *, 0xC8);
+            if (CrashBreakersLeft(&g_breakerState, *(signed char *)(racer + 0x19BC)) <= 0 && !p[0x3CB]) {
+                racer = P_(char *, 0xC8);
+                if (*(int *)(racer + 0x1920) == 0 && racer[0x18FA]) {
+                    int idx = *(int *)(racer + 0x27D0);
+                    CVehicle *car = idx < g_scoreNumPlayers731F90
+                                  ? (CVehicle *)(g_scorePlayerCars667E90 + idx * 0x4AD0) : 0;
+                    car->Func_119C90();
+                    p[0x3CB] = 1;
+                }
+            }
+        }
+    }
+}
+#undef P_
 #endif

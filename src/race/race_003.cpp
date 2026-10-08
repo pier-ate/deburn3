@@ -509,4 +509,132 @@ void CPlayerFlow::Tick(float dt)
         m_c28 += dt;
     }
 }
+
+// mvploop20: the race start of a player flow. It was a trap, so m_c44 stayed 0 (Tick 0x167940 returned at once:
+// no camera sub-state ever ran) and g_viewCamera.m_target (0x4D6268) kept the front end's car-show target: the
+// race view never followed the car.
+#include "camera/cameratuning.h"    // AcquireSlot 0x160690
+#include "camera/players.h"         // C_vt_003A9514::Init 0x15BFF0
+#include "cg1/viewcamera.h"         // CViewCamera::m_target
+
+// Slot views for the virtual calls below (no bodies anywhere, so LTCG keeps the calls virtual: round 19 rule).
+struct CMvpFlowReset   { virtual void Reset(); };                                  // slot 0 (+0x00)
+struct CMvpFlowContext { virtual void Start(); virtual void v1(); virtual void Begin(); };   // +0x250: slots 0, 2
+
+extern char  g_racerSlots73A1A8[];      // 0x0073A1A8 racer pointers (id at racer +0x1970/+0x1974)
+extern char  g_racePlayerRacer73BB8C[]; // 0x0073BB8C per player (stride 0x27E0): the racer index (signed byte)
+extern char  g_raceRec737710[];         // 0x00737710 per player records (stride 0x1050)
+extern bool  g_flow47A104;              // 0x0047A104
+
+static inline unsigned __int64 MvpRacerId(int racer)
+{
+    char *r = ((char **)g_racerSlots73A1A8)[racer];
+    return *(unsigned __int64 *)(r + 0x1970);
+}
+
+// Fills a camera-shot request (+0x10 id, +0x20 racer) and returns its replay slot.
+static inline CReplaySlot *MvpShotSlot(char *req, int racer, int idOfs)
+{
+    unsigned __int64 id = MvpRacerId(racer);
+    *(unsigned __int64 *)(req + idOfs) = id;
+    return AcquireSlot(id);
+}
+
+// FUNCTION: 0x001674b0 (NONMATCHING MVP draft from the disassembly; flow=ESI, returns 1 in AL; not tried for a match)
+// Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
+// camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
+// at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
+void EntityMgr_ResetPlayerFlow(void *flowp)
+{
+    char *f = (char *)flowp;
+    CPlayerFlow *flow = (CPlayerFlow *)flowp;
+    *(float *)(f + 0xC2C) = 0.0f;
+    *(float *)(f + 0xC28) = 0.0f;
+    *(int *)(f + 0xC38) = 0;
+    g_flow47A104 = false;
+    g_flow47A105 = false;
+    *(int *)(f + 0xC34) = (int)(signed char)g_racePlayerRacer73BB8C[*(int *)(f + 0xC30) * 0x27E0];
+    static const int resets[] = { 0xAB0, 0xABC, 0x2F0, 0x540, 0x730, 0xB90, 0x520 };
+    for (int i = 0; i < 7; i++)
+        ((CMvpFlowReset *)(f + resets[i]))->Reset();
+    f[0x924] = 0;
+    *(char **)(f + 0xA80) = f;
+    *(float *)(f + 0xA70) = 0.0f;
+    *(float *)(f + 0xA74) = 0.0f;
+    *(float *)(f + 0xA78) = 0.0f;
+    f[0x504] = 0;
+    *(char **)(f + 0x508) = f;
+    int index = *(int *)(f + 0xC30);
+    *(int *)(f + 0xB74) = index;
+    *(char **)(f + 0xC00) = g_raceRec737710 + index * 0x1050;
+    f[0xBD4] = 0;
+    f[0xC19] = 0;
+    *(char **)(f + 0xBD8) = g_flow47A134 + 0x2F70;
+    int racer = *(int *)(f + 0xC34);
+
+    char *a = f + 0x370;                // shot request A (+0x10 id, +0x20 racer, slot +0x60)
+    a[4] = 0;
+    *(int *)(a + 0x20) = racer;
+    char *sa = (char *)MvpShotSlot(a, racer, 0x10);
+    a[0x25] = 0;
+    a[0x26] = 0;
+    *(char **)(a + 8) = sa + 0x60;
+
+    char *b = f + 0x398;                // shot request B (same layout, +0x26 = 1)
+    *(int *)(b + 0x20) = racer;
+    b[4] = 0;
+    char *sb = (char *)MvpShotSlot(b, racer, 0x10);
+    b[0x25] = 0;
+    b[0x26] = 1;
+    *(char **)(b + 8) = sb + 0x60;
+
+    char *c = f + 0x3C0;                // shot request C (+0x20 id, +0x28 racer, +0x2C 0, slot +0x30)
+    *(int *)(c + 0x28) = racer;
+    char *sc = (char *)MvpShotSlot(c, racer, 0x20);
+    *(int *)(c + 0x2C) = 0;
+    *(char **)(c + 0xC) = sc + 0x30;
+
+    *(int *)(f + 0x4E8) = racer;        // shot request D at +0x4C0 (+0x20 id, +0x28 racer, +0x2C 1, slot +0xC)
+    char *sd = (char *)MvpShotSlot(f + 0x4C0, racer, 0x20);
+    *(int *)(f + 0x4EC) = 1;
+    *(char **)(f + 0x4CC) = sd;
+
+    ((C_vt_003A9514 *)(f + 0x70))->Init(*(int *)(f + 0xC30), 0);
+    ((C_vt_003A9514 *)(f + 0xAD0))->Init(*(int *)(f + 0xC30), 1);
+
+    static const int shotOfs[3] = { 0x400, 0x440, 0x480 };     // requests E/F/G: types 5, 6, 7
+    for (int i = 0; i < 3; i++) {
+        char *e = f + shotOfs[i];
+        *(int *)(e + 0x28) = *(int *)(f + 0xC34);
+        *(unsigned __int64 *)(e + 0x20) = MvpRacerId(*(int *)(f + 0xC34));
+        *(int *)(e + 0x2C) = 5 + i;
+        *(int *)(e + 0xC) = 0;
+    }
+
+    // m_states[0..19] (+0x2A0): the flow's sub-states
+    static const int states[20] = { 0x070, 0x2F0, 0x370, 0x398, 0x4C0, 0x3C0, 0x540, 0x730, 0xB60, 0xB90,
+                                    0x920, 0xAB0, 0xABC, 0xBD0, 0xAD0, 0x500, 0x520, 0x400, 0x440, 0x480 };
+    for (int i = 0; i < 20; i++)
+        *(char **)(f + 0x2A0 + i * 4) = f + states[i];
+
+    CMvpFlowContext *ctx = (CMvpFlowContext *)(f + 0x250);
+    ctx->Start();
+    if (*(int *)(f + 0xC30) == 0) {      // the context becomes the view camera's target (0x4D6268 / 0x4D6308)
+        g_viewCamera.m_target = (CViewTarget *)ctx;
+        *(CViewCamera **)(f + 0x250 + 0x40) = &g_viewCamera;
+    } else {
+        g_viewCamera2.m_target = (CViewTarget *)ctx;
+        *(CViewCamera **)(f + 0x250 + 0x40) = &g_viewCamera2;
+    }
+    *(float *)(f + 0x260) = 90.0f;      // 0x3B1850
+    ctx->Begin();
+    f[0xC46] = 1;
+    f[0xC44] = 1;
+    CState *cur = (CState *)flow->m_current;
+    if (cur && cur->m_id == 0xBA38E6DC828A38A1ui64)
+        flow->Notify(0x17, 0);
+    cur = (CState *)flow->m_current;
+    if (cur && cur->m_id == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
+        flow->m_camera.Start();
+}
 #endif
