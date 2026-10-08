@@ -1893,3 +1893,145 @@ void CSlotContact::Func_111CD0(void *world)
     Func_10E690((CRandom *)g_64ACE8, (SCrashHit *)this);
 }
 #pragma inline_depth()
+
+#ifdef B3_MVP
+// ---- 0x110AF0: the entity bank's per-frame update (bank and dt on the stack, ret 8) -----------------------
+// MVP draft from the disassembly (0x110AF0-0x111111); not matched. Called by CB3World's update (0x1AA85A) with
+// g_entityMgr+0x3C910. Refits the slot rectangles, sweeps the sorted x extents for overlapping slot pairs
+// (at most 0x100 contacts at +0xE6C90), runs the cars' pre-step (vtable +0x10), the contact handlers, the
+// near lists and crash-prop timers, then every pool object's update (vtable slot 0) and the debris of the
+// crashed racers.
+#include <stdlib.h>
+#include "core/maths.h"
+struct CCarDamageView;
+struct CCarView;
+struct CCarDef;
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2);     // 0x12FA40
+bool CanSlotsInteract(const CEntitySlot *a, const CEntitySlot *b);     // 0x114610
+void InitCrashSlot(CEntitySlot *slot);                                  // 0x114270
+
+// The pool objects' per-frame update (vtable slot 0, dt on the stack) and the cars' pre-step (slot 4).
+struct CBankObject
+{
+    virtual void Update(float dt);      // slot 0
+    virtual void V1();
+    virtual void V2();
+    virtual void V3();
+    virtual void PreStep();             // slot 4 (+0x10)
+};
+
+#define BK(T, off) (*(T *)(bank + (off)))
+
+void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
+{
+    char *bank = (char *)bankp;
+    CEntitySlot *slots = (CEntitySlot *)(bank + 0x70);
+    int numSlots = BK(int, 0x1CB70);
+    for (int i = 0; i < numSlots; i++) {
+        if (slots[i].type != 5)
+            InitCrashSlot(&slots[i]);
+    }
+    // the sweep list: per slot two 8-byte entries {x, slot, isMin}
+    struct SSweep { float x; short slot; char isMin; char pad; };
+    SSweep *sweep = (SSweep *)(bank + 0xE5F0);
+    int numSweep = BK(int, 0x1CB74);
+    for (int i = 0; i < numSweep; i++) {
+        CEntitySlot *s = &slots[sweep[i].slot];
+        sweep[i].x = sweep[i].isMin ? s->x0 : s->x1;
+    }
+    qsort(sweep, numSweep, 8, (int (__cdecl *)(const void *, const void *))CompareFloatsDescending);
+    BK(int, 0xE9C90) = 0;
+    short active[256];
+    int numActive = 0, last = -1;
+    CSlotContact *contacts = (CSlotContact *)(bank + 0xE6C90);
+    for (int e = 0; e < numSweep; e++) {
+        short cur = sweep[e].slot;
+        if (!sweep[e].isMin) {
+            int k = 0;
+            for (; k < numActive; k++)
+                if (active[k] == cur)
+                    break;
+            for (; k < last; k++)
+                active[k] = active[k + 1];
+            numActive--;
+            last--;
+        } else {
+            for (int k = 0; k < numActive; k++) {
+                int ia = cur, ib = active[k];
+                char *a = bank + ia * 0x30, *b = bank + ib * 0x30;
+                if (*(float *)(a + 0x98) > *(float *)(b + 0x88) && *(float *)(b + 0x98) > *(float *)(a + 0x88) &&
+                    CanSlotsInteract(&slots[ia], &slots[ib]) &&
+                    *(float *)(a + 0x94) > *(float *)(b + 0x84) && *(float *)(b + 0x94) > *(float *)(a + 0x84) &&
+                    BK(int, 0xE9C90) < 0x100) {
+                    int n = BK(int, 0xE9C90);
+                    contacts[n].b = &slots[ia > ib ? ia : ib];
+                    contacts[n].a = &slots[ia < ib ? ia : ib];
+                    BK(int, 0xE9C90) = n + 1;
+                }
+            }
+            active[numActive++] = cur;
+            last++;
+        }
+    }
+    for (int i = 0; i < numSlots; i++) {
+        CEntitySlot *s = &slots[i];
+        char t = s->type;
+        if (t == 2 || t == 0 || t == 1 || t == 4 || t == 6 || t == 7) {
+            char *obj = (char *)s->obj;
+            if ((!obj[0x20E] || t == 7) && !s->dirty)
+                ((CBankObject *)obj)->PreStep();
+            ((char *)s->obj)[0x211] = 0;
+        }
+    }
+    for (int i = 0; i < BK(int, 0xE9C90); i++)
+        contacts[i].Func_111CD0(bank);
+    for (int i = 0; i < BK(int, 0xE6C80); i++)
+        BK(char, 0x1DED3 + i * 0x4AD0) = 0;
+    for (int i = 0; i < BK(int, 0xE6C84); i++)
+        BK(char, 0x27473 + i * 0x1580) = 0;
+    for (int i = 0; i < BK(int, 0xE6C88); i++)
+        BK(char, 0x2DFF3 + i * 0x1560) = 0;
+    for (int i = 0; i < BK(int, 0xE6C8C); i++)
+        BK(char *, 0xE6B80 + i * 4)[0x1353] = 0;
+    BuildNearLists((CProximityTable *)bank);
+    Func_10D1C0((CRecordTable *)g_64ACE8, dt);
+    for (int i = 0; i < BK(int, 0xE6C80); i++)
+        ((CBankObject *)(bank + 0x1CB80 + i * 0x4AD0))->Update(dt);
+    for (int i = 0; i < BK(int, 0xE6C84); i++)
+        ((CBankObject *)(bank + 0x26120 + i * 0x1580))->Update(dt);
+    for (int i = 0; i < BK(int, 0xE6C88); i++)
+        ((CBankObject *)(bank + 0x2CCA0 + i * 0x1560))->Update(dt);
+    for (int i = 0; i < BK(int, 0xE6C8C); i++)
+        BK(CBankObject *, 0xE6B80 + i * 4)->Update(dt);
+    unsigned __int64 mask = BK(unsigned __int64, 0xE9CA0);
+    for (int i = 0; i < 32; i++)
+        if (mask & ((unsigned __int64)1 << i))
+            ((CBankObject *)(bank + 0xC4380 + i * 0x780))->Update(dt);
+    mask = BK(unsigned __int64, 0xE9C98);
+    for (int i = 0; i < 64; i++)
+        if (mask & ((unsigned __int64)1 << i))
+            ((CBankObject *)(bank + 0xD3380 + i * 0x4E0))->Update(dt);
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        char *car = (char *)slots[i].obj;
+        char *fx = *(char **)(car + 0xCC4);
+        if (car[0x212] && *(int *)(car + 0x198) == 1 && car[0x210]) {
+            char *racer = *(char **)(car + 0x13F4);
+            int kind;
+            switch (*(int *)(racer + 0x1920)) {
+            case 0: kind = 2; break;
+            case 2: kind = 1; break;
+            default: kind = 0; break;
+            }
+            SpawnDebrisPiece((CCarDamageView *)fx, 0xC, fx + 0x300, (CCarView *)car, *(CCarDef **)(car + 0xCC0),
+                             *(CgsID *)(racer + 0x1970), kind, 1, (const CVec4 *)(car + 0x160),
+                             (const CVec4 *)(car + 0x170), *(float *)(car + 0x194), 0);
+            (*(char **)(car + 0xCC4))[0x344] = 1;
+        } else {
+            fx[0x344] = 0;
+        }
+    }
+}
+#undef BK
+#endif

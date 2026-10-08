@@ -103,7 +103,12 @@ void CCoronaFx::Render(int view)
     if (*((bool *)&g_graphicsManager + 0x64)) {
         BeginShapeParticleDraw();
         for (int i = 0; i < 4; i++)
+#ifdef B3_MVP
+            // DrawShapePool is an alias of CShapeParticlePool::Draw (thiscall, float time); call it directly.
+            pools[i].Draw(*(float *)&m_poolArg);
+#else
             DrawShapePool(&pools[i], m_poolArg);
+#endif
         EndShapeParticleDraw();
         ((CSkidMgr *)skidMgr)->Render();
         if ((&g_hudHidden)[view * 0x27E0])

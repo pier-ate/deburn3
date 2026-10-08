@@ -162,7 +162,11 @@ void CFlowTimer::Update(CCamOut *out, float dt)
             d -= out->pos;
             CVec4 *vel = (CVec4 *)((char *)this + 0x150);
             acc += d * g_camFollowGain * Vec4LengthPlain(d);
+#ifdef B3_MVP
+            acc += (-*vel) * g_camFollowDamp;   // Vec4NegPlain is an alias of CVec4::operator- (thiscall)
+#else
             acc += Vec4NegPlain(*vel) * g_camFollowDamp;
+#endif
             acc *= dt;
             *vel += acc;
             out->pos += *vel * dt;

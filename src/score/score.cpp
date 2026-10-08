@@ -1548,3 +1548,204 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
     }
     return true;
 }
+
+#ifdef B3_MVP
+// ---- 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI; returns al = 1) --------------------------------
+// MVP draft from the disassembly (0x192EA0-0x1935DF); not matched. Called by CVehicleModel's set-up
+// (0x18D707) for each racer's score block (racer+0x10D0): the finished-score record, the racer back
+// pointer (+0xC8, read by RaceProgressAhead), the boost bar, the combo, and the score-event slots.
+#include "score/boostbar.h"
+#include "camera/cameratuning.h"
+#include "world/worldenv.h"
+#include "gamemodes/gamemode.h"
+#include "game/raceobj.h"
+
+struct CB3Score { void Prepare(int slot); };   // as vehiclemodel.cpp declares it (the game returns al = 1)
+// The vtables of the score-event slots.
+extern char g_scoreEvtVt3F7550_[];      // 0x003F7550
+extern char g_scoreEvtVt3F7560_[];      // 0x003F7560
+extern char g_scoreEvtVt3F7570_[];      // 0x003F7570
+extern char g_scoreEvtVt3A4A0C_[];      // 0x003A4A0C
+extern char g_scoreEvtVt3F75A4_[];      // 0x003F75A4
+extern char g_scoreEvtVt3F758C_[];      // 0x003F758C
+extern char g_scoreEvtVt3F7580_[];      // 0x003F7580
+extern char g_scoreEvtVt3F7598_[];      // 0x003F7598
+
+#define S_(T, off) (*(T *)((char *)this + (off)))
+
+// One 0x1C-byte score-event slot: vtable, kind, owner (this score block), time base from +0xC.
+static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17, int timeBase)
+{
+    char *e = base + at;                 // e = +0x358-style record start (vt at +0xC)
+    *(float *)(e + 0x00) = 0.0f;
+    *(int *)(e + 0x04) = timeBase;
+    *(float *)(e + 0x08) = 0.0f;
+    *(char **)(e + 0x0C) = vt;
+    e[0x10] = 0;
+    e[0x11] = (char)0xFF;
+    e[0x12] = (char)0xFF;
+    e[0x13] = (char)b17;
+    *(int *)(e + 0x14) = kind;
+    *(char **)(e + 0x18) = base;
+}
+
+void CB3Score::Prepare(int slot)
+{
+    ((CB3FinishedScore *)this)->Prepare((short)slot);
+    S_(CRacer *, 0xC8) = g_raceState.racers[slot];
+    S_(CBoostBar, 0xCC).Reset();
+    ScoreComboAttach(&S_(CScoreCombo, 0x124), S_(CRacer *, 0xC8));
+    bool canRestart = g_race.current->mode->CanRestart();
+    S_(float, 0x280) = -1.0f;
+    S_(float, 0x284) = -1.0f;
+    S_(float, 0x288) = 0.0f;
+    S_(float, 0x28C) = -1.0f;
+    S_(float, 0x2C8) = 0.0f;
+    S_(float, 0x2CC) = 0.0f;
+    S_(char, 0x2C0) = 0;
+    S_(char, 0x3CB) = 0;
+    S_(char, 0x2C1) = 0;
+    S_(float, 0x2D0) = -1.0f;
+    S_(char, 0x2D4) = 0;
+    S_(char, 0x2D5) = 0;
+    S_(char, 0x2D6) = 0;
+    S_(char, 0x2D7) = 0;
+    S_(float, 0x2D8) = -1.0f;
+    S_(int, 0x2DC) = 0;
+    S_(int, 0x27C) = canRestart ? 0 : 1;
+    for (int o = 0x2A0; o < 0x2C0; o += 4)
+        S_(int, o) = 0;
+    for (int o = 0x2E8; o < 0x308; o += 4)
+        S_(int, o) = 0;
+    S_(char, 0x308) = 0;
+    S_(char, 0x309) = 0;
+    for (int o = 0x30C; o < 0x33C; o += 4)
+        S_(int, o) = 0;
+    S_(float, 0x33C) = -1.0f;
+    S_(float, 0x340) = -1.0f;
+    char *racer = S_(char *, 0xC8);
+    int grid = *(int *)(racer + 0x18D0);
+    if (grid < 0 || g_raceState.numSplits < 1) {
+        S_(int, 0x350) = -1;
+        S_(int, 0x34C) = -1;
+        S_(int, 0x344) = -1;
+    } else {
+        S_(int, 0x34C) = grid;
+        S_(int, 0x348) = *(int *)(racer + 0x18CC);
+        S_(int, 0x344) = S_(int, 0x34C);
+        S_(int, 0x350) = (S_(int, 0x34C) < g_raceState.numSplits / 2 + 1) - 1;
+    }
+    int tb = S_(int, 0xC);
+    char *self = (char *)this;
+    S_(int, 0x354) = 0;
+    InitScoreEvt(self, 0x358, g_scoreEvtVt3F7550_, 0, 4, tb);   // +0x358..+0x373
+    S_(char, 0x3C8) = 0;
+    InitScoreEvt(self, 0x374, g_scoreEvtVt3F7560_, 1, 4, tb);
+    S_(char, 0x3C9) = 0;
+    InitScoreEvt(self, 0x390, g_scoreEvtVt3F7570_, 2, 4, tb);
+    S_(char, 0x3CA) = 0;
+    InitScoreEvt(self, 0x3AC, g_scoreEvtVt3A4A0C_, 7, 3, tb);
+    S_(int, 0x3CC) = 0;
+    S_(int, 0x3D0) = 0;
+    S_(int, 0x3D4) = 0;
+    S_(float, 0x3D8) = 0.0f;
+    S_(float, 0x3DC) = 0.0f;
+    S_(float, 0x3E0) = -1.0f;
+    S_(float, 0x3E4) = -1.0f;
+    for (int i = 0; i < 8; i++) {
+        S_(unsigned char, 0x3E8 + i) = 0xFF;
+        S_(float, 0x3F0 + i * 4) = 0.0f;
+        S_(char, 0x410 + i) = 0;
+    }
+    InitScoreEvt(self, 0x418, g_scoreEvtVt3F75A4_, 6, 4, tb);
+    S_(int, 0x434) = 0;
+    for (int i = 0; i < 6; i++) {
+        S_(char, 0x438 + i) = 0;
+        S_(float, 0x440 + i * 4) = -1.0f;
+        S_(float, 0x458 + i * 4) = -1000.0f;
+        S_(int, 0x470 + i * 4) = 0;
+        S_(float, 0x488 + i * 4) = -1.0f;
+        S_(float, 0x4A0 + i * 4) = -1.0f;
+    }
+    S_(int, 0xA4) = 0;
+    S_(float, 0x4B8) = 0.0f;
+    S_(float, 0x4BC) = -1.0f;
+    S_(int, 0x4C0) = 0;
+    S_(float, 0x4C4) = 0.0f;
+    S_(float, 0x4C8) = -1.0f;
+    S_(char, 0x4CC) = 0;
+    S_(int, 0x4D0) = 0;
+    S_(int, 0x4D4) = 0;
+    S_(int, 0x5EC) = 0;
+    S_(float, 0x5F0) = -1.0f;
+    for (int i = 0; i < 6; i++) {
+        S_(float, 0x4D8 + i * 4) = -1.0f;
+        S_(char, 0x4F0 + i) = 0;
+        S_(char, 0x4F6 + i) = 0;
+    }
+    S_(char, 0x4FC) = 0;
+    S_(float, 0x500) = -1.0f;
+    S_(char, 0x504) = 0;
+    S_(char, 0x505) = 0;
+    S_(char, 0x506) = 0;
+    S_(char, 0x507) = 0;
+    S_(int, 0x508) = 0;
+    S_(int, 0x50C) = 0;
+    for (int i = 0; i < 6; i++) {
+        S_(float, 0x510 + i * 4) = -1.0f;
+        S_(int, 0x528 + i * 4) = 0;
+        S_(float, 0x540 + i * 4) = -1.0f;
+        S_(char, 0x558 + i) = 0;
+        S_(char, 0x55E + i) = 0;
+    }
+    InitScoreEvt(self, 0x564, g_scoreEvtVt3F758C_, 3, 3, tb);
+    S_(int, 0x580) = -1;
+    S_(float, 0x584) = -1.0f;
+    S_(int, 0x588) = 0;
+    S_(float, 0x58C) = -1.0f;
+    S_(int, 0x590) = 0;
+    S_(int, 0x594) = 0;
+    InitScoreEvt(self, 0x598, g_scoreEvtVt3F7580_, 4, 3, tb);
+    S_(int, 0x5B4) = -1;
+    S_(char, 0x5B8) = 0;
+    S_(int, 0x5B9) = 0;
+    S_(short, 0x5BD) = 0;
+    S_(char, 0x5BF) = 0;
+    S_(float, 0x5C0) = -1.0f;
+    InitScoreEvt(self, 0x5C4, g_scoreEvtVt3F7598_, 5, 3, tb);
+    S_(float, 0x5E8) = -1.0f;
+    S_(int, 0x5F8) = -1;
+    S_(float, 0x5F4) = 1.0f;
+    S_(char, 0x5E4) = 0;
+    S_(int, 0x5E0) = 0;
+    S_(char, 0x5E5) = 0;
+    S_(char, 0x5E6) = 0;
+    S_(char, 0x5E7) = 0;
+    S_(int, 0xA8) = 0;
+
+    // distance from the racer's start key to the last split
+    __declspec(align(16)) float pos[4];
+    const float *src = **(float ***)(self + 0x294);
+    pos[0] = src[0]; pos[1] = src[1]; pos[2] = src[2]; pos[3] = src[3];
+    CKeyHandle *h = 0;
+    unsigned short idx = 0xFF, found = 0xFF;
+    unsigned char flag;
+    CRoadSeg *seg = 0;
+    if ((pos[0] != 0.0f || pos[1] != 0.0f || pos[2] != 0.0f) && g_pickupState[5] > 0) {
+        KeyFind(&h, &idx, &flag, (CKeyCtx *)pos);
+        if (h) {
+            seg = (CRoadSeg *)KeyLookup(idx, (unsigned)h, &idx, (CKeyCtx *)pos);
+            found = idx;
+            ((CKeyHandle *)seg)->Score(idx, (CKeyCtx *)pos);
+        }
+    }
+    if (seg) {
+        const short *keys = *(const short **)(*(char **)((char *)seg + 4) + 8);
+        int split = keys[found * 5];
+        const float *splits = (const float *)g_raceState.splits;
+        S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
+    }
+    *((char *)g_race.current->mode + 6) = 0;
+}
+#undef S_
+#endif

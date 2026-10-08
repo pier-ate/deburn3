@@ -15,6 +15,11 @@
 #include "core/textbank.h"
 
 void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);     // 0xA4900
+#ifdef B3_MVP
+// OnlineListOpen (stdcall) is an alias of COnlineScreen3AC08C::Activate (thiscall) in the MVP link.
+#include "frontend/online/screens_C_vt_003AC08C.h"
+#define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
+#endif
 
 struct SFlowState164 : CState
 {

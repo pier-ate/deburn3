@@ -6,6 +6,11 @@
 #include "frontend/flow.h"
 #include "frontend/femode.h"
 
+#ifdef B3_MVP
+// OpenPauseMenu (stdcall) is an alias of C_vt_003AC054::Open (thiscall) in the MVP link; call the member.
+#define OpenPauseMenu(s, a, b) (s)->Open((a), (b))
+#endif
+
 // FUNCTION: 0x00066b70
 // The in-game pause/results menu state: shows screen C_vt_003AC054 (g_screenMgr+0xC0C) and
 // forwards its "quit" result to the game mode.

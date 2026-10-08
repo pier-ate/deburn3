@@ -367,7 +367,7 @@ CVec4 g_hudBarColour;                                    // 0x0054fa00
 CVec4 g_hudColourHi;                                     // 0x0054fa20
 // ==== end datadefs ====
 
-#if 0   // CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
+#ifdef B3_MVP   // (was #if 0; on in the MVP build only) CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
 // esc28: still disabled. The body itself is near (harness with CallSetup(){ALIGN_PROVIDER(); g_hud.Setup();}: only the ESI/EDI swap of the note below). What costs 0x53300/0x53420 is ANY CVec2 local in Setup, even with Setup uncalled (dead): a W caller of HudInitLayoutWidgetsA/B makes LTCG pass `player` of the CHudWidget3AB32C/CCrashBreakerWidget/CStrikeWidget::Init stand-ins on the stack (game: EDX), even for the realign16 stand-in; removing only the LayoutA/B calls from Setup restores them. So the fix is in the stand-ins/driver alignment model, not in Setup (build/reports/esc28.txt).
 // Detaches every widget of the player's list (clears the links) and empties the list.
 static __forceinline void HudDropWidgets(CHudPlayer *p)

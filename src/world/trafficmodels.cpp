@@ -2534,3 +2534,302 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
         return (unsigned char)k;
     return 0;
 }
+
+#ifdef B3_MVP
+// ---------------------------------------------------------------------------------------------
+// 0x1A13F0: the traffic load step (a CB3World::Prepare step; traffic=EAX, returns al). MVP draft from the
+// disassembly (0x1A13F0-0x1A1DE2); not matched. States (+0x374F8; ResetAll sets 1): 1/0x18 take the
+// twelve model locks, 2 collects the vehicle ids of the level's spawn tables, 3 loads the traffic models
+// (UpdateModelLoad) and registers their physics stats, 4 (re-run on every call, returns true) resets the
+// drivers, lane records, nodes, junctions, lane entries and lights from the level's traffic data.
+#include "game/locks.h"
+#include "physics/vehiclestats.h"
+#include "game/raceobj.h"
+#include "gamemodes/gamemode.h"
+#include "game/eventrequest.h"
+#include "assets/events.h"
+#include "core/vec4.h"
+#include "world/trafficaxle.h"
+
+extern CLock g_trafficModelLocks[12];   // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
+extern int   g_localOwnerId;            // 0x003FA644
+extern int  *g_trackTable73A164;        // 0x0073A164 (track data table; [2] = its point count)
+extern const unsigned char g_trackVariantLanes[][3];    // 0x0039EE90 (per g_trackVariants entry)
+void __stdcall StepSectionLoad(CLoadWorld *world, float t);
+
+#define TW_AT(T, off) (*(T *)((char *)tw + (off)))
+
+static void TrafficLoad_AddId(CTrafficWorld *tw, int lo, int hi)
+{
+    int n = TW_AT(signed char, 0x34450);
+    TW_AT(int, 0x34390 + n * 8) = lo;
+    TW_AT(int, 0x34394 + n * 8) = hi;
+    TW_AT(signed char, 0x34450)++;
+}
+
+bool EntityMgr_LoadTraffic(void *traffic)
+{
+    CTrafficWorld *tw = (CTrafficWorld *)traffic;
+    char *data;
+    switch (TW_AT(int, 0x374F8)) {
+    case 1:
+    case 0x18: {
+        int *held = &TW_AT(int, 0x343F0);
+        for (int i = 0; i < 12; i++) {
+            if (held[i] == 0) {
+                CLock *lock = (g_localOwnerId == 2) ? &g_trafficModelLocks[i] + 0x4C : &g_trafficModelLocks[i];
+                held[i] = lock->TryAcquire(g_localOwnerId);
+                if (held[i] == 0)
+                    return false;
+            }
+        }
+        TW_AT(int, 0x374F8) = 2;
+    }
+    // fall through
+    case 2:
+        data = (char *)tw->m_data;
+        if (data) {
+            for (int t = 0; t < 6; t++) {
+                int *entries = *(int **)(data + 0x54 + t * 0xC);
+                int count = *(int *)(data + 0x58 + t * 0xC);
+                for (int i = 0; i < count; i++)
+                    TrafficLoad_AddId(tw, entries[i * 6], entries[i * 6 + 1]);
+            }
+            unsigned char mask = *(unsigned char *)(data + 0xB5);
+            for (int k = 0; k < 5; k++) {
+                if (mask & (1 << k)) {
+                    int lo = *(int *)(data + k * 8), hi = *(int *)(data + k * 8 + 4);
+                    if (hi != 0 || lo != 0)
+                        TrafficLoad_AddId(tw, lo, hi);
+                }
+            }
+        }
+        TW_AT(int, 0x374F8) = 3;
+        // fall through
+    case 3: {
+        if (!tw->UpdateModelLoad())
+            return false;
+        CgsID *ids = &TW_AT(CgsID, 0x34390);
+        for (int i = 0; i < TW_AT(signed char, 0x34450); i++) {
+            CVehicleStats *s = &g_vehicleStats[i];
+            s->m_cfg[0] = 0;
+            s->m_springs.SetDefaults();
+            s->Register(ids[i]);
+        }
+        TW_AT(int, 0x374F8) = 4;
+    }
+        // fall through
+    case 4: {
+        for (int i = 0; i < 254; i++) {
+            char *d = (char *)tw->m_drivers[i];
+            ((CTrafficDriver *)d)->Reset();
+            for (int a = 0; a < 2; a++) {
+                CTrafficAxle *axle = (CTrafficAxle *)(d + a * 0x30);
+                axle->m_path = 0xFF;
+                axle->m_point = -1;
+                axle->m_driver = 0xFF;
+                float *f = (float *)axle;
+                f[0] = f[1] = f[2] = f[3] = 0.0f;
+                f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f;
+                axle->m_quad[0] = axle->m_quad[1] = axle->m_quad[2] = axle->m_quad[3] = 0xFFFF;
+                axle->m_points = 0;
+            }
+            ((CTrafficDriver *)d)->m_index = (unsigned char)i;
+        }
+        for (int i = 0; i < 254; i++) {
+            CVec4 *frame = &TW_AT(CVec4, 0x2F430 + i * 0x50);
+            frame[0] = g_vecX;
+            frame[1] = g_vecY;
+            frame[2] = g_vecZ;
+            frame[3] = g_vecOrigin;
+            float *z = (float *)&frame[4];
+            z[0] = z[1] = z[2] = z[3] = 0.0f;
+            CTrafficCar *c = (CTrafficCar *)tw->m_cars[i];
+            c->m_flags &= 0xE2;
+            c->mode = 0;
+            c->m_38 = 0;
+            c->m_47 = 0xFF;
+            c->path = 0xFF;
+            c->behind = 0xFF;
+            c->ahead = 0xFF;
+            c->m_2C = 0.0f;
+            c->m_00 = 0.0f;
+            c->m_04 = 0.0f;
+            c->pathParam = 0.0f;
+            c->m_34 = 0.0f;
+            c->m_20 = 0.0f;
+            c->m_1C = 0.0f;
+            c->m_08 = 5.0f;
+            c->m_0C = -5.0f;
+            c->m_4A = 0xFF;
+            c->m_lateral = 0.0f;
+            c->stopDistance = -1.0f;
+            c->m_14 = 5.0f;
+            c->m_4D = 0;
+            c->m_18 = 0.0f;
+            c->m_owner = 0xFF;
+            c->m_24 = 0.0f;
+            c->m_4C = 0;
+            c->m_48 = 0;
+            c->m_42 = 0xFF;
+            c->m_43 = 0xFF;
+            c->m_3C = 0xFFFF;
+            c->m_3E = 0xFFFF;
+            c->m_49 = (unsigned char)i;
+        }
+        tw->Init();
+        tw->m_36340 = g_trackTable73A164[2] / 2;
+        tw->m_363AB = 0xFE;
+        data = (char *)tw->m_data;
+        if (!data) {
+            tw->m_363B0 = 0;
+            tw->m_numNodes = 0;
+            tw->m_363AE = 0;
+            tw->m_numLights = 0;
+        } else {
+            if (*(unsigned char *)(data + 0xB4) & 1) {
+                CLink *cur = g_race.current;
+                if (cur) {
+                    CGameMode *mode = cur->mode;
+                    if (mode && mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4)
+                        mode->V37();
+                }
+                TW_AT(unsigned char, 0x363B7) = 1;
+            } else {
+                TW_AT(unsigned char, 0x363B7) = 0;
+            }
+            TW_AT(unsigned char, 0x363BA) = (*(unsigned char *)(data + 0xB4) >> 1) & 1;
+            if (*(unsigned char *)(data + 0xB4) & 4) {
+                TW_AT(unsigned char, 0x363B8) = 1;
+                for (int n = 0; n < 255; n++) {
+                    CRoadNode *node = (CRoadNode *)((char *)tw + 4 + n * 0x118);
+                    for (int k = 0; k < 4; k++) {
+                        node->m_110[k] = 0;
+                        node->m_30[k] = 0;
+                    }
+                }
+            } else {
+                TW_AT(unsigned char, 0x363B8) = 0;
+            }
+            tw->m_hasEdgeBits = ((void *)g_race.current == (void *)&g_crashSetup2P);
+            TW_AT(unsigned char, 0x363BE) = 0;
+            tw->SetLanesFromData();
+            TW_AT(unsigned char, 0x363BD) = 1;
+            TW_AT(unsigned char, 0x363B2) = 0;
+            TW_AT(unsigned char, 0x363B3) = 0;
+            do
+                StepSectionLoad((CLoadWorld *)tw, 0.0f);
+            while (TW_AT(unsigned char, 0x363BD));
+
+            // junctions (+0x116EC, 0x20 each) from the 0x58-byte records at data+0x2C
+            tw->m_363B0 = *(unsigned char *)((char *)tw->m_data + 0x30);
+            for (int i = 0; i < tw->m_363B0; i++) {
+                char *j = (char *)tw + 0x116EC + i * 0x20;
+                char *rec = *(char **)((char *)tw->m_data + 0x2C) + i * 0x58;
+                *(char **)j = rec;
+                j[0x14] = 0;
+                *(int *)(j + 0x10) = -1;
+                j[0x15] = j[0x16] = j[0x17] = j[0x18] = (char)0xFF;
+                *(float *)(j + 4) = *(float *)(j + 8) = *(float *)(j + 0xC) = 0.0f;
+                j[0x19] = j[0x1A] = j[0x1B] = 0;
+                *(bool *)(j + 0x1C) = *(int *)(rec + 0x50) == 4;
+            }
+            // road nodes from the 0x10-byte link lists at data+0x3C
+            tw->m_numNodes = *(unsigned char *)((char *)tw->m_data + 0x40);
+            for (int i = 0; i < tw->m_numNodes; i++) {
+                CRoadNode *node = (CRoadNode *)((char *)tw + 4 + i * 0x118);
+                const CNodeLinks *links = (const CNodeLinks *)(*(char **)((char *)tw->m_data + 0x3C) + i * 0x10);
+                if (!node->Init(links))
+                    return false;
+                for (int k = 0; k < node->m_links->numLinks; k++) {
+                    unsigned char *p = (unsigned char *)&g_trafficPaths[node->m_links->path[k]];
+                    p[6 + p[0x48]] = (unsigned char)i;
+                    p[0x1E + p[0x48]] = (unsigned char)k;
+                    p[0x48]++;
+                }
+            }
+            // lane entries (+0x123CC) from the 8-byte records at data+0x44
+            tw->m_363AE = *(unsigned char *)((char *)tw->m_data + 0x48);
+            for (int i = 0; i < tw->m_363AE; i++) {
+                int *info = (int *)(*(char **)((char *)tw->m_data + 0x44) + i * 8);
+                TW_AT(int *, 0x123D0 + i * 8) = info;
+                unsigned char *p = (unsigned char *)&g_trafficPaths[info[0]];
+                p[0x36 + p[0x49]] = (unsigned char)i;
+                p[0x49]++;
+            }
+            // lights from the 0x18-byte lane sets at data+0x34
+            tw->m_numLights = *(unsigned char *)((char *)tw->m_data + 0x38);
+            for (int i = 0; i < tw->m_numLights; i++) {
+                CTrafficLight *l = &tw->m_lights[i];
+                l->m_phase = 2;
+                l->m_phaseStart = 0.0f;
+                *(int *)l->m_queued = -1;
+                l->m_lanes = (CLightLanes *)(*(char **)((char *)tw->m_data + 0x34) + i * 0x18);
+                l->m_phaseLength = *(float *)l->m_timing;
+            }
+            for (int i = 0; i < tw->m_numLights; i++) {
+                const unsigned char *lanes = (const unsigned char *)tw->m_lights[i].m_lanes;
+                for (int k = 0; k < lanes[0x14]; k++) {
+                    int bit = lanes[0x10 + k];
+                    tw->m_36320[bit / 32] |= 1 << (bit % 32);
+                }
+            }
+        }
+        int v = 0;
+        for (; v < 0x24; v++) {
+            if (g_trackVariants[v] == *(const CgsID *)&g_raceState.f0c)
+                break;
+        }
+        if (v == 0x24)
+            v = -1;
+        tw->m_laneChoice[0] = g_trackVariantLanes[v][0];
+        tw->m_laneChoice[1] = g_trackVariantLanes[v][1];
+        tw->m_laneChoice[2] = g_trackVariantLanes[v][2];
+        break;
+    }
+    }
+    return true;
+}
+// 0x1A1E10: the traffic release (CB3World::Release; traffic on the stack, ret 4). MVP draft from the
+// disassembly; not matched. Clears the road nodes, resets the drivers and lane records, unregisters the
+// vehicle stats, frees the twelve model locks and parks the load state at 0x18.
+void __stdcall TrafficReset_1A1E10(void *traffic)
+{
+    CTrafficWorld *tw = (CTrafficWorld *)traffic;
+    for (int n = 0; n < tw->m_numNodes; n++)
+        ((CRoadNode *)((char *)tw + 4 + n * 0x118))->Clear();
+    for (int i = 0; i < 254; i++) {
+        char *d = (char *)tw->m_drivers[i];
+        ((CTrafficDriver *)d)->Reset();
+        for (int a = 0; a < 2; a++) {
+            CTrafficAxle *axle = (CTrafficAxle *)(d + a * 0x30);
+            axle->m_path = 0xFF;
+            axle->m_point = -1;
+            axle->m_driver = 0xFF;
+            float *f = (float *)axle;
+            f[0] = f[1] = f[2] = f[3] = 0.0f;
+            f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f;
+            axle->m_quad[0] = axle->m_quad[1] = axle->m_quad[2] = axle->m_quad[3] = 0xFFFF;
+            axle->m_points = 0;
+        }
+    }
+    for (int i = 0; i < 254; i++)
+        ResetCarFields((CTrafficCar *)tw->m_cars[i]);
+    for (int i = 0; i < TW_AT(signed char, 0x34450); i++)
+        g_vehicleStats[i].Unregister();
+    for (int i = 0; i < 12; i++) {
+        if (g_localOwnerId == 2)
+            (&g_trafficModelLocks[i] + 0x4C)->busy = 2;
+        else
+            g_trafficModelLocks[i].busy = 2;
+        TW_AT(int, 0x34390 + i * 8) = 0;
+        TW_AT(int, 0x34394 + i * 8) = 0;
+        TW_AT(int, 0x343F0 + i * 4) = 0;
+    }
+    tw->m_data = 0;
+    TW_AT(signed char, 0x34450) = 0;
+    TW_AT(int, 0x374F8) = 0x18;
+    TW_AT(int, 0x374FC) = 0x18;
+}
+#undef TW_AT
+#endif

@@ -84,6 +84,11 @@ struct CChoiceView
     void  Show(int mode);               // 0x00089950
 };
 inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294; }
+#ifdef B3_MVP
+// The MVP link aliases Show to ChoiceViewShow (src, stdcall); the conventions differ, so call it directly.
+bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
+inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
+#endif
 
 // The screen at g_screenMgr+0xFF8 (C_vt_003ABFB4). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
@@ -106,6 +111,11 @@ struct CExtrasList
     void  Close();                      // 0x000813B0 (this on the stack, ret 4)
 };
 inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; }
+#ifdef B3_MVP
+// 0x813B0 is ExtrasListOpen (src, stdcall); "Close" is a misnomer kept for the matched callers.
+bool __stdcall ExtrasListOpen(CExtrasList *list);
+inline void CExtrasList::Close() { ExtrasListOpen(this); }
+#endif
 
 // C_vt_003AC004 (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
 struct CExtrasSlide
