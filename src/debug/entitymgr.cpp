@@ -1241,4 +1241,271 @@ void CEntityMgr::Func_1AA720()
     EntityBankPost_111850(m + 0x3C910);
     EntityMgr_RetireLate(this);
 }
+
+// ---- 0x1AE340 EntityMgr_Prepare: one view's 3D frame (MVP draft, round 17) ----
+// The B3_ENTITYMGR_PREPARE_BODY version above calls address-named stand-ins; this one calls the
+// decompiled callees by their real names, so the MVP link reaches them with their LTCG conventions.
+// Globals that are fields of src-defined objects are reached through the object (two-copies rule).
+// Callees not decompiled yet keep address names (traps in the MVP link, skipped by xemurun).
+#include "render/water.h"
+#include "fx/racertags.h"
+#include "vehicle/vehiclemodelset.h"
+#include "app/appstate.h"
+struct SBlurParams;
+bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (render_022.cpp)
+void FlushFlareC();                                                  // 0x33740 (render_006.cpp)
+void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (vehicle_012.cpp)
+void __stdcall Mvp_EnvPrepareView_1891F0(CEnvironment *env);        // 0x001891F0 (this=EAX; not decompiled)
+void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int view); // 0x0003FA20 (ret 0xC; not decompiled)
+void __stdcall Mvp_RenderStreamLit_1AD7A0(void *stream);            // 0x001AD7A0 (ret 4; not decompiled)
+void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view);   // 0x001A4710 (not decompiled)
+void __stdcall Mvp_RenderStreamB_1ADD60(void *stream);              // 0x001ADD60 (not decompiled)
+void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view);         // 0x0019A580 (not decompiled)
+void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
+void __stdcall Mvp_DrawResults_18EA50(void *results, int view);     // 0x0018EA50 (view=EAX; not decompiled)
+void __stdcall Mvp_RenderWaterView_3E520(CGraphicsManager *gm, void *view, int flag); // 0x0003E520 (not decompiled)
+extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
+
+// MVP forwarders: SetVSConstant4/1 are src names of d3d8ltcg's fastcall
+// @D3DDevice_SetVertexShaderConstant4@8 (0x34F8F0) / ...Constant1@8; as traps the view/projection
+// constants of ReflectView, SetViewTransforms and the environment never reached the GPU (round 17 r4).
+void SetVSConstant4(int reg, const void *data) { D3DDevice_SetVertexShaderConstant4(reg, data); }
+void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConstant1(reg, data); }
+
+// ---- 0x3DA90: composite the view's off-screen scene into the back buffer (MVP draft, round 17) ----
+// The 3D view is rendered into the manager's off-screen target (+0x890, set by 0x3FA20's tail); this
+// pass restores the back buffer and draws one screen quad sampling the scene (+0x890, stage 0,
+// 640x480 linear texcoords) and its quarter-size copy (+0x8D8, stage 1, 160x120) through the
+// manager's shaders (+0x494 vertex, +0x4A4 pixel), pixel constant 0 = (0,0,0,min(view+4 / 2, 1)).
+// Only the one-player quad is drafted (the 2P crash split draws two halves). The stage/render
+// states go through RenderWare's caches exactly as the original does.
+static void Mvp_ViewComposite(char *view)
+{
+    char *gm = (char *)&g_graphicsManager;
+    RestoreBackBuffer(&g_graphicsManager);
+    g_rwXbStageTexture[0] = gm + 0x890;
+    RwXbSetStageState(0, 0, 3);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(0, 1, 3);
+    RwXbSetStageState(1, 1, 3);
+    RwXbSetRenderState(0x8F, 0);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetVertexShader(Field<RwUInt32>(gm, 0x494));
+    RwXbSetPixelShader(Field<RwUInt32>(gm, 0x4A4));
+    float k = Field<float>(view, 4);
+    float c[4] = { 0.0f, 0.0f, 0.0f, k > 2.0f ? 1.0f : k * 0.5f };
+    D3DDevice_SetPixelShaderConstant(0, c, 1);
+    g_rwXbStageTexture[1] = gm + 0x8D8;
+    g_rwXbStageTexture[0] = gm + 0x890;
+    RwXbFlushRenderStates();
+    float x0 = (float)Field<int>(gm, 0x9B0);
+    float y0 = (float)Field<int>(gm, 0x9B8);
+    float x1 = (float)(Field<int>(gm, 0x3BC) - Field<int>(gm, 0x9B4));
+    float y1 = (float)(Field<int>(gm, 0x3C0) - Field<int>(gm, 0x9B8));
+    D3DDevice_Begin(D3DPT_QUADLIST);
+    D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+    D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+    D3DDevice_SetVertexData2f(0, x0, y0);
+    D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+    D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+    D3DDevice_SetVertexData2f(0, x1, y0);
+    D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
+    D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
+    D3DDevice_SetVertexData2f(0, x1, y1);
+    D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
+    D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
+    D3DDevice_SetVertexData2f(0, x0, y1);
+    D3DDevice_End();
+    RwXbSetStageState(0, 0, 1);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(1, 1, 1);
+    g_rwXbStageTexture[1] = 0;
+    RwXbSetRenderState(0x8F, 1);
+    RwXbSetRenderState(0x93, 0x900);
+}
+void Mvp_DrawScreenBlur_461C0(void *view);                          // 0x000461C0 (view=EAX; not decompiled)
+void Mvp_DrawScreenBlur2_474D0();                                   // 0x000474D0 (not decompiled)
+
+// ---- 0x1AAF00 CB3World::RenderRaceCars (MVP draft from the disassembly, round 17) ----
+// Collects the race cars to draw for view `view` (the local player's own car is dropped while its
+// flow cannot continue), drops cars in culled stream sections, frustum-tests each (0x314F0, inlined
+// here), samples the stream light at each car, sorts by distance and draws them between the
+// model-blur set-up and reset.
+#include <stdlib.h>
+#include "race/playerflow.h"
+#include "render/radialblur.h"
+extern char g_blurSlotTable[];                                      // 0x004D6C90
+struct CModelDrawView;
+void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct SCarDrawSort { char *car; float dist; };
+
+static void Mvp_RenderRaceCars(CEntityMgr *mgr, int player, int view)
+{
+    char *m = (char *)mgr;
+    SCarDrawSort list[8];
+    int n = Field<int>(m, 0x12B79C);
+    for (int i = 0; i < n; i++) {
+        char *car = Field<char *>(m, 0x12B7A8 + i * 4);
+        list[i].car = car;
+        if (Field<int>(car, 0x1920) == 0 && Field<int>(car, 0x27D0) == player
+            && !((CPlayerFlow *)((char *)&g_race + 0x28980 + player * 0xC50))->CanContinue())
+            list[i].car = 0;
+    }
+    CWorldStream *stream = (CWorldStream *)(m + view * 0x1CC + 0x12ADC8);
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (!car)
+            continue;
+        Field<signed char>(car, 0x6A) = (signed char)WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
+        if (!Field<char>(stream, 0x44))
+            continue;
+        if (Field<signed char>(car, 0x6A) == -1) {
+            list[i].car = 0;
+            continue;
+        }
+        for (int j = 0; j < 0x11; j++) {
+            if (Field<int>(stream, 0xC4 + j * 4) == Field<int>(stream, 0x17C + Field<signed char>(car, 0x6A) * 4)) {
+                if ((Field<unsigned char>(stream, 0x58 + j * 2) & 3) == 0)
+                    list[i].car = 0;
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (!car)
+            continue;
+        // 0x314F0 (EDI = car+0x10, car+0x90 pushed): sphere = position +0x40, radius from the model.
+        char *mv = car + 0x10;
+        CVec4 sphere = Field<CVec4>(mv, 0x30);
+        sphere.w = Field<float>(Field<char *>(mv, 0x40), 0x14);
+        Field<unsigned char>(mv, 0x5B) = (unsigned char)SphereInFrustum(&sphere,
+            (const CFrustumPlanes *)((char *)&g_graphicsManager + 0x680));
+        char *model = Field<char *>(mv, 0x40);
+        char *flags = car + 0x90;
+        unsigned char any = 0;
+        for (int j = 0; j < Field<signed char>(model, 0xC); j++)
+            if (flags[0x4B2 + j] == 3) { any = 1; break; }
+        for (int j = 0; j < Field<signed char>(model, 0xD); j++)
+            if (flags[0x4AC + j] == 3) { any = 1; break; }
+        flags[0x1022] = any;
+        if (!Field<char>(car, 0x6B) && !Field<char>(car, 0x10B2))
+            list[i].car = 0;
+    }
+    char *camFrame = Field<char *>(g_currentView, 0x68);
+    float cx = Field<float>(camFrame, 0x30), cy = Field<float>(camFrame, 0x34), cz = Field<float>(camFrame, 0x38);
+    n = Field<int>(m, 0x12B79C);
+    for (int i = 0; i < n; i++) {
+        char *car = list[i].car;
+        if (!car) {
+            list[i].dist = 0.0f;
+        } else {
+            float dx = Field<float>(car, 0x40) - cx, dy = Field<float>(car, 0x44) - cy, dz = Field<float>(car, 0x48) - cz;
+            list[i].dist = dx * dx + dy * dy + dz * dz;
+        }
+    }
+    qsort(list, n, 8, VehicleDistanceQSortCallback);
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (car && Field<char>(m, view * 0x1CC + 0x12AE0C) && Field<signed char>(car, 0x6A) >= 0) {
+            CWorldStream *ls = (CWorldStream *)((char *)&g_entityMgr + 0x12ADC8 + Field<int>(stream, 0x1C) * 0x1CC);
+            ls->SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
+        }
+    }
+    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        if (list[i].car)
+            DrawModel((CModelDrawView *)list[i].car);
+    ResetBlurDeviceState();
+}
+
+void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
+{
+    char *base = (char *)mgr;
+    char *racer = base + flag * 0x27E0;
+    char *view = base + flag * 0x1CC;
+    CWorldStream *stream = (CWorldStream *)(view + 0x12ADC8);
+    char *gm = (char *)&g_graphicsManager;
+    typedef bool (__fastcall *PFN)(void *, int);     // __thiscall: this=ECX
+
+    stream->Link();
+    g_environment.m_130 = flag;
+    Mvp_EnvPrepareView_1891F0(&g_environment);
+    // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
+    // are set, and always ends by restoring the back buffer: the MVP keeps only that restore.
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), Field<D3DSurface *>(gm, 0x868));
+    g_graphicsManager.RenderWater(flag + 1);
+    g_graphicsManager.PushRenderTarget(1);
+    void *cam = Field<void *>(stream, 0x1C4);
+    float fov = cam ? Field<float>(cam, 0x80) : 0.0f;
+    g_graphicsManager.ReflectView(fov);
+    g_environment.DrawEffectsAndFlare();
+    SetViewTransforms((SWaterView *)&g_graphicsManager);
+    D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
+    D3DDevice_SetViewport((D3DVIEWPORT8 *)(gm + 0x600));
+    D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
+    D3DResource_Release((D3DResource *)g_graphicsManager.m_savedDepthStencil);
+    g_graphicsManager.m_savedRenderTarget = 0;
+    g_graphicsManager.m_savedDepthStencil = 0;
+    DWORD clearFlags = 3;
+    if (g_feClearedFlag) {
+        clearFlags = 0xF3;
+        g_feClearedFlag = false;
+    }
+    D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
+    Mvp_RenderStreamLit_1AD7A0(stream);
+    g_environment.DrawEffect();
+    g_fx.ResetAnchor();
+    if (Field<bool>(view, 0x12AE0C))
+        Mvp_RenderTraffic_1A4710(base + 0x4DE0, flag);
+    Mvp_RenderRaceCars(mgr, flag, flag);
+    g_fx.ClearLists();
+    Mvp_RenderStreamB_1ADD60(stream);
+    Mvp_ScoreShadow_19A580((char *)&g_environment + 0x640, flag);
+    g_fx.Render(flag);
+    Mvp_CoronaDraw_17F7E0(&g_fx, flag);
+    ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
+    EntityMgr_RenderStream(stream);
+    if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {
+        if (g_race.IsShowingReplay())
+            ((CRacerTags *)(base + 0x12B260))->Render();
+        else
+            Mvp_DrawResults_18EA50(base + 0x126B50, flag);
+    }
+    void *obj = Field<void *>(g_session, 0x1B8);
+    if (obj && ((PFN)(*(void ***)obj)[47])(obj, 0))
+        DrawHudCarTags(base + 0x126B50);
+    if (flag < g_localCountA) {
+        CLocalSlot *slot = &g_localSlotA + flag;
+        if (slot)
+            EntityMgr_DrawDebugBuffer((CEntityMgr *)((char *)slot + 0x1590));
+    }
+    g_environment.SpawnSunFlare();
+    g_app.DrawDebug();
+    if (Field<int>(&g_race, 0x2E1DC) == -1)
+        Mvp_RenderWaterView_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50,
+                                  Field<unsigned char>(&g_race, 0x295C6 + flag * 0xC50));
+    g_environment.SpawnFlareA();
+    // FlushFlareC (0x33740, the sun-flare quads) is left out: in round 17 r1 its first call jumped
+    // into data from RwXbDrawWithState -> RwXbFlushRenderStates (#PF eip=g_fx+0xDA80). To revisit.
+    if (0 && Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
+        FlushFlareC();
+    g_environment.m_130 = -1;
+    Mvp_ViewComposite((char *)g_currentView2 + 0x50);
+    if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
+        if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
+            Mvp_DrawScreenBlur_461C0((char *)g_currentView2 + 0x60);
+            Mvp_DrawScreenBlur2_474D0();
+        }
+    } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
+        FeViewDrawPasses((CFeViewRecord *)g_currentView2);
+    }
+    RwCameraEndUpdate(Field<RwCamera *>(g_currentView, 0x58));
+    g_currentView = 0;
+    g_currentView2 = 0;
+    RestoreBackBuffer(&g_graphicsManager);
+}
 #endif  // B3_MVP

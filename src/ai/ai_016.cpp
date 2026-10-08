@@ -454,7 +454,7 @@ bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
-#ifdef B3_LANESIDEBYSIDE
+#if defined(B3_LANESIDEBYSIDE) || defined(B3_MVP)
 // Lane flags contributed by one node of a track for a planner (the body of LaneState, accumulating).
 static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const char *p)
 {

@@ -385,6 +385,22 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   HudFlush -> Set2DMode 0x1C82E0, CHudView::Render -> CSpriteView::Render 0x1C67D0 (in eatrax.cpp: CFont clash),
   CGearbox::SelectGear = Select 0x121B50 returning the gear. CHudSprite::SetText 0xF68E0 is not decompiled.
 
+## Round 17 (mvp_loop17, 2026-10-09): the race's 3D frame, off-screen target and composite
+- **Why the loading picture stayed:** presents were fine (r3: RwCameraShowRaster and D3DDevice_Swap hit every race frame), but
+  the race's 3D frame was a trap. CRaceTask::Render -> CEntityMgr::BeginFrame -> **EntityMgr_Prepare 0x1AE340** (per view:
+  env set-up, 0x3FA20, RenderWater(view+1), PushRenderTarget(1), ReflectView, SetViewTransforms, restore target, Clear(z|stencil,
+  colour too when g_loadingFrameDrawn 0x4D6B30), stream/cars/corona/lights/tags, blur, RwCameraEndUpdate, RestoreBackBuffer).
+  Its draft was behind B3_ENTITYMGR_PREPARE_BODY with address-named stand-ins, so the MVP linked a trap.
+- **The scene is drawn off-screen.** 0x3FA20 ends with SetRenderTarget(g_graphicsManager+0x890, [+0x868]); the scene goes there,
+  and **0x3DA90** (at the end of Prepare, gm in EAX) restores the back buffer and draws one QUADLIST quad sampling +0x890
+  (stage 0, 640x480 linear) and +0x8D8 (stage 1, 160x120) through the shaders at +0x494/+0x4A4, pixel constant 0 =
+  (0,0,0,min(view+4 / 2, 1)), with RW's stage/render-state caches. Without it the back buffers keep the last FE image.
+- MVP drafts in src/debug/entitymgr.cpp (B3_MVP): Prepare with the real callee names, RenderRaceCars 0x1AAF00 (0x314F0 cull
+  inlined), the 1P composite, SetVSConstant4/1 forwarders to d3d8ltcg's fastcall D3DDevice_SetVertexShaderConstant4/1.
+  The presented frame is now our 3D view, but a static streaked grey image (build/xemurun/010821_647.png): the env set-up
+  0x1891F0, lit stream 0x1AD7A0, CLightVolume::SetType 0x393C0 and the composite draft are the suspects.
+- FlushFlareC (0x33740) jumped into data from RwXbDrawWithState -> RwXbFlushRenderStates on its first call (r1); left out.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
