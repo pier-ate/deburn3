@@ -139,7 +139,10 @@ def _type(s, i, prev):
     c = s[i]
     if c.isdigit():
         k = int(c)
-        return (prev[k] if k < len(prev) else None), i + 1
+        # mvploop22: the parameter types inside a function-pointer type (skipped below) also enter MSVC's
+        # back-reference table, so an index past `prev` usually names one of them; those are pointers/references
+        # here (?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z: '2' = PAUCShotPick@@).
+        return (prev[k] if k < len(prev) else 4), i + 1
     if c in PRIM:
         return PRIM[c], i + 1
     if c == "X":
@@ -658,6 +661,9 @@ def main(argv=None):
     ap.add_argument("--break-log", type=int, default=3, help="log the first N hits of each --break (then every 50th)")
     ap.add_argument("--watch", action="append", default=[],
                     help="write watchpoint on a dword (0xVA), set at the entry point; logs eip/regs and continues")
+    ap.add_argument("--skip-null-calls", type=int, default=0,
+                    help="N: a #PF at eip=0 (a call through a null function pointer) returns to the caller with "
+                         "eax=0, up to N times (logged; for HUD draw callbacks a trapped set-up left null, mvploop23)")
     ap.add_argument("--trap-ret", action="append", default=[],
                     help="with --skip-traps: <name-substring>=<value> returns this EAX from matching skipped traps "
                          "(e.g. a polled step function that must report done to get past it)")
@@ -791,7 +797,7 @@ def main(argv=None):
     def where(va):
         return syms.lookup(va) if syms else f"{va:#x}"
 
-    nstops = skipped = 0
+    nstops = skipped = nullcalls = 0
     mlog, chain, stalled, mdir = None, [], False, None
     M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None}
     bhits, thits = {}, {}
@@ -1248,6 +1254,21 @@ def main(argv=None):
                 v = next(k for k, (n2) in VECTORS.items() if "fault:" + n2 == what)
                 o = 1 if v in ERRCODE else 0
                 feip = stack[o]
+                nret = g.dword(r["esp"] + 4 * (o + 3))
+                if v == 0x0E and feip == 0 and nullcalls < a.skip_null_calls and nret:
+                    # a call through a null function pointer (eip=0): return to the caller with eax=0, as if
+                    # the callee were an empty cdecl function (the caller pops its own arguments). Logged
+                    # without a screenshot for the first 3 and every 100th (they can repeat every frame).
+                    nullcalls += 1
+                    nstops -= 1
+                    g.cmd("P8=" + struct.pack("<I", nret).hex())
+                    g.cmd("P4=" + struct.pack("<I", r["esp"] + 4 * (o + 3) + 4).hex())
+                    g.cmd("P0=" + struct.pack("<I", 0).hex())
+                    if nullcalls <= 3 or nullcalls % 100 == 0:
+                        report(f"NULL CALL skipped (#{nullcalls}, --skip-null-calls {a.skip_null_calls}): "
+                               f"returning to {nret:#x} {where(nret)}", shot=False)
+                    g.send("c")
+                    continue
                 cr2 = ""
                 if v == 0x0E:
                     txt, _ = g.monitor("info registers")

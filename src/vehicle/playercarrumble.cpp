@@ -689,8 +689,10 @@ bool CVehicle::Func_11F890(int a, int b)
             }
             Func_11BC60(0);
             Func_1239C0();
+            // suspension height: last (+0x880) = now (+0x884), i.e. wheel +0x10/+0x14 from m_wheels (+0x870).
+            // (mvploop22: this copied +0x874 over +0x870, the wheel radius, which made the spin rate v/0 = inf.)
             for (int i = 0; i < m_numWheels; i++)
-                *(int *)&m_wheels[i] = *((int *)&m_wheels[i] + 1);
+                *((int *)&m_wheels[i] + 4) = *((int *)&m_wheels[i] + 5);
             c->m_f0.v = zero.v;
             c->m_100.v = zero.v;
             c->m_110.v = zero.v;
@@ -705,7 +707,7 @@ bool CVehicle::Func_11F890(int a, int b)
         Func_11BC60(0);
         Func_1239C0();
         for (int i = 0; i < m_numWheels; i++)
-            *(int *)&m_wheels[i] = *((int *)&m_wheels[i] + 1);
+            *((int *)&m_wheels[i] + 4) = *((int *)&m_wheels[i] + 5);
         c->m_f0.v = zero.v;
             c->m_100.v = zero.v;
             c->m_110.v = zero.v;

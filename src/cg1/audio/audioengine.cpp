@@ -844,6 +844,57 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
     sprintf(out, "%s%s%s", dir, lang, ext);
 }
 
+#ifdef B3_MVP
+// ---- MVP draft (round 23): MakeSoundPath's name variant picker (was a trap: garbage track bank names). ----
+#include "core/random.h"
+extern CRandom g_rand4A1BE0;            // 0x004A1BE0
+
+// One base-36 digit of a name character (0-9, A-Z, a-z), -1 if it is none.
+static int MvpLangDigit(char ch)
+{
+    if (ch >= 'A' && ch <= 'Z')
+        return ch - 0x37;
+    if (ch >= 'a' && ch <= 'z')
+        return ch - 0x57;
+    if (ch >= '0' && ch <= '9')
+        return ch - '0';
+    return -1;
+}
+
+// FUNCTION: 0x001cc130 (NONMATCHING MVP draft from the disassembly; p4=EAX, name=ESI, buf/a/b on the stack, cdecl; not tried for a match)
+// Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
+// digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
+// random variant (g_rand4A1BE0) % count, else d. d > count forces mode 0. An invalid digit at `a`
+// writes `a` itself; an invalid one at `b` keeps d. Digits >= 36 leave the character as it is.
+void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
+{
+    unsigned char d;
+    int da = MvpLangDigit(name[a]);
+    if (da < 0) {
+        d = a;
+    } else {
+        d = (unsigned char)da;
+        int db = MvpLangDigit(name[b]);
+        if (db >= 0) {
+            unsigned char c = (unsigned char)db;
+            if (c == 0)
+                c = 1;
+            if (d > c)
+                p4 = 0;
+            if (p4 == 1)
+                d = (unsigned char)((d + 1) % c);
+            else if (p4 == 2)
+                d = (unsigned char)((unsigned)g_rand4A1BE0.Int() % c);
+        }
+    }
+    strcpy(buf, name);
+    if (d < 10)
+        buf[a] = (char)(d + '0');
+    else if (d < 36)
+        buf[a] = (char)(d + 0x37);
+}
+#endif // B3_MVP
+
 // FUNCTION: 0x001c9600
 void CFeStreamBuffer::Release()
 {

@@ -437,6 +437,16 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Tools: `mvplink.py --out DIR` (parallel links), xemurun `--arm-at` is safe under trap skipping (emulator.md), and a
   `--break`/`--arm-after` name that is not an exact map symbol is an error.
 
+## Round 21 (mvp_loop21, 2026-10-09): full-speed runs, the in-race flow state
+- `xemurun --silence-traps 20` (default) patches a trap stub hit 20 times into a native `mov eax,v; ret pop`: the race
+  now runs at 0.96x real time under the stub (was ~0.06x). Use `--no-key-shots` with it (emulator.md).
+- 0x168380, the OnMessage of the in-race flow state (vtable **0x3A9398**, not 0x3A9BD8 as round 20 guessed), is an MVP
+  draft in src/ai/C_vt_003A9398.cpp: enter picks sub-state 2/5 (Flow_PickSubState) unless it comes back from the crash
+  state; update runs the post-takedown camera timeline (after 1.5 s: chase Setup + sub-state 1); notifies 7/8/9/A/B
+  are view toggle, look back, takedown camera (9/0xB come from SModeSlot::Activate 0x27920, not from the race start).
+- At full speed the player car is in free fall from the race start (speed +~20 m/s per s, +Y growing); the flow then
+  sits in a crash camera (sub-state 0x12 of C_vt_003A94F4). Physics (round 22), not the camera flow.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

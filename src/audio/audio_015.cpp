@@ -2427,3 +2427,239 @@ void CTrackAudio::Func_150670()
         }
     }
 }
+
+#ifdef B3_MVP
+// ---- MVP draft (round 23): the track audio load step, polled by CAudioGame::Func_13EA20 state 9. ----
+#include "audio/ambientaudio.h"
+extern bool g_752D80;                       // 0x00752D80
+extern const char *g_trkPropGroup3EC388;    // 0x003EC388 "Sound/Prop/Cone/"
+extern const char *g_trkPropGroup3EC38C;    // 0x003EC38C "Sound/Prop/Card Box/"
+extern const char *g_trkPropGroup3EC390;    // 0x003EC390 "Sound/Prop/Metal Box/"
+extern const char *g_trkPropGroup3EC394;    // 0x003EC394 "Sound/Prop/Woodbox/"
+extern const char *g_trkPropGroup3EC398;    // 0x003EC398 "Sound/Prop/Signpost/"
+extern const char *g_trkPropGroup3EC39C;    // 0x003EC39C "Sound/Prop/Barrier/"
+extern const char *g_trkPropGroup3EC3A0;    // 0x003EC3A0 "Sound/Prop/Metal Barrier/"
+extern const char *g_trkStreamName3EC3C8;   // 0x003EC3C8 "crash3.rws"
+extern const CgsID kTrkAlarmId39CB30;       // 0x0039CB30 (generic bank: +0x84C, the second car alarm)
+extern const CgsID kTrkSoundId39CB48;       // 0x0039CB48 (track bank -> +0x844)
+extern const CgsID kTrkSoundId39CB40;       // 0x0039CB40 (track bank -> +0x848)
+extern const CgsID kTrkSoundId39CB50;       // 0x0039CB50 (track bank -> +0x858)
+extern const CgsID kTrkSoundId39CB60;       // 0x0039CB60 (track bank -> +0x85C)
+extern const CgsID kTrkLoopId39CB80;        // 0x0039CB80 (track bank, looped -> +0x854, the scrape loop)
+
+// The game-mode rules object's type queries, slots 36/37 (the same view as C_vt_003AD188.cpp's).
+class CTrkModeTypes
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03();
+    virtual void V04(); virtual void V05(); virtual void V06(); virtual void V07();
+    virtual void V08(); virtual void V09(); virtual void V10(); virtual void V11();
+    virtual void V12(); virtual void V13(); virtual void V14(); virtual void V15();
+    virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23();
+    virtual void V24(); virtual void V25(); virtual void V26(); virtual void V27();
+    virtual void V28(); virtual void V29(); virtual void V30(); virtual void V31();
+    virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
+    virtual int  GetType();             // slot 36 (+0x90)
+    virtual int  GetSubType();          // slot 37 (+0x94)
+};
+
+// The inlined voice stop of 0x14B600 (same shape as StopVoice864).
+static void TrkStopSfxVoice(CSfxVoice *v)
+{
+    if (v) {
+        RwSoundStop(v->sound, 0);
+        RwSoundSetCallback(v->sound, 0);
+        v->active = false;
+        v->level = 0.0f;
+        v->flags &= 1;
+    }
+}
+
+// FUNCTION: 0x0014b600 (NONMATCHING MVP draft from the disassembly; this on the stack, ret 4; not tried for a match)
+// The track audio load step (g_trackAudio, polled until it returns true). State (+0x00) 1/0x17/0x18 loads
+// the prop bank into +0x880 ("sound\crashmod.awd" in a replay, else MakeSoundPath("g_crsh04")), registers the
+// prop impulse/volume values from "Sound/Tracks/<track>.cfg", finds the track sounds, resets the voices,
+// the six loops and the crash stream (+0x884, "tracks\crash%d.rws"); state 2 opens the road-rage/crash-mode
+// stream (+0x888) for mode type 6 or sub-type 3..5; state 3 waits for it. Other states return true.
+bool CAudioGame1150::Func_14B600()
+{
+    CTrackAudio *t = (CTrackAudio *)this;
+    switch (Fld<int>(this, 0)) {
+    case 1:
+    case 0x17:
+    case 0x18: {
+        if (!t->m_bank) {
+            if (!Fld<bool>(this, 0x8E1)) {
+                if (g_race.IsShowingReplay()) {
+                    strcpy(&Fld<char>(this, 0x2D0), "sound\\crashmod.awd");
+                } else {
+                    char path[0x100];
+                    MakeSoundPath("g_crsh04", "sound\\", ".awd", path, 2);
+                    strcpy(&Fld<char>(this, 0x2D0), path);
+                }
+            }
+            t->m_bank = g_soundMgr.m_banks.Load(&Fld<char>(this, 0x2D0), 1, 0x2000);
+            if (!t->m_bank) {
+                Fld<bool>(this, 0x8E1) = true;
+                return false;
+            }
+            Fld<bool>(this, 0x8E1) = false;
+        }
+        static const int kPropVars[28] = {
+            0x1B4, 0x1B0, 0x1BC, 0x1B8, 0x1CC, 0x1C8, 0x1D4, 0x1D0, 0x1E4, 0x1E0, 0x1EC, 0x1E8, 0x1FC, 0x1F8,
+            0x204, 0x200, 0x214, 0x210, 0x21C, 0x218, 0x22C, 0x228, 0x234, 0x230, 0x244, 0x240, 0x24C, 0x248,
+        };
+        if (Fld<bool>(this, 0x8D8)) {
+            for (int i = 0; i < 28; i++)
+                UnregisterValue(&Fld<float>(this, kPropVars[i]));
+            Fld<bool>(this, 0x8D8) = false;
+        }
+        char track[0x10];
+        CgsIDToTrimmedString(*(const CgsID *)&g_raceState.f0c, track);
+        char *cfg = &Fld<char>(this, 0x470);
+        sprintf(cfg, "../export/ValueDB/Sound/Tracks/%s.cfg", track);
+        // Group order of the game: Cone, Card Box, Metal Box, Woodbox, Signpost, Barrier, Metal Barrier;
+        // per group Max/Min Impulse then Max/Min Volume.
+        struct Group { const char *const *name; int base; };
+        const Group groups[7] = {
+            { &g_trkPropGroup3EC388, 0x1B0 }, { &g_trkPropGroup3EC38C, 0x240 }, { &g_trkPropGroup3EC390, 0x1E0 },
+            { &g_trkPropGroup3EC394, 0x1C8 }, { &g_trkPropGroup3EC398, 0x228 }, { &g_trkPropGroup3EC39C, 0x1F8 },
+            { &g_trkPropGroup3EC3A0, 0x210 },
+        };
+        for (int g = 0; g < 7; g++) {
+            const char *grp = *groups[g].name;
+            int b = groups[g].base;
+            g_valueDB->m_registry.RegisterFloat("Max Impulse", grp, &Fld<float>(this, b + 4), cfg, 0.0f, 0.0f, 0, 0);
+            g_valueDB->m_registry.RegisterFloat("Min Impulse", grp, &Fld<float>(this, b + 0), cfg, 0.0f, 0.0f, 0, 0);
+            g_valueDB->m_registry.RegisterFloat("Max Volume", grp, &Fld<float>(this, b + 0xC), cfg, 0.0f, 0.0f, 0, 0);
+            g_valueDB->m_registry.RegisterFloat("Min Volume", grp, &Fld<float>(this, b + 8), cfg, 0.0f, 0.0f, 0, 0);
+        }
+        Fld<bool>(this, 0x8D8) = true;
+        t->Func_14C4E0();
+        // The alarm picker's generator seed (the game stores two seeds; the second wins).
+        Fld<int>(this, 0x524) = 0x02B9D6F8;
+        Fld<int>(this, 0x520) = (int)0xFD462907;
+        Fld<int>(this, 0x524) = 0x00024B04;
+        Fld<int>(this, 0x520) = (int)0xFFFDB4FB;
+        Fld<bool>(this, 0x8C5) = false;
+        Fld<float>(this, 0x7C4) = 0.0f;
+        Fld<bool>(this, 0x8C6) = false;
+        Fld<float>(this, 0x7C8) = 0.0f;
+        Fld<bool>(this, 0x8C7) = false;
+        Fld<bool>(this, 0x8CB) = false;
+        Fld<bool>(this, 0x8CC) = false;
+        Fld<bool>(this, 0x8CD) = false;
+        Fld<bool>(this, 0x8C3) = false;
+        Fld<bool>(this, 0x8C4) = false;
+        Fld<bool>(this, 0x8CE) = false;
+        Fld<bool>(this, 0x8CF) = false;
+        Fld<bool>(this, 0x8C2) = false;
+        Fld<bool>(this, 0x8CA) = false;
+        Fld<int>(this, 0x514) = 0;
+        Fld<int>(this, 0x518) = 0;
+        Fld<CSound *>(this, 0x84C) = g_soundMgr.m_banks.FindSound(&kTrkAlarmId39CB30, 0);
+        Fld<CSound *>(this, 0x844) = FindBankSound(&kTrkSoundId39CB48, t->m_bank, 0);
+        Fld<CSound *>(this, 0x848) = FindBankSound(&kTrkSoundId39CB40, t->m_bank, 0);
+        Fld<CSound *>(this, 0x858) = FindBankSound(&kTrkSoundId39CB50, t->m_bank, 0);
+        Fld<CSound *>(this, 0x85C) = FindBankSound(&kTrkSoundId39CB60, t->m_bank, 0);
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x868));
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x860));
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x870));
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x86C));
+        CVoice *v874 = Fld<CVoice *>(this, 0x874);
+        if (v874 && v874->m_id == Fld<int>(this, 0x8AC) && v874->IsPlaying())
+            Fld<CVoice *>(this, 0x874)->Stop();
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x878));
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x87C));
+        Fld<int>(this, 0x874) = 0;
+        Fld<int>(this, 0x868) = 0;
+        Fld<int>(this, 0x860) = 0;
+        Fld<int>(this, 0x870) = 0;
+        Fld<int>(this, 0x86C) = 0;
+        Fld<int>(this, 0x878) = 0;
+        Fld<int>(this, 0x87C) = 0;
+        Fld<bool>(this, 0x8D6) = false;
+        Fld<bool>(this, 0x8D7) = false;
+        for (int i = 0; i < 6; i++)
+            ((CAmbientAudio *)&t->m_loops[i])->Reset();
+        Fld<CSound *>(this, 0x854) = FindBankSound(&kTrkLoopId39CB80, t->m_bank, 1);
+        TrkStopSfxVoice(Fld<CSfxVoice *>(this, 0x864));
+        Fld<int>(this, 0x864) = 0;
+        if (!g_752D80) {
+            if (g_raceState.numLocal == 1) {
+                CStreamVoice *s = Fld<CStreamVoice *>(this, 0x884);
+                if (!s)
+                    Fld<CStreamVoice *>(this, 0x884) = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
+                else
+                    s->Func_1CB900();
+                unsigned char c = Fld<unsigned char>(this, 0x890);
+                Fld<unsigned char>(this, 0x890) = c + 1;
+                sprintf(&Fld<char>(this, 0x4B0), "tracks\\crash%d.rws", c % 20 + 1);
+                Fld<bool>(this, 0x8DE) = false;
+                Fld<bool>(this, 0x8DD) = false;
+            }
+        } else {
+            Fld<int>(this, 0x884) = 0;
+        }
+        Fld<bool>(this, 0x8DC) = false;
+        Fld<bool>(this, 0x8DB) = false;
+        Fld<bool>(this, 0x8E2) = false;
+        Fld<bool>(this, 0x8E3) = false;
+        Fld<bool>(this, 0x93E) = false;
+        Fld<bool>(this, 0x8DF) = false;
+        Fld<unsigned char>(this, 0x890)++;
+        Fld<float>(this, 0x894) = g_worldTime;
+        Fld<float>(this, 0x898) = 0.0f;
+        Fld<float>(this, 0x8E8) = 0.0f;
+        Fld<bool>(this, 0x8E4) = false;
+        t->m_alarmTick = 0;
+        t->m_numAlarms = 0;
+        for (int i = 0; i < kMaxCarAlarms; i++) {
+            t->m_alarmVoices[i] = 0;
+            t->m_alarmCars[i] = 0;
+        }
+        Fld<int>(this, 0) = 2;
+    }
+        // fall through
+    case 2:
+        break;
+    case 3:
+        goto wait_stream;
+    default:
+        return true;
+    }
+    {
+        CLink *cur = g_race.current;
+        CTrkModeTypes *mode = cur ? (CTrkModeTypes *)cur->mode : 0;
+        if (!mode || !(mode->GetType() == 6 || mode->GetSubType() == 3 || mode->GetSubType() == 4 ||
+                       mode->GetSubType() == 5)) {
+            Fld<int>(this, 0) = 0x17;
+            return true;
+        }
+        CStreamVoice *s = Fld<CStreamVoice *>(this, 0x888);
+        if (s) {
+            if (s->state != 5 && s->state != 4) {
+                s->state = 5;
+                RwStreamSetState(s->handle, 1);
+            }
+            s->m_196 = 0;
+            Fld<CStreamVoice *>(this, 0x888)->Func_1CB900();
+        } else {
+            Fld<CStreamVoice *>(this, 0x888) = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
+        }
+        t->Func_1513E0(&Fld<char>(this, 0x4E2));
+        strcat(&Fld<char>(this, 0x4E2), g_trkStreamName3EC3C8);
+        Fld<int>(this, 0) = 3;
+    }
+wait_stream:
+    if (Fld<CStreamVoice *>(this, 0x888)->state != 1 &&
+        ((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() != 0)
+        return false;
+    if (!((CFeStreamVoice *)Fld<CStreamVoice *>(this, 0x888))->Open(&Fld<char>(this, 0x4E2), 0, 4, 0))
+        return false;
+    Fld<bool>(this, 0x8E2) = true;
+    Fld<int>(this, 0) = 0x17;
+    return true;
+}
+#endif // B3_MVP
