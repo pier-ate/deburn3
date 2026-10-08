@@ -130,6 +130,26 @@ These were carried over from the wave and consolidation notes. They haven't been
 
 ## History
 
+### 2026-10-08/09: MVP boot loops 14b–23 (overnight; stopped by request)
+
+- **The MVP build drives a race.** Both menu routes reach the main menu (LOAD PROFILE loop fixed: 0x68980 byte-table misread). The intro skip is anchored on CFeLoader::LoadMovie. Single Event → race. The race 3D frame is presented (EntityMgr_Prepare 0x1AE340, composite 0x3DA90), with sky, water and track (light chains drawn under B3_MVP_CULL_WORKAROUND). The car drives on the RIGHT TRIGGER (physics chain drafts plus stand-ins; wheel-radius bug in 0x11F890 fixed). The camera follows (EntityMgr_ResetPlayerFlow 0x1674B0). The countdown is the real ScoreUpdate 0x1935F0 draft. Race audio: bank step 0x14B600 and BuildLangDir 0x1CC130. HUD text: SetText forwarder. Run r4 of round 23 drove 175 s at 0.97× real time with no fault.
+- **Tooling:**
+  - mvplink: zero-data report, original bytes for initialiser-less src globals, datadefs reads any hex form, `--out DIR`.
+  - xemurun: `--silence-traps` (default 20; ~real-time guest), `--no-key-shots`, `--sample-float`, `--skip-null-calls`, rt/lt/stick keys, `@0xN` dumps, a pid-scoped kill, per-image pid/toml/HDD copy, the `--arm-at` race fixed, unknown `--break` is an error.
+  - xemurecord.py: input macros, parked WIP.
+  - Pinned HDD base: C:\Tools\xemu\hdd_macro_base.qcow2, with one profile.
+- **HUD batch:** CHud::PrepareNormalComponents 0x52D50 MATCH (2421 matched / 3862 attempted). No harness drift in any round.
+- **Open:**
+  - Light-chain winding: cull value, matrices and index parity all equal the original's; the next step is the RW render-state table entries 0x92/0x93.
+  - The view sits low, on the in-race camera sub-state.
+  - Cars are not drawn (DrawModelAtLod 0x303D0).
+  - Traffic update 0x1A20F0.
+  - Audio-set-up traps 0x1434E0/0x137F50.
+  - Our build's audio is slow and jittery (our build, not system load).
+  - `mvplink --relink` reuses stale objects.
+  - xemurun `--dump` can't take symbols containing '@'.
+  - Detail: build/reports/mvp_loop.txt (ROUND 14b–23).
+
 ### 2026-10-06: tool1, incremental progress.py
 
 - **tools/progress.py is incremental and the ledger is always current.** Per-TU input hash (src + harness files + transitive repo #includes + flags + $HARNESS_LINKFLAGS + harness/xdk/xbe tools + function/vtable lists + xbe size/mtime) cached in build/progress_cache.json; unchanged TUs reuse cached results. Every run merges into build/progress.json under a lock, also with `--json other` (integrate.py's parallel re-checks now keep it current). New flags `--force`, `--why`, `--dry`. Full run: 3640s cold (contended) -> 28s warm; editing include/core/colour.h rebuilt exactly its 17 TUs (102s). Report build/reports/tool1.txt.
