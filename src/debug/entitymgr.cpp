@@ -1255,11 +1255,217 @@ struct SBlurParams;
 bool BlurSetup(int player, SBlurParams *p);                         // 0x459C0 (render_022.cpp)
 void FlushFlareC();                                                  // 0x33740 (render_006.cpp)
 void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 (vehicle_012.cpp)
-void __stdcall Mvp_EnvPrepareView_1891F0(CEnvironment *env);        // 0x001891F0 (this=EAX; not decompiled)
+// ---- 0x1891F0: the sky-gradient texture for this view (MVP draft from the disassembly, mvp_loop18) ----
+// this=EAX (g_environment). When the sky is on (+0x14C), renders into the effect target
+// (PushEffectTarget 0x32810) a 64x32 2D picture from the sky texture g_sunTexA (0x45BC10): a
+// time-of-day column, 13 bands whose v follows the sun's radial value from EnvDirToAngle(sun dir
+// +0xB0+view*0x40), and a second column; then restores the saved target. As a trap, the target kept
+// stale FE-image memory and the sky dome showed it magnified: the grey streaks of round 17.
+#include "cg1/twod.h"
+#include <math.h>
+void PushEffectTarget();                                           // 0x00032810 (render_004.cpp)
+void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);   // 0x00189660 (environment.cpp)
+extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
+extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
+extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
+static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
+{
+    C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
+    CVec2 origin;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    if (!Field<char>(env, 0x14C))
+        return;
+    CVec4 sunDir = Field<CVec4>(env, 0xB0 + Field<int>(env, 0x130) * 0x40);
+    PushEffectTarget();
+    char *tex = (char *)g_sunTexA;
+    if (tex) {
+        g_rwXbStageTexture[0] = tex;
+        if (Field<unsigned char>(tex, 0x69))
+            D3DDevice_SetPalette(0, Field<D3DPalette *>(tex, 0x14));
+    } else {
+        g_rwXbStageTexture[0] = 0;
+    }
+    HudBeginBatch();
+    Set2DStateA(3);
+    Set2DMode(3);
+    // u of the time-of-day column: racer 0's clock (g_entityMgr+0x12CBE8 float, +0x12CBEC int) over the
+    // track record's +8 (g_pickupState[0] = g_entityMgr+0x12B764).
+    char *track = Field<char *>(&g_entityMgr, 0x12B764);
+    float u = 0.015625f;
+    if (track)
+        u = ((float)Field<int>(&g_entityMgr, 0x12CBEC) + Field<float>(&g_entityMgr, 0x12CBE8))
+            / (float)Field<int>(track, 8) * 0.46875f + 0.015625f;
+    CVec2 corners[26];
+    CVec2 uvs[26];
+    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
+    uvs[0].x = u; uvs[0].y = 0.015625f; uvs[1].x = u; uvs[1].y = 1.015625f;
+    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    float angle, radial;
+    EnvDirToAngle((const float *)&sunDir, &angle, &radial);
+    float u0 = 15.5f - angle;
+    float u1 = u0 + 1.0f;
+    float v = (0.5f - (1.0f - 0.0f - radial)) * 24.0f;
+    if (v > 24.0f)
+        v = 24.0f;
+    Set2DMode(7);
+    int k = 0;
+    for (int i = 0; i < 12; i++) {
+        corners[2 * i].x = 0.0f;
+        corners[2 * i].y = (float)k;
+        uvs[2 * i].x = u0;
+        uvs[2 * i].y = v * 0.03125f;
+        k += 2;
+        float r = sqrtf((float)k * 0.041666668f);
+        v = (0.5f - (1.0f - r - radial)) * 24.0f;
+        if (v > 24.0f)
+            v = 24.0f;
+        corners[2 * i + 1].x = 64.0f;
+        corners[2 * i + 1].y = (float)k;
+        uvs[2 * i + 1].x = u1;
+        uvs[2 * i + 1].y = v * 0.03125f;
+    }
+    corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
+    uvs[24].x = u0; uvs[24].y = Field<float>(env, 0x180);
+    uvs[25].x = u1; uvs[25].y = Field<float>(env, 0x184);
+    Draw2DRects(corners, &colour, &origin, 13, uvs);
+    Set2DMode(4);
+    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
+    uvs[0].x = u + 0.5f; uvs[0].y = 0.015625f; uvs[1].x = u + 0.5f; uvs[1].y = 1.015625f;
+    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    if (g_2dBatchCount)
+        Flush2D();
+    HudEndBatch();
+    D3DDevice_SetRenderTarget(g_effectSavedTarget, g_effectSavedDepth);
+    D3DResource_Release((D3DResource *)g_effectSavedTarget);
+    if (g_effectSavedDepth)
+        D3DResource_Release((D3DResource *)g_effectSavedDepth);
+}
 void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int view); // 0x0003FA20 (ret 0xC; not decompiled)
-void __stdcall Mvp_RenderStreamLit_1AD7A0(void *stream);            // 0x001AD7A0 (ret 4; not decompiled)
+// ---- 0x1AD120: the stream's water (MVP draft from the disassembly, mvp_loop18) ----
+// renderer, fov and the reflected-group list on the stack (ret 0xC), the water group list in EDI.
+// Frustum-tests the water groups (one bit each), draws them with the blur-pass states (0x39D60) as
+// the mask, the reflected groups through ReflectView(fov)/SetViewTransforms, then the surfaces again
+// with the trail-pass states (0x39F60) and the type's UV scroll in VS constant 0x63.
+static void Mvp_StreamWater_1AD120(CMeshRenderer *r, float fov, char *refl, char *list)
+{
+    unsigned mask = 0;
+    int n = Field<short>(list, 0);
+    char *groups = Field<char *>(list, 4);
+    for (int i = 0; i < n; i++) {
+        CBoxCorners box;
+        box.Build((const CBoxBasis *)(groups + i * 0x60));
+        if (FrustumTest(Frustum(), &box))
+            mask |= 1u << i;
+    }
+    if (!mask)
+        return;
+    SetBlurPassStates();
+    for (int i = 0; i < Field<short>(list, 0); i++) {
+        if (mask & (1u << i)) {
+            char *g = Field<char *>(list, 4) + i * 0x60;
+            char *part = Field<char *>(g, 0x4C);
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(g + 0x40), 0x1C);
+            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+        }
+    }
+    if (refl) {
+        g_graphicsManager.ReflectView(fov);
+        for (int i = 0; i < Field<short>(refl, 0); i++)
+            g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(refl, 4) + i * 0x60));
+        SetViewTransforms((SWaterView *)&g_graphicsManager);
+    }
+    SetTrailPassStates();
+    for (int i = 0; i < Field<short>(list, 0); i++) {
+        if (!(mask & (1u << i)))
+            continue;
+        char *g = Field<char *>(list, 4) + i * 0x60;
+        char *part = Field<char *>(g, 0x4C);
+        int idx = *Field<short *>(g, 0x54);
+        char *ty = Field<char *>(Field<char *>(r, 4), 8) + idx * 0x28;
+        CVec4 v;
+        if (Field<unsigned char>(ty, 0x25) & 2) {
+            float s = Field<float>(ty, 0x1C);
+            v.x = 1.0f - (s - (float)floor(s));
+        } else {
+            v.x = 0.0f;
+        }
+        v.y = 0.0f;
+        v.z = 0.0f;
+        D3DDevice_SetVertexShaderConstant1(0x63, &v);
+        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(g + 0x40), 0x1C);
+        LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+    }
+}
+
+// ---- 0x1AD7A0: the track's lit stream (MVP draft from the disassembly, mvp_loop18) ----
+// Was a trap, so the race frame had no track at all. Culls the 17 stream blocks (0x1AD6B0), then
+// for every visible block binds its vertex buffer and draws its light chains (0x1AD510) with stage
+// 0 address mode 3; then the 8 near mesh-group lists (RenderGroup 0x1AD050) and the sky/backdrop
+// group (0x1AD120, still a trap) between Render_Begin/Render_End. stream=stack, ret 4.
+static void Mvp_RenderStreamLit_1AD7A0(void *stream)
+{
+    SStreamIndex *index = g_streamIndex;
+    char *gm = (char *)&g_graphicsManager;
+    if (!Field<char>(stream, 0x44))
+        return;
+    WorldStream_CullBlocks(stream);
+    Render_Begin();
+    RwXbSetStageState(0, 3, 3);
+    RwXbSetStageState(0, 4, 3);
+    RwXbSetStageState(0, 8, 4);
+    for (int j = 0; j < 17; j++) {
+        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+        if (vis && Field<char>(gm, 0x57)) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
+            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x73); i++)
+                DrawLightChainA((CWorldStream *)stream, j, i, vis == 2);
+        }
+    }
+    RwXbSetStageState(0, 3, 2);
+    RwXbSetStageState(0, 4, 2);
+    for (int k = 0; k < 8; k++) {
+        signed char c = Field<signed char>(Field<char *>(stream, 0x1C8), 0x74 + k);
+        if (c >= 0 && Field<char>(gm, 0x55)) {
+            char *list = Field<char *>(index, 0x24) + c * 8;
+            for (int g = 0; g < Field<short>(list, 0); g++)
+                g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(list, 4) + g * 0x60));
+        }
+    }
+    if (Field<char>(gm, 0x55)) {
+        char *t = Field<char *>(stream, 0x1C4);
+        if (Field<signed char>(t, 0x7E) >= 0) {
+            void *list2 = 0;
+            if (Field<signed char>(t, 0x7F) >= 0)
+                list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
+            Mvp_StreamWater_1AD120(&g_meshRenderer, t ? Field<float>(t, 0x80) : 0.0f, (char *)list2,
+                                   Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8);
+        }
+    }
+    Render_End();
+}
 void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view);   // 0x001A4710 (not decompiled)
-void __stdcall Mvp_RenderStreamB_1ADD60(void *stream);              // 0x001ADD60 (not decompiled)
+// ---- 0x1ADD60: the stream's second pass (MVP draft, partial, mvp_loop18) ----
+// The light chains [0x73, 0x71) of every visible block, walked from block 16 down to 0 (the
+// blended/decal layers). Not drafted: the projected light volumes that follow (CLightVolume::
+// Setup 0x3A740 per g_streamIndex+0x38 record, 0x3A840/0x3AAD0 per block) and 0x1ACE00.
+static void Mvp_RenderStreamB_1ADD60(void *stream)
+{
+    char *gm = (char *)&g_graphicsManager;
+    if (!Field<char>(stream, 0x44))
+        return;
+    Render_Begin();
+    for (int j = 16; j >= 0; j--) {
+        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+        if (vis && Field<char>(gm, 0x57)) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
+            char *t = Field<char *>(stream, 0x1C4);
+            for (int i = Field<signed char>(t, 0x73); i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+                DrawLightChainA((CWorldStream *)stream, j, i, vis == 2);
+        }
+    }
+    Render_End();
+}
 void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view);         // 0x0019A580 (not decompiled)
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
 void __stdcall Mvp_DrawResults_18EA50(void *results, int view);     // 0x0018EA50 (view=EAX; not decompiled)
@@ -1455,7 +1661,13 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         clearFlags = 0xF3;
         g_feClearedFlag = false;
     }
+#ifdef B3_MVP_DEBUG_CLEAR
+    // Debug (mvp_loop18): clear the colour every frame to purple, so only this frame's draws show.
+    clearFlags = 0xF3;
+    D3DDevice_Clear(0, 0, clearFlags, 0xFF400040, 1.0f, 0);
+#else
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
+#endif
     Mvp_RenderStreamLit_1AD7A0(stream);
     g_environment.DrawEffect();
     g_fx.ResetAnchor();

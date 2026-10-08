@@ -304,3 +304,150 @@ void CLightVolume::SetTypeB(int *t)
     v.y = 0.0f;
     D3DDevice_SetVertexShaderConstant1(0x63, &v);
 }
+
+#ifdef B3_MVP
+// ---- 0x393C0 CLightVolume::SetType (MVP draft from the disassembly, mvp_loop18) ----
+// this=EAX, type=ESI in the original. Binds the shaders/constants/states of a light-volume type for
+// the track's lit stream (DrawLightChainA 0x1AD510, CMeshRenderer::RenderGroup 0x1AD050). As a trap,
+// every track batch drew with whatever shaders were bound last. Kinds (jump table 0x39D34):
+// 1/7 tinted (VS +0x3F4, +0x3F8 if flags&0x40), 2 camera-relative (+0x3FC/+0x414), 3 screen-space
+// (+0x484/+0x488, stage 1 = the off-screen scene), 4 additive (+0x418/+0x41C, returns early),
+// 5 nothing, 6/9/10/default the plain lit shaders. Field names follow SLightTypeB.
+class CViewCamera;
+extern CViewCamera *g_currentView;      // 0x004D6520 (app/racetask.h)
+struct SLightTypeA
+{
+    int            kind;                // +0x00
+    float          a;                   // +0x04 (tint scale)
+    float          b;                   // +0x08
+    C2DTexture   **textures;            // +0x0C
+    signed char    texIndex;            // +0x10
+    char           pad11[0x0B];
+    float          scroll;              // +0x1C
+    float          factor;              // +0x20
+    unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
+};
+
+void CLightVolume::SetType(int *t)
+{
+    SLightTypeA *ty = (SLightTypeA *)t;
+    type = t;
+    CVec4 pc;                            // pixel constant 0
+    CVec4 vc;
+    const CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+    switch (*t) {
+    case 1:
+    case 7:
+        vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
+        pc.x = env.x * ty->a; pc.y = env.y * ty->a; pc.z = env.z * ty->a; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader((ty->flags & 0x40) ? 0x3F8 : 0x3F4));
+        RwXbSetPixelShader(GmShader(*t == 1 ? 0x408 : 0x40C));
+        if (*t == 1 && (ty->flags & 0x10))
+            RwXbSetRenderStateOOL(0x3D, 4);
+        D3DDevice_SetVertexShaderConstant1(0x62, &vc);
+        break;
+    case 2: {
+        CVec4 c40, c30, c10;
+        c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
+        c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
+        pc.x = env.x * ty->a; pc.y = env.y * ty->a; pc.z = env.z * ty->a; pc.w = ty->factor;
+        CMatrix m = ((const CQuatPos *)(*(char **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
+        const float *r = (const float *)&m;
+        c10.x = r[0]; c10.y = r[1]; c10.z = r[2]; c10.w = 1.0f;
+        RwXbSetVertexShader(GmShader(0x3FC));
+        RwXbSetPixelShader(GmShader(0x414));
+        D3DDevice_SetVertexShaderConstant1(0x64, &pc);
+        D3DDevice_SetVertexShaderConstant1(0x65, &c40);
+        D3DDevice_SetVertexShaderConstant1(0x67, &c10);
+        D3DDevice_SetVertexShaderConstant1(0x68, &c30);
+        break;
+    }
+    case 3:
+        vc.x = 0.5f; vc.y = 320.0f; vc.z = 240.0f; vc.w = -240.0f;
+        pc.x = env.x; pc.y = env.y; pc.z = env.z; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x484));
+        RwXbSetPixelShader(GmShader(0x488));
+        D3DDevice_SetVertexShaderConstant1(0x64, &vc);
+        break;
+    case 4:
+        RwXbSetVertexShader(GmShader(0x418));
+        RwXbSetPixelShader(GmShader(0x41C));
+        RwXbSetRenderStateOOL(0x97, 1);
+        RwXbSetRenderStateOOL(0x3B, 1);
+        RwXbSetRenderStateOOL(0x43, 0x1010101);
+        RwXbSetRenderStateOOL(0x40, 0);
+        g_2dBoundTexture = NULL;
+        return;
+    case 5:
+        return;
+    case 6:
+        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x404));
+        break;
+    case 8:
+        RwXbSetVertexShader(GmShader(0x424));
+        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
+        if (ty->flags & 0x18) {
+            RwXbSetPixelShader(GmShader(0x42C));
+        } else if (ty->flags & 0x80) {
+            RwXbSetPixelShader(GmShader(0x430));
+            pc.x = env.x; pc.y = env.y; pc.z = env.z;
+        } else {
+            RwXbSetPixelShader(GmShader(0x428));
+        }
+        break;
+    case 9:
+        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x420));
+        RwXbSetPixelShader(GmShader((ty->flags & 0x18) ? 0x404 : 0x400));
+        break;
+    case 10:
+        pc.x = env.x; pc.y = env.y; pc.z = env.z; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x410));
+        break;
+    default:
+        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x400));
+        break;
+    }
+    D3DDevice_SetPixelShaderConstant(0, &pc, 1);
+    g_2dBoundTexture = ty->textures ? ty->textures[ty->texIndex] : NULL;
+    if (*t == 3) {
+        RwXbSetStageState(1, 0, 3);
+        RwXbSetStageState(1, 1, 3);
+        g_rwXbStageTexture[1] = (char *)&g_graphicsManager + 0x890;
+    } else {
+        g_rwXbStageTexture[1] = 0;
+    }
+    g_rwXbStageTexture[2] = 0;
+    RwXbSetStageState(0, 0xA, 0);
+    RwXbSetRenderState(0x97, 0);
+    RwXbSetRenderState(0x40, ~(ty->flags >> 10) & 1);
+    if (ty->flags & 1) {
+        RwXbSetRenderState(0x3B, 1);
+        RwXbSetRenderState(0x43, 0x10101);
+    } else {
+        RwXbSetRenderState(0x43, 0x1010101);
+        RwXbSetRenderState(0x3B, 0);
+    }
+    if (ty->flags & 0x10) {
+        RwXbSetRenderState(0x3C, 1);
+        RwXbSetRenderState(0x43, 0x10101);
+    } else {
+        RwXbSetRenderState(0x3C, 0);
+    }
+    RwXbSetStageState(0, 0xB, (ty->flags & 2) << 1);
+    RwXbSetRenderState(0x93, (ty->flags & 0x20) ? 0 : g_rsDefault93);
+    CVec4 v;
+    if (ty->flags & 0x200)
+        v.x = 1.0f - (ty->scroll - (float)floor(ty->scroll));
+    else
+        v.x = 0.0f;
+    v.y = 0.0f;
+    v.z = 0.0f;
+    D3DDevice_SetVertexShaderConstant1(0x63, &v);
+}
+#endif  // B3_MVP

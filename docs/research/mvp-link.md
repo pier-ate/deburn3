@@ -401,6 +401,22 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   0x1891F0, lit stream 0x1AD7A0, CLightVolume::SetType 0x393C0 and the composite draft are the suspects.
 - FlushFlareC (0x33740) jumped into data from RwXbDrawWithState -> RwXbFlushRenderStates on its first call (r1); left out.
 
+## Round 18 (mvp_loop18, 2026-10-09): the track's lit stream, sky gradient and water
+- **The "streaks" were the sky dome**, not the composite. 0x3DA90's 1P quad matches the original (runtime viewport
+  gm+0x9B0/0x9B4/0x9B8 = 0/0/16, 640x480). A debug colour clear to purple every frame (`B3_MVP_DEBUG_CLEAR` in the
+  Prepare draft, off by default) showed the streaks drawn live on a dome. The dome samples the sky-gradient effect
+  target that **0x1891F0** renders each frame (PushEffectTarget, 64x32 2D picture from g_sunTexA 0x45BC10). As a trap
+  it left that target holding stale FE memory, so the sky showed the FE picture magnified.
+- The track was never drawn: **0x1AD7A0** (block cull, light chains, near mesh groups, water 0x1AD120) and
+  **CLightVolume::SetType 0x393C0** (shaders/constants of every stream batch, jump table 0x39D34) were traps. Both are
+  drafted, plus water 0x1AD120 and the chain half of 0x1ADD60.
+- Result: a recognisable lakeside view (sky, mountains, lake with reflections; build/xemurun/020434_680.png). The light
+  chains (DrawLightChainA 0x1AD510: the road and part of the dome) still draw nothing visible, though their section
+  data is valid. The view is static, because the car's update (0x117870 -> 0x11BE50 physics step, ~0x5000 bytes of
+  callees) traps.
+- The original clears colour only on the first race frame (g_loadingFrameDrawn 0x4D6B30, also named g_feClearedFlag
+  and g_feView4D6B30 in src). Any area the sky dome does not cover shows stale memory.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
