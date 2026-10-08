@@ -632,6 +632,16 @@ def main(argv=None):
     ap.add_argument("--skip-traps", action="store_true",
                     help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
     ap.add_argument("--max-skips", type=int, default=100000)
+    ap.add_argument("--sample-float", action="append", default=[],
+                    help="at each --sample interrupt, print this dword as a float (map symbol or 0xVA; repeatable), e.g. "
+                         "the world clock ?g_worldTime@@3MA to measure guest speed without per-frame breaks (mvploop21)")
+    ap.add_argument("--no-key-shots",action="store_true",
+                    help="no screenshot at each key-down (its PrintWindow stalls xemu's UI ~0.5 s; with the guest at full "
+                         "speed (--silence-traps) that stretched a 0.15 s d-pad tap into menu auto-repeat: mvploop21)")
+    ap.add_argument("--silence-traps",type=int, default=20, metavar="N",
+                    help="with --skip-traps: after a trap stub was skipped N times, patch the stub in guest memory into "
+                         "a native 'mov eax,<ret>; ret <pop>' (same convention logic as the skip), so it never stops the "
+                         "guest again (mvploop21; 0 = never silence). Each silenced trap is logged once and listed at the end")
     ap.add_argument("--snapshot", action="append", default=[],
                     help="at the first --break hit, save guest memory <0xVA>:<0xLEN>:<path> (repeatable; e.g. the "
                          "original's .data at its _main 0x156400, after the static initialisers: mvplink --xcu-snapshot)")
@@ -785,6 +795,7 @@ def main(argv=None):
     mlog, chain, stalled, mdir = None, [], False, None
     M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None}
     bhits, thits = {}, {}
+    silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
     try:
         g = Gdb(a.port)
@@ -1030,7 +1041,7 @@ def main(argv=None):
                 send_key(proc.pid, kn, bool(up))
                 if up is not None:          # None = a repeat of a held key's down message
                     ts = time.time()
-                    report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up)
+                    report(f"key {kn} {'up' if up else 'down'} (at {kt:g} s)", shot=not up and not a.no_key_shots)
                     late = time.time() - ts
                     if up is False and late > 0.05:
                         # mvploop10: the key-down screenshot (PrintWindow) stalls xemu's UI thread for ~0.5 s;
@@ -1077,6 +1088,12 @@ def main(argv=None):
                 stuck = " (same as last sample)" if r["eip"] == last_eip else ""
                 last_eip = r["eip"]
                 report(f"sample eip={r['eip']:#x} {where(r['eip'])} esp={r['esp']:#x}{stuck}")
+                for spec in a.sample_float:     # mvploop21: e.g. the world clock, to measure the guest's speed
+                    fa = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+                    fv = g.dword(fa) if fa is not None else None
+                    report(f"    sample-float {spec} = " +
+                           (f"{struct.unpack('<f', struct.pack('<I', fv))[0]:.3f}" if fv is not None else "?"),
+                           shot=False)
                 if not stuck and not (text[0] <= r["eip"] < text[1]):
                     # outside the game's .text (kernel wait, library section): show who is waiting
                     for line in backtrace(r["esp"], keep=12, rng=(text[0], 0x800000)):
@@ -1177,6 +1194,15 @@ def main(argv=None):
                 if a.break_bt:
                     for line in backtrace(r["esp"], keep=a.break_bt):
                         report("    bt " + line, shot=False)
+                if a.sample_float and time.time() - last_sample >= a.sample:
+                    # per-frame breaks keep the stub busy, so the timed sample never fires: read the floats here
+                    last_sample = time.time()
+                    for spec in a.sample_float:
+                        fa = int(spec, 16) if spec.startswith("0x") else (syms.by_name.get(spec) if syms else None)
+                        fv = g.dword(fa) if fa is not None else None
+                        report(f"    sample-float {spec} = " +
+                               (f"{struct.unpack('<f', struct.pack('<I', fv))[0]:.3f}" if fv is not None else "?"),
+                               shot=False)
                 g.resume(eip, bps)
                 continue
             nstops += 1
@@ -1201,6 +1227,18 @@ def main(argv=None):
                     eax = r["ecx"] if ctor else (rv if rv is not None else 0)
                     g.cmd("P0=" + struct.pack("<I", eax & 0xFFFFFFFF).hex())
                     log.write(f"  skipped (popped {pop}, eax={'this' if ctor else hex(eax)})" + chr(10))
+                    if a.silence_traps and thits[name] >= a.silence_traps and name not in silenced and ret:
+                        # stub = push str (5); call MvpTrap (5); int3 + pad: 16 bytes. Overwrite its start with the
+                        # skip's effect: mov eax,imm32 / mov eax,ecx (ctor), then ret / ret imm16.
+                        sva = ret - 10
+                        code = (b"\x8B\xC1" if ctor else b"\xB8" + struct.pack("<I", eax & 0xFFFFFFFF)) + \
+                               (b"\xC2" + struct.pack("<H", pop) if pop else b"\xC3")
+                        rr = g.cmd(f"M{sva:x},{len(code):x}:" + code.hex())
+                        ok = rr == "OK" and g.mem(sva, len(code)) == code
+                        silenced[name] = (sva, thits[name], pop, "this" if ctor else hex(eax), ok)
+                        report(f"SILENCED trap {name} va={row.get('va') or '?'} stub={sva:#x} after {thits[name]} "
+                               f"hits (ret {pop}, eax={'this' if ctor else hex(eax)}){'' if ok else ' WRITE FAILED: ' + rr}",
+                               shot=False)
                     g.send("c")
                     continue
                 report(f"stopped at trap {name} (skipped {skipped}" +
@@ -1273,6 +1311,15 @@ def main(argv=None):
             raise
     finally:
         cleanup()
+        if silenced:
+            lines = [f"silenced traps ({len(silenced)}; patched into native returns after --silence-traps "
+                     f"{a.silence_traps} hits; later hits are not counted):"]
+            for n, (sva, nh, pop, ev, ok) in sorted(silenced.items(), key=lambda kv: -thits.get(kv[0], 0)):
+                lines.append(f"    {n} va={traps.get(n, {}).get('va') or '?'} stub={sva:#x} ret {pop} eax={ev}"
+                             f"{'' if ok else ' (WRITE FAILED)'}")
+            for ln in lines:
+                print(ln, flush=True)
+                log.write(ln + chr(10))
         if mlog is not None:
             for k in list(mlog.open):           # keys still held at the end
                 mlog.up(k, time.time())

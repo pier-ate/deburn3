@@ -172,6 +172,34 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   the text (they used to be dropped silently: round 19 r1 logged nothing for a substring). Use the exact decorated
   name or `0xVA`.
 
+### Run speed: silencing traps (mvploop21)
+- **Every trap hit is a GDB stop** (break on `_MvpTrap`, read the stack, rewrite EIP/ESP/EAX, continue). With ~30
+  per-frame traps in the race (AI steering, AddBox, flare/render stand-ins, traffic update ...) the race clock ran
+  at ~0.06x real time (round 20: ~9 s of race in ~140 s).
+- **`--silence-traps N`** (default 20, `0` = off; only with `--skip-traps`): once a trap has been skipped N times,
+  xemurun writes the skip's effect over the start of that trap's stub in guest memory (GDB `M` packet, read back to
+  verify): `mov eax, <value>` (`B8 imm32`; `mov eax, ecx` (`8B C1`) for a ctor) then `ret <pop>` (`C2 imm16`, or
+  `C3`). Value and pop come from the same `trap_return()` logic and `--trap-ret` overrides as the skip, so the guest
+  sees exactly what a skip gave it, without stopping. Stubs are `push str; call _MvpTrap; int3` (16 bytes; stub =
+  return address - 10). QEMU invalidates the translated blocks on a debugger write, so the patch takes effect at
+  once.
+- Each silenced trap is logged once (`SILENCED trap <name> va= stub= after N hits (ret P, eax=V)`) and the end of
+  the run lists them all. Hits after silencing are not counted, so the trap counts in the log stop at N.
+- **Proof (round 21 r3/r4):** 29 traps silenced by race time. With a per-frame `--break` on ScoreUpdate (three
+  stops per frame) the race clock already ran at 0.31x (r3: 33.97 s at 387 s -> 80.73 s at 539 s). Without
+  per-frame breaks (r4, `--sample-float ?g_worldTime@@3MA`) the race's world clock went 2.58 s (342.2 s wall) ->
+  118.52 s (462.6 s wall): **0.96x real time**. The boot is faster too (main menu at ~124 s instead of ~128-160 s).
+- **`--sample-float SYM|0xVA`** (repeatable) prints that dword as a float at each `--sample` interrupt (one stop
+  per 10 s): the cheap way to measure guest speed (the world clock `?g_worldTime@@3MA`, 0x60EA20 in the original).
+  Per-frame `--break`s keep the stub busy so the timed sample never fires; the floats are then printed at a break
+  stop once per `--sample` interval instead.
+- Debugging a silenced trap: a `--break` on the trap's own map name still works (the stub start is patched, the
+  breakpoint sits on it), but the trap's hit count stops at N. Use `--silence-traps 0` to see every hit.
+- **`--no-key-shots`**: no PrintWindow screenshot at each key-down. At full guest speed the ~0.5 s UI stall it
+  causes stretched a 0.15 s (even 0.05 s) d-pad tap into the menu's auto-repeat: the main-menu `down` went from
+  WORLD TOUR to DRIVER DETAILS (r1/r2, shots 043045_221, 044023_198). With `--no-key-shots`, `down*0.1` moves one
+  item (r3). Use it for every run with silenced traps.
+
 ### Input macros (parked, WIP: 2026-10-08)
 Goal: a human plays the menus once (main menu → Single Event → car pick → race start), and later runs replay it
 reliably instead of blind timed presses.
