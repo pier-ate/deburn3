@@ -841,9 +841,10 @@ def main(argv=None):
         return (m.group(1), int(m.group(2), 16)) if m else (da, 0)
 
     def dump_symbol(da):
-        """A --dump base: 0xVA, or a map symbol (mangled names allowed), optionally +0xN."""
-        if da.startswith("0x"):
-            return int(da, 16)
+        """A --dump base: 0xVA or a map symbol (mangled names allowed), optionally +0xN."""
+        m = re.match(r"(0x[0-9a-fA-F]+)(?:\+(0x[0-9a-fA-F]+))?$", da)
+        if m:
+            return int(m.group(1), 16) + int(m.group(2) or "0", 16)
         dofs = 0
         m = re.match(r"(.*)\+(0x[0-9a-fA-F]+)$", da)
         if m and not (syms and da in syms.by_name):          # map-symbol+0xN
