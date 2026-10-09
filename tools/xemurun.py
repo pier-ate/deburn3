@@ -793,6 +793,25 @@ def main(argv=None):
         log.write(line + "\n")
         log.flush()
 
+    def dump_post(da):
+        """Split a --dump address at its field offset: '*esp+0x4@0xb0' -> ('esp+0x4', 0xb0). Only a trailing
+        '@0x<hex>' is the offset, so mangled names ('?g_worldTime@@3MA') pass through whole."""
+        m = re.match(r"(.*)@(0x[0-9a-fA-F]+)$", da)
+        return (m.group(1), int(m.group(2), 16)) if m else (da, 0)
+
+    def dump_symbol(da):
+        """A --dump base: 0xVA, or a map symbol (mangled names allowed), optionally +0xN."""
+        if da.startswith("0x"):
+            return int(da, 16)
+        dofs = 0
+        m = re.match(r"(.*)\+(0x[0-9a-fA-F]+)$", da)
+        if m and not (syms and da in syms.by_name):          # map-symbol+0xN
+            da, dofs = m.group(1), int(m.group(2), 16)
+        va = syms.by_name.get(da) if syms else None
+        if va is None:
+            raise ValueError(f"no map symbol {da!r}")
+        return va + dofs
+
     text = next(((sx["va"], sx["va"] + sx["vsize"]) for sx in Xbe(xbe).sections if sx["name"] == ".text"),
                 (0, 0)) if xbe else (0x11000, 0x2CC200)   # plain .xiso: the original game .text
 
@@ -1188,18 +1207,14 @@ def main(argv=None):
                         deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
                         da = da.lstrip("*")
                         post = 0                        # *esp+0x4@0xb0: deref, then add 0xb0 (a field of the object)
-                        if "@" in da:
-                            da, post = da.split("@")[0], int(da.split("@")[1], 16)
+                        da, post = dump_post(da)
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
                             if deref:
                                 da = g.dword(da)
                         else:
-                            dofs = 0
-                            if "+" in da and not da.startswith("0x"):     # map-symbol+0xN
-                                da, dofs = da.rsplit("+", 1)[0], int(da.rsplit("+", 1)[1], 16)
-                            da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
+                            da = dump_symbol(da)
                             if deref:
                                 da = g.dword(da)
                         da += post
@@ -1305,18 +1320,14 @@ def main(argv=None):
                         deref = da.startswith("*")      # *esp+0xc: the dword there is the address to dump
                         da = da.lstrip("*")
                         post = 0                        # *esp+0x4@0xb0: deref, then add 0xb0 (a field of the object)
-                        if "@" in da:
-                            da, post = da.split("@")[0], int(da.split("@")[1], 16)
+                        da, post = dump_post(da)
                         mreg = re.match(r"(e[a-d]x|e[sd]i|e[bs]p)([+-]0x[0-9a-fA-F]+)?$", da)
                         if mreg:                        # register-relative: ebp+0x94
                             da = r[mreg.group(1)] + (int(mreg.group(2), 16) if mreg.group(2) else 0)
                             if deref:
                                 da = g.dword(da)
                         else:
-                            dofs = 0
-                            if "+" in da and not da.startswith("0x"):     # map-symbol+0xN
-                                da, dofs = da.rsplit("+", 1)[0], int(da.rsplit("+", 1)[1], 16)
-                            da = (int(da, 16) if da.startswith("0x") else (syms.by_name.get(da) if syms else None)) + dofs
+                            da = dump_symbol(da)
                             if deref:
                                 da = g.dword(da)
                         da += post
