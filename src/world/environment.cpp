@@ -452,8 +452,13 @@ void CEnvironment::SpawnFlareB()
     }
 }
 
-// Disabled (#if 0): compiling it in the harness TU makes DrawEffectStrip's EBX stand-in arg re-home on the stack (aligned caller), which regresses DrawEffect 0x188E10.
-#if 0
+// Disabled in the harness: compiling it in the harness TU makes DrawEffectStrip's EBX stand-in arg re-home on the stack (aligned caller), which regresses DrawEffect 0x188E10.
+// Compiled for the MVP link only (mvp_loop29): EntityMgr_Prepare calls it between PushRenderTarget(1) and the restore,
+// so DrawEffectStrip(6) draws the mirrored sky (ReflectView) into the 128x128 water reflection texture
+// m_blurTextures[1] (gm+0x870, surface gm+0x880). The water mask pass (SetBlurPassStates 0x39D60) samples that
+// texture in screen space. As a trap the texture stayed black, and every lake drew black: the thin black band
+// along the horizon while driving.
+#ifdef B3_MVP
 // FUNCTION: 0x00189040 (NONMATCHING same pos/colour slot-swap and late-w problem as SpawnFlareA 0x188EE0 (with int copies colour lands at +0x10, pos +0x20); also DrawEffectStrip arrives as push 6 (aligned-frame re-homing of the EBX stand-in) and BeginEffectPass/EndEffectPass stand-ins inline; tried: float c[4], CVec4 c scoped, real d3d8ltcg SetVertexShaderConstant1, colour decl order, movaps vs int copy)
 // Screen effect pass (the pulsing overlay strip), then the sun flare quad, then the second strip.
 void CEnvironment::DrawEffectsAndFlare()

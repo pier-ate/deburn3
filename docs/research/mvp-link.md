@@ -555,6 +555,51 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   the road.
 - gm+0x660 (SetupModelBlur's vertex constant 0x6C) is the eye position, not a colour.
 
+## Round 30 (mvp_loop30, 2026-10-09): the player car is red again
+
+- **The chrome car body was a decomp bug in DrawPart `0x31AB0`, not race-only GPU state.** In the arm for parts
+  with `mask & 0x300 == 0`, the original stores the paint/reflection weight with `movss [esp+0x30]` at `0x31C48`.
+  The SetPixelShader argument push is still on the stack at that point (`add esp, 4` comes at `0x31C7E`), so the
+  slot is esp+0x2C. That is `e.w`, the alpha of pixel-shader constant c14 (`0xE`, the environment colour
+  g_environment+0x60). The weight is tune c[palette index] (0.1/0.35/0.7), or 0.5 when part f14 is set.
+  Our source wrote it to a dead local (`g.x`), so c14.a was stack garbage. That garbage depended on the frame: by
+  chance the car was red in the flyby, but chrome in the race (black before round 26's env cube).
+- Fixed in `src/render/radialblur.cpp` (`e.w = x`). Harness: no drift (2421). r1 shows the race car red with its
+  xenier livery and a mild reflection, like the original (gallery: mvploop30).
+- Rule: in an `and esp` frame, re-base each `[esp+N]` by the pushes still live at that instruction before naming
+  the local.
+
+## Round 29 (mvp_loop29, 2026-10-09): the black horizon band is the far lake
+- **The black band is distant water.** Its reflection texture was never rendered, and it draws over nearer scenery.
+  - How it was found: a purple per-frame clear left the band black, so something draws it black. A TEMP build then
+    switched one pass off at a time, cycling every 300 frames (r3). The band disappeared only with the stream water
+    `0x1AD120` off. StreamB, EntityMgr_RenderStream, fx, the dome and the near groups were each ruled out.
+  - The water mask pass (SetBlurPassStates `0x39D60`) samples `m_blurTextures[1]` (gm+0x870, 128x128 R5G6B5) on
+    stage 0 in screen space. That texture is only rendered in EntityMgr_Prepare. PushRenderTarget(1) `0x3C810` binds
+    its surface (gm+0x87C+4). ReflectView then mirrors the view, and CEnvironment::DrawEffectsAndFlare `0x189040`
+    draws the mirrored sky into the texture with DrawEffectStrip(6); mode 5 draws nothing. 0x189040 was `#if 0` (a
+    trap), so the texture stayed black.
+  - Fix: `src/world/environment.cpp` compiles DrawEffectsAndFlare under `#ifdef B3_MVP`. It stays out of the
+    harness, where it regresses DrawEffect. The draft was checked against the disassembly. No drift (2421).
+  - r5: the strip now reflects the sky (gallery: mvploop29).
+- **Still open (the user's diagnosis): the far water draws ON TOP of nearer scenery** (fence posts, a sign pole;
+  r5 645.png). The original's lakes are z-correct (o1 384.png). The z-buffer doesn't hide the water, so suspect the
+  depth state during the water pass:
+  - ZENABLE, ZFUNC or ZWRITEENABLE left wrong;
+  - the bound depth surface (round 26's env-cube pass `Mvp_SetupViewCamera_3FA20` switches targets: does it restore
+    the depth-stencil?);
+  - the viewport's z range, or the VS z-scale constant c100.x = 2^24.
+
+  Our 0x1AD120 draft and the water call in 0x1AD7A0 equal the disassembly.
+- Next test (r6's command, which lost its xemu at boot): break at SetBlurPassStates `0x39D60` in both builds and dump
+  these, ours vs the original:
+  - D3D__RenderState [57] ZFUNC +0xE4, [64] ZWRITE +0x100, [143] ZENABLE / [144] STENCIL +0x23C. The original's array
+    is at 0x35FB58; ours is `_D3D__RenderState`.
+  - The device's bound target and depth: `*D3D__pDevice@0x1A04:2`, original 0x35FB48.
+  - gm+0x600 (viewport).
+- The "big fire sprites after a crash" (round 28's 617.png) are the out-of-bounds glowing border wall, which renders
+  correctly. Not a bug; don't chase it.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
