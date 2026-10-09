@@ -100,25 +100,7 @@ static volatile int g_wrapSink[8];
 static void (*volatile g_fpWrap)();
 static __declspec(noinline) void __fastcall WrapSink(int a, int b) { g_wrapSink[0] = a; g_wrapSink[1] = b; }
 void *volatile g_wrapSinkPin[] = { (void *)&WrapSink };
-float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
-                          const unsigned short **next, bool flag)
-{
-    CONV_STACK(next);
-    CONV_STACK(flag);
-    WrapSink((int)cursor, (int)text);
-    int t = g_wrapSink[6];
-    g_tcF = scale;
-    XmmBusy3();
-    g_tcF2 = scale;
-    g_fpWrap();
-    g_wrapSink[3] = (int)font;
-    g_wrapSink[4] = (int)font + t;
-    g_wrapSink[7] = t;
-    g_wrapSink[6] = t + 1;
-    XmmBusy6();
-    *next = (const unsigned short *)g_wrapSink[5];
-    return g_tcF2;
-}
+// (round M6: the real FeWrapLine body is in src; the stand-in was removed.)
 
 typedef void (CFeNode::*PFN_ApplyClip)(const CVec2 *);
 PIN_METHOD(CFeNode, ApplyClip, PFN_ApplyClip);

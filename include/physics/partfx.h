@@ -132,7 +132,7 @@ struct CPartDyn
     bool          Func_129770();                                        // this=ECX (not yet decompiled)
     bool          Func_12E450();                                        // 0x12E450 (this=ESI)
     void          Func_12C5F0();                                        // 0x12C5F0 (this=ESI)
-    unsigned char Func_12C3F0(const CVec4 *v);                          // this=EAX, ret 4 (not yet decompiled)
+    int Func_12C3F0(const CVec4 *v);                                    // this=EAX, ret 4 (src/physics/physics_002.cpp)
     // ---- added by p74_phys ----
     void          Func_12F820();                                        // 0x12F820 (this=EDI)
     void          Func_12E4D0();                                        // 0x12E4D0 (this=EAX; not yet decompiled)
@@ -231,9 +231,9 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
 bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq);
 
 // ---- added by p323_phys ----
-// 0x129640 (m=EAX, angle=XMM0, return slot/axis/flag on the stack, ret 0xC; not yet decompiled): the matrix
-// m rotated by `angle` degrees about `axis`.
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag);
+// 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/physics_002.cpp): the
+// matrix m rotated by `angle` degrees about `axis`, turning about the point k along m's row 2.
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k);
 
 // ---- added by p342_phys: 0x127CC0 ----
 struct SPartVert { CVec4 pos; CVec4 aux; };                 // 0x20 bytes

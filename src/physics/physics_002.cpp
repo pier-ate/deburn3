@@ -1965,36 +1965,32 @@ void CPartDyn::Func_12BEB0(float a, float b)
 }
 
 
-// FUNCTION: 0x0012c3f0 (NONMATCHING esc25: two body causes found: the `box` pointer local is a copy local (R3b): without it
-// `this` leaves the stack (EBX re-home) and arrives in a register, and the game returns the dword `best` (mov eax,[esp+0x10]),
-// i.e. an int-returning function; but then the -1 return value takes EAX and `this` gets ECX (game EAX, -1 in EDX); the int
-// return also costs 0x12C5F0 its match against the stand-in, so both stay out; experiments in build/agent_esc25/p/.
-// Older note: body not compiled: with the real body Func_12C3F0 gets this on the stack (ret 8, game: this=EAX, ret 4) and, once defined next to its caller, is inlined into Func_12C5F0 unless inline_depth(0) is used, which turns the operator= copy into a call and regresses 0x12C5F0; loop, TransformPoint and compare shape were close; tried: noinline, inline_depth(0) around the caller)
-// On in the MVP link only (mvploop61: the harness reasons above do not apply there; it was a trap).
-#if defined(B3_MVP)
+// FUNCTION: 0x0012c3f0
 // Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
-// (-1 when the source has no parts).
-unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
+// (-1 when the source has no parts). Matching shape (M6): the source pointer is assigned in the loop test
+// (`src = m_owner->m_40`, so the body reuses the test's load and `this` stays in EAX with -1 in EDX); the
+// box is a pointer local; one CVec4 `p` declared before the loop carries the centre into TransformPoint's
+// asm and then the difference (both stores kept: its address is in the asm's pointer home); int result.
+int CPartDyn::Func_12C3F0(const CVec4 *v)
 {
     CONV_STACK(v);
     int best = -1;
     float bestD = 3.4028235e+38f;
-    float half = 0.5f;
-    for (int i = 0; i < *(signed char *)((char *)m_owner->m_40 + 0xC); i++) {
-        const SPartBox *box = (const SPartBox *)((char *)m_owner->m_40 + 0xEA0) + i;
-        CVec4 mid;
-        mid.v = _mm_mul_ps(_mm_add_ps(box->hi.v, box->lo.v), _mm_load1_ps(&half));
-        CVec4 world = TransformPoint(*(const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), mid);
-        CVec4 diff = Vec4Sub(world, *v);
-        float d = LengthSq(diff);
+    char *src;
+    CVec4 p;
+    for (int i = 0; i < *(signed char *)((src = (char *)m_owner->m_40) + 0xC); i++) {
+        const SPartBox *box = (const SPartBox *)(src + 0xEA0) + i;
+        p = Vec4Add(box->hi, box->lo) * 0.5f;
+        CVec4 world = TransformPoint(*(const CMatrix *)((char *)m_pose + 0x180 + i * 0x40), p);
+        p = Vec4Sub(world, *v);
+        float d = LengthSq(p);
         if (d < bestD) {
             bestD = d;
             best = i;
         }
     }
-    return (unsigned char)best;
+    return best;
 }
-#endif
 
 // FUNCTION: 0x00130c80 ?Func_130C80@CPartBoxProbe@@QAEXPAUCVec4@@000000000000000PBUSPartMesh@@PBU2@@Z (NONMATCHING body shape, call set-ups, constants and block order follow the game but this arrives in EAX (copied to ESI) where the game has it in EDX (mov esi,edx) and hoists the pointer args a9/a11 ([ebp+0x28]/[ebp+0x30]) into EAX/ECX in the prologue; every later register/schedule diff cascades from that; tried: one build only (draft), not yet tried: statement order of the four box-row copies, __fastcall dummy-ECX trick)
 // Snaps the four corners of a part's box to the collision mesh: copies the box rows out, probes the mesh at
@@ -2651,6 +2647,31 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
     return true;
 }
 
+// FUNCTION: 0x00129640 Func_129640 (NONMATCHING m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; frame,
+// slots, calls and both copies match (score 21); left: the game stores the k temporary for row2*k after the three
+// row copies (ours before them) and computes pos+off in XMM0 with the product moved to XMM1 (ours: sum in XMM1);
+// tried (M6): r = r * rot (copy read via EAX), back from t vs r, back *= k, pos += off / -= back, Vec4Add/Vec4Sub,
+// (r = t).row[2] * k; a 15-minute permuter run found nothing better)
+// m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
+// k along the result's row 2 (a turn about the point k ahead on row 2). The src callers pass k = 0.
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
+{
+    CMatrix rot;
+    rot = CMatrix::Rotation(*axis, angle);
+    CVec4 off = m->row[2] * k;
+    CVec4 pos;
+    pos.v = m->row[3].v;
+    CMatrix r;
+    r.row[0] = m->row[0];
+    r.row[1] = m->row[1];
+    r.row[2] = m->row[2];
+    r.row[3].v = _mm_setzero_ps();
+    CMatrix t = r * rot;
+    r = t;
+    r.row[3] = Vec4Sub(Vec4Add(pos, off), r.row[2] * k);
+    return r;
+}
+
 #if defined(B3_MVP)
 // mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
 #include "traffic/c_vt_003b1188.h"
@@ -2719,28 +2740,6 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
             h = 0.05f;
         c[4 + i].y = h + c[i].y;
     }
-}
-
-// FUNCTION: 0x00129640 Func_129640 (NONMATCHING MVP draft from the disassembly; m=EAX, angle=XMM0, slot/axis/k on
-// the stack, ret 0xC)
-// m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
-// k along the result's row 2 (a turn about the point k ahead on row 2). The last argument is a float in the game
-// (the src callers pass 0). Was a trap: its 0 return faulted Func_12A8B0 (r1 #PF at the row copy).
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag)
-{
-    float k = *(float *)&flag;
-    CMatrix rot = CMatrix::Rotation(*axis, angle);
-    CMatrix tmp;
-    tmp.row[0] = m->row[0];
-    tmp.row[1] = m->row[1];
-    tmp.row[2] = m->row[2];
-    tmp.row[3].x = 0.0f; tmp.row[3].y = 0.0f; tmp.row[3].z = 0.0f; tmp.row[3].w = 0.0f;
-    CMatrix out = tmp * rot;
-    out.row[3].x = (m->row[3].x + m->row[2].x * k) - out.row[2].x * k;
-    out.row[3].y = (m->row[3].y + m->row[2].y * k) - out.row[2].y * k;
-    out.row[3].z = (m->row[3].z + m->row[2].z * k) - out.row[2].z * k;
-    out.row[3].w = (m->row[3].w + m->row[2].w * k) - out.row[2].w * k;
-    return out;
 }
 
 // FUNCTION: 0x0012e4d0 CPartDyn::Func_12E4D0 (NONMATCHING MVP draft from the disassembly; this=EAX)

@@ -1733,3 +1733,32 @@ a stand-in, name it after the function at the address the original calls. In the
 `Draw2DPoly` (a one-line declaration with `// 0x001C7710` in feicons.h) keeps 0x1C2080 MATCH. Calling
 `Draw2DTexturedStrip` (the same function under its render2d_006 name) drifted, because the driver has no stand-in
 for that name.
+
+## match_m6: the loop-test load and asm-escaped locals (0x12C3F0, 0x1C1060; 2026-10-10)
+
+**0x12C3F0 CPartDyn::Func_12C3F0 (MATCH, after esc25/esc28 left it disabled).** esc25 found the int result and the
+`box` pointer local but could not get `this` into EAX: the -1 result took EAX. The missing piece was the loop's
+source pointer. The game loads `m_owner->m_40` in the loop test (entry and bottom copies) and the body indexes the
+boxes off that same register with no reload. Written `for (i = 0; i < ((src = (char *)m_owner->m_40) + 0xC)...; i++)`
+the body reuses the test's load, and LTCG then gives `this`=EAX, -1 in EDX, the int `best` spilled to a stack slot,
+exactly as the game. 0x12C5F0 (the caller) stays MATCH with the real body next to it. Two more details:
+- The box pointer local (`const SPartBox *box = (const SPartBox *)(src + 0xEA0) + i`) makes the `0xEA0 + i*0x20`
+  induction variable (`mov edx,0xea0`, `[edx+ecx]`). Indexed forms put 0xEA0 in the displacement.
+- The vector whose address TransformPoint's asm takes keeps all its stores. The game stores twice per iteration
+  into the same slot (the box centre, then centre-to-v difference), so it is one `CVec4 p` declared before the loop.
+  The centre must be one value expression (`p = Vec4Add(box->hi, box->lo) * 0.5f`): the step-wise
+  `p.v = hi; p += lo; p *= 0.5f` stores every step, and a `_mm_*` expression or a separate `mid` copied into `p`
+  computes the sum in XMM1 (game XMM0).
+
+**0x1C1060 FeWrapLine (score 265 -> 47; NONMATCHING).** The draft walked a new `p = text + 1`; the game advances
+the `text` register itself (`add edx,2`). Walking `text` in place gave cursor=ECX/text=EDX like the game (the
+separate local had them swapped); `const unsigned short *&p = text` instead made text a stack parameter
+(ret 0xC). The game's three "break at the last space" returns are one block that the others `jne` to: a single
+`atBreak:` label at the end, reached by `goto`, with the tail written `if (!brk) { if (flag) *next = text - 1;
+return best * tex; } goto atBreak;`, reproduces the block layout. `best` is uninitialised in the game (one path
+returns its home slot, which is the flag argument's).
+
+**0x129640 Func_129640 (score 21; NONMATCHING).** The last parameter is a float (`k`, pushed as 0), not an int.
+The Rotation result is assigned (`rot = CMatrix::Rotation(..)`: copied from the returned EAX pointer) while the
+product is copied by name (`CMatrix t = r * rot; r = t;`: copied from `[esp+0xb0]`); `pos.v = m->row[3].v`
+(a CVec4 copy-initialisation is four integer moves).

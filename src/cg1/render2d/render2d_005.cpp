@@ -1003,14 +1003,17 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 }
 
 // ---- 0x001C2790 text box set-up ---------------------------------------------------------------
-// 0x001C1060 (not decompiled; cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the
-// stack, ret 8): finds where the line that starts at `text` ends.
+// 0x001C1060 (cursor=ECX, text=EDX, font=EDI, scale=XMM3, then next and flag on the stack, ret 8): finds
+// where the line that starts at `text` ends.
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
 
-#ifdef B3_MVP   // MVP draft: the harness drivers keep their register stand-in for it
-// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING MVP draft from the disassembly (mvploop8); the game's result
-// register is uninitialised on one path (the "no break" exit with flag set), here 0)
+// FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING convention, block layout and arithmetic follow the game (score 47,
+// from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
+// (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text
+// walked in place (no separate p: gives cursor=ECX/text=EDX), a reference alias (made text a stack param), one
+// shared atBreak block, `x = ...` before that return. `best` is left uninitialised as in the game: on the
+// no-break exit with flag set the game returns whatever its home slot (the flag argument's) holds)
 // Skips leading spaces/newlines (stores the line start in *cursor), then walks the line measuring in font
 // units: a newline ends it; past the width limit the line breaks at the last space (or, with `flag` and no
 // space yet, at the current character). *next gets where the next line starts; returns the line width.
@@ -1030,33 +1033,28 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
     }
     *cursor = text;
     const CFontGlyph *g = font->Find(*text);
-    const unsigned short *p = text + 1;
-    c = *p;
+    c = *++text;
     float x = 0.0f - g->offset.x;
-    float best = 0.0f;
+    float best;
     const unsigned short *brk = 0;
     if (c) {
         do {
             if (c == 0x0A) {
                 float e = g->offset.x + g->uvSize.x + x;
-                if (e >= limit && sawSpace) {
-                    *next = brk;
-                    return best * font->texSize.x;
-                }
-                *next = p;
+                if (e >= limit && sawSpace)
+                    goto atBreak;
+                *next = text;
                 return e * font->texSize.x;
             }
             if (c == ' ') {
                 float e = g->offset.x + g->uvSize.x + x;
                 sawSpace = true;
                 if (e >= limit) {
-                    if (brk) {
-                        *next = brk;
-                        return best * font->texSize.x;
-                    }
+                    if (brk)
+                        goto atBreak;
                     goto tail;
                 }
-                brk = p;
+                brk = text;
                 best = e;
             }
             if (flag && !sawSpace) {
@@ -1067,32 +1065,29 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
             x = g->advance + x;
             g = font->Find(c);
             if (flag && !sawSpace && x >= limit) {
-                *next = p - 1;
+                *next = text - 1;
                 return ((x - g->advance) + g->offset.x + g->uvSize.x) * font->texSize.x;
             }
-            c = *++p;
+            c = *++text;
         } while (c);
-        if (brk)
-            goto check;
     }
 tail:
-    if (!flag)
-        goto whole;
-check:
-    if (g->offset.x + g->uvSize.x + x < limit)
-        goto whole;
-    if (brk) {
-        *next = brk;
-        return best * font->texSize.x;
+    if (brk || flag) {
+        if (g->offset.x + g->uvSize.x + x >= limit) {
+            if (!brk) {
+                if (flag)
+                    *next = text - 1;
+                return best * font->texSize.x;
+            }
+            goto atBreak;
+        }
     }
-    if (flag)
-        *next = p - 1;
-    return best * font->texSize.x;
-whole:
-    *next = p;
+    *next = text;
     return (g->offset.x + g->uvSize.x + x) * font->texSize.x;
+atBreak:
+    *next = brk;
+    return best * font->texSize.x;
 }
-#endif // B3_MVP
 
 struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBoxParams)
 {

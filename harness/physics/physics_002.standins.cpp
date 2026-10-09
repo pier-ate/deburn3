@@ -29,26 +29,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
 }
 
 // ---- p35_phys ----
-CVec4 g_p35v;
-// 0x12C3F0: this=EAX, one stack dword, ret 4; realigns the stack (a CVec4 local). A leaf using
-// xmm0-xmm4 only (the caller keeps its 0.3 constant in xmm5 across the call).
-CVec4 g_p35a, g_p35b, g_p35c, g_p35d, g_p35e;
-unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)
-{
-    CONV_STACK(v);
-    g_p2a = (int)m_owner->pad00;
-    CVec4 loc;
-    loc = *v;
-    __m128 a = _mm_mul_ps(loc.v, g_p35a.v);
-    __m128 b = _mm_mul_ps(a, g_p35b.v);
-    __m128 c = _mm_add_ps(b, g_p35c.v);
-    __m128 d = _mm_sub_ps(c, g_p35d.v);
-    __m128 e = _mm_mul_ps(d, _mm_add_ps(a, g_p35e.v));
-    g_p35v.v = _mm_add_ps(_mm_add_ps(e, c), _mm_mul_ps(b, d));
-    float f;
-    _mm_store_ss(&f, g_p35v.v);
-    return (unsigned char)(int)f;
-}
+// 0x12C3F0: the real body is in src/physics/physics_002.cpp (round M6).
 // ---- p47_hot ----
 // 0x12A210: the real body is in src/physics/physics_002.cpp (p363_phys).
 
@@ -109,22 +90,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
     g_fp();
     g_cs2b = (int)pos + (int)x + (int)flag;
 }
-// 0x129640: m=EAX, angle=XMM0 (forwarded to its own callee), slot/axis/flag on the stack, ret 0xC; realigns the stack.
-CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag)
-{
-    CONV_STACK(axis);
-    CONV_STACK(flag);
-    ALIGN_NEED();
-    CMatrix r;
-    g_p2a = (int)m;
-    g_p2f = angle;
-    g_fp();
-    r.row[0] = *axis;
-    r.row[1] = *axis;
-    r.row[2] = *axis;
-    r.row[3] = *axis;
-    return r;
-}
+// 0x129640: the real body is in src/physics/physics_002.cpp (round M6).
 
 // ---- p408_phys ----
 // 0x127340: box=EAX, ref=ECX, probe floats on the stack, ret 4. Writes the box, calls out.
