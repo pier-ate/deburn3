@@ -1060,9 +1060,12 @@ def main(argv=None):
                 if a.macro_timeout:
                     M["deadline"] = now + last + a.macro_timeout
                 # A confirm press lost under host load leaves the screen where it was, so pressing it again is
-                # safe; a lost d-pad press is never resent (a late duplicate would overshoot the menu).
-                confirm = st["keys"] and all(k.split(":", 1)[1].split("*")[0] in RETRY_KEYS for k in st["keys"])
-                M["retry_keys"], M["retries"] = (st["keys"] if confirm else []), 0
+                # safe; a lost d-pad press is never resent (a late duplicate would overshoot the menu). In a mixed
+                # step (main menu: down, start) only the confirm presses after the last d-pad press are resent.
+                names = [k.split(":", 1)[1].split("*")[0] for k in st["keys"]]
+                tail = len(names) - next((i for i, n in enumerate(reversed(names)) if n not in RETRY_KEYS), len(names))
+                M["retry_keys"], M["retries"] = st["keys"][tail:], 0
+                confirm = bool(M["retry_keys"])
                 # Into the last anchor the press usually starts a load (car select -> race start: ~6.5 s on both
                 # builds, 2026-10-09), and a resent START landing in the race would pause it: wait much longer.
                 M["retry_gap"] = MACRO_LAST_RETRY_S if M["cur"] == len(chain) - 1 else MACRO_RETRY_S
