@@ -27,6 +27,7 @@ import bisect
 import csv
 import ctypes
 import ctypes.wintypes as wt
+import json
 import os
 import re
 import socket
@@ -38,6 +39,7 @@ import zlib
 
 sys.path.insert(0, os.path.dirname(__file__))
 from xbe import Xbe  # noqa: E402
+import shots as shots_mod  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 XEMU_DIR = "C:/Tools/xemu"
@@ -765,14 +767,27 @@ def main(argv=None):
         if os.path.exists(pidfile):
             os.remove(pidfile)
     atexit.register(cleanup)
-    stem = time.strftime("%H%M%S")
-    log = open(os.path.join(OUTDIR, f"run_{stem}.log"), "w", encoding="utf-8")
+    # One directory per run (tools/shots.py: prune, sort, the gallery): run.log, meta.json and the screenshots.
+    rundir = os.path.join(OUTDIR, "runs", time.strftime("%Y%m%d_%H%M%S") + "_" + istem)
+    os.makedirs(rundir, exist_ok=True)
+    log = open(os.path.join(rundir, "run.log"), "w", encoding="utf-8")
+    json.dump({"argv": sys.argv, "image": os.path.abspath(image), "xbe": xbe and os.path.abspath(xbe),
+               "started": time.strftime("%Y-%m-%d %H:%M:%S")},
+              open(os.path.join(rundir, "meta.json"), "w", encoding="utf-8"), indent=1)
 
     shots = [0]
+    last_shot = [None, None]     # (path, content hash) of the last kept screenshot
 
     def report(line, shot=True):
         shots[0] += 1
-        p = screenshot(proc.pid, os.path.join(OUTDIR, f"{stem}_{shots[0]:02d}.png")) if shot else None
+        p = screenshot(proc.pid, os.path.join(rundir, f"{shots[0]:02d}.png")) if shot else None
+        if p:    # black frames are not kept; a frame identical to the previous one points at that one instead
+            kind, digest = shots_mod.classify(p)
+            if kind == "black" or (digest and digest == last_shot[1]):
+                os.remove(p)
+                p = None if kind == "black" else last_shot[0]
+            else:
+                last_shot[:] = [p, digest]
         line = f"[{time.time() - t0:6.1f}s] {line}" + (f"  shot={os.path.relpath(p, ROOT)}" if p else "")
         print(line, flush=True)
         log.write(line + "\n")

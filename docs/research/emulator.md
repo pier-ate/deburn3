@@ -80,6 +80,17 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - `--shots` now wakes the loop on time (shots were taken only when the 10 s sample timer fired).
 - `python tools/pngstat.py "build/xemurun/<run>_*.png"` prints mean/max brightness per screenshot (no PIL), to
   tell black frames from rendered ones without opening images.
+- **Run directories and the gallery (2026-10-09).**
+  - Each xemurun run writes to `build/xemurun/runs/<YYYYMMDD_HHMMSS>_<xiso stem>/`: `run.log`, `meta.json` (argv, image, xbe) and `NN.png`.
+  - Black frames are deleted as they are taken; the log line has no `shot=` then.
+  - A frame identical to the previous kept one is deleted too, and its `shot=` names the earlier file.
+  - The blackness test skips the top 60 rows (the title bar and menu bar). A frame is black if fewer than 0.01% of its bytes are above 24.
+  - `tools/shots.py prune` removes black frames and exact repeats from old runs. `sort` moves the legacy flat `HHMMSS_NN.png` files into `runs/<date>_<HHMMSS>_legacy/`.
+  - The first clean-up removed 2753 black frames and 530 repeats from 8177; 318 runs were sorted.
+  - **Gallery:** `gallery/` in the repo root, untracked because it holds game imagery. It is the visual history of the MVP.
+    - After a run that makes visible progress, keep its best shot or two: `python tools/shots.py keep <png> --caption "..." --tag mvploopNN`.
+    - `harvest` backfills from the shots that check-in POST blocks name.
+    - Browse it in `gallery/index.html`; the data is in `gallery/index.json`.
 
 ### Pad input (mvp_loop7)
 - `--keys T:KEY[*HOLD][,...]` presses a pad button at T seconds (KEY: start a b x y up down left right back;

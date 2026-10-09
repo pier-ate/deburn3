@@ -6,6 +6,7 @@
 /sdk/
 /orig/
 /build/
+/gallery/
 __pycache__/
 .claude/scheduled_tasks.lock
 
