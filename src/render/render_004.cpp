@@ -42,7 +42,7 @@ extern float g_domeStepT;                       // 0x004D9174 (angle steps)
 extern float g_domeStepA;                       // 0x004D916C
 extern int   g_effectDrawArg2;                  // 0x004A1D00 (second index buffer pointer)
 
-// FUNCTION: 0x00032020 (NONMATCHING the inlined vertex-buffer lock + push-buffer reserve and the index/vertex copies match; the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); tried: only the single natural form, no variants)
+// FUNCTION: 0x00032020 (NONMATCHING the inlined vertex-buffer lock + push-buffer reserve and the vertex copy match (the index copy was 0x540 bytes, half the list, until mvp_loop28; now 0xA80 like the game's 0x2A0-dword rep movsd); the game strides six separate vertex pointers (+0x20/+0xE0) through the ring loop and has a 0xABC frame (ours indexes g_domeRings from one counter, 0xAA8 frame); tried: only the single natural form, no variants)
 // Builds the 33 x 8 vertex dome for the effect (pass 0 and 1 differ in the mirror sign k, the v range and
 // the index/vertex offsets), uploads the vertices into the locked vertex buffer and the 1344 indices
 // into the index memory.
@@ -134,7 +134,10 @@ void BuildEffectDome(int pass)
             n += 6;
         }
     }
-    memcpy(indexDest, idx, 0x540);
+    // All 1344 indices (0xA80 bytes: the game's rep movsd of 0x2A0 dwords at 0x323B6). A copy of 0x540
+    // bytes (the index COUNT DrawEffectStrip passes) left the second half (rings 16-31) stale, and that
+    // half of the sky dome was never drawn (mvp_loop28: the "black rectangle" at the top right).
+    memcpy(indexDest, idx, sizeof(idx));
 }
 
 // FUNCTION: 0x000323d0
