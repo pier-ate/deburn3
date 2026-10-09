@@ -218,6 +218,10 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - **Pinned HDD:** since 2026-10-09 21:12, `C:\Tools\xemu\hdd_macro_base.qcow2` is a profile past its first race (SHA-1 017195ad…), so there is no race-training video. The old base is `hdd_macro_base_v1.qcow2` (8d648545…).
 - **Anchor translation:** anchors are original addresses. On our build xemurun translates them through `ORIG_ANCHOR_SYMS` (the default anchors plus the race start) and maps `screen=0x559390+OFF` to `?g_screenMgr@@3VCScreenMgr@@A+OFF`.
 - **Profile loading on our build works:** replay passed LOAD PROFILE → "Load successful" → main menu. Round 15's 0x68980 fix still holds.
+- **Muted, no focus stealing (user request, 2026-10-09):**
+  - xemu starts with `SDL_AUDIODRIVER=dummy`: no sound, and guest audio timing is unchanged. `--audio` plays sound.
+  - Key presses no longer call SetForegroundWindow; `--focus` restores it.
+  - A replay of race_start.keys without focus reached the race at 32 s and drove at 119 mph.
 - Closing xemu during a recording is a clean end: `xemurun.run` turns the GDB connection reset into `end: xemu closed the GDB connection`.
 - The recorder keeps the last event as its checkpoint. A trailing `screen 0x0` (a screen clear) must be replaced by the real checkpoint by hand, as was done for 0x1674B0 here.
 

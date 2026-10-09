@@ -377,6 +377,9 @@ def xemu_windows(pid):
     return found
 
 
+FOCUS = [False]                                 # --focus: bring xemu to the front on each key press
+
+
 def send_key(pid, key, up=False):
     """Post a key-down (or key-up) for `key` (a KEYS name) to the xemu window. Never sleep between the two: while
     the guest sits at a breakpoint or trap stop, nothing runs until the loop resumes it, so a blocking hold froze
@@ -390,11 +393,14 @@ def send_key(pid, key, up=False):
             u.PostMessageW(hwnd, 0x0101, vk, 1 | (sc << 16) | ext | 0xC0000000)    # WM_KEYUP
         else:
             # mvploop8: presses were dropped in some runs (the window had lost keyboard focus, which makes SDL
-            # reset its key state); bring xemu's window to the front first (best effort, no wait).
-            try:
-                u.SetForegroundWindow(hwnd)
-            except Exception:
-                pass
+            # reset its key state), so xemu's window was brought to the front first. That steals focus from the
+            # user's own windows on every press, so since 2026-10-09 it is opt-in (--focus); the anchored macro
+            # replay re-posts held keys every 0.1 s and stalls cleanly if a press is lost.
+            if FOCUS[0]:
+                try:
+                    u.SetForegroundWindow(hwnd)
+                except Exception:
+                    pass
             u.PostMessageW(hwnd, 0x0100, vk, 1 | (sc << 16) | ext)                 # WM_KEYDOWN
     return True
 
@@ -706,11 +712,16 @@ def main(argv=None):
                     help="boot with a fresh per-run copy of this HDD image (copied to hdd_run.qcow2; the image itself "
                          "is never written). Default with --record/--keys-file: C:/Tools/xemu/hdd_macro_base.qcow2; "
                          "otherwise the toml's hdd_path (hdd_work.qcow2) is used as is. 'work' forces that.")
+    ap.add_argument("--focus", action="store_true",
+                    help="bring the xemu window to the front on each key press (steals focus; default off)")
+    ap.add_argument("--audio", action="store_true",
+                    help="play xemu's sound (default: muted with SDL's dummy audio driver)")
     ap.add_argument("--keep-hdd", default=None, metavar="FILE",
                     help="after xemu exits, copy this run's HDD (with whatever the game saved) to FILE, e.g. to make "
                          "a new pinned save state. Close xemu from its window so the image is flushed. Never the "
                          "pinned base itself: pin a kept image by hand")
     a = ap.parse_args(argv)
+    FOCUS[0] = a.focus
     if a.keep_hdd and os.path.abspath(a.keep_hdd).lower() == os.path.abspath(MACRO_HDD_BASE).lower():
         raise SystemExit("--keep-hdd must not be the pinned base; keep to another file and swap it in by hand")
     if a.record:
@@ -770,8 +781,13 @@ def main(argv=None):
     cfg = os.path.join(XEMU_DIR, f"xemu_run{sfx}.toml")
     open(cfg, "w", encoding="utf-8").write(toml)
 
+    # Muted by default (the user's request, 2026-10-09): SDL's dummy audio driver plays nothing but consumes samples
+    # at the real rate, so guest audio timing is unchanged. --audio plays sound.
+    env = dict(os.environ)
+    if not a.audio:
+        env["SDL_AUDIODRIVER"] = "dummy"
     proc = subprocess.Popen([XEMU, "-config_path", cfg, "-gdb", f"tcp::{a.port}", "-S"], cwd=XEMU_DIR,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
     open(pidfile, "w").write(str(proc.pid))
 
     def cleanup():
