@@ -2062,3 +2062,126 @@ void ScoreUpdate(CRaceProgress *progress)
 }
 #undef P_
 #endif
+
+#ifdef B3_MVP   // mvploop49: the lap-completion event (the trap kept LAP at 1/3 after the line; the race never ended)
+#include "core/maths.h"
+extern float g_lapAwardBoostA;          // 0x003F7424 (120.0) boost of the lap award at +0x2D4
+extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
+extern float g_lapAwardBoostB;          // 0x003F7428 (240.0) boost of the lap award at +0x2D6
+extern int   g_lapAwardPointsB;         // 0x003F747C (1000)
+extern int   g_lapLeadPoints;           // 0x003F7484 (250) leading at the end of a lap (message 0x76)
+extern CGameMode g_mode4D4BD8;          // 0x004D4BD8 the single race's second rules object
+
+// One lap award: a boost, points when the mode scores, and the best-award message id kept at +0x254..+0x25C.
+static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
+{
+    p->boostBar.Add(boost);
+    int v = *points;
+    if (g_race.current->mode->ScoreFlags() & 1) {
+        int pts = (int)(float)v;
+        ProgressPointsA(p) += pts;
+        RawAt<int>(p, 0xB8) += pts;
+    }
+    v = *points;
+    if (g_race.IsShowingReplay())
+        return;
+    if (RawAt<int>(p, 0x254) > msg - 1) {
+        if (g_race.current->mode->ScoreFlags() & 1)
+            RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
+        return;
+    }
+    RawAt<char>(p, 0x135) = 0;
+    char *owner = RawAt<char *>(p, 0x26C);
+    if (owner[0x18FA])
+        return;
+    if (!(g_race.current->mode->ScoreFlags() & 1))
+        v = 0;
+    RawAt<int>(p, 0x254) = msg - 1;
+    RawAt<int>(p, 0x258) = Max(v, RawAt<int>(p, 0x258));
+    RawAt<float>(p, 0x25C) = RawAt<float>(owner, 0x10DC);
+    RawAt<bool>(p, 0x134) = true;
+}
+
+// FUNCTION: 0x00194600 ScoreLapEvent (NONMATCHING MVP draft from the disassembly (mvploop49))
+// Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
+// lap's medal (thresholds at +0x7C), the two lap awards, advances the lap; at the last lap retires the racer
+// (finish), otherwise a leader on a multi-racer race gets message 0x76. Clears the split counters.
+void __stdcall ScoreLapEvent(CRaceProgress *p)
+{
+    RawAt<int>(p, 0x1C + p->lap * 4) = RawAt<int>(p, 0x2C8);
+    RawAt<int>(p, 0x318 + p->lap * 4) = RawAt<int>(p, 0x338);
+    RawAt<float>(p, 0x2CC) = p->time;
+    int lap = p->lap;
+    if (RawAt<bool>(p, 0x2C1)) {
+        if (lap == RawAt<int>(p, 0x40))
+            RawAt<int>(p, 0x40) = -1;
+    } else {
+        RawAt<int>(p, 0x18)++;
+        if (lap == 0) {
+            RawAt<float>(p, 0x3C) = RawAt<float>(p, 0x1C);
+            RawAt<int>(p, 0x40) = lap;
+        }
+    }
+    if (RawAt<float>(p, 0x3C) > RawAt<float>(p, 0x1C + lap * 4)) {
+        RawAt<float>(p, 0x3C) = RawAt<float>(p, 0x1C + lap * 4);
+        RawAt<int>(p, 0x40) = lap;
+    }
+    const float *medals = RawAt<const float *>(p, 0x7C);
+    if (medals) {
+        float t = TruncateTimeToHundredths(RawAt<float>(p, 0x2C8));
+        for (int i = 2; i >= 0; i--) {
+            if (medals[i] >= t) {
+                int cur = RawAt<int>(p, 0x70);
+                if (i > cur || cur == 4) {
+                    RawAt<int>(p, 0x70) = i;
+                    break;
+                }
+            }
+        }
+    }
+    if (RawAt<bool>(p, 0x2D4)) {
+        RawAt<bool>(p, 0x2D5) = true;
+        LapAward(p, g_lapAwardBoostA, &g_lapAwardPointsA, 0x78);
+    } else
+        RawAt<bool>(p, 0x2D5) = false;
+    if (RawAt<bool>(p, 0x2D6)) {
+        RawAt<bool>(p, 0x2D7) = true;
+        LapAward(p, g_lapAwardBoostB, &g_lapAwardPointsB, 0x79);
+    } else
+        RawAt<bool>(p, 0x2D7) = false;
+
+    int n = ++p->lap;
+    if (p->numLaps > 0 && n >= p->numLaps) {
+        CRacer *racer = (CRacer *)RacerOf(p);
+        if (!(g_race.IsShowingReplay() && ((char *)racer)[0x18FA])
+            && !(g_race.current && g_race.current->mode == &g_mode4D4BD8)
+            && RawAt<int>(racer, 0x1920) != 2) {
+            if (RawAt<bool>(racer, 0x1171)) {
+                if (RawAt<int>(p, 8) == 0 && g_raceState.pointToPoint)
+                    racer->Retire(4);
+            } else if (RawAt<int>(p, 8) == 0)
+                racer->Retire(1);
+        }
+    } else if (p->rank == 1 && g_raceState.numRacers > 1 && g_race.current && g_race.current->mode
+               && !g_race.current->mode->Slot44() && !g_fe_5A3759) {
+        int v = g_lapLeadPoints;
+        if (g_race.current->mode->ScoreFlags()) {
+            int pts = (int)(float)v;
+            ProgressPointsA(p) += pts;
+            RawAt<int>(p, 0xB8) += pts;
+        }
+        ((CScoreCombo *)((char *)p + 0x124))->Post(0x76, g_lapLeadPoints, -1, false);
+        RawAt<float>(p, 0x2D8) = p->time;
+    }
+    if (p->lap >= 8) {
+        p->lap = 0;
+        RawAt<bool>(p, 0x2C1) = true;
+    }
+    RawAt<int>(p, 0x338) = 0;
+    RawAt<int>(p, 0x2DC) = 0;
+    RawAt<bool>(p, 0x2D4) = true;
+    if (RawAt<bool>(p, 0x11E))
+        RawAt<bool>(p, 0x2D6) = true;
+    g_race.current->mode->V26((CRacer *)RacerOf(p));
+}
+#endif // B3_MVP

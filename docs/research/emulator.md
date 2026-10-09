@@ -67,6 +67,10 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
 - xemurun additions (round 5):
   - `--shots START:EVERY` screenshots the window on a timer without interrupting the guest. `--sample` rarely
     fires while trap skips keep the stub busy.
+  - `--shots race+START:EVERY` (mvploop49) starts that timer START s after the macro's last step fires (the race
+    start, 0x1674B0), and each log line reads `shot race+N.Ns`. Shots of our build and the original then pair by
+    time after the race start, whatever their boot times. `build/agent_mvploop49/mkpairs.py ORIG.log OURS.log DIR`
+    pairs two such logs on a 5 s grid into half-size side-by-side PNGs (`pair.py`, no PIL; left = original).
   - Each `--break` line now carries its hit number (`#N`), and the end of the run prints the hit count of every
     break.
 

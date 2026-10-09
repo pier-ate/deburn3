@@ -1098,6 +1098,8 @@ def main(argv=None):
                            default=0.0)
                 M["cur"] += 1
                 M["hits"] = 0
+                if M["cur"] == len(chain):
+                    M["race_t"] = base          # --shots race+START:EVERY counts from here
                 report(f"macro step {M['cur']}/{len(chain)}: key clock starts: {st['spec']} hit #{st['n']}",
                        shot=True)
                 if a.macro_timeout:
@@ -1179,7 +1181,12 @@ def main(argv=None):
         last_sample = time.time()
         g.send("c")
         last_eip = None
-        shot_next = float(a.shots.split(":")[0]) if a.shots else None
+        # mvploop49: --shots race+START:EVERY starts the timer START s after the macro's last step (the race
+        # start), so shots of two builds with different boot times pair up by time after the race start.
+        shot_race = bool(a.shots) and a.shots.startswith("race+")
+        if shot_race:
+            a.shots = a.shots[5:]
+        shot_next = float(a.shots.split(":")[0]) if a.shots and not shot_race else None
         while time.time() - t0 < a.timeout and nstops < a.stops:
             if rec:                                 # recording: the pad keys, only while xemu has the focus
                 now = time.time()
@@ -1262,9 +1269,12 @@ def main(argv=None):
                         # up/repeats back by the stall so the hold time survives.
                         keyq = [(t + late, n, u) if n == kn else (t, n, u) for (t, n, u) in keyq]
                         keyq.sort(key=lambda e: (e[0], e[2] is True))
+            if shot_race and shot_next is None and M.get("race_t") is not None:
+                shot_next = M["race_t"] + float(a.shots.split(":")[0])
             if shot_next is not None and time.time() - t0 >= shot_next:
                 shot_next += float(a.shots.split(":")[1])
-                report("shot", shot=True)
+                rt = f" race+{time.time() - t0 - M['race_t']:.1f}s" if shot_race else ""
+                report(f"shot{rt}", shot=True)
             wait = min(a.sample - (time.time() - last_sample), max(0.5, a.timeout - (time.time() - t0)))
             if shot_next is not None:           # wake up for the next timed screenshot too
                 wait = min(wait, shot_next - (time.time() - t0))
