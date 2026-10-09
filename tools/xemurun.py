@@ -378,7 +378,7 @@ def xemu_windows(pid):
 
 
 FOCUS = [False]                                 # --focus: bring xemu to the front on each key press
-MIN_HOLD = 0.25                                 # shortest key hold sent (s); see parse_key
+MIN_HOLD = 0.0                                  # shortest key hold sent (s); see parse_key
 
 
 def send_key(pid, key, up=False):
@@ -940,9 +940,9 @@ def main(argv=None):
         def parse_key(k, base):
             kt, kn = k.split(":", 1)
             kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
-            # 2026-10-09: recorded 0.10 s taps were lost when the host was busy (an mvplink compile): the guest
-            # polls the pad once per frame, so a short press can fall between polls. Holds of 0.33 s+ never
-            # failed; 0.25 s stays below menu auto-repeat.
+            # 2026-10-09: recorded 0.10 s taps were lost when the host was busy (an mvplink compile), but a
+            # 0.25 s minimum made a d-pad 'down' count as several presses (wrong menu). Keep the recorded holds
+            # (MIN_HOLD 0) and don't compile while a macro runs.
             ht = max(MIN_HOLD, float(hold) if hold else 0.3)
             kt = float(kt) + base
             # mvploop9: re-post the key-down every 0.1 s while held (like keyboard auto-repeat). A press was
