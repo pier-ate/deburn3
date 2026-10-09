@@ -344,32 +344,39 @@ bool C_vt_003AB4F0::Open(int mode)
     Func_BA1C0(-1.0f);
     return true;
 }
+#endif  // B3_MVP
 
-// FUNCTION: 0x000ba990 (NONMATCHING MVP draft from the disassembly; this=EAX)
+// FUNCTION: 0x000ba990 (NONMATCHING only the `xor ebx,ebx` zero is scheduled after the m_67/m_66 stores and the +0x20 load (game: before them); this=EAX, the precomputed layer+k locals, the rolled do-while over +0x24/+0x38 and the m_65 store slot match; tried: layer locals in game lea order, m_65 after a copy of the +0x20 sprite (bool copy materialises setne), flag stores after the locals. M2 fixed a draft bug: +0x50 is freed in layer+5, not +1)
 // Closes the fader: frees its sprites (+0x20 layer, +0x4C/+0x58 layers 3/4, +0x50 layer 1, +0x54 layer 4, the
 // five +0x24 sprites in layer 1 and the five +0x38 sprites in layer 2).
 void C_vt_003AB4F0::Close()
 {
     int layer = m_layer;
-    char *p = (char *)this;
+    int layer1 = layer + 1;
+    int layer2 = layer + 2;
+    int layer5 = layer + 5;
+    int layer4 = layer + 4;
     m_67 = true;
     m_66 = true;
-    m_65 = false;
+    int layer3 = layer + 3;
+    char *p = (char *)this;
     void *&s20 = *(void **)(p + 0x20);
-    if (s20) { g_feTexDict.Free(s20, layer); s20 = 0; }
+    void *spr20 = s20;
+    m_65 = false;
+    if (spr20) { g_feTexDict.Free(spr20, layer); s20 = 0; }
     void *&s4c = *(void **)(p + 0x4C);
-    if (s4c) { g_feTexDict.Free(s4c, layer + 3); s4c = 0; }
+    if (s4c) { g_feTexDict.Free(s4c, layer3); s4c = 0; }
     void *&s58 = *(void **)(p + 0x58);
-    if (s58) { g_feTexDict.Free(s58, layer + 4); s58 = 0; }
+    if (s58) { g_feTexDict.Free(s58, layer4); s58 = 0; }
     void *&s50 = *(void **)(p + 0x50);
-    if (s50) { g_feTexDict.Free(s50, layer + 1); s50 = 0; }
+    if (s50) { g_feTexDict.Free(s50, layer5); s50 = 0; }
     void *&s54 = *(void **)(p + 0x54);
-    if (s54) { g_feTexDict.Free(s54, layer + 4); s54 = 0; }
-    void **a = (void **)(p + 0x24);
+    if (s54) { g_feTexDict.Free(s54, layer4); s54 = 0; }
     void **b = (void **)(p + 0x38);
-    for (int i = 0; i < 5; i++) {
-        if (a[i]) { g_feTexDict.FreeInline(a[i], layer + 1); a[i] = 0; }
-        if (b[i]) { g_feTexDict.FreeInline(b[i], layer + 2); b[i] = 0; }
-    }
+    int n = 5;
+    do {
+        if (b[-5]) { g_feTexDict.FreeInline(b[-5], layer1); b[-5] = 0; }
+        if (b[0]) { g_feTexDict.FreeInline(b[0], layer2); b[0] = 0; }
+        b++;
+    } while (--n);
 }
-#endif  // B3_MVP

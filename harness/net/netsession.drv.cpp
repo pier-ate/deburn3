@@ -90,5 +90,10 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
         g_sink++;
     if (g_netSession.IsGameOwner())
         g_sink++;
+    g_netSession.Func_FC420();
+    if (g_netSession.Func_FC5D0(1))
+        g_sink++;
+    if (g_netSession.Func_FC5D0(0))
+        g_sink++;
     return r;
 }
