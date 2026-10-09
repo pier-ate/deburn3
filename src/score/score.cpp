@@ -2897,4 +2897,177 @@ void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
     if (RawAt<int>(rO, 0x1920) == 0)
         RawAt<char>(rO, 0x1B94) = 1;
 }
+
+// The combo tables ScoreComboStep reads (.rdata messages, .data points; indexed from Min(count, 2) + kind * 2,
+// kind 2..4, so the bases sit before the first used entry).
+extern const unsigned char g_comboRepeatMsg[];      // 0x003A4AEB (repeat combo messages 0x65..0x68)
+extern const unsigned char g_comboRepeatMsgSlam[];  // 0x003A4AF7 (the same after a slam: 0x69..0x70)
+extern int g_comboRepeatPoints[];                   // 0x003F75D8 (20/30)
+extern int g_comboRepeatPointsSlam[];               // 0x003F7600 (40/50/30)
+extern const unsigned char g_comboEventMsg[];       // 0x003A4B04 (event + kind * 3; 0x40 = the takedown message)
+extern const unsigned char g_slamMsgOwn[];          // 0x003A4B18 (slam kind * 4 + weak + bonus * 2)
+extern const unsigned char g_slamMsgVictim[];       // 0x003A4B28 (the victim's message for the same slam)
+
+// Post the message on a combo and, in a scoring mode, add the points to its racer's totals.
+static void MvpComboAward(CScoreCombo *combo, CRacer *racer, int msg, int value)
+{
+    combo->Post(msg, value, 1, false);
+    if (RawAt<CGameMode *>(g_session, 0x1B8)->ScoreFlags() & 1) {
+        int n = (int)(float)value;
+        RawAt<int>(racer, 0x10D0 + 0x4C) += n;
+        RawAt<int>(racer, 0x10D0 + 0xB0) += n;
+    }
+}
+
+// FUNCTION: 0x0019a050 (NONMATCHING MVP draft from the disassembly (mvploop68); not tried for a match)
+// One scoring event on a racer's combo (kind: 1 streak, 3/4 takedown kinds, 5 slam; victim the other racer).
+// A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
+// victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
+// both sides. Otherwise the event's message: slams from the slam tables (own and victim), others from the event
+// table, where 0x40 is a takedown (0x41/0x43 with the trade bonus flag +0x11EE, else 0x40/0x42). Records the
+// victim and the time on both.
+void __stdcall ScoreComboStep(CScoreCombo *combo, int kind, CRacer *victim, int value, int event)
+{
+    char *c = (char *)combo;
+    CRacer *racer = combo->m_racer;
+    float now = RawAt<float>(racer, 0x10DC);
+    CScoreCombo *vc = (CScoreCombo *)((char *)victim + 0x11F4);
+    bool reset = RawAt<CRacer *>(c, 0xD4) != victim && (kind == 3 || kind == 4);
+    unsigned msg, msg2 = 0;
+    bool victimPoints = false;
+    if (RawAt<int>(c, 0xE4) == 0 || reset) {
+        RawAt<int>(c, 0xE4) = 1;
+        RawAt<int>(c, 0xE8) = 0;
+        RawAt<bool>(c, 0xEC) = kind == 5;
+        RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
+    } else {
+        if (kind != 5)
+            RawAt<bool>(c, 0xEC) = false;
+        int k;
+        if (RawAt<CRacer *>(c, 0xD4) == victim)
+            k = (RawAt<CRacer *>(c, 0xF0) == victim && RawAt<float>(c, 0xF4) > RawAt<float>(c, 0xD8)) ? 3 : 2;
+        else
+            k = 4;
+        if (RawAt<float>(racer, 0x10DC) > RawAt<float>(c, 0xDC) + 1.0f) {
+            if (RawAt<int>(c, 0xE4) == k) {
+                RawAt<int>(c, 0xE8) += 1;
+            } else {
+                RawAt<int>(c, 0xE4) = k;
+                RawAt<int>(c, 0xE8) = 1;
+            }
+            RawAt<float>(c, 0xDC) = RawAt<float>(racer, 0x10DC);
+            int i = Min(RawAt<int>(c, 0xE8), 2) + RawAt<int>(c, 0xE4) * 2;
+            int bonus;
+            if (RawAt<bool>(c, 0xEC)) {
+                msg = g_comboRepeatMsgSlam[i];
+                bonus = g_comboRepeatPointsSlam[i];
+            } else {
+                msg = g_comboRepeatMsg[i];
+                bonus = g_comboRepeatPoints[i];
+            }
+            if (msg)
+                MvpComboAward(combo, racer, msg, value + bonus);
+            if (k == 3)
+                MvpComboAward(vc, victim, msg, bonus + value);
+            if (msg)
+                goto done;
+        }
+    }
+    if (kind == 5) {
+        int i = (RawAt<char>(c, 4) ? 1 : 0) + (RawAt<char>(c, 5) ? 2 : 0) + RawAt<int>(c, 0) * 4;
+        msg2 = g_slamMsgVictim[i];
+        msg = g_slamMsgOwn[i];
+    } else {
+        msg = g_comboEventMsg[event + kind * 3];
+        if (msg == 0x40) {
+            if (RawAt<char>(racer, 0x11EE)) {
+                msg = 0x41;
+                msg2 = 0x43;
+            } else {
+                msg2 = 0x42;
+            }
+        } else {
+            msg2 = msg;
+            victimPoints = true;
+        }
+    }
+    if (msg)
+        MvpComboAward(combo, racer, msg, value);
+    if (msg2)
+        MvpComboAward(vc, victim, msg2, victimPoints ? value : 0);
+done:
+    RawAt<int>(c, 0xE0) = kind;
+    RawAt<float>(c, 0xD8) = now;
+    RawAt<CRacer *>(c, 0xD4) = victim;
+    RawAt<CRacer *>(victim, 0x12E4) = combo->m_racer;
+    RawAt<float>(victim, 0x12E8) = RawAt<float>(combo->m_racer, 0x10DC);
+}
+
+extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
+
+// Credit a crash of the racer owning `progress` to every rival that had it in contact (the contact timer
+// +0x528[i] over 0.5 s, or the takedown flag +0x5B8 and the rival targeting it), within 160 units (25600 = 160^2):
+// the rival's "took down slot s" time +0x15A8[s] and flags +0x15C0/+0x15C6. The racer that last slammed it (+0x5EC
+// within a second of +0x5F0) gets the same, and the crash record's other racer (+0xC) when it is a local human.
+// The original reads player-car+0x4AC5 even when the slot is out of range (null + 0x4AC5); the draft skips it.
+// FUNCTION: 0x00197430 (NONMATCHING MVP draft from the disassembly (mvploop68); progress=ESI, record on the stack,
+// ret 4; not tried for a match)
+void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
+{
+    char *p = (char *)progress;
+    RawAt<int>(p, 0x50C) = 0;
+    RawAt<char>(p, 0x506) = 0;
+    RawAt<char>(p, 0x507) = 0;
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        char *me = RawAt<char *>(p, 0xC8);
+        char *r = ((char **)g_racerSlots73A1A8)[i];
+        if (!(RawAt<float>(p, 0x528 + 4 * i) > g_takedownContactMin)) {
+            if (!RawAt<char>(p, 0x5B8))
+                continue;
+            if (RawAt<int>(r, 0x1684) != RawAt<signed char>(me, 0x19BC))
+                continue;
+        }
+        CVec4 d = RawAt<CVec4>(r, 0x40);
+        const CVec4 &a = RawAt<CVec4>(me, 0x40);
+        float dx = d.x - a.x, dy = d.y - a.y, dz = d.z - a.z;
+        if (!(25600.0f > dx * dx + dy * dy + dz * dz))
+            continue;
+        if (RawAt<int>(r, 0x134C) == 3 || RawAt<char>(RawAt<char *>(r, 0x1198), 0x18FA))
+            continue;
+        int s = RawAt<signed char>(me, 0x19BC);
+        RawAt<float>(r, 0x15A8 + 4 * s) = RawAt<float>(r, 0x10DC);
+        RawAt<char>(r, 0x15C0 + s) = 0;
+        RawAt<char>(r, 0x15C6 + s) = RawAt<char>(p, 0x5B8);
+    }
+    float last = RawAt<float>(p, 0x5F0);
+    char *o = RawAt<char *>(p, 0x5EC);
+    if (last != -1.0f && !(RawAt<float>(p, 0xC) > last + g_scoreWindow) && o) {
+        char *me = RawAt<char *>(p, 0xC8);
+        CVec4 d = RawAt<CVec4>(o, 0x40);
+        const CVec4 &a = RawAt<CVec4>(me, 0x40);
+        float dx = d.x - a.x, dy = d.y - a.y, dz = d.z - a.z;
+        if (25600.0f > dx * dx + dy * dy + dz * dz) {
+            RawAt<char *>(o, 0x15D8) = me;
+            if (RawAt<int>(o, 0x134C) != 3 && !RawAt<char>(RawAt<char *>(o, 0x1198), 0x18FA)) {
+                int s = RawAt<signed char>(me, 0x19BC);
+                RawAt<float>(o, 0x15A8 + 4 * s) = RawAt<float>(o, 0x10DC);
+                RawAt<char>(o, 0x15C0 + s) = 0;
+                RawAt<char>(o, 0x15C6 + s) = 0;
+            }
+        }
+    }
+    if (record) {
+        char *r = RawAt<char *>(record, 0xC);
+        if (r && RawAt<char>(r, 0x18FA) && RawAt<int>(r, 0x1920) == 0) {
+            int n = RawAt<int>(r, 0x27D0);
+            char *pc = n < g_scoreNumPlayers731F90 ? g_scorePlayerCars667E90 + n * 0x4AD0 : 0;
+            if (pc && RawAt<char>(pc, 0x4AC5) && RawAt<int>(r, 0x134C) != 3) {
+                int s = RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC);
+                RawAt<float>(r, 0x15A8 + 4 * s) = RawAt<float>(r, 0x10DC);
+                RawAt<char>(r, 0x15C0 + s) = 1;
+                RawAt<char>(r, 0x15C6 + s) = 0;
+            }
+        }
+    }
+}
 #endif

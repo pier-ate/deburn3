@@ -173,10 +173,28 @@ def _type(s, i, prev):
         _, j = _type(s, j + 1, prev)       # cv letter, then the pointee
         return 4, j
     if c in "VUTW":
-        k = s.find("@@", i)
-        if k < 0:
+        # mvploop68: a qualified name is a list of fragments ("Name@" or a one-digit name back-reference) ended by
+        # '@'. "PAU2@" (CVec4 as back-reference 2) has no "@@"; the old find("@@") ran to the end of the string and
+        # dropped the arguments after it: ?Func_125490@CCarView@@QAEXPBUCVec4@@PAU2@0@Z popped 8 instead of 12,
+        # which left the caller's esp 4 off (round 66 r3: #PF in Func_10DD20's tail on a garbage racer).
+        j = i + 1
+        while j < len(s) and s[j] != "@":
+            if s[j].isdigit():
+                j += 1
+            elif s[j] == "?":                  # template or special name: fall back to the first "@@"
+                k = s.find("@@", j)
+                if k < 0:
+                    return None, len(s)
+                j = k + 1
+                break
+            else:
+                k = s.find("@", j)
+                if k < 0:
+                    return None, len(s)
+                j = k + 1
+        if j >= len(s):
             return None, len(s)
-        return (4 if c == "W" else None), k + 2
+        return (4 if c == "W" else None), j + 1
     if c == "?":                               # cv-qualified by-value type
         return _type(s, i + 2, prev)
     return None, len(s)
@@ -224,13 +242,19 @@ def trap_return(name):
             return None, ctor
         if conv == "A":                      # cdecl: the caller pops, so the argument types don't matter
             return 0, ctor                   # (mvploop13: function-pointer parameters (P6A...) defeated _type)
+        udt = False
         if rest[i] == "@":                  # ctor/dtor: no return type
             i += 1
         else:
             if rest[i] == "?":
                 i += 2
+            udt = rest[i] in "UV"
             _, i = _type(rest, i, [])       # return type
         prev, total, inreg = [], 0, 0
+        if udt:
+            # mvploop68: a class returned by value (?Hermite@CKey@@QAE?AUCVec4@@...) comes back through a hidden
+            # pointer, the first stack argument, which the callee pops (thiscall/stdcall) and returns in EAX
+            total, ctor = 4, "hidden"
         while i < len(rest) and rest[i] not in "@Z":
             j = i
             sz, i = _type(rest, i, prev)
@@ -1489,14 +1513,15 @@ def main(argv=None):
                     g.cmd("P8=" + struct.pack("<I", stack[2]).hex())
                     g.cmd("P4=" + struct.pack("<I", r["esp"] + 12 + pop).hex())
                     rv = next((v for k, v in trap_rets if k in (name or "")), None)
-                    eax = r["ecx"] if ctor else (rv if rv is not None else 0)
+                    eax = (stack[3] or 0) if ctor == "hidden" else r["ecx"] if ctor else (rv if rv is not None else 0)
                     g.cmd("P0=" + struct.pack("<I", eax & 0xFFFFFFFF).hex())
                     log.write(f"  skipped (popped {pop}, eax={'this' if ctor else hex(eax)})" + chr(10))
                     if a.silence_traps and thits[name] >= a.silence_traps and name not in silenced and ret:
                         # stub = push str (5); call MvpTrap (5); int3 + pad: 16 bytes. Overwrite its start with the
                         # skip's effect: mov eax,imm32 / mov eax,ecx (ctor), then ret / ret imm16.
                         sva = ret - 10
-                        code = (b"\x8B\xC1" if ctor else b"\xB8" + struct.pack("<I", eax & 0xFFFFFFFF)) + \
+                        code = (b"\x8B\x44\x24\x04" if ctor == "hidden" else b"\x8B\xC1" if ctor
+                                else b"\xB8" + struct.pack("<I", eax & 0xFFFFFFFF)) + \
                                (b"\xC2" + struct.pack("<H", pop) if pop else b"\xC3")
                         if a.count_silenced and namep:
                             # inc dword [namep] (6 bytes) + the return (<= 8 bytes): fits the 16-byte stub

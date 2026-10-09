@@ -1774,6 +1774,121 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   a value, such as Func_129640's CMatrix: those need drafts, while void traps can stay.
 - progress.py physics_002: 2421 (unchanged). Report: build/reports/mvploop64.txt.
 
+## Round 66 (mvp_loop66, 2026-10-10): car-vs-car contact and slams
+
+- **Drafts** (NONMATCHING MVP, under `#if defined(B3_MVP)`):
+  - Func_1121F0 (surfaces.cpp): the plain car-vs-car contact, ~13/s in a race. It pushes the cars apart by
+    mass and applies the two-body impulse 0x10F8D0 plus a side push scaled by each car's spin (+0x1408). Above
+    150 mph closing speed, g_collideTable may crash either car (0x10DCA0). It then tells the mode (rules slot 25,
+    CGameMode::V25) the contact kind:
+    - 1: a plain bump;
+    - 4/6: a light or hard rear shunt (one car's nose at t=1 on the other's tail at t=0, along the car lengths);
+    - 3/5: a light or hard side swipe, when the speed beats a line that depends on the heading difference
+      (0x41A4C4..CC).
+    The attacker is the car behind, unless the other car is 40 mph faster. That threshold is a function-local
+    static at 0x754B88.
+  - Func_113960 (surfaces.cpp): the crashed-pair response. A driving racer whose impulse beats 5000 (2500
+    against a racer's wreck) is crashed too, unless the 1.5 s takedown gap or the collide table forbids it.
+  - Func_1084E0 (C_vt_003B1108.cpp): the 15-axis OBB separating-axis test, with axis order {0,2,1} from
+    0x39A99C.
+  - SlamImpl 0x1989A0 (score.cpp): the slam award, reached from Func_197BE0 for kinds 5/6. The HUD flow message,
+    the sound cue, the combo, boost to the attacker and away from the victim, the "last slammed by" record
+    (+0x16BC/+0x16C0), and the AI victim's rage and headlight flash.
+- **Box-test gate.** Func_113960 reads g_app.debug+0x13 (0x4A52B3) absolutely. The original sets it to 1 at
+  boot with ResetDebugDisplay 0x116080 (found with --watch 0x4A52B0 in o2). g_app is src-defined, so a blob
+  alias of 0x4A52B3 read 0 in our link (r1). Read it through g_app.
+- **Original (o1/o2):** side swipes were accepted at race+13.7/35.7/39.6/52.9. There were no rear shunts and no
+  150 mph crash starts. SlamImpl fired at race+16..28, and the SLAM pop-up with SCORE 10 showed at race+16
+  (gallery mvploop66).
+- **Ours:**
+  - r1/r2 (the drafts under a test gate): no fault to 240/220 s. Contacts and sparks against rivals; SlamImpl
+    ran five times; SCORE 419 on the HUD at race+18 (gallery).
+  - r3 (gates lifted): `#PF` at race+137 in Func_10DD20+0x766. This is the tail of crashprops.cpp's crash
+    start, `g_playerFlows[racer->27D0]` with a garbage racer reloaded from its stack slot. The path was
+    Func_112E70 (car vs traffic, round 63) -> 0x10DCA0 -> the pair branch of 10DD20. **Open.**
+- **Still traps:**
+  - ScoreComboStep 0x19A050 (0x389): the SLAM pop-up and the combo points;
+  - _f_0011a490 (CVehicle slot 4, contact-triangle re-gather, ~760 hits/s once props are hit, from
+    EntityBankUpdate_110AF0);
+  - UpdateTakeDownStats (a stand-in with no address, from SetRaceResult).
+- **Rule:** when the game reads a field of a src-defined global at an absolute address (here 0x4A52B3 inside
+  g_app), don't alias that address: the blob copy is never written. Reach the field through the src global. To
+  find which global it is, --watch the address in the original and look at the writer's base register.
+- progress.py surfaces / C_vt_003B1108 / score: 2421 (unchanged). Report: build/reports/mvploop66.txt.
+
+## Round 67 (mvp_loop67, 2026-10-10): the wreck's collision hull; first visible crash deformation
+
+- **Divergence.** The crashed-car branch of EntityBankUpdate_110AF0 (0x1110E2: +0x212 && +0x198 == 1 && +0x210)
+  fires on about one frame in eight on the original's tumbling wreck and on none in ours after the crash start
+  (dumps at the test, o1/r1). Our BuildContactManifold 0x10B500 returned 0 at all 404 wreck contacts (r2).
+  Replaying its face clip offline from dumped operands (build/agent_mvploop67/replay.py) showed the cause: the
+  wreck's hull planes (car+0x2C0) were NaN and its verts (car+0x540) garbage in ours.
+- **Root cause.** CPartDyn::Func_12E4D0's tail rebuilds the car hull (CVehicleTables at car+0x220) through
+  PartMeshRefit 0x1314D0 -> PartBoxFit 0x127340 -> PartBoxFromVerts -> BuildHull128180. PartBoxFit was a trap.
+  The trap is void with an out-parameter, so it left the box uninitialised, and the first damage hit at the crash
+  start (12E4D0 reachable since round 64) destroyed the hull. **Fix:** PartBoxFit drafted from the disassembly
+  (physics_002.cpp, B3_MVP block).
+- **BuildContactManifold** (first runtime use; vehicle_004.cpp). Two semantics fixes from 0x10B96F..0x10BBDE:
+  - fixed-axis branch: the ray starts at the mean contact point, and the push is axis * depth * used;
+  - angle > 60 block: the push itself is normalised, and the sum is scaled by len * 0.5.
+- **Result.**
+  - r6: 12E4D0 600 hits by race+175 (was 5 in 125 s), and parts reach state 2 (126D40/126520 traps hit).
+  - r7: the player's wreck is visibly crumpled (roof and body) at IMPACT TIME (gallery mvploop67 r7).
+  - r6/r8: `#PF` at race+179/183. A ret lands on a float under EntityBankUpdate (esp 0xD003DA48), and the stack
+    holds world points with w = 0.532. It reproduced with round 68's xemurun trap-skip fix. **Open**: suspect a
+    caller-pop callee of EntityBankUpdate; round 66's contact drafts are in the same link.
+- **Rule:** a void trap with a pointer output is as dangerous as a value-returning one: its caller consumes
+  uninitialised memory. List both kinds before making a path reachable.
+- progress.py physics_002 / vehicle_004: 2421 (unchanged). Report: build/reports/mvploop67.txt.
+
+## Round 65 (mvp_loop65, 2026-10-10): FlowStepA and the race-summary rows; the second race loads
+
+- **Original (o1):** after "Autosave successful", FlowStepA 0x64BD0 runs three times on A: BURNOUT POINTS
+  (Func_76430 mode 0), TAKEDOWN BREAKDOWN (mode 1), then done. The flow goes to **SINGLE EVENT / SELECT MODE**,
+  not SELECT CAR. A presses alone then lead to RACE / SELECT OPTIONS, the car preview and the second race
+  (LAP 1/3). CMovieScreen::Play 0x782F0 and the car-unlock screen 0x71000 are never reached on this route.
+- **Drafts (B3_MVP, NONMATCHING):**
+  - FlowStepA 0x64BD0 (flow_003.cpp): all 20 cases. The three inlined movie-screen activations are one static
+    helper. 0x782F0 and 0x71000 stay traps.
+  - C_vt_003AB500::Func_E6F60 (the score rows of each summary) and Func_E8BC0 (their per-frame reveal), in
+    C_vt_003AB500.cpp.
+  - The two runtime-set fade floats 0x56B0E8/0x56B0F4 (300/29.97 and 510/29.97) were dumped from the running
+    original.
+- **Ours:**
+  - r1 (FlowStepA only): BURNOUT POINTS title over an empty panel; A was ignored for good.
+    C_vt_003ABF4C::Slot0 waits for C_vt_003AB500+0x204, and only the trapped animator 0xE8BC0 sets it.
+  - r2: all three FlowStepA calls behave as in the original.
+    - BURNOUT POINTS shows its rows, totals and Continue (gallery mvploop65), then TAKEDOWN BREAKDOWN, then
+      SELECT MODE.
+    - SELECT OPTIONS leads to **the second race, which loads and starts** with no fault to 820 s.
+    - Differences: red X decals on the road and a full boost bar at the second start; a small empty badge on
+      the SIGNATURE row (g_feUV_571A88 is not XCU-set).
+- **Rule:** a results screen that shows its title, an empty panel and ignores A usually has a trapped widget
+  animator. The screen's Slot0 polls a "reveal done" byte that only the animator sets.
+- progress.py flow_003 / C_vt_003AB500: 2421 (unchanged). Report: build/reports/mvploop65.txt.
+
+## Round 68 (mvp_loop68, 2026-10-10): a trap-skip artefact, combo pop-ups, round 67's fault reproduced
+
+- **Round 66's #PF in Func_10DD20+0x766 was xemurun's, not the draft's.** The trap CCarView::Func_125490 (the
+  pair-crash kick) ran just before it. `trap_return()` popped 8 bytes for its three pointer arguments: the
+  demangler looked for `@@` to end a class name, and `PAU2@` (CVec4 as name back-reference 2) has none, so the
+  third argument was dropped. esp stayed 4 low, and 10DD20's ebp-framed tail reloaded a wrong slot as the racer.
+  Fixed in tools/xemurun.py: the name is parsed fragment by fragment, and a class returned by value now also pops
+  its hidden result pointer and returns it in EAX. r1 (330 s, RT held) hit the same trap at race+~150 and ran on
+  to the end without a fault.
+- **ScoreComboStep 0x19A050 and UpdateTakeDownStats 0x197430** are drafted (score.cpp, B3_MVP). The combo now
+  posts its messages: TAILGATING 5 at race+19 and GONE FISHIN' with a rival flipping at race+22.5 (gallery
+  mvploop68). Message tables: 0x3A4AEB/0x3A4AF7 (repeats), 0x3A4B04 (events, 0x40 = takedown), 0x3A4B18/0x3A4B28
+  (slams); points 0x3F75D8/0x3F7600.
+- **Round 67's fault is in the default link.** r2 reproduced it at race+151: a return into a float with esp
+  ...A48, ebp popped as a float, and the stack holding 16-byte records {x, 0.532, z, y} of world positions. It is
+  not a trap-skip artefact: r2 had the fixed xemurun, and round 67 had none of the score drafts. Ruled out
+  statically: the local arrays of 0x1084E0, EntityBankUpdate, PartMeshRefit and BuildContactManifold against the
+  original frame sizes. Open: break on the returns of EntityBankUpdate's direct callees.
+- **Rule:** if a fault follows a skipped trap in the same caller and reads an esp-relative reload, check the
+  trap's pop count (`xemurun.trap_return`) against the call site's pushes before touching the draft.
+- 2421 matched (unchanged). Report: build/reports/mvploop68.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
