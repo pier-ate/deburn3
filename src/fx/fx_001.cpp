@@ -274,3 +274,362 @@ void Func_17ACE0(void *effect)
         }
     }
 }
+
+#if defined(B3_MVP)
+// ---- MVP drafts (mvp_loop72; NONMATCHING, written from the disassembly) ----
+// The crash-summary ("CRASHED!" reason line) recorder: the effect object at racer+0x2480 (CModelFx in
+// vehiclemodel.cpp). FxBeginResult starts it at a crash, 0x17AF50 runs each frame while +0x11A is set and
+// appends 0x10-byte records to the 16-entry ring at +0x00 (read by HudDrawPopupBar 0x4E450 via NextEntry).
+#include "core/matrix.h"
+
+struct CModelFx;
+struct CCarView;
+struct CRaceResult;
+bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
+void Func_17BBC0(char *fx);                                         // 0x17BBC0 (end-of-crash score event; not drafted)
+
+#define FXF(T, off) FxRawAt<T>(fx, off)
+
+static inline CFxRecord *FxNewRecord(char *fx) { return ((CFxSlot *)fx)->NewRecord(); }
+
+// copysign(1, x) as the original computes it: (bits & 0xBF800000) | 0x3F800000.
+static inline float FxSignOne(float x)
+{
+    unsigned int u = *(unsigned int *)&x;
+    u = (u & 0xBF800000u) | 0x3F800000u;
+    return *(float *)&u;
+}
+
+// FUNCTION: 0x0017a8b0 (NONMATCHING MVP draft from the disassembly (mvploop72); not compared; fx=EAX in the original)
+void Func_17A8B0(CModelFx *obj)
+{
+    char *fx = (char *)obj;
+    for (int i = 0; i < 16; i++) {
+        int *r = (int *)(fx + i * 16);
+        r[1] = 0x1F;
+        r[2] = 0;
+        r[0] = 0;
+        r[3] = 0;
+    }
+    FXF(float, 0x120) = -1.0f;
+    FXF(float, 0x124) = -1.0f;
+    FXF(int, 0x100) = 0;
+    FXF(int, 0x104) = 0;
+    FXF(int, 0x108) = 0;
+    FXF(char, 0x118) = 0;
+    FXF(char, 0x119) = 0;
+    FXF(int, 0x10C) = 0;
+    FXF(int, 0x110) = 0;
+    FXF(int, 0x114) = 0;
+    FXF(char, 0x11A) = 0;
+    FXF(char, 0x11B) = 0;
+    FXF(char, 0x11C) = 0;
+    for (int off = 0x128; off <= 0x15C; off += 4)
+        FXF(int, off) = 0;
+    FXF(int, 0x17C) = 0;
+    FXF(int, 0x1B8) = 0;
+    FXF(int, 0x198) = 0;
+    for (int i = 0; i < 3; i++) {
+        FXF(char, 0x160 + i) = 0;
+        FXF(int, 0x164 + i * 4) = 0;
+        FXF(int, 0x170 + i * 4) = 0;
+        FXF(int, 0x180 + i * 4) = 0;
+        FXF(int, 0x18C + i * 4) = 0;
+    }
+    for (int off = 0x19C; off <= 0x1B4; off += 4)
+        FXF(int, off) = 0;
+    FXF(char, 0x1BC) = 0;
+    FXF(char, 0x1BD) = 0;
+    FXF(char, 0x1BE) = 0;
+    FXF(int, 0x1D0) = 0;
+    for (int off = 0x1F0; off <= 0x1F4; off++)
+        FXF(char, off) = 0;
+    FXF(int, 0x220) = 0;
+    FXF(int, 0x1C0) = 0;
+    FXF(int, 0x1C4) = 0;
+    FXF(int, 0x1C8) = 0;
+    FXF(int, 0x1D4) = 0;
+    FXF(int, 0x1D8) = 0;
+    for (int off = 0x1E0; off <= 0x1EC; off += 4)
+        FXF(int, off) = 0;
+    for (int off = 0x1F8; off <= 0x21C; off += 4)
+        FXF(int, off) = 0;
+    FXF(char, 0x22E) = 0;
+    for (int off = 0x330; off <= 0x348; off += 4)
+        FXF(int, off) = 0;
+    FXF(short, 0x22C) = -1;
+    for (int i = 0; i < 0x40; i++)
+        FXF(int, 0x230 + i * 4) = 0;
+}
+
+// FUNCTION: 0x0017abb0 (NONMATCHING MVP draft (mvploop72); not compared; effect=ESI, result=EDI in the original)
+void FxBeginResult(const CRaceResult *result, void *effect)
+{
+    char *fx = (char *)effect;
+    Func_17A8B0((CModelFx *)fx);
+    char *owner = FXF(char *, 0x224);
+    char *car = (char *)g_slotCars[FxRawAt<signed char>(owner, 0x19BC)].car;
+    FXF(char *, 0x228) = car;
+    FXF(char, 0x119) = 0;
+    FXF(char, 0x11A) = 1;
+    FXF(char, 0x11B) = FxRawAt<char>(owner, 0x15D6);
+    FXF(float, 0x120) = g_worldTime;
+    FXF(CVec4, 0x130) = *(CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x30);
+    FXF(CVec4, 0x140) = *(CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30);
+    FXF(CVec4, 0x1E0) = *(CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30);
+    FXF(int, 0x220) = 1;
+    FXF(char, 0x11C) = 0;
+    FXF(int, 0x12C) = 0;
+    if (FxRawAt<char>(FXF(char *, 0x228), 0x1540)) {
+        CFxRecord *r = FxNewRecord(fx);
+        r->d = 0.0f;
+        r->a = 0;
+        r->b = 2;
+        r->c = 0;
+        FXF(float, 0x128) = g_worldTime + 0.1f;
+        return;
+    }
+    if (result) {
+        const char *res = (const char *)result;
+        if (res[0]) {
+            FXF(char, 0x11C) = 1;
+            CFxRecord *r = FxNewRecord(fx);
+            r->a = 0;
+            r->b = 0;
+            r->c = 0;
+            r->d = 0.0f;
+        }
+        char *other = *(char *const *)(res + 8);
+        if (other)
+            FXF(int, 0x12C) = FxRawAt<signed char>(other, 0x173);
+    }
+}
+
+// FUNCTION: 0x0017b980 (NONMATCHING MVP draft (mvploop72); not compared; fx=ESI) airborne/landing tracker
+static void Fx17B980(char *fx)
+{
+    bool air = !Func_125D70((CCarView *)FXF(char *, 0x228), true, 30.0f);
+    FXF(bool, 0x1BE) = air;
+    if (!air) {
+        FXF(float, 0x1C0) = 0.0f;
+        FXF(float, 0x1C4) += g_frameTime;
+    } else {
+        FXF(float, 0x1C8) += g_frameTime;
+        FXF(float, 0x1C0) += g_frameTime;
+        FXF(float, 0x1C4) = 0.0f;
+    }
+    FXF(bool, 0x1BD) = false;
+    if (!air) {
+        if (!FXF(bool, 0x1BC)) {
+            float v = 0.0f - FxRawAt<float>(FXF(char *, 0x228), 0xB4);
+            if (v > FXF(float, 0x1D4)) {
+                FXF(float, 0x1D4) = v;
+                FXF(int, 0x1D0) = FXF(int, 0x198);
+            }
+            if (v > FXF(float, 0x1D8))
+                FXF(float, 0x1D8) = v;
+            FXF(bool, 0x1BC) = true;
+            FXF(bool, 0x1BD) = true;
+        }
+    } else if (FXF(bool, 0x1BC) && FXF(float, 0x1C0) > 0.2f) {
+        FXF(bool, 0x1BC) = false;
+    }
+}
+
+// FUNCTION: 0x0017b0a0 (NONMATCHING MVP draft (mvploop72); not compared; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
+static void Fx17B0A0(char *fx)
+{
+    const float kPi = 3.1415927f;
+    char *car = FXF(char *, 0x228);
+    CVec4 av = FxRawAt<CVec4>(car, 0xD0);
+    CVec4 w = TransformDirection(*(const CMatrix *)(car + 0x70), av);
+    float wv[3] = { w.x, w.y, w.z };
+    float *prev = &FXF(float, 0x150);
+    float *acc = &FXF(float, 0x18C);
+    int *cnt = &FXF(int, 0x164);
+    int *tot = &FXF(int, 0x170);
+    bool forced = FXF(char, 0x119) || FXF(int, 0x334) > 0;
+    bool flag[3];
+    for (int i = 0; i < 3; i++)
+        flag[i] = forced || FxSignOne(wv[i]) != FxSignOne(prev[i]);
+    for (int i = 0; i < 3; i++)
+        if (FxSignOne(wv[i]) > 0.01f)
+            FXF(float, 0x180 + i * 4) += g_frameTime;
+    const float quarter = 0.7853982f;   // function-local static 0x754B64 (guard 0x754B68)
+    for (int i = 2; i >= 0; i--) {
+        bool turned = false;
+        if (!flag[i]) {
+            if (acc[i] >= kPi) {
+                acc[i] -= kPi;
+                turned = true;
+            } else if (acc[i] <= -kPi) {
+                acc[i] += kPi;
+                turned = true;
+            }
+        } else if (fabsf(acc[i]) >= kPi - quarter) {
+            turned = true;
+        }
+        if (!turned)
+            continue;
+        cnt[i]++;
+        tot[i]++;
+        FXF(int, 0x17C)++;
+        if (i == 1) {
+            if (FXF(char, 0x1BC))
+                FXF(int, 0x19C + FXF(int, 0x198) * 4)++;
+            continue;
+        }
+        if (i == 0 && FXF(float, 0x150) < 0.0f)
+            FXF(int, 0x1B8)++;
+    }
+    for (int i = 2; i >= 0; i--) {
+        if (!flag[i])
+            continue;
+        if (cnt[i] > 0) {
+            int m198 = FXF(int, 0x198);
+            if (i == 0) {
+                int c = cnt[0];
+                CFxRecord *r = FxNewRecord(fx);
+                r->d = 0.0f;
+                r->c = c;
+                r->a = 0;
+                r->b = FXF(float, 0x150) > 0.0f ? 6 : 7;
+            } else if (i == 1) {
+                float ang = AngleBetween((const CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x10), &g_vecUp);
+                int kind = 0;
+                if (ang > 50.0f && ang > 130.0f)
+                    kind = 9;
+                else if (FXF(char, 0x1BE)) {
+                    if (m198 == 1 || m198 == 2)
+                        kind = 8;
+                } else if (m198 == 2)
+                    kind = 0xD;
+                if (kind) {
+                    int c = FXF(int, 0x168);
+                    CFxRecord *r = FxNewRecord(fx);
+                    r->b = kind;
+                    r->a = 0;
+                    r->c = c;
+                    r->d = 0.0f;
+                }
+            } else {
+                int n = FXF(int, 0x16C);
+                int half = n / 2;
+                if (half > 0) {
+                    CFxRecord *r = FxNewRecord(fx);
+                    r->a = 0;
+                    r->b = 5;
+                    r->c = half;
+                    r->d = 0.0f;
+                } else if (n & 1) {
+                    if (m198 == 1 || m198 == 2) {
+                        CFxRecord *r = FxNewRecord(fx);
+                        r->a = 0;
+                        r->b = m198 == 1 ? 4 : 3;
+                        r->c = 0;
+                        r->d = 0.0f;
+                    }
+                }
+            }
+        }
+        acc[i] = 0.0f;
+        cnt[i] = 0;
+    }
+    float dt = g_frameTime;
+    w.x *= dt;
+    w.y *= dt;
+    w.z *= dt;
+    w.w *= dt;
+    acc[0] += w.x;
+    acc[1] += w.y;
+    acc[2] += w.z;
+    FXF(CVec4, 0x150) = w;
+}
+
+// FUNCTION: 0x0017b690 (NONMATCHING MVP draft (mvploop72); not compared; fx=ECX) slide distance per orientation ("42ft Skid")
+static void Fx17B690(char *fx)
+{
+    char *car = FXF(char *, 0x228);
+    const CVec4 *pos = (const CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x30);
+    if (!FXF(char, 0x1F2)) {
+        FXF(CVec4, 0x1E0) = *pos;
+        FXF(int, 0x220) = FXF(int, 0x198);
+        return;
+    }
+    if (FXF(char, 0x119) || FXF(char, 0x1F1) || FXF(int, 0x198) != FXF(int, 0x220) || FXF(int, 0x334) != 0) {
+        FXF(CVec4, 0x1E0) = *pos;
+        FXF(char, 0x1F1) = 0;
+        FXF(char, 0x1F2) = 0;
+        FXF(float, 0x1F8) = 0.0f;
+    }
+    FXF(float, 0x1FC) += g_frameTime;
+    float dx = FXF(float, 0x140) - pos->x;
+    float dy = FXF(float, 0x144) - pos->y;
+    float dz = FXF(float, 0x148) - pos->z;
+    float d = sqrtf(dx * dx + dy * dy + dz * dz);
+    FXF(float, 0x204 + FXF(int, 0x198) * 4) += d;
+    FXF(float, 0x200) += d;
+    float run = FXF(float, 0x1F8) + d;
+    FXF(float, 0x1F8) = run;
+    int kind;
+    switch (FXF(int, 0x220)) {
+    case 1: kind = 0xF; break;
+    case 2: kind = 0xE; break;
+    case 3: kind = 0x12; break;
+    case 4: kind = 0x11; break;
+    case 5:
+    case 6: kind = 0x10; break;
+    default:
+        FXF(int, 0x220) = FXF(int, 0x198);
+        return;
+    }
+    if (run >= 10.0f) {
+        CFxRecord *last = FXF(CFxRecord *, 0x110);
+        if (FXF(int, 0x198) == FXF(int, 0x220) && last && last->b == kind) {
+            last->d += d;
+            FXF(int, 0x114) = 0;
+            FXF(int, 0x220) = FXF(int, 0x198);
+            return;
+        }
+        CFxRecord *r = FxNewRecord(fx);
+        r->a = 0;
+        r->b = kind;
+        r->c = 0;
+        r->d = run;
+        FXF(CFxRecord *, 0x110) = FXF(CFxRecord *, 0x10C);
+        FXF(int, 0x114) = 0;
+    }
+    FXF(int, 0x220) = FXF(int, 0x198);
+}
+
+// FUNCTION: 0x0017af50 (NONMATCHING MVP draft (mvploop72); not compared; fx=EDI) per-frame step while the crash summary is active (+0x11A)
+void Func_17AF50(char *fx)
+{
+    SFxObj *o = (SFxObj *)fx;
+    FXF(int, 0x198) = o->ClassifyAxes();
+    Fx17B980(fx);
+    o->UpdateTilt();
+    Fx17B0A0(fx);
+    Fx17B690(fx);
+    o->FlushItems();
+    o->UpdateBoost();
+    char *car = FXF(char *, 0x228);
+    if ((FxRawAt<unsigned char>(FxRawAt<char *>(car, 0xCC4), 0x1015) & 0x10) && !FXF(char, 0x1F3)) {
+        CFxRecord *r = FxNewRecord(fx);
+        r->a = 0;
+        r->b = 0x1B;
+        r->c = 0;
+        r->d = 0.0f;
+        FXF(char, 0x1F3) = 1;
+    }
+    if (FXF(char, 0x1BD))
+        ((CFxSlot *)fx)->Expire();
+    if (FXF(char, 0x119)) {
+        FXF(char, 0x11A) = 0;
+        FXF(float, 0x124) = g_worldTime;
+        Func_17BBC0(fx);
+    }
+    FXF(CVec4, 0x140) = *(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30);
+}
+#undef FXF
+#endif

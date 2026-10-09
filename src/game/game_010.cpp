@@ -537,6 +537,158 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     }
     }
 }
+
+// The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
+// quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
+static void PromptFixStripJoins(int count)
+{
+    for (int k = count - 4; k > 0; k -= 6) {
+        CVec2 *v = &g_2dCorners[k - 3];
+        v[2] = v[3];
+        v[1] = v[0];
+    }
+}
+
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING MVP draft from the disassembly (mvploop72); not compared)
+// Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
+// is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
+// every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
+// PromptDrawA's drop shadow, then a growing (1 + t) ghost copy fading out (alpha 1 - t) in 2D mode 1.
+// The colours fade in from white (Lerp(white, c, t)). At t >= 1 it is PromptDrawA.
+void PromptDrawB(CHudSprite *spr, void *ctx)
+{
+    CPromptTextView *view = (CPromptTextView *)ctx;
+    int count = MeasurePromptText(&spr->size, view);
+    if (count == 0)
+        return;
+    if (view->m_0c >= 1.0f) {
+        PromptDrawA(spr, ctx);
+        return;
+    }
+    CVec4 cols[2];
+    switch ((char)view->m_10) {
+    case 0:
+        cols[0] = g_colourWhite;
+        cols[1] = g_colourWhite;
+        break;
+    case 4:
+        cols[0] = g_hudColourMid;
+        cols[1] = g_hudColourLo;
+        break;
+    case 5:
+        cols[0] = g_strikeColours[0];
+        cols[1] = g_strikeColours[1];
+        break;
+    }
+    cols[0] = Lerp(g_colourWhite, cols[0], view->m_0c);
+    cols[1] = Lerp(g_colourWhite, cols[1], view->m_0c);
+    float ex = view->scale * 0.036f * spr->size.x;
+    float ey = spr->size.y * 0.036f;
+    CVec2 far2(ex * 2.777778f, ey * 2.777778f);
+    float shear = view->scale / spr->size.y * spr->size.x * ey * -0.4f;
+    float offAx = shear - ex;
+    float offBx = ex + shear;
+    CVec4 black;
+    black.x = 0.0f;
+    black.y = 0.0f;
+    black.z = 0.0f;
+    black.w = spr->colour.w;
+    CVec4 halfBlack;
+    halfBlack.x = 0.0f;
+    halfBlack.y = 0.0f;
+    halfBlack.z = 0.0f;
+    halfBlack.w = black.w * 0.5f;
+    float t = view->m_0c;
+    float t15 = t * 1.5f;
+    float grow = 1.0f < t15 ? 1.0f : t15;
+    int quads = (int)((float)((count + 2) / 6) * grow + 0.9f);
+    if (quads <= 0)
+        return;
+    float cx = spr->size.x * t15;
+    float cy = spr->size.y * 0.5f;
+    float amp = 0.8f - t;
+    if (amp <= 0.0f)
+        amp = 0.0f;
+    count = quads * 6 - 2;
+    float invW = 1.0f / spr->size.x / view->scale;
+    float invH = 1.0f / spr->size.y;
+    float W = view->scale * spr->size.x;
+    float H = spr->size.y;
+    if (count > 0) {
+        float ax = W * amp;
+        float ay = H * amp;
+        float s = t * 2.0f - t * t;
+        for (int q = 0; q < quads; q++) {
+            CVec2 *p = &g_2dCorners[q * 6];
+            for (int k = 0; k < 4; k++, p++) {
+                float nx = (p->x - cx) * invW;
+                float ny = (p->y - cy) * invH;
+                float r2 = ny * ny + nx * nx;
+                if (r2 < 2.5600002f) {
+                    float f = 1.0f - r2 * 0.390625f;
+                    float g = f * f * 1.5f + 1.0f;
+                    p->x = W * g * nx + cx;
+                    p->y = H * g * ny + cy;
+                }
+                float u = p->x * invW;
+                float v = invH * p->y;
+                float c1 = cosf(t * 9.0f + v * 4.0f);
+                float c2 = cosf(t * 7.0f + u * 2.5f);
+                float c3 = cosf(s * 19.0f + v);
+                float c0 = cosf(s * 23.0f + u * 1.5f);
+                p->x = p->x + ax * (c1 * 0.5f + c0 * 0.5f);
+                p->y = ay * (c3 * 0.5f + c2 * 0.5f) + p->y;
+            }
+        }
+    }
+    PromptFixStripJoins(count);
+    Set2DTexture(((CPromptFont *)view->font)->texture);
+    CVec2 o;
+    o.x = far2.x + spr->pos.x;
+    o.y = far2.y + spr->pos.y;
+    Draw2DPoly(g_2dCorners, &halfBlack, &o, count, g_2dUVs);
+    o.x = offBx + spr->pos.x;
+    o.y = ey + spr->pos.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = offAx + spr->pos.x;
+    o.y = ey + spr->pos.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = spr->pos.x - offBx;
+    o.y = spr->pos.y - ey;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = spr->pos.x - offAx;
+    o.y = spr->pos.y - ey;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    unsigned char style = view->m_10;
+    CVec2 dir(spr->size.x, 0.0f);
+    CVec2 span(0.0f, spr->size.y);
+    if (style == 0)
+        Draw2DPoly(g_2dCorners, &spr->colour, &spr->pos, count, g_2dUVs);
+    else if (style > 3 && style < 6)
+        DrawFadeQuads(&spr->colour, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+                      (float)view->m_12 * 0.003921569f);
+    // the ghost: scaled by 1 + t about the (grown) text centre
+    float k = t + 1.0f;
+    float gx = grow * spr->size.x * 0.5f * (1.0f - k);
+    float gy = spr->size.y * grow * 0.5f * (1.0f - k);
+    for (int q = 0; q < quads; q++) {
+        CVec2 *p = &g_2dCorners[q * 6];
+        for (int j = 0; j < 4; j++) {
+            p[j].x = p[j].x * k + gx;
+            p[j].y = p[j].y * k + gy;
+        }
+    }
+    PromptFixStripJoins(count);
+    CVec4 ghost = spr->colour;
+    ghost.w = 1.0f - t;
+    Set2DMode(1);
+    if (style == 0)
+        Draw2DPoly(g_2dCorners, &ghost, &spr->pos, count, g_2dUVs);
+    else if (style > 3 && style < 6)
+        DrawFadeQuads(&ghost, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+                      (float)view->m_12 * 0.003921569f);
+    Set2DMode(0);
+}
 #endif // B3_MVP
 
 #include "game/eventrequest.h"

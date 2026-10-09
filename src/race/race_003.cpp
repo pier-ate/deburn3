@@ -456,6 +456,89 @@ void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
     }
 }
 
+// Held behind B3_MVP_R72 (off in the default MVP link): with it the flow enters the crash presentation state
+// and the HUD faults in CHudPlayer::Update's widget walk (a widget's m_next == 1, cr2=1; mvploop72 r6, the same
+// signature as round 71's CStrikeWidget/SetText fault). Lift once that widget-chain overwrite is fixed.
+#if defined(B3_MVP) && defined(B3_MVP_R72)
+#include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
+extern char g_flow47A130;               // 0x0047A130 (byte; tested by 0x168076)
+
+// The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
+// notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
+// with the state ids below); as a trap the flow stayed in the race state at a crash and the crash HUD's
+// reason bar never faded in (mvploop72).
+class C_vt_003A9510 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+};
+
+template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
+
+// FUNCTION: 0x00167f50 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
+{
+    CPlayerFlow *flow = (CPlayerFlow *)context;
+    CStateMachine *sm = (CStateMachine *)context;
+    switch (msg) {
+    case STATEMSG_LEAVE:
+        FlowAt<int>(context, 0xC20) = 0;
+        FlowAt<int>(context, 0xC24) = 0;
+        flow->m_part.Reset();
+        g_flowRecords[flow->m_index].Clear();
+        return;
+    case STATEMSG_ENTER:
+        FlowAt<int>(context, 0x38) = 0;
+        FlowAt<int>(context, 0x44) = 0;
+        FlowAt<char>(context, 0x48) = 0;
+        FlowAt<char>(context, 0x49) = 0;
+        FlowAt<float>(context, 0x30) = 0.0f;
+        FlowAt<float>(context, 0x34) = 0.0f;
+        FlowAt<char>(context, 0x4B) = 1;
+        g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
+        return;
+    case STATEMSG_UPDATE:
+        if (FlowAt<char>(context, 0x4B))
+            ((CFlowPartState *)&flow->m_part)->Update(g_raceFrameTime);
+        return;
+    case STATEMSG_NOTIFY:
+        switch (a) {
+        case 6:
+            ((C_vt_003AA118 *)((char *)context + 0x500))->Start(0, 1);
+            return;
+        case 0xC:
+            if (g_flow47A130) {
+                flow->Func_167CE0(0xD);
+                flow->m_part.Reset();
+            }
+            return;
+        case 0xE:
+            sm->SetState(0xBA38E6DC828A38A1ui64, 0);
+            return;
+        case 0xF:
+            sm->SetState(0xBA38E6DCF8C737FFui64, b);
+            return;
+        case 0x11:
+            sm->SetState(0xBA38E6DCA6D42A7Fui64, 0);
+            return;
+        case 0x12:
+            sm->SetState(0xBA38E7C8878337FFui64, 0);
+            return;
+        case 0x14:
+            sm->SetState(0xBA38E82B9CC11F7Fui64, 0);
+            return;
+        case 0x16:
+            sm->SetState(0xBA38E63A96099FBFui64, b);
+            return;
+        case 0x19:
+            ((CFlowPartState *)&flow->m_part)->Start(true);
+            return;
+        }
+        return;
+    }
+}
+#endif
+
 #ifdef B3_MVP
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)

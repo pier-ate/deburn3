@@ -1951,6 +1951,65 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     with `--poke` at each candidate's entry (the VAs are in the report).
 - No source changes; 2421 matched (unchanged). Report: build/reports/mvploop69.txt.
 
+## Round 71 (mvp_loop71, 2026-10-10): the stack overwrite under EntityBankUpdate was Func_1239C0's wheel arrays
+
+- **The writer is CVehicle::Func_1239C0 0x1239C0** (wheel ground contacts, B3_MVP draft in
+  src/vehicle/playercarrumble.cpp). The draft declared `CVec4 top[4], bot[4]; float topY[4], botY[4]` and loops
+  `w < m_numWheels` (+0x1169, the model's byte +0xD). Cars have up to **six** wheels: the wheel records
+  +0x820 + w*0xC0 end at +0xCA0, the wheel states are +0x4AC..+0x4B1, the wheel matrices +0xCC8..+0xCDC. The game's
+  frame holds top[6] at ebp-0x140, bot[6] at ebp-0xE0, topY[8] at ebp-0x78 and botY[8] at ebp-0x58
+  (0x123A7E/0x123A8E/0x123ADC/0x123AE2).
+- **Mechanism.** In our old frame, bot[] sat at 0xD003DA00..DA3F, directly under 1239C0's saved EBP (DA40) and
+  return address (DA44). Mvp_GatherContacts_122D00 pops EDI/ESI/EBX before `call Func_1239C0`, so above those lie
+  GatherContacts' saved EBP (DA48) and the PreStep return slot in EntityBankUpdate (DA4C). A crashed six-wheel
+  vehicle wrote bot[4] over DA40..DA4F and bot[5] over DA50..DA5F. 1239C0's `mov esp,ebp; pop ebp; ret` then
+  popped a float EBP and returned into a float with esp = DA48. That is the signature of rounds 67 r6/r8 and 68 r2:
+  two {x, y, z, w=0.532} records at DA40 and DA50 (the two transformed wheel-bottom points, ~8 m apart), EBU's own
+  ESI/EDI/EBX intact, EAX=ECX=i and EDX=i*0x40 from 1239C0's last contact-list loop. It was intermittent because it
+  needs a crashed six-wheel vehicle near the player.
+- **How it was found.** r2 broke at EntityBankUpdate's entry (esp 0xD003DC8C) and after each PreStep call (body
+  esp 0xD003DA50 on all 7434 hits). So the PreStep return slot is DA4C, and the faulting `ret` came from DA44,
+  the slot of a call made after GatherContacts' three pops. That call is Func_1239C0, and our disassembly put bot[]
+  right under it (`[esp+edx+0xC0]`).
+- **Fix:** the array sizes now match the game. top/bot[6] and topY/botY[8] in 1239C0, imp[6] in Func_123FD0, and
+  saveA/saveB[6] in Func_11BE50 (the game's copies are 0x60 apart at esp+0x20/+0x80, 0x11C074).
+- **Result:** two long races on the fixed link without the fault: r5 (293 s, with a break on 1239C0) and r6
+  (298 s, lap 2/3 at race+298). The old link also ran clean twice (r1, r4: the fault is intermittent). No 6-wheel
+  sample was caught at the 1239C0 break. The cause rests on the frame arithmetic, which puts bot[4] and bot[5] on
+  exactly the four smashed slots, and on the game's six-entry arrays.
+- **Convention audit of the alias boundary** (scripts in build/agent_mvploop71):
+  - aliasconv.py checks every `_f_` alias resolved to src, comparing the decorated pop with the original's ret N
+    and register inputs. It found one mismatch, a latent one: `_f_00123000` (C_vt_003B1188 slot 0) resolves to
+    `Mvp_CrashParts_123000`, which is stdcall(car, dt) with ret 8. The original is car=ECX with dt on the stack,
+    ret 4. Nothing calls slot 0 through the vtable yet.
+  - aliaspop.py (src-other-name) and blobconv.py (blob-func) found nothing harmful.
+- Unrelated, seen once (r3, old link): a #PF at race+37 in CStrikeWidget::Update -> CFeSprite::SetText+0x129
+  (cr2=1), probably from round 70's in-progress HUD edits.
+- playercarrumble.cpp 22/54; 2421 matched (unchanged). Report: build/reports/mvploop71.txt.
+
+## Round 72 (mvp_loop72, 2026-10-10): the CRASHED! title; the reason line is blocked by a HUD widget fault
+
+- **Drafts** (B3_MVP, NONMATCHING, from the disassembly; not compared):
+  - fx/fx_001.cpp, the crash summary recorder at racer+0x2480: reset 0x17A8B0, FxBeginResult 0x17ABB0, the per-frame
+    step 0x17AF50 and its parts 0x17B980 (air/landing), 0x17B0A0 (half-turns about the local axes), 0x17B690 (slide
+    distance). They fill the 16-record ring that HudDrawPopupBar reads. 0x17BBC0 (end-of-crash ScoreEvent) is a trap.
+  - game/game_010.cpp: PromptDrawB 0x5B670 (0xD10 bytes; Ghidra's 0x470 is wrong), the CRASHED! title. Glyphs appear
+    left to right, a lens bulge sweeps across, the vertices wobble by cosines, and a growing ghost fades out in 2D mode 1.
+  - frontend/widgets/widgets_001.cpp: DrawFeSolidQuad is Draw2DStrip 0x1C7C90 (a #define under B3_MVP); under its own
+    name it was an unresolved trap.
+  - race/race_003.cpp: C_vt_003A9510::OnMessage 0x167F50, the player flow's race state. Its NOTIFY 0xE..0x16 move
+    the flow into the crash, takedown and finish states. **Held behind B3_MVP_R72** (see the fault below).
+- **Original (o1):** the ring at 0x73C650 starts {car,1}, then {0,0xF,ft} (skid), {0,0x19,s} (air) and {0,0x17}. A wall
+  crash starts with {0,0,0,0}.
+- **Ours:** the ring fills the same way. CRASHED! is drawn with its animation (gallery mvploop72; r8 ungated, no fault
+  to 170 s). HudDrawPopupBar and its helpers all run, but the bar stays hidden. The flow never leaves its race state,
+  because 0x167F50 was a silenced rdata trap.
+- **With 0x167F50 (r6):** #PF in CHudPlayer::Update+0x85 at the crash, cr2=1. A widget's m_next (+0xC) is 1. This is
+  the same signature as round 71's CStrikeWidget::Update -> CFeSprite::SetText cr2=1. Open.
+- **Rule:** a silenced CState::OnMessage rdata trap (ret 0x10) freezes its flow without a fault. When a draw runs on full
+  data and shows nothing, check that the state machine fading its widget in actually changes state.
+- 2423 matched before and after (no loss). Report: build/reports/mvploop72.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

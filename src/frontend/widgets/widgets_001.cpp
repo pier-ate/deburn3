@@ -36,6 +36,11 @@ void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *s
 // 0x1C7EC0: four corners (EAX), an origin, the count and one colour per corner.
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
 // 0x1C7C90: four corners (EAX), one colour (ECX), an origin and the count.
+#if defined(B3_MVP)
+// MVP link: this is Draw2DStrip (cg1/render2d/render2d_006.cpp); under this name it was an unresolved trap
+// and the crash screen's DrawFeBar drew nothing (mvploop72).
+#define DrawFeSolidQuad Draw2DStrip
+#endif
 void DrawFeSolidQuad(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count);
 
 // FUNCTION: 0x000b53f0 (NONMATCHING the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
