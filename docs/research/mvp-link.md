@@ -1117,6 +1117,33 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     FlushFlareC in c3, RoadLaneCheck in r2. Gate test code behind its own define, as round 45 did with
     `B3_MVP_FLARE`.
 
+## Round 45 (mvp_loop45, 2026-10-10): sun flare, effects pass and blob shadows (drafts, still gated)
+- **Status.** Drafts exist in `src/render/render_006.cpp` but only build with
+  `B3_MVP_EXTRA_DEFINES=-DB3_MVP_FLARE python tools/mvplink.py ...`. Default MVP links still trap them.
+  - Use `-D`, not `/D`: Git Bash rewrites a `/D...` environment value into a Windows path and the define is
+    silently dropped.
+- **The sun flare is three steps.**
+  - SetupFlareA `0x32DC0` fills the projection globals. environment.cpp calls it `SpawnFlare(pos, colour, 12.0,
+    m_90)`; the MVP draft forwards that name. m_90 is a float.
+  - FlushFlareA `0x33130` is an occlusion test. It draws the sun's screen rectangle at z 16775537, textured with
+    the sky at the sun's direction, inside `D3DDevice_Begin/EndVisibilityTest` with a mod-10 query ring. The
+    visible fraction of an earlier query goes into g_flareFade `0x45D180`. Its v scale `0x4D920C` (0.765625)
+    comes from a .CRT$XCU initialiser, which the MVP link doesn't run, so the draft keeps its own copy.
+  - FlushFlareC `0x33740` draws the sun quad and 12 ghosts scaled by that fade.
+- **0x17F7E0 is the effects draw pass** after CCoronaFx::Render: sparks, the 24 streaks (Begin/CStreak::Update/
+  EndTrails), three glow pools, two screen flashes, CScreenFade::Update. The light trails (`0x34130`, `0x38200`,
+  `0x367C0`, about 14 KB) are not drafted.
+- **0x19A580 draws the blob shadows** of racers, near traffic and HUD cars through DrawShadow `0x19A7C0`.
+- **Why gated.**
+  - r1 drew the flare ghosts and the shadows (gallery: mvploop45), then FlushFlareC faulted in
+    RwXbFlushRenderStates from its ghost-loop draw. Three errors in the old FlushFlareC draft are fixed: the
+    ghost-loop BlurSlotSet ids, 0x20-byte ghost UV rows, and the palette release. The fix is unproven: later runs
+    died first in RoadLaneCheck, in another round's AI edit.
+  - Our shadow is a large dark shape trailing the car. The original shows a faint darkening under it (o1
+    `20261010_014537_b3_mvp/75.png`). Suspect DrawShadow `0x19A7C0`, never run before, or its arguments.
+- **Not attempted:** CModelFx `0x17A8B0`, Func_1871E0 (boost glow), FxUpdate `0x1839E0` (mapped in
+  build/reports/mvp_loop45.txt), DrawResults `0x18EA50`.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -105,7 +105,7 @@ bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
     return true;
 }
 
-// TODO 0x00033130 FlushFlareA (not attempted: 0x607 bytes, out of batch budget; see build/reports/p31_rend.txt for the data/callee map)
+// TODO 0x00033130 FlushFlareA (not attempted for a match; an MVP draft from the disassembly is at the end of this file)
 
 // 0x00033F20: queues the flare-B render states and draws the four corner vertices.
 extern int g_rsCount;                   // 0x0075DB60
@@ -328,8 +328,8 @@ void FlushFlareC()
     if (g_flareGhosts) {
         float seed = g_worldTime * g_worldTime * 0.93456787f;
         seed = seed - (float)(int)seed;
+        BlurSlotSet(0, 0xe, 2);
         BlurSlotSet(0, 0xf, 0);
-        BlurSlotSet(0, 0x10, 0);
         for (const SFlareGhost *gh = g_flareGhostTab; gh < g_flareGhostTab + 12; gh++) {
             seed = (seed - 0.93456787f) * (seed - 0.93456787f);
             int bits = *(int *)&seed;
@@ -340,7 +340,7 @@ void FlushFlareC()
             float py = (cy - my) * gh->pos + my;
             float sx = gh->size * halfW * 0.5f;
             float sy = gh->size * halfH * 0.5f;
-            const float *uv = (const float *)&g_flareGhostUV[gh->uvSet];
+            const float *uv = (const float *)g_flareGhostUV + gh->uvSet * 8;   // 0x20-byte rows (8 floats)
             g_flareSunVerts[0].u = uv[0]; g_flareSunVerts[0].v = uv[1];
             g_flareSunVerts[1].u = uv[2]; g_flareSunVerts[1].v = uv[3];
             g_flareSunVerts[2].u = uv[4]; g_flareSunVerts[2].v = uv[5];
@@ -360,9 +360,15 @@ void FlushFlareC()
     RwXbSetRenderStateOOL(0x93, 0x900);
     RwXbSetRenderStateOOL(0x3e, 0x302);
     RwXbSetRenderStateOOL(0x3f, 0x303);
-    char *dev = (char *)g_pD3DDevice;
     g_2dBoundTexture = 0;
     g_rwXbStageTexture1 = 0;
+#ifdef B3_MVP
+    // MVP: the game's inlined palette release (device+0xF98) through the library call it inlines;
+    // the address-named D3D_DestroyResource (0x34C750, resource in EDI) is not safe to call by name.
+    D3DDevice_SetPalette(0, 0);
+    return;
+#endif
+    char *dev = (char *)g_pD3DDevice;
     unsigned int *res = *(unsigned int **)(dev + 0xf98);
     if (res) {
         res[2] = *(unsigned int *)(dev + 0x2c);
@@ -374,6 +380,258 @@ void FlushFlareC()
     }
     *(unsigned int *)(dev + 0xf98) = 0;
 }
+
+// Round 45 drafts still under test: only in MVP links made with B3_MVP_EXTRA_DEFINES=-DB3_MVP_FLARE
+// (the shadow is far too large and dark vs the original; FlushFlareC faulted once in its ghost loop).
+#if defined(B3_MVP) && defined(B3_MVP_FLARE)
+// ---- MVP drafts (mvp_loop45): the sun flare's occlusion pass and SpawnFlare ----
+#include "world/environment.h"
+void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);   // 0x00189660 (environment.cpp)
+
+// 0x004D920C: the sky texture's v scale for the sun's elevation; the original sets it to 0.765625 in its
+// .CRT$XCU initialiser 0x25ED80, which the MVP link doesn't run (the address is .bss).
+static float s_flareSkyVScale = 0.765625f;
+
+// SpawnFlare (environment.cpp's name for 0x32DC0) is SetupFlareA: pos = EAX, colour = EDI, then 12.0 and
+// CEnvironment::m_90 (a float) on the stack.
+void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
+{
+    SetupFlareA(pos, colour, size, *(float *)&id);
+}
+
+// FUNCTION: 0x00033130 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// The sun's occlusion test: draws the sun's screen rectangle (set up by SetupFlareA 0x32DC0) at the far
+// depth inside a visibility test, textured with the sky texture at the sun's direction, and turns the
+// visible-pixel count of an earlier frame's test into g_flareFade (0x45D180), which FlushFlareC 0x33740
+// then uses for the flare's strength. Query indices cycle mod 10.
+void FlushFlareA()
+{
+    if (g_flareBehind)
+        return;
+    float hw = g_flareSizeY;
+    float cx = g_flareScreenW * g_flareProjX;
+    float cy = g_flareScreenH * g_flareProjY;
+    float hh = g_flareAspect * hw;
+    float left = cx - hw;
+    float right = cx + hw;
+    float top = cy - hh;
+    float bottom = cy + hh;
+    if (!(0.0f < right) || !(left < (float)g_flareWidth) || !(0.0f < bottom) || !(top < (float)g_flareHeight))
+        return;
+    g_2dBoundTexture = g_flareTex;
+    g_rwXbStageTexture1 = (CTexture *)g_flareTex2;
+    unsigned int colour = (((int)g_flareSunA.x | 0xFFFFFF00u) << 8 | ((int)g_flareSunA.y & 0xFF)) << 8 |
+                          ((int)g_flareSunA.z & 0xFF);
+    const float o = 0.53125f;
+    const float z = 16775537.0f;
+    g_flareVerts[0].x = left + o;   g_flareVerts[0].y = top + o;
+    g_flareVerts[1].x = left + o;   g_flareVerts[1].y = bottom + o;
+    g_flareVerts[2].x = right + o;  g_flareVerts[2].y = bottom + o;
+    g_flareVerts[3].x = right + o;  g_flareVerts[3].y = top + o;
+    for (int i = 0; i < 4; i++) {
+        g_flareVerts[i].z = z;
+        g_flareVerts[i].rhw = 1.0f;
+        g_flareVerts[i].colour = colour;
+    }
+    // The four corners back to view directions: (x / W, y / H, 1) through the inverse of gm+0x620.
+    CVec4 dir[4];
+    float angle[4], radial[4];
+    float iw = 1.0f / (float)g_flareWidth;
+    float ih = 1.0f / (float)g_flareHeight;
+    for (int i = 0; i < 4; i++) {
+        dir[i].x = iw * g_flareVerts[i].x;
+        dir[i].y = ih * g_flareVerts[i].y;
+        dir[i].z = 1.0f;
+    }
+    CMatrix m = *(const CMatrix *)((char *)&g_graphicsManager + 0x620);
+    MatrixInverse(&m);
+    TransformVec3Array(m.row, dir, dir, 4);
+    for (int i = 0; i < 4; i++)
+        dir[i].Normalise();
+    for (int i = 0; i < 4; i++)
+        EnvDirToAngle(&dir[i].x, &angle[i], &radial[i]);
+    float skyU = *(float *)((char *)&g_environment + 0x134);
+    float k = 1.0f / s_flareSkyVScale;
+    for (int i = 0; i < 4; i++) {
+        g_flareVerts[i].u = (skyU + angle[i]) * 2.0f;
+        g_flareVerts[i].v = 1.0f - k * dir[i].y;
+    }
+    RwXbSetRenderStateOOL(0x3b, 1);
+    RwXbSetRenderStateOOL(0x3c, 1);
+    RwXbSetRenderStateOOL(0x3a, 0x204);
+    RwXbSetRenderStateOOL(0x3d, 0x35);
+    RwXbSetRenderStateOOL(0x40, 0);
+    RwXbSetRenderStateOOL(0x8f, 1);
+    RwXbSetRenderStateOOL(0x42, 0x1d01);
+    RwXbSetRenderStateOOL(0x93, 0);
+    BlurSlotSet(0, 0xb, 0);
+    BlurSlotSet(0, 1, 3);
+    BlurSlotSet(1, 1, 3);
+    RwXbSetVertexShader(GmInt(0x458));
+    RwXbSetPixelShader(GmInt(0x45C));
+    D3DDevice_BeginVisibilityTest();
+    RwXbDrawWithState(8, 4, (int)g_flareVerts, 0x30);
+    g_flareFrame = g_flareFrame % 10;
+    D3DDevice_EndVisibilityTest(g_flareFrame);
+    g_flareQueryIdx = g_flareQueryIdx % 10;
+    UINT visible;
+    HRESULT hr = D3DDevice_GetVisibilityTestResult(g_flareQueryIdx, &visible, 0);
+    if (hr == 0) {
+        int area = ((int)bottom - (int)top) * ((int)right - (int)left);
+        g_flareQueryIdx++;
+        g_flareNoZ = true;
+        g_flareFade = (float)visible / (float)area;
+    } else if (hr == (HRESULT)0x88760828) {     // D3DERR_TESTINCOMPLETE
+        g_flareFade = 1.0f;
+        g_flareNoZ = false;
+    }
+    g_flareFrame++;
+    BlurSlotSet(0, 0xb, 0);
+    BlurSlotSet(0, 1, 1);
+    BlurSlotSet(1, 1, 1);
+    g_2dBoundTexture = 0;
+    g_rwXbStageTexture1 = 0;
+}
+
+// ---- 0x17F7E0: the effects' draw pass after CCoronaFx::Render (MVP draft, mvp_loop45) ----
+#include "physics/corona.h"
+#include "render/trails.h"
+#include "render/sparkpool.h"
+#include "render/glowpool.h"
+void BeginSparks();                     // 0x00044470 (render_020.cpp)
+void EndSparks();                       // 0x00044A20 (render_020.cpp)
+void BeginShapeParticles();             // 0x00043020 (render_018.cpp)
+void EndShapeParticles();               // 0x00043280 (render_018.cpp)
+void ResetEffectStates();               // 0x000389E0 (render_008.cpp)
+#include "game/racers.h"
+#include "game/raceobj.h"
+extern bool g_752D81;                   // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
+
+// FUNCTION: 0x0017f7e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
+//   0x34130 (draws one CStreakList: the light trails, edi = streak, list on the stack),
+//   0x38200 (view=ECX, sparksOn on the stack: a per-view 0x5A0 history at 0x5497D0),
+//   0x367C0 x6 (fx+0x39DD0, stride 0xF0).
+void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view)
+{
+    char *f = (char *)fx;
+    if (!*((char *)&g_graphicsManager + 0x64))
+        return;
+    char *racer = (char *)&g_raceState + 0x4C + view * 0x27E0;  // racerPool[view] (0x73A1D0)
+    unsigned int *raceFlags = (unsigned int *)((char *)&g_race + 0x295A0 + view * 0xC50);
+    bool sparksOn = racer[0x18FA] != 0;
+    bool flag10 = (*raceFlags & 0x10) != 0;
+    if (sparksOn) {
+        BeginSparks();
+        for (int i = 0; i < 4; i++)
+            DrawSparks((CSparkPool *)(f + 0x1890 + i * 0xE150));
+        EndSparks();
+    }
+    BeginTrails(sparksOn, flag10);
+    for (int i = 0; i < 0x18; i++) {
+        CStreak *s = (CStreak *)(f + 0x90 + i * 0x100);
+        char *e = (char *)s;
+        const CVec4 &env = *(const CVec4 *)((char *)&g_environment + 0xB0 + g_environment.m_130 * 0x40);
+        CVec4 dir = -env;
+        s->Update(*(const CVec4 *)(f + 0x64530), dir);
+        // The trail draws 0x34130 (list 0 at e+0, list 1 at e+0x1C, gated by g_trailsPassA/B and the
+        // lists' fade times) are not drafted.
+        (void)e;
+    }
+    EndTrails();
+    BeginShapeParticles();
+    for (int i = 0; i < 3; i++)
+        DrawGlowPool((CGlowPool *)(f + 0xC + i * 0xC), *(C2DTexture **)(f + 0x64560 + i * 4));
+    EndShapeParticles();
+    ResetEffectStates();
+    if (sparksOn && !(*raceFlags & 0x2000)) {
+        char *car = *(char **)(racer + 0x2440);
+        float t0 = *(float *)(car + 0x3A74);
+        if (t0 > 0.0f) {
+            float d = g_worldTime - t0 - 0.025f;
+            if (!(0.0f > d) && d < 0.12f) {
+                float a = (0.12f - d) * 8.333334f;
+                CVec4 col;
+                col.x = 2.0f;
+                col.y = 1.6f;
+                col.z = 1.0f;
+                col.w = a * a;
+                g_graphicsManager.DrawScreenQuad(&col, 1);
+            }
+        }
+    }
+    if (g_752D81) {
+        CVec4 col;
+        col.x = 0.0f;
+        col.y = 0.0f;
+        col.z = 1.0f;
+        col.w = 0.1f;
+        g_graphicsManager.DrawScreenQuad(&col, 1);
+    }
+    ((CScreenFade *)fx)->Update();
+}
+
+// ---- 0x19A580: the cars' blob shadows (MVP draft, mvp_loop45) ----
+#include "score/scoreshadow.h"
+#include "world/trafficnet.h"
+#include "race/playerflow.h"
+struct CWorldStream;
+extern CWorldStream g_worldStreams[];   // 0x007397C8 (vehicle/vehiclesim.h; stride 0x1CC)
+struct CHudCar;
+extern int      g_hudCarCount;          // 0x00731F9C (vehicle_012.cpp)
+extern CHudCar *g_hudCars[];            // 0x00731E90 (vehicle_012.cpp)
+
+// FUNCTION: 0x0019a580 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// view = g_environment+0x640 (0x60E680), on the stack with the view index (ret 8). Fills the light
+// block, then draws a DrawShadow 0x19A7C0 for every visible racer (caster racer+0x10), every near
+// traffic car of this view's racer (caster driver+0x70) and every HUD car (caster +0x1360).
+void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view)
+{
+    CScoreShadowView *sv = (CScoreShadowView *)buf;
+    int numRacers = g_raceState.numRacers;
+    if (!*((char *)&g_graphicsManager + 0x5F))
+        return;
+    *(void **)((char *)sv + 0x10) = (char *)g_worldStreams + view * 0x1CC;
+    for (int i = 0; i < 4; i++)
+        sv->light[i] = ((unsigned int *)((char *)&g_graphicsManager + 0x660))[i];
+    CVec4 dir = *(const CVec4 *)((char *)&g_environment + 0xB0 + g_environment.m_130 * 0x40);
+    sv->negSun = -dir;
+    int idx = *((signed char *)&g_raceState + 0x4C + view * 0x27E0 + 0x19BC);
+    ShadowBeginState();
+    for (int i = 0; i < numRacers; i++) {
+        char *r = (char *)g_raceState.racers[i];
+        if (!r[0x18F8])
+            continue;
+        if (*(int *)(r + 0x1920) == 0 &&
+            !((CPlayerFlow *)((char *)&g_race + 0x28980 + view * 0xC50))->CanContinue())
+            continue;
+        CVec4 p = *(const CVec4 *)(r + 0x520);
+        ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&p, *(float *)(r + 0x52C), 0.06f);
+    }
+    char *tw = (char *)&g_trafficWorld;
+    for (int i = 0; i < (unsigned char)tw[0x36350 + idx]; i++) {
+        char *d = tw + 0x127D0 + (unsigned char)tw[0x35C24 + idx * 0xFE + i] * 0x180;
+        if (d[0x174] & 4)
+            continue;
+        if (d[0x17A] & 2)
+            continue;
+        if (!d[0xCB])
+            continue;
+        char *model = *(char **)(tw + 0x343F0 + (unsigned char)d[0x176] * 4);
+        if (!model)
+            continue;
+        ((CScoreShadowCaster *)(d + 0x70))->DrawShadow((const CVec4 *)(d + 0x80), *(float *)(model + 0x18), 0.06f);
+    }
+    for (int i = 0; i < g_hudCarCount; i++) {
+        char *c = (char *)g_hudCars[i];
+        if (!c[0x13BB])
+            continue;
+        CVec4 p = *(const CVec4 *)(c + 0x1870);
+        ((CScoreShadowCaster *)(c + 0x1360))->DrawShadow(&p, *(float *)(c + 0x187C), 0.06f);
+    }
+    SetAlphaBlendStages();
+}
+#endif
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
