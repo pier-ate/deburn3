@@ -74,6 +74,18 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   - Each `--break` line now carries its hit number (`#N`), and the end of the run prints the hit count of every
     break.
 
+### Guest memory writes: `--poke` (mvploop52)
+- `--poke [race+]T:MEM=VALUE` writes VALUE once, T s after the race-start anchor (`race+T`, the macro's last step)
+  or T s after the run started. MEM is the cursor-step syntax `BASE[+0xOFF][@0xFIELD][/SIZE]` (0xVA or a map
+  symbol, SIZE 1/2/4, default 4). The guest is halted for the write (the `halt()` of `--arm-at`), the old value is
+  logged (`POKE va/size: old -> new`), the value is written with the GDB `M` packet and read back. Repeatable.
+- **1-lap races** (a finish in ~3 min instead of ~7): the player's lap count is CRaceProgress::numLaps,
+  racerPool[0] + 0x10D0 + 0x2C4 = g_raceState + 0x13E0:
+  - original: `--poke race+3:0x73B564=1` (round 52 o1: `POKE 0x73b564/4: 3 -> 1`, finish at race+173 after one
+    lap, the normal results screen; gallery mvploop52);
+  - ours: `--poke 'race+3:?g_raceState@@3UCRaceState@@A+0x13e0=1'` (r1: 3 -> 1, finish at race+146).
+  - Only the player's count changes; the rivals keep 3 laps (they cross the line during the results).
+
 ### xemurun options added in mvp_loop6
 - `--arm-after SPEC[:N]` sets the `--break` list only at the Nth hit of SPEC (e.g. the 4th
   `CMovieFrame::Create`): per-frame breaks (DrawVerticesUP) in a late window without slowing the boot.

@@ -176,7 +176,13 @@ void CMaskScreenView::RefreshButtons()
     g_widgetMgr.m_w0D80.Func_D4700((int)mask, (int)(mask >> 32), 3);
 }
 
-#if 0
+#ifdef B3_MVP
+// MVP (mvp_loop52): the body below is built in the MVP link only (the harness keeps Init a stand-in, see the
+// NONMATCHING note). Checked against the disassembly; the post-race Continue (A) opens RACE RESULTS with it.
+#include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
+#include "frontend/feheap.h"            // g_feHeapLayers
+#endif
+#ifdef B3_MVP
 // 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h): sets the caption style without a text.
 
 // FUNCTION: 0x00087900 (NONMATCHING not compiled: body kept under #if 0 because the real Init changes its callers' conventions; this=stack+EBP here vs EBX, no and-esp-16 frame; needs includes frontend/loadscreen.h, C_vt_003ABEE4.h, feheap.h, online/screens_C_vt_003ABF04.h and stand-ins for Start/Update/FeTitleSetStyle/FormatTextArgs/MakeCurrent/SetText/Refresh)

@@ -377,6 +377,6 @@ void Orthonormalise(CMatrix *m)
 }
 void C_vt_003A9AB8::V00() { g_sink = 20; }
 void C_vt_003A9AB8::V01() { g_sink = 21; }
-void C_vt_003A9AB8::V02() { g_sink = 22; }
+bool C_vt_003A9AB8::V02(CCamOut *) { g_sink = 22; return true; }
 void C_vt_003A9AB8::V03(int a) { g_sink = a + 23; }
 C_vt_003A9AB8 g_aimCam;                 // keeps the vtable (and slot 4) alive

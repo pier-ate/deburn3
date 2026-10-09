@@ -1299,6 +1299,33 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Read the MVP SIMPLIFICATIONS block of every draft on the path before suspecting a NONMATCHING src function.
 - No drift (2421). Report: build/reports/mvploop50.txt.
 
+## Round 53 (mvp_loop53, 2026-10-10): boost earning restored
+- **Symptom.** Our player never earned boost in normal driving: only the lap award (round 49) filled the bar.
+- **Cause.** The mvploop20 B3_MVP draft of CB3Score::Update `0x1935F0` left out the per-frame detectors the
+  original calls at `0x193A04..0x193A32`. Its own comment said so. Nothing was trapped: the calls were missing,
+  so the trap census could not show it.
+- **How boost reaches the bar** (CRaceProgress+0xCC, CBoostBar):
+  - CBoostBar::Add `0x17A530`: tailgating (dt*15 a frame), air, oncoming, drift, the streak step, event awards,
+    lap awards, and the rivals' UpdateBoostGrant (240 a time).
+  - Inlined adds into progress+0x104 fill / +0x108 earned, capped at +0x100 (bar+0x38/+0x3C/+0x34): near miss
+    (60 * (multiplier + bonus) * mode slot 43 GetBoostEarnScale), crash escape, non-slam takedowns. A break on
+    Add misses these.
+  - The HUD bar "level" (widget 0x3FD550+0x524, segments/4) grows with takedowns, not with fill. The original's
+    level 2 at race+15..22 is a takedown ("BOOST NUDGE!" takedown cam).
+- **Fix** (score.cpp, B3_MVP, from the disassembly): DetectAndScoreNearMiss `0x194EE0` with its box test
+  DetectNormalNearMiss `0x195DD0`, DetectAndScoreTailgating `0x1959A0`, and CalculateScoreForAir `0x196940`
+  (landing rumble left out). ScoreUpdate calls them at the original's positions.
+- **Result** (default link, RT held): TAILGATING, NEAR MISS and ONCOMING combos; the bar is full of flames by
+  race+40..49. A boosts 120 -> 152 mph with flames and blur, and the bar drains about half in 3 s (36 units/s of
+  240). No fault to race+116. Gallery mvploop53.
+- **Left (crash path, round 51):** DetectNonSlamTakedowns `0x194A80` and DetectAndScoreCrashEscape `0x195490`.
+  Both add boost inline, and takedowns add bar segments. Until they land, ours fills more slowly than the
+  original, which takes down a rival at race+15 on this route.
+- **Rules.**
+  - Watch progress+0x104 (fill), not a break on Add and not the HUD level, when measuring boost.
+  - Read the "left out" list of every MVP draft on a dead path first: missing calls are not traps.
+- No drift (2421). Report: build/reports/mvploop53.txt.
+
 ## Round 48 (mvp_loop48, 2026-10-10): round 45's effects drafts fixed, gate lifted
 - **Status.** The sun flare (FlushFlareA `0x33130`, SpawnFlare, FlushFlareC `0x33740`), the effects pass
   `0x17F7E0` and the blob shadows `0x19A580` are in every MVP link: the `B3_MVP_FLARE` switch is gone from
@@ -1325,6 +1352,36 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Not attempted:** the light trails (`0x34130`, `0x38200`, `0x367C0`), CModelFx `0x17A8B0`,
   Func_1871E0, FxUpdateHits `0x1839E0` and DrawResults `0x18EA50`.
 - No drift (2421). Report: build/reports/mvp_loop48.txt.
+
+## Round 52 (mvp_loop52, 2026-10-10): race finish and the results screen
+- **1-lap races.** New `xemurun --poke [race+]T:MEM=VALUE` (emulator.md). `--poke race+3:0x73B564=1` sets the
+  player's CRaceProgress::numLaps (racerPool[0]+0x10D0+0x2C4) from 3 to 1: on the original the race ends after one lap
+  (o1, race+173) with the normal results; ours finishes at ~race+146. A results screen in ~3-4 min instead of ~7.
+- **The chain (original, breaks).** ScoreLapEvent 0x194600 -> CRacer::Retire 0x18E050 -> in the same frame
+  CPlayerFlow::Func_167CE0 switches to flow camera 8 and calls its slot 2, C_vt_003A9AB8::V02 0x15F5E0 (the static
+  finish camera at the line), and C_vt_003A9D50::Func_26D30 calls Func_61FC0(&g_frontEndRequest) (results layout,
+  record submission, profile credit). The panel's rows come from FeFindRowSource 0xE4E10. Continue (A) ->
+  CMaskScreenView::Init 0x87900 (g_screenMgr.m_s0D28) + FeFindRowSprite 0xE5B90: RACE RESULTS (CONTINUE/RETRY,
+  BURNOUT POINTS, TAKEDOWNS). CONTINUE -> AUTOSAVE.
+- **Drafts (B3_MVP, from the disassembly, no fault):** Func_61FC0 (loadscreen.cpp), V02 (cameratuning.cpp; the
+  header's slot 2 is now `bool V02(CCamOut *out)`, ret 4), FeFindRowSource (C_vt_003AB500.cpp), a RoadFind 0x1752A0
+  copy (cameratuning.cpp; merge item: move to ai_016.cpp), and screens_026.cpp's `#if 0` CMaskScreenView::Init body.
+- **Result.** Our results panel now matches the original's: CONGRATULATIONS! YOU FINISHED 1st, 1st PLACE, BEST LAP /
+  LONGEST DRIFT / LONGEST ONCOMING with RECORD tags, Continue (A), over the finish camera (gallery mvploop52).
+  - Correction: a first claim that the finish shot showed our car was wrong (a traffic car). Which car is the
+    player's in that shot is not confirmed.
+- **After Continue (A), ours vs the original.** Ours opens RACE RESULTS with CONTINUE / RESTART / QUIT and "NEW CAR
+  UNLOCKED", "5 NEW AWARDS UNLOCKED"; the original shows CONTINUE / RETRY, BURNOUT POINTS 410, TAKEDOWNS 1.
+  - The point rows need FeFindRowSprite 0xE5B90 (still a trap).
+  - The unlock rows and the menu come from the request flags Func_61FC0 and its callees set (SubmitRaceRecords
+    0x1EE80 is NONMATCHING, Func_61CF0, RefreshMenuLists). Unresolved: dump g_frontEndRequest (0x463C78) after 0x61FC0
+    in both builds and compare.
+  - CONTINUE then hits traps 0x15EF00 / 0x15E040 (slots called by CPlayerFlow_Stop+0xA7), 0x6FDA0 (from
+    CFeObject::Func_636D0) and faults in CFeLoader::StreamReady+0x2C (write to 0): the race -> front-end transition.
+- `Mvp_DrawResults_18EA50` is misnamed: 0x18EA50 draws the rivals' rank tags in the race, not results.
+- Rule: a vtable slot body reached only from blob `.rdata` resolves to a src definition through its FUNCTION
+  annotation, so its virtual must carry the real signature (V02 takes `out`, ret 4).
+- No drift (2421). Report: build/reports/mvploop52.txt.
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 

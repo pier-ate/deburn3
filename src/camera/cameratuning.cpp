@@ -191,6 +191,216 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     out->pos = a.row[3];
 }
 
+#ifdef B3_MVP
+// mvp_loop52 draft constants (.rdata of 0x15F5E0).
+static const float kShotMinDist = 15.0f;        // 0x003B16B4
+static const float kShotMaxDist = 50.0f;        // 0x003B16B8
+static const float kShotSide = 10.0f;           // 0x003A7F34 side offset of the far edge (mode 1)
+static const float kShotEyeHeight = 4.25f;      // 0x003A1514 (mode 1)
+static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
+static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
+static const float kShotFovRoadside = 25.0f;    // 0x003A795C (mode 0)
+
+// RoadFind 0x001752A0, MVP only (no FUNCTION marker: the annotated draft is the #if 0 one in src/ai/ai_016.cpp, its home TU, where it
+// stays a stand-in for CRoadSeg::Step's harness); checked against the disassembly in mvp_loop52; MERGE ITEM: move it
+// to ai_016.cpp under B3_MVP and delete this copy)
+// From `node` of `seg`, follows link `link` road to road until the node reached is a stop (forwards: kind 4 or 5;
+// backwards: kind 5 with no further link); reports the segment id and node. No link: the start itself.
+void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned char *outSeg, unsigned short *outNode,
+                        bool fwd)
+{
+    if (seg->m_track->m_nodes[node].m_seg[link] == 0xFF) {
+        *outSeg = seg->m_id;
+        *outNode = node;
+        return;
+    }
+    unsigned char id;
+    unsigned short next;
+    for (;;) {
+        CRoadNode *nodes = seg->m_track->m_nodes;
+        id = nodes[node].m_seg[link];
+        next = nodes[node].m_next[link];
+        seg = &g_roadSegs[id];
+        node = next;
+        CRoadNode *n2 = seg->m_track->m_nodes;
+        unsigned kind = n2[next].m_flags & 7;
+        if (fwd) {
+            if (kind == 5 || kind == 4)
+                break;
+        } else if (kind == 5 && n2[next].m_seg[link] == 0xFF)
+            break;
+    }
+    *outNode = next;
+    *outSeg = id;
+}
+
+static CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
+{
+    CVec4 v;
+    if (side == 1)
+        AILaneRight0(node, (CAILaneView *)seg, &v);
+    else
+        AILaneRight1(node, (CAILaneView *)seg, &v);
+    v.Normalise();
+    return v;
+}
+
+// FUNCTION: 0x0015f5e0 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
+// race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
+// key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
+// further along the road from 4.25 m up (fov 60). Mode 0: the farther of the two neighbouring roads (or the side
+// the racer's road continues on) at 2 x speed (15..50 m) ahead, 2.5 m up at the lane edge, aimed at the racer
+// with capped steps (as V04), fov 25, then Place(out, 5).
+bool C_vt_003A9AB8::V02(CCamOut *out)
+{
+    CAimRacer *racer = (CAimRacer *)g_raceState.racers[m_10];
+    char *rc = (char *)racer;
+    m_18 = *(unsigned short *)(rc + 0x18C8);
+    m_08 = *(CRoadSeg **)(rc + 0x18C4);
+    m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
+    if (m_20 == 1) {
+        float ahead = *(float *)(rc + 0x64);
+        if (ahead < kShotMinDist) ahead = kShotMinDist;
+        if (ahead > kShotMaxDist) ahead = kShotMaxDist;
+        m_18 = *(unsigned short *)(rc + 0x18C8);
+        m_0C = 0.0f;
+        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        unsigned char sid = m_08->m_id;
+        unsigned short n = m_18;
+        RoadFind(m_18, m_08, 0, &sid, &n, true);
+        CRoadSeg *road = &g_roadSegs[sid];
+        RoadWalk(ahead, &m_0C, &road, &n, 0);
+        CVec4 p = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C);
+        unsigned char *nd = (unsigned char *)m_08->m_track->m_nodes + m_18 * 10;
+        CVec4 q;
+        if (nd[5] == 0xFF) {
+            CVec4 v;
+            AILaneRight0(n, (CAILaneView *)road, &v);
+            v.Normalise();
+            q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
+        } else if (nd[4] == 0xFF) {
+            CVec4 v;
+            AILaneRight1(n, (CAILaneView *)road, &v);
+            v.Normalise();
+            q.v = _mm_add_ps(p.v, _mm_mul_ps(v.v, _mm_set1_ps(kShotSide)));
+        } else {
+            unsigned short n2 = n;
+            CRoadSeg *seg2 = road->Step(&n2, 1);
+            q = BlendKeys(n2, (CKeyIndex *)seg2->m_track, 0, m_0C);
+        }
+        CVec4 m;
+        m.v = _mm_add_ps(_mm_mul_ps(_mm_sub_ps(q.v, p.v), _mm_set1_ps(0.5f)), p.v);
+        CVec4 d;
+        AILaneRight3(n, (CAILaneView *)road, &d);
+        d.Normalise();
+        CVec4 t;
+        t.v = _mm_add_ps(_mm_mul_ps(d.v, _mm_set1_ps(ahead)), m.v);
+        CMatrix from;
+        from.row[0].v = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+        from.row[1].v = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+        from.row[2].v = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+        from.row[3] = m;
+        from.row[3].y = m.y + kShotEyeHeight;
+        CMatrix look = CamLookAt(&from, &t, &g_camUp);
+        look.GetQuat(out->quat);
+        out->pos = look.row[3];
+        out->m_10 = kShotFovAhead;
+    } else if (m_20 == 0) {
+        m_18 = *(unsigned short *)(rc + 0x18C8);
+        m_08 = *(CRoadSeg **)(rc + 0x18C4);
+        m_0C = ((CKeyHandle *)m_08)->Score(m_18, (CKeyCtx *)&racer->m_pos);
+        unsigned char sidA = m_08->m_id;
+        unsigned short nA = m_18;
+        RoadFind(m_18, m_08, 0, &sidA, &nA, true);
+        CRoadSeg *roadA = &g_roadSegs[sidA];
+        unsigned char sidB = m_08->m_id;
+        unsigned short nB = m_18;
+        RoadFind(m_18, m_08, 1, &sidB, &nB, true);
+        CRoadSeg *roadB = &g_roadSegs[sidB];
+        if (roadA == m_08)
+            m_1C = 0;
+        else if (roadB == m_08)
+            m_1C = 1;
+        else {
+            CVec4 pa = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_0C);
+            CVec4 pb = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_0C);
+            CVec4 da, db;
+            da.v = _mm_sub_ps(pa.v, racer->m_pos.v);
+            db.v = _mm_sub_ps(pb.v, racer->m_pos.v);
+            if (da.Length() > db.Length()) {
+                m_18 = nA;
+                m_08 = roadA;
+                m_1C = 0;
+            } else {
+                m_18 = nB;
+                m_08 = roadB;
+                m_1C = 1;
+            }
+        }
+        float dist = *(float *)(rc + 0x64) * 2.0f;
+        if (dist < kShotMinDist) dist = kShotMinDist;
+        if (dist > kShotMaxDist) dist = kShotMaxDist;
+        RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
+        CVec4 w = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, m_1C == 0, m_0C);
+        CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
+        w.v = _mm_add_ps(_mm_mul_ps(r.v, _mm_set1_ps(1.0f)), w.v);
+        w.y = w.y + kShotRoadsideHeight;
+        out->pos = w;
+    }
+    if (m_20 != 0)
+        return true;
+
+    // Mode 0: aim the roadside shot at the racer (the V04 steps without the pitch fallback).
+    out->m_10 = kShotFovRoadside;
+    CMatrix a;
+    a.row[0].v = _mm_set_ps(0.0f, 0.0f, 0.0f, 1.0f);
+    a.row[1].v = _mm_set_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    a.row[2].v = _mm_set_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    a.row[3] = out->pos;
+    CMatrix look;
+    look.row[0].v = a.row[0].v;
+    look.row[1].v = a.row[1].v;
+    look.row[2].v = a.row[2].v;
+    look.row[3].v = a.row[3].v;
+    NormaliseLook(&look);
+    CVec4 d;
+    d.v = TransformPoint(look, racer->m_pos).v;
+    float len = d.Length();
+    float yaw = ATan2(d.x, d.z) * RAD_TO_DEG;
+    float s = d.y / len;
+    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    float lim = g_camAimLimit * out->m_10;
+    float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
+    if (Abs(pn) > step)
+        pn = pn - UnitSignF(pn) * step;
+    else
+        pn = 0.0f;
+    CVec4 rel;
+    rel.v = _mm_sub_ps(a.row[3].v, racer->m_pos.v);
+    CVec4 fwd = *(CVec4 *)(rc + 0x10);
+    yaw = (rel.Dot(fwd) > 0.0f) ? lim + yaw : yaw - lim;
+    CVec4 saved;
+    saved.v = a.row[3].v;
+    a.row[3].v = _mm_setzero_ps();
+    CMatrix rot;
+    rot = CMatrix::Rotation(a.row[1], yaw);
+    a = a * rot;
+    rot = CMatrix::Rotation(a.row[0], pn);
+    a = a * rot;
+    float r0 = a.row[0].y;
+    float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * RAD_TO_DEG;
+    rot = CMatrix::Rotation(a.row[2], roll);
+    a = a * rot;
+    a.row[3].v = saved.v;
+    Orthonormalise(&a);
+    a.GetQuat(out->quat);
+    out->pos = a.row[3];
+    Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
+    return true;
+}
+#endif
+
 // FUNCTION: 0x00160690
 CReplaySlot *AcquireSlot(unsigned __int64 id)
 {

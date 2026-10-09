@@ -731,6 +731,12 @@ def main(argv=None):
                     help="SPEC: set this --break-style breakpoint once the macro's last anchor fired (repeatable)")
     ap.add_argument("--macro-then-keys", default="",
                     help="+T:key*HOLD,... pressed after the macro's last anchor (T counts from it)")
+    ap.add_argument("--poke", action="append", default=[], metavar="WHEN:MEM=VALUE",
+                    help="write guest memory once (mvploop52): WHEN = race+T (T s after the macro's last anchor, the "
+                         "race start) or T (s from the start of the run); MEM = BASE[+0xOFF][@0xFIELD][/SIZE] as in "
+                         "cursor steps (0xVA or map symbol; SIZE 1/2/4, default 4); VALUE int (0x ok). The guest is "
+                         "halted, the old value logged, VALUE written with the GDB M packet and read back. Repeatable. "
+                         "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race)")
     ap.add_argument("--macro-then-stop", action="store_true", help="end the run when the macro has completed "
                     "(after its last keys)")
     ap.add_argument("--record", default=None, help="record a macro to this .keys file (use tools/xemurecord.py)")
@@ -1028,6 +1034,13 @@ def main(argv=None):
             else:
                 keyq += parse_key(k, 0.0)
         keyq.sort(key=lambda e: (e[0], e[2] is True))
+        pokes = []                                  # --poke: [race?, T, va, size, value, done]
+        for p in a.poke:
+            m = re.match(r"(race\+)?([0-9.]+):(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", p)
+            if not m:
+                raise SystemExit(f"bad --poke {p!r}: want [race+]T:MEM=VALUE")
+            pva, psz = resolve_mem(m.group(3))
+            pokes.append([bool(m.group(1)), float(m.group(2)), pva, psz, int(m.group(4), 0), False])
         then_keys = [k.lstrip("+") for k in a.macro_then_keys.split(",") if k]
         if chain and a.macro_timeout:
             M["deadline"] = t0 + max(a.macro_first_timeout,
@@ -1255,6 +1268,22 @@ def main(argv=None):
                        f"{press or 'unreadable, read again'} (tap {M['ctries']}/{CURSOR_TRIES})", shot=False)
                 M["cnext"] = now + (chold if press else 0) + CURSOR_SETTLE_S
                 continue
+            pdue = next((p for p in pokes if not p[5] and (not p[0] or M.get("race_t") is not None)
+                         and time.time() - t0 >= p[1] + (M["race_t"] if p[0] else 0)), None)
+            if pdue is not None:                # mvploop52: --poke, the guest halted as for a cursor read
+                r = halt()
+                if r is None:                   # a real event raced the interrupt: handled next, then retried
+                    continue
+                _, pt, pva, psz, pval, _ = pdue
+                old = g.mem(pva, psz)
+                new = (pval & ((1 << (8 * psz)) - 1)).to_bytes(psz, "little")
+                rr = g.cmd(f"M{pva:x},{psz:x}:" + new.hex())
+                ok = rr == "OK" and g.mem(pva, psz) == new
+                g.resume(r["eip"], bps)
+                pdue[5] = True
+                report(f"POKE {pva:#x}/{psz}: {int.from_bytes(old, 'little') if old else '?'} -> {pval}"
+                       f"{'' if ok else ' WRITE FAILED: ' + str(rr)}", shot=False)
+                continue
             while keyq and time.time() - t0 >= keyq[0][0]:
                 kt, kn, up = keyq.pop(0)
                 send_key(proc.pid, kn, bool(up))
@@ -1290,6 +1319,9 @@ def main(argv=None):
                 wait = min(wait, M["retry_at"] - time.time())
             if M["cnext"]:
                 wait = min(wait, M["cnext"] - time.time())
+            for p in pokes:                     # --poke: wake up for the next due write
+                if not p[5] and (not p[0] or M.get("race_t") is not None):
+                    wait = min(wait, p[1] + (M["race_t"] if p[0] else 0) - (time.time() - t0))
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:

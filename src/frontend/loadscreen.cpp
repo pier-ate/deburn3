@@ -1818,3 +1818,147 @@ void CFeFade::Func_63050()
     *(int *)(c + 0x1F4) = 1;
 }
 #endif
+
+#ifdef B3_MVP
+// ---- mvp_loop52: the end-of-race request (race finish -> results screen) ----
+struct SRecords;
+bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile_002)
+void SelectEventOrVehicle(int level, SProfileRecord *record);                          // 0x1DFC0 (profile_001)
+void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);  // 0x1B820
+void AddClamped(SProfileRecord *record, int amount);                                   // 0x1B6F0
+void MarkGoals(SProfileRecord *record, const unsigned *mask);                          // 0x1BC90
+extern int g_44D670;                    // 0x0044D670 (SubmitRaceRecords' result code)
+extern int g_44D15C;                    // 0x0044D15C events unlocked
+extern int g_44D160;                    // 0x0044D160 vehicles unlocked
+extern CGameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_race+0x2DB54)
+extern CGameMode g_modeNoGoalsB;        // 0x004D4D4C (g_race+0x2DBAC)
+extern CGameMode g_modeNoGoalsC;        // 0x004D4DFC (g_race+0x2DC5C)
+
+// FUNCTION: 0x00061fc0 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
+// resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
+// submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
+// finished race (racerPool[0]'s result copy at +0x16D0) to the profile, then rebuilds the menu lists.
+void __stdcall Func_61FC0(const void *request)
+{
+    CFrontEndRequest *req = (CFrontEndRequest *)request;
+    CLoadScreenBlock *blk = (CLoadScreenBlock *)request;
+    char *c = (char *)request;
+    CLink *cur = g_race.current;
+    CGameMode *mode = cur->mode;
+    ResetFrontEndRequest(req);
+    req->Func_61E40();
+    c[0x6F] = 0;
+    int kind = mode->V12();
+    blk->m_24 = c[0xD6] ? 9 : 3;
+    switch (kind) {
+    case 0:
+        c[0xD8] = 1;
+        if (c[0xD7])
+            Func_60DC0(blk);
+        else if (c[0xD5])
+            Func_60F60(blk);
+        else
+            Func_60EE0(blk);
+        break;
+    case 1:
+        if (c[0xD0]) {
+            int t = *(int *)(*(char **)((char *)&g_race.series + 8) + 0x30);
+            if (t == 1)
+                Func_61420(blk);
+            else if (t == 2) {
+                c[0xD1] = 1;
+                Func_611F0(blk);
+            } else if (t == 8)
+                Func_61370(blk);
+        } else if (c[0xD5])
+            Func_61A20(blk);
+        else
+            Func_61420(blk);
+        break;
+    case 2:
+        Func_610D0(blk);
+        break;
+    case 3:
+        if (c[0xD6])
+            Func_615D0(blk);
+        else if (c[0xD5])
+            Func_61AA0(blk);
+        else
+            Func_617D0(blk);
+        break;
+    case 4:
+        Func_61930(blk);
+        break;
+    }
+    bool submitted = SubmitRaceRecords((SRecords *)&g_progress, blk->m_1C, c[0xD5] != 0);
+    c[0x6E] = (submitted || c[0x6E]) ? 1 : 0;
+    *(int *)(c + 0xCC) = g_44D670;
+    if (c[0xD0]) {
+        int v = c[0xD1] ? blk->m_C8 : blk->m_C4;
+        int level = v == 0 ? 3 : v == 1 ? 2 : v == 2 ? 1 : 0;
+        SelectEventOrVehicle(level, g_profile);
+    }
+    SProfileRecord *prof = g_profile;
+    char *p = (char *)prof;
+    CLink *link = g_race.current;
+    CGameMode *m2 = link->mode;
+    bool counted = !(link == &g_special || m2 == &g_modeNoGoalsA || m2 == &g_modeNoGoalsB
+                     || m2 == &g_modeNoGoalsC);
+    c[0x6D] = counted;
+    if (counted) {
+        int before = g_44D15C + g_44D160;
+        CgsID track = *(const CgsID *)((char *)cur + 8);
+        int trackLo = *(int *)((char *)cur + 8), trackHi = *(int *)((char *)cur + 0xC);
+        char *racer = (char *)&g_raceState.racerPool[0];
+        char *res = racer + 0x16D0;                     // the result copy CRacer::Retire made (0x73B8A0)
+        if (c[0xD8]) {
+            if (c[0xD6] && c[0xD5])
+                c[0x39C] = 1;
+            else
+                ProfileAdd(*(int *)(res + 0x98), prof, trackLo, trackHi);
+            if (c[0xD6])
+                ++*(int *)(p + 0x338);
+            else
+                ++*(int *)(p + 0x340);
+        } else {
+            CgsID car = *(const CgsID *)(racer + 0x1970);
+            int idx = FindCarIndex(car);
+            if (idx != -1)
+                ++*(int *)(p + 0x48 + idx * 4);
+            if (c[0xD6])
+                *(int *)(p + 0x208) += *(int *)(res + 0xA4);
+            else
+                *(int *)(p + 0x204) += *(int *)(res + 0xA4);
+            prof->RecordBestB(*(float *)(res + 0x64), car, track);
+            if (c[0xD6])
+                ++*(int *)(p + 0x334);
+            else
+                ++*(int *)(p + 0x33C);
+            Profile_1B820(*(int *)(res + 0x68), prof, car, track, c[0xD6] != 0);
+            prof->RecordBestA(*(float *)(res + 0x5C), car, track);
+            AddClamped(prof, *(int *)(res + 0x4C));
+            MarkGoals(prof, (const unsigned *)res);
+            if (c[0xD1]) {
+                *(int *)((char *)&g_race + 0x2E0C0) += *(int *)(res + 0x4C);     // 0x4D5260
+                *(int *)((char *)&g_race + 0x2E0C4) += *(int *)(res + 0x68);     // 0x4D5264
+            }
+        }
+        ApplyProfile(prof);
+        c[0xDE] = (char)(g_44D15C - before + g_44D160);
+        Func_61CF0(c[0xD8] != 0, blk);
+    } else
+        memcpy(g_profileCopyB, g_vehicleUnlocked, 0x162);
+    for (int i = 0; i < 12; i++)
+        ((int *)(c + 0x368))[i] = (signed char)c[0x35C + i];
+    RefreshMenuLists(req);
+    int n = 0;
+    for (int i = 0; i < 12; i++) {
+        n += (signed char)c[0x35C + i];
+        if (i <= 8)
+            n--;
+    }
+    if ((!c[0xD1] || !c[0xD2]) && n > 0)
+        blk->m_24 &= ~6;
+}
+#endif

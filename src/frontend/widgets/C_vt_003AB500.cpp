@@ -1897,3 +1897,158 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     spr->textScale = ts;
     *(int *)&spr->m_2C = 0;
 }
+
+#ifdef B3_MVP
+// ---- mvp_loop52: the results rows' value strings ----
+struct SResultTable;
+bool HasResultFor(const SResultTable *table, int player);          // 0x1EB00 (profile_002; table=ECX, player=EDX)
+int FindTrackIndex(CgsID id);                                       // 0x158640 (cdecl)
+int FindVehicleIndex(CgsID id);                                     // 0x157720 (cdecl)
+bool NetAllPlayersFinished();                                       // 0xFEEE0
+void FormatDistance(UTF16 *out, float metres);                      // 0x640B0
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+extern UTF16 g_minusSign;               // 0x003F7B0C
+extern const UTF16 g_3EBDA0[];          // 0x003EBDA0 L"-" (no time)
+extern CgsID g_45B9B0;                  // 0x0045B9B0 the track of the race (FindTrackIndex)
+extern CgsID g_44D678;                  // 0x0044D678 the car of the race (FindVehicleIndex)
+extern int g_73E118;                    // 0x0073E118 money of the race (single player)
+extern int g_5729A8;                    // 0x005729A8 net players
+extern char *g_572988[];                // 0x00572988 net player objects (+8 id)
+extern int g_5A3400;                    // 0x005A3400 net result records
+extern char g_5A3180[];                 // 0x005A3180 net result records (0x50 bytes, +0 id)
+
+static char *NetRecordOf(int id)
+{
+    for (int i = 0; i < g_5A3400; i++)
+        if (*(int *)(g_5A3180 + i * 0x50) == id)
+            return g_5A3180 + i * 0x50;
+    return 0;
+}
+
+// FUNCTION: 0x000e4e10 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 a signed count (+0x68),
+// 4/8 distances (+0x64 longest drift?, +0x5C longest oncoming?), 0x10 the money total, 0x20 money of the race;
+// *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
+// values come from the net result records. Null when the row has no value.
+CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
+{
+    bool net = g_fe_5A3759 != 0;
+    unsigned short *result = 0;
+    char *res = 0;                      // ESI: the racer's result copy (racerPool[mode] + 0x16D0)
+    char *recA = 0;                     // EDI: net record (mode 1)
+    char *recB = 0;                     // EBX: net record of the other player (two players)
+    if (!net)
+        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+    else {
+        CGameMode *gm = g_race.current->mode;
+        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_race.current->mode)[0x73])) {
+            // nothing to show yet
+        } else if (mode == 1) {
+            int id = -1;
+            for (int i = 0; i < g_5729A8; i++)
+                if (g_572988[i])
+                    id = *(int *)(g_572988[i] + 8);
+            recA = NetRecordOf(id);
+        } else {
+            res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            if (g_5729A8 == 2) {
+                int id = -1;
+                for (int i = 0; i < 2; i++)
+                    if (g_572988[i])
+                        id = *(int *)(g_572988[i] + 8);
+                recB = NetRecordOf(id);
+            }
+        }
+    }
+    CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
+    if (flag & 0xF) {
+        char *track = (char *)&g_progress + FindTrackIndex(g_45B9B0) * 0x230;
+        int kind;
+        switch (flag) {
+        case 1:
+            if (res) {
+                if (*(float *)(res + 0x3C) < FLT_MAX)
+                    result = fe->AddTime(*(float *)(res + 0x3C));
+                else
+                    result = (unsigned short *)g_3EBDA0;
+            } else if (recA) {
+                if (*(float *)(recA + 0x20) < FLT_MAX)
+                    result = fe->AddTime(*(float *)(recA + 0x20));
+                else
+                    result = (unsigned short *)g_3EBDA0;
+            }
+            kind = 0;
+            break;
+        case 2: {
+            result = g_feTextHeap;
+            g_feTextHeap += 0x10;
+            if (res || recA) {
+                int v = res ? *(int *)(res + 0x68) : *(int *)(recA + 0x24);
+                UTF16 *p = result;
+                if (v < 0) {
+                    *p++ = g_minusSign;
+                    v = -v;
+                }
+                IntToWStr(p, v, 1, 0);
+            }
+            kind = 1;
+            break;
+        }
+        case 4:
+            if (res) {
+                result = g_feTextHeap;
+                g_feTextHeap += 0x10;
+                FormatDistance(result, *(float *)(res + 0x64));
+            }
+            kind = 2;
+            break;
+        case 8:
+            if (res) {
+                result = g_feTextHeap;
+                g_feTextHeap += 0x10;
+                FormatDistance(result, *(float *)(res + 0x5C));
+            }
+            kind = 3;
+            break;
+        default:
+            return 0;
+        }
+        const signed char *e = (const signed char *)(track + 0x14 + kind * 0x8C);
+        for (int i = 0; i < 5; i++, e += 0x1C)
+            if (*e == mode) {
+                *found = true;
+                return (CFeSpriteDef *)result;
+            }
+        *found = false;
+        return (CFeSpriteDef *)result;
+    }
+    // The car's record tables (0x00452540 = g_progress + 0x4EC0, 0x17C bytes per car).
+    char *car = (char *)&g_progress + 0x4EC0 + FindVehicleIndex(g_44D678) * 0x17C;
+    if (flag == 0x10) {
+        if (res || recA)
+            result = fe->AddMoney(res ? *(int *)(res + 0x98) : *(int *)(recA + 0x40));
+        const signed char *e = (const signed char *)(car + 0x14);
+        for (int i = 0; i < 5; i++, e += 0x1C)
+            if (*e == mode) {
+                *found = true;
+                return (CFeSpriteDef *)result;
+            }
+        *found = false;
+        return (CFeSpriteDef *)result;
+    }
+    if (flag != 0x20 || mode != 0)
+        return 0;
+    int extra;
+    if (net) {
+        if (!recB)
+            return (CFeSpriteDef *)result;
+        extra = *(int *)(recB + 0x40);
+    } else
+        extra = g_73E118;
+    if (*(int *)(res + 0x98) + extra == -1)
+        return (CFeSpriteDef *)result;
+    result = fe->AddMoney(*(int *)(res + 0x98) + extra);
+    *found = HasResultFor((const SResultTable *)(car + 0x8C), 0);
+    return (CFeSpriteDef *)result;
+}
+#endif
