@@ -162,8 +162,9 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   longer closes every xemu.exe.
 - Two runs can share the machine if each has its own image, GDB port and HDD:
   `--xiso C:/Tools/b3_mvp_2.xiso --port 1235 --hdd C:/Tools/xemu/hdd_macro_base.qcow2`.
-  - Each `--xiso` gets its own pid file (`build/xemurun/xemu_<stem>.pid`; `xemu.pid` for the default
-    b3_mvp.xiso), its own run toml (`xemu_run_<stem>.toml`) and, with `--hdd`, its own HDD copy
+  - Each `--xiso` gets its own pid file (`build/xemurun/xemu_<stem>.pid`; for the default b3_mvp.xiso, which
+    runs of the original use, one per GDB port: `xemu_p<port>.pid`), its own run toml (`xemu_run_<stem>.toml` /
+    `xemu_run_p<port>.toml`) and, with `--hdd`, its own HDD copy
     (`hdd_run_<stem>.qcow2`).
   - Without `--hdd`, both runs would open `hdd_work.qcow2` from the toml. Give the second run an `--hdd`.
 - The link must not be shared either (mvploop20): `python tools/mvplink.py --out build/mvp_20` writes objects, map,
@@ -240,6 +241,38 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   - A replay of race_start.keys without focus reached the race at 32 s and drove at 119 mph.
 - Closing xemu during a recording is a clean end: `xemurun.run` turns the GDB connection reset into `end: xemu closed the GDB connection`.
 - The recorder keeps the last event as its checkpoint. A trailing `screen 0x0` (a screen clear) must be replaced by the real checkpoint by hand, as was done for 0x1674B0 here.
+
+### Cursor steps: state-driven menu selection (mvploop34, 2026-10-09)
+- **Problem.** Under host load xemu's input timing drifts both ways: a timed d-pad tap is sometimes lost, sometimes
+  counted twice (the main-menu `down` landed on MULTIPLAYER, build/xemurun/runs/20261009_230743_b3_mvp/127.png).
+  START/A can be resent (a lost confirm leaves the screen unchanged), a d-pad tap can't.
+- **Step form** (a .keys token, a chain step of its own): `~[T:]MEM==V:KEY[*HOLD]`.
+  - T s after the previous step fired (default 0.3 s after its last key), xemurun halts the guest (the `halt()` used
+    by `--arm-at`), reads MEM, and resumes it.
+  - Not V: tap KEY (`up/down/left/right`, hold default 0.1 s) if the value is below V, its opposite if above
+    (overshoot), then read again 0.4 s after the tap ends.
+  - V on two reads 0.4 s apart: the step fires; the `+T:key` entries after it count from then.
+  - At most 12 taps (`CURSOR_TRIES`), else `MACRO STALLED at step K (cursor ...: still X after 12 taps)`.
+  - No resend timer runs into a cursor step; the confirm after it keeps the usual resend.
+  - `MEM = [screen=]BASE[+0xOFF][@0xFIELD][/SIZE]`, SIZE 1/2/4 bytes (default 4). BASE is 0xVA or a map symbol.
+    On our build the original's g_screenMgr 0x559390 becomes `?g_screenMgr@@3VCScreenMgr@@A`, as for the screen
+    anchors.
+- **Main-menu cursor** (C_vt_003ABFEC at g_screenMgr+0x0; Func_78160 0x78160): word **+0x14** = position (0 WORLD
+  TOUR, 1 SINGLE EVENT, 2 MULTIPLAYER, ...), word +0x16 = count (5), dword +0x10 = sub-state (1 = the menu).
+  - Original: 0x5593A4. Ours (mvp_33): 0x454264 (= g_screenMgr+0x14; same layout).
+  - Found by a per-frame break on 0x78160 with `--dump 0x559390:8` across two downs: 0 → 1 → 2
+    (run 20261009_231315_b3_mvp).
+  - No other screen on the race route takes a d-pad press: they are all START.
+- race_start.keys step 8 is `~2.20:screen=0x559390+0x0@0x14/2==1:down*0.10`, then `+1.00:start`.
+  - At `+0.30` that START was lost twice: the step's PrintWindow shot stalls xemu's UI thread ~0.5 s, the same
+    mechanism as mvploop10. Give the first key after any step ≥ 0.9 s.
+  - The old file is `tools/macros/race_start_timed.keys`.
+- **Verified:**
+  - Original: 3 of 3 replays of the final file that ran to the end reached MACRO DONE (r5 46.1 s, r7 50.1 s; the
+    scratch copy r2 38.2 s). r6's xemu was killed at 32 s on race LOADING by another run sharing xemu.pid (now
+    per port). Overshoot test r3 (three timed downs → 3): `up`, `up`, read 1 twice, MACRO DONE.
+  - Ours (mvp_33): 2 of 2 MACRO DONE (r4 37.9 s, r8 83.1 s under heavy load with seven START resends). Every
+    cursor step needed exactly one tap.
 
 ### Input macros (2026-10-08; in use since 2026-10-09)
 Goal: a human plays the menus once (main menu → Single Event → car pick → race start), and later runs replay it

@@ -683,6 +683,18 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   bp. Page 0x80015000 holds more HAL code than KeStall. Compare the audio with the fixed xemurun before chasing
   the audio code.
 
+## Round 34 (mvp_loop34, 2026-10-09): cursor-verified menu navigation in the race macro
+
+- The main-menu `down` of tools/macros/race_start.keys was timed, and under host load it was sometimes lost or
+  counted twice (MULTIPLAYER).
+- It is now a cursor step: xemurun halts the guest, reads the menu's own cursor, and taps until it reads the
+  target twice.
+  - The cursor is the word at main-menu screen +0x14: original 0x5593A4, ours `?g_screenMgr@@3VCScreenMgr@@A+0x14`
+    (0x454264 in mvp_33).
+  - Same layout in both builds: Func_78160 0x78160 reads it.
+- Verified on the original 3/3 (r2 r5 r7, plus an overshoot test r3 corrected with two `up`) and on ours 2/2 (r4 r8).
+- Form and evidence: emulator.md "Cursor steps". The timed file is kept as tools/macros/race_start_timed.keys.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -62,10 +62,17 @@ def kill_tree(pid):
     subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True)
 
 
-def pidfile_for(xiso):
-    """One pid file per patched image, so parallel runs on different --xiso images never touch each other."""
+def run_suffix(xiso, port):
+    """Scopes a run's pid file, HDD copy and toml: per --xiso image, and per GDB port on the default image
+    (2026-10-09: two rounds ran the original at once with the default --xiso; one run's cleanup killed the
+    other's xemu and the HDD copy was locked)."""
     stem = os.path.splitext(os.path.basename(xiso))[0]
-    return PIDFILE if stem == "b3_mvp" else os.path.join(OUTDIR, f"xemu_{stem}.pid")
+    return f"_p{port}" if stem == "b3_mvp" else "_" + stem
+
+
+def pidfile_for(xiso, port):
+    """One pid file per run scope (run_suffix), so parallel runs never touch each other's xemu."""
+    return os.path.join(OUTDIR, f"xemu{run_suffix(xiso, port)}.pid")
 
 
 def kill_leftover(pidfile=PIDFILE):
@@ -386,6 +393,11 @@ FOCUS = [False]                                 # --focus: bring xemu to the fro
 MIN_HOLD = 0.0                                  # shortest key hold sent (s); see parse_key
 RETRY_KEYS = {"start", "ret", "a"}                     # macro keys resent when the next anchor doesn't come (on_anchor)
 MACRO_RETRY_S, MACRO_LAST_RETRY_S, MACRO_RETRIES = 5.0, 15.0, 2
+# Cursor steps ('~SPEC==V:key', mvploop34): tap, wait CURSOR_SETTLE_S, re-read; the value must read V twice in a row
+# (CURSOR_SETTLE_S apart) before the step fires; at most CURSOR_TRIES taps, then MACRO STALLED.
+CURSOR_SETTLE_S, CURSOR_TRIES = 0.4, 12
+OPPOSITE_KEY = {"down": "up", "up": "down", "right": "left", "left": "right"}
+CURSOR_RE = re.compile(r"~(?:(\d+(?:\.\d+)?):)?(.+?)==((?:0x)?[0-9a-fA-F]+):(\w+)(?:\*([\d.]+))?$")
 
 
 def send_key(pid, key, up=False):
@@ -779,10 +791,10 @@ def main(argv=None):
         toml += "\n[input.bindings]\nport1 = 'keyboard'\n"
     # Only our own leftover (the pid file of this --xiso image) is killed; other xemu instances are left alone,
     # so two runs can share the machine with different --xiso, --port and --hdd (see emulator.md).
-    pidfile = pidfile_for(a.xiso)
+    pidfile = pidfile_for(a.xiso, a.port)
     kill_leftover(pidfile)
     istem = os.path.splitext(os.path.basename(a.xiso))[0]
-    sfx = "" if istem == "b3_mvp" else "_" + istem
+    sfx = run_suffix(a.xiso, a.port)
     if a.hdd:              # a fixed save state: a fresh copy per run, so saves made in the run never reach the pin
         import shutil
         if not os.path.exists(a.hdd):
@@ -889,7 +901,8 @@ def main(argv=None):
     nstops = skipped = nullcalls = 0
     mlog, chain, stalled, mdir = None, [], False, None
     M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None,
-         "retry_at": None, "retry_keys": [], "retries": 0, "retry_gap": 5.0}
+         "retry_at": None, "retry_keys": [], "retries": 0, "retry_gap": 5.0,
+         "cnext": None, "ctries": 0, "cok": False}     # cursor step: next read time, taps so far, read == V once
     bhits, thits = {}, {}
     silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
@@ -951,6 +964,20 @@ def main(argv=None):
                 raise SystemExit(f"anchor {spec}: not in the map")
             return ("bp", va)
 
+        def resolve_mem(spec):
+            """Cursor-step memory spec '[screen=]BASE[+0xOFF][@0xFIELD][/SIZE]' -> (va, size). BASE is 0xVA or a map
+            symbol; the original's g_screenMgr (0x559390) is translated to our map's, like screen anchors."""
+            m = re.match(r"(?:screen=)?(.+?)(?:@(0x[0-9a-fA-F]+))?(?:/([124]))?$", spec)
+            base, fld, size = m.group(1), int(m.group(2) or "0", 16), int(m.group(3) or "4")
+            if syms and base.lower().startswith(f"{ORIG_SCREENMGR:#x}"):
+                base = SCREENMGR_SYM + base[len(f"{ORIG_SCREENMGR:#x}"):]
+            if base.endswith("+0x0"):
+                base = base[:-4]
+            try:
+                return (dump_symbol(base) + fld) & 0xFFFFFFFF, size
+            except ValueError as e:
+                raise SystemExit(f"cursor step {spec}: {e}")
+
         def parse_key(k, base):
             kt, kn = k.split(":", 1)
             kn, _, hold = kn.partition("*")             # start*1.5: hold for 1.5 s (default 0.3)
@@ -977,6 +1004,16 @@ def main(argv=None):
             if k.startswith("@"):
                 cs, cn = split_n(k[1:])
                 chain.append({"spec": cs, "key": resolve(cs), "n": cn, "keys": []})
+            elif k.startswith("~"):                 # mvploop34: a cursor step (see CURSOR_RE, on_anchor)
+                m = CURSOR_RE.match(k)
+                if not m or m.group(4) not in OPPOSITE_KEY:
+                    raise SystemExit(f"bad cursor step {k!r}: want ~[T:]SPEC==VALUE:up|down|left|right[*HOLD]")
+                if not chain:
+                    raise SystemExit(f"cursor step {k!r} needs an @anchor step before it")
+                cva, csz = resolve_mem(m.group(2))
+                chain.append({"spec": k[1:].split(":", 1)[1] if m.group(1) else k[1:], "n": 1, "keys": [],
+                              "key": ("cursor", cva, csz, int(m.group(3), 0), m.group(4), float(m.group(5) or 0.1),
+                                      float(m.group(1)) if m.group(1) else None)})
             elif k.startswith("+"):
                 if chain:
                     chain[-1]["keys"].append(k[1:])
@@ -1070,6 +1107,12 @@ def main(argv=None):
                 # builds, 2026-10-09), and a resent START landing in the race would pause it: wait much longer.
                 M["retry_gap"] = MACRO_LAST_RETRY_S if M["cur"] == len(chain) - 1 else MACRO_RETRY_S
                 M["retry_at"] = now + last + M["retry_gap"] if confirm and M["cur"] < len(chain) else None
+                if M["cur"] < len(chain) and chain[M["cur"]]["key"][0] == "cursor":
+                    # mvploop34: the next step is a cursor step; it starts T s after this step fired (default:
+                    # 0.3 s after its last key) and needs no resend timer: it reads the menu itself.
+                    ct = chain[M["cur"]]["key"][6]
+                    M["cnext"], M["ctries"], M["cok"] = now + (ct if ct is not None else last + 0.3), 0, False
+                    M["retry_at"] = None
                 if M["cur"] == len(chain):
                     M["done"], M["deadline"] = True, None
                     report(f"MACRO DONE at {base:.1f} s ({len(chain)} steps)", shot=False)
@@ -1162,6 +1205,43 @@ def main(argv=None):
             if M["stop_at"] and time.time() > M["stop_at"] and not keyq:
                 report("macro complete: --macro-then-stop", shot=True)
                 break
+            if M["cnext"] and time.time() >= M["cnext"] and M["cur"] < len(chain):
+                # mvploop34: a cursor step '~SPEC==V:key'. Under host load a d-pad tap is sometimes lost and
+                # sometimes counted twice, so the menu's own cursor is read (guest halted for the read, as for
+                # --arm-at) and taps are sent until it holds V on two reads CURSOR_SETTLE_S apart.
+                cst = chain[M["cur"]]
+                _, cva, csz, ctgt, ckey, chold, _ = cst["key"]
+                r = halt()
+                if r is None:                   # a real event raced the interrupt: the guest is stopped at it and
+                    M["cnext"] = time.time() + 0.1      # the handler resumes it next; never halt() it twice
+                    continue
+                raw = g.mem(cva, csz)
+                g.resume(r["eip"], bps)
+                val = int.from_bytes(raw, "little") if raw and len(raw) == csz else None
+                now = time.time()
+                if val == ctgt:
+                    if M["cok"]:
+                        M["cnext"] = None
+                        report(f"macro step {M['cur'] + 1}: {cst['spec']}: read {val} twice", shot=False)
+                        on_anchor(cst["key"])
+                    else:
+                        M["cok"], M["cnext"] = True, now + CURSOR_SETTLE_S
+                    continue
+                M["cok"] = False
+                if M["ctries"] >= CURSOR_TRIES:
+                    report(f"MACRO STALLED at step {M['cur'] + 1} (cursor {cst['spec']}: still {val} after "
+                           f"{CURSOR_TRIES} taps)", shot=True)
+                    stalled = True
+                    break
+                M["ctries"] += 1
+                press = None if val is None else (ckey if val < ctgt else OPPOSITE_KEY[ckey])
+                if press:
+                    keyq.extend(parse_key(f"0:{press}*{chold}", now - t0))
+                    keyq.sort(key=lambda e: (e[0], e[2] is True))
+                report(f"macro step {M['cur'] + 1}: cursor {cva:#x}/{csz} = {val}, want {ctgt}: "
+                       f"{press or 'unreadable, read again'} (tap {M['ctries']}/{CURSOR_TRIES})", shot=False)
+                M["cnext"] = now + (chold if press else 0) + CURSOR_SETTLE_S
+                continue
             while keyq and time.time() - t0 >= keyq[0][0]:
                 kt, kn, up = keyq.pop(0)
                 send_key(proc.pid, kn, bool(up))
@@ -1192,6 +1272,8 @@ def main(argv=None):
                 wait = min(wait, M["stop_at"] - time.time())
             if M["retry_at"]:
                 wait = min(wait, M["retry_at"] - time.time())
+            if M["cnext"]:
+                wait = min(wait, M["cnext"] - time.time())
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
