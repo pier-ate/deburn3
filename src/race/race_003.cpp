@@ -281,20 +281,74 @@ void CPlayerFlow::Setup(int index)
     ChangeState(this, 0xBA38E6DC828A38A1ui64, 0);
 }
 
-#ifdef B3_MVP   // the harness driver has no stand-ins for the lock/clip loader/tuning callees
+// The flow's context object at +0x250 (placeholder interface; only slots 1 and 3 are called here).
+class CFlowContext
+{
+public:
+    virtual void v0();
+    virtual void Release();             // +0x04
+    virtual void v2();
+    virtual void Stop();                // +0x0C
+};
+
+// CStateMachine::FindState (0x1B4260) written out: CPlayerFlow_Stop has the table walk expanded.
+static inline CState *FlowFindState(CStateMachine *sm, CgsID id)
+{
+    for (const CStateEntry *e = sm->m_table; e->m_id != 0; e++) {
+        if (e->m_id == id)
+            return reinterpret_cast<CState *>(reinterpret_cast<char *>(sm) + e->m_offset);
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00167aa0
+// Stops the flow (CB3World::Release, per player): leaves every live sub-state, releases the sub-states and
+// the context, clears the flags and goes back to the default state (f=ESI).
+void CPlayerFlow_Stop(CPlayerFlow *f)
+{
+    for (int i = 0; i < kPlayerFlowNumStates; i++) {
+        unsigned __int64 bit = (unsigned __int64)1 << i;
+        if (f->m_flags & bit) {
+            if (f->m_c44)
+                f->m_states[i]->Leave(0);
+            f->m_flags &= ~bit;
+        }
+    }
+    CFlowContext *ctx = (CFlowContext *)f->m_context;
+    ctx->Stop();
+    for (int i = 0; i < kPlayerFlowNumStates; i++)
+        f->m_states[i]->v1();
+    ctx->Release();
+    f->m_c44 = false;
+    f->m_flags = 0;
+    // The game expands the state lookup here (0x167B54), unlike ChangeState's call to FindState 0x1B4260.
+    CState *next = FlowFindState(f, 0xBA38E6DC828A38A1ui64);
+    if (f->m_current != next) {
+        f->OnLeave(next, 0);
+        CState *prev = f->m_current;
+        f->m_current = next;
+        if (f->m_clock) {
+            f->m_enterTime = f->m_clock->m_time;
+            if (next)
+                next->m_enterTime = f->m_clock->m_time;
+        }
+        f->OnEnter(prev, 0);
+    }
+}
+
 #include "game/locks.h"
 #include "camera/cameratuning.h"
 #include "audio/musicstream.h"  // g_localOwnerId
+#include "core/vec4.h"
 #include <string.h>
 
 // The race camera data block (0x47A134 points at it; a CLock-managed buffer): the intro clip's camera
 // points, then the two .kfs clip buffers and the camera tuning block.
-struct CRaceCamPoint { float x, y, z, w; };
 struct CRaceCamData
 {
     int           m_count;            // +0x0 intro clip points
     char          pad04[0xC];
-    CRaceCamPoint m_points[0x32];     // +0x10
+    CVec4         m_points[0x32];     // +0x10
     int           m_introClip[400];   // +0x330 Data\Intro.kfs clip
     char          pad970[0x10];
     int           m_afterClip[2000];  // +0x980 Data\After.kfs clip (+4 count, +0x14 points stride 0x20)
@@ -313,40 +367,7 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
 extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
 
-// The flow's context object at +0x250 (placeholder interface; only slots 1 and 3 are called here).
-class CFlowContext
-{
-public:
-    virtual void v0();
-    virtual void Release();             // +0x04
-    virtual void v2();
-    virtual void Stop();                // +0x0C
-};
-
-// FUNCTION: 0x00167aa0 (NONMATCHING MVP draft from the disassembly; this=ESI; not tried for a match)
-// Stops the flow (CB3World::Release, per player): leaves every live sub-state, releases the sub-states and
-// the context, clears the flags and goes back to the default state.
-void CPlayerFlow_Stop(CPlayerFlow *f)
-{
-    for (int i = 0; i < kPlayerFlowNumStates; i++) {
-        unsigned __int64 bit = (unsigned __int64)1 << i;
-        if (f->m_flags & bit) {
-            if (f->m_c44)
-                f->m_states[i]->Leave(0);
-            f->m_flags &= ~bit;
-        }
-    }
-    CFlowContext *ctx = (CFlowContext *)f->m_context;
-    ctx->Stop();
-    for (int i = 0; i < kPlayerFlowNumStates; i++)
-        f->m_states[i]->v1();
-    ctx->Release();
-    f->m_c44 = false;
-    f->m_flags = 0;
-    ChangeState(f, 0xBA38E6DC828A38A1ui64, 0);
-}
-
-// FUNCTION: 0x00167220 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00167220
 // The race camera load step (polled by EntityMgr_LoadStep): takes the camera data block, then loads the
 // intro clip (Data\Intro.kfs) and the after clip (Data\After.kfs). Returns true when there is nothing to do.
 bool EntityMgr_LoadRaceFlow()
@@ -387,13 +408,20 @@ bool EntityMgr_LoadRaceFlow()
             return false;
         CRaceCamData *d = g_raceCamData;
         d->m_count = d->m_afterClip[1];
-        const float *src = (const float *)&d->m_afterClip[6];
-        for (int i = 0; i < d->m_count; i++, src += 8) {
-            CRaceCamPoint p;
-            p.x = src[-1];
-            p.y = src[0];
-            p.z = src[1];
-            d->m_points[i] = p;
+        int i = 0;
+        if (d->m_count > 0) {
+            CVec4 *dst = d->m_points;
+            const float *src = (const float *)&d->m_afterClip[6];   // the clip's points (y): +0x18, stride 0x20
+            do {
+                CVec4 p;
+                p.x = src[-1];
+                p.y = src[0];
+                p.z = src[1];
+                *dst = p;
+                i++;
+                src += 8;
+                dst++;
+            } while (i < d->m_count);
         }
         memset(d->m_afterClip, 0, sizeof(d->m_afterClip));
         g_raceAfterClip = true;
@@ -407,7 +435,6 @@ bool EntityMgr_LoadRaceFlow()
     }
     return true;
 }
-#endif // B3_MVP
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
@@ -459,9 +486,9 @@ void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
 // Held behind B3_MVP_R72 (off in the default MVP link): with it the flow enters the crash presentation state
 // and the HUD faults in CHudPlayer::Update's widget walk (a widget's m_next == 1, cr2=1; mvploop72 r6, the same
 // signature as round 71's CStrikeWidget/SetText fault). Lift once that widget-chain overwrite is fixed.
-#if defined(B3_MVP) && defined(B3_MVP_R72)
+// The harness (no B3_MVP) always builds it.
+#if !defined(B3_MVP) || defined(B3_MVP_R72)
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
-extern char g_flow47A130;               // 0x0047A130 (byte; tested by 0x168076)
 
 // The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
 // notifications move the flow into the crash / takedown / finish presentation states (CStateMachine::SetState
@@ -475,26 +502,27 @@ public:
 
 template <class T> static inline T &FlowAt(int base, int off) { return *(T *)((char *)base + off); }
 
-// FUNCTION: 0x00167f50 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Re-arms the flow's part state (CPlayerFlow+0x18): clears its counters and clocks and marks it live (+0x33).
+static inline void FlowPartArm(CPlayerFlowPart *part)
+{
+    int p = (int)part;
+    FlowAt<int>(p, 0x20) = 0;
+    FlowAt<int>(p, 0x2C) = 0;
+    FlowAt<char>(p, 0x30) = 0;
+    FlowAt<char>(p, 0x31) = 0;
+    FlowAt<float>(p, 0x18) = 0.0f;
+    FlowAt<float>(p, 0x1C) = 0.0f;
+    part->m_33 = true;
+}
+
+// FUNCTION: 0x00167f50
 void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
     CStateMachine *sm = (CStateMachine *)context;
     switch (msg) {
-    case STATEMSG_LEAVE:
-        FlowAt<int>(context, 0xC20) = 0;
-        FlowAt<int>(context, 0xC24) = 0;
-        flow->m_part.Reset();
-        g_flowRecords[flow->m_index].Clear();
-        return;
     case STATEMSG_ENTER:
-        FlowAt<int>(context, 0x38) = 0;
-        FlowAt<int>(context, 0x44) = 0;
-        FlowAt<char>(context, 0x48) = 0;
-        FlowAt<char>(context, 0x49) = 0;
-        FlowAt<float>(context, 0x30) = 0.0f;
-        FlowAt<float>(context, 0x34) = 0.0f;
-        FlowAt<char>(context, 0x4B) = 1;
+        FlowPartArm(&flow->m_part);
         g_flowRecords[flow->m_index].Begin((CFlowCar *)b);
         return;
     case STATEMSG_UPDATE:
@@ -503,20 +531,8 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
         return;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 6:
-            ((C_vt_003AA118 *)((char *)context + 0x500))->Start(0, 1);
-            return;
-        case 0xC:
-            if (g_flow47A130) {
-                flow->Func_167CE0(0xD);
-                flow->m_part.Reset();
-            }
-            return;
         case 0xE:
             sm->SetState(0xBA38E6DC828A38A1ui64, 0);
-            return;
-        case 0xF:
-            sm->SetState(0xBA38E6DCF8C737FFui64, b);
             return;
         case 0x11:
             sm->SetState(0xBA38E6DCA6D42A7Fui64, 0);
@@ -530,16 +546,33 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
         case 0x16:
             sm->SetState(0xBA38E63A96099FBFui64, b);
             return;
+        case 0xC:
+            if (g_raceAfterClip) {
+                flow->Func_167CE0(0xD);
+                flow->m_part.Reset();
+            }
+            return;
+        case 0xF:
+            sm->SetState(0xBA38E6DCF8C737FFui64, b);
+            return;
         case 0x19:
             ((CFlowPartState *)&flow->m_part)->Start(true);
             return;
+        case 6:
+            ((C_vt_003AA118 *)((char *)context + 0x500))->Start(0, 1);
+            return;
         }
+        return;
+    case STATEMSG_LEAVE:
+        FlowAt<int>(context, 0xC20) = 0;
+        FlowAt<int>(context, 0xC24) = 0;
+        flow->m_part.Reset();
+        g_flowRecords[flow->m_index].Clear();
         return;
     }
 }
 #endif
 
-#ifdef B3_MVP
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)
 
@@ -553,8 +586,10 @@ struct CFlowStateTickView { virtual void v0(); virtual void v1(); virtual void v
 struct CFlowContextView   { virtual void v0(); virtual void v1(); virtual void v2(); virtual void v3();
                             virtual void Tick(float dt); };                         // slot 4 (+0x10)
 struct CFlowMessageView   { virtual void OnMessage(int msg, int context, int a, int b); };   // slot 0
+// The record table g_flow47A134 points at (the race camera data block): the keys at +0x990.
+struct CFlowKeyTable { char pad[0x990]; CCamKey m_keys[1]; };
 
-// FUNCTION: 0x00167940 (NONMATCHING MVP draft from the disassembly; this=ESI, dt on the stack, ret 4; not tried for a match)
+// FUNCTION: 0x00167940
 // Per-frame update while the sub-states are live: ticks every sub-state whose bit is set in m_flags (states 0 and
 // 0xE get the global frame time), sends message 4 to the current state, ticks the context object, steps the
 // record table cursor (+0xC38) and advances the two clocks unless paused.
@@ -565,8 +600,10 @@ void CPlayerFlow::Tick(float dt)
         return;
     for (int i = 0; i < kPlayerFlowNumStates; i++) {
         if (m_flags & ((unsigned __int64)1 << i)) {
-            float t = (i == 0xE || i == 0) ? g_timeStep : dt;
-            ((CFlowStateTickView *)m_states[i])->Tick(m_context, t);
+            if (i == 0xE || i == 0)
+                ((CFlowStateTickView *)m_states[i])->Tick(m_context, g_timeStep);
+            else
+                ((CFlowStateTickView *)m_states[i])->Tick(m_context, dt);
         }
     }
     if (m_current)
@@ -575,16 +612,15 @@ void CPlayerFlow::Tick(float dt)
         *(float *)(p + 0x260) = 90.0f;
     ((CFlowContextView *)m_context)->Tick(dt);
     if (m_index == 0) {
-        int &key = *(int *)(p + 0xC38);
-        char *rec = g_flow47A134 + key * 0x20;
-        unsigned flags = *(unsigned *)(rec + 0x9A4);
-        if ((flags & 0x80000000) && m_c28 >= *(float *)(rec + 0x990)) {
+        unsigned flags = ((CFlowKeyTable *)g_flow47A134)->m_keys[*(int *)(p + 0xC38)].flags;
+        if ((flags & 0x80000000) == 0x80000000
+            && m_c28 >= ((CFlowKeyTable *)g_flow47A134)->m_keys[*(int *)(p + 0xC38)].time) {
             unsigned mode = flags >> 10 & 3;
             if (mode == 1)
                 g_flow47A105 = true;
             else if (mode == 2)
                 g_flow47A105 = false;
-            key++;
+            (*(int *)(p + 0xC38))++;
         }
     }
     if (g_paused) {
@@ -593,6 +629,7 @@ void CPlayerFlow::Tick(float dt)
     }
 }
 
+#ifdef B3_MVP
 // mvploop20: the race start of a player flow. It was a trap, so m_c44 stayed 0 (Tick 0x167940 returned at once:
 // no camera sub-state ever ran) and g_viewCamera.m_target (0x4D6268) kept the front end's car-show target: the
 // race view never followed the car.

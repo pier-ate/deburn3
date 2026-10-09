@@ -18,6 +18,114 @@ volatile int g_sink;
 
 bool FlowsPaused();
 int NoFlowActive();
+void CPlayerFlow_Stop(CPlayerFlow *f);
+// Tick 0x167940 globals (owned by other TUs).
+bool  g_paused;                         // 0x004A4B90
+float g_timeStep;                       // 0x004AE1FC
+int   g_audio4D53AC;                    // 0x004D53AC
+char *g_flow47A134;                     // 0x0047A134
+bool  g_flow47A105;                     // 0x0047A105
+float g_tickDt;
+void *volatile harness_escape_tick[] = { &g_flow47A105, &g_audio4D53AC };
+
+// EntityMgr_LoadRaceFlow 0x167220: globals and callees owned by other TUs.
+#include "game/locks.h"
+#include "camera/cameratuning.h"
+struct CRaceCamData;
+CRaceCamData *g_raceCamData;            // 0x0047A134
+CLock         g_raceCamLock;            // 0x003F9D14
+CKfsLoad      g_raceKfsLoad;            // 0x0047A0D0
+int           g_raceCamStep;            // 0x0047A12C
+bool          g_raceAfterClip;          // 0x0047A130
+bool          g_raceCam47A131;          // 0x0047A131
+bool          g_replayCamera;           // 0x0047A132
+int           g_localOwnerId;           // 0x003FA644
+void *volatile harness_escape_cam[] = { &g_raceCamLock, &g_raceKfsLoad };
+bool EntityMgr_LoadRaceFlow();
+
+// C_vt_003A9510::OnMessage 0x167F50: callees owned by other TUs.
+#include "camera/flowblend.h"
+class C_vt_003A9510 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);
+};
+C_vt_003A9510 g_raceStateDummy;
+CState *volatile g_raceStatePtr = &g_raceStateDummy;
+extern "C" char g_flowRecordsStorage[0x1050 * 2];
+char g_flowRecordsStorage[0x1050 * 2];
+#pragma comment(linker, "/alternatename:?g_flowRecords@@3PAUCFlowRecord@@A=_g_flowRecordsStorage")
+static int g_shiftB;
+// 0x166EB0 (race_002): this=ECX.
+void CPlayerFlowPart::Reset() { g_shiftB = 1 << (int)this; g_fp(); }
+// 0x1650D0: this=EDI.
+static int *volatile g_clearPtr;
+void CFlowRecord::Clear()
+{
+    int *q = g_clearPtr;
+    g_fp();
+    *q = *(int *)this;
+    g_fp();
+    q[1] = 1;
+    q[2] = *(int *)((char *)this + 8);
+    g_fp();
+    q[3] = 2;
+    *(int *)((char *)this + 4) = 0;
+}
+// 0x163F70: this=ECX, owner=EAX.
+static void __fastcall FSinkBegin(int a, int b) { g_sink = a + b; g_fp(); }
+void (__fastcall *volatile g_fsinkBegin)(int, int) = &FSinkBegin;
+bool CFlowRecord::Begin(CFlowCar *owner)
+{
+    FSinkBegin((int)this, *(int *)owner);
+    g_fp();
+    return g_sink != 0;
+}
+// 0x165940: this=EAX, dt on the stack (ret 4).
+void CFlowPartState::Update(float dt)
+{
+    CONV_STACK(dt);
+    g_sink = *(int *)this;
+    g_fp();
+    g_sink = (int)dt;
+}
+// 0x1654C0: this=EAX, b on the stack (ret 4).
+bool CFlowPartState::Start(bool b)
+{
+    CONV_STACK(b);
+    g_sink = *(int *)this;
+    g_fp();
+    return b;
+}
+// 0x15B690: this=EAX, mode=ECX, a=EDX.
+void C_vt_003AA118::Start(int mode, int a)
+{
+    *(int *)this = mode;
+    *((int *)this + 1) = a;
+    g_fp();
+}
+// 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
+int CLock::TryAcquire(int id)
+{
+    if (owner >= 0 && owner != id)
+        return 0;
+    if (busy != 0)
+        return 0;
+    busy = -1;
+    return value;
+}
+// 0x160B90 (p=EAX, caller-pop; large).
+void InitCamTuning(char *p) { *(int *)p = 0; *(int *)(p + 4) = 0; g_fp(); }
+// 0x161DE0: mode=EAX, ld and buf on the stack (ret 8).
+static void *volatile g_kfsBuf;
+int __stdcall KfsLoadStep(CKfsLoad *ld, void *buf, int mode)
+{
+    g_sink = mode;
+    CONV_STACK(ld); CONV_STACK(buf);
+    g_kfsBuf = buf;
+    g_fp();
+    return ld->m_state;
+}
 
 static volatile float g_fret;
 float g_raceFrameTime;
@@ -153,4 +261,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
     flow->Func_167CE0(idx);
     g_sink = FlowsPaused();
     g_sink = NoFlowActive();
+    // 0x1AAA40: mov esi, 0x4cfb20; call 0x167aa0 (per flow)
+    for (int i = 0; i < 2; i++)
+        CPlayerFlow_Stop(&g_playerFlows[i]);
+    // 0x1717A / 0x1718C: lea esi, [edi + 0x28980]; push dt; call 0x167940
+    g_playerFlows[0].Tick(g_raceFrameTime);
+    g_playerFlows[1].Tick(g_tickDt);
+    // EntityMgr_LoadStep 0x1AA..: if (!EntityMgr_LoadRaceFlow()) ...
+    if (!EntityMgr_LoadRaceFlow())
+        g_sink = 5;
+    g_raceStatePtr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
 }
