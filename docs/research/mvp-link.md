@@ -1537,6 +1537,30 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Rule.** Put alignment on the type, not on a /GL global's definition.
 - No drift (2421). Full report: build/reports/mvp_loop57.txt.
 
+## Round 59 (mvp_loop59, 2026-10-10): CONTINUE -> AUTOSAVE -> "Autosave successful"
+
+- **CFeLoader::Start case 0x18 confirmed** (round 55's fix): CONTINUE from RACE RESULTS reaches the AUTOSAVE screen with
+  no StreamReady fault (r5). B3_MVP_R55 lifted: the AUTOSAVE update 0x6FDA0 and the ReleaseSlot thunks 0x15E040 /
+  0x15EF00 are plain B3_MVP drafts now.
+- **"Autosaving" forever = a trapped flow-master state.** The save-master slot writer C_vt_003AADF4::OnMessage 0x22040
+  (g_saveFlowMaster+0x70, see Round 15's list) was a trap (census: ~1 hit per frame from the CONTINUE on). Drafted from
+  the disassembly in profiles.cpp: ENTER cancels device I/O and opens the slot file (CreateSave mode 2; with SetState arg
+  b set, step 4 re-creates it with mode 4 once the device is idle or reports error 9); UPDATE writes the block, closes,
+  steps g_saveJob.m_60 up to m_5C, then g_saveGame.Load(g_saveJob.m_slot), g_saveJob.m_00 = m_slot, Notify(0xC);
+  any device error is Notify(0xA). r6: "Autosave successful / CONTINUE" like the original (gallery mvploop59).
+  The write goes to the run's HDD copy only.
+- **Next: FlowStepA 0x64BD0** (stdcall, state on the stack, ret 4, 16-aligned frame; 20 steps). A on "Autosave
+  successful" enters C_vt_003AC15C (mode 0: g_fe_463C98 = 9) and calls it; in the original (o1) it runs three times:
+  BURNOUT POINTS (step 0xA: Func_76430(g_screenMgr+0x37E0, 0)), TAKEDOWN BREAKDOWN (0xC: mode 1), then done (m_2e) ->
+  RACE / SELECT CAR. Steps 0/1/0x13 play unlock movies, 2..7/9/0xB/0xD/0xF/0x11 test FindCarOfClass (classes 1, 9, 7,
+  3, 2, 6, 0xD, 4, 5, 0xB, 0xC) and show an unlocked car (0x71000), 8/0xE/0x10/0x12 start movies (0x782F0). Full case
+  map: build/reports/mvploop59.txt (NEXT). 0x782F0 and 0x71000 are not drafted; the original's no-unlock run never
+  calls them, but ours shows NEW CAR UNLOCKED on RACE RESULTS (request-flag differences, Round 55), so it may.
+- **Race finish in a busy tree.** r1-r4 drove into the lake at the same left bend near race+180 (RT-only line); even
+  round 55's whole object set did not finish (r4), so it is not this tree's code. With round 58's respawn placement
+  (Func_18C940) the lake wreck recovers and the race finished at race+148 (r5, r6).
+- No drift (2421). Full report: build/reports/mvploop59.txt. Check-ins: build/agent_mvploop59/checkins.txt
+
 ## Round 58 (mvp_loop58, 2026-10-10): the respawn placement was a trap
 
 - **The chain** (original o1 and our r2/r3 break logs):
@@ -1669,6 +1693,86 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Run r1 (mvp_62): no fault race+0..202. At race+110 a wall scrape drew spark streaks (round 60 had none), but
   this round's edits don't touch sparks; the concurrent rounds 59 and 61 changed src at the same time.
   progress.py on the 3 touched TUs: 2421 (unchanged). Report: build/reports/mvp_loop62.txt.
+
+## Round 63 (mvp_loop63, 2026-10-10): AI avoidance boxes and car-vs-traffic crashes
+
+- **AddBox 0x16E5E0** (ai_014.cpp, `#if defined(B3_MVP)`): the avoidance map's per-car box. It is called for
+  each near traffic car (AddTrafficCars 0x16EB60, kind 4) and each racecar (CheckTraffic 0x16EA40, kind 5/6). rel =
+  our velocity minus theirs, normalised (the racer's forward row when it is under 2^-32). dir/dist run from the
+  map origin (+0x20) to the car. A crashing racecar adds its box swept over `dtBetweenEndVehicle` (0x47A198).
+  Any other car is added where it is, with the time (dist / (closing x |rel|) - dt/2, at most 8 s) and reach (its
+  speed x t x closing) before we get there. Racecars add the aggression offsets (0x47A1BC..C8). Both cases go to
+  AIAddSweptBox 0x16D420. 0x16E910 is the function's own tail block, not a separate function. The tuning floats
+  are CAITuning fields (0x47A140 + 0x3C/0x50/0x54/0x58/0x7C..0x88).
+- **Func_112E70** (surfaces.cpp): a racer's car (slot a) against a traffic car (slot b, kind 3). It runs the
+  HandleCarContact hull test. A car that is not crashed is also tested in 2D: the segment along its length
+  against the traffic car's, with SegmentSegmentDistance 0x10FCE0. A hit slower than car+0x1534 x 75 mph
+  (0x3EBE44; 20 at 0x3EBE48 in the replay) is a bounce: a push-out at +0x130, a capped impulse and rules slot 21.
+  Otherwise it takes the crash path: 0x10DCA0 for a racer, 0x10E580 for another car, then 0x114910 (the traffic
+  car becomes a pool car) and 0x113960.
+- **The fault behind it:** in r1 the first traffic crash got #PF in C_vt_003B1188::Arm 0x125B30 (cr2=0x34). The
+  call chain was Func_112E70 -> Func_114910 -> Func_10E580 -> ResetSlot. The pool car's +0x204 matrix pointer was
+  null because **InitCrashRecord 0x120BA0 was still a trap**. A --watch on the original's pool car 0
+  (0x67EC94) found two writers: 0x109452 stores 0 at world load, and only 0x122830 (called from 0x120BA0) stores
+  the real pointer, which is the snapshot at +0x1360. Drafted 0x120BA0 (snapshot copy 0x120EC0, part matrices from
+  def +0xD00/+0xB80, bind 0x122830, world and previous matrices, audio record 0x134ED0, box 0x109BB0,
+  velocity along +Z).
+- **Pool car update 0x120F30** (C_vt_003B11EC slot 0, this=ECX, dt, ret 4). It was a `from=rdata` trap once
+  traffic crashes ran. Drafted as `Mvp_PoolCarUpdate_120F30` (traffic_001.cpp, __fastcall with an unused EDX):
+  the section/state bytes, the settled flag of the car and its tow partner, then the wreck step 0x123000. **Not
+  drafted:** the tow-link block (+0x2428 == 1, 0x121051-0x121383, ReleaseTowed 0x121400).
+- Runs (port 1247, race_start.keys, RT held):
+  - Original o2: InitCrashRecord ran twice per traffic crash (the hit car and its partner) at race+146 and
+    race+167, both for racer pool slot 0 (the player). No rival traffic crashes in 240 s.
+  - Ours r2: one traffic crash at race+150 (oncoming, 150 mph), with the crash camera and IMPACT TIME (gallery
+    2026-10-10_0646_mvploop63_...).
+  - Ours r3: three, at race+150/155/168. No fault to 260 s; the race goes on after each respawn. The struck
+    traffic car is not visible in the crash-camera shots, so whether it is knocked away like the original is not
+    confirmed.
+- Still traps: Func_113960 (crashed-pair response: separation and impulses, 86 hits in r3), Func_1084E0
+  (box-box test, 284), Func_1121F0 (plain car-vs-car, ~1150). A rival-vs-traffic comparison over time was not
+  done.
+- Rule: **a pool or crash copy needs its set-up function before its users.** Func_114910 (src) called a
+  trapped InitCrashRecord, and the converted car faulted on its first use. When a src function hands an object
+  to a trap that "sets it up", draft the set-up first. --watch the field in the original to find the setter.
+- progress.py on the 3 touched TUs: 2421 (unchanged). Report: build/reports/mvploop63.txt.
+
+## Round 64 (mvp_loop64, 2026-10-10): the car-damage hit step
+
+- **Original chain** (o1, breaks after the race start, 140 s): the per-hit damage step CPartDyn::Func_12E4D0
+  runs 1446 times (about 7/s while a wreck tumbles). It is called from SpawnDebrisPiece 0x12FA40+0x489. That is
+  called from EntityBankUpdate_110AF0 0x1110E2, the crashed-car branch (+0x210, +0x212 hit, +0x198 == 1). The
+  step calls Func_12BEB0 (442 hits), which accumulates the part loads (damage +0xF90). Parts then reach state 2,
+  and 0x126D40 (1488 hits) / 0x126520 (1596 hits) swing them. The player's first part step came 6 s after its
+  crash.
+- **Who writes the part load damage+0xF90:** 0x1253C0 (CarMgrCall's path), 0x126D40, 0x12A8B0 (via 0x12BEB0),
+  0x12BEB0 and 0x12C860. 0x12BEB0 and 0x12C860 are reached only from 0x12E4D0. CarMgrCall 0x115130 (0xE6A,
+  still a trap) calls 0x1253C0 and SpawnDebrisBurst 0x127180.
+- **Drafted** in src/physics/physics_002.cpp under B3_MVP (the test gate B3_MVP_R64 has been removed):
+  - CPartDyn::Func_12E4D0. This is the hit step: NearestParts, the 4/5 -> part 3 and 1/2 -> part 0 hinge chain,
+    EdgeDots radii, the circle-intersection re-aim of partInput[s].row[2] about X, the PosePart calls,
+    0x12E3A0/0x12CEF0, 0x12BEB0, then the skin and hull refit, 0x12C5F0, 0x12C860 and 0x12EBA0.
+  - Func_129640, the matrix turn about a pivot on row 2. Its trap returned 0, so r1 faulted with #PF in
+    Func_12A8B0+0x219 when it copied rows from that return.
+  - Left as traps: 0x12D640 (the 0xD40 hinge solve), 0x12EBA0 (the 0xC75 leaf wear-level maths) and 0x12B390.
+- **Result:**
+  - r2 (230 s) and r3 (160 s) ran with no fault.
+  - The new step runs, but **only once per crash in ours**: 5 SpawnDebrisPiece calls in 125 s, all from
+    EntityBankUpdate_110AF0+0x645. The original makes about 7 calls a second per wreck.
+  - Parts still never reach state 2: no 0x126D40/0x126520 hit. No deformation is visible.
+  - The crashed-car branch needs +0x212 && +0x198 == 1 && +0x194 > 0 every contact frame. In ours that holds
+    only at the first impact. Next: compare +0x212/+0x194/+0x198 per frame on a tumbling wreck in both builds (the
+    0x109EA0 draft and the 0x123000 settle path).
+- **Reason line ("Into The Wall + ..."):**
+  - In o1, HudDrawPopupBar 0x4E450 starts 0.1 s after the player's crash and PromptDrawB 0x5B670 2 s after. Both
+    are draw callbacks from 0x1C6640 (Draw2DPool).
+  - FxBeginResult 0x17ABB0 (called from SetRaceResult) is the crash-camera effect start, not the text. It needs
+    the Func_17A8B0 trap.
+  - HudDrawPopupBar needs two callees that are neither in src nor in a blob, 0x4ED40 and 0x4E960. Not drafted.
+- **Rule:** a trap whose function returns a pointer or a struct (through a hidden return slot) returns 0. The
+  first caller that copies from the result faults. Before linking a new path, list the trap callees that return
+  a value, such as Func_129640's CMatrix: those need drafts, while void traps can stay.
+- progress.py physics_002: 2421 (unchanged). Report: build/reports/mvploop64.txt.
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 

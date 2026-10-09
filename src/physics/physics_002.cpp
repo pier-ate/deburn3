@@ -2650,3 +2650,164 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
     ((CPartEffects *)this)->Func_12FEE0((CCarDef *)def_, (CCarDamage *)damage_);
     return true;
 }
+
+#if defined(B3_MVP)
+// mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
+#include "traffic/c_vt_003b1188.h"
+#include "assets/skin.h"
+struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190, this=EAX)
+void Func_12D640(SCarPartFx *fx);               // 0x12D640 (fx=EBX, 0xD40 bytes; not drafted: the hinge solve)
+void __stdcall Func_12EBA0(SCarPartFx *fx);      // 0x12EBA0 (fx on the stack, ret 4; not drafted: the wear level)
+void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not drafted)
+extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
+
+static inline CVec4 MvpPartPos(SCarDamage *dmg, int k) { return dmg->partInput[k].row[3]; }
+
+// FUNCTION: 0x00129640 Func_129640 (NONMATCHING MVP draft from the disassembly; m=EAX, angle=XMM0, slot/axis/k on
+// the stack, ret 0xC)
+// m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
+// k along the result's row 2 (a turn about the point k ahead on row 2). The last argument is a float in the game
+// (the src callers pass 0). Was a trap: its 0 return faulted Func_12A8B0 (r1 #PF at the row copy).
+CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, int flag)
+{
+    float k = *(float *)&flag;
+    CMatrix rot = CMatrix::Rotation(*axis, angle);
+    CMatrix tmp;
+    tmp.row[0] = m->row[0];
+    tmp.row[1] = m->row[1];
+    tmp.row[2] = m->row[2];
+    tmp.row[3].x = 0.0f; tmp.row[3].y = 0.0f; tmp.row[3].z = 0.0f; tmp.row[3].w = 0.0f;
+    CMatrix out = tmp * rot;
+    out.row[3].x = (m->row[3].x + m->row[2].x * k) - out.row[2].x * k;
+    out.row[3].y = (m->row[3].y + m->row[2].y * k) - out.row[2].y * k;
+    out.row[3].z = (m->row[3].z + m->row[2].z * k) - out.row[2].z * k;
+    out.row[3].w = (m->row[3].w + m->row[2].w * k) - out.row[2].w * k;
+    return out;
+}
+
+// FUNCTION: 0x0012e4d0 CPartDyn::Func_12E4D0 (NONMATCHING MVP draft from the disassembly; this=EAX)
+// One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
+// (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
+// nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
+// part 0 with 6/7; the edge distances of the hit anchor give two radii, the hinge solve 0x12D640 runs, and (+0x46)
+// the hinged part's row 2 is re-aimed at the circle intersection, rotated about X by the angle to (0,0,-1)
+// (part 3 also lifts its links). Then the pair projections 0x12E3A0, the chain end 0x12CEF0, the four poses
+// (PosePart), 0x12B390 and the part-load accumulation 0x12BEB0 (damage +0xF90, the part state 2 test of
+// 0x123000). Skinned models re-skin their point set and refit the hull; always the flag latch 0x12C5F0, the
+// part marks 0x12C860 and the wear level 0x12EBA0.
+void CPartDyn::Func_12E4D0()
+{
+    SCarPartFx *fx = (SCarPartFx *)this;
+    if (0.0002f > fx->m_17c)
+        return;
+    if (!*(int *)((char *)fx->model + 0xAC0)) {
+        Func_12C530(fx->m_17c);
+        return;
+    }
+    if (fx->m_17c > 0.0f) {
+        if (Func_12E450()) {
+            ((CPartFx *)fx)->Func_1298B0(0.0f - fx->m_150[1] * fx->m_17c);
+            Func_12B390(fx);
+        } else {
+            SCarDamage *dmg = fx->damage;
+            SCarPartModel *model = fx->model;
+            *((char *)dmg + 0x101B) = 1;
+            ((CPartFx *)fx)->NearestParts(&fx->m_140, (char *)&fx->pairA, (char *)&fx->pairB, &fx->m_178);
+            int ka = g_partSlotTable[fx->pairA];
+            int kb = g_partSlotTable[fx->pairB];
+            int s, sa, sb;
+            bool wide = false;
+            float r1 = 0.0f, r2 = 0.0f;
+            if (ka == 4 || ka == 5) {
+                s = 3; sa = 7; sb = 6; wide = true;
+            } else if (ka == 1 || ka == 2) {
+                s = 0; sa = 6; sb = 7; wide = false;
+            } else {
+                s = 8; sa = 8; sb = 8;
+            }
+            if (s != 8) {
+                CVec4 p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
+                const CVec4 *c = &model->anchors[s].b;
+                float o1, n1, o2, n2;
+                EdgeDots(&model->anchors[ka].b, &p, c, &o1, &n1);
+                EdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, c, &o2, &n2);
+                r1 = (o2 + o1) * 0.5f;
+                r2 = (n2 + n1) * 0.5f;
+            }
+            Func_12D640(fx);
+            if (fx->m_046 && s != 8) {
+                CVec4 qa = MvpPartPos(dmg, ka), qb = MvpPartPos(dmg, g_partPairTable[ka]), qs = MvpPartPos(dmg, s);
+                CVec4 mid, d;
+                mid.x = (qa.x + qb.x) * 0.5f; mid.y = (qa.y + qb.y) * 0.5f;
+                mid.z = (qa.z + qb.z) * 0.5f; mid.w = (qa.w + qb.w) * 0.5f;
+                d.x = 0.0f; d.y = qs.y - mid.y; d.z = qs.z - mid.z; d.w = qs.w - mid.w;
+                float len = d.NormaliseLength();
+                CVec4 down;
+                down.x = 0.0f; down.y = 0.0f; down.z = -1.0f; down.w = 0.0f;
+                if (s == 0)
+                    d = -d;
+                CVec4 axis;
+                axis.x = 1.0f; axis.y = 0.0f; axis.z = 0.0f; axis.w = 0.0f;
+                float ang = AngleBetween(&d, &down);
+                if (s == 0)
+                    ang = 0.0f - ang;
+                if (len > 0.0f) {
+                    float x = ((r1 * r1 - r2 * r2) / len + len) * 0.5f;
+                    float h2 = r1 * r1 - x * x;
+                    if (!(0.0f > h2)) {
+                        float h = Sqrt(h2);
+                        CVec4 t;
+                        t.x = mid.x + d.x * x;
+                        t.y = mid.y + d.y * x + (0.0f - d.z) * h;
+                        t.z = mid.z + d.z * x + d.y * h;
+                        t.w = mid.w + d.w * x;
+                        CVec4 v;
+                        v.x = t.x - qs.x; v.y = t.y - qs.y; v.z = t.z - qs.z; v.w = t.w - qs.w;
+                        CMatrix rot = CMatrix::Rotation(axis, ang);
+                        CVec4 r = TransformDirection(rot, v);
+                        r.Normalise();
+                        dmg->partInput[s].row[2] = r;
+                        if (s == 3) {
+                            dmg->partInput[sa].row[2] = r;
+                            float f = dmg->partInput[sa].row[3].z - dmg->partInput[3].row[3].z;
+                            if (f > 0.0f) {
+                                dmg->partInput[sa].row[3].y = r.y * f + model->anchors[sa].b.y;
+                                dmg->partInput[sb].row[3].y = r.y * f + model->anchors[sb].b.y;
+                            }
+                        }
+                    }
+                }
+            }
+            if (s != 8) {
+                PosePart((CPartFx *)fx, s);
+                PosePart((CPartFx *)fx, sa);
+                PosePart((CPartFx *)fx, sb);
+            }
+            if (ka == 4 || ka == 5 || ka == 1 || ka == 2) {
+                ((CPartFx *)fx)->Func_12E3A0(ka);
+                ((CPartFx *)fx)->Func_12E3A0(g_partPairTable[ka]);
+            }
+            if (s != 8)
+                ((CPartFxEnd *)fx)->Func_12CEF0(wide);
+            PosePart((CPartFx *)fx, ka);
+            PosePart((CPartFx *)fx, kb);
+            PosePart((CPartFx *)fx, g_partPairTable[ka]);
+            PosePart((CPartFx *)fx, g_partPairTable[kb]);
+            Func_12B390(fx);
+            Func_12BEB0(fx->m_17c, fx->m_180);
+        }
+        SCarPartModel *m = fx->def->model;
+        if ((*(unsigned int *)((char *)m + 0x1074) >> 1) & 1) {
+            fx->m_045 = 1;
+            ((CSkinData *)((char *)m + 0x1060))->Skin(g_partSkinPoints, fx->damage->partResult);
+            char *owner = (char *)fx->m_01c + 0x220;
+            CopyTrailState((CTrailState *)owner, (const CTrailState *)((char *)fx->def->model + 0x1060));
+            ((CVehicleTables *)((char *)fx->m_01c + 0x220))->Init();
+            PartMeshRefit((SPartRefitHull *)((char *)fx->m_01c + 0x220), (CPartBoxProbe *)fx, g_partSkinPoints);
+        }
+    }
+    Func_12C5F0();
+    Func_12C860();
+    Func_12EBA0(fx);
+}
+#endif // B3_MVP
