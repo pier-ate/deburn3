@@ -320,3 +320,109 @@ void C_vt_003AADF0::OnMessage(int msg, int context, int a, int b)
     m_step = 5;
 }
 #endif // B3_MVP
+
+#ifdef B3_MVP   // MVP draft: no harness case yet (mvploop59)
+// Save-flow-master state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
+// autosave's worker; m_18 = SetState's arg, m_step at +0x1C). Placeholder class.
+class C_vt_003AADF4 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
+
+    int m_18;                           // +0x18 SetState's arg: nonzero = the file is already open
+    int m_step;                         // +0x1C 1 = write, 2 = close, 3 = next block / done, 4 = reopen, 5 = failed, 6 = done
+};
+
+// FUNCTION: 0x00022040 (NONMATCHING MVP draft from the disassembly (mvploop59))
+// ENTER cancels any device I/O and opens the current slot's file (CreateSave mode 2) unless the
+// SetState arg says it is open (then step 4 re-creates it with mode 4 once the device is idle or
+// reports error 9). UPDATE writes the block, closes the file, steps m_60 to m_5C, then reloads the
+// written slot into g_saveGame and notifies 0xC; any device error notifies 0xA (failed).
+void C_vt_003AADF4::OnMessage(int msg, int context, int a, int b)
+{
+    int result;
+    SSaveBlock *blk;
+    if (msg == STATEMSG_ENTER) {
+        if (g_saveDevice.m_state != SAVESTATE_IDLE && g_saveDevice.m_state != SAVESTATE_ERROR)
+            g_saveDevice.Poll(1, 0);
+        m_18 = b;
+        g_saveDevice.m_current->m_error = 0;
+        g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (m_18) {
+            CopySlotName((const char **)g_saveJob.m_60);
+            m_step = 4;
+            return;
+        }
+        if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 2)) {
+            if (g_saveFlow.m_current)
+                g_saveFlow.m_current->OnMessage(STATEMSG_NOTIFY, g_saveFlow.m_context, 0xA, 0);
+            m_step = 5;
+            return;
+        }
+        m_step = 1;
+        return;
+    }
+    if (msg != STATEMSG_UPDATE)
+        return;
+    switch (m_step) {
+    case 4:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result == 0xA)
+            return;
+        if (result == SAVESTATE_ERROR) {
+            if (g_saveDevice.m_error != 9)
+                break;
+        } else if (result != SAVESTATE_IDLE)
+            return;
+        if (!g_saveDevice.CreateSave(CopySlotName((const char **)g_saveJob.m_60), 4))
+            break;
+        m_step = 1;
+        return;
+    case 1:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result == 4)
+            return;
+        if (result == SAVESTATE_ERROR)
+            break;
+        if (result != SAVESTATE_IDLE)
+            return;
+        blk = (SSaveBlock *)g_saveJob.m_60;
+        if (!g_saveDevice.Write(blk->data, blk->size, 0))
+            break;
+        m_step = 2;
+        return;
+    case 2:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result == 8)
+            return;
+        if (result == SAVESTATE_ERROR)
+            break;
+        if (result != SAVESTATE_IDLE)
+            return;
+        if (!g_saveDevice.Close())
+            break;
+        m_step = 3;
+        return;
+    case 3:
+        result = g_saveDevice.Poll(0, (DWORD *)&msg);
+        if (result == 5)
+            return;
+        if (result == SAVESTATE_ERROR)
+            break;
+        if (result != SAVESTATE_IDLE)
+            return;
+        g_saveJob.m_60 = (SSaveBlock *)g_saveJob.m_60 + 1;
+        if ((SSaveBlock *)g_saveJob.m_60 < (SSaveBlock *)g_saveJob.m_5C)
+            return;
+        g_saveGame.Load(g_saveJob.m_slot);
+        g_saveJob.m_00 = g_saveJob.m_slot;
+        g_saveFlow.Notify(0xC, 0);
+        m_step = 6;
+        return;
+    default:
+        return;
+    }
+    g_saveFlow.Notify(0xA, 0);
+    m_step = 5;
+}
+#endif // B3_MVP (mvploop59)

@@ -241,7 +241,7 @@ void C_vt_003ABE4C::Func_70400(int key)
     }
 }
 
-#ifdef B3_MVP_R55
+#ifdef B3_MVP
 // ---- mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
 #include "frontend/fescreen.h"          // BeginScreenExit
 #include "game/input.h"                 // g_timeStep

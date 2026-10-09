@@ -1530,7 +1530,7 @@ CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
 }
 #endif
 
-#ifdef B3_MVP_R55
+#ifdef B3_MVP
 // ---- mvp_loop55: the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
 // FUNCTION: 0x0015e040 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
 // Releases the shot's replay camera slot (the 64-bit id at +0x20).
