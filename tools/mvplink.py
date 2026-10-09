@@ -175,6 +175,27 @@ class Blobs:
                 return r
         return None
 
+    def vs_microcode_sites(self):
+        """Dwords of NV2A vertex-shader programs in .rdata/.data (the CreateVertexShader input: header
+        0x2078 | count << 16, then `count` 16-byte instructions whose first dword is 0). Microcode words often
+        fall inside the image (relocs.py: 0x3EA370 = 0x002C8000, `mov oPos.z, c100.x` of the water mask VS
+        0x3EA338, a .CRT$XCU address, so the slot was zeroed and the mask drew at z = 0 over all scenery;
+        0x3E7F88 = 0x0054EA00 promoted as a .data pointer). Instructions are never pointers: keep them raw."""
+        out = set()
+        for s in self.x.sections:
+            if s["name"] not in (".rdata", ".data"):
+                continue
+            blob = self.x.read_va(s["va"], s["rsize"])
+            for off in range(0, len(blob) - 4, 4):
+                w = struct.unpack_from("<I", blob, off)[0]
+                cnt = w >> 16
+                if w & 0xFFFF != 0x2078 or not 3 <= cnt <= 136 or off + 4 + cnt * 16 > len(blob):
+                    continue
+                ins = [struct.unpack_from("<4I", blob, off + 4 + i * 16) for i in range(cnt)]
+                if all(i[0] == 0 and any(i[1:]) for i in ins):
+                    out.update(range(s["va"] + off, s["va"] + off + 4 + cnt * 16, 4))
+        return out
+
     def section_of(self, va):
         return next((s["name"] for s in self.x.sections if s["va"] <= va < s["va"] + s["vsize"]), None)
 
@@ -258,12 +279,16 @@ class Blobs:
         self.externals, self.ext_from = {}, {}
         self.stats = dict(dropped_init=0, kept_low=0, baked_header=0, kept_lib_section=0, lib_data=0)
         bitops = self.bitop_imm_sites()
+        vsops = self.vs_microcode_sites()
         for site, typ, tgt, kind, conf in self.relocs:
             rs = self.region_of(site)
             if rs is None:
                 continue
             if site in bitops:
                 self.stats["kept_bitop_imm"] = self.stats.get("kept_bitop_imm", 0) + 1
+                continue
+            if site in vsops:
+                self.stats["kept_vs_microcode"] = self.stats.get("kept_vs_microcode", 0) + 1
                 continue
             if rs["sec"] != ".text" and tgt not in self.funcs and self.stringish(site):
                 self.stats["kept_string"] = self.stats.get("kept_string", 0) + 1

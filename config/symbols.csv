@@ -5195,3 +5195,6 @@ address,name,kind,convention,confidence,source,notes
 0x003EA068,g_psBloomBright,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 4 taps minus c1 threshold summed; gm+0x498"
 0x003EA158,g_psBloomBlurV,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 4 taps weighted c2..c5; gm+0x49C"
 0x003EA248,g_psBloomBlurH,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 3 taps weighted c2..c4; gm+0x4A0"
+0x003E7D58,g_vs3E7D58,data,,medium,mvp_loop36,vertex shader microcode (32 instr) created into gm+0x3D0
+0x003E7F60,g_vs3E7F60,data,,medium,mvp_loop36,vertex shader microcode (50 instr) created into gm+0x3D4
+0x003E99B8,g_vs3E99B8,data,,medium,mvp_loop36,vertex shader microcode (9 instr) created into gm+0x444

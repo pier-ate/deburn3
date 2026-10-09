@@ -729,6 +729,35 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Still different from the original.** The sky shows streaky cirrus where the original has cumulus. Street props
   (lamp posts, parking signs, banners) and the big near trees at the gantry are missing.
 
+## Round 36 (mvp_loop36, 2026-10-09): the water band was a relocated shader instruction (fixed)
+
+- **Cause: mvplink rewrote words of vertex-shader microcode as if they were pointers.** relocs.py rates every
+  .data dword whose value falls inside the image as a DIR32 candidate. NV2A microcode words often do.
+  - 0x3EA370 is instruction 3 of the water mask VS `0x3EA338`: `mov oPos.z, c100.x`, word 0x002C8000. That value
+    lies in the .CRT$XCU range, so mvplink zeroed the slot (`dropped_init`). The instruction became a NOP, the mask
+    drew at z = 0, and with LESSEQUAL it passed over every scenery pixel inside the water polygon.
+  - Also corrupted: 0x3E7F00/0x3E7F10 (VS 0x3E7D58, gm+0x3D0) and 0x3E81C8/0x3E81D8 (VS 0x3E7F60, gm+0x3D4), both
+    0x00400000 rated high. The `promoted_low` rule relocated 0x3E7F88/98/A8 (0x0054EA00..) and 0x3E9A30
+    (0x006C1400, VS 0x3E99B8, gm+0x444).
+- **Fix: `tools/mvplink.py` `Blobs.vs_microcode_sites`.** It finds every program in .rdata/.data: a header
+  `0x2078 | count << 16`, then `count` 16-byte instructions with a zero first dword. All 145 relocation sites inside
+  these programs keep their raw bytes (stat `kept_vs_microcode`). All 28 programs now equal the original's bytes.
+  The harness is untouched (2421).
+- **How it was found.** Each of these was equal in both builds at the mask, so none is the cause:
+  - the D3D device (D3D__Device, the viewport z scale 16777215);
+  - the per-frame order of SetRenderTarget, Clear and SetViewport;
+  - the surface Data/Format of the depth buffer, the frame target, the reflection texture and the probe.
+  - Forcing ZWRITE in SetType changed nothing (r1).
+  - Comparing the shader data byte for byte (build/agent_mvploop36/cmpva.py) then found the zeroed word.
+- r5: the lake shows behind the hill and the water tower and is hidden by the terrain. The fence rails and the
+  grass are intact (gallery: mvploop36).
+- Rules:
+  - In the MVP link, a render bug that survives every state comparison may be in the data, not the code. Compare
+    the blob's .data with the original's for the resource involved (shaders, tables).
+  - Vertex-shader microcode is never a pointer.
+  - To find the device in a D3D snapshot diff, align on `D3D__Device`. The original's globals are laid out
+    differently (its D3D__RenderState sits 0xA0 further from the device than ours).
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
