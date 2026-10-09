@@ -1139,55 +1139,70 @@ void EntityMgr_ComputeBounds(CEntityMgr *mgr)
         centre[c] = (mn[c] + mx[c]) / 2.0f;
 }
 
-// ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
-extern char g_racerInfo4CFAD0[];                                // 0x004CFAD0 (stride 0x24; the racer names are at +4)
+#endif  // B3_MVP (reopened after EntityMgr_StartRace)
 
-// FUNCTION: 0x001aacb0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
+extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (stride 0x24; the racer names are at +4)
+extern int   g_numNetPlayers5729A8;                             // 0x005729A8 (g_netSession+0x28)
+extern char *g_netPlayers572988[];                              // 0x00572988 (g_netSession+0x8)
+
+struct SRaceEntityList                 // CEntityMgr +0x12B79C
+{
+    int   count;                        // +0x12B79C
+    int   m_7a0;
+    int   m_7a4;                        // +0x12B7A4
+    char *list[6];                      // +0x12B7A8 the live entities (player cars, opponents, network cars)
+    int   numA;                         // +0x12B7C0 player cars used
+    int   numB;                         // +0x12B7C4 opponents used
+    int   numNet;                       // +0x12B7C8 network cars used
+};
+
+// FUNCTION: 0x001aacb0
 // Fills the live entity list: numA player cars (+0x12B7D0, stride 0x27E0) then numB opponents (+0x130790,
 // stride 0x2470); in a network race one entry per session player (local car or a network car at +0x13BDC0).
 void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, int numA)
 {
     char *m = (char *)mgr;
-    int &nA = Field<int>(m, 0x12B7C0);
-    int &nB = Field<int>(m, 0x12B7C4);
-    int &nNet = Field<int>(m, 0x12B7C8);
-    int &count = Field<int>(m, 0x12B79C);
-    char **list = &Field<char *>(m, 0x12B7A8);
-    nA = 0;
-    nB = 0;
-    nNet = 0;
-    count = 0;
-    Field<int>(m, 0x12B7A4) = 0;
-    if (numOpponents < 1) {
-        while (count < numB + numA) {
-            if (nA < numA) {
-                list[count] = m + 0x12B7D0 + nA * 0x27E0;
-                Field<char *>(list[count], 0x2470) = g_racerInfo4CFAD0 + nA * 0x24;
-                nA++;
-            } else if (nB < numB) {
-                list[count] = m + 0x130790 + nB * 0x2470;
-                nB++;
-            }
-            list[count][0x19BC] = (char)count;
-            count++;
-        }
-    } else {
-        count = g_numNetPlayers5729A8;
-        for (int i = 0; i < count; i++) {
-            if (!g_netPlayers572988[i]) {
-                list[i] = m + 0x12B7D0;
-                Field<char *>(m, 0x12DC40) = g_racerInfo4CFAD0;
+    SRaceEntityList &e = Field<SRaceEntityList>(m, 0x12B79C);
+    e.numA = 0;
+    e.numB = 0;
+    e.numNet = 0;
+    e.count = 0;
+    e.m_7a4 = 0;
+    if (numOpponents > 0) {
+        e.count = g_numNetPlayers5729A8;
+        for (int i = 0; i < e.count; i++) {
+            if (g_netPlayers572988[i]) {
+                e.list[i] = m + 0x13BDC0 + e.numNet * 0x1AB0;
+                e.numNet++;
             } else {
-                list[i] = m + 0x13BDC0 + nNet * 0x1AB0;
-                nNet++;
+                char *local = m + 0x12B7D0;
+                e.list[i] = local;
+                Field<char *>(local, 0x2470) = g_racerInfo4CFAD0;
             }
-            list[i][0x19BC] = (char)i;
+            e.list[i][0x19BC] = (char)i;
         }
-        nA = numA;
+        e.numA = numA;
+    } else {
+        while (e.count < numB + numA) {
+            if (e.numA < numA) {
+                e.list[e.count] = m + 0x12B7D0 + e.numA * 0x27E0;
+                Field<char *>(e.list[e.count], 0x2470) = g_racerInfo4CFAD0 + e.numA * 0x24;
+                e.numA++;
+            } else if (e.numB < numB) {
+                e.list[e.count] = m + 0x130790 + e.numB * 0x2470;
+                e.numB++;
+            }
+            int slot = e.count;
+            e.list[slot][0x19BC] = (char)slot;
+            e.count++;
+        }
     }
-    for (int i = count; i < 6; i++)
-        list[i] = 0;
+    for (int i = e.count; i < 6; i++)
+        e.list[i] = 0;
 }
+
+#ifdef B3_MVP
 
 // ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CRaceObj::UpdateCurrent) ----
 #include "world/texanim.h"

@@ -2081,8 +2081,7 @@ void CAmbientSlot::InitTuning()
     g_ambTuningRegistered = true;
 }
 
-#ifdef B3_MVP
-// ---- MVP draft (round 13): the vehicle sound bank load step, polled by both Play overrides. ----
+// ---- The vehicle sound bank load step, polled by both Play overrides. ----
 #include <stdio.h>
 extern char  *g_racerModels73A1A8[];    // 0x0073A1A8 per racer slot: the car model view (+0x50 the loaded model data)
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
@@ -2090,7 +2089,7 @@ extern float g_vehSndLevel3EC31C;       // 0x003EC31C (0.5)
 extern float g_vehSndRateMin3EC320;     // 0x003EC320 (10.0)
 extern float g_vehSndRateMax3EC324;     // 0x003EC324 (40.0)
 
-// FUNCTION: 0x00148ee0 (NONMATCHING MVP draft from the disassembly; this=ECX, ret 0x10; not tried for a match)
+// FUNCTION: 0x00148ee0
 // State +0x38: 0 picks the model's sound entry (+0x16E0, or +0x16DC for the alternate set +0x5E), 2 opens
 // "<model path>wd" through the bank list (retried until it loads), 4/5 loaded: resets the playback state and
 // draws two random rates. Returns true once loaded.
@@ -2100,14 +2099,15 @@ bool CVehicleSoundSet::Load(char kind, CgsID id, int c)
     char base[256];
     char name[256];
     switch (*(int *)(s + 0x38)) {
-    case 0: {
-        char *model = *(char **)(g_racerModels73A1A8[c] + 0x50);
-        *(int *)(s + 0x34) = *(int *)(model + (s[0x5E] ? 0x16DC : 0x16E0));
+    case 0:
+        if (*(bool *)(s + 0x5E))
+            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModels73A1A8[c] + 0x50) + 0x16DC);
+        else
+            *(int *)(s + 0x34) = *(int *)(*(char **)(g_racerModels73A1A8[c] + 0x50) + 0x16E0);
         *(int *)(s + 0x38) = 2;
-    }
     // fall through
     case 2:
-        GetVehicleModelPath(id, s[0x5E] != 0, base);
+        GetVehicleModelPath(id, *(bool *)(s + 0x5E), base);
         sprintf(name, "%swd", base);
         m_bank = (CBankHandle *)g_soundMgr.m_banks.Load(name, 0, 0x800);
         if (!m_bank)
@@ -2118,24 +2118,21 @@ bool CVehicleSoundSet::Load(char kind, CgsID id, int c)
         *(int *)(s + 0x38) = 4;
     // fall through
     case 4:
-    case 5: {
-        *(int *)(s + 0x44) = 0;
-        *(int *)(s + 0x48) = 0;
-        *(int *)(s + 0x4C) = 0;
-        *(int *)(s + 0x40) = 0;
+    case 5:
+        *(float *)(s + 0x44) = 0.0f;
+        *(float *)(s + 0x48) = 0.0f;
+        *(float *)(s + 0x4C) = 0.0f;
+        *(float *)(s + 0x40) = 0.0f;
         *(float *)(s + 0x58) = g_vehSndLevel3EC31C;
-        float r = (float)g_rand4A1BE0.Int();
-        *(float *)(s + 0x50) = (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) * r * kRandScale + g_vehSndRateMin3EC320 + 0.001f;
-        r = (float)g_rand4A1BE0.Int();
-        float v = (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) * r * kRandScale + g_vehSndRateMin3EC320;
+        float r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
+        *(float *)(s + 0x50) = r * (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) + g_vehSndRateMin3EC320 + 0.001f;
+        r = (float)g_rand4A1BE0.Int() * g_breakerRandScale;
+        *(float *)(s + 0x54) = r * (g_vehSndRateMax3EC324 - g_vehSndRateMin3EC320) + g_vehSndRateMin3EC320 + 0.001f;
         s[0x5C] = 0;
         s[0x61] = 0;
-        *(float *)(s + 0x54) = v + 0.001f;
         break;
-    }
     }
     *(CgsID *)(s + 0x28) = id;
     int st = *(int *)(s + 0x38);
     return st == 4 || st == 5;
 }
-#endif // B3_MVP

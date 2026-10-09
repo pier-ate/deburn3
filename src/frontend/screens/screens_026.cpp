@@ -176,27 +176,25 @@ void CMaskScreenView::RefreshButtons()
     g_widgetMgr.m_w0D80.Func_D4700((int)mask, (int)(mask >> 32), 3);
 }
 
-#ifdef B3_MVP
-// MVP (mvp_loop52): the body below is built in the MVP link only (the harness keeps Init a stand-in, see the
-// NONMATCHING note). Checked against the disassembly; the post-race Continue (A) opens RACE RESULTS with it.
 #include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
 #include "frontend/feheap.h"            // g_feHeapLayers
-#endif
-#ifdef B3_MVP
-// 0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h): sets the caption style without a text.
 
-// FUNCTION: 0x00087900 (NONMATCHING not compiled: body kept under #if 0 because the real Init changes its callers' conventions; this=stack+EBP here vs EBX, no and-esp-16 frame; needs includes frontend/loadscreen.h, C_vt_003ABEE4.h, feheap.h, online/screens_C_vt_003ABF04.h and stand-ins for Start/Update/FeTitleSetStyle/FormatTextArgs/MakeCurrent/SetText/Refresh)
+// FUNCTION: 0x00087900 (NONMATCHING prologue, convention (this=EBX, a=AL, list=ECX, id on the stack) and frame (`and esp,-16; sub esp,8`) match; left: the game branches for m_49 = flag (`test al,al; je; mov [m_49],cl / mov [m_49],0`), ours emits setne; the fader block's layer+1/layer+2 leas are scheduled up front in the game (ours after the stores); tried: overwrite form `m_49 = true; if (!flag) m_49 = false`, l1/l2 locals, a texts/caption local)
+// The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
+// callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
+// (0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h) sets the caption style without a text.)
 // Opens the screen: `list` is the (position, count) pair of the menu list (null: none), `id` the
 // text id of the caption (>= 0xF90: no text).
 void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 {
-    CONV_ALIGN_NEED();                  // the and esp,-16 frame (R7b); the callees hold 8/16-aligned objects
+    { CVec4 align16; (void)align16; }
     ((CScreen *)this)->MakeCurrent(a);
     m_48 = false;
     m_3c = 0.0f;
     m_38 = 0;
-    m_44 = (int)g_feTextHeap;
+    unsigned short *texts = g_feTextHeap;
     g_feTextHeap += 0x80;
+    m_44 = (int)texts;
     m_4d = false;
     m_mask = 0xFFFFFFFFu;
     if (list) {
@@ -263,7 +261,6 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     g_widgetMgr.m_w0A7C.Refresh();
     RefreshButtons();
 }
-#endif
 
 // FUNCTION: 0x00087ad0
 bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)

@@ -42,10 +42,21 @@ PIN_METHOD(SVehicleFlags, Func_1A9C40, PFN_Self);
 PIN_FUNC(VehicleDistanceQSortCallback);
 PIN_FUNC(WorldSectionAt);
 
+// 0x1AACB0 EntityMgr_StartRace: called by CTaskLink::StartRace 0x17450 with the counts read from its data
+// (numA [esi+0xA8] on the stack, numOpponents [esi+0xB0] in ECX, numB [esi+0xAC] in EDX).
+void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, int numA);
+char  g_racerInfo4CFAD0[6 * 0x24];
+int   g_numNetPlayers5729A8;
+char *g_netPlayers572988[8];
+void *volatile harness_escapeStart[] = { g_racerInfo4CFAD0, &g_numNetPlayers5729A8, g_netPlayers572988 };
+struct SStartRaceCounts { int pad[0x2A]; int numA, numB, numOpponents; };
+
 extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStream *ws, const CVec4 *pos,
                                                    const short *name, void *buf, void *task, CgsID id)
 {
     CEntityMgr *mgr = (CEntityMgr *)g_entityMgrStorage;
+    const SStartRaceCounts *counts = (const SStartRaceCounts *)task;
+    EntityMgr_StartRace(mgr, counts->numB, counts->numOpponents, counts->numA);
     g_sink = v->Func_1A98D0();
     // 0x1a98f0: eax=mgr, ecx=name
     EntityMgr_SetName(mgr, name);

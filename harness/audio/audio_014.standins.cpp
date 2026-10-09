@@ -27,13 +27,7 @@ extern "C" void RwSoundDetachHandle(void *h, int flags) { g_abEscape = h; g_abSi
 PIN_FUNC(RwSoundStopHandle);
 PIN_FUNC(RwSoundDetachHandle);
 
-// 0x148EE0: this=ECX, ret 0x10 (CVehicleSoundSet::Load).
-bool CVehicleSoundSet::Load(char kind, CgsID id, int c)
-{
-    g_abSink = kind + (int)id + c;
-    g_abFp();
-    return m_inUse;
-}
+// 0x148EE0 CVehicleSoundSet::Load (this=ECX, ret 0x10) is real (src); pinned to keep it thiscall.
 typedef bool (CVehicleSoundSet::*PFN_Load)(char, CgsID, int);
 PIN_METHOD(CVehicleSoundSet, Load, PFN_Load);
 

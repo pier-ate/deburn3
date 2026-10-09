@@ -144,20 +144,37 @@ void Func_C8A60(int value, C_vt_003AB490 *w)
     g_ssSink[12] += (int)w;
     g_ssSink[13] += value;
 }
-// 0x87900: this=EBX, a=AL, list=ECX, id on the stack, ret 4.
-void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
+// --- 0x87900 CMaskScreenView::Init callees ---
+unsigned short *g_feTextHeap;
+void *volatile g_026EscapeInit[] = { &g_feTextHeap };
+// 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
+bool CScreen::MakeCurrent(bool instant)
 {
-    CONV_STACK(id);
-    g_ssSink[14] = a;
-    g_ssSink[15] = (int)list;
-    __asm xor esi, esi
-    __asm xor edi, edi
-    SS_ALIGNED_FRAME();
+    CONV_STACK_THIS();
+    CONV_STACK(instant);
     g_ssClob();
-    m_48 = false;
-    g_ssSink[16] = id;
-    g_ssClob2();
-    m_44 = id + (int)this;
+    g_ssSink[14] = instant + (int)this;
+    return true;
+}
+// 0x7CC90 FormatTextArgs: args=EAX, out/format/rest on the stack, caller-pop.
+void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *format, const int *rest)
+{
+    CONV_STACK(out);
+    CONV_STACK(format);
+    CONV_STACK(rest);
+    g_ssSink[15] = *args + *rest;
+    g_ssClob();
+    g_ssSink[16] = (int)out + (int)format;
+}
+// 0xC8F10 FeTitleSetStyle (both on the stack, ret 8, returns true).
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
+{
+    CONV_STACK(widget);
+    CONV_STACK(style);
+    SS_NEED();
+    g_ssClob();
+    g_ssSink[2] = style + (int)widget;
+    return true;
 }
 void C_vt_003ABEA4::Slot1() {}
 void C_vt_003ABEA4::Slot2(int) {}
@@ -239,18 +256,23 @@ void AlignedCaller2(unsigned __int64 mask)
     ScreenSetMask(&g_screenMgr.m_s0D28, mask);
     View(&g_screenMgr.m_s0D28)->RefreshButtons();
 }
-extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
+// The callers of Init 0x87900 (this=EBX, realign16) from a plain helper with no aligned object (R7d).
+static __declspec(noinline) void InitCallers(CMaskScreenView *v, const unsigned short *list, bool a)
 {
-    CMaskScreenView *v = View(&g_screenMgr.m_s0D28);
-    AlignedCaller1(mask);
-    AlignedCaller2(mask);
-    Func_87830();
     v->Func_87AD0(0, a);
     v->Func_87B40(0, a);
     v->Func_87BA0(a, list);
     v->PromptConfirm();
     v->PromptSelect();
     v->Func_87D30();
+}
+extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, bool a, unsigned __int64 mask)
+{
+    CMaskScreenView *v = View(&g_screenMgr.m_s0D28);
+    AlignedCaller1(mask);
+    AlignedCaller2(mask);
+    Func_87830();
+    InitCallers(v, list, a);
     Func_88720();
     Func_88170(v);
     Func_88230(v);

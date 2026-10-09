@@ -41,6 +41,10 @@ int g_frameCount;
 float g_frameTime, g_breakerRandScale, g_voiceJitterAmp, g_voiceJitterPeriod, g_voiceJitterBase;
 CRandom g_rand4A1BE0;
 CRandom g_random40FBB8;
+// 0x148EE0 CVehicleSoundSet::Load's data.
+char *g_racerModels73A1A8[8];
+float g_vehSndLevel3EC31C, g_vehSndRateMin3EC320, g_vehSndRateMax3EC324;
+void *volatile harness_escape_load[] = { g_racerModels73A1A8, &g_vehSndLevel3EC31C, &g_vehSndRateMin3EC320, &g_vehSndRateMax3EC324 };
 void *volatile harness_escape_jitter[] = {&g_frameCount, &g_frameTime, &g_breakerRandScale, &g_voiceJitterAmp, &g_voiceJitterPeriod, &g_voiceJitterBase, &g_rand4A1BE0, &g_random40FBB8, &g_slotCars, &g_trafficRacerDist};
 CValueDB *g_valueDB;
 const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg", *g_esmGroup = "Sound/Esm";
