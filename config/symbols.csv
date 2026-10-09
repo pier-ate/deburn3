@@ -5189,3 +5189,9 @@ address,name,kind,convention,confidence,source,notes
 0x0060E944,g_trafficDrawDist2,data,,guess,mvp_loop32,squared traffic draw distance (0x1A4710)
 0x003EA338,g_vs3EA338,data,,medium,mvp_loop31,water mask vertex shader microcode (oPos.z = c100.x; created into gm+0x460)
 0x003EA4D0,g_vs3EA4D0,data,,medium,mvp_loop31,water surface (trail) vertex shader microcode (real z; created into gm+0x468)
+0x0003E520,RenderBloom,func,stdcall ret 12,likely,mvp_loop37,"view bloom: bright pass (c1 0.75) gm+0x890->0x8A8, vertical blur ->0x8C0, horizontal blur ->0x8D8 blended over last frame (alpha view+8*244) unless arg3"
+0x0003DA90,CompositeView,func,gm=eax view on stack,likely,mvp_loop37,"back buffer = 2*(scene gm+0x890 + min(view+4/2,1)*bloom gm+0x8D8) via PS 0x3E9EA8"
+0x003E9EA8,g_psComposite,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF r0=(t0+t1*c0.a)x2; created into gm+0x4A4"
+0x003EA068,g_psBloomBright,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 4 taps minus c1 threshold summed; gm+0x498"
+0x003EA158,g_psBloomBlurV,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 4 taps weighted c2..c5; gm+0x49C"
+0x003EA248,g_psBloomBlurH,data,,likely,mvp_loop37,"D3DPIXELSHADERDEF 3 taps weighted c2..c4; gm+0x4A0"

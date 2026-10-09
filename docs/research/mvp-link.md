@@ -695,6 +695,40 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Verified on the original 3/3 (r2 r5 r7, plus an overshoot test r3 corrected with two `up`) and on ours 2/2 (r4 r8).
 - Form and evidence: emulator.md "Cursor steps". The timed file is kept as tools/macros/race_start_timed.keys.
 
+## Round 37 (mvp_loop37, 2026-10-09): the washed-out race frame was the composite adding the scene to itself
+
+- **Symptom.** The race frame was much lighter and flatter than the original's: trees, rock, road and grass lost their
+  darkness and the car paint looked pinkish.
+- **Cause.** The view composite `0x3DA90` (Mvp_ViewComposite, src/debug/entitymgr.cpp) uses pixel shader gm+0x4A4 =
+  D3DPIXELSHADERDEF `0x3E9EA8`. Decoded, it is `r0 = (t0 + t1 * c0.a) x2`:
+  - the scene target gm+0x890 holds the frame at half intensity, and the composite doubles it;
+  - t1 is the bloom texture gm+0x8D8, weighted by c0.a = min(view+4 / 2, 1);
+  - view+4 (`0x4D6394`) is 1.0 in the original's race (o1, 2456 hits), so c0.a = 0.5.
+
+  Round 27's `B3_MVP_NO_QUARTER_COPY` put the scene itself on stage 1, because the bloom pass `0x3E520` was a trap.
+  Our frame was therefore 1.5 times the original's base brightness.
+- **What `0x3E520` is: the bloom, not a "water view".** Each of its three screen passes is one triangle, written as
+  inline push-buffer SET_VERTEX_DATA2F (attr 9-12 = t0-t3, attr 0 = position):
+  1. gm+0x890 -> +0x8A8 (320x240), PS `0x3EA068`: four taps, each minus the threshold c1 = 0.75, summed. This is a
+     bright pass.
+  2. -> +0x8C0 (160x120), PS `0x3EA158`: a vertical 4-tap blur weighted 0.18/0.42/0.42/0.18.
+  3. -> +0x8D8, VS +0x490 / PS `0x3EA248`: a horizontal 3-tap blur weighted 0.4. Unless arg 3 (g_race+0x295C6 +
+     player*0xC50) is set, it blends over the last frame's bloom with ONE + CONSTANTALPHA, where alpha = view+8 * 244.
+- **Fix.**
+  - `0x3E520` is drafted under B3_MVP as `Mvp_RenderWaterView_3E520` at the end of src/render/graphicsmgr.cpp.
+    It is a misnomer; the entitymgr.cpp declaration keeps the name.
+  - The composite takes the original's path again (stage 1 = +0x8D8, 160x120 texcoords).
+  - The `B3_MVP_NO_QUARTER_COPY` fallback, still available, now weights stage 1 by zero.
+  - r1 (fallback) and r2 (bloom) show the original's contrast: shaded road, dark rock, a red car (gallery: mvploop37;
+    the grill store r2 268.png vs the original's o1 113.png). No drift (2421).
+- **Rules.**
+  - A D3DPIXELSHADERDEF can be decoded from .data: build/agent_mvploop37/psdec2.py.
+  - An inline push-buffer draw (`mov [eax], 0x8188x` after D3D_MakeRequestedSpace) is collapsed to
+    Begin/SetVertexData2f lines by condense.py + pb.py in the same directory.
+  - Xbox D3DPT 5 is TRIANGLELIST.
+- **Still different from the original.** The sky shows streaky cirrus where the original has cumulus. Street props
+  (lamp posts, parking signs, banners) and the big near trees at the gantry are missing.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

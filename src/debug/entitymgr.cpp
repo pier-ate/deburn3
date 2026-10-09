@@ -1544,13 +1544,14 @@ static void Mvp_ViewComposite(char *view)
     RwXbSetPixelShader(Field<RwUInt32>(gm, 0x4A4));
     float k = Field<float>(view, 4);
     float c[4] = { 0.0f, 0.0f, 0.0f, k > 2.0f ? 1.0f : k * 0.5f };
+    // mvploop37: PS 0x3E9EA8 is r0 = 2 * (t0 + c0.a * t1): the scene is drawn at half intensity and t1 is the
+    // bloom +0x8D8 (0x3E520: bright pass, 4 taps minus 0.75, then a blur; drafted as Mvp_RenderWaterView_3E520 in
+    // render/graphicsmgr.cpp). Round 27's B3_MVP_NO_QUARTER_COPY put the scene itself on stage 1, so the frame came
+    // out (1 + c0.a) = 1.5 times too bright and washed out; that fallback now weights stage 1 by zero.
+#ifdef B3_MVP_NO_QUARTER_COPY
+    c[3] = 0.0f;
+#endif
     D3DDevice_SetPixelShaderConstant(0, c, 1);
-    // mvploop27: stage 1 samples the quarter-size blurred copy +0x8D8 (160x120) that 0x3E520
-    // (Mvp_RenderWaterView_3E520, a trap: 0x14F6 bytes of inline push-buffer code) renders from +0x890 each frame.
-    // As a trap the copy is stale, and the composite showed it wherever the shader weights stage 1 (the far
-    // sky/mountains: the "black rectangle at the top right"). Until 0x3E520 is drafted, stage 1 samples the
-    // full-size scene itself (no blur; texcoords below scaled to 640x480).
-#define B3_MVP_NO_QUARTER_COPY
 #ifdef B3_MVP_NO_QUARTER_COPY
     g_rwXbStageTexture[1] = gm + 0x890;
     const float q = 4.0f;
