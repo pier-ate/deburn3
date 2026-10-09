@@ -3258,6 +3258,307 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     return speed;
 }
 
+#if defined(B3_MVP) && defined(B3_MVP_AI46)   // MVP draft (round 46, TEMP gate), from the disassembly; not harness-built
+// 0x00171E30 CB3AIDriver::CalculateSteerAngle (this=ESI; called from Update 0x171A10). Sets the steering angle
+// m_9c0 from the angle between the wanted direction m_7b0 and the car's heading.
+// - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity
+//   (+ the forward row unless m_1f8 == 1); the angle (radians) / m_9c8 against the yaw rate +0xD4 gives a
+//   counter-steer m_9c0 = (angle - yawRate) * speed^2 * k, clamped to +-90, with m_9d4 = yawRate - angle, m_9cc = 0.
+// - Otherwise: the heading is velocity * (1 - t) + forward * t (t = g_aiTuning "How much carAt affects
+//   steering"); m_9c0 = the angle in degrees, signed by the right row, slewed against the last value m_9cc by
+//   at most 2.4 deg away from / 8.1 deg back towards zero per call.
+struct CAISteerCar
+{
+    char          pad000[0xBC];
+    float         m_speed;              // +0xBC
+    CVec4         m_vel;                // +0xC0
+    CVec4         m_angVel;             // +0xD0 (+0xD4 yaw rate)
+    char          pad0E0[0x204 - 0xE0];
+    const CMatrix *m_matrix;            // +0x204
+    char          pad208[0x13AC - 0x208];
+    float         m_13AC;               // +0x13AC powerslide speed limit (mph)
+    char          pad13B0[0x1524 - 0x13B0];
+    int           m_1524;               // +0x1524 drive state
+    char          pad1528[0x1550 - 0x1528];
+    bool          m_1550;               // +0x1550
+};
+struct CAISteerRacer
+{
+    char          pad00[0x10];
+    CVec4         m_right;              // +0x10 (matrix row 0)
+    char          pad20[0x30 - 0x20];
+    CVec4         m_at;                 // +0x30 (matrix row 2)
+    char          pad40[0x2440 - 0x40];
+    CAISteerCar  *m_car;                // +0x2440
+};
+struct CAISteerDriver
+{
+    char          pad000[0x1F8];
+    int           m_1f8;                // +0x1F8
+    char          pad1FC[0x7A0 - 0x1FC];
+    CAISteerRacer *m_racer;             // +0x7A0
+    char          pad7A4[0x7B0 - 0x7A4];
+    CVec4         m_7b0;                // +0x7B0 wanted direction
+    char          pad7C0[0x9C0 - 0x7C0];
+    float         m_9c0;                // +0x9C0 steering angle
+    char          pad9C4[0x9C8 - 0x9C4];
+    float         m_9c8;                // +0x9C8
+    float         m_9cc;                // +0x9CC last steering angle
+    float         m_9d0;                // +0x9D0
+    float         m_9d4;                // +0x9D4
+};
+static float AISteerDot(const CVec4 &a, const CVec4 &b)
+{
+    return a.v.m128_f32[0] * b.v.m128_f32[0] + a.v.m128_f32[1] * b.v.m128_f32[1] + a.v.m128_f32[2] * b.v.m128_f32[2];
+}
+static float AISteerLenSq(const CVec4 &a)
+{
+    return AISteerDot(a, a);
+}
+// pi/2 - atan2(d, sqrt(1 - d^2)) with d clamped to [-1, 1] (the fpatan form of acos).
+static float AISteerAcos(float d)
+{
+    if (d < -1.0f)
+        d = -1.0f;
+    if (d > 1.0f)
+        d = 1.0f;
+    float s = sqrtf(1.0f - d * d);
+    return 1.5707964f - (float)atan2((double)d, (double)s);
+}
+static const float kAISteerOppSign = 1.0f;      // 0x41A508 (.data; image 1.0): the gain when angle and yaw rate differ in sign
+static const float kAISteerGainA = 0.04f;       // 0x41A50C (.data; image 0.04)
+static const float kAISteerGainB = 0.01f;       // 0x41A510 (.data; image 0.01)
+void CB3AIDriver::CalculateSteerAngle()
+{
+    CAISteerDriver *d = (CAISteerDriver *)this;
+    CAISteerRacer *racer = d->m_racer;
+    d->m_9d4 = 0.0f;
+    CAISteerCar *car = racer->m_car;
+    if (car && car->m_1550 &&
+        (car->m_speed * 2.2369363f <= car->m_13AC || car->m_1524 == 2 || car->m_1524 == 1)) {
+        CVec4 fwd = car->m_matrix->row[2];
+        CVec4 h = car->m_vel;
+        if (d->m_1f8 != 1)
+            h.v = _mm_add_ps(h.v, fwd.v);
+        if (2.3283064e-10f <= AISteerLenSq(h))
+            h.Normalise();
+        else
+            h = fwd;
+        float angle = AISteerAcos(AISteerDot(d->m_7b0, h));
+        CVec4 c = Vec4Cross(h, car->m_matrix->row[0]);
+        if (AISteerLenSq(c) < 2.3283064e-10f)
+            c = Vec4Cross(h, fwd);
+        CVec4 up = Vec4Cross(c, h);
+        up.Normalise();
+        if (AISteerDot(up, d->m_7b0) < 0.0f)
+            angle = 0.0f - angle;
+        angle = angle / d->m_9c8;
+        float yaw = car->m_angVel.v.m128_f32[1];
+        float k = ((angle < 0.0f) == (yaw < 0.0f)) ? 1.0f : kAISteerOppSign;
+        d->m_9d4 = yaw - angle;
+        float v = racer->m_car->m_speed;
+        float r;
+        if (yaw > 0.0f)
+            r = (angle > yaw) ? (angle - yaw) * v * v * k * kAISteerGainB : (angle - yaw) * v * v * k * kAISteerGainA;
+        else
+            r = (angle > yaw) ? (angle - yaw) * v * v * k * kAISteerGainA : (angle - yaw) * k * kAISteerGainB * v * v;
+        d->m_9c0 = r;
+        if (r > 90.0f)
+            d->m_9c0 = 90.0f;
+        if (-90.0f > d->m_9c0)
+            d->m_9c0 = -90.0f;
+        d->m_9cc = 0.0f;
+        return;
+    }
+    float t = g_aiTuning.m_carAtAffectsSteering;
+    CVec4 h;
+    h.v = _mm_add_ps(_mm_mul_ps(racer->m_car->m_vel.v, _mm_set1_ps(1.0f - t)), _mm_mul_ps(racer->m_at.v, _mm_set1_ps(t)));
+    h.Normalise();
+    float dot = AISteerDot(d->m_7b0, h);
+    d->m_9c0 = dot;
+    float angle = AISteerAcos(dot) * 57.29578f;
+    d->m_9c0 = angle;
+    if (AISteerDot(d->m_racer->m_right, d->m_7b0) < 0.0f)
+        d->m_9c0 = 0.0f - angle;
+    static float s_up = 2.4f;           // 0x754B28 (function static)
+    static float s_back = 8.1f;         // 0x754B24 (function static)
+    float prev = d->m_9cc;
+    float delta = d->m_9c0 - prev;
+    if (prev > 0.0f) {
+        if (delta > s_up)
+            d->m_9c0 = s_up + prev;
+        if (0.0f - s_back > delta)
+            d->m_9c0 = prev - s_back;
+    } else {
+        if (delta > s_back)
+            d->m_9c0 = s_back + prev;
+        if (0.0f - s_up > delta)
+            d->m_9c0 = prev - s_up;
+    }
+    d->m_9cc = d->m_9c0;
+}
+
+// 0x00177B90 CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), MVP draft from the disassembly.
+// From node216 on the planner's segment: while the lanes there are blocked, step along link `lane` (then from the
+// start along the other link) to the first node whose lanes are free; from there walk link `lane` while the lanes
+// ahead stay clear (taking a step only when RoadLinkReaches says the lane reaches it from node214 within
+// min(node216 - node214, 20) nodes). *outSeg/*outNode get the last step taken (0xFF/0xFFFF if none). *out is the
+// edge point of the node reached, moved along the edge (towards the other point of its pair) by the owner's
+// +0x2444 (0 if the walk ended on a different segment), + that again if m_1f3, + "far away from true apex" if m_213.
+struct CAIEdgeView
+{
+    char              pad00[4];
+    CAINearEdgeOwner *m_owner;          // +0x04
+    char              pad08[0x1D4 - 0x08];
+    CRoadSeg         *m_seg;            // +0x1D4
+    char              pad1D8[0x1F3 - 0x1D8];
+    bool              m_1f3;            // +0x1F3
+    char              pad1F4[0x213 - 0x1F4];
+    bool              m_213;            // +0x213
+};
+static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
+{
+    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;     // ClearAhead(node, 1), inlined
+}
+static int EdgeLaneCheck(unsigned char slot, CAIPlanner *pl, unsigned short from, unsigned short to)
+{
+    if (slot == 0xFF)                   // MVP: tested before the wrap read (the original reads g_roadSegs[255] first)
+        return 4;
+    return NearLaneCheck(slot, pl, from, to);
+}
+void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
+                                       unsigned char *outSeg, unsigned short *outNode)
+{
+    CAIEdgeView *v = (CAIEdgeView *)this;
+    *outSeg = 0xFF;
+    *outNode = 0xFFFF;
+    CRoadSeg *seg = v->m_seg;
+    CRoadSeg *curSeg = seg;
+    int lane, other;
+    if (side == 1) {
+        lane = 0;
+        other = 1;
+    } else {
+        lane = 1;
+        other = 0;
+    }
+    int n;
+    short negB = (short)-(short)node214;
+    if (negB == 0) {
+        n = node216;
+    } else {
+        n = negB + node216;
+        CRoadTrack *t = seg->m_track;
+        if (t->m_loops)
+            n = (n + t->m_count) % t->m_count;
+        else
+            n = Clamp(n, 0, t->m_count - 1);
+    }
+    int cnt = Min((unsigned short)n, 0x14);
+    unsigned short cur = node216;
+    CRoadSeg *edgeSeg = seg;
+    if (seg->LanesAreSideBySide(node216, this, (unsigned short)(node216 + 8)) & 4) {
+        // blocked here: find the first free node along link `lane`, else along the other link from the start
+        if (seg->LanesAreSideBySide(node216, this, (unsigned short)(node216 + 8)) != 0) {
+            for (;;) {
+                const CRoadNode *nd = &curSeg->m_track->m_nodes[cur];
+                unsigned char ns = nd->m_seg[lane];
+                unsigned short nn = nd->m_next[lane];
+                if (ns == 0xFF || !EdgeNodeClear(ns, nn))
+                    break;
+                *outSeg = ns;
+                *outNode = nn;
+                cur = nn;
+                curSeg = &g_roadSegs[ns];
+                if (curSeg->LanesAreSideBySide(nn, this, (unsigned short)(nn + 8)) == 0)
+                    break;
+            }
+        }
+        edgeSeg = curSeg;
+        if (curSeg->LanesAreSideBySide(cur, this, (unsigned short)(cur + 8)) != 0) {
+            curSeg = v->m_seg;
+            cur = node216;
+            for (;;) {
+                const CRoadNode *nd = &curSeg->m_track->m_nodes[cur];
+                unsigned char ns = nd->m_seg[other];
+                unsigned short nn = nd->m_next[other];
+                if (ns == 0xFF || !EdgeNodeClear(ns, nn))
+                    break;
+                *outSeg = ns;
+                *outNode = nn;
+                cur = nn;
+                curSeg = &g_roadSegs[ns];
+                if (curSeg->LanesAreSideBySide(nn, this, (unsigned short)(nn + 8)) == 0)
+                    break;
+            }
+            edgeSeg = curSeg;
+        }
+    }
+    // the walk along link `lane` from (edgeSeg, cur)
+    float dist;
+    {
+        curSeg = edgeSeg;
+        CRoadSeg *walkSeg = edgeSeg;
+        unsigned short node = cur;
+        const CRoadNode *nd0 = &walkSeg->m_track->m_nodes[node];
+        unsigned short first = nd0->m_next[lane];
+        int r = EdgeLaneCheck(nd0->m_seg[lane], this, first, (unsigned short)(first + 8));
+        if (r & 4) {
+            dist = v->m_owner->m_2444;
+        } else {
+            do {
+                const CRoadNode *nd = &walkSeg->m_track->m_nodes[node];
+                unsigned char ns = nd->m_seg[lane];
+                unsigned short next;
+                if (!(r & 1)) {
+                    CRoadSeg *target = &g_roadSegs[ns];
+                    if (!RoadLinkReaches(v->m_seg, target, node214, (unsigned short)cnt))
+                        break;
+                    next = nd->m_next[lane];
+                    *outSeg = ns;
+                    *outNode = next;
+                    cur = next;
+                    curSeg = target;
+                    walkSeg = target;
+                } else {
+                    next = nd->m_next[lane];
+                    walkSeg = &g_roadSegs[ns];
+                }
+                node = next;
+                const CRoadNode *nd2 = &walkSeg->m_track->m_nodes[node];
+                unsigned short n2 = nd2->m_next[lane];
+                r = EdgeLaneCheck(nd2->m_seg[lane], this, n2, (unsigned short)(n2 + 8));
+            } while (!(r & 4));
+            edgeSeg = curSeg;
+            dist = (curSeg != walkSeg) ? 0.0f : v->m_owner->m_2444;
+        }
+    }
+    if (v->m_1f3)
+        dist = v->m_owner->m_2444 + dist;
+    if (v->m_213)
+        dist = g_aiTuning.m_farAwayFromTrueApexMove + dist;
+    const SRoadPtPair *pp = (const SRoadPtPair *)edgeSeg->m_track->m_points;
+    if (pp[cur].m_b == pp[cur].m_a) {
+        if (cur == 0)
+            cur++;
+        else
+            cur--;
+    }
+    pp = (const SRoadPtPair *)edgeSeg->m_track->m_points;
+    const CVec4 *P = (const CVec4 *)g_pickupState[4];
+    CVec4 base, dir;
+    if (side == 1) {
+        base = P[(unsigned short)pp[cur].m_a];
+        dir.v = _mm_sub_ps(P[(unsigned short)pp[cur].m_b].v, base.v);
+    } else {
+        base = P[(unsigned short)pp[cur].m_b];
+        dir.v = _mm_sub_ps(P[(unsigned short)pp[cur].m_a].v, base.v);
+    }
+    dir.Normalise();
+    out->v = _mm_add_ps(_mm_mul_ps(dir.v, _mm_set1_ps(dist)), base.v);
+}
+#endif // B3_MVP
+
 #ifdef B3_MVP   // MVP boot build only: the ai_016 harness driver defines its own AIAcosf stand-in
 // FUNCTION: 0x00175a00 (NONMATCHING MVP draft: `fld [esp+4]; call _CIacos; ret`; not tried for a match)
 // acosf wrapper (cdecl, result in ST0); also called from the RenderWare audio code (0x1F7EAE).

@@ -1189,6 +1189,36 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Not attempted:** CModelFx `0x17A8B0`, Func_1871E0 (boost glow), FxUpdate `0x1839E0` (mapped in
   build/reports/mvp_loop45.txt), DrawResults `0x18EA50`.
 
+## Round 46 (mvp_loop46, 2026-10-10): rival AI traps and a rival census
+
+- **Drafts**, all behind a TEMP gate (`B3_MVP && B3_MVP_AI46`; build with `B3_MVP_DEFINES="B3_MVP_AI46"`):
+  - `0x105FC0` (vehicle_001.cpp): grades the squared distance to the nearest local racer in bands of a range,
+    19600 or 15625. The `.data` copies 0x5A39E0/0x5A39FC are 0 in the image and 19600/15625 at run time.
+  - UnlinkSlot `0x111BD0` (surfaces.cpp): the existing NONMATCHING body, formerly `#if 0`.
+  - CB3AIDriver::CalculateSteerAngle `0x171E30` and CAIPlanner::CalculateEdgePosition `0x177B90` (ai_016.cpp).
+    The steering angle m_9c0 feeds the target speed and the drift check, not the car's steering input.
+- **Layout facts.** A CB3AIDriver is the AI racer + 0x1A00 (0x740B90 + 0x2470 i; the player's racer has one at
+  0x73BBD0), and it is also the planner. A g_slotCars record (0x30) holds racer+0x10 at +4, the car at +0xC and
+  the position at +0x10, so one 72-dword dump gives every car's position (build/agent_mvploop46/rivals.py).
+- **Rival census** (CRaceTask::Render): every build matches the original until GO. At GO driver 1's wanted
+  direction (+0x770, copied to +0x7B0; written by UpdateSteering `0x16AAC0`) points backwards in every build,
+  also with the drafts off. The original's only swings sideways. The cause is upstream of the drafts.
+  - Drafts off: rivals pile up and stop by 20-25 s. No fault.
+  - With CalculateSteerAngle: the game spins in CalculateNextTargetPosition's link walk (`0x176B40`), which the
+    original never runs (0 hits in 55 s), then faults in RoadLaneCheck on `g_roadSegs[0xFF]` (0x60F228 is 0 in
+    the original too).
+  - With 0x105FC0 + UnlinkSlot only: the field races together like the original's to ~25 s, then the same #PF at
+    101 s.
+  - Boost still does not fill with the 0x105FC0 draft (screenshot only).
+- **Next:** dump +0x770 and the planner's node fields around GO in both builds. Then look at UpdateSteering
+  `0x16AAC0` and its inputs: AddBox `0x16E5E0` (trap), the vtable traps `0x167F50`/`0x17D790`, and
+  StepLanes/AILaneStep `0x1772A0`.
+- **Rules.**
+  - Dump our build's blob data by its `_d_<origva>` symbol. Our map VAs are not run-time VAs.
+  - A trap that returns can hide a hang. When a draft makes an upstream state reachable, check that the census
+    breakpoint keeps firing, not only that nothing faults.
+- No drift (2421). Report: build/reports/mvploop46.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

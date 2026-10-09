@@ -905,6 +905,55 @@ struct CNearResult { float a; float b; bool x; bool y; bool z; };
 // 0x00105FC0 (not decompiled; stack: car, result; racer in EAX, distance in XMM1, ret 8).
 void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
+#if defined(B3_MVP) && defined(B3_MVP_AI46)   // TEMP gate (round 46: r7 still ends in the RoadLaneCheck #PF)
+// MVP draft of 0x105FC0 (from the disassembly; not harness-built). Grades the squared distance to the nearest local
+// racer against a range: 140^2 or 125^2 (+0x1550 set or not; .rdata 0x39A850/0x39A854 when this car's racer is ahead
+// of that racer, .data 0x5A39E0/0x5A39FC otherwise, which hold the same 19600/15625 at run time: round 46 dump).
+// The bands are the range times {0, 0.1, 0.4, 0.5, 1.0} (0x39A85C).
+bool RacerAhead(CRaceProgress *x, CRaceProgress *y);    // 0x1942F0 (score.cpp; x=EDI, y=ESI)
+static const float kNearRangeBehindA = 19600.0f;  // 0x005A39E0 (.data, 0 in the image; dumped from the original)
+static const float kNearRangeBehindB = 15625.0f;  // 0x005A39FC (.data, 0 in the image; dumped from the original)
+static const float kNearBands[5] = { 0.0f, 0.1f, 0.4f, 0.5f, 1.0f };    // 0x39A85C
+static float NearClamp01(float v)
+{
+    if (v < 0.0f)
+        v = 0.0f;
+    if (v > 1.0f)
+        v = 1.0f;
+    return v;
+}
+void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best)
+{
+    CNearCarView *s = (CNearCarView *)car;
+    if (!nearest || s->m_216 == (signed char)0xFF)
+        return;
+    bool ahead = RacerAhead((CRaceProgress *)((char *)s->m_1568 + 0x10D0), (CRaceProgress *)((char *)nearest + 0x10D0));
+    float range;
+    if (ahead)
+        range = s->m_1550 ? 19600.0f : 15625.0f;
+    else
+        range = s->m_1550 ? kNearRangeBehindA : kNearRangeBehindB;
+    if (best > range)
+        return;
+    out->x = true;
+    float d[5];
+    int band = 4;                       // the original's first compare reads past d[4]; any value >= 4 is the same
+    for (int i = 4; i >= 0; i--) {
+        d[i] = kNearBands[i] * range;
+        if (i < 4 && d[i + 1] >= best)
+            band = i;
+    }
+    if (band <= 3)
+        out->a = 1.0f - NearClamp01((best - d[3]) / (d[4] - d[3]));
+    if (band <= 2)
+        out->y = true;
+    if (band <= 1) {
+        out->b = 1.0f - NearClamp01((best - d[1]) / (d[2] - d[1]));
+        out->z = out->b > 0.0f;
+    }
+}
+#endif
+
 // Picks the local racer nearest to the followed car (and its section), then derives the follow/blend flags and the
 // 0x1534 ramp from 0x105FC0's result.
 // The nearest local racer (squared distance into m_1560 per racer) that is inside a world stream.
