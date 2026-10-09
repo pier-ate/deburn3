@@ -182,3 +182,114 @@ void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
     colour.w = 1.0f - t;
     m_root->colour = colour;
 }
+
+#if defined(B3_MVP)
+// ---- Round 70: the pop-up bar's draw (the "Into The Wall + ..." reason line of the CRASHED! screen). ----
+#include "fx/fxtypes.h"
+float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0 (font=EDI, text=EDX)
+void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+                const CVec2 *uvs);   // 0x001C7710
+// .data 0x3FCD30 is 0 in the image; its .CRT$XCU initialiser sets 0.0015625 (1/640; xcu_snapshot.bin).
+static const float kPopScaleX = 0.0015625f;     // 0x003FCD30
+static const float kPopScaleY = 0.04f;          // 0x003FCD34
+
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING MVP draft from the disassembly; cdecl draw callback)
+// Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
+// newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
+// slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
+// the colour (white over the bar colour, faded in by the timer). The timer (ctx +0) first scales the newest line
+// in from 1.5x about its centre (t <= 0.5 s), then slides it in from the right (0.5..0.6 s).
+void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
+{
+    CPopupBarCtx *ctx = (CPopupBarCtx *)ctxp;
+    float sw = spr->size.x * kPopScaleX;
+    float sh = spr->size.y * kPopScaleY;
+    float grow = 1.0f;
+    float slide = 1.0f;
+    if (ctx->timer > 0.0f) {
+        static float s_half = 0.5f;     // 0x00754BF8 (guard bit 0x754BFC)
+        if (ctx->timer > s_half) {
+            float t = (ctx->timer - s_half) * 10.0f;
+            t = t > 0.0f ? t : 0.0f;
+            t = t < 1.0f ? t : 1.0f;
+            slide = 1.0f - t;
+            grow = 0.0f;
+        } else {
+            float t = ctx->timer * 1.9999999f;
+            t = t > 0.0f ? t : 0.0f;
+            t = t < 1.0f ? t : 1.0f;
+            grow = (1.0f - t) * (1.0f - t);
+        }
+    }
+    CVec2 at;
+    at.x = spr->size.x + spr->pos.x;
+    at.y = spr->pos.y;
+    float lead = sw * 46.0f;
+    CVec4 col;
+    col.x = ((g_hudWhite.x - g_hudBarColour.x) * grow + g_hudBarColour.x) * spr->colour.x;
+    col.y = ((g_hudWhite.y - g_hudBarColour.y) * grow + g_hudBarColour.y) * spr->colour.y;
+    col.z = ((g_hudWhite.z - g_hudBarColour.z) * grow + g_hudBarColour.z) * spr->colour.z;
+    col.w = ((g_hudWhite.w - g_hudBarColour.w) * grow + g_hudBarColour.w) * spr->colour.w;
+    CVec4 shadow;
+    shadow.x = 0.0f;
+    shadow.y = 0.0f;
+    shadow.z = 0.0f;
+    shadow.w = spr->colour.w;
+    CVec2 zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    float qx = sw * 1.2f;
+    float qy = sh * 1.2f;
+    CVec2 offs[4];
+    offs[0].x = qx;  offs[0].y = qy;
+    offs[1].x = -qx; offs[1].y = -qy;
+    offs[2].x = qx;  offs[2].y = -qy;
+    offs[3].x = -qx; offs[3].y = qy;
+    Set2DTexture(*(C2DTexture **)((char *)g_hudFont + 4));
+    CFxSlot *owner = (CFxSlot *)ctx->owner;
+    void *msg;
+    if (((char *)owner)[0x11B]) {
+        msg = 0;
+    } else {
+        owner->m_22c = (short)((owner->m_108 + 15) % 16);
+        owner->m_22e = true;
+        msg = owner->NextEntry();
+    }
+    int idx = owner->m_100 - 1;
+    UTF16 buf[0x40];
+    CVec2 scale;
+    scale.x = sw;
+    scale.y = sh;
+    while (msg) {
+        FormatScoreLine(idx, buf, 0x40, (const CScoreMessage *)msg);
+        float w = MeasureFontAdvance(g_hudFont, (const unsigned short *)buf);
+        at.x -= w * sw * 25.0f * slide + lead;
+        slide = 1.0f;
+        lead = 0.0f;
+        int n = LayoutSlantedText(&scale, &at, buf, spr);
+        if (n > 0) {
+            if (1.0f > grow) {
+                float f = grow * -0.5f + 1.5f;
+                float cx = (g_2dCorners[n - 1].x + g_2dCorners[0].x) * 0.5f * (1.0f - f);
+                float cy = (spr->size.y * 0.5f + spr->pos.y) * (1.0f - f);
+                for (int i = 0; i < n; i++) {
+                    g_2dCorners[i].x = g_2dCorners[i].x * f + cx;
+                    g_2dCorners[i].y = g_2dCorners[i].y * f + cy;
+                }
+                grow = 1.0f;
+            }
+            for (int k = 0; k < 4; k++)
+                Draw2DPoly(g_2dCorners, &shadow, &offs[k], n, g_2dUVs);
+            Draw2DPoly(g_2dCorners, &col, &zero, n, g_2dUVs);
+        }
+        if (0.0f > at.x)
+            return;
+        idx--;
+        col.x = g_hudWhite.x * spr->colour.x;
+        col.y = g_hudWhite.y * spr->colour.y;
+        col.z = g_hudWhite.z * spr->colour.z;
+        col.w = g_hudWhite.w * spr->colour.w;
+        msg = owner->NextEntry();
+    }
+}
+#endif // B3_MVP

@@ -1889,6 +1889,32 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   trap's pop count (`xemurun.trap_return`) against the call site's pushes before touching the draft.
 - 2421 matched (unchanged). Report: build/reports/mvploop68.txt.
 
+## Round 70 (mvp_loop70, 2026-10-10): broken parts and the reason-line draw
+
+- **Drafts** (B3_MVP, NONMATCHING, from the disassembly):
+  - in traffic/C_vt_003B1188.cpp:
+    - Mvp_Func_107950 (box against the gathered triangles: ClipTriangleToBox's slabs in box space, then the mean
+      point, the normal sum and the push-out);
+    - 0x1220F0, the part contact impulse. It returns j in XMM0, which Ghidra shows as void;
+    - CVehicle::Func_126D40, a broken part against the world. It sets the knock-off load of 1000 when j > 300;
+    - 0x122270, the part body integration;
+    - Func_126520, the hinge step: gravity, damping and drag torques, then the angle limits and the basis rebuild;
+  - in hud/C_vt_003AB32C.cpp: HudDrawPopupBar 0x4E450. Its scale 0x3FCD30 is 0 in the image and 0.0015625 at run
+    time (xcu_snapshot.bin).
+- **Original (o1):**
+  - The crash at race+42 shows CRASHED! and "Into The Wall + 42ft Skid + 0.3s Air".
+  - DetachPart has 446 hits from race+31.5. 126D40's knock-off store 0x126FC6 never fires: parts are lost through
+    the 12BEB0/1253C0 part loads.
+- **Ours (r1, 200 s):**
+  - No fault to race+135. 126D40 has 1727 hits, 126520 1730 and DetachPart 58, from the first crash.
+  - The wreck is crumpled, with a hinged panel swung up (gallery mvploop70).
+  - HudDrawPopupBar runs (274 hits) but draws nothing, because its CFxSlot ring is empty. FxBeginResult 0x17ABB0
+    (the slot's +0x11A active flag, +0x11B, the first record) and its reset Func_17A8B0 are traps.
+  - The CRASHED! title is missing too. PromptDrawB is about 0xD08 bytes long, not 0x470, and is still a trap.
+- **Rule:** if a draw callback runs every frame but draws nothing, look first for an empty data source and a trapped
+  producer, not a draw bug.
+- 2421 matched (unchanged). Report: build/reports/mvploop70.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

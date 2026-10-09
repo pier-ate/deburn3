@@ -57,6 +57,8 @@ ARG_OK = {
                       "movaps [edx] reads the colour argument [ebp+0x10]",
     "g_fe_56D810": "0xECB60's only aligned access is a store into the widget (movaps [eax+0x10], xmm0 computed)",
     "g_fxTable60DFD0": "0x187E40 / 0x188600 read the table with movss only; the movaps are on the CVec4 arguments",
+    "g_envSunKeys": "0x189C40 reads the keys (EAX/ECX) with dword moves and movss; its movaps [eax] at 0x189D0B is "
+                    "on a stack local (lea eax, [esp+0x18])",
 }
 
 

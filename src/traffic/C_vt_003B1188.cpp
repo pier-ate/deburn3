@@ -578,4 +578,408 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
     CarField<char>(c, 0x20E) = 0;
     g_trackAudio.Func_151490((const CVec3f *)&pt, state1, scale);
 }
+
+// ---- Round 70: the broken-part contact (state-2 parts swing and are knocked off). MVP drafts. ----
+#include "cg1/math_001.h"
+#include "vehicle/crashprops.h"
+#include "render/water.h"
+#include "vehicle/playercar.h"
+float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
+#include <math.h>
+static const float kBoxClipMin[4] = { 1000.0f, 1000.0f, 1000.0f, 0.0f };      // 0x0040A5E0
+static const float kBoxClipMax[4] = { -1000.0f, -1000.0f, -1000.0f, 0.0f };   // 0x0040A5F0
+static inline void MvpSet4(CVec4 &v, const float *f) { v.x = f[0]; v.y = f[1]; v.z = f[2]; v.w = f[3]; }
+static const float kPartSwingRate = 0.05f;          // 0x003EBF7C
+static const float kPartKnockOff = 300.0f;          // 0x003EBF80
+static const float kPartKnockOffLoad = 1000.0f;     // 0x003B16CC
+
+static inline CVec4 MvpXformPt(const CMatrix &m, const CVec4 &p)
+{
+    CVec4 r;
+    r.x = p.x * m.row[0].x + m.row[3].x + p.y * m.row[1].x + p.z * m.row[2].x;
+    r.y = p.x * m.row[0].y + m.row[3].y + p.y * m.row[1].y + p.z * m.row[2].y;
+    r.z = p.x * m.row[0].z + m.row[3].z + p.y * m.row[1].z + p.z * m.row[2].z;
+    r.w = p.x * m.row[0].w + m.row[3].w + p.y * m.row[1].w + p.z * m.row[2].w;
+    return r;
+}
+
+// FUNCTION: 0x00107950 Mvp_Func_107950 (NONMATCHING MVP draft from the disassembly; ten stack arguments, caller-pop)
+// Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
+// (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
+// centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
+// last kept triangle's surface. Out: the mean point, the normalised normal sum and the push-out along it, scaled
+// by the smallest face distance of the box along the local normal (at least 0.005). Returns the hit flag.
+bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
+                     CVec4 *a, CVec4 *b, CVec4 *push)
+{
+    const CAabb *box = (const CAabb *)boxp;
+    const CMatrix &inv = *(const CMatrix *)invp;
+    const CRumbleHead *list = (const CRumbleHead *)listp;
+    CVec4 mn, mx;
+    MvpSet4(mn, kBoxClipMin);
+    MvpSet4(mx, kBoxClipMax);
+    push->x = 0.0f; push->y = 0.0f; push->z = 0.0f; push->w = 0.0f;
+    bool hit = false;
+    int count = 0;
+    CVec4 sumP, sumN;
+    sumP.x = 0.0f; sumP.y = 0.0f; sumP.z = 0.0f; sumP.w = 0.0f;
+    sumN = sumP;
+    if (list->m_0 < 1)
+        return false;
+    for (int i = 0; i < list->m_0; i++) {
+        const CVec4 *tri = (const CVec4 *)(list->m_4 + i * 0x40);
+        CVec4 poly[3];
+        for (int k = 0; k < 3; k++)
+            poly[k] = MvpXformPt(inv, tri[k]);
+        CVec4 clip[32];
+        int n = ClipTriangleToBox(poly, clip, box);
+        if (n < 3)
+            continue;
+        hit = true;
+        sumN.x += tri[3].x; sumN.y += tri[3].y; sumN.z += tri[3].z; sumN.w += tri[3].w;
+        CVec4 c = clip[0];
+        for (int k = 1; k < n; k++) {
+            const CVec4 &q = clip[k];
+            c.x += q.x; c.y += q.y; c.z += q.z; c.w += q.w;
+            mn.x = mn.x < q.x ? mn.x : q.x; mn.y = mn.y < q.y ? mn.y : q.y;
+            mn.z = mn.z < q.z ? mn.z : q.z; mn.w = mn.w < q.w ? mn.w : q.w;
+            mx.x = mx.x > q.x ? mx.x : q.x; mx.y = mx.y > q.y ? mx.y : q.y;
+            mx.z = mx.z > q.z ? mx.z : q.z; mx.w = mx.w > q.w ? mx.w : q.w;
+        }
+        float s = 1.0f / (float)n;
+        c.x *= s; c.y *= s; c.z *= s; c.w *= s;
+        CVec4 wc = MvpXformPt(*m, c);
+        sumP.x += wc.x; sumP.y += wc.y; sumP.z += wc.z; sumP.w += wc.w;
+        *(short *)surf = *(const short *)(list->m_8 + i * 2);
+        count++;
+    }
+    if (!hit)
+        return false;
+    if (a)
+        *a = mn;
+    if (b)
+        *b = mx;
+    if (2.3283064e-10f > sumN.x * sumN.x + sumN.y * sumN.y + sumN.z * sumN.z)
+        return false;
+    sumN.Normalise();
+    *normal = sumN;
+    float s = 1.0f / (float)count;
+    sumP.x *= s; sumP.y *= s; sumP.z *= s; sumP.w *= s;
+    *point = sumP;
+    CVec4 dir = TransformDirection(inv, sumN);
+    CVec4 lp = TransformPoint(inv, sumP);
+    float dx, ax, dy, ay, dz, az;
+    if (dir.x >= 0.0f) { dx = lp.x - box->b.x; ax = dir.x; } else { dx = box->a.x - lp.x; ax = 0.0f - dir.x; }
+    if (dir.y >= 0.0f) { dy = lp.y - box->b.y; ay = dir.y; } else { dy = box->a.y - lp.y; ay = 0.0f - dir.y; }
+    if (dir.z >= 0.0f) { dz = lp.z - box->b.z; az = dir.z; } else { dz = box->a.z - lp.z; az = 0.0f - dir.z; }
+    float t;
+    if (dy * ax > ay * dx) {
+        if (dz * ax > az * dx)
+            t = dx / ax;
+        else
+            t = dz / az;
+    } else {
+        if (dz * ay > az * dy)
+            t = dy / ay;
+        else
+            t = dz / az;
+    }
+    if (0.005f > t)
+        t = 0.005f;
+    push->x = sumN.x * t; push->y = sumN.y * t; push->z = sumN.z * t; push->w = sumN.w * t;
+    return true;
+}
+
+// FUNCTION: 0x001220f0 (NONMATCHING MVP draft from the disassembly; part=EAX, normal=ECX, then point, velocity,
+// restitution, out on the stack, ret 0x10; returns the signed impulse in XMM0)
+// The contact impulse of a part body: j = -(1 + e)(n.v) / (1/mass + n.((I^-1 (r x n)) x r)), r = point - the part
+// position, I^-1 the rows +0x30/+0x40/+0x50, mass +0xB4; out = n * |j|.
+static float PartContactImpulse(char *part, const CVec4 &n, const CVec4 &point, const CVec4 &v, float e, CVec4 *out)
+{
+    const CMatrix *pm = CarField<CMatrix *>(part, 0xB8);
+    float vn = n.x * v.x + n.y * v.y + n.z * v.z;
+    CVec4 r;
+    r.x = point.x - pm->row[3].x; r.y = point.y - pm->row[3].y; r.z = point.z - pm->row[3].z;
+    float cx = r.y * n.z - r.z * n.y;
+    float cy = r.z * n.x - r.x * n.z;
+    float cz = r.x * n.y - r.y * n.x;
+    const CVec4 *I = (const CVec4 *)(part + 0x30);
+    float tx = I[0].x * cx + I[1].x * cy + I[2].x * cz;
+    float ty = I[0].y * cx + I[1].y * cy + I[2].y * cz;
+    float tz = I[0].z * cx + I[1].z * cy + I[2].z * cz;
+    float ux = ty * r.z - tz * r.y;
+    float uy = tz * r.x - tx * r.z;
+    float uz = tx * r.y - ty * r.x;
+    float k = ux * n.x + uy * n.y + uz * n.z;
+    float j = (0.0f - (e + 1.0f) * vn) / (1.0f / CarField<float>(part, 0xB4) + k);
+    float aj = fabsf(j);
+    out->x = n.x * aj; out->y = n.y * aj; out->z = n.z * aj; out->w = n.w * aj;
+    return j;
+}
+
+// FUNCTION: 0x00126d40 CVehicle::Func_126D40 (NONMATCHING MVP draft from the disassembly; this=ESI, part on the
+// stack, ret 4)
+// A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
+// the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
+// limit (model +0xAFC) by 5% of it per step. Contact: the part's contact impulse (e = 0.1) at the car-local point
+// adds torque to the part; the hinge angle closes by the angle the push-out turns the hinge axis (kind model
+// +0xADC: 0 = z, 1 = -z, else x; the component along the axis's own hinge is dropped), not past zero; an impulse
+// above 300 sets the part load (damage +0xF90) to 1000, so 0x123000 knocks the part off (DetachPart).
+void CVehicle::Func_126D40(int part)
+{
+    char *c = (char *)this;
+    char *body = c + 0xCE0 + part * 0xC0;
+    if (CarField<CRumbleHead *>(c, 0x200)->m_0 == 0)
+        return;
+    CMatrix M = (*CarField<CMatrix *>(body, 0xB8)) * (*CarField<CMatrix *>(c, 0x204));
+    CMatrix Mw = M;
+    CMatrix Minv = M;
+    NormaliseLook(&Minv);
+    char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
+    CVec4 pushv, point, normal;
+    short surf;
+    bool hit = Mvp_Func_107950(model + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
+                               &normal, &surf, 0, 0, &pushv);
+    if (!hit) {
+        float limit = CarField<float>(model, 0xAFC + part * 4);
+        float &ang = CarField<float>(body, 0xB0);
+        if (fabsf(limit) > fabsf(ang)) {
+            ang = limit * kPartSwingRate + ang;
+            if (fabsf(ang) > fabsf(limit))
+                ang = limit;
+        }
+        return;
+    }
+    CVec4 v = ((CPlayerCar *)c)->VelocityAt(&point);
+    CVec4 imp;
+    float j = PartContactImpulse(body, normal, point, v, 0.1f, &imp);
+    const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
+    CVec4 lp = TransformPoint(carInv, point);
+    CVec4 lpush = TransformDirection(carInv, pushv);
+    CVec4 limp = TransformDirection(carInv, imp);
+    if (j > 0.0f)
+        ((CBodyView *)body)->AddTorqueAt(lp, limp);
+    CVec4 axis = v;
+    char kind = model[0xADC + part];
+    if (kind == 0) {
+        axis.x = 0.0f; axis.z = 1.0f; lpush.x = 0.0f;
+    } else if (kind == 1) {
+        axis.x = 0.0f; axis.z = -1.0f; lpush.y = 0.0f;
+    } else {
+        axis.x = 1.0f; axis.z = 0.0f; lpush.z = 0.0f;
+    }
+    axis.y = 0.0f;
+    CVec4 sum;
+    sum.x = axis.x + lpush.x; sum.y = axis.y + lpush.y; sum.z = axis.z + lpush.z; sum.w = axis.w + lpush.w;
+    float turn = AngleBetween(&axis, &sum);
+    float &ang = CarField<float>(body, 0xB0);
+    if (0.0f > ang) {
+        ang += turn;
+        if (ang > 0.0f)
+            ang = 0.0f;
+    } else {
+        ang -= turn;
+        if (0.0f > ang)
+            ang = 0.0f;
+    }
+    if (j > kPartKnockOff)
+        CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kPartKnockOffLoad;
+}
+
+void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);   // 0x000BFB50 (carstats.cpp)
+static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0
+static const float kAxisY[4] = { 0.0f, 1.0f, 0.0f, 0.0f };     // 0x0040ADF0
+static const float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };     // 0x0040AE00
+static const float kPartGravity[4] = { 0.0f, -20.0f, 0.0f, 0.0f };     // 0x0040A8A0
+static const float kPartVelDamp = 40.0f;            // 0x003EBF74
+static const float kPartDrag = 3.0f;                // 0x003EBF70
+static const float kPartSpinKeep = 0.98f;          // 0x003EBF78
+static const float kPartBounce = 0.7f;              // 0x003EBF6C
+static const float kPartBangVolume = 100.0f;        // 0x003A2928
+
+static inline void MvpAddCross(CVec4 &acc, const CVec4 &r, const CVec4 &f)
+{
+    acc.x += r.y * f.z - r.z * f.y;
+    acc.y += r.z * f.x - r.x * f.z;
+    acc.z += r.x * f.y - r.y * f.x;
+}
+
+// FUNCTION: 0x00122270 (NONMATCHING MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4)
+// Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
+// inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
+// the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
+static void PartIntegrate(char *rec, float dt)
+{
+    CVec4 &tq = CarField<CVec4>(rec, 0x70);
+    CVec4 &dl = CarField<CVec4>(rec, 0x80);
+    CVec4 &mom = CarField<CVec4>(rec, 0x90);
+    dl.x += tq.x * dt; dl.y += tq.y * dt; dl.z += tq.z * dt; dl.w += tq.w * dt;
+    mom.x += dl.x; mom.y += dl.y; mom.z += dl.z; mom.w += dl.w;
+    const CVec4 *I = (const CVec4 *)(rec + 0x30);
+    CVec4 &w = CarField<CVec4>(rec, 0xA0);
+    float lx = mom.x, ly = mom.y, lz = mom.z;
+    w.x = I[0].x * lx + I[1].x * ly + I[2].x * lz;
+    w.y = I[0].y * lx + I[1].y * ly + I[2].y * lz;
+    w.z = I[0].z * lx + I[1].z * ly + I[2].z * lz;
+    w.w = I[0].w * lx + I[1].w * ly + I[2].w * lz;
+    CVec4 s;
+    s.x = w.x * dt; s.y = w.y * dt; s.z = w.z * dt;
+    CMatrix *pm = CarField<CMatrix *>(rec, 0xB8);
+    for (int k = 2; k >= 0; k--) {
+        CVec4 &r = pm->row[k];
+        float cx = r.y * s.z - r.z * s.y;
+        float cy = r.z * s.x - r.x * s.z;
+        float cz = r.x * s.y - r.y * s.x;
+        r.x -= cx; r.y -= cy; r.z -= cz;
+    }
+    Orthonormalise(pm);
+    CMat3 R, RT;
+    R.row[0] = pm->row[0]; R.row[1] = pm->row[1]; R.row[2] = pm->row[2];
+    RT.row[0].x = R.row[0].x; RT.row[0].y = R.row[1].x; RT.row[0].z = R.row[2].x; RT.row[0].w = 0.0f;
+    RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y; RT.row[1].w = 0.0f;
+    RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z; RT.row[2].w = 0.0f;
+    CInertiaView *iv = (CInertiaView *)rec;
+    iv->m_world = Mat3Mul(iv->m_local, RT);
+    iv->m_world = Mat3Mul(R, iv->m_world);
+    tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
+    dl = tq;
+}
+
+// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly; car, part, dt on the stack, ret 0xC)
+// One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
+// part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
+// drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
+// dropped; momentum kept at 98%; PartIntegrate; then the hinge angle is limited to [min(0, +0xB0), max(0, +0xB0)]
+// (a turn back past the limit, momentum * -0.7 and a bang sound for the player's car), the hinge position kept
+// and the basis rebuilt about the axis row from before the step.
+void __stdcall Func_126520(CVehicle *car, int part, float dt)
+{
+    char *c = (char *)car;
+    char *body = c + 0xCE0 + part * 0xC0;
+    char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
+    int kind = (unsigned char)model[0xADC + part];
+    const CVec4 &ha = *(const CVec4 *)(model + (part + 0x75) * 0x20);
+    const CVec4 &hb = *(const CVec4 *)(model + 0xEB0 + part * 0x20);
+    CVec4 mid;
+    mid.x = (ha.x + hb.x) * 0.5f; mid.y = (ha.y + hb.y) * 0.5f;
+    mid.z = (ha.z + hb.z) * 0.5f; mid.w = (ha.w + hb.w) * 0.5f;
+    CVec4 P = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid);
+    float mass = CarField<float>(body, 0xB4);
+    CVec4 g;
+    g.x = kPartGravity[0] * mass; g.y = kPartGravity[1] * mass; g.z = kPartGravity[2] * mass;
+    g.w = kPartGravity[3] * mass;
+    const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
+    CVec4 gl = TransformDirection(carInv, g);
+    CVec4 &tq = CarField<CVec4>(body, 0x70);
+    CVec4 r;
+    const CVec4 *pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
+    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
+    MvpAddCross(tq, r, gl);
+    CVec4 wp = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
+    CVec4 vel = ((CPlayerCar *)c)->VelocityAt(&wp);
+    CVec4 lv = TransformDirection(carInv, vel);
+    CVec4 &pv = CarField<CVec4>(body, 0x60);
+    CVec4 old = pv;
+    pv = lv;
+    float k = 0.0f - kPartVelDamp * mass;
+    CVec4 f;
+    f.x = (lv.x - old.x) * k; f.y = (lv.y - old.y) * k; f.z = (lv.z - old.z) * k;
+    pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
+    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
+    MvpAddCross(tq, r, f);
+    float len = sqrtf(lv.x * lv.x + lv.y * lv.y + lv.z * lv.z);
+    float d = (0.0f - len) * kPartDrag;
+    f.x = lv.x * d; f.y = lv.y * d; f.z = lv.z * d;
+    pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
+    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
+    MvpAddCross(tq, r, f);
+    CVec4 axisRow;
+    CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
+    if (kind == 0) {
+        tq.y = 0.0f; tq.z = 0.0f;
+        axisRow = pm->row[0];
+    } else if (kind == 1) {
+        tq.x = 0.0f; tq.z = 0.0f;
+        axisRow = pm->row[1];
+    } else {
+        tq.x = 0.0f; tq.y = 0.0f;
+        axisRow = pm->row[2];
+    }
+    CVec4 &mom = CarField<CVec4>(body, 0x90);
+    mom.x *= kPartSpinKeep; mom.y *= kPartSpinKeep; mom.z *= kPartSpinKeep; mom.w *= kPartSpinKeep;
+    PartIntegrate(body, dt);
+    float ang = CarField<float>(body, 0xB0);
+    float lo = 0.0f, hi = ang;
+    if (0.0f > ang) {
+        lo = ang;
+        hi = 0.0f;
+    }
+    pm = CarField<CMatrix *>(body, 0xB8);
+    CVec4 keep = pm->row[3];
+    bool clamped = false;
+    CVec4 ax, ref, v;
+    MvpSet4(ax, kind == 0 ? kAxisX : kAxisY);
+    MvpSet4(ref, kAxisZ);
+    bool test;
+    float a = 0.0f;
+    if (kind == 0) {
+        v = pm->row[2];
+        v.x = 0.0f;
+        test = !(2.3283064e-10f > v.x * v.x + v.y * v.y + v.z * v.z);
+        if (test)
+            a = SignedAngleAbout(&v, &ref, &ax);
+    } else if (kind == 1) {
+        v = pm->row[2];
+        v.y = 0.0f;
+        test = !IsNearZero(v);
+        if (test)
+            a = SignedAngleAbout(&v, &ref, &ax);
+    } else {
+        v = pm->row[0];
+        v.y = 0.0f;
+        test = !IsNearZero(v);
+        if (test) {
+            a = SignedAngleAbout(&pm->row[0], &v, &pm->row[2]);
+            ax = pm->row[2];
+        }
+    }
+    if (test) {
+        if (a > 180.0f)
+            a -= 360.0f;
+        float turn = 0.0f;
+        bool doTurn = false;
+        if (a > hi) {
+            turn = a - hi;
+            doTurn = true;
+        } else if (lo > a) {
+            turn = a - lo;
+            doTurn = true;
+        }
+        if (doTurn) {
+            CMatrix R = CMatrix::Rotation(ax, turn);
+            *pm = (*pm) * R;
+            clamped = true;
+        }
+    }
+    pm = CarField<CMatrix *>(body, 0xB8);
+    pm->row[3] = keep;
+    if (kind == 0) {
+        CMatrix m = MakeBasis(axisRow, pm->row[1]);
+        m.row[3] = pm->row[3];
+        *pm = m;
+    } else if (kind == 1) {
+        *pm = MakeMatrix(axisRow, pm->row[3], pm->row[2]);
+    } else {
+        CMatrix m = LookBasis(axisRow, pm->row[1]);
+        m.row[3] = pm->row[3];
+        *pm = m;
+    }
+    if (clamped) {
+        float s = 0.0f - kPartBounce;
+        mom.x *= s; mom.y *= s; mom.z *= s; mom.w *= s;
+        if (CarField<char>(c, 0x215) == 1)
+            g_trackAudio.Func_14FC80(&pm->row[3], kPartBangVolume);
+    }
+}
 #endif // B3_MVP
