@@ -144,7 +144,16 @@ These were carried over from the wave and consolidation notes. They haven't been
   - ~~The view sits low~~: not a bug; the chase camera and the render eye equal the original's (round 24).
   - ~~Cars are not drawn~~: DrawModelAtLod 0x303D0 is drafted (round 25). The player car draws near-black; that is round 26.
   - Traffic: the update, lane advance and spawn run (round 25). CTrafficDriver::Setup 0x1A7210 and the driver/render chain are round 26.
-  - New (round 24): the car fell through the world after RT in one run; a black rectangle at the top right where the sky dome is missing.
+  - ~~Car falls through the world~~: the body-contact draft 0x11AEF0 is done (round 27).
+  - ~~Sky-dome wedge~~: BuildEffectDome copied half the indices (round 28).
+  - ~~Player car black, then chrome~~: env cube 0x3FA20/0x1ADA40 drafted (round 26); DrawPart c14.a fixed (round 30).
+  - Distant lake: it was black; DrawEffectsAndFlare 0x189040 fixed that (round 29). It still draws over nearer scenery (depth state; the next test is in ROUND 29).
+  - Traffic: CTrafficDriver::Setup 0x1A7210 and the driver/render chain are still to do.
+  - Tooling (2026-10-09):
+    - xemurun writes one directory per run.
+    - tools/shots.py and gallery/.
+    - `--dump` takes mangled names.
+    - `--keep-hdd`.
   - Audio-set-up traps 0x1434E0/0x137F50.
   - Our build's audio is slow and jittery (our build, not system load).
   - `mvplink --relink` reuses stale objects.
