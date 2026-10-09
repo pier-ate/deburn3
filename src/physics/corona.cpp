@@ -2537,3 +2537,495 @@ void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
     }
     g_trackAudio.Func_14E960(cue);
 }
+
+#ifdef B3_MVP
+// ---- 0x1839E0: the effects' per-frame hit update (MVP draft, mvp_loop54) ----
+// The entity slots (0x64B380, 0x30 each) as this pass reads them: kind, dead flag, the car at +0xC.
+struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
+// The contact cues (0x731FA0, 0x30 each = CTrackCue): the two slots at +0x24/+0x28, live flag +0x2C.
+struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
+// 20 pending burst requests at 0x734FC0 (0x10 each), flag at +9.
+struct SFxBurstReq { char pad00[9]; bool pending; char pad0A[6]; };
+extern SFxCueSlot  g_fxCueSlots[];      // 0x00731FA0
+extern int         g_fxCueSlotCount;    // 0x00734FA0
+extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
+extern int         g_fxHitSlotCount;    // 0x00667E80
+extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
+// 0x186030 (fx=EBX, car on the stack, ret 4): kind-4 cars (not called in a normal race, o1).
+void __stdcall FxCar186030(CCoronaFx *fx, CCueCar *car);              // 0x00186030
+// 0x186E70 (req=ECX, fx on the stack, ret 4): a 100-particle burst (not called in a normal race, o1).
+void __stdcall FxBurst186E70(SFxBurstReq *req, CCoronaFx *fx);        // 0x00186E70
+
+// The ground surface records (0x3A3BF8, 0x10 each, indexed by car+0x190).
+struct SFxSurface
+{
+    char        pad00[4];
+    float       smoke;                  // +0x04 base of the kind-3 smoke amount
+    float       dust;                   // +0x08 kind-4 dust (0: the kind-3 smoke also for the rivals)
+    signed char kind;                   // +0x0C a third particle kind (0x1A = none)
+    char        pad0D;
+    bool        sparks;                 // +0x0E scrape sparks by car+0x194
+    char        pad0F;
+};
+extern SFxSurface g_fxSurfaces[];       // 0x003A3BF8
+extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
+extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
+// Pad rumble state inside g_race.input (indexed by the racer's pad, gated by the pad table).
+extern signed char g_fxPadIndex[];      // 0x004AED45
+extern bool        g_fxPadEnabled[];    // 0x004AED49
+extern float       g_fxPadSmall[];      // 0x004AED68
+extern float       g_fxPadLargeTime[];  // 0x004AED70
+extern float       g_fxPadLargeLevel[]; // 0x004AED78
+extern float       g_fxPadLargeFade[];  // 0x004AED80
+extern bool        g_fxPadBlocked;      // 0x004AED88
+extern bool  g_752D33;                  // 0x00752D33
+extern int   g_557A70;                  // 0x00557A70
+extern float g_rumbleCarVWorldCarVWorldJoltAmount00To10;            // 0x003C8484
+extern float g_rumbleCarVWorldCarVWorldJoltTimeS;                   // 0x003C8488
+extern int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large; // 0x003C848C
+extern float g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10;    // 0x003C8490
+extern float g_rumbleCarVWorldCrashingCarVWorldJoltTimeS;           // 0x003C8494
+extern int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;         // 0x004A1CC8
+extern float g_rumbleCarVWorldCarVWorldFadeTimeS;                    // 0x004A1CCC
+extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1CD0
+
+static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+// FUNCTION: 0x00185360 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
+// per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
+// (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
+// scrape-spark burst by car+0x194, the car audio step and (player) the side-jolt pad rumble.
+void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
+{
+    char *car = (char *)carArg;
+    char *f = (char *)fx;
+    CRandom *rnd = (CRandom *)(f + 0x64558);
+    char *racer = *(char **)(car + 0x13F4);
+    CVec4 A = *(const CVec4 *)(car + 0x160);
+    CVec4 U = *(const CVec4 *)(car + 0x170);
+    float t = *(float *)(car + 0x194);
+    float h = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
+    const SFxSurface *surf = &g_fxSurfaces[*(unsigned char *)(car + 0x190)];
+    CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
+    float speed = sqrtf(FxDot3(vel, vel));
+    char flag = car[0x210];
+    int count = 0;
+    if (surf->sparks && racer[0x18FA]) {
+        if (t <= 700.0f)
+            count = 0;
+        else if (t >= 20000.0f)
+            count = 24;
+        else
+            count = (int)((t - 700.0f) * 0.00075129536f);
+    }
+    float sv = *(float *)(f + 0x6457C) * *(float *)(car + 0xBC);
+    SFxPoints pts;
+    FxPoints180650((const float *)(*(char **)(car + 0xCC0) + 0x5C), &pts);
+    float r = rnd->Float() * 0.25f + 0.125f;
+    CVec4 P;
+    P.x = A.x + r;
+    P.y = A.y + 0.0f;
+    P.z = A.z + r;
+    P.w = A.w;
+    CVec4 upY;
+    upY.x = 0.0f;
+    upY.y = 1.0f;
+    upY.z = 0.0f;
+    upY.w = 0.0f;
+    if (speed > 12.0f && FxDot3(upY, U) > 0.866f) {
+        CVec4 d;
+        d.x = P.x - *(float *)(car + 0x11B0);
+        d.y = P.y - *(float *)(car + 0x11B4);
+        d.z = P.z - *(float *)(car + 0x11B8);
+        if (g_fxSkidStep * g_fxSkidStep > FxDot3(d, d))
+            ((CScrapeEmitter *)(car + 0x11B0))->AddPoint((CScrapeMgr *)(f + 0x5B9B0), P, U, 0, 0);
+        *(CVec4 *)(car + 0x11B0) = P;
+    }
+    if (sv > 0.005f && flag) {
+        CVec4 V0;
+        V0.x = 0.0f;
+        V0.y = 0.1f;
+        V0.z = 0.0f;
+        V0.w = 0.0f;
+        CVec4 Q1 = A;
+        CVec4 Q2 = A;
+        char *dmg = *(char **)(car + 0xCC4);
+        float s;
+        bool smoke = true;
+        if (player) {
+            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
+            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
+            V0.x = (rnd->Float() - 0.5f) * 20.0f;
+            float vz = rnd->Float() - 0.5f;
+            s = sv * 10.0f;
+            if (s > 1.0f)
+                s = 1.0f;
+            V0.z = vz * 20.0f;
+            float a = (rnd->Float() + 1.0f) * (s * 0.5f) * 0.5f;
+            float w = a + a;
+            if (w > 1.0f)
+                w = 1.0f;
+            SpawnSparksAlongLine(2, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
+                                 w, dmg + 0x1017, 0, flag);
+        } else {
+            s = sv * 10.0f;
+            if (s > 0.35f)
+                s = 0.35f;
+            smoke = surf->dust == 0.0f;
+        }
+        if (smoke) {
+            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
+            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
+            V0.x = (rnd->Float() - 0.5f) * 20.0f;
+            V0.z = (rnd->Float() - 0.5f) * 20.0f;
+            float m = s * 7.0f + surf->smoke;
+            if (m > 1.0f)
+                m = 1.0f;
+            float a = (rnd->Float() + 1.0f) * m * 0.5f;
+            float w = a + a;
+            if (w > 1.0f)
+                w = 1.0f;
+            SpawnSparksAlongLine(3, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
+                                 w, dmg + 0x1018, 0, flag);
+        }
+        if (surf->dust > 0.0f) {
+            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
+            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
+            V0.x = (rnd->Float() - 0.5f) * 20.0f;
+            V0.z = (rnd->Float() - 0.5f) * 20.0f;
+            float m = surf->dust * s;
+            if (m > 1.0f)
+                m = 1.0f;
+            if (m > 0.05f) {
+                float a = (rnd->Float() + 1.0f) * m * 0.5f;
+                SpawnSparksAlongLine(4, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
+                                     a, dmg + 0x1019, 0, flag);
+            }
+        }
+        if (surf->kind != 0x1A)
+            SpawnSparksAlongLine(surf->kind, fx, &Q2, &Q1, &V0, 0.3f, 5.0f, (const CVec2 *)&pts, 1.0f,
+                                 dmg + 0x101A, 0, flag);
+    }
+    if (racer[0x18FA]) {
+        CVec4 V1 = *(const CVec4 *)(car + 0xB0);
+        CVec4 N = -U;
+        if (FxDot3(vel, N) < 0.707f && t > 3500.0f) {
+            CVec4 W = V1 * 0.75f;
+            FxGlassSpray183140(&W, 3, fx, &A, W, &V1, U, 200.0f, h);
+        }
+    }
+    ((SFxHitCar *)car)->Func_187E40((int)fx, (const void *)0x60E010);
+    if (count)
+        FxBurst1834E0(fx, &A, &vel, &U, (float)count, h, &pts, flag != 0, &vel);
+    ((CTrackCar *)car)->Func_14D0F0(&g_trackAudio, t);
+    if (!player)
+        return;
+    if (*(float *)(car + 0xBC) * 2.2369363f <= 20.0f)
+        return;
+    CVec4 vc = *(const CVec4 *)(car + 0xB0);
+    float k = fabsf(FxDot3(vc, U)) / g_fxRumbleRoll;
+    if (k > 1.0f)
+        k = 1.0f;
+    k = k * k;
+    if (k < 0.0f)
+        k = 0.0f;
+    if (k > 1.0f)
+        k = 1.0f;
+    signed char pad = (signed char)*(int *)(racer + 0x27D0);
+    int mode;
+    float strength, fade;
+    if (racer[0x18FA]) {
+        k *= g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10;
+        mode = g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large;
+        strength = g_rumbleCarVWorldCrashingCarVWorldJoltTimeS;
+        fade = g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;
+    } else {
+        k *= g_rumbleCarVWorldCarVWorldJoltAmount00To10;
+        mode = g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;
+        strength = g_rumbleCarVWorldCarVWorldJoltTimeS;
+        fade = g_rumbleCarVWorldCarVWorldFadeTimeS;
+    }
+    if (mode != 0 && mode != 1)
+        return;
+    if (g_fxPadBlocked || g_752D33 || g_557A70 || !g_fxPadEnabled[g_fxPadIndex[pad]])
+        return;
+    if (mode == 0) {
+        if (strength > g_fxPadSmall[pad])
+            g_fxPadSmall[pad] = strength;
+        return;
+    }
+    if (k > g_fxPadLargeLevel[pad]) {
+        g_fxPadLargeTime[pad] = strength;
+        g_fxPadLargeFade[pad] = fade;
+        g_fxPadLargeLevel[pad] = k > 0.999999f ? 0.999999f : k;
+    }
+}
+
+// FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
+// ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
+// tbl[2]..tbl[3] over the speeds tbl[0]..tbl[1] (x fx+0x6457C). The car's position in its own frame
+// (car+0x70) picks the box face (car+0x1D0/+0x1E0) closest to one of the six planes at fx+0x644D0;
+// that face's edge, pulled 20% towards the car's centre and scaled by dot^4 of the up vector with
+// the plane, is where FxBurst182CB0 lays the sparks (callers: 0x185C75, HitSound 0x186B9B/0x186C0F).
+void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
+{
+    char *car = (char *)this;
+    char *f = (char *)fxArg;
+    const float *tbl = (const float *)tblArg;
+    CVec4 A = *(const CVec4 *)(car + 0x160);
+    CVec4 U = *(const CVec4 *)(car + 0x170);
+    const CMatrix *mat = *(const CMatrix **)(car + 0x204);
+    CVec4 Pm = mat->row[3];
+    const SFxSurface *surf = &g_fxSurfaces[*(unsigned char *)(car + 0x190)];
+    CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
+    float speed = sqrtf(FxDot3(vel, vel));
+    char flag = car[0x210];
+    if (!*((const char *)surf + 0xD))
+        return;
+    if (tbl[0] >= speed)
+        return;
+    float amt;
+    if (speed >= tbl[1])
+        amt = tbl[3];
+    else
+        amt = (speed - tbl[0]) / (tbl[1] - tbl[0]) * (tbl[3] - tbl[2]) + tbl[2];
+    amt *= *(float *)(f + 0x6457C);
+    if (0.0f >= amt)
+        return;
+    signed char ct = car[0x215];
+    float hh;
+    if (ct >= 1 && ct <= 3)
+        hh = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
+    else
+        hh = 0.0f;
+    float best = 1000.0f;
+    CVec4 B0 = *(const CVec4 *)(car + 0x1D0);
+    CVec4 B1 = *(const CVec4 *)(car + 0x1E0);
+    int face = 0;
+    const CMatrix &inv = *(const CMatrix *)(car + 0x70);
+    CVec4 L = TransformPoint(inv, A);
+    const CVec4 *planes = (const CVec4 *)(f + 0x644D0);
+    float D[6], E[6];
+    for (int i = 0; i < 6; i++)
+        D[i] = FxDot3(L, planes[i]);
+    E[0] = fabsf(B1.x);
+    E[1] = fabsf(B0.x);
+    E[2] = fabsf(B0.y);
+    E[3] = fabsf(B1.y);
+    E[4] = fabsf(B0.z);
+    E[5] = fabsf(B1.z);
+    for (int i = 0; i < 6; i++) {
+        if (D[i] > 0.0f) {
+            float dd = fabsf(D[i] - E[i]);
+            if (best > dd) {
+                face = i;
+                best = dd;
+            }
+        }
+    }
+    CVec4 Ul = TransformDirection(inv, U);
+    CVec4 np = -planes[face];
+    float dn = FxDot3(Ul, np);
+    CVec4 S1 = L, S2 = L;
+    switch (face) {
+    case 0:
+    case 1:
+        S1.x = S2.x = face == 0 ? B1.x : B0.x;
+        S1.y = S2.y = L.y;
+        S1.z = B1.z;
+        S2.z = B0.z;
+        break;
+    case 2:
+    case 3:
+        S1.x = S2.x = L.x;
+        S1.y = S2.y = face == 2 ? B0.y : B1.y;
+        S1.z = B1.z;
+        S2.z = B0.z;
+        break;
+    case 4:
+    case 5:
+        S1.x = B1.x;
+        S2.x = B0.x;
+        S1.y = S2.y = L.y;
+        S1.z = S2.z = face == 4 ? B0.z : B1.z;
+        break;
+    }
+    CVec4 W1 = TransformPoint(*mat, S1);
+    CVec4 W2 = TransformPoint(*mat, S2);
+    CVec4 t1, t2, dir;
+    t1.v = _mm_sub_ps(Pm.v, W1.v);
+    t2.v = _mm_sub_ps(Pm.v, W2.v);
+    W1.v = _mm_add_ps(W1.v, (t1 * 0.2f).v);
+    W2.v = _mm_add_ps(W2.v, (t2 * 0.2f).v);
+    float k = dn * dn;
+    k = k * k;
+    dir.v = _mm_sub_ps(W2.v, W1.v);
+    dir = dir * k;
+    CVec4 start;
+    if (FxDot3(dir, U) > 0.0f) {
+        start = W1;
+    } else {
+        start = W2;
+        dir = -dir;
+    }
+    if (car[0x215] == 1)
+        start = FxPlacePos((SFxPlaceCar *)car, &start);
+    FxBurst182CB0(&vel, (CCoronaFx *)f, &start, &dir, amt, hh, flag != 0);
+}
+
+// ---- 0x1871E0: the boost flame glow of one car (MVP draft, mvp_loop54) ----
+#include "score/boostbar.h"
+extern CVec4 g_fxBlendRow3;             // 0x004A1F70 (the identity's last row as 0x1871E0 reads it)
+
+static inline CVec4 FxLerpRow(const CVec4 &a, float wa, const CVec4 &b, float wb, const CVec4 &k, float wk)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(_mm_add_ps((a * wa).v, (b * wb).v), (k * wk).v);
+    return r;
+}
+
+static inline float FxRand01(CRandom &r)
+{
+    return (float)r.Int() * 2.3283064e-10f;   // 0x54F46C (2^-32, set at run time)
+}
+
+static inline CVec4 FxMad(const CVec4 &base, const CVec4 &range, float t)
+{
+    CVec4 r;
+    r.v = _mm_add_ps(base.v, (range * t).v);
+    return r;
+}
+
+// FUNCTION: 0x001871e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// this=ECX, car on the stack, ret 4 (only caller 0x17F75E). Below an intensity of 0.01 nothing.
+// Otherwise, for each exhaust of the car's model (model+0x1684, count model+0x16B4, 0x30 each: point,
+// direction, two bone weights at +0x24/+0x28 and bone indices +0x2C/+0x2D), the point and direction are
+// skinned by the two bone matrices at car+0x590 (rest weight on the identity) and placed with the
+// car's matrix (car+0x10); three glow sprites go into glow pool [flame type] along the exhaust
+// direction (0.08/0.14/0.18) with colours flame*0.5..1, 0.28..0.56, 0.14..0.28 picked by a generator
+// seeded from fx+0x64550 (local copy; the fx state is not advanced).
+void CCoronaFx::Func_1871E0(SFxCar *carArg)
+{
+    char *car = (char *)carArg;
+    CBoostFlame fl;
+    ((const CBoostBar *)(car + 0x119C))->GetFlame(&fl, car[0x1901] != 0);
+    if (0.01f >= fl.intensity)
+        return;
+    float I = fl.intensity;
+    CGlowPool *pool = (CGlowPool *)((char *)this + 0xC + fl.type * 0xC);
+    CRandom rnd;
+    rnd.b = *(int *)((char *)this + 0x64550);
+    rnd.a = ~rnd.b;
+    char *model = *(char **)(car + 0x50);
+    const char *e = *(char **)(model + 0x1684);
+    int n = *(unsigned char *)(model + 0x16B4);
+    CMatrix M = *(const CMatrix *)(car + 0x10);
+    CVec4 C = fl.colour;
+    CVec4 base1 = C * 0.5f;
+    CVec4 range1;
+    range1.v = _mm_sub_ps(C.v, base1.v);
+    CVec4 base2 = C * 0.28f;
+    CVec4 range2;
+    range2.v = _mm_sub_ps((C * 0.56f).v, base2.v);
+    CVec4 base3 = C * 0.14f;
+    CVec4 range3;
+    range3.v = _mm_sub_ps(base2.v, base3.v);
+    CVec4 k0, k1, k2;
+    k0.x = 1.0f; k0.y = 0.0f; k0.z = 0.0f; k0.w = 0.0f;   // 0x3F8110..0x3F813C (identity rows)
+    k1.x = 0.0f; k1.y = 1.0f; k1.z = 0.0f; k1.w = 0.0f;
+    k2.x = 0.0f; k2.y = 0.0f; k2.z = 1.0f; k2.w = 0.0f;
+    for (; n; n--, e += 0x30) {
+        float w1 = *(const float *)(e + 0x24);
+        float w2 = *(const float *)(e + 0x28);
+        const CMatrix &ba = *(const CMatrix *)(car + 0x590 + *(const unsigned char *)(e + 0x2C) * 0x40);
+        const CMatrix &bb = *(const CMatrix *)(car + 0x590 + *(const unsigned char *)(e + 0x2D) * 0x40);
+        float w0 = 1.0f - (w2 + w1);
+        CMatrix R;
+        R.row[0] = FxLerpRow(ba.row[0], w1, bb.row[0], w2, k0, w0);
+        R.row[1] = FxLerpRow(ba.row[1], w1, bb.row[1], w2, k1, w0);
+        R.row[2] = FxLerpRow(ba.row[2], w1, bb.row[2], w2, k2, w0);
+        R.row[3] = FxLerpRow(ba.row[3], w1, bb.row[3], w2, g_fxBlendRow3, w0);
+        CVec4 Pl = TransformPoint(R, *(const CVec4 *)e);
+        CVec4 Dl = TransformDirection(R, *(const CVec4 *)(e + 0x10));
+        CVec4 Pw = TransformPoint(M, Pl);
+        CVec4 Dw = TransformDirection(M, Dl);
+        CVec4 col1 = FxMad(base1, range1, FxRand01(rnd));
+        CVec4 pos1 = FxMad(Pw, Dw, 0.08f);
+        pool->Add(*(const RwV3d *)&pos1, col1, 800.0f, I, I * 0.5f);
+        CVec4 col2 = FxMad(base2, range2, FxRand01(rnd));
+        CVec4 pos2 = FxMad(Pw, Dw, 0.14f);
+        pool->Add(*(const RwV3d *)&pos2, col2, 400.0f, I * 0.5f, I * 0.25f);
+        CVec4 col3 = FxMad(base3, range3, FxRand01(rnd));
+        CVec4 pos3 = FxMad(Pw, Dw, 0.18f);
+        pool->Add(*(const RwV3d *)&pos3, col3, 200.0f, I * 0.25f, I * 0.125f);
+    }
+}
+
+// FUNCTION: 0x001839e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
+// car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
+// trail sparks); then the pending burst requests.
+void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
+{
+    int n = g_fxCueSlotCount;
+    if (n) {
+        SFxCueSlot *c = g_fxCueSlots;
+        do {
+            if (c->live && !c->a->dead && !c->b->dead)
+                FxHitContact(fx, (CTrackCue *)c);
+            c++;
+        } while (--n);
+    }
+    n = g_fxHitSlotCount;
+    if (n) {
+        SFxHitSlot *s = g_fxHitSlots;
+        do {
+            signed char type = s->type;
+            if ((type == 2 || type == 0 || type == 1 || type == 4 || type == 6 || type == 7) && !s->dead) {
+                CCueCar *car = s->car;
+                if (*(int *)((char *)car + 0x198)) {
+                    switch (type) {
+                    case 0:
+                    case 1:
+                        FxCarEffects185360(fx, false, car);
+                        break;
+                    case 2:
+                        FxCarEffects185360(fx, true, car);
+                        break;
+                    case 4:
+                        FxCar186030(fx, car);
+                        break;
+                    case 6:
+                        ((SFxHitCar *)car)->HitSound(g_cueTable[car->m_220[2]], (int)fx);
+                        break;
+                    case 7: {
+                        unsigned char state = *(unsigned char *)&car->m_2BA;
+                        if (state == 0) {               // steady contact: the sound only (0x183B08)
+                            g_trackAudio.Func_150480(&car->m_matrix->row[3], car->m_194, true);
+                            break;
+                        }
+                        if (state == 2)
+                            g_trackAudio.Func_14DDF0((CCarEntity *)car, car->m_194);
+                        else
+                            g_trackAudio.Func_14E780(1, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+                        FxHitSparks1868A0(fx, (SCarBody *)car);
+                        break;
+                    }
+                    }
+                }
+                if (s->type == 7)
+                    FxTrailSparks((SFxTrailCar *)s->car, fx);
+            }
+            s++;
+        } while (--n);
+    }
+    for (int i = 0; i < 20; i++) {
+        if (g_fxBurstReqs[i].pending) {
+            FxBurst186E70(&g_fxBurstReqs[i], fx);
+            g_fxBurstReqs[i].pending = false;
+        }
+    }
+}
+#endif

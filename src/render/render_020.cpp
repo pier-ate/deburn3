@@ -12,15 +12,16 @@
 extern float g_worldTime;               // 0x0060EA20
 
 
-#if 0   // disabled: the harness cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks 0x44860 (its stand-in
-        // keeps the pool in EBX); enable once BeginPush can be kept out of line
+#if defined(B3_MVP) && defined(B3_MVP_R54)   // disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
+        // 0x44860 (its stand-in keeps the pool in EBX); enable once BeginPush can be kept out of line. MVP links build it
+        // (mvp_loop54: the body re-read against 0x44170-0x44461, it follows the disassembly).
 // The pool as DrawSparkList sees it: 400 blocks (the placeholder CSparkPool::blocks is 100), then the
 // config and the two end colours of the colour ramp.
 struct CSparkPoolFull
 {
     char         _pad0[0x10];
-    CSparkBlock  blocks[400];               // +0x0010
-    char         _padE050[0xE110 - 0xE050];
+    CSparkBlock  blocks[400];               // +0x0010 (400 * 0x90 ends at +0xE110: no pad; mvp_loop54 r2 faulted
+                                            // reading config at +0xE1D0 with the old 0xC0-byte pad here)
     char        *config;                    // +0xE110 (+0x0C life, +0x48 gravity)
     char         _padE114[0xE11C - 0xE114];
     float        fadeHeight;                // +0xE11C

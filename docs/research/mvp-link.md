@@ -1434,6 +1434,26 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   returns can hide the whole subsystem behind a test that does fire.
 - No drift (2421). Report: build/reports/mvploop51.txt.
 
+## Round 54 (mvp_loop54, 2026-10-10): the effects' hit update, per-car effects and boost glow
+- **Drafted** (src/physics/corona.cpp, B3_MVP, from the disassembly):
+  - FxUpdateHits `0x1839E0`: contact cues -> FxHitContact; each live car slot by kind -> `0x185360` (kinds 0/1/2),
+    `0x186030` (4), HitSound (6), cue sound + FxHitSparks1868A0 (7); kind 7 always FxTrailSparks; then the burst
+    requests at `0x734FC0` -> `0x186E70`. The original never calls `0x186030` or `0x186E70` in a normal race (o1).
+  - FxCarEffects185360 `0x185360` (per car, per frame): skid trail, surface smoke/dust (SpawnSparksAlongLine),
+    glass spray, `0x187E40`, the scrape-spark burst, the car audio step and the player's side rumble.
+  - SFxHitCar::Func_187E40 `0x187E40`: body-scrape sparks along the box face nearest a plane, into FxBurst182CB0.
+  - CCoronaFx::Func_1871E0 `0x1871E0`: the boost flame glow, three CGlowPool sprites per exhaust.
+- **DrawSparkList `0x44170` was `#if 0`**, so the effects pass could never draw a spark. Enabled under
+  `B3_MVP_R54`; its CSparkPoolFull had a 0xC0-byte pad that moved `config` to +0xE1D0 (fault at DrawSparkList+0xb5).
+- **Runs.** No fault in 170 s (r3) and 150 s (r4) of race; the drafted functions left the trap census.
+- **Not yet visible.**
+  - The spark pools are drawn only while racer+0x18FA is set, which is the crash state. The yellow streaks
+    when grinding walls are probably CStreak trails, fed by FxBurst182CB0 and drawn by DrawStreakList `0x34130`,
+    which is not drafted. Draft it next.
+  - Boost glow: sprites are queued (CGlowPool::Add hits), but the glow was not seen in the screenshots yet.
+- **Rule.** An `#if 0` draft is a trap in every MVP link. Check the census for the callees of a newly drafted path.
+- No drift (2421). Report: build/reports/mvp_loop54.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
