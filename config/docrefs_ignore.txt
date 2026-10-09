@@ -1,0 +1,5 @@
+# tools/docrefs.py allowlist: `doc-glob | 0xVALUE or re:REGEX (matched against the line) | reason`
+# Values here are addresses the docs cite deliberately although they are not function starts / sections.
+docs/research/phase1-xbe-container.md | re:file offset | XBE container doc cites file offsets, not VAs
+docs/research/xbox-platform.md | re:file offset | file offsets, not VAs
+docs/research/batches/* | 0x001bcdd0 | CSV start the docs explicitly call the tail of 0x1BCA20 (see wave2-cg1-a.md)

@@ -63,7 +63,18 @@ python tools/libmatch.py orig/default.xbe sdk/xdk5849/XDK/xbox/lib/dsound.lib --
 python tools/harness.py research/phase1/harness/case01_raceobj.cpp --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --show
 python tools/progress.py [--jobs 6] [--force] [filter]   # incremental (build/progress_cache.json: per-TU hash of src+harness+transitive headers); always merges into build/progress.json
 python tools/permuter.py world/trafficmodels 0x1A5880 --time 600   # unattended source permuter for a NONMATCHING function (--apply, --all-nonmatching; docs/research/permuter.md)
+python tools/progressmap.py                        # .text memory map by status -> docs/images/progress.svg (tracked) + build/progress/progress_map.html (hover map, per-subsystem table); progress.py runs it automatically (--no-map skips)
+python tools/integrate.py <batch>                  # file a worker's report, merge symbols, re-run progress; runs the gate first and fails on any function claimed matching at HEAD that no longer matches (--force-gate only after reading the problems)
+python tools/gate.py <batch> | --all-src           # static merge gate: path fence, never-paths (build/ orig/ sdk/ binaries), forbidden added source forms, diff --check (tests: tools/test_gate.py)
+python tools/equiv.py --all --jobs 4               # equivalence level of every NONMATCHING function (regalloc/names/reorder/different, LTCG boundary rule) -> build/progress/equiv.json; per TU: python tools/equiv.py <tu-substring> --show (docs/research/equiv-levels.md)
+python tools/docrefs.py                            # check every address the docs cite: function start, instruction boundary, name agrees with symbols.csv (allowlist config/docrefs_ignore.txt; report build/reports/docrefs.txt)
+python tools/claimcheck.py claims.txt              # OK/NO per claim line: call A B | const A 0x.. | ins A "mov eax, ..." | float/dword/str VA value
+python tools/driftbisect.py [TU-substring]         # first bad commit per DRIFT TU, in junction-free scratch worktrees; --clean removes them
 ```
+
+Worktrees never get junctions or symlinks to `orig/`, `sdk/` or `build/map/`: `git worktree remove --force` follows a junction and deletes the real files. Tools find those inputs through `tools/repo_paths.py` (`$B3_INPUT_ROOT`, else the main checkout); `$B3_SRC_ROOT` points the current tools at another tree's sources.
+
+A PreToolUse hook (`.claude/hooks/shell_guard.py`, tests beside it) blocks heredocs, `python -`, `sed -i` and redirects, `tee` or `Set-Content` into the repo outside `build/`, for the main session and every subagent. Write files with the Write and Edit tools; program output and logs may go to `build/`.
 
 `harness.py` is the per-function matching loop. A case file lists `// TARGET 0x<va> <map-symbol-substring>` lines and defines an exported `extern "C" HarnessEntry` that calls the targets **the way the original call sites do**; under LTCG, call sites affect the callee's code. It compiles with `/GL`, links a DLL with `/LTCG`, and diffs instructions while masking addresses. The exit code is 0 only if every target matches. Read `docs/research/ltcg-matching.md` before writing cases.
 

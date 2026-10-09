@@ -1,6 +1,9 @@
 """File a finished batch agent's report and check its TUs.
 
-usage: python tools/integrate.py <task-name>
+usage: python tools/integrate.py <task-name> [--force-gate]
+
+First runs the static merge gate (tools/gate.py): errors stop integration (exit 1) unless --force-gate. After the
+progress run, any function that was MATCH before and is not now fails the run (exit 1).
 
 Copies build/reports/<task>.txt to docs/research/batches/<task>.md, merges its proposed symbols.csv
 rows (tools/mergesyms.py), deletes stray _variant_*.cpp files, and runs tools/progress.py on each TU
@@ -15,8 +18,19 @@ import subprocess
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-name = sys.argv[1]
-rep = os.path.join(ROOT, "build", "reports", name + ".txt")
+name = [a for a in sys.argv[1:] if not a.startswith("--")][0]
+force_gate = "--force-gate" in sys.argv
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+# static merge gate (tools/gate.py): path fence, never-paths, forbidden source forms, diff --check. Runs before
+# anything is filed; --force-gate files the batch anyway (the problems are still printed).
+import gate as _gate
+_gerr, _gwarn, _ginfo = _gate.check(name)
+_gate.report(_gerr, _gwarn, _ginfo)
+if _gerr and not force_gate:
+    print("integrate: gate failed; fix the problems above or rerun with --force-gate")
+    sys.exit(1)
+_rc = 0
+rep =os.path.join(ROOT, "build", "reports", name + ".txt")
 dst_dir = os.path.join(ROOT, "docs", "research", "batches")
 os.makedirs(dst_dir, exist_ok=True)
 if os.path.exists(rep):
@@ -32,6 +46,8 @@ if os.path.exists(bj):
     batch = json.load(open(bj))
     vas = {int(r["va"], 16) for r in batch}
     m = a = 0
+    _before = _gate.snapshot({r["tu"] for r in batch})   # check 5: MATCH before the progress run
+    _claims = _gate.claimed_baseline({r["tu"] for r in batch})   # claimed matching at HEAD (committed annotations)
     for tu in sorted({r["tu"] for r in batch}):
         # filter by the exact path under src/ (a bare stem like "score" ran and printed every score TU)
         relp = tu[4:] if tu.startswith("src/") else tu
@@ -39,6 +55,12 @@ if os.path.exists(bj):
                              capture_output=True, text=True).stdout
         lines = [l for l in out.splitlines() if l.replace("\\", "/").startswith(relp + " ") or l.startswith("DRIFT")]
         print("\n".join(lines) if lines else f"{tu}: no harness result (TU not created?)")
+    for _l in _gate.regressions(_before, _claims):
+        print("GATE ERROR: regression:", _l)
+        _rc = 1
+    if _rc and force_gate:
+        print("integrate: --force-gate: regression(s) above ignored for the exit code")
+        _rc = 0
     src = "".join(open(os.path.join(ROOT, r), encoding="utf-8", errors="replace").read() for r in {x["tu"] for x in batch}
                   if os.path.exists(os.path.join(ROOT, r)))
     for v in vas:
@@ -99,7 +121,6 @@ for l in subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "src", "harne
 # Only this batch's own changes count (tools/stagebatch.py's ownership: its TUs, their harness files, the paths its
 # report names). With 8+ agents in flight, every other agent's uncommitted header edit used to be re-checked too, which
 # made each integration take 10+ minutes and re-test TUs this batch never touched.
-sys.path.insert(0, os.path.join(ROOT, "tools"))
 import stagebatch as _sb
 _owned = _sb.own_paths(name, _sb.changed_paths()) if os.path.exists(bj) else None
 num = subprocess.run(["git", "diff", "--numstat", "HEAD", "--", "include", "harness", "src"], cwd=ROOT,
@@ -199,3 +220,4 @@ if risky:
                 print("  " + l[:220])
                 bad += 1
     print(f"  {bad} problem line(s)" if bad else "  all clean")
+sys.exit(_rc)

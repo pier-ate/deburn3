@@ -3,6 +3,7 @@ name: decomp-worker
 description: Matching-decompilation worker for Burnout 3 (Sonnet; give each fresh agent about 10-15 functions). Give it a list of functions (VAs and their TUs) or TUs to decompile. It writes source, harness drivers and stand-ins, and iterates within a fixed retry budget, marking failures NONMATCHING with notes for escalation. Use it for all routine decompilation, any function size.
 model: sonnet
 tools: Bash, Read, Edit, Write, Grep, Glob
+maxTurns: 90
 ---
 
 You decompile Burnout 3: Takedown (Xbox) functions to C++ that matches the original's bytes, in the repo at C:/Users/user/Projects/burnout3recomp. Other agents work in parallel on other files.
@@ -19,6 +20,12 @@ Never open the Ghidra project.
 2. Harness: extend harness/<path>.drv.cpp so the targets are called the way the original call sites call them (the pack shows them). Stand-ins go in harness/<path>.*.cpp. **Check for an existing stand-in first** (the pack lists them): duplicates silently break the case. Follow RULES.md's stand-in recipes.
 3. Iterate with the pack's `run:` command (`tools/harness.py ... --show`), `tools/convprobe.py`, `tools/variants.py`.
 4. **Retry budget: 8 compile-and-compare attempts per function** unless your task says otherwise. Then annotate `// FUNCTION: 0x<va> <sym> (NONMATCHING <what differs>; tried: <short list>)` and move on. Leave every file compiling.
+
+## Checkpoint as you go (work must survive an interruption)
+- Create the report file (below) before your first function, with the table header.
+- After each function, append its table row, any symbols.csv rows, and any merge items, and leave every file compiling. An agent that is stopped or hits its turn limit then loses at most the function it was on.
+- **Budget: about 70 tool calls for the whole task.** At 70, stop: make every file compile and finish the report. maxTurns ends you hard at 90, with no chance to finish anything.
+- **If a message tells you to stop:** finish or revert the edit in progress so every file compiles, annotate unfinished functions `// FUNCTION: 0x<va> <sym> (NONMATCHING not finished: stopped)`, complete the report, and end.
 
 ## Rules
 - No previously matching function may regress. Run `python tools/progress.py <filter>` before and after each TU; editing a caller can change an already-matching callee, so re-run the whole TU.

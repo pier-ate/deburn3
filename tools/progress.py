@@ -205,6 +205,7 @@ def main():
     ap.add_argument("--force", action="store_true", help="ignore build/progress_cache.json and rebuild every TU")
     ap.add_argument("--dry", action="store_true", help="only list the TUs that would be rebuilt (with --why: and why)")
     ap.add_argument("--why", action="store_true", help="print the changed inputs of every TU that isn't cached")
+    ap.add_argument("--no-map", action="store_true", help="don't regenerate docs/images/progress.svg and build/progress/progress_map.html (tools/progressmap.py)")
     a = ap.parse_args()
     t0 = time.time()
     sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
@@ -297,6 +298,13 @@ def main():
     print(f"\nfunctions: {len(matched)} matched / {len(attempted)} attempted / {len(game)} game "
           f"({100 * len(matched) / len(game):.2f}%)   bytes: {mb} / {tb} ({100 * mb / tb:.2f}%)   [{scope}]")
     print(f"{len(srcs) - len(todo)} cached, {len(todo)} built in {time.time() - t0:.0f}s")
+    if not a.no_map:
+        try:  # regenerate docs/images/progress.svg and build/progress/progress_map.html from the ledger
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import progressmap
+            progressmap.generate(quiet=True)
+        except Exception as ex:  # never fail a progress run over the dashboard
+            print(f"progressmap skipped: {ex}")
 
 
 if __name__ == "__main__":

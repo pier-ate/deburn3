@@ -35,6 +35,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
 
@@ -176,7 +177,7 @@ def original_function_starts():
     """Function starts for ending original functions: the vetted start set inside the aligned code regions
     (Ghidra's list still has a few fragments there, e.g. 0x484C5 inside 0x48430), Ghidra's list elsewhere."""
     vetted_csv = os.path.join(ROOT, "config", "function_starts_vtable_agent.csv")
-    ghidra_csv = os.path.join(ROOT, "build", "map", "functions.csv")
+    ghidra_csv = repo_paths.build_map("functions.csv")
     inside = lambda v: any(lo <= v < hi for lo, hi in LTCG_REGIONS)
     starts = set()
     if os.path.exists(vetted_csv):
@@ -421,7 +422,7 @@ def main():
     dll, mapf = build(args.cases, args.flags, outdir)
     base, tva, text = pe_text(dll)
     syms = map_symbols(mapf)
-    orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    orig = Xbe(repo_paths.orig("default.xbe"))
     orig_starts = original_function_starts()
     new_starts = sorted(set(syms.values()))
     orig_img = (orig.base, orig.base + orig.hdr["size_image"])

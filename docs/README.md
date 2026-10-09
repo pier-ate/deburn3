@@ -29,6 +29,7 @@
 | [research/ltcg-conventions.md](research/ltcg-conventions.md) | **How LTCG picks custom calling conventions**, plus stand-in recipes, `tools/convprobe.py` and `harness/common/conv.h` |
 | [research/consolidation-3.md](research/consolidation-3.md) | Post-wave-3 header consolidation: one CFileDevice, RegisterFloat order, state-machine inlines, front-end stand-in/screen merges; skipped items and new rules |
 | [research/ps2-map.md](research/ps2-map.md) | The June 2004 **PS2 prototype link maps** (CodeWarrior; untracked in `build/`): text and binary map formats, `tools/ps2map.py`, `tools/ps2correlate.py` (real names proposed for Xbox functions and TUs, with confidence), accuracy estimate, how to apply the names |
+| [research/equiv-levels.md](research/equiv-levels.md) | Equivalence levels of NONMATCHING functions (exact/regalloc/names/reorder/different), the LTCG boundary rule, port-ready counts (`tools/equiv.py`) |
 | [../config/symbols.csv](../config/symbols.csv) | Identified addresses: name, kind, calling convention, confidence, source |
 
 Conventions: give evidence for claims (addresses, harness case files), mark confidence, and keep

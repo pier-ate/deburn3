@@ -9,8 +9,11 @@ import os
 import subprocess
 import sys
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-XDK = os.path.join(ROOT, "sdk", "xdk5849", "XDK")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import repo_paths  # noqa: E402
+
+ROOT = repo_paths.ROOT
+XDK = repo_paths.sdk("xdk5849", "XDK")
 VC71 = os.path.join(XDK, "xbox", "bin", "vc71")
 TOOLS = {
     "cl": os.path.join(VC71, "CL.Exe"),
