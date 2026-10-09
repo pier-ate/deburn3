@@ -1571,6 +1571,67 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Open.** Car-vs-traffic crashes: 0x112E70, plus 0x1084E0 and 0x113960, about 7.5 KB, all traps.
 - No drift (2421). Report: build/reports/mvploop58.txt.
 
+## Round 60 (mvp_loop60, 2026-10-10): alignment audit; the spark speed tables
+
+- **`tools/mvpaligncheck.py`** (new; mvplink runs `audit()` after imagebld and prints one `align audit:` line plus
+  a `WARNING: misaligned SSE global ...` line per hit; it never fails the link). For every src-defined data
+  symbol with an original address (load_name_maps), it compares the original VA with our run-time VA (map VA
+  through the PE -> XBE section tables) and collects evidence:
+  - one capstone pass over the original .text (function by function), cached in `build/map/sse_refs.json`:
+    every legacy-SSE `xmmword ptr` access except movups/movupd/movdqu/lddqu, resolved by displacement or by the
+    last `mov/lea reg, imm32` within 12 instructions;
+  - *escapes*: `push imm32` / `mov reg, imm32` / `lea reg, [imm32]` of a datum followed by a call within 10
+    instructions, counted when the callee has aligned-SSE accesses through registers (the DrawScrapes shape:
+    `push 0x54F1A0; call 0x453F0`);
+  - the same scan over our linked PE (direct accesses at a misaligned address of ours are definite).
+  Classes: HIT (direct, misaligned), HIT-arg (escape, misaligned; verify by hand), arg-ok (verified false,
+  `ARG_OK` in the tool), misaligned16 / misaligned8 (alignment lost, no evidence), sse-ok.
+- **Validation:** on round 57's bad link (b3: align on the definition) it reports g_scrapeTypes as HIT-arg
+  (orig-arg 0x44E9C -> 0x453F0, 6 register movaps; ours-arg likewise). On mvp_57 and mvp_60: HIT 0, HIT-arg 0
+  after review. The three HIT-arg rows of the first run were false (ARG_OK): g_carArrowSize (SetImage 0x1C19A0
+  takes it in ECX and copies dwords; its movaps reads the colour argument), g_fe_56D810 (0xECB60's movaps is a
+  store into the widget), g_fxTable60DFD0 (read with movss). 18 SSE-accessed src globals are aligned (CVec4 and
+  the HUD palette carry the alignment on the type); 31 misaligned16 rows have no SSE evidence (scalars, the
+  g_axis* vectors read with movss).
+- **The spark speed tables (Task 3 cause found).** 0x187E40 (SFxHitCar::Func_187E40) returns early unless the
+  contact speed exceeds `tbl[0]`, then ramps the spark rate `tbl[2]..tbl[3]` over `tbl[0]..tbl[1]`. Its tables:
+  - 0x60DFD0 {0.894 (2 mph), 8.94 (20 mph), 30, 150}, .CRT$XCU 0x2C75B0; HitSound 0x186BB0, 0x188600;
+  - 0x60E010 {6.70 (15 mph), 44.7 (100 mph), 90, 420}, .CRT$XCU 0x2C7510; the body-contact path 0x185C6E;
+  - 0x60DFC0 {6.70, 44.7, 90, 360}, .CRT$XCU 0x2C7560; 0x184188, 0x184790 via 0x188600.
+  src had `char g_fxTable60DFD0;` / `char g_fxTable60DFC0;` (datadefs placeholders: one byte, the floats read
+  from the neighbours) and the 0x185C6E call passed the raw original address `(const void *)0x60E010`. Now
+  `SFxSpeedRamp` (include/physics/corona.h: four floats and a constructor, so the initialisers stay dynamic like
+  the original's) and three definitions in corona.cpp. Census r1: FxBurst182CB0 573, Func_187E40 1019,
+  CTrail::AddPoint 3503 hits (round 57: 0 / - / 0).
+- **Still not visible:** in r4 the crash into the guard rail (268/269.png, race+40) shows no spark streaks; the
+  producers fire now, so the next suspect is the draw side (Mvp_DrawTrail_367C0, the camera history 0x38200).
+- Runs: r1 no fault race+0..158 (RT held), r2-r4 no fault. progress.py: 2421 (corona 12/51 unchanged; 24 TUs
+  rebuilt through corona.h). Report: build/reports/mvp_loop60.txt.
+
+## Round 61 (mvp_loop61, 2026-10-10): the `#if 0` bodies
+
+- **Census.** `build/agent_mvploop61/ifzero.py <traps.csv> [census logs]` lists every function body in a `#if 0`
+  block (it handles nesting, and takes the VA from the annotation or from the traps.csv symbol). The table is in
+  build/reports/ifzero_census.txt.
+  - src/ has only 11 `#if 0` blocks and no `NEVER` or `false` forms. 7 of them were trap stubs in link b0 (492 traps).
+  - Only CSfxPlayer::PlayAward 0x1407B0 was hit on the race route: 12 hits, the first at the first award cue.
+  - `hitbodies.py <run.log>` lists every trap hit in a census run, with each body of it in src/ and the guards around
+    that body. No other trap hit in the race has a body under any guard. The remaining race traps have no body
+    written at all.
+- **Enabled with `#if defined(B3_MVP)`.** Each one was disabled for a harness reason only:
+  - PlayAward 0x1407B0: it costs CSfxPlayer::Play 0x141010 its harness match.
+  - PickEventCar 0x5EC40: it flips the lo/hi register homes in SetupMultiRace 0x5F4A0.
+  - CPartDyn::Func_12C3F0: it costs 0x12C5F0.
+  - LobbyTranslateError 0x1BCA20: it costs LobbyGameCallback 0x1BAF10.
+  - The per-level swizzle copy in LoadWaterTextures 0x40820 (water.cpp). Its calls were checked against
+    0x40963-0x409B8, and xgraphicsltcg's XGSwizzleRect links in the MVP link. The harness LNK1000 crash does not
+    happen there.
+- **Runs.** r2 (b1) and r3 (b2): no fault in 240 s, and the car reaches lap 2. Nothing was reverted. Traps went from
+  492 to 488. No visible change: the award cues are audio, and this track shows no water.
+- **Skipped.** Round 59 had these files busy: CKey::Hermite 0x163630, PollAuth 0x96520 and CExtrasCredits::Show
+  0x80BD0. None of them is hit on the race route.
+- No drift: 2421.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -1970,7 +1970,8 @@ void CPartDyn::Func_12BEB0(float a, float b)
 // i.e. an int-returning function; but then the -1 return value takes EAX and `this` gets ECX (game EAX, -1 in EDX); the int
 // return also costs 0x12C5F0 its match against the stand-in, so both stay out; experiments in build/agent_esc25/p/.
 // Older note: body not compiled: with the real body Func_12C3F0 gets this on the stack (ret 8, game: this=EAX, ret 4) and, once defined next to its caller, is inlined into Func_12C5F0 unless inline_depth(0) is used, which turns the operator= copy into a call and regresses 0x12C5F0; loop, TransformPoint and compare shape were close; tried: noinline, inline_depth(0) around the caller)
-#if 0
+// On in the MVP link only (mvploop61: the harness reasons above do not apply there; it was a trap).
+#if defined(B3_MVP)
 // Index of the part whose box centre, taken through that part's pose matrix, is nearest to v
 // (-1 when the source has no parts).
 unsigned char CPartDyn::Func_12C3F0(const CVec4 *v)

@@ -2049,7 +2049,7 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     return GetRequestStatus();
 }
 
-#if 0
+#if defined(B3_MVP)   // on in the MVP link only (mvploop61: a trap; the reason below is a harness one)
 // DISABLED-FUNCTION: 0x001bca20 (harness MATCH, but its real body makes the matching LobbyGameCallback 0x1BAF10 differ. esc43: not a clobber problem: the real body touches no memory, so LTCG moves 0x1BAF10's m_failed/m_busy stores above the call (client in EDX, zero in EBX); the game keeps them after the call (zero in EDX across it), so the game's LTCG did not see 0x1BCA20 as memory-free (cause unknown; a stand-in reading a volatile reproduces it; tried: caller store order))
 int LobbyTranslateError(int code)
 {

@@ -276,7 +276,7 @@ bool __stdcall LoadWaterTextures(CTexture **out)
             D3DLOCKED_RECT locked;
             D3DTexture_LockRect(tex, level, &locked, NULL, 0);
             file->Read(locked.pBits, width * height * 2);
-#if 0   // HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
+#if defined(B3_MVP)   // on in the MVP link only (mvploop61; calls checked against 0x40963-0x409B8). HARNESS: with these calls the harness link crashes (LNK1000 on the CIL xgraphicsltcg objects); real code below
             DWORD bpp = XGBytesPerPixelFromFormat(desc.Format);
             DWORD bytes = desc.Width * desc.Height * bpp;
             void *linear = malloc(bytes);

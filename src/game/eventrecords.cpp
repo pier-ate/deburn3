@@ -267,7 +267,8 @@ static inline CgsID CarIdAt(int index)
 // the game's lo=EBP (store lo, then load hi=EDI) to lo=EDI/hi=EBP with both loads hoisted. The same select in a driver
 // function (even over g_carIds), plain g_carIds[i] loops, and one select without a loop do not flip it; a struct
 // copy of the halves and dropping the driver's direct Setup* calls do not fix it. 0x5F7B0 has the same lo/hi symptom.
-#if 0
+// On in the MVP link only (mvploop61: the harness reason above does not apply there; it was a trap).
+#if defined(B3_MVP)
 // DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
 // A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
 // random unlocked car of the stage's class that fewer than three slots use, then any car of the
