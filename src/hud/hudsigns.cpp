@@ -195,6 +195,13 @@ void CHudWidget::SetPoolLayers()
 }
 
 #ifdef B3_MVP
+// MVP only (mvploop47): DrawBoostGlow 0x4B4D0 (C_vt_003AB368.cpp) reads s_signStyle[0] (0x54F510: the pop-up
+// shadow colour, then its offset and spread) by absolute address; the table is TU-local here.
+const float *Mvp_SignStyle0()
+{
+    return &s_signStyle[0].colour.x;
+}
+
 #include "cg1/fenode.h"
 // MVP only: CSpriteLayer::CreateNode is the 2D library's CFeNode::AddChildAt 0x1C15A0 (render2d_005)
 // under a second name. Forwarding keeps each name's own LTCG convention (an alias would not:

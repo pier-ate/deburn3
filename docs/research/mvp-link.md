@@ -1117,6 +1117,51 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     FlushFlareC in c3, RoadLaneCheck in r2. Gate test code behind its own define, as round 45 did with
     `B3_MVP_FLARE`.
 
+## Round 47 (mvp_loop47, 2026-10-10): boost flames, side pieces and pop-ups
+
+- **Drafts.** All under B3_MVP, from the disassembly, in `src/render/C_vt_003AB368.cpp`. Full table:
+  `build/reports/mvploop47.txt`.
+  - **CBoostBarWidget::Animate 0x4C390 is complete.**
+    - Every frame an RNG byte goes into flags[1].
+    - A level change sets the mode at +0x53A and starts its timer at -0.5. Mode 1 (a segment lost) bursts 20
+      back particles. Mode 2 (a segment gained) plays PlayBoostGain at 0.3 s and shakes the flame by
+      (50-125u)·sin(62.83u) until 0.7 s. PlayBoostLoss plays at 0 in mode 1.
+    - While the bar rises, front particles spawn at 16 per second.
+  - **BoostFlameDrawA 0x4A740** (the particles).
+    - Each particle is a 4-point diamond strip.
+    - Its size and colour move a→b→c through a 0x48-byte table (0x3FCB10 / 0x3FCB60).
+    - Sizes are in pixels of the 360x28 flame sprite.
+  - **The side pieces:**
+    - 0x496E0: two strips over the row table at 0x3AB038;
+    - 0x49AD0 (spr=EDI): animated tiles from texture table 0x4607C8;
+    - 0x4A470: a strip that fades in and out, from texture table 0x460770.
+  - **DrawBoostGlow 0x4B4D0** with its layout 0x4B280. It draws the shadow, the outline and the gradient glyphs,
+    then the pips and the star.
+- **Result (r2).**
+  - No fault in 150 s.
+  - In the census only StepBarWidget is left among the HUD traps. BoostFlameEdge 0x48C00 was not hit (it runs
+    only on a level loss).
+  - Gallery mvploop47 shows a pop-up, the SCORE panel and the bar glow.
+- **Not compared with the original yet: the flames at a full bar.** Our build hardly earns boost. The level stays
+  1 and the fill stays at or below 0.03; the original reaches level 2 about 22 s after the start. The likely
+  feeder is the trap Func_105FC0, the near-racer drafting/near-miss results called 5 times a frame.
+- **Left on the HUD.**
+  - StepBarWidget 0x57040 (~0x1300 bytes). It is the CBarWidget race-message state machine: distance to the
+    leader, final lap, bonus timer, countdown, and cues through the jump table at 0x57F74. It then calls 0x57FA0
+    with the chosen text.
+  - BoostFlameEdge 0x48C00.
+- **Rules.**
+  - Pass test defines as `B3_MVP_DEFINES=NAME`. In Git Bash, `"/DNAME"` in an environment variable is
+    path-converted and the define is lost.
+  - Check a B3_MVP TU before a link with `MSYS_NO_PATHCONV=1 python tools/xdk.py cl /nologo /Zs /TP /EHsc /DB3_MVP
+    /Iinclude <tu>`. It takes seconds. A compile error, such as CVec4's missing binary `operator-`, otherwise
+    drops the whole TU, and the link still succeeds with traps.
+  - The tuning floats at 0x54F3B0.. are dynamic-init. The original's run-time values are in the report.
+- **Merge items.**
+  - One CFont: `hud/hudwidget.h` has a partial one and `render/eatrax.h` the full one (C2011 together).
+  - Make s_signStyle (hudsigns.cpp, 0x54F510) reachable. DrawBoostGlow reads it, and hudsigns.cpp has a B3_MVP
+    accessor for now.
+
 ## Round 45 (mvp_loop45, 2026-10-10): sun flare, effects pass and blob shadows (drafts, still gated)
 - **Status.** Drafts exist in `src/render/render_006.cpp` but only build with
   `B3_MVP_EXTRA_DEFINES=-DB3_MVP_FLARE python tools/mvplink.py ...`. Default MVP links still trap them.
