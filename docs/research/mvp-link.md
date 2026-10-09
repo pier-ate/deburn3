@@ -1383,6 +1383,57 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   annotation, so its virtual must carry the real signature (V02 takes `out`, ret 4).
 - No drift (2421). Report: build/reports/mvploop52.txt.
 
+## Round 51 (mvp_loop51, 2026-10-10): the crash path
+
+- **Symptom.** Our car ground along walls at 120+ mph and never crashed. The crash test in the body contact
+  0x11AEF0 (round 27) did fire (14 hits in round 44's census), but its target, the crash start 0x10DD20, was a
+  trap that returned.
+- **The chain in the original** (three `--break`s in one run gave all of it):
+  - The body contact 0x11AEF0 calls `Func_10DCA0(g_64ACE8, car, slot, 0, &wallRecord)` at 0x11B9F3. Rival crashes
+    also come from 0x112E70 (car vs traffic, call at 0x11357E) and 0x113960 (crashed pairs, 0x1141EB).
+  - 0x10DCA0 calls CSlotCar::Func_10DD20 (this=EBX, record=EAX, slot=ECX, table and pair on the stack, ret 8). It
+    calls the game mode's vslot 18 and the car's vslot 2: 0x118E30 for the player (state copy 0x118E60, then
+    0x11FC60) and 0x11FC60 for AI cars. Then it fills the slot's record at g_64ACE8+0x110+slot*0x3C:
+    - a wall hit kicks a head-on car twice through 0x125100 (flags 2, then 0x10, scale table+0x590);
+    - a car pair picks one of ten kicks from the two local contact quadrants.
+
+    It sets the crash time (3 s in a race) and sends message 0x13 to the player's flow, which starts the crash
+    camera and the IMPACT TIME HUD.
+  - While the car is crashed (+0x210), 0x11BE50 runs the wreck step 0x123000, and vslot 4 runs the contact gather
+    0x122D00, which calls the body contact 0x109EA0. 0x10D1C0 counts the record's timer down, then respawns
+    through 0x114D10.
+- **Drafts** (B3_MVP, from the disassembly; there's no gate):
+  - 0x10DD20 in crashprops.cpp;
+  - 0x125100 in C_vt_003B1188.cpp: an impulse of dir·10·mass·scale at a body point, then the crash sound 0x151490;
+  - in playercarrumble.cpp: 0x118E60 (a 0xF88-byte memberwise copy), 0x122D00, 0x123000 and CVtCar::Func_109EA0.
+- **Result.**
+  - With only 0x10DD20 drafted (r1), the crash camera and HUD appear but the car stays frozen.
+  - Adding the wreck step (r2) makes it tumble with CRASHED!, but it falls through the world, because 0x109EA0
+    was still trapped.
+  - With 0x109EA0 (r3) the wreck lands on its side, comes to rest and respawns, and the race goes on. Gallery:
+    mvploop51.
+  - r4 (default link, 300 s): several crashes and takedowns, no fault. At about race+200 one wreck ended below
+    the terrain and never respawned (open).
+- **Runtime `.data`.** All of these are 0 in the image. Values dumped from the running original:
+
+  | address | value | used by |
+  |---|---|---|
+  | 0x5A80B8 | 0.25 | 0x123000, settle spin |
+  | 0x5A80C8 | 36 | 0x123000, part break |
+  | 0x5A538C | 1.44e6 | 0x109EA0, friction-impulse threshold |
+  | 0x5A3A94 | 0.09 | 0x109EA0, rest spin |
+- **Open.**
+  - Out-of-world wrecks.
+  - Deformation and debris: parts never reach state 2, and 0x126D40, 0x126520 and CPartDyn 0x12E4D0 are traps.
+  - The CRASHED! reason line: HudDrawPopupBar 0x4E450, PromptDrawB 0x5B670, FxBeginResult and
+    UpdateTakeDownStats are traps.
+  - Car-vs-traffic crashes: 0x112E70 and 0x113960.
+  - DetectNonSlamTakedowns 0x194A80 and DetectAndScoreCrashEscape 0x195490, the score detectors from round 53,
+    were not attempted. The analysis is in build/reports/mvploop51.txt.
+- **Rule.** When an effect never happens, break on the original's chain before reading census counts. A trap that
+  returns can hide the whole subsystem behind a test that does fire.
+- No drift (2421). Report: build/reports/mvploop51.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

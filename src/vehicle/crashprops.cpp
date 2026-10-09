@@ -796,3 +796,241 @@ modeDone:
         Func_10D490((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
 }
 #pragma inline_depth()
+
+#ifdef B3_MVP
+// ---- Round 51: the crash start, drafted from the disassembly (MVP link only; no harness stand-ins). ----
+#include "race/playerflow.h"
+#include "game/gameobj.h"
+#include "render/water.h"
+template <class T> static inline T &CrashAt(const void *p, int off) { return *(T *)((char *)p + off); }
+
+// The game mode's virtual slot 18 (+0x48) and the car's slot 2 (+8: CVehicle::Func_11FC60, or 0x118E30 for the
+// player's car), as 0x10DD20 calls them.
+struct IMvpCrashMode
+{
+    virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
+    virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
+    virtual void S10(); virtual void S11(); virtual void S12(); virtual void S13(); virtual void S14();
+    virtual void S15(); virtual void S16(); virtual void S17();
+    virtual void S18(void *car, void *crash);
+};
+struct IMvpCrashCar
+{
+    virtual void S0(); virtual void S1();
+    virtual void S2(int slot, void *crash);
+};
+struct IMvpCrashFlow
+{
+    virtual void S0(); virtual void S1(); virtual void S2();
+    virtual void Slot3(int what, void *arg);
+};
+
+// One racer slot's crash record in the crash table (g_64ACE8 + 0x110 + slot * 0x3C).
+struct SMvpCrashRec
+{
+    int   quadrant;     // +0x00 0..3 from the signs of the two local contact z
+    int   kind;         // +0x04 crash kind: 1..10 car pairs, 0xB wall, 0xC another slot's record
+    int   edgeA;        // +0x08 Func_10D9E0 of the own box
+    int   quadA;        // +0x0C
+    int   edgeB;        // +0x10 Func_10D9E0 of the other box
+    int   quadB;        // +0x14
+    char  side;         // +0x18 hit at 45..135 degrees to the other's heading
+    char  hard;         // +0x19 the other is of type 3/4/5/8/11
+    char  fast;         // +0x1A over 130 mph
+    char  pad1B;
+    int   otherType;    // +0x1C
+    float time;         // +0x20 crash time left (0x10D1C0 counts it down, then 0x114D10)
+    float f24;          // +0x24
+    char  pad28[4];
+    float f2C;          // +0x2C 0.25
+    int   i30;          // +0x30
+    int   i34;          // +0x34
+    float f38;          // +0x38
+};
+
+// FUNCTION: 0x0010dd20 CSlotCar::Func_10DD20 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
+// game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
+// record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a
+// wall hit (pair == 0) kicks a head-on car (fwd . wall normal < -0.707) twice by table+0x590. Then the crash time
+// (3 s in a race) and message 0x13 to the player's flow (the crash camera and HUD).
+void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
+{
+    char *c = (char *)this;
+    if (CrashAt<char>(c, 0x210) || slot == -1)
+        return;
+    bool replay = g_race.IsShowingReplay();
+    char *racer = CrashAt<char *>(c, 0x13F4);
+    (*(IMvpCrashMode **)((char *)g_session + 0x1B8))->S18(c, (void *)zeroA);
+    ((IMvpCrashCar *)c)->S2(slot, (void *)zeroA);
+    char *t = (char *)table;
+    SMvpCrashRec *rec = (SMvpCrashRec *)(t + slot * 0x3C + 0x110);
+    rec->kind = 0;
+    if (CrashAt<signed char>(racer, 0x19BC) != slot) {
+        if (CrashAt<int>(racer, 0x1920) != 0)
+            return;
+        rec->kind = 0xC;
+        ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
+        return;
+    }
+    if (rec->time > 0.0f)
+        return;
+    CrashAt<char>(t, 0xD) = 0;
+    char *r2 = CrashAt<char *>(c, 0x13F4);
+    bool player = r2 && CrashAt<int>(r2, 0x1920) == 0;
+    CMatrix *m = CrashAt<CMatrix *>(c, 0x204);
+    if (zeroB == 0) {
+        CCrashState st;
+        ((const CCrashState *)(c + 0x160))->CopyTo(&st);
+        if (m->row[2].Dot(st.b) < -0.70710677f) {
+            float b = CrashAt<float>(t, 0x590);
+            Func_125100(2, b, &m->row[1]);
+            Func_125100(0x10, b, &m->row[1]);
+        }
+        rec->kind = 0xB;
+    } else {
+        char *pair = (char *)zeroB;
+        CMatrix inv = *m;
+        NormaliseLook(&inv);
+        CVec4 la = TransformPoint(inv, *(const CVec4 *)pair);
+        char *hullB = CrashAt<char *>(pair, 0x28);
+        CMatrix *mb = CrashAt<CMatrix *>(hullB, 4);
+        CMatrix invB = *mb;
+        NormaliseLook(&invB);
+        CVec4 lb = TransformPoint(invB, *(const CVec4 *)pair);
+        const CVec4 *boxB = CrashAt<const CVec4 *>(hullB, 8);
+        Func_10D9E0(CrashAt<const CVec4 *>(CrashAt<char *>(pair, 0x24), 8), &rec->edgeA, &rec->quadA, &la);
+        Func_10D9E0(boxB, &rec->edgeB, &rec->quadB, &lb);
+        rec->side = 0;
+        if (la.z > 0.0f) {
+            float ang = AngleBetween(&m->row[2], &mb->row[2]);
+            if (ang > 45.0f && 135.0f > ang)
+                rec->side = 1;
+        }
+        rec->fast = CrashAt<float>(c, 0xBC) * 2.2369363f > 130.0f;
+        int flags = la.x > 0.0f ? 4 : 8;
+        char ty = *hullB;
+        if (ty == 4)
+            rec->otherType = CrashAt<int>(CrashAt<char *>(hullB, 0xC), 0x2420);
+        else if (ty == 3)
+            rec->otherType = CrashAt<signed char>(CrashAt<char *>(hullB, 0xC), 0x173);
+        else
+            rec->otherType = 1;
+        int k = rec->otherType;
+        rec->hard = (k == 3 || k == 4 || k == 5 || k == 8 || k == 11);
+        if (la.z > 0.0f)
+            rec->quadrant = lb.z > 0.0f ? 0 : 1;
+        else
+            rec->quadrant = lb.z > 0.0f ? 2 : 3;
+        CRandomGen *rng = (CRandomGen *)t;
+        if (Func_10DAC0(flags, boxB, (SCrashModeObj *)t, (CCarView *)c, mb))
+            goto tail;
+        if (player && 120.0f > CrashAt<float>(c, 0xBC) * 2.2369363f && (rng->Next() & 3) == 0)
+            goto tail;
+        {
+            CVec4 v = ((const CCrashProp *)c)->GetVec();
+            if (CrashPairBytesSet((const unsigned char *)rec)) {
+                float b = CrashAt<float>(t, 0x580);
+                ((CCarView *)c)->Func_125380(flags | 2, b, 0);
+                Func_125100(0x10, b, &m->row[1]);
+                rec->kind = 1;
+                goto tail;
+            }
+            if (50.0f > CrashAt<float>(c, 0xBC) && rng->Next() % 5 == 0 && v.Dot(m->row[2]) > 0.9f) {
+                int f = 0.0f > v.Dot(m->row[2]) ? 1 : 2;
+                float s = ((CRandom *)t)->Float();
+                s = s + s;
+                if (s < 1.0f) s = 1.0f;
+                if (s > 2.0f) s = 2.0f;
+                ((CCarView *)c)->Func_125380(f, s, 0);
+                goto tail;
+            }
+            if (rec->fast && rng->Next() % 5 == 0) {
+                CVec4 q, p;
+                q.x = boxB[0].x - boxB[1].x;
+                q.y = boxB[0].y - boxB[1].y;
+                q.z = q.x;
+                q.w = 0.0f;
+                p.x = 0.0f;
+                p.y = 0.0f;
+                p.z = boxB[0].x;
+                p.w = 0.0f;
+                p = TransformPoint(*mb, p);
+                ((CCarView *)c)->Func_125490(&q, &p, &mb->row[2]);
+                rec->kind = 2;
+                goto tail;
+            }
+            if (CrashPairPtrsSet((const int *)rec)) {
+                float b = CrashAt<float>(t, 0x584);
+                ((CCarView *)c)->Func_125380(flags, b, 0);
+                Func_125100(0x10, b, &m->row[1]);
+                rec->kind = 3;
+                goto tail;
+            }
+            float b = 0.0f;
+            switch (rec->quadrant) {
+            case 0:
+            case 3:
+                if (!rec->hard && (rng->Next() & 1)) {
+                    b = CrashAt<float>(t, 0x584);
+                    rec->kind = 4;
+                } else {
+                    b = CrashAt<float>(t, 0x57C);
+                    if (rec->fast) {
+                        flags |= 2;
+                        rec->kind = 5;
+                    } else {
+                        flags = 1;
+                        rec->kind = 6;
+                    }
+                }
+                break;
+            case 1:
+                if (!rec->hard && (rng->Next() & 1)) {
+                    b = CrashAt<float>(t, 0x57C);
+                    flags |= 1;
+                    rec->kind = 7;
+                } else if (rec->fast) {
+                    b = CrashAt<float>(t, 0x57C);
+                    flags |= 1;
+                    rec->kind = 8;
+                } else {
+                    b = CrashAt<float>(t, 0x580);
+                    flags |= 2;
+                    rec->kind = 9;
+                }
+                break;
+            case 2:
+                b = CrashAt<float>(t, 0x580);
+                flags |= 2;
+                rec->kind = 10;
+                break;
+            }
+            if (100.0f > CrashAt<float>(c, 0xBC) * 2.2369363f)
+                b *= CrashAt<float>(t, 0x594);
+            ((CCarView *)c)->Func_125380(flags, b, 0);
+            Func_125100(0x10, b, &m->row[1]);
+        }
+    }
+tail:
+    float tm, f24;
+    if (CrashAt<int>(racer, 0x1920) == 2) {
+        tm = replay ? 15.0f : 7.0f;
+        f24 = 2.0f;
+    } else {
+        if (replay)
+            tm = g_race.Is390() ? 17.0f : 15.0f;
+        else
+            tm = 3.0f;
+        f24 = 0.0f;
+    }
+    rec->time = tm;
+    rec->f2C = 0.25f;
+    rec->f38 = 0.0f;
+    rec->i30 = 0;
+    rec->i34 = 0;
+    rec->f24 = f24;
+    if (CrashAt<int>(racer, 0x1920) == 0)
+        ((IMvpCrashFlow *)&g_playerFlows[CrashAt<int>(racer, 0x27D0)])->Slot3(0x13, rec);
+}
+#endif // B3_MVP

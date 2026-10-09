@@ -3662,4 +3662,388 @@ void CPlayerCar::Func_11BE50(int arg)
         ((CSlotCar *)this)->Func_125100(4, 0.9f, (char *)m_matrix + 0x10);
     }
 }
+
+// ---- Round 51: the wreck step of a crashed car (+0x210), drafted from the disassembly. ----
+#include "gamemodes/carparts.h"
+#include "vehicle/crashprops.h"
+#include "audio/trackaudio.h"
+extern bool g_fe_5A3759;                // 0x005A3759 (two-pass flag, see 0x123000)
+// .data read by 0x123000: 0x5A80B8 and 0x5A80C8 are 0 in the image; the values are dumped from the running
+// original (mvploop51 o2): 0.25 (settle spin^2) and 36 (part break load). 0x3EBF88 is 5 in both.
+static const float g_crashSettleSpin = 0.25f;           // 0x005A80B8
+static const float g_crashPartBreak = 36.0f;            // 0x005A80C8
+static const signed char g_crashSettleFrames = 5;       // 0x003EBF88
+void __stdcall Mvp_Func_125E20(CVehicle *car);  // 0x00125E20 (car=ESI; not decompiled: trap)
+bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
+extern CVec4 g_contactScratch;                                      // 0x005A62D0
+// 0x00107950 (ten stack arguments, caller-pop; not decompiled: trap). Only for +0x20C == 1 with 0x4A52B2 set.
+bool Mvp_Func_107950(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
+                     CVec4 *a, CVec4 *b, CVec4 *push);
+static const char g_4A52B2 = 0;         // 0x004A52B2 (.data byte, 0 in the image; no writer checked)
+// .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
+static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
+static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
+
+// FUNCTION: 0x00109ea0 CVtCar::Func_109EA0 (NONMATCHING MVP draft from the disassembly; this=ECX)
+// Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
+// (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
+// +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
+// the point, then friction: the tangential velocity (plus gravity for a car not driven, +0x215 not 1..3) times
+// mass * -0.6 as an impulse when large enough, else a plain velocity damping (0.95, or 0.7/0.6/0.9/0.875 by state);
+// spin damping, the at-rest test (+0x20E) when slow and resting flat on a face, and the push-out added to +0x130.
+void CVtCar::Func_109EA0()
+{
+    char *c = (char *)this;
+    CarAt<char>(c, 0x213) = 0;
+    if (CarAt<int *>(c, 0x200)[0] == 0) {
+        CarAt<char>(c, 0x212) = 0;
+        CarAt<int>(c, 0x198) = 0;
+        CarAt<float>(c, 0x194) = 0.0f;
+        return;
+    }
+    CVec4 push;
+    if (CarAt<char>(c, 0x20C) == 1 && g_4A52B2) {
+        CarAt<char>(c, 0x212) = Mvp_Func_107950(c + 0x1D0, CarAt<CMatrix *>(c, 0x204), c + 0x70,
+                                                CarAt<void *>(c, 0x200), &CarAt<CVec4>(c, 0x160),
+                                                &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),
+                                                &CarAt<CVec4>(c, 0x1B0), &push);
+    } else {
+        __declspec(align(16)) char buf[0x240];
+        CCollisionPair *pair = (CCollisionPair *)buf;
+        CCollisionBody *body = (CCollisionBody *)c;
+        pair->hullA = body->hull;
+        pair->matrixA = *body->matrix;
+        pair->prevMatrixA = body->prevMatrix;
+        pair->dataB = body->shapeData;
+        pair->hullB = (CHull *)body->shape;
+        if (!body->fixedAxis)
+            pair->axis = -body->matrix->row[2];
+        else
+            pair->axis = body->axis;
+        pair->fixedAxis = body->fixedAxis;
+        CarAt<char>(c, 0x212) = BuildContactManifold(pair, &g_contactScratch);
+        CarAt<CVec4>(c, 0x140) = CarAt<CVec4>(buf, 0x100);
+        CarAt<char>(c, 0x214) = CarAt<char>(buf, 0x111);
+        CarAt<CVec4>(c, 0x160) = CarAt<CVec4>(buf, 0xB0);
+        CarAt<CVec4>(c, 0x170) = CarAt<CVec4>(buf, 0xC0);
+        CarAt<short>(c, 0x190) = CarAt<short>(buf, 0xE0);
+        CarAt<CVec4>(c, 0x1A0) = CarAt<CVec4>(buf, 0x120);
+        CarAt<CVec4>(c, 0x1B0) = CarAt<CVec4>(buf, 0x130);
+        push = CarAt<CVec4>(buf, 0xD0);
+    }
+    if (!CarAt<char>(c, 0x212)) {
+        CarAt<int>(c, 0x198) = 0;
+        CarAt<float>(c, 0x194) = 0.0f;
+        return;
+    }
+    const CVec4 &point = CarAt<CVec4>(c, 0x160);
+    const CVec4 &n = CarAt<CVec4>(c, 0x170);
+    CVec4 v = ((CPlayerCar *)c)->VelocityAt(&point);
+    CVec4 imp;
+    float j = Func_106720((CImpulseBody *)c, &n, &point, &v, CarAt<float>(c, 0x1F8), &imp);
+    if (j > 0.0f) {
+        ((CCarEntity *)c)->ApplyForce(imp, point);
+        CarAt<float>(c, 0x194) = j;
+        CarAt<char>(c, 0x213) = 1;
+    } else {
+        CarAt<float>(c, 0x194) = 0.0f;
+    }
+    char st = CarAt<char>(c, 0x215);
+    bool driven = st == 1 || st == 2 || st == 3;
+    CVec4 t = v;
+    if (!driven) {
+        t.x += 0.0f; t.y += -20.0f; t.z += 0.0f; t.w += 0.0f;      // g_40A8A0 gravity (0, -20, 0, 0)
+    }
+    float d = t.x * n.x + t.y * n.y + t.z * n.z;
+    float mass = CarAt<float>(c, 0x1F0);
+    CVec4 f;
+    f.x = (t.x - n.x * d) * mass * -0.6f;
+    f.y = (t.y - n.y * d) * mass * -0.6f;
+    f.z = (t.z - n.z * d) * mass * -0.6f;
+    f.w = (t.w - n.w * d) * mass * -0.6f;
+    float fl = f.x * f.x + f.y * f.y + f.z * f.z;      // LengthSq 0x38BC0 (xyz)
+    float damp;
+    bool impulse;
+    if (driven) {
+        impulse = fl > 1.0f;
+        damp = 0.95f;
+    } else {
+        impulse = fl > g_contactSlideImpulse;
+        if (st == 6)
+            damp = 0.7f;
+        else if (st == 7)
+            damp = CarAt<char>(c, 0x2BA) == 2 ? 0.6f : 0.9f;
+        else
+            damp = 0.875f;
+    }
+    if (impulse) {
+        ((CCarEntity *)c)->ApplyImpulse(f, point);
+    } else {
+        CarAt<float>(c, 0xB0) *= damp;
+        CarAt<float>(c, 0xB4) *= damp;
+        CarAt<float>(c, 0xB8) *= damp;
+        CarAt<float>(c, 0xBC) *= damp;
+    }
+    CVec4 &w = CarAt<CVec4>(c, 0xE0);
+    w.x *= 0.99f; w.y *= 0.99f; w.z *= 0.99f; w.w *= 0.99f;
+    if (st == 6 || st == 7) {
+        w.x *= 0.95f; w.y *= 0.95f; w.z *= 0.95f; w.w *= 0.95f;
+        CarAt<float>(c, 0xB0) *= 0.95f;
+        CarAt<float>(c, 0xB4) *= 0.95f;
+        CarAt<float>(c, 0xB8) *= 0.95f;
+    }
+    if (1.0f > CarAt<float>(c, 0xBC)) {
+        const CMatrix *m = CarAt<CMatrix *>(c, 0x204);
+        if (fabsf(MvpDot3(m->row[1], n)) > 0.99f || fabsf(MvpDot3(m->row[2], n)) > 0.99f
+            || fabsf(MvpDot3(m->row[0], n)) > 0.99f) {
+            w.x *= 0.5f; w.y *= 0.5f; w.z *= 0.5f; w.w *= 0.5f;
+            if (0.3f > CarAt<float>(c, 0xBC)) {
+                const CVec4 &av = CarAt<CVec4>(c, 0xD0);
+                if (g_contactRestSpin > av.x * av.x + av.y * av.y + av.z * av.z)
+                    CarAt<char>(c, 0x20E) = 1;
+            }
+        }
+    }
+    if (1.0f > CarAt<float>(c, 0xBC)) {
+        w.x *= 0.9f; w.y *= 0.9f; w.z *= 0.9f; w.w *= 0.9f;
+    }
+    CarAt<CVec4>(c, 0x180) = push;
+    CVec4 &po = CarAt<CVec4>(c, 0x130);
+    po.x += push.x; po.y += push.y; po.z += push.z; po.w += push.w;
+    CarAt<int>(c, 0x198) = 1;
+}
+
+// FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI)
+// The car-state block copy (0xF88 bytes, the original copies member by member with the same offsets on both
+// sides, CCarStateBlock::operator= 0x119A10 for +0x300..+0x490 and two 12 x 0x40 loops).
+void Func_118E60(void *partState, void *sub)
+{
+    memcpy(sub, partState, 0xF88);
+}
+
+// FUNCTION: 0x00122d00 Mvp_GatherContacts_122D00 (NONMATCHING MVP draft from the disassembly; car=ECX)
+// The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
+// world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
+// +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
+// (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
+// (+0x212) the part target 0x10ED30.
+void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
+{
+    char *c = (char *)car;
+    if (!CarAt<char>(c, 0x210) || (CarAt<unsigned char>(c, 0x1353) & 5))
+        return;
+    CarAt<void *>(c, 0x200) = &g_rumbleHead;
+    g_rumbleHead.m_0 = 0;
+    g_rumbleHead.m_4 = g_rumblePoolA;
+    g_rumbleHead.m_8 = g_rumblePoolB;
+    ((CVtCar *)c)->CollectSurfaces();
+    CRumbleHead *h = CarAt<CRumbleHead *>(c, 0x200);
+    int n0 = h->m_0;
+    if (CarAt<char>(c, 0x1350)) {
+        if (n0 < 0x5C) {
+            for (int i = 0; i < 4; i++) {
+                h = CarAt<CRumbleHead *>(c, 0x200);
+                memcpy(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40, 0x40);
+                *(short *)(h->m_8 + h->m_0 * 2) = 0;
+                h->m_8[h->m_0 * 2] = 0x26;
+                h->m_0++;
+            }
+        } else {
+            CarAt<char>(c, 0x1350) = 0;
+        }
+    }
+    if (CarAt<char>(c, 0x1351)) {
+        if (n0 < 0x5A) {
+            for (int i = 0; i < 6; i++) {
+                h = CarAt<CRumbleHead *>(c, 0x200);
+                memcpy(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40, 0x40);
+                *(short *)(h->m_8 + h->m_0 * 2) = 0;
+                h->m_8[h->m_0 * 2] = 0x26;
+                h->m_0++;
+            }
+        } else {
+            CarAt<char>(c, 0x1350) = 0;     // sic: the original clears +0x1350 here too
+        }
+    }
+    if (CarAt<char>(c, 0x215) == 1) {
+        for (int i = 0; i < CarAt<int>(c, 0x3A50); i++) {
+            h = CarAt<CRumbleHead *>(c, 0x200);
+            if (h->m_0 >= 0x60)
+                break;
+            memcpy(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40, 0x40);
+            *(short *)(h->m_8 + h->m_0 * 2) = 0;
+            h->m_8[h->m_0 * 2] = 0x21;
+            h->m_0++;
+        }
+        for (int i = 0; i < CarAt<int>(c, 0x3A58); i++) {
+            h = CarAt<CRumbleHead *>(c, 0x200);
+            if (h->m_0 >= 0x60)
+                break;
+            memcpy(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40, 0x40);
+            *(short *)(h->m_8 + h->m_0 * 2) = 0;
+            h->m_8[h->m_0 * 2] = 0x21;
+            h->m_0++;
+        }
+    }
+    ((CVtCar *)c)->Func_109EA0();
+    char *obj = CarAt<char *>(c, 0xCC0);
+    for (int p = 0; p < CarAt<signed char>(CarAt<char *>(obj, 0x40), 0xC); p++) {
+        if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + p) == 2)
+            car->Func_126D40(p);
+        obj = CarAt<char *>(c, 0xCC0);
+    }
+    if (CarAt<char>(c, 0x1169))
+        car->Func_1239C0();
+    if (CarAt<char>(c, 0x212))
+        Func_10ED30((CRecordTable *)g_64ACE8, car);
+}
+
+// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack)
+// The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
+// quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
+// damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
+// 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
+// broken-part steps 0x126520.
+void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt)
+{
+    char *c = (char *)car;
+    bool half = false;
+    if (g_fe_5A3759) {
+        void *mode = *(void **)((char *)g_session + 0x1B8);
+        if (mode && (mode == g_modeA || mode == g_modeB))
+            half = true;
+    }
+    int nWheels = CarAt<signed char>(c, 0x1169);
+    CarAt<char>(c, 0x1168) = 1;
+    bool allDown = true;
+    bool allGone = true;
+    if (nWheels > 0) {
+        for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+            if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) != 3) {
+                allGone = false;
+                if (CarAt<char>(c, 0x8D3 + i * 0xC0))
+                    CarAt<char>(c, 0x1168) = 0;
+                else
+                    allDown = false;
+            }
+        }
+        if (allGone)
+            allDown = false;
+    } else {
+        allDown = false;
+    }
+    float spd = CarAt<float>(c, 0xBC);
+    {
+        float k = spd * spd * -1.0f;
+        CVec4 &f = CarAt<CVec4>(c, 0xF0);
+        const CVec4 &d = CarAt<CVec4>(c, 0xC0);
+        f.x += d.x * k; f.y += d.y * k; f.z += d.z * k; f.w += d.w * k;
+    }
+    for (int i = 0; i < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); i++) {
+        char *dmg = CarAt<char *>(c, 0xCC4);
+        int off = 0xF90 + i * 4;
+        if (CarAt<float>(dmg, off) > CarAt<float>(dmg, off + 0x30)) {
+            char s = dmg[0x4B2 + i];
+            if (s == 0 || s == 1)
+                dmg[0x4B2 + i] = 2;
+        }
+        if (CarAt<float>(CarAt<char *>(c, 0xCC4), off) > g_crashPartBreak)
+            DetachPart((CCarEntity *)c, i);
+    }
+    for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+        int off = 0xF78 + i * 4;
+        char *dmg = CarAt<char *>(c, 0xCC4);
+        if (CarAt<float>(dmg, off) > 0.3f) {
+            char s = dmg[0x4AC + i];
+            if (s == 0 || s == 1)
+                dmg[0x4AC + i] = 2;
+        }
+        dmg = CarAt<char *>(c, 0xCC4);
+        if (CarAt<float>(dmg, off) > 0.5f && dmg[0x4AC + i] == 2 && CarAt<float>(dmg, off - 0xAA8) > 0.05f) {
+            dmg[0x4AC + i] = 3;
+            CCarView *found = CarMgrFind((CCarMgr *)&g_carMgr, (CCarView *)c, i, 0);
+            if (!found)
+                CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) = 2;
+            else
+                found->Func_106F20();
+        }
+    }
+    if (CarAt<char>(c, 0x116B)) {
+        char *dmg = CarAt<char *>(c, 0xCC4);
+        if (!dmg[0x4AC] && !dmg[0x4AD] && spd > 5.0f)
+            Mvp_Func_125E20(car);
+        else
+            CarAt<char>(c, 0x116B) = 0;
+    }
+    int steps = 1;
+    if (half) {
+        dt *= 0.5f;
+        steps = 2;
+    }
+    do {
+        if (!CarAt<char>(c, 0x211) && allDown && 1.0f > spd) {
+            CarAt<float>(c, 0xE4) *= 0.95f;
+            CarAt<float>(c, 0xB0) *= 0.95f;
+            CarAt<float>(c, 0xB4) *= 0.95f;
+            CarAt<float>(c, 0xB8) *= 0.95f;
+            CarAt<float>(c, 0xBC) *= 0.95f;
+        } else if (CarAt<char>(c, 0x1168)) {
+            CarAt<float>(c, 0xE0) *= 0.99f;
+            CarAt<float>(c, 0xE4) *= 0.99f;
+            CarAt<float>(c, 0xE8) *= 0.97f;
+        }
+        bool integrate;
+        if (1.0f > spd && (((CCarView *)c)->Func_125CF0(true) || CarAt<char>(c, 0x20E))) {
+            CVec4 &w = CarAt<CVec4>(c, 0xE0);
+            w.x *= 0.9f; w.y *= 0.9f; w.z *= 0.9f; w.w *= 0.9f;
+            CarAt<float>(c, 0xB0) *= 0.95f;
+            CarAt<float>(c, 0xB4) *= 0.95f;
+            CarAt<float>(c, 0xB8) *= 0.95f;
+            CarAt<float>(c, 0xBC) *= 0.95f;
+            CarAt<char>(c, 0x1354)++;
+            bool flat = true;
+            const CMatrix *m = CarAt<CMatrix *>(c, 0x204);
+            if (CarAt<char>(c, 0x212)) {
+                const CVec4 &n = CarAt<CVec4>(c, 0x170);
+                if (!(fabsf(MvpDot3(n, m->row[1])) > 0.99f) && !(fabsf(MvpDot3(n, m->row[2])) > 0.99f)
+                    && !(fabsf(MvpDot3(n, m->row[0])) > 0.99f))
+                    flat = false;
+            } else {
+                for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
+                    const char *wh = c + 0x840 + i * 0xC0;
+                    if (wh[0x93] && 0.98f > MvpDot3(*(const CVec4 *)wh, CarAt<CMatrix *>(c, 0x204)->row[1])) {
+                        flat = false;
+                        break;
+                    }
+                }
+            }
+            const CVec4 &av = CarAt<CVec4>(c, 0xD0);
+            if (0.5f > spd && g_crashSettleSpin > av.x * av.x + av.y * av.y + av.z * av.z
+                && g_worldTime > CarAt<float>(CarAt<char *>(c, 0xCC4), 0xFFC) && (flat || allDown)
+                && CarAt<signed char>(c, 0x1354) > g_crashSettleFrames) {
+                for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++)
+                    CarAt<float>(c, 0x87C + i * 0xC0) = 0.0f;
+                if (CarAt<char>(c, 0x215) != 1)
+                    g_trackAudio.AddCarAlarm((CCarEntity *)c);
+                CarAt<char>(c, 0x20E) = 1;
+                integrate = false;
+            } else {
+                integrate = !CarAt<char>(c, 0x20E);
+            }
+        } else {
+            CarAt<char>(c, 0x20E) = 0;
+            CarAt<char>(c, 0x1354) = 0;
+            integrate = true;
+        }
+        if (integrate)
+            car->Func_123FD0(dt);
+        car->Func_109560(dt);
+    } while (--steps);
+    if (half)
+        dt *= 2.0f;
+    for (int p = 0; p < CarAt<signed char>(CarAt<char *>(CarAt<char *>(c, 0xCC0), 0x40), 0xC); p++) {
+        if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4B2 + p) == 2)
+            Func_126520(car, p, dt);
+    }
+}
 #endif // B3_MVP

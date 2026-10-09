@@ -504,4 +504,78 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     CarField<char>(c, 0x1353) = 0;
     CarField<char>(c, 0x1354) = 0;
 }
+
+// ---- Round 51: the crash kick (MVP draft). ----
+#include "vehicle/carentity.h"
+extern float g_worldTime;               // 0x0060EA20 world clock
+static const float kCrashKickLong = 1.2f;   // 0x0041A500 (.data; 1.2 in the image and at run time)
+static const float kCrashKickScale = 10.0f; // 0x0041A504 (.data; 10 in the image and at run time)
+
+// FUNCTION: 0x00125100 CSlotCar::Func_125100 (NONMATCHING MVP draft from the disassembly; this=ESI, ret 0xC)
+// The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
+// (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
+// x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
+// torque is applied (ApplyForce, then +0x110 restored). Sets the damage block's kick state (+0xCC4 -> +0xFF0,
+// +0xFFC time, +0x1015 |= 6 for flags without 0xE0) and plays the crash sound.
+void CSlotCar::Func_125100(int flags, float scale, void *dirp)
+{
+    char *c = (char *)this;
+    const CVec4 *m = CarField<CVec4 *>(c, 0x204);
+    const CVec4 &dir = *(const CVec4 *)dirp;
+    CVec4 pt = m[3];
+    float d = 0.0f;
+    bool side = false;
+    if (flags & 8) {
+        d = 0.0f - CarField<float>(c, 0x1D0);
+        side = true;
+    } else if (flags & 4) {
+        d = 0.0f - CarField<float>(c, 0x1E0);
+        side = true;
+    }
+    if (side) {
+        pt.x += m[0].x * d; pt.y += m[0].y * d; pt.z += m[0].z * d; pt.w += m[0].w * d;
+    }
+    if (flags & 0x21) {
+        d = CarField<float>(c, 0x1D8);
+        pt.x += m[2].x * d; pt.y += m[2].y * d; pt.z += m[2].z * d; pt.w += m[2].w * d;
+        scale = kCrashKickLong * scale;
+    } else if (flags & 0x42) {
+        d = CarField<float>(c, 0x1E8);
+        pt.x += m[2].x * d; pt.y += m[2].y * d; pt.z += m[2].z * d; pt.w += m[2].w * d;
+        scale = kCrashKickLong * scale;
+    }
+    if (0.0f > m[1].y) {
+        d = CarField<float>(c, 0x1D4) * 0.8f;
+        pt.x += m[1].x * d; pt.y += m[1].y * d; pt.z += m[1].z * d; pt.w += m[1].w * d;
+    }
+    float k = kCrashKickScale * CarField<float>(c, 0x1F0) * scale;
+    CVec4 imp;
+    imp.x = dir.x * k; imp.y = dir.y * k; imp.z = dir.z * k; imp.w = dir.w * k;
+    float a, b;
+    char *dmg = CarField<char *>(c, 0xCC4);
+    if (!(flags & 0xE0)) {
+        a = 0.0f;
+        b = 1.0f;
+        dmg[0x1015] |= 6;
+    } else {
+        a = 1.0f;
+        b = 0.0f;
+    }
+    if (!(flags & 0x90)) {
+        CVec4 saved = CarField<CVec4>(c, 0x110);
+        ((CCarEntity *)c)->ApplyForce(imp, pt);
+        CarField<CVec4>(c, 0x110) = saved;
+    } else {
+        CVec4 &f = CarField<CVec4>(c, 0x110);
+        f.x += imp.x; f.y += imp.y; f.z += imp.z; f.w += imp.w;
+    }
+    dmg = CarField<char *>(c, 0xCC4);
+    CarField<float>(dmg, 0xFF0) = a;
+    CarField<float>(dmg, 0xFF4) = b;
+    CarField<float>(dmg, 0xFF8) = 0.0f;
+    CarField<float>(CarField<char *>(c, 0xCC4), 0xFFC) = g_worldTime;
+    bool state1 = CarField<unsigned char>(c, 0x215) == 1;
+    CarField<char>(c, 0x20E) = 0;
+    g_trackAudio.Func_151490((const CVec3f *)&pt, state1, scale);
+}
 #endif // B3_MVP
