@@ -755,7 +755,7 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C
 };
 
-// FUNCTION: 0x00031ab0 (NONMATCHING structure, pass-mask arms, shader/constant calls and RS/stage inlines match; left: the game keeps the F vector at esp+0x10 / G at +0x30 (ours G +0x10, F +0x30), copies the mask with `mov cl,al` (ours re-reads [ebx+0x18]), hoists the 0.8f/0.25f constants into XMM3 and stores F before SetVertexShaderConstant1; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse), local declaration orders, g at function scope, split 1/d*0.25*b)
+// FUNCTION: 0x00031ab0 (NONMATCHING structure, pass-mask arms, shader/constant calls and RS/stage inlines match; round 30: the arm-1 store `movss [esp+0x30]` at 0x31C48 runs with a push live, so it is e.w (PS c14.a), not g.x; fixed (was the chrome-car bug); left: the game keeps the F vector at esp+0x10 / G at +0x30 (ours G +0x10, F +0x30), copies the mask with `mov cl,al` (ours re-reads [ebx+0x18]), hoists the 0.8f/0.25f constants into XMM3 and stores F before SetVertexShaderConstant1; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse), local declaration orders, g at function scope, split 1/d*0.25*b)
 // Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
 // (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
 void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
@@ -789,7 +789,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
                 RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E0));
                 x = (*(SBlurTuneTab **)(gm + 0x370))->c[*(signed char *)(gm + 0x374)];
             }
-            g.x = x;
+            e.w = x;                    // c14.a: the paint/reflection weight (0x31C48 stores it while a push is live)
             v = *(const CVec4 *)(gm + 0x360);
             SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
             signed char i = *(signed char *)(gm + 0x374);
