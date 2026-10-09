@@ -1135,6 +1135,18 @@ def main():
             print(w)
     except Exception as e:   # noqa: BLE001 - diagnostics only
         print("  WARNING: align audit failed:", e)
+    # mvploop62: src-defined globals smaller than what the code accesses through their address (a datadefs `char`
+    # placeholder read as 4 floats); OUT/size_audit.txt. Fast variant (cached sizeof, no probe). Never fails the link.
+    try:
+        import mvpsizecheck
+        hits, rows = mvpsizecheck.audit(OUT, probe=False, quiet=True)
+        print(f"size audit: {len(hits)} undersized src globals, "
+              + ", ".join(f"{c} {sum(1 for r in rows if r['cls'] == c)}" for c in ("weak", "MISSING-INIT"))
+              + f" ({os.path.join(OUT, 'size_audit.txt')})")
+        for w in mvpsizecheck.warnings(hits):
+            print(w)
+    except Exception as e:   # noqa: BLE001 - diagnostics only
+        print("  WARNING: size audit failed:", e)
 
 
 ZERO_OK = {
@@ -1234,6 +1246,11 @@ def sizeof_probe(names_by_file, tag):
     with concurrent.futures.ThreadPoolExecutor(8) as ex:
         for got in ex.map(one, jobs):
             out.update(got)
+    try:        # mvploop62: share the sizes with tools/mvpsizecheck.py (build/map/sizeof_cache.json)
+        import mvpsizecheck
+        mvpsizecheck.save_size_cache({f: {n: out[n] for n in ns if n in out} for f, ns in names_by_file.items()})
+    except Exception as e:   # noqa: BLE001 - a cache only
+        print("  sizeof cache not saved:", e)
     return out
 
 

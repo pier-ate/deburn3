@@ -1632,6 +1632,44 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   0x80BD0. None of them is hit on the race route.
 - No drift: 2421.
 
+## Round 62 (mvp_loop62, 2026-10-10): size audit of the src-defined globals
+
+- **`tools/mvpsizecheck.py`** (new; mvplink runs `audit(OUT, probe=False)` after the align audit and prints one
+  `size audit:` line plus a WARNING per OVERRUN-OURS / UNDERSIZED / UNDERSIZED-XCU row; it never fails the link).
+  For every src-defined data global with an original address:
+  - *our size*: the decorated name's scalar type (`@@3DA` char = 1, `3MA` float = 4: the linked object, never
+    stale), else round 42's sizeof probe (now cached in `build/map/sizeof_cache.json`, keyed by file + mtime;
+    mvplink's interior-alias probe fills the same cache), else the map gap (an upper bound only);
+  - *the access extent*, from one capstone pass (cache `build/map/size_refs.json`): absolute `[imm32]`,
+    `[reg + k]` with reg = imm32, movs/stos through ESI/EDI, and the address passed to a direct call followed into
+    the callee's reads off that argument (register arguments, stack arguments through the esp depth or the ebp
+    frame, one nested call level). Evidence from the global's own address (or an interior one) is strong; an
+    absolute access at va + k, or an address past our size, is weak (it may be an undeclared neighbour);
+  - the same scan over **our** linked PE: a read or write through our object's address past its sizeof is
+    OVERRUN-OURS, a definite overrun in our image;
+  - XCU values: the snapshot bytes at mvplink's `xcu_store_sites`.
+  Classes: OVERRUN-OURS, UNDERSIZED (strong original evidence), UNDERSIZED-XCU (the placeholder shape: XCU stores a
+  dword at a sub-4-byte object), weak, MISSING-INIT (XCU sets a value, the src definition has none; mvplink's
+  `mvp_xcusrc.obj` patches those in the MVP link only), interior (round 42's redirected rows).
+- **Validation:** round 57's link gives OVERRUN-OURS for g_fxTable60DFC0 and g_fxTable60DFD0 (the round-60 bug)
+  with no hint.
+- **mvp_62:** 186 globals; OVERRUN-OURS 1, UNDERSIZED 0, UNDERSIZED-XCU 0, weak 69, MISSING-INIT 7, interior 13.
+  Before this round's fixes (mvp_60): OVERRUN-OURS 2 and MISSING-INIT 9.
+  - **Fixed:** Mvp_EnvPrepareView_1891F0 (src/debug/entitymgr.cpp) read `Field<float>(env, 0x180/0x184)`, past
+    our 0x150-byte CEnvironment. The original 0x18950D/0x189557 reads 0x60E1C0/0x60E1C4 by absolute address:
+    two file-scope floats set by XCU 0x2C7868/0x2C7888 (0.765625, 1.015625), the sky picture's last band v. Now
+    externs g_envSkyBandVLo/Hi (blob-data aliases with the XCU overlay values). Initialisers added:
+    g_hudSafeBottom = 458.0 and g_breakerRandScale = 2^-32.
+  - **Deferred (round 59's frontend files):** g_promptIconW is passed as a CVec2 to CFeSprite::SetImage and works
+    only because our link puts g_promptIconH right after it; 7 frontend MISSING-INIT rows.
+  - **weak (69):** mostly runs of XCU-initialised per-TU float constants where src declares only the first (40 in
+    frontend widgets). Our code never reads them past the size.
+- **Rejected:** counting our absolute accesses in the map gap after an object as overruns gave 21 false rows: the
+  map has no symbols for file statics and unnamed data, so the gap is not padding.
+- Run r1 (mvp_62): no fault race+0..202. At race+110 a wall scrape drew spark streaks (round 60 had none), but
+  this round's edits don't touch sparks; the concurrent rounds 59 and 61 changed src at the same time.
+  progress.py on the 3 touched TUs: 2421 (unchanged). Report: build/reports/mvp_loop62.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

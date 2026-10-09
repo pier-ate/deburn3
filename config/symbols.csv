@@ -5232,6 +5232,8 @@ address,name,kind,convention,confidence,source,notes
 0x005A39FC,g_nearRangeBehindB,data,float,medium,mvp_loop46,"runtime 15625 (0 in the image); near-racer range in 0x105FC0 when behind"
 0x0041A50C,g_aiCounterSteerGainA,data,float,medium,mvp_loop46,"0.04; CalculateSteerAngle 0x171E30 powerslide counter-steer gain"
 0x0041A510,g_aiCounterSteerGainB,data,float,medium,mvp_loop46,"0.01; CalculateSteerAngle 0x171E30 powerslide counter-steer gain"
+0x0060E1C0,g_envSkyBandVLo,data,float,likely,mvp_loop62,"sky picture last band v (0.765625, XCU 0x2C7868); read by 0x1891F0 at 0x18950D"
+0x0060E1C4,g_envSkyBandVHi,data,float,likely,mvp_loop62,"sky picture last band v (1.015625, XCU 0x2C7888); read by 0x1891F0 at 0x189557"
 0x0060DFD0,g_fxTable60DFD0,data,SFxSpeedRamp,likely,mvp_loop60,"spark speed ramp {2 mph, 20 mph, 30, 150} set by XCU 0x2C75B0; HitSound 0x186BB0 -> 0x187E40, 0x188600"
 0x002C75B0,Xcu_FxSpeedRamp60DFD0,func,,likely,mvp_loop60,".CRT$XCU initialiser of g_fxTable60DFD0"
 0x002C7510,Xcu_FxBodySparkSpeeds,func,,likely,mvp_loop60,".CRT$XCU initialiser of g_fxBodySparkSpeeds 0x60E010"

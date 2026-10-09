@@ -476,7 +476,7 @@ void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CVec4 g_hudWhite;                                        // 0x0054fa30
-float g_hudSafeBottom;                                   // 0x0054fa94
+float g_hudSafeBottom = 458.0f;                          // 0x0054fa94 (XCU sets 458.0; mvploop62)
 extern CHud g_hud;
 CHud g_hud;                                              // 0x0054f900
 float g_hudSafeRight;                                    // 0x0054fa98

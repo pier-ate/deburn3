@@ -1268,6 +1268,11 @@ void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);   /
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
+// mvploop62: the last band's v values are two file-scope floats after g_environment (set by XCU 0x2C7868 /
+// 0x2C7888; 0x18950D / 0x189557 read them by absolute address), not env+0x180/+0x184: our CEnvironment is
+// 0x150 bytes, so Field<float>(env, 0x180) read past it (tools/mvpsizecheck.py OVERRUN-OURS).
+extern float g_envSkyBandVLo;                                       // 0x0060E1C0
+extern float g_envSkyBandVHi;                                       // 0x0060E1C4
 static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
 {
     C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
@@ -1326,8 +1331,8 @@ static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
         uvs[2 * i + 1].y = v * 0.03125f;
     }
     corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
-    uvs[24].x = u0; uvs[24].y = Field<float>(env, 0x180);
-    uvs[25].x = u1; uvs[25].y = Field<float>(env, 0x184);
+    uvs[24].x = u0; uvs[24].y = g_envSkyBandVLo;
+    uvs[25].x = u1; uvs[25].y = g_envSkyBandVHi;
     Draw2DRects(corners, &colour, &origin, 13, uvs);
     Set2DMode(4);
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;

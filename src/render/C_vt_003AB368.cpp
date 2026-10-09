@@ -711,7 +711,7 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
 CVec2 g_boostFlameSize;                                  // 0x003fcaa0  TODO: initialised data at 0x003fcaa0 (type CVec2); add its initialiser
 extern float g_breakerRandScale;
-float g_breakerRandScale;                                // 0x0054f46c
+float g_breakerRandScale = 2.32830644e-10f;              // 0x0054f46c (XCU sets 2^-32 = 0x2F800000; mvploop62)
 // ==== end datadefs ====
 
 // FUNCTION: 0x0004d990 (NONMATCHING convention/ret/copy match but the original has an `and esp,-8` esp-based frame with CVec2 temporaries stored via [esp+4]/[esp+8], mine is an EBP frame with the whole struct built in locals and ECX/EDX swapped onto topLeft/size; tried: plain fields, named CVec2 a/c/e locals, a+c, three parameter orders)
