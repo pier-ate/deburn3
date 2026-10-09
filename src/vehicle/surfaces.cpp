@@ -1225,6 +1225,168 @@ void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 }
 #pragma inline_depth()
 
+#if defined(B3_MVP)
+// Tuning floats 0x112E70 reads (.data, image values: 0.1, 75, 20, 100, 2000, 0.1).
+extern float g_carTrafficLift;          // 0x003EBE40 height of the bounce impulse point above the car
+extern float g_carTrafficCrashMph;      // 0x003EBE44 impact (mph) x car+0x1534 above which a hit is a crash
+extern float g_carTrafficCrashMphRep;   // 0x003EBE48 the same while the replay shows
+extern float g_carTrafficImpulseScale;  // 0x003EBE6C
+extern float g_carTrafficImpulseCap;    // 0x003EBE70
+extern float g_carTrafficDepthScale;    // 0x003EBE74
+
+template <class T> static inline T &TrafAt(void *p, int off) { return *(T *)((char *)p + off); }
+
+// Game-mode rules (g_session+0x1B8), slot 21 (+0x54): told of every car-vs-traffic bounce (car, traffic object).
+#define TRAF_DUMMY_VSLOT(n) virtual void s##n();
+struct CTrafficHitRules
+{
+    TRAF_DUMMY_VSLOT(0) TRAF_DUMMY_VSLOT(1) TRAF_DUMMY_VSLOT(2) TRAF_DUMMY_VSLOT(3)
+    TRAF_DUMMY_VSLOT(4) TRAF_DUMMY_VSLOT(5) TRAF_DUMMY_VSLOT(6) TRAF_DUMMY_VSLOT(7)
+    TRAF_DUMMY_VSLOT(8) TRAF_DUMMY_VSLOT(9) TRAF_DUMMY_VSLOT(10) TRAF_DUMMY_VSLOT(11)
+    TRAF_DUMMY_VSLOT(12) TRAF_DUMMY_VSLOT(13) TRAF_DUMMY_VSLOT(14) TRAF_DUMMY_VSLOT(15)
+    TRAF_DUMMY_VSLOT(16) TRAF_DUMMY_VSLOT(17) TRAF_DUMMY_VSLOT(18) TRAF_DUMMY_VSLOT(19)
+    TRAF_DUMMY_VSLOT(20)
+    virtual void CarHitTraffic(void *car, void *traffic);  // slot 21
+};
+#undef TRAF_DUMMY_VSLOT
+
+// FUNCTION: 0x00112e70 (NONMATCHING MVP draft from the disassembly (mvploop63); not tried for a match)
+// A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
+// HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
+// A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
+// (SegmentSegmentDistance); if they overlap the contact normal is that separation, and a hit slower than
+// car+0x1534 x 75 mph is a bounce (positional push-out at +0x130, a capped impulse, rules slot 21); otherwise the
+// crash path: start the car's crash (0x10DCA0 for a racer, 0x10E580 for another car), log the pair (0x114910),
+// mark the traffic car hit and run the crashed-pair response 0x113960.
+void __stdcall Func_112E70(void *world, CSlotContact *pair)
+{
+    CTrafficHitRules *rules = *(CTrafficHitRules **)((char *)g_session + 0x1B8);
+    CEntitySlot *slotA = pair->a;
+    char *car = (char *)slotA->obj;
+    CEntitySlot *slotB = pair->b;
+    char *objB = (char *)slotB->obj;
+    bool plain = false;
+    char ta = slotA->type;
+    if ((ta == 2 || ta == 0 || ta == 1) && (TrafAt<unsigned char>(car, 0x1353) & 2))
+        return;
+    if (!TrafAt<char>(car, 0x210)) {
+        plain = true;
+        if (Abs(slotA->model->row[3].y - slotB->model->row[3].y) > 2.0f)
+            return;
+    }
+    CHitResult *res = (CHitResult *)pair;
+    res->depth = 0.0f;
+    CHullPairBlock c;
+    c.hullA = (CDebugShape *)(car + 0x220);
+    c.matrixA = *TrafAt<CMatrix *>(car, 0x204);
+    c.prevMatrixA = TrafAt<CMatrix>(car, 0x70);
+    c.matrixB = *slotB->model;
+    c.prevMatrixB = *slotB->model;
+    NormaliseLook(&c.prevMatrixB);
+    c.hullB = pair->b->GetShape();
+    c.flag = 1;
+    bool canCrash = false;
+    if (GenerateContactsFor(&c) && g_collideTable[slotB->Category()][slotA->Category()])
+        canCrash = true;
+    if (pair->b->type == 3 && (TrafAt<unsigned char>(pair->b->obj, 0x174) & 8))
+        canCrash = false;
+    if (plain) {
+        const CMatrix *m = TrafAt<CMatrix *>(car, 0x204);
+        float f = TrafAt<float>(car, 0x1E8) + TrafAt<float>(car, 0x1D0);
+        CVec2 pa, pb, qa, qb, outA, outB;
+        pa.x = f * m->row[2].x + m->row[3].x;
+        pa.y = m->row[2].z * f + m->row[3].z;
+        float g = TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1D0);
+        pb.x = g * m->row[2].x + m->row[3].x;
+        pb.y = m->row[2].z * g + m->row[3].z;
+        const CMatrix *mb = slotB->model;
+        const float *box = *(const float **)((char *)slotB + 8);
+        float h = box[6] + box[0];
+        qa.x = h * mb->row[2].x + mb->row[3].x;
+        qa.y = h * mb->row[2].z + mb->row[3].z;
+        float k = box[2] - box[0];
+        qb.x = k * mb->row[2].x + mb->row[3].x;
+        qb.y = k * mb->row[2].z + mb->row[3].z;
+        float tA, tB;
+        float sep = SegmentSegmentDistance(&pa, &pb, &tA, &tB, &qa, &qb, &outA, &outB)
+                  - (box[0] + TrafAt<float>(car, 0x1D0));
+        if (sep > 0.0f)
+            return;
+        float nx = outA.x - outB.x;
+        float nz = outA.y - outB.y;
+        float inv = 1.0f / Sqrt(nz * nz + nx * nx);
+        nx *= inv;
+        nz *= inv;
+        CVec4 n;
+        n.x = nx;
+        n.y = 0.0f;
+        n.z = nz;
+        n.w = 0.0f;
+        res->hit = true;
+        res->normal = n;
+        if (canCrash && !(TrafAt<unsigned char>(car, 0x1353) & 0x10) && 0.0f > TrafAt<float>(car, 0x152C)) {
+            CVec4 vA = TrafAt<CMatrix *>(car, 0x204)->row[2] * TrafAt<float>(car, 0xBC);
+            CVec4 vB = TrafAt<CVec4>(objB, 0x90) * TrafAt<float>(objB, 0xC4);
+            CVec4 rel(_mm_sub_ps(vB.v, vA.v));
+            float mph = Abs(rel.Dot(res->normal) * 2.2369363f);
+            res->depth = TrafAt<float>(car, 0x1F0) * 2.0f * mph * g_carTrafficDepthScale * 0.5f;
+            float speed, limit;
+            if (g_race.IsShowingReplay()) {
+                speed = rel.Length() * 2.2369363f;
+                limit = TrafAt<float>(car, 0x1534) * g_carTrafficCrashMphRep;
+            } else {
+                limit = TrafAt<float>(car, 0x1534) * g_carTrafficCrashMph;
+                speed = mph;
+            }
+            if (speed > limit)
+                plain = false;
+        }
+        if (!TrafAt<char>(car, 0x212) || TrafAt<char>(car, 0x215) == 3) {
+            if (plain) {
+                sep = 0.0f - sep;
+                TrafAt<CVec4>(car, 0x130).v = _mm_add_ps(TrafAt<CVec4>(car, 0x130).v, _mm_mul_ps(n.v, _mm_set1_ps(sep)));
+                CVec4 pos;
+                pos.x = outA.x - TrafAt<float>(car, 0x1D0) * nx;
+                pos.y = TrafAt<CMatrix *>(car, 0x204)->row[3].y + g_carTrafficLift;
+                pos.z = outA.y - TrafAt<float>(car, 0x1D0) * nz;
+                pos.w = 0.0f;
+                float mass = TrafAt<float>(car, 0x1F0);
+                if (mass > g_carTrafficImpulseCap)
+                    mass = g_carTrafficImpulseCap;
+                n *= mass * g_carTrafficImpulseScale;
+                ((CCarEntity *)car)->ApplyImpulseCapped(n, pos);
+                rules->CarHitTraffic(car, objB);
+                res->point = pos;
+                return;
+            }
+            if (!canCrash)
+                return;
+        }
+    } else if (!canCrash) {
+        return;
+    }
+    // Crash path.
+    res->hit = true;
+    TrafAt<char>(car, 0x211) = 1;
+    int playerSlot = g_raceState.racerPool[0].progress.slot;
+    char t = pair->a->type;
+    if (t == 2 || t == 0 || t == 1) {
+        struct { char kind; char one; char pad[6]; void *other; int zero; } info;
+        info.kind = 0;
+        info.one = 1;
+        info.other = objB;
+        info.zero = 0;
+        Func_10DCA0(g_64ACE8, (CSlotCar *)car, *(signed char *)(TrafAt<char *>(car, 0x13F4) + 0x19BC),
+                    (int)pair, (int)&info);
+    } else {
+        Func_10E580(TrafAt<signed char>(car, 0x218), (ICrashSlotOwner *)car, (CRecordTable *)g_64ACE8);
+    }
+    ((CEntityTable *)world)->Func_114910(slotB, playerSlot, TrafAt<signed char>(car, 0x218), 1, 1, 1);
+    TrafAt<char>(slotB->obj, 0x211) = 1;
+    Func_113960(world, pair);
+}
+#endif
+
 // What 0x114610 reads of an entity slot's car object: the flag at +0x20E, the section at +0x216 and the
 // flag byte at +0x1353 (bit 2 set while the car is wrecked or being towed; placeholder meaning).
 struct CSlotCarFlags
@@ -1526,6 +1688,68 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
 }
 // 0x120BA0 (car=EAX, old car and racer slot on the stack, ret 8; src/traffic/traffic_001.cpp): sets a crash record up from the car it replaces.
 void __stdcall InitCrashRecord(CPoolCar *car, void *old, int racerPoolSlot);
+
+#if defined(B3_MVP)
+struct CTrafficAudioCar;
+struct CTrafficAudioParams;
+void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);    // 0x00134ED0
+extern char g_vehicleStatsBytes[];      // 0x00479560 g_vehicleStats (0xB0-byte records)
+
+// FUNCTION: 0x00120ba0 (NONMATCHING MVP draft from the disassembly (mvploop63); car=EAX, old and slot on the stack, ret 8)
+// Turns a free pool car into the crashed copy of `old` (a traffic car hit by a racer): copies its snapshot
+// (0x120EC0 into +0x1360), the definition's part matrices (def +0xD00 -> +0x1560, def +0xB80 -> +0x13E0, with the
+// part masses at +0x18B0), binds it (0x122830 sets +0x204 to the snapshot's matrix), copies the matrix to the world
+// and previous-frame matrices, the audio record, the inertia box (0x109BB0), and the speed/velocity along +Z.
+void __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
+{
+    char *car = (char *)carp;
+    char *old = (char *)oldp;
+    memset(car + 0x13E0, 0, 0x410 * 4);
+    CopySnapshot((const CCarSnapshot *)(old + 0x70), (CCarSnapshot *)(car + 0x1360));
+    for (int i = 0; i < *(signed char *)(*(char **)(car + 0x13A0) + 0xC); i++)
+        *(CMatrix *)(car + 0x1560 + i * 0x40) = *(CMatrix *)(*(char **)(car + 0x13A0) + 0xD00 + i * 0x40);
+    for (int j = 0; j < *(signed char *)(*(char **)(car + 0x13A0) + 0xD); j++) {
+        char *def = *(char **)(car + 0x13A0);
+        *(CMatrix *)(car + 0x13E0 + j * 0x40) = *(CMatrix *)(def + 0xB80 + j * 0x40);
+        def = *(char **)(car + 0x13A0);
+        ((float *)(car + 0x18B0))[j] = *(float *)(def + 0x1C + j * 4) * *(float *)(def + 0x18);
+    }
+    *(float *)(car + 0x13A4) = 0.0f;
+    *(float *)(car + 0x13A8) = 1.0f;
+    *(float *)(car + 0x13AC) = 0.0f;
+    *(float *)(car + 0x13B0) = 1.0f;
+    *(int *)(car + 0x2420) = *(signed char *)(old + 0x173);
+    car[0x242A] = old[0x176];
+    ((CVehicle *)car)->Func_122830(car + 0x1360, car + 0x13E0);
+    CMatrix *snap = (CMatrix *)(car + 0x1360);
+    **(CMatrix **)(car + 0x204) = *snap;
+    *(CMatrix *)(car + 0x70) = *snap;
+    NormaliseLook((CMatrix *)(car + 0x70));
+    SetTrafficAudioParams((CTrafficAudioCar *)car,
+                          (const CTrafficAudioParams *)(g_vehicleStatsBytes + (unsigned char)old[0x176] * 0xB0));
+    ((CVehicle *)car)->Func_109BB0();
+    *(float *)(car + 0x1F4) = (*(float *)(car + 0x1D4) - *(float *)(car + 0x1E4)) * 0.3f;
+    car[0x13B8] = old[0xC8];
+    *(float *)(car + 0xBC) = *(float *)(old + 0xC4);
+    CVec4 fwd = (*(CMatrix **)(car + 0x204))->row[2];
+    *(CVec4 *)(car + 0xC0) = fwd;
+    CVec4 vel(_mm_mul_ps(fwd.v, _mm_set1_ps(*(float *)(car + 0xBC))));
+    *(float *)(car + 0xB0) = vel.x;
+    *(float *)(car + 0xB4) = vel.y;
+    *(float *)(car + 0xB8) = vel.z;
+    car[0x242B] = (char)racerPoolSlot;
+    car[0x2429] = old[0x177];
+    *(int *)(car + 0x2424) = 0;
+    car[0x2428] = 0;
+    car[0x2403] = 0;
+    char *def = *(char **)(car + 0x13A0);
+    if (*(signed char *)(def + 0x16C8) > 0)
+        *(char **)(car + 0x2404) = *(char **)(def + 0x16C0) + (unsigned char)old[0x171] * 12;
+    else
+        *(int *)(car + 0x2404) = 0;
+    car[0x242C] = 1;
+}
+#endif
 
 // FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)

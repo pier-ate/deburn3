@@ -730,6 +730,89 @@ void CB3AIAvoidanceMap::CheckTraffic()
     }
 }
 
+#if defined(B3_MVP)
+// FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); 0x16E910 is its own tail block, not a
+// separate function; the harness never defines B3_MVP)
+// Adds one car (racecar or traffic) to the racer's avoidance map as a box swept along the closing direction:
+// rel = our velocity - its velocity (normalised; the racer's forward row when tiny), dir/dist = from the map origin
+// to the car. A crashing racecar adds the box from where it is to where it will be in dtBetweenEndVehicle; any
+// other car adds it at its position, with the time (m_b, "free space") and distance (cover) it will take to reach.
+void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, int racecar, int kind, const CVec4 *box)
+{
+    CAIFlowCar *car = (CAIFlowCar *)m_racer->m_car;
+    CVec4 rel(_mm_sub_ps(car->m_vel.v, v.v));
+    float relSpeed;
+    if (2.3283064e-10f > rel.Dot(rel)) {
+        relSpeed = 0.1f;
+        rel = m_racer->m_matrix.row[2];
+    } else {
+        relSpeed = rel.NormaliseLength();
+        if (0.1f > relSpeed)
+            relSpeed = 0.1f;
+    }
+    CVec4 diff(_mm_sub_ps(m->row[3].v, m_20.v));
+    if (Abs(diff.y) > g_aiTuning.m_vertDistDiscardTrafficRacecars)
+        return;
+    CVec4 dir = diff;
+    float dist = dir.NormaliseLength();
+    if (crashing) {
+        if (dist > g_aiTuning.m_distanceDiscardFatallyCollidingRacecar)
+            return;
+        CVec4 carDir = *(const CVec4 *)((const char *)car + 0xC0);     // car +0xC0 (unit velocity direction)
+        if (-0.3f > carDir.Dot(dir))
+            return;
+        float t = g_aiTuning.m_dtBetweenEndVehicle;
+        float half = t * 0.5f;
+        CVec4 carPos = car->m_matrix->row[3];
+        CVec4 start = m->row[3];
+        CVec4 end(_mm_add_ps(m->row[3].v, _mm_mul_ps(v.v, _mm_set1_ps(t))));
+        CVec4 toBox(_mm_sub_ps(start.v, carPos.v));
+        float side = m_racer->m_1af0.Dot(toBox);
+        AIAddSweptBox(this, kind, side, dist, half, &start, &end,
+                      (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
+        return;
+    }
+    if (racecar && dist > g_aiTuning.m_avoidLookAheadDistRacecars)
+        return;
+    float lat = m_racer->m_1af0.Dot(diff);
+    if (racecar && m_racer->m_2448 * -0.5f > lat)
+        return;
+    float closing = rel.Dot(dir);
+    if (0.1f > closing)
+        closing = 0.1f;
+    float time, reach;
+    if (12.0f > dist) {
+        time = 0.0f;
+        reach = 0.0f;
+    } else {
+        float t = dist / (closing * relSpeed);
+        if (0.0f > t)
+            return;
+        time = t - g_aiTuning.m_dtBetweenEndVehicle * 0.5f;
+        if (time > 8.0f)
+            return;
+        reach = car->m_vel.w * t * closing;
+    }
+    if (racecar) {
+        time = time + g_aiTuning.m_aggressionTimeVariationFactor + g_aiTuning.m_aggressionTimeVariationOffset;
+        reach = reach + g_aiTuning.m_aggressionDistVariationFactor + g_aiTuning.m_aggressionDistVariationOffset;
+        if (time < 0.0f)
+            time = 0.0f;
+        if (reach < 0.0f)
+            reach = 0.0f;
+    } else {
+        if (time < 0.0f)
+            time = 0.0f;
+        time *= 2.0f;
+    }
+    CVec4 carPos = car->m_matrix->row[3];
+    CVec4 toBox(_mm_sub_ps(m->row[3].v, carPos.v));
+    float side = m_racer->m_1af0.Dot(toBox);
+    AIAddSweptBox(this, kind, side, reach * 0.6666667f, time, (CVec4 *)&m->row[3], (CVec4 *)&m->row[3],
+                  (CVec4 *)&m->row[2], (CVec4 *)&m->row[2], box);
+}
+#endif
+
 // FUNCTION: 0x0016eb60 (NONMATCHING the original reloads the slot from m_racer for the loop condition and reuses it in the body (this build hoists &m_racer->m_slot and reloads it per use), and reloads lead->m_route where this build keeps it in EDX; tried: id/slot locals, while loop, null-first/nested/&& forms of the route choice)
 // Adds the near traffic cars as boxes (kind 4) unless they tow a trailer.
 void CB3AIAvoidanceMap::AddTrafficCars()

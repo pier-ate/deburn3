@@ -21,6 +21,58 @@ void CCarView::Func_120800(int arg)
     CarMgrCall(&g_carMgr, this, 0, arg);
 }
 
+#if defined(B3_MVP)
+struct CVehicle;
+void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt);             // 0x00123000 (playercarrumble.cpp)
+
+// FUNCTION: 0x00120f30 Mvp_PoolCarUpdate_120F30 (NONMATCHING MVP draft from the disassembly (mvploop63); slot 0 of
+// C_vt_003B11EC, this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
+// The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0): keeps the
+// "in a section" state +0x242C in step with the section byte +0x216 (leaving: reset 0x104840; entering: forces
+// cleared 0x1213C0), sets the settled flag +0x20E for itself and its tow partner (+0x2424), then runs the wreck
+// step 0x123000. Not drafted: the tow link block (+0x2428 == 1, 0x121051-0x121383: spring between the car and
+// its trailer, ReleaseTowed 0x121400), so a towed trailer separates freely in the MVP link.
+void __fastcall Mvp_PoolCarUpdate_120F30(CCarView *self, int, float dt)
+{
+    char *car = (char *)self;
+    if (!car[0x210])
+        return;
+    if (car[0x242C]) {
+        if ((signed char)car[0x216] == -1) {
+            car[0x242C] = 0;
+            car[0x1353] |= 3;
+            Func_104840(0, (CPlayerCar *)car);
+        }
+    } else if ((signed char)car[0x216] != -1) {
+        car[0x242C] = 1;
+        ResetForces(self);
+    }
+    if (!car[0x242C]) {
+        car[0x1353] |= 3;
+        Func_104840(0, (CPlayerCar *)car);
+        if (!car[0x242C])
+            return;
+    }
+    char *partner = *(char **)(car + 0x2424);
+    if (partner) {
+        if ((signed char)car[0x216] != -1 && (signed char)partner[0x216] != -1) {
+            car[0x20E] = 0;
+            partner[0x20E] = 0;
+        } else {
+            car[0x20E] = 1;
+            partner[0x20E] = 1;
+        }
+        if (!car[0x20E] || !(*(char **)(car + 0x2424))[0x20E]) {
+            car[0x20E] = 0;
+            (*(char **)(car + 0x2424))[0x20E] = 0;
+        }
+    } else {
+        car[0x20E] = (signed char)car[0x216] == -1;
+    }
+    Mvp_CrashParts_123000((CVehicle *)car, dt);
+}
+#endif
+
 // FUNCTION: 0x001213a0 ?V01@C_vt_003B11EC@@UAEXXZ
 void C_vt_003B11EC::V01()
 {
