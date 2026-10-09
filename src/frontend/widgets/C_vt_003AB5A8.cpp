@@ -827,7 +827,6 @@ void C_vt_003AB5A8::Func_CF2E0(int type, int index)
     Func_CF0D0(true, type, index);
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 #include "frontend/fetextrecord.h"
 #include "frontend/fesprite.h"                  // g_feTextures
 #include "track/texdict.h"
@@ -882,21 +881,18 @@ static __forceinline SFeKeyCell &KeyCell(C_vt_003AB5A8 *w, int i)
     return ((SFeKeyCell *)((char *)w + 0x5D0))[i];
 }
 
-// FUNCTION: 0x000cfc70 (NONMATCHING MVP draft (mvploop9))
+// FUNCTION: 0x000cfc70
 // Measure callback of a key cell: its box size (width 0 for the fixed-size cells).
 void FeKeyCellMeasure(CVec2 *out, int arg, void *data)
 {
     SFeKeyCell *cell = (SFeKeyCell *)data;
-    if (cell->fixedSize) {
-        out->x = 0.0f;
-        out->y = cell->box.size.y;
-        return;
-    }
-    out->x = cell->box.size.x;
-    out->y = cell->box.size.y;
+    if (cell->fixedSize)
+        *out = CVec2(0.0f, cell->box.size.y);
+    else
+        *out = cell->box.size;
 }
 
-// FUNCTION: 0x000cf510 (NONMATCHING MVP draft (mvploop9))
+// FUNCTION: 0x000cf510 (NONMATCHING: the second half (p, DrawFeCellFitB, cursor record copy) lines up; the head differs because the callee FeDrawScaledText 0xCF640 still takes text in EDX in the harness (game EAX, see its note): the game keeps the box pointer in EDI across FeVec4Equal and loads pos into EBX, ours rematerialises the lea and swaps EBX/EDI; fix 0xCF640's convention first)
 // Draw callback of a key cell: the background box (or, for a text-only cell, the scaled text
 // record), then the key's label and the blinking cursor string.
 void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data)
@@ -904,13 +900,14 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     SFeKeyCell *cell = (SFeKeyCell *)data;
     if (!cell->enabled)
         return;
-    if (FeVec4Equal(g_fe_4A33A0, cell->box.colour))
-        FeDrawScaledText((const SFeScaledText *)&cell->box, size, pos, (const SFeTextStyle *)xf);
+    CFeImageBox *box = &cell->box;
+    if (FeVec4Equal(g_fe_4A33A0, box->colour))
+        FeDrawScaledText((const SFeScaledText *)box, size, pos, (const SFeTextStyle *)xf);
     else
-        DrawFeIconAnchored(&cell->box, xf, pos, size);
-    CVec2 p;
-    p.x = cell->offset.x + pos->x;
-    p.y = cell->offset.y + pos->y;
+        DrawFeIconAnchored(box, xf, pos, size);
+    CVec2 p = *pos;
+    p.x = cell->offset.x + p.x;
+    p.y = cell->offset.y + p.y;
     DrawFeCellFitB(&p, cell->fixedSize ? &cell->box.size : size, (unsigned short *)arg, xf,
                    (CFeStyledCell *)cell);
     if (cell->cursorOffset.x != -1.0f) {
@@ -925,6 +922,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     }
 }
 
+#ifdef B3_MVP   // MVP drafts: the harness has no stand-ins for their callees
 // FUNCTION: 0x000cf0d0 (NONMATCHING MVP draft (mvploop9))
 // Highlights (flag) or un-highlights key (type, index): the key's background takes the selected
 // colour and its text the selected text colour. The arrows (4,12)/(4,14) have their own cells;

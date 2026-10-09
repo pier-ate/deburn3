@@ -69,18 +69,6 @@ extern "C" int Rw20C280(int v) { g_cs3 = v; g_fp(); return g_cs3; }
 extern "C" int Rw1FA7D0(int a, int b) { g_cs3 = a; g_cs3 = b; g_fp(); return g_cs3; }
 PIN_FUNC(RwStreamSetVoiceLevel); PIN_FUNC(RwStreamSetVolume); PIN_FUNC(RwStreamRequest); PIN_FUNC(Rw20C280); PIN_FUNC(Rw1FA7D0);
 // 0x1CB2D0: obj=ESI (used twice after the call, never written).
-// 0x1CC130: p4=EAX, name=ESI, three stack args (cdecl).
-void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
-{
-    CONV_STACK(buf); CONV_STACK(a); CONV_STACK(b);
-    g_esc = (void *)name;
-    g_cs7 = p4;
-    g_fp();
-    g_cs7 = (int)name[0] + a + b;
-    buf[0] = 0;
-    g_fp();
-    g_cs7 = (int)name[1];
-}
 extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...) { g_esc = buf; g_esc = (void *)fmt; g_fp(); buf[0] = 0; return g_sink; }
 PIN_FUNC(sprintf);
 // _ftol2: harness/cg1/audio/audioengine.ftol2.nogl.cpp (non-LTCG: clobbers ECX/EDX like the CRT's)
@@ -270,6 +258,13 @@ extern "C" void RwSoundSetPan(int h, float v) { g_cs11 = h; g_cs12 = v; }       
 extern "C" void RwSoundSetLooped(int h, int v) { g_cs11 = h; g_cs11 = v; }      // 0x20BDC0: leaf, keeps EDX
 extern "C" void RwDspSetPosition(int h, const CVec3f *pos) { g_cs11 = h; g_esc = (void *)pos; g_cs12 = pos->x; g_fp(); }
 PIN_FUNC(RwSoundSetVelocity); PIN_FUNC(Rw20BC40); PIN_FUNC(Rw20BC60); PIN_FUNC(RwSoundSetPan); PIN_FUNC(RwSoundSetLooped); PIN_FUNC(RwDspSetPosition);
+// 0x14B6A8 (in 0x14B600): name=ESI, the rest pushed; kept out of HarnessEntry's busy frame.
+static __declspec(noinline) int CallSoundPath()
+{
+    char buf[256];
+    MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2);
+    return buf[0];
+}
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
@@ -338,7 +333,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 199: { CgsSoundParams sp; return (int)sp.m_sound; }   // 0x1CD180 out of line (game callers: audio TUs, esc39)
     case 54: InitPoolVoice(&g_poolv, (const SVoiceInitCfg *)out); return 0;   // 0x1CD476 (voice=EAX, cfg=EDI)
     case 61: g_voice.SetParams((const CSoundParams *)out); return 0;   // 0x1CC3E0 (this=EAX, params=EDI)
-    case 18: { char buf[256]; MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2); return buf[0]; }
+    case 18: return CallSoundPath();
     }
     return 0;
 }

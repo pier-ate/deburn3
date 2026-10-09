@@ -844,56 +844,62 @@ void MakeSoundPath(const char *name, const char *dir, const char *ext, char *out
     sprintf(out, "%s%s%s", dir, lang, ext);
 }
 
-#ifdef B3_MVP
-// ---- MVP draft (round 23): MakeSoundPath's name variant picker (was a trap: garbage track bank names). ----
 #include "core/random.h"
 extern CRandom g_rand4A1BE0;            // 0x004A1BE0
 
-// One base-36 digit of a name character (0-9, A-Z, a-z), -1 if it is none.
-static int MvpLangDigit(char ch)
+// The inline twin of HexDigitValue 0x1CC230 (expanded in BuildLangDir; R6e).
+static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
 {
-    if (ch >= 'A' && ch <= 'Z')
-        return ch - 0x37;
-    if (ch >= 'a' && ch <= 'z')
-        return ch - 0x57;
-    if (ch >= '0' && ch <= '9')
-        return ch - '0';
-    return -1;
+    if (c >= 'A' && c <= 'Z') {
+        *out = c - 'A' + 10;
+        return true;
+    }
+    if (c >= 'a' && c <= 'z') {
+        *out = c - 'a' + 10;
+        return true;
+    }
+    if (c >= '0' && c <= '9') {
+        *out = c - '0';
+        return true;
+    }
+    return false;
 }
 
-// FUNCTION: 0x001cc130 (NONMATCHING MVP draft from the disassembly; p4=EAX, name=ESI, buf/a/b on the stack, cdecl; not tried for a match)
+// FUNCTION: 0x001cc130 (NONMATCHING: control flow, the inlined digit tests, the random step and the odd tail (d <= 10) are the game's; registers differ: game name=ESI / mode copied to EBX / a loaded straight into EDI, ours name=EBX / mode=ESI / a preloaded into DL; tried: name and p4 swapped in the declaration, the 0x14B6A8 call site in a noinline driver helper)
+// p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
 // random variant (g_rand4A1BE0) % count, else d. d > count forces mode 0. An invalid digit at `a`
 // writes `a` itself; an invalid one at `b` keeps d. Digits >= 36 leave the character as it is.
 void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name, int p4)
 {
+    CONV_STACK(buf); CONV_STACK(a); CONV_STACK(b);
     unsigned char d;
-    int da = MvpLangDigit(name[a]);
-    if (da < 0) {
+    if (!HexDigitValueInline(name[a], &d)) {
         d = a;
     } else {
-        d = (unsigned char)da;
-        int db = MvpLangDigit(name[b]);
-        if (db >= 0) {
-            unsigned char c = (unsigned char)db;
+        unsigned char c;
+        if (HexDigitValueInline(name[b], &c)) {
             if (c == 0)
                 c = 1;
             if (d > c)
                 p4 = 0;
-            if (p4 == 1)
+            switch (p4) {
+            case 1:
                 d = (unsigned char)((d + 1) % c);
-            else if (p4 == 2)
+                break;
+            case 2:
                 d = (unsigned char)((unsigned)g_rand4A1BE0.Int() % c);
+                break;
+            }
         }
     }
     strcpy(buf, name);
-    if (d < 10)
+    if (d >= 10 && d < 36)
+        buf[a] = (char)(d + 'A' - 10);
+    else if (d <= 10)       // sic: the game tests <= 10 (10 never reaches it)
         buf[a] = (char)(d + '0');
-    else if (d < 36)
-        buf[a] = (char)(d + 0x37);
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x001c9600
 void CFeStreamBuffer::Release()

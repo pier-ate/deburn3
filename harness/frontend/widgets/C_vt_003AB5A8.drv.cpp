@@ -166,6 +166,34 @@ void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int
 }
 CVec4 g_fe_4A33A0;
 void *volatile g_escape4A33 = &g_fe_4A33A0;
+#include "frontend/fetextrecord.h"
+struct CFeStyledCell;
+extern const char g_feKbCursor[];
+extern const char g_feKbCursor[] = "|";         // 0x003AC6C8
+void FeKeyCellMeasure(CVec2 *out, int arg, void *data);
+void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *data);
+// 0x1C3750 DrawFeCellFitB: cdecl, five stack args; realigns to 16.
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell)
+{ ASM_OPAQUE();
+    CONV_STACK(pos); CONV_STACK(limit); CONV_STACK(buf); CONV_STACK(xf); CONV_STACK(cell);
+    CVec4 v; v.x = 1.0f;
+    static CVec4 *volatile keep; keep = &v;
+    g_feSink[11] = (int)pos + (int)limit + (int)buf;
+    g_feClob();
+    g_feSink[12] = (int)xf + (int)cell;
+}
+// 0x75950 CFeTextRecord::operator= (this=EAX, o=ECX).
+CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
+{
+    m_00 = o.m_00;
+    m_10 = o.m_10; m_14 = o.m_14; m_18 = o.m_18; m_1c = o.m_1c;
+    m_20 = o.m_20;
+    m_30 = o.m_30; m_34 = o.m_34; m_38 = o.m_38; m_3c = o.m_3c;
+    m_40 = o.m_40; m_44 = o.m_44; m_text = o.m_text; m_4c = o.m_4c;
+    return *this;
+}
+// The key cells' callbacks are reached only through the grid's cell table.
+void *volatile g_keyCellFns[] = { (void *)FeKeyCellMeasure, (void *)FeKeyCellDraw };
 PIN_FUNC(FeDrawArrowCell);
 extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
 {

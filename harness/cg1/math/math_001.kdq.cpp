@@ -19,14 +19,4 @@ CVec4 RecipExtent(const CVec4 *ab)
     return r;
 }
 
-// 0x1B2940 (sphere=EAX, mesh/cb/user on the stack, caller-pop, aligned frame; p316_cg1).
-int WalkQuantMeshSphere(const CVec4 *sphere, const SQuantMesh *mesh, PFN_MeshHit cb, void *user)
-{
-    ALIGN_NEED();
-    CONV_STACK(mesh);
-    CONV_STACK(cb);
-    CONV_STACK(user);
-    g_kdS = (int)sphere->x;
-    g_fp();
-    return g_kdS;
-}
+// 0x1B2940 WalkQuantMeshSphere: the real body is in src (match_m1).

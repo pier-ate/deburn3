@@ -75,26 +75,10 @@ void *volatile g_feEscapeB[] = { &g_feScreenPhase, &g_fe_557A60, &g_buddyClient 
 static volatile float g_feFsA, g_feFsB;
 float g_fe_57131c, g_fe_571318, g_fe_57134c, g_fe_571394, g_fe_571348, g_fe_571368;
 float g_hintScale[11];
-// 0xF24A0 CFeSpriteDef::SetupFlagBox: this=EAX, pivot=ESI, anchor=EDI, flags on the stack, ret 4; `and esp,-16` frame.
-void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int flags)
-{
-    CONV_STACK(flags);
-    CVec4 keep; keep.x = 1.0f; keep.y = 2.0f;
-    g_feSink[8] = (int)&keep;
-    g_feSink[1] <<= g_feSink[2];        // busy ECX at entry: this goes to EAX
-    char *self = (char *)this;
-    self[0x20] = 0;
-    self[0x21] = 0;
-    self[0x22] = 0;
-    self[0x23] = 0;
-    g_feClob();
-    g_feSink[9] = (int)pivot->x;
-    g_feSink[10] = (int)anchor->y;
-    g_feSink[11] = flags;
-    g_feSink[12] = (int)pivot->y;
-    g_feSink[13] = (int)anchor->x;
-    g_feSink[14] = (int)pivot->x;
-}
+// 0xF24A0 CFeSpriteDef::SetupFlagBox: the real body comes with render_001.cpp (match_m1); its data and
+// draw callback 0xF2570 (an MVP draft there) are defined here.
+float g_feFlagBoxSize = 32.0f;          // 0x00572428
+void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx) { g_feSink[8] = (int)spr + (int)ctx; g_feClob(); }
 float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
 bool CBuddyClient::HasMessages() { g_feClob(); return *(volatile bool *)this; }

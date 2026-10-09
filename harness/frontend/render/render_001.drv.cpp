@@ -34,10 +34,14 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
     g_sink = (int)origin + count + (int)uvs;
 }
 CFeSpriteDef g_spr[8];
+float g_feFlagBoxSize = 32.0f;          // 0x00572428
+// 0xF2570: the flag box's draw callback (only its address is taken here).
+void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; g_clob(); }
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, int id)
 {
     CVec2 pivot(x, x), anchor(y, x);
     g_spr[id].SetupButton(&anchor, &pivot, id);
     g_spr[1].SetupButton(&anchor, &pivot, 3);
+    g_spr[2].SetupFlagBox(&anchor, &pivot, id);         // 0xD46EC
     InitFeGlyphUvs();
 }

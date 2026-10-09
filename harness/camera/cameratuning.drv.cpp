@@ -39,7 +39,6 @@ CRacerSlotRec g_slotCars[8];            // 0x0064B380
 CRoadSeg g_roadSegs[8];                 // 0x0060EA2C
 
 void C_vt_003A975C::V00() { g_sink = m_racer; }
-void C_vt_003A975C::V01() { g_sink = m_slot; }
 void C_vt_003A975C::V03() { g_sink = m_carId; }
 CVec4 g_camEyePts[3][3];                // 0x00413D00
 CVec4 g_camAimPts[3][3];                // 0x00413F40
@@ -82,7 +81,6 @@ static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
 void *volatile harness_escape_mount[] = { &g_camRight, &g_camMountFov, g_flowCars, &g_numFlowCars, &g_trafficWorld, g_trafficDrivers };
 void C_vt_003A9C28::V00() { g_sink = m_slot; }
-void C_vt_003A9C28::V01() { g_sink = m_slot + 1; }
 void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
 C_vt_003A9C28 g_mountCam;
 void C_vt_003A94FC::V00() { g_sink = m_slot; }
@@ -344,6 +342,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A975C *v, CShotParams
     g_sink = mc->Fill((CCamOut *)ctl);       // slot 2 of 0x3A9C28 (virtual)
     CallBox(keys, n);
     v->V04((CCamOut *)ctl, t);              // slot 4 (virtual)
+    v->V01();                               // slot 1 (virtual, CPlayerFlow_Stop)
+    mc->V01();
     g_sink = (int)AcquireSlot(id);
     ReleaseSlot(id);
     Place(path, n, t, n + 1);

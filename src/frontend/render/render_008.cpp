@@ -25,6 +25,9 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
 // `and esp,-16` frame)
 // The resolved rectangle (pos, size, colour at +0x10) as a 4-point strip with the uv rectangle of ctx
 // (u0, v0, u1, v1) and a vertical alpha ramp: the top edge's alpha is scaled by ctx[4], the bottom's by ctx[5].
+// match_m1: kept MVP-only. A real body in the harness (even reshaped: CVec4 scale locals (1,1,1,ctx[4/5])
+// multiplied into the colour, br = size + pos) takes quad=ECX / ctx=EAX, the reverse of the game, and
+// that costs the two matching callers DrawFeQuadIcon90/92 (0xF9650/0xF96A0).
 void DrawFeQuad(CFeQuad *quad, void *ctx)
 {
     const float *q = (const float *)quad;

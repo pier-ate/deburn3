@@ -1530,22 +1530,20 @@ CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
 }
 #endif
 
-#ifdef B3_MVP
-// ---- mvp_loop55: the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
-// FUNCTION: 0x0015e040 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// ---- the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
+// FUNCTION: 0x0015e040
 // Releases the shot's replay camera slot (the 64-bit id at +0x20).
 void C_vt_003A975C::V01()
 {
     ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x20));
 }
 
-// FUNCTION: 0x0015ef00 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// FUNCTION: 0x0015ef00
 // Releases the mount shot's replay camera slot (the 64-bit id at +0x10).
 void C_vt_003A9C28::V01()
 {
     ReleaseSlot(*(const unsigned __int64 *)((const char *)this + 0x10));
 }
-#endif
 
 struct CRoadDist { float m_cum; float m_pad; };         // cumulative length at the end of each node
 struct CRoadTrackView

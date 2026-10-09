@@ -110,7 +110,9 @@ void C_vt_003AB4E8::SetSelection(CgsID id, int c) { CONV_STACK(id); CONV_STACK(c
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
 void CSfxPlayer::Func_142450() { char *p = (char *)this; g_ssClob(); g_ssSink[4] = p[1]; g_ssClob(); g_ssSink[5] = p[2]; }
 
-void C_vt_003AC044::Slot1() {}                 // 0x20CD0 (the shared empty function)
+// 0xC1530 / 0xBF860: this=ECX.
+__declspec(noinline) void C_vt_003AB4E8::Release() { g_ssSink[25] <<= (int)this; g_ssClob(); }
+__declspec(noinline) void C_vt_003AB578::Release() { g_ssSink[26] <<= (int)this; g_ssClob(); }
 C_vt_003AC044 g_slot0Screen;            // keeps the vtable (and Slot0) alive
 C_vt_003AC044 *volatile g_pScreen = &g_slot0Screen;
 extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst, int mode, CgsID id)
@@ -119,4 +121,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
     FeSetScreenHeader(mode, id);
     g_pScreen->Func_720B0();
     g_pScreen->Slot0();
+    g_pScreen->Slot1();
 }
