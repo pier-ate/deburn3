@@ -453,3 +453,80 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
         memset(locked.pBits, 0, 0x8000);
     }
 }
+
+#ifdef B3_MVP
+// ---- 0x3FA20 the environment cube map (MVP draft from the disassembly, mvp_loop26; NONMATCHING, not a harness target) ----
+// When g_raceState+0x0C/+0x10 (0x73A190/94) are non-zero (every race frame in the original), renders the six
+// faces of the cube probe at gm+0x9D0 from `pos` (racer+0x12B810) raised by 0.5: the view block gm+0x500..0x674
+// is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 = probe+0x40), the probe
+// projection (gm+0x540 copied from the device), the frustum planes (gm+0x680), view*proj (gm+0x580, transposed
+// to gm+0x5C0) and the texture-projection matrix (gm+0x620); Clear(0x83, black), the stream's cube pass
+// (0x1ADA40), the sky strips 4/5 when g_environment+0x14C, and the flare. Then the view block, the device
+// view/projection and the back-buffer target (gm+0x890/+0x868) are restored. The car body shader reflects this
+// cube; with only the restore (rounds 17-25) the cube stayed black and the player car read near-black.
+// Not drafted: the screen-space offset save/zero/restore around the faces (dev+0xEF8/0xEFC).
+#include "cg1/frustum.h"
+#include "world/environment.h"
+extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, B3_MVP)
+void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
+void EndEffectPass();                                                   // 0x324A0
+void DrawEffectStrip(int mode);                                         // 0x32580
+struct CRaceState;
+extern CRaceState g_raceState;                                          // 0x0073A184 (game/racers.h)
+class CEntityMgr;
+extern CEntityMgr g_entityMgr;                                          // 0x0060EA00 (app/racetask.h)
+void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
+{
+    char *gm = (char *)gmObj;
+    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
+    if (cubeFlags[0] | cubeFlags[1]) {
+        CopyViewBlock(gm + 0x500, gm + 0x6E0);
+        *(CVec4 *)(gm + 0x660) = *(const CVec4 *)pos;
+        *(float *)(gm + 0x664) += 0.5f;
+        D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)(gm + 0x9D0));
+        memcpy(gm + 0x540, gm + 0x9D0, 0x40);                           // the device's projection, now the probe's
+        *(int *)(gm + 0x998) = 0x80;
+        *(int *)(gm + 0x99C) = 0x80;
+        *(int *)(gm + 0x990) = 0;
+        *(int *)(gm + 0x994) = 0;
+        *(float *)(gm + 0x9A0) = 1.0f;
+        *(float *)(gm + 0x9A4) = 1.0f;
+        *(int *)(gm + 0x9C4) = 0x901;
+        CVec2 window, offset;
+        window.x = 1.0f;
+        window.y = 1.0f;
+        offset.x = 0.0f;
+        offset.y = 0.0f;
+        void *stream = (char *)&g_entityMgr + 0x12ADC8 + view * 0x1CC;
+        for (int face = 0; face < 6; face++) {
+            SetCubeFaceView((SCubeProbe *)(gm + 0x9D0), (const CVec4 *)(gm + 0x660), face);
+            memcpy(gm + 0x500, gm + 0xA10, 0x40);
+            D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)(gm + 0x500));
+            BuildFrustumPlanes((CFrustumPlanes *)(gm + 0x680), *(const CMatrix *)(gm + 0xA50), window, offset, 0.1f, 200.0f);
+            XGMatrixMultiply((XGMATRIX *)(gm + 0x580), (XGMATRIX *)(gm + 0x500), (XGMATRIX *)(gm + 0x540));
+            XGMatrixTranspose((XGMATRIX *)(gm + 0x5C0), (XGMATRIX *)(gm + 0x580));
+            BuildTexProjMatrix((const CMatrix *)(gm + 0xA50), gmObj, (CMatrix *)(gm + 0x620));
+            D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+            Mvp_RenderStreamCube_1ADA40(stream);
+            if (g_environment.m_14C) {
+                float c[4];
+                c[0] = 0.5f;
+                c[1] = 1.0f;
+                c[2] = 1.0f;
+                c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+                D3DDevice_SetVertexShaderConstant1(0x60, c);
+                BeginEffectPass();
+                DrawEffectStrip(4);
+                DrawEffectStrip(5);
+                EndEffectPass();
+            }
+            g_environment.SpawnFlareB();
+        }
+        *(int *)(gm + 0x9C4) = 0x900;
+        CopyViewBlock(gm + 0x6E0, gm + 0x500);
+        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)(gm + 0x500));
+        D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)(gm + 0x540));
+    }
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+}
+#endif

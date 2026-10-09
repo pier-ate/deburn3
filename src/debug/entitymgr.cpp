@@ -1453,6 +1453,36 @@ static void Mvp_RenderStreamLit_1AD7A0(void *stream)
     }
     Render_End();
 }
+
+// ---- 0x1ADA40: the stream's environment-cube pass (MVP draft, mvp_loop26) ----
+// Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
+// RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
+// light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58. Not drafted: the light-volume
+// pass that follows (gm+0x5A: CLightVolume::Setup 0x3A740 and 0x3A840/0x3AAD0 per block).
+extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
+{
+    char *gm = (char *)&g_graphicsManager;
+    if (!Field<char>(stream, 0x44))
+        return;
+    WorldStream_CullBlocks(stream);
+    Render_Begin();
+    RwXbSetRenderState(0x43, 0x10101);
+    RwXbSetStageState(0, 3, 2);
+    RwXbSetStageState(0, 4, 2);
+    RwXbSetStageState(0, 5, 1);
+    if (Field<char>(gm, 0x58)) {
+        for (int j = 0; j < 17; j++) {
+            int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+            char *block = Field<char *>(stream, 0xC4 + j * 4);
+            if (!vis || !block)
+                continue;
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(block + 0x50), 0x1C);
+            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+                DrawLightChainB((CWorldStream *)stream, j, i, vis == 2);
+        }
+    }
+    Render_End();
+}
 void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view);   // 0x001A4710 (not decompiled)
 // ---- 0x1ADD60: the stream's second pass (MVP draft, partial, mvp_loop18) ----
 // The light chains [0x73, 0x71) of every visible block, walked from block 16 down to 0 (the
@@ -1515,7 +1545,19 @@ static void Mvp_ViewComposite(char *view)
     float k = Field<float>(view, 4);
     float c[4] = { 0.0f, 0.0f, 0.0f, k > 2.0f ? 1.0f : k * 0.5f };
     D3DDevice_SetPixelShaderConstant(0, c, 1);
+    // mvploop27: stage 1 samples the quarter-size blurred copy +0x8D8 (160x120) that 0x3E520
+    // (Mvp_RenderWaterView_3E520, a trap: 0x14F6 bytes of inline push-buffer code) renders from +0x890 each frame.
+    // As a trap the copy is stale, and the composite showed it wherever the shader weights stage 1 (the far
+    // sky/mountains: the "black rectangle at the top right"). Until 0x3E520 is drafted, stage 1 samples the
+    // full-size scene itself (no blur; texcoords below scaled to 640x480).
+#define B3_MVP_NO_QUARTER_COPY
+#ifdef B3_MVP_NO_QUARTER_COPY
+    g_rwXbStageTexture[1] = gm + 0x890;
+    const float q = 4.0f;
+#else
     g_rwXbStageTexture[1] = gm + 0x8D8;
+    const float q = 1.0f;
+#endif
     g_rwXbStageTexture[0] = gm + 0x890;
     RwXbFlushRenderStates();
     float x0 = (float)Field<int>(gm, 0x9B0);
@@ -1527,13 +1569,13 @@ static void Mvp_ViewComposite(char *view)
     D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
     D3DDevice_SetVertexData2f(0, x0, y0);
     D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
-    D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+    D3DDevice_SetVertexData2f(10, 160.0f * q, 0.0f);
     D3DDevice_SetVertexData2f(0, x1, y0);
     D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
-    D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
+    D3DDevice_SetVertexData2f(10, 160.0f * q, 120.0f * q);
     D3DDevice_SetVertexData2f(0, x1, y1);
     D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
-    D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
+    D3DDevice_SetVertexData2f(10, 0.0f, 120.0f * q);
     D3DDevice_SetVertexData2f(0, x0, y1);
     D3DDevice_End();
     RwXbSetStageState(0, 0, 1);
@@ -1653,8 +1695,13 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_environment.m_130 = flag;
     Mvp_EnvPrepareView_1891F0(&g_environment);
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
-    // are set, and always ends by restoring the back buffer: the MVP keeps only that restore.
+    // are set, and always ends by restoring the back buffer (MVP draft in render/water.cpp, round 26:
+    // with only the restore the cube stayed black and the player car body read near-black).
+#ifdef B3_MVP_NO_ENV_CUBE
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), Field<D3DSurface *>(gm, 0x868));
+#else
+    Mvp_SetupViewCamera_3FA20(&g_graphicsManager, racer + 0x12B810, flag);
+#endif
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     void *cam = Field<void *>(stream, 0x1C4);

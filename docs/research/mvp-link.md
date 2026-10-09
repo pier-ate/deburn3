@@ -487,6 +487,74 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   build's map. build/agent_mvploop24/va.py resolves names through xemurun's own Symbols class. At
   CViewCamera::Update, gm+0x500 holds a 2D matrix; dump the view block at a 3D draw (DrawLightChainA).
 
+## Round 27 (mvp_loop27, 2026-10-09): body contact; the sky hole narrowed down
+- **The car fell through the world because it drove through walls.** This was not a regression: no physics source
+  changed after round 22. The round-19 stand-in for CVehicle::Func_11AEF0 (body contact) always reported no contact.
+  Round 24 r3's car kept a straight line through a barrier at (5010,1740), where the original (round 24 o2, same
+  start) turns along the road; ours then left the collision mesh and fell. `0x11AEF0` is now an MVP draft from the
+  disassembly (src/vehicle/playercarrumble.cpp, B3_MVP):
+  - it clips every contact triangle (+0x200), plus the car's own list +0x1590 (count +0x3A50) while racer+0x1920 == 0,
+    against the body box with AddContactTriangle 0x11AC30;
+  - flat hits give kind 1 (+0x198): point +0x160 at 1/3 of the box height, horizontal normal +0x170, push-out +0x130 by
+    1.5x the smallest box overlap, speed loss when |dir . fwd| > 0.707, scrape friction +0x194 applied through +0x110
+    or ApplyForceCapped 0x1206D0, and the crash test into 0x10DCA0;
+  - wall-only hits give kind 2, with the impulse of 0x106720 stored in +0x194.
+
+  r1: the car deflects where the original does, scrapes fences and guardrails and stays on the ground for 100 s of RT
+  (gallery: mvploop27).
+- **The "black rectangle" is a sky-dome wedge that is not drawn** (a purple per-frame debug clear shows through it;
+  its left edge is a dome meridian). None of these explain it (each matches the original, or the change did not
+  help):
+  - the stream block table and visibility flags at DrawLightChainA (equal to the original's dword for dword; blocks
+    3-8 are null in the original too);
+  - the frustum gm+0x680 (consistent with the view in both builds when tested as RW planes, n.p - d);
+  - FrustumTest 0x1B23F0;
+  - the 0x1AD7A0 and 0x1ADD60 chain loops;
+  - the scissor;
+  - the composite's stage-1 source;
+  - SetType kind 2.
+
+  Next: count LightDraw calls per frame by chain (j, b) against the original at the grid. Note that SetType's kinds 1
+  and 7 are separate jump-table targets in the original (0x394A8, 0x393E7), but the draft handles them as one case.
+- `B3_MVP_NO_QUARTER_COPY` (Mvp_ViewComposite): the composite's stage 1 samples the full scene. The quarter-size
+  blurred copy gm+0x8D8 comes from 0x3E520, which is still a trap (0x14F6 bytes of inline push-buffer code), so it
+  was never rendered.
+
+## Round 28 (mvp_loop28, 2026-10-09): the sky dome is complete
+- **The missing sky wedge was half of the effect dome, not a stream light chain.** The sky dome is drawn by
+  CEnvironment::DrawEffect 0x188E10 -> DrawEffectStrip 0x32580 (mode 1). It issues one LightDraw(5, 0x540,
+  g_effectDrawArg) over the 33x8-vertex dome VB, centred on gm+0x660 and scaled by gm+0x670 - 1000. It draws after
+  the stream with z-test on and z-write off, so the mountains stay in front of it.
+  - BuildEffectDome 0x32020 (src/render/render_004.cpp) built all 1344 indices but copied only 0x540 bytes (672
+    indices). 0x540 is the index count. The original copies 0x2A0 dwords = 0xA80 bytes (`rep movsd` at 0x323B6).
+  - So rings 16-31 (half the dome, fixed in world space) drew from stale index memory. That is why the hole's edge
+    was a meridian and its size followed the view.
+  - Fixed to `sizeof(idx)`. This is a decomp correctness fix, not an MVP hack. Harness unchanged: render_004 3/5,
+    2421 total.
+  - r1: the round-27 grid view shows the full sky (gallery: mvploop28).
+- SetType 0x393C0 kinds 1 and 7 (lead b) are already right in the draft. The two differ only in the pixel shader
+  (+0x408/+0x40C) and kind 1's RS 0x3D = 4 (flags & 0x10).
+- Rule: a memcpy size taken from the disassembly is a byte count. `rep movsd` with ecx = N copies 4N bytes.
+- Still open: a thin black horizontal band across the far scenery while driving (round 24 (c)).
+
+## Round 26 (mvp_loop26, 2026-10-09): environment cube, player car still chrome
+
+- **`0x3FA20` is the environment cube render**, not a camera set-up. When `0x73A190|0x73A194` (CRaceState
+  +0x0C/+0x10, non-zero in races) it saves the view block, renders six 128x128 faces of the probe at gm+0x9D0
+  from racer+0x12B810 (+0.5 y) with the stream's cube pass `0x1ADA40`, the sky strips and the flare, then restores.
+  The car body shader reflects that cube on stage 1 (`g_blurStageTex` 0x4D6C00 = gm+0xA90). Our MVP kept only the
+  final SetRenderTarget, so the cube stayed black and the in-race player car read near-black. Both are now drafted
+  under B3_MVP (`Mvp_SetupViewCamera_3FA20` in `src/render/water.cpp`, `Mvp_RenderStreamCube_1ADA40` in
+  `src/debug/entitymgr.cpp`; the old path is kept under `B3_MVP_NO_ENV_CUBE`).
+- Result: the car reflects the town but is **chrome** in the race behind view, while it is red with its livery in
+  the pre-race flyby. Breakpoint dumps show every CPU-side input of the player-car draw matches the original (SH
+  light, block fields, palette, tilt, LOD, pass byte, tune table, view block, DrawPart part records and the state
+  textures). The reflection weight comes from GPU state the car path does not set; see build/reports/mvp_loop.txt
+  ROUND 26 "next steps".
+- `B3_MVP_CAR_CULL_WORKAROUND` is off: the original 0x900/0x901 culling is correct for cars, as round 24 found for
+  the road.
+- gm+0x660 (SetupModelBlur's vertex constant 0x6C) is the eye position, not a colour.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

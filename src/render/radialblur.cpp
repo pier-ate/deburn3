@@ -960,8 +960,9 @@ void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsMan
 // Not drafted: the detached-part pool walk at 0x71E690 (64 x 0x4E0, g_maskB bits; the block+0x1023 == 1 or
 // block+0x1022 branch); those parts are not drawn.
 // B3_MVP_CAR_CULL_WORKAROUND: the body draw's CULLMODE 0x900/0x901 becomes 0, like render_009's
-// B3_MVP_CULL_WORKAROUND (winding flip under investigation).
-#define B3_MVP_CAR_CULL_WORKAROUND 1
+// B3_MVP_CULL_WORKAROUND (winding flip under investigation). Round 26: OFF (test whether the original
+// 0x900/0x901 culling is right for cars too, as round 24 found for the road).
+// #define B3_MVP_CAR_CULL_WORKAROUND 1
 #include <math.h>                           // fabsf
 #include "app/racetask.h"                    // g_currentView
 extern float g_worldTime;                    // 0x0060EA20
