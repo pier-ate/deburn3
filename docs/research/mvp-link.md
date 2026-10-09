@@ -600,6 +600,34 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - The "big fire sprites after a crash" (round 28's 617.png) are the out-of-bounds glowing border wall, which renders
   correctly. Not a bug; don't chase it.
 
+## Round 32 (mvp_loop32, 2026-10-09): traffic drives and is drawn
+- **No traffic driver ever went live in the race_start.keys event because its spawn path is RunLink `0x1A6070`.**
+  That was a trap. Traffic spawns in one of two ways:
+  - through `CRoadNode::StepLink` `0x1A5910` when g_trafficWorld+0x363B8 or +0x363B7 is set (round 25's path);
+  - otherwise through UpdateRacerSection -> StepLaneSpan -> RunLink.
+- MVP drafts under `#ifdef B3_MVP` in `src/traffic/traffic_003.cpp`, all checked against the disassembly:
+  - RunLink;
+  - CTrafficDriver::Setup `0x1A7210`;
+  - the driver update `0x1A6B40`;
+  - place-on-lane `0x1A7600` (the trailer follow `0x1A8220` is omitted);
+  - the drive step `0x1A7910`;
+  - a reduced traffic render `Mvp_RenderTraffic_1A4710` `0x1A4710`. It keeps LOD, frustum, sort, SampleLight and
+    DrawModelAtLod with the shared block g_trafficWorld+0x363C0. It omits the block-visibility table, wheel
+    spin/steer (the wheels sit at their rest matrices), the car lights `0x187C70` and the traffic-light glows.
+- **Measuring traffic: count the bits of the active-driver bitmap** g_trafficWorld+0x362E0 (original `0x649AC0`) at
+  TrafficUpdate. Rivals can't be told from traffic by a glance at a screenshot.
+  - The original has 9-11 drivers 25-32 s into the race.
+  - Ours had 0 before this round and has 3-13 after it.
+  - In r10, a driver's wheel-spin angle +0x128 integrates ~12 m/s along its lane.
+  - Gallery (mvploop32): r6 376.png shows a civilian station wagon on the opposite carriageway; o2 90.png is the
+    original for comparison.
+- A new path brought a latent fault to life. With traffic near, CAmbientSlot::UpdateSlot `0x146FA0` divided by zero
+  (#DE):
+  - the horn range SndI(0x1CC)-SndI(0x1C4) is 0 while CVehicleAudioSet::Init `0x137F50` traps;
+  - the fix is the B3_MVP guard `SND_MOD` in src/audio/audio_014.cpp (the harness build keeps the plain `%`).
+- No drift (2421). Still undrafted: post `0x1A8640` (only when driver +0x10C is set) and the trailer follow
+  `0x1A8220`.
+
 ## Round 33 (mvp_loop33, 2026-10-09): the slow black boot was a breakpoint artefact
 - **Symptom:** 30-60 s of black screen before the first intro movie. The original shows a LOADING screen, then the
   EA movie at ~6 s.

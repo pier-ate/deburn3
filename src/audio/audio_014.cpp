@@ -1318,6 +1318,14 @@ extern const unsigned char g_ambHornTable[];                     // 0x0039C780 (
 // Header Dot written out (the function below is compiled with Length/IsNearZero out of line).
 #define DOT4(res, a, b) do { __m128 sq_ = _mm_mul_ps((a).v, (b).v); __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);     __m128 len_ = _mm_add_ss(sq_, yzwx_); __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39); len_ = _mm_add_ss(len_, zwxy_);     _mm_store_ss(&(res), len_); } while (0)
 
+// mvp_loop32: the horn/squeak ranges SndI(0x1C0..0x1CC) are 0 while CVehicleAudioSet::Init 0x137F50 is a trap, so
+// the random modulo below divides by zero (#DE) once traffic comes near. B3_MVP only; the plain form is the original.
+#ifdef B3_MVP
+#define SND_MOD(n, d) ((d) ? (n) % (d) : 0u)
+#else
+#define SND_MOD(n, d) ((n) % (d))
+#endif
+
 #pragma inline_depth(0)
 // FUNCTION: 0x00146fa0 (NONMATCHING control flow, calls, conventions and the vector locals match in shape (Dot inlined, Length/IsNearZero out of line, slots 0x30..0x70) but the clamp temporaries and the car-velocity copy are scheduled differently (the game stores hi/lo/x to stack slots in that order and re-copies [car+0xB0]; ours keeps x in XMM1 and hoists the copy), plus the dead `bool` byte at [esp+0x17] is missing; tried: switch vs if-chain, named locals p/c30/rel order, reusing p and along as scratch, ClampF via __forceinline wrapper (stays out of line under inline_depth(0)) and spelled-out HAND-ASM, hi/lo/x declaration order)
 // Per-frame update of an ambient traffic-sound slot (this=EDI, level on the stack): derives the
@@ -1404,7 +1412,7 @@ void CAmbientSlot::UpdateSlot(float level)
                     AmbientSlotStartHorn(this);
                     r->m_126 = 1;
                     r->m_12a = 0;
-                    r->m_12b = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1CC) - SndI(0x1C4)) + SndI(0x1C4));
+                    r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
                 }
             }
         } else {
@@ -1448,7 +1456,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             r->m_12a = g_ambHornTable[r->m_128 * 16 + r->m_127];
                             r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
                         } else
-                            r->m_12a = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1C8) - SndI(0x1C0)) + SndI(0x1C0));
+                            r->m_12a = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1C8) - SndI(0x1C0))) + SndI(0x1C0));
                     }
                 } else {
                     r->m_12a--;
@@ -1472,7 +1480,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             r->m_12b = g_ambHornTable[r->m_128 * 16 + r->m_127];
                             r->m_127 = (signed char)((signed char)(r->m_127 + 1) % 16);
                         } else
-                            r->m_12b = (char)((unsigned)((CRandomGen *)&g_random40FBB8)->Next() % (unsigned)(SndI(0x1CC) - SndI(0x1C4)) + SndI(0x1C4));
+                            r->m_12b = (char)(SND_MOD((unsigned)((CRandomGen *)&g_random40FBB8)->Next(), (unsigned)(SndI(0x1CC) - SndI(0x1C4))) + SndI(0x1C4));
                     }
                 }
             }

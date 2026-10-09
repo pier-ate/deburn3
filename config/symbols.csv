@@ -5175,3 +5175,15 @@ address,name,kind,convention,confidence,source,notes
 0x0056FBC4,g_fe_56FBC4,data,float,likely,p416_fron,tally growth peak time 0.4 (XCU 0x2A1A00)
 0x0056FBE8,g_fe_56FBE8,data,float,likely,p416_fron,tally slide distance 200 (XCU 0x2A19E0)
 0x0056FC40,g_fe_56FC40,data,float,likely,p416_fron,tally second show delay 0.496 (XCU 0x2A1A40)
+0x001A6B40,CTrafficDriver::Update,func,this=eax stack(racers count) ret 8,likely,mvp_loop32,"per-frame traffic driver update: racer lists and distances; despawn at path end; place/react/drive; brake, indicator and horn flags (+0xC8)"
+0x001A7910,CTrafficDriver::Drive,func,this=edi,likely,mvp_loop32,one driving step along the lane frame: rate-limited steer (+0x130); axles follow/advance; rebuild basis; wheel spin +0x128; roll/pitch +0xB4/+0xBC
+0x001A4710,CTrafficWorld::Render,func,stdcall(traffic view) ret 8,likely,mvp_loop32,draws the traffic near the view's racer: distance LOD; SphereInFrustum; sort; SampleLight; DrawModelAtLod with the shared block +0x363C0; rival list 0x731E90; lights; traffic-light glows
+0x003A5E74,g_trafficTypeLean,data,,guess,mvp_loop32,float per traffic vehicle type: roll/pitch limit stored in driver +0x15C by Setup 0x1A7210
+0x004795E8,g_trafficModelTab,data,,guess,mvp_loop32,0xB0-byte records by driver +0x176; dword 0 copied to driver +0x168 by Setup
+0x0041A440,g_trafficHornTimes,data,,guess,mvp_loop32,float[5] per horn cycle: horn step thresholds (0x1A6B40)
+0x00649B99,g_trafficScriptLock,data,,guess,mvp_loop32,when set Setup with a2&1 fails
+0x00739C68,g_trafficScriptDriver,data,,guess,mvp_loop32,driver set up with a2&1 (scripted)
+0x004D61CD,g_trafficDrawOn,data,,guess,mvp_loop32,traffic render enable (0x1A4710)
+0x004D61E4,g_trafficLodFar,data,,guess,mvp_loop32,LOD radius factor x camera +0x90 (0x1A4710)
+0x004D61E8,g_trafficLodNear,data,,guess,mvp_loop32,LOD radius factor x camera +0x90 (0x1A4710)
+0x0060E944,g_trafficDrawDist2,data,,guess,mvp_loop32,squared traffic draw distance (0x1A4710)
