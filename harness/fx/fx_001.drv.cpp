@@ -10,6 +10,7 @@
 static void (*volatile g_opaque)();
 static volatile int g_sink;
 void Func_17ACE0(void *effect);
+void Func_17AF50(char *fx);             // 0x17AF50 (fx=EDI)
 
 const int g_fxMsgTable[0x40] = { 1 };
 
@@ -54,4 +55,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int v, const UTF16 **unit, co
     o->UpdateTilt();
     FormatStrUnit(str, dst, fmt, unit);
     Func_17ACE0(g_obj);
+    // 0x18C52B (vehiclemodel 0x18C510): mov byte ptr [edi+0x118],0; call 0x17AF50 (fx=EDI)
+    char *fx = (char *)&g_fxobj;
+    fx[0x118] = 0;
+    Func_17AF50(fx);
+    fx[0x11A] = 1;
 }

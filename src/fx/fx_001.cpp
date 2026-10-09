@@ -405,39 +405,8 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     }
 }
 
-// FUNCTION: 0x0017b980 (NONMATCHING MVP draft (mvploop72); not compared; fx=ESI) airborne/landing tracker
-static void Fx17B980(char *fx)
-{
-    bool air = !Func_125D70((CCarView *)FXF(char *, 0x228), true, 30.0f);
-    FXF(bool, 0x1BE) = air;
-    if (!air) {
-        FXF(float, 0x1C0) = 0.0f;
-        FXF(float, 0x1C4) += g_frameTime;
-    } else {
-        FXF(float, 0x1C8) += g_frameTime;
-        FXF(float, 0x1C0) += g_frameTime;
-        FXF(float, 0x1C4) = 0.0f;
-    }
-    FXF(bool, 0x1BD) = false;
-    if (!air) {
-        if (!FXF(bool, 0x1BC)) {
-            float v = 0.0f - FxRawAt<float>(FXF(char *, 0x228), 0xB4);
-            if (v > FXF(float, 0x1D4)) {
-                FXF(float, 0x1D4) = v;
-                FXF(int, 0x1D0) = FXF(int, 0x198);
-            }
-            if (v > FXF(float, 0x1D8))
-                FXF(float, 0x1D8) = v;
-            FXF(bool, 0x1BC) = true;
-            FXF(bool, 0x1BD) = true;
-        }
-    } else if (FXF(bool, 0x1BC) && FXF(float, 0x1C0) > 0.2f) {
-        FXF(bool, 0x1BC) = false;
-    }
-}
-
 // FUNCTION: 0x0017b0a0 (NONMATCHING MVP draft (mvploop72); not compared; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
-static void Fx17B0A0(char *fx)
+void Fx17B0A0(char *fx)
 {
     const float kPi = 3.1415927f;
     char *car = FXF(char *, 0x228);
@@ -547,7 +516,7 @@ static void Fx17B0A0(char *fx)
 }
 
 // FUNCTION: 0x0017b690 (NONMATCHING MVP draft (mvploop72); not compared; fx=ECX) slide distance per orientation ("42ft Skid")
-static void Fx17B690(char *fx)
+void Fx17B690(char *fx)
 {
     char *car = FXF(char *, 0x228);
     const CVec4 *pos = (const CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x30);
@@ -602,34 +571,86 @@ static void Fx17B690(char *fx)
     FXF(int, 0x220) = FXF(int, 0x198);
 }
 
-// FUNCTION: 0x0017af50 (NONMATCHING MVP draft (mvploop72); not compared; fx=EDI) per-frame step while the crash summary is active (+0x11A)
+#undef FXF
+#endif
+
+// ---- the crash-summary step and its airborne tracker (promoted from the mvploop72 drafts, round M5) ----
+struct CCarView;
+bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);   // 0x125D70 (traffic/carview.h)
+void Func_17BBC0(char *fx);             // 0x17BBC0 (fx=ECX; end-of-crash score event)
+void Fx17B0A0(char *fx);                // 0x17B0A0 (fx=ESI; rolls/spins/flips counters)
+void Fx17B690(char *fx);                // 0x17B690 (fx=ECX; slide distance)
+
+// FUNCTION: 0x0017b980
+// Airborne/landing tracker (fx=ESI): +0x1BE airborne, +0x1C0 time in the air, +0x1C4 time on the
+// ground, +0x1C8 total air time; on landing, the fall speed (-velocity.y) updates the best drop
+// (+0x1D4, with the orientation class at +0x1D0) and +0x1D8, and +0x1BD flags the landing frame.
+void FxTrackAir(char *fx)
+{
+    SFxObj *o = (SFxObj *)fx;
+    bool air = !Func_125D70((CCarView *)o->m_car, true, 30.0f);
+    o->m_1be = air;
+    if (air) {
+        // The game loads the frame time first here (movss dt; addss [+0x1C8]) and the field first on
+        // the next line; only a volatile read of g_frameTime reproduces that (M5: `+=`, `dt + x`, copy
+        // locals, pointer/array forms all load the field first).
+        FxRawAt<float>(fx, 0x1C8) = *(volatile float *)&g_frameTime + FxRawAt<float>(fx, 0x1C8);
+        o->m_1c0 += g_frameTime;
+        FxRawAt<float>(fx, 0x1C4) = 0.0f;
+    } else {
+        float ground = FxRawAt<float>(fx, 0x1C4);
+        o->m_1c0 = 0.0f;
+        FxRawAt<float>(fx, 0x1C4) = ground + g_frameTime;
+    }
+    o->m_1bd = false;
+    if (!air) {
+        if (!FxRawAt<bool>(fx, 0x1BC)) {
+            CVec4 vel;
+            vel.v = o->m_car->m_b0.v;
+            float drop = 0.0f - vel.y;
+            if (drop > FxRawAt<float>(fx, 0x1D4)) {
+                FxRawAt<float>(fx, 0x1D4) = drop;
+                FxRawAt<int>(fx, 0x1D0) = o->m_198;
+            }
+            if (drop > FxRawAt<float>(fx, 0x1D8))
+                FxRawAt<float>(fx, 0x1D8) = drop;
+            FxRawAt<bool>(fx, 0x1BC) = true;
+            o->m_1bd = true;
+        }
+    } else if (FxRawAt<bool>(fx, 0x1BC) && o->m_1c0 > 0.2f) {
+        FxRawAt<bool>(fx, 0x1BC) = false;
+    }
+}
+
+// FUNCTION: 0x0017af50 (NONMATCHING: only `pop esi` placement: ours pops right after the last ESI use (before the 0x1015 test's je), the game in the epilogue; tried: _mm_store_ps tail, CFxSlot NewRecord, car/axes locals, nested if)
+// Per-frame step while the crash summary is active (+0x11A; fx=EDI): classifies the car's orientation
+// from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
+// record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's
+// position at +0x140.
 void Func_17AF50(char *fx)
 {
     SFxObj *o = (SFxObj *)fx;
-    FXF(int, 0x198) = o->ClassifyAxes();
-    Fx17B980(fx);
+    o->m_198 = ((SFxObj *)o->m_car->m_vecs)->ClassifyAxes();
+    FxTrackAir(fx);
     o->UpdateTilt();
     Fx17B0A0(fx);
     Fx17B690(fx);
     o->FlushItems();
     o->UpdateBoost();
-    char *car = FXF(char *, 0x228);
-    if ((FxRawAt<unsigned char>(FxRawAt<char *>(car, 0xCC4), 0x1015) & 0x10) && !FXF(char, 0x1F3)) {
-        CFxRecord *r = FxNewRecord(fx);
+    if ((FxRawAt<unsigned char>(FxRawAt<char *>(o->m_car, 0xCC4), 0x1015) & 0x10) && !FxRawAt<char>(fx, 0x1F3)) {
+        CFxRecord *r = o->NewRecord();
         r->a = 0;
         r->b = 0x1B;
         r->c = 0;
         r->d = 0.0f;
-        FXF(char, 0x1F3) = 1;
+        FxRawAt<char>(fx, 0x1F3) = 1;
     }
-    if (FXF(char, 0x1BD))
+    if (o->m_1bd)
         ((CFxSlot *)fx)->Expire();
-    if (FXF(char, 0x119)) {
-        FXF(char, 0x11A) = 0;
-        FXF(float, 0x124) = g_worldTime;
+    if (o->m_119) {
+        FxRawAt<char>(fx, 0x11A) = 0;
+        FxRawAt<float>(fx, 0x124) = g_worldTime;
         Func_17BBC0(fx);
     }
-    FXF(CVec4, 0x140) = *(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30);
+    FxRawAt<CVec4>(fx, 0x140).v = o->m_car->m_vecs->v30.v;
 }
-#undef FXF
-#endif

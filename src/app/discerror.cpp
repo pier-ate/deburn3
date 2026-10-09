@@ -27,7 +27,6 @@ void CInput::InitDevices()
     Init();
 }
 
-#ifdef B3_MVP   // MVP boot build only: the discerror harness has no stand-ins for these callees yet
 // ---- the start-up step that brings up input, the file devices and sound (0x21790) ----------------------------
 #include "game/raceobj.h"
 #include "cg1/filedevice.h"
@@ -49,7 +48,7 @@ void RwFileFunc_1F56B0(int (*cancel)(IFile *));         // 0x001F56B0 (RenderWar
 void XVoiceFunc_2423E0(int a, int b, int c);             // 0x002423E0 (voice wrapper: stores three words)
 }
 
-// FUNCTION: 0x00021790 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00021790 (NONMATCHING: only &g_dvdDevice differs: ours keeps it in ESI for the +0x7BFC and g_defaultDevice stores, the game uses immediates; tried: store moved after each statement, chained store, CFileDevice-typed and volatile stores, a dvd pointer local, no callback stores, a real /GL g_dvdDevice definition)
 // Start-up step (race=EBX), by the boot state at +0x2E1F8: 1 or 0x18 resets the input object first; then
 // (1, 2 or 0x18) the DVD device "dvd:" with ShowDiscError as its error callback, RenderWare's file system,
 // the "rw:" device, the file callbacks RW uses, and the sound manager; the state becomes 3. Always true.
@@ -57,13 +56,15 @@ bool WaitDiscReady(CRaceObj *race)
 {
     char *p = (char *)race;
     int &state = *(int *)(p + 0x2E1F8);
-    if (state == 1 || state == 0x18) {
-        CInput *input = (CInput *)(p + 0x706C);
+    switch (state) {
+    case 1:
+    case 0x18: {
+        CInput *input = &race->input;
         input->InitDevices();
         input->ResetMenus();
         state = 2;
     }
-    if (state == 2) {
+    case 2:
         *(CDvdDevice **)(p + 0x7BFC) = &g_dvdDevice;
         g_dvdDevice.Init(5, g_dvdFiles, "dvd:");
         g_dvdDevice.m_errorCallback = (FileErrorCallback)ShowDiscErrorCallback;
@@ -84,4 +85,3 @@ bool WaitDiscReady(CRaceObj *race)
     *(int *)(p + 0x2E1E8) = 0x17;
     return true;
 }
-#endif // B3_MVP

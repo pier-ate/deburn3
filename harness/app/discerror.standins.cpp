@@ -47,10 +47,20 @@ bool CInput::Init()
     return true;
 }
 
-// 0x18110 CInput::ResetMenus (this=EDX)
+// 0x18110 CInput::ResetMenus (this=EDX): the matched body of src/game/game_006.cpp (a call-free
+// stand-in let LTCG pick ESI or EBX for `this`).
 bool CInput::ResetMenus()
 {
-    g_clob();
-    m_b38 = true;
+    for (char i = 0; i < kNumPads; i++) {
+        CMenuInput &menu = pads[i].menu;
+        menu.x = 0.0f;
+        menu.y = 0.0f;
+        for (char r = 0; r < kMenuNumRepeats; r++) {
+            menu.rep[r].pressed = 0;
+            menu.rep[r].held = 0;
+            menu.rep[r].last = 1.0f;
+            menu.rep[r].timer = 0.0f;
+        }
+    }
     return true;
 }
