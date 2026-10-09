@@ -684,7 +684,7 @@ void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
 
-#if 0   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 (see annotation)
+#if 0 || defined(B3_MVP)   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 (see annotation); on in the MVP link (mvp_loop25: traffic spawning)
 #pragma inline_depth(0)             // the game calls CMatrix::operator=, CVec4::operator*(float) and operator+= out of line here
 // FUNCTION: 0x001a2b20 (NONMATCHING structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
 CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
@@ -2830,6 +2830,255 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
     TW_AT(signed char, 0x34450) = 0;
     TW_AT(int, 0x374F8) = 0x18;
     TW_AT(int, 0x374FC) = 0x18;
+}
+#undef TW_AT
+#endif
+
+#ifdef B3_MVP
+// ---------------------------------------------------------------------------------------------
+// mvp_loop25: the traffic per-frame update. MVP drafts from the disassembly; not matched, not harness targets.
+#include "world/trafficjunction.h"
+#define TW_AT(T, off) (*(T *)((char *)tw + (off)))
+extern float g_worldTime;                               // 0x0060EA20
+extern float g_frameTime;                               // 0x0060EA1C
+extern int   g_hudCarCount;                             // 0x00731F9C
+extern unsigned char g_trafficFrozenFlag;               // 0x00752D80
+extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
+// Not drafted yet (traps): the driver update and its follow-up.
+void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);   // 0x001A6B40 (EAX, ret 8)
+void Mvp_TrafficDriverPost_1A8640(void *driver);                                        // 0x001A8640 (EDI)
+
+// 0x19F1C0 (car=EAX, flags on the stack, ret 4): advances a lane car along its path by speed * dt (+0x2C over the
+// segment length +0x20), sets bit 0 of +0x4B when it crosses a path point, rebuilds its frame (g_trafficFrames
+// [+0x49]) with GetFrame and offsets it sideways by the clamped lane shift +0x28; on a crossing re-links the lane
+// (UpdateLaneLink unless the driver is scripted) and re-attaches the route. Returns false when it ran off the end.
+static bool Mvp_TrafficCarAdvance_19F1C0(CTrafficCar *car, int flags)
+{
+    char *c = (char *)car;
+    c[0x4B] &= 0xFE;
+    if (!c[0x46])
+        return false;
+    CTrafficFrame *frame = &g_trafficFrames[*(unsigned char *)(c + 0x49)];
+    unsigned char pi = *(unsigned char *)(c + 0x41);
+    CTrafficPath *path = pi == 0xFF ? 0 : &g_trafficPaths[pi];
+    char *pd = *(char **)path;
+    int n = *(int *)(pd + 0x10);
+    float t = *(float *)(c + 0x2C) * g_frameTime / *(float *)(c + 0x20) + *(float *)(c + 0x30);
+    int i = (int)*(float *)(c + 0x30);
+    *(float *)(c + 0x30) = t;
+    if (t > (float)n) {
+        c[0x46] = 0;
+        return false;
+    }
+    float f = t - (float)i;
+    while (i < n && f >= 1.0f) {
+        float prevLen = *(float *)(c + 0x20);
+        c[0x4B] |= 1;
+        i++;
+        float *pts = *(float **)(pd + 4);
+        float len = pts[i * 2] - pts[i * 2 - 2];
+        *(float *)(c + 0x20) = len;
+        if (len > 0.0f)
+            f = (f - 1.0f) * prevLen / len;
+        *(float *)(c + 0x30) = (float)i + f;
+    }
+    car->GetFrame(*(float *)(c + 0x30), frame);
+    frame->m_40 = frame->m.row[3];
+    float shift = *(float *)(c + 0x28);
+    if (shift != 0.0f) {
+        float lim = (*(float **)(pd + 4))[i * 2 + 1] * 0.28f;
+        float v = 0.0f - shift;
+        if (v < -lim) v = -lim;
+        if (v > lim) v = lim;
+        frame->m_40.x += frame->m.row[0].x * v;
+        frame->m_40.y += frame->m.row[0].y * v;
+        frame->m_40.z += frame->m.row[0].z * v;
+        frame->m_40.w += frame->m.row[0].w * v;
+    }
+    char *drv = (char *)&g_trafficDrivers[*(unsigned char *)(c + 0x4A)];
+    if ((c[0x4B] & 1) && !(c[0x4B] & 4)) {
+        if (!(drv[0x174] & 4))
+            UpdateLaneLink((CPathLanes *)path, 3, car);
+        ((CTrafficRoute *)car)->Attach(path, (drv[0x174] >> 2) & 1, flags);
+    }
+    return true;
+}
+
+typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
+typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
+
+// 0x1A20F0 CB3TrafficSystem::Update (traffic=EBX): drains the removed-driver ring into the pending queue, reads the
+// racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
+// (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
+// the racers' sections or the road nodes' links.
+void TrafficUpdate_1A20F0(void *traffic)
+{
+    char *tw = (char *)traffic;
+    if (!TW_AT(char, 0x363BB))
+        return;
+    // Removed drivers whose ring counter runs out go back to the pending queue.
+    for (char *d = TW_AT(char *, 0x36370); d; ) {
+        int k = TW_AT(unsigned char, 0x36398);
+        char *cur = d;
+        for (;;) {
+            bool moved = false;
+            if (--TW_AT(char, 0x36378 + k) == 0) {
+                char *next = *(char **)(TW_AT(char *, 0x36370) + 0x108);
+                if (next) {
+                    TW_AT(char *, 0x36370) = next;
+                } else {
+                    TW_AT(char *, 0x36370) = 0;
+                    TW_AT(char *, 0x36374) = 0;
+                }
+                *(char **)(cur + 0x108) = 0;
+                if (++TW_AT(unsigned char, 0x36398) >= 0x20)
+                    TW_AT(unsigned char, 0x36398) = 0;
+                if (!TW_AT(char *, 0x36364)) {
+                    TW_AT(char *, 0x36364) = cur;
+                    TW_AT(char *, 0x36368) = cur;
+                } else {
+                    *(char **)(TW_AT(char *, 0x36368) + 0x108) = cur;
+                    TW_AT(char *, 0x36368) = cur;
+                }
+                *(char **)(cur + 0x108) = 0;
+                TW_AT(char, 0x363AC)--;
+                moved = true;
+            }
+            if (!TW_AT(char *, 0x36370) || cur == TW_AT(char *, 0x36374)) {
+                d = 0;
+                break;
+            }
+            if (moved) {
+                d = TW_AT(char *, 0x36370);
+                break;
+            }
+            cur = *(char **)(cur + 0x108);
+            if (++k >= 0x20)
+                k = 0;
+        }
+    }
+    // Racer progress: the leader's when two racers drive (+0x363B9), else racer 0's.
+    char *em = (char *)&g_entityMgr;
+    unsigned short progress[2];
+    int racers;
+    unsigned short leadProgress = 0;
+    unsigned char leadLap = 0;
+    if (TW_AT(char, 0x363B9)) {
+        float best = 0.0f;
+        racers = 2;
+        for (int r = 0; r < 2; r++) {
+            char *rc = em + 0x12B7D0 + r * 0x27E0;
+            unsigned short p = (*(PFN_RacerProgress *)(*(char **)rc + 0x18))(rc, 0);
+            progress[r] = p;
+            float v = *(float *)(rc + 0x1358);
+            if (v > best) {
+                best = v;
+                leadProgress = p;
+                leadLap = (unsigned char)(*(unsigned char *)(rc + 0x10E4) + 1);
+            }
+        }
+    } else {
+        char *rc = em + 0x12B7D0;
+        racers = 1;
+        leadProgress = (*(PFN_RacerProgress *)(*(char **)rc + 0x18))(rc, 0);
+        leadLap = (unsigned char)(*(unsigned char *)(rc + 0x10E4) + 1);
+        progress[0] = leadProgress;
+    }
+    float now = g_worldTime;
+    if (TW_AT(char, 0x363BD)) {
+        StepSectionLoad((CLoadWorld *)tw, now);
+    } else if (TW_AT(char, 0x363B7)) {
+        float at = TW_AT(float, 0x363A0);
+        if (at > 0.0f && now > at)
+            TW_AT(char, 0x363BD) = 1;
+    } else {
+        unsigned short from = TW_AT(unsigned short, 0x363A4);
+        unsigned char lap = TW_AT(unsigned char, 0x363A6);
+        if ((int)lap + (int)from > 0 && leadProgress >= from
+            && (int)leadProgress <= (int)(TW_AT(int, 0x36340) + from) && leadLap == lap)
+            TW_AT(char, 0x363BD) = 1;
+    }
+    // The racers as the traffic sees them.
+    int count = *(int *)(em + 0x12B79C);
+    CTrafficRacer view[TRAFFIC_MAX_RACERS];
+    for (int i = 0; i < count; i++) {
+        char *car = *(char **)(em + 0x12B7A8 + i * 4);
+        char *slot = *(char **)((char *)g_entitySlots + 0xC + i * 0x30);
+        char *r = (char *)&view[i];
+        CVec4 out;
+        *(CVec4 *)(r + 0x40) = *(CVec4 *)(slot + 0xB0);
+        *(int *)(r + 0x60) = *(int *)(*(char **)(car + 0x50) + 0xE80);
+        *(int *)(r + 0x64) = *(int *)(*(char **)(car + 0x50) + 0xE88);
+        if (*(int *)(car + 0x1920) == 0) {
+            r[0x69] = car[0x18FD];
+            r[0x68] = 1;
+            if (g_trafficFrozenFlag) {
+                *(CMatrix *)r = g_trafficFrozenView.ToMatrix();
+                *(CVec4 *)(r + 0x50) = *(CVec4 *)((char *)&g_trafficFrozenView + 0x10);
+                continue;
+            }
+        } else {
+            r[0x68] = 0;
+            r[0x69] = 0;
+        }
+        *(CMatrix *)r = *(CMatrix *)(car + 0x10);
+        *(CVec4 *)(r + 0x50) = *(*(PFN_RacerVelocity *)(*(char **)car + 0x14))(car, 0, &out);
+    }
+    for (int i = 0; i < count; i++) {
+        TW_AT(char, 0x36350 + i) = 0;
+        TW_AT(char, 0x36356 + i) = 0;
+        TW_AT(char, 0x3635C + i) = 0;
+    }
+    // Lane cars in use (bitmap +0x36300 over the 254 records at +0x2A4D0).
+    char *list[TRAFFIC_MAX_CARS];
+    int n = 0;
+    char *rec = tw + 0x2A4D0;
+    for (int base = 0, w = 0; base < 0xFE; base += 0x20, w++) {
+        unsigned bits = TW_AT(unsigned, 0x36300 + (w & 0xFFFF) * 4);
+        int nb = base >= 0xDE ? 0x1F : 0x20;
+        for (unsigned b = 1; nb; nb--, b <<= 1, rec += 0x50)
+            if (bits & b)
+                list[n++] = rec;
+    }
+    for (int i = 0; i < n; i++)
+        ((CTrafficCar *)list[i])->UpdateSpeed(g_hudCarCount, TW_AT(unsigned char, 0x363B7) != 0,
+                                              TW_AT(unsigned char, 0x363B8) != 0);
+    for (int i = 0; i < n; i++)
+        Mvp_TrafficCarAdvance_19F1C0((CTrafficCar *)list[i], TW_AT(unsigned char, 0x363B8));
+    for (int i = 0; i < n; i++)
+        if (list[i][0x4B] & 1)
+            ((CTrafficCar *)list[i])->SettleOnLane();
+    // Active drivers (bitmap +0x362E0 over the records at +0x127D0, +0x363AB of them).
+    n = 0;
+    rec = tw + 0x127D0;
+    for (int base = 0, w = 0; base < TW_AT(unsigned char, 0x363AB); base += 0x20) {
+        unsigned bits = TW_AT(unsigned, 0x362E0 + (w & 0xFFFF) * 4);
+        int nb = base >= 0xDE ? 0x1F : 0x20;
+        for (unsigned b = 1; nb; nb--, b <<= 1, rec += 0x180)
+            if (bits & b)
+                list[n++] = rec;
+        w++;
+    }
+    for (int i = 0; i < n; i++)
+        Mvp_TrafficDriverUpdate_1A6B40(list[i], view, count);
+    for (int i = 0; i < n; i++)
+        if (*(int *)(list[i] + 0x10C))
+            Mvp_TrafficDriverPost_1A8640(list[i]);
+    for (int i = 0; i < TW_AT(unsigned char, 0x363B0); i++)
+        ((CTrafficJunction *)(tw + 0x116EC + i * 0x20))->Update(TW_AT(unsigned char, 0x363BA) != 0, now);
+    for (int i = 0; i < TW_AT(unsigned char, 0x363AF); i++)
+        ((CTrafficLight *)(tw + 0x117CC + i * 0x18))->Update(now);
+    if (TW_AT(char, 0x363BD))
+        return;
+    if (!TW_AT(char, 0x363B8) && !TW_AT(char, 0x363B7)) {
+        for (int i = 0; i < racers; i++)
+            UpdateRacerSection(progress[i], (CTrafficWorldView *)tw, now, i);
+        return;
+    }
+    for (int k = 0; k < TW_AT(unsigned char, 0x363AD); k++)
+        for (int i = 0; i < racers; i++)
+            ((CRoadNode *)(tw + 4 + k * 0x118))->UpdateLinks(TW_AT(unsigned char, 0x363B8) != 0, i, 0, now,
+                                                            TW_AT(unsigned char, 0x363B7) != 0);
 }
 #undef TW_AT
 #endif

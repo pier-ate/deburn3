@@ -946,3 +946,187 @@ void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsMan
             DrawPart(gm, &set->parts[i], arg);
     }
 }
+
+#ifdef B3_MVP
+// ---- 0x303D0 DrawModelAtLod (MVP draft from the disassembly, mvp_loop25; NONMATCHING, not a harness target) ----
+// Draws a car model: picks the nearest present LOD object (model+0x4C, five slots), binds its geometry and
+// palette, draws the body (tilted by the two BuildDirectionMatrix rotations at placement+0x44..0x50), then
+// for damage-skinned cars (block+0x101B) the body panels far-to-near, the shell, then the wheels (blur
+// set chosen by wheel spin) and the attached/detached parts. lod in EAX in the original; ret 0xC.
+// placement = car+0x10 (matrix, +0x40 model, +0x44..0x50 tilt, +0x58 pass byte, +0x59 palette index,
+// +0x5B in-frustum), block = car+0x90 (+0x000 wheel matrices, +0x180 panel matrices, +0x4AC/+0x4B2 wheel/
+// panel states, +0x4E8 wheel spin, +0x500 skin matrices, +0x1014 part mode, +0x101B skinned, +0x1022/+0x1023
+// detached flags, +0x1024 attached part list).
+// Not drafted: the detached-part pool walk at 0x71E690 (64 x 0x4E0, g_maskB bits; the block+0x1023 == 1 or
+// block+0x1022 branch); those parts are not drawn.
+// B3_MVP_CAR_CULL_WORKAROUND: the body draw's CULLMODE 0x900/0x901 becomes 0, like render_009's
+// B3_MVP_CULL_WORKAROUND (winding flip under investigation).
+#define B3_MVP_CAR_CULL_WORKAROUND 1
+#include <math.h>                           // fabsf
+#include "app/racetask.h"                    // g_currentView
+extern float g_worldTime;                    // 0x0060EA20
+struct CModelBlurState;
+template <class T> static inline T &MvpF(const void *p, int off) { return *(T *)((char *)p + off); }
+
+static void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int pass, unsigned short mask, void *arg)
+{
+    DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
+}
+
+void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
+{
+    char *state = (char *)stateArg;
+    char *pl = (char *)placement;
+    char *blk = (char *)block;
+    char *model = MvpF<char *>(pl, 0x40);
+    MvpF<void *>(state, 0x370) = &g_blurTabA;
+    void *arg = (void *)(unsigned)(unsigned short)(MvpF<unsigned char>(pl, 0x58) & 0xFC);
+    MvpF<char>(state, 0x374) = MvpF<char>(pl, 0x59);
+    CMatrix M = *placement;
+    if (!MvpF<char>(pl, 0x5B) && !MvpF<char>(blk, 0x1022))
+        return;
+    char **tbl = (char **)(model + 0x4C);
+    char *lo = tbl[lod];
+    while (!lo && lod < 4)
+        lo = tbl[++lod];
+    while (!lo && lod > 0)
+        lo = tbl[--lod];
+    if (!lo)
+        return;
+
+    float c = 1.0f, scale = 1.0f;
+    if (MvpF<char>(blk, 0x101B))
+        c = 1.0f - MvpF<float>(blk, 0x370) * 0.6f;
+    if (MvpF<unsigned char>(blk, 0x1015) & 0x10) {
+        float t = g_worldTime - MvpF<float>(blk, 0x100C);
+        if (t > 0.4f) {
+            scale = 0.25f;
+            c *= 0.1f;
+        } else {
+            scale = 1.0f - t * 1.875f;
+            c = (1.0f - t * 2.25f) * c;
+        }
+    }
+    SetBlurGeometry((SBlurGeometry *)lo, (const SBlurGeometrySrc *)pl, c, scale);
+    char *pal = MvpF<char *>(model, 0x60);
+    if (pal) {
+        MvpF<char *>(state, 0x334) = pal;
+        int idx = MvpF<signed char>(pl, 0x59);
+        if (idx < MvpF<unsigned char>(pal, 0x69))
+            D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14 + idx * 4));
+        else
+            D3DDevice_SetPalette(0, MvpF<D3DPalette *>(pal, 0x14));
+    } else {
+        MvpF<char *>(state, 0x334) = 0;
+    }
+    SetPartMode(MvpF<SBlurSet *>(lo, 0), MvpF<unsigned char>(blk, 0x1014));
+    static const __declspec(align(16)) float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };   // 0x3FB780
+    static const __declspec(align(16)) float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };   // 0x3FB770
+    CMatrix r1 = BuildDirectionMatrix((const CVec4 *)kAxisZ, MvpF<float>(pl, 0x44), MvpF<float>(pl, 0x48));
+    CMatrix T = r1 * M;
+    CMatrix r2 = BuildDirectionMatrix((const CVec4 *)kAxisX, MvpF<float>(pl, 0x4C), MvpF<float>(pl, 0x50));
+    T = r2 * T;
+    M = T;
+    signed char vis = MvpF<signed char>(pl, 0x5B);
+    if (vis) {
+#ifdef B3_MVP_CAR_CULL_WORKAROUND
+        RwXbSetRenderState(0x93, 0);
+#else
+        RwXbSetRenderState(0x93, MvpF<char>(state, 0x375) ? 0x901 : 0x900);
+#endif
+        if (MvpF<char>(blk, 0x101B))
+            DrawBlurPartsSkinned(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0), 1.0f,
+                                 0xFF, arg, (const CMatrix *)(blk + 0x500));
+        else
+            Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, vis, 0x3FF, arg);
+    }
+    RwXbSetRenderState(0x93, 0);
+    if (MvpF<char>(blk, 0x101B)) {
+        const CVec4 cam = MvpF<CVec4>(MvpF<char *>(g_currentView, 0x68), 0x30);
+        int n = MvpF<signed char>(model, 0xC);
+        CMatrix parts[8];
+        float dist[8];
+        signed char order[8];
+        for (int i = 0; i < n; i++) {
+            const CMatrix *src = (const CMatrix *)(blk + 0x180 + i * 0x40);
+            if (MvpF<signed char>(blk, 0x4B2 + i) < 3)
+                parts[i] = *src * M;
+            else
+                parts[i] = *src;
+        }
+        for (int i = 0; i < n; i++) {
+            float dx = parts[i].row[3].x - cam.x, dy = parts[i].row[3].y - cam.y, dz = parts[i].row[3].z - cam.z;
+            dist[i] = dx * dx + dy * dy + dz * dz;
+            order[i] = (signed char)i;
+        }
+        for (int i = 0; i < n; i++)                                  // farthest first
+            for (int j = i + 1; j < n; j++)
+                if (dist[j] > dist[i]) {
+                    float f = dist[i]; dist[i] = dist[j]; dist[j] = f;
+                    signed char o = order[i]; order[i] = order[j]; order[j] = o;
+                }
+        for (int k = 0; k < n; k++) {
+            int idx = order[k];
+            signed char s = MvpF<signed char>(blk, 0x4B2 + idx);
+            int pass;
+            if (s == 3)
+                pass = 1;
+            else if (s == 4)
+                continue;
+            else
+                pass = MvpF<signed char>(pl, 0x5B);
+            SBlurSet *set = MvpF<SBlurSet *>(lo, 4 + idx * 4);
+            SetPartMode(set, MvpF<unsigned char>(blk, 0x1014));
+            if (!pass)
+                continue;
+            if (MvpF<char>(blk, 0x101C + idx))
+                DrawBlurPartsSkinned(&parts[idx], 2, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, set, 1.0f, 0x3FF,
+                                     arg, (const CMatrix *)(blk + (idx + 0x12) * 0x80));
+            else
+                Mvp_DrawParts(&parts[idx], set, state, pass, 0x3FF, arg);
+        }
+        vis = MvpF<signed char>(pl, 0x5B);
+        if (vis) {
+            M = T;
+            if (MvpF<char>(blk, 0x101B))
+                DrawBlurPartsSkinned(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0),
+                                     1.0f, 0x300, arg, (const CMatrix *)(blk + 0x500));
+            else
+                Mvp_DrawParts(&M, MvpF<SBlurSet *>(lo, 0), state, vis, 0x300, arg);
+        }
+    }
+    // Wheels: the plain placement, each wheel's blur set chosen by its spin.
+    M = *placement;
+    int nw = MvpF<signed char>(model, 0xD);
+    for (int i = 0; i < nw; i++) {
+        int pass = MvpF<signed char>(pl, 0x5B);
+        CMatrix W = *(const CMatrix *)(blk + i * 0x40);
+        if (MvpF<char>(blk, 0x4AC + i) == 3)
+            pass = 1;
+        else
+            W = W * M;
+        float spin = fabsf(MvpF<float>(blk, 0x4E8 + i * 4));
+        int sel = 0;
+        if (spin > 50.0f && MvpF<void *>(lo, 0x24))
+            sel = 2;
+        else if (spin > 25.0f && MvpF<void *>(lo, 0x20))
+            sel = 1;
+        if (pass)
+            Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x1C + sel * 4), state, pass, 0x3FF, arg);
+    }
+    if (!MvpF<void *>(model, 0x16C0))
+        return;
+    if (MvpF<char>(blk, 0x1023) == 1 || MvpF<char>(blk, 0x1022))
+        return;                                                     // detached-part pool: not drafted
+    int vis2 = MvpF<signed char>(pl, 0x5B);
+    char *att = MvpF<char *>(blk, 0x1024);
+    if (!vis2)
+        return;
+    for (int i = 0; i < MvpF<signed char>(att, 0); i++) {
+        char *e = MvpF<char *>(att, 8) + i * 0x50;
+        CMatrix W = *(const CMatrix *)(e + 0x10) * M;
+        Mvp_DrawParts(&W, MvpF<SBlurSet *>(lo, 0x28 + MvpF<signed char>(e, 0xC) * 4), state, vis2, 0x3FF, arg);
+        att = MvpF<char *>(blk, 0x1024);
+    }
+}
+#endif
