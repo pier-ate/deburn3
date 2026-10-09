@@ -379,6 +379,8 @@ def xemu_windows(pid):
 
 FOCUS = [False]                                 # --focus: bring xemu to the front on each key press
 MIN_HOLD = 0.0                                  # shortest key hold sent (s); see parse_key
+RETRY_KEYS = {"start", "ret", "a"}                     # macro keys resent when the next anchor doesn't come (on_anchor)
+MACRO_RETRY_S, MACRO_RETRIES = 5.0, 2
 
 
 def send_key(pid, key, up=False):
@@ -875,7 +877,8 @@ def main(argv=None):
 
     nstops = skipped = nullcalls = 0
     mlog, chain, stalled, mdir = None, [], False, None
-    M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None}
+    M = {"cur": 0, "hits": 0, "deadline": None, "done": False, "stop_at": None,
+         "retry_at": None, "retry_keys": [], "retries": 0}
     bhits, thits = {}, {}
     silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
@@ -1029,6 +1032,7 @@ def main(argv=None):
                 report(f"anchor #{n}: {label} ({spec})" + (f"  shot={shot}" if shot else ""), shot=False)
             if M["cur"] < len(chain) and chain[M["cur"]]["key"] == key:
                 M["hits"] += 1
+                M["retry_at"] = None                # the screen moved on: the previous step's press landed
                 st = chain[M["cur"]]
                 if M["hits"] < st["n"]:
                     return
@@ -1044,6 +1048,13 @@ def main(argv=None):
                        shot=True)
                 if a.macro_timeout:
                     M["deadline"] = now + last + a.macro_timeout
+                # A confirm press lost under host load leaves the screen where it was, so pressing it again is
+                # safe; a lost d-pad press is never resent (a late duplicate would overshoot the menu).
+                confirm = st["keys"] and all(k.split(":", 1)[1].split("*")[0] in RETRY_KEYS for k in st["keys"])
+                M["retry_keys"], M["retries"] = (st["keys"] if confirm else []), 0
+                # not into the last anchor: that press usually starts a long load (race start), and a resent
+                # START landing in the race would pause it
+                M["retry_at"] = now + last + MACRO_RETRY_S if confirm and M["cur"] < len(chain) - 1 else None
                 if M["cur"] == len(chain):
                     M["done"], M["deadline"] = True, None
                     report(f"MACRO DONE at {base:.1f} s ({len(chain)} steps)", shot=False)
@@ -1122,6 +1133,17 @@ def main(argv=None):
                        f"{M['hits']} hits so far)", shot=True)
                 stalled = True
                 break
+            if M["retry_at"] and time.time() > M["retry_at"] and not keyq:
+                M["retries"] += 1
+                base = time.time() - t0
+                for k in M["retry_keys"]:
+                    keyq.extend(parse_key("0.0:" + k.split(":", 1)[1], base))
+                keyq.sort(key=lambda e: (e[0], e[2] is True))
+                report(f"macro step {M['cur']}: next anchor not reached {MACRO_RETRY_S:g} s after the keys; "
+                       f"resending {','.join(M['retry_keys'])} (retry {M['retries']}/{MACRO_RETRIES})", shot=False)
+                M["retry_at"] = time.time() + MACRO_RETRY_S + 1 if M["retries"] < MACRO_RETRIES else None
+                if M["deadline"]:
+                    M["deadline"] += MACRO_RETRY_S + 1
             if M["stop_at"] and time.time() > M["stop_at"] and not keyq:
                 report("macro complete: --macro-then-stop", shot=True)
                 break
@@ -1153,6 +1175,8 @@ def main(argv=None):
                 wait = min(wait, M["deadline"] - time.time())
             if M["stop_at"]:
                 wait = min(wait, M["stop_at"] - time.time())
+            if M["retry_at"]:
+                wait = min(wait, M["retry_at"] - time.time())
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
