@@ -1915,6 +1915,42 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   producer, not a draw bug.
 - 2421 matched (unchanged). Report: build/reports/mvploop70.txt.
 
+## Round 69 (mvp_loop69, 2026-10-10): the second race is reset; the red X rows are a separate draw issue
+
+- **No reset bug in the boost bar.** I compared one run of the original (o1, runs/20261010_081627_b3_mvp) with one of ours
+  (r1, runs/20261010_083356_b3_mvp_33). Both used the same keys (A every 22 s from race+200 to +640, RT from +560)
+  and set 1 lap at race+3 and race+565. The player's CBoostBar is at racer+0x10D0+0xCC: 0x73B36C in the original,
+  g_raceState+0x11E8 in ours.
+  - Both builds end race 1 with a full bar (fill 240).
+  - Both run the same set-up sequence: CB3World::Release 0x1AA990 after race 1 and again before race 2, then
+    CB3Score::Prepare 0x192EA0 for each racer (called many times while loading).
+  - In both, CBoostBar::Reset 0x17A3C0 sets fill and earned to 0, and +0x18 (m_pending) survives the reset.
+  - Both reach 0x1AB1A0, the end of CB3World::Prepare, at race+358.
+  - Our race 2 starts with an empty bar (578.png).
+  - Round 65's "full, flaming bar at the start" was a shot at race+500, about 140 s into race 2. The bar was boost
+    earned in race 2, not left over from race 1.
+- **The second race drives.** The 1-lap poke at race+565 works on both builds (LAP 1/1).
+  - The original drives the hill road at 106 mph (611.png).
+  - Ours drives for a while and then stops at a crosswalk, facing a row of red Xs (711.png, 847.png) until the run
+    ends. It never finishes the race.
+  - No fault to 860 s.
+  - Round 65 r2 stopped at the same spot.
+- **The red Xs.**
+  - What they look like: rows of large translucent red crosses, fixed in the world. They line the closed side roads
+    at a junction (594.png, 610.png), fade with distance, and are drawn over the buildings.
+  - They are on screen in race 1 too (round 68, runs/20261010_082252_b3_mvp_25/214.png), so they are not a reset
+    issue.
+  - They are not the boost glows. The CCoronaFx glow pools are reset each frame as the original does it:
+    ResetAnchor 0x17F670 zeroes the counts, ClearLists 0x17F6E0 zeroes the unused ranges, and the pools draw with
+    the coronaglow/coronaboost/coronaboostred textures.
+  - Most likely they mark the closed roads of the event's route, drawn by a world pass that the original skips or
+    draws differently. The candidates are our drafts of the stream's second pass: the chains [t+0x73, t+0x71)
+    drawn by Mvp_RenderStreamB_1ADD60, and DrawStreamInstances / DrawCrashProps.
+  - That the car stops facing a row of them suggests they stand where the original has the route's barrier walls.
+  - Not tested yet: the run that turns the passes off one at a time was planned but not started. It writes a `ret`
+    with `--poke` at each candidate's entry (the VAs are in the report).
+- No source changes; 2421 matched (unchanged). Report: build/reports/mvploop69.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
