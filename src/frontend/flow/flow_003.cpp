@@ -212,7 +212,7 @@ extern bool g_fe_4A1D44;                // 0x004A1D44
 extern bool g_profileCopyB[0x58 * 4 + 2];   // 0x0044D4B8 the copy of the unlocked tables
 extern char g_raceSetupPlayer;          // 0x004D426B
 
-// The three step machines (not decompiled yet; each realigns the stack to 16).
+// The three step machines (FlowStepB/C not decompiled yet; each realigns the stack to 16).
 void __stdcall FlowStepA(C_vt_003AC15C *state);     // 0x64BD0 (switch on m_stepA)
 void __stdcall FlowStepB(C_vt_003AC15C *state);     // 0x655A0 (switch on m_stepB)
 void __stdcall FlowStepC(C_vt_003AC15C *state);     // 0x65BF0 (switch on m_stepC)
@@ -309,3 +309,222 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
         break;
     }
 }
+
+#if defined(B3_MVP)
+// MVP drafts (round 65): FlowStepA and the inlined movie-screen activation; not harness-built.
+#include "app/feloader.h"
+#include "camera/cartables.h"
+#include "core/textbank.h"
+#include "frontend/C_vt_003AB478.h"
+#include "frontend/fecommon.h"
+#include "frontend/p23_fe.h"
+#include "frontend/widgetmgr.h"
+
+bool Func_1E5C0(SProfileRecord *record, int skip);     // 0x1E5C0 (record=EAX, skip=EDI; profile_001.cpp)
+
+// The unlock movies FlowStepA starts itself (cases 0, 1 and 0x13); .rdata tables indexed by the list entry.
+static const int kFlowMovieA[3] = { 0x20, 0x21, 0x22 };            // 0x0038FF98
+static const int kFlowMovieTextA[3] = { 0xF90, 0xF90, 0xD3E };     // 0x0038FFA4 (0x547 / 0xF90: no title text)
+static const int kFlowMovieHelpA[3] = { 0xC38, 0xC39, 0xF90 };     // 0x0038FFB0
+static const int kFlowMovieB[5] = { 0x1B, 0x1C, 0x1D, 0x1E, 0x1F };            // 0x0038FE70
+static const int kFlowMovieTextB[5] = { 0xCA5, 0xCA6, 0xCA7, 0xCA8, 0xCA9 };   // 0x0038FE84
+// The movie screen's fade-in times: runtime-set .data floats (zero in the image), values dumped from the
+// running original at FlowStepA (round 65 o1): 0x41202901 (300 / 29.97) and 0x418822DA (510 / 29.97).
+float g_feMovieFadeA = 10.0100107f;     // 0x0056B0E8
+float g_feMovieFadeB = 17.0170174f;     // 0x0056B0F4
+
+// The car-unlock screen at g_screenMgr+0x37D0 (0x55CB60): 0x71000 (this=EAX; car id, colour byte and kind on
+// the stack). Not decompiled (trap).
+struct CCarUnlockScreen
+{
+    void Show(CgsID car, int colour, int kind);
+};
+
+// The movie-screen activation FlowStepA inlines three times (cases 0, 1, 0x13; CMovieScreen::Play 0x782F0 has
+// the same body). setupMode < 0: no C_vt_003AB478::Setup call; help NULL: no help line.
+static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, const unsigned short *help,
+                           int setupMode, int setupArg)
+{
+    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    SetCurrentScreen(&scr);
+    scr.m_keepMusic = false;
+    int loaderState = *(int *)((char *)&g_feLoader + 0x23C);
+    if (loaderState != 0x18 && loaderState != 1) {
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+    }
+    scr.m_fadeTime = fadeTime;
+    if (keepMusic) {
+        scr.m_keepMusic = true;
+        scr.m_fadeTime = -1.0f;
+    }
+    if (help)
+        g_widgetMgr.m_w0D08.SetHelpOne(help, 0, 80.0f);
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int layer = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 4;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
+    fader.Start(0);
+    fader.Update();
+    *(int *)((char *)&g_feLoader + 0x240) = movie;
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    scr.m_skippable = false;
+    if (setupMode >= 0)
+        g_widgetMgr.m_w6868.Setup(setupMode, setupArg);
+    if (scr.m_keepMusic)
+        g_widgetMgr.m_w7580.Func_C3370(false);
+    if (text != 0x547 && text != 0xF90)
+        g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
+    else
+        FeTitleSetStyle(&g_widgetMgr.m_w0A98, 5);
+    g_widgetMgr.m_w0A7C.Refresh();
+    scr.m_phase = 0;
+    scr.m_streamReady = false;
+    scr.m_movieReady = false;
+}
+
+// FUNCTION: 0x00064bd0 (NONMATCHING MVP draft from the disassembly, round 65; stdcall(state), ret 4, `and esp,-16`
+// frame, jump table 0x65550; not tried for a match)
+// The award step machine (mode 0 of C_vt_003AC15C): each call shows the next post-race screen and returns; a
+// step whose list is empty falls through to the next. 0/1: unlock movies; 2..7, 9, 0xB, 0xD, 0xF, 0x11: the
+// car of a class the race unlocked (0x71000); 8, 0xE, 0x12: movie screen Play; 0xA: BURNOUT POINTS, 0xC:
+// TAKEDOWN BREAKDOWN; 0x10: the goal screens; 0x13: the profile's unlock movie; then m_2e (done).
+void __stdcall FlowStepA(C_vt_003AC15C *state)
+{
+    CFlowAwardView *s = (CFlowAwardView *)state;
+    CFrontEndRequest *req = &g_frontEndRequest;
+    int kind;
+    int i;
+
+    switch (s->m_stepA) {
+    case 0:
+        i = NextList6(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = i;
+        if (i >= 0) {
+            FlowStartMovie(kFlowMovieA[i], kFlowMovieTextA[i], g_feMovieFadeA, i == 2,
+                           i == 2 ? 0 : g_textBank->strings[kFlowMovieHelpA[i]], i == 2 ? -1 : 8, i);
+            return;
+        }
+        s->m_stepA = 1;
+        // fall through
+    case 1:
+        i = NextList5(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = i;
+        if (i >= 0) {
+            FlowStartMovie(kFlowMovieB[i], kFlowMovieTextB[i], g_feMovieFadeB, false, 0, -1, 0);
+            return;
+        }
+        s->m_stepA = 2;
+        // fall through
+    case 2:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 1, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 3;
+    case 3:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 4;
+    case 4:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 5;
+    case 5:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 6;
+    case 6:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 7;
+    case 7:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 8;
+    case 8:
+        s->m_28 = NextList3(req, g_fe_4A1D44, s->m_28);
+        if (s->m_28 >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 4, 0);
+            return;
+        }
+        s->m_stepA = 9;
+    case 9:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepA = 0xA;
+    case 0xA:
+        s->m_stepA = 0xB;
+        Func_76430(&g_screenMgr.m_s37E0, 0);       // BURNOUT POINTS
+        return;
+    case 0xB:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { kind = 8; goto unlock; }
+        s->m_stepA = 0xC;
+    case 0xC:
+        s->m_stepA = 0xD;
+        Func_76430(&g_screenMgr.m_s37E0, 1);       // TAKEDOWN BREAKDOWN
+        return;
+    case 0xD:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 5, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        s->m_stepA = 0xE;
+    case 0xE:
+        s->m_28 = NextList1(req, g_fe_4A1D44, s->m_28);
+        if (s->m_28 >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 2, 0);
+            return;
+        }
+        s->m_stepA = 0xF;
+    case 0xF:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xB, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        s->m_stepA = 0x10;
+    case 0x10:
+        for (int next = s->m_28 + 1; next < 4; next = s->m_28 + 1) {
+            if (!s->m_2c && FindGoalSlot(req, -1, g_fe_4A1D44, next) >= 0) {
+                g_screenMgr.m_s0D88.Show(s->m_28 + 1);
+                s->m_2c = 1;
+                return;
+            }
+            if (NextList0(req, g_fe_4A1D44, s->m_28) == next) {
+                ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(next, 1, 0);
+                s->m_28++;
+                s->m_2c = 0;
+                return;
+            }
+            s->m_28 = next;
+            s->m_2c = 0;
+        }
+        s->m_28 = -1;
+        s->m_stepA = 0x11;
+    case 0x11:
+        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xC, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        s->m_stepA = 0x12;
+    case 0x12: {
+        int prev = s->m_28;
+        s->m_28 = NextList2(req, g_fe_4A1D44, prev);
+        if (s->m_28 >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 3, 0);
+            return;
+        }
+        if (prev != -1)
+            break;
+        s->m_stepA = 0x13;
+    }
+    case 0x13:
+        if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))) {
+            int idx = req->m_398;
+            if (idx != -1) {
+                s->m_28 = idx;
+                FlowStartMovie(0x23 + (idx < 2 ? 1 - idx : idx), 0xCA4, g_feMovieFadeA, false, 0, 9, idx);
+                return;
+            }
+        }
+        break;
+    default:
+        return;
+    }
+    s->m_2e = true;
+    return;
+
+unlock:
+    ((CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0))->Show(GetCarId(s->m_28),
+                                                                 ((signed char *)req)[0xE0], kind);
+}
+#endif

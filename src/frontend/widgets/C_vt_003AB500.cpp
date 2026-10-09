@@ -2201,3 +2201,311 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     return 0;
 }
 #endif
+
+#if defined(B3_MVP)
+// MVP drafts (round 65): the race-summary rows 0xE6F60 and their per-frame reveal 0xE8BC0; not harness-built.
+#include <math.h>
+extern bool g_fe_463D4E;                // 0x00463D4E
+
+// .data the summary rows use (XCU-set or zero; the link copies the XCU values in by these addresses).
+float g_fe_5719DC;                      // 0x005719DC
+float g_fe_571A80;                      // 0x00571A80
+float g_fe_5719F0;                      // 0x005719F0
+float g_fe_571998;                      // 0x00571998
+CFeUVRect g_feUV_5719F8;                // 0x005719F8 the "new" badge of the BURNOUT POINTS total row
+CFeUVRect g_feUV_571A88;                // 0x00571A88 the "new" badge of the second TAKEDOWN row
+float g_feRowFadeA[2];                  // 0x004688A4 fade descriptor a row sprite points at (+0x2C) while it fades
+float g_feRowFadeB[2];                  // 0x004688AC
+
+// One value row of the summary: value, start 0, the value text (E7A70 formats it into m_140[idx]),
+// type 7 (or `type`), the caption, the value label.
+static void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int typeArg)
+{
+    int idx = w->m_138;
+    w->Raw<int>(0x1a0 + idx * 4) = value;
+    w->Raw<int>(0x180 + idx * 4) = 0;
+    w->Func_E7A70(0.0f, idx);
+    CFeSpriteDef *spr = w->m_140[idx];
+    w->SetRowType(idx, type, typeArg);
+    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+    FeRowSetLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
+}
+
+// FUNCTION: 0x000e6f60 (NONMATCHING MVP draft from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
+// frame; not tried for a match)
+// The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
+// summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.
+void C_vt_003AB500::Func_E6F60(int mode)
+{
+    char *req = (char *)&g_frontEndRequest;
+    int total = 0;
+    const CFeUVRect *badge = 0;
+    if (mode == 1) {
+        const CFeUVRect *badge1 = 0;
+        if (req[0x6F] || g_fe_463D4E) {
+            total = *(int *)((char *)g_profile + 0x200) - *(int *)(req + 0x7C) + g_44D14C;
+        } else {
+            if ((signed char)req[0x35E] - *(int *)(req + 0x370) > 0)
+                badge1 = &g_feUV_571A88;
+            for (int *p = (int *)(req + 0x38); p < (int *)(req + 0x44); p++)
+                total += *p;
+            FeSummaryRow(this, *(int *)(req + 0x38), 0x9E3, 7, 2);
+            m_138++;
+            FeSummaryRow(this, *(int *)(req + 0x3C), 0x9E4, 7, 2);
+            if (badge1)
+                Func_E47B0(badge1, m_138, 2);
+            m_138++;
+            FeSummaryRow(this, *(int *)(req + 0x40), 0x9E5, 7, 2);
+            m_138++;
+        }
+    } else if (mode == 2) {
+        if (req[0x6F] || g_fe_463D4E) {
+            total = *(int *)((char *)g_profile + 0x44) - *(int *)(req + 0x80);
+        } else {
+            if ((signed char)req[0x361] - *(int *)(req + 0x37C) > 0)
+                badge = &g_feUV_5719F8;
+            total = *(int *)(req + 0x64) + *(int *)(req + 0x60);
+            switch (*(int *)(req + 0x68)) {
+            case 4: total /= 2; break;
+            case 5: total *= 2; break;
+            case 6: total *= 4; break;
+            }
+            FeSummaryRow(this, *(int *)(req + 0x60), 0x9C3, 7, 2);
+            m_138++;
+            FeSummaryRow(this, *(int *)(req + 0x64), 0x9C4, 7, 2);
+            m_138++;
+            int idx = m_138;
+            CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(*(int *)(req + 0x68))];
+            SetRowType(idx, 8, 2);
+            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, 30.0f);
+            FeRowSetLabel(label, this, idx, 1, 1.0f, g_fe_571A54);
+            m_138++;
+        }
+    } else {
+        if (req[0x6F] || g_fe_463D4E) {
+            total = *(int *)((char *)g_profile + 0x40) - *(int *)(req + 0x78);
+        } else {
+            for (int i = 0; i < 4; i++)
+                if (req[0x72 + i])
+                    total += *(int *)(req + 0x28 + i * 4);
+            static const int kText[4] = { 0x9DC, 0x9DD, 0x9DF, 0x9DE };
+            for (int i = 0; i < 4; i++) {
+                if (!req[0x72 + i])
+                    continue;
+                FeSummaryRow(this, *(int *)(req + 0x28 + i * 4), kText[i], 7, 2);
+                m_138++;
+            }
+        }
+    }
+    FeSummaryRow(this, total, 0x9DA, 9, 0);
+    if (badge)
+        Func_E47B0(badge, m_138, 2);
+    FeRowRefreshItem(m_138, this);
+    m_138++;
+}
+
+static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
+
+// FUNCTION: 0x000e8bc0 (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
+// the stack, ret 4, `and esp,-16` frame; not tried for a match)
+// Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the
+// reveal clock m_13c: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
+// coloured rows (types 5/10/11) pulse; the "next car" row (+0x1FE) grows in last. When the clock passes the
+// end, +0x204 is set (the screen's A then leaves) and the clock restarts for the idle pulse of type-11 rows.
+void C_vt_003AB500::Func_E8BC0(int arg)
+{
+    float dt = *(float *)&arg;
+    float k = g_fe_5719CC;
+    float &clock = *(float *)&m_13c;
+    if (g_feScreenPhase < 2)
+        return;
+    if (g_feScreenPhase < 5) {
+        SetCameraTarget();
+        return;
+    }
+    if (g_feScreenPhase != 5)
+        return;
+
+    if (Raw<char>(0x204)) {
+        if (Raw<signed char>(0x1fe) >= 0) {
+            float t = clock + dt;
+            clock = t;
+            clock = t - (float)(int)t;
+            float c = (float)cos((t - (float)(int)t) * g_fe_571998 * 360.0f * 0.017453292f);
+            SetItemsOfType(0xB, (1.0f - c) * 0.5f, 1);
+        }
+        return;
+    }
+
+    clock += dt;
+    float t0 = FeClamp04(clock);
+    float xB = (0.0f - g_fe_5719D4) * t0 * k + g_fe_5719D4;
+    float xA = (0.0f - g_fe_57198C) * t0 * k + g_fe_57198C;
+    float cursor = 0.4f;
+    int n = m_138;
+    for (int i = 0; i < n; i++) {
+        signed char type = m_1c8[i];
+        if (type == 5 || type == 10 || type == 11) {
+            float *pos = *(float **)&m_items[i].m_08;
+            pos[0] = type != 5 ? xB : xA;
+        }
+    }
+
+    char *prev = 0;                     // the previous row with a sliding body (m_items[i])
+    int prevType = 0;
+    for (int i = 0; i < m_138; i++) {
+        signed char type = m_1c8[i];
+        bool body = !(type == 5 || type == 10 || type == 11);
+        if (!body && !prev)
+            continue;
+        float a = FeClamp04(clock - cursor);
+        float b = FeClamp04(clock - cursor - dt);
+        float f = a * k;
+        cursor += 0.4f;
+        if (body) {
+            if (b == 0.0f && a > 0.0f)
+                g_sfx.PlaySwoosh();
+            float *pos = *(float **)&m_items[i].m_08;
+            pos[0] = (0.0f - g_fe_57198C) * f + g_fe_57198C;
+        }
+        if (prev) {
+            float *fade = 0;
+            if (f > 0.0f) {
+                if (b * k == 0.0f) {
+                    if (m_134 == 6) {
+                        switch (prevType) {
+                        case 7: case 9: case 10: case 11: g_sfx.PlayCash(); break;
+                        case 8: g_sfx.Func_1423C0(); break;
+                        default: g_sfx.Func_1421D0(); break;
+                        }
+                    } else if (Raw<int>(0x200) == 1) {
+                        g_sfx.PlayCountdown(i);
+                    } else {
+                        g_sfx.Func_1421D0();
+                    }
+                }
+                if (f < 1.0f) {
+                    fade = g_feRowFadeA;
+                    g_feRowFadeA[1] = -1.0f;
+                    g_feRowFadeA[0] = f;
+                }
+            }
+            if (!body) {
+                float p = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80) * g_fe_5719DC;
+                if (p > 0.0f && p < 2.0f) {
+                    if (!fade) {
+                        fade = g_feRowFadeA;
+                        g_feRowFadeA[0] = -1.0f;
+                    }
+                    fade[1] = (1.0f - (float)cos(p * 360.0f * 0.017453292f)) * 0.5f;
+                }
+                cursor += g_fe_571A80 - 0.4f;
+            }
+            *(float **)(*(char **)(prev + 0x14) + 0x2C) = fade;
+        }
+        if (!body) {
+            prev = 0;
+            continue;
+        }
+        if (type != 8) {
+            float c = FeClamp04(clock - cursor);
+            Func_E7A70(c * k, i);
+            FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
+            cursor += 0.4f;
+        }
+        prevType = type;
+        prev = (char *)&m_items[i];
+    }
+
+    float e = FeClamp04(clock - cursor);
+    cursor += 0.4f;
+    SetItemsOfType(9, 1.0f - e * k, 1);
+    SetItemsOfType(10, e * k, 1);
+    for (int i = 0; i < m_138; i++) {
+        if (m_1c8[i] != 10)
+            continue;
+        float a = FeClamp04(clock - cursor);
+        cursor += 0.4f;
+        Func_E7A70(a * k, i);
+        FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 1);
+        float *fade = 0;
+        if (a * k > 0.0f) {
+            g_feRowFadeA[1] = -1.0f;
+            fade = g_feRowFadeA;
+            float a2 = FeClamp04(clock - cursor);
+            float b2 = FeClamp04(clock - cursor - dt);
+            float f2 = a2 * k;
+            cursor += 0.4f;
+            if (f2 <= 0.0f || f2 >= 1.0f)
+                g_feRowFadeA[0] = -1.0f;
+            else
+                g_feRowFadeA[0] = f2;
+            if (f2 > 0.0f && b2 == 0.0f) {
+                if (m_134 != 6)
+                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, 0.2f);
+            }
+        }
+        *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
+    }
+
+    signed char next = Raw<signed char>(0x1fe);
+    if (next > 0) {
+        char *item = (char *)&m_items[next];
+        CVec4 colour = g_feWhite;
+        float outA, outB;
+        cursor -= 0.2f;
+        Func_E7C40(&cursor, &outA, &outB);
+        colour.w = outB;
+        *(float *)(*(char **)(item + 0x1C) + 0x2C) = outA;
+        *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = colour;
+        float *fade = 0;
+        float g = FeClamp04(clock - cursor) * k;
+        cursor += 0.4f;
+        if (g > 0.0f && g < 1.0f) {
+            fade = g_feRowFadeB;
+            g_feRowFadeB[0] = g;
+            g_feRowFadeB[1] = -1.0f;
+        }
+        float h = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80);
+        if (h > 0.0f && h <= 0.03f && !g_sfx.m_busy) {
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, 0.2f);
+            g_sfx.m_busy = 5;
+        }
+        h *= g_fe_5719DC;
+        cursor += g_fe_571A80;
+        if (h > 0.0f && h < 2.0f) {
+            fade = g_feRowFadeB;
+            g_feRowFadeB[0] = -1.0f;
+            g_feRowFadeB[1] = (1.0f - (float)cos(h * 360.0f * 0.017453292f)) * 0.5f;
+        }
+        *(float **)(*(char **)(item + 0x14) + 0x2C) = fade;
+        float s1 = ClampF(clock - cursor, 0.0f, 0.25f);
+        float s2 = ClampF(clock - cursor - dt, 0.0f, 0.25f);
+        if (s1 > 0.0f && s2 == 0.0f)
+            g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0x99F1D4EB504F0000ui64, 1.0f, 1.0f, false, 0.0f);
+        cursor += 0.25f;
+        float scale;
+        if (cursor < clock) {
+            float s = ClampF(clock - cursor, 0.0f, 0.25f) * g_fe_5719F0;
+            scale = s >= 0.05f ? s : 0.05f;
+            *(CVec4 *)(*(char **)(item + 0x10) + 0x10) = g_fe_4A3490;
+            *(CVec4 *)(*(char **)(item + 0x1C) + 0x10) = g_fe_4A3490;
+            *(CVec4 *)(*(char **)(item + 0x20) + 0x10) = g_feWhite;
+        } else {
+            float s = 1.0f - s1 * g_fe_5719F0;
+            scale = s >= 0.05f ? s : 0.05f;
+        }
+        char *node = *(char **)(item + 0xC);
+        *(float *)(node + 8) = scale;
+        *(float *)(node + 0xC) = scale;
+        *(float *)(node + 0x1C) = scale;
+        cursor += 0.25f;
+    }
+    bool done = cursor < clock;
+    Raw<char>(0x204) = done;
+    if (done)
+        clock = 0.0f;
+}
+#endif
