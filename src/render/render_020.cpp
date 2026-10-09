@@ -12,7 +12,7 @@
 extern float g_worldTime;               // 0x0060EA20
 
 
-#if defined(B3_MVP) && defined(B3_MVP_R54)   // disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
+#if defined(B3_MVP)   // (mvp_loop57: ran in the crash state without fault, r4/r5) disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
         // 0x44860 (its stand-in keeps the pool in EBX); enable once BeginPush can be kept out of line. MVP links build it
         // (mvp_loop54: the body re-read against 0x44170-0x44461, it follows the disassembly).
 // The pool as DrawSparkList sees it: 400 blocks (the placeholder CSparkPool::blocks is 100), then the

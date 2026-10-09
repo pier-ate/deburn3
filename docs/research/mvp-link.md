@@ -1514,6 +1514,29 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   52's objects of vehicle/crashprops, vehicle/playercarrumble and traffic/C_vt_003B1188 and finished at race+142.
 - No drift (2421). Full report: build/reports/mvploop55.txt. Check-ins: build/agent_mvploop55/checkins.txt
 
+## Round 57 (mvp_loop57, 2026-10-10): boost glow, crash sparks, the particle-trail pass
+- **Boost glow is visible** (round 54's CCoronaFx `0x1871E0`): blue glows behind both exhausts after A at race+36, as
+  in the original. Round 54 had boosted only inside the crash (race_start.keys crashes at ~+40..46).
+- **Crash sparks.** DrawSparkList `0x44170`'s gate B3_MVP_R54 is lifted: >100 calls in the crash state without
+  fault. Our crash shows a grey particle spray at the contact; the original shows yellow spark streaks.
+- **DrawScrapes `0x453F0`** (skid/scrape trails) was `#if 0`, so it was a trap in every MVP link. It is now enabled
+  for B3_MVP. It faulted with a #GP at DrawScrapes+0x283: a movaps on g_scrapeTypes, which sat at an address ending
+  in 8. A `__declspec(align(16))` on the /GL variable definition was not kept by the LTCG link. The fix puts the
+  alignment on the type: `struct __declspec(align(16)) CScrapeType`.
+- **Particle-trail pass drafted** (render_006.cpp, B3_MVP):
+  - `0x38200` keeps a per-view camera history: 18 entries of the camera rows (g_graphicsManager+0x500) plus a time,
+    at `0x5492B0`, shifted every 1/96 s. It also sets the trail states.
+  - `0x367C0` draws each CTrail point (fx+0x39DD0, ×6) as a quad between its positions at two history times, each
+    seen through that time's camera. The draw is immediate mode: inline push-buffer `0x417FC`/`0x4194C`/`0x818C8`/`0x101A00`
+    = Begin/End, SetVertexDataColor, SetVertexData2f, SetVertexData4f.
+  - This is where the original's yellow scrape and crash streaks come from. FxBurst182CB0 feeds CTrail 0 through
+    `0x365D0`. DrawStreakList `0x34130` draws the car light streaks (CStreak), not the scrape streaks.
+  - The drafts run without fault (>200 calls), but nothing is drawn: in our build, CTrail::AddPoint and
+    FxBurst182CB0 are never hit. Next, find why `0x187E40` never reaches `0x182CB0` (contact planes at fx+0x644D0).
+- **Default link:** 107 s of race (r6), no fault.
+- **Rule.** Put alignment on the type, not on a /GL global's definition.
+- No drift (2421). Full report: build/reports/mvp_loop57.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

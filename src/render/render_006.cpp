@@ -513,11 +513,221 @@ void ResetEffectStates();               // 0x000389E0 (render_008.cpp)
 #include "game/raceobj.h"
 extern bool g_752D81;                   // 0x00752D81 (gamemodes/modes007.h; a blue screen tint when set)
 
+// ---- 0x38200 / 0x367C0: the particle trails (CTrail, fx+0x39DD0 x6; trail 0 takes the wall-scrape points
+// of FxBurst182CB0 through CTrail::AddPoint 0x365D0). MVP drafts from the disassembly (mvp_loop57).
+// Per view a history of 18 camera matrices (g_graphicsManager+0x500) with the time each was taken; 0x38200
+// shifts it every 1/96 s, 0x367C0 draws each trail point as a quad between its positions at two history
+// times, each seen through that time's camera (motion-blurred streaks), in immediate mode.
+struct STrailCamHist
+{
+    CVec4 row[4];                       // +0x00 camera matrix rows
+    float time;                         // +0x40 (g_fxStamps, corona.cpp)
+    float _pad[3];
+};
+extern STrailCamHist g_trailCamHist[2][18];    // 0x005492B0 (0x5A0 per view)
+static bool s_trailSparksOn;            // 0x0045D192
+static int  s_trailView;                // 0x0045D198
+extern float g_frameTime;               // 0x0060EA1C
+
+// FUNCTION: 0x00038200 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// view=ECX, sparksOn on the stack (ret 4). Updates the camera history, then the trail pass's states:
+// texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
+// FVF xyz|diffuse|tex1, no pixel shader.
+void Mvp_TrailHistory_38200(int view, bool sparksOn)
+{
+    char *race = (char *)&g_race;
+    const CVec4 *cam = (const CVec4 *)((char *)&g_graphicsManager + 0x500);    // 0x004D6670
+    float now = g_worldTime;
+    float dt = *(float *)(race + 0x2E210);                  // g_raceFrameTime 0x004D53B0
+    STrailCamHist *h = g_trailCamHist[view];
+    s_trailSparksOn = sparksOn;
+    s_trailView = view;
+    if (*(int *)(race + 0x2E1DC) == -1) {                   // 0x004D537C
+        if (race[0x295A0 + 0x26 + view * 0xC50] == 0) {     // 0x004D0766
+            if (now - h[1].time >= 0.010416667f) {
+                for (int i = 17; i > 0; i--) {
+                    for (int r = 0; r < 4; r++)
+                        h[i].row[r] = h[i - 1].row[r];
+                    h[i].time = h[i - 1].time;
+                }
+            }
+            for (int r = 0; r < 4; r++)
+                h[0].row[r] = cam[r];
+            h[0].time = now;
+            if (!race[0x2E21C] || !g_paused) {              // 0x004D53BC, 0x004A4B90
+                float half = dt * 0.5f;
+                for (int i = 1; i < 18; i++)
+                    h[i].time -= half;
+            }
+        } else {
+            for (int i = 0; i < 18; i++) {
+                for (int r = 0; r < 4; r++)
+                    h[i].row[r] = cam[r];
+                h[i].time = now;
+            }
+        }
+    } else if (*(unsigned int *)(race + 0x295A0 + view * 0xC50) & 1) {    // 0x004D0740
+        float t = now;
+        for (int i = 0; i < 18; i++) {
+            for (int r = 0; r < 4; r++)
+                h[i].row[r] = cam[r];
+            h[i].time = t;
+            t -= dt;
+        }
+    }
+    RwXbSetStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    RwXbSetStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    RwXbSetStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    RwXbSetStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    RwXbSetStageState(0, D3DTSS_ALPHAKILL, D3DTALPHAKILL_ENABLE);
+    RwXbSetStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    RwXbSetStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    RwXbSetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+    RwXbSetRenderState(D3DRS_ZENABLE, TRUE);
+    RwXbSetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    RwXbSetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+    RwXbSetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+    __declspec(align(16)) D3DMATRIX identity;
+    memset(&identity, 0, sizeof(identity));
+    identity._11 = identity._22 = identity._33 = identity._44 = 1.0f;
+    D3DDevice_SetTransform(D3DTS_WORLD, &identity);
+    D3DDevice_SetTransform(D3DTS_VIEW, &identity);
+    D3DDevice_SetVertexShader(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+    D3DDevice_SetPixelShader(0);
+}
+
+// A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
+static void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float out[3])
+{
+    float y = p.pos.y + p.vel.y * age + g.y * age * age;
+    float w = p.pos.w + p.vel.w * age + g.w * age * age;
+    out[0] = p.pos.x + p.vel.x * age + g.x * age * age;
+    out[1] = y > w ? y : w;
+    out[2] = p.pos.z + p.vel.z * age + g.z * age * age;
+}
+
+static void TrailToCamera(const STrailCamHist &h, const float p[3], CVec4 &out)
+{
+    out.x = p[0] * h.row[0].x + h.row[3].x + p[1] * h.row[1].x + p[2] * h.row[2].x;
+    out.y = p[0] * h.row[0].y + h.row[3].y + p[1] * h.row[1].y + p[2] * h.row[2].y;
+    out.z = p[0] * h.row[0].z + h.row[3].z + p[1] * h.row[1].z + p[2] * h.row[2].z;
+    out.w = p[0] * h.row[0].w + h.row[3].w + p[1] * h.row[1].w + p[2] * h.row[2].w;
+}
+
+// One ring's live points for history interval k (cameras h[k], h[k+1]) as quads: the side vector is
+// p0 x (p1 - p0), normalised and scaled by the def's width (+0x58); uv (ua,1) (ua,0) (ub,0) (ub,1).
+static void DrawTrailRing(const CTrailRing &ring, const STrailCamHist *h, int k, const CVec4 &g,
+                          float minAge, float width, D3DCOLOR col, float ua, float ub)
+{
+    float ta = h[k].time;
+    float tb = h[k + 1].time;
+    int groups = ring.count / 4;
+    for (int gi = 0; gi < groups; gi++) {
+        const CTrailGroup &grp = ring.groups[gi];
+        for (int j = 0; j < 4; j++) {
+            float age = ta - grp.time[j];
+            if (!(age < ring.life) || !(minAge < age))
+                continue;
+            float pa[3], pb[3];
+            TrailPointAt(grp.points[j], age, g, pa);
+            TrailPointAt(grp.points[j], tb - grp.time[j], g, pb);
+            CVec4 p0, p1;
+            TrailToCamera(h[k], pa, p0);
+            TrailToCamera(h[k + 1], pb, p1);
+            float dx = p1.x - p0.x, dy = p1.y - p0.y, dz = p1.z - p0.z;
+            float nx = p0.y * dz - p0.z * dy;
+            float ny = p0.z * dx - p0.x * dz;
+            float nz = p0.x * dy - p0.y * dx;
+            float s = 1.0f / sqrtf(nx * nx + ny * ny + nz * nz) * width;
+            nx *= s;
+            ny *= s;
+            nz *= s;
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, ua, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, p0.x + nx, p0.y + ny, p0.z + nz, 1.0f);
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, ua, 0.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, p0.x - nx, p0.y - ny, p0.z - nz, 1.0f);
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, ub, 0.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, p1.x - nx, p1.y - ny, p1.z - nz, 1.0f);
+            D3DDevice_SetVertexDataColor(D3DVSDE_DIFFUSE, col);
+            D3DDevice_SetVertexData2f(D3DVSDE_TEXCOORD0, ub, 1.0f);
+            D3DDevice_SetVertexData4f(D3DVSDE_VERTEX, p1.x + nx, p1.y + ny, p1.z + nz, 1.0f);
+        }
+    }
+}
+
+// FUNCTION: 0x000367c0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
+// def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
+// (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
+void __stdcall Mvp_DrawTrail_367C0(CTrail *trail)
+{
+    const CTrailDef *def = trail->def;
+    CVec4 g;
+    g.x = 0.0f;
+    g.y = def->gravity * 0.5f;
+    g.z = 0.0f;
+    g.w = g.y;
+    float now = g_worldTime;
+    float minAge = g_frameTime * 2.0f;
+    g_rwXbStageTexture[0] = *(void **)((char *)trail + 0xEC);
+    RwXbFlushRenderStates();
+    float maxAge = *(const float *)((const char *)def + 0x5C);
+    float width = *(const float *)((const char *)def + 0x58);
+    const STrailCamHist *h = g_trailCamHist[s_trailView];
+    int n = 0;
+    while (n < 17) {
+        if (h[0].time - h[n].time >= maxAge || h[n].time == h[n + 1].time)
+            break;
+        n++;
+    }
+    float t0 = h[0].time;
+    float invMax = 1.0f / maxAge;
+    D3DDevice_Begin(D3DPT_QUADLIST);
+    for (int k = 0; k < n; k++) {
+        float ua = (t0 - h[k].time) * invMax;
+        float ub = (t0 - h[k + 1].time) * invMax;
+        for (int r = 0; r < 4; r++) {
+            const CTrailRing &ring = trail->pools[0].ring[r];
+            if (!(now - ring.lastTime < ring.life))
+                continue;
+            const CVec4 &c = trail->colour[r];
+            float a = c.w / 128.0f * 128.0f;
+            float cr = c.x / 128.0f * a, cg = c.y / 128.0f * a, cb = c.z / 128.0f * a;
+            if (cr > 255.0f) cr = 255.0f;
+            if (cg > 255.0f) cg = 255.0f;
+            if (cb > 255.0f) cb = 255.0f;
+            D3DCOLOR col = 0xFF000000 | (((int)cr & 0xFF) << 16) | (((int)cg & 0xFF) << 8) | ((int)cb & 0xFF);
+            DrawTrailRing(ring, h, k, g, minAge, width, col, ua, ub);
+        }
+    }
+    D3DDevice_End();
+    if (!s_trailSparksOn)
+        return;
+    for (int k = 0; k < n; k++) {
+        D3DDevice_Begin(D3DPT_QUADLIST);
+        float ua = (t0 - h[k].time) * invMax;
+        float ub = (t0 - h[k + 1].time) * invMax;
+        for (int r = 0; r < 4; r++) {
+            const CVec4 &c = trail->colour[r];
+            D3DCOLOR col = ((unsigned int)(int)c.w << 24) | (((int)c.x & 0xFF) << 16) | (((int)c.y & 0xFF) << 8)
+                         | ((int)c.z & 0xFF);
+            DrawTrailRing(trail->pools[1].ring[r], h, k, g, minAge, width, col, ua, ub);
+        }
+        D3DDevice_End();
+    }
+}
+
 // FUNCTION: 0x0017f7e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
-//   0x34130 (draws one CStreakList: the light trails, edi = streak, list on the stack),
-//   0x38200 (view=ECX, sparksOn on the stack: a per-view 0x5A0 history at 0x5497D0),
-//   0x367C0 x6 (fx+0x39DD0, stride 0xF0).
+//   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
+// 0x38200 and 0x367C0 x6 (fx+0x39DD0, stride 0xF0) are the drafts above (mvp_loop57).
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view)
 {
     char *f = (char *)fx;
@@ -549,6 +759,9 @@ void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view)
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)(f + 0xC + i * 0xC), *(C2DTexture **)(f + 0x64560 + i * 4));
     EndShapeParticles();
+    Mvp_TrailHistory_38200(view, sparksOn);
+    for (int i = 0; i < 6; i++)
+        Mvp_DrawTrail_367C0((CTrail *)(f + 0x39DD0 + i * 0xF0));
     ResetEffectStates();
     if (sparksOn && !(*raceFlags & 0x2000)) {
         char *car = *(char **)(racer + 0x2440);

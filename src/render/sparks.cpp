@@ -13,7 +13,7 @@
 
 extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget.h)
 
-CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];
+CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];   // 16-aligned through the type (render/sparks.h, mvp_loop57)
 CRandom     g_scrapeRandom;
 
 // FUNCTION: 0x00044bf0 ??0CScrapeMgr@@
@@ -248,7 +248,7 @@ static __forceinline unsigned int PackScrapeColour(float a, float r, float g, fl
     return c;
 }
 
-#if 0
+#if defined(B3_MVP)   // MVP links only (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
 // DISABLED-FUNCTION: 0x000453f0 (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
 // Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
 // width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.

@@ -24,7 +24,9 @@ enum
 };
 
 // The one scrape type (0x0054F1A0, 0x40 bytes), filled in by the manager's constructor.
-struct CScrapeType
+// 16-aligned (g_scrapeTypes 0x0054F1A0): DrawScrapes reads colour/endColour with movaps. A
+// __declspec(align(16)) on the /GL variable definition alone was not kept by the LTCG link (mvp_loop57 r3).
+struct __declspec(align(16)) CScrapeType
 {
     float     colour[4];                // +0x00 RGBA (0-1) when new
     float     endColour[4];             // +0x10 RGBA when faded
@@ -36,7 +38,7 @@ struct CScrapeType
     float     fadeTime;                 // +0x3C seconds from the last point until the trail is freed
 };
 
-extern CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];     // 0x0054F1A0
+extern CScrapeType g_scrapeTypes[SCRAPE_NUM_TYPES];     // 0x0054F1A0 (16-aligned: DrawScrapes uses movaps)
 extern CRandom     g_scrapeRandom;                      // 0x00460768
 
 // One list of points (0x210 bytes). The first point's pos.w holds the point count as a float
