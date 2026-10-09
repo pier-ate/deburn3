@@ -987,7 +987,14 @@ def main():
     ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)
     # Per-agent test switches (round 45): B3_MVP_EXTRA_DEFINES="/DB3_MVP_FLARE" builds code still under
     # test without exposing it to the other agents' links from the same tree.
-    ltcgfull.EXTRA_DEFINES += os.environ.get("B3_MVP_EXTRA_DEFINES", "").split()
+    # Git Bash rewrites a "/DNAME" value into a path, silently losing the define (rounds 45, 47): prefer
+    # B3_MVP_DEFINES="B3_MVP_FLARE B3_MVP_HUD47" (bare names), and refuse a mangled EXTRA_DEFINES token.
+    extra = os.environ.get("B3_MVP_EXTRA_DEFINES", "").split()
+    bad = [t for t in extra if not t.startswith(("-", "/"))]
+    if bad:
+        raise SystemExit(f"B3_MVP_EXTRA_DEFINES token(s) {bad} are not -D/-/ flags (Git Bash path conversion?); "
+                         "use B3_MVP_DEFINES=\"NAME ...\"")
+    ltcgfull.EXTRA_DEFINES += extra + ["-D" + n for n in os.environ.get("B3_MVP_DEFINES", "").split()]
     # (files starting with '_' are scratch variants other tools drop into src/, e.g. _variant_*.cpp)
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))
