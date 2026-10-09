@@ -396,3 +396,75 @@ void CNetRaceTask::Slot7()
 // Slot 6. The split put it at the head of profile_001.cpp (p142_tiny filed it there on a view
 // class); it is the last of CNetRaceTask's methods, which all sit in this TU (0x1A910-0x1AF30).
 int CNetRaceTask::GetLapCount() { return m_lapCount; }
+
+#ifdef B3_MVP   // MVP draft (mvploop44): the start countdown and the GO message
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include <math.h>
+
+// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING MVP draft from the disassembly (mvploop44): same
+// branches, constants and calls; the game builds it with an aligned ebp frame, racer in EAX)
+// The centred race message of player `racer`: the countdown digits (255,230,125) while the race
+// start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
+// the last 1.2 s of a rolling start (50 high), and text 0x4A3 (GO) for one second after the start.
+// Laid out as a prompt sprite 60 high at (centre, 180) and drawn at once through its draw callback,
+// scaled from 640x480 to the screen.
+void DrawRaceMessages(CRacer *racer)
+{
+    UTF16 buf[12];
+    for (int i = 0; i < 12; i++)
+        buf[i] = 0;
+    float height = 60.0f;
+    float alpha = 255.0f;
+    const UTF16 *msg;
+    float start = *(float *)((char *)racer + 0x1350);
+    CTaskMode *mode = ((CTaskLink *)g_race.current)->mode;
+    if (!mode->CanRestart() && start >= g_worldTime) {
+        int n = (int)ceil((double)(start - g_worldTime));
+        UTF16 *p = buf;
+        if (n < 0) {
+            buf[0] = g_minusSign;
+            n = -n;
+            p = buf + 1;
+        }
+        IntToWStr(p, (unsigned)n, 0, 0);
+        msg = buf;
+    } else {
+        float now = g_worldTime;
+        float d = start - now;
+        if (mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
+            msg = (const UTF16 *)g_textBank->strings[0x4A5];
+            height = 50.0f;
+            float a = (1.2f - d) * 1.0526316f;
+            if (a > 1.0f)
+                a = 1.0f;
+            alpha = a * 255.0f;
+        } else {
+            d = now - start;
+            if (!(d < 1.0f) || d < 0.0f)
+                return;
+            msg = (const UTF16 *)g_textBank->strings[0x4A3];
+        }
+        if (msg == 0)
+            return;
+    }
+    if (*msg == 0)
+        return;
+    CVec4 colour;
+    colour.x = 255.0f / 255.0f;
+    colour.y = 230.0f / 255.0f;
+    colour.z = 125.0f / 255.0f;
+    colour.w = alpha / 255.0f;
+    CVec2 pos((float)(g_graphicsManager.m_displayWidth - g_graphicsManager.m_9b4 - g_graphicsManager.m_9b0) * 0.5f,
+              180.0f);
+    CVec2 pivot(0.5f, 0.0f);
+    CHudSprite spr;
+    spr.SetPromptText(g_font, (const wchar_t *)msg, &pos, &pivot, &colour, 1, 2, 0, height, 0, 3.402823466e+38f);
+    CHudSprite tmp;
+    tmp.pos = spr.pos;
+    tmp.size.x = spr.size.x * ((float)g_graphicsManager.m_width * 0.0015625f);
+    tmp.size.y = spr.size.y * ((float)g_graphicsManager.m_height * 0.0020833334f);
+    tmp.colour = spr.colour;
+    spr.draw(&tmp, &spr.u);
+}
+#endif // B3_MVP

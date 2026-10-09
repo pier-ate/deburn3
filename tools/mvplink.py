@@ -915,7 +915,9 @@ def stubs_obj(traps, zeros):
         rel_s.append((off + 1, i))
         rel_c.append(off + 6)
     ti = c.section(".text", bytes(code), Coff.CODE)
-    si = c.section(".rdata", bytes(strs) or b"\0", Coff.RDATA)
+    # writable (mvploop44): xemurun --count-silenced turns the first dword of a silenced trap's name into its hit
+    # counter; in .rdata the guest's `inc` faulted (#PF err 3)
+    si = c.section(".data", bytes(strs) or b"\0", Coff.DATA)
     for i, name in enumerate(traps):
         c.symbol(f"__mvpstr{i}", si, soffs[i])
     for off, i in rel_s:
@@ -983,6 +985,9 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
     ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)
+    # Per-agent test switches (round 45): B3_MVP_EXTRA_DEFINES="/DB3_MVP_FLARE" builds code still under
+    # test without exposing it to the other agents' links from the same tree.
+    ltcgfull.EXTRA_DEFINES += os.environ.get("B3_MVP_EXTRA_DEFINES", "").split()
     # (files starting with '_' are scratch variants other tools drop into src/, e.g. _variant_*.cpp)
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))

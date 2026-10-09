@@ -288,12 +288,17 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
         float t1 = corners[2].y * axis.y + corners[2].x * axis.x;
         if (t1 >= 1.0f)
             t1 = 1.0f;
+        // Draw2DColouredVerts takes one colour per point (DrawBoostGlow 0x4B4D0 passes 4 points and 4
+        // colours), so both points of a pair get the pair's colour (mvploop44: with one colour per pair
+        // the lower half of "GO" read past the stops and came out green).
         CVec2 pts[10], tex[10];
-        CVec4 cols[5];
+        CVec4 cols[10];
         int pairs = 0;
         pts[0] = corners[0]; pts[1] = corners[1];
         tex[0] = uvs[0]; tex[1] = uvs[1];
-        cols[pairs++] = GradientAt(stop, t0);
+        cols[0] = GradientAt(stop, t0);
+        cols[1] = cols[0];
+        pairs++;
         static const float cuts[2] = { 0.48f, 0.51f };
         for (int k = 0; k < 2; k++) {
             if (t0 < cuts[k] && cuts[k] <= t1) {
@@ -302,13 +307,15 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
                 pts[pairs * 2 + 1] = corners[1] + (corners[3] - corners[1]) * f;
                 tex[pairs * 2] = uvs[0] + (uvs[2] - uvs[0]) * f;
                 tex[pairs * 2 + 1] = uvs[1] + (uvs[3] - uvs[1]) * f;
-                cols[pairs] = stop[k + 1];
+                cols[pairs * 2] = stop[k + 1];
+                cols[pairs * 2 + 1] = stop[k + 1];
                 pairs++;
             }
         }
         pts[pairs * 2] = corners[2]; pts[pairs * 2 + 1] = corners[3];
         tex[pairs * 2] = uvs[2]; tex[pairs * 2 + 1] = uvs[3];
-        cols[pairs] = GradientAt(stop, t1);
+        cols[pairs * 2] = GradientAt(stop, t1);
+        cols[pairs * 2 + 1] = cols[pairs * 2];
         pairs++;
         Draw2DColouredVerts(pts, origin, pairs * 2, tex, cols);
     }
@@ -419,6 +426,118 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
             return n;
     }
 }
+
+#ifdef B3_MVP   // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
+CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
+
+// FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING MVP draft from the disassembly (mvploop44); not compared)
+// Draw callback of prompt types 0/1 (SetPromptText): the glyph strip of MeasurePromptText drawn as a
+// drop shadow (one half-alpha black copy offset by (2.78ex, 2.78ey), four black copies at the sheared
+// +-(ex, ey) corners), then the text itself: flat in the sprite colour (style 0, view +0x10), a
+// four-stop gradient (styles 1-3, DrawGradientQuads) or a two-colour fade (4: HUD mid/lo colours,
+// 5: g_strikeColours; DrawFadeQuads). Type 1 with an angle (view +0x0C) rotates the strip about the
+// sprite centre first.
+void PromptDrawA(CHudSprite *spr, void *ctx)
+{
+    CPromptTextView *view = (CPromptTextView *)ctx;
+    int count = MeasurePromptText(&spr->size, view);
+    if (count == 0)
+        return;
+    float ex = view->scale * 0.036f * spr->size.x;
+    float ey = spr->size.y * 0.036f;
+    CVec2 far2(ex * 2.777778f, ey * 2.777778f);
+    float shear = ey / spr->size.y * spr->size.x * view->scale * -0.4f;
+    CVec2 offA(shear - ex, ey);
+    CVec2 offB(ex + shear, ey);
+    CVec4 black;
+    black.x = 0.0f;
+    black.y = 0.0f;
+    black.z = 0.0f;
+    black.w = spr->colour.w;
+    CVec4 halfBlack;
+    halfBlack.x = 0.0f;
+    halfBlack.y = 0.0f;
+    halfBlack.z = 0.0f;
+    halfBlack.w = black.w * 0.5f;
+    CVec2 pos, dir, span;
+    float m0c = view->m_0c;
+    if (view->type != 1 || (m0c < 0.0f ? -m0c : m0c) <= 1.5258789e-05f) {
+        pos = spr->pos;
+        dir.x = spr->size.x;
+        dir.y = 0.0f;
+        span.x = 0.0f;
+        span.y = spr->size.y;
+    } else {
+        CVec4 sc = SinCosVec(m0c);
+        float k = spr->size.x / spr->size.y * view->scale;
+        float c = sc.y;
+        float a = sc.x * k;             // x' = c x + a y
+        float b = -1.0f / k * sc.x;     // y' = b x + c y
+        CVec2 *p = g_2dCorners;
+        for (int i = 0; i < count; i++) {
+            float x = p[i].x;
+            p[i].x = a * p[i].y + c * x;
+            p[i].y = c * p[i].y + b * x;
+        }
+        float cx = spr->size.x * 0.5f;
+        float cy = spr->size.y * 0.5f;
+        pos.x = (cx + spr->pos.x) - (cy * a + c * cx);
+        pos.y = (spr->pos.y + cy) - (cy * c + b * cx);
+        dir.x = c * spr->size.x;
+        dir.y = b * spr->size.x;
+        span.x = spr->size.y * a;
+        span.y = c * spr->size.y;
+        float ay = ey * a;
+        float cyy = c * ey;
+        CVec2 ra(ay + c * offA.x, cyy + b * offA.x);
+        CVec2 rb(ay + c * offB.x, cyy + b * offB.x);
+        offA = ra;
+        offB = rb;
+    }
+    Set2DTexture(((CPromptFont *)view->font)->texture);
+    CVec2 o;
+    o.x = far2.x + pos.x;
+    o.y = far2.y + pos.y;
+    Draw2DPoly(g_2dCorners, &halfBlack, &o, count, g_2dUVs);
+    o.x = pos.x + offB.x;
+    o.y = pos.y + offB.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = pos.x + offA.x;
+    o.y = pos.y + offA.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = pos.x - offB.x;
+    o.y = pos.y - offB.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    o.x = pos.x - offA.x;
+    o.y = pos.y - offA.y;
+    Draw2DPoly(g_2dCorners, &black, &o, count, g_2dUVs);
+    char style = (char)view->m_10;
+    float fade = (float)view->m_12 * 0.003921569f;
+    switch (style) {
+    case 0:
+        Draw2DPoly(g_2dCorners, &spr->colour, &pos, count, g_2dUVs);
+        return;
+    case 1:
+    case 2:
+    case 3:
+        DrawGradientQuads(&dir, &span, g_2dUVs, &spr->colour, &pos, g_2dCorners, count, style, fade);
+        return;
+    case 4:
+    case 5: {
+        CVec4 from, to;
+        if (style == 4) {
+            from = g_hudColourMid;
+            to = g_hudColourLo;
+        } else {
+            from = g_strikeColours[0];
+            to = g_strikeColours[1];
+        }
+        DrawFadeQuads(&spr->colour, &dir, &span, &from, &to, &pos, g_2dCorners, g_2dUVs, count, fade);
+        return;
+    }
+    }
+}
+#endif // B3_MVP
 
 #include "game/eventrequest.h"
 

@@ -1074,6 +1074,49 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Vehicle traps from round 40: Func_105FC0, Func_112E70, UnlinkSlot, CalculateSteerAngle.
   - A late #PF in FlushFlareC (render_006, flare code from another round) at the end of r1.
 
+## Round 44 (mvp_loop44, 2026-10-10): a trap census of a whole race; the GO message
+
+- **Trap census tool.** `xemurun --count-silenced` keeps counting a trap after it is silenced. The silenced stub
+  becomes `inc dword [name string]; mov eax,<ret>; ret <pop>` (14 of its 16 bytes). At the end xemurun halts the
+  guest and prints one `census <hits> <first_s> <silenced_s> <name> va=` row per trap that was hit.
+  - mvplink now puts the trap-name strings in `.data`. In `.rdata` the guest's `inc` faulted (#PF err 3).
+  - `build/agent_mvploop44/census.py` turns the log into a table: TU and subsystem by VA from
+    `config/tu_split.csv`, split into menus/boot and race by the race-start anchor.
+- **Census of one race** (`build/reports/trap_census_race.txt`; RT held 220 s, no fault): 54 traps were hit, 26 of
+  them first in the race. The once-a-frame traps sit at about 11966 hits (about 55 frames per second for 218 s):
+  - effects: SpawnFlare (~9 per frame), FlushFlareA, CCoronaFx;
+  - AI: CalculateSteerAngle 0x171E30 (5 per frame), AddBox 0x16E5E0;
+  - player car: Func_105FC0;
+  - HUD: StepBarWidget, BoostFlameDrawA and the side pieces;
+  - score: Mvp_ScoreShadow, Mvp_DrawResults;
+  - audio: music, ambient.
+  The full list, with first-hit times, is in the report.
+- **GO.** The race messages were traps: DrawRaceMessages 0x1A1E0 (racer=EAX) and its draw callback PromptDrawA
+  0x5AC20. Both are drafted under B3_MVP, in `src/app/worldtime.cpp` and `src/game/game_010.cpp`.
+  - DrawRaceMessages lays out a prompt sprite with SetPromptText 0x5AA60 (60 high, pivot (0.5, 0) at the screen
+    centre and y 180, colour (255,230,125)/255). It then calls the sprite's own draw callback at once, scaled from
+    640x480 to the screen.
+  - The message is chosen by the race start time racer+0x1350 against g_worldTime:
+    - countdown digits while the start is ahead, unless the mode's slot 46 is true (a rolling start);
+    - text 0x4A5 fading in over the last 1.2 s of a rolling start;
+    - GO (text 0x4A3) for one second after the start.
+  - r2 shows GO in the original's yellow/white/dark-gold gradient (gallery mvploop44). This route shows no
+    countdown digits; the intro fly-by covers that time.
+- **Bug in a shared draft.** Draw2DColouredVerts 0x1C7960 takes one colour per point. DrawBoostGlow passes 4
+  points and 4 colours. DrawGradientQuads (0x5CA10, a NONMATCHING first-build draft) passed one colour per point
+  pair, so the lower half of GO read colours past the four stops and came out green. It is fixed: both points of
+  a pair get the pair's colour.
+- **Left on the HUD:** the boost flames, DrawBoostGlow, and StepBarWidget (scope with sizes in mvp_loop.txt
+  ROUND 44). The flames need CBoostBarWidget::Animate 0x4C390 completed first. Round 35's reduced draft spawns
+  no particles, so even a drafted BoostFlameDrawA would draw nothing.
+- **Rules.**
+  - To size up trap work, run a census (`--count-silenced`) instead of reading silenced-at-20 logs. Hit counts
+    that are multiples of the frame count give calls per frame.
+  - Draw2DColouredVerts (0x1C7960): one colour per point.
+  - A link of the shared tree picks up other rounds' unfinished edits. Two faults in this round came from them:
+    FlushFlareC in c3, RoadLaneCheck in r2. Gate test code behind its own define, as round 45 did with
+    `B3_MVP_FLARE`.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

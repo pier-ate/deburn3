@@ -205,6 +205,11 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   per 10 s): the cheap way to measure guest speed (the world clock `?g_worldTime@@3MA`, 0x60EA20 in the original).
   Per-frame `--break`s keep the stub busy so the timed sample never fires; the floats are then printed at a break
   stop once per `--sample` interval instead.
+- **`--count-silenced`** (mvploop44): a silenced stub keeps counting its hits, `inc` on the first dword of
+  its name string, which mvplink puts in `.data` since mvp_44. At the end the run prints one
+  `census <hits> <first_s> <silenced_s> <name>` row per trap that was hit. `build/agent_mvploop44/census.py`
+  makes the table (`build/reports/trap_census_race.txt`). Older links fault on the first silenced stub,
+  because their strings are in `.rdata`.
 - Debugging a silenced trap: a `--break` on the trap's own map name still works (the stub start is patched, the
   breakpoint sits on it), but the trap's hit count stops at N. Use `--silence-traps 0` to see every hit.
 - **`--no-key-shots`**: no PrintWindow screenshot at each key-down. At full guest speed the ~0.5 s UI stall it

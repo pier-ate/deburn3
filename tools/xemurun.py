@@ -684,6 +684,11 @@ def main(argv=None):
                     help="with --skip-traps: after a trap stub was skipped N times, patch the stub in guest memory into "
                          "a native 'mov eax,<ret>; ret <pop>' (same convention logic as the skip), so it never stops the "
                          "guest again (mvploop21; 0 = never silence). Each silenced trap is logged once and listed at the end")
+    ap.add_argument("--count-silenced", action="store_true",
+                    help="trap census (mvploop44): a silenced stub also counts its later hits, 'inc dword [name]' in "
+                         "front of the return (the counter overwrites the first dword of the trap's name string, no "
+                         "longer needed once silenced). At the end prints 'trap census' rows: total hits, first-hit "
+                         "time, silencing time, for every trap hit")
     ap.add_argument("--snapshot", action="append", default=[],
                     help="at the first --break hit, save guest memory <0xVA>:<0xLEN>:<path> (repeatable; e.g. the "
                          "original's .data at its _main 0x156400, after the static initialisers: mvplink --xcu-snapshot)")
@@ -904,6 +909,7 @@ def main(argv=None):
          "retry_at": None, "retry_keys": [], "retries": 0, "retry_gap": 5.0,
          "cnext": None, "ctries": 0, "cok": False}     # cursor step: next read time, taps so far, read == V once
     bhits, thits = {}, {}
+    tfirst, ccount = {}, {}            # --count-silenced: first-hit time; name -> (counter va, base dword, t)
     silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
     try:
@@ -1429,6 +1435,8 @@ def main(argv=None):
                 tid = (ret - 10 - stub_base) // 16 if ret and stub_base else None
                 row = traps.get(name or "", {})
                 thits[name] = thits.get(name, 0) + 1
+                if thits[name] == 1:
+                    tfirst[name] = time.time() - t0
                 if thits[name] <= 3 or thits[name] % 100 == 0:
                   report((f"(x{thits[name]}) " if thits[name] > 1 else "") + f"TRAP id={tid} {name} va={row.get('va') or '?'} from={row.get('referenced_from', '?')} "
                        f"caller={stack[2]:#x} {where(stack[2])}", shot=a.trap_shots)
@@ -1448,6 +1456,10 @@ def main(argv=None):
                         sva = ret - 10
                         code = (b"\x8B\xC1" if ctor else b"\xB8" + struct.pack("<I", eax & 0xFFFFFFFF)) + \
                                (b"\xC2" + struct.pack("<H", pop) if pop else b"\xC3")
+                        if a.count_silenced and namep:
+                            # inc dword [namep] (6 bytes) + the return (<= 8 bytes): fits the 16-byte stub
+                            ccount[name] = (namep, g.dword(namep), time.time() - t0)
+                            code = b"\xFF\x05" + struct.pack("<I", namep) + code
                         rr = g.cmd(f"M{sva:x},{len(code):x}:" + code.hex())
                         ok = rr == "OK" and g.mem(sva, len(code)) == code
                         silenced[name] = (sva, thits[name], pop, "this" if ctor else hex(eax), ok)
@@ -1529,6 +1541,21 @@ def main(argv=None):
             break
         else:
             report(f"end: timeout/stops reached ({nstops} stops)")
+            if a.count_silenced and thits:
+                halt()                          # the guest is running here: stop it to read the counters
+                rows = []
+                for n, h in thits.items():
+                    extra, tsil = 0, None
+                    if n in ccount:
+                        cva, base, tsil = ccount[n]
+                        v = g.dword(cva)
+                        extra = ((v - base) & 0xFFFFFFFF) if v is not None and base is not None else -1
+                    rows.append((h + max(extra, 0), n, tfirst.get(n, 0.0), tsil, extra < 0))
+                report(f"trap census ({len(rows)} traps hit; hits = stops + counted after silencing): "
+                       "hits first_s silenced_s name va", shot=False)
+                for tot, n, tf, ts, bad in sorted(rows, key=lambda r: -r[0]):
+                    report(f"    census {tot}{'?' if bad else ''} {tf:.1f} {'-' if ts is None else f'{ts:.1f}'} {n} "
+                           f"va={traps.get(n, {}).get('va') or '?'}", shot=False)
             for bva, bn in sorted(bhits.items()):
                 report(f"    break hits {bva:#x} {where(bva)}: {bn}", shot=False)
     except KeyboardInterrupt:
