@@ -353,6 +353,7 @@ bool CFeLoader::Start()
         return false;
     int &state = *(int *)(c + 0x238);
     switch (state) {
+    case 0x18:                          // left by Stop (0x14D80): the jump table maps 0x18 to step 1 (mvp_loop55)
     case 1:
         if (!g_statusTable.SetMode(0))
             return false;

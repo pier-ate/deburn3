@@ -240,3 +240,130 @@ void C_vt_003ABE4C::Func_70400(int key)
         return;
     }
 }
+
+#ifdef B3_MVP_R55
+// ---- mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
+#include "frontend/fescreen.h"          // BeginScreenExit
+#include "game/input.h"                 // g_timeStep
+extern bool g_fe_5A375A;                // 0x005A375A (in an online game)
+extern char g_fe_4D423D;                // 0x004D423D set when the screen is left from step 0 by the box's result 0
+
+// The step-1/3/9 reset: back to step 0 with the 'save failed, continue?' box (text 0x8BC).
+static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
+{
+    *(int *)((char *)s + 4) = 0;
+    *(float *)((char *)s + 8) = 0.0f;
+    if (g_widgetMgr.m_w68F0.m_active)
+        g_widgetMgr.m_w68F0.Release();
+    if (g_widgetMgr.m_w0D08.m_active)
+        g_widgetMgr.m_w0D08.Release();
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = kFeBlankText;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+    g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+}
+
+// FUNCTION: 0x0006fda0 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
+// device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
+// timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
+void C_vt_003ABE4C::Slot1()
+{
+    int &step = *(int *)((char *)this + 4);
+    float &timer = *(float *)((char *)this + 8);
+    if (g_feScreenPhase != 5)
+        return;
+    if (step == 0x10) {
+        int device = *(int *)&g_saveDevice;
+        if (device != 0 && device != 0xd)
+            return;
+        step = 3;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        if (g_widgetMgr.m_w0D08.m_active)
+            g_widgetMgr.m_w0D08.Release();
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_fe_46889C.text = kFeBlankText;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+        g_saveFlow.SetState(0x93CB4D00AA95607Fui64, 0);
+        g_saveFlowMaster.SetState(0x93D12267889D607Fui64, 0);
+        return;
+    }
+    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    case 0:
+        if (step == 0) {
+            g_fe_4D423D = 1;
+            BeginScreenExit(false);
+        } else if (step == 1) {
+            g_options.autosave = false;
+            BeginScreenExit(false);
+        } else if (step == 3) {
+            step = 2;
+            Screen_EnterState707E0(0);
+            StartLoad();
+        }
+        break;
+    case 1:
+        if (step == 0) {
+            if (!g_options.autosave)
+                BeginScreenExit(false);
+            else {
+                step = 1;
+                Screen_EnterState707E0(1);
+            }
+        } else if (step == 1 || step == 3)
+            AutosaveBackToAsk(this);
+        break;
+    case 2:
+        if (step == 8)
+            BeginScreenExit(false);
+        else if (step == 9)
+            AutosaveBackToAsk(this);
+        break;
+    case 3:
+        if (step == 9)
+            Func_709E0();
+        break;
+    }
+    switch (step) {
+    case 0:
+    case 8:
+        if (!g_fe_5A375A)
+            return;
+        timer += g_timeStep;
+        if (timer > 3.0f)
+            BeginScreenExit(false);
+        return;
+    case 6:
+        timer += g_timeStep;
+        return;
+    case 7:
+        timer += g_timeStep;
+        if (timer > 1.0f) {
+            step = 8;
+            timer = 0.0f;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            if (g_widgetMgr.m_w0D08.m_active)
+                g_widgetMgr.m_w0D08.Release();
+            g_fe_46889C.list.pos = 0;
+            g_fe_46889C.list.count = 1;
+            g_fe_46889C.text = kFeBlankText;
+            g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+            g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x8C2], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        }
+        return;
+    }
+}
+#endif

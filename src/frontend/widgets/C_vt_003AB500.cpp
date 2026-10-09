@@ -2052,3 +2052,152 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     return (CFeSpriteDef *)result;
 }
 #endif
+
+#ifdef B3_MVP
+// ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
+#include "fx/fxtypes.h"                 // BreakerKind
+extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
+extern int g_seriesTotalA;              // 0x004D5260 g_race+0x2E0C0 (Func_61FC0 adds the result's +0x4C)
+extern int g_seriesTotalB;              // 0x004D5264 g_race+0x2E0C4 (Func_61FC0 adds the result's +0x68)
+extern UTF16 g_feThousandsSep;          // 0x003F7B00 L','
+extern char g_739C60[];                 // 0x00739C60 the breaker state BreakerKind reads (EDX)
+
+static inline CFeSpriteDef *RowText(int id) { return (CFeSpriteDef *)g_textBank->strings[id]; }
+
+// A signed count into a 0x10-character slice of the screen text heap.
+static CFeSpriteDef *RowCount(int v, UTF16 sep)
+{
+    UTF16 *buf = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    UTF16 *p = buf;
+    if (v < 0) {
+        *p++ = g_minusSign;
+        v = -v;
+    }
+    IntToWStr(p, v, 1, sep);
+    return (CFeSpriteDef *)buf;
+}
+
+// FUNCTION: 0x000e5b90 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
+// 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
+// +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
+// tag word (w's shorts at 0xEC + index*2 + mode) starts at 0x400 and becomes `bit` when the row has no value;
+// the text is then 0x9CC. Online the values come from the net result records.
+CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
+{
+    bool net = g_fe_5A3759 != 0;
+    unsigned short *tags = (unsigned short *)w + 0xEC + index * 2;
+    unsigned short *tag = tags + mode;
+    *tag = 0x400;
+    char *res = 0;                      // EAX: the racer's result copy (racerPool[mode] + 0x16D0)
+    char *recA = 0;                     // EDI: net record (mode 1)
+    char *recB = 0;                     // EBP: net record of the other player (two players)
+    if (!net)
+        res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+    else {
+        CGameMode *gm = g_race.current->mode;
+        if (gm->V37() == 4 && (!NetAllPlayersFinished() || !((char *)g_race.current->mode)[0x73])) {
+            // nothing to show yet
+        } else if (mode == 1) {
+            int id = -1;
+            for (int i = 0; i < g_5729A8; i++)
+                if (g_572988[i])
+                    id = *(int *)(g_572988[i] + 8);
+            recA = NetRecordOf(id);
+        } else {
+            res = (char *)&g_raceState.racerPool[mode] + 0x16D0;
+            if (g_5729A8 == 2) {
+                int id = -1;
+                for (int i = 0; i < 2; i++)
+                    if (g_572988[i])
+                        id = *(int *)(g_572988[i] + 8);
+                recB = NetRecordOf(id);
+            }
+        }
+    }
+    CFeFrontEnd *fe = (CFeFrontEnd *)&g_feFade;
+    switch (bit) {
+    case 0x01: {
+        int v = g_fe_463D49 ? g_seriesTotalA : res ? *(int *)(res + 0x4C) : recA ? *(int *)(recA + 0x40) : 0;
+        return RowCount(v, g_feThousandsSep);
+    }
+    case 0x02:
+        return RowText(0x24A + *(short *)res);
+    case 0x04:
+        if (res)
+            return (CFeSpriteDef *)fe->AddTime(*(float *)(res + 0xC));
+        if (recA)
+            return (CFeSpriteDef *)fe->AddTime(*(float *)(recA + 0x1C));
+        *tag = (unsigned short)bit;
+        return RowText(0x9CC);
+    case 0x08: {
+        int v = g_fe_463D49 ? g_seriesTotalB : res ? *(int *)(res + 0x68) : recA ? *(int *)(recA + 0x24) : 0;
+        return RowCount(v, 0);
+    }
+    case 0x10:
+    case 0x20:
+    case 0x80: {
+        int ro = bit == 0x10 ? 0x84 : bit == 0x20 ? 0x90 : 0x98;
+        int ao = bit == 0x10 ? 0x2C : bit == 0x20 ? 0x38 : 0x40;
+        if (res)
+            return (CFeSpriteDef *)fe->AddMoney(*(int *)(res + ro));
+        if (recA)
+            return (CFeSpriteDef *)fe->AddMoney(*(int *)(recA + ao));
+        *tag = (unsigned short)bit;
+        return RowText(0x9CC);
+    }
+    case 0x40: {
+        unsigned char b = 0;
+        if (g_fe_463D51) {
+            if (net)
+                b = mode == 0 ? (recB ? (unsigned char)recB[0x3C] : 0xFF) : *(unsigned char *)(g_739C60 + 0x1CD4);
+            else
+                b = *((unsigned char *)g_739C60 + 0x1CD4 + (mode == 0) * 0x27E0);
+            if (b == 0xFF) {
+                *tag = 0x40;
+                return RowText(0x9CC);
+            }
+        }
+        unsigned char a;
+        if (net && mode != 0) {
+            if (!recA) {
+                *tag = 0x40;
+                return RowText(0x9CC);
+            }
+            a = (unsigned char)recA[0x3C];
+        } else {
+            if (net && !res) {
+                tags[0] = 0x40;
+                return RowText(0x9CC);
+            }
+            a = (unsigned char)res[0x94];
+        }
+        return RowText(FeTextIdForType(BreakerKind(a, b, (const CBreakerState *)g_739C60)));
+    }
+    case 0x100: {
+        if (mode != 0)
+            return 0;
+        int extra;
+        if (net) {
+            if (!recB || !((char *)g_race.current->mode)[0x72]) {
+                tags[0] = 0x100;
+                return RowText(0x9CC);
+            }
+            extra = *(int *)(recB + 0x40);
+        } else
+            extra = g_73E118;
+        return (CFeSpriteDef *)fe->AddMoney(*(int *)(res + 0x98) + extra);
+    }
+    case 0x200: {
+        if (!res && !recA) {
+            g_feTextHeap += 0x10;
+            *tag = 0x200;
+            return RowText(0x9CC);
+        }
+        return RowCount(res ? *(int *)(res + 0x88) : *(int *)(recA + 0x30), 0);
+    }
+    }
+    return 0;
+}
+#endif

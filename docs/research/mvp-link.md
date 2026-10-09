@@ -1454,6 +1454,66 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Rule.** An `#if 0` draft is a trap in every MVP link. Check the census for the callees of a newly drafted path.
 - No drift (2421). Report: build/reports/mvp_loop54.txt.
 
+## Round 56 (mvp_loop56, 2026-10-10): takedown and crash-escape detectors; the respawn loop
+
+- **Drafted** (src/score/score.cpp, B3_MVP, from the disassembly): CB3Score::DetectNonSlamTakedowns 0x194A80
+  (progress=ESI), DetectAndScoreCrashEscape 0x195490 (progress=EAX) and its helper DetectCrashNearMiss 0x1965F0
+  (progress=ESI, idx=EDI, matrix and box on the stack, ret 8), called from CB3Score::Update's draft at the
+  original's positions 0x193A04 / 0x193A10. Both pay boost through the inlined CBoostBar::Add (progress+0x104/+0x108,
+  capped at +0x100; game-mode kind 6 and replay types 3-5 pay nothing). Takedown: 15 boost/s while a rival's timer
+  +0x528[i] is past 0.3 s; crash escape: 120 boost, ScoreCrashEscapeAward 0x199AB0. Run r2: 3 crash escapes (the
+  original logs 2 in o1); a player takedown did not occur, so the pop-up/segment is not confirmed.
+- **A function referenced only by an undrafted caller has no blob and no trap** in the MVP link: 0x1965F0 was absent
+  from the map until its caller was drafted, so it had to be drafted too.
+- **The "wreck below the terrain" is a respawn loop**, not a stuck timer: 0x10D1C0 still calls the respawn 0x114D10
+  4-5.5 s after each crash (as the original, o1). A crash on the grass past a bend is respawned into the terrain
+  (gallery 2026-10-10_0431_mvploop56_*); from then on every respawn is followed in the same frame by a new crash from
+  CPlayerCar::Func_11BE50's upside-down test (0x11C24E: matrix up.y < 0.5, state +0x215 != 3). Open: the placement
+  of an off-route car (CVehicle::Func_11FE90, player vtable 0x3B1138 slot 3 -> racer vtable slot 4, 0x11F890).
+  Method: break on the respawn and on the crash start together; both firing in one frame every few seconds is the loop.
+- **A/B:** with crash starts disabled (a temporary gate, removed) the RT-only car rides the barriers but stays on
+  the track to lap 2 (gallery 2026-10-10_0447_mvploop56_*): barrier riding is the RT-only line without crashes,
+  not a physics regression from rounds 51/54.
+- Full report: build/reports/mvploop56.txt. Check-ins: build/agent_mvploop56/checkins.txt
+
+## Round 55 (mvp_loop55, 2026-10-10): RACE RESULTS rows, the CONTINUE path and the front-end restart
+
+- **RACE RESULTS rows.** FeFindRowSprite 0xE5B90 drafted (C_vt_003AB500.cpp, B3_MVP; index=EAX, w/bit/mode on
+  the stack, ret 0xC): the row values of the result copy racerPool[mode]+0x16D0 (bit 1 points +0x4C with a ','
+  separator, 8 takedowns +0x68, 4 time +0x0C, 0x10/0x20/0x80 money +0x84/+0x90/+0x98, 0x40 the breaker kind name,
+  0x100 race money, 0x200 count +0x88; series totals 0x4D5260/4 when request+0xD1). Ours (r4) now shows BURNOUT POINTS
+  1,670 and TAKEDOWNS 0 (gallery mvploop55). Still differs from the original: CONTINUE/RESTART/QUIT and the
+  "NEW CAR UNLOCKED" / "5 NEW AWARDS UNLOCKED" rows (original CONTINUE/RETRY, no unlock rows, EA Trax bar).
+- **Request flags (g_frontEndRequest, 0x3A0 bytes), original o1 vs ours r4, after Func_61FC0** (dumped at the first
+  FeFindRowSource): equal +0x1C (0xD), +0x24 (3), +0x6C..0x6F, +0xD0..0xDF; g_vehicleUnlocked 0x44CFC8 and
+  g_profileCopyB 0x44D4B8 equal. Different: +0x28..+0x34 (race stats, expected), +0x40 1/0, +0x68 9/0, +0x78
+  0x86B/0, +0x7C 2/0, and +0x368..+0x394 (12 ints, the pre-refresh menu-list counts) 1/0 while +0x35C counts are 0
+  in ours. Dumps are live at a break (o2 shows the loader state moving between hits), and the original's block is
+  the same at Func_61FC0's entry and after it, so these fields were already set before the finish: the difference
+  comes from the front end before the race or from the race, not from the Func_61FC0 draft. c[0xD8] = 0 (kind != 0),
+  so Func_61CF0 takes the totals path and doesn't write +0x68. Next: dump the block at the race start in both builds,
+  and find the writers of +0x40/+0x68/+0x78/+0x7C (0x86B is a text id).
+- **CONTINUE (original, o2).** CPlayerFlow_Stop calls camera slot 1 (0x15EF00 x2, 0x15E040 x6; both are ReleaseSlot
+  0x160710 thunks of the 64-bit id at +0x10 / +0x20), then **CFeLoader::Start 0x14860 runs at once**: loader
+  +0x238 goes 0x18 -> 4 -> 0xB -> 0x17 and its step 2 takes the stream buffer (+0x25C = 0x82EC0400). Then the fader
+  (C_vt_003AB4F0::Slot0) calls LoadMovie 0x14FB0 and StreamReady 0x151D0 (+0x23C 0x18 -> 2), and the AUTOSAVE screen's
+  update C_vt_003ABE4C slot 1 0x6FDA0 runs every frame (this = 0x55C504 = g_obj_559390+0x3174).
+- **Our StreamReady fault explained.** Start's jump table (0x14C50 bytes / 0x14C20 targets) maps state 0x18, the
+  state CFeLoader::Stop leaves, to step 1, so the restart retakes the buffer. Our Start draft had only `case 1`, so
+  0x18 fell to the tail, +0x25C stayed 0 and StreamReady's memset wrote to 0 (r4: from the fader <- CFeObject::
+  Func_636D0). Fixed (`case 0x18:` in feloadtask.cpp); **not run yet** (turn limit).
+- **Drafts gated B3_MVP_R55 (never reached in ours: the fault came first):** the AUTOSAVE update 0x6FDA0
+  (C_vt_003ABE4C::Slot1, C_vt_003ABE4C.cpp) and the two ReleaseSlot thunks (cameratuning.cpp). Next round: link with
+  B3_MVP_DEFINES="B3_MVP_R55", CONTINUE, and ungate them if there's no fault.
+- **Where the original lands** (o2, A every 25 s after the finish): RACE RESULTS -> AUTOSAVE "Autosave successful /
+  CONTINUE" -> BURNOUT POINTS (TAKEDOWN BONUS / AGGRESSIVE DRIVING / CRASH BONUS, GLOBAL TOTAL, WIN CAR AT) ->
+  TAKEDOWN BREAKDOWN -> RACE / SELECT CAR (the front end, race+360). One more A starts the next race (Stop 0x14D80).
+  No keys beyond timed A presses are needed.
+- **Runs in a busy tree.** With round 51/56's crash path in the tree (ungated B3_MVP), the RT-only car did not finish
+  the 1-lap race in r1-r3 (it stopped at a fence; fell into the lake). r4 relinked (`mvplink --relink`) with round
+  52's objects of vehicle/crashprops, vehicle/playercarrumble and traffic/C_vt_003B1188 and finished at race+142.
+- No drift (2421). Full report: build/reports/mvploop55.txt. Check-ins: build/agent_mvploop55/checkins.txt
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
