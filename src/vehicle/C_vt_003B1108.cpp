@@ -287,6 +287,114 @@ CVec4 Func_108080(const COrientedBox *box, const CVec4 *p)
     return r;
 }
 
+#if defined(B3_MVP)
+// An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
+// COrientedBox / CBoxLimits view (axes +0x20, centre +0x50, half extents +0x60).
+struct CSatBox
+{
+    CVec4 corner[2];                    // +0x00 (max, min)
+    CVec4 axis[3];                      // +0x20
+    CVec4 centre;                       // +0x50
+    CVec4 extent;                       // +0x60
+};
+static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata)
+
+// FUNCTION: 0x001084e0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
+// three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
+// returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
+// from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
+// point of the two edges, and *depth gets the overlap.
+bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    const CVec4 *bb = (const CVec4 *)b;
+    const CVec4 *cc = (const CVec4 *)c;
+    CSatBox boxB, boxC;
+    CVec4 mid(_mm_mul_ps(_mm_add_ps(bb[1].v, bb[0].v), _mm_set1_ps(0.5f)));
+    boxB.centre.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a->row[3].v, _mm_mul_ps(a->row[0].v, _mm_set1_ps(mid.x))),
+                                          _mm_mul_ps(a->row[1].v, _mm_set1_ps(mid.y))),
+                               _mm_mul_ps(a->row[2].v, _mm_set1_ps(mid.z)));
+    boxB.corner[0] = bb[0];
+    boxB.corner[1] = bb[1];
+    boxB.extent.v = _mm_mul_ps(_mm_sub_ps(bb[0].v, bb[1].v), _mm_set1_ps(0.5f));
+    boxB.axis[0] = a->row[0];
+    boxB.axis[1] = a->row[1];
+    boxB.axis[2] = a->row[2];
+    boxC.corner[0] = cc[0];
+    boxC.corner[1] = cc[1];
+    boxC.centre.v = _mm_mul_ps(_mm_add_ps(cc[1].v, cc[0].v), _mm_set1_ps(0.5f));
+    boxC.extent.v = _mm_mul_ps(_mm_sub_ps(cc[0].v, cc[1].v), _mm_set1_ps(0.5f));
+    boxC.axis[0].v = _mm_setr_ps(1.0f, 0.0f, 0.0f, 0.0f);   // 0x0040A5B0 identity rows
+    boxC.axis[1].v = _mm_setr_ps(0.0f, 1.0f, 0.0f, 0.0f);
+    boxC.axis[2].v = _mm_setr_ps(0.0f, 0.0f, 1.0f, 0.0f);
+    CVec4 axes[15];
+    float overlap[15];
+    for (int k = 0; k < 15; k++) {
+        if (k < 3)
+            axes[k] = boxB.axis[s_satAxisOrder[k]];
+        else if (k < 6)
+            axes[k] = boxC.axis[s_satAxisOrder[k - 3]];
+        else
+            axes[k] = Vec4Cross(boxB.axis[s_satAxisOrder[(k - 6) / 3]], boxC.axis[s_satAxisOrder[(k - 6) % 3]]);
+        if (Func_107FD0(&axes[k], (const CMatrix *)&boxB, (const CMatrix *)&boxC, &overlap[k]))
+            return false;
+    }
+    if (!pt)
+        return true;
+    float best = 3.4028235e+38f;
+    int bi = -1;
+    for (int i = 0; i < 15; i++) {
+        if (IsNearZero(axes[i]))
+            continue;
+        float len = axes[i].NormaliseLength();
+        overlap[i] /= len;
+        if (best > overlap[i]) {
+            best = overlap[i];
+            bi = i;
+        }
+    }
+    if (bi == -1)
+        return false;
+    CVec4 d(_mm_sub_ps(boxC.centre.v, boxB.centre.v));
+    CVec4 n = axes[bi];
+    if (d.Dot(n) > 0.0f)
+        n *= -1.0f;
+    CVec4 p;
+    if (bi < 3) {
+        CVec4 negN = -n;
+        p = Func_108080((const COrientedBox *)&boxC, &negN);
+        p.v = _mm_sub_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
+    } else if (bi < 6) {
+        p = Func_108080((const COrientedBox *)&boxB, &n);
+        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
+    } else {
+        int k = bi - 6;
+        int i = s_satAxisOrder[k / 3];
+        int j = s_satAxisOrder[k % 3];
+        float lim[6];
+        CVec4 res;
+        p = *Func_108240((const CBoxLimits *)&boxB, lim, &res, &n);
+        CVec4 negN = -n;
+        CVec4 q = Func_108080((const COrientedBox *)&boxC, &negN);
+        CVec4 m = Vec4Cross(n, boxC.axis[j]);
+        float dd = boxB.axis[i].Dot(m);
+        if (Abs(dd) < 9.9999997e-05f)
+            return false;
+        float t = (m.Dot(q) - p.Dot(m)) / dd;
+        if (t < lim[2 * i])
+            t = lim[2 * i];
+        if (t > lim[2 * i + 1])
+            t = lim[2 * i + 1];
+        p.v = _mm_add_ps(p.v, _mm_mul_ps(boxB.axis[i].v, _mm_set1_ps(t)));
+        p.v = _mm_add_ps(p.v, _mm_mul_ps(n.v, _mm_set1_ps(best)));
+    }
+    *(float *)s1 = best;
+    *pt = p;
+    *dir = n;
+    return true;
+}
+#endif
+
 // Both transforms and the matrix product are called out of line here (the header copies are COMDAT).
 #pragma inline_depth(0)
 // The returned temporary is read through the address the callee returns in EAX.

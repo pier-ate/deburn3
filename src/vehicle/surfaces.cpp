@@ -1247,6 +1247,10 @@ struct CTrafficHitRules
     TRAF_DUMMY_VSLOT(16) TRAF_DUMMY_VSLOT(17) TRAF_DUMMY_VSLOT(18) TRAF_DUMMY_VSLOT(19)
     TRAF_DUMMY_VSLOT(20)
     virtual void CarHitTraffic(void *car, void *traffic);  // slot 21
+    TRAF_DUMMY_VSLOT(22) TRAF_DUMMY_VSLOT(23) TRAF_DUMMY_VSLOT(24)
+    // slot 25 (CGameMode::V25, ret 0x10): a car-vs-car contact of kind 1 (plain bump), 3/5 (light/hard side
+    // swipe), 4/6 (light/hard rear shunt) by `attacker` on `victim`; returns whether the mode took it (0x1121F0).
+    virtual bool CarContact(int kind, void *attacker, void *victim, float strength);
 };
 #undef TRAF_DUMMY_VSLOT
 
@@ -1384,6 +1388,402 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     ((CEntityTable *)world)->Func_114910(slotB, playerSlot, TrafAt<signed char>(car, 0x218), 1, 1, 1);
     TrafAt<char>(slotB->obj, 0x211) = 1;
     Func_113960(world, pair);
+}
+#endif
+
+#if defined(B3_MVP)
+#include "vehicle/collisionhull.h"
+#include "audio/sfxplayer.h"
+// Tuning floats 0x1121F0 reads (.data; the image values, the same in the running original).
+extern float g_carCarRestitution;       // 0x003EBE3C 0.1: e of the two-body impulse
+extern float g_carCarCrashMph;          // 0x003EBE4C 150: closing mph above which the collide table may crash a car
+extern float g_carCarSwipeMphBase;      // 0x003EBE5C 30
+extern float g_carCarRearMphBase;       // 0x003EBE60 20
+extern float g_carCarSwipeMphRange;     // 0x003EBE64 20
+extern float g_carCarRearMphRange;      // 0x003EBE68 50
+extern float g_carCarLightFraction;     // 0x003EBE80 0.3: strengths up to this are the light kinds (3/4)
+extern float g_carCarSwipeMph;          // 0x0041A4C4 35: any side contact faster than this counts
+extern float g_carCarSwipeMphLow;       // 0x0041A4C8 20
+extern float g_carCarSwipeAngle;        // 0x0041A4CC 40: heading difference (degrees) for the low threshold
+extern float g_carCarPushScale;         // 0x0041A4D0 20
+extern float g_carCarSwipeSpeedGap;     // 0x00754B88 function-local static (17.8816 m/s = 40 mph, guard bit 1)
+extern unsigned int g_carCarSwipeGuard; // 0x00754B8C
+
+// Where `p` lies along the car's length, 0 (rear, +0x1E8) to 1 (front, +0x1D8).
+static inline float CarLengthParam(char *car, const CVec4 &p)
+{
+    const CMatrix *m = TrafAt<CMatrix *>(car, 0x204);
+    CVec4 start(_mm_add_ps(m->row[3].v, _mm_mul_ps(m->row[2].v, _mm_set1_ps(TrafAt<float>(car, 0x1E8)))));
+    CVec4 dir(_mm_mul_ps(m->row[2].v, _mm_set1_ps(TrafAt<float>(car, 0x1D8) - TrafAt<float>(car, 0x1E8))));
+    CVec4 d(_mm_sub_ps(p.v, start.v));
+    float t = d.Dot(dir) / dir.Dot(dir);
+    if (t < 0.0f)
+        t = 0.0f;
+    if (t > 1.0f)
+        t = 1.0f;
+    return t;
+}
+
+// Tells the mode of a contact by `x` on `y` and, if it takes it, marks the side each car was hit on.
+static bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, int kind, char *x, char *y, char *carA,
+                           float s, float side, bool light, char hitKind)
+{
+    if (!rules->CarContact(kind, x, y, s))
+        return false;
+    pair->pad2D[0] = hitKind;
+    bool v = (x == carA) ? (0.0f > side) : (side > 0.0f);
+    TrafAt<bool>(y, 0x153C) = v;
+    if (light)
+        TrafAt<bool>(x, 0x153C) = v != true;
+    return true;
+}
+
+// FUNCTION: 0x001121f0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
+// the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
+// are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
+// second car gets the reversed contact). Then the contact is classified for the mode (slot 25): nose on tail is
+// a rear shunt (4 light / 6 hard, the hard one with a sound cue), otherwise a side swipe (3 light / 5 hard)
+// when fast enough for the heading difference; the attacker is the car behind unless the other is 40 mph faster.
+void __stdcall Func_1121F0(CSlotContact *pair)
+{
+    char *carB = (char *)pair->b->obj;
+    char *carA = (char *)pair->a->obj;
+    CTrafficHitRules *rules = *(CTrafficHitRules **)((char *)g_session + 0x1B8);
+    CCollisionPair work;
+    bool hit = SetupPair(&work, false, (CCollisionBody *)carA, (CCollisionBody *)carB);
+    pair->hit = hit;
+    if (!hit)
+        return;
+    TrafAt<char>(carA, 0x211) = 1;
+    TrafAt<char>(carB, 0x211) = 1;
+    if (work.f1E4) {
+        CVec4 dA(_mm_sub_ps(work.matrixA.row[3].v, TrafAt<CMatrix *>(carA, 0x204)->row[3].v));
+        CVec4 dB(_mm_sub_ps(work.matrixB.row[3].v, TrafAt<CMatrix *>(carB, 0x204)->row[3].v));
+        float r = TrafAt<float>(carA, 0x1F0) / (TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0));
+        dA.y = 0.0f;
+        dB.y = 0.0f;
+        CVec4 d(_mm_sub_ps(dA.v, dB.v));
+        if (TrafAt<char>(carB, 0x212)) {
+            TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, d.v);
+        } else {
+            CVec4 dPartB;
+            if (TrafAt<char>(carA, 0x212)) {
+                dPartB = -d;
+            } else {
+                TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, _mm_mul_ps(d.v, _mm_set1_ps(1.0f - r)));
+                dPartB.v = _mm_mul_ps(d.v, _mm_set1_ps(0.0f - r));
+            }
+            TrafAt<CVec4>(carB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, dPartB.v);
+        }
+    }
+    pair->point = work.contactPoint;
+    pair->point.y = TrafAt<CMatrix *>(carA, 0x204)->row[3].y * 2.0f * 0.5f + g_carTrafficLift;
+    pair->normal = work.contactNormal;
+    pair->normal.y = 0.0f;
+    TrafAt<CVec4>(carA, 0x150) = pair->point;
+    TrafAt<CVec4>(carB, 0x150) = pair->point;
+    float tA = CarLengthParam(carA, pair->point);
+    float tB = CarLengthParam(carB, pair->point);
+    CVec4 vA = ((CPlayerCar *)carA)->VelocityAt(&pair->point);
+    CVec4 vB = ((CPlayerCar *)carB)->VelocityAt(&pair->point);
+    CVec4 rel(_mm_sub_ps(vB.v, vA.v));
+    float mph = Abs(rel.Dot(pair->normal) * 2.2369363f);
+    CVec4 imp;
+    float j = Func_10F8D0((CImpactBody *)carA, (CImpactBody *)carB, &pair->point, &pair->point, &rel, &pair->normal,
+                          g_carCarRestitution, &imp);
+    if (j > 0.0f) {
+        TrafAt<CVec4>(carA, 0x110).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x110).v, imp.v);
+        imp = -imp;
+        TrafAt<CVec4>(carB, 0x110).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x110).v, imp.v);
+        float spinB = Abs(TrafAt<float>(carB, 0x1408));
+        float mB = TrafAt<float>(carB, 0x1F0);
+        if (mB > g_carTrafficImpulseCap)
+            mB = g_carTrafficImpulseCap;
+        CVec4 push(_mm_mul_ps(_mm_mul_ps(_mm_mul_ps(pair->normal.v, _mm_set1_ps(mB)), _mm_set1_ps(0.0f - g_carCarPushScale)),
+                              _mm_set1_ps(spinB + 1.0f)));
+        TrafAt<CVec4>(carA, 0xF0).v = _mm_add_ps(TrafAt<CVec4>(carA, 0xF0).v, push.v);
+        ((CCarEntity *)carA)->ApplyImpulseCapped(push, pair->point);
+        float spinA = Abs(TrafAt<float>(carA, 0x1408));
+        float mA = TrafAt<float>(carA, 0x1F0);
+        if (mA > g_carTrafficImpulseCap)
+            mA = g_carTrafficImpulseCap;
+        push.v = _mm_mul_ps(_mm_mul_ps(_mm_mul_ps(pair->normal.v, _mm_set1_ps(mA)), _mm_set1_ps(g_carCarPushScale)),
+                            _mm_set1_ps(spinA + 1.0f));
+        TrafAt<CVec4>(carB, 0xF0).v = _mm_add_ps(TrafAt<CVec4>(carB, 0xF0).v, push.v);
+        ((CCarEntity *)carB)->ApplyImpulseCapped(push, pair->point);
+    }
+    pair->depth = (TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0)) * mph * g_carTrafficDepthScale * 0.5f;
+    if (mph <= g_carCarCrashMph) {
+        rules->CarContact(1, carA, carB, 1.0f);
+    } else {
+        int slot;
+        if (g_collideTable[pair->a->Category()][pair->b->Category()]) {
+            Func_10DCA0(g_64ACE8, (CSlotCar *)carA, *(signed char *)(TrafAt<char *>(carA, 0x13F4) + 0x19BC), (int)pair, 0);
+            slot = *(signed char *)(TrafAt<char *>(carA, 0x13F4) + 0x19BC);
+        } else {
+            slot = *(signed char *)(TrafAt<char *>(carB, 0x13F4) + 0x19BC);
+        }
+        if (g_collideTable[pair->b->Category()][pair->a->Category()]) {
+            CSlotContact rev;
+            rev.hit = pair->hit;
+            rev.normal = -pair->normal;
+            rev.a = pair->b;
+            rev.b = pair->a;
+            rev.point = pair->point;
+            rev.depth = j > 0.0f ? j : 0.0f;
+            Func_10DCA0(g_64ACE8, (CSlotCar *)carB, slot, (int)&rev, 0);
+        }
+    }
+    const CMatrix *mxA = TrafAt<CMatrix *>(carA, 0x204);
+    const CMatrix *mxB = TrafAt<CMatrix *>(carB, 0x204);
+    CVec4 off(_mm_sub_ps(mxB->row[3].v, mxA->row[3].v));
+    float side = mxB->row[0].Dot(off);
+    float spdA = TrafAt<float>(carA, 0xBC);
+    float spdB = TrafAt<float>(carB, 0xBC);
+    const float eps = 1.5258789e-05f;
+    bool aOnB = Abs(1.0f - tA) <= eps && Abs(0.0f - tB) <= eps;
+    bool bOnA = !aOnB && Abs(1.0f - tB) <= eps && Abs(0.0f - tA) <= eps;
+    if (aOnB || bOnA) {
+        // Rear shunt: one car's nose on the other's tail.
+        if (mph <= g_carCarRearMphBase)
+            return;
+        if (aOnB ? spdA <= spdB : spdB <= spdA)
+            return;
+        char *x = aOnB ? carA : carB;
+        char *y = aOnB ? carB : carA;
+        float s = (mph - g_carCarRearMphBase) / g_carCarRearMphRange;
+        bool light = false;
+        if (s > 1.0f)
+            s = 1.0f;
+        if (s <= g_carCarLightFraction) {
+            light = true;
+            if (s > 0.0f)
+                s /= g_carCarLightFraction;
+            if (!rules->CarContact(4, x, y, s))
+                return;
+        } else {
+            bool took = rules->CarContact(6, x, y, s);
+            g_sfx.Func_141700((CCarEntity *)carB, (CCarEntity *)carA);
+            if (!took)
+                return;
+        }
+        pair->pad2D[0] = 2;
+        bool v = aOnB ? (0.0f > side) : (side > 0.0f);
+        TrafAt<bool>(y, 0x153C) = v;
+        if (light)
+            TrafAt<bool>(x, 0x153C) = v != true;
+        return;
+    }
+    // Side swipe.
+    CVec4 fA = mxA->row[2];
+    fA.y = 0.0f;
+    CVec4 fB = mxB->row[2];
+    fB.y = 0.0f;
+    float ang = AngleBetween(&fA, &fB);
+    bool big = mph > g_carCarSwipeMph;
+    if (mph > g_carCarSwipeMphLow && Abs(ang) > g_carCarSwipeAngle)
+        big = true;
+    if (!(mph > (g_carCarSwipeMph - g_carCarSwipeMphLow) / g_carCarSwipeAngle * ang + g_carCarSwipeMphLow) && !big)
+        return;
+    if (!(g_carCarSwipeGuard & 1)) {
+        g_carCarSwipeGuard |= 1;
+        g_carCarSwipeSpeedGap = 17.8816f;
+    }
+    bool light = false;
+    float s = (mph - g_carCarSwipeMphBase) / g_carCarSwipeMphRange;
+    if (s > 1.0f)
+        s = 1.0f;
+    if (s <= g_carCarLightFraction) {
+        light = true;
+        if (s > 0.0f)
+            s /= g_carCarLightFraction;
+    }
+    bool aAttacks;
+    if (tA > tB)
+        aAttacks = !(spdB - spdA > g_carCarSwipeSpeedGap);
+    else
+        aAttacks = spdA - spdB > g_carCarSwipeSpeedGap;
+    if (aAttacks)
+        CarContactTell(rules, pair, light ? 3 : 5, carA, carB, carA, s, side, light, 1);
+    else
+        CarContactTell(rules, pair, light ? 3 : 5, carB, carA, carA, s, side, light, 1);
+}
+
+// g_app.debug (CDebugDisplay at 0x4A52A0) +0x13: set to 1 by ResetDebugDisplay 0x116080 at boot; the box-box
+// test for two type-1 cars. The game reads it absolute (0x4A52B3); g_app is src-defined, so read it through g_app
+// (a blob alias of 0x4A52B3 stays 0 in our link: mvploop66 r1).
+#include "app/appstate.h"
+#include "vehicle/debugdisplay.h"
+#define g_carBoxContacts (((CDebugDisplay *)g_app.debug)->b13)
+extern float g_crashPairRestitution;    // 0x004A1D98 (.data, 0.0): e of the crashed-pair impulse
+extern float g_crashPairNormalBlend;    // 0x0041A4C0 (.data, -0.9): the normal is bent towards the closing velocity by this
+extern float g_crashPairCrashDepth;     // 0x003EBE50 5000: impulse above which a racer hitting a wreck crashes too
+extern float g_crashPairCrashDepthRacer; // 0x003EBE54 2500: the same against a racer's wreck
+extern float g_crashPairTakedownGap;    // 0x003EBE7C 1.5 s since the last takedown/slam of that pair
+
+// The type-6 car object (vtable slot 2: told which racer's wreck hit it).
+struct CCrashPairType6
+{
+    virtual void s0();
+    virtual void s1();
+    virtual void HitByWreck(int racerSlot, int zero);  // slot 2 (thiscall, ret 8)
+};
+
+// FUNCTION: 0x00113960 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// Contact response for a pair with at least one crashed car (and for car pairs that are not two plain racers).
+// Contacts come from the box-box test 0x108EF0 when both are type-1 objects (+0x20C) and g_carBoxContacts is
+// set, else from the hull pair (SetupPair). The cars are pushed apart by mass (a car of collide kind 2 does not
+// move; a towing car moves with its tow), the normal is bent towards the closing velocity, and the two-body
+// impulse (0x10F8D0) is applied as a force. A racer still driving whose impulse exceeds 5000 (2500 against a
+// racer's wreck) is crashed too (0x10DCA0) unless the collide table, a flagged traffic car or the 1.5 s
+// takedown gap forbid it. Type-6 objects are told when a wreck hits them.
+void __stdcall Func_113960(void *world, CSlotContact *pair)
+{
+    char *carA = (char *)pair->a->obj;
+    char *carB = (char *)pair->b->obj;
+    int kA = CollideKind(pair->a, pair->b);
+    int kB = CollideKind(pair->b, pair->a);
+    pair->hit = false;
+    if (kA == 2 && kB == 2)
+        return;
+    if (pair->a->type == 4 && pair->b->type == 4 && TrafAt<char *>(carA, 0x2424) == carB)
+        return;
+    CCollisionPair work;
+    if (g_carBoxContacts && TrafAt<char>(carA, 0x20C) == 1 && TrafAt<char>(carB, 0x20C) == 1) {
+        CVec4 boxA[2], boxB[2], pt, dir;
+        float depth;
+        boxA[0] = TrafAt<CVec4>(carA, 0x1D0);
+        boxA[1] = TrafAt<CVec4>(carA, 0x1E0);
+        boxB[0] = TrafAt<CVec4>(carB, 0x1D0);
+        boxB[1] = TrafAt<CVec4>(carB, 0x1E0);
+        pair->hit = Func_108EF0((const CMatrix *)(carB + 0x70), &pt, &dir, boxA, TrafAt<CMatrix *>(carA, 0x204),
+                                (int)boxB, TrafAt<CMatrix *>(carB, 0x204), &depth);
+        if (pair->hit) {
+            CVec4 half(_mm_mul_ps(_mm_mul_ps(dir.v, _mm_set1_ps(depth)), _mm_set1_ps(0.5f)));
+            work.f1E4 = 1;
+            work.matrixA.row[3].v = _mm_add_ps(TrafAt<CMatrix *>(carA, 0x204)->row[3].v, half.v);
+            work.matrixB.row[3].v = _mm_sub_ps(TrafAt<CMatrix *>(carB, 0x204)->row[3].v, half.v);
+            work.contactPoint = pt;
+            work.contactNormal = -dir;
+        }
+    } else {
+        pair->hit = SetupPair(&work, true, (CCollisionBody *)carA, (CCollisionBody *)carB);
+    }
+    if (!pair->hit)
+        return;
+    char ta = pair->a->type;
+    if ((ta == 2 || ta == 0 || ta == 1) && !TrafAt<char>(pair->a->obj, 0x210))
+        kA = 2;
+    TrafAt<char>(carA, 0x211) = 1;
+    TrafAt<char>(carB, 0x211) = 1;
+    if (work.f1E4) {
+        CVec4 dA(_mm_sub_ps(work.matrixA.row[3].v, TrafAt<CMatrix *>(carA, 0x204)->row[3].v));
+        CVec4 dB(_mm_sub_ps(work.matrixB.row[3].v, TrafAt<CMatrix *>(carB, 0x204)->row[3].v));
+        if (kA == 2) {
+            TrafAt<CVec4>(carB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, _mm_sub_ps(dB.v, dA.v));
+        } else if (kB == 2) {
+            TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, _mm_sub_ps(dA.v, dB.v));
+        } else {
+            pair->Func_114F30(&dA, &dB);
+            char *towA = pair->a->type == 4 ? TrafAt<char *>(carA, 0x2424) : 0;
+            char *towB = (!towA && pair->b->type == 4) ? TrafAt<char *>(carB, 0x2424) : 0;
+            float r;
+            if (towA)
+                r = (TrafAt<float>(towA, 0x1F0) + TrafAt<float>(carA, 0x1F0))
+                  / (TrafAt<float>(carB, 0x1F0) + (TrafAt<float>(towA, 0x1F0) + TrafAt<float>(carA, 0x1F0)));
+            else if (towB)
+                r = TrafAt<float>(carA, 0x1F0)
+                  / (TrafAt<float>(towB, 0x1F0) + TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0));
+            else
+                r = TrafAt<float>(carA, 0x1F0) / (TrafAt<float>(carB, 0x1F0) + TrafAt<float>(carA, 0x1F0));
+            dA.v = _mm_sub_ps(dA.v, dB.v);
+            __m128 moveA = _mm_mul_ps(dA.v, _mm_set1_ps(1.0f - r));
+            __m128 moveB = _mm_mul_ps(dA.v, _mm_set1_ps(0.0f - r));
+            TrafAt<CVec4>(carA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carA, 0x130).v, moveA);
+            if (towA)
+                TrafAt<CVec4>(towA, 0x130).v = _mm_add_ps(TrafAt<CVec4>(towA, 0x130).v, moveA);
+            TrafAt<CVec4>(carB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(carB, 0x130).v, moveB);
+            if (towB)
+                TrafAt<CVec4>(towB, 0x130).v = _mm_add_ps(TrafAt<CVec4>(towB, 0x130).v, moveB);
+        }
+    }
+    CVec4 ptA = work.contactPoint;
+    CVec4 ptB = work.contactPoint;
+    CVec4 n = work.contactNormal;
+    CVec4 vA = ((CPlayerCar *)carA)->VelocityAt(&ptA);
+    CVec4 vB = ((CPlayerCar *)carB)->VelocityAt(&ptB);
+    CVec4 rel(_mm_sub_ps(vB.v, vA.v));
+    if (!IsNearZero(rel)) {
+        CVec4 t = rel;
+        t.Normalise();
+        n.v = _mm_add_ps(n.v, _mm_mul_ps(t.v, _mm_set1_ps(g_crashPairNormalBlend)));
+        n.Normalise();
+    }
+    CVec4 imp;
+    float j = Func_10F8D0((CImpactBody *)carA, (CImpactBody *)carB, &ptA, &ptB, &rel, &n, g_crashPairRestitution, &imp);
+    pair->point = ptA;
+    pair->normal = n;
+    if (j > 0.0f) {
+        if (kA == 2) {
+            imp *= -1.0f;
+            ((CCarEntity *)carB)->ApplyForce(imp, ptB);
+        } else if (kB == 2) {
+            ((CCarEntity *)carA)->ApplyForce(imp, ptA);
+        } else {
+            ((CCarEntity *)carA)->ApplyForce(imp, ptA);
+            imp = -imp;
+            ((CCarEntity *)carB)->ApplyForce(imp, ptB);
+        }
+        pair->depth = j;
+    } else {
+        pair->depth = 0.0f;
+    }
+    CEntitySlot *sa = pair->a;
+    char *objA = (char *)sa->obj;
+    bool aDriving = (sa->type == 2 || sa->type == 0 || sa->type == 1) && !TrafAt<char>(objA, 0x210);
+    if (aDriving) {
+        float thr = g_crashPairCrashDepth;
+        if (sa->type != 2 && CrashKindIsLow((const unsigned char *)pair->b) && TrafAt<char>(pair->b->obj, 0x210)
+            && pair->b->type == 2)
+            thr = g_crashPairCrashDepthRacer;
+        if (pair->depth > thr && sa->CanCollide(pair->b)) {
+            struct { char kind; char one; char pad[6]; void *p8; void *pC; } info;
+            void *infoPtr = 0;
+            info.kind = 0;
+            info.one = 0;
+            info.p8 = 0;
+            info.pC = 0;
+            bool crash = true;
+            if (CrashKindIsLow((const unsigned char *)pair->b)) {
+                char *racerB = TrafAt<char *>(carB, 0x13F4);
+                char *racerA = TrafAt<char *>(carA, 0x13F4);
+                info.pC = racerB;
+                infoPtr = &info;
+                if (sa->type == 2 || pair->b->type != 2) {
+                    float since = 1000.0f;
+                    if (TrafAt<char>(racerB, 0x15D6) && TrafAt<char *>(racerB, 0x15DC) == racerA) {
+                        since = TrafAt<float>(racerA, 0x10DC) - TrafAt<float>(racerB, 0x140C);
+                    } else {
+                        float when = TrafAt<float>(racerA, 0x15A8 + 4 * TrafAt<signed char>(racerB, 0x19BC));
+                        if (when > 0.0f)
+                            since = TrafAt<float>(racerA, 0x10DC) - when;
+                    }
+                    if (since < g_crashPairTakedownGap)
+                        crash = false;
+                }
+            }
+            CEntitySlot *sb = pair->b;
+            if (sb->type == 3 && (TrafAt<unsigned char>(sb->obj, 0x174) & 8))
+                crash = false;
+            if (!(sb->type == 4 && (TrafAt<unsigned char>(objA, 0x1353) & 0x10)) && crash)
+                Func_10DCA0(g_64ACE8, (CSlotCar *)objA, TrafAt<signed char>(sb->obj, 0x218), (int)pair, (int)infoPtr);
+        }
+    }
+    if (pair->a->type == 6 && !TrafAt<char>(pair->a->obj, 0x210) && TrafAt<char>(pair->b->obj, 0x210))
+        ((CCrashPairType6 *)pair->a->obj)->HitByWreck(TrafAt<signed char>(pair->b->obj, 0x218), 0);
+    if (pair->b->type == 6 && !TrafAt<char>(pair->b->obj, 0x210) && TrafAt<char>(pair->a->obj, 0x210))
+        ((CCrashPairType6 *)pair->b->obj)->HitByWreck(TrafAt<signed char>(pair->a->obj, 0x218), 0);
 }
 #endif
 

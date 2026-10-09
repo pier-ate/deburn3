@@ -2773,3 +2773,128 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     g_race.current->mode->V26((CRacer *)RacerOf(p));
 }
 #endif // B3_MVP
+
+#if defined(B3_MVP)
+#include "ai/aituning.h"
+// The HUD message slot of a player's flow object (g_playerFlows, stride 0xC50; vtable slot 3, two stack args).
+struct CSlamFlowView
+{
+    virtual void s0();
+    virtual void s1();
+    virtual void s2();
+    virtual void ShowSlam(int kind, const void *sideByte); // slot 3: 1/2 = slammed / got slammed (network flag),
+                                                         // 4/3 = the same with the hit-side byte (car+0x153C)
+};
+extern float g_slamBoostSeconds;        // 0x003F73EC (.data, 360): added to the slam counters' totals
+extern int   g_slamPoints[4];           // 0x003F7448 (.data, 20 x4): combo points by meeting kind (Func_197F90)
+extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same for a "weak" victim
+// g_tradePointsBonus 0x3F7444 (added when the attacker's flag +0x11EE is set) and the AI headlight-flash
+// patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
+
+// FUNCTION: 0x001989a0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// A slam by `other` (the attacker, slot 25 kinds 5/6 via Func_197BE0) on `mine` (the victim): each human player
+// gets the HUD message and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
+// combo gets kind 5 with points by how the cars met (more if the victim was weak: just hit, slow or flagged),
+// its slam counters and boost (the bar's unit over its segment count, scaled by +0x11E4/+0x11E8 and the mode,
+// capped at +0x11D0) grow; the victim's boost shrinks by the same unit. Each records the other and the time
+// (+0x16BC/+0x16C0, read by the takedown detectors). An AI victim of a human gets angrier (+0x23E0) and may
+// start a headlight flash (+0x1BBC..+0x1BC8, the pattern from g_flashPatterns).
+void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
+{
+    float s = *(float *)&arg;
+    char *rO = RawAt<char *>(other, 0x13F4);
+    char *rM = RawAt<char *>(mine, 0x13F4);
+    char *pM = rM + 0x10D0;
+    CVec4 pos = RawAt<CVec4>(rO, 0x40);
+    if (RawAt<int>(rO, 0x1920) == 0) {
+        CSlamFlowView *flow = (CSlamFlowView *)((char *)g_playerFlows + RawAt<int>(rO, 0x27D0) * 0xC50);
+        if (flag) {
+            flow->ShowSlam(1, 0);
+            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        } else {
+            flow->ShowSlam(4, (char *)other + 0x153C);
+            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        }
+    }
+    if (RawAt<int>(rM, 0x1920) == 0) {
+        CSlamFlowView *flow = (CSlamFlowView *)((char *)g_playerFlows + RawAt<int>(rM, 0x27D0) * 0xC50);
+        if (flag) {
+            flow->ShowSlam(2, 0);
+            g_sfx.Func_140480(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        } else {
+            flow->ShowSlam(3, (char *)other + 0x153C);
+            g_sfx.Func_140610(pos, (CCarEntity *)mine, (CCarEntity *)other);
+        }
+    }
+    float pts = g_slamBoostSeconds;
+    bool weak = false;
+    if (RawAt<char>(rM, 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
+        || 70.0f > RawAt<float>(mine, 0xBC) * 2.2369363f)
+        weak = true;
+    int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, arg);
+    char *combo = rO + 0x11F4;
+    RawAt<bool>(combo, 4) = weak;
+    RawAt<int>(combo, 0) = kind;
+    char bonus = RawAt<char>(RawAt<char *>(combo, 0x148), 0x11EE);
+    RawAt<char>(combo, 5) = bonus;
+    int points = weak ? g_slamPointsWeak[kind] : g_slamPoints[kind];
+    if (bonus)
+        points += g_tradePointsBonus;
+    ScoreComboStep((CScoreCombo *)combo, 5, (CRacer *)rM, points, -1);
+    RawAt<int>(rO, 0x1174) += 1;
+    RawAt<float>(rO, 0x1588) += pts;
+    RawAt<float>(rO, 0x158C) = RawAt<float>(rO, 0x10DC);
+    RawAt<bool>(rO, 0x159C) = flag;
+    float fill = g_boostBarSizes[0] / (float)(RawAt<int>(rO, 0x11CC) + 1);
+    if (!g_race.IsShowingReplay()) {
+        fill = (RawAt<float>(rO, 0x11E8) + RawAt<float>(rO, 0x11E4)) * fill;
+        if (g_session) {
+            CGameMode *mode = RawAt<CGameMode *>(g_session, 0x1B8);
+            if (mode)
+                fill = mode->GetBoostEarnScale() * fill;
+        }
+        RawAt<float>(rO, 0x11D8) += fill;
+        RawAt<float>(rO, 0x11D4) += fill;
+        if (RawAt<float>(rO, 0x11D4) > RawAt<float>(rO, 0x11D0))
+            RawAt<float>(rO, 0x11D4) = RawAt<float>(rO, 0x11D0);
+    }
+    RawAt<int>(rO, 0x15A0) = kind;
+    RawAt<float>(rO, 0x16C0) = RawAt<float>(rO, 0x10DC);
+    RawAt<char *>(rO, 0x16BC) = rM;
+    RawAt<int>(pM, 0x4C0) += 1;
+    RawAt<float>(pM, 0x4C4) += pts;
+    RawAt<float>(pM, 0x4C8) = RawAt<float>(pM, 0xC);
+    RawAt<bool>(pM, 0x4CC) = flag;
+    if (!RawAt<char>(pM, 0x11C) && !RawAt<char>(pM, 0x11D)) {
+        float v = RawAt<float>(pM, 0x104) - g_boostBarSizes[0] / (float)(RawAt<int>(pM, 0xFC) + 1) * RawAt<float>(pM, 0x114);
+        RawAt<float>(pM, 0x104) = v;
+        if (0.0f >= v) {
+            RawAt<float>(pM, 0x104) = 0.0f;
+            if (RawAt<char>(pM, 0x11E) && !RawAt<char>(pM, 0x121))
+                RawAt<char>(pM, 0x11F) = 1;
+        }
+    }
+    RawAt<int>(pM, 0x4D0) = kind;
+    RawAt<char *>(pM, 0x5EC) = rO;
+    RawAt<float>(pM, 0x5F0) = RawAt<float>(pM, 0xC);
+    if (RawAt<int>(rM, 0x1920) == 1 && RawAt<int>(rO, 0x1920) == 0) {
+        float rage = RawAt<float>(rM, 0x23F0) * s + RawAt<float>(rM, 0x23E0);
+        RawAt<float>(rM, 0x23E0) = rage;
+        if (rage > RawAt<float>(rM, 0x23F4))
+            RawAt<float>(rM, 0x23E0) = RawAt<float>(rM, 0x23F4);
+        if (!RawAt<char>(rM, 0x1BC8) && !(RawAt<float>(rM, 0x1BBC) > 0.0f)) {
+            if (!(0.1f > g_aiRandom.Float())) {
+                unsigned line = g_flashPatterns[g_nextFlashPattern];   // the victim flashes its headlights
+                g_nextFlashPattern = (g_nextFlashPattern + 1) & 0xF;
+                float r = g_aiRandom.Float();
+                RawAt<float>(rM, 0x1BC0) = 0.05f;
+                RawAt<int>(rM, 0x1BC4) = line;
+                RawAt<char>(rM, 0x1BC8) = 1;
+                RawAt<float>(rM, 0x1BBC) = r * 2.5f + 0.5f;
+            }
+        }
+    }
+    if (RawAt<int>(rO, 0x1920) == 0)
+        RawAt<char>(rO, 0x1B94) = 1;
+}
+#endif
