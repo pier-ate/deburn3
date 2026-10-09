@@ -555,6 +555,33 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   the road.
 - gm+0x660 (SetupModelBlur's vertex constant 0x6C) is the eye position, not a colour.
 
+## Round 31 (mvp_loop31, 2026-10-09): the water band is the mask pass over depth-less scenery (open)
+
+- **The depth state is not the cause.** At the water mask break (SetBlurPassStates `0x39D60`) these equal the
+  original's:
+  - render states 57..84 and 143..148 (ZFUNC LESSEQUAL, ZWRITE 1, ZENABLE 1, no stencil, CULL 0x900);
+  - the bound target gm+0x890 and the depth device+0x68;
+  - the viewport 0..640x0..480, z 0..1;
+  - the projection (gm+0x540 == device+0xCA0, near 0.5, far ~10000).
+- **What the mask pass is.** Its vertex shader (microcode `0x3EA338`, decoded by hand) writes `oPos.z = c100.x`.
+  SetBlurPassStates puts 2^24 there, the far end of the D24 range. So with LESSEQUAL and ZWRITE 0 the mask only
+  colours pixels whose depth is still at the clear value: water shows through holes in the depth buffer. The surface
+  pass (SetTrailPassStates, VS `0x3EA4D0`) writes the real z (dp4 c0x72, then the c-38/c-37 viewport transform).
+- **Pass test.** r5 used a TEMP purple clear every frame and switched the mask draws off in alternate windows.
+  - Mask off: the near guard rail and the ground are intact, with no band and no purple.
+  - Mask on: a white band over the rail (gallery: mvploop31).
+  - The band also survives with the reflected groups off and with the surface pass off (r2b).
+  So the scenery under the band, drawn earlier in `0x1AD7A0`, left no depth at those pixels.
+- Next, ours vs the original:
+  - the D3D ZWRITE (+0x100) at the first DrawLightChainA of a frame (suspect: RW's deferred render-state mirror
+    out of sync with D3D, which drops a later `RwXbSetRenderState(0x40, 1)`);
+  - the SetType `0x393C0` flags (bit 10 = no z write) seen per frame before the mask;
+  - whether the original draws these objects after the water.
+- Rules:
+  - A water band over near scenery means that scenery left no depth.
+  - A pass test needs a per-frame purple clear.
+  - Log the mode windows with `--macro-then-break` plus `--dump`, not with `--sample`.
+
 ## Round 30 (mvp_loop30, 2026-10-09): the player car is red again
 
 - **The chrome car body was a decomp bug in DrawPart `0x31AB0`, not race-only GPU state.** In the arm for parts

@@ -5187,3 +5187,5 @@ address,name,kind,convention,confidence,source,notes
 0x004D61E4,g_trafficLodFar,data,,guess,mvp_loop32,LOD radius factor x camera +0x90 (0x1A4710)
 0x004D61E8,g_trafficLodNear,data,,guess,mvp_loop32,LOD radius factor x camera +0x90 (0x1A4710)
 0x0060E944,g_trafficDrawDist2,data,,guess,mvp_loop32,squared traffic draw distance (0x1A4710)
+0x003EA338,g_vs3EA338,data,,medium,mvp_loop31,water mask vertex shader microcode (oPos.z = c100.x; created into gm+0x460)
+0x003EA4D0,g_vs3EA4D0,data,,medium,mvp_loop31,water surface (trail) vertex shader microcode (real z; created into gm+0x468)
