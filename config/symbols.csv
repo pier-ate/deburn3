@@ -5207,4 +5207,7 @@ address,name,kind,convention,confidence,source,notes
 0x0003AAD0,CLightVolume::DrawInstancesLit,func,count=AL mats=ECX lv/all on stack ret 8,likely,mvp_loop38,"0x3A840 for spinning (lv+0xC0) or type-9 volumes: spin matrix premultiply, box frustum test 0x1B23F0, VS 0x70 = transpose(W*gm+0x580); type 9 sets VS raw 0x64..0x66 from the environment light"
 0x001ACE00,DrawCrashProps,func,table=EDI 3 stack args ret 0xC,likely,mvp_loop38,"crash props of the table 0x737674 per linked section (types g_streamIndex+0x3C); state-2 entries skipped; gm+0x5B"
 0x001ADD60,RenderStreamDecals,func,stream on stack ret 4,likely,mvp_loop38,"second stream pass: light chains [t+0x73,t+0x71) blocks 16..0, then the instanced scenery (g_streamIndex+0x38 types x stream+0x10C blocks, gm+0x59), then 0x1ACE00 (gm+0x5B)"
+0x000F6B40,BuildFeTextRects,func,spr=eax tail=stack,likely,mvp_loop35,upright text layout for FeTextDrawB: one rect per visible glyph into g_2dCorners/g_2dUVs (min/max pairs); returns the glyph count
+0x0054F47C,g_bf47C,data,,low,mvp_loop35,boost bar: width (bar fraction) of the notch at the bar end (BoostFlameFrame 0x488A0); dynamic init
+0x0054F4A0,g_bf4A0,data,,low,mvp_loop35,boost bar fill rate per second (CBoostBarWidget::Animate 0x4C390); dynamic init
 0x00737674,g_crashPropTable,data,,likely,mvp_loop38,"+4 matrices (0x40 each), +0xC loose count, +0x12 type count, +0x14/+0x18 per-section count/entry tables, +0x1C loose entries {ushort mat; byte type; byte state}"

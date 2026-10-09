@@ -299,11 +299,24 @@ extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
+#ifdef B3_MVP
+// MVP (mvploop35): the HUD palette is not a set of separate globals. 0x54FA00..0x54FA5F lies inside g_hud
+// (0x54F900, sizeof 0x17C): CHud::Construct 0x526C0 fills this+0xF0..+0x160 and the widgets read the same
+// bytes by absolute address. Separate definitions (hud_009 datadefs) stayed zero, so every HUD sprite got
+// alpha 0 and nothing of the race HUD was drawn. MERGE ITEM: make these CHud members (pad150 -> palette).
+#define g_hudBarColour  (*(CVec4 *)((char *)&g_hud + 0x100))
+#define g_hudTextColour (*(CVec4 *)((char *)&g_hud + 0x110))
+#define g_hudColourHi   (*(CVec4 *)((char *)&g_hud + 0x120))
+#define g_hudWhite      (*(CVec4 *)((char *)&g_hud + 0x130))
+#define g_hudColourMid  (*(CVec4 *)((char *)&g_hud + 0x140))
+#define g_hudColourLo   (*(CVec4 *)((char *)&g_hud + 0x150))
+#else
 extern CVec4 g_hudBarColour;            // 0x0054FA00
 extern CVec4 g_hudTextColour;           // 0x0054FA10 (font text: awards, ...)
 extern CVec4 g_hudColourHi;            // 0x0054FA20
 extern CVec4 g_hudWhite;                // 0x0054FA30
 extern CVec4 g_hudColourMid;            // 0x0054FA40 (hud_016 timer blink)
 extern CVec4 g_hudColourLo;            // 0x0054FA50
+#endif
 
 #endif

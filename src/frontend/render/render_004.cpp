@@ -270,5 +270,141 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
         Set2DMode(0);
     }
 }
+
+// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING MVP draft from the disassembly (mvploop35))
+// spr=EAX, tail on the stack. The upright text's layout: one axis-aligned rectangle per visible glyph,
+// g_2dCorners[2i] / [2i+1] = min / max corner and g_2dUVs the same for the uvs. Returns the glyph count.
+int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
+{
+    CFont *font = g_font;
+    const unsigned short *text = tail->text;
+    const CFontGlyph *g = FeFindGlyph(font, *text);
+    float h = spr->size.y * font->texSize.y;
+    float x = spr->pos.x;
+    float w = tail->invWidth * spr->size.x * font->texSize.x;
+    float y = spr->pos.y;
+    CVec2 *pts = g_2dCorners;
+    CVec2 *uvs = g_2dUVs;
+    if (!(tail->flags & 0x40))
+        x -= g->offset.x * w;
+    float kern = 0.0f;
+    if (tail->flags & 0x20)
+        kern = FeFindGlyph(font, ' ')->advance * w * -0.2f;
+    int count = 0;
+    for (;;) {
+        if (g->uv.x >= 0.0f) {
+            float x0 = g->offset.x * w + x;
+            float y0 = g->offset.y * h + y;
+            pts[0] = CVec2(x0, y0);
+            uvs[0] = CVec2(g->uv.x, g->uv.y);
+            pts[1] = CVec2(g->uvSize.x * w + x0, g->uvSize.y * h + y0);
+            uvs[1] = CVec2(g->uv.x + g->uvSize.x, g->uvSize.y + g->uv.y);
+            pts += 2;
+            uvs += 2;
+            count++;
+        }
+        text++;
+        if (!*text)
+            return count;
+        x = g->advance * w + x + kern;
+        g = FeFindGlyph(font, *text);
+    }
+}
+
+// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING MVP draft from the disassembly (mvploop35))
+// Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
+// passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
+// glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
+// draws each glyph as a 4-point coloured strip (0x1C7960), last glyph first.
+void FeTextDrawB(CFeSprite *spr, void *ctx)
+{
+    SFeTextTail *tail = (SFeTextTail *)ctx;
+    CVec2 zero(0.0f, 0.0f);
+    float alpha2 = spr->colour.w * spr->colour.w;
+    CVec2 scale(spr->size.x * tail->invX, spr->size.y * tail->invY);
+    int count = BuildFeTextRects(spr, tail);
+    Set2DTexture((C2DTexture *)g_font->texture);
+    if (tail->flags & 2) {
+        // CVec4 (16-byte aligned), not C2DColour: Draw2DRects packs the colour with movaps (#GP in r7)
+        CVec4 shadow;
+        shadow.x = 0.0f; shadow.y = 0.0f; shadow.z = 0.0f; shadow.w = alpha2 * 0.75f;
+        CVec2 off(scale.x * 2.5f, scale.y * 2.5f);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &off, count, g_2dUVs);
+    }
+    if (tail->flags & 1) {
+        CVec4 outline;
+        outline.x = 0.0f; outline.y = 0.0f; outline.z = 0.0f; outline.w = alpha2;
+        float ox = scale.x * 1.2f, oy = scale.y * 1.2f;
+        CVec2 off(ox, oy);
+        for (int i = 2; i != 0; i--) {
+            Draw2DRects(g_2dCorners, (const C2DColour *)&outline, &off, count, g_2dUVs);
+            CVec2 off2(-off.x, -oy);
+            Draw2DRects(g_2dCorners, (const C2DColour *)&outline, &off2, count, g_2dUVs);
+            off.x = -off.x;
+        }
+    }
+    if (tail->flags & 8) {
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, count, g_2dUVs);
+    } else {
+        CVec4 k = spr->colour;
+        k.x *= 1.0f / 255.0f; k.y *= 1.0f / 255.0f; k.z *= 1.0f / 255.0f; k.w *= 1.0f / 255.0f;
+        CVec4 c0, c1;
+        c0.x = (float)tail->colour[0] * k.x;
+        c0.y = (float)tail->colour[1] * k.y;
+        c0.z = (float)tail->colour[2] * k.z;
+        c0.w = k.w * 255.0f;
+        c1.x = (float)tail->colour2[0] * k.x;
+        c1.y = (float)tail->colour2[1] * k.y;
+        c1.z = (float)tail->colour2[2] * k.z;
+        c1.w = k.w * 255.0f;
+        CVec2 pts[4], uv[4];
+        CVec4 cols[4];
+        if (tail->flags & 4) {
+            float first = g_2dCorners[0].x;
+            float span = g_2dCorners[2 * count - 1].x - first;
+            float x0 = first - span * 0.005f;
+            float inv = 0.990099f / span;
+            for (int i = count - 1; i >= 0; i--) {
+                const CVec2 *r = &g_2dCorners[2 * i], *t = &g_2dUVs[2 * i];
+                pts[0] = CVec2(r[0].x, r[0].y); uv[0] = CVec2(t[0].x, t[0].y);
+                pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
+                pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
+                pts[3] = CVec2(r[1].x, r[1].y); uv[3] = CVec2(t[1].x, t[1].y);
+                FeLerp(&cols[0], c0, c1, (r[0].x - x0) * inv);
+                cols[1] = cols[0];
+                FeLerp(&cols[2], c0, c1, (r[1].x - x0) * inv);
+                cols[3] = cols[2];
+                Draw2DColouredVerts(pts, &zero, 4, uv, cols);
+            }
+        } else {
+            float y0 = spr->pos.y - spr->size.y * 0.005f;
+            float inv = 0.990099f / spr->size.y;
+            for (int i = count - 1; i >= 0; i--) {
+                const CVec2 *r = &g_2dCorners[2 * i], *t = &g_2dUVs[2 * i];
+                pts[0] = CVec2(r[1].x, r[1].y); uv[0] = CVec2(t[1].x, t[1].y);
+                pts[1] = CVec2(r[0].x, r[1].y); uv[1] = CVec2(t[0].x, t[1].y);
+                pts[2] = CVec2(r[1].x, r[0].y); uv[2] = CVec2(t[1].x, t[0].y);
+                pts[3] = CVec2(r[0].x, r[0].y); uv[3] = CVec2(t[0].x, t[0].y);
+                FeLerp(&cols[0], c0, c1, (r[1].y - y0) * inv);
+                cols[1] = cols[0];
+                FeLerp(&cols[2], c0, c1, (r[0].y - y0) * inv);
+                cols[3] = cols[2];
+                Draw2DColouredVerts(pts, &zero, 4, uv, cols);
+            }
+        }
+    }
+    if (tail->zero) {
+        CVec4 glow = spr->colour;
+        glow.w = (float)tail->zero * (0.2f / 255.0f) * spr->colour.w;
+        float ox = spr->size.x * scale.x * 0.06f * tail->invWidth;
+        float oy = spr->size.y * scale.y * 0.06f;
+        Set2DMode(1);
+        for (int i = 0; i < 8; i++) {
+            CVec2 off(g_feGlowOffsets[i].x * ox, g_feGlowOffsets[i].y * oy);
+            Draw2DRects(g_2dCorners, (const C2DColour *)&glow, &off, count, g_2dUVs);
+        }
+        Set2DMode(0);
+    }
+}
 #endif // B3_MVP
 

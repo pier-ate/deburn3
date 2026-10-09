@@ -738,3 +738,129 @@ CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size)
 {
     *this = MakeUVRect(texSize, size, topLeft);
 }
+
+#ifdef B3_MVP   // MVP drafts (mvploop35): the boost bar's per-frame state and its segment track
+extern float g_bf47C;                   // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
+extern float g_bf4A0;                   // 0x0054F4A0 fill rate of the bar (per second)
+
+// FUNCTION: 0x0004c390 CBoostBarWidget::Animate (NONMATCHING reduced MVP draft from the disassembly (mvploop35):
+// keeps the bar length (segments = boost count + 1, in quarters), the fill, the shade/glow levels and the flame
+// sprite's slide; omits the flame particle bursts and spawns (0x4C390 level-change block, the +0x540 spawn loop),
+// the level-change mode +0x53A and its shake/sound, and the CRandom steps)
+void CBoostBarWidget::Animate(float dt)
+{
+    const char *ref = (const char *)m_ref;
+    float *s = m_flames.m_500;
+    float maxBoost = *(const float *)(ref + 0x100);
+    s[0] += dt;
+    unsigned level = *(const int *)(ref + 0xFC) + 1;
+    unsigned char lb = (unsigned char)level;
+    unsigned char *seen = (unsigned char *)&m_56B;
+    if (!*seen)
+        *seen = lb;
+    if (m_slideTime >= 0.0f) {
+        float y = m_slidePos.y;
+        float t = dt + m_slideTime;
+        m_slideTime = t;
+        if (t < 1.0f)
+            y = (y + 150.0f) - t * 150.0f;
+        m_partnerRoot->pos.x = m_slidePos.x;
+        m_partnerRoot->pos.y = y;
+    }
+    s[1] = (float)(int)level * 0.25f;
+    if (level != *seen)
+        *seen = lb;
+    unsigned char *flags = (unsigned char *)m_flames.m_518;    // byte[4]: frame, shade, mode, half-size
+    flags[0] = g_race.IsShowingReplay() ? 0 : lb;
+    bool rising = false;
+    if (*(const float *)(ref + 0x110) <= *(const float *)(ref + 0x104) || *(const char *)(ref + 0x11E)) {
+        float target = *(const float *)(ref + 0x104) * (1.0f / maxBoost) * s[1];
+        if (target <= s[2]) {
+            s[2] = target;
+        } else if (flags[2] != 2 || 1.2f < s[5]) {
+            rising = 0.025f < target - s[2];
+            float v = g_bf4A0 * dt + s[2];
+            s[2] = v;
+            if (target < v)
+                s[2] = target;
+        }
+    } else {
+        s[2] = 0.0f;
+    }
+    bool shadeUp;
+    if (*(const char *)(ref + 0x11E) || rising) {
+        s[4] = dt * 5.0f + s[4];
+        if (1.0f < s[4])
+            s[4] = 1.0f;
+        shadeUp = rising || !(*(const float *)(ref + 0x108) <= m_flames.m_51c);
+    } else {
+        m_flame->pos = m_flamePos;
+        s[4] = s[4] - dt * 2.0f;
+        if (s[4] < 0.0f)
+            s[4] = 0.0f;
+        shadeUp = !(*(const float *)(ref + 0x108) <= m_flames.m_51c);
+    }
+    if (shadeUp) {
+        s[3] = dt * 3.0f + s[3];
+        if (1.0f < s[3])
+            s[3] = 1.0f;
+    } else {
+        s[3] = s[3] - dt * 0.75f;
+        if (s[3] < 0.0f)
+            s[3] = 0.0f;
+    }
+    m_flames.m_51c = *(const float *)(ref + 0x108);
+    m_flame->pos.x = m_flamePos.x;
+    m_flame->pos.y = m_flamePos.y;
+}
+
+// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING MVP draft from the disassembly (mvploop35))
+// The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
+// width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
+// notch is drawn again from the next row, plus a copy scaled by 5 - 4 * glow about its 60% point.
+void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
+{
+    float w = spr->size.x * x;
+    CVec2 corners[4], uvs[4];
+    int n = 1;
+    if ((int)frame > 1) {
+        corners[2].x = w - spr->size.x * g_bf47C;
+        corners[2].y = 0.0f;
+        corners[3].x = w;
+        corners[3].y = spr->size.y;
+        float v = (float)(int)frame * 0.25f - 0.244140625f;
+        uvs[2].x = 0.0f;
+        uvs[2].y = v;
+        uvs[3].x = 1.0f;
+        uvs[3].y = v + 0.11328125f;
+        n = 2;
+        w = corners[2].x;
+        x = x - g_bf47C;
+    }
+    corners[0].x = 0.0f;
+    corners[0].y = 0.0f;
+    corners[1].x = w;
+    corners[1].y = spr->size.y;
+    uvs[0].x = 0.0f;
+    uvs[0].y = 0.130859375f;
+    uvs[1].x = x * 6.0f;
+    uvs[1].y = 0.244140625f;
+    CVec4 col = spr->colour;            // CVec4 (16-byte aligned): Draw2DRects packs it with movaps
+    Draw2DRects(corners, (const C2DColour *)&col, (const CVec2 *)spr, n, uvs);
+    if (glow > 0.0f && n == 2) {
+        float k = 5.0f - glow * 4.0f;
+        float cx = (corners[3].x - corners[2].x) * 0.6f + corners[2].x;
+        float cy = (corners[3].y - corners[2].y) * 0.6f + corners[2].y;
+        corners[0].x = (corners[2].x - cx) * k + cx;
+        corners[0].y = (corners[2].y - cy) * k + cy;
+        corners[1].x = (corners[3].x - cx) * k + cx;
+        corners[1].y = (corners[3].y - cy) * k + cy;
+        uvs[2].y += 0.125f;
+        uvs[3].y += 0.125f;
+        uvs[0] = uvs[2];
+        uvs[1] = uvs[3];
+        col.w *= glow;
+        Draw2DRects(corners, (const C2DColour *)&col, (const CVec2 *)spr, 2, uvs);
+    }
+}
+#endif // B3_MVP
