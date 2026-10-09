@@ -1537,6 +1537,40 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Rule.** Put alignment on the type, not on a /GL global's definition.
 - No drift (2421). Full report: build/reports/mvp_loop57.txt.
 
+## Round 58 (mvp_loop58, 2026-10-10): the respawn placement was a trap
+
+- **The chain** (original o1 and our r2/r3 break logs):
+  - 0x10D1C0 counts the crash record down and calls 0x114D10. That calls each of the racer's cars' vslot 3:
+    for the player's car (vtable 0x3B1160) CVehicle::Func_119C00, then 0x11FE90 and the part-state copy
+    0x118E60.
+  - 0x11FE90 calls the racer's vslot 4, which places the car:
+    - the human player (racer vtable 0x3B11A0): C_vt_003B11A0::Slot4 0x18C820 -> Func_18C940 -> 0x18E3E0;
+    - AI racers: 0x1709B0 -> 0x1709F0 -> 0x18E3E0.
+
+    Func_18C940 starts from the racer's road key (+0x18C4 segment, +0x18C8 node, which KeyAcquire updates every
+    frame in 0x18D790), and FindFreeRoadNode 0x18E2F0 finds a free node. 0x18E3E0 then builds the car matrix at the
+    road point, facing along the road and upright.
+  - 0x11F890 does not choose a position. It drops the car on the ground under it: a ray from +4 m to -5 m, then
+    LookAt(ground normal, forward), plus the respawn speed. In o1 the car moves ~10 m between 0x11FE90's entry and
+    0x11F890.
+- **Cause.** Func_18C940 was `#if 0` in vehiclemodel.cpp, because a real body costs 0x18E2A0 its harness match.
+  So it was a trap at every player respawn (r2: `TRAP id=68`, caller orig 0x18C862).
+  - The car stayed where the wreck lay. Off the road, the ray missed, and the upside-down test 0x11C24E crashed the
+    car again in the same frame: round 56's respawn loop.
+  - In r2 the car fell from y 150 to 33, then to -445 and -674.
+- **Fix.** The guard is now `#if defined(B3_MVP)`, so the harness is unchanged.
+  - r3 (RT, 300 s) and r4 (steering, 260 s): no fault. Every player respawn goes through 0x18E3E0, with no loop,
+    and the car races into lap 2.
+  - Gallery: 2026-10-10_0531_mvploop58_* shows the car 2 s after a respawn, on the road, upright, facing along the
+    bend.
+  - Not yet confirmed: an off-road wreck itself was not provoked in this round.
+- **Rule.** When a respawned car is in the wrong place, look at the racer's vslot 4, not at 0x11F890. A function
+  kept `#if 0` for a harness reason is a trap in every MVP link: enable it with `#if defined(B3_MVP)`.
+- **Tooling.** For xemurun `--break` use map symbols, or the VA (0x11000 + the map's section offset). The map's
+  Rva+Base column (0x4xxxxx) is not the image VA.
+- **Open.** Car-vs-traffic crashes: 0x112E70, plus 0x1084E0 and 0x113960, about 7.5 KB, all traps.
+- No drift (2421). Report: build/reports/mvploop58.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

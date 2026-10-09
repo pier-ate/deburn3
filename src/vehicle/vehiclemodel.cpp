@@ -722,7 +722,11 @@ public:
 typedef char CheckSize_CModelSlot1[offsetof(CModelSlot1, m_27d0) == 0x27D0 && offsetof(CModelSlot1, m_1920) == 0x1920 && offsetof(CModelSlot1, m_slot) == 0x19BC ? 1 : -1];
 extern void Func_17AF50(char *fx);                          // 0x17AF50 (fx=EDI; fx_001.cpp)
 extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 0x18C940 (ret 8)
-#if 0   // disabled: a real Func_18C940 calling FindFreeRoadNode re-homes IsRacerIdFree's EBX id on the stack (0x18E2A0 stops matching); the harness keeps the stand-in
+// Disabled in harness builds: a real Func_18C940 calling FindFreeRoadNode re-homes IsRacerIdFree's EBX id on the stack
+// (0x18E2A0 stops matching); the harness keeps the stand-in. MVP links need it: it is the player's respawn placement
+// (0x114D10 -> 0x119C00 -> 0x11FE90 -> racer slot 4 0x18C820 -> here -> 0x18E3E0); as a trap the car stayed where it
+// crashed, and a wreck off the road was respawned in the terrain and re-crashed by 0x11C24E at once (mvploop58).
+#if defined(B3_MVP)
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos
 {
@@ -732,7 +736,7 @@ struct CRoadPos
 };
 extern void __stdcall Func_18E3E0(C_vt_003B11A0 *self);     // 0x18E3E0 (ret 4; not decompiled)
 
-// FUNCTION: 0x0018c940 (NONMATCHING disabled with #if 0 because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled: game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
+// FUNCTION: 0x0018c940 (NONMATCHING MVP links only (B3_MVP) because enabling it breaks 0x18E2A0 (FindFreeRoadNode gets a second, pad-aligned caller); 10 diff lines when enabled: game sets ECX=node before EDX=seg for the 0x18E2F0 calls (ours EDX first), writes the loop start to its own [esp+0x14] local (ours reuses the pointToPoint arg slot [esp+0x24]) and evaluates `found` (a real zeroed byte local [esp+0x13], modelled volatile) only on the call-false path with no store; tried: p local vs self casts (self casts needed), volatile found with if/or/done forms, no found)
 // Walks the racer's road position to the end of the chain of linked segments in the travel direction, then
 // searches (wrapping on a looped track) from there for the first free node and handles its node flags.
 void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint)
