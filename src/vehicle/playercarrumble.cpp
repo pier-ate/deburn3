@@ -2223,8 +2223,11 @@ void CVehicle::Func_1239C0()
         *(CVec4 *)(c + 0x860 + w * 0xC0) = *(CVec4 *)(c + 0x830 + w * 0xC0);
     }
     CVec4 up0 = m_matrix->row[1];
-    CVec4 top[4], bot[4];
-    float topY[4], botY[4];
+    // A car has up to six wheels (+0x820 + w*0xC0 ends at +0xCA0; trucks have 6). The game's frame holds top[6] at
+    // ebp-0x140, bot[6] at ebp-0xE0, topY[8] at ebp-0x78, botY[8] at ebp-0x58. With [4] here a crashed six-wheel
+    // truck wrote top[4]/top[5] over the saved EBP and the return address (round 71: ret into a float at race+150).
+    CVec4 top[6], bot[6];
+    float topY[8], botY[8];
     char *ps = CarAt<char *>(this, 0xCC4);
     for (int w = 0; w < n; w++) {
         const CMatrix *wm = CarAt<CMatrix *>(this, 0xCC8 + w * 4);
@@ -2310,7 +2313,7 @@ void CVehicle::Func_123FD0(float dt)
     int pen = 0, hits = 0;
     CVec4 sumN;
     sumN.x = sumN.y = sumN.z = sumN.w = 0.0f;
-    CVec4 imp[4];
+    CVec4 imp[6];                       // one per wheel, up to six (see Func_1239C0)
     char *ps = CarAt<char *>(this, 0xCC4);
     bool crashed = CarAt<char>(this, 0x210) != 0;
     int n = m_numWheels;
@@ -3577,7 +3580,7 @@ void CPlayerCar::Func_11BE50(int arg)
         if (mode && (mode == (void *)g_modeA || mode == (void *)g_modeB))
             half = true;
     }
-    CVec4 saveA[4], saveB[4];
+    CVec4 saveA[6], saveB[6];           // per wheel, up to six: the game's are 0x60 apart at esp+0x20/+0x80
     int steps = 1;
     if (half) {
         dt *= 0.5f;
