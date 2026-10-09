@@ -2104,6 +2104,260 @@ static void MvpDetectAndScoreTailgating(char *p)
     }
 }
 
+// ---- mvploop56: the takedown and crash-escape detectors (0x193A04 / 0x193A10) ------------------------------
+extern float g_timeStep;                // 0x004AE1FC frame time
+extern float g_score3F73D4;             // 0x003F73D4 (8.0) crash near miss: corner distance (m)
+extern float g_score3F73D8;             // 0x003F73D8 (1.0) crash escape: time after leaving the wreck (s)
+extern float g_score3F73DC;             // 0x003F73DC (3.0) crash escape: time between two escapes of one slot (s)
+extern float g_score3F73E0;             // 0x003F73E0 (70.0) crash escape: minimum speed (mph)
+extern float g_score3F73E4;             // 0x003F73E4 (120.0) crash escape: boost
+extern float g_score3F73F0;             // 0x003F73F0 (0.3) takedown: time before it counts (s)
+extern float g_score3F73F4;             // 0x003F73F4 (15.0) takedown: boost per second
+extern float g_score3F7408;             // 0x003F7408 (0.5) takedown: timer reset after the rival recovers (s)
+extern int   g_score3F74CC[];           // 0x003F74CC (5, 10, 15) takedown points by grade
+extern unsigned char g_mvpProx64B310[]; // 0x0064B310 per-slot near lists (16 ids per slot), counts at +0x60
+extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
+extern char *g_mvpFlowCars731E90[];     // 0x00731E90 flow (traffic) cars by id
+
+static inline bool MvpModePaysBoost()
+{
+    CMvpScoreMode *m = g_session ? ScoreMode() : 0;
+    return !m || (m->ModeKind() != 6 && m->ReplayType() != 3 && m->ReplayType() != 4 && m->ReplayType() != 5);
+}
+// The inlined CBoostBar::Add of the detectors: (bonus + multiplier) * boost * mode scale into earned and fill.
+static void MvpInlineBoost(char *p, float boost)
+{
+    if (!MvpModePaysBoost())
+        return;
+    boost = (P_(float, 0x118) + P_(float, 0x114)) * boost;
+    if (g_session && ScoreMode())
+        boost = ScoreMode()->BoostEarnScale() * boost;
+    P_(float, 0x108) += boost;
+    P_(float, 0x104) += boost;
+    if (P_(float, 0x104) > P_(float, 0x100))
+        P_(float, 0x104) = P_(float, 0x100);
+}
+
+// FUNCTION: 0x00194a80 CB3Score::DetectNonSlamTakedowns (NONMATCHING MVP draft from the disassembly (mvploop56); progress=ESI)
+// Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
+// +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
+// the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
+// the grade's points (ScoreComboStep 0x19A050) and resets the tracker.
+static void MvpDetectNonSlamTakedowns(char *p)
+{
+    bool found = false;
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        char *racer = ((char **)g_racerSlots73A1A8)[i];
+        float *timer = &P_(float, 0x528 + i * 4);
+        if (!p[0x55E + i]) {
+            if (*timer > 0.0f && P_(float, 0xC) > P_(float, 0x510 + i * 4) + g_score3F7408)
+                *timer = 0.0f;
+            continue;
+        }
+        char *partnerA = 0;              // our last partner, within a second
+        if (P_(float, 0x5F0) != -1.0f && !(P_(float, 0xC) > P_(float, 0x5F0) + 1.0f))
+            partnerA = P_(char *, 0x5EC);
+        char *partnerB = 0;              // racer i's last partner, within a second
+        if (*(float *)(racer + 0x16C0) != -1.0f && !(*(float *)(racer + 0x10DC) > *(float *)(racer + 0x16C0) + 1.0f))
+            partnerB = *(char **)(racer + 0x16BC);
+        char *own = P_(char *, 0xC8);
+        bool rammed = false;
+        if (partnerB == own) {
+            char *x = *(char **)(racer + 0x1198);
+            float t = *(float *)(x + 0x10DC);
+            if ((!(0.0f > *(float *)(x + 0x1598)) && !(t > *(float *)(x + 0x1598) + 1.0f)) ||
+                (!(0.0f > *(float *)(x + 0x1690)) && !(t > *(float *)(x + 0x1690) + 1.0f)))
+                rammed = true;
+        }
+        if (partnerA == racer) {
+            float t = *(float *)(own + 0x10DC);
+            if ((!(0.0f > *(float *)(own + 0x1598)) && !(t > *(float *)(own + 0x1598) + 1.0f)) ||
+                (!(0.0f > *(float *)(own + 0x1690)) && !(t > *(float *)(own + 0x1690) + 1.0f))) {
+                *timer = 0.0f;
+                continue;
+            }
+        }
+        if (rammed) {
+            *timer = 0.0f;
+            continue;
+        }
+        if (*timer == 0.0f)
+            P_(float, 0x540 + i * 4) = P_(float, 0xC);
+        *timer = *timer + g_timeStep;
+        if (*timer >= g_score3F73F0) {
+            found = true;
+            P_(int, 0x580) = i;
+        }
+    }
+    if (found) {
+        float g = g_frameTime + P_(float, 0x564);
+        P_(float, 0x56C) = P_(float, 0x564);
+        P_(float, 0x564) = g;
+        P_(int, 0x568) = *(int *)(P_(char *, 0x57C) + 0xC);
+        signed char grade = (signed char)p[0x575];
+        int n = (signed char)p[0x577];
+        if (grade < n - 1 && n != 0) {
+            float *tab = P_(float *, 0x570);
+            while (n != 0) {
+                n--;
+                if (g >= tab[n]) {
+                    p[0x576] = grade;
+                    p[0x575] = (char)n;
+                    break;
+                }
+            }
+        }
+        MvpInlineBoost(p, g_frameTime * g_score3F73F4);
+        p[0x574] = 1;
+        char *victim = ((char **)g_racerSlots73A1A8)[P_(int, 0x580)];
+        if (*(int *)(victim + 0x1920) == 1)
+            *(float *)(victim + 0x1654) = *(float *)(victim + 0x10DC);
+        return;
+    }
+    if (!p[0x574])
+        return;
+    int grade = (signed char)p[0x575];
+    if (grade != -1)
+        ScoreComboStep((CScoreCombo *)(p + 0x124), 0, ((CRacer **)g_racerSlots73A1A8)[P_(int, 0x580)],
+                       g_score3F74CC[grade], grade);
+    P_(float, 0x56C) = P_(float, 0x564);
+    p[0x576] = p[0x575];
+    P_(int, 0x568) = *(int *)(P_(char *, 0x57C) + 0xC);
+    P_(float, 0x564) = 0.0f;
+    p[0x574] = 0;
+    p[0x575] = (char)0xFF;
+}
+
+// Record the nearest crash distance of slot idx (+0x4A0[idx], -1 = none).
+static inline bool MvpCrashNearRecord(char *p, int idx, float d)
+{
+    float &r = P_(float, 0x4A0 + idx * 4);
+    if (r == -1.0f || r > d)
+        r = d;
+    return true;
+}
+static inline CVec4 MvpFlat(const CVec4 &a) { CVec4 v = a; v.y = 0.0f; return v; }
+static inline CVec4 MvpMad(const CVec4 &a, const CVec4 &d, float s) { CVec4 r = d * s; r += a; return r; }
+
+// FUNCTION: 0x001965f0 CB3Score::DetectCrashNearMiss (NONMATCHING MVP draft from the disassembly (mvploop56); progress=ESI, idx=EDI, ret 8)
+// Is the wreck (matrix m, model box b) near us and not behind: flat centre distance under 8 + 20 m, 60 degrees
+// either side of our heading; then within 8 m centre to centre or bumper to bumper (front/back points of both
+// boxes along the headings). Keeps the nearest distance in +0x4A0[idx].
+static bool MvpDetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b)
+{
+    char *own = P_(char *, 0xC8);
+    CVec4 otherPos = m->row[3];
+    CVec4 ownPos = *(const CVec4 *)(own + 0x40);
+    CVec4 d = MvpFlat(Vec4Sub(otherPos, ownPos));
+    float len = d.NormaliseLength();
+    if (len > g_score3F73D4 + 20.0f)
+        return false;
+    char *ownCar = *(char **)(g_mvpSlotCars64B380 + *(signed char *)(own + 0x19BC) * 0x30 + 0xC);
+    CVec4 fwd = MvpFlat(*(const CVec4 *)(ownCar + 0xC0));
+    fwd.Normalise();
+    if (0.5f > d.Dot(fwd))
+        return false;
+    if (g_score3F73D4 > len)
+        return MvpCrashNearRecord(p, idx, len);
+    const char *ob = *(char **)(own + 0x50) + 0xE80;
+    CVec4 of = *(const CVec4 *)(own + 0x30);
+    CVec4 a1 = MvpMad(ownPos, of, *(const float *)(ob + 0x18));       // front / back bumper points
+    CVec4 a2 = MvpMad(ownPos, of, *(const float *)(ob + 0x8));
+    CVec4 b1 = MvpMad(otherPos, m->row[2], *(const float *)(b + 0x18));
+    CVec4 b2 = MvpMad(otherPos, m->row[2], *(const float *)(b + 0x8));
+    float e;
+    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a1, b1)).Length())) return MvpCrashNearRecord(p, idx, e);
+    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a1, b2)).Length())) return MvpCrashNearRecord(p, idx, e);
+    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a2, b1)).Length())) return MvpCrashNearRecord(p, idx, e);
+    if (g_score3F73D4 > (e = MvpFlat(Vec4Sub(a2, b2)).Length())) return MvpCrashNearRecord(p, idx, e);
+    return false;
+}
+
+// FUNCTION: 0x00195490 CB3Score::DetectAndScoreCrashEscape (NONMATCHING MVP draft from the disassembly (mvploop56); progress=EAX)
+// Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
+// one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
+// (ScoreCrashEscapeAward 0x199AB0). +0x438[i] near last frame, +0x440[i] left time, +0x458[i] last escape,
+// +0x470[i] kind (0xC rival, else the flow car's +0x2420), +0x488[i] height above us.
+static void MvpDetectAndScoreCrashEscape(char *p)
+{
+    char *own = P_(char *, 0xC8);
+    float mph = MvpMph(*(float *)(own + 0x64));
+    int slot = *(signed char *)(own + 0x19BC);
+    int n = g_scoreRacerCount73A19C;
+    char crashedByUs[8], isNear[8];
+    for (int i = 0; i < n; i++)
+        crashedByUs[i] = isNear[i] = 0;
+    if (g_score3F73E0 > mph) {
+        for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+            p[0x438 + i] = 0;
+            P_(float, 0x440 + i * 4) = -1.0f;
+        }
+        return;
+    }
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        char *car = *(char **)(g_mvpSlotCars64B380 + i * 0x30 + 0xC);
+        int idx = *(signed char *)(car + 0x218);
+        char *racer = ((char **)g_racerSlots73A1A8)[i];
+        if (idx == -1 || racer == P_(char *, 0xC8) || !racer[0x18FA])
+            continue;
+        if (*(char **)(racer + 0x15DC) == P_(char *, 0xC8)) {
+            crashedByUs[idx] = 1;
+            continue;
+        }
+        if (!(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
+            continue;
+        isNear[idx] = MvpDetectCrashNearMiss(p, idx, (const CMatrix *)(racer + 0x10), *(char **)(racer + 0x50) + 0xE80);
+        if (!isNear[idx])
+            continue;
+        own = P_(char *, 0xC8);
+        float dy = *(float *)(racer + 0x44) - *(float *)(own + 0x44);
+        float d = Vec4Sub(*(const CVec4 *)(racer + 0x40), *(const CVec4 *)(own + 0x40)).Length();
+        if (3.0f > d && dy > 1.0f && 15.0f > dy) {
+            P_(float, 0x488 + idx * 4) = dy;
+            P_(int, 0x470 + idx * 4) = 0xC;
+        }
+    }
+    int cnt = g_mvpProx64B310[0x60 + slot];
+    for (int k = 0; k < cnt; k++) {
+        char *tc = g_mvpFlowCars731E90[g_mvpProx64B310[slot * 16 + k]];
+        int idx = *(signed char *)(tc + 0x218);
+        if (idx == -1 || !(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
+            continue;
+        const CMatrix *m = *(const CMatrix **)(tc + 0x204);
+        isNear[idx] = MvpDetectCrashNearMiss(p, idx, m, *(char **)(tc + 0x13A0) + 0xE80);
+        if (!isNear[idx])
+            continue;
+        own = P_(char *, 0xC8);
+        float dy = m->row[3].y - *(float *)(own + 0x44);
+        float d = Vec4Sub(m->row[3], *(const CVec4 *)(own + 0x40)).Length();
+        if (3.0f > d && dy > 1.0f && 15.0f > dy) {
+            P_(float, 0x488 + idx * 4) = dy;
+            P_(int, 0x470 + idx * 4) = *(int *)(tc + 0x2420);
+        }
+    }
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        float &left = P_(float, 0x440 + i * 4);
+        if (crashedByUs[i]) {
+            left = -1.0f;
+            P_(float, 0x458 + i * 4) = P_(float, 0xC);
+        } else {
+            if (p[0x438 + i] && !isNear[i])
+                left = P_(float, 0xC);
+            if (left >= 0.0f && P_(float, 0xC) > left + g_score3F73D8) {
+                left = -1.0f;
+                P_(float, 0x458 + i * 4) = P_(float, 0xC);
+                P_(int, 0x434)++;
+                MvpInlineBoost(p, g_score3F73E4);
+                ScoreCrashEscapeAward((CScoreCombo *)(p + 0x124), i);
+                P_(int, 0x470 + i * 4) = 0;
+                P_(float, 0x488 + i * 4) = -1.0f;
+                P_(float, 0x4A0 + i * 4) = -1.0f;
+            }
+        }
+        p[0x438 + i] = isNear[i];
+    }
+}
+
 // FUNCTION: 0x00196940 CB3Score::CalculateScoreForAir (NONMATCHING MVP draft from the disassembly (mvploop53); progress=EDI, dist=XMM1)
 // Like CalculateScoreForOncoming: while the racer is airborne (+0x10C0) the tracker +0x358 accumulates the
 // distance and, past 5, pays boost 2 per unit; on landing the level's points (message 0x72).
@@ -2240,9 +2494,9 @@ void ScoreUpdate(CRaceProgress *progress)
         if (!racer[0x18FA] && !racer[0x18FB]) {
             float len = d.Length();
             P_(float, 0x288) += len;
-            // mvploop53. 0x194A80 DetectNonSlamTakedowns and 0x195490 DetectAndScoreCrashEscape (the takedown /
-            // crash path, round 51's area) are still left out; both add boost inline in the original.
+            MvpDetectNonSlamTakedowns(p);                       // 0x194A80 (mvploop56)
             MvpDetectAndScoreNearMiss(p);                       // 0x194EE0
+            MvpDetectAndScoreCrashEscape(p);                    // 0x195490 (mvploop56)
             MvpDetectAndScoreTailgating(p);                     // 0x1959A0
             ScoreWindowAwards(progress);
             Func_197260(progress);
