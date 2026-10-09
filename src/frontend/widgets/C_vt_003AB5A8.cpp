@@ -170,13 +170,13 @@ int CFeIdPair::Is(int t, int i) const
 // Keyboard glyph atlas: per language an 8-float table (4 glyph origins), the glyph sizes and the
 // atlas sizes (all .data at 0x407960-0x407A3C, never written). The UV rects land at 0x570E80.
 struct SFeGlyphUv { CVec2 min, max; };
-float g_feGlyphOrigins[6][8] = {
+// 5 rows (0x407960..0x4079FF): g_feGlyphSize follows at 0x407A00 (mvploop42; a 6th zero row overlapped it).
+float g_feGlyphOrigins[5][8] = {
     { 0, 0, 0, 16, 31, 33, 1, 33 },
     { 15, 0, 15, 16, 31, 33, 1, 33 },
     { 30, 0, 30, 16, 31, 33, 1, 33 },
     { 45, 0, 45, 16, 31, 33, 1, 33 },
     { 60, 0, 60, 16, 31, 33, 1, 33 },
-    { 0, 0, 0, 0, 0, 0, 0, 0 },
 };
 float g_feGlyphSize[8] = { 13, 15, 13, 15, 28, 28, 28, 28 };
 float g_feAtlasSize[8] = { 128, 32, 128, 32, 128, 64, 128, 64 };

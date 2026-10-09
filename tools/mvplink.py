@@ -30,6 +30,9 @@ Pipeline (docs/research/mvp-link.md):
       - otherwise a trap stub (functions; build/mvp/traps.csv) or zero-filled storage (data; data_zero.csv).
     Later passes re-check (an alias whose target turned out missing becomes a trap) until the link has no
     unresolved symbols; the final pass runs without /FORCE.
+    One original object stored twice (a src global inside another, or inside/at a blob-aliased extern, by sizeof;
+    interior_aliases.csv) is made one: redirect_interiors rewrites the relocation sites of the duplicate
+    (mvploop42; --no-interior-redirect turns it off).
  4. imagebld with the original certificate fields (tools/blobrelink.imagebld_args) -> build/mvp/default.xbe.
     The header can't take the original signature (the body differs), so tools/xbe_finalize.py is not applied.
 
@@ -967,6 +970,8 @@ def main():
     ap.add_argument("--relink", action="store_true")
     ap.add_argument("--zero-data", action="store_true")
     ap.add_argument("--passes", type=int, default=4)
+    ap.add_argument("--no-interior-redirect", dest="interior_redirect", action="store_false",
+                    help="don't rewrite references to the interior_aliases.csv rows (redirect_interiors, mvploop42)")
     ap.add_argument("--out", default=None,
                     help="output directory (default build/mvp). Parallel agents each use their own, e.g. build/mvp_20, "
                          "so their links don't overwrite each other's objects/maps/xbe. xcu_snapshot.bin is read from "
@@ -1064,8 +1069,9 @@ def main():
         if final:
             break
     write_tables(traps, zeros, aliases, why, blobs.ext_from)
-    inner = interior_aliases(aliases, why, syms, objof, dnames, {os.path.basename(o) for o in src_objs})
-    print(f"interior aliases (blob copy of a member of a src-defined global; see interior_aliases.csv): {len(inner)}")
+    inner, inner_rej = interior_pairs(aliases, why, syms, objof, dnames, objs)
+    print(f"interior aliases (one original object stored twice; interior_aliases.csv): {len(inner)} "
+          f"({len(inner_rej)} candidates rejected by sizeof: interior_aliases_rejected.csv)")
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
     summary = dict(objects=len(objs), compile_failures=len(failed), aliases=len(aliases), traps=len(traps),
                    zero_data=len(zeros), link_rc=rc, unresolved=len(unres), duplicates=sorted(dups)[:50],
@@ -1075,6 +1081,11 @@ def main():
         json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
         print("\n".join(errs[:40]))
         sys.exit("link failed; see build/mvp/link_pass*.log")
+    if a.interior_redirect:
+        n_sites, n_wins, skipped = redirect_interiors(inner)
+        summary["interior_redirects"] = dict(windows=n_wins, sites=n_sites, skipped=len(skipped))
+        print(f"interior redirects: {n_wins} windows, {n_sites} relocation sites rewritten, {len(skipped)} skipped "
+              f"(interior_redirects.csv)")
     xbe_out = os.path.join(OUT, "default.xbe")
     args = [s for s in imagebld_args(x, os.path.join(OUT, "default.exe"), xbe_out, OUT) if not s.startswith("/INSERTFILE")]
     r = xdk.run("imagebld", args, capture_output=True, text=True)
@@ -1172,61 +1183,193 @@ def zero_report(zeros, xo, xn, src_obj_names, dnames, covered=frozenset()):
         print("  " + r[:200])
 
 
-def interior_aliases(aliases, why, syms, objof, datas, src_obj_names):
-    """mvploop11: blob-data aliases whose original address lies INSIDE a global that src defines (e.g.
-    g_feLobbyCursor 0x55609E = g_widgetMgr+0x616E). The alias goes to the .data blob's copy, so src code that
-    names the interior symbol and src code that uses the big global see two different objects (the cursor read
-    0 while g_widgetMgr.m_w60C0.m_slotB was -1, and FeLobbyCursorHasVariants faulted). Fix in src: name the
-    member of the big global (or a macro for it), not a separate extern. Written to interior_aliases.csv.
-    HEURISTIC: a global's size is the gap to the next symbol of OUR map, which over-estimates small globals
-    (e.g. g_fovMin), so the list has false positives; check the container's real size before acting."""
+def sizeof_probe(names_by_file, tag):
+    """mvploop42: {name: sizeof(name)} for globals visible at the end of a file (the src TU that defines them, or
+    the header/TU that declares them). Compiles `#include "<file>"` + `MvpSize<sizeof(name)> v;` (an undefined
+    template) with /Zs and the link's defines, and reads N from each C2079 'uses undefined struct MvpSize<N>'.
+    Names whose probe fails (the file doesn't compile alone, the name is ambiguous) are left out."""
+    d = os.path.join(OUT, "sizeof")
+    os.makedirs(d, exist_ok=True)
+    jobs = []
+    for f, names in sorted(names_by_file.items()):
+        names = sorted(set(names))
+        for k in range(0, len(names), 80):            # cl stops after 100 errors
+            jobs.append((len(jobs), f, names[k:k + 80]))
+
+    def one(job):
+        k, f, names = job
+        p = os.path.join(d, f"{tag}_{k}.cpp")
+        with open(p, "w") as fh:
+            fh.write(f'#include "{f}"\ntemplate<unsigned N> struct MvpSize;\n')
+            fh.write("".join(f"MvpSize<sizeof({n})> __mvpsz_{i};\n" for i, n in enumerate(names)))
+        r = xdk.run("cl", ["/nologo", "/c", "/Zs", "/D_XBOX", "/DNDEBUG", *ltcgfull.EXTRA_DEFINES,
+                           f"/I{os.path.join(ROOT, 'include')}", p], capture_output=True, text=True)
+        pat = r"'__mvpsz_(\d+)' uses undefined struct 'MvpSize<N>'\s*with\s*\[\s*N=(\d+)"
+        return {names[int(i)]: int(n) for i, n in re.findall(pat, r.stdout + r.stderr)}
+    out = {}
+    with concurrent.futures.ThreadPoolExecutor(8) as ex:
+        for got in ex.map(one, jobs):
+            out.update(got)
+    return out
+
+
+def interior_pairs(aliases, why, syms, objof, datas, objs):
+    """mvploop11/42: one original object that our link stores twice. Three shapes, all found from the original
+    addresses (datadefs / symbols.csv) of the data symbols in OUR pass-1 map:
+      fwd-blob  a blob-data alias (extern -> .data/.bss blob copy) whose address lies inside a src-DEFINED global
+                (g_feLobbyCursor 0x55609E = g_widgetMgr+0x616E, mvploop11);
+      fwd-src   a src-defined global inside another src-defined global (hud_009's g_hudBarColour 0x54FA00 =
+                g_hud+0x100, mvploop35);
+      reverse   a src-defined global inside a blob-data alias (g_debugDisplay5A7F9C 0x5A7F9C = g_debugColour[3]).
+    Code that names the interior symbol and code that uses the container then see two objects (a write through
+    one name is never seen through the other). A row is REAL when the offset is below sizeof(container) of OUR
+    source (sizeof_probe); the old test (the gap to the next symbol of our map) listed 298 rows, 291 of them
+    false (g_fovMin, a float, "spanned" 0x3788 bytes of unnamed data). Real rows are redirected after the link
+    (redirect_interiors). interior_aliases.csv lists the real rows, interior_aliases_rejected.csv the rest with
+    the reason. A src type larger than the original object makes a false REAL row (g_feGlyphOrigins was [6][8]
+    for the original's [5][8] and swallowed g_feGlyphSize): check the original's layout before trusting a row."""
     import bisect
+    import datadefs
+    src_of_obj = {os.path.basename(o): s for s, o in objs}
     ours = sorted(set(syms.values()))
-    ranges = []
+    srcdef = {}    # name -> (decorated, original va, our gap, defining src)
     for sym, addr in syms.items():
-        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
+        src = src_of_obj.get(objof.get(sym))
+        if src is None or classify(sym) not in ("data", "cdata"):
             continue
         name = ident(sym)
         va = datas.get(name) if name else None
-        if va is None:
+        if va is None or name in srcdef:
             continue
         j = bisect.bisect_right(ours, addr)
-        size = ours[j] - addr if j < len(ours) else 4
-        if size > 4:
-            ranges.append((va, va + size, name))
-    ranges.sort()
-    starts = [r[0] for r in ranges]
-    out = []
-    for s, t in sorted(aliases.items()):
-        if why.get(s) != "blob-data" or not t.startswith("_d_"):
-            continue
-        va = int(t[3:], 16)
-        i = bisect.bisect_right(starts, va) - 1
-        while i >= 0 and ranges[i][0] > va - 0x100000:
-            lo, hi, name = ranges[i]
-            if lo < va < hi:
-                out.append((s, va, name, va - lo))
-                break
+        srcdef[name] = (sym, va, ours[j] - addr if j < len(ours) else 4, src)
+    blobd = sorted((int(t[3:], 16), s) for s, t in aliases.items()
+                   if why.get(s) == "blob-data" and t.startswith("_d_"))
+    cands = []     # (shape, interior decorated, interior va, interior name, container decorated, container va, cname)
+    by_lo = sorted((v[1], n) for n, v in srcdef.items())
+    starts = [lo for lo, _ in by_lo]
+    interiors = [("fwd-blob", s, va, ident(s)) for va, s in blobd] + \
+                [("fwd-src", v[0], v[1], n) for n, v in srcdef.items()]
+    for shape, isym, iva, iname in interiors:
+        i = bisect.bisect_right(starts, iva) - 1
+        while i >= 0 and by_lo[i][0] > iva - 0x100000:
+            lo, cname = by_lo[i]
+            # same address counts too (two names, one object); for two src names only one direction
+            if (lo < iva or lo == iva and (shape == "fwd-blob" or iname > cname)) \
+                    and iva < lo + max(srcdef[cname][2], 1) and cname != iname:
+                cands.append((shape, isym, iva, iname, srcdef[cname][0], lo, cname))
             i -= 1
-    # src-defined globals inside another src-defined global (two src definitions of one original object,
-    # e.g. widgetmgr.cpp's `signed char g_feLobbyCursor; // 0x55609E` inside g_widgetMgr)
-    for lo2, hi2, name2 in ranges + [(datas.get(ident(s)), 0, ident(s)) for s in syms
-                                     if objof.get(s) in src_obj_names and classify(s) in ("data", "cdata")]:
-        if lo2 is None:
+    bkeys = [va for va, _ in blobd]
+    for n, (sym, va, _, _) in srcdef.items():     # reverse: the 16 nearest blob-data externs below it
+        i = bisect.bisect_left(bkeys, va) - 1
+        for k in range(i, max(i - 16, -1), -1):
+            cva, csym = blobd[k]
+            if va - cva < 0x200000:
+                cands.append(("reverse", sym, va, n, csym, cva, ident(csym)))
+    # sizes: src-defined names through their TU, blob externs through their declaring file
+    decls = datadefs.declarations()
+    byf = {}
+    for c in cands:
+        for name, dsym in ((c[3], c[1]), (c[6], c[4])):
+            if name in srcdef:
+                byf.setdefault(srcdef[name][3], set()).add(name)
+            elif name and decls.get(name):
+                byf.setdefault(os.path.join(ROOT, decls[name][0]["file"]), set()).add(name)
+    sizes = sizeof_probe(byf, "ia")
+    real, rejected = [], []
+    for shape, isym, iva, iname, csym, cva, cname in sorted(set(cands), key=lambda c: (c[2], c[5])):
+        off, csize, isize = iva - cva, sizes.get(cname), sizes.get(iname)
+        row = dict(symbol=isym if shape == "fwd-blob" else "src:" + iname, va=iva, inside=cname, offset=off,
+                   shape=shape, isym=isym, csym=csym, cva=cva, csize=csize, isize=isize)
+        if csize is None:
+            row["reason"] = "container size unknown (probe failed)"
+            (rejected if shape == "reverse" else real).append(row)
+        elif off >= csize:
+            row["reason"] = f"outside: sizeof({cname}) = {csize:#x}"
+            if shape != "reverse":                 # reverse candidates are a wide net; keep only the hits
+                rejected.append(row)
+        else:
+            row["reason"] = "inside"
+            real.append(row)
+    cols = ["symbol", "va", "inside", "offset", "shape", "csize", "isize", "reason"]
+    for fn, rows in (("interior_aliases.csv", real), ("interior_aliases_rejected.csv", rejected)):
+        with open(os.path.join(OUT, fn), "w") as f:
+            f.write(",".join(cols) + "\n")
+            for r in rows:
+                f.write(",".join(hex(r[c]) if isinstance(r[c], int) and c != "reason" else str(r[c]) for c in cols)
+                        + "\n")
+    return real, rejected
+
+
+def redirect_interiors(rows):
+    """mvploop42: make each REAL interior_pairs row one object in the linked PE. Every HIGHLOW base-relocation
+    site of default.exe (code and blob data alike) whose value lies in the interior's storage is rewritten to the
+    container's storage + offset; the duplicate storage stays in the image, unreferenced. Run on the final link,
+    before imagebld (which rebases through the same relocations). Windows (our VAs):
+      fwd-blob  [d(iva), d(iva) + min(sizeof extern | rest of container)) -> container + off
+      fwd-src / reverse  [interior, interior + sizeof(interior)) -> container (src or its _d_<cva> blob copy) + off
+    Rows with an unknown size are not redirected. Writes interior_redirects.csv."""
+    exe = os.path.join(OUT, "default.exe")
+    m = harness.map_symbols(os.path.join(OUT, "default.map"))
+    wins, notes = [], []
+    for r in rows:
+        if r["csize"] is None:
+            notes.append((r, "skipped: container size unknown"))
             continue
-        i = bisect.bisect_right(starts, lo2) - 1
-        while i >= 0 and ranges[i][0] > lo2 - 0x100000:
-            lo, hi, name = ranges[i]
-            if lo < lo2 < hi and name != name2:
-                out.append(("src:" + name2, lo2, name, lo2 - lo))
-                break
-            i -= 1
-    out = sorted(set(out))
-    with open(os.path.join(OUT, "interior_aliases.csv"), "w") as f:
-        f.write("symbol,va,inside,offset\n")
-        for s, va, name, off in out:
-            f.write(f"{s},{va:#x},{name},{off:#x}\n")
-    return out
+        rest = r["csize"] - r["offset"]
+        isize = min(r["isize"] or rest, rest)
+        src_sym = f"_d_{r['va']:08x}" if r["shape"] == "fwd-blob" else r["isym"]
+        dst_sym = f"_d_{r['cva']:08x}" if r["shape"] == "reverse" else r["csym"]
+        lo, dst = m.get(src_sym), m.get(dst_sym)
+        if lo is None or dst is None:
+            notes.append((r, f"skipped: {src_sym if lo is None else dst_sym} not in the image"))
+            continue
+        wins.append([lo, lo + isize, dst + r["offset"], r, 0])
+    wins.sort(key=lambda w: w[0])
+    for a, b in zip(wins, wins[1:]):
+        if b[0] < a[1]:
+            sys.exit(f"redirect_interiors: overlapping windows {a[3]['symbol']} / {b[3]['symbol']}")
+    d = bytearray(open(exe, "rb").read())
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    nsec, opt = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+    base = struct.unpack_from("<I", d, pe + 24 + 28)[0]
+    rel_rva, rel_size = struct.unpack_from("<II", d, pe + 24 + 96 + 5 * 8)
+    secs = [struct.unpack_from("<IIII", d, pe + 24 + opt + 40 * k + 8) for k in range(nsec)]
+
+    def foff(rva):
+        for vsize, srva, rsize, raw in secs:
+            if srva <= rva < srva + min(vsize, rsize):
+                return raw + rva - srva
+        return None
+    import bisect
+    los = [w[0] for w in wins]
+    p, end, total = foff(rel_rva), foff(rel_rva) + rel_size, 0
+    while p < end:
+        page, bsize = struct.unpack_from("<II", d, p)
+        if bsize < 8:
+            break
+        for k in range(8, bsize, 2):
+            e = struct.unpack_from("<H", d, p + k)[0]
+            if e >> 12 != 3:
+                continue
+            fo = foff(page + (e & 0xFFF))
+            v = struct.unpack_from("<I", d, fo)[0]
+            i = bisect.bisect_right(los, v) - 1
+            if i >= 0 and v < wins[i][1]:
+                struct.pack_into("<I", d, fo, wins[i][2] + v - wins[i][0])
+                wins[i][4] += 1
+                total += 1
+        p += bsize
+    open(exe, "wb").write(d)
+    with open(os.path.join(OUT, "interior_redirects.csv"), "w") as f:
+        f.write("symbol,va,inside,offset,shape,from_lo,from_hi,to,sites\n")
+        for lo, hi, dst, r, n in wins:
+            f.write(f"{r['symbol']},{r['va']:#x},{r['inside']},{r['offset']:#x},{r['shape']},{lo:#x},{hi:#x},"
+                    f"{dst:#x},{n}\n")
+        for r, why_ in notes:
+            f.write(f"{r['symbol']},{r['va']:#x},{r['inside']},{r['offset']:#x},{r['shape']},,,,{why_}\n")
+    del base
+    return total, len(wins), notes
 
 
 def retail_keys(src, dst):

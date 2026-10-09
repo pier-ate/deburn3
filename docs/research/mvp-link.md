@@ -307,6 +307,8 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     offset) after every link. Sizes come from the gap to the next symbol of our map, so small globals are
     over-estimated (g_fovMin, g_reverbRoomApplied): read the list as candidates. Big containers (g_widgetMgr,
     g_race, g_screenMgr) had no other entries in round 11.
+  - Superseded in round 42: `interior_pairs()` sizes containers with `sizeof`, and `redirect_interiors()` fixes
+    the real rows in the link itself.
 
 ## Round 12 (mvp_loop12, 2026-10-07): car selectable, event start, race loading screen
 - The profile unlock passes (Profile_1C340/1D4C0/1DBB0 = 0x1C340/0x1D4C0/0x1DBB0) were traps: every car showed locked.
@@ -776,7 +778,8 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   `interior_aliases.csv` ("src:g_hudBarColour,0x54fa00,g_hud,0x100"): that list is worth reading whenever
   something stays zero.
   - Fix (MVP): `include/hud/hudwidget.h` maps the six names to g_hud+offset under `#ifdef B3_MVP` (the
-    g_feLobbyCursor pattern); hud_009.cpp `#undef`s them before its datadefs. **MERGE ITEM:** make them CHud
+    g_feLobbyCursor pattern); hud_009.cpp `#undef`s them before its datadefs. (Round 42 replaced these macros
+    with mvplink's `redirect_interiors`.) **MERGE ITEM:** make them CHud
     members (CHud::pad150 is wrong: players[2] overlaps the palette. Likely layout: 2 players (Construct's loop runs
     to 2) = 0xE0, a byte at +0xE0 (cleared by Setup), the palette +0xF0..+0x16F, then layoutMode +0x170).
 - **Text:** the HUD's upright text draws through FeTextDrawB 0xF6DC0 (SetText with flags & 0x10 clear), a trap.
@@ -940,6 +943,61 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   data loader leaves defaults that look plausible.
 - Our runs vary from run to run because the stand-in locks the yaw rate: a contact (which depends on frame
   timing) fixes the heading for good.
+
+## Round 42 (mvp_loop42, 2026-10-10): interior aliases, fixed in the link
+
+- **The old list was mostly false.** `build/mvp_40/interior_aliases.csv` had 298 rows. The container size was
+  the gap to the next symbol of our map, and unnamed data follows many globals there: g_fovMin (a `float`,
+  0x3F7220) "spanned" 0x3788 bytes and 85 rows. With `sizeof` from our source:
+  - 291 rows are false: the offset is beyond the container. g_fovMin 85, g_reverbRoomApplied 80, g_fe_56FC40
+    27, g_boostRate 21, g_3F7278 21, g_environment 12 (sizeof 0x150; the rows at +0x1C0.. are g_fxFireSys, g_fxRng
+    and g_entityMgr 0x60EA00, all blob-aliased, so consistent anyway), g_aiTuningCfg 12, g_blendFrom3 9, and 18
+    rows over 12 smaller containers.
+  - 6 rows are real: the HUD palette g_hudBarColour..g_hudColourLo = g_hud+0x100..+0x150 (round 35; the old
+    list blamed g_hudWhite for two of them).
+  - 1 row was a src type error: g_feGlyphOrigins was `float[6][8]` with a zero 6th row. The original 0x407960 has
+    5 rows, and g_feGlyphSize follows at +0xA0 (data dump). Fixed to `[5][8]` in
+    `src/frontend/widgets/C_vt_003AB5A8.cpp`.
+  - Checked against the original code: no scalar container's address is taken as a base. The `push imm` sites
+    (0x1FEB9 g_rumble..., 0xCBF7D g_promptLayoutB, 0x1B3257 g_driveNames stride 5) are field pointers or
+    in-bounds loops.
+- **Shapes the old test missed** (13 more real rows):
+  - *reverse*: a src-defined global inside a blob-aliased extern. g_blendFrom1/3 = g_blendWaves[8] +0x34/+0x94;
+    g_47A0D4/g_47A100/g_47A10C = g_raceKfsLoad (CKfsLoad, 0x48) +4/+0x30/+0x3C; g_2dTexelBias = g_2dVSConst[6..7];
+    g_debugDisplay5A7F9C = g_debugColour[3].
+  - *same address*: g_fe_46889C (blob) = g_feHelp (src) at 0x46889C; g_fxJolt{Mode,Fade}{0,A,B} (blob) =
+    g_rumbleCar...JoltType/FadeTimeS (src) at 0x4A1CB0..0x4A1CC4.
+- **Mechanism** (tools/mvplink.py; the matching harness is unchanged):
+  - `interior_pairs()` finds candidates in three shapes: fwd-blob, fwd-src and reverse (the 16 nearest
+    blob-data externs below each src global), including same-address pairs.
+  - `sizeof_probe()` gets the real sizes. It compiles `#include "<TU or declaring header>"` plus
+    `MvpSize<sizeof(name)> v;` with /Zs and B3_MVP, and reads N from each C2079 error. This takes about 85 s
+    per link.
+  - Outputs: `interior_aliases.csv` holds the real rows (shape, csize, isize);
+    `interior_aliases_rejected.csv` holds the rest, with the reason.
+  - `redirect_interiors()` runs after the final link and before imagebld. It rewrites every HIGHLOW
+    base-relocation site of `default.exe` whose value lies in the interior's storage to the container's storage
+    + offset. That covers src code and blob data alike. The duplicate storage stays in the image, unreferenced.
+  - The windows by shape:
+    - fwd-blob: `d(iva)` for min(sizeof extern, rest of the container);
+    - fwd-src and reverse: the src interior for its sizeof, pointed at the src container or the container's
+      `_d_<cva>` blob copy.
+  - The pass writes `interior_redirects.csv`. `--no-interior-redirect` turns it off.
+  - The round-35 palette macros in `include/hud/hudwidget.h` and the `#undef`s in `hud_009.cpp` are removed.
+    The redirect does the same job now.
+- **Result (mvp_42):** 20 real rows, 20 windows and 198 relocation sites rewritten (the HUD palette alone 92;
+  the g_fxJolt windows 0, since nothing references those names now). 426 candidates were rejected.
+  `mvpdatadiff` is unchanged from round 39 (a 4578, b 13958, c 11, d 0, e 741). In race run r2 the HUD drew
+  through the redirect (POS 1/6, LAP 1/3, 125 mph, boost bar track), with no fault and nothing else visibly
+  changed.
+- **Rules.**
+  - A `sizeof` that is too large in src makes a false real row. The redirect then sends the neighbour into
+    the container's padding, as the g_feGlyphOrigins zero row would have done. Check the original's layout
+    whenever a new row appears.
+  - Give one original object one definition in src. The redirect is an MVP stopgap. Merge items: the palette as
+    CHud members; g_blendFrom1/3 as g_blendWaves fields; g_47A0D4/100/10C as CKfsLoad fields; g_2dTexelBias as
+    g_2dVSConst[6..7]; g_debugDisplay5A7F9C as g_debugColour[3]; one name each for 0x46889C and
+    0x4A1CB0..0x4A1CC4.
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 
