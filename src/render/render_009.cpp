@@ -328,7 +328,8 @@ struct SLightTypeA
     unsigned short flags;               // +0x24 (1, 2, 0x10, 0x18, 0x20, 0x40, 0x80; bit 10: 0x40 off)
 };
 
-#define B3_MVP_CULL_WORKAROUND 1    // mvp_loop19r: see the end of SetType
+// B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
+// and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
@@ -454,8 +455,11 @@ void CLightVolume::SetType(int *t)
     // MVP WORKAROUND (mvp_loop19r r12/r13), not the original's behaviour: with D3DRS_CULLMODE (0x93) =
     // g_rsDefault93 (gm+0x9C4 = 0x900 CW after SetViewTransforms, as in the original) every light-chain
     // triangle (the road, the sky dome, the near scenery) is culled, so their winding reaches the GPU
-    // flipped relative to the original. With culling off they draw with correct depth. The real cause
-    // is upstream (camera/view matrix handedness or a winding-relevant draft); remove this once found.
+    // flipped relative to the original. With culling off they draw with correct depth.
+    // mvploop24: no longer needed and not defined. The flip came from the camera, not from this binder:
+    // in round 19 the view still used the front end's car-show target. Now the D3D FRONTFACE/CULLMODE
+    // values, the viewport, the view/proj matrices and the strip parity at DrawLightChainA all equal the
+    // original's, and the road draws with culling on (mvploop24 r2/r6).
     RwXbSetRenderState(0x93, 0);
 #endif
 }

@@ -140,10 +140,11 @@ These were carried over from the wave and consolidation notes. They haven't been
   - Pinned HDD base: C:\Tools\xemu\hdd_macro_base.qcow2, with one profile.
 - **HUD batch:** CHud::PrepareNormalComponents 0x52D50 MATCH (2421 matched / 3862 attempted). No harness drift in any round.
 - **Open:**
-  - Light-chain winding: cull value, matrices and index parity all equal the original's; the next step is the RW render-state table entries 0x92/0x93.
-  - The view sits low, on the in-race camera sub-state.
-  - Cars are not drawn (DrawModelAtLod 0x303D0).
-  - Traffic update 0x1A20F0.
+  - ~~Light-chain winding~~: stale premise, the workaround is removed (round 24, 2026-10-09).
+  - ~~The view sits low~~: not a bug; the chase camera and the render eye equal the original's (round 24).
+  - ~~Cars are not drawn~~: DrawModelAtLod 0x303D0 is drafted (round 25). The player car draws near-black; that is round 26.
+  - Traffic: the update, lane advance and spawn run (round 25). CTrafficDriver::Setup 0x1A7210 and the driver/render chain are round 26.
+  - New (round 24): the car fell through the world after RT in one run; a black rectangle at the top right where the sky dome is missing.
   - Audio-set-up traps 0x1434E0/0x137F50.
   - Our build's audio is slow and jittery (our build, not system load).
   - `mvplink --relink` reuses stale objects.

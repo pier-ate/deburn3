@@ -447,6 +447,46 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - At full speed the player car is in free fall from the race start (speed +~20 m/s per s, +Y growing); the flow then
   sits in a crash camera (sub-state 0x12 of C_vt_003A94F4). Physics (round 22), not the camera flow.
 
+## Round 25 (mvp_loop25, 2026-10-09): cars drawn, traffic update runs
+
+- **Cars were invisible because DrawModelAtLod `0x303D0` did not exist.** DrawModel `0x18DE00` (vehiclemodel.cpp)
+  called it for every car; the declaration had no address comment, so the trap had `va=?` and was silenced after 20
+  hits. A B3_MVP draft at the end of `src/render/radialblur.cpp` (all callees were already in src) draws the player
+  car and the rivals, correctly depth-tested (build/agent_mvploop25 r1/r3). Lesson: for an invisible object, look up
+  the draw function's callees in the run's trap list before suspecting data or render states.
+- The draft forces the body draw's CULLMODE to 0 (`B3_MVP_CAR_CULL_WORKAROUND`, same winding issue as render_009's
+  workaround) and omits the detached-part pool walk (0x71E690, 64 x 0x4E0, g_maskB bits: crash debris).
+- Open: the player car draws near-black while rivals are bright; the original shows it bright red (gallery shot
+  mvploop25 o2). Check SampleLight into car+0x6C and the blur constant c = 1 - block+0x370 * 0.6.
+- Traffic: `TrafficUpdate_1A20F0` and the lane-car advance `0x19F1C0` are drafted (`src/world/trafficmodels.cpp`,
+  B3_MVP), and SpawnOnLink `0x1A2B20` (an `#if 0` NONMATCHING body) is compiled for B3_MVP. No fault. Spawning now
+  stops at the CTrafficDriver::Setup trap `0x1A7210`, so no driver goes live. Still to draft for visible, moving
+  traffic: Setup `0x1A7210`, the driver update `0x1A6B40` (+ `0x1A7600`, `0x1A7910`), `0x1A8640`, and the traffic
+  render `0x1A4710` (`Mvp_RenderTraffic_1A4710`, called from EntityMgr_Prepare).
+
+## Round 24 (mvp_loop24, 2026-10-09): no winding flip, camera equals the original
+- **The light-chain "winding flip" is gone; B3_MVP_CULL_WORKAROUND is removed** (src/render/render_009.cpp; the
+  `#ifdef` block stays, undefined). With culling on, the road, lane markings, shops and dome draw through the intro
+  and the chase (build/agent_mvploop24 r2/r6; gallery shots mvploop24). At DrawLightChainA, our D3D's own state
+  equals the original's: `D3D__RenderState[146]` FRONTFACE 0x901, `[147]` CULLMODE 0x900, and viewport gm+0x600 =
+  {0,0,640,480,0,1}. The original's D3D state is at 0x35FB58 + 4*state (0x35FDA0/0x35FDA4); ours is
+  `_D3D__RenderState`. The XDK's SetRenderState_CullMode 0x354A60 emits cull face = (cull != frontface) ? BACK :
+  FRONT, and FrontFace 0x354AE0 re-runs it, so the order of the two calls does not matter. Round 19r measured the
+  "flip" while the view still used the front end's car-show target (fixed in round 20). Re-test the car-body
+  `B3_MVP_CAR_CULL_WORKAROUND` (round 25) the same way: it may be stale too.
+- **The chase camera is where the original's is.** g_viewCamera.m_target (0x4D6268, +0x20 quat/pos) relative to the
+  car (entity list 0x60EA00+0x12B7A8, [0]+0x40): the original sits +1.53 m up and 5.10 m behind, and ours is the same
+  (o2/r3). In both builds the render eye (decoded from the gm+0x500 view at DrawLightChainA, eye = -t*R^T) is exactly
+  m_target's position (o4/r5). Each race picks its intro shot itself (o2, o4 and round 22's o7 all differ), so intro
+  framings can't be compared 1:1. The view looked "at road level" because of the low intro shot and no car on screen.
+- Still open: a black, screen-aligned rectangle at the top right where the sky dome is missing; its size changes with
+  the view (sky-dome sections in unloaded stream blocks? round 19r r7: near[0] blocks 3-8 null). After RT the car fell
+  through the world in r3 (~375 s), which looks like a regression since round 22 r7.
+- Tooling: **re-resolve every --dump address after each link.** A relink after one TU's edit moved the data by -0x40
+  (`_D3D__RenderState`, `g_graphicsManager`). Two of my dumps read the wrong fields because they used the previous
+  build's map. build/agent_mvploop24/va.py resolves names through xemurun's own Symbols class. At
+  CViewCamera::Update, gm+0x500 holds a 2D matrix; dump the view block at a 3D draw (DrawLightChainA).
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
