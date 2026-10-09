@@ -7,6 +7,8 @@ config/text_regions.csv, and writes
   docs/images/progress.svg            tracked, self-contained dark panel for the README
   build/progress/progress_map.html    untracked, standalone interactive map (hover tooltips, per-subsystem
                                       table, light/dark); data inlined, no external fetches
+  docs/progress-history/              tracked: a timestamped copy of the SVG whenever it changes, history.json
+                                      (totals per copy) and README.md (the timeline, newest first)
 tools/progress.py calls this at the end of every run (skip with --no-map).
 
 Game functions are the functions.csv rows inside progress.GAME (same set and byte total as progress.json).
@@ -359,17 +361,65 @@ def html_page(b, today):
             .replace("__DATA__", json.dumps(data, separators=(",", ":")).replace("</", "<\\/")))
 
 
+HISTORY = os.path.join(ROOT, "docs", "progress-history")
+
+
+def keep_history(b, svg_text, today, quiet=False):
+    """Copy the map to docs/progress-history/<YYYY-MM-DD_HHMMSS>.svg when it differs from the newest copy (the
+    date in the header aside), log the totals in history.json and rewrite README.md (newest first)."""
+    os.makedirs(HISTORY, exist_ok=True)
+    jpath = os.path.join(HISTORY, "history.json")
+    try:
+        with open(jpath, encoding="utf-8") as f:
+            hist = json.load(f)
+    except (OSError, ValueError):
+        hist = []
+    if hist:
+        try:
+            with open(os.path.join(HISTORY, hist[-1]["svg"]), encoding="utf-8") as f:
+                prev = f.read().replace(hist[-1]["date"], "")
+        except OSError:
+            prev = None
+        if prev == svg_text.replace(today, ""):
+            return None
+    now = datetime.datetime.now()
+    name = now.strftime("%Y-%m-%d_%H%M%S") + ".svg"
+    with open(os.path.join(HISTORY, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(svg_text)
+    hist.append(dict(svg=name, date=today, time=now.strftime("%Y-%m-%d %H:%M:%S"), matched=b["matched"],
+                     functions=len(b["game"]), matched_bytes=b["mb"], game_bytes=b["gb"]))
+    with open(jpath, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(hist, f, indent=1)
+        f.write("\n")
+    lines = ["# Progress map history", "",
+             "One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by "
+             "`tools/progress.py`). Newest first; `history.json` has the totals.", ""]
+    for h in reversed(hist):
+        pct = 100.0 * h["matched_bytes"] / h["game_bytes"] if h["game_bytes"] else 0.0
+        lines += [f"## {h['time']}: {h['matched']:,} / {h['functions']:,} functions, "
+                  f"{h['matched_bytes']:,} / {h['game_bytes']:,} bytes ({pct:.2f}%)", "", f"![{h['time']}]({h['svg']})", ""]
+    with open(os.path.join(HISTORY, "README.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+    if not quiet:
+        print(f"kept {os.path.relpath(os.path.join(HISTORY, name), ROOT)} (progress history)")
+    return name
+
+
 def generate(svg_path=None, html_path=None, quiet=False):
+    default_svg = not svg_path
     svg_path = svg_path or os.path.join(ROOT, "docs", "images", "progress.svg")
     html_path = html_path or os.path.join(ROOT, "build", "progress", "progress_map.html")
     b = build()
     today = datetime.date.today().isoformat()
-    for path, text in ((svg_path, svg(b, today)), (html_path, html_page(b, today))):
+    svg_text = svg(b, today)
+    for path, text in ((svg_path, svg_text), (html_path, html_page(b, today))):
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(text)
         if not quiet:
             print(f"wrote {os.path.relpath(path, ROOT)} ({os.path.getsize(path) / 1024:.0f} KB)")
+    if default_svg:                     # only the real map; --svg elsewhere (tests, previews) keeps no history
+        keep_history(b, svg_text, today, quiet)
     return b
 
 
