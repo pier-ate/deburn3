@@ -48,6 +48,11 @@ PIDFILE = os.path.join(ROOT, "build", "xemurun", "xemu.pid")
 OUTDIR = os.path.join(ROOT, "build", "xemurun")
 KERNEL_BASE = 0x80010000
 KERNEL_EXPORTS = {95: "KeBugCheck", 96: "KeBugCheckEx", 49: "HalReturnToFirmware"}
+# Kernel code that runs hot during boot. QEMU (TCG) translates every block on a page holding a breakpoint one
+# instruction at a time, so a breakpoint on such a page slows the busy loop there ~40x. mvploop33: the
+# HalReturnToFirmware bp (0x80015299) shared page 0x80015000 with KeStallExecutionProcessor (0x800153A0), and the
+# NIC PHY reset in XNetStartup (6000 x 550 us stalls) took 44-67 s instead of 1.1 s: the "slow black boot".
+HOT_KERNEL_EXPORTS = {151: "KeStallExecutionProcessor"}
 VECTORS = {0x00: "#DE", 0x06: "#UD", 0x0D: "#GP", 0x0E: "#PF"}
 ERRCODE = {0x0D, 0x0E}
 
@@ -466,7 +471,8 @@ def child_pids(pid):
 
 
 # ---------------------------------------------------------------- kernel / IDT discovery
-def kernel_exports(gdb):
+def kernel_exports(gdb, exports=None):
+    exports = KERNEL_EXPORTS if exports is None else exports
     hdr = gdb.mem(KERNEL_BASE, 0x400)
     if not hdr or hdr[:2] != b"MZ":
         return {}
@@ -476,7 +482,7 @@ def kernel_exports(gdb):
     base, nfun, _, funcs = struct.unpack_from("<IIII", ed, 16)
     tab = gdb.mem(KERNEL_BASE + funcs, nfun * 4)
     out = {}
-    for ordn, name in KERNEL_EXPORTS.items():
+    for ordn, name in exports.items():
         i = ordn - base
         if tab and 0 <= i < nfun:
             out[KERNEL_BASE + struct.unpack_from("<I", tab, i * 4)[0]] = name
@@ -648,6 +654,10 @@ def main(argv=None):
                     "(no guest interrupt; works while traps/breaks keep the stub busy)")
     ap.add_argument("--sample", type=float, default=10, help="interrupt and record EIP every N s without a stop")
     ap.add_argument("--no-pf", action="store_true", help="don't break on page faults")
+    ap.add_argument("--no-kernel-bps", action="store_true",
+                    help="set no breakpoints on the kernel exports and IDT fault handlers (mvploop33: a QEMU "
+                         "breakpoint makes every TB on its page single-instruction, which slowed kernel busy "
+                         "loops sharing that page ~40x)")
     ap.add_argument("--continue-faults", action="store_true", help="report faults but keep running")
     ap.add_argument("--skip-traps", action="store_true",
                     help="at a trap, return 0 to the caller (cdecl-style: only safe for no-argument callers)")
@@ -698,7 +708,8 @@ def main(argv=None):
                     help="end the run with 'MACRO STALLED' if a step's anchor does not fire within N s of the "
                          "previous step's last key (default 60 with --keys-file; off for --keys chains unless set)")
     ap.add_argument("--macro-first-timeout", type=float, default=300,
-                    help="the same for the first anchor, counted from the start of the run (boot takes 76-160 s)")
+                    help="the same for the first anchor, counted from the start of the run (the first intro movie is up ~8 s after boot "
+                         "since mvploop33; before, 30-70 s of it were a breakpoint artefact)")
     ap.add_argument("--macro-then-break", action="append", default=[],
                     help="SPEC: set this --break-style breakpoint once the macro's last anchor fired (repeatable)")
     ap.add_argument("--macro-then-keys", default="",
@@ -1231,11 +1242,20 @@ def main(argv=None):
                 g.send("c")
                 continue
             if what == "entry":
-                ke = kernel_exports(g)
+                ke = {} if a.no_kernel_bps else kernel_exports(g)
+                idt, txt = ({}, "--no-kernel-bps") if a.no_kernel_bps else idt_handlers(g)
+                hot = {va & ~0xFFF: n for va, n in kernel_exports(g, HOT_KERNEL_EXPORTS).items()}
+                for va, n in list(ke.items()):
+                    if va & ~0xFFF in hot:          # see HOT_KERNEL_EXPORTS
+                        report(f"no bp on {n} {va:#x}: shares its page with {hot[va & ~0xFFF]}", shot=False)
+                        del ke[va]
+                for va, (v, n) in list(idt.items()):
+                    if va & ~0xFFF in hot:
+                        report(f"no bp on {n} {va:#x}: shares its page with {hot[va & ~0xFFF]}", shot=False)
+                        del idt[va]
                 for va, n in ke.items():
                     g.bp(va)
                     bps[va] = "kernel:" + n
-                idt, txt = idt_handlers(g)
                 for va, (v, n) in idt.items():
                     if v == 0x0E and a.no_pf:
                         continue

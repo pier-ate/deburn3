@@ -600,6 +600,34 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - The "big fire sprites after a crash" (round 28's 617.png) are the out-of-bounds glowing border wall, which renders
   correctly. Not a bug; don't chase it.
 
+## Round 33 (mvp_loop33, 2026-10-09): the slow black boot was a breakpoint artefact
+- **Symptom:** 30-60 s of black screen before the first intro movie. The original shows a LOADING screen, then the
+  EA movie at ~6 s.
+- **Measured:** first-movie anchor (screen 0x559390+0x37F8) at 59.3 s in ours (r1) vs 5.8 s in the original (o1).
+  - Traps were not the cause: under 20 trap hits in the window, and the hot one (RenderLoadingFrame) is silenced
+    after 20.
+  - EIP samples: 25 of 30 sat in KeStallExecutionProcessor (0x800153A0), called from NicInit -> kernel
+    PhyInitialize. The route is LoadStep case 10 -> CNetSession::Func_FC5D0(1) -> CXNetLink::Connect 0x1B5EE0 ->
+    NetConnStartup 0x2151D0 -> XNetStartup/XnInit.
+  - The PhyInitialize call took 44-67 s in ours and 1.1 s in the original, with the same code, arguments, stall
+    scale and iteration count.
+  - Ruled out, each by one run: the APU (a build without the sound start was just as slow) and the GPU (PFIFO idle,
+    no NV2A interrupt pending).
+- **Cause: xemurun.** With `--map` (our runs only), it set a bp on HalReturnToFirmware 0x80015299. That is on
+  KeStall's page, and QEMU translates every block on a page with a breakpoint one instruction at a time.
+  - Fixed in tools/xemurun.py (`HOT_KERNEL_EXPORTS`, `--no-kernel-bps`; docs/research/emulator.md "Breakpoints
+    slow every block on their page").
+  - Now: PhyInitialize 1.2 s, first movie at 8.4 s (r11). The game was never slow on its own.
+- **The missing loading screen:** RenderLoadingFrame 0x2F650 (0x984 bytes, stdcall ret 4) was a trap. It is now
+  drafted under `#ifdef B3_MVP` at the end of `src/render/radialblur.cpp`, from the disassembly.
+  - What it draws: Clear, a pad poll, RenderWater(0) to open the view, "LOADING", a 160x15 bar at (240,420) with
+    an outline and two gradient fill strips, and two gradient rules at y 205/260. Then Flush2D/HudEndBatch, and
+    RwCameraEndUpdate on g_currentView+0x58. The fill creeps by 0.01 per frame up to 0.75.
+  - r6 shows the same screen as the original (gallery: mvploop33). No drift: 2421 matched.
+- **Worth re-testing:** the "audio slightly too slow" known issue below was heard in xemurun runs with the same
+  bp. Page 0x80015000 holds more HAL code than KeStall. Compare the audio with the fixed xemurun before chasing
+  the audio code.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

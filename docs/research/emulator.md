@@ -211,6 +211,22 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   WORLD TOUR to DRIVER DETAILS (r1/r2, shots 043045_221, 044023_198). With `--no-key-shots`, `down*0.1` moves one
   item (r3). Use it for every run with silenced traps.
 
+### Breakpoints slow every block on their page (mvploop33)
+- **A QEMU (TCG) breakpoint makes every translated block on its 4 KB page one instruction long.** Hot code that
+  shares a page with a breakpoint runs ~40x slower, even though the breakpoint itself never fires.
+- The case: with `--map`, xemurun set bps on the kernel exports KeBugCheck, KeBugCheckEx and HalReturnToFirmware
+  (0x80015299), and on the IDT fault handlers. HalReturnToFirmware shares page 0x80015000 with
+  KeStallExecutionProcessor (0x800153A0, a calibrated `sub eax,1; jnz` loop, scale [0x8003AFF0] = 0x16F per us).
+  XNetStartup's NIC PHY reset (NicInit -> kernel PhyInitialize, called from main's LoadStep case 10 via
+  CNetSession::Func_FC5D0 -> CXNetLink::Connect -> NetConnStartup -> XnInit) stalls 6000 x 550 us. It took 44-67 s
+  in our runs and 1.1 s in the original's, because runs of the original (no `--map`) set no kernel bps.
+  This was the "30-60 s black screen before the first movie" of every MVP run since mvp_boot.
+- Fix (tools/xemurun.py): `HOT_KERNEL_EXPORTS` = KeStallExecutionProcessor. No kernel or IDT bp goes on that page
+  (logged as `no bp on HalReturnToFirmware ...`). `--no-kernel-bps` drops all of them.
+  - Result: PhyInitialize 1.2 s, first-movie anchor at 8.4 s (was 59.3 s). The original's is at 5.8 s.
+- The rule for any new `--break`: avoid kernel pages that hold busy loops, and per-frame breaks in hot pages of
+  game code: the slowdown hits the whole page, not just the hits.
+
 ### The standard race route (2026-10-09): `tools/macros/race_start.keys`
 - **Use this for every run that needs a race.** It is a human recording, made on the original, of boot → intro skip → LOAD PROFILE (PROFILE 1) → main menu → single event → car → race start.
 - The last anchor is the race start, 0x1674B0 (our build: `?EntityMgr_ResetPlayerFlow@@YAXPAX@Z`). Drive from it with `--macro-then-keys '+3:rt*60'` (RT = accelerate). Arm breakpoints with `--macro-then-break`; they are timed from the race start, never from the wall clock.

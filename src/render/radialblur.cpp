@@ -1131,3 +1131,117 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     }
 }
 #endif
+
+#ifdef B3_MVP
+// ---- 0x2F650 RenderLoadingFrame (MVP draft from the disassembly, mvp_loop33; NONMATCHING, not a harness target) ----
+// The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
+// value. It clears the frame, polls the pad (when g_race+0x2CE62 and not g_fe_5A3749), opens the view
+// (RenderWater(0)), draws "LOADING" and a 160x15 progress bar at (240,420) of the 640x480 layout with two
+// gradient rules at y 205 and 260, then closes the view. The bar fill (0x75479C) creeps by 0.01 per frame up to
+// 0.75 when no progress is passed. Before this draft it was a trap: the load loop presented never-drawn frames,
+// and xemu ran the whole guest ~40x slower until the first movie frame (mvp_loop33: 30-60 s of black boot).
+#include "app/racetask.h"
+#include "cg1/fenode.h"
+#include "game/raceobj.h"
+#include "render/graphicsmgr.h"
+
+extern bool g_loadingFrameDrawn;        // 0x004D6B30
+extern bool g_fe_5A3749;                // 0x005A3749
+extern CFont *g_font;                   // 0x004D6180 (g_graphicsManager+0x10)
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours); // 0x001C7EC0
+void Flush2D();                         // 0x001C69C0
+
+static float s_loadingProgress;         // 0x0075479C (bar fill, 0..1 of the 160-unit bar)
+
+static CVec4 Mvp_LoadingColour(float r, float g, float b, float a)
+{
+    CVec4 c;
+    c.x = r;
+    c.y = g;
+    c.z = b;
+    c.w = a;
+    return c;
+}
+
+// FUNCTION: 0x0002f650 (NONMATCHING MVP draft; stdcall, ret 4)
+void __stdcall RenderLoadingFrame(float progress)
+{
+    // 0x754C00..0x754C2C: function statics, first-use guarded by the bits of 0x754C30. Only the scale
+    // (0x754C28/2C = 1.0, 0.9) and the bar's left edge (0x754C00 = 240) are read here.
+    static float s_scaleX = 1.0f, s_scaleY = 0.9f;  // 0x00754C28, 0x00754C2C
+    static float s_barX = 240.0f;                   // 0x00754C00
+    const float sx = s_scaleX, sy = s_scaleY;
+    const CVec2 origin(0.0f, 0.0f);
+
+    if (progress > 0.0f)
+        s_loadingProgress = progress;
+    if (*((bool *)&g_race + 0x2CE62) && !g_fe_5A3749)
+        g_race.input.Poll();
+    D3DDevice_Clear(0, 0, 0xF3, 0, 1.0f, 0);
+    g_loadingFrameDrawn = true;
+    g_graphicsManager.RenderWater(0);
+    HudBeginBatch();
+
+    const CVec4 blue = Mvp_LoadingColour(0.36f, 0.6f, 0.75f, 1.0f);     // 0x3B2020.. text and bar highlight
+    const CVec4 frame = Mvp_LoadingColour(0.62f, 0.769f, 0.969f, 1.0f); // bar outline
+    const CVec4 black = Mvp_LoadingColour(0.0f, 0.0f, 0.0f, 1.0f);
+    const CVec4 dark = Mvp_LoadingColour(0.0f, 0.0f, 0.1f, 1.0f);       // bar shadow
+
+    float y = 210.0f * sy;
+    float size = 40.0f * sy;
+    float w = HudFontTextWidth(g_font, (const unsigned short *)L"LOADING");
+    DrawFontString(g_font, L"LOADING", (320.0f - w * size * 0.5f) * sx, y, size, &blue.x);
+
+    CVec2 r[4];
+    r[0].x = s_barX * sx;                   r[0].y = 420.0f * sy;
+    r[1].x = (s_barX + 160.0f) * sx;        r[1].y = 435.0f * sy;
+    Draw2DFlatRects(r, &frame, &origin, 1);
+    r[0].x = (1.0f / sx + s_barX) * sx;     r[0].y = (1.0f / sy + 420.0f) * sy;
+    r[1].x = (s_barX + 160.0f - 1.0f / sx) * sx;
+    r[1].y = (435.0f - 1.0f / sy) * sy;
+    Draw2DFlatRects(r, &black, &origin, 1);
+
+    // The fill: two gradient strips meeting at y 423.75 (shadow -> highlight -> shadow).
+    float x0 = (2.0f / sx + s_barX) * sx;
+    float xp = ((160.0f - (1.0f / sx) * 4.0f) * s_loadingProgress + 2.0f / sx + s_barX) * sx;
+    float yTop = (2.0f / sy + 420.0f) * sy;
+    float yMid = 423.75f * sy;
+    float yBot = (435.0f - 2.0f / sy) * sy;
+    CVec4 c[4];
+    r[0].x = x0; r[0].y = yTop; r[1].x = x0; r[1].y = yMid;
+    r[2].x = xp; r[2].y = yTop; r[3].x = xp; r[3].y = yMid;
+    c[0] = dark; c[1] = blue; c[2] = dark; c[3] = blue;
+    DrawFeColouredQuad(r, &origin, 4, c);
+    r[0].y = yMid; r[1].y = yBot; r[2].y = yMid; r[3].y = yBot;
+    c[0] = blue; c[1] = dark; c[2] = blue; c[3] = dark;
+    DrawFeColouredQuad(r, &origin, 4, c);
+
+    // Two 2-unit rules across the screen at y 205 and 260 (0x3C84D0/D4), fading in to the centre.
+    static const float ruleY[2] = { 205.0f, 260.0f };
+    for (int half = 0; half < 2; half++) {
+        float xa = half ? 320.0f * sx : 0.0f * sx;
+        float xb = half ? 640.0f * sx : 320.0f * sx;
+        if (half) {
+            c[0] = blue; c[1] = blue; c[2] = dark; c[3] = dark;
+        } else {
+            c[0] = dark; c[1] = dark; c[2] = blue; c[3] = blue;
+        }
+        for (int k = 0; k < 2; k++) {
+            r[0].x = xa; r[0].y = ruleY[k] * sy;
+            r[1].x = xa; r[1].y = (ruleY[k] + 2.0f) * sy;
+            r[2].x = xb; r[2].y = ruleY[k] * sy;
+            r[3].x = xb; r[3].y = (ruleY[k] + 2.0f) * sy;
+            DrawFeColouredQuad(r, &origin, 4, c);
+        }
+    }
+
+    if (g_2dBatchCount > 0)
+        Flush2D();
+    HudEndBatch();
+    RwCameraEndUpdate(*(RwCamera **)((char *)g_currentView + 0x58));
+    g_currentView = 0;
+    g_currentView2 = 0;
+    if (s_loadingProgress < 0.75f)
+        s_loadingProgress += 0.01f;
+}
+#endif
