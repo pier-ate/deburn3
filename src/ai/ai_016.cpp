@@ -875,18 +875,185 @@ int CB3AIDriver::CalcDifficultyIndex()
 }
 
 #ifdef B3_MVP   // MVP draft: no harness driver yet
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16), segment re-sync simplified)
+// The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
+static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
+{
+    const CRoadNode &nd = s->m_track->m_nodes[n];
+    *next = nd.m_next[link];
+    return nd.m_seg[link] == 0xFF ? 0 : &g_roadSegs[nd.m_seg[link]];
+}
+
+// FUNCTION: 0x00176290 (NONMATCHING MVP draft from the disassembly (mvploop50); ret 4, planner on the stack)
+// CB3AITarget::UpdateCurrentSegment. Keeps the planner's segment/node (+0x1D4/+0x1D8) on the car:
+// - no node yet: the driver's segment/node if clear, else the clear neighbour along link 0/1 (both clear: the
+//   side of the lane centre the driver is on), else the nearest drivable segment (0x173CB0);
+// - when the lanes beside the node are not side by side (0x178310), hop to the first linked segment whose lane
+//   check (0x1785C0) fails, along link 0 then link 1;
+// - then KeyNodeFlags 0x174050 against the car position steps the node +1 (bit 4) or -1 (bit 8), wrapping on a
+//   looped track and handing over to the linked segment (or the nearest one) at the ends.
+// The original's flag [esp+0xf] (the link-0 neighbour was clear, first arm) is never written when the planner
+// already has a node, so the end-of-track arms read stack garbage there; the draft uses false (try link 1).
+// Always returns true.
+static bool MvpUpdateCurrentSegment(CAIPlanner *pl)
+{
+    char *self = (char *)pl;
+    const char *drv = (const char *)pl->m_driver;
+    CRoadSeg *&seg = *(CRoadSeg **)(self + 0x1D4);
+    unsigned short &node = *(unsigned short *)(self + 0x1D8);
+    unsigned char *lane290 = (unsigned char *)(self + 0x290);
+    const char *car = *(const char *const *)(drv + 0x2440);
+    CVec4 carPos = *(const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
+    bool clear0 = false;
+    if (node == 0xFFFF) {
+        CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
+        if (!dseg) {
+            FindClosestDriveableAILaneSegment(&seg, &node, lane290, &carPos);
+        } else {
+            unsigned short dnode = *(const unsigned short *)(drv + 0x18C8);
+            if (dseg->m_track->ClearAhead(dnode, 1)) {
+                seg = dseg;
+                node = dnode;
+            } else {
+                unsigned short next0, next1;
+                CRoadSeg *s0 = MvpLinkSeg(dseg, dnode, 0, &next0);
+                CRoadSeg *s1 = MvpLinkSeg(dseg, dnode, 1, &next1);
+                clear0 = s0 ? s0->m_track->ClearAhead(next0, 1) : false;
+                bool clear1 = s1 ? s1->m_track->ClearAhead(next1, 1) : false;
+                if (clear0) {
+                    bool use0 = true;
+                    if (clear1) {
+                        // Both clear: the side of this node's lane centre the driver is on.
+                        const unsigned short *w = (const unsigned short *)dseg->m_track->m_points + dnode * 2;
+                        const CVec4 *P = (const CVec4 *)g_pickupState[4];
+                        CVec4 c;
+                        c.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(P[w[0]].v, P[w[1]].v), P[w[2]].v), P[w[3]].v);
+                        c *= 0.25f;
+                        CVec4 d;
+                        d.v = _mm_sub_ps(((const CVec4 *)(drv + 0x40))->v, c.v);
+                        CVec4 right;
+                        dseg->Func1746F0(dnode, &right);
+                        use0 = right.Dot(d) > 0.0f;
+                    }
+                    seg = use0 ? s0 : s1;
+                    node = use0 ? next0 : next1;
+                } else if (clear1) {
+                    seg = s1;
+                    node = next1;
+                } else {
+                    FindClosestDriveableAILaneSegment(&seg, &node, lane290, &carPos);
+                }
+            }
+        }
+    }
+
+    // Lanes not side by side: hop to the first linked segment that fails the lane check.
+    {
+        CRoadSeg *s = seg;
+        unsigned short n = node;
+        if (s->LanesAreSideBySide(n, pl, (unsigned short)(n + 8))) {
+            for (int link = 0; link < 2; link++) {
+                unsigned short next;
+                CRoadSeg *t = MvpLinkSeg(seg, n, link, &next);
+                bool hopped = false;
+                while (t) {
+                    if ((t->m_track->m_nodes[next].m_flags & 7) == 5)
+                        break;
+                    if (!RoadLaneCheck((unsigned char)(t - g_roadSegs), (int)pl, next, (unsigned short)(next + 8))) {
+                        seg = t;
+                        *lane290 = 0;
+                        node = next;
+                        pl->ResetLanes();
+                        hopped = true;
+                        break;
+                    }
+                    t = MvpLinkSeg(t, next, link, &next);
+                }
+                if (hopped)
+                    break;
+            }
+        }
+    }
+
+    unsigned flags = KeyNodeFlags(node, seg, (CKeyCtx *)&carPos);
+    if (flags & 4) {
+        CRoadSeg *s = seg;
+        CRoadTrack *t = s->m_track;
+        if (node != t->m_count - 1) {
+            node++;
+            return true;
+        }
+        if (t->m_loops) {
+            node = 0;
+            return true;
+        }
+        unsigned short n = node, next;
+        CRoadSeg *s0 = MvpLinkSeg(s, n, 0, &next);
+        if (s0 && s0->m_track->ClearAhead(next, 1)) {
+            seg = s0;
+            node = next;
+            pl->ResetLanes();
+            return true;
+        }
+        if (!clear0) {
+            CRoadSeg *s1 = MvpLinkSeg(s, n, 1, &next);
+            if (s1 && s1->m_track->ClearAhead(next, 1)) {
+                node = next;
+                seg = s1;
+                pl->ResetLanes();
+                return true;
+            }
+            node = 0xFFFF;
+            CVec4 pos = *(const CVec4 *)(*(const char *const *)(*(const char *const *)(drv + 0x2440) + 0x204) + 0x30);
+            FindClosestDriveableAILaneSegment(&seg, &node, lane290, &pos);
+        }
+        pl->ResetLanes();
+        return true;
+    }
+    if (flags & 8) {
+        if (node != 0) {
+            node--;
+            return true;
+        }
+        CRoadTrack *t = seg->m_track;
+        if (t->m_loops) {
+            node = t->m_count - 1;
+            return true;
+        }
+        unsigned short next;
+        CRoadSeg *s0 = MvpLinkSeg(seg, 0, 0, &next);
+        if (s0 && s0->m_track->ClearAhead(next, 1)) {
+            node = next;
+            seg = s0;
+            pl->ResetLanes();
+            return true;
+        }
+        if (!clear0) {
+            const CRoadNode &nd = seg->m_track->m_nodes[0];
+            unsigned char slot = nd.m_seg[1];
+            unsigned short next1 = nd.m_next[1];
+            if (RoadRangeClear(slot, 1, next1)) {    // the original does not test slot 0xFF here
+                seg = &g_roadSegs[slot];
+                node = next1;
+                pl->ResetLanes();
+                return true;
+            }
+            node = 0xFFFF;
+            CVec4 pos = (*(CCarEntity *const *)(drv + 0x2440))->GetPosition();
+            FindClosestDriveableAILaneSegment(&seg, &node, lane290, &pos);
+        }
+        pl->ResetLanes();
+        return true;
+    }
+    return true;
+}
+
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16; head redrafted mvploop50))
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
 // target offset (+0x280), distance (+0x1E0), brake distance, spline vectors and behaviour.
-// MVP SIMPLIFICATIONS (draft these for real later):
-// - UpdateCurrentSegment 0x176290 (ret 4, ~0x700 bytes; lane side-by-side checks, the nearest-segment search
-//   0x173CB0 when the driver has no segment, the end-of-loop wrap) is reduced to "no node yet: take the
-//   driver's segment; no segment at all: skip the update".
-// - The original's re-sync when the driver's segment differs (LanesAreSideBySide 0x178310 + a walk along both
-//   links of the track with ClearAhead 0x173C60 / RoadRangeClear 0x173C40) is reduced to "adopt the driver's
-//   segment and node", which is what every arm ends in except the ones that pick a neighbouring segment.
+// mvploop50: the round-16 draft replaced UpdateCurrentSegment 0x176290 with "first node only", so the node never
+// followed the car (rivals steered at a point behind them from GO). Both 0x176290 and the re-sync are drafted now.
 void CAIPlanner::UpdateTarget()
 {
     char *self = (char *)this;
@@ -898,22 +1065,64 @@ void CAIPlanner::UpdateTarget()
         m_296 = false;
         force = true;
     }
-    CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
-    unsigned short dnode = *(const unsigned short *)(drv + 0x18C8);
-    if (node == 0xFFFF) {                       // UpdateCurrentSegment, first arm
-        if (!dseg)
-            return;
-        seg = dseg;
-        node = dnode;
-    }
-    if (!seg)
+    if (!MvpUpdateCurrentSegment(this))
         return;
-    if (dseg && seg != dseg) {
-        seg = dseg;
-        node = dnode;
-        self[0x290] = drv[0x18CA];
-        ResetLanes();
-        force = true;
+    CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
+    if (seg != dseg) {
+        unsigned short dnode = *(const unsigned short *)(drv + 0x18C8);
+        bool done = false;                      // reached the driver's segment along a link: keep ours
+        if (!dseg->LanesAreSideBySide(dnode, this, (unsigned short)(dnode + 8))) {
+            seg = dseg;
+            node = dnode;
+            self[0x290] = drv[0x18CA];
+        } else {
+            bool dclear = dseg->m_track->ClearAhead(dnode, 1);
+            CRoadSeg *last = seg;               // ESI at 0x175C79: the last segment of the link-1 walk
+            for (int link = 0; link < 2 && !done; link++) {
+                unsigned short next;
+                CRoadSeg *t = MvpLinkSeg(seg, node, link, &next);
+                while (t) {
+                    if (dclear && !t->m_track->ClearAhead(next, 1))
+                        break;
+                    if (t == dseg) {
+                        done = true;
+                        break;
+                    }
+                    if (link == 1)
+                        last = t;
+                    t = MvpLinkSeg(t, next, link, &next);
+                }
+            }
+            if (!done) {
+                if (dclear) {
+                    seg = dseg;
+                    node = dnode;
+                    self[0x290] = drv[0x18CA];
+                } else {
+                    // The driver's node index read in the last segment's track (as the original does).
+                    const CRoadNode &nd = last->m_track->m_nodes[dnode];
+                    unsigned char slot = nd.m_seg[0];
+                    unsigned short n0 = nd.m_next[0];
+                    if (RoadRangeClear(slot, 1, n0)) {
+                        seg = &g_roadSegs[slot];
+                        node = n0;
+                        self[0x290] = drv[0x18CA];
+                    } else {
+                        slot = nd.m_seg[1];
+                        unsigned short n1 = nd.m_next[1];
+                        if (RoadRangeClear(slot, 1, n1)) {
+                            seg = &g_roadSegs[slot];
+                            node = n1;
+                            self[0x290] = drv[0x18CA];
+                        }
+                    }
+                }
+            }
+        }
+        if (!done) {
+            ResetLanes();
+            force = true;
+        }
     }
     const char *car = *(const char *const *)(drv + 0x2440);
     const CVec4 *carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
@@ -3258,7 +3467,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     return speed;
 }
 
-#if defined(B3_MVP) && defined(B3_MVP_AI46)   // MVP draft (round 46, TEMP gate), from the disassembly; not harness-built
+#ifdef B3_MVP   // MVP draft (round 46; gate lifted round 50), from the disassembly; not harness-built
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (this=ESI; called from Update 0x171A10). Sets the steering angle
 // m_9c0 from the angle between the wanted direction m_7b0 and the car's heading.
 // - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity

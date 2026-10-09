@@ -905,7 +905,7 @@ struct CNearResult { float a; float b; bool x; bool y; bool z; };
 // 0x00105FC0 (not decompiled; stack: car, result; racer in EAX, distance in XMM1, ret 8).
 void __stdcall Func_105FC0(CPlayerCar *car, CNearResult *out, CRacer *nearest, float best);
 
-#if defined(B3_MVP) && defined(B3_MVP_AI46)   // TEMP gate (round 46: r7 still ends in the RoadLaneCheck #PF)
+#ifdef B3_MVP   // round 46 draft; TEMP gate lifted round 50 (the #PF came from the UpdateTarget draft, fixed)
 // MVP draft of 0x105FC0 (from the disassembly; not harness-built). Grades the squared distance to the nearest local
 // racer against a range: 140^2 or 125^2 (+0x1550 set or not; .rdata 0x39A850/0x39A854 when this car's racer is ahead
 // of that racer, .data 0x5A39E0/0x5A39FC otherwise, which hold the same 19600/15625 at run time: round 46 dump).

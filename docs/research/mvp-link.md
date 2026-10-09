@@ -1262,6 +1262,43 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     breakpoint keeps firing, not only that nothing faults.
 - No drift (2421). Report: build/reports/mvploop46.txt.
 
+## Round 50 (mvp_loop50, 2026-10-10): the planner node never followed the car
+
+- **Measured** (every Render frame from the race start, planner fields of driver 1 at 0x740B90 in both builds;
+  build/agent_mvploop50/planner.py, dumpargs.sh):
+  - Original: the planner's node +0x1D8 equals the racer's node +0x18C8 every frame (0x2A8, 0x2A9, ...).
+    m_steerDir +0x770 stays along the road, and m_steerDist +0x784 is 0.28 s and falling.
+  - Ours: +0x1D8 stayed at 0x29D while the rolling car went 0x2A8 onward. The steer point fell behind the car,
+    m_steerDist grew 2.6 -> 4.2, and at t=3.9 s the direction flipped backwards. This is round 46's "backwards at
+    GO". UpdateSteering 0x16AAC0 was compared line by line with the disassembly and is correct; its inputs
+    (m_steering = 1, m_190 = 0, side 0x10, the cruise dir) match the original.
+- **Cause.** The B3_MVP draft of CAIPlanner::UpdateTarget `0x175B10` (CB3AITarget::Update, round 16) had replaced
+  UpdateCurrentSegment `0x176290` with "take the driver's node when there is none". It had also reduced the
+  segment re-sync to "adopt the driver's segment". 0x176290's tail is what moves the node. It calls KeyNodeFlags
+  `0x174050` against the car position: bit 4 steps the node +1, bit 8 steps it -1, wrapping on a looped track
+  and handing over to the linked segment (or the nearest drivable one, 0x173CB0) at the ends.
+- **Fix** (src/ai/ai_016.cpp, B3_MVP): 0x176290 is drafted from the disassembly as the file-static
+  `MvpUpdateCurrentSegment`. It has the first-node arm, the side-by-side hop and the node step. The re-sync in
+  0x175B10 is drafted too: LanesAreSideBySide, walks along link 0 and link 1 with ClearAhead, and RoadRangeClear
+  on the driver's node in the last walked segment.
+  - The original reads an uninitialised flag in the end-of-track arms of 0x176290. [esp+0xf] is only written
+    when the planner had no node. The draft uses false there.
+- **Result.**
+  - b2 (fix only): driver 1's node, steer dir and dist equal the original's frame for frame to 6 s. The field
+    stays together to ~33 s (it piled up at 20 s before), but the rivals then circle at (4100-4160, 1540-1590).
+  - b3 (fix + the round-46 drafts): 198 s of race (12034 Render hits) with no fault and no link-walk hang. The
+    rivals take the whole route for two laps. They pass (4190, 1700) at 43 s against the original's 41 s, and the
+    player is P3-P6, mostly P6, like the original (gallery mvploop50).
+  - **The B3_MVP_AI46 gate is lifted.** The four round-46 drafts (0x105FC0, UnlinkSlot 0x111BD0,
+    CalculateSteerAngle 0x171E30, CalculateEdgePosition 0x177B90) are now plain B3_MVP.
+- **Boost has not recovered.** The bar widget's m_level (0x3FD550+0x524) stays 0.25, level 1, for 198 s. The
+  original reaches level 2 about 22 s after the start, so the feeder is still to be found.
+- **Rules.**
+  - When a rival misbehaves, dump the planner's node next to the racer's. A sync function that an MVP draft
+    "simplified" freezes the state silently, and every consumer downstream then looks guilty.
+  - Read the MVP SIMPLIFICATIONS block of every draft on the path before suspecting a NONMATCHING src function.
+- No drift (2421). Report: build/reports/mvploop50.txt.
+
 ## Round 48 (mvp_loop48, 2026-10-10): round 45's effects drafts fixed, gate lifted
 - **Status.** The sun flare (FlushFlareA `0x33130`, SpawnFlare, FlushFlareC `0x33740`), the effects pass
   `0x17F7E0` and the blob shadows `0x19A580` are in every MVP link: the `B3_MVP_FLARE` switch is gone from
