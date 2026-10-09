@@ -439,8 +439,10 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
                 sumNormal = axis;
                 dir = TransformDirection(xf, sumNormal);
                 int plane;
-                float depth = ClipRayToHull(&plane, &dir, w->m_hull, &sumNormal);
-                sumPush = sumNormal * (axis.x * depth * inv);
+                // mvp_loop67: the ray starts at the mean contact point and the push is axis * depth * used
+                // (0x10BA18..0x10BA4F; out->push below divides by used again).
+                float depth = ClipRayToHull(&plane, &dir, w->m_hull, &sumPoint);
+                sumPush = axis * (depth * (float)(unsigned int)used);
             }
             float push = Sqrt(sumPush.x * sumPush.x + sumPush.y * sumPush.y + sumPush.z * sumPush.z);
             if (push > 0.2f && LengthSq(sumNormal) >= 2.3283064e-10f) {
@@ -448,14 +450,15 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
                 float angle = AngleBetween(&d2, &sumPush);
                 if (angle > 60.0f) {
                     float len = sumPush.Length();
+                    // mvp_loop67: both are normalised in place, the sum is scaled by half the push length
+                    // (0x10BB83..0x10BBDE).
                     CVec4 a = d2;
                     a.Normalise();
-                    CVec4 b = sumPush;
-                    b.Normalise();
+                    sumPush.Normalise();
                     sumPush = Vec4Add(sumPush, a);
                     if (!IsNearZero(sumPush)) {
                         sumPush.Normalise();
-                        sumPush *= len;
+                        sumPush *= len * 0.5f;
                     }
                 }
             }

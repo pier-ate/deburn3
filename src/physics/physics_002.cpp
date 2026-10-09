@@ -2663,6 +2663,64 @@ extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buff
 
 static inline CVec4 MvpPartPos(SCarDamage *dmg, int k) { return dmg->partInput[k].row[3]; }
 
+// FUNCTION: 0x00127340 PartBoxFit (NONMATCHING MVP draft from the disassembly; box=EAX, ref=ECX, scale on the
+// stack, ret 4; a leaf)
+// The lower eight points of the part box from the sixteen fitted vertex records: the four floor corners at the
+// lowest y of records 0/2/4/6/8/10 (c0 = max x / max z of 0-1, c1 = max x / min z of 8, 9, 14; c2 = min x /
+// max z of 2-3, c3 = min x / min z of 10, 11, 15), the +x side pushed out to take in record 4 and the -x side
+// to take in record 6 (x of the side line at the record's z), then the roof corners c4..c7 = the floor corners
+// at the heights of records 0, 8, 2, 10 plus scale[0..3], at least 0.05 above the floor. The w lanes are not
+// written (the game subtracts (1, 0, 0, uninitialised) * s). mvp_loop67: was a trap; PartMeshRefit 0x1314D0
+// then built the car's collision hull (car+0x220) from uninitialised stack, so after the first damage hit the
+// wreck's planes were NaN, BuildContactManifold never kept a face, +0x212 stayed 0 and no further hit came.
+void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *scale)
+{
+    const SPartVert *v = ref->verts;
+    float minY = v[0].pos.y;
+    if (v[2].pos.y <= minY) minY = v[2].pos.y;
+    if (v[4].pos.y <= minY) minY = v[4].pos.y;
+    if (v[6].pos.y <= minY) minY = v[6].pos.y;
+    if (v[8].pos.y <= minY) minY = v[8].pos.y;
+    if (v[10].pos.y <= minY) minY = v[10].pos.y;
+    float x0 = v[0].pos.x;  if (x0 <= v[1].pos.x) x0 = v[1].pos.x;
+    float z0 = v[0].pos.z;  if (z0 <= v[1].pos.z) z0 = v[1].pos.z;
+    float x2 = v[2].pos.x;  if (v[3].pos.x <= x2) x2 = v[3].pos.x;
+    float z2 = v[2].pos.z;  if (z2 <= v[3].pos.z) z2 = v[3].pos.z;
+    float x1 = v[8].pos.x;  if (x1 <= v[9].pos.x) x1 = v[9].pos.x;   if (x1 <= v[14].pos.x) x1 = v[14].pos.x;
+    float z1 = v[8].pos.z;  if (v[9].pos.z <= z1) z1 = v[9].pos.z;   if (v[14].pos.z <= z1) z1 = v[14].pos.z;
+    float x3 = v[10].pos.x; if (v[11].pos.x <= x3) x3 = v[11].pos.x; if (v[15].pos.x <= x3) x3 = v[15].pos.x;
+    float z3 = v[10].pos.z; if (v[11].pos.z <= z3) z3 = v[11].pos.z; if (v[15].pos.z <= z3) z3 = v[15].pos.z;
+    CVec4 *c = box->c;
+    c[0].x = x0; c[0].y = minY; c[0].z = z0;
+    c[1].x = x1; c[1].y = minY; c[1].z = z1;
+    c[2].x = x2; c[2].y = minY; c[2].z = z2;
+    c[3].x = x3; c[3].y = minY; c[3].z = z3;
+    float t = (v[4].pos.z - c[0].z) / (c[1].z - c[0].z) * (c[1].x - c[0].x) + (c[0].x - v[4].pos.x);
+    float s = 0.0f;
+    if (t <= 0.0f)
+        s = t;
+    c[0].x -= s;
+    c[1].x -= s;
+    t = (v[6].pos.z - c[2].z) / (c[3].z - c[2].z) * (c[3].x - c[2].x) + (c[2].x - v[6].pos.x);
+    s = 0.0f;
+    if (0.0f <= t)
+        s = t;
+    c[2].x -= s;
+    c[3].x -= s;
+    for (int i = 0; i < 4; i++)
+        c[4 + i] = c[i];
+    c[4].y = v[0].pos.y + scale[0];
+    c[5].y = v[8].pos.y + scale[1];
+    c[6].y = v[2].pos.y + scale[2];
+    c[7].y = v[10].pos.y + scale[3];
+    for (int i = 0; i < 4; i++) {
+        float h = c[4 + i].y - c[i].y;
+        if (h <= 0.05f)
+            h = 0.05f;
+        c[4 + i].y = h + c[i].y;
+    }
+}
+
 // FUNCTION: 0x00129640 Func_129640 (NONMATCHING MVP draft from the disassembly; m=EAX, angle=XMM0, slot/axis/k on
 // the stack, ret 0xC)
 // m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
