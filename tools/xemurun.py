@@ -700,7 +700,13 @@ def main(argv=None):
                     help="boot with a fresh per-run copy of this HDD image (copied to hdd_run.qcow2; the image itself "
                          "is never written). Default with --record/--keys-file: C:/Tools/xemu/hdd_macro_base.qcow2; "
                          "otherwise the toml's hdd_path (hdd_work.qcow2) is used as is. 'work' forces that.")
+    ap.add_argument("--keep-hdd", default=None, metavar="FILE",
+                    help="after xemu exits, copy this run's HDD (with whatever the game saved) to FILE, e.g. to make "
+                         "a new pinned save state. Close xemu from its window so the image is flushed. Never the "
+                         "pinned base itself: pin a kept image by hand")
     a = ap.parse_args(argv)
+    if a.keep_hdd and os.path.abspath(a.keep_hdd).lower() == os.path.abspath(MACRO_HDD_BASE).lower():
+        raise SystemExit("--keep-hdd must not be the pinned base; keep to another file and swap it in by hand")
     if a.record:
         a.sample = 1e9                          # no guest interrupts (or their screenshots) while a human plays
         if a.timeout == 120:
@@ -763,9 +769,16 @@ def main(argv=None):
     open(pidfile, "w").write(str(proc.pid))
 
     def cleanup():
+        exited = proc.poll() is not None        # closed from its window (flushed) rather than killed here
         kill_tree(proc.pid)
         if os.path.exists(pidfile):
             os.remove(pidfile)
+        if a.keep_hdd and a.hdd:
+            import shutil
+            time.sleep(1)                       # let the killed process release the image
+            shutil.copyfile(run_hdd, a.keep_hdd)
+            print(f"hdd: kept this run's HDD as {a.keep_hdd}" +
+                  ("" if exited else " (xemu was killed, not closed: check the save loads)"), flush=True)
     atexit.register(cleanup)
     # One directory per run (tools/shots.py: prune, sort, the gallery): run.log, meta.json and the screenshots.
     rundir = os.path.join(OUTDIR, "runs", time.strftime("%Y%m%d_%H%M%S") + "_" + istem)

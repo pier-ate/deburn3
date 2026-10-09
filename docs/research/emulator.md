@@ -222,6 +222,12 @@ reliably instead of blind timed presses.
   → START → START route goes to DRIVER DETAILS / **LOAD PROFILE** (PROFILE 1/2/3; 0x68980), not NEW PROFILE.
   Without `--record`/`--keys-file`, runs still use the toml's `hdd_work.qcow2` as before (`--hdd work` forces
   that). The .keys header records the base.
+  - **Making a new base (2026-10-09):** `--keep-hdd FILE` (xemurun and xemurecord) copies the run's HDD to FILE
+    once xemu exits.
+    - Close xemu from its window, so qcow2 metadata is flushed.
+    - Refuses the pinned base path; pin a kept image by hand: keep the old base as `hdd_macro_base_v1.qcow2`, then
+      swap it, only while no agent run is starting.
+    - A profile that has finished one race skips the unskippable race-training video, so races start earlier.
 - **Anchors.** Every key press is timed from the latest anchor, never from the wall clock:
   - **screen changes:** a Z2 write watchpoint on `g_feCurrentScreen` (our build `?g_feCurrentScreen@@3PAXA`, the
     original 0x557A70). Every activation writes it (CScreen::MakeCurrent 0x6FC90 and the inlined
