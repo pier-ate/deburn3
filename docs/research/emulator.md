@@ -211,7 +211,17 @@ Used for the MVP track (docs/research/mvp-link-census.md): boot our XBE, see whe
   WORLD TOUR to DRIVER DETAILS (r1/r2, shots 043045_221, 044023_198). With `--no-key-shots`, `down*0.1` moves one
   item (r3). Use it for every run with silenced traps.
 
-### Input macros (parked, WIP: 2026-10-08)
+### The standard race route (2026-10-09): `tools/macros/race_start.keys`
+- **Use this for every run that needs a race.** It is a human recording, made on the original, of boot → intro skip → LOAD PROFILE (PROFILE 1) → main menu → single event → car → race start.
+- The last anchor is the race start, 0x1674B0 (our build: `?EntityMgr_ResetPlayerFlow@@YAXPAX@Z`). Drive from it with `--macro-then-keys '+3:rt*60'` (RT = accelerate). Arm breakpoints with `--macro-then-break`; they are timed from the race start, never from the wall clock.
+- **Race start:** ~39 s on the original, ~78 s on our build (round 30's b1). The old timed-key route took ~385 s and ~340 s. It also stalled when the attract movie swallowed menu keys.
+- **Pinned HDD:** since 2026-10-09 21:12, `C:\Tools\xemu\hdd_macro_base.qcow2` is a profile past its first race (SHA-1 017195ad…), so there is no race-training video. The old base is `hdd_macro_base_v1.qcow2` (8d648545…).
+- **Anchor translation:** anchors are original addresses. On our build xemurun translates them through `ORIG_ANCHOR_SYMS` (the default anchors plus the race start) and maps `screen=0x559390+OFF` to `?g_screenMgr@@3VCScreenMgr@@A+OFF`.
+- **Profile loading on our build works:** replay passed LOAD PROFILE → "Load successful" → main menu. Round 15's 0x68980 fix still holds.
+- Closing xemu during a recording is a clean end: `xemurun.run` turns the GDB connection reset into `end: xemu closed the GDB connection`.
+- The recorder keeps the last event as its checkpoint. A trailing `screen 0x0` (a screen clear) must be replaced by the real checkpoint by hand, as was done for 0x1674B0 here.
+
+### Input macros (2026-10-08; in use since 2026-10-09)
 Goal: a human plays the menus once (main menu → Single Event → car pick → race start), and later runs replay it
 reliably instead of blind timed presses.
 

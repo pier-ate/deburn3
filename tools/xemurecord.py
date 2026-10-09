@@ -35,7 +35,7 @@ def main():
     extra = [] if "--no-skip-traps" in rest else ["--skip-traps"]
     rest = [x for x in rest if x != "--no-skip-traps"]
     print(f"recording to {out}: play in the xemu window; close xemu or press Ctrl-C here to stop", flush=True)
-    return xemurun.main(rest + extra + ["--record", out])
+    return xemurun.run(rest + extra + ["--record", out])
 
 
 if __name__ == "__main__":

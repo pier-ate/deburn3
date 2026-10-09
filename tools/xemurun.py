@@ -506,6 +506,12 @@ DEFAULT_ANCHORS = [                            # (map symbol in our build, origi
     ("?Func_D0890@C_vt_003AB538@@QAEX_NHPBGHH@Z", 0xD0890),     # yes/no question box
     ("?Func_77DC0@@YGXPAVCScreenMgr@@@Z", 0x77DC0),             # main menu
 ]
+# A macro recorded on the original (tools/xemurecord.py C:/Tools/b3.xiso) names its anchors by original address;
+# replayed on our build they are translated to our map symbols (screens: g_screenMgr + the same member offset).
+SCREENMGR_SYM = "?g_screenMgr@@3VCScreenMgr@@A"
+ORIG_ANCHOR_SYMS = {f"{o:#x}": s for s, o in DEFAULT_ANCHORS + [
+    ("?EntityMgr_ResetPlayerFlow@@YAXPAX@Z", 0x1674B0),         # race start (player-flow reset)
+]}
 MACRO_HDD_BASE = os.path.join(XEMU_DIR, "hdd_macro_base.qcow2")   # pinned save state for macros (never written)
 MACRO_HDD_RUN = os.path.join(XEMU_DIR, "hdd_run.qcow2")           # per-run copy
 
@@ -769,6 +775,11 @@ def main(argv=None):
     open(pidfile, "w").write(str(proc.pid))
 
     def cleanup():
+        if a.keep_hdd:                          # a window close drops GDB a moment before the process exits
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                pass
         exited = proc.poll() is not None        # closed from its window (flushed) rather than killed here
         kill_tree(proc.pid)
         if os.path.exists(pidfile):
@@ -890,6 +901,10 @@ def main(argv=None):
         # its hit counts replay as recorded.
         def resolve(spec):
             """Anchor spec -> key: ('bp', va) or ('screen', value written to g_feCurrentScreen)."""
+            if syms:                                # a macro recorded on the original, replayed on our build
+                spec = ORIG_ANCHOR_SYMS.get(spec.lower(), spec)
+                if spec.lower().startswith(f"screen={ORIG_SCREENMGR:#x}+"):
+                    spec = "screen=" + SCREENMGR_SYM + spec[len(f"screen={ORIG_SCREENMGR:#x}"):]
             if spec.startswith("screen="):
                 v = spec[7:]
                 base, plus, off = v.rpartition("+")
@@ -1394,5 +1409,16 @@ def main(argv=None):
     return 3 if stalled else 0
 
 
+def run(argv=None):
+    """main(), with xemu closing its GDB connection (its window closed, or killed elsewhere) as a clean end: exit
+    code 0 for a recording (closing xemu is how one stops), 4 otherwise."""
+    try:
+        return main(argv)
+    except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+        rec = "--record" in (argv if argv is not None else sys.argv[1:])
+        print("end: xemu closed the GDB connection" + (" (recording stopped)" if rec else ""), flush=True)
+        return 0 if rec else 4
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())

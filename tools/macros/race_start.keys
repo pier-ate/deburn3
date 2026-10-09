@@ -1,0 +1,31 @@
+# xemu input macro: boot -> intro skip -> LOAD PROFILE (PROFILE 1) -> main menu -> single event -> car -> race start.
+# Recorded 2026-10-09 by the user with tools/xemurecord.py on the original (C:/Tools/b3.xiso), on the pinned HDD
+# C:/Tools/xemu/hdd_macro_base.qcow2 (SHA-1 017195ad...: a profile past its first race, so no race-training video).
+# The last step is the race start (0x1674B0, the player-flow reset); drive from there with --macro-then-keys.
+# Anchors are original addresses; xemurun translates them for our build (ORIG_ANCHOR_SYMS, g_screenMgr offsets).
+# Replay, original:  python tools/xemurun.py C:/Tools/b3.xiso --keys-file tools/macros/race_start.keys --skip-traps --no-key-shots --macro-then-keys '+3:rt*60'
+# Replay, our build: python tools/xemurun.py B.xbe --map B.map --traps B.traps.csv --exe B.exe --skip-traps --max-skips 1000000 --xiso C:/Tools/b3_mvp_NN.xiso --port P --keys-file tools/macros/race_start.keys --no-key-shots --macro-then-keys '+3:rt*60'
+# Race start: ~39 s on the original, ~78 s on our build (2026-10-09).
+# @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor
+@screen=0x559390+0x37f8:2    # step 1: screen g_screenMgr.m_s37F8 C_vt_003AC06C (intro movie)
++1.31:start*0.33
+@screen=0x559390+0x37f8:1    # step 2: screen g_screenMgr.m_s37F8 C_vt_003AC06C (intro movie)
++1.43:start*0.43
+@0xee710:1    # step 3: title screen
++2.66:start*0.10
+@0xd0890:1    # step 4: question box
++0.91:start*0.10
+@0xd0890:1    # step 5: question box
++1.00:start*0.37
+@0xd0890:1    # step 6: question box
++1.08:start*0.10
+@screen=0x559390+0x0:1    # step 7: screen g_screenMgr.m_s0000 C_vt_003ABFEC (main menu)
++1.11:down*0.10
++1.51:start*0.10
+@screen=0x559390+0x214:1    # step 8: screen g_screenMgr.m_s0214 C_vt_003ABE1C
++1.03:start*0.10
+@screen=0x559390+0x2340:1    # step 9: screen g_screenMgr.m_s2340 C_vt_003ABF1C
++0.99:start*0.10
+@screen=0x559390+0x2b8:1    # step 10: screen g_screenMgr.m_s02B8 C_vt_003AC044
++1.10:start*0.10
+@0x1674B0:1    # step 11: race start (0x1674B0, the player-flow reset)
