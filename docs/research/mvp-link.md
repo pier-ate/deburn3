@@ -999,6 +999,53 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     g_2dVSConst[6..7]; g_debugDisplay5A7F9C as g_debugColour[3]; one name each for 0x46889C and
     0x4A1CB0..0x4A1CC4.
 
+## Round 41 (mvp_loop41, 2026-10-10): the speed blur
+- **Symptom.** At 120+ mph the original smears the screen edges and keeps the centre sharp (o1 111.png); ours
+  didn't.
+- **The game has two screen blurs.** The frame end (`0x1AE620`) picks one per frame:
+  - **Zoom blur.** When BlurSetup `0x459C0` returns true (the boost start for ~0.3 s, crashes, the pre-race
+    intro), `0x461C0` (params `g_currentView2+0x60` in EAX) and `0x474D0` (the same params in EDI) run. The
+    original runs them only in bursts: 369 hits in 75 s (o1).
+  - **Edge speed blur.** On every other race frame, FeViewDrawPasses `0x42AD0` runs FeViewPassA `0x41480` (rec in
+    EBX) and FeViewPassB `0x41EC0` (rec in ESI), with rec = `g_currentView2` (`0x4D6340`). In the race:
+    - rec+0x1C (the strength) = 1;
+    - rec+0x10/+0x14 (the tap scale) = 0.985;
+    - rec+0x30 = 0.
+
+    This is the speed blur.
+
+  All four were traps.
+- **What they draw.** Every pass draws QUADLISTs of four XYZRHW|DIFFUSE|TEX4 vertices (0x34 bytes) through
+  RwXbDrawWithState `0x1D7D50`.
+  - The A passes (`0x461C0`, `0x41480`):
+    - source: the current target, which is the back buffer after the composite `0x3DA90`;
+    - target: gm+0x8A8 (320x240, the bloom's intermediate);
+    - shader: PS gm+0x474 `0x3EA868`, the average of four taps.
+  - The B passes (`0x474D0`, `0x41EC0`):
+    - draw gm+0x8A8 back over the back buffer with SRCALPHA / INVSRCALPHA;
+    - shader: PS gm+0x478 `0x3EA958`, alpha = t3.a * v0.a.
+  - The zoom pair scales the safe-area rectangle about the blur centre. The scales are s, then s raised again and
+    again to a fixed power: -1.25 in A, K = pow(-1.1, 3) in B.
+  - The speed pair draws a top quad and a bottom quad. Its taps move inward by 3/6/9 px (A) and 6/12/18 texels
+    (B), times rec+0x10, at the screen edges and not at the middle line.
+  - FeViewPassB samples the mask texture rec+0x40 on stage 3 in normalised coordinates.
+- **Fix.** All four are drafted under B3_MVP in `src/render/render_023.cpp`, the TU of SetScreenBlurStates. Only
+  the race variant (rec+0x30 == 0) is drafted for FeViewPassA/B. The `0x474D0` call in entitymgr.cpp now passes the
+  params.
+  - r3 at 122-134 mph shows the smeared edges and the sharp centre, like the original (gallery: mvploop41).
+  - r1 at the GO boost start shows the zoom blur like the original's o2 98.png.
+  - No drift (2421).
+- **Rules.**
+  - "No speed blur" means FeViewPassA/B. The zoom pair is only the boost and crash flash.
+  - `fld x; fld y; call __CIpow` is pow(x, y).
+  - Under C++ math.h, `pow(float, double)` is ambiguous. That compile error drops the whole TU from mvplink, and the
+    link still succeeds with traps. Check `compiled: N objects, 0 failures`.
+- **Per-frame render traps left (r3):**
+  - FlushFlareA `0x33130` and SpawnFlare (the sun flare);
+  - CModelFx `0x17A8B0`, CCoronaFx `0x1871E0`/`0x1839E0`, Mvp_CoronaDraw `0x17F7E0`;
+  - Mvp_ScoreShadow `0x19A580`, Mvp_DrawResults `0x18EA50`;
+  - HUD: DrawRaceMessages `0x1A1E0`, the boost flames, DrawBoostGlow, PromptDrawA, StepBarWidget.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

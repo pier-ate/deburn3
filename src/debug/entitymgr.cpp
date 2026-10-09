@@ -1600,8 +1600,8 @@ static void Mvp_ViewComposite(char *view)
     RwXbSetRenderState(0x8F, 1);
     RwXbSetRenderState(0x93, 0x900);
 }
-void Mvp_DrawScreenBlur_461C0(void *view);                          // 0x000461C0 (view=EAX; not decompiled)
-void Mvp_DrawScreenBlur2_474D0();                                   // 0x000474D0 (not decompiled)
+void Mvp_DrawScreenBlur_461C0(void *params);                        // 0x000461C0 (params=EAX; render_023.cpp, round 41)
+void Mvp_DrawScreenBlur2_474D0(void *params);                       // 0x000474D0 (params=EDI; render_023.cpp, round 41)
 
 // ---- 0x1AAF00 CB3World::RenderRaceCars (MVP draft from the disassembly, round 17) ----
 // Collects the race cars to draw for view `view` (the local player's own car is dropped while its
@@ -1783,7 +1783,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
         if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
             Mvp_DrawScreenBlur_461C0((char *)g_currentView2 + 0x60);
-            Mvp_DrawScreenBlur2_474D0();
+            Mvp_DrawScreenBlur2_474D0((char *)g_currentView2 + 0x60);
         }
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_currentView2);
