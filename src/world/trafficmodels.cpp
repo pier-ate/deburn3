@@ -15,8 +15,10 @@
 // Route frame spline (0x19EBA0 / 0x19FFA0)
 
 // 0x00417390: the two 4x4 coefficient tables of the cubic spline used by GetFrame (rows: t^3, t^2, t, 1 weights
-// for position; then the same for the derivative). Row r, column c weights point c.
-float g_splineBasis[8][4] = {
+// for position; then the same for the derivative). Row r, column c weights point c. 16-aligned like the original:
+// AISplineEval 0x1792F0 reads the rows with movaps through include/ai/aispline.h's CVec4 view (merge item: one
+// declaration; the MVP link's blob-interior redirect points that view here, mvploop74).
+__declspec(align(16)) float g_splineBasis[8][4] = {
     { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f },
     { 0.5f, -1.0f, 0.5f, 0.0f },
     { -0.5f, 0.0f, 0.5f, 0.0f },

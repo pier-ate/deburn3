@@ -2010,6 +2010,71 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   data and shows nothing, check that the state machine fading its widget in actually changes state.
 - 2423 matched before and after (no loss). Report: build/reports/mvploop72.txt.
 
+## Round 74 (mvp_loop74, 2026-10-10): blob-interior redirect, slot conventions, Class::Method aliases
+
+- **The blob copy of a src-defined global.** The `.rdata`/`.data` blobs carry the original sections whole, so the
+  original storage of every global our src defines is still in the image, as a copy nothing writes. Any
+  relocation that lands there reads stale data. `redirect_blob_interiors()` (tools/mvplink.py, after
+  `redirect_interiors`, before imagebld) rewrites every HIGHLOW base-relocation site of `default.exe` whose value
+  lies in `[copy(va), copy(va) + sizeof)` of a src-defined global to our definition + offset. Sizes come from the
+  decoration, `build/map/sizeof_cache.json` or `sizeof_probe`. Skipped: reverse-shape interiors (round 42 points
+  them at the blob container), windows nested in another (fwd-src interiors), partial overlaps, and globals whose
+  original address is 16-aligned (size >= 16) while ours is not (a movaps through the other name would #GP).
+  End-of-object values are counted, never rewritten (56, all the start of the next scalar). Log:
+  `<link>/blob_interior_redirects.csv` (one row per site, then windows and notes). On by default;
+  `--no-blob-interior-redirect` turns it off.
+- **Result (mvp_74):** 30 sites into 172 windows (11 alignment skips, 7 reverse, 6 nested). No site came from blob
+  code: RW/EA online never point into game globals. All 30 are src code reaching a src global under a second name
+  that round 42 missed:
+  - **same identifier, two types**: `include/ai/aispline.h` declares `CVec4 g_splineBasis[8]` (aliased to the blob
+    at 0x417390), trafficmodels.cpp defines `float g_splineBasis[8][4]`. interior_pairs skips pairs with the same
+    `ident`, so AISplineEval 0x1792F0 read the blob copy (8 movaps sites). trafficmodels' definition is now
+    `__declspec(align(16))` (ours was 0x...68: the redirect would have faulted).
+  - **reverse shape beyond the 16-extern net**: g_fe_553F44 / g_fe_55490A / g_fe_554948 / g_fe_55494A are src
+    globals inside the blob-aliased widget manager, reached through it from the online/profile screens (22 sites).
+  - g_feAtlasSize +0x18/+0x1C (2 sites) is now skipped by the alignment rule (ours not 16-aligned).
+  - Round 66's g_app+0x723 shape has no site left (Func_113960 reads through g_app since round 66).
+- **Slot 0 of C_vt_003B1188** (`_f_00123000`): Mvp_CrashParts_123000 is now `__fastcall(CVehicle *, int, float)`
+  (car=ECX, unused EDX, dt on the stack, ret 4), as the original. Its two src callers pass 0. The other slots
+  were already right: 1 NullFunction, 2 Arm (ECX, ret 8), 3 Reset (ECX), 4 0x122D00 (fastcall ECX), 5 0x1A98D0
+  (thiscall).
+- **`_f_0011a490` was a trap for a tool reason.** CVehicle::Func_11A490 has been decompiled since p227_veh
+  (NONMATCHING regalloc only). mvplink's `src_va` picks the map symbol by substring of the FUNCTION annotation's
+  name, and `CVehicle::Func_11A490` is no substring of `?Func_11A490@CVehicle@@QAEXXZ`. It now retries with the
+  decorated fragment `?Method@Class@@`. That aliases 3 traps to src: `_f_0011a490` and the two `V20`
+  (`_f_00029080` C_vt_003AA240, `_f_00029d30` CModeCOnline). The pass-1 map is kept as `default_pass1.map`.
+  `build/agent_mvploop74/qualtraps.py <link>` lists src-annotated traps. The other 8 have names that are absent
+  from the pass-1 map (not compiled in the MVP build, or decorated annotations that don't match).
+- **Runs** (port 1247, race_start.keys, RT held):
+  - r1: race+210 s, no fault, HUD and laps normal.
+  - r2: break on Func_11A490 armed at 110 s: 8040 hits in 90 s on the prop objects (ECX 0x63C190.., stride
+    0xF00), no fault. Shot 432 shows a prop hit with sparks and the prop thrown.
+- progress.py playercarrumble 22/54, traffic_001 6/10, trafficmodels 27/59 (unchanged). 2423 matched in total.
+
+## Round 73 (mvp_loop73, 2026-10-10): the red X rows are real; race 2 stops because a rival does not swerve
+
+- **The red Xs are not a bug.** The original draws the same faded rows of red crosses at closed side roads
+  (runs/20261010_091005_b3_mvp/112.png at race+19, left of the hill junction; gallery 2026-10-10_0911_mvploop73_*).
+  They fade in as the car gets close. Round 69 saw them only in our build because the original's car never stopped
+  near a closed road.
+- **Why race 2 stops (chain of events).**
+  1. Both builds coast after the rolling start.
+  2. The original stops at the curb before the Food Kart junction. Ours stops on the crosswalk inside it.
+  3. At about race+505, crossing traffic turns our parked car toward a closed side road.
+  4. With RT from +560, it drives into that road's invisible wall (the X row) and stays there. This last step is
+     correct game behaviour.
+- **Reproduced in race 1 with no input.** Break once per frame on 0x1AE340 (ours EntityMgr_Prepare) with
+  `--break-log 380` and dumps of the player's velocity (0x667E90+0xB0, w = speed m/s), position
+  (`*0x668094@0x30`) and +0x1524 (4 during the rolling start).
+  - The player's car is the same in both builds for 300 frames, including the handover frame.
+  - A rival (vehicle `*(g_raceState+0x744C)` = `*0x7415D0`) swerves around the player from frame ~290 in the
+    original. In ours it goes straight and rear-ends the player at frame ~355. That push carries our car into the
+    junction.
+  - With `--blob-interior-redirect` (g_splineBasis) the rival's acceleration stall (24.9 m/s for frames 288-306) is
+    gone, but it still does not swerve.
+  - **Open:** the AI's avoidance / overtake steering.
+- No src changes. Report: build/reports/mvploop73.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

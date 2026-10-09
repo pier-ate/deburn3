@@ -2116,7 +2116,9 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 // three stack dwords, ret 0xC, result in ST0). Called by the crash step here and by Func_11ECF0 (drive force).
 static float Mvp_EngineStep_121560(char *e, int boost, float pedal, float wheel, int autoBox);
 // Not decompiled (trap; reached only while the car is crashed, +0x210).
-void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt);             // 0x00123000
+// car=ECX, dt on the stack, ret 4: __fastcall with an unused EDX, so slot 0 of C_vt_003B1188 (alias _f_00123000)
+// has the original's convention (it was __stdcall car,dt ret 8 until mvploop74).
+void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000
 void __fastcall Mvp_GatherContacts_122D00(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions: CPlayerCar's own Slot7/Slot9 are defined (vehicle_005.cpp,
@@ -3543,7 +3545,7 @@ void CPlayerCar::Func_11BE50(int arg)
         Mvp_EngineStep_121560((char *)this + 0x1448, 0, 0.0f, 0.0f, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
             UpdatePlayerControls((CCtlCarView *)this);
-        Mvp_CrashParts_123000(car, dt);
+        Mvp_CrashParts_123000(car, 0, dt);
         car->Func_11C720();
         return;
     }
@@ -3907,7 +3909,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than
 // 0x3EBF88 frames: +0x20E set, car alarm), else the rigid-body step 0x123FD0; the integration 0x109560; finally the
 // broken-part steps 0x126520.
-void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt)
+void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
 {
     char *c = (char *)car;
     bool half = false;

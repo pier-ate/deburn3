@@ -974,6 +974,12 @@ def main():
     ap.add_argument("--passes", type=int, default=4)
     ap.add_argument("--no-interior-redirect", dest="interior_redirect", action="store_false",
                     help="don't rewrite references to the interior_aliases.csv rows (redirect_interiors, mvploop42)")
+    ap.add_argument("--blob-interior-redirect", dest="blob_interior_redirect", action="store_true",
+                    help="(default) rewrite references into the blob copy of src-defined globals (mvploop74)")
+    ap.set_defaults(blob_interior_redirect=True)
+    ap.add_argument("--no-blob-interior-redirect", dest="blob_interior_redirect", action="store_false",
+                    help="don't rewrite references into the blob copy of src-defined globals "
+                         "(redirect_blob_interiors, mvploop74)")
     ap.add_argument("--out", default=None,
                     help="output directory (default build/mvp). Parallel agents each use their own, e.g. build/mvp_20, "
                          "so their links don't overwrite each other's objects/maps/xbe. xcu_snapshot.bin is read from "
@@ -1026,10 +1032,17 @@ def main():
         sys.exit("pass 1 produced no image")
     syms = harness.map_symbols(os.path.join(OUT, "default.map"))
     objof = ltcgfull.map_objects(os.path.join(OUT, "default.map"))
+    import shutil     # mvploop74: keep the pass-1 (/OPT:NOREF) map; the final link overwrites default.map
+    shutil.copyfile(os.path.join(OUT, "default.map"), os.path.join(OUT, "default_pass1.map"))
     src_va = {}   # decompiled function va -> decorated name in our link
     for src, _ in objs:
         for va_s, name in harness.find_targets([src]):
             cand = ltcgfull._pick(syms, objof, name, src)
+            if not cand and "::" in name and "(" not in name:
+                # mvploop74: a `Class::Method` annotation is no substring of the decorated name; try the decorated
+                # fragment ?Method@Class@@ (CVehicle::Func_11A490, slot 4 of C_vt_003B1120, was a trap)
+                parts = name.split("::")
+                cand = ltcgfull._pick(syms, objof, "?" + parts[-1] + "@" + "@".join(reversed(parts[:-1])) + "@@", src)
             if len(cand) == 1:
                 src_va.setdefault(int(va_s, 16), cand[0])
 
@@ -1098,6 +1111,12 @@ def main():
         summary["interior_redirects"] = dict(windows=n_wins, sites=n_sites, skipped=len(skipped))
         print(f"interior redirects: {n_wins} windows, {n_sites} relocation sites rewritten, {len(skipped)} skipped "
               f"(interior_redirects.csv)")
+    if a.blob_interior_redirect:
+        n_sites, n_wins, bnotes, n_ends = redirect_blob_interiors(inner, {os.path.basename(o) for _, o in objs},
+                                                                  dnames, blobs)
+        summary["blob_interior_redirects"] = dict(windows=n_wins, sites=n_sites, notes=len(bnotes), end_ptrs=n_ends)
+        print(f"blob interior redirects: {n_sites} relocation sites into the blob copy of {n_wins} src-defined "
+              f"globals rewritten, {n_ends} end-pointer sites left, {len(bnotes)} notes (blob_interior_redirects.csv)")
     xbe_out = os.path.join(OUT, "default.xbe")
     args = [s for s in imagebld_args(x, os.path.join(OUT, "default.exe"), xbe_out, OUT) if not s.startswith("/INSERTFILE")]
     r = xdk.run("imagebld", args, capture_output=True, text=True)
@@ -1411,6 +1430,148 @@ def redirect_interiors(rows):
             f.write(f"{r['symbol']},{r['va']:#x},{r['inside']},{r['offset']:#x},{r['shape']},,,,{why_}\n")
     del base
     return total, len(wins), notes
+
+
+def redirect_blob_interiors(inner, src_obj_names, datas, blobs):
+    """mvploop74: generalises redirect_interiors to every reference into the BLOB COPY of a src-defined global.
+    The .rdata/.data blobs carry the original sections whole, so the original storage of a global our src defines
+    (g_app 0x4A4B90) is still in the image as a stale copy. Any reference that lands there (blob code/data whose
+    original relocation pointed into the global, a src extern aliased to `_d_<va>` such as round 66's 0x4A52B3 =
+    g_app+0x723, a data_init_obj pointer to an interior address) reads the copy, which nothing writes. Every
+    HIGHLOW base-relocation site of default.exe whose value lies in [copy(va), copy(va) + sizeof) of a src-defined
+    global is rewritten to our definition + offset. Sizes: decoration, build/map/sizeof_cache.json, else
+    sizeof_probe; globals with no size are skipped. Skipped too: reverse-shape interiors (redirect_interiors
+    points them AT the blob container), windows nested in another (fwd-src interiors: the container's window
+    covers them) and partial overlaps (logged). A value equal to a window's end (an end-of-array pointer) is not
+    rewritten but counted. Run after redirect_interiors, before imagebld. Writes blob_interior_redirects.csv
+    (one row per rewritten site, plus the skipped globals). -> (sites, windows, notes, end_pointer_sites)"""
+    import bisect
+    import mvpsizecheck
+    mapf = os.path.join(OUT, "default.map")
+    m = harness.map_symbols(mapf)
+    objof = ltcgfull.map_objects(mapf)
+    bases = {}     # blob data region name -> our address - original address
+    for name, addr in m.items():
+        mm = re.match(r"_d_([0-9a-f]{8})$", name)
+        if not mm:
+            continue
+        va = int(mm.group(1), 16)
+        r = blobs.region_of(va)
+        if r is not None and r["sec"] != ".text":
+            bases.setdefault(r["name"], set()).add(addr - va)
+    notes = [f"region {k}: inconsistent displacement {sorted(v)}" for k, v in bases.items() if len(v) != 1]
+    bases = {k: next(iter(v)) for k, v in bases.items() if len(v) == 1}
+    skip = {r["va"] for r in inner if r["shape"] == "reverse"}
+    glist, seen = [], set()
+    for sym, our in sorted(m.items(), key=lambda kv: (ident(kv[0]) or "", kv[0])):
+        if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata") or sym.startswith("??_"):
+            continue
+        name = ident(sym)
+        va = datas.get(name) if name else None
+        if va is None or va in seen:
+            continue
+        seen.add(va)
+        if va in skip:
+            notes.append(f"{name} {va:#x}: reverse interior (redirected to the blob container), skipped")
+            continue
+        r = blobs.region_of(va)
+        if r is None or r["sec"] == ".text" or r["name"] not in bases:
+            continue
+        glist.append(dict(name=name, qual=qualified(sym) or name, sym=sym, va=va, our=our, region=r,
+                          src=os.path.join(ROOT, "src", objof[sym][:-4].replace("__", os.sep) + ".cpp")))
+    cache, need = mvpsizecheck.load_size_cache(), {}
+    for g in glist:
+        g["size"] = mvpsizecheck.decor_size(g["sym"])
+        if g["size"] is not None:
+            continue
+        e = cache.get(os.path.relpath(g["src"], ROOT).replace("\\", "/"))
+        if e and os.path.exists(g["src"]) and e["mtime"] == int(os.path.getmtime(g["src"])) and g["qual"] in e["sizes"]:
+            g["size"] = e["sizes"][g["qual"]]
+        elif os.path.exists(g["src"]):
+            need.setdefault(g["src"], set()).add(g["qual"])
+    if need:
+        got = sizeof_probe(need, "bi")
+        for g in glist:
+            if g["size"] is None:
+                g["size"] = got.get(g["qual"])
+    wins = []
+    for g in glist:
+        if not g["size"]:
+            notes.append(f"{g['name']} {g['va']:#x}: size unknown, skipped")
+            continue
+        size = min(g["size"], g["region"]["end"] - g["va"])
+        if g["va"] % 16 == 0 and size >= 16 and g["our"] % 16:
+            # a movaps through the other name would fault on our misaligned copy (g_splineBasis, mvploop74)
+            notes.append(f"{g['name']} {g['va']:#x}: ours {g['our']:#x} is not 16-aligned like the original; "
+                         "skipped (give it __declspec(align(16)))")
+            continue
+        lo = g["va"] + bases[g["region"]["name"]]
+        wins.append([lo, lo + size, g["our"], g, 0, 0])
+    wins.sort(key=lambda w: (w[0], -w[1]))
+    kept = []
+    for w in wins:
+        if kept and w[0] < kept[-1][1]:
+            k = kept[-1]
+            notes.append(f"{w[3]['name']} {w[3]['va']:#x}: " + (f"nested in {k[3]['name']}, covered by its window"
+                         if w[1] <= k[1] else f"partial overlap with {k[3]['name']} {k[3]['va']:#x}, skipped"))
+            continue
+        kept.append(w)
+    wins = kept
+    exe = os.path.join(OUT, "default.exe")
+    d = bytearray(open(exe, "rb").read())
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    nsec, opt = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+    rel_rva, rel_size = struct.unpack_from("<II", d, pe + 24 + 96 + 5 * 8)
+    secs = [struct.unpack_from("<IIII", d, pe + 24 + opt + 40 * k + 8) for k in range(nsec)]
+
+    def foff(rva):
+        for vsize, srva, rsize, raw in secs:
+            if srva <= rva < srva + min(vsize, rsize):
+                return raw + rva - srva
+        return None
+    los, his = [w[0] for w in wins], {w[1]: w for w in wins}
+    ours = sorted((a, n) for n, a in m.items())
+    oaddr = [a for a, _ in ours]
+    imgbase = struct.unpack_from("<I", d, pe + 24 + 28)[0]
+    rows, ends = [], 0
+    p, end = foff(rel_rva), foff(rel_rva) + rel_size
+    while p < end:
+        page, bsize = struct.unpack_from("<II", d, p)
+        if bsize < 8:
+            break
+        for k in range(8, bsize, 2):
+            e = struct.unpack_from("<H", d, p + k)[0]
+            if e >> 12 != 3:
+                continue
+            fo = foff(page + (e & 0xFFF))
+            if fo is None:
+                continue
+            v = struct.unpack_from("<I", d, fo)[0]
+            i = bisect.bisect_right(los, v) - 1
+            if i >= 0 and v < wins[i][1]:
+                w = wins[i]
+                struct.pack_into("<I", d, fo, w[2] + v - w[0])
+                w[4] += 1
+                site = imgbase + page + (e & 0xFFF)
+                j = bisect.bisect_right(oaddr, site) - 1
+                rows.append((site, f"{ours[j][1]}+{site - ours[j][0]:#x}" if j >= 0 else "", v, w[2] + v - w[0],
+                             w[3]["name"], v - w[0]))
+            elif v in his:
+                his[v][5] += 1
+                ends += 1
+        p += bsize
+    open(exe, "wb").write(d)
+    with open(os.path.join(OUT, "blob_interior_redirects.csv"), "w") as f:
+        f.write("site,site_symbol,old,new,global,offset\n")
+        for site, ss, old, new, gname, off in rows:
+            f.write(f"{site:#x},{ss},{old:#x},{new:#x},{gname},{off:#x}\n")
+        f.write("\n# windows with sites: global,orig_va,size,from_lo,to,sites,end_pointer_sites\n")
+        for lo, hi, dst, g, n, ne in wins:
+            if n or ne:
+                f.write(f"# {g['name']},{g['va']:#x},{hi - lo:#x},{lo:#x},{dst:#x},{n},{ne}\n")
+        for s in notes:
+            f.write(f"# note: {s}\n")
+    return len(rows), len(wins), notes, ends
 
 
 def retail_keys(src, dst):

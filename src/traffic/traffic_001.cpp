@@ -23,7 +23,7 @@ void CCarView::Func_120800(int arg)
 
 #if defined(B3_MVP)
 struct CVehicle;
-void __stdcall Mvp_CrashParts_123000(CVehicle *car, float dt);             // 0x00123000 (playercarrumble.cpp)
+void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
 
 // FUNCTION: 0x00120f30 Mvp_PoolCarUpdate_120F30 (NONMATCHING MVP draft from the disassembly (mvploop63); slot 0 of
 // C_vt_003B11EC, this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
@@ -69,7 +69,7 @@ void __fastcall Mvp_PoolCarUpdate_120F30(CCarView *self, int, float dt)
     } else {
         car[0x20E] = (signed char)car[0x216] == -1;
     }
-    Mvp_CrashParts_123000((CVehicle *)car, dt);
+    Mvp_CrashParts_123000((CVehicle *)car, 0, dt);
 }
 #endif
 
