@@ -985,10 +985,10 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     ltcgfull.OUT = OUT       # compile_one/_obj_path write under build/mvp/obj
     ltcgfull.EXTRA_DEFINES = ["/DB3_MVP"]     # src/ switches for this build (e.g. g_race left to the .data blob)
-    # Per-agent test switches (round 45): B3_MVP_EXTRA_DEFINES="/DB3_MVP_FLARE" builds code still under
-    # test without exposing it to the other agents' links from the same tree.
+    # Per-agent test switches (round 45): a define like B3_MVP_AI46 builds drafts still under test without
+    # exposing them to the other agents' links from the same tree; the switch is removed once they work.
     # Git Bash rewrites a "/DNAME" value into a path, silently losing the define (rounds 45, 47): prefer
-    # B3_MVP_DEFINES="B3_MVP_FLARE B3_MVP_HUD47" (bare names), and refuse a mangled EXTRA_DEFINES token.
+    # B3_MVP_DEFINES="B3_MVP_AI46 ..." (bare names), and refuse a mangled EXTRA_DEFINES token.
     extra = os.environ.get("B3_MVP_EXTRA_DEFINES", "").split()
     bad = [t for t in extra if not t.startswith(("-", "/"))]
     if bad:

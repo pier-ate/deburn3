@@ -242,7 +242,6 @@ extern CFlareVertex g_flareSunVerts[4]; // 0x004D9320 (stride 0x30)
 extern CTexture *g_rwXbStageTexture1;   // 0x0075DB74
 extern float g_worldTime;               // 0x0060EA20 (debug/entitymgr.h)
 extern void *g_pD3DDevice;              // 0x0035FB48
-extern "C" int  _ftol2(float);
 void D3D_DestroyResource(void *res);    // 0x0034C750 (resource in EDI)
 
 // One ghost of the flare (0x18 bytes at 0x386A70): position along the sun axis, size, rgb scale, uv set.
@@ -305,10 +304,13 @@ void FlushFlareC()
     g_flareSunVerts[3].x = right; g_flareSunVerts[3].y = top;
     CVec4 col = g_flareSunB;
     col *= g_flareFade;
-    unsigned int r = (unsigned int)_ftol2(col.x);
-    unsigned int g = (unsigned int)_ftol2(col.y);
-    unsigned int b = (unsigned int)_ftol2(col.z);
-    int a = _ftol2(g_flareFade * 255.0f);
+    // Float -> unsigned casts: MSVC 7.1 converts those through x87 fld + _ftol2 even under /arch:SSE
+    // (0x33A35..0x33A6E). The old explicit `_ftol2(float)` stand-in pushed the float and called the CRT
+    // helper, which reads ST(0): the sun quad got garbage colours (mvp_loop48: alpha 0xFF, rgb 0).
+    unsigned int r = (unsigned int)col.x;
+    unsigned int g = (unsigned int)col.y;
+    unsigned int b = (unsigned int)col.z;
+    int a = (int)(unsigned int)(g_flareFade * 255.0f);
     unsigned int colour = ((a << 8 | (r & 0xff)) << 8 | (g & 0xff)) << 8 | (b & 0xff);
     g_flareSunVerts[0].colour = g_flareSunVerts[1].colour = g_flareSunVerts[2].colour = g_flareSunVerts[3].colour = colour;
     RwXbSetRenderStateOOL(0x8f, g_flareNoZ ? 0 : 1);
@@ -381,9 +383,10 @@ void FlushFlareC()
     *(unsigned int *)(dev + 0xf98) = 0;
 }
 
-// Round 45 drafts still under test: only in MVP links made with B3_MVP_EXTRA_DEFINES=-DB3_MVP_FLARE
-// (the shadow is far too large and dark vs the original; FlushFlareC faulted once in its ghost loop).
-#if defined(B3_MVP) && defined(B3_MVP_FLARE)
+// Round 45 drafts (sun flare occlusion, effects pass, blob shadows). Gated behind B3_MVP_FLARE until
+// mvp_loop48 fixed the shadow (DrawShadow 0x19A7C0 scale/alpha/segment), the test quad's UV set and
+// FlushFlareC's colour conversion, and ran them 150+ s of race without a fault.
+#if defined(B3_MVP)
 // ---- MVP drafts (mvp_loop45): the sun flare's occlusion pass and SpawnFlare ----
 #include "world/environment.h"
 void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);   // 0x00189660 (environment.cpp)
@@ -452,9 +455,12 @@ void FlushFlareA()
         EnvDirToAngle(&dir[i].x, &angle[i], &radial[i]);
     float skyU = *(float *)((char *)&g_environment + 0x134);
     float k = 1.0f / s_flareSkyVScale;
+    // The sky coordinates go to the second texture set (+0x1C/+0x20: 0x334CE stores 0x4D925C); the first
+    // set keeps InitFlareQuad's 0/1 corners for the "sunblob" texture (mvp_loop48: writing .u/.v drew
+    // the test quad as a white square in the sky).
     for (int i = 0; i < 4; i++) {
-        g_flareVerts[i].u = (skyU + angle[i]) * 2.0f;
-        g_flareVerts[i].v = 1.0f - k * dir[i].y;
+        g_flareVerts[i].u2 = (skyU + angle[i]) * 2.0f;
+        g_flareVerts[i].v2 = 1.0f - k * dir[i].y;
     }
     RwXbSetRenderStateOOL(0x3b, 1);
     RwXbSetRenderStateOOL(0x3c, 1);

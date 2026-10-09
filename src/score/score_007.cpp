@@ -40,7 +40,7 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     CMoveSegment b;
     b.to = a.to;
     b.from = a.from;
-    b.from.w = RawAt<float>(car, 0xBF8);
+    b.from.z = RawAt<float>(car, 0xBF8);    // .z: 0x19A55F stores at b+8 (was .w before mvp_loop48)
     b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
     ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
     SetAlphaBlendStages();
@@ -48,7 +48,11 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
 
 // FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position
-// (lowered by `height`), the car's two tracked points faded by how long ago the car was seen.
+// (lowered by `height`), the car's two tracked points scaled by 1 + 0.4 * age and faded by
+// x = 1 - min(0.8 * age, 1), age = height - car+0x18. Note for readers of the disassembly: LookAt
+// 0x11A720 leaves its hidden result pointer on the stack until the final add esp,0x14, so every esp
+// offset after that call is 4 higher (mvp_loop48: the scale is age-based, a = x, b = k, verified by
+// dumping the original's ShadowDrawSegments arguments: a = 1.0/0.99, b = 1.0, c = 0.06).
 void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
 {
     float k = MinF(1.0f, strength * 2.0f * (10.0f / 3.0f));
@@ -70,12 +74,12 @@ void CScoreShadowCaster::DrawShadow(const CVec4 *fwd, float height, float fade)
         b.to = a.to;
         b.from = a.from;
         b.to.z = RawAt<float>(car, RawAt<signed char>(car, 0xD) * 0x40 + 0xB38);
-        b.from.w = RawAt<float>(car, 0xBF8);
-        x = x * 0.4f + 1.0f;
-        a.to = a.to * x;
-        a.from = a.from * x;
-        b.to = b.to * x;
-        b.from = b.from * x;
-        ShadowDrawSegments(&a, &b, &m2, x, k, fade);
+        b.from.z = RawAt<float>(car, 0xBF8);
+        age = age * 0.4f + 1.0f;        // the shadow grows with the height above the ground...
+        a.to = a.to * age;
+        a.from = a.from * age;
+        b.to = b.to * age;
+        b.from = b.from * age;
+        ShadowDrawSegments(&a, &b, &m2, x, k, fade);   // ...and fades out (x) as it rises
     }
 }

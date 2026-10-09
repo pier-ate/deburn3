@@ -1162,6 +1162,49 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Make s_signStyle (hudsigns.cpp, 0x54F510) reachable. DrawBoostGlow reads it, and hudsigns.cpp has a B3_MVP
     accessor for now.
 
+## Round 49 (mvp_loop49, 2026-10-10): a side-by-side audit of one race; the lap counter
+
+- **Audit method.** `xemurun --shots race+5:5` (new) starts the shot timer at the race-start anchor, so the
+  original's and our shots pair by time after the race start. `build/agent_mvploop49/mkpairs.py` pairs two logs
+  into half-size side-by-side PNGs (no PIL). 32 pairs (race+5..160 s) were read. Table:
+  `build/reports/visual_audit_49.md`.
+  - The races diverge from ~race+10 s. The original crashes and takes takedowns; ours never crashes and leads.
+    So pairs compare like with like only in kind (HUD state, effects), not in place.
+- **Top differences.**
+  - Broken: LAP stayed 1/3 after the line, so the race could never end (fixed, below).
+  - Broken: our car never crashes. It grinds walls at 120+ mph where the original shows CRASHED! / IMPACT TIME.
+    The crash-path traps are Func_112E70, Func_1084E0 and Func_10DD20 (src/vehicle, round 46's area).
+  - Wrong: no boost earning before the lap award (round 46); no wall-scrape sparks or boost streaks (effects pass
+    0x17F7E0, round 48); no "YOU ARE N SECONDS BEHIND" split message (StepBarWidget 0x57040, still a trap); a
+    rival between the camera and the player (p025, round 46).
+  - Minor: no sun glare (round 48); our race+5 still shows the side fly-by camera where the original shows
+    "Get Ready!" behind the car.
+  - Close to the original: the HUD frame, SCORE pop-ups, world, sky, traffic, car, camera in normal driving.
+- **Fix: ScoreLapEvent 0x194600** (score object on the stack, ret 4), drafted in `src/score/score.cpp` under
+  B3_MVP from the disassembly. ScoreGateCheckA 0x194550 calls it when the racer crosses the lap gate. In order:
+  - It stores the lap time (+0x1C[lap] from +0x2C8) and the best lap (+0x3C/+0x40), and picks the medal from the
+    3-float threshold table at +0x7C (TruncateTimeToHundredths).
+  - It pays two lap awards: +0x2D4 (boost 120 at 0x3F7424, 500 points at 0x3F7468, message 0x77, PERFECT
+    LAP!) and +0x2D6 (240 / 1000 at 0x3F7428 / 0x3F747C, message 0x78).
+  - It advances +0x14 lap. At numLaps (+0x2C4) it retires the racer: CRacer::Retire(1), or Retire(4) for a
+    retired racer in a point-to-point race. That is the finish. Otherwise a leader of a multi-racer race gets
+    message 0x76 for 250 points (0x3F7484).
+  - It clears the split counters +0x338/+0x2DC, re-arms the awards and ends with mode slot 26 (racer).
+  - r2: LAP 2/3 at the line (~race+143), "PERFECT LAP! 500", and the award fills the boost bar, so the flames
+    are drawn for the first time in our build (gallery mvploop49).
+  - r3 (default link, the draft un-gated, RT held 480 s): LAP 3/3 at race+400. **Our build finishes a race for
+    the first time** at race+401, with no fault to the end of the run. Then:
+    - two traps are hit once: `_f_0015F5E0` (a vtable slot called from CPlayerFlow::Func_167CE0+0x9F) and
+      Func_61FC0 `0x61FC0` (from C_vt_003A9D50::Func_26D30+0x23C);
+    - a results frame shows the panel outline and "Continue (A)" but no contents, and the car is not drawn;
+    - CModelLight::SetColour first traps at race+283 (UpdateLights+0x1E1).
+  - Next: the results screen, with those two traps and Mvp_DrawResults 0x18EA50.
+- **Rules.**
+  - Audit visual parity by time after the race start (`--shots race+`), not by wall-clock time. Boot times
+    differ by 10-30 s.
+  - A trap that is first hit late in the census is a cheap find. ScoreLapEvent was first hit at race+141 s, the
+    first line crossing; check those first.
+
 ## Round 45 (mvp_loop45, 2026-10-10): sun flare, effects pass and blob shadows (drafts, still gated)
 - **Status.** Drafts exist in `src/render/render_006.cpp` but only build with
   `B3_MVP_EXTRA_DEFINES=-DB3_MVP_FLARE python tools/mvplink.py ...`. Default MVP links still trap them.
@@ -1218,6 +1261,33 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - A trap that returns can hide a hang. When a draft makes an upstream state reachable, check that the census
     breakpoint keeps firing, not only that nothing faults.
 - No drift (2421). Report: build/reports/mvploop46.txt.
+
+## Round 48 (mvp_loop48, 2026-10-10): round 45's effects drafts fixed, gate lifted
+- **Status.** The sun flare (FlushFlareA `0x33130`, SpawnFlare, FlushFlareC `0x33740`), the effects pass
+  `0x17F7E0` and the blob shadows `0x19A580` are in every MVP link: the `B3_MVP_FLARE` switch is gone from
+  `render_006.cpp` and `entitymgr.cpp`.
+- **The shadow error was in DrawShadow `0x19A7C0`.** The original calls it (about 55 times a second).
+  - LookAt `0x11A720` returns through a hidden pointer, and that push stays on the stack until the final
+    `add esp,0x14`. So every esp offset after the call is 4 higher, and round 45 read the slots 4 off.
+  - Correct reading: the segments scale by `1 + 0.4 * age`, ShadowDrawSegments gets
+    `a = x = 1 - min(0.8 * age, 1)` and `b = k`, and the rear segment's car+0xBF8 goes into `.z`, not `.w`
+    (SetupScoreShadow `0x19A3E0` had the same `.w` slip).
+  - Checked by dumping the original's ShadowDrawSegments arguments: `a` = 1.0/0.99, `b` = 1.0, `c` = 0.06.
+  - Our shadow is now a faint darkening under each car, as in the original.
+- **FlushFlareA** writes the sky coordinates into the vertex's second uv set (+0x1C/+0x20). The first set
+  keeps InitFlareQuad's corners for the "sunblob" texture. Writing the first set drew a white square in
+  the sky.
+- **FlushFlareC.** The stand-in `extern "C" int _ftol2(float)` pushed the float, but the CRT `__ftol2`
+  reads ST(0), so the sun and ghost colours were garbage.
+  - Symptom: alpha 0xFF with rgb 0, against the original's fade-scaled 0x12090908. The ghosts showed as a
+    bright orange column.
+  - Fix: write float-to-unsigned casts. MSVC 7.1 compiles those to `fld` + `_ftol2` even under
+    `/arch:SSE`, as the original does at `0x33A35`.
+- **Runs.** No fault in 153, 176 (9940 ghost draws) and 157 s of race in flare builds, nor in 119 s with
+  the default link.
+- **Not attempted:** the light trails (`0x34130`, `0x38200`, `0x367C0`), CModelFx `0x17A8B0`,
+  Func_1871E0, FxUpdateHits `0x1839E0` and DrawResults `0x18EA50`.
+- No drift (2421). Report: build/reports/mvp_loop48.txt.
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 

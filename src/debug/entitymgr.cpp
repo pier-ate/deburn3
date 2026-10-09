@@ -1775,12 +1775,10 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
                                   Field<unsigned char>(&g_race, 0x295C6 + flag * 0xC50));
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740, the sun-flare quads). Round 17 left it out (its first call jumped into data
-    // from RwXbDrawWithState -> RwXbFlushRenderStates). Round 45: still under test, only in builds
-    // linked with B3_MVP_EXTRA_DEFINES=/DB3_MVP_FLARE (it faulted again in a shared-tree link).
-#ifdef B3_MVP_FLARE
+    // from RwXbDrawWithState -> RwXbFlushRenderStates). Round 48: on in every MVP link (fixed ghost-loop
+    // ids/UV rows in round 45 and its colour conversion in round 48; 150+ s of race without a fault).
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
-#endif
     g_environment.m_130 = -1;
     Mvp_ViewComposite((char *)g_currentView2 + 0x50);
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
