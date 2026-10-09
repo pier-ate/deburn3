@@ -1123,6 +1123,18 @@ def main():
                     {n.split("@")[0] for n in init_stats["names"]})
     except Exception as e:   # noqa: BLE001 - diagnostics only
         print("  zero_report failed:", e)
+    # mvploop60: src-defined globals the original reads with aligned SSE that our link misaligns (#GP risk);
+    # OUT/align_audit.txt. Diagnostics only: never fails the link.
+    try:
+        import mvpaligncheck
+        hits, rows = mvpaligncheck.audit(OUT, quiet=True)
+        print(f"align audit: {len(hits)} misaligned SSE-accessed src globals, "
+              f"{sum(1 for r in rows if r['cls'] == 'misaligned16')} misaligned16 without SSE evidence "
+              f"({os.path.join(OUT, 'align_audit.txt')})")
+        for w in mvpaligncheck.warnings(hits):
+            print(w)
+    except Exception as e:   # noqa: BLE001 - diagnostics only
+        print("  WARNING: align audit failed:", e)
 
 
 ZERO_OK = {

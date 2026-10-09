@@ -77,7 +77,7 @@ static int MvpViewMode(CPlayerFlow *flow)
     return flow->TestFlag(5) ? 5 : 4;
 }
 
-// FUNCTION: 0x00168380
+// FUNCTION: 0x00168380 (NONMATCHING MVP draft; B3_MVP only, not built in the harness)
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;

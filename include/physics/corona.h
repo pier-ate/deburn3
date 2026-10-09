@@ -93,7 +93,16 @@ struct SFxHitCar
     void HitSound(int type, int arg);   // 0x186BB0 (this=EDI, type=ESI, arg on the stack, ret 4)
     void Func_187E40(int arg, const void *tbl);   // 0x187E40 (this=EAX, ret 8; not yet decompiled)
 };
-extern char g_fxTable60DFD0;            // 0x0060DFD0
+// Speed ramp of a spark/scrape effect (mvploop60): no effect below minSpeed (m/s), the rate goes from minRate to
+// maxRate over minSpeed..maxSpeed (0x187E40, 0x188600 read [0] [4] [8] [0xC] with movss). The original sets the
+// three tables from .CRT$XCU initialisers (movss stores of constants: a constructor), so they live in .bss.
+struct SFxSpeedRamp
+{
+    float minSpeed, maxSpeed, minRate, maxRate;
+    SFxSpeedRamp(float lo, float hi, float rlo, float rhi) : minSpeed(lo), maxSpeed(hi), minRate(rlo), maxRate(rhi) {}
+};
+extern SFxSpeedRamp g_fxTable60DFD0;    // 0x0060DFD0 {2 mph, 20 mph, 30, 150}  (XCU 0x2C75B0); HitSound, 0x188600
+extern SFxSpeedRamp g_fxBodySparkSpeeds;  // 0x0060E010 {15 mph, 100 mph, 90, 420} (XCU 0x2C7510); 0x185C6E -> 0x187E40
 
 // ---- added by p72_phys ----
 #include "render/glowpool.h"
@@ -388,7 +397,7 @@ struct SFxRumbleCar                      // the car record as 0x184590 sees it
 struct SFxHitSrc { CVec4 pos; char pad10[0x10]; float dist; };    // +0x00 contact position, +0x20 a distance
 // 0x184590 (src=EAX, car=ECX, fx and e on the stack, ret 8; caller 0x183CC1).
 void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e);
-extern char g_fxTable60DFC0;            // 0x0060DFC0
+extern SFxSpeedRamp g_fxTable60DFC0;    // 0x0060DFC0 {15 mph, 100 mph, 90, 360} (XCU 0x2C7560); 0x184188, 0x184790
 extern int   g_fxJoltModeA;             // 0x004A1CB8 (0 small motor, 1 large)
 extern float g_fxJoltFadeA;             // 0x004A1CBC
 extern int   g_fxJoltModeB;             // 0x004A1CC0
