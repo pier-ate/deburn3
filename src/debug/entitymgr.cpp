@@ -1488,6 +1488,8 @@ void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view);   // 0x001A471
 // The light chains [0x73, 0x71) of every visible block, walked from block 16 down to 0 (the
 // blended/decal layers). Not drafted: the projected light volumes that follow (CLightVolume::
 // Setup 0x3A740 per g_streamIndex+0x38 record, 0x3A840/0x3AAD0 per block) and 0x1ACE00.
+extern "C" void __stdcall Mvp_DrawStreamInstances_1ADD60(void *stream);                              // render_010.cpp
+extern "C" void __stdcall Mvp_DrawCrashProps_1ACE00(char numLinks, short base, const signed char *offs); // 0x1ACE00
 static void Mvp_RenderStreamB_1ADD60(void *stream)
 {
     char *gm = (char *)&g_graphicsManager;
@@ -1505,6 +1507,17 @@ static void Mvp_RenderStreamB_1ADD60(void *stream)
             for (int i = Field<signed char>(t, 0x73); i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
                 DrawLightChainA((CWorldStream *)stream, j, i, vis == 2);
         }
+    }
+    // mvp_loop38: the instanced scenery (street furniture, near trees) and the crash props, drafted
+    // in src/render/render_010.cpp.
+    if (Field<char>(gm, 0x59))
+        Mvp_DrawStreamInstances_1ADD60(stream);
+    if (Field<char>(gm, 0x5B)) {
+        char *blk = Field<char *>(stream, 0x1C8);
+        signed char offs[17];
+        for (int k = 0; k < 17; k++)
+            offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
+        Mvp_DrawCrashProps_1ACE00(17, Field<short>(blk, 4), offs);
     }
     Render_End();
 }

@@ -5203,3 +5203,8 @@ address,name,kind,convention,confidence,source,notes
 0x003E3A98,g_fontTexDict1,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[1]; 0x4100 bytes up to 0x3E7B98
 0x003A03C8,g_rateTable3A03C8,data,int[11],medium,mvp_loop39,0 then 1e6 2e6 5e6 1e7 15e6 2e7 3e7 5e7 7e7 9e7
 0x003A8280,g_pushWords3A8280,data,,low,mvp_loop39,NV2A push-buffer method words 0x0004xxxx (count 1)
+0x0003A840,CLightVolume::DrawInstances,func,stdcall lv count mats all ret 0x10,likely,mvp_loop38,"per instance (4x4 world matrix, w column = PS c2): eye range test (gm+0x660), half-space test (gm+0x690) unless all, VS 0x70 = gm+0x5C0 rows x matrix, LightDraw(6)"
+0x0003AAD0,CLightVolume::DrawInstancesLit,func,count=AL mats=ECX lv/all on stack ret 8,likely,mvp_loop38,"0x3A840 for spinning (lv+0xC0) or type-9 volumes: spin matrix premultiply, box frustum test 0x1B23F0, VS 0x70 = transpose(W*gm+0x580); type 9 sets VS raw 0x64..0x66 from the environment light"
+0x001ACE00,DrawCrashProps,func,table=EDI 3 stack args ret 0xC,likely,mvp_loop38,"crash props of the table 0x737674 per linked section (types g_streamIndex+0x3C); state-2 entries skipped; gm+0x5B"
+0x001ADD60,RenderStreamDecals,func,stream on stack ret 4,likely,mvp_loop38,"second stream pass: light chains [t+0x73,t+0x71) blocks 16..0, then the instanced scenery (g_streamIndex+0x38 types x stream+0x10C blocks, gm+0x59), then 0x1ACE00 (gm+0x5B)"
+0x00737674,g_crashPropTable,data,,likely,mvp_loop38,"+4 matrices (0x40 each), +0xC loose count, +0x12 type count, +0x14/+0x18 per-section count/entry tables, +0x1C loose entries {ushort mat; byte type; byte state}"

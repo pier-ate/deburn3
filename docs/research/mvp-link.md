@@ -32,6 +32,11 @@ with `--relink`, about 2.5 min with the compile.
      that look like addresses, such as the D3D render-state values `0x40005`, `0x30411` in RenderWare code, or
      `0x2D2D2D` ("---").
    - data dwords that point into an XDK section and aren't a known symbol start keep their raw bytes (17).
+   - candidates that are data by context keep their raw bytes: vertex-shader microcode (round 36), and
+     `Blobs.non_pointer_sites` (round 39). The latter covers packed 16-bit pairs, push-buffer words, bitrates,
+     text, hashes and the embedded font textures. Text-shaped entries of pointer tables are relocated
+     (`Blobs.text_rejected_pointers`). `blobs/kept_raw.csv` lists the kept sites; check a link with
+     `tools/mvpdatadiff.py`.
    - references into D3D's state globals become relocations against the real library symbols with an in-place
      addend (163). See `LIB_DATA` in the tool. The table, with evidence:
 
@@ -757,6 +762,148 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Vertex-shader microcode is never a pointer.
   - To find the device in a D3D snapshot diff, align on `D3D__Device`. The original's globals are laid out
     differently (its D3D__RenderState sits 0xA0 further from the device than ours).
+
+## Round 35 (mvp_loop35, 2026-10-09): the in-race HUD
+- **Symptom:** no HUD in the race (no POS, LAP, mph, boost bar), while menus and the LOADING screen drew 2D fine.
+- **The render chain was never the problem.** CRaceTask::Render 0x1A6A0 -> CHud::Render 0x536C0 -> CSpriteView::Render
+  0x1C67D0 ran every frame. g_hud's views, pool records (modes, used lists) and sprite callbacks had the same shape
+  as the original's (dumps at CHud::Render #600 in both builds).
+- **Cause: every HUD sprite had colour (0,0,0,0).** The HUD palette is not six globals. 0x54FA00..0x54FA5F lies
+  inside g_hud (0x54F900, sizeof 0x17C): CHud::Construct 0x526C0 writes it at this+0xF0..+0x160, and the widgets
+  read the same bytes by absolute address. Our src had separate definitions (hud_009 datadefs: g_hudBarColour
+  +0x100, g_hudTextColour +0x110, g_hudColourHi +0x120, g_hudWhite +0x130, g_hudColourMid +0x140, g_hudColourLo
+  +0x150). Construct filled g_hud's copy, the widgets read the zeroed separate ones. mvplink had flagged it in
+  `interior_aliases.csv` ("src:g_hudBarColour,0x54fa00,g_hud,0x100"): that list is worth reading whenever
+  something stays zero.
+  - Fix (MVP): `include/hud/hudwidget.h` maps the six names to g_hud+offset under `#ifdef B3_MVP` (the
+    g_feLobbyCursor pattern); hud_009.cpp `#undef`s them before its datadefs. **MERGE ITEM:** make them CHud
+    members (CHud::pad150 is wrong: players[2] overlaps the palette. Likely layout: 2 players (Construct's loop runs
+    to 2) = 0xE0, a byte at +0xE0 (cleared by Setup), the palette +0xF0..+0x16F, then layoutMode +0x170).
+- **Text:** the HUD's upright text draws through FeTextDrawB 0xF6DC0 (SetText with flags & 0x10 clear), a trap.
+  Drafted with its layout helper BuildFeTextRects 0xF6B40 under B3_MVP in src/frontend/render/render_004.cpp: the
+  FeTextDrawA passes (shadow 2, outline 1, flat 8, vertical / horizontal(4) gradient, glow +0x17) drawn as glyph
+  rectangles through Draw2DRects 0x1C7430; the gradient draws each glyph as a 4-point strip (0x1C7960).
+- **Boost bar:** CBoostBarWidget::Animate 0x4C390 (0xD9C bytes) and BoostFlameFrame 0x488A0 were traps; with
+  Animate trapped the bar length m_500[1] = (boost count + 1) / 4 stayed 0. A reduced Animate (length, fill,
+  shade/glow levels, flame sprite slide; no particle bursts/spawns) and BoostFlameFrame are drafted under B3_MVP
+  in src/render/C_vt_003AB368.cpp.
+- **Pitfall:** a 2D draw's colour must be 16-byte aligned. Draw2DRects packs it with movaps, so a `C2DColour`
+  stack local (4-byte aligned) faulted with #GP in Pack2DColour (r7). Use a CVec4 local and cast.
+- **Result:** r8 (gallery mvploop35) shows POS 3/6, LAP 1/3, the speedometer and the boost bar track, as the
+  original at the same point (o2 170.png). No SCORE panel in either build there: it appears with the first
+  score.
+- **Not drawn yet (traps):** boost flames BoostFlameDrawA 0x4A740 / BoostFlameEdge 0x48C00 / sides 0x496E0,
+  0x49AD0, 0x4A470; DrawBoostGlow 0x4B4D0 (boost pop-up messages); PromptDrawA 0x5AC20; DrawRaceMessages 0x1A1E0;
+  StepBarWidget 0x57040 (the SCORE widget's state step, CB3HUDScore); CSfxPlayer::PlayAward 0x1407B0.
+  Takedown pop-ups ("SLAM!") are not checked: the race_start route makes no takedown.
+
+## Round 39 (mvp_loop39, 2026-10-10): auditing the carried-over data
+
+- **Tool: `tools/mvpdatadiff.py --link build/mvp_NN`.** It compares every dword of the `.rdata`/`.data` blobs in
+  the original with our linked `default.exe`, through the map (a blob's `_d_<va>` symbol gives its displacement).
+  It reads the relocations in each blob `.obj` and puts every difference in one class:
+  - a: relocated correctly.
+  - b: zeroed.
+  - c: relocated, but the original value isn't a plausible pointer by context (VS program, float run, NV2A method
+    words, misaligned target).
+  - d: anything else.
+  - x: values and pointers from the `.CRT$XCU` snapshot.
+  - e: a `relocs.csv` candidate into game data that was kept raw. These are pointers we may have failed to
+    relocate, which a value diff can't see.
+
+  Read our values from `default.exe`, not `default.xbe`: imagebld lays the sections out again, and the map's VAs
+  are the PE's.
+- **Result, before → after.**
+
+  | Class | Before | After |
+  |---|---|---|
+  | a | 4536 | 4578 |
+  | b | 13961 | 13958 (only the `.CRT$XCU` table) |
+  | c | 100 | 11 (all reviewed real pointers) |
+  | d | 0 | 0 |
+  | e | 759 | 741 |
+- **Not pointers, but rewritten.** 95 dwords; `Blobs.non_pointer_sites` now keeps them raw and lists them in
+  `blobs/kept_raw.csv`. The rules and evidence are in its docstring.
+  - **Packed 16-bit pairs.** RW tables `0x374368..` and `0x3C20C0..` (`0x00200020` became a pointer into RW
+    function `0x200020`) and shorts at `0x37E05C`. Three were zeroed because the value fell in `.CRT$XCU`:
+    `0x3753B4`, `0x37E420`, `0x3C2104`.
+  - **An NV2A push-buffer word.** `0x3A8294` = `0x00040310` had been relocated to BuildTexProjMatrix.
+  - **A bitrate.** `0x3A03D4` = 5,000,000.
+  - **Hash pairs.** `0x39E0F0` and `0x3A06C0`.
+  - **Language-code text.** `0x392C94..`.
+  - **24 DXT texel words of the three font texture dictionaries of `g_fontSlots` `0x3E7B98`.** These are
+    `0x3C9BB8`, `0x3DA2B8` and `0x3E3A98`, covered by `KEEP_RAW_RANGES`.
+- **Pointers left raw.** `plausible_data_ptr` rejects values whose three low bytes are printable. A `.data` address
+  `0x3Cxxxx` has `'<'` as its third byte, so a pointer with two printable low bytes looked like text. Examples:
+  RW's table `0x3C5C18` (`0x003C4E70` "pN<") and `0x3C49B8` → `0x3C4948`. `Blobs.text_rejected_pointers` now
+  relocates 45 of them, when either:
+  - the target is within 0x400 of the site; or
+  - no adjacent dword is text and a dword within ±2 is pointer-shaped.
+- A race run (r1) is fine to 120 s with the HUD drawn. Nothing changed visibly.
+- Rules:
+  - Run `mvpdatadiff.py` after every change to mvplink's keep or relocate rules. Class c should hold only reviewed
+    pointers, b only the `.CRT$XCU` table, and d nothing.
+  - relocs.py's data candidates fail in both directions. Decide from the neighbours: a dword between same-shaped
+    integers is an integer, and a dword between pointers is a pointer.
+- Open:
+  - relocs.py scans aligned dwords only, so unaligned pointer fields are never relocated (RW `0x3C5C6A` =
+    `0x003C5C68`).
+  - The library rdata copies (DSOUND vtables `0x36C0F0`, WMA records `0x375F08`) are inert. libhits names several
+    `??_G` destructors as one there.
+
+## Round 38 (mvp_loop38, 2026-10-10): street furniture and near trees are instanced scenery
+
+- **Symptom.** Compared with the original at the same spots, the race frame had no lamp posts, traffic lights,
+  NO PARKING/VALET signs, banners, bollards, newsboxes or big near trees.
+- **Cause.** None of these is a model, a trap or an unloaded stream block. They are the stream's *instanced*
+  scenery, which the second stream pass `0x1ADD60` draws after its light chains. Our draft of `0x1ADD60` stopped after
+  the chains (round 18).
+- **The data.**
+  - `g_streamIndex+0x38` holds 0x70-byte instance types (count: short `+0x34`). Each type has:
+    - a box (`+0x00` max, `+0x10` min);
+    - an embedded vertex buffer `+0x20` (draw args `+0x2C`/`+0x30`) and a far-LOD buffer `+0x34`;
+    - materials `+0x5C`/`+0x5E` (index into `g_streamIndex+8`, 0x28 bytes each);
+    - flags `+0x62` (1: has a far LOD; 4: spins at `+0x6C` rev/s);
+    - near/far distances `+0x64`/`+0x68`.
+  - Each block of stream row 2 (`stream+0x10C`, 17 pointers) points at `{ char counts[types]; float (*mats[types])[16]; }`.
+    That is one 4x4 world matrix per instance, whose w column is a per-instance colour (PS c2).
+- **The draws.**
+  - For each type, gated by `gm+0x59`, `0x1ADD60`:
+    - calls `CLightVolume::Setup` `0x3A740` (rangeMode = flags & 1);
+    - walks the visible blocks, forward when the material has flag `0x10`, else from 16 down to 0;
+    - sets up and walks the far LOD the same way (rangeMode 2, material `+0x5E`).
+  - The instance draw is `0x3A840` (stdcall lv,count,mats,all; ret 0x10), per instance:
+    - an eye range test (`gm+0x660`);
+    - a half-space test against `gm+0x690` unless `all`;
+    - VS raw `0x70` = the `gm+0x5C0` rows dotted with the matrix;
+    - `LightDraw(6, …)`.
+  - `0x3AAD0` (AL=count, ECX=mats; ret 8) takes over for spinning (`lv+0xC0`) or type-9 volumes:
+    - a spin-matrix premultiply;
+    - a box frustum test (`0x1B23F0`);
+    - VS `0x70` = transpose(W × `gm+0x580`);
+    - for type 9, VS raw `0x64..0x66` = the w column ×0.5 and ×0.25, plus the view's environment light
+      `g_environment+0xB0+view*0x40`.
+  - The crash props are `0x1ACE00` (`gm+0x5B`). It walks the table `0x737674` (EDI) over the current block's 17
+    linked sections and draws entries whose state byte is not 2 (knocked loose), with types from `g_streamIndex+0x3C`.
+  - In the race: ~55 instances per frame take the `0x3AAD0` path, and there are 7 crash-prop types (r3).
+- **Fix.**
+  - All four are drafted under B3_MVP in the new `src/render/render_010.cpp` (its tu_split TU covers
+    `0x3A840`-`0x3B060`). They are called from `Mvp_RenderStreamB_1ADD60` (`src/debug/entitymgr.cpp`).
+  - r1 and r4 show the town and the 55 gantry with their furniture and trees, like the original (gallery: mvploop38;
+    r1 256.png vs round 37's o1 113.png; r4 356.png vs `20261009_232510_b3_mvp/117.png`).
+  - No drift (2421).
+- **Also seen.** From r1 on, the sky shows cumulus like the original. This round does not touch the sky; the likely
+  cause is round 36's vertex-shader microcode fix in mvplink.
+- **Not chased.** Our car scraped the town fence at 30-35 mph in r1 and r4, while the original drives at 106-118 mph
+  and round 37 r2 reached 129 mph. The new draws write no game state, so this is probably driving variance.
+- **Rules.**
+  - The stream draws scenery in three ways:
+    - light chains (`0x1AD510`/`0x1AD5E0`): static track geometry;
+    - mesh groups (`0x1AD050`);
+    - instanced types (`0x3A840`/`0x3AAD0`): a 4x4 matrix per instance.
+    Missing street furniture or trees points at the instance pass.
+  - The XDK's raw vertex-constant entry points (`D3DDevice_SetVertexShaderConstant4`/`NotInlineFast`) take
+    Register+96. The game's raw `0x70` is public c16.
 
 ## Known issue (noted 2026-10-08, not yet investigated)
 
