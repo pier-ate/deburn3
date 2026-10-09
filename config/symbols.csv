@@ -5211,6 +5211,9 @@ address,name,kind,convention,confidence,source,notes
 0x00041EC0,FeViewPassB,func,rec=esi,likely,mvp_loop41,"speed blur pass 2: gm+0x8A8 -> back buffer blended SRCALPHA, taps 6/12/18 x rec+0x10, stage 3 = mask texture rec+0x40 (PS gm+0x478 alpha t3.a*v0.a)"
 0x003EA868,g_psScreenBlur,data,,likely,mvp_loop41,"D3DPIXELSHADERDEF average of 4 taps (lerp c0.a/c1.a/c2.a); created into gm+0x474"
 0x003EA958,g_psScreenBlur2,data,,likely,mvp_loop41,"D3DPIXELSHADERDEF rgb lerp of 3 taps, alpha t3.a*v0.a; created into gm+0x478"
+0x0011C7C0,CPlayerCar_TyreBicycle,func,"stdcall(car,dt) ret 8",medium,mvp_loop43,"low-speed 4-substep bicycle tyre model; called by 0x11D460 below +0x13AC mph or in reverse"
+0x00121560,CarEngine_Step,func,"esi=engine block (car+0x1448) edi=boost; pedal,wheel,auto on stack ret 0xC; ret st0",medium,mvp_loop43,"auto gearbox + engine speed +0x54, returns the drive force (stored to car+0x1520 at 0x11F3D7)"
+0x005A8054,g_slipCurveNorm,data,float,medium,mvp_loop43,"runtime-initialised 23.8164 = 1/(2 sin 0.4 - 0.8 cos 0.4); slip curve normaliser in 0x11D460 (0x11E0D4)"
 0x0011DB55,CPlayerCar_Drive_chunk,code,,medium,mvp_loop40,code chunk of 0x11D460 after its ret 8 at 0x11DB52 (calls 0x11C7C0); Ghidra's 0x11D770 'callers 0' lies inside 0x11D460's main body
 0x000F6B40,BuildFeTextRects,func,spr=eax tail=stack,likely,mvp_loop35,upright text layout for FeTextDrawB: one rect per visible glyph into g_2dCorners/g_2dUVs (min/max pairs); returns the glyph count
 0x0054F47C,g_bf47C,data,,low,mvp_loop35,boost bar: width (bar fraction) of the notch at the bar end (BoostFlameFrame 0x488A0); dynamic init

@@ -1046,6 +1046,34 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - Mvp_ScoreShadow `0x19A580`, Mvp_DrawResults `0x18EA50`;
   - HUD: DrawRaceMessages `0x1A1E0`, the boost flames, DrawBoostGlow, PromptDrawA, StepBarWidget.
 
+## Round 43 (mvp_loop43, 2026-10-10): the real drive model
+
+- **Change.** The round-19 drive stand-in is gone. Four B3_MVP drafts from the disassembly, all in
+  src/vehicle/playercarrumble.cpp:
+  - 0x11D460 `Func_11D460`. Its body runs past `ret 8` at 0x11DB52 into the chunk 0x11DB55..0x11ECEF, and Ghidra's
+    0x11D770 is inside it. It holds the drag, the airborne probes, the per-wheel slip model with the steered front
+    frame, the powerslide yaw control, and gravity re-aimed along the car's up row.
+  - 0x11C7C0, the bicycle tyre model. It runs below +0x13AC mph and in reverse.
+  - 0x11ECF0 `CPlayerCar::Func_11ECF0`, which was a trap. It does the steering lock, the gear direction, the
+    countdown launch +0x1446, the steer slew, the wheel angle +0x1164, the drive force +0x1520 and the slide entry.
+  - 0x121560, the engine and auto gearbox of the block at +0x1448. It was a trap misnamed `Mvp_CrashStep_121560`.
+    The block has its own CRandom at +0x68.
+- **Runtime constant.** 0x5A8054 holds 0 in the XBE image. At run time it is 23.8164 = 1/(2 sin 0.4 - 0.8 cos 0.4),
+  the slip-curve normaliser (read at 0x11E0D4).
+  - Rule: before drafting, dump every `.data` constant the function reads from the running original. A zero in the
+    image may be filled in at run time.
+- **Result.** Census at CRaceTask::Render, every 50th hit:
+  - Speed now equals the original's within 1%: 37.6 vs 37.4 m/s at hit 400 (t=7.4 s) and 44.2 vs 44.2 at hit 500.
+    The stand-in gave 50.9 at hit 400.
+  - Drive force, gear changes (2->3->4->5 at the same hits), rpm and rear wheel spins all agree.
+  - Steering step (`sleft` held 1.5 s): a yaw rate of 1.14 rad/s against the original's 1.11, a wheel angle of 11.6
+    against 10.6 degrees (ours at 25 against 30 m/s), and the same wall recovery.
+  - No new traps. No drift (2421).
+  - Gallery mvploop43: 132-138 mph with a takedown.
+- **Left.**
+  - Vehicle traps from round 40: Func_105FC0, Func_112E70, UnlinkSlot, CalculateSteerAngle.
+  - A late #PF in FlushFlareC (render_006, flare code from another round) at the end of r1.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
