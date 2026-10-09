@@ -20,8 +20,8 @@
 @0xd0890:1    # step 6: question box
 +1.08:start*0.10
 @screen=0x559390+0x0:1    # step 7: screen g_screenMgr.m_s0000 C_vt_003ABFEC (main menu)
-+1.11:down*0.10
-+1.51:start*0.10
++2.20:down*0.10    # recorded at +1.11/+1.51; later so the menu has finished animating in under host load
++2.80:start*0.10
 @screen=0x559390+0x214:1    # step 8: screen g_screenMgr.m_s0214 C_vt_003ABE1C
 +1.03:start*0.10
 @screen=0x559390+0x2340:1    # step 9: screen g_screenMgr.m_s2340 C_vt_003ABF1C
