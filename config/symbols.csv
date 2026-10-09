@@ -5198,3 +5198,8 @@ address,name,kind,convention,confidence,source,notes
 0x003E7D58,g_vs3E7D58,data,,medium,mvp_loop36,vertex shader microcode (32 instr) created into gm+0x3D0
 0x003E7F60,g_vs3E7F60,data,,medium,mvp_loop36,vertex shader microcode (50 instr) created into gm+0x3D4
 0x003E99B8,g_vs3E99B8,data,,medium,mvp_loop36,vertex shader microcode (9 instr) created into gm+0x444
+0x003C9BB8,g_fontTexDictGlobal,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[0] (GlobalFont); 0x10100 bytes of DXT texels up to 0x3D9CB8
+0x003DA2B8,g_fontTexDict2,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[2]; 0x8100 bytes up to 0x3E23B8
+0x003E3A98,g_fontTexDict1,data,,medium,mvp_loop39,embedded CTexDict of g_fontSlots[1]; 0x4100 bytes up to 0x3E7B98
+0x003A03C8,g_rateTable3A03C8,data,int[11],medium,mvp_loop39,0 then 1e6 2e6 5e6 1e7 15e6 2e7 3e7 5e7 7e7 9e7
+0x003A8280,g_pushWords3A8280,data,,low,mvp_loop39,NV2A push-buffer method words 0x0004xxxx (count 1)

@@ -15,6 +15,10 @@ Pipeline (docs/research/mvp-link.md):
     Relocation sites are zeroed and point at symbols _f_<va> / _d_<va>, so the linker places everything anew.
     Pointers into the .CRT$XCU initialiser code (0x25757B-0x2CC200) are dropped (the table copy is inert; our
     own src initialisers run through the real CRT); low-confidence data relocations stay as raw bytes.
+    Candidates that are data by context keep their raw bytes (VS microcode, Blobs.non_pointer_sites: packed
+    16-bit pairs, push-buffer words, text, hashes, font textures); text-shaped entries of pointer tables are
+    relocated (Blobs.text_rejected_pointers). blobs/kept_raw.csv lists the kept sites; audit the result with
+    tools/mvpdatadiff.py.
  3. Link src + blobs + the XDK libraries the original lists (xapilib, libcmt, libcpmt, d3d8ltcg,
     xgraphicsltcg, dsound, xmv, xonlines, xvoice, xboxkrnl) as an Xbox executable, entry mainCRTStartup.
     Pass 1 runs with /FORCE:UNRESOLVED and /OPT:NOREF (so LTCG keeps decompiled functions nothing calls yet) only to
@@ -84,6 +88,23 @@ LIB_DATA = [(0x35FB48, 4, "_D3D__pDevice"), (0x35FB50, 4, "_D3D__DirtyFlags"),
 MANUAL_LIB_NAMES = {0x24419D: "_malloc", 0x243A41: "_atoi", 0x245642: "_feof", 0x244E9C: "__CIpow",
                     0x243AD0: "_strchr", 0x245C30: "_strcat"}
 INIT = (0x25757B, 0x2CC200)        # .CRT$XCU initialiser bodies (regenerated from src/)
+# Data that holds no pointers although relocs.py lists candidates in it: [start, end) original VAs, evidence.
+# Blobs.non_pointer_sites keeps every candidate inside raw (mvp_loop 39, tools/mvpdatadiff.py).
+KEEP_RAW_RANGES = [
+    # the three embedded font texture dictionaries of g_fontSlots 0x3E7B98 ({CFont*, CTexDict*, 0x10100 / 0x8100 /
+    # 0x4100}); each runs up to the next font object (0x3D9CB8, 0x3E23B8, 0x3E7B98). DXT blocks (..., 0xFFFF0000,
+    # 0x55555555) whose alpha words (0x00700200, 0x00200000, ...) were relocated: 24 sites, glyph pixels changed.
+    # No relocs.csv candidate inside them points into the font area, and nothing points into their interior.
+    (0x3C9BB8, 0x3C9BB8 + 0x10100, "font GlobalFont"), (0x3DA2B8, 0x3DA2B8 + 0x8100, "font 0x3DA2B8"),
+    (0x3E3A98, 0x3E3A98 + 0x4100, "font 0x3E3A98"),
+    # first dword of the struct 0x6FE2D publishes (mov [0x46889C], 0x38E8A8): {0x00200020, 0, 2.237f, ...}, after
+    # {100.f, 600.f, 1.f, 3.f}; two shorts (32, 32), not RW's function 0x200020
+    (0x38E8A8, 0x38E8AC, "shorts 32,32"),
+    # 16-byte records {0, 0x8C445000, 0x67E64BD6, 0x00XXXXXX}: 0x005946B8 next to 0x006D5AB9 / 0x00FF6EBA (ids)
+    (0x3A4EA8, 0x3A4EAC, "id record"),
+    # {0xA2E4A2CF, 0xA2E5001A, 0x005BA2E8}: packed 16-bit words like its neighbours
+    (0x3C6BE0, 0x3C6BE4, "packed shorts"),
+]
 GAME_DATA = (0x36B7C0, 0x76B940)    # original .rdata + .data
 
 
@@ -196,6 +217,117 @@ class Blobs:
                     out.update(range(s["va"] + off, s["va"] + off + 4 + cnt * 16, 4))
         return out
 
+    def non_pointer_sites(self):
+        """Data relocation candidates that are integers by context, {site: reason}; they keep their raw bytes
+        (mvp_loop 39, found with tools/mvpdatadiff.py). relocs.py rates a data dword as a pointer when its value
+        lies in the image, so packed integers, text, push-buffer words and texture bits get relocated or (a
+        .CRT$XCU value) zeroed. Rules, data blobs only; "raw" = a neighbour that won't be relocated either:
+          pairs      both 16-bit halves < 0x400 (0x00200020, 0x002A002A), and >= 2 raw non-zero neighbours within
+                     4 dwords with that shape and a non-zero high half, or >= 3 equal dwords in a row; no relocated
+                     non-pair neighbour; not a self/near pointer (list heads 0x3C03A0). RW size tables 0x374368,
+                     0x3C20C0, the WMA bitrate records 0x375F08 (0x000300A0 = SetPartMode's address), shorts
+                     0x37E05C, zeroed 0x3753B4/0x37E420/0x3C2104.
+          push       an NV2A method header (count 1..16, subchannel 0, method < 0x2000) with >= 2 raw such
+                     neighbours (+-2 dwords) of the same high half: 0x0004xxxx at 0x3A8280 (0x00040310 =
+                     BuildTexProjMatrix's address). Library vtables (0x36C0F0, odd addresses) don't qualify.
+          magnitude  >= 2 raw neighbours (+-2 dwords) between the image end and 0xFFFFFF: the 1e6..9e7 table
+                     0x3A03C8 (0x004C4B40 = 5000000).
+          text       a data target whose bytes and both neighbours' are ASCII/UTF-16 ("\\0fr\\0" 0x00726600 at
+                     0x392C94); never a code target (0x0024335F "_3$" in a vtable).
+          hash       a misaligned target in .data's zero-fill tail (0x006E3455 at 0x39E0F0/0x3A06C0, hash pairs).
+          resource   KEEP_RAW_RANGES (embedded font textures, single integer fields)."""
+        u = lambda va: struct.unpack_from("<I", self.x.read_va(va, 4))[0] if self.region_of(va) and \
+            len(self.x.read_va(va, 4)) == 4 else None
+        moving = {s for s, typ, t, kind, conf in self.relocs
+                  if conf == "high" or (kind == "data" and plausible_data_ptr(t))}
+        da = next(s for s in self.x.sections if s["name"] == ".data")
+        pair = lambda w: w and not w & 0xFC00FC00
+        # NV2A push-buffer method header: count (bits 18..28) 1..16, subchannel 0, method dword-aligned below 0x2000
+        push = lambda w: w is not None and not w & 0xE000E003 and 1 <= (w >> 18) <= 16
+        img_end = max(s["va"] + s["vsize"] for s in self.x.sections)
+        textb = lambda w: w is not None and all(b == 0 or 0x20 <= b < 0x7F for b in w.to_bytes(4, "little")) \
+            and sum(0x20 <= b < 0x7F for b in w.to_bytes(4, "little")) >= 2
+        out = {}
+        for site, typ, o, kind, conf in self.relocs:
+            r = self.region_of(site)
+            if r is None or r["sec"] == ".text":
+                continue
+            if any(a <= site < b for a, b, _ in KEEP_RAW_RANGES):
+                out[site] = "resource"
+                continue
+            if site % 4 or u(site) != o:
+                continue
+            nb = {k: u(site + 4 * k) for k in (-4, -3, -2, -1, 1, 2, 3, 4)}
+            raw = lambda k: nb[k] is not None and site + 4 * k not in moving
+            if pair(o) and abs(o - site) > 0x100:
+                p = sum(1 for k, w in nb.items() if w != o and raw(k) and pair(w) and w >> 16)
+                q = sum(1 for k, w in nb.items() if w and not pair(w) and site + 4 * k in moving)
+                run = 1                          # equal dwords in a row through the site (window +-4)
+                for step in (1, -1):
+                    k = step
+                    while abs(k) <= 4 and nb[k] == o:
+                        run += 1
+                        k += step
+                if q == 0 and (p >= 2 or run >= 3):
+                    out[site] = "pairs"
+                    continue
+            near = [k for k in (-2, -1, 1, 2) if raw(k) and nb[k]]
+            if push(o) and sum(1 for k in near if push(nb[k]) and nb[k] >> 16 == o >> 16) >= 2:
+                out[site] = "push"
+            elif sum(1 for k in near if img_end <= nb[k] < 0x1000000) >= 2:
+                out[site] = "magnitude"
+            elif textb(o) and not self.is_code(o) and textb(nb[-1]) and textb(nb[1]):
+                out[site] = "text"
+            elif o % 4 and da["va"] + da["rsize"] <= o < da["va"] + da["vsize"]:
+                out[site] = "hash"
+        # second pass: a pair-shaped value next to >= 2 pair-shaped dwords the first pass kept raw (0x374568 =
+        # 0x00200000 before 0x00200020 x4). Counting every pair-shaped neighbour instead would take real pointer
+        # lists whose targets happen to end below 0x400 (0x3F7294: 0x003B02FC, 0x003B02EC, ...)
+        for site, typ, o, kind, conf in self.relocs:
+            if site in out or site % 4 or not pair(o) or abs(o - site) <= 0x100 or not self.region_of(site) \
+                    or self.region_of(site)["sec"] == ".text" or u(site) != o:
+                continue
+            ks = (-4, -3, -2, -1, 1, 2, 3, 4)
+            if sum(1 for k in ks if out.get(site + 4 * k) == "pairs") >= 2 and \
+                    not any(site + 4 * k in moving and site + 4 * k not in out for k in ks):
+                out[site] = "pairs"
+        return out
+
+    def text_rejected_pointers(self):
+        """Low-confidence data candidates that plausible_data_ptr turned down as text but that sit in a pointer
+        table, {site: target}; they get relocated (mvp_loop 39). .data targets have a printable third byte
+        (0x3C '<'), so with two printable low bytes a real pointer looks like text: the RW table 0x3C5C18 holds
+        0x003C4E70 "pN<" and 0x003C504C "LP<" between relocated 0x003C4EE4 / 0x003C4FD4, and those slots kept
+        the original's addresses. Promoted when no adjacent dword is text (a non-pointer with >= 2 printable
+        bytes) and a dword within +-2 is pointer-shaped too (4-aligned into .rdata/.data, not UTF-16 0x00XX00YY)."""
+        rd = lambda va: struct.unpack_from("<I", self.x.read_va(va, 4))[0] \
+            if self.region_of(va) and len(self.x.read_va(va, 4)) == 4 else None
+        ptr = lambda w: w is not None and GAME_DATA[0] <= w < GAME_DATA[1] and not w % 4 and w & 0xFF00FF00
+        def text(w):
+            bs = w.to_bytes(4, "little") if w is not None else b""
+            return bool(bs) and all(c == 0 or 0x20 <= c < 0x7F for c in bs) and sum(0x20 <= c < 0x7F for c in bs) >= 2
+        da = next(s for s in self.x.sections if s["name"] == ".data")
+        bss = (da["va"] + da["rsize"], da["va"] + da["vsize"])
+        out = {}
+        for site, typ, t, kind, conf in self.relocs:
+            r = self.region_of(site)
+            if conf != "low" or kind != "data" or r is None or r["sec"] == ".text" or site % 4 \
+                    or not ptr(t) or plausible_data_ptr(t) or rd(site) != t:
+                continue
+            if bss[0] <= t < bss[1]:        # drive strings "D:\" 0x005C3A44 / "t:\" at 0x3B12E4 aim there
+                continue
+            if abs(t - site) <= 0x400:
+                # a pointer into its own structure (0x3C49B8 -> 0x3C4948, 0x3F7C9C -> 0x3F7C68): text would need
+                # its two low bytes followed by the site's own third byte
+                out[site] = t
+                continue
+            nb = {k: rd(site + 4 * k) for k in (-2, -1, 1, 2)}
+            if any(text(nb[k]) and not ptr(nb[k]) for k in (-1, 1)):
+                continue
+            if any(ptr(w) for w in nb.values()):
+                out[site] = t
+        return out
+
     def section_of(self, va):
         return next((s["name"] for s in self.x.sections if s["va"] <= va < s["va"] + s["vsize"]), None)
 
@@ -280,6 +412,9 @@ class Blobs:
         self.stats = dict(dropped_init=0, kept_low=0, baked_header=0, kept_lib_section=0, lib_data=0)
         bitops = self.bitop_imm_sites()
         vsops = self.vs_microcode_sites()
+        nonptr = self.non_pointer_sites()
+        textptrs = self.text_rejected_pointers()
+        kept_raw = []
         for site, typ, tgt, kind, conf in self.relocs:
             rs = self.region_of(site)
             if rs is None:
@@ -289,6 +424,12 @@ class Blobs:
                 continue
             if site in vsops:
                 self.stats["kept_vs_microcode"] = self.stats.get("kept_vs_microcode", 0) + 1
+                kept_raw.append((site, tgt, conf, "vs_microcode"))
+                continue
+            if site in nonptr:
+                key = "kept_" + nonptr[site]
+                self.stats[key] = self.stats.get(key, 0) + 1
+                kept_raw.append((site, tgt, conf, nonptr[site]))
                 continue
             if rs["sec"] != ".text" and tgt not in self.funcs and self.stringish(site):
                 self.stats["kept_string"] = self.stats.get("kept_string", 0) + 1
@@ -298,6 +439,9 @@ class Blobs:
                 rels[id(rs)].append((site, typ, libd[1], tgt - libd[0]))
                 self.stats["lib_data"] += 1
                 continue
+            if conf == "low" and site in textptrs:
+                conf = "promoted"                # a pointer table entry that looks like text (0x3C5C20 0x003C4E70)
+                self.stats["promoted_text"] = self.stats.get("promoted_text", 0) + 1
             if conf == "low" and kind == "data" and plausible_data_ptr(tgt):
                 conf = "promoted"                # e.g. the vtable pointers of statically built objects (g_saveFlow)
                 self.stats["promoted_low"] = self.stats.get("promoted_low", 0) + 1
@@ -358,6 +502,12 @@ class Blobs:
             os.makedirs(os.path.dirname(p), exist_ok=True)
             c.write(p)
             objs.append(p)
+        # relocation candidates kept raw by context (VS microcode, non_pointer_sites); tools/mvpdatadiff.py reads it
+        with open(os.path.join(OUT, "blobs", "kept_raw.csv"), "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f)
+            w.writerow(["site_va", "value", "confidence", "reason"])
+            for site, tgt, conf, why in sorted(kept_raw):
+                w.writerow([f"0x{site:08X}", f"0x{tgt:08X}", conf, why])
         return objs
 
 
