@@ -193,3 +193,98 @@ void CVehicleStats::Register(CgsID id)
     sprintf(key, "%s/%s", name, "Physics/Suspension/Rear");
     g_valueDB->m_registry.RegisterFloat("Spring Damping", "Physics/Suspension/Rear", &m_springs.rearSpringDamping, m_cfg, 0.0f, 0.0f, 0, 0);
 }
+
+#ifdef B3_MVP
+// MVP draft of 0x00132D10 (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810), from the disassembly
+// (round 40; registrations listed by build/agent_mvploop40/regtune.py). It was a trap, so every racer's tuning
+// record kept no handling values and CopyTuning gave the car the defaults (mass 1000 for 800, all six gear
+// ratios 5.0, steering lock 50 for 30, ...). Same sequence as CVehicleStats::Register, then 55 more floats in
+// Unregister's order; each value is (name, group) in the record's .cfg, min = max = count = flags = 0.
+static void MvpTuneFloat(CVehicleTuning *t, const char *id, const char *group, const char *value, float *var)
+{
+    char key[0x80];
+    sprintf(key, "%s/%s", id, group);
+    g_valueDB->m_registry.RegisterFloat(value, group, var, t->m_stats.m_cfg, 0.0f, 0.0f, 0, 0);
+}
+
+void RegisterTuning(CVehicleTuning *t, CVehicle *car)
+{
+    char name[16];
+    CgsID id = *(CgsID *)(*(char **)((char *)car + 0x13F4) + 0x1970);
+    CgsIDToString(id, name);
+    for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
+        *p = 0;
+    sprintf(t->m_stats.m_cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
+    t->m_id = id;
+
+    static const char V[] = "Physics/Vehicle", SF[] = "Physics/Suspension/Front", SR[] = "Physics/Suspension/Rear",
+        BR[] = "Physics/Race Car/Body Roll", LS[] = "Physics/Race Car/LSDM", MI[] = "Physics/Race Car/Misc",
+        EN[] = "Physics/Transmission/Engine", GR[] = "Physics/Transmission/Gear Ratios",
+        BK[] = "Physics/Transmission/Boost Kick", ST[] = "Physics/Steering", DR[] = "Physics/Drift",
+        AD[] = "Physics/Aggressive Driving Reaction";
+    MvpTuneFloat(t, name, V, "Mass (Kg)", &t->m_springs.mass);
+    MvpTuneFloat(t, name, SF, "Attatch Height", &t->m_springs.frontAttachHeight);
+    MvpTuneFloat(t, name, SF, "Spring Length", &t->m_springs.frontSpringLength);
+    MvpTuneFloat(t, name, SF, "Spring Force", &t->m_springs.frontSpringForce);
+    MvpTuneFloat(t, name, SF, "Spring Damping", &t->m_springs.frontSpringDamping);
+    MvpTuneFloat(t, name, SR, "Attatch Height", &t->m_springs.rearAttachHeight);
+    MvpTuneFloat(t, name, SR, "Spring Length", &t->m_springs.rearSpringLength);
+    MvpTuneFloat(t, name, SR, "Spring Force", &t->m_springs.rearSpringForce);
+    MvpTuneFloat(t, name, SR, "Spring Damping", &t->m_springs.rearSpringDamping);
+    MvpTuneFloat(t, name, BR, "Brake Force Height", &t->m_rollBrakeForceHeight);
+    MvpTuneFloat(t, name, BR, "Accel Force Height", &t->m_rollAccelForceHeight);
+    MvpTuneFloat(t, name, BR, "Steer Force Height", &t->m_rollSteerForceHeight);
+    MvpTuneFloat(t, name, BR, "Drift Force Height", &t->m_rollDriftForceHeight);
+    MvpTuneFloat(t, name, LS, "Speed Limit", &t->m_lsdmSpeedLimit);
+    MvpTuneFloat(t, name, LS, "Steering Angle", &t->m_lsdmSteeringAngle);
+    MvpTuneFloat(t, name, LS, "Torque 1", &t->m_lsdmTorque1);
+    MvpTuneFloat(t, name, LS, "Torque 2", &t->m_lsdmTorque2);
+    MvpTuneFloat(t, name, MI, "Drag Coef", &t->m_dragCoef);
+    MvpTuneFloat(t, name, MI, "Downforce Coef", &t->m_downforceCoef);
+    MvpTuneFloat(t, name, MI, "Wall Collsion Penalty", &t->m_wallCollisionPenalty);
+    MvpTuneFloat(t, name, MI, "Accel Multiplier", &t->m_accelMultiplier);
+    MvpTuneFloat(t, name, MI, "Braking Factor", &t->m_brakingFactor);
+    MvpTuneFloat(t, name, MI, "Engine Braking Factor", &t->m_engineBrakingFactor);
+    MvpTuneFloat(t, name, MI, "Max Speed In Boost", &t->m_maxSpeedInBoost);
+    MvpTuneFloat(t, name, MI, "Min Drift Angle In Air", &t->m_minDriftAngleInAir);
+    MvpTuneFloat(t, name, MI, "In Air Corkscrew Damping", &t->m_inAirCorkscrewDamping);
+    MvpTuneFloat(t, name, EN, "Torque", &t->m_engineTorque);
+    MvpTuneFloat(t, name, EN, "Peak Torque Revs", &t->m_enginePeakTorqueRevs);
+    MvpTuneFloat(t, name, EN, "Fall Off Torque Revs", &t->m_engineFallOffTorqueRevs);
+    MvpTuneFloat(t, name, EN, "Idle RPM", &t->m_engineIdleRPM);
+    MvpTuneFloat(t, name, EN, "Max RPM", &t->m_engineMaxRPM);
+    MvpTuneFloat(t, name, EN, "Change Down RPM", &t->m_engineChangeDownRPM);
+    MvpTuneFloat(t, name, EN, "Change Up RPM", &t->m_engineChangeUpRPM);
+    MvpTuneFloat(t, name, GR, "Reverse", &t->m_gearReverse);
+    MvpTuneFloat(t, name, GR, "Neutral", &t->m_gearNeutral);
+    MvpTuneFloat(t, name, GR, "1st Gear", &t->m_gear1);
+    MvpTuneFloat(t, name, GR, "2nd Gear", &t->m_gear2);
+    MvpTuneFloat(t, name, GR, "3rd Gear", &t->m_gear3);
+    MvpTuneFloat(t, name, GR, "4th Gear", &t->m_gear4);
+    MvpTuneFloat(t, name, GR, "5th Gear", &t->m_gear5);
+    MvpTuneFloat(t, name, GR, "6th Gear", &t->m_gear6);
+    MvpTuneFloat(t, name, GR, "Final Gear", &t->m_gearFinal);
+    MvpTuneFloat(t, name, BK, "Boost Kick Torque", &t->m_boostKickTorque);
+    MvpTuneFloat(t, name, BK, "Boost Kick Time", &t->m_boostKickTime);
+    MvpTuneFloat(t, name, ST, "Min Angle (degrees)", &t->m_steerMinAngle);
+    MvpTuneFloat(t, name, ST, "Max Angle (degrees)", &t->m_steerMaxAngle);
+    MvpTuneFloat(t, name, ST, "Min Velocity", &t->m_steerMinVelocity);
+    MvpTuneFloat(t, name, ST, "Max Velocity", &t->m_steerMaxVelocity);
+    MvpTuneFloat(t, name, ST, "Response", &t->m_steerResponse);
+    MvpTuneFloat(t, name, ST, "Drag Coef", &t->m_steerDragCoef);
+    MvpTuneFloat(t, name, DR, "Slide Max", &t->m_driftSlideMax);
+    MvpTuneFloat(t, name, DR, "Slide Min", &t->m_driftSlideMin);
+    MvpTuneFloat(t, name, DR, "Turn Momentum Slow", &t->m_driftTurnMomentumSlow);
+    MvpTuneFloat(t, name, DR, "Turn Momentum Fast", &t->m_driftTurnMomentumFast);
+    MvpTuneFloat(t, name, DR, "Auto Drift Delay", &t->m_driftAutoDriftDelay);
+    MvpTuneFloat(t, name, DR, "Turn Rate", &t->m_driftTurnRate);
+    MvpTuneFloat(t, name, DR, "Min Drift Speed", &t->m_driftMinDriftSpeed);
+    MvpTuneFloat(t, name, DR, "Max Speed Pressure", &t->m_driftMaxSpeedPressure);
+    MvpTuneFloat(t, name, DR, "Max Drift Angle", &t->m_driftMaxDriftAngle);
+    MvpTuneFloat(t, name, AD, "Steer Away Time (s)", &t->m_hitSteerAwayTime);
+    MvpTuneFloat(t, name, AD, "Total Out-Of-Control Time (s)", &t->m_hitTotalOutOfControlTime);
+    MvpTuneFloat(t, name, AD, "Steering Max Angle (degrees)", &t->m_hitSteeringMaxAngle);
+    MvpTuneFloat(t, name, AD, "Steering Max Velocity", &t->m_hitSteeringMaxVelocity);
+    MvpTuneFloat(t, name, AD, "Steering Drag Coef", &t->m_hitSteeringDragCoef);
+}
+#endif

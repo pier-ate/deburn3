@@ -905,6 +905,42 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - The XDK's raw vertex-constant entry points (`D3DDevice_SetVertexShaderConstant4`/`NotInlineFast`) take
     Register+96. The game's raw `0x70` is public c16.
 
+## Round 40 (mvp_loop40, 2026-10-10): the car drove on default handling data
+
+- **Symptom.** With RT only, our car ended on kerbs and against the town fence at 30-50 mph, while the original
+  stays near 120 mph.
+- **Measured** (break on CRaceTask::Render 0x1A6A0, every 50th hit; dumps through g_playerCar 0x73C610):
+  - the steering input +0x1408 stays 0 in both builds, so the input path is not the cause;
+  - ours accelerated faster (51 vs 37 m/s at t=7.4 s after the race start);
+  - after a shallow fence contact at t~10 s, ours sat at 13.4 m/s with full throttle for 9 s. The original
+    went from 44.7 to 42.6 m/s and drove on.
+  - The car's handling block (+0x1370..+0x14E4) differed in ~45 fields. Ours held defaults: mass 1000 (800),
+    all six gear ratios 5.0 (3.8/2.3/1.7/1.37/1.16/1.11), steering lock 50 (30), and +0x13A8 0.99 (1.0).
+- **Cause.** RegisterTuning `0x132D10` (record=EAX, car=EBX, called by AcquireTuning 0x11A810) was declared but
+  never defined, so it was a trap. It registers 64 ValueDB floats from `../Export/ValueDB/VehiclePhysics/<id>.cfg`
+  into the tuning record, and CopyTuning 0x134710 then copies the record into the car.
+  - +0x13A8 is "Wall Collsion Penalty". Body contact 0x11AEF0 multiplies the velocity by it on every contact
+    step (0x11B5F1..0x11B654). The default 0.99 cost about 1.2/s of speed while touching a wall.
+- **Fix.** A B3_MVP draft of 0x132D10 at the end of src/physics/vehiclephysics.cpp. It follows
+  CVehicleStats::Register, then makes 64 RegisterFloat calls in the order of Unregister 0x133EC0. The names
+  and groups come from the call immediates (build/agent_mvploop40/regtune.py).
+  - r4: the handling block equals the original's. The car runs at 40-60 m/s all race and takes only glancing
+    hits (131 mph, gallery mvploop40).
+  - No drift (2421).
+- **Left: the drive model is still the round-19 stand-in.** Ours is still about 1.4x quicker off the line. The
+  real chain:
+  - 0x11D460: 0x6F5 bytes up to `ret 8` at 0x11DB52, plus a chunk 0x11DB55..~0x11ECEF. Ghidra's 0x11D770 lies
+    inside its main body.
+  - The bicycle tyre model 0x11C7C0 (0xC88).
+  - The trapped input tail 0x11ECF0 (0xB03): it does the steer slew and the wheel angle +0x1164, and sets the
+    drive force +0x1520.
+  - The trapped engine/gearbox 0x121560 (0x5E4): ESI = car+0x1448, and it returns the drive force. It is
+    misnamed Mvp_CrashStep_121560 in src.
+- **Rule.** Before tuning or drafting physics, dump the car's tuning/handling block in both builds. A trapped
+  data loader leaves defaults that look plausible.
+- Our runs vary from run to run because the stand-in locks the yaw rate: a contact (which depends on frame
+  timing) fixes the heading for good.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
