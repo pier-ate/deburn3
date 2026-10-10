@@ -1919,4 +1919,107 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
+
+// ---- 0x1AE6F0 the lobby / car-select 3D pass (MVP draft from the disassembly, mvp_loop84) ----
+// Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feCurrentScreen is
+// g_screenMgr.m_s02B8 / m_s1078 / m_s37D0 / a flagged m_s0D88). It is EntityMgr_Prepare for view 0 with no world
+// stream: the environment cube map from the lobby car (0x3FEE0), the garage scene (g_meshRenderer's mesh lists,
+// 0x1AD350 modes 0/1/2), and the selected car (entity `cursor`, -1 for none) drawn twice: first mirrored in y with
+// the reflection light set (the reflective floor), then upright with the main set, around SetupModelBlur. Ends
+// with the same bloom/composite tail as Prepare. While this was a trap (round 83), the car-pick screen showed
+// uninitialised noise where the garage is and no centre car. The light constants are the original's .rdata floats
+// 0x3B1900.. (hex bits below).
+void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos);   // 0x0003FEE0 (render/water.cpp)
+static __forceinline float LobbyF(unsigned bits)
+{
+    union { unsigned u; float f; } v;
+    v.u = bits;
+    return v.f;
+}
+struct SLobbyLights { float c[9]; };
+static void Mvp_SetLobbyLight(char *car, bool mirror)
+{
+    float *l = (float *)(car + 0x6C);
+    if (mirror) {
+        l[0] = LobbyF(0x3ea00000); l[1] = LobbyF(0xbe7dc609); l[2] = LobbyF(0xbdbebf44);
+        l[3] = LobbyF(0x3e19999a); l[4] = LobbyF(0x3e166666); l[5] = LobbyF(0x3dae786f);
+        l[6] = LobbyF(0xbda0d5ce); l[7] = LobbyF(0x3df33333); l[8] = LobbyF(0x3d866666);
+    } else {
+        l[0] = LobbyF(0x3ea00000); l[1] = LobbyF(0x3e7dc609); l[2] = LobbyF(0xbdbebf44);
+        l[3] = LobbyF(0x3e19999a); l[4] = LobbyF(0x3e166666); l[5] = LobbyF(0xbdae786f);
+        l[6] = LobbyF(0xbda0d5ce); l[7] = LobbyF(0xbdf33333); l[8] = LobbyF(0x3d866666);
+    }
+}
+static void Mvp_FlipLobbyCar(char *car)
+{
+    Field<float>(car, 0x44) = 0.0f - Field<float>(car, 0x44);
+    Field<float>(car, 0x24) = 0.0f - Field<float>(car, 0x24);
+}
+struct SBlurTune;
+extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
+
+// FUNCTION: 0x001ae6f0 (NONMATCHING MVP draft, mvploop84; not a harness target: its ~25 callees are address-named or in other TUs, like EntityMgr_Prepare 0x1AE340 above)
+void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
+{
+    char *base = (char *)mgr;
+    char *gm = (char *)&g_graphicsManager;
+    char *car = cursor >= 0 ? Field<char *>(base, 0x12B7A8 + cursor * 4) : 0;
+    CVec4 zero;
+    zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
+
+    g_environment.m_130 = 0;
+    Mvp_EnvPrepareView_1891F0(&g_environment);
+    Mvp_SetupViewCamera_3FEE0(&g_graphicsManager, car ? (void *)(car + 0x40) : (void *)&zero);
+    g_graphicsManager.RenderWater(1);                               // BeginView(1) + the view block refresh
+    g_graphicsManager.PushRenderTarget(1);
+    g_graphicsManager.ReflectView(0.0f);
+    g_environment.DrawEffectsAndFlare();
+    SetViewTransforms((SWaterView *)&g_graphicsManager);
+    D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
+    D3DDevice_SetViewport((D3DVIEWPORT8 *)(gm + 0x600));
+    D3DResource_Release((D3DResource *)g_graphicsManager.m_savedRenderTarget);
+    D3DResource_Release((D3DResource *)g_graphicsManager.m_savedDepthStencil);
+    g_graphicsManager.m_savedRenderTarget = 0;
+    g_graphicsManager.m_savedDepthStencil = 0;
+    DWORD clearFlags = 3;
+    if (g_feClearedFlag) {
+        clearFlags = 0xF3;
+        g_feClearedFlag = false;
+    }
+    D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
+    EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
+    g_environment.DrawEffect();
+    g_fx.ResetAnchor();
+    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
+    if (car) {
+        Mvp_SetLobbyLight(car, true);
+        Mvp_FlipLobbyCar(car);
+        Field<char>(car, 0x6B) = 1;
+        *((unsigned char *)&g_blurTune + 0x25) = 1;
+        DrawModel((CModelDrawView *)car);
+        *((unsigned char *)&g_blurTune + 0x25) = 0;
+        Mvp_SetLobbyLight(car, false);
+        Mvp_FlipLobbyCar(car);
+        DrawModel((CModelDrawView *)car);
+    }
+    ResetBlurDeviceState();
+    g_fx.ClearLists();
+    EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
+    EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+    if (cursor >= 0)
+        SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
+    g_environment.SpawnSunFlare();
+    if (Field<int>(&g_race, 0x2E1DC) == -1)
+        Mvp_RenderWaterView_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50,
+                                  Field<unsigned char>(&g_race, 0x295C6));
+    g_environment.SpawnFlareA();
+    if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
+        FlushFlareC();
+    g_environment.m_130 = -1;
+    Mvp_ViewComposite((char *)g_currentView2 + 0x50);
+    RwCameraEndUpdate(Field<RwCamera *>(g_currentView, 0x58));
+    g_currentView = 0;
+    g_currentView2 = 0;
+    RestoreBackBuffer(&g_graphicsManager);
+}
 #endif  // B3_MVP

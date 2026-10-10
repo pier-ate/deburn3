@@ -2270,6 +2270,19 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Car select (bug 3), compared with the original (carsel.keys / runcar.sh):** ours draws a noise texture where the garage
   scene is, no centre 3D car, a stale header string, and overlapping list cars. Not fixed; see build/reports/mvploop83.txt.
 
+## Round 84 (mvploop84, 2026-10-11): car select screen, first drafts
+
+- **Missing pieces (all skipped traps in the car-pick screen):** the lobby 3D pass `EntityMgrSetLobbyCursor` 0x1AE6F0 (called every
+  frame by FeLoaderSlot3 0x14D20: EntityMgr_Prepare for view 0 without a stream, a cube pass 0x3FEE0, the garage = g_meshRenderer's
+  "static.dat" world, and the selected car drawn mirrored then upright), `Func_BA1C0` (the loader picture's four sprites) and
+  `Func_C0230` (the show-car state machine; it sets g_feLobbyCursor, which is C_vt_003AB4E8::m_slotB, so with it trapped the cursor
+  stays -1 and no centre car is ever loaded).
+- **Drafted (B3_MVP, NONMATCHING):** 0x1AE6F0, 0x3FEE0 (face loop shared with 0x3FA20 via Mvp_CubeFaces), 0xBA1C0. They run every
+  frame without fault, but the noise background stays: a purple clear inside 0x1AE6F0 never showed, so the noise quad is drawn by
+  something else or samples another RT. Func_C0230 is decoded in build/reports/mvploop84.txt (not written). Next: break/watch the
+  composite quad's `D3DDevice_Begin` to see which draw covers the 3D pass; write C0230; check Func_D2020 / Func_CB5F0 traps.
+- Race smoke on build/mvp_84d: faults 0, 4/4 shots OK (one unrelated new trap). Report: build/reports/mvploop84.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

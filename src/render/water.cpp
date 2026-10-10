@@ -475,11 +475,16 @@ struct CRaceState;
 extern CRaceState g_raceState;                                          // 0x0073A184 (game/racers.h)
 class CEntityMgr;
 extern CEntityMgr g_entityMgr;                                          // 0x0060EA00 (app/racetask.h)
-void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
+struct CMeshRenderer;
+extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
+void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+
+// The six cube faces, shared by 0x3FA20 (race: `stream` is the world stream, drawn by 0x1ADA40) and 0x3FEE0
+// (the lobby scene: `stream` is NULL, each face draws the three mesh lists of g_meshRenderer instead).
+static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
 {
     char *gm = (char *)gmObj;
-    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
-    if (cubeFlags[0] | cubeFlags[1]) {
+    {
         CopyViewBlock(gm + 0x500, gm + 0x6E0);
         *(CVec4 *)(gm + 0x660) = *(const CVec4 *)pos;
         *(float *)(gm + 0x664) += 0.5f;
@@ -497,7 +502,6 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
         window.y = 1.0f;
         offset.x = 0.0f;
         offset.y = 0.0f;
-        void *stream = (char *)&g_entityMgr + 0x12ADC8 + view * 0x1CC;
         for (int face = 0; face < 6; face++) {
             SetCubeFaceView((SCubeProbe *)(gm + 0x9D0), (const CVec4 *)(gm + 0x660), face);
             memcpy(gm + 0x500, gm + 0xA10, 0x40);
@@ -507,7 +511,13 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
             XGMatrixTranspose((XGMATRIX *)(gm + 0x5C0), (XGMATRIX *)(gm + 0x580));
             BuildTexProjMatrix((const CMatrix *)(gm + 0xA50), gmObj, (CMatrix *)(gm + 0x620));
             D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-            Mvp_RenderStreamCube_1ADA40(stream);
+            if (stream) {
+                Mvp_RenderStreamCube_1ADA40(stream);
+            } else {
+                EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
+                EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
+                EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+            }
             if (g_environment.m_14C) {
                 float c[4];
                 c[0] = 0.5f;
@@ -527,6 +537,25 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
         D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)(gm + 0x500));
         D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)(gm + 0x540));
     }
+}
+
+void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
+{
+    char *gm = (char *)gmObj;
+    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
+    if (cubeFlags[0] | cubeFlags[1])
+        Mvp_CubeFaces(gmObj, pos, (char *)&g_entityMgr + 0x12ADC8 + view * 0x1CC);
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+}
+
+// ---- 0x3FEE0 the lobby scene's cube map (MVP draft from the disassembly, mvp_loop84; NONMATCHING, not a harness target) ----
+// The same six-face pass as 0x3FA20 from `pos` (a 16-byte aligned CVec4: the lobby car's position, or zero), not
+// gated by the race flags, drawing the mesh lists of g_meshRenderer (0x7397B0) on each face. Ends with the back-buffer
+// target restore. Its only caller is 0x1AE6F0 (the car-select/lobby 3D pass).
+void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos)
+{
+    char *gm = (char *)gmObj;
+    Mvp_CubeFaces(gmObj, pos, 0);
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 #endif
