@@ -22,7 +22,7 @@ int  TagFieldGetNumber(const char *field, int defval) { g_lib(14); return *field
 void LobbyApiDestroySession(void *session) { g_lib((int)session + 15); }
 void LobbyApiLogout(LobbyApiRefT *lobby, int flags) { g_lib((int)lobby + flags); }
 void LobbyApiSetPlayInfo(char *info, const char *record) { g_lib(16); *info = *record; }
-void LobbyApiCancel(void *request) { g_lib((int)request + 17); }
+void LobbyApiCancel(void *request) { ESC(*(int *)((char *)request + 0x18)); }   // 0x1B35F0 is a leaf getter
 int  _stricmp(const char *a, const char *b) { g_lib(18); return *a - *b; }
 int  NetConnStatus(int selector, void *buf, int size) { g_lib(selector); return size + (int)buf; }
 int  TagFieldGetString(const char *field, char *buf, int size, const char *def) { g_lib(size); buf[size] = *def; return *field; }

@@ -293,7 +293,7 @@ void CBoostBarWidget::AttachToPartner()
     SetSlideStart(m_partnerRoot, m_slidePos);
 }
 
-// FUNCTION: 0x0004d940  (NONMATCHING: follows MoveSprite's convention)
+// FUNCTION: 0x0004d940 (m31: harness MATCH now; old note: formerly not matching: follows MoveSprite's convention)
 void CBoostBarWidget::AttachToSelf()
 {
     int pool = m_poolId + 1;

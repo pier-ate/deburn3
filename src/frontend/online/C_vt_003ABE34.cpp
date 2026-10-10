@@ -333,7 +333,8 @@ void OnlineShowBackPrompt()
     FeSetPrompt(7, g_textBank->strings[0x86], 5, false);
 }
 
-// FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@ (NONMATCHING only the 0x63B00 stand-in call set-up differs (our stand-in takes the byte flag on the stack, the game in DL); every other instruction in the harness diff matches; tried: param orders, unsigned char/bool/int flag, OnlFast sink forms, member form)
+// FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@
+// (m31: matched by shaping the 0x63B00 stand-in like the real body (fade fields stored, result<3 test) and calling PollExitPrompt from the unaligned HarnessEntry, not from the aligned helper (R11 sent the byte flag to the stack))
 // Polls the exit prompt: confirming (4) runs the screen's exit action (reboot into the dashboard
 // or log off), 5 leaves the screen with the stored result.
 void COnlineScreen3ABE34::PollExitPrompt()

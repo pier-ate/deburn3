@@ -985,7 +985,7 @@ void LobbyPromptCb7(bool ok, COnlineScreen3ABF94 *screen)
     FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
 }
 
-// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@ (NONMATCHING: `this` now arrives directly in EDI like the game (esc29: driver). Left: the game keeps ESI (MenuAccept\'s this) saved to every exit, ours shrink-wraps it (`pop esi` right after the MenuAccept test); ltcg-matching.md "does *not* shrink-wrap", unsolved; tried a named `CInput *in` local)
+// FUNCTION: 0x000931b0 ?PollBrowseInput@COnlineScreen3ABF94@@ (m31: harness MATCH now; old note: (formerly not matching: `this` now arrives directly in EDI like the game (esc29: driver). Left: the game keeps ESI (MenuAccept\'s this) saved to every exit, ours shrink-wraps it (`pop esi` right after the MenuAccept test); ltcg-matching.md "does *not* shrink-wrap", unsolved; tried a named `CInput *in` local)
 void COnlineScreen3ABF94::PollBrowseInput()
 {
     if (g_race.input.MenuAccept(0) && !m_entries[m_pos].enabled) {

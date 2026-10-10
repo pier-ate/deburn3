@@ -50,7 +50,7 @@ void C_vt_003A9280::V05()
     V00();                              // tail call through slot 0
 }
 
-// FUNCTION: 0x00027d50 (NONMATCHING only the schedule of the two global stores around the Notify argument pushes; tried: m_73 earlier, base reference, pointer local)
+// FUNCTION: 0x00027d50 (m31: harness MATCH now; old note: formerly not matching only the schedule of the two global stores around the Notify argument pushes; tried: m_73 earlier, base reference, pointer local)
 // The mode starts: clears the per-race flags, enters state 1 and tells player flow 0 (0xF).
 bool C_vt_003A9280::V01()
 {

@@ -399,7 +399,7 @@ void CAIPlanner::UpdateDriftFlag()
     *(bool *)(p + 0x212) = false;
 }
 
-// FUNCTION: 0x00178250 (NONMATCHING: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
+// FUNCTION: 0x00178250 (m31: harness MATCH now; old note: formerly not matching: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
 float CAIPlanner::DistanceToCarSegFwd()
 {
     char *car = *(char **)((char *)m_driver + 0x2440);
@@ -513,7 +513,7 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned s
 #define SIDE_DOT(r, a, b, n)     {         __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00173e40 (NONMATCHING the four Normalise/Dot sections match op for op, but the callees AILaneRight2/3 (0x1744F0/0x174580, own NONMATCHING: v=ECX,out on the stack here, game v=ESI,out=EDI) change the call set-up and homes: the game keeps this in EAX copied to ESI, node in EBX, pos reloaded into EDI, ours has this=EDI, node=ESI; tried: SideFlags with Vec4Sub/Dot calls (inline_depth(0) leaves them out of line), spelled-out dot macro, CONV_STACK(node))
+// FUNCTION: 0x00173e40 (NONMATCHING m31: AILaneRight2/3 now MATCH (real bodies) and the homes/frame match; declaring `flags = 0` before b0/a1 fixed the init-store order; left 4 lines: before the AILaneRight0/AILaneRight1 calls the game does `mov eax,ebx` then `mov ecx,esi`, ours the reverse (callee-side (i=EAX, v=ECX) are the same, only the set-up order; the other 0x174610/0x174680 callers match with the same prototypes); tried: bool result locals, `this` copy local, flags before the locals)
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
 // (further than `thr` along the edge's normalised right vector): 4 = next link's start edge, 1 / 2 = this link's
 // start / end edges, 8 = the end edge's mirror. Caller 0x170b30.
@@ -521,9 +521,9 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
 {
     CONV_STACK(node);
     const CAILaneLink *l = m_links->m_links + node;
+    unsigned flags = 0;
     unsigned short b0 = l[0].m_b;
     unsigned short a1 = l[1].m_a;
-    unsigned flags = 0;
     CVec4 right;
     if (AILaneRight2((unsigned short)(node + 1), this, &right)) {
         right.Normalise();
@@ -653,7 +653,8 @@ bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
-// FUNCTION: 0x00174580 (NONMATCHING (same as 0x1744F0, negated) ours gets an `and esp,-16` frame with out on the stack and v in ECX, original is a frameless leaf with v=ESI, out=EDI; body ops otherwise the same; tried: CVec4 locals in branches, __m128 phis, pointer select then one sub, open-coded cross, forceinline cross helper, 16-bit vs unsigned index locals, caller keeping v/out live)
+// FUNCTION: 0x00174580
+// (m31: the harness reports MATCH (v=ESI, out=EDI as in 0x1744F0); the old NONMATCHING note was stale)
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
     unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
@@ -2328,7 +2329,7 @@ void CAIPlanner::ApplyLaneChoice()
 #pragma inline_depth()
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00174af0 (NONMATCHING body ops/scratch layout and ret 8 match; blocked by the callee AILaneRight2 0x1744F0 (own NONMATCHING: ours v=ECX,out on the stack, original v=ESI,out=EDI), so this lands in EDI instead of EAX->ESI and the call set-up differs; tried: CONV_STACK(pos,node), spelled-out MinF with param copies)
+// FUNCTION: 0x00174af0 (NONMATCHING m31: AILaneRight2 0x1744F0 now MATCHes, so that blocker is gone; what is left (about 60 diff lines) is the len computation (the game merges `lea ecx,[edx+eax*8]` paths and loads len before the diff), the Point 0x174740 fallback call set-up (game `mov eax,edi; push eax; push esi; mov eax,ebx`, ours via EDX) and the Right2 call/Normalise ordering; tried: CONV_STACK(pos,node), spelled-out MinF with param copies)
 // How far along link `node` the position `pos` is, measured on the link's flat right vector from the link's
 // start point, capped to the link's own length. Caller 0x176204 (0x176150).
 float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)

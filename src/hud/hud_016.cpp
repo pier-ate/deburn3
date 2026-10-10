@@ -44,7 +44,7 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
     return true;
 }
 
-// FUNCTION: 0x0005a5d0  (NONMATCHING: only through the tail jump into Refresh, which differs)
+// FUNCTION: 0x0005a5d0 (m31: harness MATCH now; old note: formerly not matching: only through the tail jump into Refresh, which differs)
 void CTimerWidget::Update(float dt)
 {
     if (m_progress->finished) {

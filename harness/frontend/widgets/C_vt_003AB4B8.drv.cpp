@@ -59,9 +59,11 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 // 0x17750 CInput::ActivePadsConnected: this=EDX; walks the active pads.
 bool CInput::ActivePadsConnected()
 {
-    g_sk[0] = numActive;
-    g_clob();
-    return g_sk[1] != 0;
+    for (char i = 0; i < kNumPlayers; i++) {
+        if (m_b3b[i] && pads[padOfPlayer[i]].device->port == -1)
+            return false;
+    }
+    return true;
 }
 
 // FormatInt 0x589E0: value=EAX, dst/fmt on the stack, caller-pop.

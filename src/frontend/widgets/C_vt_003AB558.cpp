@@ -156,7 +156,7 @@ void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
     RefreshItem(index, *(int *)(m_data + 0x98) == index, d.width);
 }
 
-// FUNCTION: 0x000f1fc0 (NONMATCHING the game pushes EDI at entry, before the first branch; ours pushes it inside `if (!a)` (XMM5 width solved, esc3); tried: early return, while, int cast, i declared/initialised at the top, ternary clamp, 0 > x, float zero local)
+// FUNCTION: 0x000f1fc0 (m31: harness MATCH now; old note: formerly not matching the game pushes EDI at entry, before the first branch; ours pushes it inside `if (!a)` (XMM5 width solved, esc3); tried: early return, while, int cast, i declared/initialised at the top, ternary clamp, 0 > x, float zero local)
 void C_vt_003AB558::SetFlags(bool a, bool b)
 {
     C558Data &d = *(C558Data *)m_data;

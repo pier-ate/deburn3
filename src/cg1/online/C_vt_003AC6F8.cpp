@@ -150,7 +150,7 @@ void LobbyMsgCallback(LobbyApiRefT *lobby, int event, void *user)
 
 extern const char *const g_lobbyLanguages[];    // 0x3A78A4, indexed by the language setting
 
-// FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@QAE_NHP6AXPAX@Z010H@Z (NONMATCHING only the first SetHandler call: orig pushes `0,lobby` before the m_lobby/g_lobbyMsgCount stores, ours after them; tried: lobby local, store orders, m_lobby assigned in the arg)
+// FUNCTION: 0x001b9480 ?Func_1B9480@CLobbyClient@@QAE_NHP6AXPAX@Z010H@Z (m31: harness MATCH now; old note: (formerly not matching only the first SetHandler call: orig pushes `0,lobby` before the m_lobby/g_lobbyMsgCount stores, ours after them; tried: lobby local, store orders, m_lobby assigned in the arg)
 // Opens the lobby connection: builds the tagged startup record, creates the library handle, registers
 // the push/message/disconnect/play handlers and the five lists, and resets every piece of session state.
 bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *), void *userB,

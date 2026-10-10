@@ -2140,3 +2140,15 @@ Applied the `tools/standinaudit.py --all` ASM and NEVER-WRITTEN findings, one TU
 - Dropped never-written escapes: g_boostGlowTint 0x3FCB00, g_hudTrafficText 0x3A0970, g_menuBankPath 0x3EC270, g_settingsCaptionIds 0x3EB094, g_globalFontName/g_headFontName 0x3C84C8/CC. All neutral.
 - Rejected: ASM_OPAQUE on the ai/C_vt_003B1204.drv.cpp `CVehicle::Func_1204C0` stand-in loses 0x170820 (R6f again; the audit flags it because the src body has asm, but its callers are not affected by that). PackColour 0x1C6920 is hand-shaped for Draw2DRects' convention. ASM?/CALLS-ASM rows whose stand-in already calls a `g_xClob()`/`g_xFp()` thunk are already opaque (false positives).
 - Conclusion: the remaining NONMATCHING functions in these TUs are not caused by transparent stand-ins; further audit fixes are fidelity only. Full detail: build/reports/match_m30.txt.
+
+## match_m31 (retry of NONMATCHING functions whose note blames a callee/stand-in)
+
+Input: tools/nmdeps.py (118 functions). Triage: most notes only mention a matched function in passing; about 15 really blame a callee or stand-in.
+- 0xB4590 PollExitPrompt MATCH: the 0x63B00 FeStartScreenBack stand-in was a pure sink (flag on the stack, fade=ECX/result=EAX). Two causes: (1) the driver called PollExitPrompt from the aligned helper, so R11 sent the third (byte) parameter to the stack; calling it from the unaligned HarnessEntry gives flag=DL; (2) register assignment follows the stand-in's own use: storing `result` and the flag byte into the fade and testing `result < 3` (like the real body) gives fade=EAX, result=ECX. Evidence: harness/frontend/online/C_vt_003ABE34.drv.cpp.
+- 0xC2DF0: the 0x17750 stand-in replaced by the real ActivePadsConnected body fixes the prologue/call/epilogue (the function stays NONMATCHING in the per-player loop allocation).
+- 0x173E40 SideFlags: the AILaneRight2/3 blocker is gone (both MATCH); declaring `flags = 0` first fixes the init-store order; 4 lines left (eax/ecx set-up order before the AILaneRight0/1 calls). 0x174AF0: no longer Right2-blocked, but ~60 lines remain (Point 0x174740 call set-up, len merge).
+- 0x1354A0 Service: three stand-in shapes for UpdateEngine 0x1CA530 (CONV_STACK on the floats, simplified body) all keep `this` on the stack/EBX instead of EAX; open.
+- 0x1BB020: a leaf getter stand-in for 0x1B35F0 (no g_lib clobber) does not change `pop ecx` vs the game's `add esp,4` nor the `jne L; ret` layout.
+- 0x1B7D80 is blocked by the inlined SPeerSlot::Reset 0x1B6840 (still NONMATCHING), not by NetPeerAssign.
+- Stale annotations: 18 functions had ledger MATCH (and tryfn MATCH) but a NONMATCHING FUNCTION line; tools/unmarkstale.py rewrites the note (no match gained: they were already counted). 0x155f70 (size artifact) left alone.
+Full detail: build/reports/match_m31.txt.

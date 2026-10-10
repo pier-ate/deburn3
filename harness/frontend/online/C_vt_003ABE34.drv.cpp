@@ -62,7 +62,15 @@ PIN_FUNC(SessionHelper_210CC0);
 // 0x63B00: fade=EAX, result=ECX, flag=DL.
 void FeStartScreenBack(CFeFade *fade, int result, bool flag)
 {
-    g_b34Ptr[2] = fade; int f = flag; g_onlSink[4] = result; OnlFast(result, f); g_onlClob();
+    // shaped like the real body (0x63B00 writes result and the flag byte into the fade, tests result < 3)
+    char *self = (char *)fade;
+    *(int *)(self + 0x1E8) = result;
+    self[0x19FF] = flag;
+    *(int *)(self + 0x1E4) = 4;
+    *(int *)(self + 0x1DC) = g_onlSink[4];
+    if (result < 3)
+        *(int *)(self + 0x1EC) = g_onlSink[5];
+    g_onlClob();
 }
 // 0xB3E70: this on the stack, ret 4; holds an aligned frame.
 void COnlineScreen3ABE34::Func_B3E70() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[5] = m_390; g_onlClob(); }
@@ -136,7 +144,6 @@ static __declspec(noinline) int AlignedHelper(unsigned kind)
     ONL_ALIGNED_FRAME();
     g_screen.Activate();           // 0x6E361 (FlowState170_Mode3), 0x6E62E
     g_screen.Func_B44D0();
-    g_screen.PollExitPrompt();
     g_screen.Func_B3340();
     g_screen.Func_B4350();
     return AlignedCaller(kind) + AlignedCaller2(kind);
@@ -145,6 +152,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(unsigned kind)
 {
     CScreen *vs = &g_screen;
     vs->Slot0();
+    g_screen.PollExitPrompt();
     return AlignedHelper(kind);
 }
 

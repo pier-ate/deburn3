@@ -496,7 +496,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     return true;
 }
 
-// FUNCTION: 0x0016a310(NONMATCHING instruction order only: the game stores m_state (mov [eax],ecx) right after xor ecx,ecx and before the movss pair, this build sinks it after xorps; tried: 9 store-order permutations incl. state first/last/after floats)
+// FUNCTION: 0x0016a310 (m31: harness MATCH now; old note: formerly not matching instruction order only: the game stores m_state (mov [eax],ecx) right after xor ecx,ecx and before the movss pair, this build sinks it after xorps; tried: 9 store-order permutations incl. state first/last/after floats)
 // Ends the current task: forgets the target (this=EAX; one caller, 0x169BA5).
 void AIBehaviour_End(CAIBehaviour *b)
 {

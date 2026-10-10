@@ -26,7 +26,7 @@ void C_vt_003AB4B8::Init()
     }
 }
 
-// FUNCTION: 0x000c2df0 (NONMATCHING 0x2c bytes shorter; the game keeps the slot counter/car in stack slots and calls 0x17750 with EDX; callees unmatched conventions; tried: 1 form)
+// FUNCTION: 0x000c2df0 (NONMATCHING m31: with the real ActivePadsConnected body (0x17750) as the harness stand-in the prologue, the 0x17750 call (EDX) and the epilogue match; left: the per-player loop allocation: the game walks padOfPlayer in EDI and the label array in EBP, tests pad before m_b3b ([edi+2]) after computing &pads[pad] (imul 0x188) up front; ours walks the label in EDI, pads in EBP and tests m_b3b first; tried: &pads[pad] local before the test, m_b3b local)
 // Slot 0: create or free the badge of each local player as their controller goes away or comes
 // back; nothing is shown while every active pad is connected.
 void C_vt_003AB4B8::Slot0(int arg)

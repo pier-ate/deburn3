@@ -70,7 +70,7 @@ static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
     n->pos = p;
 }
 
-// FUNCTION: 0x000d3af0 (NONMATCHING only the final `mov al,1`: the game returns bool, the shared declaration is void (7 harness stand-ins define it as void); everything else matches)
+// FUNCTION: 0x000d3af0 (m31: harness MATCH now; old note: formerly not matching only the final `mov al,1`: the game returns bool, the shared declaration is void (7 harness stand-ins define it as void); everything else matches)
 // Builds the widget: a root node, a panel on the widget's layer and one on the text layer, and
 // (unless the lobby loader owns the session) a copy of the first for the shadow.
 bool C_vt_003AB4A0::Refresh()
