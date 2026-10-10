@@ -3359,7 +3359,8 @@ address,name,kind,convention,confidence,source,notes
 0x00165750,CFlowSnapshot::Build,func,custom(this=EDI) ret 8,medium,p98_race,replay camera shot setup
 0x00165840,CFlowSnapshot::Build2,func,custom(this=EDI) ret 8,medium,p98_race,replay camera shot setup mode 0
 0x001666A0,CFlowPartState::Func_1666A0,func,custom(this=EAX) ret 0x14,medium,p98_race,picks camera distance triple
-0x00166790,CFlowPartState::Func_166790,func,custom(this=EDI e=EAX) ret 0x1C,low,p98_race,not decompiled
+0x00166790,CFlowPartState::Func_166790,func,"this=EDI, e=EAX, 7 stack args, ret 0x1C; and esp,-16",medium,mvploop78,"builds 16 probe shots around the entry (FlowShotSetup mode 4), scores them (Func_166DA0), applies the chosen one to snap; returns 0/1/2; NONMATCHING in race_001.cpp"
+0x001664E0,CFlowSnapshot::Func_1664E0,func,"this=EAX, part on the stack, ret 4",medium,mvploop78,"final mode-3 FlowShotSetup of the chosen shot + frustum (0x1AF280) + record visibility (0x164C80); without it the crash camera keeps the probe pose"
 0x001B0330,SlabClip,function,custom(ecx=tMax;edx=tMin;xmm0=p1;xmm3=p0;stack lo hi;ret 8),medium,p99_cg1,segment-vs-slab clip on one axis (NONMATCHING)
 0x001B0420,SphereTouchesBox,function,custom(ecx=box;eax=sphere),medium,p99_cg1,sphere (xyz centre w radius) vs CAabb
 0x001B0F00,DequantVertex,function,custom(eax=retslot;edx=index;stack=mesh;ret 4),medium,p99_cg1,16-bit quantised vertex to model space
