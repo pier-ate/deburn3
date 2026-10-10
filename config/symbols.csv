@@ -5239,6 +5239,9 @@ address,name,kind,convention,confidence,source,notes
 0x00107950,BoxContactTriangles,func,"ten stack args (box, m, inv, list, point, normal, surf, min, max, push), caller-pop, returns AL",medium,mvp_loop70,"box vs gathered triangle list in box space (ClipTriangleToBox slabs): mean world point, normalised normal sum, push-out; callers 0x109F34, 0x126E29; MVP draft Mvp_Func_107950"
 0x001220F0,PartContactImpulse,func,"part=EAX normal=ECX; point, velocity, restitution, out on the stack; ret 0x10; returns j in XMM0",medium,mvp_loop70,"j = -(1+e)(n.v)/(1/m + n.((I^-1 (r x n)) x r)); out = n*|j|; only caller 0x126E6B"
 0x00122270,PartIntegrate,func,"rec on the stack, dt=XMM2, ret 4",medium,mvp_loop70,"part body step: momentum, spin, basis turn, Orthonormalise 0xFF270, world inertia R*(I*R^T) via Mat3Mul; only caller 0x126864"
+0x00121D70,ResetPartRecord,func,stdcall(ret 4),medium,match_m8,resets a 0xC0 car part body: world tensor from identity; mass 260
+0x00121F80,SetPartInertia,func,custom(eax=rec;ecx=box),medium,match_m8,part inverse inertia from its box extents and mass
+0x00122500,Func_122500,func,custom(esi=car),low,match_m8,first-time car physics body set-up (rumble head; wheels; inertia defaults)
 0x003FCD30,g_hudPopupBarScale,data,float,medium,mvp_loop70,"0 in the image, 0.0015625 at run time (XCU); HudDrawPopupBar 0x4E450 scale"
 0x00167F50,C_vt_003A9510::OnMessage,func,"I01 slot: msg, context(flow), a, b on the stack, ret 0x10",medium,mvp_loop72,"player flow race state: NOTIFY 0xE/0xF/0x11/0x12/0x14/0x16 SetState into crash/takedown/finish states; MVP draft race_003.cpp (gated B3_MVP_R72)"
 0x0017AF50,FxCrashSummaryStep,func,fx=EDI,medium,mvp_loop72,"per-frame crash summary step while fx+0x11A"
