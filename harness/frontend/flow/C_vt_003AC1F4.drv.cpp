@@ -28,7 +28,7 @@ void CChoiceView::Show(int mode)
 }
 
 // 0x80730: screen on the stack (ret 4), a=EAX, b=EBX (kept across calls).
-void __stdcall OpenDetail(CDetailView *screen, int a, int b)
+bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
 {
     CONV_STACK(screen);
     W4A_NEEDS_ALIGNED();
@@ -37,6 +37,7 @@ void __stdcall OpenDetail(CDetailView *screen, int a, int b)
     g_sink[4] = b;
     g_clob();
     g_sink[5] = b;
+    return true;
 }
 
 C_vt_003AC1F4 g_state2C8;

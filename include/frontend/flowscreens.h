@@ -98,7 +98,7 @@ struct CDetailView
     char  pad04[8];
 };
 inline CDetailView &DetailScreen() { return *(CDetailView *)&g_screenMgr.m_s0FF8; }
-void __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730
+bool __stdcall OpenDetail(CDetailView *screen, int a, int b);   // 0x00080730 (returns true: mov al,1)
 
 
 // ---- screens of the 0x1030..0x1090 group (the extras menu, 0x692B0) ------------------------------
