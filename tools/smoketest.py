@@ -77,10 +77,11 @@ def B(name, sym, va, hit, expect, desc):
 # EntityMgr_StartRace hit #1 is the boot-time init (7.5 s), #2 the race 1 load, #3 the post-race flow (autosave),
 # #4 the race 2 load. Func_61FC0 (SetupFrontEnd alias in the map) runs once per finished race (the player's results
 # request); CRacer::Retire also fires for each rival, so it is not used.
-M_TITLE = L("title", r"macro step 3/12", 19, "title screen built (Func_EE710, macro step 3)")
-M_PROFILE = L("profile_loaded", r"macro step 7/12", 32, "profile loaded: DRIVER DETAILS / Load successful (macro step 7)")
-M_MENU = L("main_menu", r"macro step 8/12", 37, "main menu up, cursor on SINGLE EVENT (macro step 8)")
-M_RACE1 = L("race1_start", r"macro step 12/12", 45, "race 1 start (0x1674B0, macro step 12)")
+# race_start.keys has 12 steps (race = step 12/12); race.keys has 13 (cursor step counted: race = step 13/13).
+M_TITLE = L("title", r"macro step 3/\d+", 19, "title screen built (Func_EE710, macro step 3)")
+M_PROFILE = L("profile_loaded", r"macro step 7/\d+", 32, "profile loaded: DRIVER DETAILS / Load successful (macro step 7)")
+M_MENU = L("main_menu", r"macro step 8/\d+", 37, "main menu up, cursor on SINGLE EVENT (macro step 8)")
+M_RACE1 = L("race1_start", r"macro step (?:12/12|13/13)", 45, "race 1 start (0x1674B0 / race screen, last macro step)")
 M_START1 = B("race1_load", "?EntityMgr_StartRace@@", 0x1AACB0, 2, 38, "EntityMgr_StartRace #2: race 1 loaded")
 M_FIN1 = B("race1_finish", "?Func_61FC0@@", 0x61FC0, 1, 206, "Func_61FC0 #1: race 1 finished, results request built")
 M_SAVE = B("autosave", "?Activate@C_vt_003ABE4C@@", 0x6FCF0, 1, 265, "AUTOSAVE screen activated")
@@ -97,15 +98,16 @@ PROFILES = {
         checkpoints=[("title", "title", 3.0, 0.25), ("main_menu", "main_menu", None, 0.20)],
     ),
     "race": dict(
-        desc="boot -> race 1 (1 lap) -> RT held -> the player finishes",
-        timeout=330, then_keys="+3:rt*230", pokes=[3], shots="race+0:5",
+        desc="boot -> race 1 (1 lap, user macro race.keys: RT held + 2 boosts) -> the player finishes",
+        timeout=330, keys_file="race.keys", then_keys="", pokes=["step13+3"], shots="race+0:5",
         milestones=[M_TITLE, M_MENU, M_RACE1, M_START1, M_FIN1],
         checkpoints=[("race_start", "race1_start", None, 0.30), ("race_hud", "race1_start", 30.0, 0.35),
+                     ("race_boost", "race1_start", 94.0, 0.35),     # inside the macro's first boost (A held +91.6..+96 s)
                      ("race_finish", "race1_finish", 30.0, 0.25)],
     ),
     "loop": dict(
         desc="two-race loop: race 1 -> results -> autosave -> points -> breakdown -> select -> race 2 -> finish",
-        timeout=900, then_keys=LOOP_KEYS, pokes=[3, 565], shots="race+0:5",
+        timeout=900, then_keys=LOOP_KEYS, pokes=["race+3", "race+565"], shots="race+0:5",
         milestones=[M_TITLE, M_MENU, M_RACE1, M_START1, M_FIN1, M_SAVE, M_PTS, M_BRK, M_START2, M_FIN2],
         checkpoints=[("race_hud", "race1_start", 30.0, 0.35), ("race_finish", "race1_finish", 30.0, 0.25),
                      ("results", "race1_finish", 45.0, 0.30), ("autosave", "autosave", 6.0, 0.30),
@@ -244,6 +246,10 @@ def sha1(path):
     return h.hexdigest()
 
 
+def keys_file_for(prof):
+    return os.path.join(HERE, "macros", prof["keys_file"]) if prof.get("keys_file") else KEYS_FILE
+
+
 def build_command(a, prof, milestones, link, specs):
     py, xr = sys.executable, os.path.join(HERE, "xemurun.py")
     timeout = a.timeout or prof["timeout"]
@@ -255,12 +261,12 @@ def build_command(a, prof, milestones, link, specs):
                 "--traps", os.path.join(link, "traps.csv"), "--exe", os.path.join(link, "default.exe"),
                 "--timeout", str(timeout), "--skip-traps", "--max-skips", "1000000", "--silence-traps", "20",
                 "--xiso", a.xiso, "--port", str(a.port)]
-    cmd += ["--hdd", a.hdd, "--keys-file", KEYS_FILE, "--macro-timeout", "90", "--no-key-shots"]
+    cmd += ["--hdd", a.hdd, "--keys-file", keys_file_for(prof), "--macro-timeout", "90", "--no-key-shots"]
     if prof["then_keys"]:
         cmd += ["--macro-then-keys", prof["then_keys"]]
     lap = POKE_LAP_ORIG if a.original else POKE_LAP_OURS
     for t in prof["pokes"]:
-        cmd += ["--poke", f"race+{t}:{lap}"]
+        cmd += ["--poke", f"{t}:{lap}"]
     cmd += ["--shots", prof["shots"]]
     seen = set()
     for m in milestones:
@@ -690,7 +696,7 @@ def main(argv=None):
             return 2
         rc, killed, infra = None, None, None
     else:
-        for need in (a.xiso if not a.original else ORIG_XISO, a.hdd, KEYS_FILE):
+        for need in (a.xiso if not a.original else ORIG_XISO, a.hdd, keys_file_for(prof)):
             if not os.path.isfile(need):
                 print(f"INFRA: missing input {need}", file=sys.stderr)
                 return 2

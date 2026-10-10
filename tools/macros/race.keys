@@ -1,0 +1,33 @@
+# xemu input macro: boot -> race 1 (1 lap via --poke step12+3, RT held, boosts). Steps 1-12 of loop.keys.
+# Recorded 2026-10-10 by the user with tools/xemurecord.py on the original (see loop.keys for the edits).
+# The profile ends at race 1's finish (detected by smoketest from a break on Func_61FC0), so no post-race steps.
+# replay: python tools/xemurun.py C:/Tools/b3.xiso --keys-file tools/macros/race.keys --skip-traps --poke step12+3:0x73B564=1
+#   ours: --poke "step12+3:?g_raceState@@3UCRaceState@@A+0x13e0=1"
+# @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: question box
++1.21:start*0.10
+@0xd0890:1    # step 5: question box
++1.07:start*0.40
+@0xd0890:1    # step 6: question box
++0.92:start*0.10
+@screen=0x559390+0x0:1    # step 7: main menu C_vt_003ABFEC
+~1.86:screen=0x559390+0x0@0x14/2==1:down*0.10    # main-menu cursor (word +0x14) to 1 = SINGLE EVENT
++1.00:start*0.10
+@screen=0x559390+0x214:1    # step 8: SELECT MODE C_vt_003ABE1C
++1.35:start*0.10
+@screen=0x559390+0x2340:1    # step 9: SELECT OPTIONS C_vt_003ABF1C
++2.89:start*0.10
+@screen=0x559390+0x2b8:1    # step 10: car pick C_vt_003AC044
++1.65:start*0.10
+@screen=0x559390+0xc0c:1    # step 11: race intro C_vt_003AC054
++1.26:rt*200
+@screen=0x0:1    # step 12: race 1 (in race)
++91.64:a*4.30
++109.10:a*4.13
++138.15:a*0.16

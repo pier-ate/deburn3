@@ -7,8 +7,7 @@
 #      ours:     --poke "step12+3:?g_raceState@@3UCRaceState@@A+0x13e0=1"
 #  - steps 20-23 (race 2) are not recorded: the post-race flow ends on the same SELECT MODE screen as step 8, so
 #    they repeat steps 9-12 (SELECT OPTIONS, car, race) with RT held 40 s and one boost.
-# The step-7 'down' is a raw d-pad tap from the recording; convert it to a cursor step (~T:MEM==V:key) like
-# race_start.keys before relying on it.
+# The step-7 'down' is now a cursor step (~T:MEM==V:key), as in race_start.keys.
 # replay: python tools/xemurun.py C:/Tools/b3.xiso --keys-file tools/macros/loop.keys --skip-traps --poke step12+3:0x73B564=1
 # @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor
 @screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
@@ -24,8 +23,8 @@
 @0xd0890:1    # step 6: question box
 +0.92:start*0.10
 @screen=0x559390+0x0:1    # step 7: main menu C_vt_003ABFEC
-+1.86:down*0.10
-+2.76:start*0.10
+~1.86:screen=0x559390+0x0@0x14/2==1:down*0.10    # main-menu cursor (word +0x14) to 1 = SINGLE EVENT
++1.00:start*0.10
 @screen=0x559390+0x214:1    # step 8: SELECT MODE C_vt_003ABE1C
 +1.35:start*0.10
 @screen=0x559390+0x2340:1    # step 9: SELECT OPTIONS C_vt_003ABF1C
