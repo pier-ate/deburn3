@@ -1,0 +1,115 @@
+// Online screen opener (config/tu_split.csv tu 254, 0x98E80-0x99130, .CRT$XCU segment 242:
+// headers H1 H2 H3 H5 H4 H6 H7).
+#include "core/conv.h"
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include <string.h>
+#include "frontend/online/lobbyflow.h"
+#include "cg1/wstring.h"
+#include "cg1/unicode.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/xnetlink.h"
+#include "core/textbank.h"
+#include "cg1/lobbyclient.h"
+#include "render/graphicsmgr.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap, RawAt
+#include "frontend/online/screens_C_vt_003ABF34.h"      // g_tourTrack, g_tourEvent
+#include "frontend/online/screens_C_vt_003AC0C0.h"      // g_feTextBoxParams
+#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/feicons.h"
+#include "frontend/fecommon.h"
+#include "frontend/felist.h"
+#include "frontend/screenmgr.h"
+#include "frontend/felobby.h"
+#include "net/fesprites.h"
+#include "net/netsession_min.h"
+
+extern char g_fe_559F8C[];                      // 0x00559F8C
+extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
+extern CVec2 g_feJoinTextPos;                   // 0x00405230 {0, 168}
+extern CVec2 g_feJoinTextPivot;                 // 0x00405238 {0.5, 0.5}
+extern CVec2 g_feJoinAnchor;                    // 0x00405240 {64, 112}
+extern CVec2 g_feJoinSize;                      // 0x00405248
+extern CVec2 g_feJoinPivot;                     // 0x004A2F70
+extern float g_feJoinUnused;                    // 0x0056E914
+
+// FUNCTION: 0x00098e80 ?OpenOnlineScreen98E80@@YG_NPAX0@Z (NONMATCHING all calls, stand-ins, call set-up and ret 8 right; register allocation differs: the game keeps a zero in EBX for the whole body (xor ebx,ebx at entry; stores/pushes of 0 use BL/EBX), the request is reloaded from [ebp+0xc] at each use and the frame is 0xCC with a 0x82-byte name buffer at ebp-0xC8 plus a dead pointer store at ebp-0xC; ours caches request in a register, no zero register, frame 0xC4; tried: CONV_STACK on both params, volatile request, name[0x41]/[0x5C], ALIGN_PROVIDER caller; untried: reading request through the volatile at every use)
+// Opens the online "creating game" screen: shows the title and the help bar, formats the game name
+// into the screen's text block, shows it in a text box with a panel, resets the net session and
+// asks the lobby to create the identified game described by `request` (an SLobbyCreateParams
+// whose flags and tour track/event are filled in here); the game name is copied into the screen.
+bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
+{
+    CONV_STACK(screen);
+    SLobbyCreateParams *params = (SLobbyCreateParams *)request;
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    unsigned short *text = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    g_feCurrentScreen = screen;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    RawAt<unsigned short *>(screen, 4) = text;
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x105C / 4]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0A7C.Refresh();
+
+    UTF16 name[0x5C];
+    Utf8ToUnicode(params->m_name, name, 0x40);
+    const UTF16 *fmt = g_textBank->strings[0x1C0 / 4];
+    name[0x40] = 0;
+    WStrFormat(RawAt<UTF16 *>(screen, 4), fmt, name, 0, 0, 0);
+
+    const unsigned short *boxText = RawAt<unsigned short *>(screen, 4);
+    int texture = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.scale = 1.0f;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    g_feTextBoxParams.size = 32.0f;
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+    g_fe_554990 = box;
+    box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
+                      &g_feTextBoxParams, 0x67, 0);
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+
+    g_fe_46889C.text = RawAt<unsigned short *>(screen, 4);
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+
+    RawAt<char>(screen, 0x2C) = 0;
+    g_netSession.Func_1B81B0();
+    g_titleKeySet = false;
+    g_netSession.Func_FDAC0();
+    g_netSession.Func_1B7CC0();
+
+    params->m_params[3] = (char)0;
+    if (g_graphicsManager.m_pal50)
+        params->m_params[3] |= 0x14;
+    else
+        params->m_params[3] |= 0x24;
+    params->m_playersCb = (LobbyListenerT)NetSessionLobbyCallbackA;
+    params->m_leaveCb = (LobbyListenerT)NetSessionLobbyCallbackB;
+    params->m_playersArg = (int)&g_netSession;
+    params->m_leaveArg = (int)&g_netSession;
+    unsigned trackLo = ((unsigned *)&g_tourTrack)[0];
+    params->m_params[5] = ((unsigned *)&g_tourTrack)[1];
+    params->m_params[0] = trackLo;
+    params->m_params[7] = ((unsigned *)&g_tourEvent)[1];
+    params->m_params[6] = ((unsigned *)&g_tourEvent)[0];
+    RawAt<char>(&g_netSession, 0x9A56) = 0;
+    g_netSession.m_lobby.CreateIdentGame(params);
+    strncpy((char *)screen + 0xC, params->m_name, 0x20);
+    return true;
+}

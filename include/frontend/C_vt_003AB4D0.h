@@ -29,6 +29,7 @@ public:
     void Release();
 
     bool  NextEntry(int arg);           // 0xE2480 (this on the stack, ret 4)
+    bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4; p423_fe: seeks back to the nearest unlocked entry)
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
     int   Func_D80E0(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC; p384_fron: lists the entries of the region on the slot's course, returns the unlocked count)
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)

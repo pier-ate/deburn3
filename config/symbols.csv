@@ -5408,3 +5408,5 @@ address,name,kind,convention,confidence,source,notes
 0x005A9278,g_flowReachSqA,data,,low,p420_mix,runtime-initialised float (0 in file) used by CFlowRay::Reach
 0x005A9288,g_flowReachSqB,data,,low,p420_mix,runtime-initialised float (0 in file) used by CFlowRay::Reach
 0x0008B440,BoardRowText,function,cdecl,low,p421_mix,called first by BoardShow 0x8BD20 after InitBoardLayout; no arguments (same TU as 0x8A0E0; text rows of the board)
+0x000E21D0,PrevEntry,function,thiscall-stack-this,medium,p423_fe,C_vt_003AB4D0::PrevEntry ret 4 seeks back to the nearest unlocked event/vehicle
+0x0007B970,OpenClassMenu7B970,function,eax-arg,medium,p423_fe,builds the 8-item class menu screen (this=EAX) returns true

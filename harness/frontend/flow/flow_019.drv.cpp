@@ -177,13 +177,14 @@ void COnlineScreen3ABE54::Func_989F0()
 // 0x98B70: this=EAX.
 void COnlineScreen3ABE54::ClearResult() { g_sink[4] = (int)this; g_clob(); }
 // 0x98E80: both on the stack (ret 8); holds an 8-aligned frame.
-void __stdcall OpenOnlineScreen98E80(void *screen, void *request)
+bool __stdcall OpenOnlineScreen98E80(void *screen, void *request)
 {
     CONV_STACK(screen);
     CONV_STACK(request);
     ALIGN_NEED();
     g_sink[5] = (int)screen + (int)request;
     g_clob();
+    return true;
 }
 // 0x995F0: request=EAX, screen and flag on the stack (ret 8).
 void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)

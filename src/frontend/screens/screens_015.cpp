@@ -1,0 +1,86 @@
+// Car-class menu screen set-up (config/tu_split.csv tu 188, 0x7B970-0x7BC60, no XCU segment).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/felist.h"
+#include "frontend/online/screens_C_vt_003ABECC.h"      // g_vehicleCategory, g_vehicleUnlocked
+#include "game/input.h"
+#include "core/textbank.h"
+
+extern bool g_44D127, g_44D128, g_44D129;       // 0x0044D127.. (profile block)
+extern float g_fe_56B530;                       // 0x0056B530 list width
+
+// The screen's own state (this=EAX): a start position, the list cursor and the eight menu items.
+struct SClassMenu
+{
+    char       pad00[8];
+    short      m_start;                         // +0x08
+    char       pad0a[2];
+    CFeListPos list;                            // +0x0C
+    CMenuItem  items[8];                        // +0x10
+};
+
+// Whether any vehicle of the category is unlocked (the loop the game expands five times).
+static __forceinline bool AnyUnlocked(int category)
+{
+    for (int i = 0; i < ONL_NUM_VEHICLE_CLASSES; i++) {
+        if (g_vehicleCategory[i] == category && g_vehicleUnlocked[i])
+            return true;
+    }
+    return false;
+}
+
+// FUNCTION: 0x0007b970 ?OpenClassMenu7B970@@YA_NPAUSClassMenu@@@Z (NONMATCHING the first ~90 lines (entry, the category scans, flag stores) are identical; differences: the game copies the screen from EAX into ESI after the pushes (ours has it in ESI directly plus an extra push ebp) and keeps the constant 3 in EDI (category-3 compare and Func_D4700's third argument) where ours uses immediates; tried: 1 build, untried: shared `3` variable, item store order)
+// Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
+// enabled when it has an unlocked vehicle), lists them in the menu widget and shows the title.
+bool OpenClassMenu7B970(SClassMenu *screen)
+{
+    SetCurrentScreen(screen);
+    bool none0 = !AnyUnlocked(0);
+    bool none1 = !AnyUnlocked(1);
+    bool none2 = !AnyUnlocked(2);
+    bool none3 = !AnyUnlocked(3);
+    bool none4 = !AnyUnlocked(4);
+    bool no0 = !g_44D127;
+    bool no1 = !g_44D128;
+    bool no2 = !g_44D129;
+    bool last = no2;
+    if (g_race.input.AnyComboHeld())
+        last = false;
+    screen->list.pos = screen->m_start;
+    screen->list.count = 8;
+    const unsigned short *const *strings = g_textBank->strings;
+    screen->items[0].text = strings[0x2F94 / 4];
+    screen->items[0].highlight = false;
+    screen->items[0].enabled = none0;
+    screen->items[1].text = strings[0x2F98 / 4];
+    screen->items[1].highlight = false;
+    screen->items[1].enabled = none1;
+    screen->items[2].text = strings[0x2F9C / 4];
+    screen->items[2].enabled = none2;
+    screen->items[2].highlight = false;
+    screen->items[3].text = strings[0x2FA0 / 4];
+    screen->items[3].enabled = none3;
+    screen->items[3].highlight = false;
+    screen->items[4].text = strings[0x2FA4 / 4];
+    screen->items[4].enabled = none4;
+    screen->items[4].highlight = false;
+    screen->items[5].text = strings[0x2FAC / 4];
+    screen->items[5].enabled = no0;
+    screen->items[5].highlight = false;
+    screen->items[6].text = strings[0x2FB0 / 4];
+    screen->items[6].enabled = no1;
+    screen->items[6].highlight = false;
+    screen->items[7].text = strings[0x2FA8 / 4];
+    screen->items[7].enabled = last;
+    screen->items[7].highlight = false;
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, (short *)&screen->list, screen->items, false,
+                              g_fe_56B530);
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    return true;
+}

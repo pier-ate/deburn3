@@ -25,7 +25,7 @@ struct CLobbyFlowState
 // 0x98E80 / 0x995F0 (p364_fron, placeholder names): open the online screen `screen` with the
 // request block `request` (= g_screenMgr.m_s4BFC + 4, 0x55DF90). 0x98E80 takes both on the stack
 // (ret 8); 0x995F0 takes the request in EAX and (screen, flag) on the stack (ret 8).
-void __stdcall OpenOnlineScreen98E80(void *screen, void *request);
+bool __stdcall OpenOnlineScreen98E80(void *screen, void *request);   // returns true (mov al,1); p423_fe: was void
 void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
 
 void LobbyFlowStartGame(int result);                             // 0x6DE20 (result EAX)
