@@ -78,7 +78,7 @@ void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int
 struct CPoolNode008 { CPoolNode008 *next, *prev; CHudSprite spr; };
 struct CPoolHeader008 { char pad[0x10]; CPoolNode008 *freeList; };
 struct CPoolRec008 { int id; CPoolHeader008 *hdr; CPoolNode008 *used; int pad; };
-CFeSpriteDef *CFeTexDict::Alloc(int pool, int parentId)
+CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
 {
     CHudSprite *parent = (CHudSprite *)parentId;
     CPoolRec008 *rec = &((CPoolRec008 *)((CHudView *)this)->pools)[pool];

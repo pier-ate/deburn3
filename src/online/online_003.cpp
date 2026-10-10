@@ -45,14 +45,14 @@ bool __stdcall FeStatsScreenStart(void *screen)
     int texture = g_feTextureId;
     g_fe_55496A = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *caption = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    CFeSpriteDef *caption = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
     g_fe_554990 = caption;
     caption->SetupFontText(g_font, &s_textAnchor, &s_textPivot, &g_feFade.colour, text,
                            g_2dTextDrawB[1], 32.0f);
     caption->textScale.x = 1.0f / caption->size.x;
     caption->textScale.y = 1.0f / caption->size.y;
     g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3140, &s_panelSize, 0x1B, 0);
     *((bool *)&g_menuFlow + 0x6B1) = false;

@@ -81,7 +81,7 @@ void C_vt_003AB5C8::BuildPanel()
 {
     int root = g_feTextureId;
     CTexture *texture = g_feSettingsTexture;
-    CFeSprite *panel = (CFeSprite *)g_feTexDict.Alloc(m_layer, root);
+    CFeSprite *panel = (CFeSprite *)g_feTexDict.Alloc(root, m_layer);
     CVec2 size(kPanelWidth, kPanelHeight);
     CVec2 pos(kPanelX, kPanelY);
     CVec2 uv0(0.0f, 0.0f);
@@ -89,7 +89,7 @@ void C_vt_003AB5C8::BuildPanel()
     CVec2 pivot(0.0f, 0.0f);
     m_panel = panel;
     panel->SetImage(&pos, &pivot, &size, &g_feWhite, texture, &uv0, &uv1, 0);
-    CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(m_layer + 2, root);
+    CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
     m_title = title;
     pivot = CVec2(1.0f, 0.0f);
     title->SetText(&s_titlePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, 3.4028235e38f,
@@ -194,7 +194,7 @@ void C_vt_003AB5C8::LayoutMeters()
         int b = CellB(i, cur);
         int a = CellA(i, cur);
         int d = CellRest(i, cur);
-        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer + 2, root);
+        CFeSpriteSetup *s = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer + 2);
         m_d[i] = (CFeSprite *)s;
         CVec2 anchor(g_meterPosX[i], g_meterPosY[i]);
         s->SetupMeter(&anchor, &pivot, c, b, a, d);

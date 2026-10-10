@@ -629,7 +629,7 @@ bool C_vt_003AB5A8::Func_CDAD0(char arg)
     float h = kPanelH;
     m_active = true;
     m_0B = false;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, g_feTextureId);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_feTextureId, m_layer);
     m_48 = panel;
     if (arg)
         h = kPanelHAlt;
@@ -643,7 +643,7 @@ bool C_vt_003AB5A8::Func_CDAD0(char arg)
         size.y = h;
         panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
     }
-    CFeSpriteDef *bar = g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+    CFeSpriteDef *bar = g_feTexDict.Alloc(g_feTextureId, m_layer + 1);
     m_4C = bar;
     {
         float y = kBarY;

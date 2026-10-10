@@ -92,7 +92,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
             g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
     } else {
         int layer = FeFaderBegin(w, 3);
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTextureId, layer);
         w->m_handle = (int)spr;
         float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
         float pivot[2] = { 0.0f, 0.0f };
@@ -147,7 +147,7 @@ void C_vt_003AC06C::Slot0()
             w->m_67 = true;
             w->m_66 = true;
             w->m_fade = 0.0f;
-            CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+            CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTextureId, layer);
             w->m_handle = (int)spr;
             CVec2 anchor(0.0f, 64.0f);
             CVec2 size(g_fe_56FD58, 352.0f);

@@ -28,7 +28,7 @@ struct CPoolRec
     int          pad;
 };
 
-CFeSpriteDef *CFeTexDict::Alloc(int pool, int parentId)
+CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
 {
     CHudSprite *parent = (CHudSprite *)parentId;
     CPoolRec *rec = &((CPoolRec *)((CHudView *)this)->pools)[pool];

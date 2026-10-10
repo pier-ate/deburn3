@@ -129,7 +129,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
         pos = CVec2(g_fe_5714dc, g_fe_5714b4);
     int *icon = (int *)GetFeIcon(index, mode);
     CVec2 size((float)icon[0x38 / 4], (float)icon[0x3C / 4]);
-    m_10 = g_feTexDict.Alloc(m_layer, tex);
+    m_10 = g_feTexDict.Alloc(tex, m_layer);
     if (m_0c) {
         CVec2 textPos(g_fe_5714a0, g_fe_5714c0);
         CVec2 textPivot(0.5f, 0.5f);

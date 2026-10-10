@@ -31,7 +31,7 @@ int g_feTextureId;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;

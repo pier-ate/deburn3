@@ -340,11 +340,11 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     g_feTextBoxParams.font = g_font;
     g_fe_55496A = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
     box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
     g_fe_554990 = box;
     g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
     return true;

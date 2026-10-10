@@ -13,7 +13,7 @@ bool C_vt_003AB530::Show()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    m_sprite = g_feTexDict.Alloc(layer, g_feTextureId);
+    m_sprite = g_feTexDict.Alloc(g_feTextureId, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_scratchLock.busy = 2;

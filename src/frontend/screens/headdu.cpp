@@ -67,7 +67,7 @@ static __forceinline void OpenBackdrop(C_vt_003AB4F0 *w, int mode)
     int layer = w->m_layer;
     g_feHeapLayers[layer + 2].mode = 16;
     g_feHeapLayers[layer + 1].mode = 8;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTextureId, layer);
     w->m_handle = (int)spr;
     CVec2 size(kScreenWidth, kScreenHeight);
     CVec2 pivot(0.0f, 0.0f);

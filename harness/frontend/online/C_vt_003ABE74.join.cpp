@@ -17,7 +17,7 @@ static volatile float g_jnF, g_jnF2;
 static void *volatile g_jnEsc[4];
 
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

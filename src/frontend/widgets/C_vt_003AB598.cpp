@@ -33,11 +33,11 @@ bool C_vt_003AB598::Func_D5DD0()
     int root = g_feTextureId;
     int top = layer + 1;
     if (!(g_session && (void *)g_session == &g_crashSetup2P)) {
-        m_barA = g_feTexDict.Alloc(layer, root);
-        m_barB = g_feTexDict.Alloc(layer, root);
+        m_barA = g_feTexDict.Alloc(root, layer);
+        m_barB = g_feTexDict.Alloc(root, layer);
     }
-    m_iconA = g_feTexDict.Alloc(top, root);
-    m_iconB = g_feTexDict.Alloc(top, root);
+    m_iconA = g_feTexDict.Alloc(root, top);
+    m_iconB = g_feTexDict.Alloc(root, top);
     {
         CVec2 uv0(0.0f, 0.0f);
         CVec2 pos(30.0f, 22.0f);

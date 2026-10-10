@@ -1980,6 +1980,25 @@ lands in EAX in every caller while the game uses ECX (and computes the register 
 the declared order of a stack parameter and a register parameter: the callee doesn't change, its callers do.
 Harnesses using the twin include harness/frontend/online/textpanel_stubs.h (the folded arms' references).
 
+**Landed (match_m26): the forwarder, not the order, cost the 6.** In a scratch tree (copy of src/include/
+harness/config/tools under build/agent_m26/tree, run with `B3_INPUT_ROOT` pointing at the checkout and the
+main progress cache copied in) M24's applied state lost ShowCentre 0xB84C0 because its own `parent` parameter
+moved from ECX to the stack (ret 8). Variants on 0xB84C0 under the new order: `m_dict->AllocNode(parent,
+m_layerA)` written directly MATCH; forwarder with a layer local 24 lines, dict local 25, parent-first 37. So an
+inline forwarder that only swaps its arguments is not the same as the direct call: the forwarder's parameters
+are evaluated (right to left, parent first) into temporaries before the inner call, which keeps the caller's
+incoming `parent` live across the layer load. With every call site rewritten to the direct `(parent, layer)`
+form (tools/feheap_alloc_order.py `--calls`, 205 call sites in 55 files; then the forwarder removed and
+`--rename` back to the name `Alloc`), the whole-tree run gained the 4 (0x96120, 0xED090, 0xEDAF0, 0xEDC70) and
+lost none: 0xB84C0/0xB8550/0xB85F0, 0xD3AF0, 0xE41A0, 0xE4840 all stay MATCH. AddTallyRow 0xB6D00 was never
+the cause (it is not a callee of 0xB84C0/0xB8550/0xB85F0). Declaration now: `CFeSpriteDef *Alloc(int parent, int
+layer)` in include/frontend/feheap.h.
+Cluster follow-up: 0x98BC0 (C_vt_003ABE54) written as `if (m_w4A30.m_active) m_w4A30.ReleaseInline();
+m_w4A30.ShowTextPanel(3, ...)` (ReleaseInline = header twin of Release 0xEDD80 in textpanel.h) plus a
+SetupTextBox stand-in that takes this=ESI (one sink per argument; the summed-argument body gave this=EAX):
+store schedule and call set-ups now match; left only callee-saved homes (a zero hoisted into EBX; game text=EDI,
+texture=EBX, zeros as immediates). textpanel.h now includes screens_C_vt_003AC0C0.h for g_feTextBoxParams.
+
 ## match_m23: stored permuter matches, pointer copies for store order, SIB base/index order (2026-10-10)
 
 **Stored matches never applied.** Four exact matches from permuter batch 11 (summary.csv, Oct 8) were still

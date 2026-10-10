@@ -134,9 +134,9 @@ void C_vt_003AB4C8::Func_EFC60(int item, float x)
     if ((type == 3 || type == 4 || type == 5 || type == 2 || type == 6 || type == 7 || type == 8) &&
         !it->disabled) {
         if (m_A4 == 0)
-            m_A4 = (int)g_feTexDict.Alloc(layer, m_D8);
+            m_A4 = (int)g_feTexDict.Alloc(m_D8, layer);
         if (m_A8 == 0)
-            m_A8 = (int)g_feTexDict.Alloc(layer, m_D8);
+            m_A8 = (int)g_feTexDict.Alloc(m_D8, layer);
         CVec2 size(12.0f, 21.0f);
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(x - 5.0f, y);
@@ -258,7 +258,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
         const SMenuBody *item = body;
         int i = 0;
         do {
-            m_lists[0][i] = g_feTexDict.Alloc(layer + 1, m_D8);
+            m_lists[0][i] = g_feTexDict.Alloc(m_D8, layer + 1);
             m_lists[1][i] = 0;
             m_lists[2][i] = 0;
             m_lists[3][i] = 0;
@@ -276,7 +276,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
             i++;
         } while (i < ((SMenuHeader *)m_0C)->columns);
     }
-    m_D0 = (int)g_feTexDict.Alloc(layer, m_D8);
+    m_D0 = (int)g_feTexDict.Alloc(m_D8, layer);
     MoveBar(0.0f);
 }
 
@@ -446,7 +446,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
     float xr = x + 5.0f;
     float pivX = 0.0f;
     if (m_lists[1][item] == 0)
-        m_lists[1][item] = g_feTexDict.Alloc(layer + 2, m_D8);
+        m_lists[1][item] = g_feTexDict.Alloc(m_D8, layer + 2);
     CItem4C8 *it = &Items()[item];
     {
         CVec2 anchor(x, y);
@@ -483,7 +483,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
     case 7:
     case 8: {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feTexDict.Alloc(layer + 3, m_D8);
+            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layer + 3);
         CVec2 pos(xr, y);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 uv0(0.0f, 0.5f);
@@ -492,7 +492,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
         ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
                                                   &uv0, &uv1, 0);
         if (m_lists[3][item] == 0)
-            m_lists[3][item] = g_feTexDict.Alloc(layer + 4, m_D8);
+            m_lists[3][item] = g_feTexDict.Alloc(m_D8, layer + 4);
         if (style == 1)
             style = 0x11;
         CVec2 nuv0(0.0f, 0.0f);
@@ -515,7 +515,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
     }
     if (text != 0 && *text != 0) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feTexDict.Alloc(layer + 3, m_D8);
+            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layer + 3);
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - 10.0f;
         UTF16 *buf = *(UTF16 **)((char *)it + 4);
         if (buf != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {

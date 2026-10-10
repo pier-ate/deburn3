@@ -80,9 +80,9 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     Raw<char>(0x90) = (char)mode;
     Raw<bool>(0x6C) = flag;
     Raw<float>(0xF4) = 0.0f;
-    Raw<CFeSpriteDef *>(0x88) = g_feTexDict.Alloc(m_layer, parent);
+    Raw<CFeSpriteDef *>(0x88) = g_feTexDict.Alloc(parent, m_layer);
     if (Raw<char>(0x90) != 5)
-        Raw<CFeSpriteDef *>(0x8C) = g_feTexDict.Alloc(m_layer + 1, parent);
+        Raw<CFeSpriteDef *>(0x8C) = g_feTexDict.Alloc(parent, m_layer + 1);
     if (Raw<char>(0x90) == 6) {
         Raw<unsigned short *>(0x5DC) = g_feTextHeap;
         g_feTextHeap += 0x20;
@@ -104,7 +104,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     CVec2 pivot(0.5f, 0.5f);
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x88))->SetupPanelEx(&g_feScreenCentre, &pivot, &size, panelFlags, 0);
     for (int i = 0; i < count; i++) {
-        Raw<CFeSpriteDef *>(0x38 + i * 4) = g_feTexDict.Alloc(m_layer + 1, parent);
+        Raw<CFeSpriteDef *>(0x38 + i * 4) = g_feTexDict.Alloc(parent, m_layer + 1);
         Func_D1830(false, i, 320.0f);
     }
     if (Raw<char>(0x90) != 5 && Raw<char>(0x90) != 6) {
@@ -116,7 +116,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
         Func_D2020(Raw<int>(0x68));
     Raw<CFeSpriteDef *>(0x4C) = 0;
     if (count > 0) {
-        Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(m_layer + 1, parent);
+        Raw<CFeSpriteDef *>(0x4C) = g_feTexDict.Alloc(parent, m_layer + 1);
         Func_D1930(0.0f);
     }
 }

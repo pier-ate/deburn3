@@ -52,7 +52,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     return true;
 }
 // 0x1C6850 CFeTexDict::Alloc (the real body; inlined by the game here).
-inline CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

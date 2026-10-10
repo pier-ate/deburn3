@@ -7,6 +7,7 @@
 #include "net/fesprites.h"
 #include "core/conv.h"
 #include "net/netvoice.h"
+#include "frontend/textpanel.h"
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
 extern unsigned short *g_feTextHeap;            // 0x00559278 (screens_C_vt_003ABF04.h)
@@ -198,7 +199,7 @@ void COnlineScreen3AC0C0::PollDownload()
     }
 }
 
-// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING SendSpam arg bytes now loaded as bool but the g_feTextBoxParams store order/CVec2 temporary, the Alloc this/layer set-up and SetupTextBox (this=ESI) stand-in convention differ; tried: baseline, bool member change)
+// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING match_m24: the text-box block is now the ShowTextPanel twin (score 78 -> 53); left: the SendSpam call takes a=CL, b=DL in the game, ours pushes one byte (`xor eax,eax; mov al,..; push eax`) and the register homes after it follow; a stand-in with SendSpam's real body shape (0x1BA620) didn't fix it (a pushed, b in AL))
 // The accept / decline answer: report it to the lobby, then replace the entry widget by the text box
 // and its panel again.
 void COnlineScreen3AC0C0::PollTermsPrompt()
@@ -216,24 +217,8 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
     g_netSession.m_lobby.SendSpam(m_accepted, m_agreed);
     m_state = 0;
     g_widgetMgr.m_w0E70.Func_CCC90();
-    const unsigned short *text = g_textBank->strings[0xB4];
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
-    g_feTextBoxParams.size = 32.0f;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    int texture = g_feTextureId;
-    g_fe_55496A = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
-    box->SetupTextBox(g_fe_56ECCC, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_fe_554990 = box;
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
-    g_fe_554994 = panel;
-    panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
+                                      (int)g_textBank->strings[0xB4], 32.0f, true, g_fe_56ECCC, 0x67, 0);
 }
 
 // FUNCTION: 0x000a5aa0 ?PollTermsText@COnlineScreen3AC0C0@@ (NONMATCHING structure/calls/branches match; the text-box parameter block is the same unsolved region as OnlineTermsShow/PollTermsPrompt: game keeps text in EDI, texture in ECX then EBX, box in ESI and stores g_feTextBoxParams in the order +4,+0x14/+0x16,+0,+0xc,+0x10,+8 interleaved with the texture/font loads; ours text EBX, texture ESI, box EDI and loads the font first; tried: baseline copy of OnlineTermsShow, real-body Alloc stand-in, texture declared first, field stores reordered)
@@ -245,24 +230,8 @@ void COnlineScreen3AC0C0::PollTermsText()
         m_state = 0;
         g_widgetMgr.m_w4A70.Release();
         g_widgetMgr.m_w6078.Release();
-        int texture = g_feTextureId;
-        const unsigned short *text = g_textBank->strings[0xA3];
-        CVec2 offset(0.0f, 0.0f);
-        g_feTextBoxParams.offset = offset;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        g_feTextBoxParams.scale = 1.0f;
-        g_feTextBoxParams.font = g_font;
-        g_feTextBoxParams.size = 32.0f;
-        g_fe_55496A = true;
-        g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
-        box->SetupTextBox(g_fe_56ECCC, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-        g_fe_554990 = box;
-        g_fe_554994 = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
-        g_fe_554994 = panel;
-        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
+                                          (int)g_textBank->strings[0xA3], 32.0f, true, g_fe_56ECCC, 0x67, 0);
         int id = LobbySessionGetId(g_netSession.m_lobby.m_session);
         g_lobbyRecord[0] = 0;
         TagFieldSetNumber(g_lobbyRecord, 0x400, "TOS", 1);
@@ -315,24 +284,8 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
     g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    const unsigned short *text = g_textBank->strings[0xA3];
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
-    g_feTextBoxParams.size = 32.0f;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    int texture = g_feTextureId;
-    g_fe_55496A = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
-    box->SetupTextBox(g_fe_56ECCC, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_fe_554990 = box;
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
-    g_fe_554994 = panel;
-    panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x1b, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
+                                      (int)g_textBank->strings[0xA3], 32.0f, true, g_fe_56ECCC, 0x67, 0);
     COnlineScreen3AC0C0 *s = (COnlineScreen3AC0C0 *)screen;
     s->m_name = name;
     s->m_tag = tag;

@@ -121,7 +121,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)sign * 40.0f, 0.0f);
     CFeTexDict *dict = &g_feTexDict;
-    CFeSpriteDef *spr = dict->Alloc(*(short *)((char *)self + 8), parent);
+    CFeSpriteDef *spr = dict->Alloc(parent, *(short *)((char *)self + 8));
     *slot = (CFeSprite *)spr;
     ((CFeTallySprite *)spr)->Setup(&anchor, &pivot, &size, count, points);
     char *tail = (char *)*slot + 0x20;
@@ -286,7 +286,7 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
 {
     *(int *)((char *)t + 0x48) = parent;
     if (!t->m_0c)
-        t->m_0c = t->m_dict->Alloc(t->m_layerA, parent);
+        t->m_0c = t->m_dict->Alloc(parent, t->m_layerA);
     switch (mode) {
     case 0:
         t->FreeAll();
@@ -510,7 +510,7 @@ void CFeTallyObj::ShowCentre(int parent, bool second, const wchar_t *text)
 {
     int style = (second != 0) + 1;
     if (!m_sprite[0])
-        m_sprite[0] = m_dict->Alloc(m_layerA, parent);
+        m_sprite[0] = m_dict->Alloc(parent, m_layerA);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 pos(0.0f, 55.0f);
     ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1, 0,
@@ -524,7 +524,7 @@ void CFeTallyObj::ShowLeft(int parent, bool second, const wchar_t *text)
     if (text) {
         int style = (second != 0) + 1;
         if (!m_sprite[0])
-            m_sprite[0] = m_dict->Alloc(m_layerA, parent);
+            m_sprite[0] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(-120.0f, 55.0f);
         ((CHudSprite *)m_sprite[0])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1,
@@ -539,7 +539,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
     if (text) {
         int style = (second != 0) + 1;
         if (!m_sprite[1])
-            m_sprite[1] = m_dict->Alloc(m_layerA, parent);
+            m_sprite[1] = m_dict->Alloc(parent, m_layerA);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(120.0f, 55.0f);
         ((CHudSprite *)m_sprite[1])->SetPromptText(g_font, text, &pos, &pivot, &g_feColourOne, style, 1,
@@ -557,7 +557,7 @@ void CFeTallyObj::Rebuild(int parent, int inv)
     CVec2 anchor(0.0f, 55.0f);
     CVec2 pivot(0.5f, 0.0f);
     CVec2 size(70.0f, 70.0f);
-    m_extra[0] = m_dict->Alloc(m_layerB, parent);
+    m_extra[0] = m_dict->Alloc(parent, m_layerB);
     ((CFeTallySprite *)m_extra[0])->Setup(&anchor, &pivot, &size, inv, 0);
     char *tail = (char *)m_extra[0] + 0x20;
     *(tail + 0xc) = 2;
@@ -577,7 +577,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 size(70.0f, 70.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(-120.0f, 55.0f);
-        m_extra[0] = m_dict->Alloc(m_layerB, parent);
+        m_extra[0] = m_dict->Alloc(parent, m_layerB);
         ((CFeTallySprite *)m_extra[0])->Setup(&anchor, &pivot, &size, invLeft, 0);
         char *tail = (char *)m_extra[0] + 0x20;
         *(tail + 0xc) = 2;
@@ -591,7 +591,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 size(70.0f, 70.0f);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(120.0f, 55.0f);
-        m_extra[1] = m_dict->Alloc(m_layerB, parent);
+        m_extra[1] = m_dict->Alloc(parent, m_layerB);
         ((CFeTallySprite *)m_extra[1])->Setup(&anchor, &pivot, &size, invRight, 0);
         char *tail = (char *)m_extra[1] + 0x20;
         *(tail + 0xc) = 2;

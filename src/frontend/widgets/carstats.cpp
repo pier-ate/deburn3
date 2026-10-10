@@ -122,10 +122,10 @@ bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
     m_flash = 0;
     if (!flash) {
         g_feHeapLayers[m_layer].mode = 8;
-        m_fade = (CFeSprite *)g_feTexDict.Alloc(m_layer, tex);
+        m_fade = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
     } else {
         g_feHeapLayers[m_layer].mode = 2;
-        m_flash = (CFeSprite *)g_feTexDict.Alloc(m_layer, tex);
+        m_flash = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
     }
     m_c0 = 1.0f;
     *(float *)m_c4 = 0.0f;

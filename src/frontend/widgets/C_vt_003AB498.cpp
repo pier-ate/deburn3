@@ -107,11 +107,11 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     s_window.font = g_fontSmall;
     s_window.firstLine = 0;
     s_window.numLines = (short)(int)(size->y / s_lineHeight + 2.0f);
-    m_text = g_feTexDict.Alloc(m_layer + 1, (int)root);
+    m_text = g_feTexDict.Alloc((int)root, m_layer + 1);
     CVec2 anchor(pos->x + s_border.x, pos->y + s_border.y);
     CVec2 pivot(0.0f, 0.0f);
     m_text->SetupTextBox(size->x - s_border.x * 2.0f, &anchor, &pivot, &g_feFade, text, &s_window, mode, 0);
-    m_frame = (CFeSpriteDef *)g_feTexDict.Alloc(m_layer, (int)root);
+    m_frame = (CFeSpriteDef *)g_feTexDict.Alloc((int)root, m_layer);
     CVec2 zero(0.0f, 0.0f);
     ((CFeSpriteSetup *)m_frame)->SetupPanelEx((const CVec2 *)pos, &zero, (const CVec2 *)size, 0x1b, 0);
     m_cursor = 0;
@@ -203,7 +203,7 @@ void C_vt_003AB498::PlaceCursor()
 {
     int root = g_feTextureId;
     if (!m_cursor)
-        m_cursor = g_feTexDict.Alloc(m_layer + 1, root);
+        m_cursor = g_feTexDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;
     CVec2 size(frame->size.x - s_border.x, kTextLineHeight);
     CVec2 pivot(0.0f, 0.0f);

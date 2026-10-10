@@ -184,7 +184,7 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[index] = (signed char)a;
     m_1c8[8 + index] = (signed char)b;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     switch (b) {
     case 0:
@@ -218,7 +218,7 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
     if (a >= 6) {
-        CFeSpriteDef *second = g_feTexDict.Alloc(m_layer, item->m_08);
+        CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, m_layer);
         item->m_04 = second;
         FeCopySprite(item->m_00, second);
         second->colour = g_feRowColourDim2;
@@ -235,7 +235,7 @@ void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsign
     CFeSpriteDef *ref = item->m_00;
     float x = ref->pos.x;
     float width = ref->size.x;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + y, 0.0f);
@@ -252,7 +252,7 @@ void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textI
     CFeRowItem *item = &w->m_items[index];
     CFeSpriteDef *ref = item->m_00;
     float x = ref->pos.x;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = spr;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 anchor(x + 20.0f, 0.0f);
@@ -274,7 +274,7 @@ void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, in
     CFeSpriteDef *ref = item->m_00;
     float x = ref->pos.x;
     float width = ref->size.x;
-    CFeSpriteDef *s = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *s = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[slot] = s;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width + x + offset, 0.0f);
@@ -365,7 +365,7 @@ void C_vt_003AB500::Func_E44D0(int index, int a, int b)
     FormatTitleText((wchar_t *)text, (const wchar_t *)g_textBank->strings[0xBF4], 0x40, false);
     CFeSpriteDef *ref = item->m_10[b];
     float x = ref->pos.x;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_10[a] = spr;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(x - 20.0f, 0.0f);
@@ -380,7 +380,7 @@ void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
     int layer = m_layer;
     CFeRowItem *item = &m_items[index];
     float x = item->m_00->pos.x;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer + 2, item->m_08);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer + 2);
     item->m_10[slot] = (CFeSpriteDef *)spr;
     CVec2 size(64.0f, 64.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -400,7 +400,7 @@ void __stdcall FeAddPromptSprite(bool flag, int index, C_vt_003AB500 *w, int dst
     float x = ref->pos.x;
     float sw = ref->size.x;
     float y = ref->pos.y;
-    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(w->m_layer + 3, item->m_08);
+    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(item->m_08, w->m_layer + 3);
     item->m_10[dst] = (CFeSpriteDef *)spr;
     CVec2 pivot(1.0f, 0.7f);
     CVec2 pos(sw + x - 50.0f, y);
@@ -414,7 +414,7 @@ void C_vt_003AB500::Func_E4840(int index)
 {
     int layer = m_layer;
     CFeRowItem *item = &m_items[index];
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, item->m_08);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer);
     item->m_04 = (CFeSpriteDef *)spr;
     CVec2 size(128.0f, 128.0f);
     CVec2 pivot(0.0f, 0.5f);
@@ -433,7 +433,7 @@ extern float g_fe_571A24;               // 0x00571A24
 void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
 {
     CFeRowItem *item = &m_items[index];
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(m_layer + 2, item->m_08);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, m_layer + 2);
     item->m_10[slot] = (CFeSpriteDef *)spr;
     CVec2 size(g_fe_571A24, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -997,7 +997,7 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     w->m_1c8[row] = 6;
     w->m_1c8[8 + row] = 4;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     float width = g_fe_5719C8;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv = 1.0f / width;
@@ -1012,7 +1012,7 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     spr->size = sz;
     spr->colour = *(const CVec4 *)g_feCameraTarget;
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
-    CFeSpriteDef *second = g_feTexDict.Alloc(w->m_layer, item->m_08);
+    CFeSpriteDef *second = g_feTexDict.Alloc(item->m_08, w->m_layer);
     item->m_04 = second;
     FeCopySprite(item->m_00, second);
     second->colour = g_feRowColourDim2;
@@ -1214,7 +1214,7 @@ void C_vt_003AB500::Func_E8260(int index, bool up)
     }
     CFeSpriteDef **slot = &item->m_00;
     if (*slot) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(toFirst, *(int *)(*slot)->m_38);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(*(int *)(*slot)->m_38, toFirst);
         FeCopySprite(*slot, spr);
         g_feTexDict.Free(*slot, fromFirst);
         *slot = spr;
@@ -1223,7 +1223,7 @@ void C_vt_003AB500::Func_E8260(int index, bool up)
     for (int i = 5; i != 0; i--, slot++) {
         if (*slot) {
             int parent = *(int *)(*slot)->m_38;
-            CFeSpriteDef *spr = g_feTexDict.Alloc(toRest, parent);
+            CFeSpriteDef *spr = g_feTexDict.Alloc(parent, toRest);
             FeCopySpriteInline(*slot, spr);
             g_feTexDict.FreeInline(*slot, fromRest);
             *slot = spr;
@@ -1682,7 +1682,7 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
     CFeSpriteDef *ref = item->m_00;
     float width = ref->size.x;
     float refX = ref->pos.x;
-    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(layer, item->m_08);
+    CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(item->m_08, layer);
     float x = width - 60.0f;
     x = x * v;
     x = x + refX;
@@ -1709,7 +1709,7 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[n] = 4;
     m_1c8[8 + n] = 4;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     float width = g_fe_5719C8;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -1764,7 +1764,7 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     FeResetRectRow((CFeSpriteDef *)item->m_08);
     m_1c8[index] = 3;
     m_1c8[8 + index] = 4;
-    CFeSpriteDef *spr = g_feTexDict.Alloc(layer, item->m_08);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(item->m_08, layer);
     item->m_00 = spr;
     float width = g_fe_5719C8;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -1788,7 +1788,7 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
         FormatInt(&count, buf, g_textBank->strings[textB]);
         text = buf;
     }
-    CFeSpriteDef *label = g_feTexDict.Alloc(m_layer + 2, item->m_08);
+    CFeSpriteDef *label = g_feTexDict.Alloc(item->m_08, m_layer + 2);
     item->m_10[0] = label;
     CVec2 labelPivot(0.5f, 0.5f);
     CVec2 labelPos(320.0f, 0.0f);

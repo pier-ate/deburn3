@@ -190,11 +190,11 @@ void COnlineScreen3ABDF4::Func_A8330()
     box.m_0B = false;
     box.m_flags = 1;
     box.Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(box.m_layer + 1, root);
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, box.m_layer + 1);
     box.m_0c = text;
     text->SetupAnchoredRect(&s_listSize, &zero, m_pad58, &s_listAnchor, &g_feListColour);
     if (box.m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(box.m_layer, root);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, box.m_layer);
         box.m_10 = (int)back;
         if (box.m_flags & 2)
             back->SetupPanelEx(&s_listAnchor, &zero, &((CFeSpriteDef *)box.m_0c)->size, 0x1F, 0);

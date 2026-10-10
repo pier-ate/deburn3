@@ -346,7 +346,7 @@ PIN_FUNC(FindVehicleIndex);
 #endif
 
 #ifdef SS_ALLOC
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_ssSink[18] = layer;

@@ -4,7 +4,7 @@
 #include "net/fesprites.h"
 #include "core/conv.h"
 
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

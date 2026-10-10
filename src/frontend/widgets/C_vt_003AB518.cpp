@@ -165,7 +165,7 @@ void C_vt_003AB518::NextSprite()
     int slot = (int)d.counter % 32;
     d.counter++;
     if (!d.sprites[slot])
-        d.sprites[slot] = g_feTexDict.Alloc(m_layer, tex);
+        d.sprites[slot] = g_feTexDict.Alloc(tex, m_layer);
     d.current = d.sprites[slot];
 }
 

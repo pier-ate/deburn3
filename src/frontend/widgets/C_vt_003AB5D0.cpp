@@ -47,14 +47,14 @@ void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
     float ay = g_feLayoutPos[6].y;
     float x = ax - half;
     if (!w->Raw<CFeSpritePtr>(0x28))
-        w->Raw<CFeSpritePtr>(0x28) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x28) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, ay);
     w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
                                               DrawFeTextCB, 24.0f);
     if (!w->Raw<CFeSpritePtr>(0x54))
-        w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(ax, ay);
     w->Raw<CFeSpritePtr>(0x54)->SetupButton(&anchor, &btnPivot, 3);
@@ -68,14 +68,14 @@ void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += g_feLayoutPos[2].x;
     if (!w->Raw<CFeSpritePtr>(0x7C))
-        w->Raw<CFeSpritePtr>(0x7C) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x7C) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[0x147];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[2].y);
     w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
                                               DrawFeTextCB, 24.0f);
     if (!w->Raw<CFeSpritePtr>(0x90))
-        w->Raw<CFeSpritePtr>(0x90) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x90) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->Raw<CFeSpritePtr>(0x90)->SetupButton(&g_feLayoutPos[2], &btnPivot, 3);
 }
@@ -87,14 +87,14 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w)
     int texId = g_feTextureId;
     float x = g_feLayoutPos[4].x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!w->Raw<CFeSpritePtr>(0x84))
-        w->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[0x1C7];
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[4].y);
     w->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
                                               DrawFeTextCB, 24.0f);
     if (!w->Raw<CFeSpritePtr>(0x98))
-        w->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->Raw<CFeSpritePtr>(0x98)->SetupButton(&g_feLayoutPos[4], &btnPivot, 3);
 }
@@ -107,14 +107,14 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
     int textId = flag ? 0x1C5 : 0x1C6;
     float x = g_feLayoutPos[3].x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!w->Raw<CFeSpritePtr>(0x80))
-        w->Raw<CFeSpritePtr>(0x80) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x80) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[3].y);
     w->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
                                               DrawFeTextCB, 24.0f);
     if (!w->Raw<CFeSpritePtr>(0x94))
-        w->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(layer, texId);
+        w->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     w->Raw<CFeSpritePtr>(0x94)->SetupButton(&g_feLayoutPos[3], &btnPivot, 8);
 }
@@ -140,12 +140,12 @@ void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
     } else
         textX = half + y;
     if (!Raw < CFeSpritePtr > (0x1C + slot * 4))
-        Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(layer, texId);
+        Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 pivot(pivotX, 0.5f);
     CVec2 textPos(textX, x);
     Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, 24.0f);
     if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
-        Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(layer, texId);
+        Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     CVec2 anchor(y, x);
     Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
@@ -157,7 +157,7 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
     int layer = m_layer;
     int texId = g_feTextureId;
     if (!Raw<CFeSpritePtr>(0x78))
-        Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(layer, texId);
+        Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(texId, layer);
     float half = g_feButtonSizes[5].x * 0.5f + 5.0f;
     if (alt) {
         const unsigned short *text = g_textBank->strings[0x14];
@@ -173,7 +173,7 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
                                                DrawFeTextCB, 24.0f);
     }
     if (!Raw<CFeSpritePtr>(0x8C))
-        Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(layer, texId);
+        Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
     if (alt)
         Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &btnPivot, 5);
@@ -193,14 +193,14 @@ void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
     if (g_feScreenPhase == 5)
         y = g_fe_571394 + g_fe_57131c;
     if (!Raw<CFeSpritePtr>(0x9C))
-        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(layer, texId);
+        Raw<CFeSpritePtr>(0x9C) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[textId];
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x + 21.0f, y);
     Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
                                            DrawFeTextCB, 24.0f);
     if (!Raw<CFeSpritePtr>(0xA0))
-        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(layer, texId);
+        Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texId, layer);
     CVec2 boxPivot(0.5f, 0.5f);
     CVec2 anchor(x, y);
     Raw<CFeSpritePtr>(0xA0)->SetupFlagBox(&anchor, &boxPivot, Raw<int>(0x18));
@@ -374,7 +374,7 @@ void C_vt_003AB5D0::Slot0(int arg)
         if (lit) {
             CFeSprite *spr = Raw<CFeSprite *>(0xA4);
             if (!spr) {
-                spr = (CFeSprite *)g_feTexDict.Alloc(m_layer, parent);
+                spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
                 Raw<CFeSprite *>(0xA4) = spr;
                 CVec2 pivot(0.0f, 0.5f);
                 CVec4 colour;

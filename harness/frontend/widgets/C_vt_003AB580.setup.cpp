@@ -21,7 +21,7 @@ void *volatile g_stEscape[] = { &g_feTextureId, &g_feTextHeap, &g_hudGridRight, 
 void HudDrawBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_stSink[3] = layer;

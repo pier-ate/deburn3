@@ -71,11 +71,11 @@ void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
     Raw<float>(0x40) = g_fe_571970 - g_fe_5718AC * 3.0f;
     Raw<float>(0x54) = -1.0f;
     for (int i = 0; i < Raw<char>(0x58); i++) {
-        Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(layer + 1, tex);
+        Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(tex, layer + 1);
         Func_E3140(i);
     }
-    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(layer, tex);
-    Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(layer, tex);
+    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
+    Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
     float pitch = g_fe_5718AC;
     CVec4 colour;
     colour = g_feFade.colour;
@@ -93,7 +93,7 @@ void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
     CVec2 at2(Raw<float>(0x48), (float)(Raw<char>(0x58) - 1) * pitch * Raw<float>(0x4C) + Raw<float>(0x40) + g_fe_57190C);
     ((CFeSprite *)Raw<CFeSpriteDef *>(0x34))->SetImage(&at2, &pivot, &size, &colour2, g_feArrowTexture,
                                                       &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1, 0);
-    Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(layer, tex);
+    Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
     MoveBar(0.0f);
 }
 

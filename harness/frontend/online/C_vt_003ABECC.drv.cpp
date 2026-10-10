@@ -158,7 +158,7 @@ CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_eccSink[0] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

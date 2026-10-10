@@ -84,8 +84,8 @@ bool C_vt_003AB4A0::Refresh()
     FeResetRect(m_18);
     if (g_feScreenPhase == 0)
         FeSetPos(m_18, 0.0f, g_fe_5712dc);
-    m_0c = g_feTexDict.Alloc(layer, (int)m_18);
-    m_14 = g_feTexDict.Alloc(textLayer, (int)m_18);
+    m_0c = g_feTexDict.Alloc((int)m_18, layer);
+    m_14 = g_feTexDict.Alloc((int)m_18, textLayer);
     {
         CVec2 size(g_fe_571268, g_fe_5712a0);
         CVec2 pivot(0.0f, 1.0f);
@@ -99,7 +99,7 @@ bool C_vt_003AB4A0::Refresh()
         ((CFeSpriteSetup *)m_14)->SetupPanel(&anchor2, &pivot2, &size2);
     }
     if ((void *)g_session != (void *)&g_feLoader) {
-        m_10 = g_feTexDict.Alloc(textLayer, (int)m_18);
+        m_10 = g_feTexDict.Alloc((int)m_18, textLayer);
         FeCopySprite(m_0c, m_10);
     }
     return true;

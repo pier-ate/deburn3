@@ -229,7 +229,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 1: g_feTexDict.Free(mem, layer); break;
     case 2: Set2DTexelBias(x, y); break;
     case 3: Flush2D(); break;
-    case 4: g_sink = (int)g_feTexDict.Alloc(layer, count); break;
+    case 4: g_sink = (int)g_feTexDict.Alloc(count, layer); break;
     case 5: view->Render(layer, count); break;
     case 6: InitSpriteView(0xF0, count, view, layer, count, mem); break;
     case 7: Set2DStateA(count); break;

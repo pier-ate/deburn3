@@ -33,9 +33,9 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
     m_region = region;
     m_count = BuildList();
     m_index = index;
-    m_left = (CFeSprite *)g_feTexDict.Alloc(m_layer + 1, root);
-    m_right = (CFeSprite *)g_feTexDict.Alloc(m_layer + 1, root);
-    m_name = (CFeSprite *)g_feTexDict.Alloc(m_layer + 1, root);
+    m_left = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+    m_right = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+    m_name = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
     Refresh();
     return true;
 }

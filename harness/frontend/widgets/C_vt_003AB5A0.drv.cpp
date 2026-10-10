@@ -42,7 +42,7 @@ void CFeTexDict::Free(void *mem, int layer)
     next->prev = (CFeBlock *)m_layers;
 }
 // 0x1C6850 Alloc: this=ECX, layer=EAX, parent on the stack; holds an 8-aligned local.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     ALIGN_NEED();
     CFeBlockList *list = &m_layers[layer].blocks;

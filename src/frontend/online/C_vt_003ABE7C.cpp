@@ -90,12 +90,12 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_feTextBoxParams.size = 32.0f;
     g_fe_55496A = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
     g_fe_554990 = box;
     box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
                       &g_feTextBoxParams, 0x67, 0);
     g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
 

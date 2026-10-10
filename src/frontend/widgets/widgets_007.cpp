@@ -251,8 +251,8 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 0:
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
         }
         labels[0] = g_textBank->strings[0xA4C / 4];
         labels[1] = g_textBank->strings[0xA48 / 4];
@@ -263,8 +263,8 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     case 2:
         Raw<int>(0x60) = 1;
         for (int i = 0; i < Raw<int>(0x60); i++) {
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)Raw<CFeNode *>(0xD0));
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)Raw<CFeNode *>(0xD0), m_layer);
         }
         labels[0] = g_textBank->strings[0x27AC / 4];
         break;
@@ -278,14 +278,14 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
         Raw<int>(0x60) = 4;
         for (int i = 0; i < Raw<int>(0x60); i++) {
             CFeNode *owner = Raw<int>(0x64) == i ? second : Raw<CFeNode *>(0xD0);
-            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc(m_layer, (int)owner);
-            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc(m_layer, (int)owner);
+            (&Raw<CFeSpriteDef *>(0x34))[i] = g_feTexDict.Alloc((int)owner, m_layer);
+            (&Raw<CFeSpriteDef *>(0x68))[i] = g_feTexDict.Alloc((int)owner, m_layer);
             labels[i] = g_textBank->strings[g_fe_39FB50[i]];
         }
         Raw<CFeNode *>(0xD0)->pos = CVec2(0.0f, pitch * 0.5f);
         break;
     }
-    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(m_layer, (int)second);
+    Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc((int)second, m_layer);
     for (int i = 0; i < Raw<int>(0x60); i++) {
         CFeSpriteDef *spr = (&Raw<CFeSpriteDef *>(0x68))[i];
         CVec2 pivot(0.5f, 0.5f);
@@ -338,7 +338,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     int root = g_feTextureId;
     m_flags = 5;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(m_layer + 1, root);
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
     text->SetupAnchoredRect(size, pivot, d, anchor, &g_feBackdropColour);
     {
@@ -350,7 +350,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
         CVec2 back = *size;
         back.y = back.y - (pos.y - anchor->y);
         CVec2 zero(0.0f, 0.0f);
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)panel;
         panel->SetupPanelEx(&head, &zero, &back, 0x1E, 0);
     }
@@ -358,7 +358,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
         CVec2 row = *size;
         CVec2 cs;
         row.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0)->y;
-        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+        CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         Raw<CFeSpriteSetup *>(0x14) = strip;
         CVec2 zero(0.0f, 0.0f);
         strip->SetupPanelEx(anchor, &zero, &row, 0x1D, 0);
@@ -366,7 +366,9 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     return true;
 }
 
-// FUNCTION: 0x000ed090 ?Func_ED090@C_vt_003AB4A8@@QAE_N_NPBUCVec2@@11PBX0@Z (NONMATCHING g_feTextureId is loaded before the two byte stores (original: after them), so `inc eax`/`push esi` swap; everything else matches; tried: root declared late/first/inlined, dead pad after m_active, if/else vs ternary backSize, CONV_STACK pins)
+// FUNCTION: 0x000ed090 ?Func_ED090@C_vt_003AB4A8@@QAE_N_NPBUCVec2@@11PBX0@Z
+// (match_m26: the old residual, g_feTextureId loaded before the two byte stores, was CFeTexDict::Alloc's
+// argument order; it matches with the original's (parent, layer) declaration.)
 // Builds the box: a text sprite, and with `panel` a backing panel (the size of the text sprite
 // when `panelBox`, else `size`).
 bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox)
@@ -386,11 +388,11 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
     if (panelBox)
         m_flags |= 2;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(m_layer + 1, root);
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
     text->SetupAnchoredRect(size, pivot, data, anchor, &g_feBackdropColour);
     if (m_flags & 1) {
-        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+        CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)back;
         if (m_flags & 2)
             back->SetupPanelEx(anchor, pivot, &((CFeSpriteDef *)m_0c)->size, 0x1F, 0);

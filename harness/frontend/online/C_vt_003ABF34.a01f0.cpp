@@ -32,7 +32,7 @@ PIN_FUNC(BuddyRosterIsInvited);
 PIN_FUNC(BuddyRosterIsBlocked);
 
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

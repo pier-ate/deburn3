@@ -632,7 +632,7 @@ bool CRaceObj::LoadStep()
     g_feObject.Func_63590();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTrax);
     view->Reset();
-    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(g_feTexDict.Alloc(0, *(int *)((char *)&g_eaTrax + 0x14)));
+    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(g_feTexDict.Alloc(*(int *)((char *)&g_eaTrax + 0x14), 0));
     *(CEATraxSprite **)((char *)&g_eaTrax + 0x34) = sprite;
     InitEATraxSprite(sprite);
     *(float *)((char *)&g_eaTrax + 0x38) = g_audioTime;

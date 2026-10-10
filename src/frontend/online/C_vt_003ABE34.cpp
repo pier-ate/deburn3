@@ -446,12 +446,12 @@ void OnlineEnterWait()
     g_feTextBoxParams.b = -1;
     g_fe_55496A = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
     box->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade, text,
                       &g_feTextBoxParams, 3, 0);
     g_fe_554990 = box;
     g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_waitAnchor, &g_fe_4A30F8, &s_waitSize, 0x1b, 0);
     g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x12], false, false, 80.0f);

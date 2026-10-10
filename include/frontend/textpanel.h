@@ -1,0 +1,84 @@
+// Header-inline twin of C_vt_003AB550::Func_EDA80 (0xEDA80) and Func_EDAF0 (0xEDAF0) (match_m21, match_m24).
+//
+// The online screens expand "build a text box and a panel sprite behind it" inline on
+// g_widgetMgr.m_w4A30 (0x554960), with EDAF0 expanded inside EDA80, while 0xEDA80 itself calls 0xEDAF0
+// out of line. One definition can't give both (an inlined EDA80 would call EDAF0 too), so these are
+// the inline copies (R6e); the plain functions stay in src/frontend/widgets/widgets_010.cpp. Keep the
+// two bodies identical to the plain ones.
+//
+// Harness note: LTCG still resolves the references of the arms that the constant `mode` folds away,
+// so a driver using these needs SetPromptText, SetupFontText, g_feCameraTarget and g_2dTextDrawB.
+#ifndef FRONTEND_TEXTPANEL_H
+#define FRONTEND_TEXTPANEL_H
+
+#include "frontend/widgetmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/feicons.h"
+#include "frontend/fecommon.h"
+#include "frontend/fetextpos.h"
+#include "net/fesprites.h"
+#include "hud/hudwidget.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"  // g_feTextBoxParams
+#include <float.h>
+
+inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot,
+                                     const unsigned short *text, float height, float a8, int a9, int a10)
+{
+    m_active = true;
+    m_0B = false;
+    int root = g_feTextureId;
+    if (mode) {
+        g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.font = g_font;
+        g_feTextBoxParams.size = height;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
+        Raw<CFeSpriteDef *>(0x30) = spr;
+        spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
+                          &g_feTextBoxParams, a9, 0);
+    } else if ((char)a10) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
+        Raw<CFeSpriteDef *>(0x30) = spr;
+        ((CHudSprite *)spr)->SetPromptText(g_font, (const wchar_t *)text, textPos, textPivot,
+                                           (const CVec4 *)g_feCameraTarget, 1, 0, 0, height, 0, FLT_MAX);
+    } else {
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
+        Raw<CFeSpriteDef *>(0x30) = spr;
+        spr->SetupFontText(g_font, textPos, textPivot, &g_feFade.colour, text,
+                           g_2dTextDrawB[1], height);
+        CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
+        spr->textScale = *(CFeTextScale *)&ts;
+    }
+    Raw<void *>(0x34) = 0;
+    return true;
+}
+
+// The same body as the plain Release 0xEDD80 (widgets_010), expanded by the online screens (0x98BC0).
+inline void C_vt_003AB550::ReleaseInline()
+{
+    void *a = Raw<void *>(0x30);
+    m_active = false;
+    g_feTexDict.Free(a, m_layer + 1);
+    void *b = Raw<void *>(0x34);
+    if (b) {
+        g_feTexDict.Free(b, m_layer);
+        Raw<void *>(0x34) = 0;
+    }
+    Raw<void *>(0x30) = 0;
+}
+
+inline bool C_vt_003AB550::ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                                         const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
+                                         float height, bool mode, float unused, int a9, int a10)
+{
+    int root = g_feTextureId;
+    bool ok = BuildText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+    Raw<CFeSpriteSetup *>(0x34) = panel;
+    panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
+    return ok;
+}
+
+#endif

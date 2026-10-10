@@ -43,7 +43,7 @@ static volatile int g_sink5D8[4];
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink5D8[0] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;

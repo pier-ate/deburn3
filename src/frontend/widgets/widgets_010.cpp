@@ -31,7 +31,7 @@ void C_vt_003AB590::Slot0(int arg)
             CVec2 sz = *FeTextCharSize(Raw<CFeSpriteDef *>(0x10), &tmp2, Raw<int>(0x1C) + Raw<int>(0x18));
             sz.x += 4.0f;
             if (!Raw<CFeSpriteDef *>(0x14))
-                Raw<CFeSpriteDef *>(0x14) = g_feTexDict.Alloc(m_layer, root);
+                Raw<CFeSpriteDef *>(0x14) = g_feTexDict.Alloc(root, m_layer);
             pivot.x = 0.0f;
             pivot.y = 0.0f;
             Raw<CFeSpriteDef *>(0x14)->SetupText(&pos, &pivot, &sz, 0x20, 0.0f);
@@ -73,41 +73,42 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
 {
     int root = g_feTextureId;
     bool ok = Func_EDAF0(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(m_layer, root);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
     Raw<CFeSpriteSetup *>(0x34) = panel;
     panel->SetupPanelEx(anchor, pivot, size, flags | 0x18, 0);
     return ok;
 }
 
-// FUNCTION: 0x000edaf0 ?Func_EDAF0@C_vt_003AB550@@ (NONMATCHING convention and the caller 0xEDA80 match (esc25); the game hoists the
-// three arms' common Alloc set-up (push g_feTextureId, mov ecx,&g_feTexDict) into the entry block and stores g_feTextBoxParams in
-// another order; tried: g_feTextBoxParams store orders, Alloc before the stores in the text-box arm. A root local
-// (`int root = g_feTextureId;`) hoists the load but swaps the convention (text=EAX, mode=CL) and loses 0xEDA80: see
-// ltcg-matching.md "Disabled callees" (esc25))
+// FUNCTION: 0x000edaf0 ?Func_EDAF0@C_vt_003AB550@@
+// (match_m24: needs CFeTexDict::Alloc declared (parent, layer) (feheap.h), the root local after the flag stores
+// (the game loads it once into ECX and pushes it in the entry block for all three arms), the stores in the
+// order offset, scale, font, size (also right for the inline copies in frontend/textpanel.h), and g_font
+// escaped in the harness (it is g_graphicsManager+0x10))
 // Builds the text of the panel: a text box (mode), a prompt text (a10) or a caption text sprite.
 bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                                float height, float a8, int a9, int a10)
 {
     m_active = true;
     m_0B = false;
+    int root = g_feTextureId;
     if (mode) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
-        g_feTextBoxParams.size = height;
         g_feTextBoxParams.scale = 1.0f;
         g_feTextBoxParams.font = g_font;
+        g_feTextBoxParams.size = height;
         g_feTextBoxParams.a = -1;
         g_feTextBoxParams.b = -1;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
         spr->SetupTextBox(a8, textPos, textPivot, &g_feFade, text,
                           &g_feTextBoxParams, a9, 0);
     } else if ((char)a10) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
         ((CHudSprite *)spr)->SetPromptText(g_font, (const wchar_t *)text, textPos, textPivot,
                                            (const CVec4 *)g_feCameraTarget, 1, 0, 0, height, 0, FLT_MAX);
     } else {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(root, m_layer + 1);
         Raw<CFeSpriteDef *>(0x30) = spr;
         spr->SetupFontText(g_font, textPos, textPivot, &g_feFade.colour, text,
                            g_2dTextDrawB[1], height);
@@ -118,7 +119,9 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
     return true;
 }
 
-// FUNCTION: 0x000edc70 ?Func_EDC70@C_vt_003AB550@@ (NONMATCHING the byte flag and g_feTextureId swap registers at entry (game: al=flag, ecx=root pushed for Alloc; ours cl/eax) and the three scratch temporaries follow; tried: root local at top / direct arg / after the flag block, sprite local, SetupFontText stand-in clobbering XMM0-3 (needed for the constant 1.0 in XMM4, matches))
+// FUNCTION: 0x000edc70 ?Func_EDC70@C_vt_003AB550@@
+// (match_m24: the flag/root register swap at entry was CFeTexDict::Alloc's parameter order, see feheap.h;
+// the SetupFontText stand-in must clobber XMM0-3, the constant 1.0 stays in XMM4)
 // Lays the string out in the (lazily allocated) caption sprite; +0x10..+0x2C is the draw callback's context.
 bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
@@ -128,7 +131,7 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
         m_0B = false;
     }
     if (!Raw<CFeSpriteDef *>(0x30))
-        Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(m_layer + 1, root);
+        Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(root, m_layer + 1);
     CVec4 colour;
     colour.x = 0.0f;
     colour.y = 0.0f;

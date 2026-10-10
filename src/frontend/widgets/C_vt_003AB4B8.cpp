@@ -83,8 +83,8 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     int texture = g_feTextureId;
     float height = g_fe_570394 - 40.0f;
     CVec2 pos(50.0f, (float)slot * 135.0f + 105.0f);
-    m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(layer, texture);
-    m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(layer, texture);
+    m_label[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
+    m_frame[slot] = (CFeSprite *)g_feTexDict.Alloc(texture, layer);
     CFeTextBoxParams *all = (CFeTextBoxParams *)m_20;
     all[slot].offset.x = 1.1f;
     all[slot].offset.y = 1.1f;
@@ -130,7 +130,7 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 // A half-transparent black rectangle over the whole screen.
 void C_vt_003AB4B8::MakeBackdrop()
 {
-    CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(m_layer, g_feTextureId);
+    CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, m_layer);
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;

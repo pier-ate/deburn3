@@ -296,6 +296,15 @@ public:
     // one gets the register (esc25).
     bool Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
                     float height, float a8, int a9, int a10);
+    // match_m24: the inline copies of Func_EDA80 / Func_EDAF0 the online screens expand (on m_w4A30);
+    // defined in frontend/textpanel.h (R6e: the plain functions above are called out of line elsewhere).
+    inline bool ShowTextPanel(int flags, const CVec2 *textPos, const CVec2 *textPivot,
+                              const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
+                              int text, float height, bool mode, float unused, int a9, int a10);
+    inline bool BuildText(bool mode, const CVec2 *textPos, const CVec2 *textPivot, const unsigned short *text,
+                          float height, float a8, int a9, int a10);
+    // match_m26: the inline copy of Release 0xEDD80 (frees the text and panel sprites), frontend/textpanel.h.
+    inline void ReleaseInline();
     // p186_fe (added; placeholder name): 0xEDC70 (this=EDI, height=XMM2, anchor/pivot/textId on the stack,
     // ret 0xC): lazily allocates the caption sprite and lays the string out in it (inlined SetupCaptionText).
     bool Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height);

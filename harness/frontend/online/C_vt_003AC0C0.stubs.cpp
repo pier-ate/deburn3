@@ -160,7 +160,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
 
 // 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register (p378: the old tiny leaf kept EDX alive across the call).
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -207,4 +207,5 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_tcSink[12] = (int)spr; }
+#include "textpanel_stubs.h"
 #include "../../../src/net/net_004.cpp"

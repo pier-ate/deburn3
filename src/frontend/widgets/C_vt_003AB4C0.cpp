@@ -260,7 +260,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
         m_sprites[0] = 0;
     }
     if (text) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer, tex);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(tex, m_layer);
         m_sprites[0] = spr;
         ((CFeHelpBox *)spr)->Setup(Raw<CFeHelpText *>(0x10)->text, a, b, Raw<float>(0x50));
     }
@@ -276,7 +276,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     m_0B = false;
     int tex = g_feTextureId;
     Raw<float>(0x50) = width;
-    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
+    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
     FeResetRect(m_root);
     float w = g_fe_57087C;
@@ -300,7 +300,7 @@ bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
     m_active = true;
     m_0B = false;
     int tex = g_feTextureId;
-    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
+    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
     FeResetRect(m_root);
     float px = g_fe_570868;
@@ -338,11 +338,11 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
     g_feTextHeap = t1 + 16;
     Raw<unsigned short *>(0x4c) = t1;
     bool two = text2 != 0;
-    m_sprites[0] = g_feTexDict.Alloc(m_layer, tex);
-    m_sprites[1] = g_feTexDict.Alloc(m_layer, tex);
+    m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
+    m_sprites[1] = g_feTexDict.Alloc(tex, m_layer);
     if (two) {
-        m_sprites[3] = g_feTexDict.Alloc(m_layer, tex);
-        m_sprites[2] = g_feTexDict.Alloc(m_layer, tex);
+        m_sprites[3] = g_feTexDict.Alloc(tex, m_layer);
+        m_sprites[2] = g_feTexDict.Alloc(tex, m_layer);
     }
     m_root = (CFeSpriteDef *)FeAddChildInlineC((CFeNode *)tex);
     FeResetRect(m_root);

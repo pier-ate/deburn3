@@ -410,7 +410,7 @@ void C_vt_003AB490::SetArrow(int dir, short value)
                 return;
         } else {
             Raw<unsigned char>(0x28) = 1;
-            m_14 = g_feTexDict.Alloc(m_layer + 2, g_feTextureId);
+            m_14 = g_feTexDict.Alloc(g_feTextureId, m_layer + 2);
             CVec2 size(100.0f, 100.0f);
             CVec2 pivot(0.0f, 0.0f);
             CVec2 anchor(g_fe_570750, g_fe_5707C0);
@@ -524,7 +524,7 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
         }
     }
     FormatTitleText(heapText, buf, 0x40, true);
-    CFeSpriteDef *spr = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+    CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTextureId, w->m_layer + 2);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(30.0f, g_fe_570758);
     w->m_14 = spr;
@@ -675,7 +675,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
     w->Raw<char>(0x27) = 0;
     w->Raw<char>(0x28) = 0;
     w->m_0c = 0;
-    w->m_10 = g_feTexDict.Alloc(layer, texture);
+    w->m_10 = g_feTexDict.Alloc(texture, layer);
     float extra = 0.0f;
     if (g_feScreenPhase != 0)
         extra = g_fe_5707B0;
@@ -686,7 +686,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
     case 0:
     case 1:
     case 2: {
-        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        w->m_14 = g_feTexDict.Alloc(g_feTextureId, w->m_layer + 2);
         CVec2 size(100.0f, 100.0f);
         CVec2 pv(0.0f, 0.0f);
         CVec2 at(g_fe_570750, g_fe_5707C0);
@@ -697,7 +697,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
         return true;
     }
     case 4: {
-        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        w->m_14 = g_feTexDict.Alloc(g_feTextureId, w->m_layer + 2);
         CVec2 size(320.0f, 80.0f);
         CVec2 at(g_fe_570748, g_fe_570798 + extra);
         CVec2 pv(0.0f, 0.0f);
@@ -710,7 +710,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
     case 8:
     case 9: {
         int icon = g_feTitleIconIdx[type];
-        w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+        w->m_14 = g_feTexDict.Alloc(g_feTextureId, w->m_layer + 2);
         CVec2 size(100.0f, 100.0f);
         CVec2 at(g_fe_5707BC, g_fe_5707FC);
         CVec2 pv(0.0f, 0.0f);
@@ -731,7 +731,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
     case 14: {
         int id = FeTitleEventTextId();
         if (id != 10) {
-            w->m_14 = g_feTexDict.Alloc(w->m_layer + 2, g_feTextureId);
+            w->m_14 = g_feTexDict.Alloc(g_feTextureId, w->m_layer + 2);
             CVec2 pv(0.0f, 0.0f);
             CVec2 at(30.0f, g_fe_5707A8 + extra);
             SetupTextSprite((CTextSprite *)w->m_14, &at, &pv, 60.0f, g_textBank2->strings[id], 384.0f);
@@ -755,7 +755,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
     FeSetPos(m_18, g_fe_570710, 0.0f);
     FeSetSize(m_18, g_fe_5707f4, g_fe_570774);
     g_feHeapLayers[textLayer].m_0C = (int)m_18;
-    m_0c = g_feTexDict.Alloc(textLayer, (int)root);
+    m_0c = g_feTexDict.Alloc((int)root, textLayer);
     FeTitleLayoutText(this, text);
     return true;
 }

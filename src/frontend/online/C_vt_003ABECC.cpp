@@ -450,11 +450,11 @@ void COnlineScreen3ABECC::Func_9A8D0()
         g_feTextBoxParams.font = g_font;
         g_fe_55496A = true;
         g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
+        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
         g_fe_554990 = box;
         box->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
         g_fe_554994 = 0;
-        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
         g_fe_554994 = panel;
         panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
         return;

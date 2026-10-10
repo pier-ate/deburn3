@@ -91,7 +91,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!Raw<CFeSpriteDef *>(0x28 + i * 4))
-                Raw<CFeSpriteDef *>(0x28 + i * 4) = g_feTexDict.Alloc(m_layer + 1, tex);
+                Raw<CFeSpriteDef *>(0x28 + i * 4) = g_feTexDict.Alloc(tex, m_layer + 1);
             PlaceIcon(i, 320.0f);
         }
     } else {
@@ -99,7 +99,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - ((float)rows - 1.0f) * 32.0f;
         for (int i = 0; i < rows; i++) {
             if (!Raw<CFeSpriteDef *>(0x20 + i * 4))
-                Raw<CFeSpriteDef *>(0x20 + i * 4) = g_feTexDict.Alloc(m_layer + 1, tex);
+                Raw<CFeSpriteDef *>(0x20 + i * 4) = g_feTexDict.Alloc(tex, m_layer + 1);
             float rowY;
             if (Raw<char>(0x94) == 8)
                 rowY = (float)i * 40.0f;
@@ -124,7 +124,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         extra = 0.0f;
     Raw<int>(0x44) = 0;
     if (rows > 0) {
-        Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(m_layer + 1, tex);
+        Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(tex, m_layer + 1);
         MoveBar(0.0f);
     }
     CVec4 title;                        // {pos, pivot}: one 16-byte local in the game
@@ -153,8 +153,8 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     m_0B = false;
     Raw<char>(0x94) = (char)prompt;
     int tex = g_feTextureId;
-    Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(m_layer, tex);
-    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(m_layer + 1, tex);
+    Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(tex, m_layer);
+    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(tex, m_layer + 1);
     CVec4 aligned16;                    // dead: the original frame is `and esp,-16`
     aligned16.v = _mm_setzero_ps();
     CVec2 zero(0.0f, 0.0f);

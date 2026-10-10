@@ -561,7 +561,7 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
         off = 18.0f;
         break;
     }
-    CHudSprite *spr = (CHudSprite *)icon->dict->Alloc(icon->layerA, (int)root);
+    CHudSprite *spr = (CHudSprite *)icon->dict->Alloc((int)root, icon->layerA);
     icon->tex0 = spr;
     spr->SetPromptText(g_font, title, pos, &p, &colour, def->a, 2, def->stages, 44.0f, 0, maxWidth);
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
@@ -572,7 +572,7 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
     if (pipLayer) {
         p = *(CVec2 *)&icon->width * scale + icon->base;
         p.x = p.x + off;
-        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc(icon->layerB, (int)root);
+        CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
         icon->tex2 = pip;
         pip->Setup(&p, extra, pipLayer, zero);
         CHudSprite *t2 = (CHudSprite *)icon->tex2;
@@ -636,7 +636,7 @@ void CStrikeIcon::CreateScoreObject(int score)
     int parent = (int)((CHudSprite *)tex0)->parent;
     CVec2 anchor = base;
     anchor.x = width * 0.5f + anchor.x + 12.0f;
-    CHudSprite *spr = (CHudSprite *)dict->Alloc(layerA, parent);
+    CHudSprite *spr = (CHudSprite *)dict->Alloc(parent, layerA);
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).

@@ -5,6 +5,7 @@
 #include "core/hconst/h7.h"
 #include "frontend/online/screens_C_vt_003ABE54.h"
 #include "frontend/widgetmgr.h"
+#include "frontend/textpanel.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
 #include "cg1/wstring.h"
@@ -258,40 +259,15 @@ __declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
     WStrNCat(m_a8, g_textBank->strings[0x2C9], 0x80);
 }
 
-// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@ (NONMATCHING callee-saved homes: game has text=EDI, texture=EBX, box=ESI and no hoisted zero, ours hoists a zero constant into EBX/EDI and homes texture in ESI; the game computes height (xmm6) before the params stores and keeps the stores in another interleaving; tried: text/texture/height locals before the stores, no text local (this moved to the stack), Alloc stand-in leaf / real body / clobbering)
+// FUNCTION: 0x00098bc0 ?Func_98BC0@COnlineScreen3ABE54@@ (NONMATCHING match_m26: with Alloc (parent, layer), the ReleaseInline + ShowTextPanel twins (frontend/textpanel.h) and a SetupTextBox stand-in taking this=ESI, the store schedule, the height and every call set-up match; left: callee-saved homes only: game text=EDI, texture=EBX and every zero an immediate (xor edi,edi only inside the release block), ours text=ESI, texture=EDI and a zero hoisted into EBX (34 lines); tried: text local, widget pointer local, height local; earlier: text/texture/height locals before the stores, Alloc stand-in leaf / real body / clobbering)
 // Rebuilds the help text and replaces the text box and its panel.
 void COnlineScreen3ABE54::Func_98BC0()
 {
     BuildHelpText();
-    if (g_fe_55496A) {
-        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
-        g_fe_55496A = false;
-        if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554994, g_fe_554968);
-            g_fe_554994 = 0;
-        }
-        g_fe_554990 = 0;
-    }
-    unsigned short *text = m_a8;
-    int texture = g_feTextureId;
-    float height = s_helpAnchor.x - 16.0f;
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
-    g_feTextBoxParams.size = 26.0f;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_fe_55496A = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(g_fe_554968 + 1, texture);
-    box->SetupTextBox(height, &s_helpPos, &s_helpPivot, &g_feFade, text,
-                      &g_feTextBoxParams, 3, 0);
-    g_fe_554990 = box;
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_fe_554968, texture);
-    g_fe_554994 = panel;
-    panel->SetupPanelEx(&s_helpAnchor, &g_fe_4A2F50, &s_helpSize, 0x1b, 0);
+    if (g_widgetMgr.m_w4A30.m_active)
+        g_widgetMgr.m_w4A30.ReleaseInline();
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_helpPos, &s_helpPivot, &s_helpAnchor, &g_fe_4A2F50, &s_helpSize,
+                                      (int)m_a8, 26.0f, true, s_helpAnchor.x - 16.0f, 3, 0);
 }
 
 // FUNCTION: 0x00098050 ?Activate@COnlineScreen3ABE54@@ (NONMATCHING prologue, heap stores, strncpy/Utf8ToUnicode calls and the tail match; the four menu-body stores differ: the game keeps `mov word [0x42],4` immediate and loads `mov al,4` only at body 2, ours hoists 4 into a register early and orders title/items loads differently; tried: temp-pointer heap allocs, escaped g_fe globals, local range pointer for m_94, items-before-title, body pointer vs direct member stores)

@@ -12,6 +12,7 @@
 #define SS_REFRESH
 #define SS_D4700
 #include "../screens/screen_standins.h"
+#include "textpanel_stubs.h"            // match_m26: 0x98BC0 expands the ShowTextPanel twin
 
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }

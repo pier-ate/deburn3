@@ -166,7 +166,7 @@ void (CFeNodeView::*volatile g_keepFreeKids)() = &CFeNodeView::FreeChildren;
 #ifdef FE_ALLOC
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf, like the
 // real one, and the real body.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;

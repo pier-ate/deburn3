@@ -37,7 +37,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     const CVec2 *uv0 = (const CVec2 *)d, *uv1 = (const CVec2 *)e;
     const CVec4 *colour = (const CVec4 *)colours;
     for (int i = 0; i < m_count; i++) {
-        CFeSprite *sprite = (CFeSprite *)g_feTexDict.Alloc(m_layer, parent);
+        CFeSprite *sprite = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer);
         m_sprites[i] = sprite;
         sprite->SetImage(&pos[i], &pivot[i], &size[i], &colour[i], (CTexture *)g_feIconTextures[ids[i]],
                          &uv0[i], &uv1[i], 0);

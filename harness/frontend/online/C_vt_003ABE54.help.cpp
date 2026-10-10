@@ -16,7 +16,7 @@ static void *volatile g_hlEsc[4];
 
 // 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp), a leaf that
 // clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -80,7 +80,12 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_hlSink[10] = p[8];
     g_hlLib(8);
     g_hlSink[14] = p[10];
-    g_hlSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+    g_hlSink[11] = p[9];
+    g_hlEsc[0] = (void *)fade;      // match_m26: one sink per argument (the xblserver.activate.cpp shape);
+    g_hlEsc[1] = (void *)text;      // the summed form gave this=EAX
+    g_hlEsc[2] = (void *)params;
+    g_hlSink[12] = a;
+    g_hlSink[13] = b;
 }
 
 short g_fe_554968;

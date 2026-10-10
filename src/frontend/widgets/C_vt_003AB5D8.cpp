@@ -25,9 +25,9 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
     Origin() = *anchor - *pivot * Size();
     m_pos = -1;
     m_count = list->count;
-    m_up = (CFeSprite *)g_feTexDict.Alloc(layer, root);
-    m_down = (CFeSprite *)g_feTexDict.Alloc(layer, root);
-    m_thumb = (CFeSprite *)g_feTexDict.Alloc(layer, root);
+    m_up = (CFeSprite *)g_feTexDict.Alloc(root, layer);
+    m_down = (CFeSprite *)g_feTexDict.Alloc(root, layer);
+    m_thumb = (CFeSprite *)g_feTexDict.Alloc(root, layer);
     SetupArrow(0);
     SetupArrow(1);
 

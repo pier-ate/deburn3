@@ -45,7 +45,7 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     g_sink[0] = (int)out + (int)size + (int)pivot + (int)anchor + (int)colour;
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4), a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeBlock *b = m_layers[layer].blocks.heap->freeList;

@@ -47,7 +47,11 @@ struct CFeTexDict
     // `parent` (in practice g_feTextureId) is stored at +0x38 of the node (this=ECX, layer=EAX,
     // parent on the stack, ret 4). Was also declared as `int Find(int id)` (feheap.h),
     // `FeAllocSprite` (fesprite.h) and hud's CHudView::AllocSprite.
-    struct CFeSpriteDef *Alloc(int layer, int parent);
+    // match_m24/m26: the original declares it (parent, layer). Arguments are evaluated right to left, so its
+    // callers compute the layer before they load and push the parent; with (layer, parent) the parent's
+    // load+push came first and took EAX (0xEDC70, 0xEDAF0, 0x96120, 0xED090 MATCH). Call it directly: an
+    // inline (layer, parent) forwarder is not equivalent (it moved ShowCentre 0xB84C0's `parent` to the stack).
+    struct CFeSpriteDef *Alloc(int parent, int layer);
     void Free(void *mem, int layer);    // 0x1C68C0
 
     // The same body inlined: the game inlines FeFree into loops (e.g. 0xD3860) and calls

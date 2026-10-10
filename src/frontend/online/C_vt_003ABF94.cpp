@@ -38,7 +38,7 @@ void COnlineScreen3ABF94::EnterBrowse()
         g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
     g_fe_5559A4 = true;
     if (g_fe_55599C == 0)
-        g_fe_55599C = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_555994);
+        g_fe_55599C = g_feTexDict.Alloc(g_fe_555994, g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
@@ -91,7 +91,7 @@ bool COnlineScreen3ABF94::Activate()
     m_state = 2;
     g_fe_5559A4 = true;
     if (g_fe_55599C == 0)
-        g_fe_55599C = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_555994);
+        g_fe_55599C = g_feTexDict.Alloc(g_fe_555994, g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     m_150 = false;
     m_answer = false;

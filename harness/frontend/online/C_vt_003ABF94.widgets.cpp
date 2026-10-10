@@ -58,7 +58,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 }
 // 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp via C_vt_003ABE74.join.cpp),
 // a leaf: this=ECX, layer=EAX, parent on the stack (ret 4).
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

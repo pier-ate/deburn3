@@ -82,7 +82,7 @@ bool C_vt_003AB4B0::Func_C4170()
         int n = len * 4;
         g_feTextHeap = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteA = g_feTexDict.Alloc(layer, (int)m_root);
+        m_spriteA = g_feTexDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(0.0f, 0.0f);
         ((CHudSprite *)m_spriteA)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,
@@ -98,7 +98,7 @@ bool C_vt_003AB4B0::Func_C4170()
         int n = len * 4;
         g_feTextHeap = dst + n;
         FormatTitleText((wchar_t *)dst, (const wchar_t *)text, n, false);
-        m_spriteB = g_feTexDict.Alloc(layer, (int)m_root);
+        m_spriteB = g_feTexDict.Alloc((int)m_root, layer);
         CVec2 pivot(0.5f, 0.0f);
         CVec2 pos(0.0f, 22.0f);
         ((CHudSprite *)m_spriteB)->SetPromptText(g_font, (const wchar_t *)dst, &pos, &pivot,

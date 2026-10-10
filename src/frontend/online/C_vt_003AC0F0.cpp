@@ -238,8 +238,7 @@ void COnlineScreen3AC0F0::BuildMenu()
                               g_fe_56F154, false);
     CFeSpriteSetup *&panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
     if (!panel)
-        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.m_layer,
-                                                    g_widgetMgr.m_w0AC4.Raw<int>(0xa8));
+        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xa8), g_widgetMgr.m_w0AC4.m_layer);
     panel->SetupPanelEx(&g_fe_405AB0, &g_fe_4A3088, &g_fe_405AB8, 0x1f, 0);
 }
 

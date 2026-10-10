@@ -59,7 +59,7 @@ bool C_vt_003AC014::Activate()
         w->m_68 = false;
         layers[layer + 2].mode = 0x10;
         layers[layer + 1].mode = 8;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
@@ -82,7 +82,7 @@ bool C_vt_003AC014::Activate()
         w->m_68 = false;
         layers[layer + 2].mode = 0x10;
         layers[layer + 1].mode = 8;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(0.0f, 0.0f);
@@ -145,7 +145,7 @@ void Func_77BC0()
     w->m_68 = false;
     g_feHeapLayers[layer + 2].mode = 0x10;
     g_feHeapLayers[layer + 1].mode = 8;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, g_feTextureId);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, layer);
     CVec4 tint;                         // dead: only gives the game's 16-aligned frame
     tint = *(const CVec4 *)g_feCameraTarget;
     CVec2 size(g_fe_56FD58, 384.0f);

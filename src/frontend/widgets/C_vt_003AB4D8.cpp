@@ -31,7 +31,7 @@ bool C_vt_003AB4D8::Init()
     m_0B = false;
     int root = g_feTextureId;
 
-    CFeSpriteDef *panel = g_feTexDict.Alloc(layer, root);
+    CFeSpriteDef *panel = g_feTexDict.Alloc(root, layer);
     m_panel = panel;
     CVec2 size(120.0f, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
@@ -44,7 +44,7 @@ bool C_vt_003AB4D8::Init()
     m_text.c[4] = 0;
     m_1C = 0;
     int textLayer = m_layer + 1;
-    CFeSpriteDef *text = g_feTexDict.Alloc(textLayer, root);
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
     CVec2 textAnchor(320.0f, 290.0f);

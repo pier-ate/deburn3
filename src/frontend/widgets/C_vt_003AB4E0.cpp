@@ -174,7 +174,7 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
         y = t;
     }
     if (c) {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(m_layer, texture);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texture, m_layer);
         Raw<CFeSpriteDef *>(0x20C) = spr;
         CVec2 size(w, h);
         CVec2 anchor(x, 72.0f);
@@ -190,12 +190,12 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
             ((CFeLobby *)this)->SetVariant(Raw<int>(0x250));
         CTexture *tex = g_feTextures->Find("CarArrow");
         if (Raw<int>(0x260) == -1) {
-            Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
-            Raw<CFeSprite *>(0x224) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+            Raw<CFeSprite *>(0x220) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x224) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
         }
         if (m_mode == 9) {
-            Raw<CFeSprite *>(0x228) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
-            Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feTexDict.Alloc(m_layer + 3, texture);
+            Raw<CFeSprite *>(0x228) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
+            Raw<CFeSprite *>(0x22C) = (CFeSprite *)g_feTexDict.Alloc(texture, m_layer + 3);
         }
         if (Raw<int>(0x260) == -1) {
             Raw<CFeSprite *>(0x220)->SetImage(&g_fe_406908, &g_fe_406900, &g_fe_406918, (const CVec4 *)g_feCameraTarget, tex, &g_fe_4A3210, &g_fe_406930, 0);
@@ -233,7 +233,7 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
     g_feHeapLayers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
     if (c) {
-        CFeSpriteDef *bar = g_feTexDict.Alloc(m_layer + 2, texture);
+        CFeSpriteDef *bar = g_feTexDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
         CVec2 anchor(0.0f, 224.0f);
         CVec2 pivot(0.0f, 0.0f);
@@ -243,10 +243,10 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
     Raw<int>(0x21C) = 0;
     if (Raw<int>(0x230) == 0) {
         if (m_mode == 9) {
-            Raw<CFeSpriteDef *>(0x218) = g_feTexDict.Alloc(m_layer + 2, texture);
+            Raw<CFeSpriteDef *>(0x218) = g_feTexDict.Alloc(texture, m_layer + 2);
             Func_BCF50(this);
         }
-        Raw<CFeSpriteDef *>(0x21C) = g_feTexDict.Alloc(m_layer + 2, texture);
+        Raw<CFeSpriteDef *>(0x21C) = g_feTexDict.Alloc(texture, m_layer + 2);
         Func_BD0D0();
     }
     Func_BD730();
@@ -882,10 +882,10 @@ void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
         unsigned char *e = (unsigned char *)(p + 0x0C + idx * 12);     // SFeCarEntry
         bool unlocked = e[6] != 0;
         if (!unlocked && w->m_234 == 4)
-            lock[used] = g_feTexDict.Alloc(w->m_layer + 1, texture);
+            lock[used] = g_feTexDict.Alloc(texture, w->m_layer + 1);
         else
             lock[used] = 0;
-        CFeSpriteDef *s = g_feTexDict.Alloc(w->m_layer + 1, texture);
+        CFeSpriteDef *s = g_feTexDict.Alloc(texture, w->m_layer + 1);
         icon[used] = s;
         CVec2 pos;
         if (w->m_234 == 4) {

@@ -238,9 +238,9 @@ void C_vt_003AB578::Open(bool b)
     m_rootPos = (CFeSpriteDef *)OpenRootNode();
     m_3e = b;
     for (int i = 0; i < 2; i++) {
-        m_b[i] = g_feTexDict.Alloc(m_layer, (int)m_rootPos);
-        m_a[i] = g_feTexDict.Alloc(m_layer + 1, (int)m_rootPos);
-        m_sprites[i] = g_feTexDict.Alloc(m_layer + 2, (int)m_rootPos);
+        m_b[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer);
+        m_a[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 1);
+        m_sprites[i] = g_feTexDict.Alloc((int)m_rootPos, m_layer + 2);
     }
     CFeNode *clip = OpenRootNode();
     m_root = (CFeSpriteDef *)clip;

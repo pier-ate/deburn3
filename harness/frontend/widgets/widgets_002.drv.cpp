@@ -27,7 +27,7 @@ void CFeTexDict::Free(void *mem, int layer)
     FreeInline(mem, layer);
 }
 // 0x1C6850: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf like the real one.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CFeBlockList *list = &m_layers[layer].blocks;
     CFeBlock *b = list->heap->freeList;

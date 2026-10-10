@@ -209,17 +209,17 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     root->colour.w = 1.0f;
     d.y = y - ((float)list->count - 1.0f) * (d.itemH + 2.0f) * 0.5f;
     for (int i = 0; i < list->count; i++) {
-        d.sprites[i] = g_feTexDict.Alloc(l2, (int)d.root);
+        d.sprites[i] = g_feTexDict.Alloc((int)d.root, l2);
         CFeSpriteDef *&title = d.sprites[9 + i];
         if (d.items[i].highlight) {
             if (!title)
-                title = g_feTexDict.Alloc(l3, (int)d.root);
+                title = g_feTexDict.Alloc((int)d.root, l3);
         } else if (title) {
             g_feTexDict.FreeInline(title, l2);    // the game frees it in layer+2 and keeps the pointer
         }
         RefreshItem(i, false, d.m_AC);
     }
-    d.bar = (CFeSpriteSetup *)g_feTexDict.Alloc(textLayer, (int)d.root);
+    d.bar = (CFeSpriteSetup *)g_feTexDict.Alloc((int)d.root, textLayer);
     MoveBar(0.0f);
     d.centred = b1C;
     d.m_60 = 0;

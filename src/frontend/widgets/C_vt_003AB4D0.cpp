@@ -1168,7 +1168,7 @@ void C_vt_003AB4D0::Func_DAC70()
             t = Clock() * g_fe_5715B0;
             if (i == m_pos) {
                 if (!Flash()) {
-                    Flash() = (CFeFlashSprite *)g_feTexDict.Alloc(m_layer + 0xD, SprParent());
+                    Flash() = (CFeFlashSprite *)g_feTexDict.Alloc(SprParent(), m_layer + 0xD);
                     Flash()->CopyFrom(Spr(m_pos));
                     if (m_last != -1)
                         Spr(m_pos)->p.m_2c = 0.0f;

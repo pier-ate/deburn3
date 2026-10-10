@@ -12,7 +12,7 @@ void *volatile g_setupEsc[] = { &g_fe_571890, &g_fe_5718E0, &g_fe_57191C, &g_fe_
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_fe_571890 = (float)(int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;

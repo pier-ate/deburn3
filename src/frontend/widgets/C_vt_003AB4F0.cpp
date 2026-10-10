@@ -28,7 +28,7 @@ extern CVec4 g_fe_557970;               // 0x00557970
 // Builds the fader's image sprite (+0x38) from the texture the front end loaded.
 void C_vt_003AB4F0::Update()
 {
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(m_layer + 2, g_feTextureId);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, m_layer + 2);
     float base = g_fe_56FD1C;
     CVec2 uv0(base, base);
     Raw<CFeSprite *>(0x38) = spr;
@@ -50,7 +50,7 @@ extern CTexture *g_feTexture464658;     // 0x00464658
 // Builds the fader's arrow sprite (+0x24), tinted by the camera target (this=ESI).
 void C_vt_003AB4F0::Start(int mode)
 {
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(m_layer + 1, g_feTextureId);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, m_layer + 1);
     Raw<CFeSprite *>(0x24) = spr;
     CVec4 base;
     if ((char)mode)
@@ -115,7 +115,7 @@ void C_vt_003AB4F0::FadeTo(float target)
     int texId = g_feTextureId;
     if (!Raw<CFeSprite *>(0x24)) {
         for (int i = 0; i < 4; i++)
-            Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feTexDict.Alloc(layer, texId);
+            Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
     }
     if (target < 0.0f) {
         target = 0.0f;
@@ -123,7 +123,7 @@ void C_vt_003AB4F0::FadeTo(float target)
         CVec4 tint = *(const CVec4 *)g_feCameraTarget;
         tint.w = target;
         if (!Raw<CFeSprite *>(0x34))
-            Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feTexDict.Alloc(layer, texId);
+            Raw<CFeSprite *>(0x34) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
         CVec2 pos(g_fe_56FD58, g_fe_56FD54);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 size(0.0f, g_fe_56FD0C);
@@ -246,7 +246,7 @@ bool C_vt_003AB4F0::Open(int mode)
     switch (mode) {
     case 0:
     case 1: {
-        m_handle = (int)g_feTexDict.Alloc(layer, texId);
+        m_handle = (int)g_feTexDict.Alloc(texId, layer);
         if (mode == 0) {
             if (g_fe_4D4248 != 0x1A) {
                 g_feLoader.Func_154A0();
@@ -272,13 +272,13 @@ bool C_vt_003AB4F0::Open(int mode)
         return true;
     }
     case 2: {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
         CVec2 size(g_fe_56FD58, 480.0f);
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
         g_feCamera.Setup(spr, &size, &anchor, (const CVec4 *)g_feCameraTarget, &pivot);
-        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(layer + 2, texId);
+        CFeSprite *mark = (CFeSprite *)g_feTexDict.Alloc(texId, layer + 2);
         *(CFeSprite **)((char *)this + 0x38) = mark;
         CVec2 pos(0.0f, 0.0f);
         CVec2 mpivot(0.0f, 0.0f);
@@ -289,7 +289,7 @@ bool C_vt_003AB4F0::Open(int mode)
     }
     case 3:
     case 6: {
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
@@ -298,7 +298,7 @@ bool C_vt_003AB4F0::Open(int mode)
         return true;
     }
     case 5: {
-        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(layer, texId);
+        CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
         CVec2 pos(0.0f, 64.0f);
         CVec2 pivot(0.0f, 0.0f);
@@ -325,7 +325,7 @@ bool C_vt_003AB4F0::Open(int mode)
         m_67 = true;
         m_66 = true;
         m_fade = 0.0f;
-        CFeSpriteDef *spr = g_feTexDict.Alloc(layer, texId);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         m_handle = (int)spr;
         CVec2 size(g_fe_56FD58, 352.0f);
         CVec2 anchor(0.0f, 64.0f);

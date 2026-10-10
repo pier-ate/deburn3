@@ -68,12 +68,12 @@ void C_vt_003AB480::BuildRow(int index, const unsigned short *caption, const uns
     int layer = m_layer;
     CFeItem480 *item = &m_items[index];
     float y = (float)index * kRowStep + 210.0f;
-    item->m_10 = g_feTexDict.Alloc(layer, (int)m_60);
-    item->m_0C = g_feTexDict.Alloc(layer + 1, (int)m_60);
+    item->m_10 = g_feTexDict.Alloc((int)m_60, layer);
+    item->m_0C = g_feTexDict.Alloc((int)m_60, layer + 1);
     int *pair = &item->pair.a;
     for (int k = 2; k != 0; k--, pair++)
-        *pair = (int)g_feTexDict.Alloc(layer + 2, (int)m_60);
-    item->sprite = g_feTexDict.Alloc(layer + 2, (int)m_60);
+        *pair = (int)g_feTexDict.Alloc((int)m_60, layer + 2);
+    item->sprite = g_feTexDict.Alloc((int)m_60, layer + 2);
 
     CFeSpriteDef *s = (CFeSpriteDef *)item->pair.a;
     CVec2 anchor(kTextX, y);

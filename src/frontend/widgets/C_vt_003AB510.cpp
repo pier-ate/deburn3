@@ -134,12 +134,12 @@ void C_vt_003AB510::Func_EE710()
     n1->size.y = g_fe_4088D0.w;
     g_feHeapLayers[m_layer + 1].m_0C = (int)n1;
     int parent = (int)m_root0;
-    m_14 = g_feTexDict.Alloc(m_layer, parent);
-    m_18 = g_feTexDict.Alloc(m_layer, parent);
-    m_1c = g_feTexDict.Alloc(m_layer + 1, parent);
-    m_20 = g_feTexDict.Alloc(m_layer, parent);
-    m_24 = g_feTexDict.Alloc(m_layer, parent);
-    m_28 = g_feTexDict.Alloc(m_layer, parent);
+    m_14 = g_feTexDict.Alloc(parent, m_layer);
+    m_18 = g_feTexDict.Alloc(parent, m_layer);
+    m_1c = g_feTexDict.Alloc(parent, m_layer + 1);
+    m_20 = g_feTexDict.Alloc(parent, m_layer);
+    m_24 = g_feTexDict.Alloc(parent, m_layer);
+    m_28 = g_feTexDict.Alloc(parent, m_layer);
     const unsigned short *const *str = g_textBank->strings;
     CVec4 c;
     if (m_14) {

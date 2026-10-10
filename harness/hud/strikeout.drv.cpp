@@ -154,7 +154,7 @@ void CHudWidget::SetPoolLayers()
 }
 
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); a leaf.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     g_sink = layer << (int)this;        // this=ECX (shift count)

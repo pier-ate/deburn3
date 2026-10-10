@@ -4,6 +4,7 @@
 #include "frontend/online/onlinefe.h"
 #include "net/fesprites.h"
 #include "frontend/feheap.h"
+#include "frontend/textpanel.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #include "common/xmmparam.h"
@@ -16,7 +17,7 @@ static void *volatile g_actAlignedPtr;
 static void *volatile g_actEsc[4];
 
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf that clobbers EDX/ECX but no XMM register.
-CFeSpriteDef *CFeTexDict::Alloc(int layer, int parent)
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
     CONV_STACK(parent);
     CFeHeap *heap = m_layers[layer].blocks.heap;
@@ -76,8 +77,11 @@ float g_fe_56E574;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 unsigned short *g_feTextHeap;
+// g_fe_56E574 (the box height ShowTextPanel gets by value) is not escaped: the game loads it at its use,
+// after the first Alloc (match_m21).
 void *volatile g_actEscape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_fe_4A2F00,
-                                 &g_font, &g_feTextBoxParams, &g_fe_56E574, &g_feTextHeap };
+                                 &g_font, &g_feTextBoxParams, &g_feTextHeap };
+#include "textpanel_stubs.h"
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"

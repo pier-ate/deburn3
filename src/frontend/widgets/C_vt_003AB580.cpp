@@ -45,7 +45,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     CFeSpriteDef **sprites = m_sprites;
     CFeSpriteDef **slot = sprites;
     for (int i = 0; i < 6; i++)
-        *slot++ = g_feTexDict.Alloc(layer, tex);
+        *slot++ = g_feTexDict.Alloc(tex, layer);
     float texScale = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     unsigned short *text = g_feTextHeap;
     g_feTextHeap += 16;
