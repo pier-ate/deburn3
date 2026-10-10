@@ -426,13 +426,14 @@ void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool restart)
 }
 
 // ---- p337: 0x110420 ResetEntityTable (table=EBX, caller 0x1AA54E: lea ebx,[ebp+0x3C910]) ----
-// 0x122710 (car=ESI, caller-pop).
-void Func_122710(CVehicle *car)
+// 0x122710 (car=ESI, caller-pop; returns a bool the caller ignores).
+bool Func_122710(CVehicle *car)
 {
     g_clob(9);
     g_t2 += (int)car;
     g_clob(10);
     g_t3 += (int)car;
+    return true;
 }
 unsigned char g_cueRows;
 unsigned char **g_cueCounts;

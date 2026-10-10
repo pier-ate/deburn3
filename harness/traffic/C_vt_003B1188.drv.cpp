@@ -17,6 +17,41 @@ CFlowRecord g_flowRecords[2];           // 0x00737710
 CVec4 g_vecUp;                          // 0x0040A8C0
 void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_vecUp };
 
+// Round M8: the physics set-up helpers.
+struct CVehicle;
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+CRumbleHead g_rumbleHead;               // 0x005A3AA0
+char g_rumblePoolA[0x1800];             // 0x005A3AB0
+char g_rumblePoolB[0x10];               // 0x005A52B0
+CVec4 g_vecZero4A3830;                  // 0x004A3830
+void *volatile harness_escape_m8[] = { &g_rumbleHead, g_rumblePoolA, g_rumblePoolB, &g_vecZero4A3830 };
+int __stdcall ResetPartRecord(CInertiaView *rec);
+void SetPartInertia(CInertiaView *rec, const float *box);
+float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,
+                                   CVec4 *out);
+void Func_122500(CVehicle *car);
+bool Func_122710(CVehicle *car);
+static volatile float g_fsink;
+
+// 0x126D40 (the only caller of 0x1220F0) holds CVec4 locals, which limits its callees to two register
+// params (R11): v goes on the stack.
+static __declspec(noinline) void CallPartContactImpulse(CInertiaView *rec, CVec4 *a, CVec4 *b, CVec4 *c)
+{
+    CVec4 imp;
+    g_fsink = PartContactImpulse(rec, a, b, c, 0.1f, &imp);
+    g_aligned = &imp;
+}
+
+extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView *rec, const float *box, CVec4 *a,
+                                                     CVec4 *b, CVec4 *c, CVec4 *out)
+{
+    ResetPartRecord(rec);                               // 0x122A17: push ebx
+    SetPartInertia(rec, box);                           // 0x122A4A: eax = rec, ecx = box
+    CallPartContactImpulse(rec, a, b, c);               // 0x126E6B: eax = part, ecx = n
+    Func_122500(car);                                   // 0x1102B9: esi = car
+    Func_122710(car);                                   // 0x1106DA: esi = car, result ignored
+}
+
 typedef void (C_vt_003B1188::*PFN_Arm)(char, int);
 typedef void (C_vt_003B1188::*PFN_Reset)();
 PIN_METHOD(C_vt_003B1188, Arm, PFN_Arm);

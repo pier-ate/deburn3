@@ -1,6 +1,7 @@
 // Traffic-TU car helpers (config/tu_split.csv tu 382, 0x121BC0-0x127080): matrix and torque
 // helpers, part detachment. Placeholder names.
 #include <string.h>
+#include <math.h>
 #include "core/conv.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -295,28 +296,47 @@ void C_vt_003B1188::Reset()
     m_116C = 9999.0f;
 }
 
-#ifdef B3_MVP
-// ---- MVP drafts (round 13): the car physics set-up reached from ResetEntityTable / InitRacerSlot. The harness
-// driver has no stand-ins for their callees, so they are only built for the MVP link. Offsets are raw. ----
+// ---- The car physics set-up reached from ResetEntityTable / InitRacerSlot (MVP round 13 drafts, matched in
+// round M8). Offsets are raw. ----
 #include "physics/cardamage.h"
 #include "vehicle/vehiclesim.h"
 struct CRumbleSlot;
 bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (src/vehicle/C_vt_003B1108.cpp)
 template <class T> static inline T &CarField(void *p, int off) { return *(T *)((char *)p + off); }
+struct CRumbleHead { int m_0; char *m_4; char *m_8; };
+extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
+extern char g_rumblePoolA[];            // 0x005A3AB0
+extern char g_rumblePoolB[];            // 0x005A52B0
+extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
-// FUNCTION: 0x00121d70 (NONMATCHING MVP draft from the disassembly; rec on the stack, ret 4; not tried for a match)
+static inline void Mat3SetIdentity(CMat3 &m)
+{
+    m.row[0].x = 1.0f; m.row[0].y = 0.0f; m.row[0].z = 0.0f;
+    m.row[1].x = 0.0f; m.row[1].y = 1.0f; m.row[1].z = 0.0f;
+    m.row[2].x = 0.0f; m.row[2].y = 0.0f; m.row[2].z = 1.0f;
+}
+
+// FUNCTION: 0x00121d70
 // Resets one part record (0xC0 bytes at car+0xCE0): the world tensor from the identity, the mass 260.
 int __stdcall ResetPartRecord(CInertiaView *rec)
 {
-    CMat3 id;
-    id.row[0].x = 1.0f; id.row[0].y = 0.0f; id.row[0].z = 0.0f;
-    id.row[1].x = 0.0f; id.row[1].y = 1.0f; id.row[1].z = 0.0f;
-    id.row[2].x = 0.0f; id.row[2].y = 0.0f; id.row[2].z = 1.0f;
-    CMat3 id2 = id;
-    rec->m_world = Mat3Mul(rec->m_local, id);
-    rec->m_world = Mat3Mul(id2, rec->m_world);
+    CONV_STACK(rec);
+    CMat3 a;
+    Mat3SetIdentity(a);
+    CMat3 b;
+    Mat3SetIdentity(b);
+    CMat3 at = a;
+    CMat3 t = Mat3Mul(rec->m_local, at);
+    rec->m_world = t;
+    CMat3 t2 = Mat3Mul(b, rec->m_world);
+    rec->m_world = t2;
     char *r = (char *)rec;
-    memset(r + 0x60, 0, 0x50);
+    CVec4 *v = (CVec4 *)(r + 0x60);
+    v[0].v = _mm_setzero_ps();
+    v[1].v = _mm_setzero_ps();
+    v[2].v = _mm_setzero_ps();
+    v[3].v = _mm_setzero_ps();
+    v[4].v = _mm_setzero_ps();
     CarField<float>(r, 0xB0) = 0.0f;
     CarField<float>(r, 0xB4) = 260.0f;
     CarField<int>(r, 0xB8) = 0;
@@ -324,29 +344,49 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     return 0;
 }
 
-// FUNCTION: 0x00121f80 (NONMATCHING MVP draft from the disassembly; rec=EAX, box=ECX; not tried for a match)
+// FUNCTION: 0x00121f80 (NONMATCHING only the stack slots of the three MaxF results are permuted (game x/y/z at esp+0x1C/0x18/0x14, ours 0x14/0x18/0x1C), which reorders the a/c computations; the dead CVec4 gives the game's `and esp,-16` frame; tried: CVec4/array/loop/helper forms, declaration orders, squares as locals (best), reversed MaxF order; same symptom as 0x10A490)
 // The part's inverse inertia from its box (min at +0, max at +0x10) and mass (+0xB4).
 void SetPartInertia(CInertiaView *rec, const float *box)
 {
-    float hx = box[0] > -box[4] ? box[0] : -box[4];
-    float hy = box[1] > -box[5] ? box[1] : -box[5];
-    float hz = box[2] > -box[6] ? box[2] : -box[6];
-    float m = CarField<float>(rec, 0xB4);
-    float a = 1.0f / ((hy * hy + hz * hz) * m * 0.5f);
-    float b = 1.0f / ((hx * hx + hz * hz) * m * 0.5f);
-    float c = 1.0f / ((hx * hx + hy * hy) * m * 0.5f);
+    { CVec4 dead; (void)dead; }
+    float hx = MaxF(box[0], 0.0f - box[4]);
+    float hy = MaxF(box[1], 0.0f - box[5]);
+    float hz = MaxF(box[2], 0.0f - box[6]);
+    float x2 = hx * hx, y2 = hy * hy, z2 = hz * hz;
+    float a = 1.0f / ((y2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
+    float b = 1.0f / ((x2 + z2) * CarField<float>(rec, 0xB4) * 0.5f);
+    float c = 1.0f / ((x2 + y2) * CarField<float>(rec, 0xB4) * 0.5f);
     rec->Init(a, b, c);
 }
 
-struct CRumbleHead { int m_0; char *m_4; char *m_8; };
-extern CRumbleHead g_rumbleHead;        // 0x005A3AA0
-extern char g_rumblePoolA[];            // 0x005A3AB0
-extern char g_rumblePoolB[];            // 0x005A52B0
-extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
+// FUNCTION: 0x001220f0
+// The contact impulse of a part body (part=EAX, n=ECX, ret 0x10; j in XMM0): j = -(1 + e)(n.v) / (1/mass +
+// n.((I^-1 (r x n)) x r)), r = point - the part position, I^-1 the world tensor rows +0x30, mass +0xB4;
+// out = n * |j|. The part-body twin of Func_106720 (src/vehicle/C_vt_003B1108.cpp).
+float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVec4 *point, const CVec4 *v, float e,
+                                   CVec4 *out)
+{
+    __m128 nv = n->v;                   // n stays in XMM1 for the final scale
+    float vn = n->Dot(*v);
+    CVec4 r = Vec4Sub(*point, ((const CMatrix *)part->m_basis)->row[3]);
+    CVec4 rxn = Vec4Cross(r, *n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(part->m_world.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(part->m_world.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(part->m_world.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    float denom = 1.0f / CarField<float>(part, 0xB4) + Vec4Cross(w, r).Dot(*n);
+    float num = (e + 1.0f) * vn;
+    float j = (0.0f - num) / denom;
+    float aj = fabsf(j);                // the x87 intrinsic (scheduled into), not the asm Abs
+    out->v = _mm_mul_ps(nv, _mm_load1_ps(&aj));
+    return j;
+}
 
-// FUNCTION: 0x00122500 (NONMATCHING MVP draft from the disassembly; car=ESI; not tried for a match)
-// First-time set-up of a car's physics body (boot, from Func_110280 / ResetNetState): the shared rumble head at
-// +0x200, the body reset, six default wheels and the inertia defaults.
+// FUNCTION: 0x00122500 (NONMATCHING only the schedule after the wheel loop: the game preloads 60000/5000/0.2 into XMM2/XMM3/XMM1 before the +0xC30 store and keeps source store order; ours loads two, puts 0.2 in XMM0 and moves the float stores; tried: float-array view of +0xCA0, typed struct view, per-block helper)
+// First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
+// rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 void Func_122500(CVehicle *car)
 {
     char *c = (char *)car;
@@ -391,37 +431,44 @@ void Func_122500(CVehicle *car)
     CarField<float>(c, 0x1CC) = 2.0f;
 }
 
-// FUNCTION: 0x00122710 (NONMATCHING MVP draft from the disassembly; car=ESI; not tried for a match)
-// Clears a car's physics state (wheels, parts, contacts) before its set-up.
-void Func_122710(CVehicle *car)
+// FUNCTION: 0x00122710
+// Clears a car's physics state (car=ESI; wheels, parts, contacts) before its set-up. Returns Func_109270's
+// result (the caller 0x110420 ignores it).
+bool Func_122710(CVehicle *car)
 {
     char *c = (char *)car;
-    if (!Func_109270((CRumbleSlot *)car))
-        return;
-    memset(c + 0x220, 0, 0x180 * 4);
-    memset(c + 0x820, 0, 0x120 * 4);
-    memset(c + 0xCA0, 0, 0x20);
-    CarField<int>(c, 0xCC0) = 0;
-    CarField<int>(c, 0xCC4) = 0;
-    memset(c + 0xCC8, 0, 0x18);
-    memset(c + 0xCE0, 0, 0x120 * 4);
-    CarField<float>(c, 0x1164) = 0.0f;
-    CarField<short>(c, 0x1160) = 0;
-    CarField<char>(c, 0x1168) = 0;
-    CarField<char>(c, 0x1169) = 0;
-    CarField<char>(c, 0x116A) = 0;
-    CarField<char>(c, 0x116B) = 0;
-    CarField<float>(c, 0x116C) = 9999.0f;
-    memset(c + 0x1170, 0, 0x40);
-    memset(c + 0x11B0, 0, 0x20);
-    memset(c + 0x11D0, 0, 0x180);
-    CarField<char *>(c, 0x208) = c + 0x220;
-    CarField<char>(c, 0x1350) = 0;
-    CarField<char>(c, 0x1351) = 0;
-    CarField<char>(c, 0x20C) = 2;
-    CarField<char>(c, 0x1353) = 0;
-    CarField<char>(c, 0x1354) = 0;
+    bool ok = Func_109270((CRumbleSlot *)car);
+    if (ok) {
+        memset(c + 0x220, 0, 0x180 * 4);
+        memset(c + 0x820, 0, 0x120 * 4);
+        memset(c + 0xCA0, 0, 0x20);
+        CarField<int>(c, 0xCC0) = 0;
+        CarField<int>(c, 0xCC4) = 0;
+        memset(c + 0xCC8, 0, 0x18);
+        memset(c + 0xCE0, 0, 0x120 * 4);
+        CarField<float>(c, 0x1164) = 0.0f;
+        CarField<short>(c, 0x1160) = 0;
+        CarField<char>(c, 0x1168) = 0;
+        CarField<char>(c, 0x1169) = 0;
+        CarField<char>(c, 0x116A) = 0;
+        CarField<char>(c, 0x116B) = 0;
+        CarField<float>(c, 0x116C) = 9999.0f;
+        memset(c + 0x1170, 0, 0x40);
+        memset(c + 0x11B0, 0, 0x20);
+        memset(c + 0x11D0, 0, 0x180);
+        CarField<char *>(c, 0x208) = c + 0x220;
+        CarField<char>(c, 0x1350) = 0;
+        CarField<char>(c, 0x1351) = 0;
+        CarField<char>(c, 0x20C) = 2;
+        CarField<char>(c, 0x1353) = 0;
+        CarField<char>(c, 0x1354) = 0;
+    }
+    return ok;
 }
+
+#ifdef B3_MVP
+// ---- MVP drafts (round 13): the harness driver has no stand-ins for their callees, so they are only built for
+// the MVP link. Offsets are raw. ----
 
 // FUNCTION: 0x00122830 (NONMATCHING MVP draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
@@ -690,33 +737,6 @@ bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *poi
     return true;
 }
 
-// FUNCTION: 0x001220f0 (NONMATCHING MVP draft from the disassembly; part=EAX, normal=ECX, then point, velocity,
-// restitution, out on the stack, ret 0x10; returns the signed impulse in XMM0)
-// The contact impulse of a part body: j = -(1 + e)(n.v) / (1/mass + n.((I^-1 (r x n)) x r)), r = point - the part
-// position, I^-1 the rows +0x30/+0x40/+0x50, mass +0xB4; out = n * |j|.
-static float PartContactImpulse(char *part, const CVec4 &n, const CVec4 &point, const CVec4 &v, float e, CVec4 *out)
-{
-    const CMatrix *pm = CarField<CMatrix *>(part, 0xB8);
-    float vn = n.x * v.x + n.y * v.y + n.z * v.z;
-    CVec4 r;
-    r.x = point.x - pm->row[3].x; r.y = point.y - pm->row[3].y; r.z = point.z - pm->row[3].z;
-    float cx = r.y * n.z - r.z * n.y;
-    float cy = r.z * n.x - r.x * n.z;
-    float cz = r.x * n.y - r.y * n.x;
-    const CVec4 *I = (const CVec4 *)(part + 0x30);
-    float tx = I[0].x * cx + I[1].x * cy + I[2].x * cz;
-    float ty = I[0].y * cx + I[1].y * cy + I[2].y * cz;
-    float tz = I[0].z * cx + I[1].z * cy + I[2].z * cz;
-    float ux = ty * r.z - tz * r.y;
-    float uy = tz * r.x - tx * r.z;
-    float uz = tx * r.y - ty * r.x;
-    float k = ux * n.x + uy * n.y + uz * n.z;
-    float j = (0.0f - (e + 1.0f) * vn) / (1.0f / CarField<float>(part, 0xB4) + k);
-    float aj = fabsf(j);
-    out->x = n.x * aj; out->y = n.y * aj; out->z = n.z * aj; out->w = n.w * aj;
-    return j;
-}
-
 // FUNCTION: 0x00126d40 CVehicle::Func_126D40 (NONMATCHING MVP draft from the disassembly; this=ESI, part on the
 // stack, ret 4)
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
@@ -752,7 +772,7 @@ void CVehicle::Func_126D40(int part)
     }
     CVec4 v = ((CPlayerCar *)c)->VelocityAt(&point);
     CVec4 imp;
-    float j = PartContactImpulse(body, normal, point, v, 0.1f, &imp);
+    float j = PartContactImpulse((CInertiaView *)body, &normal, &point, &v, 0.1f, &imp);
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
     CVec4 lp = TransformPoint(carInv, point);
     CVec4 lpush = TransformDirection(carInv, pushv);

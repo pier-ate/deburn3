@@ -322,7 +322,7 @@ extern char *g_cueMatrices;                     // 0x00737678 (0x40 bytes per ma
 struct CStreamIndexView { char pad00[0x3C]; char *m_vectors; };    // +0x3C (0x70 bytes per vector)
 struct CSlot5 { char type, dirty, index, pad03; const void *model, *vec; void *obj; char pad10[0x20]; };
 #define NetStamp(i) ((&g_netStampLead8)[i])     // the stamp words from 0x003EBDC0
-void Func_122710(CVehicle *car);                // 0x00122710 (car=ESI; src/traffic/C_vt_003B1188.cpp)
+bool Func_122710(CVehicle *car);                // 0x00122710 (car=ESI; src/traffic/C_vt_003B1188.cpp)
 extern CRaceState g_raceState;
 
 static __forceinline void Clear6(int *p)
