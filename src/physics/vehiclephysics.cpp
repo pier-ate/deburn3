@@ -78,7 +78,7 @@ void CVehicleTuning::Unregister()
     UnregisterValue(&m_hitSteeringDragCoef);
 }
 
-// FUNCTION: 0x00134710 CopyTuning (NONMATCHING wheel loop: ESI/EDI roles swapped (game ptr=ESI, value=EDI); tried: index form, pointer walk, value local before/inside loop, typed wheel pointer)
+// FUNCTION: 0x00134710 CopyTuning
 // Copies the registered tuning record into the car's physics state (car=EAX, record=ECX). The car view is
 // CVehicle's provisional layout, so the fields are addressed by dword index (byte offset / 4).
 void CopyTuning(CVehicle *car, CVehicleTuning *record)
@@ -96,7 +96,10 @@ void CopyTuning(CVehicle *car, CVehicleTuning *record)
     d[0x32C] = s[0x36];
     for (int i = 0; i < car->m_numWheels; i++) {
         int *wheelVar = (int *)((char *)&car->m_wheels[i] + 0x24);
-        *wheelVar = (i < 2) ? d[0xCA0 / 4] : d[0xCB0 / 4];
+        if (i < 2)
+            *wheelVar = d[0xCA0 / 4];   // front wheels
+        else
+            *wheelVar = d[0xCB0 / 4];   // rear wheels
     }
     d[0x512] = s[0x38];
     d[0x513] = s[0x39];

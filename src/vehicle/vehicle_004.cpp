@@ -108,8 +108,10 @@ void HullEdgesOnPositiveSide(const CVec4 *axis, int *count, CVec4 *out, const CH
     }
 }
 
-// FUNCTION: 0x0010c000  (NONMATCHING: identical code but the game's frame is 8 bytes (dot result and fabs temp share a slot), ours 12; tried: loop shapes)
+// FUNCTION: 0x0010c000
 // The plane of `planes` that `pos` lies closest to. planes in EDX, pos in ESI, count on the stack.
+// `best` is stored before `closest`: the other order gives a 12-byte frame (the game's is 8: the dot result
+// and the fabs temp share a slot); found by the permuter (match_m23).
 unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned char count)
 {
     float best = Abs(planes[0].Dot(*pos) - planes[0].w);
@@ -117,8 +119,8 @@ unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned c
     for (unsigned char i = 1; i < count; i++) {
         float d = Abs(planes[i].Dot(*pos) - planes[i].w);
         if (d < best) {
-            closest = i;
             best = d;
+            closest = i;
         }
     }
     return closest;

@@ -475,20 +475,27 @@ static __forceinline CValueEntry *RegisterVector(const char *name, const char *g
     return e;
 }
 
-// FUNCTION: 0x00160840 (NONMATCHING all calls/conventions/blocks match; in the Look Back block the game stores the three zeros at +0..+8 before pushing the group/name, ours after the pushes; tried: named pointers, stores in either order, hoisted pointer locals)
+// FUNCTION: 0x00160840
 // Sets the slot's default camera offsets and registers them with the ValueDB (cfg = the slot's path).
 void InitSlot(CReplaySlot *s)
 {
     BuildSlotPath(s);
     float *f = (float *)s;
     const char *cfg = (const char *)s + 0xA8;
-    float *bumper = &f[12];
-    bumper[0] = 0.0f; bumper[1] = 0.0f; bumper[2] = 0.0f;
-    f[16] = 0.0f; f[17] = 0.0f; f[18] = 0.0f;
-    RegisterVector("Camera Offset", "Camera/Bumper/", bumper, cfg);
+    {
+        float *bumper = &f[12];
+        bumper[1] = bumper[0] = 0.0f;
+        bumper[2] = 0.0f;
+        f[16] = 0.0f; f[17] = 0.0f; f[18] = 0.0f;
+        RegisterVector("Camera Offset", "Camera/Bumper/", bumper, cfg);
+    }
     float *look = f;
-    look[0] = 0.0f; look[1] = 0.0f; look[2] = 0.0f;
-    f[4] = 0.0f; f[5] = 0.0f; f[6] = 0.0f;
+    // Chained stores through a second copy of the pointer: the game stores the Look Back zeros before
+    // pushing the Register args (plain stores, or a chain through `look` alone, move them after the pushes).
+    float *look0 = look;
+    look[1] = look0[0] = 0.0f;
+    f[4] = look[2] = 0.0f;
+    f[5] = 0.0f; f[6] = 0.0f;
     RegisterVector("Camera Offset", "Camera/Look Back/", look, cfg);
     float *camOff = &f[24];
     camOff[0] = 0.0f; camOff[1] = 0.95f; camOff[2] = -6.8f;

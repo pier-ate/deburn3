@@ -2558,7 +2558,7 @@ struct CAIDriftDriver
     bool            m_a13, m_a14, m_a15;
 };
 
-// FUNCTION: 0x00171be0 ?CheckForDrift@CB3AIDriver@@QAEXXZ (NONMATCHING all ops, slots and arms match; the game places the `a15 = 1` block before the `a15 = 0` block (ja yes after the first tail test, jbe none after the second, dot>0 jumps to the later none block), ours emits none first with the jcc senses reversed; tried: if(A||B){set;return;} none:, !(A||B) goto none, separate ifs with a yes label, diff/side locals per arm vs outer (outer diff + per-arm side fixes the stack slots); permuter candidate)
+// FUNCTION: 0x00171be0 ?CheckForDrift@CB3AIDriver@@QAEXXZ
 // Decides whether the AI should start a drift: mode 4 with the steering angle negative or mode 2 with it
 // positive, and the target point on the matching side of the car's heading.
 void CB3AIDriver::CheckForDrift()
@@ -2593,7 +2593,11 @@ void CB3AIDriver::CheckForDrift()
     } else {
         return;
     }
-    if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t || -g_aiTuning.m_angleDriftStarted > d->m_9c0) {
+    // Two separate tests, each with its own store and return (one `||` test puts the "none" block first).
+    if (g_aiTuning.m_timeUntilHitApexDriftingSeconds > t) {
+        d->m_a15 = true;
+        return;
+    } else if (-g_aiTuning.m_angleDriftStarted > d->m_9c0) {
         d->m_a15 = true;
         return;
     }

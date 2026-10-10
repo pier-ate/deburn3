@@ -728,29 +728,31 @@ static __forceinline void FeRowReparent(CFeRowItem *item, CFeSpriteDef *s)
     }
 }
 
-// FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVC_vt_003AB500@@@Z (NONMATCHING one store-order difference: the game stores the new node's parent ([eax+0x48]) first, then the zero pos stores and the 1.0 size/colour; ours stores pos zeros, loads 1.0, then parent; everything else (7 reparent blocks, frame, regs) matches; tried: FeAddChildInline, pos/parent/size order (AddChild's own), parent first, last block with the node loaded first (that one fixed the last block's registers))
+// FUNCTION: 0x000e6d40 ?FeRowRefreshItem@@YAXHPAVC_vt_003AB500@@@Z
 // Gives item `index` a centre node (at the middle of its first sprite) under its parent and makes
 // the item's seven sprites its children.
 void FeRowRefreshItem(int index, C_vt_003AB500 *w)
 {
     CFeRowItem *item = &w->m_items[index];
-    CFeNode *parent = (CFeNode *)item->m_08;
     CFeSpriteDef *ref = item->m_00;
     CVec2 anchor(ref->size.x * 0.5f + ref->pos.x, 0.0f);
-    CFeNode *n = FeAddChildInlineOwn(parent);
-    item->m_0C = (CFeSpriteDef *)n;
-    n->pos = anchor;
+    {
+        CFeNode *added = FeAddChildInlineOwn((CFeNode *)item->m_08);
+        CFeNode *n = added;     // the copy is needed: without it the parent store moves after the pos stores
+        item->m_0C = (CFeSpriteDef *)n;
+        n->pos = anchor;
+    }
     FeRowReparent(item, item->m_04);
     FeRowReparent(item, item->m_00);
     FeRowReparent(item, item->m_10[0]);
     FeRowReparent(item, item->m_10[1]);
     FeRowReparent(item, item->m_10[2]);
     FeRowReparent(item, item->m_10[3]);
-    CFeSpriteDef *last = item->m_0C;    // the last sprite: the game loads the centre node first
+    ref = item->m_0C;   // `ref` reused for the centre node: a second local changes the store order above
     CFeSpriteDef *s4 = item->m_10[4];
     if (s4) {
-        s4->pos = s4->pos - last->pos;
-        *(CFeSpriteDef **)s4->m_38 = last;
+        s4->pos = s4->pos - ref->pos;
+        *(CFeSpriteDef **)s4->m_38 = ref;
     }
 }
 

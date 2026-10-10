@@ -1942,3 +1942,67 @@ module never calls is not emitted, so other modules can't link it (LNK2001 on 0x
 harness). And the game calls 0xEDAF0 out of line from 0xEDA80 while expanding it in the inlined copies, which
 bottom-up inlining of one definition can't produce: two definitions (R6e), a header-inline twin used by the
 online screens and the plain 0xEDA80/0xEDAF0 in widgets_010.
+
+**Solved (match_m24): the residual was CFeTexDict::Alloc's parameter order.** 0x1C6850 is declared
+`(parent, layer)` in the original, not `(layer, parent)`. MSVC evaluates call arguments right to left, so with
+`Alloc(layer, parent)` our callers load and push the parent (g_feTextureId) first and compute the layer into EAX
+afterwards: the parent load takes EAX and its push is early. With `(parent, layer)` the layer is computed first,
+the parent load lands in ECX and is pushed late, which frees EAX for the CVec2 temporary, so the store schedule
+follows too. The callee's convention doesn't change (parent stays on the stack, layer in EAX, this in ECX); only
+the callers' code does. Evidence (harness, widgets_010 + xblserver):
+ - 0xEDC70 MATCH from the order alone (its note: "game al=flag, ecx=root pushed for Alloc; ours cl/eax").
+ - 0xEDAF0 MATCH with the order + `int root = g_feTextureId;` after the m_active/m_0B stores (the game pushes it
+   once in the entry block for all three arms; R3c's convention swap is gone once the order is right) + the
+   stores in the order offset, scale, font, size + g_font escaped in the driver (it is g_graphicsManager+0x10;
+   unescaped, LTCG sank the a10 arm's m_30 store below the g_font load). 0xEDA80 stays MATCH.
+ - 0x96120 Activate2 MATCH with the header twin `g_widgetMgr.m_w4A30.ShowTextPanel(...)` (include/frontend/
+   textpanel.h, the same bodies as 0xEDA80/0xEDAF0). The same store order serves both the out-of-line and the
+   inlined copies.
+Implementation: include/frontend/feheap.h declares `AllocNode(int parent, int layer)` (the out-of-line 0x1C6850)
+and keeps `Alloc(int layer, int parent)` as an inline forwarder, so no call site changes; a forwarder evaluates
+like a direct `(parent, layer)` call here (variant exp2 "wrap" = direct, 5/6 in widgets_010). Harness
+definitions were renamed by tools/feheap_alloc_order.py. Rule: when a pushed argument of a widely used callee
+lands in EAX in every caller while the game uses ECX (and computes the register argument first), try swapping
+the declared order of a stack parameter and a register parameter: the callee doesn't change, its callers do.
+Harnesses using the twin include harness/frontend/online/textpanel_stubs.h (the folded arms' references).
+
+## match_m23: stored permuter matches, pointer copies for store order, SIB base/index order (2026-10-10)
+
+**Stored matches never applied.** Four exact matches from permuter batch 11 (summary.csv, Oct 8) were still
+NONMATCHING in src: `tools/permuter.py --apply-matches --skip <busy TUs>` applied all four with no regression.
+Run it at the start of every permuter round. Its bodies were written with LF into CRLF files (fixed in
+`B3Adapter.apply`). The reduced forms:
+- **CheckForDrift 0x171BE0.** `if (A || B) { x = 1; return; } none: x = 0;` lays the "none" block first with the
+  jcc senses reversed. The game's layout (the `x = 1` block first, `ja yes` after the first test) comes from two
+  tests with their own bodies: `if (A) { x = 1; return; } else if (B) { x = 1; return; }`.
+- **CopyTuning 0x134710.** A ternary store in a loop (`*w = (i < 2) ? a : b;`) swapped ESI/EDI against the game;
+  `if (i < 2) *w = a; else *w = b;` matches. The permuter's other edits (declaration order, an inlined constant
+  local, a redundant nested ternary) were not needed.
+- **InitSlot 0x160840.** The game stores the Look Back zeros before pushing the Register args; ours stored them
+  after the pushes. A store chain through a second copy of the pointer fixes it:
+  `float *look0 = look; look[1] = look0[0] = 0.0f; f[4] = look[2] = 0.0f;` (and `bumper[1] = bumper[0] = 0.0f` in
+  its own block). A chain through `look` alone still differs.
+- **FeRowRefreshItem 0xE6D40.** The new node's parent store moved after the pos stores until the node went
+  through a copy: `CFeNode *added = FeAddChildInlineOwn(parent); CFeNode *n = added;` in its own block. Dropping
+  the copy loses the match. Same family as match_m20's pointer copy (CalculateScoreForAir 0x196940): a second
+  name for a pointer changes which loads and stores the scheduler may move across each other.
+
+**FindClosestPlane 0x10C000 (permuter, 98 s).** "Identical code but a 12-byte frame, the game's 8 (the dot
+result and the fabs temp share a slot)" was the store order in the new-best arm: `best = d; closest = i;`
+gives the game's frame, `closest = i; best = d;` an extra slot. A frame-size-only difference can be statement
+order: run the permuter before reaching for alignment or stand-in explanations.
+
+**SIB base/index order (open).** Five NONMATCHING functions differ only in `[a + b + disp]` with the two
+registers swapped: 0x119C00, 0x17E030, 0x180520 (and 0x1803C0), 0x1C68C0. Probes (build/agent_m23/sib*.cpp, all
+`/GL` harness builds):
+- the source form of the address does not matter: `p->flags[i]`, `*((char *)p + K + i)`, `*(char *)(i + (int)p + K)`,
+  `i[p->flags]`, a copy local of either operand, a member or a free function, an inline helper returning
+  `flags` or `flags[i]`, `(unsigned)i`, `i + 0`: all the same instruction;
+- what decides it is how each operand was produced: **a value loaded or converted in the expression becomes the
+  base, and a value already in a register (a parameter, a loop variable) becomes the index.** `p->flags[*pi]`,
+  `(*pp)->flags[i]`, `g_q->flags[i]` and `p->flags[g_i]` put the fresh load first; an `unsigned char` or `short`
+  index (movzx/movsx) puts the index first; with both operands already in registers the pointer is the base.
+- In the five game functions the integer is the base while the pointer is either reloaded (0x119C00:
+  `mov edx,[ebx+0xCC4]` each iteration) or a parameter (0x17E030: slot=ESI, state=EBX). So the game's index was
+  produced in a way none of the probes reproduce yet. A 300 s permuter run each on 0x119C00 and 0x17E030 (after batch 11's) did not find it.
+  The FeRowSwap case above (integer arithmetic in a member) is the only known fix.

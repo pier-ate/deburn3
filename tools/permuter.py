@@ -173,6 +173,8 @@ class B3Adapter(Adapter):
         orig = self.source()
         before = progress.run_one(self.src)[1]
         body = Func(text, self.anchor(text)).body
+        if "\r\n" in orig:  # keep a CRLF file CRLF (match.cpp bodies are LF; m23 found mixed endings)
+            body = body.replace("\r\n", "\n").replace("\n", "\r\n")
         m = annotation(orig, self.va)
         f = Func(orig, m.end())
         new = f.with_body(body)
