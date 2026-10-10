@@ -688,13 +688,15 @@ void CLobbyClient::ClearGameRanked()
     LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
-// FUNCTION: 0x001bbae0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bbae0 (NONMATCHING match_m29: local n = g_lobbyMsgCount, store n-1 (register dec like the game); left: the game computes lea edx,[ecx+base] before loading the text pointer; tried: msg local, n-- statement)
 bool CLobbyClient::PopMessage(char **text, int *size, int unused)
 {
-    if (!g_lobbyMsgCount)
+    int n = g_lobbyMsgCount;
+    if (!n)
         return false;
-    *text = g_lobbyMsgs[g_lobbyMsgCount];
-    g_lobbyMsgCount--;
+    *text = g_lobbyMsgs[n];
+    n--;
+    g_lobbyMsgCount = n;
     *size = 0x80;
     return true;
 }
@@ -738,7 +740,7 @@ int CLobbyClient::GetOwnPlayerId()
     return 0;
 }
 
-// FUNCTION: 0x001bbc40 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bbc40
 void CLobbyClient::FindUserByMail(const char *mail)
 {
     if (m_lobby) {
@@ -754,7 +756,7 @@ void CLobbyClient::FindUserByMail(const char *mail)
     }
 }
 
-// FUNCTION: 0x001bbca0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x001bbca0
 void CLobbyClient::FindUserByName(const char *name)
 {
     if (m_lobby) {
@@ -1360,7 +1362,7 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
     GetRequestStatus();
 }
 
-// FUNCTION: 0x001bc250 (NONMATCHING register choice only: the original loads g_lobbyRecord into EDX and m_lobby into EAX, ours the reverse; tried: record/lobby locals, reload before or after the flag stores, const char alias)
+// FUNCTION: 0x001bc250
 // Slot 39: asks the server for news record `id`; `hook` is called from LobbyNewCallback.
 void CLobbyClient::RequestNews(int id, NewsHookT hook, int arg)
 {
@@ -1761,7 +1763,7 @@ void CLobbyClient::QueryPlayers(int a, int id, int b, int max, PlayerCallback cb
     GetRequestStatus();
 }
 
-// FUNCTION: 0x001bb9f0 (NONMATCHING one scheduling difference: the original pushes the text pointer before storing the record's NUL; tried: statement order, record local, param copy, do-while, count-down loop)
+// FUNCTION: 0x001bb9f0
 // Slot 28: sends `count` bytes as the chat text "count,b0,b1,...,".
 void CLobbyClient::SendBytesChat(const char *bytes, int count)
 {
@@ -1780,7 +1782,7 @@ void CLobbyClient::SendBytesChat(const char *bytes, int count)
     LobbyApiSend(m_lobby, 'mesg', g_lobbyRecord, 0, 0);
 }
 
-// FUNCTION: 0x001bc150 (NONMATCHING scheduling in the found branch: the original loads m_lobby into ECX and pushes the send arguments before the m_164/flag stores; tried: record/lobby locals, store orders)
+// FUNCTION: 0x001bc150
 // Slot 38: moves to room `id` of the room list ('move'); fails with 'urom' for an unknown id.
 int CLobbyClient::SelectRoom(int id)
 {
@@ -1812,7 +1814,7 @@ int CLobbyClient::SelectRoom(int id)
     return 1;
 }
 
-// FUNCTION: 0x001bc3a0 (NONMATCHING instruction scheduling of the 'gset' call arguments: the original loads the leave callback before g_lobbyRecord and the lobby after the 3dc store; tried: memset zero-init, record local placement, listener struct copy, statement orders)
+// FUNCTION: 0x001bc3a0
 // Slot 42: publishes the game's USERPARAMS and the two screen callbacks ('gset').
 void CLobbyClient::SetGameParams(const SLobbyGameParams *params)
 {
@@ -1891,7 +1893,7 @@ void CLobbyClient::Func_1BC900(const void *record, int mode)
     GetRequestStatus();
 }
 
-// FUNCTION: 0x001bad70 (NONMATCHING only the schedule of the g_lobbyRecord load around the callback stores differs; tried: lobby/record locals at five positions)
+// FUNCTION: 0x001bad70
 // Joins (request->slot >= 0) or creates (slot < 0) a game: the 'gset'/'gjoi' request.
 int CLobbyClient::Join(const SLobbyRequest *request)
 {
@@ -1938,7 +1940,7 @@ int CLobbyClient::Join(const SLobbyRequest *request)
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001ba310 (NONMATCHING the original loads m_lobby into ECX before the send's pushes, ours after g_lobbyRecord; tried: lobby/rec locals in both orders, self alias, comma-expression arg)
+// FUNCTION: 0x001ba310
 // Creates an account: the 'acct' request carrying the sign-up form.
 void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
 {
@@ -1972,7 +1974,7 @@ void CLobbyClient::RegisterAccount(const SLobbyAccount *account)
     GetRequestStatus();
 }
 
-// FUNCTION: 0x001baaf0 (NONMATCHING only register homes in the tail differ: original loads leaveCb into EDX, g_lobbyRecord into ECX and the last callback into EAX where ours uses EAX/EDX/ECX (same family as 0x1bc480); everything else matches; tried: rec/lobby locals before or after the leave-callback store, leaveCb in a local)
+// FUNCTION: 0x001baaf0
 // Slot 11: hosts a game and asks for the identity reply ('gcre' with NAME/PASS/PARAMS/MINSIZE/
 // MAXSIZE/SYSFLAGS/ROOM; LobbyIdentCallback answers).
 int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
@@ -2014,7 +2016,7 @@ int CLobbyClient::CreateIdentGame(const SLobbyCreateParams *params)
     return GetRequestStatus();
 }
 
-// FUNCTION: 0x001bc480 (NONMATCHING only the schedule of the g_lobbyRecord/m_lobby loads around the last callback stores differs; tried: lobby/record locals at four positions)
+// FUNCTION: 0x001bc480
 // Slot 43: hosts a new game ('gset' with ROOM/MAXSIZE/MINSIZE/PARAMS).
 int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
 {

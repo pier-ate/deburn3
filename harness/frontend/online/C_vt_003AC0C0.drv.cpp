@@ -162,7 +162,6 @@ bool C_vt_003AB498::ScrollDown() { ONL_ALIGNED_FRAME(); g_onlSink[22] = (int)thi
 // 0xD06D0 C_vt_003AB4D8::NumRows (the shared body): this=EAX.
 int C_vt_003AB4D8::NumRows() { return (int)ceil(m_panel->size.y * (1.0f / 27.0f)); }
 char *g_lobbyRecord;
-void *volatile g_onlTosEscape4[] = { &g_lobbyRecord };
 // The lobby library (cdecl, outside LTCG).
 static void *volatile g_tosEsc[4];
 int LobbySessionGetId(void *session) { g_tosEsc[0] = session; g_onlClob(); return g_onlSink[24]; }

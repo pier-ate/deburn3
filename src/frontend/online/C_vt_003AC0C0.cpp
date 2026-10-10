@@ -121,7 +121,7 @@ void StartTosDownload()
     g_fe_57C1C4 = 0;
 }
 
-// FUNCTION: 0x000a6030 ?HandleLobbyStatus@COnlineScreen3AC0C0@@ (NONMATCHING only the order of `mov eax,g_lobbyRequestData` / `mov ecx,account` before CBuddyClient::Connect is swapped (2 lines); tried: baseline, account local, persona local, reversed case order; esc45: Connect stand-in reading persona first gives account=EDX, same order; same symptom as 0xA59A0)
+// FUNCTION: 0x000a6030 ?HandleLobbyStatus@COnlineScreen3AC0C0@@
 // The lobby connection finished: connect the buddy client, start the download, or give up.
 void COnlineScreen3AC0C0::HandleLobbyStatus()
 {

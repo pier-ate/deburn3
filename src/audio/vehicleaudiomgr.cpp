@@ -56,7 +56,7 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
     }
 }
 
-// FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@ (NONMATCHING: never matched; the known container-constructor convention gap, ltcg-conventions.md "Open questions": this in EDX here vs ESI in the game, m29 confirmed nothing else differs)
 // NONMATCHING: LTCG passes this in EDX and the dynamic initialiser tail-jumps; the original uses
 // ESI, saved by the initialiser 0x2BB180. The body is otherwise identical. (The annotation can't
 // carry "(NONMATCHING ...)" after an explicit symbol: harness.py's FUNC_RE then skips the function.)

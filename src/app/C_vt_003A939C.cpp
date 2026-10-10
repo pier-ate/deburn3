@@ -42,7 +42,7 @@ void CSplitRaceTask::Reset()
     m_1cc = 0;
 }
 
-// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING m29: same unsolved block layout as CRaceTask::Start 0x1A000 (worldtime.cpp): the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` (al already 0) and the delay `xor al,al; pop ebp; ret` second; ours merges them into one xor/ret block, which shifts the owner constant 2 from ESI to EAX; a const-int alias for the 2 changes nothing)
 bool CSplitRaceTask::Start()
 {
     g_fe_5A3759 = false;
@@ -89,7 +89,7 @@ void CSplitRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x00020b30 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x00020b30 (NONMATCHING m29: only the two UpdateBoostEffects set-ups differ (everything else incl. the rest of the body is the same): the game passes the second call's view in EBX = EDI (g_viewCamera2 kept in EDI since its Update, `mov ebx, edi`) and sets EAX before EBX in the first; ours re-materialises both as immediates (+3 bytes, hence the shifted jumps). Allocation/stand-in convention of the camera Update calls, not tried further)
 void CSplitRaceTask::Render()
 {
     g_viewCamera.Update();
