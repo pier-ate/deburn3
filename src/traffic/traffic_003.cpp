@@ -123,16 +123,15 @@ bool CTrafficDriver::Setup(int type, int a2)
     return true;
 }
 
-// FUNCTION: 0x001a7600 ?InitalisePosition@CTrafficDriver@@QAEXXZ (NONMATCHING only the first six instructions: the game loads 1.0 into XMM1 before the three zero stores and stores b8/c0 from it, ours loads it into XMM0 after them; the rest of the body is identical; tried: chained `c0 = b8 = 1`, named zero/one locals)
+// FUNCTION: 0x001a7600 ?InitalisePosition@CTrafficDriver@@QAEXXZ
 // Places the driver on its lane car's frame and attaches both axles (the PS2 build's
 // CB3TrafficVehicle::InitalisePosition).
 void CTrafficDriver::InitalisePosition()
 {
     CTrafficAxle *ax = (CTrafficAxle *)this;
-    m_b4 = 0.0f;
-    m_bc = 0.0f;
-    m_130 = 0.0f;
+    m_bc = m_b4 = 0.0f;                 // (chained, and 1.0 stored between the zeros: the game's store order)
     m_b8 = 1.0f;
+    m_130 = 0.0f;
     m_c0 = 1.0f;
     CTrafficFrame *fr = &g_trafficFrames[m_route->m_49];
     m_matrix = fr->m;

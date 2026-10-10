@@ -104,7 +104,7 @@ void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
 #define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00125790 (NONMATCHING 4 instructions: the -1 scale's temp pointer is ECX and its `lea` follows the destination `lea` (game: EAX for the temp, destination lea after the shufps); tried: direct store, pointer to destination, named __m128 copy of t[0])
+// FUNCTION: 0x00125790
 void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
 {
     CVec4 *v = (CVec4 *)ch;
@@ -120,21 +120,33 @@ void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *
         ENV_NORM(n2, v[4], v[3], v[2]);
         p2.v = v[4].v;
     }
-    box->pl[1].a.v = p2.v; box->pl[1].b.v = v[3].v; box->pl[1].c.v = v[2].v; box->pl[1].n.v = n2.v;
-    box->pl[2].a.v = v[4].v; box->pl[2].b.v = v[2].v; box->pl[2].c.v = v[0].v;
+    box->pl[1].a.v = p2.v;
+    box->pl[1].b.v = v[3].v;
+    box->pl[1].c.v = v[2].v;
+    box->pl[1].n.v = n2.v;
+    box->pl[2].a.v = v[4].v;
+    box->pl[2].b.v = v[2].v;
+    box->pl[2].c.v = v[0].v;
     float neg = -1.0f;
-    CVec4 *np = &box->pl[2].n;
-    CVec4 nv;
-    nv.v = _mm_mul_ps(t[0].v, _mm_load1_ps(&neg));
-    np->v = nv.v;
-    np->Normalise();
-    box->pl[3].a.v = v[5].v; box->pl[3].b.v = v[3].v; box->pl[3].c.v = v[1].v;
+    {
+        CVec4 nv;
+        nv.v = _mm_mul_ps(t[0].v, _mm_load1_ps(&neg));
+        box->pl[2].n.v = nv.v;          // (the scoped temp, not a named destination pointer, gives the game's lea order)
+    }
+    box->pl[2].n.Normalise();
+    box->pl[3].a.v = v[5].v;
+    box->pl[3].b.v = v[3].v;
+    box->pl[3].c.v = v[1].v;
     box->pl[3].n.v = t[0].v;
     box->pl[3].n.Normalise();
-    box->pl[4].a.v = v[5].v; box->pl[4].b.v = v[1].v; box->pl[4].c.v = v[0].v;
+    box->pl[4].a.v = v[5].v;
+    box->pl[4].b.v = v[1].v;
+    box->pl[4].c.v = v[0].v;
     box->pl[4].n.v = t[2].v;
     box->pl[4].n.Normalise();
-    box->pl[5].a.v = v[5].v; box->pl[5].b.v = v[0].v; box->pl[5].c.v = v[4].v;
+    box->pl[5].a.v = v[5].v;
+    box->pl[5].b.v = v[0].v;
+    box->pl[5].c.v = v[4].v;
     box->pl[5].n.v = t[2].v;
     box->pl[5].n.Normalise();
     box->m_1351 = true;
