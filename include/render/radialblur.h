@@ -116,5 +116,6 @@ extern int g_blurSlotValue[], g_blurSlotQueued[], g_blurSlotCount[], g_blurSlotL
 struct SModelBlurLights;
 void SetupModelBlur(SModelBlurLights *s);                   // 0x31690 (s in EDI; p205)
 void SetBlurConstants(const CMatrix *view);                 // 0x31920 (view in EAX; p205)
+void __stdcall PrepareTrafficView(char *view, char *flags); // 0x314F0 (view in EDI, flags pushed; p425_net)
 
 #endif

@@ -4,6 +4,10 @@
 #include "core/conv.h"
 #include "cg1/netpeers.h"
 #include "cg1/buddyclient.h"
+#include "cg1/netclock.h"
+#include "net/sessionhost.h"
+#include "net/recentplayers.h"
+#include <new>
 
 extern int g_netTick;                                   // 0x005729F8
 extern bool g_pal50Hz;                                  // 0x0045B9C0 (input/options.h)
@@ -674,3 +678,240 @@ void CNetSession::Func_FC710()
     NetSession_FC710_InGame(this);
 }
 #endif  // B3_MVP
+
+// ---- p425_net ----------------------------------------------------------------------------------
+
+// Virtual slots reached through the vtable (the lobby's slot 19 and the screen listener's slot 32).
+// (views of the vtable layout only: never constructed, so no vtable is emitted).
+typedef bool (*LobbyPlayerCb)(const char *, int, bool, int, int, unsigned, const char *, bool, CNetSession *);
+struct SLobbySlot19View
+{
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
+    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18();
+    virtual void Start(int a, int b, int c, int maxPlayers, LobbyPlayerCb cb, CNetSession *session);
+};
+struct SListenerSlot32View
+{
+    virtual void s00(); virtual void s01(); virtual void s02(); virtual void s03(); virtual void s04();
+    virtual void s05(); virtual void s06(); virtual void s07(); virtual void s08(); virtual void s09();
+    virtual void s10(); virtual void s11(); virtual void s12(); virtual void s13(); virtual void s14();
+    virtual void s15(); virtual void s16(); virtual void s17(); virtual void s18(); virtual void s19();
+    virtual void s20(); virtual void s21(); virtual void s22(); virtual void s23(); virtual void s24();
+    virtual void s25(); virtual void s26(); virtual void s27(); virtual void s28(); virtual void s29();
+    virtual void s30(); virtual void s31();
+    virtual void HostChanged(int oldHost, int newHost);
+};
+
+// The original vtable addresses (0x3AC7CC link, 0x3AC6F8 lobby, 0x3AC6E8 player record).
+extern "C" const void *const vtbl_3AC7CC[];
+extern "C" const void *const vtbl_3AC6F8[];
+extern "C" const void *const vtbl_3AC6E8[];
+
+// One of the 24 message entries of a player record (0xC0 bytes); its constructor 0x1A9C40 only returns this.
+struct SNetMsgEntry
+{
+    char b[0xC0];
+    SNetMsgEntry();
+};
+__declspec(noinline) SNetMsgEntry::SNetMsgEntry() { *(volatile char *)b = *(volatile char *)b; }
+
+// FUNCTION: 0x000fc3d0 (NONMATCHING this arrives on the stack (ret 4) not in EBX, and LTCG expands the vector-constructor loop into a call of the element ctor per entry where the game keeps one `call 0x11000` (??_H) per record; the 8-record loop is also rotated; tried: placement new[] of a plain ctor class, noinline ctor with a volatile self-copy, driver helper call)
+// The session constructor body, from the static initialiser 0x2B7CD0 (this=EBX): the vtables of the Xbox
+// Live link (+0x92A8) and the lobby client (+0x937C), then each of the 8 player records (+0x9A60, 0x4DB0
+// bytes): its vtable and the constructor loop over its 24 message entries (+0x3B70).
+CNetSession *CNetSession::Func_FC3D0()
+{
+    char *self = (char *)this;
+    *(const void *const **)(self + 0x92A8) = vtbl_3AC7CC;
+    *(const void *const **)(self + 0x937C) = vtbl_3AC6F8;
+    char *rec = self + 0x9A60;
+    for (int n = 8; n != 0; n--) {
+        *(const void *const **)rec = vtbl_3AC6E8;
+        new (rec + 0x3B70) SNetMsgEntry[24];
+        rec += 0x4DB0;
+    }
+    return this;
+}
+
+// FUNCTION: 0x000fcb30 (NONMATCHING the game walks one pointer (player+0xC) and computes `lea eax,[esi-0xc]` once for both calls (the callee keeps EAX); ours strength-reduces player and player+0xC as two induction variables and keeps `this` on the stack; tried: rec = this+0x9A6C, local player pointer, int-cast player, a stand-in that leaves EAX alone)
+// Clears every player record's slot count and, for those with a pending connection (+0x1654), drops
+// message slots 3 and 2; then resets the player tables.
+void CNetSession::Func_FCB30()
+{
+    char *rec = (char *)this + 0x9A6C;                  // the walked pointer is player + 0xC
+    for (int n = 8; n != 0; n--) {
+        int pending = *(int *)(rec + 0x1648);
+        *(int *)(rec + 0x4A0) = 0;                      // player->m_numMsgSlots
+        *(int *)rec = 0;
+        if (pending) {
+            NetPlayerRemoveSlot((CNetPlayer *)((int)rec - 0xC), 3);
+            NetPlayerRemoveSlot((CNetPlayer *)((int)rec - 0xC), 2);
+        }
+        rec += 0x4DB0;
+    }
+    Func_1B79C0();
+}
+
+// FUNCTION: 0x000fcb90
+// Per-state upkeep before leaving the race: the clock-sync pair table is dropped (owner) or the pair
+// at +0x30D10 is released, then registered again (owner) or the sync restarted; flags the pair table set up.
+bool CNetSession::Func_FCB90()
+{
+    char *self = (char *)this;
+    bool ready = true;
+    if (IsGameOwner())
+        ((CNetMsgPairTable *)(self + 0x30D90))->UnregisterAll();
+    else
+        ((SNetMsgPair *)(self + 0x30D10))->Func_1B88F0();
+    if (IsGameOwner()) {
+        ((CNetMsgPairTable *)(self + 0x30D90))->RegisterAll();
+        m_30DC8 = ready;
+        return ready;
+    }
+    ((CNetClockSync *)(self + 0x30D10))->Func_1B8820();
+    m_30DC8 = ready;
+    return ready;
+}
+
+// FUNCTION: 0x000fdac0
+// Clears the players' flags (+0x5D4, +0x4F0), resets the 8 peer slots at +0x4E0 (0x90 bytes each) and the
+// parsed-address state, and frees the block at +0x30E1C.
+void CNetSession::Func_FDAC0()
+{
+    char *self = (char *)this;
+    for (int i = 0; i < m_numPlayers; i++) {
+        CNetPlayer *p = m_players[i];
+        if (p) {
+            p->m_5D4 = 0;
+            p->m_4F0 = 0;
+        }
+    }
+    SPeerSlot *slot = (SPeerSlot *)(self + 0x4E0);
+    for (int n = 8; n != 0; n--, slot++)
+        slot->Reset(-1);
+    void *block = *(void **)(self + 0x30E1C);
+    m_9A50 = 0;
+    m_9A58 = 0xFFFF;
+    if (block) {
+        Crt_214820(block);
+        *(void **)(self + 0x30E1C) = 0;
+    }
+}
+
+extern bool g_fe_5A3759;                                // 0x005A3759
+
+// FUNCTION: 0x000fcd60
+// Host change (this=ESI, id=EAX): stamps the clock, re-registers the pair table (or restarts the sync) around
+// the new host id, and tells the active screen's listener (slot 32) about the old and new host.
+void CNetSession::Func_FCD60(int id)
+{
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    m_30DC6 = clock;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    char *base = (char *)&g_netSession;
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+        ((CNetMsgPairTable *)(base + 0x30D90))->UnregisterAll();
+    else
+        ((SNetMsgPair *)(base + 0x30D10))->Func_1B88F0();
+    int oldHost = g_fe_5A3759 ? g_netSession.m_hostPlayerId : lobby->GetHostPlayerId();
+    m_hostPlayerId = id;
+    char *screen = g_activeScreen;                      // 0x4D5370, also named g_session (CSnapSession *)
+    if (screen) {                                       // (reloaded after the host-id store: escaped in the driver)
+        void *listener = *(void **)(screen + 0x1B8);
+        if (listener)
+            ((SListenerSlot32View *)listener)->HostChanged(oldHost, id);
+    }
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+        ((CNetMsgPairTable *)(base + 0x30D90))->RegisterAll();
+    else
+        ((CNetClockSync *)(base + 0x30D10))->Func_1B8820();
+}
+
+bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, unsigned flags,
+                         const char *text, bool refresh, CNetSession *session);
+
+// FUNCTION: 0x000fd6b0 (NONMATCHING only the lobby slot-19 call set-up: the game loads the vtable pointer ([esi+0x937c]) before the six pushes and puts the two session stores between the pushes, ours loads it after the stores via ECX and has the stores earlier; everything before it matches; tried: the view-class virtual call, lobby pointer local)
+// Drops every player (their pointers move to the previous-players list at +0x50) and asks the lobby
+// (slot 19) to start listening for the host's player list, with the callback below.
+void CNetSession::Func_FD6B0()
+{
+    char *self = (char *)this;
+    *(int *)(self + 0x30D9C) = 0;
+    ResetMessages();
+    *(int *)(self + 0x70) = 0;
+    for (int i = 0; i < m_numPlayers; i++) {
+        *(CNetPlayer **)(self + 0x50 + i * 4) = m_players[i];
+        (*(int *)(self + 0x70))++;
+        m_players[i] = 0;
+    }
+    CLobbyClient *lobby = &m_lobby;
+    m_numPlayers = 0;
+    self[5] = 0;
+    ((SLobbySlot19View *)lobby)->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
+}
+
+// Copies a C string (the original's inlined strcpy loop).
+static __forceinline void CopyText(char *dst, const char *src)
+{
+    char *s = (char *)src;
+    int off = dst - s;
+    char c;
+    do {
+        c = *s;
+        s[off] = c;
+        s++;
+    } while (c != 0);
+}
+
+// FUNCTION: 0x000fd490 (NONMATCHING register homes and address folding: the game keeps the session (arg 9) in EBP and the strcpy destinations as `lea edx,[ebp+K]; sub edx,src`, ours keeps it in EDI and adds K after the subtraction; the flags bits compile with the right operations; tried: index-form and pointer-difference copy loops, byte-3 read through &flags, !(flags & 1) vs == 0)
+// Lobby callback for a player entering the room (9 stack arguments, address-taken: the 0xFD6B0 listener).
+// `joined`: the local player (fills the session's own record at +0x9A18); otherwise a remote player (takes
+// a pending player for `id`, fills its record at +0x4B8 and remembers the name in the recent list).
+// Then, when `refresh`, re-derives the host id and marks the session as in a game if we own it.
+bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, unsigned flags,
+                         const char *text, bool refresh, CNetSession *s)
+{
+    char *self = (char *)s;
+    if (joined) {
+        s->ParseLobbyAddress();
+        s->m_numPlayers++;
+        s->m_localPlayerId = id;
+        g_netSession.Func_1B7AB0(g_netSession.m_lobby.m_userId);
+        g_netSession.m_active = true;
+        *(int *)(self + 0x9A44) = id;
+        CopyText(self + 0x9A28, text);
+        *(int *)(self + 0x9A40) = *((unsigned char *)&flags + 3);
+        CopyText(self + 0x9A18, name);
+        self[0x9A48] = 0;
+        *(int *)(self + 0x9A3C) = v5;
+        *(int *)(self + 0x9A38) = v4;
+        self[0x9A49] = !(flags & 1);
+        self[0x9A4A] = (flags & 2) == 2;
+    } else {
+        s->Func_1B7D80(id, (int)text, 1000, 0);
+        char *rec = (char *)s->FindPlayer(id);
+        *(int *)(rec + 0x4E4) = id;
+        CopyText(rec + 0x4C8, text);
+        *(int *)(rec + 0x4E0) = *((unsigned char *)&flags + 3);
+        CopyText(rec + 0x4B8, name);
+        *(int *)(rec + 0x4D8) = v4;
+        *(int *)(rec + 0x4DC) = v5;
+        rec[0x4E8] = 0;
+        rec[0x4E9] = !(flags & 1);
+        rec[0x4EA] = (flags & 2) == 2;
+        ((CRecentPlayers *)(self + 0x9970))->Add(name);
+    }
+    (*(int *)(self + 0x30D9C))++;
+    if (refresh) {
+        s->Func_1B86A0();
+        CLobbyClient *lobby = &s->m_lobby;
+        s->m_hostPlayerId = s->m_isHost ? s->m_hostPlayerId : lobby->GetHostPlayerId();
+        if (s->IsGameOwner())
+            self[0x9A56] = 1;
+    }
+    return true;
+}

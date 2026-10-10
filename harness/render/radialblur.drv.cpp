@@ -94,8 +94,13 @@ static __declspec(noinline) void RelocateFile() { RelocateBlurFile(g_file); }
 char g_modelBlurBlob[0x400];
 void *volatile g_pinBlob = g_modelBlurBlob;
 static __declspec(noinline) void ModelBlur() { SetupModelBlur((SModelBlurLights *)g_modelBlurBlob); }   // 0x1A4F40 etc.: this in EDI
+// 0x314F0: view in EDI, flags pushed (called from CTrafficWorld::Render, 0x1A4D16).
+char g_trafficView[0x80], g_trafficFlags[0x1040];
+static __declspec(noinline) void TrafficPrepCall() { PrepareTrafficView(g_trafficView, g_trafficFlags); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
 {
+    TrafficPrepCall();
     SBlurSet *s = g_sets[which];
     s->Relocate();
     RelocateFile();

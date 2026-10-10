@@ -235,7 +235,7 @@ struct CNetSession
     void Func_FCE80(bool b);                    // 0x0FCE80 (this and flag on the stack, ret 8) (W4S: added; p270_net: int -> bool)
     void Func_FCD60(int id);                    // 0x0FCD60 (this=ESI, id=EAX; p270_net: added, not decompiled)
     int  GetHostId();                           // 0x029B20 (this=EAX): the host's player id (gamemodes_013) (W4S: added)
-    void Func_FCB90();                          // 0x0FCB90 (this=EAX; p43_hot): per-state session upkeep before leaving the race
+    bool Func_FCB90();                          // 0x0FCB90 (this=EAX; returns true, AL kept from the flag store; p425_net; p43_hot): per-state session upkeep before leaving the race
     void Func_FE410();                          // 0x0FE410 (this=EAX): clears the clock/lobby state (p4_net: added)
     int  FindPlayerSlot(int id);                // 0x1B8650 (this=ECX, id=EDI): slot of a player id (the local id finds a free slot), -1 if none (W4C: added)
     bool Func_FC5D0(int a);                     // 0x0FC5D0 (this=EAX, a on the stack, ret 4) (W4C: added)
@@ -244,6 +244,7 @@ struct CNetSession
     bool Func_1B7A40(int a, int b, float time, class CXNetLink *link);
     int  ErrorTextId(int code);                 // 0x0FE7D0 (code=EAX, this on the stack, ret 4): text id for a lobby error
     void Func_FD6B0();                          // 0x0FD6B0 (this=EAX; r1-frontend: added, placeholder name)
+    CNetSession *Func_FC3D0();                  // 0x0FC3D0 (this=EBX, returns this; p425_net): constructor body (vtables of the link, lobby and 8 player records)
     CNetPlayer *FindPlayer(int id);             // 0x1B7E70 (this=EDI, id=EBX): the player with `id` (null for the local id), r1-frontend: added, placeholder name
     void Func_10C5B0(unsigned char b);          // 0x10C5B0 (this=EDI, b=DL): sets +0x4DA0 = 5 and +0x4D9C = b on every player (p7_veh: added)
 };

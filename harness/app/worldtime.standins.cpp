@@ -207,4 +207,4 @@ void CNetSession::SortPlayerIds()
     g_sink += m_localPlayerId;
 }
 // 0xFCB90 CNetSession::Func_FCB90: this=EAX.
-void CNetSession::Func_FCB90() { g_wtEsc[6] = this; g_sink = m_numPlayers; g_op(); }
+bool CNetSession::Func_FCB90() { g_wtEsc[6] = this; g_sink = m_numPlayers; g_op(); return true; }

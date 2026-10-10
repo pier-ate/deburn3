@@ -96,7 +96,7 @@ void CNetMsgCarEvent::Post(unsigned char ev)        // this=EAX, ev=DL (a leaf: 
     reliable = 1;
     flags |= NETMSG_PENDING;
 }
-void CNetSession::Func_FCB90() { g_v02s = (int)this; g_fp(); g_v02s += m_numPlayers; }
+bool CNetSession::Func_FCB90() { g_v02s = (int)this; g_fp(); g_v02s += m_numPlayers; return true; }
 #ifndef HAVE_V02_CLOSESCREEN
 bool CFeObject::CloseScreen() { g_v02s = (int)this; g_fp(); return g_v02s != 0; }
 #endif

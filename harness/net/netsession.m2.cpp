@@ -88,14 +88,4 @@ void CNetSession::Func_FE410()
     s_fp();
 }
 
-// 0xFDAC0: this=EDI (kept), calls out.
-void CNetSession::Func_FDAC0()
-{
-    char *p = (char *)this;
-    s_fp();
-    for (int i = 0; i < 4; i++) {
-        s_fp();
-        s_sink[0] += p[i];
-    }
-    s_sink[1] = p[5];
-}
+// (0xFDAC0 is now the real body in src/net/netsession.cpp, p425_net.)

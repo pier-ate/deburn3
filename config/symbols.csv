@@ -5411,3 +5411,6 @@ address,name,kind,convention,confidence,source,notes
 0x000E21D0,PrevEntry,function,thiscall-stack-this,medium,p423_fe,C_vt_003AB4D0::PrevEntry ret 4 seeks back to the nearest unlocked event/vehicle
 0x0007B970,OpenClassMenu7B970,function,eax-arg,medium,p423_fe,builds the 8-item class menu screen (this=EAX) returns true
 0x0021BD40,LobbyTrackerRequest,function,cdecl,medium,p424_mix,non-LTCG lobby tracker request (tracker; 0; name); returns 0 when accepted
+0x000FC3D0,CNetSession::Func_FC3D0,function,custom(this=EBX),likely,p425_net,session constructor body: vtables of link/lobby/8 player records; returns this
+0x000FD490,LobbyPlayerCallback,function,cdecl-9-stack-args,likely,p425_net,lobby player-list callback registered by 0xFD6B0 (slot 19); no direct callers
+0x000314F0,PrepareTrafficView,function,custom(view=EDI;flags=stack ret 4),likely,p425_net,frustum test of a traffic car view sphere into view+0x5B and wheel/part state-3 flag at flags+0x1022

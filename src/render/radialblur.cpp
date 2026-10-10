@@ -1245,3 +1245,37 @@ void __stdcall RenderLoadingFrame(float progress)
         s_loadingProgress += 0.01f;
 }
 #endif
+
+// ---- p425_net: 0x314F0 sits in this TU's range (config/tu_split.csv) but belongs to the traffic renderer ----
+#include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes
+
+// FUNCTION: 0x000314f0
+// Traffic car draw prep (view = the car's draw view at car+0x1360 in EDI, flag block = car+0x13E0 pushed): the
+// frustum test of the view's bounding sphere (view+0x30, radius = model+0x14) goes to view+0x5B, and the flag
+// block's byte +0x1022 says whether any of the model's wheels (+0x4B2 list, count model+0xC) or parts (+0x4AC
+// list, count model+0xD) shows state 3. Callers: CTrafficWorld::Render 0x1A4D16, 0x1AB02A.
+void __stdcall PrepareTrafficView(char *view, char *flags)
+{
+    char *model = *(char **)(view + 0x40);
+    CVec4 sphere;
+    sphere.x = *(float *)(view + 0x30);
+    sphere.y = *(float *)(view + 0x34);
+    sphere.z = *(float *)(view + 0x38);
+    sphere.w = *(float *)(model + 0x14);
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)((char *)&g_graphicsManager + 0x680));
+    unsigned char any = 0;
+    for (int j = 0; j < *(signed char *)(model + 0xC); j++) {
+        if (flags[0x4B2 + j] == 3) {
+            any = 1;
+            break;
+        }
+    }
+    for (int j = 0; j < *(signed char *)(model + 0xD); j++) {
+        if (flags[0x4AC + j] == 3) {
+            any = 1;
+            break;
+        }
+    }
+    view[0x5B] = vis;
+    flags[0x1022] = any;
+}

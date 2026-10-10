@@ -55,20 +55,28 @@ extern "C" long (__stdcall *volatile g_keWaitImp)(void *, int, int, unsigned cha
 void *volatile g_netEsc[] = { (void *)&g_keWaitImp };
 void CXNetLink::Disconnect() { g_fp(); }
 
-// 0xFCD60: id=EAX, this=ESI.
-static void *volatile g_escD;
-void CNetSession::Func_FCD60(int id)
-{
-    g_escD = (void *)id;
-    g_fp();
-    m_hostPlayerId = id;
-    g_sink = (int)this;
-    g_fp();
-    g_sink += (int)this;
+// p425_net: the flags read by 0xFCD60 and the original vtable addresses written by 0xFC3D0.
+bool g_fe_5A3759;
+bool g_fe_5A375A;
+extern "C" {
+extern const void *const vtbl_3AC7CC[1] = { 0 };
+extern const void *const vtbl_3AC6F8[1] = { 0 };
+extern const void *const vtbl_3AC6E8[1] = { 0 };
 }
+
+void *volatile g_netEscP425[] = { &g_activeScreen };    // the game reloads 0x4D5370 after the host-id store
+
+// 0xFC3D0 is called from the static initialiser with this=EBX.
+static void RunCtor() { g_netSession.Func_FC3D0(); }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {
+    RunCtor();
+    g_netSession.Func_FCB30();
+    g_netSession.Func_FCB90();
+    g_netSession.Func_FD6B0();
+    g_netSession.Func_FDAC0();
+    g_netSession.Func_FCD60(n);
     bool r = false;
     for (int i = 0; i < n; i++)
         if (g_netSession.m_players[i])
