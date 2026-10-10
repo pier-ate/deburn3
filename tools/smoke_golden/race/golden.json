@@ -44,7 +44,10 @@
   "?Update@CAmbientLoop@@QAEXXZ",
   "_f_00024750",
   "_f_00026ca0",
-  "_f_0017d790"
+  "_f_0017d790",
+  "?BoostFlameEdge@@YAXPAUCHudSprite@@M_NM@Z",
+  "_f_00107940",
+  "_f_0015f0a0"
  ],
  "silenced": 17,
  "milestone_times": {

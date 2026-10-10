@@ -52,10 +52,6 @@ TITLEBAR_ROWS = 60                  # xemu window title + menu bar in a PrintWin
 GOLDEN_SIZE = (64, 48)
 BREAK_LOG = 8                       # xemurun logs the first N hits of each --break
 
-# round 82's two-race loop route (build/agent_mvploop82/keys_loop.txt): RT race 1, A every 22 s from +200 to +640
-# (finish screens, autosave, points, breakdown, select options), RT race 2 from +560.
-LOOP_KEYS = ("+3:rt*290," + ",".join(f"+{t}:a*0.3" for t in range(200, 641, 22)) + ",+560:rt*230")
-
 # ---------------------------------------------------------------------------------------------------------------
 # Profiles. A milestone is either a macro log line (kind "log": regex on the xemurun log body) or the Nth hit of a
 # game function (kind "break": `sym` = prefix of the decorated name in our link's map, `va` = original address).
@@ -81,14 +77,16 @@ def B(name, sym, va, hit, expect, desc):
 M_TITLE = L("title", r"macro step 3/\d+", 19, "title screen built (Func_EE710, macro step 3)")
 M_PROFILE = L("profile_loaded", r"macro step 7/\d+", 32, "profile loaded: DRIVER DETAILS / Load successful (macro step 7)")
 M_MENU = L("main_menu", r"macro step 8/\d+", 37, "main menu up, cursor on SINGLE EVENT (macro step 8)")
-M_RACE1 = L("race1_start", r"macro step (?:12/12|13/13)", 45, "race 1 start (0x1674B0 / race screen, last macro step)")
+M_RACE1 = L("race1_start", r"macro step (?:12/12|13/\d+)", 45, "race 1 start (0x1674B0 / race screen, last macro step)")
 M_START1 = B("race1_load", "?EntityMgr_StartRace@@", 0x1AACB0, 2, 38, "EntityMgr_StartRace #2: race 1 loaded")
 M_FIN1 = B("race1_finish", "?Func_61FC0@@", 0x61FC0, 1, 206, "Func_61FC0 #1: race 1 finished, results request built")
-M_SAVE = B("autosave", "?Activate@C_vt_003ABE4C@@", 0x6FCF0, 1, 265, "AUTOSAVE screen activated")
-M_PTS = B("burnout_points", "?Func_76430@@", 0x76430, 1, 287, "Func_76430 mode 0: BURNOUT POINTS")
-M_BRK = B("takedown_breakdown", "?Func_76430@@", 0x76430, 2, 308, "Func_76430 mode 1: TAKEDOWN BREAKDOWN")
-M_START2 = B("race2_load", "?EntityMgr_StartRace@@", 0x1AACB0, 4, 396, "EntityMgr_StartRace #4: race 2 loaded")
-M_FIN2 = B("race2_finish", "?Func_61FC0@@", 0x61FC0, 2, 766, "Func_61FC0 #2: race 2 finished")
+M_SAVE = B("autosave", "?Activate@C_vt_003ABE4C@@", 0x6FCF0, 1, 212, "AUTOSAVE screen activated")
+M_PTS = B("burnout_points", "?Func_76430@@", 0x76430, 1, 216, "Func_76430 mode 0: BURNOUT POINTS")
+M_BRK = B("takedown_breakdown", "?Func_76430@@", 0x76430, 2, 226, "Func_76430 mode 1: TAKEDOWN BREAKDOWN")
+M_START2 = B("race2_load", "?EntityMgr_StartRace@@", 0x1AACB0, 4, 243, "EntityMgr_StartRace #4: race 2 loaded")
+M_FIN2 = B("race2_finish", "?Func_61FC0@@", 0x61FC0, 2, 405, "Func_61FC0 #2: race 2 finished")
+# loop.keys (user recording, 1-lap pokes) on the original, 2026-10-10: autosave 207, points 211, breakdown 221,
+# race 2 load 238, race 2 finish 400 (the expects below are those, +5 s for our build).
 
 PROFILES = {
     "boot": dict(
@@ -106,13 +104,14 @@ PROFILES = {
                      ("race_finish", "race1_finish", 30.0, 0.25)],
     ),
     "loop": dict(
-        desc="two-race loop: race 1 -> results -> autosave -> points -> breakdown -> select -> race 2 -> finish",
-        timeout=900, then_keys=LOOP_KEYS, pokes=["race+3", "race+565"], shots="race+0:5",
+        desc="two-race loop (user macro loop.keys, 1 lap each): race 1 -> results -> autosave -> points -> breakdown -> select -> race 2 -> finish",
+        timeout=700, keys_file="loop.keys", then_keys="", pokes=["step13+3", "step23+3"], shots="race+0:5",
         milestones=[M_TITLE, M_MENU, M_RACE1, M_START1, M_FIN1, M_SAVE, M_PTS, M_BRK, M_START2, M_FIN2],
-        checkpoints=[("race_hud", "race1_start", 30.0, 0.35), ("race_finish", "race1_finish", 30.0, 0.25),
+        checkpoints=[("race_hud", "race1_start", 30.0, 0.35), ("race_boost", "race1_start", 94.0, 0.35),
+                     ("race_finish", "race1_finish", 30.0, 0.25),
                      ("results", "race1_finish", 45.0, 0.30), ("autosave", "autosave", 6.0, 0.30),
                      ("points", "burnout_points", 5.0, 0.30), ("breakdown", "takedown_breakdown", 3.5, 0.30),
-                     ("race2_hud", "race2_load", 170.0, 0.35), ("race2_finish", "race2_finish", 26.0, 0.25)],
+                     ("race2_hud", "race2_load", 60.0, 0.35), ("race2_finish", "race2_finish", 26.0, 0.25)],
     ),
 }
 

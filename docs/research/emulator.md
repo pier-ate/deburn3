@@ -373,11 +373,22 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
   first. xemurun patches the XBE into `--xiso` itself, so no separate image step.
 - **Profiles** (route = `tools/macros/race_start.keys` on the pinned HDD, `--skip-traps --silence-traps 20 --no-key-shots`):
   - `boot` (~35 s): title, profile loaded (macro step 7), main menu (step 8). Stops after the main-menu shot.
-  - `race` (~240 s): + race 1 start (step 12), `EntityMgr_StartRace` #2, the 1-lap poke (`race+3`), RT held,
-    `Func_61FC0` #1 (the finish builds the results request). Shots at race start, race+30 and finish+30.
-  - `loop` (~800 s, round 82's keys): + `C_vt_003ABE4C::Activate` (AUTOSAVE), `Func_76430` #1 (BURNOUT POINTS) and #2
-    (TAKEDOWN BREAKDOWN), `EntityMgr_StartRace` #4 (race 2 loaded), `Func_61FC0` #2 (race 2 finished). Shots of
-    CONGRATULATIONS, RACE RESULTS, autosave, points, breakdown, race 2 start and finish.
+  - `race` (~240 s): keys = the user's recording `tools/macros/race.keys` (`keys_file`), not race_start.keys. Race 1
+    start (macro step 13/13, the main-menu cursor step counts), `EntityMgr_StartRace` #2, the 1-lap poke `step13+3`
+    (`--poke stepN+T`: T s after macro step N starts; N is xemurun's number, = the file's `# step` label + 1 after
+    the cursor line), RT held + 2 boosts, `Func_61FC0` #1 (the finish builds the results request). Shots at race
+    start, race+30, race+94 (inside the first boost) and finish+30.
+  - `loop` (~430 s, was ~800 s; user recording `tools/macros/loop.keys`, replaces round 82's guessed A presses): race 1
+    and race 2 both run one lap with the same inputs (RT from the intro step, boosts at +22 s and +91 s; pokes
+    `step13+3` and `step23+3`; race 2's RT hold is 200 s, as 145 s let the car stop before the finish; each race step
+    ends with a no-op `back` tap so xemurun does not resend the boost A presses onto the results screens). On the
+    original (2026-10-10): race 1 finish 198 s, autosave 207, points 211, breakdown 221, race 2 load 238, finish 400
+    (PASS). On mvp_82c the race profile and loop fault intermittently (3 of 4 boosted runs) with `#PF` in
+    `CHudSprite::SetText` called from `CSpeedWidget::Update` (cr2=1) during a race, so a PASS needs a lucky run
+    until that is fixed; and the post-race screens (results, ABE3C, autosave box, BURNOUT POINTS, TAKEDOWN BREAKDOWN, select
+    flow) are advanced by the recorded START presses. Milestones: `C_vt_003ABE4C::Activate` (AUTOSAVE),
+    `Func_76430` #1 and #2, `EntityMgr_StartRace` #4 (race 2 loaded), `Func_61FC0` #2 (race 2 finished). Shots of
+    race 1 HUD/boost/finish, RACE RESULTS, autosave, points, breakdown, race 2 HUD and finish.
 - **Milestones** come from the log, never from a model: the macro's own lines (`macro step N/12`) and `--break` hits
   (`BREAK <fn> #N`, logged with `--break-log 8`, so the run continues). The tool resolves the profile's symbol prefixes
   against the link's map (`?Func_61FC0@@` etc.; ambiguity is an infrastructure error) and passes original VAs with
