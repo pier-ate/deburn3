@@ -7,6 +7,7 @@
 #include "cg1/netclock.h"
 #include "net/sessionhost.h"
 #include "net/recentplayers.h"
+#include "net/netvoice.h"
 #include <new>
 
 extern int g_netTick;                                   // 0x005729F8
@@ -922,4 +923,103 @@ bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, 
             self[0x9A56] = 1;
     }
     return true;
+}
+
+// CRT/RW library code (non-LTCG) used by the lobby peer sync below.
+void *__cdecl Crt_2147A0(void *entry, int a, int b, int c);     // 0x002147A0
+int __cdecl Crt_214910(void *blk, int *outA, int *outB);        // 0x00214910
+void __cdecl Crt_214840(void *blk, int ms, void *entry);        // 0x00214840
+void __cdecl Crt_NullSub20CD0(void *blk);                       // 0x00020CD0 (ICF'd empty function)
+extern float g_audioTime;                                       // 0x004AE200
+extern bool g_fe_57BD1C;                                        // 0x0057BD1C lobby client +0x20: in a game
+
+// The player record's address part (the SetAddress body is src/net/net_009.cpp's).
+struct CNetPlayerAddr
+{
+    char     pad[0x14];
+    char     addrText[16];      // +0x14 "a.b.c.d"
+    unsigned addr;              // +0x24 host order
+
+    void SetAddress(unsigned int ip);
+};
+
+// FUNCTION: 0x000fd830 (NONMATCHING)
+// Differs in register homes: the game spills the 214910 result (r) to [esp+0x10] (shared slot with the
+// later loop index), keeps the FindListEntry id in EBX and the player in ESI, and hoists the constant 1
+// into EBX (cmp eax,ebx / or al,bl / mov [..],bl) after FindPlayer; ours keeps r in ESI, the player in
+// EBX and uses immediate 1s. Structure, calls and branches agree.
+// tried: separate FindListEntry statement, r shared with the loop index, state local for the == 1 test,
+// stand-in id use counts.
+// Lobby peer sync, once a frame (ret 4; session on the stack): while no voice peer is being resolved it
+// looks for a player still at state 0 (+0x4F0), asks the lobby's list entry for it through the
+// +0x30E1C block and waits (state 1); when the block reports an address the player gets it (state 2) and
+// the voice peer is connected, otherwise (or after 15 s) the player is failed (state 4).
+void __stdcall NetPollLobbyPeer(CNetSession *sess)
+{
+    char *base = (char *)sess;
+    float now = g_audioTime;
+    int r;
+    if (sess->m_9A50 == 0)
+        return;
+    if (*(void **)(base + 0x30E1C) == 0) {
+        if (!g_fe_57BD1C)
+            return;
+        CLobbyClient *l = &sess->m_lobby;
+        int hostId = l->GetHostPlayerId();
+        if (hostId == -1)
+            return;
+        void *entry = l->FindListEntry(hostId);
+        *(void **)(base + 0x30E1C) = Crt_2147A0(entry, 0, 0, 0);
+        *(int *)(base + 0x30E20) = -1;
+    }
+    if (*(int *)(base + 0x30E20) != -1) {
+        void *blk = *(void **)(base + 0x30E1C);
+        Crt_NullSub20CD0(blk);
+        int outA, outB;
+        r = Crt_214910(*(void **)(base + 0x30E1C), &outA, &outB);
+        if (r == 0)
+            return;
+        CNetPlayer *p = g_netSession.FindPlayer(*(int *)(base + 0x30E20));
+        int state = p ? p->m_4F0 : 0;
+        if (state == 1) {
+            if (r > 0) {
+                char *pb = (char *)p;
+                p->m_4F0 = 2;
+                ((CNetPlayerAddr *)p)->SetAddress(outA);
+                *(int *)(pb + 0x28) = outB;
+                if (pb[0x5C0] & 2)
+                    pb[0x5C0] &= ~2;
+                pb[0x5C2] = 1;
+                pb[0x5C3] = 6;
+                *(short *)(pb + 0x5CC) = (short)g_netClock;
+                pb[0x5C0] |= 1;
+                *(float *)(pb + 0x5D0) = now;
+                ((CNetComms *)(base + 0xFAC))->ConnectVoicePeer(p->id, pb + 0x14);
+            } else {
+                p->m_4F0 = 4;
+            }
+        }
+        *(int *)(base + 0x30E20) = -1;
+        *(float *)(base + 0x30E24) = now;
+    }
+    for (r = 0; r < g_netSession.m_numPlayers; r++) {
+        CNetPlayer *p = g_netSession.m_players[r];
+        if (p && *(int *)(base + 0x30E20) == -1 && p->m_4F0 == 0) {
+            void *entry = g_netSession.m_lobby.FindListEntry(p->id);
+            if (entry) {
+                Crt_214840(*(void **)(base + 0x30E1C), 1000, entry);
+                p->m_4F0 = 1;
+                *(int *)(base + 0x30E20) = p->id;
+                *(float *)(base + 0x30E24) = 15.0f;
+                return;
+            }
+        }
+    }
+    if (now - *(float *)(base + 0x30E24) >= 15.0f) {
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *p = g_netSession.m_players[i];
+            if (p && p->m_4F0 == 2)
+                p->m_4F0 = 4;
+        }
+    }
 }

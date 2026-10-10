@@ -38,10 +38,47 @@ void NetPlayersFlag4D9B(CNetSession *s)
 // The listener an environment channel follows (its position and a mode at +0x40).
 struct CEnvTarget
 {
-    char  pad00[0x30];
+    CVec4 row0;                         // +0x00
+    CVec4 row1;                         // +0x10
+    CVec4 row2;                         // +0x20
     CVec4 pos;                          // +0x30
     int   m_40;                         // +0x40 (2: ...)
 };
+
+// FUNCTION: 0x0017ce70
+// Lays out the channel's 6 corner points (this+0x00..+0x50) around the target's frame: the front/back
+// pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the
+// target's mode (+0x40). Modes outside 0..3 leave them unset (the game reads uninitialised floats).
+// this=EAX, rec=ECX; always returns true.
+bool CEnvChannel::Setup(const char *rec)
+{
+    float h, up5, up4, w;
+    const CEnvTarget *t = (const CEnvTarget *)rec;
+    m_60 = (int)rec;
+    int mode = t->m_40;
+    if (mode == 0) {
+        h = 4.0f; up5 = 1.2f; up4 = 1.2f; w = 3.0f;
+    } else if (mode == 1) {
+        h = 6.0f; up5 = 3.0f; up4 = 3.0f; w = 4.0f;
+    } else if (mode == 2) {
+        h = 7.0f; up5 = 1.0f; up4 = 3.2f; w = 2.55f;
+    } else if (mode == 3) {
+        h = 7.0f; up5 = 3.2f; up4 = 1.0f; w = 2.55f;
+    }
+    CVec4 *c = (CVec4 *)this;
+    c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
+    t = (const CEnvTarget *)m_60;
+    c[1] = Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
+    t = (const CEnvTarget *)m_60;
+    c[2] = Vec4Sub(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
+    t = (const CEnvTarget *)m_60;
+    c[3] = Vec4Add(Vec4Sub(t->pos, t->row2 * h), t->row0 * w);
+    t = (const CEnvTarget *)m_60;
+    c[4] = Vec4Add(Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up4);
+    t = (const CEnvTarget *)m_60;
+    c[5] = Vec4Add(Vec4Add(Vec4Add(t->pos, t->row2 * h), t->row0 * w), t->row1 * up5);
+    return true;
+}
 
 // FUNCTION: 0x0017d0f0 ?Update@CEnvChannel@@QAEXPAM0H@Z
 void CEnvChannel::Update(float *a, float *b, int numRacers)

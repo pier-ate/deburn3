@@ -66,11 +66,12 @@ CTexture *CTexDict::Find(const char *name)
 }
 
 // 0x17CE70: this=EAX, rec=ECX; realigns its frame.
-void CEnvChannel::Setup(const char *rec)
+bool CEnvChannel::Setup(const char *rec)
 {
     ALIGN_NEED();
     *(const char *volatile *)&m_00[0x60] = rec;
     g_pfp();
+    return true;
 }
 
 // 0x158B70 (this=ESI, base=EDX), 0x158CC0 (this=ECX, base=EDX), 0x158DE0 (this=ECX): shortened real bodies.

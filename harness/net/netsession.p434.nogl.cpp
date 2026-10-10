@@ -1,0 +1,36 @@
+// p434_mix: non-LTCG CRT/RW library stand-ins for 0xFD830 (compiled without /GL).
+static void (*volatile n4_fp)();
+static const void *volatile n4_esc, *volatile n4_esc2;
+static volatile int n4_sink;
+
+void *__cdecl Crt_2147A0(void *entry, int a, int b, int c)      // 0x2147A0
+{
+    n4_esc = entry;
+    n4_sink = a + b + c;
+    n4_fp();
+    return (void *)n4_sink;
+}
+
+int __cdecl Crt_214910(void *blk, int *outA, int *outB)         // 0x214910
+{
+    n4_esc = blk;
+    n4_esc2 = outA;
+    n4_esc2 = outB;
+    *outA = n4_sink;
+    *outB = n4_sink + 1;
+    n4_fp();
+    return n4_sink;
+}
+
+void __cdecl Crt_214840(void *blk, int ms, void *entry)         // 0x214840
+{
+    n4_esc = blk;
+    n4_esc2 = entry;
+    n4_sink = ms;
+    n4_fp();
+}
+
+void __cdecl Crt_NullSub20CD0(void *blk)                        // 0x20CD0
+{
+    n4_esc = blk;
+}

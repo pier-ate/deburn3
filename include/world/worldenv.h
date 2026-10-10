@@ -38,7 +38,7 @@ struct CEnvChannel                      // 0x70 bytes
     char m_64[0x0C];
 
     void Update(float *a, float *b, int numRacers);    // 0x0017D0F0 (this EAX, ret 0xC)
-    void Setup(const char *rec);                       // 0x0017CE70 (this EAX, rec ECX; realigns the stack)
+    bool Setup(const char *rec);                      // 0x0017CE70 (this EAX, rec ECX; realigns the stack)
 };
 
 // The environment's data block (+0x56C; only the channel count is known).

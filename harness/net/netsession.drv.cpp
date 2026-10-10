@@ -31,6 +31,7 @@ char *g_activeScreen;
 CNetEventSink *g_netEventSink;
 int g_netEventArg;
 bool NotifyLobbyEvent(int value, CNetSession *session);
+void __stdcall NetPollLobbyPeer(CNetSession *sess);
 void CNetEventSink::OnEvent(int kind, int arg, int code, int value) { g_sink = kind + arg + code + value; }
 void CNetSession::Func_1B7CC0() { g_fp(); g_sink = (int)this; g_fp(); g_sink += (int)this; }
 
@@ -100,6 +101,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSe
         g_sink++;
     if (g_netSession.IsGameOwner())
         g_sink++;
+    NetPollLobbyPeer(sess);
     g_netSession.Func_FC420();
     if (g_netSession.Func_FC5D0(1))
         g_sink++;

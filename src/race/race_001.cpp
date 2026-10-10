@@ -362,11 +362,18 @@ CFlowNode *CFlowRecord::Func_164920()
 
 // Local views of the parts of the car, entry and record that these helpers read (the shared
 // CFlowCar/CFlowEntry/CFlowRecord declarations only cover the fields other code needed).
+struct CFlowXformV
+{
+    char  pad00[0x30];
+    CVec4 m_pos;                        // +0x30 the car's position (matrix row 3)
+};
 struct CFlowCarV
 {
     char  pad00[0xBC];
     float m_speed;                      // +0xBC
-    char  padC0[0x215 - 0xC0];
+    char  padC0[0x204 - 0xC0];
+    CFlowXformV  *m_xf;                 // +0x204
+    char  pad208[0x215 - 0x208];
     char          m_kind;               // +0x215 1..4 = racer kinds that count
     char  pad216[0x2428 - 0x216];
     bool  m_2428;                       // +0x2428
@@ -395,6 +402,69 @@ struct CFlowRecordV
     char         pad1034[0x1040 - 0x1034];
     float        m_1040;                // +0x1040
 };
+
+// The flow camera's path: 50 segments of 0x30 bytes (start position, length at +0x20).
+struct CFlowPathNodeV
+{
+    CVec4 m_pos;                        // +0x00
+    char  pad10[0x10];
+    float m_len;                        // +0x20 segment length
+    char  pad24[0x0C];
+};
+struct CFlowPathV
+{
+    CFlowPathNodeV m_nodes[50];
+    float          m_totalLen;          // +0x960
+    int            m_count;             // +0x964
+};
+
+// FUNCTION: 0x00165140
+// Projects every live entry's car onto the path: the entry gets the distance along the path of the
+// nearest point (m_58) and the distance to it (m_5C, +10 when the car is more than 10 below it);
+// *lo/*hi receive the smallest and largest distance along (path=EDX, ret 0xC).
+void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi)
+{
+    CONV_STACK(rec);
+    CONV_STACK(lo);
+    CONV_STACK(hi);
+    float minAlong = 3.402823466e+38f;
+    float maxAlong = 0.0f;
+    for (int i = 0; i < rec->m_numEntries; i++) {
+        CFlowEntryV *e = &rec->m_entries[i];
+        if (e->m_69)
+            continue;
+        CVec4 p;
+        p.v = e->m_car->m_xf->m_pos.v;
+        float run = 0.0f;
+        float bestAlong = 3.402823466e+38f;
+        float bestDist = 3.402823466e+38f;
+        for (int n = 0; n < path->m_count - 1; n++) {
+            const CFlowPathNodeV *seg = &path->m_nodes[n];
+            CVec4 d = Vec4Sub(seg[1].m_pos, seg->m_pos);
+            CVec4 w = Vec4Sub(p, seg->m_pos);
+            d.Normalise();
+            float t = ClampF(d.Dot(w), 0.0f, seg->m_len);
+            CVec4 proj = d * t;
+            CVec4 q = Vec4Sub(w, proj);
+            float dist = q.Length();
+            if (proj.y - w.y > 10.0f)
+                dist += 10.0f;
+            if (dist < bestDist) {
+                bestDist = dist;
+                bestAlong = t + run;
+            }
+            run += seg->m_len;
+        }
+        e->m_5C = bestDist;
+        e->m_58 = bestAlong;
+        if (bestAlong < minAlong)
+            minAlong = bestAlong;
+        if (maxAlong < bestAlong)
+            maxAlong = bestAlong;
+    }
+    *lo = minAlong;
+    *hi = maxAlong;
+}
 
 // FUNCTION: 0x001649e0
 // Re-sums the weight of every root node of the record (this=EDX).

@@ -71,8 +71,11 @@ float g_breakerRandScale;
 
 int g_scaleMode, g_scaleA, g_scaleB;
 
+static const char *volatile g_envRec;
 extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsigned char b)
 {
+    // 0x18BBF0: mov eax,&channel; mov ecx,rec; call 0x17CE70
+    g_envChannel.Setup(g_envRec);
     g_envChannel.Update(&g_envA, &g_envB, i);
     // 0x11214B: mov ecx,car; mov eax,&g_breakerState; push other; push b; push a; call
     g_breakerState.Func_17DD20(g_car + i, g_envA, g_envB, g_player);

@@ -5436,3 +5436,8 @@ address,name,kind,convention,confidence,source,notes
 0x00026CA0,C_vt_003A9770::V00,function,thiscall,medium,p431_tiny,slot 0 of 9770/99A8/9B18/9D50; same resets, different store order
 0x00080BB0,?Slot1@C_vt_003ABFB4@@UAEXXZ,function,thiscall,high,p432_small,virtual slot 1; releases the list widget g_widgetMgr+0x5b58 if active
 0x003C83D4,g_defaultRecordName,data,,medium,p433_dbg,L"#@|^" placeholder name of an empty leaderboard row (.data)
+0x00165140,FlowProjectCars,function,fastcall(unused ECX; path=EDX; rec/lo/hi on stack; ret 0xC),high,p434_mix,projects each live flow entry's car onto the camera path: entry m_58 = distance along, m_5C = distance to it; outputs min/max along
+0x000FD830,NetPollLobbyPeer,function,stdcall(sess) ret 4,medium,p434_mix,lobby peer sync once a frame: resolves a state-0 player's address through the +0x30E1C block (state 0->1->2/4), connects the voice peer
+0x00214910,Crt_214910,function,cdecl(blk; outA; outB) non-LTCG,low,p434_mix,polls the lobby address block: returns >0 when resolved (outA = ip, outB = port?)
+0x002147A0,Crt_2147A0,function,cdecl(entry;0;0;0) non-LTCG,low,p434_mix,creates the lobby address block from a list entry
+0x00214840,Crt_214840,function,cdecl(blk; ms; entry) non-LTCG,low,p434_mix,starts the lookup of an entry with a timeout in ms

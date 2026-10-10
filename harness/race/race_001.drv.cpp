@@ -32,6 +32,8 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec);
 void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node);
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt);
 CBreakerState g_breakerState;           // 0x00739C60
+void __fastcall FlowProjectCars(int unused, struct CFlowPathV *path, struct CFlowRecordV *rec, float *lo, float *hi);
+volatile float g_projLo, g_projHi;
 float __stdcall FlowEntryScore(struct CFlowEntryS *e, struct CFlowRecordS *rec);
 // 0x194380 LapDistance stand-in: this=ECX preserved, result XMM0 (busy ECX at entry pins this=ECX).
 volatile float g_lapScale;
@@ -96,6 +98,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow,
     case 22: g_nPart = part; g_nSnap = (CFlowSnapshot *)ctx; g_nW = which != 0; g_nF = node != 0; ALIGN_UNTRUSTED_CALL(g_fsink3 = g_nPart->Func_166DA0(g_nW, g_nSnap, g_nF)); break;
     case 17: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build(g_bPart, g_bLeaf)); break;
     case 18: g_bSnap = (CFlowSnapshot *)ctx; g_bPart = part; g_bLeaf = (CFlowLeaf *)node; ALIGN_UNTRUSTED_CALL(g_bSnap->Build2(g_bPart, g_bLeaf)); break;
+    case 26: { float lo, hi; FlowProjectCars(0, (struct CFlowPathV *)node, (struct CFlowRecordV *)rec, &lo, &hi); g_projLo = lo; g_projHi = hi; break; }
     case 14: g_sink = part->Func_166C90(ctx); break;
     case 7: g_sink = (int)rec->SumWeights(node); g_sink = (int)rec->BestLeaf(node); break;
     }
