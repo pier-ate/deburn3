@@ -80,7 +80,8 @@ bool C_vt_003ABED4::Activate()
     return true;
 }
 
-// FUNCTION: 0x000848a0  (NONMATCHING: the inlined SetMode keeps a zero in EDI so m_9B8 = 0 is a register store and the cleanup code differs; same SetMode allocation failure as flow_013 / C_vt_003ABEFC; tried: store after SetMode, pointer to g_musicPlayer; p64: the header SetMode has five identical StopTrack copies whose `m_state = 0` stores count toward the zero register (5 + m_9B8 + the final one); open-coding with shared labels gives the game's immediates but a range check (test/jle/cmp 5/jg) instead of the table, two copies (cases 1,2,3,5 / 4) keep the table but still get EDI; the original must have five bodies with fewer zero uses)
+// FUNCTION: 0x000848a0
+// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode kept a zero in EDI)
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.
 void C_vt_003ABED4::Slot1()
 {

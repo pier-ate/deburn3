@@ -22,7 +22,8 @@ static __forceinline int NoticeStyle(int language)
     }
 }
 
-// FUNCTION: 0x00067880 (NONMATCHING the build hoists the constant 3 into a callee-saved register (push esi; mov esi,3 at entry, used by the msg switch `sub eax,esi` and the five inline StopTrack `cmp [m_mode],esi`), so esi/ebp are pushed at entry where the game uses immediates and pushes esi late; every other instruction (both switches, jump tables, SetMode(0) body, Show/SetState calls) is equal; 0x6C280 (same SetMode(0), msg switch without a 3) matches; tried: if/else msg chain, RESULT-first / ENTER-first case order, return-per-arm, the language switch inline vs a forceinline helper; without the language switch or the msg 3 the hoist remains)
+// FUNCTION: 0x00067880
+// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode hoisted the 3 into ESI)
 // Enter: stops the front-end music (the inlined CMusicPlayer::SetMode(0)) and shows the notice screen
 // (g_screenMgr+0x37F8, text 0xF90) in the style of the current language. A screen result of 0 or 2 shows
 // the notice's second page once (style 9), then moves on to state +0x568.

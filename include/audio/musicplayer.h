@@ -6,6 +6,8 @@
 #define AUDIO_MUSICPLAYER_H
 
 extern bool g_musicFlag_40FBAE;         // 0x0040FBAE
+extern float g_sfxScaleC;               // 0x003EC930 (0.455, .data: the normal music fade)
+extern float g_sfxScaleD;               // 0x003EC934 (0.6, .data: the fast fade, modes 4/5/6)
 
 class CMusicPlayer
 {
@@ -25,25 +27,63 @@ public:
     int  NextSong();                    // 0x153660 (this in EAX; returns the song index)
     void SetModeOol(int mode);          // 0x154110 (this=ECX, mode=EAX; the out-of-line copy of SetMode, called by the group C modes; p43_hot)
 
-    // Inlined everywhere (0x152E0, 0x69B90 twice, ...). The original switch lists each old mode
-    // separately: the jump table has five entries that all reach the same code.
+    // Inlined with a constant mode (0x152E0, 0x14D80, 0x67880, 0x69B90 twice, 0x848A0, ...); the same
+    // general body as the out-of-line 0x154110 (SetModeOol). Matching rule (m18, esc17): the old modes
+    // share ONE stop body behind a distinct `case 4:` arm. With a constant mode that arm folds to
+    // nothing but keeps the 5-entry jump table, and the stop body exists once, so the mode constant is
+    // counted once and stays an immediate. Five per-case StopTrack copies (the earlier header) put
+    // the constant in a callee-saved register; shared labels alone lower to a range check.
     __forceinline void SetMode(int mode)
     {
         int old = m_mode;
         bool restarted = false;
-        m_paused = 0;
-        m_fade = 0.455f;
-        g_musicFlag_40FBAE = false;
+        bool stopB = true;
+        bool stopA = stopB;
+        float fade;
+        if (mode == 5) {
+            m_paused = 1;
+            fade = g_sfxScaleD;
+        } else {
+            m_paused = 0;
+            if (mode == 4 || mode == 6)
+                fade = g_sfxScaleD;
+            else
+                fade = g_sfxScaleC;
+        }
+        m_fade = fade;
+        g_musicFlag_40FBAE = (mode == 5 || mode == 6);
         if (old == mode)
             return;
 
         m_mode = mode;
         switch (old) {
-        case 1: StopTrack(restarted); break;
-        case 2: StopTrack(restarted); break;
-        case 3: StopTrack(restarted); break;
-        case 4: StopTrack(restarted); break;
-        case 5: StopTrack(restarted); break;
+        case 4:
+            if (mode == 5 && m_state != 13) {
+                stopB = false;
+                stopA = false;
+            }
+            // fall through
+        case 1:
+        case 2:
+        case 3:
+        case 5:
+            if (m_state != 1 || mode == 4) {
+                if (stopA)
+                    Func_155330();
+                if (m_mode != 3 && stopB) {
+                    if (IsIdle() || !IsReady()) {
+                        Restart();
+                        restarted = true;
+                    }
+                    if (m_d0)
+                        m_state = 11;
+                    else {
+                        Func_153230();
+                        m_state = 0;
+                    }
+                }
+            }
+            break;
         }
         if (m_mode == 4) {
             Func_1552E0();

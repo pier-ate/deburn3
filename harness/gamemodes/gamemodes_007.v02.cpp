@@ -13,7 +13,7 @@ static void (*volatile g_fpV)();
 static volatile int g_sinkV;
 
 unsigned char g_sfxMixFlagsB;
-float g_sfxScaleD;
+// g_sfxScaleD comes from flow_013.music.cpp (m18)
 bool g_entityClockFlag;
 bool g_raceViewReset;
 void *volatile g_v02Esc[] = { &g_sfxMixFlagsB, &g_sfxScaleD, &g_entityClockFlag, &g_raceViewReset, &g_musicPlayer };

@@ -829,13 +829,13 @@ void CMusicPlayer::SetModeOol(int mode)
     float fade;
     if (mode == 5) {
         m_paused = 1;
-        fade = 0.6f;
+        fade = g_sfxScaleD;         // 0x3EC934 in .data, not a literal
     } else {
         m_paused = 0;
         if (mode == 4 || mode == 6)
-            fade = 0.6f;
+            fade = g_sfxScaleD;
         else
-            fade = 0.455f;
+            fade = g_sfxScaleC;     // 0x3EC930
     }
     m_fade = fade;
     g_musicFlag_40FBAE = (mode == 5 || mode == 6);
@@ -1090,7 +1090,8 @@ void CMusicPlayer::Update()
     p->Func_152F30();
 }
 
-// FUNCTION: 0x00153f80 (NONMATCHING the build hoists the constant 0 into EBP (xor ebp,ebp; cmp ecx,ebp; mov [m_state],ebp) where the game stores immediates, which also moves the movss/m_mode loads; tried: header SetMode(0), open-coded SetMode with two m_mode reads, !m_mode, a mode local, restarted/flag order. esc17: the EBP zero comes from the five inline StopTrack copies (each `m_state = 0`) counted before the identical cases are merged; `case 1: case 2: ... case 5:` shared labels give the game's immediates (68 -> 27 lines) but lower the switch to a range check instead of the game's 5-entry table, so the original had five case bodies with fewer zero uses: find what differs in them)
+// FUNCTION: 0x00153f80
+// (matched in m18: SetMode(0) open-coded as the general body, see include/audio/musicplayer.h)
 // CAudioGame::Release: stops the player. Returns false when the cue bank is still busy.
 bool CMusicPlayer::Func_153F80()
 {
@@ -1098,12 +1099,12 @@ bool CMusicPlayer::Func_153F80()
     int phase = PlayerInt(this, 0x5F0);
     if (phase >= 2 && (phase <= 7 || phase == 0x17)) {
         Func_1552E0();
-        if (p->m_handle) {
+        if (p->m_handle) {          // ReleaseHandle 0x154370's body (that one stays out of line)
             if (p->m_handle->IsActive())
                 p->m_handle->Stop();
         }
-        p->m_flags618 &= ~4u;
         p->m_handle = 0;
+        p->m_flags618 &= ~4u;
         if (!p->Func_154460()) {
             p->Func_1543B0();
             return false;
@@ -1113,20 +1114,47 @@ bool CMusicPlayer::Func_153F80()
         PlayerInt(this, 0x5F0) = 0x18;
     }
     // SetMode(0) open-coded: the original reads m_mode twice (the switch value, then the compare).
+    const int mode = 0;
     int old = m_mode;
     bool restarted = false;
+    bool stopB = true;
+    bool stopA = stopB;
     m_paused = 0;
-    m_fade = 0.455f;
-    g_musicFlag_40FBAE = false;
-    if (m_mode == 0)
+    m_fade = g_sfxScaleC;
+    // a volatile access keeps the m_mode re-read below after this store, as in the game (cause open:
+    // escaping the flag's address in the harness did not do it)
+    *(volatile bool *)&g_musicFlag_40FBAE = false;
+    if (mode == m_mode)
         return true;
-    m_mode = 0;
+    m_mode = mode;
     switch (old) {
-    case 1: StopTrack(restarted); break;
-    case 2: StopTrack(restarted); break;
-    case 3: StopTrack(restarted); break;
-    case 4: StopTrack(restarted); break;
-    case 5: StopTrack(restarted); break;
+    case 4:     // the general SetMode's `mode == 5` arm, folded away for mode 0 (keeps the 5-entry table)
+        if (mode == 5 && m_state != 13) {
+            stopB = false;
+            stopA = false;
+        }
+        // fall through
+    case 1:
+    case 2:
+    case 3:
+    case 5:
+        if (m_state != 1 || mode == 4) {
+            if (stopA)
+                Func_155330();
+            if (m_mode != 3 && stopB) {
+                if (IsIdle() || !IsReady()) {
+                    Restart();
+                    restarted = true;
+                }
+                if (m_d0)
+                    m_state = 11;
+                else {
+                    Func_153230();
+                    m_state = 0;
+                }
+            }
+        }
+        break;
     }
     if (m_mode == 4) {
         Func_1552E0();

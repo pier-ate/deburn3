@@ -7,8 +7,7 @@
 #include "vehicle/netsnapshot.h"
 
 CMusicPlayer g_musicPlayer;
-bool g_musicFlag_40FBAE;
-char g_path[64];
+bool g_musicFlag_40FBAE;char g_path[64];
 CMusicEntry g_musicEntries[44];
 SGameOptions g_options;
 extern "C" char g_soundMgrStorage[0x6B68];

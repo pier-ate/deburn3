@@ -325,7 +325,8 @@ static inline void FeReleaseVoice(CStreamVoice *&slot)
     }
 }
 
-// FUNCTION: 0x000152e0 (NONMATCHING only the constant 1: the build keeps it in EDI (mov edi,1 for SetMode's compare/store and the five StopTrack `cmp [m_state],1`, reused by `push edi` for RwStreamSetState), so EBX/EDI are pushed at entry; the game has `mov ecx,1` in the stream branch, `push 1` and shrink-wrapped pushes. Same cause as 0x153F80/0x67880 (esc17: the five inline StopTrack copies are counted before merging). m16 tried: voice part as a ReleaseStream-style inline, a byte-typed state argument, SetMode with `case 2: case 3: case 4: case 5:` shared (ECX=1 as in the game, 53 -> 32, but a range check instead of the 5-entry table) and with 3 bodies (table + EDI again))
+// FUNCTION: 0x000152e0
+// (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode hoisted the 1 into EDI)
 // Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
 // music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
 // RenderWare stream state 1) unless already stopping, then released to the voice pool. This on the stack, ret 4.
@@ -356,7 +357,7 @@ extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
 extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
 
-// FUNCTION: 0x00014d80 (NONMATCHING only the constant 1: the build hoists it into ESI (mov esi,1 before the g_rsQueuedTab test, used for that store and the inlined SetMode(0)'s five StopTrack `cmp [m_state],1`), the game uses immediates; every call, store and the jump table otherwise line up. Same esc17 SetMode constant-count cause as 0x152E0)
+// FUNCTION: 0x00014d80
 // Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
 // (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
 // lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
@@ -380,10 +381,10 @@ void CFeLoader::Stop()
     c[0x262] = 0;
     g_environment.ResetLighting();
     ResetTrackBloom(&g_trackBloom7397B0);
-    if (!g_rsQueuedTab[0x7F]) {
+    if (!g_rsQueuedTab[0x7F]) {     // RwXbSetRenderState's order (rw/rwcore.h)
+        g_rsQueuedTab[0x7F] = 1;
         g_rsList[g_rsCount] = 0x7F;
         g_rsCount++;
-        g_rsQueuedTab[0x7F] = 1;
     }
     g_rsValueTab[0x7F] = 0x80000001;
     CTaskLink *task = (CTaskLink *)this;
