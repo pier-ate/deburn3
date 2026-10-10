@@ -268,6 +268,8 @@ def main():
     ap.add_argument("--report-every", type=float, default=30, help="seconds between progress lines")
     ap.add_argument("--all-nonmatching", action="store_true", help="batch over every NONMATCHING function, smallest first")
     ap.add_argument("--max-size", default="0x200", help="batch: largest function size (functions.csv), default 0x200")
+    ap.add_argument("--vas-file", help="batch: only the VAs (0x..) found in this file, in its order (e.g. a near-miss "
+                    "ranking); still limited to NONMATCHING functions <= --max-size")
     ap.add_argument("--time-per", type=float, default=300, help="batch: seconds per function (default 300)")
     ap.add_argument("--out", help="output directory (default build/permuter)")
     ap.add_argument("--no-precheck", action="store_true", help="build every variant (skip the static checks)")
@@ -292,6 +294,10 @@ def main():
                    cleanup=a.cleanup, precheck=not a.no_precheck, adapt=not a.no_adapt, tidy=not a.no_tidy)
     if a.all_nonmatching:
         targets = nonmatching_targets(int(a.max_size, 0))
+        if a.vas_file:                  # only these VAs, in the file's order (e.g. a near-miss ranking)
+            order = [int(t, 16) for line in open(a.vas_file) for t in line.split() if re.fullmatch(r"0x[0-9a-fA-F]+", t)]
+            byva = {va: (sz, va, tu) for sz, va, tu in targets}
+            targets = [byva[va] for va in dict.fromkeys(order) if va in byva]
         print(f"{len(targets)} NONMATCHING functions <= {a.max_size}, {a.time_per:.0f}s each")
         out = a.out or OUT
         os.makedirs(out, exist_ok=True)
