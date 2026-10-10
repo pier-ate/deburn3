@@ -85,4 +85,5 @@ extern "C" __declspec(dllexport) bool HarnessEntry(void *screen)
 
 // Stand-ins for FeStatsScreenStart's remaining externals (p62_new left the driver unlinked).
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }
+#include "common/pin.h"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[24] = (int)spr + (int)ctx; }

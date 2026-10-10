@@ -17,7 +17,7 @@ float g_fe_56FD0C, g_fe_56FD20, g_fe_56FD54, g_fe_56FD64, g_fe_56FDA8, g_fe_56FD
 CVec2 g_fe_56FD68, g_fe_56FD70;
 int g_fe_56FD98[4], g_fe_56FDB0[4], g_fe_56FD30[4], g_fe_56FE08[4];
 void *volatile g_escape4F0b[] = { &g_feFlag_55927D, &g_feLoader, &g_fe_4D4244, &g_fe_56FD0C, &g_fe_56FD20, &g_fe_56FD54, &g_fe_56FD64, &g_fe_56FDA8, &g_fe_56FDC4, &g_fe_56FE18, &g_fe_56FDCC, &g_fe_56FD68, &g_fe_56FD70, g_fe_56FD98, g_fe_56FDB0, g_fe_56FD30, g_fe_56FE08 };
-void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_feSink[8] = (int)spr; }
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { ASM_OPAQUE(); g_feSink[8] = (int)spr; }
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx) { ASM_OPAQUE(); g_feSink[9] = (int)quad; }
 // 0x14FB0 LoadMovie (this on the stack, ret 4) and 0x151D0 StreamReady (this=ESI).
 bool CFeLoader::LoadMovie() { CONV_STACK_THIS(); g_feClob(); return g_feSink[10] != 0; }

@@ -83,7 +83,7 @@ void *volatile g_actEscape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe
                                  &g_font, &g_feTextBoxParams, &g_feTextHeap };
 #include "textpanel_stubs.h"
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_actSink[12] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_actSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 CFeTexDict g_feTexDict;
 int g_feTextureId;

@@ -100,6 +100,6 @@ CFeTextBoxParams g_feTextBoxParams;
 void *volatile g_enEscape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_fe_4A30F8, &g_fe_56F598, &g_feTexDict, &g_font,
                                 &g_feTextBoxParams, &g_feTextureId };
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_enSink[12] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_enSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 

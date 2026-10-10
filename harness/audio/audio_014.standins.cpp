@@ -110,7 +110,7 @@ void CValueRegistry::RegisterFloat(const char *name, const char *group, float *v
 
 
 const char *g_menuBankPath = "sound\menu.awd";
-void *volatile harness_escape_menu[] = {&g_menuBankPath};
+// m30: g_menuBankPath (0x3EC270) is never written by the game, so it is not escaped (standinaudit)
 
 // 0x1CCDA0: this=ESI (used twice after a call).
 void CVoice::Stop() { g_abFp(); g_abSink = m_id; g_abFp(); g_abSink = m_id + flags37; }

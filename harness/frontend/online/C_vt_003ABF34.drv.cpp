@@ -131,7 +131,8 @@ void CLobbyClient::Func_1BC900(const void *record, int mode)
     g_onlSink[28] = (int)record + mode;
 }
 
-void Draw2DSprite(CFeSprite *spr, void *ctx) { g_onlSink[26] = (int)spr; }
+#include "common/pin.h"
+void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_onlSink[26] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
 // ---- 0xA1250 / 0xA2DC0: the buddy library (EA, non-LTCG cdecl; pointer arguments escape) ----

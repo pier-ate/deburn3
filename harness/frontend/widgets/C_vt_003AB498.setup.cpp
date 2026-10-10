@@ -43,5 +43,6 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_s4Sink[7] = b;
 }
 
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_s4Sink[12] = (int)spr + (int)ctx; }
+#include "common/pin.h"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_s4Sink[12] = (int)spr + (int)ctx; }
 #include "../../../src/net/net_004.cpp"

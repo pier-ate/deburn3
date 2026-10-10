@@ -90,7 +90,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_tbArgs[4] = params; g_tbArgs[5] = (const void *)a; g_tbArgs[6] = (const void *)b;
 }
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[12] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 void *volatile g_escPrompt[] = { &g_promptBoxTextH };
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
@@ -106,7 +106,7 @@ void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }
 void C_vt_003AB5A0::Slot0(int arg) { g_feSink[0] = arg; }
 void C_vt_003AB5A0::Release() { g_feSink[1] = 1; }
 
-void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_feSink[4] = (int)spr; }
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[4] = (int)spr; }
 void *volatile g_pinDraw = (void *)&DrawFeMenuText;
 
 // 0x1C1B20 CFeSpriteDef::SetupFontText (real body, as in C_vt_003AB538.drv.cpp).

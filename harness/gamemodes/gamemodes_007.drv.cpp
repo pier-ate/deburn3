@@ -466,6 +466,7 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
 static float g_t1204;
 void CVehicle::Func_1204C0(float t)
 {
+    ASM_OPAQUE();
     g_sink = (int)this;
     g_t1204 = t;
 }

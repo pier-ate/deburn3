@@ -12,8 +12,8 @@ static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 
 struct CPromptTextView;
-void PromptDrawA(CHudSprite *spr, void *ctx) { g_g010Sink = 1; }
-void PromptDrawB(CHudSprite *spr, void *ctx) { g_g010Sink = 2; }
+void PromptDrawA(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_g010Sink = 1; }
+void PromptDrawB(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_g010Sink = 2; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, const wchar_t *text, const CVec2 *pos,
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,

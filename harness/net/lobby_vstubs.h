@@ -15,9 +15,9 @@ LOBBY_VSTUB(19) LOBBY_VSTUB(20) LOBBY_VSTUB(21) LOBBY_VSTUB(22) LOBBY_VSTUB(23) 
 LOBBY_VSTUB(25) LOBBY_VSTUB(26) LOBBY_VSTUB(27) LOBBY_VSTUB(28) LOBBY_VSTUB(29) LOBBY_VSTUB(31)
 LOBBY_VSTUB(32) LOBBY_VSTUB(33) LOBBY_VSTUB(34) LOBBY_VSTUB(35) LOBBY_VSTUB(36) LOBBY_VSTUB(37)
 LOBBY_VSTUB(38) LOBBY_VSTUB(39) LOBBY_VSTUB(40)
-int  CLobbyClient::Vfn17(int, PlayerListCb, void *) { return 0; }   // slot 17 has a real signature (0x1BB4B0)
-int  CLobbyClient::ListGamesRange(int, int, int, LobbyGameListCb, void *) { return 0; }   // slot 15 (0x1BB040)
-int  CLobbyClient::GetRequestStatus() { return 0; }
-bool CLobbyClient::IsGameOwner() { return false; }
+int  CLobbyClient::Vfn17(int, PlayerListCb, void *) { ASM_OPAQUE(); return 0; }   // slot 17 has a real signature (0x1BB4B0)
+int  CLobbyClient::ListGamesRange(int, int, int, LobbyGameListCb, void *) { ASM_OPAQUE(); return 0; }   // slot 15 (0x1BB040)
+int  CLobbyClient::GetRequestStatus() { ASM_OPAQUE(); return 0; }
+bool CLobbyClient::IsGameOwner() { ASM_OPAQUE(); return false; }
 
 #endif

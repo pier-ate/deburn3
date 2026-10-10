@@ -64,7 +64,7 @@ LOBBY_V(34) LOBBY_V(35) LOBBY_V(36) LOBBY_V(37) LOBBY_V(38) LOBBY_V(39) LOBBY_V(
 int  CLobbyClient::Vfn17(int index, PlayerListCb cb, void *ctx) { g_lib(117 + index); return (int)cb + (int)ctx; }
 int  CLobbyClient::ListGamesRange(int a, int b, int c, LobbyGameListCb cb, void *ctx) { g_lib(115 + a + b + c); return (int)cb + (int)ctx; }
 int  CLobbyClient::GetRequestStatus() { return m_error ? m_error : m_busy; }
-int  CLobbyClient::GetHostPlayerId() { return m_resultCount; }
+int  CLobbyClient::GetHostPlayerId() { ASM_OPAQUE(); return m_resultCount; }   // m30: original (0x1BBB70) contains asm
 bool CLobbyClient::IsGameOwner() { return strcmp(m_game->m_owner, m_userName) == 0; }
 
 CLobbyClient g_lobbyClient;     // g_netSession.m_lobby, 0x57BCFC

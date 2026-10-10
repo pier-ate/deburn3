@@ -186,7 +186,7 @@ char  g_lobbyPlayInfo[0x100];
 int   g_lobbyMsgCount;
 char  g_lobbyMsgs[10][0x80];
 void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, g_lobbyPlayInfo,
-    &g_lobbyMsgCount, g_lobbyMsgs};
+    g_lobbyMsgs};
 
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }
 void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}

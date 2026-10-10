@@ -119,4 +119,5 @@ void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, cons
 }
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../../src/net/net_004.cpp"
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[10] = (int)spr + (int)ctx; }
+#include "common/pin.h"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[10] = (int)spr + (int)ctx; }

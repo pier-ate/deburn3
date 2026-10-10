@@ -110,7 +110,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     return g_stubSink[14];
 }
 struct CHudSprite;
-void PromptDrawA(CHudSprite *spr, void *ctx) { g_stubSink[15] = (int)spr; }
+void PromptDrawA(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_stubSink[15] = (int)spr; }
 float g_hudPromptTable[16];
 struct CUiFadeEntry { float a, b; };
 CUiFadeEntry g_uiFadeTable[16];

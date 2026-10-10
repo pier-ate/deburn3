@@ -258,7 +258,7 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     m_text[2] = (wchar_t)(a - b);
     return true;
 }
-void CSpeedWidget::Update(float dt) { g_sink[6] = (int)dt + 13; }
+void CSpeedWidget::Update(float dt) { ASM_OPAQUE(); g_sink[6] = (int)dt + 13; }
 // 0x53ED0: this=EBX, flags=EAX, anchor=ECX, four ints on the stack (ret 0x10).
 bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bool useSlot, bool compact)
 {

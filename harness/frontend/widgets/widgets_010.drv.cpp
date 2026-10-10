@@ -47,7 +47,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     this->draw = draw;
     XmmBusy4();
 }
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_feSink[2] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[2] = (int)spr; }
 void DrawFeCaptionText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[3] = (int)spr; }
 int g_feScreenPhase;
 CFeFade g_feFade;

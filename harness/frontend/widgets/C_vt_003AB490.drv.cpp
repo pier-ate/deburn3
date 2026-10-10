@@ -106,7 +106,8 @@ void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *ori
     g_esc2 = (void *)uvs;
     g_esc2 = (void *)count;
 }
-void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx) { g_feSink[6] = (int)spr; }
+#include "common/pin.h"
+void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[6] = (int)spr; }
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)

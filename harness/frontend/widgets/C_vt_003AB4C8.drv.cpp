@@ -80,7 +80,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 CFont *g_font;
 CFont *g_fontSmall;
 float g_fe_408A28 = 256.0f;
-void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink[9] = (int)spr; }
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }

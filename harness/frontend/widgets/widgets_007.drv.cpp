@@ -107,7 +107,7 @@ void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, cons
 
 #include "../../../src/cg1/string/string_001.cpp"
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_ssSink[11] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[11] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out (8-aligned frame in the game).

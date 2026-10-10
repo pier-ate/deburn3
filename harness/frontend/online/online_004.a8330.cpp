@@ -79,4 +79,5 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
 // 0xFAD30 CFeSpriteSetup::SetupPanelEx: the real body.
 #include "../../../src/net/net_004.cpp"
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_onl8330Sink[0] = (int)spr + (int)ctx; }
+#include "common/pin.h"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_onl8330Sink[0] = (int)spr + (int)ctx; }

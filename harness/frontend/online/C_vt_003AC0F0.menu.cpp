@@ -38,4 +38,5 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #include "../../../src/net/net_004.cpp"
 CVec4 g_feWhite;
 static void *volatile g_menuSink;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_menuSink = spr; }
+#include "common/pin.h"
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_menuSink = spr; }

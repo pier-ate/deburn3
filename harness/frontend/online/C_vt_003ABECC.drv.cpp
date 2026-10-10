@@ -155,7 +155,7 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_eccClob();
 }
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_eccSink[0] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_eccSink[0] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x1C6850 CFeTexDict::Alloc: the real body (leaf, clobbers EDX/ECX only).
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

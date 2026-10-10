@@ -148,7 +148,7 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
 }
 // 0xFAD30 SetupPanelEx: the real body.
 CVec4 g_feWhite;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_e7Sink[21] = (int)spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_e7Sink[21] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
 // 0x1BC150 SelectRoom: this=ECX, id on the stack, ret 4.
 int CLobbyClient::SelectRoom(int id)

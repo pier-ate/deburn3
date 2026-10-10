@@ -186,5 +186,6 @@ void CFeLoader::Func_154A0()
 }
 // 0x152E0: this on the stack, ret 4.
 void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }
-void Draw2DSprite(CFeSprite *spr, void *ctx) { g_bfSink[5] = (int)spr; }
+#include "common/pin.h"
+void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_bfSink[5] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"

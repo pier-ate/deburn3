@@ -11,7 +11,7 @@ CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
 void DrawFePanel(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr - (int)ctx; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }
 
 // 2D library stand-ins (other TU).
 C2DTexture  *g_2dTexture;
@@ -37,7 +37,7 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
     g_poly[3] = (int)uvs;
     g_poly[4] = (int)colours;
 }
-void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_poly[5] = (int)spr + (int)ctx; }   // 0xFB900 stand-in (body disabled in src)
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_poly[5] = (int)spr + (int)ctx; }   // 0xFB900 stand-in (body disabled in src)
 
 CFeSpriteSetup g_spr[2];
 CVec4 g_colour;

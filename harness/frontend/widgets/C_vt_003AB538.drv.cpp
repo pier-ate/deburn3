@@ -144,7 +144,7 @@ float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #include "../../../src/net/net_005.cpp"
 
-void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink[4] = (int)spr; }
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[4] = (int)spr; }
 void *volatile g_pinDraw = (void *)&DrawFeMenuText;
 
 // CRT / string library stand-ins (non-LTCG).

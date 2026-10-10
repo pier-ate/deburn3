@@ -107,7 +107,7 @@ static float g_fwdRet;
 float CAIPlanner::DistanceToCarSegFwd() { g_sink = (int)this; CVec4 v; g_fwdEsc = &v; g_fp(); return g_fwdRet; }
 bool CAIDriver::IsCarFlag1550() { g_sink = (int)this; return g_sink != 0; }
 static float g_t1204;
-void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }
+void CVehicle::Func_1204C0(float t) { g_sink = (int)this; g_t1204 = t; }   // m30: ASM_OPAQUE() here loses 0x170820 (the original 0x1204C0 is NOT opaque to it; R6f)
 
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void Func_10A960(CPlayerCar *car) { g_sink = (int)car; g_fp(); }

@@ -5,6 +5,7 @@
 #define HARNESS_LOBBY_SLOTSTUBS_H
 
 #include "cg1/lobbyclient.h"
+#include "common/pin.h"
 
 static volatile int g_lobbySlotSink;
 void  CLobbyClient::Reset(int a) { g_lobbySlotSink = a; }
@@ -19,7 +20,7 @@ void  CLobbyClient::StartGame() { g_lobbySlotSink = 5; }
 bool  CLobbyClient::IsGameRanked() { return m_busy; }
 void  CLobbyClient::ClearGameRanked() { g_lobbySlotSink = 6; }
 bool  CLobbyClient::PopMessage(char **t, int *s, int u) { *t = 0; *s = u; return false; }
-int   CLobbyClient::GetOwnPlayerId() { return 7; }
+int   CLobbyClient::GetOwnPlayerId() { ASM_OPAQUE(); return 7; }   // m30: original (0x1BBBE0) contains asm
 void  CLobbyClient::FindUserByMail(const char *m) { g_lobbySlotSink = *m; }
 void  CLobbyClient::FindUserByName(const char *n) { g_lobbySlotSink = *n + 1; }
 bool  CLobbyClient::SetPresenceCallback(int a, int b) { g_lobbySlotSink = a + b; return true; }

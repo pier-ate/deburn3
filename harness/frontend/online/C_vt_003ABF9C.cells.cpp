@@ -11,4 +11,4 @@ void FeDrawCellText() { g_clSink = 2; }
 int g_settingsCaptionIds[5];
 CFont *g_fontSmall;
 CVec4 g_feTextColour;
-void *volatile g_clEscape[] = { g_settingsCaptionIds, &g_fontSmall, &g_feTextColour };
+void *volatile g_clEscape[] = { &g_fontSmall, &g_feTextColour };

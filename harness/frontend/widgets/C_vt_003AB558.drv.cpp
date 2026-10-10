@@ -55,7 +55,7 @@ __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned sh
 CFont *g_font;
 CFeFade g_feFade;
 CTextBank *g_textBank;
-void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink[9] = (int)spr; }
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (int)spr; }
 void *volatile g_esc558b[] = { &g_font, &g_feFade, &g_textBank };
 // 0x1C1B20 SetupFontText: this=ESI, font=EAX, height=XMM2, 5 stack args, ret 0x14.
 void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,

@@ -98,7 +98,7 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
 float g_bf430 = 1.5f, g_bf458 = 2.5f, g_bf470 = 3.5f, g_bf4AC = 4.5f, g_bf4B8 = 5.5f;   // 0x54F430..0x54F4B8
 C2DTexture *g_boostGlowTex[20];         // 0x00460770
 CVec4 g_boostGlowTint;                  // 0x003FCB00
-void *volatile harness_escape_side3[] = { &g_bf430, &g_bf458, &g_bf470, &g_bf4AC, &g_bf4B8, g_boostGlowTex, &g_boostGlowTint };
+void *volatile harness_escape_side3[] = { &g_bf430, &g_bf458, &g_bf470, &g_bf4AC, &g_bf4B8, g_boostGlowTex };   // m30: &g_boostGlowTint (0x3FCB00) is never written by the game (standinaudit)
 // 0x1C7960 Draw2DColouredVerts: pts=EAX, the rest on the stack (caller-pop).
 static volatile int g_fl_dcv;
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)

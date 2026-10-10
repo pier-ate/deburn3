@@ -58,4 +58,4 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 #include "../../../src/net/net_004.cpp"
 CVec4 g_feWhite;
 static void *volatile g_a01Sink2;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_a01Sink2 = spr; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_a01Sink2 = spr; }

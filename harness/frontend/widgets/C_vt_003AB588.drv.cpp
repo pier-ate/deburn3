@@ -34,7 +34,8 @@ CFeFade g_feFade;
 CFont *g_font;
 static void (*volatile g_clob588)();
 static volatile int g_sink588[4];
-void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { g_sink588[0] = (int)spr; }
+#include "common/pin.h"
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink588[0] = (int)spr; }
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {

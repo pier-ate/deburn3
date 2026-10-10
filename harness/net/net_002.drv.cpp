@@ -9,7 +9,7 @@
 CVec4 g_feWhite;
 float g_barHeight;
 static volatile int g_sink;
-void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr - (int)ctx; }
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink = (int)spr - (int)ctx; }
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr ^ (int)ctx; }
 
 CFeSpriteSetup g_spr[2];
