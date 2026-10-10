@@ -2342,6 +2342,24 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   [ebp-0x74] = pair+0x60 and [ebp-0x2c] = pair+0x150) when the function feeds a visible bug. Draft headers that say "left out" are the first place to look for
   behaviour bugs.
 
+## Round 89 (mvploop89, 2026-10-11): the loop "stuck player" is the macro; car select screen fixes
+
+- **Loop smoke, player at 0 mph (r85, r88): macro variance.** loop.keys released RT after 145.25 s (run clock ~192 s, the user's lap-1 recording). The failed
+  runs (build/xemurun/runs/20261011_044138_b3_mvp_22: `[192.2s] key rt up`, POS 6/6, crash + respawn traps at 176 s, 82 mph at 195 s, 0 mph in the town street
+  at 230 s, shots 306 / 340 / 365) were late over the line, so the car coasted to a stop short of it. Race 1 normally finishes at 178-186 s (ours) / 198 s
+  (original, which coasts over the line too). Not a trapped respawn: the respawn worked (82 mph afterwards). Peeks of g_playerCars[0] every 20 s on 4 ours runs
+  and 1 orig run (build/agent_mvploop89/{o1,o2,o3,p4,p5,g1}.log, parse.py): throttle +0x1400 = 1.0, speed 30-65 m/s, all finished; the original and ours both show
+  a +0x210 = 1, +0x212 = 1, throttle 0 frame at race+110 s that recovers. Fix: loop.keys race 1 `rt*200` (race.keys already had 200 s, hence no race failures).
+  Note: the HUD's POS shows 6/6 while the results say 1st place (shot 265.jpg vs 272.jpg of run 20261011_045741): the HUD position is wrong in ours (open).
+- **Car select screen, three of the four leftovers fixed** (screenshot ours: build/xemurun/runs/20261011_055801_b3_mvp_22/110.jpg; original: .../20261011_001509_b3_mvp/82.jpg):
+  - header: FeSetScreenHeader (g_gameMode = 1, mode 9, id 0 in both) used strings[0x1EA] ("From The Ashes") where 0x71F4D loads `[ecx+0x5A8]` = strings[0x16A];
+  - list cars: Func_BCBA0's vehicle icon size is (local_60, local_70) = (120, 60), selected (150, 75); the draft passed (h, h);
+  - stat labels / bars: C_vt_003AB578::Init (matched, so the harness could not see it: addresses are masked) stored the two cursor positions through `g_feTune[0x58/4..]`
+    = 0x406A88 (the arrow colour in .rdata: arrows (0.789, 0, 1, 1) = purple) instead of 0x570088, so Open read zeros and put both labels at x = 0. Now `g_carCursorPos`.
+  - **Rule:** a MATCH does not prove which global a store goes to (the harness masks addresses). When a matched Init writes through an array index, compare the
+    absolute address with the disassembly (`movss [0x570088]` vs g_feTune+0x58 = 0x406A88).
+- Method for "wrong text": break on the widget's SetText in both builds with `--dump *esp+0x4:10` (original: text pointer at [esp+4]); same style, different pointer = wrong index.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

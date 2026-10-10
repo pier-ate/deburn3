@@ -59,7 +59,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
     case 2:
         if (g_fe_463AFC == 4) {
             if (g_fe_463C63) {
-                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1EA]);
+                g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // [bank+0x5A8] at 0x71F4D (was 0x1EA, "From The Ashes")
             } else {
                 const UTF16 *arg = g_textBank->strings[0x2F4 + g_fe_463B20];
                 const UTF16 *fmt = g_textBank->strings[0x9CE];
@@ -80,7 +80,7 @@ void __fastcall FeSetScreenHeader(int mode, CgsID id)
         }
         break;
     default:
-        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1EA]);
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x16A]);    // "SELECT CAR": mov edx,[ecx+0x5A8] (0x71F50); was 0x1EA
         break;
     }
 }

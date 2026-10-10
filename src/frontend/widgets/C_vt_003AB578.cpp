@@ -23,6 +23,11 @@ int CFeLobby::SlotIndex(int slot)
     return 0;
 }
 
+// Where the two stat-label cursors sit in the scaled box (Init writes 0.481 / 0.789 with y 0; Open reads
+// them). .data 0x00570088, NOT g_feTune+0x58 (that is 0x406A88, the arrow colour in .rdata: with the old
+// store the labels sat at 0 and the arrows were purple; mvploop89).
+extern CVec2 g_carCursorPos[2];         // 0x00570088
+
 // FUNCTION: 0x000beb80
 void C_vt_003AB578::Init()
 {
@@ -37,10 +42,10 @@ void C_vt_003AB578::Init()
     m_a[1] = 0;
     m_sprites[1] = 0;
     m_b[1] = 0;
-    g_feTune[0x58 / 4] = 0.481f;
-    g_feTune[0x5C / 4] = 0.0f;
-    g_feTune[0x60 / 4] = 0.789f;
-    g_feTune[0x64 / 4] = 0.0f;
+    g_carCursorPos[0].x = 0.481f;       // movss [0x570088] ...: the stat labels' positions, not g_feTune
+    g_carCursorPos[0].y = 0.0f;
+    g_carCursorPos[1].x = 0.789f;
+    g_carCursorPos[1].y = 0.0f;
 }
 
 // FUNCTION: 0x000bf4c0
@@ -164,7 +169,6 @@ extern CVec2 g_carCursorRootPos;        // 0x00406A78 (0 384)
 extern CVec2 g_carCursorRootSize;       // 0x00406A80 (640 32)
 extern CVec4 g_carCursorArrowColourB;   // 0x00406A90 (1 1 1 1)
 extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
-extern CVec2 g_carCursorPos[2];         // 0x00570088 per player (0..1 in the scaled box)
 
 // A root node taken from the front end's root (g_feTextureId) child pool (CFeNode::AddChild inlined).
 static inline CFeNode *OpenRootNode()

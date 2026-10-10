@@ -10,6 +10,9 @@
 #    it) and it sat at 0 mph. The trailing 'back' tap in each race step is a no-op: xemurun resends a step's trailing
 #    A/START presses when the next anchor is late, which would fire the boosts again on the results screens;
 #    a non-confirm last key disables that resend.
+#  - race 1's RT hold is 200 s too (round 89; the recording's 145.25 s released RT at run clock ~192 s): a crash and respawn
+#    at ~176 s (ours, unseeded, 2 of ~6 runs: r85, r88) delayed the finish past the release and the car coasted to 0 mph
+#    just short of the line in the town street, so race 1 never finished. Macro variance, not a stuck car.
 #  - post-race steps 14-18 and the select flow 19-22 are as recorded.
 # The '# step N' labels below are the recording's numbers; xemurun's macro step = label+1 from the main-menu cursor
 # line on. So the race 1 anchor (label 12) is macro step 13 and the race 2 anchor (label 22) is macro step 23.
@@ -39,7 +42,7 @@
 @screen=0x559390+0x2b8:1    # step 10: car pick C_vt_003AC044
 +1.98:start*0.10
 @screen=0x559390+0xc0c:1    # step 11: race intro C_vt_003AC054
-+3.59:rt*145.25
++3.59:rt*200
 @screen=0x0:1    # step 12: race 1 (in race)
 +22.23:a*11.06
 +91.48:a*17.13

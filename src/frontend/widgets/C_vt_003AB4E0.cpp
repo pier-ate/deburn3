@@ -906,7 +906,7 @@ void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
             } else {
                 colour = ((const CVec4 *)&g_feFade)[0x11];
             }
-            CVec2 size(h, h);
+            CVec2 size(h, glyph);       // (120, 60) / the selected (150, 75): local_60, local_70 of 0xBCBA0 (r89: was (h, h))
             s->SetupVehicleIcon(&pos, &g_fe_406900, &colour, (signed char)e[5], (signed char)e[4], &size, pal != 0);
         } else {
             C2DTexture *tex = GetFeIcon(idx, w->m_234);

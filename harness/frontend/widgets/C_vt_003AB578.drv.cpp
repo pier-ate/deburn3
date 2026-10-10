@@ -9,6 +9,7 @@ CFeLobbyPair   g_feLobbyPairs[8];
 int            g_feLobbyBusy;
 signed char    g_feLobbyCursor;
 float          g_feTune[0x24];
+CVec2          g_carCursorPos[2];
 float          g_fe_557A60;
 int            g_feScreenPhase;
 void *volatile g_escape578[] = { &g_feLobby, g_feLobbyPairs, &g_feLobbyBusy, &g_feLobbyCursor,
