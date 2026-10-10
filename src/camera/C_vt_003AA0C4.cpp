@@ -268,7 +268,7 @@ bool CFlowTimer::Apply(const CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015d7c0 (NONMATCHING: convention, pose copies and both vcalls match; the spring maths schedules differently: the game computes goal-pos with goal first, stores the gain/len splat temps early but multiplies d*gain*len after -vel*damp, ours multiplies d*gain first; goal is the game's uninitialised aligned local at [esp+0x30]; tried: sub intrinsic vs d=goal;d-=*pos) ?TrackPose@CFlowTimer@@
+// FUNCTION: 0x0015d7c0 (NONMATCHING: convention, pose copies and both vcalls match; the spring maths schedules differently: the game computes goal-pos with goal first, stores the gain/len splat temps early but multiplies d*gain*len after -vel*damp, ours multiplies d*gain first; goal is the game's uninitialised aligned local at [esp+0x30]; m27: `s = d * gain; s *= len` (scaled in place) 70 -> 47 diff lines, the multiplies now come after -vel*damp as in the game; left: dt is hoisted into XMM5 (game reads [ebp+0xc] twice, late) and the final adds pair differently; tried: sub intrinsic vs d=goal;d-=*pos, d scaled in place, -vel*damp first as a named local (57-58)) ?TrackPose@CFlowTimer@@
 // Refreshes the pose records at +0xB0 and +0x100 (copied from +0x10 / +0x60 while their flags are set,
 // otherwise asked from the flow's states 0x178 / 0x17C), then damps *pos towards `goal` as a spring
 // with the velocity at +0x150 (goal is read uninitialised in the original).
@@ -292,7 +292,9 @@ void CFlowTimer::TrackPose(CVec4 *pos, float dt)
     d -= *pos;
     float len = d.Length();
     CVec4 *vel = (CVec4 *)((char *)this + 0x150);
-    acc += d * g_camFollowGain * len;
+    CVec4 s = d * g_camFollowGain;
+    s *= len;
+    acc += s;
     acc += -*vel * g_camFollowDamp;
     acc *= dt;
     *vel += acc;

@@ -476,7 +476,9 @@ bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch)
     return false;
 }
 
-// FUNCTION: 0x0010bcc0  (NONMATCHING: same instruction mix, frame now equal (depth[39]), but SSE register assignment/scheduling differs (xmm0/xmm1 roles in the dot products); tried: temps vs inline Vec4 expressions, Lerp helper)
+// FUNCTION: 0x0010bcc0
+// match_m27: `end = dir * 100; end += start` (compound add, start loaded before the splat) and the
+// lerp step as `delta *= t` then `start + delta` (named vector scaled in place) give the game's XMM roles.
 // Clips the ray start -> start + dir * 100 against the planes of `hull`, writing the index of the
 // last plane it crosses to *plane and returning the distance travelled inside (min 0.005).
 // hull in EDX, start in EDI, plane and dir on the stack.
@@ -484,7 +486,8 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
 {
     float depth[39];
     *plane = -1;
-    CVec4 end = Vec4Add(*dir * 100.0f, *start);
+    CVec4 end = *dir * 100.0f;
+    end += *start;
     for (int i = 0; i < hull->numPlanes; i++) {
         const CVec4 &pl = hull->planes[i];
         float d = end.Dot(pl);
@@ -497,7 +500,8 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
             if (Abs(d - ds) > 0.0001f) {
                 float t = (pl.w - ds) / (d - ds);
                 CVec4 delta = Vec4Sub(end, *start);
-                end = Vec4Add(*start, delta * t);
+                delta *= t;
+                end = Vec4Add(*start, delta);
             }
         }
     }
@@ -574,7 +578,8 @@ int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *p
 }
 
 // ---- p170_veh: 0x10BE70 ----
-// FUNCTION: 0x0010be70 (NONMATCHING only SSE register roles, same as ClipRayToHull 0x10BCC0: the game loads `start` into XMM1 before the splat and holds end in XMM3, ours loads it into XMM0 after; instruction mix and frame (0xCC) agree; tried: diff local, intrinsic form with start hoisted; permuter candidate)
+// FUNCTION: 0x0010be70
+// match_m27: same two forms as ClipRayToHull 0x10BCC0 (`end = dir * 100; end += start`, `delta *= t`).
 // ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
 // numPlanes in DL, planes on the stack (caller-pop).
 float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned char numPlanes, const CVec4 *planes)
@@ -582,7 +587,8 @@ float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned
     CONV_STACK(planes);
     float depth[39];
     *plane = -1;
-    CVec4 end = Vec4Add(*dir * 100.0f, *start);
+    CVec4 end = *dir * 100.0f;
+    end += *start;
     for (int i = 0; i < numPlanes; i++) {
         const CVec4 &pl = planes[i];
         float d = end.Dot(pl);
@@ -596,7 +602,8 @@ float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned
             if (Abs(diff) > 0.0001f) {
                 float t = (pl.w - ds) / diff;
                 CVec4 delta = Vec4Sub(end, *start);
-                end = Vec4Add(*start, delta * t);
+                delta *= t;
+                end = Vec4Add(*start, delta);
             }
         }
     }

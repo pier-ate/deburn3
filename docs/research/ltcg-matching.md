@@ -2081,3 +2081,32 @@ same instruction.
   (FeFree, loaded m_layers vs `layer << 4`) stays `[ptr + idx]` as a free function with the dict declared last
   (scratch build/agent_m25/r6.cpp). So for two computed operands the order follows something internal (operand
   numbering after CSE), not the declaration.
+
+### match_m27 follow-up: scale the vector in place (2026-10-10)
+
+Applying rule A across the tree turned up a sibling rule that matched four functions: **a vector scaled inside a
+bigger expression (`Vec4Add(a, v * s)`, `x -= v * d * k`) and the same vector scaled in place first
+(`v *= s;` on a named copy, or `e = v * s; e += a;`) give different XMM numbers, splat slots and load order.**
+The in-place form is a separate statement, so its operator's `float t = s` splat temporary gets its own slot and
+the operands are loaded before the multiply; inside one expression the temporaries share a slot and the loads
+follow the multiplies.
+- ClipVelocity 0x11F800: `CVec4 s = row * d; s *= k; m_E0 -= s;` MATCH (was `m_E0 -= row * d * k`: one splat slot
+  for d and k, each splat right before its multiply; the game has d at +0xC, k at +8, both splats first). The raw
+  `_mm_mul_ps(_mm_mul_ps(row, load1(&d)), load1(&k))` also matches.
+- ClipRayToPlanes 0x10BE70 and ClipRayToHull 0x10BCC0: `CVec4 end = *dir * 100.0f; end += *start;` plus the lerp step
+  `delta *= t; end = Vec4Add(*start, delta);` MATCH both (grid of 8 in build/agent_m27/genv.py: only that pair; each
+  half alone is 26 / 107 lines off).
+- UpdateSparks 0x18AF90: `vel *= dt; newPos = Vec4Add(oldPos, vel);` (vel already a local copy) MATCH; the old
+  `Vec4Add(oldPos, vel * dt)` swapped the XMM numbers of pos and vel, a separate scaled copy was 85 lines off.
+Not every XMM-role diff is this: CKey::Tangent 0x163D60, MovePartClamped 0x129340, SegmentHitsSphere 0x1B0500 and
+CEngineLayers::Update 0x13DCA0 got worse with every in-place form (variant files under build/agent_m27/). Try it as
+a small grid (in-place on the copy, `e = v*s; e += a`, original) with tools/variants.py; keep only a MATCH.
+
+Rule A itself has a limit: a reference to an **array element** (`const CVec4 &pl = planes[i]`) is CSE'd to the
+same code as writing `planes[i]` out (0x10BE70: identical diff). It applies when the reference's base is a field
+load (`car->m_matrix->row[2]`). And the reverse holds too: CollectSurfaces 0x109D20 reads its xyz through
+`const CVec4 *pos = &m->row[3]` in the game (`[esi]`, `[esi+4]`, `[esi+8]`), so there the pointer local is right.
+
+`tools/variants.py` replaces everything from the function to the next `// FUNCTION:` line, so statics, structs and
+datadefs between them are lost and the variant fails to compile; build/agent_m27/addtail.py appends that tail to
+every block.

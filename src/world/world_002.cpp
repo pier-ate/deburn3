@@ -37,7 +37,9 @@ struct SGravity
     }
 };
 
-// FUNCTION: 0x0018af90 (NONMATCHING only the XMM numbers of pos/vel in the first step differ: the game loads pos into XMM1 and vel into XMM2, this build the reverse; tried: pos/vel copies before/after, Vec4Add order, pointer local, do-while)
+// FUNCTION: 0x0018af90
+// match_m27: the step scales the vel copy in place (`vel *= dt`) and adds it; `Vec4Add(oldPos, vel * dt)`
+// swaps the XMM numbers of pos and vel.
 // Moves the sparks (gravity applied after the step), leaving a fading trail for each live one.
 void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
 {
@@ -52,7 +54,8 @@ void __stdcall UpdateSparks(SSparkParticle *sparks, float dt)
             oldPos = p->pos;
             CVec4 vel;
             vel = p->vel;
-            CVec4 newPos = Vec4Add(oldPos, vel * dt);
+            vel *= dt;
+            CVec4 newPos = Vec4Add(oldPos, vel);
             float length = Vec4Sub(newPos, oldPos).Length();
             float fade;
             if (p->life > 0.8f)
