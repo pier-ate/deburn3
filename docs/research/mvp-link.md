@@ -2052,6 +2052,34 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drift.** ai/ 72 -> 72, with 0 per-function changes. The full run gives 2440 matched (2427 at the start); the gain
   is from the concurrent rounds. Report: build/reports/mvploop75.txt.
 
+## Round 76 (mvp_loop76, 2026-10-10): the crash reason line was 0.001 units wide
+
+- **The R72 gate is gone.** C_vt_003A9510::OnMessage 0x167F50 (harness MATCH) is now in the default MVP link.
+  - Round 72's fault (CHudPlayer::Update, a widget's m_next = 1) did not come back on today's tree. Runs r1-r6 on
+    the R72 link had 6 crashes and no fault.
+  - Write watchpoints (`--watch`) on the m_next of all 9 race widgets and on g_hud.players[0].widgets fired only in
+    CHud::Construct and Register. The widgets are .data blob statics at their original addresses: 0x3FD4A0,
+    0x3FD4F8, 0x3FD550, 0x3FDC00, 0x3FDD48, 0x3FE268, 0x3FF2C8, 0x3FF304, and 0x3FF338 (the popup bar).
+  - The likely earlier cause is round 71's Func_1239C0 stack overwrite, now fixed. This is not proven.
+- **The state flow agrees with the original** (o2 vs r6).
+  - At a crash: the flow's ENTER, CHudPlayer::SetState(2) from C_vt_003B11A0::Slot3 (0x18C812), then NOTIFY 0x13.
+  - About 5 s later: NOTIFY 0x11 (-> SetState A6D42A7F), LEAVE, and SetState(1) from Slot4 (0x18C927).
+- **Cause.** HudDrawPopupBar 0x4E450 ran in both builds. Dumping the sprite copy that the view passes (`*esp+0x4`)
+  showed the difference in size.x:
+  - original: pos (0, 365.4), size (640, 23.3);
+  - ours: size.x = 0.001.
+
+  CHudWidget3AB32C::Init 0x4EDC0 takes the panel width and the bar extent.x from [0x54F5C0]. That is the TU's H5
+  copy of 640, filled by .CRT$XCU. The draft used kH4_Epsilon. The harness masks addresses, so it cannot see which
+  static a load reads. Init is still NONMATCHING; its status is unchanged.
+- **Result (b3):** a crash shows CRASHED! + IMPACT TIME + "Into Car + 58ft Side Panel Skid + Into Rival + 0.8s Air +
+  Wing Mirror Crush", with the newest entry scaling in from the right
+  (`gallery/2026-10-10_1202_mvploop76_round-76-crashed-with-the-reason-line-in.png`). A 360 s race with RT held had
+  7 crashes and no fault.
+- **Open:** a small yellow glyph under the bar at x of about 615 (IMPACT TIME's A icon?). g_promptIconW is undersized
+  (4 bytes against 8). 0x17BBC0, CFlowRecord::Func_1645A0 and CFlowPartState::Func_165FA0 are still traps.
+- race_003 15/19 and C_vt_003AB32C 1/7, both unchanged; 2448 matched. Report: build/reports/mvploop76.txt.
+
 ## Round 74 (mvp_loop74, 2026-10-10): blob-interior redirect, slot conventions, Class::Method aliases
 
 - **The blob copy of a src-defined global.** The `.rdata`/`.data` blobs carry the original sections whole, so the

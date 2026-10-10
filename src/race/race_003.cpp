@@ -483,11 +483,9 @@ void C_vt_003AA0D8::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// Held behind B3_MVP_R72 (off in the default MVP link): with it the flow enters the crash presentation state
-// and the HUD faults in CHudPlayer::Update's widget walk (a widget's m_next == 1, cr2=1; mvploop72 r6, the same
-// signature as round 71's CStrikeWidget/SetText fault). Lift once that widget-chain overwrite is fixed.
-// The harness (no B3_MVP) always builds it.
-#if !defined(B3_MVP) || defined(B3_MVP_R72)
+// (Round 72 held this behind B3_MVP_R72 for a CHudPlayer::Update widget-walk fault, m_next == 1. Round 76: the
+// fault does not reproduce on the current tree with this body linked in (mvploop76 r1-r6: 6 crashes, write
+// watchpoints on every registered widget's m_next stayed silent), so the gate is gone.)
 #include "camera/flowblend.h"           // C_vt_003AA118::Start 0x15B690
 
 // The racing state of a player flow (vtable 0x003A9510, installed by 0x15900 at owner+0x200). Its
@@ -571,7 +569,6 @@ void C_vt_003A9510::OnMessage(int msg, int context, int a, int b)
         return;
     }
 }
-#endif
 
 #include "game/raceobj.h"       // g_paused (0x4A4B90)
 #include "game/input.h"         // g_timeStep (0x4AE1FC)

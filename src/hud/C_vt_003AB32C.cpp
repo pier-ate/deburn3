@@ -109,13 +109,16 @@ bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
     m_progress = (CRaceProgress *)&g_raceState.racerPool[player].progress;
     m_spriteA = view->AllocSprite(pool, m_root);
     m_spriteB = view->AllocSprite(pool, m_root);
-    CVec2 panelSize(kH4_Epsilon, 32.0f);
+    // Both widths are the full 640-unit screen (the game's xmm4 = this TU's H5 copy at 0x54F5C0, 640 after the
+    // .CRT$XCU initialisers). The draft had kH4_Epsilon (0.001): the reason line was laid out 0.001 units wide,
+    // so nothing showed under CRASHED! (mvploop76 r7 vs o4: sprite size.x 0.001 vs 640).
+    CVec2 panelSize(kScreenWidth, 32.0f);
     CVec2 panelPivot(0.0f, 0.0f);
     CVec2 panelAnchor(0.0f, kLetterboxBottom - 32.0f);
     ((CFeSpriteSetup *)m_spriteB)->SetupPanel(&panelAnchor, &panelPivot, &panelSize);
     m_bar = m_spriteA;
     CVec2 scale(0.0f, 0.5f);
-    CVec2 extent(kH4_Epsilon, 25.0f);
+    CVec2 extent(kScreenWidth, 25.0f);
     CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
     m_bar->SetPopupBar(&extent, &scale, &origin, *(void **)((char *)m_progress + 0x278));
     return true;
