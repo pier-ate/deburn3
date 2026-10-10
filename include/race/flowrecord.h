@@ -93,6 +93,7 @@ struct __declspec(align(16)) CFlowSnapshot
     void Build(CFlowPartState *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8; not decompiled)
     void Build2(CFlowPartState *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8; p98)
     void Apply(void *dst);                               // 0x15B170 (this=ECX, dst=EAX; camera/C_vt_003A93D0)
+    void Func_1664E0(CFlowPartState *part);              // 0x1664E0 (this=EAX, part on the stack; not decompiled)
 };
 
 struct CFlowPartState
@@ -124,7 +125,8 @@ struct CFlowPartState
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
     float Func_166DA0(bool a, CFlowSnapshot *snap, bool b);
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
-    void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; not decompiled)
+    void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; race_001.cpp, mvploop77)
+    bool Func_1662A0(void *p);      // 0x1662A0 (this=EAX, p on the stack; not decompiled)
     // 0x1666A0 (this=EAX, five stack args, ret 0x14; p98): picks a camera distance triple for the part's
     // state and forwards to Func_166790.
     void Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);

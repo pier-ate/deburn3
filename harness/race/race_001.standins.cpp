@@ -16,6 +16,7 @@
 static void (*volatile g_fp)();
 CVec4 *volatile g_vecEsc;
 CVec2 *volatile g_vec2Esc;
+CVec4 *volatile g_vec4Esc77;
 volatile int g_sink2;
 volatile float g_fsink, g_fsinkA;
 int (*volatile g_replayModeSlot)(void *mode);
@@ -86,21 +87,27 @@ void CFlowPartState::Func_1659A0(float dt)
     g_fsinkA = m_1C;
 }
 
-// 0x165FA0: this=EDI, dt on the stack, ret 4.
-void CFlowPartState::Func_165FA0(float dt)
+// 0x165FA0: decompiled in race_001.cpp (mvploop77). Its two undecompiled callees:
+// 0x1664E0: snapshot=EAX, part on the stack, ret 4.
+__declspec(noinline) void CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 {
-    CONV_STACK(dt);
-    ALIGN_NEED();
-    int k = g_sink2;
+    g_sink2 = (int)this;
+    CONV_STACK(part);
+    CVec4 v;
+    v.x = (float)(int)part;
+    g_vec4Esc77 = &v;
     g_fp();
-    g_sink2 = k + 1;
+}
+// 0x1662A0 (and esp,-16): this=EAX, p on the stack, ret 4.
+__declspec(noinline) bool CFlowPartState::Func_1662A0(void *p)
+{
+    g_sink2 = (int)this;
+    CONV_STACK(p);
+    CVec4 v;
+    v.x = (float)(int)p;
+    g_vec4Esc77 = &v;
     g_fp();
-    g_sink2 = k + 2;
-    g_fsink = dt + m_18 + k;
-    g_fp();
-    g_fsink = m_1C + k;
-    g_fp();
-    g_sink2 = k + m_24;
+    return g_sink2 != 0;
 }
 
 // 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
@@ -313,13 +320,8 @@ void BuildFrustumPlanes(CFrustumPlanes *out, const CMatrix &cam, const CVec2 &wi
     out->m_near.y = off.y;
 }
 
-// 0x1645A0 (not decompiled): this=EAX.
+// 0x1645A0: decompiled in race_001.cpp (mvploop77).
 volatile int g_sink3;
-void CFlowRecord::Func_1645A0()
-{
-    g_sink3 = (int)this;
-    g_fp();
-}
 
 // 0x1BF0B0 CSphereTree::Update: this=EBX.
 int g_updArr[8];

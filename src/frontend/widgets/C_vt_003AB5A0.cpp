@@ -14,8 +14,10 @@
 // Row metrics (.data, 0x4077D0..0x4077DC): label/icon padding and the icon size.
 float g_promptPadX = 4.0f;              // 0x004077D0
 float g_promptPadY = 4.0f;              // 0x004077D4
-float g_promptIconW = 42.0f;            // 0x004077D8 (+ g_promptIconH: a CVec2 for SetImage)
-float g_promptIconH = 32.0f;            // 0x004077DC (row pitch)
+// The icon size, passed whole to SetImage as a CVec2 (8 bytes: mvploop77, the link's size audit). A plain
+// aggregate rather than CVec2, whose constructor would make it a dynamic (.CRT$XCU) initialiser.
+struct SPromptIconSize { float w; float h; };
+SPromptIconSize g_promptIconSize = { 42.0f, 32.0f };    // 0x004077D8 (h, at 0x004077DC, is also the row pitch)
 extern CTexture *g_promptIconTex[];     // 0x004645EC (one texture per row)
 
 // Per-TU statics (.CRT$XCU dynamic initialisers: 0x570CC4, 0x570C84, 0x570C8C).
@@ -85,8 +87,8 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
         rows = 3;
         Raw<short>(0xC) = (style >= 6 && style <= 9) ? (short)(style - 6) : (short)0;
         Raw<short>(0xE) = 3;
-        extra = g_promptIconH;
-        Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - (g_promptIconH + 10.0f) * 2.0f;
+        extra = g_promptIconSize.h;
+        Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - (g_promptIconSize.h + 10.0f) * 2.0f;
         for (int i = 0; i < 3; i++) {
             if (!Raw<CFeSpriteDef *>(0x28 + i * 4))
                 Raw<CFeSpriteDef *>(0x28 + i * 4) = g_feTexDict.Alloc(m_layer + 1, tex);
@@ -102,7 +104,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             if (Raw<char>(0x94) == 8)
                 rowY = (float)i * 40.0f;
             else
-                rowY = (g_promptIconH + 2.0f) * (float)i;
+                rowY = (g_promptIconSize.h + 2.0f) * (float)i;
             CVec4 pts;                  // {pivot, anchor}: one 16-byte local in the game
             pts.x = 0.5f;
             pts.y = 0.5f;
@@ -284,7 +286,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
     if (Raw<char>(0x94) == 8)
         y = (float)index * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconH + 2.0f) * (float)index + Raw<float>(0x50);
+        y = (g_promptIconSize.h + 2.0f) * (float)index + Raw<float>(0x50);
     float height;
     int style;
     if (flag) {
@@ -306,19 +308,19 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
 }
 
 // FUNCTION: 0x000ccff0
-// Row `index`'s icon: a g_promptIconW x g_promptIconH image of the row's texture.
+// Row `index`'s icon: a g_promptIconSize (w x h) image of the row's texture.
 void C_vt_003AB5A0::PlaceIcon(int index, float x)
 {
     float y;
     if (Raw<char>(0x94) == 8)
         y = (float)index * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconH + 2.0f) * (float)index + Raw<float>(0x50);
+        y = (g_promptIconSize.h + 2.0f) * (float)index + Raw<float>(0x50);
     CVec2 uv1(1.0f, 1.0f);
     CVec2 uv0(0.0f, 0.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, y);
-    Raw<CFeSprite *>(0x28 + index * 4)->SetImage(&pos, &pivot, (const CVec2 *)&g_promptIconW,
+    Raw<CFeSprite *>(0x28 + index * 4)->SetImage(&pos, &pivot, (const CVec2 *)&g_promptIconSize,
                                                  (const CVec4 *)g_feCameraTarget,
                                                  g_promptIconTex[index], &uv0, &uv1, 0);
 }
@@ -346,7 +348,7 @@ void C_vt_003AB5A0::MoveBar(float t)
     if (mode == 8)
         y = (float)row * 40.0f + Raw<float>(0x50);
     else
-        y = (g_promptIconH + 2.0f) * (float)row + Raw<float>(0x50);
+        y = (g_promptIconSize.h + 2.0f) * (float)row + Raw<float>(0x50);
     CVec2 anchor(0.0f, y);
     Raw<CFeSpriteSetup *>(0x44)->SetupBar(&anchor, &pivot, ((kBarEdge - t) + half) * 0.5f, t,
                                           (const CVec4 *)g_feCameraTarget, kBarEdge);
@@ -363,7 +365,7 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
     float half = 0.5f;
     float h = 0.0f;
     if (mode == 8)
-        h = g_promptIconH;
+        h = g_promptIconSize.h;
     else if (mode != 0 && mode != 1)
         h = 30.0f;
     float off = h * half;

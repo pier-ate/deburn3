@@ -230,6 +230,105 @@ void CFlowPartState::UpdateReplay(float dt)
     m_18 = dt + m_18;
 }
 
+// Not in the MVP link (mvploop77 r1): it runs at the first crash and faults reading
+// m_record->m_entries[m_cur] with m_cur = -1 (the record is never filled while CFlowRecord::Func_164080
+// is a trap), so the MVP keeps the silenced trap until 0x164080 is decompiled.
+#ifndef B3_MVP
+// The route the followed car's driver is on (driver+0x18C4 -> +4): 10-byte nodes, a count and a loop flag.
+struct CFlowRoute
+{
+    char           pad00[8];
+    unsigned char *nodes;               // +0x08 10 bytes each; byte 3 & 7 is the node type
+    unsigned short count;               // +0x0C
+    bool           loops;               // +0x0E
+};
+
+// Looks `ahead` route nodes on from `idx` for a type-5 node (stops at the end of an open route).
+static __forceinline bool FlowRouteHasType5(CFlowRoute *r, unsigned short idx, short ahead)
+{
+    do {
+        ahead--;
+        if ((r->nodes[idx * 10 + 3] & 7) == 5)
+            return true;
+        idx++;
+        if (idx >= r->count) {
+            if (!r->loops)
+                return false;
+            idx = 0;
+        }
+    } while (ahead != 0);
+    return false;
+}
+
+// FUNCTION: 0x00165fa0 (NONMATCHING: convention, frame and calls agree; ours keeps the constant 6 in ESI for both `m_2C = 6` stores (the game uses immediates and loads 5 into ESI later), which shifts the rest; the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
+// Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's
+// current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
+// again. When the followed car is off the camera's key track (or the camera says so) it switches to the
+// hold state 5 for 1.5 s; in state 5, when the car's route reaches a type-5 node, it starts the flow's
+// timer blend (mode 1, 1 s) from the current pose into a pose 5 units wider and enters sub-state 10.
+void CFlowPartState::Func_165FA0(float dt)
+{
+    if (m_18 == 0.0f) {
+        CFlowSnapshot snap;
+        int ctl;
+        Func_1666A0(&snap, &ctl, &m_record->m_entries[m_record->m_cur], 0, false);
+        snap.Func_1664E0(this);
+        m_2C = 6;
+        m_1C = 0.0f;
+        snap.Apply((char *)m_540 + 0x10);
+        m_flow->Func_167CE0(6);
+    } else if (m_1C <= 0.0f && Func_1662A0(m_540)) {
+        m_2C = 6;
+    }
+    int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
+    if (Func_162440(*(const CVec4 *)((char *)m_context + 0x30), c))
+        m_30 = true;
+    if (m_2C != 5) {
+        if (!(m_flow->m_flags & PLAYERFLOW_FLAG_400) &&
+            (*((bool *)m_540 + 0x1E0) || !Func_166C30((CKeyCtx *)((char *)m_context + 0x30)))) {
+            *(int *)((char *)m_540 + 0xDC) = 3;
+            *(int *)((char *)m_540 + 0xD8) = 1;
+            m_2C = 5;
+            m_1C = 1.5f;
+            *((bool *)this + 0x32) = false;
+        }
+        if (m_2C != 5)
+            goto done;
+    }
+    if (!*((bool *)this + 0x32)) {
+        char *driver = (char *)m_record->m_entries[m_record->m_cur].m_car->m_driver;
+        CFlowRoute *route = *(CFlowRoute **)(*(char **)(driver + 0x18C4) + 4);
+        if (FlowRouteHasType5(route, *(unsigned short *)(driver + 0x18C8), 1)) {
+            CFlowSnapshot snap;
+            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply(&snap);
+            *(float *)(snap.data + 0x74) = 5.0f - *(float *)((char *)m_540 + 0xB4) + *(float *)(snap.data + 0x74);
+            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply((char *)m_flow + 0x740);
+            snap.Apply((char *)m_540 + 0x10);
+            CPlayerFlow *flow = m_flow;
+            flow->m_flags = 0x80;
+            CFlowTimer *t = &flow->m_timer;
+            t->i180 = 0;
+            CPlayerFlow *prev = (CPlayerFlow *)t->owner;
+            t->i170 = 7;
+            t->i174 = 6;
+            t->mode = 1;
+            t->f168 = 1.0f;
+            t->f164 = *(float *)((char *)prev + 0xC2C);
+            prev->m_flags &= ~(unsigned __int64)0x80;
+            prev = (CPlayerFlow *)t->owner;
+            if (prev->m_c44)
+                prev->m_states[10]->Enter(prev->m_context);
+            prev->m_flags |= PLAYERFLOW_FLAG_400;
+            m_1C = 1.5f;
+            *((bool *)this + 0x32) = true;
+        }
+    }
+done:
+    m_1C = m_1C - dt;
+    m_18 = dt + m_18;
+}
+#endif // B3_MVP
+
 // FUNCTION: 0x00164920
 // The tree node (of the ten at +0x60, stride 0x40) with the most children; null when all are empty.
 CFlowNode *CFlowRecord::Func_164920()
@@ -925,4 +1024,80 @@ void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const
     float ee = LengthSq(e);
     *outDist = ee - t * t;
     *outT = t / len;
+}
+
+// One car of Func_1645A0's near-miss table (0x40-byte stack records).
+struct __declspec(align(16)) SFlowProximity
+{
+    CVec4       vel;                // +0x00 the car's velocity (car+0xB0)
+    CVec4       pos;                // +0x10 its position (matrix row 3)
+    float       reachSq;            // +0x20 the entry's sphere radius, squared
+    float       closeness;          // +0x24 best 1 - dist / reach so far (0 = none)
+    float       time;               // +0x28 when that closest approach happens
+    CFlowEntry *other;              // +0x2C the entry it comes closest to
+    CFlowEntry *entry;              // +0x30
+};
+
+// FUNCTION: 0x001645a0 (NONMATCHING: 44 lines; the game falls through into the table fill after the kind tests (ours places the clear branch first, so the entry walk is based at +0x50 not at m_car), loads the entry count after the n>0 test, and orders two loads in the write-back; tried (mvploop77): negated test, inline helper, continue, walked table pointer, pointer- vs index-based pair loop (pointers: 154 -> 44), count hoisted inside an n>0 guard, write-back through a pointer / no local)
+// Near misses between the record's cars (this=EAX): for every pair of racing cars (kind 1..4) the
+// closest approach along their relative velocity; when it comes within the sum of the two squared
+// sphere radii, each car keeps the closest partner. Results go to the entries (+0x50 closeness,
+// +0x54 time, +0x44 partner); the other cars' entries are cleared. The pair loop's inner bound is the
+// record's whole entry count, not the number of table rows (the game reads stale rows past them).
+void CFlowRecord::Func_1645A0()
+{
+    SFlowProximity prox[30];
+    int n = 0;
+    for (int i = 0; i < m_numEntries; i++) {
+        CFlowEntry *e = &m_entries[i];
+        char *car = (char *)e->m_car;
+        char kind = car[0x215];
+        if (kind == 1 || kind == 2 || kind == 3 || kind == 4) {
+            SFlowProximity *p = &prox[n];
+            p->vel = *(const CVec4 *)(car + 0xB0);
+            p->pos = *(const CVec4 *)(*(char **)(car + 0x204) + 0x30);
+            p->reachSq = e->node.m_sphere.w * e->node.m_sphere.w;
+            p->closeness = 0.0f;
+            p->time = 0.0f;
+            p->other = 0;
+            p->entry = e;
+            n++;
+        } else {
+            FLOWENT_F(e, 0x50) = 0.0f;
+            FLOWENT_F(e, 0x54) = 0.0f;
+            *(CFlowEntry **)((char *)e + 0x44) = 0;
+        }
+    }
+    int total = m_numEntries;
+    for (int i = 0; i < n; i++) {
+        SFlowProximity *a = &prox[i];
+        for (int j = i + 1; j < total; j++) {
+            SFlowProximity *b = &prox[j];
+            float t;
+            float dist;
+            FlowSegDist(&a->vel, &b->vel, &a->pos, &b->pos, &t, &dist);
+            if (t > 0.0f) {
+                float reach = a->reachSq + b->reachSq;
+                if (reach > dist) {
+                    float f = 1.0f - dist / reach;
+                    if (f > a->closeness) {
+                        a->closeness = f;
+                        a->time = t;
+                        a->other = b->entry;
+                    }
+                    if (f > b->closeness) {
+                        b->closeness = f;
+                        b->time = t;
+                        b->other = a->entry;
+                    }
+                }
+            }
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        CFlowEntry *e = prox[i].entry;
+        FLOWENT_F(e, 0x50) = prox[i].closeness;
+        FLOWENT_F(e, 0x54) = prox[i].time;
+        *(CFlowEntry **)((char *)e + 0x44) = prox[i].other;
+    }
 }

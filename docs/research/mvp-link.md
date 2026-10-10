@@ -2052,6 +2052,22 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drift.** ai/ 72 -> 72, with 0 per-function changes. The full run gives 2440 matched (2427 at the start); the gain
   is from the concurrent rounds. Report: build/reports/mvploop75.txt.
 
+## Round 77 (mvp_loop77, 2026-10-10): the crash-end score event is real code
+
+- **0x17BBC0 FxCrashSummaryEnd** (harness MATCH; `src/fx/fxcrashend.cpp`, to be merged into fx_001.cpp) replaces
+  the trap hit at each crash end. It picks the one score event that names the crash and tail-jumps to
+  CScoreCombo::ScoreEvent 0x199E10. In r2 it ran at both crash ends with no fault.
+  - Matching cause: a value read through a local pointer into the object (`axis[0]`) and again through the base is
+    not CSE'd between the two forms. The game reloads +0x170 there; reading it through `axis` cost a register.
+- **CFlowRecord::Func_1645A0** (near-miss table, NONMATCHING, 44 lines) is in the MVP link and runs cleanly.
+- **CFlowPartState::Func_165FA0** (NONMATCHING) is `#ifndef B3_MVP`. In r1 it faulted at the first crash, reading
+  `m_entries[m_cur]` with m_cur = -1, because CFlowRecord::Func_164080 (which fills the record) is still a trap.
+  Lift the gate after 0x164080 is decompiled.
+- g_promptIconW became `g_promptIconSize` {42, 32} (8 bytes); the size audit now reports 0 undersized globals.
+- r2: CRASHED! + "Into The Wall + 36ft Side Panel Skid + 0.3s Air + 120ft Skid". The yellow scribble under the
+  bar is still there. Our g_nearRangeBehindA/B copies hold garbage mid-race (not 19600/15625).
+- Report: build/reports/mvploop77.txt.
+
 ## Round 76 (mvp_loop76, 2026-10-10): the crash reason line was 0.001 units wide
 
 - **The R72 gate is gone.** C_vt_003A9510::OnMessage 0x167F50 (harness MATCH) is now in the default MVP link.
