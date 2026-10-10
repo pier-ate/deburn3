@@ -19,6 +19,11 @@ char g_widgetMgrStorage[sizeof(CWidgetMgr)];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CRaceState g_raceState;
 CRaceObj g_race;
+// Func_153BE0 (0x153BE0): the race mode compared against two mode objects, the random scale and two volume scales.
+void *g_raceMode4D5370;
+char g_mode4D4008[4], g_mode4D4798[4];
+float g_breakerRandScale, g_musicScale3EC928, g_musicScale3EC92C;
+void *volatile harness_escape_153be0[] = {&g_raceMode4D5370, &g_breakerRandScale, &g_musicScale3EC928, &g_musicScale3EC92C};
 
 // g_session as read by Func_1551E0 (0x1551E0): +0x1B8 an object with virtual slots 36/37, +0x1BC a record.
 static int g_kindSel, g_subSel;
@@ -90,6 +95,10 @@ extern "C" __declspec(dllexport) int HarnessEntry(CMusicPlayerImpl *p, CgsID tra
     p->Func_154800();                   // 0x153F37 (this=EAX)
     p->Func_1544C0();                   // 0x153EFE (this pushed)
     p->Func_1554A0((int *)&g_path[8], g_path, (int *)&g_path[4]);   // 0x154CE9 (a=EAX, path=ECX, b=EDX, this pushed)
+    if (g_musicPlayer.Func_153BE0(1))   // 0x14B27 (this=EAX = &g_musicPlayer, push 1)
+        r++;
+    if (((CMusicPlayer *)p)->Func_153BE0(5))  // 0x13EC1D (this=EAX, push 5)
+        r++;
     ShuffleBytes(r, (unsigned char *)g_path);
     return r;
 }

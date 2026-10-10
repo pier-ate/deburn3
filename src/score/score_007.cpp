@@ -5,6 +5,16 @@
 #include "render/graphicsmgr.h"
 #include "world/environment.h"
 #include "core/maths.h"
+#include "core/conv.h"
+#include "game/raceobj.h"
+#include "race/playerflow.h"
+#include "world/trafficnet.h"
+
+class CWorldStream;
+extern CWorldStream g_worldStreams[];   // 0x007397C8 (world/worldstream.h; stride 0x1CC)
+struct CHudCar;
+extern int      g_hudCarCount;          // 0x00731F9C (vehicle_012.cpp)
+extern CHudCar *g_hudCars[];            // 0x00731E90 (vehicle_012.cpp)
 
 template <class T> static inline T &RawAt(void *base, int off) { return *(T *)((char *)base + off); }
 
@@ -45,6 +55,66 @@ void SetupScoreShadow(CScoreShadowView *view, int racerIndex)
     ShadowDrawSegments(&a, &b, &m, 1.0f, 1.0f, 0.0f);
     SetAlphaBlendStages();
 }
+
+// FUNCTION: 0x0019a580 ?DrawBlobShadows@@YGXPAUCScoreShadowView@@H@Z
+// view = g_environment+0x640 (0x60E680), on the stack with the view index (ret 8). Fills the light
+// block, then draws a DrawShadow 0x19A7C0 for every visible racer (caster racer+0x10), every near
+// traffic car of this view's racer (caster driver+0x70) and every HUD car (caster +0x1360).
+// (Was the MVP draft Mvp_ScoreShadow_19A580 in render/render_006.cpp.)
+void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
+{
+    CONV_STACK(sv);
+    CONV_STACK(view);
+    int numRacers = g_raceState.numRacers;
+    if (!RawAt<char>(&g_graphicsManager, 0x5F))
+        return;
+    RawAt<void *>(sv, 0x10) = (char *)g_worldStreams + view * 0x1CC;
+    RawAt<CLightBlock>(sv, 0) = RawAt<CLightBlock>(&g_graphicsManager, 0x660);
+    {
+        CVec4 dir = *(CVec4 *)&g_environment.m_entries[g_environment.m_130];
+        sv->negSun = -dir;
+    }
+    int idx = RawAt<signed char>(&g_raceState, 0x4C + view * 0x27E0 + 0x19BC);
+    ShadowBeginState();
+    for (int i = 0; i < numRacers; i++) {
+        char *r = (char *)g_raceState.racers[i];
+        if (!r[0x18F8])
+            continue;
+        if (RawAt<int>(r, 0x1920) == 0) {
+            if (((CPlayerFlow *)((char *)&g_race + 0x28980 + view * 0xC50))->CanContinue()) {
+                ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
+            }
+        } else {
+            ((CScoreShadowCaster *)(r + 0x10))->DrawShadow(&CVec4(RawAt<CVec4>(r, 0x520).v), RawAt<float>(r, 0x52C), 0.06f);
+        }
+    }
+    char *tw = (char *)&g_trafficWorld;
+    for (int i = 0; i < (unsigned char)tw[0x36350 + idx]; i++) {
+        char *d = tw + 0x127D0 + (unsigned char)tw[0x35C24 + idx * 0xFE + i] * 0x180;
+        if (d[0x174] & 4)
+            continue;
+        if (d[0x17A] & 2)
+            continue;
+        if (!d[0xCB])
+            continue;
+        char *model = RawAt<char *>(tw, 0x343F0 + (unsigned char)d[0x176] * 4);
+        if (!model)
+            continue;
+        ((CScoreShadowCaster *)(d + 0x70))->DrawShadow((const CVec4 *)(d + 0x80), RawAt<float>(model, 0x18), 0.06f);
+    }
+    for (int i = 0; i < g_hudCarCount; i++) {
+        char *c = (char *)g_hudCars[i];
+        if (!c[0x13BB])
+            continue;
+        ((CScoreShadowCaster *)(c + 0x1360))->DrawShadow(&CVec4(RawAt<CVec4>(c, 0x1870).v), RawAt<float>(c, 0x187C), 0.06f);
+    }
+    SetAlphaBlendStages();
+}
+
+#ifdef B3_MVP
+// debug/entitymgr.cpp's MVP RenderPass still calls the draft's name.
+void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view) { DrawBlobShadows((CScoreShadowView *)buf, view); }
+#endif
 
 // FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position

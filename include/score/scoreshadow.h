@@ -15,6 +15,9 @@ struct __declspec(align(16)) CScoreShadowView
 
 // 0x0019A3E0 (view=EAX, racerIndex=ECX; caller 0x1AE9FE passes view=0x60E680).
 void SetupScoreShadow(CScoreShadowView *view, int racerIndex);
+// 0x0019A580 (view and viewIndex on the stack, ret 8; caller 0x1AE4B9 passes g_environment+0x640): the blob
+// shadows of the racers, the view racer's near traffic and the HUD cars.
+void __stdcall DrawBlobShadows(CScoreShadowView *view, int viewIndex);
 
 // The caster of the score shadow (the object at view+0x10 of the list at 0x19A580); placeholder name.
 struct CScoreShadowCaster
