@@ -1,0 +1,54 @@
+// Stand-ins and globals for CFeLoader::Stop (0x14D80); the music-player ones are in feloadtask.music.cpp.
+#include "core/defs.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include "app/racetask.h"
+#include "app/feloadtask.h"
+#include "game/locks.h"
+#include "world/environment.h"
+#include "world/trackbloom.h"
+#include "net/netsession_min.h"
+#include "frontend/loadscreen.h"
+
+static void (*volatile g_stFp)();
+static volatile int g_st1, g_st2, g_st3, g_st4, g_st5;
+
+CLock g_lockFeTex3FA604;                // 0x003FA604
+CLock g_lockFeA3FA624;                  // 0x003FA624
+CLock g_lockStage3FA634;                // 0x003FA634
+int g_rsCount;                          // 0x0075DB60
+int g_rsList[0x100];                    // 0x0075DE20
+int g_rsQueuedTab[0x100];               // 0x0075DB80
+int g_rsValueTab[0x100];                // 0x0075D4A0
+CTrackBloom g_trackBloom7397B0;         // 0x007397B0
+int g_raceStartDelay;                   // 0x003FA648
+CEnvironment g_environment;             // 0x0060E040
+extern "C" char g_netSessionStorage[sizeof(CNetSession)];
+char g_netSessionStorage[sizeof(CNetSession)];  // CNetSession has virtual members: raw storage
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+void *volatile harness_escape_stop[] = { &g_lockFeTex3FA604, &g_lockFeA3FA624, &g_lockStage3FA634, &g_rsCount,
+                                         g_rsList, g_rsQueuedTab, g_rsValueTab, &g_trackBloom7397B0,
+                                         &g_raceStartDelay, &g_environment, g_netSessionStorage };
+
+// 0x19B110 ResetTrackBloom: bloom pushed, ret 4.
+void __stdcall ResetTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_st1 = (int)bloom; g_stFp(); }
+PIN_FUNC(ResetTrackBloom);
+
+// 0x188CF0 CEnvironment::ResetLighting: this=EDI.
+__declspec(noinline) void CEnvironment::ResetLighting()
+{
+    int a = g_st3;
+    g_stFp();
+    g_st2 = a; g_st2 = (int)this;
+    g_stFp();
+    g_st2 = a + 1; g_st2 = a + 2;
+    g_st3 = (int)this;
+}
+
+// 0x1B9740 (CLobbyClient slot 5, called directly): this=ECX.
+void CLobbyClient::Vfn05() { g_st4 = (int)this; g_stFp(); }
+typedef void (CLobbyClient::*PFN_StLobbyV)();
+PIN_METHOD(CLobbyClient, Vfn05, PFN_StLobbyV);
+
+// 0x61BF0: request=EAX (tail-jumped).
+__declspec(noinline) void Func_61BF0(CFrontEndRequest *request) { g_st5 = (int)request; g_stFp(); }

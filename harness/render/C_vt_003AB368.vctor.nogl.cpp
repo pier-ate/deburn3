@@ -1,0 +1,12 @@
+// `vector constructor iterator' (??_H, 0x11000) keeps the standard stdcall convention in the game (it has
+// non-LTCG callers); a native (non-/GL) caller gives the harness the same, so DrawBoostFlames 0x4AE40 keeps
+// its two `CVec2 corners[2], uvs[2]` iterator calls (recipe: harness/render/render_006.vctor.nogl.cpp, match_m13).
+#pragma inline_depth(0)
+struct SVctorPinAB368 { int a; SVctorPinAB368() { a = 0; } };
+extern "C" void *volatile g_vctorPinSinkAB368;
+void *volatile g_vctorPinSinkAB368;
+extern "C" void VctorPinAB368()
+{
+    SVctorPinAB368 p[3];
+    g_vctorPinSinkAB368 = p;
+}

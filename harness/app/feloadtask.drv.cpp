@@ -234,4 +234,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     g_sink = g_feLoader.LoadMovie();    // 0x7891b: push &g_feLoader; call; mov [ebx+0xd],al            // 0x14d89
     // 0x14bb6: push arg2; push arg1; push &g_menuFlow; xor edi,edi; call
     g_menuFlowSM.SetState(0x1234567812345678ui64, 0);
+    g_feLoader.StopMovie();             // 0x64c7c: push edi; call (also 0x14d8f in Stop)
+    ((CFeLoader *)g_feLoader_voice)->StopMovie();
 }
+
+// 0x14D80 CFeLoader::Stop: virtual slot 4 of 0x3A9E7C (this=ECX).
+typedef void (CFeLoader::*PFN_Stop)();
+PIN_METHOD(CFeLoader, Stop, PFN_Stop);

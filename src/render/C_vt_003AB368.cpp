@@ -340,7 +340,7 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr);                        
 void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y);                     // 0x49FD0 (y=XMM5)
 void BoostFlameSide3(CHudSprite *spr, float y, float v);                                // 0x4A470
 
-// FUNCTION: 0x0004ae40 (NONMATCHING the game builds corners/uvs with two `vector constructor iterator` calls (0x11000, CVec2 ctor 0x1A9C40, unreproducible: pilot-core.md) so the diff is positional after them; prologue/replay test/Set2DTexture/mode dispatch match; ours keeps frame and spr in registers (EDI/ESI) where the game keeps frame at [ebp-4] and spr in EDI; tried: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
+// FUNCTION: 0x0004ae40 (NONMATCHING the game builds corners/uvs with two `vector constructor iterator` calls (0x11000, CVec2 ctor 0x1A9C40; m16: with the match_m13 native pin harness/render/C_vt_003AB368.vctor.nogl.cpp the build still expands ??_H to nothing, i.e. this body is under the inline budget where the game's is not) so the diff is positional after them; prologue/replay test/Set2DTexture/mode dispatch match; ours keeps frame and spr in registers (EDI/ESI) where the game keeps frame at [ebp-4] and spr in EDI; tried: switch for mode, `t < 0.3f` branch form, x/y/frame decl order, stand-in XMM2/XMM5/ECX homes)
 void DrawBoostFlames(CHudSprite *spr, void *ctx)
 {
     CBoostFlames *f = *(CBoostFlames **)ctx;
@@ -1338,8 +1338,9 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
         yBot = spr->size.y - yBot;
     }
 }
+#endif // B3_MVP
 
-extern float g_bf430;                   // 0x0054F430 glow strip: top (sprite heights)
+extern float g_bf430;                  // 0x0054F430 glow strip: top (sprite heights)
 extern float g_bf458;                   // 0x0054F458 glow strip: left overhang (sprite widths)
 extern float g_bf470;                   // 0x0054F470 glow strip: overrun beyond the fill (sprite widths)
 extern float g_bf4AC;                   // 0x0054F4AC glow strip: fade length (sprite widths)
@@ -1347,49 +1348,75 @@ extern float g_bf4B8;                   // 0x0054F4B8 glow strip: height (sprite
 extern C2DTexture *g_boostGlowTex[20];  // 0x00460770 animated glow textures
 extern CVec4 g_boostGlowTint;           // 0x003FCB00
 
-// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING MVP draft from the disassembly (mvploop47); the tail is the
-// chunk 0x4A660) One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out
-// over g4AC widths at both ends (transparent ends; 6 points when the strip is shorter than two fades), texture
+// FUNCTION: 0x0004a470 BoostFlameSide3 (NONMATCHING structure, stack layout (uvs 0x20, pts 0x60, cols 0xB0), the n = 6/8 tail indexing, Set2DTexture and the call match; the build keeps the tint colour c in a stack slot too (frame 0x134, game 0x124 with c in XMM7 all along and only the zero colour spilled), which reshuffles the XMM allocation of the prologue; m16 tried: statement order of c/clear/fade, c as __m128, `c *= colour`, clear by assignment, chained cols stores)
+// One coloured strip over the bar from -g458 widths to the fill's end + g470, fading in and out over g4AC widths
+// at both ends (transparent ends; 6 points when the strip is shorter than two fades, else 8), texture
 // g_boostGlowTex[(int)(v * 25) % 20]. cdecl.
 void BoostFlameSide3(CHudSprite *spr, float y, float v)
 {
-    float w = spr->size.x;
-    float fade = w * g_bf4AC;
-    float xEnd = (g_bf470 + y) * w;
+    CVec2 uvs[8], pts[8];
+    CVec4 cols[8];
+    float fade = spr->size.x * g_bf4AC;
+    float xEnd = (g_bf470 + y) * spr->size.x;
     float yT = spr->size.y * g_bf430;
     float yB = (g_bf4B8 + g_bf430) * spr->size.y;
-    float uScale = (g_bf470 + g_bf458 + 1.0f) / w;
-    float xs = (0.0f - g_bf458) * w;
+    float uScale = (g_bf470 + g_bf458 + 1.0f) / spr->size.x;
     CVec4 c = g_boostGlowTint * spr->colour;
-    CVec4 clear;
-    clear.x = 0.0f;  clear.y = 0.0f;  clear.z = 0.0f;  clear.w = 0.0f;
-    CVec2 pts[8], uvs[8];
-    CVec4 cols[8];
+    CVec4 clear(_mm_setzero_ps());
+    float xs = (0.0f - g_bf458) * spr->size.x;
     float len = xEnd - xs;
-    float xs2[4];
-    int nx;
-    xs2[0] = xs;
-    if (fade * 2.0f < len) {
-        xs2[1] = xs + fade;
-        xs2[2] = xEnd - fade;
-        xs2[3] = xEnd;
-        nx = 4;
+    pts[0].x = xs;
+    pts[0].y = yT;
+    pts[1].x = xs;
+    pts[1].y = yB;
+    uvs[0].x = 0.0f;
+    uvs[0].y = 0.0f;
+    uvs[1].x = 0.0f;
+    uvs[1].y = 1.0f;
+    cols[0] = clear;
+    cols[1] = clear;
+    int n;
+    float x;
+    if (fade * 2.0f >= len) {
+        x = (xEnd + xs) * 0.5f;
+        n = 6;
     } else {
-        xs2[1] = (xEnd + xs) * 0.5f;
-        xs2[2] = xEnd;
-        nx = 3;
+        float x1 = xs + fade;
+        pts[2].x = x1;
+        pts[2].y = yT;
+        pts[3].x = x1;
+        pts[3].y = yB;
+        uvs[2].x = (x1 - xs) * uScale;
+        uvs[2].y = 0.0f;
+        uvs[3].x = (x1 - xs) * uScale;
+        uvs[3].y = 1.0f;
+        cols[2] = c;
+        cols[3] = c;
+        x = xEnd - fade;
+        n = 8;
     }
-    for (int i = 0; i < nx; i++) {
-        float u = (xs2[i] - xs) * uScale;
-        const CVec4 &col = (i == 0 || i == nx - 1) ? clear : c;
-        pts[2 * i].x = xs2[i];      pts[2 * i].y = yT;
-        pts[2 * i + 1].x = xs2[i];  pts[2 * i + 1].y = yB;
-        uvs[2 * i].x = u;           uvs[2 * i].y = 0.0f;
-        uvs[2 * i + 1].x = u;       uvs[2 * i + 1].y = 1.0f;
-        cols[2 * i] = col;
-        cols[2 * i + 1] = col;
-    }
+    float u = (x - xs) * uScale;
+    pts[n - 4].x = x;
+    pts[n - 4].y = yT;
+    uvs[n - 4].x = u;
+    uvs[n - 4].y = 0.0f;
+    cols[n - 4] = c;
+    pts[n - 3].x = x;
+    pts[n - 3].y = yB;
+    uvs[n - 3].x = u;
+    uvs[n - 3].y = 1.0f;
+    cols[n - 3] = c;
+    float uEnd = len * uScale;
+    pts[n - 2].x = xEnd;
+    pts[n - 2].y = yT;
+    uvs[n - 2].x = uEnd;
+    uvs[n - 2].y = 0.0f;
+    cols[n - 2] = clear;
+    pts[n - 1].x = xEnd;
+    pts[n - 1].y = yB;
+    uvs[n - 1].x = uEnd;
+    uvs[n - 1].y = 1.0f;
+    cols[n - 1] = clear;
     Set2DTexture(g_boostGlowTex[(int)(v * 25.0f) % 20]);
-    Draw2DColouredVerts(pts, &spr->pos, 2 * nx, uvs, cols);
+    Draw2DColouredVerts(pts, &spr->pos, n, uvs, cols);
 }
-#endif // B3_MVP

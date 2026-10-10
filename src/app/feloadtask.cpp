@@ -20,6 +20,9 @@
 #include "game/eventrequest.h"
 #include "frontend/loadscreen.h"
 #include "frontend/menuflow.h"
+#include "audio/soundmgr.h"
+#include "audio/trackaudio.h"
+#include "cg1/audiostream.h"
 
 // FUNCTION: 0x000146e0 ?SetState@CStateMachine@@
 void CStateMachine::SetState(CgsID id, int arg)
@@ -305,22 +308,112 @@ bool CFeLoader::StreamReady()
     return true;
 }
 
-#ifdef B3_MVP
-#include "game/statustable.h"
+// Fades a stream voice out (state 5, RenderWare stream state 1) unless it is already stopping, releases it
+// to the voice pool and forgets it (the same idiom as audio_015's ReleaseStream).
+static inline void FeReleaseVoice(CStreamVoice *&slot)
+{
+    CStreamVoice *v = slot;
+    if (v) {
+        if (v->state != 5 && v->state != 4) {
+            v->state = 5;
+            RwStreamSetState(v->handle, 1);
+        }
+        v->m_196 = 0;
+        slot->Func_1CB900();
+        g_soundMgr.m_voicePool.Release(slot);
+        slot = NULL;
+    }
+}
+
+// FUNCTION: 0x000152e0 (NONMATCHING only the constant 1: the build keeps it in EDI (mov edi,1 for SetMode's compare/store and the five StopTrack `cmp [m_state],1`, reused by `push edi` for RwStreamSetState), so EBX/EDI are pushed at entry; the game has `mov ecx,1` in the stream branch, `push 1` and shrink-wrapped pushes. Same cause as 0x153F80/0x67880 (esc17: the five inline StopTrack copies are counted before merging). m16 tried: voice part as a ReleaseStream-style inline, a byte-typed state argument, SetMode with `case 2: case 3: case 4: case 5:` shared (ECX=1 as in the game, 53 -> 32, but a range check instead of the 5-entry table) and with 3 bodies (table + EDI again))
+// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
+// music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
+// RenderWare stream state 1) unless already stopping, then released to the voice pool. This on the stack, ret 4.
+void CFeLoader::StopMovie()
+{
+    CONV_STACK_THIS();
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    if (d->m_stream) {
+        d->m_stream->Close();
+        g_soundMgr.m_streams.Free(d->m_stream);
+        d->m_stream = NULL;
+        g_musicPlayer.SetMode(1);
+    }
+    FeReleaseVoice(d->m_voice);
+}
+
 #include "game/locks.h"
-#include "audio/soundmgr.h"
-#include "audio/sfxplayer.h"
-#include "core/loadqueue.h"
 #include "world/environment.h"
 #include "world/trackbloom.h"
 #include "net/netsession_min.h"
+
+extern CLock g_lockFeTex3FA604;             // 0x003FA604 (Data/Frontend.txd buffer; +8 its size)
+extern CLock g_lockFeA3FA624;               // 0x003FA624 (+0x25C)
+extern CLock g_lockStage3FA634;             // 0x003FA634 (Data/stagehed.bin buffer; +8 its size)
+extern int g_rsCount;                       // 0x0075DB60
+extern int g_rsList[];                      // 0x0075DE20
+extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
+extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
+extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
+
+// FUNCTION: 0x00014d80 (NONMATCHING only the constant 1: the build hoists it into ESI (mov esi,1 before the g_rsQueuedTab test, used for that store and the inlined SetMode(0)'s five StopTrack `cmp [m_state],1`), the game uses immediates; every call, store and the jump table otherwise line up. Same esc17 SetMode constant-count cause as 0x152E0)
+// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
+// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
+// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
+// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
+void CFeLoader::Stop()
+{
+    char *c = (char *)this;
+    SFeLoaderData *d = (SFeLoaderData *)this;
+    Func_154A0();
+    StopMovie();
+    g_lockFeA3FA624.busy = 2;
+    *(int *)(c + 0x25C) = 0;
+    d->m_buffer.Release();
+    if (((char *)&g_netSession)[0x92E8])
+        g_netSession.m_lobby.Vfn05();
+    g_lockFeTex3FA604.busy = 2;
+    *(int *)(c + 0x1C8) = 0;
+    c[0x261] = 0;
+    g_lockStage3FA634.busy = 2;
+    *(int *)(c + 0x1CC) = 0;
+    c[0x262] = 0;
+    g_environment.ResetLighting();
+    ResetTrackBloom(&g_trackBloom7397B0);
+    if (!g_rsQueuedTab[0x7F]) {
+        g_rsList[g_rsCount] = 0x7F;
+        g_rsCount++;
+        g_rsQueuedTab[0x7F] = 1;
+    }
+    g_rsValueTab[0x7F] = 0x80000001;
+    CTaskLink *task = (CTaskLink *)this;
+    task->reset = true;
+    if (task->owner)
+        task->owner->Slot2();
+    if (task->mode)
+        task->mode->Stop();
+    g_raceStartDelay = 2;
+    char *mp = (char *)&g_musicPlayer;
+    if (*(int *)(mp + 0x5FC)) {
+        mp[0x62D] = 0;
+        *(int *)(mp + 0x5FC) = 0;
+    }
+    g_musicPlayer.SetMode(0);
+    c[0x263] = 0;
+    *(int *)(c + 0x238) = 0x18;
+    *(int *)((char *)&g_race + 0x2E0C0) = 0;     // 0x4D5260
+    *(int *)((char *)&g_race + 0x2E0C4) = 0;     // 0x4D5264
+    Func_61BF0(&g_frontEndRequest);
+}
+
+#ifdef B3_MVP
+#include "game/statustable.h"
+#include "audio/sfxplayer.h"
+#include "core/loadqueue.h"
 #include "render/graphicsmgr.h"
 
 extern CStatusTable g_statusTable;          // 0x003F9CC0
 extern CLoadQueue g_loadQueue;              // 0x004AEDDC (g_race+0x7C3C)
-extern CLock g_lockFeTex3FA604;             // 0x003FA604 (Data/Frontend.txd buffer; +8 its size)
-extern CLock g_lockFeA3FA624;               // 0x003FA624 (+0x25C)
-extern CLock g_lockStage3FA634;             // 0x003FA634 (Data/stagehed.bin buffer; +8 its size)
 extern unsigned short g_raceW4AED89;        // 0x004AED89 (g_race+0x7BE9, two bytes set to 1)
 extern bool g_feFlag_55927C;                // 0x0055927C
 extern bool g_raceViewReset;                // 0x004CFAF0
@@ -331,11 +424,6 @@ extern bool g_sfxAltMixer;                  // 0x00411B20
 extern int g_language;                      // 0x0045B9BC
 extern int g_race2E1F0;                     // 0x004D5390
 extern bool g_race2E1ED;                    // 0x004D538D
-extern int g_rsCount;                       // 0x0075DB60
-extern int g_rsList[];                      // 0x0075DE20
-extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
-extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
-extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
@@ -466,81 +554,4 @@ bool CFeLoader::Start()
     return true;
 }
 
-// FUNCTION: 0x00014d80 (NONMATCHING MVP draft from the disassembly, mvploop12; not tried for a match)
-// Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
-// (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the
-// lighting and the bloom, stops the owner and the mode, puts the music player back to mode 0 (SetMode
-// inlined) and clears the menu-selection block (tail jump to 0x61BF0).
-void CFeLoader::Stop()
-{
-    char *c = (char *)this;
-    SFeLoaderData *d = (SFeLoaderData *)this;
-    Func_154A0();
-    StopMovie();
-    g_lockFeA3FA624.busy = 2;
-    *(int *)(c + 0x25C) = 0;
-    d->m_buffer.Release();
-    if (((char *)&g_netSession)[0x92E8])
-        g_netSession.m_lobby.Vfn05();
-    g_lockFeTex3FA604.busy = 2;
-    *(int *)(c + 0x1C8) = 0;
-    c[0x261] = 0;
-    g_lockStage3FA634.busy = 2;
-    *(int *)(c + 0x1CC) = 0;
-    c[0x262] = 0;
-    g_environment.ResetLighting();
-    ResetTrackBloom(&g_trackBloom7397B0);
-    if (!g_rsQueuedTab[0x7F]) {
-        g_rsList[g_rsCount] = 0x7F;
-        g_rsCount++;
-        g_rsQueuedTab[0x7F] = 1;
-    }
-    g_rsValueTab[0x7F] = 0x80000001;
-    CTaskLink *task = (CTaskLink *)this;
-    task->reset = true;
-    if (task->owner)
-        task->owner->Slot2();
-    if (task->mode)
-        task->mode->Stop();
-    g_raceStartDelay = 2;
-    char *mp = (char *)&g_musicPlayer;
-    if (*(int *)(mp + 0x5FC)) {
-        mp[0x62D] = 0;
-        *(int *)(mp + 0x5FC) = 0;
-    }
-    g_musicPlayer.SetMode(0);
-    c[0x263] = 0;
-    *(int *)(c + 0x238) = 0x18;
-    *(int *)((char *)&g_race + 0x2E0C0) = 0;     // 0x4D5260
-    *(int *)((char *)&g_race + 0x2E0C4) = 0;     // 0x4D5264
-    Func_61BF0(&g_frontEndRequest);
-}
-
-#include "audio/trackaudio.h"
-#include "cg1/audiostream.h"
-
-// FUNCTION: 0x000152e0 (NONMATCHING MVP draft from the disassembly; this on the stack, ret 4; not tried for a match)
-// Stops the movie's soundtrack: the stream (+0x254) is closed and handed back to the engine's stream pool, the
-// music player goes back to mode 1 (SetMode inlined, 0x1530B-0x15418); the voice (+0x258) is faded out (state 5,
-// RenderWare stream state 1) unless already stopping, then released to the voice pool.
-void CFeLoader::StopMovie()
-{
-    SFeLoaderData *d = (SFeLoaderData *)this;
-    if (d->m_stream) {
-        d->m_stream->Close();
-        g_soundMgr.m_streams.Free(d->m_stream);
-        d->m_stream = NULL;
-        g_musicPlayer.SetMode(1);
-    }
-    if (CStreamVoice *v = d->m_voice) {
-        if (v->state != 5 && v->state != 4) {
-            v->state = 5;
-            RwStreamSetState(v->handle, 1);
-        }
-        v->m_196 = 0;
-        d->m_voice->Func_1CB900();
-        g_soundMgr.m_voicePool.Release(d->m_voice);
-        d->m_voice = NULL;
-    }
-}
 #endif

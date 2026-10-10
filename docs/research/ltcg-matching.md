@@ -424,6 +424,12 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   each expand the same inline (each with `m_state = 0`) count 5 zero stores even though the final code
   has one merged block: 0x153F80 (audio_020) gets `xor ebp,ebp` from this; writing the cases as shared
   labels gives the game's immediates (68 -> 27 lines) but a range check instead of the game's table.
+  match_m16 narrowed it with CMusicPlayer::SetMode(1) inlined in CFeLoader::StopMovie 0x152E0 (one more `1`
+  after the switch, `push 1` for RwStreamSetState): with 5 StopTrack bodies the build puts 1 in EDI for the
+  whole function (score 53); `case 1:` + `case 2: case 3: case 4: case 5:` (2 bodies) gives the game's
+  `mov ecx,1` (score 32) but a range check; 3 bodies already give the table and EDI again. So the table needs
+  3+ distinct bodies, and with this body each one counts its `cmp [m_state],1` and `restarted = true`: the
+  original's StopTrack must count fewer uses per copy (unsolved; same in Stop 0x14D80 with `mov esi,1`).
 - **Placement / live range**: the register is loaded at the start of each region that needs it:
   with no use in the entry block, each switch arm with 2+ uses gets its own `mov ebx,1`, single-use arms
   keep immediates (c09 W0, W4). One use in the entry block (a compare) pins it at entry for the
