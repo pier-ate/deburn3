@@ -85,7 +85,6 @@ void C_vt_003A9C28::V03(int a) { g_sink = a + 2; }
 C_vt_003A9C28 g_mountCam;
 void C_vt_003A94FC::V00() { g_sink = m_slot; }
 void C_vt_003A94FC::V01() { g_sink = m_stream; }
-void C_vt_003A94FC::V02(int a) { g_sink = a; }
 void C_vt_003A94FC::V03(int a) { g_sink = a + 1; }
 C_vt_003A94FC g_chase;
 
@@ -156,6 +155,31 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
     g_fp();
     m_status = (int)path + flags;
     return g_openResult;
+}
+
+// 0x1744F0 AILaneRight2 (i=AX, view=ESI, out=EDI: the game's body is a frameless leaf reading all three).
+CVec4 g_vecUp;                          // 0x0040A8C0
+bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    // the matched body of src/ai/ai_016.cpp (mvploop86: the callee-saved v/out homes need this shape)
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
+    if (a == b) {
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
+    }
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
+    __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+    return true;
 }
 
 // 0xBFB50 LookBasis (dir=EAX, up=ECX, hidden return slot in EBX; an 8-aligned frame).

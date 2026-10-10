@@ -17,6 +17,16 @@ struct CFollowCar
     float        m_radius;      // +0x1CC
     char         pad1D0[0x204 - 0x1D0];
     CFollowLive *m_live;        // +0x204
+    char         pad208[0x13F4 - 0x208];
+    struct CFollowDrv *m_drv;   // +0x13F4 (the racer's driver block)
+};
+// The lane the car is on, as 0x15F0A0 reads it from the driver block.
+struct CAILaneView;
+struct CFollowDrv
+{
+    char           pad00[0x18C4];
+    CAILaneView   *m_view;      // +0x18C4
+    unsigned short m_node;      // +0x18C8
 };
 
 // Slots: 0 0x15B160, 1 0x20CD0, 2 0x15F0A0 (ret 4), 3 0x249B0 (ret 4), 4 0x15F270 (ret 8).
@@ -25,14 +35,14 @@ class C_vt_003A94FC
 public:
     virtual void V00();
     virtual void V01();
-    virtual void V02(int a);                            // 0x15F0A0 (not decompiled)
+    virtual bool V02(CCamOut *out);                     // 0x15F0A0 Enter: initial pose behind the car on its lane
     virtual void V03(int a);                            // 0x249B0
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x15F270
 
     char    m_pad04[0x10 - 0x04];
     float   m_matRaw[16];       // +0x10 a CMatrix (row 3 = the followed point); raw: an aligned member would pad the vptr to 16
     float   m_50;               // +0x50 orbit angle (degrees)
-    char    m_pad54[0x58 - 0x54];
+    float   m_54;               // +0x54 starting orbit angle (copied to m_50 on entry)
     float   m_58;               // +0x58 side sign
     float   m_5c;               // +0x5C angular speed
     float   m_60;               // +0x60 height offset

@@ -626,57 +626,54 @@ bool CAIPathReset(CAIPathState *p, int v)
     return true;
 }
 
-// FUNCTION: 0x001744f0 (NONMATCHING ours gets an `and esp,-16` frame with out on the stack and v in ECX, original is a frameless leaf with v=ESI, out=EDI; body ops otherwise the same; tried: CVec4 locals in branches, __m128 phis, pointer select then one sub, open-coded cross, forceinline cross helper, 16-bit vs unsigned index locals, caller keeping v/out live)
+// FUNCTION: 0x001744f0
 // The right-hand vector of a lane link (a flat link has equal ends, so the next link is used).
+// mvploop86: the game's v=ESI, out=EDI (callee-saved, frameless leaf) appear only when every use re-reads
+// v->m_links->m_links[...] and g_pickupState[4] (no shared `l`/`pts` locals) and each branch ends in its own
+// cross-product store; with shared locals v went to ECX and out to the stack.
 bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    const CAILaneLink *l = v->m_links->m_links + i;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    bool distinct;
-    __m128 p, q;
-    unsigned a = l[0].m_a, b = l[0].m_b;
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        p = pts[l[1].m_a].v;
-        q = pts[l[1].m_b].v;
-        distinct = false;
-    } else {
-        p = pts[a].v;
-        q = pts[b].v;
-        distinct = true;
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
     }
-    __m128 d = _mm_sub_ps(p, q);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[a].v, ((const CVec4 *)g_pickupState[4])[b].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
     __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
     out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    return distinct;
+    return true;
 }
 
 // FUNCTION: 0x00174580 (NONMATCHING (same as 0x1744F0, negated) ours gets an `and esp,-16` frame with out on the stack and v in ECX, original is a frameless leaf with v=ESI, out=EDI; body ops otherwise the same; tried: CVec4 locals in branches, __m128 phis, pointer select then one sub, open-coded cross, forceinline cross helper, 16-bit vs unsigned index locals, caller keeping v/out live)
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
 {
-    const CAILaneLink *l = v->m_links->m_links + i;
-    const CVec4 *pts = (const CVec4 *)g_pickupState[4];
-    bool distinct;
-    __m128 p, q;
-    unsigned a = l[0].m_a, b = l[0].m_b;
+    unsigned a = v->m_links->m_links[i].m_a, b = v->m_links->m_links[i].m_b;
     if (a == b) {
-        p = pts[l[1].m_b].v;
-        q = pts[l[1].m_a].v;
-        distinct = false;
-    } else {
-        p = pts[b].v;
-        q = pts[a].v;
-        distinct = true;
+        __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_b].v,
+                              ((const CVec4 *)g_pickupState[4])[v->m_links->m_links[i + 1].m_a].v);
+        __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
+        __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+        out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
+        return false;
     }
-    __m128 d = _mm_sub_ps(p, q);
+    __m128 d = _mm_sub_ps(((const CVec4 *)g_pickupState[4])[b].v, ((const CVec4 *)g_pickupState[4])[a].v);
     __m128 a1 = _mm_shuffle_ps(d, d, 0xC9);
     __m128 b1 = _mm_shuffle_ps(g_vecUp.v, g_vecUp.v, 0xD2);
     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
     __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
     out->v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
-    return distinct;
+    return true;
 }
 
 // FUNCTION: 0x001748d0

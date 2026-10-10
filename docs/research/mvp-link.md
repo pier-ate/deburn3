@@ -2295,6 +2295,18 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   purple. Func_C0960, Func_D2020, Func_CB5F0 are still traps. 0x1AE6F0 / 0x3FEE0 / 0xBA1C0 remain B3_MVP drafts.
 - Race smoke PASS on build/mvp_85b (faults 0, new traps 0). Report: build/reports/mvploop85.txt.
 
+## Round 86 (mvploop86, 2026-10-11): takedown camera white screen, crash camera cars
+
+- **Bug 5 (white takedown camera): cause found.** CFlowTimer::Apply calls state->Enter (slot 2); for the orbit camera (vtable 0x3A94FC) that is 0x15F0A0,
+  which was a trap (id 351, hit right before the white shot). It is now `C_vt_003A94FC::V02` (cameratuning.cpp, NONMATCHING: convention and calls match,
+  frame/scheduling left). No takedown happened in the later runs, so the fix is not yet confirmed on screen.
+- **Bug 4 (other cars gone in the crash camera): reproduced, not fixed.** A flatbed visible before the hit disappears in the crash camera
+  (build/xemurun/runs/20261011_022841_b3_mvp_22/243.jpg vs 253.jpg); rivals stay. Traffic goes through the MVP draft 0x1A4710 which omits the
+  flow-car loop (g_flowCars 0x731E90), the stream visibility table and has no source for the VIP bit (+0x174 & 4, exempt from the distance test).
+  See build/reports/mvploop86.txt for the next steps.
+- **Matching side effect:** AILaneRight2/3 (0x1744F0, 0x174580) MATCH once their bodies re-read the field chains at every use (v=ESI, out=EDI, frameless).
+- Report: build/reports/mvploop86.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
