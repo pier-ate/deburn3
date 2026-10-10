@@ -27,7 +27,8 @@ extern int g_fe_559F70[5];              // 0x00559F70
 extern bool g_fe_559F88;                // 0x00559F88
 extern int g_fe_55C468;                 // 0x0055C468
 extern unsigned g_fe_55BDA0[5];         // 0x0055BDA0 saved tour pick: track lo/hi, event lo/hi, +0x10
-bool __stdcall NameEntryActivate(void *screen);   // 0x6C700 (screens_013.cpp)
+bool __stdcall NameEntryActivate(void *screen);   // 0x7A4F0 (screens_013.cpp)
+void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self);   // 0x6C700 (below)
 extern bool g_fe_463D4C;                // 0x00463D4C
 extern bool g_fe_463D52;                // 0x00463D52
 // The screen-code sequences of C_vt_003AC1C4 (.rdata, each ends with 3).
@@ -386,11 +387,19 @@ void C_vt_003AC1D4::OnMessage(int msg, int a, int b, int c)
                 g_screenMgr.m_s3194.HideKeyboard();
             break;
         case 0x3e:
-            NameEntryActivate(this);
+            NameEntryActivateFlow(self);
             break;
         }
         break;
     }
+}
+
+// FUNCTION: 0x0006c700
+// Makes the name-entry screen (g_screenMgr+0x3194) current, then clears the flow state's mode byte.
+void __stdcall NameEntryActivateFlow(CFlowSel1D4 *self)
+{
+    NameEntryActivate(&g_screenMgr.m_s3194);
+    self->m_18 = 0;
 }
 
 // FUNCTION: 0x0006c720

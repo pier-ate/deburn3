@@ -64,6 +64,9 @@ void CB3AIAvoidance::Update()
     }
 }
 
+// p432: replacing the inline GetFreeSpace/GetCoverValue uses after the min scan with the out-of-line
+// FreeSpaceAt/CoverValueAt (18 call sites like the game) made the harness score worse (909 -> 1087:
+// frame 0x48 vs the game's 0x68, game spills more); reverted.
 // FUNCTION: 0x0016c4b0 (NONMATCHING structure follows the original (87% of mnemonics align) but the frame is 0x58 vs 0x68, the zero/constant XMM homes differ (game: xmm5=0, xmm3/xmm4 = 8/255 and 500/32767 scales hoisted; ours xmm4=0), and the compiler lays out the four scan loops differently (game puts the i--/k++ exits after the loop body, ours inline; goto forms give identical output); tried: owner/p4a0 locals vs reloads, bool common flag vs goto-into-arm, ge flag vs f>=prev, goto exit tails; permuter candidate)
 // Picks the point the AI aims at from the map: finds how clear the channels around the racer are
 // (m_b = free space, m_c = cover value), then either heads for the best channel (clear road) or steers

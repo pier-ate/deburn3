@@ -47,8 +47,7 @@ CgsID C_vt_003AB568::Refresh()
 void C_vt_003AB568::Slot0(int arg) { g_ssSink[12] = arg; }
 void C_vt_003AB568::Release() { g_ssSink[13] = 1; }
 
-void C_vt_003ABFB4::Slot1() {}
-C_vt_003ABFB4 g_screenBFB4;          // keeps the vtable (and Slot0's declared convention) alive
+C_vt_003ABFB4 g_screenBFB4;         // keeps the vtable (and Slot0's declared convention) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

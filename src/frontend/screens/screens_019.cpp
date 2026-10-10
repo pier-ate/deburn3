@@ -564,6 +564,14 @@ void ShowHintForKind(int kind)
     }
 }
 
+// FUNCTION: 0x00080270
+// Hides the hint widget again (tail jump to its Release).
+void HideHintWidget()
+{
+    if (g_widgetMgr.m_w0D80.m_active)
+        g_widgetMgr.m_w0D80.Release();
+}
+
 // FUNCTION: 0x0007eb60
 // Opens the name-entry screen: the title text, the keyboard widget with the profile name, the hint.
 bool C_vt_003AC09C::Show()

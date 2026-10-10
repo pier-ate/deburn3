@@ -84,8 +84,6 @@ void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
 void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
-// 0x80270 (same TU, not decompiled): no arguments, calls out.
-void HideHintWidget() { g_ssSink[20]++; g_ssClob(); }
 // 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 // 0x18B30 SwitchSaveFlow: no arguments, calls out.
@@ -220,4 +218,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ALIGN_UNTRUSTED_CALL(CallP118());      // 0x69141: push 0x55AB60
     ALIGN_UNTRUSTED_CALL(CallConfirm());
     ALIGN_UNTRUSTED_CALL(CallKeys());
+    HideHintWidget();
 }

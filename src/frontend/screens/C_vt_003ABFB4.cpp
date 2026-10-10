@@ -65,6 +65,14 @@ void C_vt_003ABFB4::Slot0()
     }
 }
 
+// FUNCTION: 0x00080BB0 ?Slot1@C_vt_003ABFB4@@UAEXXZ
+// Releases the list widget again if it is active (tail jump to its Release).
+void C_vt_003ABFB4::Slot1()
+{
+    if (g_widgetMgr.m_w5B58.m_active)
+        g_widgetMgr.m_w5B58.Release();
+}
+
 // FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, the undeclared 0xBFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); body kept under #if 0 so the TU keeps compiling; the game returns true (mov al,1) where flowscreens.h declares void, and the harness stand-in in harness/frontend/flow/C_vt_003AC138.drv.cpp:23 would change with it)
 // The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
 // the title and lobby widgets and fills in the selected lobby slot's car.
