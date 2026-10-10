@@ -2052,6 +2052,26 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Drift.** ai/ 72 -> 72, with 0 per-function changes. The full run gives 2440 matched (2427 at the start); the gain
   is from the concurrent rounds. Report: build/reports/mvploop75.txt.
 
+## Round 78 (mvp_loop78, 2026-10-10): the flow record is filled by real code
+
+- **g_nearRangeBehindA/B were never garbage.** Round 77 dumped 0x8C0480/0x8C049C, the map's "Rva+Base" column
+  (PE layout), not run-time addresses. The original sets 0x5A39E0/0x5A39FC only in the .CRT$XCU bodies 0x2B8D80 and
+  0x2B8DA0 (19600.0 from 0x39A850, 15625.0 from 0x39A854). xcu_overlay writes both values into our .data blob, and
+  at run time `?g_nearRangeBehindA@@3MA` (0x4D1D40) holds 0x46992000. Use mangled symbols with --dump.
+- **CFlowRecord::Func_164080** (harness MATCH) adds a car to the record. It reuses an entry flagged +0x69, or takes
+  ring slot m_1034 (a full ring of 30 detaches the old leaf first), and queues the leaf on the pending list. It runs
+  in the MVP link (12 hits per 150 s run).
+- **Lifting the Func_165FA0 gate** hit three problems in turn:
+  - KeyLookupP (a second declaration of 0x175570) had no address comment, so it was trapped and returned 0
+    (#PF in Func_166C30, r1).
+  - Func_166790, the 16-probe crash-shot chooser, was a trap, so 165FA0 applied an uninitialised snapshot to the
+    camera rig (#PF in CCamRig::Prepare, r2). It is now decompiled (NONMATCHING: e on the stack).
+  - With both fixed, the run had no faults, but the camera sat inside the scenery (r3) because CFlowSnapshot::
+    Func_1664E0, the final mode-3 shot setup, is still a trap.
+  165FA0 is back under `#ifndef B3_MVP` until 0x1664E0 and 0x1662A0 are written. r4 frames the car
+  (gallery 2026-10-10_1448). The yellow line in the crash view is a world-space line: it moves with the camera.
+  Report: build/reports/mvploop78.txt.
+
 ## Round 77 (mvp_loop77, 2026-10-10): the crash-end score event is real code
 
 - **0x17BBC0 FxCrashSummaryEnd** (harness MATCH; `src/fx/fxcrashend.cpp`, to be merged into fx_001.cpp) replaces

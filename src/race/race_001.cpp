@@ -10,6 +10,8 @@
 #include "world/worldenv.h"
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
+#include "gamemodes/gamemode.h"
+#include <math.h>
 
 int g_3F7278 = -1;      // 0x003F7278
 
@@ -230,9 +232,10 @@ void CFlowPartState::UpdateReplay(float dt)
     m_18 = dt + m_18;
 }
 
-// Not in the MVP link (mvploop77 r1): it runs at the first crash and faults reading
-// m_record->m_entries[m_cur] with m_cur = -1 (the record is never filled while CFlowRecord::Func_164080
-// is a trap), so the MVP keeps the silenced trap until 0x164080 is decompiled.
+// Not in the MVP link yet (runtime reason, not a match cost): with 0x164080 and 0x166790 real it runs
+// without faults (mvploop78 r3), but its callee CFlowSnapshot::Func_1664E0 (the final mode-3 shot setup
+// of the chosen candidate) is still a trap, so the crash camera sat inside the scenery instead of
+// framing the car. Lift the gate once 0x1664E0 (and 0x1662A0) are decompiled.
 #ifndef B3_MVP
 // The route the followed car's driver is on (driver+0x18C4 -> +4): 10-byte nodes, a count and a loop flag.
 struct CFlowRoute
@@ -677,6 +680,78 @@ bool CFlowRecord::Begin(CFlowCar *owner)
     return true;
 }
 
+#define FLOWENT_I(e, off)  (*(int *)((char *)(e) + (off)))
+#define FLOWENT_FL(e, off) (*(float *)((char *)(e) + (off)))
+#define FLOWENT_BY(e, off) (*(bool *)((char *)(e) + (off)))
+
+// FUNCTION: 0x00164080
+// Adds `car` to the record: reuses the first entry flagged +0x69 (never the current one), else the ring
+// slot m_1034 (a full ring first detaches the entry there from the tree, skipping the current entry).
+// The entry takes the car's position and radius (car+0x1CC), goes on the pending list and has its
+// scores cleared; the owner's entry becomes the current one. +0x64 is the entry's ring number.
+void CFlowRecord::Func_164080(CFlowCar *car)
+{
+    int n = m_numEntries;
+    int i;
+    for (i = 0; i < m_numEntries; i++) {
+        if (m_entries[i].m_keep && i != m_cur)
+            break;
+    }
+    CFlowEntry *e;
+    if (i < n) {
+        e = &m_entries[i];
+    } else {
+        e = &m_entries[m_1034];
+        if (n == 30) {
+            if (m_1034 == m_cur) {
+                m_1034 = (m_1034 + 1) % 30;
+                e = &m_entries[m_1034];
+            }
+            if (e->node.m_parent)
+                RemoveChild(&e->node);
+            else
+                e->node.m_link.Unlink();
+            e->node.m_link.m_prev = 0;
+            e->node.m_link.m_next = 0;
+            e->node.m_dirtyLink.m_prev = 0;
+            e->node.m_dirtyLink.m_next = 0;
+        }
+        FLOWENT_I(e, 0x64) = m_1034;
+    }
+    e->m_car = car;
+    float radius = *(float *)((char *)car + 0x1CC);
+    const CVec4 *pos = (const CVec4 *)(*(char **)((char *)car + 0x204) + 0x30);
+    e->node.m_sphere.x = pos->x;
+    e->node.m_sphere.y = pos->y;
+    e->node.m_sphere.z = pos->z;
+    e->node.m_sphere.w = radius;
+    *(CFlowEntry **)e->node.m_pad34 = e;
+    e->node.m_parent = 0;
+    e->node.m_numChildren = 0;
+    e->node.m_link.m_next = m_pending.m_next;
+    e->node.m_link.m_prev = &m_pending;
+    m_pending.m_next->m_prev = &e->node.m_link;
+    m_pending.m_next = &e->node.m_link;
+    FLOWENT_FL(e, 0x4C) = 0.0f;
+    FLOWENT_FL(e, 0x48) = 0.0f;
+    FLOWENT_FL(e, 0x60) = 0.0f;
+    FLOWENT_FL(e, 0x50) = 0.0f;
+    FLOWENT_FL(e, 0x54) = 0.0f;
+    FLOWENT_I(e, 0x44) = 0;
+    FLOWENT_BY(e, 0x68) = false;
+    FLOWENT_BY(e, 0x69) = false;
+    FLOWENT_BY(e, 0x6A) = false;
+    if (car == ((CFlowRecordView *)this)->Owner()) {
+        m_cur = FLOWENT_I(e, 0x64);
+        FLOWREC_INT(this, 0x1044) = *(int *)((char *)e->m_car->m_driver + 0x18D0);
+    }
+    if (i == m_numEntries) {
+        if (m_numEntries < 30)
+            m_numEntries++;
+        m_1034 = (m_1034 + 1) % 30;
+    }
+}
+
 // A flow entry as the contact scan sees it.
 struct CFlowEntryFx
 {
@@ -826,6 +901,125 @@ void CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, 
         f3 = 60.0f;
     }
     Func_166790(e, snap, ctl, f1, f2, f3, a, b);
+}
+
+// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, but ours takes e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers)
+// Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
+// degrees apart starting one step past the current shot's angle +0xB0), marks the ones whose key point is
+// not a type-5 key, scores those (Func_166DA0; doubled near 180 degrees while the record's +0x1048 is
+// set) visiting them 0..8 then 15 down, and applies one to `snap`: the best; with `keep` the best of
+// those before the first unusable one if that scores at least as well; when every candidate is usable
+// (and the mode is not a 6/3/4/5 one and +0x1048 is clear) a random one. *out = the score;
+// returns 0 (none usable), 1 or 2.
+int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3,
+                                int keep, bool b)
+{
+    CONV_STACK(snap);
+    CONV_STACK(out);
+    CONV_STACK(f1);
+    CONV_STACK(f2);
+    CONV_STACK(f3);
+    CONV_STACK(keep);
+    CONV_STACK(b);
+    float angle, step;
+    CFlowShotCtl ctl;
+    if ((char)keep) {
+        ctl.m_look = *(const CMatrix *)snap;
+        step = 360.0f / 17.0f;
+        angle = *(float *)(snap->data + 0xB0) + step;
+    } else {
+        ((CCamCtl *)&ctl)->Select((CShotSubject *)e->m_car);
+        angle = 0.0f;
+        step = 22.5f;
+    }
+    CMatrix look;
+    look = ctl.m_look;
+    NormaliseLook(&look);
+    bool noneOk = true;
+    bool allOk = true;
+    CFlowSnapshot cand[16];
+    bool ok[16];
+    for (int i = 0; i < 16; i++) {
+        CVec4 pos = e->node.m_sphere;
+        FlowShotSetup(0, &pos, angle, (CMatrix *)&cand[i], 4, e, f1, f2, f3, 0.0f, &ctl, &look,
+                      *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, 1, 1);
+        CFlowDriver *d = m_record->m_entries[m_record->m_cur].m_car->m_driver;
+        unsigned short idx = d->m_18C8;
+        bool good = (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, d->m_18C4, &idx, (CKeyCtx *)(cand[i].data + 0x70)))
+                             ->m_table->m_rows[idx].m_03) != 5;
+        ok[i] = good;
+        if (good)
+            noneOk = false;
+        else
+            allOk = false;
+        angle += step;
+    }
+    float best = 0.0f;
+    float second = 0.0f;
+    int bestIdx = 0;
+    int secondIdx = 0;
+    int j = 0;
+    bool sawBad = false;
+    for (int n = 0; n < 16; n++) {
+        if (ok[j]) {
+            float s = Func_166DA0(true, &cand[j], b);
+            if (FLOWREC_BYTE(m_record, 0x1048) && fabsf(180.0f - *(float *)(cand[j].data + 0xB0)) <= 25.0f)
+                s *= 2.0f;
+            if (s > best) {
+                bestIdx = j;
+                best = s;
+            }
+            if (!sawBad && s > second) {
+                secondIdx = j;
+                second = s;
+            }
+        } else {
+            sawBad = true;
+        }
+        if (n == 8) {
+            j = 16;
+            sawBad = false;
+        }
+        if (n < 8)
+            j++;
+        else
+            j--;
+    }
+    if (noneOk) {
+        cand[bestIdx].Apply(snap);
+        *(float *)out = best;
+        return 0;
+    }
+    if ((char)keep) {
+        if (best > second) {
+            cand[bestIdx].Apply(snap);
+            *(float *)out = best;
+            return 2;
+        }
+        cand[secondIdx].Apply(snap);
+        *(float *)out = second;
+        return 1;
+    }
+    if (allOk) {
+        CLink *cur = g_race.current;
+        CGameMode *mode;
+        if ((cur == 0 || (mode = cur->mode) == 0 ||
+             (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4 && mode->V37() != 5)) &&
+            !FLOWREC_BYTE(m_record, 0x1048)) {
+            int r = (m_magicA << 16) + ((int)m_magicA >> 16) + m_magicB;
+            m_magicA = r;
+            m_magicB = r + m_magicB;
+            cand[m_magicA & 15].Apply(snap);
+            *(float *)out = best;
+            return 1;
+        }
+        cand[bestIdx].Apply(snap);
+        *(float *)out = best;
+        return 1;
+    }
+    cand[bestIdx].Apply(snap);
+    *(float *)out = best;
+    return 2;
 }
 
 // FUNCTION: 0x00163e70 (NONMATCHING: only scheduling differs: the original emits lea eax,[ecx+0x60] before the 0x2c store and loads 10.0 after it, ours loads 10.0 first, and the last pair-store lea/mov interleave is swapped in three pairs; tried: loop, m_nodes view, raw offsets, pair orders, field store orders)

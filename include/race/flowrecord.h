@@ -130,12 +130,15 @@ struct CFlowPartState
     // 0x1666A0 (this=EAX, five stack args, ret 0x14; p98): picks a camera distance triple for the part's
     // state and forwards to Func_166790.
     void Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);
-    // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C; not decompiled)
-    void Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *ctl, float f1, float f2, float f3, int a, bool b);
+    // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C; race_001.cpp, mvploop78): builds 16 candidate
+    // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.
+    int Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3, int keep, bool b);
 };
 
 // 0x175570 with the dummy first (ECX) argument typed as the idx pointer the game happens to have in ECX.
-CKeyHandle * __fastcall KeyLookupP(unsigned short *dummy, unsigned id, unsigned short *idx, CKeyCtx *ctx);
+// The address comment makes the MVP link alias it to KeyLookup (same registers; ECX is not read): without
+// it KeyLookupP was a trap returning 0 and Func_166C30 faulted at the first crash (mvploop78 r1).
+CKeyHandle * __fastcall KeyLookupP(unsigned short *dummy, unsigned id, unsigned short *idx, CKeyCtx *ctx);   // 0x00175570
 bool Func_162440(const CVec4 &p, int v);   // 0x162440 (cdecl, camera/cameratuning.cpp)
 void __stdcall FlowSegDist(const CVec4 *a, const CVec4 *b, const CVec4 *c, const CVec4 *d, float *outT, float *outDist);   // 0x164480 (race_001.cpp)
 

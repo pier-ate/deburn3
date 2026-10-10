@@ -62,18 +62,7 @@ CKeyHandle * __fastcall KeyLookupP(unsigned short *idxHint, unsigned id, unsigne
 }
 PIN_FUNC(KeyLookupP);
 
-// 0x164080: this=EDI, car on the stack, ret 4.
-void CFlowRecord::Func_164080(CFlowCar *car)
-{
-    CONV_STACK(car);
-    int k = g_sink2;
-    g_fp();
-    g_sink2 = k + m_slot;
-    g_fp();
-    g_sink2 = k + m_numEntries;
-    g_fp();
-    g_sink2 = k + car->m_slot;
-}
+// 0x164080: decompiled in race_001.cpp (mvploop78).
 
 // 0x1659A0: this=ESI, dt on the stack, ret 4.
 void CFlowPartState::Func_1659A0(float dt)
@@ -212,17 +201,7 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
 }
 PIN_FUNC(KeyLookup);
 
-// 0x166790: this=EDI, entry=EAX, seven stack args, ret 0x1C.
-void CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *ctl, float f1, float f2, float f3, int a, bool b)
-{
-    CONV_STACK(snap); CONV_STACK(ctl); CONV_STACK(f1); CONV_STACK(f2); CONV_STACK(f3); CONV_STACK(a); CONV_STACK(b);
-    g_sink2 = (int)e;
-    g_fp();
-    g_sink2 = m_24;
-    g_fp();
-    g_fsink = m_18 + f1;
-    g_sink2 = m_20;
-}
+// 0x166790: decompiled in race_001.cpp (mvploop78).
 
 // 0x164AD0 query callback (address-taken, cdecl; pinned from the driver).
 void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
