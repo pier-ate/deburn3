@@ -36,6 +36,7 @@ void CTrafficDriver::ReleaseRoute()
 
 #include "world/trafficaxle.h"
 #include <math.h>
+#include "game/racers.h"                // g_raceState.numRacers / racers (0x73A19C / 0x73A1A8)
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CTrafficDriver::m_type; -> +0x15C)
 extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
 extern unsigned char g_trafficScriptLock;               // 0x00649B99
@@ -164,6 +165,66 @@ void CTrafficDriver::InitalisePosition()
         m_matrix.row[1].y = 1.0f;
     if (m_trailer)
         m_trailer->InitaliseTrailerPosition();
+}
+
+// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING one register swap: after the parent-frame copy the game keeps the parent's at row in XMM1 (copy for the multiply in XMM2, stored before the add) where we keep it in XMM2; everything else incl. the racer loop (members of g_trafficWorld, so the counts are inc-in-memory) is identical; tried: store row2 before/after the base sum, local copies of row2/row3, += form)
+// Places every towed vehicle in the chain behind this one (this=EAX): copies the lead's state,
+// derives the trailer's two axles from the lead's frame and refreshes the racer distance lists.
+void CTrafficDriver::InitaliseTrailerPosition()
+{
+    CTrafficDriver *t = this;
+    do {
+        CTrafficDriver *p = (CTrafficDriver *)t->m_10c;
+        if (!p)
+            return;
+        CTrafficAxle *ax = (CTrafficAxle *)t;
+        t->m_17a = p->m_17a;
+        t->m_blink = p->m_blink;
+        t->m_17b = p->m_17b;
+        t->m_speed = p->m_speed;
+        t->m_matrix = p->m_matrix;
+        CVec4 prod = p->m_matrix.row[2] * ((CTrafficDriver *)t->m_10c)->m_134;
+        t->m_matrix.row[2] = p->m_matrix.row[2];
+        CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
+        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
+        if ((t->m_174 & 4) && t->m_10c && (t->m_type == 8 || t->m_type == 9)) {
+            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_150);
+            ax[0].m_pos.x = v.x; ax[0].m_pos.y = v.y; ax[0].m_pos.z = v.z;
+            ax[0].Attach(t);
+        }
+        {
+            CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_14c);
+            ax[1].m_pos.x = v.x; ax[1].m_pos.y = v.y; ax[1].m_pos.z = v.z;
+        }
+        ax[1].Attach(t);
+        t->m_matrix.row[2] = Vec4Sub(base, ax[1].m_pos);
+        if (t->m_matrix.row[2].NormaliseLength() == 0.0f)
+            t->m_matrix.row[2].z = 1.0f;
+        t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
+        t->m_matrix.row[1] = Vec4Add(p->m_matrix.row[1], ax[1].m_dir);
+        if (t->m_matrix.row[1].NormaliseLength() == 0.0f)
+            t->m_matrix.row[1].y = 1.0f;
+        t->m_matrix.row[0] = Vec4Cross(t->m_matrix.row[1], t->m_matrix.row[2]);
+        if (t->m_matrix.row[0].NormaliseLength() == 0.0f)
+            t->m_matrix.row[0].x = 1.0f;
+        t->m_matrix.row[1] = Vec4Cross(t->m_matrix.row[2], t->m_matrix.row[0]);
+        if (t->m_matrix.row[1].NormaliseLength() == 0.0f)
+            t->m_matrix.row[1].y = 1.0f;
+        int numRacers = g_raceState.numRacers;
+        for (int r = 0; r < numRacers; r++) {
+            CVec4 d = Vec4Sub(t->m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
+            d.y = 0.0f;
+            float dist = d.Length();
+            CTrafficWorld &w = g_trafficWorld;
+            w.m_racerDist[r][t->m_index] = dist;
+            if (dist < 16.0f)
+                w.m_362AE[r][w.m_3635C[r]++] = t->m_index;      // g_nearTraffic / g_numNearTraffic
+            if (dist < 100.0f)
+                w.m_36218[r][w.m_36356[r]++] = t->m_index;      // g_aiNearCarIds / g_aiNearCarCount
+            w.m_racerFlag[r][w.m_36350[r]++] = t->m_index;
+        }
+        t = t->m_trailer;
+    } while (t);
 }
 
 #ifdef B3_MVP

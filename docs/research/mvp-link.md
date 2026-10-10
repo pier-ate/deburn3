@@ -2283,6 +2283,18 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   composite quad's `D3DDevice_Begin` to see which draw covers the 3D pass; write C0230; check Func_D2020 / Func_CB5F0 traps.
 - Race smoke on build/mvp_84d: faults 0, 4/4 shots OK (one unrelated new trap). Report: build/reports/mvploop84.txt.
 
+## Round 85 (mvploop85, 2026-10-11): trailer trap fixed, car select scene renders
+
+- **Race smoke PASS again.** The new trap was `CTrafficDriver::InitaliseTrailerPosition` 0x1A8220 (reached once Setup left B3_MVP). It is
+  now harness-visible source in traffic_003.cpp (NONMATCHING, one register swap; stand-in removed from traffic_003.axle.cpp). The racer
+  loop matches once the near-traffic arrays are written as members of `g_trafficWorld` (see ltcg notes in the report).
+- **Func_C0230 written** (carstats.cpp, harness-visible, NONMATCHING; harness gains real SetCar, PlayStart/SlotIndex stand-ins). With the
+  show car loaded the lobby 3D pass shows: garage, mirrored floor, big centre car (ours build/xemurun/runs/20261011_013956_b3_mvp_22/98.jpg
+  vs original .../20261011_001509_b3_mvp/82.jpg). The "noise background" was the unrendered scene sampled by the FE camera sprite.
+- **Still wrong on that screen:** header "From The Ashes" (should be SELECT CAR), list cars 1.6x and overlapping, stat labels/bars misplaced and
+  purple. Func_C0960, Func_D2020, Func_CB5F0 are still traps. 0x1AE6F0 / 0x3FEE0 / 0xBA1C0 remain B3_MVP drafts.
+- Race smoke PASS on build/mvp_85b (faults 0, new traps 0). Report: build/reports/mvploop85.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

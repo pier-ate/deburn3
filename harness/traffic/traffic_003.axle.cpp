@@ -14,10 +14,6 @@ void CTrafficAxle::Attach(const CTrafficDriver *driver)
     g_axleFp();
 }
 
-// 0x1A8220: this in EAX; holds an aligned frame.
-void CTrafficDriver::InitaliseTrailerPosition()
-{
-    ALIGN_NEED();
-    g_axleSink = m_index;
-    g_axleFp();
-}
+// Data read by InitaliseTrailerPosition (0x1A8220, now real source).
+#include "game/racers.h"
+CRaceState g_raceState;                                 // 0x0073A184

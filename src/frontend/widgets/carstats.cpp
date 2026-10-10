@@ -23,6 +23,9 @@
 #include "camera/cartables.h"
 #include "track/texdict.h"
 #include "frontend/fesprite.h"
+#include "vehicle/vehiclemodel.h"       // C_vt_003B11A0::SetCar (the show cars)
+#include "audio/ambientaudio.h"         // CSfxVoiceOwner::PlayStart
+#include "frontend/felobby.h"           // g_feLobby
 #include <stdio.h>
 
 // FUNCTION: 0x000bfae0 ?AtanDeg@@YAMM@Z
@@ -236,6 +239,136 @@ void C_vt_003AB4E8::UnregisterValues(int slot)
     CONV_STACK_THIS();
     UnregisterValue(&m_phys[slot][0]);
     UnregisterValue(&m_phys[slot][1]);
+}
+
+// A show-car record (0x2470 bytes at 0x73F190, the vehicle-model object): id at +0x1970, model info
+// at +0x50, position row at +0x40 (the matrix is at +0x10), physics extents at +0x560/+0x568,
+// lights at +0x6C. Reached by byte offsets (CFeShowCar only names the vtable and the flag).
+static __forceinline char *ShowCar(int slot) { return (char *)&g_feShowCars[slot]; }
+static __forceinline CgsID ShowCarId(int slot) { return *(CgsID *)(ShowCar(slot) + 0x1970); }
+static __forceinline void ShowCarReset(int slot)
+{
+    ((C_vt_003B11A0 *)ShowCar(slot))->SetCar(~(CgsID)0);
+}
+
+static __forceinline float ReciprocalOf(float v) { return 1.0f / v; }
+static __forceinline float ScaleBy(float k, float x) { return k * x; }
+
+// FUNCTION: 0x000c0230 ?Func_C0230@C_vt_003AB4E8@@QAEXXZ (NONMATCHING switch layout, callee conventions (SetCar this=ESI, UnregisterValues, Release, RegisterVehicleValues, Rotation, operator*/= out of line) and the first two thirds match; left: the tilt block (the game re-reads +0x560/+0x568 for the compare, spills a-b and c-d through stack slots and keeps a 0xF8 frame; ours 0xE8) and the Rotation result copy; tried: local vs direct reads, copy-init vs assign of the Rotation result, forceinline reciprocal/scale helpers)
+// The show-car state machine (this=EDI; called every frame from Slot0). m_a4 0: when the wanted
+// car (m_vehicle) differs from the shown one, load it into the other slot (m_slotA); 1: wait until
+// it has loaded, then swap it in as the centre car (m_slotB) and place it in the showroom.
+void C_vt_003AB4E8::Func_C0230()
+{
+    switch (m_a4) {
+    case 0:
+        if (ShowCarId(m_ac) != m_vehicle) {
+            m_slotA = (m_ac + 1) % 2;
+            ((C_vt_003B11A0 *)ShowCar(m_slotA))->SetCar(m_vehicle);
+            g_feShowCars[m_slotA].flag = m_a0;
+            m_a4 = 1;
+            m_a8 = 3;
+            ((CSfxVoiceOwner *)&g_sfx)->PlayStart();
+        }
+        break;
+    case 1: {
+        if (ShowCarId(m_slotA) != m_vehicle) {
+            if (ShowCarId(m_slotA) != 0) {
+                UnregisterValues(m_slotA);
+                ((CFeShowCarIface *)ShowCar(m_slotA))->Release();
+                ShowCarReset(m_slotA);
+            }
+            if (ShowCarId(m_ac) == m_vehicle) {
+                m_a4 = 0;
+                m_a8 = 1;
+                m_slotA = -1;
+                return;
+            }
+            ((C_vt_003B11A0 *)ShowCar(m_slotA))->SetCar(m_vehicle);
+        }
+        if (ShowCarId(m_slotA) == 0) {
+            if (!m_e4) {
+                if (m_a8 != 0)
+                    return;
+                m_a8 = 1;
+            }
+            if (m_slotB != -1) {
+                UnregisterValues(m_slotB);
+                ((CFeShowCarIface *)ShowCar(m_slotB))->Release();
+                ShowCarReset(m_slotB);
+                m_slotB = -1;
+            }
+            m_ac = m_slotA;
+            m_slotB = -1;
+            m_slotA = -1;
+            m_a4 = 0;
+            return;
+        }
+        if (!((C_vt_003B11A0 *)ShowCar(m_slotA))->Slot0())
+            return;
+        char *car = ShowCar(m_slotA);
+        if (!m_e4) {
+            if (m_a8 != 0)
+                return;
+            m_a8 = 1;
+        }
+        if (m_slotB != -1) {
+            UnregisterValues(m_slotB);
+            ((CFeShowCarIface *)ShowCar(m_slotB))->Release();
+            m_slotB = -1;
+        }
+        RegisterVehicleValues(this, m_slotA);
+        char *mi = *(char **)(car + 0x50);
+        ((CVec4 *)(car + 0x40))->v = _mm_setzero_ps();
+        float *light = (float *)(car + 0x6C);
+        light[0] = 0.3125f;
+        light[1] = 0.247825757f;
+        light[2] = -0.0931382477f;
+        light[3] = 0.15f;
+        light[4] = 0.146874994f;
+        light[5] = -0.0851906464f;
+        light[6] = -0.0785328001f;
+        light[7] = -0.118749999f;
+        light[8] = 0.065624997f;
+        float y = *(float *)(mi + 0x18);
+        float c = *(float *)(car + 0x560);
+        float d = *(float *)(car + 0x568);
+        if (*(signed char *)(mi + 0xD) > 2 && d > c) {
+            float a = *(float *)(mi + 0xBB8);
+            float b = *(float *)(mi + 0xC38);
+            float diff = c - d;
+            float k = ReciprocalOf(a - b);
+            float ang = AtanDeg(ScaleBy(k, diff));
+            CMatrix *m = (CMatrix *)(car + 0x10);
+            CMatrix rot;
+            rot = CMatrix::Rotation(m->row[0], -ang);
+            m->row[3].z = -b;
+            *m = *m * rot;
+            y = k * a * diff + y;
+            m->row[3].z = 0.0f;
+        }
+        *(float *)(car + 0x44) = y;
+        m_ac = m_slotA;
+        m_slotB = m_slotA;
+        m_slotA = -1;
+        if (!m_e4)
+            m_88 = 180.0f;
+        else
+            m_88 = 0.0f;
+        mi = *(char **)(car + 0x50);
+        CVec4 ext = Vec4Sub(*(CVec4 *)(mi + 0xE80), *(CVec4 *)(mi + 0xE90));
+        m_80 = ext.y * 0.9f;
+        *(CVec4 *)m_70 = ext * 0.2f;
+        ((float *)m_70)[0] = 0.0f;
+        ((float *)m_70)[2] = 0.0f;
+        m_84 = *(float *)(*(char **)(car + 0x50) + 0x14) * 2.8f;
+        if (m_84 > 8.0f && 12.0f > m_84)
+            m_84 = 8.0f;
+        if (!m_e4)
+            SetSlotFlag(g_feLobby.SlotIndex(g_feLobby.m_selected));
+        m_a4 = 0;
+    }
+    }
 }
 
 // The turntable's axis and up vector (0.0, 1.0, 0.0, 0.0).

@@ -76,15 +76,28 @@ PIN_FUNC(RwSoundStop);
 PIN_FUNC(RwSoundSetCallback);
 
 extern "C" int __cdecl _purecall() { return 0; }
-// Not decompiled: 0xC0230 (this=EDI), 0xC0960/0xC07E0/0xC1350 (this=ESI, dt on the stack, ret 4).
-void C_vt_003AB4E8::Func_C0230()
+// Callees of Func_C0230 (0xC0230, now real source): SetCar 0x18E670 (this=ESI, id on the stack, ret 8),
+// PlayStart 0x142020 (this on the stack, ret 4), CFeLobby::SlotIndex 0xBEB10 (this=ECX, slot=EAX).
+#include "vehicle/vehiclemodel.h"
+#include "audio/ambientaudio.h"
+#include "frontend/felobby.h"
+CFeLobby g_feLobby;
+void *volatile g_escapeLobby = &g_feLobby;
+int FindCarIndex(CgsID id);
+extern const int g_vehicleCategory[8];
+void C_vt_003B11A0::SetCar(CgsID id)       // the real body (src/vehicle/vehiclemodel.cpp)
 {
-    int v = g_feSink[10];
-    g_feClob();
-    g_feSink[11] = v + m_layer;
-    g_feSink[12] = v + m_active;
-    g_feSink[13] = v;
+    m_1970 = (int)id;
+    m_1974 = (int)(id >> 32);
+    int index = FindCarIndex(id);
+    if (index == -1)
+        m_1980 = 0;
+    else
+        m_1980 = g_vehicleCategory[index];
 }
+void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
+int CFeLobby::SlotIndex(int slot) { g_feSink[14] = slot; g_feClob(); return g_feSink[15] + m_selected; }
+// Not decompiled: 0xC0960/0xC07E0/0xC1350 (this=ESI, dt on the stack, ret 4).
 void C_vt_003AB4E8::Func_C0960(int dt)
 {
     CONV_STACK(dt);
