@@ -408,9 +408,10 @@ python tools/smoketest.py --profile boot --dry-run           # print the xemurun
     `step13+3` and `step23+3`; race 2's RT hold is 200 s, as 145 s let the car stop before the finish; each race step
     ends with a no-op `back` tap so xemurun does not resend the boost A presses onto the results screens). On the
     original (2026-10-10): race 1 finish 198 s, autosave 207, points 211, breakdown 221, race 2 load 238, finish 400
-    (PASS). On mvp_82c the race profile and loop fault intermittently (3 of 4 boosted runs) with `#PF` in
-    `CHudSprite::SetText` called from `CSpeedWidget::Update` (cr2=1) during a race, so a PASS needs a lucky run
-    until that is fixed; and the post-race screens (results, ABE3C, autosave box, BURNOUT POINTS, TAKEDOWN BREAKDOWN, select
+    (PASS). On mvp_82c the race profile and loop faulted intermittently (`#PF` cr2=1 in
+    `CHudSprite::SetText` from `CSpeedWidget::Update`; cause found and fixed in round 83: swapped SetBarSlot
+    arguments, the loop passed twice on mvp_83b and its golden was re-recorded; the loop's shots are absolute
+    `20:5` since `race+` counts from race 2); and the post-race screens (results, ABE3C, autosave box, BURNOUT POINTS, TAKEDOWN BREAKDOWN, select
     flow) are advanced by the recorded START presses. Milestones: `C_vt_003ABE4C::Activate` (AUTOSAVE),
     `Func_76430` #1 and #2, `EntityMgr_StartRace` #4 (race 2 loaded), `Func_61FC0` #2 (race 2 finished). Shots of
     race 1 HUD/boost/finish, RACE RESULTS, autosave, points, breakdown, race 2 HUD and finish.

@@ -51,7 +51,7 @@ CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
     CVec2 offset = pivot * size;
     return rectMin + offset;
 }
-// 0x584F0 SetBarSlot (idx=ECX, value=EDX, w on the stack, ret 4).
+// 0x584F0 SetBarSlot (the game's registers: idx=EDX, value=ECX, w on the stack, ret 4; callers pass idx=1).
 void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
 {
     CONV_STACK(w);

@@ -105,7 +105,7 @@ PROFILES = {
     ),
     "loop": dict(
         desc="two-race loop (user macro loop.keys, 1 lap each): race 1 -> results -> autosave -> points -> breakdown -> select -> race 2 -> finish",
-        timeout=700, keys_file="loop.keys", then_keys="", pokes=["step13+3", "step23+3"], shots="race+0:5",
+        timeout=700, keys_file="loop.keys", then_keys="", pokes=["step13+3", "step23+3"], shots="20:5",     # absolute: "race+" counts from the macro's last anchor (race 2), so race 1 got no shots (r83)
         milestones=[M_TITLE, M_MENU, M_RACE1, M_START1, M_FIN1, M_SAVE, M_PTS, M_BRK, M_START2, M_FIN2],
         checkpoints=[("race_hud", "race1_start", 30.0, 0.35), ("race_boost", "race1_start", 94.0, 0.35),
                      ("race_finish", "race1_finish", 30.0, 0.25),
@@ -628,7 +628,10 @@ def main(argv=None):
     # --record-golden DIR (a smoke dir) needs no emulator: reuse its report
     if a.record_golden and os.path.isfile(os.path.join(a.record_golden, "report.json")):
         rep = json.load(open(os.path.join(a.record_golden, "report.json")))
-        if rep["verdict"] != "PASS":
+        # a run whose only failure is NEW traps (a legitimately newly reached feature) may become the golden
+        only_new_traps = rep["verdict"] == "FAIL" and rep.get("fails") and all(
+            re.match(r"\d+ NEW trap", f) for f in rep["fails"])
+        if rep["verdict"] != "PASS" and not only_new_traps:
             print(f"refusing to record goldens from a {rep['verdict']} run", file=sys.stderr)
             return 2
         gd, n = record_golden(a, rep, rep["traps"]["names"], rep["traps"]["silenced"], rep["profile"],

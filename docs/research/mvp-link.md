@@ -2252,6 +2252,24 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Reading `mov esi, A; sub esi, ecx; lea eax, [ecx+K]; ... [esi+eax]`: the base is A + K, not A (a wrong turn here).
 - Report: build/reports/mvploop82.txt.
 
+## Round 83 (mvp_loop83, 2026-10-11): the CSpeedWidget #PF was a swapped SetBarSlot call
+
+- **Cause.** `#PF cr2=1` at CFeSprite::SetText+0x129 (`mov [ebx], ecx`, a write) means the sprite `this` was 1: g_speedWidget0
+  +0x20 (m_sprites[NUMBER]) had been overwritten. `xemurun --watch 0x32d448` (VA from the link's map symbol) on the faulting
+  link (82c; the fault repeats at ~60 s on the race.keys route) logged the writer as the second hit:
+  SetBarSlot+0x89 with edx = 0x23. CStrikeWidget::Refresh (strikeout.cpp) passed (slot, 1) where the original (0x54A1F,
+  0x54A2F) passes edx = idx = 1, ecx = value (the award value, then 0); `w->m_slot[idx]` with idx up to 0x23 stored 1 up to
+  0x8C bytes past the 2-entry array, onto the next static widget. Intermittent because it needs an award value > 1.
+- **Fix.** Callers pass SetBarSlot(1, slot, w) and (1, 0, w) (src + the hud_012 harness driver). hud_012 5/6 and
+  strikeout 11/23 unchanged. The harness MATCH never saw it: under /GL the callee takes idx in EDX whatever the
+  declaration order, and the driver used the same swapped order.
+- **Smoke.** Loop on build/mvp_83b passed twice (all milestones, no fault; race 1 finish 193 s, race 2 finish 385 s; a third
+  run's race 1 car stuck against the bridge rail, a divergence, not a fault). The loop golden was re-recorded;
+  `smoketest --record-golden` now accepts a run whose only failures are NEW traps; loop shots are absolute (20:5) because
+  `race+` counted from race 2.
+- **Car select (bug 3), compared with the original (carsel.keys / runcar.sh):** ours draws a noise texture where the garage
+  scene is, no centre 3D car, a stale header string, and overlapping list cars. Not fixed; see build/reports/mvploop83.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

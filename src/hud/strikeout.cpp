@@ -245,8 +245,11 @@ void CStrikeWidget::Refresh()
     }
     int slot = m_progress->Combo()->m_awardValue;
     if (m_arg && slot) {
-        SetBarSlot(slot, 1, (CBarWidget *)m_arg);
-        SetBarSlot(0, 1, (CBarWidget *)m_arg);
+        // 0x54A1F: edx = idx = 1, ecx = value (the award value, then 0). Passing them swapped indexed
+        // m_slot[2] with the award value (up to 0x23): an out-of-bounds store of 1 that hit the speed
+        // widget's sprite pointer (mvploop83).
+        SetBarSlot(1, slot, (CBarWidget *)m_arg);
+        SetBarSlot(1, 0, (CBarWidget *)m_arg);
     } else
         slot = 0;
     CHudSprite *root = m_root;

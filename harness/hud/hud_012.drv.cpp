@@ -66,7 +66,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const
     // 0x5798d
     FormatIntUnit(v, d, f, u);
     g_barWidget.Update(dt);             // 0x58380 only through the vtable
-    SetBarSlot(v[0], 1, &g_barWidget);  // 0x584F0 from 0x54A1F
+    SetBarSlot(1, v[0], &g_barWidget);  // 0x584F0 from 0x54A1F (idx = 1, value)
     ALIGN_PROVIDER();                   // 0x57FA0 (the caller of 0x583B0) has an `and esp,-8` frame
     PlaceBarGauge(&g_barGauge, &g_barWidget);
 }

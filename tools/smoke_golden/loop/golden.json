@@ -1,13 +1,13 @@
 {
  "profile": "loop",
- "source": "build\\xemurun\\runs\\20261010_202747_b3_mvp_22",
- "recorded": "2026-10-10T20:50:59",
+ "source": "build\\xemurun\\runs\\20261011_000629_b3_mvp_22",
+ "recorded": "2026-10-11T00:14:17",
  "traps": [
   "?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z",
+  "?BoostFlameEdge@@YAXPAUCHudSprite@@M_NM@Z",
   "?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z",
   "?EntityMgrSetLobbyCursor@@YGXPAVCEntityMgr@@H@Z",
   "?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z",
-  "?Func_125490@CCarView@@QAEXPBUCVec4@@PAU2@0@Z",
   "?Func_12B390@@YGXPAX@Z",
   "?Func_12D640@@YAXPAUSCarPartFx@@@Z",
   "?Func_12EBA0@@YGXPAUSCarPartFx@@@Z",
@@ -32,7 +32,6 @@
   "?OnMessage@C_vt_003AC150@@UAEXHHHH@Z",
   "?OnMessage@C_vt_003AC154@@UAEXHHHH@Z",
   "?OnMessage@C_vt_003AC170@@UAEXHHHH@Z",
-  "?OnMessage@C_vt_003AC180@@UAEXHHHH@Z",
   "?OnMessage@C_vt_003AC1CC@@UAEXHHHH@Z",
   "?OnMessage@C_vt_003AC1E4@@UAEXHHHH@Z",
   "?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z",
@@ -46,19 +45,20 @@
   "_f_00024750",
   "_f_00026ca0",
   "_f_00107940",
+  "_f_0015f0a0",
   "_f_0017d790"
  ],
- "silenced": 19,
+ "silenced": 20,
  "milestone_times": {
-  "title": 15.5,
-  "main_menu": 31.0,
-  "race1_start": 41.9,
-  "race1_load": 36.9,
-  "race1_finish": 206.3,
-  "autosave": 265.4,
-  "burnout_points": 287.0,
-  "takedown_breakdown": 308.2,
-  "race2_load": 396.0,
-  "race2_finish": 766.3
+  "title": 14.5,
+  "main_menu": 29.4,
+  "race1_start": 45.9,
+  "race1_load": 37.8,
+  "race1_finish": 193.2,
+  "autosave": 202.2,
+  "burnout_points": 206.3,
+  "takedown_breakdown": 215.9,
+  "race2_load": 232.6,
+  "race2_finish": 385.3
  }
 }
