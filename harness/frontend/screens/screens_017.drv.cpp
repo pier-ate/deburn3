@@ -114,6 +114,41 @@ bool C_vt_003AB4F0::Open(int mode)
 // 0x18790 StartDelete: no arguments, calls out.
 void StartDelete() { g_ssSink[26]++; g_ssClob(); }
 
+// ---- m19: C_vt_003AC0B0::Slot0 0x7E230 ----
+CSaveJob g_saveJob;
+// 0xD1660 C_vt_003AB538::Func_D1660: this=EDI, two stack arguments, ret 8, result in EAX.
+int C_vt_003AB538::Func_D1660(int a, bool b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();                       // 0x7E230 realigns as a provider of >= 4 W (R7b)
+    int w = g_ssSink[20];
+    g_ssClob();
+    g_ssSink[17] = (int)this;
+    g_ssSink[21] = w;
+    g_ssClob();
+    g_ssSink[19] = (int)this + a;
+    g_ssSink[22] = w + 1;
+    g_ssSink[23] = w + 2;
+    return g_ssSink[18] + b;
+}
+// 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
+void CSfxPlayer::Func_141440() { ALIGN_NEED(); g_ssSink[13] = m_enabled; g_ssClob(); }
+// 0x18910 LoadGame: slot=ESI, loaded on the stack, ret 4.
+void __stdcall LoadGame(int slot, int *loaded)
+{
+    CONV_STACK(loaded);
+    ALIGN_NEED();
+    g_ssClob();
+    g_ssSink[14] = slot;
+    g_ssClob();
+    *loaded = slot;
+}
+
+#include "common/pin.h"
+typedef void (C_vt_003AC0B0::*TSlot0_0B0)();
+PIN_METHOD(C_vt_003AC0B0, Slot0, TSlot0_0B0);
+
 static __declspec(noinline) bool DeleteStart()
 {
     ALIGN_PROVIDER();
@@ -124,6 +159,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screenMgr.m_s1810;
     s->Slot1();
+    g_screenMgr.m_s17D8.Slot0();                    // 0x7E230 (vtable slot 0; address pinned below)
     FeProfileNameEntered(&g_screenMgr.m_s1810);     // mov esi,0x55ABA0
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();

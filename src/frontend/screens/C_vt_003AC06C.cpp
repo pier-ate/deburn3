@@ -16,7 +16,6 @@
 #include "game/raceobj.h"
 #include "core/textbank.h"
 
-#ifdef B3_MVP
 extern int         g_fe_4D4248;         // 0x004D4248 (g_feLoader+0x240: the notice style of the last Show)
 extern signed char g_fe_4AED44;         // 0x004AED44 (g_race+0x7BA4)
 extern CVec4       g_feListColour;      // 0x00557980 (placeholder name)
@@ -34,8 +33,10 @@ struct SNoticeScreen
     bool  message;                      // +0x0F a message text (not the movie text 0xF90)
 };
 
-// FUNCTION: 0x00086f70 (NONMATCHING MVP draft from the disassembly; no harness driver yet; this=ECX, textId=EAX,
-// style/arg/value on the stack, ret 0xC; the original returns true in AL)
+// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING the original returns true in AL (`mov al,1` on both exits); the
+// header declares it void because three frontend/flow drivers define void stand-ins (merge item); also the
+// harness passes this in EBX (game: ECX, then `mov ebx,ecx`) and realigns to 8 (game `and esp,-16`, 0x24 of
+// locals); body order otherwise follows the game; this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
 // is shown as a message in the caption widget.
 void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
@@ -51,10 +52,11 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     s->needButton = arg;
     s->streaming = false;
     s->loaded = false;
-    s->message = textId != 0xF90;
+    bool message = textId != 0xF90;
+    s->message = message;
     s->value = value;
     C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
-    if (textId != 0xF90) {
+    if (message) {
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
         g_widgetMgr.m_w0A7C.Refresh();
         w->m_64 = g_feFlag_55927D;
@@ -91,6 +93,8 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
         g_widgetMgr.m_w0F08.Func_CB5F0(0);
     }
 }
+
+#ifdef B3_MVP
 
 // FUNCTION: 0x000871d0 (NONMATCHING MVP draft from the disassembly; no harness driver yet; this=ECX)
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie

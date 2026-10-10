@@ -402,7 +402,7 @@ bool ScoreAwardIsPlain(int msg)
 
 // Posts the tailgating award for the tracker's current step and credits its points.
 // FUNCTION: 0x00199460
-void ScoreTailgateAward(void *tracker, CScoreCombo *combo)
+void ScoreTailgateAward(CScoreCombo *combo, void *tracker)
 {
     int step = RawAt<signed char>(tracker, 0x11);
     if (step == -1)
@@ -1521,7 +1521,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             if (RAWF(bool, p, 0x3c8))
                 p->boostBar.Add(g_score3F73A4 * dt);
             else
-                p->boostBar.Add(t->value * g_score3F73A4);
+                p->boostBar.Add(g_score3F73A4 * t->value);
             RAWF(bool, p, 0x3c8) = true;
         }
         return;
@@ -1631,6 +1631,106 @@ bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag)
     }
     return true;
 }
+
+// ---- 0x1959A0 DetectAndScoreTailgating and its tuning ---------------------------------------------------------
+#include "ai/aituning.h"            // g_aiRandom 0x47A138
+extern char  g_racerSlotObjs64B38C[];                   // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
+extern char  g_racerSlots73A1A8[];                      // 0x0073A1A8 racer pointers
+extern int   g_scoreRacerCount73A19C;                   // 0x0073A19C (g_raceState+0x18)
+extern float g_frameTime;                               // 0x0060EA1C
+extern float g_score3F75B4;        // 0x003F75B4 (15.0) tailgating: maximum distance (m)
+extern float g_score3F75BC;        // 0x003F75BC (15.0) tailgating: maximum angle off the car ahead (deg)
+extern float g_score3F75C0;        // 0x003F75C0 (15.0) tailgating: boost per second
+extern float g_score3F75C4;        // 0x003F75C4 (0.5) tailgating: time behind before boost is paid (s)
+extern const unsigned g_flashPatterns[16];             // 0x003A2638
+extern int   g_nextFlashPattern;                        // 0x004A1E24
+
+// A per-racer value tracker (CThresholdTracker) closes its sample: the value becomes the previous one.
+static inline void ScoreTrackerClose(char *t)
+{
+    *(int *)(t + 8) = *(int *)t;
+    t[0x12] = t[0x11];
+    *(int *)(t + 4) = *(int *)(*(char **)(t + 0x18) + 0xC);
+    *(float *)t = 0.0f;
+    t[0x10] = 0;
+    t[0x11] = (char)0xFF;
+}
+
+#define TG_(T, off) (*(T *)((char *)p + (off)))
+
+// FUNCTION: 0x001959a0 ?DetectAndScoreTailgating@@ (NONMATCHING the game stores a dead `mov dword [esp+0x1c],0` (the dist spill slot) at the head of the target-switch branch, which shifts every later jump; the close sequences then differ only in register names; everything else identical; tried: a `prev` racer local set to 0, award argument order (fixed: ScoreTailgateAward is (combo, tracker)))
+// (comparisons written `!(limit >= x)` for the game's `movss xmm1,[limit]; comiss xmm1,x; jb`)
+// The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
+// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
+// inlined CAIBehaviour::StartFlash), a player marks the car ahead (+0x1688). Switching targets (0.3 s after the
+// last switch) pays the tailgate award (0x199460) and restarts the tracker +0x598.
+void DetectAndScoreTailgating(CRaceProgress *p)
+{
+    int best = -1;
+    float bestDist = g_score3F75B4;
+    bool found = false;
+    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
+        char *other = ((char **)g_racerSlots73A1A8)[i];
+        char *me = TG_(char *, 0xC8);
+        if (other == me)
+            continue;
+        char *obj = *(char **)(g_racerSlotObjs64B38C + i * 0x30);
+        if (60.0f > *(float *)(obj + 0xBC) * 2.2369363f)
+            continue;
+        CVec4 d;
+        d.v = _mm_sub_ps(((CVec4 *)(other + 0x40))->v, ((CVec4 *)(me + 0x40))->v);
+        float dist = d.NormaliseLength();
+        if (!(bestDist >= dist) || !(dist > 1.5f))
+            continue;
+        if (!(g_score3F75BC >= AngleBetween((CVec4 *)(other + 0x30), &d)))
+            continue;
+        best = i;
+        bestDist = dist;
+        found = true;
+    }
+    int cur = TG_(int, 0x5B4);
+    if (cur != best) {
+        if (p->time > TG_(float, 0x59C) + 0.3f) {
+            if (cur != -1)
+                (((char **)g_racerSlots73A1A8)[cur])[0x1688] = 0;
+            if (TG_(bool, 0x5A8))
+                ScoreTailgateAward((CScoreCombo *)((char *)p + 0x124), (char *)p + 0x598);
+            ScoreTrackerClose((char *)p + 0x598);
+            TG_(int, 0x5B4) = best;
+        }
+    } else if (best != -1) {
+        CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)((char *)p + 0x598), TG_(float, 0x598) + g_frameTime);
+        if (t->value >= g_score3F75C4) {
+            if (TG_(bool, 0x5A8)) {
+                p->boostBar.Add(g_frameTime * g_score3F75C0);
+                if (found) {
+                    char *ahead = ((char **)g_racerSlots73A1A8)[TG_(int, 0x5B4)];
+                    if (*(int *)(ahead + 0x1920) != 0) {
+                        ahead[0x1688] = 1;
+                    } else {
+                        char *me = TG_(char *, 0xC8);
+                        if (*(int *)(me + 0x1920) == 1 && !me[0x1BC8] && !(*(float *)(me + 0x1BBC) > 0.0f)) {
+                            unsigned pattern = g_flashPatterns[g_nextFlashPattern];
+                            g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
+                            float time = 0.5f + (g_aiRandom.Float() * 2.5f);
+                            *(unsigned *)(me + 0x1BC4) = pattern;
+                            *(float *)(me + 0x1BC0) = 0.05f;
+                            me[0x1BC8] = 1;
+                            *(float *)(me + 0x1BBC) = time;
+                        }
+                    }
+                }
+            } else {
+                TG_(bool, 0x5A8) = true;
+            }
+        }
+    }
+    if (TG_(bool, 0x5A8) && TG_(int, 0x5B4) != -1 && (((char **)g_racerSlots73A1A8)[TG_(int, 0x5B4)])[0x18FA]) {
+        ScoreTrackerClose((char *)p + 0x598);
+        TG_(int, 0x5B4) = -1;
+    }
+}
+#undef TG_
 
 #ifdef B3_MVP
 // ---- 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI; returns al = 1) --------------------------------
@@ -1877,16 +1977,7 @@ struct CMvpScoreMode
 };
 static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_session, 0x1B8); }
 
-// A per-racer value tracker (CThresholdTracker) closes its sample: the value becomes the previous one.
-static inline void ScoreTrackerClose(char *t)
-{
-    *(int *)(t + 8) = *(int *)t;
-    t[0x12] = t[0x11];
-    *(int *)(t + 4) = *(int *)(*(char **)(t + 0x18) + 0xC);
-    t[0x10] = 0;
-    t[0x11] = (char)0xFF;
-    *(float *)t = 0.0f;
-}
+// ScoreTrackerClose: defined above DetectAndScoreTailgating (0x1959A0).
 
 #define P_(T, off) (*(T *)(p + (off)))
 
@@ -2115,77 +2206,7 @@ static void MvpDetectAndScoreNearMiss(char *p)
     P_(float, 0x3DC) = P_(float, 0xC);
 }
 
-// FUNCTION: 0x001959a0 CB3Score::DetectAndScoreTailgating (NONMATCHING MVP draft from the disassembly (mvploop53); progress=EDI)
-// The nearest other racer ahead (1.5..15 m, faster than 60 mph, within 15 deg of its heading). Staying behind
-// the same one for 0.5 s pays boost dt*15 a frame (CBoostBar::Add); an AI tailgater flashes its lights (the
-// inlined CAIBehaviour::StartFlash), a player marks the car ahead (+0x1688). Switching targets (0.3 s after the
-// last switch) pays the tailgate award (0x199460) and restarts the tracker +0x598.
-static void MvpDetectAndScoreTailgating(char *p)
-{
-    int best = -1;
-    float bestDist = g_score3F75B4;
-    bool found = false;
-    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
-        char *other = ((char **)g_racerSlots73A1A8)[i];
-        char *me = P_(char *, 0xC8);
-        if (other == me)
-            continue;
-        char *obj = *(char **)(g_racerSlotObjs64B38C + i * 0x30);
-        if (60.0f > MvpMph(*(float *)(obj + 0xBC)))                      // 0x3B17E8
-            continue;
-        CVec4 d;
-        d.v = _mm_sub_ps(((CVec4 *)(other + 0x40))->v, ((CVec4 *)(me + 0x40))->v);
-        float dist = d.NormaliseLength();
-        if (bestDist < dist || !(dist > 1.5f))                           // 0x3B1870
-            continue;
-        if (g_score3F75BC < AngleBetween((CVec4 *)(other + 0x30), &d))
-            continue;
-        best = i;
-        bestDist = dist;
-        found = true;
-    }
-    int cur = P_(int, 0x5B4);
-    if (cur == best) {
-        if (best != -1) {
-            CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)(p + 0x598), P_(float, 0x598) + g_frameTime);
-            if (*(float *)t >= g_score3F75C4) {
-                if (!p[0x5A8]) {
-                    p[0x5A8] = 1;
-                } else {
-                    ((CBoostBar *)(p + 0xCC))->Add(g_frameTime * g_score3F75C0);
-                    if (found) {
-                        char *ahead = ((char **)g_racerSlots73A1A8)[P_(int, 0x5B4)];
-                        if (*(int *)(ahead + 0x1920) != 0) {
-                            ahead[0x1688] = 1;
-                        } else {
-                            char *me = P_(char *, 0xC8);
-                            if (*(int *)(me + 0x1920) == 1 && !me[0x1BC8] && !(*(float *)(me + 0x1BBC) > 0.0f)) {
-                                unsigned pattern = g_flashPatterns[g_nextFlashPattern];
-                                g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
-                                float r = g_aiRandom.Float();
-                                *(float *)(me + 0x1BC0) = 0.05f;
-                                *(unsigned *)(me + 0x1BC4) = pattern;
-                                me[0x1BC8] = 1;
-                                *(float *)(me + 0x1BBC) = r * 2.5f + 0.5f;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    } else if (P_(float, 0xC) > P_(float, 0x59C) + 0.3f) {               // 0x3B1750
-        if (cur != -1)
-            (((char **)g_racerSlots73A1A8)[cur])[0x1688] = 0;
-        if (p[0x5A8])
-            ScoreTailgateAward(p + 0x598, (CScoreCombo *)(p + 0x124));
-        ScoreTrackerClose(p + 0x598);
-        P_(int, 0x5B4) = best;
-    }
-    if (p[0x5A8] && P_(int, 0x5B4) != -1 && (((char **)g_racerSlots73A1A8)[P_(int, 0x5B4)])[0x18FA]) {
-        ScoreTrackerClose(p + 0x598);
-        P_(int, 0x5B4) = -1;
-    }
-}
+// 0x1959A0 DetectAndScoreTailgating: the matched definition is above the B3_MVP block.
 
 // ---- mvploop56: the takedown and crash-escape detectors (0x193A04 / 0x193A10) ------------------------------
 extern float g_timeStep;                // 0x004AE1FC frame time
@@ -2550,7 +2571,7 @@ void ScoreUpdate(CRaceProgress *progress)
             MvpDetectNonSlamTakedowns(p);                       // 0x194A80 (mvploop56)
             MvpDetectAndScoreNearMiss(p);                       // 0x194EE0
             MvpDetectAndScoreCrashEscape(p);                    // 0x195490 (mvploop56)
-            MvpDetectAndScoreTailgating(p);                     // 0x1959A0
+            DetectAndScoreTailgating(progress);                 // 0x1959A0
             ScoreWindowAwards(progress);
             Func_197260(progress);
             ScorePositionAwards(progress);

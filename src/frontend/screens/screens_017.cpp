@@ -578,7 +578,10 @@ void C_vt_003ABEF4::Slot0()
         }
     }
 }
-void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp)
+#endif // B3_MVP
+
+#include "audio/sfxplayer.h"
+void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp; slot=ESI under LTCG)
 
 // Shows the "loading" message box and starts the slave delete/load flow (states 0, 8, 9 below).
 static __forceinline void FeLoadProfileBusy(int &state)
@@ -602,7 +605,23 @@ static __forceinline void FeLoadProfileExit(int r)
     PlayFeStartSound();
 }
 
-// FUNCTION: 0x0007e230 (NONMATCHING MVP draft from the disassembly (mvploop14b))
+// Loads profile slot `slot` and shows the "profile loaded" box (state 4 -> 6).
+static __forceinline void FeLoadProfileSlot(int &state, int slot)
+{
+    if (state == 4) {
+        LoadGame(slot, (int *)&g_saveJob);
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
+        g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        state = 6;
+        g_sfx.Func_141440();
+    }
+}
+
+// FUNCTION: 0x0007e230 ?Slot0@C_vt_003AC0B0@@
 // Per-frame update of the LOAD PROFILE screen (vtable 0x3AC0B0 slot 0, this=ECX; menu-flow state
 // C_vt_003AC200), only in front-end phase 5: polls the message box and acts on the choice.
 // 9..11 = profile slot 0..2 (in state 4: LoadGame, "profile loaded" box, state 6); 0/3/4 in states
@@ -615,6 +634,29 @@ void C_vt_003AC0B0::Slot0()
     int &state = *(int *)((char *)this + 4);
     int choice = g_widgetMgr.m_w68F0.Func_D1660(0, true);
     switch (choice) {
+    case 12:
+        switch (state) {
+        case 0:
+        case 2:
+        case 4:
+        case 8:
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            break;
+        }
+        break;
+    case 9:
+        FeLoadProfileSlot(state, 0);
+        break;
+    case 10:
+        FeLoadProfileSlot(state, 1);
+        break;
+    case 11:
+        FeLoadProfileSlot(state, 2);
+        break;
     case 0:
         if (state == 0) {
             FeLoadProfileBusy(state);
@@ -626,10 +668,20 @@ void C_vt_003AC0B0::Slot0()
             FeLoadProfileExit(3);
         break;
     case 2:
-        if (state == 2 || state == 8)
+        switch (state) {
+        case 2:
             FeLoadProfileExit(3);
-        else if (state == 6)
-            FeLoadProfileExit(*(bool *)((char *)&g_race + 0x2D09C) ? 4 : 3);
+            break;
+        case 6:
+            if (*(bool *)((char *)&g_race + 0x2D09C))
+                FeLoadProfileExit(4);
+            else
+                FeLoadProfileExit(3);
+            break;
+        case 8:
+            FeLoadProfileExit(3);
+            break;
+        }
         break;
     case 3:
         if (state == 8) {
@@ -641,31 +693,5 @@ void C_vt_003AC0B0::Slot0()
         if (state == 9)
             FeLoadProfileBusy(state);
         break;
-    case 9:
-    case 10:
-    case 11:
-        if (state == 4) {
-            LoadGame(choice - 9, (int *)&g_saveJob);
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-            g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
-            if (g_widgetMgr.m_w0D80.m_active)
-                g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
-            state = 6;
-            g_sfx.Func_141440();
-        }
-        break;
-    case 12:
-        if (state == 0 || state == 2 || state == 4 || state == 8) {
-            g_fe_557A68 = 3;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 4;
-            PlayFeBackSound();
-        }
-        break;
     }
 }
-
-#endif // B3_MVP

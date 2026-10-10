@@ -76,7 +76,7 @@ int g_tailgatePoints[8] = { 5, 10, 15, 20, 25, 30, 35, 40 };
 unsigned char g_tailgateMessage[8] = { 0x3D, 0x3E, 0x3F, 0x44, 0x44, 0x44, 0x40, 0x40 };
 void ScoreComboAttach(CScoreCombo *combo, CRacer *racer);
 bool ScoreAwardIsPlain(int msg);
-void ScoreTailgateAward(void *tracker, CScoreCombo *combo);
+void ScoreTailgateAward(CScoreCombo *combo, void *tracker);
 float TruncateTimeToHundredths(float t);
 bool RacerAhead(CRaceProgress *x, CRaceProgress *y);
 void ScoreTakedownEvent(CRaceProgress *p);
@@ -203,6 +203,28 @@ int g_oncomingAwards[4] = { 100, 250, 500, 1000 };   // 0x3F74A0
 int g_driftAwards[4] = { 100, 250, 500, 1000 };      // 0x3F74B0
 void *volatile harness_escape_p226[] = { &g_oncomingMinSpeed, &g_oncomingMinTime, &g_oncomingBoostRate, &g_driftMinSpeed, &g_driftMinTime, &g_driftBoostRate, g_oncomingAwards, g_driftAwards };
 
+// ---- m19: DetectAndScoreTailgating 0x1959A0 ----
+#include "ai/aituning.h"
+char  g_racerSlotObjs64B38C[8 * 0x30];
+float g_score3F75B4 = 15.0f;
+float g_score3F75BC = 15.0f;
+float g_score3F75C0 = 15.0f;
+float g_score3F75C4 = 0.5f;
+extern const unsigned g_flashPatterns[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
+int   g_nextFlashPattern;
+CRandom g_aiRandom;
+// 0x48760 CRandom::Float (this=EAX, result on x87); clobbers like a call.
+static void (*volatile g_fpm19)();
+static volatile int g_sinkm19;
+float CRandom::Float()
+{
+    g_sinkm19 = a;
+    g_fpm19();
+    return (float)(unsigned)g_sinkm19;
+}
+void DetectAndScoreTailgating(CRaceProgress *p);
+void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &g_score3F75BC, &g_score3F75C0, &g_score3F75C4, &g_nextFlashPattern, &g_aiRandom };
+
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
 {
@@ -237,7 +259,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 41) r += TruncateTimeToHundredths(r);
     if (k == 42) ScoreComboAttach((CScoreCombo *)((char *)a + 0x124), b);
     if (k == 43 && ScoreAwardIsPlain(slot)) r += 1;
-    if (k == 44) ScoreTailgateAward((char *)a + 0x598, (CScoreCombo *)((char *)a + 0x124));
+    if (k == 44) ScoreTailgateAward((CScoreCombo *)((char *)a + 0x124), (char *)a + 0x598);
     if (k == 50 && RacerAhead(&a->progress, &b->progress)) r += 5;
     if (k == 51) ScoreTakedownEvent(&a->progress);
     if (k == 52) ScoreComboPostB((CScoreCombo *)((char *)a + 0x124));
@@ -261,6 +283,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 91) CalculateScoreForDrift(&a->progress, r);
     if (k == 92) CalculateScoreForAir(&a->progress, r);
     if (k == 93) CalculateScoreForAir(&b->progress, r + 1.0f);
+    if (k == 94) DetectAndScoreTailgating(&a->progress);
+    if (k == 95) DetectAndScoreTailgating(&b->progress);
     if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, slot);
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
