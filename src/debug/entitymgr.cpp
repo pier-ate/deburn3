@@ -1608,7 +1608,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
     }
     Render_End();
 }
-void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view);   // 0x001A4710 (not decompiled)
+#include "world/trafficnet.h"                                       // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 // ---- 0x1ADD60: the stream's second pass (MVP draft, partial, mvp_loop18) ----
 // The light chains [0x73, 0x71) of every visible block, walked from block 16 down to 0 (the
 // blended/decal layers). Not drafted: the projected light volumes that follow (CLightVolume::
@@ -1870,7 +1870,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_environment.DrawEffect();
     g_fx.ResetAnchor();
     if (Field<bool>(view, 0x12AE0C))
-        Mvp_RenderTraffic_1A4710(base + 0x4DE0, flag);
+        RenderTraffic((CTrafficWorld *)(base + 0x4DE0), flag);
     Mvp_RenderRaceCars(mgr, flag, flag);
     g_fx.ClearLists();
     Mvp_RenderStreamB_1ADD60(stream);

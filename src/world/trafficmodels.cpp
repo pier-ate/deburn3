@@ -2836,6 +2836,366 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
 #undef TW_AT
 #endif
 
+// ---------------------------------------------------------------------------------------------
+// mvp_loop87: 0x1A4710 CTrafficWorld::Render (stdcall(traffic, view), ret 8), written from the disassembly.
+// Draws the traffic of one view: (1) the stream-block visibility of the view's batch, (2) the racer's near
+// list of traffic drivers (distance gate unless VIP bit 4 of +0x174, LOD, block visibility, frustum, "camera
+// inside the car" flag +0x17A bit 1), (3) the FLOW cars (g_flowCars: cars with a physics body, which is what a
+// traffic car turns into once it has been hit: they leave the near list), (4) sort / clamp (8 VIPs, 32 cars,
+// 32 flow cars), light sampling, (5) the wheel matrices per car (spin about X, front wheels steered about Y)
+// and DrawModelAtLod per car, then the flow cars from their own draw view (car+0x1360 / +0x13E0), (6) the
+// car lights (0x187C70), (7) the traffic-light glows (0x1A5336-0x1A55C4, CGlowModelRef::Streak 0x1A55D0).
+#include "world/worldstream.h"
+#include "cg1/math_001.h"
+#include "render/water.h"
+#include <stdlib.h>
+class CViewCamera;
+struct CModelBlurState;
+struct SModelBlurLights;
+extern CViewCamera *g_currentView;                       // 0x004D6520
+extern CWorldStream g_worldStreams[];                    // 0x007397C8 (0x1CC each, by view)
+extern char g_racePlayerRacer73BB8C[];                   // 0x0073BB8C (0x27E0 per view: the view's racer)
+extern CModelBlurState g_modelBlurState;                 // 0x004D6C90
+extern unsigned char g_trafficDrawOn;                    // 0x004D61CD
+extern float g_trafficLodFar;                            // 0x004D61E4
+extern float g_trafficLodNear;                           // 0x004D61E8
+extern float g_trafficDrawDist2;                         // 0x0060E944
+extern char g_viewFrustum[];                             // 0x004D67F0 (g_graphicsManager+0x680)
+extern unsigned char g_flowFlagsC20[];                   // 0x004D0740 (g_playerFlows[n]+0xC20, stride 0xC50)
+extern CVec4 g_axisX;                                    // 0x004175F0 (1, 0, 0, 0)
+extern CVec4 g_axisY;                                    // 0x00417600 (0, 1, 0, 0)
+extern CCoronaFx g_fx;                                   // 0x005A9A00
+extern CVec4 g_glowVecs[];                               // 0x00417620 (glow colours red / amber / green, then origin offsets (0,0.5,0) (0,-0.5,0))
+void SetupModelBlur(SModelBlurLights *s);                // 0x31690 (this=EDI)
+void ResetBlurDeviceState();                             // 0x31800
+void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);   // 0x303D0
+#define TF(T, p, off) (*(T *)((char *)(p) + (off)))
+
+// A drawn traffic car: sorted by distance (CompareByFloat4), then by model (CompareByKeyByte9).
+struct STrafficDraw
+{
+    char          *d;                   // +0x00 the driver
+    float          dist2;               // +0x04
+    signed char    lod;                 // +0x08
+    unsigned char  model;               // +0x09
+    char           pad[2];
+};
+// A drawn flow car (16 bytes): sorted by distance, then by the dword at +0xC, which the game never writes.
+struct SFlowDraw
+{
+    char          *car;                 // +0x00
+    float          dist2;               // +0x04
+    int            lod;                 // +0x08
+    int            key;                 // +0x0C (uninitialised in the game)
+};
+// The batch the stream's blocks fill (AddDriverToBatch) and the per-entry visibility bytes. The game keeps
+// only the part from +0x7D0 on (CDriverBatch pads the front so the field offsets are the game's).
+struct SViewBatch
+{
+    CMatrix3       matrices[9];         // +0x7D0
+    int            ids[9];              // +0x980
+    unsigned char  vis[12];             // +0x9A4
+    int            count;               // +0x9B0
+};
+
+// FUNCTION: 0x001a46f0
+int CompareByKeyDword12(const void *a, const void *b)
+{
+    return ((const unsigned *)a)[3] < ((const unsigned *)b)[3] ? -1 : 1;
+}
+
+static __forceinline float DistSq4(const CVec4 &a, const CVec4 &b)
+{
+    CVec4 d;
+    d.v = _mm_sub_ps(a.v, b.v);
+    d.v = _mm_mul_ps(d.v, d.v);
+    return d.x + d.y + d.z;
+}
+
+// 0x314F0 (EDI = the draw view at car+0x1360, the pushed flag block at car+0x13E0): the frustum test of the
+// view's sphere (+0x30, radius = model+0x14) into view+0x5B, and whether any wheel of the flag block shows 3.
+static __forceinline void PrepareModelView(char *view, char *flags)
+{
+    CVec4 sphere = TF(CVec4, view, 0x30);
+    char *model = TF(char *, view, 0x40);
+    sphere.w = TF(float, model, 0x14);
+    unsigned char vis = (unsigned char)SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+    unsigned char any = 0;
+    for (int j = 0; j < TF(signed char, model, 0xC); j++)
+        if (flags[0x4B2 + j] == 3) { any = 1; break; }
+    for (int j = 0; j < TF(signed char, model, 0xD); j++)
+        if (flags[0x4AC + j] == 3) { any = 1; break; }
+    TF(unsigned char, view, 0x5B) = vis;
+    flags[0x1022] = any;
+}
+
+// FUNCTION: 0x001a4710 (NONMATCHING whole function written from the disassembly, callees at their game conventions, frame 0xE84 vs 0xE74; aligned LCS of the two instruction streams only 0.22 (stack slots and register homes of the three 12/16-byte lists and the batch differ throughout); tried: AxisAlignedRotation results copied (m = f()) instead of initialised, the batch as a CDriverBatch cast with the 0x7D0 pad removed)
+void __stdcall RenderTraffic(CTrafficWorld *traffic, int view)
+{
+    char *tw = (char *)traffic;
+    char *cam = TF(char *, g_currentView, 0x68);
+    CVec4 eye = TF(CVec4, cam, 0x30);
+    if (!*(int *)tw || !g_trafficDrawOn)
+        return;
+    float camScale = TF(float, g_currentView, 0x90);
+    float near2 = g_trafficLodNear * camScale; near2 *= near2;
+    float far2 = g_trafficLodFar * camScale; far2 *= far2;
+    int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
+    CWorldStream *stream = &g_worldStreams[view];
+
+    SViewBatch sb;
+    sb.count = 0;
+    CDriverBatch *batch = (CDriverBatch *)((char *)&sb - 0x7D0);
+    STrafficDraw list[64], vip[16];
+    SFlowDraw flow[64];
+    int n = 0, nv = 0, nf = 0;
+    stream->ForEachB((CWorldStream::BlockFn)AddDriverToBatch, batch);
+    // The visibility of each batch entry: a block of the stream whose visibility bits are clear hides its cars.
+    for (int i = 0; i < sb.count; i++) {
+        unsigned char v = 1;
+        int id = sb.ids[i];
+        if (TF(char, stream, 0x44)) {
+            if (id == -1) {
+                v = 0;
+            } else {
+                for (int j = 0; j < 0x11; j++) {
+                    if (TF(int, stream, 0xC4 + j * 4) == TF(int, stream, 0x17C + id * 4)) {
+                        v = (TF(unsigned char, stream, 0x58 + j * 2) & 3) != 0;
+                        break;
+                    }
+                }
+            }
+        }
+        sb.vis[i] = v;
+    }
+
+    // The racer's near traffic.
+    int cnt = *(unsigned char *)(tw + 0x36350 + racer);
+    for (int k = 0; k < cnt; k++) {
+        char *d = tw + 0x127D0 + *(unsigned char *)(tw + 0x35C24 + racer * 0xFE + k) * 0x180;
+        unsigned char fl = TF(unsigned char, d, 0x174);
+        if (!(fl & 1))
+            continue;
+        CVec4 &pos = TF(CVec4, d, 0xA0);
+        float d2 = DistSq4(pos, eye);
+        if (d2 > g_trafficDrawDist2 && !(fl & 4))
+            continue;
+        signed char lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        if (fl & 4) {
+            TF(signed char, d, 0xCA) = (signed char)FindDriverInBatch(&pos.x, batch);
+        } else {
+            signed char s = (signed char)FindDriverInBatch(&pos.x, batch);
+            TF(signed char, d, 0xCA) = s;
+            int i = 0;
+            while (i < sb.count && sb.ids[i] != s)
+                i++;
+            if (i >= sb.count || !sb.vis[i])
+                continue;
+        }
+        char *model = TF(char *, d, 0xB0);
+        CVec4 sphere = pos;
+        sphere.w = TF(float, model, 0x14);
+        int vis = SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
+        TF(unsigned char, d, 0xCB) = (unsigned char)vis;
+        if (!vis)
+            continue;
+        // The camera is inside the car's box (cockpit / bumper view): flag it (+0x17A bit 1) and skip it.
+        if ((*(unsigned __int64 *)(g_flowFlagsC20 + view * 0xC50) & 4) && vis == 1) {
+            float r = TF(float, model, 0x14);
+            if (r * r > d2) {
+                CMatrix m;
+                m.row[0].v = TF(CVec4, d, 0x70).v;
+                m.row[1].v = TF(CVec4, d, 0x80).v;
+                m.row[2].v = TF(CVec4, d, 0x90).v;
+                m.row[3].v = pos.v;
+                NormaliseLook(&m);
+                CVec4 boxMax = TF(CVec4, model, 0xE80);
+                CVec4 boxMin = TF(CVec4, model, 0xE90);
+                CVec4 lp = TransformPoint(m, eye);
+                if (lp.x >= boxMin.x && lp.y >= boxMin.y && lp.z >= boxMin.z
+                    && boxMax.x >= lp.x && boxMax.y >= lp.y && boxMax.z >= lp.z) {
+                    TF(unsigned char, d, 0x17A) |= 2;
+                    continue;
+                }
+            }
+        }
+        STrafficDraw e;
+        e.d = d;
+        e.dist2 = d2;
+        e.lod = lod;
+        e.model = TF(unsigned char, d, 0x176);
+        if (fl & 4) {
+            if (nv < 16)
+                vip[nv++] = e;
+        } else {
+            if (n < 64)
+                list[n++] = e;
+        }
+        TF(unsigned char, d, 0x17A) &= 0xFD;
+    }
+
+    // The flow cars (full physics bodies, e.g. the traffic car a racer has just hit).
+    for (int i = 0; i < g_numFlowCars; i++) {
+        char *car = (char *)g_flowCars[i];
+        float d2 = DistSq4(TF(CVec4, TF(char *, car, 0x204), 0x30), eye);
+        if (d2 > g_trafficDrawDist2)
+            continue;
+        int lod = d2 > near2 ? 0 : (d2 > far2 ? 1 : 2);
+        signed char s = (signed char)FindDriverInBatch(&TF(float, car, 0x1390), batch);
+        TF(signed char, car, 0x13BA) = s;
+        int j = 0;
+        while (j < sb.count && sb.ids[j] != s)
+            j++;
+        if (j >= sb.count || !sb.vis[j])
+            continue;
+        PrepareModelView(car + 0x1360, car + 0x13E0);
+        if (TF(char, car, 0x13BB) || TF(char, car, 0x2402)) {
+            if (nf < 64) {
+                flow[nf].lod = lod;
+                flow[nf].car = car;
+                flow[nf].dist2 = d2;
+                nf++;
+            }
+        }
+    }
+
+    qsort(vip, nv, sizeof(STrafficDraw), CompareByFloat4);
+    qsort(list, n, sizeof(STrafficDraw), CompareByFloat4);
+    qsort(flow, nf, sizeof(SFlowDraw), CompareByFloat4);
+    if (nv > 8)
+        nv = 8;
+    if (n > 32 - nv)
+        n = 32 - nv;
+    if (nf > 32)
+        nf = 32;
+    for (int k = 0; k < nv; k++)
+        list[n + k] = vip[k];
+    n += nv;
+    qsort(list, n, sizeof(STrafficDraw), CompareByKeyByte9);
+    qsort(flow, nf, sizeof(SFlowDraw), CompareByKeyDword12);
+
+    char *cars[32];
+    signed char lods[32];
+    char *flowCars[32];
+    signed char flowLods[32];
+    for (int i = 0; i < n; i++) {
+        char *d = list[i].d;
+        lods[i] = list[i].lod;
+        cars[i] = d;
+        stream->SampleLight(TF(signed char, d, 0xCA), &TF(CVec4, d, 0xA0), (SLight *)(d + 0xCC),
+                            TF(float, TF(char *, d, 0xB0), 0x14));
+    }
+    for (int i = 0; i < nf; i++) {
+        flowCars[i] = flow[i].car;
+        flowLods[i] = (signed char)flow[i].lod;
+    }
+
+    SetupModelBlur((SModelBlurLights *)&g_modelBlurState);
+    char *block = tw + 0x363C0;
+    memset(block, 0, 0x410 * 4);
+    for (int i = n - 1; i >= 0; i--) {
+        char *d = cars[i];
+        char *model = TF(char *, tw, 0x343F0 + TF(unsigned char, d, 0x176) * 4);
+        float inv = 1.0f / TF(float, model, 0x18);
+        for (int j = 0; j < TF(signed char, model, 0xD); j++)
+            TF(float, tw, 0x36890 + j * 4) = TF(float, model, 0x18);
+        for (int j = 0; j < TF(signed char, model, 0xC); j++)
+            memcpy(tw + 0x36540 + j * 0x40, model + 0xD00 + j * 0x40, 0x40);
+        CMatrix spinA, spinB, steer;
+        spinA = AxisAlignedRotation(g_axisX, TF(float, d, 0x128));
+        spinB = AxisAlignedRotation(g_axisX, 0.0f - TF(float, d, 0x128));
+        steer = AxisAlignedRotation(g_axisY, 0.0f - TF(float, d, 0x130));
+        for (int j = 0; j < TF(signed char, model, 0xD); j++) {
+            TF(float, tw, 0x368A8 + j * 4) = TF(float, d, 0xC4) * inv;
+            if (j == 0)
+                TF(CMatrix, tw, 0x363C0 + j * 0x40) = (spinA * steer) * TF(CMatrix, model, 0xB80);
+            else if (j == 1)
+                TF(CMatrix, tw, 0x363C0 + j * 0x40) = (spinB * steer) * TF(CMatrix, model, 0xBC0);
+            else if (j % 2 == 0)
+                TF(CMatrix, tw, 0x363C0 + j * 0x40) = spinA * TF(CMatrix, model, 0xB80 + j * 0x40);
+            else
+                TF(CMatrix, tw, 0x363C0 + j * 0x40) = spinB * TF(CMatrix, model, 0xB80 + j * 0x40);
+        }
+        TF(char, tw, 0x373E3) = 0;
+        TF(char *, tw, 0x373E4) = TF(signed char, model, 0x16C8) > 0
+            ? TF(char *, model, 0x16C0) + TF(unsigned char, d, 0x171) * 0xC : 0;
+        DrawModelAtLod(lods[i], &g_modelBlurState, (CMatrix *)(d + 0x70), block);
+    }
+    for (int i = nf - 1; i >= 0; i--)
+        DrawModelAtLod(flowLods[i], &g_modelBlurState, (CMatrix *)(flowCars[i] + 0x1360), flowCars[i] + 0x13E0);
+    ResetBlurDeviceState();
+
+    for (int i = 0; i < n; i++)
+        if (TF(char, cars[i], 0xC8))
+            FxSub187C70(&g_fx, cars[i] + 0x70, 0);
+    for (int i = nf - 1; i >= 0; i--)
+        if (TF(char, flowCars[i], 0x13B8))
+            FxSub187C70(&g_fx, flowCars[i] + 0x1360, 0);
+
+    // The traffic-light glows: every light of the level shows the glow points of its lanes in the colour of its
+    // phase (0 green, 1 amber, 2 red), offset to the lit lamp (unless +0x363BA), then the remaining glow points
+    // of the model that the 0x36320 bit set does not hide.
+    CGlowModelRef *glow = (CGlowModelRef *)tw;
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    for (int i = 0; i < TF(int, *(char **)tw, 0x38); i++) {
+        char *light = tw + 0x117CC + i * 0x18;
+        CVec4 vel, origin;
+        switch (TF(unsigned char, light, 0x14)) {
+        case 0:
+            vel = g_glowVecs[2];
+            origin = g_glowVecs[4];
+            break;
+        case 2:
+            vel = g_glowVecs[0];
+            origin = g_glowVecs[3];
+            break;
+        default:
+            vel = g_glowVecs[1];
+            origin.v = _mm_setzero_ps();
+            break;
+        }
+        for (int k = 0; k < TF(unsigned char, *(char **)light, 0x14); k++) {
+            int idx = TF(unsigned char, *(char **)light, 0x10 + k);
+            if (!TF(char, tw, 0x363BA)) {
+                CVec4 pu = glow->model->points[idx].up * -1.0f;
+                CVec4 cr = Vec4Cross(up, pu);
+                int phase = TF(unsigned char, light, 0x14);
+                if (phase == 0)
+                    origin = cr * 0.5f;
+                else if (phase == 2)
+                    origin = cr * -0.5f;
+            }
+            glow->Streak(idx, &origin, &vel, (const CTrafficRacer *)cam);
+        }
+    }
+    unsigned *maskp = (unsigned *)(tw + 0x36320);
+    unsigned word = *maskp;
+    CVec4 vel2, origin2;
+    vel2 = g_glowVecs[2];
+    origin2 = g_glowVecs[4];
+    unsigned bit = 1;
+    for (int i = 0; i < TF(int, *(char **)tw, 0xB0); i++) {
+        if (bit & ~word) {
+            if (!TF(char, tw, 0x363BA)) {
+                CVec4 pu = glow->model->points[i].up * -1.0f;
+                origin2 = Vec4Cross(up, pu) * 0.5f;
+            }
+            glow->Streak(i, &origin2, &vel2, (const CTrafficRacer *)cam);
+        }
+        if (bit < 0x7f000000) {
+            bit <<= 1;
+        } else {
+            maskp++;
+            word = *maskp;
+            bit = 1;
+        }
+    }
+}
+#undef TF
+
 #ifdef B3_MVP
 // ---------------------------------------------------------------------------------------------
 // mvp_loop25: the traffic per-frame update. MVP drafts from the disassembly; not matched, not harness targets.

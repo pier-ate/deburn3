@@ -594,116 +594,12 @@ void Mvp_TrafficDriverUpdate_1A6B40(void *p, CTrafficRacer *racers, int count)
     DF(unsigned char, 0xC8) |= 2;
 }
 
-// ---- 0x1A4710 traffic render (MVP draft; NONMATCHING, not a harness target; stdcall(traffic, view)) ----
-// Kept: the per-racer traffic list (+0x35C24 / +0x36350), the distance LOD (0x4D61E4/E8 x camera +0x90), the
-// sphere-in-frustum test, the sort by distance, SampleLight per car, and DrawModelAtLod per car with the
-// shared block at traffic+0x363C0 (wheel count/radius/rest matrices, livery). Omitted: the stream-block
-// visibility table (0x73980C..), the "camera inside the box" flag (+0x17A bit 1), wheel spin/steer rotations
-// (rest matrices instead), the rival list (0x731E90), the car lights (0x187C70), the traffic-light glows.
-#include "world/worldstream.h"
+// 0x1A4710 (the traffic render) now lives in src/world/trafficmodels.cpp as RenderTraffic (mvp_loop87).
 #include "world/trafficnode.h"
+#include "world/worldstream.h"
 #include "cg1/math_001.h"
 #include <stdlib.h>
 #include <string.h>
-class CViewCamera;
-struct CModelBlurState;
-struct SModelBlurLights;
-extern CViewCamera *g_currentView;                       // 0x004D6520
-extern CWorldStream g_worldStreams[];                   // 0x007397C8 (0x1CC each, by view)
-extern char g_racePlayerRacer73BB8C[];                  // 0x0073BB8C (0x27E0 per view: the view's racer)
-extern CModelBlurState g_modelBlurState;                // 0x004D6C90
-extern unsigned char g_trafficDrawOn;                   // 0x004D61CD
-extern float g_trafficLodFar;                           // 0x004D61E4
-extern float g_trafficLodNear;                          // 0x004D61E8
-extern float g_trafficDrawDist2;                        // 0x0060E944
-extern char g_viewFrustum[];                            // 0x004D67F0 (g_graphicsManager+0x680)
-void SetupModelBlur(SModelBlurLights *s);
-void ResetBlurDeviceState();
-void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
-
-struct SMvpTrafficDraw { CTrafficDriver *d; float dist2; signed char lod; unsigned char model; char pad[2]; };
-static int Mvp_ByDist(const void *a, const void *b)
-{
-    float x = ((const SMvpTrafficDraw *)a)->dist2, y = ((const SMvpTrafficDraw *)b)->dist2;
-    return x < y ? -1 : x > y ? 1 : 0;
-}
-
-void __stdcall Mvp_RenderTraffic_1A4710(void *traffic, int view)
-{
-    char *tw = (char *)traffic;
-    char *cam = *(char **)((char *)g_currentView + 0x68);
-    CVec4 eye = *(CVec4 *)(cam + 0x30);
-    if (!*(int *)tw || !g_trafficDrawOn)
-        return;
-    float camScale = *(float *)((char *)g_currentView + 0x90);
-    float near2 = g_trafficLodNear * camScale; near2 *= near2;
-    float far2 = g_trafficLodFar * camScale; far2 *= far2;
-    int racer = g_racePlayerRacer73BB8C[view * 0x27E0];
-    static CDriverBatch batch;
-    batch.count = 0;
-    g_worldStreams[view].ForEachB((CWorldStream::BlockFn)AddDriverToBatch, &batch);
-    SMvpTrafficDraw list[64], vip[16];
-    int n = 0, nv = 0;
-    int cnt = *(unsigned char *)(tw + 0x36350 + racer);
-    for (int k = 0; k < cnt; k++) {
-        CTrafficDriver *d = (CTrafficDriver *)(tw + 0x127D0
-                                               + *(unsigned char *)(tw + 0x35C24 + racer * 0xFE + k) * 0x180);
-        unsigned char fl = DF(unsigned char, 0x174);
-        if (!(fl & 1))
-            continue;
-        float dx = DV(0xA0).x - eye.x, dy = DV(0xA0).y - eye.y, dz = DV(0xA0).z - eye.z;
-        float d2 = dx * dx + dy * dy + dz * dz;
-        if (!(d2 <= g_trafficDrawDist2 || (fl & 4)))
-            continue;
-        signed char lod = d2 <= near2 ? (d2 <= far2 ? 2 : 1) : 0;
-        DF(signed char, 0xCA) = (signed char)FindDriverInBatch(&DV(0xA0).x, &batch);
-        CVec4 sphere = DV(0xA0);
-        sphere.w = *(float *)((char *)DF(void *, 0xB0) + 0x14);
-        int vis = SphereInFrustum(&sphere, (const CFrustumPlanes *)g_viewFrustum);
-        DF(unsigned char, 0xCB) = (unsigned char)vis;
-        if (!vis)
-            continue;
-        SMvpTrafficDraw e = {d, d2, lod, DF(unsigned char, 0x176)};
-        if (!(fl & 4)) {
-            if (n < 64) list[n++] = e;
-        } else if (nv < 16) {
-            vip[nv++] = e;
-        }
-        DF(unsigned char, 0x17A) &= 0xFD;
-    }
-    qsort(vip, nv, sizeof(SMvpTrafficDraw), Mvp_ByDist);
-    qsort(list, n, sizeof(SMvpTrafficDraw), Mvp_ByDist);
-    if (nv > 8) nv = 8;
-    if (n > 32 - nv) n = 32 - nv;
-    for (int i = 0; i < nv; i++)
-        list[n++] = vip[i];
-    for (int i = 0; i < n; i++) {
-        CTrafficDriver *d = list[i].d;
-        g_worldStreams[view].SampleLight(DF(signed char, 0xCA), &DV(0xA0), (SLight *)((char *)d + 0xCC),
-                                         *(float *)((char *)DF(void *, 0xB0) + 0x14));
-    }
-    SetupModelBlur((SModelBlurLights *)&g_modelBlurState);
-    char *block = tw + 0x363C0;
-    for (int i = n - 1; i >= 0; i--) {
-        CTrafficDriver *d = list[i].d;
-        memset(block, 0, 0x410 * 4);
-        char *model = *(char **)(tw + 0x343F0 + DF(unsigned char, 0x176) * 4);
-        float inv = 1.0f / *(float *)(model + 0x18);
-        for (int j = 0; j < model[0xD]; j++)
-            *(float *)(tw + 0x36890 + j * 4) = *(float *)(model + 0x18);
-        for (int j = 0; j < model[0xC]; j++)
-            memcpy(tw + 0x36540 + j * 0x40, model + 0xD00 + j * 0x40, 0x40);
-        for (int j = 0; j < model[0xD]; j++) {
-            *(int *)(tw + 0x368A8 + j * 4) = (int)(DF(float, 0xC4) * inv);
-            memcpy(block + j * 0x40, model + 0xB80 + j * 0x40, 0x40);
-        }
-        tw[0x373E3] = 0;
-        *(char **)(tw + 0x373E4) = model[0x16C8] > 0
-            ? *(char **)(model + 0x16C0) + DF(unsigned char, 0x171) * 0xC : 0;
-        DrawModelAtLod(list[i].lod, &g_modelBlurState, (CMatrix *)((char *)d + 0x70), block);
-    }
-    ResetBlurDeviceState();
-}
 
 // ---- 0x1A6070 RunLink (MVP draft; NONMATCHING, not a harness target): link=EBX, node=EDI, pos=EAX, point=EDX,
 // stack (side, racers, count, mode), ret 0x10. Spawns the traffic of one node link over the point span

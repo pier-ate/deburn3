@@ -2307,6 +2307,22 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - **Matching side effect:** AILaneRight2/3 (0x1744F0, 0x174580) MATCH once their bodies re-read the field chains at every use (v=ESI, out=EDI, frameless).
 - Report: build/reports/mvploop86.txt.
 
+## Round 87 (mvploop87, 2026-10-11): traffic in the crash camera, takedown camera confirmed
+
+- **Bug 4 fixed and confirmed.** 0x1A4710 (CTrafficWorld::Render) is now written whole from the disassembly as `RenderTraffic` in src/world/trafficmodels.cpp
+  (harness-visible, TARGET in harness/world/trafficmodels.render.cpp, NONMATCHING; the MVP draft in traffic_003.cpp is gone). The missing piece was the
+  FLOW-CAR loop: a traffic car a racer hits leaves the near list and becomes a `g_flowCars` physics body (draw view at car+0x1360, flag block +0x13E0), and the
+  game draws those in a second list (sorted by distance and by the dword at +0xC that the game never writes, comparator 0x1A46F0 = CompareByKeyDword12, MATCH).
+  The VIP bit +0x174&4 turned out not to matter. Also written: the stream-block visibility batch (CDriverBatch ids + a visibility byte per entry), the
+  "camera inside the car" flag (+0x17A bit 1, flow flags 0x4D0740 bit 2), the wheel spin/steer matrices (AxisAlignedRotation about X +-spin, front wheels also
+  about Y -steer, products via CMatrix::operator* out of line), the car lights (0x187C70) and the traffic-light glows (CGlowModelRef::Streak per phase colour).
+  Evidence: seeded run build/xemurun/runs/20261011_031056_b3_mvp_22/255.jpg (race+21.2 s, "Into Flatbed + Payload Spill": the flatbed trailer is drawn next to the
+  wreck; round 86's 253/255 had only the wreck).
+- **Bug 5 confirmed fixed.** Unseeded run build/xemurun/runs/20261011_031905_b3_mvp_22/207.jpg (race+26.2 s): "TAKEDOWN 2-IN-A-ROW 1300" with the takedown camera on the
+  upturned rival car, not white; the V02 BREAK fired at the same second. (Small blue blocks in two corners of that shot: not investigated.)
+- Bug 6 (AI cars pop through the player when rubbing): first diagnosis only, see build/reports/mvploop87.txt.
+- Report: build/reports/mvploop87.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

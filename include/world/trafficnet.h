@@ -118,5 +118,8 @@ extern char g_driverMgr[];                              // 0x0064B310
 // Qsort comparators of 0x1A4710.
 int CompareByKeyByte9(const void *a, const void *b);    // 0x1A46D0
 int CompareByFloat4(const void *a, const void *b);      // 0x1A46B0
+int CompareByKeyDword12(const void *a, const void *b);  // 0x1A46F0 (the flow-car draw list: the dword at +0xC, never written)
+// 0x001A4710 CTrafficWorld::Render (stdcall, ret 8): draws the traffic and flow cars of `view`.
+void __stdcall RenderTraffic(CTrafficWorld *traffic, int view);
 
 #endif
