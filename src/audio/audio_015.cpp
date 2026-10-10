@@ -2100,6 +2100,41 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
     g_soundMgr.m_player.Play(&params);
 }
 
+// FUNCTION: 0x0014eb00 ?Func_14EB00@CTrackAudio@@QAEXPBUCVec4@@M@Z (NONMATCHING)
+// Same x87 spill problem as 0x14ECB0: the game stores the x87 pitch to a stack slot before the out-of-line
+// ctor and reloads params.m_sound from its slot after Jitter (ours keeps pitch in ST0 and the sound in EDI, so
+// frame offsets and the Jitter*pitch order differ); convention, constants, calls and tails line up;
+// tried: plain, volatile pitch.
+// Like Func_14ECB0 for the cue whose time window is at +0x5E0 (pos=EDX, t=XMM0): volume and pitch fade
+// across the window; in a replay it is louder and reaches farther (no listener-cone test).
+void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
+{
+    if (At<bool>(0x8DF) || At<float>(0x5E0) > t || At<bool>(0x8C3))
+        return;
+    float frac = (t - At<float>(0x5E0)) / (At<float>(0x5E4) - At<float>(0x5E0));
+    At<unsigned char>(0x8C3) = 4;
+    frac = ClampF(frac, 0.0f, 1.0f);
+    float pitch = (At<float>(0x5F4) - At<float>(0x5F0)) * frac + At<float>(0x5F0);
+    CgsSoundParams params;
+    params.m_x = pos->x;
+    params.m_y = pos->y;
+    params.m_z = pos->z;
+    params.m_volume = (At<float>(0x5EC) - At<float>(0x5E8)) * frac + At<float>(0x5E8);
+    params.m_20 = 1.0f;
+    static const CgsID kSoundId = 0x5950A10FD8618A40ui64;
+    params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
+    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_priority = 3;
+    if (g_race.IsShowingReplay()) {
+        params.m_maxDistance = 105.0f;
+        params.m_volume = params.m_volume * 0.85f;
+        g_soundMgr.m_player.Play(&params);
+        return;
+    }
+    params.m_maxDistance = 35.0f;
+    g_soundMgr.m_player.Play(&params);
+}
+
 // FUNCTION: 0x0014ecb0 (NONMATCHING the game stores the x87 pitch ((m60C-m608)*t+m608) to a stack slot before the out-of-line CSoundParams ctor call; ours keeps it in ST0 across our helper (LTCG knows the helper leaves x87 alone) and so the Jitter/rate multiplies are ordered differently; convention (this=EAX, pos=EBX, t=XMM0) and the replay loop now match; tried: inline_depth(0) (breaks At<> inlining), /d2:-inlT 45-60, noinline ctor helper, found = found || call, call from a noinline CVec-free helper)
 // Starts the one-shot track sound (the 0x3B16A8 pitch-shifted cue) at `pos` when its time window
 // (m_5F8..m_5FC) holds `t`: volume and pitch are interpolated across the window. In a replay

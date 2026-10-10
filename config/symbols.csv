@@ -5417,3 +5417,6 @@ address,name,kind,convention,confidence,source,notes
 0x000E9C50,Func_E9C50,function,stdcall,medium,p426_mix,RACE RESULTS: re-lays out value text of rows whose tag word lacks 0x400 (w on stack ret 4)
 0x00079B20,C_vt_003AC0F8::ShowMenuOneCol,function,thiscall-edi,high,p426_mix,one-column options menu for modes 2 and 3 (count on stack ret 4)
 0x00014090,CLine3D::Draw,function,thiscall-edi,high,p426_mix,queues a debug line into g_debugVerts4A4390 (flushes when full)
+0x0055FC44,g_fe_55FC44,data,,medium,p428_mix,byte cleared by C_vt_003AC170::OnMessage msg 0
+0x000826F0,C_vt_003AC004::Slot0,function,thiscall,medium,p428_mix,goal group chooser per-frame input (NONMATCHING)
+0x0006E4C0,C_vt_003AC170::OnMessage,function,thiscall,medium,p428_mix,sign-in flow state message handler (NONMATCHING)

@@ -135,13 +135,30 @@ void COnlineScreen3ABE44::Slot1() {}
 void COnlineScreen3ABE34::Slot0() {}
 void COnlineScreen3ABE34::Slot1() {}
 
-void C_vt_003AC170::OnMessage(int, int, int, int) {}   // 0x6E4C0 (not decompiled)
+// 0x96120: this=EBX (kept), calls out, aligned frame.
+bool COnlineScreen3ABE44::Activate2()
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[12] = (int)this;
+    volatile int *p = &g_sink[13];
+    for (int n = g_sink[14]; n; n--, p++) {
+        g_clob();
+        *p = n;
+    }
+    g_sink[15] = (int)this;
+    g_sink[1] = (int)this + 1;
+    return true;
+}
+char g_fe_55FC44;
 C_vt_003AC170 g_state630;
+static CState *volatile g_stateP = &g_state630;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int sel, int b)
 {
     C_vt_003AC170 *s = &g_state630;
     switch (sel) {
+    case 8: g_stateP->OnMessage(b, 0, g_sink[0], g_sink[1]); break;
     case 0: FlowState170_Mode0(b, s); break;
     case 1: FlowState170_Mode1(b, s); break;
     case 2: FlowState170_Mode2(b, s); break;

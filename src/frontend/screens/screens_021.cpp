@@ -10,6 +10,9 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include "core/conv.h"
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // FUNCTION: 0x000817d0
@@ -424,6 +427,80 @@ void C_vt_003ABEB4::Func_82010()
     CVec2 zero(0.0f, 0.0f);
     g_widgetMgr.m_w49D0.Func_ECB60(1, &size, &origin, &zero, true, v->m_618, &v->m_pad704[0]);
     RefreshGoalTexts(this);
+}
+
+// The group select screen's fields (the class declares only m_data[0xc] after the vtable).
+struct SGroupScreen : CScreen
+{
+    int  m_group;                       // +0x04 selected goal group 0..3
+    int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
+    bool m_allMet;                      // +0x0C every goal of the selected group is done
+};
+
+// FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ (NONMATCHING)
+// Differs: the frame now matches (and esp,-8 + push ecx via CONV_ALIGN_NEED, ALIGN_NEED in the D5DA0/SelectPrev/
+// SelectNext stand-ins), but the game keeps a zero in EBX (xor ebx,ebx at entry: `sub eax,ebx`, `cmp [edi+0xc],bl`,
+// stores from BL, `push ebx` args) where ours uses immediates/`test`, and so the blocks are laid out differently
+// (it needs >= 4 zero stores, we have 3: m_phase, m_group clamp, g_feFlag_55927F); the sfx Play tails and
+// Release (call+ret in the game, jmp tail in ours) follow from that. Tried: icon via if instead of ?:,
+// CONV_ALIGN_NEED, ALIGN_NEED stand-ins.
+// Slot 0: the goal group chooser's per-frame input (only while the front end is in phase 5).
+void C_vt_003AC004::Slot0()
+{
+    CONV_ALIGN_NEED();
+    SGroupScreen *s = static_cast<SGroupScreen *>(static_cast<CScreen *>(this));
+    if (g_feScreenPhase != 5)
+        return;
+    switch (s->m_phase) {
+    case 0:
+        if (g_race.input.MenuAccept(0)) {
+            if (!s->m_allMet)
+                return;
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 2;
+            g_feScreenPhase = 3;
+        } else if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            g_feScreenPhase = 3;
+        } else {
+            if (g_race.input.MenuUp(0)) {
+                g_widgetMgr.m_w5B58.SelectPrev();
+                if (--s->m_group < 0)
+                    s->m_group = 0;
+                else
+                    g_sfx.Func_141400();
+            } else if (g_race.input.MenuDown(0)) {
+                g_widgetMgr.m_w5B58.SelectNext();
+                if (++s->m_group > 3)
+                    s->m_group = 3;
+                else
+                    g_sfx.Func_141400();
+            }
+            s->m_allMet = AllGoalsMet();
+            int icon = 0x101;
+            if (AllGoalsMet())
+                icon = 0x111;
+            g_widgetMgr.m_w0D80.Func_D5DA0(icon, 0, 3);
+            return;
+        }
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        break;
+    case 1:
+        if (g_race.input.MenuBack(0)) {
+            s->m_phase = 0;
+            if (s->m_allMet)
+                g_widgetMgr.m_w5D20.Release();
+        }
+        break;
+    }
 }
 
 // FUNCTION: 0x000828c0

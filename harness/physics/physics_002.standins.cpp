@@ -15,6 +15,15 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
     g_cs1 = (int)pos + (int)t + (int)zero;
 }
 
+// 0x14EB00 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, pos=EDX, t=XMM0.
+void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
+{
+    g_csf = t * 2.0f;
+    g_cs4 = m_randA;
+    EdxSink(m_randB, pos);
+    g_fp();
+}
+
 volatile int g_p2a, g_p2b, g_p2sh;
 volatile float g_p2f;
 

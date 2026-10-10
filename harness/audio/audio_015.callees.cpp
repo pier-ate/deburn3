@@ -16,14 +16,7 @@ volatile float g_csf;
 static const CVec4 *volatile g_csp;
 static void __fastcall EdxSink(int a, const CVec4 *p) { g_cs7 = a; g_csp = p; g_fp(); }
 PIN_FUNC(EdxSink);
-// this=EAX, pos=EDX, t=XMM0.
-void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
-{
-    g_csf = t * 2.0f;
-    g_cs4 = m_randA;
-    EdxSink(m_randB, pos);
-    g_fp();
-}
+// 0x14EB00 is defined in src/audio/audio_015.cpp (physics_002's stand-in: harness/physics/physics_002.standins.cpp).
 // 0x14FC80/0x14FE60 are defined in src/audio/audio_015.cpp (esc43).
 // ---- r1_audio: the crash streams, the voice pool, RenderWare audio, the clock and the race state.
 #include "audio/soundmgr.h"

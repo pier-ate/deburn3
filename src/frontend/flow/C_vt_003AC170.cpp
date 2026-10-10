@@ -273,3 +273,60 @@ void FlowState170_Mode7(int result)
         break;
     }
 }
+
+extern char g_fe_55FC44;                // 0x55FC44 cleared when the flow starts
+
+// FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z (NONMATCHING)
+// Differs: the game saves ECX+EBX at entry (a dead 4-byte slot plus EBX, because it calls the 0x96120
+// Activate2 stand-in with this=EBX: `mov ebx,0x55fbd0`); the harness stand-in for Activate2 receives
+// this in EAX (copied to EBX inside it) so ours has no EBX and no `push ecx`. Dispatch, jump table order
+// (cases 0,1,2,3,6,7,4,5), the three case-3 arms and the msg-0 stores follow the game's order.
+// Tried: Activate2 stand-in with the loop recipe for a direct EBX this.
+// The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
+// left for) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
+// the current sub-state (jump table 0x6E660).
+void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
+{
+    SFlowState170 *s = View(this);
+    switch (msg) {
+    case 0:
+        s->m_82 = false;
+        s->m_80 = false;
+        s->m_81 = false;
+        g_fe_55FC44 = 0;
+        break;
+    case 3: {
+        const CState *next = reinterpret_cast<const CState *>(a);
+        char *flow = reinterpret_cast<char *>(&g_menuFlow);
+        if (next->m_id == kState_830) {
+            if (flow[0x920]) {
+                s->m_88 = 2;
+                OnlineTermsShow(&g_screenMgr.m_s6C3C, flow + 0x854, flow + 0x874, 0);
+                return;
+            }
+        } else if (g_netSession.m_lobby.m_loggedIn) {
+            g_menuFlow.SetState(kState_5B0, 0);
+            return;
+        } else if (g_netSession.m_state0 == 0x17 && reinterpret_cast<char *>(&g_netSession)[0x92E8]) {
+            s->m_88 = 0;
+            ServerScreen()->Activate2();
+            return;
+        }
+        s->m_88 = 1;
+        SignInScreen()->Activate();
+        break;
+    }
+    case 5:
+        switch (s->m_88) {
+        case 0: FlowState170_Mode0(a, this); break;
+        case 1: FlowState170_Mode1(a, this); break;
+        case 2: FlowState170_Mode2(a, this); break;
+        case 3: FlowState170_Mode3(a, this); break;
+        case 6: FlowState170_Mode6(a, this); break;
+        case 7: FlowState170_Mode7(a); break;
+        case 4: FlowState170_Mode4(a); break;
+        case 5: FlowState170_Mode5(a); break;
+        }
+        break;
+    }
+}

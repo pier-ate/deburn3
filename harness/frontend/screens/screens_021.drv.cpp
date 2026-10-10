@@ -119,6 +119,32 @@ bool CInput::MenuUp(char player) { g_ssSink[16] = player; MenuSink(2, (int)this)
 bool CInput::MenuDown(char player) { g_ssSink[16] = player; MenuSink(3, (int)this); return g_ssSink[19] != 0; }
 // 0x141400 (this=EAX).
 void CSfxPlayer::Func_141400() { m_enabled = false; g_ssClob(); }
+// 0x17790 CInput::MenuAccept: this=ESI (kept), player=AL (as in C_vt_003ABEBC.drv.cpp).
+bool CInput::MenuAccept(char player)
+{
+    g_ssSink[10] = player;
+    g_ssClob();
+    m_b38 = (char)g_ssSink[11];
+    g_ssSink[13] = (int)this + (int)pads[1].index;
+    return g_ssSink[12] != 0;
+}
+// 0xEA950 / 0xEA9B0 C_vt_003AB520::SelectPrev / SelectNext (this=EAX), 0xEA640 Release is not called here.
+void C_vt_003AB520::SelectPrev() { ALIGN_NEED(); g_ssSink[2] = ((char *)this)[0x64]; g_ssClob(); }
+void C_vt_003AB520::SelectNext() { ALIGN_NEED(); g_ssSink[3] = ((char *)this)[0x65]; g_ssClob(); }
+// 0xD65B0 C_vt_003AB570::Release (this=ECX).
+void C_vt_003AB570::Release() { ((CSsPinned *)this)->Touch(); }
+// 0xD5DA0 (this=ESI, three stack args, ret 0xC).
+void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    ALIGN_NEED();
+    g_ssSink[0] = a + b + c;
+    g_ssClob();
+    g_ssSink[1] = ((volatile int *)this)[1];
+    g_ssSink[2] = ((volatile int *)this)[2];
+}
 // 0xED8A0 SetArrows: this=ECX, which on the stack, ret 4.
 void C_vt_003AB4A8::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
@@ -140,7 +166,6 @@ void FeDrawCellText() { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
 
 void C_vt_003ABEB4::Slot1() {}
-void C_vt_003AC004::Slot0() {}
 void C_vt_003AC004::Slot1() {}
 C_vt_003ABEB4 g_goalScreen;
 C_vt_003AC004 g_groupScreen;
@@ -152,6 +177,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float 
     FormatDistanceText(buf, metres);
     g_goalScreen.Show();
     g_goalScreen.Slot0();
+    g_groupScreen.Slot0();
     RefreshGoalTexts(&g_goalScreen);
     g_ssSink[0] = FormatGoalText((int)value, (int)metres, buf);
     return g_groupScreen.AllGoalsMet();
