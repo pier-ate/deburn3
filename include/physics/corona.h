@@ -446,8 +446,32 @@ struct CTrackCue;
 extern float g_fxImpactAcc;             // 0x0041A534 (fractional impact-spark count)
 extern float g_fxGlassAcc;              // 0x0041A52C (fractional glass-spark count)
 extern float g_fxScrapeSparkScale;      // 0x0041A520 (0.15)
+
+// The tuning block at 0x41A570 (.data, 0x4C bytes) as SFxFireSys::Func18AB50 (0x18AB50) reads it.
+struct SFxFlameTune
+{
+    int   streak;                       // +0x00 0x16: which streak of the effects object (fx + 0x90 + (n << 8))
+    int   count;                        // +0x04 0x10 segments per call
+    float dirLoXZ, dirHiXZ, dirY;       // +0x08 0.5, 2.5, 0.1: size range of the outward direction
+    float sideHalf;                     // +0x14 0.2: +-x/z jitter of the start velocity
+    float sideYLo, sideYHi;             // +0x18, +0x1C (0, 0)
+    float lifeYLo, lifeYHi;             // +0x20, +0x24 (0, 0.4): range of the vel weight w.y
+    float outScale;                     // +0x28 -1.5: weight of the outward direction in the velocity
+    float lifeXLo, lifeXHi;             // +0x2C, +0x30 (0, 0): range of the up weight w.x
+    float lifeZ;                        // +0x34 0.4: +-range of w.z
+    float lifeSpan;                     // +0x38 0.06: random part of the segment time
+    float segInner;                     // +0x3C 0
+    float segWidth;                     // +0x40 1.0
+    bool  second;                       // +0x44 true: insert in the streak's second list
+    char  pad45[3];
+    int   m48;                          // +0x48 (1)
+};
+extern SFxFlameTune g_fxFlameTune;      // 0x0041A570
+extern float g_fxEpoch;                 // 0x0060DF78 (0.0, never written: the base of the segment times)
 // 0x1868A0 (fx=EBX, car on the stack, ret 4; caller 0x183B4C in 0x1839E0): scrape sparks under an upright car, hit spray.
 void __stdcall FxHitSparks1868A0(CCoronaFx *fx, SCarBody *car);
+struct CCueCar;
+void __stdcall FxCar186030(CCoronaFx *fx, CCueCar *car);        // 0x186030 (fx=EBX, car on the stack, ret 4; mvploop92)
 // 0x183BD0 (fx and cue on the stack, ret 8; caller 0x183A16 in 0x1839E0): the contact dispatcher.
 void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue);
 #endif

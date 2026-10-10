@@ -191,15 +191,10 @@ PIN_METHOD(SFxCrashCarEx, DoVehicleSub184BE0, PFN_184BE0);   // 0x184BE0: this=E
 float g_fxEmitFracA;                        // 0x007547D0
 float g_fxEmitFracB;                        // 0x007547D4
 void *volatile harness_escape_emit[] = {&g_fxEmitFracA, &g_fxEmitFracB};
-// 0x18AB50: this=EAX (g_fxFireSys), three stack dwords, ret 0xC; realigns the stack.
-void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
-{
-    CONV_STACK(p); CONV_STACK(up); CONV_STACK(vel);
-    ALIGN_NEED();
-    g_s1 <<= g_s4;
-    g_s1 += (int)p + (int)up + (int)vel + (int)this;
-    g_fp();
-}
+// SFxFireSys::Func18AB50 (0x18AB50) is the real body in src/physics/corona.cpp (mvploop92); its .data inputs:
+SFxFlameTune g_fxFlameTune = { 0x16, 0x10, 0.5f, 2.5f, 0.1f, 0.2f, 0.0f, 0.0f, 0.0f, 0.4f, -1.5f, 0.0f, 0.0f, 0.4f,
+                               0.06f, 0.0f, 1.0f, true, {0, 0, 0}, 1 };   // 0x0041A570
+float g_fxEpoch = 0.0f;                     // 0x0060DF78
 // 0x18A170: this=ECX, three stack dwords, ret 0xC; realigns the stack.
 void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
@@ -210,6 +205,12 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
     g_s2 = (int)(a.x + b.x);
 }
 // FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
+// 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
+void CTrackAudio::Func_14D2C0(CCarEntity *car)
+{
+    g_s2 = (int)car + m_randA;
+    g_fp();
+}
 // 0x14D580: this=ECX, car=ESI.
 void CTrackAudio::Func_14D580(CCarEntity *car)
 {
@@ -314,11 +315,14 @@ static void CallConstruct();
 // 0x183b4c: push ebx; mov ebx,[esp+0x1c]; call (fx=EBX, car on the stack).  0x183a16: push cue; push fx.
 static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A0(&g_fx, car); }
 static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_fx, cue); }
+// 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
+static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_fx, car); }
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallConstruct();
     CallHitSparks((SCarBody *)hc);
     CallHitContact((CTrackCue *)a);
+    CallCar186030((CCueCar *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
     FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
     CallInit17EE00();

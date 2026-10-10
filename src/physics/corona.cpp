@@ -2541,6 +2541,183 @@ void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
     g_trackAudio.Func_14E960(cue);
 }
 
+// ---- mvploop92: 0x186030 (the type-4 hit slot: a crashed car scraping: sparks, smoke, dust, glass) ----
+// The ground surface records (0x3A3BF8, 0x10 each, indexed by car+0x190); the same table as g_fxSurfaceKinds.
+struct SFxSurface
+{
+    char        pad00[4];
+    float       smoke;                  // +0x04 base of the kind-3 smoke amount
+    float       dust;                   // +0x08 kind-4 dust (0: the kind-3 smoke also for the rivals)
+    signed char kind;                   // +0x0C a third particle kind (0x1A = none)
+    char        pad0D;
+    bool        sparks;                 // +0x0E scrape sparks by car+0x194
+    char        pad0F;
+};
+static inline const SFxSurface *FxSurface(int idx) { return (const SFxSurface *)&g_fxSurfaceKinds[idx]; }
+static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+// One generator step as the effects inline it: a float in [0, 1).
+static __forceinline float FxRand(CRandom *r) { return (float)(unsigned)r->Int() * g_breakerRandScale; }
+
+// FUNCTION: 0x00186030 ?FxCar186030@@YGXPAUCCoronaFx@@PAUCCueCar@@@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
+// fx=EBX, car on the stack, ret 4. A car sliding on its roof/side: a scrape point on the ground
+// (when fast and upright), the spark / smoke / dust streaks along the movement (kinds 0, then 4 or 3),
+// the glass spray when it is hit from above hard (car+0x194 > 3500), then the body sparks and the cue sound.
+void __stdcall FxCar186030(CCoronaFx *fxArg, CCueCar *carArg)
+{
+    CONV_STACK(carArg);
+    SCarBody *car = (SCarBody *)carArg;
+    char *f = (char *)fxArg;
+    CRandom *rnd = &((SFxTrailFx *)fxArg)->rng;
+    CVec4 A;
+    A = car->m_160;
+    CVec4 U;
+    U = car->m_170;
+    float t = car->m_194;
+    float h = A.y - car->def->m.row[3].y + car->damage->heat;
+    const SFxSurface *surf = FxSurface(car->m_190);
+    float dt = *(float *)(f + 0x6457C);
+    CVec4 V = car->vel * dt;
+    float k = *(float *)((char *)car + 0xBC) * dt;
+    SFxPoints pts;
+    FxPoints180650((const float *)((char *)car->def + 0x5C), &pts);
+    float r0 = FxRand(rnd) * 0.25f + 0.125f;
+    CVec4 W;
+    W.x = r0;
+    W.y = 0.0f;
+    W.z = r0;
+    W.w = 0.0f;
+    CVec4 upY;
+    upY.x = 0.0f;
+    upY.y = 1.0f;
+    upY.z = 0.0f;
+    upY.w = 0.0f;
+    float upDot = FxDot3(upY, U);
+    if (k > 12.0f && upDot > 0.866f) {
+        CVec4 p;
+        p.v = _mm_add_ps(A.v, W.v);
+        ((CScrapeEmitter *)((char *)car + 0x11B0))->AddPoint((CScrapeMgr *)(f + 0x5B9B0), p, U, 0, 0);
+    }
+    if (k > 0.005f) {
+        CVec4 Q1, Q2;
+        Q1 = A;
+        Q2 = A;
+        CVec4 V0;
+        V0.x = 0.0f;
+        V0.y = 0.1f;
+        V0.z = 0.0f;
+        V0.w = 0.0f;
+        V.y = 0.0f;
+        char *dmg = (char *)car->damage;
+        Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
+        Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
+        V0.x = (FxRand(rnd) - 0.5f) * 8.0f;
+        float vz = FxRand(rnd) - 0.5f;
+        float m = MinF(1.0f, k * 10.0f);
+        V0.z = vz * 8.0f;
+        float q = (FxRand(rnd) + 1.0f) * (m * 0.5f) * 0.5f;
+        float w = MinF(q + q, 1.0f);
+        SpawnSparksAlongLine(0, fxArg, &Q2, &Q1, &V0, 0.3f, (q * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
+                             w, dmg + 0x1017, 0, 1);
+        Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
+        Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
+        V0.x = (FxRand(rnd) - 0.5f) * 8.0f;
+        V0.z = (FxRand(rnd) - 0.5f) * 8.0f;
+        float m2 = MinF(1.0f, surf->dust * m);
+        if (m2 > 0.05f) {
+            float q2 = (FxRand(rnd) + 1.0f) * m2 * 0.5f;
+            SpawnSparksAlongLine(4, fxArg, &Q2, &Q1, &V0, 0.3f, (q2 * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
+                                 q2, dmg + 0x1019, 0, 1);
+        } else {
+            float m3 = MinF(1.0f, m2 * 2.0f + surf->smoke);
+            float q3 = (FxRand(rnd) + 1.0f) * m3 * 0.5f;
+            float w3 = MinF(q3 + q3, 1.0f);
+            SpawnSparksAlongLine(3, fxArg, &Q2, &Q1, &V0, 0.3f, (q3 * 0.25f + 0.75f) * 4.0f, (const CVec2 *)&pts,
+                                 w3, dmg + 0x1018, 0, 1);
+        }
+    }
+    CVec4 B0;
+    B0 = car->vel;
+    CVec4 N = -U;
+    if (0.707f > FxDot3(V, N) && t > 3500.0f) {
+        CVec4 S = B0 * 0.75f;
+        FxGlassSpray183140(&S, 3, fxArg, &A, S, &B0, U, 150.0f, h);
+    }
+    ((SFxHitCar *)car)->Func_187E40((int)fxArg, &g_fxTable60DFD0);
+    g_trackAudio.Func_14D2C0((CCarEntity *)car);
+}
+
+// ---- mvploop92: 0x18AB50 (a burst of flame/smoke streak segments at a damage point) ----
+extern CCoronaFx g_fx;                  // 0x005A9A00
+
+// FUNCTION: 0x0018ab50 ?Func18AB50@SFxFireSys@@QAEXPBUCVec4@@00@Z (NONMATCHING first draft transcribed from the disassembly, not yet diffed)
+// this=EAX (g_fxFireSys; the generator is at +0xF0), p/up/vel on the stack, ret 0xC. Lays g_fxFlameTune.count
+// segments into a streak: the start is p plus a random outward direction (a random point on a +-0.5 box,
+// normalised, scaled per axis), the colour field carries the velocity (outward * -1.5 + up * w.x + vel * w.y +
+// a small random push), the 4-vector w gives alpha (z) and the segment time (w).
+void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
+{
+    const SFxFlameTune &t = g_fxFlameTune;
+    CVec4 hi, lo;
+    hi.x = 0.5f; hi.y = 0.5f; hi.z = 0.5f; hi.w = 0.0f;
+    lo.x = -0.5f; lo.y = 0.005f; lo.z = -0.5f; lo.w = 0.0f;
+    SFxRandRange rangeA;                // box for the outward direction
+    rangeA.base = lo;
+    rangeA.scale.v = _mm_sub_ps(hi.v, lo.v);
+    hi.x = t.dirHiXZ; hi.y = t.dirY * t.dirHiXZ; hi.z = t.dirHiXZ;
+    lo.x = t.dirLoXZ; lo.y = t.dirLoXZ * t.dirY; lo.z = t.dirLoXZ;
+    SFxRandRange rangeC;                // per-axis size of the direction
+    rangeC.base = lo;
+    rangeC.scale.v = _mm_sub_ps(hi.v, lo.v);
+    hi.x = t.sideHalf; hi.y = t.sideYHi; hi.z = t.sideHalf;
+    lo.x = -t.sideHalf; lo.y = t.sideYLo; lo.z = -t.sideHalf;
+    SFxRandRange rangeB;                // small random push on the velocity
+    rangeB.base = lo;
+    rangeB.scale.v = _mm_sub_ps(hi.v, lo.v);
+    hi.x = t.lifeXHi; hi.y = t.lifeYHi; hi.z = t.lifeZ; hi.w = t.lifeSpan + g_fxEpoch;
+    lo.x = t.lifeXLo; lo.y = t.lifeYLo; lo.z = -t.lifeZ; lo.w = g_fxEpoch;
+    SFxRandRange rangeD;                // (up weight, vel weight, alpha, time)
+    rangeD.base = lo;
+    rangeD.scale.v = _mm_sub_ps(hi.v, lo.v);
+    CRandom *rng = (CRandom *)((char *)this + 0xF0);
+    CStreak *streak = (CStreak *)((char *)&g_fx + 0x90 + (t.streak << 8));
+    CStreakList *list = t.second ? &streak->lists[1] : &streak->lists[0];
+    int n = t.count;
+    do {
+        CVec4 w = rng->Vec4InRange(&rangeD);
+        CVec4 q = rng->PointInRange(&rangeA);
+        float len = sqrtf(FxDot3(q, q));
+        float r = FxRand(rng);
+        CVec4 s;
+        s.v = _mm_add_ps(rangeC.base.v, _mm_mul_ps(rangeC.scale.v, _mm_set1_ps(r)));
+        CVec4 d;
+        d.v = _mm_mul_ps(_mm_mul_ps(q.v, _mm_set1_ps(1.0f / len)), s.v);
+        CVec4 u = rng->PointInRange(&rangeB);
+        CVec4 v;
+        v.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(u.v, _mm_mul_ps(d.v, _mm_set1_ps(t.outScale))),
+                                    _mm_mul_ps(up->v, _mm_set1_ps(w.x))),
+                         _mm_mul_ps(vel->v, _mm_set1_ps(w.y)));
+        CVec4 pos;
+        pos.v = _mm_add_ps(d.v, p->v);
+        CStreakSegment *seg = &list->segs[list->next];
+        seg->pos[0] = pos.x;
+        seg->pos[1] = pos.y;
+        seg->pos[2] = pos.z;
+        seg->time = w.w;
+        seg->colour[0] = v.x;
+        seg->colour[1] = v.y;
+        seg->colour[2] = v.z;
+        seg->alpha = w.z;
+        seg->inner = t.segWidth * 0.5f;
+        seg->outer = seg->inner + t.segInner;
+        seg->u = 1.0f;
+        seg->v = 1.0f;
+        list->lastTime = w.w;
+        if (list->next == 0)
+            list->next = list->count;
+        list->next--;
+    } while (--n);
+}
+
 #ifdef B3_MVP
 // ---- 0x1839E0: the effects' per-frame hit update (MVP draft, mvp_loop54) ----
 // The entity slots (0x64B380, 0x30 each) as this pass reads them: kind, dead flag, the car at +0xC.
@@ -2554,23 +2731,10 @@ extern int         g_fxCueSlotCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
 extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
-// 0x186030 (fx=EBX, car on the stack, ret 4): kind-4 cars (not called in a normal race, o1).
-void __stdcall FxCar186030(CCoronaFx *fx, CCueCar *car);              // 0x00186030
 // 0x186E70 (req=ECX, fx on the stack, ret 4): a 100-particle burst (not called in a normal race, o1).
 void __stdcall FxBurst186E70(SFxBurstReq *req, CCoronaFx *fx);        // 0x00186E70
 
-// The ground surface records (0x3A3BF8, 0x10 each, indexed by car+0x190).
-struct SFxSurface
-{
-    char        pad00[4];
-    float       smoke;                  // +0x04 base of the kind-3 smoke amount
-    float       dust;                   // +0x08 kind-4 dust (0: the kind-3 smoke also for the rivals)
-    signed char kind;                   // +0x0C a third particle kind (0x1A = none)
-    char        pad0D;
-    bool        sparks;                 // +0x0E scrape sparks by car+0x194
-    char        pad0F;
-};
-extern SFxSurface g_fxSurfaces[];       // 0x003A3BF8
+// (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
 extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
 // Pad rumble state inside g_race.input (indexed by the racer's pad, gated by the pad table).
@@ -2592,8 +2756,6 @@ extern int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;         // 0x004A1C
 extern float g_rumbleCarVWorldCarVWorldFadeTimeS;                    // 0x004A1CCC
 extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1CD0
 
-static inline float FxDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
 // FUNCTION: 0x00185360 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
@@ -2609,7 +2771,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     CVec4 U = *(const CVec4 *)(car + 0x170);
     float t = *(float *)(car + 0x194);
     float h = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
-    const SFxSurface *surf = &g_fxSurfaces[*(unsigned char *)(car + 0x190)];
+    const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
     float speed = sqrtf(FxDot3(vel, vel));
     char flag = car[0x210];
@@ -2625,7 +2787,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     float sv = *(float *)(f + 0x6457C) * *(float *)(car + 0xBC);
     SFxPoints pts;
     FxPoints180650((const float *)(*(char **)(car + 0xCC0) + 0x5C), &pts);
-    float r = rnd->Float() * 0.25f + 0.125f;
+    float r = FxRand(rnd) * 0.25f + 0.125f;
     CVec4 P;
     P.x = A.x + r;
     P.y = A.y + 0.0f;
@@ -2657,15 +2819,15 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
         float s;
         bool smoke = true;
         if (player) {
-            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
-            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
-            V0.x = (rnd->Float() - 0.5f) * 20.0f;
-            float vz = rnd->Float() - 0.5f;
+            Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
+            Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
+            V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
+            float vz = FxRand(rnd) - 0.5f;
             s = sv * 10.0f;
             if (s > 1.0f)
                 s = 1.0f;
             V0.z = vz * 20.0f;
-            float a = (rnd->Float() + 1.0f) * (s * 0.5f) * 0.5f;
+            float a = (FxRand(rnd) + 1.0f) * (s * 0.5f) * 0.5f;
             float w = a + a;
             if (w > 1.0f)
                 w = 1.0f;
@@ -2678,14 +2840,14 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
             smoke = surf->dust == 0.0f;
         }
         if (smoke) {
-            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
-            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
-            V0.x = (rnd->Float() - 0.5f) * 20.0f;
-            V0.z = (rnd->Float() - 0.5f) * 20.0f;
+            Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
+            Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
+            V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
+            V0.z = (FxRand(rnd) - 0.5f) * 20.0f;
             float m = s * 7.0f + surf->smoke;
             if (m > 1.0f)
                 m = 1.0f;
-            float a = (rnd->Float() + 1.0f) * m * 0.5f;
+            float a = (FxRand(rnd) + 1.0f) * m * 0.5f;
             float w = a + a;
             if (w > 1.0f)
                 w = 1.0f;
@@ -2693,15 +2855,15 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
                                  w, dmg + 0x1018, 0, flag);
         }
         if (surf->dust > 0.0f) {
-            Q2.x += (rnd->Float() - 0.5f) * 4.0f;
-            Q2.z += (rnd->Float() - 0.5f) * 4.0f;
-            V0.x = (rnd->Float() - 0.5f) * 20.0f;
-            V0.z = (rnd->Float() - 0.5f) * 20.0f;
+            Q2.x += (FxRand(rnd) - 0.5f) * 4.0f;
+            Q2.z += (FxRand(rnd) - 0.5f) * 4.0f;
+            V0.x = (FxRand(rnd) - 0.5f) * 20.0f;
+            V0.z = (FxRand(rnd) - 0.5f) * 20.0f;
             float m = surf->dust * s;
             if (m > 1.0f)
                 m = 1.0f;
             if (m > 0.05f) {
-                float a = (rnd->Float() + 1.0f) * m * 0.5f;
+                float a = (FxRand(rnd) + 1.0f) * m * 0.5f;
                 SpawnSparksAlongLine(4, fx, &Q2, &Q1, &V0, 0.3f, (a * 0.25f + 0.75f) * 5.0f, (const CVec2 *)&pts,
                                      a, dmg + 0x1019, 0, flag);
             }
@@ -2781,7 +2943,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     CVec4 U = *(const CVec4 *)(car + 0x170);
     const CMatrix *mat = *(const CMatrix **)(car + 0x204);
     CVec4 Pm = mat->row[3];
-    const SFxSurface *surf = &g_fxSurfaces[*(unsigned char *)(car + 0x190)];
+    const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
     float speed = sqrtf(FxDot3(vel, vel));
     char flag = car[0x210];

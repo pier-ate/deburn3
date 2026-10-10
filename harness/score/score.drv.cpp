@@ -115,12 +115,6 @@ float g_comboBoostRate = 15.0f;         // 0x3F75CC (p131; below g_frameTime lik
 float g_frameTime = 0.016f;
 float g_shuntBoost = 50.0f;
 int g_shuntPoints = 50;
-// 0x1991B0: this=EAX.
-void ScoreComboExpire(CScoreCombo *combo)
-{
-    g_sinkS = (int)combo;
-    g_fp();
-}
 // 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
 // callees and data are in score.credit.cpp.
 void ScoreShuntAward(CRaceProgress *p);

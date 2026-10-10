@@ -2375,6 +2375,13 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Method: an MVP draft of a trap-stub function is checked by the first run's fault line (`FAULT #PF ... bt`): a wrong callee argument shows up as a bad table index in the callee, so re-read every call's register/stack set-up (`mov eax,[esp+N]` after pushes is `esp0+N-4*pushes`).
 - Smoke on build/mvp_93: race PASS (build/smoke/20261011_072958_race, 26 distinct traps); loop: see report build/reports/mvploop91.txt.
 
+## Round 92 (mvploop92, 2026-10-11): crash particles and ScoreComboExpire are real source
+
+- `0x1991B0` (ScoreComboExpire) is a real function, not part of 0x199080: ScoreComboUpdate ends in `jmp 0x1991b0` (a tail call); the target has its own `push esi ... ret`. Written in `src/score/score.cpp` (Post(msg=[+0x140], 0, -1, false) when the award id is <= 0x93, then [+0x140]=0xD1, [+0x144]=-1.0f); harness stand-in removed; both functions MATCH. `tools/falsestarts.py` flags tail-jump targets wrongly.
+- `FxCar186030` (0x186030, the type-4 hit slot: spark / dust / smoke streaks along the slide, glass spray, scrape point) and `SFxFireSys::Func18AB50` (0x18AB50, 16 flame segments into streak 22) are harness-visible source in `src/physics/corona.cpp` (NONMATCHING first drafts; frame/scheduling differ). Data: `SFxFlameTune g_fxFlameTune` (0x41A570) and `g_fxEpoch` (0x60DF78). SFxSurface/FxSurface/FxDot3/FxRand moved out of the B3_MVP block.
+- Runtime (build/mvp_94, crash.keys): crash "Into Car" at race+23 s; FxCar186030 hit every frame, Func18AB50 hit, no fault, orange spark streaks around the wreck (build/xemurun/runs/20261011_085048_b3_mvp_22/167.jpg). Our glass shards are dark gray flat polygons (original: light translucent, runs/20261011_062123_b3_mvp/181.jpg): a separate rendering path, open.
+- Traps 385 (391 in mvp_93). See build/reports/mvploop92.txt for smoke reports.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -1051,6 +1051,19 @@ void ScoreComboUpdate(CScoreCombo *c)
     }
 }
 
+// FUNCTION: 0x001991B0
+// The tail-call target of ScoreComboUpdate: the timed award ran out, so (unless a higher award is showing) post
+// the message held in +0x140 with value 0 and mask -1, then arm +0x140 = 0xD1 and the +0x144 timer to -1. this=EAX.
+void ScoreComboExpire(CScoreCombo *c)
+{
+    if (c->m_award <= 0x93) {
+        int msg = RawAt<int>(c, 0x140);
+        c->Post(msg, 0, -1, false);
+        RawAt<int>(c, 0x140) = 0xD1;
+        RawAt<float>(c, 0x144) = -1.0f;
+    }
+}
+
 #pragma inline_depth(0)
 // FUNCTION: 0x00199ab0
 // Posts the crash-escape award for slot `idx`: tier by the slot's timer, then by its kind. combo=EAX, idx=ECX.
