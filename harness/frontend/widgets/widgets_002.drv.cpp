@@ -3,6 +3,7 @@
 #include "frontend/feicons.h"
 #include "common/conv.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "audio/sfxplayer.h"
 
 static void (*volatile g_clob)();
@@ -85,7 +86,52 @@ void CSfxPlayer::PlayHBreak()
     g_sk[15] = *(int *)this;
 }
 
-void DrawTallySprite(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sk[11] = (int)spr; }
+// DrawTallySprite 0xB6F90 is the real function now (src); its 2D-library callees:
+// 0x1C69C0 Flush2D, D3D SetPalette, 0x1C7430 Draw2DRects (corners=EAX, colour=ECX, rest on the stack; an
+// `and esp,-8` frame), 0x1C82E0 Set2DMode (mode=ESI), 0x2DDF0 CTexDict::Find (this=ESI, ret 4),
+// 0x1B2EF0 IntToWStr (dst=EAX, value=ECX, two on the stack).
+#include "cg1/wstring.h"
+CVec2 g_2dCorners[508], g_2dUVs[508];
+C2DTexture *g_2dTexture, *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+CTexDict *g_hudTextures;
+void *volatile g_escape2d002[] = { g_2dCorners, g_2dUVs, &g_hudTextures };
+void Flush2D() { g_clob(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
+{
+    g_sk[12] = (int)palette + stage;
+    g_clob();
+}
+PIN_FUNC(D3DDevice_SetPalette);
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_sk[13] = (int)corners;
+    g_sk[13] = (int)colour;
+    g_clob();
+    g_sk[13] = (int)origin + count + (int)uvs;
+}
+void Set2DMode(int mode)
+{
+    g_sk[12] = mode;
+    g_clob();
+    g_sk[12] += mode;
+}
+CTexture *CTexDict::Find(const char *name)
+{
+    g_sk[10] = (int)this;
+    g_clob();
+    return (CTexture *)g_sk[10];
+}
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits); CONV_STACK(separator);
+    dst[0] = (UTF16)value;
+    g_clob();
+    return dst + minDigits + separator;
+}
+void *volatile g_pinTally = (void *)&DrawTallySprite;      // a draw callback: keeps the declared convention
 
 static __declspec(noinline) void RebuildPairCaller(CFeTallyObj *t, int a, int b, int c)
 {

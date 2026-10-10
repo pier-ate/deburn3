@@ -5,10 +5,13 @@
 #include "core/hconst/h6.h"
 #include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 #include "core/textbank.h"
+#include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
+#include <stddef.h>
 
 // The board's tables (defined in C_vt_003ABF04.cpp / the data of 0x8A0E0).
 struct SFeCell { float a; float b; bool c; };           // 12 bytes
@@ -88,4 +91,52 @@ void __stdcall BoardShow(C_vt_003ABF04 *screen)
     SBoardFlag on;
     on.on = 1;
     BoardApply(on);
+}
+
+// The icon strip's sprite layout (callback of the results board, 0x8C670).
+struct SBoardIconCtx : SOnlineIconCtx           // 0x44 bytes: an icon plus the repeat count
+{
+    int  count;                                 // +0x40 (SOnlineIconCtx is padded to 0x40)
+};
+typedef char CheckSize_SBoardIconCtx[offsetof(SBoardIconCtx, count) == 0x40 ? 1 : -1];
+struct SBoardTint                               // the placement it is drawn into
+{
+    char  pad[0x20];
+    CVec2 pos;                                  // +0x20
+    CVec2 size;                                 // +0x28
+    CVec4 colour;                               // +0x30
+};
+
+// FUNCTION: 0x0008c670 (NONMATCHING)
+// Differs: frame (game sub esp,0x104, ours 0xf4) and the order of the CVec2 temporaries: the game builds step, base and
+// the sprite position as named locals through return slots ([0x48]->[0x60], [0x58]->[0x70], ...), copies the sprite
+// position/size into a second record and passes `one` and the product by pointer to Vec4Min.
+// Tried: scalar vs CVec2-operator forms (pivot*scale vs scale*pivot), Vec4Min with named product, CVec4 field-wise `one`.
+// Draws ctx->count copies of the icon, one every ctx->size.x to the right of origin + scale * pivot,
+// each through the placement `tint` (position, scale and a colour multiplied in, clamped to 1).
+void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const SBoardTint *tint,
+                            const SBoardIconCtx *ctx)
+{
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    one.w = 1.0f;
+    for (int i = 0; i < ctx->count; i++) {
+        CVec2 step = ctx->pivot * *scale;
+        CVec2 base = *origin + step;
+        CVec2 at;
+        at.x = base.x + (float)i * ctx->size.x;
+        at.y = base.y;
+        CFeSprite spr;
+        spr.SetImage(&at, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
+        CFeSprite out;
+        CVec2 p(tint->pos.x + tint->size.x * spr.pos.x, tint->pos.y + tint->size.y * spr.pos.y);
+        CVec2 s = tint->size * spr.size;
+        out.pos = p;
+        out.size = s;
+        CVec4 lit = spr.colour * tint->colour;
+        out.colour = Vec4Min(lit, one);
+        spr.draw(&out, (char *)&spr + 0x20);
+    }
 }

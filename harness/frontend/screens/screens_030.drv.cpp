@@ -46,8 +46,23 @@ void C_vt_003ABF04::Slot2(int) {}
 void C_vt_003ABF04::Slot3(int) {}
 static C_vt_003ABF04 g_screen;
 
+// 0x1C1930 Draw2DSprite (the draw callback SetImage stores), 0x1C19A0 SetImage (the real body).
+void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[26] = (int)spr; }
+#include "frontend/widgets/fe_setimage.h"
+
+struct SBoardIconCtx { char raw[0x44]; };       // the layouts are in the source file
+struct SBoardTint { char raw[0x40]; };
+void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const SBoardTint *tint,
+                            const SBoardIconCtx *ctx);
+void *volatile g_stripPin = (void *)&BoardIconStrip;      // a callback: keeps the declared convention
+static CVec2 g_stripOrigin, g_stripScale;
+static SBoardTint g_stripTint;
+static SBoardIconCtx g_stripCtx;
+void *volatile g_stripEscape[] = { &g_stripOrigin, &g_stripScale, &g_stripTint, &g_stripCtx };
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // 0x8B210 realign16, 0x8B300 realign8
     BoardShow(&g_screen);
+    BoardIconStrip(&g_stripOrigin, &g_stripScale, 0, &g_stripTint, &g_stripCtx);
 }

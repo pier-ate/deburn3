@@ -5460,3 +5460,6 @@ address,name,kind,convention,confidence,source,notes
 0x00405E98,s_errPivot,data,,medium,p442_fe,CVec2(0.5;0.5)
 0x00405EA0,s_errSize,data,,medium,p442_fe,CVec2(64;112) panel size
 0x00405EA8,s_errAnchor,data,,medium,p442_fe,CVec2(513;225) panel anchor
+0x0008C670,BoardIconStrip,function,cdecl,medium,p443_fe,results board icon-strip draw callback (origin; scale; unused; tint; ctx)
+0x0056FB90,g_fe_56FB90,data,,low,p443_fe,float squash strength in DrawTallySprite (initialiser-set)
+0x0056FC3C,g_fe_56FC3C,data,,low,p443_fe,float shadow offset scale in DrawTallySprite (initialiser-set)
