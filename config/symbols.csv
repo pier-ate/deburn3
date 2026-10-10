@@ -5443,3 +5443,4 @@ address,name,kind,convention,confidence,source,notes
 0x00214840,Crt_214840,function,cdecl(blk; ms; entry) non-LTCG,low,p434_mix,starts the lookup of an entry with a timeout in ms
 0x001AD7A0,EntityMgr_RenderStreamLit,func,stdcall,medium,p435_mix,"culls 17 stream blocks, draws light chains, mesh groups and water between Render_Begin/End; stream on stack ret 4"
 0x000214B0,ShowDiscError,func,stdcall,high,p435_mix,"noreturn disc error screen (multi-language); ends 0x2175F"
+0x0017CBB0,CModelFx1::Update,function,thiscall(ret 4),medium,p436_mix,"this=EBX, player pushed; shadow quad (6 verts) build + draw via BeginDebugDraw/BindShadowTexture/SetVertexShaderConstant4/DrawPrimitive; not decompiled"

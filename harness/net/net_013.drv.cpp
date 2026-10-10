@@ -33,6 +33,9 @@ void (*volatile g_handlers[])(CNetMsgHeader *, int, CNetSession *) = {
 
 void (*volatile g_stampHandler)(int, CNetMsgHeader *, CNetSession *) = HandleStamp;
 void (*volatile g_markHandler)(int, CNetMsgHeader *, CNetSession *) = HandleMark;
+struct CNetMsgJoin;
+void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session);
+void (*volatile g_joinHandler)(CNetMsgJoin *, int, CNetSession *) = HandleJoinInfo;
 void (*volatile g_snapHandler)(CNetMsgData *, int, CNetSession *) = HandleSnapBlock;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CNetMsgBlocks *m, CNetSession *s)

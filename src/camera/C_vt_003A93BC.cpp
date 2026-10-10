@@ -4,6 +4,86 @@
 #include <xmmintrin.h>
 #include "core/conv.h"
 
+extern int g_replayCameraBase;          // 0x0047A134
+#include "core/maths.h"
+void __fastcall FlowProjectCars(int unused, CCamPathObj *path, CFlowRecord *rec, float *lo, float *hi);   // 0x165140
+
+// A replay-camera record: key points (x, y, z + a flag word at +0x10, stride 0x20) at +0x994, or a
+// plain list of CVec4 points at +0x10 with the count at +0.
+struct SReplayCamKey
+{
+    float x, y, z;
+    float w;
+    unsigned int flags;
+    char pad[0x20 - 0x14];
+};
+struct SReplayCamData
+{
+    int   count;
+    char  pad04[0xC];
+    CVec4 pts[1];
+};
+
+// FUNCTION: 0x00159750 NONMATCHING
+// Differs: this lands in EDI (game ESI) and the zero in ESI (game EDI), frame 0xB4 vs the game's 0xF4,
+// the game's AddPoint arg in EDX (stand-in gives ECX). Tried: hoisted vs per-arm g_replayCameraBase
+// load, CVec4 temp + copy for the key point (matches the game's x/y/z stack shuffle), pointer walk vs
+// index, `int i = 0` shared with m_964, AddPoint stand-in shapes. Logic follows the disassembly.
+bool C_vt_003A93BC::V02(CCamOut *out)
+{
+    ((CVec4 *)&m_pad0C[4])->v = _mm_setzero_ps();
+    m_path->m_964 = 0;
+    m_path->m_960 = 0.0f;
+    if (m_fixed) {
+        SReplayCamKey *k = (SReplayCamKey *)(g_replayCameraBase + 0x994);
+        while ((k->flags & 0x80000000) == 0x80000000) {
+            CVec4 t;
+            t.x = k->x;
+            t.y = k->y;
+            t.z = k->z;
+            CVec4 p = t;
+            AddPoint(m_path, &p);
+            k++;
+        }
+    } else {
+        SReplayCamData *base = (SReplayCamData *)g_replayCameraBase;
+        const CVec4 *p = base->pts;
+        for (int i = 0; i < base->count; i++, p++)
+            AddPoint(m_path, p);
+    }
+    m_path->BuildTangents();
+    float limit;
+    if (m_fixed) {
+        m_speed = 25.0f;
+        m_t = 0.0f;
+        limit = 1.0f;
+    } else {
+        FlowProjectCars(0, m_path, m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
+        float *lo = (float *)&m_pad3C[0];
+        float *hi = (float *)&m_pad3C[4];
+        *lo -= 40.0f;
+        m_speed = g_camScanSpeedMid;
+        m_t = *lo / m_path->m_960;
+        m_limit = (*hi + 16.0f) / m_path->m_960;
+        m_t = MaxF(0.0f, m_t);
+        limit = MinF(1.0f, m_limit);
+    }
+    m_limit = limit;
+    m_reached = false;
+    CVec4 pos = m_path->PosAt(m_t);
+    Target() = m_path->PosAt(m_t + 40.0f / m_path->m_960);
+    Target().y -= 4.0f;
+    CVec4 dir = Vec4Sub(Target(), pos);
+    dir.Normalise();
+    CMatrix basis = LookBasis(dir, g_camUp);
+    basis.row[3] = pos;
+    CMatrix m = basis;
+    m.GetQuat(out->quat);
+    out->pos.v = m.row[3].v;
+    out->m_10 = 60.0f;
+    return true;
+}
+
 // The game calls CMatrix::GetQuat out of line.
 #pragma inline_depth(0)
 

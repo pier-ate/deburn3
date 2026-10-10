@@ -1,4 +1,5 @@
 // Harness driver for src/camera/C_vt_003A93BC.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "camera/C_vt_003A93BC.h"
 #include "common/align.h"
 #include "common/xmmparam.h"
@@ -12,11 +13,51 @@ float g_camScanSpeed0 = 30.0f;
 float g_camScanSpeedMid = 12.0f;
 float g_camScanSpeedHigh = 7.5f;
 CVec4 g_camUp;
+int g_replayCameraBase;
 
 void C_vt_003A93BC::V00() { g_sink = 0; }
 void C_vt_003A93BC::V01() { g_sink = 1; }
-void C_vt_003A93BC::V02() { g_sink = 2; }
 void C_vt_003A93BC::V03(int) { g_sink = 3; }
+
+// 0x1637C0: path in EAX, point in EDX (caller-pop).
+void AddPoint(CCamPathObj *path, const CVec4 *p)
+{
+    g_fsink2 = p->x;
+    g_sink <<= g_sink2;
+    g_fsink = path->m_960 + g_fsink2;
+    path->m_964 = (int)g_fsink2;
+}
+
+// 0x163870: path in EAX.
+void CCamPathObj::BuildTangents()
+{
+    g_fsink = m_960;
+    g_fp();
+}
+
+// 0x165140: path in EDX, rec/lo/hi on the stack (ret 0xC).
+void __fastcall FlowProjectCars(int, CCamPathObj *path, CFlowRecord *rec, float *lo, float *hi)
+{
+    CONV_STACK(rec);
+    CONV_STACK(lo);
+    CONV_STACK(hi);
+    g_fsink = path->m_960;
+    *lo = g_fsink;
+    *hi = g_fsink2;
+    g_sink = *(volatile int *)rec;
+    g_fp();
+}
+
+// 0xBFB50: dir=EAX, up=ECX, return slot in EBX.
+CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    m.row[0].x = dir.x;
+    m.row[1].x = up.x;
+    g_fp();
+    return m;
+}
 
 // 0x1653A0: rec in EDI, t0 in XMM0, dt in XMM1, the count in EAX.
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
@@ -60,4 +101,5 @@ C_vt_003A93BC g_cam;
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003A93BC *c, CCamOut *o, float dt)
 {
     c->Update(o, dt);
+    g_sink = c->V02(o);
 }

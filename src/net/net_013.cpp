@@ -11,6 +11,13 @@
 #include "frontend/screenmgr.h"
 #include "frontend/menuflow.h"
 #include "frontend/online/onlinefe.h"
+#include "frontend/loadscreen.h"
+#include "fx/fxtypes.h"
+#include "gamemodes/modec.h"
+#include "game/racers.h"
+#include "score/scoreprogress.h"
+#include "vehicle/netsnapshot.h"
+#include <string.h>
 
 // Message with two 8-word blocks (src/net/net_006.cpp).
 struct CNetMsgBlocks : CNetMsgHeader
@@ -151,6 +158,143 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session)
 }
 
 extern int g_netClock;                  // 0x004A1D84
+
+// --- HandleJoinInfo (0xFDBA0) -------------------------------------------------------------
+// A player joined the lobby: add a slot record for it and fold its race result into the local
+// score. Views of objects whose real types are not recovered yet.
+struct SPeerMsg;
+struct SPeerRec;
+void PackPeer(SPeerMsg *m, const SPeerRec *r);              // 0x102B80 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
+void UnpackPeer(const SPeerMsg *m, SPeerRec *r);            // 0x102C00 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
+
+struct SJoinData { int d[14]; };                            // 0x38 bytes copied into the slot at +0x14
+struct CNetMsgJoin : CNetMsgHeader
+{
+    SJoinData data;             // +0x10
+};
+
+// The player's vtable slot 2: its display name.
+struct CNetPlayerNameView
+{
+    virtual void V0();
+    virtual void V1();
+    virtual const char *GetName();
+};
+
+// The game-mode object behind g_session+0x1B8 (vtable slot 37: kind, slot 59: score delta).
+class CModeObj
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
+    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
+    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
+    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
+    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
+    virtual void V35(); virtual void V36();
+    virtual int  Kind();                                    // slot 37 (+0x94)
+    virtual void V38(); virtual void V39();
+    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
+    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
+    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
+    virtual void V55(); virtual void V56(); virtual void V57(); virtual void V58();
+    virtual void AddScore(int v);                           // slot 59 (+0xEC)
+
+    char   pad04[4];
+    int    m_08, m_0c;
+    char   pad10[0x72 - 0x10];
+    bool   m_72, m_73;
+};
+static __forceinline CModeObj *Mode() { return *(CModeObj **)((char *)g_session + 0x1b8); }
+static __forceinline int ModeKind(CModeObj *m) { return m->Kind(); }
+static __forceinline void ModeAddScore(CModeObj *m, int v) { m->AddScore(v); }
+
+extern unsigned char g_73B934;                  // 0x0073B934 (inside racerPool[0])
+extern int g_73B924, g_73B92C, g_73B930;        // 0x0073B924 / 0x0073B92C / 0x0073B930 (inside racerPool[0])
+#define RACER() ((CRacer *)p->m_race)
+
+// FUNCTION: 0x000fdba0 HandleJoinInfo NONMATCHING
+// Differs: the slot count is held in ESI by the game (EDI/EDX here) and session stays in EAX; the 4-constant
+// lands in EDI (game ESI); CRacerEndBlock::Func_198250 stand-in takes this in EAX not EDI; ApplyPendingProfile
+// stand-in takes req in EAX/delta on the stack (game EBX/EDI); the game reloads the mode object per use in the
+// tail. Tried: for/do-while slot search with a found pointer, n+1 vs m_numSlots-1 slot index, PackPeer/
+// UnpackPeer/BreakerKind/BreakerScale stand-in shapes (now the real bodies). Fields by disassembly.
+void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
+{
+    if (!g_fe_5A3759)
+        return;
+    int id = msg->seq;
+    int n = session->m_numSlots;
+    SNetSlot *known = 0;
+    for (int i = 0; i < session->m_numSlots; i++) {
+        if (id == session->m_slots[i].id) {
+            known = &session->m_slots[i];
+            break;
+        }
+    }
+    if (known)
+        return;
+    session->m_numSlots = n + 1;
+    SNetSlot *ns = &session->m_slots[session->m_numSlots - 1];
+    if (msg->flags & NETMSG_PENDING) {
+        *(SJoinData *)&ns->m_14 = msg->data;
+        msg->flags &= ~NETMSG_PENDING;
+    }
+    CNetPlayer *p = session->FindPlayer(id);
+    strncpy((char *)&ns->m_04, ((CNetPlayerNameView *)p)->GetName(), 0x10);
+    ns->id = id;
+    ns->m_4C = 1;
+    if (RACER()) {
+        UnpackPeer((const SPeerMsg *)((char *)RACER() + 0x10d0), (SPeerRec *)&ns->m_14);
+        RACER()->Retire(ns->m_18);
+        CRacerEndBlock *eb = (CRacerEndBlock *)((char *)RACER() + 0x16d0);
+        if (eb->Func_198250(false, RACER())) {
+            ns->m_44 += *(int *)((char *)RACER() + 0x1768) - g_73B938;
+            ModeAddScore(Mode(), -((CRacerEndBlock *)((char *)RACER() + 0x16d0))->f98);
+            ModeAddScore(Mode(), g_73B938);
+        }
+        PackPeer((SPeerMsg *)&ns->m_14, (const SPeerRec *)((char *)RACER() + 0x16d0));
+    }
+    if (ModeKind(Mode()) == 5 && Mode()->m_72) {
+        if (g_73B8A8) {
+            int v;
+            switch (BreakerKind(g_73B934, ns->m_3C, &g_breakerState)) {
+            case 4:
+                v = -2;
+                break;
+            case 5:
+                v = 2;
+                break;
+            case 6:
+                g_73B92C = 4;
+                ns->m_34 = 4;
+                goto scaled;
+            default:
+                v = 1;
+                break;
+            }
+            g_73B92C = v;
+            ns->m_34 = v;
+        scaled:
+            g_73B938 = BreakerScale(g_73B930, g_73B92C, g_73B924);
+            ns->m_40 = BreakerScale(ns->m_38, ns->m_34, ns->m_2C);
+        }
+        ModeAddScore(Mode(), ns->m_40);
+        ModeAddScore(Mode(), g_73B938);
+    }
+    if (ModeKind(Mode()) == 4 || ModeKind(Mode()) == 5) {
+        CModeObj *m = Mode();
+        bool flag = ModeKind(m) == 4 ? m->m_73 : m->m_72;
+        if (flag) {
+            int a = m->m_08, b = m->m_0c;
+            if (ModeKind(m) == 5)
+                ApplyPendingProfile(&g_frontEndRequest, ns->m_40 + g_73B938, a, b);
+            else
+                ApplyPendingProfile(&g_frontEndRequest, g_73B938, a, b);
+        }
+    }
+}
 
 // Message carrying a peer list (payload at +0x10).
 struct CNetMsgPeers : CNetMsgHeader

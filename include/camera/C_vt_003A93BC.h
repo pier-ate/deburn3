@@ -38,7 +38,7 @@ class C_vt_003A93BC
 public:
     virtual void V00();                                 // 0x20CD0 (NullFunction)
     virtual void V01();                                 // 0x20CD0 (NullFunction)
-    virtual void V02();                                 // 0x159750 (not decompiled)
+    virtual bool V02(CCamOut *out);                     // 0x159750 (callee-pop 4; builds the path, places the first pose)
     virtual void V03(int unused);                       // 0x159C00 (callee-pop 4; clears m_fixed)
     virtual void Update(CCamOut *out, float dt);        // slot 4, 0x159A80 (callee-pop 8)
 
