@@ -25,7 +25,9 @@ Optional, when a rule needs its evidence or you are doing research: docs/DECOMP_
 Stop at about 120 tool calls, even if unfinished. A long context makes every later call expensive (see
 docs/research/inference-cost.md), and esc5 ran to 270 calls and a 500k-token context. Aim first for the rule
 plus 3 validated cases; leave applying the rule across the codebase to cheap batch agents. Run the full
-progress.py at most twice (start and end), in the foreground. maxTurns ends you hard at 140, with no chance to finish anything.
+progress.py at most twice (start and end). maxTurns ends you hard at 140, with no chance to finish anything.
+
+**No tool call may block for more than 4 minutes.** Your prompt cache expires after 5 idle minutes, and the next call then re-writes your whole context (over 70% of past escalation cache misses were 5-10 minute waits: full progress.py, emulator runs, sleep loops). Start anything longer with `run_in_background`, then poll in bounded chunks of at most 4 minutes (`for i in $(seq 24); do grep -q done log && break; sleep 10; done`) until it finishes.
 
 **Checkpoint as you go:** create the report file before your first change and append each function's row, rule and merge item as it lands, with every file compiling. **If a message tells you to stop:** finish or revert the edit in progress so every file compiles, complete the report, and end.
 

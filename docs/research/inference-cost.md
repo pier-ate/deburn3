@@ -184,3 +184,16 @@ Six Sonnet batches at `MAXSIZE=0x200` (10 functions each):
 - **Over-budget runs.** Two agents exceeded the 8-attempt budget by counting a `variants.py` run as one attempt. The task text now counts every variant and sends brute force to the permuter.
 
 - **Changes after p25_hud.** mkbatch now defaults to 6 functions per batch above `MAXSIZE=0x100`, and the task text caps a batch at about 70 tool calls (stop, annotate, report). Cost ≈ calls × average context, and both grow with batch size, so smaller batches should cut cost per match by roughly half. Measure the next batches to confirm.
+
+## 9. Subagent prompt-cache TTL: keep 5 minutes, never idle past 4 (2026-10-10)
+
+Subagents get the 5-minute cache TTL even on a subscription; the main session gets 1 hour (the transcripts' `cache_creation.ephemeral_{5m,1h}_input_tokens` confirm both). In units of base input price, a 5m write costs 1.25, a 1h write 2.0, and a read 0.1. When the cache expires, the next call writes the whole context again at 1.25 instead of reading it at 0.1.
+
+Replaying 720 subagent transcripts (2026-10-01..10, 58.7k API calls) under both TTLs:
+- 96% of calls follow the previous one within a minute, 3.6% after 1-5 min, and only 338 (0.6%) after 5-60 min.
+- With `CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL=1h`, input-side cost would rise by about 6% overall: decomp-worker +13.8% (4 expiries in 29k calls), general-purpose +8.5%, fork +9.8%. Only decomp-escalation gains (-7.8%): 272 expiries rewrote 46M tokens.
+- Almost all of those expiries were single tool calls lasting 5-10 minutes: a full progress.py (about 10 min), emulator and smoke runs, and sleep-poll loops capped above 5 min.
+
+Instead of the 1h TTL, the agent definitions and the global CLAUDE.md wait rule now say that no tool call may block for more than 4 minutes. Long jobs run in the background and are polled in bounded chunks of at most 4 minutes. Each poll reads the cached prefix (0.1 × context), so a 10-minute job costs about 0.3 × context in polls against 1.15 × context for an expiry. Estimated saving on escalations: about 12%, more than the 1h TTL's 7.8%. Poll every 3-4 minutes, not more often, because each poll is a full-context API call. A Monitor helps only if it wakes the agent at least every 4 minutes.
+
+Expiries after a SubagentHandback (the coordinator resuming an agent 10-30 minutes later) can't be avoided by polling. Those are rare. Re-measure before changing the TTL. The replay reads `~/.claude/projects/<proj>/*/subagents/*.jsonl`, takes one usage record per `requestId`, and gets the agent type from the `.meta.json` beside each transcript. For each call that came 5-60 min after the previous one and re-wrote most of the prefix, it moves the previous call's prefix from write to read and re-prices all writes at 2.0.
