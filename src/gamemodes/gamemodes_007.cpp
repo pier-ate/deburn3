@@ -446,6 +446,38 @@ bool SModeSlot::Check()
     return false;
 }
 
+// FUNCTION: 0x00024750 ?V00@C_vt_003A9048@@UAEXXZ
+void C_vt_003A9048::V00()
+{
+    m_slots[0].player = 0;
+    m_slots[1].player = 1;
+    m_05 = false;
+    m_04 = false;
+    m_40 = 0;
+}
+
+// FUNCTION: 0x00026ca0 ?V00@C_vt_003A9770@@UAEXXZ
+void C_vt_003A9770::V00()
+{
+    m_04 = false;
+    m_40 = 0;
+    m_slots[0].player = 0;
+    m_slots[1].player = 1;
+    m_05 = false;
+}
+
+// FUNCTION: 0x00025fb0 ?GetQueryValue@C_vt_003A9B18@@UAEXHPBUCModeQuery@@PAH@Z
+void C_vt_003A9B18::GetQueryValue(int, const CModeQuery *query, int *out)
+{
+    *out = *(const int *)((const char *)query + 0x68);
+}
+
+// FUNCTION: 0x00026bb0 ?GetQueryValue@C_vt_003A9170@@UAEXHPBUCModeQuery@@PAH@Z
+void C_vt_003A9170::GetQueryValue(int, const CModeQuery *query, int *out)
+{
+    *out = *(const int *)((const char *)query + 0x84);
+}
+
 // FUNCTION: 0x000249d0 ?V26@C_vt_003A9048@@UAEXPAUCRacer@@@Z
 void C_vt_003A9048::V26(CRacer *)
 {

@@ -247,6 +247,14 @@ void CMusicPlayerImpl::Func_1532D0()
     }
 }
 
+// FUNCTION: 0x00154350
+bool CMusicPlayerImpl::HandleActive()
+{
+    if (m_handle)
+        return m_handle->IsActive();
+    return false;
+}
+
 // FUNCTION: 0x00154370
 void CMusicPlayerImpl::ReleaseHandle()
 {

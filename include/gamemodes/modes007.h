@@ -90,6 +90,7 @@ public:
     virtual bool V25(int kind, CCarEntity *a, CCarEntity *b, int d);        // 0x000249C0 (false, ret 0x10)
     virtual float GetBoostEarnScale();                                      // 0x00024B50 (slot 43: 3.0)
     virtual int  V15();                                                     // 0x000156B0: 18 (also 0x3A9EA0 slot 13, ICF; gameobj)
+    virtual void V00();                                                     // 0x00024750 (slot 0: slots, flags and m_40 reset)
 };
 
 class C_vt_003A9170 : public CGameMode
@@ -114,6 +115,7 @@ public:
     virtual bool V66();                                 // 0x000155F0: m_40 == 3 (gameobj)
     virtual bool V41();                                 // 0x00015610: m_40 is 1 or 4 (gameobj)
     virtual int  V10();                                 // 0x000269C0: 10 (also 0x3A9650)
+    virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);   // 0x26BB0 (slot 57, ret 0xC; also 0x3A93E8/0x3A9650/0x3A9C40)
 
     virtual void V02();                                 // 0x00026050 (slot 2; shared with 0x3A93E8/0x3A9650/0x3A9C40)
 
@@ -138,6 +140,7 @@ public:
     bool Func_26CC0();                                  // 0x26CC0 (this=ECX)
     virtual int  V10();                                 // 0x00015660: 8 (gameobj)
     virtual void V67();                                 // 0x24400 (slot 67; calls the 0x3A99A8 slot 67, 0x25500, on the same object)
+    virtual void GetQueryValue(int unused, const CModeQuery *query, int *out);   // 0x25FB0 (slot 57, ret 0xC; also 0x3A99A8 by ICF)
 
     bool  m_4c;                                         // +0x4C
     bool  m_4d;                                         // +0x4D
@@ -148,6 +151,7 @@ class C_vt_003A9770 : public CModeSlots
 {
 public:
     virtual int Slot13();                               // 0x27170
+    virtual void V00();                                 // 0x00026CA0 (slot 0; also 0x3A99A8/0x3A9B18/0x3A9D50)
     virtual int Slot11();                               // 0x000271E0: 2 (ICF: 0x3A9D50/0x3A9FB8 slot 11, 0x3A99A8/0x3A9B18 slot 16, 0x3A9048 slot 12, 0x3AA240 slot 37)
 };
 

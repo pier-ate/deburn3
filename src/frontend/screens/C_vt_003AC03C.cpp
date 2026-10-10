@@ -45,6 +45,13 @@ bool C_vt_003AC03C::Show(int mode)
     return true;
 }
 
+// FUNCTION: 0x00081290
+// Slot 1: clears the word at g_widgetMgr+0x5D38 (inside m_w5D20, 0x18 past its start).
+void C_vt_003AC03C::Slot1()
+{
+    *(int *)((char *)&g_widgetMgr + 0x5D38) = 0;
+}
+
 // FUNCTION: 0x000812a0
 void C_vt_003AC03C::Func_812A0(int mode)
 {

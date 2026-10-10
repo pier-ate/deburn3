@@ -136,6 +136,7 @@ class C_vt_003A93E8 : public CGameMode
 public:
     virtual void OnRacerResult(CRacer *racer, const CRaceResult *result);   // 0x27CC0
     virtual int  V10();                 // 0x00024B80: 14 (also 0x3A9C40, 0x3AA130 slots 10/13, ICF; gamemodes_007)
+    virtual bool V38();                 // 0x00015650: g_tourSetup.cars > 1 (also 0x3A9650 slot 38; gameobj)
 };
 
 // Group C modes (65 slots; classes.md 4). Each overrides slot 63 with "state == 8".

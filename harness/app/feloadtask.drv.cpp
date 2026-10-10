@@ -175,6 +175,8 @@ typedef void (CFeLoader::*PFN_Reset)();
 PIN_METHOD(CFeLoader, Reset, PFN_Reset);
 typedef void (CFeLoader::*PFN_Slot2)();
 PIN_METHOD(CFeLoader, Slot2, PFN_Slot2);
+typedef void (CFeLoader::*PFN_Slot7)();
+PIN_METHOD(CFeLoader, Slot7, PFN_Slot7);
 
 
 // CFeLoader::Reset (0x14760) callees and globals.

@@ -217,7 +217,6 @@ void CPinnedEcx::Touch() { g_sink[2] = (int)this; g_clob(); }
 typedef void (CPinnedEcx::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedEcx::Touch;
 void C_vt_003AB570::Release() { ((CPinnedEcx *)this)->Touch(); }
-void C_vt_003AC03C::Slot1() {}
 C_vt_003AC03C g_screen;
 C_vt_003AB4C0 g_dummyHelp;
 

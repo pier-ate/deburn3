@@ -108,7 +108,6 @@ extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)
 
 // ---- p83_cg1 additions ----
 // 0x1B7450 (send hook; address stored in the link) and the CNetSession::ResetMessages callee (this=ESI).
-void NetSendHook(const void *buf) { g_sink[7] = *(const char *)buf; }
 void CNetSession::ResetMessages() { g_clob(); g_sink[0] = m_numPlayers; g_sink[7] = m_state0; }
 // 0x1B7240: player=EAX, id=ECX (tail-jumped from 0x1B88F0).
 PIN_FUNC(PeerMsgSetFlag);

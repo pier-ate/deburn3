@@ -23,6 +23,8 @@ static int CrtSink(const char *s) { return *s; }
 static int (*volatile g_crt)(const char *) = CrtSink;
 extern "C" int __cdecl sscanf(const char *s, const char *f, ...) { return g_crt(s) + g_crt(f); }
 PIN_FUNC(sscanf);
+bool Func_FD710(void *, CNetSession *);
+PIN_FUNC(Func_FD710);
 
 char g_lobbyScreen[0x10];
 char *g_activeScreen;

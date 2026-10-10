@@ -26,6 +26,7 @@ public:
     void ResetTarget();                                 // 0x106EF0 (slot 1, this=ECX)
     void Arm(char value, int unused);                   // 0x109E10 (slot 2, ret 8)
     void Reset();                                       // 0x109E40 (slot 3 of C_vt_003B1120, this=ECX)
+    void SetFlagAndReset();                             // 0x107940 (slot 3 of C_vt_003B1108, this=ECX): sets +0x4D0, tail-jumps to Reset
 
     void CollectSurfaces();                             // 0x109D20 (this=EDI)
     void Func_1072A0();                                 // 0x1072A0 (slot 4, this=ECX; C_vt_003B1108.cpp): per-frame update

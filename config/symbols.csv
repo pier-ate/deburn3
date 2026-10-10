@@ -5424,3 +5424,13 @@ address,name,kind,convention,confidence,source,notes
 0x00478A40,g_random478A40,data,,medium,p429_mix,CRandom {a b} seeded from g_worldTime*300 by 0x119D60
 0x0040ADE0,g_40ADE0,data,,low,p429_mix,CVec4 (1 0 0 0) alternative impulse axis
 0x0019F1C0,CTrafficCar::Advance,function,custom (this=EAX; flags stack; ret 4),medium,p429_mix,advances lane car along path
+0x00015500,CFeLoader::Slot7,function,thiscall,medium,p431_tiny,virtual slot 7 of 0x3A9E7C; stores 0x19 at +0x238
+0x00081290,C_vt_003AC03C::Slot1,function,thiscall,medium,p431_tiny,virtual slot 1; clears g_widgetMgr+0x5D38
+0x000FD710,Func_FD710,function,cdecl,medium,p431_tiny,lobby callback (void*, CNetSession*) -> Func_FD6B0; returns true
+0x00107940,CVtCar::SetFlagAndReset,function,thiscall,medium,p431_tiny,virtual slot 3 of 0x3B1108; sets +0x4D0 then tail-jumps to Reset 0x109E40
+0x00015650,C_vt_003A93E8::V38,function,thiscall,medium,p431_tiny,slot 38 of 0x3A93E8/0x3A9650; g_tourSetup.cars > 1
+0x00025FB0,C_vt_003A9B18::GetQueryValue,function,thiscall,medium,p431_tiny,slot 57 (ret 0xC) of 0x3A99A8/0x3A9B18; *out = query+0x68
+0x00154350,CMusicPlayerImpl::HandleActive,function,custom,medium,p431_tiny,this=EAX; m_handle && m_handle->IsActive()
+0x00026BB0,C_vt_003A9170::GetQueryValue,function,thiscall,medium,p431_tiny,slot 57 (ret 0xC) of 0x3A9170/93E8/9650/9C40; *out = query+0x84
+0x00024750,C_vt_003A9048::V00,function,thiscall,medium,p431_tiny,slot 0; slots/flags/m_40 reset
+0x00026CA0,C_vt_003A9770::V00,function,thiscall,medium,p431_tiny,slot 0 of 9770/99A8/9B18/9D50; same resets, different store order

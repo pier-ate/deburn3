@@ -24,6 +24,7 @@ CVec4 g_vecZero4A3830;                   // 0x004A3830
 PIN_METHOD(CVtCar, ResetTarget, PFN_v);
 PIN_METHOD(CVtCar, Arm, PFN_ci);
 PIN_METHOD(CVtCar, Reset, PFN_v);
+PIN_METHOD(CVtCar, SetFlagAndReset, PFN_v);   // virtual slot 3 of 0x3B1108
 PIN_METHOD(CVtCar, Func_1072A0, PFN_v);   // virtual slot 4: keeps its declared thiscall
 
 bool (*volatile g_cb)(CMeshItem *, CVtCar *) = CollectSurfaceCallback;

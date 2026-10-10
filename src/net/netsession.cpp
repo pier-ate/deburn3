@@ -854,6 +854,14 @@ void CNetSession::Func_FD6B0()
     ((SLobbySlot19View *)lobby)->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
 }
 
+// FUNCTION: 0x000fd710
+// Lobby callback (cdecl; the user pointer is the session): restarts the player listening.
+bool Func_FD710(void *, CNetSession *session)
+{
+    session->Func_FD6B0();
+    return true;
+}
+
 // Copies a C string (the original's inlined strcpy loop).
 static __forceinline void CopyText(char *dst, const char *src)
 {

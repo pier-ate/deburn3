@@ -248,10 +248,15 @@ int  C_vt_003A9528::Slot13() { return 16; }
 int  C_vt_003AA240::Slot13() { return 17; }
 int  C_vt_003A9B18::V10() { return 8; }
 int  C_vt_003A9048::V15() { return 18; }
+bool C_vt_003A93E8::V38() { return s_modeSink == 138; }
 bool CModeSlots::V66() { return m_40 == 2; }
 bool C_vt_003A9170::V66() { return m_40 == 3; }
 #endif
 #ifndef HAVE_GM007_SLOTS
+void C_vt_003A9048::V00() { s_modeSink = 500; }
+void C_vt_003A9770::V00() { s_modeSink = 700; }
+void C_vt_003A9B18::GetQueryValue(int, const CModeQuery *, int *out) { *out = 957; }
+void C_vt_003A9170::GetQueryValue(int, const CModeQuery *, int *out) { *out = 957; }
 void CModeSlots::V04() { m_04 = false; m_40 = 0; m_05 = false; }
 bool C_vt_003A9048::V25(int, CCarEntity *, CCarEntity *, int) { return false; }
 float C_vt_003A9048::GetBoostEarnScale() { return 3.0f; }

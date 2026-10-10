@@ -125,9 +125,14 @@ int C_vt_003B1204::Slot6() { return 0; }
 bool C_vt_003B1204::Slot7() { return true; }
 void C_vt_003B1204::Slot8(bool) {}
 
+static volatile float g_sinkF;
 extern "C" __declspec(dllexport) void HarnessEntry(CB3AIAvoidance *av, C_vt_003B1204 *drv, CAISegHolder *lane,
                                                     unsigned short seg, const CVec4 *pos, float *a, float *b, float *c, int k)
 {
+    if (k == 4) {
+        g_sinkF = av->FreeSpaceAt(seg);             // 0x16C76F: this=EAX, index=ECX
+        g_sinkF = av->CoverValueAt(seg);            // 0x16CCCC
+    }
     if (k == 3)
         av->CalculateCarPositionInMap();            // 0x16D37F: ebx = map
     if (k == 2)

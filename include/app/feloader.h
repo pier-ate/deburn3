@@ -15,6 +15,7 @@ struct CFeLoader
     void Func_154A0();                  // 0x154A0
     void StopMovie();                   // 0x152E0 (this on the stack; inlines SetMode(1))
     void Stop();                        // 0x14D80 (virtual slot 4 of 0x3A9E7C; this=ECX): leaves the front end (mvploop12)
+    void Slot7();                       // 0x15500 (virtual slot 7 of 0x3A9E7C; this=ECX): stores 0x19 at +0x238
     char pad[0x260];
 };
 extern CFeLoader g_feLoader;            // 0x004D4008

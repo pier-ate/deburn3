@@ -15,6 +15,14 @@ unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
 void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/net_009.cpp)
 void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);   // 0x1B7100
 
+// FUNCTION: 0x001b7450
+// Send hook of the link (the packet's first byte is a flag byte; the hook clears its low bit).
+void NetSendHook(const void *buf)
+{
+    if (buf)
+        *(unsigned char *)buf &= 0xFE;
+}
+
 // FUNCTION: 0x001b6a20
 bool SPeerLink::Attach(SPeerOwner *owner, int arg, int unused)
 {

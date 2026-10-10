@@ -104,6 +104,13 @@ void CVtCar::CollectSurfaces()
         g_worldStreams[m_stream].WalkB(m_section, &p, (void *)CollectSurfaceCallback, this);
 }
 
+// FUNCTION: 0x00107940
+void CVtCar::SetFlagAndReset()
+{
+    Flag4D0() = true;
+    Reset();
+}
+
 // FUNCTION: 0x00109e10
 void CVtCar::Arm(char value, int)
 {

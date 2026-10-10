@@ -26,6 +26,9 @@ __declspec(align(16)) char g_netSessionStorage[0x40000];
 #pragma comment(linker, "/ALTERNATENAME:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
 extern CStateMachine g_menuFlowSM;      // 0x567170
 
+#include "frontend/toursetup.h"
+STourSetup g_tourSetup;                 // read by C_vt_003A93E8::V38 (0x15650)
+
 STORAGE(CMenuFlow, g_menuFlow, 0x100)
 STORAGE(CGraphicsManager, g_graphicsManager, 0x1000)
 __declspec(align(16)) char g_vehicleAudioMgrStorage[0x2000];
@@ -141,8 +144,9 @@ void CStateMachine::Init(int context, const CStateEntry *, CStateClock *) { g_si
 static volatile int g_slotSink;
 extern "C" __declspec(dllexport) void KeepSlots(CGameMode *m, CModeCOnline *o, CModeCStates *st,
     C_vt_003A9280 *c80, C_vt_003A98A0 *c98, C_vt_003A9EA0 *cea, C_vt_003A9B18 *b18, C_vt_003A9528 *c528,
-    C_vt_003AA240 *a240, C_vt_003A9048 *c48, CModeSlots *sl, C_vt_003A9170 *c170)
+    C_vt_003AA240 *a240, C_vt_003A9048 *c48, CModeSlots *sl, C_vt_003A9170 *c170, C_vt_003A93E8 *e8)
 {
+    g_slotSink += e8->C_vt_003A93E8::V38();
     g_slotSink += m->CGameMode::ScoreFlags();
     g_slotSink += (int)m->CGameMode::GetBoostEarnScale();
     g_slotSink += m->CGameMode::V37();

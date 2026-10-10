@@ -18,6 +18,18 @@ extern int g_ai3F72CC;                  // 0x003F72CC
 extern int g_ai3F72D0;                  // 0x003F72D0
 extern int g_ai3F72D4;                  // 0x003F72D4
 
+// FUNCTION: 0x0016c370
+float CB3AIAvoidanceMap::FreeSpaceAt(int i)
+{
+    return m_b[i] * (8.0f / 255.0f);
+}
+
+// FUNCTION: 0x0016c390
+float CB3AIAvoidanceMap::CoverValueAt(int i)
+{
+    return m_c[i] * (500.0f / 32767.0f);
+}
+
 // FUNCTION: 0x0016c3b0
 // Caller 0x16AAA8 (the planner's InitSteering).
 bool CB3AIAvoidance::Prepare()

@@ -357,6 +357,13 @@ extern int g_rsQueuedTab[];                 // 0x0075DB80 + id * 4
 extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
 extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
 
+// FUNCTION: 0x00015500
+// Virtual slot 7 of 0x3A9E7C: stores the mode constant 0x19 at +0x238.
+void CFeLoader::Slot7()
+{
+    *(int *)((char *)this + 0x238) = 0x19;
+}
+
 // FUNCTION: 0x00014d80
 // Leaving the front end (virtual slot 4): stops the movie and its soundtrack, gives back the three buffers
 // (+0x25C, Frontend.txd +0x1C8, stagehed.bin +0x1CC), releases the stream buffer and the lobby, resets the

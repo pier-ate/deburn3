@@ -1,4 +1,5 @@
 // Game object TU (provisional; config/tu_split.csv tu 6, 0x15510-0x17750, .CRT$XCU segment 0).
+#include "frontend/toursetup.h"
 #include "game/raceobj.h"
 #include "game/gameobj.h"
 #include "core/conv.h"
@@ -1330,6 +1331,9 @@ bool C_vt_003A9170::V66() { return m_40 == 3; }
 
 // FUNCTION: 0x00015610 ?V41@C_vt_003A9170@@UAE_NXZ
 bool C_vt_003A9170::V41() { return m_40 == 1 || m_40 == 4; }
+
+// FUNCTION: 0x00015650 ?V38@C_vt_003A93E8@@UAE_NXZ
+bool C_vt_003A93E8::V38() { return g_tourSetup.cars > 1; }
 
 // FUNCTION: 0x000156f0 ?V59@CModeCStates@@UAEXH@Z
 void CModeCStates::V59(int value) { m_68 += value; }

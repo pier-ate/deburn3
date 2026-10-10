@@ -100,6 +100,7 @@ public:
     bool Func_1543B0();
     // 0x001544C0 / 0x00154A70 (this on the stack, ret 4), 0x00154800 / 0x00152F30 (this=EAX): per-mode
     // steps of CMusicPlayer::Update (p112_aud, not decompiled).
+    bool HandleActive();                // 0x154350 (this=EAX): the cue handle (+0x5EC) exists and is active
     void Func_1544C0();
     void Func_154A70();
     void Func_154800();
