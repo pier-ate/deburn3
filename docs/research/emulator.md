@@ -354,6 +354,31 @@ reliably instead of blind timed presses.
 - **Left to do:** a positive replay to Func_77DC0 on the pinned HDD (route through LOAD PROFILE → PROFILE 1);
   a real human recording to race start; resolving the open question above.
 
+### RNG inventory and `--seed-rng` (2026-10-10)
+
+- **Inventory:** `tools/rng_states.json` lists 13 global `CRandom {int a, b}` states (original VAs, plus our
+  decorated map names). The game's own init stores `0xFD462907 / 0x02B9D6F8` at 24 sites; `--seed-rng` writes
+  that pair. Many more `CRandom`s are object members (e.g. `[ebx+0x550]`, `[eax+0x390]`); they are not pinned
+  and did not need to be, since they are re-initialised the same way each race.
+- **Use:** `--seed-rng step11+1.8 --seed-rng step12+0.3` with `tools/macros/race.keys` pins every state before the
+  race load and again just after it, because the load re-seeds some of them. `--peek WHEN:[*]ADDR[@0xOFF][:N]` logs
+  memory at a moment, for example racer positions.
+- **Measurement on the original** (race.keys, b3.xiso, one-lap poke). The runs logged every
+  `UpdateRaceResults` hit (0x18E890) with the world time, the six racer positions, `g_aiRandom` and
+  `g_trafficRandom`. Scripts and outputs are in `build/agent_rng/` (`cmp.py`).
+  - **Unseeded** (base1 vs base2): racers diverge at world time 0.83 s. A rival is 0.28 m off by 5 s and 8 m off
+    by 10 s. Traffic differs too.
+  - **Seeded** (seedC1 vs seedC2): racers and traffic are bit-identical up to world time 10.79 s. Both RNG states
+    stay identical until 13.1 s (traffic) and 26.9 s (AI). After that the racers drift apart by a few metres, and
+    by tens of metres after 60 s.
+  - **Cause of the remaining drift:** it starts *before* any RNG state differs, so it is input timing.
+    xemurun presses keys by wall clock, and the boost press lands on a different frame each run. The changed
+    positions then feed different RNG draws.
+- **Conclusion:** seeding removes RNG noise from the start of a race. Full repeatability would also need input
+  pinned to game time, for example keys timed from `g_worldTime` instead of from the wall clock. The 14th
+  state an earlier draft pinned (`0x478A10`, `21520ff2 deadf00d`) is not an RNG; poking it changed the race from
+  frame 1, so it was dropped.
+
 ## Smoke test (`tools/smoketest.py`, 2026-10-10)
 
 An agentless regression check: it runs the MVP build in xemu through `tools/xemurun.py`, judges the run from

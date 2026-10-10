@@ -726,7 +726,7 @@ def main(argv=None):
     os.makedirs(shot_dir, exist_ok=True)
     for s in rep["shots"]:
         if s.get("png") and os.path.isfile(os.path.join(ROOT, s["png"])):
-            dst = os.path.join(shot_dir, s["name"] + ".png")
+            dst = os.path.join(shot_dir, s["name"] + os.path.splitext(s["png"])[1])
             shutil.copyfile(os.path.join(ROOT, s["png"]), dst)
     json.dump(rep, open(os.path.join(outdir, "report.json"), "w"), indent=1)
     text = table(rep, a.profile, mode)

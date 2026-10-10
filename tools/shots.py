@@ -83,7 +83,8 @@ def _old_enough(path):
 
 
 def _all_pngs():
-    return sorted(glob.glob(os.path.join(OUTDIR, "*.png")) + glob.glob(os.path.join(RUNS, "*", "*.png")))
+    return sorted(p for ext in ("png", "jpg") for p in glob.glob(os.path.join(OUTDIR, "*." + ext)) +
+                  glob.glob(os.path.join(RUNS, "*", "*." + ext)))
 
 
 def _group(path):

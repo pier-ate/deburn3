@@ -1,0 +1,37 @@
+{
+  "_doc": "RNG states pinned by xemurun.py --seed-rng WHEN. Every state is a CRandom {int a, b} (8 bytes): 'at' is the address of a (0xVA, or a map symbol for the 'ours' build; resolved like --poke MEM). Seed values are the game's own init constants (0xFD462907 / 0x02B9D6F8 stored by the init code at 24 sites). Inventory and evidence: docs/research/emulator.md 'RNG inventory'.",
+  "seed": {
+    "default": ["0xFD462907", "0x02B9D6F8"]
+  },
+  "original": [
+    {"name": "g_audioRandom",    "at": "0x40F790"},
+    {"name": "g_random40FBB8",   "at": "0x40FBB8"},
+    {"name": "g_scrapeRandom",   "at": "0x460768"},
+    {"name": "g_trailRng",       "at": "0x45D1A0"},
+    {"name": "g_random478A38",   "at": "0x478A38"},
+    {"name": "g_random47A078",   "at": "0x47A078"},
+    {"name": "g_musicRandom",    "at": "0x47A080"},
+    {"name": "g_aiRandom",       "at": "0x47A138"},
+    {"name": "g_rand4A1BE0",     "at": "0x4A1BE0"},
+    {"name": "g_feRandom",       "at": "0x4D1FD8"},
+    {"name": "g_fxRng",          "at": "0x60E2F0"},
+    {"name": "g_trafficRandom",  "at": "0x649B28"},
+    {"name": "g_random64ACE8",   "at": "0x64ACE8"}
+  ],
+  "_ours_note": "decorated map names of build/mvp_82c/default.map (symbol names are resolved by xemurun --seed-rng from the --map of the build under test; a name that is missing in a newer link fails with 'no map symbol')",
+  "ours": [
+    {"name": "g_audioRandom",    "at": "?g_audioRandom@@3UCRandom@@A"},
+    {"name": "g_random40FBB8",   "at": "?g_random40FBB8@@3UCRandom@@A"},
+    {"name": "g_scrapeRandom",   "at": "?g_scrapeRandom@@3UCRandom@@A"},
+    {"name": "g_trailRng",       "at": "?g_trailRng@@3UCRandom@@A"},
+    {"name": "g_random478A38",   "at": "?g_random478A38@@3UCRandom@@A"},
+    {"name": "g_rand47A078",     "at": "?g_rand47A078@@3UCRandom@@A"},
+    {"name": "g_musicRandom",    "at": "?g_musicRandom@@3UCRandom@@A"},
+    {"name": "g_aiRandom",       "at": "?g_aiRandom@@3UCRandom@@A"},
+    {"name": "g_rand4A1BE0",     "at": "?g_rand4A1BE0@@3UCRandom@@A"},
+    {"name": "g_feRandom",       "at": "?g_feRandom@@3UCRandom@@A"},
+    {"name": "g_fxRng",          "at": "?g_fxRng@@3UCRandom@@A"},
+    {"name": "g_trafficRandom",  "at": "?g_trafficRandom@@3UCRandom@@A"},
+    {"name": "g_64ACE8",         "at": "?g_64ACE8@@3PADA"}
+  ]
+}

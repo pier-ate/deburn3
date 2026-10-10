@@ -46,6 +46,7 @@ XEMU_DIR = "C:/Tools/xemu"
 XEMU = os.path.join(XEMU_DIR, "xemu.exe")
 PIDFILE = os.path.join(ROOT, "build", "xemurun", "xemu.pid")
 OUTDIR = os.path.join(ROOT, "build", "xemurun")
+RNG_STATES_JSON = os.path.join(ROOT, "tools", "rng_states.json")   # --seed-rng: every RNG state, per build
 KERNEL_BASE = 0x80010000
 KERNEL_EXPORTS = {95: "KeBugCheck", 96: "KeBugCheckEx", 49: "HalReturnToFirmware"}
 # Kernel code that runs hot during boot. QEMU (TCG) translates every block on a page holding a breakpoint one
@@ -488,6 +489,10 @@ def screenshot(pid, path):
     g.DeleteDC(mdc)
     u.ReleaseDC(0, sdc)
     raw = buf.raw
+    if path.lower().endswith(".jpg"):           # JPEG (default since 2026-10-11: PNGs filled the disk)
+        from PIL import Image
+        Image.frombuffer("RGB", (w, h), raw, "raw", "BGRX", 0, 1).save(path, quality=85)
+        return path
     rows = b"".join(b"\0" + bytes(px for i in range(0, w * 4, 4) for px in (raw[y * w * 4 + i + 2], raw[y * w * 4 + i + 1], raw[y * w * 4 + i]))
                     for y in range(h))
     png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)) + \
@@ -763,6 +768,17 @@ def main(argv=None):
                          "cursor steps (0xVA or map symbol; SIZE 1/2/4, default 4); VALUE int (0x ok). The guest is "
                          "halted, the old value logged, VALUE written with the GDB M packet and read back. Repeatable. "
                          "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race)")
+    ap.add_argument("--seed-rng", action="append", default=[], metavar="WHEN[=NAME,..]",
+                    help="pin every RNG state listed in tools/rng_states.json (original VAs, or our map symbols for a "
+                         "map build) to fixed values at WHEN = [race+|stepN+]T, as --poke does (guest halted, old "
+                         "value logged, written, read back); =NAME,.. limits it to those table rows. Repeatable. "
+                         "E.g. --seed-rng step11+1.8 --seed-rng step12+0.3 (race.keys: before the race load and "
+                         "right after it). The game re-seeds some states itself while loading, so pin both before "
+                         "and after the load. See docs/research/emulator.md 'RNG inventory and --seed-rng'")
+    ap.add_argument("--peek", action="append", default=[], metavar="WHEN:[*]ADDR[@0xOFF][:N]",
+                    help="log N dwords (default 4) of guest memory at WHEN = [race+|stepN+]T, the guest halted. ADDR is "
+                         "0xVA[+0xN] or a map symbol; a leading * reads the dword there as the address first (a "
+                         "pointer), @0xOFF is added after. E.g. --peek step12+30:*0x73A1A8@0x40:12 (racer 0)")
     ap.add_argument("--macro-then-stop", action="store_true", help="end the run when the macro has completed "
                     "(after its last keys)")
     ap.add_argument("--record", default=None, help="record a macro to this .keys file (use tools/xemurecord.py)")
@@ -883,7 +899,7 @@ def main(argv=None):
 
     def report(line, shot=True):
         shots[0] += 1
-        p = screenshot(proc.pid, os.path.join(rundir, f"{shots[0]:02d}.png")) if shot else None
+        p = screenshot(proc.pid, os.path.join(rundir, f"{shots[0]:02d}.jpg")) if shot else None
         if p:    # black frames are not kept; a frame identical to the previous one points at that one instead
             kind, digest = shots_mod.classify(p)
             if kind == "black" or (digest and digest == last_shot[1]):
@@ -1068,6 +1084,32 @@ def main(argv=None):
             pva, psz = resolve_mem(m.group(4))
             pbase = int(m.group(2)) if m.group(2) else m.group(1)
             pokes.append([pbase, float(m.group(3)), pva, psz, int(m.group(5), 0), False])
+        # --seed-rng WHEN: one 4-byte poke per word of every RNG state in tools/rng_states.json (agent_rng)
+        for srng in a.seed_rng:
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+)(?:=(.+))?$", srng)
+            if not m:
+                raise SystemExit(f"bad --seed-rng {srng!r}: want [race+|stepN+]T[=name,name,...]")
+            tbl = json.load(open(RNG_STATES_JSON))
+            build = "ours" if syms else "original"
+            only = set(m.group(4).split(",")) if m.group(4) else None     # =names: just these table rows
+            for ent in tbl[build]:
+                if only is not None and ent["name"] not in only:
+                    continue
+                rva, _ = resolve_mem(ent["at"])
+                sa, sb = (int(v, 0) for v in tbl["seed"][ent.get("seed", "default")])
+                for off, val in ((0, sa), (4, sb)):
+                    pokes.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), rva + off, 4,
+                                  val, False])
+            print(f"--seed-rng {srng}: {len(tbl[build]) if only is None else len(only)} RNG states ({build} build)",
+                  flush=True)
+        # --peek WHEN:[*]ADDR[@0xOFF][:N]: log N dwords at that moment (guest halted), e.g. racer positions at race+30
+        peeks = []                                  # [base, T, spec, n, done]
+        for p in a.peek:
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+):(.+?)(?::(\d+))?$", p)
+            if not m:
+                raise SystemExit(f"bad --peek {p!r}: want [race+|stepN+]T:[*]ADDR[@0xOFF][:N]")
+            peeks.append([int(m.group(2)) if m.group(2) else m.group(1), float(m.group(3)), m.group(4),
+                          int(m.group(5) or 4), False])
 
         def poke_base(p):
             """Seconds since t0 that a --poke's T counts from, or None while that point isn't reached yet."""
@@ -1127,7 +1169,7 @@ def main(argv=None):
             if mlog is not None:
                 spec, label = screen_spec(key[1]) if key[0] == "screen" else (anchor_specs.get(key, f"{key[1]:#x}"),) * 2
                 n = len(mlog.events) + 1
-                shot = screenshot(proc.pid, os.path.join(mdir, f"{n:03d}.png"))
+                shot = screenshot(proc.pid, os.path.join(mdir, f"{n:03d}.jpg"))
                 shot = os.path.relpath(shot, ROOT).replace("\\", "/") if shot else None
                 mlog.event(now, key, spec, label, shot)
                 mlog.write(t0, now)
@@ -1320,6 +1362,28 @@ def main(argv=None):
                 report(f"POKE {pva:#x}/{psz}: {int.from_bytes(old, 'little') if old else '?'} -> {pval}"
                        f"{'' if ok else ' WRITE FAILED: ' + str(rr)}", shot=False)
                 continue
+            kdue = next((p for p in peeks if not p[4] and poke_base(p) is not None
+                         and time.time() - t0 >= p[1] + poke_base(p)), None)
+            if kdue is not None:                # --peek: the guest halted as for --poke; log dwords, resume
+                r = halt()
+                if r is None:
+                    continue
+                kdue[4] = True
+                try:
+                    _, kt, kspec, kn, _ = kdue
+                    kderef = kspec.startswith("*")
+                    kbase, kpost = dump_post(kspec.lstrip("*"))
+                    kaddr = dump_symbol(kbase)
+                    if kderef:
+                        kaddr = g.dword(kaddr)
+                    kaddr += kpost
+                    kv = [g.dword(kaddr + 4 * i) for i in range(kn)]
+                    report(f"PEEK {kspec} @{kaddr:#x} (t={time.time() - t0:.2f}): " +
+                           " ".join(f"{v:08x}" if v is not None else "????????" for v in kv), shot=False)
+                except Exception as e:  # noqa: BLE001 - diagnostics only
+                    report(f"PEEK {kdue[2]}: {e}", shot=False)
+                g.resume(r["eip"], bps)
+                continue
             while keyq and time.time() - t0 >= keyq[0][0]:
                 kt, kn, up = keyq.pop(0)
                 send_key(proc.pid, kn, bool(up))
@@ -1357,6 +1421,9 @@ def main(argv=None):
                 wait = min(wait, M["cnext"] - time.time())
             for p in pokes:                     # --poke: wake up for the next due write
                 if not p[5] and poke_base(p) is not None:
+                    wait = min(wait, p[1] + poke_base(p) - (time.time() - t0))
+            for p in peeks:
+                if not p[4] and poke_base(p) is not None:
                     wait = min(wait, p[1] + poke_base(p) - (time.time() - t0))
             if rec:
                 wait = 0.01                         # key polling rate
