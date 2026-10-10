@@ -2196,6 +2196,24 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Return values the caller reads (EAX/AL/XMM0 after the call) made 0x166D60 MATCH and fixed 0x1666A0's `this`.
 - Report: build/reports/mvploop79.txt.
 
+## Round 80 (mvploop80, 2026-10-10): the yellow scribble and the rival's traffic boxes
+
+- **The yellow scribble under the CRASHED! bar was a 2D draw, not a 3D line.** The original has no such line
+  (o1 runs/20261010_174114_b3_mvp/119.png). A Draw2DPoly break armed after HudDrawPopupBar showed that the only
+  yellow polygons come from PromptDrawB -> PromptDrawA -> DrawFadeQuads (the CRASHED! title). DrawFadeQuads 0x5DD40
+  runs (count + 2) / 6 passes (0x5DE35: `mul 0xAAAAAAAB; shr edx,2`); the draft had / 3, so it drew as many quads
+  again from stale g_2dCorners (the reason line's glyphs, which is why the scribble moved with the reason text). Fixed
+  in game_010.cpp: r2 shows four crash screens with nothing under the bar (runs/20261010_175549_b3_mvp_22/239.png).
+- **The rival's traffic boxes now have the original's size.** AddTrafficCars 0x16EB60 uses the traffic frame's
+  forward row (0x16EC02 `add ecx, 0x642C30`, g_trafficFrames 0x642C10 + 0x20) times the route speed; the draft
+  read the up row. In r3 (race 1, no input) the first 136 kind-4 boxes agree with the original's o2 within 0.04
+  (fr162: dist 33.26 / cover 4.39 against 33.27 / 4.39; before the fix 45.87 / 7.28).
+- Neither bug was visible to the harness: it masks the global's address (with the folded field offset in it), and
+  /3 and /6 differ only in a shift count, in a function that is NONMATCHING anyway.
+- Still different: the green A icon to the left of IMPACT TIME is missing in our build. 0x1662A0 is still MVP-only
+  (re-checked: harness-visible, Update 0x165940 still loses its match).
+- Report: build/reports/mvploop80.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -336,7 +336,10 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *dir, const CVec2 *span, const
     CVec4 colourTo = LerpDirect(*to, g_colourWhite, fade) * *base;
     if (count >= 4) {
         const CVec2 *quad = corners;
-        unsigned n = (unsigned)(count + 2) / 3;
+        // one pass per glyph quad: the strip has 6 vertices per quad less the last join's 2 (count = 6q - 2;
+        // 0x5DE35 `mul 0xAAAAAAAB; shr edx,2` is /6). The draft's /3 drew q more quads from stale
+        // g_2dCorners past the strip: the yellow scribble under the CRASHED! bar (mvploop80).
+        unsigned n = (unsigned)(count + 2) / 6;
         do {
             CVec2 sum = quad[0] + quad[3];
             CVec2 mid = sum * 0.5f;

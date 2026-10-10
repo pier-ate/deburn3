@@ -814,7 +814,10 @@ void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, 
 #endif
 
 // FUNCTION: 0x0016eb60 (NONMATCHING the original reloads the slot from m_racer for the loop condition and reuses it in the body (this build hoists &m_racer->m_slot and reloads it per use), and reloads lead->m_route where this build keeps it in EDX; tried: id/slot locals, while loop, null-first/nested/&& forms of the route choice)
-// Adds the near traffic cars as boxes (kind 4) unless they tow a trailer.
+// Adds the near traffic cars as boxes (kind 4) unless they tow a trailer. The velocity is the frame's forward
+// row (+0x20: 0x16EC02 `add ecx, 0x642C30`, g_trafficFrames = 0x642C10) times the route speed; the draft read
+// the up row, which the harness cannot see (masked address) and which made the rival's traffic boxes too big
+// (mvploop75/80).
 void CB3AIAvoidanceMap::AddTrafficCars()
 {
     for (int i = 0; i < g_aiNearCarCount[m_racer->m_slot]; i++) {
@@ -824,9 +827,9 @@ void CB3AIAvoidanceMap::AddTrafficCars()
         if (!d->m_route) {
             if (!lead || !lead->m_route)
                 continue;
-            vel = g_trafficFrames[lead->m_route->m_49].m.row[1] * lead->m_route->m_speed;
+            vel = g_trafficFrames[lead->m_route->m_49].m.row[2] * lead->m_route->m_speed;
         } else
-            vel = g_trafficFrames[d->m_route->m_49].m.row[1] * d->m_route->m_speed;
+            vel = g_trafficFrames[d->m_route->m_49].m.row[2] * d->m_route->m_speed;
         if (d->m_174 & 2)
             continue;
         AddBox(&d->m_matrix, vel, false, 0, 4, &d->m_body->boxMin);
