@@ -546,10 +546,13 @@ void Fx17B0A0(char *fx)
     FXF(CVec4, 0x150) = w;
 }
 
-// FUNCTION: 0x0017b690 (NONMATCHING (match_m12: 246 -> 17 diff lines) everything matches except the two `+= d` adds after the length: the game loads the field first (`movss xmm0,[field]; movss xmm1,[d]; addss xmm0,xmm1`), ours loads d first and adds the field from memory; tried: `x = x + d`, a pointer local, a sum local) slide distance per orientation ("42ft Skid"), fx=ECX
+// FUNCTION: 0x0017b690
+// Slide distance per orientation ("42ft Skid"), fx=ECX.
 // Shape notes: the car position is re-read at each use (no pos local), the distance is CVec4::Length of
 // (fx+0x140 - pos), the idle arm (+0x1F2 clear) is placed last and shares the `+0x220 = +0x198` tail with
-// the switch default and the run < 10 exit.
+// the switch default and the run < 10 exit. match_m20 (permuter): the frame time through a `dt` copy local
+// declared after `diff`, `+0x200 = +0x200 + d` (not `+=`) and the new-record arm first give the game's
+// field-first adds.
 void Fx17B690(char *fx)
 {
 #define FX_CARPOS (*(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30))
@@ -560,12 +563,13 @@ void Fx17B690(char *fx)
         FXF(char, 0x1F2) = 0;
         FXF(float, 0x1F8) = 0.0f;
     }
-    FXF(float, 0x1FC) = g_frameTime + FXF(float, 0x1FC);
     CVec4 diff;
+    float dt = g_frameTime;             // copy local: without it (or with `+= d` below) the adds load d first
+    FXF(float, 0x1FC) = dt + FXF(float, 0x1FC);
     diff.v = _mm_sub_ps(FXF(CVec4, 0x140).v, FX_CARPOS.v);
     float d = diff.Length();
     FXF(float, 0x204 + FXF(int, 0x198) * 4) += d;
-    FXF(float, 0x200) += d;
+    FXF(float, 0x200) = FXF(float, 0x200) + d;
     float run = FXF(float, 0x1F8) + d;
     FXF(float, 0x1F8) = run;
     int kind;
@@ -581,16 +585,16 @@ void Fx17B690(char *fx)
     }
     if (run >= 10.0f) {
         CFxRecord *last;
-        if (FXF(int, 0x198) == FXF(int, 0x220) && (last = FXF(CFxRecord *, 0x110)) != 0 && last->b == kind) {
-            last->d += d;
-            FXF(int, 0x114) = 0;
-        } else {
+        if (FXF(int, 0x198) != FXF(int, 0x220) || !(last = FXF(CFxRecord *, 0x110)) || last->b != kind) {
             CFxRecord *r = FxNewRecord(fx);
             r->a = 0;
             r->b = kind;
             r->c = 0;
             r->d = run;
             FXF(CFxRecord *, 0x110) = FXF(CFxRecord *, 0x10C);
+            FXF(int, 0x114) = 0;
+        } else {
+            last->d += d;
             FXF(int, 0x114) = 0;
         }
     }
@@ -652,7 +656,7 @@ void FxTrackAir(char *fx)
     }
 }
 
-// FUNCTION: 0x0017af50 (NONMATCHING: only `pop esi` placement: ours pops right after the last ESI use (before the 0x1015 test's je), the game in the epilogue; tried: _mm_store_ps tail, CFxSlot NewRecord, car/axes locals, nested if)
+// FUNCTION: 0x0017af50 (NONMATCHING: since the real Fx17B0A0/Fx17B690 bodies replaced their stand-ins (match_m12) ours also pushes EBX, passes fx to one callee in EBX (`mov ebx,edi`) and uses EBX as a zero register for the record stores (game: immediates, fx=ESI/ECX only); M5 had only the `pop esi` placement left. Likely blocker: Fx17B0A0 0x17B0A0 is still a far-off NONMATCHING draft whose shape sets its convention; fix it first. tried: _mm_store_ps tail, CFxSlot NewRecord, car/axes locals, nested if)
 // Per-frame step while the crash summary is active (+0x11A; fx=EDI): classifies the car's orientation
 // from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
 // record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's

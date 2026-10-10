@@ -1506,7 +1506,9 @@ extern float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
 extern float g_rumbleAirBigAirBaseJoltAmount00To10;       // 0x003C8454
 extern float g_rumbleAirBigAirJoltTimeS;                  // 0x003C8458
 
-// FUNCTION: 0x00196940 ?CalculateScoreForAir@@YAXPAUCRaceProgress@@M@Z (NONMATCHING 2 lines: the landing totals add loads [358] then adds [50]; orig loads [50] then adds [358]; tried: a = a + b / b + a, ++ before the add, tracker .value, pointer locals for the total or the count, a forceinline helper (not inlined under inline_depth(0)))
+// FUNCTION: 0x00196940 ?CalculateScoreForAir@@YAXPAUCRaceProgress@@M@Z
+// (match_m20: the landing add `[50] += [358]` loads [50] first only when [358] is read through a second
+// pointer variable (a copy of p); with one base both operand orders load [358] first.)
 // Per-frame air tracking, like CalculateScoreForOncoming: while the racer is airborne (+0x10C0) the
 // tracker +0x358 accumulates and, past g_score3F73A0, feeds the boost bar; on landing the level's
 // points are paid (message 0x72) and a human player's pad gets the big-air jolt.
@@ -1521,7 +1523,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             if (RAWF(bool, p, 0x3c8))
                 p->boostBar.Add(g_score3F73A4 * dt);
             else
-                p->boostBar.Add(g_score3F73A4 * t->value);
+                p->boostBar.Add(t->value * g_score3F73A4);
             RAWF(bool, p, 0x3c8) = true;
         }
         return;
@@ -1556,7 +1558,8 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
                 }
             }
         }
-        RAWF(float, p, 0x50) += RAWF(float, p, 0x358);
+        CRaceProgress *air = p;         // the tracker read through a second pointer: the add loads [50] first
+        RAWF(float, p, 0x50) += RAWF(float, air, 0x358);
         RAWF(int, p, 0x354)++;
         if (RAWF(float, p, 0x358) > RAWF(float, p, 0x54))
             RAWF(float, p, 0x54) = RAWF(float, p, 0x358);

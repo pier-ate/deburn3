@@ -1884,3 +1884,29 @@ FlushFlareB 0x33F20 MATCH once FlushFlareA called them too (their IL copies were
 - Open: Air's landing totals `[50] += [358]` load [358] first (orig [50] first), unlike Oncoming's identical
   `[58] += [374]` which matches; the difference is the `[354]++` that follows (tried a = a + b / b + a, ++ first,
   pointer locals, tracker .value; a forceinline helper is not inlined under the region's inline_depth(0)).
+  Solved in match_m20, below.
+
+## match_m20: operand order of float adds, branchy bool stores (2026-10-10)
+
+- Operand order of a float `a += b` with both operands in memory is not fixed by the source operator: VC picks
+  which memory operand to load. Air 0x196940 `[p+50] += [p+358]` (one base pointer p) loaded [358] first in
+  every written order (`+=`, `a = a + b`, `a = b + a`); reading the right-hand field through a *copy* of the
+  base pointer (`CRaceProgress *air = p; [p+50] += [air+358];`, same EDI after copy propagation) gives the
+  game's `movss xmm0,[edi+0x50]; addss xmm0,[edi+0x358]`. Found by the permuter (param_to_local) in 27 s and
+  bisected to that one line. Oncoming 0x196BE0's identical `[58] += [374]` matches without it.
+- Fx17B690 0x17B690 `field += d` (d a float local): the game loads the field into XMM0 and adds d from a
+  register; ours loaded d first. Permuter solution (179 s): the earlier `+0x1FC = g_frameTime + +0x1FC` goes
+  through a copy local `float dt = g_frameTime;` declared after the CVec4 temporary, the second add is written
+  `+0x200 = +0x200 + d` (not `+=`), and the new-record arm comes first (`if (a != b || !(last = ..) || ..)`).
+  Removing the dt local or going back to `+=` each lost the match. Same family as M5's
+  `x = *(volatile float *)&g + x` (FxTrackAir 0x17B980): which operand loads first follows the expression
+  tree's operand identities, not the written order alone.
+- CMaskScreenView::Init 0x87900: the game's `mov al,[flag]; test al,al; mov [m_4c],cl; je L; mov [m_49],cl;
+  jmp J; L: mov [m_49],0` (common store hoisted above the branch, then a real branch) =
+  `else if (flag) { m_49 = true; m_4c = true; } else { m_49 = false; m_4c = true; }`; `m_4c = true;` followed by
+  an inner `if (flag) m_49 = true; else m_49 = false;` is if-converted to setne. The caption allocation
+  `t = g_feTextHeap; g_feTextHeap += 0x40; caption = t;` gives the game's single heap load (esc50's bump-allocation
+  rule). Left: the fader block's load scheduling (13 lines; a forceinline helper on a fader pointer did not move it).
+- Scheduling-only diffs that 600-1800 s of permuter did not move (CSoundBankList::Init 0x1C9B30, CSlotCar::Func_125100
+  0x125100, WaitDiscReady 0x21790): in 0x125100 `*(volatile float *)&scale` at the call put the scale load in
+  the game's place (after the state byte), but as a float load + `movss [esp]` push, so it stays NONMATCHING.

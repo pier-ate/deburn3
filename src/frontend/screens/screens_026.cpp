@@ -179,7 +179,7 @@ void CMaskScreenView::RefreshButtons()
 #include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
 #include "frontend/feheap.h"            // g_feHeapLayers
 
-// FUNCTION: 0x00087900 (NONMATCHING prologue, convention (this=EBX, a=AL, list=ECX, id on the stack) and frame (`and esp,-16; sub esp,8`) match; left: the game branches for m_49 = flag (`test al,al; je; mov [m_49],cl / mov [m_49],0`), ours emits setne; the fader block's layer+1/layer+2 leas are scheduled up front in the game (ours after the stores); tried: overwrite form `m_49 = true; if (!flag) m_49 = false`, l1/l2 locals, a texts/caption local)
+// FUNCTION: 0x00087900 (NONMATCHING 13 lines, fader block scheduling only: the game loads m_layer after the m_active store and g_feHeapLayers after the m_64 store, with layer+1/layer+2 leas up front; ours loads both first; tried: l1/l2 locals, the block as a forceinline helper on a fader pointer (no change), 600 s permuter. Fixed in match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local)
 // The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
 // callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
 // (0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h) sets the caption style without a text.)
@@ -201,12 +201,12 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
         if (list[0] > 0) {
             m_49 = true;
             m_4c = false;
-        } else {
+        } else if (*((const bool *)&g_frontEndRequest + 0xD4)) {
+            m_49 = true;
             m_4c = true;
-            if (*((const bool *)&g_frontEndRequest + 0xD4))
-                m_49 = true;
-            else
-                m_49 = false;
+        } else {
+            m_49 = false;
+            m_4c = true;
         }
         m_4b = (list[0] + 1 == list[1]);
     } else {
@@ -248,8 +248,9 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 
     unsigned short *&caption = *(unsigned short **)((char *)this + 0x28);   // m_28
     if (id < 0xF90) {
-        caption = g_feTextHeap;
+        unsigned short *text = g_feTextHeap;
         g_feTextHeap += 0x40;
+        caption = text;
         int arg1 = *((signed char *)&g_frontEndRequest + 0xDC);
         int arg0 = *((signed char *)&g_frontEndRequest + 0xDB);
         FormatTextArgs(&arg0, caption, g_textBank->strings[id], &arg1);
