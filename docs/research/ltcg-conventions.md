@@ -474,6 +474,15 @@ too. Its exceptions are the NONMATCHING cluster of esc19: 0x487A0, 0x4B1C0, 0xB6
    root->pos = pos;` moved into `static inline SetSlideStart(root, from)`; the caller keeps its `and esp,-8`, and
    MoveSprite 0x487A0 gets spr=EAX, from=EDX, to=ECX, `ret 4` as in the game. MATCH 0x487A0, 0x4D8B0, 0x4D940, and
    0x4B1C0 InitGlow (driver recipe 1 only).
+2b. (match_m22) The same t8 escape for the 16-byte class, confirmed on the game: C_vt_003AC06C::Show 0x86F70 has
+   `and esp,-16; sub esp,0x24`, no 16-byte local, and still calls Func_CB5F0 0xCB5F0 with this=EBX direct. A dead
+   CVec4 in Show's body gave the frame but sent CB5F0's this to the stack; the same dead CVec4 inside a static inline
+   helper that calls nothing (`FeFaderBegin`, the fader-restart block that 0x782F0, 0x787C0, 0x64BD0 also open with,
+   all `and esp,-16`) gave the frame, push ebx, this=ECX copied to EBX and CB5F0's EBX (130 -> 23 diff lines; the
+   rest is index scheduling). Show's three rectangle CVec2 locals also had to become plain float pairs: as forced
+   8-aligned locals in the caller's own body they alone re-home CB5F0's this. Macro: `CONV_ALIGN16_OBJ()`.
+   Stand-ins for the game's `and esp,-16` callees (Start 0xB9C30, SetupRect 0x1C18A0, CB5F0) are 16-class (an
+   aligned float[4] local) without ALIGN_NEED; making callees 16-class does not by itself realign the caller.
 3. Not solved: callers that pass the vectors' **addresses** to the target (AddTallyRow 0xB6D00 / Rebuild 0xB8690
    -> Setup 0xB6ED0; 0x1834E0 -> 0x3C0D0). The holder must make the call, so an inline helper restricts too (tried in
    widgets_002, reverted). In the game those callers have EBP frames without `and` and keep the callee's three

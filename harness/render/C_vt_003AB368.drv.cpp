@@ -107,8 +107,25 @@ static __declspec(noinline) void InitHelper()
     g_widget->Init(3, 1, g_a, g_fadeIn, g_b != 0, g_widget);
 }
 
+// 0x4B63E in DrawBoostGlow 0x4B4D0 (`and esp,-16`): msg=EAX, pos (the sprite's) and a scale local pushed.
+int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale);
+SBoostMsg *g_glowMsg;
+CVec2 g_glowPos;
+struct CFont *g_hudFont;
+CVec2 g_2dCorners[0x200];
+CVec2 g_2dUVs[0x200];
+static __declspec(noinline) void GlowHelper()
+{
+    CVec4 keep;
+    keep.x = g_dt; keep.y = g_dt; keep.z = 0.0f; keep.w = 0.0f;
+    g_esc = &keep;
+    CVec2 scale(g_dt, g_dt);
+    g_esc = (void *)(int)BoostGlowLayout(&g_glowMsg, &g_glowPos, &scale);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    GlowHelper();
     // 0x4C0A9 / 0x4D2E2
     CBoostBarWidget *bw = g_widget;
     ((CBoostSprite *)g_spr[0])->InitFlame(g_at, g_piv, g_tint, &bw->m_flames);

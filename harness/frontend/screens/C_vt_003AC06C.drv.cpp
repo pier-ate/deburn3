@@ -7,7 +7,6 @@
 #define SS_D4700
 #define SS_ALLOC
 #define SS_FADE
-#define SS_SETUPRECT
 #include "screen_standins.h"
 #include "app/feloader.h"
 #include "core/textbank.h"
@@ -37,31 +36,56 @@ void CFeLoader::StopMovie()
     g_ssClob();
     g_ssSink[7] = (int)this;
 }
+// 0x1C18A0 SetupRect (16-class like the original's `and esp,-16`): size=ECX and pivot=EDX through a pinned
+// __fastcall; anchor used twice after the call (ESI).
+static void __fastcall SsSinkPair(const CVec2 *a, const CVec2 *b) { g_ssSink[22] = (int)a + (int)b; g_ssClob(); }
+PIN_FUNC(SsSinkPair);
+void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(colour);
+    __declspec(align(16)) float r[4];
+    r[0] = g_ssF[5]; r[1] = g_ssF[6]; r[2] = r[3] = 0.0f;
+    g_ssPtr = r;
+    SsSinkPair(size, pivot);
+    g_ssSink[23] = *(const int *)&anchor->x;
+    g_ssClob();
+    g_ssSink[24] = *(const int *)&anchor->y + (int)colour + (int)this;
+}
 // 0xB9C30 Start (this=ESI, mode on the stack, ret 4; holds a 16-aligned object) and 0xBA100 Update (this=ESI).
 void C_vt_003AB4F0::Start(int mode)
 {
     CONV_STACK(mode);
-    ALIGN_NEED();
+    __declspec(align(16)) float r[4];
+    r[0] = g_ssF[1]; r[1] = g_ssF[2]; r[2] = r[3] = 0.0f;
+    g_ssPtr = r;
     g_ssClob();
     m_style = (char)mode;
     g_ssSink[8] = (int)this;
 }
 void C_vt_003AB4F0::Update()
 {
+    ALIGN_NEED();                           // EBP frame without `and` in the original: W
     g_ssClob();
     g_ssSink[9] = (int)this;
     g_ssClob();
     g_ssSink[10] = (int)this;
 }
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
+// Two volatile-loaded values live across the calls take ESI/EDI, leaving EBX to `this` (RULES: EBX stand-in);
+// Show then writes EBX for the call, so its own `this` arrives in ECX and is copied (`mov ebx,ecx`).
 void C_vt_003AB5C0::Func_CB5F0(int arg)
 {
     CONV_STACK(arg);
-    ALIGN_NEED();
+    int a = g_ssSink[13], b = g_ssSink[14];
+    __declspec(align(16)) float r[4];
+    r[0] = g_ssF[3]; r[1] = g_ssF[4]; r[2] = r[3] = 0.0f;
+    g_ssPtr = r;
     g_ssClob();
-    g_ssSink[11] = (int)this;
+    g_ssSink[11] = (int)this + a;
     g_ssClob();
-    g_ssSink[12] = (int)this + arg;
+    g_ssSink[12] = (int)this + arg + b;
+    g_ssSink[15] = a + b;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

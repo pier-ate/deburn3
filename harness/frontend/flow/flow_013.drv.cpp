@@ -39,7 +39,7 @@ int  g_screenFadeState;
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC). The original
 // has a 16-byte-aligned EBP frame; this mimics it with an aligned local.
-void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 {
     CONV_STACK(style);
     CONV_STACK(arg);
@@ -60,6 +60,7 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     m_data[6] = (char)(textId >> 16);
     // reuse EBX/ESI after the last parameter use, as the original does
     for (int i = 0, j = g_screenFadeState; i < j; i++) { g_clob2(); g_screenFadeState = i + j; }
+    return true;
 }
 void CScreenFade::Reset() { a = 0; b = c; c = 0; g_clob1(); }
 void SetRect(float *r) { g_flowMessage.value = r[0] + r[1]; }

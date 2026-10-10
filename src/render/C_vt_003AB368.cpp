@@ -943,7 +943,6 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
 }
 #endif // B3_MVP
 
-#ifdef B3_MVP   // mvploop47 drafts: the flame particles, side pieces and the pop-up messages
 // The font's layout as include/render/eatrax.h has it (CFont/CFontGlyph). hud/hudwidget.h, included here, defines
 // a second, partial CFont (MERGE ITEM: one CFont), so this TU views g_hudFont through a local copy of the layout.
 struct SMvpGlyph
@@ -971,6 +970,8 @@ struct SMvpFont
     }
 };
 #define g_font ((SMvpFont *)g_hudFont)
+
+#ifdef B3_MVP   // mvploop47 drafts: the flame particles, side pieces and the pop-up messages
 
 // (b - a) * t + a per component (the game's subps/mulps/addps lerp).
 static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
@@ -1059,32 +1060,34 @@ extern float g_bf454;                   // 0x0054F454 pip width (pixels at 210)
 extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
 const float *Mvp_SignStyle0();          // hudsigns.cpp (MVP): s_signStyle[0] 0x54F510
 
-// FUNCTION: 0x0004b280 BoostGlowLayout (NONMATCHING MVP draft from the disassembly (mvploop47))
-// msg=EAX (the glow sprite's context), pos/scale on the stack. One rectangle per visible glyph of the message
-// text into g_2dCorners/g_2dUVs (min/max pairs), the font scaled by 26 * scale; returns the glyph count.
-static int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale)
+#endif // B3_MVP
+
+// FUNCTION: 0x0004b280 BoostGlowLayout (NONMATCHING first harness pass (match_m22): the game keeps pts/uvs as
+// pointers in EDX/ESI and count/text in [ebp-4]/[ebp-8], we index g_2dCorners by an offset register; the
+// font size copy order differs)
+// msg=EAX (the glow sprite's context), pos/scale on the stack, caller-pop. One rectangle per visible glyph of
+// the message text into g_2dCorners/g_2dUVs (min/max pairs), the font scaled by 26 * scale; returns the glyph
+// count. Every pair goes through CVec2 operator temporaries (the game copies each through [ebp-x]).
+int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale)
 {
+    CONV_STACK(pos);
+    CONV_STACK(scale);
     SMvpFont *font = g_font;
     const unsigned short *text = (const unsigned short *)(*ctx)->_pad04;
     const SMvpGlyph *g = font->Find(*text);
-    float fx = scale->x * font->texSize.x * 26.0f;
-    float fy = scale->y * font->texSize.y * 26.0f;
-    float x = pos->x - g->offset.x * fx;
-    float y = pos->y;
+    CVec2 tex = font->texSize;
+    CVec2 fs = *scale * tex * 26.0f;
+    CVec2 cur(pos->x - g->offset.x * fs.x, pos->y);
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
     int count = 0;
     for (;;) {
         if (g->uv.x >= 0.0f) {
-            float x0 = g->offset.x * fx + x;
-            float y0 = g->offset.y * fy + y;
-            pts[0].x = x0;
-            pts[0].y = y0;
+            CVec2 p0 = g->offset * fs + cur;
+            pts[0] = p0;
             uvs[0] = g->uv;
-            pts[1].x = g->uvSize.x * fx + x0;
-            pts[1].y = g->uvSize.y * fy + y0;
-            uvs[1].x = g->uv.x + g->uvSize.x;
-            uvs[1].y = g->uvSize.y + g->uv.y;
+            pts[1] = g->uvSize * fs + p0;
+            uvs[1] = g->uv + g->uvSize;
             pts += 2;
             uvs += 2;
             count++;
@@ -1092,10 +1095,12 @@ static int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 
         text++;
         if (!*text)
             return count;
-        x = g->advance * fx + x;
+        cur.x = g->advance * fs.x + cur.x;
         g = font->Find(*text);
     }
 }
+
+#ifdef B3_MVP
 
 // FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING MVP draft from the disassembly (mvploop47))
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in

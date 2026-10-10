@@ -4,6 +4,8 @@
 // (the intro movies) or a message text id.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/conv.h"
+#include "core/vec4.h"
 #include "frontend/fescreen.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -33,13 +35,37 @@ struct SNoticeScreen
     bool  message;                      // +0x0F a message text (not the movie text 0xF90)
 };
 
-// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING the original returns true in AL (`mov al,1` on both exits); the
-// header declares it void because three frontend/flow drivers define void stand-ins (merge item); also the
-// harness passes this in EBX (game: ECX, then `mov ebx,ecx`) and realigns to 8 (game `and esp,-16`, 0x24 of
-// locals); body order otherwise follows the game; this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
+// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style` on its two heap layers. The same block
+// opens every movie/notice screen (0x782F0, 0x787C0, 0x64BD0, 0x86F70), and each of them realigns
+// `and esp,-16` with no 16-byte local of its own: the original's helper held a 16-byte object the optimiser
+// deleted. Kept in a helper that calls nothing, it realigns the caller without moving the callees'
+// EBX parameters to the stack (R11 / esc43; CB5F0's this stays in EBX as in the game).
+static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int layer = w->m_layer;
+    int inner = layer + 2;
+    int outer = layer + 1;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feHeapLayers[inner].mode = 16;
+    g_feHeapLayers[outer].mode = 8;
+    return layer;
+}
+
+// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING only the fader block's heap-layer indices are
+// scheduled differently: the game computes layer+2 (ESI) and layer+1 (EAX) right after the m_layer load, we
+// compute layer+1 late with `inc eax`; frame, convention (this=ECX copied to EBX), returns and calls match.
+// Tried: inner/outer locals in both orders. this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
-// is shown as a message in the caption widget.
-void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+// is shown as a message in the caption widget. Returns true. The backdrop's rectangle is three plain float
+// pairs: CVec2 locals (forced 8-alignment) in this body would move CB5F0's this=EBX onto the stack (R11).
+bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 {
     SNoticeScreen *s = (SNoticeScreen *)this;
     SetCurrentScreen(this);
@@ -59,39 +85,22 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     if (message) {
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[textId]);
         g_widgetMgr.m_w0A7C.Refresh();
-        w->m_64 = g_feFlag_55927D;
-        w->m_active = true;
-        w->m_0B = false;
-        w->m_style = 4;
-        w->m_fade = -1.0f;
-        w->m_fadeTime = -1.0f;
-        w->m_68 = false;
-        int layer = w->m_layer;
-        g_feHeapLayers[layer + 2].mode = 16;
-        g_feHeapLayers[layer + 1].mode = 8;
+        FeFaderBegin(w, 4);
         w->Start(0);
         w->Update();
         if (s->needButton)
             g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
     } else {
-        w->m_64 = g_feFlag_55927D;
-        w->m_active = true;
-        w->m_0B = false;
-        w->m_style = 3;
-        w->m_fade = -1.0f;
-        w->m_fadeTime = -1.0f;
-        w->m_68 = false;
-        int layer = w->m_layer;
-        g_feHeapLayers[layer + 2].mode = 16;
-        g_feHeapLayers[layer + 1].mode = 8;
+        int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feTexDict.Alloc(layer, g_feTextureId);
         w->m_handle = (int)spr;
-        CVec2 size(g_fe_56FD58, g_fe_56FDE8);
-        CVec2 pivot(0.0f, 0.0f);
-        CVec2 anchor(0.0f, 0.0f);
-        spr->SetupRect(&anchor, &pivot, &size, &g_feListColour);
+        float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
+        float pivot[2] = { 0.0f, 0.0f };
+        float anchor[2] = { 0.0f, 0.0f };
+        spr->SetupRect((CVec2 *)anchor, (CVec2 *)pivot, (CVec2 *)size, &g_feListColour);
         g_widgetMgr.m_w0F08.Func_CB5F0(0);
     }
+    return true;
 }
 
 #ifdef B3_MVP

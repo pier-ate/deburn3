@@ -45,7 +45,7 @@ void *volatile g_escape[] = { &g_race, &g_feFade, &g_raceMusicId, &g_fe_463AFC }
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same shape as
 // flow_013's: the original has a 16-byte-aligned EBP frame.
 static void (*volatile g_clobShow)();
-void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 {
     CONV_STACK(style);
     CONV_STACK(arg);
@@ -63,6 +63,7 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     g_clobShow();
     g_clobShow();
     g_sink[12] = (int)r[0];
+    return true;
 }
 // 0x63670: this=EAX, calls out.
 void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }

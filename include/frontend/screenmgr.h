@@ -1045,8 +1045,8 @@ public:
     void Slot0();
     void Slot1();
     // 0x86F70 (this in ECX, textId in EAX, the rest on the stack, ret 0xC): becomes the
-    // current screen showing a message.
-    void Show(int textId, int style, bool arg, float value);
+    // current screen showing a message. Returns true (`mov al,1` on both exits; no caller tests it).
+    bool Show(int textId, int style, bool arg, float value);
 private:
     char m_data[0x14];
 };

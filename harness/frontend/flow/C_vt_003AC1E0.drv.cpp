@@ -22,7 +22,7 @@ int g_language;
 
 // 0x86F70 stand-in (this in ECX, textId in EAX, the rest on the stack, ret 0xC); same as flow_018's.
 static void (*volatile g_clobShow)();
-void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
+bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
 {
     CONV_STACK(style);
     CONV_STACK(arg);
@@ -40,6 +40,7 @@ void C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     g_clobShow();
     g_clobShow();
     g_sink[12] = (int)r[0];
+    return true;
 }
 
 C_vt_003AC1E0 g_state508;

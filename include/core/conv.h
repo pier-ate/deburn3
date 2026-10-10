@@ -21,6 +21,11 @@
 //                       realigns (`push ebp; mov ebp,esp; and esp,-8`, no local) where CONV_ALIGN_NEED (a
 //                       double) does not (esc34: 0x1C8C10 CRenderTarget::Create, 0x156400 main with three W
 //                       callees). Needs core/vec2.h at the use site.
+//   CONV_ALIGN16_OBJ()  the same with a dead CVec4 (16-class): the function realigns `and esp,-16`. Put it in a
+//                       static inline helper that CALLS NOTHING to keep the caller's `and esp,-16` without the
+//                       R11 / esc43 restriction on its callees (EBX-direct callee params stay in EBX); in the
+//                       caller's own body it re-homes them on the stack (0x86F70 C_vt_003AC06C::Show, match_m22).
+//                       Needs core/vec4.h at the use site.
 //
 // None of them emits an instruction. Put them at the top of the function body.
 #ifndef CONV_H
@@ -36,5 +41,6 @@
 #endif
 #define CONV_ALIGN_NEED()  { double conv_align_need_ = 0.0; (void)conv_align_need_; }
 #define CONV_ALIGN_OBJ()   { CVec2 conv_align_obj_(0.0f, 0.0f); (void)conv_align_obj_; }
+#define CONV_ALIGN16_OBJ() { CVec4 conv_align16_obj_; (void)conv_align16_obj_; }
 
 #endif
