@@ -78,6 +78,19 @@ def without(text, span):
     return (head[:m.start()] if m else head) + rest
 
 
+def write(path, text, tries=20):
+    """Write a driver, retrying while another process (a compiler, an indexer) holds the file open."""
+    for i in range(tries):
+        try:
+            with open(path, "w", encoding="utf-8", newline="") as f:
+                f.write(text)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(1.5)
+
+
 def busy_paths():
     r = subprocess.run(["git", "status", "--porcelain"], cwd=ROOT, capture_output=True, text=True)
     return {l[3:].strip().replace("\\", "/") for l in r.stdout.splitlines()}
@@ -130,7 +143,7 @@ def main():
             while i < len(entries(cur)):
                 name, s, e_ = entries(cur)[i]
                 trial = without(cur, (s, e_))
-                open(drv, "w", encoding="utf-8", newline="").write(trial)
+                write(drv, trial)
                 r = results(tu)
                 lost = (base[0] - r[0]) if r else base[0]
                 won = (r[0] - base[0]) if r else set()
@@ -142,7 +155,7 @@ def main():
                         continue            # the next entry now sits at index i
                 i += 1
         finally:
-            open(drv, "w", encoding="utf-8", newline="").write(cur)
+            write(drv, cur)
             results(tu)                     # the ledger ends with this TU's final driver
         new = not os.path.exists(resf)
         with open(resf, "a", newline="") as f:
