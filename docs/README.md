@@ -3,6 +3,7 @@
 | Doc | What it covers |
 |---|---|
 | [DECOMP_WORKFLOW.md](DECOMP_WORKFLOW.md) | **How to decompile a function/TU**: layout (`src/`, `include/`, `harness/`), annotations, the harness loop, parallel-agent rules |
+| [research/subagent-cache-rules.md](research/subagent-cache-rules.md) | Shareable, project-neutral write-up: keep Claude Code subagents' 5-minute prompt cache warm (no tool call over 4 min, bounded polls), with before/after numbers and `tools/cacheaudit.py` |
 | [RULES.md](RULES.md) | **The one-page rules sheet agents read** (workflow commands, conventions R1-R7, stand-in recipes, top matching tricks); pairs with the per-batch context pack from `tools/ctxpack.py` (see [research/inference-cost.md](research/inference-cost.md)). Add one line here whenever a new rule lands in the research docs |
 | [PLAN.md](PLAN.md) | The phased plan, from setup to the byte-identical XBE and then the PC port |
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
