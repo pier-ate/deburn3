@@ -28,6 +28,10 @@ busy|={l[3:].strip().replace('\\','/') for l in subprocess.run(['git','status','
 r_fs=subprocess.run([sys.executable,'tools/falsestarts.py'],capture_output=True,text=True).stdout
 suspect={'0x%08X'%int(l.split()[0],16) for l in r_fs.splitlines() if l.startswith('0x')}
 taken|=suspect
+# config/not_functions.txt: starts batch agents showed are not functions but that falsestarts.py can't flag (e.g.
+# something points at them), one 0x<va> per line, '#' comments
+if os.path.exists('config/not_functions.txt'):
+    taken|={'0x%08X'%int(l.split()[0],16) for l in open('config/not_functions.txt') if l.strip() and not l.startswith('#')}
 rows=[r for r in csv.DictReader(open(f'build/q_{name}.csv')) if r['va'] not in taken and r['tu'] not in busy and ((int(r['size'])<0x18) if os.environ.get('TINY') else (int(r['size'])>=0x18)) and r['tu'].startswith('src/')
       and (os.environ.get('NEW') or (os.path.exists(r['tu']) and os.path.exists('harness/'+r['tu'][4:-4]+'.drv.cpp')))]
 # VAS=0x..,0x..: an explicit target list (e.g. the hot callees from docs/research/ltcgfull-gap.md), any size

@@ -1,0 +1,3 @@
+# Starts in config/function_starts_vtable_agent.csv that batch agents showed are not functions, but that
+# tools/falsestarts.py does not flag. tools/mkbatch.py never assigns these. One 0x<va> per line, then the evidence.
+0x0008E800  epilogue of 0x8E0C0 (p426_mix, p427_mix)
