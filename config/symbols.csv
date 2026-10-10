@@ -5245,6 +5245,17 @@ address,name,kind,convention,confidence,source,notes
 0x00122500,Func_122500,func,custom(esi=car),low,match_m8,first-time car physics body set-up (rumble head; wheels; inertia defaults)
 0x0011BE40,PlayerCar_GatherCrashContacts,func,car=ECX (fastcall; tail jmp 0x122D00),matched,match_m9,virtual slot 4 of C_vt_003B1160; if crashed (+0x210) gathers contacts
 0x00123790,CVehicle::CastWheelRay,func,this=ESI 4 stack ret 0x10,medium,match_m9,nearest contact triangle under a wheel; NONMATCHING regalloc
+0x001994D0,CAwardTracker::Credit,func,thiscall ret 0x10,high,mvploop82,takedown award: message kind; kind counters racer+0x118C/0x1190/0x1194; chains; revenge; points into progress +0x4C/+0xAC
+0x003F746C,g_takedownPoints,data,int,high,mvploop82,1000: points for a takedown (Credit 0x1994D0)
+0x003F7470,g_revengePoints,data,int,high,mvploop82,350: revenge bonus (Credit 0x1994D0)
+0x003F7474,g_aftertouchPoints,data,int,high,mvploop82,150: aftertouch takedown (message 0xA9)
+0x003F7478,g_takedownSlamPoints,data,int,medium,mvploop82,250: flagB takedown points
+0x003F7410,g_takedownChainWindowA,data,float,medium,mvploop82,1.0 s quick-chain window
+0x003F7414,g_takedownChainWindowB,data,float,medium,mvploop82,30.0 s long-chain window
+0x003F7508,g_takedownChainPoints,data,int[8],medium,mvploop82,chain award points (quick [0..] / long [3..])
+0x003A4B38,g_slamMessages,data,u8[5],medium,mvploop82,flagB takedown message by count
+0x003A4BC0,g_takedownZones,data,struct[67],medium,mvploop82,signature takedown zones: track id + section range -> message (16 bytes)
+0x003A4FF0,g_takedownCars,data,struct[8],medium,mvploop82,signature takedown on traffic models: region/variant/model id -> message (24 bytes)
 0x0041A500,g_crashKickLong,data,float,medium,match_m15,"1.2 (.data); CSlotCar::Func_125100 0x125100 front/back kick scale factor"
 0x0041A504,g_crashKickScale,data,float,medium,match_m15,"10.0 (.data); CSlotCar::Func_125100 0x125100 impulse scale"
 0x000152E0,CFeLoader::StopMovie,func,custom,likely,match_m16,this on the stack ret 4; inlines CMusicPlayer::SetMode(1); fades/releases the movie voice
