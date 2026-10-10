@@ -42,17 +42,7 @@ void __stdcall RoadFind(unsigned short node, CRoadSeg *seg, int link, unsigned c
     g_fp();
 }
 
-// 0x174740: node in EAX, this and out on the stack, ret 8; aligned frame.
-void CRoadSeg::Point(unsigned short node, CVec4 *out)
-{
-    CONV_STACK_THIS(); CONV_STACK(out);
-    g_sink = node;
-    CVec4 keep;
-    g_vsink = &keep;
-    g_fp();
-    out->x = 1.0f;
-    out->v = _mm_setzero_ps();
-}
+// 0x174740 CRoadSeg::Point: the real body (src).
 
 // 0x175b10: `mov edx,1; push start; call 0x173c40` with the slot in AL.
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned char slot, unsigned short start)
@@ -136,22 +126,31 @@ extern "C" __declspec(dllexport) float HarnessEntry11(CAIPlanner *p)
 
 // _ftol2: harness/ai/ai_016.ftol2.nogl.cpp
 
+// CRT _CIacos (0x2574B0, outside LTCG): x in ST0, result in ST0; clobbers the scratch registers.
+extern "C" __declspec(naked) void _CIacos()
+{
+    __asm xor eax, eax
+    __asm xor ecx, ecx
+    __asm xor edx, edx
+    __asm xorps xmm0, xmm0
+    __asm xorps xmm1, xmm1
+    __asm xorps xmm2, xmm2
+    __asm xorps xmm3, xmm3
+    __asm xorps xmm4, xmm4
+    __asm xorps xmm5, xmm5
+    __asm xorps xmm6, xmm6
+    __asm xorps xmm7, xmm7
+    __asm ret
+}
+
 int g_pickupState[10];                  // 0x0073A164
 struct CSnapSession;
 CSnapSession *g_session;                 // 0x004D5370
 
 // 0x175a17 etc: p87_ai call sites.
-// 0x1785c0 callee: this=ECX, from=EDX, two stack args, ret 8 (stand-in while the real body in src is disabled).
+// 0x178310 CRoadSeg::LanesAreSideBySide (this=ECX, from=EDX, two stack args, ret 8): the real body (src).
 static void __fastcall FSinkLanes(int a, int b) { g_sink = a + b; }
 static void (__fastcall *volatile g_fsinkLanes)(int, int) = FSinkLanes;
-int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
-{
-    CONV_STACK(pl); CONV_STACK(to);
-    g_fsinkLanes((int)this, from);
-    g_sink = (int)pl;
-    g_fp();
-    return to;
-}
 
 extern "C" __declspec(dllexport) float HarnessEntry12(CRoadSeg *seg, float t)
 {

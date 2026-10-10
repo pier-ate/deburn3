@@ -49,51 +49,47 @@ void CRoadSeg::Func1746F0(unsigned short node, CVec4 *out)
 // An entry of a track's point list: two indices into the road point table.
 struct SRoadPtPair { unsigned short m_a, m_b; };
 
-// Disabled (not defined) until the convention is solved: defining it replaces the harness stand-in and regresses
-// the matched callers 0x1746F0 and 0x1754B0 (their harness case keeps the stand-in in harness/ai/ai_016.drv.cpp).
-#if defined(B3_ROADSEG_POINT) || defined(B3_MVP)   // MVP: the body is needed (CAIPlanner::UpdateTarget draft)
-// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING body untested against the right convention: game has node=EAX with this and out on the stack (ret 8, and esp,-16 frame), ours gets this=EAX and node on the stack, or everything on the stack (ret 0xc) with CONV_STACK_THIS/CONV_STACK; the old stand-in got node=EAX by storing it first; tried: CONV_STACK_THIS, +CONV_STACK(out), early int copy of node, natural)
+// FUNCTION: 0x00174740 ?Point@CRoadSeg@@QAEXGPAUCVec4@@@Z (NONMATCHING (match_m12: convention and frame now match, node=EAX, this and out on the stack via CONV_STACK_THIS/CONV_STACK(out), and the callers 0x1746F0/0x1754B0 keep MATCH with this body; score 150) the game keeps `this` in EBX for the whole body and re-reads this->m_track in each arm and before the sums (rematerialised), ours caches the track in EBX and lets `this` die, so e0..e3 get other registers and the sums are scheduled differently; tried: t/pts locals, m_track-> re-read everywhere (current), e2/e3 declared first, unsigned short e's, split sums, mixed local/re-read; permuter 8 min best 147)
 // out = (sum of the four points of the next two entries) - (sum of the four points of this entry
 // and the next); the entries are index pairs into the road point table (g_pickupState[4]).
 void CRoadSeg::Point(unsigned short node, CVec4 *out)
 {
-    CRoadTrack *t = m_track;
-    const SRoadPtPair *pts = (const SRoadPtPair *)t->m_points;
+    CONV_STACK_THIS(); CONV_STACK(out);
+#define PTS ((const SRoadPtPair *)m_track->m_points)
     unsigned e0, e1, e2, e3;
-    int count = t->m_count;
-    if (node == count - 2) {
-        if (t->m_loops) {
-            e2 = pts[1].m_a;
-            e3 = pts[1].m_b;
+    if (node == m_track->m_count - 2) {
+        if (m_track->m_loops) {
+            e2 = PTS[1].m_a;
+            e3 = PTS[1].m_b;
         } else {
-            e2 = pts[count].m_a;
-            e3 = pts[count].m_b;
+            e2 = PTS[m_track->m_count].m_a;
+            e3 = PTS[m_track->m_count].m_b;
         }
-        e0 = pts[node + 2].m_a;
-        e1 = pts[node + 2].m_b;
-    } else if (node == count - 1) {
-        if (t->m_loops) {
-            e0 = pts[1].m_a;
-            e1 = pts[1].m_b;
-            e2 = pts[2].m_a;
-            e3 = pts[2].m_b;
+        e0 = PTS[node + 2].m_a;
+        e1 = PTS[node + 2].m_b;
+    } else if (node == m_track->m_count - 1) {
+        if (m_track->m_loops) {
+            e0 = PTS[1].m_a;
+            e1 = PTS[1].m_b;
+            e2 = PTS[2].m_a;
+            e3 = PTS[2].m_b;
         } else {
-            e0 = e2 = pts[count].m_a;
-            e1 = e3 = pts[count].m_b;
+            e0 = e2 = PTS[m_track->m_count].m_a;
+            e1 = e3 = PTS[m_track->m_count].m_b;
         }
     } else {
-        e0 = pts[node + 2].m_a;
-        e1 = pts[node + 2].m_b;
-        e2 = pts[node + 3].m_a;
-        e3 = pts[node + 3].m_b;
+        e0 = PTS[node + 2].m_a;
+        e1 = PTS[node + 2].m_b;
+        e2 = PTS[node + 3].m_a;
+        e3 = PTS[node + 3].m_b;
     }
-    const SRoadPtPair *p = (const SRoadPtPair *)m_track->m_points + node;
+    const SRoadPtPair *p = PTS + node;
+#undef PTS
     const CVec4 *T = (const CVec4 *)g_pickupState[4];
     __m128 lo = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[p[0].m_a].v, T[p[0].m_b].v), T[p[1].m_a].v), T[p[1].m_b].v);
     __m128 hi = _mm_add_ps(_mm_add_ps(_mm_add_ps(T[e0].v, T[e1].v), T[e2].v), T[e3].v);
     out->v = _mm_sub_ps(hi, lo);
 }
-#endif
 
 // FUNCTION: 0x00174a50
 // True when node a is ahead of node b along the track (within half its length on a loop).
@@ -454,12 +450,14 @@ bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
     return true;
 }
 
-#if defined(B3_LANESIDEBYSIDE) || defined(B3_MVP)
 // Lane flags contributed by one node of a track for a planner (the body of LaneState, accumulating).
-static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const char *p)
+// With a human-driven planner (driver+0x1920 == 0) the first loop of LanesAreSideBySide adds 1 only
+// for kind-4 nodes, the other two loops add 1 for every node (`test edi,edi; jne; or eax,1` at
+// 0x178420 and 0x1784A0, no node test): checkKind.
+static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const char *p, bool checkKind)
 {
     if (*(int *)(*(char **)(p + 4) + 0x1920) == 0) {
-        if ((nd->m_flags & 7) == 4)
+        if (!checkKind || (nd->m_flags & 7) == 4)
             r |= 1;
     } else {
         if (!p[0x1F1] && (nd->m_flags & 7) == 4)
@@ -479,46 +477,36 @@ static __forceinline void LaneNodeFlags(unsigned &r, const CRoadNode *nd, const 
     }
 }
 
-// FUNCTION: 0x00178310 (NONMATCHING (disabled: defining it replaces the harness stand-in and regresses the matched caller 0x1785C0, whose call set-up needs this=ECX/from=EDX; compile with B3_LANESIDEBYSIDE to enable) ops and structure of the three node loops match but the convention differs: the game takes this=ECX, from=EDX (r in EAX, nodes in EDI) where ours takes this=EAX, from=ECX and spills r to the stack; tried: no pins, CONV_STACK(pl,to), copy locals t/nodes/p, first-node local, LaneState-style order (nd, r, p, t), no locals at all (this goes to the stack), unsigned return; permuter candidate)
+// FUNCTION: 0x00178310
 // Lane flags over the nodes from..to of this segment's track (wrapping on a loop; clamped to the
 // last node with bit 2 set on an open track): 4 = a blocked node at the start, else the OR of
 // each node's LaneNodeFlags.
 int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned short to)
 {
     CONV_STACK(pl); CONV_STACK(to);
-    CRoadNode *first = &m_track->m_nodes[from];
     unsigned r = 0;
-    if ((first->m_flags & 7) == 5)
+    if ((m_track->m_nodes[from].m_flags & 7) == 5)
         return 4;
-    const char *p = (const char *)pl;
-    CRoadTrack *t = m_track;
-    CRoadNode *nodes = t->m_nodes;
-    unsigned short count = t->m_count;
-    if (to >= count) {
-        if (t->m_loops) {
-            to = to - count;
-        } else {
-            to = count - 1;
+    if (to >= m_track->m_count) {
+        if (m_track->m_loops)
+            to -= m_track->m_count;
+        else {
+            to = m_track->m_count - 1;
             r = 2;
         }
     }
+    unsigned short i;
     if (from > to) {
-        if (from < count) {
-            const CRoadNode *nd = first;
-            for (unsigned short n = count - from; n; n--, nd++)
-                LaneNodeFlags(r, nd, p);
-        }
-        const CRoadNode *nd = nodes;
-        for (unsigned short n = to + 1; n; n--, nd++)
-            LaneNodeFlags(r, nd, p);
+        for (i = from; i < m_track->m_count; i++)
+            LaneNodeFlags(r, &m_track->m_nodes[i], (const char *)pl, true);
+        for (i = 0; i <= to; i++)
+            LaneNodeFlags(r, &m_track->m_nodes[i], (const char *)pl, false);
     } else {
-        const CRoadNode *nd = first;
-        for (unsigned short n = to - from + 1; n; n--, nd++)
-            LaneNodeFlags(r, nd, p);
+        for (i = from; i <= to; i++)
+            LaneNodeFlags(r, &m_track->m_nodes[i], (const char *)pl, false);
     }
     return r;
 }
-#endif
 
 // Dot(*a - b, n) over xyz into float `r`, spelled out because inline_depth(0) (below) stops CVec4::Dot /
 // Vec4Sub inlining (and __forceinline does not override it).
@@ -1200,42 +1188,57 @@ void CAIPlanner::ResetLanes()
     m_250.v = _mm_setzero_ps();
 }
 
-struct SLaneEdge { unsigned m_pt; int m_link; };
-static __forceinline SLaneEdge LaneEdge(CRoadSeg *s, unsigned short node, int side)
+// CRoadTrack::ClearAhead (0x173C60) expanded in place: AILanePoint and AILaneLength inline it (the copy
+// in ai_014.cpp serves that TU).
+static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
 {
-    SLaneEdge e;
-    if (side == 1) {
-        e.m_pt = ((const SRoadPtPair *)s->m_track->m_points)[node].m_a;
-        e.m_link = 0;
-    } else {
-        e.m_pt = ((const SRoadPtPair *)s->m_track->m_points)[node].m_b;
-        e.m_link = 1;
+    while (count != 0) {
+        count--;
+        if ((t->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= t->m_count) {
+            if (!t->m_loops)
+                return true;
+            from = 0;
+        }
     }
-    return e;
+    return true;
 }
 
-// FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING ops and branch layout are close but the game spills pt/link/node to [esp+0x14..0x1c] and keeps side in ESI at entry, loads m_points inside each arm and reads the next segment through g_roadSegs[id] in EDX, ours keeps them in registers; tried: s vs track pointer loop var, struct return helper (SLaneEdge) vs inline ifs, ClearAhead call vs expanded loop, clear flag; permuter candidate)
+// FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING (match_m12: harness score 189 -> 108) entry, link/pt slots and the expanded ClearAhead loop match; left: the game keeps `next` in a word stack slot ([esp+0x14]) and reloads g_roadSegs[id].m_track after the ClearAhead loop (EBX there), ours keeps next in EBX and the track in EDX, and rotates the loop (duplicated head); tried (m12): track/nodes/segment loop variable, next/id at function scope, writing next into seg/node directly, RoadNextOnLink(&n, s, link) call (worse), the ClearAhead member call (worse). Earlier: SLaneEdge helper, clear flag)
 // The road point at a node's left (side == 1) or right edge, after following the node's link
 // (side == 1: link 0, else link 1) through successive segments while the node reached is clear.
 // seg=EAX (node), lane=ECX (the segment), side and out on the stack; declared (lane, seg) as the call
 // sites set them up (mvploop75: this was also declared as AILanePointAt, which the MVP link left a trap).
 void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
-    CRoadSeg *s = (CRoadSeg *)lane;
     unsigned short node = seg;
-    SLaneEdge e = LaneEdge(s, node, side);
+    unsigned pt;
+    int link;
+    if (side == 1) {
+        pt = ((const SRoadPtPair *)((CRoadSeg *)lane)->m_track->m_points)[node].m_a;
+        link = 0;
+    } else {
+        pt = ((const SRoadPtPair *)((CRoadSeg *)lane)->m_track->m_points)[node].m_b;
+        link = 1;
+    }
+    CRoadTrack *t = ((CRoadSeg *)lane)->m_track;
     for (;;) {
-        unsigned char id = s->m_track->m_nodes[node].m_seg[e.m_link];
-        unsigned short next = s->m_track->m_nodes[node].m_next[e.m_link];
+        unsigned char id = t->m_nodes[node].m_seg[link];
+        unsigned short next = t->m_nodes[node].m_next[link];
         if (id == 0xFF)
             break;
-        if (!g_roadSegs[id].m_track->ClearAhead(next, 1))
+        if (!ClearAheadInline(g_roadSegs[id].m_track, next, 1))
             break;
-        s = &g_roadSegs[id];
+        if (side == 1)
+            pt = ((const SRoadPtPair *)g_roadSegs[id].m_track->m_points)[next].m_a;
+        else
+            pt = ((const SRoadPtPair *)g_roadSegs[id].m_track->m_points)[next].m_b;
+        t = g_roadSegs[id].m_track;
         node = next;
-        e = LaneEdge(s, node, side);
     }
-    *out = ((const CVec4 *)g_pickupState[4])[e.m_pt];
+    *out = ((const CVec4 *)g_pickupState[4])[pt];
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
@@ -2981,22 +2984,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
     return len;
 }
 
-// CRoadTrack::ClearAhead (0x173C60) expanded in place by AILaneLength.
-static __forceinline bool ClearAheadInline(CRoadTrack *tr, unsigned short from, unsigned short count)
-{
-    while (count != 0) {
-        count--;
-        if ((tr->m_nodes[from].m_flags & 7) == 5)
-            return false;
-        from++;
-        if (from >= tr->m_count) {
-            if (!tr->m_loops)
-                return true;
-            from = 0;
-        }
-    }
-    return true;
-}
+// CRoadTrack::ClearAhead (0x173C60) is expanded in place by AILaneLength too: ClearAheadInline above.
 
 // FUNCTION: 0x001742f0 (NONMATCHING logic and the two expanded ClearAhead walks right, `to` on the stack and from=EAX; the game keeps (a, b, node) as word spills with the node/seg state in EDX/ECX/EDI and the point lookups ordered differently, ours uses ESI/EDI/EBX homes with the first walk's id in AL; tried: ClearAhead call (out of line, conv wrong), forceinline copy, unsigned vs unsigned short a/b, CONV_STACK(to), g_roadSegs[id].m_track-> at every use (worse); permuter candidate)
 // Horizontal length of the lane between its start and end node: the two road points are taken from
@@ -3766,11 +3754,9 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
 }
 #endif // B3_MVP
 
-#ifdef B3_MVP   // MVP boot build only: the ai_016 harness driver defines its own AIAcosf stand-in
-// FUNCTION: 0x00175a00 (NONMATCHING MVP draft: `fld [esp+4]; call _CIacos; ret`; not tried for a match)
+// FUNCTION: 0x00175a00
 // acosf wrapper (cdecl, result in ST0); also called from the RenderWare audio code (0x1F7EAE).
 float AIAcosf(float x)
 {
     return (float)acos(x);
 }
-#endif // B3_MVP

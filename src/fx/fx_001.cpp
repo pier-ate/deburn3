@@ -434,10 +434,9 @@ void FxBeginResult(const CRaceResult *result, void *effect)
     }
 }
 
-#if defined(B3_MVP)
-// ---- MVP drafts (mvp_loop72; NONMATCHING, written from the disassembly) ----
+// ---- drafts from mvp_loop72 (written from the disassembly), unified out of B3_MVP in round M12 ----
 
-// FUNCTION: 0x0017b0a0 (NONMATCHING MVP draft (mvploop72); not compared; fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
+// FUNCTION: 0x0017b0a0 (NONMATCHING (match_m12: unified out of B3_MVP, harness score 832; not iterated for lack of budget) MVP draft (mvploop72); fx=ESI) half-turn counters about the car's local axes (rolls, spins, flips)
 void Fx17B0A0(char *fx)
 {
     const float kPi = 3.1415927f;
@@ -547,27 +546,24 @@ void Fx17B0A0(char *fx)
     FXF(CVec4, 0x150) = w;
 }
 
-// FUNCTION: 0x0017b690 (NONMATCHING MVP draft (mvploop72); not compared; fx=ECX) slide distance per orientation ("42ft Skid")
+// FUNCTION: 0x0017b690 (NONMATCHING (match_m12: 246 -> 17 diff lines) everything matches except the two `+= d` adds after the length: the game loads the field first (`movss xmm0,[field]; movss xmm1,[d]; addss xmm0,xmm1`), ours loads d first and adds the field from memory; tried: `x = x + d`, a pointer local, a sum local) slide distance per orientation ("42ft Skid"), fx=ECX
+// Shape notes: the car position is re-read at each use (no pos local), the distance is CVec4::Length of
+// (fx+0x140 - pos), the idle arm (+0x1F2 clear) is placed last and shares the `+0x220 = +0x198` tail with
+// the switch default and the run < 10 exit.
 void Fx17B690(char *fx)
 {
-    char *car = FXF(char *, 0x228);
-    const CVec4 *pos = (const CVec4 *)(FxRawAt<char *>(car, 0x204) + 0x30);
-    if (!FXF(char, 0x1F2)) {
-        FXF(CVec4, 0x1E0) = *pos;
-        FXF(int, 0x220) = FXF(int, 0x198);
-        return;
-    }
+#define FX_CARPOS (*(const CVec4 *)(FxRawAt<char *>(FXF(char *, 0x228), 0x204) + 0x30))
+    if (FXF(char, 0x1F2)) {             // the game places the idle arm last
     if (FXF(char, 0x119) || FXF(char, 0x1F1) || FXF(int, 0x198) != FXF(int, 0x220) || FXF(int, 0x334) != 0) {
-        FXF(CVec4, 0x1E0) = *pos;
+        FXF(CVec4, 0x1E0) = FX_CARPOS;
         FXF(char, 0x1F1) = 0;
         FXF(char, 0x1F2) = 0;
         FXF(float, 0x1F8) = 0.0f;
     }
-    FXF(float, 0x1FC) += g_frameTime;
-    float dx = FXF(float, 0x140) - pos->x;
-    float dy = FXF(float, 0x144) - pos->y;
-    float dz = FXF(float, 0x148) - pos->z;
-    float d = sqrtf(dx * dx + dy * dy + dz * dz);
+    FXF(float, 0x1FC) = g_frameTime + FXF(float, 0x1FC);
+    CVec4 diff;
+    diff.v = _mm_sub_ps(FXF(CVec4, 0x140).v, FX_CARPOS.v);
+    float d = diff.Length();
     FXF(float, 0x204 + FXF(int, 0x198) * 4) += d;
     FXF(float, 0x200) += d;
     float run = FXF(float, 0x1F8) + d;
@@ -581,30 +577,32 @@ void Fx17B690(char *fx)
     case 5:
     case 6: kind = 0x10; break;
     default:
-        FXF(int, 0x220) = FXF(int, 0x198);
-        return;
+        goto done;
     }
     if (run >= 10.0f) {
-        CFxRecord *last = FXF(CFxRecord *, 0x110);
-        if (FXF(int, 0x198) == FXF(int, 0x220) && last && last->b == kind) {
+        CFxRecord *last;
+        if (FXF(int, 0x198) == FXF(int, 0x220) && (last = FXF(CFxRecord *, 0x110)) != 0 && last->b == kind) {
             last->d += d;
             FXF(int, 0x114) = 0;
-            FXF(int, 0x220) = FXF(int, 0x198);
-            return;
+        } else {
+            CFxRecord *r = FxNewRecord(fx);
+            r->a = 0;
+            r->b = kind;
+            r->c = 0;
+            r->d = run;
+            FXF(CFxRecord *, 0x110) = FXF(CFxRecord *, 0x10C);
+            FXF(int, 0x114) = 0;
         }
-        CFxRecord *r = FxNewRecord(fx);
-        r->a = 0;
-        r->b = kind;
-        r->c = 0;
-        r->d = run;
-        FXF(CFxRecord *, 0x110) = FXF(CFxRecord *, 0x10C);
-        FXF(int, 0x114) = 0;
     }
+    } else {
+        FXF(CVec4, 0x1E0) = FX_CARPOS;
+    }
+done:
     FXF(int, 0x220) = FXF(int, 0x198);
+#undef FX_CARPOS
 }
 
 #undef FXF
-#endif
 
 // ---- the crash-summary step and its airborne tracker (promoted from the mvploop72 drafts, round M5) ----
 struct CCarView;
