@@ -38,12 +38,13 @@ void BreakerRefresh(CBreakerState *state)
     g_sink318 += (int)state;
 }
 // 0x72A30: one stack argument, ret 4, realigns.
-void __stdcall Func_72A30(void *screen)
+bool __stdcall Func_72A30(void *screen)
 {
     CONV_STACK(screen);
     ALIGN_NEED();
     g_fp318();
     g_sink318 = (int)screen;
+    return true;
 }
 // 0x52AB0: this=EBX (aligned frame).
 bool CHud::Setup()

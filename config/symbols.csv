@@ -5390,3 +5390,7 @@ address,name,kind,convention,confidence,source,notes
 0x0054F47C,g_bf47C,data,,low,mvp_loop35,boost bar: width (bar fraction) of the notch at the bar end (BoostFlameFrame 0x488A0); dynamic init
 0x0054F4A0,g_bf4A0,data,,low,mvp_loop35,boost bar fill rate per second (CBoostBarWidget::Animate 0x4C390); dynamic init
 0x00737674,g_crashPropTable,data,,likely,mvp_loop38,"+4 matrices (0x40 each), +0xC loose count, +0x12 type count, +0x14/+0x18 per-section count/entry tables, +0x1C loose entries {ushort mat; byte type; byte state}"
+0x00072600,CScreenView0D78::Show,func,thiscall,medium,p417_fe,"this=EBX (g_screenMgr.m_s0D78 0x55A108), code+textId on the stack, ret 8; shows the message screen, returns true"
+0x0006F0E0,C_vt_003AC180::OnMessage,func,thiscall,high,p417_fe,"CState::OnMessage override of the game-filter flow state; MATCH"
+0x00072810,C_vt_003ABEDC::Slot0,func,thiscall,medium,p417_fe,"message-screen update (phase 5): help line / prompt poll, 4=forward, 5 or back=back cue"
+0x0055A108,g_screenMgr.m_s0D78,data,,medium,p417_fe,"message screen object (C_vt_003ABEDC), this of 0x72600 via ebx"

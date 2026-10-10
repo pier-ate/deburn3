@@ -1,0 +1,43 @@
+// Harness driver for src/frontend/screens/C_vt_003ABEDC.cpp (0x72810 Slot0).
+#define SS_GLOBALS
+#define SS_R7B
+#define SS_PLAY
+#define SS_POLL
+#define SS_CA090
+#define SS_PROMPTTEXTS
+#include "screen_standins.h"
+#include "frontend/p17_fe.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/loadscreen.h"
+#include "core/textbank.h"
+
+CPromptButtons g_promptButtons[16];
+int            g_buttonTextIds[10];
+CFeHelpText    g_fe_46889C;
+void *volatile g_edcEsc[] = { g_promptButtons, &g_fe_46889C };
+
+// 0xCCC90 (this=ECX).
+void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
+// 0xCAD90 C_vt_003AB4C0::Release (this=ECX, calls out).
+void C_vt_003AB4C0::Release() { ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
+// 0x63A80 FeStartScreenForward: fade=EAX, result=ECX, flag=DL; calls out.
+void FeStartScreenForward(CFeFade *fade, int result, bool flag)
+{
+    g_ssSink[22] = (int)fade;
+    g_ssSink[23] = result;
+    g_ssSink[24] = flag;
+    g_ssClob();
+}
+// 0x17810 MenuBack: this=EDX.
+static void __fastcall MenuSink(int a, int b) { g_ssSink[20] = a + b; g_ssClob(); }
+PIN_FUNC(MenuSink);
+bool CInput::MenuBack(char player) { g_ssSink[16] = player; MenuSink(6, (int)this); return g_ssSink[17] != 0; }
+
+void C_vt_003ABEDC::Slot1() { g_ssClob(); }
+C_vt_003ABEDC g_screen;
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    CScreen *s = &g_screen;
+    s->Slot0();
+}

@@ -1067,7 +1067,7 @@ int  NoFlowActive();                    // 0x00167DF0
 void FeExitScreen();                    // 0x00073C60
 void NotifyLeader();                    // 0x00167EC0
 void ReturnToFrontEnd();                // 0x00023BD0
-void __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, ret 4; realigns the stack)
+bool __stdcall Func_72A30(void *screen);    // 0x00072A30 (one stack argument, ret 4; realigns the stack)
 
 // SetMode(6) with the scaled fade (the music player's inline SetMode; the old modes all take StopTrack).
 static __forceinline void SetMusicMode6()

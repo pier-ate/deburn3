@@ -1,0 +1,49 @@
+// Harness driver for src/frontend/screens/screens_004.cpp (0x72600 CScreenView0D78::Show).
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_R7B
+#define SS_REFRESH
+#define SS_ALLOC
+#define SS_D4700
+#define SS_PROMPTTEXTS
+#include "screen_standins.h"
+#include "frontend/p17_fe.h"
+#include "frontend/fetitle.h"
+#include "core/textbank.h"
+
+CPromptButtons g_promptButtons[16];
+int            g_buttonTextIds[10];
+float g_fe_5707B0, g_fe_5707EC;
+void *volatile g_s004Esc[] = { g_promptButtons, &g_fe_5707B0, &g_fe_5707EC, &g_feCurrentScreen, &g_feFlag_55927F,
+                               &g_feScreenTimer, &g_feScreenPhase, &g_feTextureId };
+static CVec4 *volatile g_s004V16;
+
+static CVec4 *volatile g_s004Align16;
+// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.
+void C_vt_003AB4F0::Start(int mode)
+{
+    CONV_STACK(mode);
+    CVec4 v16; g_s004Align16 = &v16;
+    g_ssClob();
+    m_style = (char)mode;
+    m_fade = 1.0f;
+}
+void C_vt_003AB4F0::Update()
+{
+    SS_NEED();
+    g_ssClob();
+    m_fade += m_fadeTime;
+    m_fadeTime = 2.0f;
+}
+// 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
+void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
+{
+    CVec4 v16; g_s004V16 = &v16;
+    g_ssSink[15] = (int)anchor->x + (int)pivot->y + (int)this;
+    g_ssClob();
+}
+
+extern "C" __declspec(dllexport) bool HarnessEntry(int a, int b)
+{
+    return Screen0D78().Show(a, b);
+}

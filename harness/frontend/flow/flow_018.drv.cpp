@@ -71,7 +71,7 @@ void CFeFade::Reset() { char *d = (char *)this; d[0] = 0; d[1] = 0; g_clob(); }
 void CSeriesNextView::Slot5() {
     W4A_NEEDS_ALIGNED(); g_sink[0] = (int)this; g_clob(); }
 // 0x72600: this=EBX, two stack args.
-void CScreenView0D78::Show(int code, int textId)
+bool CScreenView0D78::Show(int code, int textId)
 {
     CONV_STACK(code);
     CONV_STACK(textId);
@@ -85,6 +85,7 @@ void CScreenView0D78::Show(int code, int textId)
     g_sink[4] = a + b;
     g_sink[5] = (int)this;
     g_sink[14] = (int)this + a;
+    return true;
 }
 // 0x78DD0: this=EBX, value=EAX.
 void CScreenView2A08::Func_78DD0(int value)

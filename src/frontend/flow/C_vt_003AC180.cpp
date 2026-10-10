@@ -1,0 +1,108 @@
+// Menu-flow state C_vt_003AC180 (g_menuFlow+0x808; config/tu_split.csv tu 171, 0x6F0E0-0x6F350:
+// headers H1 H2 H3 H5 H4 H6 H7). Drives the game-filter options screen (g_screenMgr.m_sAEA0) in
+// front of the lobby list (g_screenMgr.m_s9550).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "core/hconst/h7.h"
+#include "frontend/flow.h"
+#include "frontend/menuflow.h"
+#include "frontend/screenmgr.h"
+#include "frontend/p23_fe.h"
+#include "frontend/p417_fe.h"
+#include "frontend/online/onlinefe.h"
+#include "cg1/statemachine.h"
+#include "core/conv.h"
+
+static inline CLobbyScreenView &Lobby() { return *(CLobbyScreenView *)&g_screenMgr.m_s9550; }
+
+// The state's data: the sub-state (0 = waiting for the screen result, 1 = the filter screen is up),
+// the mode it was entered with and the filter record the options screen edits.
+struct SFlowState180 : CState
+{
+    int          m_18;                  // +0x18
+    int          m_1c;                  // +0x1C
+    SLobbyFilter m_20;                  // +0x20
+};
+
+// FUNCTION: 0x0006f0e0 ?OnMessage@C_vt_003AC180@@UAEXHHHH@Z
+// Message 5 carries the result code of the screen in `a`; message 3 the entry (mode in `b`) or a
+// return from the lobby list; message 0 starts at sub-state 1.
+void C_vt_003AC180::OnMessage(int msg, int context, int a, int b)
+{
+    CONV_ALIGN_NEED();
+    SFlowState180 *self = static_cast<SFlowState180 *>(static_cast<CState *>(this));
+    switch (msg) {
+    case 5:
+        switch (a) {
+        case 1:
+            switch (self->m_18) {
+            case 1:
+                self->m_18 = 0;
+                Lobby().Activate(self->m_1c, &self->m_20);
+                return;
+            case 0:
+                g_tourTrack = *(CgsID *)((char *)&g_screenMgr.m_s9550 + 8);
+                g_fe_463B00 = *(int *)((char *)&g_screenMgr.m_s9550 + 0x14);
+                g_menuFlow.SetState(0x94414018F8506AFEui64, 0);
+                return;
+            }
+            return;
+        case 3:
+            switch (self->m_18) {
+            case 1:
+                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                return;
+            case 0:
+                if (self->m_1c == 1) {
+                    g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                    return;
+                }
+                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                self->m_18 = 1;
+                return;
+            }
+            return;
+        case 0x18:
+            if (self->m_1c == 1) {
+                g_menuFlow.SetState(0x94414018F8512871ui64, 0);
+                return;
+            }
+            g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+            self->m_18 = 1;
+            return;
+        case 0x2D:
+            g_menuFlow.SetState(0x94414018F84B7CB7ui64, 0);
+            return;
+        case 0x24:
+            g_menuFlow.SetState(0x94413E2F8A91F137ui64, 1);
+            return;
+        }
+        return;
+    case 3:
+        if (((int *)a)[2] == (int)0x8A91F137 && ((int *)a)[3] == 0x94413E2F) {
+            if (self->m_18 != 0) {
+                g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+                return;
+            }
+            Lobby().Activate(self->m_1c, &self->m_20);
+            return;
+        }
+        self->m_1c = b;
+        g_fe_463B70 = 0;
+        g_fe_463B74 = 0;
+        if (self->m_1c == 1) {
+            Lobby().Activate(1, &self->m_20);
+            self->m_18 = 0;
+            return;
+        }
+        self->m_20.a = 0;
+        self->m_20.kind = 0;
+        self->m_20.b = 5;
+        g_screenMgr.m_sAEA0.Func_AB320(&self->m_20);
+        self->m_18 = 1;
+        return;
+    case 0:
+        self->m_18 = 1;
+        return;
+    }
+}

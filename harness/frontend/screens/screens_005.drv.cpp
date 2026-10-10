@@ -1,0 +1,53 @@
+// Harness driver for src/frontend/screens/screens_005.cpp (0x72A30 Func_72A30).
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_R7B
+#define SS_REFRESH
+#define SS_D4700
+#include "screen_standins.h"
+#include "vehicle/netsnapshot.h"
+#include "game/eventrequest.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "core/textbank.h"
+
+bool __stdcall Func_72A30(void *screen);
+
+CSnapSession *g_session;
+CRaceSetup g_crashSetup2P;
+void *volatile g_s005Esc[] = { &g_session, &g_crashSetup2P };
+
+static CVec4 *volatile g_s005Align16;
+// 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.
+void C_vt_003AB4F0::Start(int mode)
+{
+    CONV_STACK(mode);
+    CVec4 v16; g_s005Align16 = &v16;
+    g_ssClob();
+    m_style = (char)mode;
+    m_fade = 1.0f;
+}
+void C_vt_003AB4F0::Update()
+{
+    SS_NEED();
+    g_ssClob();
+    m_fade += m_fadeTime;
+    m_fadeTime = 2.0f;
+}
+// 0xCA3A0 C_vt_003AB4C0::Func_CA3A0: this=EBX, two stack arguments (ret 8), holds a 16-aligned local.
+bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
+{
+    CONV_STACK(text);
+    CONV_STACK(text2);
+    CVec4 v16; g_s005Align16 = &v16;
+    g_ssSink[3] = (int)this;
+    g_ssClob();
+    g_ssSink[4] = (int)text + (int)text2;
+    return true;
+}
+
+char g_screenObj[0x180];
+
+extern "C" __declspec(dllexport) bool HarnessEntry()
+{
+    return Func_72A30(g_screenObj);
+}

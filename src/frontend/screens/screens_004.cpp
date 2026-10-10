@@ -1,0 +1,84 @@
+// Front-end screens (config/tu_split.csv tu 182, 0x72600-0x72810: headers H1 H2 H3 H5 H4 H6).
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/screenmgr.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/fetitle.h"
+#include "frontend/p17_fe.h"
+#include "core/textbank.h"
+#include "core/conv.h"
+
+extern float g_fe_5707B0;               // 0x005707B0
+extern float g_fe_5707EC;               // 0x005707EC
+
+// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING frame/schedule: and esp,-16 frame now matches (anchor+pivot in one CVec4); the game loads g_feTextureId and g_feHeapLayers early and keeps the fader layer in ESI, ours sinks those loads and uses EAX/ECX; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping g_feTextureId/screen globals)
+// Makes the message screen (g_screenMgr.m_s0D78) current (phase 2), shows the title backdrop and
+// the fader, and asks the prompt widget for the text `textId` with the two pad buttons. this=EBX,
+// code and textId on the stack (ret 8).
+bool CScreenView0D78::Show(int code, int textId)
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    m_04 = code;
+    m_08 = textId;
+    m_0c = false;
+
+    C_vt_003AB490 &w = g_widgetMgr.m_w0A98;
+    int layer = w.m_layer;
+    w.m_active = true;
+    w.m_0B = false;
+    w.Raw<char>(0x26) = 5;
+    w.Raw<short>(0x24) = 0xF90;
+    w.Raw<int>(0x20) = 0;
+    w.Raw<float>(0x1C) = -1.0f;
+    w.Raw<char>(0x27) = 0;
+    w.Raw<char>(0x28) = 0;
+    w.m_0c = 0;
+    w.m_10 = g_feTexDict.Alloc(g_feTextureId, layer);
+    float extra = 0.0f;
+    if (g_feScreenPhase != 0)
+        extra = g_fe_5707B0;
+    // anchor and pivot share one 16-byte stack block (the game's frame is `and esp,-16`)
+    CVec4 box;
+    box.x = 0.0f;
+    box.y = 0.0f;
+    box.z = 0.0f;
+    box.w = g_fe_5707EC + extra;
+    ((CFeTitleSprite *)w.m_10)->SetupFull((const CVec2 *)&box.x, (const CVec2 *)&box.z);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+
+    C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
+    int fl = fader.m_layer;
+    fader.m_64 = g_feFlag_55927D;
+    fader.m_active = true;
+    fader.m_0B = false;
+    fader.m_style = 8;
+    fader.m_fade = -1.0f;
+    fader.m_fadeTime = -1.0f;
+    fader.m_68 = false;
+    g_feHeapLayers[fl + 2].mode = 16;
+    g_feHeapLayers[fl + 1].mode = 8;
+    if (fader.m_64) {
+        fader.Start(0);
+        fader.Update();
+    }
+
+    const unsigned short *const *strings = g_textBank->strings;
+    const unsigned short *text = strings[m_08];
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (g_promptButtons[0].first <= 9)
+        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+    if (g_promptButtons[0].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, true);
+    return true;
+}

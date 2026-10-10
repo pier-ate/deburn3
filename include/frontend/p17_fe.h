@@ -22,7 +22,10 @@ struct CFlowSel1D4 { char pad[0x18]; char m_18; };
 struct CScreenView0D78
 {
     void *vptr;
-    void Show(int code, int textId);
+    int   m_04;                         // +0x04 code (the result passed back to FeStartScreenForward)
+    int   m_08;                         // +0x08 text id
+    bool  m_0c;                         // +0x0C the prompt is showing
+    bool Show(int code, int textId);    // returns true (mov al,1)
 };
 inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m_s0D78; }
 
