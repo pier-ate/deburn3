@@ -1958,10 +1958,16 @@ the callers' code does. Evidence (harness, widgets_010 + xblserver):
  - 0x96120 Activate2 MATCH with the header twin `g_widgetMgr.m_w4A30.ShowTextPanel(...)` (include/frontend/
    textpanel.h, the same bodies as 0xEDA80/0xEDAF0). The same store order serves both the out-of-line and the
    inlined copies.
-Implementation: include/frontend/feheap.h declares `AllocNode(int parent, int layer)` (the out-of-line 0x1C6850)
-and keeps `Alloc(int layer, int parent)` as an inline forwarder, so no call site changes; a forwarder evaluates
-like a direct `(parent, layer)` call here (variant exp2 "wrap" = direct, 5/6 in widgets_010). Harness
-definitions were renamed by tools/feheap_alloc_order.py. Rule: when a pushed argument of a widely used callee
+Implementation tried: include/frontend/feheap.h declaring `AllocNode(int parent, int layer)` (the out-of-line
+0x1C6850) with `Alloc(int layer, int parent)` kept as an inline forwarder, so no call site changes; a forwarder
+evaluates like a direct `(parent, layer)` call (variant exp2 "wrap" = direct, 5/6 in widgets_010). Harness
+definitions renamed by tools/feheap_alloc_order.py. **NOT APPLIED (reverted):** the full run gained 0xED090,
+0xEDAF0, 0xEDC70, 0x96120 but lost 6: 0xD3AF0 (C_vt_003AB4A0), 0xE41A0 and 0xE4840 (C_vt_003AB500), 0xB84C0,
+0xB8550, 0xB85F0 (widgets_002; their callee AddTallyRow 0xB6D00, already NONMATCHING with a `parent` local,
+flips to bool=CL/this=EAX under the new order; variants inline parent / late parent / layer local don't fix it).
+The applied state is saved in build/agent_m24/applied/ (feheap.h, widgetmgr.h, textpanel.h, textpanel_stubs.h,
+the TU and harness files). Re-apply it together with fixes for the 6 losers (start from 0xB6D00's
+convention). Rule: when a pushed argument of a widely used callee
 lands in EAX in every caller while the game uses ECX (and computes the register argument first), try swapping
 the declared order of a stack parameter and a register parameter: the callee doesn't change, its callers do.
 Harnesses using the twin include harness/frontend/online/textpanel_stubs.h (the folded arms' references).
