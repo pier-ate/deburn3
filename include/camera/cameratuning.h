@@ -63,7 +63,7 @@ struct CKey
     CVec4 Tangent(int i);       // 0x163D60 (this on the stack, i in ECX)
     // 0x163630 (not decompiled): the cubic segment from *prev to *this: this=ECX, prev=ESI, m1=EAX,
     // return slot=EDI, m0 and t on the stack (ret 8).
-    CVec4 Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t);
+    CVec4 Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t);   // 0x163630 (this = the previous key)
 };
 
 // Table of keyframe indices (word pairs) into the point array at g_pickupState[4].

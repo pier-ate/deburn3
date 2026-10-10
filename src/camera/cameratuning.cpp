@@ -1540,29 +1540,32 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // first-declared candidate (this) is the one pushed out of EAX/ECX/EDX and lands in ESI. Still open: the row 2/3 store
 // order, HermiteBasis (0x162070) then takes the return slot on the stack (ours) instead of EAX, and PosAt 0x163C90 swaps
 // its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
-// Disabled: defining Hermite for real changes the convention LTCG gives it and regresses its matching caller
-// 0x163C90, which matches against the harness stand-in (integration of p182_cam).
-#if 0
-// DISABLED-FUNCTION: 0x00163630 (NONMATCHING: structure, frame, basis call and TransformVec4 call match; param registers differ (game this=ECX prev=ESI m1=EAX with m0 loaded into EDX; ours this=ESI prev=EDX m1=ECX, m0 into EAX), 1.0 is hoisted into XMM5 in ours (game reloads it from memory) and the matrix copy-back reads EAX rows; tried: decl order (m1, prev), g = HermiteBasis(&g) vs separate matrix)
-// The cubic Hermite segment from *prev to this with tangents m0/m1 at parameter t: the geometry matrix
-// (prev, this, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1). The result keeps
-// w = 1.
-CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
+// p427_mix: enabled with that declaration (the harness stand-in is gone); see the FUNCTION line for what is left.
+// FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z (NONMATCHING)
+// NONMATCHING: convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
+// copy-back, the game loads it into XMM0 just before the TransformVec4 call (so the v[] stores and the final w
+// differ in register). Tried: decl (m1,next,m0,t) -> m0/m1 registers swapped; decl (m0,next,m1,t) -> convention
+// right and PosAt 0x163C90 MATCH; basis local + g = basis; r assigned after declaration; v[] store order.
+// The cubic Hermite segment from this (the previous key) to *next with tangents m0/m1 at parameter t:
+// the geometry matrix (this, next, m0, m1) is run through the basis, then evaluated at (t^3, t^2, t, 1).
+// The result keeps w = 1.
+CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
 {
-    CONV_STACK(m0); CONV_STACK(t);
     CMatrix g;
-    g.row[0].x = prev->pos.x; g.row[0].y = prev->pos.y; g.row[0].z = prev->pos.z; g.row[0].w = 0.0f;
-    g.row[1].x = pos.x; g.row[1].y = pos.y; g.row[1].z = pos.z; g.row[1].w = 0.0f;
+    g.row[0].x = pos.x; g.row[0].y = pos.y; g.row[0].z = pos.z; g.row[0].w = 0.0f;
+    g.row[1].x = next->pos.x; g.row[1].y = next->pos.y; g.row[1].z = next->pos.z; g.row[1].w = 0.0f;
     g.row[2].x = m0->x; g.row[2].y = m0->y; g.row[2].z = m0->z; g.row[2].w = 0.0f;
     g.row[3].x = m1->x; g.row[3].y = m1->y; g.row[3].z = m1->z; g.row[3].w = 0.0f;
-    g = HermiteBasis(&g, &g_hermiteK);
+    CMatrix basis = HermiteBasis(&g, &g_hermiteK);
+    g = basis;
     float t2 = t * t;
     float v[4];
     v[0] = t2 * t;
     v[1] = t2;
     v[2] = t;
     v[3] = 1.0f;
-    CVec4 r = TransformVec4(&g, v);
+    CVec4 r;
+    r = TransformVec4(&g, v);
     CVec4 o;
     o.x = r.x;
     o.y = r.y;
@@ -1570,7 +1573,6 @@ CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
     o.w = v[3];
     return o;
 }
-#endif
 
 // ---- the shots' slot-1 'stop' bodies (CPlayerFlow_Stop+0xA7 at the race -> front-end exit) ----
 // FUNCTION: 0x0015e040
@@ -1738,7 +1740,7 @@ CVec4 CCamPathObj::PosAt(float t)
     CKey *k = &keys[i];
     CVec4 m0 = k->tan * k->dt;
     CVec4 m1 = keys[i + 1].tan * k->dt;
-    return keys[i + 1].Hermite(k, &m1, &m0, (target - acc) / k->dt);
+    return k->Hermite(&m0, &keys[i + 1], &m1, (target - acc) / k->dt);
 }
 
 // The car object of a slot as the camera sees it (the racer holding the lane and segment at +0x13F4, the

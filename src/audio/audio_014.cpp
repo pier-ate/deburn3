@@ -147,6 +147,77 @@ bool CAmbientLoop::Init()
     return r->m_bankA == 0;
 }
 
+extern int  g_numLocalRacers;           // 0x0073A1C0
+extern bool g_hudHidden;                // 0x0073BACA (field of the first racer record; records are 0x27E0 apart)
+
+// FUNCTION: 0x00142690
+// Per-frame step of an ambient loop. While its life counter (+0x04) runs down, the owner's wheels on
+// the ground (four flags, 0xC0 apart from +0x8D3) decide whether the fade level (+0x20) rises (more
+// than two) or falls; with none on the ground and the HUD hidden for some local racer the voices
+// run (started on the first frame, updated afterwards), otherwise they stop. The skid voice is
+// started or updated, and the two random countdowns (+0x28, +0x2C) re-arm each other with 30..59.
+// When the life counter has run out the loop stops its skid voice and its two voices.
+void CAmbientLoop::Update()
+{
+    struct Raw { const char *owner; int m_04; char pad08[0x10]; CSfxVoice *voice; int m_1c; float m_20; char pad24[4]; int m_28; int m_2c; char pad30[8]; int m_38; char pad3c[0x10]; CVoice *voiceA; };
+    Raw *r = (Raw *)this;
+    bool hidden = false;
+    if (r->m_04) {
+        r->m_04--;
+        const char *car = r->owner;
+        int n = 0;
+        if (car[0x8D3]) n++;
+        if (car[0x993]) n++;
+        if (car[0xA53]) n++;
+        if (car[0xB13]) n++;
+        if (n > 2)
+            r->m_20 += 0.05f;
+        else
+            r->m_20 -= 0.2f;
+        r->m_20 = ClampF(r->m_20, 0.0f, 1.0f);
+        for (int i = 0; i < g_numLocalRacers; i++)
+            hidden = hidden || *((const char *)&g_hudHidden + i * 0x27E0);
+        if (n == 0 && hidden) {
+            r->m_38++;
+            if (r->voiceA == 0)
+                AmbientLoopStart(this);
+            else
+                UpdateVoices();
+        } else {
+            r->m_38 = 0;
+            StopVoices();
+        }
+        if (r->voice == 0)
+            AmbientLoopStartSkid(this);
+        else
+            UpdateSkid();
+        if (r->m_28) {
+            r->m_28--;
+            if (r->m_28 == 0)
+                r->m_2c = g_random40FBB8.Int() % 30 + 30;
+        }
+        if (r->m_2c) {
+            r->m_2c--;
+            if (r->m_2c == 0)
+                r->m_28 = g_random40FBB8.Int() % 30 + 30;
+        }
+    } else {
+        // StopVoice (0x142C80), expanded here
+        CSfxVoice *v = r->voice;
+        if (v) {
+            RwSoundStop(v->sound, 0);
+            RwSoundSetCallback(v->sound, 0);
+            v->active = false;
+            v->level = 0.0f;
+            v->flags &= 1;
+            r->voice = 0;
+            r->m_1c = 0;
+        }
+        r->m_04 = 0;
+        StopVoices();
+    }
+}
+
 // FUNCTION: 0x00142990 (NONMATCHING instruction set and registers match; the game emits the CSoundParams default stores interleaved with `push ebx`/the stack-arg load (pan/max/min/volume first, then velocity/sound/flags through EBX), ours schedules most of them before the push; tried: local sound, pos pointer before params, CVec3f copy, field-store order, volume before/after flags)
 // Starts the two pitched voices of an ambient loop (the same sound at 2x and 2.05x its rate), at the owner's position.
 void __stdcall AmbientLoopStart(CAmbientLoop *loop)
@@ -1873,6 +1944,32 @@ void __stdcall AmbientPlayAt(CSound *sound, const CAmbientSlot *car, float volum
     if (g_752D80)
         params.m_maxDistance = maxDistance * 10.0f;
     *out = g_soundMgr.m_player.Play(&params);
+}
+
+// FUNCTION: 0x001486d0
+// Re-applies the slot's position, the listener's velocity, volume and pitch to a playing squeak/rails
+// voice (this=ECX, sound=ESI, volume/rate/voice on the stack, ret 0xC).
+void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice)
+{
+    struct SlotPos { char pad[0xB0]; CVec3f pos; };
+    struct ListenerVel { char pad[0x3C]; CVec3f vel; };
+    CONV_ALIGN16_OBJ();
+    CSoundParams params;
+    const CVec3f &pos = ((const SlotPos *)this)->pos;
+    params.m_x = pos.x;
+    params.m_y = pos.y;
+    params.m_z = pos.z;
+    CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+    CVec3f vel = ((const ListenerVel *)listener->m_data)->vel;
+    params.m_vx = vel.x;
+    params.m_vy = vel.y;
+    params.m_vz = vel.z;
+    params.m_volume = volume;
+    params.m_sound = sound;
+    params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
+    if (g_race.IsShowingReplay())
+        params.m_maxDistance = 500.0f;
+    voice->SetParams(&params);
 }
 
 // FUNCTION: 0x00148820

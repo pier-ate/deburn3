@@ -278,17 +278,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
     g_fp();
     return 1.0f;
 }
-// 0x163630: this=ECX, prev=ESI, m1=EAX, return slot=EDI, m0 and t on the stack (ret 8).
-CVec4 CKey::Hermite(const CKey *prev, const CVec4 *m1, const CVec4 *m0, float t)
-{
-    CONV_STACK(m0); CONV_STACK(t);
-    CVec4 r;
-    r.v = _mm_add_ps(pos.v, m1->v);
-    g_fp();
-    r.v = _mm_add_ps(r.v, _mm_add_ps(prev->pos.v, m0->v));
-    r.x = t + prev->dt;
-    return r;
-}
+// 0x163630 (CKey::Hermite) is now the real body in src/camera/cameratuning.cpp (p427_mix).
 
 float g_hermiteK = 2.0f;                // 0x00414B00
 PIN_FUNC(ShotAllowed);

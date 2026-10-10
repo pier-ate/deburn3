@@ -11,19 +11,6 @@ static volatile int g_p338Sink;
 extern const unsigned char g_ambHornTable[0x40] = {1, 2, 3};
 void *volatile harness_escape_p338[] = {(void *)g_ambHornTable};
 
-// 0x1486D0: this=ECX, sound=ESI (used twice after a call), the rest on the stack, ret 0xC.
-void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *voice)
-{
-    CONV_STACK(volume);
-    CONV_STACK(rate);
-    CONV_STACK(voice);
-    g_p338Sink = (int)this;
-    g_p338Fp();
-    g_p338Sink = (int)sound + (int)volume;
-    g_p338Fp();
-    g_p338Sink = (int)sound + (int)rate + (int)voice;
-}
-
 // 0x15510 (matched in src/game/gameobj.cpp): this=EAX.
 int CRandomGen::Next()
 {

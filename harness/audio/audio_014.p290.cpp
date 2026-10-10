@@ -13,12 +13,8 @@ CRaceState g_raceState;
 CTrafficDriver g_trafficDrivers[64];
 unsigned char g_aiNearCarIds[6][25];
 unsigned char g_aiNearCarCount[8];
-void *volatile harness_escape_p290[] = {&g_raceState, g_trafficDrivers, g_aiNearCarIds, g_aiNearCarCount};
+int g_numLocalRacers;                   // 0x0073A1C0 (owned by another TU)
+bool g_hudHidden;                       // 0x0073BACA
+void *volatile harness_escape_p290[] = {&g_raceState, g_trafficDrivers, g_aiNearCarIds, g_aiNearCarCount, &g_numLocalRacers, &g_hudHidden};
 
-// 0x142690: this=EAX.
-void CAmbientLoop::Update()
-{
-    g_p290Sink = m_00;
-    g_p290Fp();
-}
 
