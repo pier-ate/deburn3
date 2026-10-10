@@ -2277,8 +2277,50 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 // ---- p282_net: the pose packers (inverses of CPoseMatrix::Unpack / CPoseMatrixFull::UnpackFull) and
 // the player record initialiser.
 
-// 0x00102CA0 (not decompiled): the three angle bytes of the matrix in EAX (inverse of BuildRotationBytes).
-void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c);
+extern float g_netAngleToByte;      // 0x5A3900
+static __forceinline float ClampUnit(float v)
+{
+    if (v > 1.0f)
+        v = 1.0f;
+    else if (v < -1.0f)
+        v = -1.0f;
+    return v;
+}
+static __forceinline unsigned char AngleByte(float ang)
+{
+    return (unsigned char)((MinF(3.14159f, MaxF(-3.14159f, ang)) + 3.14159f) * g_netAngleToByte);
+}
+
+// FUNCTION: 0x00102CA0 (NONMATCHING)
+// Differs: register homes. The game keeps the clamped row1.z/row2.z/row0.x in xmm5/xmm2/xmm4 across the
+// clamps; ours reuses xmm0 and reloads from t. Tried: ref clamp, by-value clamp with/without local
+// copies, volatile t stores, t = *m.
+// The three angle bytes of the matrix in EAX (inverse of BuildRotationBytes): a = roll-like
+// atan2(row0.y, row0.x), b = atan2(row1.z, row2.z), c = asin-like pitch from row0.z.
+void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
+{
+    CMatrix t = *m;
+    float nz = 0.0f - (t.row[0].z = ClampUnit(t.row[0].z));
+    float cy = Sqrt(1.0f - nz * nz);
+    float pitch = ATan2(nz, cy);
+    float rollA, rollB;
+    if (Abs(pitch) != 1.5708f) {
+        t.row[1].z = ClampUnit(t.row[1].z);
+        t.row[2].z = ClampUnit(t.row[2].z);
+        t.row[0].y = ClampUnit(t.row[0].y);
+        t.row[0].x = ClampUnit(t.row[0].x);
+        rollB = ATan2(t.row[1].z, t.row[2].z);
+        rollA = ATan2(t.row[0].y, t.row[0].x);
+    } else {
+        t.row[1].x = ClampUnit(t.row[1].x);
+        t.row[1].y = ClampUnit(t.row[1].y);
+        rollB = ATan2(t.row[1].x, t.row[1].y);
+        rollA = 0.0f;
+    }
+    *a = AngleByte(rollA);
+    *b = AngleByte(rollB);
+    *c = AngleByte(pitch);
+}
 
 // Fraction part of |v| (the position fraction and the sign-magnitude 8.8 value both use it).
 static __forceinline float AbsFrac(float v, int *whole, bool *neg)

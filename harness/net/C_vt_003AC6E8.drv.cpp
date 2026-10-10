@@ -82,15 +82,8 @@ struct CNetRecQueue
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
 };
 void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b);
-// 0x102CA0 (not decompiled): eax = matrix, three stack byte pointers, caller-pop.
-void ExtractRotationBytes(const CMatrix *m, unsigned char *a, unsigned char *b, unsigned char *c)
-{
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    g_escape = m;
-    g_escape = a; g_escape = b; g_escape = c;
-    g_fp();
-    *a = 1; *b = 2; *c = 3;
-}
+// ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
+float g_netAngleToByte;     // 0x5A3900
 
 class CNetPlayerVt
 {

@@ -5444,3 +5444,8 @@ address,name,kind,convention,confidence,source,notes
 0x001AD7A0,EntityMgr_RenderStreamLit,func,stdcall,medium,p435_mix,"culls 17 stream blocks, draws light chains, mesh groups and water between Render_Begin/End; stream on stack ret 4"
 0x000214B0,ShowDiscError,func,stdcall,high,p435_mix,"noreturn disc error screen (multi-language); ends 0x2175F"
 0x0017CBB0,CModelFx1::Update,function,thiscall(ret 4),medium,p436_mix,"this=EBX, player pushed; shadow quad (6 verts) build + draw via BeginDebugDraw/BindShadowTexture/SetVertexShaderConstant4/DrawPrimitive; not decompiled"
+0x0019AAC0,CModelLight::SetColour,function,thiscall,medium,p437_mix,debug-draw glow quad of a model light; this->pose (pos,dir); ret 8
+0x004A1D34,g_debugQuadAlpha,data,,low,p437_mix,float 0.25 written by SetColour before the quad
+0x0041A7A0,g_lightGlowUp,data,,low,p437_mix,float 5.0 (model light glow up scale)
+0x0041A79C,g_lightGlowSide,data,,low,p437_mix,float 10.0 (model light glow side scale)
+0x005A3900,g_netAngleToByte,data,,low,p437_mix,float angle->byte scale used by ExtractRotationBytes
