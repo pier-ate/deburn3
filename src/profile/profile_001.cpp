@@ -1271,9 +1271,6 @@ void Profile_1AF70(SProfileRecord *record)
 }
 #endif // B3_MVP
 
-#ifdef B3_MVP
-#include "camera/cartables.h"           // g_carClass, g_carRank
-#include "assets/events.h"              // FindEvent, g_eventUnlocked
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
 extern int  g_fe_44D14C;                // 0x0044D14C
 extern int  g_fe_44D1BC;                // 0x0044D1BC
@@ -1285,25 +1282,39 @@ extern int  g_fe_44D220;                // 0x0044D220
 extern char g_fe_44D00B[20];            // 0x0044D00B
 extern char g_fe_44D0FA[10];            // 0x0044D0FA
 
-// FUNCTION: 0x0001cbc0 (NONMATCHING MVP draft, mvploop11)
+// The unlock argument of car `car`: the event index for kinds 1/2, else its g_carRank value (0 for no car).
+static inline unsigned CarUnlockArg(int car)
+{
+    if (car == -1 || car >= NUM_CARS)
+        return 0;
+    int kind = g_carClass[car];
+    if (kind == 2 || kind == 1)
+        return FindEvent(g_carUnlockEvents[g_carRank[car]]);
+    return g_carRank[car];
+}
+
+// The unlock kind of car `car` (0 = always earned, also for no car).
+static inline unsigned CarUnlockKind(int car)
+{
+    if (car == -1 || car >= NUM_CARS)
+        return 0;
+    return g_carClass[car];
+}
+
+// FUNCTION: 0x0001cbc0
+// NONMATCHING: the game keeps a bool result in AL (`xor al,al` before the kind switch), the argument
+// in ECX and the constant 3 in BL (ebx pushed at the switch); ours keeps the argument in EAX and
+// returns per case. Every `earned`-variable form tried (match_m7: 10 variants) moved `record` to a
+// direct EDI param and cost UpdateUnlockedCars 0x1CE70 and ApplyProfile 0x1BE60 their match.
 // Whether car `car` (0..66) is earned under `record`: by its unlock kind g_carClass[car] (0 = always,
 // 1 = its event unlocked, 2 = its event won (result 3), 3 = a whole series won, 4/5/10 = counters, ...).
 bool IsCarEarned(const SProfileRecord *record, int car)
 {
     const unsigned char *r = (const unsigned char *)record;
-    unsigned kind, arg;
-    if (car == -1 || car > 0x42)
-        return false;
-    kind = g_carClass[car];
-    if (kind == 1 || kind == 2)
-        arg = FindEvent(g_carUnlockEvents[g_carRank[car]]);
-    else
-        arg = g_carRank[car];
-    if (kind > 0xE)
-        return false;
+    unsigned arg = CarUnlockArg(car);
     int i;
-    switch (kind) {
-    default:
+    switch (CarUnlockKind(car)) {
+    case 0:
         return true;
     case 2:
         if (r[0x386 + arg] != 3)
@@ -1311,7 +1322,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     case 1:
         return g_eventUnlocked[arg] != 0;
     case 3: {
-        unsigned lo, hi;
+        int lo, hi;
         switch (arg) {
         case 1: lo = 0x0B; hi = 0x17; break;
         case 2: lo = 0x18; hi = 0x25; break;
@@ -1319,7 +1330,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
         case 4: lo = 0x37; hi = 0x48; break;
         default: lo = 0; hi = 10; break;
         }
-        for (i = lo; i <= (int)hi; i++)
+        for (i = lo; i <= hi; i++)
             if (r[0x386 + i] != 3)
                 return false;
         return true;
@@ -1349,7 +1360,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
             if (r[0x433 + i] == 0)
                 return false;
         return true;
-    case 0xC:
+    case 0xC:   // false either way below 20 (the game's own code)
         if (g_fe_44D158 > 0x13)
             return true;
         for (i = 0; i < 20; i++)
@@ -1369,8 +1380,8 @@ bool IsCarEarned(const SProfileRecord *record, int car)
                 return false;
         return true;
     }
+    return false;
 }
-#endif
 
 #ifdef B3_MVP
 // ---- ApplyProfile's unlock passes (NONMATCHING MVP drafts, mvploop12) ----

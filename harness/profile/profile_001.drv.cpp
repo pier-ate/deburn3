@@ -91,14 +91,13 @@ int FindCarIndex(CgsID id)
     return -1;
 }
 PIN_FUNC(FindCarIndex);
-// 0x1CBC0 (car=EAX, record=ECX)
-bool IsCarEarned(const SProfileRecord *record, int car)
-{
-    g_sink = car;
-    g_sink = record->carA;
-    g_fp();
-    return g_sink != 0;
-}
+// IsCarEarned 0x1CBC0 is real (src); its data:
+extern const CgsID g_carUnlockEvents[8] = { 0 };
+extern const int g_carClass[NUM_CARS] = { 1, 2, 3 };
+extern const int g_carRank[NUM_CARS] = { 1, 2, 3 };
+int  g_fe_44D14C, g_fe_44D1BC, g_fe_44D158, g_fe_44D168, g_fe_44D1D0, g_fe_44D1F8, g_fe_44D220;
+char g_fe_44D00B[20];
+char g_fe_44D0FA[10];
 
 bool g_profileGoalsCopy[20];
 int  g_profileCount1B8, g_profileScore;

@@ -3002,54 +3002,57 @@ done:
     RawAt<CRacer *>(victim, 0x12E4) = combo->m_racer;
     RawAt<float>(victim, 0x12E8) = RawAt<float>(combo->m_racer, 0x10DC);
 }
+#endif // B3_MVP
 
 extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
+extern char  g_racerSlots73A1A8[];      // 0x0073A1A8 racer pointers
+extern int   g_scoreRacerCount73A19C;   // 0x0073A19C (g_raceState+0x18)
+extern int   g_scoreNumPlayers731F90;   // 0x00731F90 local player cars
+extern char  g_scorePlayerCars667E90[]; // 0x00667E90 CPlayerCar[2], stride 0x4AD0
 
 // Credit a crash of the racer owning `progress` to every rival that had it in contact (the contact timer
 // +0x528[i] over 0.5 s, or the takedown flag +0x5B8 and the rival targeting it), within 160 units (25600 = 160^2):
 // the rival's "took down slot s" time +0x15A8[s] and flags +0x15C0/+0x15C6. The racer that last slammed it (+0x5EC
 // within a second of +0x5F0) gets the same, and the crash record's other racer (+0xC) when it is a local human.
-// The original reads player-car+0x4AC5 even when the slot is out of range (null + 0x4AC5); the draft skips it.
-// FUNCTION: 0x00197430 (NONMATCHING MVP draft from the disassembly (mvploop68); progress=ESI, record on the stack,
-// ret 4; not tried for a match)
+// The game reads player-car+0x4AC5 even when the slot is out of range (null + 0x4AC5).
+// FUNCTION: 0x00197430
+// progress=ESI, record on the stack, ret 4.
 void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
 {
     char *p = (char *)progress;
     RawAt<int>(p, 0x50C) = 0;
     RawAt<char>(p, 0x506) = 0;
     RawAt<char>(p, 0x507) = 0;
-    for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
-        char *me = RawAt<char *>(p, 0xC8);
+    int i = 0;
+    if (g_scoreRacerCount73A19C > 0) {
+      float *contact = &RawAt<float>(p, 0x528);
+      do {
         char *r = ((char **)g_racerSlots73A1A8)[i];
-        if (!(RawAt<float>(p, 0x528 + 4 * i) > g_takedownContactMin)) {
-            if (!RawAt<char>(p, 0x5B8))
-                continue;
-            if (RawAt<int>(r, 0x1684) != RawAt<signed char>(me, 0x19BC))
-                continue;
+        if (*contact > g_takedownContactMin
+            || (RawAt<char>(p, 0x5B8) && RawAt<int>(r, 0x1684) == RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC))) {
+            char *me = RawAt<char *>(p, 0xC8);
+            if (25600.0f > LengthSq(Vec4Sub(RawAt<CVec4>(r, 0x40), RawAt<CVec4>(me, 0x40)))) {
+                char takedown = RawAt<char>(p, 0x5B8);
+                if (RawAt<int>(r, 0x134C) != 3 && !RawAt<char>(RawAt<char *>(r, 0x1198), 0x18FA)) {
+                    int s = RawAt<signed char>(me, 0x19BC);
+                    RawAt<float>(r, 0x15A8 + 4 * s) = RawAt<float>(r, 0x10DC);
+                    RawAt<char>(r, 0x15C0 + s) = 0;
+                    RawAt<char>(r, 0x15C6 + s) = takedown;
+                }
+            }
         }
-        CVec4 d = RawAt<CVec4>(r, 0x40);
-        const CVec4 &a = RawAt<CVec4>(me, 0x40);
-        float dx = d.x - a.x, dy = d.y - a.y, dz = d.z - a.z;
-        if (!(25600.0f > dx * dx + dy * dy + dz * dz))
-            continue;
-        if (RawAt<int>(r, 0x134C) == 3 || RawAt<char>(RawAt<char *>(r, 0x1198), 0x18FA))
-            continue;
-        int s = RawAt<signed char>(me, 0x19BC);
-        RawAt<float>(r, 0x15A8 + 4 * s) = RawAt<float>(r, 0x10DC);
-        RawAt<char>(r, 0x15C0 + s) = 0;
-        RawAt<char>(r, 0x15C6 + s) = RawAt<char>(p, 0x5B8);
+        i++;
+        contact++;
+      } while (i < g_scoreRacerCount73A19C);
     }
-    float last = RawAt<float>(p, 0x5F0);
-    char *o = RawAt<char *>(p, 0x5EC);
-    if (last != -1.0f && !(RawAt<float>(p, 0xC) > last + g_scoreWindow) && o) {
+    if (RawAt<float>(p, 0x5F0) != -1.0f && !(RawAt<float>(p, 0xC) > RawAt<float>(p, 0x5F0) + g_scoreWindow)
+        && RawAt<char *>(p, 0x5EC)) {
+        char *o = RawAt<char *>(p, 0x5EC);
         char *me = RawAt<char *>(p, 0xC8);
-        CVec4 d = RawAt<CVec4>(o, 0x40);
-        const CVec4 &a = RawAt<CVec4>(me, 0x40);
-        float dx = d.x - a.x, dy = d.y - a.y, dz = d.z - a.z;
-        if (25600.0f > dx * dx + dy * dy + dz * dz) {
+        if (25600.0f > LengthSq(Vec4Sub(RawAt<CVec4>(o, 0x40), RawAt<CVec4>(me, 0x40)))) {
             RawAt<char *>(o, 0x15D8) = me;
             if (RawAt<int>(o, 0x134C) != 3 && !RawAt<char>(RawAt<char *>(o, 0x1198), 0x18FA)) {
-                int s = RawAt<signed char>(me, 0x19BC);
+                int s = RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC);
                 RawAt<float>(o, 0x15A8 + 4 * s) = RawAt<float>(o, 0x10DC);
                 RawAt<char>(o, 0x15C0 + s) = 0;
                 RawAt<char>(o, 0x15C6 + s) = 0;
@@ -3061,7 +3064,7 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         if (r && RawAt<char>(r, 0x18FA) && RawAt<int>(r, 0x1920) == 0) {
             int n = RawAt<int>(r, 0x27D0);
             char *pc = n < g_scoreNumPlayers731F90 ? g_scorePlayerCars667E90 + n * 0x4AD0 : 0;
-            if (pc && RawAt<char>(pc, 0x4AC5) && RawAt<int>(r, 0x134C) != 3) {
+            if (RawAt<char>(pc, 0x4AC5) && RawAt<int>(r, 0x134C) != 3) {
                 int s = RawAt<signed char>(RawAt<char *>(p, 0xC8), 0x19BC);
                 RawAt<float>(r, 0x15A8 + 4 * s) = RawAt<float>(r, 0x10DC);
                 RawAt<char>(r, 0x15C0 + s) = 1;
@@ -3070,4 +3073,3 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         }
     }
 }
-#endif

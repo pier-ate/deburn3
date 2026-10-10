@@ -1,0 +1,87 @@
+// Harness driver for src/frontend/flow/C_vt_003AC200.cpp (0x68980 C_vt_003AC200::OnMessage).
+// Shaped like C_vt_003AC1F8's driver (same g_saveFlow update and SetState calls).
+#include "frontend/flow.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screens_017.h"
+#include "game/savegame.h"
+#include "gamemodes/savestate.h"
+#include "core/textbank.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_saveFlowStorage[0x18];
+char g_saveFlowStorage[0x18];
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+extern "C" char g_widgetMgrStorage[0x8000];
+char g_widgetMgrStorage[0x8000];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static volatile int g_sink[16];
+
+bool g_race_2D09C;
+CTextBank *g_textBank;
+void *volatile g_escape200[] = { &g_race_2D09C, &g_textBank };
+
+struct SScreenState;
+// 0x7E660 SaveMenuKey: s=ESI (kept), key=ECX.
+void SaveMenuKey(SScreenState *s, int key)
+{
+    W4A_NEEDS_ALIGNED();
+    g_sink[0] = key;
+    g_clob();
+    g_sink[1] = (int)s;
+    g_clob();
+    g_sink[2] = (int)s;
+}
+// 0x7E0D0 FeDeleteScreenStart: screen=ESI (kept).
+bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[3] = (int)screen;
+    g_clob();
+    return g_sink[4] != (int)screen;
+}
+// 0x18790: no arguments.
+void StartDelete() { W4A_NEEDS_ALIGNED(); g_clob(); g_sink[5] = 1; g_clob(); }
+
+// 0xD1440 / 0xD5AD0 Release (slot 1, called directly: this=ECX).
+void C_vt_003AB538::Release() { W4A_NEEDS_ALIGNED(); g_sink[6] = (int)this; g_clob(); }
+void C_vt_003AB538::Slot0(int arg) { g_sink[7] = arg; }
+void C_vt_003AB5D0::Release() { W4A_NEEDS_ALIGNED(); g_sink[8] = (int)this; g_clob(); }
+void C_vt_003AB5D0::Slot0(int arg) { g_sink[9] = arg; }
+// 0xD0890 Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
+void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
+{
+    CONV_STACK(a);
+    CONV_STACK(text);
+    CONV_STACK(b);
+    CONV_STACK(c);
+    W4A_NEEDS_ALIGNED();
+    int x = a + g_sink[10];             // two values live across the calls take ESI/EDI, so this=EBX
+    int y = (int)text + c + b + g_sink[11];
+    m_active = true;
+    m_0B = false;
+    g_sink[12] = (int)flag;
+    g_clob();
+    g_sink[13] = x;
+    g_clob();
+    g_sink[14] = (int)this;
+    g_sink[15] = y + x;
+}
+
+C_vt_003AC200 g_state350;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state350;
+    s->OnMessage(msg, 0, b, c);
+}

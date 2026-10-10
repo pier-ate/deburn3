@@ -54,15 +54,14 @@ void __stdcall ScoreLapEvent(CRaceProgress *s)
     g_sinkS = (int)s + 7;
 }
 PIN_FUNC(TradingPaintImpl);
-// 0x197430: progress = ESI, record on the stack, ret 4.
-void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
-{
-    CONV_STACK(record);
-    g_fp();
-    *(volatile int *)progress = 1;
-    *(volatile int *)((char *)progress + 4) = (int)record;
-    *(volatile int *)((char *)progress + 8) = 3;
-}
+// UpdateTakeDownStats 0x197430 is real (src); its data:
+char  g_racerSlots73A1A8[8 * 4];
+int   g_scoreRacerCount73A19C;
+int   g_scoreNumPlayers731F90;
+char  g_scorePlayerCars667E90[2 * 0x4AD0];
+float g_takedownContactMin = 0.5f;
+// the game reloads these after stores through the progress/racer pointers (address-taken there)
+void *volatile harness_escape_takedown[] = { &g_takedownContactMin, &g_scoreRacerCount73A19C };
 // 0x17ABB0: result = EDI, effect = ESI (never written, used twice after the call).
 void FxBeginResult(const CRaceResult *result, void *effect)
 {
