@@ -727,6 +727,20 @@ def support_obj():
     return obj
 
 
+def known_sizes():
+    """mvploop81: {global name: sizeof} from build/map/sizeof_cache.json (the size probes; the largest size if a name
+    appears in several files). Used to bound the generated initialisers' stores."""
+    out = {}
+    try:
+        import mvpsizecheck
+        for e in mvpsizecheck.load_size_cache().values():
+            for n, sz in e.get("sizes", {}).items():
+                out[n] = max(sz, out.get(n, 0))
+    except Exception as e:   # noqa: BLE001 - a bound only; callers fall back to the gap
+        print("  no sizeof cache:", e)
+    return out
+
+
 def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     """MVP: a generated static initialiser (.CRT$XCY, after the src initialisers) that stores the values the dropped
     .CRT$XCU bodies left in globals that src *defines* (datadefs .bss definitions such as `float g_fe_56FD58;`, whose
@@ -741,7 +755,17 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
     bounds = sorted(set(datas.values()))
     ours = sorted(set(syms.values()))
     import bisect
-    code, rels, stats = bytearray(), [], dict(globals=0, dwords=0, bytes=0, skipped_ptr=0)
+    # mvploop81: the gap to the next PUBLIC symbol also covers file statics, which the map does not list. LTCG put
+    # hud_006's s_buttonUV (constructed by its own XCU entry) right after g_feGlyphUv[4] (0x40 bytes, gap 0x70);
+    # this initialiser then wrote the original's bytes past g_feGlyphUv over it, and the A button icon left of
+    # IMPACT TIME sampled uv (30,610)-(27,31): an empty icon. Bound each global by its sizeof as well
+    # (build/map/sizeof_cache.json, filled by the size probes, plus the decorated scalar types).
+    known_size = known_sizes()
+    try:
+        import mvpsizecheck
+    except Exception:   # noqa: BLE001
+        mvpsizecheck = None
+    code, rels, stats = bytearray(), [], dict(globals=0, dwords=0, bytes=0, skipped_ptr=0, size_bounded=0)
     seen = set()
     for sym, _ in sorted(syms.items()):
         if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
@@ -757,6 +781,10 @@ def xcu_src_init_obj(blobs, syms, objof, datas, src_obj_names):
         # global is often bigger: undeclared neighbours that XCU also stores to, e.g. g_fe_56FD58 +4/+8)
         j = bisect.bisect_right(ours, syms[sym])
         end = min(end, va + (ours[j] - syms[sym] if j < len(ours) else 4))
+        size = known_size.get(name) or (mvpsizecheck.decor_size(sym) if mvpsizecheck else None)
+        if size and va + size < end:
+            end = va + size
+            stats["size_bounded"] += 1
         # .bss globals (past .data's raw bytes) are zero at load, so any non-zero snapshot byte there was written
         # before _main, by the XCU bodies, even where xcu_store_sites can't see the store (mvp_loop7: g_fe_570848
         # = 400.0, the help bar's y, stayed 0 and the bar drew off the top of the screen)
@@ -839,6 +867,7 @@ def data_init_obj(blobs, syms, objof, datas, src_obj_names):
     bounds = sorted(set(datas.values()))
     ours = sorted(set(syms.values()))
     import bisect
+    known_size = known_sizes()
     code, rels, targets = bytearray(), [], set()
     stats = dict(globals=0, dwords=0, ptrs=0, names=[])
     seen = set()
@@ -859,6 +888,10 @@ def data_init_obj(blobs, syms, objof, datas, src_obj_names):
         sc = re.search(r"@@3(_?[A-Z])[AB]$", sym)
         if sc:
             n = min(n, {"H": 4, "I": 4, "J": 4, "K": 4, "M": 4, "N": 8, "_J": 8, "_K": 8}.get(sc.group(1), 0))
+        # mvploop81: and by sizeof (the gap also covers unlisted file statics, zero in the image until their own
+        # XCU constructor runs, e.g. g_unitX n=48 for a 16-byte CVec4)
+        if known_size.get(name):
+            n = min(n, known_size[name])
         n &= ~3
         mine = read(our_va, n) if n > 0 else None
         if not mine or any(mine):

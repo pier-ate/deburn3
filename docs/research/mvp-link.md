@@ -2214,6 +2214,25 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   (re-checked: harness-visible, Update 0x165940 still loses its match).
 - Report: build/reports/mvploop80.txt.
 
+## Round 81 (mvploop81, 2026-10-10): the A button icon of IMPACT TIME
+
+- **The icon is CButtonWidget (hud_006):** an "A_Button" image sprite (CFeSprite::SetImage 0x1C19A0) next to the
+  IMPACT TIME label, with uv0/uv1 from the file static s_buttonUV (0x54F800, built by its own .CRT$XCU entry).
+  A break on CButtonWidget::Update 0x51230 in both builds showed the same pos, size, colour and texture. Ours had uv
+  (30, 610)-(27, 31) where the original has (1/32, 1/32)-(1, 1), so the icon sampled outside its texture.
+- **Cause: mvplink's generated initialisers.** A `--watch` on our s_buttonUV (0x6E9868) showed the CUVRect
+  constructor writing the right values, then `_MvpXcuSrcInit` overwriting them. The initialiser bounded each src
+  global by the gap to the next public symbol. The map lists no file-static data, so g_feGlyphUv[4] (0x40 bytes)
+  got a 0x70 gap that covered hud_006's statics, and the original's bytes past g_feGlyphUv went into them.
+- **Fix (tools/mvplink.py):** both generated initialisers (mvp_xcusrc.obj, mvp_srcdata.obj) are now also bounded
+  by sizeof, from build/map/sizeof_cache.json (`known_sizes()`). The XCU initialiser went from 173 dwords to 77;
+  27 globals were cut back to their size. In r3 (build/mvp_81, 150 s, no fault) the crash screens show the green
+  A left of IMPACT TIME (runs/20261010_184002_b3_mvp_22/326.png).
+- 0x1662A0 is still MVP-only. The inlined CFlowTimer::Start's constant `i174 = 6` is what makes 0x165FA0 hoist 6
+  into ESI: from a volatile, the hoist goes away. But no source form of Start tried so far removes it
+  (ltcg-matching.md esc17, "Open (mvploop81)").
+- Report: build/reports/mvploop81.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
