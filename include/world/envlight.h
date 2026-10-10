@@ -38,6 +38,8 @@ extern float g_flareGreenLift;
 // 0x00189C40 (not decompiled): from=ECX, to=EAX, entry=ESI, t=XMM3; blends two sun keys into the
 // entry (t <= 0 gives `from`, t >= 1 gives `to`). Callers set EAX before ECX: `from` is declared first.
 void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry);
+// 0x000486E0 (src/render/C_vt_003AB368.cpp): (sin a, cos a, sin b, cos b); hidden return slot in EAX, caller-pop.
+CVec4 SinCosVec2(float a, float b);
 // 0x00189A90 (not decompiled): pos=EAX, entry=ESI; the EU-region version of EnvTintUS.
 void EnvTintEU(const CVec4 *pos, CEnvEntry *entry);
 // 0x001899D0: the US-region version (pos=EAX, entry=ESI).

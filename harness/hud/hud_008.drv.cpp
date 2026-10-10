@@ -31,15 +31,6 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
 }
 PIN_FUNC(_snprintf);
 
-// 0x520D0: the widget on the stack, the time in XMM0; formats it into the widget's text at +0x40.
-void __stdcall ShowRaceTime(CTimeWidget *w, float time)
-{
-    CONV_STACK(w);
-    w->m_shown = time;
-    FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
-    g_fp();
-}
-
 // CHudWidget's own slots (0x4E1B0, 0x4E2F0), only for the base vtable.
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = a + b; }
 void CHudWidget::Slot2(bool on, int state, int prevState) { g_sink = state; }

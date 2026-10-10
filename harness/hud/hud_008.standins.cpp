@@ -1,5 +1,6 @@
 // Callee and global stand-ins for src/hud/hud_008.cpp's 0x521F0 (UpdateRaceTimeView, NONMATCHING draft): just enough to link.
 #include "hud/timewidget.h"
+#include "common/conv.h"
 #include "audio/sfxplayer.h"
 #include "game/racers.h"
 #include "game/savegame.h"
@@ -21,6 +22,14 @@ int FindTrackIndex(CgsID id) { g_sink521 = (int)id; return g_sink521; }
 void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height, float scale,
                          unsigned char flags, float maxWidth, const CVec2 *pivot, const wchar_t *text)
 {
+    CONV_STACK_THIS();
+    CONV_STACK(pos);
+    CONV_STACK(colour);
+    CONV_STACK(colour2);
+    CONV_STACK(height);
+    CONV_STACK(scale);
+    CONV_STACK(flags);
+    CONV_STACK(maxWidth);
     g_sink521 = (int)pos + (int)colour + (int)colour2 + (int)pivot + (int)text + flags;
     g_fp521();
 }

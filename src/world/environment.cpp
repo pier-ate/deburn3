@@ -309,6 +309,34 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     BlendEnvSun(g_envSunKeys[3 + from], g_envSunKeys[3 + to], t, entry);
 }
 
+// FUNCTION: 0x00189c40 ?BlendEnvSun@@YAXPBM0MPAUCEnvEntry@@@Z (NONMATCHING)
+// Differs: the game keeps the key in a 12-byte stack block (z at +0xC, reloaded after the call) beside a separate
+// 16-byte sin/cos copy (frame 0x20); ours keeps z in XMM2 and shares one 0x10 frame. Compares, lerp, call and stores match.
+// tried: struct vs float[3] vs CVec4 key, `CVec4 sc = f()` vs `sc = f()`, volatile z, pointer-select + loop.
+// Blends two sun keys (azimuth, elevation in degrees, and a third value) by t (t <= 0 gives `from`, t >= 1 gives
+// `to`) and stores the sun direction (cos az * cos el, sin el, sin az * cos el) and the third value into the entry.
+// (A real function: EnvTintUS/EU/UpdateRacerTint tail-jump to it; tools/falsestarts.py had folded it into
+// EnvTintEU 0x189A90.)
+void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
+{
+    struct SSunKey { float az, el, extra; } key;
+    if (t <= 0.0f) {
+        key = *(const SSunKey *)from;
+    } else if (t >= 1.0f) {
+        key = *(const SSunKey *)to;
+    } else {
+        key.az = LerpF(from[0], to[0], t);
+        key.el = LerpF(from[1], to[1], t);
+        key.extra = LerpF(from[2], to[2], t);
+    }
+    CVec4 sc;
+    sc = SinCosVec2(key.az * DEG_TO_RAD, key.el * DEG_TO_RAD);
+    entry->m_color.x = sc.y * sc.w;
+    entry->m_color.y = sc.z;
+    entry->m_color.z = sc.x * sc.w;
+    *(float *)((char *)entry + 0x2C) = key.extra;
+}
+
 // 0x00189660 (eax = direction, ecx = angle out, stack: radial out): maps a unit direction to a
 // radial value from y and a "diamond" angle (0..1 round the compass) from x,z.
 // The 2-argument helper is inline-asm atan2 (core/maths.h ATan2: fpatan through stack slots).

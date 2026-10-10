@@ -87,19 +87,15 @@ void DrawEffectStrip(int mode)
 }
 void FlushFlareA() { g_fp(); g_sink = 2; }
 void FlushFlareB() { g_fp(); g_sink = 3; }
-// 0x189C40: to=EAX, from=ECX, entry=ESI, t=XMM3 (the game's body builds the colour in XMM0-XMM2
-// first; XmmBusy3() reproduces t=XMM3, common/xmmparam.h, esc3).
-static volatile float g_envT, g_envT2;
-void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
+// 0x486E0 SinCosVec2 (src/render/C_vt_003AB368.cpp): hidden return slot in EAX, a and b on the stack.
+CVec4 SinCosVec2(float a, float b)
 {
-    g_sink = (int)to;
-    g_sink2 = (int)from;
-    g_envT = t;
-    XmmBusy3();
-    g_envT2 = t;
-    g_fp();
-    entry->m_30 = 1.0f;
-    entry->m_color.x = 2.0f;
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    r.z = Sin(b);
+    r.w = Cos(b);
+    return r;
 }
 // 0x2FFE0 (this=EAX, ret 8): an 8-aligned frame in the original.
 void CGraphicsManager::DrawScreenQuad(const CVec4 *colour, int mode)

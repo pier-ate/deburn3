@@ -16,8 +16,34 @@ void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
 
 #define NO_TIME 3.40282347e+38f
 
-// 0x520D0: show a time (the widget on the stack, the time in XMM0; not decompiled).
-void __stdcall ShowRaceTime(CTimeWidget *w, float time);
+struct SRaceTimeView;
+void __stdcall UpdateRaceTimeView(SRaceTimeView *w);    // 0x521F0 (below)
+extern float g_hudSmall;                // 0x0054F898
+
+// FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z (NONMATCHING)
+// Differs: frame (0x34), loads and call set-up match; only the schedule differs (the game pushes the four constant
+// args before copying the lerped colour into its slot, ours copies first); tried: pivot/pos/colour block scopes, colour
+// assigned late, CVec4 default-ctor + assign, load order bx/bw/by.
+// Shows a time (the widget on the stack, the time in XMM0): formats it into the widget's text at +0x40, lays
+// that text out in the first sprite beside the bar and, with a bar, refreshes the countdown cues.
+// (A real function with its own prologue; tools/falsestarts.py had folded it into CTimeWidget::Update 0x51FE0.)
+void __stdcall ShowRaceTime(CTimeWidget *w, float time)
+{
+    w->m_shown = time;
+    FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
+    CHudSprite *bar = w->m_24;
+    float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    {
+        CVec2 pivot(0.0f, 0.5f);
+        {
+            CVec2 pos(bw + bx - 112.0f, g_hudSmall + by - 22.0f);
+            w->m_20->SetText(&pos, &colour, &g_hudColourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
+        }
+    }
+    if (w->m_cc)
+        UpdateRaceTimeView((SRaceTimeView *)w);
+}
 
 // FUNCTION: 0x00052620 ?FormatRaceTime@@YGXMPAG@Z
 void __stdcall FormatRaceTime(float time, UTF16 *dst)

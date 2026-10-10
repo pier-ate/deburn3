@@ -6,6 +6,8 @@
 #define SS_OPEN
 #define SS_REFRESH
 #define SS_D4700
+#define SS_SETTEXT
+#define SS_F0EA0
 #include "screen_standins.h"
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
@@ -23,8 +25,8 @@ CSnapSession *g_session;
 void *volatile g_027Escape[] = { &g_session, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase,
                                  &g_feScreenTimer, &g_feFlag_55927D, &g_onlinePlayers, &g_onlineActivePlayer };
 
-// 0x89C70: this=EAX.
-void Func_89C70(CChoiceView *self) { g_ssSink[0] = (int)self; g_ssClob(); }
+// 0xF1DB0 C_vt_003AB558::Release (this=ECX): called out of line from 0x89C70.
+void C_vt_003AB558::Release() { g_ssSink[2] = 1 << (int)this; g_ssClob(); }
 
 void C_vt_003ABE0C::Slot1() {}
 void C_vt_003ABF7C::Slot1() {}

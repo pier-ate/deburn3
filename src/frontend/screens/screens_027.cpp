@@ -137,6 +137,80 @@ void C_vt_003ABF7C::Slot0()
     }
 }
 
+// The choice screen's fields as the layout reads them (list at +0x0C, the three icon-row items at +0x10).
+struct CChoiceLayoutView
+{
+    void      *vptr;                    // +0x00
+    int        m_04;                    // +0x04
+    int        m_08;                    // +0x08
+    CFeListPos m_list;                  // +0x0C highlighted row / row count
+    CMenuItem  m_items[3];              // +0x10
+    char       pad28[0x64 - 0x28];
+    int        m_64;                    // +0x64 which page is shown
+    int        m_68;                    // +0x68 the highlighted row
+    int        m_6c;                    // +0x6C
+};
+typedef char CheckSize_CChoiceLayoutView[sizeof(CChoiceLayoutView) == 0x70 ? 1 : -1];
+
+// FUNCTION: 0x00089c70
+// Lays the choice screen out (this=EAX): fills the three item texts for the shown page, builds the vertical
+// menu and sets the title, or leaves the new title id for the title widget when it is still up.
+// (A real function: Slot0 0x89A20 tail-jumps to it at 0x89B34/0x89B48/0x89B5D and ChoiceViewShow calls it;
+// tools/falsestarts.py had folded it into Slot0.)
+void Func_89C70(CChoiceView *self)
+{
+    CChoiceLayoutView *view = (CChoiceLayoutView *)self;
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Func_F1DB0();
+    CFeListPos *list = &view->m_list;
+    list->pos = (short)view->m_68;
+    list->count = 3;
+    switch (view->m_64) {
+    case 0:
+        view->m_items[0].text = g_textBank->strings[0xCB];
+        view->m_items[0].enabled = false;
+        view->m_items[0].highlight = false;
+        view->m_items[1].text = g_textBank->strings[0x150];
+        view->m_items[1].enabled = false;
+        view->m_items[1].highlight = false;
+        view->m_items[2].text = g_textBank->strings[0x14D];
+        view->m_items[2].enabled = false;
+        view->m_items[2].highlight = false;
+        break;
+    case 1:
+        view->m_items[0].text = g_textBank->strings[0x17B];
+        view->m_items[0].enabled = false;
+        view->m_items[0].highlight = false;
+        view->m_items[1].text = g_textBank->strings[0x17C];
+        view->m_items[1].enabled = false;
+        view->m_items[1].highlight = false;
+        view->m_items[2].text = g_textBank->strings[0xC57];
+        view->m_items[2].enabled = false;
+        view->m_items[2].highlight = false;
+        break;
+    }
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+
+    int title = 0x283;
+    if (view->m_64 == 1) {
+        switch (view->m_6c) {
+        case 0:
+            title = 0xC9E;
+            break;
+        case 1:
+            title = 0x290;
+            break;
+        case 2:
+            title = 0x29D;
+            break;
+        }
+    }
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Raw<unsigned short>(0x24) = (unsigned short)title;
+    else
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[title]);
+}
+
 // FUNCTION: 0x00089dc0 ?Func_89DC0@C_vt_003ABE0C@@QAE_N_N@Z (NONMATCHING the screen pointer lives in EDI (the game: ESI, reloaded after the 0xD4700 call, `this` of Start/Update) and a few scratch registers (layer in ECX/EDX swapped) follow from that; frame, call order and store order match; tried: dead CVec4 for `and esp,-16`, escaped globals for the store order, member vs __stdcall free function)
 // Makes the screen current and opens the front-end fader in mode 8 (C_vt_003AB4F0::Open expanded),
 // with the help line when `flag` is set.
