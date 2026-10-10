@@ -30,7 +30,9 @@ void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *col
     CONV_STACK(scale);
     CONV_STACK(flags);
     CONV_STACK(maxWidth);
-    g_sink521 = (int)pos + (int)colour + (int)colour2 + (int)pivot + (int)text + flags;
+    // 0x0F68E0: text=EAX, pivot=ECX (shift count), everything else on the stack (the game sets text/pivot up last).
+    g_sink521 = (int)text << (int)pivot;
+    g_sink521 += (int)pos + (int)colour + (int)colour2 + flags;
     g_fp521();
 }
 void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,

@@ -440,7 +440,7 @@ static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
 // The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
 // blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
 // water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
-void CMeshRenderer::RenderWater(float fov, CMeshGroupList *refl, CMeshGroupList *list)
+void CMeshRenderer::RenderWater(float fov, CMeshGroupList *list, CMeshGroupList *refl)
 {
     unsigned mask = 0;
     for (int i = 0; i < list->count; i++) {
@@ -685,7 +685,9 @@ static __forceinline float StreamCameraFov(char *cam)
     return Field<float>(cam, 0x80);
 }
 
-// FUNCTION: 0x001ad7a0 (NONMATCHING scheduling at the RenderWater call: the game pushes the reflected list, then reloads g_streamIndex from its stack slot and computes the water list (EDI) after the fov store; ours computes the list before the push; everything before it matches; tried: fov ternary/if/early-return helper, fov local, list local, index vs g_streamIndex)
+// FUNCTION: 0x001ad7a0
+// M33: RenderWater is declared (fov, list, refl): list is the register arg (EDI), refl and fov are the stack args, and
+// the game's call site evaluates refl, then list, then fov (right to left over the declaration), not list first.
 void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
 {
     SStreamIndex *index = g_streamIndex;
@@ -716,13 +718,14 @@ void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
     }
     if (Field<char>(&g_graphicsManager, 0x55)) {
         char *t = Field<char *>(stream, 0x1C4);
-        if (Field<signed char>(t, 0x7E) >= 0) {
+        signed char wc = Field<signed char>(t, 0x7E);
+        if (wc >= 0) {
             void *list2 = 0;
             if (Field<signed char>(t, 0x7F) >= 0)
                 list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
             float fov = StreamCameraFov(Field<char *>(stream, 0x1C4));
-            g_meshRenderer.RenderWater(fov, (CMeshGroupList *)list2,
-                                       (CMeshGroupList *)(Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8));
+            g_meshRenderer.RenderWater(fov, (CMeshGroupList *)(Field<char *>(index, 0x2C) + wc * 8),
+                                       (CMeshGroupList *)list2);
         }
     }
     Render_End();

@@ -2179,3 +2179,46 @@ has no one cause. What the survey found, with evidence:
 - 0x98E80: the game spills a dead `lea edx,[ebp-0xc8]` pointer to [ebp-0xc] and re-zeroes EBX after an EBX-clobbering
   call; ours has no EBX at all. Not attempted further.
 Detail: build/reports/match_m32.txt.
+
+## match_m33: two "pure scheduling" near-misses were a call set-up cause (2 recovered, 5 open)
+
+Both recovered functions were filed as "only the push scheduling differs"; the cause was how the callee's
+*register* parameters are declared / stood in, which decides WHEN the call site computes them.
+- **0x520D0 ShowRaceTime (hud_008) MATCH.** Game: the four constant pushes come before the colour-copy dwords, then
+  `&colour`, `&pos`, `this`, and only last `lea eax,[text]; lea ecx,[pivot]` (text=EAX, pivot=ECX register args of
+  CHudSprite::SetText 0xF68E0, ret 0x20). Ours pushed `lea eax,[text]; push eax; lea ecx,[pivot]; push ecx` FIRST:
+  the hud_008 stand-in (`g_sink = pos + ... + pivot + text`) did not pin them, so LTCG made both stack args. Fix in
+  harness/hud/hud_008.standins.cpp: first statement `g_sink521 = (int)text << (int)pivot;` (text=EAX, shift count
+  pivot=ECX), the stack args CONV_STACK'd as before. `--dump SetText` must end `ret 0x20` (not 0x24: a pivot used
+  only after other statements stays on the stack). No source change in the function.
+  General: a callee-saved/scratch register arg is set up LAST at the call (after every push); if the harness shows
+  those lea/mov BEFORE the constant pushes, the stand-in has them on the stack. Check `--dump` of the stand-in first.
+- **0x1AD7A0 EntityMgr_RenderStreamLit (entitymgr) MATCH.** Game at the RenderWater call: `push refl; (movsx wc;
+  reload index from its stack slot; compute list into EDI); fov via xmm0 store/reload; push fov; push this`. Ours
+  computed the water list (EDI) before `push refl`. `RenderWater(float fov, CMeshGroupList *refl, CMeshGroupList
+  *list)` had the register parameter LAST; declaring it `(float fov, CMeshGroupList *list, CMeshGroupList *refl)` (list
+  stays EDI, refl and fov stay on the stack) makes the call site evaluate refl, then list, then fov = the game's order.
+  Register params may sit anywhere in the declaration (R-18) and where they sit sets WHEN they are computed relative
+  to the pushes: a register arg declared between two stack args is computed between their pushes; declared first, it
+  is computed last. Only stack args' order is fixed by the pushes. Changed: include/world/staticworld.h, src/debug/
+  entitymgr.cpp (definition + call), harness/debug/entitymgr.drv.cpp (call); no other callers; 0x1AD120 unchanged
+  (still NONMATCHING, 120 diff lines before and after).
+- **Open, with what was tried (no match lost; budget 8 runs each):**
+  - 0xABB90 / 0x7EC80 (shared left/right cue layout): the game keeps the first cue copy right after the CE080 call and
+    the CE140 arm jumps back. Tried this round: cue as `#define`, backward `goto cue` into the first arm (identical
+    output to the baseline), `lr` flag + one cue after an if/else-if chain (identical output), `if (m_10 || m_1C) {
+    if (m_10) .. else .. cue }` (17 -> 109 lines). The three canonicalise to one layout (esc33 rule: IL-identical tails
+    end up as the LAST copy). The two copies must differ in source somehow; not found.
+  - 0x9FC20 ShowRows: slots game unused+0xC, out+0x10, sz/origin+0x18, spr+0x20 vs ours unused+8, sz/origin+0x10, out
+    +0x18, spr+0x20. A 400 s permuter run (2065 variants) stayed at 45; scalar `szx/szy` instead of `CVec2 sz` gave 44;
+    sz copied inside the block 64; a 16-aligned local in the FeDrawCellText stand-in changed nothing.
+  - 0x163630 CKey::Hermite: the game reads `o.w = v[3]` from memory after TransformVec4 (`mov eax,[esp+0x10]`), ours
+    forwards the constant 1.0 (a second use) and hoists it into XMM5. Non-const `float *v` in TransformVec4 (decl, def,
+    render2d stand-in), v as CVec4, `CVec4 o = TransformVec4(..); o.w = v[3]`, four store orders and an initialiser list:
+    no change (29-42 lines vs 31). A volatile read of v[3] puts the 1.0 load where the game has it but grows the frame
+    by 0x10. The reason the game does not forward v[3] is unknown.
+  - 0x1F450 ResetTrackRecords: cases 2 and 3 are still merged by the compiler. Tried a shared outer `int i;` for cases
+    0-2 with a separate `j` for case 3, a pointer-walk case 3, a counting-down case 3, `default:` for case 3: all
+    produce the same merged loop (78 lines) or worse (106-110). The compiler merges even differently-spelled loops.
+  - 0xED6C0: not retried beyond the report (three independent clusters: m_18[i] reload, XMM homes, movzx).
+Detail: build/reports/match_m33.txt.

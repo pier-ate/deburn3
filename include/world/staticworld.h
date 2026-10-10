@@ -95,7 +95,7 @@ struct CMeshRenderer
     // the caller (0x1AE27C) sets up EDI before pushing the renderer, and `this` is evaluated last.
     void RenderList(struct CMeshGroupList *list);
     // 0x001AD120 (this, fov, refl on the stack, list=EDI, ret 0xC): the stream's water groups (p433_dbg).
-    void RenderWater(float fov, struct CMeshGroupList *refl, struct CMeshGroupList *list);
+    void RenderWater(float fov, struct CMeshGroupList *list, struct CMeshGroupList *refl);
 };
 
 // A counted array of mesh groups (8 bytes).

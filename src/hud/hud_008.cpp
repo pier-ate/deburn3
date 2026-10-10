@@ -20,10 +20,9 @@ struct SRaceTimeView;
 void __stdcall UpdateRaceTimeView(SRaceTimeView *w);    // 0x521F0 (below)
 extern float g_hudSmall;                // 0x0054F898
 
-// FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z (NONMATCHING)
-// Differs: frame (0x34), loads and call set-up match; only the schedule differs (the game pushes the four constant
-// args before copying the lerped colour into its slot, ours copies first); tried: pivot/pos/colour block scopes, colour
-// assigned late, CVec4 default-ctor + assign, load order bx/bw/by.
+// FUNCTION: 0x000520d0 ?ShowRaceTime@@YGXPAVCTimeWidget@@M@Z
+// M33: the "schedule" difference was the harness SetText stand-in: it left text/pivot on the stack (pushed early, before the
+// colour copy). With text=EAX and pivot=ECX (first statement `(int)text << (int)pivot`) the function MATCHes.
 // Shows a time (the widget on the stack, the time in XMM0): formats it into the widget's text at +0x40, lays
 // that text out in the first sprite beside the bar and, with a bar, refreshes the countdown cues.
 // (A real function with its own prologue; tools/falsestarts.py had folded it into CTimeWidget::Update 0x51FE0.)
