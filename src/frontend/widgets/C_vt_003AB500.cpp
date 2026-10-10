@@ -825,29 +825,33 @@ void C_vt_003AB500::Func_E4BD0(int begin, int end, float x, float spacing, float
     }
 }
 
-// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z (NONMATCHING esc49: the E4BD0 call set-up now matches (Func_E4BD0 declared (begin, end, ...): end=EAX is set up first, as at all 12 game call sites); left: the last sprite's y add/store schedule (score 10 -> 8); tried: statement orders, pointers-first, CVec2 default-ctor then assign (best), operator*/ctor forms, d2 temps)
+// FUNCTION: 0x000e4cf0 ?Func_E4CF0@C_vt_003AB500@@QAEXHHMMM@Z
 // Func_E4BD0, then moves the first item's sprites out by the end padding and the last item's out the
 // other way (halved for a row of two).
 void C_vt_003AB500::Func_E4CF0(int begin, int end, float x, float spacing, float z)
 {
-    if (begin == end)
-        return;
-    Func_E4BD0(begin, end, x, spacing, z);
-    int n = end - begin;
-    if (n == 1)
-        return;
-    CFeRowItem *first = &m_items[begin];
-    CFeRowItem *last = &m_items[end - 1];
-    CVec2 pad;
-    pad = g_feRowEndPad;
-    if (n == 2) {
-        pad.x *= 0.5f;
-        pad.y *= 0.5f;
+    CFeRowItem *last;
+    CFeRowItem *first;
+    if (begin != end) {
+        Func_E4BD0(begin, end, x, spacing, z);
+        if ((end - begin) == 1)
+            return;
+        first = &m_items[begin];
+        {
+            last = (end - 1) + m_items;
+            CVec2 pad;
+            pad = g_feRowEndPad;
+            if ((end - begin) == 2) {
+                pad.x *= 0.5f;
+                pad.y *= 0.5f;
+            }
+            first->m_00->pos = first->m_00->pos - pad;
+            first->m_10[0]->pos = first->m_10[0]->pos - pad;
+            last->m_00->pos = last->m_00->pos + pad;
+            CFeSpriteDef *c0 = last->m_10[0];
+            c0->pos = last->m_10[0]->pos + pad;
+        }
     }
-    first->m_00->pos = first->m_00->pos - pad;
-    first->m_10[0]->pos = first->m_10[0]->pos - pad;
-    last->m_00->pos = last->m_00->pos + pad;
-    last->m_10[0]->pos = last->m_10[0]->pos + pad;
 }
 
 extern bool g_fe_463D4D;                // 0x00463D4D

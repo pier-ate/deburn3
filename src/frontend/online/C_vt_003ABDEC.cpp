@@ -5,7 +5,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "frontend/widgetmgr.h"
 
-// FUNCTION: 0x000af4d0 ?Activate@COnlineScreen3ABDEC@@  (NONMATCHING: scheduling only; the game computes `lea ecx,[ebp+4]` (&m_list for 0xE2D80) after the third entry's text load, the build after the second)
+// FUNCTION: 0x000af4d0 ?Activate@COnlineScreen3ABDEC@@
 // Called (this on the stack) by the online flow states 0x6F4E8, 0x6F751 and 0x6FB37.
 bool COnlineScreen3ABDEC::Activate()
 {
@@ -15,13 +15,13 @@ bool COnlineScreen3ABDEC::Activate()
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5D60.Show();
-
     m_list.pos = 0;
     m_list.count = 6;
     m_items[0].text = g_textBank->strings[0x287];
     m_items[0].enabled = false;
-    m_items[1].text = g_textBank->strings[0x288];
-    m_items[1].enabled = false;
+    CMenuItem *items = m_items;         // (a named copy of the array pointer gives the game's `lea ecx,[ebp+4]` order)
+    items[1].text = g_textBank->strings[0x288];
+    items[1].enabled = false;
     m_items[2].text = g_textBank->strings[0x28A];
     m_items[2].enabled = false;
     m_items[3].text = g_textBank->strings[0x28D];
