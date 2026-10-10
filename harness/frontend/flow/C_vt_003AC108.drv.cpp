@@ -21,13 +21,14 @@ static void (*volatile g_clob)();
 static volatile int g_sink[16];
 
 // 0xADFE0: both on the stack (ret 8).
-void __stdcall OnlineListOpenOn(void *list, void *settings)
+bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
     g_sink[0] = (int)list + (int)settings;
     W4A_NEEDS_ALIGNED();
     g_clob();
+    return true;
 }
 
 // 0x75DB0: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8); calls out.
@@ -152,7 +153,7 @@ bool FlowState108_6F7A0(int result, C_vt_003AC108 *state);
 static __declspec(noinline) void ExtraCallerA(int b)
 {
     CgsID v = g_sink[b];
-    OnlineListOpenOn((void *)&g_sink[b], (void *)&g_sink[b + 1]);
+    OnlineListOpenOn((void *)&g_sink[b], (const char *)&g_sink[b + 1]);
     reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
     reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v);
     reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 1);
@@ -167,7 +168,7 @@ static __declspec(noinline) void ExtraCallerB(int b)
     reinterpret_cast<COnlineScreen6E20 *>(&g_screenMgr.m_s6E20)->Open(v + 3);
     reinterpret_cast<COnlineScreen3AC084 *>(&g_screenMgr.m_s9500)->Activate(v + 4);
     reinterpret_cast<COnlineScreen3ABDEC *>(&g_screenMgr.m_s6DBC)->Activate();
-    OnlineListOpenOn((void *)&g_sink[b + 3], (void *)&g_sink[b + 4]);
+    OnlineListOpenOn((void *)&g_sink[b + 3], (const char *)&g_sink[b + 4]);
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry(int sel, int b)

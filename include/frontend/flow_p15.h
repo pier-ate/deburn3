@@ -30,7 +30,8 @@ public:
 
 // 0xADFE0: opens the menu of the lobby list screen `list` (g_screenMgr+0xBDA0) on top of
 // `settings` (g_screenMgr+0x6E44). All on the stack (ret 8).
-void __stdcall OnlineListOpenOn(void *list, void *settings);
+// p424_mix: really (screen, UTF-8 name) and returns true (mov al,1).
+bool __stdcall OnlineListOpenOn(void *list, const char *settings);
 
 // 0xB0460: opens the settings screen g_screenMgr+0x6E40 (mode 5 or 6) for a vehicle. All on the
 // stack (ret 0x10).

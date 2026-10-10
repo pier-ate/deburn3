@@ -473,6 +473,7 @@ void LobbyLoginCallback(int a, int b, int status, CLobbyClient *client);   // 0x
 extern "C" {
 void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind);        // 0x21BBA0
 int  LobbyTrackerReady(void *tracker);                          // 0x21BEA0
+int  LobbyTrackerRequest(void *tracker, int kind, const char *name);   // 0x21BD40 (p424_mix: ECX forwarded from 0x213970; 0 = accepted)
 void LobbyTrackerReset(void *tracker);                          // 0x21BC20
 void LobbyTrackerSetKind(void *tracker, const char *kind);      // 0x21BC50
 void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
