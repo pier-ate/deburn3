@@ -1214,11 +1214,12 @@ static __forceinline SLaneEdge LaneEdge(CRoadSeg *s, unsigned short node, int si
     return e;
 }
 
-// FUNCTION: 0x00175390 ?AILanePoint@@YGXGPAUCAISegHolder@@HPAUCVec4@@@Z (NONMATCHING ops and branch layout are close but the game spills pt/link/node to [esp+0x14..0x1c] and keeps side in ESI at entry, loads m_points inside each arm and reads the next segment through g_roadSegs[id] in EDX, ours keeps them in registers; tried: s vs track pointer loop var, struct return helper (SLaneEdge) vs inline ifs, ClearAhead call vs expanded loop, clear flag; permuter candidate)
+// FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING ops and branch layout are close but the game spills pt/link/node to [esp+0x14..0x1c] and keeps side in ESI at entry, loads m_points inside each arm and reads the next segment through g_roadSegs[id] in EDX, ours keeps them in registers; tried: s vs track pointer loop var, struct return helper (SLaneEdge) vs inline ifs, ClearAhead call vs expanded loop, clear flag; permuter candidate)
 // The road point at a node's left (side == 1) or right edge, after following the node's link
 // (side == 1: link 0, else link 1) through successive segments while the node reached is clear.
-// seg=EAX (node), lane=ECX (the segment), side and out on the stack.
-void __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVec4 *out)
+// seg=EAX (node), lane=ECX (the segment), side and out on the stack; declared (lane, seg) as the call
+// sites set them up (mvploop75: this was also declared as AILanePointAt, which the MVP link left a trap).
+void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
     CRoadSeg *s = (CRoadSeg *)lane;
     unsigned short node = seg;
@@ -1236,9 +1237,6 @@ void __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVe
     }
     *out = ((const CVec4 *)g_pickupState[4])[e.m_pt];
 }
-
-// 0x175390 seen from this TU with (lane, seg) declared in the order the call sets them up.
-void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001754b0
@@ -1258,7 +1256,7 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
     dir.y = 0.0f;
     dir.Normalise();
     CVec4 p;
-    AILanePointAt(lane, seg, 1, &p);
+    AILanePoint(lane, seg, 1, &p);
     __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p.v), dir.v);       // Dot(pos - p, dir)
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);

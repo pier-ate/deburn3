@@ -58,10 +58,11 @@ struct __declspec(align(16)) CAIAvoidRacer
 };
 
 // Road-lane queries (ai_016; names are placeholders). 0x1742F0: from in EAX, lane and to on the
-// stack (ret 8), result in XMM0. 0x175390: seg in EAX, lane in ECX, two stack args (ret 8).
-// 0x174880: lane in ECX, two stack args (ret 8).
+// stack (ret 8), result in XMM0. 0x175390: seg in EAX, lane in ECX, two stack args (ret 8); declared
+// (lane, seg, ...) because all four game call sites set EAX before ECX (0x16DD46, 0x16DE52, 0x16FBF2,
+// 0x17551E; R9). 0x174880: lane in ECX, two stack args (ret 8).
 float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned short to);
-void  __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVec4 *out);
+void  __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out);
 void  __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out);
 
 // 0x1754B0 (ai_016): lane=EDI, seg=ESI, pos on the stack (ret 4); offset of pos from the lane start along its right vector / lane length.

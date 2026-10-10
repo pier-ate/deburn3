@@ -271,15 +271,6 @@ extern "C" __declspec(dllexport) void HarnessEntry26(CAIPlanner *p)
 }
 
 static volatile int g_s;
-// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg) here: the call sets ECX... see src).
-void __stdcall AILanePointAt(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
-{
-    CONV_STACK(side); CONV_STACK(out);
-    g_s = seg;
-    g_s = 1 << (int)lane;
-    XmmBusy4();
-    out->x = (float)side;
-}
 // 0x15eff3: lane=EDI, seg=ESI, push pos.
 extern "C" __declspec(dllexport) float HarnessEntry27(CAISegHolder *lane, unsigned short seg, const CVec4 *pos)
 {
@@ -378,7 +369,7 @@ extern "C" __declspec(dllexport) float HarnessEntry44(CRoadSeg *seg, CVec4 *pos,
 // 0x16fbfc etc.: seg=EAX, lane=ECX, side and out on the stack (ret 8).
 extern "C" __declspec(dllexport) void HarnessEntry50(unsigned short seg, CAISegHolder *lane, CVec4 *out)
 {
-    AILanePoint(seg, lane, 1, out);
+    AILanePoint(lane, seg, 1, out);
 }
 
 // 0x172556: d->m_9d0 = d->SpeedForSteering(d->m_780), this=EAX.

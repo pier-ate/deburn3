@@ -83,8 +83,8 @@ float __stdcall AILaneLength(unsigned short from, CAISegHolder *lane, unsigned s
     g_s = (int)lane + to;
     return (float)g_s;
 }
-// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8.
-void __stdcall AILanePoint(unsigned short seg, CAISegHolder *lane, int side, CVec4 *out)
+// 0x175390: seg=EAX, lane=ECX, two stack args, ret 8 (declared (lane, seg): the call sites set EAX first).
+void __stdcall AILanePoint(CAISegHolder *lane, unsigned short seg, int side, CVec4 *out)
 {
     CONV_STACK(side); CONV_STACK(out);
     g_s = seg;

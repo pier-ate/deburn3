@@ -212,6 +212,9 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - MVP key sequences: anchor them on a function hit (`xemurun --keys-from`, `+T:key`), not on wall time; our boot time varies by 80 s (docs/research/emulator.md, mvploop9).
 - MVP: chain anchors per screen (`@SPEC[:N]` in `--keys`); a src static whose value is 0 in the image may be set by a .CRT$XCU initialiser in the original: read `build/mvp/xcu_snapshot.bin` before trusting the image value (s_helpScale 0x407300 = 1/608, mvploop10).
 
+- MVP: xemurun prints a break's `--dump` lines BEFORE its BREAK line. Attach them to the hit below; read the other way, a second breakpoint's dumps look like the next call's arguments. A draft local that the original keeps in a reused stack slot can hide a swap of two values. CalcRiskOfPosition 0x16FB50 had the queried-lane and racer-lane lengths swapped (0x16FBF6 writes the racer length into the dead Abs slot), so rivals stopped avoiding: map every `movss [esp+N]` (pushes counted) to its variable before trusting the draft's names (mvploop75).
+- One function = one declaration, parameter order included: a second declaration of 0x175390 with the other order (AILanePointAt) had no definition, so the MVP link left a trap. Choose the order by R9b over all call sites (mvploop75).
+
 ## Report
 - `build/reports/<task>.txt`: table `va | size | status | attempts | note`, new rules, split corrections, merge items, symbols.csv rows `0x%08X,name,kind,convention,confidence,source,notes`.
 - `src/` must never include harness headers (`common/...`, stand-ins). ltcgfull and the final build have no `/I harness`. Use `core/conv.h` for CONV_* macros. A non-static function name+signature must be unique across src/ (`python tools/dupsyms.py`).

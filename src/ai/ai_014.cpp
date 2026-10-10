@@ -549,7 +549,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             n++;
         } while (n < 0x10);
     }
-    AILanePoint(node, (CAISegHolder *)seg, 2, &pt);
+    AILanePoint((CAISegHolder *)seg, node, 2, &pt);
     seg->Point(node, &cr);
     cr.v = Vec4Cross(g_vecUp, cr).v;
     cr.y = 0.0f;
@@ -568,7 +568,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
         }
         A = t0 - map->m_44c;
     } else {
-        AILanePoint(node, (CAISegHolder *)seg, 1, &b);
+        AILanePoint((CAISegHolder *)seg, node, 1, &b);
         seg->Point(node, &c);
         c.v = Vec4Cross(c, g_vecUp).v;
         c.y = 0.0f;
@@ -1011,7 +1011,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0016fb50 (NONMATCHING the game receives seg directly in EDI and never saves EDI/EBX; this build receives seg in EAX and copies it into EDI (push edi; mov edi,eax) so the whole body shifts; tried: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
+// FUNCTION: 0x0016fb50 (NONMATCHING mvploop75: entry, frame, slots ([esp+0xc] queried-lane length, [esp+4] Abs then the racer-lane length), the IsNearZero-shaped test and the AILanePoint set-up now match; left: the game reloads `mov ecx,ebx` before AILaneRight 0x174880 (ours keeps ECX), stores the dot product before computing (m_444-m_44c)/m_444 (ours interleaves it), and multiplies by the racer length before g_aiRiskScale (ours the reverse); tried: a separate frac local (no change). Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
 // Risk (and its two side components) of a position in lane `lane` at segment `seg`; the result
 // is the map's risk byte for that channel. The game inlines Abs and Dot here but calls
 // Normalise, Min and Max out of line, so those two are expanded by hand inside inline_depth(0).
@@ -1034,12 +1034,17 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
 #else
     alen = Abs(alen);
 #endif
-    if (!(alen > 1.5258789e-05f))
+    if (alen <= 1.5258789e-05f)         // IsNearZero's test
         return 0;
+    // The offset across the queried lane (as a fraction of its length) is scaled to the racer's own lane,
+    // whose length the map's channels are laid out on (0x16FBF6 stores it into the dead Abs slot).
+    float racerLen;
     if (seg != m_racer->m_seg || lane != m_racer->m_lane)
-        len = AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg);
+        racerLen = AILaneLength(m_racer->m_seg, m_racer->m_lane, m_racer->m_seg);
+    else
+        racerLen = len;
     CVec4 p;
-    AILanePoint(seg, lane, 1, &p);
+    AILanePoint(lane, seg, 1, &p);
     CVec4 dir;
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
@@ -1051,7 +1056,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     sum3 = _mm_add_ss(sum3, zwxy);
     float d;
     _mm_store_ss(&d, sum3);
-    float v = (d / len - (m_444 - m_44c) / m_444) * alen * g_aiRiskScale;
+    float v = (d / len - (m_444 - m_44c) / m_444) * racerLen * g_aiRiskScale;
     int idx = Min(Max((int)(-v - -128.0f), 0), 255);
     GetChannelRisk(idx, a, b, c);
     return m_a[idx];

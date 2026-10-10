@@ -2010,6 +2010,48 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   data and shows nothing, check that the state machine fading its widget in actually changes state.
 - 2423 matched before and after (no loss). Report: build/reports/mvploop72.txt.
 
+## Round 75 (mvp_loop75, 2026-10-10): the rival's risk test read the wrong channel
+
+- **Method.** Break once per frame on 0x1AE340 (ours `EntityMgr_Prepare`). In both builds, dump the rival's
+  avoidance map, its tables and the planner's steer:
+  - The rival is aiDrivers[0] at 0x73F190, g_raceState+0x500C.
+  - Its map is the planner (+0x1A00) + 0x2B0 = g_raceState+0x6CBC: free m_b at +0x140, kind m_a at +0x40,
+    m_440..m_4AF at +0x440 (target +0x460, side +0x4AC).
+  - The planner steer is +0x770 (dir) / +0x784 (time) = g_raceState+0x717C.
+
+  `build/agent_mvploop75/av.py` prints one line per frame. sw.py and fill.py add the AIAddSweptBox arguments and the
+  fill's raw channel bounds. Note that xemurun prints a break's `--dump` lines **before** its BREAK line.
+- **What agreed.** Both builds agree on:
+  - the player's kind-6 box: CheckTraffic -> AddBox -> AIAddSweptBox with the same arguments;
+  - the channels it fills (0x84-0x90);
+  - GenerateTarget's side and target (0x10 -> 2 -> 1).
+- **Where it diverged.** In UpdateSteering 0x16AAC0, the original keeps cruising on the avoidance target, with
+  +0x770 = (-0.97,-0.22) and 0.48 s. Ours cruised for 3 frames and then went back to the path
+  ((-0.47,-0.88), 0.24 s), so the rival drove straight into the coasting player.
+- **Cause: CalcRiskOfPosition 0x16FB50** (ai_014.cpp). Its job is to give the risk of a point at a given lane/node.
+  It takes the point's offset across that lane as a fraction of the lane's length and scales it to the racer's own
+  lane, whose length the map's channels are laid out on. The draft had the two lengths swapped. In the original:
+  - the queried-lane length stays in [esp+0xc] and is the divisor at 0x16FC6F;
+  - the racer-lane length goes into the dead Abs slot [esp+4] at 0x16FBF6 (`movss [esp+0xc],xmm0` with two pushes
+    outstanding) and is the multiplier at 0x16FC79.
+
+  The lengths differ whenever UpdateSteering asks about the planner's point m_200 on a later node, so the risk was
+  read from the wrong channel. After the fix the function is still NONMATCHING, but closer: entry, frame, slots, the
+  IsNearZero-shaped test and the AILanePoint set-up all match.
+- **AILanePoint 0x175390: one declaration.** It is now declared `(lane, seg, side, out)`, because all four game call
+  sites set EAX (seg) before ECX (lane) (0x16DD46, 0x16DE52, 0x16FBF2, 0x17551E; R9b). The second declaration
+  `AILanePointAt` had no definition, so it was a trap in the MVP link. It is removed. AILaneOffset 0x1754B0 now calls
+  the real body and stays MATCH.
+- **Result** (b2):
+  - The rival swerves: vx -11.7 -> -23.0 -> -16 m/s (original -11.5 -> -23.5 -> -17.9).
+  - Race 1 with no input: our car stops before the Food Kart junction like the original
+    (`gallery/2026-10-10_1058_mvploop75_round-75-race-1-with-no-input-race-37-ou.png`).
+  - Race 1 with RT held: about 280 s with no fault.
+- **Open.** The kind-4 (traffic) boxes have larger dist/cover in ours at the same position (34.3/5.1 against
+  25.0/3.2 at (5113,1964)). The suspect is the traffic velocity AddTrafficCars 0x16EB60 passes.
+- **Drift.** ai/ 72 -> 72, with 0 per-function changes. The full run gives 2440 matched (2427 at the start); the gain
+  is from the concurrent rounds. Report: build/reports/mvploop75.txt.
+
 ## Round 74 (mvp_loop74, 2026-10-10): blob-interior redirect, slot conventions, Class::Method aliases
 
 - **The blob copy of a src-defined global.** The `.rdata`/`.data` blobs carry the original sections whole, so the
