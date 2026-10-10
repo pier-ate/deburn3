@@ -59,6 +59,8 @@ void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all);   // 0
 void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr);                          // 0x1ACD20 (mgr=EAX)
 void EntityMgr_ResetEffects(CEntityMgr *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
+void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC; p435)
+void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4; p435)
 
 // ---- added by batch p433_dbg ----
 // The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.

@@ -673,6 +673,147 @@ void WorldStream_CullBlocks(void *self)
     }
 }
 
+// ---- 0x1AD7A0: the track's lit stream ----
+// Culls the 17 stream blocks (0x1AD6B0), then for every visible block binds its vertex buffer and
+// draws its light chains (0x1AD510) with stage 0 address mode 3; then the 8 near mesh-group lists
+// (RenderGroup 0x1AD050) and the sky/backdrop group (0x1AD120) between Render_Begin/Render_End.
+// stream=stack, ret 4. (Promoted from the MVP draft Mvp_RenderStreamLit_1AD7A0.)
+static __forceinline float StreamCameraFov(char *cam)
+{
+    if (!cam)
+        return 0.0f;
+    return Field<float>(cam, 0x80);
+}
+
+// FUNCTION: 0x001ad7a0 (NONMATCHING scheduling at the RenderWater call: the game pushes the reflected list, then reloads g_streamIndex from its stack slot and computes the water list (EDI) after the fov store; ours computes the list before the push; everything before it matches; tried: fov ternary/if/early-return helper, fov local, list local, index vs g_streamIndex)
+void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
+{
+    SStreamIndex *index = g_streamIndex;
+    if (!Field<char>(stream, 0x44))
+        return;
+    WorldStream_CullBlocks(stream);
+    Render_Begin();
+    RwXbSetStageState(0, 3, 3);
+    RwXbSetStageState(0, 4, 3);
+    RwXbSetStageState(0, 8, 4);
+    for (int j = 0; j < 17; j++) {
+        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+        if (vis && Field<char>(&g_graphicsManager, 0x57)) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
+            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x73); i++)
+                DrawLightChainA(stream, j, i, vis == 2);
+        }
+    }
+    RwXbSetStageState(0, 3, 2);
+    RwXbSetStageState(0, 4, 2);
+    for (int k = 0; k < 8; k++) {
+        signed char c = Field<signed char>(Field<char *>(stream, 0x1C8), 0x74 + k);
+        if (c >= 0 && Field<char>(&g_graphicsManager, 0x55)) {
+            char *list = Field<char *>(index, 0x24) + c * 8;
+            for (int g = 0; g < Field<short>(list, 0); g++)
+                g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(list, 4) + g * 0x60));
+        }
+    }
+    if (Field<char>(&g_graphicsManager, 0x55)) {
+        char *t = Field<char *>(stream, 0x1C4);
+        if (Field<signed char>(t, 0x7E) >= 0) {
+            void *list2 = 0;
+            if (Field<signed char>(t, 0x7F) >= 0)
+                list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
+            float fov = StreamCameraFov(Field<char *>(stream, 0x1C4));
+            g_meshRenderer.RenderWater(fov, (CMeshGroupList *)list2,
+                                       (CMeshGroupList *)(Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8));
+        }
+    }
+    Render_End();
+}
+
+// ---- 0x1AAF00 CB3World::RenderRaceCars ----
+// Collects the race cars to draw for view `view` (the local player's own car is dropped while its
+// flow cannot continue), drops cars in culled stream sections, preps each (PrepareTrafficView 0x314F0:
+// frustum test + wheel flags), samples the stream light at each car, sorts by distance and draws them
+// between the model-blur set-up and reset. mgr/player/view on the stack, ret 0xC.
+// (Promoted from the MVP draft Mvp_RenderRaceCars.)
+#include <stdlib.h>
+#include "race/playerflow.h"
+#include "render/radialblur.h"
+#include "vehicle/vehiclesim.h"
+extern char g_blurSlotTable[];                                      // 0x004D6C90
+struct CModelDrawView;
+void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
+struct SCarDrawSort { char *car; float dist; };
+struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position (no SSE load)
+
+// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCEntityMgr@@HH@Z (NONMATCHING the game keeps the car count of the manager in a register across the CanContinue call (second loop bound uses the spilled copy) and has a 0x54 frame (6-car list + 16-byte camera copy); ours reloads it and the frame/registers drift from there; CanContinue stand-in is not the real body (its clobber set unknown); tried: list[6], dword camera copy, store-free CanContinue stand-in, real PrepareTrafficView body, per-iteration stream)
+void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
+{
+    char *m = (char *)mgr;
+    SCarDrawSort list[6];
+    int n = Field<int>(m, 0x12B79C);
+    for (int i = 0; i < n; i++) {
+        char *car = Field<char *>(m, 0x12B7A8 + i * 4);
+        if (Field<int>(car, 0x1920) != 0)
+            list[i].car = car;
+        else if (Field<int>(car, 0x27D0) != player)
+            list[i].car = car;
+        else
+            list[i].car = g_playerFlows[player].CanContinue() ? car : 0;
+    }
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (!car)
+            continue;
+        CWorldStream *stream = (CWorldStream *)(m + view * 0x1CC + 0x12ADC8);
+        Field<signed char>(car, 0x6A) = (signed char)WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
+        if (!Field<char>(stream, 0x44))
+            continue;
+        int section = Field<signed char>(list[i].car, 0x6A);
+        if (section == -1) {
+            list[i].car = 0;
+            continue;
+        }
+        for (int j = 0; j < 0x11; j++) {
+            if (Field<int>(stream, 0xC4 + j * 4) == Field<int>(stream, 0x17C + section * 4)) {
+                if ((Field<unsigned char>(stream, 0x58 + j * 2) & 3) == 0)
+                    list[i].car = 0;
+                break;
+            }
+        }
+    }
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (!car)
+            continue;
+        PrepareTrafficView(car + 0x10, car + 0x90);
+        car = list[i].car;
+        if (!Field<char>(car, 0x6B) && !Field<char>(car, 0x10B2))
+            list[i].car = 0;
+    }
+    __declspec(align(16)) SVec4Raw camRaw = Field<SVec4Raw>(Field<char *>(g_currentView, 0x68), 0x30);
+    const CVec4 &camPos = *(const CVec4 *)&camRaw;
+    n = Field<int>(m, 0x12B79C);
+    for (int i = 0; i < n; i++) {
+        char *car = list[i].car;
+        if (!car)
+            list[i].dist = 0.0f;
+        else
+            list[i].dist = LengthSq(Vec4Sub(Field<CVec4>(car, 0x40), camPos));
+    }
+    qsort(list, n, 8, VehicleDistanceQSortCallback);
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
+        char *car = list[i].car;
+        if (car && Field<char>(m, view * 0x1CC + 0x12AE0C) && Field<signed char>(car, 0x6A) >= 0) {
+            CWorldStream *ls = &g_worldStreams[Field<int>(&Field<char>(m, view * 0x1CC + 0x12ADC8), 0x1C)];
+            ls->SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
+        }
+    }
+    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
+    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
+        if (list[i].car)
+            DrawModel((CModelDrawView *)list[i].car);
+    ResetBlurDeviceState();
+}
+
 // Disabled until the callee conventions below are stood in: compiled for real, the harness's own
 // EntityMgr_Prepare stand-in (EBX flag) is replaced and BeginFrame/BeginReplayFrame (0x1AE2A0/0x1AE2F0)
 // then get the flag in EDI instead of EBX, because the callee stubs do not take `this` in ESI/EDI the
@@ -1590,62 +1731,6 @@ static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
         D3DResource_Release((D3DResource *)g_effectSavedDepth);
 }
 void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int view); // 0x0003FA20 (ret 0xC; not decompiled)
-// ---- 0x1AD7A0: the track's lit stream (MVP draft from the disassembly, mvp_loop18) ----
-// Was a trap, so the race frame had no track at all. Culls the 17 stream blocks (0x1AD6B0), then
-// for every visible block binds its vertex buffer and draws its light chains (0x1AD510) with stage
-// 0 address mode 3; then the 8 near mesh-group lists (RenderGroup 0x1AD050) and the sky/backdrop
-// group (0x1AD120, still a trap) between Render_Begin/Render_End. stream=stack, ret 4.
-static void Mvp_RenderStreamLit_1AD7A0(void *stream)
-{
-    SStreamIndex *index = g_streamIndex;
-    char *gm = (char *)&g_graphicsManager;
-    if (!Field<char>(stream, 0x44))
-        return;
-    WorldStream_CullBlocks(stream);
-    Render_Begin();
-    RwXbSetStageState(0, 3, 3);
-    RwXbSetStageState(0, 4, 3);
-    RwXbSetStageState(0, 8, 4);
-    for (int j = 0; j < 17; j++) {
-        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
-#ifdef B3_MVP_DEBUG_NOCULL
-        vis = Field<char *>(stream, 0x7C + j * 4) ? 2 : 0;   // debug (mvp_loop19r): draw every loaded block uncull'd
-#endif
-#ifdef B3_MVP_DEBUG_NOCHAINS
-        vis = 0;                                             // debug (mvp_loop19r): no light chains at all
-#endif
-        if (vis && Field<char>(gm, 0x57)) {
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
-            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x73); i++)
-                DrawLightChainA((CWorldStream *)stream, j, i, vis == 2);
-        }
-    }
-    RwXbSetStageState(0, 3, 2);
-    RwXbSetStageState(0, 4, 2);
-    for (int k = 0; k < 8; k++) {
-        signed char c = Field<signed char>(Field<char *>(stream, 0x1C8), 0x74 + k);
-#ifdef B3_MVP_DEBUG_NOCHAINS
-        c = -1;                                              // debug (mvp_loop19r): no near mesh groups either
-#endif
-        if (c >= 0 && Field<char>(gm, 0x55)) {
-            char *list = Field<char *>(index, 0x24) + c * 8;
-            for (int g = 0; g < Field<short>(list, 0); g++)
-                g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(list, 4) + g * 0x60));
-        }
-    }
-    if (Field<char>(gm, 0x55)) {
-        char *t = Field<char *>(stream, 0x1C4);
-        if (Field<signed char>(t, 0x7E) >= 0) {
-            void *list2 = 0;
-            if (Field<signed char>(t, 0x7F) >= 0)
-                list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
-            g_meshRenderer.RenderWater(t ? Field<float>(t, 0x80) : 0.0f, (CMeshGroupList *)list2,
-                                       (CMeshGroupList *)(Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8));
-        }
-    }
-    Render_End();
-}
-
 // ---- 0x1ADA40: the stream's environment-cube pass (MVP draft, mvp_loop26) ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
 // RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
@@ -1794,99 +1879,7 @@ static void Mvp_ViewComposite(char *view)
 void Mvp_DrawScreenBlur_461C0(void *params);                        // 0x000461C0 (params=EAX; render_023.cpp, round 41)
 void Mvp_DrawScreenBlur2_474D0(void *params);                       // 0x000474D0 (params=EDI; render_023.cpp, round 41)
 
-// ---- 0x1AAF00 CB3World::RenderRaceCars (MVP draft from the disassembly, round 17) ----
-// Collects the race cars to draw for view `view` (the local player's own car is dropped while its
-// flow cannot continue), drops cars in culled stream sections, frustum-tests each (0x314F0, inlined
-// here), samples the stream light at each car, sorts by distance and draws them between the
-// model-blur set-up and reset.
-#include <stdlib.h>
-#include "race/playerflow.h"
-#include "render/radialblur.h"
 #include "score/scoreshadow.h"
-extern char g_blurSlotTable[];                                      // 0x004D6C90
-struct CModelDrawView;
-void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
-struct SCarDrawSort { char *car; float dist; };
-
-static void Mvp_RenderRaceCars(CEntityMgr *mgr, int player, int view)
-{
-    char *m = (char *)mgr;
-    SCarDrawSort list[8];
-    int n = Field<int>(m, 0x12B79C);
-    for (int i = 0; i < n; i++) {
-        char *car = Field<char *>(m, 0x12B7A8 + i * 4);
-        list[i].car = car;
-        if (Field<int>(car, 0x1920) == 0 && Field<int>(car, 0x27D0) == player
-            && !((CPlayerFlow *)((char *)&g_race + 0x28980 + player * 0xC50))->CanContinue())
-            list[i].car = 0;
-    }
-    CWorldStream *stream = (CWorldStream *)(m + view * 0x1CC + 0x12ADC8);
-    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
-        char *car = list[i].car;
-        if (!car)
-            continue;
-        Field<signed char>(car, 0x6A) = (signed char)WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
-        if (!Field<char>(stream, 0x44))
-            continue;
-        if (Field<signed char>(car, 0x6A) == -1) {
-            list[i].car = 0;
-            continue;
-        }
-        for (int j = 0; j < 0x11; j++) {
-            if (Field<int>(stream, 0xC4 + j * 4) == Field<int>(stream, 0x17C + Field<signed char>(car, 0x6A) * 4)) {
-                if ((Field<unsigned char>(stream, 0x58 + j * 2) & 3) == 0)
-                    list[i].car = 0;
-                break;
-            }
-        }
-    }
-    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
-        char *car = list[i].car;
-        if (!car)
-            continue;
-        // 0x314F0 (EDI = car+0x10, car+0x90 pushed): sphere = position +0x40, radius from the model.
-        char *mv = car + 0x10;
-        CVec4 sphere = Field<CVec4>(mv, 0x30);
-        sphere.w = Field<float>(Field<char *>(mv, 0x40), 0x14);
-        Field<unsigned char>(mv, 0x5B) = (unsigned char)SphereInFrustum(&sphere,
-            (const CFrustumPlanes *)((char *)&g_graphicsManager + 0x680));
-        char *model = Field<char *>(mv, 0x40);
-        char *flags = car + 0x90;
-        unsigned char any = 0;
-        for (int j = 0; j < Field<signed char>(model, 0xC); j++)
-            if (flags[0x4B2 + j] == 3) { any = 1; break; }
-        for (int j = 0; j < Field<signed char>(model, 0xD); j++)
-            if (flags[0x4AC + j] == 3) { any = 1; break; }
-        flags[0x1022] = any;
-        if (!Field<char>(car, 0x6B) && !Field<char>(car, 0x10B2))
-            list[i].car = 0;
-    }
-    char *camFrame = Field<char *>(g_currentView, 0x68);
-    float cx = Field<float>(camFrame, 0x30), cy = Field<float>(camFrame, 0x34), cz = Field<float>(camFrame, 0x38);
-    n = Field<int>(m, 0x12B79C);
-    for (int i = 0; i < n; i++) {
-        char *car = list[i].car;
-        if (!car) {
-            list[i].dist = 0.0f;
-        } else {
-            float dx = Field<float>(car, 0x40) - cx, dy = Field<float>(car, 0x44) - cy, dz = Field<float>(car, 0x48) - cz;
-            list[i].dist = dx * dx + dy * dy + dz * dz;
-        }
-    }
-    qsort(list, n, 8, VehicleDistanceQSortCallback);
-    for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
-        char *car = list[i].car;
-        if (car && Field<char>(m, view * 0x1CC + 0x12AE0C) && Field<signed char>(car, 0x6A) >= 0) {
-            CWorldStream *ls = (CWorldStream *)((char *)&g_entityMgr + 0x12ADC8 + Field<int>(stream, 0x1C) * 0x1CC);
-            ls->SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
-        }
-    }
-    SetupModelBlur((SModelBlurLights *)g_blurSlotTable);
-    for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
-        if (list[i].car)
-            DrawModel((CModelDrawView *)list[i].car);
-    ResetBlurDeviceState();
-}
 
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
@@ -1933,12 +1926,12 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 #else
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
 #endif
-    Mvp_RenderStreamLit_1AD7A0(stream);
+    EntityMgr_RenderStreamLit(stream);
     g_environment.DrawEffect();
     g_fx.ResetAnchor();
     if (Field<bool>(view, 0x12AE0C))
         RenderTraffic((CTrafficWorld *)(base + 0x4DE0), flag);
-    Mvp_RenderRaceCars(mgr, flag, flag);
+    EntityMgr_RenderRaceCars(mgr, flag, flag);
     g_fx.ClearLists();
     Mvp_RenderStreamB_1ADD60(stream);
     DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);

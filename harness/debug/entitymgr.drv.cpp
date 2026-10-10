@@ -10,6 +10,7 @@
 #include "world/worldstream.h"
 #include "vehicle/netsnapshot.h"
 #include "common/pin.h"
+#include "rw/rwcore.h"
 #include "world/environment.h"
 #include <new>
 
@@ -77,6 +78,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     DrawLightChainA(ws, (int)name, (int)buf, g_sink != 0);
     DrawLightChainB(ws, (int)name, (int)buf, g_sink == 2);
     EntityMgr_DrawDebugBuffer(mgr);
+    EntityMgr_RenderStreamLit(ws);                                      // 0x1ae45c: push edi (stream)
+    EntityMgr_RenderRaceCars(mgr, (int)(intptr_t)name, (int)(intptr_t)buf);   // 0x1ae49a: push ebx; push ebx; push edi
     EntityMgr_ResetEffects(mgr);
     WorldStream_CullBlocks(ws);
     EntityMgr_DrawMeshLists(&g_meshRenderer, (int)(intptr_t)task);      // 0x40166: push mode; push g_meshRenderer
