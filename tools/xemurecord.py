@@ -7,10 +7,10 @@ usage: python tools/xemurecord.py build/mvp/default.retail.xbe --out build/macro
 xemu starts exactly as for xemurun (same toml, GDB stub, --skip-traps, xemu killed at the end), booted from a fresh
 copy of the pinned HDD image C:/Tools/xemu/hdd_macro_base.qcow2 (so every recording and replay starts from the same
 save state). Play with the keyboard in the xemu window (xemu's default map: Return = START, A/B/X/Y, arrow keys =
-d-pad, Backspace = BACK). Stop by closing xemu or with Ctrl-C here; the .keys file is rewritten after every key and
-anchor, so it is complete either way.
+d-pad, Backspace = BACK, O = right trigger (accelerate), W = left trigger (brake)). Stop by closing xemu or with
+Ctrl-C here; the .keys file is rewritten after every key and anchor, so it is complete either way.
 
-Privacy: only those ten keys are polled (GetAsyncKeyState), and only while an xemu window is the foreground window.
+Privacy: only those twelve keys are polled (GetAsyncKeyState), and only while an xemu window is the foreground window.
 No keyboard hook is installed; nothing typed into another window is ever read or logged.
 
 Each key press is timed from the most recent anchor: a write to g_feCurrentScreen (a screen change; the screen

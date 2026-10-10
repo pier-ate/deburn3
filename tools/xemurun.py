@@ -597,7 +597,8 @@ class KeyRecorder:
     """Polls GetAsyncKeyState for the xemu pad keys only (xemu's default keyboard map), and only while an xemu
     window is the foreground window. No hook is installed and no other key is ever read."""
     VKS = {"start": 0x0D, "a": 0x41, "b": 0x42, "x": 0x58, "y": 0x59, "up": 0x26, "down": 0x28, "left": 0x25,
-           "right": 0x27, "back": 0x08}
+           "right": 0x27, "back": 0x08,
+           "rt": 0x4F, "lt": 0x57}             # triggers: O = right (accelerate), W = left (brake); names as in KEYS
 
     def __init__(self, pid):
         self.pid = pid
