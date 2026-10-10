@@ -80,6 +80,21 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
+// 0x121C00 MakeBasis (a=EAX, b=ECX, hidden return slot in EBX; defined in src/traffic/C_vt_003B1188.cpp, not
+// linked here): the callee of the part skin blend 0x12B390.
+CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
+{
+    CMatrix m;
+    ALIGN_NEED();
+    g_p2a = (int)&a;
+    g_p2b = (int)&b;
+    g_fp();
+    m.row[0] = b;
+    m.row[2] = a;
+    m.row[1] = a;
+    return m;
+}
+
 // ---- p323_phys ----
 // 0x14D8A0 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
 void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)

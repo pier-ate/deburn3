@@ -403,15 +403,15 @@ static __forceinline CVec4 ModelAnchor(SPartModelFx *m, bool wide)
     return v;
 }
 
-// FUNCTION: 0x00128D40 (NONMATCHING instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add)
 // The box of a part as (min, max): centred on the part's anchor, with half sizes scaled per part and
 // model type (the front and rear parts take theirs from the model's end anchors).
-void CPhysicsDebug::GetBox(int part, CDebugBox *out)
+// (The wear level 0x12EBA0 expands this body five times; the helper is shared.)
+static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 &anchor, CDebugBox *out)
 {
     CVec4 pos;
-    pos = ((CPartFx *)this)->PartPos(part);
+    pos = anchor;
     __m128 scale;
-    switch (m_type) {
+    switch (self->m_type) {
     case 0:
     case 2:
         if (part == 4 || part == 5)
@@ -435,7 +435,7 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
     }
     CVec4 ext;
     ext.v = _mm_mul_ps(pos.v, scale);
-    CPartFxEnd *e = (CPartFxEnd *)this;
+    CPartFxEnd *e = (CPartFxEnd *)self;
     switch (part) {
     case 0:
     case 1:
@@ -489,6 +489,12 @@ void CPhysicsDebug::GetBox(int part, CDebugBox *out)
     out->max = lo;
     out->min = hi;
 #endif
+}
+
+// FUNCTION: 0x00128D40 (NONMATCHING instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add)
+void CPhysicsDebug::GetBox(int part, CDebugBox *out)
+{
+    GetBoxFrom(this, part, ((CPartFx *)this)->PartPos(part), out);
 }
 
 // FUNCTION: 0x00128fe0
@@ -2672,13 +2678,379 @@ CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, 
     return r;
 }
 
+// ---- the wear level of the car damage (0x12EBA0) -------------------------------------------------------------
+// Five boxes of the part model's anchors (each: a rest anchor and a scaled copy, min/max over one lane) give how
+// far the matching deformed part has moved from the rest position as a fraction of its travel; the weighted sum is
+// the wear (fx+0x70, capped at 1) and picks the damage level; any fraction over 0.5 (or a hinge value outside the
+// slot's limits) sets the part's detach flag (damage +0xF78..+0xF8C, 1.0f), which is what shatters the glass.
+static inline float WearFrac(float a, float b, float ref)
+{
+    float d = a - b;
+    float r = 0.0f;
+    if (d > 0.0f)
+        r = Abs(a - ref) / d;
+    return r;
+}
+
+// FUNCTION: 0x0012eba0 ?Func_12EBA0@@YGXPAUSCarPartFx@@@Z (NONMATCHING first draft from the disassembly: the five GetBox 0x128D40 boxes inline (shared GetBoxFrom), the fractions, level and flag stores follow the game; frame 0x104 vs 0x118 and every box block differs in scheduling (the game copies the part position through integer moves and a stack movaps, ours loads it into xmm directly); iterated once)
+void __stdcall Func_12EBA0(SCarPartFx *fx)
+{
+    SCarPartModel *m = fx->model;
+    char *d = (char *)fx->damage;
+    const SCarPartAnchor *an = (const SCarPartAnchor *)((char *)m + 0x90);
+    int kind = fx->m_038;
+    // The five part boxes of GetBox 0x128D40 (parts 0, 1, 4, 5, 6), expanded inline. GetBox leaves the lane
+    // minima in .max and the maxima in .min.
+    CDebugBox b0, b1, b4, b5, b6;
+    CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    GetBoxFrom(dbg, 0, an[g_partSlotTable[0]].b, &b0);          // the part position is read in place here
+    GetBoxFrom(dbg, 1, an[g_partSlotTable[1]].b, &b1);
+    GetBoxFrom(dbg, 4, an[g_partSlotTable[4]].b, &b4);
+    GetBoxFrom(dbg, 5, an[g_partSlotTable[5]].b, &b5);
+    GetBoxFrom(dbg, 6, an[g_partSlotTable[6]].b, &b6);
+    // The original takes (min - max) for boxes 4 and 5 (z lane), so those two fractions are always 0.
+    float f1 = WearFrac(b0.min.z, b0.max.z, *(float *)(d + 0x838));
+    float f2 = WearFrac(b1.min.z, b1.max.z, *(float *)(d + 0x878));
+    float f3 = WearFrac(b4.max.z, b4.min.z, *(float *)(d + 0x778));
+    float f4 = WearFrac(b5.max.z, b5.min.z, *(float *)(d + 0x7B8));
+    float f5 = WearFrac(b6.min.y, b6.max.y, *(float *)(d + 0x8F4));
+    float inv = 1.0f / Abs(an[4].b.x - an[5].b.x);             // +0x1A0, +0x1E0
+    float n4 = (*(float *)(d + 0x830) - an[4].b.x) * inv;
+    float n5 = (*(float *)(d + 0x870) - an[5].b.x) * inv;
+    float n1 = (*(float *)(d + 0x770) - an[1].b.x) * inv;           // +0xE0
+    float n2 = (*(float *)(d + 0x7B0) - an[2].b.x) * inv;           // +0x120
+    float w = f5 * 0.5f + f4 * 0.35f + f3 * 0.35f + f2 * 0.35f + f1 * 0.35f;
+    SCarDamage *dm = fx->damage;
+    fx->m_070 = w;
+    if (w >= 1.0f)
+        w = 1.0f;
+    fx->m_070 = w;
+    if (dm->level != 2) {
+        float v = f5 * 3.0f + f2 + f1;
+        float hi = kind ? g_partWearHi : 0.25f;
+        if (v > hi) {
+            dm->level = 2;
+            dm->pending |= 1;
+        } else {
+            float lo = kind ? g_partWearLo : 0.1f;
+            if (v > lo)
+                dm->level = 1;
+        }
+    }
+    float lo1x = -3.4028235e+38f, hi1x = 3.4028235e+38f, lo2x = -3.4028235e+38f, hi2x = 3.4028235e+38f;
+    char *car = (char *)fx->m_01c;
+    if (car) {
+        char st = car[0x215];
+        if (st == 1 || st == 2 || st == 3) {
+            lo1x = -0.55f; hi1x = 0.45f; lo2x = -0.3f; hi2x = 0.2f;
+        }
+    }
+    int cat = ((SCarPartModel *)fx->def->model)->m_00d;
+    const int one = 0x3F800000;
+    if (f2 > 0.5f || n5 > hi1x || lo1x > n5) {
+        if (cat > 0) *(int *)(d + 0xF78) = one;
+    }
+    if (f1 > 0.5f || n4 > hi1x || lo1x > n4) {
+        if (cat > 1) *(int *)(d + 0xF7C) = one;
+    }
+    if (f4 > 0.5f || n2 > hi2x || lo2x > n2) {
+        if (cat > 2) *(int *)(d + 0xF80) = one;
+        if (cat > 4) *(int *)(d + 0xF88) = one;
+    }
+    if (f3 > 0.5f || n1 > hi2x || lo2x > n1) {
+        if (cat > 3) *(int *)(d + 0xF84) = one;
+        if (cat > 5) *(int *)(d + 0xF8C) = one;
+    }
+}
+
+// ---- the part skin blend (0x12B390) ---------------------------------------------------------------------------
+// After a hit has moved the part matrices (damage partResult[], +0x500), every part blends its rest basis through
+// up to two of them (bone indices at model +0xAE2 + 2i, weights at +0xB14 + 8i; the remainder weight keeps the
+// rest axes) and moves the part's position in the damage block (partBase[i].row[3], +0x1B0). Parts whose type is
+// 2/3/6 and whose rest x (model +0xD30 + 0x40i) exceeds 0.1 are mirrored: the mirrored position (x negated,
+// through the pair bones g_partPairTable) is compared with the blended one, and the difference direction becomes
+// the part's basis (type 6: MakeBasis 0x121C00 with the old up row; kind 2: LookBasis about the cross product).
+// Unless the effects object is flagged (+0x47) the six wheels do the same from bodyRest[] (model +0xBB0) with the
+// weights at +0xB44 and the bones at +0xAEE, move body[k].row[3] (keeping y) and write the travel offset of
+// wheel k (car +0x894 + 0xC0k, the front pair adding car+0xCA0, the rear pair car+0xCB0).
+// FUNCTION: 0x0012b390 ?Func_12B390@@YGXPAX@Z (NONMATCHING first draft from the disassembly (0xB15 bytes, ret 4): flow, loops, bone/weight offsets and callees (MakeBasis, LookBasis, Normalise) follow the game; frame 0x234 vs 0x294, the game loads vX/vY/vZ/vO with movaps from .data and keeps the four blend rows as separate stack vectors while ours copies the constants through integer moves and keeps a CMatrix; iterated once)
+void __stdcall Func_12B390(void *record)
+{
+    SCarPartFx *fx = (SCarPartFx *)record;
+    char *m = (char *)fx->model;
+    if (!m || !*(int *)(m + 0xAC0))
+        return;
+    CVec4 vX = g_vecX, vY = g_vecY, vZ = g_vecZ, vO = g_vecOrigin;
+    SCarDamage *d = fx->damage;
+    int n = ((SCarPartModel *)fx->def->model)->numParts;
+    for (int i = 0; i < n; i++) {
+        if (d->partState[i] == 3)
+            continue;
+        CMatrix A, B;
+        A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
+        bool mirror = false;
+        int type = *(int *)(m + 0xAC4 + i * 4);
+        if ((type == 2 || type == 3 || type == 6) && *(float *)(m + 0xD30 + i * 0x40) > 0.1f) {
+            B.row[0].v = B.row[1].v = B.row[2].v = B.row[3].v = _mm_setzero_ps();
+            mirror = true;
+        }
+        float sum = 0.0f;
+        for (int j = 0; j < 2; j++) {
+            float w = *(float *)(m + 0xB14 + i * 8 + j * 4);
+            if (w == 0.0f)
+                break;
+            int idx = *(unsigned char *)(m + 0xAE2 + i * 2 + j);
+            sum = w + sum;
+            const CMatrix &R = d->partResult[idx];
+            A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
+            A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
+            A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
+            A.row[3] = Vec4Add(A.row[3], R.row[3] * w);
+            if (mirror) {
+                const CMatrix &R2 = d->partResult[g_partPairTable[idx]];
+                B.row[0] = Vec4Add(B.row[0], R2.row[0] * w);
+                B.row[1] = Vec4Add(B.row[1], R2.row[1] * w);
+                B.row[2] = Vec4Add(B.row[2], R2.row[2] * w);
+                B.row[3] = Vec4Add(B.row[3], R2.row[3] * w);
+            }
+        }
+        float rest = 1.0f - sum;
+        A.row[0] = Vec4Add(A.row[0], vX * rest);
+        A.row[1] = Vec4Add(A.row[1], vY * rest);
+        A.row[2] = Vec4Add(A.row[2], vZ * rest);
+        A.row[3] = Vec4Add(A.row[3], vO * rest);
+        if (mirror) {
+            B.row[0] = Vec4Add(B.row[0], vX * rest);
+            B.row[1] = Vec4Add(B.row[1], vY * rest);
+            B.row[2] = Vec4Add(B.row[2], vZ * rest);
+            B.row[3] = Vec4Add(B.row[3], vO * rest);
+        }
+        CVec4 pos = *(CVec4 *)(m + 0xD30 + i * 0x40);
+        d->partBase[i].row[3] = TransformPoint(A, pos);
+        if (!mirror)
+            continue;
+        CVec4 mp = *(CVec4 *)(m + 0xD30 + i * 0x40);
+        mp.x = 0.0f - mp.x;
+        CVec4 q = TransformPoint(B, mp);
+        CVec4 dir = Vec4Sub(d->partBase[i].row[3], q);
+        if (2.3283064e-10f > LengthSq(dir)) {
+            dir.x = 1.0f;
+            dir.y = 0.0f;
+            dir.z = 0.0f;
+        }
+        dir.Normalise();
+        unsigned char kind = *(unsigned char *)(m + 0xADC + i);
+        if (type == 6) {
+            if (kind != 0)
+                continue;
+            CMatrix r = MakeBasis(dir, d->partBase[i].row[1]);
+            r.row[3] = d->partBase[i].row[3];
+            d->partBase[i] = r;
+        } else {
+            if (kind != 2)
+                continue;
+            CVec4 c = Vec4Cross(dir, d->partBase[i].row[1]);
+            c.Normalise();
+            CMatrix r = LookBasis(c, d->partBase[i].row[1]);
+            r.row[3] = d->partBase[i].row[3];
+            d->partBase[i] = r;
+        }
+    }
+    if (fx->m_047)
+        return;
+    for (int k = 0; k < 6; k++) {
+        if (d->wheelState[k] == 3)
+            continue;
+        CMatrix A;
+        A.row[0].v = A.row[1].v = A.row[2].v = A.row[3].v = _mm_setzero_ps();
+        float sum = 0.0f;
+        for (int j = 0; j < 2; j++) {
+            float w = *(float *)(m + 0xB44 + k * 8 + j * 4);
+            if (w == 0.0f)
+                break;
+            int idx = *(unsigned char *)(m + 0xAEE + k * 2 + j);
+            sum = w + sum;
+            const CMatrix &R = d->partResult[idx];
+            A.row[0] = Vec4Add(A.row[0], R.row[0] * w);
+            A.row[1] = Vec4Add(A.row[1], R.row[1] * w);
+            A.row[2] = Vec4Add(A.row[2], R.row[2] * w);
+            A.row[3] = Vec4Add(A.row[3], R.row[3] * w);
+        }
+        float rest = 1.0f - sum;
+        A.row[0] = Vec4Add(A.row[0], vX * rest);
+        A.row[1] = Vec4Add(A.row[1], vY * rest);
+        A.row[2] = Vec4Add(A.row[2], vZ * rest);
+        A.row[3] = Vec4Add(A.row[3], vO * rest);
+        CVec4 p = *(CVec4 *)(m + 0xBB0 + k * 0x40);
+        float oldY = d->body[k].row[3].y;
+        d->body[k].row[3] = TransformPoint(A, p);
+        float delta = d->body[k].row[3].y - p.y;
+        d->body[k].row[3].y = oldY;
+        char *car = (char *)fx->m_01c;
+        if (car) {
+            float base = k < 2 ? *(float *)(car + 0xCA0) : *(float *)(car + 0xCB0);
+            *(float *)(car + 0x894 + k * 0xC0) = base + delta;
+        }
+    }
+}
+
+// ---- the hinge solve (0x12D640) ---------------------------------------------------------------------------------
+// Finds the part of a type (the part model's partType[], +0xAC4), or -1.
+static inline int FindPartType(SCarPartModel *m, int type)
+{
+    for (int i = 0; i < m->numParts; i++) {
+        if (*(int *)((char *)m + 0xAC4 + i * 4) == type)
+            return i;
+    }
+    return -1;
+}
+
+// Rotates part `part`'s pose matrix (and the chain part `link`) about the hit anchor by rot, the translation by
+// the half rotation, and clamps it to the part's box (the game expands this twice).
+static __forceinline void HingeApply(SCarPartFx *fx, int part, int link, const CMatrix &ma, const CMatrix &mc,
+                                     const CVec4 &anchor, const CMatrix &rotFull, const CMatrix &rotHalf)
+{
+    CPartFx *pf = (CPartFx *)fx;
+    CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    CDebugBox box;
+    CMatrix r = RotateAbout(&ma, &anchor, &rotFull);
+    r.row[3] = TransformDirection(rotHalf, r.row[3]);
+    dbg->GetBox(part, &box);
+    r.row[3] = ClampToBounds(&r.row[3], &box.min);
+    pf->SetPartMatrix(part, &r);
+    CMatrix r2 = RotateAbout(&mc, &anchor, &rotFull);
+    r2.row[3] = TransformDirection(rotHalf, r2.row[3]);
+    dbg->GetBox(link, &box);
+    r2.row[3] = ClampToBounds(&r2.row[3], &box.min);
+    pf->SetPartMatrix(link, &r2);
+}
+
+// The hinge solve of one hit (called by the hit step 0x12E4D0 with the effects object in EBX). Moves the pair of
+// parts nearest the hit (fx->pairA / pairB) along the hit direction with a random wobble, then, for the hinged
+// parts (bonnet / boot: pairA 0, 1 wide; 4, 5 narrow), swings pairA and its link part about the anchor of the
+// hit edge by the signed angle the move produced (the smaller of the two measured at the two edges), and drags
+// the dependent pose matrices (the hinge input rows, the lamp/flap parts of the type, the free wheels) with half
+// that rotation.
+// FUNCTION: 0x0012d640 ?Func_12D640@@YAXPAUSCarPartFx@@@Z (NONMATCHING first draft from the disassembly and the Ghidra flow, 0xD40 bytes; fx=EBX; not diffed yet)
+void Func_12D640(SCarPartFx *fx)
+{
+    CPartFx *pf = (CPartFx *)fx;
+    CPartFxEnd *pe = (CPartFxEnd *)fx;
+    CPhysicsDebug *dbg = (CPhysicsDebug *)fx;
+    SCarDamage *dmg = fx->damage;
+    int pairA = fx->pairA;
+    int c = 0, s = 0, t = 0;
+    bool wide = false, bypass = false;
+    switch (pairA) {
+    case 0: wide = true; c = 1; s = 3; t = 7; break;
+    case 1: wide = true; c = 0; s = 3; t = 7; break;
+    case 4: c = 5; s = 0; t = 6; break;
+    case 5: c = 4; s = 0; t = 6; break;
+    default: bypass = true; break;
+    }
+    CVec4 posA0;
+    posA0.v = _mm_setzero_ps();
+    if (!bypass)
+        posA0 = pf->PartMatrix(pairA).row[3];
+    CDebugBox box0, box1;
+    dbg->GetBox(pairA, &box0);
+    const CVec4 *dir = (const CVec4 *)fx->m_150;
+    pf->MovePartClamped(pairA, dir, fx->m_17c * fx->m_178 * 1.2f, &box0.min);
+    fx->m_150[1] = PartFxRand(fx) * fx->m_150[1] * 0.3f;
+    int pairB = fx->pairB;
+    dbg->GetBox(pairB, &box1);
+    ((CRandom *)fx)->Int();
+    if (bypass)
+        return;
+    if (pairB == c) {
+        float r = (float)(unsigned)fx->rngSeed * g_breakerRandScale;
+        pf->MovePartClamped(pairB, dir, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
+    }
+    CVec4 anchorA = pe->EdgeAnchor(pairA);
+    CVec4 anchorB = pe->EdgeAnchor(c);                  // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
+    CVec4 posA1 = pf->PartMatrix(pairA).row[3];
+    CVec4 d1 = Vec4Sub(posA0, anchorA);
+    CVec4 d2 = Vec4Sub(posA1, anchorA);
+    if (fx->m_038) {
+        d1.y *= 0.75f;
+        d2.y *= 0.75f;
+    }
+    float angle;
+    CVec4 axis, scratch;
+    axis = *AxisAngleBetween(&d1, &angle, &scratch, &d2);
+    // The pose of the pair and its link before the swing.
+    CVec4 posA2 = pf->PartMatrix(pairA).row[3];
+    CVec4 posC1 = pf->PartMatrix(c).row[3];
+    CMatrix ma = pf->PartMatrix(pairA);
+    CMatrix mc = pf->PartMatrix(c);
+    CMatrix rotFull = CMatrix::Rotation(axis, angle);
+    float half = angle * 0.5f;
+    CMatrix rotHalf = CMatrix::Rotation(axis, half);
+    HingeApply(fx, pairA, c, ma, mc, anchorA, rotFull, rotHalf);
+    // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
+    CVec4 posA3 = pf->PartMatrix(pairA).row[3];
+    CVec4 posC3 = pf->PartMatrix(c).row[3];
+    CVec4 e1 = Vec4Sub(posA2, anchorA);
+    CVec4 e2 = Vec4Sub(posA3, anchorA);
+    if (fx->m_038) {
+        e1.y *= 0.75f;
+        e2.y *= 0.75f;
+    }
+    float angle2, angle3;
+    CVec4 axis2, axis3;
+    axis2 = *AxisAngleBetween(&e1, &angle2, &scratch, &e2);
+    CVec4 f1 = Vec4Sub(posC1, anchorB);
+    CVec4 f2 = Vec4Sub(posC3, anchorB);
+    if (fx->m_038) {
+        f1.y *= 0.75f;
+        f2.y *= 0.75f;
+    }
+    axis3 = *AxisAngleBetween(&f1, &angle3, &scratch, &f2);
+    CVec4 axisB = axis2;
+    angle = angle2;
+    if (angle2 > angle3) {
+        axisB = axis3;
+        angle = angle3;
+    }
+    CMatrix rotFullB = CMatrix::Rotation(axisB, angle);
+    float halfB = angle * 0.5f;
+    CMatrix rotHalfB = CMatrix::Rotation(axisB, halfB);
+    CMatrix rotHalfC = CMatrix::Rotation(axisB, halfB);
+    HingeApply(fx, pairA, c, ma, mc, anchorA, rotFullB, rotHalfB);
+    // The hinge input rows follow with half the swing.
+    dmg->partInput[s] = RotateAbout(&dmg->partInput[s], &dmg->partInput[s].row[3], &rotHalfB);
+    dmg->partInput[t] = RotateAbout(&dmg->partInput[t], &dmg->partInput[t].row[3], &rotHalfB);
+    SCarPartModel *m = fx->model;
+    // The linked part of the type (4 wide / 5 narrow) swings with it.
+    int i = FindPartType(m, wide ? 4 : 5);
+    if (i >= 0 && dmg->partState[i] != 3 && dmg->partState[i] != 4) {
+        dmg->partBase[i] = RotateAbout(&dmg->partBase[i], &dmg->partBase[i].row[3], &rotHalfB);
+        dmg->partBase[i].row[3] = TransformDirection(rotHalfB, dmg->partBase[i].row[3]);
+    }
+    // The wheels on the swinging end: the front pair for the wide hinge, the rest for the narrow one.
+    int first = wide ? 0 : 2;
+    int count = 2;
+    if (!wide && fx->m_01c)
+        count = *(signed char *)((char *)fx->m_01c + 0x1169) - 2;
+    for (int k = 0; k < count; k++) {
+        if (dmg->wheelState[first + k] == 0)
+            dmg->body[first + k] = RotateAbout(&dmg->body[first + k], &dmg->body[first + k].row[3], &rotFullB);
+    }
+    if (wide) {
+        for (int ty = 0; ty < 2; ty++) {
+            int j = FindPartType(m, ty);
+            if (j >= 0 && dmg->partState[j] != 3 && dmg->partState[j] != 4)
+                dmg->partBase[j] = RotateAbout(&dmg->partBase[j], &dmg->partBase[j].row[3], &rotHalfC);
+        }
+    }
+}
+
 #if defined(B3_MVP)
 // mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
 #include "traffic/c_vt_003b1188.h"
 #include "assets/skin.h"
 struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190, this=EAX)
 void Func_12D640(SCarPartFx *fx);               // 0x12D640 (fx=EBX, 0xD40 bytes; not drafted: the hinge solve)
-void __stdcall Func_12EBA0(SCarPartFx *fx);      // 0x12EBA0 (fx on the stack, ret 4; not drafted: the wear level)
 void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not drafted)
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
 

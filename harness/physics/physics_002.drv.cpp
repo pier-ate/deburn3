@@ -15,6 +15,10 @@ void *g_ambientBank;                        // 0x0040FAF0
 int g_partSlotTable[8];                     // 0x003EBFAC
 int g_partPairTable[8];                     // 0x003EBF8C
 PIN_FUNC(Func_1293D0);
+void __stdcall Func_12EBA0(SCarPartFx *fx);     // 0x12EBA0 (fx on the stack, ret 4)
+PIN_FUNC(Func_12EBA0);
+void __stdcall Func_12B390(void *record);       // 0x12B390 (record = fx on the stack, ret 4)
+PIN_FUNC(Func_12B390);
 float g_breakerRandScale;                   // 0x0054F46C
 float g_partWearHi, g_partWearLo;           // 0x005A8284, 0x005A82A4
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
@@ -137,6 +141,13 @@ static __declspec(noinline) void CallEdgeAnchor(CPartFxEnd *fx, int edge, CVec4 
     *out = fx->EdgeAnchor(edge);
 }
 
+// 0x12e6cb (in 0x12e4d0, an aligned frame): fx=EBX (a custom convention: not pinned).
+void Func_12D640(SCarPartFx *fx);
+static __declspec(noinline) void CallHinge(SCarPartFx *fx)
+{
+    Func_12D640(fx);
+}
+
 // 0x12eabd (in 0x12e4d0, an aligned frame): this=EAX, wide pushed.
 static __declspec(noinline) void CallLinks(CPartFxEnd *fx, bool wide)
 {
@@ -236,7 +247,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallAnchor((CPartFxEnd *)fx, n != 0, out);
     CallEdgeAnchor((CPartFxEnd *)fx, sel, out);
     CallLinks((CPartFxEnd *)fx, n != 0);
-    PosePart(fx, part);                     // 0x12926d: mov esi,3; call (edi = this)
+    CallHinge((SCarPartFx *)fx);
+    PosePart(fx, part);                    // 0x12926d: mov esi,3; call (edi = this)
     PosePart(fx, 0);
     g_sinkI += part;
     g_sinkP = (int)fx;
