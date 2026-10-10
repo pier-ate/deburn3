@@ -60,4 +60,24 @@ void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr);                          // 0x1
 void EntityMgr_ResetEffects(CEntityMgr *mgr);                             // 0x1AABD0 (mgr=ESI)
 void WorldStream_CullBlocks(void *self);                                  // 0x1AD6B0 (self=EAX)
 
+// ---- added by batch p433_dbg ----
+// The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.
+struct CMatrix;
+struct SCrashProp { unsigned short matrix; unsigned char type; unsigned char state; };   // state 2 = knocked loose
+struct SCrashPropTable
+{
+    int            pad00;
+    CMatrix       *mats;                // +0x04 (0x40 bytes each)
+    int            pad08;
+    int            looseCount;          // +0x0C
+    short          pad10;
+    unsigned char  typeCount;           // +0x12
+    char           pad13;
+    unsigned char **counts;             // +0x14 [section][type] props standing
+    SCrashProp  ***lists;               // +0x18 [section][type] -> props
+    SCrashProp     loose[1];            // +0x1C
+    // 0x1ACE00 (this=EDI, numLinks/base/offs on the stack, ret 0xC)
+    void Draw(char numLinks, short base, const signed char *offs);
+};
+
 #endif

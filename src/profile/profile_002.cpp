@@ -76,6 +76,54 @@ static __forceinline void CopyName(UTF16 *dst, const UTF16 *src)
     *last = 0;
 }
 
+extern UTF16 g_defaultRecordName[];     // 0x003C83D4 L"#@|^" (the placeholder name of an empty row)
+
+// FUNCTION: 0x0001f450 (NONMATCHING cases 0 and 1 match; the game's cases 2 and 3 are two separate loops (2: counter on the stack, 3: counter in EBP with the bx zero re-made) while the compiler merges our identical bodies into one; tried: row-pointer walk, indexed rows, do-while for case 3, shared counter local)
+// Reset every track leaderboard: rows get the placeholder name, no car/colour/player, and the table's
+// worst value (the first table counts down from FLT_MAX, the others up from zero).
+void __stdcall ResetTrackRecords(SRecords *records)
+{
+    for (int t = 0; t < kNumRecordTracks; t++) {
+        for (int k = 0; k < 4; k++) {
+            SRecordTable *tab = &records->tracks[t].tables[k];
+            switch (k) {
+            case 0:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 3.402823466e+38f;
+                }
+                break;
+            case 1:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    row->value = 0;
+                }
+                break;
+            case 2:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 0.0f;
+                }
+                break;
+            case 3:
+                for (int i = 0; i < 5; i++) {
+                    SRecordRow *row = &tab->rows[i];
+                    CopyName(row->name, g_defaultRecordName);
+                    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+                    *(float *)&row->value = 0.0f;
+                }
+                break;
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x0001e5f0 (NONMATCHING only the colour read: the game keeps session+8 in EDI (add edi,8 after the car-id loads) and reads [edi+player*4+0x70], here folded to [edi+player*4+0x78]; tried: view struct at +8, early/late tail local, pointer-bump of session, id local)
 // Fill a row with the player's name, car, colour, slot and a date stamp (EBX = player, ESI = row).
 void FillRecordRow(int player, SRecordRow *row)

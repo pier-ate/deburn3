@@ -5435,3 +5435,4 @@ address,name,kind,convention,confidence,source,notes
 0x00024750,C_vt_003A9048::V00,function,thiscall,medium,p431_tiny,slot 0; slots/flags/m_40 reset
 0x00026CA0,C_vt_003A9770::V00,function,thiscall,medium,p431_tiny,slot 0 of 9770/99A8/9B18/9D50; same resets, different store order
 0x00080BB0,?Slot1@C_vt_003ABFB4@@UAEXXZ,function,thiscall,high,p432_small,virtual slot 1; releases the list widget g_widgetMgr+0x5b58 if active
+0x003C83D4,g_defaultRecordName,data,,medium,p433_dbg,L"#@|^" placeholder name of an empty leaderboard row (.data)

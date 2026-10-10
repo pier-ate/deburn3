@@ -426,6 +426,73 @@ void CMeshRenderer::RenderGroup(CMeshGroup *group)
     }
 }
 
+#include "render/water.h"
+#include "gamemodes/gamemode.h"
+#include <math.h>
+
+// RenderGroup keeps its EBX parameter only when called from a frame without forced-alignment objects (esc44).
+static __forceinline void RenderReflGroup(CMeshRenderer *r, CMeshGroup *g)
+{
+    r->RenderGroup(g);
+}
+
+// FUNCTION: 0x001ad120 (NONMATCHING register allocation of the last loop: the game keeps ty in EBX and spills part to [esp+0x1c] with list in EDI, ours takes part or ty for the third callee-saved register and moves list (EDI) to the stack (ret 0x10); first two loops, the reflection pass and the prologue match; tried: copy local of the float, part declared first/last, ty recomputed in the test, scroll/still order)
+// The stream's water: frustum-tests the water groups (one bit each), draws the visible ones with the
+// blur-pass states, the reflected groups through ReflectView(fov)/SetViewTransforms, then the visible
+// water again with the trail-pass states and the type's UV scroll in VS constant 0x63.
+void CMeshRenderer::RenderWater(float fov, CMeshGroupList *refl, CMeshGroupList *list)
+{
+    unsigned mask = 0;
+    for (int i = 0; i < list->count; i++) {
+        CBoxCorners box;
+        box.Build((const CBoxBasis *)&list->groups[i]);
+        if (FrustumTest(Frustum(), &box))
+            mask |= 1u << i;
+    }
+    if (!mask)
+        return;
+    SetBlurPassStates();
+    for (int i = 0; i < list->count; i++) {
+        if (mask & (1u << i)) {
+            CMeshGroup *g = &list->groups[i];
+            CMeshPart *part = g->batch.parts;
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
+            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+        }
+    }
+    if (refl) {
+        g_graphicsManager.ReflectView(fov);
+        for (int i = 0; i < refl->count; i++)
+            RenderReflGroup(&g_meshRenderer, &refl->groups[i]);
+        SetViewTransforms((SWaterView *)&g_graphicsManager);
+    }
+    SetTrailPassStates();
+    for (int i = 0; i < list->count; i++) {
+        if (!(mask & (1u << i)))
+            continue;
+        CMeshGroup *g = &list->groups[i];
+        int idx = *(short *)g->data;
+        char *ty = Field<char *>(Field<void *>(this, 4), 8) + idx * 0x28;
+        CVec4 still, scroll;
+        const CVec4 *v;
+        if (Field<unsigned char>(ty, 0x25) & 2) {
+            scroll.x = 1.0f - (Field<float>(ty, 0x1C) - (float)floor(Field<float>(ty, 0x1C)));
+            scroll.y = 0.0f;
+            scroll.z = 0.0f;
+            v = &scroll;
+        } else {
+            still.x = 0.0f;
+            still.y = 0.0f;
+            still.z = 0.0f;
+            v = &still;
+        }
+        D3DDevice_SetVertexShaderConstant1(0x63, v);
+        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&g->batch, 0x1C);
+        CMeshPart *part = g->batch.parts;
+        LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+    }
+}
+
 // FUNCTION: 0x001ad510
 // Walks one chain of lighting records (linked by signed bytes at +0x8C) of the block at
 // [stream->m_near[0][a]] starting at the entry in the link table; draws those the frustum sees.
@@ -482,6 +549,62 @@ void EntityMgr_DrawDebugBuffer(CEntityMgr *mgr)
         SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(5, n, (int)((char *)mgr + 0x1500), 0x20);
         ResetAlphaBlend();
+    }
+}
+
+// Instanced light-volume draws (render_010): 0x3A840 for plain volumes, 0x3AAD0 for spinning ones and type 9.
+void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
+void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
+
+static __forceinline void DrawCrashProp(const CMatrix *mat)
+{
+    if (!g_lightVolume.hasMatrix && *g_lightVolume.type != 9)
+        LightVolumeDrawInstances(&g_lightVolume, 1, (const float *)mat, 0);
+    else
+        LightVolumeDrawInstancesLit(1, (const float *)mat, &g_lightVolume, 0);
+}
+
+// FUNCTION: 0x001ace00 (NONMATCHING register allocation: the game keeps g_streamIndex in EBX (spilled to [esp+0x1c]) and rec offset in [esp+0x14] with the object loads reordered (session first, index second); ours holds index in a different register and re-reads it from the stack; frame (ebp, and esp,-16) and the SetStreamSource/Lit/plain branches now match; tried: stride ternary vs two calls, index local, CGameMode::Slot44 thiscall, CONV_ALIGN16_OBJ)
+// The crash props (gm+0x5B): per light-volume type of the stream, the props still standing in the 17 linked
+// sections (state 2 = knocked loose, drawn as an object) and the loose ones. Skipped while the session's
+// mode object (slot 44) says so. this = the table (EDI); numLinks, the base section and the link offsets.
+void SCrashPropTable::Draw(char numLinks, short base, const signed char *offs)
+{
+    CONV_ALIGN16_OBJ();
+    SStreamIndex *index = g_streamIndex;
+    CGameMode *obj = Field<CGameMode *>(g_session, 0x1B8);
+    if (obj && obj->Slot44())
+        return;
+    for (int t = 0; t < typeCount; t++) {
+        char *rec = Field<char *>(index, 0x3C) + t * 0x70;
+        g_lightVolume.vertexBuffer = rec + 0x20;
+        g_lightVolume.rangeMode = 0;
+        g_lightVolume.nearSq = Field<float>(rec, 0x64) * Field<float>(rec, 0x64);
+        g_lightVolume.farSq = Field<float>(rec, 0x68) * Field<float>(rec, 0x68);
+        g_lightVolume.hasMatrix = false;
+        g_lightVolume.SetBox(*(const CLightBox *)rec);
+        g_lightVolume.SetType((int *)(Field<char *>(index, 8) + Field<short>(rec, 0x5C) * 0x28));
+        if (*g_lightVolume.type == 9)
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x18);
+        else
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)g_lightVolume.vertexBuffer, 0x14);
+        for (int k = 0; k < numLinks; k++) {
+            short s = (short)(offs[k] + base);
+            if (s < 0)
+                s += index->m_numSections;
+            short sec = (short)(s % index->m_numSections);
+            if (counts[sec][t] != 0) {
+                SCrashProp *list = lists[sec][t];
+                for (short e = 0; e < counts[sec][t]; e++) {
+                    if (list[e].state != 2)
+                        DrawCrashProp(&mats[list[e].matrix]);
+                }
+            }
+        }
+        for (short e = 0; e < looseCount; e++) {
+            if (loose[e].type == t && loose[e].state != 2)
+                DrawCrashProp(&mats[loose[e].matrix]);
+        }
     }
 }
 
@@ -1467,62 +1590,6 @@ static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
         D3DResource_Release((D3DResource *)g_effectSavedDepth);
 }
 void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int view); // 0x0003FA20 (ret 0xC; not decompiled)
-// ---- 0x1AD120: the stream's water (MVP draft from the disassembly, mvp_loop18) ----
-// renderer, fov and the reflected-group list on the stack (ret 0xC), the water group list in EDI.
-// Frustum-tests the water groups (one bit each), draws them with the blur-pass states (0x39D60) as
-// the mask, the reflected groups through ReflectView(fov)/SetViewTransforms, then the surfaces again
-// with the trail-pass states (0x39F60) and the type's UV scroll in VS constant 0x63.
-static void RenderStreamWater(CMeshRenderer *r, float fov, char *refl, char *list)
-{
-    unsigned mask = 0;
-    int n = Field<short>(list, 0);
-    char *groups = Field<char *>(list, 4);
-    for (int i = 0; i < n; i++) {
-        CBoxCorners box;
-        box.Build((const CBoxBasis *)(groups + i * 0x60));
-        if (FrustumTest(Frustum(), &box))
-            mask |= 1u << i;
-    }
-    if (!mask)
-        return;
-    SetBlurPassStates();
-    for (int i = 0; i < Field<short>(list, 0); i++) {
-        if (mask & (1u << i)) {
-            char *g = Field<char *>(list, 4) + i * 0x60;
-            char *part = Field<char *>(g, 0x4C);
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(g + 0x40), 0x1C);
-            LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
-        }
-    }
-    if (refl) {
-        g_graphicsManager.ReflectView(fov);
-        for (int i = 0; i < Field<short>(refl, 0); i++)
-            g_meshRenderer.RenderGroup((CMeshGroup *)(Field<char *>(refl, 4) + i * 0x60));
-        SetViewTransforms((SWaterView *)&g_graphicsManager);
-    }
-    SetTrailPassStates();
-    for (int i = 0; i < Field<short>(list, 0); i++) {
-        if (!(mask & (1u << i)))
-            continue;
-        char *g = Field<char *>(list, 4) + i * 0x60;
-        char *part = Field<char *>(g, 0x4C);
-        int idx = *Field<short *>(g, 0x54);
-        char *ty = Field<char *>(Field<char *>(r, 4), 8) + idx * 0x28;
-        CVec4 v;
-        if (Field<unsigned char>(ty, 0x25) & 2) {
-            float s = Field<float>(ty, 0x1C);
-            v.x = 1.0f - (s - (float)floor(s));
-        } else {
-            v.x = 0.0f;
-        }
-        v.y = 0.0f;
-        v.z = 0.0f;
-        D3DDevice_SetVertexShaderConstant1(0x63, &v);
-        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(g + 0x40), 0x1C);
-        LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
-    }
-}
-
 // ---- 0x1AD7A0: the track's lit stream (MVP draft from the disassembly, mvp_loop18) ----
 // Was a trap, so the race frame had no track at all. Culls the 17 stream blocks (0x1AD6B0), then
 // for every visible block binds its vertex buffer and draws its light chains (0x1AD510) with stage
@@ -1572,8 +1639,8 @@ static void Mvp_RenderStreamLit_1AD7A0(void *stream)
             void *list2 = 0;
             if (Field<signed char>(t, 0x7F) >= 0)
                 list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
-            RenderStreamWater(&g_meshRenderer, t ? Field<float>(t, 0x80) : 0.0f, (char *)list2,
-                                   Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8);
+            g_meshRenderer.RenderWater(t ? Field<float>(t, 0x80) : 0.0f, (CMeshGroupList *)list2,
+                                       (CMeshGroupList *)(Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8));
         }
     }
     Render_End();
@@ -1614,7 +1681,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 // blended/decal layers). Not drafted: the projected light volumes that follow (CLightVolume::
 // Setup 0x3A740 per g_streamIndex+0x38 record, 0x3A840/0x3AAD0 per block) and 0x1ACE00.
 extern "C" void __stdcall Mvp_DrawStreamInstances_1ADD60(void *stream);                              // render_010.cpp
-extern "C" void __stdcall Mvp_DrawCrashProps_1ACE00(char numLinks, short base, const signed char *offs); // 0x1ACE00
+#include "vehicle/surfaces.h"                                                                            // g_crashCueCount (0x737680, inside the 0x737674 table)
 static void Mvp_RenderStreamB_1ADD60(void *stream)
 {
     char *gm = (char *)&g_graphicsManager;
@@ -1642,7 +1709,7 @@ static void Mvp_RenderStreamB_1ADD60(void *stream)
         signed char offs[17];
         for (int k = 0; k < 17; k++)
             offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
-        Mvp_DrawCrashProps_1ACE00(17, Field<short>(blk, 4), offs);
+        ((SCrashPropTable *)((char *)&g_crashCueCount - 0xC))->Draw(17, Field<short>(blk, 4), offs);   // table 0x737674
     }
     Render_End();
 }

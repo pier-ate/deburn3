@@ -196,6 +196,12 @@ static void Mvp_DrawInstancesB_3AAD0(CLightVolume *lv, char count, const float *
     }
 }
 
+// FUNCTION: 0x0003AAD0 (NONMATCHING MVP draft: the real symbol for entitymgr.cpp's SCrashPropTable::Draw; count=AL, m=ECX in the game)
+void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
+{
+    Mvp_DrawInstancesB_3AAD0(lv, count, m, all);
+}
+
 static void DrawInstances(char count, const float *m, char all)
 {
     CLightVolume *lv = &g_lightVolume;
@@ -253,53 +259,4 @@ extern "C" void __stdcall Mvp_DrawStreamInstances_1ADD60(void *stream)
     }
 }
 
-// ---- 0x1ACE00: the crash props (gm+0x5B) ----
-// EDI = the crash-prop table 0x737674 { +4 matrices (0x40 each), +0xC loose count, +0x12 type count,
-// +0x14 per-section count tables, +0x18 per-section entry lists, +0x1C loose entries }; stack: the
-// number of linked sections (17), the base section and the 17 link offsets of the current block.
-// An entry is { ushort matrix; byte type (loose list only); byte state } and state 2 is not drawn
-// (the prop has been knocked loose and is drawn as an object). Skipped while the session's slot 44
-// says so.
-extern "C" void __stdcall Mvp_DrawCrashProps_1ACE00(char numLinks, short base, const signed char *offs)
-{
-    typedef bool (__fastcall *PFN)(void *, int);
-    char *index = (char *)g_streamIndex;
-    char *P = (char *)&g_crashCueCount - 0xC;       // 0x737674 (the data blob keeps the layout)
-    void *obj = F<void *>(g_session, 0x1B8);
-    if (obj && ((PFN)(*(void ***)obj)[44])(obj, 0))
-        return;
-    CLightVolume *lv = &g_lightVolume;
-    for (int t = 0; t < F<unsigned char>(P, 0x12); t++) {
-        char *rec = F<char *>(index, 0x3C) + t * 0x70;
-        lv->nearSq = F<float>(rec, 0x64) * F<float>(rec, 0x64);
-        lv->farSq = F<float>(rec, 0x68) * F<float>(rec, 0x68);
-        lv->vertexBuffer = rec + 0x20;
-        lv->rangeMode = 0;
-        lv->hasMatrix = false;
-        lv->SetBox(*(const CLightBox *)rec);
-        lv->SetType((int *)(F<char *>(index, 8) + F<short>(rec, 0x5C) * 0x28));
-        D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)lv->vertexBuffer, *lv->type == 9 ? 0x18 : 0x14);
-        short n = F<short>(index, 0x54);
-        for (int k = 0; k < numLinks; k++) {
-            short s = (short)(offs[k] + base);
-            if (s < 0)
-                s = (short)(s + n);
-            int sec = s % n;
-            unsigned char cnt = F<unsigned char *>(F<char *>(P, 0x14), sec * 4)[t];
-            if (!cnt)
-                continue;
-            unsigned char *list = F<unsigned char **>(F<char *>(P, 0x18), sec * 4)[t];
-            for (int e = 0; e < cnt; e++) {
-                unsigned char *ent = list + e * 4;
-                if (ent[3] != 2)
-                    DrawInstances(1, (const float *)(F<char *>(P, 4) + *(unsigned short *)ent * 0x40), 0);
-            }
-        }
-        for (int e = 0; e < F<int>(P, 0xC); e++) {
-            unsigned char *ent = (unsigned char *)P + 0x1C + e * 4;
-            if (ent[2] == t && ent[3] != 2)
-                DrawInstances(1, (const float *)(F<char *>(P, 4) + *(unsigned short *)ent * 0x40), 0);
-        }
-    }
-}
 #endif  // B3_MVP

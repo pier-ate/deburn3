@@ -80,6 +80,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     EntityMgr_ResetEffects(mgr);
     WorldStream_CullBlocks(ws);
     EntityMgr_DrawMeshLists(&g_meshRenderer, (int)(intptr_t)task);      // 0x40166: push mode; push g_meshRenderer
+    // 0x1ada27: this=renderer on the stack, fov and the reflected list pushed, list=EDI
+    g_meshRenderer.RenderWater(pos->x, (CMeshGroupList *)buf, (CMeshGroupList *)task);
+    // 0x1ae1e5: table=EDI, numLinks/base/offs pushed
+    ((SCrashPropTable *)buf)->Draw((char)(intptr_t)task, (short)(intptr_t)name, (const signed char *)pos);
     EntityMgr_AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 
