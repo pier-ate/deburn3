@@ -93,7 +93,9 @@ struct __declspec(align(16)) CFlowSnapshot
     void Build(CFlowPartState *part, CFlowLeaf *leaf);   // 0x165750 (this=EDI, ret 8; not decompiled)
     void Build2(CFlowPartState *part, CFlowLeaf *leaf);  // 0x165840 (this=EDI, ret 8; p98)
     void Apply(void *dst);                               // 0x15B170 (this=ECX, dst=EAX; camera/C_vt_003A93D0)
-    void Func_1664E0(CFlowPartState *part);              // 0x1664E0 (this=EAX, part on the stack; not decompiled)
+    // 0x1664E0 (this=EAX, part on the stack, ret 4; race_001.cpp, mvploop79): final shot setup of the chosen
+    // candidate; returns the flow weight inside its frustum (XMM0).
+    float Func_1664E0(CFlowPartState *part);
 };
 
 struct CFlowPartState
@@ -118,7 +120,7 @@ struct CFlowPartState
     bool Start(bool b);             // 0x1654C0 (this=EAX, ret 4)
     void Init(CPlayerFlow *flow);   // 0x165460 (this=EAX, flow=ECX)
     bool Func_166C30(CKeyCtx *ctx); // 0x166C30 (this=EAX, ret 4)
-    void Func_166D60(void *p);      // 0x166D60 (this=EAX, ret 4)
+    bool Func_166D60(void *p);      // 0x166D60 (this=EAX, ret 4; returns 0x162440's AL, used by 0x1662A0)
     bool Func_166C90(CKeyCtx *ctx); // 0x166C90 (this=EAX, ctx=ESI)
     void Update(float dt);          // 0x165940 (this=EAX, ret 4)
     void UpdateReplay(float dt);    // 0x165F30 (this=EBX, ret 4)
@@ -126,10 +128,11 @@ struct CFlowPartState
     float Func_166DA0(bool a, CFlowSnapshot *snap, bool b);
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
     void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; race_001.cpp, mvploop77)
-    bool Func_1662A0(void *p);      // 0x1662A0 (this=EAX, p on the stack; not decompiled)
+    // 0x1662A0 (this=EAX, p on the stack, ret 4; and esp,-16; race_001.cpp, mvploop79): re-frame test.
+    bool Func_1662A0(void *p);
     // 0x1666A0 (this=EAX, five stack args, ret 0x14; p98): picks a camera distance triple for the part's
-    // state and forwards to Func_166790.
-    void Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);
+    // state and forwards to Func_166790 (returns its 0/1/2 in EAX; 0x1662A0 reads it).
+    int  Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b);
     // 0x166790 (this=EDI, e=EAX, seven stack args, ret 0x1C; race_001.cpp, mvploop78): builds 16 candidate
     // shots around the entry, scores them and applies the chosen one to `snap`; *out = its score.
     int Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, float f1, float f2, float f3, int keep, bool b);

@@ -2181,6 +2181,21 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   - **Open:** the AI's avoidance / overtake steering.
 - No src changes. Report: build/reports/mvploop73.txt.
 
+## Round 79 (mvploop79, 2026-10-10): the crash camera picks a clear shot
+
+- **0x165FA0 is live in the MVP link (gate lifted)**, with its callees:
+  - CFlowSnapshot::Func_1664E0: the final mode-3 shot setup plus the frustum weight. The game inlines Func_166DA0
+    there. Returns float. NONMATCHING, harness-visible.
+  - 0x1662A0: the re-frame test. It is under `#ifdef B3_MVP` because, harness-visible, it costs Update 0x165940
+    its match: 0x165FA0's `this` moves from EDI-direct to an EAX copy. The bisection is in the report.
+  - FlowQueryCb 0x164AD0: the visibility callback. A first draft, harness-visible.
+- **A trapped callback fails silently.** With FlowQueryCb still a trap (id 33), r1 ran clean but every candidate
+  shot scored 0, and the crash camera sat behind trees (runs/20261010_152017_b3_mvp_22/273.png).
+  With it decompiled, r2 frames the car centred and unobstructed (runs/20261010_152947_b3_mvp_22/213.png). Both
+  runs were 150 s with no fault.
+- Return values the caller reads (EAX/AL/XMM0 after the call) made 0x166D60 MATCH and fixed 0x1666A0's `this`.
+- Report: build/reports/mvploop79.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

@@ -191,11 +191,12 @@ bool CFlowPartState::Func_166C30(CKeyCtx *ctx)
     return (7 & ((CFlowKeyInfo *)KeyLookupP(&idx, m_record->m_entries[m_record->m_cur].m_car->m_driver->m_18C4, &idx, ctx))->m_table->m_rows[idx].m_03) != 5 ? true : false;
 }
 
-// FUNCTION: 0x00166d60 (NONMATCHING: byte arg lands in ECX and p in EDX, original EAX/ECX; tried: direct arg, local int)
-void CFlowPartState::Func_166D60(void *p)
+// FUNCTION: 0x00166d60
+// (mvploop79: matched once it returns 0x162440's bool, which 0x1662A0 tests; as a void the byte arg landed in ECX)
+bool CFlowPartState::Func_166D60(void *p)
 {
     int c = m_record->m_entries[m_record->m_cur].m_car->m_driver->m_19BC;
-    Func_162440(*(const CVec4 *)p, c);
+    return Func_162440(*(const CVec4 *)p, c);
 }
 
 // FUNCTION: 0x00165940
@@ -232,11 +233,34 @@ void CFlowPartState::UpdateReplay(float dt)
     m_18 = dt + m_18;
 }
 
-// Not in the MVP link yet (runtime reason, not a match cost): with 0x164080 and 0x166790 real it runs
-// without faults (mvploop78 r3), but its callee CFlowSnapshot::Func_1664E0 (the final mode-3 shot setup
-// of the chosen candidate) is still a trap, so the crash camera sat inside the scenery instead of
-// framing the car. Lift the gate once 0x1664E0 (and 0x1662A0) are decompiled.
-#ifndef B3_MVP
+// CFlowTimer::Start (0x15D090, camera/C_vt_003AA0C4.cpp) as LTCG inlines it into 0x165FA0 and 0x1662A0.
+static __forceinline void FlowTimerStart(CFlowTimer *t, int mode, int i170, float f168, int i174, int i180)
+{
+    t->i174 = i174;
+    t->mode = mode;
+    t->i170 = i170;
+    t->i180 = i180;
+    t->f168 = f168;
+    switch (mode) {
+    case 0:
+        t->f164 = *(float *)(t->owner + 0xC28);
+        break;
+    case 1:
+        t->f164 = *(float *)(t->owner + 0xC2C);
+        break;
+    case 2:
+        t->f164 = 0.0f;
+        t->f16C = 0.0f;
+        break;
+    }
+    CPlayerFlow *o = (CPlayerFlow *)t->owner;
+    o->m_flags &= ~(1ui64 << i170);
+    o = (CPlayerFlow *)t->owner;
+    if (o->m_c44)
+        o->m_states[10]->Enter(o->m_context);
+    o->m_flags |= PLAYERFLOW_FLAG_400;
+}
+
 // The route the followed car's driver is on (driver+0x18C4 -> +4): 10-byte nodes, a count and a loop flag.
 struct CFlowRoute
 {
@@ -307,21 +331,8 @@ void CFlowPartState::Func_165FA0(float dt)
             *(float *)(snap.data + 0x74) = 5.0f - *(float *)((char *)m_540 + 0xB4) + *(float *)(snap.data + 0x74);
             ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply((char *)m_flow + 0x740);
             snap.Apply((char *)m_540 + 0x10);
-            CPlayerFlow *flow = m_flow;
-            flow->m_flags = 0x80;
-            CFlowTimer *t = &flow->m_timer;
-            t->i180 = 0;
-            CPlayerFlow *prev = (CPlayerFlow *)t->owner;
-            t->i170 = 7;
-            t->i174 = 6;
-            t->mode = 1;
-            t->f168 = 1.0f;
-            t->f164 = *(float *)((char *)prev + 0xC2C);
-            prev->m_flags &= ~(unsigned __int64)0x80;
-            prev = (CPlayerFlow *)t->owner;
-            if (prev->m_c44)
-                prev->m_states[10]->Enter(prev->m_context);
-            prev->m_flags |= PLAYERFLOW_FLAG_400;
+            m_flow->m_flags = 0x80;
+            FlowTimerStart(&m_flow->m_timer, 1, 7, 1.0f, 6, 0);
             m_1C = 1.5f;
             *((bool *)this + 0x32) = true;
         }
@@ -330,7 +341,6 @@ done:
     m_1C = m_1C - dt;
     m_18 = dt + m_18;
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x00164920
 // The tree node (of the ten at +0x60, stride 0x40) with the most children; null when all are empty.
@@ -878,7 +888,7 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
 // FUNCTION: 0x001666a0 (NONMATCHING: identical code except this lands in ESI (original EDI) and the A block (2.5/8/60) is laid out right after the compare chain in the original, after the B block in ours; tried: A-first if, nested if, else-if with state<3 && (replay||!flag))
 // Picks the distance triple for the part's state (close-ups while the flow is in an early state or
 // the replay is showing, wide otherwise) and forwards to Func_166790 (this=EAX, five stack args).
-void CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
+int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
 {
     CONV_STACK(snap);
     CONV_STACK(ctl);
@@ -900,7 +910,7 @@ void CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, 
         f2 = 8.0f;
         f3 = 60.0f;
     }
-    Func_166790(e, snap, ctl, f1, f2, f3, a, b);
+    return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
 // FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, but ours takes e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers)
@@ -1051,7 +1061,7 @@ void CFlowRecord::Setup()
     m_1034 = 0;
 }
 
-// The state the query callback (0x164AD0, not decompiled) accumulates into (16-aligned on the frame).
+// The state the query callback (0x164AD0) accumulates into (16-aligned on the frame).
 struct __declspec(align(16)) CFlowQueryCtx
 {
     CVec4         m_pos;                // +0x00 the owner's key position
@@ -1059,8 +1069,55 @@ struct __declspec(align(16)) CFlowQueryCtx
     float         m_best;               // +0x14
     bool          m_live;               // +0x18
 };
-// 0x164AD0 (not decompiled): query callback, cdecl.
-void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx);
+
+// FUNCTION: 0x00164ad0 (NONMATCHING: first draft (mvploop79); the game calls the out-of-line CVec4::Length 0x13C10 (this=EAX) where this uses the header inline)
+// Sphere-query callback of Func_164C80 (cdecl): adds a node's flow weight to ctx->m_best. The owner's own
+// car counts 10. Other entries weigh their +0x60 score, or 1000 for racing cars (kinds 1-3) outside live
+// play (in live play only racing cars count, with their score); outside live play the weight also falls
+// off with the distance from the owner (x2 within 10, x1.5 within 20, x1 within 40, x0.25 within 100,
+// none beyond). A node fully inside the query (result 2) adds weight x1.2; a partly inside one adds it
+// in proportion to the overlap (box +0x20) over the node's diameter.
+bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
+{
+    CFlowQueryCtx *q = (CFlowQueryCtx *)ctx;
+    CFlowEntry *e = *(CFlowEntry **)((char *)node + 0x34);
+    char *car = (char *)e->m_car;
+    if ((CFlowKeyCar *)car == q->m_owner) {
+        q->m_best = q->m_best + 10.0f;
+        return true;
+    }
+    bool live = q->m_live;
+    char kind = car[0x215];
+    bool racer = kind == 2 || kind == 3 || kind == 1;
+    if (live && !racer)
+        return true;
+    float w;
+    if (!live && racer)
+        w = 1000.0f;
+    else
+        w = *(float *)((char *)e + 0x60);
+    float f = 1.0f;
+    if (!live) {
+        CVec4 d = Vec4Sub(*(const CVec4 *)node, q->m_pos);
+        float dist = d.Length();
+        if (dist < 10.0f)
+            f = 2.0f;
+        else if (dist < 20.0f)
+            f = 1.5f;
+        else if (dist < 40.0f)
+            f = 1.0f;
+        else if (dist < 100.0f)
+            f = 0.25f;
+        else
+            f = 0.0f;
+    }
+    if (result == 2) {
+        q->m_best = f * w * 1.2f + q->m_best;
+        return true;
+    }
+    q->m_best = box->c.x / (((const CVec4 *)node)->w * 2.0f) * f * w + q->m_best;
+    return true;
+}
 // 0x164DB0 (not decompiled): this=ESI is a direction, two stack args, ret 8, result in XMM0.
 struct __declspec(align(16)) CFlowRay
 {
@@ -1092,7 +1149,7 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     ctx.m_owner = owner;
     ctx.m_best = 0.0f;
     ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
-    ((CSphereQueryTree *)this)->Query(query, FlowQueryCb, &ctx);
+    ((CSphereQueryTree *)this)->Query(query, (SphereQueryFn)FlowQueryCb, &ctx);
     return ctx.m_best + x;
 }
 
@@ -1138,6 +1195,106 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
     }
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
 }
+
+#define FLOWSNAP_F(s, off) (*(float *)((s)->data + (off)))
+
+// Func_166DA0's sphere-tree path (b false) as the game inlines it into 0x1664E0 (a true) and 0x1662A0
+// (a false); the out-of-line 0x166DA0 is only called from 0x166790.
+static __forceinline float FlowSnapWeight(CFlowPartState *part, CFlowSnapshot *snap, bool a)
+{
+    CVec2 window(0.0f, 0.0f);
+    CVec2 offset;
+    CFrustumPlanes planes;
+    float x, y;
+    if (a) {
+        float half = FLOWSNAP_F(snap, 0xB8) * 0.5f;
+        float rad = half * 0.017453292f;
+        x = Tan(rad);
+        y = x / *(float *)(FLOWPART_CTX(part) + 0x74);
+    } else {
+        char *m = *(char **)(FLOWPART_CTX(part) + 0x58);
+        CVec2 *p = (CVec2 *)(m + 0x68);
+        x = p->x;
+        y = p->y;
+    }
+    offset.x = x;
+    offset.y = y * 0.75f;
+    BuildFrustumPlanes(&planes, *(CMatrix *)(snap->data + 0x40), window, offset, *(float *)(FLOWPART_CTX(part) + 0x84),
+                       *(float *)(FLOWPART_CTX(part) + 0x88));
+    return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);
+}
+
+// FUNCTION: 0x001664e0 (NONMATCHING: convention (this=EAX copied to EDI, part=EBX), the 1.5/4.5 branch and the calls match; the frame is 0x10 larger (pos and the frustum window don't share a slot), the key ctx is loaded straight into ESI + add (game mov eax/lea esi, same as 0x165750) and the pos copy/ok pushes are scheduled earlier; tried: Func_166DA0 call (not inlined: the game inlines it), CVec4 pos init vs .v copy)
+// Final setup of the chosen shot (this=EAX the snapshot, part on the stack, ret 4): re-runs the shot setup
+// in mode 3 from the snapshot's own pose and distances (the near distance widens from 1.5 to 4.5 once the
+// part has seen the car leave its key track) and returns the flow weight inside the resulting frustum.
+float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
+{
+    CONV_STACK(part);
+    CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
+    CMatrix look;
+    look = *(const CMatrix *)this;
+    NormaliseLook(&look);
+    float dist;
+    if (part->m_30 ||
+        Func_162440(*(const CVec4 *)(data + 0x70), part->m_record->m_entries[part->m_record->m_cur].m_car->m_driver->m_19BC)) {
+        dist = 4.5f;
+        part->m_30 = true;
+    } else {
+        dist = 1.5f;
+    }
+    CKeyCtx *kc = (CKeyCtx *)&((CFlowKeyCar *)snap->m_84->m_car)->m_live->m_ctx;
+    bool ok = part->Func_166C90(kc);
+    CVec4 pos;
+    pos.v = snap->m_pos.v;
+    FlowShotSetup(0, &pos, snap->m_fov, (CMatrix *)this, 3, snap->m_84, dist, FLOWSNAP_F(this, 0x9C),
+                  FLOWSNAP_F(this, 0xB8), FLOWSNAP_F(this, 0xBC), (CFlowShotCtl *)this, &look,
+                  *(int *)(FLOWPART_CTX(part) + 0x74), part->m_28, ok, 0);
+    return FlowSnapWeight(part, this, true);
+}
+
+// MVP-only (match cost, not a runtime reason): harness-visible, this body costs Update 0x165940 its match.
+// With it, 0x165FA0 takes `this` in EAX and copies it to EDI instead of arriving in EDI directly (Update's
+// `mov edi,esi` goes). Bisected in mvploop79 (build/agent_mvploop79/h3-h13): a stub of 0x1662A0 that calls
+// both 0x166C30 and 0x166D60 is enough to flip it, one of them alone is not; real 0x1664E0 and the int
+// return of 0x1666A0 don't matter; tried: no driver calls of 0x166C30/0x166D60, no `cur` local, the timer
+// start as an inline helper. The harness keeps the stand-in in harness/race/race_001.standins.cpp.
+#ifdef B3_MVP
+// FUNCTION: 0x001662a0 (NONMATCHING: MVP-only, see above; this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
+// Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,
+// ret 4): scores the current shot, builds the best other candidate and switches to it when it scores
+// more than 1.25x better or the current one is no longer usable (the camera asks for it, or in sub-state
+// 6 the car left its key track). A first-choice candidate with no blend pending is taken outright;
+// otherwise the flow blends to it over 0.75 s (timer mode 1, sub-state 10).
+bool CFlowPartState::Func_1662A0(void *p)
+{
+    CONV_STACK(p);
+    CFlowSnapshot *cur = (CFlowSnapshot *)((char *)p + 0x10);
+    float now = FlowSnapWeight(this, cur, false);
+    CFlowSnapshot snap;
+    cur->Apply(&snap);
+    float score;
+    int r = Func_1666A0(&snap, &score, *(CFlowEntry **)((char *)p + 0x94), 1, false);
+    if (!r)
+        return false;
+    score = snap.Func_1664E0(this);
+    bool force = *((bool *)p + 0x1E0) ||
+                 (m_2C == 6 && (!Func_166C30((CKeyCtx *)((char *)m_context + 0x30)) || Func_166D60((char *)p + 0x80)));
+    if (!(score > now * 1.25f) && !force)
+        return false;
+    if (r == 1 && *(int *)((char *)p + 0xDC) == 0) {
+        snap.Apply((char *)p + 0xF0);
+        *((bool *)p + 0x1E1) = true;
+        m_1C = 0.0f;
+        return true;
+    }
+    m_1C = 1.5f;
+    cur->Apply((char *)m_flow + 0x740);
+    snap.Apply(cur);
+    FlowTimerStart(&m_flow->m_timer, 1, 7, 0.75f, 6, 1);
+    return true;
+}
+#endif // B3_MVP
 
 // A car as the flow record walks it: slot 5 of its vtable answers whether the car has left the flow.
 struct CFlowCarVt

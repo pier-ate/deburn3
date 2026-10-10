@@ -76,17 +76,8 @@ void CFlowPartState::Func_1659A0(float dt)
     g_fsinkA = m_1C;
 }
 
-// 0x165FA0: decompiled in race_001.cpp (mvploop77). Its two undecompiled callees:
-// 0x1664E0: snapshot=EAX, part on the stack, ret 4.
-__declspec(noinline) void CFlowSnapshot::Func_1664E0(CFlowPartState *part)
-{
-    g_sink2 = (int)this;
-    CONV_STACK(part);
-    CVec4 v;
-    v.x = (float)(int)part;
-    g_vec4Esc77 = &v;
-    g_fp();
-}
+// 0x165FA0 and 0x1664E0: decompiled in race_001.cpp (mvploop77, mvploop79). 0x1662A0 is decompiled too,
+// but only under B3_MVP: harness-visible it costs Update 0x165940 its match (see race_001.cpp).
 // 0x1662A0 (and esp,-16): this=EAX, p on the stack, ret 4.
 __declspec(noinline) bool CFlowPartState::Func_1662A0(void *p)
 {
@@ -203,15 +194,7 @@ PIN_FUNC(KeyLookup);
 
 // 0x166790: decompiled in race_001.cpp (mvploop78).
 
-// 0x164AD0 query callback (address-taken, cdecl; pinned from the driver).
-void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
-{
-    g_sink2 = (int)node;
-    g_sink2 = result;
-    g_vecEsc = &box->a;
-    g_sink2 = (int)ctx;
-    g_fp();
-}
+// 0x164AD0 query callback: decompiled in race_001.cpp (mvploop79).
 
 // 0x164DB0: this=ESI (a direction), two stack args, ret 8, result in XMM0.
 struct __declspec(align(16)) CFlowRay

@@ -23,7 +23,7 @@ bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg,
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
 PIN_FUNC(FlowStepCallback);
 PIN_FUNC(FlowKindCallback);
-void FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx);
+bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx);
 PIN_FUNC(FlowQueryCb);
 
 void FlowResetWeights(CFlowRecord *rec);
@@ -74,7 +74,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CPlayerFlow *flow,
     case 1: g_updPart = part; ALIGN_UNTRUSTED_CALL(g_updPart->Update(g_raceFrameTime)); break;
     case 2: part->Init(flow); break;
     case 3: g_sink = part->Func_166C30(ctx); break;
-    case 4: part->Func_166D60((char *)ctx + 0x80); break;
+    case 4: g_sink = part->Func_166D60((char *)ctx + 0x80); break;   // game caller: 0x1662A0 (MVP-only here)
     case 5: rec->ForCars(); break;
     case 6: rec->Clear(); break;
     case 8: FlowResetWeights(rec); break;
