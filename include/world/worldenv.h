@@ -70,6 +70,12 @@ struct CEnvPair
     int m_04;
 };
 
+// Added by batch p419_mix: helpers of CEnvChannel::Update (0x17D0F0).
+struct CSlotCar;
+extern int g_envSlotValue[];            // 0x007353E8 (per racer slot; g_vehicleModelSet+0x428)
+// 0x00125790 (src/traffic/C_vt_003B1188.cpp): flag=AL, ch=EDI, car=ESI, target on the stack, ret 4.
+void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target);
+
 class CWorldEnv
 {
 public:

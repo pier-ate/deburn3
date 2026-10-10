@@ -2593,7 +2593,7 @@ address,name,kind,convention,confidence,source,notes
 0x00052620,FormatRaceTime,func,stdcall time=xmm0 dst=stack ret 4,medium,p25_hud,formats seconds as MM:SS:CC via _snprintf + Utf8ToUnicode (NONMATCHING)
 0x00051FE0,CTimeWidget::Update,func,thiscall ret 4,medium,p25_hud,vtable 0x3AB398 slot 0; rounds the racer time to 0.01 and calls 0x520D0 (NONMATCHING)
 0x000520D0,ShowRaceTime,func,stdcall this=stack time=xmm0 ret 4,low,p25_hud,not decompiled; stores time at +0x38 and formats into +0x40 via 0x52620
-0x000584F0,SetBarSlot,func,fastcall idx=ecx value=edx w=stack ret 4,matched,p25_hud,CBarWidget slot value + slide position
+0x000584F0,SetBarSlot,func,fastcall idx=edx value=ecx w=stack ret 4,matched,p25_hud,CBarWidget slot value + slide position (callers 0x54A1F/0x54A2F pass idx=1; r83 fixed swapped args in CStrikeWidget::Refresh that overran m_slot[2])
 0x000583B0,PlaceBarGauge,func,gauge=eax widget=ecx,matched,p25_hud,moves the gauge sprite to its slide position; aligned frame
 0x00056CF0,StrikeIconFadeOut,func,cdecl,matched,p25_hud,CStrikeIcon stage callback (fade out)
 0x00056B30,StrikeIconSlideIn,func,cdecl,matched,p25_hud,CStrikeIcon stage callback (pop and slide in)
@@ -5398,3 +5398,8 @@ address,name,kind,convention,confidence,source,notes
 0x00120990,DampRowVelocity2,function,custom(ecx=a;eax=b),medium,p418_mix,FixSideVelocity twin for matrix row 2 x1.5
 0x001AD350,EntityMgr_DrawMeshLists,function,stdcall,medium,p418_mix,draws mesh groups of g_meshRenderer lists selected by mode 0/1/2 (type!=2 -> SetTypeB + LightDraw)
 0x001AB650,EntityMgr_AddDebugQuad,function,custom(edi=buf;ecx=colour0)+stack ret 0x1c,medium,p418_mix,appends 2 coloured triangles (6 verts) to debug triangle buffer at +0x1500 count +0x24C4
+0x00735550,g_tagText,data,,low,p419_mix,tag text block passed to CHudCar::DrawTag by CRacerTags::Draw
+0x0055A288,g_breakerTotals,data,,medium,p419_mix,int[2] running crash breaker totals (player 0/1) capped at racerPool[p]+0x1754
+0x007353E8,g_envSlotValue,data,,low,p419_mix,int per racer slot written by CEnvChannel::Update (same address as g_finishKind bytes)
+0x0017D790,C_vt_003B122C::Init,func,thiscall,medium,p419_mix,vtable 0x3B122C slot 1; resets the crash breaker object
+0x00125790,EnvChannelApply,func,custom,low,p419_mix,flag=AL ch=EDI car=ESI target on stack ret 4; realigns stack

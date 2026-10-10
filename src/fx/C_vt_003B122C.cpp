@@ -6,6 +6,10 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "app/racetask.h"
+#include <string.h>
+#include "vehicle/netsnapshot.h"
+#include "world/worldenv.h"
+#include "audio/sound3d.h"
 
 // FUNCTION: 0x0017c0f0
 void NetPlayersFlag4D9A(CNetSession *s)
@@ -31,6 +35,36 @@ void NetPlayersFlag4D9B(CNetSession *s)
     }
 }
 
+// The listener an environment channel follows (its position and a mode at +0x40).
+struct CEnvTarget
+{
+    char  pad00[0x30];
+    CVec4 pos;                          // +0x30
+    int   m_40;                         // +0x40 (2: ...)
+};
+
+// FUNCTION: 0x0017d0f0 ?Update@CEnvChannel@@QAEXPAM0H@Z
+void CEnvChannel::Update(float *a, float *b, int numRacers)
+{
+    for (int i = 0; i < numRacers; i++) {
+        float *dst = (i == 0) ? a : b;
+        CSlotCar *car = g_slotCars[i].car;
+        CVec4 carPos = ((SFxCar *)car)->m_vecs->v30;
+        CEnvTarget *t = (CEnvTarget *)m_60;
+        CVec4 d;
+        d.v = _mm_sub_ps(carPos.v, t->pos.v);
+        float dist = d.Length();
+        if (*dst > dist) {
+            if (t->m_40 == 2)
+                EnvChannelApply(true, this, car, t);
+            else
+                EnvChannelApply(false, this, car, t);
+            g_envSlotValue[i] = ((CEnvTarget *)m_60)->m_40;
+            *dst = dist;
+        }
+    }
+}
+
 // Raw byte/field access to the parts of CBreakerState fxtypes.h leaves as padding.
 static inline char *BreakerFlags(CBreakerState *s) { return (char *)s + 0x4f4; }   // per-slot flag bytes
 static inline bool &BreakerFlag4F8(CBreakerState *s) { return *(bool *)((char *)s + 0x4f8); }
@@ -42,6 +76,71 @@ static __forceinline int BreakerFindCar(const CBreakerState *state, int car)
             return i;
     }
     return -1;
+}
+
+// The session's host object (g_session+0x1b8): only vtable slots 39, 40 and 42 are used here.
+class CSessionHost
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
+    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
+    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
+    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
+    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
+    virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38();
+    virtual bool V39(); virtual bool V40(); virtual void V41(); virtual bool V42();
+};
+// The game re-reads g_session and the host pointer for each call.
+#define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
+
+static __forceinline void ClearFlags3(bool *p)
+{
+    *(short *)p = 0;
+    p[2] = false;
+}
+
+// FUNCTION: 0x0017d790 ?Init@C_vt_003B122C@@UAE_NXZ (NONMATCHING structure, loops, vcalls and field stores agree; the game keeps zero as immediates / EDX / AX and uses EBX as the 0x438 pointer walker, ours hoists the zero into EBX (esc50 zero-store count) and walks other pointers in EBP/EDX; tried: flags3 as 3 bool stores vs short+byte, one vs two ClearFlags3 calls)
+bool C_vt_003B122C::Init()
+{
+    m_14 = 0x2b9d6f8;
+    m_10 = (int)0xfd462907;
+    for (int i = 0; i < 0x42; i++) {
+        m_cars[i] = 0;
+        m_ids[i] = 0;
+        m_hit[i] = false;
+    }
+    for (int k = 0; k < 2; k++) {
+        memset(m_times[k], 0, sizeof(m_times[k]));
+        for (int j = 0; j < 5; j++)
+            m_awards[k][j] = 9;
+        ClearFlags3(m_flags3[k]);
+        ClearFlags3(m_flags3[k]);
+        m_460[k] = 0;
+        m_4f2[k] = 0;
+        m_4f4[k] = 0;
+        m_4f6[k] = 0;
+    }
+    m_08 = 0;
+    m_numCars = 0;
+    m_4fb = false;
+    if (SESSION_HOST()) {
+        m_4f8 = SESSION_HOST()->V42();
+        m_4f9 = SESSION_HOST()->V40();
+        m_4fa = SESSION_HOST()->V39();
+    } else {
+        m_4f8 = false;
+        m_4f9 = false;
+        m_4fa = false;
+    }
+    for (int i = 0; i < 8; i++)
+        m_recentCars[i] = 0;
+    for (int i = 0; i < 8; i++)
+        m_recentTimes[i] = -1.0f;
+    m_recentHead = 0;
+    m_override = -1;
+    return true;
 }
 
 // FUNCTION: 0x0017d980
@@ -198,6 +297,32 @@ void CBreakerState::AddAward(int slot, int kind)
         m_awards[slot][m_numAwards[slot]] = kind;
         m_numAwards[slot]++;
     }
+}
+
+// FUNCTION: 0x0017dd20 ?Func_17DD20@CBreakerState@@QAEXPADMM0@Z (NONMATCHING convention/ret 0xC and structure agree; float register allocation differs: game keeps 1.0f in XMM5 and loads T1[ib],T0[ib] first, ours puts 1.0f in XMM1 and reassociates the first mul chain; tried: local load order x3/x4 swap, CONV_STACK(other))
+void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
+{
+    CONV_STACK(other);
+    int ia = BreakerFindCar(this, (int)car);
+    int ib = BreakerFindCar(this, (int)other);
+    float x3 = m_times[0][ib];
+    float x4 = m_times[1][ib];
+    float x1 = m_times[0][ia];
+    float x2 = m_times[1][ia];
+    float rb = 1.0f / (x4 + x3);
+    m_times[1][ia] = rb * x4 * a + x2;
+    float ra = 1.0f / (x2 + x1);
+    m_times[0][ia] = rb * x3 * a + x1;
+    m_times[1][ib] = ra * x2 * b + x4;
+    m_times[0][ib] = ra * x1 * b + x3;
+    if (m_times[0][ia] > 0.0f && 0.1f > m_times[0][ia])
+        m_times[0][ia] = 0.1f;
+    if (m_times[1][ia] > 0.0f && 0.1f > m_times[1][ia])
+        m_times[1][ia] = 0.1f;
+    if (m_times[0][ib] > 0.0f && 0.1f > m_times[0][ib])
+        m_times[0][ib] = 0.1f;
+    if (m_times[1][ib] > 0.0f && 0.1f > m_times[1][ib])
+        m_times[1][ib] = 0.1f;
 }
 
 // FUNCTION: 0x0017deb0

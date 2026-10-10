@@ -10,7 +10,7 @@ struct CTagEntry
     float distance;                     // 0x04
     int   value;                        // 0x08
     int   index;                        // 0x0C
-    int   age;                          // 0x10
+    float age;                          // 0x10 (seconds since the hit; was int in the first guess)
 };
 
 class CRacerTags
