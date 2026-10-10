@@ -633,7 +633,10 @@ bool CRaceObj::LoadStep()
     g_feObject.Func_63590();
     CSpriteView *view = reinterpret_cast<CSpriteView *>(&g_eaTrax);
     view->Reset();
-    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(g_feTexDict.Alloc(*(int *)((char *)&g_eaTrax + 0x14), 0));
+    // The sprite comes from g_eaTrax's own pool (this = 0x45BAD0 at 0x163A5). It was allocated from g_feTexDict
+    // (0x557A20), so the "EA Trax" panel lived in the front end's view (drawn among the menu sprites, and
+    // never drawn in a race, where that view is skipped): mvploop93, bug 9.
+    CEATraxSprite *sprite = reinterpret_cast<CEATraxSprite *>(((CFeTexDict *)&g_eaTrax)->Alloc(*(int *)((char *)&g_eaTrax + 0x14), 0));
     *(CEATraxSprite **)((char *)&g_eaTrax + 0x34) = sprite;
     InitEATraxSprite(sprite);
     *(float *)((char *)&g_eaTrax + 0x38) = g_audioTime;

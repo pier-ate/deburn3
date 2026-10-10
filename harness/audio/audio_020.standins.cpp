@@ -183,8 +183,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
     return (CVoice *)params->m_sound;
 }
 
-// 0x1544C0 / 0x154A70: this on the stack (ret 4). 0x152F30: this=EAX (0x154800 is the real src body).
-void CMusicPlayerImpl::Func_154A70() { CONV_STACK_THIS(); g_mpSink = m_548; g_mpFp(); g_mpSink = m_554; }
+// 0x1544C0: this on the stack (ret 4). 0x152F30: this=EAX (0x154800 and 0x154A70 are real src bodies).
 
 // 0x18280: this=EDX (second argument of a pinned __fastcall sink), returns AL.
 static void __fastcall StartSink(int a, void *self) { g_mpSink = a + (int)self; }
@@ -258,3 +257,18 @@ bool CAudioStream::LoadBank(const char *path)
 
 // p290_aud: 0x1CED90 (this=EAX; caller-pop).
 bool CAudioStream::IsNotPlaying() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
+// r93: callees and globals of CMusicPlayerImpl::Func_154A70 (0x154A70).
+// 0x1CED70: this=EAX, returns AL.
+bool CAudioStream::IsLoading() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
+float CRandom::Float()
+{
+    g_mpSink = a;
+    g_mpFp();
+    return (float)(unsigned)g_mpSink;
+}
+float g_frameTime;                      // 0x60EA1C
+bool g_hudHidden;                       // 0x73BACA (+ i * 0x27E0)
+struct SMusicFlowTarget;
+SMusicFlowTarget *g_musicFlowTarget;    // 0x4CFB24
+void *volatile harness_escape_154a70[] = {&g_hudHidden, &g_musicFlowTarget};

@@ -2382,6 +2382,13 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Runtime (build/mvp_94, crash.keys): crash "Into Car" at race+23 s; FxCar186030 hit every frame, Func18AB50 hit, no fault, orange spark streaks around the wreck (build/xemurun/runs/20261011_085048_b3_mvp_22/167.jpg). Our glass shards are dark gray flat polygons (original: light translucent, runs/20261011_062123_b3_mvp/181.jpg): a separate rendering path, open.
 - Traps 385 (391 in mvp_93). See build/reports/mvploop92.txt for smoke reports.
 
+## Round 93 (mvploop93, 2026-10-11): bug 9 (EA Trax now-playing pop-up) fixed; bug 8 cause found
+
+- **Bug 9 had two causes** (build/reports/mvploop93.txt). (1) Race: `CMusicPlayerImpl::Func_154A70` (0x154A70, mode 5 = in-race music step of `CMusicPlayer::Update`) was a trap, so no song ever started in a race (`--peek race+N:0x4115E8+0x538:14` on both builds: original state 2 / m_54c 4 at race+2 s, ours state 0 / m_54c 1). Written as harness-visible NONMATCHING source in `audio_020.cpp` (stand-ins in audio_020.standins.cpp). (2) `gameobj.cpp` allocated the panel sprite with `g_feTexDict.Alloc` (0x557A20) where the original does `mov ecx, 0x45BAD0; call 0x1C6850` (g_eaTrax): the sprite sat in the front end's view (drawn among the menu sprites, and the FE view is not rendered in a race). The harness masks addresses, so it had matched with the wrong global. Fixed with `((CFeTexDict *)&g_eaTrax)->Alloc(...)`.
+- Confirmed on screen: race+4 s original runs/20261011_100727_b3_mvp/100.jpg, ours after runs/20261011_103344_b3_mvp_22/125.jpg (same panel, same place); menu runs/20261011_103344_b3_mvp_22/84.jpg (panel over the frame).
+- **Bug 8 cause (not fixed):** `C_vt_003AB538::Func_D2020` (0xD2020, 0x988 bytes, the message box's layout incl. the save-slot stats rows) is a trap; the LOAD PROFILE screen shows the list but no stats and two stray panel outlines (ours runs/20261011_103344_b3_mvp_22/69.jpg, original runs/20261011_100727_b3_mvp/48.jpg). Structure notes in the report: write it next (stand-ins for 0x1C2790, 0x1C32C0, 0xED6C0, 0xED140, 0x1B5BC0/0x1B5CE0, 0x1BE60, 0x1B2EF0, 0x18510).
+- Method: when a widget is missing in a race and mis-ordered on menus, check which sprite view it was allocated from (pool free-list head in the view struct vs the original).
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

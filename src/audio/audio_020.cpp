@@ -1235,6 +1235,197 @@ void CMusicPlayerImpl::Func_154800()
     }
 }
 
+extern float g_frameTime;               // 0x0060EA1C
+extern bool  g_hudHidden;               // 0x0073BACA (first racer's byte; records are 0x27E0 apart)
+
+// The record 0x004CFB24 points to (the first player flow's +4): its id at +8 selects the two tracks
+// whose music is stopped like a replay (ids 0x9CC11F7F:BA38E82B and 0x878337FF:BA38E7C8).
+struct SMusicFlowTarget { char pad00[8]; int idLo; int idHi; };
+extern SMusicFlowTarget *g_musicFlowTarget;     // 0x004CFB24
+
+// FUNCTION: 0x00154a70 ?Func_154A70@CMusicPlayerImpl@@QAEXXZ (NONMATCHING, first draft; not yet diffed)
+// Mode 5 (race music from the EATrax banks: the in-race soundtrack) step of CMusicPlayer::Update, this on the
+// stack. More than one local racer, a replay or a track-flagged event stops the player; with every local racer's
+// HUD hidden the stream is torn down (state 9). Otherwise m_5f4 steps: 0 wait for the stream, 1 resume it, 2/0xB
+// count down to the next song change, 3/4 pick the bank, 5 load it and pick a song, 6 play, 7 hand over to the
+// volume/mix and start, 8 wait for the stream to stop, 9 re-arm, 0xC wait for the cue handle.
+void CMusicPlayerImpl::Func_154A70()
+{
+    CONV_STACK_THIS();
+    bool all = true;
+    bool stopped = false;
+    if (g_numLocalRacers > 1 || g_race.IsShowingReplay()) {
+        ((CMusicPlayer *)this)->Stop();
+        return;
+    }
+    if (g_race.IsShowingReplay() || g_fe_5A3759 || MP_RAW(bool, 0x62C) || g_gameMode != 0) {
+        if (!m_useStream)
+            MP_RAW(unsigned, 0xCC) |= 8;
+        else
+            MP_RAW(unsigned char, 0x564) |= 2;
+        stopped = true;
+    }
+    SMusicFlowTarget *t = g_musicFlowTarget;
+    if (t && ((t->idLo == (int)0x9CC11F7F && t->idHi == (int)0xBA38E82B) ||
+              (t->idLo == (int)0x878337FF && t->idHi == (int)0xBA38E7C8))) {
+        if (!m_useStream)
+            MP_RAW(unsigned, 0xCC) |= 8;
+        else
+            MP_RAW(unsigned char, 0x564) |= 2;
+        stopped = true;
+    } else {
+        bool shutdown = true;
+        if (g_numLocalRacers > 0) {
+            for (int i = 0; i < g_numLocalRacers; i++)
+                all = all && *((const char *)&g_hudHidden + i * 0x27E0);
+            shutdown = all;
+        }
+        if (shutdown) {
+            ReleaseHandle();
+            if ((signed char)m_flags618 >= 0) {
+                Func_153390();
+                m_flags618 |= 0x80;
+            }
+            ((CMusicPlayer *)this)->Func_1552E0();
+            MP_RAW(int, 0x5F4) = 9;
+            m_flags618 &= ~3u;
+            MP_RAW(int, 0x604) = -1;
+            return;
+        }
+    }
+    switch (MP_RAW(int, 0x5F4)) {
+    case 2:
+        if (Func_153890() || MP_RAW(char, 0x62F)) {
+            if (MP_RAW(char, 0x62F) && !Func_153890())
+                Func_1532D0();
+        } else {
+            goto tail;
+        }
+    case 0xB:
+        if (stopped)
+            return;
+        {
+            float left = MP_RAW(float, 0x610) - g_frameTime;
+            MP_RAW(float, 0x610) = left;
+            if (left > 0.0f)
+                return;
+        }
+        if (MP_RAW(int, 0x5F4) != 0xB) {
+            if (Func_153580() < 20000) {
+                MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * 10.0f + 60.0f;
+                return;
+            }
+            Func_153390();
+            m_flags618 |= 0x80;
+        }
+    tail:
+        m_flags618 &= ~1u;
+        if (stopped) {
+            MP_RAW(int, 0x5F4) = 9;
+            return;
+        }
+        MP_RAW(int, 0x5F4) = 3;
+    case 3:
+        Func_154270();
+        MP_RAW(int, 0x5F4) = 4;
+    case 4:
+        m_streamObj2 = g_audioStreamPool.Allocate();
+        if (!m_streamObj2)
+            return;
+        Func_1554A0(&MP_RAW(int, 0x60C), (char *)&m_56c, &MP_RAW(int, 0x608));
+        MP_RAW(int, 0x5F4) = 5;
+    case 5:
+        if (!m_streamObj2->IsLoading() && ((CVoiceList *)&g_soundMgr.m_voicePool)->CountKind1() > 0)
+            return;
+        if (!m_streamObj2->LoadBank((const char *)&m_56c))
+            return;
+        MP_RAW(int, 0x604) = *(int *)((char *)m_streamObj2->m_format + 4);
+        if (MP_RAW(int, 0x60C) == 0)
+            MP_RAW(int, 0x60C) = MP_RAW(int, 0x604);
+        {
+            int range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
+            int idx = ((signed char)m_615 + 1) % 0x26;
+            int old = MP_RAW(int, 0x600);
+            m_615 = (unsigned char)idx;
+            int pick = MP_RAW(int, 0x608) + m_order[(signed char)idx] % range;
+            MP_RAW(int, 0x600) = pick;
+            if (old == pick) {
+                idx = ((signed char)idx + 1) % 0x26;
+                m_615 = (unsigned char)idx;
+                MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(signed char)idx] % range;
+            }
+        }
+        MP_RAW(int, 0x5F4) = 6;
+    case 6:
+        if (!m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0))
+            return;
+        MP_RAW(int, 0x5F4) = 7;
+    case 7:
+        if (m_handle && m_handle->IsActive())
+            return;
+        ReleaseHandle();
+        Func_154460();
+        Func_1543B0();
+        m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
+        m_streamObj2->Resume();
+        if (g_soundMgr.m_surround)
+            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[10];
+        else
+            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[8];
+        m_streamObj2->m_group = 14;
+        MP_RAW(int, 0x5F4) = 8;
+    case 8:
+        if (!m_streamObj2->IsNotPlaying())
+            return;
+        m_streamObj2->Close();
+        MP_RAW(int, 0x604) = -1;
+        g_audioStreamPool.Free(m_streamObj2);
+        m_streamObj2 = 0;
+        MP_RAW(int, 0x5F4) = 9;
+    case 9:
+        Func_154270();
+        MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * 10.0f + 60.0f;
+        if (!Func_1538D0()) {
+            if ((signed char)m_flags618 >= 0 && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
+                ((CMusicPlayer *)this)->Restart();
+            if (MP_RAW(char, 0xD0)) {
+                MP_RAW(int, 0x5F4) = 0xC;
+                return;
+            }
+            ((CMusicPlayer *)this)->Func_153230();
+        }
+        MP_RAW(int, 0x5F4) = 0;
+    case 0:
+        if (!Func_1538D0())
+            return;
+        MP_RAW(int, 0x5F4) = 1;
+    case 1:
+        if (HandleActive())
+            return;
+        ReleaseHandle();
+        Func_154460();
+        Func_1543B0();
+        if ((signed char)m_flags618 < 0) {
+            Func_153500();
+            m_flags618 &= ~0x80u;
+        } else {
+            Func_1532D0();
+            m_flags618 &= ~0x40u;
+        }
+        m_flags618 |= 1;
+        MP_RAW(int, 0x5F4) = 2;
+        return;
+    case 0xC:
+        if (HandleActive())
+            return;
+        ReleaseHandle();
+        Func_154460();
+        Func_1543B0();
+        MP_RAW(int, 0x5F4) = 0xB;
+        return;
+    }
+}
+
 // FUNCTION: 0x00154270
 // Starts the looped cue voice once the cue's bank is loaded and no handle is held yet.
 void CMusicPlayerImpl::Func_154270()
