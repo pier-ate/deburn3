@@ -2222,3 +2222,23 @@ Both recovered functions were filed as "only the push scheduling differs"; the c
     produce the same merged loop (78 lines) or worse (106-110). The compiler merges even differently-spelled loops.
   - 0xED6C0: not retried beyond the report (three independent clusters: m_18[i] reload, XMM homes, movzx).
 Detail: build/reports/match_m33.txt.
+
+## match_m34: applying the M33 rule across the scheduling cluster (1 recovered of ~12 tried)
+
+- 0x1CA790 CPlayerChannel::Init: MATCH. LoadChannelLayer (0x1CA820, obj=EAX, five stack args) was declared
+  (obj, handle, a, b, c, p). The game computes `lea eax,[edi+8]` after pushing &m24 and before pushing &handleB
+  (`push p, &m2d, &m28, &m24; add esi,0x20; lea eax,[edi+8]; push esi`). Declaring (handle, obj, a, b, c, p)
+  fixed the order but ECX/EAX for &m24 stayed swapped; (handle, a, obj, b, c, p) matched both calls. So the
+  rule is a position search: the register arg's index in the declaration decides how many pushes precede it.
+- Stand-in first-use order did NOT help: CDDD0 (0x92E70: tried show-test form, Touch/show/arg permutations),
+  D4700 (0x70ED0: real stores to this+0xA..0x14 then c via the pinned fastcall; c fell to the stack when the
+  stores preceded the EDX use), FindListener (0x1481A0: pos[0..2] read then set; identical diff), NormaliseLook
+  (0x111230: dropping ASM_OPAQUE; identical diff). Orig push/mov order varies per caller even for the same callee
+  (convprobe shows both `push 0; xor al; mov ecx` and `mov ecx; xor al; push 0` for 0xCDDD0), so it is not a
+  property of the callee at all in those cases.
+- 0x12E3A0 (Func_1293D0 ECX-unused dummy): unpinning the same-TU definition and dropping the dummy removes the
+  `xor ecx,ecx` but part then arrives in ECX (not EDX) and the callee pops itself; the pinned form is needed to
+  keep EDX. Left as is.
+- 0x15E060 / 0x1C8770 GetQuat: the cameratuning note was stale (frame 0x1E4 vs 0x1A4 now), not a call-site diff.
+- Not tried (declaration change would touch hundreds of callers): Func_D0890 (flag=CL declared first; 0x7E660).
+Detail: build/reports/match_m34.txt.

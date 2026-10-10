@@ -1915,7 +1915,7 @@ bool CSoundMgr::Slot2()
 // Reads one layer of a sound object (two dwords: kind, parameter) into the channel's out-fields:
 // opens it, wires the six channel levels (the sixth only when the kind is non-zero) and hands back the
 // handle, the voice, the stream object and the extra level.
-void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, char *c, int p)
+void LoadChannelLayer(void **handle, int *a, const unsigned char *obj, int *b, char *c, int p)
 {
     struct SLayerParams { unsigned int flags; unsigned int param; int m08; int *extra; float scale; };
     const unsigned int *o = (const unsigned int *)obj;
@@ -1955,7 +1955,9 @@ void LoadChannelLayer(const unsigned char *obj, void **handle, int *a, int *b, c
     *c = extraLevel;
 }
 
-// FUNCTION: 0x001ca790 (NONMATCHING only the second call's argument set-up: the game puts &m24 in ECX and computes obj+8 in EAX before the last push, ours uses EAX for &m24 then lea eax after the push; tried: obj+8 local, early return for mode != 2, if/else form, param order)
+// FUNCTION: 0x001ca790
+// match_m34: LoadChannelLayer is declared (handle, a, obj, b, c, p): the register argument (obj, EAX) sits
+// between the pushed ones, which schedules `lea eax,[edi+8]` before the last push as in the game.
 // Resets a one-shot channel and loads its first layer (and the second one for mode 2).
 void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)
 {
@@ -1968,10 +1970,10 @@ void CPlayerChannel::Init(int p, const unsigned char *obj, int mode)
     m30 = 0;
     flags = 0;
     pitch = 22000.0f;
-    LoadChannelLayer(obj, &handleA, &m18, &m1c, &m2c, p);
+    LoadChannelLayer(&handleA, &m18, obj, &m1c, &m2c, p);
     const unsigned char *second = obj + 8;
     if (mode == 2) {
-        LoadChannelLayer(second, &handleB, &m24, &m28, &m2d, p);
+        LoadChannelLayer(&handleB, &m24, second, &m28, &m2d, p);
         return;
     }
     handleB = 0;
