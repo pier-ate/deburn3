@@ -34,19 +34,146 @@ void CTrafficDriver::ReleaseRoute()
     }
 }
 
-#ifdef B3_MVP
-// ---------------------------------------------------------------------------------------------
-// mvp_loop32: the traffic driver set-up, per-frame update and driving step. MVP drafts from the
-// disassembly (0x1A7210, 0x1A6B40, 0x1A7600, 0x1A7910); not matched, not harness targets. Field
-// access is by byte offset (the CTrafficDriver view in traffic/trafficcar.h has gaps).
 #include "world/trafficaxle.h"
 #include <math.h>
-extern float g_frameTime;                               // 0x0060EA1C
 extern const float g_trafficTypeLean[];                 // 0x003A5E74 (by CTrafficDriver::m_type; -> +0x15C)
 extern const int   g_trafficModelTab[];                 // 0x004795E8 (stride 0xB0 by +0x176; dword 0 -> +0x168)
-extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
 extern unsigned char g_trafficScriptLock;               // 0x00649B99
 extern CTrafficDriver *g_trafficScriptDriver;           // 0x00739C68
+
+static __forceinline void ResetAxle(CTrafficAxle &a)
+{
+    a.m_point = -1;
+    a.m_pos.x = a.m_pos.y = a.m_pos.z = a.m_pos.w = 0.0f;
+    a.m_dir.x = 0.0f; a.m_dir.y = 1.0f; a.m_dir.z = 0.0f;
+    a.m_quad[0] = a.m_quad[1] = a.m_quad[2] = a.m_quad[3] = 0xFFFF;
+    a.m_path = 0xFF;
+    a.m_driver = 0xFF;
+    a.m_points = 0;
+}
+
+// FUNCTION: 0x001a7210 ?Setup@CTrafficDriver@@QAE_NHH@Z (NONMATCHING store schedule differs: the game uses the zero in EBX (xor ebx,ebx, compares of the body flag bytes against BL), loads body (+0xB0) after the axle stores and keeps the axle stores in a different interleave (ax0 point/pos/dir/quads, route/link/points, ax1); the body-vector reads are movaps copies as in the game; tried: loop vs two forceinline ResetAxle calls, CVec4 local copies, integer vs movaps vector copies)
+// Initialises a freshly popped driver for a vehicle type (a2 & 1: scripted).
+bool CTrafficDriver::Setup(int type, int a2)
+{
+    CTrafficAxle *ax = (CTrafficAxle *)this;
+    char *body = (char *)m_body;
+    m_linkDist = -1.0f;
+    ResetAxle(ax[0]);
+    m_route = 0;
+    m_link = 0;
+    ResetAxle(ax[1]);
+    m_10c = 0;
+    m_trailer = 0;
+    m_14c = 0.0f;
+    m_150 = 0.0f;
+    if (body) {
+        float r = *(float *)(body + 0x18);
+        m_120 = r;
+        if (r < 0.1f)
+            m_120 = 0.1f;
+        CVec4 v;
+        if (body[0x16BA]) { v = **(CVec4 **)(body + 0x169C); m_150 = v.z; }
+        if (body[0x16BB]) { v = **(CVec4 **)(body + 0x16A0); m_14c = v.z; }
+        if (body[0x16BC]) { v = **(CVec4 **)(body + 0x16A4); m_138 = v.z * -1.0f; }
+        if (body[0x16BD]) { v = **(CVec4 **)(body + 0x16A8); m_134 = v.z; }
+    }
+    if (m_14c == 0.0f && m_150 == 0.0f)
+        m_14c = -0.5f;
+    m_hornState = 0;
+    m_hornRacer = -1;
+    m_130 = 0.0f;
+    m_b4 = 0.0f;
+    m_b8 = 1.0f;
+    m_bc = 0.0f;
+    m_c0 = 1.0f;
+    if (body) {
+        m_158 = 0.2f / *(float *)(body + 0xE80);
+        m_154 = 0.2f / *(float *)(body + 0xE88);
+    } else {
+        m_158 = 0.2f;
+        m_154 = 0.2f;
+    }
+    m_type = (signed char)type;
+    m_15c = g_trafficTypeLean[m_type];
+    m_nextScan = 0.0f;
+    m_dodgeTime = 1.0f;
+    for (int i = 0; i < TRAFFIC_MAX_RACERS; i++)
+        m_racerAhead[i] = 0.0f;
+    m_174 = 1;
+    if (m_type > 5 && m_type < 11)
+        m_174 = 5;
+    float *light = (float *)((char *)this + 0xCC);
+    light[0] = 0.3125f;
+    light[1] = 0.247825757f;
+    light[2] = -0.0931382477f;
+    light[3] = 0.15f;
+    light[4] = 0.146874994f;
+    light[5] = -0.0851906464f;
+    light[6] = -0.0785328001f;
+    light[7] = -0.118749999f;
+    light[8] = 0.065624997f;
+    *(int *)&m_168 = g_trafficModelTab[m_176 * 0x2C];
+    if (a2 & 1) {
+        if (g_trafficScriptLock)
+            return false;
+        m_174 |= 8;
+        g_trafficScriptDriver = this;
+    }
+    return true;
+}
+
+// FUNCTION: 0x001a7600 ?InitalisePosition@CTrafficDriver@@QAEXXZ (NONMATCHING only the first six instructions: the game loads 1.0 into XMM1 before the three zero stores and stores b8/c0 from it, ours loads it into XMM0 after them; the rest of the body is identical; tried: chained `c0 = b8 = 1`, named zero/one locals)
+// Places the driver on its lane car's frame and attaches both axles (the PS2 build's
+// CB3TrafficVehicle::InitalisePosition).
+void CTrafficDriver::InitalisePosition()
+{
+    CTrafficAxle *ax = (CTrafficAxle *)this;
+    m_b4 = 0.0f;
+    m_bc = 0.0f;
+    m_130 = 0.0f;
+    m_b8 = 1.0f;
+    m_c0 = 1.0f;
+    CTrafficFrame *fr = &g_trafficFrames[m_route->m_49];
+    m_matrix = fr->m;
+    m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
+    m_60 = m_matrix.row[3];
+    {
+        CVec4 t = Vec4Sub(m_60, m_matrix.row[2] * 1.5f);
+        ax[0].m_pos.x = t.x; ax[0].m_pos.y = t.y; ax[0].m_pos.z = t.z;
+    }
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, m_matrix.row[2] * m_150);
+    {
+        CVec4 t = Vec4Add(m_matrix.row[3], m_matrix.row[2] * m_14c);
+        ax[1].m_pos.x = t.x; ax[1].m_pos.y = t.y; ax[1].m_pos.z = t.z;
+    }
+    ax[0].Attach(this);
+    ax[1].Attach(this);
+    CVec4 *at = &m_matrix.row[2];
+    *at = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
+    if (!((at->x != 0.0f || at->y != 0.0f || at->z != 0.0f) && at->NormaliseLength() != 0.0f))
+        *at = fr->m.row[2];
+    m_matrix.row[3] = Vec4Sub(ax[0].m_pos, *at * m_150);
+    m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    m_matrix.row[0] = Vec4Cross(m_matrix.row[1], m_matrix.row[2]);
+    if (m_matrix.row[0].NormaliseLength() == 0.0f)
+        m_matrix.row[0].x = 1.0f;
+    m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    if (m_trailer)
+        m_trailer->InitaliseTrailerPosition();
+}
+
+#ifdef B3_MVP
+// ---------------------------------------------------------------------------------------------
+// mvp_loop32: the per-frame update and driving step. MVP drafts from the disassembly (0x1A6B40,
+// 0x1A7910); not matched, not harness targets. Field access is by byte offset (the
+// CTrafficDriver view in traffic/trafficcar.h has gaps).
+extern float g_frameTime;                               // 0x0060EA1C
+extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
 
 #define DF(T, off) (*(T *)((char *)d + (off)))
 #define DV(off) (*(CVec4 *)((char *)d + (off)))
@@ -90,6 +217,7 @@ static void Mvp_Basis(CTrafficDriver *d)
         up.y = 1.0f;
 }
 
+#if 0   // superseded by the definitions above the #ifdef (p422_traffic)
 // ---- 0x1A7210 CTrafficDriver::Setup (MVP draft; NONMATCHING, not a harness target; this=ECX, ret 8) ----
 bool CTrafficDriver::Setup(int type, int a2)
 {
@@ -184,6 +312,7 @@ static void Mvp_TrafficPlace_1A7600(CTrafficDriver *d)
     Mvp_Basis(d);
     // 0x1A8220 (trailer follow, when +0x110) is not drafted.
 }
+#endif
 
 // 0x1A7910 (driver in EDI): one driving step along the lane frame.
 static void Mvp_TrafficDrive_1A7910(CTrafficDriver *d)
@@ -349,7 +478,7 @@ void Mvp_TrafficDriverUpdate_1A6B40(void *p, CTrafficRacer *racers, int count)
     }
     if (DF(unsigned char, 0x17A) & 1) {
         DF(unsigned char, 0x17A) &= 0xFE;
-        Mvp_TrafficPlace_1A7600(d);
+        d->InitalisePosition();
     }
     if (!(DF(unsigned char, 0x174) & 4) && !g_trafficFrozen)
         d->ReactToRacers(racers, count);

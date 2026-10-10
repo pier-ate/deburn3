@@ -11,6 +11,7 @@
 #include "race/flowrecord.h"
 #include "fx/fxtypes.h"
 #include "ai/airoad.h"
+#include "world/worldenv.h"
 
 // FUNCTION: 0x00121bc0
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
@@ -60,6 +61,85 @@ void CCarView::Func_125380(int flags, float b, int unused)
     }
     ((CSlotCar *)this)->Func_125100(flags, b, p);
 }
+
+// Six collision planes (three vertices and a unit normal each) that 0x125490 and 0x125790 write into a car.
+struct SEnvPlane { CVec4 a, b, c, n; };         // 0x40
+struct SEnvPlanes
+{
+    char      pad[0x11D0];
+    SEnvPlane pl[6];                            // +0x11D0
+    bool      m_1350;
+    bool      m_1351;
+};
+
+// FUNCTION: 0x00125490 (NONMATCHING prologue, stack args and cross products match; the game keeps every scalar splat in its own stack slot (frame 0x8c vs 0x2c) and loads 0.707 into XMM6 once and multiplies vector*qz*k with k splatted first, ours reloads the constant per use and orders the products differently; tried: const k vs local k, P as local copy vs direct *p, CONV_STACK on p/n)
+void CCarView::Func_125490(const CVec4 *q, CVec4 *p, const CVec4 *n)
+{
+    CONV_STACK(p); CONV_STACK(n);
+    SEnvPlanes *box = (SEnvPlanes *)this;
+    CVec4 s = Vec4Cross(g_vecUp, *n);
+    CVec4 u = Vec4Cross(*n, s);
+    float k = 0.707f;
+    CVec4 A = Vec4Add(*p, u * q->y);
+    CVec4 B = Vec4Sub(*p, s * q->x);
+    CVec4 D = Vec4Add(Vec4Sub(*p, (s * q->x) * k), (*n * q->z) * k);
+    CVec4 E = Vec4Add(*p, *n * q->z);
+    CVec4 G = Vec4Add(Vec4Add(*p, (s * q->x) * k), (*n * q->z) * k);
+    CVec4 H = Vec4Add(*p, s * q->x);
+    box->pl[0].a = A; box->pl[0].b = B; box->pl[0].c = D;
+    box->pl[1].a = A; box->pl[1].b = D; box->pl[1].c = E;
+    box->pl[2].a = A; box->pl[2].b = E; box->pl[2].c = G;
+    box->pl[3].a = A; box->pl[3].b = G; box->pl[3].c = H;
+    for (int i = 0; i < 4; i++) {
+        SEnvPlane &pl = box->pl[i];
+        pl.n = Vec4Cross(Vec4Sub(pl.c, box->pl[0].b), Vec4Sub(pl.a, box->pl[0].b));
+        pl.n.Normalise();
+    }
+    box->m_1350 = true;
+}
+
+// One collision plane of 0x125790: n = unit((p - q) x (p - r)).
+#define ENV_TRI(dst, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         CVec4 tn;         tn.v = cr;         tn.Normalise();         (dst).a.v = pp;         (dst).b.v = (Q).v;         (dst).c.v = (R).v;         (dst).n.v = tn.v;     }
+
+#define ENV_NORM(n, P, Q, R)     {         __m128 pp = (P).v;         __m128 tb = _mm_sub_ps(pp, (R).v);         __m128 ta = _mm_sub_ps(pp, (Q).v);         __m128 cr;         CROSS(cr, ta, tb);         (n).v = cr;         (n).Normalise();     }
+
+#pragma inline_depth(0)
+// FUNCTION: 0x00125790 (NONMATCHING 4 instructions: the -1 scale's temp pointer is ECX and its `lea` follows the destination `lea` (game: EAX for the temp, destination lea after the shufps); tried: direct store, pointer to destination, named __m128 copy of t[0])
+void __stdcall EnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *car, void *target)
+{
+    CVec4 *v = (CVec4 *)ch;
+    CVec4 *t = (CVec4 *)target;
+    SEnvPlanes *box = (SEnvPlanes *)car;
+    CVec4 n2, p2;
+    if (flag) {
+        ENV_TRI(box->pl[0], v[5], v[2], v[4]);
+        ENV_NORM(n2, v[5], v[3], v[2]);
+        p2.v = v[5].v;
+    } else {
+        ENV_TRI(box->pl[0], v[4], v[5], v[3]);
+        ENV_NORM(n2, v[4], v[3], v[2]);
+        p2.v = v[4].v;
+    }
+    box->pl[1].a.v = p2.v; box->pl[1].b.v = v[3].v; box->pl[1].c.v = v[2].v; box->pl[1].n.v = n2.v;
+    box->pl[2].a.v = v[4].v; box->pl[2].b.v = v[2].v; box->pl[2].c.v = v[0].v;
+    float neg = -1.0f;
+    CVec4 *np = &box->pl[2].n;
+    CVec4 nv;
+    nv.v = _mm_mul_ps(t[0].v, _mm_load1_ps(&neg));
+    np->v = nv.v;
+    np->Normalise();
+    box->pl[3].a.v = v[5].v; box->pl[3].b.v = v[3].v; box->pl[3].c.v = v[1].v;
+    box->pl[3].n.v = t[0].v;
+    box->pl[3].n.Normalise();
+    box->pl[4].a.v = v[5].v; box->pl[4].b.v = v[1].v; box->pl[4].c.v = v[0].v;
+    box->pl[4].n.v = t[2].v;
+    box->pl[4].n.Normalise();
+    box->pl[5].a.v = v[5].v; box->pl[5].b.v = v[0].v; box->pl[5].c.v = v[4].v;
+    box->pl[5].n.v = t[2].v;
+    box->pl[5].n.Normalise();
+    box->m_1351 = true;
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x00125a50
 void __stdcall DetachPart(CCarEntity *car, int part)

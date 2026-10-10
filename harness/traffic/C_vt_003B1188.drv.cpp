@@ -6,6 +6,8 @@
 #include "traffic/c_vt_003b1188.h"
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
+#include "audio/sound3d.h"
+#include "world/worldenv.h"
 
 struct CCarMgr { char pad[0xE7000]; };
 CCarMgr g_carMgr;                       // 0x0064B310
@@ -79,4 +81,22 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CBodyView *bod
     inertia->Init(fa, fb, fc);                          // 0x122085: eax = this, xmm0/xmm1, c on the stack
     wheel->Reset();                                     // 0x122893: edx = wheel
     vt->Reset();                                        // 0x11FED1: ecx = obj
+}
+
+// 0x17D0F0 (the caller of 0x125790) holds CVec4 locals, so the target stays on the stack (R7d).
+static __declspec(noinline) void CallEnvChannelApply(bool flag, CEnvChannel *ch, CSlotCar *sc, void *target)
+{
+    CVec4 d; g_aligned = &d;
+    if (flag)
+        EnvChannelApply(true, ch, sc, target);
+    else
+        EnvChannelApply(false, ch, sc, target);
+}
+
+// p422_traffic: 0x125490 (caller 0x10DAC0: eax = car, ecx = q, p and n pushed) and 0x125790 (caller 0x17D1B4).
+extern "C" __declspec(dllexport) void HarnessEntryP422(CCarView *car, CVec4 *q, CVec4 *p, CVec4 *n, CEnvChannel *ch,
+                                                       CSlotCar *sc, void *target, int flag)
+{
+    car->Func_125490(q, p, n);
+    CallEnvChannelApply(flag != 0, ch, sc, target);
 }

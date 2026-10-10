@@ -24,6 +24,26 @@ void CTrafficWorld::ReleaseCar(CTrafficDriver *car, bool flags)
 // 0x1A3A80: this in ECX (a shift count asks for it), route in EAX.
 void CTrafficWorld::FreeRoute(CTrafficCar *route) { g_sink = ((CTrafficRoute *)route)->m_49 << (int)this; g_fp(); }
 
+// Data read by Setup (0x1A7210) and InitalisePosition (0x1A7600).
+CTrafficFrame g_trafficFrames[64];                      // 0x00642C10
+extern const float g_trafficTypeLean[16];
+extern const int g_trafficModelTab[0x2C * 4];
+const float g_trafficTypeLean[16] = { 0.2f };           // 0x003A5E74
+const int g_trafficModelTab[0x2C * 4] = { 0 };          // 0x004795E8
+unsigned char g_trafficScriptLock;                      // 0x00649B99
+CTrafficDriver *g_trafficScriptDriver;                  // 0x00739C68
+void *volatile harness_escape[] = { g_trafficFrames, &g_trafficScriptLock, &g_trafficScriptDriver };
+
+// 0x1A2B20 (the caller of Setup) and 0x1A6B40 (the caller of InitalisePosition).
+extern "C" __declspec(dllexport) bool HarnessEntrySetup(CTrafficDriver *d, int type, int a2)
+{
+    return d->Setup(type, a2);
+}
+extern "C" __declspec(dllexport) void HarnessEntryPlace(CTrafficDriver *d)
+{
+    d->InitalisePosition();
+}
+
 // 0x1a6dc4: mov ecx,edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d)
 {
