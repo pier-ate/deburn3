@@ -1,0 +1,63 @@
+# xemu input macro: boot -> race 1 (1 lap, RT held, boosts) -> post-race screens -> race 2 (drives ~40 s)
+# Recorded 2026-10-10 21:16 by the user with tools/xemurecord.py on the original (build/macros/loop.keys), then edited:
+#  - race 1: the recording held RT for a full 3-lap race (the lap poke does not fire while recording); RT is
+#    trimmed to 200 s (a 1-lap race finishes ~165 s after step 12) and the late boost (+282 s) is dropped so
+#    no A lands on the results screens. Replay with the 1-lap poke from step 12:
+#      original: --poke step12+3:0x73B564=1
+#      ours:     --poke "step12+3:?g_raceState@@3UCRaceState@@A+0x13e0=1"
+#  - steps 20-23 (race 2) are not recorded: the post-race flow ends on the same SELECT MODE screen as step 8, so
+#    they repeat steps 9-12 (SELECT OPTIONS, car, race) with RT held 40 s and one boost.
+# The step-7 'down' is a raw d-pad tap from the recording; convert it to a cursor step (~T:MEM==V:key) like
+# race_start.keys before relying on it.
+# replay: python tools/xemurun.py C:/Tools/b3.xiso --keys-file tools/macros/loop.keys --skip-traps --poke step12+3:0x73B564=1
+# @ANCHOR:N = the Nth hit after the previous step; +T:key*HOLD = seconds after the anchor
+@screen=0x559390+0x37f8:2    # step 1: intro movie (EA)
++1.23:a*0.30
+@screen=0x559390+0x37f8:1    # step 2: intro movie
++1.92:a*0.10
+@0xee710:1    # step 3: title screen
++6.08:start*0.10
+@0xd0890:1    # step 4: question box
++1.21:start*0.10
+@0xd0890:1    # step 5: question box
++1.07:start*0.40
+@0xd0890:1    # step 6: question box
++0.92:start*0.10
+@screen=0x559390+0x0:1    # step 7: main menu C_vt_003ABFEC
++1.86:down*0.10
++2.76:start*0.10
+@screen=0x559390+0x214:1    # step 8: SELECT MODE C_vt_003ABE1C
++1.35:start*0.10
+@screen=0x559390+0x2340:1    # step 9: SELECT OPTIONS C_vt_003ABF1C
++2.89:start*0.10
+@screen=0x559390+0x2b8:1    # step 10: car pick C_vt_003AC044
++1.65:start*0.10
+@screen=0x559390+0xc0c:1    # step 11: race intro C_vt_003AC054
++1.26:rt*200
+@screen=0x0:1    # step 12: race 1 (in race)
++91.64:a*4.30
++109.10:a*4.13
++138.15:a*0.16
++139.35:a*2.57
+@screen=0x559390+0xd10:1    # step 13: race results C_vt_003ABE6C
++6.09:a*0.10
+@screen=0x559390+0xd28:1    # step 14: C_vt_003ABE3C
++1.63:a*0.10
+@0xd0890:2    # step 15: autosave question box
++1.26:a*0.10
+@screen=0x559390+0x37e0:1    # step 16: BURNOUT POINTS C_vt_003ABF4C
++9.56:a*0.10
+@screen=0x559390+0x37e0:1    # step 17: TAKEDOWN BREAKDOWN C_vt_003ABF4C
++8.81:a*0.10
+@screen=0x559390+0xd88:1    # step 18: C_vt_003AC064
++2.07:a*0.12
+@screen=0x559390+0x214:1    # step 19: SELECT MODE C_vt_003ABE1C (as step 8)
++1.35:start*0.10
+@screen=0x559390+0x2340:1    # step 20: SELECT OPTIONS (as step 9)
++2.89:start*0.10
+@screen=0x559390+0x2b8:1    # step 21: car pick (as step 10)
++1.65:start*0.10
+@screen=0x559390+0xc0c:1    # step 22: race intro (as step 11)
++1.26:rt*40
+@screen=0x0:1    # step 23: race 2 (in race)
++20.00:a*2.00

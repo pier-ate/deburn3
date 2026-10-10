@@ -758,7 +758,8 @@ def main(argv=None):
                     help="+T:key*HOLD,... pressed after the macro's last anchor (T counts from it)")
     ap.add_argument("--poke", action="append", default=[], metavar="WHEN:MEM=VALUE",
                     help="write guest memory once (mvploop52): WHEN = race+T (T s after the macro's last anchor, the "
-                         "race start) or T (s from the start of the run); MEM = BASE[+0xOFF][@0xFIELD][/SIZE] as in "
+                         "race start), stepN+T (T s after macro step N's anchor, e.g. a race in the middle of a "
+                         "longer macro) or T (s from the start of the run); MEM = BASE[+0xOFF][@0xFIELD][/SIZE] as in "
                          "cursor steps (0xVA or map symbol; SIZE 1/2/4, default 4); VALUE int (0x ok). The guest is "
                          "halted, the old value logged, VALUE written with the GDB M packet and read back. Repeatable. "
                          "E.g. --poke race+2:0x73B564=1 (the original's player numLaps: a 1-lap race)")
@@ -1059,13 +1060,22 @@ def main(argv=None):
             else:
                 keyq += parse_key(k, 0.0)
         keyq.sort(key=lambda e: (e[0], e[2] is True))
-        pokes = []                                  # --poke: [race?, T, va, size, value, done]
+        pokes = []                                  # --poke: [base, T, va, size, value, done]; base None/"race"/step N
         for p in a.poke:
-            m = re.match(r"(race\+)?([0-9.]+):(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", p)
+            m = re.match(r"(?:(race|step(\d+))\+)?([0-9.]+):(.+)=(-?(?:0x[0-9a-fA-F]+|\d+))$", p)
             if not m:
-                raise SystemExit(f"bad --poke {p!r}: want [race+]T:MEM=VALUE")
-            pva, psz = resolve_mem(m.group(3))
-            pokes.append([bool(m.group(1)), float(m.group(2)), pva, psz, int(m.group(4), 0), False])
+                raise SystemExit(f"bad --poke {p!r}: want [race+|stepN+]T:MEM=VALUE")
+            pva, psz = resolve_mem(m.group(4))
+            pbase = int(m.group(2)) if m.group(2) else m.group(1)
+            pokes.append([pbase, float(m.group(3)), pva, psz, int(m.group(5), 0), False])
+
+        def poke_base(p):
+            """Seconds since t0 that a --poke's T counts from, or None while that point isn't reached yet."""
+            if p[0] is None:
+                return 0.0
+            if p[0] == "race":
+                return M.get("race_t")
+            return M.get("step_t", {}).get(p[0])
         then_keys = [k.lstrip("+") for k in a.macro_then_keys.split(",") if k]
         if chain and a.macro_timeout:
             M["deadline"] = t0 + max(a.macro_first_timeout,
@@ -1136,6 +1146,7 @@ def main(argv=None):
                            default=0.0)
                 M["cur"] += 1
                 M["hits"] = 0
+                M.setdefault("step_t", {})[M["cur"]] = base   # --poke stepN+T counts from here
                 if M["cur"] == len(chain):
                     M["race_t"] = base          # --shots race+START:EVERY counts from here
                 report(f"macro step {M['cur']}/{len(chain)}: key clock starts: {st['spec']} hit #{st['n']}",
@@ -1293,8 +1304,8 @@ def main(argv=None):
                        f"{press or 'unreadable, read again'} (tap {M['ctries']}/{CURSOR_TRIES})", shot=False)
                 M["cnext"] = now + (chold if press else 0) + CURSOR_SETTLE_S
                 continue
-            pdue = next((p for p in pokes if not p[5] and (not p[0] or M.get("race_t") is not None)
-                         and time.time() - t0 >= p[1] + (M["race_t"] if p[0] else 0)), None)
+            pdue = next((p for p in pokes if not p[5] and poke_base(p) is not None
+                         and time.time() - t0 >= p[1] + poke_base(p)), None)
             if pdue is not None:                # mvploop52: --poke, the guest halted as for a cursor read
                 r = halt()
                 if r is None:                   # a real event raced the interrupt: handled next, then retried
@@ -1345,8 +1356,8 @@ def main(argv=None):
             if M["cnext"]:
                 wait = min(wait, M["cnext"] - time.time())
             for p in pokes:                     # --poke: wake up for the next due write
-                if not p[5] and (not p[0] or M.get("race_t") is not None):
-                    wait = min(wait, p[1] + (M["race_t"] if p[0] else 0) - (time.time() - t0))
+                if not p[5] and poke_base(p) is not None:
+                    wait = min(wait, p[1] + poke_base(p) - (time.time() - t0))
             if rec:
                 wait = 0.01                         # key polling rate
             if pending and a.arm_at and time.time() - t0 >= a.arm_at:
