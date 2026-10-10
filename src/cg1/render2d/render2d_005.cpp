@@ -440,6 +440,50 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
+// FUNCTION: 0x001c5500 (NONMATCHING structure, frame size, loop shape and the call/pop sequence match after hoisting the size/outline/shadow/colour set-up above FeTextRectsB as the game does; the CVec2 product temporaries sit in other [esp+x] slots and the operand loads are scheduled differently (same temp-slot swap as 0x1c23e0/0x1c5230/0x1c5330); tried: set-up before/after the call, per-loop o/o2 locals vs two function-scope origins, size reused as shadow, zero/o3 as locals)
+// Set B of DrawFeCaptionText (0x1C23E0): the same outlined caption through the rectangle list. The game
+// runs the eight ring draws as two 2-pass loops (outline.x is negated each pass).
+void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
+{
+    CFeCaptionCtx *ctx = (CFeCaptionCtx *)vctx;
+    const CFeCaptionStyle *style = ctx->style;
+    CVec2 shadow = spr->size * ctx->scale;
+    CVec2 outline = style->outline * shadow;
+    CVec4 black;
+    black.x = 0.0f;
+    black.y = 0.0f;
+    black.z = 0.0f;
+    shadow = style->shadow * shadow;
+    CVec4 col = style->colour;
+    float a2 = spr->colour.w * spr->colour.w;
+    black.w = a2;
+    int n = FeTextRectsB(spr, (CFeTextCtx *)ctx);
+    if (n > 0) {
+        col.w = col.w * a2;
+        Set2DTexture(ctx->font->texture);
+        CVec2 o, o2;
+        for (int i = 0; i < 2; i++) {
+            o = outline + shadow;
+            Draw2DRects(g_2dCorners, (const C2DColour *)&col, &o, n, g_2dUVs);
+            o2 = shadow - outline;
+            Draw2DRects(g_2dCorners, (const C2DColour *)&col, &o2, n, g_2dUVs);
+            outline.x = 0.0f - outline.x;
+        }
+        float ny = 0.0f - outline.y;
+        for (int i = 0; i < 2; i++) {
+            Draw2DRects(g_2dCorners, (const C2DColour *)&black, &outline, n, g_2dUVs);
+            float nx = 0.0f - outline.x;
+            o2.x = nx;
+            o2.y = ny;
+            Draw2DRects(g_2dCorners, (const C2DColour *)&black, &o2, n, g_2dUVs);
+            outline.x = nx;
+        }
+        o2.x = 0.0f;
+        o2.y = 0.0f;
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &o2, n, g_2dUVs);
+    }
+}
+
 // FUNCTION: 0x001c2110 (NONMATCHING same slot swap as 0x1c5230; tried: same list)
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {

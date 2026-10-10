@@ -961,8 +961,9 @@ struct CShotSubjectEye
     CKeyObj      *m_key;        // +0x13F4
 };
 
-// Disabled: defining PlaceAt for real changes the convention LTCG gives it (pos goes to the stack) and regresses its
-// matching caller Place 0x162A30, which matches against the harness stand-in.
+// Disabled: defining PlaceAt for real changes the convention LTCG gives it (pos goes to the stack, p=EAX only) and regresses its
+// matching caller Place 0x162A30, which matches against the harness stand-in (re-checked p430: 17/43 vs 18/43; variants
+// "pos dereferenced before WorldSectionAt" and "pos copied to a local first" did not move pos into ECX).
 // mvploop20: compiled in the MVP build only (B3_MVP; never in the harness), where it was a per-frame trap of the
 // race camera (C_vt_003A9C28::V04).
 #ifdef B3_MVP

@@ -11,7 +11,6 @@
 // instance. That is the street furniture and the near trees: lamp posts, signs, banners.
 // The crash props (0x1ACE00) use the same draw with g_streamIndex+0x3C types and the matrices of
 // the crash-prop table 0x737674.
-#ifdef B3_MVP
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
@@ -30,7 +29,6 @@
 int FrustumTest(void *frustum, const void *corners);   // 0x1B23F0 (RW, cdecl): gm+0x680 vs 8 corners
 
 extern "C" void LightDraw(int a, int b, int c);    // 0x1D7D10 (RW draw, cdecl)
-void SetVSConstant4(int reg, const void *data);     // 0x34F8F0 (reg=ECX, data=EDX)
 extern CLightVolume g_lightVolume;                  // 0x00549E50
 struct CSnapSession;
 extern CSnapSession *g_session;                     // 0x004D5370
@@ -41,46 +39,69 @@ static __forceinline T &F(const void *base, int offset)
     return *(T *)((char *)base + offset);
 }
 
-// ---- 0x3A840: draw `count` instances of the volume's mesh, one 4x4 world matrix each ----
+// FUNCTION: 0x0003A840 (NONMATCHING prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for)
+// CLightVolume::DrawInstances. Draw `count` instances of the volume's mesh, one 4x4 world matrix each.
 // stdcall (lv, count, mats, all), ret 0x10. Range test against the eye gm+0x660 (rangeMode 1: only
 // within near, 2: only beyond near; always within far), a half-space test against the view axis
 // gm+0x690 unless `all`, then PS c2 = the matrix's w column (the instance colour/fade), VS c112..115
 // = the view-projection rows gm+0x5C0 times the matrix (w column cleared, m33 = 1), and one draw.
-void __stdcall Mvp_DrawInstances_3A840(CLightVolume *lv, char count, const float *m, char all)
+void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all)
 {
     const char *gm = (const char *)&g_graphicsManager;
-    const float *eye = (const float *)(gm + 0x660);
-    const float *dir = (const float *)(gm + 0x690);
-    const float *vp = (const float *)(gm + 0x5C0);
-    for (int n = count; n > 0; n--, m += 16) {
-        float dx = m[12] - eye[0], dy = m[13] - eye[1], dz = m[14] - eye[2];
-        float d2 = dx * dx + dy * dy + dz * dz;
+    CVec4 negDir;
+    {
+        CVec4 dir = F<CVec4>(gm, 0x690);
+        negDir = -dir;
+    }
+    CVec4 eye = F<CVec4>(gm, 0x660);
+    int n = count;
+    if (n <= 0)
+        return;
+    const CVec4 *inst = (const CVec4 *)m;
+    for (; n > 0; n--, inst += 4) {
+        CVec4 d = Vec4Sub(inst[3], eye);
+        float d2 = LengthSq(d);
         if (lv->rangeMode == 1 && d2 > lv->nearSq)
             continue;
         if (lv->rangeMode == 2 && lv->nearSq > d2)
             continue;
         if (d2 > lv->farSq)
             continue;
-        if (!all && 0.0f > dx * -dir[0] + dy * -dir[1] + dz * -dir[2])
+        if (!all && 0.0f > d.Dot(negDir))
             continue;
-        float M[16];
-        memcpy(M, m, sizeof(M));
-        float c[4] = { M[3], M[7], M[11], M[15] };
+        CMatrix M = *(const CMatrix *)inst;
+        float c[4] = { M.row[0].w, M.row[1].w, M.row[2].w, M.row[3].w };
         D3DDevice_SetPixelShaderConstant(2, c, 1);
-        M[3] = 0.0f;
-        M[7] = 0.0f;
-        M[11] = 0.0f;
-        M[15] = 1.0f;
-        __declspec(align(16)) float out[16];
-        for (int i = 0; i < 4; i++)
-            for (int j = 0; j < 4; j++)
-                out[i * 4 + j] = M[j * 4 + 0] * vp[i * 4 + 0] + M[j * 4 + 1] * vp[i * 4 + 1]
-                               + M[j * 4 + 2] * vp[i * 4 + 2] + M[j * 4 + 3] * vp[i * 4 + 3];
-        SetVSConstant4(0x70, out);
+        M.row[2].w = 0.0f;
+        M.row[0].w = 0.0f;
+        M.row[1].w = 0.0f;
+        M.row[3].w = 1.0f;
+        CVec4 out[4];
+        for (int i = 0; i < 4; i++) {
+            const CVec4 &vp = F<CVec4>(gm, 0x5C0 + i * 16);
+            __m128 a1 = _mm_mul_ps(M.row[1].v, vp.v);
+            __m128 a0 = _mm_mul_ps(M.row[0].v, vp.v);
+            __m128 a2 = _mm_mul_ps(M.row[2].v, vp.v);
+            __m128 a3 = _mm_mul_ps(M.row[3].v, vp.v);
+            __m128 lo01 = _mm_shuffle_ps(a0, a1, 0x44);
+            __m128 hi01 = _mm_shuffle_ps(a0, a1, 0xEE);
+            __m128 lo23 = _mm_shuffle_ps(a2, a3, 0x44);
+            __m128 hi23 = _mm_shuffle_ps(a2, a3, 0xEE);
+            __m128 z = _mm_shuffle_ps(hi01, hi23, 0x88);
+            __m128 w = _mm_shuffle_ps(hi01, hi23, 0xDD);
+            __m128 y = _mm_shuffle_ps(lo01, lo23, 0xDD);
+            __m128 zw = _mm_add_ps(z, w);
+            __m128 x = _mm_shuffle_ps(lo01, lo23, 0x88);
+            __m128 yzw = _mm_add_ps(y, zw);
+            out[i].v = _mm_add_ps(x, yzw);
+        }
+        D3DDevice_SetVertexShaderConstant4(0x70, out);
         const char *vb = (const char *)lv->vertexBuffer;
         LightDraw(6, F<int>(vb, 0xC), F<int>(vb, 0x10));
     }
 }
+
+#ifdef B3_MVP
 
 // ---- 0x3AAD0: the same draw for spinning types (lv+0xC0) and type 9 (24-byte vertices, lit) ----
 // AL=count, ECX=mats, stack lv/all, ret 8. Differences from 0x3A840: rangeMode 1 tests only the
@@ -179,7 +200,7 @@ static void DrawInstances(char count, const float *m, char all)
 {
     CLightVolume *lv = &g_lightVolume;
     if (!lv->hasMatrix && *lv->type != 9)
-        Mvp_DrawInstances_3A840(lv, count, m, all);
+        LightVolumeDrawInstances(lv, count, m, all);
     else
         Mvp_DrawInstancesB_3AAD0(lv, count, m, all);
 }

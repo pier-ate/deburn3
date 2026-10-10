@@ -115,8 +115,7 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     g_sink = (int)(rects->x + colour->x + origin->x) + count;
     g_fp();
 }
-// 0x1C23E0 / 0x1C5500: draw callbacks (address taken).
-void DrawFeCaptionTextB(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink = (int)spr + 2; }
+// 0x1C23E0 / 0x1C5500: draw callbacks (address taken); 0x1C5500 is now the src body.
 
 PIN_FUNC(FeDrawIconTextAt);
 CFeNodeOwner g_owner;
