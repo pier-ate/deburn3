@@ -155,7 +155,7 @@ void __stdcall BreakerAddTracked(CBreakerState *state, char *car, char *obj, boo
 int  __stdcall BreakerSlotShare(CBreakerState *state, int slot);                            // 0x0017DB20 (state=ESI, slot on the stack, ret 4)
 unsigned char BreakerPlayedCount(CBreakerState *state, int slot);                 // 0x0017DEB0 (slot=EAX, state=EBX)
 
-int __stdcall CrashBreakersLeft(CBreakerState *state, int slot);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);   // 0x0017E030 (same as hud/crashbreakerwidget.h; slot=ESI)
 
 int BreakerIdBody(CBreakerState *state, int car);   // 0x0017DF50 real body (p3_fx; entry registers differ from the original, see C_vt_003B122C.cpp)
 

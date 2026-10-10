@@ -252,8 +252,11 @@ int BreakerIdBody(CBreakerState *state, int car)
     return v - (int)(unsigned)r;
 }
 
-// FUNCTION: 0x0017e030 ?CrashBreakersLeft@@YGHPAUCBreakerState@@H@Z (NONMATCHING only one address mode: original [esi+ebx+0x4f4] (slot first), ours [ebx+esi+0x4f4]; tried: slot+(int)state, state+off+slot, array index forms)
-int __stdcall CrashBreakersLeft(CBreakerState *state, int slot)
+// FUNCTION: 0x0017e030 ?CrashBreakersLeft@@
+// match_m25: the game's [esi+ebx+0x4f4] (slot as the SIB base) needs slot declared before state: in
+// [a + b + K] VC makes the earlier-declared variable the base. The parameter order is otherwise invisible
+// (slot=ESI, state is the only stack argument).
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
     if (g_race.IsShowingReplay() && !BreakerFlags(state)[slot]) {

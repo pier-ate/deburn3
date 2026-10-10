@@ -60,5 +60,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     BreakerAddTracked(&g_breakerState, g_car + i, g_player, a != 0);
     g_sink += BreakerSlotShare(&g_breakerState, i);
     g_sink += BreakerPlayedCount(&g_breakerState, i);
-    g_sink += CrashBreakersLeft(&g_breakerState, i);
+    g_sink += CrashBreakersLeft(i, &g_breakerState);
 }

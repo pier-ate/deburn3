@@ -945,15 +945,12 @@ void CVehicle::ResetNetState()
     ((char *)this)[0x4AC4] = 0;
 }
 
-// FUNCTION: 0x0011f800 (NONMATCHING: the game reloads vel [+0xE0] for the final subps and keeps the d/k temporaries in separate slots (+8 for k, +0xC for d) with both splats loaded before the multiplies; ours keeps vel in a register and reuses slot +0xC; tried: operator-= vs Vec4Sub, n by reference vs copy, k before/after d, k inline)
+// FUNCTION: 0x0011f800 (NONMATCHING: the game keeps the d/k temporaries in separate slots (+8 for k, +0xC for d) with both splats loaded before the multiplies; ours reuses slot +0xC and multiplies after each splat. match_m25: no `CVec4 &vel` reference (same rule as 0x106630) gives the game's vel reload before the subps; tried: operator-= vs Vec4Sub, n by reference vs copy, k before/after d, k inline)
 void CVehicle::ClipVelocity()
 {
-    CVec4 &vel = *(CVec4 *)((char *)this + 0xE0);
-    CVec4 n;
-    n = m_matrix->row[2];
+    float d = m_matrix->row[2].Dot(*(CVec4 *)((char *)this + 0xE0));
     float k = *(float *)((char *)this + 0x13D8);
-    float d = n.Dot(vel);
-    vel -= n * d * k;
+    *(CVec4 *)((char *)this + 0xE0) -= m_matrix->row[2] * d * k;
 }
 
 // Raw field access for the parts of the player car that vehiclesim.h doesn't name yet.

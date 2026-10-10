@@ -441,6 +441,14 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   0x153F80 with one small local fix each. Recipe: when every inlined copy of a helper hoists a constant the
   game keeps as an immediate, find the helper's out-of-line copy (a call with a run-time argument) and
   inline *that* body; a "per-case copies" or "shared labels" guess is the folded form, not the source.
+- **Open (mvploop81): 0x165FA0 counts one 6 more than the game.** The game keeps `m_2C = 6` (x2), `push 6`
+  (Func_167CE0) and the inlined CFlowTimer::Start's `i174 = 6` as immediates; ours puts 6 in ESI for the first
+  three. Diagnostic (race_001 harness, build/agent_mvploop81/h0-h4): passing i174 from a volatile removes the
+  ESI hoist (178 -> 139 lines), so the inlined Start's constant argument is what tips the count. Not a fix:
+  the real Start body as an `inline` definition in race_001 (h2), the same definition in a separate /GL module
+  inlined across modules by LTCG (h4), and the m_2C stores through a __forceinline helper (h1) all leave
+  178 lines and the hoist. The 1 in EBX (m_30, [+0xD8], route `ahead`, timer mode, m_32) is unchanged by all
+  of them. Whatever stops the game counting i174 is still unknown.
 - **Fade floats are .data variables, not literals**: SetMode loads 0x3EC930 / 0x3EC934 (g_sfxScaleC/D,
   written by CMusicPlayer::Init 0x153B00). A literal matches in the harness (addresses masked) but would
   land in .rdata in the final link. **Don't escape such a global in the harness**: the game never takes
@@ -2012,3 +2020,45 @@ registers swapped: 0x119C00, 0x17E030, 0x180520 (and 0x1803C0), 0x1C68C0. Probes
   `mov edx,[ebx+0xCC4]` each iteration) or a parameter (0x17E030: slot=ESI, state=EBX). So the game's index was
   produced in a way none of the probes reproduce yet. A 300 s permuter run each on 0x119C00 and 0x17E030 (after batch 11's) did not find it.
   The FeRowSwap case above (integer arithmetic in a member) is the only known fix.
+  (Corrected in match_m25 below: "with both in registers the pointer is the base" was a misreading.)
+
+## match_m25: a bound `const CVec4 &` local takes a register; SIB base = earlier-declared variable (2026-10-10)
+
+**A reference local to a field is materialised as a pointer, and it can steal a parameter's register.**
+Func_106630 0x106630 (one caller, 0x106E19 in CVtCar::Func_106D00: `mov eax,esi; call`) takes the car in EAX.
+Written `const CVec4 &n = car->m_matrix->row[2]; d = n.Dot(car->m_E0); car->m_E0 = Vec4Sub(car->m_E0, n * d);`
+the body computed the row address into a register (`mov eax,[ecx+0x204]; add eax,0x20`), that pointer got EAX
+and the car parameter moved to ECX (R3's "first parameter gets EAX" lost to a body temp). Writing the row out
+twice (`car->m_matrix->row[2].Dot(car->m_E0)`, `car->m_E0 -= car->m_matrix->row[2] * d`) puts the car back in
+EAX; the member `operator-=` (not `= Vec4Sub(...)`) gives the game's late `movaps xmm0,[eax+0xE0]` reload before
+the `subps`. MATCH 0x106630 (23 -> 0). Returning the car (R10) also moves it to EAX, but a void control with the
+new body matches, so R10 was not the cause. The caller 0x106D00 had the same pattern for `const CVec4 &up =
+m_matrix->row[1]` (EBX/EDI swapped in the block after the call) and needed `CVec4 t; t = TransformDirection(..)`
+(assignment, not initialisation) for the temp read through EAX: MATCH 0x106D00 (22 -> 0). M23's permuter body
+(an `if (m_section != -1)` wrap) was not needed. ClipVelocity 0x11F800 (same maths with a `CVec4 &vel`) gets the
+vel reload from the same change; it still differs in the two splat slots.
+Rule: when a callee's register parameter lands one register off and its body binds a reference (or pointer local)
+to a field or row, write the access out instead; the reference's pointer is a body value that competes for EAX.
+
+**SIB base/index: the earlier-declared variable is the base.** M23's "both in registers -> pointer base" came from
+probes whose pointer was always declared first (and ProbeE's result was read with the registers swapped). Probes
+`build/agent_m25/sib5.cpp` (each probe returns a distinct constant: identical probes are folded by the linker and
+`--dump` then shows one body for all): `f(S *p, int i) { p->flags[i] }` gives `[ecx+eax]` with p=ECX, and
+`f(int i, S *p)` gives `[ecx+eax]` with i=ECX: the earlier parameter is the base. Every source form of the add
+(`p->a[i+4]`, `((char *)p)[i + K]`, `(i + (char *)p)[K]`, `*(p->flags + i)`, `(char *)(i + (int)p + K)`) is the
+same instruction.
+- CrashBreakersLeft 0x17E030 (slot=ESI, state the only stack argument, `[esi+ebx+0x4f4]`): declared
+  `(int slot, CBreakerState *state)` it MATCHES. With one stack argument the order is invisible elsewhere; the
+  callers (hud_001 0x4F630 MATCH kept, score 0x1935F0) only swap their argument lists.
+- FxCrashUpdate 0x180520 (`[ecx+eax+0x4ac]`, dmg spilled to the stack and reloaded): a plain local
+  `SFxDamage *dmg = car->damage;` declared before the loop gives the game's order, the current
+  `struct { SFxDamage *dmg; SFxPoints pts; } s` (a field load) and a copy local inside the loop do not. Not applied:
+  the plain local grows the frame 0xC -> 0x14 under the current (drifted) convention of that function (car=EDI,
+  fx=EBX against the game's ESI/EAX; M23 saw only the SIB line), so it can't be validated now.
+- Not explained by the rule: a value loaded in the loop body (0x119C00's `[ebx+0xCC4]` reload vs the loop counter)
+  flips with unrelated code. Probes `build/agent_m25/sib6.cpp`: the same loop gives the game's `[i + ptr]` as a
+  plain function (K5, K10, K11 `if (v->u)`) and our `[ptr + i]` inside `if (CarAt<char>(CarAt<void *>(v,0x1580),
+  0x19BE))` or `if (g_flag)` (K4, K9); early return, `int i` at the top, a flag local did not change it. 0x1C68C0
+  (FeFree, loaded m_layers vs `layer << 4`) stays `[ptr + idx]` as a free function with the dict declared last
+  (scratch build/agent_m25/r6.cpp). So for two computed operands the order follows something internal (operand
+  numbering after CSE), not the declaration.

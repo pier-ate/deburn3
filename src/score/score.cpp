@@ -2712,7 +2712,7 @@ void ScoreUpdate(CRaceProgress *progress)
         CMvpScoreMode *m = RawAt<CMvpScoreMode *>(g_session, 0x1B8);
         if (m->ModeKind() == 6 || m->ReplayType() == 3 || m->ReplayType() == 4 || m->ReplayType() == 5) {
             racer = P_(char *, 0xC8);
-            if (CrashBreakersLeft(&g_breakerState, *(signed char *)(racer + 0x19BC)) <= 0 && !p[0x3CB]) {
+            if (CrashBreakersLeft(*(signed char *)(racer + 0x19BC), &g_breakerState) <= 0 && !p[0x3CB]) {
                 racer = P_(char *, 0xC8);
                 if (*(int *)(racer + 0x1920) == 0 && racer[0x18FA]) {
                     int idx = *(int *)(racer + 0x27D0);

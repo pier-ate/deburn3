@@ -7,7 +7,7 @@
 //      opaque call so that it lives in ESI.
 static void (*volatile g_leftClobber)();
 static volatile int g_leftSink;
-int __stdcall CrashBreakersLeft(CBreakerState *state, int slot)
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state)
 {
     CONV_STACK(state);
     g_leftClobber();

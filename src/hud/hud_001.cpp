@@ -52,7 +52,7 @@ void CCrashBreakerWidget::SetCount()
     CONV_STACK_THIS();
     float x = m_label->size.x + m_label->pos.x + 5.0f;
     int slot = ProgressRacer(m_progress)->progress.slot;
-    int count = CrashBreakersLeft(&g_breakerState, slot);
+    int count = CrashBreakersLeft(slot, &g_breakerState);
     wchar_t *text = m_text;
     if (count < 0) {
         count = -count;
@@ -114,7 +114,7 @@ void CCrashBreakerWidget::Update(float dt)
     CRacer *racer = ProgressRacer(m_progress);
     int slot = racer->progress.slot;
     const CRacerSlotObject *car = g_racerSlots[slot].m_object;
-    int count = CrashBreakersLeft(&g_breakerState, slot);
+    int count = CrashBreakersLeft(slot, &g_breakerState);
 
     if (count == 0 && !CarFlag4AC6(car) && CarFlag210(car)) {
         if (m_label) {

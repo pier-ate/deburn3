@@ -13,7 +13,7 @@
 // use (src/fx/C_vt_003B122C.cpp). `slot` is in ESI, the object is pushed (ret 4).
 struct CBreakerState;
 extern CBreakerState g_breakerState;                            // 0x00739C60
-int __stdcall CrashBreakersLeft(CBreakerState *state, int slot);  // 0x0017E030
+int __stdcall CrashBreakersLeft(int slot, CBreakerState *state);  // 0x0017E030 (slot first: match_m25 SIB order)
 
 // The racer behind a progress record (CRaceProgress +0xC8; MERGE ITEM: game/racers.h pad0A2).
 inline CRacer *ProgressRacer(const CRaceProgress *p) { return *(CRacer *const *)((const char *)p + 0xC8); }

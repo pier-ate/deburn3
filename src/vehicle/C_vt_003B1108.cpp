@@ -21,7 +21,12 @@ extern char g_contactLock;              // 0x00478A30
 
 extern CVec4 g_vecZero4A3830;           // 0x004A3830 (zero vector)
 
-// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@ (NONMATCHING: with the game's inliner thresholds in the driver (esc27: /d2:"-inlT56 -inlfcsw20") operator*=, Dot, operator*, operator= and -= are called out of line as in the game, and `CVec4 d; d = up * ...` gives the game's operator= call; left: Func_106630 gets the car in ECX (game EAX), which swaps EBX/EDI for the second block, and the TransformDirection temp is read from the named local, not through EAX (writing the call inside -= or binding a const ref out-lines the -=); tried: those two forms)
+// FUNCTION: 0x00106d00 ?Func_106D00@CVtCar@@
+// With the game's inliner thresholds in the driver (esc27: /d2:"-inlT56 -inlfcsw20") operator*=, Dot,
+// operator*, operator= and -= are called out of line as in the game. `CVec4 d; d = ...` and
+// `CVec4 t; t = TransformDirection(..)` (assignment, not initialisation) give the game's operator= calls and
+// the temp read through EAX. match_m25: no `const CVec4 &up` reference for row[1] (a bound reference is
+// materialised as a pointer and swapped EBX/EDI here), and Func_106630 below must take the car in EAX.
 void CVtCar::Func_106D00(float dt)
 {
     if (Flag4D0()) {
@@ -41,15 +46,15 @@ void CVtCar::Func_106D00(float dt)
             m_E0 = g_vecZero4A3830;
         if (m_212 && side < 0.1f) {
             Func_106630((CPlayerCar *)this);
-            const CVec4 &up = m_matrix->row[1];
             CVec4 d;
-            d = up * up.Dot(m_E0);
+            d = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
             m_E0 -= d;
         }
     }
     ((CVehicle *)this)->Func_109560(*(int *)&dt);
     if (m_2BA == 1) {
-        CVec4 t = TransformDirection(*m_matrix, m_260);
+        CVec4 t;
+        t = TransformDirection(*m_matrix, m_260);
         m_matrix->row[3] -= t;
         m_70 = *m_matrix;
         NormaliseLook(&m_70);
@@ -132,12 +137,14 @@ void SetCarMatrix(CVtCar *car, const CMatrix *m)
     NormaliseLook(&car->m_70);
 }
 
-// FUNCTION: 0x00106630 (NONMATCHING car arrives in ECX not EAX, so scratch regs and the late reload of m_E0 differ; tried: ref vs copy of the row, one-expression, __m128 sub, operator-=, split n*d)
+// FUNCTION: 0x00106630
+// car=EAX. match_m25: a `const CVec4 &n = car->m_matrix->row[2]` local was materialised as a pointer that
+// took EAX and pushed the car parameter to ECX; with the row written out twice the car stays in EAX.
+// The late reload of m_E0 before the subps is the inlined member operator-=.
 void Func_106630(CPlayerCar *car)
 {
-    const CVec4 &n = car->m_matrix->row[2];
-    float d = n.Dot(car->m_E0);
-    car->m_E0 = Vec4Sub(car->m_E0, n * d);
+    float d = car->m_matrix->row[2].Dot(car->m_E0);
+    car->m_E0 -= car->m_matrix->row[2] * d;
 }
 
 // FUNCTION: 0x001066a0
