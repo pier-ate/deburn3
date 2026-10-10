@@ -1901,6 +1901,29 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     *(int *)&spr->m_2C = 0;
 }
 
+// FUNCTION: 0x000e9c50 ?Func_E9C50@@YGXPAVC_vt_003AB500@@@Z (NONMATCHING loop homes: the game keeps the row IV `i` and a separate tag-index IV (0xEC, += 2) in stack slots with w in EBP and recomputes the tag pointer as lea [w+(k+j)*2] per column; ours strength-reduces the tag pointer (lea edi,[w+0x1d8], add 2) and keeps i in EBP, w reloaded into ECX; bit8 in BL, the call set-up and slot select match; tried: separate k IV, int-cast address form, &array[k+j] form)
+// Re-lays out the value text of every RACE RESULTS row that has none yet (tag word without 0x400):
+// FeFindRowSprite fills the tag (back to 0x400 once the row has a text), then FeRowUpdateText draws it.
+void __stdcall Func_E9C50(C_vt_003AB500 *w)
+{
+    if (w->m_active &&w->m_134 == 3) {
+        int k = 0xEC;
+        for (int i = 0; i < w->m_138; i++, k += 2) {
+            for (int j = 0; j < 2; j++) {
+                short *tag = &((short *)w)[k + j];
+                if (!(*tag & 0x400)) {
+                    bool bit = ((unsigned)(int)*tag >> 8) & 1;
+                    CFeSpriteDef *spr = FeFindRowSprite(i, w, *tag, j);
+                    if (*tag & 0x400) {
+                        int slot = bit ? 1 : (j == 0) + 1;
+                        FeRowUpdateText(i, (const unsigned short *)spr, 1.0f, w, slot);
+                    }
+                }
+            }
+        }
+    }
+}
+
 #ifdef B3_MVP
 // ---- mvp_loop52: the results rows' value strings ----
 struct SResultTable;

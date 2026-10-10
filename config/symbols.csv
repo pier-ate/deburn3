@@ -5414,3 +5414,6 @@ address,name,kind,convention,confidence,source,notes
 0x000FC3D0,CNetSession::Func_FC3D0,function,custom(this=EBX),likely,p425_net,session constructor body: vtables of link/lobby/8 player records; returns this
 0x000FD490,LobbyPlayerCallback,function,cdecl-9-stack-args,likely,p425_net,lobby player-list callback registered by 0xFD6B0 (slot 19); no direct callers
 0x000314F0,PrepareTrafficView,function,custom(view=EDI;flags=stack ret 4),likely,p425_net,frustum test of a traffic car view sphere into view+0x5B and wheel/part state-3 flag at flags+0x1022
+0x000E9C50,Func_E9C50,function,stdcall,medium,p426_mix,RACE RESULTS: re-lays out value text of rows whose tag word lacks 0x400 (w on stack ret 4)
+0x00079B20,C_vt_003AC0F8::ShowMenuOneCol,function,thiscall-edi,high,p426_mix,one-column options menu for modes 2 and 3 (count on stack ret 4)
+0x00014090,CLine3D::Draw,function,thiscall-edi,high,p426_mix,queues a debug line into g_debugVerts4A4390 (flushes when full)

@@ -114,6 +114,55 @@ void CAppState::DrawDebug()
     }
 }
 
+// One entry of the debug line buffer g_debugVerts4A4390 (stride 0x20; the colour is the packed RGBA at +0x18).
+struct SDebugVertex
+{
+    float          x, y, z;
+    float          pad0C[3];
+    unsigned int   colour;
+    float          pad1C;
+};
+
+// FUNCTION: 0x00014090 ?Draw@CLine3D@@QAEXPBUCColourF@@@Z (NONMATCHING register homes: `and esp,-16` frame, flush path, call sequence and store order agree; game has the line (this) in EDI and the vertex index in EBX, ours the reverse (this=EBX direct, index=EDI), and the game stores through absolute [index*32+0x4a4390] while ours forms a lea base; tried: plain, CONV_STACK(colour), line built in a forceinline helper in CText3D::Draw (moved this from stack to EBX), CONV_ALIGN16_OBJ, copy local of this)
+// Queues a coloured 3D line (two vertices) in the debug vertex buffer; when the buffer is full it first
+// flushes the queued lines with the same pass as CAppState::DrawDebug. Callers: CText3D::Draw 0x141D0,
+// the skeleton/hull/entity debug passes. The out-of-line CRGBA::Set 0x11F10 packs the colour.
+#pragma inline_depth(0)
+void CLine3D::Draw(const CColourF *colour)
+{
+    CONV_STACK(colour);
+    CONV_ALIGN16_OBJ();             // the game's `and esp,-16` frame (the out-of-line CRGBA::Set is a realign16 callee)
+    int n = g_420C60;
+    if (n > g_420C5C - 1) {
+        if (n % 2 > 0) {
+            n--;
+            g_420C60 = n;
+        }
+        BeginDebugDraw();
+        BindShadowTexture(0);
+        D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+        RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
+        ResetAlphaBlend();
+        n = 0;
+    }
+    CRGBA rgba;
+    rgba.Set(*(const CVec4 *)colour);
+    SDebugVertex *verts = (SDebugVertex *)g_debugVerts4A4390;
+    const CLine3D *ln = this;
+    verts[n].x = ln->a.x;
+    verts[n].y = ln->a.y;
+    verts[n].z = ln->a.z;
+    verts[n].colour = *(unsigned int *)&rgba;
+    n++;
+    verts[n].x = ln->b.x;
+    verts[n].y = ln->b.y;
+    verts[n].z = ln->b.z;
+    n++;
+    g_420C60 = n;
+    verts[n - 1].colour = *(unsigned int *)&rgba;
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x00014170
 // Debug text: converts a UTF-8 string and draws it in g_font (the arguments after the string are
 // forwarded: the caller at 0x14550 passes two pointers, a size of 20.0 and a position).
@@ -131,6 +180,22 @@ struct CGlyph3D { unsigned char seg[6][4]; };
 extern const CGlyph3D g_glyphPunct[];           // 0x003C7F70 (indexed from '!')
 extern const CGlyph3D g_glyphDigits[];          // 0x003C8018
 extern const CGlyph3D g_glyphLetters[];         // 0x003C8108
+
+// One stroke of a glyph as a world-space line. The line is built in a helper so that CText3D::Draw itself
+// writes no aligned vector object (R11: the game calls CLine3D::Draw with this=EDI).
+static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *view, float s, const unsigned char *seg, const CColourF *colour)
+{
+    CLine3D line;
+    CVec4 ya = view->row[1] * s * (float)seg[1];
+    CVec4 xa = view->row[0] * -s * (float)seg[0];
+    line.a.v = _mm_add_ps(cursor.v, xa.v);
+    line.a.v = _mm_add_ps(line.a.v, ya.v);
+    CVec4 yb = view->row[1] * s * (float)seg[3];
+    CVec4 xb = view->row[0] * -s * (float)seg[2];
+    line.b.v = _mm_add_ps(cursor.v, xb.v);
+    line.b.v = _mm_add_ps(line.b.v, yb.v);
+    line.Draw(colour);
+}
 
 // FUNCTION: 0x000141d0 ?Draw@CText3D@@QAEXPAUCFont@@PBDPBUCMatrix@@MPBUCColourF@@@Z (NONMATCHING: convention, prologue, glyph selection and segment loop match through the Y/X products; left: the game builds each endpoint as a copy of the cursor in a fresh register (movaps xmm1,xmm7; addps xmm1,X; addps xmm1,Y) and keeps xmm7, ours adds in place into the cursor register / xmm5 and the block is 6 bytes shorter; tried: nested _mm_add_ps, operand swap, Vec4Add, stepwise adds; CONV_STACK(font,text,view,colour) needed to keep the stack params)
 // Draws `text` as 3D line segments starting at `pos`, along the view matrix's right and up rows
@@ -176,16 +241,7 @@ void CText3D::Draw(CFont *font, const char *text, const CMatrix *view, float sca
                 float s = scale * 0.0078125f;
                 const unsigned char *seg = table[index].seg[0];
                 while (seg[0] || seg[2] || seg[1] || seg[3]) {
-                    CLine3D line;
-                    CVec4 ya = view->row[1] * s * (float)seg[1];
-                    CVec4 xa = view->row[0] * -s * (float)seg[0];
-                    line.a.v = _mm_add_ps(cursor.v, xa.v);
-                    line.a.v = _mm_add_ps(line.a.v, ya.v);
-                    CVec4 yb = view->row[1] * s * (float)seg[3];
-                    CVec4 xb = view->row[0] * -s * (float)seg[2];
-                    line.b.v = _mm_add_ps(cursor.v, xb.v);
-                    line.b.v = _mm_add_ps(line.b.v, yb.v);
-                    line.Draw(colour);
+                    DrawGlyphSegment(cursor, view, s, seg, colour);
                     seg += 4;
                 }
             }

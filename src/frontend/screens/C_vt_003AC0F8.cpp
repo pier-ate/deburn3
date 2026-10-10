@@ -363,6 +363,36 @@ void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
     }
 }
 
+// FUNCTION: 0x00079b20
+// The one-column variant of ShowMenuThreeCols for modes 2 and 3 (header text 0x14D, or 0x14E in mode 3):
+// a single choice option, one item. Caller 0x78DD0 passes count 0.
+void C_vt_003AC0F8::ShowMenuOneCol(unsigned short count)
+{
+    CONV_STACK(count);
+    char *p = (char *)this;
+    switch (*(int *)(p + 0x20)) {
+    case 2:
+        goto plain;
+    case 3:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14E]);
+        break;
+    default:
+    plain:
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14D]);
+        break;
+    }
+    SMenuHeader *header = (SMenuHeader *)(p + 0x24);
+    header->count = count;
+    header->columns = 1;
+    InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[0x2BB], p + 0x518, p[0x6b0], 0, 0);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6) {
+        int on = *(int *)(p + 0x6bc);
+        g_widgetMgr.m_w0B9C.SetItem(0, on, g_fe_572104[type]);
+    }
+}
+
 // FUNCTION: 0x00079bf0
 // Picks a random track id among the listed tracks that are not enabled yet but are in the list and
 // open in the profile (names with an 'M' in the fourth character are skipped). Callers 0x790B8, 0x796E1.

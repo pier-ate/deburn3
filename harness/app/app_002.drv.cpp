@@ -14,6 +14,7 @@
 #include "render/eatrax.h"
 #include "cg1/unicode.h"
 #include "assets/skeldebug.h"
+#define HARNESS_REAL_LINE3D_DRAW
 #include "vehicle/debugdraw_standins.h"
 void __fastcall DrawDebugString(int unused, const char *text, float a, float b, float size, const float *pos);
 

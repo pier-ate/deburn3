@@ -157,6 +157,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
     g_s0F8.ShowMenuThreeCols(count);
     g_s0F8.ShowMenuTwoCols(count);
+    g_s0F8.ShowMenuOneCol(0);
     g_pickOut = PickRandomTrackA();
     g_pickOut = PickRandomTrackAInRegion(g_s0F8.Mode());
     g_s0F8.Slot0();

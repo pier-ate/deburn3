@@ -192,8 +192,11 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     ProviderE59A0();
     CallE7C40(f);
 }
+void __stdcall Func_E9C50(C_vt_003AB500 *w);   // 0xE9C50 (w on the stack, ret 4; include/frontend/screens_026.h)
+static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
 extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 {
+    CallE9C50();
     AlignedHelper(type, f, flag);
     ProviderE8B70(type, f, flag);
     ProviderRow(type, flag, f);

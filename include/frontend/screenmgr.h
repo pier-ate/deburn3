@@ -1244,6 +1244,7 @@ public:
     void Func_79590();                  // 0x79590 (this on the stack, ret 4)
     void ShowMenuTwoCols(unsigned short count);   // 0x79A00 (this=EDI, count on the stack, ret 4): two columns, 2 items
     void ShowMenuThreeCols(unsigned short count); // 0x79880 (this=EDI, count on the stack, ret 4): three columns, 3 items
+    void ShowMenuOneCol(unsigned short count);    // 0x79B20 (this=EDI, count on the stack, ret 4): one column, 1 item (modes 2 and 3)
     int  Mode() const { return m_mode; }   // +0x6C4 (0 or 1 while the screen is idle)
 private:
     char m_data[0x6c0];
