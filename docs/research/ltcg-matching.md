@@ -443,10 +443,13 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   inline *that* body; a "per-case copies" or "shared labels" guess is the folded form, not the source.
 - **Fade floats are .data variables, not literals**: SetMode loads 0x3EC930 / 0x3EC934 (g_sfxScaleC/D,
   written by CMusicPlayer::Init 0x153B00). A literal matches in the harness (addresses masked) but would
-  land in .rdata in the final link. Where `this` is an unknown pointer (0x153F80, this=EDI) the game loads
-  the fade before the m_paused store and re-reads m_mode after the g_musicFlag_40FBAE store: written as
-  `float fade = g_sfxScaleC;` first and the flag store as a volatile access (alias ordering; with
-  this=&g_musicPlayer the compiler knows there is no alias and neither shows).
+  land in .rdata in the final link. **Don't escape such a global in the harness**: the game never takes
+  its address, so LTCG knows no pointer store aliases it and hoists the load above the caller's
+  `[ecx+0x20]` stores (0x69B90) or the m_paused store (0x153F80). With `void *volatile esc[] =
+  {&g_sfxScaleC}` the load stayed below those stores and 0x69B90 / 0x6C280 / 0x848A0 / 0x67880 differed.
+  Rule: an escape array is right for a global whose address the game takes, wrong otherwise.
+  Still open in 0x153F80 (this=EDI): the game re-reads m_mode after the g_musicFlag_40FBAE store;
+  written as a volatile flag store (escaping the flag instead did not reproduce it).
 - **Placement / live range**: the register is loaded at the start of each region that needs it:
   with no use in the entry block, each switch arm with 2+ uses gets its own `mov ebx,1`, single-use arms
   keep immediates (c09 W0, W4). One use in the entry block (a compare) pins it at entry for the

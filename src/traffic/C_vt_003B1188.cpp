@@ -552,13 +552,16 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     CarField<char>(c, 0x1354) = 0;
 }
 
-// ---- Round 51: the crash kick (MVP draft). ----
+#endif // B3_MVP
+
+// ---- Round 51: the crash kick (promoted m15). ----
 #include "vehicle/carentity.h"
 extern float g_worldTime;               // 0x0060EA20 world clock
-static const float kCrashKickLong = 1.2f;   // 0x0041A500 (.data; 1.2 in the image and at run time)
-static const float kCrashKickScale = 10.0f; // 0x0041A504 (.data; 10 in the image and at run time)
+// .data, not .rdata: tunables (1.2 / 10 in the image and at run time); loaded before the scale they multiply.
+float g_crashKickLong = 1.2f;           // 0x0041A500
+float g_crashKickScale = 10.0f;         // 0x0041A504
 
-// FUNCTION: 0x00125100 CSlotCar::Func_125100 (NONMATCHING MVP draft from the disassembly; this=ESI, ret 0xC)
+// FUNCTION: 0x00125100 ?Func_125100@CSlotCar@@ (NONMATCHING 12 lines in the last 15 instructions, scheduling only: the game compares the state byte in memory (`cmp byte ptr [esi+0x215],1; sete cl`) after the world-time store and loads the scale for its push after that store; ours loads the byte into a register and the scale earlier. Body, frame (and esp,-16; 0x50), branch layout, kick slot and XMM use otherwise equal; tried: state1 inline/early/ternary/char, 900 s permuter; this=ESI, ret 0xC)
 // The crash kick of a car: an impulse dir * 10 * mass (+0x1F0) * scale at a body point picked by the flags
 // (8/4: the side box extents +0x1D0/+0x1E0 along -right; 0x21/0x42: front/back +0x1D8/+0x1E8 along fwd, scale
 // x1.2; upside down: +0x1D4 * 0.8 along up). Flags 0x90 add the impulse to the force +0x110, otherwise only its
@@ -569,63 +572,56 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
     char *c = (char *)this;
     const CVec4 *m = CarField<CVec4 *>(c, 0x204);
     const CVec4 &dir = *(const CVec4 *)dirp;
-    CVec4 pt = m[3];
-    float d = 0.0f;
-    bool side = false;
-    if (flags & 8) {
-        d = 0.0f - CarField<float>(c, 0x1D0);
-        side = true;
-    } else if (flags & 4) {
-        d = 0.0f - CarField<float>(c, 0x1E0);
-        side = true;
+    CVec4 pt;
+    CVec4 kick;                         // the damage block's kick state (x, y, z = 0)
+    pt.v = m[3].v;
+    if (flags & 8)
+        pt = Vec4Add(pt, m[0] * (0.0f - CarField<float>(c, 0x1D0)));
+    else if (flags & 4)
+        pt = Vec4Add(pt, m[0] * (0.0f - CarField<float>(c, 0x1E0)));
+    if (!(flags & 0x21)) {
+        if (flags & 0x42) {
+            pt = Vec4Add(pt, m[2] * CarField<float>(c, 0x1E8));
+            scale = g_crashKickLong * scale;
+        }
+    } else {
+        pt = Vec4Add(pt, m[2] * CarField<float>(c, 0x1D8));
+        scale = g_crashKickLong * scale;
     }
-    if (side) {
-        pt.x += m[0].x * d; pt.y += m[0].y * d; pt.z += m[0].z * d; pt.w += m[0].w * d;
-    }
-    if (flags & 0x21) {
-        d = CarField<float>(c, 0x1D8);
-        pt.x += m[2].x * d; pt.y += m[2].y * d; pt.z += m[2].z * d; pt.w += m[2].w * d;
-        scale = kCrashKickLong * scale;
-    } else if (flags & 0x42) {
-        d = CarField<float>(c, 0x1E8);
-        pt.x += m[2].x * d; pt.y += m[2].y * d; pt.z += m[2].z * d; pt.w += m[2].w * d;
-        scale = kCrashKickLong * scale;
-    }
-    if (0.0f > m[1].y) {
-        d = CarField<float>(c, 0x1D4) * 0.8f;
-        pt.x += m[1].x * d; pt.y += m[1].y * d; pt.z += m[1].z * d; pt.w += m[1].w * d;
-    }
-    float k = kCrashKickScale * CarField<float>(c, 0x1F0) * scale;
-    CVec4 imp;
-    imp.x = dir.x * k; imp.y = dir.y * k; imp.z = dir.z * k; imp.w = dir.w * k;
-    float a, b;
-    char *dmg = CarField<char *>(c, 0xCC4);
+    if (0.0f > m[1].y)
+        pt = Vec4Add(pt, m[1] * CarField<float>(c, 0x1D4) * 0.8f);
+    CVec4 iv = dir * g_crashKickScale * CarField<float>(c, 0x1F0) * scale;
+    CVec4 imp;                          // ApplyForce's copy; the force add uses the value (kept in XMM0)
+    imp.v = iv.v;
     if (!(flags & 0xE0)) {
-        a = 0.0f;
-        b = 1.0f;
-        dmg[0x1015] |= 6;
+        kick.x = 0.0f;
+        kick.y = 1.0f;
+        CarField<char *>(c, 0xCC4)[0x1015] |= 6;
     } else {
-        a = 1.0f;
-        b = 0.0f;
+        kick.x = 1.0f;
+        kick.y = 0.0f;
     }
+    kick.z = 0.0f;
     if (!(flags & 0x90)) {
-        CVec4 saved = CarField<CVec4>(c, 0x110);
+        CVec4 saved;
+        saved.v = CarField<CVec4>(c, 0x110).v;
         ((CCarEntity *)c)->ApplyForce(imp, pt);
-        CarField<CVec4>(c, 0x110) = saved;
+        CarField<CVec4>(c, 0x110).v = saved.v;
     } else {
-        CVec4 &f = CarField<CVec4>(c, 0x110);
-        f.x += imp.x; f.y += imp.y; f.z += imp.z; f.w += imp.w;
+        CCarEntity *e = (CCarEntity *)c;
+        e->m_force = Vec4Add(e->m_force, iv);
     }
-    dmg = CarField<char *>(c, 0xCC4);
-    CarField<float>(dmg, 0xFF0) = a;
-    CarField<float>(dmg, 0xFF4) = b;
-    CarField<float>(dmg, 0xFF8) = 0.0f;
+    float *out = (float *)(CarField<char *>(c, 0xCC4) + 0xFF0);
+    out[0] = kick.x;
+    out[1] = kick.y;
+    out[2] = kick.z;
     CarField<float>(CarField<char *>(c, 0xCC4), 0xFFC) = g_worldTime;
     bool state1 = CarField<unsigned char>(c, 0x215) == 1;
     CarField<char>(c, 0x20E) = 0;
     g_trackAudio.Func_151490((const CVec3f *)&pt, state1, scale);
 }
 
+#ifdef B3_MVP
 // ---- Round 70: the broken-part contact (state-2 parts swing and are knocked off). MVP drafts. ----
 #include "cg1/math_001.h"
 #include "vehicle/crashprops.h"

@@ -14,7 +14,7 @@ void CPackedTable::Fixup()
 // FUNCTION: 0x001bef30  (NONMATCHING: count and stride swap EBP/EDI)
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is
 // filled from `init` when given.
-void CPool::Init(int align, int size, int count, const void *init, void *memory)
+void CPool::Init(int size, int align, int count, const void *init, void *memory)
 {
     if (align == 0)
         m_align = 1;

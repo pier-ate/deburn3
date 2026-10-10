@@ -15,7 +15,8 @@ static CVec4 *volatile g_aligned;
 
 CFlowRecord g_flowRecords[2];           // 0x00737710
 CVec4 g_vecUp;                          // 0x0040A8C0
-void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_vecUp };
+extern float g_worldTime;               // 0x0060EA20 (standins.cpp)
+void *volatile harness_escape[] = { &g_carMgr, &g_trackAudio, g_flowRecords, &g_vecUp, &g_worldTime };
 
 // Round M8: the physics set-up helpers.
 struct CVehicle;

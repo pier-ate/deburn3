@@ -578,7 +578,7 @@ int InitPoolView2D(int size, int layers, CSpriteView *view)
     r3->m_44 = 0;
     v->m_root->m_48 = 0;
     v->m_root->m_4C = v;
-    v->Init(0x10, 0x50, layers, v->m_root, poolMem);
+    v->Init(0x50, 0x10, layers, v->m_root, poolMem);
     return (int)poolMem + bytes;
 }
 

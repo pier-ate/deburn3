@@ -231,18 +231,44 @@ CSoundPlayer g_player;
 
 // p102_cg1: 0x1CBE00 callees. 0x1BEF30 CPool::Init: align=EAX, size=EBX, this=ESI, count/init/memory on the stack.
 static volatile int g_poolRet;
-void CPool::Init(int align, int size, int count, const void *init, void *memory)
+// m15: the real body (src/cg1/online/online_010.cpp) so 0x1C9B30's call gets size=EBX like the game.
+__declspec(noinline) void CPool::Init(int size, int align, int count, const void *init, void *memory)
 {
-    CONV_STACK(count);
-    CONV_STACK(init);
-    CONV_STACK(memory);
-    g_cs1 = align;
-    m_block = (SPoolNode *)memory;
+    if (align == 0)
+        m_align = 1;
+    else
+        m_align = align;
+    if (count == 0) {
+        m_block = NULL;
+        m_stride = size;
+        m_count = 0;
+        m_free = NULL;
+        return;
+    }
+    SPoolNode *node = (SPoolNode *)((((int)memory + m_align + 7) & ~(m_align - 1)) - 8);
+    int stride = (m_align + size + 7) & ~(m_align - 1);
+    m_block = node;
+    m_free = node;
+    node->m_prev = NULL;
+    for (unsigned int i = 1; i < (unsigned int)count; i++) {
+        SPoolNode *prev = node;
+        node = (SPoolNode *)((char *)node + stride);
+        prev->m_next = node;
+        node->m_prev = prev;
+    }
+    node->m_next = NULL;
+    if (init) {
+        SPoolNode *n = m_free;
+        do {
+            char *dst = (char *)(n + 1);
+            const char *src = (const char *)init;
+            for (int j = size; j != 0; j--)
+                *dst++ = *src++;
+            n = n->m_next;
+        } while (n);
+    }
     m_count = count;
-    m_free = (SPoolNode *)init;
-    int t = g_poolRet;
-    g_fp();
-    m_stride = size;
+    m_stride = stride;
 }
 extern "C" int Rw1F9050(int a, int b, int c, int d, int e) { g_cs11 = a + b + c + d + e; g_fp(); return g_cs11; }
 PIN_FUNC(Rw1F9050);
@@ -355,12 +381,8 @@ extern "C" void AudioAttachEffects(void *effects, SListenerObj *l) { g_esc = eff
 PIN_FUNC(AudioCreateListenerObj); PIN_FUNC(AudioAttachEffects);
 extern "C" void Rw1FBE70(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
 PIN_FUNC(Rw1FBE70);
-void CSoundBankList::Init(int a, void *effects, const void *table)
-{
-    g_sink = a; g_esc = effects; g_esc = (void *)table; g_fp();
-    int t = g_sink; g_fp();
-    *(int *)this = t; ((int *)this)[1] = t + 1; ((int *)this)[2] = t + 2; g_sink = t;
-}
+// m15: CSoundBankList::Init 0x1C9B30 is the real body (src); its callees.
+int g_3F7B80 = -1;   // RwAudioFunc_1F6C40 is in audioengine.rwaudio.nogl.cpp (outside LTCG)
 void WINAPI GetSystemTime(SYSTEMTIME *t) { g_esc = t; t->wDay = (WORD)g_sink; t->wHour = (WORD)g_sink; t->wMinute = (WORD)g_sink; t->wSecond = (WORD)g_sink; g_fp(); }
 PIN_FUNC(GetSystemTime);
 // 0x1CE050: size=EAX, count=ECX, this/device/buffers on the stack (ret 0xC).

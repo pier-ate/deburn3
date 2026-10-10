@@ -58,7 +58,9 @@ struct CPool
     int        m_align;             // +0x0C
     SPoolNode *m_free;              // +0x10
 
-    void Init(int align, int size, int count, const void *init, void *memory);  // 0x1BEF30 (align=EAX, size=EBX, this=ESI; ret 0xc)
+    // 0x1BEF30 (align=EAX, size=EBX, this=ESI; ret 0xc). Size comes first: every caller loads EAX (align)
+    // before EBX (size), and LTCG materialises register arguments last parameter first (m15, 0x1C9B6A/0x1CBE32).
+    void Init(int size, int align, int count, const void *init, void *memory);
     void RebuildFreeList();         // 0x1BEFF0 (this=ESI)
 };
 

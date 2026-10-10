@@ -797,7 +797,7 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
     SVoicePoolView *v = (SVoicePoolView *)this;
     void *mem = g_onlineAlloc(count * 0x1a0 + 0x10, 0);
     v->m_mem = mem;
-    v->nodes.Init(0x10, 0x198, count, 0, mem);
+    v->nodes.Init(0x198, 0x10, count, 0, mem);
     v->m_nodes = &v->nodes;
     v->m_active = 0;
     for (int i = count; i > 0; i--) {
@@ -2813,13 +2813,32 @@ void CSoundPlayer::Func_1CDBC0(float d)
     }
 }
 
-#ifdef B3_MVP   // MVP boot build only: the audioengine harness has no stand-ins for these callees yet
 // ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
 #include "cg1/spheretree.h"     // CPool
 extern int g_3F7B80;                                    // 0x003F7B80 (-1 until the first bank node is set up)
 extern "C" void *RwAudioFunc_1F6C40(void *arg);         // 0x001F6C40 (RenderWare audio: returns the owner object)
 
-// FUNCTION: 0x001c9b30 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// Takes the first free bank node onto the used list; 0 when none is free (the game's `xor eax,eax` path).
+static inline SBankNode *BankNodeTake(SBankListRaw *list)
+{
+    SBankNode *node = list->free->head;
+    if (!node)
+        return 0;
+    list->free->head = node->next;
+    if (node->next)
+        node->next->prev = 0;
+    SBankNode *head = list->head;
+    if (!head) {
+        node->next = 0;
+    } else {
+        node->next = head;
+        head->prev = node;
+    }
+    list->head = node;
+    return node;
+}
+
+// FUNCTION: 0x001c9b30 (NONMATCHING 6 lines, scheduling only: the game stores the list's free/head (+0x30/+0x34) before it loads the count [edi+0x14] for the loop guard, ours loads the count first; everything else equal. Fixed on the way: CPool::Init params are (size, align), BankNodeTake's `return 0` path, head local; tried: i declared early/late/at top, do-while/while guards, self[] vs list stores, 1800 s of permuter (best = this))
 // Sets up the bank list (this=EDI, count=EAX, effects=ECX, table=EDX): a pool of `count` 0x3B0-byte bank
 // nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
 void CSoundBankList::Init(int count, void *effects, const void *table)
@@ -2834,27 +2853,16 @@ void CSoundBankList::Init(int count, void *effects, const void *table)
     void *mem = g_onlineAlloc(bytes, 0);
     self[6] = (int)mem;
     CPool *pool = (CPool *)(self + 7);
-    pool->Init(16, 0x3B0, self[5], 0, mem);
+    pool->Init(0x3B0, 16, self[5], 0, mem);
+    int i = 0;
     list->free = (SBankFree *)pool;
     list->head = 0;
-    for (int i = 0; i < self[5]; i++) {
-        SBankNode *node = list->free->head;
-        if (node) {
-            list->free->head = node->next;
-            if (node->next)
-                node->next->prev = 0;
-            if (list->head) {
-                node->next = list->head;
-                list->head->prev = node;
-            } else {
-                node->next = 0;
-            }
-            list->head = node;
-        }
-        if (g_3F7B80 == -1)
-            g_3F7B80 = 0;
+    for (; i < self[5]; i++) {
+        SBankNode *node = BankNodeTake(list);
         char *n = (char *)node;
         *(int *)(n + 0x3A4) = 0;
+        if (g_3F7B80 == -1)
+            g_3F7B80 = 0;
         *(int *)(n + 0x3A0) = 0;
         n[0x3B1] = 0;
         n[0x3B0] = 0;
@@ -2875,4 +2883,3 @@ void CSoundBankList::Init(int count, void *effects, const void *table)
     }
     self[0] = (int)RwAudioFunc_1F6C40(0);
 }
-#endif // B3_MVP

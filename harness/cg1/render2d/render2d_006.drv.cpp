@@ -127,7 +127,7 @@ void CFeNodeOwner::SaveRect()
     g_ret = keep + 1;
 }
 // 0x1BEF30: align=EAX, size=EBX, this=ESI, count/init/memory on the stack (ret 0xC)
-void CPool::Init(int align, int size, int count, const void *init, void *memory)
+void CPool::Init(int size, int align, int count, const void *init, void *memory)
 {
     CONV_STACK(count);
     CONV_STACK(init);

@@ -8,6 +8,7 @@
 #include "race/flowrecord.h"
 #include "ai/airoad.h"
 #include "fx/fxtypes.h"
+#include "vehicle/carentity.h"
 
 static int g_s, g_s2, g_s3, g_sh;
 static int Sink(int x) { return g_s += x; }
@@ -39,14 +40,26 @@ CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b)
 // 0x106F20: this=EAX.
 void CCarView::Func_106F20() { g_s = (int)this; g_clob(1); }
 
-// 0x125100: this=ESI, three stack arguments, ret 0xC.
-void CSlotCar::Func_125100(int a, float b, void *c)
+// 0x125100 CSlotCar::Func_125100 is the real body (src, m15); its callees:
+float g_worldTime;                      // 0x0060EA20
+// 0x106500 CCarEntity::ApplyForce: this=EAX, force=ECX, point on the stack, ret 4.
+__declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4 &point)
 {
-    CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    g_clob(1);
+    CONV_STACK(point);
     g_s = (int)this;
-    g_clob(2);
-    g_s2 = (int)this;
+    g_s2 = (int)&force;
+    g_s3 = (int)&point;
+    g_clob(1);
+}
+// 0x151490: pos=EAX, flag=CL, this and t on the stack, ret 8.
+__declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
+{
+    CONV_STACK_THIS(); CONV_STACK(t);
+    g_s = (int)pos;
+    g_s2 = flag;
+    g_s3 = (int)t;
+    g_sh = (int)this;
+    g_clob(1);
 }
 
 // 0x14FC30: this=EAX, type=ECX, two stack arguments, ret 8.
