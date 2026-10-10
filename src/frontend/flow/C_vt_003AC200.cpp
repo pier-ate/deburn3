@@ -17,7 +17,7 @@ extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile r
 struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; screens_019.cpp)
 
-// FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z
+// FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z (NONMATCHING, see below)
 // NONMATCHING: only the prompt-state switch on m_s17D8+4 differs: the game has a byte-indexed table over
 // states 1..8 (0x68C44 -> 0x68C38 {end, delete, end}), so its states 1/4/5/8 and 3/6/7 had non-empty
 // bodies when the switch was lowered; ours (empty labels) becomes a direct table over 2..7, and the

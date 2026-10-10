@@ -400,7 +400,7 @@ void C_vt_003AB4E0::Update(int dt)
     }
 }
 
-// FUNCTION: 0x000bd9a0
+// FUNCTION: 0x000bd9a0 (NONMATCHING, see below)
 // NONMATCHING: harness artefact only. The code is identical (`mov eax,ecx; cmp; jne; jmp Update; ret 4`), but tools/harness.py reads the tail jump as an internal branch when the stand-in lies after the target in our image, because the `jne` over it extends the function (wave3-frontend-2.md, friction).
 // Slot 0: update only while the screen is idle (tail call).
 void C_vt_003AB4E0::Slot0(int arg)
