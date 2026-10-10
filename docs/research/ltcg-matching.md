@@ -1910,3 +1910,35 @@ FlushFlareB 0x33F20 MATCH once FlushFlareA called them too (their IL copies were
 - Scheduling-only diffs that 600-1800 s of permuter did not move (CSoundBankList::Init 0x1C9B30, CSlotCar::Func_125100
   0x125100, WaitDiscReady 0x21790): in 0x125100 `*(volatile float *)&scale` at the call put the scale load in
   the game's place (after the state byte), but as a float load + `movss [esp]` push, so it stays NONMATCHING.
+
+## match_m21: the online screens' text-box block is an inlined C_vt_003AB550::Func_EDA80 (2026-10-10)
+
+The "g_feTextBoxParams store interleave" notes (0x95F10, 0x96120, 0x98BC0, 0x9A0D0, 0x9A8D0, 0x9C360,
+0xA52F0, 0xA5890, 0xA5AA0, 0xA5EE0, 0xAA2F0, 0xB3840) all describe one block: the 0x571DA0 parameter stores,
+`g_fe_55496A = 1; g_fe_55496B = 0`, `Alloc(g_fe_554968 + 1, tex)`, SetupTextBox (box height in XMM6), `g_fe_554994 = 0`,
+`Alloc(g_fe_554968, tex)`, SetupPanelEx(.., 0x1B, 0). It is `g_widgetMgr.m_w4A30.Func_EDA80(3, ..., 32.0f, true,
+boxH, 0x67, 0)` expanded inline together with its Func_EDAF0 (mode = true): 0x554960 = g_widgetMgr 0x54FF30 +
+0x4A30, so g_fe_554968/55496A/55496B/554990/554994 are that widget's m_layer/m_active/m_0B/+0x30/+0x34 (interior
+aliases, an MVP hazard too). Out-of-line call sites 0x9D77D/0x9E9CD pass exactly these arguments (edi = 0x554960,
+eax = 3, 0x42000000, 1). EDA80's `int root = g_feTextureId;` at entry is why the game loads the texture id
+before the parameter stores and copies it to a callee-saved register for the panel Alloc.
+
+Evidence (variants, build/agent_m21/): Activate2 0x96120 goes from a wrong convention and frame (ours this=EBX
+direct, `sub esp,8`; game this=EAX copied to EBX, `sub esp,0xC`) to 16 diff lines with a static-inline copy of
+EDA80 calling a static-inline copy of EDAF0. The nesting matters: one flattened helper gave 93 lines, the
+EDAF0 copy without its `if (mode)` 64; the full three-arm body = the one-arm body (16). The box-height global
+passed as `unused` must NOT be escaped in the driver (escaped: 19 lines, its XMM6 load is hoisted above the
+first Alloc; the game loads it after the call, so the inliner substituted the global at its use).
+
+Left (same in 0x96120 and 0xA5EE0): the texture id lands in EAX (game ECX, with EAX used for the CVec2
+temporary) and the game copies the offset's y half first (`movss [ebp-4]; mov eax,[ebp-4]; mov [0x571DA4],eax`).
+The out-of-line EDAF0 0xEDAF0 differs in the same block, so the fix is probably one change to EDAF0's
+parameter-block statements. Store order (9 orders), a named offset local, `a = b = -1`, a params pointer, a
+by-reference SetParams helper: no change (by-value CVec2 params don't compile: align(8)). Removing the root
+local: 18.
+
+Why a twin and not `inline` on the widgets_010 definitions: an `inline` definition in a .cpp that its own
+module never calls is not emitted, so other modules can't link it (LNK2001 on 0xEDA80 in widgets_010's own
+harness). And the game calls 0xEDAF0 out of line from 0xEDA80 while expanding it in the inlined copies, which
+bottom-up inlining of one definition can't produce: two definitions (R6e), a header-inline twin used by the
+online screens and the plain 0xEDA80/0xEDAF0 in widgets_010.
