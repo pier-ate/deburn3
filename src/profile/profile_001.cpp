@@ -1674,36 +1674,39 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
     }
 }
 
-// FUNCTION: 0x0001dbb0 (NONMATCHING MVP draft, mvploop12)
+#endif // B3_MVP
+
+extern float g_44D134;                  // 0x0044D134 best A value (g_profileTrackA's)
+extern float g_44D13C;                  // 0x0044D13C best B value (g_profileTrackB's)
+
+// FUNCTION: 0x0001dbb0
 // The most used car (record+0x48 counts) and the best A/B values over the track variants.
+// record=ESI.
 void Profile_1DBB0(SProfileRecord *record)
 {
-    const unsigned *uses = (const unsigned *)((const char *)record + 0x48);
     unsigned most = 0;
     g_profileCar = -1;
-    for (int i = 0; i < 0x43; i++)
-        if (most < uses[i]) {
+    int i = 0;
+    const unsigned *uses = (const unsigned *)((const char *)record + 0x48);
+    for (; i < 0x43; i++, uses++)
+        if (most < *uses) {
             g_profileCar = i;
-            most = uses[i];
+            most = *uses;
         }
     const SBestViewA *a = (const SBestViewA *)record;
     const SBestViewB *b = (const SBestViewB *)record;
-    float bestA = 0.0f, bestB = 0.0f;
     g_profileTrackA = -1;
     g_44D134 = 0.0f;
     g_profileTrackB = -1;
     g_44D13C = 0.0f;
     for (int i = 0; i < kNumTrackVariants; i++) {
-        if (a->best[i] > bestA) {
+        if (a->best[i] > g_44D134) {
+            g_44D134 = a->best[i];
             g_profileTrackA = i;
-            bestA = a->best[i];
-            g_44D134 = bestA;
         }
-        if (b->best[i] > bestB) {
+        if (b->best[i] > g_44D13C) {
+            g_44D13C = b->best[i];
             g_profileTrackB = i;
-            bestB = b->best[i];
-            g_44D13C = bestB;
         }
     }
 }
-#endif

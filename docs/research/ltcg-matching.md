@@ -430,6 +430,23 @@ research/phase4/constreg/c06_count.cpp -s "?Z" --dis`).
   `mov ecx,1` (score 32) but a range check; 3 bodies already give the table and EDI again. So the table needs
   3+ distinct bodies, and with this body each one counts its `cmp [m_state],1` and `restarted = true`: the
   original's StopTrack must count fewer uses per copy (unsolved; same in Stop 0x14D80 with `mov esi,1`).
+- **Solved (match_m18): an inlined function is the general out-of-line body with constant arguments.**
+  The inlined SetMode copies are the out-of-line 0x154110 (SetModeOol) body with `mode` constant-folded:
+  the mode-5/6 pause/fade logic, two stop bools, a distinct `case 4:` arm (`if (mode == 5 && m_state != 13)
+  stopA = stopB = false;`, table 0x15425C entry 3 = 0x154193) falling through into ONE stop body shared by
+  `case 1: case 2: case 3: case 5:`, and `if (m_state != 1 || mode == 4)`. With mode 0/1/3 the case-4 arm
+  folds to nothing *after* switch lowering, so the table stays 5 entries to one block, while the stop
+  code exists once and its constants are counted once -> immediates. This one header change
+  (include/audio/musicplayer.h) matched 0x152E0, 0x67880 and 0x848A0 with no source edit, and 0x14D80 /
+  0x153F80 with one small local fix each. Recipe: when every inlined copy of a helper hoists a constant the
+  game keeps as an immediate, find the helper's out-of-line copy (a call with a run-time argument) and
+  inline *that* body; a "per-case copies" or "shared labels" guess is the folded form, not the source.
+- **Fade floats are .data variables, not literals**: SetMode loads 0x3EC930 / 0x3EC934 (g_sfxScaleC/D,
+  written by CMusicPlayer::Init 0x153B00). A literal matches in the harness (addresses masked) but would
+  land in .rdata in the final link. Where `this` is an unknown pointer (0x153F80, this=EDI) the game loads
+  the fade before the m_paused store and re-reads m_mode after the g_musicFlag_40FBAE store: written as
+  `float fade = g_sfxScaleC;` first and the flag store as a volatile access (alias ordering; with
+  this=&g_musicPlayer the compiler knows there is no alias and neither shows).
 - **Placement / live range**: the register is loaded at the start of each region that needs it:
   with no use in the entry block, each switch arm with 2+ uses gets its own `mov ebx,1`, single-use arms
   keep immediates (c09 W0, W4). One use in the entry block (a compare) pins it at entry for the
@@ -1819,3 +1836,48 @@ writes that register (R6b: they behave as COMDAT/clobber-all callees; our IL bod
 colour pack schedule, and the hr==0 branch stores (ours are hoisted above the unsigned-convert `jge`).
 Moving the RW stand-ins (RwXbSetVertexShader/PixelShader, RwXbDrawWithState) to a .nogl.cpp was needed to keep
 FlushFlareB 0x33F20 MATCH once FlushFlareA called them too (their IL copies were inlined into FlushFlareB).
+
+## match_m15: register-argument order, value vs address-taken vector, tunables in .data (2026-10-10)
+
+- **Register arguments are loaded last parameter first** (confirms m13's EnvDirToAngle). CPool::Init 0x1BEF30 takes
+  align=EAX, size=EBX; all four callers (0x1C1881, 0x1C9B60, 0x1CBE26, ...) load `mov eax,align` before
+  `mov ebx,size`. Declared (align, size) the harness loaded EBX first; declared (size, align) both 0x1C9B30 and
+  0x1CBE00 got the game's order (harness audioengine). The register each parameter lands in did not change.
+- **A vector used both through its address and as a value**: in CSlotCar::Func_125100 0x125100 the impulse is
+  stored to a stack slot for ApplyForce (ECX=&slot) and, in the other branch, added to +0x110 straight from XMM0
+  (`movaps xmm1,[esi+0x110]; addps xmm1,xmm0`), with separate +0x110 stores in each branch. One address-taken
+  CVec4 makes VC reload it from memory, hoist the +0x110 load above the branch and merge the stores. Two locals fix
+  it: `CVec4 iv = expr; CVec4 imp; imp.v = iv.v;`, ApplyForce(imp, ..) and the add uses iv (32 -> 12 lines).
+- `CVec4 pt = m[3]` is the memberwise union copy (4 integer moves); the game's `movaps` copy = `pt.v = m[3].v`.
+- A `cond; jne LATER; ...` where the *second* else-if arm is laid out first = `if (!(f & A)) { if (f & B) {..} }
+  else {..}` (0x125100: 0x21/0x42 arms).
+- Float constants in `.data` (0x41A500 1.2, 0x41A504 10.0) are tunables, not consts: as globals the game's
+  `movss xmm2,[k]; mulss xmm2,[scale]` order follows the source; a `static const` folds and swaps the operands.
+- A pool/list pop helper whose empty case yields 0 (`xor eax,eax; jmp`) = an inline returning 0 early
+  (`if (!node) return 0;`), not an `if (node) {..}` block in the caller (BankNodeTake, 0x1C9B30).
+
+## match_m17: store-before-load ordering, escaped running-best globals, body-shaped stand-ins (2026-10-10)
+
+- Score pending-message tails (CalculateScoreForOncoming 0x196BE0, Drift 0x196E10, Air 0x196940): the game
+  stores [p+0x258], [p+0x25C], `mov byte [p+0x134],1` and only then `movsx eax,[p+0x369]` for [p+0x260]. With
+  every access written p-relative (RAWF) VC proves the byte store and load disjoint and hoists the movsx above
+  [258]. Writing the [134] store through its own pointer local (`bool *posted = (bool *)((char *)p + 0x134);
+  *posted = true;`) keeps the load below it; the addresses still fold to [edi+N]. (A volatile-laundered tracker
+  pointer also kept the order but cost a register.) Both functions then differed only by the qualifying flag:
+  the game's `mov eax,1 / xor eax,eax` is `cond ? 1 : 0` stored to the bool; `? true : false` gives `mov al,1`.
+  Both now MATCH (they had been NONMATCHING since wave 2 for this tail).
+- Profile_1DBB0 0x1DBB0 (most-used car + best A/B over the 36 track variants, unrolled x9): the game compares
+  against registers but stores g_44D134/g_44D13C and the index every pass, and the zero init store comes from the
+  running register (xmm1), not the constant's. Source = compare against the globals themselves
+  (`if (a->best[i] > g_44D134) { g_44D134 = a->best[i]; g_profileTrackA = i; }`) with the globals escaped in the
+  driver: unescaped, VC promotes them and sinks the stores out of the loop; with locals, the init store uses the
+  zero constant's register. Escaping g_profileCar likewise gives the first loop's `cmp edx,[ecx]` / reload after
+  the store; the pointer walk (`uses++`) declared after `g_profileCar = -1` and `int i = 0` gives `lea ecx,[esi+0x48]`
+  in the game's place and keeps record in ESI (the index form moved it to EDX/EDI).
+- CInput::Jolt 0x17EC0 has one caller (0x196B86). Its convention (this=EAX, mask=EDX, amount=XMM0; type, player,
+  time, delay, fade pushed; ret 0x14) only came out when the score driver's stand-in was the real game_004 body
+  plus the real JoltSmall/JoltLarge bodies (so ECX is the switch register), with CONV_STACK(type/player/delay).
+  The caller's `movsx ecx, byte [car+0x27D0]` push made Jolt's player parameter an int (include/game/input.h).
+- Open: Air's landing totals `[50] += [358]` load [358] first (orig [50] first), unlike Oncoming's identical
+  `[58] += [374]` which matches; the difference is the `[354]++` that follows (tried a = a + b / b + a, ++ first,
+  pointer locals, tracker .value; a forceinline helper is not inlined under the region's inline_depth(0)).

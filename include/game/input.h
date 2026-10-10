@@ -298,7 +298,9 @@ struct CInput
     }
 
     bool UpdateRumble(char player);                                       // 0x00017C50
-    void Jolt(int type, char player, float amount, float time, float delay,
+    // player is an int: the only caller (CalculateScoreForAir 0x196B57) sign-extends the racer's
+    // index byte (movsx) to pass it.
+    void Jolt(int type, int player, float amount, float time, float delay,
               float fade, unsigned mask);                                 // 0x00017EC0
     void JoltSmall(char player, float time, unsigned mask);               // 0x00017F00
     void JoltLarge(char player, float amount, float time, float fade,

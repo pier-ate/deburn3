@@ -6,7 +6,7 @@ enum { kJoltSmall = 0, kJoltLarge = 1 };
 // FUNCTION: 0x00017ec0  (NONMATCHING: convention only. The original keeps `type` and the unused 4th argument on the stack, ret 0x14; LTCG here passes type in ECX and drops the unused argument, ret 0xC)
 // Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount", "... Jolt time",
 // "... Fade time"), e.g. from 0x196B47.
-void CInput::Jolt(int type, char player, float amount, float time, float delay, float fade,
+void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade,
                   unsigned mask)
 {
     switch (type) {

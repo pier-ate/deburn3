@@ -145,6 +145,47 @@ int Func_197F90(CCarEntity *b, CCarEntity *a, int arg);
 bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d);
 bool Func_197D20(CCarEntity *a, CCarEntity *b, int d, bool flag);
 
+// ---- m17: CalculateScoreForAir 0x196940 ----
+void CalculateScoreForAir(CRaceProgress *p, float dt);
+float g_score3F73A0 = 5.0f;
+float g_score3F73A4 = 2.0f;
+int   g_score3F7490[4] = { 100, 250, 500, 1000 };
+int   g_rumbleAirBigAirJoltType0Samll1Large;       // 0x004A1CA8
+float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
+float g_rumbleAirBigAirBaseJoltAmount00To10 = 1.0f; // 0x003C8454
+float g_rumbleAirBigAirJoltTimeS = 0.05f;          // 0x003C8458
+// 0x17EC0 / 0x17F00 / 0x17F60: the game_004 bodies (Jolt's convention comes from them: this=EAX,
+// amount=XMM0, mask=EDX; type, player, time, delay, fade on the stack, ret 0x14).
+bool g_752D33;
+int  g_557A70;
+void CInput::JoltSmall(char player, float time, unsigned mask)
+{
+    if (rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (CanRumble(player, mask) && time > smallTime[player])
+        smallTime[player] = time;
+}
+void CInput::JoltLarge(char player, float amount, float time, float fade, unsigned mask)
+{
+    if (rumbleOff || g_752D33 || g_557A70)
+        return;
+    if (CanRumble(player, mask) && amount > largeAmount[player]) {
+        largeTime[player] = time;
+        largeFade[player] = fade;
+        largeAmount[player] = amount;
+        if (amount > 0.999999f)
+            largeAmount[player] = 0.999999f;
+    }
+}
+void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade, unsigned mask)
+{
+    CONV_STACK(type); CONV_STACK(player); CONV_STACK(delay);
+    switch (type) {
+    case 0: JoltSmall(player, time, mask); break;
+    case 1: JoltLarge(player, amount, time, fade, mask); break;
+    }
+}
+
 // ---- p226_score ----
 float g_tradeBoost = 3.0f;              // 0x3F742C
 int g_tradePoints = 25;                 // 0x3F7438
@@ -218,6 +259,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 81) Func_197260(&a->progress);
     if (k == 90) CalculateScoreForOncoming(&a->progress, r);
     if (k == 91) CalculateScoreForDrift(&a->progress, r);
+    if (k == 92) CalculateScoreForAir(&a->progress, r);
+    if (k == 93) CalculateScoreForAir(&b->progress, r + 1.0f);
     if (k == 82) r += Func_197F90((CCarEntity *)b, (CCarEntity *)a, slot);
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;

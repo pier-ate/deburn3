@@ -1370,14 +1370,16 @@ extern int   g_driftAwards[];                  // 0x003F74B0
 #define RAWF(T, base, off) (*(T *)((char *)(base) + (off)))
 #pragma inline_depth(0)
 
-// FUNCTION: 0x00196be0 ?CalculateScoreForOncoming@@YAXPAUCRaceProgress@@M@Z (NONMATCHING only the pending-message tail schedule: orig stores [258],[25c],[134] then loads movsx [level] and stores [260]; ours hoists the movsx above the [258] store; rest identical; tried: store order swaps, racer local vs reloads, pointer-cast load)
+// FUNCTION: 0x00196be0 ?CalculateScoreForOncoming@@YAXPAUCRaceProgress@@M@Z
+// (the [134] store goes through its own pointer local so the level load stays below it, as in the
+// game; the qualifying flag is an int 1/0, `mov eax,1 / xor eax,eax`)
 // Per-frame Oncoming tracking: while the car qualifies the tracker accumulates and feeds the boost
 // bar; when it ends the pending award is paid out (points when the mode scores, and a message).
 // progress=EDI, dt=XMM1.
 void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.23694f >= g_oncomingMinSpeed) ? true : false;
+    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.23694f >= g_oncomingMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x384)) {
         float *tr = &RAWF(float, p, 0x374);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1413,7 +1415,8 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
                         RAWF(int, p, 0x254) = 0x73;
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
                         RAWF(int, p, 0x25C) = RAWF(int, RAWF(CRacer *, p, 0x26C), 0x10DC);
-                        RAWF(bool, p, 0x134) = true;
+                        bool *posted = (bool *)((char *)p + 0x134);
+                        *posted = true;
                         RAWF(int, p, 0x260) = (int)*(signed char *)((char *)p + 0x385);
                     }
                 }
@@ -1432,14 +1435,14 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
     RAWF(bool, p, 0x3c9) = false;
 }
 
-// FUNCTION: 0x00196e10 ?CalculateScoreForDrift@@YAXPAUCRaceProgress@@M@Z (NONMATCHING only the pending-message tail schedule: orig stores [258],[25c],[134] then loads movsx [level] and stores [260]; ours hoists the movsx above the [258] store; rest identical; tried: store order swaps, racer local vs reloads, pointer-cast load)
+// FUNCTION: 0x00196e10 ?CalculateScoreForDrift@@YAXPAUCRaceProgress@@M@Z (as Oncoming: [134] through a pointer local, int 1/0 flag)
 // Per-frame Drift tracking: while the car qualifies the tracker accumulates and feeds the boost
 // bar; when it ends the pending award is paid out (points when the mode scores, and a message).
 // progress=EDI, dt=XMM1.
 void CalculateScoreForDrift(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.23694f >= g_driftMinSpeed) ? true : false;
+    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.23694f >= g_driftMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x3a0)) {
         float *tr = &RAWF(float, p, 0x390);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1475,7 +1478,8 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
                         RAWF(int, p, 0x254) = 0x71;
                         RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
                         RAWF(int, p, 0x25C) = RAWF(int, RAWF(CRacer *, p, 0x26C), 0x10DC);
-                        RAWF(bool, p, 0x134) = true;
+                        bool *posted = (bool *)((char *)p + 0x134);
+                        *posted = true;
                         RAWF(int, p, 0x260) = (int)*(signed char *)((char *)p + 0x3a1);
                     }
                 }
@@ -1492,6 +1496,85 @@ void CalculateScoreForDrift(CRaceProgress *p, float dt)
     RAWF(bool, p, 0x3a0) = false;
     RAWF(signed char, p, 0x3a1) = -1;
     RAWF(bool, p, 0x3ca) = false;
+}
+
+extern float g_score3F73A0;        // 0x003F73A0 (5.0) air: tracker value before boost is paid
+extern float g_score3F73A4;        // 0x003F73A4 (2.0) air: boost per unit
+extern int   g_score3F7490[];      // 0x003F7490 (100, 250, 500, 1000) air award points by level
+extern int   g_rumbleAirBigAirJoltType0Samll1Large;       // 0x004A1CA8
+extern float g_rumbleAirBigAirFadeTimeS;                  // 0x004A1CAC
+extern float g_rumbleAirBigAirBaseJoltAmount00To10;       // 0x003C8454
+extern float g_rumbleAirBigAirJoltTimeS;                  // 0x003C8458
+
+// FUNCTION: 0x00196940 ?CalculateScoreForAir@@YAXPAUCRaceProgress@@M@Z (NONMATCHING 2 lines: the landing totals add loads [358] then adds [50]; orig loads [50] then adds [358]; tried: a = a + b / b + a, ++ before the add, tracker .value, pointer locals for the total or the count, a forceinline helper (not inlined under inline_depth(0)))
+// Per-frame air tracking, like CalculateScoreForOncoming: while the racer is airborne (+0x10C0) the
+// tracker +0x358 accumulates and, past g_score3F73A0, feeds the boost bar; on landing the level's
+// points are paid (message 0x72) and a human player's pad gets the big-air jolt.
+// progress=EDI, dt=XMM1.
+void CalculateScoreForAir(CRaceProgress *p, float dt)
+{
+    RAWF(bool, p, 0x368) = RAWF(bool, RAWF(CRacer *, p, 0xC8), 0x10C0);
+    if (RAWF(bool, p, 0x368)) {
+        float *tr = &RAWF(float, p, 0x358);
+        CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
+        if (t->value > g_score3F73A0) {
+            if (RAWF(bool, p, 0x3c8))
+                p->boostBar.Add(g_score3F73A4 * dt);
+            else
+                p->boostBar.Add(t->value * g_score3F73A4);
+            RAWF(bool, p, 0x3c8) = true;
+        }
+        return;
+    }
+    if (RAWF(bool, p, 0x3c8)) {
+        if (RAWF(signed char, p, 0x369) >= 0) {
+            int pts = g_score3F7490[RAWF(signed char, p, 0x369)];
+            if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1) {
+                int n = (int)(float)pts;
+                int *pa = (int *)((char *)p + 0x4C);
+                *pa += n;
+                int *pb = (int *)((char *)p + 0xB8);
+                *pb += n;
+            }
+            pts = g_score3F7490[RAWF(signed char, p, 0x369)];
+            if (!g_race.IsShowingReplay()) {
+                if (RAWF(int, p, 0x254) > 0x72) {
+                    if ((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1)
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                } else {
+                    RAWF(bool, p, 0x135) = false;
+                    if (!RAWF(bool, RAWF(CRacer *, p, 0x26C), 0x18FA)) {
+                        if (!((*(ISessionScoring **)((char *)g_session + 0x1B8))->CountsScore() & 1))
+                            pts = 0;
+                        RAWF(int, p, 0x254) = 0x72;
+                        RAWF(int, p, 0x258) = Max(pts, RAWF(int, p, 0x258));
+                        RAWF(int, p, 0x25C) = RAWF(int, RAWF(CRacer *, p, 0x26C), 0x10DC);
+                        bool *posted = (bool *)((char *)p + 0x134);
+                        *posted = true;
+                        RAWF(int, p, 0x260) = (int)*(signed char *)((char *)p + 0x369);
+                    }
+                }
+            }
+        }
+        RAWF(float, p, 0x50) += RAWF(float, p, 0x358);
+        RAWF(int, p, 0x354)++;
+        if (RAWF(float, p, 0x358) > RAWF(float, p, 0x54))
+            RAWF(float, p, 0x54) = RAWF(float, p, 0x358);
+        CRacer *car = RAWF(CRacer *, p, 0xC8);
+        if (RAWF(int, car, 0x1920) == 0 && RAWF(signed char, p, 0x369) >= 0
+            && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * 2.23694f > 20.0f)
+            g_race.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, RAWF(char, car, 0x27D0),
+                              g_rumbleAirBigAirBaseJoltAmount00To10,
+                              RAWF(signed char, p, 0x369) * g_rumbleAirBigAirJoltTimeS, 0.0f,
+                              g_rumbleAirBigAirFadeTimeS, 0xFFFF);
+    }
+    RAWF(float, p, 0x358 + 8) = RAWF(float, p, 0x358);
+    RAWF(char, p, 0x369 + 1) = RAWF(char, p, 0x369);
+    RAWF(int, p, 0x358 + 4) = RAWF(int, RAWF(void *, p, 0x370), 0xC);
+    RAWF(float, p, 0x358) = 0.0f;
+    RAWF(bool, p, 0x368) = false;
+    RAWF(signed char, p, 0x369) = -1;
+    RAWF(bool, p, 0x3c8) = false;
 }
 #pragma inline_depth()
 #undef RAWF
@@ -2358,36 +2441,6 @@ static void MvpDetectAndScoreCrashEscape(char *p)
     }
 }
 
-// FUNCTION: 0x00196940 CB3Score::CalculateScoreForAir (NONMATCHING MVP draft from the disassembly (mvploop53); progress=EDI, dist=XMM1)
-// Like CalculateScoreForOncoming: while the racer is airborne (+0x10C0) the tracker +0x358 accumulates the
-// distance and, past 5, pays boost 2 per unit; on landing the level's points (message 0x72).
-// MVP SIMPLIFICATION: the landing pad jolt (CInput::Jolt 0x17EC0, level * 0x3C8458) is left out.
-static void MvpCalculateScoreForAir(char *p, float dt)
-{
-    p[0x368] = P_(char *, 0xC8)[0x10C0];
-    if (p[0x368]) {
-        CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)(p + 0x358), P_(float, 0x358) + dt);
-        if (*(float *)t > g_score3F73A0) {
-            ((CBoostBar *)(p + 0xCC))->Add(g_score3F73A4 * (p[0x3C8] ? dt : *(float *)t));
-            p[0x3C8] = 1;
-        }
-        return;
-    }
-    if (p[0x3C8]) {
-        int lvl = (signed char)p[0x369];
-        if (lvl >= 0) {
-            MvpScorePoints(p, g_score3F7490[lvl]);
-            MvpScoreStreakMessage(p, g_score3F7490[lvl], 0x72, (signed char)p[0x369]);
-        }
-        P_(float, 0x50) += P_(float, 0x358);
-        P_(int, 0x354)++;
-        if (P_(float, 0x358) > P_(float, 0x54))
-            P_(float, 0x54) = P_(float, 0x358);
-    }
-    ScoreTrackerClose(p + 0x358);
-    p[0x3C8] = 0;
-}
-
 // FUNCTION: 0x001935f0 (NONMATCHING MVP draft from the disassembly; progress=EAX; not tried for a match)
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -2501,7 +2554,7 @@ void ScoreUpdate(CRaceProgress *progress)
             ScoreWindowAwards(progress);
             Func_197260(progress);
             ScorePositionAwards(progress);
-            MvpCalculateScoreForAir(p, len);                    // 0x196940
+            CalculateScoreForAir(progress, len);
             CalculateScoreForOncoming(progress, len);
             CalculateScoreForDrift(progress, len);
             CalculateScoreForTakedowns(progress);

@@ -108,7 +108,10 @@ void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1D4C0);
-void Profile_1DBB0(SProfileRecord *r) { g_fp(); g_s4 = r->carA; g_s5 = r->carB; }
+float g_44D134, g_44D13C;               // Profile_1DBB0 0x1DBB0 is real (src)
+// address-taken in the game: Profile_1DBB0 re-reads the use count after storing g_profileCar and
+// stores the best values in the loop (not sunk out of it)
+void *volatile harness_escape_1dbb0[] = { &g_profileCar, &g_44D134, &g_44D13C };
 
 extern "C" __declspec(naked) void _CIpow()
 {
