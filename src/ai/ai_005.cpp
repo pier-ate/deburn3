@@ -206,15 +206,16 @@ void CAIPlanner::CruiseSteering()
     m_steerDist = m_cruiseDist;
 }
 
-// FUNCTION: 0x0016ae20 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0016ae20
 // Steer straight at m_target (distance in seconds once the car moves), or along the path.
 void CAIPlanner::TargetSteering()
 {
     m_788 = (char)m_212;
     m_steering = true;
+    CVec4 *dir = &m_steerDir;
     if (m_190) {
-        m_steerDir = Vec4Sub(m_target, m_driver->m_pos);
-        float dist = m_steerDir.NormaliseLength();
+        *dir = Vec4Sub(m_target, m_driver->m_pos);
+        float dist = dir->NormaliseLength();
         float speed = m_driver->m_car->m_speed;
         if (speed > 1.0f) {
             m_steerDist = dist / speed;
@@ -226,7 +227,7 @@ void CAIPlanner::TargetSteering()
     }
 }
 
-// FUNCTION: 0x0016aea0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x0016aea0
 // Whether this racer is ahead of local player 0 on the lap (not for player 0 itself, or a car
 // with m_1550 set).
 void CAIPlanner::UpdateAheadOfPlayer()

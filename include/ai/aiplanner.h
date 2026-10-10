@@ -107,7 +107,7 @@ struct __declspec(align(16)) CAIPlanner
     CVec4           m_steerDir;         // +0x770
     float           m_780;              // +0x780
     float           m_steerDist;        // +0x784
-    bool            m_788;              // +0x788
+    char            m_788;              // +0x788 (a byte copy of m_212 in TargetSteering, not a bool)
     bool            m_steering;         // +0x789
     char            m_pad78A[0x78C - 0x78A];
     int             m_aheadOfPlayer;    // +0x78C 0 = n/a, 1 = behind player 0, 2 = ahead

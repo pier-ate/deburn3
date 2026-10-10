@@ -77,19 +77,14 @@ void CPlayerCar::FUN_10EF80()
 bool CPlayerCar::FUN_10EFB0()
 {
     CMatrix *mat = m_matrix;
-    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0)
-        return false;
-    if (m_1554)
+    if (WorldSectionAt(&g_worldStreams[0], &mat->row[3]) < 0 || m_1554)
         return false;
     CVec4 buf;
     const CVec4 *p = g_racerFirst->GetPos(&buf);
     CVec4 d = Vec4Sub(*p, mat->row[3]);
     float distSq = LengthSq(d);
-    if (m_input->m_1AA0 && distSq > 19600.0f)
-        return false;
-    if (!m_input->m_1AA0 && distSq > 15625.0f)
-        return false;
-    if (m_input->m_1A98->disabled)
+    if ((m_input->m_1AA0 && distSq > 19600.0f) || (!m_input->m_1AA0 && distSq > 15625.0f)
+        || m_input->m_1A98->disabled)
         return false;
     return m_input->m_1A95 ? true : false;
 }

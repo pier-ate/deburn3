@@ -89,21 +89,28 @@ void HullPointsBounds(const CVec4 *pts, int count, CVec4 *centre, CVec4 *mn, CVe
     *centre = sum * 0.5f;
 }
 
-// FUNCTION: 0x0010b210  (NONMATCHING: orig keeps axis in EAX and runs the depth loop as a do-while with a pointer-walked, memory-spilled counter; ours puts axis in EDX or on the stack; tried: index loop, pointer loop, param orders)
+// FUNCTION: 0x0010b210
+// depth[] is 22 floats: the game's frame is sub esp,0x68 (depth at frame+0x10..+0x68); 25 floats gave 0x78 (match_m28).
 void HullEdgesOnPositiveSide(const CVec4 *axis, int *count, CVec4 *out, const CHull *hull, const CVec4 *xv)
 {
     CONV_STACK(out); CONV_STACK(hull); CONV_STACK(xv);
-    float depth[25];
-    for (int i = 0; i < hull->numVerts; i++)
+    float depth[22];
+    for (unsigned char i = 0; i < hull->numVerts; ++i)
         depth[i] = axis->Dot(hull->verts[i]);
     *count = 0;
-    for (unsigned char e = 0; e < hull->numEdges; e++) {
-        unsigned short edge = hull->edges[e];
-        unsigned char a = (unsigned char)(edge & 0xff);
-        unsigned char b = (unsigned char)(edge >> 8);
-        if (depth[a] >= 0.0f && depth[b] >= 0.0f) {
-            out[(*count)++] = xv[a];
-            out[(*count)++] = xv[b];
+    {
+        unsigned char e = 0;
+        while (e < hull->numEdges) {
+            unsigned short edge = hull->edges[e];
+            unsigned char a = (0xff & edge);
+            unsigned char b = (edge >> 8);
+            if (depth[a] >= 0.0f) {
+                if (depth[b] >= 0.0f) {
+                    out[(*count)++] = xv[a];
+                    out[(*count)++] = xv[b];
+                }
+            }
+            ++e;
         }
     }
 }

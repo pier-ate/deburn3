@@ -2110,3 +2110,17 @@ load (`car->m_matrix->row[2]`). And the reverse holds too: CollectSurfaces 0x109
 `tools/variants.py` replaces everything from the function to the next `// FUNCTION:` line, so statics, structs and
 datadefs between them are lost and the variant fails to compile; build/agent_m27/addtail.py appends that tail to
 every block.
+
+## match_m28 (near-miss round)
+
+Matched: 0x10B210 (local array size from the frame: `sub esp,0x68` => float depth[22]; the permuter's best variant
+differed only in that one line, which it cannot see as a source change), 0x16AEA0 (LapDistance stand-in with the
+real body so the argument stays in ECX), 0x16AE20 (m_788 typed char + hoisted `CVec4 *dir`; a local `CVec4 pos`
+copy of the driver position spilled through the stack, 14 lines worse). Tried without success (notes updated in
+source): 0x10EFB0 (compound ||/&& conditions: same layout, false-return block still last), 0x17A3C0 (operand
+order / temp for g_minBoostTime * m_rate: the compiler canonicalises, the game's load of m_rate from memory after
+the 0x4C store is unreachable from source order), 0x1BB020 (`if(!p) return;` form: the game's `add esp,4` after the
+call vs our `pop ecx` looks like an LTCG-compiled callee vs the pinned cdecl stand-in), 0x2D530 (SeriesAbort as a
+CSeries member to get the game's `mov ecx,esi` before the tail jmp: no effect, and it broke CSingleRace::Slot6),
+0xCB010 (chained to Refresh 0xCB040, car-pick widget; skipped).
+List of drifted-NONMATCHING functions with equiv levels: build/agent_m28/drift.txt (most are "different", not near).
