@@ -33,10 +33,61 @@ static void (*volatile g_fp)();
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);
 void *volatile g_d3dEscape[] = { (void *)&D3DDevice_SetVertexShaderConstant4, (void *)&RwXbDrawWithState, &g_graphicsManager, &g_flareQuad, &g_rsCount, &g_2dBoundTexture, g_rsList,
                                  g_rsQueuedTab, g_rsValueTab };
-extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_rsCount += mode + b + a + size; g_fp(); }
+// RwXbDrawWithState (0x1D7D50, RW, cdecl): native in render_006.rwshader.nogl.cpp (an IL copy got
+// inlined into FlushFlareB once FlushFlareA was added, match_m13).
 void *volatile harness_escape[] = { &g_flareVerts, &g_flareCorners, &g_flareTex, &g_flareArg, &g_flareTex2,
                                     &g_flareSunTex, &g_flareQueryIdx, &g_flareFrame };
 
+// ---- 0x33130 (FlushFlareA) stand-ins and data ----
+#include "world/environment.h"
+#include "core/maths.h"
+void FlushFlareA();
+extern float g_flareSkyVScale;
+CEnvironment g_environment;
+extern "C" void VctorPin();             // render_006.vctor.nogl.cpp (keeps ??_H stdcall)
+void *volatile harness_escape_a[] = { &g_environment, &g_flareSkyVScale, (void *)&VctorPin };
+// 0x189660 EnvDirToAngle: the real body from world/environment.cpp (dir=EAX, angle=ECX, radial pushed, ret 4).
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
+{
+    float y = dir[1];
+    float r;
+    if (y >= 0.0f) {
+        float s = Sqrt(1.0f - dir[1]);
+        r = 1.0f - s;
+    } else {
+        float s = Sqrt(dir[1] + 1.0f);
+        r = s - 1.0f;
+    }
+    float a;
+    if (dir[2] >= 0.0f) {
+        if (dir[0] >= 0.0f) {
+            if (dir[0] > dir[2])
+                a = ATan2(dir[2], dir[0]) * 0.159155f;
+            else
+                a = 0.25f - ATan2(dir[0], dir[2]) * 0.159155f;
+        } else {
+            if (dir[2] > 0.0f - dir[0])
+                a = ATan2(0.0f - dir[0], dir[2]) * 0.159155f + 0.25f;
+            else {
+                float yy = dir[2];
+                a = 0.5f - ATan2(yy, 0.0f - dir[0]) * 0.159155f;
+            }
+        }
+    } else if (0.0f > dir[0]) {
+        if (dir[2] > dir[0])
+            a = ATan2(0.0f - dir[2], 0.0f - dir[0]) * 0.159155f + 0.5f;
+        else
+            a = 0.75f - ATan2(0.0f - dir[0], 0.0f - dir[2]) * 0.159155f;
+    } else {
+        if (0.0f - dir[2] > dir[0]) {
+            float xx = dir[0];
+            a = ATan2(xx, 0.0f - dir[2]) * 0.159155f + 0.75f;
+        } else
+            a = 1.0f - ATan2(0.0f - dir[2], dir[0]) * 0.159155f;
+    }
+    *radial = r;
+    *angle = a;
+}
 
 #pragma inline_depth(0)
 CVec4 g_m[4], g_buf[8];
@@ -48,7 +99,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     InitFlareQuad();
     SetFlareTextures(tex, arg, tex2);
     FlushFlareB();
+    FlushFlareA();      // 0x188F76 (no arguments); two call sites so LTCG keeps it out of line
     FlushFlareC();
+    FlushFlareA();
     // 0x188F6E etc: a=EAX, p=EDI, two floats pushed.
     SetupFlareA(&g_flareA, &g_flareP, g_flareH, g_flareS);
 }

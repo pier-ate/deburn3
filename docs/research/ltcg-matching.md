@@ -1790,3 +1790,26 @@ unsolved byte-load idiom.
 **0x11BE40 PlayerCar_GatherCrashContacts (MATCH).** A virtual slot whose body is `if (car->m_210) jmp 0x122D00`.
 The __fastcall stand-in for 0x122D00 must be PIN_FUNC'd: unpinned, LTCG gave it EAX, and the caller turned into
 `mov eax,ecx; mov cl,[eax+0x210]`.
+
+## match_m13: `vector constructor iterator` reproduced (FlushFlareA 0x33130; 2026-10-10)
+
+pilot-core.md listed 0x11000 (`??_H`, ptr/size/count/ctor, stdcall `ret 0x10`) as unreproducible. Experiment
+(build/agent_m13/vctor*.cpp): compiled at /c without /GL and with `/Ob0`, `VA a[4]` for a struct with an empty
+in-class ctor `VA() {}` emits `call ??_H` with the ctor address, so the front end always produces the iterator;
+with /Ob1 or under LTCG the backend expands it (loop, then nothing for an empty ctor). It stays a call when the
+caller is too big for the inline budget, which is the case for FlushFlareA (0x607 bytes, game thresholds
+`/d2:"-inlT56 -inlfcsw20"`). In the harness it then got a custom convention (count=EAX, ptr=ECX, two pushes);
+the game's has non-LTCG callers (RW/CRT from 0x24E206), so it keeps stdcall. A native caller in a `.nogl.cpp`
+(`#pragma inline_depth(0)`, an array of a ctor'd struct; harness/render/render_006.vctor.nogl.cpp) gives the
+harness the same: both `push 0x1A9C40` iterator calls of 0x33130 now agree, including the dead `CVec2 uv[4]`.
+The same should apply to 0x4AE40 (C_vt_003AB368: two CVec2 arrays).
+
+Other FlushFlareA findings (score 1181 -> 208): the four Normalise/EnvDirToAngle calls and the per-vertex stores
+are unrolled statements in the source; the `1.0f / (float)W * v.x` factor written inline per statement gives the
+game's `movaps x,reg; mulss x,[v]`; EnvDirToAngle's declaration is (angle, dir, radial), since the game evaluates
+dir (EAX) before angle (ECX) at both call sites (0x18937E, 0x3346A) and 0x189660 stays MATCH with the new order.
+Left: the game reloads EAX=&m after MatrixInverse and ECX=0 after BlurSlotSet 0x313A0 though neither callee
+writes that register (R6b: they behave as COMDAT/clobber-all callees; our IL bodies let LTCG reuse them), the
+colour pack schedule, and the hr==0 branch stores (ours are hoisted above the unsigned-convert `jge`).
+Moving the RW stand-ins (RwXbSetVertexShader/PixelShader, RwXbDrawWithState) to a .nogl.cpp was needed to keep
+FlushFlareB 0x33F20 MATCH once FlushFlareA called them too (their IL copies were inlined into FlushFlareB).

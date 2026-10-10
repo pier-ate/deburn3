@@ -120,7 +120,7 @@ CVec4 g_normVec;
 static void CallNormalise() { g_normVec.Normalise(); }
 #pragma inline_depth()
 
-void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 CTexDict *g_hudTextures;
@@ -219,5 +219,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
     *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx
     g_environment.FixupPointers();
     g_environment.SpawnSunFlare();
-    EnvDirToAngle(g_dirIn, &g_angOut, &g_radOut);
+    EnvDirToAngle(&g_angOut, g_dirIn, &g_radOut);
 }

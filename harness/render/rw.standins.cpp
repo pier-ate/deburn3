@@ -24,10 +24,14 @@ void (*g_rwHook)(RwUInt32);
 RwReal (*g_rwLenHook)(const RwV3d *);
 extern "C" RwReal RwV3dLength(const RwV3d *in) { return g_rwLenHook(in); }
 RwUInt32 g_rwXbVertexShader, g_rwXbPixelShader;       // 0x0041AAB8, 0x0041AABC
+#ifndef RW_STANDINS_NATIVE_SHADERS     // defined: the driver links native (.nogl) copies instead
 void RwXbSetVertexShader(RwUInt32 handle) { if (g_rwXbVertexShader != handle) g_rwHook(g_rwXbVertexShader = handle); }
 void RwXbSetPixelShader(RwUInt32 handle) { if (g_rwXbPixelShader != handle) g_rwHook(g_rwXbPixelShader = handle); }
+#endif
 void RwXbFlushRenderStates() { for (int i = 0; i < g_rwXbRenderStateNumDirty; i++) g_rwHook(g_rwXbRenderStateList[i]); }
 PIN_FUNC(RwV3dLength);
 PIN_FUNC(RwXbFlushRenderStates);
+#ifndef RW_STANDINS_NATIVE_SHADERS
 PIN_FUNC(RwXbSetVertexShader);
 PIN_FUNC(RwXbSetPixelShader);
+#endif

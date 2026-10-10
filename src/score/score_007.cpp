@@ -111,10 +111,6 @@ void __stdcall DrawBlobShadows(CScoreShadowView *sv, int view)
     SetAlphaBlendStages();
 }
 
-#ifdef B3_MVP
-// debug/entitymgr.cpp's MVP RenderPass still calls the draft's name.
-void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view) { DrawBlobShadows((CScoreShadowView *)buf, view); }
-#endif
 
 // FUNCTION: 0x0019a7c0 ?DrawShadow@CScoreShadowCaster@@QAEXPBUCVec4@@MM@Z (NONMATCHING frame 0xdc vs 0xbc: orig shares the LookAt result slot (esp+0x40) with the two segments and holds the 1.0 constant in XMM2 / the car pointer in EAX early; ours keeps the LookAt result in its own slot (esp+0xa0), loads 1.0 into XMM1, and copies the x/k arguments into temps before the pushes; operations and order otherwise as the original; tried: separate matrix m + rows copy, m2 = LookAt() directly, x as a single in-place variable, MinF chain)
 // Draws the shadow of the car under the caster: a look-along matrix at the caster's position

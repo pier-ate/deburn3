@@ -312,8 +312,10 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
 // 0x00189660 (eax = direction, ecx = angle out, stack: radial out): maps a unit direction to a
 // radial value from y and a "diamond" angle (0..1 round the compass) from x,z.
 // The 2-argument helper is inline-asm atan2 (core/maths.h ATan2: fpatan through stack slots).
+// Parameter order angle, dir, radial: both game call sites (0x18937E, 0x3346A) load dir (EAX) before
+// angle (ECX), the right-to-left order of this declaration (match_m13).
 // FUNCTION: 0x00189660
-void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial)
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
 {
     float y = dir[1];
     float r;

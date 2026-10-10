@@ -338,7 +338,6 @@ extern int g_rsValueTab[];                  // 0x0075D4A0 + id * 4
 extern CTrackBloom g_trackBloom7397B0;      // 0x007397B0
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
-bool Func_153BE0(CMusicPlayer *mp, int a);  // 0x00153BE0 (this=EAX, a on the stack): steps the music start
 
 // FUNCTION: 0x00014860 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
@@ -437,7 +436,7 @@ bool CFeLoader::Start()
         state = 0xA;
     }
     case 0xA:
-        if (!Func_153BE0(&g_musicPlayer, 1))
+        if (!g_musicPlayer.Func_153BE0(1))
             return false;
         state = 0xB;
     case 0xB:

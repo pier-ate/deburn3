@@ -1331,8 +1331,3 @@ apply:
     mp->Func_1553D0();
     return true;
 }
-
-#ifdef B3_MVP
-// The MVP front-end loader (app/feloadtask.cpp) still calls this as a free function.
-bool Func_153BE0(CMusicPlayer *mp, int a) { return mp->Func_153BE0(a); }
-#endif

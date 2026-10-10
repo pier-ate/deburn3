@@ -1288,7 +1288,7 @@ void __stdcall DrawHudCarTags(void *arg);                           // 0x18EE10 
 #include "cg1/twod.h"
 #include <math.h>
 void PushEffectTarget();                                           // 0x00032810 (render_004.cpp)
-void __stdcall EnvDirToAngle(const float *dir, float *angle, float *radial);   // 0x00189660 (environment.cpp)
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (environment.cpp)
 extern int g_sunTexA;                                               // 0x0045BC10 (texture pointer)
 extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
 extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
@@ -1331,7 +1331,7 @@ static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
     uvs[0].x = u; uvs[0].y = 0.015625f; uvs[1].x = u; uvs[1].y = 1.015625f;
     Draw2DRects(corners, &colour, &origin, 1, uvs);
     float angle, radial;
-    EnvDirToAngle((const float *)&sunDir, &angle, &radial);
+    EnvDirToAngle(&angle, (const float *)&sunDir, &radial);
     float u0 = 15.5f - angle;
     float u1 = u0 + 1.0f;
     float v = (0.5f - (1.0f - 0.0f - radial)) * 24.0f;
@@ -1550,7 +1550,6 @@ static void Mvp_RenderStreamB_1ADD60(void *stream)
     }
     Render_End();
 }
-void __stdcall Mvp_ScoreShadow_19A580(void *buf, int view);         // 0x0019A580 (not decompiled)
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
 void __stdcall Mvp_DrawResults_18EA50(void *results, int view);     // 0x0018EA50 (view=EAX; not decompiled)
 void __stdcall Mvp_RenderWaterView_3E520(CGraphicsManager *gm, void *view, int flag); // 0x0003E520 (not decompiled)
@@ -1640,6 +1639,7 @@ void Mvp_DrawScreenBlur2_474D0(void *params);                       // 0x000474D
 #include <stdlib.h>
 #include "race/playerflow.h"
 #include "render/radialblur.h"
+#include "score/scoreshadow.h"
 extern char g_blurSlotTable[];                                      // 0x004D6C90
 struct CModelDrawView;
 void DrawModel(CModelDrawView *m);                                  // 0x18DE00 (vehiclemodel.cpp; m=ESI)
@@ -1778,7 +1778,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     Mvp_RenderRaceCars(mgr, flag, flag);
     g_fx.ClearLists();
     Mvp_RenderStreamB_1ADD60(stream);
-    Mvp_ScoreShadow_19A580((char *)&g_environment + 0x640, flag);
+    DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
     g_fx.Render(flag);
     Mvp_CoronaDraw_17F7E0(&g_fx, flag);
     ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
