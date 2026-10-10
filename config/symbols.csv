@@ -5245,6 +5245,8 @@ address,name,kind,convention,confidence,source,notes
 0x00122500,Func_122500,func,custom(esi=car),low,match_m8,first-time car physics body set-up (rumble head; wheels; inertia defaults)
 0x0011BE40,PlayerCar_GatherCrashContacts,func,car=ECX (fastcall; tail jmp 0x122D00),matched,match_m9,virtual slot 4 of C_vt_003B1160; if crashed (+0x210) gathers contacts
 0x00123790,CVehicle::CastWheelRay,func,this=ESI 4 stack ret 0x10,medium,match_m9,nearest contact triangle under a wheel; NONMATCHING regalloc
+0x0041A500,g_crashKickLong,data,float,medium,match_m15,"1.2 (.data); CSlotCar::Func_125100 0x125100 front/back kick scale factor"
+0x0041A504,g_crashKickScale,data,float,medium,match_m15,"10.0 (.data); CSlotCar::Func_125100 0x125100 impulse scale"
 0x000152E0,CFeLoader::StopMovie,func,custom,likely,match_m16,this on the stack ret 4; inlines CMusicPlayer::SetMode(1); fades/releases the movie voice
 0x00014D80,CFeLoader::Stop,func,thiscall,likely,match_m16,vtable 0x3A9E7C slot 4; tail-jumps to 0x61BF0
 0x001AD120,RenderStreamWater,func,renderer/fov/refl pushed list=EDI ret 0xC,medium,mvp_loop18,the stream's water groups (MVP draft in entitymgr.cpp)
