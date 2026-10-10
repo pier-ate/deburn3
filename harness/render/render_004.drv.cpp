@@ -10,7 +10,7 @@ D3DVertexBuffer *g_effectVB;            // 0x004A1CF8
 int g_effectDrawArg;                    // 0x004A1CFC
 int g_sunTexA, g_sunTexC, g_sunTexB;
 CGraphicsManager g_graphicsManager;
-void *volatile g_effectEscape[] = { &g_graphicsManager, &g_sunTexA, &g_sunTexB, &g_sunTexC, &g_effectVB, &g_effectDrawArg };
+void *volatile g_effectEscape[] = { &g_graphicsManager, &g_sunTexB, &g_sunTexC, &g_effectVB, &g_effectDrawArg };
 static void (*volatile g_fpDraw)();
 static volatile int g_sinkDraw;
 extern "C" void LightDraw(int a, int b, int c) { g_sinkDraw = a + b + c; g_fpDraw(); }   // 0x1D7D10 (cdecl)
