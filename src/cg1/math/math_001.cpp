@@ -147,6 +147,105 @@ int CCollMesh::Query(const void *a, void *b)
     return result;
 }
 
+// FUNCTION: 0x001afc90 ?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z (NONMATCHING)
+// Walk logic copied from CCollMesh::Query (same kd-tree shape). First build only: frame 0x348 vs 0x358, the
+// three SlabClip calls pass their args differently (game: stack copies + SlabClip's EAX/ECX/EDX convention,
+// which the NONMATCHING SlabClip 0x1B0330 callee blocks), XMM constants hoisted differently (game xmm4 = eps
+// loaded after RecipExtent, ours xmm5/xmm6). tried: nothing beyond the first build (callee blocks it).
+// The callback twin of CCollMesh::Query: walks the kd-tree along the segment (clipped to the tree's box first)
+// and hands every leaf mesh the segment crosses to CastSegmentMesh / CastSegmentFloatMesh with cb and the
+// caller's `range` as the user pointer (this=EDI, seg/cb/range on the stack, ret 0xC).
+void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), float *range)
+{
+    const CCollMesh *tree = (const CCollMesh *)this;
+    const CMoveSegment *seg = (const CMoveSegment *)segArg;
+    PFN_MeshHit cb = (PFN_MeshHit)cbArg;
+    float tMax = 1.0f;
+    float tMin = 0.0f;
+    if (!SlabClip(&tMax, &tMin, seg->to.x, seg->from.x, tree->m_box.b.x, tree->m_box.a.x))
+        return;
+    if (!SlabClip(&tMax, &tMin, seg->to.y, seg->from.y, tree->m_box.b.y, tree->m_box.a.y))
+        return;
+    if (!SlabClip(&tMax, &tMin, seg->to.z, seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
+        return;
+    SKdChild root;
+    root.index = 0;
+    if (tree->m_rootInner == 0)
+        root.kind = tree->m_rootKind;
+    else
+        root.kind = 0xFF;
+    CVec4 dir;
+    dir = Vec4Sub(seg->to, seg->from);
+    CVec4 from;
+    from = seg->from;
+    CVec4 invDir;
+    invDir = RecipExtent(&seg->from);
+    const float eps = 1e-05f;
+    SKdEntry stack[64];
+    SKdEntry *e = stack + 1;
+    stack[0].child = &root;
+    stack[0].tA = tMin - eps;
+    stack[0].tB = tMax + eps;
+    do {
+        e--;
+        if (e->child->kind == 0xFF) {
+            const unsigned char *nodes = tree->m_nodes;
+            do {
+                const SKdNode *node = (const SKdNode *)(nodes + (e->child->index << 4));
+                int ax = node->child[0].axis;
+                float d = (&dir.x)[ax];
+                float tA = e->tA;
+                float tB = e->tB;
+                float pB = tB * d + (&from.x)[ax];
+                float pA = tA * d + (&from.x)[ax];
+                if (d > 0.0f) {
+                    if (node->child[1].split > pB) {
+                        e->child = &node->child[0];
+                    } else if (pA > node->child[0].split) {
+                        e->child = &node->child[1];
+                    } else {
+                        float inv = (&invDir.x)[ax];
+                        float prevA = e->tA;
+                        float prevB = e->tB;
+                        e++;
+                        e->child = &node->child[0];
+                        e->tA = prevA;
+                        e->tB = prevB;
+                        if (pB > node->child[0].split)
+                            e->tB = (node->child[0].split - pB) * inv + prevB + eps;
+                        e[-1].child = &node->child[1];
+                        if (node->child[1].split > pA)
+                            e[-1].tA = (node->child[1].split - pA) * inv - eps + e[-1].tA;
+                    }
+                } else {
+                    if (pB > node->child[0].split) {
+                        e->child = &node->child[1];
+                    } else if (node->child[1].split > pA) {
+                        e->child = &node->child[0];
+                    } else {
+                        float inv = (&invDir.x)[ax];
+                        float prevA = e->tA;
+                        float prevB = e->tB;
+                        e++;
+                        e->child = &node->child[1];
+                        e->tA = prevA;
+                        e->tB = prevB;
+                        if (node->child[1].split > pB)
+                            e->tB = (node->child[1].split - pB) * inv + prevB + eps;
+                        e[-1].child = &node->child[0];
+                        if (pA > node->child[0].split)
+                            e[-1].tA = (node->child[0].split - pA) * inv - eps + e[-1].tA;
+                    }
+                }
+            } while (e->child->kind == 0xFF);
+        }
+        if (tree->m_quant)
+            CastSegmentMesh(seg, (const SQuantMesh *)(tree->m_leaves + (e->child->index << 4)), cb, range);
+        else
+            CastSegmentFloatMesh((const SFloatMesh *)(tree->m_leaves + (e->child->index << 4)), seg, cb, range);
+    } while (e > stack);
+}
+
 // FUNCTION: 0x001aff70 (NONMATCHING vector set-up, frame (0x254) and stack slots now match; the walk loop differs in register homes: game keeps the mesh in EBX during the box setup and reloads it from [ebp+8] in the loop, flags/mask in EDI+EBX, `first` int with ushort index, count spilled to [esp+0x14]; ours homes mesh in EDI and count in EBX; tried: CVec4 q[4] array for hi/lo/inner/outer, single-expression flags, child/mask locals vs e->child/e->mask, node computed per branch, int first/count)
 // Calls cb for every triangle of every leaf mesh of the kd-tree that the sphere (xyz centre, w radius)
 // can touch. The flags word of a stack entry tells which sides of the sphere's box are still undecided;

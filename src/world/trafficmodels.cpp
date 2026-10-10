@@ -185,18 +185,13 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 // The body of CTrafficCar::Reset, also expanded inline by CTrafficWorld::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
 {
+    c->m_flags &= 0xE2;
+    c->mode = 0;
+    c->m_38 = 0;
     c->m_47 = 0xFF;
     c->path = 0xFF;
     c->behind = 0xFF;
     c->ahead = 0xFF;
-    c->m_4A = 0xFF;
-    c->m_owner = 0xFF;
-    c->m_42 = 0xFF;
-    c->m_43 = 0xFF;
-    c->m_0C = -5.0f;
-    c->m_flags &= 0xE2;
-    c->mode = 0;
-    c->m_38 = 0;
     c->m_2C = 0.0f;
     c->m_00 = 0.0f;
     c->m_04 = 0.0f;
@@ -205,14 +200,19 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->m_20 = 0.0f;
     c->m_1C = 0.0f;
     c->m_08 = 5.0f;
+    c->m_0C = -5.0f;
+    c->m_4A = 0xFF;
     c->m_lateral = 0.0f;
     c->stopDistance = -1.0f;
     c->m_14 = 5.0f;
     c->m_4D = 0;
     c->m_18 = 0.0f;
+    c->m_owner = 0xFF;
     c->m_24 = 0.0f;
     c->m_4C = 0;
     c->m_48 = 0;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
     c->m_3C = 0xFFFF;
     c->m_3E = 0xFFFF;
 }
@@ -2792,26 +2792,46 @@ bool EntityMgr_LoadTraffic(void *traffic)
     }
     return true;
 }
-// 0x1A1E10: the traffic release (CB3World::Release; traffic on the stack, ret 4). MVP draft from the
-// disassembly; not matched. Clears the road nodes, resets the drivers and lane records, unregisters the
-// vehicle stats, frees the twelve model locks and parks the load state at 0x18.
+#undef TW_AT
+#endif
+
+#include "world/trafficaxle.h"
+#include "game/locks.h"
+#include "physics/vehiclestats.h"
+extern CLock g_trafficModelLocks[12];  // 0x003FA024 (stride 0x10; owner 2 uses the set 0x4C locks further on)
+#define TW_AT(T, off) (*(T *)((char *)tw + (off)))
+// FUNCTION: 0x001a1e10 (NONMATCHING)
+// Frame (and esp,-16 + push ecx), XMM0-5 constants and the store sets agree; differs in register homes/store order:
+// the original walks the drivers with ESI = driver+0x5c (axle1), keeps the 254 counter on the stack, and 0xFFFF in
+// EDI; ours uses EDX+EAX pointers and the counter in EDI. tried: ResetCarFields order from the disasm, index vs
+// pointer-walk driver loop, node loop re-reading the stack param, CONV_ALIGN16_OBJ, a leaf CTrafficDriver::Reset
+// stand-in (XMM0-3 clobber) so xmm4/xmm5 hold the constants. Promoted out of B3_MVP (behaviour unchanged).
+// The traffic release (CB3World::Release; traffic on the stack, ret 4). Clears the road nodes, resets the
+// drivers and lane records, unregisters the vehicle stats, frees the twelve model locks and parks the load
+// state at 0x18.
 void __stdcall TrafficReset_1A1E10(void *traffic)
 {
-    CTrafficWorld *tw = (CTrafficWorld *)traffic;
-    for (int n = 0; n < tw->m_numNodes; n++)
-        ((CRoadNode *)((char *)tw + 4 + n * 0x118))->Clear();
-    for (int i = 0; i < 254; i++) {
-        char *d = (char *)tw->m_drivers[i];
+    CONV_ALIGN16_OBJ();
+    CTrafficWorld *tw;
+    CRoadNode *node = (CRoadNode *)((char *)traffic + 4);
+    for (int n = 0; n < ((CTrafficWorld *)traffic)->m_numNodes; n++, node++)
+        node->Clear();
+    tw = (CTrafficWorld *)traffic;
+    char *d = (char *)tw->m_drivers[0];
+    for (int i = 254; i != 0; i--, d += 0x180) {
         ((CTrafficDriver *)d)->Reset();
         for (int a = 0; a < 2; a++) {
             CTrafficAxle *axle = (CTrafficAxle *)(d + a * 0x30);
             axle->m_path = 0xFF;
             axle->m_point = -1;
             axle->m_driver = 0xFF;
+            axle->m_quad[0] = 0xFFFF;
+            axle->m_quad[1] = 0xFFFF;
+            axle->m_quad[2] = 0xFFFF;
+            axle->m_quad[3] = 0xFFFF;
             float *f = (float *)axle;
             f[0] = f[1] = f[2] = f[3] = 0.0f;
             f[4] = 0.0f; f[5] = 1.0f; f[6] = 0.0f;
-            axle->m_quad[0] = axle->m_quad[1] = axle->m_quad[2] = axle->m_quad[3] = 0xFFFF;
             axle->m_points = 0;
         }
     }
@@ -2834,7 +2854,6 @@ void __stdcall TrafficReset_1A1E10(void *traffic)
     TW_AT(int, 0x374FC) = 0x18;
 }
 #undef TW_AT
-#endif
 
 // ---------------------------------------------------------------------------------------------
 // mvp_loop87: 0x1A4710 CTrafficWorld::Render (stdcall(traffic, view), ret 8), written from the disassembly.

@@ -1,6 +1,7 @@
 // Harness driver for src/cg1/math/math_001.cpp.
 #include "cg1/math_001.h"
 #include "cg1/spheretree.h"
+#include "camera/cameratuning.h"
 #include "score/scoregate.h"
 #include "world/trafficaxle.h"
 #include "common/conv.h"
@@ -55,5 +56,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 19: WalkMesh((int)hdr, (void *)&tri[0], (void *)g_meshCb, out); break;
     case 20: g_sink = CastSegmentFloatMesh((const SFloatMesh *)tri, (const CMoveSegment *)&tri[2], g_meshCb, out); break;
     case 6: g_sink = SphereTouchesBox(aabb, &tri[0]); break;
+    case 21: ((CShotTree *)hdr)->Cast(tri, (bool (*)(CShotPick *, float *))g_meshCb, &out[0].x); break;   // 0x1AFC90: this=EDI, 0x162A90 PlaceAt
     }
 }

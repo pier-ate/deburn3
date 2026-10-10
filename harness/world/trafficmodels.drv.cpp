@@ -7,6 +7,14 @@ CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
 
 void AssignLinkCars(CRoadNode *node, int link);
+void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
+#include "game/locks.h"
+#include "physics/vehiclestats.h"
+CLock g_trafficModelLocks[12 + 0x4C + 1];   // 0x3FA024
+CVehicleStats g_vehicleStats[8];            // 0x479560
+static volatile int g_unregSink;
+static void (*volatile g_unregFp)();
+void CVehicleStats::Unregister() { g_unregSink = (int)this; g_unregFp(); }   // 0x134DA0: this=EAX
 struct CLoadWorld;
 void __stdcall StepSectionLoad(CLoadWorld *world, float t);   // 0x1A3AE0
 static void (*volatile g_fp)();
@@ -69,6 +77,7 @@ float g_findDist, g_findPos;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
+    TrafficReset_1A1E10(&g_trafficWorld);   // 0x1AAB2C: push traffic; call (ret 4)
     g_trafficWorld.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
     StepSectionLoad((CLoadWorld *)&g_trafficWorld, 0.0f);   // 0x1A1B43: push 0; push esi
