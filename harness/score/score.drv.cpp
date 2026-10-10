@@ -121,15 +121,8 @@ void ScoreComboExpire(CScoreCombo *combo)
     g_sinkS = (int)combo;
     g_fp();
 }
-// 0x1994D0: this=ECX, four stack arguments, ret 0x10.
-struct CAwardTracker { void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB); };
-void CAwardTracker::Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB)
-{
-    CONV_STACK(combo); CONV_STACK(racer); CONV_STACK(flagA); CONV_STACK(flagB);
-    g_sinkS = (int)this;
-    g_fp();
-    g_sinkS = (int)combo + (int)racer + flagA + flagB;
-}
+// 0x1994D0 CAwardTracker::Credit (this=ECX, four stack arguments, ret 0x10) is in src since mvploop82; its
+// callees and data are in score.credit.cpp.
 void ScoreShuntAward(CRaceProgress *p);
 bool Func_198E60(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);

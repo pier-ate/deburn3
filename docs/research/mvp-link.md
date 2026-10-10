@@ -2233,6 +2233,25 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
   (ltcg-matching.md esc17, "Open (mvploop81)").
 - Report: build/reports/mvploop81.txt.
 
+## Round 82 (mvploop82, 2026-10-10): the two-race loop completes; the takedown award
+
+- **Regression check after round 81's initialiser change** (build/mvp_82, r1 860 s, no fault): race 1 -> results ->
+  AUTOSAVE -> BURNOUT POINTS -> TAKEDOWN BREAKDOWN -> SELECT OPTIONS -> race 2, which now drives and finishes
+  (CONGRATULATIONS, runs/20261010_185435_b3_mvp_22/853.png). Nothing regressed in the shots.
+- **TAKEDOWN BREAKDOWN rows stayed 0** although RACE RESULTS said TAKEDOWNS 2 (the original shows STANDARD 1 for one
+  takedown). Traced with write watchpoints in the original: Func_61CF0 copies the counters from CRacer::Retire
+  0x18E050's snapshot of CRaceProgress (racer+0x10D0 -> +0x16D0), and the live counters CRaceProgress+0xBC/+0xC0/+0xC4
+  are incremented by CAwardTracker::Credit 0x1994D0. That was trap 12 (`va=?`) in our link, so takedowns never
+  counted by kind and never paid takedown points (BURNOUT POINTS' TAKEDOWN BONUS was 0 in every round).
+  Credit is now in score.cpp (harness-visible, NONMATCHING); r3 hit it twice without fault (both takedowns were
+  rival ones, so the player's rows still need a run with a player takedown).
+- **Initialiser audit:** g_unitX/g_axisPosY were already copied at 16 bytes (bounded by the next original global);
+  only `data_zero_report.txt` printed the gap (48/64) and listed g_saveLoadResult as STILL ZERO. The report is now
+  bounded by sizeof too. Of 204 src globals with an original address, 27 are cut by sizeof and one has no size
+  (g_pD3DDevice, gap 4).
+- Reading `mov esi, A; sub esi, ecx; lea eax, [ecx+K]; ... [esi+eax]`: the base is A + K, not A (a wrong turn here).
+- Report: build/reports/mvploop82.txt.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.

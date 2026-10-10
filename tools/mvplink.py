@@ -1246,6 +1246,11 @@ def zero_report(zeros, xo, xn, src_obj_names, dnames, covered=frozenset()):
     ours = sorted(syms.values())
     read_pe = pe_reader(os.path.join(OUT, "default.exe"))
     import bisect
+    report_sizes = known_sizes()
+    try:
+        from mvpsizecheck import decor_size as mvpsizecheck_decor
+    except Exception:   # noqa: BLE001 - a report bound only
+        mvpsizecheck_decor = None
     b_rows = []
     for sym, our_va in sorted(syms.items()):
         if objof.get(sym) not in src_obj_names or classify(sym) not in ("data", "cdata"):
@@ -1256,6 +1261,12 @@ def zero_report(zeros, xo, xn, src_obj_names, dnames, covered=frozenset()):
             continue
         j = bisect.bisect_right(ours, our_va)
         n = min(64, (ours[j] - our_va) if j < len(ours) else 4, raw_end - va)
+        # mvploop82: bound the report by sizeof too, as data_init_obj does (the report showed g_unitX n=48 and
+        # g_axisPosY n=64, and g_saveLoadResult (an int whose original value is 0) as STILL ZERO with n=52, all
+        # from the gap to our next public symbol; the initialiser itself copied 16/16/nothing)
+        sz = report_sizes.get(idn) or (mvpsizecheck_decor(sym) if mvpsizecheck_decor else None)
+        if sz:
+            n = min(n, sz)
         if n <= 0:
             continue
         # map VAs are the PE's (imagebld rebases into the XBE), so read our bytes from default.exe, not the XBE

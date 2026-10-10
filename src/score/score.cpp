@@ -886,9 +886,15 @@ void ScoreShuntAward(CRaceProgress *p)
 }
 #pragma inline_depth()
 
-// The per-racer award tracker at racer+0x13D8 (0x1994D0: this=ECX, four stack arguments, ret 0x10).
+// The per-racer award tracker at racer+0x13D8 (0x1994D0: this=ECX, four stack arguments, ret 0x10): the last hit
+// on this racer. Credit (end of this file) reads it for the takedown kind.
 struct CAwardTracker
 {
+    bool  m_byRacer;                    // +0x00 the hit came from a racer (signature takedown zones)
+    bool  m_byTraffic;                  // +0x01 the hit came from a traffic car (m_08 = its driver record)
+    char  m_pad02[0x08 - 0x02];
+    char *m_08;                         // +0x08 the hitter (CTrafficDriver record when m_byTraffic)
+
     void Credit(CScoreCombo *combo, CRacer *racer, int flagA, int flagB);
 };
 
@@ -3150,3 +3156,198 @@ void __stdcall UpdateTakeDownStats(CRaceProgress *progress, CRaceResult *record)
         }
     }
 }
+
+// ---- mvploop82: the takedown award (was a trap in the MVP link: no takedown points, no takedown kind counts, so the
+// TAKEDOWN BREAKDOWN rows stayed 0 and BURNOUT POINTS' TAKEDOWN BONUS row too) ----
+#include "camera/tracktables.h"         // FindTrackIndex 0x158640, GetTrackRegion 0x1586A0
+#include "traffic/trafficcar.h"         // g_trafficDrivers 0x625FB0
+#include "world/trafficnet.h"           // g_trafficWorld 0x6137E0
+#include "world/worldstream.h"          // CWorldStream::SectionOfB 0x19CEE0
+
+extern CWorldStream g_worldStreams[];   // 0x007397C8 (stride 0x1CC)
+extern int   g_takedownPoints;          // 0x003F746C (1000) a takedown
+extern int   g_revengePoints;           // 0x003F7470 (350) the revenge bonus
+extern int   g_aftertouchPoints;        // 0x003F7474 (150) an aftertouch takedown (message 0xA9)
+extern int   g_takedownSlamPoints;      // 0x003F7478 (250) the flagB takedown (message from g_slamMessages)
+extern float g_takedownChainWindowA;    // 0x003F7410 (1.0) s between takedowns for the quick chain
+extern float g_takedownChainWindowB;    // 0x003F7414 (30.0) s for the long chain
+extern int   g_takedownChainPoints[8];  // 0x003F7508 quick chain [0..], long chain [3..] (the game indexes up to 4)
+extern const unsigned char g_slamMessages[5];   // 0x003A4B38
+
+// A signature-takedown zone: a track section range where a racer takedown gets its own message (67 entries).
+struct STakedownZone
+{
+    int           trackA, trackB;       // +0x00 the track CgsID (g_raceState.f0c/f10)
+    unsigned char msg;                  // +0x08
+    unsigned char sectionMin;           // +0x09
+    unsigned char sectionMax;           // +0x0A
+    unsigned char pad[5];
+};
+extern const STakedownZone g_takedownZones[67];  // 0x003A4BC0
+// A signature takedown on a traffic model in a region (8 entries).
+struct STakedownCar
+{
+    int region;                         // +0x00 GetTrackRegion
+    int variant;                        // +0x04 the driver's +0x171, < 0 = any
+    int idA, idB;                       // +0x08 the traffic model's CgsID
+    int msg;                            // +0x10
+    int pad;
+};
+extern const STakedownCar g_takedownCars[8];     // 0x003A4FF0
+
+#pragma inline_depth(0)
+// FUNCTION: 0x001994d0 (NONMATCHING MVP draft from the disassembly, mvploop82; not iterated)
+// Credits `combo`'s racer with a takedown of `victim`: picks the message (standard 0x93, the traffic kind 0x94..0x9C,
+// a racer 0x9D, a signature zone/car from the tables, aftertouch 0xA9, or the flagB kind), posts it with the
+// points, counts the kind (racer +0x118C flagB, +0x1190 signature, +0x1194 standard: the TAKEDOWN BREAKDOWN rows),
+// pays the quick/long chain and the revenge bonus, and adds the points to the racer's totals (+0x4C, +0xAC).
+void CAwardTracker::Credit(CScoreCombo *combo, CRacer *victim, int flagA, int flagB)
+{
+    float now = RawAt<float>(combo->m_racer, 0x10DC);
+    bool single = g_raceState.numLocal == 1;
+    if (this) {
+        RawAt<bool>(combo, 9) = m_byRacer;
+        RawAt<char *>(combo, 0xC) = m_08;
+    } else {
+        RawAt<bool>(combo, 9) = false;
+        RawAt<char *>(combo, 0xC) = 0;
+    }
+    RawAt<char>(combo, 7) = (char)flagA;
+    RawAt<char>(combo, 8) = (char)flagB;
+    RawAt<char>(combo, 6) = RawAt<char>(combo->m_racer, 0x1689 + RawAt<signed char>(victim, 0x19BC));
+    RawAt<float>(combo, 0xF8 + RawAt<signed char>(victim, 0x19BC) * 4) = now;
+    int points = g_takedownPoints;
+    int msg = 0x93;
+    if (RawAt<char>(combo, 8)) {
+        msg = g_slamMessages[Min(RawAt<int>(combo, 0x128), 4)];
+        RawAt<int>(combo, 0x128)++;
+        RawAt<int>(combo->m_racer, 0x118C)++;
+        points = g_takedownSlamPoints;
+        combo->Post(msg, points, 3, true);
+    } else {
+        bool special = false;
+        if (this) {
+            if (m_byRacer) {
+                msg = 0x9D;
+                if (single && RawAt<char>(victim, 0x15CC) == 1) {
+                    for (int i = 0; i < 67; i++) {
+                        const STakedownZone &z = g_takedownZones[i];
+                        if (g_raceState.f0c != z.trackA || g_raceState.f10 != z.trackB)
+                            continue;
+                        char *car = (char *)g_slotCars[RawAt<signed char>(victim, 0x19BC)].car;
+                        int slot = RawAt<signed char>(car, 0x216);
+                        if (slot < 0)
+                            continue;
+                        int section = g_worldStreams[RawAt<signed char>(car, 0x217)].SectionOfB(slot);
+                        if (section >= z.sectionMin && section <= z.sectionMax) {
+                            msg = z.msg;
+                            points = 1500;
+                            special = true;
+                            break;
+                        }
+                    }
+                }
+            } else if (m_byTraffic) {
+                char *d = m_08;
+                switch (RawAt<signed char>(d, 0x173)) {
+                case 1: msg = 0x94; break;
+                case 2: msg = 0x95; break;
+                case 3: msg = 0x96; break;
+                case 4: msg = 0x97; break;
+                case 5: msg = 0x98; break;
+                case 7: msg = 0x99; break;
+                case 8: msg = 0x9A; break;
+                case 9: msg = 0x9B; break;
+                case 11: msg = 0x9C; break;
+                }
+                if (single) {
+                    if (RawAt<char>(d, 0x173) == 4) {
+                        char *tow = RawAt<char *>(RawAt<char *>(RawAt<char *>(d, 0x16C), 0xC), 0x2424);
+                        if (tow)
+                            d = (char *)&g_trafficDrivers[RawAt<unsigned char>(tow, 0x2429)];
+                    }
+                    const int *ids = (const int *)((char *)&g_trafficWorld + 0x34390) + RawAt<unsigned char>(d, 0x176) * 2;
+                    int idA = ids[0], idB = ids[1];
+                    int track = FindTrackIndex(*(CgsID *)&g_raceState.f0c);
+                    if (track != -1) {
+                        for (int i = 0; i < 8; i++) {
+                            const STakedownCar &e = g_takedownCars[i];
+                            if (GetTrackRegion(track) != e.region || idA != e.idA || idB != e.idB)
+                                continue;
+                            if (e.variant < 0 || RawAt<char>(d, 0x171) == (char)e.variant) {
+                                msg = e.msg;
+                                points = 1500;
+                                special = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if (RawAt<char>(combo, 7) && !special) {
+            msg = 0xA9;
+            points = g_aftertouchPoints;
+        }
+        combo->Post(msg, points, 3, combo->m_11);
+        RawAt<int>(combo, 0x12C) = -1;
+        if (special) {
+            if (msg >= 0xAF && msg <= 0xC2) {
+                RawAt<int>(combo, 0x12C) = msg - 0xAF;
+                RawAt<unsigned>(combo->m_racer, 0x1178) |= 1u << (msg - 0xAF);
+            }
+            RawAt<int>(combo->m_racer, 0x1190)++;
+        } else {
+            RawAt<int>(combo->m_racer, 0x1194)++;
+        }
+        float &quick = RawAt<float>(combo, 0x110);
+        if (quick > now || quick == -1.0f) {
+            int n = ++RawAt<int>(combo, 0x114);
+            quick = g_takedownChainWindowA + now;
+            if (n > 1) {
+                int k = Min(n - 2, 4);
+                points += g_takedownChainPoints[k];
+                combo->Post(k + 0xA3, points, 3, combo->m_11);
+            }
+        }
+        float &chain = RawAt<float>(combo, 0x118);
+        if (chain > now || chain == -1.0f) {
+            int n = ++RawAt<int>(combo, 0x11C);
+            chain = g_takedownChainWindowB + now;
+            if (n > 1) {
+                int k = Min(n - 1, 4);
+                points += g_takedownChainPoints[3 + k];
+                combo->Post(k + 0x9E, points, 3, combo->m_11);
+            }
+        }
+        if (RawAt<char>(combo, 6)) {
+            // the revenge award: CScoreCombo::Post(0xA7, points, 3, m_11) expanded in place
+            bool force = combo->m_11;
+            points += g_revengePoints;
+            if (!g_race.IsShowingReplay()) {
+                if (combo->m_award > 0xA7) {
+                    if (g_race.current->mode->ScoreFlags() & 3)
+                        combo->m_awardValue = Max(points, combo->m_awardValue);
+                } else {
+                    combo->m_11 = force;
+                    if (!RacerNoAwards(combo->m_racer) || force) {
+                        int value = points;
+                        if (!(g_race.current->mode->ScoreFlags() & 3))
+                            value = 0;
+                        combo->m_award = 0xA7;
+                        combo->m_awardValue = Max(value, combo->m_awardValue);
+                        combo->m_awardTime = RawAt<float>(combo->m_racer, 0x10DC);
+                        combo->m_showAward = true;
+                    }
+                }
+            }
+        }
+    }
+    CRaceProgress *p = (CRaceProgress *)((char *)combo->m_racer + 0x10D0);
+    if (g_race.current->mode->ScoreFlags() & 3) {
+        int v = (int)(float)points;
+        RawAt<int>(p, 0x4C) += v;
+        RawAt<int>(p, 0xAC) += v;
+    }
+}
+#pragma inline_depth()
