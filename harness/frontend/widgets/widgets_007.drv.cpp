@@ -164,6 +164,21 @@ __declspec(noinline) void EcaCaller()
     g_widgetMgr.m_w49D0.Func_ECA20(&g_ecaA, &g_ecaB, &g_ecaC, &g_table);
 }
 
+// 0xECE60: the original caller (0xAE800) holds CVec2 locals (aligned frame), list in EAX.
+float g_hudGridRight, g_hudGridLeft;    // 0x54F374, 0x54F394
+struct CHudSprite;
+void HudDrawBar(CHudSprite *spr, void *ctx) { g_ssSink[18] = (int)spr; }    // 0x48430 (address only)
+static CFeSpriteDef *g_eceSprites[8];
+static const void *volatile g_eceList = g_table;
+__declspec(noinline) void EceCaller(int a, int b)
+{
+    SS_ALIGNED_FRAME();
+    CVec2 anchor(g_ssF[0], 256.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 size(g_ssF[2], 272.0f);
+    g_widgetMgr.m_w49D0.Func_ECE60(g_eceList, &anchor, &pivot, &size, a, g_eceSprites);
+}
+
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[26] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 CTexDict *g_feTextures;
@@ -199,5 +214,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     BoxCaller1(flag);
     BoxCaller2(flag);
     EcaCaller();
+    EceCaller(row, flag);
     CallIconBox();
 }

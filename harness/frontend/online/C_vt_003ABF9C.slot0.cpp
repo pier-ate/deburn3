@@ -10,6 +10,5 @@ static volatile int g_sfSink[16];
 static CVec2 *volatile g_sfAligned;
 #define SF_ALIGNED() CVec2 sf_v(1.0f, 2.0f); g_sfAligned = &sf_v
 
-// 0xB0AC0: this on the stack, ret 4.
-void COnlineScreen3ABF9C::Func_B0AC0() { CONV_STACK_THIS(); ALIGN_NEED(); g_sfSink[3] = (int)this; g_sfClob(); }
+// 0xB0AC0 is defined in src/frontend/online/C_vt_003ABF9C.cpp (p441_fe).
 // 0xB06F0: this=EAX.

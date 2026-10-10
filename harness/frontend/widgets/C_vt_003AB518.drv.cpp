@@ -1,5 +1,8 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB518.cpp.
 #define FE_W3B_SET
+#define FE_FONTTEXT
+#include "core/textbank.h"
+#include "frontend/C_vt_003AB5D8.h"
 #include "widget_standins.h"
 #include "cg1/fenode.h"
 #include "common/align.h"
@@ -21,6 +24,9 @@ void C_vt_003AB518::Func_C36F0(int arg)
     g_feClob();
 }
 // 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
+// The real body (src, B3_MVP draft) as a harness callee costs FeCentreNodes 0xC40C0 its match
+// (its `and esp,-8` frame is lost), so the harness keeps this stand-in (p441_fe).
+#ifndef B3_MVP
 CFeNode *g_c518NodeRet;
 CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
 {
@@ -33,6 +39,7 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
     g_feSink[11] = (int)this;
     return g_c518NodeRet;
 }
+#endif
 void CFeNode::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
 void FeCentreNodes(CFeNode *a, CFeNode *b);
 

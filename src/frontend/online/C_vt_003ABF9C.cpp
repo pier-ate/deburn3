@@ -280,6 +280,71 @@ void COnlineScreen3ABF9C::Func_B08A0()
     g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
 }
 
+// FUNCTION: 0x000b0ac0 ?Func_B0AC0@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
+// NONMATCHING: same instruction sequence and call args; the game homes this in EBP (loaded from the stack
+// at entry, before the status call) and ours in EDI (loaded after it), which shifts the names cursor and
+// loop registers. Tried: board reread through this (as the game; removed the stack spill), names cursor
+// as a walking pointer, a this=EBX loop-shaped Func_B1A70 stand-in (fixed EBX as zero register).
+// Phase 2 (waiting for the lobby): when the request has finished, asks for the leaderboard rows
+// of the current board (phases 5/6 key it by track, 7/8 by vehicle): the top, a range, or (page 2
+// with a buddy list) the buddies with a pending invite; moves on to phase 3, or shows the result
+// prompt when the request fails. this is on the stack.
+void COnlineScreen3ABF9C::Func_B0AC0()
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    int index = 0;
+    switch (lobby->GetRequestStatus()) {
+    case 2: {
+        Func_B1A70();
+#define B0AC0_BOARD (*((char *)this + 0xF04))
+        if (B0AC0_BOARD == 5 || B0AC0_BOARD == 6)
+            index = FindTrackIndex(*(CgsID *)((char *)this + 0xEE8));
+        else if (B0AC0_BOARD == 7 || B0AC0_BOARD == 8)
+            index = FindVehicleIndex(*(CgsID *)((char *)this + 0xEE8));
+        unsigned short page = *(unsigned short *)((char *)this + 0xF06);
+        int result = 1;
+        if (page == 0) {
+            result = g_netSession.m_lobby.RequestRankTop(0, g_rankBoardIds[B0AC0_BOARD], index, -1);
+        } else if (page == 1 || !g_buddyClient.m_connected) {
+            result = g_netSession.m_lobby.RequestRankRange(1, g_rankBoardIds[B0AC0_BOARD], index, 0, -1);
+        } else if (page == 2) {
+            char names[100][16];
+            const char *list[100];
+            int count = 0;
+            char *slot = &names[0][0];
+            for (int i = 0; i < BuddyApiRosterCount(g_buddyClient.m_ref); i++) {
+                char name[16];
+                bool pending;
+                g_buddyClient.GetBuddyName(i, name);
+                g_buddyClient.IsPending(name, &pending);
+                if (pending) {
+                    strncpy(slot, name, 16);
+                    list[count] = slot;
+                    count++;
+                    slot += 16;
+                }
+            }
+            result = g_netSession.m_lobby.RequestRankUsers(2, g_rankBoardIds[B0AC0_BOARD], index, 0, list, count);
+        }
+#undef B0AC0_BOARD
+        if (result != 1)
+            m_phase = 3;
+        else
+            ShowResultPrompt(0);
+        break;
+    }
+    case 1:
+        m_phase = 5;
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        FeSetPrompt(2, g_textBank->strings[0x4D9], 0, false);
+        break;
+    }
+}
+
 // FUNCTION: 0x000b0d20 ?Func_B0D20@COnlineScreen3ABF9C@@
 // Phase 1 (waiting for the lobby): when the request has finished, asks for the player's own
 // rank on the board of the current phase (phases 5/6 key it by track, 7/8 by vehicle) and moves

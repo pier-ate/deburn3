@@ -7,6 +7,14 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
+#ifdef B3_MVP   // 0xC3E90 draft: its callees' headers (the harness stand-in keeps the TU's other matches)
+#include <float.h>
+#include "frontend/feicons.h"
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs
+#include "frontend/screenmgr.h"           // g_feFade
+#include "hud/hudwidget.h"                // CHudSprite::SetPromptText
+#include "core/textbank.h"
+#endif
 
 // The layout of m_data (the object starts at +0x0C).
 struct C518Data
@@ -216,6 +224,62 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
         h = g_c518Heights[style & 0xFF] * 0.9f + h;
     d.m_9C = h / d.value;
 }
+
+#ifdef B3_MVP
+extern int g_c518Colours[];             // 0x003963B4: g_feFade colour index per kind
+extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
+
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING MVP draft)
+// Harness: as a real callee this costs FeCentreNodes 0xC40C0 its match (the harness diff of the draft
+// itself: convention, block order, font-text arm and tail match), so it stays under B3_MVP.
+// NONMATCHING: convention (this=EBX, style=EAX, id on the stack), block order, the font-text arm and the
+// tail match; the prompt arm and the banner arm schedule their loads differently (game: g_c518Heights[kind]
+// then g_textBank->strings before the two vectors are built and the text index after the pushes; ours
+// loads the strings base after the pushes; banner: g_fe_46465C / this->current loaded earlier in the game).
+// Tried: if/else order (id != 0xF90 first matches the game's layout), vector declaration order (pivot
+// before anchor matched the font arm; size, pivot, pos for the banner).
+// Lays the next cached sprite out for text id `id` (style's low byte = kind): a banner icon (id
+// 0xF90, kind 10), a prompt text (kinds 8 and 9) or a font text in a g_feFade colour. Returns the
+// sprite, or 0 when nothing was laid out. this=EBX, style=EAX, id on the stack.
+CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
+{
+    C518Data &d = *(C518Data *)m_data;
+    CFeNode *ret = 0;
+    int kind = style & 0xFF;
+    if (id != 0xF90) {
+        NextSprite();
+        if (kind == 8 || kind == 9) {
+            CVec2 pivot(0.5f, 0.0f);
+            CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
+            ((CHudSprite *)d.current)->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[id], &pos,
+                                                     &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
+                                                     g_c518Heights[kind], 0, FLT_MAX);
+        } else {
+            CFeSpriteDef *spr = d.current;
+            CVec2 pivot(0.5f, 0.0f);
+            CVec2 anchor(g_fe_570418 * 0.5f, g_fe_570414);
+            spr->SetupFontText(g_font, &anchor, &pivot, &((CVec4 *)&g_feFade)[g_c518Colours[kind]],
+                               g_textBank->strings[id], g_2dTextDraw[2], g_c518Heights[kind]);
+            CVec2 ts(2.0f / spr->size.x, 2.0f / spr->size.y);
+            spr->textScale = *(CFeTextScale *)&ts;
+        }
+        ret = (CFeNode *)d.current;
+    } else if (kind == 10) {
+        NextSprite();
+        CVec2 size(400.0f, 100.0f);
+        CVec2 pivot(0.5f, 0.0f);
+        CVec2 pos(g_fe_570418 * 0.5f, g_fe_570414);
+        ((CFeSprite *)d.current)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+                                           g_fe_46465C, &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
+        ret = (CFeNode *)d.current;
+    }
+    if (++d.m_94 >= 0x2C2) {
+        d.m_94 = -1;
+        d.m_A0 = 160.0f / d.value;
+    }
+    return ret;
+}
+#endif  // B3_MVP
 
 // FUNCTION: 0x000c40c0
 // Centres two nodes' x around half the screen width (a static computed on first use): a is placed

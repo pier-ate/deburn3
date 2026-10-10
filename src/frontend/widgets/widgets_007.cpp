@@ -366,6 +366,66 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     return true;
 }
 
+extern float g_hudGridRight;            // 0x0054F374
+extern float g_hudGridLeft;             // 0x0054F394
+struct CHudSprite;
+void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+
+// FUNCTION: 0x000ece60 ?Func_ECE60@C_vt_003AB4A8@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
+// NONMATCHING: convention, frame, call args and stores agree; the game hoists 0.0/1.0/38.0 into
+// xmm3/xmm2/xmm6 before the loop (zero kept in a register, stored from it in the i==0 arm) and ours
+// loads them in the else arm, so the XMM numbers and temp-slot order differ. Tried: list reaches EAX
+// only with size->x read once (sz.x); pivot zero hoisted before the loop with the white colour (worse).
+// Builds a text box over a string list: a text sprite plus one bar sprite per extra line (a
+// panel for the first), each line sized from the laid-out text. this on the stack, list=EAX.
+bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+{
+    m_active = true;
+    m_0B = false;
+    int root = g_feTextureId;
+    m_flags = 0x19;
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    m_0c = text;
+    text->SetupAnchoredRect(size, pivot, list, anchor, &g_feBackdropColour);
+    m_18 = sprites;
+    Raw<int>(0x1C) = rows;
+    m_20 = (void *)list;
+    for (int i = 0; i < *(int *)((char *)m_20 + 8); i++) {
+        CVec2 head;
+        head.x = anchor->x;
+        CVec2 pos;
+        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
+        CVec2 sz = *size;
+        CVec2 cs;
+        sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+        if (i == 0) {
+            CVec2 zero(0.0f, 0.0f);
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
+            Raw<CFeSpriteSetup *>(0x1C) = panel;
+            panel->SetupPanelEx(&sz, &zero, &head, 0x1B, 0);
+        } else {
+            CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
+            m_18[i - 1] = s;
+            s = m_18[i - 1];
+            float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+            float inv = 1.0f / sz.x;
+            s->invSize.y = k * 19.0f * inv * sz.y;
+            s->invSize.x = k * 38.0f * inv * sz.y;
+            CVec2 pv(0.0f, 0.0f);
+            s->pos = head - pv * sz;
+            s->size = sz;
+            CVec4 white;
+            white.x = 1.0f;
+            white.y = 1.0f;
+            white.z = 1.0f;
+            white.w = 1.0f;
+            s->colour = white;
+            s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+        }
+    }
+    return true;
+}
+
 // FUNCTION: 0x000ed090 ?Func_ED090@C_vt_003AB4A8@@QAE_N_NPBUCVec2@@11PBX0@Z
 // (match_m26: the old residual, g_feTextureId loaded before the two byte stores, was CFeTexDict::Alloc's
 // argument order; it matches with the original's (parent, layer) declaration.)

@@ -83,6 +83,8 @@ public:
     // g_feArrowsEnabled is set.
     void SetArrows(int which);
     void Func_ED140();                  // 0xED140 (this ECX) (W4C: added; placeholder name)
+    // 0xECE60 (this and five arguments on the stack, list=EAX, ret 0x18): text box over a string list
+    bool Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, struct CFeSpriteDef **sprites);
     // 0xED090 (this=EDI, arrowsA=CL, five on the stack, ret 0x14) (p16_fe: added, placeholder name)
     bool Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const void *data, bool panelBox);
 
