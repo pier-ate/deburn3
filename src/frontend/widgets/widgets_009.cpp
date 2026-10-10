@@ -11,7 +11,16 @@
 #include "frontend/feicons.h"
 #include "frontend/fedraw.h"
 
+#include "core/conv.h"
+#include "frontend/fetextpos.h"
+#include "net/fesprites.h"
+
 extern int g_feArrowsEnabled;           // 0x004A1D70
+extern float g_hudGridRight;            // 0x0054F374
+extern float g_hudGridLeft;             // 0x0054F394
+struct CHudSprite;
+void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);        // 0x1C4A60 (sprite=ESI)
 
 // FUNCTION: 0x000ed680
 // The fixed size of one icon of a row (pairs with DrawFeIconRow 0xED530).
@@ -25,6 +34,60 @@ CVec2 SizeFeIconRow(void *text, CFeIconRow *row)
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box)
 {
     return CVec2(box->size.x, box->size.y);
+}
+
+// FUNCTION: 0x000ed6c0 ?Func_ED6C0@C_vt_003AB4A8@@QAEXXZ (NONMATCHING)
+// Conventions, frame size (0x44, via CFeSprite::Place with named locals), this=EBX, i=EDI now agree. Differs: the
+// game reloads m_18[i] (and m_18) at each use while ours keeps &m_18[i] in ESI; the loop constants k*19/k*38 land
+// in other XMM homes (game: xmm6=k*38, [esp+0xc]=k*19); `i = (~flags >> 4) & 1` keeps its movzx byte-not in the game.
+// Tried: real CharPos/CharSize bodies as stand-ins (leaves; clobbering stand-ins spill x/y), ESI-param 1C4A60 stand-in
+// via two opaque calls, Place helper, k19/k38 locals, escaping the widget.
+// Re-lays out the box's sprites after the text changed: the panel takes the text sprite's rect
+// (m_flags 2), or the row sprites (m_flags 8) are placed one per text line under it with their
+// text scale refreshed.
+void C_vt_003AB4A8::Func_ED6C0()
+{
+    CONV_STACK_THIS();
+    FeSpriteFunc_1C4A60((CFeSpriteDef *)m_0c);
+    unsigned flags = m_flags;
+    if (flags & 1) {
+        if (flags & 2) {
+            CFeSpriteDef *text = (CFeSpriteDef *)m_0c;
+            CVec2 zero(0.0f, 0.0f);
+            ((CFeSpriteSetup *)m_10)->SetupPanelEx(&text->pos, &zero, &text->size, 0x1F, 0);
+            return;
+        }
+        if (flags & 8) {
+            int i = (unsigned char)~flags >> 4 & 1;
+            if (i < ((int *)m_20)[2]) {
+                CVec2 pv(0.0f, 0.0f);
+                float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+                float k19 = k * 19.0f;
+                float k38 = k * 38.0f;
+                CVec4 white;
+                white.x = 1.0f;
+                white.y = 1.0f;
+                white.z = 1.0f;
+                white.w = 1.0f;
+                do {
+                    float one = 1.0f;
+                    float x = m_18[i]->pos.x;
+                    CVec2 at;
+                    float y = FeTextCharPos((CFeSpriteDef *)m_0c, &at, i)->y;
+                    CVec2 sz = m_18[i]->size;
+                    CVec2 cs;
+                    float h = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+                    CFeSpriteDef *spr = m_18[i];
+                    spr->invSize.x = (one / sz.x) * k38 * h;
+                    spr->invSize.y = k19 * (one / sz.x) * h;
+                    sz.y = h;
+                    CVec2 anchor(x, y);
+                    ((CFeSprite *)spr)->Place(anchor, pv, sz, white, (PFN_FeSpriteFn)HudDrawBar);
+                    i++;
+                } while (i < ((int *)m_20)[2]);
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x000ed8a0

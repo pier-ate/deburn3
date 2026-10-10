@@ -19,6 +19,8 @@
 #include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
 #include "net/fesprites.h"
 #include "frontend/feheap.h"
+#include "game/raceobj.h"
+#include "game/input.h"
 
 // The fields OnlineFriendsActivate fills (COnlineScreen3AC0F0 keeps them as padding).
 struct CFriendsScreenView
@@ -126,6 +128,106 @@ void COnlineScreen3AC0F0::PollPrompt4()
         g_widgetMgr.m_w0E70.Func_CCC90();
         BuildMenu();
         PlayFeStartSound();
+    }
+}
+
+// The button flags of a player's input record that the page menu reads (shorts; placeholders).
+struct COnlineMenuKeys
+{
+    char  m_pad00[0x10];
+    short m_10;                         // +0x10 left
+    char  m_pad12[0x1C - 0x12];
+    short m_1C;                         // +0x1C right
+    char  m_pad1E[0x28 - 0x1E];
+    short m_28;                         // +0x28 up
+    char  m_pad2A[0x34 - 0x2A];
+    short m_34;                         // +0x34 down
+    char  m_pad36[0x40 - 0x36];
+    short m_40;                         // +0x40 accept
+    char  m_pad42[0x58 - 0x42];
+    short m_58;                         // +0x58 back
+    char  m_pad5A[0xA0 - 0x5A];
+    short m_A0;                         // +0xA0 page 1
+    char  m_padA2[0xAC - 0xA2];
+    short m_AC;                         // +0xAC page 2
+    char  m_padAE[0xB8 - 0xAE];
+    short m_B8;                         // +0xB8 page 3
+};
+
+// FUNCTION: 0x000abb90 ?Func_ABB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING)
+// Only the block layout of the shared left/right cue differs: the game places it right after the CE080 call
+// (the CE140 arm jumps back to it), we place it after the CE140 arm; everything else agrees.
+// Tried: goto label, cue written in each arm, nested if (m_10 || m_1C) with if/else (much worse),
+// page3 test via `if (in)` (this fixed the setne).
+// State 3 (the page menu): back returns to the menu (state 1), the d-pad moves the page cursor,
+// accept selects, and the page buttons of the active player (or of any pad, page 4) switch pages.
+void COnlineScreen3AC0F0::Func_ABB90()
+{
+    COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
+    if (in->m_58) {
+        g_sfx.Play(g_sfx.m_channelB, 0x87F985B778000000ui64, 0.3f, 1.0f, false, 0.0f);
+        if (m_state == STATE_3) {
+            m_state = STATE_MENU;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+        }
+        return;
+    }
+    if (in->m_10) {
+        g_widgetMgr.m_w0F40.Func_CE080();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (in->m_1C) {
+        g_widgetMgr.m_w0F40.Func_CE140();
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        return;
+    }
+    if (in->m_28) {
+        g_widgetMgr.m_w0F40.Func_CE200();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (in->m_34) {
+        g_widgetMgr.m_w0F40.Func_CE250();
+        g_sfx.PlayKbMove();
+        return;
+    }
+    if (in->m_40) {
+        C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+        w.Func_CF2E0(w.m_page.type, w.m_page.index);
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (in->m_A0) {
+        g_widgetMgr.m_w0F40.Func_CDF80();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    if (in->m_AC) {
+        g_widgetMgr.m_w0F40.SelectPage2();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    bool page3 = false;
+    if (in)
+        page3 = in->m_B8 != 0;
+    if (page3) {
+        g_widgetMgr.m_w0F40.SelectPage3();
+        g_sfx.PlayKbSelect();
+        return;
+    }
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        bool hit = false;
+        if (p)
+            hit = p->menu.rep[15].pressed != 0;
+        if (hit) {
+            g_sfx.PlayKbSelect();
+            g_widgetMgr.m_w0F40.SelectPage4();
+            return;
+        }
     }
 }
 

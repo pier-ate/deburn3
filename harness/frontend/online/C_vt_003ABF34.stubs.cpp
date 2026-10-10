@@ -8,16 +8,7 @@ static void *volatile g_f34Esc2[8];
 
 #include "core/vec4.h"
 static CVec2 *volatile g_f34Aligned;
-// 0x9FC20 ShowRows: this=ESI (kept), calls out; it holds an 8-aligned local (CVec2), so LTCG keeps
-// its callers' stacks aligned (the dead `push ecx` slot; wave3-frontend-2 rule 4).
-void COnlineScreen3ABF34::ShowRows()
-{
-    CVec2 v(1.0f, 2.0f);
-    g_f34Aligned = &v;
-    g_f34Clob();
-    g_f34Sink[0] = m_state;
-    g_f34Sink[1] = m_top;
-}
+// (0x9FC20 ShowRows is now the real body in src.)
 // 0x1B8650 CNetSession::FindPlayerSlot: this=ECX, id=EDI; the real body (a leaf).
 int CNetSession::FindPlayerSlot(int id)
 {

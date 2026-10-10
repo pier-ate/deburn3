@@ -173,7 +173,6 @@ void CSaveJob::StartSlot(int slot, const unsigned short *name, int resetProfile)
 }
 // 0x141440 CSfxPlayer::Func_141440 (this=EAX, tail-called).
 void CSfxPlayer::Func_141440() { g_ssSink[15] = (int)this; g_ssClob(); }
-void C_vt_003AC09C::Slot0() { g_ssClob(); }
 void C_vt_003AC09C::Slot1() { g_ssClob(); }
 C_vt_003AC09C g_screen9C;
 void C_vt_003AC0E8::Slot0() { g_ssClob(); }

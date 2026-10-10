@@ -18,6 +18,73 @@
 #include "gamemodes/modec.h"
 #include "frontend/felist.h"
 #include "net/fesprites.h"
+#include "cg1/unicode.h"
+#include "core/maths.h"
+#include <math.h>
+#include <stdio.h>
+
+struct CFeStyledCell;
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+extern void *g_fe_554954;               // 0x00554954 (a heap block of the box widget)
+extern CVec2 g_fe_405480;               // 0x00405480
+extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
+extern CVec2 g_fe_405488;               // 0x00405488
+extern CVec2 g_fe_405490;               // 0x00405490
+extern CVec2 g_fe_56EB68;               // 0x0056EB68
+extern float g_fe_56EB54;               // 0x0056EB54
+
+// FUNCTION: 0x0009fc20 ?ShowRows@COnlineScreen3ABF34@@QAEXXZ (NONMATCHING)
+// Instruction stream, frame size (0x58) and calls agree; only the stack-slot assignment differs: the game puts
+// `unused` at esp+0xC, out at +0x10, sz/origin at +0x18 and the sprite at +0x20, ours packs them 4-8 bytes lower
+// and the MaxF temps move with them.
+// Tried: text[] block-scoped (fixed the frame), spr+origin block-scoped, out before sz, ctx derived from the cell.
+// Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
+// shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.
+void COnlineScreen3ABF34::ShowRows()
+{
+    m_state = 1;
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Release();
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_fe_55494A) {
+        void *mem = g_fe_554954;
+        g_fe_55494A = false;
+        if (mem) {
+            g_feTexDict.Free(mem, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+    g_widgetMgr.m_w49D0.Func_ECA20(&g_fe_405480, &g_fe_4A2FD0, &g_fe_405488, &At<char>(0x60));
+    {
+        char text[4];
+        _snprintf(text, 3, "%d", (int)ceil(20.0));
+        Utf8ToUnicode(text, m_title, 3);
+    }
+    int unused = *(int *)((char *)g_widgetMgr.m_w49D0.m_0c + 0x38);
+    CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
+    SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
+    CVec2 sz;
+    CVec2 out;
+    {
+        CFeSprite spr;
+        CVec2 origin(0.0f, 0.0f);
+        spr.SetImage(&origin, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
+        sz = spr.size;
+    }
+    FeDrawCellText(&out, unused, cell);
+    float w = sz.x + out.x + 3.0f;
+    float h = MaxF(sz.y, out.y);
+    w = MaxF(w, 21.0f);
+    At<float>(0xFC) = w;
+    g_widgetMgr.m_w49D0.Func_ED6C0();
+    g_widgetMgr.m_w6078.Init(&g_fe_405490, &At<CFeListPos>(0x1280), &g_fe_56EB68, g_fe_56EB54);
+}
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@
 // Slot 1: forgets the lobby client's buddy callback.

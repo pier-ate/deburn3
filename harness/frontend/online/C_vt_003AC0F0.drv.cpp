@@ -70,7 +70,7 @@ void CSfxPlayer::Func_141440()
 }
 
 // 0xAB9C0's callees (not decompiled): state handlers that hold aligned objects.
-void COnlineScreen3AC0F0::Func_ABB90() { ALIGN_NEED(); g_onlSink[5] = (int)this; g_onlClob(); g_onlSink[6] = (int)this; }
+// (Func_ABB90 0xABB90 is now the real body in src.)
 extern "C" char g_buddyClientStorage[0x124];
 char g_buddyClientStorage[0x124];
 #pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
