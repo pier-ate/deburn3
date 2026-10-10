@@ -1016,7 +1016,15 @@ finish:
     return true;
 }
 
+#endif  // B3_MVP (closed for EntityMgr_Release; reopened after it)
+
 // ---- 0x1AA990: CB3World::Release (mgr=EAX) ----
+#include "world/worldenv.h"
+#include "hud/hudwidget.h"
+#include "audio/audiogame.h"
+#include "world/trackbloom.h"
+extern CAudioGame g_audioGame40E120;                            // 0x0040E120
+extern char  g_flow4CFB20[];                                    // 0x004CFB20 (player flows, stride 0xC50)
 #include "vehicle/surfaces.h"
 #include "camera/cameratuning.h"
 struct CPlayerFlow;
@@ -1031,7 +1039,7 @@ extern int   g_5B93A4, g_5C74F4, g_5D5644, g_5E3794, g_5E38BC;  // 0x005B93A4.. 
 extern int   g_5E39AC, g_5E3A9C, g_5E3B8C, g_5E3C7C, g_5E3D6C;  // ..0x005E3D6C
 struct IEntRelease { virtual void v0(); virtual void v1(); virtual void Release(); };   // the entities at +0x12B7A8, slot 2
 
-// FUNCTION: 0x001aa990 (NONMATCHING MVP draft from the disassembly; mgr=EAX; not tried for a match)
+// FUNCTION: 0x001aa990 EntityMgr_Release (CB3World::Release; mgr=EAX)
 // Releases the world: stops the clock, releases the live entities and the environment; with a track loaded
 // also the player flows, the race camera data, the track bloom, the streams, the entity pools and traffic,
 // the lighting, the HUD and the game audio.
@@ -1046,12 +1054,12 @@ void EntityMgr_Release(CEntityMgr *mgr)
     }
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++)
         Field<IEntRelease *>(m, 0x12B7A8 + i * 4)->Release();
-    for (int i = 0x12B7A8; i <= 0x12B7BC; i += 4)
-        Field<int>(m, i) = 0;
+    for (int i = 0; i < 6; i++)
+        Field<int>(m, 0x12B7A8 + i * 4) = 0;
     Field<int>(m, 0x12B79C) = 0;
     Field<int>(m, 0x12B7A4) = 0;
     ((CWorldEnv *)(m + 0x1265C0))->Shutdown();
-    if (!Field<int>(m, 0x12B790) && !Field<int>(m, 0x12B794))
+    if (!(Field<int>(m, 0x12B794) | Field<int>(m, 0x12B790)))
         return;
     for (int i = 0; i < Field<int>(m, 0x12B7C0); i++)
         CPlayerFlow_Stop((CPlayerFlow *)(g_flow4CFB20 + i * 0xC50));
@@ -1086,12 +1094,11 @@ void EntityMgr_Release(CEntityMgr *mgr)
     ReleasePools((CPoolTableView *)(m + 0x3C910));
     TrafficReset_1A1E10(m + 0x4DE0);
     for (int i = 0; i < Field<int>(m, 0x12B760); i++) {
-        char *e = m + 0x275 + i * 0x4C;
-        e[-1] = 0;
-        e[0] = 0;
-        e[-3] = (char)0xFF;
-        e[-2] = (char)0xFF;
-        Field<short>(e, -0x45) = 0;
+        Field<char>(m, 0x274 + i * 0x4C) = 0;
+        Field<char>(m, 0x275 + i * 0x4C) = 0;
+        Field<unsigned char>(m, 0x272 + i * 0x4C) = 0xFF;
+        Field<unsigned char>(m, 0x273 + i * 0x4C) = 0xFF;
+        Field<short>(m, 0x230 + i * 0x4C) = 0;
     }
     g_environment.ResetLighting();
     g_5B93A4 = 0; g_5C74F4 = 0; g_5D5644 = 0; g_5E3794 = 0; g_5E38BC = 0;
@@ -1099,6 +1106,8 @@ void EntityMgr_Release(CEntityMgr *mgr)
     g_hud.Shutdown();
     g_audioGame40E120.Release();
 }
+
+#ifdef B3_MVP
 
 // ---- 0x1AB1A0: the world bounds (mgr=EAX) ----
 // FUNCTION: 0x001ab1a0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
@@ -1367,7 +1376,7 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int vi
 // Frustum-tests the water groups (one bit each), draws them with the blur-pass states (0x39D60) as
 // the mask, the reflected groups through ReflectView(fov)/SetViewTransforms, then the surfaces again
 // with the trail-pass states (0x39F60) and the type's UV scroll in VS constant 0x63.
-static void Mvp_StreamWater_1AD120(CMeshRenderer *r, float fov, char *refl, char *list)
+static void RenderStreamWater(CMeshRenderer *r, float fov, char *refl, char *list)
 {
     unsigned mask = 0;
     int n = Field<short>(list, 0);
@@ -1467,7 +1476,7 @@ static void Mvp_RenderStreamLit_1AD7A0(void *stream)
             void *list2 = 0;
             if (Field<signed char>(t, 0x7F) >= 0)
                 list2 = Field<char *>(index, 0x30) + Field<signed char>(t, 0x7F) * 8;
-            Mvp_StreamWater_1AD120(&g_meshRenderer, t ? Field<float>(t, 0x80) : 0.0f, (char *)list2,
+            RenderStreamWater(&g_meshRenderer, t ? Field<float>(t, 0x80) : 0.0f, (char *)list2,
                                    Field<char *>(index, 0x2C) + Field<signed char>(t, 0x7E) * 8);
         }
     }

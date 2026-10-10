@@ -75,3 +75,14 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     EntityMgr_ResetEffects(mgr);
     WorldStream_CullBlocks(ws);
 }
+
+// 0x1AA990 EntityMgr_Release: mgr=EAX (callers 0x5E3xx in gameobj.cpp: mov eax, offset g_entityMgr; call).
+void EntityMgr_Release(CEntityMgr *mgr);
+extern "C" __declspec(dllexport) void HarnessEntry2()
+{
+    EntityMgr_Release((CEntityMgr *)g_entityMgrStorage);
+}
+extern "C" __declspec(dllexport) void HarnessEntry3()
+{
+    EntityMgr_Release((CEntityMgr *)g_entityMgrStorage);
+}

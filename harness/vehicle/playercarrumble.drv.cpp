@@ -223,3 +223,28 @@ extern "C" __declspec(dllexport) void HarnessEntry61(CCtlCarView *car)
 {
     UpdatePlayerControls(car);
 }
+
+// 0x11BE40: virtual slot 4 of C_vt_003B1160 (no direct callers): pinned.
+void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car);
+PIN_FUNC(PlayerCar_GatherCrashContacts);
+
+// 0x123790 (caller 0x123CEF in 0x1239C0: car=ESI, four pushed pointers, ret 0x10).
+CVec4 g_cwrTop[6], g_cwrBot[6];
+int g_cwrSink;
+extern "C" __declspec(dllexport) void HarnessEntry62(CVehicle *car, int n)
+{
+    for (int w = 0; w < n; w++) {
+        int idx;
+        float dist;
+        if (car->CastWheelRay(&g_cwrTop[w], &g_cwrBot[w], &idx, &dist))
+            g_cwrSink += idx + (int)dist;
+    }
+}
+// A second call site keeps 0x123790 out of line (one caller in the game, but too big to inline there).
+extern "C" __declspec(dllexport) void HarnessEntry63(CVehicle *car)
+{
+    int idx;
+    float dist;
+    if (car->CastWheelRay(&g_cwrTop[0], &g_cwrBot[0], &idx, &dist))
+        g_cwrSink = idx;
+}

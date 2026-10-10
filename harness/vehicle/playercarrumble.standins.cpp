@@ -407,3 +407,24 @@ void Orthonormalise(CMatrix *m)
     g_clob(2);
     m->row[1].y = 1.0f;
 }
+
+// 0x122D00 (car=ECX; the crashed-car contact gather, an MVP draft in playercarrumble.cpp).
+void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
+{
+    g_clob((int)car);
+}
+PIN_FUNC(Mvp_GatherContacts_122D00);    // keep the declared ECX convention
+
+// 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/world_009.drv.cpp).
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
+                              float *t, float *u, float *v)
+{
+    CONV_STACK(v1); CONV_STACK(v2); CONV_STACK(t); CONV_STACK(u); CONV_STACK(v);
+    g_s = (int)seg;
+    g_clob((int)v0);
+    *t = 0.5f;
+    *u = 0.25f;
+    *v = 0.25f;
+    g_s = (int)v1 + (int)v2;
+    return g_s != 0;
+}

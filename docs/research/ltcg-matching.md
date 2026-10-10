@@ -1762,3 +1762,31 @@ returns its home slot, which is the flag argument's).
 The Rotation result is assigned (`rot = CMatrix::Rotation(..)`: copied from the returned EAX pointer) while the
 product is copied by name (`CMatrix t = r * rot; r = t;`: copied from `[esp+0xb0]`); `pos.v = m->row[3].v`
 (a CVec4 copy-initialisation is four integer moves).
+
+## match_m9: register stand-ins without writes, ICF folding, member conventions (2026-10-10)
+
+**0x1AA990 EntityMgr_Release (MATCH).** The body was right early; the work was its 11 callees' conventions.
+harness/debug/entitymgr.release.cpp holds the stand-ins. Two harness traps:
+- A stand-in meant to take its parameter in ESI (lone parameter used after an opaque call) took it in EAX and
+  copied it to ESI because its last use was `g_rs = (int)f + 1`: the compiler did `inc esi`, a write, so the
+  parameter could not live in ESI "direct". The same held for this=EDI (ResetLighting 0x188CF0) and this=EBX
+  (CHud::Shutdown 0x53660). Plain `g_y = (int)f` uses fixed all three.
+- Stand-ins with byte-identical bodies are folded by the linker (ICF). The diff then says "instructions agree but
+  addresses map inconsistently: new X <- orig A and B". Each stand-in writes its own sink global.
+Source details: `mov ecx,[a]; or ecx,[b]; je` is `if (!(a | b)) return;`; `mov dl,0xff` before byte stores is an
+`unsigned char = 0xFF` store (`char = -1` compiles to `or dl,0xff`, one byte longer); six zero stores that use EBX
+(the function's zero) and come before the next call's `lea eax,[edi+..]` are an unrolled `for (i = 0; i < 6; i++)
+Field<int>(m, base + i * 4) = 0;` (explicit stores were scheduled after the lea; a loop stepping the offset took a
+fresh `xor ecx,ecx`).
+
+**0x123790 CVehicle::CastWheelRay (NONMATCHING, regalloc only).** The MVP draft was a free function `bool
+CastWheelRay(CVehicle *car, ...)`; LTCG built it caller-pop. The game's `ret 0x10` with car in ESI is R5's
+member/stdcall case; both a `__stdcall` free function and a member give the identical body and `ret 0x10`. The
+member is used (vehiclesim.h). A single driver call site got it inlined: the driver needs two. Left: the game homes
+this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the i*0x40 offset only in memory (ours also in EDX, so `ok`
+spills), and loads the id with `xor edx,edx; mov dl,[..]; and edx,0xff` (ours movzx); 0x11FFA0 has the same
+unsolved byte-load idiom.
+
+**0x11BE40 PlayerCar_GatherCrashContacts (MATCH).** A virtual slot whose body is `if (car->m_210) jmp 0x122D00`.
+The __fastcall stand-in for 0x122D00 must be PIN_FUNC'd: unpinned, LTCG gave it EAX, and the caller turned into
+`mov eax,ecx; mov cl,[eax+0x210]`.

@@ -96,6 +96,8 @@ struct CVehicle
     void SetVelocity(const CVec4 &v);       // 0x000FFC80 (v=EAX, this=ESI)
     void Func_11BC60(int a);                // 0x0011BC60 (a=EAX, this=ESI)
     void Func_1239C0();                     // 0x001239C0 (this on the stack, ret 4)
+    // 0x00123790 (this=ESI, four stack arguments, ret 0x10): nearest contact triangle under a wheel.
+    bool CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist);
     void Func_123FD0(float dt);             // 0x00123FD0 (this and dt on the stack, ret 8)
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.

@@ -5242,6 +5242,9 @@ address,name,kind,convention,confidence,source,notes
 0x00121D70,ResetPartRecord,func,stdcall(ret 4),medium,match_m8,resets a 0xC0 car part body: world tensor from identity; mass 260
 0x00121F80,SetPartInertia,func,custom(eax=rec;ecx=box),medium,match_m8,part inverse inertia from its box extents and mass
 0x00122500,Func_122500,func,custom(esi=car),low,match_m8,first-time car physics body set-up (rumble head; wheels; inertia defaults)
+0x0011BE40,PlayerCar_GatherCrashContacts,func,car=ECX (fastcall; tail jmp 0x122D00),matched,match_m9,virtual slot 4 of C_vt_003B1160; if crashed (+0x210) gathers contacts
+0x00123790,CVehicle::CastWheelRay,func,this=ESI 4 stack ret 0x10,medium,match_m9,nearest contact triangle under a wheel; NONMATCHING regalloc
+0x001AD120,RenderStreamWater,func,renderer/fov/refl pushed list=EDI ret 0xC,medium,mvp_loop18,the stream's water groups (MVP draft in entitymgr.cpp)
 0x003FCD30,g_hudPopupBarScale,data,float,medium,mvp_loop70,"0 in the image, 0.0015625 at run time (XCU); HudDrawPopupBar 0x4E450 scale"
 0x00167F50,C_vt_003A9510::OnMessage,func,"I01 slot: msg, context(flow), a, b on the stack, ret 0x10",medium,mvp_loop72,"player flow race state: NOTIFY 0xE/0xF/0x11/0x12/0x14/0x16 SetState into crash/takedown/finish states; MVP draft race_003.cpp (gated B3_MVP_R72)"
 0x0017AF50,FxCrashSummaryStep,func,fx=EDI,medium,mvp_loop72,"per-frame crash summary step while fx+0x11A"

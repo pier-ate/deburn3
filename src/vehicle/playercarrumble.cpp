@@ -2163,20 +2163,32 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     ((CMvpCarSlots *)car)->S7();
 }
 
-// FUNCTION: 0x0011be40 Mvp_PlayerCarPreStep_11BE40 (NONMATCHING MVP draft; not tried for a match)
-// Slot 4 of C_vt_003B1160 (this=ECX): the contact gather of a crashed car.
-void __fastcall Mvp_PlayerCarPreStep_11BE40(CVehicle *car)
+#endif // B3_MVP (closed for PlayerCar_GatherCrashContacts and CastWheelRay; reopened below)
+
+void __fastcall Mvp_GatherContacts_122D00(CVehicle *car);                  // 0x00122D00 (car=ECX; MVP draft below)
+bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
+                              float *t, float *u, float *v);  // 0x001B2230 (seg=EAX, v0=ECX; src/cg1/math/math_001.cpp)
+
+// FUNCTION: 0x0011be40 ?PlayerCar_GatherCrashContacts@@
+// Slot 4 of C_vt_003B1160 (this=ECX): the contact gather of a crashed car (tail jump to 0x122D00).
+void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 {
     if (CarAt<char>(car, 0x210))
         Mvp_GatherContacts_122D00(car);
 }
 
-// FUNCTION: 0x00123790 CastWheelRay (NONMATCHING MVP draft from the disassembly; car=ESI, four stack arguments; not tried)
+// FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@ (NONMATCHING regalloc: frame, ret 0x10, block layout, the Dot/Length
+// sequences and the call match; the game homes this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the 0x40 tri offset
+// in memory only (ours caches it in EDX, so `ok` spills), and loads the id as xor edx,edx/mov dl/and edx,0xff (ours
+// movzx; same unsolved idiom as 0x11FFA0); tried: __stdcall free function (same body), skip flag, locals at the top,
+// count re-read in the loop test, tri pointer/CMatrix local, short/ushort/uchar id forms)
+// this=ESI, four stack arguments, ret 0x10 (caller 0x123CEF, CVehicle::Func_1239C0).
 // Casts top -> bottom through the car's contact triangles (+0x200); keeps the nearest hit (index, distance along the
 // segment in metres). While the car is driven (+0x215 in 1..3) only road surfaces (ids 0..20, 0x26) count; a crashed
 // car ignores triangles facing away from its up row. Surface 0x26 sets the part state's +0x324 to 0.2.
-bool CastWheelRay(CVehicle *car, const CVec4 *top, const CVec4 *bot, int *idx, float *dist)
+bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float *dist)
 {
+    CVehicle *car = this;
     char st = CarAt<char>(car, 0x215);
     bool driven = st == 1 || st == 2 || st == 3;
     CVec4 seg[2];
@@ -2186,30 +2198,32 @@ bool CastWheelRay(CVehicle *car, const CVec4 *top, const CVec4 *bot, int *idx, f
     *idx = -1;
     CContactList *cl = CarAt<CContactList *>(car, 0x200);
     for (int i = 0; i < cl->count; i++) {
-        int id = (unsigned char)cl->ids[i];
+        unsigned short sid = cl->ids[i];
+        int id = sid & 0xFF;
         bool ok = !driven || CarAt<char>(car, 0x210) || id == 0x26 || (id >= 0 && id <= 0xB) || (id >= 0xC && id <= 0x14);
-        const CVec4 *tri = (const CVec4 *)&cl->tris[i];
-        bool skip = false;
-        if (CarAt<char>(car, 0x210) && MvpDot3(tri[3], car->m_matrix->row[1]) < 0.25f)
-            skip = true;
-        if (!skip && ok) {
+        if ((!CarAt<char>(car, 0x210) || !(cl->tris[i].row[3].Dot(car->m_matrix->row[1]) < 0.25f)) && ok) {
+            const CVec4 *tri = CarAt<CContactList *>(car, 0x200)->tris[i].row;
             float t, u, v;
             if (IntersectSegmentTriangle(seg, &tri[0], &tri[1], &tri[2], &t, &u, &v) && t < *dist) {
                 *dist = t;
                 *idx = i;
             }
         }
-        char *ps = CarAt<char *>(car, 0xCC4);
-        if (id == 0x26)
-            CarAt<float>(ps, 0x324) = 0.2f;
-        else if (CarAt<float>(ps, 0x324) == 0.2f)
-            CarAt<float>(ps, 0x324) = 1.2f;
+        if (id == 0x26) {
+            CarAt<float>(CarAt<char *>(car, 0xCC4), 0x324) = 0.2f;
+        } else {
+            char *ps = CarAt<char *>(car, 0xCC4);
+            if (CarAt<float>(ps, 0x324) == 0.2f)
+                CarAt<float>(ps, 0x324) = 1.2f;
+        }
         cl = CarAt<CContactList *>(car, 0x200);
     }
     CVec4 d = Vec4Sub(*top, *bot);
-    *dist = *dist * sqrtf(MvpDot3(d, d));
+    *dist *= d.Length();
     return *idx >= 0;
 }
+
+#ifdef B3_MVP
 
 // FUNCTION: 0x001239c0 CVehicle::Func_1239C0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // Wheel ground contacts: keeps last frame's position/contact (+0x850/+0x860), casts each wheel from the top of its
@@ -2257,7 +2271,7 @@ void CVehicle::Func_1239C0()
         char *W = c + 0x820 + w * 0xC0;
         int idx;
         float dist;
-        if (ps[0x4AC + w] != 3 && CastWheelRay(this, &top[w], &bot[w], &idx, &dist)) {
+        if (ps[0x4AC + w] != 3 && CastWheelRay(&top[w], &bot[w], &idx, &dist)) {
             W[0xB3] = 1;
             CContactList *cl = CarAt<CContactList *>(this, 0x200);
             const CVec4 *tri = (const CVec4 *)&cl->tris[idx];
