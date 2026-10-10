@@ -215,6 +215,9 @@ extern "C" __declspec(dllexport) bool HarnessEntry44(CVehicle *car, int a, int b
 
 // ---- p301_vehi: 0x117F90 (virtual slot 9 of C_vt_003B1160, no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_117F90, PFN_v);
+// ---- p429_mix: 0x119D60 (virtual slot 8 of C_vt_003B1160, no direct callers): pinned.
+typedef void (CVehicle::*PFN_v429)(int);
+PIN_METHOD(CVehicle, Func_119D60, PFN_v429);
 
 // 0x118410 (caller 0x11BEEC in 0x11BE50: push ebx; call): the car on the stack, ret 4.
 class CCtlCarView;

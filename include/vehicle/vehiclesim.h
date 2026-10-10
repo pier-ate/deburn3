@@ -110,6 +110,7 @@ struct CVehicle
     void Func_109560(float dt);             // 0x00109560 (this=ECX, dt on the stack, ret 4): the float view of Func_109560(int)
     // 0x00117F90 (this=ECX; virtual slot 9 of C_vt_003B1160): player car input update (pad -> controls, rumble, packed input), then Func_11ECF0.
     void Func_117F90();
+    void Func_119D60(int arg);              // 0x00119D60 (this=ECX, one stack argument, ret 4; virtual slot 8 of C_vt_003B1160)
     int  Func_11AEF0();                     // 0x0011AEF0 (this=ECX; not decompiled)
     void Func_126D40(int part);             // 0x00126D40 (this=ESI, part on the stack, ret 4; C_vt_003B1188.cpp)
     void Func_11FFA0();                     // 0x0011FFA0 (this=ESI; not decompiled)

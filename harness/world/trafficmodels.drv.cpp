@@ -38,6 +38,7 @@ void RestartDriver(void *mgr, CTrafficDriver *car)
     g_sink = ((int *)car)[2];
     g_sink = ((int *)car)[3];
 }
+float g_frameTime;                      // 0x0060EA1C
 unsigned char g_trafficFrozenFlag;
 unsigned char g_trafficFrozen;
 unsigned char g_trafficNoBlink;

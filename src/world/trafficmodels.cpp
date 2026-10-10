@@ -3197,6 +3197,57 @@ void __stdcall RenderTraffic(CTrafficWorld *traffic, int view)
 #undef TF
 
 #ifdef B3_MVP
+extern float g_frameTime;                               // 0x0060EA1C
+
+// FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_NH@Z (NONMATCHING MVP draft kept out of the harness build: with a body here UpdateLaneLink 0x1A0B00 loses its match (offset=EDX/car=ESI go to the stack, match_m14), even with no caller; body, loads, clamp and callees agree; differs: the game receives this in EAX (push ebx; push esi; mov esi,eax; edi pushed lazily; frame 0x14) where ours takes this directly in ESI (no esi push, frame 0x18); same unsolved this-register case as match_m14; tried: cached table local vs re-read chain, step local for m_2C*dt)
+// Advances a lane car along its path by speed * dt (m_2C over the segment length m_20), sets bit 0 of m_flags when it
+// crosses a path point, rebuilds its frame (g_trafficFrames[m_49]) with GetFrame and offsets it sideways by the
+// clamped lane shift m_lateral; on a crossing re-links the lane (UpdateLaneLink unless the driver is scripted) and
+// re-attaches the route. Returns false when it ran off the end of the path.
+bool CTrafficCar::Advance(int flags)
+{
+    m_flags &= 0xFE;
+    if (!mode)
+        return false;
+    CTrafficFrame *frame = &g_trafficFrames[m_49];
+    CTrafficPath *p = (path == 0xFF) ? 0 : &g_trafficPaths[path];
+    int n = p->curve.m_table->count;
+    float step = m_2C * g_frameTime;
+    float t = step / m_20 + pathParam;
+    int i = (int)pathParam;
+    pathParam = t;
+    if (t > (float)n) {
+        mode = 0;
+        return false;
+    }
+    float f = t - (float)i;
+    while (i < n && f >= 1.0f) {
+        float prevLen = m_20;
+        m_flags |= 1;
+        i++;
+        CDistanceEntry *entries = p->curve.m_table->entries;
+        float len = entries[i - 1].distance - entries[i - 2].distance;
+        m_20 = len;
+        if (len > 0.0f)
+            f = (f - 1.0f) * prevLen / len;
+        pathParam = (float)i + f;
+    }
+    GetFrame(pathParam, frame);
+    frame->m_40 = frame->m.row[3];
+    if (m_lateral != 0.0f) {
+        float lim = p->curve.m_table->entries[i - 1].m_04 * 0.28f;
+        float v = ClampF(0.0f - m_lateral, 0.0f - lim, lim);
+        frame->m_40 += frame->m.row[0] * v;
+    }
+    CTrafficDriver *drv = &g_trafficDrivers[m_4A];
+    if ((m_flags & 1) && !(m_flags & 4)) {
+        if (!(drv->m_174 & 4))
+            UpdateLaneLink((CPathLanes *)p, 3, this);
+        ((CTrafficRoute *)this)->Attach(p, (drv->m_174 >> 2) & 1, flags);
+    }
+    return true;
+}
+
 // ---------------------------------------------------------------------------------------------
 // mvp_loop25: the traffic per-frame update. MVP drafts from the disassembly; not matched, not harness targets.
 #include "world/trafficjunction.h"
@@ -3209,62 +3260,6 @@ extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos;
 // Not drafted yet (traps): the driver update and its follow-up.
 void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);   // 0x001A6B40 (EAX, ret 8)
 void Mvp_TrafficDriverPost_1A8640(void *driver);                                        // 0x001A8640 (EDI)
-
-// 0x19F1C0 (car=EAX, flags on the stack, ret 4): advances a lane car along its path by speed * dt (+0x2C over the
-// segment length +0x20), sets bit 0 of +0x4B when it crosses a path point, rebuilds its frame (g_trafficFrames
-// [+0x49]) with GetFrame and offsets it sideways by the clamped lane shift +0x28; on a crossing re-links the lane
-// (UpdateLaneLink unless the driver is scripted) and re-attaches the route. Returns false when it ran off the end.
-static bool Mvp_TrafficCarAdvance_19F1C0(CTrafficCar *car, int flags)
-{
-    char *c = (char *)car;
-    c[0x4B] &= 0xFE;
-    if (!c[0x46])
-        return false;
-    CTrafficFrame *frame = &g_trafficFrames[*(unsigned char *)(c + 0x49)];
-    unsigned char pi = *(unsigned char *)(c + 0x41);
-    CTrafficPath *path = pi == 0xFF ? 0 : &g_trafficPaths[pi];
-    char *pd = *(char **)path;
-    int n = *(int *)(pd + 0x10);
-    float t = *(float *)(c + 0x2C) * g_frameTime / *(float *)(c + 0x20) + *(float *)(c + 0x30);
-    int i = (int)*(float *)(c + 0x30);
-    *(float *)(c + 0x30) = t;
-    if (t > (float)n) {
-        c[0x46] = 0;
-        return false;
-    }
-    float f = t - (float)i;
-    while (i < n && f >= 1.0f) {
-        float prevLen = *(float *)(c + 0x20);
-        c[0x4B] |= 1;
-        i++;
-        float *pts = *(float **)(pd + 4);
-        float len = pts[i * 2] - pts[i * 2 - 2];
-        *(float *)(c + 0x20) = len;
-        if (len > 0.0f)
-            f = (f - 1.0f) * prevLen / len;
-        *(float *)(c + 0x30) = (float)i + f;
-    }
-    car->GetFrame(*(float *)(c + 0x30), frame);
-    frame->m_40 = frame->m.row[3];
-    float shift = *(float *)(c + 0x28);
-    if (shift != 0.0f) {
-        float lim = (*(float **)(pd + 4))[i * 2 + 1] * 0.28f;
-        float v = 0.0f - shift;
-        if (v < -lim) v = -lim;
-        if (v > lim) v = lim;
-        frame->m_40.x += frame->m.row[0].x * v;
-        frame->m_40.y += frame->m.row[0].y * v;
-        frame->m_40.z += frame->m.row[0].z * v;
-        frame->m_40.w += frame->m.row[0].w * v;
-    }
-    char *drv = (char *)&g_trafficDrivers[*(unsigned char *)(c + 0x4A)];
-    if ((c[0x4B] & 1) && !(c[0x4B] & 4)) {
-        if (!(drv[0x174] & 4))
-            UpdateLaneLink((CPathLanes *)path, 3, car);
-        ((CTrafficRoute *)car)->Attach(path, (drv[0x174] >> 2) & 1, flags);
-    }
-    return true;
-}
 
 typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
 typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
@@ -3406,7 +3401,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         ((CTrafficCar *)list[i])->UpdateSpeed(g_hudCarCount, TW_AT(unsigned char, 0x363B7) != 0,
                                               TW_AT(unsigned char, 0x363B8) != 0);
     for (int i = 0; i < n; i++)
-        Mvp_TrafficCarAdvance_19F1C0((CTrafficCar *)list[i], TW_AT(unsigned char, 0x363B8));
+        ((CTrafficCar *)list[i])->Advance(TW_AT(unsigned char, 0x363B8));
     for (int i = 0; i < n; i++)
         if (list[i][0x4B] & 1)
             ((CTrafficCar *)list[i])->SettleOnLane();

@@ -53,7 +53,8 @@ struct CTrafficCar
     bool SettleOnLane();                // 0x0019F3B0 (this=ECX, recursive): claims this car's g_laneCars slots, evicting or yielding to the car already there
     void Unlink();                      // 0x001A06F0 (this on the stack, ret 4): drops this car from the lights' queues
     void UpdateSpeed(int numFlow, bool skipA, bool skipB);   // 0x0019F560 (this=EDI, three stack arguments, ret 0xC)
-    void UpdateFrame();                 // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
+    bool Advance(int flags);            // 0x0019F1C0 (this=EAX, flags on the stack, ret 4)
+    void UpdateFrame();              // 0x0019FF80 (this=ECX): GetFrame(pathParam, &g_trafficFrames[m_49])
     void GetFrame(float t, CTrafficFrame *out);     // 0x0019FFA0 (this=ECX, ret 8; not decompiled)
 };
 extern CTrafficCar g_trafficCars[];     // 0x0063DCB0

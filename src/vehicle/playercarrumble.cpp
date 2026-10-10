@@ -2181,6 +2181,81 @@ void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
         Mvp_GatherContacts_122D00(car);
 }
 
+// The racer's rumble block (racer + 0x11F4).
+struct CRacerRumbleBlock
+{
+    char     pad00[0x10];
+    bool     m_10;                  // +0x10
+    bool     m_11;                  // +0x11
+    char     pad12[0x130 - 0x12];
+    int      m_130;                 // +0x130
+    int      m_134;                 // +0x134
+    int      m_138;                 // +0x138
+    char     pad13C[0x148 - 0x13C];
+    void    *m_148;                 // +0x148 (its +0x10DC int is copied to m_138)
+};
+extern CRandom g_random478A40;      // 0x00478A40
+extern CVec4 g_40ADE0;              // 0x0040ADE0 (1,0,0,0)
+
+// FUNCTION: 0x00119d60 ?Func_119D60@CVehicle@@QAEXH@Z (NONMATCHING one place: the flow's this is `add ebx,g_playerFlows` then [ebx] here, the game uses [ebx+g_playerFlows] and `lea ecx,[ebx+g_playerFlows]`; everything else (homes, RNG, flag bits, pushes) agrees; tried: pointer local, reference, int-arithmetic pointer, qualified call (direct, wrong))
+// Slot 8 of C_vt_003B1160 (this=ECX, one stack argument, ret 4): the car's crash jolt. Hits the car with a 'bump'
+// impulse (0x10), then a random one of four (1/2 | 4/8) along the up (or X) axis, tells the player's flow (state 6),
+// resets the peer states, runs the CCarView part (0x120800) and clamps the racer's jolt counter.
+void CVehicle::Func_119D60(int arg)
+{
+    CRumbleCarView *c = (CRumbleCarView *)this;
+    float amount = (g_session && (void *)g_session == (void *)&g_crashSetup2P) ? 1.0f : 0.75f;
+    CRacerInputView *ri = c->m_racerIn;
+    int player = CarAt<int>(ri, 0x27D0);
+    int slot = ri->m_19BC;
+    {
+        CVec4 up;
+        up.x = 0.0f;
+        up.y = 1.0f;
+        up.z = 0.0f;
+        ((CSlotCar *)this)->Func_125100(0x10, amount * 2.0f, &up);
+    }
+    unsigned t = (unsigned)(g_worldTime * 300.0f);
+    g_random478A40.a = ~t;
+    g_random478A40.b = t;
+    unsigned r = g_random478A40.Int();
+    unsigned k = r & 3;
+    int flags = ((unsigned char)k & 1) ? 1 : 2;
+    if (k & 2)
+        flags |= 4;
+    else
+        flags |= 8;
+    {
+        __m128 dv = g_40ADF0.v;
+        if (flags & 0x60)
+            dv = g_40ADE0.v;
+        ((CSlotCar *)this)->Func_125100(flags, amount, &CVec4(dv));
+    }
+    CStateMachine *flow = (CStateMachine *)((char *)g_playerFlows + player * sizeof(CPlayerFlow));
+    flow->Notify(6, 0);
+    ResetPeerStates(&g_netSession);
+    int hit = arg;
+    ((CCarView *)this)->Func_120800(hit);
+    CRacerRumbleBlock *blk = (CRacerRumbleBlock *)((char *)c->m_racer + 0x11F4);
+    if (!g_race.IsShowingReplay()) {
+        if (blk->m_130 > 0) {
+            CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+            if (mode->ScoreFlags())
+                blk->m_134 = Max(0, blk->m_134);
+        } else {
+            blk->m_11 = true;
+            CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
+            mode->ScoreFlags();
+            blk->m_130 = 0;
+            blk->m_134 = Max(0, blk->m_134);
+            blk->m_138 = CarAt<int>(blk->m_148, 0x10DC);
+            blk->m_10 = true;
+        }
+    }
+    if ((char)hit == 0)
+        g_breakerState.m_numAwards[slot + 4] = 1;
+}
+
 // FUNCTION: 0x00123790 ?CastWheelRay@CVehicle@@ (NONMATCHING regalloc: frame, ret 0x10, block layout, the Dot/Length
 // sequences and the call match; the game homes this/id/i in ESI/EDI/EBX (ours EBX/ESI/EDI), keeps the 0x40 tri offset
 // in memory only (ours caches it in EDX, so `ok` spills), and loads the id as xor edx,edx/mov dl/and edx,0xff (ours

@@ -5420,3 +5420,7 @@ address,name,kind,convention,confidence,source,notes
 0x0055FC44,g_fe_55FC44,data,,medium,p428_mix,byte cleared by C_vt_003AC170::OnMessage msg 0
 0x000826F0,C_vt_003AC004::Slot0,function,thiscall,medium,p428_mix,goal group chooser per-frame input (NONMATCHING)
 0x0006E4C0,C_vt_003AC170::OnMessage,function,thiscall,medium,p428_mix,sign-in flow state message handler (NONMATCHING)
+0x00119D60,CVehicle::Func_119D60,function,thiscall,medium,p429_mix,virtual slot 8 of C_vt_003B1160; crash jolt (125100 x2, flow Notify(6 0), ResetPeerStates, Func_120800)
+0x00478A40,g_random478A40,data,,medium,p429_mix,CRandom {a b} seeded from g_worldTime*300 by 0x119D60
+0x0040ADE0,g_40ADE0,data,,low,p429_mix,CVec4 (1 0 0 0) alternative impulse axis
+0x0019F1C0,CTrafficCar::Advance,function,custom (this=EAX; flags stack; ret 4),medium,p429_mix,advances lane car along path
