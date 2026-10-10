@@ -2360,6 +2360,14 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
     absolute address with the disassembly (`movss [0x570088]` vs g_feTune+0x58 = 0x406A88).
 - Method for "wrong text": break on the widget's SetText in both builds with `--dump *esp+0x4:10` (original: text pointer at [esp+4]); same style, different pointer = wrong index.
 
+## Round 90 (mvploop90, 2026-10-11): HUD position, wreck decay, crash-time traps (no code change)
+
+- **HUD POS 6/6 is the original's behaviour.** `--peek race+T:<g_raceState>+0x111C` (racer 0's rank word, +0x18 numRacers, +0x20 numHuman) at race+20..160 s gives 4/6/6 then 6 6 6 ... in both builds (seeded). Rank re-sorts finished racers first only at the finish, hence "1st PLACE" on the results. Method: compare the widget's source value with the original at the same race time before hunting a bug.
+- **Bug 1 confirmed**: forced wall wrecks (build/agent_mvploop90/crash.keys = race.keys + left stick at race+22; 0.7 s `--peek` of g_playerCars[0]+0xB0..+0xBC, +0x210). Original 71 -> 26 -> 8.2 -> 7.4 -> 4.2 m/s in ~2.2 s then respawn; ours 27 -> 19 -> 15 -> 4.5 -> respawn in ~2 s. Wrecks happen in only some runs (timing).
+- **Bug 6**: no rub seen in 6 runs; unverified.
+- **Bug 2 first diagnosis**: both builds deform; ours is dark purple-red, no shattered glass, stretched slivers. Still TRAP stubs hit at every crash: 0x12B390 (0xB15 bytes: part skin blend, bone matrices x weights into part+0x1B0, basis rebuild with MakeBasis/LookBasis for part states 6/2, wheel loop; disassembly in build/agent_mvploop90/d12b390.txt), 0x12D640 (hinge solve), 0x12EBA0 (wear level). All in physics_002.cpp. Next: draft 0x12B390.
+- Smoke on build/mvp_89: race PASS (build/smoke/20261011_063636_race), loop PASS (20261011_064029_loop); traps 417 as in round 89.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
