@@ -69,6 +69,7 @@ python tools/gate.py <batch> | --all-src           # static merge gate: path fen
 python tools/equiv.py --all --jobs 4               # equivalence level of every NONMATCHING function (regalloc/names/reorder/different, LTCG boundary rule) -> build/progress/equiv.json; per TU: python tools/equiv.py <tu-substring> --show (docs/research/equiv-levels.md)
 python tools/docrefs.py                            # check every address the docs cite: function start, instruction boundary, name agrees with symbols.csv (allowlist config/docrefs_ignore.txt; report build/reports/docrefs.txt)
 python tools/claimcheck.py claims.txt              # OK/NO per claim line: call A B | const A 0x.. | ins A "mov eax, ..." | float/dword/str VA value
+python tools/smoketest.py --profile boot|race|loop [--link build/mvp_NN] [--original]   # agentless xemu regression check: milestones from run.log, faults/traps/new-trap check, golden screenshot WARNs; build/smoke/<ts>_<profile>/report.json; exit 0 PASS / 1 FAIL / 2 infra (docs/research/emulator.md "Smoke test"; --record-golden refreshes goldens; golden PNGs are local only)
 python tools/driftbisect.py [TU-substring]         # first bad commit per DRIFT TU, in junction-free scratch worktrees; --clean removes them
 ```
 

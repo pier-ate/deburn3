@@ -353,3 +353,54 @@ reliably instead of blind timed presses.
       is unaffected either way.
 - **Left to do:** a positive replay to Func_77DC0 on the pinned HDD (route through LOAD PROFILE → PROFILE 1);
   a real human recording to race start; resolving the open question above.
+
+## Smoke test (`tools/smoketest.py`, 2026-10-10)
+
+An agentless regression check: it runs the MVP build in xemu through `tools/xemurun.py`, judges the run from
+`run.log` by itself and writes a report. No model is needed to run or read it.
+
+```sh
+python tools/smoketest.py --profile boot|race|loop [--link build/mvp_82c] [--xiso C:/Tools/b3_mvp_22.xiso] [--port 1246]
+python tools/smoketest.py --profile race --original          # same route on C:/Tools/b3.xiso, milestones by VA, no goldens
+python tools/smoketest.py --profile loop --analyze build/xemurun/runs/<ts>_b3_mvp_22   # re-judge a finished run offline
+python tools/smoketest.py --record-golden build/smoke/<ts>_<profile>                   # goldens from a PASS run
+python tools/smoketest.py --profile boot --dry-run           # print the xemurun command
+```
+
+- **Exit code:** 0 PASS, 1 FAIL, 2 infrastructure error (no map or xiso, xemurun left no run.log, ambiguous symbol).
+- **Output:** a table on stdout and `build/smoke/<ts>_<profile>/{report.json, summary.txt, xemurun.out, shots/}`. The
+  `--link` default is the newest `build/mvp*` that has a `default.map`; `--build` runs `tools/mvplink.py --out <link>`
+  first. xemurun patches the XBE into `--xiso` itself, so no separate image step.
+- **Profiles** (route = `tools/macros/race_start.keys` on the pinned HDD, `--skip-traps --silence-traps 20 --no-key-shots`):
+  - `boot` (~35 s): title, profile loaded (macro step 7), main menu (step 8). Stops after the main-menu shot.
+  - `race` (~240 s): + race 1 start (step 12), `EntityMgr_StartRace` #2, the 1-lap poke (`race+3`), RT held,
+    `Func_61FC0` #1 (the finish builds the results request). Shots at race start, race+30 and finish+30.
+  - `loop` (~800 s, round 82's keys): + `C_vt_003ABE4C::Activate` (AUTOSAVE), `Func_76430` #1 (BURNOUT POINTS) and #2
+    (TAKEDOWN BREAKDOWN), `EntityMgr_StartRace` #4 (race 2 loaded), `Func_61FC0` #2 (race 2 finished). Shots of
+    CONGRATULATIONS, RACE RESULTS, autosave, points, breakdown, race 2 start and finish.
+- **Milestones** come from the log, never from a model: the macro's own lines (`macro step N/12`) and `--break` hits
+  (`BREAK <fn> #N`, logged with `--break-log 8`, so the run continues). The tool resolves the profile's symbol prefixes
+  against the link's map (`?Func_61FC0@@` etc.; ambiguity is an infrastructure error) and passes original VAs with
+  `--original`. Each has an expected run-clock time and the window `[0.7e-10, 1.4e+40]` (`--tolerance` widens it).
+  Gotchas found while calibrating (mvp_82c): `EntityMgr_StartRace` also fires once at boot (hit #1, 7.5 s) and once in
+  the post-race flow (#3); `CRacer::Retire` fires for every rival too, so it is no finish marker; `Func_61FC0` is
+  `?SetupFrontEnd@@...` at the same address in the map. Macro step 7 shows the DRIVER DETAILS box still sliding out,
+  the main menu is step 8.
+- **FAIL when:** any `FAULT`, `KeBugCheck*`/`HalReturnToFirmware code=`, `STOP`, `MACRO STALLED` or `stopped at trap` line;
+  xemurun exits non-zero or reaches its timeout before the last milestone; a milestone is missing or outside its
+  window; more silenced traps or distinct trap names than the golden run + margin (`--max-silenced`, `--max-traps`);
+  or a trap name the golden run did not have. Only traps up to the last milestone + 3 s count (what runs after
+  depends on when the run was stopped). A legitimate new trap: `--record-golden ... --merge-traps`.
+- **WARN only:** screenshots. One timer shot per checkpoint (milestone + delay, or the macro's own shot on that line)
+  is cropped (top 60 rows = window bar), downscaled with BOX and compared with `tools/smoke_golden/<profile>/<name>.png`
+  (64x48, ~6 KB, our own emulator frames, committed): mean absolute difference (threshold per checkpoint, 0.20-0.35;
+  the front-end backdrops change between runs: two good boots differ by 0.04-0.13) and a brightness-histogram distance,
+  plus sanity (all black / one flat colour). Black shots (xemurun drops them) are a WARN too.
+- **The run is stopped by the tool** once the last milestone and its checkpoint shots are in the log (it kills the
+  xemurun it started with `taskkill /T`, then the xemu pid from the log if still alive), when a fault was seen
+  (after 4 s), or at the hard deadline `--timeout + 90 s`. No unbounded waits. xemurun never leaves xemu behind
+  (checked after every validation run).
+- **Validation (2026-10-10, mvp_82c, port 1246):** boot PASS (main menu at 30 s), race PASS (finish at 202-206 s),
+  loop PASS (race 2 finished at 766 s, 19 silenced, 44 distinct traps, no fault). FAIL demonstrations: `--timeout 12`
+  (three MISS, "timeout before the last milestone"), `--add-milestone neverhit=?Func_61FC0@@:1` (MISS), a synthetic
+  run.log with FAULT / KeBugCheckEx / MACRO STALLED (`--analyze`).

@@ -1,0 +1,33 @@
+{
+ "profile": "boot",
+ "source": "build\\xemurun\\runs\\20261010_204300_b3_mvp_22",
+ "recorded": "2026-10-10T20:50:58",
+ "traps": [
+  "?Func_CB5F0@C_vt_003AB5C0@@QAEXH@Z",
+  "?Func_D2020@C_vt_003AB538@@QAEXH@Z",
+  "?Func_FDAC0@CNetSession@@QAEXXZ",
+  "?Init@CAudioGame1A90@@QAEXXZ",
+  "?Init@CVehicleAudioSet@@QAEXXZ",
+  "?NetSession_FC710_InGame@@YAXPAUCNetSession@@@Z",
+  "?OnMessage@C_vt_003AC11C@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC150@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC154@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC170@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC180@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC1CC@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC1E4@@UAEXHHHH@Z",
+  "?OnMessage@C_vt_003AC1EC@@UAEXHHHH@Z",
+  "?ResetEventRecords@@YGXPAUSRecords@@@Z",
+  "?ResetPlayerSlotsB@@YAXXZ",
+  "?ResetTrackRecords@@YGXPAUSRecords@@@Z",
+  "_f_00024750",
+  "_f_00026ca0",
+  "_f_0017d790"
+ ],
+ "silenced": 1,
+ "milestone_times": {
+  "title": 14.6,
+  "profile_loaded": 27.6,
+  "main_menu": 30.8
+ }
+}

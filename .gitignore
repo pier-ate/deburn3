@@ -7,6 +7,8 @@
 /orig/
 /build/
 /gallery/
+# smoke-test golden screenshots are game frames (kept local like the gallery); golden.json is tracked
+tools/smoke_golden/**/*.png
 __pycache__/
 .claude/scheduled_tasks.lock
 
