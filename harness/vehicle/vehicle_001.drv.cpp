@@ -42,8 +42,10 @@ CSlotTables g_slotTables;               // 0x00478934
 CRacerSlotRec g_slotCars[16];           // 0x0064B380
 void *volatile harness_escape[] = { &g_slotTables, &g_frameTime, g_slotCars };
 
+void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best);     // vehicle_001.p289.cpp
 extern "C" __declspec(dllexport) void HarnessEntry(int port, char *text, CPlayerCar *car, float v, void *user)
 {
+    CallNear105FC0(car, (CRacer *)user, v);
     // 0x6C54A: mov eax,0x57392C; mov ecx,[ebp+0x14]; call
     g_netComms.SetVoicePort(port);
     g_netComms.ForEachTalker(TalkCb, user);
