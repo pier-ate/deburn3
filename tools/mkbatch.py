@@ -7,7 +7,12 @@ n=int(sys.argv[3]) if len(sys.argv)>3 else (12 if int(os.environ.get('MAXSIZE','
 subprocess.run([sys.executable,'tools/workqueue.py','--max-size',('0x10000' if os.environ.get('VAS') else os.environ.get('MAXSIZE','0x100')),'--filter',pre,'--csv',f'build/q_{name}.csv'],capture_output=True)
 taken=set()
 for f in os.listdir('build'):
-    if f.startswith('batch_') and f.endswith('.json'): taken|={r['va'] for r in json.load(open('build/'+f))}
+    # RETRY=1: a function an older, integrated batch was assigned but left unattempted (no annotation) is free again
+    # (2026-10-11: 135 non-frontend functions, some tiny, were stuck behind old batch files)
+    # (integrated: a docs/research/batches/<b>.md; the earliest batches never got one, so older than a day also counts)
+    if f.startswith('batch_') and f.endswith('.json') and not (os.environ.get('RETRY') and (
+            os.path.exists(f'docs/research/batches/{f[6:-5]}.md') or time.time()-os.path.getmtime('build/'+f) > 86400)):
+        taken|={r['va'] for r in json.load(open('build/'+f))}
 # TUs held by in-flight batches (cut, but not yet integrated: no docs/research/batches/<name>.md) are off limits, so
 # two concurrent agents never edit one TU (p48/p49 both drew C_vt_003AC150); BUSY=tu,tu adds TUs held by escalations
 busy={t.strip() for t in os.environ.get('BUSY','').split(',') if t.strip()}
