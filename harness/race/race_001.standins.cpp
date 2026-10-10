@@ -197,24 +197,30 @@ PIN_FUNC(KeyLookup);
 // 0x164AD0 query callback: decompiled in race_001.cpp (mvploop79).
 
 // 0x164DB0: this=ESI (a direction), two stack args, ret 8, result in XMM0.
-struct __declspec(align(16)) CFlowRay
+// 0x159D60 CCamRig::Start: this on the stack, mode=EAX, owner=ECX, pos=EDX, five more stack args, ret 0x18; 8-aligned frame.
+#include "camera/C_vt_003A93D0.h"
+void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f, int b, int c, bool flag)
 {
-    CVec4 m_dir;
-    float Reach(const void *b, const void *keyCtx);
-};
-float CFlowRay::Reach(const void *b, const void *keyCtx)
-{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(f);
     CONV_STACK(b);
-    CONV_STACK(keyCtx);
+    CONV_STACK(c);
+    CONV_STACK(flag);
     ALIGN_NEED();
+    g_sink2 = mode;
+    g_sink2 = *(int *)owner;
+    g_fsink = pos->x;
     g_fp();
-    g_fsink = m_dir.x;
-    g_fp();
-    g_fsinkA = m_dir.y;
-    g_sink2 = (int)b;
-    g_sink2 = (int)keyCtx;
-    return g_fsink;
+    g_sink2 = a + b + c + flag;
+    g_fsink = f;
 }
+
+// (0x164DB0 is now decompiled in race_001.cpp; its data:)
+struct SFlowSlot { void *m_entity; int m_04; char m_disabled; char pad09[7]; };
+SFlowSlot g_flowSlots[20];
+unsigned char g_flowSlotCount;
+float g_flowReachSqA, g_flowReachSqB;
 
 // 0x1B0820 SphereTest: node=EAX, query=ESI, out buffer on the stack (caller-pop).
 volatile int g_stRet;

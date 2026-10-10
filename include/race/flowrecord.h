@@ -127,6 +127,8 @@ struct CFlowPartState
     // 0x166DA0 (this=ESI, a=AL, snap=ECX, b stack, ret 4): frustum weight of the entries around the snapshot.
     float Func_166DA0(bool a, CFlowSnapshot *snap, bool b);
     void Func_1659A0(float dt);     // 0x1659A0 (this=ESI, ret 4; not decompiled)
+    // 0x1655A0 (this=EDI, rig and owner on the stack, ret 8; and esp,-16): starts the camera rig in the next shot mode.
+    void Func_1655A0(struct CCamRig *rig, struct CRigOwner *owner);
     void Func_165FA0(float dt);     // 0x165FA0 (this=EDI, ret 4; race_001.cpp, mvploop77)
     // 0x1662A0 (this=EAX, p on the stack, ret 4; and esp,-16; race_001.cpp, mvploop79): re-frame test.
     bool Func_1662A0(void *p);

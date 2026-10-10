@@ -5403,3 +5403,7 @@ address,name,kind,convention,confidence,source,notes
 0x007353E8,g_envSlotValue,data,,low,p419_mix,int per racer slot written by CEnvChannel::Update (same address as g_finishKind bytes)
 0x0017D790,C_vt_003B122C::Init,func,thiscall,medium,p419_mix,vtable 0x3B122C slot 1; resets the crash breaker object
 0x00125790,EnvChannelApply,func,custom,low,p419_mix,flag=AL ch=EDI car=ESI target on stack ret 4; realigns stack
+0x001655A0,CFlowPartState_Func_1655A0,function,custom(this=EDI;ret 8),medium,p420_mix,restarts camera rig in the next of 4 shot modes (calls CCamRig::Start 0x159D60)
+0x0073554C,g_flowSlotCount,data,,low,p420_mix,byte count of g_flowSlots
+0x005A9278,g_flowReachSqA,data,,low,p420_mix,runtime-initialised float (0 in file) used by CFlowRay::Reach
+0x005A9288,g_flowReachSqB,data,,low,p420_mix,runtime-initialised float (0 in file) used by CFlowRay::Reach

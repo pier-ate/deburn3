@@ -1172,6 +1172,73 @@ void __stdcall Profile_1C9D0(SProfileRecord *record)
     }
 }
 
+extern int g_44D15C;                    // 0x0044D15C events unlocked
+extern int g_44D160;                    // 0x0044D160 vehicles unlocked
+extern int g_numGoalsDoneB;             // 0x0044D148
+extern int g_goalExtraCount;            // 0x0044D23C
+
+// FUNCTION: 0x0001bfd0
+// Debug "unlock everything": every event and vehicle level to 3, every car, goal and extra flag set, all bests 10000, all counters 1000
+// (record=EAX).
+void Profile_1BFD0(SProfileRecord *record)
+{
+    char *p = (char *)record;
+    for (int i = 0; i < 0x49; i++) {
+        g_eventUnlocked[i] = 1;
+        p[0x386 + i] = 3;
+    }
+    g_44D15C = 0x49;
+    p[0x494] = 0x48;
+    for (int i = 0; i < 100; i++) {
+        g_unlocked[i] = 1;
+        p[0x3CF + i] = 3;
+    }
+    g_44D160 = 100;
+    p[0x495] = 99;
+    for (int i = 0; i < NUM_CARS; i++) {
+        g_carUnlocked[i] = true;
+        record->carOwned[i] = true;
+    }
+    g_numCarsUnlocked = NUM_CARS;
+    for (int i = 0; i < 10; i++)
+        p[0x447 + i] = 1;
+    for (int i = 0; i < 20; i++)
+        g_savedGoalMet[i] = true;
+    g_goalExtraCount = 10;
+    g_numGoalsDone = 20;
+    for (int i = 0; i < 20; i++)
+        record->goalDone[i] = true;
+    g_numGoalsDoneB = 20;
+    for (int i = 0; i < 20; i++)
+        g_goalDone[i] = true;
+    for (int i = 0; i < 36; i++) {
+        *(int *)(p + 0x170 + i * 4) = 1000;
+        *(float *)(p + 0x20C + i * 4) = 10000.0f;
+        *(float *)(p + 0x2A0 + i * 4) = 10000.0f;
+    }
+    for (int i = 0; i < 7; i++)
+        *(int *)(p + 0x154 + i * 4) = 1000;
+    record->carA = 0;
+    record->carB = 0;
+    *(int *)(p + 0x200) = 1000;
+    *(int *)(p + 0x344) = 1000;
+    *(int *)(p + 0x348) = 1000;
+    *(int *)(p + 0x34C) = 1000;
+    *(int *)(p + 0x350) = 1000;
+    *(int *)(p + 0x354) = 1000;
+    *(int *)(p + 0x358) = 1000;
+    *(int *)(p + 0x35C) = 1000;
+    *(int *)(p + 0x360) = 1000;
+    *(int *)(p + 0x364) = 1000;
+    *(int *)(p + 0x368) = 1000;
+    *(int *)(p + 0x36C) = 1000;
+    *(int *)(p + 0x370) = 1000;
+    *(int *)(p + 0x374) = 1000;
+    *(int *)(p + 0x378) = 1000;
+    *(int *)(p + 0x37C) = 1000;
+    memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
+}
+
 // FUNCTION: 0x0001c1d0
 // Start a fresh profile: restore the live block from copy A, mark every event and vehicle level unset and zero the record's
 // goals, owned cars, per-track counters and bests, then snapshot the block into copy B (record=EDX).
@@ -1301,7 +1368,7 @@ static inline unsigned CarUnlockKind(int car)
     return g_carClass[car];
 }
 
-// FUNCTION: 0x0001cbc0
+// FUNCTION: 0x0001cbc0 IsCarEarned (NONMATCHING, see below)
 // NONMATCHING: the game keeps a bool result in AL (`xor al,al` before the kind switch), the argument
 // in ECX and the constant 3 in BL (ebx pushed at the switch); ours keeps the argument in EAX and
 // returns per case. Every `earned`-variable form tried (match_m7: 10 variants) moved `record` to a

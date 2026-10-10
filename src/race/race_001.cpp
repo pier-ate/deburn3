@@ -11,6 +11,8 @@
 #include "audio/sound3d.h"
 #include "cg1/frustum.h"
 #include "gamemodes/gamemode.h"
+#include "camera/C_vt_003A93D0.h"
+#include "core/maths.h"
 #include <math.h>
 
 int g_3F7278 = -1;      // 0x003F7278
@@ -838,6 +840,47 @@ struct CFlowKeyCar
     CFlowKeyLive *m_live;               // +0x204
 };
 
+// FUNCTION: 0x001655a0 (NONMATCHING: frame, prologue, switch table, Func_166C90 call and the rig->Start(...) argument values agree; differs in (1) the ClampF operand slots / the clamp result is copied to a second slot instead of staying in [esp+0x10], (2) constants loaded through XMM0 one by one in the original but via XMM1 here, (3) the Start stand-in (this on the stack, mode=EAX, owner=ECX, pos=EDX) takes pos on the stack in the harness, so the push list is one longer; tried: pos as plain struct (loses the and-esp frame and still pos on stack), ClampF with a pre-initialised hi local, stand-in operand orders)
+// Restarts the camera rig in the next of the four shot modes (this=EDI; rig and owner on the stack, ret 8): the
+// owner's speed-scaled range (clamped to 8..30) shapes the offset z of modes 0 and 2/3, and the mode advances.
+void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
+{
+    CONV_STACK(rig);
+    CONV_STACK(owner);
+    CVec4 pos;
+    char *ownerCtx = *(char **)((char *)owner + 0x40);
+    float fov = ClampF(*(float *)(ownerCtx + 0xBC) * *(float *)((char *)owner + 0x54) * 1.5f, 8.0f, 30.0f);
+    switch (m_24) {
+    case 0:
+        pos.x = 11.0f;
+        pos.y = 5.2f;
+        pos.z = fov * 0.25f;
+        fov = 60.0f;
+        break;
+    case 1:
+        pos.x = 7.0f;
+        pos.y = 5.5f;
+        pos.z = -8.0f;
+        fov = 45.0f;
+        break;
+    case 2:
+        pos.x = -11.0f;
+        pos.y = 5.2f;
+        pos.z = fov;
+        fov = 60.0f;
+        break;
+    case 3:
+        pos.x = 7.0f;
+        pos.y = 5.5f;
+        pos.z = fov;
+        fov = 45.0f;
+        break;
+    }
+    m_24 = (m_24 + 1) % 4;
+    bool ok = Func_166C90((CKeyCtx *)(*(char **)(*(char **)((char *)owner + 0x40) + 0x204) + 0x30));
+    rig->Start(owner, 4, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
+}
+
 // FUNCTION: 0x00165750 (NONMATCHING: frame, Select, NormaliseLook, the 1666A0 call and the 13-dword setup call match; the original loads the key ctx via mov eax,[eax+0x204]/lea esi,[eax+0x30] (ours loads straight into ESI + add) and schedules the idx/x74/ok pushes and the pos copy/fov load differently (same scheduling issue as 0x1654F0); tried: ok as out-flag local, pos as out local, x74 inline vs local, typed key view)
 // Frames the entry's car for the replay camera (this=EDI the snapshot, part and entry on the stack, ret 8).
 void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
@@ -1151,6 +1194,72 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
     ((CSphereQueryTree *)this)->Query(query, (SphereQueryFn)FlowQueryCb, &ctx);
     return ctx.m_best + x;
+}
+
+// Table of 20 attractor slots at 0x734FC0 (the slot array that CVehicleModelSet::m_fx1 declares at the same address),
+// 0x10 bytes each; the live count is the byte at 0x73554C.
+struct SFlowAttractor
+{
+    CVec4         m_pos;            // +0x00 (a CVec4 copy source, not necessarily aligned)
+    unsigned char m_kind;           // +0x10 weight class 1..7
+};
+struct SFlowSlot
+{
+    SFlowAttractor *m_entity;       // +0x00
+    int             m_04;
+    char            m_disabled;     // +0x08
+    char            pad09[7];
+};
+extern SFlowSlot     g_flowSlots[20];       // 0x00734FC0
+extern unsigned char g_flowSlotCount;       // 0x0073554C
+extern float         g_flowReachSqA;        // 0x005A9278
+extern float         g_flowReachSqB;        // 0x005A9288
+
+// FUNCTION: 0x00164db0 (NONMATCHING: convention (this=ESI direct, ret 8), prologue, loop and switch table agree; xmm register allocation and scheduling differ: the original loads the ray direction into XMM4 right after the slot pointer and keeps d1 in XMM2, ours loads the position argument first and uses XMM3/XMM1; tried: Vec4Sub on the entry vs a CVec4 copy (copy matches the integer-move temp), CONV_STACK on both args (puts this on the stack), count/n copy, dir as local copy-construct/assign)
+// Sums the weights of the attractors that lie ahead of the ray (this = direction) and close to it: for every
+// enabled slot with positive projection t on the direction from `a`, the squared distance from `b` and the squared
+// distance of the entity from the ray each give a falloff factor; the kind picks the weight (this=ESI, ret 8).
+float CFlowRay::Reach(const void *pa, const void *pb)
+{
+    float total = 0.0f;
+    int count = g_flowSlotCount;
+    if (count > 0) {
+        int n = count;
+        const SFlowSlot *s = g_flowSlots;
+        do {
+            if (!s->m_disabled) {
+                const SFlowAttractor *e = s->m_entity;
+                CVec4 dir;
+                dir = m_dir;
+                CVec4 p1 = e->m_pos;
+                CVec4 d1 = Vec4Sub(p1, *(const CVec4 *)pa);
+                float t = d1.Dot(dir);
+                if (t > 0.0f) {
+                    CVec4 p2 = e->m_pos;
+                    CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pb);
+                    float f = 1.0f - d2.Dot(d2) * g_flowReachSqA;
+                    if (f > 0.0f) {
+                        CVec4 d3 = Vec4Sub(d1, dir * t);
+                        float g = 1.0f - d3.Dot(d3) * g_flowReachSqB;
+                        if (g > 0.0f) {
+                            float w = 0.0f;
+                            switch (e->m_kind) {
+                            case 6: w = 50000.0f; break;
+                            case 5: w = 25000.0f; break;
+                            case 7: w = 10000.0f; break;
+                            case 3: w = 5000.0f; break;
+                            case 2: w = 2000.0f; break;
+                            case 1: w = 1000.0f; break;
+                            }
+                            total = w * g * f + total;
+                        }
+                    }
+                }
+            }
+            s++;
+        } while (--n);
+    }
+    return total;
 }
 
 struct __declspec(align(16)) AlignedPlanes

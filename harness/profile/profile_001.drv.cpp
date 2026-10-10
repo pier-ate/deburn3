@@ -34,7 +34,8 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);
 extern char g_unlocked[];
 extern int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount, g_44D14C;
 extern bool g_goalExtraCopy[10];
-void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy, &g_trackOpenCount };
+extern int g_numCarsUnlocked;
+void *volatile harness_escape[] = { &g_vehicleDb, &g_fe_463C08, g_goalDoneCopy, &g_numGoalsDone, &g_raceState, g_unlocked, &g_44D14C, &g_profilePctA, &g_profilePctB, &g_numGoalsDoneB, &g_goalExtraCount, g_goalExtraCopy, &g_trackOpenCount, &g_numCarsUnlocked };
 void AddClamped(SProfileRecord *record, int amount);
 void UpdateCupFlags();
 bool AllGoalsDoneFor(int key);
@@ -53,6 +54,7 @@ CgsID ProfileCar();
 void UpdateUnlockedCars(const SProfileRecord *record);
 void UpdateGoals(const SProfileRecord *record);
 void Profile_1C1D0(SProfileRecord *record);
+void Profile_1BFD0(SProfileRecord *record);
 void __stdcall Profile_1B820(int amount, SProfileRecord *record, CgsID car, CgsID track, bool flag);
 
 int  g_profileCar, g_profileTrackA, g_profileTrackB;
@@ -130,7 +132,8 @@ extern "C" __declspec(naked) void _CIpow()
     __asm ret
 }
 bool g_profileCopyA[0x9E * 4], g_profileCopyB[0x58 * 4 + 2];
-bool g_savedGoalMet[kNumGoals];
+// g_savedGoalMet and g_goalDone are one object in the original (0x44D00B): alias them so the address map is consistent
+#pragma comment(linker, "/alternatename:?g_savedGoalMet@@3PA_NA=?g_goalDone@@3PA_NA")
 int  g_profileResets;
 CRaceStats g_raceStats;
 bool g_cupDone[5];
@@ -158,6 +161,7 @@ CVehicleClass *FindVehicleClass(int index) { g_s6 = index; g_fp(); return (CVehi
 PIN_FUNC(FindVehicleClass);
 CRaceState g_raceState;
 int g_profilePctA, g_profilePctB, g_numGoalsDoneB, g_goalExtraCount;
+int g_44D15C, g_44D160;
 bool g_goalExtraCopy[10];
 char IsInRegion(int entry, int region)
 {
@@ -222,6 +226,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id)
     g_out = FindVehicleIdByKey(g_skip);
     g_sink = NextOpenCup(g_s4, 0, g_s5);
     SelectEventOrVehicle(g_skip, g_goalSetRec);
+    Profile_1BFD0(g_goalSetRec);
     ProfileAdd(g_s4, g_goalSetRec, g_s5, g_s6);
     g_raceStats.Record((const CRaceEvent *)g_goalSetRec, g_s5 != 0);
     g_sink = Func_1E2B0(g_goalSetRec, g_s4, g_s5);
