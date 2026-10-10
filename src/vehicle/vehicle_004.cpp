@@ -195,7 +195,7 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 c1;
     CVec4 c2;
     c1 = TransformPoint(*prevB, matA->row[3]);
-    c2 = TransformPoint(*prevA, prevB->row[3]);
+    c2 = TransformPoint(*prevA, matB->row[3]);     // pair+0x150 (0x10AD2A lea eax,[esi+0x150]); was prevB's row 3 (mvploop88)
 
     // Raw aligned storage: CVec4's empty constructor would be called per element under inline_depth(0).
     __declspec(align(16)) float xvABuf[22 * 4];
@@ -282,7 +282,7 @@ bool CollideHulls(CCollisionPair *pair)
     CVec4 worldB;
     worldB = TransformDirection(*matB, moveB);
     matA->row[3] += moveA;
-    prevB->row[3] += worldB;
+    matB->row[3] += worldB;     // the game adds to pair+0x150 (matrixB's row 3), which 0x1121F0 reads back (mvploop88; was prevB)
     pair->f1E4 = 1;
     return true;
 }

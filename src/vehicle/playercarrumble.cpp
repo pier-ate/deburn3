@@ -2098,6 +2098,18 @@ void CVehicle::Func_117F90()
     ((CPlayerCar *)this)->Func_11ECF0();
 }
 
+// Small helpers of the drafts below and of Func_123FD0 (harness-visible since mvploop88).
+struct CImpulseBody;
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
+static inline float MvpSinPoly(float x)
+{
+    float x2 = x * x;
+    return (((((x2 * 1.589691e-10f - 2.505076e-08f) * x2 + 2.7557314e-06f) * x2 - 0.0001984127f) * x2
+             + 0.008333334f) * x2 - 0.16666667f) * x2 * x + x;
+}
+static inline float MvpDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_add_ps(a.v, b.v); return r; }
+
 #ifdef B3_MVP
 // ---- MVP drafts (round 19, physics): the player car's per-frame update and physics step. Only built for the MVP
 // link (the harness driver has no stand-ins for these callees). Offsets are raw (CarAt); the per-wheel record is
@@ -2110,8 +2122,6 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car);         // 0x00118410 (ab
 extern char g_modeA[];                                          // 0x004D4FFC
 extern char g_modeB[];                                          // 0x004D5070
 extern unsigned char g_finishKind[];                            // 0x007353E8 per racer slot (2, 3: crash finishes)
-struct CImpulseBody;
-float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out);
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
 // Engine/gearbox step of the block at car+0x1448 (0x00121560, MVP draft below: ESI = block, EDI = boost flag,
@@ -2131,14 +2141,6 @@ struct CMvpCarSlots
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
-static inline float MvpSinPoly(float x)
-{
-    float x2 = x * x;
-    return (((((x2 * 1.589691e-10f - 2.505076e-08f) * x2 + 2.7557314e-06f) * x2 - 0.0001984127f) * x2
-             + 0.008333334f) * x2 - 0.16666667f) * x2 * x + x;
-}
-static inline float MvpDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_add_ps(a.v, b.v); return r; }
 static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
 {
     CVec4 r;
@@ -2318,7 +2320,11 @@ void CVehicle::Func_1239C0()
     CarAt<char>(this, 0x1352) = 1;
 }
 
-// FUNCTION: 0x00123fd0 CVehicle::Func_123FD0 (NONMATCHING MVP draft from the pseudo-C, partial; not tried for a match)
+#endif // B3_MVP (Func_123FD0 below is harness-visible, mvploop88)
+
+// FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING partial draft from the pseudo-C, not tried for a match)
+// mvploop88: the crashed-car wheel friction (0x1248EA) and the bottoming-out softening (0x1242E5) are in now; their
+// absence made a wreck slide like on ice.
 // Suspension and wheels: per wheel, a spring/damper force along the contact normal from the compression (stiffness
 // +0xCA8/+0xCB8, damping +0xCA4/+0xCB4, travel +0xCAC/+0xCBC), penetration below a quarter of the travel pushes the
 // car out (+0x130) and becomes a contact impulse (0x106720, averaged over the hit wheels); airborne wheels droop.
@@ -2404,6 +2410,13 @@ void CVehicle::Func_123FD0(float dt)
             pos = TransformPoint(*m_matrix, lp);
             float F = (0.0f - x * k) + vel * damp;
             CVec4 f = nrm * F;
+            if (crashed) {
+                // 0x1242E5: a wreck's spring gives way when deeply compressed: above half of the usable travel
+                // (0.75 * travel) the force is scaled by (1 - t) * 2 (mvploop88).
+                float t = comp / (travel * 0.75f);
+                if (t > 0.5f)
+                    f *= (1.0f - t) * 2.0f;
+            }
             CarAt<CVec4>(this, 0xF0) = MvpAdd(CarAt<CVec4>(this, 0xF0), f);
             CVec4 tq;
             ((CCarEntity *)this)->TorqueAt(tq, pos, f);
@@ -2415,6 +2428,27 @@ void CVehicle::Func_123FD0(float dt)
                 if (j > 0.0f) {
                     W[0xB4] = 1;
                     hits++;
+                }
+            }
+            // 0x1248EA: the wreck's tyre friction (mvploop88; the draft had left it out, so a crashed car slid
+            // like on ice). A crashed car (+0x210) whose wheels are not all gone (+0x116B clear) and that is
+            // moving faster than 0.1 gets, per wheel on the ground, an impulse against its direction of travel at the
+            // wheel's contact point (+0x830): -0.75 * mass * wheels * (|lateral| + 1), halved for a car not driven
+            // (+0x215 not 1..3) unless the damage block's +0x101B is set.
+            if (crashed && !CarAt<char>(this, 0x116B)) {
+                *(int *)(W + 0x78) = 5;
+                if (CarAt<float>(this, 0xBC) > 0.1f) {
+                    CVec4 cp = *(CVec4 *)(W + 0x10);
+                    CVec4 dirv = ((CPlayerCar *)this)->VelocityAt(&cp);
+                    dirv.Normalise();
+                    float lat = MvpDot3(dirv, m_matrix->row[0]);
+                    float s = (fabsf(lat) + 1.0f) * CarAt<float>(this, 0x1F0) * (float)CarAt<signed char>(this, 0x1169) * -0.75f;
+                    dirv *= s;
+                    char st2 = CarAt<char>(this, 0x215);
+                    bool drv = st2 == 1 || st2 == 2 || st2 == 3;
+                    if (!drv && !CarAt<char>(ps, 0x101B))
+                        dirv *= 0.5f;
+                    ((CCarEntity *)this)->ApplyImpulse(dirv, cp);
                 }
             }
         }
@@ -2490,6 +2524,7 @@ void CVehicle::Func_123FD0(float dt)
     }
 }
 
+#ifdef B3_MVP
 // (mvploop20: round 19's ScoreUpdate 0x1935F0 stand-in is replaced by the MVP draft in src/score/score.cpp.)
 
 // mvploop27: the round-19 stand-in here reported "no body contact", so the car drove straight through walls and

@@ -55,12 +55,14 @@ void CVehicle::Func_1239C0()
     g_clob((int)this);
 }
 
-// 0x123FD0 (this and dt on the stack, ret 8).
-void CVehicle::Func_123FD0(float dt)
+// 0x123FD0 is real now (src/vehicle/playercarrumble.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
+// the stack, ret 0x10; src/vehicle/C_vt_003B1108.cpp) stays out of this TU:
+struct CImpulseBody;
+float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
-    CONV_STACK_THIS();
-    CONV_STACK(dt);
-    g_clob((int)this + (int)dt);
+    g_clob((int)car + (int)n);
+    out->v = _mm_add_ps(n->v, point->v);
+    return vel->x * e;
 }
 
 // 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt.

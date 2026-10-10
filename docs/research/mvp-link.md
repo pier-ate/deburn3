@@ -2323,6 +2323,25 @@ two italic top lines, the copyright line, the logo, the banner, the blue arc and
 - Bug 6 (AI cars pop through the player when rubbing): first diagnosis only, see build/reports/mvploop87.txt.
 - Report: build/reports/mvploop87.txt.
 
+## Round 88 (mvploop88, 2026-10-11): physics bugs 6 and 1, causes in code
+
+- **Bug 6 (AI cars pop through the player when rubbing).** Func_1121F0 (the car-vs-car pair resolver) checked out line by line against the disassembly; the wrong
+  data comes from the hull contact generator it calls. CollideHulls 0x10AC20 (src/vehicle/vehicle_004.cpp, NONMATCHING with the note "ops agree") read and wrote
+  prevMatrixB's row 3 (pair+0x190) in two places where the game uses matrixB's row 3 (pair+0x150): `c2 = TransformPoint(prevA, matB.row3)` (0x10AD2A, c2 picks
+  A's silhouette edges and is the ray direction of A's depth) and the final "move apart" (0x10B1F3, A's move goes to matrixA row 3 at pair+0x60, B's to
+  pair+0x150). 0x1121F0 and 0x113960 read `work.matrixB.row3 - carB.pos` as B's push-out, which was therefore always 0. Fixed. Static evidence only: the macro
+  race never rubs, so no teleport was reproduced or confirmed gone.
+- **Bug 1 (wreck slides as on ice).** Func_123FD0 (wreck wheel/suspension step, called by 0x123000) had been drafted without its crashed-car blocks. One is the
+  wreck's tyre friction (0x1248EA): per grounded wheel, when +0x210 is set, +0x116B clear and speed > 0.1, an impulse of -0.75 * mass * numWheels * (|v.right| + 1)
+  along the normalised contact-point velocity (halved for a car not driven unless the damage block's +0x101B is set), applied at the wheel contact point
+  (+0x830 of the wheel record). Also the spring softening above half of 0.75 * travel (0x1242E5). Both written; the function moved out of B3_MVP
+  (harness-visible, NONMATCHING, harness stand-in for Func_106720). The player did not crash in the runs, and the original's seeded run had no wreck either,
+  so there is no on-screen/measured confirmation yet; 0x109EA0's friction was verified faithful (constants included).
+- Bug 2 not started. No match lost (2509); race smoke PASS on the first fix link (build/smoke/20261011_042430_race). Report: build/reports/mvploop88.txt.
+- **Rule:** a NONMATCHING note that says "ops agree" does not vouch for the destination of each store; compare the field each load/store uses (here
+  [ebp-0x74] = pair+0x60 and [ebp-0x2c] = pair+0x150) when the function feeds a visible bug. Draft headers that say "left out" are the first place to look for
+  behaviour bugs.
+
 ## Known issue (noted 2026-10-08, not yet investigated)
 
 - Audio in our build plays slightly too slow and a little jittery in xemu (the user heard it while runs were going). 2026-10-08: the original XBE plays its audio correctly in the same xemu with the permuter running, so system load is ruled out: the fault is in our build (audio update timing, buffer sizes, a stream/voice set-up draft, or a trapped/bypassed audio step). To investigate later.
