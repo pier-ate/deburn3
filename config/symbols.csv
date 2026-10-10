@@ -5394,3 +5394,7 @@ address,name,kind,convention,confidence,source,notes
 0x0006F0E0,C_vt_003AC180::OnMessage,func,thiscall,high,p417_fe,"CState::OnMessage override of the game-filter flow state; MATCH"
 0x00072810,C_vt_003ABEDC::Slot0,func,thiscall,medium,p417_fe,"message-screen update (phase 5): help line / prompt poll, 4=forward, 5 or back=back cue"
 0x0055A108,g_screenMgr.m_s0D78,data,,medium,p417_fe,"message screen object (C_vt_003ABEDC), this of 0x72600 via ebx"
+0x00120880,DampRowVelocity1,function,custom(ecx=a;eax=b),medium,p418_mix,FixSideVelocity twin for matrix row 1 x2.0
+0x00120990,DampRowVelocity2,function,custom(ecx=a;eax=b),medium,p418_mix,FixSideVelocity twin for matrix row 2 x1.5
+0x001AD350,EntityMgr_DrawMeshLists,function,stdcall,medium,p418_mix,draws mesh groups of g_meshRenderer lists selected by mode 0/1/2 (type!=2 -> SetTypeB + LightDraw)
+0x001AB650,EntityMgr_AddDebugQuad,function,custom(edi=buf;ecx=colour0)+stack ret 0x1c,medium,p418_mix,appends 2 coloured triangles (6 verts) to debug triangle buffer at +0x1500 count +0x24C4

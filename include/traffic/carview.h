@@ -107,6 +107,9 @@ struct CCarView
 bool __stdcall Func_125D70(CCarView *car, bool flag, float limit);
 // 0x00120AA0 (a=ECX, b=EAX): removes from each car's m_E0 the part along its matrix's first row (x1.5).
 void FixSideVelocity(CCarView *a, CCarView *b);
+// 0x00120880 / 0x00120990 (a=ECX, b=EAX): same as FixSideVelocity for matrix rows 1 (x2.0) and 2 (x1.5).
+void DampRowVelocity1(CCarView *a, CCarView *b);
+void DampRowVelocity2(CCarView *a, CCarView *b);
 
 extern CCarMgr g_carMgr;                // 0x0064B310
 // A rigid body with a torque accumulator (+0x80) and a matrix pointer (+0xB8).

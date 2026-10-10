@@ -197,6 +197,32 @@ bool CGearbox::Init(CCarView *owner)
     return true;
 }
 
+// FUNCTION: 0x00120880
+void DampRowVelocity1(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[1].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[1] * d;
+    t = t * 2.0f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[1].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[1] * e;
+    u = u * 2.0f;
+    b->m_E0 -= u;
+}
+
+// FUNCTION: 0x00120990
+void DampRowVelocity2(CCarView *a, CCarView *b)
+{
+    float d = a->m_matrix->row[2].Dot(a->m_E0);
+    CVec4 t = a->m_matrix->row[2] * d;
+    t = t * 1.5f;
+    a->m_E0 -= t;
+    float e = b->m_matrix->row[2].Dot(b->m_E0);
+    CVec4 u = b->m_matrix->row[2] * e;
+    u = u * 1.5f;
+    b->m_E0 -= u;
+}
+
 // FUNCTION: 0x00120aa0
 void FixSideVelocity(CCarView *a, CCarView *b)
 {

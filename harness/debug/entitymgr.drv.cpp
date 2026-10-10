@@ -15,6 +15,11 @@
 
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos);   // vehicle/vehiclesim.h declares it as char
 volatile int g_sink;
+struct SDebugTriBuffer;
+void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
+                                      const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
+                                      const CVec4 *colour2, const CVec4 *colour3);   // 0x1AB650
 extern D3DSurface *g_effectTarget, *g_effectSavedTarget;
 
 __declspec(align(16)) char g_entityMgrStorage[0x150000];
@@ -74,6 +79,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     EntityMgr_DrawDebugBuffer(mgr);
     EntityMgr_ResetEffects(mgr);
     WorldStream_CullBlocks(ws);
+    EntityMgr_DrawMeshLists(&g_meshRenderer, (int)(intptr_t)task);      // 0x40166: push mode; push g_meshRenderer
+    EntityMgr_AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 
 // 0x1AA990 EntityMgr_Release: mgr=EAX (callers 0x5E3xx in gameobj.cpp: mov eax, offset g_entityMgr; call).

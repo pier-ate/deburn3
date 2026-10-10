@@ -29,5 +29,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CCarView *othe
     ((CGearbox *)((char *)car + 0x1448))->Select(0.0f, 0.0f, car->m_speed, rpm);    // 0x105B88: xmm2 = speed
     ((CGearbox *)((char *)car + 0x1448))->Init(car);                      // 0x11A92D: push esi; eax = esi+0x1448
     FixSideVelocity(other, car);                        // 0x12133E: eax = edi, ecx = esi
+    DampRowVelocity1(other, car);                       // 0x1212f9: eax = edi, ecx = esi
+    DampRowVelocity2(other, car);                       // 0x121345
     CopySnapshot((CCarSnapshot *)((char *)other + 0x70), (CCarSnapshot *)((char *)car + 0x1360));   // 0x120BCB
 }

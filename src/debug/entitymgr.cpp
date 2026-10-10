@@ -3,6 +3,7 @@
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
 #include <string.h>
 #include <xtl.h>
+#include "core/conv.h"
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -184,6 +185,59 @@ bool EntityMgr_ClearBuffers(void *buf)
     return true;
 }
 
+// The debug triangle buffer (the 0x24DC-byte block cleared by EntityMgr_ClearBuffers): 126 vertices
+// of 32 bytes from +0x1500 (position, colour at +0x18), the vertex count at +0x24C4.
+struct SDebugVertex
+{
+    float x, y, z;
+    char  pad0C[0x18 - 0x0C];
+    CRGBA colour;
+    char  pad1C[4];
+};
+struct SDebugTriBuffer
+{
+    char         pad0000[0x1500];
+    SDebugVertex v[126];
+    int          m_24C0;
+    int          count;                 // +0x24C4
+};
+
+// Spelled as a macro: the helper would stay out of line under inline_depth(0) below.
+#define AddDebugVertex(buf, p, packed)                  \
+    do {                                                \
+        SDebugVertex *v = &(buf)->v[(buf)->count];      \
+        v->x = (p)->x;                                  \
+        v->y = (p)->y;                                  \
+        v->z = (p)->z;                                  \
+        (buf)->v[(buf)->count].colour = (packed);       \
+        (buf)->count++;                                 \
+    } while (0)
+
+#pragma inline_depth(0)             // the game calls CRGBA::Set (0x11F10) out of line here
+// FUNCTION: 0x001ab650
+// Adds one coloured quad (two triangles p1 p2 p3 / p3 p2 p4) to the debug triangle buffer (this=EDI, first
+// colour in ECX) if six vertices still fit.
+void __stdcall EntityMgr_AddDebugQuad(SDebugTriBuffer *buf, const CVec4 *colour0, const CVec4 *p1, const CVec4 *p2,
+                                      const CVec4 *p3, const CVec4 *p4, const CVec4 *colour1,
+                                      const CVec4 *colour2, const CVec4 *colour3)
+{
+    CONV_STACK(p3);
+    CRGBA c0, c1, c2, c3;
+    c0.Set(*colour0);
+    c1.Set(*colour1);
+    c2.Set(*colour2);
+    c3.Set(*colour3);
+    if (buf->count + 6 > 126)
+        return;
+    AddDebugVertex(buf, p1, c0);
+    AddDebugVertex(buf, p2, c1);
+    AddDebugVertex(buf, p3, c2);
+    AddDebugVertex(buf, p3, c2);
+    AddDebugVertex(buf, p2, c1);
+    AddDebugVertex(buf, p4, c3);
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x001aa920
 void EntityMgr_Clock(CEntityMgr *mgr)
 {
@@ -204,6 +258,48 @@ void EntityMgr_Clock(CEntityMgr *mgr)
         clock->Update();
         clock->m_running = true;
     }
+}
+
+extern CLightVolume g_lightVolume;              // 0x00549E50
+extern "C" void LightDraw(int a, int b, int c); // 0x1D7D10
+
+// FUNCTION: 0x001ad350
+// Draws every mesh group of the lists [first, last) selected by mode (0, 1, else) whose light-volume type isn't 2.
+void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode)
+{
+    Render_Begin();
+    int first, last;
+    switch (mode) {
+    case 0:
+        first = 0;
+        last = Field<signed char>(Field<char *>(renderer, 4), 0x14);
+        break;
+    case 1:
+        first = Field<signed char>(Field<char *>(renderer, 4), 0x14);
+        last = Field<signed char>(Field<char *>(renderer, 4), 0x15);
+        break;
+    default:
+        first = Field<signed char>(Field<char *>(renderer, 4), 0x15);
+        last = Field<short>(Field<char *>(renderer, 4), 0x1C);
+        break;
+    }
+    for (int i = first; i < last; i++) {
+        CMeshGroupList *list = (CMeshGroupList *)(Field<char *>(Field<char *>(renderer, 4), 0x24) + i * 8);
+        for (int g = 0; g < list->count; g++) {
+            CMeshGroup *group = &list->groups[g];
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)&group->batch, 0x1C);
+            for (int k = 0; k < group->batch.numParts; k++) {
+                CMeshPart *part = &group->batch.parts[k];
+                short idx = ((short *)group->data)[k];
+                int *type = (int *)(Field<char *>(Field<char *>(renderer, 4), 8) + idx * 0x28);
+                if (*type != 2) {
+                    g_lightVolume.SetTypeB(type);
+                    LightDraw(Field<int>(part, 0x80), Field<int>(part, 0x84), Field<int>(part, 0x88));
+                }
+            }
+        }
+    }
+    Render_End();
 }
 
 // FUNCTION: 0x001ad4a0
