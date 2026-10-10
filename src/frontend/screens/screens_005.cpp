@@ -18,6 +18,25 @@ struct CModeBoolView38
     virtual bool Slot38();
 };
 
+// Restarts the full-screen fader in `style` on its two heap layers (same block as C_vt_003AC06C.cpp). The
+// original's helper held a 16-byte object the optimiser deleted: kept in a helper that calls nothing, the dead
+// CVec4 realigns the caller (`and esp,-16`) without moving the callees' parameters (match_m22 / M32).
+static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int layer = w->m_layer;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    return layer;
+}
+
 // FUNCTION: 0x00072a30 Func_72A30 (NONMATCHING one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
 // Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
 // widgets, shows the two-line caption for the local result and clears the row queue
@@ -36,16 +55,8 @@ bool __stdcall Func_72A30(void *screen)
     s[0x178] = g_session && (void *)g_session == (void *)&g_crashSetup2P;
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
-    fader.m_64 = g_feFlag_55927D;
-    fader.m_active = true;
-    fader.m_0B = false;
-    fader.m_style = 8;
-    fader.m_fade = -1.0f;
-    fader.m_fadeTime = -1.0f;
-    fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    int layer = FeFaderBegin(&fader, 8);
+    (void)layer;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

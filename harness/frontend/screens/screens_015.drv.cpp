@@ -28,7 +28,7 @@ float      g_fe_56B530;
 extern const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES];
 const int g_vehicleCategory[ONL_NUM_VEHICLE_CLASSES] = { 0, 1, 2, 3, 4 };
 bool       g_vehicleUnlocked[ONL_NUM_VEHICLE_CLASSES];
-void *volatile g_escape7B[] = { &g_44D127, &g_vehicleUnlocked, &g_fe_56B530 };
+void *volatile g_escape7B[] = { &g_44D127, &g_vehicleUnlocked, &g_fe_56B530, &g_textBank };  // g_textBank: the game reloads it after each item store (m32)
 static void (*volatile g_clob)();
 
 void CFeFade::Reset() { char *data = (char *)this; data[0] = 0; data[4] = data[8]; g_clob(); }

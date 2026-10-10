@@ -50,13 +50,14 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: both on the stack (ret 8).
-void __stdcall OnlineListOpenOn(void *list, void *settings)
+bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
     g_sink[9] = (int)list + (int)settings;
     W4A_NEEDS_ALIGNED();
     g_clob();
+    return true;
 }
 
 C_vt_003AC130 g_state928;

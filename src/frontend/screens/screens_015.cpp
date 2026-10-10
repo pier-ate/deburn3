@@ -33,6 +33,8 @@ static __forceinline bool AnyUnlocked(int category)
 }
 
 // FUNCTION: 0x0007b970 ?OpenClassMenu7B970@@YA_NPAUSClassMenu@@@Z (NONMATCHING the first ~90 lines (entry, the category scans, flag stores) are identical; differences: the game copies the screen from EAX into ESI after the pushes (ours has it in ESI directly plus an extra push ebp) and keeps the constant 3 in EDI (category-3 compare and Func_D4700's third argument) where ours uses immediates; tried: 1 build, untried: shared `3` variable, item store order)
+// M32: the cached `strings` local (took EBP) is gone and the driver escapes &g_textBank, so the item stores reload
+// g_textBank->strings like the game; open: screen arrives in ESI (game EAX, copied), constant 3 not in EDI.
 // Opens the car-class menu: makes the screen current, builds the eight menu items (a class is
 // enabled when it has an unlocked vehicle), lists them in the menu widget and shows the title.
 bool OpenClassMenu7B970(SClassMenu *screen)
@@ -51,29 +53,29 @@ bool OpenClassMenu7B970(SClassMenu *screen)
         last = false;
     screen->list.pos = screen->m_start;
     screen->list.count = 8;
-    const unsigned short *const *strings = g_textBank->strings;
-    screen->items[0].text = strings[0x2F94 / 4];
+    // g_textBank->strings is re-read for every item (no cached `strings` local: it would take EBP).
+    screen->items[0].text = g_textBank->strings[0x2F94 / 4];
     screen->items[0].highlight = false;
     screen->items[0].enabled = none0;
-    screen->items[1].text = strings[0x2F98 / 4];
+    screen->items[1].text = g_textBank->strings[0x2F98 / 4];
     screen->items[1].highlight = false;
     screen->items[1].enabled = none1;
-    screen->items[2].text = strings[0x2F9C / 4];
+    screen->items[2].text = g_textBank->strings[0x2F9C / 4];
     screen->items[2].enabled = none2;
     screen->items[2].highlight = false;
-    screen->items[3].text = strings[0x2FA0 / 4];
+    screen->items[3].text = g_textBank->strings[0x2FA0 / 4];
     screen->items[3].enabled = none3;
     screen->items[3].highlight = false;
-    screen->items[4].text = strings[0x2FA4 / 4];
+    screen->items[4].text = g_textBank->strings[0x2FA4 / 4];
     screen->items[4].enabled = none4;
     screen->items[4].highlight = false;
-    screen->items[5].text = strings[0x2FAC / 4];
+    screen->items[5].text = g_textBank->strings[0x2FAC / 4];
     screen->items[5].enabled = no0;
     screen->items[5].highlight = false;
-    screen->items[6].text = strings[0x2FB0 / 4];
+    screen->items[6].text = g_textBank->strings[0x2FB0 / 4];
     screen->items[6].enabled = no1;
     screen->items[6].highlight = false;
-    screen->items[7].text = strings[0x2FA8 / 4];
+    screen->items[7].text = g_textBank->strings[0x2FA8 / 4];
     screen->items[7].enabled = last;
     screen->items[7].highlight = false;
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, (short *)&screen->list, screen->items, false,

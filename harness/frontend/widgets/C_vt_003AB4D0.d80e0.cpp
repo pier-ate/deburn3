@@ -28,16 +28,14 @@ bool IsOnCourse(int region, int entry, int course)
     g_d80Clob();
     return g_d80Sink[3] != 0;
 }
-PIN_FUNC(IsOnCourse);
 bool IsEventOnCourse(int event, int region, int course)
 {
     CONV_STACK(region);
     CONV_STACK(course);
-    D80Sink(event, 0);
+    g_d80Sink[0] <<= event;     // shift count: event arrives in ECX like the game's
     g_d80Clob();
     return g_d80Sink[4] != 0;
 }
-PIN_FUNC(IsEventOnCourse);
 CVehicle *FindVehicle(int index)
 {
     CONV_STACK(index);

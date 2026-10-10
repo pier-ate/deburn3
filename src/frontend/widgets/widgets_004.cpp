@@ -60,6 +60,9 @@ static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, boo
 }
 
 // FUNCTION: 0x000e21d0 ?PrevEntry@C_vt_003AB4D0@@QAE_NXZ (NONMATCHING control flow and calls equal; register homes differ: game this=EBP, region=EBX (loaded once after the pos guard), i=ESI, pos in the dead `this` arg slot [esp+0x4c], list pointer and course spilled; ours this=EBX, i=EBP, region spilled; tried: m_region read everywhere, region local at function top / after guard / in the loop, pointer-walk local, SelectEntry reloading m_region)
+// M32: the harness IsEventOnCourse/IsOnCourse stand-ins were PIN_FUNC'd (all-stack convention, 3 pushes, wrong
+// loop-variable home); now unpinned with event=ECX like the game (call sites match). Still open: the allocator
+// gives this=EBX, event i=EBP, vehicle i=ESI and spills region, the game has region=EBX, this=EBP, one i=ESI.
 // Walks the region's list of courses backwards from the current position; for each course it
 // looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
 bool C_vt_003AB4D0::PrevEntry()
@@ -69,14 +72,15 @@ bool C_vt_003AB4D0::PrevEntry()
         int *pc = &m_ids[m_region][pos];
         int course = *pc;
         int region = m_region;
-        for (int i = 0; i < kNumEvents; i++) {
+        int i;
+        for (i = 0; i < kNumEvents; i++) {
             CgsID event = EventFirstId(i);
             if (region == EventRegionOf(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
                 SelectEntry(this, region, pos, false, i, course);
                 return true;
             }
         }
-        for (int i = 0; i < kNumVehicleIds; i++) {
+        for (i = 0; i < kNumVehicleIds; i++) {
             char name[16];
             CgsIDToString(g_vehicleIds[i], name);
             switch (region) {

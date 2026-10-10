@@ -222,12 +222,13 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     return true;
 }
 // 0xADFE0: both on the stack (ret 8).
-void __stdcall OnlineListOpenOn(void *list, void *settings)
+bool __stdcall OnlineListOpenOn(void *list, const char *settings)
 {
     CONV_STACK(list);
     CONV_STACK(settings);
     g_sink[3] = (int)list + (int)settings;
     g_clob();
+    return true;
 }
 
 void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };

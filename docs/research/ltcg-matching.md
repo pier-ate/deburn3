@@ -2152,3 +2152,30 @@ Input: tools/nmdeps.py (118 functions). Triage: most notes only mention a matche
 - 0x1B7D80 is blocked by the inlined SPeerSlot::Reset 0x1B6840 (still NONMATCHING), not by NetPeerAssign.
 - Stale annotations: 18 functions had ledger MATCH (and tryfn MATCH) but a NONMATCHING FUNCTION line; tools/unmarkstale.py rewrites the note (no match gained: they were already counted). 0x155f70 (size artifact) left alone.
 Full detail: build/reports/match_m31.txt.
+
+## match_m32: frontend first-pass register-home gap (no single shared cause; three harness/shape causes found)
+
+The cluster (0xE21D0/0xE2480, 0x98E80, 0x7B970, 0x72600, 0x72810, 0x72A30, 0xADFE0, 0x80730, 0x82FC0, 0x8BD20)
+has no one cause. What the survey found, with evidence:
+- **Pinned custom-convention stand-ins (R6f).** harness/frontend/widgets/C_vt_003AB4D0.d80e0.cpp pinned
+  `IsEventOnCourse` (original 0x158080: event=ECX, region+course on the stack) and `IsOnCourse` (0x1579A0: region=EAX,
+  entry=ECX, course on the stack) with `PIN_FUNC`. A pinned function keeps its declared convention, so
+  0xE21D0/0xE2480 pushed all three args (`push ebp; push esi; push edi; call`) and the event index was held live
+  differently. Unpinned, with `g_d80Sink[0] <<= event;` (shift count forces ECX; `= event` gives EAX), the call
+  sites read `mov ecx,ebp; push; push; call` like the game. `tools/harness.py --dump IsEventOnCourse` shows the
+  entry register. This did not by itself match PrevEntry/NextEntry.
+- **PrevEntry/NextEntry remaining gap:** game this=EBP, region=EBX (one load after the pos guard), one i=ESI for
+  both loops; ours this=EBX, event i=EBP, vehicle i=ESI, region spilled. Allocation order in ours is EBX, EBP, ESI,
+  so the game ranks region > this > i and ours ranks this > i_ev > region. An outer `int i;` shared by both loops,
+  region/ptr-walk locals at the top, and a 3-minute permuter run (265 -> 213) did not change it. Open.
+- **Cached `strings` local and un-escaped `g_textBank` (R6g).** 0x7B970's item stores reload
+  `[g_textBank]; [+0xC]; [+off]` each time in the game. Ours cached `g_textBank->strings` in EBP (source local) and then
+  g_textBank in EDI (not escaped). Dropping the local and adding `&g_textBank` to the driver's escape array fixed the
+  load pattern; the function still differs (screen EAX vs ESI, constant 3 in EDI). Escaping g_textBank in
+  online_005's driver changed nothing for 0xADFE0 (63 diff lines before and after).
+- **`and esp,-N` frames (0x72A30, 0x72810):** a dead CVec4 in a static inline helper that calls nothing (the
+  FeFaderBegin recipe of C_vt_003AC06C.cpp) did NOT realign 0x72A30 (alignaudit: AND-MISSING both ways); the alignscan
+  hint lists only 2-4 W callees, and 0x72810 (virtual slot, `and esp,-8`) has one W callee (0xCA090). Open.
+- 0x98E80: the game spills a dead `lea edx,[ebp-0xc8]` pointer to [ebp-0xc] and re-zeroes EBX after an EBX-clobbering
+  call; ours has no EBX at all. Not attempted further.
+Detail: build/reports/match_m32.txt.
