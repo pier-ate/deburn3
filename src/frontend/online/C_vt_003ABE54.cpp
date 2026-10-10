@@ -37,6 +37,87 @@ void COnlineScreen3ABE54::PollConfirm()
     }
 }
 
+// FUNCTION: 0x000983e0 ?Func_983E0@COnlineScreen3ABE54@@ NONMATCHING
+// NONMATCHING accept arm schedule only: game stores 0xC,4,8 then the byte 0 at +0x20 after loading m_e4 and
+// stores g_fe_557A6C before the sfx test; ours hoists the byte store, sinks the 557A6C store, scratch regs rotate.
+// Tried: char* local for the byte store, m_20 = (char)0 (folds to a dword store); 3 attempts.
+// State 0 of Slot0: accept opens the screen result, back leaves, up/down move the keyboard page,
+// left/right (or anything else) open the keyboard widget on the name or password page.
+void COnlineScreen3ABE54::Func_983E0()
+{
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    if (g_race.input.MenuAccept(0)) {
+        m_0c = m_e8;
+        m_04 = m_ac;
+        m_08 = m_cc;
+        char *low = (char *)&m_20;
+        *low = 0;
+        m_20 |= m_e4;
+        g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (!g_sfx.m_started) {
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    }
+    if (g_race.input.MenuUp(0)) {
+        unsigned short page = m_40;
+        if (page != 0) {
+            m_40 = page - 1;
+            return;
+        }
+    }
+    if (g_race.input.MenuDown(0)) {
+        unsigned short page = m_40;
+        if ((int)page + 1 < (int)m_42) {
+            m_40 = page + 1;
+            return;
+        }
+    }
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+        switch (m_40) {
+        case 0:
+            m_e0 = 1;
+            w.Func_CDDD0(true, 0);
+            w.Func_D0120(0x282);
+            *(int *)&w.m_320C[0] = 0x20;
+            w.SetTextUtf8(m_ac, true);
+            break;
+        case 1:
+            m_e0 = 2;
+            w.Func_CDDD0(true, 0);
+            w.Func_D0120(0xC43);
+            *(int *)&w.m_320C[0] = 0x11;
+            w.SetTextUtf8(m_cc, false);
+            break;
+        default:
+            Func_988D0();
+            break;
+        }
+    }
+}
+
 // FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@ (NONMATCHING game keeps push ebp/and esp,-8 with this in EBX and 988D0 this=EBX; our build has neither the frame nor EBX (988D0 stand-in homes this in EDI/ECX/stack); tried: aligned frames in callees, CScreen* call, dead CVec2 local, asm clobbers of ESI/EDI, 3-4 live locals); tried: aligned frames in HarnessEntry/callees, dead CVec2 local, asm xor esi/edi clobber, 3-4 live locals)
 void COnlineScreen3ABE54::Slot0()
 {

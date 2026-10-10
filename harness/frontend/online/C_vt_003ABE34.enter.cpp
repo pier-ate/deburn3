@@ -88,10 +88,21 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_enSink[7] = b;
 }
 
+// 0xD06F0 C_vt_003AB4D8::Init: this=EDI (kept across the call), returns true; holds an aligned frame.
+bool C_vt_003AB4D8::Init()
+{
+    ALIGN_NEED();
+    g_enLib(9);
+    m_1C = 0;
+    m_panel = 0;
+    return true;
+}
+
 short g_fe_554968;
 bool  g_fe_55496A;
 void *g_fe_554990, *g_fe_554994;
 CVec2 g_fe_4A30F8;
+CVec2 g_fe_4A30F0;
 float g_fe_56F598;
 CFeTexDict g_feTexDict;
 int g_feTextureId;

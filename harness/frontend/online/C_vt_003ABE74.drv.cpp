@@ -135,6 +135,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
     g_crtEsc[0] = (void *)OnlineListGames;
     g_crtEsc[1] = (void *)OnlineListAddId;
     g_crtEsc[2] = (void *)CompareGameEntries;
+    g_crtEsc[6] = (void *)OnlineAddGame;
     if (g_screenBrowser.SelectRow(row))
         g_onlSink[7] = 1;
     if (g_screenBrowser.ShowJoinProgress(row))

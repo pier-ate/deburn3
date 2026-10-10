@@ -10,6 +10,8 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/widgetmgr.h"
 #include "core/textbank.h"
+#include "cg1/wstring.h"
+#include "core/conv.h"
 #include "audio/sfxplayer.h"
 #include "cg1/netconn.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"     // g_onlinePlayers
@@ -415,7 +417,12 @@ void COnlineScreen3ABE34::Func_B3340()
 
 extern float g_fe_56F598;               // 0x0056F598 (height of the wait text box)
 extern CVec2 g_fe_4A30F8;               // 0x004A30F8 (0, 0)
-static CVec2 s_waitPos    = CVec2(0.0f, 168.0f);        // 0x405EB0 text box position
+extern CVec2 g_fe_4A30F0;               // 0x004A30F0 (0, 0)
+static CVec2 s_errPos     = CVec2(0.0f, 168.0f);        // 0x405E90 error text box position
+static CVec2 s_errPivot   = CVec2(0.5f, 0.5f);          // 0x405E98
+static CVec2 s_errSize    = CVec2(64.0f, 112.0f);       // 0x405EA0 panel size
+static CVec2 s_errAnchor  = CVec2(513.0f, 225.0f);      // 0x405EA8 panel anchor
+static CVec2 s_waitPos   = CVec2(0.0f, 168.0f);        // 0x405EB0 text box position
 static CVec2 s_waitPivot  = CVec2(0.5f, 0.5f);          // 0x405EB8
 static CVec2 s_waitSize   = CVec2(64.0f, 112.0f);       // 0x405EC0 panel size
 static CVec2 s_waitAnchor = CVec2(513.0f, 113.0f);      // 0x405EC8 panel anchor
@@ -472,6 +479,85 @@ void OnlineEnterWait()
         w->Release();
     }
     g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+}
+
+// The aligned CVec2 lives in a helper that calls nothing, so it doesn't limit the callees below Func_B3E70 (R11).
+static __forceinline void ClearTextBoxOffset()
+{
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+}
+
+// FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ NONMATCHING
+// NONMATCHING: convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
+// the disassembly. Differs: the game spills the name pointer to [ebp-0x18] and keeps the text pointer in EDI
+// (m_370 loaded after the first Free block) with the texture id in EBX; ours homes text in EBX and texture in
+// EDI, the text-box parameter stores are scheduled differently (same family as OnlineEnterWait 0xB3840).
+// Tried: none[] sizes (28/32 to get frame 0x58), m_370 loaded first into a local, CVec2 offset in a
+// call-free forceinline helper (needed so WStrFormat keeps EBX), __declspec(noinline) + CONV_STACK_THIS
+// (needed so the two callers keep calling it); 5 attempts.
+// Shows the passcode entry for the chosen account: formats the prompt text with the account's name, puts
+// it in the text box with its panel (like OnlineEnterWait), resets the passcode to "0000" and enters state 3.
+__declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
+{
+    CONV_STACK_THIS();
+    CSignInScreenView *view = (CSignInScreenView *)this;
+    const unsigned short *format = g_textBank->strings[12];
+    const unsigned short *title = g_textBank->strings[13];
+    unsigned short none[32];
+    unsigned short *buffer = view->m_370;
+    const unsigned short *name = view->m_texts[view->m_374];
+    none[0] = 0;
+    if (!name)
+        name = none;
+    WStrFormat(buffer, format, name, 0, 0, 0);
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    if (g_widgetMgr.m_w0A98.m_active)
+        g_widgetMgr.m_w0A98.Release();
+    g_widgetMgr.m_w0A98.SetText(0xE, title);
+    if (g_fe_55496A) {
+        g_fe_55496A = false;
+        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        if (g_fe_554994) {
+            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_fe_554994 = 0;
+        }
+        g_fe_554990 = 0;
+    }
+    const unsigned short *text = view->m_370;
+    int texture = g_feTextureId;
+    ClearTextBoxOffset();
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+    box->SetupTextBox(g_fe_56F598, &s_errPos, &s_errPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
+    g_fe_554990 = box;
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
+    if (g_widgetMgr.m_w7634.m_active) {
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_widgetMgr.m_w7634.m_panel = 0;
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_widgetMgr.m_w7634.m_active = false;
+    }
+    g_widgetMgr.m_w7634.Init();
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *w = &g_widgetMgr.m_w0D80;
+        w->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+    g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
+    strcpy(m_passcode, "0000");
+    m_38c = 0;
+    m_110 = 3;
 }
 
 // 0xB4100's pad scan, expanded eight times: the pad list of every pad (CInput::GetPads with

@@ -72,8 +72,6 @@ void FeStartScreenBack(CFeFade *fade, int result, bool flag)
         *(int *)(self + 0x1EC) = g_onlSink[5];
     g_onlClob();
 }
-// 0xB3E70: this on the stack, ret 4; holds an aligned frame.
-void COnlineScreen3ABE34::Func_B3E70() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[5] = m_390; g_onlClob(); }
 // Non-LTCG Live user helpers (cdecl): pointers escape, scratch registers clobbered.
 int XlUserGetState(XlUserRefT *r) { g_b34Ptr[3] = r; g_onlClob(); return g_onlSink[6]; }
 int XlUserGetError(XlUserRefT *r, int s) { g_b34Ptr[3] = r; g_onlClob(); return s + g_onlSink[7]; }

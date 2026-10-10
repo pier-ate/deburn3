@@ -17,14 +17,18 @@
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[14] = 1; }
 
-// 0x983E0: this=EDI (kept), calls out.
-void COnlineScreen3ABE54::Func_983E0()
+// 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX; calls out.
+void C_vt_003AB5A8::Func_D0120(int value) { g_ssSink[16] = value; g_ssSink[17] = (int)this; g_ssClob(); }
+// 0xD0020 C_vt_003AB5A8::SetTextUtf8: this and flag on the stack (ret 8), text=EDX.
+static void __fastcall SsUtf8Sink(int a, const char *text) { g_ssSink[18] = a + *text; }
+PIN_FUNC(SsUtf8Sink);
+void C_vt_003AB5A8::SetTextUtf8(const char *text, bool flag)
 {
-    SS_ALIGNED_FRAME();
-    char *p = (char *)this;
+    CONV_STACK_THIS();
+    CONV_STACK(flag);
+    SsUtf8Sink(1, text);
+    g_ssSink[19] = flag + (int)this;
     g_ssClob();
-    for (int i = 0; i < 4; i++) { g_ssClob(); g_ssSink[0] += p[i]; }
-    g_ssSink[1] = p[5];
 }
 // 0x98BC0: this=EAX, ECX unused, calls out (the tail of 0x988D0).
 // 0x988D0's callees.

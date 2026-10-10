@@ -17,6 +17,8 @@
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 #include "net/fesprites.h"
 #include "frontend/fesprite.h"
+#include "assets/idlist.h"
+#include "render/graphicsmgr.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -79,6 +81,93 @@ bool OnlineListAddId(int id, int b, int c, int d, char flag, COnlineScreen3ABE74
     }
     screen->m_ids[screen->m_idCount] = id;
     screen->m_idCount++;
+    return true;
+}
+
+// FUNCTION: 0x000a9a90 ?OnlineAddGame@@YA_NUSOnlineGameInfo@@PAVCOnlineScreen3ABE74@@@Z NONMATCHING
+// NONMATCHING: logic and call set-up follow the disassembly (callback, 14 dwords by value + screen, cdecl).
+// Differs: the game loads the format as a byte straight from the argument (movsx [esp+0x24]) and exits
+// through its own un-pushed `mov al,1; ret` before saving registers, with screen=EBP, group=EBX (shr 0x18),
+// type=ESI, diff=EDI; ours loads the dword once (union byte/dword views get CSE'd), pushes all four registers
+// first, and merges flags&1/&4 into `test cl,5`. Tried: signed char cast of the dword, union byte/dword
+// views, locals for group/type; 4 attempts.
+// Callback of the game-list query: filters one found session (video format, distance class, full, flags,
+// the filter) and inserts it into the table, keeping the tenth slot as the "worst" for the sort.
+// Returns false once the join progress is shown (stop listing), true to continue.
+bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
+{
+    if (g.format != (g_graphicsManager.m_pal50 ? 0x14 : 0x24))
+        return true;
+    unsigned group = g.fmtGroup >> 24;
+    unsigned type = g.typeWord & 0xFF;
+    unsigned distance = screen->m_distance;
+    unsigned diff = distance > g.distance ? distance - g.distance : g.distance - distance;
+    int ref = (int)screen->m_entries[screen->m_cur].distance;
+    unsigned other = (int)distance > ref ? distance - ref : ref - distance;
+    if (diff > other || (g.flags & 1) || (g.flags & 4) || g.players == g.maxPlayers || (g.flags & 2))
+        return true;
+    switch (type) {
+    case 1:
+        if (diff > 1000 || distance == 0)
+            return true;
+        break;
+    case 2:
+        if (diff > 2000 || distance == 0)
+            return true;
+        break;
+    case 3:
+        if (diff > 5000 || distance == 0)
+            return true;
+        break;
+    }
+    if (screen->m_mode == 0) {
+        const SOnlineFilter *f = (const SOnlineFilter *)screen->m_filter;
+        switch (f->type) {
+        case 1:
+            if (diff > 1000)
+                return true;
+            break;
+        case 2:
+            if (diff > 2000)
+                return true;
+            break;
+        case 3:
+            if (diff > 5000)
+                return true;
+            break;
+        }
+        if (f->level != 5 && f->level != g.m_38)
+            return true;
+        if (f->group != 0 && (unsigned)f->group != group && !(f->group == 1 && group == 0))
+            return true;
+    }
+    CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
+    if (g_trackList.Find(id) < 0)
+        return true;
+    SOnlineGameEntry e;
+    e.m_30 = g.m_30;
+    strncpy(e.name, g.name, 0x20);
+    e.m_2c = g.m_2c;
+    e.players = g.players;
+    e.m_48 = ((unsigned char *)&g.typeWord)[1];
+    e.maxPlayers = g.maxPlayers;
+    e.m_38 = g.m_38;
+    e.m_20 = g.idLo;
+    e.m_24 = g.idHi;
+    e.m_28 = g.m_28;
+    e.distance = diff;
+    e.m_44 = g.m_44;
+    if (screen->m_cur == 9 && CompareGameEntries(&e, &screen->m_entries[9]) >= 0)
+        return true;
+    bool free = screen->m_entries[screen->m_cur].m_30 == -1;
+    screen->m_entries[screen->m_cur] = e;
+    int row = screen->m_cur;
+    if (free) {
+        screen->m_count++;
+        screen->m_cur = row + 1;
+    }
+    if (screen->m_mode == 1 && screen->ShowJoinProgress(row))
+        return false;
     return true;
 }
 
