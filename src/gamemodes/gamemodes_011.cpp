@@ -17,7 +17,8 @@ static __forceinline void ClearOnlinePadShort()
     *(short *)((char *)&g_onlinePlayers[g_onlineActivePlayer] + 0x42) = 0;
 }
 
-// FUNCTION: 0x00028450 (m31: harness MATCH now; old note: formerly not matching only the schedule of the two global stores around the Notify argument pushes; same as 0x27D50)
+// FUNCTION: 0x00028450
+// (formerly not matching: formerly not matching only the schedule of the two global stores around the Notify argument pushes; same as 0x27D50)
 bool C_vt_003A9EA0::V01()
 {
     m_6c = false;

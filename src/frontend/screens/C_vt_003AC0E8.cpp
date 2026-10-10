@@ -19,7 +19,8 @@ void StopSaveFlow();                            // 0x00018810 (src/game/savegame
 extern int g_saveSpaceNeeded;                   // 0x0044CB14 (profile block; src/gamemodes/gamemodes_001.cpp)
 extern int g_saveSpaceFree;                     // 0x0044CB18 (p194: the free space seen when the prompt was built)
 
-// FUNCTION: 0x00070bf0 ?Show@CPopupViewEx@@QAE_NXZ (m31: harness MATCH now; old note: (formerly not matching: the body matches except the game pushes EDI at entry, before the g_feCurrentScreen test; ours pushes it after the Reset arm (shrink-wrapped); tried: manual SetCurrentScreen x2 orders, Refresh via local pointer, three Reset stand-ins (asm xor esi/edi, two live locals)
+// FUNCTION: 0x00070bf0 ?Show@CPopupViewEx@@QAE_NXZ
+// (formerly not matching: formerly not matching: the body matches except the game pushes EDI at entry, before the g_feCurrentScreen test; ours pushes it after the Reset arm (shrink-wrapped); tried: manual SetCurrentScreen x2 orders, Refresh via local pointer, three Reset stand-ins (asm xor esi/edi, two live locals)
 // Returns true (al = 1); flowscreens.h declares CPopupView::Show void, hence the derived view.
 // Opens the prompt: the first page, with the number of saves found on the selected unit.
 bool CPopupViewEx::Show()

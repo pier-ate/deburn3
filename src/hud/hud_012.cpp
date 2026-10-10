@@ -73,7 +73,8 @@ void FormatIntUnit(const int *value, UTF16 *dst, const UTF16 *fmt, const UTF16 *
     WStrFormat(dst, fmt, t[0].heap ? t[0].heap : t[0].text, t[1].heap ? t[1].heap : t[1].text, 0, 0);
 }
 
-// FUNCTION: 0x00058380 ?Update@CBarWidget@@UAEXM@Z (m31: harness MATCH now; old note: (formerly not matching: the game builds an ebp frame with `and esp,-8` (an alignment mode inherited from its callees) and pushes edi then esi; ours has no frame; tried aligned CVec2/CVec4 locals in the 0x57040 and 0x585B0 stand-ins and in the driver entry)
+// FUNCTION: 0x00058380 ?Update@CBarWidget@@UAEXM@Z
+// (formerly not matching: formerly not matching: the game builds an ebp frame with `and esp,-8` (an alignment mode inherited from its callees) and pushes edi then esi; ours has no frame; tried aligned CVec2/CVec4 locals in the 0x57040 and 0x585B0 stand-ins and in the driver entry)
 void CBarWidget::Update(float dt)
 {
     StepBarWidget(this, dt);

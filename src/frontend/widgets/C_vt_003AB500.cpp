@@ -1090,7 +1090,8 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     w->Func_E48E0(row, icon, 2, 370.0f);
 }
 
-// FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z (m31: harness MATCH now; old note: (formerly not matching body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
+// FUNCTION: 0x000e59a0 ?Func_E59A0@@YA_NPAVC_vt_003AB500@@@Z
+// (formerly not matching: formerly not matching body and layout match; only callee-saved pushes: game pushes ecx/ebx/ebp/esi/edi at entry, here EBX is shrink-wrapped (pushed before the second loop, popped after it); tried: separate loop counter, if/else vs separate ifs, FindSlot key order)
 // Fills the row with one item per racer in the result order (the lobby's players for an online race,
 // halved for a split view) and sets each one's place from the lobby's scores.
 bool Func_E59A0(C_vt_003AB500 *w)

@@ -478,7 +478,8 @@ void NameEntryKey(int key, SNameEntryFlow *s)
     }
 }
 
-// FUNCTION: 0x0007ffe0 (m31: harness MATCH now; old note: formerly not matching only the callee-saved EBX push: the game pushes ebx at entry, we shrink-wrap it after the strlen loop; tried: early returns, nested ifs, WStrLen with a typed local)
+// FUNCTION: 0x0007ffe0
+// (formerly not matching: formerly not matching only the callee-saved EBX push: the game pushes ebx at entry, we shrink-wrap it after the strlen loop; tried: early returns, nested ifs, WStrLen with a typed local)
 void ConfirmNameEntry(SNameEntryFlow *s)
 {
     if (s->sub == 0xE) {

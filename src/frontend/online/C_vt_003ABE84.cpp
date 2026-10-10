@@ -132,7 +132,8 @@ bool COnlineScreenSelection::Func_B2520()
     return true;
 }
 
-// FUNCTION: 0x000b2820 ?Slot0@COnlineScreen3ABE84@@ (m31: harness MATCH now; old note: (formerly not matching the game keeps push ebp/and esp,-8 (alignment mode) in Slot0; our LTCG build gives no frame although callees hold aligned CVec2 locals and the driver calls Slot0 through CScreen*; the switch/branches otherwise match; tried: aligned frames in both callees, CScreen* virtual call, this EDI stand-in)
+// FUNCTION: 0x000b2820 ?Slot0@COnlineScreen3ABE84@@
+// (formerly not matching: formerly not matching the game keeps push ebp/and esp,-8 (alignment mode) in Slot0; our LTCG build gives no frame although callees hold aligned CVec2 locals and the driver calls Slot0 through CScreen*; the switch/branches otherwise match; tried: aligned frames in both callees, CScreen* virtual call, this EDI stand-in)
 void COnlineScreen3ABE84::Slot0()
 {
     if (g_feScreenPhase == 5) {

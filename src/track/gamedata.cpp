@@ -118,7 +118,8 @@ void CSeries::Restart(bool undo)
     LoadStage(m_stage);
 }
 
-// FUNCTION: 0x0002d510 (m31: harness MATCH now; old note: formerly not matching: follows LoadStage, whose this arrives in ECX here and EDX in the original)
+// FUNCTION: 0x0002d510
+// (formerly not matching: formerly not matching: follows LoadStage, whose this arrives in ECX here and EDX in the original)
 void CSeries::Slot5()
 {
     if (m_stage < m_info->numStages - 1)

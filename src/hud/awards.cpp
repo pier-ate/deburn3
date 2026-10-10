@@ -61,7 +61,8 @@ bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
     return true;
 }
 
-// FUNCTION: 0x00059f80 (m31: harness MATCH now; old note: formerly not matching: only through the tail jumps into Refresh)
+// FUNCTION: 0x00059f80
+// (formerly not matching: formerly not matching: only through the tail jumps into Refresh)
 void CAwardsWidget::Update(float dt)
 {
     int awards = m_alt ? m_progress->awards : m_progress->awards;

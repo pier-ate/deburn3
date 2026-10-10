@@ -399,7 +399,8 @@ void CAIPlanner::UpdateDriftFlag()
     *(bool *)(p + 0x212) = false;
 }
 
-// FUNCTION: 0x00178250 (m31: harness MATCH now; old note: formerly not matching: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
+// FUNCTION: 0x00178250
+// (formerly not matching: formerly not matching: 4-line schedule diff, original loads the last CVec4 dword (mov edx,[edx+0xc]) before push edi, ours after; tried: seg-first, node temp, float temp; permuter candidate)
 float CAIPlanner::DistanceToCarSegFwd()
 {
     char *car = *(char **)((char *)m_driver + 0x2440);
