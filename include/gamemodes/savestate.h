@@ -43,4 +43,26 @@ public:
     int m_step;                         // +0x18 0 = failed, 1 = look for the slot's file, 2 = wait for the answer, 3 = next slot, 4 = done
 };
 
+// Save-flow-master state that writes the current profile slot (vtable 0x3AADF4, slot 0; the
+// autosave's worker; 0x22040; profiles.cpp).
+class C_vt_003AADF4 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);   // 0x22040
+
+    int m_18;                           // +0x18 SetState's arg: nonzero = the file is already open
+    int m_step;                         // +0x1C 1 = write, 2 = close, 3 = next block / done, 4 = reopen, 5 = failed, 6 = done
+};
+
+// Save-flow state that reads the profile slots one at a time (vtable 0x3AADF0, the load flow's
+// worker; 0x222C0; profiles.cpp).
+class C_vt_003AADF0 : public CState
+{
+public:
+    virtual void OnMessage(int msg, int context, int a, int b);   // 0x222C0
+
+    int m_18;                           // +0x18
+    int m_step;                         // +0x1C 0 = next slot, 1 = open, 2 = read, 3 = close, 4 = validate, 5 = failed, 6 = done
+};
+
 #endif

@@ -3,6 +3,7 @@
 // profiles' own driver defines these itself.
 #include "game/savegame.h"
 #include "net/netsession_min.h"
+#include "profiles_save.inc"
 const char *g_slotDefaultName = "slot";
 char g_slotNameBuf[64];
 const char *g_slotNames[3] = { "a", "b", "c" };

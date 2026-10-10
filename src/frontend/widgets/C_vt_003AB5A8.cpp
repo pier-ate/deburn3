@@ -922,63 +922,60 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
     }
 }
 
-#ifdef B3_MVP   // MVP drafts: the harness has no stand-ins for their callees
-// FUNCTION: 0x000cf0d0 (NONMATCHING MVP draft (mvploop9))
+// FUNCTION: 0x000cf0d0 ?Func_CF0D0@C_vt_003AB5A8@@QAEX_NHH@Z
 // Highlights (flag) or un-highlights key (type, index): the key's background takes the selected
-// colour and its text the selected text colour. The arrows (4,12)/(4,14) have their own cells;
-// Shift/Caps Lock keep a faint highlight while latched (m_18/m_19); keys that are greyed out
-// (flag table +0x3080) keep a quarter alpha.
+// colour and its text the selected text colour. The wide keys map to their first cell; the arrows
+// (4,12)/(4,14) have their own cells; Shift/Caps Lock keep a faint highlight while latched
+// (m_18/m_19); keys that are greyed out (flag table +0x3080) keep a quarter alpha.
 void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
 {
+    CONV_STACK(type);                   // the game keeps type/index on the stack (ret 8)
+    CONV_STACK(index);
     if (type == 3) {
-        if (index > 8 && index < 12)
+        if (index >= 9 && index < 12)
             index = 9;
     } else if (type == 4) {
-        if (index >= 8 && index <= 11)
+        if (index >= 8 && index < 12)
             index = 8;
-        else if (index > 1 && index < 8)
+        else if (index >= 2 && index < 8)
             index = 2;
     }
-    CFeArrowCell *arrow = 0;
-    if (type == 4 && index == 12)
-        arrow = &Raw<CFeArrowCell>(0x3000);
-    else if (type == 4 && index == 14)
-        arrow = &Raw<CFeArrowCell>(0x3040);
-    if (!flag) {
-        if (type == 1 && index == 1 && m_18) {
-            SFeKeyCell &c = KeyCell(this, 16);
-            c.box.colour = g_feKeyHighlight;
-            c.box.colour.w = 0.25f;
-            c.text.m_20 = g_feColourSelected;
-            c.text.m_20.w = 0.5f;
-        } else if (type == 2 && index == 1 && m_19) {
-            SFeKeyCell &c = KeyCell(this, 31);
-            c.box.colour = g_feKeyHighlight;
-            c.box.colour.w = 0.25f;
-            c.text.m_20 = g_feColourSelected;
-            c.text.m_20.w = 0.5f;
-        } else if (arrow) {
-            arrow->colour = g_fe_4A33A0;
-            arrow->tint = g_feFade.colour;
+    if (flag) {
+        if (type == 4 && index == 12) {
+            Raw<CFeArrowCell>(0x3000).colour = g_feKeyHighlight;
+            Raw<CFeArrowCell>(0x3000).tint = g_feColourSelected;
+        } else if (type == 4 && index == 14) {
+            Raw<CFeArrowCell>(0x3040).colour = g_feKeyHighlight;
+            Raw<CFeArrowCell>(0x3040).tint = g_feColourSelected;
         } else {
-            SFeKeyCell &c = KeyCell(this, type * 15 + index);
-            c.box.colour = g_fe_4A33A0;
-            c.text.m_20 = g_feFade.colour;
+            KeyCell(this, type * 15 + index).box.colour = g_feKeyHighlight;
+            KeyCell(this, type * 15 + index).text.m_20 = g_feColourSelected;
         }
+    } else if (type == 1 && index == 1 && m_18) {
+        KeyCell(this, 16).box.colour = g_feKeyHighlight;
+        KeyCell(this, 16).box.colour.w = 0.25f;
+        KeyCell(this, 16).text.m_20 = g_feColourSelected;
+        KeyCell(this, 16).text.m_20.w = 0.5f;
+    } else if (type == 2 && index == 1 && m_19) {
+        KeyCell(this, 31).box.colour = g_feKeyHighlight;
+        KeyCell(this, 31).box.colour.w = 0.25f;
+        KeyCell(this, 31).text.m_20 = g_feColourSelected;
+        KeyCell(this, 31).text.m_20.w = 0.5f;
+    } else if (type == 4 && index == 12) {
+        Raw<CFeArrowCell>(0x3000).colour = g_fe_4A33A0;
+        Raw<CFeArrowCell>(0x3000).tint = g_feFade.colour;
+    } else if (type == 4 && index == 14) {
+        Raw<CFeArrowCell>(0x3040).colour = g_fe_4A33A0;
+        Raw<CFeArrowCell>(0x3040).tint = g_feFade.colour;
     } else {
-        if (arrow) {
-            arrow->colour = g_feKeyHighlight;
-            arrow->tint = g_feColourSelected;
-        } else {
-            SFeKeyCell &c = KeyCell(this, type * 15 + index);
-            c.box.colour = g_feKeyHighlight;
-            c.text.m_20 = g_feColourSelected;
-        }
+        KeyCell(this, type * 15 + index).box.colour = g_fe_4A33A0;
+        KeyCell(this, type * 15 + index).text.m_20 = g_feFade.colour;
     }
-    int i = type * 15 + index;
-    if (!Raw<char>(0x3080 + i))
-        KeyCell(this, i).text.m_20.w = 0.25f;
+    if (!Raw<char>(0x3080 + type * 15 + index))
+        KeyCell(this, type * 15 + index).text.m_20.w = 0.25f;
 }
+
+#ifdef B3_MVP   // MVP drafts: the harness has no stand-ins for their callees
 
 // FUNCTION: 0x000ce2b0 (NONMATCHING MVP draft (mvploop9))
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the

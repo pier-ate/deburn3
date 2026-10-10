@@ -23,18 +23,12 @@ const CFeIdPair g_fePageIds[] = { {g_pageSeed, 1}, {2 * g_pageSeed, 1}, {3 * g_p
 CTextBank *g_textBank;
 void *volatile g_escapeTextBank[] = { &g_textBank };
 
-// 0xCF0D0: this=ESI, flag=AL, type/index on the stack, ret 8.
-void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
-{
-    CONV_STACK(type);
-    CONV_STACK(index);
-    ALIGN_NEED();
-    g_feSink[11] = flag;
-    g_feClob();
-    g_feSink[12] = (int)this;
-    g_feClob();
-    g_feSink[13] = m_layer;
-}
+// 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8) is decompiled in src (match_m11);
+// its colours (globals of other TUs).
+CVec4 g_feKeyHighlight;                 // 0x407930
+CFeFade g_feFade;                       // 0x557880
+CVec4 g_feColourSelected;               // 0x557890
+void *volatile g_escapeCF0D0[] = { &g_feKeyHighlight, &g_feFade, &g_feColourSelected };
 
 // 0x4D6188 / 0x570E18 (globals of other TUs); 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.
 #include "cg1/fenode.h"

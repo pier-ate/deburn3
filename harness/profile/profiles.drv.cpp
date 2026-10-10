@@ -83,10 +83,17 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
         break;
     }
     m_state = r;
+    g_fpS();                        // the real Poll calls out (clobbers ECX): callers reload it (0x22121)
     return r;
 }
 void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };
 
+#include "profiles_save.inc"
+C_vt_003AADF4 g_vt_3AADF4;         // keeps the vtable (slot 0 = 0x22040) alive
+C_vt_003AADF0 g_vt_3AADF0;         // keeps the vtable (slot 0 = 0x222C0) alive
+
+CSaveDevice *volatile g_devOther;
+CSaveGame *volatile g_gameOther;
 const unsigned short *g_wname;
 char *CopySlotName(const char **name);
 void *volatile g_profEscape[] = { &g_slotDefaultName, &g_slotData, &g_job, &g_saveJob };
@@ -101,4 +108,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(CInput *in, int x)
     g_job.Setup();
     g_vt_3AADFC.C_vt_003AADFC::OnMessage(x, 0, 0, 0);
     g_vt_3AADF8.C_vt_003AADF8::OnMessage(x, 0, 0, 0);
+    // other devices, so LTCG cannot fold g_saveDevice into the stand-ins (the game passes this)
+    g_sink = g_devOther->Close() + g_devOther->Read(g_slotData, x, x) + g_devOther->Write(g_slotData, x, x)
+           + g_devOther->CreateSave(g_nm, 3) + g_gameOther->Validate(x);
+    g_gameOther->Load(x);
+    g_vt_3AADF4.C_vt_003AADF4::OnMessage(x, 0, 0, x);
+    g_vt_3AADF0.C_vt_003AADF0::OnMessage(x, 0, 0, 0);
 }
