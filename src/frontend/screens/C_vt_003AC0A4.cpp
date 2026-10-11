@@ -316,6 +316,140 @@ void C_vt_003AC0A4::Func_732E0()
     }
 }
 
+static __forceinline unsigned char RacerFlags(int i)
+{
+    return *((unsigned char *)&g_raceState.racerPool[i] + 0x1764);
+}
+
+// The row a player's takedown flags select (4..6, or 9 for none); `m` = the breaker state flag.
+static __forceinline int PickRow(unsigned a, unsigned c, bool m)
+{
+    if (a & 1)
+        return 4;
+    if (m) {
+        if (c & 1)
+            return 4;
+        if ((a & 4) && (c & 4))
+            return 6;
+        if ((a & 2) && (c & 2))
+            return 5;
+        return 9;
+    }
+    if (a & 4)
+        return 6;
+    return (a & 2) == 2 ? 5 : 9;
+}
+
+static __forceinline int RowArg(int pick)
+{
+    switch (pick) {
+    case 4: return 7;
+    case 5: return 5;
+    case 6: return 6;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x00073490 ?Func_73490@C_vt_003AC0A4@@QAEX_N@Z (NONMATCHING register allocation: the game keeps rowKind in EBP and spills players/most/any, with start in EBX after the first loop; ours keeps players in EBX, spills rowKind and start, and emits cmovg for the max; the logic, branch shapes and constants agree; tried: players/rowKind as setne vs if/else, start declared first vs after the max loop, == 2 compare in PickRow)
+// Queues the takedown rows (flags 1/2/4 of each player's racer, swapped when `flag`), then the rows
+// that name the winning combinations (kinds 0xB, 3, 0xC, 0xD).
+void C_vt_003AC0A4::Func_73490(bool flag)
+{
+    CRowQueue *q = Q(this);
+    int players, rowKind;
+    if (q->splitScreen) {
+        players = 2;
+        rowKind = 0xA;
+    } else {
+        players = 1;
+        rowKind = 9;
+    }
+    int most = 0;
+    for (int i = 0; i < players; i++) {
+        unsigned char f = RacerFlags(i);
+        int n = 0;
+        if (f & 1)
+            n++;
+        if (f & 4)
+            n++;
+        if (f & 2)
+            n++;
+        if (n > most)
+            most = n;
+    }
+    unsigned char start = q->count;
+    for (int j = 0; j < most; j++)
+        Kind(this)[start + j] = rowKind;
+    bool any = false;
+    for (int i = 0; i < players; i++) {
+        unsigned char f = flag ? RacerFlags(i == 0 ? 1 : 0) : RacerFlags(i);
+        unsigned char a = 0;
+        if (f & 2) {
+            Arg(this)[i * 29 + a + start] = 5;
+            a = 1;
+        }
+        if (f & 4) {
+            Arg(this)[i * 29 + a + start] = 6;
+            a++;
+        }
+        if (f & 1) {
+            int r = a + start;
+            a++;
+            Kind(this)[r] = 2;
+            Arg(this)[r] = 0;
+            Kind(this)[a + start] = q->splitScreen ? 0xA : 9;
+            Arg(this)[i * 29 + a + start] = 7;
+            a++;
+            Kind(this)[a + start] = 8;
+            Arg(this)[a + start] = 0;
+            Value(this)[a + start] = 0;
+            any = true;
+        }
+    }
+    q->count += most;
+    if (any)
+        q->count += 2;
+    int idxA = flag ? 1 : 0;
+    int idxB = flag ? 0 : 1;
+    bool m = g_breakerState.m_4fa;
+    int ra = RowArg(PickRow(RacerFlags(idxA), q->splitScreen ? RacerFlags(idxB) : 0, m));
+    int rb = 0;
+    if (q->splitScreen)
+        rb = RowArg(PickRow(RacerFlags(idxB), RacerFlags(idxA), m));
+    CLink *session = (CLink *)g_session;
+    if (q->splitScreen && session->mode->V39()) {
+        Kind(this)[q->count] = 0xB;
+        if (ra == 0 && rb == 0) {
+            unsigned char f0 = RacerFlags(0);
+            Arg(this)[q->count] = (f0 & 1) ? 7 : (f0 & 4) ? 6 : (f0 & 2) ? 5 : 0;
+            if (!q->splitScreen) {
+                Value(this)[q->count] = 0;
+            } else {
+                unsigned char f1 = RacerFlags(1);
+                Value(this)[q->count] = (f1 & 1) ? 7 : (f1 & 4) ? 6 : (f1 & 2) ? 5 : 0;
+            }
+        } else {
+            Arg(this)[q->count] = ra;
+            Value(this)[q->count] = rb;
+        }
+        q->count++;
+        Kind(this)[q->count] = 0xC;
+        Arg(this)[q->count] = ra;
+        Value(this)[q->count] = rb;
+        q->count++;
+    }
+    if (ra != 0 || rb != 0) {
+        Kind(this)[q->count] = 3;
+        Arg(this)[q->count] = ra;
+        Value(this)[q->count] = rb;
+        q->count++;
+        Kind(this)[q->count] = 0xD;
+        Arg(this)[q->count] = ra;
+        Value(this)[q->count] = rb;
+        q->count++;
+    }
+}
+
 // FUNCTION: 0x00073950
 void C_vt_003AC0A4::Func_73950()
 {

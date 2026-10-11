@@ -410,6 +410,74 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     Select(Raw<int>(0x64));
 }
 
+extern float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;    // 0x571B2C, 0x571BEC, 0x571B24, 0x571BA4
+extern float g_fe_4084C8, g_fe_4084CC;  // 0x004084C8 / 0x004084CC (18.0f each, .data)
+extern CFont *g_fontSmall;              // 0x004D6188
+
+template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
+
+// FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING first draft, 1 compile: frame 0x48 vs the game's 0x94 (the game keeps the u/v/size/pivot values as stack locals, a CHudSprite::Place shape) and the loop-invariant 0/1/0.5 constants are reloaded instead of living in xmm4-6; logic follows the disassembly; the game takes the page in ECX and keeps xmm4/xmm5/xmm6/xmm7 (0, 1, 0.5, the x anchor) live across the loop; not tried: register homes, the inlined AddChild order, the CHudSprite::Place shape for the two sprites)
+// Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an
+// arrow image sprite (green when the goal is met) and a label sprite; when the widget has a second
+// root node, each sprite is re-parented to its own child node placed at the sprite's pivot.
+void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned short *const *texts)
+{
+    CFeNode *owner = WAt<CFeNode *>(w, 0xD4);
+    if (!owner)
+        owner = WAt<CFeNode *>(w, 0xD0);
+    float x0 = g_fe_571B2C + 120.0f;
+    for (int i = 0; i < count; i++) {
+        int goal = page * 5 + i;
+        int arrow = g_savedGoalMet[goal] ? 0x11 : 10;
+        if (WAt<CFeNode *>(w, 0xD4)) {
+            if (FindGoalSlot(&g_frontEndRequest, goal - 1, g_fe_4A1D44, WAt<int>(w, 0x64)) == goal)
+                arrow = 10;
+        }
+        CFeSpriteDef *a = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CTexture *>(a, 0x30) = (&g_feArrowTexture)[arrow];
+        WAt<float>(a, 0x20) = 0.0f;
+        WAt<float>(a, 0x24) = 0.0f;
+        WAt<float>(a, 0x28) = 1.0f;
+        WAt<float>(a, 0x2C) = 1.0f;
+        WAt<int>(a, 0x34) = 0;
+        CVec2 size(g_fe_4084C8, g_fe_4084CC);
+        CVec2 pivotA(0.0f, 0.0f);
+        float y = (float)i * g_fe_571BA4 + x0;
+        a->pos.y = y + 3.0f - size.y * pivotA.y;
+        a->pos.x = g_fe_571B24 - size.x * pivotA.x;
+        a->size = size;
+        a->colour = *(const CVec4 *)g_feCameraTarget;
+        a->draw = (PFN_FeSpriteDraw)Draw2DImage;
+        WAt<CFeSpriteDef *>(w, 0x80 + i * 12) = a;
+        CFeSpriteDef *b = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x84 + i * 12) = b;
+        CVec2 anchor(g_fe_571BEC, y);
+        b->SetupFontText(g_fontSmall, &anchor, &pivotA, &g_fe_5578B0, texts[i], g_2dTextDraw[1], 20.0f);
+        CFeNode *second = WAt<CFeNode *>(w, 0xD4);
+        if (second) {
+            CFeNode *n1 = second->AddChild();
+            WAt<CFeNode *>(w, 0xD8 + i * 4) = n1;
+            CFeNode *n2 = second->AddChild();
+            WAt<CFeNode *>(w, 0xEC + i * 4) = n2;
+            float hw = a->size.x * 0.5f;
+            float hh = a->size.y * 0.5f;
+            n1->pos.x = a->pos.x + hw;
+            n1->pos.y = a->pos.y + hh;
+            WAt<CFeNode *>(a, 0x38) = n1;
+            a->pos.x = 0.0f - hw;
+            a->pos.y = 0.0f - hh;
+            CVec2 pivotB(0.0f, 0.5f);
+            float bw = b->size.x * pivotB.x;
+            float bh = b->size.y * pivotB.y;
+            n2->pos.x = b->pos.x + bw;
+            n2->pos.y = b->pos.y + bh;
+            WAt<CFeNode *>(b, 0x38) = n2;
+            b->pos.x = 0.0f - bw;
+            b->pos.y = 0.0f - bh;
+        }
+    }
+}
+
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`; everything else matches; tried: w + dots, for/break, sum local, do-while, limit < sum, w declared first, WStrLen)
 // Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.
 const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)

@@ -237,8 +237,24 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
     g_widgetMgr.m_w49D0.Func_ECB60(a + 1, &size, &anchor, &pivot, flag == 0, g_eceList, g_ecbSprites);
 }
 
+// Globals of 0xEBE20 (the goal-selector row builder).
+float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;
+float g_fe_4084C8, g_fe_4084CC;
+CFont *g_fontSmall;
+extern "C" CTexture *g_arrowStorage[32];
+CTexture *g_arrowStorage[32];
+#pragma comment(linker, "/alternatename:?g_feArrowTexture@@3PAUCTexture@@A=_g_arrowStorage")
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_ssSink[24] = (int)spr + (int)ctx; }
+static const unsigned short *g_ebeTexts[5];
+// 0xEAC60 calls it as (page=ECX, w, 5, texts) with the text array in its own frame.
+static __declspec(noinline) void EbeCaller(int page)
+{
+    Func_EBE20(page, &g_widgetMgr.m_w5B58, 5, g_ebeTexts);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
+    EbeCaller(row);
     EcbCaller(row, flag);
     EcbCaller2(flag, row);
     g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);

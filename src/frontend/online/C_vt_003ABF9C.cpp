@@ -209,6 +209,124 @@ void COnlineScreen3ABF9C::Func_B1A70()
     RawAt<void *>(this, 0xD60) = (void *)FeDrawCellText;
 }
 
+extern CFeListPos *g_fe_55494C;         // 0x0055494C the list view of the widget at 0x554940
+extern bool g_fe_55494B;                // 0x0055494B
+extern void *g_fe_554950;               // 0x00554950
+extern int g_fe_554958, g_fe_55495C;    // 0x00554958 / 0x0055495C
+
+// FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING the prologue, empty-list prompt, MMX Min, the draw/text callbacks and the tail match in shape; the row loop differs in register homes: the game counts `lea eax,[shown+2]; cmp eax,2` and keeps the column index in EDI with the text-row pointer spilled and the callback pointer in EBX, ours keeps the column in ESI and the text pointer in EDI, so the per-column address chains shift; tried: per-column callback address vs row base with constant offsets, cell/text/callback bases at the game's 0x3B0/0xB40/0xDC0 with negative offsets, loop from r=2 to shown+2 (worse))
+// Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
+// the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
+// prompt and returns false; otherwise it clamps the list view and (re)opens the list widget.
+bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
+{
+    char *self = (char *)screen;
+    if (RankQueryCount(g_netSession.m_lobby.m_rankQuery) <= 0) {
+        screen->m_phase = 5;
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *text = strings[0x4DA];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[2].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+        if (g_promptButtons[2].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+        return false;
+    }
+    int shown = Min(5, RankQueryCount(g_netSession.m_lobby.m_rankQuery));
+    for (int row = 0; row < shown; row++, first++) {
+        for (int col = 0; col < 5; col++) {
+            char field[0x20];
+            char *cells = self + 0x3B0 + row * 0x190;           // five 0x50-byte cells, colour first
+            unsigned short **texts = (unsigned short **)(self + 0xB40 + row * 0x14);
+            void **cb = (void **)(self + 0xDC0 + row * 0x3C);   // five (draw, text) pairs, 12 bytes apart
+            if (col == 0) {
+                if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
+                    RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 0, first, field, 0x20);
+                if (strcmp(field, "-") == 0) {
+                    *(CVec4 *)(cells - 0x50) = g_feColourHighlight;
+                    *(CVec4 *)(cells + 0x00) = g_feColourHighlight;
+                    *(CVec4 *)(cells + 0x50) = g_feColourHighlight;
+                    *(CVec4 *)(cells + 0xA0) = g_feColourHighlight;
+                    *(CVec4 *)(cells + 0xF0) = g_feColourHighlight;
+                } else {
+                    *(CVec4 *)(cells - 0x50) = g_feFade.colour;
+                    *(CVec4 *)(cells + 0x00) = g_feFade.colour;
+                    *(CVec4 *)(cells + 0x50) = g_feFade.colour;
+                    *(CVec4 *)(cells + 0xA0) = g_feFade.colour;
+                    *(CVec4 *)(cells + 0xF0) = g_feFade.colour;
+                }
+                Utf8ToUnicode(field, texts[-2], 0x20);
+                cb[-4] = (void *)DrawFeCellFitB;
+                cb[-3] = (void *)FeDrawCellText;
+            } else if (col == 1) {
+                FormatRankField(first, texts[-1], RawAt<char>(self, 0xF04));
+                cb[-1] = (void *)DrawFeCellFitB;
+                cb[0] = (void *)FeDrawCellText;
+            } else if (col == 2) {
+                if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
+                    RankQueryGetField(g_netSession.m_lobby.m_rankQuery, -3, first, field, 0x20);
+                Utf8ToUnicode(field, texts[0], 0x20);
+                cb[2] = (void *)DrawFeCellFitB;
+                cb[3] = (void *)FeDrawCellText;
+            } else if (col == 3) {
+                if (RawAt<char>(self, 0xF04) == 3) {
+                    if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery))
+                        RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 5, first, field, 0x20);
+                } else if (RawAt<char>(self, 0xF04) == 8) {
+                    g_netSession.m_lobby.GetRankField(6, first, field, 0x20);
+                } else {
+                    g_netSession.m_lobby.GetRankField(4, first, field, 0x20);
+                }
+                Utf8ToUnicode(field, texts[1], 0x20);
+                cb[5] = (void *)DrawFeCellFitB;
+                cb[6] = (void *)FeDrawCellText;
+            } else {
+                char *icon = self + 0xBE0 + row * 0x20;        // car id (8 bytes) and a zero dword
+                RawAt<int>(icon, 8) = 0;
+                cb[8] = 0;
+                cb[9] = 0;
+                if (first >= 0 && first < RankQueryCount(g_netSession.m_lobby.m_rankQuery)) {
+                    if (RankQueryGetField(g_netSession.m_lobby.m_rankQuery, 3, first, field, 0x20)) {
+                        int id = atol(field);
+                        if (id >= 0 && id < 0x43) {
+                            RawAt<CgsID>(icon, 0) = GetCarId(id);
+                            cb[8] = (void *)DrawFeIconBox;
+                            cb[9] = (void *)SizeFeIconBox;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    g_widgetMgr.m_w49D0.Func_ED6C0();
+    CFeListPos *view = (CFeListPos *)(self + 0xEDC);
+    view->count = shown;
+    if (view->pos >= shown)
+        view->pos--;
+    if (g_fe_55494A) {
+        void *block = g_fe_554954;
+        g_fe_55494A = false;
+        if (block) {
+            g_feTexDict.Free(block, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    g_fe_55494C = view;
+    g_fe_554950 = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
+    g_fe_55494A = true;
+    g_fe_55494B = false;
+    g_fe_554958 = -1;
+    g_fe_55495C = 2;
+    return true;
+}
+
 // FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@(NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 {

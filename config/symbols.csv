@@ -5550,3 +5550,5 @@ address,name,kind,convention,confidence,source,notes
 0x0045D120,g_45D120,data,,low,p466_dbg,set to 0x540 by 0x1A9C50 (placeholder)
 0x0045D124,g_45D124,data,,low,p466_dbg,set to 0 by 0x1A9C50 (placeholder)
 0x004A1D00,g_effectDrawArg2,data,,low,p466_dbg,second index buffer pointer set by 0x1A9C50
+0x000EBE20,Func_EBE20,function,custom(ecx page; stack w count texts ret 0xC),medium,p467_fe,builds arrow+label sprites of the goal list rows
+0x0044D00B,g_savedGoalMet_base,data,,low,p467_fe,array base is 0x44D00B if g_savedGoalMet[1] is 0x44D00C (check racestats.h indexing; the game reads [goal+0x44D00C])

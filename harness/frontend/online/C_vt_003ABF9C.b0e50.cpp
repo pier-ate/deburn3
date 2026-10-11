@@ -38,12 +38,3 @@ int RankQueryFunc_21AD80(RankQueryT *q, int a, int b)
     return g_beSink[4];
 }
 PIN_FUNC(RankQueryFunc_21AD80);
-// 0xB1EA0: stdcall (screen, first), an `and esp,-16` frame; returns bool.
-bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
-{
-    CONV_STACK(screen); CONV_STACK(first);
-    ALIGN_NEED();
-    g_beSink[5] = (int)screen + first;
-    g_beClob();
-    return g_beSink[6] != 0;
-}

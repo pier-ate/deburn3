@@ -72,17 +72,6 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
 void C_vt_003AB4C0::Slot0(int arg) { g_sink[9] = arg; }
 void C_vt_003AB4C0::Release() { g_clob(); }
 
-// 0x73490 (this=ESI, flag on the stack, ret 4).
-void C_vt_003AC0A4::Func_73490(bool flag)
-{
-    CONV_STACK(flag);
-    ALIGN_NEED();
-    char *p = (char *)this;
-    g_clob();
-    g_sink[10] = p[8];
-    g_sink[11] = flag;
-    g_sink[12] = p[9];
-}
 // 0x73AE0-style session object: [g_session+0x1B8] slot 40 is called, +0x1BC compared with g_race.series.
 // Globals read by 0x72CC0.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];

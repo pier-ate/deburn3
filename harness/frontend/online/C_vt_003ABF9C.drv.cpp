@@ -59,6 +59,14 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
     g_onlClob();
     return true;
 }
+// 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ONL_ALIGNED_FRAME(); g_onlSink[9] = 1; g_onlClob(); }
+// Globals of Func_B1EA0 (0xB1EA0): the list widget at 0x554940.
+CVec4 g_feColourHighlight;              // 0x5578A0
+CFeListPos *g_fe_55494C;
+bool g_fe_55494B;
+void *g_fe_554950;
+int g_fe_554958, g_fe_55495C;
 float g_fe_56F424;
 void *volatile g_escapeB06F0[] = { &g_buddyClient };
 COnlineScreen3ABF9C g_screen;
