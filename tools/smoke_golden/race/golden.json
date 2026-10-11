@@ -1,10 +1,12 @@
 {
  "profile": "race",
- "source": "build\\xemurun\\runs\\20261010_213300_b3_mvp_22",
- "recorded": "2026-10-10T21:37:24",
+ "source": "build\\xemurun\\runs\\20261011_123209_b3_mvp_22",
+ "recorded": "2026-10-11T12:44:15",
  "traps": [
   "?AmbientSlotUpdate@@YGXPAXMPBUCVec4@@100H@Z",
+  "?BoostFlameEdge@@YAXPAUCHudSprite@@M_NM@Z",
   "?Cast@CShotTree@@QAEXPBUCVec4@@P6A_NPAUCShotPick@@PAM@Z2@Z",
+  "?DrawTagSprite@@YGXPAUCVec4@@PAXPAGHHHMHHM@Z",
   "?EntityMgrSetLobbyCursor@@YGXPAVCEntityMgr@@H@Z",
   "?Func_14EB00@CTrackAudio@@QAEXPBUCVec4@@M@Z",
   "?Func_154A70@CMusicPlayerImpl@@QAEXXZ",
@@ -35,14 +37,14 @@
   "?ResetTrackRecords@@YGXPAUSRecords@@@Z",
   "?SetColour@CModelLight@@QAEXHPBUCVec4@@@Z",
   "?Show@C_vt_003AB480@@QAEXH@Z",
+  "?Slot0@C_vt_003AB5C0@@UAEXH@Z",
   "?StepBarWidget@@YGXPAVCBarWidget@@M@Z",
   "?Update@CAmbientLoop@@QAEXXZ",
   "_f_00024750",
   "_f_00026ca0",
-  "_f_0017d790",
-  "?BoostFlameEdge@@YAXPAUCHudSprite@@M_NM@Z",
   "_f_00107940",
-  "_f_0015f0a0"
+  "_f_0015f0a0",
+  "_f_0017d790"
  ],
  "silenced": 17,
  "milestone_times": {
