@@ -5702,3 +5702,4 @@ address,name,kind,convention,confidence,source,notes
 0x005705B0,kScreenWidth_5705B0,data,,medium,p518_fe,640 loaded from 0x3B1F00 (H5 dynamic init); 0x5705D8 and 0x5705AC are this*0.5
 0x0009A3A0,COnlineScreen3ABECC::Func_9A3A0,function,thiscall-eax,medium,p521_mix,left/right on a page-1 option column; this=EAX
 0x00389948,g_ellipsisText,data,,medium,p521_mix,L"\x2026" used to shorten racer names in 0x58F80
+0x00093848,g_ABF94_AcceptJumpTable,data,,high,p520_mix,17 dwords jump table of Func_932B0

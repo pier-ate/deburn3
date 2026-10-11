@@ -11,6 +11,9 @@
 #include <string.h>
 #include <stdio.h>
 #include "net/fesprites.h"
+#include "frontend/screenmgr.h"         // g_feFade
+#include "frontend/fecommon.h"          // g_feTextureId
+void FeSpriteFunc_1C4A60(CFeSpriteDef *spr);    // 0x1C4A60 (sprite=ESI)
 extern unsigned short *g_feTextHeap;            // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h)
 
 struct CFont;
@@ -99,6 +102,139 @@ void C_vt_003AB540::Func_C1970(int mode)
         *l = 0;
     }
     Func_C1BD0(mode);
+}
+
+// The two text cells of a log row (0x50 bytes; rows at +0x1B0 and +0x4D0, 0x50 apart).
+struct SLogCell
+{
+    char           m_00[0x20];
+    CVec4          colour;              // +0x20
+    char           m_30[0x10];
+    float          height;              // +0x40
+    CFont         *font;                // +0x44
+    unsigned short *text;               // +0x48
+    int            m_4C;                // +0x4C
+};
+typedef char CheckSize_SLogCell[sizeof(SLogCell) == 0x50 ? 1 : -1];
+
+void DrawFeCellFitB();                  // 0x001C3750 (a draw callback; only its address is stored)
+void FeDrawCellText();                  // 0x001C4750 (a draw callback)
+
+// CFeNode::AddChild (0x1C1530) expanded: the game inlines it here.
+static __forceinline CFeNode *AddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = parent;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000c1bd0 (NONMATCHING)
+// Structure, calls and constants agree. Differs in register homes: the game keeps g_feTextureId
+// in ESI and a zero constant in EBX (bl byte stores, cmp esi,ebx in the cell loop), ours has
+// them the other way round; the game's row loop is a countdown with three walked pointers
+// (long buffer, cell, callback; the short buffer read at [long-0x28]) and one counter spilled at
+// [esp+0xC], ours indexes (133 diff lines). Tried: switch vs if/else-if for the cell arms,
+// array-indexed rows, five walked pointers (worse), peeled first entry of the 12-byte table.
+// Set-up of the log widget: allocates the two sprites and the clip node, lays the box out
+// (0xC1630), and gives the ten rows their two text cells (colour, height 23, the small font, the
+// row's short/long buffer holding a space) with the cell draw callbacks.
+bool C_vt_003AB540::Func_C1BD0(int mode)
+{
+    CONV_STACK(mode);
+    m_active = true;
+    m_0B = false;
+    m_864 = g_feTexDict.Alloc(g_feTextureId, m_layer);
+    m_860 = g_feTexDict.Alloc(g_feTextureId, m_layer + 1);
+    CFeNode *root = AddChildInline((CFeNode *)g_feTextureId);
+    m_root = (CFeSpriteDef *)root;
+    root->pos.x = 0.0f;
+    root->pos.y = 0.0f;
+    root->size.x = 1.0f;
+    root->size.y = 1.0f;
+    root->colour.x = 1.0f;
+    root->colour.y = 1.0f;
+    root->colour.z = 1.0f;
+    root->colour.w = 1.0f;
+    g_feHeapLayers[m_layer + 1].m_0C = (int)m_root;
+    Func_C1630(mode);
+    Raw<int *>(0x24) = &Raw<int>(0xA8);
+    Raw<int *>(0x28) = &Raw<int>(0xC0);
+    Raw<int *>(0x20) = &Raw<int>(0x30);
+    Raw<CVec2>(0x10) = Raw<CVec2>(0x858);
+    Raw<float>(0xAC) = 10.0f;
+    Raw<float>(0xB4) = 10.0f;
+    Raw<float>(0xB8) = 10.0f;
+    Raw<float>(0x30) = 1.0f;
+    Raw<int>(0x18) = 10;
+    Raw<int>(0x1C) = 2;
+    Raw<int>(0x2C) = 0;
+    Raw<bool>(0xB0) = true;
+    Raw<bool>(0xBC) = true;
+    Raw<float>(0x34) = 23.0f;
+    Raw<bool>(0x38) = false;
+    for (int i = 1; i < 10; i++) {
+        Raw<float>(0x30 + i * 12) = 1.0f;
+        Raw<float>(0x34 + i * 12) = 23.0f;
+        Raw<bool>(0x38 + i * 12) = false;
+    }
+    unsigned short **shortBufs = &Raw<unsigned short *>(0x7F0);
+    unsigned short **longBufs = &Raw<unsigned short *>(0x818);
+    SLogCell *cellsA = (SLogCell *)((char *)this + 0x1B0);
+    SLogCell *cellsB = (SLogCell *)((char *)this + 0x4D0);
+    void **callbacks = &Raw<void *>(0xC0);
+    for (int i = 0; i < 10; i++) {
+        cellsA[i].colour = g_feFade.colour;
+        cellsA[i].height = 23.0f;
+        cellsA[i].font = g_fontSmall;
+        cellsA[i].text = shortBufs[i];
+        cellsA[i].m_4C = 0;
+        cellsB[i].colour = g_feFade.colour;
+        cellsB[i].height = 23.0f;
+        cellsB[i].font = g_fontSmall;
+        cellsB[i].text = longBufs[i];
+        cellsB[i].m_4C = 0;
+        for (int k = 0; k < 2; k++) {
+            SLogCell *cell;
+            void **cb = &callbacks[i * 6 + k * 3];
+            if (k == 0) {
+                cell = &cellsA[i];
+                cb[0] = (void *)DrawFeCellFitB;
+                cb[1] = (void *)FeDrawCellText;
+                cb[2] = cell;
+            } else if (k == 1) {
+                cell = &cellsB[i];
+                cb[0] = (void *)DrawFeCellFitB;
+                cb[1] = (void *)FeDrawCellText;
+                cb[2] = cell;
+            }
+        }
+        *shortBufs[i] = 0x20;
+        *longBufs[i] = 0x20;
+    }
+    FeSpriteFunc_1C4A60(m_860);
+    return true;
 }
 
 // FUNCTION: 0x000c1e60

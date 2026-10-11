@@ -192,6 +192,76 @@ void CTrafficJunction::Update(bool flag, float now)
     }
 }
 
+// FUNCTION: 0x0019bf30 (NONMATCHING)
+// Structure and ops agree; register assignment differs: the game keeps this in EBX at entry,
+// maxParam in EAX and spills the XMM temp into the dead lane arg slot; ours has this in EDX,
+// maxParam in EBX and a `push ecx` spill slot. Tried: CONV_STACK macros (the natural convention
+// is already stack/ret 8), min/max loads after path, slot pointer local, for(;;) loop form.
+// Steps one lane: releases or updates the car queued at the line, else picks the next car that
+// has passed the lane's window start and queues it (mode 2, stop distance = distance to maxParam).
+void CTrafficJunction::StepLane(int lane)
+{
+    if (lane == 1 && !m_1C)
+        return;
+    const CJunctionLaneSet *l = m_lanes;
+    int pathIdx = l->path[lane];
+    unsigned char q = m_queued[lane];
+    CTrafficPath *path = &g_trafficPaths[pathIdx];
+    int minP = l->minParam[lane];
+    int maxP = l->maxParam[lane];
+    if (q != TRAFFICCAR_NONE) {
+        CTrafficCar *held = &g_trafficCars[q];
+        if (held->path != pathIdx) {
+            if (held->mode == TRAFFICCAR_STOPPING) {
+                held->mode = TRAFFICCAR_DRIVING;
+                held->stopDistance = -1.0f;
+            }
+            m_queued[lane] = TRAFFICCAR_NONE;
+            return;
+        }
+        float d = path->curve.DistanceBetween((float)maxP, held->pathParam);
+        if (d < 0.0f)
+            d = 0.0f;
+        if (held->mode == TRAFFICCAR_STOPPING)
+            held->stopDistance = d;
+        return;
+    }
+    unsigned char c = g_laneCars[path->laneBase + maxP];
+    unsigned char next = (c != TRAFFICCAR_NONE) ? g_trafficCars[c].ahead : path->firstCar;
+    if (next == TRAFFICCAR_NONE)
+        return;
+    CTrafficCar *car = GetTrafficCar(next);
+    if (!car)
+        return;
+    unsigned char owner = car->m_49;
+    if (owner == m_17) {
+        unsigned char n = GetTrafficCar(m_17)->ahead;
+        if (n == TRAFFICCAR_NONE)
+            return;
+        car = &g_trafficCars[n];
+    } else if (owner == m_18) {
+        unsigned char n = GetTrafficCar(m_18)->ahead;
+        if (n == TRAFFICCAR_NONE)
+            return;
+        car = &g_trafficCars[n];
+    }
+    if (!car)
+        return;
+    do {
+        float dStop = path->curve.DistanceAt((float)maxP) - path->curve.DistanceAt(car->pathParam);
+        float dPast = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt((float)minP);
+        if (dStop > 0.0f && dPast > 0.0f) {
+            car->mode = TRAFFICCAR_STOPPING;
+            car->stopDistance = dStop;
+            m_queued[lane] = car->m_49;
+            return;
+        }
+        if (car->ahead == TRAFFICCAR_NONE)
+            return;
+        car = &g_trafficCars[car->ahead];
+    } while (car);
+}
+
 // FUNCTION: 0x0019c1f0 (NONMATCHING the game loads maxParam first into EDX and keeps it there while esi/edi build the lane index; mine loads it late into ESI/EBX; tried: nested/early-return forms, maxP local first, min/max locals, volatile local, operand swap)
 bool CTrafficJunction::LaneClear(int lane)
 {

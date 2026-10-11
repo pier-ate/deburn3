@@ -23,15 +23,6 @@ void UpdateLaneLink(CPathLanes *path, int offset, CTrafficCar *car)
     car->m_4C = 0;
 }
 
-// 0x19BF30 stand-in (this and lane on the stack, ret 8).
-void CTrafficJunction::StepLane(int lane)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(lane);
-    g_sink = lane + (int)m_queued[0];
-    g_fp();
-}
-
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficJunction *j, int lane, bool flag, CTrafficCar **out)
 {
     j->Update(flag, g_sinkF);

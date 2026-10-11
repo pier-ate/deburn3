@@ -51,19 +51,14 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
 extern unsigned short *g_feTextHeap;
 unsigned short *g_feTextHeap;
 void *volatile g_escapeHeap540[] = { &g_feTextHeap };
-// 0xC1BD0 (this=EAX, mode on the stack, ret 4): an aligned (`and esp,-16`) frame in the game.
-static CVec4 *volatile g_c1bdAligned;
-static void (*volatile g_c1bdClob)();
-void C_vt_003AB540::Func_C1BD0(int mode)
-{
-    CONV_STACK(mode);
-    m_active = true;
-    CVec4 v; v.x = (float)mode;
-    g_c1bdAligned = &v;
-    g_c1bdClob();
-    ALIGN_PROVIDER();
-    Func_C1630(mode);
-}
+// 0xC1BD0 is the real function now (src); its callees:
+#include "frontend/screenmgr.h"
+CFeFade g_feFade;                       // 0x00557880
+void *volatile g_escapeFade540[] = { &g_feFade };
+static void (*volatile g_cbClob540)();
+// 0x1C3750 / 0x1C4750: draw callbacks, only their addresses are stored.
+void DrawFeCellFitB() { g_cbClob540(); }
+void FeDrawCellText() { g_cbClob540(); }
 
 #include "common/align.h"
 #include "core/conv.h"

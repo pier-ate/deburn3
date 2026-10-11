@@ -10,6 +10,14 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"     // g_feTextHeap
 #include "cg1/lobbyclient.h"
 #include "cg1/buddyclient.h"
+#include "gamemodes/modetext.h"         // FormatWithText, CUtf8Text (0x932B0)
+// The roster view of g_buddyClient (cg1/peerjoin.h's CBuddyList, which cannot be included next to buddyclient.h).
+class CBuddyList
+{
+public:
+    int GetPresence(const char *name, const char **presence);   // 0x1BE940 (this=ECX, name=EAX)
+    int IsJoinable(const char *name, bool *joinable);           // 0x1BE970
+};
 #include "render/graphicsmgr.h"
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB5D8.h"     // CFeSprite
@@ -1466,6 +1474,186 @@ void COnlineScreen3ABF94::PollBrowseInput()
     }
     if (g_race.input.MenuDown(0) && (int)m_pos + 1 < (int)m_count)
         m_pos++;
+}
+
+// FUNCTION: 0x000932b0 ?Func_932B0@COnlineScreen3ABF94@@QAEXXZ (NONMATCHING)
+// Real extent 0x932B0-0x93845 (the start list's false start at 0x93500 lies inside it). The
+// accept action of the browse list: switch on the selected entry's value (17-entry jump table at
+// 0x93848; 6 and 16 share an arm) that starts the matching buddy/lobby request and opens its
+// prompt. Structure, callee order, constants and case order follow the game; differs (311 diff
+// lines): the game keeps this in EDI with a frame of 8 (ours EBX, 0x10), and the callee stand-ins
+// harness/frontend/online/C_vt_003ABF94.p520.cpp are not yet shaped like the originals (the
+// CBuddyList IsJoinable/GetPresence stand-ins get this on the stack / EDX instead of ECX, SetPrompt's
+// prompt arrives in EAX instead of ESI), which shifts every case. Tried: one pass of stand-in
+// tuning (shift-count `this`, prompt used after two calls); not yet tried: gotos vs per-case tails.
+void COnlineScreen3ABF94::Func_932B0()
+{
+    const unsigned short *text;
+    const unsigned short *const *strings;
+    bool joinable;
+    const char *presence;
+    switch (m_values[m_pos]) {
+    case 0:
+        m_state = 4;
+        g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0xA8 / 4];
+        goto promptA;
+    case 7:
+        m_state = 0x12;
+        if (g_buddyClient.SendAction(m_name, LobbyPromptCb6, this) == 0) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            text = g_textBank->strings[0x24C / 4];
+            goto promptA;
+        }
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        strings = g_textBank->strings;
+        {
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, strings[0x250 / 4], button1, button2, 0xF, false);
+        }
+        return;
+    case 8:
+        ((CBuddyList *)&g_buddyClient)->IsJoinable(m_name, &joinable);
+        if (joinable) {
+            g_buddyClient.Decline(m_name, 0, 0);
+            m_state = 4;
+            g_netSession.m_lobby.QueryOnline(m_name, (int)LobbyGameInfoCb, (int)this);
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            text = g_textBank->strings[0xA8 / 4];
+            goto promptA;
+        } else {
+            int r = g_buddyClient.Accept(m_name, 0, 0);
+            if (r == 0 || r == 0x12) {
+                ((CBuddyList *)&g_buddyClient)->GetPresence(m_name, &presence);
+                CUtf8Text name = { presence };
+                FormatWithText(name, *(unsigned short **)m_pad138, g_textBank->strings[0x280 / 4]);
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0E70.SetPrompt(3, *(unsigned short **)m_pad138, 0xF, false);
+                m_state = 0x14;
+            }
+        }
+        return;
+    case 9:
+        g_buddyClient.Decline(m_name, 0, 0);
+        EnterBrowse();
+        return;
+    case 10:
+        g_buddyClient.Ignore(m_name, 0, 0);
+        EnterBrowse();
+        return;
+    case 1:
+        m_state = 7;
+        g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+        g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+        return;
+    case 2:
+        g_fe_557A68 = 0x25;
+        goto startSound;
+    case 3:
+        strncpy((char *)this + 4, m_name, 0x10);
+        g_fe_557A68 = 0x2C;
+    startSound:
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        if (g_sfx.m_started)
+            return;
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+        return;
+    case 4:
+        m_state = 0xC;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0x11C / 4];
+        goto promptB;
+    case 5:
+        m_state = 0xD;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0x30AC / 4];
+        goto promptB;
+    case 12:
+        m_state = 0xF;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0xDC / 4];
+        goto promptB;
+    case 13:
+        m_state = 0x10;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0xEC / 4];
+        goto promptB;
+    case 14:
+        m_state = 0x11;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0xFC / 4];
+        goto promptB;
+    case 15:
+        m_pad0f0 = 0;
+        m_state = 0x13;
+        if (g_buddyClient.Block(m_name, (BuddyDoneT)LobbyPromptCb7, this)) {
+            LobbyPromptCb7(false, this);
+            return;
+        }
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0x144 / 4];
+    promptA:
+        strings = g_textBank->strings;
+        {
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+        }
+        return;
+    case 6:
+    case 16:
+        m_pad0f0 = 0;
+        m_answer = false;
+        m_state = 0xB;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0xCC / 4];
+        goto promptB;
+    case 11:
+        m_state = 0xE;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        text = g_textBank->strings[0x10C / 4];
+    promptB:
+        strings = g_textBank->strings;
+        {
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[4].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
+            if (g_promptButtons[4].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+        }
+        return;
+    }
 }
 
 // FUNCTION: 0x00093b60 ?PollDialog10@COnlineScreen3ABF94@@ (NONMATCHING only the roster-name loop: the game keeps a top-tested loop (two back edges to the head, `xor edi,edi` before the m_ref load, `lea esi,[ebp+4]` recomputed after strncpy), ours rotates it (second copy of the NameAt call at the bottom, esi hoisted) which shifts every later jump; frame (0x24, two 0x10 buffers worth), the prompt block, the poll tail and the page-key arms match; tried: for(;;)+break, while((name=..)!=0), goto-loop (identical output), buffer 0x10 vs 0x20)

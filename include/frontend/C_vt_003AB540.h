@@ -13,7 +13,7 @@ public:
     void Release();                     // 0xC1E60
     void Func_C1630(int style);         // 0xC1630 (this=EDI, style=EAX; p389_fron: added, placeholder name)
     void Func_C1970(int mode);          // 0xC1970 (this=EAX, mode on the stack, ret 4 via a tail jump; p360_fron: added, placeholder name)
-    void Func_C1BD0(int mode);          // 0xC1BD0 (this=EAX, mode on the stack, ret 4; p364_fron: declared, not decompiled)
+    bool Func_C1BD0(int mode);          // 0xC1BD0 (this=EAX, mode on the stack, ret 4; returns true)
     void Func_C1ED0(const unsigned short *text, const char *tag);   // 0xC1ED0 (this and tag on the stack, text=EDX, ret 8) (W4C: added; placeholder name)
 
     void Func_C21F0(int rows);          // 0xC21F0 (rows=EAX, this on the stack, ret 4): wraps the text rows wider than the box

@@ -29,8 +29,6 @@ void *volatile g_lstEscape[] = { &g_fe_555994, &g_fe_55599C, &g_fe_5559A4, &g_bu
 static void (*volatile g_brClob)();
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_feSink[5] = m_enabled; g_brClob(); }
-// 0x932B0: this=EAX, calls out.
-void COnlineScreen3ABF94::Func_932B0() { g_feSink[6] = m_state; g_brClob(); }
 void COnlineScreen3ABF94::Slot1() {}
 COnlineScreen3ABF94 g_screen;
 COnlineScreen3ABF94 *volatile g_scrPtr = &g_screen;
