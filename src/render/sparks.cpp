@@ -249,6 +249,12 @@ static __forceinline unsigned int PackScrapeColour(float a, float r, float g, fl
 }
 
 #if defined(B3_MVP)   // MVP links only (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
+// esc44_parked cause (not yet fixed): the constant 1 of the inlined RwXbSetRenderState dirty stores in the switch
+// shares one constant web with the loop's `j & 1`; ours keeps it in EDI (live into the loop), so count takes ECX.
+// The game keeps 1 in ECX for the switch only (`and eax,1` immediate in the loop), count in EDX. Probe: with the
+// loop's mask read from a volatile, the guard became `mov al,[g]; mov ecx,1; test cl,al` as in the game and
+// Render 0x44E70 MATCHED (sparks 9/11). `(unsigned)j % 2` folds back into the same web. Driver for the real body:
+// research/parked/p350_sparks.drv.cpp, with RwXbDrawWithState in a .nogl.cpp stand-in.
 // DISABLED-FUNCTION: 0x000453f0 (enabling it costs the CScrapeMgr::Render 0x44E70 MATCH; p350 driver kept at research/parked/p350_sparks.drv.cpp) (NONMATCHING body is the same code instruction for instruction (render-state switch, strip build, colour packing with FloatToInt, draw call) but register allocation differs: the game has count in EDX with the constant 1 in ECX and 0 in EDI (guard test `mov al,[g]; mov ecx,1; test cl,al`), ours has count in ECX, 1 in EDI, 0 in EBX, so the Render call site (0x44E70) now reads `mov ecx,edi` where the game has `mov edx,edi`; type is reloaded from [ebp+0xc] each iteration in the game, kept in ESI here; tried: CONV_STACK on list/type, int total = count copy, FloatToInt pack helper, RwV3d copies, vector splat forms)
 // Draws one type's trails as triangle strips of left/right vertex pairs, one strip per trail: the colour and
 // width fade with the point's age, the sideways offset is lifted 2.54 cm. count in EDX, list and type pushed.

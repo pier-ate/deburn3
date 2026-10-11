@@ -287,10 +287,18 @@ extern void *g_fe_554950;               // 0x00554950
 extern int g_fe_554958, g_fe_55495C;    // 0x00554958 / 0x0055495C
 static CVec2 s_listPivot = CVec2(0.5f, 0.0f);       // 0x405950
 
-#if 0   // p470_mix: written from the disassembly but disabled: compiling it makes SetRowHeader/Label/Count
-        // (matching) take `this` on the stack; needs the aligned-caller context worked out first.
-#pragma inline_depth(0)     // the game calls SetRowHeader/Label/Count out of line here
-// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING
+// esc44_parked: ShowResults realigns its frame (CVec4 colour copies); called directly from it, the
+// SetRow* callees lost their register `this` (ltcg-matching.md esc43 rule 4). Reached through forceinline
+// wrappers holding no aligned object, they keep it.
+static __forceinline void ResultsRowHeader(COnlineScreen3ABE74 *s, int row, int kind) { s->SetRowHeader(row, kind); }
+static __forceinline void ResultsRowLabel(COnlineScreen3ABE74 *s, int row, int text) { s->SetRowLabel(row, text); }
+static __forceinline void ResultsRowCount(COnlineScreen3ABE74 *s, int cur, int max, int row)
+{
+    s->SetRowCount(cur, max, row);
+}
+#pragma inline_depth(1)     // the wrappers inline; SetRowHeader/Label/Count stay out of line as in the game
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING (harness-visible since esc44_parked;
+// body not yet diffed against the game: stand-ins in harness/frontend/online/C_vt_003ABE74.results.cpp)
 // Called when the game-list query has results to show. With none it shows the "no games" text box and
 // state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
 // opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
@@ -354,9 +362,9 @@ bool COnlineScreen3ABE74::ShowResults()
     int i;
     for (i = 0; i < m_count; i++) {
         Utf8ToUnicode(m_entries[i].name, m_rowTextB[i], 0x20);
-        SetRowHeader(i, m_entries[i].m_38);
-        SetRowLabel(i, m_entries[i].m_48);
-        SetRowCount(m_entries[i].players, m_entries[i].maxPlayers, i);
+        ResultsRowHeader(this, i, m_entries[i].m_38);
+        ResultsRowLabel(this, i, m_entries[i].m_48);
+        ResultsRowCount(this, m_entries[i].players, m_entries[i].maxPlayers, i);
     }
     for (; i < 9; i++) {
         Row(i + 1).cell[0].draw = 0;
@@ -398,7 +406,6 @@ bool COnlineScreen3ABE74::ShowResults()
     return true;
 }
 #pragma inline_depth()
-#endif
 
 // FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
 // qsort order: ascending distance, then descending players and capacity, then by name.

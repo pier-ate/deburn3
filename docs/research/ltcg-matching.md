@@ -1502,6 +1502,36 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    params to the stack, count that param's uses against the entry constants and loop-invariant values competing for
    the same callee-saved register.
 
+## esc44_parked: four parked bodies, one enabled (2026-10-11)
+
+Report build/reports/esc44_parked.txt; probe diffs in build/agent_esc44p/.
+
+1. **esc43 rule 4 applies to a stack-`this` aligned caller with register-convention leaf callees.** ShowResults
+   0xA9D10 (C_vt_003ABE74; `and esp,-16`, CVec4 colour copies, this on the stack) cost SetRowHeader 0xAB130 /
+   SetRowLabel 0xAB240 / SetRowCount 0xAB2A0 their register `this` (they went to stack `this`, ret 4) when it
+   called them directly. Calling them through `static __forceinline` wrappers (no aligned object) under
+   `#pragma inline_depth(1)` (was 0, which keeps forceinline wrappers out of line) kept all three MATCHes on the
+   first build: TU 9/14 -> 9/14 with ShowResults harness-visible.
+2. **A shared literal constant can join two regions into one callee-saved web and so move a register param.**
+   DrawScrapes 0x453F0 (sparks): the game has count=EDX and the constant 1 in ECX for the inlined
+   RwXbSetRenderState dirty stores of the blend switch only (the loop's `(float)(j & 1)` is `and eax,1`). Ours keeps
+   1 in EDI from the switch into the inner loop (`and eax,edi`, `mov edi,1` re-materialised at its end), the
+   switch's scratch registers shift and count arrives in ECX, so the caller CScrapeMgr::Render 0x44E70 sets up
+   `mov ecx,edi` instead of `mov edx,edi`. Probe: reading the mask from a volatile instead of `1` gives the game's
+   guard (`mov al,[g]; mov ecx,1; test cl,al`), count in EDX and the Render MATCH back (sparks 9/11). `(unsigned)j % 2`
+   folds into the same web. No source form yet that keeps `and eax,1` and splits the web; body stays B3_MVP.
+   When a callee's register param lands in the wrong scratch register, look for a constant that the game
+   keeps in a scratch register over a short region and ours keeps in a callee-saved one over a longer one.
+3. **ESI/EBX swap of `this` with a zero register in the game.** Func_1659A0 0x1659A0 (race_001): the game has
+   this=ESI, best / constant 4 / zero in EBX (`xor ebx,ebx; cmp [esi+0x20],ebx` before the timer block, the zero
+   stored to timer+0xAA0 and flags+0xC24), ws in EDI. Ours has this=EBX and the same scratch values in ESI with
+   immediate zero stores, so Update 0x165940 passes this in EBX (19/41 -> 18/41). Same family as esc50 (a
+   callee-saved zero needs enough zero stores): the inlined FlowTimerStart / m_flags=0x80 shape probably has
+   fewer zero stores than the game's. Not fixed.
+4. LobbyTranslateError 0x1BCA20 rechecked: with the real body 0x1BAF10 schedules the call after the two stores
+   (the call is pure and sinks to its use) and homes zero in EBX; the game calls first and keeps zero in EDX.
+   esc43 rule 3 stands; no new cause found.
+
 ## esc51: the "inline-operator temporaries" frame class is inline helpers with reference parameters (2026-10)
 
 Cluster: the 11 esc47 functions whose game frame is larger than ours by CVec2/CVec4 temporary slots
