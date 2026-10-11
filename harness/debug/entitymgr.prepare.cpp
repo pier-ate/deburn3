@@ -2,6 +2,7 @@
 // Each callee is shaped to the registers the original call sites load (0x1AA131..0x1AA695).
 #include "debug/entitymgr.h"
 #include "world/worldenv.h"
+#include "world/trafficnet.h"
 #include "world/worldstream.h"
 #include "world/environment.h"
 #include "world/trackbloom.h"
@@ -66,7 +67,7 @@ bool __stdcall Func_10C5F0(SCrashTableInit *table) { CONV_STACK(table); g_pv9 = 
 PIN_FUNC(Func_10C5F0);
 
 // 0x1A13F0: traffic=EAX.
-__declspec(noinline) bool EntityMgr_LoadTraffic(void *traffic) { g_pv10 = (int)traffic; g_pvFp(); return g_pv10 != 0; }
+__declspec(noinline) bool CTrafficWorld::UpdateLoad() { g_pv10 = (int)this; g_pvFp(); return g_pv10 != 0; }
 
 // 0x167220: no arguments.
 __declspec(noinline) bool EntityMgr_LoadRaceFlow() { g_pvFp(); return g_pv10 != 0; }

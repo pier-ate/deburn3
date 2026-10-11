@@ -390,6 +390,109 @@ void SetPlainTexturedPassStates()
     RwXbSetStageState(3, 1, 1);
 }
 
+// ---- 0x41480: the per-frame speed blur, pass A (promoted from the MVP draft in render_023.cpp, mvp_loop41) ----
+// FeViewDrawPasses 0x42AD0 runs it on frames where BlurSetup gives no zoom blur (the race, every frame). The
+// record is g_currentView2 (0x4D6340 in the race): +0x00/+0x04 mask centre (0.5), +0x08/+0x0C mask size (~0.45),
+// +0x10/+0x14 tap scale (0.985), +0x1C strength (1.0 in the race), +0x30 a byte that selects a one-quad variant
+// (0 in the race; not written here: that variant returns without drawing), +0x40 the mask texture.
+// Two quads (top and bottom halves of the screen, split at the middle line), four taps shifted inward
+// horizontally (and vertically at the outer edge): the picture is smeared towards the centre more the nearer a
+// pixel is to the screen edge. The current target is sampled and drawn into gm+0x8A8 (320x240) with
+// SetWaterBlurPassStates, PS gm+0x474 (average of the taps; c0..c2 as 0x461C0), diffuse = strength<<24 | 0xFFFFFF.
+// B3_MVP only: in the harness this body (record arriving in ECX, not the game's EBX) costs FeViewDrawPasses
+// 0x42AD0 its MATCH (6/7 in the TU), so the harness keeps its FeViewPassA stand-in (harness/render/water.drv.cpp).
+#ifdef B3_MVP
+extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
+
+struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
+{
+    float x, y, z, rhw;
+    DWORD diffuse;
+    float t[4][2];
+};
+
+static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
+
+static __forceinline void BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
+{
+    v->x = x;
+    v->y = y;
+    v->z = 0.0f;
+    v->rhw = 1.0f;
+    v->diffuse = diffuse;
+}
+
+static __forceinline void BlurTaps(SScreenBlurVertex *v, int k, float u, float vv)
+{
+    v->t[k][0] = u;
+    v->t[k][1] = vv;
+}
+
+// FUNCTION: 0x00041480 (NONMATCHING)
+// Written from the draft (the one-quad variant of the +0x30 byte, 0x41480-0x41855, is not written: it returns
+// without drawing, as the draft did); the game builds both quads as one fully unrolled run of stores (frame
+// 0x2d8) and inlines GetRenderTarget2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0,
+// Release 0x34C8A0); this body is the loop form and was only compared in the harness, not tuned.
+void FeViewPassA(CFeViewRecord *recp)
+{
+    CONV_ALIGN16_OBJ();                 // the game's frame is `and esp,-16` (deleted aligned object)
+    const float *rec = (const float *)recp;
+    char *gm = (char *)&g_graphicsManager;
+    DWORD alpha = (DWORD)(rec[7] * 255.0f);         // the game converts through _ftol2, then tests the variant byte
+    if (*((const unsigned char *)recp + 0x30))
+        return;
+    int w2 = BlurGmInt(0x4F8) / 2, h2 = BlurGmInt(0x4FC) / 2;
+    float o1 = rec[4] * 3.0f, o3 = o1 * 3.0f, o2 = o1 * 2.0f;
+    float p1 = (float)h2 / (float)w2 * rec[5] * 3.0f, p2 = p1 * 2.0f;
+    float r[4];
+    r[0] = (float)BlurGmInt(0x9B0);
+    r[1] = (float)(DWORD)BlurGmInt(0x604) + (float)BlurGmInt(0x9B8);
+    r[2] = (float)BlurGmInt(0x3BC) - (float)BlurGmInt(0x9B4);
+    r[3] = (float)(DWORD)BlurGmInt(0x60C) - (float)BlurGmInt(0x9B8);
+    float ymid = (r[3] - r[1]) * 0.5f + (float)BlurGmInt(0x9B8);
+    float sw = (float)BlurGmInt(0x3BC);
+    float dx = 0.0f - (sw * 0.5f - sw * rec[0]) * 0.05f;
+    DWORD diffuse = (alpha << 24) | 0xFFFFFF;
+    float lx[4] = { r[0] + dx, r[0] + dx + o1, r[0] + dx + o2, r[0] + dx + o3 };
+    float rx[4] = { r[2] + dx, r[2] - o1 + dx, r[2] - o2 + dx, r[2] - o3 + dx };
+    float ty[4] = { r[1], r[1] + p1, r[1] + p2, r[1] + o3 };
+    float by[4] = { r[3], r[3] - p1, r[3] - p2, r[3] - o3 };
+    float hw = (float)w2, hh = (float)h2, hm = hh * 0.5f;
+    SScreenBlurVertex q[2][4];
+    BlurVertex(&q[0][0], 0.0f, 0.0f, diffuse);
+    BlurVertex(&q[0][1], hw, 0.0f, diffuse);
+    BlurVertex(&q[0][2], hw, hm, diffuse);
+    BlurVertex(&q[0][3], 0.0f, hm, diffuse);
+    BlurVertex(&q[1][0], 0.0f, hm, diffuse);
+    BlurVertex(&q[1][1], hw, hm, diffuse);
+    BlurVertex(&q[1][2], hw, hh, diffuse);
+    BlurVertex(&q[1][3], 0.0f, hh, diffuse);
+    for (int k = 0; k < 4; k++) {
+        BlurTaps(&q[0][0], k, lx[k], ty[k]);
+        BlurTaps(&q[0][1], k, rx[k], ty[k]);
+        BlurTaps(&q[0][2], k, rx[k], ymid);
+        BlurTaps(&q[0][3], k, lx[k], ymid);
+        BlurTaps(&q[1][0], k, lx[k], ymid);
+        BlurTaps(&q[1][1], k, rx[k], ymid);
+        BlurTaps(&q[1][2], k, rx[k], by[k]);
+        BlurTaps(&q[1][3], k, lx[k], by[k]);
+    }
+    SetWaterBlurPassStates();
+    static const float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
+                                   { 0.0f, 0.25f, 0.5f, 0.75f } };
+    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
+    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
+    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
+    D3DSurface *src = D3DDevice_GetRenderTarget2();
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = src;
+    RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
+    RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
+    D3DResource_Release(src);
+}
+#endif  // B3_MVP (FeViewPassA)
+
 // FUNCTION: 0x00042ad0 FeViewDrawPasses
 // (esc5: the dead push ecx/pop ecx is the R7b alignment pad: both passes need an 8-aligned stack and the caller
 // 0x1AE340 provides one; harness: ALIGN_NEED() in the pass stand-ins, ALIGN_PROVIDER() in the calling helper)

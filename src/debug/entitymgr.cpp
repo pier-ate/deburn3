@@ -1501,7 +1501,6 @@ bool Func_18CBC0(SStreamCopy *self);                            // 0x0018CBC0 (s
 void ResetEntityTable(CVehicleBank *bank);                      // 0x00110420 (bank=EBX)
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b);   // 0x001A28B0
 bool __stdcall FxInit17EE00(CCoronaFx *fx);                     // 0x0017EE00
-bool EntityMgr_LoadTraffic(void *traffic);                      // 0x001A13F0 (traffic=EAX; not decompiled)
 bool EntityMgr_LoadRaceFlow();                                  // 0x00167220 (not decompiled)
 void EntityMgr_ResetPlayerFlow(void *flow);                     // 0x001674B0 (flow=ESI; not decompiled)
 void EntityMgr_ComputeBounds(CEntityMgr *mgr);                  // 0x001AB1A0 (mgr=EAX; not decompiled)
@@ -1614,7 +1613,7 @@ bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
             return false;
         state = 0xD;
     case 0xD:
-        if (!EntityMgr_LoadTraffic(m + 0x4DE0))
+        if (!((CTrafficWorld *)(m + 0x4DE0))->UpdateLoad())
             return false;
         state = 0xE;
     case 0xE:

@@ -190,60 +190,7 @@ static void Mvp_BlurTaps(SScreenBlurVertex *v, int k, float u, float vv)
     v->t[k][1] = vv;
 }
 
-void FeViewPassA(CFeViewRecord *recp)
-{
-    const float *rec = (const float *)recp;
-    char *gm = (char *)&g_graphicsManager;
-    if (*((const unsigned char *)recp + 0x30))
-        return;                                     // the one-quad variant (not used in the race)
-    int w2 = Mvp_GmInt(0x4F8) / 2, h2 = Mvp_GmInt(0x4FC) / 2;
-    float o1 = rec[4] * 3.0f, o3 = o1 * 3.0f, o2 = o1 * 2.0f;
-    float p1 = (float)h2 / (float)w2 * rec[5] * 3.0f, p2 = p1 * 2.0f;
-    float r[4];
-    Mvp_BlurSafeRect(r);                            // x0 y0 x1 y1
-    float ymid = (r[3] - r[1]) * 0.5f + (float)Mvp_GmInt(0x9B8);
-    float sw = (float)Mvp_GmInt(0x3BC);
-    float dx = 0.0f - (sw * 0.5f - sw * rec[0]) * 0.05f;
-    DWORD diffuse = ((DWORD)(int)(rec[7] * 255.0f) << 24) | 0xFFFFFF;
-    float lx[4] = { r[0] + dx, r[0] + dx + o1, r[0] + dx + o2, r[0] + dx + o3 };
-    float rx[4] = { r[2] + dx, r[2] - o1 + dx, r[2] - o2 + dx, r[2] - o3 + dx };
-    float ty[4] = { r[1], r[1] + p1, r[1] + p2, r[1] + o3 };
-    float by[4] = { r[3], r[3] - p1, r[3] - p2, r[3] - o3 };
-    float hw = (float)w2, hh = (float)h2, hm = hh * 0.5f;
-    SScreenBlurVertex q[2][4];
-    Mvp_BlurVertex(&q[0][0], 0.0f, 0.0f, diffuse);
-    Mvp_BlurVertex(&q[0][1], hw, 0.0f, diffuse);
-    Mvp_BlurVertex(&q[0][2], hw, hm, diffuse);
-    Mvp_BlurVertex(&q[0][3], 0.0f, hm, diffuse);
-    Mvp_BlurVertex(&q[1][0], 0.0f, hm, diffuse);
-    Mvp_BlurVertex(&q[1][1], hw, hm, diffuse);
-    Mvp_BlurVertex(&q[1][2], hw, hh, diffuse);
-    Mvp_BlurVertex(&q[1][3], 0.0f, hh, diffuse);
-    for (int k = 0; k < 4; k++) {
-        Mvp_BlurTaps(&q[0][0], k, lx[k], ty[k]);
-        Mvp_BlurTaps(&q[0][1], k, rx[k], ty[k]);
-        Mvp_BlurTaps(&q[0][2], k, rx[k], ymid);
-        Mvp_BlurTaps(&q[0][3], k, lx[k], ymid);
-        Mvp_BlurTaps(&q[1][0], k, lx[k], ymid);
-        Mvp_BlurTaps(&q[1][1], k, rx[k], ymid);
-        Mvp_BlurTaps(&q[1][2], k, rx[k], by[k]);
-        Mvp_BlurTaps(&q[1][3], k, lx[k], by[k]);
-    }
-    SetWaterBlurPassStates();
-    static const float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
-                                   { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
-    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
-    D3DSurface *src = D3DDevice_GetRenderTarget2();
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = src;
-    RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
-    RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
-    D3DResource_Release(src);
-}
-
+// FeViewPassA 0x41480 is real source in src/render/water.cpp (it was the draft here).
 void FeViewPassB(CFeViewRecord *recp)
 {
     const float *rec = (const float *)recp;

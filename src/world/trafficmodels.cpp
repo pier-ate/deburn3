@@ -2663,10 +2663,9 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
     return 0;
 }
 
-#ifdef B3_MVP
 // ---------------------------------------------------------------------------------------------
-// 0x1A13F0: the traffic load step (a CB3World::Prepare step; traffic=EAX, returns al). MVP draft from the
-// disassembly (0x1A13F0-0x1A1DE2); not matched. States (+0x374F8; ResetAll sets 1): 1/0x18 take the
+// 0x1A13F0: the traffic load step (a CB3World::Prepare step; traffic=EAX, returns al), written from the
+// disassembly (0x1A13F0-0x1A1DE2). States (+0x374F8; ResetAll sets 1): 1/0x18 take the
 // twelve model locks, 2 collects the vehicle ids of the level's spawn tables, 3 loads the traffic models
 // (UpdateModelLoad) and registers their physics stats, 4 (re-run on every call, returns true) resets the
 // drivers, lane records, nodes, junctions, lane entries and lights from the level's traffic data.
@@ -2687,7 +2686,7 @@ void __stdcall StepSectionLoad(CLoadWorld *world, float t);
 
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 
-static void TrafficLoad_AddId(CTrafficWorld *tw, int lo, int hi)
+static __forceinline void TrafficLoad_AddId(CTrafficWorld *tw, int lo, int hi)
 {
     int n = TW_AT(signed char, 0x34450);
     TW_AT(int, 0x34390 + n * 8) = lo;
@@ -2695,9 +2694,43 @@ static void TrafficLoad_AddId(CTrafficWorld *tw, int lo, int hi)
     TW_AT(signed char, 0x34450)++;
 }
 
-bool EntityMgr_LoadTraffic(void *traffic)
+// One of the six (id, ..) lists of the traffic data (pointer at +off, count at +off+4, 0x18-byte entries).
+static __forceinline void TrafficLoad_AddList(CTrafficWorld *tw, int off)
 {
-    CTrafficWorld *tw = (CTrafficWorld *)traffic;
+    for (int i = 0; i < *(int *)((char *)tw->m_data + off + 4); i++) {
+        char *entries = *(char **)((char *)tw->m_data + off);
+        TrafficLoad_AddId(tw, *(int *)(entries + i * 0x18), *(int *)(entries + i * 0x18 + 4));
+    }
+}
+
+// An optional single id (mask bit at +0xB5, id at data+k*8).
+static __forceinline void TrafficLoad_AddMasked(CTrafficWorld *tw, int bit, int off)
+{
+    char *data = (char *)tw->m_data;
+    if (*(unsigned char *)(data + 0xB5) & bit) {
+        unsigned lo = *(unsigned *)(data + off), hi = *(unsigned *)(data + off + 4);
+        if (hi > 0 || lo > 0)
+            TrafficLoad_AddId(tw, lo, hi);
+    }
+}
+
+// The body keeps aligned locals (and esp), which would re-home the register parameters of the same-TU callees
+// ReleaseCar/StepLinks...; the callees are therefore called through wrappers that hold no aligned object (esc43).
+static __forceinline bool TrafficLoad_ModelLoad(CTrafficWorld *tw) { return tw->UpdateModelLoad(); }
+static __forceinline void TrafficLoad_Init(CTrafficWorld *tw) { tw->Init(); }
+static __forceinline void TrafficLoad_SetLanes(CTrafficWorld *tw) { tw->SetLanesFromData(); }
+static __forceinline void TrafficLoad_Section(CTrafficWorld *tw) { StepSectionLoad((CLoadWorld *)tw, 0.0f); }
+static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks *links) { return node->Init(links); }
+
+#define tw this
+// FUNCTION: 0x001a13f0 (NONMATCHING)
+// Structure, store sets and callee conventions agree (score 1144); the register homes differ: the game receives
+// this in EAX and copies it to ESI (lock pointer EDI, held pointer EBX, one spilled counter [esp+0xc], frame
+// push ecx), ours receives this directly in EDI (frame sub esp,0x18, lock pointer ESI). tried: named `tw = this`
+// copy vs `#define tw this`, six/five unrolled list and mask helpers, forceinline wrappers for the five
+// same-TU callees (they keep ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0 matching: 29/29).
+bool CTrafficWorld::UpdateLoad()
+{
     char *data;
     switch (TW_AT(int, 0x374F8)) {
     case 1:
@@ -2715,27 +2748,23 @@ bool EntityMgr_LoadTraffic(void *traffic)
     }
     // fall through
     case 2:
-        data = (char *)tw->m_data;
-        if (data) {
-            for (int t = 0; t < 6; t++) {
-                int *entries = *(int **)(data + 0x54 + t * 0xC);
-                int count = *(int *)(data + 0x58 + t * 0xC);
-                for (int i = 0; i < count; i++)
-                    TrafficLoad_AddId(tw, entries[i * 6], entries[i * 6 + 1]);
-            }
-            unsigned char mask = *(unsigned char *)(data + 0xB5);
-            for (int k = 0; k < 5; k++) {
-                if (mask & (1 << k)) {
-                    int lo = *(int *)(data + k * 8), hi = *(int *)(data + k * 8 + 4);
-                    if (hi != 0 || lo != 0)
-                        TrafficLoad_AddId(tw, lo, hi);
-                }
-            }
+        if (tw->m_data) {
+            TrafficLoad_AddList(tw, 0x54);
+            TrafficLoad_AddList(tw, 0x60);
+            TrafficLoad_AddList(tw, 0x6C);
+            TrafficLoad_AddList(tw, 0x78);
+            TrafficLoad_AddList(tw, 0x84);
+            TrafficLoad_AddList(tw, 0x90);
+            TrafficLoad_AddMasked(tw, 1, 0);
+            TrafficLoad_AddMasked(tw, 2, 8);
+            TrafficLoad_AddMasked(tw, 4, 0x10);
+            TrafficLoad_AddMasked(tw, 8, 0x18);
+            TrafficLoad_AddMasked(tw, 0x10, 0x20);
         }
         TW_AT(int, 0x374F8) = 3;
         // fall through
     case 3: {
-        if (!tw->UpdateModelLoad())
+        if (!TrafficLoad_ModelLoad(tw))
             return false;
         CgsID *ids = &TW_AT(CgsID, 0x34390);
         for (int i = 0; i < TW_AT(signed char, 0x34450); i++) {
@@ -2805,7 +2834,7 @@ bool EntityMgr_LoadTraffic(void *traffic)
             c->m_3E = 0xFFFF;
             c->m_49 = (unsigned char)i;
         }
-        tw->Init();
+        TrafficLoad_Init(tw);
         tw->m_36340 = g_trackTable73A164[2] / 2;
         tw->m_363AB = 0xFE;
         data = (char *)tw->m_data;
@@ -2841,12 +2870,12 @@ bool EntityMgr_LoadTraffic(void *traffic)
             }
             tw->m_hasEdgeBits = ((void *)g_race.current == (void *)&g_crashSetup2P);
             TW_AT(unsigned char, 0x363BE) = 0;
-            tw->SetLanesFromData();
+            TrafficLoad_SetLanes(tw);
             TW_AT(unsigned char, 0x363BD) = 1;
             TW_AT(unsigned char, 0x363B2) = 0;
             TW_AT(unsigned char, 0x363B3) = 0;
             do
-                StepSectionLoad((CLoadWorld *)tw, 0.0f);
+                TrafficLoad_Section(tw);
             while (TW_AT(unsigned char, 0x363BD));
 
             // junctions (+0x116EC, 0x20 each) from the 0x58-byte records at data+0x2C
@@ -2867,7 +2896,7 @@ bool EntityMgr_LoadTraffic(void *traffic)
             for (int i = 0; i < tw->m_numNodes; i++) {
                 CRoadNode *node = (CRoadNode *)((char *)tw + 4 + i * 0x118);
                 const CNodeLinks *links = (const CNodeLinks *)(*(char **)((char *)tw->m_data + 0x3C) + i * 0x10);
-                if (!node->Init(links))
+                if (!TrafficLoad_NodeInit(node, links))
                     return false;
                 for (int k = 0; k < node->m_links->numLinks; k++) {
                     unsigned char *p = (unsigned char *)&g_trafficPaths[node->m_links->path[k]];
@@ -2918,8 +2947,8 @@ bool EntityMgr_LoadTraffic(void *traffic)
     }
     return true;
 }
+#undef tw
 #undef TW_AT
-#endif
 
 #include "world/trafficaxle.h"
 #include "game/locks.h"

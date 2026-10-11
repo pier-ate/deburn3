@@ -99,6 +99,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     g_sink += c->SettleOnLane();
     // 0x1A1728: push esi; call 0x1A4260
     g_sink += g_trafficWorld.UpdateModelLoad();
+    g_sink += g_trafficWorld.UpdateLoad();   // 0x1AA355: lea eax,[ebp+0x4DE0]; call; test al,al
     ((CTrafficRoute *)c)->Clear();
     {
         // 0x1A8EB8 (TryLink): this=EAX, the out values live in the driver (g_findLink...).
