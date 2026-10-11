@@ -248,6 +248,13 @@ extern "C" __declspec(dllexport) void HarnessEntry64(CPlayerCar *car)
 {
     car->Func_11ECF0();
 }
+// 0x11D460 (the only caller of 0x11C7C0, p523): push dt; push car; call 0x11C7C0.
+volatile float g_tyreDt;
+void *volatile g_pinTyre = (void *)&CPlayerCar_TyreBicycle;     // (not PIN_FUNC: its name makes the map symbol ambiguous) all-stack __stdcall in the game (0x11D460 is its only caller)
+extern "C" __declspec(dllexport) void HarnessEntry65(CVehicle *car)
+{
+    CPlayerCar_TyreBicycle(car, g_tyreDt);
+}
 // A second call site keeps 0x123790 out of line (one caller in the game, but too big to inline there).
 extern "C" __declspec(dllexport) void HarnessEntry63(CVehicle *car)
 {

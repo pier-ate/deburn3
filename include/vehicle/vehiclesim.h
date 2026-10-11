@@ -195,6 +195,8 @@ extern float g_hevyTuning[3];                  // 0x0041A4EC (c, b, a of the hea
 // p227_veh additions (callees of 0x11C490 / 0x11A490 / 0x11A8F0).
 // 0x0011D460 (car and dt on the stack, ret 8; not decompiled).
 void __stdcall Func_11D460(CVehicle *car, float dt);
+// 0x0011C7C0 (car and dt on the stack, ret 8; playercarrumble.cpp): the low-speed bicycle tyre model, called from Func_11D460.
+void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt);
 // 0x00126520 (car, part and dt on the stack, ret 0xC; C_vt_003B1188.cpp).
 void __stdcall Func_126520(CVehicle *car, int part, float dt);
 // 0x0018DA00 (racer=ESI; vehiclemodel.cpp).

@@ -3045,32 +3045,33 @@ haveLock:
 }
 #pragma inline_depth()
 
-#ifdef B3_MVP
-static inline CVec4 MvpScale(const CVec4 &a, float s) { CVec4 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
-static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.x += a.x; acc.y += a.y; acc.z += a.z; acc.w += a.w; }
-static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
-// 0x005A8054: runtime-initialised normaliser of the slip curve, 1 / (2 sin 0.4 - 0.8 cos 0.4) = 23.8164 (0x41BE87FD,
-// dumped from the original at the race start; the .data image holds 0).
-static const float kMvpSlipNorm = 23.8164005279541f;
-
-// MVP draft of 0x0011C7C0(car and dt on the stack, ret 8): the low-speed bicycle tyre model in the car's frame,
-// four sub-steps: front slip (clamped 8 degrees) from the wheel angle, rear slip (clamped 3 degrees) against the rear
-// wheel spin +0xABC driven by +0x1520 * throttle and braked by +0x138C * brake; writes the force/torque, the rear spins,
-// and the front wheels' free-rolling spins.
-static void Mvp_TyreBicycle_11C7C0(CVehicle *car, float dt)
+// FUNCTION: 0x0011c7c0 ?CPlayerCar_TyreBicycle@@YGXPAUCVehicle@@M@Z (NONMATCHING loop allocation differs)
+// (score 1129 -> prologue, Dot/TransformDirection call and first lines agree; frame is 0x20 smaller than the game's
+// 0x124; the game keeps sin/cos/steer values in 4-byte stack slots and re-copies them with integer moves
+// (`mov edx,[esp+0x34]; mov [esp+0x64],edx; movss xmm4,[esp+0x64]`) where ours holds them in XMM registers, so the
+// whole 4-step loop allocates differently; tried: raw draft translation, Dot/Length/Vec4Cross helpers, int flag,
+// dot-direct vs copied v, -inlT56 -inlfcsw20 link flag)
+// 0x0011C7C0 (car and dt on the stack, ret 8; called only from Func_11D460): the low-speed bicycle tyre model in the
+// car's frame, four sub-steps: front slip (clamped 8 degrees) from the wheel angle, rear slip (clamped 3 degrees)
+// against the rear wheel spin +0xABC driven by +0x1520 * throttle and braked by +0x138C * brake; writes the
+// force/torque, the rear spins, and the front wheels' free-rolling spins.
+// TODO(merge): the car's fields at +0x24 +0x9FC +0xAB0 +0xABC +0xB7C +0xC3C +0xCC8 +0x1370 +0x138C +0x13B0..+0x13CC
+// +0x1480 +0x149C +0x14A8 +0x14C8 +0x1520 are unnamed in CVehicle/CCarFields; CarAt reads them by offset.
+void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
 {
     char *c = (char *)car;
     const CMatrix *m = car->m_matrix;
-    CVec4 v = CarAt<CVec4>(c, 0xB0);
-    bool backwards = MvpDot3(m->row[2], v) < 0.0f;
+    int backwards = m->row[2].Dot(CarAt<CVec4>(c, 0xB0)) < 0.0f;
     float inertia = CarAt<float>(c, 0x24);
     float invMass = 1.0f / CarAt<float>(c, 0x1F0);
     float h = dt * 0.25f;
     float yaw = 0.0f;
     CarAt<float>(c, 0x1164) = 0.0f - CarAt<float>(c, 0x13B0) * CarAt<float>(c, 0x1408);
     CarAt<int>(c, 0x1524) = 0;
-    float w0 = MvpDot3(CarAt<CVec4>(c, 0xD0), m->row[1]);
+    float w0 = CarAt<CVec4>(c, 0xD0).Dot(m->row[1]);
     float w = w0;
+    CVec4 v;
+    v = CarAt<CVec4>(c, 0xB0);
     CVec4 lv = TransformDirection(*(const CMatrix *)(c + 0x70), v);
     float vx0 = lv.x, vz0 = lv.z;
     float vx = vx0, vz = vz0;
@@ -3101,13 +3102,9 @@ static void Mvp_TyreBicycle_11C7C0(CVehicle *car, float dt)
         slipMag = Sqrt(rlon * rlon + rlat * rlat);
         if (slipMag == 0.0f)
             slipMag = 1e-12f;
-        float mc = CarAt<float>(c, 0x1F0);
-        if (mc >= 2000.0f)
-            mc = 2000.0f;
-        float ra = MvpAbs(ATan2(slipMag, wv) * 57.29578f);
-        if (ra >= 3.0f)
-            ra = 3.0f;
-        float g = ra * 0.33333334f * mc * 16.0f;
+        float mc = MinF(CarAt<float>(c, 0x1F0), 2000.0f);
+        float ra = MinF(Abs(ATan2(slipMag, wv) * 57.29578f), 3.0f);
+        float g = ra * 0.33333334f * (mc * 16.0f);
         float frl = 0.0f - (1.0f / slipMag) * g * rlat;
         float frn = 0.0f - (1.0f / slipMag) * g * rlon;
         spin = CarAt<float>(c, 0xABC) - frn * CarAt<float>(c, 0xAB0) * h * 0.04f;
@@ -3118,13 +3115,9 @@ static void Mvp_TyreBicycle_11C7C0(CVehicle *car, float dt)
             CarAt<float>(c, 0xC3C) = spin;
         }
         float flat = fz * nss + cs * fx;
-        float mc2 = CarAt<float>(c, 0x1F0);
-        if (mc2 >= 2000.0f)
-            mc2 = 2000.0f;
-        float fa = MvpAbs(ATan2(flat, fz * cs + ss * fx) * 57.29578f);
-        if (fa >= 8.0f)
-            fa = 8.0f;
-        float ff = fa * 0.125f * mc2 * 12.0f;
+        float mc2 = MinF(CarAt<float>(c, 0x1F0), 2000.0f);
+        float fa = MinF(Abs(ATan2(flat, fz * cs + ss * fx) * 57.29578f), 8.0f);
+        float ff = fa * 0.125f * (mc2 * 12.0f);
         if (flat > 0.0f)
             ff = ff * -1.0f;
         float cst = Cos(CarAt<float>(c, 0x1164) * 0.017453292f);
@@ -3133,50 +3126,50 @@ static void Mvp_TyreBicycle_11C7C0(CVehicle *car, float dt)
         vz = (nss * ff + ns * frl + co * frn) * h * invMass + vz;
         yaw = w * h + yaw;
     }
-    if (MvpAbs(vz) > 1.5258789e-05f && MvpAbs(slipMag / vz) > 0.5f)
+    if (Abs(vz) > 1.5258789e-05f && Abs(slipMag / vz) > 0.5f)
         CarAt<int>(c, 0x14A8) = 1;
     float k = CarAt<float>(c, 0x1F0) / dt;
     float dz = (vz - vz0) * k;
     float dx = (vx - vx0) * k;
-    CVec4 f = MvpAdd(MvpScale(m->row[0], dx), MvpScale(m->row[2], dz));
-    MvpAddTo(CarAt<CVec4>(c, 0xF0), f);
+    CVec4 f = Vec4Add(m->row[0] * dx, m->row[2] * dz);
+    CarAt<CVec4>(c, 0xF0) += f;
     float arm = CarAt<float>(c, 0x1370) * -0.5f;
-    CVec4 r;
-    r.x = -(m->row[1].x * arm);
-    r.y = -(m->row[1].y * arm);
-    r.z = -(m->row[1].z * arm);
+    CVec4 r = Vec4Sub(Vec4Sub(car->m_matrix->row[3], m->row[1] * arm), car->m_matrix->row[3]);
     CVec4 &T = CarAt<CVec4>(c, 0x100);
     T.x += r.y * f.z - r.z * f.y;
     T.y += r.z * f.x - r.x * f.z;
     T.z += r.x * f.y - r.y * f.x;
-    MvpAddTo(T, MvpScale(m->row[1], (w - w0) / (inertia * dt)));
-    float damp = 0.0f - ((CarAt<float>(c, 0x13B4) - MvpAbs(CarAt<float>(c, 0x1408))) * CarAt<float>(c, 0x13B8) * w)
+    T += m->row[1] * ((w - w0) / (inertia * dt));
+    float damp = 0.0f - ((CarAt<float>(c, 0x13B4) - Abs(CarAt<float>(c, 0x1408))) * CarAt<float>(c, 0x13B8) * w)
                  / (inertia * dt);
-    MvpAddTo(T, MvpScale(m->row[1], damp));
+    T += m->row[1] * damp;
     for (int i = 0; i < 2; i++) {
         char *wr = c + 0x820 + i * 0xC0;
         const CMatrix *mount = CarAt<const CMatrix *>(c, 0xCC8 + i * 4);
-        CVec4 lp;
-        lp.x = mount->row[3].x;
+        CVec4 lp = mount->row[3];
         lp.y = CarAt<float>(wr, 0x74);
-        lp.z = mount->row[3].z;
-        lp.w = 0.0f;
-        CVec4 p = MvpTransformFull(m, lp);
-        CVec4 d = Vec4Sub(p, m->row[3]);
+        CVec4 p = TransformPoint(*car->m_matrix, lp);
+        CVec4 d = Vec4Sub(p, car->m_matrix->row[3]);
         const CVec4 &av = CarAt<CVec4>(c, 0xD0);
-        float ux = (av.y * d.z - av.z * d.y) + v.x;
-        float uy = (av.z * d.x - av.x * d.z) + v.y;
-        float uz = (av.x * d.y - av.y * d.x) + v.z;
-        float sp = Sqrt(ux * ux + uy * uy + uz * uz) / CarAt<float>(wr, 0x50);
+        CVec4 u = Vec4Add(Vec4Cross(av, d), CarAt<CVec4>(c, 0xB0));
+        float sp = u.Length() / CarAt<float>(wr, 0x50);
         CarAt<float>(wr, 0x5C) = backwards ? 0.0f - sp : sp;
     }
     if (CarAt<float>(c, 0xBC) < 0.2f && !c[0x211] && CarAt<int>(c, 0x14C8) == 0) {
         for (int i = 0; i < c[0x1169]; i++)
             CarAt<float>(c, 0x87C + i * 0xC0) = 0.0f;
-        CarAt<CVec4>(c, 0xB0) = MvpScale(CarAt<CVec4>(c, 0xB0), 0.9f);
-        CarAt<CVec4>(c, 0xD0) = MvpScale(CarAt<CVec4>(c, 0xD0), 0.9f);
+        CarAt<CVec4>(c, 0xB0) = CarAt<CVec4>(c, 0xB0) * 0.9f;
+        CarAt<CVec4>(c, 0xD0) = CarAt<CVec4>(c, 0xD0) * 0.9f;
     }
 }
+
+#ifdef B3_MVP
+static inline CVec4 MvpScale(const CVec4 &a, float s) { CVec4 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
+static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.x += a.x; acc.y += a.y; acc.z += a.z; acc.w += a.w; }
+static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
+// 0x005A8054: runtime-initialised normaliser of the slip curve, 1 / (2 sin 0.4 - 0.8 cos 0.4) = 23.8164 (0x41BE87FD,
+// dumped from the original at the race start; the .data image holds 0).
+static const float kMvpSlipNorm = 23.8164005279541f;
 
 // MVP draft of 0x0011D460 (car and dt on the stack, ret 8; the body runs on past its `ret 8` at 0x11DB52 into the
 // chunk 0x11DB55..0x11ECEF). Air: rolling drag, then (all wheels off the ground) four damping probes and the
@@ -3286,7 +3279,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         return;
     }
     if (!c[0x1446] && (mph < CarAt<float>(c, 0x13AC) || CarAt<int>(c, 0x14C8) == -1)) {
-        Mvp_TyreBicycle_11C7C0(car, dt);
+        CPlayerCar_TyreBicycle(car, dt);
         goto tail;
     }
     {

@@ -964,8 +964,7 @@ void __stdcall DrawBlurPartsSkinned(const CMatrix *view, int count, CGraphicsMan
     }
 }
 
-#ifdef B3_MVP
-// ---- 0x303D0 DrawModelAtLod (MVP draft from the disassembly, mvp_loop25; NONMATCHING, not a harness target) ----
+// ---- 0x303D0 DrawModelAtLod (draft from the disassembly, mvp_loop25; harness-visible since p523) ----
 // Draws a car model: picks the nearest present LOD object (model+0x4C, five slots), binds its geometry and
 // palette, draws the body (tilted by the two BuildDirectionMatrix rotations at placement+0x44..0x50), then
 // for damage-skinned cars (block+0x101B) the body panels far-to-near, the shell, then the wheels (blur
@@ -991,6 +990,16 @@ static void Mvp_DrawParts(const CMatrix *view, SBlurSet *set, void *state, int p
     DrawBlurParts(view, set, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, 1.0f, mask, arg);   // ((p != 1) - 1) & 2
 }
 
+// esc44: DrawModelAtLod is an aligned (`and esp,-16`) caller; calling DrawBlurPartsSkinned 0x31E70 directly from it moved
+// the callee's matrix (EAX) to the stack and cost its match. The wrapper holds no aligned object.
+static __forceinline void SkinnedDraw(const CMatrix *view, int count, CGraphicsManager *gm, int unused1, SBlurSet *set,
+                                      float unused2, unsigned short mask, void *arg, const CMatrix *matrices)
+{
+    DrawBlurPartsSkinned(view, count, gm, unused1, set, unused2, mask, arg, matrices);
+}
+
+// FUNCTION: 0x000303d0 (NONMATCHING not compared line by line yet: the detached-part pool walk at 0x71E690 is not written and the fields are raw MvpF offsets)
+// TODO(merge): the placement/block/model records have no struct yet; MvpF reads them by offset.
 void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *placement, void *block)
 {
     char *state = (char *)stateArg;
@@ -1053,7 +1062,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         RwXbSetRenderState(0x93, MvpF<char>(state, 0x375) ? 0x901 : 0x900);
 #endif
         if (MvpF<char>(blk, 0x101B))
-            DrawBlurPartsSkinned(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0), 1.0f,
+            SkinnedDraw(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0), 1.0f,
                                  0xFF, arg, (const CMatrix *)(blk + 0x500));
         else
             Mvp_DrawParts(&M, (SBlurSet *)(lo + 0x60), state, vis, 0x3FF, arg);
@@ -1098,7 +1107,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
             if (!pass)
                 continue;
             if (MvpF<char>(blk, 0x101C + idx))
-                DrawBlurPartsSkinned(&parts[idx], 2, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, set, 1.0f, 0x3FF,
+                SkinnedDraw(&parts[idx], 2, (CGraphicsManager *)state, (pass == 1) ? 2 : 0, set, 1.0f, 0x3FF,
                                      arg, (const CMatrix *)(blk + (idx + 0x12) * 0x80));
             else
                 Mvp_DrawParts(&parts[idx], set, state, pass, 0x3FF, arg);
@@ -1107,7 +1116,7 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         if (vis) {
             M = T;
             if (MvpF<char>(blk, 0x101B))
-                DrawBlurPartsSkinned(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0),
+                SkinnedDraw(&M, 8, (CGraphicsManager *)state, (vis == 1) ? 2 : 0, MvpF<SBlurSet *>(lo, 0),
                                      1.0f, 0x300, arg, (const CMatrix *)(blk + 0x500));
             else
                 Mvp_DrawParts(&M, MvpF<SBlurSet *>(lo, 0), state, vis, 0x300, arg);
@@ -1147,7 +1156,6 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
         att = MvpF<char *>(blk, 0x1024);
     }
 }
-#endif
 
 #ifdef B3_MVP
 // ---- 0x2F650 RenderLoadingFrame (MVP draft from the disassembly, mvp_loop33; NONMATCHING, not a harness target) ----

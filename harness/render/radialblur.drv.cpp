@@ -128,4 +128,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, int a, int b)
     InitBlurEffects(&g_graphicsManager);       // 0x3CB60: gm pushed
     DrawBlurPartsSkinned(&g_view[0], 8, &g_graphicsManager, b, s, 1.0f, 0x3ff, g_sets[2], g_view);   // 0x3079E etc.
 }
+// 0x18DF6F (DrawModel, p523): lod in EAX, push &car+0x90, push &car+0x10, push &g_modelBlurState (0x4D6C90); ret 0xC.
+#include "app/racetask.h"
+float g_worldTime;                      // 0x0060EA20
+CViewCamera *g_currentView;             // 0x004D6520
+void *g_currentView2;                   // 0x004D6524
+struct CModelBlurState;
+void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placement, void *block);
+char g_modelBlurStateStorage[0x400];    // 0x004D6C90
+char g_carBlock[0x1100];
+void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_currentView };
+extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
+{
+    DrawModelAtLod(lod, (CModelBlurState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90);
+}
 PIN_FUNC(RwCameraBeginUpdate);
