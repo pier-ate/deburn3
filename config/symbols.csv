@@ -5502,3 +5502,11 @@ address,name,kind,convention,confidence,source,notes
 0x00570B1C,s_cba80_stepX,data,float 65,likely,p450_play,"C_vt_003AB5C0 TU-local initialised static (Slot0)"
 0x00570B44,s_cba80_rate,data,float 2.5,likely,p450_play,"C_vt_003AB5C0 TU-local initialised static (Slot0)"
 0x000CBA80,C_vt_003AB5C0::Slot0,func,thiscall,medium,p450_play,"vtable slot 0; float dt on the stack ret 4"
+0x00408130,g_feSlideOffsets,data,none,medium,p451_fe,float[4] {10 0 10 0}: follower offsets of the picker slide slots (FeSlotSlideTo)
+0x004050A0,s_boxPos_ABE04,data,none,medium,p451_fe,CVec2 (496 224) text box position of the report screen
+0x004050A8,s_boxPivot_ABE04,data,none,medium,p451_fe,CVec2 (0.5 0.5)
+0x004050B0,s_panelPos_ABE04,data,none,medium,p451_fe,CVec2 (496 224)
+0x004050B8,s_panelPivot_ABE04,data,none,medium,p451_fe,CVec2 (0.5 0.5)
+0x004050C0,s_panelSize_ABE04,data,none,medium,p451_fe,CVec2 (225 257)
+0x0056E788,g_fe_56E788,data,none,medium,p451_fe,float menu width read by COnlineScreen3ABE04::Activate
+0x0056E78C,g_fe_56E78C,data,none,medium,p451_fe,float text box height read by COnlineScreen3ABE04::Activate

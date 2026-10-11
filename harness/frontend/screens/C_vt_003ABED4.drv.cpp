@@ -25,7 +25,6 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);
 void __stdcall Func_84570(C_vt_003ABED4 *screen);
 volatile int g_drvSink;
 
-void C_vt_003ABED4::Slot0() { g_ssClob(); }
 C_vt_003ABED4 g_screen;
 extern const int g_soundtrackModeTextIds[2];
 const int g_soundtrackModeTextIds[2] = { 0x2800010a, 0x3000010a };
@@ -59,7 +58,7 @@ __declspec(noinline) void ActivateCaller() { g_screen.Activate(); }   // 0x696BB
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreenI12 *s = &g_screen;
-    s->Slot0();
+    g_screen.C_vt_003ABED4::Slot0();
     s->Slot1();
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);

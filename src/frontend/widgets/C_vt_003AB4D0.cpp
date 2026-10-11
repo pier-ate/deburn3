@@ -726,6 +726,70 @@ struct SSlideSlot
     signed char   dir;                  // +0x22
 };
 
+extern float g_feSlideOffsets[4];       // 0x00408130 (.data: {10, 0, 10, 0}: offsets of the two follower sprites)
+
+// The slide-out slot (CPickSlot): the text sprite, a follower, an optional second follower and the
+// direction byte (-1 = pick it from the side of the screen).
+struct SSlideToSlot
+{
+    CFeSpriteDef *spr[3];               // +0x00
+    signed char   dir;                  // +0x0C
+};
+
+// FUNCTION: 0x000d6670 ?FeSlotSlideTo@@YAXPBUCVec2@@PAUCPickSlot@@M@Z
+// Slides the picker's text sprite out (u 0..1 = how far): beside the layout point p (a fraction of
+// the reference sprite), its width grows from the widest follower, both followers sit on it and
+// everything fades with the unit alpha. The mirror of FeSlotSlideFrom.
+void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
+{
+    SSlideToSlot *s = (SSlideToSlot *)slot;
+    if (!s->spr[0])
+        return;
+    float a, b;
+    if (0.3f > u) {
+        a = g_fe_5715F8 * u;
+        b = 0.0f;
+    } else {
+        a = 1.0f;
+        b = (u - 0.3f) * g_fe_5716D8;
+    }
+    CFeSpriteDef *ref = *(CFeSpriteDef **)((char *)&g_widgetMgr.m_w0070 + 0x228);
+    CVec2 q = ref->pos + ref->size * *p;
+    float dir = 1.0f;
+    if (s->dir < 0) {
+        if (!(q.x > 320.0f))
+            dir = 0.0f;
+    } else {
+        dir = (float)s->dir;
+    }
+    CVec2 anchor;
+    if (dir > 0.0f)
+        anchor = CVec2(q.x - 5.0f, q.y + 5.0f);
+    else
+        anchor = CVec2(q.x + 5.0f, q.y + 5.0f);
+    float w, o;
+    if (s->spr[2]) {
+        w = MaxF(s->spr[1]->size.x, s->spr[2]->size.x);
+        o = g_fe_5717A8;
+    } else {
+        w = s->spr[1]->size.x;
+        o = g_fe_571570;
+    }
+    CVec2 from(w + 20.0f, 2.0f);
+    CVec2 to(w + 20.0f, o);
+    CVec2 size = from + (to - from) * a;
+    CVec2 pivot(dir, 0.0f);
+    s->spr[0]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
+    s->spr[1]->pos = CVec2(s->spr[0]->pos.x + g_feSlideOffsets[0], s->spr[0]->pos.y + g_feSlideOffsets[1]);
+    CVec4 c = g_feColourSelected;
+    c.w = b;
+    s->spr[1]->colour = c;
+    if (s->spr[2]) {
+        s->spr[2]->pos = CVec2(s->spr[0]->pos.x + g_feSlideOffsets[2], s->spr[0]->pos.y + g_feSlideOffsets[3]);
+        s->spr[2]->colour = c;
+    }
+}
+
 // FUNCTION: 0x000d6980 ?FeSlotSlideFrom@@YAXPBUCVec2@@PAUCPickSlot@@M_N@Z (NONMATCHING structure, branch layout, convention (p=ECX, slot=EDI, u=XMM0, flag stack, ret 4) and the call to SetupText match; differs in XMM numbering (game: 1.0 in XMM6, unit alpha XMM5, direction XMM7; ours 1.0 XMM5, alpha XMM6, constant 5.0 hoisted) and in how the q = ref->pos + size * p temporaries are spilled; tried: per-field scaled vector, operator form, per-arm dir/x vs unified dir then x, caching g_fe_5717A8 in a local (worse))
 // Slides the picker's text sprites in (u 0..1 = how far): the text is placed beside the layout
 // point p (a fraction of the reference sprite), its two labels follow it, and the bar behind it

@@ -234,16 +234,8 @@ static __declspec(noinline) void CallE0E80()
     g_picker.Func_E0E80();
 }
 void C_vt_003AB4D0::Func_DF960() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
-// 0xD6670 / 0xD6980: p=ECX, slot=EDI, u=XMM0 (the second also a flag on the stack, ret 4); both realign the stack.
-void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    CVec4 al; al.x = u;
-    g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
-    g_feClob();
-    g_sink[5] += (int)u;
-    g_sink[6] += (int)slot;
-    g_sink[7] += (int)slot;
-}
+// 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
+float g_feSlideOffsets[4] = { 10.0f, 0.0f, 10.0f, 0.0f };   // 0x408130 (.data)
 static __declspec(noinline) void CallE0080(float t)
 {
     CVec2 al(t, t);

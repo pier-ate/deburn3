@@ -80,6 +80,107 @@ bool C_vt_003ABED4::Activate()
     return true;
 }
 
+void ApplySongOptions();                                     // 0x84DD0
+void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);       // 0x84BA0
+void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen); // 0x84CF0
+void __stdcall Func_84570(C_vt_003ABED4 *screen);
+
+// True when any connected pad has just pressed menu button `button` (the inlined pad loop).
+// `any` is cleared by the caller before the pads are fetched (the game zeroes BL ahead of GetPads).
+static __forceinline bool AnyPadJustPressed(int button)
+{
+    CPad *pads[kNumPads];
+    bool any = false;
+    g_race.input.GetPads(pads, 0);
+    for (char i = 0; i < kNumPads; i++) {
+        CPad *p = pads[i];
+        if (p) {
+            CPadDevice *d = p->device;
+            bool v = false;
+            if (d->connected)
+                v = d->JustPressed(button);
+            any |= v;
+        }
+    }
+    return any;
+}
+
+// FUNCTION: 0x00084260
+// Per-frame update of the soundtrack screen: accept/back leave it, up/down pick the song, left/right
+// the song's setting, the shoulder buttons switch soundtrack or the mode.
+void C_vt_003ABED4::Slot0()
+{
+    CONV_ALIGN_NEED();
+    int style = 0xF;
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_race.input.MenuAccept(0)) {
+        g_options.m_3A = (m_9C0 == 2);
+        ApplySoundtrackFlags(this);
+        *(int *)((char *)&g_musicPlayer + 0x568) = m_93C;   // 0x411B50
+    } else if (g_race.input.MenuBack(0)) {
+        ApplySongOptions();
+    } else {
+        if (AnyPadJustPressed(18)) {
+            g_sfx.Func_141440();
+            NextSoundtrack(this);
+            return;
+        }
+        if (!((CSoundtrackInfo *)m_9BC)->m_54)
+            style = 3;
+        if (AnyPadJustPressed(19)) {
+            if (m_9C0 == 1) {
+                m_9C0 = 2;
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x3000010A, 0, style);
+            } else {
+                m_9C0 = 1;
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x2800010A, 0, style);
+            }
+        }
+        if (g_race.input.MenuUp(0)) {
+            if (m_938 > 0) {
+                m_938--;
+                RestartSongPreview(this, m_938);
+                Func_84570(this);
+            }
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            if ((unsigned)m_938 < ((CMusicPreset *)m_9BC)->count - 1) {
+                m_938++;
+                RestartSongPreview(this, m_938);
+                Func_84570(this);
+            }
+            return;
+        }
+        if (!((CSoundtrackInfo *)m_9BC)->m_54)
+            return;
+        if (g_race.input.MenuLeft(0)) {
+            int c = SongFlagsToChoice(m_95C);
+            do {
+                if (c == 0)
+                    c = 4;
+                c--;
+            } while (!SetSongChoice(m_938, c));
+        }
+        if (g_race.input.MenuRight(0)) {
+            int c = SongFlagsToChoice(m_95C);
+            do {
+                c++;
+                if (c == 4)
+                    c = 0;
+            } while (!SetSongChoice(m_938, c));
+        }
+        Func_84570(this);
+        return;
+    }
+    g_feScreenPhase = 3;
+    g_fe_557A68 = 3;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    PlayFeStartSound();
+}
+
 // FUNCTION: 0x000848a0
 // (matched in m18 by the general SetMode body in audio/musicplayer.h; the old 5-copy SetMode kept a zero in EDI)
 // Leaving the screen: stop the soundtrack preview and restore the normal music mode.

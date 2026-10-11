@@ -9,7 +9,83 @@
 #include "core/conv.h"
 #include "frontend/C_vt_003AB4C0.h"
 
+#include "frontend/textpanel.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "cg1/unicode.h"
+
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern float g_fe_56E788;               // 0x0056E788 (the menu width)
+extern float g_fe_56E78C;               // 0x0056E78C (the text box height)
+
+// The text id of each report reason ({list text id, help text id} pairs, 0x3EB018).
+static int s_reasonIds[8][2] = { { 0x42e, 0x435 }, { 0x42f, 0x436 }, { 0x430, 0x437 }, { 0x431, 0x438 },
+                                 { 0x432, 0x439 }, { 0x433, 0x43a }, { 0x434, 0x43b }, { 0xbfd, 0xbfe } };
+
+// The panel and text box of the screen (.data constants at 0x4050A0..0x4050C8).
+static CVec2 s_boxPos      = CVec2(496.0f, 224.0f);     // 0x4050A0
+static CVec2 s_boxPivot    = CVec2(0.5f, 0.5f);         // 0x4050A8
+static CVec2 s_panelPos    = CVec2(496.0f, 224.0f);     // 0x4050B0
+static CVec2 s_panelPivot  = CVec2(0.5f, 0.5f);         // 0x4050B8
+static CVec2 s_panelSize   = CVec2(225.0f, 257.0f);     // 0x4050C0
+
+// FUNCTION: 0x000977d0 ?Activate@COnlineScreen3ABE04@@ (NONMATCHING structure, callees, conventions, heap/title/caption block and the text-box block follow the disassembly; differs in constant zero: ours hoists a zero register (xor edx,edx at the mode test, xor ebx,ebx before Setup) where the game uses push 0 / byte-0 immediates and only builds xor edi,edi after SetupTextBox, and in the g_feTextBoxParams store interleave (same as xblserver Activate); tried: Utf8ToUnicode stand-in with a stack size (fixed the heap block), per-arm SetHelp)
+// Makes this the current screen for `persona` (a UTF-8 name): the title "<caption> - <persona>", the
+// list of report reasons (just the one entry in mode 1) with the help text of the first, and the
+// text box on its panel.
+bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(mode);
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    m_mode = mode;
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    unsigned short *title = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    m_title = title;
+    m_persona = (const char *)persona;
+    Utf8ToUnicode((const char *)persona, title, 0x20);
+    unsigned short *line = g_feTextHeap;
+    g_feTextHeap += 0x40;
+    const unsigned short *caption = g_textBank->strings[0x42B];
+    OnlineFormatPair(&caption, line, L"%1 - %2", &m_title);
+    g_widgetMgr.m_w0A98.SetText(0xE, line);
+    m_list.pos = 0;
+    if (m_mode == 1) {
+        m_list.count = 1;
+        m_items[0].text = g_textBank->strings[0xBFD];
+        m_items[0].enabled = false;
+        m_items[0].highlight = false;
+        g_fe_46889C.text = g_textBank->strings[0xBFE];
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    } else {
+        m_list.count = m_mode == 0 ? 7 : 8;
+        g_fe_46889C.text = g_textBank->strings[s_reasonIds[0][1]];
+        g_fe_46889C.list.pos = 0;
+        g_fe_46889C.list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+        for (int i = 0; i < 8; i++) {
+            m_items[i].text = g_textBank->strings[s_reasonIds[i][0]];
+            m_items[i].enabled = false;
+            m_items[i].highlight = false;
+        }
+    }
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, g_fe_56E788, false);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelPos, &s_panelPivot, &s_panelSize,
+                                      (int)g_textBank->strings[0x3B8], 24.0f, true, g_fe_56E78C, 3, 0);
+    m_state = 0;
+    return true;
+}
 
 // FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@ (NONMATCHING esc36: frame now right (CONV_ALIGN_NEED here and in PollPrompt/PollDone + ONL_ALIGNED_CALLEE in the driver; a CVec2 here instead moved PollPrompt's this to the stack, R11); left: PollPrompt's this arrives in EBX, not ESI; tried earlier: switch/if shapes)
 void COnlineScreen3ABE04::Slot0()
@@ -30,10 +106,6 @@ void COnlineScreen3ABE04::Slot0()
         break;
     }
 }
-
-// The text id of each report reason's help line (0x3EB018: {?, help text id} pairs).
-static int s_reasonIds[8][2] = { { 0x42e, 0x435 }, { 0x42f, 0x436 }, { 0x430, 0x437 }, { 0x431, 0x438 },
-                                 { 0x432, 0x439 }, { 0x433, 0x43a }, { 0x434, 0x43b }, { 0xbfd, 0xbfe } };
 
 // FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING only: the game pushes ESI at entry (lea edi,[esp+0x10]); ours shrink-wraps the ESI push before MenuAccept; all other instructions match; tried: || form, goto-update form, else-if chain, mode-first load)
 void COnlineScreen3ABE04::PollList()

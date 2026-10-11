@@ -8,6 +8,8 @@
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_WIDGETMGR
+#define ONL_WIDGETS
+#define ONL_SETUP_F0EA0
 #define ONL_POLL
 #define ONL_CCC90
 #define ONL_PROMPTTEXTS
@@ -16,6 +18,7 @@ CTextBank *g_textBank;
 #define ONL_REPORT
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
+#include "common/align.h"
 
 void COnlineScreen3ABE04::Slot1() {}
 CFeHelpText g_fe_46889C;
@@ -41,8 +44,15 @@ void C_vt_003AB4C0::Release() { ((COnlPinned *)this)->Touch(); }
 void C_vt_003AB4C0::Slot0(int arg) { g_onlSink[29] = arg; }
 COnlineScreen3ABE04 g_screen6BE0;
 
+// 0x977D0: persona=EAX, this and mode on the stack (ret 8); callers hold 8-aligned frames.
+static __declspec(noinline) void CallActivate()
+{
+    ALIGN_PROVIDER();
+    g_screen6BE0.Activate((const unsigned short *)g_onlSink[1], g_onlSink[2]);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
+    CallActivate();
     // As Activate (0x977D0) calls it: the title in a local, the persona text in the screen.
     const unsigned short *title = g_textBank->strings[0x42B];
     unsigned short *line = (unsigned short *)g_onlSink[0];
