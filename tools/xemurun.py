@@ -793,6 +793,9 @@ def main(argv=None):
                          "otherwise the toml's hdd_path (hdd_work.qcow2) is used as is. 'work' forces that.")
     ap.add_argument("--focus", action="store_true",
                     help="bring the xemu window to the front on each key press (steals focus; default off)")
+    ap.add_argument("--keyboard", action="store_true",
+                    help="bind controller port 1 to the keyboard (as macros and recordings do) for hand play "
+                         "(tools/play.py --keyboard); without it xemu's own input settings apply")
     ap.add_argument("--audio", action="store_true",
                     help="play xemu's sound (default: muted with SDL's dummy audio driver)")
     ap.add_argument("--keep-hdd", default=None, metavar="FILE",
@@ -840,7 +843,7 @@ def main(argv=None):
 
     toml = open(os.path.join(XEMU_DIR, "xemu.toml"), encoding="utf-8").read()
     toml = re.sub(r"(?m)^dvd_path\s*=.*$", f"dvd_path = '{os.path.abspath(image)}'".replace("\\", "/"), toml)
-    if (a.keys or a.keys_file or a.record or a.macro_then_keys) and "[input.bindings]" not in toml:
+    if (a.keys or a.keys_file or a.record or a.macro_then_keys or a.keyboard) and "[input.bindings]" not in toml:
         toml += "\n[input.bindings]\nport1 = 'keyboard'\n"
     # Only our own leftover (the pid file of this --xiso image) is killed; other xemu instances are left alone,
     # so two runs can share the machine with different --xiso, --port and --hdd (see emulator.md).
