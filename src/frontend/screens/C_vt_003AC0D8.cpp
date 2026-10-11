@@ -15,6 +15,8 @@
 #include "audio/sfxplayer.h"
 #include "audio/musicplayer.h"
 #include "game/savegame.h"
+#include "frontend/flow.h"
+#include "frontend/menuflow.h"
 #include "core/conv.h"
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
@@ -145,6 +147,307 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
     m_0C = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
     return true;
 }
+
+// Slot0 is compiled only into the MVP link: the harness driver (harness/frontend/screens/C_vt_003AC0D8.*) has a
+// Slot0 stand-in and none of the ~25 callees below (input, sfx, widgets), so enabling it needs those
+// stand-ins first; the body has not been compared yet either (see the NONMATCHING note).
+#ifdef B3_MVP
+extern int  g_fe_411BE4;                // 0x00411BE4 (g_soundMgr+0x68D4: the music mode)
+extern char g_fe_411C15;                // 0x00411C15 (g_soundMgr+0x6905)
+
+// Starts the fade-out to the next screen: `code` goes to g_fe_557A68, the confirming pad is remembered
+// when `pad` is set (Slot0's exits).
+static __forceinline void LeaveScreen(int code, bool pad)
+{
+    if (pad)
+        g_fe_557A6C = g_race.input.m_b38;
+    g_fe_557A68 = code;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 3;
+}
+
+// FUNCTION: 0x00074c60 ?Slot0@C_vt_003AC0D8@@UAEXXZ (NONMATCHING first transcription from the disassembly, not compared line by line: the Ghidra control flow (page switch 0..4 with the shared exit tails as gotos) is written out, the shared back/confirm sound tails are written with the fescreen.h helpers or by hand; Func_74750's CL argument per call site is a guess from the `xor cl,cl` / `mov cl,bl` set-ups (true when it follows `if (m_12)`); the widget fields at g_widgetMgr+0xAC4+0xC4/0xD2/0xD3 are Raw<> accesses)
+// The page screen's per-frame update: page 0 (region list), 1 (vehicle picker), 2/4 (event picker).
+void C_vt_003AC0D8::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    m_08 = g_widgetMgr.m_w5D60.m_58;
+    switch (m_04) {
+    case 0:
+        if (g_fe_4A1D46 && g_widgetMgr.m_w0000.Open(0))
+            g_fe_4A1D46 = false;
+        if (g_fe_411BE4 != 1) {
+            g_fe_411C15 = 0;
+            g_fe_411BE4 = 1;
+        }
+        switch (g_widgetMgr.m_w5D60.m_54) {
+        case 1:
+            if (g_widgetMgr.m_w0AC4.m_active)
+                g_widgetMgr.m_w0AC4.Func_F1DB0();
+            g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, &m_14, (CMenuItem *)m_items, false, 136.0f);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0xF);
+            m_11 = true;
+            return;
+        case 2:
+            break;
+        case 6:
+            if (m_10)
+                return;
+            g_widgetMgr.m_w0070.Func_D8530(0, m_08, 0);
+            m_10 = true;
+            return;
+        case 7:
+            m_04 = 1;
+            Func_74750(false, true);
+            g_widgetMgr.m_w5D60.C_vt_003AB530::Release();
+            return;
+        default:
+            return;
+        }
+        if (m_12)
+            Func_74750(true, true);
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            g_fe_557A68 = 3;
+            goto backTail;
+        }
+        if (g_race.input.MenuPressed10(0)) {
+            g_sfx.Func_141480();
+            goto backCode49;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.PlayRoadshow();
+            g_sfx.Func_141440();
+            g_widgetMgr.m_w5D60.m_60 = 0.0f;
+            g_widgetMgr.m_w5D60.m_54 = 5;
+            if (g_widgetMgr.m_w0AC4.Raw<float>(0xC4) < 0.0f)
+                g_widgetMgr.m_w0AC4.Raw<float>(0xC4) = 0.0f;
+            g_widgetMgr.m_w0AC4.Raw<char>(0xD2) = 1;
+            g_widgetMgr.m_w0AC4.Raw<char>(0xD3) = 1;
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            g_widgetMgr.m_w0000.m_active = false;
+            g_widgetMgr.m_w0000.Close();
+            g_fe_4A1D46 = true;
+            Func_74750(false, true);
+            return;
+        }
+        {
+            unsigned pick = m_08;
+            if (g_race.input.MenuLeft(0) || g_race.input.MenuUp(0)) {
+                do {
+                    pick--;
+                    if ((int)pick < 0)
+                        pick = 2;
+                } while (!IsRegionAvailable(pick));
+            } else if (g_race.input.MenuRight(0) || g_race.input.MenuDown(0)) {
+                do {
+                    pick = ((int)(pick + 1) > 2 ? 0 : (int)(pick + 1));
+                } while (!IsRegionAvailable(pick));
+            } else {
+                return;
+            }
+            if (pick == (unsigned)m_08)
+                return;
+            m_08 = pick;
+            m_14 = (short)pick;
+            g_sfx.PlayGTurn();
+            g_widgetMgr.m_w5D60.Func_C7C20(pick);
+            return;
+        }
+    case 1:
+        if (g_fe_4A1D46) {
+            int layer = g_widgetMgr.m_w0000.m_layer;
+            g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+            g_widgetMgr.m_w0000.m_active = true;
+            g_widgetMgr.m_w0000.m_0B = false;
+            g_widgetMgr.m_w0000.m_style = 4;
+            g_widgetMgr.m_w0000.m_fade = -1.0f;
+            g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
+            g_widgetMgr.m_w0000.m_68 = false;
+            g_feHeapLayers[layer + 2].mode = 0x10;
+            g_feHeapLayers[layer + 1].mode = 8;
+            g_widgetMgr.m_w0000.Start(0);
+            g_widgetMgr.m_w0000.Update();
+            g_fe_4A1D46 = false;
+        }
+        if (g_fe_411BE4 != 2) {
+            g_fe_411C15 = 0;
+            g_fe_411BE4 = 2;
+        }
+        {
+            int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
+            if (picker == 2 && m_0C != 2 && m_0C != 1)
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0xC);
+            m_0C = picker;
+            if (picker != 2)
+                return;
+        }
+        if (m_12)
+            Func_74750(true, true);
+        if (g_race.input.MenuAccept(0)) {
+            if ((CurrentStateId(&g_menuFlow) == kState_2C8 || CurrentStateId(&g_menuFlow) == kState_6D8) &&
+                !g_widgetMgr.m_w0070.m_isVehicle) {
+                g_fe_557A6C = g_race.input.m_b38;
+                *((char *)&g_race + 0x2D09A) = 0;       // 0x004D423A
+                g_fe_557A68 = 0;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                if (g_sfx.m_started) {
+                    *((char *)&g_race + 0x2D09A) = 0;   // 0x004D423A
+                    g_feScreenTimer = g_fe_557838;
+                    g_feScreenPhase = 3;
+                    g_fe_557A68 = 0;
+                    g_feFlag_55927F = false;
+                    return;
+                }
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled) {
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                    return;
+                }
+                goto startTail;
+            }
+            g_widgetMgr.m_w0070.Func_E0CA0();
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            if (g_widgetMgr.m_w0070.m_isVehicle) {
+                m_04 = 2;
+                Func_74750(false, true);
+                return;
+            }
+            m_04 = 4;
+            Func_74750(false, true);
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            if (m_10)
+                g_widgetMgr.m_w0070.Release();
+            if (!m_11) {
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Func_F1DB0();
+                g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, &m_14, (CMenuItem *)m_items, false, 136.0f);
+                m_11 = true;
+            } else {
+                g_widgetMgr.m_w0AC4.SetFlags(false, true);
+            }
+            m_10 = false;
+            g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+            m_04 = 0;
+            Func_74750(false, true);
+            g_widgetMgr.m_w0000.m_active = false;
+            g_widgetMgr.m_w0000.Close();
+            g_feLoader.Func_154A0();
+            g_feLoader.StopMovie();
+            g_fe_4A1D46 = true;
+            g_sfx.PlayGSweep();
+            g_sfx.Func_141480();
+            return;
+        }
+        if (g_race.input.MenuLeft(0)) {
+            if (g_widgetMgr.m_w0070.PrevEntry())
+                g_sfx.PlayIconHilite();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            if (g_widgetMgr.m_w0070.NextEntry())
+                g_sfx.PlayIconHilite();
+            return;
+        }
+        if (!g_race.input.MenuPressed10(0))
+            return;
+        g_sfx.Func_141480();
+    backCode49:
+        g_fe_557A68 = 0x49;
+    backTail:
+        g_feScreenTimer = g_fe_557838;
+        if (g_sfx.m_backStarted) {
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            g_feFlag_55927F = false;
+            return;
+        }
+        {
+            bool loop = true;
+            if (!g_sfx.m_enabled) {
+                loop = false;
+                g_feScreenTimer = g_fe_557838;
+            }
+            g_feFlag_55927F = false;
+            g_feScreenPhase = 4;
+            g_sfx.m_backStarted = true;
+            g_fe_557838 = g_feScreenTimer;
+            g_sfx.Play(0, 0x53706B33CF000000ui64, 0.2f, 1.0f, loop, 0.0f);
+        }
+        return;
+    case 2:
+    case 4:
+        {
+            int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
+            if (picker == 3 && m_0C != 3)
+                g_widgetMgr.m_w0D80.Func_D5DA0(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8, 3);
+            m_0C = picker;
+            if (g_fe_411BE4 != 3)
+                g_fe_411BE4 = 3;
+            if (*(signed char *)&g_widgetMgr.m_w0070.m_8e4 != 3)
+                return;
+        }
+        if (m_12)
+            Func_74750(true, true);
+        if (g_race.input.MenuAccept(0) && !g_widgetMgr.m_w0070.IsSelectedLocked()) {
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 0;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (g_sfx.m_started) {
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                g_fe_557A68 = 0;
+                g_feFlag_55927F = false;
+                return;
+            }
+            g_sfx.m_started = true;
+            if (g_sfx.m_enabled) {
+                g_feFlag_55927F = false;
+                g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                return;
+            }
+        startTail:
+            g_feFlag_55927F = false;
+            g_fe_557A68 = 0;
+            g_feScreenPhase = 3;
+            g_sfx.m_started = true;
+            g_feScreenTimer = g_fe_557838;
+            g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            g_widgetMgr.m_w0070.Func_E0E80();
+            m_04 = 1;
+            Func_74750(false, true);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            return;
+        }
+        if ((g_race.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
+            (g_race.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
+            Func_74750(false, false);
+            if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 8, 3);
+                return;
+            }
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 3);
+            return;
+        }
+        if (!g_race.input.MenuPressed10(0))
+            return;
+        g_sfx.Func_141480();
+        goto backCode49;
+    default:
+        return;
+    }
+}
+#endif  // B3_MVP
 
 // FUNCTION: 0x000755d0
 void C_vt_003AC0D8::Slot1()

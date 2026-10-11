@@ -12,13 +12,17 @@
 #include "cg1/buddyclient.h"
 #include "render/graphicsmgr.h"
 #include "core/textbank.h"
+#include "frontend/C_vt_003AB5D8.h"     // CFeSprite
+#include "frontend/fesprite.h"          // Draw2DImage
+#include "frontend/fecommon.h"
+#include "net/fesprites.h"              // CFeSpriteSetup
 #include "frontend/C_vt_003AB5A8.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
 
 // FUNCTION: 0x00092160 ?AddEntry@COnlineScreen3ABF94@@
-void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
+inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
 {
     SEntry *entry = &m_entries[m_numEntries];
     entry->text = g_textBank->strings[textId];
@@ -1168,6 +1172,232 @@ errorPrompt:
 prompt:
     FeSetPrompt(2, text, 0, false);
     return true;
+}
+
+extern "C" int BuddyIsJoinable(BuddyRosterT *entry);   // 0x002113D0 (peerjoin.h declares it over BuddyT)
+extern float g_fe_56E49C;              // 0x0056E49C
+extern float g_fe_571968;               // 0x00571968
+extern float g_fe_571920;               // 0x00571920
+extern float g_fe_5718A4;               // 0x005718A4
+extern float g_fe_5718AC;               // 0x005718AC the row pitch
+extern float g_fe_57190C;               // 0x0057190C
+extern float g_fe_571950;               // 0x00571950
+extern float g_fe_5718C8;               // 0x005718C8
+
+// AddEntry expanded in place (the game inlines it at some sites and calls 0x92160 at others).
+static __forceinline void AddEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+{
+    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    entry->text = g_textBank->strings[textId];
+    entry->enabled = false;
+    s->m_values[s->m_numEntries] = value;
+    s->m_numEntries++;
+}
+
+// The same without the count bump (Func_95510's last entry of each path shares one increment).
+static __forceinline void StoreEntryHere(COnlineScreen3ABF94 *s, int textId, int value)
+{
+    COnlineScreen3ABF94::SEntry *entry = &s->m_entries[s->m_numEntries];
+    entry->text = g_textBank->strings[textId];
+    entry->enabled = false;
+    s->m_values[s->m_numEntries] = value;
+}
+
+// CFeSprite::SetImage with the Draw2DImage callback, expanded in place.
+static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot,
+                                       const CVec2 *size, const CVec4 *colour, CTexture *texture,
+                                       const CVec2 *uv0, const CVec2 *uv1)
+{
+    CFeSprite *spr = (CFeSprite *)def;
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = 0;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+// C_vt_003AB588::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
+static __forceinline void SlideBarHere(C_vt_003AB588 *w, float t)
+{
+    int idx = w->Raw<signed char>(0x59);
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = g_fe_571950 + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    float base = g_fe_5718C8;
+    t = (top - base) * t + base;
+    float diff = t - top;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// FUNCTION: 0x00095510 ?Func_95510@COnlineScreen3ABF94@@QAEX_N@Z (NONMATCHING the roster-entry half (calls, branch layout, AddEntry call/expand split) agrees with the game; left: byte-local frame offsets (-0xC), the final m_numEntries increment through a register, and the inlined list-widget Setup block (hoisted constant loads and store order of the widget fields, SetImage expanded with folded size*pivot through CVec2 stack temps); tried: inline AddEntry (fixed the repeated mov eax,edi), invited/blocked order, StoreEntryHere + shared increment, GetBuddyState real-body stand-in)
+// Rebuilds the roster list for the buddy named m_name: which actions apply to it (invite, block,
+// join, ...) become entries, then the list widget (g_widgetMgr+0xC8C) is set up over them.
+void COnlineScreen3ABF94::Func_95510(bool arg)
+{
+    if (g_widgetMgr.m_w0D80.m_active) {
+        CFeWidget *prompt = &g_widgetMgr.m_w0D80;
+        prompt->Release();
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+
+    bool online, invited, blocked, inGame, pending;
+    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        online = false;
+    else
+        online = BuddyRosterFlag(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        invited = false;
+    else
+        invited = BuddyRosterIsInvited(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        blocked = false;
+    else
+        blocked = BuddyRosterIsBlocked(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        inGame = false;
+    else
+        inGame = BuddyRosterIsInGame(entry) == 1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        pending = false;
+    else
+        pending = BuddyRosterIsPending(entry) == 1;
+    int state;
+    g_buddyClient.GetBuddyState(m_name, &state);
+
+    bool canA = false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        unsigned flags = BuddyRosterGetFlags(entry);
+        if ((flags & 0x400000) && !(flags & 8))
+            canA = true;
+    }
+    bool canB = false;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        unsigned flags = BuddyRosterGetFlags(entry);
+        if ((flags & 0x20000) && !(flags & 8))
+            canB = true;
+    }
+    bool joinable;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry)
+        joinable = BuddyIsJoinable(entry) != 0;
+    bool kindIs1;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry == 0)
+        kindIs1 = false;
+    else
+        kindIs1 = BuddyRosterKind(entry) == 1;
+
+    m_numEntries = 0;
+    entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
+    if (entry) {
+        if (BuddyRosterMsgCount(entry) > 0)
+            AddEntryHere(this, 0x1D, 2);
+    }
+    if (kindIs1) {
+        StoreEntryHere(this, 0x1E, 0x10);
+    } else {
+        if (invited) {
+            AddEntryHere(this, 0x22, 0xC);
+            AddEntryHere(this, 0x23, 0xD);
+            AddEntryHere(this, 0x24, 0xE);
+        } else if (blocked) {
+            AddEntryHere(this, 0x25, 0xB);
+        } else if (inGame) {
+            AddEntry(0x4E, 0xF, false);
+            AddEntry(0x1E, 0x10, false);
+        } else if (!pending && arg) {
+            AddEntry(0x4E, 0xF, false);
+        } else {
+            AddEntry(0x1E, 6, false);
+            if (canA) {
+                AddEntry(0x9C, 8, false);
+                AddEntry(0x9D, 9, false);
+            }
+            if (canB) {
+                AddEntry(0xA1, 10, false);
+            } else if (state == 1 && g_netSession.m_lobby.GetFreeSlots() > 0) {
+                AddEntry(0x91, 7, false);
+            }
+            AddEntry(0x1C, 1, false);
+        }
+        if (state == 1 && joinable)
+            AddEntryHere(this, 0x1B, 0);
+        AddEntryHere(this, 0x4F, 3);
+        if (!online)
+            StoreEntryHere(this, 0x1F, 4);
+        else
+            StoreEntryHere(this, 0xC2A, 5);
+    }
+    int total = m_numEntries + 1;
+    m_numEntries = total;
+    CFeListPos *list = (CFeListPos *)&m_pos;
+    list->pos = 0;
+    list->count = (unsigned short)total;
+
+    C_vt_003AB588 *w = &g_widgetMgr.m_w0C8C;
+    if (w->m_active)
+        w->Func_E3980();
+    int layer = w->m_layer;
+    float width = g_fe_56E49C - 30.0f - 64.0f;
+    w->m_active = true;
+    w->m_0B = false;
+    int tex = g_feTextureId;
+    w->Raw<float>(0x50) = width;
+    w->Raw<float>(0x48) = g_fe_571968;
+    w->Raw<float>(0x44) = g_fe_571920;
+    w->Raw<float>(0x4C) = 0.5f;
+    w->Raw<char>(0x58) = 5;
+    w->Raw<CFeListPos *>(0xC) = list;
+    w->Raw<void *>(0x10) = m_entries;
+    w->Raw<bool>(0x5A) = false;
+    w->Raw<char>(0x59) = 2;
+    w->Raw<int>(0x3C) = -1;
+    w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
+    w->Raw<float>(0x54) = -1.0f;
+    for (int i = 0; i < w->Raw<char>(0x58); i++) {
+        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(tex, layer + 1);
+        w->Func_E3140(i);
+    }
+    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
+    float pitch = g_fe_5718AC;
+    float zero = 0.0f;
+    CVec4 colour;
+    colour = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+        colour = g_feColourHighlight;
+    CVec2 size(17.0f, 9.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 at(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C);
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+                 &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1);
+    CVec4 colour2;
+    colour2 = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+        colour2 = g_feColourHighlight;
+    CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) + g_fe_57190C);
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+                 &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1);
+    w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
+    SlideBarHere(w, 0.0f);
 }
 
 // FUNCTION: 0x00095e60 ?LobbyPromptCb6@@YAX_NPAX@Z

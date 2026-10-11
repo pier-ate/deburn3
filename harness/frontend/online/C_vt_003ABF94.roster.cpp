@@ -1,0 +1,78 @@
+// Stand-ins for the callees of COnlineScreen3ABF94::Func_95510 (0x95510): the roster queries, the list
+// widget's row redraw, the bar sprite, and the constants it reads.
+#include "frontend/online/screens_C_vt_003ABF94.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "frontend/fesprite.h"
+#include "frontend/feicons.h"
+#include "net/fesprites.h"
+#include "cg1/buddyclient.h"
+#include "cg1/lobbyclient.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+static void (*volatile g_rsClob)();
+static volatile int g_rsSink[8];
+static const void *volatile g_rsEsc[4];
+
+CTexture *g_feArrowTexture;             // 0x00464654
+CVec4 g_feColourHighlight;              // 0x005578A0
+int g_feTextureId;                      // 0x00557A34
+float g_fe_56E49C;                      // 0x0056E49C
+float g_fe_571968;                      // 0x00571968
+float g_fe_571920;                      // 0x00571920
+float g_fe_5718A4;                      // 0x005718A4
+float g_fe_5718AC;                      // 0x005718AC
+float g_fe_57190C;                      // 0x0057190C
+float g_fe_571950;                      // 0x00571950
+float g_fe_5718C8;                      // 0x005718C8
+char g_feCameraTarget[16];              // 0x00557990
+CFeUVRect g_feIconUVs[32];              // 0x005576B0
+
+// 0x1BCA00 (this=EAX).
+int CLobbyClient::GetFreeSlots() { g_rsSink[0] = (int)this; g_rsClob(); return g_rsSink[1]; }
+// 0x1BDCD0 (this=ECX, name=EAX, out=ESI).
+// The real body (src/cg1/online/online_007.cpp) gives the real convention.
+int CBuddyClient::GetBuddyState(const char *name, int *out)
+{
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
+    if (entry != 0) {
+        switch (BuddyRosterState(entry)) {
+        case 0: *out = 0; return 0;
+        case 1: *out = 1; return 0;
+        case 2: *out = 2; return 0;
+        case 3: *out = 3; return 0;
+        case 4: *out = 4; return 0;
+        case 5: *out = 5; return 0;
+        }
+    }
+    return 5;
+}
+// 0xE3140 (this=EAX, row on the stack, ret 4).
+void C_vt_003AB588::Func_E3140(int row)
+{
+    CONV_STACK(row);
+    g_rsSink[6] = (int)this;
+    g_rsClob();
+    g_rsSink[7] = row;
+}
+// 0x1C1A60 Draw2DImage: the draw callback stored in the arrow sprites.
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_rsEsc[0] = spr; g_rsEsc[1] = ctx; g_rsClob(); }
+void *volatile g_rsPinDraw = (void *)&Draw2DImage;
+
+// 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
+float g_barHeight;
+void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_rsEsc[2] = spr; }
+#include "../../../src/net/net_005.cpp"
+
+extern "C" {
+int BuddyRosterMsgCount(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsClob(); return g_rsSink[0]; }
+unsigned BuddyRosterGetFlags(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[1] = 6; g_rsClob(); return g_rsSink[2]; }
+int BuddyRosterKind(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[3] = 7; g_rsClob(); return g_rsSink[4]; }
+}
+PIN_FUNC(BuddyRosterMsgCount);
+extern "C" int BuddyRosterState(BuddyRosterT *e) { g_rsEsc[3] = e; g_rsSink[5] = 8; g_rsClob(); return g_rsSink[6]; }
+PIN_FUNC(BuddyRosterState);
+PIN_FUNC(BuddyRosterGetFlags);
+PIN_FUNC(BuddyRosterKind);

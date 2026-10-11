@@ -5651,3 +5651,8 @@ address,name,kind,convention,confidence,source,notes
 0x003EB140,g_fe_3EB140,data,,medium,p506_fe,float[3] 145 185 145 camera swing angles of Func_C0960
 0x00406BA0,g_fe_406BA0,data,,medium,p506_fe,CVec4 start offset of the showroom shot-in (12.0)
 0x00406BB0,g_fe_406BB0,data,,medium,p506_fe,CVec4 end offset of the showroom shot-in (8.0)
+0x0056E49C,g_fe_56E49C,data,,low,p507_fe,float read by Func_95510 (list width base; per-TU hconst copy of 640?)
+0x00571968,g_fe_571968,data,,low,p507_fe,float: list widget +0x48 initial
+0x00571920,g_fe_571920,data,,low,p507_fe,float: list widget +0x44 initial
+0x005718A4,g_fe_5718A4,data,,low,p507_fe,float: list widget +0x40 base
+0x00411C15,g_fe_411C15,data,,low,p507_fe,byte at g_soundMgr+0x6905 cleared with the music mode change

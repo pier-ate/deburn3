@@ -22,14 +22,6 @@ bool C_vt_003AB560::Func_BC2F0() { g_plSink[0] = (int)this; g_plClob(); return g
 void C_vt_003AB560::Release() { ((CPlPinned *)this)->Touch(); g_plSink[2] = 1; }
 // 0xD0120 C_vt_003AB5A8::Func_D0120: this=ECX, value=EAX; calls out.
 void C_vt_003AB5A8::Func_D0120(int value) { g_plSink[3] = value; g_plSink[4] = (int)this; g_plClob(); }
-// 0x95510: this=EAX, arg on the stack, ret 4; calls out.
-void COnlineScreen3ABF94::Func_95510(int arg)
-{
-    CONV_STACK(arg);
-    g_plSink[5] = (int)this;
-    g_plClob();
-    g_plSink[6] = arg;
-}
 // 0x94DD0 (the AddBuddy done callback; address taken, cdecl).
 void LobbyAddDone(bool ok, COnlineScreen3ABF94 *screen) { g_plSink[7] = ok; g_plEsc[0] = screen; g_plClob(); }
 
@@ -40,6 +32,7 @@ void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
 { g_plEsc[1] = ref; g_plEsc[4] = user; g_plSink[9] = state + info + flags; g_plClob(); }
 int BuddyRosterIsInGame(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[10]; }
+int BuddyIsJoinable(BuddyRosterT *e) { g_plEsc[5] = e; g_plClob(); return g_plSink[10]; }
 int BuddyRosterIsPending(BuddyRosterT *e) { g_plEsc[5] = e; g_plSink[11] = 3; g_plClob(); return g_plSink[10]; }
 int BuddyApiInvite(BuddyApiRefT *r, const char *n, BuddyRequestCallbackT cb, void *u)
 { g_plEsc[5] = n; g_plEsc[6] = u; g_plSink[10] = (int)r + 13 + (int)cb; g_plClob(); return g_plSink[10]; }
@@ -54,6 +47,7 @@ PIN_FUNC(BuddyApiLogin);
 PIN_FUNC(BuddyApiPresence);
 PIN_FUNC(BuddyRosterIsInGame);
 PIN_FUNC(BuddyRosterIsPending);
+PIN_FUNC(BuddyIsJoinable);
 PIN_FUNC(BuddyApiInvite);
 PIN_FUNC(BuddyApiAdd);
 PIN_FUNC(BuddyApiSetFlags);

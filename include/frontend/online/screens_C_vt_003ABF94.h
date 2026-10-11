@@ -32,7 +32,7 @@ public:
     void PollNameEntry();               // 0x92B30 (this EAX): states 6, 7 and 9: the typed name is confirmed / sent
     void PollRosterList();              // 0x92EA0 (this EBX): the roster list's accept / back / pad keys
     void PollBuddyPrompt();             // 0x93F40 (this on the stack, ret 4): the buddy action prompts (m_pad0f0 = sub state)
-    void Func_95510(int arg);           // 0x95510 (this EAX, arg on the stack, ret 4): not decompiled yet
+    void Func_95510(bool arg);          // 0x95510 (this EAX, arg on the stack, ret 4): rebuilds the roster action list for m_name
     int  &SubState() { return m_pad0f0; }
 
     struct SEntry
