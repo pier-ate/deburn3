@@ -52,7 +52,7 @@ void COnlineScreen3ABECC::BuildOptionList()
     } while (++cat < 7);
 }
 
-// FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@ (NONMATCHING block structure and and-esp frame match, but our callees take this in ECX where the game passes EAX (mov eax,ecx); tried: this stored first, ECX shift-busy, field-load first use, aligned frames in callees/callers)
+// FUNCTION: 0x00099b20 ?Slot0@COnlineScreen3ABECC@@
 void COnlineScreen3ABECC::Slot0()
 {
     if (g_feScreenPhase == 5) {
@@ -347,6 +347,184 @@ static __forceinline char BodyDisabled(const SMenuBody *b, int mode)
     if (b->m_10 && mode >= 0 && mode <= b->style)
         return ((const char *)b->m_10)[mode];
     return 0;
+}
+
+bool __stdcall IsTrackOpen(CgsID id);   // 0x1BCC0 (profile_001)
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+
+// FUNCTION: 0x0009a3a0 ?Func_9A3A0@COnlineScreen3ABECC@@ (NONMATCHING 93 diff lines: everything but the tail agrees; the track-list loop keeps the pair index in EDX where ours uses EAX, the game also loads g_profile into a dead local before PickRandomTrackInRegion, and the description text-box block is in the same unsolved state as 0x9A8D0 (g_feTextBoxParams/texture/text register homes, a/b load order of the Func_D5DA0 args); tried: SetItemOn int overload (fixed the setne), CgsID pair store, per-field pair stores)
+// Left/right on one option column of page 1 (the column picked by m_list.pos, seven of them): steps the
+// value with wrap-around, redraws the item and, on the first two columns, rebuilds the dependent track
+// list, then shows the matching description text box and the select/disabled hint.
+void COnlineScreen3ABECC::Func_9A3A0()
+{
+    int *sel;
+    int hi;
+    int lo;
+    switch (m_list.pos) {
+    case 0:
+        sel = &m_mode;
+        hi = 5;
+        lo = 0;
+        break;
+    case 1:
+        hi = *(int *)((char *)this + 0x11c);
+        sel = &m_6e8;
+        lo = 0;
+        break;
+    case 2:
+        hi = *(int *)((char *)this + 0x210);
+        sel = &m_6ec;
+        lo = 0;
+        break;
+    case 3:
+        lo = *(unsigned short *)((char *)this + 0x94);
+        hi = *(unsigned short *)((char *)this + 0x96);
+        sel = &m_6f0;
+        hi++;
+        break;
+    case 4:
+        hi = m_count;
+        sel = &m_6f4;
+        lo = 0;
+        break;
+    case 5:
+        hi = m_count;
+        sel = &m_6f8;
+        lo = 0;
+        break;
+    case 6:
+        sel = &m_6fc;
+        hi = 2;
+        lo = 0;
+        break;
+    default:
+        return;
+    }
+    int old = *sel;
+    if (g_race.input.MenuLeft(0)) {
+        if (--*sel < lo)
+            *sel = hi - 1;
+    } else if (g_race.input.MenuRight(0)) {
+        if (++*sel >= hi)
+            *sel = lo;
+    }
+    if (*sel == old)
+        return;
+    if (m_list.pos != 0) {
+        m_f4 = 0;
+        g_sfx.Func_141440();
+        if (m_list.pos == 6) {
+            // SetSeparatorOn (0xF0CF0) expanded: only a separator item (type 6) takes the value.
+            if (m_6fc == 1) {
+                if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
+                    g_widgetMgr.m_w0B9C.SetItem(6, 0, g_fe_572104[6]);
+            } else {
+                if (g_widgetMgr.m_w0B9C.Items()[6].type == 6)
+                    g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
+            }
+        } else {
+            g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+        }
+    }
+    if (m_list.pos == 0) {
+        unsigned char page = *((unsigned char *)this + 0x700);
+        m_f4 = 0;
+        if (page != 0 && page != 1) {
+            m_6e8 = 0;
+            m_6ec = 0;
+            CgsID pick = PickRandomTrackB();
+            m_pairs[0].a = (int)pick;
+            m_pairs[0].b = (int)(pick >> 32);
+            *(int *)((char *)this + 0x210) = 1;
+        }
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w0B9C.SetItemOn(m_list.pos, *sel);
+        if (g_fe_55496A)
+            g_widgetMgr.m_w4A30.Release();
+        switch (*sel) {
+        case 0:
+            Func_9AFE0();
+            break;
+        case 1:
+            Func_9B530();
+            break;
+        case 2:
+        case 3:
+        case 4:
+            Func_9BBA0();
+            break;
+        }
+    } else if (m_list.pos == 2) {
+        goto rebuild;
+    } else if (m_list.pos == 1) {
+        m_6ec = 0;
+        if (m_6e8 == 0) {
+            CgsID pick = PickRandomTrackB();
+            m_pairs[0].a = (int)pick;
+            m_pairs[0].b = (int)(pick >> 32);
+            *(int *)((char *)this + 0x210) = 1;
+        } else {
+            int region = *(int *)((char *)this + 0xfc + m_6e8 * 4);
+            CgsID pick = PickRandomTrackInRegion(region);
+            m_pairs[0].a = (int)pick;
+            m_pairs[0].b = (int)(pick >> 32);
+            *(int *)((char *)this + 0x210) = 1;
+            for (int i = 0; i < g_trackList.count; i++) {
+                CgsID id = g_trackList.ids[i];
+                if (IsTrackOpen(id) && g_trackList.GetRegion(id) == region) {
+                    *(CgsID *)&m_pairs[*(int *)((char *)this + 0x210)] = id;
+                    int t = FindTrackIndex(id);
+                    int text = t > -1 ? g_optionTextIds[t] : 0x4e9;
+                    *(int *)((char *)this + 0x1c0 + *(int *)((char *)this + 0x210) * 4) = text;
+                    (*(int *)((char *)this + 0x210))++;
+                }
+            }
+        }
+    rebuild:
+        switch (m_mode) {
+        case 0:
+            Func_9AFE0();
+            break;
+        case 1:
+            Func_9B530();
+            break;
+        }
+    }
+    if (m_list.pos != 0)
+        return;
+    if (g_fe_55496A)
+        g_widgetMgr.m_w4A30.Release();
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    if (m_disabled && *sel >= 0 && *sel <= m_maxDisabled && m_disabled[*sel]) {
+        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
+        int b = w.Raw<int>(0x14);
+        w.Func_D5DA0(a, b, 3);
+        int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
+        const unsigned short *text = g_textBank->strings[textId];
+        CVec2 offset(0.0f, 0.0f);
+        int texture = g_feTextureId;
+        float height = s_panelAnchor.x - 16.0f;
+        g_feTextBoxParams.offset = offset;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.size = 26.0f;
+        g_feTextBoxParams.font = g_font;
+        g_fe_55496A = true;
+        g_widgetMgr.m_w4A30.m_0B = false;
+        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+        g_fe_554990 = box;
+        box->SetupTextBox(height, &s_textPos, &s_textPivot, &g_feFade, text, &g_feTextBoxParams, 3, 0);
+        g_fe_554994 = 0;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+        g_fe_554994 = panel;
+        panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
+        return;
+    }
+    unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
+    int b = w.Raw<int>(0x14);
+    w.Func_D5DA0(a, b, 3);
 }
 
 // FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@ (NONMATCHING structure and branch layout match; SetItemOn passes the dword as is in the game (our bool param adds cmp/setne; needs an int overload of SetItemOn 0xF0CB0), the case-2 loads/store order of lo/hi/sel, the g_feTextBoxParams store order and texture/text register homes (same unsolved region as 0xA59A0/0xA5EE0) differ; tried: --*sel form, early hi++, branch swap of the disabled arm, param store reorder)

@@ -63,7 +63,8 @@ static volatile float g_eccF[4];
 // 0x1582D0 GetEventTrack: cdecl, id on the stack, returns EDX:EAX.
 static volatile CgsID g_eccTrack;
 CgsID GetEventTrack(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccTrack; }
-void COnlineScreen3ABECC::Func_9A3A0() { ECC_FRAME(); g_eccSink[5] = m_mode; g_eccClob(); g_eccSink[6] = 3; }
+// 0x1BCC0 IsTrackOpen: stdcall, id on the stack (ret 8).
+bool __stdcall IsTrackOpen(CgsID id) { g_eccTrack = id; g_eccClob(); return g_eccSink[4] != 0; }
 void COnlineScreen3ABECC::Slot1() {}
 
 // Callees of 0x9A8D0 / 0x9BBA0.
@@ -102,6 +103,12 @@ void C_vt_003AB5D0::Release() { g_eccClob(); m_active = false; }
 static void __fastcall EccSinkFast2(int a, int b) { g_eccSink[0] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast2);
 void C_vt_003AB4C8::SetItemOn(int item, bool on)
+{
+    CONV_STACK(on);
+    EccSinkFast2(item, (int)this);
+    g_eccSink[1] = on;
+}
+void C_vt_003AB4C8::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
     EccSinkFast2(item, (int)this);

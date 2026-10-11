@@ -10,7 +10,6 @@ CPlayerCar *volatile g_carPtr = &g_cars[0];
 float g_out;
 static void (*volatile g_fp)();
 int g_sink13;
-void __stdcall Func_58F80(CHudWidget3AB3C8 *w) { CONV_STACK(w); g_sink13 = (int)w; g_fp(); }
 CHudWidget3AB3C8 g_w13;                  // keeps the vtable (Update) alive
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
@@ -19,6 +18,37 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_out = g_carPtr->GetSpeed() * 4.0f;
     g_w13.Init();                       // 0x52CE7 HudInitModeWidgets: this=ESI
 }
+
+// ---- stand-ins for Func_58F80 (0x58F80) ----
+int g_language;
+UTF16 g_minusSign, g_decimalPoint;
+CVec4 g_hudColourLo;
+void *g_fe_4608F4;
+static volatile int g_fmtSink;
+static volatile float g_fmtF;
+// 0x1B2EF0 IntToWStr: out=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 *IntToWStr(UTF16 *out, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_fmtSink = (int)out;
+    g_fmtSink = value;
+    g_fp();
+    g_fmtSink = minDigits + separator;
+    return (UTF16 *)g_fmtSink;
+}
+// 0xF67B0 MeasureFeText: text=EAX, flags on the stack (caller pops), width in XMM0; a leaf in the game
+// (XMM5-7 survive it).
+float MeasureFeText(const unsigned short *text, unsigned char flags)
+{
+    CONV_STACK(flags);
+    return (float)text[0] * g_fmtF + flags;
+}
+// 0x1C1A60 Draw2DImage: only its address is taken.
+struct CFeSprite;
+struct CFeImageCtx;
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx) { g_fmtSink = (int)spr + (int)ctx; }
+void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 
 // ---- stand-ins for Init (0x58AD0) ----
 CRaceState g_raceState;

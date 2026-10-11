@@ -17,8 +17,15 @@ float CPlayerCar::GetSpeed() const
     return speed;
 }
 
-// 0x00058F80 (not decompiled): ret 4, the widget on the stack.
+// 0x00058F80 (defined below): ret 4, the widget on the stack.
 void __stdcall Func_58F80(CHudWidget3AB3C8 *w);
+
+// Callees in the front-end 2D library (their headers clash with hudwidget.h's CFont; same mangling).
+float MeasureFeText(const unsigned short *text, unsigned char flags);   // 0xF67B0 (text=EAX, flags on the stack)
+struct CFeSprite;
+struct CFeImageCtx;
+void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx);                    // 0x1C1A60 (image draw callback)
+extern void *g_fe_4608F4;                                              // 0x4608F4 icon texture
 
 // FUNCTION: 0x00058ad0 ?Init@CHudWidget3AB3C8@@QAEXXZ (NONMATCHING written from the disassembly; 272 diff lines from register homes: the game spills the view pointer to [esp+0x14] (ours keeps it in EBX), uses BL as the loop-1 flag temp, keeps n in EDI/EBX differently and has a 0x68 frame (ours 0x78: one extra CVec4 slot); inlined CFeTexDict::Alloc (harness: inline copy + pointer pin) matches in shape; tried: bool temp for racer flag, CVec4 t temp vs direct)
 void CHudWidget3AB3C8::Init()
@@ -98,4 +105,225 @@ void CHudWidget3AB3C8::Init()
 void CHudWidget3AB3C8::Update(float dt)
 {
     Func_58F80(this);
+}
+
+// The image-draw callback's context, at sprite + 0x20 (Draw2DImage 0x1C1A60: uv rectangle,
+// texture, palette).
+struct SHudImageCtx
+{
+    float u0, v0, u1, v1;
+    const void *texture;
+    int palette;
+};
+typedef char CheckSize_SHudImageCtx[sizeof(SHudImageCtx) == 0x18 ? 1 : -1];
+
+// Bounded copies of cg1/string_001.cpp (WStrNCpy 0x1B2E20 / WStrNCat 0x1B2EA0), expanded in place.
+static __forceinline void HudNCpy(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return;
+        *++dst = *++src;
+    }
+    *last = 0;
+}
+
+static __forceinline void HudNCat(UTF16 *dst, const UTF16 *src, int size)
+{
+    UTF16 *last = dst + size - 1;
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return;
+        *++dst = *++src;
+    }
+    *last = 0;
+}
+
+// WStrCat (0x1B2E60) expanded.
+static __forceinline void HudCat(UTF16 *dst, const UTF16 *src)
+{
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (*src != 0)
+        *++dst = *++src;
+}
+
+// CRaceProgress::LapDistance (0x194380) expanded.
+static __forceinline float RacerLapDistance(CRaceProgress *p)
+{
+    if (g_raceState.numSplits == 0)
+        return 0.0f;
+    CSplit *sp = g_raceState.splits;
+    float start = 0.0f;
+    if (p->split)
+        start = sp[p->split - 1].distance;
+    float seg = sp[p->split].distance - start;
+    if (g_raceState.pointToPoint)
+        return p->splitFrac * seg + start;
+    return RaceLength(p->lap + 1) + (p->splitFrac * seg + start);
+}
+
+// The racer holding race position `rank` (the last racer if none does) and its index.
+static __forceinline CRacer *RacerAtPosition(int rank, int *index)
+{
+    CRacer *r = 0;
+    int i = 0;
+    for (; i < g_raceState.numRacers; i++) {
+        r = g_raceState.racers[i];
+        if (r->progress.rank == rank)
+            break;
+    }
+    *index = i;
+    return r;
+}
+
+// The sprite slots of row `slot`: [2*slot] is the name, [2*slot+1] the distance text; m_50[slot]
+// is the icon that replaces the text for a retired or disabled racer (one of the two is null).
+static __forceinline CHudSprite *&IconSprite(CHudWidget3AB3C8 *w, int slot)
+{
+    return *(CHudSprite **)&w->m_50[slot];
+}
+
+// FUNCTION: 0x00058f80 ?Func_58F80@@YGXPAVCHudWidget3AB3C8@@@Z (NONMATCHING register homes and frame: game keeps w=EBX, pos=ESI, slot=EDI and spills the racer/index and view to the stack, ours has the racer in ESI, w in EDI, slot/pos on the stack; frame 0xe4 vs 0xb4; all ops/branch layout agree; tried: lookup loop inline vs forceinline helper, flags as unsigned char, total-before-lap order)
+// Written from the disassembly: the race standings, one row per unfinished racer in position order
+// (name left, distance to the finish or a retired icon right).
+void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
+{
+    CHudView *view = &w->m_owner->players[w->m_player].view;
+    CFeTexDict *dict = (CFeTexDict *)view;
+    int slot = 0;
+    for (int pos = 0; pos < g_raceState.numRacers; pos++) {
+        int idx;
+        CRacer *r = RacerAtPosition(pos + 1, &idx);
+        if (r->progress.finished)
+            continue;
+
+        CVec4 colA, colB;
+        unsigned char flags;
+        if (r == &g_raceState.racerPool[0]) {
+            colA = g_hudBarColour;
+            flags = 1;
+        } else {
+            colA = g_hudWhite;
+            flags = 9;
+        }
+        colB = g_hudWhite;
+        float y = (float)slot * kHud013_90 + 120.0f;
+
+        if (r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled)) {
+            // Icon.
+            if (w->m_sprites[slot * 2 + 1]) {
+                dict->FreeInline(w->m_sprites[slot * 2 + 1], w->m_poolNext);
+                w->m_sprites[slot * 2 + 1] = 0;
+                IconSprite(w, slot) = view->AllocSprite(w->m_poolNext, w->m_root);
+            }
+            CHudSprite *icon = IconSprite(w, slot);
+            SHudImageCtx *ctx = (SHudImageCtx *)((char *)icon + 0x20);
+            ctx->texture = g_fe_4608F4;
+            ctx->u0 = 0.0f;
+            ctx->v0 = 0.0f;
+            ctx->u1 = 1.0f;
+            ctx->v1 = 1.0f;
+            ctx->palette = 0;
+            {
+                CVec2 anchor(kHud013_8c, y);
+                CVec2 pivot(1.0f, 0.0f);
+                CVec2 size(24.0f, 24.0f);
+                icon->Place(anchor, pivot, size, g_hudBarColour, (HudDrawFn)Draw2DImage);
+            }
+        } else {
+            // Distance text.
+            if (IconSprite(w, slot)) {
+                dict->FreeInline(IconSprite(w, slot), w->m_poolNext);
+                IconSprite(w, slot) = 0;
+                w->m_sprites[slot * 2 + 1] = view->AllocSprite(w->m_poolNext, w->m_root);
+            }
+            bool behind = false;
+            UTF16 space[2] = { 0x20, 0 };
+            float distance;
+            CRaceProgress *p = &r->progress;
+            if (g_raceState.racerPool[0].progress.finished) {
+                distance = ((float *)((char *)&g_raceState + 0x18F0))[idx];
+                if (distance < 0.0f)
+                    behind = true;
+            } else if (g_raceState.pointToPoint) {
+                float total = RaceLength(p->numLaps);
+                distance = total - p->SplitDistance() - p->distanceOffset;
+            } else {
+                float total = RaceLength(p->numLaps);
+                float lap;
+                if (p->lapStart == -1.0f)
+                    lap = 0.0f;
+                else
+                    lap = RacerLapDistance(p) - p->lapStart;
+                distance = total - lap;
+            }
+
+            const UTF16 *unitText;
+            if (g_language == 0 || g_language == 1) {
+                distance *= 0.000621371204f;
+                unitText = g_textBank->strings[TEXT_UNIT_MILES];
+            } else {
+                distance *= 0.001f;
+                unitText = g_textBank->strings[TEXT_UNIT_KM];
+            }
+
+            UTF16 *buf = (UTF16 *)((char *)w + (slot + 2) * 0x40);
+            UTF16 *s = buf;
+            float value = distance;
+            if (distance < 0.0f) {
+                value = 0.0f - distance;
+                *s++ = g_minusSign;
+            }
+            int whole = (int)value;
+            s = FormatInt(s, whole);
+            *s = g_decimalPoint;
+            IntToWStr(s + 1, (unsigned)((value - (float)whole) * 10.0f), 1, 0);
+            HudNCat(buf, space, 0x20);
+            HudNCat(buf, unitText, 0x20);
+
+            if (behind) {
+                colA = g_hudColourHi;
+                colB = g_hudColourMid;
+            } else if (r == &g_raceState.racerPool[0]) {
+                colA = g_hudBarColour;
+                colB = g_hudColourLo;
+            } else {
+                colA = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+                colB = g_hudColourHi;
+            }
+            CVec2 tpos(kHud013_8c, y);
+            CVec2 tpivot(1.0f, 0.0f);
+            w->m_sprites[slot * 2 + 1]->SetText(&tpos, &colA, &colB, 24.0f, 1.0f, 0x41, FLT_MAX,
+                                                &tpivot, buf);
+        }
+
+        // The racer's name, shortened with an ellipsis to fit left of the distance.
+        CHudSprite *right = w->m_sprites[slot * 2 + 1] ? w->m_sprites[slot * 2 + 1] : IconSprite(w, slot);
+        float avail = right->pos.x - w->m_sprites[slot * 2]->pos.x - 10.0f;
+        UTF16 *name = (UTF16 *)((char *)w + (slot + 0xE) * 0x20);
+        HudNCpy(name, (const UTF16 *)((char *)r + 0x1984), 16);
+        unsigned nameFlags = flags | 0x40;
+        float width = MeasureFeText(name, nameFlags) * 24.0f;
+        if (width > avail) {
+            float ellipsis = MeasureFeText(L"\x2026", nameFlags);
+            int len = WStrLen(name);
+            while (len > 1 && ellipsis + width > avail) {
+                len--;
+                name[len] = 0;
+                width = MeasureFeText(name, nameFlags) * 24.0f;
+            }
+            HudCat(name, L"\x2026");
+        }
+        CVec2 npos(0.0f, y);
+        CVec2 npivot(0.0f, 0.0f);
+        w->m_sprites[slot * 2]->SetText(&npos, &colA, &colB, 24.0f, 1.0f, flags, FLT_MAX, &npivot, name);
+        slot++;
+    }
 }

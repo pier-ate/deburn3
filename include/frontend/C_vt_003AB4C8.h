@@ -30,6 +30,9 @@ public:
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
     // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104.
     void SetItemOn(int item, bool on);
+    // p521_mix (added overload; MERGE ITEM: the real 0xF0CB0 takes `on` as a full int, callers push the
+    // dword as is: 0x9A3A0, 0x9A8D0).
+    void SetItemOn(int item, int on);
     // 0xF0D30 (this=ESI, on=AL, item=EDI; W4C added): shows an item as disabled (!on) and refreshes it.
     void SetItemEnabled(bool on, int item);
     // p12_fe (added; MERGE ITEM, placeholder names):
