@@ -128,7 +128,7 @@ void CSeries::Slot5()
         SeriesFinish();
 }
 
-// FUNCTION: 0x0002d530  (NONMATCHING: as 0x2D510)
+// FUNCTION: 0x0002d530  (NONMATCHING: the game emits `mov ecx,esi` before the tail jmp to SeriesAbort 0x2D300 (SeriesFinish in Slot5 gets none); m35: SeriesAbort(void *) with this passed gave a stack param and worse (CSingleRace::Slot6 lost its match shape), reverted)
 void CSeries::Slot6()
 {
     ResetStandings();

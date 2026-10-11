@@ -22,7 +22,8 @@ void CChildGroup::Notify(int arg)
         m_children[i].m_child->Notify(this, arg);
 }
 
-// FUNCTION: 0x001c8770  (NONMATCHING: only the order of the two argument set-ups before the GetQuat call differs, as in app_001 0x13E50)
+// FUNCTION: 0x001c8770
+// CQuatPos::FromMatrix now calls GetQuatOf(q, m): the game sets the matrix (EAX) up before the quat pointer (ECX) (match_m35).
 // Starts every child (stopping at the first failure); on success resets the placement to the
 // identity.
 bool CChildGroup::Activate()

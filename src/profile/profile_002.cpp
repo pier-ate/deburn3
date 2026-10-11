@@ -356,7 +356,7 @@ void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable
     }
 }
 
-// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index)
+// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines)
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {

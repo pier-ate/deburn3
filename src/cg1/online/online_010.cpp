@@ -234,7 +234,7 @@ void SSphereNode::Recompute(CSphereTree *tree)
         sphere.y = centre.y;
         sphere.z = centre.z;
         sphere.w = radius;
-        if (SphereClassify(m_parent->m_sphere, sphere) != 2)
+        if (SphereClassify(sphere, m_parent->m_sphere) != 2)
             return;
         if (m_parent->m_dirtyLink.m_next == NULL)
             m_parent->m_dirtyLink.InsertAfter(&tree->m_dirty);

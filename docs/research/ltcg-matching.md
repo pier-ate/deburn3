@@ -2242,3 +2242,19 @@ Detail: build/reports/match_m33.txt.
 - 0x15E060 / 0x1C8770 GetQuat: the cameratuning note was stale (frame 0x1E4 vs 0x1A4 now), not a call-site diff.
 - Not tried (declaration change would touch hundreds of callers): Func_D0890 (flag=CL declared first; 0x7E660).
 Detail: build/reports/match_m34.txt.
+
+## match_m35 (2026-10-11): `this` is set up last
+
+- **A member call sets `this` up last.** Where the game sets the object register first (the matrix in EAX:
+  `lea eax,[m]`) and the other register argument after (`mov ecx,q`), no member declaration gives that order.
+  Declare the callee as a free function with the object after the other argument: `GetQuatOf(CVec4 &q, const
+  CMatrix &m)` in include/core/matrix.h. The body must live in the reordered function; a forwarder that calls the
+  member still sets `this` last (tried first, no change). 20 of the 24 game callers of 0x11B10 set the matrix
+  first. This matched 0x15DCB0, 0x15E060 and CQuatPos::FromMatrix 0x1C8770. Candidates for the same fix: member
+  callees whose callers show `lea eax` before `mov ecx` (`python tools/convprobe.py xbe <va> --callers 30`).
+- **Operand order of `a.w + b.w`.** The game loads `[ecx]` then adds `[eax]`; reading the second operand through a
+  copy pointer gives that order (as match_m20), and a reference pair arriving in swapped EAX/ECX is fixed by
+  declaring the parameters (inner, outer). Matched SphereClassify 0x1B0650.
+- Tried and still NONMATCHING (notes updated): 0x1B6D40 (one `sub ax,cx` vs `sub eax,ecx`), 0x2D530, 0x1942F0,
+  0x1629A0, 0x84B10, 0x1EDB0, 0x12E3A0, 0x1B3CA0. Ranks 26-80 of the near-miss list are mostly still untried.
+Detail: build/reports/match_m35.txt.

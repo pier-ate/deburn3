@@ -273,6 +273,65 @@ struct __declspec(align(16)) CMatrix
     }
 };
 
+// 0x00011B10 with the game's call set-up order: the matrix (EAX) is computed BEFORE the quaternion
+// out pointer (ECX), i.e. the matrix is declared after q (a member's `this` is always set up last).
+// Same body as CMatrix::GetQuat (match_m35: CChildGroup::Activate 0x1C8770).
+inline void GetQuatOf(CVec4 &q, const CMatrix &mat)
+{
+    const float (*m)[4] = (const float (*)[4])&mat;
+    float trace = m[0][0] + m[1][1] + m[2][2];
+    if (trace > 0.0f) {
+        float s = Sqrt(trace + 1.0f);
+        q.x = m[1][2] - m[2][1];
+        q.y = m[2][0] - m[0][2];
+        q.z = m[0][1] - m[1][0];
+        q *= 0.5f / s;
+        q.w = s * 0.5f;
+        return;
+    }
+
+    int i;
+    if (m[1][1] > m[0][0]) {
+        if (m[2][2] > m[1][1])
+            i = 2;
+        else
+            i = 1;
+    } else {
+        if (m[2][2] > m[0][0])
+            i = 2;
+        else
+            i = 0;
+    }
+
+    float s, t;
+    switch (i) {
+    case 0:
+        s = Sqrt(m[0][0] - (m[1][1] + m[2][2]) + 1.0f);
+        q.x = s * 0.5f;
+        t = 0.5f / s;
+        q.w = (m[1][2] - m[2][1]) * t;
+        q.y = (m[1][0] + m[0][1]) * t;
+        q.z = (m[2][0] + m[0][2]) * t;
+        break;
+    case 1:
+        s = Sqrt(m[1][1] - (m[0][0] + m[2][2]) + 1.0f);
+        q.y = s * 0.5f;
+        t = 0.5f / s;
+        q.w = (m[2][0] - m[0][2]) * t;
+        q.z = (m[2][1] + m[1][2]) * t;
+        q.x = (m[1][0] + m[0][1]) * t;
+        break;
+    case 2:
+        s = Sqrt(m[2][2] - (m[0][0] + m[1][1]) + 1.0f);
+        q.z = s * 0.5f;
+        t = 0.5f / s;
+        q.w = (m[0][1] - m[1][0]) * t;
+        q.x = (m[2][0] + m[0][2]) * t;
+        q.y = (m[2][1] + m[1][2]) * t;
+        break;
+    }
+}
+
 // Rows of the rotation matrix of a unit quaternion q = (x, y, z, w). Scaling q by sqrt(2) first
 // turns every 2*a*b term into a plain product.
 
@@ -416,7 +475,7 @@ struct CQuatPos
     // CChildGroup::Activate 0x1C8770; was cg1/childgroup.h's QuatPosFromMatrix).
     void FromMatrix(const CMatrix &m)
     {
-        m.GetQuat(rot);
+        GetQuatOf(rot, m);
         pos.v = m.row[3].v;
     }
 };

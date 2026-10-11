@@ -99,7 +99,8 @@ public:
 };
 
 // math_001 0x1B0650 (outer=EAX, inner=ECX): 0 apart, 1 overlapping, 2 inner inside outer.
-int SphereClassify(const CVec4 &outer, const CVec4 &inner);
+// Declared (inner, outer): the game passes outer in EAX, inner in ECX (m_match35).
+int SphereClassify(const CVec4 &inner, const CVec4 &outer);
 
 // Query callback (cg1/render2d/render2d_001.cpp, 0x1BF640): called (cdecl) for every leaf whose
 // bounds meet the query sphere. result is SphereTest's value (1 overlapping, 2 inside); box is the

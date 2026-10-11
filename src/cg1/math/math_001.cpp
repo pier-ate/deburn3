@@ -1104,12 +1104,14 @@ int FrustumTest(void *frustum, const void *corners)
 }
 #endif
 
-// FUNCTION: 0x001b0650 (NONMATCHING with the declared (outer, inner) order LTCG puts outer in ECX and inner in EAX (the original: outer=EAX); declaring (inner, outer) fixes the registers and leaves only the sum's operand order (original loads [ecx+0xc] then adds [eax+0xc]); tried: first-use outerW local, swapped decl, sum operand orders, !(d>x) compare forms, subtract-in-block)
-int SphereClassify(const CVec4 &outer, const CVec4 &inner)
+// FUNCTION: 0x001b0650
+// Declared (inner, outer) (the game has outer=EAX, inner=ECX); outer.w read through a copy pointer so the sum loads inner.w first (m_match35).
+int SphereClassify(const CVec4 &inner, const CVec4 &outer)
 {
     CVec4 d = Vec4Sub(inner, outer);
     float distSq = LengthSq(d);
-    float sum = inner.w + outer.w;
+    const CVec4 *op = &outer;
+    float sum = inner.w + op->w;
     if (distSq > sum * sum)
         return 0;
     float diff = outer.w - inner.w;

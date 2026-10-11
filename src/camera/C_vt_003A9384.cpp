@@ -31,7 +31,7 @@ bool C_vt_003A9384::Fill(CCamOut *out)
         break;
     }
     out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
-    m.GetQuat(out->quat);
+    GetQuatOf(out->quat, m);
     out->pos = m.row[3];
     return true;
 }
@@ -56,6 +56,6 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
         return;
     }
     out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
-    m.GetQuat(out->quat);
+    GetQuatOf(out->quat, m);
     out->pos = m.row[3];
 }

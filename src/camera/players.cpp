@@ -327,7 +327,7 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             out->m_10 = 120.0f;
     }
     Orthonormalise(&cur);
-    cur.GetQuat(out->quat);
+    GetQuatOf(out->quat, cur);
     out->pos.v = cur.row[3].v;
 }
 #pragma inline_depth(0)

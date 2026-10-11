@@ -425,7 +425,7 @@ extern int   g_awardValueC;             // 0x003F7488 (15)
 extern int   g_awardValueB;             // 0x003F748C (10)
 void __fastcall Func_197920(CRaceProgress *progress, int arg);
 
-// FUNCTION: 0x001942f0 (NONMATCHING block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting)
+// FUNCTION: 0x001942f0 (NONMATCHING block layout: orig puts the shared `xor al,al; ret` right after the 2nd frac compare and the slot compare after it, ours moves the false-return to the end; tried: early returns, if(c)return true forms, !(y>x) nesting; m35: `if (y>x) return false; return slot compare`, return d<half / d<-half forms: 27-35 diff lines, worse)
 // True if the racer x is ahead of racer y (this=none: x=EDI, y=ESI). Splits are compared with
 // wrap-around over half the split count on a circuit.
 bool RacerAhead(CRaceProgress *x, CRaceProgress *y)

@@ -284,7 +284,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
         m2.row[2].v = m.row[2].v;
         m2.row[3].v = m.row[3].v;
         CQuat q;
-        m2.GetQuat(q);
+        GetQuatOf(q, m2);
         car->m_controls.value = PackQuat(&q);
     }
     float b17 = pad->Value(17);

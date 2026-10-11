@@ -78,7 +78,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
     CMatrix basis = LookBasis(dir, g_camUp);
     basis.row[3] = pos;
     CMatrix m = basis;
-    m.GetQuat(out->quat);
+    GetQuatOf(out->quat, m);
     out->pos.v = m.row[3].v;
     out->m_10 = 60.0f;
     return true;
@@ -117,7 +117,7 @@ void C_vt_003A93BC::Update(CCamOut *out, float dt)
         m.row[1].v = r.row[1].v;
         m.row[2].v = r.row[2].v;
         m.row[3].v = r.row[3].v;
-        m.GetQuat(out->quat);
+        GetQuatOf(out->quat, m);
         out->pos.v = m.row[3].v;
     }
 }

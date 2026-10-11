@@ -40,7 +40,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, CBoxCorners *corne
     case 2: hdr->Fixup(); break;
     case 3: g_sink = ClipTriangleToBox(tri, out, aabb); break;
     case 4: g_sink = FrustumTest(out, tri); break;
-    case 5: g_sink = SphereClassify(out[0], out[1]); break;
+    case 5: g_sink = SphereClassify(out[1], out[0]); break;
     case 7: out[0] = DequantVertex(g_sink, (const SQuantMesh *)tri); break;
     case 8: g_sink = SlabClip(&out[0].x, &out[1].x, tri[0].x, tri[1].x, tri[2].x, tri[3].x); break;
     case 9: g_sink = ClipPolyToPlanes(out, tri, 3, planes, &out[1]); break;

@@ -167,7 +167,7 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song)
     }
 }
 
-// FUNCTION: 0x00084b10 (NONMATCHING: the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order)
+// FUNCTION: 0x00084b10 (NONMATCHING: the game spills [m_9B8] to the argument slot [esp+0x10] right after Stop but still reloads m_9B8 for both later uses; ours reloads the spill for the m_9BC store; tried: player local used for the call, for the 0x4E4 store, declaration order; m35: both uses re-read screen->m_9B8 loses the spill entirely (ecx/edx swap), call via player + store re-read: spill used by the call instead. The game's spill is dead)
 // Selects soundtrack `index` (0 = the built-in one) into the screen's preset copy and starts it.
 void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen)
 {

@@ -5,7 +5,7 @@ static int (*volatile g_pick)();
 volatile int g_sink;
 
 // math_001 0x1B0650 (outer=EAX, inner=ECX), a leaf.
-int SphereClassify(const CVec4 &outer, const CVec4 &inner)
+int SphereClassify(const CVec4 &inner, const CVec4 &outer)
 {
     float d = LengthSq(Vec4Sub(inner, outer));
     float s = inner.w + outer.w;

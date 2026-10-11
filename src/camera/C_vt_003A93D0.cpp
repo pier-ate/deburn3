@@ -466,7 +466,7 @@ void CCamRig::Export(CCamOut *out)
         Refresh();
     Prepare(out->m_40->m_74);
     out->m_10 = m_b8;
-    m_mat.GetQuat(out->quat);
+    GetQuatOf(out->quat, m_mat);
     out->pos.v = m_mat.row[3].v;
 }
 
@@ -476,7 +476,7 @@ void CCamRig::Export(CCamOut *out)
 bool C_vt_003A93D0::Fill(CCamOut *out)
 {
     CMatrix *m = &m_mat;
-    m->GetQuat(out->quat);
+    GetQuatOf(out->quat, *m);
     out->pos.v = m->row[3].v;
     out->m_10 = m_c8;
     if (m_dc == 0) {

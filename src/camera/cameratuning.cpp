@@ -42,7 +42,8 @@ bool C_vt_003A975C::Prepare(CShotParams *p)
     return true;
 }
 
-// FUNCTION: 0x0015dcb0 (NONMATCHING everything matches except the GetQuat call set-up order in the tail: the game emits `lea eax,[esp+0x30]` before `mov ecx,esi` (esi = &out->quat), ours the reverse; tried: out->quat/out->pos direct, CQuatPos::FromMatrix, local pose pointer at the end / at the top (worse: frame +0x10); inline_depth(0) and manual row copies were worse)
+// FUNCTION: 0x0015dcb0
+// GetQuatOf(q, m) (core/matrix.h): the game sets up the matrix (EAX) before the quat pointer (ECX); a member call sets `this` last (match_m35).
 // Places the shot for one of the in-car/chase views (m_slot): the car's matrix with its row 3 moved to the
 // eye point and, for the look-at views, turned towards the aim point; the result goes to out as a quaternion
 // and position. The CVec4 operators and TransformPoint are called out of line here (inline_depth(0)).
@@ -95,7 +96,7 @@ void C_vt_003A975C::V04(CCamOut *out, float dt)
         break;
     }
     CQuatPos *pose = (CQuatPos *)&out->quat;
-    m.GetQuat(pose->rot);
+    GetQuatOf(pose->rot, m);
     pose->pos.v = m.row[3].v;
 }
 
@@ -187,7 +188,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     a = a * rot;
     a.row[3].v = saved.v;
     Orthonormalise(&a);
-    a.GetQuat(out->quat);
+    GetQuatOf(out->quat, a);
     out->pos = a.row[3];
 }
 
@@ -303,7 +304,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         from.row[3] = m;
         from.row[3].y = m.y + kShotEyeHeight;
         CMatrix look = CamLookAt(&from, &t, &g_camUp);
-        look.GetQuat(out->quat);
+        GetQuatOf(out->quat, look);
         out->pos = look.row[3];
         out->m_10 = kShotFovAhead;
     } else if (m_20 == 0) {
@@ -394,7 +395,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     a = a * rot;
     a.row[3].v = saved.v;
     Orthonormalise(&a);
-    a.GetQuat(out->quat);
+    GetQuatOf(out->quat, a);
     out->pos = a.row[3];
     Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
     return true;
@@ -1096,7 +1097,8 @@ struct CMountCar
     const CMatrix *m_mat;               // +0x204
 };
 
-// FUNCTION: 0x0015e060 ?Fill@C_vt_003A9C28@@ (NONMATCHING everything matches except the GetQuat call set-up order in the tail (4 diff lines): the game emits `lea eax,&b` before `mov ecx,esi` (esi = &out->quat), ours the reverse, as in 0x15DCB0; tried: m_18 - m_1c vs 0 - pitch (the store order m_18, m_1c after the fpatan matters for the hoisted zero), out->quat/out->pos direct vs a CVec4 *q pointer (q matches the game's esi+0x10 pos store))
+// FUNCTION: 0x0015e060 ?Fill@C_vt_003A9C28@@
+// GetQuatOf(q, m) as in 0x15DCB0 (match_m35).
 // Mounts the camera on the racer's car: yaw (m_18) and pitch (m_1c) come from the car's pose, the
 // shot's orientation is the car matrix with those angles removed, plus the mount's own roll.
 bool C_vt_003A9C28::Fill(CCamOut *out)
@@ -1148,9 +1150,9 @@ bool C_vt_003A9C28::Fill(CCamOut *out)
     CMatrix r3 = rot * b;
     b = r3;
     CVec4 *q = &out->quat;
-    b.GetQuat(*q);
+    GetQuatOf(*q, b);
     q[1] = b.row[3];
-    b.GetQuat(*q);
+    GetQuatOf(*q, b);
     q[1] = b.row[3];
     out->m_10 = g_camMountFov;
     return true;
@@ -1251,7 +1253,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     out->m_10 = fov;
     float pull = g_camMountPull - (1.0f / Tan(fov * 0.5f * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
-    b.GetQuat(out->quat);
+    GetQuatOf(out->quat, b);
     out->pos = b.row[3];
     if (speed * 2.2369363f < g_camMountSpeedMax) {
         CVec4 d;
@@ -1298,7 +1300,7 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     m = LookBasis(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
-    r.GetQuat(out->quat);
+    GetQuatOf(out->quat, r);
     out->pos.v = r.row[3].v;
     return true;
 }
@@ -1337,7 +1339,7 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     m = LookBasis(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
-    r.GetQuat(out->quat);
+    GetQuatOf(out->quat, r);
     out->pos.v = r.row[3].v;
     out->m_10 = 60.0f;
     Place((CCamPath *)out, (int)out->m_40, Sqrt(LengthSq(p)) - car->m_radius, m_stream);
@@ -1447,7 +1449,7 @@ bool Func_162440(const CVec4 &pos, int slot)
     return false;
 }
 
-// FUNCTION: 0x001629a0  (NONMATCHING: same instructions and branches; the register for the two stores of p->m_50 is swapped (game: EDX in the 0x400 early-return block, ECX in the final one; ours the reverse); tried: nested type test, unsigned short flag temps, if/else on 0x400, goto store shared label)
+// FUNCTION: 0x001629a0  (NONMATCHING: same instructions and branches; the register for the two stores of p->m_50 is swapped (game: EDX in the 0x400 early-return block, ECX in the final one; ours the reverse); tried: nested type test, unsigned short flag temps, if/else on 0x400, goto store shared label; m35: float temp in either/both store blocks, int-typed copy: unchanged 4 lines)
 bool ShotAllowed2(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_60->m_flags;
