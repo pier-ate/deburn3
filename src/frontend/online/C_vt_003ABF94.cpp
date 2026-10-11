@@ -120,6 +120,231 @@ bool COnlineScreen3ABF94::Activate()
     return true;
 }
 
+int LobbyErrorTextId(int code);                 // 0x000FECE0 (code=EAX; net_014.cpp)
+
+// Leaves the screen with the back cue (phase 4): the same four stores and the once-only cue
+// as 0x83270's, inlined in three places of Slot0 (the compiler merges the copies).
+static __forceinline void LeaveWithBackCue()
+{
+    g_fe_557A68 = 3;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 4;
+    PlayFeBackSound();
+}
+
+// FUNCTION: 0x000923f0 ?Slot0@COnlineScreen3ABF94@@ (NONMATCHING prologue (and esp,-8, frame 0x118), this=ECX, the reconnect block, roster block, jump table and every case body follow the disassembly; differs in block layout only: the game keeps the first copy of the back cue (phase-4 stores + Play) at the top, with its enabled path jumping to the copy in case 1, ours merges all three copies at the end (esc33: earlier-copy tail merge); so every later branch displacement differs; tried: one forceinline LeaveWithBackCue helper only)
+// The screen's per-frame update: the lobby kick-out, the buddy-server reconnect and the roster
+// list size, then the per-state input polling (a jump table over m_state).
+void COnlineScreen3ABF94::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    if (g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000)) {
+        LeaveWithBackCue();
+        return;
+    }
+    int state = m_state;
+    if (state != 0 && state != 1 && !g_buddyClient.m_connected) {
+        m_state = 0;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        const unsigned short *text = g_textBank->strings[0x60];
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[3].first <= 9)
+            button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].first]];
+        if (g_promptButtons[3].second <= 9)
+            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[3].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(3, text, button1, button2, 1, false);
+        char host[0x100];
+        int port;
+        g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
+        g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
+    }
+    if (g_buddyClient.m_connected) {
+        int count = BuddyApiRosterCount(g_buddyClient.m_ref);
+        if (count == 0)
+            count = 1;
+        unsigned short first = g_widgetMgr.m_w4BF0.m_list.pos;
+        int scroll = g_widgetMgr.m_w4BF0.m_scroll;
+        m_view.count = (unsigned short)count;
+        if (first + scroll == count)
+            m_view.pos = (unsigned short)(scroll + first - 1);
+        else
+            m_view.pos = (unsigned short)(scroll + first);
+    }
+    switch (m_state) {
+    case 0:
+        if (g_buddyClient.m_connected) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            EnterBrowse();
+            return;
+        }
+        if (!g_buddyClient.m_busy) {
+            m_state = 1;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text = strings[LobbyErrorTextId(g_buddyClient.m_error)];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            return;
+        }
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 1)
+            return;
+        LeaveWithBackCue();
+        return;
+    case 1:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        LeaveWithBackCue();
+        return;
+    case 5:
+        {
+            CLobbyClient *lobby = &g_netSession.m_lobby;    // `call [eax+0xc]`: through the vtable
+            int status = lobby->GetRequestStatus();
+            if (status <= 0 || status > 2)
+                return;
+            g_fe_557A68 = 0x20;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+        }
+        return;
+    case 6:
+        if (g_race.input.MenuLeft(0)) {
+            g_widgetMgr.m_w0F40.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            g_widgetMgr.m_w0F40.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            g_widgetMgr.m_w0F40.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            g_widgetMgr.m_w0F40.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_widgetMgr.m_w0F40.Func_CF2E0(g_widgetMgr.m_w0F40.m_page.type, g_widgetMgr.m_w0F40.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            g_widgetMgr.m_w0F40.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_widgetMgr.m_w0F40.SelectPage2();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        {
+            CPad *pads[kNumPads];
+            g_race.input.GetPads(pads, 0);
+            for (char i = 0; i < kNumPads; i++) {
+                CPad *p = pads[i];
+                bool pressed = false;
+                if (p)
+                    pressed = p->menu.rep[14].pressed != 0;
+                if (pressed) {
+                    g_widgetMgr.m_w0F40.SelectPage3();
+                    g_sfx.PlayKbSelect();
+                    return;
+                }
+            }
+        }
+        {
+            CPad *pads[kNumPads];
+            g_race.input.GetPads(pads, 0);
+            for (char i = 0; i < kNumPads; i++) {
+                CPad *p = pads[i];
+                bool pressed = false;
+                if (p)
+                    pressed = p->menu.rep[15].pressed != 0;
+                if (pressed) {
+                    g_sfx.PlayKbSelect();
+                    g_widgetMgr.m_w0F40.SelectPage4();
+                    return;
+                }
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+            return;
+        }
+        return;
+    case 2:
+        PollRosterList();
+        return;
+    case 3:
+        PollBrowseInput();
+        return;
+    case 4:
+        PollDialog4();
+        return;
+    case 7:
+        PollPageInput();
+        return;
+    case 8:
+        PollDialog8();
+        return;
+    case 9:
+    case 10:
+        PollDialog10();
+        return;
+    case 11:
+        PollBuddyPrompt();
+        return;
+    case 19:
+        PollDialog4();
+        return;
+    case 12:
+        PollMarkPrompt();
+        return;
+    case 13:
+        PollUninvitePrompt();
+        return;
+    case 14:
+        PollBlockPrompt();
+        return;
+    case 15:
+        PollInvitePrompt0();
+        return;
+    case 16:
+        PollInvitePrompt1();
+        return;
+    case 17:
+        PollInvitePrompt2();
+        return;
+    case 18:
+        if (g_widgetMgr.m_w0E70.Poll(0, true))
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_sfx.Func_141440();
+        EnterBrowse();
+        return;
+    case 20:
+        PollDialog14();
+        return;
+    }
+}
+
 // FUNCTION: 0x00092b30 ?PollNameEntry@COnlineScreen3ABF94@@ (NONMATCHING block layout + one compare: the game keeps the EARLIER `call CloseBusyDialog` copy (right after the AddBuddy arm; the state-7 len test jumps back to it) and puts the shared FeSetPrompt(2) tail LAST (after state 7's error arm), ours is the reverse; also `test eax,eax` after _stricmp where ours has `cmp eax,ebx` (the direct `if (_stricmp(..) == 0)` form gives test but stores m_state before the call); everything else identical; tried: if(!same), swapped AddBuddy arms (fixed that one), goto label in the else of state 9 / break layouts, direct _stricmp compare, bool temp)
 // States 9, 7 and 6: the name typed into the 0xF40 widget is added as a buddy (9), sent as a message (7)
 // or copied into the entry (6).

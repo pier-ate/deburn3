@@ -26,7 +26,6 @@ const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 // These sit inside widgets whose addresses escape (recipe 7).
 void *volatile g_lstEscape[] = { &g_fe_555994, &g_fe_55599C, &g_fe_5559A4, &g_buddyClient };
 
-void COnlineScreen3ABF94::Slot0() {}
 static void (*volatile g_brClob)();
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.
 void CSfxPlayer::Func_141440() { g_feSink[5] = m_enabled; g_brClob(); }

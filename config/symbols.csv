@@ -5610,3 +5610,8 @@ address,name,kind,convention,confidence,source,notes
 0x0056F1F4,g_fe_56F1F4,data,,low,p491_fe,float: icon cell pivot y (Func_AE800)
 0x0056DB60,g_fe_56DB60,data,,medium,p494_fe,SBoardIconCtx[8] icon strip contexts (stride 0x50)
 0x004608F4,g_fe_4608F4,data,,low,p494_fe,icon texture pointer used by BoardApply icon contexts
+0x0039F978,g_pickKindMode,data,,medium,p496_fe,per layout row (indexed through g_pickKindIdx): 0x2F = the row lists career events
+0x0039F990,g_pickKindIdx,data,,medium,p496_fe,per layout row byte index into g_pickKindMode
+0x0039F9B0,g_pickTitleText,data,,medium,p496_fe,per layout row caption text id (dword)
+0x0039FA20,g_pickReverse,data,,medium,p496_fe,per layout row slot direction flag (byte)
+0x00464504,g_feTexture464504,data,,low,p496_fe,g_carSlots+0x4EC; badge/count icon texture used by Func_DF960 (placeholder name)

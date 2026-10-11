@@ -1,0 +1,7 @@
+// Stand-ins for COnlineScreen3ABF94::Slot0 (0x923F0, p496_fe): LobbyErrorTextId (0xFECE0, code=EAX,
+// returns the text id in EAX and leaves ECX alone: a leaf with a table lookup).
+int LobbyErrorTextId(int code)
+{
+    static volatile int s_lerrTable[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+    return s_lerrTable[code & 7];
+}

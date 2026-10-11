@@ -32,6 +32,9 @@
 #include "cg1/twod.h"               // g_2dCorners, Set2DTexture, Draw2DTexturedStrip
 #include "cg1/wstring.h"            // IntToWStr, g_minusSign
 #include "hud/awardswidget.h"       // g_hudFontTextDraw
+#include "cg1/unicode.h"            // Utf8ToUnicodeChecked (Func_DF960)
+#include "score/scoremessage.h"     // FormatInt (Func_DF960)
+#include <stdio.h>                  // sprintf (Func_DF960)
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
 extern CVec4 g_feColourOn;              // 0x004081A0 (1, 1, 1, 1)
@@ -1142,6 +1145,13 @@ void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
     }
 }
 
+// esc44: Func_DF960 is called through a wrapper holding no aligned object (the caller below
+// holds CVec2 locals, which would move the callee's `this` to the stack).
+static __forceinline void BuildSlotsWrapped(C_vt_003AB4D0 *picker)
+{
+    picker->Func_DF960();
+}
+
 // FUNCTION: 0x000e0080 ?Func_E0080@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING the body shape follows (EBP frame, ClampF spill pattern, four calls of the plain GetLayoutPointAt 0x1587E0 (R6e, esc41)) but LTCG keeps the declared convention here (this EAX copied to ESI, dt on the stack, ret 4) where the game has this=ESI direct, dt=XMM0, caller-pop, so every register/offset after the entry differs; tried: dt + timer, ternary clamp, CVec2 instead of CVec4 caller frame, slot declaration order; unsolved why the game is customised)
 // Advances the picker's reveal timer (+0x708, clamped to 0..1.2): below 0.4 it only runs the
 // early phase (E09F0); after that both slide slots follow the current layout point, the first
@@ -1159,7 +1169,7 @@ void C_vt_003AB4D0::Func_E0080(float dt)
     CPickSlot *b = &Raw<CPickSlot>(0x80);
     CPickSlot *a = &Raw<CPickSlot>(0x40);
     if (!a->spr0)
-        Func_DF960();
+        BuildSlotsWrapped(this);
     if (!a->reverse) {
         FeSlotSlideTo(&GetLayoutPointAt(m_region, m_pos), a, u);
         float w = a->spr0->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
@@ -1849,6 +1859,156 @@ void C_vt_003AB4D0::Func_DF6E0()
     Raw<char>(0x8E4) = 2;
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x9B0) = 0.0f;
+}
+
+extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
+extern const int           g_pickTitleText[];   // 0x0039F9B0 (per layout row: caption text id)
+extern const unsigned char g_pickKindIdx[];     // 0x0039F990 (per layout row: index into g_pickKindMode)
+extern const int           g_pickKindMode[];    // 0x0039F978 (0x2F = the row lists career events)
+extern struct CTexture    *g_feTexture464504;   // 0x00464504 (g_carSlots+0x4EC; placeholder name)
+
+// The profile's status byte of an event (3 = none for the -1 id).
+static __forceinline int EventStatusOf(const signed char *profile, int id)
+{
+    if (id == -1)
+        return 3;
+    return profile[0x386 + id];
+}
+
+// FUNCTION: 0x000df960 ?Func_DF960@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention (this=EAX, caller-pop), prologue, title/caption section, jump table and every callee set-up match; differs in frame 0x3C vs 0x44 (the game keeps the zero pivot at ebp-0x40, ours ebp-0x38), kind/event registers (game: kind=EDX, event=EAX; ours swapped), the game keeps a second `cmp esi,-1` before the status read that ours folds, and the textBank string-load register names; tried: nested if for the unlocked test, EventStatusOf forceinline helper, ev/kind declaration order, GetLayoutPoint inline copies, slot-2 pointer view)
+// Builds both slide slots of the picker for the current layout row: the caption and the
+// event-kind / count text sprites of the first slot, the number sprites and icon of the second.
+void C_vt_003AB4D0::Func_DF960()
+{
+    CVec2 zero(0.0f, 0.0f);
+    int layer = m_layer;
+    int l10 = layer + 10;
+    int l11 = layer + 11;
+    int l12 = layer + 12;
+    int l13 = layer + 13;
+    int root = g_feTextureId;
+    char *base2 = (char *)this + 0x80;
+    signed char *profile = (signed char *)g_profile;
+    Raw<bool>(0x8E9) = false;
+    Raw<CFeSpriteDef *>(0x40) = g_feTexDict.Alloc(root, l10);
+    Raw<CFeSpriteDef *>(0x44) = g_feTexDict.Alloc(root, l13);
+    Raw<CFeSpriteDef *>(0x48) = g_feTexDict.Alloc(root, l13);
+    Raw<char>(0x4C) = g_pickReverse[LayoutBase(m_region) + m_pos];
+    g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    Raw<CFeSpriteDef *>(0x44)->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget,
+                         g_textBank->strings[g_pickTitleText[LayoutBase(m_region) + m_pos]],
+                         (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
+    int ev;
+    unsigned kind = g_pickKindIdx[LayoutBase(m_region) + m_pos];
+    ev = Raw<int>(0x1C0 + m_pos * 4);
+    if (g_pickKindMode[kind] == 0x2F) {
+        if (!ev)
+            goto none;
+        int i = 0;
+        if (Raw<int>(0x78C + m_pos * 4) > 0) {
+            int *p = &Raw<int>(0x304 + m_pos * 0x30);
+            do {
+                int id = *p;
+                bool locked = false;
+                if (id != -1)
+                    locked = g_eventUnlocked[id] == 0;
+                if (id != -1 && !locked && EventStatusOf(profile, id) <= 0) {
+                    int type = GetEventType(id);
+                    CgsID first = EventFirstId(id);
+                    if (IsSpecialEvent(first)) {
+                        Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x26A0 / 4];
+                    } else {
+                        switch (type) {
+                        case 1:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3C4 / 4];
+                            break;
+                        case 6:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3BC / 4];
+                            break;
+                        case 7:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x2698 / 4];
+                            break;
+                        case 8:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3C8 / 4];
+                            break;
+                        case 9:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3CC / 4];
+                            break;
+                        case 2:
+                            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3C0 / 4];
+                            break;
+                        }
+                    }
+                }
+                p++;
+                i++;
+            } while (i < Raw<int>(0x78C + m_pos * 4));
+        }
+    } else {
+        if (!ev)
+            goto none;
+        Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x2C88 / 4];
+    }
+    goto shown;
+none:
+    {
+        int *value = &Raw<int>(0x71C + m_pos * 4);
+        if (*value == 1) {
+            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x460 / 4];
+        } else if (Raw<int>(0x2A4 + m_pos * 4) == 4) {
+            Raw<const unsigned short *>(0x8EC) = g_textBank->strings[0x3B8 / 4];
+        } else {
+            Raw<bool>(0x8E9) = true;
+            FormatInt(value, (UTF16 *)((char *)this + 0x930), g_textBank->strings[0x3B4 / 4]);
+        }
+    }
+shown:
+    {
+        const unsigned short *text = Raw<bool>(0x8E9) ? (const unsigned short *)((char *)this + 0x930)
+                                                      : Raw<const unsigned short *>(0x8EC);
+        CFeSpriteDef *info = Raw<CFeSpriteDef *>(0x48);
+        CPickSlot *slot0 = &Raw<CPickSlot>(0x40);
+        info->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, text,
+                            (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
+        CVec2 p = GetLayoutPoint(m_region, m_pos);
+        FeSlotSlideTo(&p, slot0, 0.0f);
+    }
+    CFeSpriteDef **slot2 = (CFeSpriteDef **)base2;      // the second slot: sprites at +0, +4, +8, +0xC
+    slot2[1] = g_feTexDict.Alloc(root, l11);
+    slot2[0] = g_feTexDict.Alloc(root, l12);
+    base2[0x22] = g_pickReverse[LayoutBase(m_region) + m_pos];
+    if (Raw<int>(0x86C + m_pos * 4) == 0) {
+        slot2[2] = g_feTexDict.Alloc(root, l13);
+        slot2[3] = g_feTexDict.Alloc(root, l13);
+        char buf[4];
+        sprintf(buf, "%d/", Raw<int>(0x7FC + m_pos * 4));
+        Utf8ToUnicodeChecked(buf, (UTF16 *)(base2 + 0x10), 4);
+        CFeSpriteDef *num = slot2[2];
+        num->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, (UTF16 *)(base2 + 0x10),
+                           (PFN_FeSpriteDraw)g_hudFontTextDraw, 30.0f);
+        *(CVec2 *)&num->textScale = CVec2(0.8f / num->size.x, 0.8f / num->size.y);
+        sprintf(buf, "%d", Raw<int>(0x71C + m_pos * 4));
+        Utf8ToUnicodeChecked(buf, (UTF16 *)(base2 + 0x18), 4);
+        CFeSpriteDef *den = slot2[3];
+        den->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget, (UTF16 *)(base2 + 0x18),
+                           (PFN_FeSpriteDraw)g_hudFontTextDraw, 17.0f);
+        *(CVec2 *)&den->textScale = CVec2(0.8f / den->size.x, 0.8f / den->size.y);
+        CVec2 uv1(1.0f, 1.0f);
+        CVec2 uv0(0.0f, 0.0f);
+        CVec2 size(28.0f, 28.0f);
+        ((CFeSprite *)slot2[0])->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget,
+                                          g_feTexture464504, &uv0, &uv1, 0);
+    } else {
+        CVec2 uv1(1.0f, 1.0f);
+        CVec2 size(47.0f, 23.5f);
+        CVec2 uv0(0.0f, 0.0f);
+        ((CFeSprite *)slot2[0])->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget,
+                                          g_feTexture464514, &uv0, &uv1, 0);
+    }
+    float w = Raw<CFeSpriteDef *>(0x40)->size.x / Raw<CFeSpriteDef *>(0x228)->size.x;
+    CVec2 q = GetLayoutPoint(m_region, m_pos);
+    CVec2 v(q.x + w, q.y);
+    FeSlotSlideFrom(&v, (CPickSlot *)base2, 0.0f, false);
 }
 
 // The free-list pop of CFeTexDict::Alloc (0x1C6850) expanded in place (Alloc itself is called out of line

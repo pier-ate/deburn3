@@ -31,7 +31,7 @@ CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
 float      g_fe_5715F8, g_fe_5716D8, g_fe_5717A8, g_fe_571570;
 float      g_feBlendScale;
 void *volatile g_drvEscape[] = { &g_feColourSelected, &g_fe_5715F8, &g_fe_5716D8, &g_fe_5717A8, &g_fe_571570, &g_feColourFade, &g_feBlendScale,
-                                 g_feCameraTarget, &g_profile, &g_feTextureId };
+                                 g_feCameraTarget, &g_profile, &g_feTextureId, &g_textBank };
 static volatile int g_sink[8];
 
 // 0x158400 GetRegionCourseStatus: cdecl.
@@ -240,7 +240,6 @@ static __declspec(noinline) void CallE0E80()
     ALIGN_PROVIDER();
     g_picker.Func_E0E80();
 }
-void C_vt_003AB4D0::Func_DF960() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
 // 0xD6670 (FeSlotSlideTo) is the real body in the src file now (p=ECX, slot=EDI, u=XMM0; realigns the stack).
 float g_feSlideOffsets[4] = { 10.0f, 0.0f, 10.0f, 0.0f };   // 0x408130 (.data)
 static __declspec(noinline) void CallE0080(float t)
