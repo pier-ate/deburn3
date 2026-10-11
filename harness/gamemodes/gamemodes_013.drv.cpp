@@ -409,7 +409,7 @@ void ScoreUpdate(CRaceProgress *progress)
     g_fp();
 }
 // 0x85F70: this=EBX, two stack args (ret 8).
-void C_vt_003ABEEC::Activate(bool a, bool instant)
+bool C_vt_003ABEEC::Activate(bool a, bool instant)
 {
     ALIGN_NEED();
     CONV_STACK(a);
@@ -425,6 +425,7 @@ void C_vt_003ABEEC::Activate(bool a, bool instant)
     g_fp();
     g_sink13 -= k1;
     g_sink14 -= k2 - m_62;
+    return true;
 }
 // 0x1B57A0 (real body shape): this=EDI, on=AL.
 struct CFeedback { virtual void V0(); virtual void V1(); virtual void Enable(bool on); };

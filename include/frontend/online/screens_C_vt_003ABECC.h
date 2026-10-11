@@ -73,4 +73,5 @@ public:
     bool m_702;
     bool ItemLocked(int i) const { return ((const char *)this)[0x16 + i * 20] != 0; }
 };
+void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id);   // 0x9BF20 (ret 0xC; id as two stack dwords)
 #endif

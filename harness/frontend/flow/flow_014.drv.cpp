@@ -68,7 +68,7 @@ void CFrontEndRequest::Func_61E40()
     g_sink[5] += (int)this;
 }
 // 0x85F70: this=EBX, two stack args (ret 8).
-void C_vt_003ABEEC::Activate(bool a, bool instant)
+bool C_vt_003ABEEC::Activate(bool a, bool instant)
 {
     CONV_STACK(a);
     CONV_STACK(instant);
@@ -82,6 +82,7 @@ void C_vt_003ABEEC::Activate(bool a, bool instant)
     g_sink[9] = x + y;
     g_sink[10] = (int)this;
     g_sink[11] = (int)this + x;
+    return true;
 }
 
 // The task in session+0x1BC (virtual slot 6 = +0x18).

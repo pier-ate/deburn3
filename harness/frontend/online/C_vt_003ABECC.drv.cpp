@@ -154,6 +154,21 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_eccSink[6] = item + on;
     g_eccClob();
 }
+// 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
+void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+{
+    char *p = (char *)this;
+    g_eccSink[0] = on;
+    g_eccClob();
+    g_eccSink[1] = p[1] + p[2];
+    g_eccClob();
+    g_eccSink[2] = p[3] + item;
+    g_eccClob();
+    g_eccSink[3] = p[4] + item;
+    CVec2 v(1.0f, 2.0f);
+    g_eccAl = &v;
+}
+extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_eccSink[0] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
@@ -226,4 +241,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot0();
     g_pickOutB = PickRandomTrackB();
     g_pickOutB = PickRandomTrackInRegion(g_screenECC.m_mode);
+    Func_9BF20(&g_screenECC, g_pickOutB);
 }

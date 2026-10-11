@@ -15,6 +15,169 @@
 #include "game/raceobj.h"
 #include "net/netvoice.h"
 #include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "score/scoremessage.h"                         // FormatInt
+#include "game/eventrequest.h"                          // g_crashSetup2P
+
+// The screen as Activate builds it: the menu (list position and count at +0x04, rows at +0x08), the
+// state (+0x40), the per-row action table of the non-local mode (+0x44), three flags (+0x60 local, +0x61,
+// +0x62 left) and the voice-mode bookkeeping (+0x64 / +0x68).
+struct CActivateView
+{
+    void       *vptr;                   // +0x00
+    CFeListPos  m_list;                 // +0x04
+    CMenuItem   m_items[7];             // +0x08
+    int         m_state;                // +0x40
+    int         m_action[7];            // +0x44
+    bool        m_local;                // +0x60
+    bool        m_61;                   // +0x61
+    bool        m_left;                 // +0x62
+    char        m_pad63;
+    int         m_voiceMode;            // +0x64
+    bool        m_headset;              // +0x68
+};
+
+typedef bool (__fastcall *PFN_ActivateSessionBool)(void *);     // this=ECX
+static __forceinline bool ActivateSessionBool(void *obj, int offset)
+{
+    return (*(PFN_ActivateSessionBool *)(*(char **)obj + offset))(obj);
+}
+
+// Restarts the full-screen fader in `style` on its two heap layers (same block as screens_005.cpp). The
+// original's helper held a 16-byte object the optimiser deleted: kept in a helper that calls nothing, the dead
+// CVec4 realigns the caller (`and esp,-16`) without moving the callees' parameters (match_m22).
+static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int layer = w->m_layer;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feHeapLayers[layer + 2].mode = 16;
+    g_feHeapLayers[layer + 1].mode = 8;
+    return layer;
+}
+
+// FUNCTION: 0x00085f70 ?Activate@C_vt_003ABEEC@@QAE_N_N0@Z (NONMATCHING frame, this=EBX, callee conventions, branch structure and all stores follow the disassembly; differs in: instant/a swap AL/CL in the first test, the g_textBank/strings load registers (game EAX/ECX/EDX chain, ours EDX/EAX/ECX), the early `test al,al` position, and Max (0x11510) is inlined where the game calls it out of line; tried: forced inline_depth(0) for Max (it also outlines the forceinline fader/session helpers and drops the `and esp,-16` frame), items pointer local, g_textBank escaped in the driver)
+// Makes the screen current and builds its menu: the local mode lists seven fixed captions, the other
+// mode builds the action table (the third row only in a running series, the last caption by session
+// state), captions the title (in the two-player crash setup with the local player's number), lays the list
+// out, opens the fader and, for the local mode, rebuilds the voice row and reads the voice state.
+bool C_vt_003ABEEC::Activate(bool a, bool instant)
+{
+    CActivateView *v = (CActivateView *)this;
+    int savedPos = 0;
+    MakeCurrent(instant);
+    v->m_local = a;
+    v->m_61 = false;
+    v->m_left = false;
+    if (instant)
+        g_feFlag_55927E = true;
+    else
+        savedPos = v->m_list.pos;
+    CMenuItem *items = v->m_items;
+    if (v->m_local) {
+        items[0].text = g_textBank->strings[0x468 / 4];
+        items[0].enabled = false;
+        items[0].highlight = false;
+        v->m_items[1].text = g_textBank->strings[0x46C / 4];
+        v->m_items[1].enabled = false;
+        v->m_items[1].highlight = false;
+        v->m_items[2].text = g_textBank->strings[0x60C / 4];
+        v->m_items[2].enabled = false;
+        v->m_items[2].highlight = false;
+        v->m_items[3].text = g_textBank->strings[0x2B8 / 4];
+        v->m_items[3].enabled = false;
+        v->m_items[3].highlight = false;
+        v->m_items[4].text = g_textBank->strings[0xBCC / 4];
+        v->m_items[4].enabled = false;
+        v->m_items[4].highlight = false;
+        v->m_items[5].text = g_textBank->strings[0x50 / 4];
+        v->m_items[5].enabled = false;
+        v->m_items[5].highlight = false;
+        v->m_items[6].text = g_textBank->strings[(g_buddyClient.m_state == BUDDYSTATE_6 ? 1 : 0) + 0xD5E];
+        v->m_items[6].enabled = false;
+        v->m_items[6].highlight = false;
+        v->m_list.pos = savedPos;
+        v->m_list.count = 7;
+    } else {
+        items[0].text = g_textBank->strings[0x468 / 4];
+        items[0].enabled = false;
+        items[0].highlight = false;
+        v->m_action[0] = 0;
+        int n = 1;
+        void *mode;
+        if (!(g_session && (mode = *(void **)((char *)g_session + 0x1B8)) && ActivateSessionBool(mode, 0x98))) {
+            v->m_items[1].text = g_textBank->strings[0x474 / 4];
+            v->m_items[1].enabled = false;
+            v->m_items[1].highlight = false;
+            v->m_action[1] = 1;
+            n = 2;
+            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series
+                && g_race.series.stage > 0) {
+                v->m_items[2].text = g_textBank->strings[0x2720 / 4];
+                v->m_items[2].enabled = false;
+                v->m_items[2].highlight = false;
+                v->m_action[2] = n;
+                n = 3;
+            }
+        }
+        v->m_items[n].text = g_textBank->strings[0x60C / 4];
+        v->m_items[n].enabled = false;
+        v->m_items[n].highlight = false;
+        v->m_action[n] = 3;
+        n++;
+        v->m_items[n].text = g_textBank->strings[0x2B8 / 4];
+        v->m_items[n].enabled = false;
+        v->m_items[n].highlight = false;
+        v->m_action[n] = 4;
+        n++;
+        if (g_session && ActivateSessionBool(*(void **)((char *)g_session + 0x1B8), 0xD4)) {
+            v->m_61 = true;
+            v->m_items[n].text = g_textBank->strings[0x470 / 4];
+            v->m_items[n].enabled = *(int *)((char *)&g_raceState + 0x1124) != 0;
+        } else {
+            if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series)
+                v->m_items[n].text = g_textBank->strings[0x480 / 4];
+            else
+                v->m_items[n].text = g_textBank->strings[0x47C / 4];
+            v->m_items[n].enabled = false;
+        }
+        v->m_items[n].highlight = false;
+        v->m_action[n] = 5;
+        n++;
+        v->m_list.pos = savedPos;
+        v->m_list.count = n;
+    }
+    const unsigned short *title = g_textBank->strings[0x464 / 4];
+    if (!v->m_local && g_session == (CSnapSession *)&g_crashSetup2P) {
+        unsigned short *buf = g_feTextHeap;
+        g_feTextHeap += 0x40;
+        int count = Max(0, g_race.feLocalPlayer);
+        void *mode2;
+        if (g_session && (mode2 = *(void **)((char *)g_session + 0x1B8)) && ActivateSessionBool(mode2, 0x98))
+            count += *((unsigned char *)&g_race + 0x2E181) * 2;
+        count++;
+        FormatInt(&count, buf, g_textBank->strings[0x2FF0 / 4]);
+        title = buf;
+    }
+    g_widgetMgr.m_w0A98.SetText(5, title);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0D80.Func_D4700(0x184, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    FeFaderBegin(&g_widgetMgr.m_w0000, 7);
+    v->m_state = 6;
+    if (v->m_local) {
+        Func_86D90(this);
+        v->m_voiceMode = g_netComms.m_voiceModeWanted;
+        v->m_headset = g_netComms.HasHeadset();
+    }
+    return true;
+}
 
 // FUNCTION: 0x00086c60
 // Slot 0: once the screen is idle (phase 5) the pad's answer is dispatched on the state at +0x40;

@@ -569,7 +569,7 @@ class C_vt_003ABEEC : public CScreen
 public:
     void Slot0();                       // 0x86C60
     void Slot1();                       // 0x86D80
-    void Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8)
+    bool Activate(bool a, bool instant); // 0x85F70 (this=EBX, two stack args, ret 8; returns true)
     void Func_86B50(int player);                // 0x86B50 (this on the stack, ret 4): polls the prompt (Slot0's result handler)
     void Func_86800(int player);                          // 0x86800 (this on the stack, ret 4; placeholder name)
     void Func_86910(int player);                          // 0x86910 (this on the stack, ret 4; placeholder name)

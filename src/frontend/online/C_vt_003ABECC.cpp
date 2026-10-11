@@ -573,3 +573,120 @@ void COnlineScreen3ABECC::Func_9BBA0()
         w.Func_D4700(a | 0x10u, b, 3);
     }
 }
+
+extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
+
+// FUNCTION: 0x0009bf20 ?Func_9BF20@@YGXPAVCOnlineScreen3ABECC@@_K@Z (NONMATCHING path-2 loop: the game loads count first and computes the pair pointer after the id loads, and the track loop's count reload / loop entry differ (ours hoists the count load and jumps into the find loop); tried: pointer walks, CgsID compare, hoisted tid/i, guard+do-while (worse))
+// Selects the screen's entries for one track id: in modes 0/1 the region slot (m_6e8) that matches the track's
+// region, then rebuilds the list of listed, open tracks of that region (pairs at +0x120, text ids at +0x1c0,
+// count at +0x210) and re-selects the entry holding `id`; in the other modes it only finds `id` in the pair table
+// at +0x218 (count +0x6e0). Callers 0x99a0e, 0x99acd (OpenOnlineScreen995F0), ret 0xc.
+void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
+{
+    char *p = (char *)screen;
+    if (screen->m_mode != 0 && screen->m_mode != 1) {
+        COptionPair *list = (COptionPair *)(p + 0x218);
+        COptionPair *q = list + 1;
+        for (int i = 1; i < *(int *)(p + 0x6e0); i++, q++) {
+            if (*(CgsID *)q == id) {
+                unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                if (type != 0 && type != 6)
+                    g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                screen->m_6ec = i;
+                return;
+            }
+        }
+        return;
+    }
+    int *langs = (int *)(p + 0xfc);
+    int *lq = langs;
+    for (int k = 0; k < 4; k++, lq++) {
+        if (*lq == TrackRegionOf(id)) {
+            unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+            if (type != 0 && type != 6)
+                g_widgetMgr.m_w0B9C.SetItem(1, k, g_fe_572104[type]);
+            screen->m_6e8 = k;
+            break;
+        }
+    }
+    int region = *(int *)(p + 0xfc + screen->m_6e8 * 4);
+    *(int *)(p + 0x210) = 1;
+    CgsID tid;
+    int i;
+    for (i = 0; i < g_trackList.count; i++) {
+        tid = g_trackList.ids[i];
+        int f = -1;
+        for (int j = 0; j < g_trackList.count; j++) {
+            if (g_trackList.ids[j] == tid) {
+                f = j;
+                break;
+            }
+        }
+        if (f < 0)
+            continue;
+        int t = -1;
+        for (int j = 0; j < kNumTrackVariants; j++) {
+            if (g_trackVariants[j] == tid) {
+                t = j;
+                break;
+            }
+        }
+        if (t == -1 || g_trackOpen[t]) {
+            if (TrackRegionOf(tid) == region) {
+                COptionPair *pairs = (COptionPair *)(p + 0x120);
+                int n = *(int *)(p + 0x210);
+                pairs[n].a = (int)tid;
+                pairs[n].b = (int)(tid >> 32);
+                int t2 = -1;
+                for (int j = 0; j < kNumTrackVariants; j++) {
+                    if (g_trackVariants[j] == tid) {
+                        t2 = j;
+                        break;
+                    }
+                }
+                int text = t2 > -1 ? g_optionTextIds[t2] : 0x4e9;
+                *(int *)(p + 0x1c0 + *(int *)(p + 0x210) * 4) = text;
+                (*(int *)(p + 0x210))++;
+            }
+        }
+    }
+    char disabled = BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode);
+    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
+    body3->title = g_textBank->strings[0x2ba];
+    body3->items = p + 0x1c0;
+    body3->style = (unsigned char)*(int *)(p + 0x210);
+    body3->kind = 4;
+    body3->m_0e = disabled;
+    body3->m_10 = 0;
+    body3->m_04 = 0;
+    g_widgetMgr.m_w0B9C.SetItemEnabled(true, 2);
+    COptionPair *pairs = (COptionPair *)(p + 0x120);
+    COptionPair *pq = pairs + 1;
+    for (int i = 1; i < *(int *)(p + 0x210); i++, pq++) {
+        if (*(CgsID *)pq == id) {
+            unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+            if (type != 0 && type != 6)
+                g_widgetMgr.m_w0B9C.SetItem(2, i, g_fe_572104[type]);
+            screen->m_6ec = i;
+            break;
+        }
+    }
+    int idx = -1;
+    for (int j = 0; j < g_trackList.count; j++) {
+        if (g_trackList.ids[j] == id) {
+            idx = j;
+            break;
+        }
+    }
+    if (idx < 0 || g_trackList.enabled[idx] != 0) {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode) != 0, 3);
+    } else {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(true, 3);
+    }
+}

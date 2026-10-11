@@ -83,16 +83,45 @@ void C_vt_003AB4A8::Func_ED6C0()
     g_rfSink[3] = m_10;
     g_rfClob();
 }
-// 0x96BA0 / 0x96FE0: stdcall (ret 4), realign the frame; 0x96FE0 takes the row in EAX.
-void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
+// 0x96FE0: stdcall (ret 4), realigns the frame; takes the row in EAX. (0x96BA0 is real source now.)
+// 0x8A0E0 InitBoardLayout: no arguments, realigns the frame, calls out.
+void InitBoardLayout()
 {
-    CONV_STACK(screen);
     CVec4 al;
     al.x = 1.0f;
     g_rfEsc[2] = &al;
-    g_rfSink[4] = (int)screen;
     g_rfClob();
 }
+// 0xECB60 Func_ECB60: this and c, d, flag, e, f on the stack (ret 0x18), a=EAX, b=ECX; realigns the frame.
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    CVec4 al;
+    al.x = 1.0f;
+    g_rfEsc[7] = &al;
+    g_rfSink[11] = a;
+    g_rfClob();
+    g_rfSink[12] = (int)b;
+    g_rfSink[13] = (int)b + 1;
+    g_rfSink[14] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
+}
+// 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
+void DrawFeCellFitA() { g_rfSink[15] = 3; }
+// The board tables 0x96BA0 fills (owned by other TUs).
+struct SFeCell { float a; float b; bool c; };
+struct SFeStep { int a; int b; int c; };
+SFeCell g_fe_467980[14];
+SFeStep g_fe_467760[9][5];
+CFeTextRecord g_fe_56C850[9][5];
+CVec4 g_feColourSelected;
+char g_fe_56D810[16];
+char g_fe_467738[16];
+static volatile float g_rfSeed = 3.0f;
+float g_fe_56E774 = g_rfSeed + 1.0f, g_fe_56E6B8 = g_rfSeed + 2.0f, g_fe_56E6BC = g_rfSeed + 3.0f, g_fe_56E6E0 = g_rfSeed + 4.0f;
+float g_fe_56E6EC = g_rfSeed + 5.0f, g_fe_56E6F0 = g_rfSeed + 6.0f, g_fe_56E6FC = g_rfSeed + 7.0f, g_fe_56E710 = g_rfSeed + 8.0f;
+float g_fe_56E750 = g_rfSeed + 9.0f;
+void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feColourSelected };
 void __stdcall Func_96FE0(int row, int mode)
 {
     CONV_STACK(mode);

@@ -54,7 +54,7 @@ bool g_fe_567822;
 CgsID g_raceMusicId;
 CFeLoader g_feLoader;
 // 0x85F70: this=EBX, two stack args (ret 8).
-void C_vt_003ABEEC::Activate(bool a, bool instant)
+bool C_vt_003ABEEC::Activate(bool a, bool instant)
 {
     CONV_STACK(a);
     CONV_STACK(instant);
@@ -67,6 +67,7 @@ void C_vt_003ABEEC::Activate(bool a, bool instant)
     g_sink[4] = x + y;
     g_sink[5] = (int)this;
     g_sink[6] = (int)this + x;
+    return true;
 }
 // 0x20860: this=EDI.
 void CGameOptions::ApplySound()

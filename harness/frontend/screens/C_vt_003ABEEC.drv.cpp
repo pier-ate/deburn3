@@ -3,7 +3,12 @@
 #define SS_POLL
 #define SS_PLAY
 #define SS_F0EA0
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
 #include "screen_standins.h"
+#include "game/eventrequest.h"
+#include "score/scoremessage.h"
 #include "game/racers.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "net/netvoice.h"
@@ -57,6 +62,31 @@ void *volatile g_raceStateEsc = &g_raceState;
 C_vt_003ABEEC g_screen;
 // 0x86B50: this is pushed by Slot0's tail (0x86D53).
 static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0); }
+// 0x85F70 Activate: this=EBX, two stack args; called from a plain helper (callers 0x2A5D0, 0x67670, 0x6B5B0).
+static volatile bool g_eecFlagA, g_eecFlagB;
+static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
+unsigned short *g_feTextHeap;
+CRaceSetup g_crashSetup2P;
+void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_crashSetup2P, &g_textBank };
+// 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
+bool CScreen::MakeCurrent(bool instant)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(instant);
+    g_ssClob();
+    g_ssSink[14] = instant + (int)this;
+    return true;
+}
+// 0x589E0 FormatInt: value=EAX, dst/fmt on the stack, caller-pop; calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_ssSink[24] = *value;
+    g_ssSink[25] = (int)dst;
+    g_ssSink[26] = (int)fmt;
+    g_ssClob();
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CScreen *s = &g_screen;
@@ -65,6 +95,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     s->Slot0();
     s->Slot1();
     Call86B50(&g_screen);
+    CallActivate();
 }
 #include "vehicle/netsnapshot.h"
 CSnapSession *g_session;
