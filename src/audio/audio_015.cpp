@@ -50,6 +50,13 @@ void CTrackAudio::StopVoice864()
     }
 }
 
+// Calls Func_150D40 (this=EBX) through a wrapper that holds no aligned object, so the callers' aligned
+// frames do not re-home its EBX `this` on the stack (esc44).
+static __forceinline void StartCone150D40(CTrackAudio *ta, const CVec4 *pos)
+{
+    ta->Func_150D40(pos);
+}
+
 // FUNCTION: 0x0014d0f0 (NONMATCHING structure, calls, ret 8 and the aligned frame match; the game keeps `ta` (stack arg) in EBX where ours uses EDI and loads/stores the position copy in a different order; tried: no pin (ta came in a register), CONV_STACK(ta))
 // Per-frame audio step of a car (this=ESI; ta and t on the stack, ret 8, realigned frame): records
 // the car's position in the loop slot of the opponent's racer, plays the one-shots while the car is
@@ -80,7 +87,7 @@ void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
                 play = m_212 && ta->At<float>(0x8A8) > 15.0f;
             }
             if (play)
-                ta->Func_150D40(&pos);
+                StartCone150D40(ta, &pos);
         }
         if (m_racer->m_kind == 0)
             ta->Func_14F130(&pos, t / m_1F0, 0);
@@ -1303,7 +1310,11 @@ void CTrackAudio::Func_150B90()
     }
 }
 
-// FUNCTION: 0x00150d40  (NONMATCHING: the game loads both halves of the 64-bit event id into ECX/EAX before comparing, ours compares memory against immediates; tried: id locals, 32-bit halves, helper functions, a bail flag)
+// FUNCTION: 0x00150d40 NONMATCHING
+// Boundary fixed (p516_r3f): this=EBX direct and the frame now match (the callers call it through the
+// StartCone150D40 wrapper, esc44). Left: the game loads both halves of the 64-bit event id into ECX/EAX
+// before comparing, ours compares memory against immediates; tried: id locals, 32-bit halves, helper
+// functions, a bail flag.
 // Single-player only: when the sound's position is close to listener 0 (50 m), and (in replays)
 // inside its cone or (otherwise) the event is not the one whose id is checked, starts the crash
 // stream's fade-out and sets the crash flags.
@@ -1775,7 +1786,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     if (At<unsigned char>(0x8C7))
         return;
     if (At<bool>(0x8DB) && !At<bool>(0x8E0))
-        Func_150D40(pos);
+        StartCone150D40(this, pos);
     float frac = (t - At<float>(0x700)) / (At<float>(0x704) - At<float>(0x700));
     At<unsigned char>(0x8C7) = 20;
     frac = ClampF(frac, 0.0f, 1.0f);

@@ -39,6 +39,7 @@ struct CSoundBankNode
     char            bank[0x3B2 - 8];    // +0x08 handed to FindBankSound
     bool            loaded;             // +0x3B2
 };
+#ifndef SOUNDCORE_OWN_FINDSOUND
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
@@ -51,6 +52,7 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     }
     return 0;
 }
+#endif
 
 // 0x1CD8D0: this=ESI, params=EDI (both preserved). A plain member gets them the other way round
 // (reverse declaration order); a tail call to a helper declared (params, player) gives the

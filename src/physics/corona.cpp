@@ -138,7 +138,7 @@ CVec4 __stdcall FxHitVelocity(SFxHitEnt *e, const CVec4 *p)
 
 // FUNCTION: 0x00180650 FxPoints180650
 // Two blend factors from the pair at src (src=EAX, out=ECX).
-void FxPoints180650(const float *src, SFxPoints *out)
+inline void FxPoints180650(const float *src, SFxPoints *out)
 {
     float a2 = src[0] * 2.0f;
     float b2 = src[1] * 2.0f;
@@ -1370,7 +1370,9 @@ static __forceinline void FxHitRumble0(float amount, int playerId)
     }
 }
 
-// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCCoronaFx@@1@Z (NONMATCHING convention (src=EAX, carA=EBX, fx/carB stack, ret 8), calls and push sets, the Steam/Burst/PlacePos/188600 call set-ups and the rumble tail logic match in shape; differs: frame 0x78 vs 0x68 (the game keeps vel2 at +0x60, d at +0x40; ours vel2 at +0x40, d at +0x60) so every later slot shifts, the k/n block is laid out differently (game: n computed once in a join after both k paths, hit arm placed in the middle), the game loads racer->m_27d0 as a dword where ours loads a byte, and the Jolt tail loads/stores differ in constant order; tried: three k/n layouts, int type, 1500<dist operand order, Length once, Dot(-d) without a named temp, open-coded jolt tail (CanRumble became a call))
+// FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCCoronaFx@@1@Z NONMATCHING
+// p516_r3f: boundary fixed (src=EAX->ESI, carA=EBX direct): FxHitContact calls it through the CallFxHit183EF0
+// wrapper (esc44). Left: (older note follows) calls and push sets, the Steam/Burst/PlacePos/188600 call set-ups and the rumble tail logic match in shape; differs: frame 0x78 vs 0x68 (the game keeps vel2 at +0x60, d at +0x40; ours vel2 at +0x40, d at +0x60) so every later slot shifts, the k/n block is laid out differently (game: n computed once in a join after both k paths, hit arm placed in the middle), the game loads racer->m_27d0 as a dword where ours loads a byte, and the Jolt tail loads/stores differ in constant order; tried: three k/n layouts, int type, 1500<dist operand order, Length once, Dot(-d) without a named temp, open-coded jolt tail (CanRumble became a call))
 // Sparks, steam and rumble for a contact between two cars: like FxHitEffects (0x184590) but the
 // height of the contact is averaged over both cars and both racers get a jolt along the relative velocity.
 void __stdcall FxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB)
@@ -1738,7 +1740,10 @@ void __stdcall FxSub188600(void *arg, CVec4 *vel2, const char *tbl, const CVec4 
     FxSpawnImpact(flag, arg, p, vel1, vel2, &g_vecUp, k * f, h);
 }
 
-// FUNCTION: 0x00186c20 FxTrailSparks (NONMATCHING convention (car=EAX->ESI, fx=EDI), constants, calls and push order match; schedule differs: game loads dt right after k into XMM1 and spills k later, ours spills k first and holds the m_vecs pointer in EAX (game ECX), and the game re-forms &uv with lea edx where we reuse ECX; tried: inline_depth(0) with intrinsic vector ops, early-return compares, re-read of m_2b4, stand-in clobber sets for 0x180650)
+// FUNCTION: 0x00186c20 FxTrailSparks NONMATCHING
+// p516_r3f: boundary fixed (car=EAX->ESI, fx=EDI): FxPoints180650 is now `inline` (the game's is a COMDAT
+// copy that clobbers all scratch registers, R6b), so car no longer sits in EDX across its call. Left: (older
+// note follows) constants, calls and push order match; schedule differs: game loads dt right after k into XMM1 and spills k later, ours spills k first and holds the m_vecs pointer in EAX (game ECX), and the game re-forms &uv with lea edx where we reuse ECX; tried: inline_depth(0) with intrinsic vector ops, early-return compares, re-read of m_2b4, stand-in clobber sets for 0x180650)
 // While the car's trail timer (0 .. 1.5 s) is running, spawns a spark line from last frame's
 // position along the car's velocity; the effect fades with the remaining time.
 #pragma inline_depth(0)             // the game calls CVec4::Length (0x13C10) out of line here
@@ -2463,6 +2468,17 @@ static __forceinline void HitCarSound(CCueCar *car, float t)
         g_trackAudio.Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], t);
 }
 
+// The hit effects are called through wrappers that hold no aligned object, so FxHitContact's aligned
+// body does not re-home their register parameters on the stack (esc44).
+static __forceinline void CallFxHit183EF0(const SFxHitSrcB *src, SFxRumbleCar *carA, CCoronaFx *fx, SFxRumbleCar *carB)
+{
+    FxHit183EF0(src, carA, fx, carB);
+}
+static __forceinline void CallFxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e)
+{
+    FxHitEffects(src, car, fx, e);
+}
+
 // FUNCTION: 0x00183bd0 ?FxHitContact@@YGXPAUCCoronaFx@@PAUCTrackCue@@@Z (NONMATCHING both jump tables (kinds 0..7, fall-through cases) are produced and the case bodies follow; differs: register homes (game: cue=ESI, secondary entity=EDI, primary car=EBX loaded late; ours cue=EBX, primary car=ESI loaded in case 0) and the 0x60-vector copies; tried: cached primary-car local vs re-reading p->m_car at every use (macro), if-chain vs fall-through switch)
 // Picks the lower-kind emitter of a contact as primary and spawns the effect for the pair: kinds 0..2 with
 // 0..2 (FxHit183EF0), with 3/4 (FxHitEffects), with 6 (FxImpact), with 7 (a spray at the contact);
@@ -2504,11 +2520,11 @@ void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
         case 2:
             if (*(char *)(*(char **)((char *)s->m_car + 0x13F4) + 0x18FB) != 0)
                 return;
-            FxHit183EF0((const SFxHitSrcB *)cue, (SFxRumbleCar *)pc, fx, (SFxRumbleCar *)s->m_car);
+            CallFxHit183EF0((const SFxHitSrcB *)cue, (SFxRumbleCar *)pc, fx, (SFxRumbleCar *)s->m_car);
             break;
         case 3:
         case 4:
-            FxHitEffects((const SFxHitSrc *)cue, (SFxRumbleCar *)pc, fx, (SFxHitEnt *)s);
+            CallFxHitEffects((const SFxHitSrc *)cue, (SFxRumbleCar *)pc, fx, (SFxHitEnt *)s);
             break;
         case 5:
             break;
