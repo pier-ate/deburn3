@@ -775,6 +775,144 @@ void CGraphicsManager::CompositeView(const float *view)
 }
 #undef RwXbSetStageState
 
+// One vertex of the bloom passes' screen-covering triangles: four (or three) texture-coordinate sets
+// (attributes 9..12) then the position (attribute 0), written by the original as inline
+// D3DDevice_SetVertexData2f calls, all unrolled.
+static __forceinline void BloomVert4(float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3,
+                                     float x, float y)
+{
+    D3DDevice_SetVertexData2f(9, u0, v0);
+    D3DDevice_SetVertexData2f(10, u1, v1);
+    D3DDevice_SetVertexData2f(11, u2, v2);
+    D3DDevice_SetVertexData2f(12, u3, v3);
+    D3DDevice_SetVertexData2f(0, x, y);
+}
+
+static __forceinline void BloomVert3(float u0, float v0, float u1, float v1, float u2, float v2, float x, float y)
+{
+    D3DDevice_SetVertexData2f(9, u0, v0);
+    D3DDevice_SetVertexData2f(10, u1, v1);
+    D3DDevice_SetVertexData2f(11, u2, v2);
+    D3DDevice_SetVertexData2f(0, x, y);
+}
+
+// The view rectangle scaled by `s` as the scissor of the pass.
+static __forceinline void BloomRect(const CGraphicsManager *gm, float s, D3DRECT *r)
+{
+    r->x1 = (int)((float)gm->m_viewport[0] * s);
+    r->x2 = (int)((float)gm->m_viewport[2] * s + r->x1);
+    r->y1 = (int)((float)gm->m_viewport[1] * s);
+    r->y2 = (int)((float)gm->m_viewport[3] * s + r->y1);
+}
+
+// FUNCTION: 0x0003e520 RenderBloom (NONMATCHING the four scissor conversions: the game computes (float)DWORD * s on the x87 stack, spills it to a float slot and uses cvttss2si [slot] (x1 also kept in a second int slot for the fiadd), ours calls _ftol2; this shifts every later line of the diff. The extent also stops at 0x3f520 while the function runs to 0x3fa16, so the harness window cannot cover the tail (pass-3 trail states, the last SetRenderTarget); tried: float locals, volatile float temp, (int)(float) cast, _mm_cvttss_si32(_mm_load_ss(&volatile t)), inline float->int helper)
+// The view's bloom texture, in three screen passes of one big triangle each:
+//   1. scene m_blurSurfaces[0] (+0x890) -> +0x8A8 (320x240): pixel shader +0x498 sums four taps each minus the
+//      threshold c1 = 0.75 (a bright pass), vertex shader +0x48C, half-size scissor;
+//   2. +0x8A8 -> +0x8C0: pixel shader +0x49C, vertical taps -2.83/-0.93/+0.93/+2.83 weighted c2..c5 =
+//      0.18/0.42/0.42/0.18, quarter-size scissor;
+//   3. +0x8C0 -> +0x8D8: vertex shader +0x490, pixel shader +0x4A0, horizontal taps -1.33/0/+1.33 weighted 0.4.
+//      Unless `noTrail` it blends over the previous frame's bloom: ONE + CONSTANTALPHA, alpha = view[2] * 244.
+// Composite 0x3DA90 adds +0x8D8 to the scene. Restores the scene render target.
+void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)
+{
+    CVec4 threshold;
+    threshold.x = threshold.y = threshold.z = 0.75f;
+    threshold.w = 0.0f;
+    CVec4 c[4];
+
+    // pass 1: bright pass into +0x8A8
+    D3DRECT r;
+    BloomRect(&g_graphicsManager, 0.5f, &r);
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[1], NULL);
+    D3DDevice_SetScissors(1, FALSE, &r);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetRenderState(0x93, 0);
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 4, 1);
+    for (int s = 0; s < 4; s++) {
+        RwXbSetStageState(s, 0, 4);
+        RwXbSetStageState(s, 1, 4);
+    }
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 29, 0);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = gm->m_blurSurfaces[0];
+    RwXbSetVertexShader(gm->m_bloomVS_A);
+    RwXbSetPixelShader(gm->m_bloomBrightPS);
+    RwXbFlushRenderStates();
+    D3DDevice_SetPixelShaderConstant(1, &threshold, 1);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert4(-0.5f, -0.5f, 0.5f, -0.5f, -0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f);
+    BloomVert4(2559.5f, -0.5f, 2560.5f, -0.5f, 2559.5f, 0.5f, 2560.5f, 0.5f, 1280.0f, 0.0f);
+    BloomVert4(-0.5f, 1919.5f, 0.5f, 1919.5f, -0.5f, 1920.5f, 0.5f, 1920.5f, 0.0f, 960.0f);
+    D3DDevice_End();
+
+    // pass 2: vertical blur into +0x8C0
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[2], NULL);
+    for (int s = 0; s < 4; s++)
+        RwXbSetStageState(s, 4, 2);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = gm->m_blurSurfaces[1];
+    RwXbSetPixelShader(gm->m_bloomBlurVPS);
+    RwXbFlushRenderStates();
+    for (int i = 0; i < 3; i++) {
+        c[0].v.m128_f32[i] = 0.18f;
+        c[1].v.m128_f32[i] = 0.42000002f;
+        c[2].v.m128_f32[i] = 0.42000002f;
+        c[3].v.m128_f32[i] = 0.18f;
+    }
+    c[1].w = c[2].w = c[3].w = 0.0f;
+    BloomRect(&g_graphicsManager, 0.25f, &r);
+    D3DDevice_SetScissors(1, FALSE, &r);
+    D3DDevice_SetPixelShaderConstant(2, c, 4);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert4(0.0f, -2.8333333f, 0.0f, -0.9285714f, 0.0f, 0.9285714f, 0.0f, 2.8333333f, 0.0f, 0.0f);
+    BloomVert4(1280.0f, -2.8333333f, 1280.0f, -0.9285714f, 1280.0f, 0.9285714f, 1280.0f, 2.8333333f, 640.0f, 0.0f);
+    BloomVert4(0.0f, 957.16669f, 0.0f, 959.07141f, 0.0f, 960.92859f, 0.0f, 962.83331f, 0.0f, 480.0f);
+    D3DDevice_End();
+
+    // pass 3: horizontal blur into +0x8D8, blended over the previous frame's bloom
+    RwXbSetVertexShader(gm->m_bloomVS_B);
+    RwXbSetPixelShader(gm->m_bloomBlurHPS);
+    D3DDevice_SetRenderTargetFast((D3DSurface *)gm->m_blurSurfaces[3], NULL, 0);
+    D3DDevice_SetTexture(0, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    D3DDevice_SetTexture(1, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    D3DDevice_SetTexture(2, (D3DBaseTexture *)gm->m_blurSurfaces[2]);
+    D3DDevice_SetTexture(3, NULL);
+    if (noTrail) {
+        RwXbSetRenderState(0x3B, 0);
+    } else {
+        RwXbSetRenderState(0x3B, 1);
+        RwXbSetRenderState(0x3E, 1);                    // SRCBLEND ONE
+        RwXbSetRenderState(0x3F, 0x8003);               // DESTBLEND CONSTANTALPHA
+        RwXbSetRenderState(0x4B, (RwUInt32)(int)(view[2] * 244.0f) << 24);
+    }
+    RwXbFlushRenderStates();
+    for (int i = 0; i < 3; i++)
+        c[0].v.m128_f32[i] = c[1].v.m128_f32[i] = c[2].v.m128_f32[i] = 0.399996f;
+    D3DDevice_SetPixelShaderConstant(2, c, 4);
+    D3DDevice_Begin(D3DPT_TRIANGLELIST);
+    BloomVert3(-1.3333334f, 0.0f, 0.0f, 0.0f, 1.3333334f, 0.0f, 0.0f, 0.0f);
+    BloomVert3(638.66669f, 0.0f, 640.0f, 0.0f, 641.33331f, 0.0f, 640.0f, 0.0f);
+    BloomVert3(-1.3333334f, 480.0f, 0.0f, 480.0f, 1.3333334f, 480.0f, 0.0f, 480.0f);
+    D3DDevice_End();
+
+    g_rwXbStageTexture[1] = 0;
+    g_rwXbStageTexture[2] = 0;
+    g_rwXbStageTexture[3] = 0;
+    if (!noTrail) {
+        RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
+        RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
+    }
+    for (int s = 0; s < 4; s++) {
+        RwXbSetStageState(s, 0, 1);
+        RwXbSetStageState(s, 1, 1);
+    }
+    D3DDevice_SetRenderTarget((D3DSurface *)gm->m_blurSurfaces[0], gm->m_bootDepthStencil);
+}
+
 // FUNCTION: 0x00040b90 (NONMATCHING not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
 // Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
 // six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,

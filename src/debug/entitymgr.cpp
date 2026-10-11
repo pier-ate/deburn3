@@ -1406,7 +1406,6 @@ void __stdcall Prep_17F7E0(void *corona, int flag);
 void __stdcall Prep_17E100(void *tags);                                     // CRacerTags::Render
 void __stdcall Prep_18EA50(void *p);                                        // this=EAX (flag), ret 4
 void __stdcall Prep_18EE10(void *p);                                        // DrawHudCarTags
-void __stdcall Prep_3E520(void *gm, void *view, int flag);                  // ret 0xC
 void __stdcall Prep_3DA90(void *view);                                      // this=EAX (gm), ret 4
 bool Prep_459C0(int flag, void *view);                                      // flag=EAX, view=EDI
 void Prep_461C0(void *view);                                                // view=EAX
@@ -1503,7 +1502,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     Prep_189150();
     Prep_13FB0();
     if (g_fe4D537C == -1)
-        Prep_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50, g_flowFlagC46[flag * 0xC50]);
+        RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50), g_flowFlagC46[flag * 0xC50]);
     Prep_188EE0();
     if (g_envFlag14C && g_envFlag13C)
         Prep_33740();
@@ -2305,7 +2304,6 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
-void __stdcall Mvp_RenderWaterView_3E520(CGraphicsManager *gm, void *view, int flag); // 0x0003E520 (not decompiled)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
 // MVP forwarders: SetVSConstant4/1 are src names of d3d8ltcg's fastcall
@@ -2397,8 +2395,8 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_environment.SpawnSunFlare();
     g_app.DrawDebug();
     if (Field<int>(&g_race, 0x2E1DC) == -1)
-        Mvp_RenderWaterView_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50,
-                                  Field<unsigned char>(&g_race, 0x295C6 + flag * 0xC50));
+        RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
+                    Field<unsigned char>(&g_race, 0x295C6 + flag * 0xC50));
     g_environment.SpawnFlareA();
     // FlushFlareC (0x33740, the sun-flare quads). Round 17 left it out (its first call jumped into data
     // from RwXbDrawWithState -> RwXbFlushRenderStates). Round 48: on in every MVP link (fixed ghost-loop
@@ -2511,8 +2509,8 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
         SetupScoreShadow((CScoreShadowView *)((char *)&g_environment + 0x640), cursor);
     g_environment.SpawnSunFlare();
     if (Field<int>(&g_race, 0x2E1DC) == -1)
-        Mvp_RenderWaterView_3E520(&g_graphicsManager, (char *)g_currentView2 + 0x50,
-                                  Field<unsigned char>(&g_race, 0x295C6));
+        RenderBloom(&g_graphicsManager, (const float *)((char *)g_currentView2 + 0x50),
+                    Field<unsigned char>(&g_race, 0x295C6));
     g_environment.SpawnFlareA();
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();

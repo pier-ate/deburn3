@@ -43,7 +43,17 @@ public:
     DWORD       m_screenBlurPS2;                // +0x478 (0x004D65E8)
     DWORD       m_trailVS;                      // +0x47C (0x004D65EC) light-trail vertex shader
     DWORD       m_trailPS;                      // +0x480 (0x004D65F0) light-trail pixel shader
-    char        _pad484[0x860 - 0x484];
+    char        _pad484[0x48C - 0x484];
+    DWORD       m_bloomVS_A;                    // +0x48C vertex shader of the bloom bright pass (0x3E520)
+    DWORD       m_bloomVS_B;                    // +0x490 vertex shader of the bloom horizontal blur
+    DWORD       m_compositeVS;                  // +0x494 (CompositeView 0x3DA90)
+    DWORD       m_bloomBrightPS;                // +0x498
+    DWORD       m_bloomBlurVPS;                 // +0x49C
+    DWORD       m_bloomBlurHPS;                 // +0x4A0
+    DWORD       m_compositePS;                  // +0x4A4 (CompositeView)
+    char        _pad4A8[0x600 - 0x4A8];
+    DWORD       m_viewport[4];                  // +0x600 x, y, width, height of the view (0x3E520)
+    char        _pad610[0x860 - 0x610];
     D3DSurface *m_savedRenderTarget;            // +0x860
     D3DSurface *m_savedDepthStencil;            // +0x864
     D3DSurface *m_bootDepthStencil;             // +0x868 (0x3D690: the depth-stencil surface after RwEngineStart)
@@ -60,6 +70,8 @@ public:
 };
 typedef char CheckSize_CGraphicsManager_870[sizeof(CGraphicsManager) == 0x9BC ? 1 : -1];
 typedef char CheckOff_gm_depth[(int)&((CGraphicsManager *)0)->m_blurTextures == 0x86C ? 1 : -1];
+typedef char CheckOff_gm_bloomPS[(int)&((CGraphicsManager *)0)->m_bloomBrightPS == 0x498 ? 1 : -1];
+typedef char CheckOff_gm_viewport[(int)&((CGraphicsManager *)0)->m_viewport == 0x600 ? 1 : -1];
 
 extern CGraphicsManager g_graphicsManager;      // 0x004D6170
 

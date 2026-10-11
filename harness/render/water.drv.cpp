@@ -113,6 +113,8 @@ static __declspec(noinline) void EnvCubeAligned(int view)
 
 bool g_752D80;                              // 0x00752D80
 float g_compositeView[8];
+float g_bloomView[8];                       // 0x1AE340 pushes (gm, current view + 0x50, the racer's flag byte)
+unsigned char g_bloomFlag;                  // 0x004D0766 (g_playerFlows[0] + 0xC46)
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     LobbyCubeAligned();
@@ -131,4 +133,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     g_graphicsManager.RenderWater(i);
     g_graphicsManager.ReflectView(g_sink * 0.5f);
     g_graphicsManager.CompositeView(g_compositeView);   // 0x1AE610 / 0x1AEA6B: view record pushed, manager in EAX
+    RenderBloom(&g_graphicsManager, g_bloomView, g_bloomFlag);
 }

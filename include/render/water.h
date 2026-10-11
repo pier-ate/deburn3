@@ -57,6 +57,9 @@ void __stdcall RenderLobbyCube(class CGraphicsManager *gm, const CVec4 *pos);
 // 0x3FA20 (stdcall, ret 0xC): the race version, per view; caller 0x1AE340 (pos = racer + 0x12B810).
 void __stdcall RenderEnvCube(class CGraphicsManager *gm, const CVec4 *pos, int view);
 
+// 0x3E520 (stdcall, ret 0xC): the view's bloom texture; callers 0x1AE340 and 0x1AE6F0 (view = current view + 0x50).
+void __stdcall RenderBloom(class CGraphicsManager *gm, const float *view, unsigned char noTrail);
+
 // 0x40820 (stdcall, ret 4): loads the water textures into the 18-entry array.
 struct CTexture;
 bool __stdcall LoadWaterTextures(CTexture **out);
