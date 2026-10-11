@@ -8,10 +8,88 @@
 #include "core/textbank.h"
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
+#include <stdio.h>
+#include "cg1/unicode.h"
+#include "vehicle/netsnapshot.h"
+#include "frontend/p17_fe.h"
+#include "frontend/felobby.h"
 
 extern UTF16 *g_feTextHeap;             // 0x00559278 bump allocator for screen texts (frontend/online/screens_C_vt_003ABF04.h)
 
 UTF16 *FormatVehicleSlotText(int index);   // 0x00074680 (index=EDX)
+extern char g_fe_559F8C[];              // 0x00559F8C
+
+// FUNCTION: 0x00073ce0 ?Start@C_vt_003ABEBC@@QAEX_NHHH@Z (NONMATCHING the game inlines C_vt_003AB588::Setup (with its six sprite Allocs and MoveBar) and the text-bank loads; this calls the out-of-line Setup 0xE2D80 instead, so everything after the vehicle loop differs; not compared line by line; tried: one transcription)
+// Opens the car-select screen: the 100 vehicle slots (plus the optional "any" row) with their
+// texts and lock flags, the title ("Select a car" or "Car n"), the menu bar and the prompts.
+// `flag` adds the "any" row first; `id` (b, c) is the vehicle that gets the cursor.
+void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
+{
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    m_04 = 0;
+    m_08[0] = flag;
+    int first = 0;
+    if (flag) {
+        const UTF16 *any = g_textBank->strings[0xB2C / 4];
+        m_texts[0] = any;
+        first = 1;
+        m_items[0].text = any;
+        m_items[0].locked = false;
+    }
+    const UTF16 **textSlot = &m_texts[first];
+    Item *item = &m_items[first];
+    int index = first;
+    for (int i = 0; i < 100; i++) {
+        UTF16 *text = FormatVehicleSlotText(i);
+        *textSlot = text;
+        item->text = text;
+        item->locked = i == -1 ? false : g_unlocked[i] == 0;
+        if (b == (int)(unsigned)g_vehicleIds[i] && c == (int)(unsigned)(g_vehicleIds[i] >> 32))
+            m_04 = index;
+        index++;
+        textSlot++;
+        item++;
+    }
+
+    const UTF16 *title;
+    if (a == -1) {
+        if (g_gameMode == 2) {
+            if (g_fe_463AFC == 3)
+                title = g_textBank->strings[0x538 / 4];
+            else
+                title = g_textBank->strings[0x534 / 4];
+        } else {
+            title = g_textBank->strings[0x560 / 4];
+        }
+    } else {
+        const UTF16 *fmt = g_textBank->strings[0x2C90 / 4];
+        int length = 0;
+        while (fmt[length])
+            length++;
+        UTF16 *buf = g_feTextHeap;
+        g_feTextHeap = buf + length + 4;
+        struct { UTF16 empty[0x1E]; const UTF16 *str; } t;
+        char number[0x20];
+        t.empty[0] = 0;
+        t.str = 0;
+        sprintf(number, "%d", a + 1);
+        Utf8ToUnicode(number, t.empty, 0x1E);
+        WStrFormat(buf, fmt, t.str ? t.str : t.empty, 0, 0, 0);
+        title = buf;
+    }
+    g_widgetMgr.m_w0A98.SetText(0xE, title);
+    g_widgetMgr.m_w0C8C.Setup(&m_list, (CMenuItem *)&m_items[0]);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+}
 
 // FUNCTION: 0x00074640
 // The vehicle the screen has picked; entry 0 of the random list is "any unlocked vehicle".

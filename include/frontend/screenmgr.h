@@ -464,12 +464,14 @@ public:
     int        m_04;                    // +0x04 the picked entry
     char       m_08[2];
     CFeListPos m_list;                  // +0x0A cursor and count
-    char       m_0E[6];
-    struct Item                         // 8 bytes (p300_fron)
+    char       m_0E[2];
+    struct Item                         // 8 bytes (p300_fron; p498_fe: starts at the text, as CMenuItem)
     {
-        bool locked;                    // +0x0 can't be picked
-        char pad1[7];
-    } m_items[0x97];                    // +0x14
+        const unsigned short *text;     // +0x0
+        bool locked;                    // +0x4 can't be picked
+        char pad5[3];
+    } m_items[101];                     // +0x10 (entry 0 is the optional "any" row)
+    const unsigned short *m_texts[101]; // +0x338 the same texts
 };
 typedef char CheckSize_C_vt_003ABEBC[sizeof(C_vt_003ABEBC) == 0x4cc ? 1 : -1];
 

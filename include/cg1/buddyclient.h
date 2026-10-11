@@ -45,6 +45,7 @@ const char *BuddyRosterName(BuddyRosterT *entry);                               
 int  BuddyRosterState(BuddyRosterT *entry);                                                    // 0x2113B0
 int  BuddyRosterKind(BuddyRosterT *entry);                                                     // 0x211440 (p248_fe: placeholder name; 1 = the row's kind the prompt screen tests)
 int  BuddyRosterFlag(BuddyRosterT *entry);                                                     // 0x211320
+void BuddyRosterStatusText(BuddyRosterT *entry, char *out);                                    // 0x2113F0 (p498_fe: placeholder name; non-LTCG, caller-pop)
 void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale);               // 0x2116D0
 void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags);          // 0x2116E0
 

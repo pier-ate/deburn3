@@ -7,9 +7,42 @@
 #include "core/conv.h"
 #define SS_GLOBALS
 #define SS_PLAY
+#define SS_FADE
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
 #include "screen_standins.h"
+#include "frontend/felobby.h"
+#include "cg1/unicode.h"
 
 UTF16        *g_feTextHeap;
+char          g_fe_559F8C[4];           // 0x00559F8C
+char          g_unlocked[100];          // 0x0044D068
+int           g_gameMode, g_fe_463AFC;  // 0x00463AF4, 0x00463AFC
+void *volatile g_escapeStart[] = { &g_feTextHeap, g_unlocked, &g_gameMode, &g_fe_463AFC, g_fe_559F8C };
+
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
+static volatile int g_sbU8Sink;
+static UTF16 *volatile g_sbU8Dst;
+static void __fastcall SbUtf8Sink(int a, const char *src) { g_sbU8Sink += *src + a; }
+PIN_FUNC(SbUtf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_sbU8Dst = dst;
+    SbUtf8Sink(1, src);
+    g_ssClob();
+    g_sbU8Sink += size;
+}
+// 0xE2D80 C_vt_003AB588::Setup (inlined in Start in the game): this=EAX, list/items on the stack.
+void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
+{
+    CONV_STACK(list);
+    CONV_STACK(items);
+    g_ssSink[3] = (int)list + (int)items;
+    g_ssClob();
+}
 UTF16         g_minusSign = '-';
 UTF16        *g_texts[2];
 
@@ -93,6 +126,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which)
 {
     CScreen *scr = &g_screen;
     scr->Slot0();
+    // 0x6A11C / 0x6B3EC / 0x6B469 / 0x6B557 / 0x6C8F5: the screen at 0x55C694 in ECX, flag in AL.
+    g_screen.Start(which == 0, g_ssSink[4], g_ssSink[5], g_ssSink[6]);
     // 0x69EBE / 0x6B423 / 0x6C4C3: the screen at 0x55C694 in EAX.
     g_out[which] = GetPickedVehicle(&g_picker);
     g_texts[which] = FormatVehicleSlotText(which - 1);      // 0x73D82 (index=EDX)
