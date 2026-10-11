@@ -27,6 +27,12 @@
 #include "assets/vehicledb.h"
 #include "assets/events.h"
 #include "frontend/randomunlock.h"   // IsLocked
+#include "cg1/fenode.h"              // CFeNode (Release)
+#include "hud/hudwidget.h"           // CHudSprite::SetPromptText (Func_DA0B0)
+#include "hud/timerwidget.h"         // FormatTitleText (Func_DA0B0)
+#include <float.h>                   // FLT_MAX
+#include "app/feloadtask.h"          // SFeLoaderData (Release)
+#include "cg1/audioengine.h"         // GetOnlineMemHooks (Release)
 #include <string.h>
 #include "render/matrix2d.h"         // TransformPoints (FeDrawFlash)
 #include "cg1/twod.h"               // g_2dCorners, Set2DTexture, Draw2DTexturedStrip
@@ -587,6 +593,197 @@ static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
     return spr;
 }
 
+// FeFree through g_feHeapLayers (0x557A4C), expanded in Release and Func_DD9C0.
+static __forceinline void FreeLayerBlock(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.
+static __forceinline void FreeRootInline(CFeSpriteDef *def)
+{
+    CFeNode *node = (CFeNode *)def;
+    for (CFeBlock *k = node->kids.used; k; k = k->next)
+        ((CFeNode *)(k + 1))->FreeChildren();
+    CFeBlock *head = node->kids.used;
+    if (head) {
+        CFeBlock *last = head;
+        while (last->next)
+            last = last->next;
+        last->next = node->kids.heap->freeList;
+        if (last->next)
+            last->next->prev = last;
+        node->kids.heap->freeList = head;
+        node->kids.used = 0;
+    }
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlock *n0 = block->next;
+    CFeBlockList *list = &node->parent->kids;
+    if (n0)
+        n0->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+extern void *g_fe4A1D50;                // 0x004A1D50 (a block of the texture heap, layer + 8)
+extern void (*g_onlineFree)(void *mem);                // 0x007593D8
+extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
+
+// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines))
+// Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
+// stops the loader's movie (CFeLoader::Func_154A0 and CFeStreamBuffer::Release expanded) and waits
+// for the loader to reach state 0x17.
+void C_vt_003AB4D0::Release()
+{
+    int l9 = m_layer + 9;
+    int l5 = m_layer + 5;
+    int l4 = m_layer + 4;
+    int l7 = m_layer + 7;
+    int l8 = m_layer + 8;
+    int ld = m_layer + 0xD;
+    int le = m_layer + 0xE;
+    Raw<char>(0xA) = 0;
+    if (Raw<void *>(0x188)) {
+        g_feTexDict.Free(Raw<void *>(0x188), m_layer + 6);
+        Raw<void *>(0x188) = 0;
+    }
+    if (Raw<void *>(0x17C)) {
+        FreeLayerBlock(Raw<void *>(0x17C), le);
+        Raw<void *>(0x17C) = 0;
+    }
+    if (Raw<void *>(0x180)) {
+        FreeLayerBlock(Raw<void *>(0x180), le);
+        Raw<void *>(0x180) = 0;
+    }
+    void **p = (void **)((char *)this + 0x164);
+    for (int n = 6; n; n--, p++) {
+        if (*p) {
+            FreeLayerBlock(*p, l4);
+            *p = 0;
+        }
+    }
+    if (Raw<void *>(0x214)) {
+        FreeLayerBlock(Raw<void *>(0x214), l7);
+        Raw<void *>(0x214) = 0;
+    }
+    if (Raw<CFeSpriteDef *>(0x228)) {
+        FreeRootInline(Raw<CFeSpriteDef *>(0x228));
+        Raw<void *>(0x228) = 0;
+    }
+    void **q = (void **)((char *)this + 0x34);
+    for (int n = 2; n; n--, q += 2) {
+        FreeLayerBlock(q[-1], l7);
+        q[-1] = 0;
+        FreeLayerBlock(q[0], l7);
+        q[0] = 0;
+    }
+    p = (void **)((char *)this + 0x18C);
+    for (int n = 12; n; n--, p++) {
+        if (*p) {
+            FreeLayerBlock(*p, l8);
+            *p = 0;
+        }
+    }
+    if (Raw<void *>(0x1BC)) {
+        FreeLayerBlock(Raw<void *>(0x1BC), ld);
+        Raw<void *>(0x1BC) = 0;
+    }
+    if (Raw<int>(0x24C))
+        Func_DD9C0();
+    Func_E09F0();
+    if (Raw<void *>(0x22C)) {
+        FreeLayerBlock(Raw<void *>(0x22C), l5);
+        Raw<void *>(0x22C) = 0;
+    }
+    p = (void **)((char *)this + 0x1C0);
+    for (int n = 12; n; n--, p++) {
+        if (*p) {
+            FreeLayerBlock(*p, l9);
+            *p = 0;
+        }
+    }
+    if (g_fe4A1D50) {
+        FreeLayerBlock(g_fe4A1D50, l8);
+        g_fe4A1D50 = 0;
+    }
+    if (g_fe4A1D58) {
+        FreeLayerBlock(g_fe4A1D58, l8);
+        g_fe4A1D58 = 0;
+    }
+    if (Raw<void *>(0x1F0)) {
+        FreeLayerBlock(Raw<void *>(0x1F0), l8);
+        Raw<void *>(0x1F0) = 0;
+    }
+    if (Raw<void *>(0x1F4)) {
+        FreeLayerBlock(Raw<void *>(0x1F4), l8);
+        Raw<void *>(0x1F4) = 0;
+    }
+    if (Raw<void *>(0x1F8)) {
+        FreeLayerBlock(Raw<void *>(0x1F8), l8);
+        Raw<void *>(0x1F8) = 0;
+    }
+    if (Raw<void *>(0x1FC)) {
+        FreeLayerBlock(Raw<void *>(0x1FC), l8);
+        Raw<void *>(0x1FC) = 0;
+    }
+    if (Raw<void *>(0x200)) {
+        FreeLayerBlock(Raw<void *>(0x200), l8);
+        Raw<void *>(0x200) = 0;
+    }
+    SFeLoaderData *ld_ = (SFeLoaderData *)&g_feLoader;
+    if (ld_->m_240 != 0x1A) {
+        if (ld_->m_state != 0x18) {
+            XMVDecoder_TerminateImmediately(ld_->m_movie.m_decoder);
+            ld_->m_movie.m_paused = true;
+            while (!ld_->m_movieDone)
+                ld_->m_movie.Update();
+            ld_->m_movie.Close();
+            CFeStreamBuffer *buf = &ld_->m_buffer;
+            if (buf == g_memHookOwner) {
+                *GetOnlineMemHooks() = g_defaultMemHooks;
+                g_memHookOwner = 0;
+            }
+            void **data = (void **)((char *)buf + 4);
+            if (*data) {
+                g_onlineFree(*data);
+                *data = 0;
+            }
+            ((int *)buf)[2] = 0;
+            ((int *)buf)[3] = 0;
+            ((int *)buf)[4] = 0;
+            ((char *)buf)[0] = 0;
+        }
+        ld_->m_state = 0x18;
+        g_feLoader.StopMovie();
+        ld_->m_240 = 0x1A;
+        while (ld_->m_state != 0x17)
+            g_feLoader.StreamReady();
+    }
+    FeLoaderRaw<bool>(0x232) = false;
+    Raw<bool>(0x8E7) = false;
+}
+
 // FUNCTION: 0x000dd250 ?Rebuild@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
 // Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
 // their bars are set up), then frees the extra six again and restores the selection.
@@ -748,25 +945,6 @@ void C_vt_003AB4D0::Func_DD850(float dt)
         if (spr)
             spr->m_2C = a;
     }
-}
-
-// FeFree expanded in Func_DD9C0: the layer table is read through g_feHeapLayers (0x557A4C).
-static __forceinline void FreeLayerBlock(void *mem, int layer)
-{
-    CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
 }
 
 // FUNCTION: 0x000dd9c0 ?Func_DD9C0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
@@ -1613,6 +1791,130 @@ void C_vt_003AB4D0::Func_E0CA0()
 extern void *g_fe4A1D50;                // 0x004A1D50 (placeholder name: a block of the texture heap, layer + 8)
 extern bool  g_fe4A1D54;                // 0x004A1D54 (placeholder name: flag next to the texture-heap blocks)
 extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0)
+
+// The "best time" caption beside a picker entry's flash sprite (Func_DA0B0 expands it in both arms).
+static __forceinline void EntryCaption(C_vt_003AB4D0 *w, CFeSpriteDef **slot2, int layer, CVec2 &pt, float rev)
+{
+    if (!*slot2)
+        *slot2 = g_feTexDict.Alloc(w->SprParent(), layer);
+    pt.y -= 15.0f;
+    if (rev > 0.0f)
+        pt.x -= 35.0f;
+    else
+        pt.x += 35.0f;
+    wchar_t *text = (wchar_t *)((char *)w + 0x8F0);
+    FormatTitleText(text, (const wchar_t *)g_textBank->strings[244], 0x20, false);
+    CVec2 pivot(rev, 1.0f);
+    ((CHudSprite *)*slot2)->SetPromptText(g_font, text, &pt, &pivot, (const CVec4 *)g_feCameraTarget, 1, 2, 0,
+                                          60.0f, 0, FLT_MAX);
+}
+
+extern const unsigned char g_pickReverse[];     // 0x0039FA20 (per layout row: slot direction flag)
+
+// FUNCTION: 0x000da0b0 ?Func_DA0B0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame (and esp,-16, sub 0xc4) and the call sequence follow the disassembly, but the register homes differ throughout: the game keeps this in EBX (reloaded from [ebp+8] after the A arm clobbers it), the slot pointer in ESI, region in ECX, and reloads g_fe408128/40812C at every use; ours homes this in ESI, count in EBX, hoists the constants into XMM registers and builds the layout index with [eax*4+table] instead of shl eax,2; tried: separate second-slot pointer vs slot+13 (no change), region local at the head (no change), escaping g_fe408128/g_fe40812C in the driver (no change))
+// Rebuilds the entries' flash sprites (+0x18C) and caption sprites (+0x1C0) for the current region:
+// each listed entry with a status gets a flash sprite at its layout point (the byte triple depends
+// on the status and on whether the entry is a course), statuses 2 and 3 also get the caption;
+// entries without a status free both. The unused slots up to 12 are freed.
+void C_vt_003AB4D0::Func_DA0B0()
+{
+    CONV_STACK_THIS();
+    int l8 = m_layer + 8;
+    int l9 = m_layer + 9;
+    int region = m_region;
+    int count, full;
+    RegionCounts(region, count, full);
+    Raw<int>(0x8E0) = count;
+    int tag = region == 1 ? 7 : (region == 2 ? 15 : 1);
+    int i = 0;
+    if (count > 0) {
+        do {
+            CFeSpriteDef **slot = (CFeSpriteDef **)((char *)this + 0x18C) + i;
+            CFeSpriteDef **slot2 = slot + 13;
+            int id = m_ids[m_region][i];
+            int status = Status(i);
+            if (id < full) {
+                if (status == 0)
+                    goto release;
+                if (!*slot)
+                    *slot = g_feTexDict.Alloc(SprParent(), l8);
+                CVec2 pt = GetLayoutPoint(m_region, i);
+                float rev = (float)(signed char)g_pickReverse[LayoutBase(m_region) + i];
+                CVec4 white;
+                white.x = white.y = white.z = white.w = 1.0f;
+                CVec2 size(g_fe408128, g_fe40812C);
+                unsigned char b34 = 0x2F, b35 = 0x30;
+                switch (status) {
+                case 4:
+                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+                    b34 = 0x31;
+                    break;
+                case 3:
+                    b34 = 0x35;
+                    b35 = 0x36;
+                    break;
+                case 1:
+                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+                    break;
+                }
+                CVec2 pivot(0.5f, 0.5f);
+                ((CFeFlashSprite *)*slot)->Init(&pt, &pivot, &size, &white, 0.0f, id, b34, b35,
+                                                (unsigned char)(tag + id));
+                if (status == 2 || status == 3)
+                    EntryCaption(this, slot2, l9, pt, rev);
+            } else {
+                if (status == 0)
+                    goto release;
+                if (!*slot)
+                    *slot = g_feTexDict.Alloc(SprParent(), l8);
+                CVec2 pt = GetLayoutPoint(m_region, i);
+                float rev = (float)(signed char)g_pickReverse[LayoutBase(m_region) + i];
+                CVec4 white;
+                white.x = white.y = white.z = white.w = 1.0f;
+                CVec2 size(g_fe408128, g_fe40812C);
+                unsigned char b34 = 0x32;
+                switch (status) {
+                case 4:
+                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+                    b34 = 0x34;
+                    break;
+                case 1:
+                    size = CVec2(g_fe408128 * 0.5f, g_fe40812C * 0.5f);
+                    break;
+                }
+                CVec2 pivot(0.5f, 0.5f);
+                ((CFeFlashSprite *)*slot)->Init(&pt, &pivot, &size, &white, 0.0f, id, b34, 0x33, 0xFF);
+                if (status == 2 || status == 3)
+                    EntryCaption(this, slot2, l9, pt, rev);
+            }
+            goto next;
+        release:
+            if (*slot) {
+                g_feTexDict.Free(*slot, l8);
+                *slot = 0;
+            }
+            if (*slot2) {
+                g_feTexDict.Free(*slot2, l9);
+                *slot2 = 0;
+            }
+        next:
+            i++;
+        } while (i < Raw<int>(0x8E0));
+    }
+    if (Raw<int>(0x8E0) < 12) {
+        void **p = (void **)((char *)this + 0x18C) + Raw<int>(0x8E0);
+        for (int n = 12 - Raw<int>(0x8E0); n; n--, p++) {
+            if (p[0]) {
+                FreeLayerBlock(p[0], l8);
+                p[0] = 0;
+            }
+            if (p[13]) {
+                FreeLayerBlock(p[13], l9);
+                p[13] = 0;
+            }
+        }
+    }
+}
 
 // FUNCTION: 0x000e0e80
 // Parks the picker in its idle state (m_8e4 = 6): frees the slot blocks (E09F0), resets the status

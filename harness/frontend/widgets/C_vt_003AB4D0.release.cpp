@@ -1,0 +1,47 @@
+// Stand-ins for the externals of C_vt_003AB4D0::Release (0xD9860), which expands
+// CFeLoader::Func_154A0 and CFeStreamBuffer::Release: the XMV library calls, the movie, the
+// online allocator hooks.
+#include <xtl.h>
+#include "common/conv.h"
+#include "common/pin.h"
+#include "app/feloadtask.h"
+#include "cg1/audioengine.h"
+
+static void (*volatile g_relFp)();
+static volatile int g_relSink;
+
+// 0x2CC951 XMVDecoder_TerminateImmediately (non-LTCG library, __stdcall).
+void __stdcall XMVDecoder_TerminateImmediately(XMVDecoder *dec) { g_relSink = (int)dec; g_relFp(); }
+PIN_FUNC(XMVDecoder_TerminateImmediately);
+
+// 0x1C1740 CFeNode::FreeChildren: this=ECX.
+#include "cg1/fenode.h"
+void CFeNode::FreeChildren()
+{
+    g_relSink = 1 << (int)this;
+    g_relFp();
+}
+
+// 0x1C93D0 CXmvMovie::Update: this=ESI.
+void CXmvMovie::Update()
+{
+    g_relFp();
+    g_relSink = (int)this;
+    g_relFp();
+    g_relSink = m_state;
+}
+// 0x1C9480 CXmvMovie::Close: this on the stack, ret 4.
+void CXmvMovie::Close()
+{
+    CONV_STACK_THIS();
+    g_relSink = (int)this;
+    g_relFp();
+}
+
+void (*g_onlineFree)(void *mem);                      // 0x7593D8
+SOnlineMemHooks g_defaultMemHooks;                    // 0x4A1BC0
+CFeStreamBuffer *g_memHookOwner;                      // 0x4A1ED8
+static SOnlineMemHooks g_relHooks;
+extern "C" SOnlineMemHooks *GetOnlineMemHooks() { return &g_relHooks; }
+PIN_FUNC(GetOnlineMemHooks);
+void *volatile g_drvEscapeRelease[] = { &g_onlineFree, &g_defaultMemHooks, &g_memHookOwner };
