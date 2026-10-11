@@ -166,7 +166,7 @@ static __forceinline float RacerLapDistance(CRaceProgress *p)
     float seg = sp[p->split].distance - start;
     if (g_raceState.pointToPoint)
         return p->splitFrac * seg + start;
-    return RaceLength(p->lap + 1) + (p->splitFrac * seg + start);
+    return RaceLength(p->lapIndex + 1) + (p->splitFrac * seg + start);
 }
 
 // The racer holding race position `rank` (the last racer if none does) and its index.

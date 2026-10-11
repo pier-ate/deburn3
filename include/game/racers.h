@@ -48,7 +48,7 @@ struct CRaceProgress
     char      pad328[0x348 - 0x328];
     float     splitFrac;                // 0x348 fraction through the current split
     int       split;                    // 0x34C current split index
-    int       lap;                      // 0x350 current lap (0-based; RaceLength(lap + 1) is the distance at its end, 0x58F80)
+    int       lapIndex;                 // 0x350 a lap index: RaceLength(lapIndex + 1) is the distance at the end of the current lap (0x58F80); relation to `lap` (+0x14) unknown
     char      pad354[0x5F4 - 0x354];
     float     boost;                    // 0x5F4 (racer+0x16C4) boost bar fill, 0..1
     char      pad5F8[0x5FC - 0x5F8];
