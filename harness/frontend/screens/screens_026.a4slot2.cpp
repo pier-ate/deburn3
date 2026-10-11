@@ -30,6 +30,31 @@ void *volatile g_a4Escape[] = { &g_fe_55490A, g_fe_56D810, &g_feCaptionColour, &
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
 void DrawFeCellFitA() { g_a4Sink[0] = 3; }
 
+// --- 0x89330 (Func_89330, p493_fe) callees and tables ---
+// 0x1C3750 / 0x1C4750 / 0x1C4850 (callbacks; only their addresses are stored).
+void DrawFeCellFitB() { g_a4Sink[11] = 4; }
+void FeDrawCellText() { g_a4Sink[12] = 5; }
+void FeDrawCellTextA() { g_a4Sink[13] = 6; }
+// 0x8A0E0 InitBoardLayout: no arguments, an aligned frame, calls out.
+void InitBoardLayout() { ASM_OPAQUE(); CVec4 al; al.x = 1.0f; g_a4Esc[3] = &al; g_a4Sink[14] = 1; g_a4Clob(); }
+// 0xECB60 C_vt_003AB4A8::Func_ECB60: a=EAX, b=ECX, this and c,d,flag,e,f on the stack (ret 0x18).
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    CVec4 al; al.x = 1.0f; g_a4Esc[4] = &al;
+    g_a4Sink[8] = a;
+    g_a4Clob();
+    g_a4Sink[9] = (int)b;
+    g_a4Sink[10] = (int)b + (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
+}
+struct SFeCell026 { float a; float b; bool c; };
+SFeCell026 g_fe_467980[14];
+char g_fe_467738[16];
+float g_fe_3EAFEC_tune[11] = { 0, 0, 15, 170, 100, 110, 115, 5, 5, 5, 5 };
+float g_fe_56C570 = 1.0f, g_fe_56C59C = 2.0f, g_fe_56C5BC = 3.0f, g_fe_56C5C4 = 4.0f;
+CRaceState g_raceState;
+
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
 {

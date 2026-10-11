@@ -28,6 +28,10 @@
 #include "assets/events.h"
 #include "frontend/randomunlock.h"   // IsLocked
 #include <string.h>
+#include "render/matrix2d.h"         // TransformPoints (FeDrawFlash)
+#include "cg1/twod.h"               // g_2dCorners, Set2DTexture, Draw2DTexturedStrip
+#include "cg1/wstring.h"            // IntToWStr, g_minusSign
+#include "hud/awardswidget.h"       // g_hudFontTextDraw
 
 extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
 extern CVec4 g_feColourOn;              // 0x004081A0 (1, 1, 1, 1)
@@ -115,7 +119,121 @@ void CFeFlashSprite::SetPhase(float unused, float t)
         p.m_28 = f * 2.0f;
 }
 
-// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z  (NONMATCHING: XMM registers match (t in XMM1) since the size is scaled with CVec2::operator*(float), which stores x before loading y (the two-argument constructor loaded both first and pushed t to XMM3); left: the colour copy goes through EDI (game ESI) and the first size load is scheduled above the pushes; tried: colour copy hoisted to a local before s, c.w set at the top, store orders)
+// The per-draw parameters of a flash sprite (what 0xD77A0 reads from its `ctx`).
+struct SFlashDrawCtx
+{
+    int           m_00;
+    float         m_04;                 // < 0: no growth
+    float         m_08;                 // outline strength
+    float         m_0c;                 // scale / alpha
+    float         m_10;                 // angle in degrees
+    unsigned char m_14;                 // icon texture index (main)
+    unsigned char m_15;                 // icon texture index (outline, 0x8F = none)
+    unsigned char m_16;                 // number to print, 0xFF = none
+};
+
+// FUNCTION: 0x000d77a0 ?FeDrawFlash@@YAXPAUCFeFlashSprite@@PAX@Z (NONMATCHING frame 0xB4 and `and esp,-16` equal, logic follows the disassembly; differs in: spr/ctx homes (game spr=EBX, ctx=EDI; ours swapped), constants 0.5/1.0 hoisted into XMM5/XMM4 by the game, the rotation matrix is built once in the game and copied for the call; tried: CVec2 ctor vs operator forms for half/centre, per-field vs CVec2 stores for the uv corners)
+// Draws a flash sprite: an optional outline pass (fading with m_08), the icon, and its number. The
+// quad is spr's rectangle scaled about its centre, turned by the angle, as a textured strip.
+void FeDrawFlash(CFeFlashSprite *spr, void *context)
+{
+    const SFlashDrawCtx *ctx = (const SFlashDrawCtx *)context;
+    CVec2 half = spr->size * 0.5f;
+    CVec4 colour = spr->colour;
+    CVec2 centre = spr->pos + half;
+    g_2dCorners[4].x = 0.0f;
+    g_2dCorners[4].y = 0.0f;
+    g_2dCorners[5].x = 1.0f;
+    g_2dCorners[5].y = 0.0f;
+    g_2dCorners[6].x = 0.0f;
+    g_2dCorners[6].y = 1.0f;
+    g_2dCorners[7].x = 1.0f;
+    g_2dCorners[7].y = 1.0f;
+    float angle = (0.0f - ctx->m_10) * 0.0174533f;
+    float s = Sin(angle);
+    float c = Cos(angle);
+    CMatrix2D rot;
+    rot.x = CVec2(c, 0.0f - s);
+    rot.y = CVec2(s, c);
+    rot.t = CVec2(0.0f, 0.0f);
+    if (ctx->m_15 != 0x8F && ctx->m_14 != 0x31 && ctx->m_14 != 0x34) {
+        float scale;
+        if (0.0f > ctx->m_04)
+            scale = 0.5f;
+        else
+            scale = ctx->m_08 * 2.1f + 0.9f;
+        float k = ctx->m_0c * scale;
+        float hx = half.x * k;
+        float hy = half.y * k;
+        g_2dCorners[0] = CVec2(0.0f - hx, 0.0f - hy);
+        g_2dCorners[3] = CVec2(hx, hy);
+        g_2dCorners[1] = CVec2(hx, 0.0f - hy);
+        g_2dCorners[2] = CVec2(0.0f - hx, hy);
+        colour.w = (1.0f - ctx->m_08) * colour.w;
+        TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
+        Set2DTextureOutOfLine(g_feIconTextures[(signed char)ctx->m_15]);
+        Draw2DTexturedStrip(g_2dCorners, &colour, &centre, 4, &g_2dCorners[4]);
+    }
+    float scale;
+    if (0.0f > ctx->m_04) {
+        scale = 0.8f;
+    } else {
+        float t = ctx->m_04 * -0.3f;
+        scale = t + 1.3f;
+    }
+    float k = ctx->m_0c * scale;
+    float hx = half.x * k;
+    float hy = half.y * k;
+    g_2dCorners[0] = CVec2(0.0f - hx, 0.0f - hy);
+    g_2dCorners[3] = CVec2(hx, hy);
+    g_2dCorners[1] = CVec2(hx, 0.0f - hy);
+    g_2dCorners[2] = CVec2(0.0f - hx, hy);
+    TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
+    Set2DTexture(g_feIconTextures[(signed char)ctx->m_14]);
+    Draw2DTexturedStrip(g_2dCorners, &spr->colour, &centre, 4, &g_2dCorners[4]);
+    if (ctx->m_16 == 0xFF || ctx->m_14 == 0x35)
+        return;
+
+    signed char value = (signed char)ctx->m_16;
+    int number = value;
+    UTF16 text[8];
+    UTF16 *dst = text;
+    int digits;
+    if (value > 9) {
+        if (number < 0) {
+            text[0] = g_minusSign;
+            number = -number;
+            dst = text + 1;
+        }
+        digits = 2;
+    } else {
+        if (number < 0) {
+            text[0] = g_minusSign;
+            number = -number;
+            dst = text + 1;
+        }
+        digits = 1;
+    }
+    IntToWStr(dst, number, digits, 0);
+    float lo = 0.0f;
+    float hi = 1.0f;
+    CVec4 textColour = spr->colour;
+    float alpha = ClampF((ctx->m_0c - 0.5f) * 2.0f, lo, hi);
+    textColour.w = textColour.w * alpha;
+    CVec2 pivot(0.5f, 0.5f);
+    CFeSpriteDef hs;
+    hs.SetupFontText(g_font, &spr->pos, &pivot, &textColour, text, (PFN_FeSpriteDraw)g_hudFontTextDraw, 17.0f);
+    hs.textScale.x = 0.8f / hs.size.x;
+    hs.textScale.y = 0.8f / hs.size.y;
+    CVec2 mid = spr->pos + spr->size * 0.5f;
+    hs.size.x = hs.size.x * k;
+    hs.size.y = hs.size.y * k;
+    CVec2 hh = hs.size * 0.5f;
+    hs.pos = mid - hh;
+    hs.draw(&hs, &hs.invSize);
+}
+
+// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z (NONMATCHING: XMM registers match (t in XMM1) since the size is scaled with CVec2::operator*(float), which stores x before loading y (the two-argument constructor loaded both first and pushed t to XMM3); left: the colour copy goes through EDI (game ESI) and the first size load is scheduled above the pushes; tried: colour copy hoisted to a local before s, c.w set at the top, store orders)
 // A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, coloured like the
 // camera target with alpha t.
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)

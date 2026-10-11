@@ -64,7 +64,8 @@ int GetCourseStatus(CProfile *profile, int region, int course)
     return g_sink[6];
 }
 
-void FeDrawFlash(CFeFlashSprite *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_sink[0] = (int)spr; }   // 0xD77A0
+// 0xD77A0 FeDrawFlash: the real body (src/frontend/widgets/C_vt_003AB4D0.cpp, p493_fe).
+void FeDrawFlash(CFeFlashSprite *spr, void *ctx);
 void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
 // --- 0xD9730 Slot0 (in src): its callees and globals ---

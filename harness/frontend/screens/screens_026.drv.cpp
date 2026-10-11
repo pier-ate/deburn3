@@ -313,13 +313,6 @@ void C_vt_003AB4F0::Update()
     g_ssClob();
     m_fade += m_fadeTime;
 }
-// 0x89330: screen on the stack, ret 4, 16-aligned frame.
-void __stdcall Func_89330(C_vt_003ABEA4 *screen)
-{
-    CONV_STACK(screen);
-    CVec4 v16; g_026Align16 = &v16;
-    g_ssClob();
-    g_ssSink[21] = (int)screen;
-}
+// 0x89330 Func_89330: the real body (src/frontend/screens/screens_026.cpp, p493_fe).
 SOnlineBoardRow g_onlineBoard[8];
 void *volatile g_026Escape3[] = { g_onlineBoard, &g_feHeapLayers };

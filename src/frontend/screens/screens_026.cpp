@@ -186,6 +186,7 @@ void CMaskScreenView::RefreshButtons()
 
 #include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs
 #include "frontend/feheap.h"            // g_feHeapLayers
+#include "game/racers.h"                // g_raceState
 
 // FUNCTION: 0x00087900 (NONMATCHING 13 lines, fader block scheduling only: the game loads m_layer after the m_active store and g_feHeapLayers after the m_64 store, with layer+1/layer+2 leas up front; ours loads both first; tried: l1/l2 locals, the block as a forceinline helper on a fader pointer (no change), 600 s permuter. Fixed in match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local)
 // The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
@@ -881,4 +882,143 @@ void C_vt_003ABEA4::Slot2(int arg)
     }
     if (!skip)
         g_widgetMgr.m_w49D0.Func_ED6C0();
+}
+
+// Layout constants of the leaderboard (the cell widths/heights are game data at 0x3EAFEC, the four
+// screen-rect floats are file-statics of this TU's data).
+extern float g_fe_3EAFEC_tune[11];                              // 0x003EAFEC (items 2..10 are the cell sizes)
+extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
+struct SFeCell026 { float a; float b; bool c; };                // 12 bytes
+extern SFeCell026 g_fe_467980[14];                              // 0x00467980
+void DrawFeCellFitB();                                          // 0x1C3750 (callback; only its address is stored)
+void FeDrawCellText();                                          // 0x1C4750 (callback; only its address is stored)
+void FeDrawCellTextA();                                         // 0x1C4850 (callback; only its address is stored)
+
+static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
+
+// The record copy without the dead 16-byte object of CopyCellRecord (this function's `and esp,-16`
+// comes from its callees, and the extra object costs a 0x10 frame).
+static __forceinline void CopyCellRecordNA(CFeTextRecord &rec, const CFeTextRecord &tmpl)
+{
+    CONV_ALIGN16_OBJ();
+    rec.m_00.v = tmpl.m_00.v;
+    *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
+    *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
+    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
+    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+    rec.m_20.v = tmpl.m_20.v;
+    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
+    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
+    rec.m_38 = tmpl.m_38;
+    rec.m_3c = tmpl.m_3c;
+    rec.m_40 = tmpl.m_40;
+    rec.m_44 = tmpl.m_44;
+    rec.m_text = tmpl.m_text;
+    rec.m_4c = tmpl.m_4c;
+}
+
+// FUNCTION: 0x00089330 ?Func_89330@@YGXPAVC_vt_003ABEA4@@@Z (NONMATCHING ops and call sequence follow the disassembly, `and esp,-16` realign and rolled loop equal; frame 0x34 vs the game's 0x24, and the template-record copy is scheduled differently (the game hoists the template loads into esi/edi/ebx/ecx/xmm2/xmm3/edx once and interleaves the cell-constant stores with them); tried: CopyCellRecord with and without CONV_ALIGN16_OBJ (without it the `and esp` is lost), counted for-loop (unrolled x4) vs do-while over row/step pointers)
+// Lays the leaderboard screen's widgets out: the cell sizes, the header row (four prompts, the
+// rank labels in column 0 of the rows below) and the panel (Func_ECB60 + Func_ED6C0).
+void __stdcall Func_89330(C_vt_003ABEA4 *screen)
+{
+    InitBoardLayout();
+    g_fe_467980[0].a = 0.0f;
+    g_fe_467980[1].a = g_fe_3EAFEC_tune[2];
+    g_fe_467980[2].a = 13.0f;
+    g_fe_467980[3].a = 13.0f;
+    g_fe_467980[4].a = 13.0f;
+    g_fe_467980[5].a = 13.0f;
+    g_fe_467980[6].a = 13.0f;
+    g_fe_467980[9].a = 0.0f;
+    g_fe_467980[9].b = 40.0f;
+    g_fe_467980[10].b = g_fe_3EAFEC_tune[3];
+    g_fe_467980[10].a = g_fe_3EAFEC_tune[7];
+    g_fe_467980[11].b = g_fe_3EAFEC_tune[4];
+    g_fe_467980[11].a = g_fe_3EAFEC_tune[8];
+    g_fe_467980[12].b = g_fe_3EAFEC_tune[5];
+    g_fe_467980[12].a = g_fe_3EAFEC_tune[9];
+    g_fe_467980[13].b = g_fe_3EAFEC_tune[6];
+    g_fe_467980[13].a = g_fe_3EAFEC_tune[10];
+    *(int *)(g_fe_56D810 + 8) = g_raceState.numRacers + 1;
+
+    {
+        CFeTextRecord &rec = g_fe_56C850[0][1];
+        CopyCellRecordNA(rec, g_fe_56D850);
+        CVec2 centre(0.0f, 0.0f);
+        *(int *)&rec.m_30 = *(const int *)&centre.x;
+        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        rec.m_text = 0;
+    }
+    {
+        CFeTextRecord &rec = g_fe_56C850[0][2];
+        CopyCellRecordNA(rec, g_fe_56D850);
+        CVec2 centre(0.5f, 0.0f);
+        *(int *)&rec.m_30 = *(const int *)&centre.x;
+        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        rec.m_text = (const char *)g_textBank->strings[0x247];
+        if (rec.m_text) {
+            g_fe_467760[0][2].a = (int)DrawFeCellFitB;
+            g_fe_467760[0][2].c = (int)&rec;
+            g_fe_467760[0][2].b = (int)FeDrawCellText;
+        }
+    }
+    {
+        CFeTextRecord &rec = g_fe_56C850[0][3];
+        CopyCellRecordNA(rec, g_fe_56D850);
+        CVec2 centre(0.5f, 0.0f);
+        *(int *)&rec.m_30 = *(const int *)&centre.x;
+        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        rec.m_text = (const char *)g_textBank->strings[0x248];
+        if (rec.m_text) {
+            g_fe_467760[0][3].a = (int)DrawFeCellFitB;
+            g_fe_467760[0][3].c = (int)&rec;
+            g_fe_467760[0][3].b = (int)FeDrawCellText;
+        }
+    }
+    {
+        CFeTextRecord &rec = g_fe_56C850[0][4];
+        CopyCellRecordNA(rec, g_fe_56D850);
+        CVec2 centre(0.5f, 0.0f);
+        *(int *)&rec.m_30 = *(const int *)&centre.x;
+        *(int *)&rec.m_34 = *(const int *)&centre.y;
+        rec.m_text = (const char *)g_textBank->strings[0x249];
+        if (rec.m_text) {
+            g_fe_467760[0][4].a = (int)DrawFeCellFitB;
+            g_fe_467760[0][4].c = (int)&rec;
+            g_fe_467760[0][4].b = (int)FeDrawCellText;
+        }
+    }
+    int count = *(int *)(g_fe_56D810 + 8);
+    if (count > 1) {
+        const int *id = kBoardRankIds;
+        CFeTextRecord *row = &g_fe_56C850[1][0];
+        SFeStep026 *step = &g_fe_467760[1][0];
+        CVec2 zero(0.0f, 0.0f);
+        int n = count - 1;
+        do {
+            CopyCellRecordNA(*row, g_fe_56D850);
+            row->m_text = (const char *)g_textBank->strings[*id];
+            *(int *)&row->m_30 = *(const int *)&zero.x;
+            *(int *)&row->m_34 = *(const int *)&zero.y;
+            step->c = (int)row;
+            id++;
+            *(float *)&row->m_40 = 35.0f;
+            row->m_20.v = g_feCaptionColour.v;
+            step->a = (int)DrawFeCellFitA;
+            step->b = (int)FeDrawCellTextA;
+            row += 5;
+            step += 5;
+        } while (--n);
+    }
+
+    float v1 = g_fe_56C5C4, v2 = g_fe_56C59C, v3 = g_fe_56C570, v4 = g_fe_56C5BC;
+    *(CVec2 *)((char *)screen + 0x08) = CVec2(v1, v2);
+    *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
+    *(CVec2 *)((char *)screen + 0x18) = CVec2(v3, v4);
+    CVec2 zero2(0.0f, 0.0f);
+    CVec2 anchor(v1, v2);
+    CVec2 size(v3, v4);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &anchor, &zero2, false, g_fe_56D810, g_fe_467738);
+    g_widgetMgr.m_w49D0.Func_ED6C0();
 }
