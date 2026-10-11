@@ -209,7 +209,11 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     sizes = {int(r["va"], 16): int(r["size"]) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv")))}
-    game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1]}
+    # config/not_functions.txt lists Ghidra starts proven not to be functions (tools/startaudit.py): not game functions.
+    # (Only the totals use it, so it is not a cache input.)
+    nfp = os.path.join(ROOT, "config", "not_functions.txt")
+    nf = {int(l.split()[0], 16) for l in open(nfp, encoding="utf-8") if l.strip() and not l.startswith("#")} if os.path.exists(nfp) else set()
+    game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1] and va not in nf}
     # skip the permuter's temporary _variant_*.cpp files (they appear and vanish mid-run)
     srcs = [s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
             if not os.path.basename(s).startswith("_variant_")

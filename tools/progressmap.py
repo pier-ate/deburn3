@@ -95,7 +95,15 @@ def load_data():
             names[int(r["address"], 16)] = r["name"]
         except (ValueError, TypeError):
             pass
-    game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1]}
+    # config/not_functions.txt: Ghidra starts proven not to be functions (mid-instruction, tools/startaudit.py);
+    # their bytes belong to the preceding function, so they are not counted as game functions of their own.
+    nf = set()
+    nfp = os.path.join(ROOT, "config", "not_functions.txt")
+    if os.path.exists(nfp):
+        for line in open(nfp, encoding="utf-8"):
+            if line.strip() and not line.startswith("#"):
+                nf.add(int(line.split()[0], 16))
+    game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1] and va not in nf}
     return d, game, fnames, names
 
 

@@ -5,3 +5,79 @@
 0x0016E910  no references, starts mid-flow (test cl,cl; je) inside 0x16E5E0 (checked 2026-10-11)
 0x0018E230  no references, starts with a jbe inside 0x18E0E0 (checked 2026-10-11)
 0x000B7120  inside DrawTallySprite 0xB6F90 (real extent 0xB6F90-0xB7996; p428_mix)
+# 2026-10-11, tools/startaudit.py: Ghidra function starts that fall inside an instruction of the preceding
+# function. Almost all follow an instruction containing a 0xCC byte (push 0x3ecccccd, +0xcc, 0x550acc), which
+# Ghidra took for int3 alignment padding before a new function. None has callers.
+0x00014550  no callers, starts mid-instruction: inside `call 0x1c1250` at 0x1454d
+0x00014FF0  no callers, starts mid-instruction: inside `je 0x151bf` at 0x14fed
+0x00016E40  no callers, starts mid-instruction: inside `mulss xmm0, dword ptr [0x3ebfcc]` at 0x16e3b
+0x000318E0  no callers, starts mid-instruction: inside `cmp dword ptr [0x75ddcc], ebx` at 0x318dd
+0x0003CA90  no callers, starts mid-instruction: inside `je 0x3cb5f` at 0x3ca8d
+0x0004A660  no callers, starts mid-instruction: inside `movss dword ptr [esp + ecx*8 + 0x64], xmm2` at 0x4a65b
+0x00050BB0  no callers, starts mid-instruction: inside `movss xmm2, dword ptr [0x54f7cc]` at 0x50bab
+0x00054960  no callers, starts mid-instruction: inside `jmp dword ptr [ecx*4 + 0x54acc]` at 0x5495c
+0x00057050  no callers, starts mid-instruction: inside `mov ecx, dword ptr [edx + 0xcc]` at 0x5704d
+0x00057C30  no callers, starts mid-instruction: inside `mov ecx, dword ptr [ebp + 0xcc]` at 0x57c2d
+0x00057C40  no callers, starts mid-instruction: inside `movss xmm1, dword ptr [ecx + 0x2cc]` at 0x57c3b
+0x0006D3A0  no callers, starts mid-instruction: inside `jne 0x6d46f` at 0x6d39d
+0x0006EBE0  no callers, starts mid-instruction: inside `call 0xab850` at 0x6ebdd
+0x00075F40  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x75f3c
+0x00079720  no callers, starts mid-instruction: inside `mov eax, dword ptr [ebp + eax*4 + 0xcc]` at 0x7971c
+0x0007A440  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0x7a43d
+0x0007E490  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x7e48c
+0x000833A0  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0x8339d
+0x00084320  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x8431c
+0x00084330  no callers, starts mid-instruction: inside `call 0x141010` at 0x8432d
+0x00085A10  no callers, starts mid-instruction: inside `push 0x550acc` at 0x85a0e
+0x000867B0  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0x867ad
+0x00086B30  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x86b2c
+0x00088020  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0x8801d
+0x0008D260  no callers, starts mid-instruction: inside `mov cl, byte ptr [eax + 0x44d0cc]` at 0x8d25d
+0x0008D740  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x8d73c
+0x0008F0D0  no callers, starts mid-instruction: inside `mov dword ptr [ebp + 0xcc], ebx` at 0x8f0cd
+0x00090550  no callers, starts mid-instruction: inside `lea ecx, [eax + 0xcc]` at 0x9054d
+0x00091EE0  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x91edc
+0x000984A0  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x9849c
+0x00099360  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x9935c
+0x0009A580  no callers, starts mid-instruction: inside `mov edx, 0x550acc` at 0x9a57e
+0x0009C330  no callers, starts mid-instruction: inside `push 0x550acc` at 0x9c32e
+0x0009DDD0  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x9ddcc
+0x000A1C90  no callers, starts mid-instruction: inside `movss dword ptr [esi + 0xcc], xmm2` at 0xa1c8b
+0x000A7A40  no callers, starts mid-instruction: inside `call 0xd4700` at 0xa7a3d
+0x000AABE0  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0xaabdc
+0x000AB620  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0xab61d
+0x000ADE60  no callers, starts mid-instruction: inside `add esp, 0xcc` at 0xade5d
+0x000B12D0  no callers, starts mid-instruction: inside `push 0x3e4ccccd` at 0xb12cd
+0x000B2FA0  no callers, starts mid-instruction: inside `push 0x550acc` at 0xb2f9e
+0x000B3460  no callers, starts mid-instruction: inside `lea eax, [esi + 0x2cc]` at 0xb345d
+0x000B36E0  no callers, starts mid-instruction: inside `mov ax, word ptr [ebp + 0x2cc]` at 0xb36dc
+0x000B4A20  no callers, starts mid-instruction: inside `mov dword ptr [esi + 0xcc], 2` at 0xb4a1d
+0x000B8DA0  no callers, starts mid-instruction: inside `subss xmm0, dword ptr [eax*8 + 0x49facc]` at 0xb8d9a
+0x000DE9B0  no callers, starts mid-instruction: inside `divss xmm3, dword ptr [0x5716cc]` at 0xde9ab
+0x000EDFE0  no callers, starts mid-instruction: inside `movss xmm1, dword ptr [0x4087cc]` at 0xedfdb
+0x00105D00  no callers, starts mid-instruction: inside `add edx, 0x1cc` at 0x105cfd
+0x00105E50  no callers, starts mid-instruction: inside `add edx, 0x1cc` at 0x105e4d
+0x00109D40  no callers, starts mid-instruction: inside `movss xmm0, dword ptr [edi + 0x1cc]` at 0x109d3b
+0x001191F0  no callers, starts mid-instruction: inside `mov dword ptr [esi + 0x4cc], edx` at 0x1191ed
+0x0011A100  no callers, starts mid-instruction: inside `movss dword ptr [esi + 0x1cc], xmm0` at 0x11a0fb
+0x0011D770  no callers, starts mid-instruction: inside `movss xmm2, dword ptr [0x3b16cc]` at 0x11d76b
+0x00120400  no callers, starts mid-instruction: inside `mov edi, 0x3acc30` at 0x1203fd
+0x001354E0  no callers, starts mid-instruction: inside `mulss xmm0, dword ptr [0x3ebfcc]` at 0x1354db
+0x0013DAA0  no callers, starts mid-instruction: inside `mov edx, 0x3ad7cc` at 0x13da9e
+0x00141560  no callers, starts mid-instruction: inside `push 0x3ecccccd` at 0x14155c
+0x0014A8F0  no callers, starts mid-instruction: inside `movss dword ptr [esi + 0x5cc], xmm1` at 0x14a8eb
+0x0014C930  no callers, starts mid-instruction: inside `mov byte ptr [ebx + 0x8cc], al` at 0x14c92d
+0x00156EB0  no callers, starts mid-instruction: inside `push 0x3dcccccd` at 0x156eac
+0x0016F440  no callers, starts mid-instruction: inside `movss xmm0, dword ptr [edi + 0x18cc]` at 0x16f43b
+0x0017F110  no callers, starts mid-instruction: inside `movss xmm0, dword ptr [0x3b17cc]` at 0x17f10b
+0x00192370  no callers, starts mid-instruction: inside `call 0x1aef80` at 0x19236d
+0x00193DC0  no callers, starts mid-instruction: inside `mov eax, dword ptr [esi + 0x18cc]` at 0x193dbd
+0x0019D450  no callers, starts mid-instruction: inside `imul ecx, ecx, 0x1cc` at 0x19d44d
+0x001A1D00  no callers, starts mid-instruction: inside `lea edi, [esi + 0x117cc]` at 0x1a1cfd
+0x001A3D30  no callers, starts mid-instruction: inside `mov dword ptr [ebp + esi*8 + 0x123cc], edx` at 0x1a3d2c
+0x001AB130  no callers, starts mid-instruction: inside `imul ecx, ecx, 0x1cc` at 0x1ab12d
+0x001AC470  no callers, starts mid-instruction: inside `imul ecx, ecx, 0x1cc` at 0x1ac46d
+0x001B9790  no callers, starts mid-instruction: inside `call 0x2163b0` at 0x1b978d
+0x001BDBB0  no callers, starts mid-instruction: inside `mov byte ptr [esi + 0xcc], bl` at 0x1bdbad
+0x001BFD00  no callers, starts mid-instruction: inside `mov dword ptr [0x75dccc], ecx` at 0x1bfcfd
+0x001C01C0  no callers, starts mid-instruction: inside `cmp dword ptr [0x75ddcc], edi` at 0x1c01bd
