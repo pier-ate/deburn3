@@ -88,7 +88,7 @@ bool CScreenView0D78::Show(int code, int textId)
     return true;
 }
 // 0x78DD0: this=EBX, value=EAX.
-void CScreenView2A08::Func_78DD0(int value)
+bool CScreenView2A08::Func_78DD0(int value)
 {
     g_sink[6] = value;
     W4A_NEEDS_ALIGNED();
@@ -101,6 +101,7 @@ void CScreenView2A08::Func_78DD0(int value)
     g_sink[9] = a + b;
     g_sink[10] = (int)this;
     g_sink[15] = (int)this + b;
+    return true;
 }
 // 0x8D790: screen on the stack, ret 4.
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen)

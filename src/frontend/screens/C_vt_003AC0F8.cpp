@@ -16,6 +16,7 @@
 #include "game/raceobj.h"
 #include "frontend/fecommon.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
+#include "frontend/p17_fe.h"                         // CScreenView2A08 (0x78DD0)
 
 // FUNCTION: 0x00078d50
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
@@ -521,4 +522,127 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
         }
     }
     return id;
+}
+
+// ---- 0x78DD0 (placed here: it uses the helpers above). The screen g_screenMgr.m_s2A08 (the "view"
+// CScreenView2A08 in p17_fe.h is the game's own name for this object; callers are in flow_018).
+extern char g_fe_559F8C[];              // 0x00559F8C a front-end screen object
+extern char g_unlocked[];               // 0x0044D068
+
+// The track filter both loops of 0x78DD0 share: skip names with an 'M' in the fourth character, tracks
+// that are enabled already or not in the list, and variants that are not open.
+static __forceinline bool TrackAvailable(CgsID id)
+{
+    char name[16];
+    CgsIDToString(id, name);
+    if (name[3] == 'M')
+        return false;
+    if (g_trackList.IsEnabled(id))
+        return false;
+    if (g_trackList.Find(id) < 0)
+        return false;
+    int t = FindTrackIndex(id);
+    return t == -1 || g_trackOpen[t];
+}
+
+// FUNCTION: 0x00078dd0 ?Func_78DD0@CScreenView2A08@@QAE_NH@Z (NONMATCHING logic follows the disassembly; this arrives on the stack (the game has this=EBX direct, value=EAX, no `and esp`) so the whole frame and every home differ; tried: unrolled for vs do-while (rolled, 651 -> 615 diff lines), TrackAvailable forceinline helper)
+// Sets the screen up (this=EBX, value=EAX = the mode): lists the unlocked cars, one random track per
+// region (US, EU, AS) and the tracks of the chosen region, then builds the menu for the mode.
+bool CScreenView2A08::Func_78DD0(int value)
+{
+    char *p = (char *)this;
+#define F(T, off) (*(T *)(p + (off)))
+    F(int, 0x20) = value;
+    if (g_feCurrentScreen == g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    F(short, 0xC8) = 0;
+    F(short, 0xCA) = 4;
+    if (F(int, 0x6C0) > 4)
+        F(int, 0x6C0) = 4;
+    F(int, 0x518) = 0x2CB;
+    F(CgsID, 0x1E8) = PickRandomUnlocked();
+    F(int, 0x6B0) = 1;
+    int i = 0;
+    do {        // rolled in the game (a do-while keeps the loop from unrolling)
+        if (!IsLocked(i)) {
+            F(CgsID, 0x1E8 + F(int, 0x6B0) * 8) = g_vehicleIds[i];
+            F(int, 0x518 + F(int, 0x6B0) * 4) = i < 0 ? 0x47B : i + 0x5AD;
+            F(int, 0x6B0)++;
+        }
+        i++;
+    } while (i < 100);
+    if (F(int, 0x6BC) >= F(int, 0x6B0))
+        F(int, 0x6BC) = 0;
+    F(int, 0xCC) = 3;
+    F(int, 0xDC) = 0x2CB;
+    F(int, 0xEC) = 1;
+    for (int k = 0; k < 3; k++) {
+        for (int t = 0; t < g_trackList.count; t++) {
+            CgsID id = g_trackList.ids[t];
+            if (!TrackAvailable(id))
+                continue;
+            if (TrackRegionOf(id) == k) {
+                F(int, 0xCC + F(int, 0xEC) * 4) = k;
+                int text;
+                switch (k) {
+                case 0:  text = 0x2CC; break;
+                case 1:  text = 0x2CD; break;
+                case 2:  text = 0x2CE; break;
+                default: text = 0;     break;
+                }
+                F(int, 0xDC + F(int, 0xEC) * 4) = text;
+                F(int, 0xEC)++;
+                break;
+            }
+        }
+    }
+    if (F(int, 0x6B4) >= F(int, 0xEC))
+        F(int, 0x6B4) = 0;
+    F(int, 0x190) = 0x2CB;
+    if (F(int, 0x6B4) == 0) {
+        F(CgsID, 0xF0) = PickRandomTrackA();
+        F(int, 0x1E0) = 1;
+    } else {
+        int region = F(int, 0xCC + F(int, 0x6B4) * 4);
+        F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
+        F(int, 0x1E0) = 1;
+        for (int t = 0; t < g_trackList.count; t++) {
+            CgsID id = g_trackList.ids[t];
+            if (!TrackAvailable(id))
+                continue;
+            if (TrackRegionOf(id) == region) {
+                F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
+                int v = FindTrackIndex(id);
+                F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;
+                F(int, 0x1E0)++;
+            }
+        }
+    }
+    if (F(int, 0x6B8) >= F(int, 0x1E0))
+        F(int, 0x6B8) = 0;
+    C_vt_003AC0F8 *screen = (C_vt_003AC0F8 *)this;
+    switch (F(int, 0x20)) {
+    case 2:
+    case 3:
+        screen->ShowMenuOneCol(0);
+        break;
+    default:
+        screen->ShowMenuThreeCols(0);
+        break;
+    case 1:
+        screen->ShowMenuTwoCols(0);
+        break;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    F(int, 0x6C4) = 0;
+    return true;
+#undef F
 }

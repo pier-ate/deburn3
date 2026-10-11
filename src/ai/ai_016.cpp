@@ -3596,7 +3596,10 @@ void CB3AIDriver::CalculateSteerAngle()
     d->m_9cc = d->m_9c0;
 }
 
-// 0x00177B90 CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), MVP draft from the disassembly.
+#endif // B3_MVP
+
+// FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING semantics follow the disassembly (promoted from the MVP draft, B3_MVP gate removed, driver stand-in deleted, no other match lost); register homes differ: game keeps node216=EBX, seg=EDI, lane=ESI with cur/curSeg in [esp+0x1c]/[esp+0x14], ours EDI/ESI/EBX with different spills, so every block is shifted; tried: RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop; left to the permuter)
+// CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), from the disassembly.
 // From node216 on the planner's segment: while the lanes there are blocked, step along link `lane` (then from the
 // start along the other link) to the first node whose lanes are free; from there walk link `lane` while the lanes
 // ahead stay clear (taking a step only when RoadLinkReaches says the lane reaches it from node214 within
@@ -3617,12 +3620,6 @@ struct CAIEdgeView
 static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
 {
     return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;     // ClearAhead(node, 1), inlined
-}
-static int EdgeLaneCheck(unsigned char slot, CAIPlanner *pl, unsigned short from, unsigned short to)
-{
-    if (slot == 0xFF)                   // MVP: tested before the wrap read (the original reads g_roadSegs[255] first)
-        return 4;
-    return NearLaneCheck(slot, pl, from, to);
 }
 void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                        unsigned char *outSeg, unsigned short *outNode)
@@ -3700,7 +3697,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
         unsigned short node = cur;
         const CRoadNode *nd0 = &walkSeg->m_track->m_nodes[node];
         unsigned short first = nd0->m_next[lane];
-        int r = EdgeLaneCheck(nd0->m_seg[lane], this, first, (unsigned short)(first + 8));
+        int r = RoadLaneCheck(nd0->m_seg[lane], (int)this, first, (unsigned short)(first + 8));
         if (r & 4) {
             dist = v->m_owner->m_2444;
         } else {
@@ -3725,7 +3722,7 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
                 node = next;
                 const CRoadNode *nd2 = &walkSeg->m_track->m_nodes[node];
                 unsigned short n2 = nd2->m_next[lane];
-                r = EdgeLaneCheck(nd2->m_seg[lane], this, n2, (unsigned short)(n2 + 8));
+                r = NearLaneCheck(nd2->m_seg[lane], this, n2, (unsigned short)(n2 + 8));
             } while (!(r & 4));
             edgeSeg = curSeg;
             dist = (curSeg != walkSeg) ? 0.0f : v->m_owner->m_2444;
@@ -3755,7 +3752,6 @@ void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short no
     dir.Normalise();
     out->v = _mm_add_ps(_mm_mul_ps(dir.v, _mm_set1_ps(dist)), base.v);
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x00175a00
 // acosf wrapper (cdecl, result in ST0); also called from the RenderWare audio code (0x1F7EAE).

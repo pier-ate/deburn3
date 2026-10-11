@@ -10,6 +10,11 @@
 #include "cg1/cgsid.h"
 #define SS_GLOBALS
 #define SS_PLAY
+#define SS_FADE
+#define SS_OPEN
+#define SS_REFRESH
+#define SS_D4700
+#include "frontend/p17_fe.h"
 #include "screen_standins.h"
 
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
@@ -153,8 +158,21 @@ CgsID PickRandomTrackA();
 CgsID __stdcall PickRandomTrackAInRegion(int region);
 
 CgsID g_pickOut;
+char g_fe_559F8C[4];                    // 0x00559F8C
+char g_unlocked[100];                   // 0x0044D068
+const CgsID g_vehicleIds[kNumVehicleIds] = { 1 };   // 0x0039D870
+void *volatile g_escape78DD0[] = { g_unlocked, (void *)g_vehicleIds };
+// 0x8D630 PickRandomUnlocked: no arguments, u64 in EDX:EAX.
+static volatile CgsID g_unlockSink;
+CgsID PickRandomUnlocked() { g_ssClob(); return g_unlockSink; }
+// 0x78DD0 (caller 0x6C8B0): this=EBX, mode=EAX; a plain helper keeps HarnessEntry unaligned.
+static __declspec(noinline) void CallSetup78DD0(int mode)
+{
+    Screen2A08().Func_78DD0(mode);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
 {
+    CallSetup78DD0(count);
     g_s0F8.ShowMenuThreeCols(count);
     g_s0F8.ShowMenuTwoCols(count);
     g_s0F8.ShowMenuOneCol(0);

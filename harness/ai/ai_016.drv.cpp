@@ -559,18 +559,7 @@ extern "C" __declspec(dllexport) float HarnessEntryMatch(CB3AIDriver *d, float s
     return d->CalcSpeedMatchSpeed(speed);
 }
 
-// 0x177B90: this and six args on the stack (ret 0x1C), no register inputs.
-void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
-                                       unsigned char *outSeg, unsigned short *outNode)
-{
-    CONV_STACK_THIS(); CONV_STACK(node216); CONV_STACK(node214); CONV_STACK(side); CONV_STACK(out);
-    CONV_STACK(outSeg); CONV_STACK(outNode);
-    g_sink = node216 + node214 + side;
-    *outSeg = 1;
-    *outNode = 2;
-    g_fp();
-    out->x = 1.0f;
-}
+// 0x177B90 CalculateEdgePosition is the real body in src/ai/ai_016.cpp now (reached from HarnessEntryNextTarget).
 
 // 0x176009 (CB3AITarget::Update): push this; call 0x176AF0 (ret 4).
 extern "C" __declspec(dllexport) void HarnessEntryNextTarget(CAIPlanner *p)

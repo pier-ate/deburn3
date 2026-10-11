@@ -33,7 +33,7 @@ inline CScreenView0D78 &Screen0D78() { return *(CScreenView0D78 *)&g_screenMgr.m
 struct CScreenView2A08
 {
     void *vptr;
-    void Func_78DD0(int value);
+    bool Func_78DD0(int value);         // returns true (mov al,1); defined in src/frontend/screens/C_vt_003AC0F8.cpp
 };
 inline CScreenView2A08 &Screen2A08() { return *(CScreenView2A08 *)&g_screenMgr.m_s2A08; }
 
