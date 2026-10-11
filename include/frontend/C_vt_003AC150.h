@@ -1,12 +1,11 @@
 // The menu-flow state C_vt_003AC150 (g_menuFlow+0x178, size 0x30) as the functions of
 // src/frontend/flow/C_vt_003AC150.cpp see it: the online results step, which follows the game
 // mode's replay/ghost type and shows a status mask on the screen at g_screenMgr+0xD28.
-// MERGE ITEM (menuflow.h owner): give menuflow.h's C_vt_003AC150 these members (m_mode, m_timer,
-// m_20, m_24, m_28) and the methods below instead of m_data[0x18]; the class here is a layout copy.
 #ifndef FRONTEND_C_VT_003AC150_H
 #define FRONTEND_C_VT_003AC150_H
 
 #include "cg1/statemachine.h"
+#include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fescreen.h"
 #include "game/raceobj.h"
@@ -46,37 +45,11 @@ public:
     bool m_flag73;                      // +0x73
 };
 
-class CFlowState3AC150 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);     // 0x6A7C0 (not decompiled yet)
-
-    void UpdateSessionScreen();         // 0x6A8F0 (this=EDI)
-    void Tick();                        // 0x6ADE0 (this=EAX)
-    void AdvanceMode();                 // 0x6ADB0 (this=ESI)
-    unsigned __int64 StatusMaskA(CFlowModeView *mode);  // 0x6B240 (this=EAX, mode=ESI; returns EDX:EAX)
-    unsigned __int64 StatusMaskB(CFlowModeView *mode);  // 0x6B2D0 (this=EAX, mode=ESI; returns EDX:EAX)
-    void Func_6A130(C_vt_003ABE3C *screen, int value);  // 0x6A130 (this on the stack, ret 0xC; not decompiled)
-    void Enter0();                      // 0x6AAC0 (this=EDI; not decompiled)
-    void Enter1();                      // 0x6AC10 (this=EDI)
-    // p49_hot (added): the step's button handler (button=EAX, this=ECX; 0x6AF90) and the
-    // callees OnMessage / Enter1 reach (not decompiled: stand-ins in the driver).
-    void OnButton(int button);          // 0x6AF90
-    void Func_6A970();                  // 0x6A970 (this=EBX)
-    void Func_6AE80(int a);             // 0x6AE80 (a=EAX, this=ECX)
-    void Func_6A480(void *screen, bool flag);   // 0x6A480 (this on the stack, ret 0xC)
-
-    int   m_mode;                       // +0x18 0 / 1 (online step), 2 / 3 after AdvanceMode
-    float m_timer;                      // +0x1C seconds in the current step
-    int   m_20;                         // +0x20
-    int   m_24;                         // +0x24
-    bool  m_28;                         // +0x28
-};
-typedef char CheckSize_CFlowState3AC150[sizeof(CFlowState3AC150) == 0x30 ? 1 : -1];
+// The class C_vt_003AC150 itself lives in menuflow.h (it is a member of CMenuFlow).
 
 // 0x6B110: starts a step (kind 0..2: 2 enters step 1 with Enter0, the others Enter1); this in ECX,
 // kind in EAX.
-void FlowStartStep(int kind, CFlowState3AC150 *self);
+void FlowStartStep(int kind, C_vt_003AC150 *self);
 // 0x6B200: tells the lobby to refresh ownership when the screen is online; returns a fixed mask.
 unsigned __int64 FlowLobbyMask();
 

@@ -219,17 +219,17 @@ bool NetAllPlayersFinished()
     return true;
 }
 
-CFlowState3AC150 g_flowState178;
+C_vt_003AC150 g_flowState178;
 
 // Other callers in the TU (0x6A970, 0x6AE80, 0x6AF90, 0x6AB30, ...).
-void OtherCaller1(CFlowState3AC150 *s, int n)
+void OtherCaller1(C_vt_003AC150 *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     if (n)
         s->AdvanceMode();
     ScreenSetMask(&g_screenMgr.m_s0D28, FlowLobbyMask());
 }
-void OtherCaller2(CFlowState3AC150 *s, int n)
+void OtherCaller2(C_vt_003AC150 *s, int n)
 {
     W4A_NEEDS_ALIGNED();
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
@@ -239,7 +239,7 @@ void OtherCaller2(CFlowState3AC150 *s, int n)
         s->AdvanceMode();
 }
 // 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
-static __declspec(noinline) void PlainCaller(CFlowState3AC150 *s, int n)
+static __declspec(noinline) void PlainCaller(C_vt_003AC150 *s, int n)
 {
     s->Func_6A130(&g_screenMgr.m_s0D28, n);
 }
@@ -248,7 +248,7 @@ static __declspec(noinline) void PlainCaller(CFlowState3AC150 *s, int n)
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
 {
     W4A_NEEDS_ALIGNED();
-    CFlowState3AC150 *s = &g_flowState178;
+    C_vt_003AC150 *s = &g_flowState178;
     s->OnMessage(msg, 0, n, 0);
     OtherCaller1(s, n);
     OtherCaller2(s, n);

@@ -31,10 +31,10 @@ public:
     int  m_id;                              // +0x08
 };
 
-// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@CFlowState3AC150@@
+// FUNCTION: 0x0006a8f0 ?UpdateSessionScreen@C_vt_003AC150@@
 // The online step's per-frame screen update: shows the status mask and, once everyone finished
 // in replay type 4, hands over to 0x6A130.
-void CFlowState3AC150::UpdateSessionScreen()
+void C_vt_003AC150::UpdateSessionScreen()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     switch (mode->ReplayType()) {
@@ -49,8 +49,8 @@ void CFlowState3AC150::UpdateSessionScreen()
     }
 }
 
-// FUNCTION: 0x0006adb0 ?AdvanceMode@CFlowState3AC150@@
-void CFlowState3AC150::AdvanceMode()
+// FUNCTION: 0x0006adb0 ?AdvanceMode@C_vt_003AC150@@
+void C_vt_003AC150::AdvanceMode()
 {
     if (m_mode == 0) {
         ScreenRefresh(true, &g_screenMgr.m_s0D1C);
@@ -61,8 +61,8 @@ void CFlowState3AC150::AdvanceMode()
     }
 }
 
-// FUNCTION: 0x0006ade0 ?Tick@CFlowState3AC150@@
-void CFlowState3AC150::Tick()
+// FUNCTION: 0x0006ade0 ?Tick@C_vt_003AC150@@
+void C_vt_003AC150::Tick()
 {
     m_timer = g_audio4AE1FC + m_timer;
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
@@ -87,10 +87,10 @@ void CFlowState3AC150::Tick()
     }
 }
 
-// FUNCTION: 0x0006aac0 ?Enter0@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load)
+// FUNCTION: 0x0006aac0 ?Enter0@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero stores use ECX (xor ecx,ecx before push esi) and EBX is cleared later (xor ebx,ebx after the slot count load); ours shares one zero in EBX and clears it first, which shifts everything after; case bodies and call set-ups look the same; tried: m_20 = m_24 = 0, stores after the loop; p64: one u64 zero store, a forceinline ClearStepFlags helper (both identical to before). In the game the zero is defined before the esi load (eax still holds g_session, so ECX is picked) and the loop counter takes EAX later; ours defines it after the load)
 // Starts the online results step: clears the per-player flags and opens the screen the mode's
 // replay type calls for (0 and 2: the commit screen; 3, 4 and 5: the status mask screen).
-void CFlowState3AC150::Enter0()
+void C_vt_003AC150::Enter0()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     m_20 = 0;
@@ -127,7 +127,7 @@ void CFlowState3AC150::Enter0()
 }
 
 // FUNCTION: 0x0006b110
-void FlowStartStep(int kind, CFlowState3AC150 *self)
+void FlowStartStep(int kind, C_vt_003AC150 *self)
 {
     if (kind >= 0 && kind <= 2) {
         if (self->m_mode == 2)
@@ -179,10 +179,10 @@ unsigned __int64 FlowLobbyMask()
     return 0x220000;
 }
 
-// FUNCTION: 0x0006b240 ?StatusMaskA@CFlowState3AC150@@ (NONMATCHING: the dispatch and every case body match; the game places the uninitialised-result default block (reads the 8-byte stack slot) last and our build places it right after the dispatch, and the return-0 tail is shared differently; tried: switch with case order 0/1 and 1/0, explicit default last / first, if/else chain (no `sub eax,0`), result-variable with break, local declared in default)
+// FUNCTION: 0x0006b240 ?StatusMaskA@C_vt_003AC150@@ (NONMATCHING: the dispatch and every case body match; the game places the uninitialised-result default block (reads the 8-byte stack slot) last and our build places it right after the dispatch, and the return-0 tail is shared differently; tried: switch with case order 0/1 and 1/0, explicit default last / first, if/else chain (no `sub eax,0`), result-variable with break, local declared in default)
 // The status mask shown for the current step. The game falls off the switch for any other m_mode
 // and returns the 8-byte stack slot unset.
-unsigned __int64 CFlowState3AC150::StatusMaskA(CFlowModeView *mode)
+unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
@@ -201,8 +201,8 @@ unsigned __int64 CFlowState3AC150::StatusMaskA(CFlowModeView *mode)
     }
 }
 
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@CFlowState3AC150@@ (NONMATCHING: same default-block placement as 0x6B240 (the uninitialised-result block is last in the game, right after the dispatch in ours) and the shared return 0; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000 (neg/sbb), if-return order, break-style cases)
-unsigned __int64 CFlowState3AC150::StatusMaskB(CFlowModeView *mode)
+// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: same default-block placement as 0x6B240 (the uninitialised-result block is last in the game, right after the dispatch in ours) and the shared return 0; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000 (neg/sbb), if-return order, break-style cases)
+unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
@@ -240,17 +240,17 @@ static __forceinline bool Slot38AsBool(CFlowModeView *mode)
     return ((CFlowModeBoolView *)mode)->Slot38();
 }
 
-static __forceinline void ShowMask(CFlowState3AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
+static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, unsigned __int64 mask)
 {
     View(&g_screenMgr.m_s0D28)->Func_87AD0(0, false);
     ScreenSetMask(&g_screenMgr.m_s0D28, mask);
     self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
 }
 
-// FUNCTION: 0x0006ac10 ?Enter1@CFlowState3AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals; p64: float 0.0f stores for m_20/m_24 (xorps+movss, wrong); the game's xor ecx,ecx is scheduled before the mode load so ECX is picked since EAX still holds g_session, the loop's xor eax,eax is a separate rematerialisation)
+// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals; p64: float 0.0f stores for m_20/m_24 (xorps+movss, wrong); the game's xor ecx,ecx is scheduled before the mode load so ECX is picked since EAX still holds g_session, the loop's xor eax,eax is a separate rematerialisation)
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
-void CFlowState3AC150::Enter1()
+void C_vt_003AC150::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     unsigned __int64 mask;
@@ -287,10 +287,10 @@ void CFlowState3AC150::Enter1()
     }
 }
 
-// FUNCTION: 0x0006af90 ?OnButton@CFlowState3AC150@@
+// FUNCTION: 0x0006af90 ?OnButton@C_vt_003AC150@@
 // The step's button handler: confirm / back / select presses go to the status screen, the pad
 // codes 0..3 leave the step (back to the loading state) or advance it.
-void CFlowState3AC150::OnButton(int button)
+void C_vt_003AC150::OnButton(int button)
 {
     switch (button) {
     case 0x43:
@@ -393,7 +393,7 @@ static __forceinline void ResetResultWidgets()
     Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
 }
 
-// FUNCTION: 0x0006a130 ?Func_6A130@CFlowState3AC150@@ NONMATCHING
+// FUNCTION: 0x0006a130 ?Func_6A130@C_vt_003AC150@@ NONMATCHING
 // NONMATCHING structure and instruction mix agree; register homes differ: game net=EDI, this reloaded from
 // [esp+0x5c], loop index spilled to [esp+0x64]; ours net=EBP, this=EDI, index in EBX, because the harness gives
 // Func_61F20/Func_C8A60 a stack EBX argument (callers are alignment-mode W4A frames) where the game passes EBX/ESI
@@ -423,7 +423,7 @@ static __forceinline void ResetResultWidgets()
             slot->m_4D = 1;                                                                     \
         }                                                                                       \
     }
-void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
+void C_vt_003AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 {
     CONV_STACK_THIS();
     CONV_STACK(screen);
@@ -476,11 +476,11 @@ void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
 #undef POST_SLOT_PEERS
 #undef SENT
 
-// FUNCTION: 0x0006a480 ?Func_6A480@CFlowState3AC150@@ (NONMATCHING p452 first draft: behaviour from the disassembly (posts each racer / session slot not yet sent to the screen, flag = the replay-type 0 path posts the local peer first); never compared in detail)
+// FUNCTION: 0x0006a480 ?Func_6A480@C_vt_003AC150@@ (NONMATCHING p452 first draft: behaviour from the disassembly (posts each racer / session slot not yet sent to the screen, flag = the replay-type 0 path posts the local peer first); never compared in detail)
 // Posts the peers of the online session to the results screen once each: every player slot that
 // is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
 // "sent" byte.
-__declspec(noinline) void CFlowState3AC150::Func_6A480(void *screen, bool flag)
+__declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
 {
     CONV_STACK_THIS();
     CONV_STACK(screen);
@@ -571,8 +571,8 @@ __declspec(noinline) void CFlowState3AC150::Func_6A480(void *screen, bool flag)
     }
 }
 
-// FUNCTION: 0x0006a7c0 ?OnMessage@CFlowState3AC150@@ (NONMATCHING msg 3 clears m_20/m_24 through the zero register that is also the loop counter (xor eax,eax; mov [edi+20],eax) and the game leaves the byte stores as immediates; ours stores immediates then a separate counter, or with an int i=0 hoist uses EBX as the zero everywhere; case order, this=EDI/EBX hand-off and all calls match; tried: per-case locals, int i=0 hoist)
-void CFlowState3AC150::OnMessage(int msg, int context, int a, int b)
+// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@ (NONMATCHING msg 3 clears m_20/m_24 through the zero register that is also the loop counter (xor eax,eax; mov [edi+20],eax) and the game leaves the byte stores as immediates; ours stores immediates then a separate counter, or with an int i=0 hoist uses EBX as the zero everywhere; case order, this=EDI/EBX hand-off and all calls match; tried: per-case locals, int i=0 hoist)
+void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case 3: {
@@ -615,10 +615,10 @@ void CFlowState3AC150::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x0006ae80 ?Func_6AE80@CFlowState3AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call)
+// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call)
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
-void CFlowState3AC150::Func_6AE80(int a)
+void C_vt_003AC150::Func_6AE80(int a)
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     switch (a) {
@@ -656,11 +656,11 @@ void CFlowState3AC150::Func_6AE80(int a)
     }
 }
 
-// FUNCTION: 0x0006a970 ?Func_6A970@CFlowState3AC150@@
+// FUNCTION: 0x0006a970 ?Func_6A970@C_vt_003AC150@@
 // The online step's first-form refresh (mode 1): shows the status mask the session's replay type
 // calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask screen, 5: the
 // status mask plus the finished flag) and hands over to 0x6A130 / 0x6A480.
-void CFlowState3AC150::Func_6A970()
+void C_vt_003AC150::Func_6A970()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     switch (mode->ReplayType()) {
