@@ -15,6 +15,7 @@
 #include "game/savegame.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
+#include "cg1/raceclock.h"              // CDateTime
 #include "game/raceobj.h"                // g_race.input
 #include "core/conv.h"
 #include "gamemodes/savestate.h"      // g_saveDevice
@@ -629,3 +630,209 @@ int C_vt_003AB538::Func_D1660(int a, bool b)
         Func_D2020(cur);
     return 13;
 }
+
+#ifdef B3_MVP
+// Func_D2020 is MVP-only: as harness source its calling convention comes out as this/pos on the stack
+// (the game: this=ECX, pos=EAX), which breaks the matches of its caller Func_D1660 (inlined-call shape,
+// push edi vs mov ecx,edi) and, through the alignment mode it puts its callees in, of FormatThreeNumbers
+// 0xD2A90 and FormatTwoNumbers 0xD2B90 (mvploop94: tried plain 4-float/8-byte locals, early `this` uses,
+// no 16-class locals, ALIGN_NEED stand-ins for ED090/ED6C0; the harness keeps its stand-in for it).
+// A styled table cell as the stat rows build it (CFeStyledCell of render2d_005.cpp: colour +0x20,
+// pivot +0x30, height +0x40, font +0x44, text +0x48, style +0x4C; 0x50 bytes).
+struct SStatCell
+{
+    char                  m_pad[0x20];
+    CVec4                 colour;
+    CVec2                 pivot;
+    CVec2                 scale;
+    float                 height;
+    CFont                *font;
+    const unsigned short *text;
+    unsigned int          style;
+};
+struct CFeIconXform;
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x001C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                              // 0x001C4750
+extern CVec4 g_feColourSelected;        // 0x00557890
+extern CVec2 g_fe_407C80;               // 0x00407C80 (0, 0.5): stat label pivot
+extern CVec2 g_fe_407C88;               // 0x00407C88 (1, 0.5): stat value pivot
+extern int   g_44D15C;                  // 0x0044D15C events unlocked (part A)
+extern int   g_44D160;                  // 0x0044D160 events unlocked (part B)
+extern int   g_44D1BC;                  // 0x0044D1BC gold medals
+
+struct SPlainVec2 { float x, y; };      // a CVec2 without the 8-byte alignment
+struct SPlainVec4 { float x, y, z, w; };
+
+// One column/row descriptor of the stat table (12 bytes: offset, extent, flag).
+struct SStatLine
+{
+    float         offset;
+    float         extent;
+    unsigned char flag;
+};
+
+// FUNCTION: 0x000d2020 (NONMATCHING MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of C_vt_003AB4A8::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
+// The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
+// unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
+// slot's profile statistics: name, date of save, playing time, events unlocked, gold medals, as
+// five label/value cells in a two-column table (descriptor at +0xF8, lines at +0x118 / +0x154, cell
+// records at +0x16C) with a panel behind them.
+void C_vt_003AB538::Func_D2020(int pos)
+{
+    const void *params = &Raw<char>(0x70);
+    SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
+    float centreY = Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y;
+    SPlainVec4 hidden = { 0.0f, 0.0f, 0.0f, 0.0f };
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    CVec4 selected = g_feColourSelected;
+
+    // Plain (unaligned) pairs: the game's function holds no 8-aligned object (only the 16-byte colour
+    // copy), and an aligned CVec2 here would put FormatThreeNumbers/FormatTwoNumbers into alignment
+    // mode and re-home WStrFormat's EBX argument (R7a).
+    SPlainVec2 pivot = { 0.5f, 0.5f };
+    const unsigned short *msg;
+    if (g_feCurrentScreen == &g_screenMgr.m_s17D8) {
+        if (rec->empty) {
+            msg = g_textBank->strings[0x22C4 / 4];
+            goto message;
+        }
+        if (g_saveGame.Validate(pos) == 2) {
+            msg = g_textBank->strings[0x220 / 4];
+            goto message;
+        }
+    } else if (g_feCurrentScreen == &g_screenMgr.m_s17E4 || g_feCurrentScreen == &g_screenMgr.m_s1810) {
+        if (rec->empty) {
+            msg = g_saveDevice.m_freeClusters >= g_saveSpaceNeeded ? g_textBank->strings[0x22C4 / 4]
+                                                                   : g_textBank->strings[0x22C8 / 4];
+            goto message;
+        }
+        if (g_saveGame.Validate(pos) == 2) {
+            msg = g_textBank->strings[0x220 / 4];
+            goto message;
+        }
+    }
+    goto stats;
+message:
+    {
+        SPlainVec2 at = { 320.0f, centreY };
+        Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, &g_feFade, msg,
+                                                params, 3, 0);
+        return;
+    }
+stats:
+
+    // Statistics: the (invisible) title line first, then the table.
+    SPlainVec2 at = { 320.0f, centreY };
+    Raw<CFeSpriteDef *>(0x8C)->SetupTextBox(g_fe_571074, (const CVec2 *)&at, (const CVec2 *)&pivot, (const CFeFade *)&hidden,
+                                            g_textBank->strings[0x22C4 / 4], params, 3, 0);
+    Raw<SStatLine *>(0x108) = &Raw<SStatLine>(0x118);
+    Raw<SStatLine *>(0x10C) = &Raw<SStatLine>(0x154);
+    Raw<void *>(0x110) = &Raw<char>(0x16C);
+    Raw<int>(0x114) = Raw<int>(0x5DC);
+    Raw<float>(0xF8) = -1.0f;
+    Raw<float>(0xFC) = -1.0f;
+    Raw<int>(0x100) = 5;
+    Raw<int>(0x104) = 2;
+
+    CDateTime date;
+    date.FromSeconds(rec->timestamp);
+    date.ToLocalTime();
+
+    float rowHeight = (float)g_fe_5710B0;
+    for (int i = 0; i < 5; i++) {
+        SStatLine &line = Raw<SStatLine>(0x118 + i * 12);
+        line.offset = 0.0f;
+        line.extent = rowHeight;
+        line.flag = 0;
+    }
+    for (int i = 0; i < 2; i++) {
+        SStatLine &line = Raw<SStatLine>(0x154 + i * 12);
+        line.offset = 0.0f;
+        line.extent = 200.0f;
+        line.flag = 0;
+    }
+
+    Raw<const unsigned short *>(0x514) = g_textBank->strings[0x2830 / 4];
+    Raw<const unsigned short *>(0x518) = g_textBank->strings[0x2834 / 4];
+    Raw<const unsigned short *>(0x51C) = g_textBank->strings[0x2838 / 4];
+    Raw<const unsigned short *>(0x520) = g_textBank->strings[0x12F4 / 4];
+    Raw<const unsigned short *>(0x524) = g_textBank->strings[0x2840 / 4];
+
+    // Name; date of save as month/day/year.
+    Raw<const unsigned short *>(0x528) = rec->name;
+    unsigned month = date.m_month;
+    unsigned day = date.m_day;
+    unsigned year = date.m_year;
+    UTF16 *dateText = &Raw<UTF16>(0x53C);
+    FormatThreeNumbers(&month, dateText, g_textBank->strings[0x2844 / 4], &day, &year);
+    Raw<const unsigned short *>(0x52C) = dateText;
+
+    // Playing time as hours and minutes; the text id picks the singular or plural forms.
+    unsigned seconds = (unsigned)rec->playTime;
+    unsigned hours = seconds / 3600;
+    unsigned minutes = (seconds % 3600) / 60;
+    const unsigned short *timeFmt;
+    if (hours == 1)
+        timeFmt = minutes == 1 ? g_textBank->strings[0x2848 / 4] : g_textBank->strings[0x284C / 4];
+    else
+        timeFmt = minutes == 1 ? g_textBank->strings[0x2850 / 4] : g_textBank->strings[0x2854 / 4];
+    UTF16 *timeText = &Raw<UTF16>(0x564);
+    FormatTwoNumbers(&hours, timeText, timeFmt, &minutes);
+    Raw<const unsigned short *>(0x530) = timeText;
+
+    // Events unlocked and gold medals come from the live tables of the applied profile.
+    ApplyProfile(rec);
+    int events = g_44D160 + g_44D15C;
+    UTF16 *eventsText = &Raw<UTF16>(0x58C);
+    UTF16 *out = eventsText;
+    if (events < 0) {
+        *out++ = g_minusSign;
+        events = -events;
+    }
+    IntToWStr(out, events, 1, g_thousandSep);
+    Raw<const unsigned short *>(0x534) = eventsText;
+    int medals = g_44D1BC;
+    UTF16 *medalsText = &Raw<UTF16>(0x5B4);
+    out = medalsText;
+    if (medals < 0) {
+        *out++ = g_minusSign;
+        medals = -medals;
+    }
+    IntToWStr(out, medals, 1, g_thousandSep);
+    Raw<const unsigned short *>(0x538) = medalsText;
+
+    // Five label/value cell pairs and their draw records (label at +0x1F0, value at +0x380).
+    for (int i = 0; i < 5; i++) {
+        SStatCell *label = &Raw<SStatCell>(0x1F0 + i * 0x50);
+        SStatCell *value = &Raw<SStatCell>(0x380 + i * 0x50);
+        label->pivot = g_fe_407C80;
+        label->colour = selected;
+        label->text = Raw<const unsigned short *>(0x514 + i * 4);
+        label->height = 24.0f;
+        label->font = g_font;
+        label->style = 0;
+        value->pivot = g_fe_407C88;
+        value->colour = selected;
+        value->text = Raw<const unsigned short *>(0x528 + i * 4);
+        value->height = 24.0f;
+        value->font = g_font;
+        value->style = 0;
+        void **rec6 = &Raw<void *>(0x16C + i * 0x18);
+        rec6[0] = (void *)DrawFeCellFitB;
+        rec6[1] = (void *)FeDrawCellText;
+        rec6[2] = label;
+        rec6[3] = (void *)DrawFeCellFitB;
+        rec6[4] = (void *)FeDrawCellText;
+        rec6[5] = value;
+    }
+
+    // The panel behind the table: 400 x (5 rows), centred on the box (the game expands Func_ED090 here).
+    SPlainVec2 size = { 400.0f, (float)(g_fe_5710B0 * 5) };
+    SPlainVec2 anchor = { 320.0f, centreY };
+    g_widgetMgr.m_w49D0.Func_ED090(false, (const CVec2 *)&anchor, (const CVec2 *)&pivot, (const CVec2 *)&size,
+                                   &Raw<char>(0xF8), true);
+    g_widgetMgr.m_w49D0.Func_ED6C0();
+}
+#endif // B3_MVP
