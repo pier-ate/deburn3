@@ -7,6 +7,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
+#include "frontend/flowscreens.h"       // CExtrasSlide
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "frontend/fescreen.h"
@@ -436,6 +437,74 @@ struct SGroupScreen : CScreen
     int  m_phase;                       // +0x08 0 = choosing, 1 = viewing
     bool m_allMet;                      // +0x0C every goal of the selected group is done
 };
+
+extern char g_fe_559F8C[];              // 0x00559F8C
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+
+#ifdef B3_MVP   // kept out of the harness build: with a real body, 0x818f0 (C_vt_003ABEB4::Show) lost its match (frame/alignment)
+// FUNCTION: 0x00082350 (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse))
+// Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
+// slide current, shows the background fader, the header, the goal group icons (dimmed for a group
+// with an open goal) and a blank help bar.
+bool CExtrasSlide::Show()
+{
+    int   ids[4];
+    float sizes[8];
+    float pivots[8];
+    float zeros[8];
+    float positions[8];
+    float uvs[8];
+    CVec4 colours[4];
+    positions[1] = 160.0f; positions[3] = 208.0f; positions[5] = 256.0f;
+    positions[0] = 48.0f; positions[2] = 48.0f; positions[4] = 48.0f; positions[6] = 48.0f; positions[7] = 304.0f;
+    sizes[1] = 48.0f; sizes[3] = 48.0f; sizes[5] = 48.0f; sizes[7] = 48.0f;
+    ids[0] = 0x87; ids[1] = 0x87; ids[2] = 0x87; ids[3] = 0x87;
+    sizes[0] = 32.0f; sizes[2] = 32.0f; sizes[4] = 32.0f; sizes[6] = 32.0f;
+    colours[0].x = 1.0f; colours[0].y = 1.0f; colours[0].z = 1.0f; colours[0].w = 1.0f;
+    colours[1].x = 1.0f; colours[1].y = 1.0f; colours[1].z = 1.0f; colours[1].w = 1.0f;
+    colours[2].x = 1.0f; colours[2].y = 1.0f; colours[2].z = 1.0f; colours[2].w = 1.0f;
+    colours[3].x = 1.0f; colours[3].y = 1.0f; colours[3].z = 1.0f; colours[3].w = 1.0f;
+    pivots[0] = 0.5f; pivots[1] = 0.5f; pivots[2] = 0.5f; pivots[3] = 0.5f;
+    pivots[4] = 0.5f; pivots[5] = 0.5f; pivots[6] = 0.5f; pivots[7] = 0.5f;
+    zeros[0] = 0.0f; zeros[1] = 0.0f; zeros[2] = 0.0f; zeros[3] = 0.0f;
+    zeros[4] = 0.0f; zeros[5] = 0.0f; zeros[6] = 0.0f; zeros[7] = 0.0f;
+    uvs[0] = 0.25f; uvs[1] = 0.5f; uvs[2] = 0.25f; uvs[3] = 0.5f;
+    uvs[4] = 0.25f; uvs[5] = 0.5f; uvs[6] = 0.25f; uvs[7] = 0.5f;
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    g_widgetMgr.m_w0000.Open(0);
+    m_movie = 0;
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B2]);
+    g_widgetMgr.m_w5B58.Setup(3, 0, 0, -1, 1, 1);
+    for (int i = 0; i < 4; i++) {
+        m_movie = i;
+        int j = 0;
+        while (j < 5 && g_savedGoalMet[i * 5 + j])
+            j++;
+        if (j < 5) {
+            colours[i].x = 1.0f;
+            colours[i].y = 1.0f;
+            colours[i].z = 1.0f;
+            colours[i].w = 0.0f;
+        }
+    }
+    m_movie = 0;
+    g_widgetMgr.m_w6ED0.Setup(&colours[0].x, 4, ids, positions, pivots, sizes, zeros, uvs);
+    g_fe_46889C.text = g_textBank->strings[0xC29];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    return true;
+}
+#endif
 
 // FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ (NONMATCHING)
 // Differs: the frame now matches (and esp,-8 + push ecx via CONV_ALIGN_NEED, ALIGN_NEED in the D5DA0/SelectPrev/

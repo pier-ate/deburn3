@@ -11,6 +11,12 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "cg1/wstring.h"
 #include "cg1/unicode.h"
+#include "game/raceobj.h"
+#include "net/netsession_min.h"
+#include "vehicle/netsnapshot.h"
+#include "score/scoremessage.h"
+#include "gamemodes/modetext.h"
+#include "app/racetask.h"
 #include <stdlib.h>
 #include <stdio.h>
 
@@ -68,6 +74,111 @@ int CompareResultEntries(const void *pa, const void *pb)
     return 0;
 }
 
+// The results board's layout (0x759F0): the cell columns of the first row, the text style of the
+// score cell and the board's text box. The session's mode object (g_session+0x1B8) is reached through
+// its vtable (slots 6, 38, 40 and 62 are not named yet).
+struct SFeCellRaw { float x, y, z; };
+extern SFeCellRaw g_fe_467980[14];      // 0x00467980 (ABF04: 9 cells, then the extra row of 5)
+struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
+extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
+extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
+extern CVec4 g_feColourSelected;        // 0x00557890
+void DrawFeCellFitB();                  // 0x1C3750
+void FeDrawCellText();                  // 0x1C4750
+extern SCellCb g_fe_467760[];           // 0x00467760 (callbacks of the board's cells: draw, size, record)
+extern UTF16 g_fe_467AB4[];             // 0x00467AB4 (the score cell's text)
+extern float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;    // 0x0056AA20 / 44 / 74 / 6C (board box metrics)
+struct SResultStyle                     // 0x56D660 (read) / 0x56D730 (written): the ABF04 SFeStyle
+{
+    CVec4 colour;                       // +0x00
+    float m_10, m_14, m_18, m_1c, m_20, m_24;
+    const UTF16 *text;                  // +0x28
+    float m_2c, m_30;
+};
+extern SResultStyle g_fe_56D660, g_fe_56D730;
+extern int g_numLocalRacers;            // 0x0073A1C0
+extern float g_fe_56D890;               // 0x0056D890 (the style at 0x56D870 +0x20)
+struct SPromptOwner;
+struct SPromptText;
+void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
+                    const SPromptText *text);   // 0x8A340
+typedef bool (__fastcall *PFN_SessionBool)(void *);        // this=ECX
+typedef int (__fastcall *PFN_SessionInt)(void *);
+static __forceinline bool SessionBool(void *obj, int offset)
+{
+    return (*(PFN_SessionBool *)(*(char **)obj + offset))(obj);
+}
+static __forceinline int SessionInt(void *obj, int offset)
+{
+    return (*(PFN_SessionInt *)(*(char **)obj + offset))(obj);
+}
+
+// FUNCTION: 0x000759f0 (NONMATCHING 148 of ~290 diff lines; the calls, prologue, vcalls and callee conventions agree; differs: the game lays the main (FormatInt) arm right after the score test and puts the FormatWithText arm last, ours has them swapped; the player count is built in ECX and the g_session reload hoisted above the 0x467980 stores; the cell stores are scheduled differently (game: 40.0/200.0/50.0/5.0/22.0 loads interleaved); tried: one attempt only (|| form with the main arm first))
+void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
+{
+    InitBoardLayout();
+    void *mode = *(void **)((char *)g_session + 0x1B8);
+    int count;
+    if (SessionBool(mode, 0x98) && !SessionBool(mode, 0xA0) && !g_fe_5A3759) {
+        count = *((unsigned char *)&g_race + 0x2E183) + 1;
+    } else {
+        int n = 0;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++)
+            if (g_netSession.m_players[i])
+                n++;
+        count = g_numLocalRacers + n + 1;
+    }
+    g_fe_467980[0].x = 0.0f;
+    g_fe_467980[1].x = 7.0f; g_fe_467980[2].x = 7.0f; g_fe_467980[3].x = 7.0f; g_fe_467980[4].x = 7.0f;
+    g_fe_467980[5].x = 7.0f; g_fe_467980[6].x = 7.0f; g_fe_467980[7].x = 7.0f; g_fe_467980[8].x = 7.0f;
+    g_fe_467980[9].x = 40.0f;
+    g_fe_467980[9].y = 200.0f;
+    g_fe_467980[10].y = 50.0f;
+    g_fe_467980[11].y = 200.0f;
+    *(int *)&g_fe_56D810[8] = count;
+    g_fe_467980[10].x = 5.0f;
+    g_fe_467980[11].x = 5.0f;
+    g_fe_56D890 = 22.0f;
+    int score = SessionInt(mode, 0xF8);
+    if (score < SessionInt(g_session, 0x18) || !g_onlineBoard[0].m_used) {
+        score = SessionInt(mode, 0xF8);
+        FormatInt(&score, g_fe_467AB4, g_textBank->strings[0x255]);
+        g_fe_56D850.m_text = (const char *)g_fe_467AB4;
+        g_fe_56C850[0][2] = g_fe_56D850;
+        g_fe_56C850[0][2].m_20 = g_feColourSelected;
+        g_fe_56C850[0][2].m_30 = 1.0f;
+        g_fe_56C850[0][2].m_34 = 0.5f;
+        g_fe_467760[2].draw = (void *)DrawFeCellFitB;
+        g_fe_467760[2].size = (void *)FeDrawCellText;
+        g_fe_467760[2].rec = &g_fe_56C850[0][2];
+    } else {
+        CUtf8Text name;
+        name.text = (const char *)g_onlineBoard[0].m_player;
+        FormatWithText(name, g_fe_467AB4, g_textBank->strings[0x2F0]);
+        g_fe_56D730.colour = g_fe_56D660.colour;
+        g_fe_56D730.m_18 = g_fe_56D660.m_18;
+        g_fe_56D730.m_1c = g_fe_56D660.m_1c;
+        g_fe_56D730.m_20 = g_fe_56D660.m_20;
+        g_fe_56D730.m_24 = g_fe_56D660.m_24;
+        g_fe_56D730.m_2c = g_fe_56D660.m_2c;
+        g_fe_56D730.m_30 = g_fe_56D660.m_30;
+        g_fe_56D730.m_10 = 1.0f;
+        g_fe_56D730.m_14 = 0.5f;
+        g_fe_56D730.text = g_fe_467AB4;
+        g_fe_467760[2].draw = (void *)DrawPromptText;
+        g_fe_467760[2].size = (void *)FeTextBoxSize;
+        g_fe_467760[2].rec = (CFeTextRecord *)&g_fe_56D730;
+    }
+    *(CVec2 *)((char *)screen + 0x08) = CVec2(g_fe_56AA20, g_fe_56AA44);
+    *(CVec2 *)((char *)screen + 0x10) = CVec2(0.0f, 0.0f);
+    *(CVec2 *)((char *)screen + 0x18) = CVec2(g_fe_56AA74, g_fe_56AA6C);
+    CVec2 box(g_fe_56AA20, g_fe_56AA44);
+    CVec2 zero(0.0f, 0.0f);
+    CVec2 size(g_fe_56AA74, g_fe_56AA6C);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &zero, &box, false, g_fe_56D810, g_fe_467738);
+    g_widgetMgr.m_w49D0.Func_ED6C0();
+}
+
 // FUNCTION: 0x00075db0  (NONMATCHING: the game builds an EBP frame (no alignment; wave3-frontend-2 rule 5) so messageId takes EBX; here EBP is free and messageId arrives on the stack into EBP, ret 0xC instead of 8)
 // The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
 bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
@@ -89,7 +200,6 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 // The results board's per-row cell tables (placeholder names): five cells of {draw, text size, record}
 // per row at 0x46779C, their text buffers (35 characters) at 0x467B86 and the records at 0x56C850
 // (row 0 is the header row, board row r uses record row r + 1).
-struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 extern SCellCb g_fe_46779C[8][5];       // 0x0046779C
 extern UTF16   g_fe_467B86[8][5][35];   // 0x00467B86
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850

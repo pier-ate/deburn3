@@ -147,6 +147,7 @@ public:
     void ConfirmPrompt();               // 0xA1220 (this ESI)
     void PollPrompt();                  // 0x9F9C0 (this on the stack, ret 4)
     void UpdateSelectPlayerPageMode();  // 0xA0BF0 (this=EDI): list navigation with the pad's up/down/accept of the active player
+    void UpdateBuddyDetailsPageMode();  // 0xA0EA0 (this=EAX): the buddy details page's input (p458_fe)
     void RebuildList();                 // 0xA3460 (this=EAX; not decompiled)
     void Func_9FE30();                  // 0x9FE30 (this=EAX; not decompiled)
     void UpdateNormalPageMode();        // 0xA07F0 (this=EAX): the pop-up list's input (p410_fron)

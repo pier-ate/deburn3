@@ -1678,3 +1678,81 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
     if (input->m_58 != 0 && lobby->GetRequestStatus() == 2)
         ShowRows();
 }
+
+void PromptCallbackA(char flag, void *user);        // 0xADF10 (src/frontend/online/C_vt_003AC0F0.cpp)
+
+// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons)
+// The buddy details page's input (state at +0x50 is the buddy name): up / down move the selection,
+// accept runs the entry (block the buddy, report text, game-parameter prompts, ...).
+void COnlineScreen3ABF34::UpdateBuddyDetailsPageMode()
+{
+    SLobbyGameParams params;
+    COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
+    if (At<char>(0x50)) {
+        CFeListPos &list = At<CFeListPos>(0x1284);
+        if (input->m_28 != 0) {
+            unsigned short pos = list.pos;
+            if (pos != 0) {
+                list.pos = pos - 1;
+                return;
+            }
+        }
+        if (input->m_34 != 0) {
+            unsigned short pos = list.pos;
+            if (pos + 1 < list.count) {
+                list.pos = pos + 1;
+                return;
+            }
+        }
+        if (OnlineConfirmPressed()) {
+            if (!m_items[list.pos].enabled) {
+                g_sfx.Func_141440();
+                switch (m_ids[list.pos]) {
+                case 7: {
+                    m_state = 4;
+                    int busy = g_buddyClient.Block(&At<char>(0x50), (BuddyDoneT)PromptCallbackA, this);
+                    if (busy == 0)
+                        FeSetPrompt(0, g_textBank->strings[0x51], 0xF, false);
+                    else
+                        FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
+                    return;
+                }
+                case 8:
+                    m_state = 5;
+                    g_widgetMgr.m_w0F40.Func_CDDD0(true, 1);
+                    g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+                    return;
+                case 9:
+                    g_netSession.m_lobby.GetGameParams(&params);
+                    params.m_params[2] &= ~1;
+                    g_netSession.m_lobby.SetGameParams(&params);
+                    m_state = 0xD;
+                    FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
+                    At<int>(0x13A0) = 0x2C;
+                    return;
+                case 10:
+                    m_state = 7;
+                    FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
+                    return;
+                case 12:
+                    m_state = 8;
+                    FeSetPrompt(7, g_textBank->strings[0x3A4], 5, false);
+                    return;
+                case 11:
+                    g_netSession.m_lobby.GetGameParams(&params);
+                    params.m_params[2] &= ~1;
+                    g_netSession.m_lobby.SetGameParams(&params);
+                    m_state = 0xD;
+                    FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
+                    At<int>(0x13A0) = 0x2A;
+                    return;
+                default:
+                    return;
+                }
+            }
+        }
+        if (input->m_58 == 0)
+            return;
+    }
+    ShowRows();
+}

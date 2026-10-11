@@ -7,7 +7,11 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #define SS_OPEN
 #define SS_PLAY
 #define SS_D4700
+#define SS_E9DA0                        // 0xE9DA0 (Show 0x82350, p458_fe)
+#define SS_CA090                        // 0xCA090 SetHelp
 #include "screen_standins.h"
+#define P23_ICONSETUP                   // 0xCB470 C_vt_003AB5B0::Setup
+#include "p23_standins.h"
 #include "../flow/w4a_align.h"
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
@@ -15,6 +19,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #include "camera/tracktables.h"
 #include "frontend/C_vt_003ABEE4.h"
 #include "game/savegame.h"
+#include "frontend/flowscreens.h"
 static CVec4 *volatile g_alignedPtr4;
 
 int   g_language;
@@ -166,10 +171,15 @@ void DrawFeCellFitB() { ASM_OPAQUE(); g_ssSink[12] = 1; }
 void FeDrawCellText() { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
 
+char g_fe_559F8C[4];                // 0x559F8C (compared by address)
+CFeHelpText g_fe_46889C;            // 0x46889C
 void C_vt_003ABEB4::Slot1() {}
 void C_vt_003AC004::Slot1() {}
 C_vt_003ABEB4 g_goalScreen;
 C_vt_003AC004 g_groupScreen;
+
+// 0x6937C (C_vt_003AC138::ResultMenu): eax = &g_screenMgr.m_s1068; called from a plain helper (p458_fe).
+// (CExtrasSlide::Show 0x82350 is under B3_MVP in the source: not called here.)
 
 extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float metres)
 {

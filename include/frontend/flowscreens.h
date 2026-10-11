@@ -123,7 +123,7 @@ struct CExtrasSlide
     void *vptr;                         // +0x00
     int   m_movie;                      // +0x04
     char  pad08[8];
-    void  Show();                       // 0x00082350 (this=EAX)
+    bool  Show();                       // 0x00082350 (this=EAX; returns true, p458_fe: was void)
 };
 inline CExtrasSlide &ExtrasSlide() { return *(CExtrasSlide *)&g_screenMgr.m_s1068; }
 

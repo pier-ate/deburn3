@@ -267,6 +267,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_screenLobby.Func_9FA60();
     g_screenLobby.UpdateSelectPlayerPageMode();
     g_screenLobby.UpdateNormalPageMode();
+    g_screenLobby.UpdateBuddyDetailsPageMode();
     g_screenLobby.UpdateNATData();
     g_screenLobby.Func_9F7D0();
     g_screenLobby.Func_9ED10(c);

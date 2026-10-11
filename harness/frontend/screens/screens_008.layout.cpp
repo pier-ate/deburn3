@@ -1,0 +1,102 @@
+// Stand-ins for the callees and data of 0x759F0 LayoutResultCells (p458_fe, src/frontend/screens/screens_008.cpp).
+// The real operator= (0x75950) and the CFeTextRecord tables are in the driver / the source file.
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/fetextrecord.h"
+#include "net/netsession_min.h"
+#include "vehicle/netsnapshot.h"
+#include "score/scoremessage.h"
+#include "gamemodes/modetext.h"
+#include "common/conv.h"
+#include "common/pin.h"
+
+static void (*volatile g_lyClob)();
+static const void *volatile g_lyEsc;
+static volatile int g_lySink[8];
+
+// 0x8A0E0 InitBoardLayout: no arguments, an aligned frame.
+void InitBoardLayout() { ASM_OPAQUE(); g_lySink[0] = 1; g_lyClob(); }
+// 0x589E0 FormatInt: value=EAX, dst/fmt on the stack (caller pops); calls out.
+void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_lySink[1] = *value + 1;
+    g_lyClob();
+    g_lyEsc = dst;
+    g_lyEsc = fmt;
+}
+// 0x2C080 FormatWithText: name=ECX (a reference), dst/fmt on the stack (caller pops); calls out.
+void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_lySink[2] = (int)name.text;
+    g_lyClob();
+    g_lyEsc = dst;
+    g_lyEsc = fmt;
+}
+// 0x8A340 / 0x8A610: only their addresses are stored.
+struct SPromptOwner;
+struct SPromptText;
+void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
+                    const SPromptText *text)
+{
+    g_lySink[3] = (int)anchor + (int)maxSize + (int)buf + (int)owner + (int)text;
+    g_lyClob();
+}
+void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box) { g_lySink[4] = (int)out + (int)box; g_lyClob(); }
+// 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) / 0xED6C0 (this on the stack, ret 4).
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    g_lySink[5] = a;
+    g_lyClob();
+    g_lyEsc = b;
+    g_lySink[6] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
+}
+void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); g_lySink[7] = (int)this; g_lyClob(); }
+
+// The session's mode object: a vtable of slot stand-ins (this=ECX).
+static int __fastcall ModeSlot6(void *self) { g_lySink[0] += (int)self; g_lyClob(); return g_lySink[1]; }
+static bool __fastcall ModeSlot38(void *self) { g_lySink[0] += (int)self; g_lyClob(); return g_lySink[2] != 0; }
+static bool __fastcall ModeSlot40(void *self) { g_lySink[0] += (int)self + 1; g_lyClob(); return g_lySink[3] != 0; }
+static int __fastcall ModeSlot62(void *self) { g_lySink[0] += (int)self + 2; g_lyClob(); return g_lySink[4]; }
+static void *g_modeVtable[64];
+struct SModeObj { void **vt; };
+static SModeObj g_modeObj;
+struct SSessionStandin { char pad[0x1B8]; SModeObj *mode; char pad2[0x100]; };
+static SSessionStandin g_sessionStandin;
+CSnapSession *g_session = (CSnapSession *)&g_sessionStandin;
+static void SetupSession()
+{
+    g_modeVtable[6] = ModeSlot6;
+    g_modeVtable[38] = ModeSlot38;
+    g_modeVtable[40] = ModeSlot40;
+    g_modeVtable[62] = ModeSlot62;
+    g_modeObj.vt = g_modeVtable;
+    g_sessionStandin.mode = &g_modeObj;
+    ((void **)&g_sessionStandin)[0] = g_modeVtable;        // the session's own vtable (slot 6)
+}
+static int g_setupDummy = (SetupSession(), 0);
+
+// Raw storage for the net session (CLobbyClient inside has virtuals).
+extern "C" char g_netSessionStorage[sizeof(CNetSession)];
+char g_netSessionStorage[sizeof(CNetSession)];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+
+int g_numLocalRacers;
+bool g_fe_5A3759;
+char g_fe_467738[16];
+float g_fe_56D890, g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;
+UTF16 g_fe_467AB4[40];
+struct SResultStyle { CVec4 colour; float m_10, m_14, m_18, m_1c, m_20, m_24; const UTF16 *text; float m_2c, m_30; };
+SResultStyle g_fe_56D660, g_fe_56D730;
+struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
+SCellCb g_fe_467760[45];
+void *volatile g_lyEscape[] = { &g_fe_56D890, &g_fe_467AB4, &g_fe_56D660, &g_fe_56D730, g_fe_467760, &g_numLocalRacers,
+                                &g_fe_56AA20, &g_fe_56AA44, &g_fe_56AA74, &g_fe_56AA6C, &g_fe_467738 };
+struct SFeCellRaw { float x, y, z; };
+SFeCellRaw g_fe_467980[14];
+void *volatile g_lyEscape2[] = { g_fe_467980 };
