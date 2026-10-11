@@ -279,16 +279,19 @@ void CStrikeWidget::SetFade(float t, bool fadeIn, int a, int b)
         m_icon.Free();
 }
 
-// FUNCTION: 0x00054bf0 ?FindAward@CStrikeWidget@@QAEPBUSAwardRow@@XZ (NONMATCHING: the game decrements the row counter before the compare and loops on jne; ours compares first and ends on jg; tried: for/do-while, 0- and 1-based table, unsigned counter, pointer temp)
+// FUNCTION: 0x00054bf0 ?FindAward@CStrikeWidget@@QAEPBUSAwardRow@@XZ
 const SAwardRow *CStrikeWidget::FindAward()
 {
     CStrikeProgress *p = m_progress;
     if (p->Combo()->m_showAward) {
         unsigned award = p->Combo()->m_award;
         if (award) {
-            for (int i = NUM_AWARD_ROWS; i > 0; i--)
-                if (g_awardRows[i].award == award)
-                    return &g_awardRows[i];
+            // `while (i--)` with the +1 inside: the game decrements before the compare (M39).
+            int i = NUM_AWARD_ROWS;
+            while (i--) {
+                if (g_awardRows[i + 1].award == award)
+                    return &g_awardRows[i + 1];
+            }
         }
     }
     return 0;

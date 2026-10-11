@@ -621,7 +621,7 @@ CgsID NextHornSoundId(bool high, CHornState *state)
     return CgsIDFromString(buf);
 }
 
-// FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local)
+// FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local; M39: the IsPlaying stand-in's g_abFp() clobbers XMM0, the real 0x1CCDD0 is an integer leaf; removing the call (+noinline) lost another audio_014 match (28 -> 27) and did not match this one, reverted)
 bool CAmbientSlots::IsAnyAudible()
 {
     float limit = 0.25f;
@@ -1606,7 +1606,7 @@ void CAmbientSlot::UpdateSlot(float level)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store)
+// FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store; M39: voice read/written through the Raw view, a self pointer: all 5 lines, no change)
 void CAmbientSlot::Release()
 {
     struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x124 - 0x114]; char m_124; };

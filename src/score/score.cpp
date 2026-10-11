@@ -492,7 +492,7 @@ void ScoreComboPostC(CScoreCombo *combo)
     combo->Post(0x36, g_awardValueC, 1, false);
 }
 
-// FUNCTION: 0x00197920 ?Func_197920@@YIXPAUCRaceProgress@@H@Z (NONMATCHING float window test: orig addss xmm0,[g] then comiss time,xmm0 / ja, ours loads g into xmm1 and compares lim,[time] / jb; tried: mark+g vs g+mark, !(t>lim), named lim/t locals, nested ifs)
+// FUNCTION: 0x00197920 ?Func_197920@@YIXPAUCRaceProgress@@H@Z (NONMATCHING float window test: orig addss xmm0,[g] then comiss time,xmm0 / ja, ours loads g into xmm1 and compares lim,[time] / jb; tried: mark+g vs g+mark, !(t>lim), named lim/t locals, nested ifs; M39: in-place `mark += g` with !(t > mark), `if (t > mark) {} else if`: worse, 25 lines)
 // Remembers `arg`'s attacker id in the per-racer slot table (8 entries at +0x3E8, time at +0x3F0).
 void __fastcall Func_197920(CRaceProgress *p, int arg)
 {

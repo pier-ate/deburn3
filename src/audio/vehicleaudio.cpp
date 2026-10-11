@@ -667,7 +667,7 @@ void CVehicleAudio::Update(int a)
     m_decel.Update(racer, (const CEngineDecelCfg *)m_cfg);
 }
 
-// FUNCTION: 0x00136160  (NONMATCHING: the game stores m_decel.m_bank/m_sound before loading the vtable for Release(); ours loads the vtable first; tried: store order, this->Release())
+// FUNCTION: 0x00136160  (NONMATCHING: the game stores m_decel.m_bank/m_sound before loading the vtable for Release(); ours loads the vtable first; tried: store order, this->Release(); M39: self pointer, bank/sound zero order swapped: still 4 lines)
 // Stops the car's voices and releases the deceleration bank, the layers and the sound slot.
 void CVehicleAudio::Stop()
 {

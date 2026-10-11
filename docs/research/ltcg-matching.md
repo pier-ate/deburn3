@@ -2314,3 +2314,15 @@ still sinks). Failed with causes recorded in the NONMATCHING notes: 0x1BED00 (bo
 declaration orders identical), 0x1A8EE0 (test eax,eax after add), 0x1BB020 (untested idea: pure-leaf stand-in for the
 ECX-preserving getter 0x1B35F0 so the caller can not use `pop ecx`), 0x53DE0 (HarnessEntry stays `and esp,-8`), 0x1B5BC0.
 Detail: build/reports/match_m38.txt.
+
+## match_m39 (near-miss ranks 161-240)
+
+Two matches, both cheap source-shape causes (details build/reports/match_m39.txt):
+- 0x54BF0 FindAward: a descending search in a 1-based table where the game decrements before the compare
+  (`dec eax; cmp edx,ecx; je; test eax,eax; jne`, the hit returned as `lea [eax*4+table+4]`) is `int i = N; while (i--) { if (rows[i + 1].k == key) return &rows[i + 1]; }`;
+  for/do-while/pointer forms and `i != 0` all gave 15-17 lines (variants.py, MATCH on the first try of that form).
+- 0x23AB0 GetOwnerValue: a compare that the game does NOT constant-fold (`cmp eax,edx` inside the `mode == 2` arm, mode kept in EDX) needs a
+  local copy of the member (`int m = mode; if (mode == 2) { if (f < 0 || f == m) ...`), and the layout (`xor eax,eax; ret` BEFORE the last load) needs early
+  `return 0`s: `if (type != 0xD) return 0; ... if (c1) return a; return 0; } if (c2) return b; return 0;` (the nested-if form with one final return puts the load first). 12 -> 6 -> 0 lines by the two steps.
+Partial: 0x1AE2A0 BeginFrame: `flag = g ? 1 : 0; Prepare(this, flag)` gives setne; two calls in an if/else (`if (!g) Prepare(this,0); else Prepare(this,1);`, the game's `jne L1; xor ebx,ebx; jmp; L1: mov ebx,1`) gives the branch and the `mov byte [..],1` immediate in the loop (the flag is no longer a register); the shared pop/ret of the loop guard is still different.
+Failed (cause recorded in each NONMATCHING note): 0x146480 (a g_abFp()-free IsPlaying stand-in keeps XMM0 live but cost one match in audio_014: 28 -> 27, reverted), 0x1B7D80 (NetPeerAssign `(id, table)` order: no change), 0x197920, 0xF30F0, 0x147700, 0x136160, 0x1B4F00, 0x1CE9F0, 0x1637C0, 0x17DF50, 0x1BA00 (see the report).

@@ -483,21 +483,22 @@ int C_vt_003AAE48::GetValue(int type)
     }
 }
 
-// FUNCTION: 0x00023ab0  (NONMATCHING: logic and layout match; the game keeps mode in EDX and the owner in EAX in the mode==2 arm, and the same in the other arm, this build swaps the two registers. Non-virtual here: the base declares slot 5 as void V05())
+// FUNCTION: 0x00023ab0
 // Slot 5: for type 0xD, the id of the first record of the current mode's group when that group
-// is unowned or owned by the current mode; 0 otherwise.
+// is unowned or owned by the current mode; 0 otherwise. Non-virtual here: the base declares slot 5 as void V05().
+// Early `return 0`s plus a local copy of mode (kept in a register, not folded to 2) match (M39).
 int C_vt_003AAE48::GetOwnerValue(int type, int index)
 {
-    if (type == 0xD) {
-        if (mode == 2) {
-            if (r810.f8 < 0 || r810.f8 == mode)
-                return r820[0].id;
-        } else {
-            if (r350.f8 >= 0 && r350.f8 != mode)
-                return 0;
-            return r360[0].id;
-        }
+    if (type != 0xD)
+        return 0;
+    int m = mode;
+    if (mode == 2) {
+        if (r810.f8 < 0 || r810.f8 == m)
+            return r820[0].id;
+        return 0;
     }
+    if (r350.f8 < 0 || r350.f8 == m)
+        return r360[0].id;
     return 0;
 }
 

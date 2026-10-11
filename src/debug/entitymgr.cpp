@@ -155,15 +155,13 @@ void CEntityMgr::BeginReplayFrame()
         (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
 }
 
-// FUNCTION: 0x001ae2a0 ?BeginFrame@CEntityMgr@@QAEXXZ (NONMATCHING flag built with setne/movzx and the loop store hoisted to a register, original branches (xor/mov ebx) and stores imm 1; tried: bool/int/uchar flag, ternary, if/else, bool local, !=0)
+// FUNCTION: 0x001ae2a0 ?BeginFrame@CEntityMgr@@QAEXXZ (NONMATCHING M39: two Prepare calls in an if/else (`if (!g) Prepare(0) else Prepare(1)`) now give the branch/xor-mov ebx and the imm-1 store; left: the guard exit of the loop pops EBX before the jle (the game jumps to one shared pop/ret) and lacks the loop-top pad; tried (M39): while loop, guard+do-while, trailing return, flag local; earlier: bool/int/uchar flag, ternary, bool local, !=0)
 void CEntityMgr::BeginFrame()
 {
-    int flag;
-    if (Field<int>(&g_graphicsManager, 0x50))
-        flag = 1;
+    if (!Field<int>(&g_graphicsManager, 0x50))
+        EntityMgr_Prepare(this, 0);
     else
-        flag = 0;
-    EntityMgr_Prepare(this, flag);
+        EntityMgr_Prepare(this, 1);
     for (int i = 0; i < Field<int>(this, kMgrNumViews); i++)
         (&Field<char *>(this, kMgrViews))[i][0x18F8] = true;
 }
