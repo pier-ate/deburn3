@@ -4,6 +4,15 @@
 #include "net/netsession_min.h"
 #include "online/statkeys.h"
 #include "common/pin.h"
+#include "cg1/lobbyclient.h"
+#include "cg1/unicode.h"
+#include "camera/cartables.h"
+#include "camera/tracktables.h"
+#include "assets/vehicledb.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "game/savegame.h"
 CTextBank *g_textBank;
 #define ONL_WIDGETMGR
 #define ONL_POLL
@@ -16,7 +25,46 @@ extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 
-extern "C" __declspec(dllexport) void HarnessEntry(int code)
+// 0xB4B10 callees and globals.
+static void (*volatile g_statClob)(int);
+#include "cg1/online/lobbystubs.h"          // Tag*, LobbyApiSend ... and the lobby virtuals
+char        *g_lobbyRecord;
+char         g_rankAuth[0x20];
+SRankPlayer  g_rankPlayers[8];
+void *volatile g_lobbyStateAddr[] = { &g_rankWhen, g_rankAuth, &g_rankNumPlayers, g_rankPlayers, &g_lobbyRecord };
+int FindCarIndex(CgsID id) { g_statClob(20); return (int)id; }
+int FindTrackIndex(CgsID id) { g_statClob(21); return (int)id + 1; }
+int FindVehicleIndex(CgsID id) { g_statClob(22); return (int)id + 2; }
+PIN_FUNC(FindCarIndex);
+PIN_FUNC(FindTrackIndex);
+PIN_FUNC(FindVehicleIndex);
+#include "../frontend/online/C_vt_003ABE14.unicode.cpp"
+// 0x1BD420 CLobbyClient::SubmitRanking: the real body (this=EBX, record=EDI).
+#include "../../src/cg1/online/online_005.cpp"
+static void *AllocImpl(int size, int flags) { g_statClob(1); return (void *)(size + flags); }
+static void FreeImpl(void *p) { g_statClob((int)p); }
+void *(*g_onlineAlloc)(int size, int flags) = AllocImpl;
+void (*g_onlineFree)(void *mem) = FreeImpl;
+CRaceObj g_race;
+CRaceState g_raceState;
+SProfileRecord *g_profile;
+const CgsID g_carIds[NUM_CARS] = { 0x5B55839B95EB4000ui64, 0x5B55839B96125000ui64 };
+int g_fe_463B00, g_fe_463B70, g_fe_463B74;
+CgsID g_tourEvent, g_tourTrack, g_fe_463B78;
+int g_profileCar, g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0, g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;
+int g_44D1BC, g_numGoalsDoneB, g_numGoalsDone, g_profileCount1B8;
+extern const char g_lobbyRequestData[];
+const char g_lobbyRequestData[] = "";
+void *volatile harness_escape[] = { &g_onlineAlloc, &g_onlineFree, &g_profile, &g_fe_463B00, &g_fe_463B70,
+    &g_tourEvent, &g_tourTrack, &g_fe_463B78, &g_profileCar, &g_fe_44D1F8, &g_fe_44D220, &g_fe_44D1D0,
+    &g_fe_44D20C, &g_fe_44D234, &g_fe_44D1E4, &g_44D1BC, &g_numGoalsDoneB, &g_numGoalsDone,
+    &g_profileCount1B8, &g_race, &g_raceState };
+
+// 0xB4B10: this=EAX.
+static __declspec(noinline) void CallB4B10(C_vt_003ABE64 *s) { s->Func_B4B10(); }
+
+extern "C" __declspec(dllexport) void HarnessEntry(int code, C_vt_003ABE64 *s)
 {
     ShowLobbyError(code);
+    CallB4B10(s);
 }

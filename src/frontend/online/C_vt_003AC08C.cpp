@@ -13,6 +13,10 @@
 #include "frontend/C_vt_003AB4C0.h"
 #include "cg1/lobbyclient.h"
 #include "audio/sfxplayer.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/fecommon.h"
+#include "frontend/felist.h"
+#include "game/raceobj.h"
 #include <string.h>
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
@@ -121,6 +125,147 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
         s->RefreshCounts();
     }
     return true;
+}
+
+// The lobby failed (or refused) the request: close the prompt bar, clear the lobby flags and show
+// the lobby error text of the result count.
+static __forceinline void OnlineListLobbyFailed(COnlineScreen3AC08C *s)
+{
+    s->m_state = 3;
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    g_netSession.m_lobby.m_failed = false;
+    g_netSession.m_lobby.m_busy = false;
+    g_netSession.m_lobby.m_aborted = true;
+    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(g_netSession.m_lobby.m_resultCount)], 0, false);
+}
+
+// FUNCTION: 0x000a4cb0 ?Slot0@COnlineScreen3AC08C@@ (NONMATCHING prologue, jump table and the first status switch agree; the game's case-0 failure block jumps to the tail of the case-2 copy (strings pointer loaded before the resultCount read, so the three prompt copies merge there) while ours reloads strings after ErrorTextId and inlines it; tried: case 0 as break vs return (return matches the sub-eax,ebx chain), strings/bank locals hoisted above the flag stores (worse: constants move to EBX))
+// Per-frame update by m_state: 0 waits for the room request, 1 shows the buddy list (up/down,
+// accept selects a room, back leaves), 2 waits for the room selection, 3 the failure prompt.
+void COnlineScreen3AC08C::Slot0()
+{
+    CONV_ALIGN_NEED();
+    if (g_feScreenPhase != 5)
+        return;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    switch (m_state) {
+    case 0:
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            m_state = 2;
+            lobby->SelectRoom(m_04);
+            return;
+        case 1:
+            OnlineListLobbyFailed(this);
+            return;
+        }
+        break;
+    case 1:
+        switch (lobby->GetRequestStatus()) {
+        case 2:
+            if (m_count == 0) {
+                m_state = 3;
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(2, g_textBank->strings[0x74], 0, false);
+            }
+            break;
+        case 1:
+            OnlineListLobbyFailed(this);
+            break;
+        }
+        if (g_widgetMgr.m_w0E70.m_active) {
+            if (g_widgetMgr.m_w0E70.Poll(0, true) == 1) {
+                g_fe_557A68 = 3;
+                goto back;
+            }
+        }
+        if (m_count > 0 && g_race.input.MenuAccept(0)) {
+            m_04 = m_entries[m_pos].id;
+            lobby->SelectRoom(m_04);
+            m_state = 2;
+            g_widgetMgr.m_w0D80.Release();
+        } else {
+            if (g_race.input.MenuBack(0)) {
+                g_fe_557A68 = 3;
+                goto back;
+            }
+            if ((g_race.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
+                || (g_race.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())) {
+                RefreshCounts();
+                return;
+            }
+            if (g_race.input.MenuPressed10(0)) {
+                g_fe_557A68 = 0x24;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                if (!g_sfx.m_started) {
+                    g_sfx.m_started = true;
+                    if (g_sfx.m_enabled)
+                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                    else
+                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                }
+                return;
+            }
+        }
+        if (m_timer != 0) {
+            m_timer--;
+            if (m_timer == 0) {
+                m_filled = 0;
+                m_timer = 0;
+                lobby->ListBuddies(OnlineListEntryCb, this);
+            }
+        }
+        break;
+    case 2:
+        switch (lobby->GetRequestStatus()) {
+        case 2:
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            }
+            break;
+        case 1:
+            OnlineListLobbyFailed(this);
+            break;
+        }
+        break;
+    case 3:
+        if (g_race.input.MenuAccept(0)) {
+            if (m_count == 0) {
+                g_fe_557A68 = 3;
+            back:
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 4;
+                if (!g_sfx.m_backStarted) {
+                    g_sfx.m_backStarted = true;
+                    if (g_sfx.m_enabled)
+                        g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                    else
+                        g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+                }
+            } else {
+                m_state = 1;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+            }
+        }
+        break;
+    }
 }
 
 // FUNCTION: 0x000a5250 ?RefreshCounts@COnlineScreen3AC08C@@

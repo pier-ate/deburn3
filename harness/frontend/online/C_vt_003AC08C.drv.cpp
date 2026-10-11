@@ -15,9 +15,34 @@ unsigned short g_minusStorage[2] = { '-', 0 };
 #define ONL_INTTOWSTR
 #define ONL_SETTEXT_CAD00
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_POLL
+#define ONL_CCC90
+#define ONL_ERRORTEXT
+#define ONL_LIST_NEXT
+#define ONL_LIST_PREV
+#define ONL_REL_AB5D0
 #include "online_standins.h"
 
-void COnlineScreen3AC08C::Slot0() {}
+// 0xA4CB0's input queries (as harness/frontend/online/C_vt_003ABF9C.input.cpp): MenuAccept
+// this=ESI player=AL; MenuBack/Up/Down/Pressed10 this=EDX player=AL.
+static void (*volatile g_scInClob)();
+static void (*volatile g_scInClob2)();
+static volatile int g_scInSink[24];
+bool CInput::MenuAccept(char player)
+{
+    if (player < 0)
+        g_scInSink[2] = 1;
+    g_scInClob();
+    m_b38 = padOfPlayer[0];
+    return pads[1].index != 0;
+}
+static void __fastcall ScInMenuSink(int a, int b) { g_scInSink[20] = a + b; g_scInClob2(); }
+PIN_FUNC(ScInMenuSink);
+bool CInput::MenuBack(char player) { g_scInSink[16] = player; ScInMenuSink(1, (int)this); return g_scInSink[17] != 0; }
+bool CInput::MenuUp(char player) { g_scInSink[16] = player; ScInMenuSink(2, (int)this); return g_scInSink[18] != 0; }
+bool CInput::MenuDown(char player) { g_scInSink[16] = player; ScInMenuSink(3, (int)this); return g_scInSink[19] != 0; }
+bool CInput::MenuPressed10(char player) { g_scInSink[16] = player; ScInMenuSink(4, (int)this); return g_scInSink[21] != 0; }
+
 void COnlineScreen3AC08C::Slot1() {}
 COnlineScreen3AC08C g_screenAC08C;
 
@@ -32,4 +57,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ActivateCaller();
     g_screenAC08C.RefreshCounts();      // this in ESI: called from 0xA4CB0 and the callback
+    CScreen *s = &g_screenAC08C;
+    s->Slot0();                         // 0xA4CB0: virtual
 }

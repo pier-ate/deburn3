@@ -5,6 +5,16 @@
 #include "frontend/online/onlinefe.h"
 #include "net/netsession_min.h"
 #include "online/statkeys.h"
+#include <string.h>
+#include "cg1/lobbyclient.h"
+#include "cg1/unicode.h"
+#include "camera/cartables.h"
+#include "camera/tracktables.h"
+#include "assets/vehicledb.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "game/savegame.h"
 
 // FUNCTION: 0x000b4a90
 void __stdcall ShowLobbyError(int code)
@@ -13,4 +23,116 @@ void __stdcall ShowLobbyError(int code)
         g_widgetMgr.m_w0E70.Func_CCC90();
     const unsigned short *text = g_textBank->strings[g_netSession.ErrorTextId(code)];
     FeSetPrompt(2, text, 0, false);
+}
+
+// 0xB4B10: submit the finished race's ranking record.
+extern int   g_profileCar;                  // 0x0044D12C car index (-1 = none)
+extern int   g_fe_44D1F8, g_fe_44D220, g_fe_44D1D0;     // 0x0044D1F8, 0x0044D220, 0x0044D1D0
+extern int   g_fe_44D20C, g_fe_44D234, g_fe_44D1E4;     // 0x0044D20C, 0x0044D234, 0x0044D1E4
+extern int   g_44D1BC;                      // 0x0044D1BC gold medals
+extern int   g_numGoalsDoneB;               // 0x0044D148
+extern int   g_numGoalsDone;                // 0x0044D158
+extern int   g_profileCount1B8;             // 0x0044D1B8
+extern CgsID g_fe_463B78;                   // 0x00463B78
+extern const char g_lobbyRequestData[];     // 0x003830E0 ""
+extern void (*g_onlineFree)(void *mem);     // 0x007593D8
+
+// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING all code agrees up to the mode-2 arm; the game shares the call of its CRASHEXTRA copy with RACEEXTRA's (push 0/str, jmp to the last push 0x428) while ours keeps the call inline in the mode-2 arm and jumps past RACEEXTRA, so every displacement after is 11 bytes off; tried: per-arm CRASHEXTRA copies as written)
+void C_vt_003ABE64::Func_B4B10()
+{
+    char name[12];
+    const char *m_data = (const char *)this;    // the offsets below are from this
+    char *results = (char *)g_onlineAlloc(0x428, 0);
+    char *record = (char *)g_onlineAlloc(0x47e, 0);
+    memset(results, 0, 0x428);
+    results[0] = 0;
+    TagFieldSetString(results, 0x428, "SKU", "BURNOUT3");
+    if (g_fe_463B00 != 0 && g_fe_463B00 != 1) {
+        TagFieldSetNumber(results, 0x428, "POINTS", 0);
+        int crash = 0;
+        if (g_fe_463B00 == 3)
+            crash = *(int *)((char *)&g_race + 0x2df38);
+        else if (g_fe_463B00 == 2)
+            crash = *(int *)((char *)&g_race + 0x2dec4);
+        else if (g_fe_463B00 == 4)
+            crash = *(int *)((char *)&g_race + 0x2dfb4);
+        TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", crash);
+    } else {
+        TagFieldSetNumber(results, 0x428, "POINTS", *(int *)(m_data + 0x50));
+        TagFieldSetNumber(results, 0x428, "CRASHDAMAGE", 0);
+    }
+    CgsID fav;
+    if (g_profileCar == -1)
+        fav = 0;
+    else if (g_profileCar < 0x43)
+        fav = g_carIds[g_profileCar];
+    else
+        fav = 0x5b55839b95eb4000ull;
+    int idx = FindCarIndex(fav);
+    if (idx == -1)
+        idx = 0;
+    TagFieldSetNumber(results, 0x428, "FAVVEH", idx);
+    TagFieldSetNumber(results, 0x428, "ONLINETAKEDOWNS", *(int *)(m_data + 0x6c));
+    TagFieldSetNumber(results, 0x428, "ONCOMING", (int)*(float *)(m_data + 0x60));
+    idx = FindTrackIndex(g_tourTrack);
+    if (idx == -1)
+        idx = 0;
+    TagFieldSetNumber(results, 0x428, "ONCOMINGTRACK", idx);
+    TagFieldSetNumber(results, 0x428, "DRIFT", (int)*(float *)(m_data + 0x68));
+    idx = FindCarIndex(*(CgsID *)&g_fe_463B70);
+    if (idx == -1)
+        idx = 0;
+    TagFieldSetNumber(results, 0x428, "DRIFTCAR", idx);
+    TagFieldSetNumber(results, 0x428, "ONLINERACES", *(int *)((char *)g_profile + 0x334));
+    TagFieldSetNumber(results, 0x428, "ONLINECRASHES", *(int *)((char *)g_profile + 0x338));
+    TagFieldSetNumber(results, 0x428, "RACEEVENTSCOM", g_fe_44D1F8 + g_fe_44D220 + g_fe_44D1D0);
+    TagFieldSetNumber(results, 0x428, "CRASHEVENTSCOM", g_fe_44D234 + g_fe_44D20C + g_fe_44D1E4);
+    TagFieldSetNumber(results, 0x428, "GOLDS", g_44D1BC);
+    TagFieldSetNumber(results, 0x428, "SIGTDCOM", g_numGoalsDoneB);
+    TagFieldSetNumber(results, 0x428, "TROPHIES", g_numGoalsDone);
+    TagFieldSetNumber(results, 0x428, "COMPLETEN", g_profileCount1B8);
+    TagFieldSetNumber(results, 0x428, "COMPLETED", 0xad);
+    TagFieldSetNumber(results, 0x428, "MISC", 0);
+    TagFieldSetNumber(results, 0x428, "DISC", 0);
+    if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
+        idx = FindTrackIndex(g_tourTrack);
+        TagFieldSetNumber(results, 0x428, "RTRACK", idx);
+        float lap = *(float *)(m_data + 0x40);
+        if (lap != 3.40282347e+38f && lap != 0.0f) {
+            TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(lap * 1000.0f));
+            TagFieldSetNumber(results, 0x428, "RLAPVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+        }
+        int dist = *(int *)(m_data + 0x6c);
+        if (dist > 0) {
+            TagFieldSetNumber(results, 0x428, "RSURVDIST", dist);
+            TagFieldSetNumber(results, 0x428, "RSURVDISTVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+        }
+        TagFieldSetNumber(results, 0x428, "RACEEXTRA", 0);
+    } else if (g_fe_463B00 != 3) {
+        TagFieldSetNumber(results, 0x428, "CTRACK", FindVehicleIndex(g_tourEvent));
+        if (g_fe_463B00 == 2) {
+            TagFieldSetNumber(results, 0x428, "CD", *(int *)(m_data + 0x50));
+            TagFieldSetNumber(results, 0x428, "CDVEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "DCD", 0);
+            TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
+            TagFieldSetNumber(results, 0x428, "DCDP2VEH", 0);
+            TagFieldSetString(results, 0x428, "DCDP2NAME", g_lobbyRequestData);
+            TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);
+        } else {
+            if (g_fe_463B00 == 4) {
+                TagFieldSetNumber(results, 0x428, "CD", 0);
+                TagFieldSetNumber(results, 0x428, "CDVEH", 0);
+                TagFieldSetNumber(results, 0x428, "DCD", *(int *)(m_data + 0x50));
+                TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+                TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
+                UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
+                TagFieldSetString(results, 0x428, "DCDP2NAME", name);
+            }
+            TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);
+        }
+    }
+    g_netSession.m_lobby.SubmitRanking(record, results, 0x47e);
+    g_onlineFree(results);
+    if (record)
+        g_onlineFree(record);
 }

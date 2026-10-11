@@ -124,6 +124,7 @@ int CLobbyClient::SelectRoom(int id)
 {
     CONV_STACK(id);
     g_a8Sink[4] = id;
+    g_a8Sink[5] <<= (int)this;          // this=ECX (read, so the caller sets it up)
     g_a8Clob();
     return g_a8Sink[5];
 }
