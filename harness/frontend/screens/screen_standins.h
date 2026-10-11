@@ -309,12 +309,13 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 
 #ifdef SS_C4AC0
 // 0xC4AC0 C_vt_003AB480::Show: this=EAX, mode on the stack, ret 4; calls out.
-void C_vt_003AB480::Show(int mode)
+bool C_vt_003AB480::Show(int mode)
 {
     CONV_STACK(mode);
     g_ssSink[0] += (int)this;
     g_ssClob();
     g_ssSink[1] = mode + m_layer;
+    return true;
 }
 #endif
 

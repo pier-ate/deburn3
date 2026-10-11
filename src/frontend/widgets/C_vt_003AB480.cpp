@@ -18,6 +18,15 @@
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText, g_hudGridRight/Left
 #include "core/textbank.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_feColourSelected
+#include <float.h>
+#include "frontend/fetext.h"              // FormatMoney, g_feStrings
+#include "score/scoremessage.h"           // FormatInt
+#include "vehicle/vehiclemodelset.h"      // g_vehicleModelSet
+#include "vehicle/netsnapshot.h"          // g_session
+#include "gamemodes/gamemode.h"           // CGameMode::V39
+#include "game/racers.h"                  // g_raceState
+#include "game/raceobj.h"                 // g_race
+#include "app/racetask.h"                 // g_735524, g_fe_5A3759
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
@@ -60,7 +69,7 @@ static float kTextX = kRowX2 + 80.0f;
 extern CVec4 g_feCaptionColour;         // 0x00557A00 (g_feFade+0x180)
 static const signed char kRowIcon[4] = { 14, 15, 16, 0 };          // 0x396668
 static const signed char kRowPrompt[4] = { 1, 2, 3, 0 };           // 0x396670
-static const int kRowString[4] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c };   // 0x396674
+static const int kRowString[6] = { 0x2e4, 0x2e5, 0x2e6, 0xc1c, 0xc1d, 0xc1e };   // 0x396674 (the last three: Show's row values, 0x396680)
 
 // FUNCTION: 0x000c4690 ?BuildRow@C_vt_003AB480@@QAEXHPBG0_N@Z (NONMATCHING first draft written from the disassembly: structure and call order agree, but index/this registers, constant loads, the two CVec2 locals per sprite and the icon UV copy differ; tried: nothing beyond the first draft; the TU statics kRowBase.. are guessed names)
 void C_vt_003AB480::BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide)
@@ -129,6 +138,395 @@ void C_vt_003AB480::BuildRow(int index, const unsigned short *caption, const uns
                           (const CVec4 *)g_feCameraTarget, kRowPrompt[index], 2, 0, 32.0f, 0, 3.4028235e38f);
 }
 
+// The text part of a HUD sprite (CHudSprite +0x20, same layout as C_vt_003AB500.cpp's copy).
+struct CPromptTextView
+{
+    struct CFont  *font;                // +0x00
+    const wchar_t *text;                // +0x04
+    float          scale;               // +0x08 1 / the text's width factor
+    float          m_0c;                // +0x0C
+    unsigned char  m_10;                // +0x10
+    char           type;                // +0x11 selects the draw callback (0-3)
+    unsigned char  m_12;                // +0x12
+    unsigned char  m_13;                // +0x13
+    float          tableValue;          // +0x14 g_hudPromptTable[index]
+};
+struct CUiFadeEntry { float a, b; };
+extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
+extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
+void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
+
+// CHudSprite::SetPromptText (0x5AA60) as the game inlines it into Show's footer text.
+static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
+                                             const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
+                                             float height, int d, float maxWidth)
+{
+    view->font = font;
+    view->text = text;
+    view->m_10 = (unsigned char)a;
+    view->m_13 = (unsigned char)d;
+    view->scale = 1.0f;
+    view->m_0c = 0.0f;
+    view->type = (char)c;
+    view->m_12 = 0;
+    view->tableValue = g_hudPromptTable[b];
+    CVec2 size;
+    CVec2 unit(1.0f, 1.0f);
+    int n = MeasurePromptText(&unit, view);
+    float f;
+    if (n > 0) {
+        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        if (f <= 0.0f)
+            f = 1.0f;
+    } else
+        f = 1.0f;
+    size.x = f * height;
+    size.y = height;
+    if (maxWidth < size.x) {
+        float ratio = maxWidth / size.x;
+        view->tableValue *= ratio;
+        f = ratio * f;
+        size.x = maxWidth;
+    }
+    view->scale = 1.0f / f;
+    PFN_FeSpriteDraw fn = 0;
+    switch (c) {
+    case 0:
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    }
+    CVec2 offset = *pivot * size;
+    spr->pos = *pos - offset;
+    spr->size = size;
+    spr->colour = *colour;
+    spr->draw = fn;
+}
+
+// The free-list pop of CFeTexDict::Alloc (0x1C6850) and the node set-up of CFeNode::AddChild (0x1C1530),
+// both expanded in place.
+static __forceinline CFeBlock *FeTakeBlock(CFeBlockList *list)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (!block)
+        return 0;
+    list->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = list->used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = FeTakeBlock(&parent->kids);
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+static __forceinline void FeResetRect(CFeSpriteDef *n)
+{
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+}
+static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
+{
+    CFeBlock *block = FeTakeBlock(&g_feHeapLayers[layer].blocks);
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+static float kScreenW = 640.0f;                     // 0x5705B0
+static float kCentreA = kScreenW * 0.5f;            // 0x5705D8 (title lines)
+static float kCentreB = kScreenW * 0.5f;            // 0x5705AC (footer line)
+static const signed char kRacerOrder[4] = { 2, 1, 0, 0 };   // 0x39666C
+
+extern unsigned char g_463C60;          // 0x00463C60
+extern float g_fe_557A60;
+
+// "x.y" style number text of the signed value v written at dst: a minus sign, then the digits.
+static __forceinline void FeWriteSigned(unsigned short *dst, int v)
+{
+    if (v < 0) {
+        *dst++ = g_minusSign;
+        v = -v;
+    }
+    IntToWStr(dst, v, 0, 0);
+}
+
+// One title line of Show: lays the text out at the screen centre, shrunk to the screen width. The CVec2
+// temporaries live in these helpers, not in Show's own body (esc43).
+static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short *text, float y)
+{
+    CVec2 pivot(0.5f, 1.0f);
+    CVec2 pos(kCentreA, y);
+    ((CHudSprite *)*slot)->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
+                                         1, 1, 0, 36.0f, 0, FLT_MAX);
+    static float limit = kScreenW - 60.0f;
+    CFeSpriteDef *s = *slot;
+    CVec2 size(s->size.x, s->size.y);
+    if (size.x > limit) {
+        float ratio = limit / size.x;
+        size.x = ratio * size.x;
+        size.y = size.y * ratio;
+        s->size = size;
+        CVec2 offset = pivot * size;
+        s->pos = pos - offset;
+    }
+}
+static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, float y)
+{
+    CVec2 pivot(0.5f, 1.0f);
+    CVec2 pos(kCentreB, y);
+    FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font, (const wchar_t *)text, &pos, &pivot,
+                       (const CVec4 *)g_feCameraTarget, 1, 1, 0, 36.0f, 0, FLT_MAX);
+}
+
+// esc43/esc44: Show holds CVec2 locals; calling FeFormatByteText through a wrapper without any keeps the
+// callee's WStrFormat arg4 in EBX.
+static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned short *dst, const unsigned short *fmt)
+{
+    FeFormatByteText(value, dst, fmt);
+}
+
+// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING structure, switch table, loops, calls and stores agree; game keeps the zero constant in EBX (xor ebx,ebx at entry, re-zeroed after the row loops) and loop temps in EDI/EBX, ours keeps the zero in EDI and moves the loop buffer pointer to ECX/EDX, which shifts every register after the prologue; tried: FeFormatByteText through a forceinline wrapper (keeps 0xC5AC0 matching), CVec2 temporaries moved into forceinline helpers (FeTitleLine/FeFooterLine))
+// Opens the frame for a screen kind (mode 1-20): fills the rows (up to three, through BuildRow), splits the
+// two title lines (or takes them from the text bank), and adds the footer line (a number text) when there is one.
+bool C_vt_003AB480::Show(int mode)
+{
+    const unsigned short *text[2];
+    unsigned short *extra;
+    int count;
+    int stats[3];
+    bool big = false;
+    int layer2 = m_layer + 2;
+    CGameMode *gm;
+    m_active = true;
+    m_0B = false;
+    m_68 = false;
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    m_60 = (CFeSpriteDef *)FeAddChildInline(root);
+    FeResetRect(m_60);
+    extra = 0;
+
+    switch (mode) {
+    case 3:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x2590 / 4];
+        text[1] = g_textBank->strings[0x2594 / 4];
+        break;
+    case 4:
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            unsigned short *buf = g_feTextHeap;
+            g_feTextHeap += 10;
+            FeWriteSigned(buf, i + 1);
+            BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
+        }
+        text[0] = g_textBank->strings[0x25a0 / 4];
+        text[1] = g_textBank->strings[0x25a4 / 4];
+        break;
+    case 5:
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            unsigned short *buf = g_feTextHeap;
+            g_feTextHeap += 10;
+            FeWriteSigned(buf, i + 1);
+            BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
+        }
+        text[0] = g_textBank->strings[0x25a8 / 4];
+        text[1] = g_textBank->strings[0x25ac / 4];
+        break;
+    case 2:
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            unsigned short *buf = g_feTextHeap;
+            g_feTextHeap += 10;
+            int v = (*(int **)((char *)&g_raceState + 0x119c))[kRacerOrder[i]];
+            FeWriteSigned(buf, v);
+            BuildRow(i, buf, g_textBank->strings[0x3090 / 4], true);
+        }
+        FeSplitTitleText(g_textBank->strings[0x258c / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        break;
+    case 1:
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            g_feTextHeap += 10;
+            float t = (*(float **)((char *)&g_raceState + 0x1198))[kRacerOrder[i]];
+            BuildRow(i, g_feStrings.AddTime(t), L"            ", false);
+        }
+        FeSplitTitleText(g_textBank->strings[0x2588 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        break;
+    case 6:
+        g_vehicleModelSet.GetStats(&stats[2], &stats[1], &stats[0]);
+        gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        if (gm->V39())
+            count = *(int *)((char *)g_735524 + 0x3ac);
+        else
+            count = *(int *)((char *)g_735524 + 0x3ac);
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            unsigned short *buf = g_feTextHeap;
+            g_feTextHeap += 10;
+            FormatMoney(buf, stats[i]);
+            BuildRow(i, buf, L" ", false);
+        }
+        text[0] = g_textBank->strings[0x25b0 / 4];
+        text[1] = g_textBank->strings[0x25b4 / 4];
+        extra = g_feTextHeap;
+        g_feTextHeap += 20;
+        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        break;
+    case 7:
+    case 11:
+    case 16:
+        FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        m_rows = 0;
+        break;
+    case 9:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25c0 / 4];
+        text[1] = g_textBank->strings[0x25c4 / 4];
+        break;
+    case 12: {
+        const unsigned short *s = g_textBank->strings[0x306c / 4];
+        int len = 0;
+        while (s[len])
+            len++;
+        unsigned short *dst = g_feTextHeap;
+        g_feTextHeap += len + 4;
+        m_rows = 0;
+        FeFormatByteTextW(&g_463C60, dst, s);
+        FeSplitTitleText(dst, (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        break;
+    }
+    case 17:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25e8 / 4];
+        text[1] = g_textBank->strings[0x25ec / 4];
+        break;
+    case 8:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25b8 / 4];
+        text[1] = g_textBank->strings[0x25bc / 4];
+        break;
+    case 10:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25c8 / 4];
+        text[1] = g_textBank->strings[0x25cc / 4];
+        count = *(int *)((char *)g_735524 + 0x3ac);
+        extra = g_feTextHeap;
+        g_feTextHeap += 20;
+        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        big = true;
+        break;
+    case 13:
+    case 18:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25d0 / 4];
+        text[1] = g_textBank->strings[0x25d4 / 4];
+        count = *(int *)((char *)g_735524 + 0x3ac);
+        extra = g_feTextHeap;
+        g_feTextHeap += 20;
+        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        big = true;
+        break;
+    case 14:
+    case 19:
+        m_rows = 0;
+        text[0] = g_textBank->strings[0x25d8 / 4];
+        text[1] = g_textBank->strings[0x25dc / 4];
+        count = *(int *)((char *)g_735524 + 0x3ac);
+        extra = g_feTextHeap;
+        g_feTextHeap += 20;
+        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        big = true;
+        break;
+    case 15:
+    case 20: {
+        m_rows = 0;
+        unsigned char kind = *(unsigned char *)((char *)&g_race + 0x2e181);
+        gm = *(CGameMode **)((char *)g_session + 0x1B8);
+        if (g_fe_5A3759) {
+            if (gm->V39())
+                count = *(int *)((char *)g_735524 + 0x3ac);
+            else
+                count = *(int *)((char *)g_735524 + 0x3ac);
+            text[0] = (const unsigned short *)((char *)&g_raceState + 0x19d0);
+        } else {
+            int id;
+            if (gm->V39()) {
+                count = *(int *)((char *)g_735524 + 0x3ac);
+                id = kind + 0x242;
+            } else {
+                count = *(int *)((char *)g_735524 + 0x3ac);
+                id = kind + 0x2f4;
+            }
+            text[0] = g_textBank->strings[id];
+        }
+        text[1] = g_textBank->strings[0x1294 / 4];
+        extra = g_feTextHeap;
+        g_feTextHeap += 20;
+        FormatInt(&count, extra, g_textBank->strings[0x308c / 4]);
+        big = true;
+        break;
+    }
+    default:
+        m_rows = 3;
+        for (int i = 0; i < m_rows; i++) {
+            unsigned short *buf = g_feTextHeap;
+            g_feTextHeap += 10;
+            FeWriteSigned(buf, i + 1);
+            BuildRow(i, buf, g_textBank->strings[kRowString[3 + i]], false);
+        }
+        FeSplitTitleText(g_textBank->strings[0x2584 / 4], (unsigned short **)&text[0], (unsigned short **)&text[1]);
+        break;
+    }
+
+    // the two title lines
+    CFeSpriteDef **slot = (CFeSpriteDef **)&m_48[0];
+    for (int i = 0; i < 2; i++, slot++) {
+        if (text[i] && *text[i]) {
+            CFeSpriteDef *spr = g_feTexDict.Alloc((int)m_60, layer2);
+            *slot = spr;
+            float y = (float)i * 36.0f;
+            if (m_rows > 0)
+                y += 140.0f;
+            else
+                y += 220.0f;
+            FeTitleLine(slot, text[i], y);
+        }
+    }
+
+    // the footer line (the number text)
+    if (extra) {
+        CFeSpriteDef *spr = FeAllocInline((int)m_60, layer2);
+        m_48[2] = spr;
+        FeFooterLine(spr, extra, big ? 360.0f : 400.0f);
+    }
+    return true;
+}
+
 // FUNCTION: 0x000c5610
 // Slot 0: fade the frame with the screen while it opens or closes.
 void C_vt_003AB480::Slot0(int arg)
@@ -149,7 +547,7 @@ void C_vt_003AB480::Release()
     int layerA = layer + 2;
     int layerB = layer + 1;
     m_active = false;
-    if (m_64[4]) {
+    if (m_68) {
         if (m_48[3]) g_feTexDict.Free(m_48[3], layerA);
         if (m_48[4]) g_feTexDict.Free(m_48[4], layerA);
         if (m_48[5]) g_feTexDict.Free(m_48[5], layerA);

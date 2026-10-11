@@ -22,7 +22,7 @@ public:
     void Slot0(int arg);                // 0xC5610 (update)
     void Release();                     // 0xC5670
     void Init();                        // 0xC4620 (this=ECX)
-    void Show(int mode);          // 0xC4AC0 (this=EAX, mode on the stack, ret 4)
+    bool Show(int mode);          // 0xC4AC0 (this=EAX, mode on the stack, ret 4; returns true)
     // 0xC4690 (this=EAX, four stack arguments, ret 0x10; p401): builds row `index`: heap blocks, the caption and value texts,
     // a value bar, the arrow icon and the prompt text.
     void BuildRow(int index, const unsigned short *caption, const unsigned short *value, bool wide);
@@ -30,7 +30,9 @@ public:
     CFeItem480    m_items[3];           // +0x0C
     void         *m_48[6];              // +0x48
     CFeSpriteDef *m_60;                 // +0x60
-    char          m_64[0x6C - 0x64];
+    int           m_rows;               // +0x64 number of rows BuildRow fills (0 or 3)
+    bool          m_68;                 // +0x68 (Release: whole-block free form)
+    char          m_pad69[0x6C - 0x69];
 };
 
 // Free helpers of this TU (called by Show, 0xC4AC0).

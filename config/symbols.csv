@@ -5697,3 +5697,6 @@ address,name,kind,convention,confidence,source,notes
 0x007547A0,g_compositeParity,data,int,medium,p517_mix,even=top half odd=bottom half of the 2P crash split composite
 0x001AB820,SDebugWallBuffer::GatherWalls,func,thiscall,tentative,src/debug/entitymgr.cpp,this=ECX ret 4; gathers wall quads for the player
 0x00754B30,g_wallDebugColour,data,,tentative,src/debug/entitymgr.cpp,function-local static CVec4 of GatherWalls (guard dword 0x754B40)
+0x00396680,kRowString_values,data,,medium,p518_fe,Show row value text ids 0xC1C 0xC1D 0xC1E (follows kRowString at 0x396674)
+0x0039666C,kRacerOrder,data,,medium,p518_fe,signed char {2 1 0 0} racer index order used by Show modes 1 and 2
+0x005705B0,kScreenWidth_5705B0,data,,medium,p518_fe,640 loaded from 0x3B1F00 (H5 dynamic init); 0x5705D8 and 0x5705AC are this*0.5

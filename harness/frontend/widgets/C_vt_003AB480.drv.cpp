@@ -5,6 +5,11 @@
 #define FE_FONTTEXT
 #include "frontend/widgets/widget_standins.h"
 #include "frontend/screenmgr.h"
+#include "game/racers.h"
+#include "game/raceobj.h"
+#include "vehicle/netsnapshot.h"
+#include "vehicle/vehiclemodelset.h"
+#include "app/racetask.h"
 
 float g_fe_557A60;
 int   g_feScreenPhase;
@@ -31,8 +36,18 @@ unsigned char g_byte480;
 unsigned short *g_o480a, *g_o480b;
 void *volatile g_escape480b[] = { &g_feTextHeap, g_txt480, &g_byte480 };
 
+// Show's inputs: the session's rules object (g_session+0x1B8), the lap source, the race state and race object.
+CRaceObj g_race;
+CRaceState g_raceState;
+CSnapSession *g_session;
+CLapSource *g_735524;
+bool g_fe_5A3759;
+unsigned char g_463C60;
+CVehicleModelSet g_vehicleModelSet;
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
+    g_mgr480.w.Show(dt);                // 0x723EA: this=EAX, mode on the stack
     FeSplitTitleText(g_txt480, &g_o480a, &g_o480b);
     FeFormatByteText(&g_byte480, g_txt480, g_txt480 + 8);
     g_mgr480.w.Init();                  // 0x60A60: lea ecx,[edi+0x5AD0]; call

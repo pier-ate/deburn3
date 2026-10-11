@@ -57,9 +57,12 @@ PIN_METHOD(C_vt_003AB530, Func_C7C20, PFN_C7C20);   // keeps this=ECX, target=ED
 static __declspec(noinline) void CallerA() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[4] = g_sk[5]; }
 static __declspec(noinline) void CallerB() { FE_ALIGNED_FRAME(); g_w530.Show(); g_sk[6] = g_sk[7]; }
 
+static __declspec(noinline) void CallerC(int sel) { g_w530.Func_C5B20(sel); g_sk[2] = g_sk[3]; }   // 0x74B98: mov ebx,0x555C90
+
 extern "C" __declspec(dllexport) void HarnessEntry(int target)
 {
     FE_ALIGNED_FRAME();
+    CallerC(target);
     CallerA();                          // 0xA4A5C: mov esi,0x555C90
     CallerB();
     g_w530.Show();
