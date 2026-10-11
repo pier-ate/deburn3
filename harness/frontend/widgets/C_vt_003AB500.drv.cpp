@@ -151,6 +151,12 @@ static __declspec(noinline) void ProviderE59A0()
     Func_E59A0(&g_w500);
 }
 float g_fe_5719CC, g_fe_5719BC, g_fe_571A08, g_fe_571A0C, g_fe_571AA4;
+float g_fe_571990, g_fe_571A7C, g_fe_571A50, g_fe_571A38;
+// The game calls 0xE84E0 from Slot0 (this in EDI); one noinline call site here.
+static __declspec(noinline) void CallE84E0(float f)
+{
+    g_w500.Func_E84E0(f);
+}
 static __declspec(noinline) void CallE7C40(float f)
 {
     float pos[2] = { f, f * 2.0f };
@@ -197,6 +203,7 @@ static __declspec(noinline) void CallE9C50() { Func_E9C50(&g_w500); }
 extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
 {
     CallE9C50();
+    CallE84E0(f);
     AlignedHelper(type, f, flag);
     ProviderE8B70(type, f, flag);
     ProviderRow(type, flag, f);

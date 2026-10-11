@@ -1458,6 +1458,138 @@ void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *sp
         FeRowSetLabel(spr2, this, index, 2, 1.0f, -190.0f);
 }
 
+extern float g_fe_571990;               // 0x00571990 (cycles per second of the pulse)
+extern float g_fe_571A7C;               // 0x00571A7C (length of the pulse intro)
+extern float g_fe_571A50;               // 0x00571A50
+extern float g_fe_571A38;               // 0x00571A38
+
+// FUNCTION: 0x000e84e0 ?Func_E84E0@C_vt_003AB500@@QAEXM@Z (NONMATCHING)
+// NONMATCHING: frame 0x14 vs 0x1c (the game keeps horizon, the cos results and the clamp temps in more distinct
+// slots and does not reuse the dt slot for prog); layout, sfx loops and the E80D0/E83C0 call sequence agree.
+// Tried: dt as t / separate t, nested tail-call placement (kept), volatile first clock store (kept), split
+// 360 and pi/180 multiplies (kept).
+// Per-frame update of the rows in the "swap" state (m_134 1 or 2): pulses the selected row, then fades the
+// rows in and slides the tail rows past each other (m_1c8[0x30..0x35] = the flag bytes at +0x1F8..+0x1FD).
+void C_vt_003AB500::Func_E84E0(float dt)
+{
+    if (g_feScreenPhase < 2)
+        return;
+    if (g_feScreenPhase > 4) {
+        if (g_feScreenPhase != 5)
+            return;
+    } else {
+        SetCameraTarget();
+        return;
+    }
+    float *clock = (float *)&m_13c;
+    if (m_1c8[0x3c] != 0) {  // already settled: only pulse the selected row
+        if (m_1c8[0x32] < 0)
+            return;
+        dt = *clock + dt;
+        *(volatile float *)clock = dt;
+        *clock = dt - (float)(int)dt;
+        dt = *clock * g_fe_571990;
+        dt = dt * 360.0f;
+        dt = dt * 0.017453292f;
+        float c = Cos(dt);
+        m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
+        return;
+    }
+    float horizon = 0.0f;
+    dt = *clock + dt;
+    *clock = dt;
+    if (m_134 == 1) {
+        if (0.0f <= dt && m_1c8[0x34] == 0) {
+            float ph;
+            if (g_fe_571A7C <= dt) {
+                m_1c8[0x34] = 1;
+                ph = 0.0f;
+            } else {
+                ph = (dt - (float)(int)dt) * g_fe_571990;
+            }
+            ph = ph * 360.0f;
+            ph = ph * 0.017453292f;
+            float c = Cos(ph);
+            m_items[m_1c8[0x32]].Func_E8A70((1.0f - c) * 0.5f, 3);
+        }
+        horizon = g_fe_571A7C;
+    }
+    if (m_1c8[0x35] != 0) {
+        if (m_1c8[0x30] < 0) {
+            float u = *clock - horizon;
+            float prog;
+            if (u > 1.0f) {
+                m_1c8[0x30] = 0;
+                if (!(1.0f < dt)) {
+                    for (int k = 0; k < 8; k++)
+                        if (m_140[16 + k] != m_140[24 + k])
+                            g_sfx.Func_141FF0();
+                }
+                prog = 1.0f;
+            } else {
+                float cu = ClampF(u, 0.0f, 1.0f);
+                float ct = ClampF(dt, 0.0f, 1.0f);
+                (void)ct;
+                if (cu > 0.0f && 1.0f > cu) {
+                    for (int k = 0; k < 8; k++)
+                        if (m_140[16 + k] != m_140[24 + k])
+                            g_sfx.Func_141FF0();
+                }
+                prog = cu * g_fe_571A50;
+            }
+            for (int i = 0; i < m_138; i++) {
+                Func_E7A70(prog, i);
+                FeRowUpdateText(i, (const unsigned short *)m_140[i], 1.0f, this, 3);
+                if (m_134 == 1)
+                    FeRowUpdateText(i, (const unsigned short *)m_140[i + 8], 1.0f, this, 4);
+            }
+            if (m_1c8[0x30] < 0)
+                return;
+        }
+        horizon = horizon + 1.0f;
+    }
+    horizon = horizon + 0.25f;
+    while (*clock > horizon) {
+        Func_E81C0(m_138);
+        if (m_1c8[0x31] < 0) {
+            m_1c8[0x3c] = 1;
+            if (m_1c8[0x32] >= 0)
+                *clock = 0.0f;
+            return;
+        }
+        dt = *clock - horizon;
+        bool big = dt > 0.25f;
+        if (Raw<bool>(0x1fb) == big) {
+            Raw<bool>(0x1fb) = !Raw<bool>(0x1fb);
+            Func_E8260(m_1c8[0x31], Raw<bool>(0x1fb));
+        }
+        int i1 = m_1c8[0x31];
+        int i0 = i1 - 1;
+        if (big) {
+            FeRowUpdateText(i1, g_textBank->strings[i0 + 0x24b], 0.0f, this, 0);
+            FeRowUpdateText(i0, g_textBank->strings[i1 + 0x24b], 0.0f, this, 0);
+            SwapRows(i1, i0);
+            CentreItemY(i1, 0.0f);
+            CentreItemY(i0, 0.0f);
+            *clock = *clock - 0.25f;
+            m_1c8[0x31] = -1;
+        } else {
+            float y1 = ((CFeSpriteDef *)m_items[i1].m_08)->pos.y;
+            float y0 = ((CFeSpriteDef *)m_items[i0].m_08)->pos.y;
+            float cr = ClampF(dt, 0.0f, 0.25f);
+            float s = cr * g_fe_571A38;
+            float d = (y1 - y0) * s;
+            if (s >= 0.5f) {
+                FeRowUpdateText(i1, g_textBank->strings[i0 + 0x24b], 0.0f, this, 0);
+                FeRowUpdateText(i0, g_textBank->strings[i1 + 0x24b], 0.0f, this, 0);
+            }
+            CentreItemY(i1, 0.0f - d);
+            CentreItemY(i0, d);
+            return;
+        }
+    }
+}
+
 // FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z (NONMATCHING and-esp frame/switch/ret match; the game copies this to EDI once at entry (mov edi,ecx) and the default path uses [edi+0x204]; here this stays in ECX and EDI is set per arm; tried: ALIGN_NEED in callee stand-ins + CONV_ALIGN_NEED, stand-in with local k so this takes EDI)
 // Widget slot 0 (per-frame update): dispatches on the row's state to the per-state update.
 void C_vt_003AB500::Slot0(int arg)
@@ -1471,7 +1603,7 @@ void C_vt_003AB500::Slot0(int arg)
         return;
     case 1:
     case 2:
-        Func_E84E0(arg);
+        Func_E84E0(*(float *)&arg);
         return;
     case 5:
     case 6:

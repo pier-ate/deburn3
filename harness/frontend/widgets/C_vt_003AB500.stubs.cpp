@@ -181,19 +181,15 @@ void CSfxPlayer::Func_141400()
     g_stubClob();
 }
 
-// 0xE84E0: this=EDI (ecx used inside), arg on the stack, ret 4; changes EDI.
-void C_vt_003AB500::Func_E84E0(int arg)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    CONV_STACK(arg);
-    ALIGN_NEED();
-    int k = g_stubSink[11];
-    g_stubSink[3] = arg;
-    g_stubClob();
-    g_stubSink[4] = (int)this;
-    g_stubSink[12] = k;
-    g_stubClob();
-    g_stubSink[5] = (int)this + k;
-    g_stubSink[13] = k;
+// 0xE84E0 Func_E84E0 is now defined in src (p486_fe).
+// 0x141FF0 CSfxPlayer::Func_141FF0: this=ESI, tests a flag byte at +0x69, plays a cue (calls out), sets it.
+void CSfxPlayer::Func_141FF0()
+{
+    char *flag = (char *)this + 0x69;
+    if (*flag == 0) {
+        g_stubClob();
+        *flag = 2;
+    }
 }
 
 // 0xE8BC0: this=EAX, arg on the stack, ret 4; realigns to 16.

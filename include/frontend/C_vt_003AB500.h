@@ -67,7 +67,7 @@ public:
     void Func_E8260(int index, bool up);        // 0xE8260 (this=ECX, index=EAX, up=DL; p211_fe)
     void Func_E81C0(int count);                 // 0xE81C0 (this=ESI, count=ECX; p126_fe)
     void Func_E7EA0(float dt);                 // 0xE7EA0 (this=EDI, ret 4; not decompiled; p126_fe)
-    void Func_E84E0(int arg);                   // 0xE84E0 (this=EDI, ret 4; not decompiled; p126_fe)
+    void Func_E84E0(float dt);                  // 0xE84E0 (this=EDI, ret 4; p486_fe)
     void Func_E8BC0(int arg);                   // 0xE8BC0 (this=EAX, ret 4; not decompiled; p126_fe)
     void Func_E48E0(int index, int icon, int slot, float x);   // 0xE48E0 (this=EDX, index=ECX, icon=EAX, ret 8; p126_fe)
     void Func_E4990(int a, int index, int textIndex, CFeSpriteDef *spr1, CFeSpriteDef *spr2, bool flag1, bool flag2);  // 0xE4990 (a=EAX, this=ECX, index=ESI, ret 0x14; p126_fe)
