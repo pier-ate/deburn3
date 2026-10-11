@@ -2285,3 +2285,22 @@ Detail: build/reports/match_m35.txt.
   call); `order.py <va>...` counts the game's order per callee from convprobe. Only ~15 pairs existed tree-wide,
   so this class is now mostly exhausted.
 Detail: build/reports/match_m36.txt.
+
+## match_m37 (near-miss round, ranks 26+ of the permuter list)
+
+Result: 1 recovered (CVehicleAudio::UpdateCommon 0x1372F0), nothing lost (2550 -> 2551 by progress.py). Two causes:
+- **Hidden shared tail.** A `jmp` whose displacement is 11 bytes short with every instruction text equal means the
+  game's arm jumps to a store our arm does not execute: the m_11EE arm of 0x1372F0 ends with `m_timer = 0.0f` (the
+  `xorps xmm0,xmm0; movss [esi+0x98],xmm0` pair that the voice-fade arm falls into), and the compiler tail-merges it
+  into the shared block. Writing the store in the arm (also semantically right) matched. Count the bytes of the
+  jump difference and find which instructions it skips before touching branch shapes.
+- **Register arg order, single caller (M36 rule).** UpdateVoiceD 0x137E20: game `mov eax,edi (racer); mov ebx,esi
+  (this)`; declared (va, racer) instead of (racer, va) (the EAX operand last): its caller then matched.
+Tried without success (details in the NONMATCHING notes): ClearLists 0x17F6E0 (reading `list.start` twice fixed the
++0x12 base, 7 -> 2 lines; the movzx/add order is left), FindSound 0x1C9E50 (3 more forms), Func_12E450 (5 forms),
+Commit 0x152CC0 (3 forms: id-first, local param pointer, handle local), Restart 0x1BED80 (loop zeroing gives no rep
+stosd), FeDrawCellText 0x1C4750/0x1C4850 (pivot pointer local, font local), RenderWater 0x3D9E0 (the game stores
+[+0x99C] after `push esi`; inline arg / store-after-call forms worse), UpdateVoiceC 0x137D90 (null edge threaded onto
+the `m_voiceC = 0` store, three forms), EdgeDots 0x12D280 (own helper with no vector temps: no change),
+CompareRacers 0x18E860 (callers of 0x194200 mix ecx-first and edx-first: scheduling, R9b).
+Detail: build/reports/match_m37.txt.

@@ -49,7 +49,7 @@ void ArmTimer(SFxTimer *t)
     }
 }
 
-// FUNCTION: 0x0017f6e0 ClearLists (NONMATCHING: LTCG bases the walk on list+0x10 not +0x12 (movs differ) and puts movzx of the count before the +0xc add; tried: index for, pointer walk, ushort/unsigned counters, list-pointer walk, float* walk)
+// FUNCTION: 0x0017f6e0 ClearLists (NONMATCHING: only `movzx ecx,cx` is placed before `add eax,0xc` (game: add first); m37: reading list.start twice (`d = list.end - list.start`) fixed the +0x12 base; tried: index for, pointer walk, ushort/unsigned counters, list-pointer walk, float* walk, peeled first iteration, n declared before p, ushort counter)
 // Zeroes the m_0c field of every particle in the three lists' live windows.
 void CCoronaFx::ClearLists()
 {
@@ -57,7 +57,7 @@ void CCoronaFx::ClearLists()
         SFxList &list = lists[l];
         unsigned short s = list.start;
         SFxParticle *p = list.items + s;
-        unsigned short d = list.end - s;
+        unsigned short d = list.end - list.start;
         if (d) {
             unsigned n = d;
             do {

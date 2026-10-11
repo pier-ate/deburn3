@@ -311,7 +311,7 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
 
 // The game calls the audio engine's plain constructor out of line here (CgsSoundParams, 0x1CD180,
 // this=EAX) and expands the inline CSoundParams() in UpdateVoiceD below (esc39).
-// FUNCTION: 0x00137d90 (NONMATCHING one jump: the game sends the null-voice exit to the SetParams path's epilogue (je +0x88), ours to the Stop path's (je +0x3c); tried: if/else with the clear in each arm, early return, explicit return after the clear (esc39: CgsSoundParams + (va, racer) order fixed the registers, 5 -> 1 diff))
+// FUNCTION: 0x00137d90 (NONMATCHING one jump: the game sends the null-voice exit to the SetParams path's epilogue (je +0x88), ours to the Stop path's (je +0x3c); tried: if/else with the clear in each arm, early return, explicit return after the clear; m37 also: clear flag local, null early-return + else-if (ours threads the null edge onto the `m_voiceC = 0` store since eax==0 is known; the game does not) (esc39: CgsSoundParams + (va, racer) order fixed the registers, 5 -> 1 diff))
 // Moves the voice of the loop with the car, or stops it once it has finished (this=ECX, racer=EAX).
 void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
 {
@@ -335,7 +335,7 @@ void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
 // FUNCTION: 0x00137e20
 // The drift loop: started while the racer drifts, moved with the car, faded out afterwards
 // (this=EBX, racer=EAX).
-void CVehicleAudio::UpdateVoiceD(CRacer *racer, CVehicleAudio *va)
+void CVehicleAudio::UpdateVoiceD(CVehicleAudio *va, CRacer *racer)
 {
     const CRacerVA *r = (const CRacerVA *)racer;
     if (r->m_drifting) {
@@ -438,7 +438,7 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
     ((CSound3D *)va->m_voiceB)->SetParams(&params);
 }
 
-// FUNCTION: 0x001372f0 (NONMATCHING the body, order and convention (this=ECX, racer on the stack, ret 4 via PIN_METHOD) match; only the 0x137D90 call differs: the game passes racer=EAX, va=ECX, ours (that function's convention is itself NONMATCHING) passes va=EAX, racer=EBX; tried: none beyond 0x137D90 variants)
+// FUNCTION: 0x001372f0
 // Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
 // gain in, runs the timed voice pair at +0x74/+0x78 and the layer and loop voices.
 void CVehicleAudio::UpdateCommon(CRacer *racer)
@@ -450,6 +450,7 @@ void CVehicleAudio::UpdateCommon(CRacer *racer)
     if (r->m_11EE) {
         VehicleAudioFunc137460(this, racer);
         VehicleAudioFunc137AF0(racer, this);
+        m_timer = 0.0f;
     } else {
         if (m_timer == 0.0f)
             ((CRacerSound *)racer)->Func137950(this);
@@ -481,7 +482,7 @@ void CVehicleAudio::UpdateCommon(CRacer *racer)
     if (!r->m_11EE)
         m_c4 = true;
     UpdateVoiceC(this, racer);
-    UpdateVoiceD(racer, this);
+    UpdateVoiceD(this, racer);
 }
 
 // The racer fields read by 0x137460 and 0x137950 (TODO(merge): game/racers.h's CRacer).

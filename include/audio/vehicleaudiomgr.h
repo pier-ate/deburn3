@@ -156,7 +156,7 @@ public:
     void UpdateGearSound(CRacer *racer);            // 0x136C50 (this=EBX, racer on the stack, ret 4)
     // Free-function shape: racer first (EAX), the sound object second (ECX / EBX).
     static void UpdateVoiceC(CVehicleAudio *va, CRacer *racer);     // 0x137D90
-    static void UpdateVoiceD(CRacer *racer, CVehicleAudio *va);     // 0x137E20
+    static void UpdateVoiceD(CVehicleAudio *va, CRacer *racer);     // 0x137E20
 
     char               pad04[4];
     CVehicleSoundSlot *m_slot;                      // +0x08 (a g_vehicleAudioMgr.m_slots entry)

@@ -1162,7 +1162,7 @@ void CPartFxEnd::Func_12CEF0(bool wide)
     }
 }
 
-// FUNCTION: 0x0012d280 EdgeDots (NONMATCHING third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
+// FUNCTION: 0x0012d280 EdgeDots (NONMATCHING third register param c arrives on the stack in the harness build ([ebp+8], ret 0xc) where the game has EAX/ECX/EDX and ret 8; body otherwise as the game; tried: driver with runtime pointers, own noinline driver helper with no vector temps (m37, no change), __fastcall decl, v2-first, raw _mm_sub_ps, len-vs-0 fix)
 void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *out, float *outNeg)
 {
     CVec4 v1 = Vec4Sub(*b, *a);
