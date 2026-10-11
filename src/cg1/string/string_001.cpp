@@ -60,12 +60,17 @@ UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
     return last;
 }
 
-// FUNCTION: 0x001b2ef0  (NONMATCHING: convention. The game passes dst in EAX and value in ECX with minDigits/separator on the stack; the harness passes dst on the stack, which renumbers the registers. Loop order matches)
+// FUNCTION: 0x001b2ef0 NONMATCHING
+// Convention: the game passes dst in EAX (copied to EBX at entry) and value in ECX with minDigits/separator on the stack; ours
+// passes dst on the stack (EAX is reused for the 0xCCCCCCCD multiplier inside the digit loop, and dst is first used late), which
+// renumbers the registers. Loop order matches. p479 tried: a top-of-function copy local `out = dst` (ours then loads it from the
+// stack at entry, still not EAX).
 // Decimal, at most 12 digits, a separator every three digits if one is given, zero-padded to
 // minDigits. Returns the terminator.
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     UTF16 digits[16];
+    UTF16 *out = dst;
     int group  = 0;
     int count  = 0;
     int length = 0;
@@ -89,13 +94,13 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     if (minDigits > count) {
         int pad = minDigits - count;
         for (int i = 0; i < pad; i++)
-            dst[i] = '0';
-        dst += pad;
+            out[i] = '0';
+        out += pad;
     }
     while (length > 0)
-        *dst++ = digits[--length];
-    *dst = 0;
-    return dst;
+        *out++ = digits[--length];
+    *out = 0;
+    return out;
 }
 
 // FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX; the harness uses ECX and AX. Block layout matches)

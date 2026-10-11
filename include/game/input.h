@@ -271,7 +271,7 @@ struct CInput
     bool  StartPressed();                               // 0x00018280 (player 0's pads)
     void  OutputRumble();                               // 0x00021B40 (this=EDI)
     void  ReleasePlayers();                             // 0x00021920 (this=EDI)
-    void  ReleasePlayer(char player);                   // 0x000219C0 (this=EDI, player=BL)
+    void  ReleasePlayer(char player);               // 0x000219C0 (this=EDI, player=BL)
     void  Poll();                                       // 0x00021A50 (this=EDI), tail-calls Update
     void  PollDevices();                                // 0x001B57E0 (this=EDI), low-level input TU
 

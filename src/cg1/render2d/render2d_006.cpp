@@ -546,7 +546,11 @@ void Draw2DPool(CFeHeapLayer *rec)
     }
 }
 
-// FUNCTION: 0x001c6660 (NONMATCHING the original computes the node-pool byte count early in EDI and spills totalSize-poolBytes, mine keeps nodeCount/totalSize live and recomputes after Init; tried: expression order x3, early/late locals, pinned vs free __fastcall, per-iteration pools reload)
+// FUNCTION: 0x001c6660 NONMATCHING
+// p479: the game passes InitPoolView2D `totalSize - poolBytes + nodeBytes` (not a pointer; the old source left
+// totalSize unused so ours lost ECX as an input); it computes the node-pool byte count early in EDI and
+// spills totalSize-poolBytes, mine keeps nodeCount live and recomputes after Init (convention now has ecx+edx
+// inputs again); tried: expression order x4, early/late locals, pinned vs free __fastcall, per-iteration pools reload
 // Sets up a sprite view: `numPools` 16-byte pool records at `mem`, then the node pool behind
 // them (nodeCount 0x50-byte nodes, 16-byte aligned), then the root node.
 void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, int numPools, int layers,
@@ -555,12 +559,12 @@ void __fastcall InitSpriteView(int totalSize, int nodeCount, CSpriteView *view, 
     int poolBytes = (numPools * 16 + 15) & ~15;
     view->numPools = numPools;
     char *poolEnd = (char *)mem + poolBytes;
-    int nodeBytes = (nodeCount * 0x50 + 0x1F) & ~15;
     int rest = totalSize - poolBytes;
     view->pools = mem;
+    int nodeBytes = (nodeCount * 0x50 + 0x1F) & ~15;
     CPool *pool = (CPool *)((char *)view + 0x18);   // the view's node pool
     pool->Init(0x40, 16, nodeCount, 0, poolEnd);
-    InitPoolView2D((int)(poolEnd + nodeBytes), layers, view);
+    InitPoolView2D(rest + nodeBytes, layers, view);
     for (int i = 0; i < numPools; i++) {
         CFeHeapLayer *rec = (CFeHeapLayer *)view->pools + i;
         rec->mode = 0;
