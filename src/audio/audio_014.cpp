@@ -857,23 +857,32 @@ void CVehicleSoundSlot::Release()
     ((Flag5F *)this)->v = false;
 }
 
-// FUNCTION: 0x00147df0 (NONMATCHING only the CVec4 copy-construct order: the game loads [esi+8], [esi+0xC] then stores both; ours stores [esp+0x18] before loading [esi+0xC]; tried: speed local/bool before or after the copy, b before a, swapped arms, condition first)
+// FUNCTION: 0x00147df0
 void CAmbientSlot::UpdateVoice(float param)
 {
     struct Mat { char pad00[0x20]; CVec4 c20; CVec4 c30; };
-    struct Car { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; Mat *mat; };
-    struct Raw { char *owner; char pad04[0xAC]; char pad_b0[0x4C]; int arg; char pad100[0x12C - 0x100]; signed char carIndex; };
-    Raw *r = (Raw *)this;
-    Car *car = (Car *)g_slotCars[r->carIndex].car;
-    Mat *mat = car->mat;
-    float speed = car->velocity.w * 2.23694f;
-    CVec4 b;
-    CVec4 a = mat->c30;
-    if (1.0f > speed)
-        b = mat->c20;
-    else
-        b = car->velocity;
-    AmbientSlotUpdate((char *)this + 0x10, param, &a, &b, (char *)this + 0xB0, r->owner + 0x90, r->arg);
+    struct Car { char pad00[0xB0]; CVec4 velocity; char pad_c0[0x204 - 0xC0]; Mat * mat; };
+    struct Raw { char * owner; char pad04[0xAC]; char pad_b0[0x4C]; int arg; char pad100[0x12C - 0x100]; signed char carIndex; };
+    // (the nested scopes and the reused speed slot give the game's CVec4 copy-construct order; flattening them
+    // stores [esp+0x18] before loading [esi+0xC] again)
+    {
+        Raw *r = (Raw *)this;
+        Car *car = (Car *)g_slotCars[r->carIndex].car;
+        CVec4 b;
+        Mat *mat = car->mat;
+        {
+            float speed = 2.23694f * car->velocity.w;
+            CVec4 a = mat->c30;
+            if (1.0f > speed)
+                b = mat->c20;
+            else
+                b = car->velocity;
+            {
+                speed = param;
+                AmbientSlotUpdate((char *)this + 0x10, speed, &a, &b, (char *)this + 0xB0, r->owner + 0x90, r->arg);
+            }
+        }
+    }
 }
 
 // FUNCTION: 0x0014a490
