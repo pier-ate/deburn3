@@ -38,7 +38,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
 void Draw2DSprite(CFeSprite *spr, void *ctx) { spr->time = 5.0f; }
 void *volatile g_cb5f0Escape[] = { &g_feListColour, &g_fePivotHalf, g_feIconUVs, &g_textBank, &g_carSlots };
 
-void C_vt_003AB5C0::Slot0(int arg) { g_feClob(); }   // 0xCBA80, not decompiled yet
+bool g_race2E1EE;                       // 0x004D538E
 C_vt_003AB5C0 g_widget;
 CFeListPos    g_list;
 
