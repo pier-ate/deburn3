@@ -6,6 +6,13 @@
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "app/racetask.h"
+#include "audio/sfxplayer.h"
+#include "score/boostbar.h"
+#include "cg1/math_001.h"
+#include "core/maths.h"
+#include "render/water.h"
+#include "debug/entitymgr.h"
+#include "game/eventrequest.h"
 #include <string.h>
 #include "vehicle/netsnapshot.h"
 #include "world/worldenv.h"
@@ -35,6 +42,209 @@ void NetPlayersFlag4D9B(CNetSession *s)
         }
     }
 }
+
+// What CEnvSlot::Update reads (placeholder views).
+struct SEnvPoint                        // the slot's target: a position and a kind byte
+{
+    CVec4         pos;                  // +0x00
+    unsigned char kind;                 // +0x10
+};
+struct SEnvMode                         // g_session+0x1B8: the game-mode rules, slots 16 / 39 / 40
+{
+    virtual void V00() = 0; virtual void V01() = 0; virtual void V02() = 0; virtual void V03() = 0;
+    virtual void V04() = 0; virtual void V05() = 0; virtual void V06() = 0; virtual void V07() = 0;
+    virtual void V08() = 0; virtual void V09() = 0; virtual void V10() = 0; virtual void V11() = 0;
+    virtual void V12() = 0; virtual void V13() = 0; virtual void V14() = 0; virtual void V15() = 0;
+    virtual int  V16() = 0;             // +0x40 scoring flags
+    virtual void V17() = 0; virtual void V18() = 0; virtual void V19() = 0; virtual void V20() = 0;
+    virtual void V21() = 0; virtual void V22() = 0; virtual void V23() = 0; virtual void V24() = 0;
+    virtual void V25() = 0; virtual void V26() = 0; virtual void V27() = 0; virtual void V28() = 0;
+    virtual void V29() = 0; virtual void V30() = 0; virtual void V31() = 0; virtual void V32() = 0;
+    virtual void V33() = 0; virtual void V34() = 0; virtual void V35() = 0; virtual void V36() = 0;
+    virtual void V37() = 0; virtual void V38() = 0;
+    virtual bool V39() = 0;             // +0x9C
+    virtual bool V40() = 0;             // +0xA0
+};
+struct SEnvCar                          // the slot car's vtable (slots 2 and 8)
+{
+    virtual void V00() = 0; virtual void V01() = 0;
+    virtual void V02(int a, int b) = 0; // +0x08 (ret 8)
+    virtual void V03() = 0; virtual void V04() = 0; virtual void V05() = 0; virtual void V06() = 0;
+    virtual void V07() = 0;
+    virtual void V08(int a) = 0;        // +0x20 (ret 4)
+};
+
+// The award block 0x17C3C8 / 0x17C409 repeated in every case of CEnvSlot::Update (inlined helper).
+// A macro, not a function: Update is compiled under inline_depth(0) (Max and TransformPoint are called out of
+// line in the game), which also stops __forceinline helpers.
+#define ENV_AWARD(racerExpr, level)                                                                 \
+    {                                                                                               \
+        char *r2 = (racerExpr) + 0x11f4;                                                            \
+        if (!g_race.IsShowingReplay() && *(int *)(r2 + 0x130) > (level)) {                          \
+            SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
+            if (mode->V16())                                                                        \
+                *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                \
+        } else {                                                                                    \
+            *(bool *)(r2 + 0x11) = true;                                                            \
+            SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);                             \
+            mode->V16();                                                                            \
+            *(int *)(r2 + 0x130) = (level);                                                         \
+            *(int *)(r2 + 0x134) = Max(0, *(int *)(r2 + 0x134));                                    \
+            *(int *)(r2 + 0x138) = *(int *)(*(char **)(r2 + 0x148) + 0x10dc);                       \
+            *(bool *)(r2 + 0x10) = true;                                                            \
+        }                                                                                           \
+    }
+
+// FUNCTION: 0x0017c170 ?Update@CEnvSlot@@QAEXM@Z (NONMATCHING first draft, all 9 kinds written, frame 0xb4 = game; registers differ: the game keeps the slot car in EDI and this in EBX, ours loads the car through a pointer table and uses ESI/EDI differently, so most lines shift; tried: inline_depth(0) with open-coded Length and ENV_AWARD macro, .v row copies instead of operator= / rep movsd)
+// Per racer: while the slot is idle and the racer's car is within 15 units of the slot's point, tests the
+// car's box against a sphere around the point (transformed into the car's frame); on a touch it arms the
+// slot (m_08/m_09, racer index in m_0A, a 0x1D record in the racer's effects) and awards by the point's
+// kind (0 boost, 1..3 cash bonus, 4 HBreak, 5/6 multi, 7 CBreak, 8 steal). While armed it only keeps
+// the racer's flag 0x4AC4 set for 30 units of time.
+#pragma inline_depth(0)
+void CEnvSlot::Update(float time)
+{
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        char *car = (char *)g_slotCars[i].car;
+        SEnvPoint *pt = (SEnvPoint *)m_00;
+        if (!m_08) {
+            CMatrix *cm = *(CMatrix **)(car + 0x204);
+            CVec4 carPos = cm->row[3];
+            CVec4 delta;
+            delta.v = _mm_sub_ps(carPos.v, pt->pos.v);
+            // CVec4::Length open-coded (inline_depth(0) would call it)
+            __m128 sq = _mm_mul_ps(delta.v, delta.v);
+            __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+            __m128 len = _mm_add_ss(sq, yzwx);
+            __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+            CVec4 lenV;
+            lenV.v = _mm_add_ss(len, zwxy);
+            lenV.v = _mm_sqrt_ss(lenV.v);
+            float dist;
+            _mm_store_ss(&dist, lenV.v);
+            if (15.0f > dist) {
+                CAabb box;
+                box.a.v = ((CVec4 *)(car + 0x1d0))->v;
+                box.b.v = ((CVec4 *)(car + 0x1e0))->v;
+                CMatrix mat;
+                mat.row[0].v = cm->row[0].v;
+                mat.row[1].v = cm->row[1].v;
+                mat.row[2].v = cm->row[2].v;
+                mat.row[3].v = cm->row[3].v;
+                NormaliseLook(&mat);
+                CVec4 sphere = TransformPoint(mat, pt->pos);
+                float radius;
+                if (pt->kind == 4)
+                    radius = 1.3f;
+                else if ((g_session && (void *)g_session == (void *)&g_crashSetup2P) || g_fe_5A3759)
+                    radius = 2.7f;
+                else
+                    radius = 2.5f;
+                sphere.w = radius;
+                if (SphereBoxClass(&box, &sphere)) {
+                    SEnvMode *mode = *(SEnvMode **)((char *)g_session + 0x1b8);
+                    bool flagA = mode->V40();
+                    bool flagB = mode->V39();
+                    m_08 = 1;
+                    m_09 = 1;
+                    m_0A = (char)i;
+                    char *thing = *(char **)(*(char **)(car + 0x13f4) + 0x1348);
+                    if (thing) {
+                        CFxRecord *rec = ((CFxSlot *)thing)->NewRecord();
+                        rec->a = 0;
+                        rec->b = 0x1d;
+                        rec->c = 0;
+                        rec->d = 0.0f;
+                    }
+                    *(float *)&m_04 = time;
+                    switch (pt->kind) {
+                    case 0: {
+                        char *racer = *(char **)(car + 0x13f4);
+                        CBoostBar *bar = (CBoostBar *)(racer + 0x119c);
+                        *(bool *)((char *)bar + 0x50) = true;
+                        bar->Add(*(float *)((char *)bar + 0x34));
+                        ENV_AWARD(*(char **)(car + 0x13f4), 200);
+                        break;
+                    }
+                    case 7:
+                        if (g_raceState.racers[i]->progress.kind == 0) {
+                            int other;
+                            if (flagA) {
+                                other = (i == 0);
+                                NetPlayersFlag4D9A(&g_netSession);
+                            } else {
+                                other = i;
+                            }
+                            if (g_raceState.racers[other]->progress.kind == 0) {
+                                SEnvCar *oc = (SEnvCar *)g_slotCars[other].car;
+                                Func_10DCA0(g_64ACE8, g_slotCars[other].car, other, 0, 0);
+                                oc->V02(other, 0);
+                                oc->V08(1);
+                                *(float *)((char *)oc + 0x3a74) = g_worldTime;
+                            }
+                        }
+                        g_sfx.PlayCBreak();
+                        break;
+                    case 1:
+                        g_breakerState.AddAward(i, 1);
+                        ENV_AWARD(*(char **)(car + 0x13f4), 201);
+                        g_sfx.PlayCashBonus();
+                        break;
+                    case 2:
+                        g_breakerState.AddAward(i, 2);
+                        ENV_AWARD(*(char **)(car + 0x13f4), 202);
+                        g_sfx.PlayCashBonus();
+                        break;
+                    case 3:
+                        g_breakerState.AddAward(i, 3);
+                        ENV_AWARD(*(char **)(car + 0x13f4), 203);
+                        g_sfx.PlayCashBonus();
+                        break;
+                    case 4:
+                        *((char *)&g_breakerState + 0x4a9 + i * 3) = 1;
+                        ENV_AWARD(*(char **)(car + 0x13f4), 204);
+                        if (flagB) {
+                            int other = (i == 0);
+                            char *oc = (char *)g_slotCars[other].car;
+                            *((char *)&g_breakerState + 0x4a9 + other * 3) = 1;
+                            ENV_AWARD(*(char **)(oc + 0x13f4), 204);
+                        }
+                        g_sfx.PlayHBreak();
+                        break;
+                    case 5:
+                        *((char *)&g_breakerState + 0x4aa + i * 3) = 1;
+                        ENV_AWARD(*(char **)(car + 0x13f4), 205);
+                        g_sfx.PlayMulti();
+                        break;
+                    case 6:
+                        *((char *)&g_breakerState + 0x4ab + i * 3) = 1;
+                        ENV_AWARD(*(char **)(car + 0x13f4), 206);
+                        g_sfx.PlayMulti();
+                        break;
+                    case 8:
+                        if (*(unsigned char *)(car + 0x215) == 3)
+                            return;
+                        *((char *)&g_breakerState + 0x4fb) = 1;
+                        if (g_fe_5A3759) {
+                            ENV_AWARD(*(char **)(car + 0x13f4), 208);
+                            g_sfx.PlaySteal();
+                            NetPlayersFlag4D9B(&g_netSession);
+                        }
+                        break;
+                    }
+                }
+            }
+        } else {
+            if (g_raceState.racers[i]->progress.kind == 0 && i == m_0A && pt->kind == 0) {
+                if (30.0f > time - *(float *)&m_04)
+                    *(bool *)(car + 0x4ac4) = true;
+                else
+                    *(bool *)(car + 0x4ac4) = false;
+            }
+        }
+    }
+}
+#pragma inline_depth()
 
 // The listener an environment channel follows (its position and a mode at +0x40).
 struct CEnvTarget

@@ -5678,3 +5678,5 @@ address,name,kind,convention,confidence,source,notes
 0x00398604,g_strDash,data,,low,p509_fe,L"-" placeholder text (0xEAC60)
 0x004688B8,g_feRowNames,data,,low,p509_fe,five 0x12-byte row name buffers of the list page (0xEAC60)
 0x00571BE4,g_fe_571BE4,data,,low,p509_fe,width of the list page grey strip (0xEAC60)
+0x003F7F70,g_bootAxisX,data,,low,p511_mix,CVec4 (1 0 0 0) used by CBootTask::Update
+0x003F7F80,g_bootAxisY,data,,low,p511_mix,CVec4 (0 1 0 0) used by CBootTask::Update

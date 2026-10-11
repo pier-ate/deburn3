@@ -18,6 +18,7 @@ CSnapSession *g_session;
 C_vt_003B122C g_vtObj;
 C_vt_003B122C *volatile g_vtp = &g_vtObj;
 CEnvChannel g_envChannel;
+extern CEnvSlot g_envSlot;              // defined in C_vt_003B122C.envslot.cpp
 float g_envA, g_envB;
 CBreakerState g_breakerState;
 char g_netStorage[0x31000];
@@ -79,6 +80,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
 {
     g_modelFx.Update(i);        // 0x18C1FA: mov ebx,esi; mov ecx,[ebp+8]; push ecx; call 0x17CBB0
     g_modelFx2.Update(i);       // 0x18C237: mov ecx,[esi+0x454]; push ecx; call 0x17D1F0 (this=EDI)
+    g_envSlot.Update(g_envA);   // 0x18BCE3: push time; push this (stack this, ret 8)
     // 0x18BBF0: mov eax,&channel; mov ecx,rec; call 0x17CE70
     g_envChannel.Setup(g_envRec);
     g_envChannel.Update(&g_envA, &g_envB, i);

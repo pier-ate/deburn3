@@ -15,6 +15,8 @@
 #include "physics/physicsdebug.h"
 #include "cg1/viewcamera.h"
 #include "rw/rwcore.h"
+#include "physics/partfx.h"
+#include "traffic/carview.h"
 
 // The active online player's pad.
 static __forceinline CPad *ActiveOnlinePad()
@@ -361,6 +363,185 @@ static inline CVec4 BtSplat(float f)
     r.v = _mm_load1_ps(&t);
     return r;
 }
+
+extern CVec4 g_bootAxisX, g_bootAxisY;  // 0x003F7F70, 0x003F7F80 (unit axes, .data)
+
+// 0x12FA40 (physics_002.cpp; damage=EAX, c=ECX, the rest on the stack, ret 0x2C): spawns one debris piece.
+void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
+                                CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
+                                float dist, int one2);
+
+// What Update reaches through the task's two link objects (+0x1B8 / +0x1BC): slot 2 / slot 4 of their vtables.
+struct SBootModeView
+{
+    virtual void V0() = 0; virtual void V1() = 0;
+    virtual void Update() = 0;
+};
+struct SBootOwnerView
+{
+    virtual void V0() = 0; virtual void V1() = 0; virtual void V2() = 0; virtual void V3() = 0;
+    virtual void Stop() = 0;
+};
+
+// The input bits Update copies into the first racer (racer+0x68).
+struct SBootPadBits
+{
+    char          pad00[0x68];
+    unsigned char m_0 : 1, m_1 : 1, m_axis19 : 1, m_axis16 : 1, m_axis18 : 1, m_axis21 : 1, m_axis20 : 1, m_axis17 : 1;
+};
+
+// FUNCTION: 0x00012ac0 ?Update@CBootTask@@UAEXXZ (NONMATCHING first draft, all paths written; frame 0x144 vs 0x154; this=ESI ok but the game keeps racer/body in EDI (callee Func_12F820 takes this=EDI) and ours in a stack slot, so every later offset shifts; pad bits/loops not yet compared past the first block; tried: no named sub local, stand-in shape of Func_12F820 from p409, inline_depth(0) (kills Value/ClampF/operator inlining: rejected))
+// Per-frame step: steps the two link objects, drives the first racer's camera/part model from the online
+// pad (sticks 23/24/25/27 orbit and zoom, buttons 1/14/15 spawn debris pieces and toggle the draw flag, 26
+// selects the part list entry, 12 cycles a model byte), and copies the six pad axes into the racer's flags.
+// The header inlines (Min, Max, QuatRight, QuatUp, Rotation, operators) are called out of line in the game.
+#define BtFloatAt(base, off) (*(float *)((char *)(base) + (off)))
+#define BtVecAt(base, off) (*(CVec4 *)((char *)(base) + (off)))
+#define BtMatAt(base, off) (*(CMatrix *)((char *)(base) + (off)))
+void CBootTask::Update()
+{
+    SBootState *d = (SBootState *)this;
+    if (mode)
+        ((SBootModeView *)mode)->Update();
+    if (owner)
+        ((SBootOwnerView *)owner)->Stop();
+    char *racer = (char *)g_raceState.racers[0];
+    char *matrix = racer + 0x10;
+    char *body = racer + 0x90;
+    char *list = *(char **)(*(char **)(racer + 0x50) + 0x16c0);
+    if (list)
+        *(char **)(body + 0x1024) = list + d->m_238 * 12;
+    char *model = *(char **)(matrix + 0x40);
+    if (d->m_23c) {
+        d->m_22c = (BtFloatAt(model, 0xe88) - BtFloatAt(model, 0xe98)) * 1.6f;
+        if (m_sub.Slot2()) {
+            BtFloatAt(this, 0x1e0) = 40.0f;
+            BtFloatAt(this, 0x1e4) = 0.0f;
+            g_viewCamera.m_target = (CViewTarget *)&m_sub;
+            *(CViewCamera **)((char *)this + 0x210) = &g_viewCamera;
+        }
+        d->m_23c = 0;
+    }
+    ((CPartDyn *)(body + 0x300))->Func_12F820();
+    d->m_224 += OnlinePadClamped24() * 2.5f;
+    d->m_220 += OnlinePadClamped25() * 2.5f;
+    float v = ActiveOnlinePad()->Value(27);
+    d->m_22c -= v * 0.05f;
+    d->m_22c = ClampF(d->m_22c, 0.5f, 200.0f);
+    d->m_228 = ActiveOnlinePad()->Value(23) * 10.0f;
+    if (OnlinePadAxis14Latch((char *)this))
+        d->m_24d = !d->m_24d;
+    if (OnlinePadAxis1Latch((char *)this)) {
+        CVec4 right = QuatRight(BtVecAt(this, 0x1f0));
+        CVec4 pos = right * 3.0f;
+        CVec4 dir = right * -1.5f;
+        dir.y = -0.5f;
+        dir.Normalise();
+        SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
+                         (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
+                         d->m_240 * 30000.0f, 0);
+        d->m_230 = true;
+        if (d->m_240 != 1.0f)
+            d->m_240 = 0.333f;
+    }
+    if (OnlinePadAxis15Latch((char *)this)) {
+        CVec4 up = QuatUp(BtVecAt(this, 0x1f0));
+        CVec4 pos = up * 2.0f;
+        CVec4 dir = up * -1.0f;
+        SpawnDebrisPiece((CCarDamageView *)body, 12, body + 0x300, *(CCarView **)((char *)&g_raceState.racerPool[0] + 0x2440),
+                         (CCarDef *)matrix, *(CgsID *)&g_raceState.racerPool[0].progress.snapA, 2, 3, &pos, &dir,
+                         d->m_240 * 10000.0f, 0);
+        d->m_231 = true;
+        if (d->m_240 != 1.0f)
+            d->m_240 = 0.333f;
+    }
+    if (*(char **)(model + 0x16c0)) {
+        float sel = ActiveOnlinePad()->Value(26);
+        if (sel > 0.5f) {
+            if (!d->m_233) {
+                d->m_238 = Min(d->m_238 + 1, *(signed char *)(*(char **)(matrix + 0x40) + 0x16c8) - 1);
+                d->m_233 = true;
+            }
+        } else if (-0.5f > OnlinePadValue26()) {
+            if (!d->m_233) {
+                d->m_238 = Max(d->m_238 - 1, 0);
+                d->m_233 = true;
+            }
+        } else {
+            d->m_233 = false;
+        }
+    }
+    UpdateFade((SBootFadeA *)matrix, (SBootFadeB *)body);
+    SBootPadBits *bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis19 = OnlinePadAxis19Active();
+    bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis16 = OnlinePadAxis16Active();
+    bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis18 = OnlinePadAxis18Active();
+    bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis21 = OnlinePadAxis21Active();
+    bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis20 = OnlinePadAxis20Active();
+    bits = (SBootPadBits *)g_raceState.racers[0];
+    bits->m_axis17 = OnlinePadAxis17Active();
+    {
+        float *out = (float *)(body + 0x4e8);
+        char *m = body;
+        for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
+            float ang = (i & 1) ? d->m_228 : -d->m_228;
+            CMatrix rot = CMatrix::Rotation(BtVecAt(m, 0), ang);
+            CVec4 keep = BtVecAt(m, 0x30);
+            BtMatAt(m, 0) = BtMatAt(m, 0) * rot;
+            BtVecAt(m, 0x30) = keep;
+            *out++ = d->m_228 * 6.0f;
+            m += 0x40;
+        }
+    }
+    CMatrix rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
+    CMatrix rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
+    CMatrix both = rotX * rotY;
+    both.GetQuat(BtVecAt(this, 0x1f0));
+    BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
+    m_sub.Slot4(g_frameTime);
+    {
+        float *fadeOut = (float *)(body + 0xf60);
+        float *ang = &d->m_320[0];
+        char *m = body + 0x180;
+        for (int j = 0; j < *(signed char *)(*(char **)(matrix + 0x40) + 0xc); j++) {
+            int idx = *(unsigned char *)(model + 0xadc + j);
+            CVec4 axis = BtVecAt(this, (idx + 0x26) * 16);
+            CVec4 keep = BtVecAt(m, 0x30);
+            CMatrix rot = CMatrix::Rotation(axis, *ang - *fadeOut);
+            BtMatAt(m, 0) *= rot;
+            BtVecAt(m, 0x30) = keep;
+            *ang++ = *fadeOut++;
+            m += 0x40;
+        }
+    }
+    if (OnlinePadAxis12Latch((char *)this)) {
+        char *mdl = *(char **)(matrix + 0x40);
+        if (*(char **)(mdl + 0x60)) {
+            matrix[0x59]++;
+            matrix[0x59] = (signed char)matrix[0x59] % *(unsigned char *)(*(char **)(mdl + 0x60) + 0x69);
+        }
+    }
+    float stick = ActiveOnlinePad()->Value(13);
+    if (!(Abs(stick) < 0.3f)) {
+        if (d->m_248 != 2) {
+            char *r = (char *)g_raceState.racers[0] + 0x90;
+            r[0x101b] = 0;
+            *(int *)(r + 0x101c) = 0;
+            *(short *)(r + 0x1020) = 0;
+        }
+        if (g_race.mode == 5) {
+            g_race.thing = &g_feLoader;
+            g_race.state = 6;
+        }
+    }
+}
+#undef BtFloatAt
+#undef BtVecAt
+#undef BtMatAt
 
 // The arrow's element type has an empty out-of-line constructor in the game (0x1A9C40): the local array is
 // built through the vector constructor iterator (0x11000) with that constructor.

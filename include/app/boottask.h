@@ -12,14 +12,15 @@
 struct SBootFadeA;
 struct SBootFadeB;
 
-// The nested member at +0x1D0: four virtual slots (placeholder names); size 0x74.
+// The nested member at +0x1D0: five virtual slots (placeholder names); size 0x74.
 class CBootSub
 {
 public:
     virtual void Slot0();               // slot 0: called by Reset
     virtual void Slot1();
-    virtual void Slot2();
+    virtual bool Slot2();               // slot 2: called by Update (0x12AC0), true = take over the view camera
     virtual void Slot3();               // slot 3: called by Stop
+    virtual void Slot4(float dt);       // slot 4: per-frame step, called by Update with g_frameTime
     char m_pad04[0x74 - 4];
 };
 
