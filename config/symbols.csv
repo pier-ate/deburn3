@@ -5704,3 +5704,11 @@ address,name,kind,convention,confidence,source,notes
 0x00389948,g_ellipsisText,data,,medium,p521_mix,L"\x2026" used to shorten racer names in 0x58F80
 0x00093848,g_ABF94_AcceptJumpTable,data,,high,p520_mix,17 dwords jump table of Func_932B0
 0x0002C640,DrawTrafficDebug2C640,function,cdecl,medium,p522_mix,AI road ribbon debug draw (fade end caps at flag-5 nodes); called from CAppState::DrawDebug
+0x003EBE84,g_blastRangeB,data,,medium,p525_mix,float 20: CarMgrCall range when the narrow flag is set
+0x003EBE88,g_blastRangeA,data,,medium,p525_mix,float 30: CarMgrCall range when the wide flag is set
+0x003EBE8C,g_blastForceB,data,,medium,p525_mix,float 2
+0x003EBE90,g_blastForceA,data,,medium,p525_mix,float 3
+0x003EBE94,g_blastDirs,data,,medium,p525_mix,int 6: CarMgrCall axis-push switch modulus
+0x003EBE98,g_blastDebrisScale,data,,medium,p525_mix,float 35
+0x003EBE9C,g_blastSpinScale,data,,medium,p525_mix,float 0.35
+0x005A8D18,g_blastTable,data,,medium,p525_mix,struct {float force; float range;} per car index (FindCarIndex)

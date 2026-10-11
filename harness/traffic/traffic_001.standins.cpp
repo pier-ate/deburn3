@@ -42,7 +42,7 @@ float CRandom::Float()
 }
 
 // 0x115130: stdcall, four stack arguments.
-void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b)
+void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, bool a, bool b)
 {
     CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);
     g_clob(1);

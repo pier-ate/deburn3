@@ -12,7 +12,7 @@ static int Sink(int x) { return g_s += x; }
 static int (*volatile g_clob)(int) = Sink;
 
 // 0x115130: stdcall, four stack arguments.
-void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b)
+void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, bool a, bool b)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(mgr); CONV_STACK(car); CONV_STACK(a); CONV_STACK(b);
     ALIGN_NEED();

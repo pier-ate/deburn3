@@ -138,7 +138,7 @@ void ResetForces(CCarView *car);
 // 0x00111340 (surfaces.cpp; same shape, returns the car).
 CCarView *__stdcall CarMgrFind(CCarMgr *mgr, CCarView *car, int a, int b);
 // 0x00115130 (surfaces.cpp; the manager, then three stack arguments, ret 0x10).
-void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b);
+void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, bool wide, bool narrow);
 
 // 0x00120EC0 (dst=EAX, src=ECX).
 void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst);

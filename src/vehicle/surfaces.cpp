@@ -2355,6 +2355,262 @@ void CSlotContact::Func_114F30(CVec4 *va, CVec4 *vb)
 }
 #pragma inline_depth()
 
+// ---- 0x00115130 CarMgrCall: the shock wave of a crashing car --------------------------------------------------
+#include "core/random.h"
+#include "audio/sound3d.h"
+#include "camera/cartables.h"
+#include "debug/entitymgr.h"
+// TODO(merge): local views of the car, the manager and its pools; the fields belong in CCarView / the entity table.
+extern CgsID g_trafficCarIds[];         // 0x00647B70
+struct SBlastRacerId { char pad000[0x1970]; CgsID m_id; };                  // +0x1970
+// A body the wave pushes: crash-effect pool objects (0x780 bytes) and manager objects (0x4E0 bytes).
+struct SBlastObj
+{
+    char    pad000[0x1CC];
+    float   m_1CC;                      // +0x1CC spin scale
+    char    pad1D0[0x1F0 - 0x1D0];
+    float   m_1F0;                      // +0x1F0 mass
+    char    pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+    char    pad208[0x20E - 0x208];
+    bool    m_20E;                      // +0x20E
+};
+struct SBlastObjA : SBlastObj { char tail[0x4E0 - sizeof(SBlastObj)]; };
+struct SBlastObjB : SBlastObj { char tail[0x780 - sizeof(SBlastObj)]; };
+typedef char CheckSize_SBlastObjA[sizeof(SBlastObjA) == 0x4E0 ? 1 : -1];
+typedef char CheckSize_SBlastObjB[sizeof(SBlastObjB) == 0x780 ? 1 : -1];
+struct SBlastCar
+{
+    char           pad000[0x1F0];
+    float          m_1F0;               // +0x1F0 mass
+    char           pad1F4[0x204 - 0x1F4];
+    CMatrix       *m_matrix;            // +0x204
+    char           pad208[0x215 - 0x208];
+    unsigned char  m_215;               // +0x215 kind
+    char           pad216[0xCC4 - 0x216];
+    CPartState    *m_damage;            // +0xCC4
+    char           padCC8[0x13F4 - 0xCC8];
+    SBlastRacerId *m_racer;             // +0x13F4
+    char           pad13F8[0x2429 - 0x13F8];
+    unsigned char  m_2429;
+    unsigned char  m_242A;
+};
+struct SMgrBlast
+{
+    char             pad0000[0xC4380];
+    SBlastObjB       m_crash[32];       // +0xC4380 crash-effect pool
+    SBlastObjA       m_objs[64];        // +0xD3380
+    SBlastCar       *m_cars[64];        // +0xE6B80 racers' cars
+    char             padE6C80[0xE6C8C - 0xE6C80];
+    int              m_carCount;        // +0xE6C8C
+    char             padE6C90[0xE9C98 - 0xE6C90];
+    unsigned __int64 m_used;            // +0xE9C98 in-use mask of m_objs
+    unsigned __int64 m_usedCrash;       // +0xE9CA0 in-use mask of m_crash
+    unsigned char    m_ids[4];          // +0xE9CA8 cars that already made a wave (0xFF = free)
+};
+typedef char CheckOff_SMgrBlast[offsetof(SMgrBlast, m_objs) == 0xD3380 && offsetof(SMgrBlast, m_cars) == 0xE6B80
+                                && offsetof(SMgrBlast, m_carCount) == 0xE6C8C && offsetof(SMgrBlast, m_ids) == 0xE9CA8 ? 1 : -1];
+struct SBlastTune { float force; float range; };
+extern SBlastTune g_blastTable[];       // 0x005A8D18 per car index: force, range
+extern float g_blastRangeB;             // 0x003EBE84 20
+extern float g_blastRangeA;             // 0x003EBE88 30
+extern float g_blastForceB;             // 0x003EBE8C 2
+extern float g_blastForceA;             // 0x003EBE90 3
+extern int   g_blastDirs;               // 0x003EBE94 6
+extern CVec4 g_40ADE0;                  // 0x0040ADE0 (1,0,0,0)
+extern float g_blastDebrisScale;        // 0x003EBE98 35
+extern float g_blastSpinScale;          // 0x003EBE9C 0.35
+struct CSlotCar;
+
+// One manager or crash-pool object inside the radius: a random push, applied with ApplyForce.
+static __forceinline void BlastObject(SBlastObj *o, const CVec4 &myPos, float range)
+{
+    CVec4 pos = o->m_matrix->row[3];
+    CVec4 d;
+    d.v = _mm_sub_ps(pos.v, myPos.v);
+    float dist = d.Length();
+    if (range > dist) {
+        if (IsNearZero(d)) {
+            d.x = 0.0f;
+            d.z = 0.0f;
+        } else
+            d.Normalise();
+        d.y = 0.65f;
+        d.Normalise();
+        float fall = ClampF((1.0f - dist / range) * 2.0f, 0.0f, 1.0f);
+        float f = o->m_1F0 * fall * g_blastDebrisScale;
+        d *= f;
+        CRandom *rng = (CRandom *)g_64ACE8;
+        CVec4 rv;
+        rv.x = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
+        rv.y = (float)(unsigned)rng->Int() * g_breakerRandScale * 0.5f;
+        rv.z = (float)(unsigned)rng->Int() * g_breakerRandScale - 0.5f;
+        rv.Normalise();
+        float t = (float)(unsigned)rng->Int() * g_breakerRandScale * g_blastSpinScale * o->m_1CC;
+        rv *= t;
+        CVec4 at = o->m_matrix->row[3];
+        at.v = _mm_add_ps(at.v, rv.v);
+        ((CCarEntity *)o)->ApplyForce(d, at);
+        o->m_20E = false;
+    }
+}
+
+// FUNCTION: 0x00115130 CarMgrCall (NONMATCHING frame 0x144 vs the game's 0x114 (about three extra CVec4 slots from the BlastObject helper's pos/at/rv copies), so every [esp+N] differs; the prologue, id scan, range/force selection, SSE maths and the call set-ups follow the game; the driver loop is a pointer walk with a down-counter in ours (the game compares edi to the array end); tried: CONV_STACK on both flags (needed, else wide arrives in AL), volatile flags (game rereads them), BlastObject as a forceinline helper shared by both pools)
+// The shock wave of a crash: pushes nearby traffic, racers' cars, manager objects and crash-pool objects.
+void __stdcall CarMgrCall(CCarMgr *mgrIn, CCarView *carIn, volatile bool wide, volatile bool narrow)
+{
+    CONV_STACK(wide);
+    CONV_STACK(narrow);
+    SMgrBlast *mgr = (SMgrBlast *)mgrIn;
+    SBlastCar *car = (SBlastCar *)carIn;
+    CVec4 myPos = car->m_matrix->row[3];
+    int nearCount = 0;
+    if (car->m_215 == 4) {
+        int i = 0;
+        do {
+            unsigned char id = mgr->m_ids[i];
+            if (id == 0xFF) {
+                mgr->m_ids[i] = car->m_2429;
+                break;
+            }
+            if (id == car->m_2429)
+                return;
+            i++;
+        } while (i < 4);
+    }
+    float range, force;
+    if (wide) {
+        range = g_blastRangeA;
+        force = g_blastForceA;
+    } else if (narrow) {
+        range = g_blastRangeB;
+        force = g_blastForceB;
+    } else {
+        CgsID id = car->m_racer->m_id;
+        int idx = FindCarIndex(id);
+        range = 0.0f;
+        if (idx != -1)
+            range = g_blastTable[idx].range;
+        idx = FindCarIndex(id);
+        force = 0.0f;
+        if (idx != -1)
+            force = g_blastTable[idx].force;
+    }
+    float limit = range;
+    if (wide)
+        ((CCarView *)car)->Func_127180();
+    for (CTrafficDriver *drv = g_trafficDrivers; drv < g_trafficDrivers + 254; drv++) {
+        if ((drv->m_174 & 1) && !(drv->m_174 & 2)) {
+            CVec4 dd;
+            dd.v = _mm_sub_ps(drv->m_matrix.row[3].v, myPos.v);
+            float dist = dd.Length();
+            if (range > dist)
+                Func_111750((CRacer *)car, mgrIn, (CRacer *)drv, 1);
+        }
+    }
+    float nd[5];
+    SBlastCar *nc[5];
+    for (int i = 0; i < mgr->m_carCount; i++) {
+        SBlastCar *c = mgr->m_cars[i];
+        CVec4 pos = c->m_matrix->row[3];
+        CVec4 d;
+        d.v = _mm_sub_ps(pos.v, myPos.v);
+        nd[0] = d.Length();
+        if (range > nd[0]) {
+            if (IsNearZero(d)) {
+                d.x = 0.0f;
+                d.z = 0.0f;
+            } else
+                d.Normalise();
+            d.y = 0.7f;
+            d.Normalise();
+            float fall = ClampF((1.0f - nd[0] / range) * 2.0f, 0.0f, 1.0f);
+            float f = fall / c->m_1F0 * force * 1600.0f;
+            ((CSlotCar *)c)->Func_125100(0x10, f, &d);
+            switch (i % g_blastDirs) {
+            case 0: {
+                CVec4 v = g_40ADF0;
+                ((CSlotCar *)c)->Func_125100(1, f, &v);
+                break;
+            }
+            case 1: {
+                CVec4 v = g_40ADF0;
+                ((CSlotCar *)c)->Func_125100(8, f, &v);
+                break;
+            }
+            case 2: {
+                CVec4 v = g_40ADE0;
+                ((CSlotCar *)c)->Func_125100(0x20, f, &v);
+                break;
+            }
+            case 3: {
+                CVec4 v = g_40ADE0;
+                ((CSlotCar *)c)->Func_125100(0x40, f, &v);
+                break;
+            }
+            case 4: {
+                CVec4 v = g_40ADF0;
+                ((CSlotCar *)c)->Func_125100(4, f, &v);
+                break;
+            }
+            case 5: {
+                CVec4 v = g_40ADE0;
+                ((CSlotCar *)c)->Func_125100(0x40, f, &v);
+                break;
+            }
+            default: {
+                CVec4 v = g_40ADF0;
+                ((CSlotCar *)c)->Func_125100(2, f, &v);
+                break;
+            }
+            }
+            c->m_damage->m_mode = 2;
+            c->m_damage->m_flags |= 1;
+            ((CCarView *)c)->Func_1253C0(true);
+            if (g_trafficCarIds[c->m_242A] == 0x77042838671E0800ULL && range * 0.5f > nd[0]) {
+                SetPartTarget((const CPartVec3 *)&c->m_matrix->row[3], (CVehicle *)c);
+                ((CCarView *)c)->Func_127180();
+            } else if (((1 << c->m_215) & 2) && limit > nd[0]) {
+                int n = nearCount;
+                if (n < 4)
+                    nearCount = ++n;
+                int k = n;
+                while (k - 1 > 0 && nd[0] < nd[k]) {
+                    nc[k] = nc[k - 1];
+                    nd[k] = nd[k - 1];
+                    k--;
+                }
+                nc[k] = c;
+                nd[k] = nd[0];
+                if (n == 4)
+                    limit = nd[4];
+            }
+        }
+    }
+    for (int i = 0; i < 64; i++) {
+        SBlastObjA *o = &mgr->m_objs[i];
+        if (((1ULL << i) & mgr->m_used) != 0 && o)
+            BlastObject(o, myPos, range);
+    }
+    for (int i = 0; i < 32; i++) {
+        SBlastObjB *o = &mgr->m_crash[i];
+        if (((1ULL << i) & mgr->m_usedCrash) != 0 && o)
+            BlastObject(o, myPos, range);
+    }
+    SetPartTarget((const CPartVec3 *)&car->m_matrix->row[3], (CVehicle *)car);
+    int n = nearCount;
+    if (n != 0) {
+        do {
+            SBlastCar *c = nc[n];
+            n--;
+            c->m_damage->m_dirty |= 0xF0;
+            c->m_damage->m_flags |= 0x10;
+            c->m_damage->m_target = *(const CPartVec3 *)&c->m_matrix->row[3];
+            c->m_damage->m_targetTime = g_worldTime;
+        } while (n != 0);
+    }
+}
+
 // Entity-slot kinds, written out because the game inlines these tests here (0x10FB20 / 0x10FB50 are called
 // out of line elsewhere in the same function).
 #define SLOT_KIND_CAR(t)   ((t) == 2 || (t) == 0 || (t) == 1 || (t) == 4 || (t) == 6 || (t) == 7)

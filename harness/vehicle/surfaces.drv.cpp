@@ -377,6 +377,12 @@ extern "C" __declspec(dllexport) void HarnessEntry15(CCarView *car, int a, int b
     g_cmfOut = CarMgrFind((CCarMgr *)&g_mgrStore, car, a, b);
 }
 
+// ---- p525_mix: 0x115130 CarMgrCall (callers 0x10EC49, 0x120871: push b; push a; push car; push g_carMgr) ----
+extern "C" __declspec(dllexport) void HarnessEntry525(CCarView *car, bool a, bool b)
+{
+    CarMgrCall((CCarMgr *)&g_mgrStore, car, a, b);
+}
+
 // 0x114270: slot=EAX (callers 0x110A46 ..., 0x111659).
 extern "C" __declspec(dllexport) void HarnessEntry16(CEntitySlot *s)
 {
