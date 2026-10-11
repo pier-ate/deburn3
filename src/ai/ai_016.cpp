@@ -1163,27 +1163,31 @@ void CAIPlanner::UpdateTarget()
 }
 #endif // B3_MVP
 
-// FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ (NONMATCHING same stores; original loads m_node into DX first and keeps 2 in ECX then 0xFFFF in ECX, ours has the node in CX and 2/0x10 in EDX; tried: loop vs unrolled, unsigned-short stores, local copies, store order x3)
+// FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ
 // Resets the lane-tracking state to "no lane": nodes follow the planner's node, side slots empty.
 void CAIPlanner::ResetLanes()
 {
-    unsigned short n = m_node;
-    m_1f8 = 2;
-    m_1fc = 2;
-    m_node218 = n;
-    m_node210 = n;
+    m_1fc = m_1f8 = 2;
+    m_node218 = m_node;
     m_1f4 = 5;
     m_1f3 = 0;
-    *(unsigned short *)&m_214 = 0xFFFF;
-    *(unsigned short *)&m_216 = 0xFFFF;
-    *(unsigned short *)&m_2a4 = 0xFFFF;
-    *(unsigned short *)&m_2a6 = 0xFFFF;
+    *(unsigned short *)& m_214 = 0xFFFF;
+    m_node210 = m_node;
+    *(unsigned short *)& m_216 = 0xFFFF;
+    *(unsigned short *)& m_2a4 = 0xFFFF;
+    *(unsigned short *)& m_2a6 = 0xFFFF;
     m_220.v = _mm_setzero_ps();
     m_230.v = _mm_setzero_ps();
     m_240.v = _mm_setzero_ps();
-    m_260[0] = (signed char)0xFF; *(unsigned short *)&m_264[0] = 0xFFFF; m_26c[0] = 16;
-    m_260[1] = (signed char)0xFF; *(unsigned short *)&m_264[1] = 0xFFFF; m_26c[1] = 16;
-    m_260[2] = (signed char)0xFF; *(unsigned short *)&m_264[2] = 0xFFFF; m_26c[2] = 16;
+    (*m_260) = 0xFF;
+    *(unsigned short *)& (*m_264) = 0xFFFF;
+    (*m_26c) = 16;
+    m_260[1] = 0xFF;
+    *(unsigned short *)& m_264[1] = (signed char) 0xFF;
+    m_26c[1] = 16;
+    m_260[2] = 0xFF;
+    *(unsigned short *)& 2 [m_264] = 0xFFFF;
+    m_26c[2] = 16;
     m_250.v = _mm_setzero_ps();
 }
 

@@ -77,33 +77,50 @@ static __forceinline void FreeViewSlot(char *v)
     *(int *)(v + 0x10) = 0;
 }
 
-// FUNCTION: 0x0002ecc0 (NONMATCHING only scheduling: the game computes `lea eax,[ebp+0x48]` after the tan multiply and stores x through EAX, and stores the 30.0 at +0x6C before loading the camera for SetNearClip; mine stores x directly then leas, and loads the camera first; tried: RwV2d window/recip struct, separate pointers, pointer declared before/after x, y stored through a raw offset)
+// FUNCTION: 0x0002ecc0
 // Creates the manager's render targets (the full-size one at +0x310; the views at +0x90 and +0x130 are created
 // empty) and gives them a 15 degree view window with near 0.5 / far 10000. gm is the manager (+0x00 width, +0x04
 // height, +0x08 depth).
 void __stdcall CreateEffectTargets(CGraphicsManager *gm)
 {
-    char *self = (char *)gm;
-    CRenderTarget *main = (CRenderTarget *)(self + 0x310);
-    main->Create(*(int *)(self + 0x00), *(int *)(self + 0x04), *(int *)(self + 0x08));
+    float tmp2;
+    float tmp3;
+    CGraphicsManager *gm_2 = gm;
+    CGraphicsManager *tmp5 = gm_2;
+    tmp5 = gm_2 = tmp5;
+    CRenderTarget *main = (CRenderTarget *)(0x310 + ((char *)tmp5));
+    main->Create(*(int *)(((char *)tmp5) + 0x00), *(int *)(((char *)tmp5) + 0x04), *(int *)(0x08 + ((char *)tmp5)));
     main->m_90 = 1.0f;
-    CRenderTarget *a = (CRenderTarget *)(self + 0x90);
-    a->Create(0, 0, 0);
+    CRenderTarget *a = (CRenderTarget *)(0x90 + ((char *)tmp5));
+    RwV2d *recip = (RwV2d *)((char *)main + 0x50);
+    {
+        a->Create(0, 0, 0);
+    }
     a->m_90 = 1.0f;
-    CRenderTarget *b = (CRenderTarget *)(self + 0x130);
+    CRenderTarget *b = (CRenderTarget *)(0x130 + ((char *)tmp5));
     b->Create(0, 0, 0);
     b->m_90 = 1.0f;
-    RwV2d *recip = (RwV2d *)((char *)main + 0x50);           // CRenderTarget +0x48 view window, +0x50 its reciprocal
-    float x = main->m_viewScale * Tan(0.261799f);
-    RwV2d *window = (RwV2d *)((char *)main + 0x48);
-    window->x = x;
-    float y = x / main->m_aspect;
-    *(float *)((char *)main + 0x4C) = y;
-    recip->x = 1.0f / x;
-    recip->y = 1.0f / y;
-    RwCameraSetViewWindow(main->m_camera, window);
-    *(float *)&main->m_6C = 30.0f;
-    main->SetNearClip(0.5f);
+    float x = Tan(0.261799f) * main->m_viewScale;
+    {
+        ((RwV2d *)((char *)main + 0x48))->x = x;
+        {
+            tmp2 = x;
+            float y = tmp2 / main->m_aspect;
+            {
+                *(float *)(0x4C + ((char *)main)) = y;
+            }
+            tmp3 = x;
+            recip->x = 1.0f / tmp3;
+            recip->y = 1.0f / y;
+        }
+        RwCameraSetViewWindow(main->m_camera, (RwV2d *)(0x48 + (char *)main));
+    }
+    {
+        *(float *)& main->m_6C = 30.0f;
+        CRenderTarget *tmp0 = main;
+        CRenderTarget *tmp9 = tmp0;
+        tmp9->SetNearClip(0.5f);
+    }
     main->SetFarClip(10000.0f);
     a->SetNearClip(0.5f);
     a->SetFarClip(10000.0f);
