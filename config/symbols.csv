@@ -5510,3 +5510,5 @@ address,name,kind,convention,confidence,source,notes
 0x004050C0,s_panelSize_ABE04,data,none,medium,p451_fe,CVec2 (225 257)
 0x0056E788,g_fe_56E788,data,none,medium,p451_fe,float menu width read by COnlineScreen3ABE04::Activate
 0x0056E78C,g_fe_56E78C,data,none,medium,p451_fe,float text box height read by COnlineScreen3ABE04::Activate
+0x0006C920,C_vt_003AC1CC::OnMessage,function,member-stack,likely,p452_fe,buddy-message flow state slot 0; msg 3 enter shows lobby screen; msg 5 results by sub-state +0x24
+0x0006A7C0,C_vt_003AC150::OnMessage,function,member-stack,likely,p452_fe,vtable 0x3AC150 slot 0 (src exists NONMATCHING)

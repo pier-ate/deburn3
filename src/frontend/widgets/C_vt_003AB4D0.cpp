@@ -626,6 +626,89 @@ void C_vt_003AB4D0::Func_DD850(float dt)
     }
 }
 
+// FeFree expanded in Func_DD9C0: the layer table is read through g_feHeapLayers (0x557A4C).
+static __forceinline void FreeLayerBlock(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000dd9c0 ?Func_DD9C0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
+// Tears the picker's sprites down (p452):clears the layer modes, frees the root sprite and the
+// heap blocks of the bar, flash and entry sprites, then (once) stops the movie and waits for the
+// loader to reach state 0x17.
+void C_vt_003AB4D0::Func_DD9C0()
+{
+    int l13 = m_layer + 0x13;
+    int l14 = m_layer + 0x14;
+    int l0f = m_layer + 0xF;
+    int l11 = m_layer + 0x11;
+    int l12 = m_layer + 0x12;
+    int l10 = m_layer + 0x10;
+    int l0a = m_layer + 0xA;
+    g_feHeapLayers[l0f].mode = 0;
+    g_feHeapLayers[l10].mode = 0;
+    FeFreeRootSprite(Raw<CFeSpriteDef *>(0x24C));
+    Raw<CFeSpriteDef *>(0x24C) = 0;
+    g_feTexDict.Free(Raw<void *>(0x230), l0a);
+    Raw<void *>(0x230) = 0;
+    g_feTexDict.Free(Raw<void *>(0x238), l0f);
+    Raw<void *>(0x238) = 0;
+    g_feTexDict.Free(Raw<void *>(0x234), l0f);
+    Raw<void *>(0x234) = 0;
+    g_feTexDict.Free(Raw<void *>(0x23C), l10);
+    Raw<void *>(0x23C) = 0;
+    g_feTexDict.Free(Raw<void *>(0x244), l12);
+    Raw<void *>(0x244) = 0;
+    g_feTexDict.Free(Raw<void *>(0x240), l11);
+    Raw<void *>(0x240) = 0;
+    g_feTexDict.Free(Raw<void *>(0x248), l10);
+    Raw<void *>(0x248) = 0;
+    void **p = (void **)((char *)this + 0xAC);
+    for (int n = 12; n; n--, p += 4) {
+        if (p[-2]) {
+            FreeLayerBlock(p[-2], l13);
+            p[-2] = 0;
+        }
+        if (p[-1]) {
+            FreeLayerBlock(p[-1], l13);
+            p[-1] = 0;
+        }
+        if (p[0]) {
+            FreeLayerBlock(p[0], l14);
+            p[0] = 0;
+        }
+    }
+    if (Raw<void *>(0x220)) {
+        FreeLayerBlock(Raw<void *>(0x220), l13);
+        Raw<void *>(0x220) = 0;
+    }
+    if (Raw<void *>(0x224)) {
+        FreeLayerBlock(Raw<void *>(0x224), l13);
+        Raw<void *>(0x224) = 0;
+    }
+    if (FeLoaderRaw<int>(0x240) != 0x1A) {
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+        FeLoaderRaw<int>(0x240) = 0x1A;
+        while (FeLoaderRaw<int>(0x23C) != 0x17)
+            g_feLoader.StreamReady();
+    }
+    FeLoaderRaw<bool>(0x232) = true;
+}
+
 // FUNCTION: 0x000e1af0 ?Func_E1AF0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING two causes: the table index is `shl eax,2; [eax+table]` in the game, ours [eax*4+table] (the same unsolved GetLayoutPoint index addressing as camera_003 0x1587E0); and the game merges the two inlined lookups into one tail that reloads the point into XMM0/XMM1 (jmp 0xe1bbd) while ours keeps two full tails; everything else (switch, operator chain, stores, DA910 call) is the same shape; tried: if/else assign, ternary (worse))
 // Blends the box corner at +0x28 towards the layout point of the current entry by t and puts the
 // two edge sprites (+0x30, +0x34) on the blended x / y, then updates the rest (DA910).

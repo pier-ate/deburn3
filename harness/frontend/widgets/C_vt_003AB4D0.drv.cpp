@@ -5,6 +5,7 @@
 #define FE_ALLOC
 #define FE_SETUPTEXT
 #define FE_FONTTEXT
+#define FE_FREEROOT_FUNC
 #include "widget_standins.h"
 #include "assets/events.h"
 #include "assets/vehicledb.h"
@@ -92,7 +93,6 @@ void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
 void C_vt_003AB4D0::Func_DAED0() { CONV_STACK_THIS(); CVec4 al; al.x = 1.0f; g_psink0[2] = &al; g_sink[4] = (int)this; g_feClob(); }
 void C_vt_003AB4D0::Func_DB4E0() { CONV_STACK_THIS(); CVec4 al; al.x = 2.0f; g_psink0[2] = &al; g_sink[5] = (int)this; g_feClob(); }
-void C_vt_003AB4D0::Func_DD9C0() { g_sink[6] = (int)this; g_feClob(); }
 float g_feFadeRate, g_fe57173C = 1.25f;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
 CFeLoader g_feLoader;

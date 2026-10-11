@@ -13,6 +13,11 @@
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #include "frontend/menuflow.h"
 #include "app/feloader.h"
+#include "core/conv.h"
+#include "net/netsession_min.h"
+#include "game/racers.h"
+#include "gamemodes/modec.h"
+#include "vehicle/netsnapshot.h"
 
 // The player record's virtual interface (vtable 0x003AC6E8, CNetPlayer in net/netsession_min.h has no virtuals):
 // slot 2 returns the player's name. Never instantiated here.
@@ -347,6 +352,112 @@ void CFlowState3AC150::OnButton(int button)
         g_race.Set2f0(&g_feLoader);
         g_menuFlow.SetState(kState_018, 0);
         break;
+    }
+}
+
+// The packed peer message for the session's player objects (0x102B80; msg EAX, record ECX).
+struct SPeerMsg;
+struct SPeerRec;
+void PackPeer(SPeerMsg *m, const SPeerRec *r);
+extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stride 10)
+
+typedef void (__fastcall *PFN_SessionSend)(void *self, int unused, int id, const void *block, int *out);   // slot 57
+typedef int  (__fastcall *PFN_SessionKey)(void *self, int unused);                                         // slot 58
+typedef void (__fastcall *PFN_ScreenPost)(void *self, int unused, const void *msg);                        // slot 2
+#define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
+
+// FUNCTION: 0x0006a480 ?Func_6A480@CFlowState3AC150@@ (NONMATCHING p452 first draft: behaviour from the disassembly (posts each racer / session slot not yet sent to the screen, flag = the replay-type 0 path posts the local peer first); never compared in detail)
+// Posts the peers of the online session to the results screen once each: every player slot that
+// is ready and not yet sent, and (flag clear) the racers of the race. m_20 + n is the per-player
+// "sent" byte.
+__declspec(noinline) void CFlowState3AC150::Func_6A480(void *screen, bool flag)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(screen);
+    CONV_STACK(flag);
+    void *net = *(void **)((char *)g_session + 0x1B8);
+    unsigned char *sent = (unsigned char *)this + 0x20;
+    int msg[14];
+    int out;
+    const SBlock200 *blk = 0;
+    if (flag) {
+        int local = *(signed char *)((char *)&g_raceState + 0x1A08);
+        if (g_73B8A8 && !sent[local]) {
+            PackPeer((SPeerMsg *)msg, (const SPeerRec *)&g_block73B8A0);
+            ((PFN_SessionSend)VSLOT(net, 57))(net, 0, g_netSession.m_localPlayerId, &g_block73B8A0, &out);
+            msg[11] = out;
+            msg[13] = (int)&g_localPlayerKey;
+            msg[12] = ((PFN_SessionKey)VSLOT(net, 58))(net, 0);
+            ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+            sent[local] = 1;
+        }
+        blk = &g_block73B8A0;
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *pl = g_netSession.m_players[i];
+            if (!pl)
+                continue;
+            SNetSlot *slot = 0;
+            for (int n = 0; n < g_netSession.m_numSlots; n++) {
+                if (g_netSession.m_slots[n].id == pl->id) {
+                    slot = &g_netSession.m_slots[n];
+                    break;
+                }
+            }
+            if (slot && slot->m_4C && !slot->m_4D) {
+                for (int k = 0; k < 14; k++)
+                    msg[k] = ((int *)((char *)slot + 0x14))[k];
+                msg[13] = (int)&slot->id + 1;
+                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, slot->id, blk, &out);
+                ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+                slot->m_4D = 1;
+            }
+        }
+    } else {
+        for (int i = 0; i < g_raceState.numRacers; i++) {
+            char *racer = (char *)g_raceState.racers[i];
+            const SBlock200 *peer = (const SBlock200 *)(racer + 0x16D0);
+            int has = *(int *)(racer + 0x16D8);
+            int kind = *(int *)(racer + 0x1920);
+            blk = peer;
+            if (kind == 0 && has && !sent[i]) {
+                if (*(float *)(racer + 0x170C) > 10000.0f)
+                    *(int *)(racer + 0x170C) = *(int *)(racer + 0x16DC);
+                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, g_netSession.m_localPlayerId, peer, &out);
+                msg[11] = out;
+                msg[13] = (int)&g_localPlayerKey;
+            } else if (kind == 1 && has && !sent[i]) {
+                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, 0, peer, &out);
+                msg[11] = out;
+                msg[13] = (int)g_cpuNames[i - 1];
+            } else {
+                continue;
+            }
+            msg[12] = ((PFN_SessionKey)VSLOT(net, 58))(net, 0);
+            ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+            sent[i] = 1;
+        }
+        for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+            CNetPlayer *pl = g_netSession.m_players[i];
+            if (!pl)
+                continue;
+            SNetSlot *slot = 0;
+            for (int n = 0; n < g_netSession.m_numSlots; n++) {
+                if (g_netSession.m_slots[n].id == pl->id) {
+                    slot = &g_netSession.m_slots[n];
+                    break;
+                }
+            }
+            if (slot && slot->m_4C && !slot->m_4D) {
+                for (int k = 0; k < 14; k++)
+                    msg[k] = ((int *)((char *)slot + 0x14))[k];
+                msg[13] = (int)&slot->id + 1;
+                ((PFN_SessionSend)VSLOT(net, 57))(net, 0, slot->id, blk, &out);
+                ((PFN_ScreenPost)VSLOT(screen, 2))(screen, 0, msg);
+                slot->m_4D = 1;
+            }
+        }
     }
 }
 

@@ -4,6 +4,7 @@
 #include "frontend/femode.h"
 #include "audio/soundmgr.h"
 #include "gamemodes/modec.h"
+#include "vehicle/netsnapshot.h"
 #include "common/conv.h"
 #include "common/pin.h"
 #define FE_STANDIN_FADE
@@ -104,16 +105,23 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     g_onlSink[18] = (int)screen + 1;
     return true;
 }
-// 0x6A480: this, screen, flag on the stack, ret 0xC.
-void CFlowState3AC150::Func_6A480(void *screen, bool flag)
+// 0x6A480 is the real body in the src file (p452). Its callee 0x102B80 PackPeer (msg=EAX, record=ECX):
+struct SPeerMsg;
+struct SPeerRec;
+void PackPeer(SPeerMsg *m, const SPeerRec *r)
 {
-    CONV_STACK_THIS();
-    CONV_STACK(screen);
-    CONV_STACK(flag);
-    W4A_NEEDS_ALIGNED();
+    g_onlSink[19] = (int)m;
+    g_onlSink[20] <<= (int)r;
     g_onlClob();
-    g_onlSink[19] = (int)screen + flag + m_mode;
 }
+extern const char g_cpuNames[][10];
+const char g_cpuNames[][10] = { "CPU 1", "CPU 2" };     // 0x39213C
+CSnapSession *g_session;
+CPlayerKey g_localPlayerKey;
+SBlock200 g_block73B8A0;
+int g_73B8A8;
+CRaceState g_raceState;
+void *volatile g_drv6A480Esc[] = { &g_session, &g_localPlayerKey, &g_block73B8A0, &g_73B8A8, &g_raceState };
 // 0x6B130 Func_6B130: defined in src (the target).
 // 0x8A060: this=ESI (used twice after an opaque call), mask on the stack, ret 8.
 void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
