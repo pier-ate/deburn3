@@ -45,6 +45,72 @@ struct CEnvTarget
     int   m_40;                         // +0x40 (2: ...)
 };
 
+// ---- CModelFx1::Update (0x17CBB0): the shadow-quad overlay of a model effect ----------------------------------
+#include "physics/physicsdebug.h"
+#include "rw/rwcore.h"
+#include "core/matrix.h"
+#include "core/colour.h"
+#include "race/playerflow.h"
+#include "vehicle/vehiclemodelset.h"
+#include <xtl.h>
+
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);   // 0x001D7D50 (cdecl)
+extern float g_shadowConst[4];          // 0x004D6730 (vertex shader constant 0x70)
+extern float g_debugQuadAlpha;          // 0x004A1D34
+extern CVec4 g_fxModelExtent;           // 0x00415EC0 (half extents of the box)
+extern CVec4 g_fxModelColour;           // 0x00415EF0 (vertex colour, set through CRGBA::Set)
+extern float g_fxModelUV[6];            // 0x00415ED0 (u, v of the lo and left/right corners)
+extern float g_fxModelUV2[2];           // 0x004A3ED0
+
+struct SModelFxVert                     // 0x20 bytes
+{
+    float x, y, z, pad0;
+    float u, v;                         // +0x10
+    CRGBA colour;                       // +0x18
+    int   pad1;
+};
+
+// The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
+struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
+
+// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING)
+// Draws two triangles (box corners hi/lo and the player's right vector +-1.4) with the debug-draw states.
+// Written from the disassembly; one compare done: structure and all callees agree, but (1) the game copies *m_pos and
+// the ToMatrix row 0 with movaps (ours uses integer moves), (2) it takes this=EBX and player on the stack with ret 4,
+// (3) it reads the g_fxModel* tables at their .data addresses and orders the vertex stores differently (the game
+// interleaves them with the xmm reloads). Not tried: CONV_STACK, .v copies, store orders (budget).
+void CModelFx1::Update(int player)
+{
+    CONV_STACK(player);
+    SModelFxData *fx = (SModelFxData *)this;
+    if (fx->m_disabled || !fx->m_pos)
+        return;
+    CVec4 centre = *fx->m_pos;
+    CQuatPos *qp = (CQuatPos *)((char *)&g_playerFlows[player] + 0x270);
+    CVec4 right = qp->ToMatrix().row[0];
+    SModelFxVert v[6];
+    for (int i = 0; i < 6; i++)
+        v[i].colour.Set(g_fxModelColour);
+    CVec4 hi, lo, left, rgt;
+    hi.v = _mm_add_ps(centre.v, g_fxModelExtent.v);
+    lo.v = _mm_sub_ps(centre.v, g_fxModelExtent.v);
+    left.v = _mm_sub_ps(centre.v, _mm_mul_ps(right.v, _mm_set1_ps(1.4f)));
+    rgt.v = _mm_add_ps(centre.v, _mm_mul_ps(right.v, _mm_set1_ps(1.4f)));
+    v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].u = g_fxModelUV2[0]; v[0].v = g_fxModelUV2[1];
+    v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].u = g_fxModelUV2[0]; v[3].v = g_fxModelUV2[1];
+    v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].u = g_fxModelUV[4]; v[1].v = g_fxModelUV[5];
+    v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].u = g_fxModelUV[0]; v[2].v = g_fxModelUV[1];
+    v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].u = g_fxModelUV[0]; v[4].v = g_fxModelUV[1];
+    v[5].x = rgt.x; v[5].y = rgt.y; v[5].z = rgt.z; v[5].u = g_fxModelUV[2]; v[5].v = g_fxModelUV[3];
+    BeginDebugDraw();
+    g_debugQuadAlpha = 0.078125f;
+    RwXbSetRenderState(0x3D, 0x13);
+    BindShadowTexture(fx->m_texture);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    RwXbDrawWithState(5, 6, (int)v, 0x20);
+    ResetAlphaBlend();
+}
+
 // FUNCTION: 0x0017ce70
 // Lays out the channel's 6 corner points (this+0x00..+0x50) around the target's frame: the front/back
 // pair at +-h along row 2 and +-w along row 0, then two raised points; the extents depend on the

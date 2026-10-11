@@ -14,6 +14,8 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003ABF94.h"     // LobbyPromptCb0
 #include "frontend/online/screens_C_vt_003ABE14.h"     // OnlineShowPrompt
+#include "frontend/online/screens_C_vt_003ABF04.h"     // RawAt, g_feTextHeap
+extern const char g_lobbyRequestData[];         // 0x003830E0
 #include "cg1/wstring.h"
 #include "gamemodes/modec.h"
 #include "frontend/felist.h"
@@ -32,6 +34,105 @@ extern CVec2 g_fe_405488;               // 0x00405488
 extern CVec2 g_fe_405490;               // 0x00405490
 extern CVec2 g_fe_56EB68;               // 0x0056EB68
 extern float g_fe_56EB54;               // 0x0056EB54
+
+extern char g_fe_559F8C[];              // 0x00559F8C
+
+// FUNCTION: 0x0009ea20 ?Open@COnlineScreen3ABF34@@QAE_NH@Z (NONMATCHING)
+// Only the title-format tail differs (frame 0xC0, every call and the whole prologue/widget/lobby part match): the game loads
+// g_textBank then this+0x137C, stores that pointer once into its [esp+0x4C] slot BEFORE the null test and keeps the substituted
+// pointer only in ESI (no second store); ours stores the slot again after `lea esi,empty` (or copies it to EAX) and loads the
+// strings table later. Tried: struct slot reassigned, separate text2 local, format local hoisted, bank local, 0x38/0x40 out[].
+// Opens the lobby screen: allocates its text blocks, shows the widgets, registers the buddy callback,
+// loads the game info and builds the rows, and shows the title (`arg` is the title as UTF-8).
+bool COnlineScreen3ABF34::Open(int arg)
+{
+    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    RawAt<float>(this, 0xC) = 0.0f;
+    unsigned short **slots = &RawAt<unsigned short *>(this, 0x135C);
+    unsigned short *text;
+    int left = 6;
+    do {
+        text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        slots[-6] = text;
+        text = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        slots[0] = text;
+        slots++;
+    } while (--left);
+    text = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    RawAt<unsigned short *>(this, 0x1374) = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 3;
+    RawAt<unsigned short *>(this, 0x1378) = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    RawAt<unsigned short *>(this, 0x137C) = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 0x100;
+    RawAt<unsigned short *>(this, 0x1380) = text;
+    text = g_feTextHeap;
+    g_feTextHeap += 2;
+    RawAt<unsigned short *>(this, 0x1384) = text;
+    RawAt<char>(this, 0x13A5) = 0;
+    RawAt<char>(this, 0x13A6) = 0;
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0D08.Func_C9F50();
+    Func_A1AC0();
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby))
+        g_widgetMgr.m_w4160.Func_C1970(2);
+    else
+        g_widgetMgr.m_w4160.Func_C1970(3);
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
+    g_netSession.m_lobby.m_buddyCb[1] = (int)this;
+    RawAt<short>(this, 0x1280) = 0;
+    RawAt<short>(this, 0x1282) = 1;
+    RawAt<short>(this, 4) = 0;
+    RawAt<short>(this, 6) = 6;
+    RawAt<char>(this, 0x13AC) = 1;
+    OnlineLoadGameInfo();
+    BuildGameOptionsText();
+    RebuildList();
+    RawAt<char>(this, 8) = 0;
+    ShowRows();
+    UpdateHints();
+    Utf8ToUnicode((const char *)arg, RawAt<UTF16 *>(this, 0x137C), 0x20);
+    g_widgetMgr.m_w0A98.SetText(0xE, RawAt<UTF16 *>(this, 0x137C));
+    RawAt<float>(this, 0x139C) = -1.0f;
+    bool isHost;
+    if (!lobby->IsConnected() && !g_fe_5A3759)
+        isHost = false;
+    else if (g_fe_5A375A)
+        isHost = lobby->IsGameOwner();
+    else
+        isHost = g_netSession.m_hostPlayerId == g_netSession.m_localPlayerId;
+    RawAt<char>(this, 0x13A7) = isHost;
+    RawAt<int>(this, 0x1390) = 0;
+
+    struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 out[0x40]; } s;
+    CTextBank *bank = g_textBank;
+    s.name = RawAt<UTF16 *>(this, 0x137C);
+    s.out[0] = 0;
+    s.empty[0] = 0;
+    if (!s.name)
+        s.name = s.empty;
+    WStrFormat(s.out, bank->strings[0xEA0 / 4], s.name, 0, 0, 0);
+    g_widgetMgr.m_w4160.Func_C1ED0(s.out, g_lobbyRequestData);
+    player->m_72 = 0;
+    return true;
+}
 
 // FUNCTION: 0x0009fc20 ?ShowRows@COnlineScreen3ABF34@@QAEXXZ (NONMATCHING)
 // Instruction stream, frame size (0x58) and calls agree; only the stack-slot assignment differs: the game puts

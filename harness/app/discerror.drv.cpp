@@ -26,3 +26,11 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     in->InitDevices();
     in->ResetMenus();
 }
+
+// 0x214B0 ShowDiscError: the DVD device's error callback (address taken), reached by the loader's file device.
+__declspec(noreturn) void ShowDiscError(int drive, int arg);
+void *volatile g_pinDiscError = (void *)&ShowDiscError;
+extern "C" __declspec(dllexport) void HarnessEntryDiscError(int i)
+{
+    ShowDiscError(i, 0);
+}

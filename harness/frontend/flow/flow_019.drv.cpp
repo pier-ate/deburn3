@@ -80,12 +80,13 @@ typedef int (CLobbyClient::*PFN_GetParams)(SLobbyGameParams *);
 PIN_METHOD(CLobbyClient, GetGameInfo, PFN_GetInfo);
 PIN_METHOD(CLobbyClient, GetGameParams, PFN_GetParams);
 // 0x9EA20: this=EAX, arg on the stack (ret 4).
-void COnlineScreen3ABF34::Open(int arg)
+bool COnlineScreen3ABF34::Open(int arg)
 {
     CONV_STACK(arg);
     g_sink[0] = (int)this;
     g_clob();
     g_sink[1] = arg;
+    return true;
 }
 void COnlineScreen3ABF34::Slot0() {}
 void COnlineScreen3ABF34::Slot1() {}

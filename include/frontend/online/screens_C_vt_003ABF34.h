@@ -128,7 +128,9 @@ class COnlineScreen3ABF34 : public CScreen
 public:
     void Slot0();                       // 0x9EE60
     void Slot1();                       // 0xA1AB0 (clears the lobby's buddy callback)
-    void Open(int arg);                 // 0x9EA20 (this=EAX, arg on the stack, ret 4; p10_fe: added, placeholder name)
+    bool Open(int arg);                 // 0x9EA20 (this=EAX, arg (a UTF-8 title) on the stack, ret 4; returns true; p445: was void)
+    void Func_A1AC0();                  // 0xA1AC0 (this=ESI)
+    void UpdateHints();                 // 0xA30D0 (this on the stack, ret 4)
 
     // Entries of the pop-up list.
     int  FindEntry(int id);             // 0xA48D0 (this EDX, id ESI)

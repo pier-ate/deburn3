@@ -5469,3 +5469,6 @@ address,name,kind,convention,confidence,source,notes
 0x0056D250,g_fe_56D250,data,,low,p444_mix,CFeTextRecord (0x50 bytes) built by COnlineScreen3ABF84::Refresh from the 0x56D850 template
 0x004682E8,g_fe_4682E8,data,,low,p444_mix,UTF16 caption buffer written by Refresh (optional minus sign then IntToWStr)
 0x004678E0,g_fe_4678E0,data,,low,p444_mix,three pointers (cell text draw 0x1C3DB0, 0x1C4850, record 0x56D250) set by Refresh
+0x000A1AC0,COnlineScreen3ABF34::Func_A1AC0,function,thiscall,medium,p445_mix,this=ESI; called by Open
+0x00415EC0,g_fxModelExtent,data,,medium,p445_mix,CVec4 half extents read by CModelFx1::Update
+0x00415EF0,g_fxModelColour,data,,medium,p445_mix,CVec4 vertex colour for CModelFx1::Update (CRGBA::Set)

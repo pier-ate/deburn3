@@ -248,6 +248,7 @@ void __fastcall SendPlayerList(int unused, CNetPlayer *p) { g_onlSink[30] = p->i
 bool __stdcall AllPeersReady(CNetPlayer *p) { g_onlSink[31] = (int)p; g_onlClob(); return g_onlSink[30] != 0; }
 extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
 {
+    g_onlSink[0] = g_screenLobby.Open(a);       // 0x6D69A: push arg; mov eax,screen; call
     AlignedCaller1(a);
     AlignedCaller2(b);
     g_screenLobby.Slot1();

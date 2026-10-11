@@ -6,6 +6,94 @@
 
 // XInitDevices (0x00363D8A, XAPI) comes from <xtl.h> (via game/input.h -> cg1/xinputpad.h).
 
+// ---- the disc error screen (0x214B0; the DVD device's error callback, never returns) --------------------------
+#include "app/racetask.h"
+#include "app/feloadtask.h"
+#include "render/graphicsmgr.h"
+#include "render/eatrax.h"
+#include "cg1/twod.h"
+#include "cg1/fenode.h"
+#include "frontend/feview.h"
+#include "frontend/feicons.h"
+#include "audio/musicplayerdata.h"
+#include "core/loadqueue.h"
+#include "core/vec4.h"
+
+extern "C" int __cdecl wsprintfW(wchar_t *buffer, const wchar_t *format, ...);   // 0x001CF979 (XAPI)
+void RwCameraSetup(int gm, int a, int b);       // 0x001D9420 (cdecl)
+extern int g_gm4D64D8;                          // 0x004D64D8 (g_graphicsManager+0x368)
+
+// x that centres a line of text of 30-pixel glyphs on the safe area.
+static __forceinline float DiscErrorCentreX(const wchar_t *text)
+{
+    float half = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * 0.5f;
+    float width = HudFontTextWidth(g_font, (const unsigned short *)text) * 30.0f;
+    return half - width * 0.5f;
+}
+
+// FUNCTION: 0x000214b0
+// Draws two lines of text (the game's language: DVD problem / dirty or damaged) over a cleared screen, forever.
+// The strings are the Latin-1 text of the original's .rdata.
+void ShowDiscError(int drive, int arg)
+{
+    CVec4 colour;
+    colour.x = 0.7f;
+    colour.y = 0.7f;
+    colour.z = 0.7f;
+    colour.w = 1.0f;
+    wchar_t line1[256];
+    wchar_t line2[256];
+
+    switch (g_language) {
+    case 3:     // German
+        wsprintfW(line1, L"%hs", "Bei der benutzten CD ist ein Problem aufgetreten.");
+        wsprintfW(line2, L"%hs", "M\xf6glicherweise ist sie verschmutzt oder besch\xe4" "digt.");
+        break;
+    case 4:     // French
+        wsprintfW(line1, L"%hs", "Le disque utilis\xe9 pr\xe9sente une anomalie.");
+        wsprintfW(line2, L"%hs", "Il est peut-\xeatre sale ou endommag\xe9.");
+        break;
+    case 5:     // Spanish
+        wsprintfW(line1, L"%hs", "Hay un problema con el disco que est\xe1 usando.");
+        wsprintfW(line2, L"%hs", "Puede estar sucio o da\xf1" "ado.");
+        break;
+    case 6:     // Italian
+        wsprintfW(line1, L"%hs", "Il disco in uso ha qualche problema.");
+        wsprintfW(line2, L"%hs", "Potrebbe essere sporco o danneggiato.");
+        break;
+    case 10:    // Dutch
+        wsprintfW(line1, L"%hs", "Er is een probleem met de disc die jij gebruikt.");
+        wsprintfW(line2, L"%hs", "De disc is mogelijk vuil of beschadigd.");
+        break;
+    case 11:    // Swedish
+        wsprintfW(line1, L"%hs", "Spelskivan du anv\xe4nder har ett fel.");
+        wsprintfW(line2, L"%hs", "Den kan vara smutsig eller skadad.");
+        break;
+    default:    // English
+        wsprintfW(line1, L"%hs", "There is a problem with the disc you are using.");
+        wsprintfW(line2, L"%hs", "It may be dirty or damaged.");
+        break;
+    }
+
+    for (;;) {
+        D3DDevice_Clear(0, NULL, 0xF3, 0, 1.0f, 0);
+        g_feClearedFlag = true;
+        g_graphicsManager.RenderWater(0);
+        HudBeginBatch();
+        Set2DMode(0);
+        DrawFontString(g_font, line1, DiscErrorCentreX(line1), 200.0f, 30.0f, &colour.x);
+        DrawFontString(g_font, line2, DiscErrorCentreX(line2), 240.0f, 30.0f, &colour.x);
+        if (g_2dBatchCount > 0)
+            Flush2D();
+        HudEndBatch();
+        FeReleaseHandle(*(void **)((char *)g_currentView + 0x58));
+        g_currentView = 0;
+        g_currentView2 = 0;
+        g_feClearedFlag = false;
+        RwCameraSetup(g_gm4D64D8, 0, 1);
+    }
+}
+
 // FUNCTION: 0x000218a0
 void CInput::InitDevices()
 {
