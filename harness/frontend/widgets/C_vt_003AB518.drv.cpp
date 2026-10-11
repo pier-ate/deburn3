@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB518.cpp.
 #define FE_W3B_SET
 #define FE_FONTTEXT
+#define FE_WIDGETMGR
 #include "core/textbank.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "widget_standins.h"
@@ -12,17 +13,11 @@ float g_fe_570410, g_fe_570414, g_fe_406EC0, g_fe_406EC4;
 struct SC518Entry { unsigned short id, style; };
 SC518Entry g_c518Table[64];
 float g_c518Heights[16];
-void *volatile g_esc518[] = { &g_fe_570418, &g_feTextureId, g_c518Table, &g_fe_570410,
+unsigned int g_c518Clock;               // 0x4D4234
+void *volatile g_esc518[] = { &g_c518Clock, &g_fe_570418, &g_feTextureId, g_c518Table, &g_fe_570410,
                               &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
 
-// 0xC36F0: this=EAX, arg on the stack, ret 4.
-void C_vt_003AB518::Func_C36F0(int arg)
-{
-    CONV_STACK(arg);
-    g_feSink[6] = (int)this;
-    g_feSink[5] = arg;
-    g_feClob();
-}
+// 0xC36F0 is the real function in src/ now (p480).
 // 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
 // The real body (src, B3_MVP draft) as a harness callee costs FeCentreNodes 0xC40C0 its match
 // (its `and esp,-8` frame is lost), so the harness keeps this stand-in (p441_fe).

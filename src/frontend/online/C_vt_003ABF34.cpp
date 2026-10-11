@@ -24,6 +24,11 @@ extern const char g_lobbyRequestData[];         // 0x003830E0
 #include "core/maths.h"
 #include <math.h>
 #include <stdio.h>
+#include "vehicle/collisionhull.h"      // Vec4Min (inline-asm componentwise min)
+#include "frontend/C_vt_003AB5D8.h"     // CFeSprite, g_feIconUVs
+#include "frontend/screenmgr.h"         // g_feFade
+#include "hud/awardswidget.h"           // g_46469C
+#include "cg1/fenode.h"                 // SFeIconRect
 
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
@@ -1854,4 +1859,64 @@ void COnlineScreen3ABF34::UpdateBuddyDetailsPageMode()
             return;
     }
     ShowRows();
+}
+
+// FUNCTION: 0x000a4220 ?OnlineArrowsDraw@@YAXPBUCVec2@@0HPBUSOnlineTint@@@Z (NONMATCHING)
+// Frame (0xF4), calls and instruction mix agree; the game's local slots sit 0x10 higher (its SOnlineIconCtx at +0x80, `one` +0x60,
+// product +0x70; ours ic +0x70) and the CVec2 temporaries (centre, at) go through different scratch slots (+0x28 vs +0x20).
+// Tried: scalar vs operator forms, CVec2/CVec4 assignment vs field/.v stores of the ctx, SFeIconRect vs CFeSprite for `out`,
+// product hoisted to function scope.
+// Draw callback (cdecl) of a row's arrow pair: two 9x11 icons (UV rectangles 2 and 3 of the icon sheet) just
+// left and right of the cell centre, each laid out by SetImage and passed through the cell's placement
+// (position, scale and a colour multiplied in, clamped to 1) to the sprite's draw callback.
+void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, const SOnlineTint *tint)
+{
+    CVec4 one;
+    one.x = 1.0f;
+    one.y = 1.0f;
+    one.z = 1.0f;
+    one.w = 1.0f;
+    CVec4 lit;
+    {
+        CVec2 centre = *origin + *extent * 0.5f;
+        CVec2 at(centre.x - 9.0f - 1.0f, centre.y);
+        SOnlineIconCtx ic;
+        ic.colour.v = g_feFade.colour.v;
+        ic.size = CVec2(9.0f, 11.0f);
+        ic.pivot = CVec2(0.0f, 0.5f);
+        ic.uv0 = g_feIconUVs[2].uv0;
+        ic.uv1 = g_feIconUVs[2].uv1;
+        ic.texture = (CTexture *)g_46469C;
+        CFeSprite spr;
+        spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        SFeIconRect out;
+        CVec2 p = tint->pos + tint->size * spr.pos;
+        CVec2 s = tint->size * spr.size;
+        out.pos = p;
+        out.size = s;
+        lit.v = (spr.colour * tint->colour).v;
+        out.colour = Vec4Min(lit, one);
+        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
+    }
+    {
+        CVec2 centre = *origin + *extent * 0.5f;
+        CVec2 at(centre.x + 10.0f, centre.y);
+        SOnlineIconCtx ic;
+        ic.colour.v = g_feFade.colour.v;
+        ic.size = CVec2(9.0f, 11.0f);
+        ic.pivot = CVec2(1.0f, 0.5f);
+        ic.uv0 = g_feIconUVs[3].uv0;
+        ic.uv1 = g_feIconUVs[3].uv1;
+        ic.texture = (CTexture *)g_46469C;
+        CFeSprite spr;
+        spr.SetImage(&at, &ic.pivot, &ic.size, &ic.colour, ic.texture, &ic.uv0, &ic.uv1, 0);
+        SFeIconRect out;
+        CVec2 p = tint->pos + tint->size * spr.pos;
+        CVec2 s = tint->size * spr.size;
+        out.pos = p;
+        out.size = s;
+        lit.v = (spr.colour * tint->colour).v;
+        out.colour = Vec4Min(lit, one);
+        ((void (*)(SFeIconRect *, void *))spr.draw)(&out, (char *)&spr + 0x20);
+    }
 }

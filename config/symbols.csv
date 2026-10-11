@@ -5582,3 +5582,5 @@ address,name,kind,convention,confidence,source,notes
 0x00078DD0,CScreenView2A08::Func_78DD0,function,custom(this=EBX;value=EAX),medium,p475_mix,screen setup: unlocked cars + per-region tracks + menu build
 0x0056D6B0,g_fe_56D6B0,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
 0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in C_vt_003ABECC.cpp)
+0x000A4220,OnlineArrowsDraw,function,cdecl,medium,p480_mix,row arrow-pair draw callback (two 9x11 icons; UV rects 2 and 3 of g_feIconUVs)
+0x004D4234,g_c518Clock,data,,low,p480_mix,millisecond counter read by C_vt_003AB518::Func_C36F0 (inside g_race input block)

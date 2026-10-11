@@ -45,7 +45,10 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     *dst = 0;
 }
 
-void *volatile g_onlEsc2[4];
+void *volatile g_onlEsc2[5];
+int g_46469C;                           // 0x46469C (arrow texture)
+CFeUVRect g_feIconUVs[4];               // 0x5576B0 (icon sheet UVs; escaped so the loads stay)
+void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade };
 void COnlineScreen3ABF34::Slot0() { g_onlSink[24] = m_state; }
 COnlineScreen3ABF34 g_screenLobby;
 // 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
@@ -285,6 +288,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     g_onlEsc2[0] = (void *)OnPlayerListEvent;
     g_onlEsc2[1] = (void *)OnPlayerName;
     g_onlEsc2[2] = (void *)OnlineIconSize;
+    g_onlEsc2[4] = (void *)OnlineArrowsDraw;
     return g_screenLobby.FindEntry(b);
 }
 

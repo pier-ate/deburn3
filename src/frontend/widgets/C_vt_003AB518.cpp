@@ -47,6 +47,8 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
     list->heap->freeList = block;
 }
 
+#include "frontend/C_vt_003AB5D8.h"       // CFeSprite
+extern unsigned int g_c518Clock;        // 0x004D4234 (a millisecond counter inside g_race's input block)
 extern float g_fe_570418;               // 0x00570418
 extern float g_fe_570410;               // 0x00570410
 extern float g_fe_570414;               // 0x00570414
@@ -156,6 +158,78 @@ void C_vt_003AB518::Release()
     root->FreeChildren();
     FeListFree(&root->parent->kids, (CFeBlock *)root - 1);
     rootRef = 0;
+}
+
+// FUNCTION: 0x000c36f0 ?Func_C36F0@C_vt_003AB518@@QAEXH@Z (NONMATCHING state switch, jump table and states 1-3 agree; state 0: Func_C3D00 is called with this in EAX (the game pushes it: ret 4 stdcall), and the sprite scroll loop is scalar in ours but in the game goes through stack temporaries: x copied via [esp+8], y via [esp+0xc]/[esp+0x14] with the -128 clamp compared in memory, pointer walked in EDX with ESI as counter)
+// Per-frame update (dt is a float passed as int, this=EAX): state 0 scrolls the cached sprites up while
+// the next entry's height is worked out, 1 starts the fade, 2 fades the sprites' alpha out, 3 waits.
+void C_vt_003AB518::Func_C36F0(int arg)
+{
+    C518Data &d = *(C518Data *)m_data;
+    float dt = *(float *)&arg;
+    switch ((unsigned int)d.state) {
+    case 0:
+        if (d.m_A0 != -1.0f) {
+            d.m_A0 -= dt;
+            if (d.m_A0 < 0.0f) {
+                d.state = 1;
+                d.m_A0 = 3.0f;
+            }
+        }
+        if (d.m_9C > 0.0f) {
+            d.m_9C -= dt;
+            if (d.m_9C <= 0.0f)
+                d.m_9C = 0.0f;
+        } else {
+            Func_C3D00(this);
+        }
+        {
+            float step = d.value * dt;
+            for (int i = 0; i < 32; i++) {
+                CFeSprite *s = (CFeSprite *)d.sprites[i];
+                if (s) {
+                    CVec2 t(s->pos.x, s->pos.y - step);
+                    float y = t.y;
+                    if (-128.0f > y)
+                        y = -128.0f;
+                    s->pos.x = t.x;
+                    s->pos.y = y;
+                }
+            }
+        }
+        break;
+    case 1:
+        d.m_A0 -= dt;
+        if (d.m_A0 <= 0.0f) {
+            d.state = 2;
+            d.m_A0 = 1.0f;
+            g_widgetMgr.m_w0000.m_fadeTime = (float)g_c518Clock * 0.001f + 1.0f;
+        }
+        break;
+    case 2: {
+        d.m_A0 -= dt;
+        float alpha = d.m_A0;
+        if (alpha <= 0.0f) {
+            d.m_A0 = 0.1f;
+            d.state = 3;
+            alpha = 0.0f;
+        }
+        for (int i = 0; i < 32; i++) {
+            CFeSprite *s = (CFeSprite *)d.sprites[i];
+            if (s) {
+                CVec4 c = s->colour;
+                c.w = alpha;
+                s->colour = c;
+            }
+        }
+        break;
+    }
+    case 3:
+        d.m_A0 -= dt;
+        if (d.m_A0 < 0.0f)
+            d.m_A0 = 0.0f;
+        break;
+    }
 }
 
 // FUNCTION: 0x000c3c70

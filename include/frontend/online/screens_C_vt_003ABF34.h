@@ -260,4 +260,15 @@ extern CVec4 g_feColourSelected;                // 0x00557890 (g_feFade+0x10; r1
 // size in pixels, doubled in x plus two (0xA4790).
 void OnlineIconSize(CVec2 *out, int unused, SOnlineIconCtx *ctx);
 
+// The placement a row's icons are drawn into (position, scale and a colour multiplied in).
+struct SOnlineTint
+{
+    char  pad[0x20];
+    CVec2 pos;                          // +0x20
+    CVec2 size;                         // +0x28
+    CVec4 colour;                       // +0x30
+};
+// Draw callback of a row's arrow pair (cdecl, 0xA4220): a left and a right icon around the cell centre.
+void OnlineArrowsDraw(const CVec2 *origin, const CVec2 *extent, int unused, const SOnlineTint *tint);
+
 #endif
