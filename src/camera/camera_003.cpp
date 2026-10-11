@@ -22,7 +22,7 @@ CVec2 GetLayoutPointAt(int layout, int index)
 // FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
 HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))
 
-// FUNCTION: 0x001588a0 ?GetLayoutBoxEnd@@ (NONMATCHING: index passed on the stack, not in EDX)
+// FUNCTION: 0x001588a0 ?GetLayoutBoxEnd@@ (NONMATCHING: index passed on the stack, not in EDX; p478 tried: call from HarnessEntry directly instead of the DrawBox helper, result consumed through a __forceinline helper taking const CVec2& (no CVec2 local in the caller): index stays on the stack; sibling GetLayoutBoxPos 0x158840 (index on stack in the game too) MATCHes)
 // The harness keeps the index on the stack (ret slot EAX, layout ECX as in the game), which shifts
 // the register allocation and load order; the multiply split and the arithmetic otherwise agree.
 HEADER_INLINE(CVec2 GetLayoutBoxEnd(int layout, int index))

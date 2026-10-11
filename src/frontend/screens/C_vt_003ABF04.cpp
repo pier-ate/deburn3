@@ -496,10 +496,11 @@ int __cdecl CompareBoardRows(const void *pa, const void *pb)
     return 0;
 }
 
-// FUNCTION: 0x0008b300 (NONMATCHING the game has `push ebp; and esp,-8; push ecx` (alignment mode inherited from callees), ours has no frame and tail-jumps BoardApply; matches in the harness with a dead named `CVec2` local; tried: aligned locals in all callee stand-ins, aligned caller helpers in the driver)
+// FUNCTION: 0x0008b300
 // Slot 2: adds the row, sorts the board and refreshes the screen.
 void C_vt_003ABF04::Slot2(int arg)
 {
+    CONV_ALIGN_OBJ();
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     SBoardFlag flag;

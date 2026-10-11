@@ -117,7 +117,10 @@ void CCarView::ReleaseTowed()
     }
 }
 
-// FUNCTION: 0x00121b50 (NONMATCHING this lands in EDX not ECX, y is loaded to a register before the divss instead of used as a memory operand, loop rotation differs; tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while)
+// FUNCTION: 0x00121b50 NONMATCHING
+// Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
+// Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
+// tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
 void CGearbox::Select(float a, float b, float x, volatile float y)
 {
     float limit = m_limit * 0.10471976f;

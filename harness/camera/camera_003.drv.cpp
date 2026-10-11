@@ -8,6 +8,12 @@ struct CWidget { char pad[0x254]; int layout; };
 CVec2 g_out[8];
 void UsePoint(const CVec2 *p, int k) { g_out[k] = *p; }
 
+static __forceinline void StoreEnd(const CVec2 &c, float f)
+{
+    g_out[2].x = c.x + f;
+    g_out[2].y = c.y;
+}
+
 // 0xE1300: GetLayoutBoxPos inlined by hand (the caller's inliner did it), then the call.
 void DrawBox(int layout, int index, float f)
 {
@@ -15,9 +21,7 @@ void DrawBox(int layout, int index, float f)
     g_out[4].x = (float)g_layoutBoxes[i].x;
     g_out[4].y = (float)g_layoutBoxes[i].y;
 #pragma inline_depth(0)
-    CVec2 c = GetLayoutBoxEnd(layout, index);
-    g_out[2].x = c.x + f;
-    g_out[2].y = c.y;
+    StoreEnd(GetLayoutBoxEnd(layout, index), f);
 }
 
 #pragma inline_depth(0)

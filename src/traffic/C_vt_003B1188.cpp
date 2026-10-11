@@ -27,7 +27,7 @@ CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
 #define CROSS(r, a, b)     { __m128 a1 = _mm_shuffle_ps((a), (a), 0xC9);       __m128 b1 = _mm_shuffle_ps((b), (b), 0xD2);       __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);       __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);       (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2)); }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00121c00 (NONMATCHING the return slot arrives on the stack here but in EBX in the original, so the frame and the shuffle scheduling differ; tried: inline_depth(0) with open-coded cross macro vs header inlines, caller shapes `CMatrix m = f()` vs assignment, three body variants)
+// FUNCTION: 0x00121c00 (NONMATCHING p478: same class as LookBasis 0xBFB50 (hidden CMatrix slot is EBX direct in the game, `push ebx; mov ebx,[ebp+8]` here); the game's callers 0x126520/0x12B590/0x1293D0 all hold CMatrix locals and still pass EBX, so the driver-side alignment recipes (R7d) did not apply; the src caller at line ~1194 and the driver's CallBasis both untried as a cause. the return slot arrives on the stack here but in EBX in the original, so the frame and the shuffle scheduling differ; tried: inline_depth(0) with open-coded cross macro vs header inlines, caller shapes `CMatrix m = f()` vs assignment, three body variants)
 CMatrix MakeBasis(const CVec4 &a, const CVec4 &b)
 {
     CMatrix m;

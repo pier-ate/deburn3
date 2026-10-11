@@ -207,23 +207,25 @@ void FlowState170_Mode3(int result, C_vt_003AC170 *state)
     }
 }
 
-// FUNCTION: 0x0006e370 (NONMATCHING block order: the game keeps the case-3 body right after the dispatch and reads g_xnetLink.m_18 with a memory compare per test; tried: switch fallthrough, if/else-if, volatile reads, nested switch, goto into case 3, regrouped ifs)
+// FUNCTION: 0x0006e370 NONMATCHING
+// Not a convention problem: block order differs (game: dec/je case1; sub 2/jne end; case-3 body falls through; then the m_18 memory-compare chain, jne back to case 3).
+// Ours (volatile compares match the chain form) puts case 3 after `je` to the end. tried: switch fallthrough, if/else-if, volatile reads, nested switch, goto into case 3, regrouped ifs, case-3-first switch + goto, if(result==1) form.
 // Sub-state 4.
 void FlowState170_Mode4(int result)
 {
     switch (result) {
-    case 1:
-        switch (g_xnetLink.m_18) {
-        case 4: case 6: case 3: case 5:
-            g_netSession.Func_FC9F0();
-            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
-            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
-            return;
-        }
-        // fall through
     case 3:
+    lbl3:
         g_netSession.Func_FC9F0();
         g_menuFlow.SetState(kState_610, 0);
+        break;
+    case 1:
+        if (!(*(volatile int *)&g_xnetLink.m_18 == 4 || *(volatile int *)&g_xnetLink.m_18 == 6 ||
+              *(volatile int *)&g_xnetLink.m_18 == 3 || *(volatile int *)&g_xnetLink.m_18 == 5))
+            goto lbl3;
+        g_netSession.Func_FC9F0();
+        reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
+        reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         break;
     }
 }

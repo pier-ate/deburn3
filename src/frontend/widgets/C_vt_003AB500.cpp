@@ -1427,7 +1427,7 @@ void C_vt_003AB500::CentreItemY(int index, float y)
     }
 }
 
-// FUNCTION: 0x000e6c40 ?Func_E6C40@C_vt_003AB500@@QAEXHHPAUCFeSpriteDef@@H@Z (NONMATCHING body and switch shape match; callee stand-ins wrong. esc15: the game's conventions are 0xE3F20 this=EDI/index=EDX, 0xE41A0 this=EDX/index=ECX/scale=XMM2, 0xE4340 this=EDX/index=ECX/spr=EBX/scale=XMM2, and this function takes this=ECX, type=EAX, index=ESI, spr=EBX; the harness stand-ins are currently inlined into it (they need __declspec(noinline)), and with noinline plus a first-use g_stubFast(index,this) they went to the stack: still open)
+// FUNCTION: 0x000e6c40 ?Func_E6C40@C_vt_003AB500@@QAEXHHPAUCFeSpriteDef@@H@Z (NONMATCHING p478: not a boundary bug of this function; spr (EBX, forwarded, never written) arrives on our stack (ret 8 vs the game's ret 4 + `push ecx` pad) only because FeRowSetLabel 0xE4340 (same TU, NONMATCHING) takes spr on the stack here; every game caller of 0xE4340 is in alignment mode (alignscan), so fix FeRowSetLabel first. body and switch shape match; callee stand-ins wrong. esc15: the game's conventions are 0xE3F20 this=EDI/index=EDX, 0xE41A0 this=EDX/index=ECX/scale=XMM2, 0xE4340 this=EDX/index=ECX/spr=EBX/scale=XMM2, and this function takes this=ECX, type=EAX, index=ESI, spr=EBX; the harness stand-ins are currently inlined into it (they need __declspec(noinline)), and with noinline plus a first-use g_stubFast(index,this) they went to the stack: still open)
 void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textIndex)
 {
     int a;

@@ -2,6 +2,7 @@
 // decoding follow Unicode, Inc.'s ConvertUTF.c.
 #include <string.h>
 #include "cg1/unicode.h"
+#include "core/conv.h"
 
 // 0x003A6868
 static const UTF8 kTrailingBytesForUTF8[256] = {
@@ -56,9 +57,13 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
     *dst = 0;
 }
 
-// FUNCTION: 0x001b2c60  (NONMATCHING: register allocation. The game passes size on the stack and keeps dst in EDI, size in EBX, the table index in ECX; LTCG here passes size in ECX and swaps EBX/EDI and ESI/ECX. Param order and loop shapes tried)
+// FUNCTION: 0x001b2c60 NONMATCHING
+// Convention now matches (CONV_STACK(size) puts size on the stack; dst=EAX, src=EDX, EBX/EDI as the game). Remaining: the game keeps `first` in ESI
+// (movzx esi,cl; first case adds `mov eax,esi`) and the table index in ECX; ours has index in ESI and first as CL; and ours duplicates the final `*dst = 0` tail.
+// tried: param order, loop shapes, CONV_STACK(size), first as unsigned long, first reused as ch term, ch declared after the index.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
+    CONV_STACK(size);
     UTF8 first = (UTF8)*src;
     while (first != 0) {
         if (size <= 1)

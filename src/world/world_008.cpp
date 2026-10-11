@@ -204,7 +204,7 @@ bool CTrafficJunction::LaneClear(int lane)
     return true;
 }
 
-// FUNCTION: 0x0019c250 (NONMATCHING caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form)
+// FUNCTION: 0x0019c250 (NONMATCHING p478: root cause is LaneClear 0x19C1F0's body, not this function's boundary; the game's LaneClear clobbers ECX (cvttss2si ecx; setg al) so lane must live in ESI across the call, ours uses EDX/EBX and leaves ECX intact so LTCG keeps lane in ECX; 3 LaneClear variants (maxP first, early return) did not get closer. caller of the unmatched LaneClear: the game keeps this in EDI and lane in ESI and loads minParam before maxParam; mine takes this in ESI/lane ECX; tried: minP/maxP local order, GetTrafficCar form)
 CTrafficCar *CTrafficJunction::FirstCar(int lane)
 {
     if (LaneClear(lane))
