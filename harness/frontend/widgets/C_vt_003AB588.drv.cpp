@@ -11,9 +11,16 @@
 #include "render/eatrax.h"
 
 extern "C" int __cdecl _purecall() { return 0; }
-void C_vt_003AB588::Slot0(int arg) {}
 void C_vt_003AB588::Release() {}
 C_vt_003AB588 g_w588;
+int g_feScreenPhase;                    // 0x00557A64
+float g_fe_557A60;                      // 0x00557A60
+float g_fe_571940, g_fe_5718B4, g_fe_5718C0, g_fe_571888;
+CSfxPlayer g_sfx;                       // 0x00411560
+static int g_sfxSink588[2];
+static void (*volatile g_sfxClob588)();
+// 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
+void CSfxPlayer::Func_141400() { g_sfxSink588[0] = (int)this; g_sfxClob588(); }
 int g_feNextLayer;
 CFeWidget *g_feWidgets;
 float g_fe_571950;
@@ -82,6 +89,11 @@ __declspec(noinline) void CallRow(int row)
     g_alignedPtr588 = &al;
     g_w588.Func_E3140(row);
 }
+// 0xE33B0 Slot0 (this=ECX, dt on the stack): reached through the vtable only; called from an unaligned helper.
+__declspec(noinline) void CallSlot0(float dt)
+{
+    g_w588.C_vt_003AB588::Slot0(*(int *)&dt);
+}
 CFeListPos *volatile g_setupList;
 CMenuItem *volatile g_setupItems;
 __declspec(noinline) void CallSetup()
@@ -97,4 +109,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     CallMoveBar(1.0f);
     g_w588.Func_E3980();
     CallRow(g_sink588[1]);
+    CallSlot0(1.0f);
 }

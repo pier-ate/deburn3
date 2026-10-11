@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/maths.h"                 // ClampF
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
 #include "frontend/fecommon.h"
@@ -21,7 +22,11 @@ extern float g_fe_571970;               // 0x00571970
 extern float g_fe_57190C;               // 0x0057190C
 extern float g_fe_571950;               // 0x00571950
 extern float g_fe_5718C8;               // 0x005718C8
-extern float g_fe_5718AC;               // 0x005718AC the row pitch
+extern float g_fe_571940;               // 0x00571940 stagger window of the slide-in
+extern float g_fe_5718B4;               // 0x005718B4
+extern float g_fe_5718C0;               // 0x005718C0 flash length
+extern float g_fe_571888;               // 0x00571888 flash scale
+extern float g_fe_5718AC;              // 0x005718AC the row pitch
 extern float g_fe_5718C4;               // 0x005718C4 the default label height
 extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
 extern CVec4 g_fe_408310;               // 0x00408310 colour scale of rows two away
@@ -167,6 +172,135 @@ void C_vt_003AB588::MoveBar(float t)
     CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + Raw<float>(0x40));
     float a = Raw<float>(0x44) - Raw<float>(0x4C) * rowTop;
     bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// The bar slide of MoveBar, expanded in Slot0's phases 2-4 (the phase 5 site calls the out-of-line copy).
+static __forceinline void SlideBar(C_vt_003AB588 *w, float t)
+{
+    int idx = w->Raw<signed char>(0x59);
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = g_fe_571950 + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    float base = g_fe_5718C8;
+    t = (top - base) * t + base;
+    float diff = t - top;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// The two arrows fade with the slide time t (the first and last row show them highlighted).
+static __forceinline void FadeArrows(C_vt_003AB588 *w, float t)
+{
+    CFeSpriteDef *up = w->Raw<CFeSpriteDef *>(0x30);
+    CVec4 c;
+    c = up->colour;
+    c.w = t * (w->Raw<CFeListPos *>(0xC)->pos == 0 ? g_feColourHighlight.w : g_feFade.colour.w);
+    up->colour = c;
+    CFeSpriteDef *down = w->Raw<CFeSpriteDef *>(0x34);
+    CVec4 c2;
+    c2 = down->colour;
+    c2.w = t * (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1
+                              ? g_feColourHighlight.w
+                              : g_feFade.colour.w);
+    down->colour = c2;
+}
+
+// FUNCTION: 0x000e33b0 ?Slot0@C_vt_003AB588@@UAEXH@Z (NONMATCHING 331 diff lines, frame 0x34 and the switch/phase structure agree; the game loads t after the 0.9/n divide and copies it to XMM7 (arrows re-read the global), ours hoists the load above the divide and keeps t in XMM7 only; tried: arrows via global vs t, ternary vs if-assign for the arrow scale, MoveBar body as static forceinline SlideBar)
+// Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered
+// by row), phases 3/4 slide them out (3 keeps the selected label and fades it), phase 5 redraws the
+// labels when the selection moved, then runs the selected label's flash.
+void C_vt_003AB588::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    switch (g_feScreenPhase) {
+    case 2: {
+        int n = Raw<char>(0x58);
+        float step = 0.9f / (float)n;
+        float t = g_fe_557A60;
+        for (int i = 0; i < Raw<char>(0x58); i++) {
+            float off = (float)i * step;
+            float v = ClampF(t, off, g_fe_571940 + off);
+            CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + i * 4);
+            CVec2 p = spr->pos;
+            p.x = Raw<float>(0x44) - (1.0f - (v - off) * g_fe_5718B4) * 320.0f - spr->size.x * Raw<float>(0x4C);
+            spr->pos = p;
+        }
+        FadeArrows(this, t);
+        SlideBar(this, t);
+        return;
+    }
+    case 3:
+    case 4: {
+        float t = g_fe_557A60;
+        int keep = g_feScreenPhase == 3 ? (int)Raw<signed char>(0x59) : -1;
+        if (Raw<int>(0x3C) >= 0) {
+            Raw<int>(0x3C) = -1;
+            for (int i = 0; i < Raw<char>(0x58); i++) {
+                if (i == keep)
+                    Raw<CFeSpriteDef *>(0x14 + i * 4)->m_2C = -1.0f;
+            }
+        }
+        float a, b;
+        if (t < 0.5f) {
+            b = t * 2.0f;
+            a = 1.0f - b;
+        } else {
+            b = 1.0f;
+            a = -1.0f;
+        }
+        float x0 = (1.0f - t) * 320.0f;
+        for (int i = 0; i < Raw<char>(0x58); i++) {
+            if (i != keep) {
+                CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x14 + i * 4);
+                CVec2 p = spr->pos;
+                p.x = Raw<float>(0x44) - x0 - spr->size.x * Raw<float>(0x4C);
+                spr->pos = p;
+            }
+        }
+        FadeArrows(this, t);
+        if (keep >= 0) {
+            CFeSpriteDef *s = Raw<CFeSpriteDef *>(0x14 + keep * 4);
+            CVec4 c3 = s->colour;
+            c3.w = b;
+            s->colour = c3;
+            s->m_2C = a < 0.0f ? -1.0f : a + 2.0f;
+        }
+        SlideBar(this, t);
+        return;
+    }
+    case 5:
+        break;
+    default:
+        return;
+    }
+    if ((int)Raw<CFeListPos *>(0xC)->pos != Raw<int>(0x3C)) {
+        if (Raw<CFeListPos *>(0xC)->pos == 0)
+            Raw<CFeSpriteDef *>(0x30)->colour = g_feColourHighlight;
+        else
+            Raw<CFeSpriteDef *>(0x30)->colour = g_feFade.colour;
+        if (Raw<CFeListPos *>(0xC)->pos == Raw<CFeListPos *>(0xC)->count - 1)
+            Raw<CFeSpriteDef *>(0x34)->colour = g_feColourHighlight;
+        else
+            Raw<CFeSpriteDef *>(0x34)->colour = g_feFade.colour;
+        for (int i = 0; i < Raw<char>(0x58); i++)
+            Func_E3140(i);
+        Raw<float>(0x54) = 0.0f;
+        MoveBar(1.0f);
+        if (Raw<int>(0x3C) != -1)
+            g_sfx.Func_141400();
+        Raw<int>(0x3C) = Raw<CFeListPos *>(0xC)->pos;
+    }
+    if (Raw<float>(0x54) < 0.0f)
+        return;
+    float timer = Raw<float>(0x54) + dt;
+    Raw<float>(0x54) = timer;
+    float f = timer * g_fe_571888;
+    if (!(g_fe_5718C0 > timer))
+        f = -1.0f;
+    Raw<CFeSpriteDef *>(0x14 + Raw<signed char>(0x59) * 4)->m_2C = f;
 }
 
 // FUNCTION: 0x000e3980 ?Func_E3980@C_vt_003AB588@@QAEXXZ (NONMATCHING layer register (game edi, mine esi) and the hoisted (layer+1)*16 + 4 (game keeps the +4 in the loop lea); tried: layer+1 inline, int/short layer local, rowLayer local, m_layer reread)

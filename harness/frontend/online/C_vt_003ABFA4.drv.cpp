@@ -8,6 +8,8 @@ CTextBank *g_textBank;
 #define ONL_WIDGETS
 #define ONL_SETUP_F0EA0
 #define ONL_LOBBY
+#define ONL_LIST_NEXT
+#define ONL_LIST_PREV
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
@@ -15,10 +17,11 @@ void (*g_onlineFree)(void *mem);
 void *volatile g_onlTosEscape[] = { &g_onlineFree };
 
 COnlineScreen3ABFA4 g_screen9518;
-void COnlineScreen3ABFA4::Slot0() { g_onlSink[24] = m_state; }
 
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
+    CScreen *vs = &g_screen9518;
+    vs->Slot0();
     g_screen9518.Slot1();
     return g_screen9518.Activate();
 }

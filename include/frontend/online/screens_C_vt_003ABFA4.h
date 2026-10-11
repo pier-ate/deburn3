@@ -23,5 +23,6 @@ public:
 };
 
 void StartTextDownload();               // 0xA6E50
+void StartEaTosDownload();              // 0x90BC0 (src/frontend/online/eatos.cpp)
 
 #endif

@@ -4,6 +4,13 @@
 #include "core/hconst/h6.h"
 #include <math.h>
 #include "frontend/online/screens_C_vt_003ABFA4.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"     // g_fe_57C1C4
+#include "frontend/fecommon.h"
+#include "frontend/screenmgr.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "cg1/unicode.h"
+char *SkipBlockHeader(char *text);                      // 0x00104800 (include/vehicle/vehiclesim.h clashes with assets/vehicledb.h here)
 
 // The text box (0x4057B0-0x4057C8, initialised data) and the TU's dynamically initialised values
 // derived from it (0x56EE18-0x56EE44).
@@ -13,6 +20,161 @@ static CVec2f s_boxPivot = { 0.5f, 0.0f };
 static float  s_listY    = 368.0f;
 static CVec2f s_scrollAnchor = { s_boxSize.x + s_boxPos.x + 8.0f, s_boxPos.y };
 static float  s_scrollHeight = s_boxSize.y;
+
+// Starts the back-out: the screen timer restarts, the phase becomes 4 and the "back" cue plays once.
+static __forceinline void StartBackOut()
+{
+    g_feFlag_55927F = false;
+    g_feScreenTimer = g_fe_557838;
+    g_feScreenPhase = 4;
+    if (!g_sfx.m_backStarted) {
+        g_sfx.m_backStarted = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+    }
+}
+
+// Re-opens the text box on `text` (the text just changed): the cursor widget is released, the box
+// is set up again, the scroll list restarts and the prompt shows `prompt`.
+static __forceinline void ReopenTextBox(COnlineScreen3ABFA4 *s, const unsigned short *text)
+{
+    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
+    s->m_view.pos = 0;
+    s->m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+}
+
+// One poll of the text download (states 2 and 3, written once in the source and expanded twice).
+static __forceinline void PollTextDownload(COnlineScreen3ABFA4 *s)
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    const unsigned short *text;
+    int length = lobby->ReceiveWebText();
+    if (length == 0)
+        return;
+    if (length < 0) {
+        text = g_textBank->strings[0x3CB];
+    } else {
+        char *buffer = (char *)g_fe_57C1C4;
+        s->m_text = buffer;
+        buffer[length - 1] = 0;
+        if (*s->m_text == 0) {
+            text = g_textBank->strings[0x3CB];
+        } else {
+            char *body = SkipBlockHeader(s->m_text);
+            s->m_wide = (unsigned short *)g_onlineAlloc(length * 2 + 2, 0);
+            Utf8ToUnicode(body, s->m_wide, length * 2 + 2);
+            text = s->m_wide;
+        }
+    }
+    s->m_state = 0;
+    g_widgetMgr.m_w4A70.Release();
+    ReopenTextBox(s, text);
+    g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+    lobby->FreeWebText();
+}
+
+// FUNCTION: 0x000a6820 ?Slot0@COnlineScreen3ABFA4@@UAEXXZ (NONMATCHING 384 diff lines; frame (and esp,-8, ebp pushed twice), switch table, call order and callee conventions agree, register homes differ: the game keeps constant 1 in EBX (state store, both items[].enabled byte stores, second RefreshItem index) and loads Selected() once into EBP, ours uses immediates and ESI/ECX; same unexplained frame as Activate 0xA66A0; tried: one transcription, stand-in conventions fixed (Func_D5DA0 this=ESI, RefreshItem width XMM5))
+// Slot 0 (phase 5 only), by state: 0 reading (accept moves the cursor to the answer menu, up/down
+// switch between the two texts), 1 answer menu (up/down scroll the text, back returns to reading),
+// 2 and 3 waiting for the download of the first / second text.
+void COnlineScreen3ABFA4::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    switch (m_state) {
+    case 0:
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.Func_141440();
+            g_widgetMgr.m_w4A70.PlaceCursor();
+            m_state = 1;
+            g_widgetMgr.m_w0AC4.Items()[0].enabled = true;
+            g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
+            g_widgetMgr.m_w0AC4.Items()[1].enabled = true;
+            g_widgetMgr.m_w0AC4.RefreshItem(1, g_widgetMgr.m_w0AC4.Selected() == 1, g_widgetMgr.m_w0AC4.Width());
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            goto backOut;
+        }
+        if (g_race.input.MenuPressed10(0))
+            goto pressed10;
+        if (g_race.input.MenuUp(0) && m_list.Prev()) {
+            g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+            g_widgetMgr.m_w4A70.Release();
+            if (m_wide) {
+                g_onlineFree(m_wide);
+                m_wide = 0;
+            }
+            ReopenTextBox(this, g_textBank->strings[0xB8]);
+            StartTextDownload();
+            m_state = 2;
+            return;
+        }
+        if (g_race.input.MenuDown(0) && m_list.Next()) {
+            g_widgetMgr.m_w4A70.Release();
+            if (m_wide) {
+                g_onlineFree(m_wide);
+                m_wide = 0;
+            }
+            g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+            ReopenTextBox(this, g_textBank->strings[0xBF7]);
+            StartEaTosDownload();
+            m_state = 3;
+        }
+        return;
+    case 1:
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->FreeExtra();
+            m_state = 0;
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+            g_widgetMgr.m_w0AC4.Items()[0].enabled = false;
+            g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
+            g_widgetMgr.m_w0AC4.Items()[1].enabled = false;
+            g_widgetMgr.m_w0AC4.RefreshItem(1, g_widgetMgr.m_w0AC4.Selected() == 1, g_widgetMgr.m_w0AC4.Width());
+            return;
+        }
+        if (g_race.input.MenuPressed10(0))
+            goto pressed10;
+        if (g_race.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+            m_view.pos--;
+            m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            return;
+        }
+        if (g_race.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown()) {
+            m_view.pos++;
+            m_view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+        }
+        return;
+    case 2:
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            StartBackOut();
+            g_netSession.m_lobby.FreeWebText();
+            return;
+        }
+        PollTextDownload(this);
+        return;
+    case 3:
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            StartBackOut();
+            g_netSession.m_lobby.FreeWebText();
+            return;
+        }
+        PollTextDownload(this);
+        return;
+    }
+    return;
+pressed10:
+    g_fe_557A68 = 0x24;
+backOut:
+    StartBackOut();
+}
 
 // FUNCTION: 0x000a6df0
 // Slot 1: frees the downloaded text (CLobbyClient::FreeWebText inlined), the transfer and the

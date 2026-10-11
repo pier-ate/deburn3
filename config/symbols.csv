@@ -5601,3 +5601,7 @@ address,name,kind,convention,confidence,source,notes
 0x00571754,g_fe57173C_18,data,none,low,p488_fe,float anchor2.y written by Func_DAED0
 0x004131C8,g_fe4131C8,data,none,low,p488_fe,stride-8 float pairs (120,180..) panel offsets indexed by SPickList5::m_04
 0x004080E8,g_fe4080E8,data,none,low,p488_fe,CVec2 scale (2.0 ...) passed to CFeCamera::SetupScaled
+0x00571940,g_fe_571940,data,,low,p489_fe,slide-in stagger window of C_vt_003AB588 Slot0
+0x005718B4,g_fe_5718B4,data,,low,p489_fe,slide-in scale of C_vt_003AB588 Slot0
+0x005718C0,g_fe_5718C0,data,,low,p489_fe,selected-label flash length (C_vt_003AB588 Slot0)
+0x00571888,g_fe_571888,data,,low,p489_fe,selected-label flash scale (C_vt_003AB588 Slot0)
