@@ -2830,35 +2830,39 @@ static __forceinline void CopyDriverDir(CB3AIDriver *d)
     d->m_7b0 = *(CVec4 *)((char *)d + 0x770);
 }
 
-// FUNCTION: 0x00171a10 (NONMATCHING re-enabled esc44; all ops match; 4 register-choice diffs: the game's second table index goes to EDX (lea edx,[edx+ecx*8+0x1f0]) where ours uses ECX, the copies of the lap time use EDX/ECX where ours has ECX/EDX, the slot byte reloads use CL/AL (ours AL/DL); tried: index as lap+s*8 in each/both, row pointers, m_8c0/m_7c0 field arrays, now-local, signed char slot; permuter candidate)
+// FUNCTION: 0x00171a10
 // Per-frame update of the AI driver (the planner block at driver+0x1A00): target speed, steering,
 // lap-time bookkeeping against the racer's lap, drift, desired speed and the boost grant.
 void CB3AIDriver::Update()
 {
+    unsigned char slot;
     char *self = (char *)this;
     UpdateTargetSpeed();
     ((CAIPlanner *)this)->UpdateSteering(false);
     char *car = (char *)m_racer;
     int lap = Clamp(*(int *)(car + 0x10E4), 0, 7);
-    unsigned char slot = m_a10;
-    car = (char *)m_racer;
-    if (slot == 0xFF) {
-        m_a10 = (unsigned char)car[0x245C];
-    } else if (slot != (unsigned char)car[0x245C]) {
-        m_a04 = 0.0f;
-        if (m_9fc < 0.0f) {
-            m_9fc = *(float *)(car + 0x10DC);
-            m_a00 = *(float *)(car + 0x10DC);
-        } else {
-            int s = (signed char)slot;
-            m_9fc = ((float *)(self + 0x8C0))[s * 8 + lap] + m_9fc;
-            if (*(float *)(car + 0x10DC) > m_9fc)
-                m_a04 = m_9fc - *(float *)(car + 0x10DC);
-            m_a00 = ((float *)(self + 0x7C0))[s * 8 + lap] + m_a00;
-            if (m_a00 > *(float *)(car + 0x10DC))
-                m_a04 = m_a00 - *(float *)(car + 0x10DC);
+    {
+        slot = m_a10;
+        {
+            if (slot == 0xFF) {
+                m_a10 = (unsigned char)((char *)(char *)m_racer)[0x245C];
+            } else if (slot != (unsigned char)((char *)(char *)m_racer)[0x245C]) {
+                m_a04 = 0.0f;
+                if (m_9fc < 0.0f) {
+                    m_9fc = *(float *)(((char *)(char *)m_racer) + 0x10DC);
+                    m_a00 = *(float *)(((char *)(char *)m_racer) + 0x10DC);
+                } else {
+                    int s = (signed char) slot;
+                    m_9fc = ((float *)(self + 0x8C0))[s * 8 + lap] + m_9fc;
+                    if (*(float *)(((char *)(char *)m_racer) + 0x10DC) > m_9fc)
+                        m_a04 = m_9fc - (*(float *)(((char *)(char *)m_racer) + 0x10DC));
+                    m_a00 = ((float *)(self + 0x7C0))[s * 8 + lap] + m_a00;
+                    if (*(float *)(((char *)(char *)m_racer) + 0x10DC) < m_a00)
+                        m_a04 = m_a00 - *(float *)(((char *)(char *)m_racer) + 0x10DC);
+                }
+                m_a10 = ((char *)(char *)m_racer)[0x245C];
+            }
         }
-        m_a10 = (unsigned char)car[0x245C];
     }
     CopyDriverDir(this);
     m_9c8 = *(float *)(self + 0x784);
@@ -2868,7 +2872,9 @@ void CB3AIDriver::Update()
     CalculateDesiredSpeed();
     UpdateBoostGrant();
     if (m_a04 > 0.0f && m_a31)
-        *(*(char **)((char *)m_racer + 0x2440) + 0x1553) = 1;
+        if (m_a31) {
+            *(*(char * *)((char *)m_racer + 0x2440) + 0x1553) = 1;
+        }
 }
 
 

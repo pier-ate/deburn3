@@ -1217,23 +1217,34 @@ CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
     return r;
 }
 
-// FUNCTION: 0x001879e0 (NONMATCHING only stack slots: the game keeps TransformPoint's temporary at esp+0x20 and the copied world position at esp+0x30, we swap them; convention (pinned __fastcall, EDX index), loop and calls match; tried: local/dir declaration order, hoisting locals out of the loop, count-first/if-return forms)
+// FUNCTION: 0x001879e0
 // Queues a glow streak (FxGlowStreak) for every point of one slot's list, with the point moved into
 // world space by the car's matrix.
 void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *vel, const CVec4 *a, float size)
 {
-    SFxGlowDef *def = car->def;
-    int count = def->counts[index];
-    CVec4 local;
     CVec4 dir;
-    SFxGlowPoint *pt = def->lists[index];
-    if (count <= 0)
-        return;
-    for (; count > 0; count--, pt++) {
-        local = pt->pos;
-        CVec4 world = TransformPoint(car->m, local);
-        dir = pt->dir;
-        FxGlowStreak(a, &dir, owner, (const RwV3d *)&world, vel, size);
+    SFxMatCar *tmp2 = car;
+    int count = tmp2->def->counts[index];
+    CVec4 local;
+    SFxGlowPoint *tmp1;
+    SFxGlowPoint *pt;
+    {
+        pt = tmp2->def->lists[index];
+        if (count <= 0)
+            return;
+        while (count > 0) {
+            tmp1 = pt;
+            local = tmp1->pos;
+            {
+                CVec4 tmp3 = TransformPoint(car->m, local);
+                {
+                    CVec4 world = tmp3;
+                    dir = pt->dir;
+                    FxGlowStreak(a, &dir, owner, (const RwV3d *)& world, vel, size);
+                }
+            }
+            count--, pt++;
+        }
     }
 }
 

@@ -515,39 +515,53 @@ void CNetSession::Func_1B81B0()
     }
 }
 
-// FUNCTION: 0x001b8270 (NONMATCHING the original keeps the first `slot->flags = 3` store (ours drops it as dead), stores type before zeroing cl and has no extra jump; this=EBX and the rest match; tried: msg-field locals, int type, sum variable, struct temporary copy, rolled do-while)
+// FUNCTION: 0x001b8270
 void CNetSession::Func_1B8270(CNetMsgHeader *msg, DWORD addr, DWORD port)
 {
+    int i;
     CNetSessionView *s = (CNetSessionView *)this;
     if (msg->reliable & 1) {
         CNetMsgHeader *slot = 0;
-        for (int i = 0; i < 10; i++) {
-            if (!(s->m_msgs[i].flags & 1)) {
-                slot = &s->m_msgs[i];
-                break;
+        {
+            i = 0;
+            while (i < 10) {
+                if (!(s->m_msgs[i].flags & 1)) {
+                    slot = &s->m_msgs[i];
+                    break;
+                }
+                i++;
             }
         }
-        if (slot) {
+        if (!slot) {
+            return;
+        } else {
             int type = msg->type;
-            int ack = msg->ack;
-            int seq = msg->seq;
-            unsigned short stamp = msg->stamp;
-            slot->stamp = stamp;
-            slot->type = type;
-            slot->flags = 3;
-            slot->seq = seq;
-            slot->ack = ack;
+            {
+                int ack = msg->ack;
+                int seq = msg->seq;
+                {
+                    slot->stamp = msg->stamp;
+                }
+                slot->type = type;
+                slot->flags = 3;
+                slot->seq = seq;
+                slot->ack = ack;
+            }
             slot->reliable = 2;
             slot->dest = 0;
-            slot->flags = 0;
             unsigned char sum = 0;
-            int k = 0;
-            do {
-                sum ^= ((unsigned char *)slot)[k];
-                k++;
-            } while (k < 16);
+            CNetMsgHeader *tmp3 = slot;
+            CNetMsgHeader *tmp2 = tmp3;
+            tmp2->flags = 0;
+            {
+                int seq_0 = 0;
+                do {
+                    sum ^= ((unsigned char *)slot)[seq_0];
+                    seq_0++;
+                } while (seq_0 < 16);
+            }
             slot->flags = sum | 3;
-            s->m_transport->SendTo(slot, 16, addr, (WORD)port);
+            s->m_transport->SendTo(slot, 16, addr, (WORD) port);
         }
     }
 }

@@ -46,22 +46,30 @@ extern float g_fe_56FDE4;               // 0x0056FDE4
 extern float g_fe_56FDE8;               // 0x0056FDE8
 extern CTexture *g_feTexture464658;     // 0x00464658
 
-// FUNCTION: 0x000b9c30 (NONMATCHING scheduling only: orig loads g_feTexture464658/g_feCameraTarget before push 0 and stores colour then the float stores in a different order; frame/convention match; tried: ternary vs if/else base colour, local decl orders)
+// FUNCTION: 0x000b9c30
 // Builds the fader's arrow sprite (+0x24), tinted by the camera target (this=ESI).
 void C_vt_003AB4F0::Start(int mode)
 {
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, m_layer + 1);
-    Raw<CFeSprite *>(0x24) = spr;
-    CVec4 base;
-    if ((char)mode)
-        base = g_fe_406670;
-    else
-        base = g_fe_406680;
     CVec4 colour;
-    colour = base * *(const CVec4 *)g_feCameraTarget;
+    int tmp1 = g_feTextureId;
+    CVec4 base;
+    CVec4 tmp3;
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(tmp1, m_layer + 1);
+    CFeSprite *tmp5 = spr;
+    {
+        tmp5 = tmp5;
+        {
+            Raw < CFeSprite * > (0x24) = spr;
+            if ((char) mode)
+                base = g_fe_406670;
+            else
+                base = g_fe_406680;
+            colour = base * *(const CVec4 *)g_feCameraTarget;
+        }
+    }
     CVec2 uv1(g_fe_56FDE4, g_fe_56FD48);
-    CVec2 size(g_fe_56FD58, g_fe_56FDE8);
     CVec2 uv0(0.0f, 0.0f);
+    CVec2 size(g_fe_56FD58, g_fe_56FDE8);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 pos(0.0f, 0.0f);
     spr->SetImage(&pos, &pivot, &size, &colour, g_feTexture464658, &uv0, &uv1, 0);
