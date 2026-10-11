@@ -7,6 +7,110 @@
 #include "cg1/cgsid.h"
 #include <stdio.h>
 #include "vehicle/vehiclesim.h"
+#include "game/racers.h"
+
+// Registers one float: the "<id>/<group>" key is formatted (and unused) before each call, as in the game.
+static __forceinline void TuneFloat(CVehicleTuning *t, const char *id, const char *group, const char *value, float *var)
+{
+    char key[0x80];
+    sprintf(key, "%s/%s", id, group);
+    g_valueDB->m_registry.RegisterFloat(value, group, var, t->m_stats.m_cfg, 0.0f, 0.0f, 0, 0);
+}
+
+#define TG_VEHICLE   "Physics/Vehicle"
+#define TG_SUSP_F    "Physics/Suspension/Front"
+#define TG_SUSP_R    "Physics/Suspension/Rear"
+#define TG_ROLL      "Physics/Race Car/Body Roll"
+#define TG_LSDM      "Physics/Race Car/LSDM"
+#define TG_MISC      "Physics/Race Car/Misc"
+#define TG_ENGINE    "Physics/Transmission/Engine"
+#define TG_GEARS     "Physics/Transmission/Gear Ratios"
+#define TG_BOOST     "Physics/Transmission/Boost Kick"
+#define TG_STEER     "Physics/Steering"
+#define TG_DRIFT     "Physics/Drift"
+#define TG_HIT       "Physics/Aggressive Driving Reaction"
+
+// FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z (NONMATCHING)
+// Only the first 6 prologue lines differ: the record arrives in ECX here and is copied to ESI after the racer
+// load, the game has it in EAX and copies it first; the body and all 64 registrations agree. Tried: id local,
+// racer local, (car, record) parameter order, early pointer local to the cfg path.
+// Fills one tuning record (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810): the record's id and
+// .cfg path from the car's racer, then 64 floats registered in Unregister's order (min = max = count = flags = 0).
+void RegisterTuning(CVehicleTuning *t, CVehicle *car)
+{
+    char name[16];
+    // snapA/snapB (racer+0x1970/0x1974) form the car's id; the game reloads it from the racer at each use.
+    CgsIDToString(*(CgsID *)&((CRacer *)car->m_racer)->progress.snapA, name);
+    for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
+        *p = 0;
+    sprintf(t->m_stats.m_cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
+    t->m_id = *(CgsID *)&((CRacer *)car->m_racer)->progress.snapA;
+
+    TuneFloat(t, name, TG_VEHICLE, "Mass (Kg)", &t->m_springs.mass);
+    TuneFloat(t, name, TG_SUSP_F, "Attatch Height", &t->m_springs.frontAttachHeight);
+    TuneFloat(t, name, TG_SUSP_F, "Spring Length", &t->m_springs.frontSpringLength);
+    TuneFloat(t, name, TG_SUSP_F, "Spring Force", &t->m_springs.frontSpringForce);
+    TuneFloat(t, name, TG_SUSP_F, "Spring Damping", &t->m_springs.frontSpringDamping);
+    TuneFloat(t, name, TG_SUSP_R, "Attatch Height", &t->m_springs.rearAttachHeight);
+    TuneFloat(t, name, TG_SUSP_R, "Spring Length", &t->m_springs.rearSpringLength);
+    TuneFloat(t, name, TG_SUSP_R, "Spring Force", &t->m_springs.rearSpringForce);
+    TuneFloat(t, name, TG_SUSP_R, "Spring Damping", &t->m_springs.rearSpringDamping);
+    TuneFloat(t, name, TG_ROLL, "Brake Force Height", &t->m_rollBrakeForceHeight);
+    TuneFloat(t, name, TG_ROLL, "Accel Force Height", &t->m_rollAccelForceHeight);
+    TuneFloat(t, name, TG_ROLL, "Steer Force Height", &t->m_rollSteerForceHeight);
+    TuneFloat(t, name, TG_ROLL, "Drift Force Height", &t->m_rollDriftForceHeight);
+    TuneFloat(t, name, TG_LSDM, "Speed Limit", &t->m_lsdmSpeedLimit);
+    TuneFloat(t, name, TG_LSDM, "Steering Angle", &t->m_lsdmSteeringAngle);
+    TuneFloat(t, name, TG_LSDM, "Torque 1", &t->m_lsdmTorque1);
+    TuneFloat(t, name, TG_LSDM, "Torque 2", &t->m_lsdmTorque2);
+    TuneFloat(t, name, TG_MISC, "Drag Coef", &t->m_dragCoef);
+    TuneFloat(t, name, TG_MISC, "Downforce Coef", &t->m_downforceCoef);
+    TuneFloat(t, name, TG_MISC, "Wall Collsion Penalty", &t->m_wallCollisionPenalty);
+    TuneFloat(t, name, TG_MISC, "Accel Multiplier", &t->m_accelMultiplier);
+    TuneFloat(t, name, TG_MISC, "Braking Factor", &t->m_brakingFactor);
+    TuneFloat(t, name, TG_MISC, "Engine Braking Factor", &t->m_engineBrakingFactor);
+    TuneFloat(t, name, TG_MISC, "Max Speed In Boost", &t->m_maxSpeedInBoost);
+    TuneFloat(t, name, TG_MISC, "Min Drift Angle In Air", &t->m_minDriftAngleInAir);
+    TuneFloat(t, name, TG_MISC, "In Air Corkscrew Damping", &t->m_inAirCorkscrewDamping);
+    TuneFloat(t, name, TG_ENGINE, "Torque", &t->m_engineTorque);
+    TuneFloat(t, name, TG_ENGINE, "Peak Torque Revs", &t->m_enginePeakTorqueRevs);
+    TuneFloat(t, name, TG_ENGINE, "Fall Off Torque Revs", &t->m_engineFallOffTorqueRevs);
+    TuneFloat(t, name, TG_ENGINE, "Idle RPM", &t->m_engineIdleRPM);
+    TuneFloat(t, name, TG_ENGINE, "Max RPM", &t->m_engineMaxRPM);
+    TuneFloat(t, name, TG_ENGINE, "Change Down RPM", &t->m_engineChangeDownRPM);
+    TuneFloat(t, name, TG_ENGINE, "Change Up RPM", &t->m_engineChangeUpRPM);
+    TuneFloat(t, name, TG_GEARS, "Reverse", &t->m_gearReverse);
+    TuneFloat(t, name, TG_GEARS, "Neutral", &t->m_gearNeutral);
+    TuneFloat(t, name, TG_GEARS, "1st Gear", &t->m_gear1);
+    TuneFloat(t, name, TG_GEARS, "2nd Gear", &t->m_gear2);
+    TuneFloat(t, name, TG_GEARS, "3rd Gear", &t->m_gear3);
+    TuneFloat(t, name, TG_GEARS, "4th Gear", &t->m_gear4);
+    TuneFloat(t, name, TG_GEARS, "5th Gear", &t->m_gear5);
+    TuneFloat(t, name, TG_GEARS, "6th Gear", &t->m_gear6);
+    TuneFloat(t, name, TG_GEARS, "Final Gear", &t->m_gearFinal);
+    TuneFloat(t, name, TG_BOOST, "Boost Kick Torque", &t->m_boostKickTorque);
+    TuneFloat(t, name, TG_BOOST, "Boost Kick Time", &t->m_boostKickTime);
+    TuneFloat(t, name, TG_STEER, "Min Angle (degrees)", &t->m_steerMinAngle);
+    TuneFloat(t, name, TG_STEER, "Max Angle (degrees)", &t->m_steerMaxAngle);
+    TuneFloat(t, name, TG_STEER, "Min Velocity", &t->m_steerMinVelocity);
+    TuneFloat(t, name, TG_STEER, "Max Velocity", &t->m_steerMaxVelocity);
+    TuneFloat(t, name, TG_STEER, "Response", &t->m_steerResponse);
+    TuneFloat(t, name, TG_STEER, "Drag Coef", &t->m_steerDragCoef);
+    TuneFloat(t, name, TG_DRIFT, "Slide Max", &t->m_driftSlideMax);
+    TuneFloat(t, name, TG_DRIFT, "Slide Min", &t->m_driftSlideMin);
+    TuneFloat(t, name, TG_DRIFT, "Turn Momentum Slow", &t->m_driftTurnMomentumSlow);
+    TuneFloat(t, name, TG_DRIFT, "Turn Momentum Fast", &t->m_driftTurnMomentumFast);
+    TuneFloat(t, name, TG_DRIFT, "Auto Drift Delay", &t->m_driftAutoDriftDelay);
+    TuneFloat(t, name, TG_DRIFT, "Turn Rate", &t->m_driftTurnRate);
+    TuneFloat(t, name, TG_DRIFT, "Min Drift Speed", &t->m_driftMinDriftSpeed);
+    TuneFloat(t, name, TG_DRIFT, "Max Speed Pressure", &t->m_driftMaxSpeedPressure);
+    TuneFloat(t, name, TG_DRIFT, "Max Drift Angle", &t->m_driftMaxDriftAngle);
+    TuneFloat(t, name, TG_HIT, "Steer Away Time (s)", &t->m_hitSteerAwayTime);
+    TuneFloat(t, name, TG_HIT, "Total Out-Of-Control Time (s)", &t->m_hitTotalOutOfControlTime);
+    TuneFloat(t, name, TG_HIT, "Steering Max Angle (degrees)", &t->m_hitSteeringMaxAngle);
+    TuneFloat(t, name, TG_HIT, "Steering Max Velocity", &t->m_hitSteeringMaxVelocity);
+    TuneFloat(t, name, TG_HIT, "Steering Drag Coef", &t->m_hitSteeringDragCoef);
+}
 
 // FUNCTION: 0x00133ec0
 // The counterpart of Register (0x132D10), in the same order. Caller 0x11A8D6 (car teardown).
@@ -196,98 +300,3 @@ void CVehicleStats::Register(CgsID id)
     sprintf(key, "%s/%s", name, "Physics/Suspension/Rear");
     g_valueDB->m_registry.RegisterFloat("Spring Damping", "Physics/Suspension/Rear", &m_springs.rearSpringDamping, m_cfg, 0.0f, 0.0f, 0, 0);
 }
-
-#ifdef B3_MVP
-// MVP draft of 0x00132D10 (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810), from the disassembly
-// (round 40; registrations listed by build/agent_mvploop40/regtune.py). It was a trap, so every racer's tuning
-// record kept no handling values and CopyTuning gave the car the defaults (mass 1000 for 800, all six gear
-// ratios 5.0, steering lock 50 for 30, ...). Same sequence as CVehicleStats::Register, then 55 more floats in
-// Unregister's order; each value is (name, group) in the record's .cfg, min = max = count = flags = 0.
-static void MvpTuneFloat(CVehicleTuning *t, const char *id, const char *group, const char *value, float *var)
-{
-    char key[0x80];
-    sprintf(key, "%s/%s", id, group);
-    g_valueDB->m_registry.RegisterFloat(value, group, var, t->m_stats.m_cfg, 0.0f, 0.0f, 0, 0);
-}
-
-void RegisterTuning(CVehicleTuning *t, CVehicle *car)
-{
-    char name[16];
-    CgsID id = *(CgsID *)(*(char **)((char *)car + 0x13F4) + 0x1970);
-    CgsIDToString(id, name);
-    for (char *p = &name[CGSID_MAX_CHARS - 1]; *p == ' ' && p >= name; p--)
-        *p = 0;
-    sprintf(t->m_stats.m_cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
-    t->m_id = id;
-
-    static const char V[] = "Physics/Vehicle", SF[] = "Physics/Suspension/Front", SR[] = "Physics/Suspension/Rear",
-        BR[] = "Physics/Race Car/Body Roll", LS[] = "Physics/Race Car/LSDM", MI[] = "Physics/Race Car/Misc",
-        EN[] = "Physics/Transmission/Engine", GR[] = "Physics/Transmission/Gear Ratios",
-        BK[] = "Physics/Transmission/Boost Kick", ST[] = "Physics/Steering", DR[] = "Physics/Drift",
-        AD[] = "Physics/Aggressive Driving Reaction";
-    MvpTuneFloat(t, name, V, "Mass (Kg)", &t->m_springs.mass);
-    MvpTuneFloat(t, name, SF, "Attatch Height", &t->m_springs.frontAttachHeight);
-    MvpTuneFloat(t, name, SF, "Spring Length", &t->m_springs.frontSpringLength);
-    MvpTuneFloat(t, name, SF, "Spring Force", &t->m_springs.frontSpringForce);
-    MvpTuneFloat(t, name, SF, "Spring Damping", &t->m_springs.frontSpringDamping);
-    MvpTuneFloat(t, name, SR, "Attatch Height", &t->m_springs.rearAttachHeight);
-    MvpTuneFloat(t, name, SR, "Spring Length", &t->m_springs.rearSpringLength);
-    MvpTuneFloat(t, name, SR, "Spring Force", &t->m_springs.rearSpringForce);
-    MvpTuneFloat(t, name, SR, "Spring Damping", &t->m_springs.rearSpringDamping);
-    MvpTuneFloat(t, name, BR, "Brake Force Height", &t->m_rollBrakeForceHeight);
-    MvpTuneFloat(t, name, BR, "Accel Force Height", &t->m_rollAccelForceHeight);
-    MvpTuneFloat(t, name, BR, "Steer Force Height", &t->m_rollSteerForceHeight);
-    MvpTuneFloat(t, name, BR, "Drift Force Height", &t->m_rollDriftForceHeight);
-    MvpTuneFloat(t, name, LS, "Speed Limit", &t->m_lsdmSpeedLimit);
-    MvpTuneFloat(t, name, LS, "Steering Angle", &t->m_lsdmSteeringAngle);
-    MvpTuneFloat(t, name, LS, "Torque 1", &t->m_lsdmTorque1);
-    MvpTuneFloat(t, name, LS, "Torque 2", &t->m_lsdmTorque2);
-    MvpTuneFloat(t, name, MI, "Drag Coef", &t->m_dragCoef);
-    MvpTuneFloat(t, name, MI, "Downforce Coef", &t->m_downforceCoef);
-    MvpTuneFloat(t, name, MI, "Wall Collsion Penalty", &t->m_wallCollisionPenalty);
-    MvpTuneFloat(t, name, MI, "Accel Multiplier", &t->m_accelMultiplier);
-    MvpTuneFloat(t, name, MI, "Braking Factor", &t->m_brakingFactor);
-    MvpTuneFloat(t, name, MI, "Engine Braking Factor", &t->m_engineBrakingFactor);
-    MvpTuneFloat(t, name, MI, "Max Speed In Boost", &t->m_maxSpeedInBoost);
-    MvpTuneFloat(t, name, MI, "Min Drift Angle In Air", &t->m_minDriftAngleInAir);
-    MvpTuneFloat(t, name, MI, "In Air Corkscrew Damping", &t->m_inAirCorkscrewDamping);
-    MvpTuneFloat(t, name, EN, "Torque", &t->m_engineTorque);
-    MvpTuneFloat(t, name, EN, "Peak Torque Revs", &t->m_enginePeakTorqueRevs);
-    MvpTuneFloat(t, name, EN, "Fall Off Torque Revs", &t->m_engineFallOffTorqueRevs);
-    MvpTuneFloat(t, name, EN, "Idle RPM", &t->m_engineIdleRPM);
-    MvpTuneFloat(t, name, EN, "Max RPM", &t->m_engineMaxRPM);
-    MvpTuneFloat(t, name, EN, "Change Down RPM", &t->m_engineChangeDownRPM);
-    MvpTuneFloat(t, name, EN, "Change Up RPM", &t->m_engineChangeUpRPM);
-    MvpTuneFloat(t, name, GR, "Reverse", &t->m_gearReverse);
-    MvpTuneFloat(t, name, GR, "Neutral", &t->m_gearNeutral);
-    MvpTuneFloat(t, name, GR, "1st Gear", &t->m_gear1);
-    MvpTuneFloat(t, name, GR, "2nd Gear", &t->m_gear2);
-    MvpTuneFloat(t, name, GR, "3rd Gear", &t->m_gear3);
-    MvpTuneFloat(t, name, GR, "4th Gear", &t->m_gear4);
-    MvpTuneFloat(t, name, GR, "5th Gear", &t->m_gear5);
-    MvpTuneFloat(t, name, GR, "6th Gear", &t->m_gear6);
-    MvpTuneFloat(t, name, GR, "Final Gear", &t->m_gearFinal);
-    MvpTuneFloat(t, name, BK, "Boost Kick Torque", &t->m_boostKickTorque);
-    MvpTuneFloat(t, name, BK, "Boost Kick Time", &t->m_boostKickTime);
-    MvpTuneFloat(t, name, ST, "Min Angle (degrees)", &t->m_steerMinAngle);
-    MvpTuneFloat(t, name, ST, "Max Angle (degrees)", &t->m_steerMaxAngle);
-    MvpTuneFloat(t, name, ST, "Min Velocity", &t->m_steerMinVelocity);
-    MvpTuneFloat(t, name, ST, "Max Velocity", &t->m_steerMaxVelocity);
-    MvpTuneFloat(t, name, ST, "Response", &t->m_steerResponse);
-    MvpTuneFloat(t, name, ST, "Drag Coef", &t->m_steerDragCoef);
-    MvpTuneFloat(t, name, DR, "Slide Max", &t->m_driftSlideMax);
-    MvpTuneFloat(t, name, DR, "Slide Min", &t->m_driftSlideMin);
-    MvpTuneFloat(t, name, DR, "Turn Momentum Slow", &t->m_driftTurnMomentumSlow);
-    MvpTuneFloat(t, name, DR, "Turn Momentum Fast", &t->m_driftTurnMomentumFast);
-    MvpTuneFloat(t, name, DR, "Auto Drift Delay", &t->m_driftAutoDriftDelay);
-    MvpTuneFloat(t, name, DR, "Turn Rate", &t->m_driftTurnRate);
-    MvpTuneFloat(t, name, DR, "Min Drift Speed", &t->m_driftMinDriftSpeed);
-    MvpTuneFloat(t, name, DR, "Max Speed Pressure", &t->m_driftMaxSpeedPressure);
-    MvpTuneFloat(t, name, DR, "Max Drift Angle", &t->m_driftMaxDriftAngle);
-    MvpTuneFloat(t, name, AD, "Steer Away Time (s)", &t->m_hitSteerAwayTime);
-    MvpTuneFloat(t, name, AD, "Total Out-Of-Control Time (s)", &t->m_hitTotalOutOfControlTime);
-    MvpTuneFloat(t, name, AD, "Steering Max Angle (degrees)", &t->m_hitSteeringMaxAngle);
-    MvpTuneFloat(t, name, AD, "Steering Max Velocity", &t->m_hitSteeringMaxVelocity);
-    MvpTuneFloat(t, name, AD, "Steering Drag Coef", &t->m_hitSteeringDragCoef);
-}
-#endif

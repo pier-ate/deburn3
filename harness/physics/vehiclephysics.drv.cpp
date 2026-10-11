@@ -33,6 +33,7 @@ CVehicleTuning *g_cars[4];
 CVehicle *g_carObj[4];
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    RegisterTuning(g_cars[i], g_carObj[i]);
     g_cars[i]->Unregister();
     g_stats[i].Register(g_idArg);
     CopyTuning(g_carObj[i], g_cars[i]);

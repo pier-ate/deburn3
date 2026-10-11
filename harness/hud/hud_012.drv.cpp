@@ -43,18 +43,8 @@ PIN_FUNC(sprintf);
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_hudSink = a + b; }
 void CHudWidget::Slot2(bool on, int state, int prevState) { g_hudSink = state; }
 
-// 0x57040: widget and dt on the stack (ret 8).
-void __stdcall StepBarWidget(CBarWidget *widget, float dt)
-{
-    CONV_STACK(widget);
-    CONV_STACK(dt);
-    CVec2 v(1.0f, 2.0f);
-    g_hudEsc[2] = &v;
-    g_hudEsc[0] = widget;
-    g_hudSink = (int)dt;
-    g_hudFp();
-}
-
+// StepBarWidget 0x57040 is the real function now (src/hud/hud_012.cpp); its stand-in callees and globals are in
+// hud_012.step.cpp. CBarWidget::Update (0x58380) calls it.
 CBarWidget g_barWidget;
 
 CBarGauge g_barGauge;

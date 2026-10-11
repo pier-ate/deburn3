@@ -1,0 +1,64 @@
+// Globals and stand-in callees for StepBarWidget 0x57040 (src/hud/hud_012.cpp).
+#include "game/raceobj.h"
+#include "game/racers.h"
+#include "game/eventrequest.h"
+#include "gamemodes/gamemode.h"
+#include "audio/sfxplayer.h"
+#include "net/netsession_min.h"
+#include "common/conv.h"
+
+static void (*volatile g_stepFp)();
+static volatile int g_stepSink;
+static volatile int g_stepSink2;
+
+CRaceObj       g_race;
+CRaceState     g_raceState;
+CSfxPlayer     g_sfx;
+CRaceSetup     g_crashSetup2P;
+// CNetSession holds a polymorphic CLobbyClient: raw storage under its name.
+__declspec(align(16)) char g_netSessionStorage[sizeof(CNetSession)];
+#pragma comment(linker, "/ALTERNATENAME:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
+int            g_language;
+float          g_frameTime;
+bool           g_fe_5A3759;
+unsigned char  g_463C60;
+
+#define RULES_STORAGE(name)     __declspec(align(16)) char name##Storage[0x80];     __pragma(comment(linker, "/ALTERNATENAME:?" #name "@@3VCGameMode@@A=?" #name "Storage@@3PADA"))
+RULES_STORAGE(g_multiRules0)
+RULES_STORAGE(g_multiRules2)
+RULES_STORAGE(g_teamRules1)
+
+// Out-of-line Max copy (0x11510): the game calls it out of line.
+#pragma inline_depth(0)
+#include "../../src/core/vec4.cpp"
+#pragma inline_depth()
+
+// 0x17310 (this=EAX, ret AL): CScoreCombo::Post's out-of-line copy asks it.
+bool CRaceObj::IsShowingReplay() { g_stepFp(); return g_stepSink != 0; }
+
+// 0x194380 / 0x194430 (this=ECX, ret XMM0): leaves.
+float CRaceProgress::LapDistance() { return distanceOffset; }
+float CRaceProgress::LapFraction() { return lapStart; }
+
+// 0x141010 (channel=EAX, ret 0x18); 0x141150 / 0x140D30 (this=ESI, level=EAX).
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    g_stepSink = channel + (int)id;
+    g_stepFp();
+}
+void CSfxPlayer::PlayTakedown(int level)
+{
+    g_stepSink = level;
+    g_stepFp();
+    g_stepSink2 = (int)this;
+    g_stepFp();
+    g_stepSink2 += (int)this;
+}
+void CSfxPlayer::PlayTakedownHit(int level)
+{
+    g_stepSink = level + 1;
+    g_stepFp();
+    g_stepSink2 = (int)this;
+    g_stepFp();
+    g_stepSink2 -= (int)this;
+}
