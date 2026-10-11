@@ -5703,3 +5703,4 @@ address,name,kind,convention,confidence,source,notes
 0x0009A3A0,COnlineScreen3ABECC::Func_9A3A0,function,thiscall-eax,medium,p521_mix,left/right on a page-1 option column; this=EAX
 0x00389948,g_ellipsisText,data,,medium,p521_mix,L"\x2026" used to shorten racer names in 0x58F80
 0x00093848,g_ABF94_AcceptJumpTable,data,,high,p520_mix,17 dwords jump table of Func_932B0
+0x0002C640,DrawTrafficDebug2C640,function,cdecl,medium,p522_mix,AI road ribbon debug draw (fade end caps at flag-5 nodes); called from CAppState::DrawDebug

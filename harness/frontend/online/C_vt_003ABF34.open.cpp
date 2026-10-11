@@ -65,12 +65,5 @@ bool C_vt_003AB4C0::Func_C9F50() { ALIGN_NEED(); g_opSink[5] <<= (int)this; g_op
 bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((COpPinned *)this)->Touch(); g_opSink[6] = 1; return true; }
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ALIGN_NEED(); g_opSink[7] = m_layer + mode; g_opClob(); }
-// 0xA1AC0: this=ESI (kept), calls out.
-void COnlineScreen3ABF34::Func_A1AC0()
-{
-    g_opClob();
-    g_opSink[8] = m_state;
-    g_opClob();
-    g_opSink[9] = m_top;
-}
+// 0xA1AC0 Func_A1AC0: now real source in src/frontend/online/C_vt_003ABF34.cpp (p522_mix).
 // 0xA30D0 UpdateHints: now real source in src/frontend/online/C_vt_003ABF34.cpp (p455_mix).

@@ -43,6 +43,7 @@ void BindShadowTexture(void *texture);                              // 0x00043BF
 void DrawDebugTriStrip(const CMatrix *m, CDebugVertex *v, int n);   // 0x00043DF0 (m in EAX, cdecl)
 void DrawDebugLines(const CMatrix *m, CDebugVertex *v, int n);      // 0x00043EF0 (m in EAX, cdecl)
 void ResetAlphaBlend();                                             // 0x00043B80 (render/shadow.cpp)
+void DrawShadowConst5(int a, int b);                                // 0x00043EC0 (render/shadow.cpp; cdecl: vertices, count; mode 5, stride 0x20)
 
 extern unsigned char g_debugTextured;   // 0x004A1D2A (placeholder name; shadow.cpp's flag is 0x4A1D29)
 

@@ -47,7 +47,11 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 
 void *volatile g_onlEsc2[5];
 int g_46469C;                           // 0x46469C (arrow texture)
-CFeUVRect g_feIconUVs[4];               // 0x5576B0 (icon sheet UVs; escaped so the loads stay)
+CFeUVRect g_feIconUVs[9];               // 0x5576B0 (icon sheet UVs; escaped so the loads stay; 0xA1AC0 reads [0]..[8])
+__declspec(align(16)) char g_feCameraTarget[0x20];   // 0x00557990 (Func_A1AC0 copies its first 16 bytes)
+struct CFont;
+CFont *g_fontSmall;                     // 0x004D6188
+int g_fe_464618;                      // 0x00464618 (g_carSlots+0x600)
 void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade };
 COnlineScreen3ABF34 g_screenLobby;
 // 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.

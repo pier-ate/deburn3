@@ -202,6 +202,251 @@ void COnlineScreen3ABF34::Slot1()
     g_netSession.m_lobby.m_buddyCb[1] = 0;
 }
 
+// One column of a list row: the two draw callbacks and their context (0xC bytes; a row is six of them).
+struct SOnlineCol
+{
+    void (*m_draw)(void *, void *);
+    void (*m_text)(void *, void *);
+    void *m_ctx;
+};
+typedef void (*PFeColumnCb)(void *, void *);
+extern float g_fe_56EBB8;               // 0x0056EBB8 (declared again below); the lobby's x; its [9] is 0x56EBDC
+struct CFont;
+extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
+extern int g_fe_464618;                // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+
+// FUNCTION: 0x000a1ac0 ?Func_A1AC0@COnlineScreen3ABF34@@ (NONMATCHING)
+// Lays the screen out: the list widget parameters at +0x60..+0x118, the cell sprites (text at +0x750/+0x7A0,
+// icons from +0x890) and the six rows' sprite records (+0x390.., +0x7E0.., +0xA10.., +0x1100.., +0xF20..),
+// then the 7x6 grid of column callbacks at +0x11C.
+// Differs: ~513 of 571 diff lines. The game computes the constants in a different order (it loads 310.0/-1.0/24/1/10/21/14
+// into xmm0-xmm6 up front and keeps them live), builds each CVec2 through a stack temp, and keeps the cell loop rolled
+// with the constants in registers; ours schedules the stores in source order and re-loads constants.
+// Tried: loop-form prologue vs straight-line width table, int vs char loop counters. Not tried: CVec2 locals per store,
+// per-sprite helper structs. Offsets are TODO(merge): the screen's cell/sprite records are padding in
+// the header (m_pad04 / m_pad890). Two CVec2 temporaries whose second component the game never writes (+0x54,
+// +0x94) are left unstored.
+void COnlineScreen3ABF34::Func_A1AC0()
+{
+    // The list widget parameters.
+    RawAt<float>(this, 0xE4) = 310.0f;
+    RawAt<float>(this, 0xF0) = 74.0f;
+    RawAt<float>(this, 0x108) = 32.0f;
+    RawAt<SOnlineCol *>(this, 0x78) = &RawAt<SOnlineCol>(this, 0x11C);
+    RawAt<int>(this, 0x7C) = RawAt<int>(this, 0x1374);
+    RawAt<CVec2>(this, 0x60) = CVec2(-1.0f, -1.0f);
+    RawAt<float>(this, 0x114) = (&g_fe_56EBB8)[9] + 5.0f;       // 0x56EBDC
+    RawAt<float *>(this, 0x70) = &RawAt<float>(this, 0x80);
+    RawAt<float>(this, 0xD4) = 5.0f;
+    RawAt<float>(this, 0xEC) = 5.0f;
+    RawAt<float>(this, 0x104) = 5.0f;
+    RawAt<float>(this, 0x110) = 5.0f;
+    RawAt<float>(this, 0x80) = 0.0f;
+    RawAt<int>(this, 0x68) = 7;
+    RawAt<int>(this, 0x6C) = 6;
+    RawAt<float *>(this, 0x74) = &RawAt<float>(this, 0xD4);
+    RawAt<float>(this, 0xD8) = 24.0f;
+    RawAt<char>(this, 0xDC) = 0;
+    RawAt<float>(this, 0xE0) = 10.0f;
+    RawAt<char>(this, 0xE8) = 0;
+    RawAt<char>(this, 0xF4) = 0;
+    RawAt<float>(this, 0xF8) = 10.0f;
+    RawAt<float>(this, 0xFC) = 21.0f;
+    RawAt<char>(this, 0x100) = 0;
+    RawAt<char>(this, 0x10C) = 0;
+    RawAt<char>(this, 0x118) = 0;
+    RawAt<float>(this, 0x84) = 24.0f;
+    RawAt<char>(this, 0x88) = 0;
+    RawAt<float>(this, 0x8C) = 1.0f;
+    RawAt<float>(this, 0x90) = 24.0f;
+    RawAt<char>(this, 0x94) = 0;
+    RawAt<float>(this, 0x98) = 1.0f;
+    RawAt<float>(this, 0x9C) = 24.0f;
+    RawAt<char>(this, 0xA0) = 0;
+    RawAt<float>(this, 0xA4) = 1.0f;
+    RawAt<float>(this, 0xA8) = 24.0f;
+    RawAt<char>(this, 0xAC) = 0;
+    RawAt<float>(this, 0xB0) = 1.0f;
+    RawAt<float>(this, 0xB4) = 24.0f;
+    RawAt<char>(this, 0xB8) = 0;
+    RawAt<float>(this, 0xBC) = 1.0f;
+    RawAt<float>(this, 0xC0) = 24.0f;
+    RawAt<char>(this, 0xC4) = 0;
+    RawAt<float>(this, 0xC8) = 1.0f;
+    RawAt<float>(this, 0xCC) = 24.0f;
+    RawAt<char>(this, 0xD0) = 0;
+
+    // The cell sprites.
+    for (char i = 0; i < 6; i++) {
+        if (i == 1) {
+            RawAt<CVec4>(this, 0x750) = g_feFade.colour;
+            RawAt<float>(this, 0x770) = 24.0f;
+            RawAt<CVec2>(this, 0x760) = CVec2(0.0f, 0.0f);
+            RawAt<CFont *>(this, 0x774) = g_fontSmall;
+            RawAt<int>(this, 0x77C) = 0;
+            RawAt<const unsigned short *>(this, 0x778) = g_textBank->strings[0xE50 / 4];
+            RawAt<const unsigned short *>(this, 0x778) = g_textBank->strings[0xE50 / 4];
+            RawAt<CVec2>(this, 0x760) = CVec2(0.0f, 0.0f);
+            continue;
+        }
+        if (i == 2) {
+            RawAt<CVec4>(this, 0x7A0) = g_feFade.colour;
+            RawAt<CVec2>(this, 0x7B0) = CVec2(0.0f, 0.0f);
+            RawAt<float>(this, 0x7C0) = 24.0f;
+            RawAt<CFont *>(this, 0x7C4) = g_fontSmall;
+            RawAt<int>(this, 0x7CC) = 0;
+            RawAt<const unsigned short *>(this, 0x7C8) = g_textBank->strings[0x2FBC / 4];
+            RawAt<CVec2>(this, 0x7B0) = CVec2(1.0f, 0.0f);
+            continue;
+        }
+        if (i == 3) {
+            RawAt<CVec2>(this, 0x960) = CVec2(21.0f, 14.0f);
+            RawAt<CFeUVRect>(this, 0x970) = g_feIconUVs[4];
+        } else if (i == 4) {
+            RawAt<CVec2>(this, 0x9A0) = CVec2(21.0f, 11.0f);
+            RawAt<CFeUVRect>(this, 0x9B0) = g_feIconUVs[1];
+        } else if (i == 5) {
+            RawAt<CVec2>(this, 0x9E0) = CVec2((&g_fe_56EBB8)[9], 11.0f);
+            RawAt<CFeUVRect>(this, 0x9F0) = g_feIconUVs[2];
+        }
+        RawAt<CVec4>(this, 0x890 + 0x40 * i) = g_feFade.colour;
+        RawAt<int>(this, 0x8C0 + 0x40 * i) = g_46469C;
+        RawAt<CVec2>(this, 0x8A8 + 0x40 * i) = CVec2(0.5f, 0.5f);
+    }
+
+    RawAt<CVec4>(this, 0x340) = g_feFade.colour;
+    RawAt<CVec2>(this, 0x350) = CVec2(0.5f, 0.0f);
+    RawAt<float>(this, 0x360) = 24.0f;
+    RawAt<CFont *>(this, 0x364) = g_fontSmall;
+    RawAt<int>(this, 0x36C) = 0;
+    RawAt<int>(this, 0x368) = RawAt<int>(this, 0x1380);
+    Utf8ToUnicode("?", RawAt<UTF16 *>(this, 0x1380), 2);
+    RawAt<CVec2>(this, 0xEF0) = CVec2(14.0f, 14.0f);
+    RawAt<CVec4>(this, 0xEE0) = g_feFade.colour;
+    RawAt<int>(this, 0xF10) = g_46469C;
+    RawAt<CFeUVRect>(this, 0xF00) = g_feIconUVs[8];
+    RawAt<CVec2>(this, 0xEF8) = CVec2(0.5f, 0.5f);
+    RawAt<CVec4>(this, 0xEB0) = g_feFade.colour;
+    RawAt<float>(this, 0xED0) = 24.0f;
+    RawAt<CFont *>(this, 0xED4) = g_fontSmall;
+    RawAt<int>(this, 0xEDC) = 0;
+    RawAt<UTF16 *>(this, 0xED8) = m_title;
+    RawAt<CVec2>(this, 0xEC0) = CVec2(0.0f, 0.5f);
+
+    // The six visible rows' sprite records.
+    for (int r = 0; r < ONLINE_VISIBLE_ROWS; r++) {
+        RawAt<CVec4>(this, 0x390 + 0x50 * r) = g_feFade.colour;
+        RawAt<float>(this, 0x3B0 + 0x50 * r) = 24.0f;
+        RawAt<CFont *>(this, 0x3B4 + 0x50 * r) = g_fontSmall;
+        RawAt<int>(this, 0x3B8 + 0x50 * r) = RawAt<int>(this, 0x1344 + 4 * r);
+        RawAt<CVec2>(this, 0x3A0 + 0x50 * r) = CVec2(0.0f, 0.0f);
+        RawAt<int>(this, 0x3BC + 0x50 * r) = 0;
+        RawAt<CVec4>(this, 0x570 + 0x50 * r) = g_feFade.colour;
+        RawAt<float>(this, 0x590 + 0x50 * r) = 24.0f;
+        RawAt<CFont *>(this, 0x594 + 0x50 * r) = g_fontSmall;
+        RawAt<int>(this, 0x598 + 0x50 * r) = RawAt<int>(this, 0x135C + 4 * r);
+        RawAt<CVec2>(this, 0x580 + 0x50 * r) = CVec2((&g_fe_56EBB8)[9], 0.0f);
+        RawAt<CVec2>(this, 0x7E8 + 0x20 * r) = CVec2(15.0f, 21.0f);
+        RawAt<CVec2>(this, 0x7E0 + 0x20 * r) = CVec2(0.5f, 0.5f);
+        RawAt<CVec2>(this, 0xA20 + 0xC0 * r) = CVec2(1.0f, 13.0f);
+        RawAt<int>(this, 0x59C + 0x50 * r) = 0;
+        RawAt<CVec4>(this, 0xA10 + 0xC0 * r) = g_feFade.colour;
+        RawAt<int>(this, 0xA40 + 0xC0 * r) = g_46469C;
+        RawAt<CFeUVRect>(this, 0xA30 + 0xC0 * r) = g_feIconUVs[5];
+        RawAt<CVec2>(this, 0xA28 + 0xC0 * r) = CVec2(0.5f, 0.5f);
+        RawAt<float>(this, 0xA60 + 0xC0 * r) = 10.0f;
+        RawAt<CVec4>(this, 0xA50 + 0xC0 * r) = g_feFade.colour;
+        RawAt<int>(this, 0xA80 + 0xC0 * r) = g_46469C;
+        RawAt<CFeUVRect>(this, 0xA70 + 0xC0 * r) = g_feIconUVs[6];
+        RawAt<CVec2>(this, 0xA68 + 0xC0 * r) = CVec2(0.5f, 0.5f);
+        RawAt<float>(this, 0xAA0 + 0xC0 * r) = 21.0f;
+        RawAt<CVec4>(this, 0xA90 + 0xC0 * r) = g_feFade.colour;
+        RawAt<int>(this, 0xAC0 + 0xC0 * r) = g_46469C;
+        RawAt<CFeUVRect>(this, 0xAB0 + 0xC0 * r) = g_feIconUVs[4];
+        RawAt<CVec2>(this, 0xAA8 + 0xC0 * r) = CVec2(0.5f, 0.5f);
+        RawAt<CVec2>(this, 0x1110 + 0x40 * r) = CVec2(20.0f, 22.0f);
+        RawAt<CVec4>(this, 0x1100 + 0x40 * r) = *(CVec4 *)g_feCameraTarget;
+        RawAt<int>(this, 0x1130 + 0x40 * r) = g_fe_464618;
+        RawAt<CFeUVRect>(this, 0x1120 + 0x40 * r) = g_feIconUVs[0];
+        RawAt<CVec2>(this, 0x1118 + 0x40 * r) = CVec2(0.5f, 0.5f);
+        RawAt<CVec2>(this, 0xF30 + 0x50 * r) = CVec2(3.0f, 12.0f);
+        RawAt<CVec2>(this, 0xF38 + 0x50 * r) = CVec2(0.0f, 0.0f);
+        RawAt<CVec4>(this, 0xF20 + 0x50 * r) = g_feFade.colour;
+        RawAt<int>(this, 0xF50 + 0x50 * r) = g_46469C;
+        RawAt<CFeUVRect>(this, 0xF40 + 0x50 * r) = g_feIconUVs[7];
+        RawAt<CVec2>(this, 0xF60 + 0x50 * r) = CVec2(0.5f, 0.5f);
+        RawAt<int>(this, 0xF68 + 0x50 * r) = 0;
+    }
+
+    // The 7x6 grid of column callbacks.
+    for (char a = 0; a < ONLINE_MAX_ENTRIES; a++) {
+        for (char c = 0; c < 6; c++) {
+            SOnlineCol &col = RawAt<SOnlineCol>(this, 0x11C + 0x48 * a + 0xC * c);
+            if (a == 0) {
+                switch (c) {
+                case 1:
+                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_text = (PFeColumnCb)FeDrawCellText;
+                    col.m_ctx = &RawAt<char>(this, 0x730);
+                    break;
+                case 0:
+                    col.m_draw = 0;
+                    col.m_text = 0;
+                    break;
+                case 2:
+                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_text = (PFeColumnCb)FeDrawCellText;
+                    col.m_ctx = &RawAt<char>(this, 0x780);
+                    break;
+                case 5:
+                    col.m_draw = (PFeColumnCb)OnlineArrowsDraw;
+                    col.m_text = (PFeColumnCb)OnlineIconSize;
+                    col.m_ctx = &RawAt<char>(this, 0x9D0);
+                    break;
+                default:
+                    col.m_text = (PFeColumnCb)FeDrawIconTextAt;
+                    col.m_draw = (PFeColumnCb)DrawFeIcon;
+                    col.m_ctx = &RawAt<char>(this, 0x890 + 0x40 * c);
+                    break;
+                }
+            } else {
+                switch (c) {
+                case 0:
+                    col.m_text = 0;
+                    col.m_draw = 0;
+                    col.m_ctx = &RawAt<char>(this, 0x10C0 + 0x40 * a);
+                    break;
+                case 1:
+                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_text = (PFeColumnCb)FeDrawCellText;
+                    col.m_ctx = &RawAt<char>(this, 0x320 + 0x50 * a);
+                    break;
+                case 2:
+                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_text = (PFeColumnCb)FeDrawCellText;
+                    col.m_ctx = &RawAt<char>(this, 0x500 + 0x50 * a);
+                    break;
+                case 4:
+                    col.m_text = 0;
+                    col.m_draw = 0;
+                    col.m_ctx = &RawAt<char>(this, 0x7B0 + 0x20 * a);
+                    break;
+                case 3:
+                    col.m_text = 0;
+                    col.m_draw = 0;
+                    col.m_ctx = &RawAt<char>(this, 0x9D0 + 0xC0 * a);
+                    break;
+                case 5:
+                    col.m_text = 0;
+                    col.m_draw = 0;
+                    col.m_ctx = &RawAt<char>(this, 0xED0 + 0x50 * a);
+                    break;
+                }
+            }
+        }
+    }
+}
+
 // FUNCTION: 0x000a48d0 ?FindEntry@COnlineScreen3ABF34@@
 // The index of the pop-up entry with `id`, or -1.
 int COnlineScreen3ABF34::FindEntry(int id)
