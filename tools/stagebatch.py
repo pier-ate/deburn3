@@ -52,6 +52,56 @@ def own_paths(b, changed, tus=None):
     if os.path.exists(rep):
         txt = open(rep, encoding="utf-8", errors="replace").read()
         out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
+    out |= stand_in_paths(b, changed)
+    return out
+
+
+def batch_function_names(b):
+    """The C++ names of batch b's functions (`Class::Method` or a free name), read from the signature line that
+    follows each one's `// FUNCTION: 0x<va>` annotation in its TU."""
+    f = os.path.join(ROOT, "build", f"batch_{b}.json")
+    if not os.path.exists(f):
+        return set()
+    names = set()
+    for r in json.load(open(f)):
+        src = os.path.join(ROOT, r["tu"])
+        if not os.path.exists(src):
+            continue
+        lines = open(src, encoding="utf-8", errors="replace").read().splitlines()
+        va = int(r["va"], 16)
+        for i, l in enumerate(lines):
+            m = re.match(r"\s*//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)", l)
+            if not m or int(m.group(1), 16) != va:
+                continue
+            for sig in lines[i + 1:i + 40]:
+                if sig.lstrip().startswith("//") or not sig.strip():
+                    continue
+                n = re.search(r"([A-Za-z_]\w*(?:::~?[A-Za-z_]\w*)?)\s*\(", sig)
+                if n:
+                    names.add(n.group(1))
+                break
+    return names
+
+
+def stand_in_paths(b, changed):
+    """Changed harness/ and include/ files whose added lines mention one of the batch's functions: the stand-ins
+    and prototypes a batch updates in OTHER TUs' harnesses when it changes a signature (p424, p447, p449, p450 each
+    left one unstaged). Free names shorter than 6 characters are ignored (too generic)."""
+    names = {n for n in batch_function_names(b) if "::" in n or len(n) >= 6}
+    if not names:
+        return set()
+    pat = re.compile("|".join(r"(?<![\w:])" + re.escape(n) + r"\b" for n in sorted(names)))
+    out = set()
+    for p in changed:
+        if not p.startswith(("harness/", "include/")):
+            continue
+        if p in git("ls-files", "--others", "--exclude-standard", "--", p):
+            text = open(os.path.join(ROOT, p), encoding="utf-8", errors="replace").read()     # a new file
+        else:
+            text = "\n".join(l[1:] for l in git("diff", "-U0", "--", p).splitlines()
+                             if l.startswith("+") and not l.startswith("+++"))
+        if pat.search(text):
+            out.add(p)
     return out
 
 
