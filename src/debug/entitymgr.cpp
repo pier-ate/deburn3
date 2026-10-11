@@ -2317,7 +2317,7 @@ void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConsta
 // (0x3DA90, the view composite, is CGraphicsManager::CompositeView in render/water.cpp since p517; the round-17
 // draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
 static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
-void Mvp_DrawScreenBlur_461C0(void *params);                        // 0x000461C0 (params=EAX; render_023.cpp, round 41)
+void DrawScreenBlur(const float *p);                                // 0x000461C0 (params=EAX; render_023.cpp, real source)
 void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; render_023.cpp, real source)
 
 #include "score/scoreshadow.h"
@@ -2409,7 +2409,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     Mvp_ViewComposite((char *)g_currentView2 + 0x50);
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
         if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
-            Mvp_DrawScreenBlur_461C0((char *)g_currentView2 + 0x60);
+            DrawScreenBlur((const float *)((char *)g_currentView2 + 0x60));
             DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {

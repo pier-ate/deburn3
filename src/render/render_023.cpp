@@ -5,6 +5,7 @@
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"
+#include "core/maths.h"
 
 // FUNCTION: 0x00045ee0
 // States for the blur quads: opaque, no z, no culling, all four stages clamped, pre-transformed
@@ -64,6 +65,58 @@ static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y,
     v->diffuse = diffuse;
 }
 
+// FUNCTION: 0x000461c0 (NONMATCHING the game fully unrolls the four taps through CVec2 temporaries copied via integer registers with the pow on x87 and a 0x184 frame; ours is a rolled loop of plain floats, 0x130 frame; tried: 1 compile of the MVP draft shape with MaxF/MinF clamps)
+// First speed-blur pass (EntityMgr_Prepare 0x1AE68E, params = the view's blur block in EAX): the
+// current render target (the back buffer after the view composite) -> the half-size target
+// gm+0x8A8 (no depth), SetScreenBlurStates, PS gm+0x474 (average of the four taps; lerps by
+// c0.a/c1.a/c2.a = 1/2, 0.66, 3/4). Taps: the scale, then pow(s, -1.25) three times; each zoomed
+// rectangle is clamped to the safe area (MaxF/MinF, the game's inline-asm helpers).
+// The game builds every tap through CVec2 temporaries copied via integer registers.
+void DrawScreenBlur(const float *p)
+{
+    char *gm = (char *)&g_graphicsManager;
+    float r[4];
+    Mvp_BlurSafeRect(r);
+    int w = Mvp_GmInt(0x4F8), h = Mvp_GmInt(0x4FC);
+    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
+    float cx = p[4] * (float)w, cy = p[5] * (float)h;
+    float sx = p[6], sy = p[7];
+    SScreenBlurVertex v[4];
+    for (int k = 0; k < 4; k++) {
+        if (k) {
+            sx = (float)pow((double)sx, -1.25);
+            sy = (float)pow((double)sy, -1.25);
+        }
+        float ax = cx - (cx - r[0]) * sx, bx = cx - (cx - r[2]) * sx;
+        float ay = cy - (cy - r[1]) * sy, by = cy - (cy - r[3]) * sy;
+        ax = MaxF(ax, r[0]);
+        ay = MaxF(ay, r[1]);
+        bx = MinF(bx, r[2]);
+        by = MinF(by, r[3]);
+        v[0].t[k][0] = ax; v[0].t[k][1] = ay;
+        v[1].t[k][0] = bx; v[1].t[k][1] = ay;
+        v[2].t[k][0] = bx; v[2].t[k][1] = by;
+        v[3].t[k][0] = ax; v[3].t[k][1] = by;
+    }
+    float hw = (float)(w / 2), hh = (float)(h / 2);
+    Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
+    Mvp_BlurVertex(&v[1], hw, 0.0f, diffuse);
+    Mvp_BlurVertex(&v[2], hw, hh, diffuse);
+    Mvp_BlurVertex(&v[3], 0.0f, hh, diffuse);
+    SetScreenBlurStates();
+    static const float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
+                                   { 0.0f, 0.25f, 0.5f, 0.75f } };
+    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
+    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
+    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
+    D3DSurface *src = D3DDevice_GetRenderTarget2();
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = src;
+    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
+    D3DResource_Release(src);
+}
+
 // FUNCTION: 0x000474d0 (NONMATCHING 3000-byte body: the game builds every tap through CVec2 temporaries copied via integer registers and runs the pow on x87 with the results stored to a 0x14C frame; this is the plain-float version of the old MVP draft; tried: 1 compile of the draft shape)
 // Second speed-blur pass (EntityMgr_Prepare 0x1AE693, params = the view's blur block in EDI): the
 // half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
@@ -107,66 +160,6 @@ void DrawScreenBlur2(const float *p)
 }
 
 #ifdef B3_MVP
-// ---- 0x461C0: the speed blur (MVP draft from the disassembly, mvp_loop41) ----
-// Both take the view's blur parameters (g_currentView2+0x60, filled by BlurSetup 0x459C0) in a register
-// (0x461C0: EAX, 0x474D0: EDI) and draw one D3DPT_QUADLIST of four XYZRHW|DIFFUSE|TEX4 vertices (0x34
-// bytes) through RwXbDrawWithState 0x1D7D50. Every texture stage samples the same source with its own zoom
-// about the blur centre (params +0x10/+0x14 x the screen size); the zooms are the scale (+0x18/+0x1C) raised
-// again and again to a fixed power. The diffuse alpha is params+0x20 * 255.
-//   0x461C0: the current render target (the back buffer, after the view composite 0x3DA90) -> the half-size
-//            target gm+0x8A8 (no depth), SetScreenBlurStates 0x45EE0, PS gm+0x474 (0x3EA868: the average
-//            of the four taps, lerps by c0.a/c1.a/c2.a = 1/2, 0.66, 3/4). Taps: scale, then pow(s, -1.25)
-//            three times; each zoomed rectangle is clamped to the safe area. The target stays bound.
-//   0x474D0: gm+0x8A8 -> the back buffer (RestoreBackBuffer 0x402C0), SRCALPHA / INVSRCALPHA, PS gm+0x478
-//            (0x3EA958: lerps 1/2, 3/4; alpha = t3.a * v0.a). Taps: pow(s, K) four times with
-//            K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle. Ends with
-//            SetPlainTexturedPassStates 0x41270.
-void Mvp_DrawScreenBlur_461C0(void *params)
-{
-    const float *p = (const float *)params;
-    char *gm = (char *)&g_graphicsManager;
-    float r[4];
-    Mvp_BlurSafeRect(r);
-    int w = Mvp_GmInt(0x4F8), h = Mvp_GmInt(0x4FC);
-    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    float cx = p[4] * (float)w, cy = p[5] * (float)h;
-    float sx = p[6], sy = p[7];
-    SScreenBlurVertex v[4];
-    for (int k = 0; k < 4; k++) {
-        if (k) {
-            sx = (float)pow((double)sx, -1.25);
-            sy = (float)pow((double)sy, -1.25);
-        }
-        float ax = cx - (cx - r[0]) * sx, bx = cx - (cx - r[2]) * sx;
-        float ay = cy - (cy - r[1]) * sy, by = cy - (cy - r[3]) * sy;
-        if (ax <= r[0]) ax = r[0];
-        if (r[2] <= bx) bx = r[2];
-        if (ay <= r[1]) ay = r[1];
-        if (r[3] <= by) by = r[3];
-        v[0].t[k][0] = ax; v[0].t[k][1] = ay;
-        v[1].t[k][0] = bx; v[1].t[k][1] = ay;
-        v[2].t[k][0] = bx; v[2].t[k][1] = by;
-        v[3].t[k][0] = ax; v[3].t[k][1] = by;
-    }
-    float hw = (float)(w / 2), hh = (float)(h / 2);
-    Mvp_BlurVertex(&v[0], 0.0f, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[1], hw, 0.0f, diffuse);
-    Mvp_BlurVertex(&v[2], hw, hh, diffuse);
-    Mvp_BlurVertex(&v[3], 0.0f, hh, diffuse);
-    SetScreenBlurStates();
-    static const float c[3][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.66f },
-                                   { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
-    D3DDevice_SetPixelShaderConstant(2, c[2], 1);
-    D3DSurface *src = D3DDevice_GetRenderTarget2();
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = src;
-    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
-    D3DResource_Release(src);
-}
-
 // ---- 0x41480 / 0x41EC0: the per-frame speed blur (FeViewPassA/B; MVP drafts from the disassembly, mvp_loop41) ----
 // FeViewDrawPasses 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (the race, every frame).
 // The record is g_currentView2 (0x4D6340 in the race): +0x00/+0x04 mask centre (0.5), +0x08/+0x0C mask size

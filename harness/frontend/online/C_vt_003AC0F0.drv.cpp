@@ -1,5 +1,7 @@
 // Harness driver for src/frontend/online/C_vt_003AC0F0.cpp.
 #include "frontend/online/screens_C_vt_003AC0F0.h"
+#include "cg1/fenode.h"
+#include "frontend/fedraw.h"
 #define FE_STANDIN_PLAY
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
@@ -26,8 +28,23 @@ void *g_fe_554954;
 unsigned short *g_feTextHeap;
 unsigned char g_fe_57C390;
 void *volatile g_onlEscapeFr[] = { &g_feTextHeap, &g_fe_57C390 };
-// 0xACB90: this=ESI (kept), calls out; realigns the stack to 16.
-void COnlineScreen3AC0F0::Func_ACB90() { ALIGN_NEED(); g_onlSink[9] = m_state; g_onlClob(); g_onlSink[10] = m_state + 1; }
+// 0xACB90 (Func_ACB90) is the real body in src/frontend/online/C_vt_003AC0F0.cpp; the globals and
+// callbacks it uses:
+int g_fe_464618;                        // 0x00464618 (g_carSlots+0x600)
+int g_46469C;                           // 0x0046469C
+CFeUVRect g_feIconUVs[9];               // 0x005576B0
+CFont *g_fontSmall;                     // 0x004D6188
+char g_fe_57C2F0[0x100];                // 0x0057C2F0 the friends' names
+void *volatile g_onlEscapeIcon[] = { &g_fe_464618, &g_46469C, g_feIconUVs, g_fe_57C2F0 };
+static volatile int g_onlSinkCell[4];
+void FeDrawCell() { g_onlSinkCell[0] = 1; g_onlClob(); }                    // 0x1C3750
+void FeDrawCellText() { g_onlSinkCell[1] = 1; g_onlClob(); }                // 0x1C4750
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSinkCell[2] = a + b; g_onlClob(); }       // 0x1C4320
+void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSinkCell[3] = unused; g_onlClob(); }                   // 0x1C4A00
+PIN_FUNC(FeDrawCell);
+PIN_FUNC(FeDrawCellText);
+PIN_FUNC(DrawFeIcon);
+PIN_FUNC(FeDrawIconTextAt);
 // 0xCD7F0: this=ECX, kept; calls out.
 bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] = 1; return true; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
@@ -86,6 +103,7 @@ int BuddyRosterIsBlocked(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_
 int BuddyRosterIsPending(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[17]; }
 int BuddyRosterFlag(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[18]; }
 int BuddyRosterIsInvited(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 1; }
+int BuddyRosterHasMessage(BuddyRosterT *e) { g_budEsc = e; g_onlClob(); return g_onlSink[19] + 2; }     // 0x211460
 int BuddyApiBlockEx(BuddyApiRefT *r, const char *n, int m, BuddyRequestCallbackT cb, void *u)
 { g_budEsc = n; g_budEsc = u; g_onlSink[19] = (int)r + m + (int)cb; g_onlClob(); return g_onlSink[19]; }
 }
@@ -102,6 +120,7 @@ PIN_FUNC(BuddyRosterIsBlocked);
 PIN_FUNC(BuddyRosterIsPending);
 PIN_FUNC(BuddyRosterFlag);
 PIN_FUNC(BuddyRosterIsInvited);
+PIN_FUNC(BuddyRosterHasMessage);
 PIN_FUNC(BuddyApiBlockEx);
 // online_008 0x1BE3A0: error code (EAX) -> game error; a leaf that only touches EAX.
 int BuddyTranslateError(int code)

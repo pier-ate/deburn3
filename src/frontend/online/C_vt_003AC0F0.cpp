@@ -667,3 +667,166 @@ void COnlineScreen3AC0F0::Func_AC9A0()
         g_sfx.Func_141480();
     }
 }
+
+void FeDrawCell();                      // 0x001C3750 (screens_C_vt_003ABE74.h)
+void FeDrawCellText();                  // 0x001C4750
+extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
+extern int g_fe_464618;                 // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
+extern int g_46469C;                    // 0x0046469C (hud/awardswidget.h)
+struct CFont;
+extern CFont *g_fontSmall;              // 0x004D6188 (frontend/online/screens_C_vt_003AC094.h)
+extern char g_fe_57C2F0[];              // 0x0057C2F0 the friends' names, 16 bytes each (g_buddyClient+0x124)
+
+// One axis entry of the table (a row or a column): the two extents and a flag (0xC bytes).
+struct SOnlineAxis3AC0F0
+{
+    float a, b;
+    bool  flag;
+};
+static __forceinline void SetAxis(SOnlineAxis3AC0F0 &e, float a, float b)
+{
+    e.a = a;
+    e.b = b;
+    e.flag = false;
+}
+// One cell: the two draw callbacks and their context (0xC bytes; a row is four of them).
+struct SOnlineCell3AC0F0
+{
+    void (*draw)();
+    void (*drawText)();
+    void *data;
+};
+
+// FUNCTION: 0x000acb90 ?Func_ACB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING store order and register use: the game loads the constants (24, 1, 21, 7, 10, 464) into xmm0-xmm6 up front, writes the row/column extents and every label/icon in one interleaved run and keeps this in ESI with EBX/EDI saved after the first stores; ours schedules them in source order with a different frame (0x28 vs 0x38) and rolls the label/icon loop; tried: rolled vs unrolled row extents, title position written twice)
+// Lays the 11 x 4 table out: the row and column extents, the title and caption labels, ten rows of
+// two labels and an icon, the arrow icon, and the 11 x 4 grid of cell callbacks (row 0 is the header;
+// rows 1.. show the friend's icons when the buddy library knows the name).
+// Offsets are TODO(merge): the table's records are padding (m_18) in the header.
+void COnlineScreen3AC0F0::Func_ACB90()
+{
+    RawAt<CVec2>(this, 0x18) = CVec2(-1.0f, -1.0f);
+    RawAt<int>(this, 0x20) = 11;
+    RawAt<int>(this, 0x24) = 4;
+    SOnlineAxis3AC0F0 *rows = &RawAt<SOnlineAxis3AC0F0>(this, 0x38);
+    SOnlineAxis3AC0F0 *cols = &RawAt<SOnlineAxis3AC0F0>(this, 0xBC);
+    SOnlineCell3AC0F0 *cells = &RawAt<SOnlineCell3AC0F0>(this, 0xEC);
+    RawAt<SOnlineAxis3AC0F0 *>(this, 0x28) = rows;
+    RawAt<SOnlineAxis3AC0F0 *>(this, 0x2C) = cols;
+    RawAt<SOnlineCell3AC0F0 *>(this, 0x30) = cells;
+    RawAt<int>(this, 0x34) = RawAt<int>(this, 0xD44);
+    rows[0].a = 0.0f;
+    rows[0].b = 24.0f;
+    rows[0].flag = false;
+    SetAxis(rows[1], 1.0f, 24.0f);
+    SetAxis(rows[2], 1.0f, 24.0f);
+    SetAxis(rows[3], 1.0f, 24.0f);
+    SetAxis(rows[4], 1.0f, 24.0f);
+    SetAxis(rows[5], 1.0f, 24.0f);
+    SetAxis(rows[6], 1.0f, 24.0f);
+    SetAxis(rows[7], 1.0f, 24.0f);
+    SetAxis(rows[8], 1.0f, 24.0f);
+    SetAxis(rows[9], 1.0f, 24.0f);
+    SetAxis(rows[10], 1.0f, 24.0f);
+    cols[0].a = 7.0f;
+    cols[0].b = 24.0f;
+    cols[0].flag = false;
+    cols[1].a = 10.0f;
+    cols[1].b = 21.0f;
+    cols[1].flag = false;
+    cols[2].a = 10.0f;
+    cols[2].b = 464.0f;
+    cols[2].flag = false;
+    cols[3].a = 0.0f;
+    cols[3].b = 0.0f;
+    cols[3].flag = false;
+
+    // The title and the caption.
+    RawAt<CVec4>(this, 0x640) = g_feFade.colour;
+    RawAt<CVec2>(this, 0x650) = CVec2(0.0f, 0.0f);
+    RawAt<float>(this, 0x660) = 24.0f;
+    RawAt<CFont *>(this, 0x664) = g_fontSmall;
+    RawAt<int>(this, 0x66C) = 0;
+    RawAt<const unsigned short *>(this, 0x668) = g_textBank->strings[0x394];
+    RawAt<CVec2>(this, 0x650) = CVec2(0.0f, 0.0f);
+    RawAt<CVec4>(this, 0x9B0) = g_feFade.colour;
+    RawAt<float>(this, 0x9D0) = 24.0f;
+    RawAt<CVec2>(this, 0x9C0) = CVec2(0.0f, 0.0f);
+    RawAt<CFont *>(this, 0x9D4) = g_fontSmall;
+    RawAt<int>(this, 0x9DC) = 0;
+    RawAt<const unsigned short *>(this, 0x9D8) = g_textBank->strings[0x2FBC / 4];
+    RawAt<CVec2>(this, 0x9C0) = CVec2(1.0f, 0.0f);
+
+    // Ten rows: two labels and an icon each.
+    for (int i = 0; i < 10; i++) {
+        RawAt<CVec4>(this, 0x320 + 0x50 * i) = g_feFade.colour;
+        RawAt<float>(this, 0x340 + 0x50 * i) = 24.0f;
+        RawAt<CFont *>(this, 0x344 + 0x50 * i) = g_fontSmall;
+        RawAt<int>(this, 0x348 + 0x50 * i) = RawAt<int>(this, 0xCF4 + 4 * i);
+        RawAt<int>(this, 0x34C + 0x50 * i) = 0;
+        RawAt<CVec2>(this, 0x330 + 0x50 * i) = CVec2(0.0f, 0.0f);
+        RawAt<CVec4>(this, 0x690 + 0x50 * i) = g_feFade.colour;
+        RawAt<float>(this, 0x6B0 + 0x50 * i) = 24.0f;
+        RawAt<CFont *>(this, 0x6B4 + 0x50 * i) = g_fontSmall;
+        RawAt<int>(this, 0x6B8 + 0x50 * i) = RawAt<int>(this, 0xD1C + 4 * i);
+        RawAt<CVec2>(this, 0x6A0 + 0x50 * i) = CVec2(1.0f, 0.0f);
+        RawAt<int>(this, 0x6BC + 0x50 * i) = 0;
+        RawAt<CVec2>(this, 0x9F0 + 0x40 * i) = CVec2(20.0f, 22.0f);
+        RawAt<CVec4>(this, 0x9E0 + 0x40 * i) = g_feFade.colour;
+        RawAt<int>(this, 0xA10 + 0x40 * i) = g_fe_464618;
+        RawAt<CFeUVRect>(this, 0xA00 + 0x40 * i) = g_feIconUVs[0];
+        RawAt<CVec2>(this, 0x9F8 + 0x40 * i) = CVec2(0.5f, 0.5f);
+    }
+    // The arrow icon.
+    RawAt<CVec2>(this, 0xC70) = CVec2(21.0f, 14.0f);
+    RawAt<CVec4>(this, 0xC60) = g_feFade.colour;
+    RawAt<int>(this, 0xC90) = g_46469C;
+    RawAt<CFeUVRect>(this, 0xC80) = g_feIconUVs[4];
+    RawAt<CVec2>(this, 0xC78) = CVec2(0.5f, 0.5f);
+
+    // The grid of cell callbacks.
+    for (int row = 0; row < 11; row++) {
+        for (int col = 0; col < 4; col++) {
+            SOnlineCell3AC0F0 &cell = cells[row * 4 + col];
+            if (row == 0) {
+                if (col == 2) {
+                    cell.draw = FeDrawCell;
+                    cell.drawText = FeDrawCellText;
+                    cell.data = &RawAt<char>(this, 0x620);
+                } else if (col == 0) {
+                    cell.draw = 0;
+                    cell.drawText = 0;
+                } else if (col == 1) {
+                    cell.draw = 0;
+                    cell.drawText = 0;
+                } else if (col == 3) {
+                    cell.draw = 0;
+                    cell.drawText = 0;
+                    cell.data = &RawAt<char>(this, 0x990);
+                }
+                continue;
+            }
+            BuddyRosterT *entry = 0;
+            if (g_buddyClient.m_connected && row - 1 < g_fe_57C390)
+                entry = BuddyApiFind(g_buddyClient.m_ref, g_fe_57C2F0 + (unsigned char)(row - 1) * 16);
+            if (col == 0) {
+                bool show = entry && BuddyRosterIsBlocked(entry) == 1;
+                cell.draw = show ? (void (*)())DrawFeIcon : 0;
+                cell.drawText = show ? (void (*)())FeDrawIconTextAt : 0;
+                cell.data = &RawAt<char>(this, 0x9A0 + 0x40 * row);
+            } else if (col == 1) {
+                bool show = entry && BuddyRosterHasMessage(entry) != 0;
+                cell.draw = show ? (void (*)())DrawFeIcon : 0;
+                cell.drawText = show ? (void (*)())FeDrawIconTextAt : 0;
+                cell.data = &RawAt<char>(this, 0xC60);
+            } else if (col == 2) {
+                cell.draw = FeDrawCell;
+                cell.drawText = FeDrawCellText;
+                cell.data = &RawAt<char>(this, 0x2B0 + 0x50 * row);
+            } else if (col == 3) {
+                cell.draw = 0;
+                cell.drawText = 0;
+                cell.data = &RawAt<char>(this, 0x620 + 0x50 * row);
+            }
+        }
+    }
+}
