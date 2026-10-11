@@ -11,8 +11,10 @@ struct SOnlineBoardRow
     char m_used;                        // +0x00 nonzero when the row holds an entry
     char m_pad01[0x2c - 0x01];
     int  m_score;                       // +0x2C
-    char m_pad30[0x38 - 0x30];
+    char m_pad30[4];
+    const struct CPlayerKey *m_player;  // +0x34 the entry's player (compared with &g_localPlayerKey; p444)
 };
+typedef char CheckSize_SOnlineBoardRow[sizeof(SOnlineBoardRow) == 0x38 ? 1 : -1];
 extern SOnlineBoardRow g_onlineBoard[8];    // 0x004686C0
 
 // qsort callback (cdecl): empty rows last, then by descending score.
@@ -38,6 +40,10 @@ public:
     void PollCountdown();               // 0x8AB50 (this EAX): answer 1 accepts, else counts the timer down
     void Func_8B0B0();                  // 0x8B0B0 (this ESI): the countdown (115 s) ends the screen
     void PollPrompts();                 // 0x8A940 (this EAX): the board's two prompts (answer 5 re-opens the mask, 4 leaves)
-    char m_pad04[0x50 - 0x04];
+    char m_pad04[0x48 - 0x04];
+    bool m_48;                          // +0x48 (p444: Refresh shows the total in the caption when set)
+    bool m_49;                          // +0x49 (p444: Refresh highlights the local player's row when set)
+    char m_pad4A[0x50 - 0x4A];
 };
+typedef char CheckSize_COnlineScreen3ABF84[sizeof(COnlineScreen3ABF84) == 0x50 ? 1 : -1];
 #endif
