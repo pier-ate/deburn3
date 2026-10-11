@@ -15,7 +15,8 @@ public:
     bool Setup(int mode, int arg);      // 0xB8850 (this=EAX, mode=ECX, arg=EDX)
     void Func_B8BC0();                  // 0xB8BC0 (this=EAX; not decompiled)
 
-    char  m_0C[0x70 - 0x0C];
+    struct CFeSpriteDef *m_sprites[5];  // +0x0C (the prompt sprites; +0x1C, +0x18 are the title text pair)
+    char  m_20[0x70 - 0x20];
     float m_time;                       // +0x70
     char  m_74[0x7C - 0x74];
     int   m_mode;                       // +0x7C

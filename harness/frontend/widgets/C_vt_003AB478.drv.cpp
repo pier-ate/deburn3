@@ -1,19 +1,20 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB478.cpp.
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
+#include "core/textbank.h"
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
 int g_fe_4D4244;
 
-// 0xB8BC0 stand-in: this=EAX, realigns (16-class local), leaf.
-void C_vt_003AB478::Func_B8BC0()
-{
-    CVec4 v;
-    g_feSink[3] = (int)this;
-    g_feClob();
-    *(CVec4 *volatile *)&g_feSink[2] = &v;
-}
+// Data read by 0xB8BC0 (the function itself is real source now).
+extern const int g_fe395710[8][2] = { { 1, 2 }, { 3, 4 }, { 5, 6 }, { 7, 8 }, { 9, 10 }, { 11, 12 }, { 13, 14 }, { 15, 16 } };
+extern const int g_fe395728[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+extern const int g_carTextIds[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
+CVec2 g_fe4065A0[5];
+CTextBank *g_textBank;
+CFont *g_font;
+CVec4 g_feTextColour, g_feTextColour2;
 float g_fe_56FCA4;
 #include "render/trails.h"
 CTrailDef g_trailDefs[7];

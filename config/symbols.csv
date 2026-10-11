@@ -5590,3 +5590,6 @@ address,name,kind,convention,confidence,source,notes
 0x0017D1F0,CModelFx2::Update,function,custom this=EDI arg pushed ret 4,medium,p484_mix,debug draw of six corner points as 4 triangle groups with the shadow texture
 0x00416010,g_fxModel2Colour,data,-,medium,p484_mix,CVec4 vertex colour of the second debug box (0.5 first dword)
 0x0075DC74,g_rwXbRenderStateDirty_3D,data,-,low,p484_mix,dirty flag of render state 0x3D (g_rwXbRenderStateDirty + 0xF4)
+0x00395710,g_fe395710,data,none,low,p487_fe,stride-8 pairs of text ids indexed by m_78 in C_vt_003AB478::Func_B8BC0
+0x00395728,g_fe395728,data,none,low,p487_fe,dword text ids indexed by m_78 (mode 8) in Func_B8BC0
+0x004065A0,g_fe4065A0,data,none,low,p487_fe,CVec2[5] prompt anchors (320 180)(320 220)(0 26)(0 330)(0 380) read by Func_B8BC0

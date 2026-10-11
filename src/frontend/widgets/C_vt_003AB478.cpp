@@ -11,7 +11,16 @@
 #include "frontend/feicons.h"
 #include "audio/sfxplayer.h"
 #include "frontend/fecommon.h"
+#include "frontend/fetally.h"           // CHudSprite
+#include "frontend/C_vt_003AB5D8.h"     // CFeSprite::SetText
+#include "frontend/fesprite.h"          // g_feTextColour
+#include "core/textbank.h"
 #include <stddef.h>
+#include <float.h>
+
+extern const int g_fe395710[][2];       // 0x395710 (stride 8; text ids of the layout modes)
+extern const int g_fe395728[];          // 0x395728
+extern const int g_carTextIds[];        // 0x39FFB8 text id per car index
 
 // FUNCTION: 0x000b89e0
 // Slot 0: advance the timer and re-lay out in mode 7, or while 0x4D4244 is 0x17.
@@ -49,6 +58,187 @@ void C_vt_003AB478::Release()
         g_feTexDict.FreeInline(Raw<void *>(0x1C), m_layer + 1);
         Raw<void *>(0x1C) = 0;
     }
+}
+
+// The text part of a HUD sprite (CHudSprite +0x20, src/game/game_010.cpp's CPromptTextView: same layout).
+// MERGE ITEM (game_010 owner): move CPromptTextView, g_hudPromptTable and g_uiFadeTable into a header.
+struct CPromptTextView
+{
+    struct CFont  *font;                // +0x00
+    const wchar_t *text;                // +0x04
+    float          scale;               // +0x08 1 / the text's width factor
+    float          m_0c;                // +0x0C
+    unsigned char  m_10;                // +0x10
+    char           type;                // +0x11 selects the draw callback (0-3)
+    unsigned char  m_12;                // +0x12
+    unsigned char  m_13;                // +0x13
+    float          tableValue;          // +0x14 g_hudPromptTable[index]
+};
+struct CUiFadeEntry { float a, b; };
+extern float g_hudPromptTable[];        // 0x0054FE20 (placeholder)
+extern CUiFadeEntry g_uiFadeTable[];    // 0x0049FAC8 (placeholder; g_uiClock+0x30)
+int MeasurePromptText(const CVec2 *scale, CPromptTextView *view);      // 0x5DFD0 (scale=EAX, view on the stack)
+void PromptDrawA(CHudSprite *spr, void *ctx);                           // 0x5AC20
+extern CVec2 g_fe4065A0[5];             // 0x4065A0 (320,180) (320,220) (0,26) (0,330) (0,380): prompt anchors
+
+// CHudSprite::SetPromptText (0x5AA60, src/game/game_010.cpp) as the game inlines it here (same copy as
+// C_vt_003AB500.cpp's FeInlinePromptText).
+static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView *view, CFont *font, const wchar_t *text, const CVec2 *pos,
+                                             const CVec2 &pivot, const CVec4 *colour, int a, int b, int c,
+                                             float height, float sizeY, int d, float maxWidth)
+{
+    view->font = font;
+    view->text = text;
+    view->m_10 = (unsigned char)a;
+    view->m_13 = (unsigned char)d;
+    view->scale = 1.0f;
+    view->m_0c = 0.0f;
+    view->type = (char)c;
+    view->m_12 = 0;
+    view->tableValue = g_hudPromptTable[b];
+    CVec2 size;
+    CVec2 unit(1.0f, 1.0f);
+    int n = MeasurePromptText(&unit, view);
+    float f;
+    if (n > 0) {
+        f = g_uiFadeTable[n].a - (0.5f - g_uiFadeTable[n].b) * 0.4f;
+        if (f <= 0.0f)
+            f = 1.0f;
+    } else
+        f = 1.0f;
+    size.x = f * height;
+    size.y = sizeY;
+    if (maxWidth < size.x) {
+        float ratio = maxWidth / size.x;
+        view->tableValue *= ratio;
+        f = ratio * f;
+        size.x = maxWidth;
+    }
+    view->scale = 1.0f / f;
+    PFN_FeSpriteDraw fn = 0;
+    switch (c) {
+    case 0:
+    case 1: fn = (PFN_FeSpriteDraw)PromptDrawA; break;
+    }
+    CVec2 offset = pivot * size;
+    spr->pos = *pos - offset;
+    spr->size = size;
+    spr->colour = *colour;
+    spr->draw = fn;
+}
+
+// FUNCTION: 0x000b8bc0 ?Func_B8BC0@C_vt_003AB478@@QAEXXZ (NONMATCHING frame 0x44 vs game 0x34: address-taken CVec2 locals do not share the game's slots, and the schedule of the inline SetPromptText block differs (~300 diff lines, mostly offset-shifted copies); control flow, switch table, callee conventions (font=EAX/this=EDI, text=ECX), layer=EBX, edi=&m_0C and the rolled alpha loop agree; tried: for vs do-while loop (do-while rolls it), function-scope pivot and pos (frame 0x54), by-reference temporary pivot for the inline block, block-scoped pivot per call)
+// Builds the widget's prompt sprites for the current mode: a backdrop text (string 0x389) in m_0C,
+// the mode's prompt text in m_10 (and a second one in m_14), and an optional title pair in m_1C/m_18.
+// Then marks both heap layers and clears the alpha of all five sprites.
+void C_vt_003AB478::Func_B8BC0()
+{
+    int v2 = 0xF90;
+    int v0 = 0xF90;
+    int v1 = 0xF90;
+    int root = g_feTextureId;
+    switch (m_mode) {
+    case 1:
+        v0 = 0xB32;
+        break;
+    case 2:
+        v0 = 0xB33;
+        v1 = 0xB34;
+        break;
+    case 3:
+        v0 = g_fe395710[Raw<int>(0x78)][0];
+        v1 = g_fe395710[Raw<int>(0x78)][1];
+        break;
+    case 4:
+        v0 = 0xB2F;
+        v1 = 0xB30;
+        break;
+    case 5:
+        v0 = 0xB31;
+        break;
+    case 8:
+        v0 = g_fe395728[Raw<int>(0x78)];
+        break;
+    case 7:
+        if (Raw<int>(0x78) > -1) {
+            v2 = g_carTextIds[Raw<int>(0x78)];
+            v0 = 0xB35;
+            v1 = 0xB36;
+        } else {
+            v2 = 0x4EA;
+            v0 = 0xB35;
+            v1 = 0xB36;
+        }
+        break;
+    case 11:
+        if (Raw<int>(0x78) == 3) {
+            v0 = 0xC9F;
+            v1 = v0 + 1;
+        } else {
+            v0 = Raw<int>(0x78) * 2 + 0xC30;
+            v1 = v0 + 1;
+        }
+        break;
+    case 9:
+    case 10:
+        v0 = 0xCA1;
+        v1 = 0xCA2;
+        break;
+    }
+    m_sprites[0] = g_feTexDict.Alloc(root, m_layer);
+    m_sprites[1] = g_feTexDict.Alloc(root, m_layer);
+    CVec2 pivot(0.5f, 0.5f);
+    {
+        CFeSpriteDef *spr = m_sprites[0];
+        FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font,
+                           (const wchar_t *)g_textBank->strings[0x389], &g_fe4065A0[0], CVec2(0.5f, 0.5f),
+                           (const CVec4 *)g_feCameraTarget, 1, 1, 1, 40.0f, 40.0f, 0, FLT_MAX);
+    }
+    {
+        ((CHudSprite *)m_sprites[1])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[v0], &g_fe4065A0[1], &pivot,
+                                                   (const CVec4 *)g_feCameraTarget, 1, 1, 0, 24.0f, 0, FLT_MAX);
+    }
+    Raw<CVec2>(0x28) = m_sprites[1]->pos;
+    Raw<CVec2>(0x38) = m_sprites[1]->size;
+    if (v1 != 0xF90) {
+        m_sprites[2] = g_feTexDict.Alloc(root, m_layer);
+        CVec2 pos(g_fe4065A0[2].x + g_fe4065A0[1].x, g_fe4065A0[2].y + g_fe4065A0[1].y);
+        ((CHudSprite *)m_sprites[2])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[v1], &pos, &pivot,
+                                                   (const CVec4 *)g_feCameraTarget, 1, 1, 0, 24.0f, 0, FLT_MAX);
+        Raw<CVec2>(0x30) = m_sprites[2]->pos;
+        Raw<CVec2>(0x40) = m_sprites[2]->size;
+    }
+    if (v2 != 0xF90) {
+        m_sprites[4] = g_feTexDict.Alloc(root, m_layer + 1);
+        m_sprites[3] = g_feTexDict.Alloc(root, m_layer + 1);
+        {
+            CVec2 pivot(1.0f, 1.0f);
+            ((CFeSprite *)m_sprites[4])->SetText(&g_fe4065A0[4], &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21,
+                                                 FLT_MAX, &pivot, g_textBank->strings[v2]);
+        }
+        {
+            ((CHudSprite *)m_sprites[3])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[0xAA6], &g_fe4065A0[3], &pivot,
+                                                       (const CVec4 *)g_feCameraTarget, 1, 1, 1, 26.0f, 0, FLT_MAX);
+        }
+        CVec2 p(g_fe4065A0[3].x, g_fe4065A0[3].y);
+        CFeSpriteDef *s = m_sprites[3];
+        p.x -= (s->size.x + s->pos.x) - s->pos.x;
+        s->pos = p;
+    }
+    g_feHeapLayers[m_layer].mode = 1;
+    g_feHeapLayers[m_layer + 1].mode = 1;
+    CFeSpriteDef **sp = m_sprites;
+    int n = 5;
+    do {
+        CFeSpriteDef *s = *sp;
+        if (s) {
+            CVec4 c = s->colour;
+            c.w = 0.0f;
+            s->colour = c;
+        }
+        sp++;
+        n--;
+    } while (n);
 }
 
 // FUNCTION: 0x000b95b0 (NONMATCHING only the scheduling of `mov dl,1`: orig emits it after the 0x65 byte store, we hoist it above the 0x20 store; tried: chained bool assign, char/unsigned char stores, a local `one`)
