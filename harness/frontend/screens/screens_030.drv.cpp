@@ -30,7 +30,7 @@ void DrawFeCellFitA() { g_ssClob(); }
 void FeDrawCellTextA() { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     SS_ALIGNED_FRAME();
@@ -39,6 +39,7 @@ void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     g_ssSink[10] = (int)b;
     g_ssSink[11] = (int)b + 1;
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
 }
 void C_vt_003ABF04::Slot0() {}
 void C_vt_003ABF04::Slot1() {}

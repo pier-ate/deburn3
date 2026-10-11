@@ -371,6 +371,92 @@ extern float g_hudGridLeft;             // 0x0054F394
 struct CHudSprite;
 void HudDrawBar(CHudSprite *spr, void *ctx);        // 0x48430
 
+extern int  g_fe_4A1D70;                // 0x004A1D70 (the `a` of the last Func_ECB60: arrows wanted)
+extern CVec2 g_fe_4A34C0, g_fe_4A34C8;  // 0x004A34C0 (pivot 0,0), 0x004A34C8 (uv0 0,0)
+extern CVec2 g_fe_4085A0, g_fe_4085A8;  // 0x004085A0 (pivot 0,0), 0x004085A8 (size 24,12)
+extern CVec2 g_fe_4085B0, g_fe_4085B8;  // 0x004085B0 (uv1 .3125,0), 0x004085B8 (uv0 0,0)
+extern CVec2 g_fe_4085C0;               // 0x004085C0 (uv1 .3125,0)
+
+// FUNCTION: 0x000ecb60 ?Func_ECB60@C_vt_003AB4A8@@QAE_NHPAX00_NPBX2@Z (NONMATCHING)
+// Convention, frame (and esp,-16; 0x54), call sequence, loop body and arrow set-up are in the game's shape;
+// differs: the game's `push esi` sits right after the 0x4A1D70 store (ours later), the loop-invariant
+// constants (k*19, k*38, white, zero) are hoisted into XMM4-XMM6/stack differently, and the SetImage
+// position temporaries use other stack slots. tried: m_20 vs e for the first count test, k/white/pv
+// hoisted before the loop vs inside, bool return (game: mov al,1).
+// Like Func_ECE60 (a text box over a list: a text sprite and one bar sprite per line, from line 1
+// when `flag` is clear), plus, when `a` is set, the two CarArrow arrows right of the first bar and
+// below the text. this on the stack, a=EAX, size=ECX, ret 0x18.
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(c);
+    CONV_STACK(d);
+    CONV_STACK(flag);
+    CONV_STACK(e);
+    CONV_STACK(f);
+    const CVec2 *size = (const CVec2 *)b;
+    const CVec2 *anchor = (const CVec2 *)c;
+    const CVec2 *pivot = (const CVec2 *)d;
+    g_fe_4A1D70 = a;
+    m_active = true;
+    m_0B = false;
+    int root = g_feTextureId;
+    int first = 1;
+    m_flags = 9;
+    if (flag) {
+        first = 0;
+        m_flags = 0x19;
+    }
+    Raw<int>(0x1C) = 0;
+    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
+    m_0c = text;
+    text->SetupAnchoredRect(size, pivot, e, anchor, &g_feBackdropColour);
+    m_18 = (CFeSpriteDef **)f;
+    m_20 = (void *)e;
+    float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
+    float ky = k * 19.0f;
+    float kx = k * 38.0f;
+    CVec4 white;
+    white.x = 1.0f;
+    white.y = 1.0f;
+    white.z = 1.0f;
+    white.w = 1.0f;
+    CVec2 pv(0.0f, 0.0f);
+    for (int i = first; i < *(int *)((char *)e + 8); i++) {
+        CVec2 head;
+        head.x = anchor->x;
+        CVec2 pos;
+        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, i)->y;
+        CVec2 sz = *size;
+        CVec2 cs;
+        sz.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, i)->y;
+        CFeSpriteDef *s = g_feTexDict.Alloc(root, m_layer);
+        m_18[i] = s;
+        s = m_18[i];
+        float inv = 1.0f / sz.x;
+        s->invSize.y = ky * inv * sz.y;
+        s->invSize.x = kx * inv * sz.y;
+        s->pos = head - pv * sz;
+        s->size = sz;
+        s->colour = white;
+        s->draw = (PFN_FeSpriteDraw)HudDrawBar;
+    }
+    if (g_fe_4A1D70) {
+        CTexture *arrow = g_feTextures->Find("CarArrow");
+        m_arrow0 = 0;
+        m_arrow1 = 0;
+        m_arrow0 = g_feTexDict.Alloc(root, m_layer + 1);
+        m_arrow1 = g_feTexDict.Alloc(root, m_layer + 1);
+        CVec2 at(m_18[0]->size.x + m_18[0]->pos.x + 5.0f, ((CFeSpriteDef *)m_0c)->pos.y);
+        ((CFeSprite *)m_arrow0)->SetImage(&at, &g_fe_4A34C0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
+                                          arrow, &g_fe_4A34C8, &g_fe_4085C0, 0);
+        CVec2 at2(m_18[0]->size.x + m_18[0]->pos.x + 5.0f, ((CFeSpriteDef *)m_0c)->size.y + ((CFeSpriteDef *)m_0c)->pos.y);
+        ((CFeSprite *)m_arrow1)->SetImage(&at2, &g_fe_4085A0, &g_fe_4085A8, (const CVec4 *)g_feCameraTarget,
+                                          arrow, &g_fe_4085B8, &g_fe_4085B0, 0);
+    }
+    return true;
+}
+
 // FUNCTION: 0x000ece60 ?Func_ECE60@C_vt_003AB4A8@@QAE_NPBXPBUCVec2@@11HPAPAUCFeSpriteDef@@@Z (NONMATCHING)
 // NONMATCHING: convention, frame, call args and stores agree; the game hoists 0.0/1.0/38.0 into
 // xmm3/xmm2/xmm6 before the loop (zero kept in a register, stored from it in the i==0 arm) and ours

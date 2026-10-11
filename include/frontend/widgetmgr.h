@@ -77,7 +77,7 @@ class C_vt_003AB4A8 : public CFeWidget       // size <= 0x40
 public:
     bool Func_ECA20(const void *a, const void *b, const void *c, const void *d);   // 0xECA20 (this and four pointers on the stack, ret 0x14) (W4C: added; placeholder name)
     // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18) (p10_fe: added, placeholder name)
-    void Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f);
+    bool Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f);   // returns true (mov al,1)
     void Func_ED6C0();                  // 0xED6C0 (this on the stack, ret 4) (W4C: added; placeholder name)
     // 0xED8A0 (thiscall, ret 4): lights the arrows (0 both, 1 the first, 2 the second) while
     // g_feArrowsEnabled is set.
@@ -443,8 +443,8 @@ public:
     struct CFeSpriteDef *m_root;        // +0x24
     float                m_28;          // +0x28 (0 at show)
     float                m_2c;          // +0x2C (0.4 at show)
-    unsigned char        m_30;          // +0x30
-    unsigned char        m_31;          // +0x31 (3 at show)
+    char                 m_30;          // +0x30 (signed: Slot0 switches on it with movsx)
+    char                 m_31;          // +0x31 (3 at show; signed: Slot0 tests it < 0)
     char                 m_32[0x38 - 0x32];
 };
 

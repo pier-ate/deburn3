@@ -1134,7 +1134,8 @@ public:
     virtual void V32(); virtual void V33(); virtual void V34(); virtual void V35();
     virtual void V36();
     virtual int  ReplayType();                  // slot 37 (+0x94)
-    virtual void V38(); virtual void V39();
+    virtual void V38();
+    virtual bool IsLinked();                    // slot 39 (+0x9C)
     virtual bool IsReplayLike();                // slot 40 (+0xA0)
 };
 static inline ISessionReplay *SessionReplay() { return RawAt<ISessionReplay *>(g_session, 0x1B8); }
@@ -1374,6 +1375,111 @@ bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
         }
     }
     return false;
+}
+
+// Crash Breaker kind -> scoring mode (the game expands this at three sites).
+static __forceinline void SetBreakerMode(CRacerEndBlock *e, int kind)
+{
+    switch (kind) {
+    default:
+        e->f8c = 1;
+        break;
+    case 6:
+        e->f8c = 4;
+        break;
+    case 5:
+        e->f8c = 2;
+        break;
+    case 4:
+        e->f8c = -2;
+        break;
+    }
+}
+
+// BreakerKind with an empty partner (expanded in the single-racer path).
+static __forceinline int SoloBreakerKind(unsigned char a)
+{
+    if (a & 1)
+        return 4;
+    if (((C_vt_003B122C *)&g_breakerState)->m_4fa)
+        return 9;
+    if (a & 4)
+        return 6;
+    return (a & 2) == 2 ? 5 : 9;
+}
+
+// BreakerScale expanded (single-racer path).
+static __forceinline int ScaleInline(int a, int mode, int b)
+{
+    int r = a + b;
+    switch (mode) {
+    case 4:
+        r = (int)((float)r * 4.0f);
+        break;
+    case 2:
+        r = (int)((float)r * 2.0f);
+        break;
+    case -2:
+        r = (int)((float)r * 0.5f);
+        break;
+    }
+    if (g_breakerState.m_override != -1)
+        r = g_breakerState.m_override;
+    return r;
+}
+
+// FUNCTION: 0x00198390 ?ProgressReplayHook@@YAXPAUCRaceProgress@@@Z (NONMATCHING)
+// Only the register set-up order of the BreakerKind/BreakerScale calls differs (game: b,a,state and
+// mode,a,b; ours state first / b,mode,a); a reorder of those declarations would move their
+// registers (0x17DC40/0x17DCA0 match as declared). tried: goto-shared call tail, st pointer local.
+// Fills the Crash Breaker part of the end-of-race block (shares, award total, flags, scale) of this
+// progress object and, in a linked session, of the other racer's, then swaps via Func_198250.
+// progress=EAX (EDI inside).
+void ProgressReplayHook(CRaceProgress *p)
+{
+    CRacerEndBlock *e = (CRacerEndBlock *)p;
+    CRacer *car = RawAt<CRacer *>(p, 0xC8);
+    int slot = car->progress.slot;
+    C_vt_003B122C *bs = (C_vt_003B122C *)&g_breakerState;
+    if (car->progress.kind != 2) {
+        e->f95 = bs->m_4fb;
+        CBreakerState *st = &g_breakerState;
+        e->f84 = BreakerSlotShare(st, slot);
+        e->f90 = st->AwardTotal(slot);
+        unsigned char f = 0;
+        if (bs->m_flags3[slot][0])
+            f = 1;
+        if (bs->m_flags3[slot][1])
+            f |= 2;
+        if (bs->m_flags3[slot][2])
+            f |= 4;
+        if (bs->m_4fb)
+            f |= 8;
+        e->f94 = f;
+    }
+    if (g_session && RawAt<ISessionReplay *>(g_session, 0x1B8) && SessionReplay()->IsLinked()) {
+        CRacer *oc = g_raceState.racers[slot == 0];
+        CRacerEndBlock *o = (CRacerEndBlock *)((char *)oc + 0x16D0);
+        if (o->f08 != 0) {
+            SetBreakerMode(e, BreakerKind(e->f94, o->f94, &g_breakerState));
+            e->f98 = BreakerScale(e->f90, e->f8c, e->f84);
+            SetBreakerMode(o, BreakerKind(o->f94, e->f94, &g_breakerState));
+            o->f98 = BreakerScale(o->f90, o->f8c, o->f84);
+            if (!g_fe_5A3759)
+                goto swap;
+        } else {
+            e->f8c = 0;
+            e->f98 = 0;
+        }
+    } else {
+        SetBreakerMode(e, SoloBreakerKind(e->f94));
+        e->f98 = ScaleInline(e->f90, e->f8c, e->f84);
+        if (!g_fe_5A3759 && (SessionReplay()->IsLinked() || SessionReplay()->IsReplayLike())) {
+        swap:
+            e->Func_198250(false, RawAt<CRacer *>(p, 0xC8));
+        }
+    }
+    e->pad88 = BreakerPlayedCount(&g_breakerState, RawAt<CRacer *>(p, 0xC8)->progress.slot);
 }
 
 extern float g_oncomingMinSpeed;               // 0x003F73A8 (30.0)

@@ -202,8 +202,34 @@ static __declspec(noinline) void CallIconBox()
     g_iconBoxFn(&g_iconPos, &g_iconSize, 0, (int)g_iconXf, g_iconBox);
 }
 
+// 0xECB60 (p449_mix): callers hold CVec2 locals (aligned frame); a=EAX (0: no arrows), size=ECX.
+int g_fe_4A1D70;                                    // 0x4A1D70
+CVec2 g_fe_4A34C0, g_fe_4A34C8, g_fe_4085A0, g_fe_4085A8, g_fe_4085B0, g_fe_4085B8, g_fe_4085C0;
+void *volatile g_ecbEscape[] = { &g_fe_4A1D70, &g_fe_4A34C0, &g_fe_4A34C8, &g_fe_4085A0, &g_fe_4085A8,
+                                 &g_fe_4085B0, &g_fe_4085B8, &g_fe_4085C0 };
+static CFeSpriteDef *g_ecbSprites[8];
+__declspec(noinline) void EcbCaller(int a, int flag)
+{
+    SS_ALIGNED_FRAME();
+    CVec2 size(g_ssF[0], 256.0f);
+    CVec2 anchor(g_ssF[1], 128.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    g_widgetMgr.m_w49D0.Func_ECB60(a, &size, &anchor, &pivot, flag != 0, g_eceList, g_ecbSprites);
+}
+
+__declspec(noinline) void EcbCaller2(int a, int flag)
+{
+    SS_ALIGNED_FRAME();
+    CVec2 size(g_ssF[2], 200.0f);
+    CVec2 anchor(g_ssF[3], 64.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    g_widgetMgr.m_w49D0.Func_ECB60(a + 1, &size, &anchor, &pivot, flag == 0, g_eceList, g_ecbSprites);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
+    EcbCaller(row, flag);
+    EcbCaller2(flag, row);
     g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
     g_widgetMgr.m_w5B58.SelectPrev();
     g_widgetMgr.m_w5B58.SelectNext();

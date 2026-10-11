@@ -115,7 +115,7 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text) { SsSinkText(*(int *)
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }
 void C_vt_003AB4A8::Func_ED140() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[6] = 1; }
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
-void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;
@@ -123,6 +123,7 @@ void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     g_ssSink[10] = (int)b;
     g_ssSink[11] = (int)b + 1;
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
 }
 
 // 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).

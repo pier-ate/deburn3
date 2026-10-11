@@ -149,7 +149,7 @@ void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
 void C_vt_003AB4A8::SetArrows(int which) { CONV_STACK(which); ((CSsPinned *)this)->Touch(); g_ssSink[21] = which; }
 
 // 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
-void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
 {
     CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
     g_ssSink[8] = a;
@@ -157,6 +157,7 @@ void C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     g_ssSink[10] = (int)b;
     g_ssSink[11] = (int)b + 1;
     g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
 }
 CVec4 g_feColourSelected;
 float g_fe_56BD78;

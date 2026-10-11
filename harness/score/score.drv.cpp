@@ -97,12 +97,7 @@ CSnapSession *g_session;
 bool g_64B30C;
 int g_positionPoints[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
 CLapSource *g_735524;
-// 0x198390: progress=EAX, clobbers like a call.
-void ProgressReplayHook(CRaceProgress *p)
-{
-    g_sinkS = (int)p;
-    g_fp();
-}
+void ProgressReplayHook(CRaceProgress *p);
 void __stdcall ScorePositionAwards(CRaceProgress *p);
 void Func_197840(CRaceProgress *p);
 void ScoreWindowAwards(CRaceProgress *p);
@@ -276,6 +271,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 83 && Func_197BE0((CCarEntity *)a, slot != 0, (CCarEntity *)b, slot)) r += 10;
     if (k == 84 && Func_197D20((CCarEntity *)a, (CCarEntity *)b, slot, k != 0)) r += 11;
     if (k == 85) { if (((CRacerEndBlock *)((char *)&g_raceState.racerPool[0] + 0x16D0))->Func_198250(true, &g_raceState.racerPool[0])) r += 12; }
+    if (k == 86) ProgressReplayHook(&a->progress);
     switch (k) {
     case 0: NetFlag10_A(&g_netSession, slot); break;
     case 1: NetFlag10_B(&g_netSession, slot); break;

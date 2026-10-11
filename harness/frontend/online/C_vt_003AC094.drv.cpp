@@ -1,20 +1,68 @@
 // Harness driver for src/frontend/online/C_vt_003AC094.cpp.
 #include "frontend/online/screens_C_vt_003AC094.h"
+#include "frontend/widgetmgr.h"
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #include "common/conv.h"
+#include "common/align.h"
 CTextBank *g_textBank;
 // g_fe_56F230: defined in src/frontend/online/C_vt_003AC094.cpp (tools/datadefs.py)
 static void (*volatile g_acClob)();
 static volatile int g_acSink[8];
-void *volatile g_acEscape[] = { &g_textBank, &g_fe_56F230 };
+CVec4 g_feColourSelected;               // 0x557890
+float g_fe_56F228;                      // 0x56F228
+CFont *g_fontSmall;                     // 0x4D6188
+bool g_fe_55490A;                       // 0x55490A (g_widgetMgr+0x49D0 + 0xA)
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall };
 
 void COnlineScreen3AC094::Slot0() {}
 void COnlineScreen3AC094::Slot1() {}
 COnlineScreen3AC094 g_screenList;
 
-extern "C" __declspec(dllexport) void HarnessEntry()
+// 0x1C3750 / 0x1C4750: only their addresses are stored in the rows.
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell)
 {
-    g_screenList.UpdateList();
+    g_acSink[0] = (int)pos + (int)limit + (int)buf + (int)xf + (int)cell;
+    g_acClob();
+}
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
+{
+    g_acSink[1] = (int)out + unused + (int)cell;
+    g_acClob();
+}
+
+// 0xED140 (this=ECX) and 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
+struct CAcPinned { void Touch(); };
+void CAcPinned::Touch()
+{
+    ALIGN_NEED();
+    g_acSink[2] = (int)this;
+    g_acClob();
+}
+typedef void (CAcPinned::*PFN_AcTouch)();
+PFN_AcTouch volatile g_acPinTouch = &CAcPinned::Touch;
+void C_vt_003AB4A8::Func_ED140() { ((CAcPinned *)this)->Touch(); g_acSink[3] = 1; }
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    ALIGN_NEED();
+    g_acSink[4] = a;
+    g_acClob();
+    g_acSink[5] = (int)b;
+    g_acSink[6] = (int)b + 1;
+    g_acSink[7] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
+}
+
+extern "C" __declspec(dllexport) void HarnessEntry(int k)
+{
+    if (k == 1)
+        g_screenList.Func_AF090();
+    else
+        g_screenList.UpdateList();
 }

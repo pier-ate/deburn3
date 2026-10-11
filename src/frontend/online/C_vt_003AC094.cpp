@@ -10,6 +10,8 @@
 #include "frontend/fecommon.h"
 #include "frontend/fetext.h"
 #include "frontend/C_vt_003ABEE4.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
 
 // The caption text ids (0x3EB058, initialised data).
 static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
@@ -119,6 +121,88 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
         FormatCountText(dst, m_40);
         break;
     }
+    return true;
+}
+
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell);   // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+extern CVec4 g_feColourSelected;                // 0x00557890
+
+// FUNCTION: 0x000af090 ?Func_AF090@COnlineScreen3AC094@@QAE_NXZ (NONMATCHING)
+// Frame (sub esp,0x38), loop structure, ECB60/ED140/UpdateList call sequence and the cell/row stores are in
+// the game's shape; differs: the three function-scope CVec2 (v0 -1,-1 then 560,240 / v1 / v2) are
+// scalar-replaced here (the game keeps them in the slots +0x18/+0x20/+0x28 and copies v0 into the list
+// through the stack), constants/XMM hoist order (g_fe_56F230 in XMM3, g_fe_56F228 in XMM2 in the game),
+// font reload per store and the zero register. tried: separate/block-scoped CVec2, component vs
+// CVec2 assignment after the loop, v0 copy through (CVec2 *), declaration order v2,v1,v0, escape of fonts.
+// (this=ESI)
+// Builds the list layout (seven item records, the footer and the seven rows of two styled cells),
+// shows the scrolling text box (g_widgetMgr+0x49D0) over it and fills the rows.
+bool COnlineScreen3AC094::Func_AF090()
+{
+    m_c1c = 2;
+    m_list.mode = 2;
+    m_list.rows = m_list.rowArr;
+    m_list.items = m_list.itemArr;
+    m_list.m_1c = m_440;
+    CVec2 v2(1.0f, 0.5f);
+    CVec2 v1(0.0f, 0.5f);
+    CVec2 v0(-1.0f, -1.0f);
+    *(CVec2 *)&m_list.posX = v0;
+    m_list.footer = &m_list.footerObj;
+    m_list.footerObj.a = 48.0f;
+    m_list.footerObj.b = 304.0f;
+    m_list.footerObj.e = 176.0f;
+    m_list.count = 7;
+    m_list.footerObj.c = false;
+    m_list.footerObj.d = 0.0f;
+    m_list.footerObj.f = false;
+    for (int i = 0; i < 7; i++) {
+        m_list.itemArr[i].x = 8.0f;
+        m_list.itemArr[i].y = 24.0f;
+        m_list.itemArr[i].flag = false;
+    }
+    for (int i = 0; i < 7; i++) {
+        CVec4 colour;
+        if (i == 3) {
+            colour = g_feColourSelected;
+        } else {
+            colour = g_feFade.colour;
+            colour.w = 1.0f - AbsInt(i - 3) * g_fe_56F230;
+        }
+        CListCell *a = &m_cellA[i];
+        a->pivot = v1;
+        a->colour = colour;
+        a->text = m_text[i];
+        a->height = g_fe_56F228;
+        a->font = g_fontSmall;
+        a->style = 0;
+        CListCell *b = &m_cellB[i];
+        b->pivot = v2;
+        b->colour = colour;
+        b->text = m_other[i];
+        b->height = g_fe_56F228;
+        b->font = g_fontSmall;
+        b->style = 0;
+        CListRow *r = &m_list.rowArr[i];
+        r->draw0 = (void *)DrawFeCellFitB;
+        r->text0 = (void *)FeDrawCellText;
+        r->cell0 = a;
+        r->draw1 = (void *)DrawFeCellFitB;
+        r->text1 = (void *)FeDrawCellText;
+        r->cell1 = b;
+    }
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    v0.x = 560.0f;
+    v0.y = 240.0f;
+    v1.x = 40.0f;
+    v1.y = 128.0f;
+    v2.x = 0.0f;
+    v2.y = 0.0f;
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &v0, &v1, &v2, true, &m_list, m_sprites);
+    UpdateList();
     return true;
 }
 
