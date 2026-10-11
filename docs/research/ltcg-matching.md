@@ -2411,3 +2411,46 @@ Only then was the frame 0x44. Rule: when a frame is 0x10 too big, look first for
 
 - AddHit 0x12F9B0 (physics_002) matches. The game computes `idx*0x30` (`shl ecx,4` after `lea ecx,[ecx+ecx*2]`) and a separate `(idx*3+9)*16` lea for one sub-field store. Write that field as float arithmetic on the object, `float *d = (float *)obj + (idx * 3 + 9) * 4; d[0]=dir[0]; d[1]=dir[1]; d[2]=dir[2];`. Take a slot pointer (`SPartHitSlot *h = &obj->m_hits[idx]`) only for the pos store, and write the later w/kind stores through `obj->m_hits[idx]` again. Otherwise the compiler folds +0x80 into `h`, and the offsets become +0x1c/+0x20 instead of `ecx+0x9c/0xa0`.
 - Unsolved, shared by 0xB95B0, 0x18D020 and 0xD7F00: the game loads a small constant register (`mov dl,1`, `mov edx,1`, or a float-typed `xor edx,edx`) immediately before its first use; ours hoists it to the head of the store run. Chained assignment, a named local, bool/int/char and store reordering don't move it. Likely the constant is created at a different IL point in the game, for example inside an inlined helper. Try an inline helper that does the store next.
+
+## esc45_thiseax: `this` arriving in EAX and copied, where ours arrives direct (2026-10-11)
+
+**Rule (lab-proven).** A parameter that the function uses itself AND passes to a callee that takes it
+*directly* in a callee-saved register R (ESI/EDI/EBX, a custom convention the callee chose because it never
+writes R) is allocated to R in the caller and arrives in a scratch register (EAX first) and is copied:
+`push esi; mov esi,eax`. This is a second cause of the R3 "scratch arrival copied" form, besides writing R
+elsewhere: the game functions below never write R after the copy. A parameter that is only forwarded (no
+other use) still arrives directly (R3a). The caller's own call shape does not matter (R7 holds).
+
+Lab: research/phase4/conventions/e45_thiscopy.cpp (`python research/phase4/conventions/run.py
+research/phase4/conventions/e45_thiscopy.cpp -s "@W"`): G() takes this=ESI direct. F0
+(loop, no G call) gets this=EDI direct; F1 (one G call between two uses), F2/F3 (G after a loop, also through a
+forceinline wrapper) and F4 (G first) all get `push esi; mov esi,eax`. F5 (`g_fp(); G();`, pure forward)
+gets ESI direct; F7(o) forwarding `o` only gets o=ESI direct and this=EDI direct.
+
+Game cases: CTrafficDriver::Update 0x1A6B40 (`mov edi,eax`; calls Drive 0x1A7910 this=EDI direct),
+CRoadNode::Init 0x1A5680 (`mov edi,eax`; calls RefreshTimes 0x1A5790 this=EDI direct), CTrafficWorld::UpdateLoad
+0x1A13F0 (`mov esi,eax`; calls SetLanesFromData 0x1A2770 this=ESI direct).
+
+**Diagnosis recipe.** If the game copies a param from EAX into R and ours takes it in R (or another register)
+directly: list the function's callees (`convprobe.py xbe <callee>`) and find the one that takes the value in R
+directly. Then check that callee's convention in OUR build (`harness.py --dump` or its tryfn diff head). If it
+is wrong there (stack or another register), fix the callee first; the caller's boundary follows. A probe
+that deletes a suspect call (one run, then revert) shows whether a competing fixed-register demand is the cause.
+
+How it played out here (trafficmodels 29 -> 31, nothing lost):
+- RefreshTimes 0x1A5790 had `this` on the stack (ret 0xC) because one `float *cell` was computed for all
+  three arms; it was a fifth value live across RandomTime next to EBX/EBP/ESI/EDI. The cell pointer as a local
+  of the onlyDue arm only (the other arms index `this` directly) MATCHES.
+- That fixed CRoadNode::Init's boundary (this=EAX copied to EDI, links=EDX; was ECX/ESI): 68 -> 36 lines, left
+  are the m_scripted branchy store and a pointer-based zero pair (bool helper / zero-pair helper / `? 1 : 0` /
+  base +0x50 all gave identical output).
+- Init's old links=ESI was a fixed ESI demand inside UpdateLoad, which pushed `this` off ESI into EDI direct.
+  With it gone, UpdateLoad gets `push esi; mov esi,eax` like the game (737 -> 721 lines; frame 0x14 vs push ecx
+  left). A probe that removed the Init call alone gave the same boundary.
+- CTrafficDriver::Update 0x1A6B40 got its boundary the same way when p504 replaced the Drive stand-in by the real
+  body (this=EDI direct). The p495 note blamed the driver; a single-call driver gives the same EAX copy.
+- UpdateModelLoad 0x1A4260 MATCH: `&g_localOwnerId` escaped in harness/world/trafficmodels.btv.cpp. The game
+  reloads the owner id after every CLock::TryAcquire (whose `busy = -1` store may alias it); unescaped, LTCG
+  kept it in EDX across the call in both UpdateLoad and UpdateModelLoad. Other drivers already escape it.
+- EnterBrowse 0x95430 (C_vt_003ABF94) already had this=EAX since esc29; LobbyPromptCb7 0x94F90 matches. The
+  PROGRESS.md queue item is stale.

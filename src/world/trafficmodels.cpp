@@ -1807,23 +1807,26 @@ void CTrafficWorld::SetLanesFromData()
 #undef DATA
 }
 
-// FUNCTION: 0x001a5790 (NONMATCHING this lands on the stack (ret 0xC, EBP) instead of EDI, loop IVs/spills allocated differently; tried: flat float index, base IV, pointer walk, early return, do-while with copied t/zero)
+// FUNCTION: 0x001a5790
+// (esc45: the cell pointer is a local of the onlyDue arm only; one `cell` for all three arms is a fifth value
+// live across RandomTime, which sent `this` to the stack (ret 0xC) and with it the conventions of
+// CRoadNode::Init 0x1A5680 and CTrafficWorld::UpdateLoad 0x1A13F0.)
 void CRoadNode::RefreshTimes(float t, bool onlyDue)
 {
     if (m_scripted || !g_trafficFrozen) {
         for (int g = 0; g < m_links->numLinks; g++) {
             for (int slot = 1; slot < 7; slot++) {
                 if (m_times[g][slot] > 0.0f) {
-                    float *cell = &((float *)this)[0x27 + g * 7 + slot];
                     if (slot < 6) {
                         if (onlyDue) {
+                            float *cell = &((float *)this)[0x27 + g * 7 + slot];
                             if (t >= *cell)
                                 *cell = RandomTime(g, slot, t);
                         } else {
-                            *cell = RandomTime(g, slot, t);
+                            ((float *)this)[0x27 + g * 7 + slot] = RandomTime(g, slot, t);
                         }
                     } else {
-                        *cell = t;
+                        ((float *)this)[0x27 + g * 7 + slot] = t;
                     }
                 }
             }
@@ -2388,7 +2391,7 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
     }
 }
 
-// FUNCTION: 0x001a5680 (NONMATCHING this/links arrive in ECX/ESI instead of EAX->EDI/EDX because the RefreshTimes callee (0x1a5790, itself NONMATCHING: this on the stack, ret 0xC) has the wrong convention here; the body itself is the same shape; tried: nested loop vs flat zeroing, cast views)
+// FUNCTION: 0x001a5680 (NONMATCHING esc45: the boundary now follows the game (this=EAX copied to EDI, links=EDX) since RefreshTimes 0x1A5790 matches (this=EDI direct); left: the m_scripted store (game branchy `xor eax,eax / mov eax,1` then `mov [edi+0x114],al`, ours setne) and the +0x94 pair zeroed through `lea eax,[edi+0x94]` with ECX=0 (ours EBX immediates), the link loop base (+0x50 vs +0x54); tried: `? 1 : 0`, a zero-pair pointer, base +0x50 with e[-2] (identical output), bool/zero-pair inline helpers)
 bool CRoadNode::Init(const CNodeLinks *links)
 {
     for (int g = 0; g < 4; g++)
@@ -2574,7 +2577,9 @@ struct CTrafficLoadView
     int           state;                // +0x374FC 1/0x18 = restart, 2 = start next, 3 = wait, 0x17 = finished
 };
 
-// FUNCTION: 0x001a4260 (NONMATCHING 6 lines: the game stores done=false (lea eax,[+0x374f0]; mov [eax],bl) before the g_localOwnerId cmp/cmov that picks the size; ours schedules the cmp/cmov first; everything else identical; tried: size inline in the Load arg, if/else size, flag-pointer local, buf local, done store after strcat)
+// FUNCTION: 0x001a4260
+// (esc45: the done=false store before the g_localOwnerId load needed &g_localOwnerId escaped in the harness
+// (harness/world/trafficmodels.btv.cpp): the game treats the owner id as memory a store may alias.)
 bool CTrafficWorld::UpdateModelLoad()
 {
     CONV_STACK_THIS();
@@ -2724,11 +2729,15 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 
 #define tw this
 // FUNCTION: 0x001a13f0 (NONMATCHING)
-// Structure, store sets and callee conventions agree (score 1144); the register homes differ: the game receives
-// this in EAX and copies it to ESI (lock pointer EDI, held pointer EBX, one spilled counter [esp+0xc], frame
-// push ecx), ours receives this directly in EDI (frame sub esp,0x18, lock pointer ESI). tried: named `tw = this`
-// copy vs `#define tw this`, six/five unrolled list and mask helpers, forceinline wrappers for the five
-// same-TU callees (they keep ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0 matching: 29/29).
+// Structure, store sets and callee conventions agree. esc45: `this` now arrives in EAX and is copied to ESI as
+// in the game (it is passed to SetLanesFromData 0x1A2770, which takes this=ESI; before, CRoadNode::Init's
+// wrong links=ESI convention competed for ESI and `this` went to EDI direct). Left: frame `sub esp,0x14` vs
+// the game's `push ecx` (one spilled counter [esp+0xc]), the lock pointer is EDI in both now but the
+// held/lock set-up order and the owner==2 pick (game jne to `mov ecx,edi`, ours lea + je) differ, then the
+// homes of the list/mask loops. tried: named `tw = this` copy vs `#define tw this`, six/five unrolled list
+// and mask helpers, forceinline wrappers for the five same-TU callees (they keep ReleaseCar 0x1A3970 and
+// StepLinks 0x1A5FE0 matching), driver caller shapes (dedicated entry, loop caller, aligned provider: no
+// effect on the convention), if/else for the lock pick (identical output).
 bool CTrafficWorld::UpdateLoad()
 {
     char *data;

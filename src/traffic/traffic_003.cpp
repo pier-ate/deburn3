@@ -366,7 +366,7 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
     c->m_3E = 0xFFFF;
 }
 
-// FUNCTION: 0x001a6b40 ?Update@CTrafficDriver@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING this arrives in EDI direct (no push/copy) where the game gets it in EAX and copies it (push edi; mov edi,eax), so every later line is offset; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness; the callee-saved arrival is not understood)
+// FUNCTION: 0x001a6b40 ?Update@CTrafficDriver@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING esc45: `this` now arrives in EAX and is copied to EDI like the game, since Drive 0x1A7910 (this=EDI direct) is real source: a function that passes its own used `this` to a callee taking it directly in a callee-saved register receives it in EAX and copies it; first difference now the float constants/xmm homes of the near-racer test (game xmm3/xmm4, ours xmm2/xmm3) and the jle displacement; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness (no effect on the convention: a single call gives the same EAX copy))
 // Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
 // close (m_17b bit per racer, the g_trafficWorld near lists), removes a vehicle that ran off the end of its
 // lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.

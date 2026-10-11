@@ -11,6 +11,9 @@ static void *volatile g_btvEscape;
 CIdList g_vehicleList;                  // 0x004D2000
 CLoadQueue g_loadQueue;                 // 0x004AEDDC
 int g_localOwnerId;                     // 0x003FA644
+// Written by the session code through pointers in the game: UpdateLoad 0x1A13F0 reloads it after every
+// CLock::TryAcquire (whose `busy = -1` store may alias it); unescaped, LTCG keeps it in EDX across the call (esc45).
+void *volatile g_btvOwnerEscape = &g_localOwnerId;
 int g_btvLoadMark = -1;                 // 0x003F7644
 int g_btvSizeA, g_btvSizeB;             // 0x003FA4EC / 0x003FA02C
 

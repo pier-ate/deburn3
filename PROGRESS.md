@@ -130,7 +130,6 @@ These were carried over from the wave and consolidation notes. They haven't been
 
 **Escalation queue** (`build/escalation_queue.txt`):
 - Stand-in conventions in frontend online: Setup 0xD0150, SkipBlockHeader and SetupTextBox 0x1C2790 (p37_fe), plus esc10's remaining kinds (see build/reports/esc10.txt).
-- C_vt_003ABF94: EnterBrowse `this` arrives in EAX in the game and EDI in ours. It blocks 0x94F90 and probably others in that TU.
 - **C_vt_003AC6F8 driver symbol lookups:** 0x1B9050 and 0x1B9070 are ambiguous, and one symbol is not found. Fix the TARGET substrings in the driver.
 - **esc7 triage:**
   - 0xD3AD0 and 0x69340 are plain R7b (ALIGN_NEED in the callee stand-ins);
