@@ -12,30 +12,32 @@ struct SUiItemList
 {
     SUiItem *m_items;                   // +0x00
     int      m_count;                   // +0x04
-    int      m_08;                      // +0x08
+    float    m_08;                      // +0x08 strip thickness (UiItemDrawLeaf's last argument)
     float    m_0c;                      // +0x0C flatness tolerance
 };
 
 struct SUiState
 {
-    char m_pad[0x10];
+    float m_originX, m_originY;         // +0x00 (SUiPanel::m_origin)
+    float m_extentX, m_extentY;         // +0x08 (SUiPanel::m_extent)
     char m_10[1];                       // +0x10 sub-object handed to the item draw
 };
 
 struct SUiView
 {
-    char         m_pad[8];
-    int          m_08;                  // +0x08
+    float        m_scaleX, m_scaleY;    // +0x00 draw scale (times the panel extent)
+    struct CTexture *m_08;              // +0x08 texture, null = untextured
     SUiItemList *m_list;                // +0x0C
+    float        m_speed;               // +0x10 texture scroll speed (times the UI clock)
 };
 
 extern CRaceClock g_uiClock;            // 0x0049FA98
 
 // 0x1C07F0 (cdecl, recursive: keeps the declared convention; not decompiled)
-void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, int a, void *sub, float c, int d);
+void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, struct CTexture *a, void *sub, float c, float d);
 // Callees of DrawUiItem, not decompiled yet (placeholder names; item/view/a/state/sub as DrawUiItem's).
 bool UiItemIsLeaf(SUiItem *item, float tolerance);                                  // 0x1C0890 (item=EAX, tolerance on the stack; render2d_004)
-void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
+void UiItemDrawLeaf(SUiItem *item, SUiView *view, struct CTexture *a, SUiState *state, void *sub, float d);   // 0x1C0BD0 (item=EAX, view=ECX, a=EDI)
 struct CMatrix;
 extern CMatrix g_uiSplitLeft;                                                       // 0x417FE0
 extern CMatrix g_uiSplitRight;                                                      // 0x418020

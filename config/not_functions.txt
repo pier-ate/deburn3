@@ -1,6 +1,7 @@
 # Starts in config/function_starts_vtable_agent.csv that batch agents showed are not functions, but that
 # tools/falsestarts.py does not flag. tools/mkbatch.py never assigns these. One 0x<va> per line, then the evidence.
 0x0008E800  epilogue of 0x8E0C0 (p426_mix, p427_mix)
+0x00093500  false start inside 0x932B0 (p456_mix)
 0x0016E910  no references, starts mid-flow (test cl,cl; je) inside 0x16E5E0 (checked 2026-10-11)
 0x0018E230  no references, starts with a jbe inside 0x18E0E0 (checked 2026-10-11)
 0x000B7120  inside DrawTallySprite 0xB6F90 (real extent 0xB6F90-0xB7996; p428_mix)

@@ -5514,3 +5514,5 @@ address,name,kind,convention,confidence,source,notes
 0x0006A7C0,C_vt_003AC150::OnMessage,function,member-stack,likely,p452_fe,vtable 0x3AC150 slot 0 (src exists NONMATCHING)
 0x000B2860,COnlineScreen3ABE84::Func_B2860,function,thiscall,medium,p453_mix,this=EDI; options screen Slot0 case 0 input handling (accept/back/up/down/left/right)
 0x00068D00,C_vt_003AC1EC::OnMessage,func,this=ecx 4 stack ret 0x10,matched,p455_mix,name-entry prompt flow state (g_menuFlow+0x368); the va=? trap of bugs 14/15
+0x00408128,g_fe408128,data,none,medium,p456_mix,40.0f numerator of the picker entry sprite width (divided by widget+0x10)
+0x0040812C,g_fe40812C,data,none,medium,p456_mix,40.0f numerator of the picker entry sprite height (divided by widget+0x14)

@@ -77,6 +77,9 @@ void Set2DMode(int mode);                                          // 0x001C82E0
 // 0x001C7710 (pts=EAX, colour=ECX, origin/count/uvs on the stack; p249_cg1, placeholder name): the textured strip.
 void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs);
 
+// 0x001C7C90 (pts=EAX, colour=ECX; origin and count on the stack): the untextured strip.
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+
 // 0x001C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours);
 

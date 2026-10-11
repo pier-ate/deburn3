@@ -1,5 +1,6 @@
 // Harness driver for src/cg1/render2d/render2d_004.cpp.
 #include "cg1/uilist.h"
+#include "cg1/twod.h"
 #include "common/pin.h"
 #include "common/conv.h"
 #include "common/align.h"
@@ -71,22 +72,42 @@ void CRaceClock::ApplyRate()
 
 
 // Stand-ins for the undecompiled callees of DrawUiItem.
-void UiItemDrawLeaf(SUiItem *item, SUiView *view, int a, SUiState *state, void *sub, int d)
+// UiItemDrawLeaf 0x1C0BD0 is real source now; its 2D-library callees:
+C2DTexture *g_2dTexture;                // 0x4A1B78
+unsigned int g_2dBatchCount;            // 0x4A1B9C
+C2DTexture *g_2dBoundTexture;           // 0x75DB70
+void *volatile g_leafEsc[] = { &g_2dTexture, &g_2dBatchCount, &g_2dBoundTexture };
+void Flush2D() { g_fp(); }
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
-    CONV_STACK(state); CONV_STACK(sub); CONV_STACK(d);
-    ALIGN_NEED();
-    int t = g_ret;
-    g_esc = item;
-    g_esc = view;
+    g_esc = palette;
     g_fp();
-    g_sink = a + t;
-    g_ret = a;
-    g_sink = t + 3;
-    g_ret = t + 4;
-    g_sink = t;
-    g_sink = t + 1;
-    g_esc = state; g_esc = sub;
-    g_sink = d;
+}
+PIN_FUNC(D3DDevice_SetPalette);
+// 0x1C8470 Set2DStateA (index=ESI)
+void Set2DStateA(int index) { g_sink = index; g_fp(); g_sink += index; }
+// 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame.
+void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
+    ALIGN_NEED();
+    g_esc = (void *)pts;
+    g_esc = (void *)colour;
+    g_fp();
+    g_esc = (void *)origin;
+    g_esc = (void *)uvs;
+    g_esc = (void *)count;
+}
+// 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, two on the stack; 8-aligned frame.
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin); CONV_STACK(count);
+    ALIGN_NEED();
+    g_esc = (void *)pts;
+    g_esc = (void *)colour;
+    g_fp();
+    g_esc = (void *)origin;
+    g_esc = (void *)count;
 }
 // 0x1622C0 TransformVec4: v=ECX, m=EDX, hidden result slot on the stack (caller-pop).
 CMatrix g_uiSplitLeft, g_uiSplitRight;
@@ -150,7 +171,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, SUiState *state, S
         UiListExtent(view->m_list, (CVec2 *)g_esc);
     } else if (which == 2) {
         ALIGN_PROVIDER();
-        DrawUiItem(state, view, (SUiItem *)g_esc, g_sink, g_esc, g_sink, g_sink);
+        DrawUiItem(state, view, (SUiItem *)g_esc, (CTexture *)g_esc, g_esc, (float)g_sink, (float)g_sink);
     } else if (which)
         CallA(state, view);
     else

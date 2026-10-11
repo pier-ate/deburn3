@@ -725,6 +725,93 @@ void C_vt_003AB4D0::Func_E1AF0(float t)
     Func_DA910(t);
 }
 
+extern float g_fe408128, g_fe40812C;    // 0x00408128, 0x0040812C (40.0 each: the entry sprites' size numerators)
+
+// FUNCTION: 0x000da910 ?Func_DA910@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING frame, convention (this=ESI, t on the stack, ret 4), both count/limit switches, status switch with its jump table and the sprite stores have the game's shape; differs only in XMM allocation: the game hoists 0 (XMM5), 1.0 (XMM3) and t (XMM2) at entry and keeps 0.5/-0.5 in XMM1/XMM4 and col in XMM6, ours puts 0=XMM6, t=XMM5, 1.0=XMM4 and loads t from memory for the alpha test; tried: col copy as assignment vs copy-init, alpha as else-if vs 0-store then compare, p-pointer for the +0x24/+0x28 stores)
+// Updates the region's entry sprites for blend t: releases the flash block of the last selection,
+// then for each entry with a sprite picks its scale / colour index from its status (the selected
+// entry grows with t, the previous one shrinks) and places it on its layout point, size 40 / box.
+void C_vt_003AB4D0::Func_DA910(float t)
+{
+    CVec4 col = *(const CVec4 *)g_feCameraTarget;
+    Clock() = 0.0f;
+    if (Flag8E8())
+        col.w = t;
+    else {
+        col.w = 0.0f;
+        if (!(0.0f >= t))
+            col.w = 1.0f;
+    }
+    if (Flash()) {
+        g_feTexDict.Free(Flash(), m_layer + 0xD);
+        Flash() = 0;
+        Spr(m_last)->p.m_2c = 1.0f;
+        Func_E09F0();
+    }
+    int count, limit;
+    switch (m_region) {
+    case 0: count = 9; break;
+    case 1: count = 12; break;
+    case 2: count = 7; break;
+    default: count = 0; break;
+    }
+    switch (m_region) {
+    case 0: limit = 6; break;
+    case 1: limit = 8; break;
+    case 2: limit = 4; break;
+    default: limit = 0; break;
+    }
+    float s;
+    for (int i = 0; i < count; i++) {
+        bool unlocked = m_ids[m_region][i] >= limit;
+        CFeFlashSprite *spr = Spr(i);
+        if (!spr)
+            continue;
+        switch (Status(i)) {
+        case 4:
+            if (i == m_pos) {
+                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x32 : 0x2F;
+                s = t * 0.5f + 0.5f;
+            } else if (i == m_last) {
+                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x34 : 0x31;
+                float k = t * -0.5f;
+                s = k + 1.0f;
+            } else {
+                *(unsigned char *)&spr->p.m_34 = unlocked ? 0x34 : 0x31;
+                s = 0.5f;
+            }
+            break;
+        case 1:
+            if (i == m_pos) {
+                s = t * 0.5f + 0.5f;
+            } else if (i == m_last) {
+                float k = t * -0.5f;
+                s = k + 1.0f;
+            } else {
+                s = 0.5f;
+            }
+            break;
+        case 2:
+        case 3:
+            s = 1.0f;
+            break;
+        }
+        CVec2 sz(g_fe408128 / Raw<float>(0x10), g_fe40812C / Raw<float>(0x14));
+        CVec2 pt = GetLayoutPoint(m_region, i);
+        CVec2 half = sz * 0.5f;
+        CVec2 pos = pt - half;
+        Spr(i)->pos = pos;
+        Spr(i)->size = sz;
+        CFeFlashParams *fp = &Spr(i)->p;
+        fp->m_24 = 0.0f;
+        fp->m_28 = 0.0f;
+        Spr(i)->p.m_2c = s;
+        Spr(i)->colour.v = col.v;
+        if (Spr(i + 13))
+            Spr(i + 13)->colour.v = col.v;
+    }
+}
+
 // FUNCTION: 0x000d7f00 ?Init@C_vt_003AB4D0@@QAEXXZ (NONMATCHING only the `xor edx,edx` (the float-typed zero for the +0x18C/+0x1C0 groups) is hoisted above the first +0x188 store here, the game emits it right before the +0x18C group; tried: shared float local, int/pointer/float typed zero groups, unrolled float stores (use xmm0), loops, 0x1F0 group as pointers)
 void C_vt_003AB4D0::Init()
 {

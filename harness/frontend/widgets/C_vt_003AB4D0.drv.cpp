@@ -129,15 +129,8 @@ extern "C" short g_layoutPointsStorage[64];
 short g_layoutPointsStorage[64] = { 1, 2 };
 #pragma comment(linker, "/alternatename:?g_layoutPoints@@3QBUCLayoutPoint@@B=_g_layoutPointsStorage")
 void *volatile g_drvEscapeLayout[] = { g_layoutPointsStorage };
-// 0xDA910: this=ESI, t on the stack, ret 4; calls out.
-void C_vt_003AB4D0::Func_DA910(float t)
-{
-    CONV_STACK(t);
-    g_sink[1] = (int)this;
-    g_feClob();
-    g_sink[2] += (int)this;
-    g_psink0[2] = (void *)(int)t;
-}
+// 0xDA910 is the real body in the src file now; its data:
+float g_fe408128 = 40.0f, g_fe40812C = 40.0f;   // 0x408128, 0x40812C
 
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 static void *volatile g_psink[4];
