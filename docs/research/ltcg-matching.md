@@ -2336,3 +2336,13 @@ Findings that did not turn into matches (details in build/reports/match_m40.txt)
 - 0x1C67D0 CSpriteView::Render: the NONMATCHING note (epilogue pops) was stale; the diff is the Step2DPool call (acc in ECX in ours, EAX in the game; the game's body loads clip into ECX first). 0x1C4950: float height XMM5 vs XMM6 is SetupTextBox's own allocation.
 - 0x1BEAE0: hoisting `int localId = session->m_localPlayerId;` above the zero stores gives the game's first load; the float field copy m_817c -> m_restartValue goes through an integer register in the game (a float or int local changes it).
 - 0x167BF0, 0x5FFD0, 0x125CF0: variants.py grids (3-4 forms each) all scored worse than the baseline.
+
+## match_m41: applying the M40 driver finding (no new matches)
+
+Audit of every driver with FE_ALIGNED_FRAME / ALIGN_PROVIDER / ALIGN_NEED (build/agent_m41/scan.py lists the ones whose HarnessEntry or a non-noinline function holds the frame, crossed with progress.json). Result: apart from the already-fixed C_vt_003AB568, no driver left an aligned frame in HarnessEntry in front of an EBX-this NONMATCHING target. The FE_ALIGNED_FRAME users (AB4C8, AB4F0, AB500, AB5A0, widgets_010, render2d_005) already keep the frame in noinline helpers; AB530's HarnessEntry frame is faithful (convprobe 0xC7C20: its game caller 0x74C60 has push ebp / and esp,-16) and its only NONMATCHING target (0xC7C20) differs in body shape, not frame.
+Experiments (all reverted, scores identical or worse; every touched TU re-run with progress.py --force, total stays 2560):
+- screens_022 0x82FC0 (game this=EAX + x on stack, ret 4): calling it from a noinline helper holding ALIGN_PROVIDER leaves it at this-on-stack/ret 8 (score 277 both ways): the convention choice is not the frame.
+- AB4D0 0xE0740 / 0xE0250: the game has exactly one caller each, inside a src function (0xE0250 -> 0xE0740; 0xE1F10 -> 0xE0250); removing the driver's extra CallE0740/CallE0250 changes no score (300/104).
+- AB4C8 0xEFC60: dropping the driver's ArrowCaller makes 0xEFC60 inline into its only game caller 0xEFF90 and vanish as a target (score '?'): the extra driver caller is what keeps it out of line; keep it.
+- ABE54 0x98370 (vtable-only, own `and esp,-8`): calling Slot0 from a non-aligned noinline helper instead of the aligned helper: no change (12).
+Rule: a driver caller is only evidence about a target if the game has such a caller; when the real caller is a src function, a duplicate driver caller neither helps nor changes the target, except that it keeps a single-caller function from being inlined.
