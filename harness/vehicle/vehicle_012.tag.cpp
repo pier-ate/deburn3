@@ -1,0 +1,70 @@
+// Stand-ins and data for DrawTagSprite 0x18F060 (p450_play). Conventions follow the callee list in
+// build/ctxpack_p450_play.md; the bodies only keep LTCG from folding the calls.
+#include "common/pin.h"
+#include "core/conv.h"
+#include "core/matrix.h"
+#include "cg1/twod.h"
+#include "cg1/fenode.h"
+#include "frontend/feicons.h"
+#include "hud/hudwidget.h"
+#include "render/graphicsmgr.h"
+#include "score/combo.h"
+#include "game/racers.h"
+#include "app/racetask.h"
+
+static volatile int g_tagSink;
+static void TagClob() { g_tagSink++; }
+static void (*volatile g_tagFp)() = TagClob;
+
+float g_tagRangeA = 300.0f;             // 0x0060E540
+float g_tagRangeB = 300.0f;             // 0x0060E560
+bool  g_fe_5A3759;                      // 0x005A3759
+CVec4 g_hudTextColour, g_hudWhite, g_hudColourLo;       // 0x0054FA10, 0x0054FA30, 0x0054FA50
+CFont *g_font;                          // 0x004D6180
+CGraphicsManager g_graphicsManager;     // 0x004D6170
+void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_tagRangeA, &g_tagRangeB,
+                                 &g_hudTextColour, &g_hudWhite, &g_hudColourLo };
+
+void Set2DTexelBias(float x, float y) { g_tagSink += (int)x + (int)y; g_tagFp(); }
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin); CONV_STACK(count);
+    g_tagSink += (int)pts + (int)colour + (int)origin + count;
+    g_tagFp();
+}
+void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)
+{
+    CONV_STACK(origin); CONV_STACK(count);
+    g_tagSink += (int)rects + (int)colour + (int)origin + count + 1;
+    g_tagFp();
+}
+bool CRaceProgress::EitherMet(CRaceProgress *other) { g_tagSink += (int)this + (int)other; g_tagFp(); return g_tagSink != 0; }
+int CScoreCombo::CurrentEvent() const { g_tagSink += (int)this; g_tagFp(); return g_tagSink; }
+void CFeSpriteDef::SetupStyledText(float u0, float u1, float height, int style, const unsigned short *text,
+                                   const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
+                                   const CVec4 *colour, CFont *font)
+{
+    g_tagSink += (int)text + style + (int)scale + (int)anchor + (int)pivot + (int)colour + (int)font;
+    pos = *anchor;
+    size = CVec2(height, height);
+    this->colour = *colour;
+    g_tagFp();
+}
+void CFeSpriteDef::SetupStyledTextB(float u0, float u1, float height, int style, const unsigned short *text,
+                                    const CVec2 *scale, const CVec2 *anchor, const CVec2 *pivot,
+                                    const CVec4 *colour, CFont *font)
+{
+    g_tagSink += (int)text + style + (int)scale + (int)anchor + (int)pivot + (int)colour + (int)font + 2;
+    pos = *anchor;
+    size = CVec2(height, height);
+    this->colour = *colour;
+    g_tagFp();
+}
+void CFeSpriteDef::SetupRect(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour)
+{
+    g_tagSink += (int)anchor + (int)pivot + (int)size + (int)colour;
+    pos = *anchor;
+    this->size = *size;
+    this->colour = *colour;
+    g_tagFp();
+}

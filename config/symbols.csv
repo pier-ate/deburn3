@@ -5489,3 +5489,16 @@ address,name,kind,convention,confidence,source,notes
 0x0056F228,g_fe_56F228,data,,medium,p449_mix,float: text cell height of the online list rows
 0x004085A8,g_fe_4085A8,data,,medium,p449_mix,CVec2 (24,12) arrow size
 0x004085C0,g_fe_4085C0,data,,medium,p449_mix,CVec2 (0.3125,0) arrow uv1 (also 0x4085B0)
+0x0060E540,g_tagRangeA,data,float,likely,p450_play,"DrawTagSprite far limit when g_fe_5A3759 is set"
+0x0060E560,g_tagRangeB,data,float,likely,p450_play,"DrawTagSprite far limit when g_fe_5A3759 is clear"
+0x00754BB0,DrawTagSprite_s_chevronScale,data,float 16.5,likely,p450_play,"function-local static of DrawTagSprite (guard bit 1 at 0x754BB4)"
+0x00754BA0,DrawTagSprite_s_black,data,CVec4 (0;0;0;1),likely,p450_play,"function-local static of DrawTagSprite (guard bit 2 at 0x754BB4)"
+0x00416830,g_tagColOrange,data,CVec4 (0.49;0.25;0;1),likely,p450_play,"DrawTagSprite colour"
+0x00416840,g_tagColRed,data,CVec4 (0.5;0;0;1),likely,p450_play,"DrawTagSprite colour"
+0x00416850,g_tagColGrey,data,CVec4 (0.5;0.5;0.5;1),likely,p450_play,"DrawTagSprite colour"
+0x00416860,g_tagColBlue,data,CVec4 (0.125;0.25;0.5;1),likely,p450_play,"DrawTagSprite colour"
+0x00416870,g_tagColDim,data,CVec4 (0.5;0.5;0.5;1),likely,p450_play,"DrawTagSprite modulate"
+0x00570B10,s_cba80_startX,data,float 220,likely,p450_play,"C_vt_003AB5C0 TU-local initialised static (Slot0)"
+0x00570B1C,s_cba80_stepX,data,float 65,likely,p450_play,"C_vt_003AB5C0 TU-local initialised static (Slot0)"
+0x00570B44,s_cba80_rate,data,float 2.5,likely,p450_play,"C_vt_003AB5C0 TU-local initialised static (Slot0)"
+0x000CBA80,C_vt_003AB5C0::Slot0,func,thiscall,medium,p450_play,"vtable slot 0; float dt on the stack ret 4"

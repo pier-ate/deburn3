@@ -13,6 +13,7 @@
 #include "cg1/fenode.h"
 #include "core/textbank.h"
 #include "game/eventrequest.h"
+#include "app/racetask.h"
 #include <float.h>
 
 // Layout values this TU's initialisers computed (xcu_snapshot.bin: 0x570AE8 = 90, 0x570B18 = 438,
@@ -150,6 +151,108 @@ void C_vt_003AB5C0::Release()
         m_root = 0;
     }
     m_active = false;
+}
+
+static float s_cba80_startX = 220.0f;   // 0x570B10 (xcu_snapshot.bin)
+static float s_cba80_stepX  = 65.0f;    // 0x570B1C
+static float s_cba80_rate   = 2.5f;     // 0x570B44
+
+// FUNCTION: 0x000cba80 ?Slot0@C_vt_003AB5C0@@UAEXH@Z (NONMATCHING)
+// Structure and every constant agree; the game keeps zero in EDX (cmp [m_31],dl) where we use test al,al,
+// does not hoist the switch bound 3 into a register, calls CVec4::operator= out of line once
+// (c = m_0c->colour) and has the m_31 > 0 re-position as a Place with stack round trips. Tried: CVec4 c;
+// c = x (movaps now like the game), colour.v store, CVec2 operator- pos form, signed m_30.
+// Slot 0 (per frame; `arg` is the float frame time passed as its bits): a four-state fade of the
+// text line and the two arrow images (0 fade in, 1 hold, 2 fade out, 3 re-arm and step to the
+// next position, m_31 counts the steps).
+void C_vt_003AB5C0::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    if (g_race2E1EE)
+        dt *= 2.0f;
+    switch (m_30) {
+    case 0: {
+        m_2c -= dt;
+        if (m_2c < 0.0f) {
+            m_30 = 1;
+            m_28 = 0.3f;
+            return;
+        }
+        float a = 1.0f - m_2c * s_cba80_rate;
+        CVec4 c;
+        c = m_10->colour;
+        c.w = a;
+        m_10->colour = c;
+        if (m_31 == 0)
+            c.w = 0.0f;
+        m_14->colour = c;
+        if (m_31 == 3) {
+            c = m_0c->colour;
+            c.w = a;
+            m_0c->colour.v = c.v;
+        }
+        break;
+    }
+    case 1:
+        m_28 -= dt;
+        if (m_28 < 0.0f) {
+            m_30 = 2;
+            m_2c = 0.4f;
+        }
+        break;
+    case 2: {
+        m_2c -= dt;
+        if (m_2c < 0.0f) {
+            m_30 = 3;
+            return;
+        }
+        float a = m_2c * s_cba80_rate;
+        CVec4 c;
+        c = m_10->colour;
+        c.w = a;
+        m_10->colour = c;
+        if (m_31 == 0)
+            c.w = 0.0f;
+        m_14->colour = c;
+        if (m_31 == 1) {
+            c = m_0c->colour;
+            c.w = a;
+            m_0c->colour.v = c.v;
+        }
+        break;
+    }
+    case 3: {
+        m_30 = 0;
+        m_2c = 0.4f;
+        m_31--;
+        int tex;
+        float w, h;
+        if (m_31 == 0) {
+            w = 180.0f;
+            h = 90.0f;
+            tex = *(int *)((char *)&g_carSlots + 0x6A8);        // 0x4646C0
+        } else if (m_31 < 0) {
+            m_31 = 3;
+            w = 80.0f;
+            h = 40.0f;
+            tex = *(int *)((char *)&g_carSlots + 0x6A4);        // 0x4646BC
+        } else
+            goto place;
+        ((int *)m_10)[0x30 / 4] = tex;
+        ((int *)m_10)[0x34 / 4] = 0;
+        m_10->size.x = w;
+        m_10->size.y = h;
+    place:
+        float x = (m_31 == 0) ? 320.0f : s_cba80_startX - (float)(m_31 - 1) * s_cba80_stepX;
+        CFeSpriteDef *s10 = m_10;
+        CVec2 a10(x, s_textY);
+        s10->pos = a10 - s10->size * g_fePivotHalf;
+        CFeSpriteDef *s14 = m_14;
+        CVec2 a14(s_barW - x, s_textY);
+        s14->pos = a14 - s14->size * g_fePivotHalf;
+        break;
+    }
+    }
 }
 
 // FUNCTION: 0x000cbda0

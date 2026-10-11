@@ -46,17 +46,5 @@ int FindTrafficIndex(CgsID id)
             return i;
     return -1;
 }
-// 0x18F060: position in EDX (first use as a __fastcall sink's 2nd argument), nine stack arguments, ret 0x24,
-// aligned frame.
-void __fastcall DrawTagSink(int a, int b) { g_p170 += a + b; }
-PIN_FUNC(DrawTagSink);
-void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
-                             float scale, int money, int one, float flagScale)
-{
-    CONV_STACK(tags); CONV_STACK(text); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c);
-    CONV_STACK(scale); CONV_STACK(money); CONV_STACK(one); CONV_STACK(flagScale);
-    ALIGN_NEED();
-    DrawTagSink(0, (int)pos);
-    g_p170 = (int)tags + (int)text + a + b + c + money + one;
-    g_p170fp();
-}
+// 0x18F060 DrawTagSprite is now real source in src/vehicle/vehicle_012.cpp (p450_play); its callees
+// are stood in by vehicle_012.tag.cpp.
