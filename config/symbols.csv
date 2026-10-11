@@ -5624,3 +5624,4 @@ address,name,kind,convention,confidence,source,notes
 0x003F7580,g_scoreEvtVt3F7580_,data,-,low,p497_mix,score-event vtable record 4 (+0x5A4)
 0x003F7598,g_scoreEvtVt3F7598_,data,-,low,p497_mix,score-event vtable record 5 (+0x5D0)
 0x002113F0,BuddyRosterStatusText,function,cdecl,low,p498_fe,non-LTCG buddy library; (entry,out buffer) called from C_vt_003AB560::Func_BBB90
+0x0007F1E0,C_vt_003ABF54::Slot0,func,thiscall_virtual,medium,p499_fe,save-flow screen update (also object 0x55AB74): state 0xE keyboard page menu; else message-box result 0..12 drives the save flow

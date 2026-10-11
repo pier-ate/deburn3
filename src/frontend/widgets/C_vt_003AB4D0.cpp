@@ -1226,6 +1226,119 @@ void C_vt_003AB4D0::Func_E0440(int arg)
 extern float g_fe57173C;                // 0x0057173C (dynamic initialiser, 1 / (1.2 - 0.4)-style scale)
 extern float g_fe571668;                // 0x00571668 (dynamic initialiser: 0.0; declared again below)
 
+extern float g_fe_571598, g_fe_5716F4;  // 0x00571598, 0x005716F4 (dynamic initialisers: the start corner)
+extern float g_fe_5715FC, g_fe_57176C, g_fe_5717C4, g_fe_571798;    // 0x005715FC / 0057176C / 005717C4 / 00571798: phase end times
+extern float g_fe_571620, g_fe_571794, g_fe_571748, g_fe_5717B8;    // 0x00571620 / 00571794 / 00571748 / 005717B8: phase rate scales
+extern float g_fe_571630;               // 0x00571630 (slide-out rate)
+extern float g_fe_57164C, g_fe_57177C;  // 0x0057164C, 0x0057177C (dynamic initialisers: the end corner at the start of the slide-in)
+extern const CVec4 g_fe408150;          // 0x00408150 (.data: the reveal colour)
+
+// UpdateBars (this=EBX) reached through a wrapper with no aligned object (esc44): called directly
+// from the 16-aligned Func_E12D0 it costs UpdateBars 0xDD740 its MATCH.
+static __forceinline void CallUpdateBars(C_vt_003AB4D0 *w, float t)
+{
+    w->UpdateBars(t);
+}
+
+// FUNCTION: 0x000e12d0 ?Func_E12D0@C_vt_003AB4D0@@QAEXM_N@Z (NONMATCHING frame 0x54 vs the game's 0x74 and every instruction after the prologue shifts; the phase tree, sin calls, sprite stores and callee order follow the game; causes: the game keeps the start corner in XMM4/XMM5 and builds each CVec2 operator result through a stack temporary (about 0x20 more frame), and GetLayoutBoxEndAt (0x1588A0, ECX/EDX) gets its index on the stack in the harness (the same unsolved issue as camera_003 GetLayoutBoxEnd); tried: target copied from start vs constructed from the globals)
+// Lays the picker out for animation time t (flag: the direction of the final grow): slides the
+// corner at +0x28 away (t before the first phase), or the box corner / end towards the layout box in
+// phases, places the two edge pairs and the list sprites, fades them and sets the box sprite (+0x214).
+void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
+{
+    CVec2 start(g_fe_571598, g_fe_5716F4);
+    CVec2 cur;
+    CVec2 target(g_fe_571598, g_fe_5716F4);
+    CVec2 boxPos = GetLayoutBoxPos(m_region, m_pos);
+    CVec2 boxEnd = GetLayoutBoxEndAt(m_region, m_pos);
+    float k, grow, off, alpha, down, barsT;
+    bool bars = false;
+    Flag8E8() = true;
+    if (g_fe_5715FC < t) {
+        if (g_fe_57176C < t) {
+            if (g_fe_5717C4 < t) {
+                if (g_fe_571798 < t) {
+                    k = (t - g_fe_571798) * g_fe_5717B8;
+                    barsT = k;
+                    grow = 1.0f;
+                    alpha = 0.0f;
+                } else {
+                    k = (t - g_fe_5717C4) * g_fe_571748;
+                    if (flag)
+                        grow = Sin(k * 90.0f * 0.017453292f);
+                    else
+                        grow = 1.0f - Sin((k * 90.0f + 90.0f) * 0.017453292f);
+                    alpha = 1.0f - k;
+                    barsT = 0.0f;
+                }
+            } else {
+                k = (t - g_fe_57176C) * g_fe_571794;
+                grow = 0.0f;
+                alpha = 1.0f;
+                barsT = 0.0f;
+                bars = true;
+            }
+            cur = boxEnd;
+            down = 0.0f;
+            off = 0.0f;
+            target = boxPos;
+        } else {
+            k = (t - g_fe_5715FC) * g_fe_571620;
+            CVec2 from(g_fe_57164C, g_fe_57177C);
+            cur = (boxEnd - from) * k + from;
+            target = (boxPos - start) * k + start;
+            grow = 0.0f;
+            down = 0.0f;
+            off = 0.0f;
+            alpha = 1.0f;
+            barsT = 0.0f;
+            if (!g_sfx.m_countBusy) {
+                g_sfx.m_countBusy = 0x3C;
+                g_sfx.Play(g_sfx.m_channelB, 0x8ED9B9DFCF600000ui64, 0.0f, 1.0f, false, 0.0f);
+            }
+        }
+    } else {
+        cur = Raw<CVec2>(0x28);
+        k = g_fe_571630 * t;
+        down = 1.0f - k;
+        alpha = down;
+        grow = 0.0f;
+        off = 0.5f;
+        barsT = 0.0f;
+        if (Raw<signed char>(0x8E4) == 5 && !g_sfx.m_busy) {
+            g_sfx.m_busy = 0x1E;
+            g_sfx.Play(g_sfx.m_channelB, 0xF1000000E137F7FCui64, 0.3f, 1.0f, false, 0.0f);
+        }
+    }
+    CFeSpriteDef *parent = Raw<CFeSpriteDef *>(0x228);
+    parent->size = Raw<CVec2>(0x10) + (Raw<CVec2>(0x18) - Raw<CVec2>(0x10)) * grow;
+    parent->pos = Raw<CVec2>(0x20) * grow;
+    Raw<CFeSpriteDef *>(0x30)->pos = CVec2(cur.x - off * 12.0f, 0.0f);
+    Raw<CFeSpriteDef *>(0x34)->pos = CVec2(0.0f, cur.y - off * 6.0f);
+    Raw<CFeSpriteDef *>(0x38)->pos = CVec2(target.x - 12.0f, 0.0f);
+    Raw<CFeSpriteDef *>(0x3C)->pos = CVec2(0.0f, target.y - 6.0f);
+    FeSetPairAlpha(&Raw<CFeSpritePair>(0x30), alpha);
+    FeSetPairAlpha(&Raw<CFeSpritePair>(0x38), alpha);
+    Func_DA910(down);
+    Func_E1CA0(k);
+    if (CVec2 *line = Raw<CVec2 *>(0x24C)) {
+        *line = CVec2(g_fe571610 + (g_fe571778 - g_fe571610) * grow, 0.0f);
+    }
+    CallUpdateBars(this, barsT);
+    CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x214);
+    CVec2 d = boxEnd - boxPos;
+    box->pos = boxPos - d * 0.0f;
+    box->size = d;
+    if (bars)
+        box->colour = g_fe408150;
+    else {
+        CVec4 none;
+        none.x = none.y = none.z = none.w = 0.0f;
+        box->colour = none;
+    }
+    box->draw = (PFN_FeSpriteDraw)Draw2DSprite;
+}
+
 // FUNCTION: 0x000e1f10 ?Func_E1F10@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING switch, calls and arm layout match; ours keeps a zero in EDI for the 5 zero uses of state 6 (xor edi,edi; push edi; stores) where the game uses immediates and no EDI save, and in state 5 stores m_704 before the compare (game: compare, t spill, m_704); tried: int arg with *(float*)&arg (arg went to EDI), float dt param, bool flag param of E12D0, int64 store of the 8DC/8E0 pair, inline_depth(0) around it (kills Raw))
 // Per-frame update of the picker, by state (+0x8E4): 5 slides the layout in, 6 slides it out,
 // 1 blends the box corner to the layout point, 2 and 3 animate the sprites (3 also the reveal).

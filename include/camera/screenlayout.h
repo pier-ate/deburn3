@@ -52,6 +52,11 @@ inline CVec2 GetLayoutPoint(int layout, int index)
 // (camera_003.cpp), called by 0xE0080 (keeps XMM1/XMM7 across it) and 0xE1F10 (esc40/esc41).
 CVec2 GetLayoutPointAt(int layout, int index);
 
+// Plain twin of GetLayoutBoxEnd below, the out-of-line call at 0x1588A0 made by 0xE12D0 (p499_fe;
+// layout=ECX, index=EDX, return slot=EAX). Defined in the picker's harness; the final link
+// needs a plain definition next to GetLayoutBoxEnd in camera_003.cpp.
+CVec2 GetLayoutBoxEndAt(int layout, int index);
+
 // 0x00158840 (layout=ECX, return slot=EAX, index on the stack)
 inline CVec2 GetLayoutBoxPos(int layout, int index)
 {

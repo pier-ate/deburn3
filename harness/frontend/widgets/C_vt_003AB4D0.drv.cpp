@@ -80,17 +80,14 @@ void C_vt_003AB4D0::Func_DE220(float t)     // this=ESI, t=XMM0, realigns the st
     g_sink[2] += (int)this;
 }
 // esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
-// 0xE12D0: this=EAX, t and flag on the stack, ret 8; 8-aligned? (realigns the stack).
-void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
-{
-    CONV_STACK(t);
-    CONV_STACK(flag);
-    g_sink[4] = (int)this;
-    CVec4 al; al.x = t;
-    g_psink0[2] = &al;
-    g_feClob();
-    g_sink[5] = flag;
-}
+// 0xE12D0 Func_E12D0 is the real body in src now (p499_fe); its externs (dynamic initialisers in the game):
+float g_fe_571598 = 0.0f, g_fe_5716F4 = 0.0f, g_fe_5715FC = 0.1f, g_fe_57176C = 0.2f, g_fe_5717C4 = 0.3f, g_fe_571798 = 0.5f;
+float g_fe_571620 = 10.0f, g_fe_571794 = 5.0f, g_fe_571748 = 4.0f, g_fe_5717B8 = 2.0f, g_fe_571630 = 2.5f;
+float g_fe_57164C = 320.0f, g_fe_57177C = 240.0f;
+extern const CVec4 g_fe408150 =CVec4(_mm_set1_ps(1.0f));
+void *volatile g_drvEscapeE12D0[] = { &g_fe_571598, &g_fe_5716F4, &g_fe_5715FC, &g_fe_57176C, &g_fe_5717C4, &g_fe_571798,
+                                      &g_fe_571620, &g_fe_571794, &g_fe_571748, &g_fe_5717B8, &g_fe_571630,
+                                      &g_fe_57164C, &g_fe_57177C };
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
 // 0xDAED0 is the real body in src now; its externs:
 float g_fe4A1D5C, g_fe57173C_4, g_fe57173C_8, g_fe57173C_14, g_fe57173C_18;

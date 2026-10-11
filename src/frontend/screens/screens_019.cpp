@@ -18,6 +18,9 @@
 #include "game/locks.h"
 #include "game/raceobj.h"
 #include "game/input.h"
+#include "frontend/loadscreen.h"                // FeStartScreenForward (0x63A80)
+#include "frontend/online/screens_C_vt_003ABE34.h"      // FeStartScreenBack (0x63B00)
+#include "audio/soundmgr.h"
 
 // The screen objects touched below (two state words after the vtable).
 struct SScreenState
@@ -400,6 +403,270 @@ void C_vt_003AC09C::Func_7EF80()
 
 // 0x80170: replaces the message box with prompt 6 (style off).
 void ShowPrompt6Off();
+void ShowHintForKind(int kind);         // 0x801D0
+void ScreenFinishLoadStep(SScreenState *s);     // 0x800C0 (s=EAX)
+void CheckSaveFlow();                   // 0x18AC0
+extern bool g_fe_4D423D;                // 0x004D423D
+
+// FUNCTION: 0x0007f1e0 ?Slot0@C_vt_003ABF54@@UAEXXZ (NONMATCHING block layout only: frame, state-0xE cue handler and results 12/0 match instruction for instruction; the game keeps the first copy of the shared tails (0x7F691 close block in result 0 case 15, 0x7F7E0 keyboard block in result 10) and jumps back to them from the later arms, ours emits the one merged copy after the last user; tried: goto labels into result 0 case 15 and result 10, fallthrough case 16 into 15)
+// Slot 0 of C_vt_003ABF54 (the save-flow screen, also the object at 0x55AB74): in state 0xE the
+// keyboard page menu; otherwise the message box's result (0..12) moves the save flow on.
+void C_vt_003ABF54::Slot0()
+{
+    SNameEntryFlow *s = (SNameEntryFlow *)this;
+    if (g_feScreenPhase != 5)
+        return;
+    if (s->sub == 0xE) {
+        if (g_race.input.MenuLeft(0)) {
+            g_widgetMgr.m_w0F40.Func_CE080();
+            g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            g_widgetMgr.m_w0F40.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            g_widgetMgr.m_w0F40.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            g_widgetMgr.m_w0F40.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            g_widgetMgr.m_w0F40.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            g_widgetMgr.m_w0F40.SelectPage2();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool hit = false;
+            if (p)
+                hit = p->menu.rep[14].pressed != 0;
+            if (hit) {
+                g_sfx.PlayKbSelect();
+                g_widgetMgr.m_w0F40.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool hit = false;
+            if (p)
+                hit = p->menu.rep[15].pressed != 0;
+            if (hit) {
+                g_sfx.PlayKbSelect();
+                g_widgetMgr.m_w0F40.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            ScreenFinishLoadStep((SScreenState *)s);
+        }
+        return;
+    }
+    bool empty;
+    switch (g_widgetMgr.m_w68F0.Func_D1660(0, true)) {
+    case 12:
+        switch (s->sub) {
+        case 9:
+        case 12:
+            s->sub = 0;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            HideHintWidget();
+            StartLoad();
+            g_sfx.Func_141480();
+            break;
+        case 2:
+        case 4:
+        case 13:
+            if (!g_fe_4D423D)
+                goto back;
+            s->sub = 0x10;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+            break;
+        case 17:
+            s->sub = 0x10;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+            g_sfx.Func_141480();
+            break;
+        case 15:
+            goto back;
+        }
+        break;
+    case 0:
+        switch (s->sub) {
+        case 9:
+            s->sub = 10;
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            CheckSaveFlow();
+            g_sfx.Func_141440();
+            break;
+        case 12:
+            goto have;
+        case 17:
+            g_options.autosave = false;
+        back:
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+            break;
+        case 15:
+            g_sfx.Func_141440();
+        close:
+            s->sub = 0;
+            ShowSaveMessage(s, 0);
+            StartLoad();
+            break;
+        case 16:
+            goto unit;
+        }
+        break;
+    case 1:
+        switch (s->sub) {
+        case 9:
+        case 12:
+            goto close;
+        case 16:
+            if (g_options.autosave) {
+                s->sub = 0x11;
+                if (g_widgetMgr.m_w68F0.m_active)
+                    g_widgetMgr.m_w68F0.Release();
+                g_widgetMgr.m_w68F0.Func_D0860(0x8BD, 1, 1, false, 0);
+                ShowHintForKind(0);
+                break;
+            }
+        case 15:
+        leave:
+            FeStartScreenBack(&g_feFade, 3, false);
+            break;
+        case 17:
+            s->sub = 0x10;
+            ShowSaveMessage(s, 14);
+            break;
+        }
+        break;
+    case 2:
+        switch (s->sub) {
+        case 7:
+            FeStartScreenForward(&g_feFade, 3, false);
+            break;
+        case 8:
+            g_saveDevice.SelectUnit(8);
+        unit:
+            ShowSaveMessage(s, 0);
+            s->sub = 0;
+            StartLoad();
+            g_sfx.Func_141440();
+            break;
+        case 11:
+            goto unit;
+        case 13:
+            goto leave;
+        }
+        break;
+    case 3:
+        if (s->sub == 0xD)
+            goto close;
+        break;
+    case 9:
+        if (s->sub == 4) {
+            s->slot = 0;
+            if (g_saveGame.m_slots[0].profile.empty)
+                goto have;
+            s->sub = 0xC;
+            ShowSaveMessage(s, 10);
+            g_sfx.Func_141440();
+        }
+        break;
+    case 10:
+        if (s->sub == 4) {
+            empty = g_saveGame.m_slots[1].profile.empty;
+            s->slot = 1;
+        test:
+            if (empty) {
+            have:
+                s->sub = 0xE;
+                if (g_widgetMgr.m_w68F0.m_active)
+                    g_widgetMgr.m_w68F0.Release();
+                g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+                g_widgetMgr.m_w0F40.Func_D0120(0x27E);
+                g_widgetMgr.m_w0F40.SetText(g_profile->name, true);
+                g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
+                g_sfx.Func_141440();
+                if (g_widgetMgr.m_w0D80.m_active)
+                    g_widgetMgr.m_w0D80.Release();
+                g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+            } else {
+                s->sub = 0xC;
+                ShowSaveMessage(s, 10);
+            }
+        }
+        break;
+    case 11:
+        if (s->sub == 4) {
+            empty = g_saveGame.m_slots[2].profile.empty;
+            s->slot = 2;
+            goto test;
+        }
+        break;
+    }
+    switch (s->sub) {
+    case 5:
+        s->m_24 = g_audio4AE1FC + s->m_24;
+        break;
+    case 6:
+        s->m_24 = g_audio4AE1FC + s->m_24;
+        if (s->m_24 > 1.0f) {
+            s->m_24 = 0.0f;
+            s->sub = 7;
+            if (s->m_04)
+                g_options.autosave = true;
+            ShowSaveMessage(s, 5);
+        }
+        break;
+    }
+}
 
 // FUNCTION: 0x0007fc60 (NONMATCHING only state 4: the game jumps back into the state-0 key 0x31 block (`jmp 0x7fc8e`), ours repeats the block; tried: goto into the 0x31 case (moves that block after the others))
 // Key handling of the name-entry save flow (s = the object at 0x55AB74, s->sub = its state): each
