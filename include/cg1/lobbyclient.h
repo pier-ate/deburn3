@@ -228,7 +228,7 @@ public:
     void Vfn31(); void Vfn32(); void Vfn33(); void Vfn34(); void Vfn35(); void Vfn36(); void Vfn40();
     void Vfn41(); void Vfn49(); void Vfn51(); void Vfn52();
 
-    void CancelRequest();               // 0x1BB020 (this=EAX)
+    int  CancelRequest();               // 0x1BB020 (this=EAX); returns the ICF'd getter 0x1B35F0's value (request+0x18, the result count; 0 without a request) (p526_fe: was void)
     // W4C: lobby vtable slot 12 (0x1BAD70, this=ECX, request on the stack, ret 4), called directly
     // by the password screen (frontend/online/onlinefe.h has SLobbyRequest).
     int  Join(const struct SLobbyRequest *request);

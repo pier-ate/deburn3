@@ -15,6 +15,7 @@ CVec4 g_feColourHighlight;
 #define ONL_CCC90
 #define ONL_LOBBY
 #define ONL_ALIGNED_CALLEE
+#define ONL_POLL
 #define ONL_SETTEXT_CAD00
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
@@ -61,9 +62,10 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { 
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
 void FeDrawCell() { g_onlSink[4] = 33; }
 void FeDrawCellText() { g_onlSink[5] = 44; }
-void COnlineScreen3ABE7C::Slot0() {}
 void COnlineScreen3ABE7C::Slot1() {}
 COnlineScreen3ABE7C g_screenFriends;
+// 0x9D580 is reached through the vtable only (this=ECX): a plain noinline caller, no aligned frame.
+__declspec(noinline) void Slot0Caller() { g_screenFriends.COnlineScreen3ABE7C::Slot0(); }
 
 // CDDD0 holds an aligned local, so its callers keep the stack aligned (the dead push ecx slot).
 void AlignedCaller1()
@@ -94,6 +96,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
     r +=g_screenFriends.Func_9C360((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
     g_screenFriends.Func_9E160();
+    Slot0Caller();
     return r;
 }
 

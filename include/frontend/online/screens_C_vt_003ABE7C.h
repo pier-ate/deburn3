@@ -59,7 +59,7 @@ public:
     void Slot1();                       // 0x20CD0 (the shared empty function)
     void ShowLobbyError(int code);      // 0x9C790 (this EAX, code ECX): closes the widgets, prompts the error
     void HideDialog();                  // 0x9EA00 (this EAX)
-    int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX)
+    int  IsEntryJoinable(int index);    // 0x9CB10 (this ECX, index EAX); returns int (mov eax,1) but Slot0 0x9D580 tests only AL
     void SetRowIcon(bool on, int row);  // 0x9E590 (this EDI, on AL, row ECX)
     void SetRowHeader(int row, int kind);   // 0x9E600 (this EDI, row EAX, kind ECX)
     void SetRowLabel(int row, int textIndex);   // 0x9E740 (this ECX, row EAX, textIndex EDX)

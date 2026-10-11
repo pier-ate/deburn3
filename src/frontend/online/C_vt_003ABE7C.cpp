@@ -20,6 +20,9 @@
 #include "frontend/felist.h"
 #include "net/fesprites.h"
 #include "frontend/menuflow.h"
+#include "game/raceobj.h"                               // g_race.input (CInput menu queries)
+#include "frontend/screenmgr.h"                         // g_feScreenPhase, g_feFade
+#include "frontend/widgetmgr.h"
 extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 #include "frontend/fesprite.h"                          // g_feTextColour
 
@@ -829,4 +832,377 @@ bool COnlineScreen3ABE7C::JoinEntry(int index)
     g_netSession.Func_FDAC0();
     g_netSession.m_lobby.Join(&request);
     return true;
+}
+
+// FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING)
+// Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
+// m_state: 0 browsing the list, 1 waiting for the join result, 2 closing (after "back"),
+// 3 starts the join (password entered), 4 the search text box, 5 the password dialog.
+// Shared tails: the lobby error (cases 1 and 3) and the two ways out of the screen (state 0's
+// "back" and state 2's) are goto labels.
+// NONMATCHING: frame, convention, case order and every call sequence agree (295 of 798 diff lines left,
+// most of them displacement-only after the first real difference). What differs: (1) the FormatWithText
+// argument load order (same as 0x9E880); (2) the text-box parameter block stores in case 4 (game: offset.y,
+// a, b, offset.x, scale, font, size; ours another order) and texture/box homes (game EBX/ESI, ours ESI/EDI);
+// (3) case 3 loads g_fe_463B74 early (ECX) and the stand-in of 0x1B81B0 keeps ECX in the game
+// (`mov edi,ecx`); (4) scheduling of the m_b38 / m_started loads in case 1; (5) padding before the GetPads
+// loops (`lea esp,[esp]` vs `mov edi,edi`).
+// tried: bool IsEntryJoinable (loses its own match, `mov al,1`), (char) casts at the call sites (kept);
+// function-scope request/name locals (frame 0x84 -> 0x94, kept); text select as nested ifs vs the
+// IsEntryJoinable-style condition (the latter kept); Up/Down as separate returns vs one shared highlight tail
+// (shared kept); do/while colour loop; request store orders.
+void COnlineScreen3ABE7C::Slot0()
+{
+    SLobbyRequest request;
+    UTF16 name[0x20];
+    if (g_feScreenPhase != 5)
+        return;
+    switch (m_state) {
+    case 0: {
+        UpdateList();
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            if (RawAt<int>(this, 0x1B0C) > 0 && g_race.input.MenuAccept(0)) {
+                unsigned short idx = RawAt<unsigned short>(this, 0x1AF8);
+                if ((char)IsEntryJoinable(idx)) {
+                    RawAt<char>(this, 0x15A4) = 0;
+                    if (m_listB[idx].flags & 2) {
+                        m_state = 5;
+                        g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
+                        g_widgetMgr.m_w0F40.Func_D0120(0xC43);
+                        *(int *)&g_widgetMgr.m_w0F40.m_320C[0] = 0x11;
+                        g_widgetMgr.m_w0F40.SetText(g_textBank->strings[0x26A8 / 4], true);
+                    } else if (JoinEntry(idx)) {
+                        m_state = 1;
+                        g_sfx.Func_141440();
+                        if (g_fe_55490A)
+                            g_widgetMgr.m_w49D0.Func_ED140();
+                        if (g_fe_55494A)
+                            g_widgetMgr.m_w4A10.Release();
+                        if (g_fe_55496A)
+                            g_widgetMgr.m_w4A30.Release();
+                        if (g_widgetMgr.m_w6078.m_active)
+                            g_widgetMgr.m_w6078.Release();
+                        Utf8ToUnicode((char *)this + 0x10, name, 0x20);
+                        const UTF16 *text[1] = { name };
+                        const UTF16 *fmt = g_textBank->strings[0x72];
+                        UTF16 *dst;
+                        dst = RawAt<UTF16 *>(this, 0x1274);
+                        FormatWithText(text, fmt, dst);
+                        g_widgetMgr.m_w0D08.SetText(RawAt<UTF16 *>(this, 0x1274), false, false, 80.0f);
+                        g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
+                                                       &g_feJoinPivot, &g_feJoinSize,
+                                                       RawAt<int>(this, 0x1274), 32.0f, true,
+                                                       g_feJoinUnused, 0x67, 0);
+                    }
+                }
+            }
+            break;
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            ShowLobbyError(code);
+            break;
+        }
+        }
+        // The cursor, leaving the screen and the highlight of the selected game.
+        unsigned oldPos = RawAt<unsigned short>(this, 0x1AF8);
+        CFeListPos *cursor = (CFeListPos *)&RawAt<unsigned short>(this, 0x1AF8);
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            goto leaveBack;
+        }
+        if (g_race.input.MenuPressed10(0)) {
+            g_fe_557A68 = 0x24;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            if (!g_sfx.m_backStarted) {
+                g_sfx.m_backStarted = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+            }
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            if (!cursor->Prev()) {
+                int first = RawAt<int>(this, 0x1B04);
+                if (first <= 0)
+                    return;
+                first--;
+                RawAt<int>(this, 0x1B04) = first;
+                RawAt<int>(this, 0x1B00) = 0x3D;
+                UpdateList();
+                return;
+            }
+        } else {
+            if (!g_race.input.MenuDown(0))
+                return;
+            if (!cursor->Next()) {
+                int first = RawAt<int>(this, 0x1B04);
+                if ((int)RawAt<unsigned short>(this, 0x1AF8) >= g_netSession.m_lobby.CancelRequest() - first - 1)
+                    return;
+                first++;
+                RawAt<int>(this, 0x1B04) = first;
+                RawAt<int>(this, 0x1B00) = 0x3D;
+                UpdateList();
+                return;
+            }
+        }
+        g_sfx.Func_141400();
+        {
+            unsigned char flags = RawAt<unsigned char>(this, 0x162C + cursor->pos * 0x48);     // m_listA[pos].flags
+            const UTF16 *text;
+            if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
+                text = g_textBank->strings[0x1BC / 4];
+            else if (g_fe_4D617E)
+                text = g_textBank->strings[0x2C9C / 4];
+            else
+                text = g_textBank->strings[0x2CA0 / 4];
+            g_widgetMgr.m_w0D08.SetText(text, false, true, 80.0f);
+        }
+        {
+            int pos = RawAt<unsigned short>(this, 0x1AF8);
+            if (RawAt<int>(this, 0x1B04) + pos >= g_netSession.m_lobby.CancelRequest()) {
+                int total = g_netSession.m_lobby.CancelRequest();
+                RawAt<short>(this, 0x1AFC) = (short)(g_netSession.m_lobby.CancelRequest() - 1);
+                RawAt<short>(this, 0x1AFE) = (short)total;
+            } else {
+                short total = (short)g_netSession.m_lobby.CancelRequest();
+                RawAt<short>(this, 0x1AFC) = (short)(RawAt<int>(this, 0x1B04) + pos);
+                RawAt<short>(this, 0x1AFE) = total;
+            }
+        }
+        if ((char)IsEntryJoinable(RawAt<unsigned short>(this, 0x1AF8)))
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+        else
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+        {
+            int k = 0;
+            CVec4 *lab = (CVec4 *)((char *)this + 0x1F0 + oldPos * 0x190);
+            do {
+                if ((char)IsEntryJoinable(oldPos))
+                    *lab = g_feFade.colour;
+                else
+                    *lab = g_feColourHighlight;
+                unsigned cur = RawAt<unsigned short>(this, 0x1AF8);
+                if ((char)IsEntryJoinable(cur))
+                    RawAt<CVec4>(this, 0x1F0 + (k + cur * 5) * 0x50) = g_feColourSelected;
+                k++;
+                lab = (CVec4 *)((char *)lab + 0x50);
+            } while (k < 5);
+        }
+        {
+            if ((char)IsEntryJoinable(oldPos))
+                RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40) = g_feFade.colour;
+            else
+                RawAt<CVec4>(this, 0xFE0 + oldPos * 0x40) = g_feColourHighlight;
+            unsigned cur = RawAt<unsigned short>(this, 0x1AF8);
+            if ((char)IsEntryJoinable(cur))
+                RawAt<CVec4>(this, 0xFE0 + cur * 0x40) = g_feColourSelected;
+        }
+        return;
+    }
+    case 1: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 1:
+            goto lobbyError;
+        case 2:
+            if (RawAt<char>(&g_netSession, 5) && g_netSession.FindFreeSlot() > -1) {
+                g_fe_557A6C = g_race.input.m_b38;
+                g_fe_557A68 = 1;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                if (!g_sfx.m_started) {
+                    g_sfx.m_started = true;
+                    if (g_sfx.m_enabled)
+                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                    else
+                        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+                }
+                g_sfx.PlayJoinedGame();
+            }
+            return;
+        }
+        return;
+    }
+    case 3: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 1:
+            goto lobbyError;
+        case 2: {
+            int id = RawAt<int>(this, 0x1B10);
+            request.slot = id;
+            g_netSession.Func_1B7AB0(id);
+            request.a = g_fe_463B70;
+            request.password = (const char *)this + 0x15A4;
+            request.b = g_fe_463B74;
+            request.c = 0;
+            request.name = (const char *)this + 0x15C4;
+            request.callbackA = NetSessionLobbyCallbackA;
+            request.userA = &g_netSession;
+            request.callbackB = NetSessionLobbyCallbackB;
+            request.userB = &g_netSession;
+            g_netSession.Func_1B81B0();
+            g_titleKeySet = false;
+            g_netSession.Func_FDAC0();
+            g_netSession.m_lobby.Join(&request);
+            m_state = 1;
+            return;
+        }
+        }
+        return;
+    }
+    lobbyError: {
+        int code = g_netSession.m_lobby.m_resultCount;
+        g_netSession.m_lobby.m_failed = false;
+        g_netSession.m_lobby.m_busy = false;
+        g_netSession.m_lobby.m_aborted = true;
+        ShowLobbyError(code);
+        return;
+    }
+    case 2:
+        UpdateList();
+        if (g_race.input.MenuBack(0))
+            goto closing;
+        if (!g_race.input.MenuPressed10(0))
+            return;
+        g_fe_557A68 = 0x24;
+    leaveBack:
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        if (!g_sfx.m_backStarted) {
+            g_sfx.m_backStarted = true;
+            if (g_sfx.m_enabled)
+                g_sfx.Play(g_sfx.m_channelA, 0x53706B33CF000000ui64, 0.2f, 1.0f, true, 0.0f);
+            else
+                g_sfx.Play(g_sfx.m_channelB, 0x53706B33CF000000ui64, 0.2f, 1.0f, false, 0.0f);
+        }
+        return;
+    case 4:
+        if (g_widgetMgr.m_w0E70.Poll(0, true))
+            return;
+        if (g_widgetMgr.m_w0E70.m_active) {
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            g_sfx.Func_141440();
+        }
+        if (RawAt<char>(this, 0x15C4)) {
+        closing:
+            g_fe_557A68 = 0x18;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+            }
+            return;
+        }
+        m_state = 0;
+        if (g_fe_55496A)
+            g_widgetMgr.m_w4A30.Release();
+        {
+            g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, false, 80.0f);
+            const UTF16 *boxText = g_textBank->strings[0x1BC / 4];
+            CVec2 offset(0.0f, 0.0f);
+            g_feTextBoxParams.offset = offset;
+            g_feTextBoxParams.a = -1;
+            g_feTextBoxParams.b = -1;
+            int texture = g_feTextureId;
+            g_feTextBoxParams.scale = 1.0f;
+            g_feTextBoxParams.font = g_font;
+            g_feTextBoxParams.size = 32.0f;
+            g_fe_55496A = true;
+            g_widgetMgr.m_w4A30.m_0B = false;
+            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+            g_fe_554990 = box;
+            box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
+                              &g_feTextBoxParams, 0x67, 0);
+            g_fe_554994 = 0;
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+            g_fe_554994 = panel;
+            panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+            g_sfx.Func_141440();
+        }
+        return;
+    case 5: {
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.Func_141480();
+            HideDialog();
+            m_state = 0;
+            return;
+        }
+        C_vt_003AB5A8 &dlg = g_widgetMgr.m_w0F40;
+        if (g_race.input.MenuLeft(0)) {
+            dlg.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            dlg.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            dlg.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            dlg.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            dlg.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            dlg.SelectPage2();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            if (p && p->menu.rep[14].pressed) {
+                dlg.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            if (p && p->menu.rep[15].pressed) {
+                g_sfx.PlayKbSelect();
+                dlg.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuAccept(0)) {
+            dlg.Func_CF2E0(dlg.m_page.type, dlg.m_page.index);
+            g_sfx.PlayKbSelect();
+        }
+        return;
+    }
+    }
 }
