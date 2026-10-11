@@ -73,6 +73,18 @@ def main():
         if end <= cur:
             continue                        # prev ends at or before cur: cur can be real
         inside = any(k.address == cur for k in ins)
+        if inside:
+            # int3 padding that no instruction of prev covers sits right before cur: prev ended there and only
+            # reaches cur by a tail jump, so cur is a real function (0x932B0, 0x19BF30: `ret; int3...`, then
+            # called/jumped to). The linear .text pass above misses some real call sites after data, so this
+            # padding test is what catches them. Ghidra's mid-instruction artefacts also follow a 0xCC byte, but
+            # theirs is part of an instruction (push 0x3ecccccd), which `covered` rules out.
+            covered = set()
+            for k in ins:
+                if k.mnemonic != "int3":    # the decoder walks padding as int3 instructions; that's not code
+                    covered.update(range(k.address, k.address + k.size))
+            if x.read_va(cur - 1, 1) == b"\xcc" and (cur - 1) not in covered:
+                continue
         bad.append((cur, "inside prev (boundary)" if inside else "mid-instruction", prev))
 
     for va, why, prev in bad:
