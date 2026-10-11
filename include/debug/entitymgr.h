@@ -62,6 +62,10 @@ void WorldStream_CullBlocks(void *self);                                  // 0x1
 void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view);   // 0x1AAF00 (stack, ret 0xC; p435)
 void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1AD7A0 (stack, ret 4; p435)
 
+// ---- added by batch p466_dbg ----
+class CWorldStream;
+void __stdcall RenderStreamDecals(CWorldStream *stream);                  // 0x1ADD60 (stack, ret 4)
+
 // ---- added by batch p433_dbg ----
 // The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.
 struct CMatrix;

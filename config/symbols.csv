@@ -5545,3 +5545,8 @@ address,name,kind,convention,confidence,source,notes
 0x0056E6BC,g_fe_56E6BC,data,float,low,p464_fe,board panel layout constant (m_49!=0 set: 56E6BC/56E6FC/56E710/56E6E0)
 0x0056E774,g_fe_56E774,data,float,low,p464_fe,cell 12 y value stored by 0x96BA0 when m_49 != 0
 0x004679C8,g_fe_467980_c6,data,float,low,p464_fe,cell 6 x of g_fe_467980 (10.0f by 0x96BA0)
+0x0045BC18,g_45BC18,data,,low,p466_dbg,stored in g_effectDrawArg by 0x1A9C50 (placeholder)
+0x0045C698,g_45C698,data,,low,p466_dbg,stored in g_effectDrawArg2 (0x4A1D00) by 0x1A9C50 (placeholder)
+0x0045D120,g_45D120,data,,low,p466_dbg,set to 0x540 by 0x1A9C50 (placeholder)
+0x0045D124,g_45D124,data,,low,p466_dbg,set to 0 by 0x1A9C50 (placeholder)
+0x004A1D00,g_effectDrawArg2,data,,low,p466_dbg,second index buffer pointer set by 0x1A9C50

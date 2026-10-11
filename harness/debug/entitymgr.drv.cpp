@@ -35,6 +35,7 @@ bool g_752D33;
 bool g_fe_5A3759;
 SStreamIndex *g_streamIndex;
 CMeshRenderer g_meshRenderer;
+SCrashPropTable g_crashPropTable;       // 0x737674
 void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &g_session,
                                     &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectTarget, &g_effectSavedTarget, g_entityMgrStorage };
@@ -87,6 +88,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     g_meshRenderer.RenderWater(pos->x, (CMeshGroupList *)task, (CMeshGroupList *)buf);
     // 0x1ae1e5: table=EDI, numLinks/base/offs pushed
     ((SCrashPropTable *)buf)->Draw((char)(intptr_t)task, (short)(intptr_t)name, (const signed char *)pos);
+    RenderStreamDecals(ws);                                             // 0x1ae4ae: push stream
     EntityMgr_AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 
@@ -95,6 +97,11 @@ void EntityMgr_Release(CEntityMgr *mgr);
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {
     EntityMgr_Release((CEntityMgr *)g_entityMgrStorage);
+}
+// 0x1A9C50: CRaceObj::Init (0x15C6A) pushes &g_entityMgr (this on the stack, ret 4).
+extern "C" __declspec(dllexport) void HarnessEntry4()
+{
+    ((CEntityMgr *)g_entityMgrStorage)->Func_1A9C50();
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {

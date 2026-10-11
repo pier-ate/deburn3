@@ -729,6 +729,95 @@ void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
     Render_End();
 }
 
+// ---- 0x1ADD60: the stream's second pass (decals) ----
+// Light chains [t+0x73, t+0x71) of every visible block, walked from block 16 down to 0 (gm+0x57); then
+// the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
+// LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
+// material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
+extern SCrashPropTable g_crashPropTable;        // 0x00737674
+
+static __forceinline void DrawInstanceBlock(char count, const float *m, bool all)
+{
+    if (!g_lightVolume.hasMatrix && *g_lightVolume.type != 9)
+        LightVolumeDrawInstances(&g_lightVolume, count, m, all);
+    else
+        LightVolumeDrawInstancesLit(count, m, &g_lightVolume, all);
+}
+
+static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, int matOff)
+{
+    if (Field<unsigned char>(Field<char *>(index, 8) + matOff, 0x24) & 0x10) {
+        for (int k = 0; k < 17; k++) {
+            int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+            if (vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
+                char *blk = Field<char *>(stream, 0x10C + k * 4);
+                DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
+            }
+        }
+    } else {
+        for (int k = 16; k >= 0; k--) {
+            int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+            if (vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
+                char *blk = Field<char *>(stream, 0x10C + k * 4);
+                DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
+            }
+        }
+    }
+}
+
+// FUNCTION: 0x001add60 ?RenderStreamDecals@@YGXPAVCWorldStream@@@Z (NONMATCHING register allocation and frame: the game keeps stream in EBP and g_streamIndex only in a stack slot (reloaded per type), the loop counter in EBX and the type index in ESI; ours takes EBX for g_streamIndex, EDI for stream, EBP for the counter and a 0x38 frame (game 0x44); control flow, callees and all stores match; tried: hoisted rec pointer vs re-read table pointer per use (re-read is closer), material offset int vs pointer)
+// Light chains, instanced scenery and crash props of the stream's second pass; see the notes above.
+void __stdcall RenderStreamDecals(CWorldStream *stream)
+{
+    SStreamIndex *index = g_streamIndex;
+    if (!Field<char>(stream, 0x44))
+        return;
+    Render_Begin();
+    for (int j = 16; j >= 0; j--) {
+        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+        if (vis && Field<char>(&g_graphicsManager, 0x57)) {
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
+            for (int i = Field<signed char>(Field<char *>(stream, 0x1C4), 0x73);
+                 i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+                DrawLightChainA(stream, j, i, vis == 2);
+        }
+    }
+    if (Field<char>(&g_graphicsManager, 0x59)) {
+        for (int i = 0; i < index->m_34; i++) {
+#define DECAL_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
+            bool rotate = false;
+            float spin = 0.0f;
+            if (Field<unsigned char>(DECAL_REC, 0x62) & 4) {
+                spin = Field<float>(DECAL_REC, 0x6C);
+                rotate = true;
+            }
+            int matOff = Field<short>(DECAL_REC, 0x5C) * 0x28;
+            g_lightVolume.Setup(DECAL_REC + 0x20, Field<signed char>(DECAL_REC, 0x62) & 1,
+                                *(const CLightBox *)DECAL_REC, (int *)(Field<char *>(index, 8) + matOff),
+                                Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
+                                Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
+            DrawTypeBlocks(stream, i, index, matOff);
+            if (Field<unsigned char>(DECAL_REC, 0x62) & 1) {
+                matOff = Field<short>(DECAL_REC, 0x5E) * 0x28;
+                g_lightVolume.Setup(DECAL_REC + 0x34, 2, *(const CLightBox *)DECAL_REC,
+                                    (int *)(Field<char *>(index, 8) + matOff),
+                                    Field<float>(DECAL_REC, 0x64) * Field<float>(DECAL_REC, 0x64),
+                                    Field<float>(DECAL_REC, 0x68) * Field<float>(DECAL_REC, 0x68), spin, rotate);
+                DrawTypeBlocks(stream, i, index, matOff);
+            }
+#undef DECAL_REC
+        }
+    }
+    if (Field<char>(&g_graphicsManager, 0x5B)) {
+        char *blk = Field<char *>(stream, 0x1C8);
+        signed char offs[17];
+        for (int k = 0; k < 17; k++)
+            offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
+        g_crashPropTable.Draw(17, Field<short>(blk, 4), offs);
+    }
+    Render_End();
+}
+
 // ---- 0x1AAF00 CB3World::RenderRaceCars ----
 // Collects the race cars to draw for view `view` (the local player's own car is dropped while its
 // flow cannot continue), drops cars in culled stream sections, preps each (PrepareTrafficView 0x314F0:
@@ -979,10 +1068,9 @@ done:
 }
 #endif  // B3_ENTITYMGR_PREPARE_BODY
 
-#ifdef B3_MVP
 // ---- 0x1A9C50: the world/entity reset of CRaceObj::Init (this on the stack, ret 4; `and esp,-16` frame) ----
-// MVP draft from the disassembly (0x1A9C50-0x1AA0F5). The harness has no stand-ins for its callees, so it
-// is only built for the MVP link. Offsets are raw until the manager's layout is known.
+// Real source from the disassembly (0x1A9C50-0x1AA0F5); harness stand-ins in harness/debug/entitymgr.world.cpp.
+// Offsets are raw until the manager's layout is known.
 #include "game/locks.h"
 #include "world/trafficnet.h"
 #include "world/worldenv.h"
@@ -1006,8 +1094,10 @@ extern int   g_45D120;                                  // 0x0045D120 (placehold
 extern int   g_45D124;                                  // 0x0045D124 (placeholder)
 struct IEntReset { virtual void Reset() = 0; };         // the object at +0x12B260, slot 0
 
+// FUNCTION: 0x001a9c50 ?Func_1A9C50@CEntityMgr@@QAEXXZ (NONMATCHING frame 0x24 vs ours 0x14 and zero-register homes: the game keeps two zero registers (ESI before the ResetAll call, EDI after it, the loop counters on the stack) where ours reuses ESI/EDI and keeps the counters in registers; ours also schedules the 0x12b258/0x12b25c zero stores before the 0x12b164/0x12b250 stores; the game inlines D3DDevice_CreateVertexBuffer2 (XMemAlloc at 0x1A9F98) where the harness stands it in as a call; tried: 1 compile only, written from the disassembly)
 void CEntityMgr::Func_1A9C50()
 {
+    CONV_STACK_THIS();
     char *m = (char *)this;
     Field<int>(m, 0x12B790) = 0;
     Field<int>(m, 0x12B794) = 0;
@@ -1033,7 +1123,7 @@ void CEntityMgr::Func_1A9C50()
     Field<float>(m, 0x3C86C) = 0.6f;
     Field<float>(m, 0x3C870) = 0.6f;
     Field<float>(m, 0x3C874) = 0.6f;
-    Field<int>(m, 0x3C878) = 0x3DAA9931;
+    Field<float>(m, 0x3C878) = 0.0833f;                 // .rdata 0x3B17C0
     Field<float>(m, 0x3C87C) = 1.0f;
     Field<char>(m, 0x3C860) = 0;
     Field<int>(m, 0x3C880) = 0;
@@ -1103,18 +1193,14 @@ void CEntityMgr::Func_1A9C50()
     BuildEffectDome(0);
     g_effectTarget = D3DDevice_CreateSurface2(0x40, 0x20, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8);
     InitFlareQuad();
-    float *dir = (float *)((char *)&g_environment + 0x80);
-    dir[0] = 1.0f;
-    dir[1] = 1.0f;
-    dir[2] = 1.0f;
+    CVec4 &dir = Field<CVec4>(&g_environment, 0x80);    // the sun direction, normalised in place
+    dir.x = 1.0f;
+    dir.y = 1.0f;
+    dir.z = 1.0f;
     g_environment.m_130 = -1;
     Field<int>(&g_environment, 0x140) = 1;
     Field<int>(&g_environment, 0x148) = 0;
-    float inv = 1.0f / sqrtf(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
-    dir[0] *= inv;
-    dir[1] *= inv;
-    dir[2] *= inv;
-    dir[3] *= inv;
+    dir.Normalise();
     Field<int>(m, 0x00) = 0;
     Field<int>(m, 0x04) = 0;
     Field<int>(m, 0x08) = 0;
@@ -1129,6 +1215,7 @@ void CEntityMgr::Func_1A9C50()
     g_hud.Construct();
     Field<int>(m, 0x144384) = 1;
 }
+#ifdef B3_MVP
 // The TU's .CRT$XCU entry (0x2CB2E0): `mov esi, &g_entityMgr; call 0x1A9930`. The original constructor
 // (and 0x1A99F0, whose vector-constructor-iterator calls use the trivial ctor 0x1A9C40) only stores the
 // vtables below. MVP: SEntityLayout's compiler vtables are not the game's, so the initialiser stores the
@@ -1762,43 +1849,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
     Render_End();
 }
 #include "world/trafficnet.h"                                       // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
-// ---- 0x1ADD60: the stream's second pass (MVP draft, partial, mvp_loop18) ----
-// The light chains [0x73, 0x71) of every visible block, walked from block 16 down to 0 (the
-// blended/decal layers). Not drafted: the projected light volumes that follow (CLightVolume::
-// Setup 0x3A740 per g_streamIndex+0x38 record, 0x3A840/0x3AAD0 per block) and 0x1ACE00.
-extern "C" void __stdcall Mvp_DrawStreamInstances_1ADD60(void *stream);                              // render_010.cpp
-#include "vehicle/surfaces.h"                                                                            // g_crashCueCount (0x737680, inside the 0x737674 table)
-static void Mvp_RenderStreamB_1ADD60(void *stream)
-{
-    char *gm = (char *)&g_graphicsManager;
-    if (!Field<char>(stream, 0x44))
-        return;
-    Render_Begin();
-    for (int j = 16; j >= 0; j--) {
-        int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
-#ifdef B3_MVP_DEBUG_NOCHAINS
-        vis = 0;
-#endif
-        if (vis && Field<char>(gm, 0x57)) {
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(Field<char *>(stream, 0x7C + j * 4) + 0x50), 0x1C);
-            char *t = Field<char *>(stream, 0x1C4);
-            for (int i = Field<signed char>(t, 0x73); i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
-                DrawLightChainA((CWorldStream *)stream, j, i, vis == 2);
-        }
-    }
-    // mvp_loop38: the instanced scenery (street furniture, near trees) and the crash props, drafted
-    // in src/render/render_010.cpp.
-    if (Field<char>(gm, 0x59))
-        Mvp_DrawStreamInstances_1ADD60(stream);
-    if (Field<char>(gm, 0x5B)) {
-        char *blk = Field<char *>(stream, 0x1C8);
-        signed char offs[17];
-        for (int k = 0; k < 17; k++)
-            offs[k] = Field<signed char>(blk, 0x12A + k * 0xA9);
-        ((SCrashPropTable *)((char *)&g_crashCueCount - 0xC))->Draw(17, Field<short>(blk, 4), offs);   // table 0x737674
-    }
-    Render_End();
-}
+// (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 void __stdcall Mvp_RenderWaterView_3E520(CGraphicsManager *gm, void *view, int flag); // 0x0003E520 (not decompiled)
@@ -1934,7 +1985,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         RenderTraffic((CTrafficWorld *)(base + 0x4DE0), flag);
     EntityMgr_RenderRaceCars(mgr, flag, flag);
     g_fx.ClearLists();
-    Mvp_RenderStreamB_1ADD60(stream);
+    RenderStreamDecals((CWorldStream *)stream);
     DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
     g_fx.Render(flag);
     Mvp_CoronaDraw_17F7E0(&g_fx, flag);
