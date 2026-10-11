@@ -52,11 +52,18 @@ static __declspec(noinline) void AlignedCaller()
     g_widget.Update();
     g_widget.Start(g_feSink[6]);
 }
+// Func_BA1C0's game callers pass t on the stack (-1.0f from the car-show screens).
+static __declspec(noinline) void BA1C0Caller()
+{
+    FE_ALIGNED_FRAME();
+    g_widget.Func_BA1C0((float)g_feSink[5]);
+}
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
     AlignedCaller();
+    BA1C0Caller();
     g_widget.Slot0(g_feSink[6]);
     g_widget.FadeTo((float)g_feSink[7]);
     g_widgetMgr.m_w0000.Close();         // e.g. 0x787C0: this in EAX

@@ -6,6 +6,155 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
+#include "cg1/fenode.h"
+#include "cg1/unicode.h"
+#include "core/textbank.h"
+#include "net/fesprites.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"      // CFeTextBoxParams
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 (bump allocator for text buffers)
+extern CFont *g_fontSmall;              // 0x004D6188
+extern CVec4 g_feColourSelected;        // 0x00557890
+extern CVec2 g_fe_406850;               // 0x00406850 (.data, 288 x 112: the root's position)
+extern float g_fe_56FF78;               // 0x0056FF78
+extern float g_fe_56FF00;               // 0x0056FF00
+extern CFeTextBoxParams g_fe_56FF58;    // 0x0056FF58 (offset 0,0; size 24; scale 1; g_fontSmall; -1, -1)
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget.
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+static __forceinline void SetTextScale(CFeSpriteDef *s)
+{
+    CVec2 ts(2.0f / s->size.x, 2.0f / s->size.y);
+    s->textScale = *(CFeTextScale *)&ts;
+}
+
+// FUNCTION: 0x000bc4f0 ?Func_BC4F0@C_vt_003AB508@@QAEXPBD00@Z (NONMATCHING the instruction stream is the game's, but the game hoists the zero into XMM7 at entry (ours XMM3, loaded later) and keeps &m_20 in EBX with a 0x14 frame (ours spills it: frame 0x1C); tried: p0/p1/p2 string locals vs field re-reads, panelPivot pointer local, CVec2 declaration order per call (slot order), sprite locals vs m_items re-reads)
+// Online message box (this=EDI, three message strings on the stack, ret 0xC): a panel with two title
+// captions, two names (UTF-8 converted into the widget's text heap) and the message text box.
+void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
+{
+    m_active = true;
+    m_0B = false;
+    CFeNode *parent = (CFeNode *)g_feTextureId;
+    float w = g_fe_56FF78;
+    unsigned short *p0 = g_feTextHeap;
+    g_feTextHeap += 0x10;
+    Raw<unsigned short *>(0xC) = p0;
+    unsigned short *p1 = g_feTextHeap;
+    g_feTextHeap += 0xB;
+    Raw<unsigned short *>(0x10) = p1;
+    unsigned short *p2 = g_feTextHeap;
+    g_feTextHeap += 200;
+    Raw<unsigned short *>(0x14) = p2;
+    Raw<CVec2>(0x18) = g_fe_406850;
+    CVec2 *panelPivot = &Raw<CVec2>(0x20);
+    *panelPivot = CVec2(0.0f, 0.0f);
+    Raw<CVec2>(0x28) = CVec2(w, g_fe_56FF00);
+    m_root = (CFeSpriteDef *)FeAddChildInline(parent);
+    m_root->pos = *(CVec2 *)&Raw<CVec2>(0x18);
+    m_30 = g_feTexDict.Alloc((int)m_root, m_layer);
+    m_items[0] = g_feTexDict.Alloc((int)m_root, m_layer + 1);
+    m_items[1] = g_feTexDict.Alloc((int)m_root, m_layer + 1);
+    m_items[2] = g_feTexDict.Alloc((int)m_root, m_layer + 1);
+    m_items[3] = g_feTexDict.Alloc((int)m_root, m_layer + 1);
+    m_items[4] = g_feTexDict.Alloc((int)m_root, m_layer + 1);
+    float height = 24.0f;
+    CFeSpriteDef *s0 = m_items[0];
+    {
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(3.0f, 25.0f);
+        s0->SetupFontText(g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x30],
+                          g_2dTextDrawB[1], height);
+        SetTextScale(s0);
+    }
+    CFeSpriteDef *s1 = m_items[1];
+    {
+        CVec2 anchor(3.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        s1->SetupFontText(g_font, &anchor, &pivot, &g_feFade.colour, g_textBank->strings[0x31],
+                          g_2dTextDrawB[1], height);
+        SetTextScale(s1);
+    }
+    {
+        const char *name = a;
+        if (!*name)
+            name = "Unknown";
+        Utf8ToUnicodeChecked(name, Raw<unsigned short *>(0xC), 0x10);
+    }
+    CFeSpriteDef *s2 = m_items[2];
+    {
+        CFeSpriteDef *r = m_items[0];
+        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
+        CVec2 pivot(0.0f, 0.0f);
+        s2->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0xC), g_2dTextDrawB[1], height);
+        SetTextScale(s2);
+    }
+    {
+        const char *name = b;
+        if (!*name)
+            name = "Unknown";
+        Utf8ToUnicodeChecked(name, Raw<unsigned short *>(0x10), 0xB);
+    }
+    CFeSpriteDef *s3 = m_items[3];
+    {
+        CFeSpriteDef *r = m_items[1];
+        CVec2 anchor(r->size.x + r->pos.x + 5.0f, r->pos.y);
+        CVec2 pivot(0.0f, 0.0f);
+        s3->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, Raw<unsigned short *>(0x10), g_2dTextDrawB[1], height);
+        SetTextScale(s3);
+    }
+    g_fe_56FF58.font = g_fontSmall;
+    g_fe_56FF58.offset = CVec2(0.0f, 0.0f);
+    g_fe_56FF58.scale = 1.0f;
+    g_fe_56FF58.size = 24.0f;
+    g_fe_56FF58.a = -1;
+    g_fe_56FF58.b = -1;
+    {
+        const char *msg = c;
+        if (!*msg)
+            msg = "Message is empty";
+        Utf8ToUnicodeChecked(msg, Raw<unsigned short *>(0x14), 200);
+    }
+    CFeSpriteDef *s4 = m_items[4];
+    {
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 pos(16.0f, m_items[0]->pos.y + 25.0f);
+        s4->SetupTextBox(g_fe_56FF78 - 32.0f, &pos, &pivot, &g_feFade, Raw<unsigned short *>(0x14), &g_fe_56FF58, 0x65, 0);
+    }
+    {
+        CVec2 anchor(0.0f, s4->pos.y);
+        CVec2 size(Raw<CVec2>(0x28).x, Raw<CVec2>(0x28).y - s4->pos.y);
+        ((CFeSpriteSetup *)m_30)->SetupPanelEx(&anchor, panelPivot, &size, 0x1f, 0);
+    }
+}
 
 // FUNCTION: 0x000bc9c0
 void C_vt_003AB508::Release()

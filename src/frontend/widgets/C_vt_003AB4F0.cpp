@@ -344,7 +344,9 @@ bool C_vt_003AB4F0::Open(int mode)
     Func_BA1C0(-1.0f);
     return true;
 }
-// ---- 0xBA1C0 (MVP draft from the disassembly, mvploop84; this=ESI, t on the stack, ret 4) ----
+#endif  // B3_MVP
+
+// ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)
 // on first use and lays them out over g_feTexture464660: +0x38 the picture at (0, 0) with its original size
 // (width g_fe_56FD78, height g_fe_56FD20 + 1) and +0x44 a bottom strip at y = g_fe_56FDC4, both Draw2DImage; +0x3C
@@ -354,7 +356,7 @@ bool C_vt_003AB4F0::Open(int mode)
 // with the tint g_fe_557970.w = t; not drafted here). While this was a trap (round 83) the picture sprite kept
 // the loader movie's layout on the car-select screen, drawing the stale movie texture as noise over the scene.
 static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, float uvBottom, float f0, float f1,
-                                      bool image)
+                                      bool image, float base, float right, float width)
 {
     int *raw = (int *)s;
     if (image) {
@@ -364,14 +366,17 @@ static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, fl
         ((float *)s)[0xC] = f0;
         ((float *)s)[0xD] = f1;
     }
-    ((float *)s)[8] = g_fe_56FD1C;
-    ((float *)s)[9] = g_fe_56FD1C;
-    ((float *)s)[0xA] = g_fe_56FDD8 - g_fe_56FD1C;
-    ((float *)s)[0xB] = uvBottom;
-    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(g_fe_56FD78, height), g_fe_557970,
+    CVec2 uv0(base, base);
+    CVec2 uv1(right - base, uvBottom);
+    raw[8] = ((const int *)&uv0)[0];
+    raw[9] = ((const int *)&uv0)[1];
+    raw[0xA] = ((const int *)&uv1)[0];
+    raw[0xB] = ((const int *)&uv1)[1];
+    s->Place(CVec2(0.0f, posY), CVec2(0.0f, 0.0f), CVec2(width, height), g_fe_557970,
              image ? (PFN_FeSpriteFn)Draw2DImage : (PFN_FeSpriteFn)DrawFeQuadIcon90);
 }
 
+// FUNCTION: 0x000ba1c0 ?Func_BA1C0@C_vt_003AB4F0@@QAEXM@Z (NONMATCHING register numbering and frame: same instruction stream, but the game keeps zero/t/base/right/width in XMM1/3/2/7/6 (ours 2/4/1/3/6) and its frame is 0x38 (ours 0x48, the colour CVec4 and uv/pos temps are not packed like the game's); tried: 4 builds: Place helper with float stores, CVec2 uv0/uv1 int-copy helper, hoisted base/right/width locals, flag assigned per arm)
 void C_vt_003AB4F0::Func_BA1C0(float t)
 {
     int layer = m_layer + 2;
@@ -380,17 +385,33 @@ void C_vt_003AB4F0::Func_BA1C0(float t)
         for (int i = 0; i < 4; i++)
             Raw<CFeSprite *>(0x38 + i * 4) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
     }
-    float flag = 0.0f;
-    if (!(t < 0.0f))
+    float base = g_fe_56FD1C;
+    float right = g_fe_56FDD8;
+    float width = g_fe_56FD78;
+    float flag;
+    if (t < 0.0f) {
+        flag = 0.0f;
+    } else {
+        CVec4 colour = g_fe_557970;
+        colour.w = t;
+        if (!Raw<CFeSprite *>(0x48))
+            Raw<CFeSprite *>(0x48) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
+        CVec2 pos(0.0f, g_fe_56FD0C);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 size(width, g_fe_56FD54);
+        CVec2 uv0(base, base);
+        CVec2 uv1(right - base, (g_fe_56FD54 + 16.0f) * 0.0625f - base);
+        Raw<CFeSprite *>(0x48)->SetImage(&pos, &pivot, &size, &colour, g_feTexture464660, &uv0, &uv1, 0);
         flag = t;
+    }
     float k = g_fe_56FD20;
     float p = g_fe_56FD64;
-    BA1C0Sprite(Raw<CFeSprite *>(0x38), 0.0f, k + 1.0f, k * 0.0625f - g_fe_56FD1C, 0.0f, 0.0f, true);
-    BA1C0Sprite(Raw<CFeSprite *>(0x44), g_fe_56FDC4, k, k * 0.0625f - g_fe_56FD1C, 0.0f, 0.0f, true);
-    BA1C0Sprite(Raw<CFeSprite *>(0x3C), g_fe_56FE18 + 1.0f, p, p * 0.0625f - g_fe_56FD1C, 1.0f, flag, false);
-    BA1C0Sprite(Raw<CFeSprite *>(0x40), g_fe_56FDA8, p, p * 0.0625f - g_fe_56FD1C, flag, 1.0f, false);
+    BA1C0Sprite(Raw<CFeSprite *>(0x38), 0.0f, k + 1.0f, k * 0.0625f - base, 0.0f, 0.0f, true, base, right, width);
+    BA1C0Sprite(Raw<CFeSprite *>(0x44), g_fe_56FDC4, k, k * 0.0625f - base, 0.0f, 0.0f, true, base, right, width);
+    BA1C0Sprite(Raw<CFeSprite *>(0x3C), g_fe_56FE18 + 1.0f, p, p * 0.0625f - base, 1.0f, flag, false, base, right,
+                width);
+    BA1C0Sprite(Raw<CFeSprite *>(0x40), g_fe_56FDA8, p, p * 0.0625f - base, flag, 1.0f, false, base, right, width);
 }
-#endif  // B3_MVP
 
 // FUNCTION: 0x000ba990 (NONMATCHING only the `xor ebx,ebx` zero is scheduled after the m_67/m_66 stores and the +0x20 load (game: before them); this=EAX, the precomputed layer+k locals, the rolled do-while over +0x24/+0x38 and the m_65 store slot match; tried: layer locals in game lea order, m_65 after a copy of the +0x20 sprite (bool copy materialises setne), flag stores after the locals. M2 fixed a draft bug: +0x50 is freed in layer+5, not +1)
 // Closes the fader: frees its sprites (+0x20 layer, +0x4C/+0x58 layers 3/4, +0x50 layer 1, +0x54 layer 4, the

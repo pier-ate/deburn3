@@ -2,13 +2,80 @@
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_FREEROOT
+#define FE_ALLOC
+#define FE_FONTTEXT
 #include "widget_standins.h"
+#include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "net/fesprites.h"
+#include "cg1/unicode.h"
+#include "core/textbank.h"
+#include "common/xmmparam.h"
+#include "common/align.h"
 
 void C_vt_003AB508::Slot0(int arg) { g_feClob(); }   // elsewhere in the TU
 C_vt_003AB508 g_widget;
 
+unsigned short *g_feTextHeap;
+CFont *g_fontSmall;
+CVec4 g_feColourSelected;
+CVec2 g_fe_406850;
+float g_fe_56FF78, g_fe_56FF00;
+CFeTextBoxParams g_fe_56FF58;
+CTextBank *g_textBank;
+CFeFade g_feFade;
+int g_feTextureId;
+void *volatile g_escape508[] = { &g_feTextureId, &g_feTextHeap, &g_fe_406850, &g_fe_56FF78, &g_fe_56FF00, &g_fe_56FF58, &g_feColourSelected };
+
+// 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
+static volatile float g_tbF, g_tbF2;
+static void *volatile g_tbEsc[4];
+CFeSpriteDef *volatile g_tbSprite;
+void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
+                                const unsigned short *text, const void *params, int a, int b)
+{
+    g_tbF = height;
+    XmmBusy6();
+    g_tbF2 = height;
+    CONV_STACK(pos);
+    CONV_STACK(pivot);
+    CONV_STACK(fade);
+    CONV_STACK(text);
+    CONV_STACK(params);
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_tbEsc[3] = (void *)pos;
+    g_tbEsc[2] = (void *)pivot;
+    char *p = (char *)this;
+    g_feSink[10] = p[8];
+    g_feClob();
+    g_feSink[14] = p[10];
+    g_feSink[11] = p[9];
+    g_tbEsc[0] = (void *)fade;
+    g_tbEsc[1] = (void *)text;
+    g_tbEsc[2] = (void *)params;
+    g_feSink[12] = a;
+    g_feSink[13] = b;
+}
+
+// 0xFAD30 SetupPanelEx: the real body.
+CVec4 g_feWhite;
+void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[5] = (int)spr; }
+#include "../../../src/net/net_004.cpp"
+// 0x1B2CE0 Utf8ToUnicodeChecked: the real body gives the real convention.
+#define Utf8ToUnicode Utf8ToUnicode_Unused
+#include "../../../src/cg1/string/unicode.cpp"
+
+// The game's caller (0xAF7B0) holds an 8-aligned local.
+static __declspec(noinline) void AlignedCaller(const char *a, const char *b, const char *c)
+{
+    FE_ALIGNED_FRAME();
+    g_widget.Func_BC4F0(a, b, c);
+}
+const char *volatile g_msgA, *volatile g_msgB, *volatile g_msgC;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
+    AlignedCaller(g_msgA, g_msgB, g_msgC);
 }

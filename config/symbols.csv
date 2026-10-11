@@ -5554,3 +5554,7 @@ address,name,kind,convention,confidence,source,notes
 0x0044D00B,g_savedGoalMet_base,data,,low,p467_fe,array base is 0x44D00B if g_savedGoalMet[1] is 0x44D00C (check racestats.h indexing; the game reads [goal+0x44D00C])
 0x001ADA40,RenderStreamCube,func,stdcall stack=stream ret 4,likely,p468_mix,"environment-cube pass: cull blocks, light chains B, light-volume instances; NONMATCHING (regalloc)"
 0x0007A6C0,C_vt_003ABFDC::Slot0,func,this=ecx,likely,p468_mix,"name-entry screen update: keyboard widget input (keyboard up) or field select/accept/back; NONMATCHING (tail merge of Func_141400 arms)"
+0x00406850,g_fe_406850,data,,medium,p469_fe,CVec2 288 x 112 root position of C_vt_003AB508
+0x0056FF58,g_fe_56FF58,data,,medium,p469_fe,CFeTextBoxParams of C_vt_003AB508 (offset 0 0; size 24; scale 1; g_fontSmall; -1 -1)
+0x0056FF78,g_fe_56FF78,data,,low,p469_fe,float panel width used by Func_BC4F0
+0x0056FF00,g_fe_56FF00,data,,low,p469_fe,float panel height used by Func_BC4F0
