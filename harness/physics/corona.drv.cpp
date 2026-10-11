@@ -15,6 +15,7 @@
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
 #include "audio/soundmgr.h"
+#include "audio/sound3d.h"
 
 static void (*volatile g_fp)();
 CViewCamera *g_currentView;                 // 0x004D6520
@@ -317,9 +318,19 @@ static __declspec(noinline) void CallHitSparks(SCarBody *car) { FxHitSparks1868A
 static __declspec(noinline) void CallHitContact(CTrackCue *cue) { FxHitContact(&g_fx, cue); }
 // 0x183ab5-ish: the type-4 hit slot case: push car; fx=EBX.
 static __declspec(noinline) void CallCar186030(CCueCar *car) { FxCar186030(&g_fx, car); }
+// 0x183b8e: lea ecx,[esi-9] (req); push fx.
+CRacerSlotRec g_slotCars[8];                // 0x0064B380
+SFxBurstReq g_burstReq;
+static __declspec(noinline) void CallBurst186E70(SFxBurstRec *rec, int slot)
+{
+    g_burstReq.rec = rec;
+    g_burstReq.slot = (signed char)slot;
+    g_burstReq.Burst(&g_fx);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int view, SFxHitCar *hc, unsigned char *tbl, int arg, const CVec4 *a, const CVec4 *b, SFxGlowOwner *o, const RwV3d *pos, const CVec4 *vel, float size, SFxHitEnt *e, CVec4 *out)
 {
     CallConstruct();
+    CallBurst186E70((SFxBurstRec *)a, arg);
     CallHitSparks((SCarBody *)hc);
     CallHitContact((CTrackCue *)a);
     CallCar186030((CCueCar *)hc);

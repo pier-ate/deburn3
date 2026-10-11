@@ -200,12 +200,12 @@ __declspec(noinline) void CallP118()
     ShowHintForKind(g_ssSink[4]);
     CallP9C();
 }
-void NameEntryKey(int key, SNameEntryFlow *s);
+void NameEntryKey(SNameEntryFlow *s, int key);
 __declspec(noinline) void CallKeys()
 {
     SaveMenuKey((SScreenState *)g_ssSink[5], g_ssSink[6]);        // 0x68a2d: mov ecx,0x31; mov esi,0x55AB68
     ShowSaveMessage((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);  // 0x68dcf: mov edi,1; mov esi,0x55AB74
-    NameEntryKey(g_ssSink[6], (SNameEntryFlow *)g_ssSink[5]);     // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
+    NameEntryKey((SNameEntryFlow *)g_ssSink[5], g_ssSink[6]);    // 0x68e11: mov eax,0x30; mov ecx,0x55AB74
 }
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

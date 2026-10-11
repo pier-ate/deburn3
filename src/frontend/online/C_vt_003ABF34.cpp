@@ -537,6 +537,100 @@ int COnlineScreen3ABF34::VehicleClass(CgsID id)
     return (int)id;
 }
 
+// FUNCTION: 0x000a30d0 ?UpdateHints@COnlineScreen3ABF34@@ (NONMATCHING register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm)
+// Chooses the button hints (flags A/B and a caption kind C) for the lobby's state and shows them on the hint
+// widget at g_widgetMgr+0xD80 (rebuilt only when they changed); in a game with two or more players the host
+// also gets the "start" caption and the Start entry enabled or disabled by the countdown (+0xC).
+void COnlineScreen3ABF34::UpdateHints()
+{
+    CONV_STACK_THIS();
+    SLobbyGameInfo info;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    lobby->GetGameInfo(&info);
+    if (g_widgetMgr.m_w0E70.m_active)
+        return;
+    if (m_state == 0xB)
+        return;
+    int flagsB = 0;
+    int kind;
+    int flagsA;
+    if (m_state == 2) {
+        flagsA = 0x40000104;
+        kind = 0xF;
+    } else {
+        int base = 0x100;
+        kind = 3;
+        if (m_state != 0 || !m_items[RawAt<unsigned short>(this, 0x1284)].enabled) {
+            flagsA = 0x104;
+            base = flagsA;
+            flagsB = 0;
+        }
+        if (m_state == 1) {
+            flagsB |= 0x10;
+            flagsA = base;
+            if (lobby->GetRequestStatus() == 2)
+                flagsA = base | 1;
+        } else {
+            if (m_state == 0) {
+                int idx = FindEntry(6);
+                if (idx != -1) {
+                    int locked = lobby->GetRequestStatus() == 2;
+                    if ((int)m_items[idx].enabled == locked) {
+                        locked = lobby->GetRequestStatus() == 2;
+                        g_widgetMgr.m_w0AC4.SetItemDisabled(idx, locked);
+                    }
+                }
+            }
+            flagsA = base | 1;
+        }
+    }
+    if (RawAt<char>(this, 0x13A5) && RawAt<char>(this, 0x13A4) && g_netSession.IsGameOwner() &&
+        g_netSession.m_numPlayers > 1 && !(lobby->m_game->m_sysFlags & 0x80000) && RawAt<char>(this, 0x13A6) &&
+        m_state != 0xC && m_state != 0xE && m_state != 0xD) {
+        flagsA |= 0x400;
+        g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xBEE, 28.0f);
+        int idx = FindEntry(0);
+        if (idx != -1) {
+            bool enabled = m_items[idx].enabled;
+            if (enabled && m_state == 0 && RawAt<float>(this, 0xC) > 2.0f) {
+                g_widgetMgr.m_w0AC4.Items()[idx].enabled = false;
+                goto refresh;
+            }
+            if (2.0f > RawAt<float>(this, 0xC) && m_state == 0 && !enabled) {
+                g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
+                goto refresh;
+            }
+        }
+    } else if (g_netSession.IsGameOwner()) {
+        if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AB))
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xC19, 28.0f);
+        else if (g_netSession.m_numPlayers >= 2 && !RawAt<char>(this, 0x13AA))
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xC1A, 28.0f);
+        else
+            g_widgetMgr.m_w4A30.Func_EDC70(&g_fe_405490 + 1, &g_fe_405490 + 2, 0xBFF, 28.0f);
+        int idx = FindEntry(0);
+        if (idx != -1 && !m_items[idx].enabled && m_state == 0) {
+            g_widgetMgr.m_w0AC4.Items()[idx].enabled = true;
+        refresh:
+            g_widgetMgr.m_w0AC4.RefreshItem(idx, g_widgetMgr.m_w0AC4.Selected() == idx, g_widgetMgr.m_w0AC4.Width());
+        }
+    }
+    {
+        C_vt_003AB5D0 *hint = &g_widgetMgr.m_w0D80;
+        if (hint->m_active) {
+            if (RawAt<int>(hint, 0x10) == flagsA && RawAt<int>(hint, 0x14) == flagsB && RawAt<int>(hint, 0x18) == kind)
+                return;
+        } else {
+            hint->Func_D4700(0, 0, 3);
+        }
+        if (hint->m_active) {
+            CFeWidget *w = hint;
+            w->Release();
+        }
+        hint->Func_D4700(flagsA, flagsB, kind);
+    }
+}
+
 // FUNCTION: 0x000a19b0 ?OnlineCheckLobbyReady@@
 // Polls the prompt and, once it is answered and the lobby request is done (2), leaves the screen
 // with result 0x1E.

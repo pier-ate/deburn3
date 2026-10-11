@@ -404,7 +404,7 @@ void ShowPrompt6Off();
 // FUNCTION: 0x0007fc60 (NONMATCHING only state 4: the game jumps back into the state-0 key 0x31 block (`jmp 0x7fc8e`), ours repeats the block; tried: goto into the 0x31 case (moves that block after the others))
 // Key handling of the name-entry save flow (s = the object at 0x55AB74, s->sub = its state): each
 // state shows its message box and hint for the key and moves to the next state.
-void NameEntryKey(int key, SNameEntryFlow *s)
+void NameEntryKey(SNameEntryFlow *s, int key)
 {
     switch (s->sub) {
     case 0:

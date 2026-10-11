@@ -8,6 +8,7 @@
 #include "audio/trackaudio.h"
 #include "vehicle/playercar.h"
 #include "audio/soundmgr.h"
+#include "audio/sound3d.h"              // g_slotCars
 #include "game/racers.h"
 #include "race/playerflow.h"
 #include "core/matrix.h"
@@ -2718,21 +2719,105 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
     } while (--n);
 }
 
+// (SFxBurstReq / SFxBurstRec: physics/corona.h.)
+// The particle set of one kind (0x39E10 + kind * 0xF0 in the effects object): a ring of four lists of
+// segment blocks (a header of four times, then four 0x20-byte segments).
+struct SFxBurstList { char *base; int count; int next; int pad0C; float lastTime; };
+struct SFxBurstSet { SFxBurstList lists[4]; int head; char pad54[0xF0 - 0x54]; };
+
+// FUNCTION: 0x00186e70 ?Burst@SFxBurstReq@@QAEXPAUCCoronaFx@@@Z (NONMATCHING first attempt, 197 diff lines: frame 0x94 vs the game's 0xe4, our constants/temps in different slots and registers (game keeps vel*1.15, vel*0.55, both ranges and the sum as separate aligned slots, and reloads fx from [ebp+8] each pass); conventions and call set-up agree; tried: nothing else yet; the dead speed clamp (|v|^2 <= 2500 -> sqrt, result unused) is left out; the type table maps kinds 0/3/5 -> set 3, 1/7 -> 2, 2 -> 5, 4 -> 1, 6 -> 4, 8 -> none)
+// A 100-particle burst (not called in a normal race): every particle starts at the contact plus a random point
+// of the unit cube and flies with 0.55 of the car's velocity plus up to 0.6 more, plus a random push.
+void SFxBurstReq::Burst(CCoronaFx *fx)
+{
+    CVec4 pos = rec->pos;
+    int k;
+    switch (rec->type) {
+    case 0: case 3: case 5:
+        k = 3;
+        break;
+    case 1: case 7:
+        k = 2;
+        break;
+    case 2:
+        k = 5;
+        break;
+    case 4:
+        k = 1;
+        break;
+    case 6:
+        k = 4;
+        break;
+    case 8:
+        return;
+    }
+    CVec4 vel = *(const CVec4 *)((char *)g_slotCars[slot].car + 0xB0);
+    CRandom *rng = (CRandom *)((char *)fx + 0x64558);
+    CVec4 hi, lo;
+    hi.x = 0.5f; hi.y = 0.5f; hi.z = 0.5f;
+    lo.x = -0.5f; lo.y = -0.5f; lo.z = -0.5f;
+    SFxRandRange rangeA;                // a point of the unit cube around the contact
+    rangeA.base = lo;
+    rangeA.scale.v = _mm_sub_ps(hi.v, lo.v);
+    hi.x = 10.0f; hi.y = 15.0f; hi.z = 10.0f;
+    lo.x = -10.0f; lo.y = 0.0f; lo.z = -10.0f;
+    SFxRandRange rangeB;                // the random push
+    rangeB.base = lo;
+    rangeB.scale.v = _mm_sub_ps(hi.v, lo.v);
+    float whole = 1.15f;
+    CVec4 full;
+    full.v = _mm_mul_ps(vel.v, _mm_set1_ps(whole));
+    float part = 0.55f;
+    CVec4 base;
+    base.v = _mm_mul_ps(vel.v, _mm_set1_ps(part));
+    CVec4 extra;
+    extra.v = _mm_sub_ps(full.v, base.v);
+    SFxBurstSet *set = (SFxBurstSet *)((char *)fx + 0x39E10 + k * 0xF0);
+    int n = 100;
+    do {
+        CVec4 q = rng->PointInRange(&rangeA);
+        CVec4 p;
+        p.v = _mm_add_ps(pos.v, q.v);
+        float r = FxRand(rng);
+        CVec4 vb;
+        vb.v = _mm_add_ps(base.v, _mm_mul_ps(extra.v, _mm_set1_ps(r)));
+        CVec4 u = rng->PointInRange(&rangeB);
+        CVec4 v;
+        v.v = _mm_add_ps(u.v, vb.v);
+        SFxBurstList *list = &set->lists[set->head];
+        float now = *(float *)((char *)fx + 0x64578);
+        int next = list->next;
+        char *block = list->base + (next / 4) * 0x90;
+        float *seg = (float *)(block + 0x10 + (next & 3) * 0x20);
+        list->next = next + 1;
+        if (list->next == list->count)
+            list->next = 0;
+        set->head = (set->head + 1) & 3;
+        seg[0] = p.x;
+        seg[1] = p.y;
+        seg[3] = p.y;
+        seg[2] = p.z;
+        seg[4] = v.x;
+        seg[5] = v.y;
+        seg[7] = v.y;
+        seg[6] = v.z;
+        ((float *)block)[next & 3] = now;
+        list->lastTime = now;
+    } while (--n);
+}
+
 #ifdef B3_MVP
 // ---- 0x1839E0: the effects' per-frame hit update (MVP draft, mvp_loop54) ----
 // The entity slots (0x64B380, 0x30 each) as this pass reads them: kind, dead flag, the car at +0xC.
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 // The contact cues (0x731FA0, 0x30 each = CTrackCue): the two slots at +0x24/+0x28, live flag +0x2C.
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
-// 20 pending burst requests at 0x734FC0 (0x10 each), flag at +9.
-struct SFxBurstReq { char pad00[9]; bool pending; char pad0A[6]; };
+// (SFxBurstReq: above, with FxBurst186E70.)
 extern SFxCueSlot  g_fxCueSlots[];      // 0x00731FA0
 extern int         g_fxCueSlotCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
 extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
-// 0x186E70 (req=ECX, fx on the stack, ret 4): a 100-particle burst (not called in a normal race, o1).
-void __stdcall FxBurst186E70(SFxBurstReq *req, CCoronaFx *fx);        // 0x00186E70
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
@@ -3188,7 +3273,7 @@ void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
     }
     for (int i = 0; i < 20; i++) {
         if (g_fxBurstReqs[i].pending) {
-            FxBurst186E70(&g_fxBurstReqs[i], fx);
+            g_fxBurstReqs[i].Burst(fx);
             g_fxBurstReqs[i].pending = false;
         }
     }

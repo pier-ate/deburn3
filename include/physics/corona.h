@@ -166,6 +166,19 @@ CVec4 FxPlacePos(SFxPlaceCar *car, const CVec4 *pos);
 #include "core/random.h"
 // A box for a random point: base + scale * (three random numbers in [0,1)).
 struct SFxRandRange { CVec4 base; CVec4 scale; };
+
+// 0x186E70: the burst request of a pending contact (20 at 0x734FC0, 0x10 each): `rec` is the contact record
+// (position, then its kind byte at +0x10), `slot` the racer whose car velocity the particles inherit.
+struct SFxBurstRec { CVec4 pos; unsigned char type; };
+struct SFxBurstReq
+{
+    SFxBurstRec *rec;                   // +0x00
+    char         pad04[5];
+    bool         pending;               // +0x09
+    signed char  slot;                  // +0x0A
+    char         pad0B[5];
+    void Burst(struct CCoronaFx *fx);   // 0x00186E70 (this=ECX, fx on the stack, ret 4)
+};
 // 0x17E600 is CRandom::PointInRange (core/random.h): this=ECX, range on the stack, return slot=EAX, ret 4.
 
 // The car as 0x1879E0 sees it: the matrix at +0, and at +0x40 the definition holding, per slot, a list

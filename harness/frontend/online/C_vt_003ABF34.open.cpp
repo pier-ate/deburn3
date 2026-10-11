@@ -73,10 +73,4 @@ void COnlineScreen3ABF34::Func_A1AC0()
     g_opClob();
     g_opSink[9] = m_top;
 }
-// 0xA30D0: this on the stack, ret 4; calls out.
-void COnlineScreen3ABF34::UpdateHints()
-{
-    CONV_STACK_THIS();
-    g_opSink[10] = m_state;
-    g_opClob();
-}
+// 0xA30D0 UpdateHints: now real source in src/frontend/online/C_vt_003ABF34.cpp (p455_mix).
