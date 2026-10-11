@@ -45,13 +45,33 @@ int  CLink::GetLapCount() { return 0; }
 void Flush2D() { g_clob(); g_2dBatchCount = 0; }
 void Finish2D() { g_clob(); }
 // 0x41480: record in EBX (used twice after the opaque call, so it arrives in a callee-saved register)
-void FeViewPassA(CFeViewRecord *rec) { g_clob(); g_sink2 = (int)rec; g_sink2 += rec->m_2C; }
+static int g_passArr[8];
+static int g_passN;
+void FeViewPassA(CFeViewRecord *rec)
+{
+    g_clob();
+    int *p = g_passArr;
+    for (int n = g_passN; n; n--, p++) { g_clob(); *p = n; }
+    g_sink2 = (int)rec;
+    g_sink2 += rec->m_2C;
+}
 // 0x41EC0: record in ESI
 void FeViewPassB(CFeViewRecord *rec) { g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
 void FeReleaseHandle(void *handle) { g_sink2 = (int)handle; g_clob(); }
 PIN_FUNC(FeReleaseHandle);
 void Present2D() { g_clob(); g_sink2 = 1; }
-void CGraphicsManager::RenderWater(int pass) { g_clob(); g_sink2 = pass + (int)this; }
+// 0x3D9E0: this=ESI, pass=EDI (both direct), same shape as harness/app/worldtime.standins.cpp
+void CGraphicsManager::RenderWater(int pass)
+{
+    g_clob();
+    if (pass == 0) {
+        g_sink2 = m_trailPS;
+        g_clob();
+    }
+    m_screenBlurPS = m_trailVS;
+    g_clob();
+    g_sink2 = pass + m_screenBlurPS2;
+}
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
     g_sink2 = (int)palette + stage;
@@ -60,6 +80,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 }
 PIN_FUNC(D3DDevice_SetPalette);
 
+PIN_FUNC(FeEndView);   // the game stores its address as a sprite draw callback (C_vt_003AB4D0), so it keeps the declared stack convention
 extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 {
     FeEndView(a, b);

@@ -16,7 +16,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = DrawFePanel;
 }
 
-// FUNCTION: 0x000fac70  (NONMATCHING: the game keeps the bounds pointer on the stack (loaded once into EAX, ret caller-pop, three callee-saved registers pushed up front); here it arrives in EDI. memcpy, struct copy and a float loop all give EDI; the pass A stand-in also does not take the record in EBX)
+// FUNCTION: 0x000fac70 (NONMATCHING boundary now fixed (bounds on the stack: driver PIN_FUNC, the game stores the address as a draw callback; PassA record in EBX, RenderWater this=ESI/pass=EDI stand-ins); only the entry push of EBX remains: the game pushes EBX/ESI/EDI up front, ours pushes EBX lazily around the two pass calls (Lazy saves); tried: memcpy/struct copy/float loop, CONV_STACK)
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;
