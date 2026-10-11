@@ -506,7 +506,7 @@ static float kBarFadeMul  = kBarBase - kBarPad;     // 0x571604
 static float kBarAlphaScale = 2.5f;                 // 0x571618 (1 / 0.4)
 extern float g_fe4A1D68;                // 0x004A1D68 (placeholder: a float next to the texture-heap block 0x4A1D58)
 
-void __stdcall Func_D6D20(void *entry, float alpha, int flag);   // 0xD6D20 (same TU, not decompiled)
+void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20 (same TU)
 
 // The loader's state words (g_fe_4D4244 = +0x23C and the flags at +0x240 / +0x232, all inside g_feLoader).
 template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_feLoader + offset); }
@@ -610,6 +610,256 @@ static __forceinline void FreeLayerBlock(void *mem, int layer)
     if (block->next)
         block->next->prev = block;
     list->heap->freeList = block;
+}
+
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
+extern bool  g_fe4A1D54;                // 0x004A1D54 (declared again below)
+static float kEntryIconX = 21.0f;       // 0x571614 (= kBarPad)
+static float kEntryLabelX = 52.0f;      // 0x5716AC (kBarPad + 31)
+static float kEntryIconW = 26.0f;       // 0x57165C
+static float kEntryIconH = 26.0f;       // 0x5717B4 (= kEntryIconW)
+
+// The picker widget (g_widgetMgr+0x70), reached by absolute address in the game.
+template <class T> static __forceinline T &PickerRaw(int offset)
+{
+    return *(T *)((char *)&g_widgetMgr.m_w0070 + offset);
+}
+
+// FUNCTION: 0x000d6d20 (NONMATCHING first transcription of the disassembly: frame 0x64 vs 0x74, entry index computed as (entry - base) >> 4 with a different sub order, spills and the event/vehicle search loops not compared further; tried: one compile)
+// Builds the sprites of one list entry (the 0x10-byte record at `entryPtr`; its index is its offset
+// from the picker): finds the next event (or vehicle) to show, its status icon and label, sets the
+// icon, label and "locked" badge sprites; when nothing is left it frees the entry's sprites.
+void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
+{
+    C_vt_003AB4D0 &w = g_widgetMgr.m_w0070;
+    int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
+    int idx = (int)((char *)entryPtr - w.EntryRaw(0)) >> 4;
+    SProfileRecord *profile = g_profile;
+    float y = (float)idx * kBarSpacing + 144.0f;
+    CVec2 pivot(0.0f, 0.5f);
+    int sel;
+    float labelH;
+    if (selected) {
+        sel = 1;
+        labelH = 21.0f;
+        PickerRaw<float>(0x70C) = 0.0f;
+    } else {
+        sel = 0;
+        labelH = 19.0f;
+    }
+    int layerA = w.m_layer + 0x13;
+    int layerB = w.m_layer + 0x14;
+    bool isVehicle = w.m_isVehicle;
+    if (g_netEventSink) {
+        unsigned lo = *(unsigned *)((char *)g_netEventSink + 8);
+        unsigned hi = *(unsigned *)((char *)g_netEventSink + 12);
+        if ((lo == 0x5F5A6380 && hi == 0x94413FC1) || (lo == 0x0FDC9797 && hi == 0x9441407F)) {
+            if (!isVehicle)
+                return;
+        }
+    }
+    int textId = 0;
+    if (!PickerRaw<char>(0x8E7)) {
+        if (!isVehicle) {
+            // Next event of the picker's region and course that has a vehicle in the database.
+            int n = w.Field700();
+            bool found = false;
+            for (; n < kNumEvents; n++) {
+                CgsID id = g_events[n];
+                if (id < kNumEventGroups)
+                    id = g_eventGroups[id][0];
+                bool exists = false;
+                CVehicleDb *db = g_vehicleDb;
+                for (int g = 0; g < db->numGroups && !exists; g++) {
+                    CVehicleGroup *grp = &db->groups[g];
+                    for (int c = 0; c < grp->numClasses && !exists; c++) {
+                        CVehicleClass *cls = &grp->classes[c];
+                        for (int v = 0; v < cls->numVehicles; v++) {
+                            if (cls->vehicles[v].info->id == id) {
+                                exists = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!exists)
+                    continue;
+                // Region of the event's track: the first letter of its variant name (A, E or U).
+                CgsID eid = g_events[n];
+                if (eid < kNumEventGroups)
+                    eid = g_eventGroups[eid][0];
+                char name[16];
+                CgsIDToString(eid, name);
+                char c6 = name[6], c7 = name[7], c8 = name[8];
+                name[0] = c6;
+                name[2] = '_';
+                name[5] = '_';
+                char c11 = name[11];
+                name[1] = c7;
+                name[3] = c8;
+                char c9 = name[9], c10 = name[10];
+                name[7] = c11;
+                name[4] = c9;
+                name[6] = c10;
+                name[8] = 0;
+                CgsID variant = CgsIDFromString(name);
+                int v = 0;
+                while (v < kNumTrackVariants && g_trackVariants[v] != variant)
+                    v++;
+                if (v >= kNumTrackVariants)
+                    v = -1;
+                CgsIDToString(g_trackVariants[v], name);
+                int type;
+                if (name[0] == 'A')
+                    type = 2;
+                else if (name[0] == 'E')
+                    type = 1;
+                else
+                    type = (name[0] == 'U') ? 0 : 3;
+                if (w.m_region == type && IsEventOnCourse(n, w.m_region, w.m_id)) {
+                    int kind = GetEventType(n);
+                    CgsID key = g_events[n];
+                    if (key < kNumEventGroups)
+                        key = g_eventGroups[key][0];
+                    int special = 0;
+                    for (int s = 0; s < NUM_SPECIAL_EVENTS; s++) {
+                        if (g_specialEvents[s] == key) {
+                            special = 1;
+                            break;
+                        }
+                    }
+                    PickerRaw<int>(0x6CC + idx * 4) = special ? 0x9A9 : *(int *)((char *)g_eventTexts + n * 12 + 8);
+                    textId = PickerRaw<int>(0x6CC + idx * 4);
+                    e[3] = n;
+                    if (PickerRaw<char>(0x8E4) == 5)
+                        PickerRaw<int>(0x544 + kind * 4)++;
+                    w.Field700() = n + 1;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                goto done;
+        } else {
+            // Next vehicle that is in the picker's region and on its course.
+            int v = w.ScrollFocus();
+            if (v >= kNumVehicleIds)
+                goto done;
+            int id = w.m_id;
+            int region = w.m_region;
+            for (;; v++) {
+                if (IsInRegion(v, region) && IsOnCourse(region, v, id))
+                    break;
+                if (v + 1 >= kNumVehicleIds)
+                    goto done;
+            }
+            textId = (v >= 0) ? v + 0x549 : 0x47B;
+            e[3] = v;
+            if (PickerRaw<char>(0x8E4) == 5) {
+                int count = PickerRaw<int>(0x8DC) + 1;
+                PickerRaw<int>(0x8DC) = count;
+                if (!g_fe4A1D54) {
+                    (&w.ScrollMax())[count] = v;
+                    w.ScrollMax() = PickerRaw<int>(0x8DC);
+                }
+            }
+            isVehicle = w.m_isVehicle;
+            v++;
+            w.Field700() = v;
+            w.ScrollFocus() = v;
+        }
+    } else if (!isVehicle) {
+        GetEventType(e[3]);
+        textId = PickerRaw<int>(0x6CC + idx * 4);
+        if (textId == 0)
+            goto done;
+    } else {
+        textId = (e[3] >= 0) ? e[3] + 0x549 : 0x47B;
+    }
+
+    {
+        // Status icon: from the profile (locked / new / played / ...), else from the unlock flag.
+        int index = e[3];
+        int status;
+        if (index == -1)
+            status = 3;
+        else if (!isVehicle)
+            status = *((signed char *)profile + 0x386 + index);
+        else
+            status = *((signed char *)profile + 0x3CF + index);
+        int icon;
+        switch (status) {
+        case 1: icon = 0x39; break;
+        case 2: icon = 0x3A; break;
+        case 3: icon = 0x3B; break;
+        default:
+            if (index != -1) {
+                char unlocked = isVehicle ? g_unlocked[index] : g_eventUnlocked[index];
+                icon = (unlocked == 0) ? 0x3E : 0x38;
+            } else {
+                icon = 0x38;
+            }
+            break;
+        }
+
+        if (!e[1])
+            e[1] = (int)g_feTexDict.Alloc(w.Active(), layerA);
+        {
+            CVec2 size(kEntryIconW, kEntryIconW);
+            CVec2 pos(kBarPad + alpha, y);
+            ((CFeSprite *)e[1])->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
+                                          (CTexture *)g_feIconTextures[icon], (const CVec2 *)&g_feIconUVs[0],
+                                          (const CVec2 *)&g_feIconUVs[1], 0);
+        }
+        if (!e[0])
+            e[0] = (int)g_feTexDict.Alloc(w.Active(), layerA);
+        CFeSpriteDef *label = (CFeSpriteDef *)e[0];
+        {
+            CVec2 pos(kEntryLabelX + alpha, y);
+            label->SetupFontText(g_font, &pos, &pivot, (const CVec4 *)&(&g_feFade.colour)[sel],
+                                 (const unsigned short *)g_textBank->strings[textId], DrawFeMenuText, labelH);
+        }
+        float *lf = (float *)label;
+        float invH = 1.0f / lf[3];
+        float invW = 1.0f / lf[2];
+        lf[0x30 / 4] = invW;
+        lf[0x34 / 4] = invH;
+        lf[0x2C / 4] = -1.0f;
+
+        int *ev = (int *)FindEventVehicle(e[3]);
+        if (!isVehicle && ev && icon != 0x3E &&
+            ((ev[0x10 / 4] | ev[0x14 / 4]) != 0 && icon != 0x3B || ev[0x30 / 4] == 2 && icon == 0x38)) {
+            CVec4 colour;
+            colour = *(const CVec4 *)g_feCameraTarget;
+            colour.w = 0.0f;
+            if (!e[2])
+                e[2] = (int)g_feTexDict.Alloc(w.Active(), layerB);
+            CVec2 size(kEntryIconH, kEntryIconW);
+            CVec2 pos(kEntryIconX + alpha, y);
+            ((CFeSprite *)e[2])->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[0x3D],
+                                          (const CVec2 *)&g_feIconUVs[0], (const CVec2 *)&g_feIconUVs[1], 0);
+            return;
+        }
+        if (e[2]) {
+            FreeLayerBlock((void *)e[2], layerB);
+            e[2] = 0;
+        }
+        return;
+    }
+
+done:
+    if (e[0]) {
+        FreeLayerBlock((void *)e[0], layerA);
+        e[0] = 0;
+    }
+    if (e[1]) {
+        FreeLayerBlock((void *)e[1], layerA);
+        e[1] = 0;
+    }
+    if (e[2]) {
+        FreeLayerBlock((void *)e[2], layerB);
+        e[2] = 0;
+    }
 }
 
 // FeFreeRootSprite (0x1C1610) with the first level of FreeChildren expanded, as in Release.

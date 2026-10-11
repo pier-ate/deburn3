@@ -5643,3 +5643,11 @@ address,name,kind,convention,confidence,source,notes
 0x0056EA90,g_fe_56EA90,data,,low,p505_fe,CVec2 read by UpdateList (scroll-bar anchor)
 0x0056EACC,g_fe_56EACC,data,,low,p505_fe,float (scroll bar height) read by UpdateList
 0x004053D0,g_feJoinListPivot,data,,low,p505_fe,CVec2 pivot of the join list scroll bar (g_feJoinAnchor+0x10)
+0x000C0960,C_vt_003AB4E8::Func_C0960,function,thiscall,medium,p506_fe,showroom intro camera (this=ESI, dt on the stack ret 4)
+0x00571614,g_kEntryIconX,data,,medium,p506_fe,float 21 (copy of 0x571714) per-TU static
+0x0057165C,g_kEntryIconW,data,,medium,p506_fe,float 26 per-TU static
+0x005716AC,g_kEntryLabelX,data,,medium,p506_fe,float 52 = 0x571714 + 31
+0x005717B4,g_kEntryIconH,data,,medium,p506_fe,float 26 (copy of 0x57165C)
+0x003EB140,g_fe_3EB140,data,,medium,p506_fe,float[3] 145 185 145 camera swing angles of Func_C0960
+0x00406BA0,g_fe_406BA0,data,,medium,p506_fe,CVec4 start offset of the showroom shot-in (12.0)
+0x00406BB0,g_fe_406BB0,data,,medium,p506_fe,CVec4 end offset of the showroom shot-in (8.0)

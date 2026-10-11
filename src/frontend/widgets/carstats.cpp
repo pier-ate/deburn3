@@ -406,6 +406,136 @@ void C_vt_003AB4E8::Func_C07E0(int dt)
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
 }
 
+extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swing angles)
+CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
+extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-in start and end offsets)
+
+// FUNCTION: 0x000c0960 (NONMATCHING frame 0x2fc vs 0x33c (one CMatrix slot short; function-scope r2 gives 0x37c) and the scalar spill slots / Rotation result slots land elsewhere; Rotation, operator*, Lerp (0x340E0), CamLookAt, GetQuat and StartFlash conventions and the instruction sequence match; tried: block-scoped vs function-scope r2 and the Lerp vectors, hand-asm Lerp stand-in, Vec4LerpPlain)
+// Camera of the showroom's intro (this=ESI, dt = float bits on the stack): m_e8 is the shot
+// (0..3 swing the camera in on the selected car, 4 is the turntable), m_ec its clock.
+void C_vt_003AB4E8::Func_C0960(int dt)
+{
+    float ft = *(float *)&dt;
+    CMatrix cam;
+    CVec4 a, c;
+    cam.row[0].v = g_vecX.v;
+    cam.row[1].v = g_vecY.v;
+    cam.row[2].v = g_vecZ.v;
+    cam.row[3].v = g_vecOrigin.v;
+    switch (m_e8) {
+    case 0: {
+        float t = m_ec * 0.33333334f;
+        cam = CMatrix::Rotation(g_fe_406B70, g_fe_3EB140[0]);
+        cam.row[3] = Vec4LerpPlain(g_fe_406BA0, g_fe_406BB0, t);
+        if (!m_flashing) {
+            if (t > 1.0f && m_slotB != -1) {
+                StartFlash(0.5f);
+                m_0c = 1;
+            }
+        }
+        if (m_flashing) {
+            if (m_flashTime >= 0.06665f) {
+                m_ec = 0.0f;
+                m_e8 = 1;
+            }
+        }
+        break;
+    }
+    case 1: {
+        float u = m_ec * 0.5f;
+        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float h = b[1] - b[5];
+        float lim = 2.5f;
+        float m = MinF(h * 1.5f, lim);
+        float y = m + b[2];
+        float k = h * 0.3f;
+        cam = CMatrix::Rotation(cam.row[1], (g_fe_3EB140[2] - g_fe_3EB140[1]) * u + g_fe_3EB140[1]);
+        CMatrix r2 = CMatrix::Rotation(cam.row[0], -5.0f);
+        cam = cam * r2;
+        a.x = b[0]; a.y = k; a.z = y;
+        c.x = b[0] * -2.0f; c.y = k; c.z = y - 0.5f;
+        cam.row[3] = Vec4LerpPlain(a, c, u);
+        if (!m_flashing) {
+            if (m_ec + 0.06665f >= 2.0f)
+                StartFlash(0.5f);
+        }
+        if (u >= 1.0f) {
+            m_e8 = 2;
+            m_ec = 0.0f;
+        }
+        break;
+    }
+    case 2: {
+        float u = m_ec * 0.5f;
+        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float h = b[1] - b[5];
+        float lim = 2.5f;
+        float m = MinF(h * 1.5f, lim);
+        float z = b[6] - m;
+        float hh = h * 0.9f;
+        cam = CMatrix::Rotation(cam.row[1], 15.0f);
+        CMatrix r2 = CMatrix::Rotation(cam.row[0], 10.0f);
+        cam = cam * r2;
+        c.x = b[4] * -2.0f; c.y = hh; c.z = z;
+        a.x = b[4]; a.y = hh; a.z = z;
+        cam.row[3] = Vec4LerpPlain(a, c, u);
+        if (!m_flashing) {
+            if (m_ec + 0.06665f >= 2.0f)
+                StartFlash(0.5f);
+        }
+        if (u >= 1.0f) {
+            m_e8 = 3;
+            m_ec = 0.0f;
+        }
+        break;
+    }
+    case 3: {
+        float u = m_ec * 0.5f;
+        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        float h = b[1] - b[5];
+        float lim = 6.5f;
+        float m = MinF(h * 2.5f, lim);
+        float p = m + b[0];
+        float k = h * 0.6f;
+        cam = CMatrix::Rotation(g_fe_406B70, 270.0f);
+        a.x = p; a.y = k; a.z = b[2] + b[0];
+        c.x = p; c.y = k; c.z = 0.0f;
+        cam.row[3] = Vec4LerpPlain(a, c, u);
+        if (!m_flashing) {
+            if (m_ec + 0.06665f >= 2.0f)
+                StartFlash(0.5f);
+        }
+        if (u >= 1.0f) {
+            m_e8 = 4;
+            m_ec = 0.0f;
+        }
+        break;
+    }
+    case 4: {
+        float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
+        m_88 = m_88 - ft * 20.0f;
+        if (m_88 > 360.0f)
+            m_88 = m_88 - 360.0f;
+        float s = Sin((m_88 + 225.0f) * DEG_TO_RAD);
+        float lo = b[1];
+        float hi = b[5];
+        cam = CMatrix::Rotation(g_fe_406B70, m_88);
+        cam.row[3] = cam.row[2] * -m_84;
+        cam.row[3].y = (s * 0.4f + 0.75f) * (lo - hi);
+        cam = CamLookAt(&cam, (const CVec4 *)m_70, &g_fe_406B70);
+        break;
+    }
+    }
+    ((CViewTarget *)&m_component)->m_placement.FromMatrix(cam);
+    C_vt_003A9AEC *comp = &m_component;
+    float step = g_audio4AE1FC;
+    comp->Slot4(step);
+    ((CViewTarget *)&m_component)->m_fov = 45.0f;
+    g_viewCamera.Update();
+    g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
+    m_ec = ft + m_ec;
+}
+
 // FUNCTION: 0x000c1270
 void C_vt_003AB4E8::StartFlash(float length)
 {

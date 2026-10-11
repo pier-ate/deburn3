@@ -97,15 +97,33 @@ void C_vt_003B11A0::SetCar(CgsID id)       // the real body (src/vehicle/vehicle
 }
 void CSfxVoiceOwner::PlayStart() { CONV_STACK_THIS(); g_feSink[13] = (int)this; g_feClob(); }
 int CFeLobby::SlotIndex(int slot) { g_feSink[14] = slot; g_feClob(); return g_feSink[15] + m_selected; }
-// Not decompiled: 0xC0960/0xC07E0/0xC1350 (this=ESI, dt on the stack, ret 4).
-void C_vt_003AB4E8::Func_C0960(int dt)
+// Data of Func_C0960 (0xC0960, now real source).
+const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
+const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
+const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
+CVec4 g_vecOrigin;                      // 0x004A1F70
+float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };          // 0x003EB140
+extern const CVec4 g_fe_406BA0 = CVec4(_mm_set_ps(0, 0, 0, 12.0f));   // 0x00406BA0
+extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406BB0
+CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
 {
-    CONV_STACK(dt);
-    g_feSink[14] = dt;
-    g_feClob();
-    g_feSink[15] = m_layer;
-    g_feSink[15] = m_active;
+    // The real 0x340E0 is hand asm naming its parameters (stack args, result slot in EAX).
+    CVec4 r;
+    __asm
+    {
+        mov     esi, a
+        mov     edi, b
+        movaps  xmm0, [edi]
+        subps   xmm0, [esi]
+        movss   xmm1, t
+        shufps  xmm1, xmm1, 0
+        mulps   xmm0, xmm1
+        addps   xmm0, [esi]
+        movaps  r, xmm0
+    }
+    return r;
 }
+void *volatile g_escapeC0960[] = { &g_fe_3EB140, &g_vecOrigin };
 void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() {}
 void C_vt_003A9AEC::Slot2() {}

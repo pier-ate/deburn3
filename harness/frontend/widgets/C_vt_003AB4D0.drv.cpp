@@ -149,17 +149,8 @@ static volatile float g_fsink[4];
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
 #include "../../../src/net/net_005.cpp"
-// 0xD6D20: three stack args (ret 0xC), realigns the stack.
-void __stdcall Func_D6D20(void *entry, float alpha, int flag)
-{
-    CONV_STACK(entry); CONV_STACK(alpha); CONV_STACK(flag);
-    CVec4 al; al.x = 1.0f;
-    g_psink[1] = &al;
-    g_psink[2] = entry;
-    g_fsink[0] = alpha;
-    g_feClob();
-    g_sink[2] = flag;
-}
+// 0xD6D20 is the real body in the src file now. Its callees:
+void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[7] = (int)spr; }   // 0xF29B0 (address taken only)
 CFeFlashSprite g_flashA, g_flashB;
 CFeSpritePair  g_pair;
 CVec2 g_v[4];
