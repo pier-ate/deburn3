@@ -46,24 +46,7 @@ float CDistancePath::ParamAt(float distance) const
     return g_sf2;
 }
 
-// 0x1A6070: link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10). The real body is in
-// src/world/trafficmodels.cpp under #if 0 (p471_mix: enabling it costs StepLinks 0x1A5FE0's MATCH).
-void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int s0, int s1, int s2, int s3)
-{
-    CONV_STACK(s0);
-    CONV_STACK(s1);
-    CONV_STACK(s2);
-    CONV_STACK(s3);
-    g_s2 = g_sh1 << g_sh2;
-    g_s3 = pos - point;
-    g_s2 += point;
-    g_sh1 = s0 + s1 + s2 + s3;
-    for (int i = 0; i < g_cnt; i++) {
-        g_fpii(link, (int)node);
-        g_fpii((int)node, link);
-        g_fpii(link + i, (int)node);
-    }
-}
+// 0x1A6070 RunLink: real body in src/world/trafficmodels.cpp since esc43 (the stand-in is gone).
 
 // 0x19E640 (world_013): this dropped, ret 0x10.
 CRoadNode *CRoadNetwork::FindLinkAfter(const CJunction *junction, int pos, int *outPoint, int *outPos)

@@ -908,14 +908,20 @@ void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch)
     batch->count++;
 }
 
-#if 0   // p471_mix: the real body is disabled: with it visible, StepLinks 0x1A5FE0 (a MATCH with the stand-in) regresses.
-// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHHH@Z (NONMATCHING not compared: enabling it moves the callers' code (StepLinks 0x1A5FE0 stops matching), so the harness keeps the register-convention stand-in; body follows the disassembly; the MVP draft is still in traffic_003.cpp)
+extern float g_breakerRandScale;                     // 0x0054F46C (fx/fxtypes.h)
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHH_N@Z (NONMATCHING convention right (StepLinks 0x1A5FE0 MATCHES against this body) and prologue/zero stores/path ternary identical; differs: the game stores lo/hi from one if/else (cmp; jge; two stores per arm) where the two ternaries give a store-then-jl shape, and the locals sit in other frame slots (key2/key3 +0x30/+0x34 vs +0x40/+0x44); tried (esc43): if/else lo/hi (pos goes to the stack: the zero constant takes ESI and StepLinks breaks), flo/fhi locals vs (float)lo in the loop, unrolled vs countdown rate sum)
+// esc43: the convention of this body is fragile. pos is a register param (EAX, copied to ESI) only while its uses
+// outrank the entry zero constant (key2/key3/weight2 = 0 and the null path): the ternary pair gives pos four uses;
+// the if/else form gives three and the zero takes ESI, pos goes to the stack and StepLinks stops matching. The two
+// in-loop CRandom steps are the inline Int() * scale (the game calls Float 0x48760 only for the route jitter), the
+// rate sum is a countdown pointer walk (not unrolled) and node->GetTypeInfo() supplies the keys when m_links->m_pad0C
+// has bit 2: without them link went to the stack (p471_mix).
 // link=EBX, node=EDI, pos=EAX, point=EDX, stack (side, racers, count, mode), ret 0x10. Spawns the traffic of
 // one node link over the point span [min(pos, point), max(pos, point)]: the number of cars is
 // span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
 // spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
 // with SpawnOnLink; a car within 160 m of a racer is removed.
-void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, int mode)
+void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode)
 {
     int key2 = 0, key3 = 0;
     unsigned char weight2 = 0;
@@ -923,64 +929,68 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
     CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
     if (node->m_links->m_pad0C & 2)
         return;
-    int lo = point, hi = pos;
-    if (pos < point) {
-        lo = pos;
-        hi = point;
-    }
-    const CDistanceEntry *e = path->curve.m_table->entries;
+    int lo = pos < point ? pos : point;
+    int hi = pos < point ? point : pos;
     float span;
-    if (!mode) {
-        span = e[hi].distance - e[lo].distance;
-    } else {
+    if (mode) {
         unsigned char c = g_laneCars[path->laneBase + lo];
         int end;
         if (c == 0xFF) {
-            c = path->firstCar;
             end = path->curve.m_table->count - 1;
+            c = path->firstCar;
         } else {
             end = (int)*(float *)((char *)&g_trafficCars[c] + 0x30);
             c = *((unsigned char *)&g_trafficCars[c] + 0x45);
         }
-        int start = c == 0xFF ? 0 : (int)*(float *)((char *)&g_trafficCars[c] + 0x30);
+        CTrafficCar *sc = c == 0xFF ? 0 : &g_trafficCars[c];
+        int start = sc ? (int)*(float *)((char *)sc + 0x30) : 0;
         if (end < hi)
-            span = e[hi].distance - e[lo].distance;
-        else if (end - hi >= lo - start)
-            span = e[hi].distance - e[start].distance;
+            span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
+        else if (end - hi < lo - start)
+            span = path->curve.m_table->entries[end].distance - path->curve.m_table->entries[lo].distance;
         else
-            span = e[end].distance - e[lo].distance;
+            span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[start].distance;
+    } else {
+        span = path->curve.m_table->entries[hi].distance - path->curve.m_table->entries[lo].distance;
     }
     float sum = 0.0f;
-    for (int k = 0; k < 6; k++)
-        sum += node->m_times[link][k];
-    if (!(sum > 0.0f))
+    const float *rate = node->m_times[link];
+    for (int k = 6; k; k--)
+        sum += *rate++;
+    if (sum <= 0.0f)
         return;
     float speed = *(float *)node->m_00[link] * 0.44704f;
-    if (!(speed > 0.0f))
+    if (speed <= 0.0f)
         return;
     float n = span / speed * 0.016666668f * sum;
-    if (!(n >= 0.5f))
+    if (n < 0.5f)
         return;
     float spacing = span / n;
     int total = (int)(n + 0.5f);
-    float flo = (float)lo, fhi = (float)hi;
     for (int i = 0; i < total; i++) {
         float r = spacing;
         if (!g_trafficFrozen && !g_trafficNoBlink)
-            r = g_trafficRandom.Float() * spacing;
-        float p = path->curve.ParamAt((float)i * r) + flo;
-        p = (g_trafficRandom.Float() - 0.5f) * 2.0f * p * 0.3f + p;
-        if (flo > p) p = flo;
-        if (p > fhi) p = fhi;
+            r = (float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale * spacing;
+        float p = path->curve.ParamAt((float)i * r) + (float)lo;
+        p = ((float)(unsigned)g_trafficRandom.Int() * g_breakerRandScale - 0.5f) * 2.0f * p * 0.3f + p;
+        if ((float)lo > p) p = (float)lo;
+        if (p > (float)hi) p = (float)hi;
         if (!node->CanUse(link, side, (int)p))
             continue;
         int slot = node->PickSlot(link, sum);
         int key0, key1;
         unsigned char weight;
-        CSpawnEntry *se = PickSpawnEntry(slot);
-        key0 = se->keyA;
-        key1 = se->keyB;
-        weight = ((CSpawnWeights *)se)->Pick();
+        if (node->m_links->m_pad0C & 2) {
+            unsigned __int64 ti = node->GetTypeInfo();
+            key0 = (int)ti;
+            key1 = (int)(ti >> 32);
+            weight = 0;
+        } else {
+            CSpawnEntry *se = PickSpawnEntry(slot);
+            key0 = se->keyA;
+            key1 = se->keyB;
+            weight = ((CSpawnWeights *)se)->Pick();
+        }
         int mask = 0;
         if (slot == 4) {
             CSpawnEntry *s2 = PickSpawnEntry(11);
@@ -994,39 +1004,35 @@ void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, 
                                                        weight, weight2, 0);
         if (!d)
             return;
-        char *route = (char *)d->m_route;
+        char *cursor = (char *)d->m_route + 0x47;
         CDistanceTable *t;
         if (node->m_tables[link]->count < 1) {
-            route[0x47] = (char)0xFF;
+            *cursor = (char)0xFF;
             t = 0;
         } else {
-            route[0x47] = node->m_cursor[link];
+            *cursor = node->m_cursor[link];
             node->m_cursor[link]++;
             node->m_cursor[link] = node->m_cursor[link] % node->m_tables[link]->count;
             if (!node->m_tables[link])
-                route[0x47] = (char)0xFF;
+                *cursor = (char)0xFF;
             t = node->m_tables[link];
         }
-        *(CDistanceTable **)(route + 0x38) = t;
-        *(float *)route = *(float *)node->m_00[link];
-        if (*(float *)(route + 0x38) == 0.0f && !g_trafficFrozen && !g_trafficNoBlink) {
-            float f = g_trafficRandom.Float();
-            *(float *)route = ((f - 0.5f) + (f - 0.5f)) * *(float *)route * 0.15f + *(float *)route;
-        }
+        *(CDistanceTable **)((char *)d->m_route + 0x38) = t;
+        *(float *)d->m_route = *(float *)node->m_00[link];
+        float *speedp = (float *)d->m_route;
+        if (!*(CDistanceTable **)((char *)speedp + 0x38) && !g_trafficFrozen && !g_trafficNoBlink)
+            *speedp = (g_trafficRandom.Float() - 0.5f) * 2.0f * *speedp * 0.15f + *speedp;
         for (int k = 0; k < count; k++) {
-            const float *rp = *(const float **)(racers + k * 0x10);
-            const CVec4 &dp = *(const CVec4 *)((char *)d + 0xA0);
-            float dx = rp[0] - dp.x, dz = rp[2] - dp.z;
-            float dist;
-            _mm_store_ss(&dist, _mm_sqrt_ss(_mm_set_ss(dx * dx + 0.0f + dz * dz)));
-            if (dist < 160.0f) {
+            CVec4 diff;
+            diff.v = _mm_sub_ps((*(const CVec4 **)(racers + k * 0x10))->v, ((const CVec4 *)((char *)d + 0xA0))->v);
+            diff.y = 0.0f;
+            if (diff.Length() < 160.0f) {
                 d->Remove();
                 break;
             }
         }
     }
 }
-#endif
 
 // FUNCTION: 0x001a6610
 bool CRoadNode::CanUse(int link, int side, int point)
@@ -3387,10 +3393,10 @@ bool CTrafficCar::Advance(int flags)
     return true;
 }
 
+#endif  // B3_MVP (Advance)
+
 // ---------------------------------------------------------------------------------------------
-// mvp_loop25: the traffic per-frame update. Harness-visible (p485_mix) it compiled and was close, but it cost four
-// matches (ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0 go DRIFT: its aligned CTrafficRacer view[] / `and esp` frame
-// changes the callees' alignment mode), so it stays an MVP draft.
+// mvp_loop25: the traffic per-frame update. Harness-visible since esc43 (p485_mix had kept it as an MVP draft).
 #include "world/trafficjunction.h"
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 extern float g_worldTime;                               // 0x0060EA20
@@ -3408,14 +3414,31 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count) { Mvp_TrafficDrive
 typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
 typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
 
+// esc43: Update holds 16-aligned objects (the CTrafficRacer view[], the CVec4 velocity temporary) and an `and esp`
+// frame, as in the game. A direct call from such a body puts the callee's subtree in alignment mode and re-homes
+// the EBX parameters below it (ReleaseCar's car, AdvanceLink's link, StepLinks/UpdateLinks' loop counters: four
+// MATCHes lost, p485_mix). The re-home is decided by the pre-inlining direct caller (ltcg-matching.md esc43/esc44
+// rule 4), so the TU callees are called through these forceinline wrappers, which hold no aligned object.
+static __forceinline void TrafficStepSectionLoad(void *tw, float now)
+{
+    StepSectionLoad((CLoadWorld *)tw, now);
+}
+static __forceinline void TrafficUpdateRacerSection(int key, void *tw, float now, int idx)
+{
+    UpdateRacerSection(key, (CTrafficWorldView *)tw, now, idx);
+}
+static __forceinline void TrafficUpdateNodeLinks(CRoadNode *node, bool frozen, int racer, float now, bool loading)
+{
+    node->UpdateLinks(frozen, racer, 0, now, loading);
+}
+
 // 0x1A20F0 CB3TrafficSystem::Update (traffic=EBX): drains the removed-driver ring into the pending queue, reads the
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
-// FUNCTION: 0x001a20f0 (NONMATCHING MVP draft)
-// Harness diff (traffic in the game = EBX, ours EDI: ESI/EDI/EBX roles rotated, 90 of 465 lines differ, the rest of
-// the ops agree). Callee stand-ins that were written for it (this=EAX Advance/Update, EDI UpdateTrailerPosition and
-// Junction::Update, ESI Light::Update) are in the p485 notes of build/reports/p485_mix.txt.
+// FUNCTION: 0x001a20f0 (NONMATCHING traffic arrives in EDI where the game has EBX (ESI/EDI/EBX roles rotated, about 90 of 465 lines differ in p485_mix, the rest of the ops agree); harness-visible since esc43 with its TU callees called through the forceinline wrappers above)
+// Callee stand-ins: harness/world/trafficmodels.update.cpp (Advance/driver Update this=EAX, UpdateTrailerPosition
+// and Junction::Update EDI, Light::Update ESI, CQuatPos::ToMatrix).
 void TrafficUpdate_1A20F0(void *traffic)
 {
     char *tw = (char *)traffic;
@@ -3491,7 +3514,7 @@ void TrafficUpdate_1A20F0(void *traffic)
     }
     float now = g_worldTime;
     if (TW_AT(char, 0x363BD)) {
-        StepSectionLoad((CLoadWorld *)tw, now);
+        TrafficStepSectionLoad(tw, now);
     } else if (TW_AT(char, 0x363B7)) {
         float at = TW_AT(float, 0x363A0);
         if (at > 0.0f && now > at)
@@ -3577,13 +3600,12 @@ void TrafficUpdate_1A20F0(void *traffic)
         return;
     if (!TW_AT(char, 0x363B8) && !TW_AT(char, 0x363B7)) {
         for (int i = 0; i < racers; i++)
-            UpdateRacerSection(progress[i], (CTrafficWorldView *)tw, now, i);
+            TrafficUpdateRacerSection(progress[i], tw, now, i);
         return;
     }
     for (int k = 0; k < TW_AT(unsigned char, 0x363AD); k++)
         for (int i = 0; i < racers; i++)
-            ((CRoadNode *)(tw + 4 + k * 0x118))->UpdateLinks(TW_AT(unsigned char, 0x363B8) != 0, i, 0, now,
-                                                            TW_AT(unsigned char, 0x363B7) != 0);
+            TrafficUpdateNodeLinks((CRoadNode *)(tw + 4 + k * 0x118), TW_AT(unsigned char, 0x363B8) != 0, i, now,
+                                   TW_AT(unsigned char, 0x363B7) != 0);
 }
 #undef TW_AT
-#endif

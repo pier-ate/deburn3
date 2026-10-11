@@ -8,6 +8,7 @@ void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix
 
 void AssignLinkCars(CRoadNode *node, int link);
 void __stdcall TrafficReset_1A1E10(void *traffic);   // 0x1A1E10
+void TrafficUpdate_1A20F0(void *traffic);            // 0x1A20F0 (traffic=EBX)
 #include "game/locks.h"
 #include "physics/vehiclestats.h"
 CLock g_trafficModelLocks[12 + 0x4C + 1];   // 0x3FA024
@@ -78,6 +79,7 @@ float g_findDist, g_findPos;
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDriver *d, int side, unsigned short idx)
 {
     TrafficReset_1A1E10(&g_trafficWorld);   // 0x1AAB2C: push traffic; call (ret 4)
+    TrafficUpdate_1A20F0(&g_trafficWorld);  // 0x1AA83F: traffic=EBX
     g_trafficWorld.ResetAll();   // 0x1A9CF9: this=ESI
     g_trafficWorld.Init();       // 0x1A1A1A: mov eax,esi
     StepSectionLoad((CLoadWorld *)&g_trafficWorld, 0.0f);   // 0x1A1B43: push 0; push esi

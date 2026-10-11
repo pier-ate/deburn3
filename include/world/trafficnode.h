@@ -36,8 +36,9 @@ struct __declspec(align(16)) CDriverBatch
 };
 
 
-// 0x001A6070 (not decompiled, 0x51D bytes): link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10).
-void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int s0, int s1, int s2, int s3);
+// 0x001A6070 (src/world/trafficmodels.cpp, 0x51D bytes): link=EBX, pos=EAX, point=EDX, node=EDI, four stack
+// arguments (side, racers, count, mode; ret 0x10). mode is read as a byte ([ebp+0x14]).
+void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, bool mode);
 
 // 0x001A5C70 (not decompiled): node on the stack (ret 4), link=EBX, t=XMM0.
 void __stdcall AdvanceLink(CRoadNode *node, int link, float t);

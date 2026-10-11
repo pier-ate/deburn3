@@ -1480,6 +1480,27 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    Practical order for a disabled body that re-homes a neighbour's EBX: (a) wrap the direct calls to the EBX callee in
    a forceinline wrapper; (b) if the callee is reached through other callees, move the body's aligned objects into
    forceinline helpers that call nothing and turn by-address aligned locals into plain slots.
+5. **(esc43_traffic) Rule 4 works for transitive subtrees too when the wrapped edges are the roots.**
+   CB3TrafficSystem::Update 0x1A20F0 (trafficmodels) keeps its game shape (`and esp,-16`, the CTrafficRacer view[]
+   and a CVec4 temporary). Called directly, it re-homed four EBX parameters below it: AdvanceLink 0x1A5C70's link,
+   UpdateLinks 0x1A5880's loop counter, StepLinks 0x1A5FE0 (via UpdateRacerSection -> UpdateTrafficSections) and
+   ReleaseCar 0x1A3970 (via StepSectionLoad): 29 -> 25. Calling only its three TU callees StepSectionLoad,
+   UpdateRacerSection and UpdateLinks through `static __forceinline` wrappers (no aligned object in them) kept all
+   29 with the body unchanged. So the alignment mode that re-homes EBX enters a subtree at its root edge, and the
+   root's pre-inlining caller decides it; wrap the roots, not the leaves (the other direct callees, out-of-TU
+   stand-ins, did not need wrapping).
+6. **(esc43_traffic) A register param that lives only to the first compare is a register param only while it
+   outranks the function's entry constants.** RunLink 0x1A6070 (link=EBX, node=EDI, pos=EAX copied to ESI,
+   point=EDX) came out with link on the stack (StepLinks lost its MATCH) until the body followed the game: the two
+   in-loop CRandom steps are the inline `(float)(unsigned)rng.Int() * g_breakerRandScale` (only the third is a call
+   to Float 0x48760), the GetTypeInfo arm for the spawn keys exists, the rate sum is not unrolled. Then link and
+   node were right but `pos` went to the stack: the entry zero (key2, key3, weight2, the null path: four zero
+   stores) took ESI. Writing `lo = pos < point ? pos : point; hi = pos < point ? point : pos;` (four uses of pos)
+   instead of one if/else (three) gives pos ESI, the zero falls back to EAX as in the game, and StepLinks MATCHES
+   against the real body. A probe that removed the null-path zero store moved the zero to EAX but left pos on the
+   stack, so it is the use count of pos, not the zero alone. When a callee's real body moves one of its register
+   params to the stack, count that param's uses against the entry constants and loop-invariant values competing for
+   the same callee-saved register.
 
 ## esc51: the "inline-operator temporaries" frame class is inline helpers with reference parameters (2026-10)
 
