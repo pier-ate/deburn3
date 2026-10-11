@@ -67,7 +67,6 @@ void COnlineScreen3ABECC::Func_9A3A0() { ECC_FRAME(); g_eccSink[5] = m_mode; g_e
 void COnlineScreen3ABECC::Slot1() {}
 
 // Callees of 0x9A8D0 / 0x9BBA0.
-void COnlineScreen3ABECC::Func_9B530() { CONV_STACK_THIS(); ECC_FRAME(); g_eccSink[3] = m_mode; g_eccClob(); g_eccSink[4] = 2; }
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

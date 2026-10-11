@@ -627,6 +627,195 @@ void COnlineScreen3ABECC::Func_9AFE0()
     }
 }
 
+// FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING)
+// NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
+// g_trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
+// [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
+// title/style stores of the body3 then-arm; same unresolved pattern as 0x9AFE0/0x9BBA0.
+// tried: volatile style read inside BodyDisabled (no gain); 9AFE0's region loop shape.
+// Rebuilds the seven-column option menu of the track page (region list as in 0x9AFE0, then the header and
+// the seven bodies, the item values and the hint). Called from 0x995F0, 0x9A3A0 and 0x9A8D0.
+void COnlineScreen3ABECC::Func_9B530()
+{
+    CONV_STACK_THIS();
+    char *p = (char *)this;
+    *(int *)(p + 0xfc) = 3;
+    *(int *)(p + 0x10c) = 0x2cb;
+    *(int *)(p + 0x11c) = 1;
+    for (int region = 0; region < 3; region++) {
+        for (int i = 0; i < g_trackList.count; i++) {
+            CgsID id = g_trackList.ids[i];
+            int f = -1;
+            for (int j = 0; j < g_trackList.count; j++) {
+                if (g_trackList.ids[j] == id) {
+                    f = j;
+                    break;
+                }
+            }
+            if (f < 0)
+                continue;
+            int t = -1;
+            for (int j = 0; j < kNumTrackVariants; j++) {
+                if (g_trackVariants[j] == id) {
+                    t = j;
+                    break;
+                }
+            }
+            if (t == -1 || g_trackOpen[t]) {
+                if (TrackRegionOf(id) == region) {
+                    *(int *)(p + 0xfc + *(int *)(p + 0x11c) * 4) = region;
+                    int text;
+                    switch (region) {
+                    case 0: text = 0x2cc; break;
+                    case 1: text = 0x2cd; break;
+                    case 2: text = 0x2ce; break;
+                    default: text = 0; break;
+                    }
+                    *(int *)(p + 0x10c + *(int *)(p + 0x11c) * 4) = text;
+                    (*(int *)(p + 0x11c))++;
+                    break;
+                }
+            }
+        }
+    }
+    SMenuHeader *header = (SMenuHeader *)(p + 4);
+    unsigned short n = header->count;
+    header->columns = 7;
+    if (n >= 7)
+        header->count = 6;
+    else
+        header->count = n;
+    SMenuBody *body = (SMenuBody *)(p + 8);
+    body->title = g_textBank->strings[0x2b9];
+    body->items = (void *)g_fe_393758;
+    body->style = 5;
+    body->kind = 4;
+    body->m_0e = 0;
+    body->m_10 = (int)(p + 0x98);
+    body->m_04 = 0;
+    SMenuBody *body2 = (SMenuBody *)(p + 0x1c);
+    char d2 = BodyDisabled(body, m_mode);
+    body2->title = g_textBank->strings[0x2ad];
+    body2->items = p + 0x10c;
+    body2->style = (unsigned char)*(int *)(p + 0x11c);
+    body2->kind = 4;
+    body2->m_0e = d2;
+    body2->m_10 = 0;
+    body2->m_04 = 0;
+    SMenuBody *body3 = (SMenuBody *)(p + 0x30);
+    if (*(int *)(p + 0x210) > 1) {
+        body3->title = g_textBank->strings[0x2ba];
+        body3->style = (unsigned char)*(int *)(p + 0x210);
+        body3->m_0e = BodyDisabled(body, m_mode);
+    } else {
+        body3->title = g_textBank->strings[0x2ba];
+        body3->style = (unsigned char)*(int *)(p + 0x210);
+        body3->m_0e = 1;
+    }
+    body3->items = p + 0x1c0;
+    body3->kind = 4;
+    body3->m_10 = 0;
+    body3->m_04 = 0;
+    SMenuBody *body4 = (SMenuBody *)(p + 0x44);
+    char d4 = BodyDisabled(body, m_mode);
+    body4->title = g_textBank->strings[0x2bc];
+    body4->items = p + 0x94;
+    body4->style = (unsigned char)(p[0x96] - p[0x94]);
+    body4->kind = 5;
+    body4->m_0e = d4;
+    body4->m_10 = 0;
+    body4->m_04 = 0;
+    BuildOptionList();
+    SMenuBody *body5 = (SMenuBody *)(p + 0x58);
+    char d5 = BodyDisabled(body, m_mode);
+    body5->title = g_textBank->strings[0x2bf];
+    body5->items = p + 0xa0;
+    body5->style = (unsigned char)m_count;
+    body5->kind = 4;
+    body5->m_0e = d5;
+    body5->m_10 = 0;
+    body5->m_04 = 0;
+    SMenuBody *body6 = (SMenuBody *)(p + 0x6c);
+    char d6 = BodyDisabled(body, m_mode);
+    body6->title = g_textBank->strings[0x2c0];
+    body6->items = p + 0xa0;
+    body6->style = (unsigned char)m_count;
+    body6->kind = 4;
+    body6->m_0e = d6;
+    body6->m_10 = 0;
+    body6->m_04 = 0;
+    SMenuBody *body7 = (SMenuBody *)(p + 0x80);
+    char d7 = BodyDisabled(body, m_mode);
+    body7->title = g_textBank->strings[0x2c3];
+    body7->items = 0;
+    body7->style = 0;
+    body7->kind = 6;
+    body7->m_0e = d7;
+    body7->m_10 = 0;
+    body7->m_04 = 0;
+    if (g_widgetMgr.m_w0B9C.m_active)
+        g_widgetMgr.m_w0B9C.Release();
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    if (m_6f4 >= m_count)
+        m_6f4 = 0;
+    if (m_6f8 >= m_count)
+        m_6f8 = 0;
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(0, m_mode, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[1].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(1, m_6e8, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[2].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
+    bool on;
+    if (g_trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
+        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+        on = false;
+    } else {
+        type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
+        on = !BodyDisabled(body, m_mode);
+    }
+    g_widgetMgr.m_w0B9C.SetItemEnabled(on, 3);
+    type = g_widgetMgr.m_w0B9C.Items()[4].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[5].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(5, m_6f8, g_fe_572104[type]);
+    type = g_widgetMgr.m_w0B9C.Items()[6].type;
+    if (m_6fc == 1) {
+        if (type == 6)
+            g_widgetMgr.m_w0B9C.SetItem(6, 0, g_fe_572104[6]);
+    } else {
+        if (type == 6)
+            g_widgetMgr.m_w0B9C.SetItem(6, 1, g_fe_572104[6]);
+    }
+    C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+    if (BodyDisabled(body, m_mode)) {
+        unsigned a = w.Raw<unsigned>(0x10);
+        int b = w.Raw<int>(0x14);
+        if (w.m_active) {
+            CFeWidget *base = &w;
+            base->Release();
+        }
+        w.Func_D4700(a & ~0x10u, b, 3);
+    } else {
+        unsigned a = w.Raw<unsigned>(0x10);
+        int b = w.Raw<int>(0x14);
+        if (w.m_active) {
+            CFeWidget *base = &w;
+            base->Release();
+        }
+        w.Func_D4700(a | 0x10u, b, 3);
+    }
+}
+
 // FUNCTION: 0x0009bba0 ?Func_9BBA0@COnlineScreen3ABECC@@ (NONMATCHING block structure matches; game keeps 0 in EBX (cmp [mem],bl) and re-reads the body style byte from [ebp+0xc] where ours forwards the constant 5 and uses ESI/DL, header pointer in ESI vs direct [edi+4] stores, IsLocked loop temps (bl/test) differ; tried: do-while loop (rolled like the game), IsLocked helper, char-valued BodyDisabled, mode2 store-0-then-1)
 // Rebuilds the four-column option menu of the vehicle page (modes 2-4): the unlocked-vehicle table, the
 // header and the four bodies, then redraws the item values and sets the hint for the current mode.

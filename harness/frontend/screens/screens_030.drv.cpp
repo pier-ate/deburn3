@@ -4,6 +4,9 @@
 #define SS_R7B
 #include "screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
+#include "cg1/wstring.h"
+#include "frontend/fetext.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
 
@@ -25,8 +28,50 @@ void *volatile g_p30Escape[] = { g_fe_56D810, g_fe_467980, g_fe_467760, &g_fe_56
 // 0x8A0E0 InitBoardLayout, 0x8B440, 0x8BFF0: leaves that call out.
 void InitBoardLayout() { SS_ALIGNED_FRAME(); g_ssClob(); }
 void BoardRowText() { g_ssClob(); g_ssSink[1] = 1; }
-void __stdcall BoardApply(SBoardFlag flag) { CONV_STACK(flag); SS_ALIGNED_FRAME(); g_ssSink[4] = *(int *)&flag; g_ssClob(); }
 void DrawFeCellFitA() { g_ssClob(); }
+void DrawFeCellFitB() { g_ssClob2(); g_ssSink[12] = 2; }
+// BoardApply's data and callees.
+struct CTexture;
+SOnlineBoardRow g_onlineBoard[8];
+UTF16 g_fe_467A28[9][5][35];
+CVec4 g_feCaptionColour[2];
+CVec4 g_feColourSelected;
+CTexture *g_fe_4608F4;
+UTF16 g_minusSign = '-';
+void *volatile g_p30Escape2[] = { g_fe_467A28, g_feCaptionColour, &g_feColourSelected, &g_fe_4608F4 };
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall P30Utf8Sink(int a, const char *src) { g_ssSink[13] += *src + a; }
+PIN_FUNC(P30Utf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
+{
+    CONV_STACK(size);
+    g_ssSink[14] = (int)dst;
+    P30Utf8Sink(1, src);
+    g_ssClob();
+    g_ssSink[13] += size;
+}
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_ssSink[15] = (int)dst;
+    g_ssSink[16] = value;
+    g_ssClob();
+    g_ssSink[17] = minDigits + separator;
+    return (UTF16 *)g_ssSink[15];
+}
+// 0x114E0 Min (cdecl, both on the stack), called out of line by BoardApply.
+extern "C" int __cdecl Min_114E0(int a, int b) { g_ssSink[19] = a; return b; }
+PIN_FUNC(Min_114E0);
+// 0x63FD0 FormatTime: seconds=XMM0, out on the stack.
+void FormatTime(UTF16 *out, float seconds)
+{
+    CONV_STACK(out);
+    g_ssSink[18] = (int)seconds;
+    g_ssClob();
+    out[0] = 0;
+}
 void FeDrawCellTextA() { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
@@ -51,7 +96,9 @@ static C_vt_003ABF04 g_screen;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[26] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 
-struct SBoardIconCtx { char raw[0x44]; };       // the layouts are in the source file
+struct SBoardIconCtx { char raw[0x50]; };       // the layouts are in the source file
+SBoardIconCtx g_fe_56DB60[8];
+void *volatile g_p30Escape3[] = { g_fe_56DB60 };
 struct SBoardTint { char raw[0x40]; };
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const SBoardTint *tint,
                             const SBoardIconCtx *ctx);
@@ -65,5 +112,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // 0x8B210 realign16, 0x8B300 realign8
     BoardShow(&g_screen);
+    SBoardFlag f;
+    f.on = (unsigned char)g_ssSink[19];
+    BoardApply(f);
     BoardIconStrip(&g_stripOrigin, &g_stripScale, 0, &g_stripTint, &g_stripCtx);
 }

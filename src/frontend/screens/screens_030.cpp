@@ -6,6 +6,11 @@
 #include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
+#include "frontend/online/screens_C_vt_003ABF84.h"
+#include "cg1/unicode.h"
+#include "cg1/wstring.h"
+#include "frontend/fetext.h"
+#include "core/maths.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
@@ -106,6 +111,189 @@ struct SBoardTint                               // the placement it is drawn int
     CVec2 size;                                 // +0x28
     CVec4 colour;                               // +0x30
 };
+
+// One entry of the table at 0x004686C0 as BoardApply reads it (SOnlineBoardRow keeps only the used flag and
+// the score named).
+struct SBoardEntry
+{
+    char  used;                                 // +0x00
+    char  f1;                                   // +0x01 set: draw the icon strip
+    char  f2;                                   // +0x02
+    char  f3;                                   // +0x03 set: show the time
+    char  pad04[4];
+    float time;                                 // +0x08
+    char  pad0c[4];
+    int   count;                                // +0x10 icon count (clamped to 5)
+    char  pad14[0x2c - 0x14];
+    int   score;                                // +0x2C
+    char  pad30[4];
+    const char *name;                           // +0x34
+};
+typedef char CheckSize_SBoardEntry[sizeof(SBoardEntry) == 0x38 ? 1 : -1];
+typedef SBoardIconCtx SBoardIconSlot;           // 0x50 apart (16-aligned), from 0x0056DB60
+typedef char CheckSize_SBoardIconSlot[sizeof(SBoardIconSlot) == 0x50 ? 1 : -1];
+
+extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96FE0)
+extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
+extern CVec4 g_feCaptionColour[2];              // 0x00557A00 (+0x10: the second caption colour)
+extern struct CTexture *g_fe_4608F4;            // 0x004608F4 the icon texture
+void DrawFeCellFitB();                          // 0x1C3750
+void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
+                            const SBoardIconCtx *ctx);
+
+#define BOARD_COPY_TEMPLATE(rec)                                                                       \
+    do {                                                                                               \
+        const CFeTextRecord &t_ = g_fe_56D850;                                                         \
+        (rec)->m_00.v = t_.m_00.v;                                                                     \
+        (rec)->m_10 = t_.m_10;                                                                         \
+        (rec)->m_14 = t_.m_14;                                                                         \
+        (rec)->m_18 = t_.m_18;                                                                         \
+        (rec)->m_1c = t_.m_1c;                                                                         \
+        (rec)->m_20.v = t_.m_20.v;                                                                     \
+        (rec)->m_30 = t_.m_30;                                                                         \
+        (rec)->m_34 = t_.m_34;                                                                         \
+        (rec)->m_38 = t_.m_38;                                                                         \
+        (rec)->m_3c = t_.m_3c;                                                                         \
+        (rec)->m_40 = t_.m_40;                                                                         \
+        (rec)->m_44 = t_.m_44;                                                                         \
+        (rec)->m_text = t_.m_text;                                                                     \
+        (rec)->m_4c = t_.m_4c;                                                                         \
+    } while (0)
+
+// Bounded copy of a UTF-16 string into a 0x23-character cell (Criterion's inline wcsncpy).
+#define BOARD_COPY_TEXT(dst, src)                                                                      \
+    do {                                                                                               \
+        UTF16 *d_ = (dst);                                                                             \
+        const UTF16 *s_ = (src);                                                                       \
+        *d_ = *s_;                                                                                     \
+        for (;;) {                                                                                     \
+            if (d_ >= (dst) + 0x22) {                                                                  \
+                *d_ = 0;                                                                               \
+                break;                                                                                 \
+            }                                                                                          \
+            if (*s_ == 0)                                                                              \
+                break;                                                                                 \
+            s_++;                                                                                      \
+            d_++;                                                                                      \
+            *d_ = *s_;                                                                                 \
+        }                                                                                              \
+    } while (0)
+
+// The game calls the header inline Min (0x114E0, core/maths.h) out of line here; the harness stand-in is
+// this extern "C" name and the final link resolves it to the out-of-line copy.
+extern "C" int __cdecl Min_114E0(int a, int b);
+#pragma comment(linker, "/alternatename:_Min_114E0=?Min@@YAHHH@Z")
+
+// FUNCTION: 0x0008bff0 BoardApply (NONMATCHING frame and first loop agree; block layout, spill slots, row-pointer base and template-copy order differ)
+// Differs: the game's board-row cursor is based on the second flag byte (ecx -> row+1, `[eax-1]` for the used
+// flag) and its n/idx spill slots are [esp+0x14]/[esp+0x10] (ours 0x18/0x1c); the name-cell loop falls into the
+// text copy where ours lays the Utf8ToUnicode arm first (tried `idx <= n || !used` if/else flip: no change);
+// the game loads the record template in a different order and hoists its stack CVec2 pairs before the loop.
+// tried: inline_depth(0) (kills RawAt/CVec ctors), extern "C" Min_114E0 forwarder (kept), CVec2 temporaries for
+// m_30/m_34 (kept, frame 0x44 now equal), field-wise vs macro template copy.
+// Fills the results board's cells: how many rows are still racing (racers not finished, board entries
+// not yet done), then for each board row the name cell (column 2), the time / status cell (column 3)
+// and the score cell (column 4), each a copy of the record template plus its draw callback.
+void __stdcall BoardApply(SBoardFlag flag)
+{
+    int count = g_raceState.numRacers;
+    int n = count;
+    for (int i = 0; i < count; i++) {
+        if (*((char *)g_raceState.racers[i] + 0x1170))
+            n--;
+    }
+    SBoardEntry *board = (SBoardEntry *)g_onlineBoard;
+    for (int r = 0; r < *(int *)(g_fe_56D810 + 8); r++) {
+        if (board[r].used && !board[r].f1)
+            n--;
+    }
+    CFeTextRecord (*recs)[5] = (CFeTextRecord (*)[5])g_fe_56C850;
+    SBoardEntry *cur = board;
+    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+        UTF16 *name = g_fe_467A28[idx - 1][1];
+        if (idx <= n || !cur->used) {
+            BOARD_COPY_TEXT(name, g_textBank->strings[0x958 / 4]);
+        } else {
+            Utf8ToUnicode(cur->name, name, 0x23);
+            cur++;
+        }
+        CFeTextRecord *rec = &recs[idx][2];
+        BOARD_COPY_TEMPLATE(rec);
+        rec->m_text = (const char *)name;
+        SFeStep *step = &g_fe_467760[idx][2];
+        step->c = (int)rec;
+        rec->m_20.v = g_feColourSelected.v;
+        *(CVec2 *)&rec->m_30 = CVec2(0.0f, 0.5f);
+        step->a = (int)DrawFeCellFitA;
+    }
+    cur = board;
+    // (loop 2 and 3 below)
+    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+        if (idx > n && cur->used) {
+            UTF16 *text = g_fe_467A28[idx - 1][2];
+            SFeStep *step = &g_fe_467760[idx][3];
+            if (!cur->f1) {
+                CFeTextRecord *rec = &recs[idx][3];
+                BOARD_COPY_TEMPLATE(rec);
+                *(CVec2 *)&rec->m_30 = CVec2(0.5f, 0.0f);
+                if (cur->f3) {
+                    FormatTime(text, cur->time);
+                    rec->m_20.v = g_feColourSelected.v;
+                    step->a = (int)DrawFeCellFitB;
+                    rec->m_text = (const char *)text;
+                    step->c = (int)rec;
+                } else {
+                    if (cur->f2) {
+                        BOARD_COPY_TEXT(text, g_textBank->strings[0x2c60 / 4]);
+                        rec->m_20.v = g_feCaptionColour[1].v;
+                    } else {
+                        BOARD_COPY_TEXT(text, g_textBank->strings[0xba8 / 4]);
+                        rec->m_20.v = g_feCaptionColour[0].v;
+                    }
+                    step->a = (int)DrawFeCellFitA;
+                    rec->m_text = (const char *)text;
+                    step->c = (int)rec;
+                }
+            } else {
+                SBoardIconSlot *icon = &g_fe_56DB60[idx - 1];
+                icon->count = Min_114E0(5, cur->count);
+                icon->texture = g_fe_4608F4;
+                icon->size = CVec2(28.0f, 28.0f);
+                icon->colour = g_feColourSelected;
+                icon->uv0 = CVec2(0.0f, 0.0f);
+                icon->uv1 = CVec2(1.0f, 1.0f);
+                icon->pivot = CVec2(0.0f, 0.5f);
+                step->c = (int)icon;
+                step->a = (int)BoardIconStrip;
+            }
+            cur++;
+        }
+    }
+    cur = board;
+    for (int idx = 1; idx < *(int *)(g_fe_56D810 + 8); idx++) {
+        if (idx > n && cur->used) {
+            UTF16 *text = g_fe_467A28[idx - 1][3];
+            UTF16 *digits = text;
+            int score = cur->score;
+            if (score < 0) {
+                *text = g_minusSign;
+                score = -score;
+                digits = text + 1;
+            }
+            IntToWStr(digits, score, 1, 0);
+            CFeTextRecord *rec = &recs[idx][4];
+            BOARD_COPY_TEMPLATE(rec);
+            SFeStep *step = &g_fe_467760[idx][4];
+            rec->m_20.v = g_feCaptionColour[0].v;
+            rec->m_text = (const char *)text;
+            step->a = (int)DrawFeCellFitB;
+            step->c = (int)rec;
+            cur++;
+        }
+    }
+    if (flag.on)
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+}
 
 // FUNCTION: 0x0008c670 (NONMATCHING)
 // Differs: frame (game sub esp,0x104, ours 0xf4) and the order of the CVec2 temporaries: the game builds step, base and
