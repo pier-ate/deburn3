@@ -1333,6 +1333,190 @@ void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleS
 #undef SRC
 }
 
+#pragma inline_depth(0)
+// FUNCTION: 0x00146530 AmbientSlotUpdate NONMATCHING
+// NONMATCHING: all calls, the stack convention (ret 0x1C), the control flow and the float formulas follow the
+// disassembly, but register homes differ (game: v=ESI, vel=EBX, matCol30=EDI, constant 0x3C in BL, pos reloaded at
+// each use; ours caches pos/matCol30 early and puts v in EBX), the frame is 0xB4 (game 0xA4) and the x87 tail
+// order differs. tried: nested scopes for a/b, newPitch local (single x87 expression), volatile pos (reloads it
+// three times, worse).
+// Per-frame update of the voice of one ambient slot (a passing traffic car's whoosh): while the car is
+// close enough it keeps a "cardry1" voice at the slot's position; otherwise it measures the closing speed
+// (dot of the car's heading with the direction to the listener, the lateral offset against the car's
+// right vector scaled by the distance tuning) and, when the car has just passed (closing < 0 after
+// being >= 0), starts a one-shot "bstpsl0N"/"bstpss0N" whoosh whose volume and pitch come from them.
+// voice = &slot.m_voice (CAmbientSlot +0x10, layout SAmbVoice), param = the update's rate (the caller's
+// level), matCol30 = the car matrix's row 3, vel = the car's heading (normalised in place), pos = the
+// slot's position (+0xB0, aligned), owner90 = the owner's direction (+0x90, aligned) and arg = the
+// distance to the listener (a float passed in an int slot; the caller's Raw view calls it int).
+// The Abs/ClampF/Dot calls are expanded or kept out of line as in the game (compiled under inline_depth(0)).
+// Dead in the game: lerp(+0x15C,+0x160,c) is stored to a stack slot and never read.
+void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg)
+{
+    struct SAmbVoice
+    {
+        CVoice       *voice;            // +0x00
+        unsigned char state;            // +0x04 0 = none, 1 = the "cardry1" voice is playing
+        unsigned char count;            // +0x05
+        unsigned char timer;            // +0x06 frames to wait before looking again (max 0x3C)
+        char          pad07;
+        float         volume;           // +0x08
+        char          pad0c[4];
+        CVec4         pos;              // +0x10
+        int           kind;             // +0x20 (7 = unused, 1 and 2 = the short whoosh)
+        float         closing;          // +0x24
+        float         prevClosing;      // +0x28
+        float         pitch;            // +0x2C
+        float         pitchRate;        // +0x30
+        int           voiceId;          // +0x34
+        int           carSlot;          // +0x38
+    };
+    struct SAmbCar { char pad00[0x204]; CVec4 *mat; };
+    CONV_STACK(voice); CONV_STACK(param); CONV_STACK(matCol30); CONV_STACK(vel);
+    CONV_STACK(pos); CONV_STACK(owner90); CONV_STACK(arg);
+#define AMB_DIST (*(float *)&arg)
+#define AMB_F(off) (*(float *)&g_soundMgr.m_pad47A0[off])
+    SAmbVoice *v = (SAmbVoice *)voice;
+    CVec4 *velocity = (CVec4 *)vel;
+    float t, ratio;
+    if (v->kind == 7)
+        return;
+    if (0.09f > param)
+        param = 0.09f;
+    param = param * 2.0f;
+    unsigned char state = v->state;
+    if (state == 0 && AMB_DIST > 0.0f - AMB_F(0x140))
+        return;
+    if (state != 1 || v->voice == 0) {
+        if (v->timer > 0x3C)
+            v->timer = 0x3C;
+        if (v->timer != 0) {
+            v->timer--;
+            return;
+        }
+    }
+    if (state == 1 && v->voice != 0) {
+        if (!v->voice->IsPlaying() || v->voice->m_id != v->voiceId) {
+            v->timer = 0x3C;
+            v->state = 0;
+            v->voice = 0;
+            return;
+        }
+        CgsSoundParams params;
+        CgsID id = CgsIDFromString("cardry1");
+        params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+        params.m_x = ((CVec3f *)pos)->x;
+        params.m_y = ((CVec3f *)pos)->y;
+        params.m_z = ((CVec3f *)pos)->z;
+        v->voice->SetParams(&params);
+        v->count++;
+    }
+    if (v->state == 0) {
+        float dp;
+        {
+            CVec4 a, b;
+            a.v = velocity->v;
+            b.v = ((CVec4 *)owner90)->v;
+            a.NormaliseFast();
+            b.NormaliseFast();
+            dp = a.Dot(b);
+        }
+#if defined(_M_IX86)
+        // HAND-ASM: Criterion's Abs (core/maths.h), expanded in place (this body is compiled under inline_depth(0)).
+        __asm fld dp
+        __asm fabs
+        __asm fstp dp
+#else
+        dp = fabsf(dp);
+#endif
+        t = dp * dp;
+        float k = AMB_F(0x164) * t;
+        velocity->NormaliseFast();
+        float f = v->pitchRate;
+        v->pos.v = _mm_add_ps(matCol30->v, _mm_mul_ps(velocity->v, _mm_set1_ps(f)));
+        CVec4 d, d2;
+        d.v = _mm_sub_ps(((CVec4 *)pos)->v, v->pos.v);
+        d2.v = d.v;
+        d.NormaliseFast();
+        SAmbCar *car = (SAmbCar *)g_slotCars[v->carSlot].car;
+        float lat = d2.Dot(*car->mat);
+#if defined(_M_IX86)
+        __asm fld lat
+        __asm fabs
+        __asm fstp lat
+#else
+        lat = fabsf(lat);
+#endif
+        if (lat > k)
+            lat = k;
+        ratio = (k - lat) / k;
+        float lerpA = (AMB_F(0x168) - AMB_F(0x16C)) * ratio + AMB_F(0x16C);
+        float c;
+        {
+            float chi = 1.0f;
+            float clo = 0.0f;
+            float cx = ((AMB_F(0x144) - AMB_F(0x140)) - (AMB_DIST - AMB_F(0x140))) / (AMB_F(0x144) - AMB_F(0x140));
+#if defined(_M_IX86)
+            // HAND-ASM: Criterion's ClampF (maxss then minss through stack slots), spelled out under inline_depth(0).
+            __asm movss xmm0, cx
+            __asm maxss xmm0, clo
+            __asm minss xmm0, chi
+            __asm movss c, xmm0
+#else
+            c = cx > clo ? cx : clo;
+            c = c < chi ? c : chi;
+#endif
+        }
+        v->pitch = (AMB_F(0x14C) - AMB_F(0x148)) * c + AMB_F(0x148);
+        float newPitch = ((float)(g_random40FBB8.Int() % 2000) * 0.0001f - 0.1f + v->pitch) * lerpA;
+        v->pitch = newPitch;
+        v->prevClosing = v->closing;
+        v->pitchRate = -(AMB_F(0x150) / newPitch * AMB_DIST) - AMB_F(0x154) * 0.5f;
+        v->closing = d.Dot(*velocity);
+    }
+    if (!(v->prevClosing >= 0.0f))
+        return;
+    if (!(0.0f > v->closing))
+        return;
+    if (v->state != 0)
+        return;
+    char name[12];
+    float scale;
+    if (v->kind != 2 && v->kind != 1) {
+        sprintf(name, "bstpsl0%i", rand() % 4 + 1);
+        scale = AMB_F(0x170);
+    } else {
+        sprintf(name, "bstpss0%i", rand() % 4 + 1);
+        scale = AMB_F(0x174);
+    }
+    float base = scale * t;
+    CgsSoundParams params;
+    CgsID id = CgsIDFromString(name);
+    params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
+    params.m_x = matCol30->x;
+    params.m_y = matCol30->y;
+    params.m_z = matCol30->z;
+    float volume = base * ratio * t * param;
+    params.m_volume = volume;
+    v->volume = volume;
+    params.m_looped = false;
+    params.m_priority = 10;
+    CgsID id2 = CgsIDFromString("bstpss01");
+    CSound *whoosh = g_soundMgr.m_banks.FindSound(&id2, 0);
+    params.m_frequency = (float)whoosh->m_data->m_sampleRate * v->pitch;
+    CVoice *nv = g_soundMgr.m_player.Play(&params);
+    v->voice = nv;
+    v->count = 0;
+    if (nv) {
+        *(unsigned char *)(*(char **)((char *)nv + 0xC) + 0x84) = 0xFF;
+        v->voiceId = v->voice->m_id;
+        v->state = 1;
+    }
+#undef AMB_DIST
+#undef AMB_F
+}
+#pragma inline_depth()
+
 // FUNCTION: 0x00146dd0
 // Drops the slot's three voices and puts its tuning parameters back to their defaults (this=ESI).
 bool CAmbientSlot::Reset()

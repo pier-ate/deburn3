@@ -133,16 +133,7 @@ extern "C" int __cdecl sprintf(char *buf, const char *fmt, ...)
 }
 PIN_FUNC(sprintf);
 
-// 0x146530: seven stack arguments, ret 0x1C, its own `and esp,-16` frame.
-void __stdcall AmbientSlotUpdate(void *voice, float param, const CVec4 *matCol30, const CVec4 *vel, void *pos, void *owner90, int arg)
-{
-    CONV_STACK(voice); CONV_STACK(param); CONV_STACK(matCol30); CONV_STACK(vel);
-    CONV_STACK(pos); CONV_STACK(owner90); CONV_STACK(arg);
-    ALIGN_NEED();
-    g_abEscape = voice; g_abEscape = (void *)matCol30; g_abEscape = (void *)vel; g_abEscape = pos; g_abEscape = owner90;
-    g_abSink = (int)param + arg;
-    g_abFp();
-}
+// 0x146530 AmbientSlotUpdate is the real function now (src/audio/audio_014.cpp).
 
 // 0x1C99D0: id=EAX, bank/flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)

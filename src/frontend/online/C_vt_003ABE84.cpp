@@ -13,6 +13,8 @@
 #include "assets/events.h"
 #include "assets/vehicledb.h"
 #include "cg1/cgsid.h"
+#include "frontend/fescreen.h"          // PlayFeStartSound, PlayFeBackSound
+#include "frontend/felist.h"
 
 extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
@@ -145,6 +147,98 @@ void COnlineScreen3ABE84::Slot0()
             Func_B2B90();
             break;
         }
+    }
+}
+
+// FUNCTION: 0x000b2860 ?Func_B2860@COnlineScreen3ABE84@@QAEXXZ NONMATCHING
+// NONMATCHING: logic and block order agree; the game keeps a 4-byte stack local (push ecx) and no EBP, stores
+// [edi+0x10] before the GetEventTrack call (hi/lo copied from ECX/EAX via EDX), and sinks the g_fe_557A6C store
+// below the phase store in case 2 (ours hoists it); ours pushes EBP/ESI for the track id.
+// tried: list reference vs raw reads, CgsID vs int halves, store order of A6C.
+// Slot 0's case 0: the options menu's input. Accept on an enabled column 1/2 stores the chosen value
+// (columns 1 and 2 index the tables at +0x80 and +0x178) and leaves the screen (phase 3, confirm
+// jingle); back / MenuPressed10 leave with phase 4 and the back jingle; up/down move the highlighted
+// column and refresh the description widget's flag; left/right change the column's value (0xB2B90).
+void COnlineScreen3ABE84::Func_B2860()
+{
+    char *p = (char *)this;
+    if (g_race.input.MenuAccept(0) && p[0x2a + *(unsigned short *)(p + 0x18) * 20] == 0) {
+        switch (*(unsigned short *)(p + 0x18)) {
+        case 1: {
+            int sel = *(int *)(p + 0x648);
+            *(int *)(p + 4) = 1;
+            *(int *)(p + 8) = *(int *)(p + 0x80 + sel * 8);
+            *(int *)(p + 0xC) = *(int *)(p + 0x84 + sel * 8);
+            *(int *)(p + 0x10) = 0;
+            *(int *)(p + 0x14) = 0;
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            return;
+        }
+        case 2: {
+            int sel = *(int *)(p + 0x64C);
+            *(int *)(p + 4) = 2;
+            CgsID id = *(CgsID *)(p + 0x178 + sel * 8);
+            CgsID track = GetEventTrack(id);
+            *(CgsID *)(p + 0x10) = id;
+            *(CgsID *)(p + 8) = track;
+            g_fe_557A68 = 0;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
+            return;
+        }
+        default:
+            return;
+        }
+    }
+    if (g_race.input.MenuBack(0)) {
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    if (g_race.input.MenuPressed10(0)) {
+        g_fe_557A68 = 0x24;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    }
+    CFeListPos *list = (CFeListPos *)(p + 0x18);
+    if (g_race.input.MenuUp(0)) {
+        if (list->pos != 0) {
+            list->pos--;
+            goto moved;
+        }
+    }
+    if (g_race.input.MenuDown(0) && list->Next())
+        goto moved;
+    if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+        Func_B2B90();
+    return;
+moved:
+    {
+        C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+        if (p[0x2a + list->pos * 20] == 0 && list->pos != 0) {
+            unsigned a = w.Raw<unsigned>(0x10) | 4u;
+            int b = w.Raw<int>(0x14);
+            w.Func_D5DA0(a, b, 3);
+        } else {
+            unsigned a = w.Raw<unsigned>(0x10) & ~4u;
+            int b = w.Raw<int>(0x14);
+            w.Func_D5DA0(a, b, 3);
+        }
+        g_sfx.Func_141400();
     }
 }
 

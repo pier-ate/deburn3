@@ -80,15 +80,6 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
 void COnlineScreen3ABE84::Slot1() {}
 COnlineScreen3ABE84 g_screenBE84;
 
-// 0xB2860: this=EDI (kept), calls out.
-void COnlineScreen3ABE84::Func_B2860()
-{
-    ONL_ALIGNED_FRAME();
-    char *p = (char *)this;
-    g_onlClob();
-    for (int i = 0; i < 4; i++) { g_onlClob(); g_onlSink[0] += p[i]; }
-    g_onlSink[1] = p[5];
-}
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
