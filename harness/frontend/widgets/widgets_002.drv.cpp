@@ -164,6 +164,8 @@ static __declspec(noinline) void InitCaller2(CFeTallyObj *t)
     g_sk[12] = g_sk[13];
 }
 
+void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);   // 0xB5D80
+
 extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent, const wchar_t *text,
                                                    int mode, int idx)
 {
@@ -187,4 +189,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     t->FreeSprites();
     UpdateCaller(t, g_audioTime);
     SetModeCaller(t, text, parent, mode, idx, parent);
+    TallyStartRow(mode, idx, w, parent);        // 0x73042: type=EAX, arg=ECX, tally=EDX, extra pushed
 }

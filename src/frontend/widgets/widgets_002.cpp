@@ -12,6 +12,373 @@
 #include "cg1/twod.h"
 #include "cg1/wstring.h"
 #include "hud/hudwidget.h"              // g_hudTextures
+#include "core/textbank.h"
+#include "fx/fxtypes.h"                 // g_breakerState
+#include "game/raceobj.h"               // g_race.Is390
+#include "game/racers.h"                // g_raceState
+#include "game/eventrequest.h"          // g_crashSetup2P
+#include "vehicle/netsnapshot.h"        // g_session
+#include "debug/entitymgr.h"            // g_worldTime
+#include "frontend/fetext.h"            // FormatMoney
+#include "frontend/loadscreen.h"        // FormatWithText
+#include "frontend/C_vt_003AB4C0.h"
+#include "gamemodes/modec.h"            // g_73B938
+
+extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
+extern C_vt_003AB4C0 g_feWidget550C38;  // 0x00550C38 = g_widgetMgr.m_w0D08 (TODO(merge): use the member)
+extern float g_engineDuckTime;          // 0x0040E12C
+
+// The tally's sprite state bytes as the row play-out writes them (TODO(merge): CFeSprite +0x2C/+0x2D are padding).
+struct STallySpriteState
+{
+    char          pad00[0x28];
+    float         time;                 // +0x28
+    unsigned char state;                // +0x2C
+    unsigned char flags;                // +0x2D
+};
+
+// Per-row duration of TallyStartRow's row types (.rdata 0x3953C8).
+static const float s_rowDuration[21] = {
+    0.9f, 0.4f, 0.7f, 0.6f, 0.6f, 0.6f, 0.9f, 0.7f, 0.7f, 0.8f, 0.8f,
+    1.5f, 1.0f, 0.9f, 1.0f, 1.0f, 1.5f, 2.0f, 2.0f, 1.2f, 1.2f,
+};
+
+// Restarts the sprite's animation clock in `state` (the game does it for every existing sprite of a row).
+static __forceinline void RestartSprite(CFeSprite *spr, unsigned char state)
+{
+    STallySpriteState *s = (STallySpriteState *)spr;
+    if (s) {
+        s->state = state;
+        s->time = 0.0f;
+    }
+}
+
+// The tally's two halves take their rectangles from the sprite the Show* call made (or the first).
+static __forceinline void CopyRects(CFeTallyObj *t, int i, const CFeSpriteDef *sp)
+{
+    const int *r = (const int *)sp;
+    ((int *)&t->m_v[0][i])[0] = r[0];
+    ((int *)&t->m_v[0][i])[1] = r[1];
+    ((int *)&t->m_v[1][i])[0] = r[2];
+    ((int *)&t->m_v[1][i])[1] = r[3];
+}
+
+// Cue for a tally mode 1..7 (cash bonus, circuit break, multi, heartbreak).
+static __forceinline void PlayModeCue(int mode)
+{
+    switch (mode) {
+    case 1: case 2: case 3:
+        g_sfx.PlayCashBonus();
+        break;
+    case 4:
+        g_sfx.PlayCBreak();
+        break;
+    case 5: case 6:
+        g_sfx.PlayMulti();
+        break;
+    case 7:
+        g_sfx.PlayHBreak();
+        break;
+    }
+}
+
+// FUNCTION: 0x000b5d80 (NONMATCHING)
+// Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
+// and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
+// and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.
+// NOT MATCHING: written from the disassembly in one pass, never tuned; the inlined tally helpers (ShowLeft/
+// ShowRight/Alloc sequences) and the shared sprite loops are a first guess. Case 6 stores sp[3] where the game
+// stores the text pointer for row 1 (the register is reused); here it stores 0. Case 17's default arm reads an
+// uninitialised local in the game (ebx=[ebp-0x10]); here it is 0.
+void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
+{
+    CFeTallyObj *t = (CFeTallyObj *)&w->m_tally;
+    int *counts = (int *)&w->m_a4[0xcc - 0xa4];            // +0xCC, +0xD0 row counts (TODO(merge): name)
+    float *clock = (float *)&w->m_a4[0xd4 - 0xa4];         // +0xD4 start time, +0xD8 duration
+    int &rowIdx = *(int *)&w->m_a4[0xdc - 0xa4];           // +0xDC
+    bool breakerFlag = (&g_breakerState.m_4fa)[1];         // 0x73A15B (TODO(merge): CBreakerState +0x4FB is unnamed)
+    const unsigned short *const *str = g_textBank->strings;
+
+    clock[0] = g_audioTime;
+    clock[1] = s_rowDuration[type];
+    switch (type) {
+    case 0:
+        FeTallySetMode(str[0x229c / 4], t, t->m_layerW, 0, 0, 0, 0);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    case 3:
+        FeTallyAwardRows(arg, extra, w);
+        return;
+    case 4: {
+        const wchar_t *text = (const wchar_t *)g_feTextHeap;
+        g_feTextHeap += 0x10;
+        FormatMoney((UTF16 *)text, w->AddPoints(0, arg));
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        if (!t->m_sprite[0] && text)
+            t->ShowCentre(t->m_layerW, false, text);
+        CopyRects(t, 0, t->m_sprite[0]);
+        t->m_text[0] = text;
+        t->m_4c = g_audioTime;
+        t->m_b50[0] = 1;
+        t->m_b52[0] = 0;
+        t->m_b54[0] = 0;
+        t->m_b56 = 1;
+        rowIdx++;
+        RestartSprite(w->m_rows[0][rowIdx], 0x18);
+        g_sfx.PlayCashBonus();
+        return;
+    }
+    case 5: {
+        const wchar_t *textL = 0, *textR = 0;
+        if (arg || counts[0] > 0) {
+            textL = (const wchar_t *)g_feTextHeap;
+            g_feTextHeap += 0x10;
+            FormatMoney((UTF16 *)textL, w->AddPoints(0, arg));
+        }
+        if (extra || counts[1] > 0) {
+            textR = (const wchar_t *)g_feTextHeap;
+            g_feTextHeap += 0x10;
+            FormatMoney((UTF16 *)textR, w->AddPoints(1, extra));
+        }
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        for (int i = 0; i < 2; i++) {
+            if (!t->m_sprite[i]) {
+                if (i == 0) {
+                    if (!textL)
+                        continue;
+                    t->ShowLeft(t->m_layerW, false, textL);
+                } else {
+                    if (!textR)
+                        continue;
+                    t->ShowRight(t->m_layerW, false, textR);
+                }
+            }
+            CopyRects(t, i, t->m_sprite[i]);
+            t->m_text[i] = i == 0 ? textL : textR;
+            t->m_4c = g_audioTime;
+            t->m_b50[i] = 1;
+            t->m_b52[i] = 0;
+            t->m_b54[i] = 0;
+            t->m_b56 = 0;
+        }
+        rowIdx++;
+        for (int k = 0; k < 10; k += 5)
+            RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
+        g_sfx.PlayCashBonus();
+        return;
+    }
+    case 6: {
+        for (int i = 0; i < 2; i++) {
+            int idx = breakerFlag ? (i == 0) : i;
+            int count = counts[idx];
+            if (count > 0)
+                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[i] + 0x1754) + count, idx == 1);
+        }
+        if (g_session && (void *)g_session == (void *)&g_crashSetup2P) {
+            t->m_parent = t->m_layerW;
+            if (!t->m_0c)
+                t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+            for (int i = 0; i < 2; i++) {
+                if (t->m_sprite[i]) {
+                    CopyRects(t, i, t->m_sprite[i]);
+                    t->m_text[i] = 0;
+                    t->m_4c = g_audioTime;
+                    t->m_b50[i] = 1;
+                    t->m_b52[i] = 0;
+                    t->m_b54[i] = 0;
+                    t->m_b56 = 0;
+                }
+            }
+            return;
+        }
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        CopyRects(t, 0, t->m_sprite[0]);
+        t->m_text[0] = 0;
+        t->m_4c = g_audioTime;
+        t->m_b50[0] = 1;
+        t->m_b52[0] = 0;
+        t->m_b54[0] = 0;
+        t->m_b56 = 1;
+        g_sfx.PlayCashBonus();
+        return;
+    }
+    case 7:
+        FeTallySetMode(str[0x22a0 / 4], t, t->m_layerW, 0, 0, 0, 0);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    case 8: {
+        const unsigned short *text = str[0x22a4 / 4];
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->FreeSprites();
+        float pivot[2] = { 0.5f, 0.0f };        // plain floats: a CVec2 local would limit every callee to two register params (R11)
+        float pos[2] = { 0.0f, 0.0f };
+        ((CHudSprite *)t->m_0c)->SetPromptText(g_font, (const wchar_t *)text, (const CVec2 *)pos, (const CVec2 *)pivot, &g_feColourOne, 4,
+                                               0, 0, 52.0f, 0, FLT_MAX);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    }
+    case 9: {
+        int n = w->GetCount(arg);
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->FreeSprites();
+        t->Rebuild(t->m_layerW, n);
+        PlayModeCue(arg);
+        return;
+    }
+    case 10: {
+        int a = w->GetCount(extra);
+        int b = w->GetCount(arg);
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->FreeSprites();
+        t->RebuildPair(b, t->m_layerW, a);
+        PlayModeCue(arg);
+        PlayModeCue(extra);
+        return;
+    }
+    case 11: {
+        int a = w->GetCount(extra);
+        int b = w->GetCount(arg);
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->FreeSprites();
+        t->RebuildPair(b, t->m_layerW, a);
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        t->m_b57 = 1;
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    }
+    case 12: {
+        bool both = arg == extra && arg && extra;
+        int n = 0;
+        if (both)
+            n = w->GetCount(arg);
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        for (int i = 0; i < 2; i++) {
+            STallySpriteState *s = (STallySpriteState *)t->m_extra[i];
+            if (s) {
+                if (both && n) {
+                    s->state = 1;
+                } else {
+                    s->flags |= 1;
+                    s->state = 0x21;
+                }
+                s->time = 0.0f;
+            }
+        }
+        if (both)
+            g_sfx.PlayCount();
+        else
+            g_sfx.PlayNMulti();
+        return;
+    }
+    case 13: {
+        if (breakerFlag) {
+            if (arg)
+                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), false);
+            if (extra)
+                g_feWidget550C38.Func_CA700(g_73B938, true);
+        } else {
+            if (arg)
+                g_feWidget550C38.Func_CA700(g_73B938, false);
+            if (g_race.Is390() && extra)
+                g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[1] + 0x1768), true);
+        }
+        t->m_parent = t->m_layerW;
+        if (!t->m_0c)
+            t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
+        for (int i = 0; i < 2; i++)
+            RestartSprite((CFeSprite *)t->m_extra[i], 1);
+        rowIdx++;
+        for (int k = 0; k < 10; k += 5)
+            RestartSprite(w->m_rows[0][rowIdx + k], 0x18);
+        return;
+    }
+    case 14:
+        FeTallySetMode(str[0x261c / 4], t, t->m_layerW, 0, 0xc, *(int *)&w->m_a4[0xc0 - 0xa4], 0);
+        g_sfx.PlaySteal();
+        return;
+    case 15:
+        FeTallySetMode(0, t, t->m_layerW, 0, 0xd, 0, 0);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    case 16:
+        g_feWidget550C38.UpdateBounds();
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlaySteal();
+        return;
+    case 17: {
+        const unsigned short *text = 0;           // the game reads an uninitialised local here
+        int mode = extra;
+        if (arg == 13) {
+            text = str[0x99c / 4];
+            mode = 2;
+            g_engineDuckTime = g_worldTime + 0.25f;
+            g_sfx.Play(g_sfx.m_channelA, 0x940D6B9378B40000ui64, 1.0f, 1.0f, false, 0.0f);
+            g_sfx.Play(g_sfx.m_channelA, 0xB9A33E7654300000ui64, 0.7f, 1.0f, true, 0.0f);
+        } else if (arg == 12) {
+            text = str[0x998 / 4];
+            mode = 3;
+            g_sfx.PlayMedal(1, false);
+        } else if (arg == 11) {
+            text = str[0x994 / 4];
+            mode = 4;
+            g_sfx.PlayMedal(2, false);
+        }
+        FeTallySetMode(text, t, t->m_layerW, 0, mode, 0, 0);
+        return;
+    }
+    case 18: {
+        const unsigned short *text;
+        if (arg == 10) {
+            text = str[0x2824 / 4];
+        } else {
+            unsigned short *s = g_feTextHeap;
+            g_feTextHeap += 0x10;
+            const UTF16 *name = (const UTF16 *)((char *)&g_raceState.racerPool[arg == 8 ? 0 : 1] + 0x1984);
+            FormatWithText(&name, str[0xbc0 / 4], s);
+            text = s;
+        }
+        FeTallySetMode(text, t, t->m_layerW, 0, 0, 0, 0);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        return;
+    }
+    case 19:
+    case 20: {
+        int points;
+        if (type == 19) {
+            FeTallySetMode(str[0xb78 / 4], t, t->m_layerW, 0, 0, 0, 0);
+            points = g_73B938;
+        } else {
+            FeTallySetMode(str[0xbbc / 4], t, t->m_layerW, 0, 0, 0, 0);
+            points = g_73B938 + *(int *)((char *)&g_raceState.racerPool[1] + 0x1768);
+        }
+        unsigned short *s = g_feTextHeap;
+        g_feTextHeap += 0x10;
+        FormatMoney(s, points);
+        FeTallySetMode(s, t, t->m_layerW, 0, 5, 0, 0);
+        g_sfx.Func_141F90(1.0f, 1.0f);
+        g_sfx.PlayCashBonus();
+        return;
+    }
+    }
+}
 
 // FUNCTION: 0x000b69a0
 // Frees the tally's sprites and zeroes the clock.

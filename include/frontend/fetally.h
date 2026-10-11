@@ -34,7 +34,8 @@ struct CFeTallyObj                      // 0x6C bytes
     CFeSpriteDef *m_sprite[2];          // +0x10
     CFeSpriteDef *m_extra[2];           // +0x18
     CVec2         m_v[2][2];            // +0x20 (stride 0x10, then 8)
-    char          m_40[0x4c - 0x40];
+    const wchar_t *m_text[2];           // +0x40 the text shown in each half (0xB5D80)
+    int           m_parent;             // +0x48 the parent layer of the sprites (set before Alloc/Show*)
     float         m_4c;                 // +0x4C
     unsigned char m_b50[2];             // +0x50
     unsigned char m_b52[2];             // +0x52
@@ -42,7 +43,9 @@ struct CFeTallyObj                      // 0x6C bytes
     unsigned char m_b56;                // +0x56
     unsigned char m_b57;                // +0x57
     unsigned char m_b58;                // +0x58
-    char          m_59[0x6c - 0x59];
+    char          m_59[0x60 - 0x59];
+    int           m_layerW;             // +0x60 the layer the widget's sprites are parented to (0xB5D80 reads w+0x70)
+    char          m_64[0x6c - 0x64];
 
     void Init(CFeTexDict *dict, int layerA, int layerB);        // 0xB79A0 (this=EAX, ret 0xC)
     void FreeSprites();                                         // 0xB8360 (this=ECX)

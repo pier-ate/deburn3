@@ -18,6 +18,7 @@
 #include "vehicle/netsnapshot.h"
 #include "track/texdict.h"
 #include "core/loadqueue.h"
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -401,7 +402,6 @@ void SetPlainTexturedPassStates()
 // SetWaterBlurPassStates, PS gm+0x474 (average of the taps; c0..c2 as 0x461C0), diffuse = strength<<24 | 0xFFFFFF.
 // B3_MVP only: in the harness this body (record arriving in ECX, not the game's EBX) costs FeViewDrawPasses
 // 0x42AD0 its MATCH (6/7 in the TU), so the harness keeps its FeViewPassA stand-in (harness/render/water.drv.cpp).
-#ifdef B3_MVP
 extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
 
 struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
@@ -411,7 +411,21 @@ struct SScreenBlurVertex               // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIF
     float t[4][2];
 };
 
-static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
+// The speed-blur record (g_currentView2) as FeViewPassA/B read it (CFeViewRecord is opaque in this TU).
+struct SFeViewBlurRec
+{
+    float centreX, centreY;             // +0x00 mask centre (0.5)
+    float sizeW, sizeH;                 // +0x08 mask size (~0.45)
+    float tapX, tapY;                   // +0x10 tap scale (0.985)
+    float pad18;                        // +0x18
+    float strength;                     // +0x1C (1.0 in the race)
+    char  pad20[0x10];                  // +0x20
+    unsigned char oneQuad;              // +0x30 selects the one-quad variant
+    char  pad31[0x0F];                  // +0x31
+    void *mask;                         // +0x40 mask texture
+};
+typedef char CheckSize_SFeViewBlurRec_oneQuad[offsetof(SFeViewBlurRec, oneQuad) == 0x30 ? 1 : -1];
+typedef char CheckSize_SFeViewBlurRec_mask[offsetof(SFeViewBlurRec, mask) == 0x40 ? 1 : -1];
 
 static __forceinline void BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
 {
@@ -427,6 +441,11 @@ static __forceinline void BlurTaps(SScreenBlurVertex *v, int k, float u, float v
     v->t[k][0] = u;
     v->t[k][1] = vv;
 }
+
+// TODO(merge): the viewport/screen fields at gm+0x4F8/0x4FC/0x604/0x60C are not named in graphicsmgr.h (padding).
+static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
+
+#ifdef B3_MVP
 
 // FUNCTION: 0x00041480 (NONMATCHING)
 // Written from the draft (the one-quad variant of the +0x30 byte, 0x41480-0x41855, is not written: it returns
@@ -492,6 +511,106 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DResource_Release(src);
 }
 #endif  // B3_MVP (FeViewPassA)
+
+extern int g_screenWidth;               // 0x004D652C
+extern int g_safeAreaRight;             // 0x004D6B20
+extern int g_safeAreaLeft;              // 0x004D6B24
+extern int g_safeAreaTop;               // 0x004D6B28
+
+// FUNCTION: 0x00041ec0 (NONMATCHING)
+// Structure agrees (frame 0x2d8 vs the game's 0x2ec, three separate vertex blocks, locals c0/c1 for the pixel-shader
+// constants, hw converted from the int at each use), but the SSE schedule of the tap set-up differs throughout
+// (score 914, ~490 diff lines): the game computes the tap coordinates in a different order and spills 0x14 more.
+// tried: hw as a local vs (float)w2 per use, bool oneQuad vs reading the byte per test, static const c[2][4] vs
+// local c0/c1, one vs separate vertex blocks. FeViewDrawPasses 0x42AD0 keeps matching with this body.
+// Second pass of the speed blur (record in ESI): the 320x240 target gm+0x8A8 drawn back over the screen with
+// SRCALPHA / INVSRCALPHA, PS gm+0x478 (rgb = taps, alpha = t3.a * v0.a): stages 0-2 = gm+0x8A8 with taps
+// 6/12/18 x tapX texels plus the D3D half-texel constant 0.53125, stage 3 = the mask in normalised coordinates.
+// One quad when the +0x30 byte is set, otherwise two (top and bottom halves split at the middle line).
+void FeViewPassB(CFeViewRecord *recp)
+{
+    CONV_ALIGN16_OBJ();                 // the game's frame is `and esp,-16` (deleted aligned object)
+    const SFeViewBlurRec *rec = (const SFeViewBlurRec *)recp;
+    int w2 = BlurGmInt(0x4F8) / 2, h2 = BlurGmInt(0x4FC) / 2;
+    float hh = (float)h2;
+    float vpH = (float)(DWORD)BlurGmInt(0x60C), vpY = (float)(DWORD)BlurGmInt(0x604);
+    float hm = hh * 0.5f;
+    float ymid = vpH * 0.5f + vpY;
+    float mu = rec->sizeW * 2.5f, mv = rec->sizeH * 2.5f;
+    DWORD diffuse = (DWORD)(int)(rec->strength * 255.0f) << 24;
+    float dx = 0.0f - ((float)w2 * 0.5f - (float)w2 * rec->centreX) * rec->tapX * 0.05f;
+    float q1 = hh / (float)w2 * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
+    float h1 = rec->tapX * 6.0f, h2f = h1 * 2.0f, h3 = h1 * 3.0f;
+    float x0 = (float)g_safeAreaRight;
+    float y0 = (float)g_safeAreaTop + vpY;
+    float x1 = (float)g_screenWidth - (float)g_safeAreaLeft;
+    float y1 = vpH - (float)g_safeAreaTop;
+    float iu = 1.0f / mu, u0 = 0.5f - iu * rec->centreX, u1 = u0 + iu;
+    float iv = 1.0f / mv, vB = 0.5f - rec->centreY * iv + iv;
+    const float K = 0.53125f;                       // D3D constant 0x35BEE0
+    float lx0 = h1 + dx + K, lx1 = h2f + dx + K, lx2 = h3 + dx + K;
+    float rx0 = (float)w2 - h1 + dx + K, rx1 = (float)w2 - h2f + dx + K, rx2 = (float)w2 - h3 + dx + K;
+    SScreenBlurVertex one[4], q[2][4];      // the game keeps the one-quad block apart from the two-quad blocks
+    if (rec->oneQuad) {
+        BlurVertex(&one[0], x0, y0, diffuse);
+        BlurVertex(&one[1], x1, y0, diffuse);
+        BlurVertex(&one[2], x1, y1, diffuse);
+        BlurVertex(&one[3], x0, y1, diffuse);
+        BlurTaps(&one[0], 0, lx0, q1);  BlurTaps(&one[0], 1, lx1, q2);  BlurTaps(&one[0], 2, lx2, q3);
+        BlurTaps(&one[1], 0, rx0, q1);  BlurTaps(&one[1], 1, rx1, q2);  BlurTaps(&one[1], 2, rx2, q3);
+        BlurTaps(&one[2], 0, rx0, hh - q1);  BlurTaps(&one[2], 1, rx1, hh - q2);  BlurTaps(&one[2], 2, rx2, hh - q3);
+        BlurTaps(&one[3], 0, lx0, hh - q1);  BlurTaps(&one[3], 1, lx1, hh - q2);  BlurTaps(&one[3], 2, lx2, hh - q3);
+        BlurTaps(&one[0], 3, u0, 0.5f);
+        BlurTaps(&one[1], 3, u1, 0.5f);
+        BlurTaps(&one[2], 3, u1, vB);
+        BlurTaps(&one[3], 3, u0, vB);
+    } else {
+        BlurVertex(&q[0][0], x0, y0, diffuse);
+        BlurVertex(&q[0][1], x1, y0, diffuse);
+        BlurVertex(&q[0][2], x1, ymid, diffuse);
+        BlurVertex(&q[0][3], x0, ymid, diffuse);
+        BlurVertex(&q[1][0], x0, ymid, diffuse);
+        BlurVertex(&q[1][1], x1, ymid, diffuse);
+        BlurVertex(&q[1][2], x1, y1, diffuse);
+        BlurVertex(&q[1][3], x0, y1, diffuse);
+        BlurTaps(&q[0][0], 0, lx0, q1);  BlurTaps(&q[0][0], 1, lx1, q2);  BlurTaps(&q[0][0], 2, lx2, q3);
+        BlurTaps(&q[0][1], 0, rx0, q1);  BlurTaps(&q[0][1], 1, rx1, q2);  BlurTaps(&q[0][1], 2, rx2, q3);
+        BlurTaps(&q[0][2], 0, rx0, hm);  BlurTaps(&q[0][2], 1, rx1, hm);  BlurTaps(&q[0][2], 2, rx2, hm);
+        BlurTaps(&q[0][3], 0, lx0, hm);  BlurTaps(&q[0][3], 1, lx1, hm);  BlurTaps(&q[0][3], 2, lx2, hm);
+        BlurTaps(&q[1][0], 0, lx0, hm);  BlurTaps(&q[1][0], 1, lx1, hm);  BlurTaps(&q[1][0], 2, lx2, hm);
+        BlurTaps(&q[1][1], 0, rx0, hm);  BlurTaps(&q[1][1], 1, rx1, hm);  BlurTaps(&q[1][1], 2, rx2, hm);
+        BlurTaps(&q[1][2], 0, rx0, hh - q1);  BlurTaps(&q[1][2], 1, rx1, hh - q2);  BlurTaps(&q[1][2], 2, rx2, hh - q3);
+        BlurTaps(&q[1][3], 0, lx0, hh - q1);  BlurTaps(&q[1][3], 1, lx1, hh - q2);  BlurTaps(&q[1][3], 2, lx2, hh - q3);
+        BlurTaps(&q[0][0], 3, u0, 0.5f);
+        BlurTaps(&q[0][1], 3, u1, 0.5f);
+        BlurTaps(&q[0][2], 3, u1, 0.5f);
+        BlurTaps(&q[0][3], 3, u0, 0.5f);
+        BlurTaps(&q[1][0], 3, u0, 0.5f);
+        BlurTaps(&q[1][1], 3, u1, 0.5f);
+        BlurTaps(&q[1][2], 3, u1, vB);
+        BlurTaps(&q[1][3], 3, u0, vB);
+    }
+    RwXbSetRenderState(0x3B, 1);                    // ALPHABLENDENABLE
+    RwXbSetRenderState(0x3E, 0x302);                // SRCALPHA
+    RwXbSetRenderState(0x3F, 0x303);                // INVSRCALPHA
+    RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
+    float c0[4] = { 0.0f, 0.25f, 0.5f, 0.5f };
+    float c1[4] = { 0.0f, 0.25f, 0.5f, 0.75f };
+    D3DDevice_SetPixelShaderConstant(0, c0, 1);
+    D3DDevice_SetPixelShaderConstant(1, c1, 1);
+    RestoreBackBuffer(&g_graphicsManager);
+    g_rwXbStageTexture[0] = (char *)&g_graphicsManager + 0x8A8;
+    g_rwXbStageTexture[1] = (char *)&g_graphicsManager + 0x8A8;
+    g_rwXbStageTexture[2] = (char *)&g_graphicsManager + 0x8A8;
+    g_rwXbStageTexture[3] = rec->mask;
+    if (rec->oneQuad) {
+        RwXbDrawWithState(8, 4, (int)one, sizeof(SScreenBlurVertex));
+    } else {
+        RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
+        RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
+    }
+    SetPlainTexturedPassStates();
+}
 
 // FUNCTION: 0x00042ad0 FeViewDrawPasses
 // (esc5: the dead push ecx/pop ecx is the R7b alignment pad: both passes need an 8-aligned stack and the caller

@@ -59,17 +59,7 @@ void FeViewPassA(CFeViewRecord *rec)
     g_sink += rec->m_2C;
     g_sinkP = &aligned;
 }
-void FeViewPassB(CFeViewRecord *rec)
-{
-    ALIGN_NEED();
-    CVec4 aligned;
-    aligned.v = _mm_setzero_ps();
-    g_fp();
-    g_sink = (int)rec;
-    g_fp();
-    g_sink += rec->m_2C;
-    g_sinkP = &aligned;
-}
+// FeViewPassB 0x41EC0 is the real function (src/render/water.cpp).
 
 // 0x2F330 BeginView (radialblur TU): this=EAX, view=ECX.
 static int g_beginSink;
