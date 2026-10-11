@@ -305,8 +305,7 @@ void CLightVolume::SetTypeB(int *t)
     D3DDevice_SetVertexShaderConstant1(0x63, &v);
 }
 
-#ifdef B3_MVP
-// ---- 0x393C0 CLightVolume::SetType (MVP draft from the disassembly, mvp_loop18) ----
+// ---- 0x393C0 CLightVolume::SetType (first drafted from the disassembly in mvp_loop18) ----
 // this=EAX, type=ESI in the original. Binds the shaders/constants/states of a light-volume type for
 // the track's lit stream (DrawLightChainA 0x1AD510, CMeshRenderer::RenderGroup 0x1AD050). As a trap,
 // every track batch drew with whatever shaders were bound last. Kinds (jump table 0x39D34):
@@ -330,47 +329,77 @@ struct SLightTypeA
 
 // B3_MVP_CULL_WORKAROUND (mvp_loop19r) is OFF since mvploop24: with the camera following the car (round 20)
 // and the physics fixes (round 22) the light chains draw with the original's CULLMODE; see the end of SetType.
+// FUNCTION: 0x000393c0 ?SetType@CLightVolume@@QAEXPAH@Z NONMATCHING
+// NONMATCHING: frame size (0x98), case order, jump table and the per-case code shapes agree; the
+// stack slots of the per-case CVec4 locals differ (game: pc 0x10, vc 0x20, e 0x30, splat temp 0x5c;
+// ours: vc 0x20, pc 0x30, splat 0x4c, e 0x50), so the tail (shared SetPixelShaderConstant push) is laid
+// out differently. Tried: one function-scope pc, per-case block locals + ps pointer, case order from the
+// jump table, if/else vertex-shader select (fixed the sbb/neg select), local declaration order.
 void CLightVolume::SetType(int *t)
 {
     SLightTypeA *ty = (SLightTypeA *)t;
     type = t;
-    CVec4 pc;                            // pixel constant 0
-    CVec4 vc;
-    const CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+    const CVec4 *ps;                     // pixel constant 0
+    const CVec4 &env = *(const CVec4 *)((char *)&g_environment + 0x60);
     switch (*t) {
-    case 1:
-    case 7:
+    case 7: {
+        CVec4 pc, vc;
         vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
-        pc.x = env.x * ty->a; pc.y = env.y * ty->a; pc.z = env.z * ty->a; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader((ty->flags & 0x40) ? 0x3F8 : 0x3F4));
-        RwXbSetPixelShader(GmShader(*t == 1 ? 0x408 : 0x40C));
-        if (*t == 1 && (ty->flags & 0x10))
-            RwXbSetRenderStateOOL(0x3D, 4);
+        CVec4 e = env * ty->a;
+        pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
+        if (ty->flags & 0x40)
+            RwXbSetVertexShader(GmShader(0x3F8));
+        else
+            RwXbSetVertexShader(GmShader(0x3F4));
+        RwXbSetPixelShader(GmShader(0x40C));
         D3DDevice_SetVertexShaderConstant1(0x62, &vc);
-        break;
-    case 2: {
-        CVec4 c40, c30, c10;
-        c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
-        c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
-        pc.x = env.x * ty->a; pc.y = env.y * ty->a; pc.z = env.z * ty->a; pc.w = ty->factor;
-        CMatrix m = ((const CQuatPos *)(*(char **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
-        const float *r = (const float *)&m;
-        c10.x = r[0]; c10.y = r[1]; c10.z = r[2]; c10.w = 1.0f;
-        RwXbSetVertexShader(GmShader(0x3FC));
-        RwXbSetPixelShader(GmShader(0x414));
-        D3DDevice_SetVertexShaderConstant1(0x64, &pc);
-        D3DDevice_SetVertexShaderConstant1(0x65, &c40);
-        D3DDevice_SetVertexShaderConstant1(0x67, &c10);
-        D3DDevice_SetVertexShaderConstant1(0x68, &c30);
+        ps = &pc;
         break;
     }
-    case 3:
+    case 1: {
+        CVec4 pc, vc;
+        vc.x = 1.0f; vc.y = 0.0f; vc.z = 0.0f; vc.w = ty->b;
+        CVec4 e = env * ty->a;
+        pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
+        if (ty->flags & 0x40)
+            RwXbSetVertexShader(GmShader(0x3F8));
+        else
+            RwXbSetVertexShader(GmShader(0x3F4));
+        RwXbSetPixelShader(GmShader(0x408));
+        if (ty->flags & 0x10)
+            RwXbSetRenderStateOOL(0x3D, 4);
+        D3DDevice_SetVertexShaderConstant1(0x62, &vc);
+        ps = &pc;
+        break;
+    }
+    case 3: {
+        CVec4 e = env;
+        CVec4 vc, pc;
         vc.x = 0.5f; vc.y = 320.0f; vc.z = 240.0f; vc.w = -240.0f;
-        pc.x = env.x; pc.y = env.y; pc.z = env.z; pc.w = ty->factor;
+        pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x484));
         RwXbSetPixelShader(GmShader(0x488));
         D3DDevice_SetVertexShaderConstant1(0x64, &vc);
+        ps = &pc;
         break;
+    }
+    case 10: {
+        CVec4 pc;
+        CVec4 e = env;
+        pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x410));
+        ps = &pc;
+        break;
+    }
+    case 6: {
+        CVec4 pc;
+        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
+        RwXbSetVertexShader(GmShader(0x3F0));
+        RwXbSetPixelShader(GmShader(0x404));
+        ps = &pc;
+        break;
+    }
     case 4:
         RwXbSetVertexShader(GmShader(0x418));
         RwXbSetPixelShader(GmShader(0x41C));
@@ -382,12 +411,8 @@ void CLightVolume::SetType(int *t)
         return;
     case 5:
         return;
-    case 6:
-        pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x404));
-        break;
-    case 8:
+    case 8: {
+        CVec4 pc;
         RwXbSetVertexShader(GmShader(0x424));
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         if (ty->flags & 0x18) {
@@ -398,24 +423,45 @@ void CLightVolume::SetType(int *t)
         } else {
             RwXbSetPixelShader(GmShader(0x428));
         }
+        ps = &pc;
         break;
-    case 9:
+    }
+    case 9: {
+        CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x420));
         RwXbSetPixelShader(GmShader((ty->flags & 0x18) ? 0x404 : 0x400));
+        ps = &pc;
         break;
-    case 10:
-        pc.x = env.x; pc.y = env.y; pc.z = env.z; pc.w = ty->factor;
-        RwXbSetVertexShader(GmShader(0x3F0));
-        RwXbSetPixelShader(GmShader(0x410));
+    }
+    case 2: {
+        CVec4 c40, c30, c10, pc;
+        c40.x = 0.5f; c40.y = ty->a; c40.z = 0.0f; c40.w = ty->b;
+        c30.x = 1.0f; c30.y = 1.0f; c30.z = 1.0f; c30.w = 1.0f;
+        CVec4 e = env * ty->a;
+        pc.x = e.x; pc.y = e.y; pc.z = e.z; pc.w = ty->factor;
+        CMatrix m = ((const CQuatPos *)(*(char **)((char *)g_currentView + 0x68) + 0x20))->ToMatrix();
+        const float *r = (const float *)&m;
+        c10.x = r[0]; c10.y = r[1]; c10.z = r[2]; c10.w = 1.0f;
+        RwXbSetVertexShader(GmShader(0x3FC));
+        RwXbSetPixelShader(GmShader(0x414));
+        D3DDevice_SetVertexShaderConstant1(0x64, &pc);
+        D3DDevice_SetVertexShaderConstant1(0x65, &c40);
+        D3DDevice_SetVertexShaderConstant1(0x67, &c10);
+        D3DDevice_SetVertexShaderConstant1(0x68, &c30);
+        ps = &pc;
         break;
-    default:
+    }
+    default: {
+        CVec4 pc;
         pc.x = 0.0f; pc.y = 0.0f; pc.z = 0.0f; pc.w = ty->factor;
         RwXbSetVertexShader(GmShader(0x3F0));
         RwXbSetPixelShader(GmShader(0x400));
+        ps = &pc;
         break;
     }
-    D3DDevice_SetPixelShaderConstant(0, &pc, 1);
+    }
+    D3DDevice_SetPixelShaderConstant(0, ps, 1);
     g_2dBoundTexture = ty->textures ? ty->textures[ty->texIndex] : NULL;
     if (*t == 3) {
         RwXbSetStageState(1, 0, 3);
@@ -463,4 +509,3 @@ void CLightVolume::SetType(int *t)
     RwXbSetRenderState(0x93, 0);
 #endif
 }
-#endif  // B3_MVP

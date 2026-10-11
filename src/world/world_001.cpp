@@ -1,5 +1,10 @@
 // World environment + pickups (config/tu_split.csv tu 484, 0x189D50-0x18AF90): the burning-wreck flame
 // spawners. Only SFxFireSys::Spawn is decompiled here so far (0x18A170 and 0x18AB50 live elsewhere).
+// SFxCarRows::Func18A170 (0x18A170, 0x9D7 bytes) is NOT attempted yet (p508_mix ran out of budget): it
+// walks the five 0x38-byte records at 0x41A5C0 (+0 streak, +4 count, then ranges), builds two
+// SFxRandRange boxes from the car rows (this->a/b) and the 0x41A5B8 tuning, calls CRandom::PointInRange
+// twice per segment on g_fxFireSys+0xF0, converts the two random angles with fsin/fcos into a
+// rotation, and fills the segment at (0x5A9A90 + (streak << 8)); then 4 more random segments.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/conv.h"
