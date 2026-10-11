@@ -58,9 +58,9 @@ void __stdcall Func_1318F0Part(void *fx, const CMatrix *m, const CMatrix *parts)
     g_fp349();
 }
 // 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI) and 0x192D70 CB3FinishedScore::Prepare (this=EAX, id on the stack, ret 4).
-struct CB3Score { void Prepare(int slot); };
+struct CB3Score { bool Prepare(int slot); };
 struct CB3FinishedScore { bool Prepare(short id); };
-void CB3Score::Prepare(int slot)
+bool CB3Score::Prepare(int slot)
 {
     ALIGN_NEED();
     g_s349 = slot;
@@ -68,6 +68,7 @@ void CB3Score::Prepare(int slot)
     g_s349 += *(int *)this;
     g_fp349();
     g_s349 += ((int *)this)[1];
+    return true;
 }
 bool CB3FinishedScore::Prepare(short id)
 {

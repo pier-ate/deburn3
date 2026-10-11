@@ -1095,7 +1095,7 @@ typedef char CheckSize_CBgvModelView[offsetof(CBgvModelView, m_19bc) == 0x19BC ?
 typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 ? 1 : -1];
 
 // The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
-struct CB3Score { void Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
+struct CB3Score { bool Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
 void __stdcall Func_1318F0Part(void *fx, const CMatrix *m, const CMatrix *parts);   // 0x1318F0 (fx=EAX, ret 8; src/physics/physics_002.cpp)
 extern bool g_raceOver;

@@ -117,6 +117,10 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
+struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)
+// Score-event vtables read by CB3Score::Prepare (addresses are masked).
+char g_scoreEvtVt3F7550_[16], g_scoreEvtVt3F7560_[16], g_scoreEvtVt3F7570_[16], g_scoreEvtVt3A4A0C_[16];
+char g_scoreEvtVt3F75A4_[16], g_scoreEvtVt3F758C_[16], g_scoreEvtVt3F7580_[16], g_scoreEvtVt3F7598_[16];
 void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_shuntPoints, &g_frameTime };
 
 // ---- p131_score ----
@@ -257,6 +261,8 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 70) ScoreShuntAward(&a->progress);
     if (k == 71 && Func_198E60(a, &b->progress)) r += 8;
     if (k == 72) { CB3FinishedScore fs; if (fs.Prepare(slot)) r += 9; g_sinkS = (int)&fs; }
+    // 0x18d707: movsx eax,[racer+0x19bc]; lea edi,[racer+0x10d0]
+    if (k == 75 && ((CB3Score *)&a->progress)->Prepare(slot)) r += 13;
     if (k == 73) ScoreComboUpdate((CScoreCombo *)((char *)a + 0x124));
     if (k == 74) ScoreCrashEscapeAward((CScoreCombo *)((char *)a + 0x124), slot);
     if (k == 80) CalculateScoreForTakedowns(&a->progress);

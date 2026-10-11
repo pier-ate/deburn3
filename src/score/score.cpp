@@ -1860,9 +1860,8 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 }
 #undef TG_
 
-#ifdef B3_MVP
 // ---- 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI; returns al = 1) --------------------------------
-// MVP draft from the disassembly (0x192EA0-0x1935DF); not matched. Called by CVehicleModel's set-up
+// Called by CVehicleModel's set-up
 // (0x18D707) for each racer's score block (racer+0x10D0): the finished-score record, the racer back
 // pointer (+0xC8, read by RaceProgressAhead), the boost bar, the combo, and the score-event slots.
 #include "score/boostbar.h"
@@ -1871,7 +1870,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
 #include "gamemodes/gamemode.h"
 #include "game/raceobj.h"
 
-struct CB3Score { void Prepare(int slot); };   // as vehiclemodel.cpp declares it (the game returns al = 1)
+struct CB3Score { bool Prepare(int slot); };   // as vehiclemodel.cpp declares it (the game returns al = 1)
 // The vtables of the score-event slots.
 extern char g_scoreEvtVt3F7550_[];      // 0x003F7550
 extern char g_scoreEvtVt3F7560_[];      // 0x003F7560
@@ -1888,25 +1887,26 @@ extern char g_scoreEvtVt3F7598_[];      // 0x003F7598
 static __forceinline void InitScoreEvt(char *base, int at, char *vt, int kind, unsigned char b17, int timeBase)
 {
     char *e = base + at;                 // e = +0x358-style record start (vt at +0xC)
+    e[0x13] = (char)b17;
+    *(char **)(e + 0x18) = base;
+    *(char **)(e + 0x0C) = vt;
+    *(int *)(e + 0x14) = kind;
     *(float *)(e + 0x00) = 0.0f;
     *(int *)(e + 0x04) = timeBase;
     *(float *)(e + 0x08) = 0.0f;
-    *(char **)(e + 0x0C) = vt;
     e[0x10] = 0;
     e[0x11] = (char)0xFF;
     e[0x12] = (char)0xFF;
-    e[0x13] = (char)b17;
-    *(int *)(e + 0x14) = kind;
-    *(char **)(e + 0x18) = base;
 }
 
-void CB3Score::Prepare(int slot)
+// FUNCTION: 0x00192EA0 ?Prepare@CB3Score@@ (NONMATCHING XMM homes swapped (game: -1.0f=XMM0, 0.0f=XMM1; ours reverse) which is ~half of the 248 differing lines; the rest is store scheduling of the 8 score-event records and the 0xC8/0x34C reloads; tried: record store order, tb re-read per record (frees the loop registers), CVec4 zero stores, neg/sbb for !CanRestart (early local), split zero runs, racer re-read)
+bool CB3Score::Prepare(int slot)
 {
     ((CB3FinishedScore *)this)->Prepare((short)slot);
     S_(CRacer *, 0xC8) = g_raceState.racers[slot];
     S_(CBoostBar, 0xCC).Reset();
     ScoreComboAttach(&S_(CScoreCombo, 0x124), S_(CRacer *, 0xC8));
-    bool canRestart = g_race.current->mode->CanRestart();
+    int notRestartable = !g_race.current->mode->CanRestart();
     S_(float, 0x280) = -1.0f;
     S_(float, 0x284) = -1.0f;
     S_(float, 0x288) = 0.0f;
@@ -1923,34 +1923,37 @@ void CB3Score::Prepare(int slot)
     S_(char, 0x2D7) = 0;
     S_(float, 0x2D8) = -1.0f;
     S_(int, 0x2DC) = 0;
-    S_(int, 0x27C) = canRestart ? 0 : 1;
-    for (int o = 0x2A0; o < 0x2C0; o += 4)
-        S_(int, o) = 0;
+    S_(int, 0x27C) = notRestartable;
+    S_(CVec4, 0x2A0).v = _mm_setzero_ps();
+    S_(CVec4, 0x2B0).v = _mm_setzero_ps();
     for (int o = 0x2E8; o < 0x308; o += 4)
         S_(int, o) = 0;
     S_(char, 0x308) = 0;
     S_(char, 0x309) = 0;
-    for (int o = 0x30C; o < 0x33C; o += 4)
+    S_(int, 0x30C) = 0;
+    S_(int, 0x310) = 0;
+    S_(int, 0x314) = 0;
+    for (int o = 0x318; o < 0x338; o += 4)
         S_(int, o) = 0;
+    S_(int, 0x338) = 0;
     S_(float, 0x33C) = -1.0f;
     S_(float, 0x340) = -1.0f;
-    char *racer = S_(char *, 0xC8);
-    int grid = *(int *)(racer + 0x18D0);
-    if (grid < 0 || g_raceState.numSplits < 1) {
+    int grid = *(int *)(S_(char *, 0xC8) + 0x18D0);
+    if (grid < 0 || g_raceState.numSplits <= 0) {
         S_(int, 0x350) = -1;
         S_(int, 0x34C) = -1;
         S_(int, 0x344) = -1;
     } else {
         S_(int, 0x34C) = grid;
-        S_(int, 0x348) = *(int *)(racer + 0x18CC);
+        S_(int, 0x348) = *(int *)(S_(char *, 0xC8) + 0x18CC);
         S_(int, 0x344) = S_(int, 0x34C);
         S_(int, 0x350) = (S_(int, 0x34C) < g_raceState.numSplits / 2 + 1) - 1;
     }
-    int tb = S_(int, 0xC);
+#define tb S_(int, 0xC)     // re-read for every event record (the game does not cache it)
     char *self = (char *)this;
-    S_(int, 0x354) = 0;
     InitScoreEvt(self, 0x358, g_scoreEvtVt3F7550_, 0, 4, tb);   // +0x358..+0x373
     S_(char, 0x3C8) = 0;
+    S_(int, 0x354) = 0;
     InitScoreEvt(self, 0x374, g_scoreEvtVt3F7560_, 1, 4, tb);
     S_(char, 0x3C9) = 0;
     InitScoreEvt(self, 0x390, g_scoreEvtVt3F7570_, 2, 4, tb);
@@ -2057,8 +2060,12 @@ void CB3Score::Prepare(int slot)
         S_(float, 0x5FC) = splits[(g_raceState.numSplits - 1) * 2] - splits[split * 2];
     }
     *((char *)g_race.current->mode + 6) = 0;
+    return true;
 }
+#undef tb
 #undef S_
+
+#ifdef B3_MVP
 
 // ---- 0x1935F0 CB3Score::Update (progress=EAX) --------------------------------------------------------------
 // mvploop20: MVP draft from the disassembly (0x1935F0-0x1941B5), replacing round 19's stand-in in
