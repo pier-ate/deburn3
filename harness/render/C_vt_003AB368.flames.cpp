@@ -43,15 +43,16 @@ void Set2DStateA(int index) { g_fl_sink = index; g_fl_fp(); g_fl_sink += index; 
 // 0x1C82E0 Set2DMode (mode=ESI)
 void Set2DMode(int mode) { g_fl_sink = mode; g_fl_fp(); g_fl_sink += mode; }
 
-// 0x48C00: spr, level, small on the stack, x in XMM2.
-void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
+// 0x48C00 BoostFlameEdge is real source now (src/render/C_vt_003AB368.cpp); its data and callee follow.
+CVec4 g_boostFlameTint;                                 // 0x3FCAB0
+float g_bfEdge408 = 0.5f, g_bfEdge410 = 1.0f, g_bfEdge414 = 0.1f, g_bfEdge41C = 0.3f, g_bfEdge494 = 0.2f, g_bfEdge4B0 = 0.9f;
+// 0x1C81C0: tris=EAX, colour=ECX, origin/pts/uvs on the stack (caller-pop)
+void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
 {
-    CONV_STACK(spr); CONV_STACK(level); CONV_STACK(small);
+    CONV_STACK(origin); CONV_STACK(pts); CONV_STACK(uvs);
     ALIGN_NEED();
-    g_fl_esc = spr; g_fl_sink = (int)level + small;
-    g_fl_fa = x;
-    XmmBusy2();
-    g_fl_fb = x;
+    g_fl_sink = tris << (int)colour;
+    g_fl_esc = (void *)colour; g_fl_esc = (void *)origin; g_fl_esc = (void *)pts; g_fl_esc = (void *)uvs;
     g_fl_fp();
 }
 // 0x4A740: all on the stack

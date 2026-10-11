@@ -16,6 +16,10 @@
 #include "core/textbank.h"
 #include "input/options.h"            // g_sfxAltMixer
 #include "cg1/wstring.h"
+#include "cg1/fenode.h"                 // FeTextCellSize, FeDrawIconTextAt
+#include "frontend/fedraw.h"            // DrawFeIcon
+#include "frontend/feicons.h"           // g_font
+#include "frontend/fecommon.h"          // g_feCameraTarget
 #include "core/maths.h"
 #include "core/vec4.h"
 
@@ -25,7 +29,8 @@ void __stdcall RestartSongPreview(C_vt_003ABED4 *screen, int song);
 extern const int g_songChoiceTextIds[4];        // 0x00391840 (.rdata, text ids by song choice)
 extern UTF16 g_lineBreak[2];                    // 0x003EAFE0 (.data, the line break)
 int SongFlagsToChoice(unsigned flags);
-void Func_837F0(C_vt_003ABED4 *screen);         // 0x837F0 (this=ESI; the layout, not yet decompiled)
+void C_vt_003ABED4_Layout(C_vt_003ABED4 *screen);   // 0x837F0 (this=ESI; the layout)
+void __stdcall Func_84570(C_vt_003ABED4 *screen);   // 0x84570 (defined below)
 
 // FUNCTION: 0x00083500 (NONMATCHING the inlined SetMode(3) (same allocation failure as Slot1 0x848A0) takes the registers: this goes to the stack ([ebp+8], the original keeps it in EBX and puts the constant 3 in ESI) and the frame is `and esp,-8` where the game has -16; without the SetMode call this arrives in EBX; tried: direct call from HarnessEntry, noinline caller helper, CVec4 locals in the FadeTo/layout stand-ins, SS_R7B stand-ins, mode local / if-else forms)
 // Entering the soundtrack screen: sets up the caption, the hints and the fader, switches the music
@@ -76,8 +81,300 @@ bool C_vt_003ABED4::Activate()
     g_musicPlayer.SetMode(3);
     SelectSoundtrack(((CMusicPreset *)m_9BC)->m_50, this);
     RestartSongPreview(this, m_938);
-    Func_837F0(this);
+    C_vt_003ABED4_Layout(this);
     return true;
+}
+
+// The soundtrack screen's layout (0x837F0). The screen's storage (0x04..0x938) is a set of three identical row
+// groups, each a text label (0x40/0x90/0xE0), a row record (0x410/0x440/0x470, text buffer at
+// 0x110/0x210/0x310), a bar (0x4C0/0x500/0x540), a second label (0x660/0x6B0/0x700) and a second bar
+// (0x730/0x770/0x7B0); the 15 draw/layout cells at 0x878.. point at them and the table at 0x7F8 (three
+// fixed and five scrolling columns at 0x818, the cells, their end at 0x92C) is handed to the text-box
+// widget m_w49D0 (Func_ECB60) together with the 560x240 box, which is followed by 0x84570 (this=ESI).
+struct SSongLabel                       // 0x30
+{
+    CVec4  colour;                      // +0x00
+    CVec2  scale;                       // +0x10
+    char   pad18[8];
+    float  height;                      // +0x20
+    CFont *font;                        // +0x24
+    void  *parent;                      // +0x28
+    int    mode;                        // +0x2C
+};
+struct SSongRow                         // 0x30
+{
+    CVec4  colour;                      // +0x00
+    CVec2  anchor;                      // +0x10
+    float  width;                       // +0x18
+    float  pad1c;
+    void  *text;                        // +0x20
+    void  *style;                       // +0x24
+    int    m_28, m_2c;
+};
+struct SSongBar                         // 0x34
+{
+    CVec4     colour;                   // +0x00
+    CVec2     size;                     // +0x10
+    CVec2     scale;                    // +0x18
+    CVec4     tint;                     // +0x20
+    CTexture *icon;                     // +0x30
+};
+struct SSongStyle                       // 0x18
+{
+    CVec2  shadow;                      // +0x00
+    float  size;                        // +0x08
+    float  gap;                         // +0x0C
+    CFont *font;                        // +0x10
+    short  m_14, m_16;
+};
+struct SSongCol                         // 0xC
+{
+    float a, b;
+    bool  c;
+};
+typedef void (*FeCellFn)();
+struct SSongCell                        // 0xC
+{
+    FeCellFn draw;
+    FeCellFn layout;
+    void    *obj;
+};
+struct SSongTable                       // +0x7F8
+{
+    CVec2     origin;                   // +0x00
+    int       fixedCols, scrollCols;    // +0x08
+    SSongCol *cols;                     // +0x10
+    SSongCol *scrollFirst;              // +0x14
+    SSongCell *cells;                   // +0x18
+    int       m_1c;                     // +0x1C copy of screen +0x7F0
+};
+extern CFont *g_fontSmall;              // 0x004D6188
+extern CTexture *g_feTexture4646C8;     // 0x004646C8
+extern CVec4 g_feColour5577E0;          // 0x005577E0
+extern CVec4 g_feColour5577F0;          // 0x005577F0
+extern CVec4 g_feColourSelected;        // 0x00557890
+void FeDrawCell();                      // 0x001C3750
+void FeDrawCellText();                  // 0x001C4750
+void DrawFeCellTextFit();               // 0x001C4030
+
+template <class T> static __forceinline T &SongFld(C_vt_003ABED4 *s, int off)
+{
+    return *(T *)((char *)s + off);
+}
+
+// FUNCTION: 0x000837f0 (NONMATCHING functionally complete first pass (all stores, the 15 cells and the Func_ECB60 call follow the disassembly) but the build differs from the game in store order and addressing: the game addresses every field as [esi+off] (members of the screen, no derived pointers) in the order style, group 0 (label, row, bar, label2, bar2, its cells), group 1, group 2; ours keeps cols/cells/style as base registers and hoists constants; frame 0x28 vs 0x58 (the game's CVec2 temporaries stay in the frame); tried: reference views over the screen storage, a single zero CVec4 vs one per group; next: give the screen real members (view struct SSongView with the offsets above) and rewrite the stores as v->l0.scale = CVec2(..))
+void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
+{
+    char *b = (char *)s;
+    SSongTable &t = SongFld<SSongTable>(s, 0x7F8);
+    SSongCol *cols = (SSongCol *)(b + 0x818);
+    SSongCell *cells = (SSongCell *)(b + 0x878);
+    t.cells = cells;
+    t.m_1c = SongFld<int>(s, 0x7F0);
+    cols[4].a = 36.8f;
+    cols[4].b = 288.0f;
+    t.cols = cols;
+    cols[3].a = 64.0f;
+    t.scrollFirst = cols + 3;
+    t.origin = CVec2(-1.0f, -1.0f);
+    cols[5].a = 3.2f;
+    cols[5].b = 16.0f;
+    cols[6].a = 1.6f;
+    cols[7].a = 1.6f;
+    cols[7].b = 16.0f;
+    s->m_938 = 0;
+    t.fixedCols = 3;
+    t.scrollCols = 5;
+    cols[3].b = 2.0f;
+    cols[3].c = false;
+    cols[4].c = false;
+    cols[5].c = false;
+    cols[6].b = 112.0f;
+    cols[6].c = false;
+    cols[7].c = false;
+    for (int i = 0; i < 3; i++) {
+        cols[i].a = 8.0f;
+        cols[i].b = 80.0f;
+        cols[i].c = false;
+    }
+    CVec4 zero;
+    zero.x = 0.0f;
+    zero.y = 0.0f;
+    zero.z = 0.0f;
+    zero.w = 0.0f;
+
+    SSongStyle &style = SongFld<SSongStyle>(s, 0x4A0);
+    style.size = 22.0f;
+    style.shadow = CVec2(2.0f, 2.0f);
+    style.gap = -2.0f;
+    style.font = g_fontSmall;
+    style.m_14 = -1;
+    style.m_16 = -1;
+    CVec4 sel = *(const CVec4 *)g_feCameraTarget;
+
+    // group 0
+    SSongLabel &l0 = SongFld<SSongLabel>(s, 0x40);
+    l0.scale = CVec2(1.0f, 0.5f);
+    l0.colour = g_feFade.colour;
+    l0.height = 40.0f;
+    l0.parent = b + 4;
+    l0.font = g_font;
+    l0.mode = 2;
+    SSongRow &r0 = SongFld<SSongRow>(s, 0x410);
+    r0.anchor = CVec2(0.0f, 0.5f);
+    r0.colour = g_feFade.colour;
+    r0.width = 336.0f;
+    r0.text = b + 0x110;
+    r0.m_2c = 1;
+    r0.m_28 = 1;
+    r0.style = &style;
+    SSongBar &k0 = SongFld<SSongBar>(s, 0x4C0);
+    k0.colour = zero;
+    k0.size = CVec2(12.0f, 21.0f);
+    k0.scale = CVec2(1.0f, 1.0f);
+    k0.tint = g_feColour5577E0;
+    k0.icon = g_feTexture4646C8;
+    SSongLabel &m0 = SongFld<SSongLabel>(s, 0x660);
+    m0.scale = CVec2(1.0f, 1.0f);
+    m0.colour = g_feFade.colour;
+    m0.height = 22.0f;
+    m0.parent = b + 0x580;
+    m0.font = g_fontSmall;
+    m0.mode = 3;
+    SSongBar &q0 = SongFld<SSongBar>(s, 0x730);
+    q0.colour = zero;
+    q0.size = CVec2(12.0f, 21.0f);
+    q0.scale = CVec2(1.0f, 1.0f);
+    q0.tint = g_feColour5577F0;
+    q0.icon = g_feTexture4646C8;
+    cells[0].draw = FeDrawCell;
+    cells[0].layout = FeDrawCellText;
+    cells[0].obj = b + 0x20;
+    cells[1].draw = DrawFeCellTextFit;
+    cells[1].layout = (FeCellFn)FeTextCellSize;
+    cells[1].obj = &r0;
+    cells[2].draw = (FeCellFn)DrawFeIcon;
+    cells[2].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[2].obj = &k0;
+    cells[3].draw = FeDrawCell;
+    cells[3].layout = FeDrawCellText;
+    cells[3].obj = b + 0x640;
+    cells[4].draw = (FeCellFn)DrawFeIcon;
+    cells[4].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[4].obj = &q0;
+
+    // group 1
+    SSongLabel &l1 = SongFld<SSongLabel>(s, 0x90);
+    l1.scale = CVec2(1.0f, 0.5f);
+    l1.colour = g_feColourSelected;
+    l1.parent = b + 0xA;
+    l1.height = 40.0f;
+    l1.font = g_font;
+    l1.mode = 2;
+    SSongRow &r1 = SongFld<SSongRow>(s, 0x440);
+    r1.anchor = CVec2(0.0f, 0.5f);
+    r1.colour = g_feColourSelected;
+    r1.width = 336.0f;
+    r1.style = &style;
+    r1.text = b + 0x210;
+    r1.m_2c = 1;
+    r1.m_28 = 1;
+    SSongBar &k1 = SongFld<SSongBar>(s, 0x500);
+    k1.colour = sel;
+    k1.size = CVec2(12.0f, 21.0f);
+    k1.scale = CVec2(1.0f, 1.0f);
+    k1.tint = g_feColour5577E0;
+    k1.icon = g_feTexture4646C8;
+    SSongLabel &m1 = SongFld<SSongLabel>(s, 0x6B0);
+    m1.scale = CVec2(1.0f, 1.0f);
+    m1.colour = g_feColourSelected;
+    m1.height = 22.0f;
+    m1.parent = b + 0x5C0;
+    m1.font = g_fontSmall;
+    m1.mode = 3;
+    SSongBar &q1 = SongFld<SSongBar>(s, 0x770);
+    q1.colour = sel;
+    q1.size = CVec2(12.0f, 21.0f);
+    q1.scale = CVec2(1.0f, 1.0f);
+    q1.tint = g_feColour5577F0;
+    q1.icon = g_feTexture4646C8;
+    cells[5].draw = FeDrawCell;
+    cells[5].layout = FeDrawCellText;
+    cells[5].obj = b + 0x70;
+    cells[6].draw = DrawFeCellTextFit;
+    cells[6].layout = (FeCellFn)FeTextCellSize;
+    cells[6].obj = &r1;
+    cells[7].draw = (FeCellFn)DrawFeIcon;
+    cells[7].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[7].obj = &k1;
+    cells[8].draw = FeDrawCell;
+    cells[8].layout = FeDrawCellText;
+    cells[8].obj = b + 0x690;
+    cells[9].draw = (FeCellFn)DrawFeIcon;
+    cells[9].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[9].obj = &q1;
+
+    // group 2
+    SSongLabel &l2 = SongFld<SSongLabel>(s, 0xE0);
+    l2.scale = CVec2(1.0f, 0.5f);
+    l2.colour = g_feFade.colour;
+    l2.height = 40.0f;
+    l2.parent = b + 0x10;
+    l2.font = g_font;
+    l2.mode = 2;
+    SSongRow &r2 = SongFld<SSongRow>(s, 0x470);
+    r2.anchor = CVec2(0.0f, 0.5f);
+    r2.colour = g_feFade.colour;
+    r2.style = &style;
+    r2.width = 336.0f;
+    r2.text = b + 0x310;
+    r2.m_2c = 1;
+    r2.m_28 = 1;
+    CVec4 zero2;
+    zero2.x = 0.0f;
+    zero2.y = 0.0f;
+    zero2.z = 0.0f;
+    zero2.w = 0.0f;
+    SSongBar &k2 = SongFld<SSongBar>(s, 0x540);
+    k2.colour = zero2;
+    k2.size = CVec2(12.0f, 21.0f);
+    k2.scale = CVec2(1.0f, 1.0f);
+    k2.tint = g_feColour5577E0;
+    k2.icon = g_feTexture4646C8;
+    SSongLabel &m2 = SongFld<SSongLabel>(s, 0x700);
+    m2.scale = CVec2(1.0f, 1.0f);
+    m2.colour = g_feFade.colour;
+    m2.height = 22.0f;
+    m2.parent = b + 0x600;
+    m2.font = g_fontSmall;
+    m2.mode = 3;
+    SSongBar &q2 = SongFld<SSongBar>(s, 0x7B0);
+    q2.colour = zero2;
+    q2.size = CVec2(12.0f, 21.0f);
+    q2.scale = CVec2(1.0f, 1.0f);
+    q2.tint = g_feColour5577F0;
+    q2.icon = g_feTexture4646C8;
+    cells[10].draw = FeDrawCell;
+    cells[10].layout = FeDrawCellText;
+    cells[10].obj = b + 0xC0;
+    cells[11].draw = DrawFeCellTextFit;
+    cells[11].layout = (FeCellFn)FeTextCellSize;
+    cells[11].obj = &r2;
+    cells[12].draw = (FeCellFn)DrawFeIcon;
+    cells[12].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[12].obj = &k2;
+    cells[13].draw = FeDrawCell;
+    cells[13].layout = FeDrawCellText;
+    cells[13].obj = b + 0x6E0;
+    cells[14].draw = (FeCellFn)DrawFeIcon;
+    cells[14].layout = (FeCellFn)FeDrawIconTextAt;
+    cells[14].obj = &q2;
+
+    CVec2 box(560.0f, 240.0f);
+    CVec2 corner(40.0f, 128.0f);
+    CVec2 origin(0.0f, 0.0f);
+    g_widgetMgr.m_w49D0.Func_ECB60(0, &box, &corner, &origin, true, &t, cells + 15);
+    Func_84570(s);
 }
 
 void ApplySongOptions();                                     // 0x84DD0

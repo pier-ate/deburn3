@@ -5685,3 +5685,12 @@ address,name,kind,convention,confidence,source,notes
 0x0056E3E8,g_fe_56E3E8,data,float,medium,p513_fe,list width base (menu width 0 in .data)
 0x00404D30,s_boxPos_ABFAC,data,CVec2,medium,p513_fe,(0,120) text box pos (file static of C_vt_003ABFAC)
 0x004A2ED0,g_fe_4A2ED0,data,CVec2,medium,p513_fe,(0,0) panel pivot
+0x003FCAB0,g_boostFlameTint,data,CVec4,medium,p514_mix,colour factor multiplied into the flame strip colour (1 1 1 1)
+0x0054F408,g_bfEdge408,data,float,low,p514_mix,boost flame edge sag factor
+0x0054F410,g_bfEdge410,data,float,low,p514_mix,boost flame edge spin range
+0x0054F414,g_bfEdge414,data,float,low,p514_mix,boost flame edge x scatter low
+0x0054F41C,g_bfEdge41C,data,float,low,p514_mix,boost flame edge y scatter high
+0x0054F494,g_bfEdge494,data,float,low,p514_mix,boost flame edge y scatter low
+0x0054F4B0,g_bfEdge4B0,data,float,low,p514_mix,boost flame edge x scatter high
+0x005577E0,g_feColour5577E0,data,CVec4,low,p514_mix,bar tint of the soundtrack screen rows
+0x005577F0,g_feColour5577F0,data,CVec4,low,p514_mix,second bar tint of the soundtrack screen rows

@@ -23,6 +23,7 @@ void __stdcall SelectSoundtrack(int index, C_vt_003ABED4 *screen);
 void __stdcall ApplySoundtrackFlags(C_vt_003ABED4 *screen);
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen);
 void __stdcall Func_84570(C_vt_003ABED4 *screen);
+void C_vt_003ABED4_Layout(C_vt_003ABED4 *screen);
 volatile int g_drvSink;
 
 C_vt_003ABED4 g_screen;
@@ -44,16 +45,8 @@ void C_vt_003AB4F0::FadeTo(float target)
     m_fade = target;
     m_fadeTime = target;
 }
-// 0x837F0 the layout: this=ESI, an aligned (and esp,-16) frame.
-void Func_837F0(C_vt_003ABED4 *screen)
-{
-    CVec4 v;
-    g_ssSink[23] = (int)&v;
-    g_ssClob();
-    g_ssSink[20] = (int)screen;
-    g_ssClob();
-    g_ssSink[21] = screen->m_938;
-}
+// 0x837F0 the layout is real source now (src/frontend/screens/C_vt_003ABED4.cpp); its callees are
+// harness/frontend/screens/C_vt_003ABED4.layout.cpp.
 __declspec(noinline) void ActivateCaller() { g_screen.Activate(); }   // 0x696BB: this=EBX
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
@@ -63,6 +56,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_drvSink = SongFlagsToChoice(g_drvSink);
     g_drvSink = g_screen.SetSongChoice(g_drvSink, 1);
     g_screen.Activate();
+    C_vt_003ABED4_Layout(&g_screen);                    // second call site: keeps the single-caller layout out of line
     ALIGN_UNTRUSTED_CALL(NextSoundtrack(&g_screen));   // 0x84ba0: no direct callers
     Func_84570(&g_screen);                              // 0x837F0: push esi
     ApplySongOptions();

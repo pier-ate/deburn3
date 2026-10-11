@@ -944,6 +944,135 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
 }
 #endif // B3_MVP
 
+// Tuning of the boost flame's trailing edge (.data/.bss, set by the start-up initialisers; placeholder names).
+extern CVec4 g_boostFlameTint;          // 0x003FCAB0 colour factor of the flame strip (1,1,1,1)
+extern float g_bfEdge408;               // 0x0054F408 sag of the edge pieces (per bar height)
+extern float g_bfEdge410;               // 0x0054F410 spin range
+extern float g_bfEdge414;               // 0x0054F414 x scatter, low end
+extern float g_bfEdge41C;               // 0x0054F41C y scatter, high end
+extern float g_bfEdge494;               // 0x0054F494 y scatter, low end
+extern float g_bfEdge4B0;               // 0x0054F4B0 x scatter, high end
+
+// SinCosVec2 (0x486E0) expanded: 0x48C00 inlines its own copy rather than calling it.
+static __forceinline CVec4 SinCosVec2Inl(float a, float b)
+{
+    CVec4 r;
+    r.x = Sin(a);
+    r.y = Cos(a);
+    r.z = Sin(b);
+    r.w = Cos(b);
+    return r;
+}
+
+// FUNCTION: 0x00048c00 (NONMATCHING structure, loop nest, random steps (6 per quad pair, steps 3 and 5 discarded), x87 sin/cos, CVec2 temporaries and the Draw2DTriangles call follow the game, but the frame is 0x294 vs 0x2e4 and the body 0x9b3 vs 0xad3 bytes: the game spills more CVec2 temporaries and hoists the 0.5/0 constants into XMM7/XMM3 at entry; tried: scalar stores, CVec2 temporaries for every point, SinCosVec2 call vs forceinline copy)
+// The flame strip's ragged trailing edge: `count` (10, small bar 5) fading rows of three jittered
+// quads (6 triangles) each, drawn by Draw2DTriangles. The jitter comes from a local CRandom with a
+// fixed seed, so the pattern is the same every frame; only `level` (0..2) scales it. level, small and
+// spr are on the stack, x (the strip's scroll) arrives in XMM2.
+void BoostFlameEdge(CHudSprite *spr, float level, bool small, float x)
+{
+    CVec4 tint = g_boostFlameTint * spr->colour;
+    CVec4 clear(_mm_setzero_ps());
+    float h3 = spr->size.y * (1.0f / 3.0f);
+    float w4 = spr->size.x * 0.25f;
+    float w40 = w4 * 0.1f;
+    float cell = 0.15f;
+    float step = 0.02f;
+    int count = 10;
+    CRandom rng;
+    rng.a = -0x2B9D6F9;
+    rng.b = 0x2B9D6F8;
+    float run = 0.0f;
+    if (small) {
+        cell = 0.3f;
+        w4 *= 0.5f;
+        count = 5;
+        step = 0.04f;
+    }
+    CVec2 origin(x * spr->size.x + spr->pos.x + w4, spr->pos.y);
+    float slideY = g_bfEdge408 * 0.5f * spr->size.y;
+    float v = (float)count * cell + x * 6.0f;
+    float pts[36];
+    float uvs[36];
+    if (count > 0) {
+        int n = count;
+        do {
+            float vPrev = v - cell;
+            if (level <= 2.0f) {
+                if (level < 0.0f)
+                    level = 0.0f;
+                float sxL = spr->size.x * level;
+                float syL = spr->size.y * level;
+                float range = g_bfEdge410 * 2.0f;
+                float a = level * 0.5f + 1.0f;
+                float b = a * h3;
+                float c = a * w40;
+                float ox = run - w40 * 0.5f;
+                float oy = slideY * level * level + h3 * 0.5f;
+                float uv = 0.130859375f;
+                for (int i = 0; i < 3; i++) {
+                    CVec2 *q = (CVec2 *)(pts + i * 12);
+                    float *t = uvs + i * 12;
+                    float ra = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
+                    float rb = ((float)(unsigned)rng.Int() * kRandScale - 0.5f) * range * level;
+                    CVec4 sc = SinCosVec2Inl(ra, rb);
+                    rng.Int();
+                    float f4 = (float)(unsigned)rng.Int() * kRandScale;
+                    float s27 = sc.x * h3;
+                    float s29 = 0.0f - sc.x * w40;
+                    float s17 = sc.y * w40;
+                    float s31 = sc.y * h3;
+                    CVec2 jit(sxL * ((g_bfEdge4B0 - g_bfEdge414) * f4 + g_bfEdge414),
+                              syL * ((g_bfEdge41C - g_bfEdge494) * f4 + g_bfEdge494));
+                    CVec2 at = jit + CVec2(ox, oy);
+                    CVec2 half = CVec2(s29 + s17, s31 + s27) * 0.5f;
+                    q[0] = at - half;
+                    q[1] = CVec2(s17 + q[0].x, q[0].y + s27);
+                    q[2] = CVec2(q[1].x + s29, s31 + q[1].y);
+                    rng.Int();
+                    float f6 = (float)(unsigned)rng.Int() * kRandScale;
+                    float t31 = sc.z * b;
+                    float t27 = sc.w * b;
+                    float t29 = sc.w * c;
+                    float t17 = 0.0f - sc.z * c;
+                    CVec2 jit2(sxL * ((g_bfEdge4B0 - g_bfEdge414) * f6 + g_bfEdge414),
+                               syL * ((g_bfEdge41C - g_bfEdge494) * f6 + g_bfEdge494));
+                    CVec2 at2 = jit2 + CVec2(ox, oy);
+                    CVec2 half2 = CVec2(t17 + t29, t27 + t31) * 0.5f;
+                    q[3] = half2 + at2;
+                    q[4] = CVec2(q[3].x - t29, q[3].y - t31);
+                    q[5] = CVec2(q[4].x - t17, q[4].y - t27);
+                    t[0] = vPrev;
+                    t[1] = uv;
+                    t[2] = v;
+                    t[3] = uv;
+                    uv = uv + 0.037760418f;
+                    t[4] = v;
+                    t[5] = uv;
+                    t[6] = t[4];
+                    t[7] = t[5];
+                    t[8] = vPrev;
+                    t[9] = uv;
+                    t[10] = t[0];
+                    t[11] = t[1];
+                    oy = oy + h3;
+                }
+                float fade = level * 2.0f;
+                CVec4 col;
+                if (fade < 1.0f)
+                    col = Lerp(tint, clear, fade);
+                else
+                    col = clear;
+                col.w = tint.w * (1.0f - level * level * 0.25f);
+                Draw2DTriangles(6, &col, &origin, (const CVec2 *)pts, (const CVec2 *)uvs);
+            }
+            level = level - step;
+            run = run - w40;
+            v = vPrev;
+        } while (--n != 0);
+    }
+}
+
 // The font's layout as include/render/eatrax.h has it (CFont/CFontGlyph). hud/hudwidget.h, included here, defines
 // a second, partial CFont (MERGE ITEM: one CFont), so this TU views g_hudFont through a local copy of the layout.
 struct SMvpGlyph
