@@ -3,6 +3,11 @@
 #define SS_R7B
 #define SS_SETTEXT
 #define SS_CA090
+#define SS_FADE
+#define SS_PLAY
+#define SS_OPEN
+#define SS_REFRESH
+#define SS_D4700
 #include "screen_standins.h"
 #include "frontend/C_vt_003AB4D0.h"
 #include "assets/events.h"
@@ -61,4 +66,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(bool state, bool title)
     s->Slot0();
     s->Slot1();
     CallAligned(state, title);
+}
+
+// 0x66C9A / 0x671E4 / 0x67242: 0x66C40 and its siblings call it with (a, mode, b).
+extern "C" __declspec(dllexport) bool HarnessEntry74940(int a, int mode, int b)
+{
+    return g_screen.Func_74940(a, mode, b);
 }

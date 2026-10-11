@@ -53,7 +53,7 @@ void C_vt_003AB4F0::Func_BA1C0(float t)
     g_ssF[2] = t + (float)(int)this;
 }
 // 0xEDDC0: three stack arguments, ret 0xC.
-void __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
+bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
     CONV_STACK(w);
     CONV_STACK(kind);
@@ -61,6 +61,7 @@ void __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
     ALIGN_NEED();
     g_ssSink[8] = (int)w + kind + textId;
     g_ssClob();
+    return true;
 }
 // 0x1C1930 Draw2DSprite and 0x1C19A0 CFeSprite::SetImage (the real body).
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_ssSink[9] = (int)spr; }

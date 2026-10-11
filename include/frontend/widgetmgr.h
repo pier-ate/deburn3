@@ -236,6 +236,7 @@ class C_vt_003AB530 : public CFeWidget       // size <= 0xc0
     DECLARE_WIDGET_METHODS
 public:
     bool Show();                        // 0xC6690 (this ESI) (W4C: added)
+    void Func_C5B20(int sel);            // 0xC5B20 (this EBX, sel on the stack, ret 4; added p446)
     // p12_fe (added; MERGE ITEM, placeholder name): 0xC7C20 (this=ECX, target=EDX): starts a
     // transition from m_58 to `target`, the direction/step code goes to m_54.
     void __fastcall Func_C7C20(int target);

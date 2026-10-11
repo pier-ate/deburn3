@@ -120,7 +120,7 @@ void C_vt_003AC014::Slot0()
 }
 
 // 0xEDDC0 (widgets_011 range, not decompiled): sets the car-select row widget's detail from (kind, textId).
-void __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
+bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
 
 // Text ids by the number after "CARS" / the other prefixes in the loaded car's name (.rdata 0x38FBFC, 0x38FC1C).
 static const int kTextIdsA[8] = { 0x44160000, 0x8CE, 0x8CF, 0x8CD, 0x8D0, 0x8D1, 0x8D3, 0x8D2 };

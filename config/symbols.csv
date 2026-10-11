@@ -5472,3 +5472,6 @@ address,name,kind,convention,confidence,source,notes
 0x000A1AC0,COnlineScreen3ABF34::Func_A1AC0,function,thiscall,medium,p445_mix,this=ESI; called by Open
 0x00415EC0,g_fxModelExtent,data,,medium,p445_mix,CVec4 half extents read by CModelFx1::Update
 0x00415EF0,g_fxModelColour,data,,medium,p445_mix,CVec4 vertex colour for CModelFx1::Update (CRGBA::Set)
+0x000D8530,C_vt_003AB4D0::Func_D8530,function,thiscall this=EBX 3 stack ret 0xC,medium,p446_play,opens the picker for a page (kind 0/1; sel; b); callers 0x74BBF/0x74C03
+0x000C5B20,C_vt_003AB530::Func_C5B20,function,thiscall this=EBX 1 stack ret 4,medium,p446_play,page 0 region-list widget set-up (sel); caller 0x74B98
+0x00571E20,g_fe_571E20,data,float,medium,p446_play,right edge for the loading hint lines (clip in Func_EDDC0)

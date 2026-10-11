@@ -1192,12 +1192,21 @@ public:
     bool Func_74940(int a, int mode, int b);   // 0x74940 (this and 3 arguments on the stack, ret 0x10)
     int  m_04;                          // +0x04 the page (0-4)
     int  m_08;                          // +0x08
-    char m_0C[4];                       // +0x0C
+    int  m_0C;                          // +0x0C (the picker's state, set by 0x74940)
     bool m_10;                          // +0x10 (cleared by Slot1)
     char m_11;                          // +0x11
     bool m_12;                          // +0x12
-    char m_13[0x30 - 0x13];             // +0x13
+    char m_13;                          // +0x13
+    short m_14;                         // +0x14 the page's selection (m_08 as a short)
+    short m_16;                         // +0x16 number of items (3)
+    struct SItem {
+        const unsigned short *text;     // +0x00 region name
+        bool locked;                    // +0x04 region not available
+        bool hasContent;                // +0x05 vehicles or events in it
+        short pad06;
+    } m_items[3];                       // +0x18..0x30
 };
+typedef char CheckSize_C_vt_003AC0D8[sizeof(C_vt_003AC0D8) == 0x30 ? 1 : -1];
 typedef char CheckSize_C_vt_003AC0D8[sizeof(C_vt_003AC0D8) == 0x30 ? 1 : -1];
 
 // size <= 0xbc

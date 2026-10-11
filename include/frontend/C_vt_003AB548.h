@@ -24,4 +24,8 @@ public:
     CFeBlockPair m_pairs[2];            // +0x20 layer
 };
 
+// 0xEDDC0 (src/frontend/widgets/widgets_011.cpp; ret 0xC, `this` on the stack): builds the loading
+// hint panel from (kind 0..3, text id); returns true.
+bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId);
+
 #endif

@@ -11,7 +11,17 @@
 #include "assets/events.h"
 #include "camera/tracktables.h"
 
+#include "frontend/screenmgr.h"
+#include "audio/sfxplayer.h"
+#include "audio/musicplayer.h"
+#include "game/savegame.h"
+#include "core/conv.h"
+
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern bool g_fe_4A1D46;                // 0x004A1D46
+// 0x1E3D0 (flag=EAX, record=EBX, region on the stack, ret 4): whether a vehicle (flag) or event of
+// the profile belongs to `region`; defined in src/profile/profile_001.cpp.
+bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region);
 
 // FUNCTION: 0x00074750 (NONMATCHING structure matches (switch, ids in regs, SetText/SetHelp tails) but the game pads the frame (push ecx; push ebx at entry: alignment frame not reproduced by ALIGN_PROVIDER in the driver or a noinline provider helper) and tail-duplicates the two text-bank lookups into every switch arm; tried: shared lookup after the switch, per-arm lookups with goto (folds ids to constants), provider variants)
 // Sets the header (g_widgetMgr+0xA98) and the help text (+0xD08) for the page: `state` set shows a blank.
@@ -75,6 +85,65 @@ void C_vt_003AC0D8::Func_74750(bool state, bool title)
         g_fe_46889C.text = b;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     }
+}
+
+// FUNCTION: 0x00074940 (NONMATCHING register homes: the game keeps a zero in EBX (xor ebx,ebx; stores/pushes through BL/EBX) and this in EDI, ours uses this=EBX and immediates; opcode sequence otherwise agrees; tried: this-ebx stand-ins for 0xC5B20/0xD8530 (fixed the callee homes), reorder of SetCurrentScreen)
+// Activates the page screen: resets the fade, plays the click, starts the menu music, lists the
+// three regions (name, locked, has content), then opens the picker for `mode` (0 = region list,
+// 1 = vehicles, 4/other = events) and the course panel.
+bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
+{
+    CONV_STACK_THIS();
+    SProfileRecord *profile = g_profile;
+    SetCurrentScreen(this);
+    g_sfx.Play(g_sfx.m_channelB, 0x733C0C755C900000ui64, 0.24f, 1.0f, false, 0.0f);
+    g_musicPlayer.SetMode(1);
+    m_08 = a;
+    m_10 = false;
+    m_11 = false;
+    m_12 = false;
+    g_fe_4A1D46 = false;
+    g_widgetMgr.m_w0000.Open(0);
+    for (int i = 0; i < 3; i++) {
+        bool locked = !IsRegionAvailable(i);
+        bool hasContent = Func_1E3D0(true, profile, i) || Func_1E3D0(false, profile, i);
+        m_items[i].text = g_textBank->strings[379 + i];
+        m_items[i].locked = locked;
+        m_items[i].hasContent = hasContent;
+        if (m_08 == i && locked)
+            m_08 = 0;
+    }
+    m_14 = (short)m_08;
+    m_16 = 3;
+    int c;
+    if (mode == 0) {
+        m_04 = mode;
+        Func_74750(true, true);
+        g_widgetMgr.m_w5D60.Func_C5B20(m_08);
+        c = 0;
+    } else if (mode == 1) {
+        m_04 = 1;
+        Func_74750(true, true);
+        g_widgetMgr.m_w0070.Func_D8530(0, m_08, b);
+        c = 12;
+        m_10 = true;
+    } else if (mode == 4) {
+        m_04 = 4;
+        Func_74750(true, true);
+        g_widgetMgr.m_w0070.Func_D8530(1, m_08, b);
+        c = 3;
+        m_10 = true;
+    } else {
+        m_04 = 2;
+        Func_74750(true, true);
+        g_widgetMgr.m_w0070.Func_D8530(1, m_08, b);
+        c = 3;
+        m_10 = true;
+    }
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 8, c);
+    g_widgetMgr.m_w0A7C.Refresh();
+    m_0C = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
+    return true;
 }
 
 // FUNCTION: 0x000755d0

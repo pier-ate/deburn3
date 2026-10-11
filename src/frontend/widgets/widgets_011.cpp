@@ -1,0 +1,130 @@
+// Front-end widget code (config/tu_split.csv tu 327, 0xEDDC0-0xEE490, .CRT$XCU segment 309: headers
+// H1 H2 H3 H5 H4 H6). One function: the loading screen's hint panel for C_vt_003AB548.
+#include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/hconst/h6.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/feicons.h"
+#include "frontend/fesprite.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/C_vt_003AB548.h"
+#include "frontend/randomunlock.h"      // g_feRandom
+#include "core/textbank.h"
+#include "hud/hudwidget.h"              // g_hudTextures
+#include "track/texdict.h"
+#include "core/conv.h"
+
+extern float g_fe_571E20;               // 0x00571E20 (right edge the hint text may reach)
+
+// The panel's layout table (.data 0x4087B0-0x40882F, file-static in the original): pairs of floats.
+struct SPair { float x, y; };
+static SPair s_layout[16] = {
+    { 556.0f, 107.0f },                 // 0x4087B0 header text position
+    { 0.0f, 107.0f },                   // 0x4087B8 header image / cap position
+    { 120.0f, 140.0f },                 // 0x4087C0 text row origin
+    { -30.0f, 33.0f },                  // 0x4087C8 text row step
+    { 0.0f, 140.0f },                   // 0x4087D0 image row origin
+    { 0.0f, 33.0f },                    // 0x4087D8 image row step
+    { 0.0f, 360.0f },                   // 0x4087E0 (unused here)
+    { 0.0f, 360.0f },                   // 0x4087E8 (unused here)
+    { 0.0f, 0.1640625f },               // 0x4087F0 header image uv0
+    { 0.6484375f, 0.3984375f },         // 0x4087F8 header image uv1
+    { 0.0f, 0.4296875f },               // 0x408800 row 0 bar uv0
+    { 0.6484375f, 0.65625f },           // 0x408808 row 0 bar uv1
+    { 0.0f, 0.6875f },                  // 0x408810 row 1 bar uv0
+    { 0.6484375f, 0.9140625f },         // 0x408818 row 1 bar uv1
+    { 0.6640625f, 0.1640625f },         // 0x408820 cap uv0
+    { 1.0f, 0.3984375f },               // 0x408828 cap uv1
+};
+static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
+
+// FUNCTION: 0x000eddc0 (NONMATCHING frame 0x88 vs the game's 0x100: the game spills every CVec2 operator temporary through memory (movss [ebp-N]; mov r,[ebp-N]) and loads g_feTextureId/g_hudTextures into EBX/ESI at entry with w in EDI; same call sequence, text/image order, layout table and clip block; tried: CONV_STACK(w) (fixed ret 0xC and the stack w), locals copied from the globals at the top)
+// Builds the loading screen's hint panel: the header text (kind 2: the whole caption), or a random
+// caption (kind 0: 14 of three lines from text id 0x2F2, kind 1: 10 from 0x904) / the given one
+// (textId) as header plus two lines, each with a bar behind it and an end cap.
+bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
+{
+    CONV_STACK(w);
+    int tex = g_feTextureId;
+    CTexDict *hud = g_hudTextures;
+    int layer = w->m_layer;
+    CTexture *bars = hud->Find("loading_bars");
+    w->m_active = true;
+    w->m_0B = false;
+    CFeSprite *head = (CFeSprite *)g_feTexDict.Alloc(tex, layer + 1);
+    w->m_0C = head;
+    if (kind == 2) {
+        CVec2 pivot(1.0f, 0.5f);
+        head->SetText(V(s_layout[0]), &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, 0x33, 400.0f,
+                      &pivot, g_textBank->strings[textId]);
+        return true;
+    }
+    int base;
+    if (kind == 0)
+        base = (g_feRandom.Int() % 14 + 0x2F2) * 3;
+    else if (kind == 1)
+        base = g_feRandom.Int() % 10 * 3 + 0x904;
+    else
+        base = textId;
+    void **texts = (void **)&w->m_18;
+    CFeBlockPair *pairs = w->m_pairs;
+    for (int i = 0; i < 2; i++) {
+        float f = (float)i;
+        CVec2 textPivot(0.0f, 0.5f);
+        CVec2 anchor(f * s_layout[3].x + s_layout[2].x, f * s_layout[3].y + s_layout[2].y);
+        CFeSpriteDef *text = g_feTexDict.Alloc(tex, layer + 1);
+        texts[i] = text;
+        text->SetupFontText(g_font, &anchor, &textPivot, (const CVec4 *)g_feCameraTarget,
+                            g_textBank->strings[base + 1 + i], g_2dTextDraw[2], 27.0f);
+        text->textScale.x = 1.2f / text->size.x;
+        text->textScale.y = 1.2f / text->size.y;
+
+        CVec2 imgPos(f * s_layout[5].x + s_layout[4].x, f * s_layout[5].y + s_layout[4].y);
+        CVec2 imgPivot(1.0f, 0.5f);
+        CVec2 imgSize(110.0f, 28.0f);
+        CFeSprite *bar = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+        pairs[i].first = bar;
+        bar->SetImage(&imgPos, &imgPivot, &imgSize, (const CVec4 *)g_feCameraTarget, bars,
+                      V(s_layout[10 + 2 * i]), V(s_layout[11 + 2 * i]), 0);
+
+        CVec2 capPos(f * s_layout[5].x + s_layout[4].x, f * s_layout[5].y + s_layout[4].y);
+        CVec2 capPivot(0.0f, 0.5f);
+        CVec2 capSize(110.0f, 28.0f);
+        CFeSprite *cap = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+        pairs[i].second = cap;
+        cap->SetImage(&capPos, &capPivot, &capSize, (const CVec4 *)g_feCameraTarget, bars,
+                      V(s_layout[14]), V(s_layout[15]), 0);
+
+        // The line may not run past the panel's right edge: shrink it to fit and place it again.
+        CFeSpriteDef *line = (CFeSpriteDef *)texts[i];
+        CVec2 sz = line->size;
+        if (line->pos.x + sz.x > g_fe_571E20) {
+            float k = (g_fe_571E20 - line->pos.x) / sz.x;
+            sz.x = sz.x * k;
+            sz.y = sz.y * k;
+            line->size = sz;
+            CVec2 anchor2(f * s_layout[3].x + s_layout[2].x, f * s_layout[3].y + s_layout[2].y);
+            CVec2 pivot2(0.0f, 0.5f);
+            line->pos = anchor2 - sz * pivot2;
+        }
+    }
+    CVec2 headPivot(1.0f, 0.5f);
+    head->SetText(V(s_layout[0]), &g_feTextColour, &g_feTextColour2, 36.0f, 1.5f, 0x33, 400.0f,
+                  &headPivot, g_textBank->strings[base]);
+
+    CVec2 hdrPivot(1.0f, 0.5f);
+    CVec2 hdrSize(110.0f, 28.0f);
+    CFeSprite *hdrImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+    w->m_10 = hdrImg;
+    hdrImg->SetImage(V(s_layout[1]), &hdrPivot, &hdrSize, (const CVec4 *)g_feCameraTarget, bars,
+                     V(s_layout[8]), V(s_layout[9]), 0);
+
+    CVec2 endPivot(0.0f, 0.5f);
+    CVec2 endSize(500.0f, 28.0f);
+    CFeSprite *endImg = (CFeSprite *)g_feTexDict.Alloc(tex, layer);
+    w->m_14 = endImg;
+    endImg->SetImage(V(s_layout[1]), &endPivot, &endSize, (const CVec4 *)g_feCameraTarget, bars,
+                     V(s_layout[14]), V(s_layout[15]), 0);
+    return true;
+}
