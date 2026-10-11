@@ -2738,18 +2738,23 @@ static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks
 // and mask helpers, forceinline wrappers for the five same-TU callees (they keep ReleaseCar 0x1A3970 and
 // StepLinks 0x1A5FE0 matching), driver caller shapes (dedicated entry, loop caller, aligned provider: no
 // effect on the convention), if/else for the lock pick (identical output).
+// p515: the lock loop now walks pointers (`lk`, `held`, signed-compare against the end) which fixes the
+// `mov edi,locks / lea ebx,held` order and the `jl`; the lock pick still differs (game: cmp; jne ->
+// `mov ecx,edi`, fall-through `lea ecx,[edi+0x4c0]; jmp`; ours lea first then `je`; tried ternary, if/else,
+// delta int: worse). Frame still sub esp,0x14 vs push ecx.
 bool CTrafficWorld::UpdateLoad()
 {
     char *data;
     switch (TW_AT(int, 0x374F8)) {
     case 1:
     case 0x18: {
+        CLock *lk = g_trafficModelLocks;
         int *held = &TW_AT(int, 0x343F0);
-        for (int i = 0; i < 12; i++) {
-            if (held[i] == 0) {
-                CLock *lock = (g_localOwnerId == 2) ? &g_trafficModelLocks[i] + 0x4C : &g_trafficModelLocks[i];
-                held[i] = lock->TryAcquire(g_localOwnerId);
-                if (held[i] == 0)
+        for (; (int)lk < (int)(g_trafficModelLocks + 12); lk++, held++) {
+            if (*held == 0) {
+                CLock *lock = (g_localOwnerId == 2) ? lk + 0x4C : lk;
+                *held = lock->TryAcquire(g_localOwnerId);
+                if (*held == 0)
                     return false;
             }
         }
