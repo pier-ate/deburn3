@@ -42,7 +42,6 @@ CPositionWidget g_positionWidget1;      // 0x003FE5F0
 CHudWidget *g_widgets[2] = { &g_positionWidget0, &g_positionWidget1 };
 float g_dt;
 CVec2 g_pivot, g_out;
-
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     switch (i) {

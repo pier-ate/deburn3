@@ -81,7 +81,7 @@ enum
     SECONDS_PER_YEAR   = 12 * SECONDS_PER_MONTH,
 };
 
-// FUNCTION: 0x001b5bc0  (NONMATCHING: the year and second remainders are imul+sub in the game, imul by the negated constant + add here; the rest matches)
+// FUNCTION: 0x001b5bc0  (NONMATCHING: the year and second remainders are imul+sub in the game, imul by the negated constant + add here; the rest matches; M38: `seconds -= m_minute * K`, `seconds = seconds - years * K` (no unsigned cast), m_year as the year temp: no change / worse)
 // Seconds since 2000 in the coarse calendar the stats server uses.
 void CDateTime::FromSeconds(unsigned seconds)
 {

@@ -167,7 +167,7 @@ void CPeerJoin::OnRestarting(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001bed00  (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches)
+// FUNCTION: 0x001bed00  (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order)
 void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned short port)
 {
     { const void *valueAddr = &value; (void)valueAddr; }   // value is unused but keeps its stack slot in the game

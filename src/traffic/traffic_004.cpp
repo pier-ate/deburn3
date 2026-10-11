@@ -76,7 +76,7 @@ void CTrafficDriver::TryLink()
     }
 }
 
-// FUNCTION: 0x001a8ee0  (NONMATCHING: one instruction: the game tests the GetTrafficCar result with `test eax,eax`; this build reuses the flags of the add)
+// FUNCTION: 0x001a8ee0  (NONMATCHING: one instruction: the game tests the GetTrafficCar result with `test eax,eax`; this build reuses the flags of the add; M38 tried: explicit `car = 0; if (next != NONE) car = &g_trafficCars[next]` and `car != 0`, no change)
 // Caller 0x1A6DDD (0x1A6B40). While joining a path: slow down behind the car already on it, or
 // switch over once past the join point. Otherwise looks for the next link and sets the indicators.
 void CTrafficDriver::UpdateLink()

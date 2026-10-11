@@ -1,14 +1,18 @@
 // Rumble jolts (config/tu_split.csv tu 10, 0x17EC0-0x17FF0). See include/game/input.h.
 #include "game/input.h"
+#include "core/conv.h"
 
 enum { kJoltSmall = 0, kJoltLarge = 1 };
 
-// FUNCTION: 0x00017ec0  (NONMATCHING: convention only. The original keeps `type` and the unused 4th argument on the stack, ret 0x14; LTCG here passes type in ECX and drops the unused argument, ret 0xC)
+// FUNCTION: 0x00017ec0
 // Called with the rumble.cfg values ("Big Air jolt type", "... Jolt Amount", "... Jolt time",
 // "... Fade time"), e.g. from 0x196B47.
 void CInput::Jolt(int type, int player, float amount, float time, float delay, float fade,
                   unsigned mask)
 {
+    CONV_STACK(type);       // M38: the game keeps type and player on the stack (ret 0x14)
+    CONV_STACK(player);
+    CONV_STACK(delay);
     switch (type) {
     case kJoltSmall:
         JoltSmall(player, time, mask);

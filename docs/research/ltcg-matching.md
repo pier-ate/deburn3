@@ -2304,3 +2304,13 @@ stosd), FeDrawCellText 0x1C4750/0x1C4850 (pivot pointer local, font local), Rend
 the `m_voiceC = 0` store, three forms), EdgeDots 0x12D280 (own helper with no vector temps: no change),
 CompareRacers 0x18E860 (callers of 0x194200 mix ecx-first and edx-first: scheduling, R9b).
 Detail: build/reports/match_m37.txt.
+
+## match_m38 (near-miss ranks 81-160): +3
+
+0x109CE0 (volatile byte read masked as int: `movzx; and eax,0xff; cmp eax,K`), 0x17EC0 CInput::Jolt (CONV_STACK on type,
+player and the unused delay: ret 0x14 as in the game), 0x10F770 (vehicle_005 Func_104840 stand-in unpinned, noinline, memset
+body: the caller no longer sets the ECX dummy). 0x109D20 13 -> 8 lines (matrix pointer local after the count store; the load
+still sinks). Failed with causes recorded in the NONMATCHING notes: 0x1BED00 (body decides the ESI/EAX/ECX homes, two
+declaration orders identical), 0x1A8EE0 (test eax,eax after add), 0x1BB020 (untested idea: pure-leaf stand-in for the
+ECX-preserving getter 0x1B35F0 so the caller can not use `pop ecx`), 0x53DE0 (HarnessEntry stays `and esp,-8`), 0x1B5BC0.
+Detail: build/reports/match_m38.txt.

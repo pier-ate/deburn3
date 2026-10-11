@@ -71,23 +71,26 @@ void CVtCar::ResetTarget()
     m_2BB = 0;
 }
 
-// FUNCTION: 0x00109ce0 (NONMATCHING type byte compared as movzx+and eax,0xff + cmp eax, ours cmp al; tried: &0xFF int, switch, unsigned compare)
+// FUNCTION: 0x00109ce0
 bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
 {
-    unsigned char t = item->surface->type;
+    // The game's `movzx eax,[..+4]; and eax,0xff; cmp eax,K` (M38): a volatile byte read masked as an int.
+    unsigned int t = *(volatile unsigned char *)&item->surface->type;
+    t &= 0xFF;
     if (t == 0x22 || t == 0x23 || t == 0x24 || t == 0x20)
         return true;
     return AddContactTri(item, car);
 }
 
-// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@ (NONMATCHING the game loads m_matrix into EAX right after the count store and forms pos with `lea esi,[eax+0x30]`, ours loads it late with `mov esi,[edi+0x204]; add esi,0x30`; m27: the xyz reads go through pos (the game's [esi]/[esi+4]/[esi+8]) and the z temp puts the g_contactLock store between z's load and store as in the game; tried: pos pointer local, matrix local, pos at the top, row[3] direct reads, statement orders)
+// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@ (NONMATCHING the game loads m_matrix into EAX right after the count store and forms pos with `lea esi,[eax+0x30]`, ours loads it late with `mov esi,[edi+0x204]; add esi,0x30`; m27: the xyz reads go through pos (the game's [esi]/[esi+4]/[esi+8]) and the z temp puts the g_contactLock store between z's load and store as in the game; tried: pos pointer local, matrix local, pos at the top, row[3] direct reads, statement orders; M38: a `CMatrix *mat = m_matrix` local after the count store, int-offset pos, direct row[3] reads: 13 -> 8 diff lines, the load still sinks to `mov esi,[edi+0x204]; add esi,0x30`)
 void CVtCar::CollectSurfaces()
 {
     m_contacts->count = 0;
+    CMatrix *mat = m_matrix;
     char stream = m_stream;
     CVec4 p;
     p.w = m_1CC;
-    const CVec4 *pos = &m_matrix->row[3];
+    const CVec4 *pos = &mat->row[3];
     p.x = pos->x;
     p.y = pos->y;
     float z = pos->z;

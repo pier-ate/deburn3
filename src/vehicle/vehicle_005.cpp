@@ -285,7 +285,7 @@ void CPlayerCar::Slot9()
     Func_11ECF0();
 }
 
-// FUNCTION: 0x0010f770 (NONMATCHING caller passes the dummy ECX argument of 0x104840 (xor ecx,ecx); the original leaves ECX alone; tried: uninitialised dummy, pinned fastcall/edx stand-ins)
+// FUNCTION: 0x0010f770
 void CPlayerCar::Slot7()
 {
     if (!m_racer->m_19A8) {
