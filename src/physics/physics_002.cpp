@@ -1512,7 +1512,7 @@ void CPartProbe::Func_130B40(const CVec4 *t, const SPartMesh *mesh, const CVec4 
     *out = verts[best];
 }
 
-// FUNCTION: 0x0012f9b0 AddHit (NONMATCHING only instruction scheduling: the game computes idx*0x30 (shl ecx,4) before the (idx*3+9)*16 lea, we emit the lea first; registers and loop match; tried: struct-of-vec views, per-field stores, CVec3f struct copy, separate dir pointer, free fn so obj=ESI/dir=EDI)
+// FUNCTION: 0x0012f9b0 AddHit
 // Records an impact in the first free hit slot (time <= 0), else the one with the least time left.
 void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t)
 {
@@ -1531,9 +1531,12 @@ void __stdcall AddHit(const float *dir, CPartDyn *obj, const CVec4 *pos, float t
             idx = i;
         }
     }
-    obj->m_hits[idx].pos = *pos;
-    CVec3f *d = (CVec3f *)&obj->m_hits[idx].dirTime;
-    *d = *(const CVec3f *)dir;
+    SPartHitSlot *h = &obj->m_hits[idx];
+    h->pos = *pos;
+    float *d = (float *)obj + (idx * 3 + 9) * 4;
+    d[0] = dir[0];
+    d[1] = dir[1];
+    d[2] = dir[2];
     obj->m_hits[idx].dirTime.w = t;
     obj->m_hits[idx].kind = 3;
 }
