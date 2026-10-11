@@ -39,7 +39,7 @@ void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgr
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg);
 
 // Same-TU callees of the registration functions (placeholder names).
-void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine);     // 0x001989A0 (mine=EAX, rest on the stack)
+void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine);  // 0x001989A0 (mine=EAX, rest on the stack)
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag);    // 0x001987A0
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);

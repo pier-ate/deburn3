@@ -217,7 +217,7 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 
-// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first)
+// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change)
 void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
 {
     CONV_STACK(arg);

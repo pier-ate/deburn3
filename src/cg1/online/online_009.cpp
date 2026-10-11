@@ -72,7 +72,7 @@ void CPeerJoin::OnIdle(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001beae0  (NONMATCHING: scheduling of the start-of-race stores (the game loads session->m_localPlayerId first))
+// FUNCTION: 0x001beae0  (NONMATCHING: scheduling of the start-of-race stores (m40: localId local now loads first like the game; left: the game loads m_817c AFTER the two zero stores with zero in EDX and cl=1 hoisted, ours loads it first and uses ECX for zero; tried: load placed after m_820 (int local = cvttss2si; float-as-int local and restart store after target = same as base; direct assign after m_820 stores 8178 early))
 void CPeerJoin::OnHosting(int type, int from, unsigned short port)
 {
     switch (type) {
@@ -105,10 +105,11 @@ void CPeerJoin::OnHosting(int type, int from, unsigned short port)
                     return;
             }
         }
+        int localId = session->m_localPlayerId;
         m_81c = 0;
         m_820 = 0;
         m_started = true;
-        m_target = session->m_localPlayerId;
+        m_target = localId;
         m_restartValue = m_817c;
         m_816a = true;
         QueueEvent(6, -1);

@@ -59,7 +59,7 @@ void C_vt_003AB568::Release()
     }
 }
 
-// FUNCTION: 0x000cb010 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000cb010
 CgsID C_vt_003AB568::Next()
 {
     if (++m_index >= m_count)
@@ -67,35 +67,43 @@ CgsID C_vt_003AB568::Next()
     return Refresh();
 }
 
-// FUNCTION: 0x000cb040 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000cb040 (NONMATCHING: 9 lines left, only the XMM numbers of the hoisted constants (game 1.0=xmm2 0.5=xmm3 X=xmm1 Y=xmm4, ours 1.0=xmm3 0.5=xmm4 Y=xmm2); m40: this=EBX now direct (driver calls Refresh from an unaligned helper), mode!=0 outer arm, pivot-then-pos in sibling blocks fixed frame 0x38->0x20 and slots)
 // Places the right arrow at (610, 96), the name to its left and the left arrow before the
 // name; returns the id shown.
 CgsID C_vt_003AB568::Refresh()
 {
     CTexture *tex = g_feTextures->Find("CarArrow");
-    CVec2 pivot(1.0f, 0.5f);
-    CVec2 pos(s_arrowX, s_arrowY);
-    m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowRightUV0,
-                      &g_carArrowRightUV1, 0);
+    {
+        CVec2 pivot(1.0f, 0.5f);
+        CVec2 pos(s_arrowX, s_arrowY);
+        m_right->SetImage(&pos, &pivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowRightUV0,
+                          &g_carArrowRightUV1, 0);
+    }
 
     const unsigned short *text;
     CgsID id;
-    if (m_mode == 0) {
+    if (m_mode != 0) {
+        if (m_mode > 0 && m_mode <= 2) {
+            text = g_textBank->strings[m_vehicleText[m_index]];
+            id = m_vehicles[m_index];
+        }
+    } else {
         text = g_textBank->strings[m_trackText[m_index]];
         id = m_tracks[m_index];
-    } else if (m_mode > 0 && m_mode <= 2) {
-        text = g_textBank->strings[m_vehicleText[m_index]];
-        id = m_vehicles[m_index];
     }
-    CVec2 namePivot(1.0f, 0.5f);
-    CVec2 namePos(s_arrowX - (g_carArrowSize.x + 8.0f), s_arrowY);
-    m_name->SetText(&namePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX,
-                    &namePivot, text);
+    {
+        CVec2 namePivot(1.0f, 0.5f);
+        CVec2 namePos(s_arrowX - (g_carArrowSize.x + 8.0f), s_arrowY);
+        m_name->SetText(&namePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, FLT_MAX,
+                        &namePivot, text);
+    }
 
-    CVec2 leftPivot(1.0f, 0.5f);
-    CVec2 leftPos(m_name->pos.x - 8.0f, s_arrowY);
-    m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowLeftUV0,
-                     &g_carArrowLeftUV1, 0);
+    {
+        CVec2 leftPivot(1.0f, 0.5f);
+        CVec2 leftPos(m_name->pos.x - 8.0f, s_arrowY);
+        m_left->SetImage(&leftPos, &leftPivot, &g_carArrowSize, &g_feWhite, tex, &g_carArrowLeftUV0,
+                         &g_carArrowLeftUV1, 0);
+    }
     return id;
 }
 

@@ -135,13 +135,17 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
 
+static __declspec(noinline) int CallRefresh()
+{
+    return (int)g_w568.Refresh();           // 0x80AC1 (this=EBX)
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int mode, int region, int index)
 {
-    FE_ALIGNED_FRAME();
     g_w568.Init(mode, region, index);       // 0x807A2: mode=EAX, region=ECX, this=EDX
     g_w568.Next();                          // 0x80AF4
-    CgsID id = g_w568.Refresh();            // 0x80AC1 (this=EBX)
+    int id = CallRefresh();
     CFeWidget *w = &g_w568;
     w->Release();
-    return (int)id;
+    return id;
 }
