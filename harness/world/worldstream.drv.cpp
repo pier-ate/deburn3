@@ -88,6 +88,7 @@ int CCollMesh::Query(const void *a, void *b)
     g_fp();
     g_sink = ((int *)this)[0];
     g_q2 = ((int *)this)[1] + x;
+    g_sink2 = x * 3 + x;
     return g_sink;
 }
 // 0x1AFF70 (all on the stack, ret 0x10)

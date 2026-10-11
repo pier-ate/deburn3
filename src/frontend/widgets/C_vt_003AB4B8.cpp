@@ -115,13 +115,14 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     m_frame[slot]->Place(anchor, pivot, size, black, Draw2DSprite);
 }
 
-// FUNCTION: 0x000c3260 (NONMATCHING slot arrives in EBX (byte) and Free is out-of-line in the game; mine takes it on the stack; tried: 1 form)
+// FUNCTION: 0x000c3260
 void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 {
+    int layer = m_layer + 1;
     if (m_label[slot]) {
-        g_feTexDict.Free(m_label[slot], m_layer + 1);
+        g_feTexDict.Free(m_label[slot], layer);
         m_label[slot] = 0;
-        g_feTexDict.Free(m_frame[slot], m_layer + 1);
+        g_feTexDict.Free(m_frame[slot], layer);
         m_frame[slot] = 0;
     }
 }

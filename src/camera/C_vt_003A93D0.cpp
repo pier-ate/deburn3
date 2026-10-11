@@ -465,9 +465,14 @@ void CCamRig::Export(CCamOut *out)
     if (m_mode == 0 || m_mode == 1)
         Refresh();
     Prepare(out->m_40->m_74);
-    out->m_10 = m_b8;
-    GetQuatOf(out->quat, m_mat);
-    out->pos.v = m_mat.row[3].v;
+    // p477: the game keeps out=EBX, m=ESI, quat pointer (out+0x20)=EDI; ours gets out=ESI, m=EBX and re-derives out+0x20
+    // (using q[1] for the pos store made `out` reload from [ebp+8] instead). Convention itself (this=EAX, out on stack) equal.
+    float b8 = m_b8;
+    CMatrix *m = &m_mat;
+    CVec4 *q = &out->quat;
+    out->m_10 = b8;
+    GetQuatOf(*q, *m);
+    out->pos.v = m->row[3].v;
 }
 
 // FUNCTION: 0x0015b270

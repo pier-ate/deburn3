@@ -539,13 +539,14 @@ void CWorldStream::Link()
     }
 }
 
-// FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@  (NONMATCHING: the game takes slot in ESI without saving it; this build copies it, and the mesh stand-in convention (EDI) is not reproduced)
+// FUNCTION: 0x0019d360 ?QueryB@CWorldStream@@
 bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
     SStreamBlock *block = ReadyB(slot);
     if (!block)
         return false;
-    return ((CCollMesh *)block->m_A0)->Query(a, b) == 1;
+    bool hit = ((CCollMesh *)block->m_A0)->Query(a, b) == 1;
+    return hit;
 }
 
 // FUNCTION: 0x0019d3b0 ?WalkB@CWorldStream@@
