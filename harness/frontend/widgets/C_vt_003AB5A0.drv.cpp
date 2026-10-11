@@ -103,7 +103,12 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
 }
 void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] = 1; }
 void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }
-void C_vt_003AB5A0::Slot0(int arg) { g_feSink[0] = arg; }
+// 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
+static void (*volatile g_s5Clob)();
+CSfxPlayer g_sfx;                       // 0x411560
+float g_fe_557A60;                      // 0x557A60 the screen's transition time
+void CSfxPlayer::Func_141400() { g_feSink[14] = (int)this; g_s5Clob(); }
+void CSfxPlayer::Func_141440() { g_feSink[15] = (int)this; g_s5Clob(); }
 void C_vt_003AB5A0::Release() { g_feSink[1] = 1; }
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[4] = (int)spr; }
@@ -175,8 +180,12 @@ __declspec(noinline) void PromptCaller(const unsigned short *t)
     g_w5A0.Func_CD190(t);
 }
 
+// 0xCC440 is virtual slot 0: reached through the vtable, here by a qualified direct call.
+__declspec(noinline) void Slot0Caller(float dt) { g_w5A0.C_vt_003AB5A0::Slot0(*(int *)&dt); }
+
 extern "C" __declspec(dllexport) int HarnessEntry(int i, float x, char player, bool accept)
 {
+    Slot0Caller(x);
     RowCallerA(i, x);
     RowCallerB(i, x);
     ALIGN_UNTRUSTED_CALL(g_w5A0.SetPromptTexts(g_pi, g_pText, g_pB1, g_pB2, g_pi, g_pflag));

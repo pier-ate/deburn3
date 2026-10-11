@@ -11,6 +11,7 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_ERRORTEXT
 #define ONL_PROMPTTEXTS
 #define ONL_CCC90
+#define ONL_POLL
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #define ONL_WSTRFORMAT
@@ -97,7 +98,6 @@ void CNetSession::Func_1B7AB0(int id)
     ((COnlPinned *)this)->Touch();
     g_onlSink[6] = id;
 }
-void COnlineScreen3ABE74::Slot0() {}
 void COnlineScreen3ABE74::Slot1() {}
 COnlineScreen3ABE74 g_screenBrowser;
 
@@ -145,6 +145,8 @@ void OnlineInitTable(COnlineScreen3ABE74 *s);      // 0xAAD00 (s=EAX)
 __declspec(noinline) void TableCaller() { OnlineInitTable(&g_screenBrowser); }
 // 0xA9D10 is called from Slot0 (0xAA4D0, this pushed): a plain wrapper.
 __declspec(noinline) void ResultsCaller() { if (g_screenBrowser.ShowResults()) g_onlSink[12] = 1; }
+// 0xAA4D0 is a virtual slot: reached through the vtable, here by a qualified direct call.
+__declspec(noinline) void Slot0Caller() { g_screenBrowser.COnlineScreen3ABE74::Slot0(); }
 // 0xA9590 is called from a flow state that keeps the stack aligned (0x6F0E0).
 __declspec(noinline) void AlignedActivate(int mode, void *filter)
 {
@@ -159,6 +161,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
         g_onlSink[11] = 2;
     TableCaller();
     ResultsCaller();
+    Slot0Caller();
     g_screenBrowser.SetRowHeader(row, b);
     g_screenBrowser.SetRowLabel(row, a);
     g_screenBrowser.SetRowCount(a, b, row);

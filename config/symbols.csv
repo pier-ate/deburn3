@@ -5626,3 +5626,8 @@ address,name,kind,convention,confidence,source,notes
 0x002113F0,BuddyRosterStatusText,function,cdecl,low,p498_fe,non-LTCG buddy library; (entry,out buffer) called from C_vt_003AB560::Func_BBB90
 0x0007F1E0,C_vt_003ABF54::Slot0,func,thiscall_virtual,medium,p499_fe,save-flow screen update (also object 0x55AB74): state 0xE keyboard page menu; else message-box result 0..12 drives the save flow
 0x00211460,BuddyRosterHasMessage,function,cdecl,low,p500_fe,non-LTCG buddy library; (entry) nonzero when the roster entry has a message to show; called from C_vt_003AB560::Slot0
+0x000AA4D0,COnlineScreen3ABE74::Slot0,function,thiscall,medium,p501_fe,game browser per-frame update (NONMATCHING)
+0x000CC440,C_vt_003AB5A0::Slot0,function,thiscall,medium,p501_fe,button prompt per-frame update; arg is float dt (NONMATCHING)
+0x00570D04,kRowWindow,data,,low,p501_fe,prompt row stagger window float (inferred 0.4)
+0x00570CD4,kRowWindowInv,data,,low,p501_fe,inverse of the stagger window (inferred)
+0x00570C88,kHoldInv,data,,low,p501_fe,pulse scale float after kBarEdge (inferred 2.5)

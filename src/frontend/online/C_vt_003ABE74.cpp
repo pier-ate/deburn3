@@ -23,6 +23,9 @@
 #include "cg1/lobbyclient.h"
 #include "net/netsession_min.h"
 #include "frontend/C_vt_003AB4C0.h"
+#include "frontend/fescreen.h"
+#include "frontend/menuflow.h"
+#include "frontend/felist.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -406,6 +409,223 @@ bool COnlineScreen3ABE74::ShowResults()
     return true;
 }
 #pragma inline_depth()
+
+// The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
+static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
+
+// FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
+// NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
+// (1) ShowJoinProgress arrives with this on the stack (its own known NONMATCHING convention), so the calls push
+// ebx; (2) PlayFeBackSound's enabled arm: the game falls through into the enabled call (je to the far disabled
+// arm, push 1), ours branches over it; (3) the game stores g_fe_557A68 before the sound flag load, ours after the
+// timer; later blocks shift by those. tried: devirtualised vs pointer GetRequestStatus (pointer matches the
+// vcall), switch(case 1) for dec eax, goto-shared vs duplicated back tails (duplicated gives the game's order),
+// ternary vs if/else Func_D5DA0 call (if/else gives the push/jmp diamond).
+// Per-frame update of the game browser (virtual slot 0): runs only in screen phase 5 and dispatches on the
+// state: 0 waits for the query, 1 is the table (select, join, back, move), 2 the buddy prompt, 3 the
+// "searching" box, 4/6 the room selection replies, 5 the join reply, 7 and 8 the room lookups.
+void COnlineScreen3ABE74::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    CLobbyClient *lobby = &g_netSession.m_lobby;       // the status query is a virtual call
+    switch (m_state) {
+    case 0:
+        switch (lobby->GetRequestStatus()) {
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            ShowLobbyError(code);
+        }
+        }
+        if (m_done) {
+            ShowResults();
+            return;
+        }
+        return;
+    case 1: {
+        int prev = m_sel;
+        CFeListPos *list = (CFeListPos *)&m_sel;
+        if (m_count > 0 && g_race.input.MenuAccept(0)) {
+            int row = m_sel;
+            if (!IsBelowLimit(row))
+                return;
+            ShowJoinProgress(row);
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_race.input.MenuPressed10(0)) {
+            g_fe_557A68 = 0x24;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (!((g_race.input.MenuUp(0) && list->Prev()) || (g_race.input.MenuDown(0) && list->Next())))
+            return;
+        if (IsBelowLimit(m_sel))
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+        else
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+        for (int k = 0; k < 5; k++) {
+            *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
+            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
+        }
+        *(CVec4 *)((char *)this + 0x12E0 + prev * 0x40) = g_feFade.colour;
+        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+        g_sfx.Func_141400();
+        return;
+    }
+    case 2:
+        switch (lobby->GetRequestStatus()) {
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            ShowLobbyError(code);
+        }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 0x18;
+            goto startTail;
+        }
+        if (g_race.input.MenuPressed10(0)) {
+            g_fe_557A68 = 0x24;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            m_flag1941 = 0;
+            m_idCount = 0;
+            g_netSession.m_lobby.ListBuddies((CLobbyClient::BuddyListCb)OnlineListAddId, this);
+            m_state = 8;
+            return;
+        }
+        return;
+    case 8:
+        if (!m_flag1941)
+            return;
+        m_191c = 0;
+        m_18c4 = m_ids[0];
+        g_netSession.m_lobby.SelectRoom(m_18c4);
+        MenuFlowRoom() = m_18c4;
+        m_state = 6;
+        return;
+    case 3: {
+        if (g_widgetMgr.m_w0E70.Poll(0, true))
+            return;
+        m_state = 1;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
+        const unsigned short *text = g_textBank->strings[0x6F];
+        int texture = g_feTextureId;
+        CVec2 offset(0.0f, 0.0f);
+        g_feTextBoxParams.offset = offset;
+        g_feTextBoxParams.font = g_font;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.size = 32.0f;
+        g_fe_55496A = true;
+        g_widgetMgr.m_w4A30.m_0B = false;
+        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+        g_fe_554990 = box;
+        box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+        g_fe_554994 = 0;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+        g_fe_554994 = panel;
+        panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+        return;
+    }
+    case 7:
+        if (lobby->GetRequestStatus() != 2)
+            return;
+        g_netSession.m_lobby.SelectRoom(m_18c4);
+        MenuFlowRoom() = m_18c4;
+        m_state = 4;
+        return;
+    case 5:
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            if (!g_netSession.m_active)
+                return;
+            if (!(g_netSession.FindFreeSlot() > -1))
+                return;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
+            g_sfx.PlayJoinedGame();
+            return;
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_failed = false;
+            ShowLobbyError(code);
+            return;
+        }
+        }
+        return;
+    case 4:
+    case 6:
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            if (m_state == 6) {
+                g_fe_557A68 = 0x2D;
+            startTail:
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                PlayFeStartSound();
+                return;
+            }
+            g_netSession.Func_1B7CC0();
+            g_netSession.Func_1B81B0();
+            g_titleKeySet = false;
+            g_netSession.Func_FDAC0();
+            g_netSession.m_lobby.Join((const SLobbyRequest *)&m_38);
+            m_state = 5;
+            return;
+        case 1: {
+            m_191c++;
+            if (m_state == 6 && m_idCount > m_191c) {
+                m_18c4 = m_ids[m_191c];
+                g_netSession.m_lobby.SelectRoom(m_18c4);
+                MenuFlowRoom() = m_18c4;
+                return;
+            }
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_aborted = true;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_failed = false;
+            ShowLobbyError(code);
+            return;
+        }
+        }
+        return;
+    }
+}
 
 // FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
 // qsort order: ascending distance, then descending players and capacity, then by name.

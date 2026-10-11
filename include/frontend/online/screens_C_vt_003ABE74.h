@@ -97,7 +97,7 @@ public:
     // (the id count follows)   // +0x164C cells (Cell(row * 5 + column))
     int               m_idCount;                    // +0x18C8
     int               m_ids[20];                    // +0x18CC
-    char              m_pad191c[0x1920 - 0x191c];
+    int               m_191c;                       // +0x191C the id being tried (Slot0)
     int               m_count;                      // +0x1920 sessions found
     void             *m_filter;                     // +0x1924
     int               m_mode;                       // +0x1928

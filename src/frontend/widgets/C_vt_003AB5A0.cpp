@@ -224,6 +224,132 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     }
 }
 
+// .data floats the original builds at start-up (0x570D04 / 0x570CD4 / 0x570C88); the values are inferred from
+// the arithmetic (window 0.4, its inverse 2.5), not read from the snapshot.
+static float kRowWindow = 0.4f;
+static float kRowWindowInv = 1.0f / 0.4f;
+static float kHoldInv = 1.0f / 0.4f;
+
+// FUNCTION: 0x000cc440 ?Slot0@C_vt_003AB5A0@@UAEXH@Z NONMATCHING
+// NONMATCHING: first draft written from the disassembly (1 compile, whole body differs): the game keeps this in
+// EDI and mode in CL (ours ESI/EBX), hoists the pooled constants (0.5, 1.0, 320, 0.9) into XMM5-7 once, builds the
+// clamp with maxss/minss (a ClampF-style helper; ours open-codes compares), copies the sprite colour through a
+// CVec4 stack temporary, and loads `kRowWindow`/`kRowWindowInv` from .data; the dt argument is a float read
+// through the declared `int arg`. kRowWindow/kRowWindowInv/kHoldInv values are inferred, not read from the XCU
+// snapshot. tried: nothing beyond the first draft.
+// Per-frame update of the button prompt: phase 2 slides the rows in with a stagger, phases 3 and 4 fade them
+// out, phase 5 moves the cursor (re-placing the old and new rows) and pulses the chosen row's label.
+void C_vt_003AB5A0::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    int mode = Raw<char>(0x94);
+    int n;
+    if (g_promptButtons[mode].first == 0xF) {
+        if (mode != 8)
+            return;
+        n = 3;
+    } else {
+        n = Raw<unsigned short>(0x0E);
+        if (n == 0)
+            return;
+    }
+    switch (g_feScreenPhase) {
+    case 2: {
+        float step = 0.9f / (float)n;
+        float t = g_fe_557A60;
+        for (int i = 0; i < n; i++) {
+            float lo = (float)i * step;
+            float hi = kRowWindow + lo;
+            float c = t > lo ? t : lo;
+            c = c < hi ? c : hi;
+            float u = (c - lo) * kRowWindowInv;
+            float w = 1.0f - u;
+            CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
+            s->pos = CVec2(320.0f - w * 320.0f - s->size.x * 0.5f, s->pos.y);
+        }
+        MoveBar(t);
+        return;
+    }
+    case 3:
+    case 4: {
+        float t0 = g_fe_557A60;
+        int hold = g_feScreenPhase == 3 ? (int)Raw<unsigned short>(0x0C) : -1;
+        if (Raw<int>(0x48) >= 0) {
+            Raw<int>(0x48) = -1;
+            g_sfx.Func_141440();
+            for (int i = 0; i < n; i++) {
+                if (mode == 8) {
+                    PlaceIcon(i, 320.0f);
+                } else if (i == hold) {
+                    PlaceLabel(i, 320.0f, true);
+                    Raw<CFeSpriteDef *>(0x20 + i * 4)->m_2C = -1.0f;
+                } else {
+                    PlaceLabel(i, 320.0f, false);
+                }
+            }
+        }
+        float alpha, holdv;
+        if (0.5f > t0) {
+            alpha = t0 * 2.0f;
+            holdv = 1.0f - alpha;
+        } else {
+            alpha = 1.0f;
+            holdv = -1.0f;
+        }
+        for (int i = 0; i < n; i++) {
+            if (i == hold) {
+                if (mode != 8) {
+                    CFeSpriteDef *l = Raw<CFeSpriteDef *>(0x20 + i * 4);
+                    if (0.0f > holdv)
+                        l->m_2C = -1.0f;
+                    else
+                        l->m_2C = holdv + 2.0f;
+                }
+            } else {
+                CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
+                CVec4 col = s->colour;
+                col.w = alpha;
+                s->colour = col;
+            }
+        }
+        MoveBar(t0);
+        return;
+    }
+    case 5: {
+        int sel = Raw<unsigned short>(0x0C);
+        if (sel != Raw<int>(0x48)) {
+            int cur = Raw<int>(0x48);
+            if (cur < 0) {
+                for (int i = 0; i < n; i++) {
+                    CFeSpriteDef *s = Raw<CFeSpriteDef *>((mode == 8 ? 0x28 : 0x20) + i * 4);
+                    s->pos = CVec2(320.0f - s->size.x * 0.5f, s->pos.y);
+                }
+            } else if (mode == 8) {
+                PlaceIcon(cur, 320.0f);
+            } else {
+                PlaceLabel(cur, 320.0f, false);
+            }
+            g_sfx.Func_141400();
+            Raw<int>(0x48) = Raw<unsigned short>(0x0C);
+            if (mode == 8)
+                PlaceIcon(Raw<int>(0x48), 320.0f);
+            else
+                PlaceLabel(Raw<int>(0x48), 320.0f, true);
+            MoveBar(1.0f);
+        }
+        if (Raw<float>(0x5C) < 0.0f)
+            return;
+        if (mode == 8)
+            return;
+        float t = dt + Raw<float>(0x5C);
+        Raw<float>(0x5C) = t;
+        float v = 0.4f > t ? t * kHoldInv : -1.0f;
+        Raw<CFeSpriteDef *>(0x20 + Raw<int>(0x48) * 4)->m_2C = v;
+        return;
+    }
+    }
+}
+
 // FUNCTION: 0x000ccc90 ?Func_CCC90@C_vt_003AB5A0@@QAEXXZ (NONMATCHING prologue and block layout match; the game keeps the null in EDI (ours EBX, hoisted so the m_active store uses bl), stores m_active as an immediate, tests the overlay byte with `mov al,[x]; test al,al` and tail-jumps direct to 0xD5AD0 while we emit a vcall/ebp save; tried: qualified C_vt_003AB5D0::Release(), bool/char locals for the 0x60 and m_active tests, volatile m_active store (any byte use of the zero forces EBX), layer+1 fix)
 // Release (vtable slot 1): frees the layout sprites and heap blocks, then re-opens the overlay
 // widget with the saved parameters (or releases it when they are all zero).
