@@ -86,7 +86,11 @@ public:
     unsigned short    m_selCount;                   // +0x332 rows shown
     char              m_pad334[0x1524 - 0x334];     // +0x360 labels (Label(row * 5 + column))
     unsigned short   *m_rowText[9];                 // +0x1524
-    char              m_pad1548[0x164c - 0x1548];
+    char              m_pad1548[4];
+    unsigned short   *m_rowTextB[9];                // +0x154C (0x40-byte buffers; p454_fe)
+    unsigned short   *m_1570;                       // +0x1570 (a 0x40-byte buffer)
+    unsigned short   *m_1574;                       // +0x1574 the status text buffer (JoinText())
+    char              m_pad1578[0x164c - 0x1578];
     char              m_pad164c[0x18c4 - 0x164c];
     unsigned          m_18c4;                       // +0x18C4 (the chosen session's +0x44)
     // (the id count follows)   // +0x164C cells (Cell(row * 5 + column))

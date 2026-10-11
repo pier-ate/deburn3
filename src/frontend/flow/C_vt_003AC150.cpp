@@ -363,8 +363,118 @@ extern const char g_cpuNames[][10];             // 0x0039213C ("CPU 1" ...; stri
 
 typedef void (__fastcall *PFN_SessionSend)(void *self, int unused, int id, const void *block, int *out);   // slot 57
 typedef int  (__fastcall *PFN_SessionKey)(void *self, int unused);                                         // slot 58
+// The session's network link (g_session+0x1B8) with the two slots 0x6A130 uses typed (thiscall, ret 0xC / plain).
+class CSessionLinkView
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
+    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
+    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
+    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
+    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
+    virtual void V35(); virtual void V36(); virtual void V37(); virtual void V38(); virtual void V39();
+    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
+    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
+    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
+    virtual void V55(); virtual void V56();
+    virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4)
+    virtual int  Key();                                         // slot 58 (+0xE8)
+};
 typedef void (__fastcall *PFN_ScreenPost)(void *self, int unused, const void *msg);                        // slot 2
 #define VSLOT(obj, n) ((void **)*(void ***)(obj))[n]
+
+// The body of Func_87830 (reset of the results widgets) as the game expands it inside 0x6A130.
+static __forceinline void ResetResultWidgets()
+{
+    Func_E9C50(&g_widgetMgr.m_w6620);
+    Func_61F20(g_463C78);
+    Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
+}
+
+// FUNCTION: 0x0006a130 ?Func_6A130@CFlowState3AC150@@ NONMATCHING
+// NONMATCHING structure and instruction mix agree; register homes differ: game net=EDI, this reloaded from
+// [esp+0x5c], loop index spilled to [esp+0x64]; ours net=EBP, this=EDI, index in EBX, because the harness gives
+// Func_61F20/Func_C8A60 a stack EBX argument (callers are alignment-mode W4A frames) where the game passes EBX/ESI
+// directly; tried: net view class with real vcalls, per-arm second loop, SENT macro, stand-ins without W4A, plain
+// noinline caller.
+// Posts the session's peers to the results widgets once each (m_20 + n = the per-player "sent"
+// byte). value set: the local player's record (g_block73B8A0), else the race's racers followed by
+// the session's player slots. The sibling 0x6A480 posts to a screen object instead.
+// The second loop is written out in both arms (the game does not merge them).
+#define SENT(n) (*((unsigned char *)this + 0x20 + (n)))
+#define POST_SLOT_PEERS(BLK)                                                                    \
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {                                       \
+        CNetPlayer *pl = g_netSession.m_players[i];                                             \
+        if (!pl)                                                                                \
+            continue;                                                                           \
+        SNetSlot *slot = 0;                                                                     \
+        for (int n = 0; n < g_netSession.m_numSlots; n++) {                                     \
+            if (g_netSession.m_slots[n].id == pl->id) {                                         \
+                slot = &g_netSession.m_slots[n];                                                \
+                break;                                                                          \
+            }                                                                                   \
+        }                                                                                       \
+        if (slot && slot->m_4C && !slot->m_4D) {                                                \
+            int out2;                                                                           \
+            net->Send(slot->id, BLK, &out2);                                                    \
+            ResetResultWidgets();                                                               \
+            slot->m_4D = 1;                                                                     \
+        }                                                                                       \
+    }
+void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(screen);
+    CONV_STACK(value);
+    CSessionLinkView *net = *(CSessionLinkView **)((char *)g_session + 0x1B8);
+    const void *blk;
+    int msg[14];
+    if ((char)value) {
+        int out;
+        int local = *(signed char *)((char *)&g_raceState + 0x1A08);
+        if (g_73B8A8 && !SENT(local)) {
+            net->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
+            net->Key();
+            Func_87830();
+            SENT(local) = 1;
+        }
+        POST_SLOT_PEERS(&g_block73B8A0)
+    } else {
+        int numRacers = g_raceState.numRacers;
+        for (int i = 0; i < numRacers; i++) {
+            char *racer = (char *)g_raceState.racers[i];
+            const void *peer = racer + 0x16D0;
+            int has = *(int *)(racer + 0x16D8);
+            int kind = *(int *)(racer + 0x1920);
+            blk = peer;
+            if (kind == 0 && has && !SENT(i)) {
+                int outA;
+                if (*(float *)(racer + 0x170C) > 10000.0f)
+                    *(int *)(racer + 0x170C) = *(int *)(racer + 0x16DC);
+                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                net->Send(g_netSession.m_localPlayerId, peer, &outA);
+                msg[11] = outA;
+                msg[13] = (int)&g_localPlayerKey;
+            } else if (kind == 1 && has && !SENT(i)) {
+                int outB;
+                PackPeer((SPeerMsg *)msg, (const SPeerRec *)peer);
+                net->Send(0, peer, &outB);
+                msg[11] = outB;
+                msg[13] = (int)g_cpuNames[i - 1];
+            } else {
+                continue;
+            }
+            msg[12] = net->Key();
+            ResetResultWidgets();
+            SENT(i) = 1;
+        }
+        POST_SLOT_PEERS(blk)
+    }
+}
+#undef POST_SLOT_PEERS
+#undef SENT
 
 // FUNCTION: 0x0006a480 ?Func_6A480@CFlowState3AC150@@ (NONMATCHING p452 first draft: behaviour from the disassembly (posts each racer / session slot not yet sent to the screen, flag = the replay-type 0 path posts the local peer first); never compared in detail)
 // Posts the peers of the online session to the results screen once each: every player slot that

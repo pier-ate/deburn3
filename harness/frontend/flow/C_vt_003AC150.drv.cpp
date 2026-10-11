@@ -53,16 +53,49 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
     g_onlSink[3] = (int)screen;
     return true;
 }
-// 0x6A130: this, screen and value on the stack, ret 0xC.
-void CFlowState3AC150::Func_6A130(C_vt_003ABE3C *screen, int value)
+// 0x6A130 is the real body in the src file (p454). Its callees (copied from screens_026.drv.cpp):
+// 0xE9C50: this on the stack, ret 4.
+void __stdcall Func_E9C50(C_vt_003AB500 *w)
 {
-    CONV_STACK_THIS();
-    CONV_STACK(screen);
-    CONV_STACK(value);
-    W4A_NEEDS_ALIGNED();
+    CONV_STACK(w);
     g_onlClob();
-    g_onlSink[4] = (int)screen + value + m_mode;
+    g_onlSink[4] = (int)w;
 }
+// 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
+void Func_61F20(char *table)
+{
+    if (table[0xDF] != 13)
+        return;
+    __asm xor esi, esi
+    __asm xor edi, edi
+    g_onlClob();
+    g_onlSink[10] = table[0xD8];
+    g_onlClob();
+    g_onlSink[11] = table[0xD5];
+}
+// 0xC8A60: value=EBX, this=ESI.
+void Func_C8A60(int value, C_vt_003AB490 *w)
+{
+    __asm xor edi, edi
+    g_onlClob();
+    g_onlSink[12] = (int)w;
+    g_onlSink[13] = value;
+    g_onlClob();
+    g_onlSink[12] += (int)w;
+    g_onlSink[13] += value;
+}
+// 0x87830: the real body (src/frontend/screens/screens_026.cpp).
+void Func_87830()
+{
+    Func_E9C50(&g_widgetMgr.m_w6620);
+    Func_61F20(g_463C78);
+    Func_C8A60(g_fe_463D57, &g_widgetMgr.m_w0A98);
+}
+extern "C" char g_widgetMgrStorage[sizeof(CWidgetMgr)];
+char g_widgetMgrStorage[sizeof(CWidgetMgr)];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+char g_463C78[0x100];
+signed char g_fe_463D57;
 // 0x76010: this=ESI.
 bool C_vt_003ABE6C::Activate()
 {
@@ -204,6 +237,10 @@ void OtherCaller2(CFlowState3AC150 *s, int n)
     ScreenSetMask(&g_screenMgr.m_s0D28, s->StatusMaskB(mode));
     if (n)
         s->AdvanceMode();
+}
+// 0x6A130 is called from a frame without an aligned object (its callees take EBX/ESI arguments directly).
+static __declspec(noinline) void PlainCaller(CFlowState3AC150 *s, int n)
+{
     s->Func_6A130(&g_screenMgr.m_s0D28, n);
 }
 
@@ -215,4 +252,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int n)
     s->OnMessage(msg, 0, n, 0);
     OtherCaller1(s, n);
     OtherCaller2(s, n);
+    PlainCaller(s, n);
 }

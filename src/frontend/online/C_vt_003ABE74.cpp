@@ -19,6 +19,9 @@
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
 #include "render/graphicsmgr.h"
+#include "cg1/lobbyclient.h"
+#include "net/netsession_min.h"
+#include "frontend/C_vt_003AB4C0.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -26,6 +29,107 @@ extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the ta
 bool COnlineScreen3ABE74::IsBelowLimit(int row)
 {
     return m_entries[row].players < m_entries[row].maxPlayers;
+}
+
+// FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@ NONMATCHING
+// NONMATCHING not compared: the harness (tryfn) did not list 0xA9590 in the TU's results even with two
+// driver call sites (aligned helper + direct); body written from the whole disassembly.
+// Opens the lobby game list: makes the screen current, allocates the row text buffers, lays out the
+// help box, the title text box and its panel, clears the nine entries and starts the game-list query.
+extern CFeHelpText g_fe_46889C;         // 0x0046889C
+extern unsigned short *g_feTextHeap;    // 0x00559278 (frontend/online/screens_C_vt_003ABF04.h cannot be included here: SOnlineRow twice)
+void OnlineInitTable(COnlineScreen3ABE74 *screen);      // 0xAAD00 (defined below)
+extern CVec2 g_fe_4A3050;              // 0x004A3050 (0, 0)
+extern float g_fe_56F024;               // 0x0056F024 the text box height
+
+static CVec2 s_joinBoxPos    = CVec2(0.0f, 168.0f);        // 0x405930
+static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
+static CVec2 s_joinPanelSize = CVec2(64.0f, 112.0f);       // 0x405940
+static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
+
+bool COnlineScreen3ABE74::Activate(int mode, void *filter)
+{
+    SetCurrentScreen(this);
+    *(bool *)((char *)&g_netSession + 0x9A56) = false;
+    for (int i = 0; i < 9; i++) {
+        unsigned short *text = g_feTextHeap;
+        g_feTextHeap += 0x20;
+        m_rowTextB[i] = text;
+        unsigned short *cell = g_feTextHeap;
+        g_feTextHeap += 6;
+        m_rowText[i] = cell;
+    }
+    unsigned short *buf = g_feTextHeap;
+    g_feTextHeap += 0x20;
+    m_1570 = buf;
+    const unsigned short *joinCaption = g_textBank->strings[0x72];
+    int len = 0;
+    while (joinCaption[len] != 0)
+        len++;
+    unsigned short *status = g_feTextHeap;
+    g_feTextHeap += len + 0x20;
+    m_1574 = status;
+    m_mode = mode;
+    m_filter = filter;
+    const unsigned short *title;
+    if (mode == 1)
+        title = g_textBank->strings[0xC46];
+    else
+        title = g_textBank->strings[0xC45];
+    g_widgetMgr.m_w0A98.SetText(0xE, title);
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0, 0);
+    g_widgetMgr.m_w0A7C.Refresh();
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    OnlineInitTable(this);
+    g_fe_46889C.text = g_textBank->strings[0x6F];
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+    const unsigned short *text = g_textBank->strings[0x6F];
+    int texture = g_feTextureId;
+    CVec2 offset(0.0f, 0.0f);
+    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.size = 32.0f;
+    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_0B = false;
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+    g_fe_554990 = box;
+    box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
+    g_fe_554994 = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+    g_fe_554994 = panel;
+    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+    m_state = 0;
+    m_sel = 0;
+    m_selCount = 1;
+    m_count = 0;
+    for (int i = 0; i < 9; i++) {
+        SOnlineGameEntry *e = &m_entries[i];
+        e->m_30 = -1;
+        sprintf(e->name, g_lobbyRequestData);
+        e->m_20 = 0;
+        e->m_24 = 0;
+        e->m_28 = 0;
+        e->m_2c = 0;
+        e->players = 0;
+        e->maxPlayers = 0;
+        e->distance = 0x7FFFFFFF;
+        e->m_44 = 0;
+        e->m_48 = -1;
+    }
+    g_netSession.m_lobby.StartListGames(500, -1, false, (void *)OnlineListGames, (int)this);
+    const char *info = (const char *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 'fles');
+    m_1938 = 0;
+    m_done = false;
+    m_cur = 0;
+    m_distance = *(const unsigned *)(info + 0x24);
+    m_1934 = -1;
+    return true;
 }
 
 // FUNCTION: 0x000a98e0 ?ShowLobbyError@COnlineScreen3ABE74@@
@@ -382,14 +486,6 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
         break;
     }
 }
-
-extern CVec2 g_fe_4A3050;               // 0x004A3050 (0, 0)
-extern float g_fe_56F024;               // 0x0056F024 the text box height
-
-static CVec2 s_joinBoxPos    = CVec2(0.0f, 168.0f);        // 0x405930
-static CVec2 s_joinBoxPivot  = CVec2(0.5f, 0.5f);          // 0x405938
-static CVec2 s_joinPanelSize = CVec2(64.0f, 112.0f);       // 0x405940
-static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
 
 // FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@ (NONMATCHING convention: the game has this=ECX copied to ESI and row=EAX forwarded to SelectRow, an EBP frame with ebx = constant 0 and edi = texture id; ours keeps `this` on the stack ([ebp+8], ret) and homes it in EBX, so every register choice downstream differs; the body/call order and the callee set-up were written from the disassembly and look the same (SelectRow, ED140, Free, AB550/AB5D8 Release, Utf8ToUnicode, WStrFormat, SetText, Alloc, SetupTextBox, SetupPanelEx). Also: the game keeps a dead `spare[0]=0` store at [ebp-0x88] and a spill of &name at [ebp-0x4c] that ours drops. tried: member vs free(row, screen), plain noinline caller + aligned caller)
 // Selects the row's session, closes the front end's text widgets and shows the "joining <name>" text box

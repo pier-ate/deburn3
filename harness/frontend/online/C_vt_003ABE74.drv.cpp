@@ -143,8 +143,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int a, int b)
 }
 void OnlineInitTable(COnlineScreen3ABE74 *s);      // 0xAAD00 (s=EAX)
 __declspec(noinline) void TableCaller() { OnlineInitTable(&g_screenBrowser); }
+// 0xA9590 is called from a flow state that keeps the stack aligned (0x6F0E0).
+__declspec(noinline) void AlignedActivate(int mode, void *filter)
+{
+    ONL_ALIGNED_FRAME();
+    if (g_screenBrowser.Activate(mode, filter))
+        g_onlSink[10] = 1;
+}
 extern "C" __declspec(dllexport) void HarnessEntry2(int row, int a, int b)
 {
+    AlignedActivate(a, (void *)b);
+    if (g_screenBrowser.Activate(b, (void *)row))
+        g_onlSink[11] = 2;
     TableCaller();
     g_screenBrowser.SetRowHeader(row, b);
     g_screenBrowser.SetRowLabel(row, a);
