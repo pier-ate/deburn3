@@ -35,10 +35,10 @@ void *volatile g_escapeCF0D0[] = { &g_feKeyHighlight, &g_feFade, &g_feColourSele
 #include "render/eatrax.h"
 #include "net/netsession_min.h"
 CFont *g_fontSmall;
-float g_feTextLimit;
+float g_feTextRightEdge;
 CNetEventSink *g_netEventSink;          // 0x567174 (0xCFA90)
 int g_netEventArg;                      // 0x567178
-void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextLimit, &g_netEventSink, &g_netEventArg };
+void *volatile g_escapeFont[] = { &g_fontSmall, &g_feTextRightEdge, &g_netEventSink, &g_netEventArg };
 // A leaf that keeps XMM2 (the real shape, as in widgets_007.drv.cpp).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
 {

@@ -45,7 +45,7 @@ void *volatile g_rowSink[4];
 static void (*volatile g_rowFp)();
 void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec2 a(spr->pos.x, 0); g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[2] = ctx; g_rowFp(); }
 void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(spr); CONV_STACK(ctx); CVec4 a; a.x = spr->pos.x; g_rowSink[0] = &a; g_rowSink[1] = spr; g_rowSink[3] = ctx; g_rowFp(); }
-CTexture *g_feIconTextures[8];
+CTexture *g_feIconSlotTextures[8];
 int g_feIconFlags[8];
 float g_fe_571A24;
 CFeFade g_feFade;
@@ -56,7 +56,7 @@ CSfxPlayer g_sfx;
 CTexture *g_feTexture464634, *g_feTexture464650;
 CFeUVRect g_feIconUVs[16];
 CRaceState g_raceState;
-void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
+void *volatile g_escape500[] = { &g_feTextureId, &g_fe_57198C, &g_fe_5719D4, &g_fe_571A54, &g_feWidgets, &g_feTextHeap, &g_feNextLayer, &g_feScreenPhase, &g_font, &g_textBank, &g_fe_5A3759, &g_fe_463D4D, &g_fe_463D4F, g_fe_74C144, &g_frontEndRequest, &g_fe_463C98, &g_feColourSelected, &g_feCaptionColour, &g_feWhite, &g_feRowColourDim, &g_feRowColourHot, &g_feRowColourDim2, &g_44D14C, g_fe_4D4960, &g_profile, &g_hudGridRight, &g_hudGridLeft, &g_fe_571A14, &g_fe_5719C8, g_feIconSlotTextures, g_feIconFlags, &g_fe_571A24, &g_race, &g_raceState, &g_fe_4A3490, &g_sfx, &g_feTexture464634, &g_feTexture464650, g_feIconUVs };
 
 static void CallerA(int type, float f, int flag)
 {

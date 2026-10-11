@@ -119,7 +119,7 @@ void CFeLoader::Reset()
     d->m_263 = false;
     d->m_234 = true;
     ResetFrontEndRequest(&g_frontEndRequest);
-    g_frontEndRequest.m_dirty = true;
+    g_fe_464015 = true;                 // the byte at 0x464015, NOT g_frontEndRequest.m_dirty (+0x39C = 0x464014): dataaudit1
     d->m_1b8 = 0;
     d->m_1bc = 0;
     d->m_1c0 = true;

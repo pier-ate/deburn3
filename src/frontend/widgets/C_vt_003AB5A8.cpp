@@ -390,7 +390,7 @@ void C_vt_003AB5A8::Func_D0120(int value)
 // The font the widget's text is measured with (g_graphicsManager+0x18) and the right edge the
 // text must stay inside (.data float at 0x570E18). Placeholder names.
 extern CFont *g_fontSmall;              // 0x004D6188
-extern float g_feTextLimit;             // 0x00570E18
+extern float g_feTextRightEdge;         // 0x00570E18 (NOT g_feTextLimit 0x571BC8: same name before dataaudit1 linked both to 0x571BC8)
 
 // FUNCTION: 0x000cf640 ?FeDrawScaledText@@YAXPBUSFeScaledText@@PBUCVec2@@1PBUSFeTextStyle@@@Z (NONMATCHING structure right (SetupText, rect copy, in-place offset/scale, Vec4Min, draw callback) but with pos/style on the stack our text arrives in EDX and the CVec2 temporaries are scheduled differently (game: text=EAX, scale=ECX; temps through [esp+0x10..0x18]); tried: natural params, CONV_STACK(pos,style), rect built from products directly vs copied then modified)
 // Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with
@@ -547,7 +547,7 @@ void C_vt_003AB5A8::Func_CFDE0()
     if (*Raw<UTF16 *>(0x30CC) == 0)
         return;
     WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-    float limit = g_feTextLimit - 5.0f;
+    float limit = g_feTextRightEdge - 5.0f;
     float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
     while (width > limit) {
         UTF16 *cur = Raw<UTF16 *>(0x30CC);
@@ -582,7 +582,7 @@ void C_vt_003AB5A8::Func_CFCC0()
     if (*Raw<UTF16 *>(0x30CC) == 0)
         return;
     WStrNCpy(buf, Raw<UTF16 *>(0x30CC), (int)(Raw<UTF16 *>(0x30D0) - Raw<UTF16 *>(0x30CC)) + 1);
-    float limit = g_feTextLimit - 5.0f;
+    float limit = g_feTextRightEdge - 5.0f;
     float width = HudFontTextWidth(g_fontSmall, buf) * 29.0f;
     while (width > limit) {
         Raw<UTF16 *>(0x30D0)--;

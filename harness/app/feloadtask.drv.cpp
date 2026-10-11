@@ -187,7 +187,8 @@ CEventRequest g_eventRequest;           // 0x00463AF0
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 const char *g_feMovieGroup = "Sound/Front End";                     // 0x3C8388
 const char *g_feMovieCfg = "../export/ValueDB/Sound/Movie.cfg";     // 0x3C8384
-void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_feStreamBytes };
+bool g_fe_464015;                       // 0x00464015
+void *volatile harness_escape4[] = { &g_menuFlowStorage, &g_eventRequest, &g_frontEndRequest, &g_feMovieGain, &g_feStreamBytes, &g_fe_464015 };
 // 0x61B20 (request=EAX, a leaf).
 void ResetFrontEndRequest(CFrontEndRequest *request)
 {

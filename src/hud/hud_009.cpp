@@ -27,14 +27,19 @@ extern int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_saf
 extern CHudWidget3AB3C8 g_hudWidget3AB3C8;      // 0x003FDFF0
 extern CDistanceWidget  g_distanceWidget;       // 0x003FE410
 extern CTimerWidget     g_timerWidget;          // 0x003FDFA8
-extern CMessageWidget   g_messageWidgets[2];    // 0x003FE4B8, 0x003FF190
+// The two-player pairs are separate globals, NOT arrays: the instances are not sizeof apart (dataaudit1: arr[1] landed
+// inside the neighbouring widgets, e.g. g_messageWidgets[1] on the player-1 position widget 0x3FE5F0).
+extern CMessageWidget   g_messageWidget0;       // 0x003FE4B8
+extern CMessageWidget   g_messageWidget1;       // 0x003FF190
 extern CLetterboxWidget g_letterbox;            // 0x003FF2C8
 extern CHudWidget3AB32C g_popupBarWidget;       // 0x003FF338
 extern CButtonWidget    g_buttonWidget;         // 0x003FF304
-extern CCrashBreakerWidget g_crashBreakers[2];  // 0x003FDF10, 0x003FEF88
+extern CCrashBreakerWidget g_crashBreaker0;     // 0x003FDF10
+extern CCrashBreakerWidget g_crashBreaker1;     // 0x003FEF88
 extern CCountdownWidget g_countdownWidget;      // 0x003FDF70
-extern CStrikeWidget    g_strikeWidgets[2];     // 0x003FE268, 0x003FEFE8
-extern char             g_strikeArgs[2][0x20];  // 0x003FDC00, 0x003FED50 (widgets of vtable 0x3AB380, passed as Init's `arg`)
+extern CStrikeWidget    g_strikeWidget0;        // 0x003FE268
+extern CStrikeWidget    g_strikeWidget1;        // 0x003FEFE8
+// The strike widgets' Init `arg` is the bar widget of the same player (vtable 0x3AB380 = g_barWidget0/1 below).
 // The widgets CHud::PrepareNormalComponents sets up (one per local player where listed twice).
 extern CBarWidget       g_barWidget0;           // 0x003FDC00
 extern CBarWidget       g_barWidget1;           // 0x003FED50
@@ -196,15 +201,15 @@ void HudInitLayoutWidgetsA(CHud *hud)
     case 11:
     case 12:
         g_buttonWidget.Init(0, 7, 2);
-        g_crashBreakers[0].Init(0, 3, 2);
+        g_crashBreaker0.Init(0, 3, 2);
         break;
     case 13:
     case 15:
-        g_crashBreakers[0].Init(0, 3, 2);
+        g_crashBreaker0.Init(0, 3, 2);
         break;
     case 14:
-        g_crashBreakers[0].Init(0, 3, 2);
-        g_crashBreakers[1].Init(1, 3, 2);
+        g_crashBreaker0.Init(0, 3, 2);
+        g_crashBreaker1.Init(1, 3, 2);
         break;
     }
 }
@@ -216,8 +221,8 @@ void HudInitLayoutWidgetsB(CHud *hud)
     switch (hud->m_174) {
     case 2:
     case 8:
-        g_strikeWidgets[0].Init(0, 8, 7, 0);
-        g_strikeWidgets[1].Init(1, 8, 7, 0);
+        g_strikeWidget0.Init(0, 8, 7, 0);
+        g_strikeWidget1.Init(1, 8, 7, 0);
         break;
     case 10:
     case 11:
@@ -225,12 +230,12 @@ void HudInitLayoutWidgetsB(CHud *hud)
     case 13:
     case 15:
         g_countdownWidget.Init(0, 0, 3, false);
-        g_strikeWidgets[0].Init(0, 8, 3, (int)g_strikeArgs[0]);
+        g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
         break;
     case 14:
         g_countdownWidget.Init(0, 0, 3, true);
-        g_strikeWidgets[0].Init(0, 8, 3, (int)g_strikeArgs[0]);
-        g_strikeWidgets[1].Init(1, 8, 3, (int)g_strikeArgs[1]);
+        g_strikeWidget0.Init(0, 8, 3, (int)&g_barWidget0);
+        g_strikeWidget1.Init(1, 8, 3, (int)&g_barWidget1);
         break;
     case 1:
     case 3:
@@ -239,7 +244,7 @@ void HudInitLayoutWidgetsB(CHud *hud)
     case 6:
     case 7:
     case 9:
-        g_strikeWidgets[0].Init(0, 8, 7, (int)g_strikeArgs[0]);
+        g_strikeWidget0.Init(0, 8, 7, (int)&g_barWidget0);
         break;
     }
 }
@@ -250,16 +255,16 @@ void HudInitMessageWidgets(CHud *hud)
     switch (hud->m_174) {
     case 2:
     case 8:
-        g_messageWidgets[0].Init(1, 0, 1, 1, 5, 8);
-        g_messageWidgets[0].m_racer = &g_raceState.racerPool[0];
-        g_messageWidgets[0].m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[0] + 0x16D0);
-        g_messageWidgets[0].m_timer = -1.0f;
-        g_messageWidgets[0].m_sprite = 0;
-        g_messageWidgets[1].Init(1, 1, 1, 1, 5, 8);
-        g_messageWidgets[1].m_racer = &g_raceState.racerPool[1];
-        g_messageWidgets[1].m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[1] + 0x16D0);
-        g_messageWidgets[1].m_timer = -1.0f;
-        g_messageWidgets[1].m_sprite = 0;
+        g_messageWidget0.Init(1, 0, 1, 1, 5, 8);
+        g_messageWidget0.m_racer = &g_raceState.racerPool[0];
+        g_messageWidget0.m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[0] + 0x16D0);
+        g_messageWidget0.m_timer = -1.0f;
+        g_messageWidget0.m_sprite = 0;
+        g_messageWidget1.Init(1, 1, 1, 1, 5, 8);
+        g_messageWidget1.m_racer = &g_raceState.racerPool[1];
+        g_messageWidget1.m_info = (CMessageInfo *)((char *)&g_raceState.racerPool[1] + 0x16D0);
+        g_messageWidget1.m_timer = -1.0f;
+        g_messageWidget1.m_sprite = 0;
         break;
     }
 }

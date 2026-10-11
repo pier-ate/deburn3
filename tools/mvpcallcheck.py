@@ -11,6 +11,22 @@ into a function), maps ours back to original VAs (src functions by their FUNCTIO
 trap stubs by traps.csv), and reports the functions whose sets differ. Library/unmapped targets are ignored.
 
     python tools/mvpcallcheck.py [--only <path-substring>] [--all]   (default: only annotated MATCH functions)
+
+--data [--trace] [--link build/mvp_NN]: the same for absolute DATA references (globals). Read only the "ours only:" lines
+(a global ours references that the original doesn't); "original only:" is mostly float/string literals ours can't map.
+--trace prints both ordered reference lists and, per ours-only address, our raw VA and the map symbol it follows.
+Artefact classes the check drops (dataaudit1, docs/research/mvp-link.md), so what remains is worth reading:
+  1. an offset past the end of a src-defined global (its extent is the original's gap to the next symbols.csv row), which
+     was a static/header variable (kRandScale, kScreenWidth copies) placed after it;
+  2. an immediate that merely equals a data address (0x5C3A78, 0x400000, 0x2A002A) and is the same immediate in the original;
+  3. the same original symbol reached on both sides, only the addressing differs (the original indexes, ours folded the
+     index into an absolute operand: GetCarId/PickCar g_carIds);
+  4. functions.csv sizes are truncated at some branches, so the original's extent is recomputed by control flow;
+  5. aliases of one address that map to different originals no longer break the "is it mapped" test (merged ranges).
+Still reported but harmless (check by eye): an original that INLINES a callee which ours calls out of line (or the reverse),
+e.g. CNetSession::FindSlot in Func_2B4C0 / Func_E59A0 (ours passes &g_netSession, the original reads 0x5A3180/0x5A3400
+directly) and g_feTexDict.Free in C_vt_003AB5B0::Release. Real bugs found this way: an array [2] of instances that are not
+sizeof apart (HUD widget pairs), two symbols.csv rows with one name (g_feTextLimit), a struct field one byte off.
 """
 import argparse
 import bisect
@@ -39,6 +55,7 @@ def main():
                     help="check absolute DATA references (globals) instead of code targets: ours are mapped back to "
                          "original VAs through the map's _d_<va> blob symbols and config/symbols.csv names "
                          "(rounds 89 and 93 found harness-MATCH functions storing to the wrong global)")
+    ap.add_argument("--trace", action="store_true", help="with --data: also print both ordered reference lists of each flagged function")
     ap.add_argument("--link", default=MVP, help="MVP link dir (default build/mvp)")
     a = ap.parse_args()
     link = os.path.join(ROOT, a.link) if not os.path.isabs(a.link) else a.link
@@ -82,6 +99,10 @@ def main():
         for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8", errors="replace")):
             if r.get("kind") == "data" and r["address"].startswith("0x"):
                 orig_by_name.setdefault(r["name"], int(r["address"], 16))
+        csv_addrs = sorted({int(r["address"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "config", "symbols.csv"), encoding="utf-8", errors="replace"))
+                            if r["address"].startswith("0x") and int(r["address"], 16) >= 0x2CC200})
+        csv_set = set(csv_addrs)
+        dlimit = {}
         dstarts, dmap = [], {}      # our symbol start -> original VA of that symbol
         for (name, _), va in zip(S.names, S.addrs):
             m = re.match(r"_d_([0-9a-f]{8})$", name)
@@ -92,6 +113,11 @@ def main():
             if o is not None:
                 dmap[va] = o
                 dstarts.append(va)
+                if not name.startswith("_d_"):
+                    # a src-defined global: its extent is the ORIGINAL's gap to the next symbols.csv row (our map has no
+                    # sizes, and statics/pool entries placed after it would otherwise be attributed to it at a bogus offset)
+                    k = bisect.bisect_right(csv_addrs, o)
+                    dlimit[va] = (csv_addrs[k] - o) if k < len(csv_addrs) else 4
         dstarts.sort()
         TEXT_END = 0x2CC200
 
@@ -105,6 +131,8 @@ def main():
             j = bisect.bisect_right(S.addrs, s)
             if j < len(S.addrs) and t >= S.addrs[j]:
                 return None
+            if t - s >= dlimit.get(s, 1 << 30):
+                return None
             return dmap[s] + (t - s)
 
         # the original ranges ours can map: each data symbol's original VA + its size in our map
@@ -112,13 +140,63 @@ def main():
         for s in dstarts:
             j = bisect.bisect_right(S.addrs, s)
             size = (S.addrs[j] - s) if j < len(S.addrs) else 4
+            size = min(size, dlimit.get(s, 1 << 30))
             oranges.append((dmap[s], dmap[s] + max(size, 1)))
         oranges.sort()
+        merged = []                 # union: aliases of one address map to different originals, which broke a plain bisect
+        for lo_, hi_ in oranges:
+            if merged and lo_ <= merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], hi_)
+            else:
+                merged.append([lo_, hi_])
+        oranges = merged
         ostarts = [r[0] for r in oranges]
+        osyms = sorted(set(dmap.values()) | csv_set)
 
         def orig_mapped(t):
             i = bisect.bisect_right(ostarts, t) - 1
             return i >= 0 and t < oranges[i][1]
+
+    rawof = {}
+
+    def extent(x, va):
+        """Byte length of the function at va by control flow: run to a ret/jmp that no forward branch passes."""
+        end, pc = va, va
+        for ins in md.disasm(x.read_va(va, 0x3000), va):
+            pc = ins.address + ins.size
+            if ins.mnemonic == "int3":
+                return ins.address - va
+            if (ins.mnemonic[0] == "j" or ins.mnemonic == "loop") and ins.operands and ins.operands[0].type == capstone.x86.X86_OP_IMM:
+                t = ins.operands[0].imm & 0xFFFFFFFF
+                if va < t < va + 0x3000:
+                    end = max(end, t)
+            if ins.mnemonic in ("ret", "jmp") and pc > end:
+                return pc - va
+        return pc - va
+
+    def loose_refs(x, va, size):
+        """Every displacement/immediate in the data range, whatever the addressing (indexed, base+disp, absolute)."""
+        out = set()
+        for ins in md.disasm(x.read_va(va, size), va):
+            for op in ins.operands:
+                if op.type == capstone.x86.X86_OP_MEM:
+                    t = op.mem.disp & 0xFFFFFFFF
+                elif op.type == capstone.x86.X86_OP_IMM and ins.mnemonic not in ("call", "jmp") and ins.mnemonic[0] != "j":
+                    t = op.imm & 0xFFFFFFFF
+                else:
+                    continue
+                if TEXT_END <= t < 0x800000:
+                    out.add(t)
+        return out
+
+    def orig_imms(x, va, size):
+        return {op.imm & 0xFFFFFFFF for ins in md.disasm(x.read_va(va, size), va) for op in ins.operands
+                if op.type == capstone.x86.X86_OP_IMM}
+
+    def osym(t):
+        """Start of the original symbol (symbols.csv / blob) containing t."""
+        i = bisect.bisect_right(osyms, t) - 1
+        return osyms[i] if i >= 0 else None
 
     def drefs(x, va, size, ours):
         """Absolute data addresses a function reads, writes or takes the address of."""
@@ -132,9 +210,11 @@ def main():
                 else:
                     continue
                 if ours:
+                    raw = t
                     t = data_back(t)
                     if t is None:
                         continue
+                    rawof[t] = raw
                 elif not (TEXT_END <= t < 0x800000):
                     continue
                 out.append(t)
@@ -173,6 +253,8 @@ def main():
         if not matching and not a.all:
             continue
         osz = sizes.get(ova)
+        if a.data and osz:
+            osz = max(osz, extent(orig_x, ova))     # functions.csv sizes are truncated at some branches (OnQuit 0x2BC40: 21 of 68 bytes)
         i = bisect.bisect_right(S.addrs, our)
         nsz = (S.addrs[i] - our) if i < len(S.addrs) else 0x100
         if not osz or nsz <= 0:
@@ -185,6 +267,22 @@ def main():
         # only compare targets that the other side could have mapped: ours maps a subset of the code/data
         if a.data:
             so = {t for t in so if orig_mapped(t)}
+            # artefact 1: a non-pointer immediate that happens to equal an original address (ours kept it verbatim, so the
+            # raw value is the same on both sides; QueryFreeSpace 0x5C3A78, HasGameInvites 0x400000, GetCupType 0x6E3455)
+            oraw = set(r_orig) | orig_imms(orig_x, ova, osz)     # also immediates outside the data range (0x2A002A, a wchar pair)
+            su0 = set(su)
+            su = {v for v in su if v in so or rawof.get(v) not in oraw}
+            # artefact 2: an ours reference past the first word of a src-defined global that lives in a src object (not the
+            # data/rdata blob objects): it is a static/header variable (kRandScale, ...) the map doesn't name
+            # artefact 3: the same symbol is reached on both sides, only the addressing differs (the original indexes or
+            # adds to a base register, ours folded a constant index into an absolute operand; GetCarId, PickCar, ...)
+            lo_syms = {osym(t) for t in loose_refs(orig_x, ova, osz)}
+            su = {v for v in su if v in so or osym(v) not in lo_syms}
+
+            def _static(v):
+                k = bisect.bisect_right(S.addrs, rawof[v]) - 1
+                return S.addrs[k] != rawof[v] and S.names[k][1] not in ("data.obj", "rdata.obj", "mvp_stubs.obj")
+            su = {v for v in su if not _static(v)} | (su0 & so)
         else:
             known = set(back.values())
             so &= known
@@ -196,6 +294,12 @@ def main():
                 print("    original only: " + " ".join(f"{v:#x}" for v in sorted(so - su)))
             if su - so:
                 print("    ours only:     " + " ".join(f"{v:#x}" for v in sorted(su - so)))
+            if a.trace and a.data and su - so:
+                print("    orig order:    " + " ".join(f"{v:x}" for v in r_orig if orig_mapped(v)))
+                print("    ours order:    " + " ".join(f"{v:x}" for v in r_ours))
+                for v in sorted(su - so):
+                    k = bisect.bisect_right(S.addrs, rawof[v]) - 1
+                    print(f"      ours-only {v:#x} = our {rawof[v]:#x} after map symbol {S.names[k][0]} ({S.names[k][1]}) {rawof[v] - S.addrs[k]:+#x}")
     print(f"checked {checked} functions; {bad} with a different callee/function-pointer set")
 
 

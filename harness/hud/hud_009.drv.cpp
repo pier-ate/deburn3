@@ -44,14 +44,13 @@ CGraphicsManager g_graphicsManager;     // 0x004D6170
 CHudWidget3AB3C8 g_hudWidget3AB3C8;     // 0x003FDFF0
 CDistanceWidget  g_distanceWidget;      // 0x003FE410
 CTimerWidget     g_timerWidget;         // 0x003FDFA8
-CMessageWidget   g_messageWidgets[2];   // 0x003FE4B8, 0x003FF190
+CMessageWidget   g_messageWidget0, g_messageWidget1;    // 0x003FE4B8, 0x003FF190
 CLetterboxWidget g_letterbox;           // 0x003FF2C8
 CHudWidget3AB32C g_popupBarWidget;      // 0x003FF338
 CButtonWidget    g_buttonWidget;        // 0x003FF304
-CCrashBreakerWidget g_crashBreakers[2]; // 0x003FDF10, 0x003FEF88
+CCrashBreakerWidget g_crashBreaker0, g_crashBreaker1;   // 0x003FDF10, 0x003FEF88
 CCountdownWidget g_countdownWidget;     // 0x003FDF70
-CStrikeWidget    g_strikeWidgets[2];    // 0x003FE268, 0x003FEFE8
-char             g_strikeArgs[2][0x20]; // 0x003FDC00, 0x003FED50
+CStrikeWidget    g_strikeWidget0, g_strikeWidget1;      // 0x003FE268, 0x003FEFE8
 CBarWidget       g_barWidget0, g_barWidget1;        // 0x003FDC00, 0x003FED50
 CSpeedWidget     g_speedWidget0, g_speedWidget1;    // 0x003FDD48, 0x003FEE98
 CPositionWidget  g_positionWidget0, g_positionWidget1;  // 0x003FD4A0, 0x003FE5F0
@@ -72,7 +71,7 @@ extern void __stdcall HudSetAllStates(CHud *hud);
 extern void HudInitLayoutWidgetsA(CHud *hud);
 extern void HudInitLayoutWidgetsB(CHud *hud);
 
-CHudWidget *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidgets[0] };
+CHudWidget *g_widgets[4] = { &g_hudWidget3AB3C8, &g_distanceWidget, &g_timerWidget, &g_messageWidget0 };
 float g_dt;
 int g_screenWidth, g_screenHeight, g_safeAreaLeft, g_safeAreaRight, g_safeAreaTop;
 CVec2 g_a, g_b;

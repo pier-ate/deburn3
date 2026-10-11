@@ -3590,7 +3590,7 @@ address,name,kind,convention,confidence,source,notes
 0x000E48E0,C_vt_003AB500::Func_E48E0,function,custom(this=edx;ecx=index;eax=icon) ret 8,medium,p126_fe,adds a 40 high icon sprite
 0x000E4990,C_vt_003AB500::Func_E4990,function,custom(this=ecx;eax;esi) ret 0x14,medium,p126_fe,sets up a row item with two sprites and prompts
 0x000BA100,C_vt_003AB4F0::Update,function,custom(this=esi),high,p126_fe,builds the fader image sprite
-0x004646D4,g_feIconTextures,data,,medium,p126_fe,8 CTexture* indexed by icon
+0x004646D4,g_feIconSlotTextures,data,,medium,p126_fe,8 CTexture* indexed by icon
 0x004646F4,g_feIconFlags,data,,medium,p126_fe,8 ints indexed by icon
 0x00571A24,g_fe_571A24,data,,low,p126_fe,float (icon sprite width)
 0x0007FFE0,ConfirmNameEntry,function,custom(esi=SNameEntryFlow*),medium,p128_fe,confirms typed name: store in profile and start save slot
@@ -3906,7 +3906,7 @@ address,name,kind,convention,confidence,source,notes
 0x000CFCC0,C_vt_003AB5A8::Func_CFCC0,func,this=ebx,matched,p169_fe,"backspace: drops one char, scrolls window, shrinks end until width fits"
 0x000ADD60,COnlineScreen3AC0F0::Func_ADD60,func,this=eax,unknown,p169_fe,"tail-jumped from 0x6EB35 (result 0x1b); sub esp 0xcc, state 3 check at +0xD4D"
 0x004D6188,g_fontSmall,data,,likely,p169_fe,"CFont* (g_graphicsManager+0x18) used by widget text measurement"
-0x00570E18,g_feTextLimit,data,,likely,p169_fe,"float .data: right edge of the text field (minus 5.0f)"
+0x00570E18,g_feTextRightEdge,data,float,likely,p169_fe,"float .data: right edge of the text field (minus 5.0f)"
 0x00086D90,Func_86D90,function,custom(eax=screen),medium,p172_fe,rebuilds the voice-mode menu row on C_vt_003ABEEC
 0x00086E70,Func_86E70,function,custom(eax=screen),medium,p172_fe,toggles buddy presence and re-captions the menu row
 0x00061930,Func_61930,function,custom(eax=block),high,p172_fe,load-screen block for the rank-based mode (CLoadScreenBlock)
@@ -4089,8 +4089,8 @@ address,name,kind,convention,confidence,source,notes
 0x00754804,s_halfHeight,data,,likely,src/hud/hud_009.cpp,CHud::SetViews function static (init flag bit 2 of 0x75480C)
 0x0075480C,s_setViewsInitFlags,data,,likely,src/hud/hud_009.cpp,CHud::SetViews static-init flags
 0x003FF338,g_popupBarWidget,data,,likely,src/hud/hud_009.cpp,CHudWidget3AB32C instance
-0x003FDF10,g_crashBreakers,data,,likely,src/hud/hud_009.cpp,CCrashBreakerWidget[0]; [1] at 0x3FEF88
-0x003FE268,g_strikeWidgets,data,,likely,src/hud/hud_009.cpp,CStrikeWidget[0]; [1] at 0x3FEFE8
+0x003FDF10,g_crashBreaker0,data,,likely,src/hud/hud_009.cpp,CCrashBreakerWidget player 0; player 1 is g_crashBreaker1 at 0x3FEF88 (0x1078 later: not an array)
+0x003FE268,g_strikeWidget0,data,,likely,src/hud/hud_009.cpp,CStrikeWidget player 0; player 1 is g_strikeWidget1 at 0x3FEFE8 (not an array)
 0x0013F3F0,CAudioGame::UpdateTakeLoop,function,thiscall-edi,medium,p201_aud,take-loop timer +0x3D30 fades the take cue volume and g_audio3EBFD0 duck
 0x00151490,CTrackAudio::Func_151490,function,custom-pos-eax-flag-cl-stack-this-t,high,p201_aud,starts the car-alarm style one-shot (bank sound 0x4ED677740EA40000)
 0x00149DB0,EngineListenerResponse,function,stdcall-eax-ebx-edi,medium,p201_aud,doppler/distance pitch+gain of a vehicle sound slot via curve at slot+0x9C
@@ -4355,7 +4355,7 @@ address,name,kind,convention,confidence,source,notes
 0x0049C11C,g_frameInterval,data,int,guess,p245_game,20 on PAL 50 Hz else 16 (written by CRaceObj::Init)
 0x004A1EB8,g_frameCountNext,data,int,guess,p245_game,g_frameCount+4; zeroed in CRaceObj::Init
 0x00499E48,g_499E48,data,int,guess,p245_game,zeroed in CRaceObj::Init
-0x0044CB20,g_saveSpaceFree,data,char[],guess,p245_game,g_profile points here after CRaceObj::Init
+0x0044CB20,g_profileBuf44CB20,data,char[],guess,p245_game,g_profile points here after CRaceObj::Init
 0x001A10E0,CTrafficWorld::ResetAll,function,thiscall-esi,medium,p246_world,clears drivers/cars/nodes (ring buffers) and lane tables; called from CB3World::Construct 0x1A9CF9
 0x001A3AE0,StepSectionLoad,function,stdcall,medium,p246_world,staged (8 stages) per-section loader: lights/spans/node values/times/tables/lane infos/events; callers 0x1A1B43 0x1A22BC
 0x001A0B70,TrafficCarLaneOffset,function,custom-esi,medium,p246_world,steering offset toward closest slower car on lane/neighbour lanes; caller 0x19FE03
@@ -4538,7 +4538,7 @@ address,name,kind,convention,confidence,source,notes
 0x003C84CC,g_headFontName,data,,likely,p279_rend,char* "HeadFont"
 0x004A1D28,g_blurEffectsOn,data,,guess,p279_rend,byte set to 1 by InitBlurEffects
 0x004D6FE0,g_blurTune,data,,guess,p279_rend,8 floats + byte at +0x25 (0x4D7005)
-0x00417390,g_splineBasis,data,,medium,p281_worl,8x4 floats: cubic spline weight rows used by SplineBasis (0x19EBA0)
+0x00417390,g_splineBasisFrame,data,,medium,p281_worl,8x4 floats: cubic spline weight rows used by SplineBasis (0x19EBA0)
 0x0019EBA0,SplineBasis,function,custom(ecx=p2 edx=p1 esi=p0 edi=tan; stack p3 pos),high,p281_worl,harness MATCH
 0x003895E8,g_strikeAwardDefs,data,,medium,p283_hud,17 x 16-byte award icon defs {a;stages;type;flags}
 0x004608F0,g_strikePipLayers,data,,medium,p283_hud,int table indexed by StrikeAwardDef.type (zero in file; filled at runtime)

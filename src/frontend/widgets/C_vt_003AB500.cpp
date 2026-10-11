@@ -424,7 +424,7 @@ void C_vt_003AB500::Func_E4840(int index)
     g_sfx.PlayIntro();
 }
 
-extern CTexture *g_feIconTextures[8];  // 0x004646D4
+extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xAF]; own name so the symbol is unambiguous)
 extern int g_feIconFlags[8];            // 0x004646F4
 extern float g_fe_571A24;               // 0x00571A24
 
@@ -438,7 +438,7 @@ void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
     CVec2 size(g_fe_571A24, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
     CVec2 pos(x, 0.0f);
-    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feIconTextures[icon],
+    spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feIconSlotTextures[icon],
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, g_feIconFlags[icon]);
 }
 
