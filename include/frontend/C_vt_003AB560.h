@@ -7,19 +7,54 @@
 #include "frontend/feicons.h"           // CFeSpriteDef
 #include "frontend/felist.h"            // CFeListPos
 
-struct SBuddyRowText                    // 0x50: one coloured text line of the roster
-{
+struct CFont;
+struct SBuddyRowText                    // 0x50: one coloured text line of the roster (starts at the
+{                                       // colour, +0x20 into the game's 0x50 record)
     CVec4                 colour;       // +0x00
-    char                  m_10[0x28 - 0x10];
+    CVec2                 pivot;        // +0x10
+    char                  m_18[0x20 - 0x18];
+    float                 height;       // +0x20
+    CFont                *font;         // +0x24
     const unsigned short *text;         // +0x28
-    char                  m_2C[0x50 - 0x2C];
+    int                   m_2C;         // +0x2C
+    char                  m_30[0x50 - 0x30];
 };
-struct SBuddyRowSlot                    // 0x30
+struct SBuddyCell                       // 0xC: draw callbacks and their data
 {
-    int  m_00;                          // +0x00
-    char m_04[8];
-    int  m_0C;                          // +0x0C
-    char m_10[0x30 - 0x10];
+    void *draw;                         // +0x00
+    void *drawText;                     // +0x04
+    void *data;                         // +0x08
+};
+struct SBuddyRowSlot                    // 0x30: four cells (icon, icon, name, state)
+{
+    SBuddyCell cell[4];
+};
+struct SBuddyIcon                       // 0x40: draw context of a row icon
+{
+    CVec4 colour;                       // +0x00
+    CVec2 size;                         // +0x10
+    CVec2 pivot;                        // +0x18
+    CVec2 uv0;                          // +0x20
+    CVec2 uv1;                          // +0x28
+    int   texture;                      // +0x30
+    char  m_34[0x40 - 0x34];
+};
+struct SBuddyDim                        // 0xC: size of a row or column of the table
+{
+    float a;                            // +0x00
+    float b;                            // +0x04
+    bool  c;                            // +0x08
+    char  m_09[3];
+};
+struct SBuddyTable                      // 0x20 (at +0x18 of the widget)
+{
+    CVec2      size;                    // +0x00
+    int        rows;                    // +0x08
+    int        cols;                    // +0x0C
+    SBuddyDim *rowDims;                 // +0x10
+    SBuddyDim *colDims;                 // +0x14
+    SBuddyRowSlot *cells;               // +0x18
+    unsigned short *textEnd;            // +0x1C
 };
 
 class C_vt_003AB560 : public CFeWidget
@@ -34,15 +69,22 @@ public:
     void Func_BBB90(int arg);           // 0xBBB90 (this=EDI, ret 4): not decompiled
 
     int           m_online;             // +0x0C number of buddies online at the last refresh
-    char          m_10[0x110 - 0x10];
+    bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll
+    char          m_11[0x18 - 0x11];
+    SBuddyTable   m_table;              // +0x18
+    SBuddyDim     m_rowDims[10];        // +0x38
+    SBuddyDim     m_colDims[4];         // +0xB0
+    SBuddyRowSlot m_hdrRow;             // +0xE0 header row (cells 2 and 3 used)
     SBuddyRowSlot m_rows[9];            // +0x110
-    char          m_2C0[0x760 - 0x2C0];
+    SBuddyIcon    m_icons[9];           // +0x2C0 first icon of each row
+    SBuddyIcon    m_icons2[9];          // +0x500 second icon of each row
+    char          m_740[0x760 - 0x740];
     SBuddyRowText m_names[9];           // +0x760
     SBuddyRowText m_states[9];          // +0xA30
     char          m_D00[0xE20 - 0xD00];
     unsigned short *m_nameA[9];         // +0xE20 display name buffers
     unsigned short *m_nameB[9];         // +0xE44 roster name buffers
-    char          m_E68[4];
+    unsigned short *m_E68;              // +0xE68 end of the name buffers
     CFeSpriteDef *m_E6C;               // +0xE6C on layer m_layer + 2
     CFeSpriteDef *m_E70;                // +0xE70 on layer m_layer
     CFeSpriteDef *m_root;               // +0xE74 root node
@@ -54,5 +96,17 @@ public:
 };
 
 extern float g_fe_406788;               // 0x00406788 (.data, 536.0)
+extern float g_fe_40678C;               // 0x0040678C (.data, 272.0: with g_fe_406788 the table size)
+extern float g_fe_406780, g_fe_406784;  // 0x00406780, 0x00406784 (.data, 544.0, 272.0: the panel size)
+extern float g_fe_406790, g_fe_406794;  // 0x00406790, 0x00406794 (.data, 48.0, 112.0: the root position)
+
+#define BUDDY_OFF(m) ((int)&((C_vt_003AB560 *)0)->m)
+typedef char CheckOff_BuddyHdrRow[BUDDY_OFF(m_hdrRow) == 0xE0 ? 1 : -1];
+typedef char CheckOff_BuddyRows[BUDDY_OFF(m_rows) == 0x110 ? 1 : -1];
+typedef char CheckOff_BuddyIcons2[BUDDY_OFF(m_icons2) == 0x500 ? 1 : -1];
+typedef char CheckOff_BuddyNames[BUDDY_OFF(m_names) == 0x760 ? 1 : -1];
+typedef char CheckOff_BuddyNameA[BUDDY_OFF(m_nameA) == 0xE20 ? 1 : -1];
+typedef char CheckOff_BuddyTable[BUDDY_OFF(m_table) == 0x18 ? 1 : -1];
+typedef char CheckSize_BuddyWidget[sizeof(C_vt_003AB560) == 0xE90 ? 1 : -1];
 
 #endif

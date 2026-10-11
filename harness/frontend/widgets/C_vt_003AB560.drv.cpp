@@ -9,15 +9,17 @@
 typedef bool (C_vt_003AB560::*PFN560_BC490)(char *);
 PIN_METHOD(C_vt_003AB560, Func_BC490, PFN560_BC490);
 
-void C_vt_003AB560::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB560 g_w560;
 bool g_w560Sink;
+volatile int g_w560Buf;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
     w->Release();
     C_vt_003AB560 *p = &g_w560;
     char name[16];
+    p->Func_BAB00(g_w560Buf);
+    w->Slot0(1);
     g_w560Sink = p->Func_BC490(name);
     ALIGN_PROVIDER();
     g_w560Sink = p->Func_BC2F0();
