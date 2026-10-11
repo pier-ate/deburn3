@@ -475,6 +475,7 @@ void *LobbyTrackerCreate(LobbyApiRefT *lobby, int kind);        // 0x21BBA0
 int  LobbyTrackerReady(void *tracker);                          // 0x21BEA0
 int  LobbyTrackerRequest(void *tracker, int kind, const char *name);   // 0x21BD40 (p424_mix: ECX forwarded from 0x213970; 0 = accepted)
 void LobbyTrackerReset(void *tracker);                          // 0x21BC20
+int  LobbyTrackerGetString(void *tracker, int a, int index, char *buf, int size);   // 0x21BE40 (p472_fe: cdecl, non-LTCG; 0 = no entry)
 void LobbyTrackerSetKind(void *tracker, const char *kind);      // 0x21BC50
 void *LobbyListCreate(LobbyApiRefT *lobby, int kind, int a, int b);   // 0x216330
 void LobbyListFlush(void *list);                                // 0x21C070

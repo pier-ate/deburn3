@@ -24,6 +24,7 @@
 #include "frontend/fetitle.h"           // g_feTexture46468C
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 #include "gamemodes/racestats.h"        // g_savedGoalMet
+#include "camera/cartables.h"           // g_carIds
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 
@@ -415,6 +416,97 @@ extern float g_fe_4084C8, g_fe_4084CC;  // 0x004084C8 / 0x004084CC (18.0f each, 
 extern CFont *g_fontSmall;              // 0x004D6188
 
 template <class T> static inline T &WAt(void *p, int off) { return *(T *)((char *)p + off); }
+
+extern float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0;   // 0x571AA8, 0x571B94, 0x571B64, 0x571AD0
+extern float g_fe_4084C0, g_fe_4084C4;  // 0x004084C0 / 0x004084C4 (64.0f, 32.0f, .data)
+extern CVec4 g_fe_4084F0;               // 0x004084F0 (.data: 1.0f first)
+
+// FUNCTION: 0x000eb5e0 (NONMATCHING first draft, 1 compile; the extent is 0xEB5E0-0xEBE1F (the start list wrongly cuts it at 0xEBB00). Logic follows the disassembly: every sprite is made by g_feTexDict.Alloc + SetupFontText, where the game calls Alloc and SetFontText only in the first loop and expands both (the inline free-list pop and a hand-placed font-text sprite with colour g_feColourSelected) in the other three; the car-icon branch uses CTexDict::Find where the game walks the dictionary with _stricmp; not tried: registers, frame (game 0xB4), the expanded Alloc/Place shapes)
+// Builds the rows of the 3-column list page `w` (the caller is FeListScroll 0xEAC60): `count` header
+// texts, then `rows` rows of two text cells and a third cell that is either a text (texts != 0) or a
+// car icon (car ids in carIdx, frame numbers in frames, -999 = the plain icon).
+void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+                          const unsigned short *const *cellB, const int *carIdx, const int *frames,
+                          const unsigned short *const *texts, const unsigned short *const *titles)
+{
+    float colX[3];
+    colX[0] = g_fe_571AA8;
+    colX[1] = g_fe_571B94;
+    colX[2] = g_fe_571B64;
+    CFeNode *owner = WAt<CFeNode *>(w, 0xD4);
+    if (!owner)
+        owner = WAt<CFeNode *>(w, 0xD0);
+    float y0 = g_fe_571B2C + 120.0f;
+    for (int i = 0; i < count; i++) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x80 + i * 4) = spr;
+        CVec2 anchor(colX[i], y0);
+        CVec2 pivot(0.0f, 0.0f);
+        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_fe_5578B0, titles[i], g_2dTextDraw[1], 25.0f);
+    }
+    float y1 = g_fe_571AD0 + 120.0f;
+    float pitch = g_fe_571BA4;
+    for (int j = 1; j <= rows; j++) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x8C + (j - 1) * 12) = spr;
+        CVec2 anchor(g_fe_571AA8, (float)(j - 1) * pitch + y1);
+        CVec2 pivot(0.0f, 0.0f);
+        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, cellA[j - 1], g_2dTextDraw[1], 20.0f);
+    }
+    for (int j = 1; j <= rows; j++) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x90 + (j - 1) * 12) = spr;
+        CVec2 anchor(g_fe_571B94, (float)(j - 1) * pitch + y1);
+        CVec2 pivot(0.0f, 0.0f);
+        spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, cellB[j - 1], g_2dTextDraw[1], 20.0f);
+    }
+    if (!texts)
+        y1 += g_fe_4084C4 * 0.5f;
+    for (int k = 0; k < rows; k++) {
+        CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, WAt<short>(w, 8) + 1);
+        WAt<CFeSpriteDef *>(w, 0x94 + k * 12) = spr;
+        WAt<CFeNode *>(spr, 0x38) = owner;
+        float y = (float)k * pitch + y1;
+        if (texts) {
+            CVec2 anchor(g_fe_571B64, y);
+            CVec2 pivot(0.0f, 0.0f);
+            spr->SetupFontText(g_fontSmall, &anchor, &pivot, &g_feColourSelected, texts[k], g_2dTextDraw[1], 20.0f);
+            continue;
+        }
+        int car = carIdx[k];
+        CgsID id = (car != -1 && car < 0x43) ? g_carIds[car] : 0x5B55839B95EB4000ui64;
+        char name[16];
+        CgsIDToString(id, name);
+        for (char *p = name + 11; p >= name && *p == ' '; p--)
+            *p = 0;
+        CTexture *tex = g_feTextures->Find(name);
+        if (!tex)
+            tex = g_feTextures->Find("COMPCAR1");
+        CVec4 colour;
+        int frame = 0;
+        if (frames[k] == -999) {
+            colour = *(const CVec4 *)&g_fe_4084F0;
+        } else {
+            unsigned char nframes = *(unsigned char *)((char *)tex + 0x69);
+            colour = *(const CVec4 *)g_feCameraTarget;
+            if (nframes > 1)
+                frame = frames[k] % nframes;
+        }
+        WAt<CTexture *>(spr, 0x30) = tex;
+        WAt<int>(spr, 0x34) = frame;
+        WAt<float>(spr, 0x20) = 0.0f;
+        WAt<float>(spr, 0x24) = 0.0f;
+        WAt<float>(spr, 0x28) = 1.0f;
+        WAt<float>(spr, 0x2C) = 1.0f;
+        CVec2 size(g_fe_4084C0, g_fe_4084C4);
+        CVec2 pivot(0.0f, 0.5f);
+        spr->pos.x = (g_fe_571B64 - 10.0f) - size.x * pivot.x;
+        spr->pos.y = y - size.y * pivot.y;
+        spr->size = size;
+        spr->colour = colour;
+        spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
+    }
+}
 
 // FUNCTION: 0x000ebe20 ?Func_EBE20@@YGXHPAVC_vt_003AB520@@HPBQBG@Z (NONMATCHING first draft, 1 compile: frame 0x48 vs the game's 0x94 (the game keeps the u/v/size/pivot values as stack locals, a CHudSprite::Place shape) and the loop-invariant 0/1/0.5 constants are reloaded instead of living in xmm4-6; logic follows the disassembly; the game takes the page in ECX and keeps xmm4/xmm5/xmm6/xmm7 (0, 1, 0.5, the x anchor) live across the loop; not tried: register homes, the inlined AddChild order, the CHudSprite::Place shape for the two sprites)
 // Builds the goal-selector rows of the list widget `w` for `page` (five goals per page): per row an

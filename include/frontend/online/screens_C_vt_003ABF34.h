@@ -234,7 +234,9 @@ struct COnlinePlayerInput
     short m_28;                         // +0x28 up (0xA0BF0)
     char  m_pad2a[0x34 - 0x2a];
     short m_34;                         // +0x34 down
-    char  m_pad36[0x58 - 0x36];
+    char  m_pad36[0x40 - 0x36];
+    short m_40;                         // +0x40 accept (p472_fe: 0xAE320)
+    char  m_pad42[0x58 - 0x42];
     short m_58;                         // +0x58 (0xA0BF0: the kick prompt request)
     char  m_pad5a[0x72 - 0x5a];
     short m_72;                         // +0x72 (cleared when the screen reads it, 0x9FA60)

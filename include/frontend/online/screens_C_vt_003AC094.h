@@ -59,6 +59,7 @@ public:
     void Slot1();
     void UpdateList();                  // 0xAF380 (this on the stack, ret 4): refills the seven rows
     bool Func_AF090();                  // 0xAF090 (this=ESI): builds the list layout and shows it
+    void Func_AE800();                  // 0xAE800 (this=EBX; p472_fe: declared only, not decompiled)
     // 0xAEE30 (this=EAX, index=ECX, dst and flag on the stack, ret 8): not decompiled.
     bool Func_AEE30(int index, UTF16 *dst, int flag);
 
@@ -76,10 +77,12 @@ public:
     CListState m_list;                  // +0xAB0
     CFeSpriteDef *m_sprites[7];         // +0xBE4 the rows' text sprites
     int     m_index;                    // +0xC00 the selected caption
-    char    m_pad0c04[0xc1c - 0xc04];
-    unsigned char m_c1c;                // +0xC1C
+    CFeListPos m_pos;                   // +0xC04 (0xAE320: up/down/accept through Prev/Next)
+    char    m_c08[0x14];                // +0xC08 the menu items 0xAE320 hands to SetupDefault
+    signed char m_c1c;                  // +0xC1C the screen's state (0xAE320 switches on it; movsx)
     char    m_pad0c1d[0xc20 - 0xc1d];
 };
 
 extern float g_fe_56F230;               // 0x0056F230 colour fall-off per row
+extern float g_fe_56F20C;               // 0x0056F20C (p472_fe: the list box width 0xAE320 passes to SetupDefault)
 #endif

@@ -12,6 +12,12 @@
 #include "frontend/C_vt_003ABEE4.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
+#include "net/netsession_min.h"
+#include "frontend/online/screens_C_vt_003ABF34.h"
+#include "audio/sfxplayer.h"
+#include "game/raceobj.h"
+#include <string.h>
+#include <stdlib.h>
 
 // The caption text ids (0x3EB058, initialised data).
 static int s_captionIds[15] = { 0x4b0, 0x4b1, 0x4b4, 0x4ba, 0x4bc, 0x4be, 0x4bf, 0x4c5,
@@ -23,6 +29,139 @@ extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 // Formats a signed number with the thousands separator (the game shares this tail between the cases).
 // A macro (a helper function was tried too).
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
+
+// FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ (NONMATCHING)
+// Differs only in two instructions: the SetupDefault call (case 2, back) loads ecx=&m_c08 then
+// edx=&m_pos in the game, edx then ecx here (C_vt_003AB558::SetupDefault 0xF0E70 is declared
+// (items, list, width); the register args come out in declaration order, so the game's order needs
+// (list, items, width) and a re-check of 0xF0E70's own TU; not tried, the only caller is this).
+// Everything else (switch, loop, prompts, sounds, frame) is identical.
+// The list screen's update (this = ECX, virtual slot 0), by the screen state at +0xC1C: 0 reads the
+// 16 option values from the lobby tracker (or fails to the prompt), 3 waits for the prompt, 1 asks
+// the kick question and 2 browses the list (back / up / down).
+void COnlineScreen3AC094::Slot0()
+{
+    if (g_feScreenPhase != 5)
+        return;
+    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    switch (m_c1c) {
+    case 0: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2: {
+            memset(&m_04, 0, 0x40);
+            int *value = &m_04;
+            for (unsigned i = 0; i < 16; i++) {
+                char buf[0x20];
+                if (!LobbyTrackerGetString(g_netSession.m_lobby.m_4b0, 0, i, buf, 0x20))
+                    goto fail;
+                if (lobby->GetRequestStatus() == 1)
+                    goto fail;
+                *value = atol(buf);
+                value++;
+            }
+            m_c1c = 1;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            if (m_0c < 0 || m_0c > 0x43)
+                m_0c = 0;
+            if (m_20 < 0 || m_20 > 0x43)
+                m_20 = 0;
+            if (m_18 < 0 || m_18 > 0x24)
+                m_18 = 0;
+            Func_AE800();
+            return;
+        }
+        case 1:
+        fail: {
+            m_c1c = 3;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            if (g_widgetMgr.m_w0AC4.m_active)
+                g_widgetMgr.m_w0AC4.Release();
+            if (g_fe_55490A)
+                g_widgetMgr.m_w49D0.Func_ED140();
+            const unsigned short *text = g_textBank->strings[0x9D2];
+            const unsigned short *button2 = 0;
+            const unsigned short *button1 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            return;
+        }
+        }
+        return;
+    }
+    case 3:
+        if (g_widgetMgr.m_w0E70.Poll(0, true))
+            return;
+        g_fe_557A68 = 3;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+        return;
+    case 1:
+        if (player->m_40) {
+            if (m_pos.pos == 0) {
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 0, 3);
+                Func_AF090();
+                return;
+            }
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
+            return;
+        }
+        if (player->m_58) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (player->m_28 && m_pos.Prev())
+            return;
+        if (player->m_34)
+            m_pos.Next();
+        return;
+    case 2:
+        if (g_race.input.MenuBack(0)) {
+            if (g_widgetMgr.m_w0AC4.m_active)
+                g_widgetMgr.m_w0AC4.Release();
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 0, 3);
+            g_widgetMgr.m_w0AC4.SetupDefault((CMenuItem *)m_c08, &m_pos, g_fe_56F20C);
+            Func_AE800();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            if (m_index > 0) {
+                g_sfx.Func_141400();
+                m_index = m_index - 1;
+                UpdateList();
+            }
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            if (m_index < 14) {
+                g_sfx.Func_141400();
+                m_index = m_index + 1;
+                UpdateList();
+            }
+        }
+        return;
+    }
+}
 
 // FUNCTION: 0x000aee30 (NONMATCHING structure and every case body match except register roles: with IntToWStr's real convention (value=ECX) we get this=ECX/index=EAX (game this=EAX/index=ECX) and the bank/table loads of cases 9, 11 are ordered bank-first; with a value=EDX stand-in the roles matched; tried: macro vs forceinline helper, unsigned value, bank local, inline_depth(0) for the out-of-line WStrCpy)
 // Writes the text of option `index` into dst: with flag 0 its caption, otherwise its current value

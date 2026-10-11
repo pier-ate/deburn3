@@ -23,6 +23,12 @@ void CFeTexDict::Free(void *mem, int layer)
 
 static void (*volatile g_clob)();
 static volatile int g_sk[16];
+static volatile float g_skf, g_skf2;
+#include "common/xmmparam.h"
+#include "frontend/screenmgr.h"
+#include "frontend/feicons.h"
+#include "frontend/febar.h"
+#include "hud/awardswidget.h"
 
 CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
@@ -70,13 +76,37 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
 
-// 0xD3060 stand-in: this on the stack (ret 4).
-void C_vt_003AB5C8::Layout()
+// 0xD3060 is the real body in the source now (p472_fe). Its callees:
+float g_fe_571174, g_fe_571164;                 // 0x571174, 0x571164
+CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;     // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+CFont *g_font;                                  // 0x4D6180
+HudDrawFn g_hudFontTextDraw;                    // 0x3A7B88
+CFeFade g_feFade;                               // 0x557880
+CVec4 g_feColourSelected;                       // 0x557890
+// 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, five stack arguments, ret 0x14.
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
+                                 const unsigned short *text, PFN_FeSpriteDraw draw, float height)
 {
-    CONV_STACK_THIS();
-    ALIGN_NEED();                       // 0xD3060 has an 8-aligned frame: SetValue pads for it (push ecx)
-    g_sk[2] = m_current;
+    CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(text); CONV_STACK(draw);
+    g_sk[3] = (int)font;
+    g_sk[4] = (int)anchor + (int)pivot + (int)colour + (int)text + (int)draw;
+    g_skf = height;
+    XmmBusy2();
+    g_skf2 = height;
     g_clob();
+    size.x = g_skf;
+    size.y = g_skf2;
+}
+// 0xB52A0 CFeBarSprite::Setup: this=ESI, centre=EDI, five stack arguments, ret 0x14.
+void CFeBarSprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *centre,
+                         float fadeFrac, const CVec4 *outer)
+{
+    CONV_STACK(anchor); CONV_STACK(pivot); CONV_STACK(size); CONV_STACK(fadeFrac); CONV_STACK(outer);
+    g_sk[5] = (int)centre;
+    g_sk[6] = (int)anchor + (int)pivot + (int)size + (int)outer;
+    g_clob();
+    this->size = *size;
+    this->colour.w = fadeFrac;
 }
 
 void C_vt_003AB5C8::Slot0(int arg) {}

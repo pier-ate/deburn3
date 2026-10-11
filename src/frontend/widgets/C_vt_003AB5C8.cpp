@@ -11,6 +11,9 @@
 #include "net/fesprites.h"
 #include "cg1/wstring.h"
 #include "core/conv.h"
+#include "frontend/feicons.h"           // g_font, CFeSpriteDef::SetupFontText
+#include "frontend/febar.h"             // CFeBarSprite::Setup
+#include "hud/awardswidget.h"           // g_hudFontTextDraw
 
 // This TU's own layout statics (0x571130-0x571174; .CRT$XCU initialisers).
 static float kPanelWidth  = 368.0f;     // 0x571154
@@ -149,6 +152,63 @@ void C_vt_003AB5C8::SetValue(int v)
     FreeSprites();
     m_current = v;
     Layout();
+}
+
+extern CVec4 g_feColourSelected;                // 0x00557890
+extern float g_fe_571174, g_fe_571164;          // 0x571174, 0x571164
+extern CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;  // 0x407D30, 0x407D40, 0x4A33F0, 0x407D50
+
+// FUNCTION: 0x000d3060 (NONMATCHING first draft, 1 compile (harness stand-ins for SetFontText/Setup are new, the Layout stand-in is gone); the game keeps ~25 locals in the frame (0xD0) with the three CVec2 per bar built in the prologue, we have not matched the frame or the XMM homes; logic follows the disassembly: per row five Allocs (m_b, m_c, m_a at layer + 1, m_f, m_g at + 2), three CFeBarSprite::Setup bars under the meter, then label/value text laid out twice (left aligned, then centred as a pair); not tried: register homes, local CVec2 scopes, the bar locals shared between calls)
+// Lays out the rows of the settings box: for each of the three rows the meter bars and the label /
+// value text pair (this on the stack).
+void C_vt_003AB5C8::Layout()
+{
+    int root = g_feTextureId;
+    LayoutMeters();
+    const float *mp = g_meterPosX;      // +3: column x (0x571214), +6: row y (0x571220)
+    CVec2 barSize(95.0f, 2.0f);
+    CVec2 zero(0.0f, 0.0f);
+    for (int row = 0; row < 3; row++) {
+        m_b[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        m_c[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        m_a[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 1);
+        m_f[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        m_g[row] = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
+        CFeSprite *meter = m_d[row];
+        float top = meter->size.y + meter->pos.y - meter->pos.y;
+        float y2 = top + 12.0f + 30.0f;
+        float x1 = mp[row + 3];
+        float y1 = mp[row + 6];
+        CVec2 anchor1(x1, y1);
+        ((CFeBarSprite *)m_b[row])->Setup(&anchor1, &zero, &barSize, &g_feBarCentreA, 0.0f, &g_feBarOuterA);
+        CVec2 anchor2(x1, y1 + y2 + 2.0f);
+        ((CFeBarSprite *)m_c[row])->Setup(&anchor2, &zero, &barSize, &g_feBarCentreA, 0.0f, &g_feBarOuterA);
+        CVec2 size3(95.0f, y2);
+        CVec2 anchor3(x1, y1 + 2.0f);
+        ((CFeBarSprite *)m_a[row])->Setup(&anchor3, &zero, &size3, &g_feBarCentreB, 0.0f, &g_feBarOuterB);
+        CFeSpriteDef *label = (CFeSpriteDef *)m_f[row];
+        CFeSpriteDef *value = (CFeSpriteDef *)m_g[row];
+        const unsigned short *labelText = m_label[row * 3 + m_current];
+        const unsigned short *valueText = m_value[row * 3 + m_current];
+        float x0 = g_fe_571174 + x1;
+        CVec2 anchorL(x0, y1 + top + 14.0f);
+        label->SetupFontText(g_font, &anchorL, &zero, &g_feColourSelected, labelText,
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
+        *(CVec2 *)&label->textScale = CVec2(2.0f / label->size.x, 2.0f / label->size.y);
+        CVec2 anchorV(label->size.x + x0 + 0.0f, y1 + top + 14.0f + label->size.y * 0.4f);
+        value->SetupFontText(g_font, &anchorV, &zero, &g_feFade.colour, valueText,
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, 24.0f);
+        *(CVec2 *)&value->textScale = CVec2(2.0f / value->size.x, 2.0f / value->size.y);
+        float centred = x0 - (value->size.x + label->size.x + 6.0f) * 0.5f;
+        CVec2 anchorL2(centred, m_c[row]->size.y + m_c[row]->pos.y - 4.0f);
+        label->SetupFontText(g_font, &anchorL2, &zero, &g_feColourSelected, labelText,
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, g_fe_571164);
+        *(CVec2 *)&label->textScale = CVec2(2.0f / label->size.x, 2.0f / label->size.y);
+        CVec2 anchorV2(label->size.x + centred + 3.0f, anchorL2.y);
+        value->SetupFontText(g_font, &anchorV2, &zero, &g_feFade.colour, valueText,
+                             (PFN_FeSpriteDraw)g_hudFontTextDraw, 24.0f);
+        *(CVec2 *)&value->textScale = CVec2(2.0f / value->size.x, 2.0f / value->size.y);
+    }
 }
 
 // FUNCTION: 0x000d3590 ?Open@C_vt_003AB5C8@@ (NONMATCHING convention/frame/body shape agree; differs: the game copies the bump-allocator pointer eax->ecx->edi and enters the row loop with `jmp` over an alignment pad (ours loads straight into edi and falls into a `lea esp,[esp]` pad); rest of the diff was offset-shifted so not verified line by line; tried: += 0x80 vs AllocText inline, base/buf copy, do/while loops, CONV_STACK_THIS)

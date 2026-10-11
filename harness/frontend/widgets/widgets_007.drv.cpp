@@ -240,6 +240,8 @@ __declspec(noinline) void EcbCaller2(int a, int flag)
 // Globals of 0xEBE20 (the goal-selector row builder).
 float g_fe_571B2C, g_fe_571BEC, g_fe_571B24, g_fe_571BA4;
 float g_fe_4084C8, g_fe_4084CC;
+float g_fe_571AA8, g_fe_571B94, g_fe_571B64, g_fe_571AD0, g_fe_4084C0, g_fe_4084C4;     // 0xEB5E0
+CVec4 g_fe_4084F0;
 CFont *g_fontSmall;
 extern "C" CTexture *g_arrowStorage[32];
 CTexture *g_arrowStorage[32];
@@ -252,8 +254,24 @@ static __declspec(noinline) void EbeCaller(int page)
     Func_EBE20(page, &g_widgetMgr.m_w5B58, 5, g_ebeTexts);
 }
 
+// 0xEAC60 calls 0xEB5E0 as (titles=EAX, 3=EDX, w, 5, four local arrays, 0) with the arrays in its frame.
+extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
+void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+                          const unsigned short *const *cellB, const int *carIdx, const int *frames,
+                          const unsigned short *const *texts, const unsigned short *const *titles);
+static __declspec(noinline) void Eb5CallerA(int row)
+{
+    const unsigned short *titles[3] = { g_ebeTexts[0], g_ebeTexts[1], g_ebeTexts[2] };
+    const unsigned short *cellA[5] = { g_ebeTexts[0], g_ebeTexts[1], g_ebeTexts[2], g_ebeTexts[3], g_ebeTexts[4] };
+    const unsigned short *cellB[5] = { g_ebeTexts[4], g_ebeTexts[3], g_ebeTexts[2], g_ebeTexts[1], g_ebeTexts[0] };
+    int carIdx[5] = { row, row + 1, row + 2, row + 3, row + 4 };
+    int frames[5] = { row - 1, row - 2, row - 3, row - 4, row - 5 };
+    Func_EB5E0(3, &g_widgetMgr.m_w5B58, 5, cellA, cellB, carIdx, frames, 0, titles);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
+    Eb5CallerA(row);
     EbeCaller(row);
     EcbCaller(row, flag);
     EcbCaller2(flag, row);

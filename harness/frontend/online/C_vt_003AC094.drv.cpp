@@ -19,7 +19,6 @@ char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall };
 
-void COnlineScreen3AC094::Slot0() {}
 void COnlineScreen3AC094::Slot1() {}
 COnlineScreen3AC094 g_screenList;
 
@@ -61,7 +60,10 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
 
 extern "C" __declspec(dllexport) void HarnessEntry(int k)
 {
-    if (k == 1)
+    if (k == 2) {
+        COnlineScreen3AC094 *s = &g_screenList;
+        s->Slot0();
+    } else if (k == 1)
         g_screenList.Func_AF090();
     else
         g_screenList.UpdateList();

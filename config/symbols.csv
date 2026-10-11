@@ -5570,3 +5570,8 @@ address,name,kind,convention,confidence,source,notes
 0x0038FFBC,kPlayTextSep,data,wchar[],medium,p471_mix,run of spaces between the two texts of mode 5
 0x0056B0E0,g_feMovieFadeC,data,float,low,p471_mix,movie fade time of mode 2 (name placeholder)
 0x0056B0A8,g_feMovieFadeD,data,float,low,p471_mix,movie fade time of mode 3 (name placeholder)
+0x000AE320,C_vt_003AC094::Slot0,function,thiscall,medium,p472_fe,online option list update; NONMATCHING (SetupDefault arg order)
+0x000AE800,COnlineScreen3AC094::Func_AE800,function,custom(this=EBX),low,p472_fe,declared only; called by Slot0 (cases 0 and 2)
+0x0021BE40,LobbyTrackerGetString,function,cdecl,low,p472_fe,lobby tracker query (tracker,0,index,buf,32); non-LTCG
+0x000EB5E0,Func_EB5E0,function,stdcall(regs eax edx),medium,p472_fe,list page row builder (called by FeListScroll 0xEAC60)
+0x000D3060,C_vt_003AB5C8::Layout,function,stdcall-this-on-stack,medium,p472_fe,settings box rows; NONMATCHING
