@@ -72,13 +72,44 @@ CVec4 g_fe_5578B0, g_feColourSelected;
 float g_fe_571AD4, g_fe_571B44, g_fe_571AEC, g_fe_571BD0, g_fe_571BD4;
 void *volatile g_selEscape[] = { g_feCameraTarget, &g_fe_5578B0, &g_feColourSelected };
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx) { g_ssSink[20] = (int)spr + (int)ctx; }
-// 0xEAC60: this=ESI, cur on the stack, ret 4.
-void C_vt_003AB520::FeListScroll(int cur)
+// 0xEAC60 FeListScroll is now real source (src/frontend/widgets/widgets_007.cpp); its callees and data follow.
+#include "assets/vehicledb.h"
+#include "assets/events.h"
+#include "frontend/fetext.h"
+#include "game/savegame.h"
+static volatile int g_lsSink[8];
+static volatile float g_lsF;
+SGameProgress g_progress;
+extern const UTF16 g_defaultRecordName[5];
+extern const int g_modeTextIds3[20];
+const UTF16 g_defaultRecordName[5] = { '#', '@', '|', '^', 0 };
+UTF16 g_feRowNames[5][9];
+const int g_modeTextIds3[20] = { 0xB3D, 0xB3E, 0xB3F, 0xB40, 0xB41, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 };
+CVec4 g_fePanelColourA, g_fePanelColourB;
+float g_fe_571BE4;
+UTF16 g_thousandSep = ',';
+UTF16 g_minusSign = '-';
+void *volatile g_lsEscape[] = { &g_progress, g_feRowNames, &g_fePanelColourA, &g_fePanelColourB, &g_fe_571BE4 };
+// 0x157720 / 0x158640 (cdecl, CgsID by value on the stack).
+int FindVehicleIndex(CgsID id) { g_lsSink[0] = *(int *)&id; g_ssClob(); return g_lsSink[1]; }
+int FindTrackIndex(CgsID id) { g_lsSink[2] = *(int *)&id; g_ssClob(); return g_lsSink[3]; }
+// 0x63FD0 (seconds=XMM0, out on the stack), 0x640B0 (out=EAX, metres on the stack).
+void FormatTime(UTF16 *out, float seconds) { CONV_STACK(out); g_lsSink[4] = (int)out; g_lsF = seconds; g_ssClob(); }
+void FormatDistance(UTF16 *out, float metres) { CONV_STACK(metres); g_lsSink[5] = (int)out; g_lsF = metres; g_ssClob(); }
+// 0x1C5F40: c0=ECX, six on the stack (ret 0x18), `and esp,-16` frame.
+void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
+                                  const CVec2 *size, const CVec4 *c1, int style)
 {
-    CONV_STACK(cur);
+    CONV_STACK(spr);
+    CONV_STACK(anchor);
+    CONV_STACK(pivot);
+    CONV_STACK(size);
+    CONV_STACK(c1);
+    CONV_STACK(style);
+    ALIGN_NEED();
+    g_lsSink[6] <<= (int)c0;
+    g_lsSink[7] = (int)spr + (int)anchor + (int)pivot + (int)size + (int)c1 + style;
     g_ssClob();
-    g_ssSink[21] = (int)this + cur;
-    g_ssSink[22] = (int)this;
 }
 // 0xB52A0 CFeBarSprite::Setup: this=ESI, outer=EDI, five on the stack (ret 0x14). Callee of FeListUpdate (0xEC2E0).
 static volatile int g_flSink[4];

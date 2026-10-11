@@ -5667,3 +5667,14 @@ address,name,kind,convention,confidence,source,notes
 0x003F75C8,g_score3F75C8,data,,low,p510_mix,float 3.0
 0x003F75D0,g_score3F75D0,data,,low,p510_mix,float 4.0
 0x004A1E2C,g_score4A1E2C,data,,low,p510_mix,int registered with the score tuning (g_nextFlashPattern+8)
+0x0007C210,C_vt_003ABEE4::Func_7C210,function,custom,low,p509_fe,stats list fill for sel 0/1 then Func_ECB60 (this=ECX sel=EAX)
+0x004A2C70,g_fe_4A2C70,data,,low,p509_fe,shadow colour CVec4 for column 1 of the stats list
+0x00403698,g_fe_403698,data,,low,p509_fe,stats list size CVec2 (336 wide)
+0x004036A0,g_fe_4036A0,data,,low,p509_fe,icon cell size CVec2 (48 wide)
+0x004036A8,g_fe_4036A8,data,,low,p509_fe,icon uv0 per row (5 x CVec2)
+0x004036D0,g_fe_4036D0,data,,low,p509_fe,icon uv1 per row (5 x CVec2)
+0x003985FC,g_strDollarSpace,data,,low,p509_fe,L"$ " placeholder score text (0xEAC60)
+0x003985E8,g_strDashDash,data,,low,p509_fe,L"--" placeholder time text (0xEAC60)
+0x00398604,g_strDash,data,,low,p509_fe,L"-" placeholder text (0xEAC60)
+0x004688B8,g_feRowNames,data,,low,p509_fe,five 0x12-byte row name buffers of the list page (0xEAC60)
+0x00571BE4,g_fe_571BE4,data,,low,p509_fe,width of the list page grey strip (0xEAC60)

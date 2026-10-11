@@ -99,13 +99,58 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     g_ssSink[9] = (int)ids + (int)a + (int)b + (int)c + (int)d + (int)e + (int)this;
     return true;
 }
-// 0x7C210: this=ECX, sel=EAX; holds a 16-aligned object (and esp,-16).
-void C_vt_003ABEE4::Func_7C210(int sel)
+// 0x7C210 is now real source (src/frontend/screens/C_vt_003ABEE4.cpp); its callees and data follow.
+int  g_44D150, g_44D14C, g_numCarsUnlocked, g_numGoalsDoneB, g_44D168, g_44D1C0, g_goalExtraCount;
+CVec4 g_fe_557990, g_fe_4A2C70;
+CVec2 g_fe_403698, g_fe_4036A0;
+CVec2 g_fe_4036A8[5], g_fe_4036D0[5];
+CTexture *g_fe_464634;
+UTF16 g_minusSign = '-';
+UTF16 g_thousandSep = ',';
+CFont *g_font;
+void *volatile g_ee4Escape3[] = { &g_44D150, &g_44D14C, &g_numCarsUnlocked, &g_numGoalsDoneB, &g_44D168, &g_44D1C0,
+                                  &g_goalExtraCount, &g_fe_557990, &g_fe_4A2C70, &g_fe_403698, &g_fe_4036A0,
+                                  g_fe_4036A8, g_fe_4036D0, &g_fe_464634, &g_font };
+static volatile int g_ee4Sink2[4];
+// 0x1D010 AllGoalsDoneFor: key=ECX, a leaf (the real body: it clobbers only EAX/EDX).
+const int g_goalCarTable[20] = { 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3 };
+bool g_goalDone[20];
+bool AllGoalsDoneFor(int key)
 {
-    CVec4 v; v.x = 1.0f; v.y = 2.0f;
-    g_ssSink[10] = sel << (int)this;
-    g_ssPtr = (float *)&v;
-    g_ssSink[11] = (int)this;
+    int count = 0;
+    for (int i = 0; i < 20; i++) {
+        if (g_goalCarTable[i] == key && g_goalDone[i])
+            count++;
+    }
+    if (count >= 5)
+        return true;
+    return false;
+}
+// 0x63F50 FormatMoney: out=EAX, value=EDX.
+static void __fastcall Ee4Fast(int a, int b) { g_ee4Sink2[2] = a + b; g_clob7BDD0(); }
+PIN_FUNC(Ee4Fast);
+void FormatMoney(UTF16 *out, int value)
+{
+    g_ee4Sink2[3] = (int)out;
+    Ee4Fast(0, value);
+}
+// Row callbacks (their addresses only are stored).
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const void *, CFeStyledCell *) { g_ee4Sink2[0] = 1; }
+void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_ee4Sink2[0] = 2; }
+void DrawFeIcon(CVec2 *, const CVec2 *, int, int, CFeIconRow *) { g_ee4Sink2[0] = 3; }
+void FeDrawIconTextAt(CVec2 *, int, CFeIconData *) { g_ee4Sink2[0] = 4; }
+// 0xECB60 (this and five on the stack, a=EAX, size=ECX, ret 0x18).
+bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)
+{
+    CONV_STACK_THIS(); CONV_STACK(c); CONV_STACK(d); CONV_STACK(flag); CONV_STACK(e); CONV_STACK(f);
+    ALIGN_NEED();
+    g_ssSink[8] = a;
+    g_ssClob();
+    g_ssSink[10] = (int)b;
+    g_ssSink[11] = (int)b + 1;
+    g_ssSink[9] = (int)c + (int)d + flag + (int)e + (int)f;
+    return true;
 }
 void C_vt_003ABEE4::Slot1() {}
 C_vt_003ABEE4 g_ee4Screen;

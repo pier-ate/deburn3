@@ -26,6 +26,10 @@
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 #include "gamemodes/racestats.h"        // g_savedGoalMet
 #include "camera/cartables.h"           // g_carIds
+#include "frontend/fetext.h"            // FormatTime, FormatDistance
+#include "assets/vehicledb.h"           // FindVehicleIndex
+#include "assets/events.h"              // FindTrackIndex
+#include "game/savegame.h"              // g_progress
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 
@@ -145,7 +149,11 @@ extern float g_fe_571BD4;               // 0x00571BD4
 void FeDrawListBar(CFeSpriteDef *spr, void *ctx);   // 0x000F9850 (not decompiled)
 void __stdcall FeListUpdate(C_vt_003AB520 *w, int index);   // 0x000EC2E0 (not decompiled)
 
-// FUNCTION: 0x000eaa10 ?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver)
+// esc44: FeListScroll (0xEAC60, this=ESI) is called through a wrapper that holds no aligned object, so
+// the realigning Select does not push its `this` onto the stack.
+static __forceinline void CallFeListScroll(C_vt_003AB520 *w, int cur) { w->FeListScroll(cur); }
+
+// FUNCTION: 0x000eaa10?Select@C_vt_003AB520@@QAEXH@Z (NONMATCHING structure, frame (and esp,-16; 0x48), clamp, loop and tail calls right; the game hoists 571B44/571AEC/120.0/571AD4/32.0 into xmm3-7 and keeps 0xF9850 in ESI with `index` written back to [ebp+8] and ebx as scratch, ours reloads the constants per iteration and keeps index in EBX; tried: CONV_STACK(index), zero pivot as loop-local CVec2 vs shared, `anchor - zero * size` temporaries vs named off, draw callback in a local, un-escaped constant globals in the driver)
 // Clamps `index`, un-highlights the old row, re-lays every bar sprite (the selected one at its own width,
 // the rest 256 wide), repositions the scroll panel and highlights the new row.
 void C_vt_003AB520::Select(int index)
@@ -190,7 +198,7 @@ void C_vt_003AB520::Select(int index)
     ((CFeSpriteSetup *)Raw<CFeSpriteDef *>(0x30))->SetupPanelEx(&top, &zero, &size2, 0x36, 1);
     Raw<int>(0x64) = index;
     Raw<CFeSpriteDef *>(0x68 + index * 4)->colour = g_feColourSelected;
-    FeListScroll(Raw<int>(0x64));
+    CallFeListScroll(this, Raw<int>(0x64));
     FeListUpdate(this, index);
 }
 
@@ -738,6 +746,198 @@ const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], 
         return slot;
     }
     return text;
+}
+
+extern const UTF16 g_defaultRecordName[5];      // 0x003C83D4 L"#@|^"
+extern UTF16 g_feRowNames[5][9];                // 0x004688B8 (0x12 bytes per row)
+extern const int g_modeTextIds3[20];            // 0x0039FB60 (five text ids per page)
+extern CVec4 g_fePanelColourA, g_fePanelColourB;    // 0x005579A0, 0x005579B0
+extern float g_fe_571BE4;                       // 0x00571BE4
+void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned short *const *cellA,
+                          const unsigned short *const *cellB, const int *carIdx, const int *frames,
+                          const unsigned short *const *texts, const unsigned short *const *titles);
+
+#define LS_SIGNED(dst, val)     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
+
+// The grey strip under the column titles of the list page (shared by the four pages).
+static __forceinline void ListPanel(C_vt_003AB520 *w, CFeNode *owner)
+{
+    CFeSpriteDef *spr = g_feTexDict.Alloc((int)owner, w->Raw<short>(8) + 1);
+    CVec2 size(g_fe_571BE4, 2.0f);
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(g_fe_571AA8 - 5.0f, 160.0f);
+    w->Raw<CFeSpriteDef *>(0x5C) = spr;
+    SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
+}
+
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING first draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, inline WStrCmp, ListPanel inline vs open-coded)
+// Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
+void C_vt_003AB520::FeListScroll(int cur)
+{
+    CFeNode *owner = Raw<CFeNode *>(0xD4);
+    if (!owner)
+        owner = Raw<CFeNode *>(0xD0);
+    void **row = &Raw<void *>(0x80);
+    for (int r = 6; r != 0; r--) {
+        void **p = row;
+        for (int c = 3; c != 0; c--) {
+            if (*p) {
+                g_feTexDict.FreeInline(*p, m_layer + 1);
+                *p = 0;
+            }
+            p++;
+        }
+        row = p;
+    }
+    if (Raw<void *>(0x5C)) {
+        g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
+        Raw<void *>(0x5C) = 0;
+    }
+    const UTF16 *texts[5];
+    int carIdx[5];
+    int frames[5];
+    const UTF16 *cellA[5];
+    const UTF16 *cellB[5];
+    const UTF16 *titles[3];
+    switch (Raw<int>(0xC8)) {
+    case 1: {
+        int idx = FindVehicleIndex(Raw<CgsID>(0x10));
+        ListPanel(this, owner);
+        titles[0] = g_textBank->strings[0x284];
+        titles[1] = g_textBank->strings[0x997];
+        titles[2] = g_textBank->strings[0x286];
+        const char *rec = (const char *)&g_progress + 0x4EC0 + idx * 0x17C;
+        char *buf = Raw<char *>(0xCC);
+        for (int k = 0; k < 5; k++) {
+            const UTF16 *name = (const UTF16 *)rec;
+            frames[k] = (unsigned char)rec[0x13];
+            cellA[k] = name;
+            carIdx[k] = (unsigned char)rec[0x12];
+            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
+            if (WStrCmp(name, g_defaultRecordName) == 0) {
+                WStrCpy(dst, (const UTF16 *)L"$ ");
+                WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                cellA[k] = g_feRowNames[k];
+                frames[k] = -999;
+            } else {
+                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                LS_SIGNED(dst, *(const int *)(rec + 0x18));
+            }
+            cellB[k] = dst;
+            rec += 0x1C;
+        }
+        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
+        break;
+    }
+    case 2: {
+        int idx = FindVehicleIndex(Raw<CgsID>(0x10));
+        ListPanel(this, owner);
+        titles[0] = g_textBank->strings[0x1A4];
+        titles[1] = g_textBank->strings[0x1A5];
+        titles[2] = g_textBank->strings[0x997];
+        const char *rec = (const char *)&g_progress + 0x4F4C + idx * 0x17C;
+        char *buf = Raw<char *>(0xCC);
+        for (int k = 0; k < 5; k++) {
+            const UTF16 *name = (const UTF16 *)rec;
+            frames[k] = (unsigned char)rec[0x13];
+            cellA[k] = name;
+            carIdx[k] = (unsigned char)rec[0x12];
+            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
+            if (WStrCmp(name, g_defaultRecordName) == 0) {
+                WStrCpy(dst, (const UTF16 *)L"$ ");
+                WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                cellA[k] = g_feRowNames[k];
+                cellB[k] = g_feRowNames[k];
+                frames[k] = -999;
+            } else {
+                cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                LS_SIGNED(dst, *(const int *)(rec + 0x18));
+                cellB[k] = FeFitText(k, (unsigned short (*)[9])this, 1, (const UTF16 *)(rec + 0x1C));
+            }
+            texts[k] = dst;
+            rec += 0x30;
+        }
+        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, texts, titles);
+        break;
+    }
+    case 0: {
+        int idx = FindTrackIndex(Raw<CgsID>(0x10));
+        char *rec = (char *)&g_progress + idx * 0x230;
+        bool signedFmt = false;
+        bool timeFmt = false;
+        ListPanel(this, owner);
+        titles[0] = g_textBank->strings[0x284];
+        titles[2] = g_textBank->strings[0x286];
+        switch (cur) {
+        case 0:
+            titles[1] = g_textBank->strings[0x285];
+            timeFmt = true;
+            break;
+        case 1:
+            titles[1] = g_textBank->strings[0x2A8];
+            rec += 0x8C;
+            signedFmt = true;
+            break;
+        case 2:
+            titles[1] = g_textBank->strings[0x2AA];
+            rec += 0x118;
+            break;
+        case 3:
+            titles[1] = g_textBank->strings[0x2AA];
+            rec += 0x1A4;
+            break;
+        default:
+            rec = (char *)cur;
+            break;
+        }
+        char *buf = Raw<char *>(0xCC);
+        for (int k = 0; k < 5; k++) {
+            const UTF16 *name = (const UTF16 *)rec;
+            UTF16 *dst = (UTF16 *)(buf + k * 0x20);
+            frames[k] = (unsigned char)rec[0x13];
+            cellA[k] = name;
+            carIdx[k] = (unsigned char)rec[0x12];
+            if (signedFmt) {
+                if (WStrCmp(g_defaultRecordName, name) == 0) {
+                    WStrCpy(dst, (const UTF16 *)L"-");
+                    WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                    cellA[k] = g_feRowNames[k];
+                    frames[k] = -999;
+                } else {
+                    cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                    LS_SIGNED(dst, *(const int *)(rec + 0x18));
+                }
+            } else {
+                if (WStrCmp(g_defaultRecordName, name) == 0) {
+                    if (timeFmt)
+                        WStrCpy(dst, (const UTF16 *)L"--");
+                    else
+                        WStrCpy(dst, (const UTF16 *)L"-");
+                    WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
+                    cellA[k] = g_feRowNames[k];
+                    frames[k] = -999;
+                } else {
+                    cellA[k] = FeFitText(k, (unsigned short (*)[9])this, 0, name);
+                    if (timeFmt)
+                        FormatTime(dst, *(const float *)(rec + 0x18));
+                    else
+                        FormatDistance(dst, *(const float *)(rec + 0x18));
+                }
+            }
+            cellB[k] = dst;
+            rec += 0x1C;
+        }
+        Func_EB5E0(3, this, 5, cellA, cellB, carIdx, frames, 0, titles);
+        break;
+    }
+    default: {
+        const UTF16 *list[5];
+        for (int j = 0; j < 5; j++)
+            list[j] = g_textBank->strings[g_modeTextIds3[cur * 5 + j]];
+        Func_EBE20(cur, this, 5, list);
+        break;
+    }
+    }
 }
 
 // FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING g_feTextureId loaded before the byte stores (as 0xED090) and the anchor pointer is reloaded from its stack slot instead of kept in EDI after SetupAnchoredRect; frame size, stack slots, call args and return match; tried: separate vs scoped locals, head.x before the CharPos call, back = *size, bool return)
