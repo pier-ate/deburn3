@@ -68,6 +68,7 @@ public:
     void Func_9E160();                  // 0x9E160 (this EAX): lays the five-column table out (not decompiled yet)
     void Func_9E880();                  // 0x9E880 (this ESI; p174_fe: added, placeholder name)
     bool JoinEntry(int index);          // 0x9D490 (this ECX, index EAX; p172_fe, placeholder name): joins the lobby game of list entry `index`
+    bool UpdateList();                  // 0x9CB60 (this on the stack, ret 4; p505_fe): per-frame refresh of the game list (rebuilds the rows when the lobby delivered new entries)
 
     // The table's cells, labels and bars; cells and labels are indexed row * 5 + column.
     SOnlineCell  &Cell(int i)  { return ((SOnlineCell *)((char *)this + 0x134C))[i]; }

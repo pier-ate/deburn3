@@ -43,6 +43,14 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_onlClob();
     g_onlSink[24] += size;
 }
+// Layout constants UpdateList (0x9CB60) reads from .data (dynamic initialisers so LTCG cannot fold them).
+static volatile int g_ulDyn = 1;
+float g_fe_56EA80 = (float)g_ulDyn, g_fe_56EA4C = (float)g_ulDyn + 1.0f, g_fe_56EAB4 = (float)g_ulDyn + 2.0f, g_fe_56EB0C = (float)g_ulDyn + 3.0f;
+CVec2 g_fe_56EA90(g_ulDyn + 4.0f, g_ulDyn + 5.0f);
+float g_fe_56EACC = (float)g_ulDyn + 6.0f;
+CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
+// 0x1B35F0 LobbyRequestGetId: a leaf getter (cdecl, request on the stack).
+int LobbyRequestGetId(void *request) { return *(int *)((char *)request + 0x18); }
 bool g_fe_55490A, g_fe_55494A;
 short g_fe_554948;
 void *g_fe_554954;
@@ -83,7 +91,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(int index)
     g_screenFriends.ShowLobbyError(index);
     r += g_screenFriends.JoinEntry(index);
     g_screenFriends.Func_9E880();
-    r += g_screenFriends.Func_9C360((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
+    r += g_screenFriends.UpdateList();          // 0x9D5B6: push this; call
+    r +=g_screenFriends.Func_9C360((const char *)&g_screenFriends, index, (const char *)&g_feFade, index + 4);
     g_screenFriends.Func_9E160();
     return r;
 }

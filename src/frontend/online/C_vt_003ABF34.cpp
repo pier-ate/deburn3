@@ -9,6 +9,8 @@
 #include "game/raceobj.h"
 #include "game/input.h"
 #include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"             // g_audio4AE1FC
+#include "frontend/loadscreen.h"        // FeStartScreenForward
 #include "core/textbank.h"
 #include "cg1/buddyclient.h"
 #include "frontend/online/onlinefe.h"
@@ -1320,6 +1322,248 @@ void COnlineScreen3ABF34::Func_9ED10(int code)
 void __fastcall SendPlayerList(int unused, CNetPlayer *p);
 bool __stdcall AllPeersReady(CNetPlayer *p);
 typedef void *(__fastcall *PFN_PlayerSlot2)(CNetPlayer *);
+
+bool FewerThanHalfFlagged(void *ctx, int id);           // 0xFEEA0 (src/net/net_016.cpp; ctx ECX, id EDX)
+
+// FeStartScreenForward (0x63A80) as the game inlines it into the lobby screen's update: the
+// fade phase and timer restart, and the start cue played once.
+static __forceinline void LobbyStartForward(int result, bool flag)
+{
+    float restart = g_fe_557838;
+    g_fe_557A68 = result;
+    g_feFlag_55927F = flag;
+    g_feScreenTimer = restart;
+    g_feScreenPhase = 3;
+    if (result < 3)
+        g_fe_557A6C = g_race.input.m_b38;
+    if (!g_sfx.m_started) {
+        g_sfx.m_started = true;
+        if (g_sfx.m_enabled)
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
+        else
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
+    }
+}
+
+// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING 3 lines of 644 differ: the game places `cmp byte [this+0x13ac],0x10` between the load of g_audio4AE1FC and the addss/movss timer update; ours puts the cmp after the store; tried: += g directly, float dt local first)
+// Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status
+// (join / create / error prompts), refreshes the rows, hints and NAT data, then runs the page
+// handler for the current state (+0x13AC).
+void COnlineScreen3ABF34::Slot0()
+{
+    COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
+    if (g_feScreenPhase != 5)
+        return;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    float dt = g_audio4AE1FC;
+    At<float>(0xC) += dt;
+    if (m_state == 0x10) {
+        if (g_widgetMgr.m_w0E70.Poll(0, !g_netSession.IsGameOwner()))
+            return;
+        g_sfx.Func_141440();
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        if (g_fe_57BD1C) {
+            ShowRows();
+            return;
+        }
+        LobbyStartForward(0x1D, false);
+        return;
+    }
+    switch (lobby->GetRequestStatus()) {
+    case 2:
+        if (m_state == 0xC) {
+            lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+            At<int>(0x1330) |= 1;
+            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            m_state = 0xD;
+            FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
+            At<int>(0x13A0) = 0x4E;
+            return;
+        } else if (m_state == 0xD) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            if (At<int>(0x13A0) == 0x4E) {
+                ShowRows();
+                return;
+            }
+            FeStartScreenForward(&g_feFade, At<int>(0x13A0), false);
+            return;
+        } else if (m_state == 0xE) {
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            if (At<char>(0x13A8)) {
+                At<char>(0x13A8) = 0;
+                lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+                m_state = 0xD;
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
+                At<int>(0x13A0) = 0x4E;
+                return;
+            }
+            if (At<char>(0x13A9)) {
+                m_state = 2;
+                return;
+            }
+            ShowRows();
+            return;
+        } else if (!At<char>(8) && g_netSession.IsGameOwner() &&
+                   ((unsigned char)(g_netSession.m_lobby.m_game->m_sysFlags >> 12) & 1) && m_state != 0x11) {
+            lobby->UnlockGame();
+            m_state = 0xC;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
+        } else if (At<char>(8)) {
+            At<char>(8) = 0;
+            if (g_netSession.IsGameOwner()) {
+                g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&At<SLobbyGameInfo>(0x12E0));
+                m_state = 0xC;
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
+            }
+        } else if (*((char *)&g_netSession + 0x9A56)) {
+            *((char *)&g_netSession + 0x9A56) = 0;
+            if (g_netSession.IsGameOwner()) {
+                lobby->GetGameInfo(&At<SLobbyGameInfo>(0x12E0));
+                int ping = OnlineAveragePing();
+                if (ping != At<int>(0x12F0)) {
+                    At<int>(0x12F0) = ping;
+                    g_netSession.m_lobby.CreateGame((SLobbyCreateParams *)&At<SLobbyGameInfo>(0x12E0));
+                    At<char>(0x13A9) = m_state == 2;
+                    m_state = 0xE;
+                    if (g_widgetMgr.m_w0E70.m_active)
+                        g_widgetMgr.m_w0E70.Func_CCC90();
+                    FeSetPrompt(0, g_textBank->strings[0x39D], 0xF, false);
+                }
+            }
+        } else if (At<char>(0x13A8)) {
+            if (At<char>(9)) {
+                At<char>(9) = 0;
+                if (FewerThanHalfFlagged(&g_netSession, -1))
+                    At<int>(0x1330) |= 2;
+            }
+            At<char>(0x13A8) = 0;
+            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+            m_state = 0xD;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
+            At<int>(0x13A0) = 0x4E;
+        }
+        break;
+    case 1: {
+        int code = lobby->m_resultCount;
+        lobby->m_failed = false;
+        lobby->m_busy = false;
+        lobby->m_aborted = true;
+        Func_9ED10(code);
+        break;
+    }
+    }
+    if (m_state != 0xA) {
+        if (!g_widgetMgr.m_w0E70.m_active) {
+            if (At<char>(0x13A7)) {
+                if (!g_netSession.IsGameOwner()) {
+                    At<char>(0x13A7) = 0;
+                    goto showRows;
+                }
+            }
+            if (!At<char>(0x13A7) && g_netSession.IsGameOwner()) {
+                At<char>(0x13A7) = 1;
+            showRows:
+                ShowRows();
+            }
+        }
+        if (m_state != 0xF && lobby->GetRequestStatus() == 2 &&
+            !Func_A3C40(*(CgsID *)&g_fe_463B70, g_fe_57C3CA)) {
+            m_state = 0xF;
+            if (g_widgetMgr.m_w0E70.m_active)
+                g_widgetMgr.m_w0E70.Func_CCC90();
+            FeSetPrompt(2, g_textBank->strings[0x3A0], 0, false);
+            lobby->GetGameParams(&At<SLobbyGameParams>(0x131C));
+            At<int>(0x1330) &= ~1;
+            lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
+        }
+        BuildGameOptionsText();
+        RebuildList();
+        Func_9FA60();
+        UpdateHints();
+        Func_A16E0();
+        UpdateNATData();
+        if (m_state != 0xB && m_state != 0xF && m_state != 0x11)
+            Func_A1560();
+    }
+    switch (m_state) {
+    case 0x11:
+        if (!((unsigned char)(g_netSession.m_lobby.m_game->m_sysFlags >> 12) & 1))
+            return;
+        if (At<char>(0x13A5) && At<char>(0x13A4) && g_netSession.m_numPlayers > 1) {
+            g_netSession.m_lobby.StartGame();
+            m_state = 0xB;
+            return;
+        }
+        m_state = 0xC;
+        return;
+    case 0xB:
+        if (!At<char>(0x13A4))
+            return;
+        if (!*((char *)&g_netSession + 5))
+            return;
+        if (lobby->GetRequestStatus() != 2)
+            return;
+        LobbyStartForward(1, false);
+        g_sfx.PlayGameStart();
+        return;
+    case 0xA:
+        switch (lobby->GetRequestStatus()) {
+        case 2:
+            g_netSession.Func_1B7CC0();
+            LobbyStartForward(0x1D, false);
+            g_sfx.PlayGameShut();
+            break;
+        }
+        return;
+    case 9:
+        Func_A1870();
+        return;
+    case 0xF:
+        OnlineCheckLobbyReady();
+        return;
+    case 0:
+        UpdateNormalPageMode();
+        return;
+    case 1:
+        UpdateSelectPlayerPageMode();
+        return;
+    case 3:
+        UpdateBuddyDetailsPageMode();
+        return;
+    case 4:
+        ConfirmPrompt();
+        return;
+    case 5:
+        Func_9F7D0();
+        if (player->m_58 != 0)
+            ClosePopup();
+        return;
+    case 6:
+        PollPrompt();
+        return;
+    case 7:
+        Func_A1250();
+        return;
+    case 8:
+        Func_A1450();
+        return;
+    case 2:
+        Func_9F7D0();
+        return;
+    }
+}
 
 // FUNCTION: 0x000a05b0 ?UpdateNATData@COnlineScreen3ABF34@@ (NONMATCHING register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms)
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether

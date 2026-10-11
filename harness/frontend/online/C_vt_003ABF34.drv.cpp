@@ -49,7 +49,6 @@ void *volatile g_onlEsc2[5];
 int g_46469C;                           // 0x46469C (arrow texture)
 CFeUVRect g_feIconUVs[4];               // 0x5576B0 (icon sheet UVs; escaped so the loads stay)
 void *volatile g_onlEscIcon[] = { &g_46469C, g_feIconUVs, &g_feFade };
-void COnlineScreen3ABF34::Slot0() { g_onlSink[24] = m_state; }
 COnlineScreen3ABF34 g_screenLobby;
 // 0xCDDD0 C_vt_003AB5A8::Func_CDDD0: this=ECX, show=AL, arg on the stack, ret 4.
 void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
@@ -257,6 +256,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
     AlignedCaller1(a);
     AlignedCaller2(b);
     g_screenLobby.Slot1();
+    g_screenLobby.COnlineScreen3ABF34::Slot0();     // virtual-only in the game (the screen manager)
     g_screenLobby.AddEntry(0x4e, 7, false);     // text in ESI, this in EAX
     g_screenLobby.AddEntry(0x1f, 0xa, false);
     g_screenLobby.ScrollBack();

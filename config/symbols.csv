@@ -5635,3 +5635,11 @@ address,name,kind,convention,confidence,source,notes
 0x003F7660,g_wallSections,data,SWallSection[2],medium,p503_mix,"two 0x28-byte entries keyed by g_raceState.f0c/f10: section ranges that enable the debug walls"
 0x00667E90,g_localSlotA,data,,likely,p503_mix,"0x4AD0-byte local-player records (header declares only the first 0x219 bytes)"
 0x000D9860,C_vt_003AB4D0::Release,func,thiscall,medium,p502_fe,virtual slot 1: frees every heap block of the picker then stops the loader movie (NONMATCHING)
+0x0009CB60,COnlineScreen3ABE7C::UpdateList,function,stdcall-this-on-stack,medium,p505_fe,per-frame refresh of the game list (rows rebuilt when the lobby delivered entries); this on stack ret 4
+0x0056EA80,g_fe_56EA80,data,,low,p505_fe,float read by UpdateList (join layout constant)
+0x0056EA4C,g_fe_56EA4C,data,,low,p505_fe,float read by UpdateList (join layout constant)
+0x0056EAB4,g_fe_56EAB4,data,,low,p505_fe,float read by UpdateList (join layout constant)
+0x0056EB0C,g_fe_56EB0C,data,,low,p505_fe,float read by UpdateList (join layout constant)
+0x0056EA90,g_fe_56EA90,data,,low,p505_fe,CVec2 read by UpdateList (scroll-bar anchor)
+0x0056EACC,g_fe_56EACC,data,,low,p505_fe,float (scroll bar height) read by UpdateList
+0x004053D0,g_feJoinListPivot,data,,low,p505_fe,CVec2 pivot of the join list scroll bar (g_feJoinAnchor+0x10)
