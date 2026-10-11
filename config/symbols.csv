@@ -5575,3 +5575,7 @@ address,name,kind,convention,confidence,source,notes
 0x0021BE40,LobbyTrackerGetString,function,cdecl,low,p472_fe,lobby tracker query (tracker,0,index,buf,32); non-LTCG
 0x000EB5E0,Func_EB5E0,function,stdcall(regs eax edx),medium,p472_fe,list page row builder (called by FeListScroll 0xEAC60)
 0x000D3060,C_vt_003AB5C8::Layout,function,stdcall-this-on-stack,medium,p472_fe,settings box rows; NONMATCHING
+0x000DDCF0,Func_DDCF0,function,register-this-EAX,medium,p473_fe,C_vt_003AB4D0: allocates five backdrop sprites (layers +0..+3,+10) and fills them; called from 0xD8530
+0x00467A28,g_fe_467A28,data,-,low,p473_fe,results board cell text buffers (0x96FE0 wide-char strings stride 0x46)
+0x0039F830,kPickerBackTex,data,-,high,p473_fe,.rdata int[6] {0x45,0x46,0x51,0x52,0x5D,0x5E}: back image texture ids per region (C_vt_003AB4D0)
+0x0039F848,kPickerFrontTex,data,-,high,p473_fe,.rdata int[6] {0x42,0x43,0x4E,0x4F,0x5A,0x5B}: front image texture ids per region (C_vt_003AB4D0)

@@ -15,6 +15,10 @@ CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
 void *volatile g_escapeECC[] = { &g_trackList, &g_feRandom, g_trackOpen };
+bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
+unsigned short *g_feTextHeap;           // 0x00559278
+char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0
+void *volatile g_escapeGame[] = { g_eccGame };
 CgsID PickRandomTrackB();
 CgsID __stdcall PickRandomTrackInRegion(int region);
 CgsID g_pickOutB;
@@ -242,4 +246,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     g_pickOutB = PickRandomTrackB();
     g_pickOutB = PickRandomTrackInRegion(g_screenECC.m_mode);
     Func_9BF20(&g_screenECC, g_pickOutB);
+    OpenOnlineScreen995F0(g_eccGame, &g_screenECC, g_eccSink[0] != 0);
 }

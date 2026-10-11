@@ -188,7 +188,7 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *request)
     return true;
 }
 // 0x995F0: request=EAX, screen and flag on the stack (ret 8).
-void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
+bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 {
     CONV_STACK(screen);
     CONV_STACK(flag);
@@ -196,6 +196,7 @@ void __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
     g_sink[6] = (int)request;
     g_clob();
     g_sink[7] = (int)screen + flag;
+    return true;
 }
 
 // ---- 0x6DAC0 (CLobbyFlowState::HandleResult) callees ----

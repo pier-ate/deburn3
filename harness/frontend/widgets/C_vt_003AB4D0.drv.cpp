@@ -31,7 +31,7 @@ CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
 float      g_fe_5715F8, g_fe_5716D8, g_fe_5717A8, g_fe_571570;
 float      g_feBlendScale;
 void *volatile g_drvEscape[] = { &g_feColourSelected, &g_fe_5715F8, &g_fe_5716D8, &g_fe_5717A8, &g_fe_571570, &g_feColourFade, &g_feBlendScale,
-                                 g_feCameraTarget, &g_profile };
+                                 g_feCameraTarget, &g_profile, &g_feTextureId };
 static volatile int g_sink[8];
 
 // 0x158400 GetRegionCourseStatus: cdecl.
@@ -271,6 +271,12 @@ static __declspec(noinline) void CallDF6E0()
     g_psink[3] = &al;
     g_picker.Func_DF6E0();
 }
+static __declspec(noinline) void CallDDCF0()
+{
+    CVec2 al(3.0f, 4.0f);
+    g_psink[3] = &al;
+    g_picker.Func_DDCF0();
+}
 static __declspec(noinline) void CallE0CA0()
 {
     CVec4 al;
@@ -309,6 +315,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0E80();
     CallE0740();
     CallDF6E0();
+    CallDDCF0();
     return r;
 }
 

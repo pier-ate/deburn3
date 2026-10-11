@@ -10,6 +10,8 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/savegame.h"
 #include "core/maths.h"
+#include "frontend/feicons.h"
+#include "frontend/feview.h"
 #include "core/conv.h"
 #include "net/fesprites.h"
 #include "net/netsession_min.h"
@@ -1616,4 +1618,93 @@ void C_vt_003AB4D0::Func_DF6E0()
     Raw<char>(0x8E4) = 2;
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x9B0) = 0.0f;
+}
+
+// The free-list pop of CFeTexDict::Alloc (0x1C6850) expanded in place (Alloc itself is called out of line
+// for the first two layers of Func_DDCF0 and inlined for the other three).
+static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
+{
+    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
+    CFeBlock *block = list->heap->freeList;
+    if (block) {
+        list->heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        if (list->used) {
+            block->next = list->used;
+            list->used->prev = block;
+        } else {
+            block->next = 0;
+        }
+        list->used = block;
+    }
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+extern const int kPickerBackTex[6];     // 0x39F830 (.rdata: {0x45, 0x46}, {0x51, 0x52}, {0x5D, 0x5E} per region)
+extern const int kPickerFrontTex[6];    // 0x39F848 (.rdata: {0x42, 0x43}, {0x4E, 0x4F}, {0x5A, 0x5B} per region)
+
+// Fills one backdrop image sprite: texture, the uv rectangle of the first icon, w x h at the origin, the
+// front-end colour.
+static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, float h)
+{
+    ((struct CTexture **)spr)[0x30 / 4] = (struct CTexture *)g_feIconTextures[tex];
+    ((int *)spr)[0x34 / 4] = 0;
+    ((int *)spr)[0x20 / 4] = ((int *)g_feIconUVs)[0];
+    ((int *)spr)[0x24 / 4] = ((int *)g_feIconUVs)[1];
+    ((int *)spr)[0x28 / 4] = ((int *)g_feIconUVs)[2];
+    ((int *)spr)[0x2C / 4] = ((int *)g_feIconUVs)[3];
+    CVec2 anchor(0.0f, 0.0f);
+    CVec2 off0(0.0f, 0.0f);
+    CVec2 pivot = off0;
+    CVec2 size(w, h);
+    spr->pos = CVec2(anchor.x - pivot.x, anchor.y - pivot.y);
+    spr->size = size;
+    spr->colour = *(CVec4 *)g_feCameraTarget;
+    spr->draw = (PFN_FeSpriteDraw)Draw2DImage;
+}
+
+// FUNCTION: 0x000ddcf0 ?Func_DDCF0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, frame (0x24), both Alloc calls, the Alloc loop and the 5-store uv copies match; differs in: the inline free-list pops (game keeps a zero register in EDI and compares `cmp eax,edi`; ours uses test and a different list/heap register), the pivot-copy temporaries of the backdrop sprites; tried: parent as local with &g_feTextureId escaped, layer sums in game order, int-wise uv copy, pivot copied through a second CVec2, i++,slots++ loop)
+// Allocates the picker's five sprites (layers +0, +1, +2, +3 and +10), fills the four backdrop images for the
+// current region and the full-screen fade quad, and clears the clocks (this=EAX; and esp,-16 frame).
+void C_vt_003AB4D0::Func_DDCF0()
+{
+    int layer = m_layer;
+    int parent = g_feTextureId;
+    int layerC = layer + 2;
+    int layerFar = layer + 10;
+    CFeSpriteDef **slots = (CFeSpriteDef **)&Raw<char>(0x204);
+    for (int i = 0; i < 2; i++, slots++)
+        *slots = g_feTexDict.Alloc(parent, i + layer);
+    Raw<CFeSpriteDef *>(0x20C) = AllocInline(parent, layerC);
+    g_feHeapLayers[layerC].mode = 8;
+    Raw<CFeSpriteDef *>(0x210) = AllocInline(parent, layerC + 1);
+    g_feHeapLayers[layerC + 1].mode = 8;
+    Raw<CFeSpriteDef *>(0x218) = AllocInline(parent, layerFar);
+
+    FeBackdropSprite(Raw<CFeSpriteDef *>(0x204), kPickerFrontTex[m_region * 2], 640.0f, 416.0f);
+    FeBackdropSprite(Raw<CFeSpriteDef *>(0x208), kPickerFrontTex[m_region * 2 + 1], 640.0f, 416.0f);
+    FeBackdropSprite(Raw<CFeSpriteDef *>(0x20C), kPickerBackTex[m_region * 2], 640.0f, 416.0f);
+    FeBackdropSprite(Raw<CFeSpriteDef *>(0x210), kPickerBackTex[m_region * 2 + 1], 640.0f, 416.0f);
+
+    CFeSpriteDef *quad = Raw<CFeSpriteDef *>(0x218);
+    CVec2 uv0(0.1f, 0.1f);
+    CVec2 uv1(0.9f, 0.9f);
+    ((CVec2 *)((char *)quad + 0x20))[0] = uv0;
+    ((CVec2 *)((char *)quad + 0x20))[1] = uv1;
+    CVec2 anchor(0.0f, 0.0f);
+    CVec2 size(640.0f, 640.0f);
+    ((float *)quad)[0x30 / 4] = 1.0f;
+    ((float *)quad)[0x34 / 4] = 0.7f;
+    quad->pos = anchor;
+    quad->size = size;
+    quad->colour = *(CVec4 *)g_feCameraTarget;
+    quad->draw = (PFN_FeSpriteDraw)FeEndView;
+    Raw<float>(0x704) = 0.0f;
+    g_fe4A1D64 = 0.0f;
+    Raw<float>(0x9B0) = 0.0f;
+    Raw<int>(0x21C) = 0;
+    Func_DE220(0.0f);
 }

@@ -15,6 +15,9 @@
 #include "assets/vehicledb.h"
 #include "net/fesprites.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
+#include "frontend/online/lobbyflow.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "camera/tracktables.h"
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -689,4 +692,161 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
             g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
         g_widgetMgr.m_w0B9C.SetItemEnabled(true, 3);
     }
+}
+
+// Screen fields the open routine pokes (beyond the named ones in the class).
+#define ONL_FLD(T, base, off) (*(T *)((char *)(base) + (off)))
+// The lobby game record's fields as the open routine reads them.
+#define ONL_GAME(T, game, off) (*(T *)((char *)(game) + (off)))
+
+// The lobby game's track id: low dword at +0xC, high dword at +0x20.
+static __forceinline CgsID OnlGameTrack(void *game)
+{
+    union { struct { unsigned lo, hi; } p; CgsID id; } u;
+    u.p.lo = ONL_GAME(unsigned, game, 0xC);
+    u.p.hi = ONL_GAME(unsigned, game, 0x20);
+    return u.id;
+}
+
+// The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
+static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
+{
+    if (g_trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(false, 3);
+    } else {
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(true, 3);
+    }
+}
+
+// FUNCTION: 0x000995f0 ?OpenOnlineScreen995F0@@YG_NPAX0_N@Z (NONMATCHING prologue, heap bump, every call and the switch/jump-table layout follow the disassembly; differs in: the game stores the SetCurrentScreen globals right after the heap bump and before the +0xEC store/textBank load (ours sinks them below), the zero register is ESI in the game (EDI here, request/2 swap), Func_9BF20/FindTrackIndex get the two track dwords pushed straight from the record (+0xC/+0x20) where ours still or-combines a 64-bit value, and the two copies of the pick tail (flag arm / non-flag arm) are laid out differently; tried: heap local, union id build, SetCurrentScreen first)
+// Opens the online game-setup screen for the lobby game record `request` (EAX); `screen` and `flag` are on the
+// stack (ret 8). flag: host / join caption and result code. Returns true.
+bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
+{
+    COnlineScreen3ABECC *screen = (COnlineScreen3ABECC *)screenArg;
+    SetCurrentScreen(screen);
+    unsigned short *title = g_feTextHeap;
+    g_feTextHeap += 3;
+    ONL_FLD(unsigned short *, screen, 0xEC) = title;
+    if (flag) {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
+        ONL_FLD(int, screen, 0xF8) = 0x2C4;
+    } else {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x8F]);
+        ONL_FLD(int, screen, 0xF8) = 0x2AC;
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    ONL_FLD(void *, screen, 0xF0) = request;
+    screen->m_f4 = 0;
+    screen->m_mode = ONL_GAME(int, request, 0x14);
+    screen->m_6f0 = ONL_GAME(unsigned char, request, 0x1F);
+    screen->m_6fc = ONL_GAME(char, request, 0x1A) == 1;
+    screen->m_6e8 = 0;
+    screen->m_6ec = 0;
+    ONL_FLD(int, screen, 0x1C0) = 0x2CB;
+    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+    ONL_FLD(int, screen, 0x210) = 1;
+    ONL_FLD(short, screen, 0x94) = 1;
+    ONL_FLD(short, screen, 0x96) = 6;
+    ONL_FLD(bool, screen, 0x98) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
+    ONL_FLD(bool, screen, 0x99) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6;
+    ONL_FLD(bool, screen, 0x9A) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
+    ONL_FLD(bool, screen, 0x9B) = ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2;
+    ONL_FLD(char, screen, 0x9C) = 0;
+    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) > 6)
+        screen->m_mode = 4;
+    if (ONL_GAME(int, ONL_FLD(void *, screen, 0xF0), 8) != 2) {
+        if (screen->m_mode == 2 || screen->m_mode == 3)
+            screen->m_mode = 0;
+    }
+    ONL_FLD(short, screen, 4) = 0;
+    ONL_FLD(short, screen, 6) = 5;
+    screen->BuildOptionList();
+    screen->m_6f4 = 0;
+    screen->m_6f8 = 0;
+    for (int i = 0; i < screen->m_count; i++) {
+        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x1D))
+            screen->m_6f4 = i;
+        if (screen->m_optionIds[i] == ONL_GAME(unsigned char, ONL_FLD(void *, screen, 0xF0), 0x19))
+            screen->m_6f8 = i;
+    }
+    switch (screen->m_mode) {
+    case 0:
+        screen->Func_9AFE0();
+        break;
+    case 1:
+        screen->Func_9B530();
+        break;
+    case 2:
+    case 3:
+    case 4:
+        screen->Func_9BBA0();
+        break;
+    }
+    if (flag) {
+        screen->m_6ec = 0;
+        switch (screen->m_mode) {
+        case 0:
+        case 1:
+            *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+            OpenScreenPickTail(screen);
+            return true;
+        case 2:
+        case 3:
+        case 4:
+            *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+            return true;
+        }
+    } else {
+        switch (screen->m_mode) {
+        case 0:
+        case 1:
+            if (screen->m_701) {
+                if (screen->m_702)
+                    *(CgsID *)&screen->m_pairs[0] = PickRandomTrackB();
+                else
+                    Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+            } else if (screen->m_702) {
+                void *game = ONL_FLD(void *, screen, 0xF0);
+                int region = GetTrackRegion(FindTrackIndex(OnlGameTrack(game)));
+                CgsID pick = PickRandomTrackInRegion(region);
+                *(CgsID *)&screen->m_pairs[0] = pick;
+                int i = 0;
+                const int *regions = &ONL_FLD(int, screen, 0xFC);
+                do {
+                    if (regions[i] == g_trackList.GetRegion(pick))
+                        break;
+                    i++;
+                } while (i < 4);
+                if (i < 4) {
+                    unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+                    if (type != 0 && type != 6)
+                        g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
+                    screen->m_6e8 = i;
+                }
+                g_widgetMgr.m_w0B9C.SetItemEnabled(true, 1);
+            } else {
+                Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
+            }
+            OpenScreenPickTail(screen);
+            return true;
+        case 2:
+        case 3:
+        case 4:
+            if (screen->m_702)
+                *(CgsID *)((char *)screen + 0x218) = PickRandomUnlocked();
+            else
+                Func_9BF20(screen, ONL_GAME(CgsID, ONL_FLD(void *, screen, 0xF0), 0x24));
+            return true;
+        }
+    }
+    return true;
 }
