@@ -5558,3 +5558,11 @@ address,name,kind,convention,confidence,source,notes
 0x0056FF58,g_fe_56FF58,data,,medium,p469_fe,CFeTextBoxParams of C_vt_003AB508 (offset 0 0; size 24; scale 1; g_fontSmall; -1 -1)
 0x0056FF78,g_fe_56FF78,data,,low,p469_fe,float panel width used by Func_BC4F0
 0x0056FF00,g_fe_56FF00,data,,low,p469_fe,float panel height used by Func_BC4F0
+0x000A9D10,COnlineScreen3ABE74::ShowResults,function,stack_this_ret4,medium,p470_mix,this on the stack; shows the found games or the empty-list text box
+0x0056EFF8,g_fe_56EFF8,data,,low,p470_mix,float: list anchor x
+0x0056EFBC,g_fe_56EFBC,data,,low,p470_mix,float: list anchor y
+0x0056F050,g_fe_56F050,data,,low,p470_mix,float: list size x
+0x0056F018,g_fe_56F018,data,,low,p470_mix,float: list size y
+0x0056EFD8,g_fe_56EFD8,data,,low,p470_mix,CVec2 scroll bar anchor
+0x0056EFF0,g_fe_56EFF0,data,,low,p470_mix,float scroll bar height
+0x00405950,s_listPivot,data,,low,p470_mix,CVec2 (0.5,0)

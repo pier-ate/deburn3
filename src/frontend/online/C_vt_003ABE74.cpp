@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
@@ -274,6 +275,130 @@ bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
         return false;
     return true;
 }
+
+extern float g_fe_56EFF8, g_fe_56EFBC;  // 0x0056EFF8 / 0x0056EFBC the list's anchor
+extern float g_fe_56F050, g_fe_56F018;  // 0x0056F050 / 0x0056F018 the list's size
+extern CVec4 g_feColourSelected;        // 0x00557890 (g_feFade+0x10)
+extern CVec2 g_fe_56EFD8;              // 0x0056EFD8 the scroll bar's anchor
+extern float g_fe_56EFF0;               // 0x0056EFF0 the scroll bar's height
+extern CFeListPos *g_fe_55494C;         // 0x0055494C the list view of the widget at 0x554940
+extern bool g_fe_55494B;                // 0x0055494B
+extern void *g_fe_554950;               // 0x00554950
+extern int g_fe_554958, g_fe_55495C;    // 0x00554958 / 0x0055495C
+static CVec2 s_listPivot = CVec2(0.5f, 0.0f);       // 0x405950
+
+#if 0   // p470_mix: written from the disassembly but disabled: compiling it makes SetRowHeader/Label/Count
+        // (matching) take `this` on the stack; needs the aligned-caller context worked out first.
+#pragma inline_depth(0)     // the game calls SetRowHeader/Label/Count out of line here
+// FUNCTION: 0x000a9d10 ?ShowResults@COnlineScreen3ABE74@@ NONMATCHING
+// Called when the game-list query has results to show. With none it shows the "no games" text box and
+// state 2; otherwise (unless the screen is in mode 1) it sorts the entries, fills the nine rows,
+// opens the list and scroll bar, highlights the selected row and prompts "join" or "full".
+bool COnlineScreen3ABE74::ShowResults()
+{
+    CONV_STACK_THIS();
+    if (m_count == 0) {
+        m_state = 2;
+        if (g_fe_55496A)
+            g_widgetMgr.m_w4A30.Release();
+        if (g_fe_55490A)
+            g_widgetMgr.m_w49D0.Func_ED140();
+        if (g_fe_55494A) {
+            g_fe_55494A = false;
+            if (g_fe_554954) {
+                g_feTexDict.Free(g_fe_554954, g_fe_554948);
+                g_fe_554954 = 0;
+            }
+        }
+        if (g_widgetMgr.m_w6078.m_active)
+            g_widgetMgr.m_w6078.Release();
+        const unsigned short *text = g_textBank->strings[0x74];
+        int texture = g_feTextureId;
+        g_fe_55496A = true;
+        g_widgetMgr.m_w4A30.m_0B = false;
+        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
+        g_fe_554990 = box;
+        box->SetupFontText(g_font, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade.colour, text,
+                           g_2dTextDrawB[1], 32.0f);
+        CFeTextScale scale = { 2.0f / box->size.x, 2.0f / box->size.y };
+        box->textScale = scale;
+        g_fe_554994 = 0;
+        CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
+        g_fe_554994 = panel;
+        panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+        CFeWidget *prompt = &g_widgetMgr.m_w0D80;
+        if (prompt->m_active)
+            prompt->Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x41, 0x40, 0);
+        return true;
+    }
+    if (m_mode == 1)
+        return true;
+    m_state = 1;
+    if (g_fe_55496A) {
+        g_widgetMgr.m_w4A30.Release();
+        CVec2 size(g_fe_56F050, g_fe_56F018);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(g_fe_56EFF8, g_fe_56EFBC);
+        g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, (char *)this + 0x1578, false);
+        g_fe_55494A = true;
+        g_fe_55494B = false;
+        g_fe_55494C = (CFeListPos *)&m_sel;
+        g_fe_554958 = -1;
+        g_fe_55495C = 1;
+        g_fe_554950 = g_widgetMgr.m_w49D0.m_0c;
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+        g_widgetMgr.m_w6078.Init(&s_listPivot, (CFeListPos *)&m_sel, &g_fe_56EFD8, g_fe_56EFF0);
+    }
+    qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
+    int i;
+    for (i = 0; i < m_count; i++) {
+        Utf8ToUnicode(m_entries[i].name, m_rowTextB[i], 0x20);
+        SetRowHeader(i, m_entries[i].m_38);
+        SetRowLabel(i, m_entries[i].m_48);
+        SetRowCount(m_entries[i].players, m_entries[i].maxPlayers, i);
+    }
+    for (; i < 9; i++) {
+        Row(i + 1).cell[0].draw = 0;
+        Row(i + 1).cell[0].drawText = 0;
+        Utf8ToUnicode(g_lobbyRequestData, m_rowTextB[i], 0x20);
+        Label((i + 1) * 5 + 2).text = 0;
+        Row(i + 1).cell[2].draw = 0;
+        Row(i + 1).cell[2].drawText = 0;
+        Row(i + 1).cell[3].drawText = 0;
+        Row(i + 1).cell[3].draw = 0;
+        Row(i + 1).cell[4].draw = 0;
+        Row(i + 1).cell[4].drawText = 0;
+    }
+    g_widgetMgr.m_w49D0.Func_ED6C0();
+    unsigned short s = m_sel;
+    int old = s;
+    m_selCount = m_count;
+    if (old >= m_count)
+        s = m_count - 1;
+    m_sel = s;
+    if (old != -1) {
+        for (int k = 0; k < 5; k++) {
+            *(CVec4 *)Label((old + 1) * 5 + k).colour = g_feFade.colour;
+            *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;
+        }
+        *(CVec4 *)((char *)this + 0x12E0 + old * 0x40) = g_feFade.colour;
+        *(CVec4 *)((char *)this + 0x12E0 + m_sel * 0x40) = g_feColourSelected;
+    }
+    CFeWidget *prompt = &g_widgetMgr.m_w0D80;
+    if (m_entries[m_sel].players < m_entries[m_sel].maxPlayers) {
+        if (prompt->m_active)
+            prompt->Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    } else {
+        if (prompt->m_active)
+            prompt->Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x141, 0, 3);
+    }
+    return true;
+}
+#pragma inline_depth()
+#endif
 
 // FUNCTION: 0x000aa1f0 ?CompareGameEntries@@YAHPBX0@Z
 // qsort order: ascending distance, then descending players and capacity, then by name.

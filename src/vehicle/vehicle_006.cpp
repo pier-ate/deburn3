@@ -40,7 +40,7 @@ void SetVSConstant4(int reg, const void *data);                         // 0x003
 extern "C" void RwXbDrawWithState(int mode, int b, int a, int size);    // 0x001D7D50
 struct SDebugTri;
 bool StreamDebugCallbackTris(SDebugTri *tri);   // 0x00116A10 (WalkMesh callback, cdecl)
-void StreamDebugCallbackLines(void);    // 0x00116520 (address only; WalkMesh callback)
+bool StreamDebugCallbackLines(SDebugTri *tri, int mode);    // 0x00116520 (WalkMesh callback, cdecl)
 
 
 
@@ -253,12 +253,15 @@ void DrawStreamDebug(CDebugDisplay *d)
 // What the WalkMesh triangle callback reads of a mesh triangle: the three corners and the surface id.
 struct SDebugTri
 {
-    char  pad00[0x20];
+    char  pad00[0x10];
+    CVec4 normal;                       // +0x10
     CVec4 v0;                           // +0x20
     CVec4 v1;                           // +0x30
     CVec4 v2;                           // +0x40
-    char  pad50[0x68 - 0x50];
-    int   m_68;                         // +0x68 (colour changes when it does)
+    char  pad50[0x60 - 0x50];
+    const struct SDebugSurf *surf;      // +0x60 (surface record; flags at +4)
+    int   pad64;
+    int   m_68;                        // +0x68 (colour changes when it does)
 };
 // A queued debug vertex (0x20 bytes at g_debugVerts).
 struct SDebugVert
@@ -326,6 +329,163 @@ bool StreamDebugCallbackTris(SDebugTri *tri)
     return true;
 }
 #undef V
+
+struct SDebugSurf
+{
+    char           pad00[4];
+    unsigned short flags;               // +0x04 low byte = surface type, high byte = attribute bits
+};
+
+// WalkMesh callback of the streamed-mesh debug pass (mode = DrawStreamDebug's i14): queues a
+// triangle in a colour picked from the surface type (mode 3: from its attribute bits) and, like
+// StreamDebugCallbackTris, flushes past 61 vertices; then draws the triangle's normal as a line.
+// FUNCTION: 0x00116520 ?StreamDebugCallbackLines@@YA_NPAUSDebugTri@@H@Z NONMATCHING
+// Differs only in the order of the three CVec4 copies (game a,b,c at +0x40,+0x50,+0x60 with the line
+// at +0x20/+0x30; ours reversed and the line overlapping them) and the 0.0254 constant load/store order.
+// Frame size (0x64), type/flags loads, switch table and colours match.
+// Tried: col/line/k in sibling blocks, one shared k for 1.2/1.0/0.8/3/2, declaration order c,b,a,
+// y-adds hoisted before the stores.
+bool StreamDebugCallbackLines(SDebugTri *tri, int mode)
+{
+    __declspec(align(16)) CColourF colour;
+    unsigned short flags = tri->surf->flags;
+    unsigned int type = flags & 0xFF;
+    if (mode == 1) {
+        if (type == 0x23 || type == 0x22 || (flags & 0x1000))
+            return true;
+    } else if (mode == 2 || mode == 3) {
+        if (type == 0x22 || type == 0x23 || type == 0x24 || type == 0x20)
+            return true;
+        if (mode == 3) {
+            if (flags & 0x400) {
+                colour.r = 0.45f;
+                colour.g = 0.25f;
+                colour.b = 0.0f;
+                colour.a = 5.0f / 6.0f;
+            } else if (flags & 0x800) {
+                colour.r = 0.0f;
+                colour.g = 0.0f;
+                colour.b = 0.5f;
+                colour.a = 5.0f / 6.0f;
+            } else {
+                colour.r = 0.25f;
+                colour.g = 0.25f;
+                colour.b = 0.25f;
+                colour.a = 5.0f / 6.0f;
+            }
+            goto queue;
+        }
+    }
+    switch (type) {
+    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 10: case 11:
+        colour.r = 0.25f;
+        colour.g = 0.25f;
+        colour.b = 0.25f;
+        break;
+    case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19: case 20:
+        colour.r = 0.45f;
+        colour.g = 0.25f;
+        colour.b = 0.0f;
+        break;
+    case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29: case 30: case 31:
+        colour.r = 0.0f;
+        colour.g = 0.25f;
+        colour.b = 0.45f;
+        break;
+    case 32:
+        colour.r = 0.0f;
+        colour.g = 0.5f;
+        colour.b = 0.0f;
+        break;
+    case 36:
+        colour.r = 0.0f;
+        colour.g = 0.0f;
+        colour.b = 0.5f;
+        break;
+    default:
+        colour.r = 0.0f;
+        colour.g = 0.0f;
+        colour.b = 0.0f;
+        break;
+    }
+    colour.a = 5.0f / 6.0f;
+    if (tri->normal.y < -0.1f) {
+        colour.r = 1.0f;
+        colour.g = 0.0f;
+        colour.b = 0.0f;
+        colour.a = 1.0f;
+    }
+    if (flags & 0x8000) {
+        colour.r = 0.7f;
+        colour.g = 0.0f;
+        colour.b = 0.7f;
+        colour.a = 1.0f;
+    }
+queue:
+    {
+        CVec4 c, b, a;
+        a.v = tri->v0.v;
+        b.v = tri->v1.v;
+        c.v = tri->v2.v;
+        int n = g_debugVertCount;
+#define V ((SDebugVert *)g_debugVerts)
+        a.y += 0.0254f;
+        b.y += 0.0254f;
+        c.y += 0.0254f;
+        V[n].y = a.y;
+        V[n].z = a.z;
+        V[n].x = a.x;
+        V[n + 1].x = b.x;
+        V[n + 1].z = b.z;
+        V[n + 1].y = b.y;
+        V[n + 2].x = c.x;
+        V[n + 2].z = c.z;
+        V[n + 2].y = c.y;
+        float k;
+        {
+            CVec4 col;
+            k = 1.2f;
+            col.v = _mm_mul_ps(*(const __m128 *)&colour, _mm_load1_ps(&k));
+            V[n].colour.Set(col);
+            k = 1.0f;
+            col.v = _mm_mul_ps(*(const __m128 *)&colour, _mm_load1_ps(&k));
+            V[n + 1].colour.Set(col);
+            k = 0.8f;
+            col.v = _mm_mul_ps(*(const __m128 *)&colour, _mm_load1_ps(&k));
+            V[n + 2].colour.Set(col);
+        }
+        g_debugVertCount += 3;
+        if (g_debugVertCount > 0x3D) {
+            BeginDebugDraw();
+            BindShadowTexture(0);
+            SetVSConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+            RwXbDrawWithState(5, g_debugVertCount, (int)g_debugVerts, 0x20);
+            ResetAlphaBlend();
+            g_debugVertCount = 0;
+        }
+#undef V
+        {
+        CLine3D line;
+        k = 3.0f;
+        line.a.v = _mm_div_ps(_mm_add_ps(_mm_add_ps(a.v, b.v), c.v), _mm_load1_ps(&k));
+        k = 2.0f;
+        line.b.v = _mm_add_ps(line.a.v, _mm_mul_ps(tri->normal.v, _mm_load1_ps(&k)));
+    if (tri->normal.y < -0.1f) {
+        colour.r = 1.0f;
+        colour.g = 0.0f;
+        colour.b = 0.0f;
+        colour.a = 1.0f;
+    } else {
+        colour.r = 0.75f;
+        colour.g = 0.75f;
+        colour.b = 0.0f;
+        colour.a = 0.75f;
+    }
+        line.Draw(&colour);
+        }
+    }
+    return true;
+}
 #pragma inline_depth()
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====

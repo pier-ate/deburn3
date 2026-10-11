@@ -62,6 +62,7 @@ public:
     void SetRowLabel(int row, int textIndex);   // 0xAB240 (this ECX, row EAX, textIndex EDX)
     void SetRowCount(int cur, int max, int row);    // 0xAB2A0 (this EDI, cur EAX, max ECX, row EDX)
     bool ShowJoinProgress(int row);     // 0xAA2F0 (this ECX, row EAX forwarded to SelectRow): state 7, the "joining" text box
+    bool ShowResults();                 // 0xA9D10 (this on the stack, ret 4): shows the found games (or the empty-list prompt)
     unsigned short *&JoinText() { return *(unsigned short **)((char *)this + 0x1574); }     // +0x1574 the status text buffer
 
     // The table's cells and labels, indexed row * 5 + column.

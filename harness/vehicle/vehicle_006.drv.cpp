@@ -69,7 +69,6 @@ void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)           // 0
     g_wsSink = mesh + (int)pos + (int)fn + (int)ctx;
     g_wsFp();
 }
-void StreamDebugCallbackLines(void) { g_wsSink = 2; g_wsFp(); }
 static void __fastcall ConstSink(int a, const void *b) { g_wsSink = a + (int)b; }
 PIN_FUNC(ConstSink);
 void SetVSConstant4(int reg, const void *data)                              // 0x34F8F0 (reg=ECX, data=EDX)
