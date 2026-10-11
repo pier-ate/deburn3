@@ -8,6 +8,13 @@
 #include "audio/soundmgr.h"
 #include "audio/musicplayer.h"
 #include "audio/musicplayerdata.h"
+#include "frontend/screenmgr.h"
+#include "frontend/fecommon.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "camera/cartables.h"
+#include "core/valuedb.h"
+#include "core/textbank.h"
+extern CFeHelpText g_fe_46889C;         // 0x0046889C (the single help entry)
 
 // This screen's members: the two streams it plays (+4, +8).
 struct CMovieGainsView
@@ -18,38 +25,6 @@ struct CMovieGainsView
 };
 
 template <class T> static inline T &At(void *base, int offset) { return *(T *)((char *)base + offset); }
-
-// FUNCTION: 0x000714a0 (NONMATCHING the 64-bit mask's high dword (+0x14) is loaded up front into EDI and copied to EAX before the push; the game loads it after the m_active byte and pushes EDI directly (2 bytes); rest identical; tried: 64-bit mask local, two 32-bit halves (folds the hi&0 test away))
-void C_vt_003ABFF4::Slot0()
-{
-    CMovieGainsView *v = (CMovieGainsView *)this;
-    if (!g_widgetMgr.m_w60C0.m_0c) {
-        if (v->m_stream8) {
-            v->m_stream8->Resume();
-            v->m_stream8->m_volume = 0.5f;
-        }
-    } else {
-        if (v->m_stream8)
-            v->m_stream8->Stop();
-        if (v->m_stream4) {
-            v->m_stream4->Resume();
-            v->m_stream4->m_volume = 0.5f;
-        }
-    }
-    if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
-        C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
-        unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
-        unsigned __int64 bits = 0x10;
-        if ((mask & bits) != bits) {
-            if (w.m_active)
-                w.Release();
-            mask |= bits;
-            w.Func_D4700((unsigned)mask, (int)(mask >> 32), 3);
-        }
-        if (g_race.input.MenuAccept(0))
-            BeginScreenExit(false);
-    }
-}
 
 // The stream pool's Free (0x1CE180), inlined here.
 static __forceinline void FreeStream(CAudioStream *stream)
@@ -110,6 +85,154 @@ static __forceinline void SetMusicMode(int mode)
         if (!restarted && (!p.m_538 || p.m_566 || !p.IsReady()))
             p.Restart();
         p.m_state = 0;
+    }
+}
+
+// The car-unlock screen (this = C_vt_003ABFF4 at g_screenMgr+0x37D0 = 0x55CB60): Show is not a vtable slot.
+// FlowStepA (flow_003.cpp) declares the same one-method view. The original returns true (mov al,1).
+struct CCarUnlockScreen
+{
+    bool Show(CgsID car, int colour, int kind);
+};
+
+// The stream view's third member: the 999 sentinel that says "streams not allocated yet".
+struct CCarUnlockView
+{
+    void          *vptr;                // +0x00
+    CAudioStream  *m_stream4;           // +0x04 intro stream
+    CAudioStream  *m_stream8;           // +0x08 movie stream
+    int            m_0c;                // +0x0C 999 once the streams are (re)allocated
+};
+
+// A call-free helper for the CVec4 copy: the aligned temporary of operator= stays out of Show's own body
+// (R11/esc43: it re-homes the EBX `this` of Stop 0x153310 and others onto the stack).
+static __forceinline void CopyVec4(CVec4 &dst, const CVec4 &src) { dst = src; }
+
+// The screen's .data at 0x3EAF44: the audio bank and the two registered gains.
+struct SMovieGainData
+{
+    const char *bank;                   // 0x3EAF44
+    float       introGain;              // 0x3EAF48
+    float       movieGain;              // 0x3EAF4C
+    const char *cfg;                    // 0x3EAF50
+    const char *group;                  // 0x3EAF54
+};
+SMovieGainData s_itemArg = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };
+bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
+
+extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
+extern char g_fe_559F8C[];              // 0x00559F8C
+
+// FUNCTION: 0x00071000 ?Show@CCarUnlockScreen@@QAE_N_KHH@Z (NONMATCHING the game calls CVec4::operator= 0x116A0 out of line (hidden temp, frame sub esp,0x14), we inline it as movaps (push ecx frame); the harness stand-ins for Func_BFCB0 (this=EBX) and Setup (mode=ECX) do not reproduce the game conventions, so the tail differs; first 60% (gain registration, music stop, streams) matches except jump displacements; tried: CopyVec4 forceinline helper, At<CVec4> direct assign)
+// Shows the car-unlock screen: registers the movie gains once, switches the music to mode 3 and stops it,
+// starts both unlock streams (intro bank song 1, movie bank song 0x21), then sets up the showroom car view
+// (m_w60C0), the name help line, the description text and the fader.
+bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
+{
+    CCarUnlockView *v = (CCarUnlockView *)this;
+    if (!g_feGainsRegistered) {
+        g_valueDB->m_registry.RegisterFloat("Intro Gain", s_itemArg.group, &s_itemArg.introGain, s_itemArg.cfg,
+                                            0, 0, 0, 0);
+        g_valueDB->m_registry.RegisterFloat("Movie Gain", s_itemArg.group, &s_itemArg.movieGain, s_itemArg.cfg,
+                                            0, 0, 0, 0);
+        g_feGainsRegistered = true;
+    }
+    SetMusicMode(3);
+    g_musicPlayer.Stop();
+    if (v->m_0c != 999) {
+        v->m_stream4 = 0;
+        v->m_stream8 = 0;
+        v->m_0c = 999;
+    }
+    if (!v->m_stream4)
+        v->m_stream4 = g_audioStreamPool.Allocate();
+    if (!v->m_stream8)
+        v->m_stream8 = g_audioStreamPool.Allocate();
+    do {
+        g_soundMgr.Service();
+    } while (!v->m_stream4->Play(s_itemArg.bank, 1, 0));
+    do {
+        g_soundMgr.Service();
+    } while (!v->m_stream8->Play(s_itemArg.bank, 0x21, 0));
+
+    if (g_feCurrentScreen == (void *)g_fe_559F8C) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+
+    int idx = FindCarIndex(car);
+    int nameId = 0x4EA;
+    int descId = 0x4EA;
+    if (idx > -1)
+        nameId = g_carNameIds[idx];
+    if (idx > -1)
+        descId = g_carDescIds[idx];
+
+    g_widgetMgr.m_w60C0.Func_BFCB0(true, 0);        // Open
+    g_widgetMgr.m_w60C0.m_vehicle = car;
+    g_widgetMgr.m_w60C0.m_a0 = (char)colour;
+    g_widgetMgr.m_w60C0.m_ec = 0.0f;
+    g_widgetMgr.m_w60C0.m_e8 = 0;
+    g_widgetMgr.m_w6868.Setup(7, idx);
+    g_widgetMgr.m_w0A98.SetText(kind, g_textBank->strings[descId]);
+
+    g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
+    g_widgetMgr.m_w0000.m_active = true;
+    g_widgetMgr.m_w0000.m_0B = false;
+    g_widgetMgr.m_w0000.m_style = 0xB;
+    g_widgetMgr.m_w0000.m_fade = -1.0f;
+    g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
+    g_widgetMgr.m_w0000.m_68 = false;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
+    g_widgetMgr.m_w0000.m_handle = 0;
+    CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), (CVec4 &)g_feCameraTarget);   // 0x54FF40 (the game calls CVec4::operator= 0x116A0 out of line here)
+    g_widgetMgr.m_w0000.FadeTo(-1.0f);
+    g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
+
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = g_textBank->strings[nameId];
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    return true;
+}
+
+// FUNCTION: 0x000714a0 (NONMATCHING the 64-bit mask's high dword (+0x14) is loaded up front into EDI and copied to EAX before the push; the game loads it after the m_active byte and pushes EDI directly (2 bytes); rest identical; tried: 64-bit mask local, two 32-bit halves (folds the hi&0 test away))
+void C_vt_003ABFF4::Slot0()
+{
+    CMovieGainsView *v = (CMovieGainsView *)this;
+    if (!g_widgetMgr.m_w60C0.m_0c) {
+        if (v->m_stream8) {
+            v->m_stream8->Resume();
+            v->m_stream8->m_volume = 0.5f;
+        }
+    } else {
+        if (v->m_stream8)
+            v->m_stream8->Stop();
+        if (v->m_stream4) {
+            v->m_stream4->Resume();
+            v->m_stream4->m_volume = 0.5f;
+        }
+    }
+    if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
+        C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
+        unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
+        unsigned __int64 bits = 0x10;
+        if ((mask & bits) != bits) {
+            if (w.m_active)
+                w.Release();
+            mask |= bits;
+            w.Func_D4700((unsigned)mask, (int)(mask >> 32), 3);
+        }
+        if (g_race.input.MenuAccept(0))
+            BeginScreenExit(false);
     }
 }
 

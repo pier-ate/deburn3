@@ -334,10 +334,10 @@ float g_feMovieFadeA = 10.0100107f;     // 0x0056B0E8
 float g_feMovieFadeB = 17.0170174f;     // 0x0056B0F4
 
 // The car-unlock screen at g_screenMgr+0x37D0 (0x55CB60): 0x71000 (this=EAX; car id, colour byte and kind on
-// the stack). Not decompiled (trap).
+// the stack). Defined in src/frontend/screens/moviegains.cpp (p465_mix); returns true.
 struct CCarUnlockScreen
 {
-    void Show(CgsID car, int colour, int kind);
+    bool Show(CgsID car, int colour, int kind);
 };
 
 // The movie-screen activation FlowStepA inlines three times (cases 0, 1, 0x13; CMovieScreen::Play 0x782F0 has

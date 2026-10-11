@@ -964,6 +964,67 @@ extern CVec2 g_fe_406C68;               // 0x00406C68
 extern CVec2 g_fe_406C70;               // 0x00406C70
 extern CVec2 g_fe_406C78;               // 0x00406C78
 
+// The menu's row table: 9 cell styles of 0x50 bytes from +0x160 (colour at +0x20), a table of 9
+// {fit, text, style} callbacks at +0xF0 and two column tables ({a, b, flag}) at +0x78 and +0xE4.
+struct CFeStyledCell;
+extern CFont *g_fontSmall;              // 0x004D6188
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const struct CFeIconXform *xf, CFeStyledCell *cell);  // 0x001C3750 (render2d_005.cpp)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                                                      // 0x001C4750
+struct SMenuCol { float a, b; bool flag; };                 // 0xC
+struct SMenuCellFns { void *fit; void *text; void *style; };   // 0xC
+struct SMenuStyle                                           // 0x50
+{
+    char            m_00[0x20];
+    CVec4           colour;                                 // +0x20
+    CVec2           pos;                                    // +0x30
+    char            m_38[8];
+    float           size;                                   // +0x40
+    CFont          *font;                                   // +0x44
+    unsigned short *text;                                   // +0x48
+    int             m_4c;
+};
+
+// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING this arrives in EDX not EAX, frame 0x14 vs 8, the 9 style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; tried: nothing beyond the first natural draft)
+// Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
+// column tables start at 8 / 26 (and 216 for the extra column).
+void COnlineScreen3ABDF4::Func_A86D0()
+{
+    RawAt<unsigned short *>(this, 0x74) = m_454;
+    RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
+    SMenuCol *cols = &RawAt<SMenuCol>(this, 0x78);
+    SMenuCol *extra = &RawAt<SMenuCol>(this, 0xE4);
+    SMenuCellFns *fns = &RawAt<SMenuCellFns>(this, 0xF0);
+    RawAt<SMenuCol *>(this, 0x68) = cols;
+    RawAt<SMenuCol *>(this, 0x6C) = extra;
+    RawAt<SMenuCellFns *>(this, 0x70) = fns;
+    RawAt<int>(this, 0x60) = 9;
+    RawAt<int>(this, 0x64) = 1;
+    extra->a = 8.0f;
+    extra->b = 216.0f;
+    extra->flag = false;
+    cols[0].a = 8.0f;
+    cols[0].b = 26.0f;
+    cols[0].flag = false;
+    for (int i = 1; i < 9; i++) {
+        cols[i].a = 0.0f;
+        cols[i].b = 26.0f;
+        cols[i].flag = false;
+    }
+    SMenuStyle *styles = &RawAt<SMenuStyle>(this, 0x160);
+    for (int i = 0; i < 9; i++) {
+        SMenuStyle *s = &styles[i];
+        s->colour = g_feFade.colour;
+        s->size = 26.0f;
+        s->font = g_fontSmall;
+        s->text = m_rows[i];
+        s->m_4c = 0;
+        s->pos = CVec2(0.0f, 0.5f);
+        fns[i].fit = (void *)DrawFeCellFitB;
+        fns[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
+        fns[i].style = s;
+    }
+}
+
 // FUNCTION: 0x000a80f0 ?Func_A80F0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING prelude, widget calls, global copies and frame match; same unsolved schedule as Func_A8BA0 after SetupAnchoredRect (game loads m_root early and stores pos.x as an integer from the temp; ours loads m_root late via xmm0), plus the EAX/ECX arg-load order of SetupAnchoredRect; tried: root local, named q copy, separate x/y stores)
 // Enters state 1 (remembering the old state in m_45c): closes the arrows widget and builds the
 // framed help text box with the prompt hint (this EAX). The box is laid out like Func_A8BA0's.

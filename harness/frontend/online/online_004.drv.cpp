@@ -37,9 +37,11 @@ bool g_fe_57BD1C;
 #include "frontend/C_vt_003AB540.h"
 unsigned short *g_feTextHeap;
 void *volatile g_onlEscape5[] = { &g_feTextHeap };
-// 0xA86D0: this=EAX, an aligned-frame function that calls out.
-static CVec4 *volatile g_a86d0Ptr;
-void COnlineScreen3ABDF4::Func_A86D0() { CVec4 v; g_a86d0Ptr = &v; g_onlSink[14] = m_state; g_onlClob(); }
+// 0xA86D0 is the real body in src/frontend/online/online_004.cpp (p465_mix); its callbacks and font:
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct CFeIconXform *, CFeStyledCell *) { g_onlClob(); }
+void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_onlClob(); }
+CFont *g_fontSmall;                     // 0x004D6188
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
 void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ONL_ALIGNED_FRAME(); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.

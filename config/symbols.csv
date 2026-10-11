@@ -5536,3 +5536,6 @@ address,name,kind,convention,confidence,source,notes
 0x00571ADC,g_fe_571ADC,data,float,low,p462_fe,goal list outro limit
 0x00571B60,g_fe_571B60,data,float,low,p462_fe,outro period
 0x00571BAC,g_fe_571BAC,data,float,low,p462_fe,outro scale
+0x004A1D45,g_feGainsRegistered,data,,medium,p465_mix,"set once after RegisterFloat Intro Gain / Movie Gain in 0x71000"
+0x003EAF44,s_itemArg,data,,medium,p465_mix,"movie gain data: bank path ptr, introGain 0.5, movieGain 0.5, cfg ptr, group ptr (0x3EAF44..0x3EAF54)"
+0x003A0508,g_carDescIds,data,,medium,p465_mix,"per car text bank id of the description (second table after g_carNameIds 0x3A03F8)"
