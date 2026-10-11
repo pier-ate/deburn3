@@ -5580,3 +5580,5 @@ address,name,kind,convention,confidence,source,notes
 0x0039F830,kPickerBackTex,data,-,high,p473_fe,.rdata int[6] {0x45,0x46,0x51,0x52,0x5D,0x5E}: back image texture ids per region (C_vt_003AB4D0)
 0x0039F848,kPickerFrontTex,data,-,high,p473_fe,.rdata int[6] {0x42,0x43,0x4E,0x4F,0x5A,0x5B}: front image texture ids per region (C_vt_003AB4D0)
 0x00078DD0,CScreenView2A08::Func_78DD0,function,custom(this=EBX;value=EAX),medium,p475_mix,screen setup: unlocked cars + per-region tracks + menu build
+0x0056D6B0,g_fe_56D6B0,data,none,medium,p474_mix,per-column SBoardStyle[5] 0x40 apart
+0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in C_vt_003ABECC.cpp)

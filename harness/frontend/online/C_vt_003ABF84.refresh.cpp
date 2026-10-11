@@ -122,15 +122,46 @@ float g_fe_56E774 = g_rfSeed + 1.0f, g_fe_56E6B8 = g_rfSeed + 2.0f, g_fe_56E6BC 
 float g_fe_56E6EC = g_rfSeed + 5.0f, g_fe_56E6F0 = g_rfSeed + 6.0f, g_fe_56E6FC = g_rfSeed + 7.0f, g_fe_56E710 = g_rfSeed + 8.0f;
 float g_fe_56E750 = g_rfSeed + 9.0f;
 void *volatile g_rfEscape3[] = { g_fe_467980, g_fe_467760, g_fe_56C850, g_fe_56D810, &g_feColourSelected };
-void __stdcall Func_96FE0(int row, int mode)
+// 0x96FE0 is real source now; its data and callees (p474_mix):
+UTF16 g_fe_467A28[9][5][35];
+SBoardStyle g_fe_56D6B0[5];
+SBoardStyle g_fe_56D660;
+void *volatile g_rfEscape4[] = { g_fe_467A28, g_fe_56D6B0, &g_fe_56D660 };
+// 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
+static void __fastcall RfUtf8Sink(int a, const char *src) { g_rfSink[16] += *src + a; }
+PIN_FUNC(RfUtf8Sink);
+void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
-    CONV_STACK(mode);
-    CVec4 al;
-    al.x = 1.0f;
-    g_rfEsc[3] = &al;
-    g_rfSink[5] = row + mode;
+    CONV_STACK(size);
+    g_rfEsc[3] = dst;
+    RfUtf8Sink(1, src);
     g_rfClob();
+    g_rfSink[16] += size;
 }
+// 0x75950 CFeTextRecord::operator= (this=EAX, o=ECX): the real body (src/frontend/screens/screens_008.cpp).
+CFeTextRecord &CFeTextRecord::operator=(const CFeTextRecord &o)
+{
+    m_00 = o.m_00;
+    m_10 = o.m_10;
+    m_14 = o.m_14;
+    m_18 = o.m_18;
+    m_1c = o.m_1c;
+    m_20 = o.m_20;
+    m_30 = o.m_30;
+    m_34 = o.m_34;
+    m_38 = o.m_38;
+    m_3c = o.m_3c;
+    m_40 = o.m_40;
+    m_44 = o.m_44;
+    m_text = o.m_text;
+    m_4c = o.m_4c;
+    return *this;
+}
+// 0x8A340 / 0x8A610 (callbacks; only their addresses are stored).
+struct SPromptOwner;
+struct SPromptText;
+void DrawPromptText(const CVec2 *, const CVec2 *, unsigned short *, const SPromptOwner *, const SPromptText *) { g_rfSink[17] = 4; }
+void FeTextBoxSize(CVec2 *, int, SFeTextBox *) { g_rfSink[18] = 5; }
 // 0x2C080 FormatWithText: name=ECX, dst and fmt on the stack, cdecl.
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {

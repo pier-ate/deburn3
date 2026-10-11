@@ -64,7 +64,8 @@ PIN_FUNC(KeyLookupP);
 
 // 0x164080: decompiled in race_001.cpp (mvploop78).
 
-// 0x1659A0: this=ESI, dt on the stack, ret 4.
+// 0x1659A0: this=ESI, dt on the stack, ret 4. (The real body is in race_001.cpp under B3_MVP: harness-visible it
+// moves this to EBX and costs Update 0x165940 its match, p474_mix; its callee stand-ins are in race_001.timer.cpp.)
 void CFlowPartState::Func_1659A0(float dt)
 {
     CONV_STACK(dt);

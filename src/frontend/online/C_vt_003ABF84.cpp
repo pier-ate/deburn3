@@ -4,6 +4,8 @@
 #include "core/hconst/h6.h"
 #include <stdlib.h>
 #include <float.h>
+#include <stdio.h>
+#include "core/conv.h"
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
@@ -56,7 +58,6 @@ int __cdecl CompareOnlineRows(const void *a, const void *b)
 // The screen's two helpers (same TU, not decompiled): 0x96BA0 takes the screen on the stack (ret 4);
 // 0x96FE0 lays one board row out (row in EAX, mode on the stack, ret 4).
 void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen);        // 0x96BA0
-void __stdcall Func_96FE0(int row, int mode);                  // 0x96FE0
 
 extern CVec4 g_feCaptionColour;                 // 0x00557A00 (g_feFade+0x180)
 extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
@@ -187,6 +188,164 @@ void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
         CVec2 size(v3, v4);
         g_widgetMgr.m_w49D0.Func_ECB60(0, &size, &anchor, &zero, flag, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
+    }
+}
+
+// The board's cell text (row, column), the per-column prompt styles, and the first style they copy.
+extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
+extern SBoardStyle g_fe_56D6B0[5];                              // 0x0056D6B0 (0x40 bytes apart)
+extern SBoardStyle g_fe_56D660;                                 // 0x0056D660
+struct SPromptOwner;
+struct SPromptText;
+void DrawPromptText(const CVec2 *anchor, const CVec2 *maxSize, unsigned short *buf, const SPromptOwner *owner,
+                    const SPromptText *text);                   // 0x8A340 (callback; only its address is stored)
+
+static __forceinline void FillBoardStyle(int column, const UTF16 *text, float size)
+{
+    SBoardStyle &s = g_fe_56D6B0[column];
+    const SBoardStyle &t = g_fe_56D660;
+    s.colour = t.colour;
+    s.m_10 = t.m_10;
+    s.m_14 = t.m_14;
+    s.m_18 = t.m_18;
+    s.m_1c = t.m_1c;
+    s.m_20 = t.m_20;
+    s.m_24 = t.m_24;
+    s.text = t.text;
+    s.m_2c = t.m_2c;
+    s.m_30 = t.m_30;
+    CVec2 centre(1.0f, 0.5f);
+    *(int *)&s.m_10 = *(const int *)&centre.x;
+    *(int *)&s.m_14 = *(const int *)&centre.y;
+    s.m_20 = size;
+    s.text = text;
+}
+
+#define BOARD_ROW_INT(r, off) (*(const int *)((const char *)&(r) + (off)))
+
+// FUNCTION: 0x00096fe0 ?Func_96FE0@@YGXHH@Z (NONMATCHING)
+// Differs: register homes (game: column=EBX, row offset=EDI, j=ESI with j and the row offset spilled to
+// [esp+0x14/0x18]; ours: j=EBX, column=EDI, row=ESI), the case-0 (name) and empty-record arms are laid out
+// differently, and the record/style arms schedule their stores differently. Tried: CONV_STACK(column), a
+// board-row reference local hoisted before the loop (no change).
+// Lays out column `column` of the board for seven rows: the player's name (a prompt-styled cell), then
+// the numbers (kills, ..., score) as fit-to-cell text records. An unused entry gets the placeholder text
+// (row 0) or an empty record.
+void __stdcall Func_96FE0(int row, int column)
+{
+    CONV_STACK(column);
+    const SOnlineBoardRow &r = g_onlineBoard[row];
+    for (int j = 0; j < 7; j++) {
+        bool show = true;
+        if (r.m_used) {
+            char text[0x23];
+            int value;
+            UTF16 *dst;
+            switch (j) {
+            case 0:
+                _snprintf(text, 0x23, "%s", r.m_player);
+                Utf8ToUnicode(text, g_fe_467A28[0][column], 0x23);
+                break;
+            case 1:
+                value = BOARD_ROW_INT(r, 0x18);
+                dst = g_fe_467A28[1][column];
+                goto format;
+            case 2:
+                value = BOARD_ROW_INT(r, 0x24);
+                dst = g_fe_467A28[2][column];
+                goto format;
+            case 3:
+                value = BOARD_ROW_INT(r, 0x20);
+                if (value < 0) {
+                    _snprintf(text, 0x23, "x0.5");
+                } else if (value == 0) {
+                    show = false;
+                } else {
+                    _snprintf(text, 0x23, "x%d", value);
+                }
+                Utf8ToUnicode(text, g_fe_467A28[3][column], 0x23);
+                break;
+            case 4:
+                if (BOARD_ROW_INT(r, 0x20) == 0) {
+                    show = false;
+                    break;
+                }
+                value = r.m_score;
+                dst = g_fe_467A28[4][column];
+            format:
+                if (value < 0) {
+                    *dst = g_minusSign;
+                    value = -value;
+                    dst++;
+                }
+                IntToWStr(dst, value, 0, g_thousandSep);
+                break;
+            case 5:
+                _snprintf(text, 0x23, "%d", BOARD_ROW_INT(r, 0x1c));
+                Utf8ToUnicode(text, g_fe_467A28[5][column], 0x23);
+                break;
+            }
+            if (j == 0) {
+                FillBoardStyle(column, g_fe_467A28[0][column], 28.0f);
+                g_fe_467760[0][column].a = (int)DrawPromptText;
+                g_fe_467760[0][column].b = (int)FeTextBoxSize;
+                g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
+            } else if (show) {
+                CFeTextRecord &rec = g_fe_56C850[j][column];
+                rec = g_fe_56D850;
+                rec.m_text = (const char *)g_fe_467A28[j][column];
+                rec.m_20 = g_feCaptionColour;
+                CVec2 centre(1.0f, 0.5f);
+                *(int *)&rec.m_30 = *(const int *)&centre.x;
+                *(int *)&rec.m_34 = *(const int *)&centre.y;
+                g_fe_467760[j][column].a = (int)DrawFeCellFitA;
+                g_fe_467760[j][column].b = (int)FeDrawCellTextA;
+                g_fe_467760[j][column].c = (int)&rec;
+            } else {
+                g_fe_467760[j][column].a = 0;
+                g_fe_467760[j][column].c = 0;
+                g_fe_467760[j][column].b = 0;
+            }
+        } else if (j == 0) {
+            UTF16 *dst = g_fe_467A28[0][column];
+            const UTF16 *src = g_textBank->strings[0x256];
+            UTF16 *end = dst + 0x22;
+            *dst = *src;
+            while (dst < end) {
+                if (*src == 0)
+                    goto copied;
+                src++;
+                dst++;
+                *dst = *src;
+            }
+            *end = 0;
+        copied:
+            FillBoardStyle(column, g_fe_467A28[0][column], 35.0f);
+            g_fe_467760[0][column].a = (int)DrawPromptText;
+            g_fe_467760[0][column].b = (int)FeTextBoxSize;
+            g_fe_467760[0][column].c = (int)&g_fe_56D6B0[column];
+        } else {
+            CFeTextRecord &rec = g_fe_56C850[j][column];
+            const CFeTextRecord &tmpl = g_fe_56D850;
+            rec.m_00 = tmpl.m_00;
+            *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
+            *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
+            *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
+            *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+            rec.m_20 = tmpl.m_20;
+            *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
+            *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
+            rec.m_38 = tmpl.m_38;
+            rec.m_3c = tmpl.m_3c;
+            *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
+            rec.m_44 = tmpl.m_44;
+            rec.m_text = tmpl.m_text;
+            rec.m_4c = tmpl.m_4c;
+            rec.m_text = 0;
+            g_fe_467760[j][column].a = 0;
+            g_fe_467760[j][column].b = 0;
+            g_fe_467760[j][column].c = (int)&rec;
+        }
     }
 }
 

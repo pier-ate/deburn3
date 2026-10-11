@@ -12,6 +12,12 @@
 #include "cg1/frustum.h"
 #include "gamemodes/gamemode.h"
 #include "camera/C_vt_003A93D0.h"
+#include "camera/cameratuning.h"        // CShotTree (0x1659A0)
+#include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
+#include "vehicle/netsnapshot.h"        // g_session
+#include "game/eventrequest.h"          // g_crashSetup2P
+#include "app/appstate.h"               // g_app
+#include "app/racetask.h"               // g_fe_5A3759
 #include "core/maths.h"
 #include <math.h>
 
@@ -288,6 +294,157 @@ static __forceinline bool FlowRouteHasType5(CFlowRoute *r, unsigned short idx, s
     } while (ahead != 0);
     return false;
 }
+
+CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x164830 (defined below)
+
+typedef int (__fastcall *PFN_FlowSessionInt)(void *);         // this=ECX
+static __forceinline int FlowSessionInt(void *obj, int offset)
+{
+    return (*(PFN_FlowSessionInt *)(*(char **)obj + offset))(obj);
+}
+
+// A section of a world stream (0x1AD4A0 finds it) and the stream's list of them, as 0x1659A0 reads them.
+struct CFlowSection
+{
+    int       m_kind;                   // +0x00 2 = has a shot tree
+    char      pad04[0xA0 - 0x04];
+    CShotTree *m_tree;                  // +0xA0
+};
+struct CFlowWorldStream
+{
+    char          pad00[0x0C];
+    int           m_count;              // +0x0C
+    char          pad10[0x24 - 0x10];
+    int           m_24;                 // +0x24
+    char          pad28[4];
+    int           m_2C;                 // +0x2C
+    char          pad30[0x17C - 0x30];
+    CFlowSection *m_sections[1];        // +0x17C
+};
+
+#ifdef B3_MVP
+// FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING)
+// Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_race which flow
+// states the player saw, then (first frame) starts the entry's shot, or (the shot's clock ran out, a fast
+// car) re-aims at it, or (a car close to the camera) builds a quick cut; the new shot is checked against
+// the world with a segment cast (the check flags the object kinds that block it) and installed with a
+// timer blend.
+// Under B3_MVP only: harness-visible it costs Update 0x165940 its match (this arrives in EBX, game ESI, so
+// Update's call set-up differs). Frame (and esp,-16; sub esp,0x118), prologue, the g_race notes, the three
+// shot arms and the section lookup follow the disassembly; the rest of the diff is the EBX/ESI swap
+// cascading (the game keeps `best` in EBX). Tried: if/goto form of the session test, `0.0f >= m_1C`
+// compare form, `best` declared at the top (no change to the register homes).
+void CFlowPartState::Func_1659A0(float dt)
+{
+    CONV_STACK(dt);
+    CFlowEntry *best;
+    bool flag = true;
+    void *mode = *(void **)((char *)g_session + 0x1B8);
+    if (g_fe_5A3759) {
+        if (FlowSessionInt(mode, 0x94) != 3) {
+            flag = false;
+            goto noted;
+        }
+    } else if ((void *)g_session == (void *)&g_crashSetup2P) {
+        flag = false;
+        goto noted;
+    }
+    if (m_2C == 3 || m_2C == 2) {
+        if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
+            float p = m_flow->m_timer.Progress();
+            if (p > 0.2f && 0.8f > p)
+                *((bool *)&g_race.flag + 1) = true;
+            else
+                g_race.b2E21E = true;
+        }
+    }
+noted:
+    if (!(g_race.flag && *(bool *)&g_app) && !(m_flow->m_flags & PLAYERFLOW_FLAG_400))
+        g_race.b2E21E = true;
+    CFlowRecord *rec = m_record;
+    char *car = (char *)rec->m_entries[rec->m_cur].m_car;
+    float f = 0.0f;
+    bool built = false;
+    m_1C = m_1C - dt;
+    CFlowSnapshot snap;
+    if (m_18 == 0.0f) {
+        ((CFlowEntryShot *)&rec->m_entries[rec->m_cur])->StartShot(this, (CMatrix *)&snap);
+        m_1C = 2.5f;
+        m_2C = 1;
+        f = 0.5f;
+    } else if (!(*(bool *)(car + 0x4AC6) || *(float *)(car + 0x3A74) > 0.0f)) {
+        if (!(0.0f >= m_1C))
+            goto done;
+        best = FlowFastestEntry(rec);
+        if (best) {
+            Func_1655A0((CCamRig *)&snap, (CRigOwner *)best);
+            float c = ClampF(*(float *)((char *)best + 0x54) * 1.5f, 0.75f, 1.5f);
+            m_1C = c;
+            m_2C = 3;
+            float k = flag ? 1.0f : 0.3f;
+            f = k;
+            m_1C = m_1C + k;
+        } else {
+            if (!(m_18 > 10.0f) || m_2C == 4)
+                goto done;
+            CFlowNode *n = rec->Func_164920();
+            if (!n)
+                goto done;
+            snap.Build(this, rec->BestLeaf(n));
+            m_1C = 5.0f;
+            f = 1.0f;
+            m_2C = 4;
+        }
+    } else {
+        if (m_2C != 2) {
+            if (m_2C != 1) {
+                snap.Build2(this, (CFlowLeaf *)&rec->m_entries[rec->m_cur]);
+                f = 0.5f;
+                built = true;
+            }
+            m_1C = 0.5f;
+            m_2C = 2;
+        }
+        m_1C = 0.5f;
+        if (!built)
+            goto done;
+    }
+    {
+        CFlowWorldStream *ws = (CFlowWorldStream *)((char *)g_worldStreams + m_28 * 0x1CC);
+        CVec4 seg[2];
+        seg[0] = *(CVec4 *)((char *)m_flow + 0x280);
+        seg[1] = *(CVec4 *)(snap.data + 0x70);
+        int sec = WorldSectionAt((CWorldStream *)ws, &seg[0]);
+        bool hit = false;
+        if (!(ws->m_24 != ws->m_2C && sec == ws->m_24 % ws->m_count)) {
+            if (sec >= 0 && sec < ws->m_count) {
+                CFlowSection *s = ws->m_sections[sec];
+                if (s->m_kind == 2 && s) {
+                    s->m_tree->Cast(seg, (bool (*)(CShotPick *, float *))FlowKindCallback, (float *)&hit);
+                    if (hit) {
+                        m_flow->m_c46 = true;
+                        snap.Apply((char *)m_540 + 0x10);
+                        goto shot;
+                    }
+                }
+            }
+        }
+        if (m_20 == 0) {
+            snap.Apply((char *)m_540 + 0x10);
+            FlowTimerStart(&m_flow->m_timer, 1, m_flow->m_c40, f, 6, 0);
+        } else {
+            ((CFlowSnapshot *)((char *)m_540 + 0x10))->Apply((char *)m_flow + 0x740);
+            m_flow->m_flags = 0x80;
+            snap.Apply((char *)m_540 + 0x10);
+            FlowTimerStart(&m_flow->m_timer, 1, 7, f, 6, 1);
+        }
+    }
+shot:
+    m_20 = m_20 + 1;
+done:
+    m_18 = dt + m_18;
+}
+#endif // B3_MVP
 
 // FUNCTION: 0x00165fa0 (NONMATCHING: convention, frame and calls agree; ours keeps the constant 6 in ESI for both `m_2C = 6` stores (the game uses immediates and loads 5 into ESI later), which shifts the rest; the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
 // Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's

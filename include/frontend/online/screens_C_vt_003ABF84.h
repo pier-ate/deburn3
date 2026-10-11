@@ -20,6 +20,20 @@ extern SOnlineBoardRow g_onlineBoard[8];    // 0x004686C0
 // qsort callback (cdecl): empty rows last, then by descending score.
 int __cdecl CompareOnlineRows(const void *a, const void *b);        // 0x96B60
 
+// The board's name-cell style (0x0056D660 is the template, 0x0056D6B0 holds one copy per column, 0x40 bytes apart).
+struct SBoardStyle
+{
+    CVec4 colour;                       // +0x00
+    float m_10, m_14, m_18, m_1c, m_20, m_24;
+    const unsigned short *text;         // +0x28
+    float m_2c, m_30;
+    char  m_pad34[0x40 - 0x34];
+};
+typedef char CheckSize_SBoardStyle[sizeof(SBoardStyle) == 0x40 ? 1 : -1];
+
+// 0x96FE0 lays one column of the board out (row in EAX, column on the stack, ret 4).
+void __stdcall Func_96FE0(int row, int column);
+
 class COnlineScreen3ABF84 : public CScreenItemI14
 {
 public:
