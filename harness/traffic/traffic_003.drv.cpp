@@ -58,6 +58,12 @@ extern "C" __declspec(dllexport) void HarnessEntryUpdate(CTrafficDriver **driver
         drivers[i]->Update(racers, count);
 }
 
+// 0x1a6e25 (CTrafficDriver::Update): the driver is in EDI. A second caller keeps Drive out of line.
+extern "C" __declspec(dllexport) void HarnessEntryDrive(CTrafficDriver *d)
+{
+    d->Drive();
+}
+
 // 0x1a6dc4: mov ecx,edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d)
 {

@@ -23,10 +23,3 @@ void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
     g_ceFp();
     g_ceSink = (int)racers + count;
 }
-// 0x1A7910: this in EDI.
-void CTrafficDriver::Drive()
-{
-    g_ceFp();
-    g_ceSink = m_index;
-    g_ceSink = m_type;
-}

@@ -503,6 +503,122 @@ void CTrafficDriver::Update(CTrafficRacer *racers, int count)
     }
 }
 
+#include "core/maths.h"
+
+// at = axle0 - axle1 normalised (fallback z = 1); pos = axle0 - at * m_150 (inlined twice in Drive).
+static __forceinline void DriveAxleAt(CTrafficDriver *d)
+{
+    CTrafficAxle *ax = (CTrafficAxle *)d;
+    d->m_matrix.row[2] = Vec4Sub(ax[0].m_pos, ax[1].m_pos);
+    if (IsNearZero(d->m_matrix.row[2]) || d->m_matrix.row[2].NormaliseLength() == 0.0f)
+        d->m_matrix.row[2].z = 1.0f;
+    d->m_matrix.row[3] = Vec4Sub(ax[0].m_pos, d->m_matrix.row[2] * d->m_150);
+}
+
+// FUNCTION: 0x001a7910 ?Drive@CTrafficDriver@@QAEXXZ (NONMATCHING frame 0x38 and the first 88 lines agree; then the game loads m_speed into XMM7 and g_frameTime into XMM2 for step = (speed + g) * ft and keeps the g_frameTime operand in memory for k, where ours folds m_speed/g_frameTime as memory operands (and loads ft into a register for the k arm); the rest differs by that register cascade; tried: delta kept as one function-scope CVec4 (frame 0x48), dt/speed local copies, g_frameTime * (m_speed + g), m_route reloaded for the frame and lateral)
+// One driving step along the lane frame (this=EDI): moves axle 0 toward the lane's target, then rebuilds
+// the vehicle basis from the two axles and eases the steering/lean values.
+void CTrafficDriver::Drive()
+{
+    CTrafficAxle *ax = (CTrafficAxle *)this;
+    CVec4 old;
+    old = ax[0].m_pos;
+    CTrafficFrame *fr = &g_trafficFrames[m_route->m_49];
+    m_60 = fr->m_40;
+    m_60 = Vec4Add(m_60, m_matrix.row[1] * m_120);
+    CVec4 d0 = Vec4Sub(m_60, old);
+    float dist = d0.Length();
+    float side = m_route->m_lateral * d0.Dot(fr->m.row[0]);
+    float f = d0.Dot(fr->m.row[2]);
+    float g;
+    if (0.0f > f) {
+        d0 = fr->m.row[2] * (0.0f - f);
+        g = (f - 1.0f) * 0.1f + f * 2.0f;
+    } else {
+        g = (f - 1.0f) * 0.1f;
+    }
+    float step = g_frameTime * (m_speed + g);
+    if (step > dist)
+        step = dist;
+    if (0.0f > step)
+        step = 0.0f;
+    float k = side > 0.0f ? 2.0f : 1.0f / (m_dodgeTime * 2.0f);
+    if (g * 225.0f > m_speed * step)
+        k = k * g_frameTime * 2250.0f;
+    else
+        k = m_speed * k * step * 10.0f;
+    {
+    CVec4 delta = Vec4Add(d0, fr->m.row[2] * k);
+    if (IsNearZero(delta) || delta.NormaliseLength() == 0.0f)
+        delta.z = 1.0f;
+    CVec4 cr = Vec4Cross(delta, m_matrix.row[2]);
+    float s;
+    if (cr.y > 0.0f)
+        s = cr.Length();
+    else
+        s = 0.0f - cr.Length();
+    float diff = s - m_130;
+    if (m_130 > 0.0f) {
+        if (diff > 0.01f)
+            s = m_130 + 0.01f;
+        if (-0.03f > diff)
+            s = m_130 - 0.03f;
+    } else {
+        if (diff > 0.03f)
+            s = m_130 + 0.03f;
+        if (-0.01f > diff)
+            s = m_130 - 0.01f;
+    }
+    m_130 = s;
+    float c = Sqrt(1.0f - s * s);
+    delta.x = m_matrix.row[2].x * c - s * m_matrix.row[2].z;
+    delta.z = m_matrix.row[2].x * s + c * m_matrix.row[2].z;
+    delta = Vec4Add(old, delta * step);
+    ax[0].m_pos.x = delta.x; ax[0].m_pos.y = delta.y; ax[0].m_pos.z = delta.z;
+    delta = Vec4Add(m_matrix.row[3], m_matrix.row[2] * m_14c);
+    ax[1].m_pos.x = delta.x; ax[1].m_pos.y = delta.y; ax[1].m_pos.z = delta.z;
+    }
+    if (m_type == 8 || m_type == 9) {
+        ax[0].Follow(&m_60);
+        CVec4 tmp;
+        tmp = ax[0].m_pos;
+        ax[1].Follow(&tmp);
+    }
+    DriveAxleAt(this);
+    if (!ax[0].Advance())
+        ax[0].m_dir = fr->m.row[1];
+    if (!ax[1].Advance())
+        ax[1].m_dir = ax[0].m_dir;
+    DriveAxleAt(this);
+    float rd = m_matrix.row[2].Dot(m_matrix.row[0]);
+    m_matrix.row[1] = Vec4Add(ax[0].m_dir, ax[1].m_dir);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    m_matrix.row[0] = Vec4Cross(m_matrix.row[1], m_matrix.row[2]);
+    if (m_matrix.row[0].NormaliseLength() == 0.0f)
+        m_matrix.row[0].x = 1.0f;
+    m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
+    if (m_matrix.row[1].NormaliseLength() == 0.0f)
+        m_matrix.row[1].y = 1.0f;
+    if (*((signed char *)m_body + 0xD) > 0) {
+        m_128 = step / m_120 + m_128;
+        if (m_128 > 628.31854f)
+            m_128 -= 628.31854f;
+        else if (-628.31854f > m_128)
+            m_128 += 628.31854f;
+    }
+    if (!(m_174 & 4)) {
+        m_bc *= 0.95f;
+        m_bc = ((CTrafficCar *)m_route)->m_18 * m_158 * -0.05f + m_bc;
+        m_bc = ClampF(m_bc, 0.0f - m_15c, m_15c);
+        m_c0 = Sqrt(1.0f - m_bc * m_bc);
+        m_b4 *= 0.9f;
+        m_b4 = m_154 * rd * m_speed * m_speed * 0.1f + m_b4;
+        m_b4 = ClampF(m_b4, 0.0f - m_15c, m_15c);
+        m_b8 = Sqrt(1.0f - m_b4 * m_b4);
+    }
+}
+
 #ifdef B3_MVP
 // ---------------------------------------------------------------------------------------------
 // mvp_loop32: the driving step. MVP draft from the disassembly (0x1A7910); not matched, not a harness
@@ -525,31 +641,6 @@ static inline void Mvp_Sub(CVec4 &o, const CVec4 &a, const CVec4 &b)
 {
     o.x = a.x - b.x; o.y = a.y - b.y; o.z = a.z - b.z; o.w = a.w - b.w;
 }
-// at = axle0 - axle1 normalised (fallback z = 1); pos = axle0 - at * m_150.
-static void Mvp_AxleAt(CTrafficDriver *d)
-{
-    CVec4 &at = DV(0x90);
-    Mvp_Sub(at, DV(0x00), DV(0x30));
-    if (Mvp_Len3(at) < 2.3283064e-10f || at.NormaliseLength() == 0.0f)
-        at.z = 1.0f;
-    Mvp_Madd(DV(0xA0), DV(0x00), at, -DF(float, 0x150));
-}
-// up = axle normals summed; right = up x at; up = at x right (each normalised with a fallback).
-static void Mvp_Basis(CTrafficDriver *d)
-{
-    CVec4 &right = DV(0x70), &up = DV(0x80), &at = DV(0x90);
-    up.x = DV(0x10).x + DV(0x40).x; up.y = DV(0x10).y + DV(0x40).y;
-    up.z = DV(0x10).z + DV(0x40).z; up.w = DV(0x10).w + DV(0x40).w;
-    if (up.NormaliseLength() == 0.0f)
-        up.y = 1.0f;
-    Mvp_Cross(right, up, at);
-    if (right.NormaliseLength() == 0.0f)
-        right.x = 1.0f;
-    Mvp_Cross(up, at, right);
-    if (up.NormaliseLength() == 0.0f)
-        up.y = 1.0f;
-}
-
 #if 0   // superseded by the definitions above the #ifdef (p422_traffic)
 // ---- 0x1A7210 CTrafficDriver::Setup (MVP draft; NONMATCHING, not a harness target; this=ECX, ret 8) ----
 bool CTrafficDriver::Setup(int type, int a2)
@@ -646,104 +737,6 @@ static void Mvp_TrafficPlace_1A7600(CTrafficDriver *d)
     // 0x1A8220 (trailer follow, when +0x110) is not drafted.
 }
 #endif
-
-// 0x1A7910 (driver in EDI): one driving step along the lane frame.
-static void Mvp_TrafficDrive_1A7910(CTrafficDriver *d)
-{
-    CVec4 old = DV(0x00);
-    CTrafficRoute *route = DF(CTrafficRoute *, 0x114);
-    CTrafficFrame *fr = &g_trafficFrames[route->m_49];
-    const CVec4 &fRight = *(CVec4 *)((char *)fr + 0x00);
-    const CVec4 &fUp = *(CVec4 *)((char *)fr + 0x10);
-    const CVec4 &fAt = *(CVec4 *)((char *)fr + 0x20);
-    Mvp_Madd(DV(0x60), fr->m_40, DV(0x80), DF(float, 0x120));
-    CVec4 delta;
-    Mvp_Sub(delta, DV(0x60), old);
-    float dist = sqrtf(Mvp_Len3(delta));
-    float side = route->m_lateral * (delta.x * fRight.x + delta.y * fRight.y + delta.z * fRight.z);
-    float f = delta.x * fAt.x + delta.y * fAt.y + delta.z * fAt.z;
-    float g;
-    if (0.0f > f) {
-        float nf = 0.0f - f;
-        delta.x = fAt.x * nf; delta.y = fAt.y * nf; delta.z = fAt.z * nf; delta.w = fAt.w * nf;
-        g = (f - 1.0f) * 0.1f + f * 2.0f;
-    } else {
-        g = (f - 1.0f) * 0.1f;
-    }
-    float dt = g_frameTime;
-    float step = (DF(float, 0xC4) + g) * dt;
-    if (step > dist) step = dist;
-    if (0.0f > step) step = 0.0f;
-    float k = side > 0.0f ? 2.0f : 1.0f / (DF(float, 0x124) * 2.0f);
-    if (dt * 225.0f > DF(float, 0xC4) * step)
-        k = k * dt * 2250.0f;
-    else
-        k = DF(float, 0xC4) * k * step * 10.0f;
-    Mvp_Madd(delta, delta, fAt, k);
-    if (Mvp_Len3(delta) < 2.3283064e-10f || delta.NormaliseLength() == 0.0f)
-        delta.z = 1.0f;
-    CVec4 &at = DV(0x90);
-    float cx = delta.y * at.z - delta.z * at.y;
-    float cy = delta.z * at.x - delta.x * at.z;
-    float cz = delta.x * at.y - delta.y * at.x;
-    float len = sqrtf(cx * cx + cy * cy + cz * cz);
-    float s = cy > 0.0f ? len : 0.0f - len;
-    float prev = DF(float, 0x130), diff = s - prev;
-    if (prev <= 0.0f) {
-        if (diff > 0.03f) s = prev + 0.03f;
-        if (diff < -0.01f) s = prev - 0.01f;
-    } else {
-        if (diff > 0.01f) s = prev + 0.01f;
-        if (diff < -0.03f) s = prev - 0.03f;
-    }
-    DF(float, 0x130) = s;
-    float c = sqrtf(1.0f - s * s);
-    DV(0x00).x = old.x + (at.x * c - s * at.z) * step;
-    DV(0x00).y = old.y + delta.y * step;
-    DV(0x00).z = old.z + (at.x * s + c * at.z) * step;
-    DV(0x30).x = DV(0xA0).x + at.x * DF(float, 0x14C);
-    DV(0x30).y = DV(0xA0).y + at.y * DF(float, 0x14C);
-    DV(0x30).z = DV(0xA0).z + at.z * DF(float, 0x14C);
-    signed char type = DF(signed char, 0x173);
-    if (type == 8 || type == 9) {
-        ((CTrafficAxle *)((char *)d + 0x00))->Follow(&DV(0x60));
-        CVec4 tmp = DV(0x00);
-        ((CTrafficAxle *)((char *)d + 0x30))->Follow(&tmp);
-    }
-    Mvp_AxleAt(d);
-    if (!((CTrafficAxle *)((char *)d + 0x00))->Advance())
-        DV(0x10) = fUp;
-    if (!((CTrafficAxle *)((char *)d + 0x30))->Advance())
-        DV(0x40) = DV(0x10);
-    Mvp_AxleAt(d);
-    CVec4 oldRight = DV(0x70);
-    Mvp_Basis(d);
-    char *body = (char *)DF(void *, 0xB0);
-    if (body[0xD] > 0) {
-        float a = step / DF(float, 0x120) + DF(float, 0x128);
-        if (a > 628.31854f) a -= 628.31854f;
-        else if (a < -628.31854f) a += 628.31854f;
-        DF(float, 0x128) = a;
-    }
-    if (!(DF(unsigned char, 0x174) & 4)) {
-        float lim = DF(float, 0x15C);
-        float p = *(float *)((char *)route + 0x18) * DF(float, 0x158) * -0.05f + DF(float, 0xBC) * 0.95f;
-        if (p <= 0.0f - lim) p = 0.0f - lim;
-        if (lim <= p) p = lim;
-        DF(float, 0xBC) = p;
-        DF(float, 0xC0) = sqrtf(1.0f - p * p);
-        float sp = DF(float, 0xC4);
-        float r = DF(float, 0x154) * (at.x * oldRight.x + at.y * oldRight.y + at.z * oldRight.z) * sp * sp * 0.1f
-                  + DF(float, 0xB4) * 0.9f;
-        if (r <= 0.0f - lim) r = 0.0f - lim;
-        if (lim <= r) r = lim;
-        DF(float, 0xB4) = r;
-        DF(float, 0xB8) = sqrtf(1.0f - r * r);
-    }
-}
-
-// The member form of the driving step for the MVP link (real Update calls Drive; this=EDI in the original).
-void CTrafficDriver::Drive() { Mvp_TrafficDrive_1A7910(this); }
 
 // 0x1A4710 (the traffic render) now lives in src/world/trafficmodels.cpp as RenderTraffic (mvp_loop87).
 #include "world/trafficnode.h"
