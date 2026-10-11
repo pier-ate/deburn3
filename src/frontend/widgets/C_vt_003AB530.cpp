@@ -18,6 +18,8 @@
 #include "frontend/screenmgr.h"          // g_feFade
 #include "frontend/C_vt_003AB5D8.h"      // CFeUVRect
 #include "hud/hudwidget.h"               // HudDrawFn
+#include "audio/sfxplayer.h"             // g_sfx
+#include "core/maths.h"                  // Cos, ClampF
 
 extern struct CTexture *g_feTexture4645C8;      // 0x004645C8 (= g_carSlots+0x5B0)
 extern struct CTexture *g_feTexture464504;      // 0x00464504 (= g_carSlots+0x4EC)
@@ -269,6 +271,338 @@ bool C_vt_003AB530::Show()
     m_60 = 0.0f;
     m_64 = 0.0f;
     return true;
+}
+
+// The globe sprite record as the update below sets it (a CSprite from +0x2C, see frontend/fe3d.h): the position at
+// +0x20 and the four bytes at +0x34 (alpha/tint of the plate).
+struct SGlobeVec3 { float x, y, z; };
+struct SGlobeData                       // the record at sprite + 0x20, which the update passes on as a pointer
+{
+    SGlobeVec3 pos;                     // +0x00 (sprite +0x20)
+    char       pad0C[0x16 - 0x0C];
+    unsigned char b36, b37;             // +0x16 (sprite +0x36)
+};
+struct SGlobeSprite
+{
+    char       pad00[0x34];             // position, angles and scale words (CSprite::SetAngles / SetScale)
+    unsigned char b34, b35;             // +0x34
+    CSprite *Sp() { return (CSprite *)this; }
+};
+typedef char CheckSize_SGlobeData[sizeof(SGlobeData) == 0x18 ? 1 : -1];
+
+static const float kGlobePitch[3] = { 25.0f, 30.0f, 12.0f };      // 0x3967B4
+static const float kGlobeYaw[3]   = { 245.0f, 0.0f, 95.0f };      // 0x3967C0
+static CVec4 kGlobeCamA(_mm_set_ps(0.0f, 500.0f, -10.0f, 75.0f)); // 0x4070D0
+static CVec4 kGlobeCamB(_mm_set_ps(0.0f, 101.0f, 0.0f, 0.0f));    // 0x4070E0
+// TODO(merge): these pairs overlay the scalars kIcon1X.. above (0x407128 = kIcon1X, kStripY; ...)
+static CVec2 kIcon1Pos(140.0f, 343.0f);     // 0x407128
+static CVec2 kIcon1Sz(72.0f, 72.0f);        // 0x407130
+static CVec2 kLabel1Pos(213.0f, 343.0f);    // 0x407148
+static CVec2 kIcon2Pos(255.0f, 343.0f);     // 0x407150
+static CVec2 kIcon2Sz(32.0f, 32.0f);        // 0x407158
+
+float FloorF(float x);                      // 0x0001AF40 (out-of-line Floor)
+
+// Sets the colour of strip blocks 1..4: 1..3 `white`, 4 `tint`.
+static __forceinline void SetStripColours4(void *const *blk, const CVec4 &white, const CVec4 &tint)
+{
+    ((CFeSpriteDef *)blk[1])->colour = white;
+    ((CFeSpriteDef *)blk[2])->colour = white;
+    ((CFeSpriteDef *)blk[3])->colour = white;
+    ((CFeSpriteDef *)blk[4])->colour = tint;
+}
+
+// Sets the colour of all nine strip blocks: 4 and 8 `tint` (the dim count labels), the rest `white`.
+static __forceinline void SetStripColours9(void *const *blk, const CVec4 &white, const CVec4 &tint)
+{
+    ((CFeSpriteDef *)blk[0])->colour = white;
+    ((CFeSpriteDef *)blk[1])->colour = white;
+    ((CFeSpriteDef *)blk[2])->colour = white;
+    ((CFeSpriteDef *)blk[3])->colour = white;
+    ((CFeSpriteDef *)blk[4])->colour = tint;
+    ((CFeSpriteDef *)blk[5])->colour = white;
+    ((CFeSpriteDef *)blk[6])->colour = white;
+    ((CFeSpriteDef *)blk[7])->colour = white;
+    ((CFeSpriteDef *)blk[8])->colour = tint;
+}
+
+// FUNCTION: 0x000c6720 (NONMATCHING convention and frame match (this=ECX, ret 4, sub esp,0x54); state flow decoded from the whole disassembly but not yet scheduled like the game; tried: struct-copy of the position via a pointer to sprite+0x20, chained 0xff byte stores)
+// Remaining differences seen: (1) the game keeps 0xff in AL for the 0x34/0x35 byte stores but stores 0x37 as an immediate; (2) the
+// position copy uses ECX/EDX/ECX in the game (ours EDX/EAX/ECX); (3) case 8 loads -100.0 first and stores it after the dt multiply;
+// (4) the Lerp (0x340E0) and CVec4::operator= (0x116A0) calls are out of line in states 3-6 but inlined (movaps) in states 0 and 7;
+// the stand-in set (harness/frontend/widgets/C_vt_003AB530.slot0.cpp) expands the header inline Lerp.
+// The globe widget's update: spin / fly-in / strip fade state machine.
+// Slot 0 (update, dt on the stack): m_54 is the state. 8 = intro spin, 0 = fly in, 1 = strip appears, 2 = strip
+// fade-in, 3 / 4 = turn to region m_5c (the two directions), 5 / 6 = fly out, 7 = parked.
+void C_vt_003AB530::Slot0(int arg)
+{
+    float dt = *(float *)&arg;
+    if (!m_sprite) {
+        m_sprite = g_feTexDict.Alloc(g_feTextureId, m_layer);
+        if (!InitGlobeSprite(m_sprite)) {
+            if (g_globeMesh) {
+                g_scratchLock.busy = 2;
+                g_globeMesh = 0;
+            }
+            g_feTexDict.Free(m_sprite, m_layer);
+            m_sprite = 0;
+            return;
+        }
+    }
+#define GS ((SGlobeSprite *)m_sprite)
+#define POS FLD(CVec4, 0x10)                // TODO(merge): the camera position of the widget
+#define GD ((SGlobeData *)((char *)m_sprite + 0x20))
+#define COPY_POS() { SGlobeData *d_ = GD; d_->pos = *(SGlobeVec3 *)&POS; }
+#define SET_B3637(a, b) { SGlobeData *d_ = GD; d_->b37 = (a); d_->b36 = (b); }
+#define SPRITE_FLAGS() { GS->b34 = 0xff; GS->b35 = 0xff; SET_B3637(0xff, 0); }
+    switch (m_54) {
+    case 8:
+        m_60 = 0.0f;
+        POS.y = 0.0f;
+        POS.z = 1000.0f;
+        POS.x = -100.0f;
+        m_64 = dt * 20.0f + m_64;
+        if (m_64 > 360.0f)
+            m_64 = m_64 - 360.0f;
+        COPY_POS();
+        GS->Sp()->SetAngles(10.0f, m_64);
+        GS->b34 = 0xff;
+        GS->b35 = 0xff;
+        SET_B3637(0xff, 0xff);
+        GS->Sp()->SetScale(1.0f, 0.0f);
+        return;
+    case 0: {
+        m_60 = m_60 + dt;
+        POS = kGlobeCamA;
+        float pitch = kGlobePitch[m_58];
+        float yaw = kGlobeYaw[m_58];
+        if (m_60 > 1.5f) {
+            g_sfx.PlayGlobeHigh();
+            m_60 = 0.0f;
+            m_54 = 1;
+            COPY_POS();
+            GS->Sp()->SetAngles(pitch, yaw);
+            SPRITE_FLAGS();
+            GS->Sp()->SetScale(1.0f, 0.0f);
+            return;
+        }
+        float rad = (m_60 * 0.6666667f * 180.0f + 180.0f) * 0.017453292f;
+        float s = (Cos(rad) + 1.0f) * 0.5f;
+        COPY_POS();
+        GS->Sp()->SetAngles(pitch, yaw);
+        GS->b34 = 0xff;
+        GS->b35 = (unsigned char)(s * 255.0f);
+        SET_B3637(0xff, 0);
+        GS->Sp()->SetScale(1.0f, 0.0f);
+        CVec4 white;
+        white.x = white.y = white.z = 1.0f;
+        white.w = s;
+        CVec4 tint = g_feFade.colour;
+        tint.w = s;
+        SetStripColours9(m_blk, white, tint);
+        return;
+    }
+    case 1: {
+        CVec4 tint = g_feFade.colour;
+        CVec4 white;
+        white.x = white.y = white.z = white.w = 1.0f;
+        SetStripColours9(m_blk, white, tint);
+        FLD(float, 0x6c) = 1.25f;
+        m_54 = 2;
+        return;
+    }
+    case 2: {
+        float v;
+        if (m_60 > 0.6f) {
+            float x = (m_60 - 0.6f) * 1.6666666f;
+            float frac = x - (float)(int)FloorF(x);
+            float c = Cos(frac * 360.0f * 0.017453292f);
+            v = (c * 0.5f + 0.5f) * -0.25f + 0.5f;
+        } else {
+            float x = m_60 * 1.6666666f;
+            if (x > 0.0f) {
+                float c = Cos((x * 180.0f + 180.0f) * 0.017453292f);
+                v = (c + 1.0f) * 0.5f * -0.75f + 1.0f;
+            } else {
+                v = 0.0f;
+            }
+        }
+        if (FLD(float, 0x6c) < 0.25f) {
+            CVec4 tint = g_feFade.colour;
+            CVec4 white;
+            white.x = white.y = white.z = 1.0f;
+            white.w = FLD(float, 0x6c) * 4.0f;
+            tint.w = white.w;
+            SetStripColours4(m_blk, white, tint);
+        } else {
+            CVec4 tint = g_feFade.colour;
+            CVec4 white;
+            white.x = white.y = white.z = white.w = 1.0f;
+            SetStripColours4(m_blk, white, tint);
+        }
+        FLD(float, 0x6c) = FLD(float, 0x6c) + dt;
+        m_60 = m_60 + dt;
+        POS = kGlobeCamA;
+        float pitch = kGlobePitch[m_58];
+        float yaw = kGlobeYaw[m_58];
+        COPY_POS();
+        GS->Sp()->SetAngles(pitch, yaw);
+        GS->b34 = 0xff;
+        GS->b35 = 0xff;
+        SET_B3637((unsigned char)m_58, (unsigned char)(v * 255.0f));
+        GS->Sp()->SetScale(1.0f, 0.0f);
+        return;
+    }
+    case 3:
+    case 4: {
+        m_60 = m_60 + dt;
+        if (m_60 > 0.25f) {
+            m_58 = m_5c;
+            POS = kGlobeCamA;
+            float pitch = kGlobePitch[m_58];
+            float yaw = kGlobeYaw[m_58];
+            COPY_POS();
+            GS->Sp()->SetAngles(pitch, yaw);
+            GS->b34 = 0xff;
+            GS->b35 = 0xff;
+            SET_B3637(0xff, 0);
+            GS->Sp()->SetScale(1.0f, 0.0f);
+            m_60 = 0.0f;
+            CVec2 pivot(0.5f, 0.5f);
+            CVec4 white;
+            if (m_blk[1]) {
+                CVec2 uv1(0.5f, 0.5f), uv0(0.0f, 0.0f);
+                switch (m_58) {
+                case 0: uv0 = kUvSel[0].uv0; uv1 = kUvSel[0].uv1; break;
+                case 1: uv0 = kUvSel[1].uv0; uv1 = kUvSel[1].uv1; break;
+                case 2: uv0 = kUvSel[2].uv0; uv1 = kUvSel[2].uv1; break;
+                }
+                white.x = white.y = white.z = 1.0f;
+                white.w = 0.0f;
+                ((CFeSprite *)m_blk[1])->SetImage(&kIcon1Pos, &pivot, &kIcon1Sz, &white, g_feTexture4645C8, &uv0, &uv1, 0);
+            }
+            if (m_blk[2]) {
+                CVec2 uv1(1.0f, 1.0f), uv0(0.0f, 0.0f);
+                white.x = white.y = white.z = 1.0f;
+                white.w = 0.0f;
+                ((CFeSprite *)m_blk[2])->SetImage(&kIcon2Pos, &pivot, &kIcon2Sz, &white, g_feTexture464504, &uv0, &uv1, 0);
+            }
+            if (m_blk[3]) {
+                char text[16];
+                sprintf(text, "%d/", FLD(int, 0x70 + m_58 * 4));
+                unsigned short *dst = &FLD(unsigned short, 0x90);
+                Utf8ToUnicodeChecked(text, dst, 6);
+                CVec2 scale(0.8f, 0.8f);
+                ((CFeSpriteDef *)m_blk[3])->SetupStyledTextB(0.0f, 0.0f, 36.0f, 2, dst, &scale, &kLabel1Pos, &kPivotRight,
+                                                             (const CVec4 *)g_feCameraTarget, g_font);
+            }
+            if (m_blk[4]) {
+                char text[16];
+                sprintf(text, "%d", FLD(int, 0x7c + m_58 * 4));
+                unsigned short *dst = &FLD(unsigned short, 0x9c);
+                Utf8ToUnicodeChecked(text, dst, 6);
+                CVec2 scale(0.8f, 0.5f);
+                ((CFeSpriteDef *)m_blk[4])->SetupStyledTextB(0.0f, 0.0f, 25.0f, 2, dst, &scale, &kLabel1Pos, &kPivotLeft,
+                                                             &g_feFade.colour, g_font);
+            }
+            white.x = white.y = white.z = 1.0f;
+            white.w = 0.0f;
+            SetStripColours4(m_blk, white, white);
+            m_60 = 0.0f;
+            FLD(float, 0x6c) = 0.0f;
+            m_54 = 2;
+            g_sfx.PlayGlobeHigh();
+            return;
+        }
+        // Turning: blend the pitch and yaw between the old and the new region, the shorter way round.
+        float b = (Cos(m_60 * 720.0f * 0.017453292f) + 1.0f) * 0.5f;
+        float pitch = kGlobePitch[m_5c] * (1.0f - b) + kGlobePitch[m_58] * b;
+        float yaw;
+        if (m_54 == 3) {
+            if (kGlobeYaw[m_5c] > kGlobeYaw[m_58])
+                yaw = (1.0f - b) * kGlobeYaw[m_5c] + b * kGlobeYaw[m_58];
+            else
+                yaw = (kGlobeYaw[m_5c] + 360.0f) * (1.0f - b) + b * kGlobeYaw[m_58];
+        } else {
+            if (kGlobeYaw[m_58] > kGlobeYaw[m_5c])
+                yaw = b * kGlobeYaw[m_58] + (1.0f - b) * kGlobeYaw[m_5c];
+            else
+                yaw = (kGlobeYaw[m_58] + 360.0f) * b + (1.0f - b) * kGlobeYaw[m_5c];
+        }
+        POS = kGlobeCamA;
+        COPY_POS();
+        GS->Sp()->SetAngles(pitch, yaw);
+        GS->b34 = 0xff;
+        GS->b35 = 0xff;
+        SET_B3637(0xff, 0);
+        GS->Sp()->SetScale(1.0f, 0.0f);
+        float c = ClampF(m_60 * 4.0f, 0.0f, 1.0f);
+        CVec4 white;
+        white.x = white.y = white.z = 1.0f;
+        white.w = 1.0f - c;
+        CVec4 tint = g_feFade.colour;
+        tint.w = white.w;
+        SetStripColours4(m_blk, white, tint);
+        return;
+    }
+    case 5:
+    case 6: {
+        m_60 = m_60 + dt;
+        GS->Sp()->SetAngles(kGlobePitch[m_58], kGlobeYaw[m_58]);
+        GS->b35 = 0xff;
+        SET_B3637(0xff, 0);
+        if (m_60 > 0.15f && m_54 == 5)
+            m_54 = 6;
+        if (m_60 > 0.25f) {
+            m_60 = 0.0f;
+            m_54 = 7;
+            POS = kGlobeCamB;
+            COPY_POS();
+            GS->b34 = 0;
+            GS->Sp()->SetScale(1.0f, 0.0f);
+            return;
+        }
+        float t = m_60;
+        float a = t > 0.25f ? 0.0f : (t > 0.0f ? 1.0f - t * 4.0f : 1.0f);
+        float bb = t > 0.25f ? 0.0f : (t > 0.15f ? 1.0f - (t - 0.15f) * 10.000001f : 1.0f);
+        float cc = t > 0.25f ? 1.0f : (t > 0.0f ? t * 4.0f : 0.0f);
+        float cs = Cos((a * 180.0f + 180.0f) * 0.017453292f);
+        POS = Lerp(kGlobeCamA, kGlobeCamB, cc * cc);
+        COPY_POS();
+        GS->b34 = (unsigned char)(bb * 255.0f);
+        GS->Sp()->SetScale((cs + 1.0f) * 0.5f, 0.0f);
+        CVec4 white;
+        white.x = white.y = white.z = 1.0f;
+        white.w = 1.0f - m_60 * 3.3333333f;
+        CVec4 tint = g_feFade.colour;
+        tint.w = white.w;
+        SetStripColours9(m_blk, white, tint);
+        return;
+    }
+    case 7:
+        POS = kGlobeCamB;
+        {
+            float pitch = kGlobePitch[m_58];
+            float yaw = kGlobeYaw[m_58];
+            m_60 = 0.0f;
+            COPY_POS();
+            GS->Sp()->SetAngles(pitch, yaw);
+        }
+        GS->b34 = 0;
+        GS->b35 = 0xff;
+        SET_B3637(0xff, 0);
+        GS->Sp()->SetScale(1.0f, 0.0f);
+        return;
+    default:
+        m_60 = 0.0f;
+        return;
+    }
+#undef GS
+#undef POS
+#undef COPY_POS
+#undef SPRITE_FLAGS
+#undef SET_B3637
+#undef GD
 }
 
 // FUNCTION: 0x000c7c20 (NONMATCHING the game copies target to ESI in the first branch (push esi/mov esi,edx) and forms 4-(x!=1) as neg/sbb/add 4; ours subtracts in place and uses mov edx,4/sub; tried: cur<target vs target>cur, temp d, ternary, 3+(x!=1), -(x!=1)+4, __fastcall pin)

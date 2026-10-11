@@ -5714,3 +5714,5 @@ address,name,kind,convention,confidence,source,notes
 0x005A8D18,g_blastTable,data,,medium,p525_mix,struct {float force; float range;} per car index (FindCarIndex)
 0x0009D580,COnlineScreen3ABE7C::Slot0,function,thiscall,medium,p526_fe,per-frame update of the online game list screen (6 states); no direct callers (vtable slot 0)
 0x001BB020,CLobbyClient::CancelRequest,function,custom(this=EAX),medium,p526_fe,returns request+0x18 (result count) via the getter 0x1B35F0; probably a mislabelled GetResultCount
+0x000C6720,C_vt_003AB530::Slot0,function,thiscall this=ECX 1 stack ret 4,medium,p530_fe,vtable slot 0: globe widget update state machine (m_54 states 0-8); NONMATCHING
+0x000C79C6,C_vt_003AB530::Slot0_StripTail,label,shared tail of Slot0,low,p530_fe,not a function: sets colour of the nine strip blocks (blocks 4 and 8 tinted); part of 0xC6720

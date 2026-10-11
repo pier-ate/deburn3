@@ -49,7 +49,6 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
     return g_sk[1] != 0;
 }
 
-void C_vt_003AB530::Slot0(int arg) { g_sk[2] = arg; }
 C_vt_003AB530 g_w530;
 typedef void (__fastcall C_vt_003AB530::*PFN_C7C20)(int);
 PIN_METHOD(C_vt_003AB530, Func_C7C20, PFN_C7C20);   // keeps this=ECX, target=EDX
@@ -59,9 +58,13 @@ static __declspec(noinline) void CallerB() { FE_ALIGNED_FRAME(); g_w530.Show(); 
 
 static __declspec(noinline) void CallerC(int sel) { g_w530.Func_C5B20(sel); g_sk[2] = g_sk[3]; }   // 0x74B98: mov ebx,0x555C90
 
+// 0xC6720 is vtable slot 0 (reached through the widget list): this=ECX, dt on the stack.
+static __declspec(noinline) void CallerD(int dt) { g_w530.C_vt_003AB530::Slot0(dt); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(int target)
 {
     FE_ALIGNED_FRAME();
+    CallerD(target);
     CallerC(target);
     CallerA();                          // 0xA4A5C: mov esi,0x555C90
     CallerB();
