@@ -120,7 +120,7 @@ __declspec(noinline) void BarCallerB(float t)
 extern "C" __declspec(dllexport) int HarnessEntry(CMenuItem *items, CFeListPos *list, float w, int idx, bool b, float t)
 {
     C_vt_003AB558 *m = &g_w558;
-    m->SetupDefault(items, list, w);
+    m->SetupDefault(list, items, w);
     m->SetItemDisabled(idx, b);
     m->SetFlags(b, !b);
     m->Release();

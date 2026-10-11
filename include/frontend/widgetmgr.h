@@ -334,7 +334,7 @@ public:
     // p7_fe (added; MERGE ITEM, placeholder names):
     // 0xF0E70 (this=ESI, items=ECX, list=EDX, width on the stack, ret 4): Setup at the default
     // place (84, 240, 30, 40).
-    void SetupDefault(struct CMenuItem *items, struct CFeListPos *list, float width);
+    void SetupDefault(struct CFeListPos *list, struct CMenuItem *items, float width);
     // 0xF1F90 (this=EAX, index=EDX, disabled=CL): enables/disables an item and redraws it.
     void SetItemDisabled(int index, bool disabled);
     // 0xF1FC0 (this=ESI, a=AL, b=CL): stores two flags; with a clear, redraws every item.

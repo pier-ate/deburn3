@@ -44,7 +44,7 @@ extern float g_fe_572168;               // 0x00572168
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 
 // FUNCTION: 0x000f0e70
-void C_vt_003AB558::SetupDefault(CMenuItem *items, CFeListPos *list, float width)
+void C_vt_003AB558::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
 {
     Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, width, false);
 }

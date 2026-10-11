@@ -42,7 +42,7 @@ void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
     g_onlSink[29] = ((volatile int *)this)[2];
 }
 // 0xF0E70 C_vt_003AB558::SetupDefault: this=ESI, items=ECX, list=EDX, width on the stack, ret 4.
-void C_vt_003AB558::SetupDefault(CMenuItem *items, CFeListPos *list, float width)
+void C_vt_003AB558::SetupDefault(CFeListPos *list, CMenuItem *items, float width)
 {
     CONV_STACK(width);
     OnlFast((int)items, (int)list);

@@ -196,7 +196,9 @@ void CTrafficJunction::Update(bool flag, float now)
 // Structure and ops agree; register assignment differs: the game keeps this in EBX at entry,
 // maxParam in EAX and spills the XMM temp into the dead lane arg slot; ours has this in EDX,
 // maxParam in EBX and a `push ecx` spill slot. Tried: CONV_STACK macros (the natural convention
-// is already stack/ret 8), min/max loads after path, slot pointer local, for(;;) loop form.
+// is already stack/ret 8), min/max loads after path, slot pointer local, for(;;) loop form, p528: min/max
+// loaded only inside the arms that use them (this then arrives in EBX like the game, but path moves to EDI),
+// minP at the top and maxP in the arms (this back in EDX).
 // Steps one lane: releases or updates the car queued at the line, else picks the next car that
 // has passed the lane's window start and queues it (mode 2, stop distance = distance to maxParam).
 void CTrafficJunction::StepLane(int lane)

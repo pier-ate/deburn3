@@ -36,12 +36,8 @@ extern const int g_optionTextIds[];     // 0x0039ED70 (.rdata: 36 text ids)
 // A macro (a helper function was tried too).
 #define FORMAT_SIGNED(dst, val)                     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
 
-// FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ (NONMATCHING)
-// Differs only in two instructions: the SetupDefault call (case 2, back) loads ecx=&m_c08 then
-// edx=&m_pos in the game, edx then ecx here (C_vt_003AB558::SetupDefault 0xF0E70 is declared
-// (items, list, width); the register args come out in declaration order, so the game's order needs
-// (list, items, width) and a re-check of 0xF0E70's own TU; not tried, the only caller is this).
-// Everything else (switch, loop, prompts, sounds, frame) is identical.
+// FUNCTION: 0x000ae320 ?Slot0@COnlineScreen3AC094@@UAEXXZ
+// SetupDefault (0xF0E70) is declared (list, items, width): the game sets items=ECX up before list=EDX.
 // The list screen's update (this = ECX, virtual slot 0), by the screen state at +0xC1C: 0 reads the
 // 16 option values from the lobby tracker (or fails to the prompt), 3 waits for the prompt, 1 asks
 // the kick question and 2 browses the list (back / up / down).
@@ -146,7 +142,7 @@ void COnlineScreen3AC094::Slot0()
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
             g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 0, 3);
-            g_widgetMgr.m_w0AC4.SetupDefault((CMenuItem *)m_c08, &m_pos, g_fe_56F20C);
+            g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, g_fe_56F20C);
             Func_AE800();
             return;
         }

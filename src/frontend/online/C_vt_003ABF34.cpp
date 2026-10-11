@@ -1590,7 +1590,11 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING 3 lines of 644 differ: the game places `cmp byte [this+0x13ac],0x10` between the load of g_audio4AE1FC and the addss/movss timer update; ours puts the cmp after the store; tried: += g directly, float dt local first)
+// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING)
+// 2 lines of 644 differ: the game loads g_audio4AE1FC, then `cmp byte [this+0x13ac],0x10`, then the timer
+// addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
+// the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
+// Tried: += g directly, dt local first, state in a bool / byte local (worse), update once before the test.
 // Per-frame update of the lobby screen (CB3OnlineLobbyPage): follows the lobby request status
 // (join / create / error prompts), refreshes the rows, hints and NAT data, then runs the page
 // handler for the current state (+0x13AC).
@@ -1599,10 +1603,9 @@ void COnlineScreen3ABF34::Slot0()
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
     if (g_feScreenPhase != 5)
         return;
-    CLobbyClient *lobby = &g_netSession.m_lobby;
     float dt = g_audio4AE1FC;
-    At<float>(0xC) += dt;
     if (m_state == 0x10) {
+        At<float>(0xC) += dt;
         if (g_widgetMgr.m_w0E70.Poll(0, !g_netSession.IsGameOwner()))
             return;
         g_sfx.Func_141440();
@@ -1614,6 +1617,8 @@ void COnlineScreen3ABF34::Slot0()
         LobbyStartForward(0x1D, false);
         return;
     }
+    At<float>(0xC) += dt;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
     switch (lobby->GetRequestStatus()) {
     case 2:
         if (m_state == 0xC) {
