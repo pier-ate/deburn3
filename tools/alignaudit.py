@@ -110,7 +110,8 @@ def audit(tu, want=None, show_all=False, build=False):
             rows.append((va, tu, "NOSYM", "", ""))
             continue
         sva = syms[cand[0]]
-        o = harness.func_insns(orig.read_va(va, 4096), va, next((f for f in ostarts if f > va), None))
+        o_end = next((f for f in ostarts if f > va), None)
+        o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
         n = harness.func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
         fo, fn = frame(o), frame(n)
         c = classify(fo, fn)

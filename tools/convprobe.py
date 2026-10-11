@@ -498,7 +498,7 @@ def match(a):
             print(f"  {va:#010x} {sub}: symbol {'not found' if not cand else 'ambiguous'}")
             continue
         sva = syms[cand[0]]
-        o = harness.func_insns(orig.read_va(va, 4096), va, oimg.next_start(va))
+        o = harness.func_insns(harness.orig_code(orig, va, oimg.next_start(va)), va, oimg.next_start(va))
         n = harness.func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
         ok = harness.compare(o, n, orig_img, new_img, a.show)
         matched += ok

@@ -115,7 +115,8 @@ class B3Adapter(Adapter):
         orig = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
         starts = harness.original_function_starts()
         va = self.va
-        self.orig_ins = harness.func_insns(orig.read_va(va, 4096), va, next((f for f in starts if f > va), None))
+        o_end = next((f for f in starts if f > va), None)
+        self.orig_ins = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
         self.orig_img = (orig.base, orig.base + orig.hdr["size_image"])
 
     def __getstate__(self):

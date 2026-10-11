@@ -263,7 +263,7 @@ def compare_all(a, objs, failed):
             sva = syms[cand[0]]
             o_end = next((f for f in orig_starts if f > va), None)
             n_end = next((v for v in new_starts if v > sva), None)
-            o = harness.func_insns(orig.read_va(va, 4096), va, o_end)
+            o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
             n = harness.func_insns(text[sva - tva:], sva, n_end)
             ok = harness.compare(o, n, orig_img, new_img, a.show_diffs, unresolved) if a.show_diffs \
                 else _quiet_compare(o, n, orig_img, new_img, unresolved)

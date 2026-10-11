@@ -955,7 +955,7 @@ def run_tu(rel, vas, rebuild=False, show=False):
         sva = syms[cand[0]]
         o_end = next((f for f in W["starts"] if f > va), None)
         n_end = next((v for v in new_starts if v > sva), None)
-        o = harness.func_insns(x.read_va(va, 4096), va, o_end)
+        o = harness.func_insns(harness.orig_code(x, va, o_end), va, o_end)
         n = harness.func_insns(text[sva - tva:], sva, n_end)
         if o:
             size = o[-1].address + o[-1].size - va

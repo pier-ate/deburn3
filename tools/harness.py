@@ -188,7 +188,15 @@ def original_function_starts():
     return sorted(starts)
 
 
-def func_insns(code, va, end=None, limit=4096):
+def orig_code(orig, va, end):
+    """The original's bytes from va to the next known function start (plus a little, for a jump table placed
+    after the code), so functions over 4 KB are compared in full. Until 2026-10-11 every read was a fixed 4096
+    bytes, so the last part of a >4 KB function (RenderBloom 0x3E520 runs to 0x3FA16) was never compared."""
+    size = (end - va + 0x40) if end is not None and end > va else 0x8000
+    return orig.read_va(va, min(size, 0x10000))
+
+
+def func_insns(code, va, end=None, limit=None):
     """Linear disassembly until a ret/jmp that isn't skipped over by an earlier forward branch.
     `end` (the next known function start) is only used to recognise tail calls: an unconditional jmp
     past all earlier branches whose target lies outside [va, end) ends the function. Conditional
@@ -440,7 +448,8 @@ def main():
                 print(f"{want:#010x} ?")
                 continue
             sva = syms[cand[0]]
-            o = func_insns(orig.read_va(want, 4096), want, next((f for f in orig_starts if f > want), None))
+            o_end = next((f for f in orig_starts if f > want), None)
+            o = func_insns(orig_code(orig, want, o_end), want, o_end)
             n = func_insns(text[sva - tva:], sva, next((v2 for v2 in new_starts if v2 > sva), None))
             print(f"{want:#010x} {score(o, n, orig_img, new_img)}")
         sys.exit(0)
@@ -455,7 +464,8 @@ def main():
         if len(cand) != 1:
             sys.exit(f"--score: {want:#x} {name}: symbol {'not found' if not cand else 'ambiguous'}")
         sva = syms[cand[0]]
-        o = func_insns(orig.read_va(want, 4096), want, next((f for f in orig_starts if f > want), None))
+        o_end = next((f for f in orig_starts if f > want), None)
+        o = func_insns(orig_code(orig, want, o_end), want, o_end)
         n = func_insns(text[sva - tva:], sva, next((v for v in new_starts if v > sva), None))
         s = score(o, n, orig_img, new_img)
         print(s)
@@ -483,7 +493,7 @@ def main():
         sva = syms[cand[0]]
         o_end = next((f for f in orig_starts if f > va), None)
         n_end = next((v for v in new_starts if v > sva), None)
-        o = func_insns(orig.read_va(va, 4096), va, o_end)
+        o = func_insns(orig_code(orig, va, o_end), va, o_end)
         n = func_insns(text[sva - tva:], sva, n_end)
         only = {int(x, 16) for x in args.only}
         ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only))
