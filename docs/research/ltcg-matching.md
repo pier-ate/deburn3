@@ -2398,6 +2398,15 @@ Experiments (all reverted, scores identical or worse; every touched TU re-run wi
 - ABE54 0x98370 (vtable-only, own `and esp,-8`): calling Slot0 from a non-aligned noinline helper instead of the aligned helper: no change (12).
 Rule: a driver caller is only evidence about a target if the game has such a caller; when the real caller is a src function, a duplicate driver caller neither helps nor changes the target, except that it keeps a single-caller function from being inlined.
 
+## Frames exactly 0x10 too big (p486-p490, 2026-10-11)
+
+Several frontend drafts ended with a stack frame exactly 0x10 larger than the game's: B8BC0 0x44 vs 0x34, DAED0 0x64 vs 0x54, E84E0 0x1c vs 0x14 the other way, and A4220's slots were 0x10 off. In C_vt_003ABEA4::Slot2 0x88CF0 (p490_fe) the cause was a CVec4 `a = b` memberwise copy inside an inlined record copy (`rec.m_00 = tmpl.m_00`), which costs a 16-byte temporary. The fix needed three changes together:
+- Copy the payload directly (`rec.m_00.v = tmpl.m_00.v`). This drops the temporary but turns the `and esp,-16` realign into -8.
+- Add CONV_ALIGN16_OBJ() in the call-free copy helper. This restores the -16 realign, but the dead object still keeps its slot.
+- Write the template-record stores after the record copy, so colour, text and centre go straight into `rec` and the template is updated last.
+
+Only then was the frame 0x44. Rule: when a frame is 0x10 too big, look first for a vector struct assigned by value. The store order around it also decides the stack slots.
+
 ## p476_near: the equiv.py "reorder/regalloc" near-misses (1 of 10, 2026-10-11)
 
 - AddHit 0x12F9B0 (physics_002) matches. The game computes `idx*0x30` (`shl ecx,4` after `lea ecx,[ecx+ecx*2]`) and a separate `(idx*3+9)*16` lea for one sub-field store. Write that field as float arithmetic on the object, `float *d = (float *)obj + (idx * 3 + 9) * 4; d[0]=dir[0]; d[1]=dir[1]; d[2]=dir[2];`. Take a slot pointer (`SPartHitSlot *h = &obj->m_hits[idx]`) only for the pos store, and write the later w/kind stores through `obj->m_hits[idx]` again. Otherwise the compiler folds +0x80 into `h`, and the offsets become +0x1c/+0x20 instead of `ecx+0x9c/0xa0`.

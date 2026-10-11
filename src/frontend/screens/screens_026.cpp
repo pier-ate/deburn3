@@ -21,6 +21,14 @@
 #include "frontend/loadscreen.h"
 #include "frontend/C_vt_003AB4C0.h"
 #include "frontend/felist.h"
+#include "frontend/online/onlinefe.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <float.h>
+#include "frontend/fetextrecord.h"
+#include "frontend/fetext.h"
+#include "cg1/wstring.h"
+#include "cg1/unicode.h"
 
 // 0x8A730 (this=EAX, player=EDI): the online screens' shared per-frame update (C_vt_003AC084.cpp).
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player);
@@ -731,4 +739,146 @@ void C_vt_003ABEA4::Slot0()
 {
     if (g_feScreenPhase == 5)
         UpdateOnlineScreen(reinterpret_cast<COnlineScreen3ABF84 *>(this), &g_onlinePlayers[g_onlineActivePlayer]);
+}
+
+// The board's cell tables (same layouts as src/frontend/online/C_vt_003ABF84.cpp).
+struct SFeStep026 { int a; int b; int c; };
+extern SFeStep026 g_fe_467760[9][5];                            // 0x00467760
+extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
+extern CFeTextRecord g_fe_56D850;                               // 0x0056D850 (template)
+extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
+extern CVec4 g_feCaptionColour;                                 // 0x00557A00
+void DrawFeCellFitA();                                          // 0x1C3A80 (callback; only its address is stored)
+
+static __forceinline void CopyCellText(UTF16 *dst, const UTF16 *src)
+{
+    UTF16 *end = dst + 0x22;
+    *dst = *src;
+    while (dst < end) {
+        if (*src == 0)
+            return;
+        src++;
+        dst++;
+        *dst = *src;
+    }
+    *end = 0;
+}
+
+static __forceinline void CopyCellRecord(CFeTextRecord &rec, const CFeTextRecord &tmpl)
+{
+    CONV_ALIGN16_OBJ();
+    rec.m_00.v = tmpl.m_00.v;
+    *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
+    *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
+    *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
+    *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
+    rec.m_20.v = tmpl.m_20.v;
+    *(int *)&rec.m_30 = *(const int *)&tmpl.m_30;
+    *(int *)&rec.m_34 = *(const int *)&tmpl.m_34;
+    rec.m_38 = tmpl.m_38;
+    rec.m_3c = tmpl.m_3c;
+    rec.m_40 = tmpl.m_40;
+    rec.m_44 = tmpl.m_44;
+    rec.m_text = tmpl.m_text;
+    rec.m_4c = tmpl.m_4c;
+}
+
+// A column of centred numbers: the template gets the caption colour, the half-way anchor and the
+// cell's text, then a copy of it becomes the row's record.
+static __forceinline void BoardNumberCell(int row, int column, UTF16 *text, const CVec2 &centre)
+{
+    CFeTextRecord &rec = g_fe_56C850[row][column];
+    CopyCellRecord(rec, g_fe_56D850);
+    rec.m_20.v = g_feCaptionColour.v;
+    *(int *)&rec.m_30 = *(const int *)&centre.x;
+    *(int *)&rec.m_34 = *(const int *)&centre.y;
+    rec.m_text = (const char *)text;
+    g_fe_467760[row][column].a = (int)DrawFeCellFitA;
+    g_fe_467760[row][column].c = (int)&rec;
+    *(int *)&g_fe_56D850.m_30 = *(const int *)&centre.x;
+    *(int *)&g_fe_56D850.m_34 = *(const int *)&centre.y;
+    g_fe_56D850.m_20.v = g_feCaptionColour.v;
+    g_fe_56D850.m_text = (const char *)text;
+}
+
+// FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A)
+// Slot 2 of the online list screens (C_vt_003ABEA4): applies the change, re-sorts the eight records and
+// lays the four columns of the board out: names, two times (or --) and the scores.
+void C_vt_003ABEA4::Slot2(int arg)
+{
+    ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
+    qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
+    bool skip;
+    if (g_fe_55490A) {
+        g_widgetMgr.m_w49D0.Func_ED140();
+        Func_89330(this);
+        skip = false;
+    } else {
+        skip = true;
+    }
+    CVec2 nameCentre(0.0f, 0.5f);
+    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
+        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+        UTF16 *text = g_fe_467A28[j - 1][0];
+        if (r.m_used) {
+            char buf[0x23];
+            _snprintf(buf, 0x23, "%s", (const char *)r.m_player);
+            Utf8ToUnicode(buf, text, 0x23);
+        } else {
+            CopyCellText(text, g_textBank->strings[0x256]);
+        }
+        CFeTextRecord &rec = g_fe_56C850[j][1];
+        CopyCellRecord(rec, g_fe_56D850);
+        rec.m_20.v = g_feColourSelected.v;
+        *(int *)&rec.m_30 = *(const int *)&nameCentre.x;
+        *(int *)&rec.m_34 = *(const int *)&nameCentre.y;
+        rec.m_text = (const char *)text;
+        g_fe_467760[j][1].a = (int)DrawFeCellFitA;
+        g_fe_467760[j][1].c = (int)&rec;
+        g_fe_56D850.m_20.v = g_feColourSelected.v;
+        g_fe_56D850.m_text = (const char *)text;
+    }
+    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
+        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+        if (r.m_used) {
+            UTF16 *text = g_fe_467A28[j - 1][1];
+            if (FLT_MAX == *(const float *)((const char *)&r + 0xC))
+                CopyCellText(text, g_textBank->strings[0x257]);
+            else
+                FormatTime(text, *(const float *)((const char *)&r + 0xC));
+            CVec2 centre(0.5f, 0.5f);
+            BoardNumberCell(j, 2, text, centre);
+        }
+    }
+    for (int j = 1; j < *(int *)(g_fe_56D810 + 8); j++) {
+        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+        if (r.m_used) {
+            UTF16 *text = g_fe_467A28[j - 1][2];
+            if (FLT_MAX == *(const float *)((const char *)&r + 0x8))
+                CopyCellText(text, g_textBank->strings[0x257]);
+            else
+                FormatTime(text, *(const float *)((const char *)&r + 0x8));
+            CVec2 centre(0.5f, 0.5f);
+            BoardNumberCell(j, 3, text, centre);
+        }
+    }
+    int count = *(int *)(g_fe_56D810 + 8);
+    for (int j = 1; j < count; j++) {
+        const SOnlineBoardRow &r = g_onlineBoard[j - 1];
+        if (r.m_used) {
+            int value = *(const int *)((const char *)&r + 0x10);
+            UTF16 *text = g_fe_467A28[j - 1][3];
+            UTF16 *dst = text;
+            if (value < 0) {
+                *text = g_minusSign;
+                value = -value;
+                dst = text + 1;
+            }
+            IntToWStr(dst, value, 1, 0);
+            CVec2 centre(0.5f, 0.5f);
+            BoardNumberCell(j, 4, text, centre);
+        }
+    }
+    if (!skip)
+        g_widgetMgr.m_w49D0.Func_ED6C0();
 }

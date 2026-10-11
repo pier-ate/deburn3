@@ -150,6 +150,160 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
     return true;
 }
 
+extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
+
+// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
+// The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
+// confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
+void COnlineScreen3AC02C::Func_8E8D0()
+{
+    SEaFormView *s = (SEaFormView *)this;
+    const unsigned short *text;
+    if (s->state != 1)
+        return;
+    switch (s->count) {
+    case 0:
+        UnicodeToUtf8(g_fe_553F44, s->account->name, 0x20);
+        WStrNCpy(s->text[0], g_fe_553F44, 0x20);
+        g_widgetMgr.m_w0B9C.SetItemOn(0, false);
+        if (strlen(s->account->name) <= 16 && strlen(s->account->name) >= 4) {
+            if (s->account->name[0] < '0' || s->account->name[0] > '9')
+                goto ok;
+            s->state = 2;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            text = g_textBank->strings[0x3D5];
+        } else {
+            s->state = 2;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            text = g_textBank->strings[0x3D4];
+        }
+        goto prompt;
+    case 1: {
+        UnicodeToUtf8(g_fe_553F44, s->account->password, 0x20);
+        unsigned i;
+        for (i = 0; i < strlen(s->account->password); i++)
+            s->text[1][i] = '*';
+        s->text[1][i] = 0;
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(1, false, g_fe_572104[type]);
+        g_fe_550E8C = false;
+        if (strlen(s->account->password) <= 16 && strlen(s->account->password) >= 4) {
+            g_fe_550E8C = false;
+            if (strlen(s->account->password) == 0)
+                goto ok;
+            if (strlen(s->confirm) == 0)
+                goto ok;
+            if (_stricmp(s->account->password, s->confirm) == 0)
+                goto ok;
+            s->state = 2;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            text = g_textBank->strings[0x3D7];
+            goto prompt;
+        }
+        s->state = 2;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        {
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text2 = strings[0x3D6];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
+        }
+        goto check;
+    }
+    case 2: {
+        UnicodeToUtf8(g_fe_553F44, s->confirm, 0x20);
+        unsigned i;
+        for (i = 0; i < strlen(s->confirm); i++)
+            s->text[2][i] = '*';
+        s->text[2][i] = 0;
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[2].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(2, false, g_fe_572104[type]);
+        if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
+            g_fe_550E8C = false;
+            if (strlen(s->account->password) == 0)
+                goto ok;
+            if (strlen(s->confirm) == 0)
+                goto ok;
+            if (_stricmp(s->account->password, s->confirm) == 0)
+                goto ok;
+            s->state = 2;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            text = g_textBank->strings[0x3D7];
+            goto prompt;
+        }
+        s->state = 2;
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        {
+            const unsigned short *const *strings = g_textBank->strings;
+            const unsigned short *text2 = strings[0x3D6];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text2, button1, button2, 0, false);
+        }
+        goto check;
+    }
+    case 3: {
+        UnicodeToUtf8(g_fe_553F44, s->account->email, 0x40);
+        WStrNCpy(s->text[3], g_fe_553F44, 0x40);
+        g_widgetMgr.m_w0B9C.SetItemOn(3, false);
+        if (strlen(s->account->email) < 6) {
+            s->state = 2;
+            g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+            text = g_textBank->strings[0x3D8];
+            goto prompt;
+        }
+        if (strchr(s->account->email, '.')) {
+            if (strchr(s->account->email, '@')) {
+                if (s->account->email[strlen(s->account->email) - 1] != '.') {
+                    if (s->account->email[strlen(s->account->email) - 1] != '@')
+                        goto ok;
+                }
+                s->state = 2;
+                g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+                text = g_textBank->strings[0x3D9];
+                break;
+            }
+        }
+        goto badmail;
+    }
+    default:
+        goto ok;
+    }
+prompt: {
+        const unsigned short *const *strings = g_textBank->strings;
+        const unsigned short *button1 = 0;
+        const unsigned short *button2 = 0;
+        if (g_promptButtons[2].first <= 9)
+            button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+        if (g_promptButtons[2].second <= 9)
+            button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+        g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+    }
+    CheckForm();
+    return;
+badmail:
+    s->state = 2;
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    text = g_textBank->strings[0x3D9];
+    goto prompt;
+ok:
+    s->state = 0;
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+check:
+    g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);       // CheckForm, expanded here
+}
+
 // FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
 void COnlineScreen3ABF3C::Slot1()
 {

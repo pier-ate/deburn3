@@ -45,7 +45,7 @@ bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] 
 bool g_fe_550E8C;
 const unsigned short *g_fe_553F44;
 float g_fe_572104[16];
-void *volatile g_eaEsc[] = { g_fe_572104, &g_fe_553F44 };
+void *volatile g_eaEsc[] = { g_fe_572104, &g_fe_553F44, &g_fe_550E8C };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
@@ -148,6 +148,7 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int n)
     g_screenDob.ClampMonth();           // this in ECX
     g_screenDob.ClampDay();             // this in EAX
     g_screenDob.Func_90C50();
+    g_screenForm.Func_8E8D0();
     EaFormShow(&g_screenForm, n > 5);
     EaDobShow(&g_screenDob);
     g_entries[n & 3].Init(n, (char)n, n * 3);

@@ -177,7 +177,6 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *widget, int style)
     return true;
 }
 void C_vt_003ABEA4::Slot1() {}
-void C_vt_003ABEA4::Slot2(int) {}
 void C_vt_003ABEA4::Slot3(int) {}
 C_vt_003ABEA4 g_screenA4;
 
@@ -283,6 +282,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *list, b
     v->PromptCountdown();
     CScreenItemI14 *s = &g_screenA4;
     s->Slot0();
+    s->Slot2(0);
     Func_88890(0x220000, &g_screenA4);
 }
 
