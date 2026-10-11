@@ -10,6 +10,7 @@
 #include "audio/sound3d.h"
 #include "gamemodes/racestats.h"
 #include "core/conv.h"
+#include "core/valuedb.h"
 #include "score/combo.h"
 #include "ai/aibehaviour.h"
 
@@ -182,6 +183,129 @@ void __stdcall NetFlagSet_B(CNetSession *session, int slot, bool flag)
             else
                 RawAt<unsigned char>(session->m_players[i], 0x4D93 + slot) |= 2;
         }
+}
+
+// ---- 0x192320: drops the ValueDB registration of the score tuning block (3F73A0..3F75D0) ----
+extern float g_score3F73A0, g_score3F73A4;                  // 0x3F73A0, 0x3F73A4
+extern float g_oncomingMinSpeed, g_oncomingMinTime, g_oncomingBoostRate;    // 0x3F73A8, 0x3F73AC, 0x3F73B0
+extern float g_driftMinSpeed, g_driftMinTime, g_driftBoostRate;             // 0x3F73B4, 0x3F73B8, 0x3F73BC
+extern float g_nearTrafficMargin;                           // 0x3F73C0
+extern float g_score3F73C4, g_score3F73C8, g_score3F73CC;   // 0x3F73C4, 0x3F73C8, 0x3F73CC
+extern float g_boostMsgRange;                               // 0x3F73D0
+extern float g_score3F73D4, g_score3F73D8, g_score3F73DC;   // 0x3F73D4, 0x3F73D8, 0x3F73DC
+extern float g_score3F73E0, g_score3F73E4;                  // 0x3F73E0, 0x3F73E4
+extern float g_slamBoostSeconds;                            // 0x3F73EC
+extern float g_score3F73F4, g_score3F73F0;                  // 0x3F73F4, 0x3F73F0
+extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase;   // 0x3F742C, 0x3F73F8, 0x3F73FC
+extern float g_takedownWindow, g_scoreWindow, g_score3F7408, g_takedownContactMin;  // 0x3F7400, 0x3F7404, 0x3F7408, 0x3F740C
+extern float g_takedownChainWindowA, g_takedownChainWindowB;    // 0x3F7410, 0x3F7414
+extern float g_score3F7418, g_score3F741C;                  // 0x3F7418, 0x3F741C (60.0, 2.0)
+extern float g_takedownBoost, g_lapAwardBoostA, g_lapAwardBoostB;   // 0x3F7420, 0x3F7424, 0x3F7428
+extern float g_score3F73E8;                                 // 0x3F73E8 (0.5)
+extern int   g_takedownPointMul, g_score3F7434;             // 0x3F7430, 0x3F7434
+extern int   g_tradePoints, g_shuntPoints, g_score3F7440, g_tradePointsBonus;   // 0x3F7438, 0x3F743C, 0x3F7440, 0x3F7444
+extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
+                                                            // 0x3F7468, 0x3F746C, 0x3F7470, 0x3F7474, 0x3F7478
+extern int   g_score4A1E2C;                                 // 0x4A1E2C
+extern int   g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
+                                                            // 0x3F7488, 0x3F748C, 0x3F747C, 0x3F7480, 0x3F7484
+extern int   g_slamPoints[4], g_slamPointsWeak[4];          // 0x3F7448, 0x3F7458
+extern int   g_score3F7490[], g_oncomingAwards[], g_driftAwards[];  // 0x3F7490, 0x3F74A0, 0x3F74B0
+extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[];  // 0x3F74CC, 0x3F74D8, 0x3F74E4, 0x3F74F0
+extern int   g_takedownChainPoints[8];                      // 0x3F7508
+extern int   g_3F7530[];                                    // 0x3F7530
+extern char  g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
+extern char  g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
+extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
+                                                            // 0x3F75B4 .. 0x3F75C8
+extern float g_comboBoostRate, g_score3F75D0;               // 0x3F75CC, 0x3F75D0
+
+// FUNCTION: 0x00192320
+// Caller 0x1564B2 (shutdown, just before UnregisterBoostBarTuning): one UnregisterValue per tuning variable.
+void UnregisterScoreTuning()
+{
+    UnregisterValue(&g_score3F73A0);
+    UnregisterValue(&g_score3F73A4);
+    UnregisterValue(&g_oncomingMinSpeed);
+    UnregisterValue(&g_oncomingMinTime);
+    UnregisterValue(&g_oncomingBoostRate);
+    UnregisterValue(&g_driftMinSpeed);
+    UnregisterValue(&g_driftMinTime);
+    UnregisterValue(&g_driftBoostRate);
+    UnregisterValue(&g_nearTrafficMargin);
+    UnregisterValue(&g_score3F73C4);
+    UnregisterValue(&g_score3F73C8);
+    UnregisterValue(&g_score3F73CC);
+    UnregisterValue(&g_boostMsgRange);
+    UnregisterValue(&g_score3F73D4);
+    UnregisterValue(&g_score3F73D8);
+    UnregisterValue(&g_score3F73DC);
+    UnregisterValue(&g_score3F73E0);
+    UnregisterValue(&g_score3F73E4);
+    UnregisterValue(&g_slamBoostSeconds);
+    UnregisterValue(&g_score3F73F4);
+    UnregisterValue(&g_score3F73F0);
+    UnregisterValue(&g_tradeBoost);
+    UnregisterValue(&g_shuntBoost);
+    UnregisterValue(&g_boostEarnBase);
+    UnregisterValue(&g_takedownWindow);
+    UnregisterValue(&g_scoreWindow);
+    UnregisterValue(&g_score3F7408);
+    UnregisterValue(&g_takedownContactMin);
+    UnregisterValue(&g_takedownChainWindowA);
+    UnregisterValue(&g_takedownChainWindowB);
+    UnregisterValue(&g_score3F7418);
+    UnregisterValue(&g_score3F741C);
+    UnregisterValue(&g_takedownBoost);
+    UnregisterValue(&g_lapAwardBoostA);
+    UnregisterValue(&g_lapAwardBoostB);
+    UnregisterValue(&g_score3F73E8);
+    UnregisterValue(&g_takedownPointMul);
+    UnregisterValue(&g_score3F7434);
+    UnregisterValue(&g_tradePoints);
+    UnregisterValue(&g_shuntPoints);
+    UnregisterValue(&g_score3F7440);
+    UnregisterValue(&g_tradePointsBonus);
+    UnregisterValue(&g_lapAwardPointsA);
+    UnregisterValue(&g_takedownPoints);
+    UnregisterValue(&g_revengePoints);
+    UnregisterValue(&g_aftertouchPoints);
+    UnregisterValue(&g_takedownSlamPoints);
+    UnregisterValue(&g_score4A1E2C);
+    UnregisterValue(&g_awardValueC);
+    UnregisterValue(&g_awardValueB);
+    UnregisterValue(&g_lapAwardPointsB);
+    UnregisterValue(&g_score3F7480);
+    UnregisterValue(&g_lapLeadPoints);
+    UnregisterValue(g_slamPoints);
+    UnregisterValue(g_slamPointsWeak);
+    UnregisterValue(g_score3F7490);
+    UnregisterValue(g_oncomingAwards);
+    UnregisterValue(g_driftAwards);
+    UnregisterValue(g_tailgatePoints);
+    UnregisterValue(g_score3F74CC);
+    UnregisterValue(g_comboValues);
+    UnregisterValue(g_score3F74E4);
+    UnregisterValue(&g_positionPoints[1]);
+    UnregisterValue(g_takedownChainPoints);
+    UnregisterValue((char *)g_takedownChainPoints + 0x10);
+    UnregisterValue((char *)g_takedownChainPoints + 0x20);
+    UnregisterValue(g_3F7530);
+    UnregisterValue(g_scoreEvtVt3F7550_);
+    UnregisterValue(g_scoreEvtVt3F7560_);
+    UnregisterValue(g_scoreEvtVt3F7570_);
+    UnregisterValue(g_scoreEvtVt3F7580_);
+    UnregisterValue(g_scoreEvtVt3F758C_);
+    UnregisterValue(g_scoreEvtVt3F7598_);
+    UnregisterValue(g_scoreEvtVt3F75A4_);
+    UnregisterValue(&g_score3F75B4);
+    UnregisterValue(&g_score3F75B8);
+    UnregisterValue(&g_score3F75BC);
+    UnregisterValue(&g_score3F75C0);
+    UnregisterValue(&g_score3F75C4);
+    UnregisterValue(&g_score3F75C8);
+    UnregisterValue(&g_comboBoostRate);
+    UnregisterValue(&g_score3F75D0);
 }
 
 // FUNCTION: 0x00192d20

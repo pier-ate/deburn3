@@ -1,16 +1,15 @@
 // World environment + pickups (config/tu_split.csv tu 484, 0x189D50-0x18AF90): the burning-wreck flame
 // spawners. Only SFxFireSys::Spawn is decompiled here so far (0x18A170 and 0x18AB50 live elsewhere).
-// SFxCarRows::Func18A170 (0x18A170, 0x9D7 bytes) is NOT attempted yet (p508_mix ran out of budget): it
-// walks the five 0x38-byte records at 0x41A5C0 (+0 streak, +4 count, then ranges), builds two
-// SFxRandRange boxes from the car rows (this->a/b) and the 0x41A5B8 tuning, calls CRandom::PointInRange
-// twice per segment on g_fxFireSys+0xF0, converts the two random angles with fsin/fcos into a
-// rotation, and fills the segment at (0x5A9A90 + (streak << 8)); then 4 more random segments.
+// SFxCarRows::Func18A170 (0x18A170, 0x9D7 bytes, p510_mix): the burning-wreck flame burst.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
 #include "core/conv.h"
 #include "core/random.h"
+#include "core/maths.h"
+#include "core/matrix.h"
 #include "physics/corona.h"
 #include "render/trails.h"
+#include "audio/trackaudio.h"
 
 extern CCoronaFx g_fx;                  // 0x005A9A00
 extern float g_breakerRandScale;        // 0x0054F46C (include/fx/fxtypes.h, which clashes with corona.h)
@@ -122,4 +121,216 @@ void SFxFireSys::Spawn(CVec4 *pos, float intensity, float dt)
             } while (--n);
         }
     }
+}
+
+// One burst kind of Func18A170 (0x38 bytes, five of them at 0x0041A5C0, .data): segments of one streak of the
+// effects object placed on a spherical shell around the car's box, plus its speed/time ramps.
+struct SFxCarFireRec
+{
+    int   streak;                       // +0x00 which streak of g_fx (fx + 0x90 + (n << 8))
+    int   count;                        // +0x04 segments laid out along the ramp
+    float timeBase, timeScale;          // +0x08, +0x0C segment time = epoch + base + scale * ramp
+    float radLo, radHi;                 // +0x10, +0x14 shell radius at ramp 0 and 1
+    float ySquash;                      // +0x18 vertical squash of the direction
+    float velScale;                     // +0x1C outward speed per radius
+    float a20, a24;                     // +0x20, +0x24 the second range: lo.y, hi.x
+    float maxZ;                         // +0x28 upper end of the third angle range
+    float b2C, b30;                     // +0x2C, +0x30 the second range: lo.x, hi.x
+    float pad34;
+};
+SFxCarFireRec g_fxCarFireRecs[5] =      // 0x0041A5C0
+{
+    { 0x15, 0x78, 0.0f,   0.125f, 0.3f, 3.0f,  0.5f,  0.4f,  0.5f,  0.2f, 0.25f, 0.1f, 1.0f, 0.0f },
+    { 0x15, 0x2D, 0.0825f, 0.8f,  2.7f, 0.4f,  0.75f, 0.6f,  0.5f,  0.2f, 0.25f, 0.1f, 0.8f, 0.0f },
+    { 0x16, 0xA0, 0.0f,   0.12f, 0.5f, 5.0f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 0.0f, 1.0f, 0.0f },
+    { 0x17, 0x10, 0.0f,   0.02f, 0.1f, 4.0f,  1.0f,  1.0f,  0.0f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
+    { 0x0E, 0x64, 0.0f,   0.12f, 0.5f, 3.5f,  0.75f, 0.5f,  0.3f,  1.0f, 0.25f, 1.0f, 1.0f, 0.0f },
+};
+typedef char CheckSize_SFxCarFireRec[sizeof(SFxCarFireRec) == 0x38 ? 1 : -1];
+
+// A car-fire spark (0x30 bytes, five at the start of g_fxFireSys).
+struct SFxFireSlot
+{
+    CVec4 pos;                          // +0x00
+    CVec4 vel;                          // +0x10
+    float life;                         // +0x20 <= 0: free
+    bool  dead;                         // +0x24
+    char  pad25[0x0B];
+};
+typedef char CheckSize_SFxFireSlot[sizeof(SFxFireSlot) == 0x30 ? 1 : -1];
+
+// The car's basis: three axes and the position (SFxCarVec30 as the game sees it).
+struct SFxCarBasis { CVec4 row[3]; CVec4 pos; };
+
+// t = (sin yaw, cos yaw, sin pitch, cos pitch) passed by value (the game copies it into the argument slot).
+struct SFxTrig { float x, y, z, w; };
+static __forceinline CVec4 SphereDirOf(SFxTrig t, float ySquash)
+{
+    CVec4 d;
+    d.x = t.w * t.x;
+    d.y = ySquash * t.z;
+    d.z = t.w * t.y;
+    return d;
+}
+
+static __forceinline CVec4 SphereDir(float yaw, float pitch, float ySquash)
+{
+    SFxTrig t;
+    t.x = Sin(yaw);
+    t.y = Cos(yaw);
+    t.z = Sin(pitch);
+    t.w = Cos(pitch);
+    return SphereDirOf(t, ySquash);
+}
+
+// FUNCTION: 0x0018a170 ?Func18A170@SFxCarRows@@QAEXPAUSFxFireSys@@PBUSFxCarVec30@@PAUCVec4@@@Z (NONMATCHING)
+// NONMATCHING: logic follows the disassembly (frame 0x1c4 vs the game's 0x214, ~490 diff lines, convention and call
+// targets agree). The game builds each CVec4 scalar-splat/axis through different stack slots and keeps ~5 more
+// 16-byte locals (the ranges' hi/lo and base/scale kept as separate objects, X/Z axes copied out of the matrix);
+// the guarded function statics (0x754B70/6C, bits of 0x754B74) are compile-time constants here. Tried: single
+// weight vector, SphereDir with a by-value trig struct, hoisting the angle range 1 constants out of the record
+// loop, axis locals separate from the matrix. Not tried: per-axis scale helpers (operator*= forms), static guards.
+// this=ECX (the car box rows a, b), sys/vecs/v on the stack, ret 0xC; caller CB3EffectsManager::
+// UpdateCrashingVehicleEffectsPoints 0x181900. Builds a world-space box from rows a/b and the car basis, fills five
+// streak rings with segments on a shell inside it, scatters 1-4 sparks into the fire object's five slots,
+// then notifies the track audio. The two function-local floats are guarded statics in the game (0x754B70/6C).
+void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
+{
+    const SFxCarBasis *m = (const SFxCarBasis *)vecs;
+    CRandom *rng = (CRandom *)((char *)sys + 0xF0);
+
+    // box centre and half extents in car space
+    CVec4 wgt;
+    wgt.x = 0.5f; wgt.z = 0.5f; wgt.y = 0.0f;
+    CVec4 pa;
+    pa.v = _mm_mul_ps(a.v, wgt.v);
+    wgt.y = 1.0f;
+    CVec4 centre;
+    centre.v = _mm_add_ps(_mm_mul_ps(b.v, wgt.v), pa.v);
+    CVec4 half;
+    half.v = _mm_sub_ps(a.v, centre.v);
+    float ratio = half.x / half.z * 0.5f + 0.5f;
+    CVec4 skew;
+    skew.x = 1.0f / ratio;
+    skew.y = 1.0f;
+    skew.z = ratio;
+    half.v = _mm_mul_ps(half.v, skew.v);
+    half *= 0.5f;
+
+    CVec4 cz = m->row[2] * centre.z;
+    CVec4 cy = m->row[1] * centre.y;
+    CVec4 cx = m->row[0] * centre.x;
+    CVec4 world;
+    world.v = _mm_add_ps(_mm_add_ps(_mm_add_ps(m->pos.v, cx.v), cy.v), cz.v);
+    CVec4 ax = m->row[0] * half.x;
+    CVec4 ay = m->row[1] * half.y;
+    CVec4 az = m->row[2] * half.z;
+    CMatrix box;
+    box.row[0] = ax;
+    box.row[1] = ay;
+    box.row[2] = az;
+    box.row[3] = world;
+
+    CVec4 up;
+    up.x = 0.0f; up.y = 1.0f; up.z = 0.0f;
+
+    CVec4 hi1;                          // angle range 1: yaw, pitch, radius-ish
+    hi1.x = 3.14159f; hi1.y = 3.14159f;
+    CVec4 lo1;
+    lo1.x = -3.14159f; lo1.y = 0.0f; lo1.z = 0.0f;
+    SFxRandRange range1;
+    range1.base = lo1;
+    CVec4 hi2;
+    hi2.y = 1.0f;
+    for (int r = 0; r < 5; r++) {
+        const SFxCarFireRec *rec = &g_fxCarFireRecs[r];
+        CStreak *streak = (CStreak *)((char *)&g_fx + 0x90 + (rec->streak << 8));
+        int count = rec->count;
+        float inv = 1.0f / (float)(count - 1);
+        hi1.z = rec->maxZ;
+        range1.scale.v = _mm_sub_ps(hi1.v, lo1.v);
+        hi2.x = rec->b30; hi2.z = rec->a20;
+        CVec4 lo2;
+        lo2.x = rec->b2C; lo2.y = rec->a24; lo2.z = 0.0f - rec->a20;
+        SFxRandRange range2;
+        range2.base = lo2;
+        range2.scale.v = _mm_sub_ps(hi2.v, lo2.v);
+        for (int i = 0; i < count; i++) {
+            CVec4 q1 = rng->PointInRange(&range1);
+            CVec4 q2 = rng->PointInRange(&range2);
+            float t = (float)i * inv;
+            float w = t * 2.0f - t * t;
+            float dh = rec->radHi - rec->radLo;
+            float time = rec->timeScale * w + g_fxEpoch + rec->timeBase;
+            float rad = dh * w + rec->radLo;
+            CVec4 dir = SphereDir(q1.x, q1.y, rec->ySquash);
+            dir *= rad;
+            CVec4 out = dir * rec->velScale;
+            CVec4 p = TransformPoint(box, dir);
+            CVec4 vel;
+            vel.v = _mm_add_ps(_mm_add_ps(_mm_add_ps((ax * out.x).v, (up * out.y).v),
+                                          (az * out.z).v),
+                               (*v * q1.z).v);
+            CStreakList *list = &streak->lists[1];
+            CStreakSegment *seg = &list->segs[list->next];
+            if (!g_fxFlameTune.m48) {
+                if (list->interval > streak->time - seg->time)
+                    break;
+            }
+            seg->pos[0] = p.x;
+            seg->pos[1] = p.y;
+            seg->pos[2] = p.z;
+            seg->time = time;
+            seg->colour[0] = vel.x;
+            seg->colour[1] = vel.y;
+            seg->colour[2] = vel.z;
+            seg->alpha = q2.z;
+            seg->outer = q2.x;
+            seg->inner = 0.0f;
+            seg->u = q2.y;
+            seg->v = 1.0f;
+            list->lastTime = time;
+            if (list->next == 0)
+                list->next = list->count;
+            list->next--;
+        }
+    }
+
+    // 1-4 free-flying sparks from the box centre
+    static float s_pitchLo = 0.314159f;     // 0x754B70
+    static float s_pitchHi = 1.25664f;      // 0x754B6C
+    int n = (rng->Int() & 3) + 1;
+    CVec4 hi3;
+    hi3.x = 6.28319f; hi3.y = s_pitchHi; hi3.z = 30.0f;
+    CVec4 lo3;
+    lo3.x = 0.0f; lo3.y = s_pitchLo; lo3.z = 12.5f;
+    SFxRandRange range3;
+    range3.base = lo3;
+    range3.scale.v = _mm_sub_ps(hi3.v, lo3.v);
+    if (n != 0) {
+        do {
+            CVec4 rv = rng->PointInRange(&range3);
+            CVec4 d = SphereDir(rv.x, rv.y, 1.0f);
+            CVec4 sv = d * rv.z;
+            SFxFireSlot *slots = (SFxFireSlot *)sys;
+            SFxFireSlot *pick = 0;
+            float best = 3.40282e+38f;
+            for (int j = 0; j < 5; j++) {
+                float l = slots[j].life;
+                if (l <= 0.0f) {
+                    pick = &slots[j];
+                    break;
+                }
+                if (best > l) {
+                    best = l;
+                    pick = &slots[j];
+                }
+            }
+            pick->pos = box.row[3];
+            pick->vel = sv;
+            pick->life = 1.0f;
+            pick->dead = false;
+        } while (--n);
+    }
+    g_trackAudio.Func_1516C0(&m->pos);
 }

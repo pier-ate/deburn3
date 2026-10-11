@@ -5656,3 +5656,14 @@ address,name,kind,convention,confidence,source,notes
 0x00571920,g_fe_571920,data,,low,p507_fe,float: list widget +0x44 initial
 0x005718A4,g_fe_5718A4,data,,low,p507_fe,float: list widget +0x40 base
 0x00411C15,g_fe_411C15,data,,low,p507_fe,byte at g_soundMgr+0x6905 cleared with the music mode change
+0x0041A5C0,g_fxCarFireRecs,data,,medium,p510_mix,5 x 0x38 records read by SFxCarRows::Func18A170 (streak,count,ramp/range floats)
+0x00192320,UnregisterScoreTuning,function,cdecl,high,p510_mix,drops the ValueDB registrations of the score tuning block; MATCH
+0x003F73E8,g_score3F73E8,data,,low,p510_mix,float 0.5 registered in the ValueDB (g_score3F73E4+4)
+0x003F7418,g_score3F7418,data,,low,p510_mix,float 60.0 (g_takedownChainWindowB+4)
+0x003F741C,g_score3F741C,data,,low,p510_mix,float 2.0
+0x003F7434,g_score3F7434,data,,low,p510_mix,int 5 (g_takedownPointMul+4)
+0x003F7440,g_score3F7440,data,,low,p510_mix,int 100 (g_shuntPoints+4)
+0x003F75B8,g_score3F75B8,data,,low,p510_mix,float 7.0 (g_score3F75B4+4)
+0x003F75C8,g_score3F75C8,data,,low,p510_mix,float 3.0
+0x003F75D0,g_score3F75D0,data,,low,p510_mix,float 4.0
+0x004A1E2C,g_score4A1E2C,data,,low,p510_mix,int registered with the score tuning (g_nextFlashPattern+8)
