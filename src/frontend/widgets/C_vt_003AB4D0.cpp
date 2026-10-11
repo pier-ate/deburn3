@@ -21,6 +21,7 @@
 #include "camera/screenlayout.h"     // GetLayoutPoint
 #include "camera/tracktables.h"       // GetTrackPoint
 #include "audio/sfxplayer.h"
+#include "audio/soundmgr.h"          // g_audioTime
 #include "cg1/uilist.h"
 #include "game/eventrequest.h"
 #include "assets/vehicledb.h"
@@ -77,7 +78,7 @@ void CFeFlashSprite::CopyFrom(const CFeFlashSprite *src)
 
 // FUNCTION: 0x000d7610
 void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *col,
-                          float f30, int i20, bool b34, bool b35, bool b36)
+                          float f30, int i20, unsigned char b34, unsigned char b35, unsigned char b36)
 {
     p.m_34 = b34;
     p.m_35 = b35;
@@ -1419,6 +1420,118 @@ void C_vt_003AB4D0::Func_E0E80()
     if (Raw<void *>(0x200)) {
         FreeSlotBlock(Raw<void *>(0x200), layer);
         Raw<void *>(0x200) = 0;
+    }
+}
+
+extern float g_fe57173C_4, g_fe57173C_8, g_fe57173C_14, g_fe57173C_18;   // 0x00571740 / 44 / 50 / 54
+extern float g_fe4A1D5C;                // 0x004A1D5C (placeholder: the audio clock when the picker panel opened)
+extern bool  g_fe4A1D6C;                // 0x004A1D6C (placeholder: flag next to g_fe4A1D68)
+extern CVec2 g_fe4080E8;                // 0x004080E8 (2.0, 2.0)
+extern CVec2 g_fe4131C8[];              // 0x004131C8 per picker kind: (120, 180)-style panel offset
+extern int   g_fe_4D4248;               // 0x004D4248 (g_race+0x2D0A8)
+
+// FUNCTION: 0x000daed0 ?Func_DAED0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// Opens the picker's hand-over: for a vehicle entry a flash sprite and a scaled point list panel, for an
+// event entry the five track-record blink sprites at +0x1F0 (freed again when the record row is negative).
+void C_vt_003AB4D0::Func_DAED0()
+{
+    CONV_STACK_THIS();
+    int l8 = m_layer + 8;
+    int l5 = m_layer + 5;
+    int region = m_region;
+    int pos = m_pos;
+    int id = m_ids[region][pos];
+    if (m_isVehicle) {
+        int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        CVec2 pt((float)((short *)pl)[0], (float)((short *)pl)[1]);
+        CVec2 anchor = GetLayoutBoxPos(region, pos) + pt;
+        if (!g_fe4A1D50)
+            g_fe4A1D50 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+        CVec2 half(0.5f, 0.5f);
+        CVec2 zero(0.0f, 0.0f);
+        ((CFeFlashSprite *)g_fe4A1D50)->Init(&anchor, &half, &zero, (const CVec4 *)g_feCameraTarget, 0.0f, id,
+                                              0x40, 0x40, 0xFF);
+        g_fe4A1D64 = 0.0f;
+        g_fe4A1D6C = false;
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+        if (entry == -1 || g_unlocked[entry] == 0)
+            g_fe_4D4248 = pl->m_08;
+        else
+            g_fe_4D4248 = 0x80;
+        while (g_fe_4D4244 != 0x17)
+            g_feLoader.StreamReady();
+        CVec2 anchor2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) +
+                        GetLayoutBoxPos(m_region, m_pos);
+        g_fe57173C_14 = anchor2.x;
+        g_fe57173C_18 = anchor2.y;
+        g_fe57173C_4 = (float)((short *)pl)[0];
+        g_fe57173C_8 = (float)((short *)pl)[1];
+        if (!g_fe4A1D58)
+            g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+        g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &zero,
+                               &g_fe4080E8, &half);
+        SUiItemList *list = &Raw<SUiItemList>(0x294);
+        list->m_items = pl->items;
+        list->m_count = pl->count;
+        g_fe4A1D5C = g_audioTime;
+        list->m_0c = 1.0f;
+        list->m_08 = 10.0f;
+        if (!Raw<SUiPanel *>(0x22C))
+            Raw<SUiPanel *>(0x22C) = (SUiPanel *)g_feTexDict.Alloc(Raw<int>(0x228), l5);
+        CVec2 origin = zero;
+        CVec2 scale = zero;
+        CVec4 tint;
+        tint.x = 1.0f;
+        tint.y = 1.0f;
+        tint.z = 1.0f;
+        tint.w = 0.0f;
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        return;
+    }
+    int ev = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+    Raw<int>(0x300) = ev;
+    CgsID track = GetEventTrack(EventFirstId(ev));
+    GetTrackInfo((CTrackInfo *)&Raw<CVec2>(0x2D8), track);
+    CVec2 base;                         // never written in the game either (reads the stack slots)
+    for (int i = 0; i < 5; i++) {
+        CVec2 row = Raw<CVec2>(0x2D8 + i * 8);
+        if (row.x >= 0.0f) {
+            CFeFlashSprite *&slot = Raw<CFeFlashSprite *>(0x1F0 + i * 4);
+            if (!slot)
+                slot = (CFeFlashSprite *)g_feTexDict.Alloc(Raw<int>(0x228), l8);
+            float f30;
+            unsigned char b34;
+            if (i == 0) {
+                b34 = 0x37;
+                f30 = g_trackValues[FindTrackIndex(track)] + 90.0f;
+            } else {
+                b34 = 0x41;
+                f30 = 0.0f;
+            }
+            CFeFlashSprite *s = slot;
+            s->p.m_34 = b34;
+            s->p.m_30 = f30;
+            s->p.m_20 = id;
+            s->p.m_35 = 0x8F;
+            s->p.m_28 = 0.0f;
+            s->p.m_24 = 0.0f;
+            s->p.m_36 = 0xFF;
+            CVec2 zr(0.0f, 0.0f);
+            s->pos.x = base.x - zr.x;
+            s->pos.y = base.y - zr.y;
+            s->size.x = 0.0f;
+            s->size.y = 0.0f;
+            s->colour = *(const CVec4 *)g_feCameraTarget;
+            s->draw = FeDrawFlash;
+            s->p.m_2c = 1.0f;
+            Raw<CFeFlashSprite *>(0x1F0)->p.m_24 = 0.0f;
+            Raw<CFeFlashSprite *>(0x1F0)->p.m_28 = 0.0f;
+        } else if (Raw<CFeFlashSprite *>(0x1F0 + i * 4)) {
+            g_feTexDict.Free(Raw<CFeFlashSprite *>(0x1F0 + i * 4), l8);
+            Raw<CFeFlashSprite *>(0x1F0 + i * 4) = 0;
+        }
     }
 }
 

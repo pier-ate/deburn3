@@ -138,7 +138,7 @@ struct CFeFlashParams                   // +0x20, 0x18 bytes (copied as a unit)
     float m_28;
     float m_2c;
     float m_30;
-    bool  m_34, m_35, m_36;
+    unsigned char m_34, m_35, m_36;     // bytes: 0xD7610's callers push 0x40 / 0x40 / 0xFF
     char  m_37;
 };
 
@@ -152,7 +152,7 @@ struct CFeFlashSprite
     void (*draw)(CFeFlashSprite *, void *);   // +0x3C
     void CopyFrom(const CFeFlashSprite *src);                     // 0xD76D0 (this EAX, src ECX)
     void Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, const CVec4 *colour,
-              float m30, int m20, bool b34, bool b35, bool b36);  // 0xD7610 (ret 0x18)
+              float m30, int m20, unsigned char b34, unsigned char b35, unsigned char b36);  // 0xD7610 (ret 0x18)
     void SetPhase(float unused, float t);                         // 0xD7730 (t XMM1)
 };
 float FeBlend(float t, int step);                                 // 0xDB480 (cdecl)

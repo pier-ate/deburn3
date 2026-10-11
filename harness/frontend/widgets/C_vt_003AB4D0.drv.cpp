@@ -91,7 +91,20 @@ void C_vt_003AB4D0::Func_E12D0(float t, bool flag)
     g_sink[5] = flag;
 }
 // 0xDAED0 / 0xDB4E0: this on the stack, ret 4, realign the stack. 0xDD9C0: this=EAX.
-void C_vt_003AB4D0::Func_DAED0() { CONV_STACK_THIS(); CVec4 al; al.x = 1.0f; g_psink0[2] = &al; g_sink[4] = (int)this; g_feClob(); }
+// 0xDAED0 is the real body in src now; its externs:
+float g_fe4A1D5C, g_fe57173C_4, g_fe57173C_8, g_fe57173C_14, g_fe57173C_18;
+bool g_fe4A1D6C;
+CVec2 g_fe4080E8(2.0f, 2.0f);
+CVec2 g_fe4131C8[8];
+int g_fe_4D4248;
+void *volatile g_drvEscapeDAED0[] = { &g_fe4A1D5C, &g_fe57173C_4, &g_fe57173C_8, &g_fe57173C_14, &g_fe57173C_18,
+                                      &g_fe4A1D6C, &g_fe4080E8, g_fe4131C8, &g_fe_4D4248 };
+extern C_vt_003AB4D0 g_picker;
+static __declspec(noinline) void CallDAED0()
+{
+    ALIGN_PROVIDER();
+    g_picker.Func_DAED0();
+}
 void C_vt_003AB4D0::Func_DB4E0() { CONV_STACK_THIS(); CVec4 al; al.x = 2.0f; g_psink0[2] = &al; g_sink[5] = (int)this; g_feClob(); }
 float g_feFadeRate, g_fe57173C = 1.25f;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
@@ -313,6 +326,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0250(t);
     CallE0CA0();
     CallE0E80();
+    CallDAED0();
     CallE0740();
     CallDF6E0();
     CallDDCF0();
