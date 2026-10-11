@@ -1,0 +1,90 @@
+// Stand-ins for CBootTask::Render (0x134D0, src/app/boottask.cpp): the view/camera globals and the opaque
+// callees (non-LTCG library calls and the render module's helpers).
+#include <xtl.h>
+#include "common/pin.h"
+#include "core/conv.h"
+#include "common/align.h"
+#include "app/racetask.h"
+#include "app/feloadtask.h"
+#include "game/racers.h"
+#include "render/graphicsmgr.h"
+#include "render/water.h"
+#include "physics/physicsdebug.h"
+#include "cg1/viewcamera.h"
+#include "debug/entitymgr.h"
+#include "../render/rw.standins.cpp"
+
+static void (*volatile g_brOp)();
+static volatile int g_brSink;
+
+CViewCamera g_viewCamera;               // 0x004D6200
+float g_invViewWidth;                   // 0x004D6290
+bool g_feClearedFlag;                   // 0x004D6B30
+CViewCamera *g_currentView;             // 0x004D6520
+void *g_currentView2;                   // 0x004D6524
+extern "C" char g_boostEffectViewStore[0x100];
+char g_boostEffectViewStore[0x100];     // 0x004D6340 (CBoostEffectView is incomplete)
+#pragma comment(linker, "/alternatename:?g_boostEffectView@@3UCBoostEffectView@@A=_g_boostEffectViewStore")
+CGraphicsManager g_graphicsManager;     // 0x004D6170
+CEntityMgr g_entityMgr;                 // 0x0060EA00
+CRaceState g_raceState;                 // 0x0073A184
+float g_shadowConst[4];                 // 0x004D6730
+unsigned char g_debugTextured;          // 0x004A1D2A
+void *volatile harness_escape_render[] = { &g_viewCamera, &g_invViewWidth, &g_feClearedFlag, &g_currentView,
+                                           &g_currentView2, g_boostEffectViewStore, &g_graphicsManager, &g_raceState };
+
+// 0x34C2E0 D3DDevice_Clear: plain __stdcall (non-LTCG library), ret 0x18.
+void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DCOLOR color, float z, DWORD stencil)
+{
+    g_brSink = (int)rects + count + flags + color + stencil + (int)z;
+    g_brOp();
+}
+PIN_FUNC(D3DDevice_Clear);
+void D3DFASTCALL D3DDevice_SetVertexShaderConstant4(INT reg, CONST void *data) { g_brSink = reg + (int)data; g_brOp(); }
+extern "C" void RwXbDrawWithState(int mode, int b, int a, int size) { g_brSink = mode + b + a + size; g_brOp(); }
+PIN_FUNC(RwXbDrawWithState);
+extern "C" RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_brSink = (int)camera; g_brOp(); return camera; }
+extern "C" RwCamera *RwCameraEndUpdate(RwCamera *camera) { g_brSink = (int)camera; g_brOp(); return camera; }
+PIN_FUNC(RwCameraBeginUpdate);
+PIN_FUNC(RwCameraEndUpdate);
+
+// 0x1C8A60 CViewCamera::Update: this=EDI (shape of worldtime.standins.cpp).
+static volatile int g_btCamN;
+static volatile int g_btCamTab[4];
+void CViewCamera::Update()
+{
+    ALIGN_NEED();
+    for (int i = 0; i < g_btCamN; i++) {
+        g_brOp();
+        g_btCamTab[i] = (int)m_camera;
+    }
+    m_invWindow.x = m_viewWindow.x;
+}
+// 0x1AE2A0 CEntityMgr::BeginFrame: this=ESI.
+static volatile int g_btEntSink;
+void CEntityMgr::BeginFrame()
+{
+    ALIGN_NEED();
+    g_brOp();
+    g_btEntSink = (int)this;
+    g_brOp();
+    g_btEntSink = *(int *)this;
+}
+void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm) { g_brSink = (int)block + (int)gm; g_brOp(); }
+// 0x131F60: this=ECX, dbg and matrix on the stack, ret 8.
+void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
+{
+    CONV_STACK(dbg);
+    CONV_STACK(matrix);
+    g_brSink = (int)this + (int)dbg + (int)matrix;
+    g_brOp();
+}
+typedef void (CPhysicsBody::*PFN_DrawOverlay)(CPhysicsDebug *, const CMatrix *);
+PIN_METHOD(CPhysicsBody, DrawOverlay, PFN_DrawOverlay);
+void BeginDebugDraw() { g_brOp(); }
+void ResetAlphaBlend() { g_brOp(); }
+void CDebugArrow::Set(const CVec4 &colour, const CVec4 &tail, const CVec4 &tip, const CVec4 &head1, const CVec4 &head2)
+{
+    g_brSink = (int)&colour + (int)&tail + (int)&tip + (int)&head1 + (int)&head2;
+    g_brOp();
+}

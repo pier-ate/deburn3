@@ -22,7 +22,6 @@ void CBootSub::Slot1() { g_sink = 1; }
 void CBootSub::Slot2() { g_sink = 2; }
 void CBootSub::Slot3() { g_sink = 3; }
 void CBootTask::Update() {}
-void CBootTask::Render() {}
 void CBootTask::Slot7() {}
 bool CTaskLink::IsFinished() { return false; }
 int CTaskLink::GetLapCount() { return 0; }
@@ -54,6 +53,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     t->Reset();
     g_sink = t->Start();
     t->Stop();
+    t->Render();                // slot 3 (virtual only)
     g_bootTask.UpdateFade((SBootFadeA *)g_task, (SBootFadeB *)g_task);
     // 0x12fa5, 0x12fe1, 0x13035, 0x13051, 0x12937: results used as booleans
     g_fsink = OnlinePadValue26();

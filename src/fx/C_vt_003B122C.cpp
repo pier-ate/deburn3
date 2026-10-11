@@ -10,6 +10,7 @@
 #include "vehicle/netsnapshot.h"
 #include "world/worldenv.h"
 #include "audio/sound3d.h"
+#include "gamemodes/modes007.h"
 
 // FUNCTION: 0x0017c0f0
 void NetPlayersFlag4D9A(CNetSession *s)
@@ -197,6 +198,73 @@ public:
 };
 // The game re-reads g_session and the host pointer for each call.
 #define SESSION_HOST() (*(CSessionHost **)((char *)g_session + 0x1b8))
+
+extern CVec4 g_fxModel2Colour;          // 0x00416010 (vertex colour of the second debug box)
+
+// The second debug-draw effect object (0x70 bytes): six corner points (CVec4 each, +0x00..+0x50) and a
+// pointer at +0x60 to a record whose +0x40 selects the shape of the last quad.
+struct SModelFx2Target { char pad[0x40]; int m_mode; };
+struct SModelFx2Data { CVec4 m_p[6]; SModelFx2Target *m_target; };
+
+static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
+{
+    d.x = p.x; d.y = p.y; d.z = p.z;
+    d.u = u; d.v = v;
+}
+
+// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z (NONMATCHING 15 diff lines in the 4th draw's set-up only: the game keeps xmm3 as the temp (ours xmm2) and interleaves the mode load, v2/v0 stores differently; header, first three draws, callees, aligned frame match; tried: CONV_ALIGN16_OBJ (needed for and esp,-16), v[3].u hoisted out of the branches (78 lines), mode local before the stores (15, kept), per-branch Fx2Vert)
+// Debug draw of the six corner points as three groups of triangles with the shadow texture (the pushed
+// argument is the texture; this=EDI). The game interleaves the vertex stores with the xmm reloads.
+void CModelFx2::Update(int texture)
+{
+    CONV_STACK(texture);
+    CONV_ALIGN16_OBJ();
+    if (g_752D81)
+        return;
+    SModelFx2Data *fx = (SModelFx2Data *)this;
+    SModelFxVert v[6];
+    for (int i = 0; i < 6; i++)
+        v[i].colour.Set(g_fxModel2Colour);
+    BeginDebugDraw();
+    g_debugQuadAlpha = 0.5f;
+    RwXbSetRenderState(0x3D, 0x7F);
+    BindShadowTexture((void *)texture);
+    Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.5f);
+    Fx2Vert(v[1], fx->m_p[3], 0.0f, 1.0f);
+    Fx2Vert(v[2], fx->m_p[1], 1.0f, 1.0f);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    RwXbDrawWithState(5, 3, (int)v, 0x20);
+    Fx2Vert(v[0], fx->m_p[4], 0.0f, 0.5f);
+    Fx2Vert(v[1], fx->m_p[0], 0.0f, 1.0f);
+    Fx2Vert(v[2], fx->m_p[2], 1.0f, 1.0f);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    RwXbDrawWithState(5, 3, (int)v, 0x20);
+    Fx2Vert(v[0], fx->m_p[5], 0.0f, 0.5f);
+    Fx2Vert(v[1], fx->m_p[0], 1.0f, 1.0f);
+    Fx2Vert(v[2], fx->m_p[1], 0.0f, 1.0f);
+    Fx2Vert(v[3], fx->m_p[0], 1.0f, 1.0f);
+    Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
+    Fx2Vert(v[5], fx->m_p[5], 0.0f, 0.5f);
+    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    RwXbDrawWithState(5, 6, (int)v, 0x20);
+    int mode = fx->m_target->m_mode;
+    Fx2Vert(v[0], fx->m_p[5], 1.0f, 0.0f);
+    Fx2Vert(v[2], fx->m_p[3], 0.0f, 0.0f);
+    if (mode == 2) {
+        Fx2Vert(v[1], fx->m_p[2], 0.0f, 0.5f);
+        Fx2Vert(v[3], fx->m_p[5], 1.0f, 0.0f);
+        Fx2Vert(v[4], fx->m_p[4], 1.0f, 0.5f);
+        Fx2Vert(v[5], fx->m_p[2], 0.0f, 0.5f);
+    } else {
+        Fx2Vert(v[1], fx->m_p[4], 1.0f, 0.5f);
+        Fx2Vert(v[3], fx->m_p[4], 1.0f, 0.5f);
+        Fx2Vert(v[4], fx->m_p[2], 0.0f, 0.5f);
+        Fx2Vert(v[5], fx->m_p[3], 0.0f, 0.0f);
+    }
+    D3DDevice_SetVertexShaderConstant4(0x70, g_shadowConst);
+    RwXbDrawWithState(5, 6, (int)v, 0x20);
+    ResetAlphaBlend();
+}
 
 static __forceinline void ClearFlags3(bool *p)
 {

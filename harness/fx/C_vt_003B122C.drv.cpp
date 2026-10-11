@@ -74,9 +74,11 @@ int g_scaleMode, g_scaleA, g_scaleB;
 static const char *volatile g_envRec;
 #include "vehicle/vehiclemodelset.h"
 static CModelFx1 g_modelFx;
+static CModelFx2 g_modelFx2;
 extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsigned char b)
 {
     g_modelFx.Update(i);        // 0x18C1FA: mov ebx,esi; mov ecx,[ebp+8]; push ecx; call 0x17CBB0
+    g_modelFx2.Update(i);       // 0x18C237: mov ecx,[esi+0x454]; push ecx; call 0x17D1F0 (this=EDI)
     // 0x18BBF0: mov eax,&channel; mov ecx,rec; call 0x17CE70
     g_envChannel.Setup(g_envRec);
     g_envChannel.Update(&g_envA, &g_envB, i);
