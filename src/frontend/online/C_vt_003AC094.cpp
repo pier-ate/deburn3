@@ -16,6 +16,12 @@
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "audio/sfxplayer.h"
 #include "game/raceobj.h"
+#include "cg1/cgsid.h"
+#include "cg1/fenode.h"
+#include "frontend/fedraw.h"
+#include "track/texdict.h"
+#include "frontend/fesprite.h"
+#include "frontend/feicons.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -160,6 +166,148 @@ void COnlineScreen3AC094::Slot0()
             }
         }
         return;
+    }
+}
+
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell);   // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
+void DrawFeCellTextFit();               // 0x1C4030 (address only: the title row's draw callback)
+extern CVec4 g_feColourSelected;                // 0x00557890
+
+// FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ (NONMATCHING)
+// NONMATCHING: frame (0x38), convention (this=EBX), both cell loops (int, rolled), the row loop (char counter,
+// rolled) and every store address/value are in the game's shape. Differs: g_minusSign/g_thousandSep are loaded
+// once up front and kept in SI/DI in the game (reloaded per site here); the four hoisted float constants
+// (-1, 80, 144, 8) are loaded in another order/XMM numbers; the temp CVec2 slots and the total/rest slots sit
+// at other offsets; row cell1 is the strength-reduced base in the game (ours cell0). The 16-byte
+// temporary was NOT the cause (frame already 0x38). tried: char vs int counters for the cell loops (char
+// stops the unroll too early / int rolls like the game), named v0 vs temporary CVec2(-1,-1), pointer c vs
+// indexed cell stores, cell1-first row stores.
+// (this=EBX) Fills the six caption/value texts of the options screen, builds its six-row list layout
+// (the title row shows the selected car's name and icon) and opens the text box over it.
+void COnlineScreen3AC094::Func_AE800()
+{
+    m_c1c = 1;
+    m_caption[0] = g_textBank->strings[0x198];
+    m_buf[0][0] = 0;
+    m_caption[1] = g_textBank->strings[0x199];
+    {
+        const UTF16 *src = *(const UTF16 *const *)(m_c08 + 0x10);
+        UTF16 *dst = m_buf[1];
+        *dst = *src;
+        while (*src != 0) {
+            src++;
+            dst++;
+            *dst = *src;
+        }
+    }
+    m_caption[2] = g_textBank->strings[0x4B0];
+    FORMAT_SIGNED(m_buf[2], m_04);
+    m_caption[3] = g_textBank->strings[0x4B1];
+    FormatMoney(m_buf[3], m_08);
+    m_caption[4] = g_textBank->strings[0x249];
+    FORMAT_SIGNED(m_buf[4], m_10);
+    m_caption[5] = g_textBank->strings[0x4BE];
+    {
+        int total = m_30 + m_2c;
+        int rest = 0xAD;
+        FormatTextArgs(&total, m_buf[5], g_textBank->strings[0x3B5], &rest);
+    }
+    m_list6.rows = m_list6.rowArr;
+    m_list6.m_1c = m_440;
+    m_list6.footerObj.a = 40.0f;
+    *(CVec2 *)&m_list6.posX = CVec2(-1.0f, -1.0f);
+    m_list6.items = m_list6.itemArr;
+    m_list6.footer = &m_list6.footerObj;
+    m_list6.itemArr[0].x = 0.0f;
+    m_list6.itemArr[0].y = 80.0f;
+    m_list6.count = 6;
+    m_list6.mode = 2;
+    m_list6.footerObj.b = 144.0f;
+    m_list6.footerObj.c = false;
+    m_list6.footerObj.d = 8.0f;
+    m_list6.footerObj.e = 144.0f;
+    m_list6.footerObj.f = false;
+    m_list6.itemArr[0].flag = false;
+    for (int i = 1; i < 6; i++) {
+        m_list6.itemArr[i].x = 8.0f;
+        m_list6.itemArr[i].y = 32.0f;
+        m_list6.itemArr[i].flag = false;
+    }
+    for (int i = 0; i < 6; i++) {
+        for (int j = 0; j < 2; j++) {
+            const UTF16 *text;
+            if (j == 0) {
+                text = m_caption[i];
+                m_cells[i * 2 + j].pivot = CVec2(0.0f, 0.5f);
+            } else {
+                text = m_buf[i];
+                m_cells[i * 2 + j].pivot = CVec2(1.0f, 0.5f);
+            }
+            m_cells[i * 2 + j].colour = g_feFade.colour;
+            m_cells[i * 2 + j].text = text;
+            m_cells[i * 2 + j].height = 20.0f;
+            m_cells[i * 2 + j].font = g_fontSmall;
+            m_cells[i * 2 + j].style = 0;
+        }
+    }
+    for (char i = 0; i < 6; i++) {
+        CListRow *r = &m_list6.rowArr[i];
+        CListCell *c1 = &m_cells[i * 2 + 1];
+        r->cell1 = c1;
+        r->draw0 = (void *)DrawFeCellFitB;
+        r->text0 = (void *)FeDrawCellText;
+        r->cell0 = c1 - 1;
+        r->draw1 = (void *)DrawFeCellFitB;
+        r->text1 = (void *)FeDrawCellText;
+    }
+    m_titleMark.pos = CVec2(0.0f, 0.0f);
+    m_titleMark.font = g_font;
+    m_titleMark.scale = 1.0f;
+    m_titleMark.height = 20.0f;
+    m_titleMark.a = -1;
+    m_titleMark.b = -1;
+    m_title.colour = g_feFade.colour;
+    m_title.pivot = CVec2(0.0f, 0.5f);
+    m_title.mark = &m_titleMark;
+    m_title.w = 144.0f;
+    m_title.h = 144.0f;
+    m_title.text = m_caption[0];
+    m_title.m_28 = 1;
+    m_title.m_2c = 0;
+    m_list6.rowArr[0].draw0 = (void *)DrawFeCellTextFit;
+    m_list6.rowArr[0].text0 = (void *)FeTextCellSize;
+    m_list6.rowArr[0].cell0 = (CListCell *)&m_title;
+    CgsID id = 0;
+    if (m_0c != -1 && m_0c < NUM_CARS)
+        id = g_carIds[m_0c];
+    if (id == 0)
+        id = 0x5B55839B95EB4000ui64;
+    char name[13];
+    CgsIDToString(id, name);
+    for (char *p = name + 11; *p == ' ' && p >= name; p--)
+        *p = 0;
+    m_icon.colour = *(const CVec4 *)g_feCameraTarget;
+    m_icon.pivot = CVec2(g_fe_56F208, g_fe_56F1F4);
+    m_icon.m_18 = CVec2(1.0f, 0.5f);
+    m_icon.m_20 = CVec2(0.0f, 0.0f);
+    m_icon.m_28 = CVec2(1.0f, 1.0f);
+    m_iconTex = g_feTextures->Find(name);
+    m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
+    m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
+    m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    {
+        CVec2 size, pivot, anchor;
+        size.x = 352.0f;
+        size.y = 272.0f;
+        pivot.x = 0.0f;
+        pivot.y = 0.0f;
+        anchor.x = 256.0f;
+        anchor.y = 96.0f;
+        g_widgetMgr.m_w49D0.Func_ECE60(&m_list6, &anchor, &pivot, &size, m_608, m_sprites6);
     }
 }
 

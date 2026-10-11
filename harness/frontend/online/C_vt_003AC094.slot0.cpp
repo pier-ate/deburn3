@@ -51,15 +51,60 @@ void C_vt_003AB558::SetupDefault(CMenuItem *items, CFeListPos *list, float width
     g_onlSink[0] = ((volatile int *)this)[1];
     g_onlSink[1] = ((volatile int *)this)[2];
 }
-// 0xAE800 COnlineScreen3AC094::Func_AE800: this=EBX, used after an opaque call and twice after a loop.
-void COnlineScreen3AC094::Func_AE800()
+// Callees of COnlineScreen3AC094::Func_AE800 (0xAE800, p491_fe).
+#include "../../../src/cg1/valuedb/valuedb_001.cpp"      // CgsIDToString 0x1AECC0 (buf=EDI)
+#include "frontend/C_vt_003ABEE4.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
+#include "frontend/fedraw.h"
+#include "frontend/fesprite.h"
+#include "track/texdict.h"
+#include "common/align.h"
+static volatile int g_aeSink[16];
+static void (*volatile g_aeClob)();
+#include "camera/cartables.h"
+extern const CgsID g_carIds[67] = { 1 };    // 0x39FC90
+float g_fe_56F208, g_fe_56F1F4;        // 0x56F208, 0x56F1F4
+char g_feCameraTarget[16];              // 0x557990
+CFont *g_font;                          // 0x4D6180
+CTexDict *g_feTextures;                 // 0x4D41D0
+// Address-only draw callbacks (0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
+void DrawFeCellTextFit() { g_aeSink[0] = 1; g_aeClob(); }
+void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_aeSink[1] = (int)out + unused + (int)cell; g_aeClob(); }
+void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_aeSink[2] = (int)pos + (int)size + a + b + (int)row; g_aeClob(); }
+void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }
+// 0x7CC90 FormatTextArgs: args=EAX, out/format/rest on the stack, caller-pop.
+void FormatTextArgs(const int *args, unsigned short *out, const unsigned short *format, const int *rest)
 {
-    g_onlClob();
-    int *p = (int *)g_onlSink;
-    for (int n = g_onlSink[3]; n; n--, p++) {
-        g_onlClob();
-        *p = n;
-    }
-    g_onlSink[4] = (int)this;
-    g_onlSink[5] = ((volatile int *)this)[1];
+    CONV_STACK(out);
+    CONV_STACK(format);
+    CONV_STACK(rest);
+    g_aeSink[4] = *args + *rest;
+    g_aeClob();
+    g_aeSink[5] = (int)out + (int)format;
+}
+// 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
+CTexture *CTexDict::Find(const char *name)
+{
+    CONV_STACK(name);
+    g_aeSink[6] = (int)name;
+    g_aeClob();
+    g_aeSink[7] = count;
+    return entries[g_aeSink[7]].tex;
+}
+// 0xECE60: this on the stack, list=EAX, four more on the stack, ret 0x18 (an 8-aligned frame).
+bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int rows, CFeSpriteDef **sprites)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(anchor);
+    CONV_STACK(pivot);
+    CONV_STACK(size);
+    CONV_STACK(rows);
+    CONV_STACK(sprites);
+    ALIGN_NEED();
+    g_aeSink[8] = (int)list;
+    g_aeClob();
+    g_aeSink[9] = (int)anchor + (int)pivot + (int)size + rows + (int)sprites;
+    return true;
 }

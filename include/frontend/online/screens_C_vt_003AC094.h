@@ -49,6 +49,51 @@ struct CListState
 };
 typedef char CheckSize_CListState[sizeof(CListState) == 0x134 ? 1 : -1];
 
+// The 0xAE800 layout: the same state as CListState with six items and six rows (0x110 bytes).
+struct CListState6
+{
+    float        posX, posY;            // +0x00 (-1, -1)
+    int          count;                 // +0x08
+    int          mode;                  // +0x0C
+    CListItem   *items;                 // +0x10
+    CListFooter *footer;                // +0x14
+    CListRow    *rows;                  // +0x18
+    int          m_1c;                  // +0x1C
+    CListItem    itemArr[6];            // +0x20
+    CListFooter  footerObj;             // +0x68
+    CListRow     rowArr[6];             // +0x80
+};
+typedef char CheckSize_CListState6[sizeof(CListState6) == 0x110 ? 1 : -1];
+
+struct CTitleMark                       // 0x18, referenced by the title cell
+{
+    CVec2        pos;                   // +0x00
+    float        height;                // +0x08
+    float        scale;                 // +0x0C
+    CFont       *font;                  // +0x10
+    short        a, b;                  // +0x14
+};
+struct CTitleCell                       // 0x30: the car name cell drawn by 0x1C4030
+{
+    CVec4        colour;                // +0x00
+    CVec2        pivot;                 // +0x10
+    float        w, h;                  // +0x18
+    const UTF16 *text;                  // +0x20
+    CTitleMark  *mark;                  // +0x24
+    int          m_28, m_2c;            // +0x28
+};
+typedef char CheckSize_CTitleCell[sizeof(CTitleCell) == 0x30 ? 1 : -1];
+struct CIconCell                        // 0x30: the car icon drawn by 0x1C4320
+{
+    CVec4        colour;                // +0x00
+    CVec2        pivot;                 // +0x10
+    CVec2        m_18;                  // +0x18
+    CVec2        m_20;                  // +0x20
+    CVec2        m_28;                  // +0x28
+};
+typedef char CheckSize_CIconCell[sizeof(CIconCell) == 0x30 ? 1 : -1];
+struct CTexture;
+
 extern float g_fe_56F228;               // 0x0056F228 cell text height
 extern CFont *g_fontSmall;              // 0x004D6188
 
@@ -65,9 +110,23 @@ public:
 
     int     m_04, m_08, m_0c, m_10, m_14, m_18, m_1c, m_20;   // +0x04 option values read by Func_AEE30
     int     m_24, m_28, m_2c, m_30, m_34, m_38, m_3c, m_40;   // +0x24
-    char    m_pad44[0x440 - 0x44];
+    // +0x44..0x608: the first layout (0xAE800): six captions and value buffers, six rows of two cells,
+    // a title cell, an icon cell, and a six-row list state (the same records as m_list below).
+    const UTF16 *m_caption[6];          // +0x44 text bank strings
+    UTF16  *m_buf[6];                   // +0x5C value text buffers
+    char    m_pad74[0x80 - 0x74];
+    CListCell m_cells[12];              // +0x80 two cells per row
     int     m_440;                      // +0x440
-    char    m_pad444[0x60c - 0x444];
+    char    m_pad444[0x450 - 0x444];
+    CTitleCell m_title;                 // +0x450
+    CTitleMark m_titleMark;             // +0x480
+    char    m_pad498[0x4a0 - 0x498];
+    CIconCell m_icon;                   // +0x4A0
+    CTexture *m_iconTex;                // +0x4D0
+    char    m_pad4d4[0x4e0 - 0x4d4];
+    CListState6 m_list6;                // +0x4E0
+    CFeSpriteDef *m_sprites6[6];        // +0x5F0
+    int     m_608;                      // +0x608 the row count handed to the text box
     UTF16  *m_other[7];                 // +0x60C
     char    m_pad628[0x630 - 0x628];
     CListCell m_cellB[7];               // +0x630 the value cells
@@ -84,5 +143,7 @@ public:
 };
 
 extern float g_fe_56F230;               // 0x0056F230 colour fall-off per row
-extern float g_fe_56F20C;               // 0x0056F20C (p472_fe: the list box width 0xAE320 passes to SetupDefault)
+extern float g_fe_56F208;               // 0x0056F208 (p491_fe: the icon cell's pivot x)
+extern float g_fe_56F1F4;               // 0x0056F1F4 (p491_fe: the icon cell's pivot y)
+extern float g_fe_56F20C;              // 0x0056F20C (p472_fe: the list box width 0xAE320 passes to SetupDefault)
 #endif

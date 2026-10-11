@@ -5606,3 +5606,5 @@ address,name,kind,convention,confidence,source,notes
 0x005718C0,g_fe_5718C0,data,,low,p489_fe,selected-label flash length (C_vt_003AB588 Slot0)
 0x00571888,g_fe_571888,data,,low,p489_fe,selected-label flash scale (C_vt_003AB588 Slot0)
 0x00088CF0,C_vt_003ABEA4::Slot2,function,thiscall(ecx) ret 4,medium,p490_fe,"apply change, qsort the 8 board rows, lay the 4 board columns out (names, two times, score)"
+0x0056F208,g_fe_56F208,data,,low,p491_fe,float: icon cell pivot x (Func_AE800)
+0x0056F1F4,g_fe_56F1F4,data,,low,p491_fe,float: icon cell pivot y (Func_AE800)

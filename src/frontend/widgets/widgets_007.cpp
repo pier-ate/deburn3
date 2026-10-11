@@ -5,6 +5,7 @@
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/feheap.h"
+#include "frontend/febar.h"
 #include "frontend/feicons.h"
 #include "frontend/fecommon.h"
 #include "frontend/fetextfit.h"
@@ -569,6 +570,148 @@ void __stdcall Func_EBE20(int page, C_vt_003AB520 *w, int count, const unsigned 
         }
     }
 }
+
+extern CVec4 g_fePanelLineAlt;          // 0x005579D0 (also the list bars' colour)
+
+#define FLU_BAR(spr) ((CFeBarSprite *)(spr))->Setup(&anchor, &pivot, &size, &g_fePanelLineAlt, 0.0f, &g_fePanelLineAlt)
+#define FLU_ALLOC(n)                                                    \
+    w->Raw<int>(0x58) = (n);                                            \
+    for (int k = 0; k < w->Raw<int>(0x58); k++)                         \
+        (&w->Raw<CFeSpriteDef *>(0x4C))[k] = g_feTexDict.Alloc(root, w->m_layer);
+// The side bar of the selected row `sel` (also the third row in mode 3).
+#define FLU_SIDE(spr, sel)                                                                          \
+    {                                                                                               \
+        CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);                                            \
+        CFeBarSprite *s_ = (CFeBarSprite *)(sel);                                                   \
+        anchor.y = (a_->size.y + a_->pos.y) - (s_->size.y + s_->pos.y) + 0.95f;                     \
+        pivot.x = 0.5f;                                                                             \
+        pivot.y = 0.0f;                                                                             \
+        size.x = a_->pos.x;                                                                         \
+        size.y = (s_->size.y + s_->pos.y) - 1.9f;                                                   \
+        anchor.x = 1.9f;                                                                            \
+        FLU_BAR(w->Raw<CFeSpriteDef *>(spr));                                                       \
+    }
+
+// FUNCTION: 0x000ec2e0 ?FeListUpdate@@YGXPAVC_vt_003AB520@@H@Z (NONMATCHING)
+// NONMATCHING: logic follows the disassembly (frees the old bar sprites, then by mode 0/3/4 (index 0, 1-2, 3)
+// or 1-2 allocates one or two new bar sprites and sets up the highlight bars from the panel A, the first
+// row B, the selected row and (index 3) the third row C). Rebuilds the thin highlight bars beside the list
+// panel after the selection moved to `index`. this/index: both on the stack, ret 8. See the report for the diff.
+void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
+{
+    int root = w->Raw<int>(0xD4);
+    if (root == 0)
+        root = w->Raw<int>(0xD0);
+    for (int i = 0; i < w->Raw<int>(0x58); i++) {
+        CFeSpriteDef **slot = &(&w->Raw<CFeSpriteDef *>(0x4C))[i];
+        if (*slot) {
+            g_feTexDict.FreeInline(*slot, w->m_layer);
+            *slot = 0;
+        }
+    }
+    if (w->Raw<CFeSpriteDef *>(0x54)) {
+        g_feTexDict.FreeInline(w->Raw<CFeSpriteDef *>(0x54), w->m_layer);
+        w->Raw<CFeSpriteDef *>(0x54) = 0;
+    }
+    CVec2 size, pivot, anchor;
+    switch (w->Raw<int>(0x104)) {
+    case 0:
+    case 3:
+    case 4:
+        if (index == 0) {
+            FLU_ALLOC(1);
+            {
+                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
+                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
+                size.y = (a_->size.y + a_->pos.y) - (b_->size.y + b_->pos.y) + 0.95f;
+                pivot.x = 0.5f;
+                pivot.y = 0.0f;
+                anchor.x = a_->pos.x;
+                anchor.y = (b_->size.y + b_->pos.y) - 1.9f;
+                size.x = 1.9f;
+                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
+            }
+            w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+            {
+                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
+                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
+                anchor.x = (a_->size.x + a_->pos.x + 0.95f) - (b_->pos.x + 38.0f);
+                anchor.y = 1.9f;
+                size.x = b_->pos.x + 38.0f;
+                size.y = b_->pos.y;
+                pivot.x = 0.0f;
+                pivot.y = 0.0f;
+                FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
+            }
+        } else if (index == 1 || index == 2) {
+            FLU_ALLOC(2);
+            {
+                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
+                CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
+                anchor.x = 1.9f;
+                anchor.y = s_->pos.y + 1.9f - b_->pos.y;
+                pivot.x = 0.5f;
+                pivot.y = 0.0f;
+                size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
+                size.y = b_->pos.y;
+                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
+            }
+            FLU_SIDE(0x50, w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+        } else if (index == 3) {
+            if (w->Raw<int>(0x108) == 0) {
+                FLU_ALLOC(2);
+            } else {
+                FLU_ALLOC(1);
+            }
+            {
+                CFeBarSprite *b_ = w->Raw<CFeBarSprite *>(0x34);
+                CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
+                anchor.x = 1.9f;
+                anchor.y = c_->pos.y - b_->pos.y + 1.9f;
+                pivot.x = 0.5f;
+                pivot.y = 0.0f;
+                size.x = w->Raw<CFeBarSprite *>(0x30)->pos.x;
+                size.y = b_->pos.y;
+                FLU_BAR(w->Raw<CFeSpriteDef *>(0x4C));
+            }
+            if (w->Raw<int>(0x108) == 0) {
+                FLU_SIDE(0x50, w->Raw<CFeSpriteDef *>(0x40));
+            } else {
+                w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+                CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
+                CFeBarSprite *c_ = w->Raw<CFeBarSprite *>(0x40);
+                anchor.x = (a_->size.x + a_->pos.x - 16.0f) - (c_->pos.x + 38.0f);
+                anchor.y = 1.9f;
+                size.x = c_->pos.x + 38.0f;
+                pivot.x = 0.0f;
+                size.y = c_->size.y + c_->pos.y;
+                pivot.y = 1.0f;
+                FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
+            }
+        }
+        break;
+    case 1:
+    case 2:
+        FLU_ALLOC(1);
+        FLU_SIDE(0x4C, w->Raw<CFeSpriteDef *>(0x34 + index * 4));
+        w->Raw<CFeSpriteDef *>(0x54) = g_feTexDict.Alloc(root, w->m_layer);
+        {
+            CFeBarSprite *a_ = w->Raw<CFeBarSprite *>(0x30);
+            CFeBarSprite *s_ = w->Raw<CFeBarSprite *>(0x34 + index * 4);
+            anchor.x = (a_->size.x + a_->pos.x + 0.95f) - (s_->pos.x + 38.0f);
+            anchor.y = 1.9f;
+            size.x = s_->pos.x + 38.0f;
+            size.y = s_->pos.y;
+            pivot.x = 0.0f;
+            pivot.y = 0.0f;
+            FLU_BAR(w->Raw<CFeSpriteDef *>(0x54));
+        }
+        break;
+    }
+}
+#undef FLU_SIDE
+#undef FLU_ALLOC
+#undef FLU_BAR
 
 // FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`; everything else matches; tried: w + dots, for/break, sum local, do-while, limit < sum, w declared first, WStrLen)
 // Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.

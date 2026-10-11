@@ -17,7 +17,10 @@ bool g_fe_55490A;                       // 0x55490A (g_widgetMgr+0x49D0 + 0xA)
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
-void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall };
+extern float g_fe_56F208, g_fe_56F1F4;
+extern char g_feCameraTarget[16];
+extern CFont *g_font;
+void *volatile g_acEscape[] = { &g_textBank, &g_fontSmall, &g_fe_56F208, &g_fe_56F1F4, g_feCameraTarget, &g_font };
 
 void COnlineScreen3AC094::Slot1() {}
 COnlineScreen3AC094 g_screenList;
@@ -63,7 +66,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(int k)
     if (k == 2) {
         COnlineScreen3AC094 *s = &g_screenList;
         s->Slot0();
-    } else if (k == 1)
+    } else if (k == 3)
+        g_screenList.Func_AE800();
+    else if (k == 1)
         g_screenList.Func_AF090();
     else
         g_screenList.UpdateList();

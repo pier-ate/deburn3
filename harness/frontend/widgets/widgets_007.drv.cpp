@@ -5,6 +5,7 @@
 #define SS_ALIGNED_CALLEE
 #include "../screens/screen_standins.h"
 #include "frontend/fetextfit.h"
+#include "frontend/febar.h"
 #include "cg1/fenode.h"
 #include "net/fesprites.h"
 #include "render/eatrax.h"
@@ -79,14 +80,25 @@ void C_vt_003AB520::FeListScroll(int cur)
     g_ssSink[21] = (int)this + cur;
     g_ssSink[22] = (int)this;
 }
-// 0xEC2E0: both on the stack, ret 8.
-void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
+// 0xB52A0 CFeBarSprite::Setup: this=ESI, outer=EDI, five on the stack (ret 0x14). Callee of FeListUpdate (0xEC2E0).
+static volatile int g_flSink[4];
+CVec4 g_fePanelLineAlt;                 // 0x005579D0
+void CFeBarSprite::Setup(const CVec2 *anchorP, const CVec2 *pivotP, const CVec2 *sizeP, const CVec4 *centre,
+                         float frac, const CVec4 *outerCol)
 {
-    CONV_STACK(w);
-    CONV_STACK(index);
-    g_ssSink[23] = (int)w + index;
+    CONV_STACK(anchorP);
+    CONV_STACK(pivotP);
+    CONV_STACK(sizeP);
+    CONV_STACK(centre);
+    CONV_STACK(frac);
     g_ssClob();
+    g_flSink[0] = (int)anchorP + (int)pivotP + (int)sizeP + (int)centre + (int)frac;
+    this->colour.x = outerCol->x;
+    this->colour.y = outerCol->y;
+    this->colour.z = outerCol->z;
+    this->colour.w = outerCol->w;
 }
+void *volatile g_flEscape[] = { &g_fePanelLineAlt };
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)
