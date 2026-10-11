@@ -9,8 +9,14 @@
 #include "frontend/fetext.h"
 #include "core/textbank.h"
 #include "core/conv.h"
+#include "game/racers.h"
+#include "vehicle/raceresults.h"
+#include "audio/sound3d.h"
+#include "cg1/viewcamera.h"
+#include "app/racetask.h"
+#include "gamemodes/gamemode.h"
 
-void HudBeginBatch();                   // 0x001C72F0 (2D library)
+void HudBeginBatch();               // 0x001C72F0 (2D library)
 void HudEndBatch();                     // 0x001C6F30
 void Set2DMode(int mode);               // 0x001C82E0 (mode=ESI; render2d_006.cpp)
 
@@ -31,6 +37,116 @@ static __forceinline void Set2DState8FOff()
             Flush2D();
         RwXbSetRenderState(0x8F, 0);
         g_2dState8F = false;
+    }
+}
+
+// ---- 0x18EA50: the name tags above the rival cars in a race with results (DrawResultTags) ----
+void Set2DState8F(bool enable);         // 0x001C8690 (render2d_007.cpp; one stack argument, caller-pop)
+void Set2DStateB(int index);            // 0x001C83D0 (index=ESI)
+
+// 0x18F060 (edx = position, nine stack arguments, ret 0x24): draws the tag (see DrawTag below).
+void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a, int b, int c,
+                             float scale, int money, int one, float flagScale);
+
+// The game calls CVec4::Length (0x13C10) out of line here; a wrapper keeps it a call.
+static __declspec(noinline) float ResultLengthOf(const CVec4 &v) { return v.Length(); }
+
+// A racer as the tags read it (a CRacer: progress block at +0x10D0).
+struct CResultRacer
+{
+    char          pad0000[0x10D0];
+    CRaceProgress progress;             // +0x10D0 (rank at +0x10D0, finished at +0x1170, slot at +0x19BC)
+};
+// What the tags read of a racer's car: world matrix (row 3 = position) and the height above it.
+struct CResultCarPart { char pad00[0xE84]; float m_E84; };
+struct CResultCarDef  { char pad00[0x40]; CResultCarPart *m_40; };
+struct CResultCar
+{
+    char           pad000[0x204];
+    CMatrix       *m_matrix;            // +0x204
+    char           pad208[0xCC0 - 0x208];
+    CResultCarDef *m_CC0;               // +0xCC0
+};
+
+// FUNCTION: 0x0018ea50 (NONMATCHING logic complete; the game keeps camPos in a stack slot (subps with a memory operand), n spilled to [esp+0x1c] with the rank counter in EBX, and a 0x10 larger frame; ours holds camPos in XMM3 and n in EBX; tried: _mm_sub_ps vs Vec4Sub, diff hoisted to function scope, n declared before camPos)
+// Draws the "place" tag above every other racer's car for local racer `view` (EAX), nearest last:
+// sorts the cars by distance from the camera, ranks each one (the session's own ranking when it
+// has one, else the racer's rank) and draws the tag with the text for that place.
+void __stdcall DrawResultTags(CRaceResults *results, int view)
+{
+    bool begun = false;
+    if (results->modeValue && (void *)g_session != (void *)&g_tracker) {
+        CResultRacer *self = (CResultRacer *)&g_raceState.racerPool[view];
+        int selfSlot = self->progress.slot;
+        if (!*((char *)self + 0x18FA) && !*(int *)((char *)self + 0x10D8)) {
+            CVec4 camPos;
+            camPos = *(CVec4 *)((char *)g_currentView->m_target + 0x30);
+            int n = g_raceState.numRacers;
+            float dist[kMaxRacers];
+            int order[kMaxRacers];
+            for (int i = 0; i < n; i++)
+                order[i] = -1;
+            for (int i = 0; i < n; i++) {
+                CResultCar *car = (CResultCar *)g_slotCars[i].car;
+                float d;
+                if (car) {
+                    CVec4 p = car->m_matrix->row[3];
+                    CVec4 diff = Vec4Sub(p, camPos);
+                    d = ResultLengthOf(diff);
+                } else {
+                    d = 0.0f;
+                }
+                dist[i] = d;
+            }
+            for (int i = 0; i < n; i++) {
+                int rank = n - 1;
+                for (int j = 0; j < n; j++) {
+                    if (i != j && (dist[i] > dist[j] || (dist[i] == dist[j] && i < j)))
+                        rank--;
+                }
+                order[rank] = i;
+            }
+            for (int s = 0; s < n; s++) {
+                int idx = order[s];
+                if (idx < 0 || idx == selfSlot)
+                    continue;
+                CResultRacer *other = (CResultRacer *)g_raceState.racers[idx];
+                if (*((char *)other + 0x18FA))
+                    continue;
+                int place;
+                CGameMode *mode = g_session ? *(CGameMode **)((char *)g_session + 0x1B8) : 0;
+                if (mode && mode->Slot44()) {
+                    place = 0;
+                    for (int j = 0; j < n; j++) {
+                        CResultRacer *r = (CResultRacer *)g_raceState.racers[j];
+                        if (r != other && RaceProgressAhead(&other->progress, &r->progress) && !r->progress.finished)
+                            place++;
+                    }
+                } else {
+                    place = other->progress.rank - 1;
+                }
+                if (place < 0 || place >= n)
+                    continue;
+                CResultCar *car = (CResultCar *)g_slotCars[order[s]].car;
+                CVec4 pos;
+                pos = car->m_matrix->row[3];
+                pos.y = car->m_CC0->m_40->m_E84 + pos.y;
+                if (!begun) {
+                    begun = true;
+                    HudBeginBatch();
+                    Set2DMode(0);
+                    Set2DStateB(0);
+                    Set2DState8F(true);
+                }
+                DrawTagSprite(&pos, results, (unsigned short *)g_textBank->strings[1993 + place], s, (int)other,
+                              (int)self, 0.0f, 0, 0, 0.5f);
+            }
+            if (begun) {
+                if (g_2dBatchCount > 0)
+                    Flush2D();
+                HudEndBatch();
+            }
+        }
     }
 }
 

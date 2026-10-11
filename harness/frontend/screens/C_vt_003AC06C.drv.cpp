@@ -74,7 +74,7 @@ void C_vt_003AB4F0::Update()
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
 // Two volatile-loaded values live across the calls take ESI/EDI, leaving EBX to `this` (RULES: EBX stand-in);
 // Show then writes EBX for the call, so its own `this` arrives in ECX and is copied (`mov ebx,ecx`).
-void C_vt_003AB5C0::Func_CB5F0(int arg)
+bool C_vt_003AB5C0::Func_CB5F0(int arg)
 {
     CONV_STACK(arg);
     int a = g_ssSink[13], b = g_ssSink[14];
@@ -86,6 +86,7 @@ void C_vt_003AB5C0::Func_CB5F0(int arg)
     g_ssClob();
     g_ssSink[12] = (int)this + arg + b;
     g_ssSink[15] = a + b;
+    return true;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

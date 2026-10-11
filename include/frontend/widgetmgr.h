@@ -433,7 +433,7 @@ class C_vt_003AB5C0 : public CFeWidget       // size <= 0x38
 {
     DECLARE_WIDGET_METHODS
 public:
-    void Func_CB5F0(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; p360_fron: added)
+    bool Func_CB5F0(int arg);           // 0xCB5F0 (this=EBX, arg on the stack, ret 4; returns true; p447_play: was void)
     struct CFeSpriteDef *m_0c;          // +0x0C (layer + 1)
     struct CFeSpriteDef *m_10;          // +0x10 (layer + 1)
     struct CFeSpriteDef *m_14;          // +0x14 (layer + 1)
@@ -441,10 +441,14 @@ public:
     struct CFeSpriteDef *m_1c;          // +0x1C
     struct CFeSpriteDef *m_20;          // +0x20
     struct CFeSpriteDef *m_root;        // +0x24
-    char                 m_28[0x38 - 0x28];
+    float                m_28;          // +0x28 (0 at show)
+    float                m_2c;          // +0x2C (0.4 at show)
+    unsigned char        m_30;          // +0x30
+    unsigned char        m_31;          // +0x31 (3 at show)
+    char                 m_32[0x38 - 0x32];
 };
 
-class C_vt_003AB5D0 : public CFeWidget       // size <= 0xb8
+class C_vt_003AB5D0: public CFeWidget       // size <= 0xb8
 {
     DECLARE_WIDGET_METHODS
 public:

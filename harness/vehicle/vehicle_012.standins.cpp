@@ -18,6 +18,12 @@ int BreakerId(CBreakerState *state, int car)
     g_clob(1);
     return g_sink;
 }
+// 0x1C8690: one stack argument, caller-pop.
+void Set2DState8F(bool enable)
+{
+    g_s = enable;
+    g_clob(6);
+}
 void HudBeginBatch() { g_clob(1); }
 void HudEndBatch() { g_clob(2); }
 void Flush2D() { g_clob(3); }

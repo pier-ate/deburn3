@@ -124,6 +124,56 @@ void __stdcall ResetTrackRecords(SRecords *records)
     }
 }
 
+// An event result row (0x30 bytes): the best row's name/car/colour/player, a value, and a second name.
+struct SResultRowR
+{
+    unsigned short name[9];             // +0x00
+    char           car;                 // +0x12
+    char           colour;              // +0x13
+    char           player;              // +0x14 -1 = empty
+    char           date;                // +0x15
+    char           pad16[2];
+    int            value;               // +0x18
+    unsigned short name2[9];            // +0x1C
+    char           car2;                // +0x2E
+    char           colour2;             // +0x2F
+};
+
+static __forceinline void ResetTimeRow(SRecordRow *row)
+{
+    CopyName(row->name, g_defaultRecordName);
+    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+    row->value = 0;
+}
+static __forceinline void ResetResultRow(SResultRowR *row)
+{
+    CopyName(row->name, g_defaultRecordName);
+    row->car = 0; row->colour = 0; row->player = -1; row->date = -1;
+    row->value = 0;
+    CopyName(row->name2, g_defaultRecordName);
+    row->car2 = 0; row->colour2 = 0;
+}
+
+// FUNCTION: 0x0001efe0 (NONMATCHING 16 diff lines: ebx/ebp temp swap in the result rows and records loaded into EDI not EDX; tried: loop form (not unrolled), pointer ev, direct events[e], integer base)
+// Reset every event leaderboard: five time rows and five result rows per event get the placeholder
+// name, no car/colour/player and a zero value (the five-row loops are unrolled in the game).
+void __stdcall ResetEventRecords(SRecords *records)
+{
+    for (int e = 0; e < kNumRecordEvents; e++) {
+        int ev = (int)records + e * 0x17C;      // integer base: the game recomputes each row from it
+        ResetTimeRow((SRecordRow *)(ev + 0x4EC0));
+        ResetTimeRow((SRecordRow *)(ev + 0x4EDC));
+        ResetTimeRow((SRecordRow *)(ev + 0x4EF8));
+        ResetTimeRow((SRecordRow *)(ev + 0x4F14));
+        ResetTimeRow((SRecordRow *)(ev + 0x4F30));
+        ResetResultRow((SResultRowR *)(ev + 0x4F4C));
+        ResetResultRow((SResultRowR *)(ev + 0x4F7C));
+        ResetResultRow((SResultRowR *)(ev + 0x4FAC));
+        ResetResultRow((SResultRowR *)(ev + 0x4FDC));
+        ResetResultRow((SResultRowR *)(ev + 0x500C));
+    }
+}
+
 // FUNCTION: 0x0001e5f0 (NONMATCHING only the colour read: the game keeps session+8 in EDI (add edi,8 after the car-id loads) and reads [edi+player*4+0x70], here folded to [edi+player*4+0x78]; tried: view struct at +8, early/late tail local, pointer-bump of session, id local)
 // Fill a row with the player's name, car, colour, slot and a date stamp (EBX = player, ESI = row).
 void FillRecordRow(int player, SRecordRow *row)

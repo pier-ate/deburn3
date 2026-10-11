@@ -7,6 +7,114 @@
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/fesprite.h"
+#include "frontend/febar.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/feicons.h"
+#include "cg1/fenode.h"
+#include "core/textbank.h"
+#include "game/eventrequest.h"
+#include <float.h>
+
+// Layout values this TU's initialisers computed (xcu_snapshot.bin: 0x570AE8 = 90, 0x570B18 = 438,
+// 0x570B20 = 640, 0x570B3C = 413). Placeholder names.
+static float s_icon_x   = 90.0f;        // 0x570AE8
+static float s_barY     = 438.0f;       // 0x570B18
+static float s_barW     = 640.0f;       // 0x570B20
+static float s_textY    = 413.0f;       // 0x570B3C
+extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
+extern CVec2 g_fePivotHalf;             // 0x004075D0 (0.5, 0.5)
+
+// 0x1C1530 CFeNode::AddChild inlined into the widget.
+static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (block) {
+        parent->kids.heap->freeList = block->next;
+        if (block->next)
+            block->next->prev = 0;
+        CFeBlock *u = parent->kids.used;
+        if (!u)
+            block->next = u;
+        else {
+            block->next = u;
+            u->prev = block;
+        }
+        parent->kids.used = block;
+    }
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// FUNCTION: 0x000cb5f0 (NONMATCHING first draft, 126 diff lines: frame 0x78 vs the game's 0x48 (the game shares the vector slots between the two bar set-ups and the two images), g_feTextureId loaded before the push; tried: nothing beyond the first draft)
+// Shows the widget: a root node with two fading bars, a text line, and a mirrored pair of arrow
+// images (arg == 1 flags the text). Always returns true (mov al,1).
+bool C_vt_003AB5C0::Func_CB5F0(int arg)
+{
+    int layer = m_layer;
+    m_active = true;
+    m_0B = false;
+    m_28 = 0.0f;
+    m_2c = 0.4f;
+    m_31 = 3;
+    m_30 = 0;
+    int textLayer = layer + 1;
+    CFeNode *parent = (CFeNode *)g_feTextureId;
+    m_root = (CFeSpriteDef *)FeAddChildInline(parent);
+    m_18 = g_feTexDict.Alloc((int)m_root, layer);
+    m_1c = g_feTexDict.Alloc((int)m_root, layer);
+    m_20 = g_feTexDict.Alloc((int)m_root, layer);
+    {
+        CVec2 size(s_barW, 2.0f);
+        CVec2 pivot(0.0f, 1.0f);
+        CVec2 anchor(0.0f, s_barY - 50.0f);
+        ((CFeBarSprite *)m_18)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feListColour);
+    }
+    {
+        CVec2 size(s_barW, 2.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 anchor(0.0f, s_barY);
+        ((CFeBarSprite *)m_1c)->Setup(&anchor, &pivot, &size, (const CVec4 *)&g_feFade, 0.0f, &g_feListColour);
+    }
+    CVec2 anchor(0.0f, s_barY);
+    CVec2 pivot(0.0f, 1.0f);
+    CVec2 size(s_barW, 50.0f);
+    m_20->SetupText(&anchor, &pivot, &size, arg == 1 ? 1 : 0, 0.0f);
+    m_10 = g_feTexDict.Alloc((int)m_root, textLayer);
+    m_14 = g_feTexDict.Alloc((int)m_root, textLayer);
+    m_0c = g_feTexDict.Alloc((int)m_root, textLayer);
+    CVec4 c1;
+    c1 = g_feTextColour;
+    CVec4 c2;
+    c2 = g_feTextColour2;
+    c1.w = 0.0f;
+    c2.w = 0.0f;
+    CVec2 textPos(320.0f, s_textY);
+    ((CFeSprite *)m_0c)->SetText(&textPos, &c1, &c2, 22.0f, 1.0f, 0, FLT_MAX, &g_fePivotHalf,
+                                 g_textBank->strings[0xC1]);
+    CVec4 col;
+    col = *(CVec4 *)g_feCameraTarget;
+    col.w = 0.0f;
+    CVec2 imgSize(80.0f, 40.0f);
+    CVec2 imgPos(s_icon_x, s_textY);
+    ((CFeSprite *)m_10)->SetImage(&imgPos, &g_fePivotHalf, &imgSize, &col,
+                                  *(CTexture **)((char *)&g_carSlots + 0x6A4), &g_feIconUVs[0].uv0,
+                                  &g_feIconUVs[0].uv1, 0);
+    CVec2 uvA(g_feIconUVs[0].uv0.x, g_feIconUVs[0].uv1.y);
+    CVec2 uvB(g_feIconUVs[0].uv1.x, g_feIconUVs[0].uv0.y);
+    CVec2 imgPos2(s_barW - s_icon_x, s_textY);
+    ((CFeSprite *)m_14)->SetImage(&imgPos2, &g_fePivotHalf, &imgSize, &col,
+                                  *(CTexture **)((char *)&g_carSlots + 0x6A4), &uvB, &uvA, 0);
+    return true;
+}
 
 // FUNCTION: 0x000cb9d0
 void C_vt_003AB5C0::Release()

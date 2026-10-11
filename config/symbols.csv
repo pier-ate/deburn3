@@ -5475,3 +5475,10 @@ address,name,kind,convention,confidence,source,notes
 0x000D8530,C_vt_003AB4D0::Func_D8530,function,thiscall this=EBX 3 stack ret 0xC,medium,p446_play,opens the picker for a page (kind 0/1; sel; b); callers 0x74BBF/0x74C03
 0x000C5B20,C_vt_003AB530::Func_C5B20,function,thiscall this=EBX 1 stack ret 4,medium,p446_play,page 0 region-list widget set-up (sel); caller 0x74B98
 0x00571E20,g_fe_571E20,data,float,medium,p446_play,right edge for the loading hint lines (clip in Func_EDDC0)
+0x0018EA50,DrawResultTags,func,stdcall(results;view=eax) ret 4,likely,p447_play,"name tags above rival cars: sorts by camera distance, ranks via CGameMode::Slot44 or racer rank, DrawTagSprite"
+0x0001EFE0,ResetEventRecords,func,stdcall(records) ret 4,likely,p447_play,"resets the 100 event leaderboards (5 time rows + 5 result rows each)"
+0x004075D0,g_fePivotHalf,data,CVec2 (0.5;0.5),likely,p447_play,"shared pivot passed to SetImage/SetText by C_vt_003AB5C0::Func_CB5F0"
+0x00570AE8,s_cb5f0_iconX,data,float 90,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
+0x00570B18,s_cb5f0_barY,data,float 438,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
+0x00570B20,s_cb5f0_barW,data,float 640,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
+0x00570B3C,s_cb5f0_textY,data,float 413,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"

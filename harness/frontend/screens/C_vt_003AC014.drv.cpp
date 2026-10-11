@@ -79,7 +79,7 @@ float g_fe_56FDE8;
 CVec4 g_feListColour;
 void *volatile g_p19Escape3[] = { &g_raceMusicId, &g_fe_56FDE8, &g_feListColour };
 // 0xCB5F0: this=EBX, arg on the stack, ret 4.
-void C_vt_003AB5C0::Func_CB5F0(int arg)
+bool C_vt_003AB5C0::Func_CB5F0(int arg)
 {
     CONV_STACK(arg);
     ALIGN_NEED();
@@ -87,6 +87,7 @@ void C_vt_003AB5C0::Func_CB5F0(int arg)
     g_ssSink[10] = (int)this;
     g_ssClob();
     g_ssSink[11] = (int)this + arg;
+    return true;
 }
 
 void C_vt_003AC014::Slot1() {}

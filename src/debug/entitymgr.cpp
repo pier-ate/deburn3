@@ -1802,7 +1802,7 @@ static void Mvp_RenderStreamB_1ADD60(void *stream)
     Render_End();
 }
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
-void __stdcall Mvp_DrawResults_18EA50(void *results, int view);     // 0x0018EA50 (view=EAX; not decompiled)
+void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 void __stdcall Mvp_RenderWaterView_3E520(CGraphicsManager *gm, void *view, int flag); // 0x0003E520 (not decompiled)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
@@ -1946,7 +1946,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         if (g_race.IsShowingReplay())
             ((CRacerTags *)(base + 0x12B260))->Render();
         else
-            Mvp_DrawResults_18EA50(base + 0x126B50, flag);
+            DrawResultTags((CRaceResults *)(base + 0x126B50), flag);
     }
     void *obj = Field<void *>(g_session, 0x1B8);
     if (obj && ((PFN)(*(void ***)obj)[47])(obj, 0))
