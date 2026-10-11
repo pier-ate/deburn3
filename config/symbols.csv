@@ -5623,3 +5623,4 @@ address,name,kind,convention,confidence,source,notes
 0x003F758C,g_scoreEvtVt3F758C_,data,-,low,p497_mix,score-event vtable record 3 (+0x570)
 0x003F7580,g_scoreEvtVt3F7580_,data,-,low,p497_mix,score-event vtable record 4 (+0x5A4)
 0x003F7598,g_scoreEvtVt3F7598_,data,-,low,p497_mix,score-event vtable record 5 (+0x5D0)
+0x002113F0,BuddyRosterStatusText,function,cdecl,low,p498_fe,non-LTCG buddy library; (entry,out buffer) called from C_vt_003AB560::Func_BBB90
