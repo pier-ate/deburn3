@@ -83,10 +83,15 @@ public:
     bool IsFormValid();                 // 0x8EF30 (this EBX)
     void CheckForm();                   // 0x8EF10 (this EAX): shows whether the form is acceptable
     void FinishForm();                  // 0x8EEC0 (this EAX)
+    void Func_8E8D0();                  // 0x8E8D0 (this EAX; p457_flow: added, not decompiled yet)
 
     char        m_confirm[0xc4 - 0x04]; // +0x04 the confirmation of the password
     SEaAccount *m_account;              // +0xC4
     char        m_state;                // +0xC8
 };
+
+// The two screen openers (src/frontend/online/eatos.cpp), called by the account flow state 0x6CC60.
+bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag);     // 0x8DCA0
+bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen);                 // 0x8F080
 
 #endif

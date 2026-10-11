@@ -27,10 +27,88 @@ bool C_vt_003ABE24::Activate()
     return true;
 }
 
+// ---- 0x67EB0 (C_vt_003AC11C::OnMessage) callees ----
+#include "frontend/felobby.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/flowscreens.h"
+#include "frontend/feheap.h"
+#include "frontend/femisc.h"
+#include "app/feloader.h"
+#include "core/textbank.h"
+#include "w4a_align.h"
+
+extern "C" char g_widgetMgrStorage[0x8000];
+char g_widgetMgrStorage[0x8000];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" char g_feLoaderStorage[0x300];
+char g_feLoaderStorage[0x300];
+#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+
+static volatile int g_s7[24];
+CTextBank *g_textBank;
+CFeHeapLayer *g_feHeapLayers;
+CFeFade g_feFade;
+void *g_feCurrentScreen;
+bool g_feFlag_55927D, g_feFlag_55927F;
+float g_feScreenTimer;
+int g_feScreenPhase;
+int g_fe_4D4244;
+float g_feMovieFadeB;
+void *volatile g_escape7[] = { &g_textBank, &g_feHeapLayers, &g_feFade, &g_feCurrentScreen, &g_feFlag_55927D, g_feLoaderStorage, &g_fe_4D4244, &g_feMovieFadeB, g_widgetMgrStorage };
+
+// 0x63670 CFeFade::Reset: this=EAX.
+void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }
+// 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+void CFeLoader::Func_154A0() { g_clob(); g_s7[1] = (int)this; g_s7[2] = (int)this; }
+void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); }
+// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
+void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
+void C_vt_003AB4F0::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
+// 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
+void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_s7[9] = a + b + c + (int)this;
+    g_clob();
+}
+// 0xC3370: this=ECX, flag=AL.
+bool C_vt_003AB518::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }
+// 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    CONV_STACK(text);
+    g_s7[12] = style;
+    g_s7[13] <<= (int)this;
+    g_clob();
+    g_s7[14] = (int)text;
+    return true;
+}
+// 0xD3AF0: this=EDI.
+bool C_vt_003AB4A0::Refresh() { g_clob(); g_s7[15] = (int)this; g_s7[16] = (int)this; return true; }
+// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+void CMovieScreen::Play(int movie, int a, int b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_s7[17] = movie;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_s7[18] = (int)this + a + b;
+}
+// 0x7B970 OpenClassMenu7B970: screen=EAX.
+struct SClassMenu;
+bool OpenClassMenu7B970(SClassMenu *screen) { g_s7[19] = (int)screen; g_clob(); return true; }
+
 C_vt_003AC104 g_state2B0;
+C_vt_003AC11C g_state290;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
 {
     CState *s = &g_state2B0;
     s->OnMessage(msg, 0, b, c);
+    CState *t = &g_state290;
+    t->OnMessage(msg, 0, b, c);
 }

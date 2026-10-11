@@ -5516,3 +5516,4 @@ address,name,kind,convention,confidence,source,notes
 0x00068D00,C_vt_003AC1EC::OnMessage,func,this=ecx 4 stack ret 0x10,matched,p455_mix,name-entry prompt flow state (g_menuFlow+0x368); the va=? trap of bugs 14/15
 0x00408128,g_fe408128,data,none,medium,p456_mix,40.0f numerator of the picker entry sprite width (divided by widget+0x10)
 0x0040812C,g_fe40812C,data,none,medium,p456_mix,40.0f numerator of the picker entry sprite height (divided by widget+0x14)
+0x0008E8D0,COnlineScreen3AC02C::Func_8E8D0,function,thiscall-eax,low,p457_flow,form-validate action of the account flow (0x6CC60 msg5 b=0x1B state 0)

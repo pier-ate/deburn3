@@ -16,6 +16,15 @@
 #include "game/eventrequest.h"
 #include "frontend/flow_p15.h"             // OnlineListOpenOn
 #include "frontend/online/screens_C_vt_003ABE04.h"
+#include "gamemodes/modetext.h"             // FormatWithText (0x6D4C0)
+#include "gamemodes/modec.h"                // g_feObject
+#include "cg1/unicode.h"
+#include "cg1/buddyclient.h"
+#include "core/textbank.h"
+#include "audio/sfxplayer.h"
+#include "assets/events.h"                  // GetEventTrack, FindTrackIndex
+#include "camera/tracktables.h"             // GetTrackRegion
+#include "frontend/randomunlock.h"          // PickRandomUnlocked
 
 static inline COnlineScreen3ABF34 *LobbyScreen() { return (COnlineScreen3ABF34 *)&g_screenMgr.m_s3810; }
 
@@ -174,6 +183,155 @@ void C_vt_003AC144::OnMessage(int msg, int context, int a, int b)
             break;
         case 0x19:
             return;
+        }
+        break;
+    }
+}
+
+CgsID PickRandomTrackB();                               // 0x9AC40 (C_vt_003ABECC)
+CgsID __stdcall PickRandomTrackInRegion(int region);    // 0x9ADB0
+
+// FUNCTION: 0x0006d4c0 ?OnMessage@C_vt_003AC1E4@@ (NONMATCHING frame (and esp,-8, sub esp,0x1dc) and dispatch match; the game merges the c==2 Show(0x44F) into the c==0 block (je back), ours keeps a second copy; the lobby-record stores/loads schedule differs around GetGameParams (game: push before mov ecx; or [mem],1 directly in the first arm), all stand-in conventions read the same; tried: CONV_ALIGN_NEED, text[92]->[100] (frame size), CgsID without 64-bit compose, unsigned char info bytes)
+// Message handler of the online lobby-flow state: msg 5 forwards a screen result (b) to the handler of
+// the sub-state in the byte at +0x18 (CLobbyFlowState); msg 3 (enter) opens the lobby screen for the
+// game that was joined (or re-shows its car pick) and logs the buddy client in; msg 4 (update) opens it
+// once the lobby game turns system-owned.
+void C_vt_003AC1E4::OnMessage(int msg, int a, int b, int c)
+{
+    CONV_ALIGN_NEED();      // the original holds an 8-aligned temporary here (deleted)
+    CLobbyFlowState *st = reinterpret_cast<CLobbyFlowState *>(this);
+    COnlineScreen3ABF34 *scr = LobbyScreen();
+    switch (msg) {
+    case STATEMSG_NOTIFY:
+        if (b == 0x28) {
+            if (g_feCurrentScreen)
+                g_feFade.Reset();
+            g_sfx.Play(g_sfx.m_channelB, 0x709430F4887C8000ui64, 0.35f, 1.0f, false, 0.0f);   // GAMESHUT
+            st->m_done = 3;
+            if (c == 0) {
+                g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+            } else if (c == 1) {
+                g_screenMgr.m_s0F0C.Show(0x81, 0x63, 2);
+            } else if (c == 2) {
+                g_screenMgr.m_s0F0C.Show(0x81, 0x44F, 2);
+            } else if (c == 3) {
+                g_screenMgr.m_s0F0C.Show(0x81, 0x3AD, 2);
+            }
+            return;
+        }
+        switch (st->m_done) {
+        case 0:
+            st->ApplyHostResult(b);
+            break;
+        case 1:
+            st->HandleResult(b);
+            break;
+        case 2:
+            st->ApplyResult(b);
+            break;
+        case 3:
+            LobbyFlowStartGame(b);
+            break;
+        case 4:
+            st->JoinResult(b);
+            break;
+        case 5:
+            st->JoinResult(b);
+            break;
+        }
+        break;
+
+    case STATEMSG_ENTER:
+        {
+            FieldAt<int>(&g_sfx, 0x70) = g_netSession.m_numPlayers;
+            if (!g_fe_57BD1C) {
+                g_fe_463B70 = 0;
+                g_fe_463B74 = 0;
+                g_netSession.Func_1B7CC0();
+                g_menuFlow.SetState(kState_928, 0);
+                return;
+            }
+            SLobbyGameInfo info;
+            g_netSession.m_lobby.GetGameInfo(&info);
+            CgsID prev = reinterpret_cast<CState *>(b)->m_id;
+            if (prev == kState_018 || c != 0) {
+                if (_stricmp(g_netSession.m_lobby.m_game->m_owner, g_netSession.m_lobby.m_userName) != 0
+                    || prev != kState_630)
+                    goto Joined;
+                if (g_fe_564900[0x701] == 0 && g_fe_564900[0x702] == 0) {
+                    g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
+                    scr->At<unsigned>(0x1330) |= 1;
+                    scr->At<char>(0x13A8) = 1;
+                    st->m_done = 1;
+                    scr->Open((int)info.m_name);
+                } else {
+                    CgsID track;
+                    if (info.m_mode >= 2 && info.m_mode <= 4) {
+                        CgsID ev = PickRandomUnlocked();
+                        info.m_eventLo = (unsigned)ev;
+                        info.m_eventHi = (unsigned)(ev >> 32);
+                        track = GetEventTrack(ev);
+                    } else if (g_fe_564900[0x701] != 0) {
+                        track = PickRandomTrackB();
+                    } else {
+                        CgsID cur;
+                        ((unsigned *)&cur)[0] = info.m_trackLo;
+                        ((unsigned *)&cur)[1] = info.m_trackHi;
+                        track = PickRandomTrackInRegion(GetTrackRegion(FindTrackIndex(cur)));
+                    }
+                    info.m_trackLo = (unsigned)track;
+                    info.m_trackHi = (unsigned)(track >> 32);
+                    SLobbyGameInfo &rec = scr->At<SLobbyGameInfo>(0x12E0);
+                    rec = info;
+                    ((unsigned *)&g_tourTrack)[0] = rec.m_trackLo;
+                    ((unsigned *)&g_tourTrack)[1] = rec.m_trackHi;
+                    ((unsigned *)&g_tourEvent)[0] = rec.m_eventLo;
+                    scr->Open((int)rec.m_name);
+                    ((unsigned *)&g_tourEvent)[1] = rec.m_eventHi;
+                    scr->At<char>(8) = 1;
+                    st->m_done = 1;
+                }
+            } else {
+                if (prev == kState_6F8 && (g_fe_463B70 | g_fe_463B74) != 0)
+                    goto Joined;
+                scr->At<int>(0x1394) = (unsigned char)info.m_1b[2];
+                scr->At<int>(0x1398) = (unsigned char)info.m_18[1];
+                st->m_done = 0;
+                scr->At<char>(9) = 1;
+                st->ShowLobbyCar();
+            }
+            if (0) {
+Joined:
+                g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
+                scr->At<unsigned>(0x1330) |= 1;
+                scr->At<char>(0x13A8) = 1;
+                st->m_done = 1;
+                scr->Open((int)info.m_name);
+            }
+            CUtf8Text name;
+            name.text = info.m_name;
+            UTF16 text[100];
+            FormatWithText(name, text, g_textBank->strings[0xBF2]);
+            char user[104];
+            char password[104];
+            UnicodeToUtf8(text, user, 100);
+            UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+            g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
+            FeBuddyLogin(&g_buddyClient);
+            g_netSession.Func_FE410();
+        }
+        break;
+
+    case STATEMSG_UPDATE:
+        if (st->m_done != 1 && g_fe_57BD1C && (g_netSession.m_lobby.m_game->m_sysFlags & 0x80000) != 0) {
+            st->m_done = 1;
+            g_feObject.CloseScreen();
+            g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
+            scr->At<unsigned>(0x1330) |= 1;
+            scr->At<char>(0x13A8) = 1;
+            SLobbyGameInfo info;
+            g_netSession.m_lobby.GetGameInfo(&info);
+            scr->Open((int)info.m_name);
         }
         break;
     }

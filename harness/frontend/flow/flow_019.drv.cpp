@@ -232,6 +232,104 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
     return true;
 }
 
+// ---- 0x6D4C0 (C_vt_003AC1E4::OnMessage) callees ----
+#include "core/textbank.h"
+#include "audio/sfxplayer.h"
+#include "assets/events.h"
+#include "camera/tracktables.h"
+#include "frontend/randomunlock.h"
+#include "gamemodes/modetext.h"
+#include "gamemodes/modec.h"
+#include "cg1/unicode.h"
+#include "cg1/buddyclient.h"
+#include "w4a_align.h"
+static volatile int g_s6[24];
+static void *volatile g_e6[8];
+CSfxPlayer g_sfx;
+CTextBank *g_textBank;
+CFeObject g_feObject;
+CFeFade g_feFade;
+void *g_feCurrentScreen;
+bool g_fe_57BD1C;
+int g_language;
+const char *const g_onlineLocales[8] = { 0 };
+extern "C" char g_buddyClientStorage[0x124];
+char g_buddyClientStorage[0x124];
+#pragma comment(linker, "/alternatename:?g_buddyClient@@3VCBuddyClient@@A=_g_buddyClientStorage")
+#include "../../../src/cg1/string/unicode.cpp"
+// 0x63670 CFeFade::Reset: this=EAX.
+void CFeFade::Reset() { g_s6[0] = (int)this; W4A_NEEDS_ALIGNED(); g_clob(); }
+// 0x27D20 CFeObject::CloseScreen: this=EAX.
+bool CFeObject::CloseScreen() { g_s6[1] = (int)this; g_clob(); return g_s6[2] != 0; }
+// 0xFE410 CNetSession::Func_FE410: this=EAX.
+void CNetSession::Func_FE410() { g_s6[3] = (int)this; g_clob(); }
+// 0x141010 CSfxPlayer::Play: channel=EAX, the rest on the stack, ret 0x18.
+void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)
+{
+    CONV_STACK(id); CONV_STACK(volume); CONV_STACK(pitch); CONV_STACK(loop); CONV_STACK(fade);
+    g_s6[4] = channel;
+    g_clob();
+    g_s6[5] = (int)id + (int)volume + (int)pitch + loop + *(int *)&fade;
+}
+// 0x75DB0 C_vt_003ABDE4::Show: this and titleId on the stack, prompt=EAX, messageId=EBX (ret 8).
+bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
+{
+    CONV_STACK(titleId);
+    CONV_STACK_THIS();
+    int x = g_s6[10], y = g_s6[11];
+    g_s6[6] = prompt;
+    g_clob();
+    g_s6[7] = messageId;
+    g_s6[8] = messageId + titleId;
+    g_s6[9] = (int)this;
+    g_s6[12] = x;
+    g_s6[13] = y;
+    g_s6[14] = x + y;
+    g_s6[15] = x - y;
+    return true;
+}
+// 0x8D630 / 0x1582D0 / 0x9AC40 / 0x9ADB0 / 0x158640 / 0x1586A0: ids in EDX:EAX.
+static volatile CgsID g_pick6;
+CgsID PickRandomUnlocked() { g_clob(); return g_pick6; }
+CgsID GetEventTrack(CgsID event) { g_pick6 = event; g_clob(); return g_pick6; }
+CgsID PickRandomTrackB() { g_pick6 = g_s6[16]; g_clob(); return g_pick6; }
+CgsID __stdcall PickRandomTrackInRegion(int region) { CONV_STACK(region); g_pick6 = region; g_clob(); return g_pick6; }
+int FindTrackIndex(CgsID id) { g_s6[17] = (int)id + (int)(id >> 32); g_clob(); return g_s6[18]; }
+int GetTrackRegion(int index) { g_s6[19] = index; g_clob(); return g_s6[20]; }
+// 0x2C080 FormatWithText: name=ECX, dst and fmt on the stack, cdecl.
+void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_s6[21] = 1 << (int)&name;
+    g_e6[1] = dst;
+    g_e6[2] = (void *)fmt;
+    g_e6[3] = (void *)name.text;
+    g_clob();
+}
+// 0x1BDA40 CBuddyClient::SetLogin: user=EAX, this=ECX, password and locale on the stack (ret 8).
+struct CPin6D { void Touch(); };
+void CPin6D::Touch() { g_s6[22] = (int)this; g_clob(); }
+typedef void (CPin6D::*PFN_Touch6D)();
+PFN_Touch6D volatile g_pinTouch6D = &CPin6D::Touch;
+void CBuddyClient::SetLogin(const char *user, const char *password, const char *locale)
+{
+    CONV_STACK(password);
+    CONV_STACK(locale);
+    g_s6[23] = (int)user;
+    ((CPin6D *)this)->Touch();
+    g_s6[0] = (int)password + (int)locale;
+}
+// EA's non-LTCG buddy API (cdecl, pointer arguments escape).
+extern "C" void BuddyApiLogin(BuddyApiRefT *ref, const char *password, const char *locale)
+{ g_e6[4] = ref; g_e6[5] = (void *)password; g_e6[6] = (void *)locale; g_clob(); }
+extern "C" void BuddyApiPresence(BuddyApiRefT *ref, int state, int info, void *user, int flags)
+{ g_e6[4] = ref; g_e6[7] = user; g_s6[1] = state + info + flags; g_clob(); }
+PIN_FUNC(BuddyApiLogin);
+PIN_FUNC(BuddyApiPresence);
+void *volatile g_escape6D[] = { &g_sfx, &g_textBank, &g_feObject, &g_feFade, &g_feCurrentScreen, &g_fe_57BD1C, g_buddyClientStorage };
+C_vt_003AC1E4 g_state590;
+
 void *volatile g_escape[] = { &g_screenMgrStorage, &g_netSessionStorage, &g_fe_463B70, &g_fe_463B74, g_tourRaceArgs, &g_tourSetup, &g_fe_57C3CA, &g_fe_5A3759, &g_fe_5A375A, g_fe_564900, &g_fe_463B00, &g_tourTrack, &g_tourEvent, &g_fe_463B0C, &g_fe_463C67, &g_fe_463AF0 };
 
 CLobbyFlowState g_state;
@@ -247,4 +345,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int result)
     g_state.ShowLobbyCar();
     g_state144.OnMessage(result, 0, result + 1, result + 2);
     g_state1A8.OnMessage(result, 0, result + 1, result + 2);
+    g_state590.OnMessage(result, 0, result + 1, result + 2);
 }
