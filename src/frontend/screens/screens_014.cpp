@@ -8,11 +8,164 @@
 #include "frontend/widgetmgr.h"
 #include "cg1/wstring.h"
 #include "core/textbank.h"
+#include "core/conv.h"
 #include "game/savegame.h"
 
 extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 
+#include "audio/sfxplayer.h"
+#include "frontend/felist.h"
+#include "game/gameobj.h"
+#include "game/input.h"
+#include "game/raceobj.h"
+
 enum { NAME_CAPACITY = 9 };
+
+extern CViewSlot g_viewSlots[2];                // 0x004CFAD0 (stride 0x24)
+
+// FUNCTION: 0x0007a6c0 (NONMATCHING the first 230 lines match (frame via CONV_ALIGN_NEED, keyboard arms, Up arm); the Down arm's `Func_141400(); return` is jump-threaded into the Up arm's identical block (`jne` back to it) where the game keeps its own copy with its own epilogue, shifting the rest by 12 bytes; tried: && vs nested ifs, CONV_ALIGN_OBJ (wrong frame: ebp not allocatable), movzx byte switch)
+// Slot 0 (phase 5): drives the on-screen keyboard (widget g_widgetMgr+0xF40) while it is up,
+// else the two name fields: up/down choose the field, accept starts editing it (or, on the last
+// one, copies the names into the view slots and the profile and leaves), back leaves.
+void C_vt_003ABFDC::Slot0()
+{
+    CONV_ALIGN_NEED();
+    if (g_feScreenPhase != 5)
+        return;
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    switch ((unsigned char)m_keyboard) {
+    case 1: {
+        if (g_race.input.MenuLeft(0)) {
+            w.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            w.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            w.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            w.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            w.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage2();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            HideKeyboard();
+        }
+        return;
+    }
+    case 0:
+        if (g_race.input.MenuUp(0)) {
+            if (m_field != 0) {
+                m_field--;
+                g_sfx.Func_141400();
+                return;
+            }
+        }
+        if (g_race.input.MenuDown(0)) {
+            if (((CFeListPos *)&m_field)->Next()) {
+                g_sfx.Func_141400();
+                return;
+            }
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.Func_141440();
+            switch (m_field) {
+            case 2: {
+                g_viewSlots[0].SetName(m_name0);
+                g_viewSlots[1].SetName(m_name1);
+                SProfileRecord *profile = g_profile;
+                if (profile) {
+                    if (m_name0)
+                        WStrNCpy((unsigned short *)((char *)profile + 0x1A), m_name0, NAME_CAPACITY);
+                    if (m_name1)
+                        WStrNCpy((unsigned short *)((char *)profile + 0x2C), m_name1, NAME_CAPACITY);
+                }
+                g_fe_557A68 = 0;
+                g_feFlag_55927F = false;
+                g_feScreenTimer = g_fe_557838;
+                g_feScreenPhase = 3;
+                g_fe_557A6C = g_race.input.m_b38;
+                PlayFeStartSound();
+                break;
+            }
+            case 1:
+                m_keyboard = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0x280);
+                w.SetText(m_name1, true);
+                *(int *)w.m_320C = 9;                   // 0x55407C
+                break;
+            case 0:
+                m_keyboard = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0x280);
+                w.SetText(m_name0, true);
+                *(int *)w.m_320C = 9;                   // 0x55407C
+                break;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+        return;
+    }
+}
 
 // FUNCTION: 0x0007ab90
 // Copies the typed text (when there is any) into the field being edited and hides the keyboard.

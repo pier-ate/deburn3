@@ -89,6 +89,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SVehicleFlags *v, CWorldStrea
     // 0x1ae1e5: table=EDI, numLinks/base/offs pushed
     ((SCrashPropTable *)buf)->Draw((char)(intptr_t)task, (short)(intptr_t)name, (const signed char *)pos);
     RenderStreamDecals(ws);                                             // 0x1ae4ae: push stream
+    RenderStreamCube(ws);                                               // 0x3fcb4: push stream
     EntityMgr_AddDebugQuad((SDebugTriBuffer *)buf, pos, pos + 1, pos + 2, pos + 3, pos + 4, pos + 5, pos + 6, pos + 7);   // 0x1abec2: ecx = colour, edi = buffer
 }
 

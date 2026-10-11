@@ -64,7 +64,8 @@ void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream);           // 0x1
 
 // ---- added by batch p466_dbg ----
 class CWorldStream;
-void __stdcall RenderStreamDecals(CWorldStream *stream);                  // 0x1ADD60 (stack, ret 4)
+void __stdcall RenderStreamCube(CWorldStream *stream);                    // 0x1ADA40 (stack, ret 4)
+void __stdcall RenderStreamDecals(CWorldStream *stream);                // 0x1ADD60 (stack, ret 4)
 
 // ---- added by batch p433_dbg ----
 // The crash-prop table (0x737674): matrices plus, per stream section, the props still standing.

@@ -65,7 +65,6 @@ void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
 void C_vt_003AC05C::Slot1() { g_ssClob(); }
 C_vt_003AC05C g_screen05C;
-void C_vt_003ABFDC::Slot0() { g_ssClob(); }
 void C_vt_003ABFDC::Slot1() { g_ssClob(); }
 C_vt_003ABFDC g_screen;
 volatile int g_drvSink;
@@ -93,9 +92,18 @@ __declspec(noinline) void CallScreen05C()
     g_screen05C.Activate();
 }
 static void (*volatile g_call05C)() = &CallScreen05C;   // data-only reference: no aligned entry
+// 0x7A6C0 is reached only through the vtable (slot 0 of C_vt_003ABFDC).
+__declspec(noinline) void CallScreenFDC()
+{
+    CScreen *sc = &g_screen;
+    sc->Slot0();
+    sc->Slot1();
+}
+static void (*volatile g_callFDC)() = &CallScreenFDC;
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     g_call05C();
+    g_callFDC();
     AlignedCaller(n);
     AlignedCaller2(n);
 }

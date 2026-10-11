@@ -5552,3 +5552,5 @@ address,name,kind,convention,confidence,source,notes
 0x004A1D00,g_effectDrawArg2,data,,low,p466_dbg,second index buffer pointer set by 0x1A9C50
 0x000EBE20,Func_EBE20,function,custom(ecx page; stack w count texts ret 0xC),medium,p467_fe,builds arrow+label sprites of the goal list rows
 0x0044D00B,g_savedGoalMet_base,data,,low,p467_fe,array base is 0x44D00B if g_savedGoalMet[1] is 0x44D00C (check racestats.h indexing; the game reads [goal+0x44D00C])
+0x001ADA40,RenderStreamCube,func,stdcall stack=stream ret 4,likely,p468_mix,"environment-cube pass: cull blocks, light chains B, light-volume instances; NONMATCHING (regalloc)"
+0x0007A6C0,C_vt_003ABFDC::Slot0,func,this=ecx,likely,p468_mix,"name-entry screen update: keyboard widget input (keyboard up) or field select/accept/back; NONMATCHING (tail merge of Func_141400 arms)"

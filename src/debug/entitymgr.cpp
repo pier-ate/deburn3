@@ -729,12 +729,16 @@ void __stdcall EntityMgr_RenderStreamLit(CWorldStream *stream)
     Render_End();
 }
 
-// ---- 0x1ADD60: the stream's second pass (decals) ----
-// Light chains [t+0x73, t+0x71) of every visible block, walked from block 16 down to 0 (gm+0x57); then
-// the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
-// LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
-// material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
-extern SCrashPropTable g_crashPropTable;        // 0x00737674
+// ---- 0x1ADA40: the stream's environment-cube pass ----
+// Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
+// RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
+// light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58, and the light-volume instances
+// (gm+0x5A): per record of g_streamIndex (+0x38, 0x70 bytes) with flag 2, set up its volume and draw the
+// instances of every visible row-2 block whose link offset is within 2 (CLightVolume::Setup 0x3A740,
+// 0x3A840 / 0x3AAD0).
+extern CLightVolume g_lightVolume;              // 0x00549E50
+void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);   // 0x3A840
+void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all); // 0x3AAD0 (count=AL, m=ECX, lv/all on the stack, ret 8)
 
 static __forceinline void DrawInstanceBlock(char count, const float *m, bool all)
 {
@@ -743,6 +747,71 @@ static __forceinline void DrawInstanceBlock(char count, const float *m, bool all
     else
         LightVolumeDrawInstancesLit(count, m, &g_lightVolume, all);
 }
+
+// The instances of type `type` in the visible row-2 blocks within two sections of the current one, block 16 down to 0.
+static __forceinline void DrawCubeBlocks(CWorldStream *stream, int type)
+{
+    for (int k = 16; k >= 0; k--) {
+        int link = Field<signed char>(Field<char *>(stream, 0x1C4), 0x12A + k * 0xA9);
+        int vis = Field<unsigned char>(stream, 0x58 + k * 2) & 3;
+        if (link >= -2 && link <= 2 && vis && Field<char *>(Field<void *>(stream, 0x10C + k * 4), 0)[type] != 0) {
+            char *blk = Field<char *>(stream, 0x10C + k * 4);
+            DrawInstanceBlock(Field<char *>(blk, 0)[type], Field<float **>(blk, 4)[type], vis == 2);
+        }
+    }
+}
+
+// FUNCTION: 0x001ada40 ?RenderStreamCube@@YGXPAVCWorldStream@@@Z (NONMATCHING register allocation: control flow, callees and stores match; the game keeps stream in EBP and the type index i and the block vis only in stack slots (reloaded at each use), ours gives EBP to vis (first loop) and i (second) and holds stream in ESI/stack; tried: open-coded 17-block loop vs forceinline DrawCubeBlocks)
+void __stdcall RenderStreamCube(CWorldStream *stream)
+{
+    SStreamIndex *index = g_streamIndex;
+    if (!Field<char>(stream, 0x44))
+        return;
+    WorldStream_CullBlocks(stream);
+    Render_Begin();
+    RwXbSetRenderState(0x43, 0x10101);
+    RwXbSetStageState(0, 3, 2);
+    RwXbSetStageState(0, 4, 2);
+    RwXbSetStageState(0, 5, 1);
+    if (Field<char>(&g_graphicsManager, 0x58)) {
+        for (int j = 0; j < 17; j++) {
+            int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
+            char *block = Field<char *>(stream, 0xC4 + j * 4);
+            if (!vis || !block)
+                continue;
+            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(block + 0x50), 0x1C);
+            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
+                DrawLightChainB(stream, j, i, vis == 2);
+        }
+    }
+    if (Field<char>(&g_graphicsManager, 0x5A)) {
+        for (int i = 0; i < index->m_34; i++) {
+#define CUBE_REC (Field<char *>(index, 0x38) + i * 0x70)   // re-read: the game reloads the table pointer each use
+            bool rotate = false;
+            float spin = 0.0f;
+            if (Field<unsigned short>(CUBE_REC, 0x62) & 4) {
+                spin = Field<float>(CUBE_REC, 0x6C);
+                rotate = true;
+            }
+            if (Field<unsigned short>(CUBE_REC, 0x62) & 2) {
+                g_lightVolume.Setup(CUBE_REC + 0x48, 0, *(const CLightBox *)CUBE_REC,
+                                    (int *)(Field<char *>(index, 8) + Field<short>(CUBE_REC, 0x60) * 0x28),
+                                    Field<float>(CUBE_REC, 0x64) * Field<float>(CUBE_REC, 0x64),
+                                    Field<float>(CUBE_REC, 0x68) * Field<float>(CUBE_REC, 0x68) * 0.25f, spin, rotate);
+                DrawCubeBlocks(stream, i);
+            }
+#undef CUBE_REC
+        }
+    }
+    Render_End();
+}
+
+// ---- 0x1ADD60: the stream's second pass (decals) ----
+// Light chains [t+0x73, t+0x71) of every visible block, walked from block 16 down to 0 (gm+0x57); then
+// the instanced scenery (gm+0x59): per type of g_streamIndex (+0x38 records) set up its near mesh (and its far
+// LOD when flags & 1) and draw the instances of every visible row-2 block (stream+0x10C): forward when the
+// material has flag 0x10, else from block 16 down; then the crash props (gm+0x5B).
+extern SCrashPropTable g_crashPropTable;        // 0x00737674
 
 static __forceinline void DrawTypeBlocks(CWorldStream *stream, int type, SStreamIndex *index, int matOff)
 {
@@ -1826,29 +1895,9 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int vi
 // pass that follows (gm+0x5A: CLightVolume::Setup 0x3A740 and 0x3A840/0x3AAD0 per block).
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 {
-    char *gm = (char *)&g_graphicsManager;
-    if (!Field<char>(stream, 0x44))
-        return;
-    WorldStream_CullBlocks(stream);
-    Render_Begin();
-    RwXbSetRenderState(0x43, 0x10101);
-    RwXbSetStageState(0, 3, 2);
-    RwXbSetStageState(0, 4, 2);
-    RwXbSetStageState(0, 5, 1);
-    if (Field<char>(gm, 0x58)) {
-        for (int j = 0; j < 17; j++) {
-            int vis = Field<unsigned char>(stream, 0x58 + j * 2) & 3;
-            char *block = Field<char *>(stream, 0xC4 + j * 4);
-            if (!vis || !block)
-                continue;
-            D3DDevice_SetStreamSource(0, (D3DVertexBuffer *)(block + 0x50), 0x1C);
-            for (int i = 0; i < Field<signed char>(Field<char *>(stream, 0x1C4), 0x71); i++)
-                DrawLightChainB((CWorldStream *)stream, j, i, vis == 2);
-        }
-    }
-    Render_End();
+    RenderStreamCube((CWorldStream *)stream);   // the real 0x1ADA40 (above the B3_MVP section); callers in render/water.cpp keep this name
 }
-#include "world/trafficnet.h"                                       // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
+#include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
