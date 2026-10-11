@@ -35,6 +35,14 @@ def main():
     if rc != 0:
         print(f"landbatch: integrate exited {rc}; nothing staged or committed (log: {log})")
         return rc
+    # --force-gate is for reviewed merge items (header edits); it must never wave a lost match through. p521's
+    # header field clashed with an existing name, every includer stopped compiling, and the regressions were
+    # "ignored for the exit code" and committed (1c601407, fixed in 3e1bc543).
+    regress = [l for l in text.splitlines() if "GATE ERROR: regression" in l]
+    if regress:
+        print(f"landbatch: {len(regress)} regression(s) (a match lost or a TU no longer building); not committing "
+              f"even with --force-gate (log: {log})")
+        return 1
 
     out = subprocess.run([sys.executable, "tools/stagebatch.py", a.batch, *a.extra], cwd=ROOT,
                          capture_output=True, text=True)
