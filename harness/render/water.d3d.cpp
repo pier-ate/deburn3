@@ -70,3 +70,46 @@ __forceinline void WINAPI D3DDevice_GetViewport(D3DVIEWPORT8 *vp)
     memcpy(vp, (BYTE *)DEV + 0xEE0, sizeof(D3DVIEWPORT8));
 }
 void *volatile g_pinGetViewport = (void *)&D3DDevice_GetViewport;
+
+// 0x3FEE0 inlines D3DDevice_Get/SetScreenSpaceOffset: the offset floats live at device+0xEF8 (stored
+// +0.53125, the pixel-centre bias), then two lib-internal helpers refresh the pass-through
+// program (0x34F5B0, device in ESI) and the viewport (0x3558A0, push pointer in EAX, device in ESI,
+// returns the new push pointer).
+static void (*volatile g_ssoHook)();
+static volatile DWORD g_ssoSink, g_ssoSink2;
+__declspec(noinline) void D3D_CommonSetPassthroughProgram(D3DDeviceState *dev)
+{
+    g_ssoHook();
+    g_ssoSink = (DWORD)dev;
+    g_ssoHook();
+    g_ssoSink2 = (DWORD)dev;
+}
+__declspec(noinline) DWORD *D3D_CommonSetViewport(DWORD *p, D3DDeviceState *dev)
+{
+    g_ssoSink = (DWORD)p;
+    g_ssoHook();
+    g_ssoSink = (DWORD)dev;
+    g_ssoHook();
+    g_ssoSink2 = (DWORD)dev;
+    return (DWORD *)g_ssoSink2;
+}
+__forceinline void WINAPI D3DDevice_GetScreenSpaceOffset(float *pX, float *pY)
+{
+    const float *o = (const float *)((BYTE *)DEV + 0xEF8);
+    *pX = o[0] - 0.53125f;
+    *pY = o[1] - 0.53125f;
+}
+__forceinline void WINAPI D3DDevice_SetScreenSpaceOffset(float x, float y)
+{
+    D3DDeviceState *dev = DEV;
+    float *o = (float *)((BYTE *)dev + 0xEF8);
+    o[0] = x + 0.53125f;
+    o[1] = y + 0.53125f;
+    D3D_CommonSetPassthroughProgram(dev);
+    DWORD *p = dev->push;
+    if (p >= dev->pushLimit)
+        p = D3D_MakeRequestedSpace(g_d3dPushSize / 2, g_d3dPushSize);
+    dev->push = D3D_CommonSetViewport(p, dev);
+}
+void *volatile g_pinScreenSpaceOffset[] = { (void *)&D3DDevice_GetScreenSpaceOffset,
+                                            (void *)&D3DDevice_SetScreenSpaceOffset };

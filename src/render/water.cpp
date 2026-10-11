@@ -454,6 +454,105 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
     }
 }
 
+#include "cg1/frustum.h"
+#include "world/environment.h"
+void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
+void EndEffectPass();                                                   // 0x324A0
+void DrawEffectStrip(int mode);                                         // 0x32580
+struct CMeshRenderer;
+extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
+void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
+
+// FUNCTION: 0x0003fee0 ?RenderLobbyCube@@YGXPAVCGraphicsManager@@PBUCVec4@@@Z (NONMATCHING)
+// NONMATCHING: ops and callee conventions agree (the inlined Get/SetScreenSpaceOffset with
+// D3D::CommonSetPassthroughProgram esi=dev and CommonSetViewport eax,esi now match their call sets),
+// but the game's frame is 0x64 vs our 0x34: it spills the gm+K addresses (gm+0x500, 0x6E0, 0x660,
+// 0x9D0, 0x540, 0x680, 0xA10, 0xA50, 0x580, 0x5C0, 0x620) to stack slots and loads gm into EBX after
+// the screen-offset block where we load it at entry. Tried: for vs do/while, one char* local per
+// address, window/offset order (EDX = zero vector, stack = one vector), CONV_STACK on the
+// BuildFrustumPlanes stand-in's out. MVP note: the draft passed window=(1,1)/offset=(0,0), which is
+// swapped against the game's call (EDX=0, stack=1); fixed here and in the 0x3FA20 draft.
+// The lobby scene's environment cube map (called by 0x1AE6F0, the car-select/lobby 3D pass): renders
+// the six faces of the cube probe at gm+0x9D0 from `pos` (a 16-byte aligned CVec4: the lobby car's
+// position, or zero) raised by 0.5. The screen-space offset is zeroed for the faces; the view block
+// gm+0x500..0x674 is saved to gm+0x6E0, each face gets SetCubeFaceView, the device view (gm+0x500 =
+// probe+0x40), the probe projection (gm+0x540 read back from the device), the frustum planes
+// (gm+0x680), view*proj (gm+0x580, transposed to gm+0x5C0) and the texture-projection matrix
+// (gm+0x620); Clear(0x83, black), the three mesh lists of g_meshRenderer, the sky strips 4/5 when
+// g_environment.m_14C, and the flare. Then the view block, the device view/projection, the
+// screen-space offset and the back-buffer target (gm+0x890/+0x868) are restored.
+void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
+{
+    char *gm = (char *)gmObj;
+    float offX, offY;
+    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
+    D3DDevice_SetScreenSpaceOffset(0.0f, 0.0f);
+    char *view = gm + 0x500;
+    char *saved = gm + 0x6E0;
+    CopyViewBlock(view, saved);
+    CVec4 *eye = (CVec4 *)(gm + 0x660);
+    *eye = *pos;
+    *(float *)(gm + 0x664) += 0.5f;
+    SCubeProbe *probe = (SCubeProbe *)(gm + 0x9D0);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)probe);
+    char *proj = gm + 0x540;
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)proj);
+    *(int *)(gm + 0x998) = 0x80;
+    *(int *)(gm + 0x99C) = 0x80;
+    *(int *)(gm + 0x990) = 0;
+    *(int *)(gm + 0x994) = 0;
+    *(float *)(gm + 0x9A0) = 1.0f;
+    *(float *)(gm + 0x9A4) = 1.0f;
+    // BuildFrustumPlanes takes the register vector (EDX, zero here) as `window` and the stack one
+    // (one here) as `offset`: the 90 degree cube-face frustum is the unit square at the near plane.
+    CVec2 offset, window;
+    offset.x = 1.0f;
+    offset.y = 1.0f;
+    window.x = 0.0f;
+    window.y = 0.0f;
+    *(int *)(gm + 0x9C4) = 0x901;
+    char *faceView = gm + 0xA10;
+    char *planes = gm + 0x680;
+    char *viewProj = gm + 0x580;
+    char *viewProjT = gm + 0x5C0;
+    char *cam = gm + 0xA50;
+    char *texProj = gm + 0x620;
+    int face = 0;
+    do {
+        SetCubeFaceView(probe, eye, face);
+        memcpy(view, faceView, 0x40);
+        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view);
+        BuildFrustumPlanes((CFrustumPlanes *)planes, *(const CMatrix *)cam, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)viewProj, (XGMATRIX *)view, (XGMATRIX *)proj);
+        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)viewProj);
+        BuildTexProjMatrix((const CMatrix *)cam, gmObj, (CMatrix *)texProj);
+        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
+        EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
+        if (g_environment.m_14C) {
+            float c[4];
+            c[0] = 0.5f;
+            c[1] = 1.0f;
+            c[2] = 1.0f;
+            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            D3DDevice_SetVertexShaderConstant1(0x60, c);
+            BeginEffectPass();
+            DrawEffectStrip(4);
+            DrawEffectStrip(5);
+            EndEffectPass();
+        }
+        g_environment.SpawnFlareB();
+        face++;
+    } while (face < 6);
+    *(int *)(gm + 0x9C4) = 0x900;
+    CopyViewBlock(saved, view);
+    D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)proj);
+    D3DDevice_SetScreenSpaceOffset(offX, offY);
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+}
+
 #ifdef B3_MVP
 // ---- 0x3FA20 the environment cube map (MVP draft from the disassembly, mvp_loop26; NONMATCHING, not a harness target) ----
 // When g_raceState+0x0C/+0x10 (0x73A190/94) are non-zero (every race frame in the original), renders the six
@@ -465,22 +564,14 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
 // view/projection and the back-buffer target (gm+0x890/+0x868) are restored. The car body shader reflects this
 // cube; with only the restore (rounds 17-25) the cube stayed black and the player car read near-black.
 // Not drafted: the screen-space offset save/zero/restore around the faces (dev+0xEF8/0xEFC).
-#include "cg1/frustum.h"
-#include "world/environment.h"
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, B3_MVP)
-void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
-void EndEffectPass();                                                   // 0x324A0
-void DrawEffectStrip(int mode);                                         // 0x32580
 struct CRaceState;
 extern CRaceState g_raceState;                                          // 0x0073A184 (game/racers.h)
 class CEntityMgr;
 extern CEntityMgr g_entityMgr;                                          // 0x0060EA00 (app/racetask.h)
-struct CMeshRenderer;
-extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
-void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
 
-// The six cube faces, shared by 0x3FA20 (race: `stream` is the world stream, drawn by 0x1ADA40) and 0x3FEE0
-// (the lobby scene: `stream` is NULL, each face draws the three mesh lists of g_meshRenderer instead).
+// The six cube faces of 0x3FA20 (race: `stream` is the world stream, drawn by 0x1ADA40). The lobby
+// version 0x3FEE0 is RenderLobbyCube above.
 static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
 {
     char *gm = (char *)gmObj;
@@ -497,11 +588,11 @@ static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
         *(float *)(gm + 0x9A0) = 1.0f;
         *(float *)(gm + 0x9A4) = 1.0f;
         *(int *)(gm + 0x9C4) = 0x901;
-        CVec2 window, offset;
-        window.x = 1.0f;
-        window.y = 1.0f;
-        offset.x = 0.0f;
-        offset.y = 0.0f;
+        CVec2 offset, window;        // as RenderLobbyCube: window (EDX) = 0, offset (stack) = 1
+        offset.x = 1.0f;
+        offset.y = 1.0f;
+        window.x = 0.0f;
+        window.y = 0.0f;
         for (int face = 0; face < 6; face++) {
             SetCubeFaceView((SCubeProbe *)(gm + 0x9D0), (const CVec4 *)(gm + 0x660), face);
             memcpy(gm + 0x500, gm + 0xA10, 0x40);
@@ -511,13 +602,7 @@ static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
             XGMatrixTranspose((XGMATRIX *)(gm + 0x5C0), (XGMATRIX *)(gm + 0x580));
             BuildTexProjMatrix((const CMatrix *)(gm + 0xA50), gmObj, (CMatrix *)(gm + 0x620));
             D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
-            if (stream) {
-                Mvp_RenderStreamCube_1ADA40(stream);
-            } else {
-                EntityMgr_DrawMeshLists(&g_meshRenderer, 0);
-                EntityMgr_DrawMeshLists(&g_meshRenderer, 1);
-                EntityMgr_DrawMeshLists(&g_meshRenderer, 2);
-            }
+            Mvp_RenderStreamCube_1ADA40(stream);
             if (g_environment.m_14C) {
                 float c[4];
                 c[0] = 0.5f;
@@ -548,14 +633,9 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 
-// ---- 0x3FEE0 the lobby scene's cube map (MVP draft from the disassembly, mvp_loop84; NONMATCHING, not a harness target) ----
-// The same six-face pass as 0x3FA20 from `pos` (a 16-byte aligned CVec4: the lobby car's position, or zero), not
-// gated by the race flags, drawing the mesh lists of g_meshRenderer (0x7397B0) on each face. Ends with the back-buffer
-// target restore. Its only caller is 0x1AE6F0 (the car-select/lobby 3D pass).
+// 0x3FEE0 is now the real RenderLobbyCube above; entitymgr.cpp's MVP call keeps its old name.
 void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos)
 {
-    char *gm = (char *)gmObj;
-    Mvp_CubeFaces(gmObj, pos, 0);
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+    RenderLobbyCube(gmObj, (const CVec4 *)pos);
 }
 #endif

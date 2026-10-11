@@ -13,6 +13,7 @@
 #include "render/graphicsmgr.h"
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
+#include "world/environment.h"
 
 // 0x1C8F70 (real callee, this=EAX, out=ECX)
 #include "../../src/cg1/movie/movie_005.cpp"
@@ -95,8 +96,22 @@ static __declspec(noinline) void CubeFaceAligned(int i)
     SetCubeFaceView((SCubeProbe *)((char *)&g_graphicsManager + 0x9d0), &g_cubePos, i);
 }
 
+// 0x3FEE0: the caller 0x1AE6F0 holds a zeroed aligned CVec4 (`xorps; movaps [esp+0x10]`) and pushes
+// (g_graphicsManager, &zero).
+struct CMeshRenderer { char pad[0x100]; };
+CMeshRenderer g_meshRenderer;           // 0x007397B0
+CEnvironment g_environment;             // 0x0060E040
+static __declspec(noinline) void LobbyCubeAligned()
+{
+    ALIGN_PROVIDER();
+    CVec4 zero;
+    zero.v = _mm_setzero_ps();
+    RenderLobbyCube(&g_graphicsManager, &zero);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    LobbyCubeAligned();
 
     CubeFaceAligned(i);
     SetWaterBlurPassStates();               // 0x41D2D (FeViewPassA)
