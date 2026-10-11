@@ -1532,7 +1532,106 @@ void COnlineScreen3ABF34::Func_A01F0()
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
 }
 
-// FUNCTION: 0x000a07f0 ?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text)
+// FUNCTION: 0x0009fe30 ?Func_9FE30@COnlineScreen3ABF34@@ (NONMATCHING)
+// Differs only in the schedule of one load: the game reads g_fe_56EB58 (the pop-up width) before the
+// two list word stores, we read it after them. Tried: float local before the list (frame 0x44, worse),
+// pos/count store order swapped (worse), layer hoisted (fixed the panel tail).
+// Builds the in-game pop-up (state 3): closes the front end's other widgets, then lists the entries
+// that apply to the joined game (the host-only ones first) and shows them in the pop-up menu.
+void COnlineScreen3ABF34::Func_9FE30()
+{
+    m_state = 0;
+    if (g_widgetMgr.m_w0AC4.m_active)
+        g_widgetMgr.m_w0AC4.Func_F1DB0();
+    if (g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED140();
+    if (g_widgetMgr.m_w6078.m_active)
+        g_widgetMgr.m_w6078.Release();
+    if (g_fe_55494A) {
+        void *sprite = g_fe_554954;
+        g_fe_55494A = false;
+        if (sprite) {
+            g_feTexDict.Free(sprite, g_fe_554948);
+            g_fe_554954 = 0;
+        }
+    }
+    if (g_widgetMgr.m_w0E70.m_active)
+        g_widgetMgr.m_w0E70.Func_CCC90();
+    g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
+
+    SLobbyGameInfo info;
+    g_netSession.m_lobby.GetGameInfo(&info);
+    m_count = 0;
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    CMenuItem *item;
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
+        item = &m_items[m_count];
+        item->text = g_textBank->strings[0x3A5];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 0;
+        m_count++;
+    }
+    item = &m_items[m_count];
+    item->text = g_textBank->strings[0x39C];
+    item->enabled = false;
+    item->highlight = false;
+    m_ids[m_count] = 1;
+    m_count++;
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
+        item = &m_items[m_count];
+        item->text = g_textBank->strings[0x39B];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 2;
+        m_count++;
+    }
+    if (info.m_mode == 1) {
+        item = &m_items[m_count];
+        item->text = g_textBank->strings[0x147];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 3;
+        m_count++;
+    }
+    item = &m_items[m_count];
+    item->text = g_textBank->strings[0x14];
+    item->enabled = false;
+    item->highlight = false;
+    m_ids[m_count] = 4;
+    m_count++;
+    if (g_buddyClient.m_connected) {
+        item = &m_items[m_count];
+        item->text = g_textBank->strings[0x99];
+        item->enabled = false;
+        item->highlight = false;
+        m_ids[m_count] = 5;
+        m_count++;
+    }
+    item = &m_items[m_count];
+    item->text = g_textBank->strings[0x3A6];
+    item->enabled = false;
+    item->highlight = false;
+    m_ids[m_count] = 6;
+    m_count++;
+
+    CFeListPos &list = At<CFeListPos>(0x1284);
+    list.count = m_count;
+    list.pos = 0;
+    if (m_count == 7)
+        g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 22.0f, 30.0f, &list, m_items, true, g_fe_56EB58, false);
+    else
+        g_widgetMgr.m_w0AC4.Setup(g_fe_56EBB8, g_fe_56EB20, 26.0f, 34.0f, &list, m_items, true, g_fe_56EB58, false);
+    CFeSpriteSetup *panel = g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60);
+    int layer = g_widgetMgr.m_w0AC4.m_layer;
+    if (!panel) {
+        panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_widgetMgr.m_w0AC4.Raw<int>(0xA8), layer);
+        g_widgetMgr.m_w0AC4.Raw<CFeSpriteSetup *>(0x60) = panel;
+    }
+    panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
+}
+
+// FUNCTION: 0x000a07f0?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text)
 // The pop-up list's input: up / down move the selection, accept runs the chosen entry (join, ask a
 // confirmation about the game's settings, cycle the voice mode, ...); also the kick prompt request.
 void COnlineScreen3ABF34::UpdateNormalPageMode()

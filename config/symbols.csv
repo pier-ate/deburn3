@@ -5530,3 +5530,9 @@ address,name,kind,convention,confidence,source,notes
 0x00754C48,s_barBoxParams,data,,medium,p460_mix,function-local static in ShowBarEntry (text box params 0x18 bytes); guard bit 0 at 0x754C60
 0x0074C258,g_localPeerRef,data,-,medium,p463_mix,pointer to a record whose +8 is the local player's id (searched in g_netSession.m_slots by Func_2A720)
 0x001891F0,CEnvironment::PrepareView,function,thiscall-eax,medium,p463_mix,sky-gradient picture for the view (NONMATCHING)
+0x000B1A70,Func_B1A70,function,custom(ebx=this),medium,p462_fe,results screen own-row fill
+0x00571B78,g_fe_571B78,data,float,low,p462_fe,goal list intro limit A
+0x00571B7C,g_fe_571B7C,data,float,low,p462_fe,goal list intro limit B
+0x00571ADC,g_fe_571ADC,data,float,low,p462_fe,goal list outro limit
+0x00571B60,g_fe_571B60,data,float,low,p462_fe,outro period
+0x00571BAC,g_fe_571BAC,data,float,low,p462_fe,outro scale

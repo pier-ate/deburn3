@@ -18,6 +18,10 @@
 #include <stdlib.h>
 #include "core/conv.h"
 #include "core/maths.h"                 // Max
+#include "game/savegame.h"              // g_profile, g_progress
+#include "camera/cartables.h"           // GetCarId
+#include "frontend/fedraw.h"            // DrawFeIconBox, SizeFeIconBox
+#include "cg1/cgsid.h"
 #include <string.h>
 
 extern float g_fe_56F424;               // 0x0056F424 menu width
@@ -70,7 +74,142 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
     }
 }
 
-// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// Profile / record helpers the results screen reads (profile_001.cpp, profile_002.cpp).
+struct SProfileRecord;
+struct SGameProgress;
+CgsID ProfileCar();                                 // 0x0001BD10 (the profile's favourite car)
+CgsID CarAOf(SProfileRecord *profile);              // 0x0001BAB0 (profile=EAX)
+CgsID CarBOf(SProfileRecord *profile);              // 0x0001BBA0 (profile=EAX)
+char *__stdcall TrackRecords(SGameProgress *progress, int a, int b);    // 0x0001EF80
+char *__stdcall EventRecords(SGameProgress *progress, int a, int b);    // 0x0001EFB0
+extern float g_44D134, g_44D13C;                    // 0x0044D134 / 0x0044D13C best distances A / B
+void DrawFeCellFitB();                              // 0x001C3750 (a draw callback)
+void FeDrawCellText();                              // 0x001C4750 (a draw callback)
+
+// The sign and digits of a signed count (inlined in 0xB1A70 for each of the three count cases).
+static __forceinline void FormatSignedCount(unsigned short *dst, int value)
+{
+    if (value < 0) {
+        *dst++ = g_minusSign;
+        value = -value;
+    }
+    IntToWStr(dst, value, 1, g_thousandSep);
+}
+
+// FUNCTION: 0x000b1a70 ?Func_B1A70@COnlineScreen3ABF9C@@QAEXXZ (NONMATCHING)
+// First draft: structure and callees follow the disassembly, but the harness build takes `this` on the
+// stack (frame 0x28, EBP = this) where the game has this=EBX, its own rank entry in EBP and the rank
+// text in ESI, so nearly every line differs. Not tried: a this=EBX shape (real-body callers, noinline
+// helper call, board byte read once into a local), the stand-in conventions of ProfileCar/CarAOf/CarBOf/
+// TrackRecords/EventRecords/GetCarId (new file C_vt_003ABF9C.b1a70.cpp, guesses from the pack).
+// Fills the results screen's own row (own text, favourite car and the cell callbacks): from the
+// leaderboard entry for this player when there is one, else from the saved profile / records by board.
+void COnlineScreen3ABF9C::Func_B1A70()
+{
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    unsigned short *rankText = RawAt<unsigned short *>(this, 0xB14);
+    int own = lobby->FindOwnRankEntry();
+    char field[0x20];
+    char board = RawAt<char>(this, 0xF04);
+    if (own != -1) {
+        int entry = lobby->FindOwnRankEntry();
+        if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery))
+            RankQueryGetField(lobby->m_rankQuery, 0, entry, field, 0x20);
+        Utf8ToUnicode(field, RawAt<unsigned short *>(this, 0xB10), 0x20);
+        FormatRankField(own, rankText, board);
+        RawAt<int>(this, 0xBA0) = 0;
+        RawAt<int>(this, 0xBA4) = 0;
+        entry = lobby->FindOwnRankEntry();
+        if (entry != -1 && entry >= 0 && entry < RankQueryCount(lobby->m_rankQuery)) {
+            if (RankQueryGetField(lobby->m_rankQuery, 3, entry, field, 0x20)) {
+                int id = atol(field);
+                if (id >= 0 && id < 0x43)
+                    RawAt<CgsID>(this, 0xBA0) = GetCarId(id);
+            }
+        }
+        int column;
+        if (RawAt<char>(this, 0xF04) == 3)
+            column = 5;
+        else if (RawAt<char>(this, 0xF04) == 8)
+            column = 6;
+        else
+            column = 4;
+        lobby->GetRankField(column, own, field, 0x20);
+        Utf8ToUnicode(field, RawAt<unsigned short *>(this, 0xB1C), 0x20);
+    } else {
+        Utf8ToUnicode("-", RawAt<unsigned short *>(this, 0xB10), 0x20);
+        Utf8ToUnicode("-", RawAt<unsigned short *>(this, 0xB1C), 0x20);
+        CgsID car;
+        switch (RawAt<char>(this, 0xF04)) {
+        case 0:
+            FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x40));
+            car = ProfileCar();
+            break;
+        case 1:
+            FormatMoney(rankText, *(int *)((char *)g_profile + 0x44));
+            car = ProfileCar();
+            break;
+        case 2:
+            FormatSignedCount(rankText, *(int *)((char *)g_profile + 0x200));
+            car = ProfileCar();
+            break;
+        case 3:
+            FormatDistanceText(rankText, g_44D134);
+            car = CarAOf(g_profile);
+            break;
+        case 4:
+            FormatDistanceText(rankText, g_44D13C);
+            car = CarBOf(g_profile);
+            break;
+        case 5: {
+            char *rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            FormatSignedCount(rankText, *(int *)(rec + 0xA4));
+            rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            car = GetCarId(*(unsigned char *)(rec + 0x9E));
+            break;
+        }
+        case 6: {
+            char *rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            FormatTime(rankText, *(float *)(rec + 0x18));
+            rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            car = GetCarId(*(unsigned char *)(rec + 0x12));
+            break;
+        }
+        case 7: {
+            char *rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            FormatMoney(rankText, *(int *)(rec + 0x18));
+            rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            car = GetCarId(*(unsigned char *)(rec + 0x12));
+            break;
+        }
+        case 8: {
+            char *rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            FormatMoney(rankText, *(int *)(rec + 0xA4));
+            rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            car = GetCarId(*(unsigned char *)(rec + 0x9E));
+            break;
+        }
+        }
+        RawAt<CgsID>(this, 0xBA0) = car;
+    }
+    if (RawAt<int>(this, 0xBA0) | RawAt<int>(this, 0xBA4)) {
+        RawAt<void *>(this, 0xD68) = (void *)DrawFeIconBox;
+        RawAt<void *>(this, 0xD6C) = (void *)SizeFeIconBox;
+    } else {
+        RawAt<void *>(this, 0xD68) = 0;
+        RawAt<void *>(this, 0xD6C) = 0;
+    }
+    RawAt<void *>(this, 0xD50) = (void *)DrawFeCellFitB;
+    RawAt<void *>(this, 0xD54) = (void *)FeDrawCellText;
+    RawAt<void *>(this, 0xD38) = (void *)DrawFeCellFitB;
+    RawAt<void *>(this, 0xD3C) = (void *)FeDrawCellText;
+    RawAt<void *>(this, 0xD44) = (void *)DrawFeCellFitB;
+    RawAt<void *>(this, 0xD48) = (void *)FeDrawCellText;
+    RawAt<void *>(this, 0xD5C) = (void *)DrawFeCellFitB;
+    RawAt<void *>(this, 0xD60) = (void *)FeDrawCellText;
+}
+
+// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@(NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 {
     m_phase = 5;

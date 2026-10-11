@@ -122,14 +122,6 @@ void COnlineScreen3ABF34::RebuildList()
     g_f34Clob();
     g_f34Sink[12] = 1;
 }
-// 0x9FE30 Func_9FE30: this=EAX, calls out.
-void COnlineScreen3ABF34::Func_9FE30()
-{
-    char *data = (char *)this;
-    data[3] = 0;
-    g_f34Clob();
-    g_f34Sink[13] = 1;
-}
 
 #include "gamemodes/modec.h"
 CPlayerKey g_localPlayerKey;

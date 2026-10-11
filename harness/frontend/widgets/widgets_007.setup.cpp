@@ -29,14 +29,30 @@ CFeNode *CFeNode::AddChild()
 // 0x627B0 FindGoalSlot: req and cur on the stack, plain=AL, key=EDI (callee-pop, ret 8).
 int __stdcall FindGoalSlot(CFrontEndRequest *req, int cur, bool plain, int key)
 {
+    // The real body (src/frontend/loadscreen.cpp): a leaf that touches no XMM register, so callers keep
+    // constants in XMM across it (0xEA220).
     CONV_STACK(req);
     CONV_STACK(cur);
-    g_suEsc[0] = req;
-    g_suSink[3] = plain;
-    g_suClob();
-    g_suSink[4] = key + cur;
-    return g_suSink[5];
+    if (plain) {
+        for (int i = cur + 1; i < 20; i++)
+            if (g_goalCarTable[i] == key || key == 4)
+                return i;
+    } else {
+        int n = *(signed char *)((char *)req + 0x35C);
+        int i = 0;
+        if (i < n) {
+            const int *p = (const int *)((char *)req + 0xE4);
+            do {
+                int v = *p;
+                if (v != -1 && v > cur && (g_goalCarTable[v] == key || key == 4))
+                    return ((const int *)((char *)req + 0xE4))[i];
+                i++; p++;
+            } while (i < n);
+        }
+    }
+    return -1;
 }
+extern const int g_goalCarTable[20] = { 0 };
 // 0x1C1B20 CFeSpriteDef::SetupFontText: this=ESI, font=EAX, height=XMM2, five stack arguments, ret 0x14.
 void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                                  const unsigned short *text, PFN_FeSpriteDraw draw, float height)

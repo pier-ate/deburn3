@@ -8,21 +8,7 @@
 static void (*volatile g_bacClob)();
 static volatile int g_bacSink[16];
 
-// 0xB1A70: this=EBX; keeps EBX across a call (read after it).
-static int g_bacArr[8];
-static volatile int g_bacN;
-void COnlineScreen3ABF9C::Func_B1A70()
-{
-    g_bacClob();
-    g_bacSink[0] = (int)this;
-    int *p = g_bacArr;
-    for (int n = g_bacN; n; n--, p++) {
-        g_bacClob();
-        *p = n;
-    }
-    g_bacSink[1] = (int)this;
-    g_bacSink[12] = (int)this;
-}
+// 0xB1A70 Func_B1A70 is now defined in src/frontend/online/C_vt_003ABF9C.cpp (callees: C_vt_003ABF9C.b1a70.cpp).
 // 0x1BD150 CLobbyClient::RequestRankRange: this=ESI, five stack arguments, ret 0x14.
 int CLobbyClient::RequestRankRange(int board, int column, int sort, int around, int count)
 {

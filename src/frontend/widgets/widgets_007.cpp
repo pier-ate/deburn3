@@ -21,6 +21,9 @@
 #include "track/texdict.h"
 #include "cg1/cgsid.h"
 #include "vehicle/collisionhull.h"      // Vec4Min
+#include "frontend/fetitle.h"           // g_feTexture46468C
+#include "frontend/screenmgr.h"         // g_feScreenPhase
+#include "gamemodes/racestats.h"        // g_savedGoalMet
 
 extern CVec4 g_feBackdropColour;        // 0x00557980
 
@@ -193,6 +196,115 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 extern bool  g_fe_4A1D44;               // 0x004A1D44 (next to g_hudMaxPools)
 extern float g_fe_571AFC;               // 0x00571AFC (anchor x of the row labels)
 extern const int g_fe_39FB50[];         // 0x0039FB50 (.rdata: text ids of the four rows)
+
+// Timings of the goal list's intro/outro (0xEA220): the intro ramps up until g_fe_571B78, the
+// flash lasts until g_fe_571B7C; the outro pulse uses g_fe_571ADC and the period g_fe_571B60.
+extern float g_fe_571B78, g_fe_571B7C;  // 0x00571B78, 0x00571B7C
+extern float g_fe_571B00, g_fe_571B20;  // 0x00571B00, 0x00571B20
+extern float g_fe_571ADC, g_fe_571B60;  // 0x00571ADC, 0x00571B60
+extern float g_fe_571BAC;               // 0x00571BAC
+
+// Three sprites per list row (+0x80, six rows): the icon (its image context sits at +0x20), the bar
+// whose colour fades and the label.
+struct SGoalBand { CFeSpriteDef *icon, *bar, *label; };
+
+// FUNCTION: 0x000ea220 ?Slot0@C_vt_003AB520@@UAEXH@Z (NONMATCHING)
+// Structure, calls, jump table, frame class and the band/sprite loads agree; differs in XMM homes (the game
+// keeps the old time in XMM4, the two limits in XMM2/XMM3 and loads the frame time as a memory operand;
+// ours XMM2/XMM3/XMM4 and loads it first), the frame is 0x28 vs 0x24 (f lives at [esp+0xc] in the game),
+// the bar pointer is loaded after f's store in the game, and the goal-met scan keeps two induction
+// variables (ecx, eax) where ours indexes [eax+ecx]. Tried: .v colour copies (fixed the out-of-line
+// operator= calls), real FindGoalSlot leaf stand-in (fixed XMM5 zero and EBX band), layer/char locals,
+// nt = t; nt += dt, pointer-walk scan.
+// Per-frame update (slot 0; `arg` is really the frame time, a float on the stack). Phases 0-4 only set
+// the backdrop alpha; phase 5 animates the goal list: the intro tween of the selected band, the
+// cue and goal-slot pick when it ends, and the outro pulse when no band is selected.
+void C_vt_003AB520::Slot0(int arg)
+{
+    CVec4 col = *(const CVec4 *)g_feCameraTarget;
+    switch (g_feScreenPhase) {
+    case 0:
+    case 1:
+        col.w = 0.0f;
+        break;
+    case 2:
+    case 3:
+    case 4:
+        col.w = g_fe_557A60;
+        break;
+    case 5: {
+        if (0.0f > Raw<float>(0x100))
+            break;
+        float t = Raw<float>(0x100);
+        char sel = Raw<char>(0x10D);
+        float nt = t;
+        nt += *(float *)&arg;
+        float f = 0.0f;
+        Raw<float>(0x100) = nt;
+        SGoalBand *bands = &Raw<SGoalBand>(0x80);
+        if (sel >= 0) {
+            int band = sel % 5;
+            if (!(g_fe_571B78 > nt)) {
+                if (g_fe_571B7C > nt) {
+                    float angle = (nt - g_fe_571B78) * g_fe_571B00 * 720.0f * 0.017453292f;
+                    f = (1.0f - Cos(angle)) * 0.5f;
+                    bands[band].bar->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                } else {
+                    if (g_fe_571B7C >= t)
+                        g_sfx.Func_142480();
+                    Raw<char>(0x10D) = FindGoalSlot(&g_frontEndRequest, Raw<char>(0x10D), g_fe_4A1D44, Raw<int>(0x64));
+                    CFeImageCtx *img = (CFeImageCtx *)((char *)bands[band].icon + 0x20);
+                    img->texture = g_feTexture46468C[3];
+                    img->palette = 0;
+                    bands[band].bar->colour.v = g_fe_5578B0.v;
+                    int cur = Raw<char>(0x10D);
+                    Raw<float>(0x100) = 0.0f;
+                    if (cur >= Raw<int>(0x64) * 5 + 5 || cur < 0) {
+                        Raw<char>(0x10D) = -1;
+                        int i = 0;
+                        const bool *met = &g_savedGoalMet[Raw<int>(0x64) * 5];
+                        for (; i < 5; i++, met++) {
+                            if (!*met)
+                                break;
+                        }
+                        if (i < 5 && !g_fe_4A1D44) {
+                            Raw<float>(0x100) = -1.0f;
+                        } else {
+                            for (int k = 0; k < 5; k++)
+                                bands[k].bar->colour.v = ((const CVec4 *)g_feCameraTarget)->v;
+                        }
+                    }
+                }
+            }
+            CFeSpriteDef *a = (&Raw<CFeSpriteDef *>(0xD8))[band];
+            float sa = f * 0.25f + 1.0f;
+            a->size = CVec2(sa, sa);
+            CFeSpriteDef *b = (&Raw<CFeSpriteDef *>(0xEC))[band];
+            float sb = f * 0.04f + 1.0f;
+            b->size = CVec2(sb, sb);
+        } else {
+            float v;
+            if (g_fe_571ADC > nt) {
+                float angle = nt * g_fe_571B20 * 180.0f * 0.017453292f;
+                v = (1.0f - Cos(angle)) * 0.5f;
+            } else {
+                float d = nt - g_fe_571ADC;
+                float period = g_fe_571B60;
+                float r = d - (float)(int)(d / period) * period;
+                float angle = r * g_fe_571BAC * 720.0f * 0.017453292f;
+                v = (Cos(angle) + 1.0f) * 0.25f + 0.5f;
+            }
+            float w = v * 0.04f;
+            CFeNode *node = Raw<CFeNode *>(0xD4);
+            node->pos = CVec2(w * -320.0f, w * -240.0f);
+            node = Raw<CFeNode *>(0xD4);
+            node->size = CVec2(1.0f + w, 1.0f + w);
+        }
+        break;
+    }
+    }
+    Raw<CFeNode *>(0xD0)->colour.v = col.v;
+}
 
 // FUNCTION: 0x000e9da0 ?Setup@C_vt_003AB520@@QAEXHHHHHH@Z (NONMATCHING first compile only: frame 0x64 vs 0x54, this in EDI/constant 1 in EBX where the game has this in EBX and loads the four camera-target dwords after the two byte stores; tried: nothing beyond the Ghidra-shaped first draft; return value not verified (game may return 1 in AL))
 // Builds the selectable list for `mode`: the root node, the bar and label sprites per row (0 and 3/4:

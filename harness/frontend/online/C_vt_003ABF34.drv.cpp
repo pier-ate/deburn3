@@ -201,6 +201,7 @@ void AlignedCaller1(int n)
     ONL_ALIGNED_FRAME();
     g_screenLobby.ShowRows();
     g_screenLobby.Func_A01F0();
+    g_screenLobby.Func_9FE30();
     g_screenLobby.ConfirmPrompt();
     g_screenLobby.PollPrompt();
     g_screenLobby.ShowDetail();
@@ -216,6 +217,7 @@ void AlignedCaller2(int n)
     g_widgetMgr.m_w0F40.Func_CDDD0(true, n);
     g_screenLobby.ShowRows();
     g_screenLobby.Func_A01F0();
+    g_screenLobby.Func_9FE30();
     g_screenLobby.ShowDetail();
     g_screenLobby.PollPrompt();
     g_screenLobby.ConfirmPrompt();

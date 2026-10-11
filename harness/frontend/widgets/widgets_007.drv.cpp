@@ -27,8 +27,19 @@ void CFeTexDict::Free(void *mem, int layer)
     FreeInline(mem, layer);
 }
 void *volatile g_wEscape[] = { &g_feTextureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
-void C_vt_003AB520::Slot0(int arg) {}
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
+// Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
+#include "audio/sfxplayer.h"
+float g_fe_557A60;
+float g_fe_571B78, g_fe_571B7C, g_fe_571B00, g_fe_571B20, g_fe_571ADC, g_fe_571B60, g_fe_571BAC;
+#include "gamemodes/racestats.h"
+#include "frontend/fetitle.h"
+bool g_savedGoalMet[kNumGoals];
+CTexture *g_feTexture46468C[4];
+void *volatile g_upEscape[] = { g_savedGoalMet, g_feTexture46468C, &g_fe_557A60, &g_feScreenPhase, &g_fe_571B78, &g_fe_571B7C, &g_fe_571B00,
+                                &g_fe_571B20, &g_fe_571ADC, &g_fe_571B60, &g_fe_571BAC };
+// 0x142480 CSfxPlayer::Func_142480: this=EAX, calls out.
+void CSfxPlayer::Func_142480() { g_ssSink[21] = (int)this; g_ssClob(); }
 // 0x1C1740 CFeNode::FreeChildren (real body: the game inlines one level into 0xEA640).
 inline void CFeNode::FreeChildren()
 {
@@ -233,7 +244,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     g_widgetMgr.m_w5B58.Setup(row, flag, row + 1, flag - 1, row & 1, flag + 7);
     g_widgetMgr.m_w5B58.SelectPrev();
     g_widgetMgr.m_w5B58.SelectNext();
-    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();     // 0x80831: mov ecx, g_widgetMgr+0x5b58
+    g_widgetMgr.m_w5B58.C_vt_003AB520::Slot0(flag);   // virtual slot 0 (the game has no direct caller)
+    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
     g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);
     g_ssSink[9] = (int)FeFitText(row, g_table, 1, g_text);
     g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0
