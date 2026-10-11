@@ -11,6 +11,7 @@
 #include "core/matrix.h"
 #include "render/water.h"
 #include "audio/trackaudio.h"
+#include "audio/sound3d.h"   // g_slotCars, CSlotCar
 #include "vehicle/vehiclesim.h"
 #include "game/racers.h"
 #include "game/raceobj.h"
@@ -2536,3 +2537,118 @@ void CNetPlayer::Func_FFF00(int owner, int value)
     ((CNetMsgHeader *)(b + 0x1640))->Reset();
     *(float *)(b + 0x4d7c) = 0.0f;
 }
+
+// Raw views for the send step below (the flow car and the local slot car are only partly known).
+// (A macro: a __forceinline template accessor is not expanded under inline_depth(0) below.)
+#define NRAW(T, p, off) (*(T *)((char *)(p) + (off)))
+
+#pragma inline_depth(0)     // CVec4::operator= (0x116A0) and FindFreeSlot stay calls here, as in the game
+// FUNCTION: 0x001020A0 ?Func_1020A0@CNetPlayer@@ (NONMATCHING structure, calls, jump table and operator= out-of-line copies agree; differs in registers (game: this=EDI, slot car=EBX, msg=ESI loaded late; ours this=EBX, car=EDI, msg=ESI at entry), frame 0xC4 vs 0xB4 (the game keeps pos/rec/pos2/rec2 and two GetRec temps in separate slots), tail-store schedule and the PushRec argument set-up order; tried: operator= vs .v copies, inline_depth(0) with raw-offset macros (template accessors become calls under it), NetRaw template)
+// Builds and queues the local car's pose message (this on the stack, ret 4): when the lobby clock
+// runs, the player is a live local and the send stamp is due, packs the slot car's state into the
+// 0x30-byte message at +0x6F8 (PackFull) and, while the send-rate gate allows, appends one 0x16-byte
+// record per flow car that belongs to the free session slot (and per car it tows); then posts the
+// message with the record count folded into its length and resets the input tables.
+void CNetPlayer::Func_1020A0()
+{
+    char *b = (char *)this;
+    if (!m_5D4 || b[0x5d5])
+        return;
+    if (g_netClockBase == -1)
+        return;
+    CSlotCar *car = g_slotCars[*(signed char *)((char *)&g_raceState + 0x1a08)].car;
+    if (!car)
+        return;
+    unsigned stamp;
+    if (!Func_101FA0(&stamp))
+        return;
+    if (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType() == 3)
+        return;
+    CVec4 pos;
+    pos.v = car->velocity.v;
+    SRec16 recSrc = ((SObjD0 *)car)->GetRec();
+    CVec4 rec;
+    rec = *(CVec4 *)&recSrc;
+    int extra = stamp;
+    if ((unsigned short)extra == 0xffff)
+        extra = 0;
+    bool gate = false;
+    if (NRAW(unsigned char, car, 0x210))
+        gate = Func_101E10(this);
+    SPoseTailPack tail;
+    switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
+    case 0:
+    case 3:
+    case 4:
+    case 5:
+        tail.m_04 = (int)(NRAW(float, &g_raceState, 0x1710) * 255.0f);
+        tail.m_08 = 0;
+        break;
+    case 2:
+        tail.m_04 = (int)(NRAW(float, &g_raceState, 0x1710) * 255.0f);
+        tail.m_08 = 0;
+        if (NRAW(unsigned char, &g_raceState, 0x11be))
+            tail.m_08 = 1;
+        if (NRAW(unsigned char, &g_raceState, 0x11bd))
+            tail.m_08 |= 2;
+        break;
+    }
+    tail.m_14 = NRAW(unsigned char, car, 0x210);
+    tail.m_10 = NRAW(int, car, 0x1524);
+    tail.m_16 = NRAW(unsigned char, car, 0x1446);
+    tail.m_15 = NRAW(unsigned char, car, 0x1528);
+    tail.m_0C = b[0x4d9c];
+    tail.m_17 = b[0x4d99];
+    tail.m_18 = b[0x4d9a];
+    tail.m_19 = b[0x4d9b];
+    tail.m_1a = NRAW(unsigned char, &g_raceState, 0x19f4) == 0;
+    tail.m_1c = (const unsigned char *)(b + 0x4d8d);
+    tail.m_20 = (const unsigned char *)(b + 0x4d93);
+    tail.m_00 = NRAW(signed char, m_race, 0x19bc);
+    CNetRecQueue *msg = (CNetRecQueue *)(b + 0x6f8);
+    int len;
+    if (!gate) {
+        ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)msg, &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
+        PostMsg08((CNetMsgHeader *)msg);
+        len = 0x30;
+    } else {
+        ((CPoseMatrixFull *)((char *)&g_raceState + 0x5c))->PackFull((SCarFullMsg *)msg, &pos, &rec, (SByte3 *)((char *)&g_raceState + 0x24c0), &tail, (unsigned short)extra);
+        int cap = g_race.IsShowingReplay() ? 0x18 : 8;
+        int count = 0;
+        int n = g_numFlowCars;
+        for (int i = 0; i < n; i++) {
+            CFlowCar *fc = g_flowCars[i];
+            CNetSession *session = *(CNetSession **)((char *)this + 0x0c);
+            if (NRAW(signed char, fc, 0x242b) != session->FindFreeSlot())
+                continue;
+            pos.v = NRAW(CVec4, fc, 0xb0).v;
+            SRec16 rs = ((SObjD0 *)fc)->GetRec();
+            rec = *(CVec4 *)&rs;
+            unsigned char tag = NRAW(unsigned char, fc, 0x2429);
+            int tick = NRAW(int, fc, 0x204);
+            if (count >= cap)
+                break;
+            if (NRAW(unsigned char, fc, 0x2428))
+                continue;
+            CFlowCar *tow = NRAW(CFlowCar *, fc, 0x2424);
+            if (tow) {
+                CVec4 pos2;
+                pos2.v = NRAW(CVec4, tow, 0xb0).v;
+                SRec16 rs2 = ((SObjD0 *)tow)->GetRec();
+                CVec4 rec2;
+                rec2 = *(CVec4 *)&rs2;
+                if (count + 1 >= cap)
+                    break;
+                PushRec((const SRec16 *)&rec2, (const SRec16 *)&pos2, msg, NRAW(unsigned char, tow, 0x2429), NRAW(int, tow, 0x204));
+                count++;
+            }
+            PushRec((const SRec16 *)&rec, (const SRec16 *)&pos, msg, tag, tick);
+            count++;
+        }
+        PostMsg08((CNetMsgHeader *)msg);
+        len = count * 0x16 + 0x30;
+    }
+    Func_1027C0();
+    Func_1B73F0(8, len);
+}
+#pragma inline_depth()

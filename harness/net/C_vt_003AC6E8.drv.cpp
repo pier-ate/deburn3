@@ -358,4 +358,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     unsigned stamp;
     if (p->Func_101FA0(&stamp))
         g_sink += stamp;
+    p->Func_1020A0();
 }

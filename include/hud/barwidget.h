@@ -60,6 +60,20 @@ struct CBarGauge
     float       slide;                  // +0x8C
 };
 
+// A text bar entry kept by the HUD bar code (0x57FA0, this=EBX): CBarGauge's head, the text at +8, the
+// bar's y at +0x88, the slide time at +0x8C (CBarGauge::slide), the first sprite word at +0x90 and the
+// pool layer at +0x98. `m_00` is the text sprite (CHudSprite *) and `sprite` the root it hangs from.
+struct CBarEntry : CBarGauge
+{
+    int   m_90;                         // +0x90 copy of the text sprite's first word
+    int   pad94;                        // +0x94
+    short layer;                        // +0x98 pool layer
+};
+
+// 0x00057FA0 (entry=EBX, text=EAX, owner/type/dt/fresh on the stack, ret 0x10). Types: 1 centred bar
+// text, 9-12 prompt text, 24 text box (or the type-9 style text when the string is not longer).
+void __stdcall ShowBarEntry(const unsigned short *text, CBarEntry *e, class CBarWidget *owner, int type, float dt, bool fresh);
+
 // 0x000584F0: store a value in slot `idx` and restart the slide (value=ECX, idx=EDX, widget on the stack, ret 4).
 void __fastcall SetBarSlot(int idx, int value, CBarWidget *w);
 

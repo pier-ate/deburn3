@@ -5524,3 +5524,7 @@ address,name,kind,convention,confidence,source,notes
 0x0041A6D8,g_fxFireSpawnKinds,data,SFxFireSpawnKind[3],medium,p461_mix,three flame kinds of FxFireSys::Spawn 0x189D50 (stride 0x40)
 0x007547E4,g_fxFireAcc,data,float[3],medium,p461_mix,fractional segment counts of FxFireSys::Spawn
 0x0003FA20,RenderEnvCube,func,stdcall,medium,p461_mix,race cube map per view (gm; pos racer+0x12B810; view) ret 0xC
+0x00057FA0,ShowBarEntry,func,custom,medium,p460_mix,text bar entry set-up/refresh (entry=EBX text=EAX owner type dt fresh on stack ret 0x10); caller 0x57C40
+0x001020A0,CNetPlayer::Func_1020A0,func,stdcall,medium,p460_mix,builds the local car pose message at +0x6F8 (PackFull) and queues PushRec records for flow cars; caller 0xFC990
+0x00463A50,g_barTitleBuf,data,,medium,p460_mix,wide scratch buffer FormatTitleText writes for the HUD bar prompt text
+0x00754C48,s_barBoxParams,data,,medium,p460_mix,function-local static in ShowBarEntry (text box params 0x18 bytes); guard bit 0 at 0x754C60

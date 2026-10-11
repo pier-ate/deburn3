@@ -4,6 +4,7 @@
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
+#include "frontend/feicons.h"           // CFeSpriteDef::SetupTextBox
 #include "core/conv.h"
 #include <float.h>
 
@@ -185,3 +186,135 @@ void CBarWidget::Refresh(float dt)
     c2.w = a;
     ((CHudSprite *)m_24)->colour = c2;
 }
+
+void FormatTitleText(wchar_t *dst, const wchar_t *src, int size, bool lastWord);   // 0x0005A920 (hud_016)
+extern CFont *g_font;                   // 0x004D6180
+extern UTF16 g_barTitleBuf[];           // 0x00463A50 shared scratch for the formatted prompt title
+
+// The text-box set-up block of case 24, built once (guard bit 0 of the dword at 0x754C60).
+struct SBarBoxParams
+{
+    float  x, y;                        // +0x00 offset 1.5, 1.5
+    float  size, scale;                 // +0x08 30, -5
+    CFont *font;                        // +0x10 g_font
+    short  a, b;                        // +0x14 0, -1
+    SBarBoxParams()
+    {
+        x = 1.5f;
+        y = 1.5f;
+        size = 30.0f;
+        scale = -5.0f;
+        font = g_font;
+        a = 0;
+        b = -1;
+    }
+};
+
+#pragma inline_depth(0)     // Lerp (0x340E0) stays a call, as in the game
+// FUNCTION: 0x00057FA0 ?ShowBarEntry@@YGXPBGPAUCBarEntry@@PAVCBarWidget@@HM_N@Z (NONMATCHING structure, calls, switch targets and the stack/EAX arguments agree; differs in register homes (game: entry=EBX direct and never saved, text copied EAX->ESI, sprite cached in ESI per case, xmm7 kept as zero; ours: text=EBX, entry=ESI, zero in xmm0) and frame 0x48 vs 0x38; tried: member vs __stdcall free function, parameter order (e,text)/(text,e), per-case sprite locals, 0.0f <= slide vs slide >= 0)
+// Sets up or refreshes one text bar: formats the string into the entry, allocates its text sprite
+// from the owner's player view, lays the text out by `type` and then (once the sprite exists)
+// places the gauge, restarting the slide time when `fresh` and otherwise running it down; when it
+// has run out the sprite is freed.
+void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, int type, float dt, bool fresh)
+{
+    if (text) {
+        CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
+        UTF16 *buf = (UTF16 *)((char *)e + 8);
+        *(float *)((char *)e + 0x88) = *(float *)((char *)owner->m_progress + 0xC) + kBar_bec;
+        WStrNCpy(buf, text, 0x40);
+        e->slide = kBar_bec;
+        if (!e->m_00)
+            e->m_00 = (int)dict->Alloc((int)e->sprite, e->layer);
+        e->sprite->pos.x = 0.0f;
+        e->sprite->pos.y = 0.0f;
+        e->sprite->size.x = 1.0f;
+        e->sprite->size.y = 1.0f;
+        e->sprite->colour.x = 1.0f;
+        e->sprite->colour.y = 1.0f;
+        e->sprite->colour.z = 1.0f;
+        e->sprite->colour.w = 1.0f;
+        switch (type) {
+        case 1: {
+            CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+            CVec4 colour2;
+            colour2 = g_hudColourHi;
+            CVec2 pos, pivot;
+            pivot.x = 0.5f;
+            pivot.y = 0.0f;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            ((CHudSprite *)e->m_00)->SetText(&pos, &colour, &colour2, 28.0f, 1.25f, 0x11, kBar_bb8, &pivot, buf);
+            break;
+        }
+        case 9: {
+            CHudSprite *spr = (CHudSprite *)e->m_00;
+            FormatTitleText(g_barTitleBuf, buf, 0x50, false);
+            CVec2 pos, pivot;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pivot.x = 0.5f;
+            pivot.y = 0.0f;
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudBarColour, 4, 2, 0,
+                                                128.0f, 0, kBar_bb8);
+            break;
+        }
+        case 10:
+        case 11:
+        case 12: {
+            CHudSprite *spr = (CHudSprite *)e->m_00;
+            FormatTitleText(g_barTitleBuf, buf, 0x50, false);
+            CVec2 pos, pivot;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pivot.x = 0.5f;
+            pivot.y = 0.0f;
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudBarColour, 1, 2, 0,
+                                                128.0f, 0, kBar_bb8);
+            break;
+        }
+        case 24: {
+            const UTF16 *a = text;
+            int lenText = 0;
+            while (a[lenText])
+                lenText++;
+            const UTF16 *c = buf;
+            int lenBuf = 0;
+            while (c[lenBuf])
+                lenBuf++;
+            CVec2 pos, pivot;
+            pos.x = 0.0f;
+            pos.y = 0.0f;
+            pivot.x = 0.5f;
+            pivot.y = 0.0f;
+            if (lenText > lenBuf) {
+                static SBarBoxParams s_box;
+                CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
+                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudColourHi, text,
+                                                     &s_box, 3, 2);
+            } else {
+                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hudColourHi, &g_hudColourHi, 30.0f, 1.25f, 9, kBar_bb8,
+                                              &pivot, buf);
+            }
+            break;
+        }
+        }
+        e->m_90 = *(int *)e->m_00;
+    }
+    if (e->m_00) {
+        if (fresh) {
+            e->slide = kBar_c20;
+            PlaceBarGauge(e, owner);
+        } else {
+            e->slide = e->slide - dt;
+            if (0.0f <= e->slide) {
+                PlaceBarGauge(e, owner);
+            } else {
+                CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
+                dict->Free((void *)e->m_00, e->layer);
+                e->m_00 = 0;
+            }
+        }
+    }
+}
+#pragma inline_depth()

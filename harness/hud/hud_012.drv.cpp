@@ -58,6 +58,7 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
 CBarWidget g_barWidget;
 
 CBarGauge g_barGauge;
+CBarEntry g_barEntry;
 
 extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const UTF16 *f, const UTF16 **u, float dt)
 {
@@ -69,4 +70,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(const int *v, UTF16 *d, const
     SetBarSlot(1, v[0], &g_barWidget);  // 0x584F0 from 0x54A1F (idx = 1, value)
     ALIGN_PROVIDER();                   // 0x57FA0 (the caller of 0x583B0) has an `and esp,-8` frame
     PlaceBarGauge(&g_barGauge, &g_barWidget);
+    ShowBarEntry((const UTF16 *)d, &g_barEntry, &g_barWidget, (int)v[1], dt, v[2] != 0);   // 0x57DFB
 }
