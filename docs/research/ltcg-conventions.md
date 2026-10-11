@@ -95,7 +95,10 @@ Writes that count:
 
 - reuse of the register after the parameter's last use (e29 B, C);
 - modifying the parameter itself (pointer walk, e29 D);
-- a tail call that must restore it first (0x155330: `mov ecx,ebx; pop ebx; jmp`).
+- a tail call that must restore it first (0x155330: `mov ecx,ebx; pop ebx; jmp`);
+- not a write, but the same effect (esc45_thiseax, e45_thiscopy): the parameter is used by the function and
+  also passed to a callee that takes it directly in that register (0x1A6B40 -> Drive 0x1A7910 EDI,
+  0x1A5680 -> RefreshTimes 0x1A5790 EDI, 0x1A13F0 -> SetLanesFromData 0x1A2770 ESI). Pure forwarding stays direct.
 
 The game shows both forms: 0x86F70 `mov esi,eax` / `mov ebx,ecx`; 0x110E0 `this`=EDI direct.
 
@@ -721,4 +724,5 @@ is a body or allocation difference, not an unexplained convention.
 | e41_xmmasm | R8: live inline asm in a function sends its parameters to the stack; dead asm doesn't |
 | e42_forcereg (esc15) | Forcing a stand-in parameter into EBX / ESI / EDI / EDX / EAX (recipes table) |
 | e43_ebxaligned (esc15) | A 16-class caller (CVec4/`__m128`, even dead) re-homes its callees' EBX parameters on the stack; 8-class does not |
+| e45_thiscopy (esc45_thiseax) | A used param passed to a callee that takes it directly in ESI/EDI/EBX arrives in EAX and is copied there; pure forwarding stays direct |
 | e44_latethis, e44b_parity, e44c_who (esc19) | R11: a forced-alignment object in a caller's own body limits all callees below it to two scratch-register parameters; inlined holders that call nothing don't |
