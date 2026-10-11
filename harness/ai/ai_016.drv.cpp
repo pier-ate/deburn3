@@ -453,14 +453,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     g_fp();
     g_sink = keep;
 }
-// 0x171E30: this=ESI, 8-aligned frame.
-void CB3AIDriver::CalculateSteerAngle()
-{
-    ALIGN_NEED();
-    g_fp();
-    m_9d0 = m_9d4;
-    m_9d4 = 1.0f;
-}
+// 0x171E30 CalculateSteerAngle: the real body (src/ai/ai_016.cpp).
 // 0x1724F0 CalculateDesiredSpeed: the real body (src).
 extern "C" __declspec(dllexport) void HarnessEntryUpdate(CB3AIDriver *d)
 {

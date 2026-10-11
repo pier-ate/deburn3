@@ -3388,7 +3388,9 @@ bool CTrafficCar::Advance(int flags)
 }
 
 // ---------------------------------------------------------------------------------------------
-// mvp_loop25: the traffic per-frame update. MVP drafts from the disassembly; not matched, not harness targets.
+// mvp_loop25: the traffic per-frame update. Harness-visible (p485_mix) it compiled and was close, but it cost four
+// matches (ReleaseCar 0x1A3970 and StepLinks 0x1A5FE0 go DRIFT: its aligned CTrafficRacer view[] / `and esp` frame
+// changes the callees' alignment mode), so it stays an MVP draft.
 #include "world/trafficjunction.h"
 #define TW_AT(T, off) (*(T *)((char *)tw + (off)))
 extern float g_worldTime;                               // 0x0060EA20
@@ -3396,8 +3398,12 @@ extern float g_frameTime;                               // 0x0060EA1C
 extern int   g_hudCarCount;                             // 0x00731F9C
 extern unsigned char g_trafficFrozenFlag;               // 0x00752D80
 extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
-// Not drafted yet (traps): the driver update (its follow-up 0x1A8640 is CTrafficDriver::UpdateTrailerPosition).
-void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);   // 0x001A6B40 (EAX, ret 8)
+// The driver update 0x1A6B40 (this=EAX, racers and count pushed, ret 8) is the draft Mvp_TrafficDriverUpdate_1A6B40 of
+// traffic_003.cpp; this member forwards to it in the MVP link (the harness uses a stand-in).
+#ifdef B3_MVP
+void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);
+void CTrafficDriver::Update(CTrafficRacer *racers, int count) { Mvp_TrafficDriverUpdate_1A6B40(this, racers, count); }
+#endif
 
 typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
 typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
@@ -3406,6 +3412,10 @@ typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);     
 // racers' progress, decides when the section load starts (+0x363BD), builds the racers' view of themselves
 // (CTrafficRacer x count), then updates the lane cars (speed, advance, settle), the drivers, junctions, lights and
 // the racers' sections or the road nodes' links.
+// FUNCTION: 0x001a20f0 (NONMATCHING MVP draft)
+// Harness diff (traffic in the game = EBX, ours EDI: ESI/EDI/EBX roles rotated, 90 of 465 lines differ, the rest of
+// the ops agree). Callee stand-ins that were written for it (this=EAX Advance/Update, EDI UpdateTrailerPosition and
+// Junction::Update, ESI Light::Update) are in the p485 notes of build/reports/p485_mix.txt.
 void TrafficUpdate_1A20F0(void *traffic)
 {
     char *tw = (char *)traffic;
@@ -3555,7 +3565,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         w++;
     }
     for (int i = 0; i < n; i++)
-        Mvp_TrafficDriverUpdate_1A6B40(list[i], view, count);
+        ((CTrafficDriver *)list[i])->Update(view, count);
     for (int i = 0; i < n; i++)
         if (*(int *)(list[i] + 0x10C))
             ((CTrafficDriver *)list[i])->UpdateTrailerPosition();      // 0x1A8640 (traffic_003.cpp)

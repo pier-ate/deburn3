@@ -1314,6 +1314,7 @@ static struct SEntityMgrInit
         SetVtables(m + 0x13BDC0, 5, 0x1AB0, vtbl_3B11C8);
     }
 } s_entityMgrInit;
+#endif  // B3_MVP
 // ---- 0x1AA100: the world load/prepare step (CB3World::Prepare; mgr on the stack, ret 4) ----
 // MVP draft from the disassembly (0x1AA100-0x1AA6A2). CRaceObj::Update steps it every frame (state at
 // +0x144384, set to 1 by 0x1A9C50) and runs the front end while it returns false. With no track id
@@ -1355,6 +1356,12 @@ static void SetViewName(char *view, const char *utf8)
     Utf8ToUnicode(utf8, (UTF16 *)(view + 0x1984), 0x10);
 }
 
+// FUNCTION: 0x001aa100 ?EntityMgr_LoadStep@@YG_NPAVCEntityMgr@@@Z (NONMATCHING)
+// Promoted from the MVP draft (behaviour unchanged). Differs: the game keeps the constant 2 in ESI from the switch
+// head (state=2 stores, g_numLocalRacers == 2 compares) and a zero register (EDI/EBX) only in the finish block,
+// with `push 0`/`mov [..],0` immediates before it; ours hoists zero into EBX at entry (push ebx, cmp eax,ebx) and
+// leaves 2 as an immediate; the case-8 entry pointer is also 1 byte lower (e = m+0x273 vs 0x274). Callee
+// stand-ins: harness/debug/entitymgr.prepare.cpp. Tried: none beyond the first compile.
 bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
 {
     char *m = (char *)mgr;
@@ -1532,8 +1539,6 @@ finish:
     state = 0x17;
     return true;
 }
-
-#endif  // B3_MVP (closed for EntityMgr_Release; reopened after it)
 
 // ---- 0x1AA990: CB3World::Release (mgr=EAX) ----
 #include "world/worldenv.h"

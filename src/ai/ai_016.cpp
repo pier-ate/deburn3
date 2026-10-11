@@ -3456,7 +3456,6 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     return speed;
 }
 
-#ifdef B3_MVP   // MVP draft (round 46; gate lifted round 50), from the disassembly; not harness-built
 // 0x00171E30 CB3AIDriver::CalculateSteerAngle (this=ESI; called from Update 0x171A10). Sets the steering angle
 // m_9c0 from the angle between the wanted direction m_7b0 and the car's heading.
 // - Slow powerslide (car +0x1550 set and below +0x13AC mph, or state +0x1524 1/2): the heading is the velocity
@@ -3505,27 +3504,33 @@ struct CAISteerDriver
     float         m_9d0;                // +0x9D0
     float         m_9d4;                // +0x9D4
 };
-static float AISteerDot(const CVec4 &a, const CVec4 &b)
+static __forceinline float AISteerDot(const CVec4 &a, const CVec4 &b)
 {
-    return a.v.m128_f32[0] * b.v.m128_f32[0] + a.v.m128_f32[1] * b.v.m128_f32[1] + a.v.m128_f32[2] * b.v.m128_f32[2];
+    return a.Dot(b);
 }
-static float AISteerLenSq(const CVec4 &a)
+static __forceinline float AISteerLenSq(const CVec4 &a)
 {
-    return AISteerDot(a, a);
+    return LengthSq(a);
 }
-// pi/2 - atan2(d, sqrt(1 - d^2)) with d clamped to [-1, 1] (the fpatan form of acos).
-static float AISteerAcos(float d)
+// pi/2 - atan2(d, sqrt(1 - d^2)) with d clamped to [-1, 1] (the fpatan form of acos; the game inlines the
+// maths.h helpers: maxss/minss through stack slots, sqrtss, fpatan).
+static __forceinline float AISteerAcos(float d)
 {
-    if (d < -1.0f)
-        d = -1.0f;
-    if (d > 1.0f)
-        d = 1.0f;
-    float s = sqrtf(1.0f - d * d);
-    return 1.5707964f - (float)atan2((double)d, (double)s);
+    d = ClampF(d, -1.0f, 1.0f);
+    float s = Sqrt(1.0f - d * d);
+    return 1.5707964f - ATan2(d, s);
 }
 static const float kAISteerOppSign = 1.0f;      // 0x41A508 (.data; image 1.0): the gain when angle and yaw rate differ in sign
 static const float kAISteerGainA = 0.04f;       // 0x41A50C (.data; image 0.04)
 static const float kAISteerGainB = 0.01f;       // 0x41A510 (.data; image 0.01)
+// FUNCTION: 0x00171e30 ?CalculateSteerAngle@CB3AIDriver@@QAEXXZ (NONMATCHING)
+// Promoted from the MVP draft (behaviour unchanged; the ai_016 driver's stand-in is deleted, Update 0x171A10 and the
+// TU's 43 matches are unchanged). The op stream now agrees (Dot/LengthSq/ClampF/Sqrt/ATan2 are the maths.h inlines:
+// maxss/minss, sqrtss, fpatan, Normalise out of line). Differs: the game tests racer->m_car in ECX and pushes
+// EBX/EDI only after that test (shrink-wrapped) and re-reads racer/car/matrix at every use, so fwd/h/cross
+// operands load through fresh chains; ours keeps racer=EBX and car=EDI for the whole body, pushes both at entry and
+// shifts every block. Tried: helpers as the maths.h inlines (stream now agrees), re-reading racer->m_car for
+// fwd/h and d->m_racer->m_car->m_matrix for the cross row (no change in the register homes).
 void CB3AIDriver::CalculateSteerAngle()
 {
     CAISteerDriver *d = (CAISteerDriver *)this;
@@ -3534,8 +3539,8 @@ void CB3AIDriver::CalculateSteerAngle()
     CAISteerCar *car = racer->m_car;
     if (car && car->m_1550 &&
         (car->m_speed * 2.2369363f <= car->m_13AC || car->m_1524 == 2 || car->m_1524 == 1)) {
-        CVec4 fwd = car->m_matrix->row[2];
-        CVec4 h = car->m_vel;
+        CVec4 fwd = racer->m_car->m_matrix->row[2];
+        CVec4 h = racer->m_car->m_vel;
         if (d->m_1f8 != 1)
             h.v = _mm_add_ps(h.v, fwd.v);
         if (2.3283064e-10f <= AISteerLenSq(h))
@@ -3543,7 +3548,7 @@ void CB3AIDriver::CalculateSteerAngle()
         else
             h = fwd;
         float angle = AISteerAcos(AISteerDot(d->m_7b0, h));
-        CVec4 c = Vec4Cross(h, car->m_matrix->row[0]);
+        CVec4 c = Vec4Cross(h, d->m_racer->m_car->m_matrix->row[0]);
         if (AISteerLenSq(c) < 2.3283064e-10f)
             c = Vec4Cross(h, fwd);
         CVec4 up = Vec4Cross(c, h);
@@ -3595,8 +3600,6 @@ void CB3AIDriver::CalculateSteerAngle()
     }
     d->m_9cc = d->m_9c0;
 }
-
-#endif // B3_MVP
 
 // FUNCTION: 0x00177B90 ?CalculateEdgePosition@CAIPlanner@@QAEXGGHPAUCVec4@@PAEPAG@Z (NONMATCHING semantics follow the disassembly (promoted from the MVP draft, B3_MVP gate removed, driver stand-in deleted, no other match lost); register homes differ: game keeps node216=EBX, seg=EDI, lane=ESI with cur/curSeg in [esp+0x1c]/[esp+0x14], ours EDI/ESI/EBX with different spills, so every block is shifted; tried: RoadLaneCheck call for the first lane test + inlined NearLaneCheck in the walk loop; left to the permuter)
 // CAIPlanner::CalculateEdgePosition (this on the stack, ret 0x1C), from the disassembly.
