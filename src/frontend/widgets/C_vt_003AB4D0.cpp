@@ -1034,6 +1034,330 @@ void C_vt_003AB4D0::Release()
     Raw<bool>(0x8E7) = false;
 }
 
+// Constants of the picker's open set-up (Func_DC3E0). 0x5715xx/0x5716xx/0x5717xx are dynamic initialisers in the
+// game, 0x4081xx and 0x4A345x plain .data.
+static float kPickRootX    = 656.0f;            // 0x571610
+static float kPickStripH0  = 416.0f;            // 0x57162C
+static float kPickStripH1  = 416.0f;            // 0x5715A0
+static float kPickPanelH   = 416.0f;            // 0x5715D8
+static float kPickUvInset  = 0.0625f;           // 0x57157C
+static float kPickUvEndX   = 15.0f;             // 0x5716D0
+static float kPickUvEndY   = 26.0f;             // 0x571684
+static float kPickUvLeft   = 0.390625f;         // 0x571654
+static float kPickUvRight  = 0.625f;            // 0x571788
+static float kPickUvBottom = 0.8125f;           // 0x571720
+static CVec2 kArrowDownPos(112.0f, 333.0f);     // 0x571728
+static CVec2 kArrowPivot(0.5f, 0.5f);           // 0x408170
+static CVec2 kArrowUpPos(0.0f, 123.0f);         // 0x408178
+static CVec2 kArrowSize(24.0f, 12.0f);          // 0x408180
+static CVec2 kArrowDownUv1(0.3125f, 0.0f);      // 0x408188
+static CVec2 kArrowDownUv0(0.0f, 0.34375f);     // 0x408190
+static CVec2 kArrowUpUv1(0.3125f, 0.34375f);    // 0x408198
+static CVec2 kArrowUpUv0(0.0f, 0.0f);           // 0x4A3450
+static CVec4 kPickShade(_mm_set_ps(0.4f, 0.0f, 0.0f, 0.0f));   // 0x408160
+extern CVec4 g_fePanelColourA;                  // 0x005579A0
+extern CVec4 g_fe557970;                        // 0x00557970 (g_feFade+0xF0)
+extern struct CTexture *g_fe464658;             // 0x00464658
+extern struct CTexture *g_fe464660;             // 0x00464660
+extern int g_fe55A078;                          // 0x0055A078 (the region the picker was opened for)
+extern const int g_pickTitleText[];             // 0x0039F9B0 (declared again below)
+
+// The game calls the header inline Min (0x114E0, core/maths.h) out of line here.
+extern "C" int __cdecl Min_114E0(int a, int b);
+#pragma comment(linker, "/alternatename:_Min_114E0=?Min@@YAHHH@Z")
+
+// Takes a block from the list's heap free list and links it in front of the used blocks (null when none is free;
+// the callers use block + 1 unchecked, as the game does).
+static __forceinline CFeBlock *PickTakeBlock(CFeBlockList *list)
+{
+    CFeBlock *block = list->heap->freeList;
+    if (!block)
+        return 0;
+    list->heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = list->used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    list->used = block;
+    return block;
+}
+// CFeTexDict::Alloc (0x1C6850) expanded through g_feHeapLayers.
+static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
+{
+    CFeBlock *block = PickTakeBlock(&g_feHeapLayers[layer].blocks);
+    CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
+    *(int *)spr->m_38 = parent;
+    return spr;
+}
+
+// 0x1C1530 CFeNode::AddChild inlined (parent, position, size, colour).
+static __forceinline CFeNode *PickAddChild(CFeNode *parent)
+{
+    CFeBlock *block = PickTakeBlock(&parent->kids);
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
+
+// An image sprite of the picker: the CFeSprite rectangle, the uv rectangle at +0x20 and the texture at +0x30.
+struct SPickImage
+{
+    CVec2 pos;                          // +0x00
+    CVec2 size;                         // +0x08
+    CVec4 colour;                       // +0x10
+    CVec2 uv0;                          // +0x20
+    CVec2 uv1;                          // +0x28
+    struct CTexture *tex;               // +0x30
+    int   m_34;                         // +0x34
+    char  m_38[4];
+    PFN_FeSpriteFn draw;                // +0x3C
+};
+
+// FUNCTION: 0x000dc3e0 ?Func_DC3E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING)
+// NONMATCHING: the control flow, both Min calls, the null-block free-list pops, the entry/arrow/free loops and the
+// seven sprite set-ups follow the disassembly, and the convention (this=EDI, and esp,-16) agrees. Differs: frame
+// 0x78 vs the game's 0x48 (ours keeps separate slots for the SetText pivot/pos and the Place temporaries, the game
+// overlaps them in [esp+0x38..0x4c]), so every [esp+N] after the prologue shifts; the inlined AddChild stores the
+// parent after `add eax,8` (game: [eax+0x50] before it); the scans keep profile in a register where the game
+// reloads it from its spill slot and compares a loaded movsx value; the sprites' constant loads are scheduled
+// differently. Tried: AddChild/Alloc free-list pops with and without the null early return (the early-return form
+// matches the game's `xor eax,eax; jmp`), Place with named locals, pointer-walk scans with an int status local.
+// Opens the picker's page: roots the node tree, builds the entries of the current row (selecting the entry to
+// show, scrolling to it when it is beyond the sixth), and allocates and fills the seven chrome sprites (strips,
+// panel images, title text, label box and the highlight bar).
+// TODO(merge): the sprite pointers at +0x230..+0x248, +0x78C (entries per row), +0x8DC/+0x8E5/+0x8E7 are raw.
+void C_vt_003AB4D0::Func_DC3E0()
+{
+    int root = g_feTextureId;
+    int layer = m_layer;
+    int l10 = layer + 0x10;
+    int l0a = layer + 0xA;
+    int l11 = layer + 0x11;
+    int l12 = layer + 0x12;
+    int l13 = layer + 0x13;
+    int l14 = layer + 0x14;
+    int l0f = layer + 0xF;
+    CTexDict *textures = g_feTextures;
+    signed char *profile = (signed char *)g_profile;
+    struct CTexture *arrowTex = textures->Find("CarArrow");
+    int cnt = Raw<int>(0x78C + m_pos * 4);
+    m_sel = 0;
+    Count() = (unsigned short)cnt;
+    Raw<char>(0x8E5) = -1;
+    Raw<int>(0x8DC) = 0;
+    CFeNode *node = PickAddChild((CFeNode *)root);
+    Active() = (int)node;
+    node->pos.x = 0.0f;
+    node->pos.y = 0.0f;
+    node->size.x = 1.0f;
+    node->size.y = 1.0f;
+    node->colour.x = 1.0f;
+    node->colour.y = 1.0f;
+    node->colour.z = 1.0f;
+    node->colour.w = 1.0f;
+    {
+        CVec2 p(kPickRootX, 0.0f);
+        ((CFeNode *)Active())->pos = p;
+    }
+    g_feHeapLayers[l0f].mode = 8;
+    g_feHeapLayers[l10].mode = 0x10;
+    for (int i = 0; i < Count(); i++) {
+        void **e = (void **)EntryRaw(i);
+        if (!e[0])
+            e[0] = g_feTexDict.Alloc(Active(), l13);
+        if (!e[1])
+            e[1] = g_feTexDict.Alloc(Active(), l13);
+        Func_D6D20(e, 0.0f, 0);
+    }
+    Raw<char>(0x8E7) = 1;
+    g_fe4A1D54 = true;
+    int sel = -1;
+    int n;
+    if (!m_isVehicle) {
+        n = Raw<int>(0x78C + m_pos * 4);
+        int i;
+        Entry *en = m_entries;
+        for (i = 0; i < n; i++, en++) {
+            int id = en->index;
+            if (id != -1) {
+                int status = profile[0x386 + id];
+                if (status <= 0 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))   // TODO(merge): en - 0xC = the entry's first sprite
+                    sel = i;
+            }
+        }
+        if (sel == -1) {
+            sel = 0;
+            en = m_entries;
+            for (i = 0; i < n; i++, en++) {
+                int id = en->index;
+                if (id != -1) {
+                    int status = profile[0x386 + id];
+                    if (status < 3 && !IsEventLocked(id) && *(void **)((char *)en - 0xC))
+                        sel = i;
+                }
+            }
+        }
+    } else {
+        n = Min_114E0(Raw<int>(0x78C + m_pos * 4), 6);
+        int total = Raw<int>(0x78C + m_pos * 4);
+        int i;
+        int found = -1;
+        Entry *en = m_entries;
+        for (i = 0; i < Raw<int>(0x78C + m_pos * 4); i++, en++) {
+            int id = en->index;
+            if (id != -1) {
+                int status = profile[0x3CF + id];
+                if (status <= 0 && !IsLocked(id) && *(void **)((char *)en - 0xC))
+                    found = i;
+            }
+        }
+        if (found == -1) {
+            found = 0;
+            en = m_entries;
+            for (i = 0; i < total; i++, en++) {
+                int id = en->index;
+                if (id != -1) {
+                    int status = profile[0x3CF + id];
+                    if (status < 3 && !IsLocked(id) && *(void **)((char *)en - 0xC))
+                        found = i;
+                }
+            }
+        }
+        sel = found;
+        if (found > 5) {
+            sel = 5;
+            for (int k = found; k > 0; k--)
+                MoveNext();
+        } else {
+            Scroll() = found;
+        }
+        if (Raw<int>(0x78C + m_pos * 4) > 6) {
+            if (!ArrowUp())
+                ArrowUp() = (CFeSprite *)PickAlloc(Active(), l13);
+            if (!ArrowDown())
+                ArrowDown() = (CFeSprite *)PickAlloc(Active(), l13);
+            CVec4 colUp = Scroll() > 0 ? g_feColourOn : g_feColourOff;
+            CVec4 colDown = Scroll() < ScrollMax() ? g_feColourOn : g_feColourOff;
+            SPickImage *up = (SPickImage *)ArrowUp();
+            up->m_34 = 0;
+            up->tex = arrowTex;
+            up->uv0 = kArrowUpUv0;
+            up->uv1 = kArrowUpUv1;
+            {
+                CVec2 anchor = kArrowUpPos;
+                ((CFeSprite *)up)->Place(anchor, kArrowPivot, kArrowSize, colUp, (PFN_FeSpriteFn)Draw2DImage);
+            }
+            SPickImage *down = (SPickImage *)ArrowDown();
+            down->tex = arrowTex;
+            down->m_34 = 0;
+            down->uv0 = kArrowDownUv0;
+            down->uv1 = kArrowDownUv1;
+            {
+                CVec2 anchor = kArrowDownPos;
+                ((CFeSprite *)down)->Place(anchor, kArrowPivot, kArrowSize, colDown, (PFN_FeSpriteFn)Draw2DImage);
+            }
+        }
+    }
+    sel = Min_114E0(sel, 5);
+    for (int i = 6; i < Count(); i++) {
+        void **e = (void **)EntryRaw(i);
+        if (e[0]) {
+            FreeLayerBlock(e[0], l13);
+            e[0] = 0;
+        }
+        if (e[1]) {
+            FreeLayerBlock(e[1], l13);
+            e[1] = 0;
+        }
+        if (e[2]) {
+            FreeLayerBlock(e[2], l14);
+            e[2] = 0;
+        }
+    }
+    m_sel = (unsigned short)sel;
+    Count() = (unsigned short)n;
+    Raw<CFeSpriteDef *>(0x230) = PickAlloc(Active(), l0a);
+    Raw<CFeSpriteDef *>(0x234) = PickAlloc(Active(), l0f);
+    Raw<CFeSpriteDef *>(0x238) = PickAlloc(Active(), l0f);
+    Raw<CFeSpriteDef *>(0x23C) = PickAlloc(Active(), l10);
+    Raw<CFeSpriteDef *>(0x240) = PickAlloc(Active(), l11);
+    Raw<CFeSpriteDef *>(0x244) = PickAlloc(Active(), l12);
+    Raw<CFeSpriteDef *>(0x248) = PickAlloc(root, l13);
+    {
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(1.0f, 0.0f);
+        CVec2 sz(16.0f, kPickStripH0);
+        ((CFeSprite *)Raw<CFeSpriteDef *>(0x230))->Place(anchor, pivot, sz, kPickShade, Draw2DSprite);
+    }
+    {
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(1.0f, 0.0f);
+        CVec2 sz(2.0f, kPickStripH1);
+        ((CFeSprite *)Raw<CFeSpriteDef *>(0x234))->Place(anchor, pivot, sz, g_fePanelColourA, Draw2DSprite);
+    }
+    {
+        SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x238);
+        img->tex = g_fe464658;
+        img->m_34 = 0;
+        img->uv0.x = kPickUvLeft;
+        img->uv0.y = 0.0f;
+        img->uv1.x = kPickUvRight;
+        img->uv1.y = kPickUvBottom;
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(kBarBase, kPickPanelH);
+        ((CFeSprite *)img)->Place(anchor, pivot, sz, *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)Draw2DImage);
+    }
+    {
+        SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x23C);
+        img->tex = g_fe464660;
+        img->uv0.x = kPickUvInset;
+        img->uv0.y = kPickUvInset;
+        img->uv1.x = kPickUvEndX - kPickUvInset;
+        img->uv1.y = kPickUvEndY - kPickUvInset;
+        img->m_34 = 0;
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(kBarBase, kPickPanelH);
+        ((CFeSprite *)img)->Place(anchor, pivot, sz, g_fe557970, (PFN_FeSpriteFn)Draw2DImage);
+    }
+    {
+        CVec2 pivot(0.5f, 0.0f);
+        CVec2 pos(kBarBase * 0.5f, 78.0f);
+        ((CFeSprite *)Raw<CFeSpriteDef *>(0x244))->SetText(&pos, &g_feTextColour, &g_feTextColour2, 24.0f, 1.0f, 0x12,
+                                                          FLT_MAX, &pivot,
+                                                          g_textBank->strings[g_pickTitleText[m_pos + LayoutBase(g_fe55A078)]]);
+    }
+    {
+        CFeSpriteDef *box = Raw<CFeSpriteDef *>(0x240);
+        float w = kBarBase - 10.0f;
+        box->invSize.x = 1.0f / w;
+        box->invSize.y = 0.033333335f;
+        box->m_28 = 0x48;
+        box->m_2C = 0.0f;
+        CVec2 anchor(kBarBase, 75.0f);
+        CVec2 off(w, 0.0f);
+        box->pos = anchor - off;
+        box->size = CVec2(w, 30.0f);
+        box->colour = *(CVec4 *)g_feCameraTarget;
+        box->draw = DrawFePanelEx;
+    }
+    PlaceBar(1.0f);
+}
+
 // FUNCTION: 0x000dd250 ?Rebuild@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
 // Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
 // their bars are set up), then frees the extra six again and restores the selection.
