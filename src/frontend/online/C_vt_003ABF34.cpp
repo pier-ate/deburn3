@@ -907,6 +907,233 @@ void COnlineScreen3ABF34::ClearRow(int row)
     }
 }
 
+// A player's lobby record (at +0x4B8 of a CNetPlayer; the local console uses g_localPlayerKey).
+struct SLobbyEntry
+{
+    char  m_name[0x20];                 // +0x00
+    CgsID m_id;                         // +0x20 the vehicle
+    int   m_28;                         // +0x28
+    char  m_2c[4];
+    unsigned char m_style;              // +0x30
+    bool  m_valid;                      // +0x31
+    bool  m_flag;                       // +0x32
+};
+
+// SetRowBars(row, -1) as RebuildList inlines it. The black colour is built in an aligned local;
+// it lives in this call-free helper so RebuildList's callees keep their register parameters (R11).
+static __forceinline void OnlineNoBars(COnlineScreen3ABF34 *s, int row)
+{
+    if (row >= s->m_top && (row -= s->m_top) < ONLINE_VISIBLE_ROWS) {
+        CVec4 black;
+        black.x = 0.0f;
+        black.y = 0.0f;
+        black.z = 0.0f;
+        black.w = 1.0f;
+        char *r = (char *)s + row * 0x48;
+        *(void **)(r + 0x1A0) = 0;
+        *(void **)(r + 0x1A4) = 0;
+        char *bar = (char *)s + row * 0x50;
+        *(int *)(bar + 0xF68) = -1;
+        *(CVec4 *)(bar + 0xF20) = black;
+    }
+}
+
+// FUNCTION: 0x000a3460 ?RebuildList@COnlineScreen3ABF34@@ (NONMATCHING)
+// Frame 0x74, every call, convention and the whole per-player loop (labels, values, icons, buddy flag) agree; what differs:
+// the game lays the voice-style block (found-slot branch) out AFTER the scroll-widget tail and jumps back, ours places it
+// inline before the ED6C0 test (tried `if (slot > -1)` vs inverted, switch vs flag); the blocked-icon callback LEAs are
+// computed inside each arm in the game, hoisted above the `cmp blocked` here; the black-bar colour build is scheduled
+// before the callback stores here (after them in the game); BuddyApiFind's ref goes through ECX (EAX here); slot-search
+// loop alignment. Tried: SetRowStyle through a flags variable (costs 3 matches: R11/EBX), CVec4 built in a call-free helper
+// (OnlineNoBars, keeps SetRowStyle/Func_A3C40/SetRowValue matching), pointer vs At<> forms for the icon stores.
+// Rebuilds every visible row of the lobby list from the session's players: label, value (ping),
+// vehicle icon, style, buddy-block icon and voice cell, then fixes the selection window and the
+// scroll widget.
+void COnlineScreen3ABF34::RebuildList()
+{
+    SLobbyGameInfo info;
+    bool foundSelf = false;
+    bool blocked = false;
+    g_netSession.m_lobby.GetGameInfo(&info);
+    ScrollBack();
+    At<int>(0x1388) = 0;
+    At<char>(0x13A5) = 1;
+    At<char>(0x13A6) = 1;
+    At<char>(0x13AA) = 0;
+    At<char>(0x13AB) = 0;
+    for (int i = 0; i < ONLINE_VISIBLE_ROWS; i++)
+        ClearRow(i);
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        CNetPlayer *player = g_netSession.m_players[i];
+        bool flagA = false;
+        SLobbyEntry *e;
+        int ping;
+        if (player != 0) {
+            e = (SLobbyEntry *)((char *)player + 0x4B8);
+            if (!g_netSession.m_lobby.GetPlayerPing(e->m_name, &ping))
+                ping = 0;
+        } else {
+            e = (SLobbyEntry *)&g_localPlayerKey;
+            ping = LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66)->m_ping;
+            At<int>(0x138C) = i;
+        }
+        if (!e->m_valid || !Func_A3C40(e->m_id, e->m_flag)) {
+            At<char>(0x13A5) = 0;
+            flagA = true;
+        }
+        if (_stricmp(e->m_name, &At<char>(0x50)) == 0)
+            foundSelf = true;
+        int iconParam;
+        if (info.m_mode == 1) {
+            if (e->m_flag) {
+                At<char>(0x13AA) = 1;
+                iconParam = 6;
+            } else {
+                At<char>(0x13AB) = 1;
+                iconParam = 7;
+            }
+            SetRowLabel(At<int>(0x1388), e->m_name, flagA, e->m_flag);
+            SetRowValue(At<int>(0x1388), ping, flagA, e->m_flag);
+        } else {
+            SetRowLabel(At<int>(0x1388), e->m_name, flagA, false);
+            SetRowValue(At<int>(0x1388), ping, flagA, false);
+            iconParam = e->m_28;
+            At<char>(0x13AB) = 1;
+            At<char>(0x13AA) = 1;
+        }
+        SetRowIcon(At<int>(0x1388), e->m_id, iconParam);
+        OnlineNoBars(this, At<int>(0x1388));
+        SetRowStyle(At<int>(0x1388), e->m_style);
+        if (g_buddyClient.m_connected) {
+            BuddyRosterT *buddy = BuddyApiFind(g_buddyClient.m_ref, e->m_name);
+            if (buddy == 0)
+                blocked = false;
+            else
+                blocked = BuddyRosterIsBlocked(buddy) == 1;
+        }
+        int row = At<int>(0x1388);
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            if (blocked) {
+                At<void *>(row * 0x48 + 0x164) = (void *)DrawFeIcon;
+                At<void *>(row * 0x48 + 0x168) = (void *)FeDrawIconTextAt;
+            } else {
+                At<void *>(row * 0x48 + 0x164) = 0;
+                At<void *>(row * 0x48 + 0x168) = 0;
+            }
+        }
+        At<int>(0x1388)++;
+    }
+    int visible = Min(At<int>(0x1388) - m_top, ONLINE_VISIBLE_ROWS);
+    if (!(At<char>(0x13AB) && At<char>(0x13AA)))
+        At<char>(0x13A5) = 0;
+    if (!foundSelf)
+        At<char>(0x50) = 0;
+    int slot = -1;
+    for (int i = 0; i < g_netSession.m_numPlayers; i++) {
+        if (g_netSession.m_players[i] == 0) {
+            slot = i;
+            break;
+        }
+    }
+    if (!(slot > -1)) {
+        int row = At<int>(0x138C);
+        if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+            m_rows[row].m_ctx = (char *)this + 0xA10 + row * 0xC0;
+            m_rows[row].m_draw = 0;
+            m_rows[row].m_drawText = 0;
+        }
+    } else {
+        int style;
+        if (g_netComms.m_voip == 0) {
+            style = 0;
+        } else {
+            int status = VoipLocal(g_netComms.m_voip);
+            if (status & VOIP_LOCAL_HEADSETOK) {
+                int mode = g_netComms.m_voiceMode;
+                if (mode == 1)
+                    style = 5;
+                else
+                    style = mode == 2 ? 4 : 2;
+            } else if (!(status & VOIP_LOCAL_NOHEADSET)) {
+                style = g_netComms.m_voiceMode == 1 ? 5 : 4;
+            } else {
+                style = 0;
+            }
+        }
+        switch (style) {
+        case 2:
+            SetRowStyle(At<int>(0x138C), 1);
+            break;
+        case 4:
+            SetRowStyle(At<int>(0x138C), 4);
+            break;
+        case 5:
+            SetRowStyle(At<int>(0x138C), 2);
+            break;
+        default: {
+            int row = At<int>(0x138C);
+            if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
+                m_rows[row].m_ctx = (char *)this + 0xA10 + row * 0xC0;
+                m_rows[row].m_draw = 0;
+                m_rows[row].m_drawText = 0;
+            }
+            break;
+        }
+        }
+    }
+    if (m_state == 1 && g_fe_55490A)
+        g_widgetMgr.m_w49D0.Func_ED6C0();
+    if (At<int>(0x1388) == 0) {
+        At<unsigned short>(0x1280) = 0;
+        At<unsigned short>(0x1282) = 1;
+    } else {
+        unsigned short cur = At<unsigned short>(0x1280);
+        At<unsigned short>(0x1282) = (unsigned short)At<int>(0x1388);
+        if (cur >= At<int>(0x1388))
+            cur = (unsigned short)(At<int>(0x1388) - 1);
+        At<unsigned short>(0x1280) = cur;
+    }
+    if (At<int>(0x1388) == 0) {
+        if (m_state == 1) {
+            if (g_fe_55494A) {
+                void *mem = g_fe_554954;
+                g_fe_55494A = false;
+                if (mem) {
+                    g_feTexDict.Free(mem, g_fe_554948);
+                    g_fe_554954 = 0;
+                }
+            }
+            At<unsigned short>(4) = 0;
+            At<unsigned short>(6) = 1;
+        }
+    } else {
+        if (m_state == 1) {
+            unsigned short *p = &At<unsigned short>(4);
+            unsigned short sel = *p;
+            p[1] = (unsigned short)visible;
+            if (sel >= visible)
+                sel = (unsigned short)(visible - 1);
+            *p = sel;
+            C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
+            void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
+            g_fe_55494A = true;
+            w.Raw<bool>(0xB) = false;
+            w.Raw<void *>(0xC) = p;
+            w.Raw<int>(0x18) = -1;
+            w.Raw<int>(0x1C) = 1;
+            w.Raw<void *>(0x10) = block;
+            int top = m_top;
+            int count = At<int>(0x1388);
+            unsigned short cursor = *p;
+            At<short>(0x1282) = (short)count;
+            if (cursor + top < count)
+                At<unsigned short>(0x1280) = (unsigned short)(cursor + top);
+            else
+                At<unsigned short>(0x1280) = (unsigned short)(count - 1);
+        }
+    }
+}
+
 // FUNCTION: 0x000a3c40 ?Func_A3C40@COnlineScreen3ABF34@@
 // Whether the vehicle `id` is acceptable for the joined game: the game's class limit (0: any, 1:
 // the host's vehicle class, n: class n - 2), against the vehicle's class.

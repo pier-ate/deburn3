@@ -39,7 +39,6 @@ void ApplyProfile(SProfileRecord *record) { g_sink = record; g_clob(); }
 void CEventRequest::Start() { g_sink = this; g_clob(); }
 // 0x64BD0 / 0x655A0 / 0x65BF0: the step machines (stack argument, ret 4; each realigns to 16).
 void __stdcall FlowStepA(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); }
-void __stdcall FlowStepB(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); g_sink = (void *)1; }
 void __stdcall FlowStepC(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); g_sink = (void *)2; }
 C_vt_003AC15C g_state260;
 C_vt_003AC10C g_state4D8;

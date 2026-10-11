@@ -114,14 +114,7 @@ void C_vt_003AB5D8::Slot0(int arg) {}
 // 0xED140 C_vt_003AB4A8::Func_ED140.
 void C_vt_003AB4A8::Func_ED140() { ((F34Pinned *)this)->Touch(); g_f34Sink[11] = 1; }
 
-// 0xA3460 RebuildList: this=EAX, calls out.
-void COnlineScreen3ABF34::RebuildList()
-{
-    char *data = (char *)this;
-    data[2] = 0;
-    g_f34Clob();
-    g_f34Sink[12] = 1;
-}
+// (0xA3460 RebuildList is now the real body in src.)
 
 #include "gamemodes/modec.h"
 CPlayerKey g_localPlayerKey;

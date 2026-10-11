@@ -1,0 +1,172 @@
+// Stand-ins for the callees of FlowStepB (0x655A0) in src/frontend/flow/flow_003.cpp.
+#include "frontend/flow.h"
+#include "frontend/screenmgr.h"
+#include "frontend/loadscreen.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/flowscreens.h"
+#include "frontend/feheap.h"
+#include "frontend/C_vt_003AB4C0.h"
+#include "frontend/C_vt_003AB478.h"
+#include "frontend/p23_fe.h"
+#include "camera/cartables.h"
+#include "app/feloader.h"
+#include "common/conv.h"
+#include "../flow/w4a_align.h"
+
+static void (*volatile g_sbClob)();
+static volatile int g_sbSink[40];
+static volatile float g_sbF[4];
+static void *volatile g_sbEsc[4];
+
+extern "C" char g_feLoaderStorage[0x300];
+char g_feLoaderStorage[0x300];
+#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
+
+// 0x63670 CFeFade::Reset: this=EAX.
+void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
+// 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
+void CFeLoader::Func_154A0() { g_sbClob(); g_sbSink[1] = (int)this; g_sbSink[2] = (int)this; }
+void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
+// 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
+void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
+void C_vt_003AB4F0::Update() { g_sbClob(); g_sbSink[7] = (int)this; g_sbSink[8] = (int)this; }
+// 0xC3370: this=ECX, flag=AL.
+bool C_vt_003AB518::Func_C3370(bool flag) { g_sbSink[10] = flag; g_sbSink[11] <<= (int)this; g_sbClob(); return true; }
+// 0xC9240: style=EAX, this=ECX, text on the stack (ret 4).
+bool C_vt_003AB490::SetText(int style, const unsigned short *text)
+{
+    CONV_STACK(text);
+    g_sbSink[12] = style;
+    g_sbSink[13] <<= (int)this;
+    g_sbClob();
+    g_sbSink[14] = (int)text;
+    return true;
+}
+// 0xC8F10 FeTitleSetStyle: both on the stack (ret 8).
+bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
+{
+    CONV_STACK(w);
+    CONV_STACK(style);
+    g_sbSink[15] = (int)w + style;
+    g_sbClob();
+    return true;
+}
+// 0xD3AF0: this=EDI.
+bool C_vt_003AB4A0::Refresh() { g_sbClob(); g_sbSink[16] = (int)this; g_sbSink[17] = (int)this; return true; }
+// 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
+bool CMovieScreen::Play(int movie, int a, bool b)
+{
+    CONV_STACK_THIS();
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_sbSink[18] = movie;
+    W4A_NEEDS_ALIGNED();
+    g_sbClob();
+    g_sbSink[19] = (int)this + a + b;
+    return true;
+}
+// 0xC9F10 SetHelpOne: this on the stack, text=EAX, b=CL, width=XMM0, ret 4.
+void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
+{
+    CONV_STACK_THIS();
+    g_sbSink[20] = (int)text;
+    g_sbSink[21] = (char)b;
+    g_sbF[0] = width;
+    g_sbClob();
+}
+// 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
+bool C_vt_003AB478::Setup(int mode, int arg)
+{
+    g_sbSink[22] = (int)this;
+    g_sbSink[23] = arg << mode;
+    return true;
+}
+// 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
+CgsID GetCarId(int index) { g_sbSink[24] = index; g_sbClob(); return g_sbSink[25]; }
+// 0x76430: screen and mode on the stack (ret 8).
+bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
+{
+    CONV_STACK(screen);
+    CONV_STACK(mode);
+    g_sbEsc[0] = screen;
+    g_sbSink[26] = mode;
+    g_sbClob();
+    return true;
+}
+// 0x1E5C0: record=EAX, skip=EDI.
+bool Func_1E5C0(SProfileRecord *record, int skip)
+{
+    g_sbSink[27] = *(volatile int *)record;
+    g_sbClob();
+    g_sbSink[28] = skip;
+    g_sbClob();
+    g_sbSink[29] = skip;
+    return g_sbSink[28] != 0;
+}
+// 0x62A60 FindCarOfClass: plain=AL, req=EBX, cls=EDI, cur on the stack (ret 4).
+int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur)
+{
+    CONV_STACK(cur);
+    g_sbSink[30] = plain;
+    g_sbClob();
+    g_sbSink[31] = *(volatile int *)req;
+    g_sbClob();
+    g_sbSink[32] = cls;
+    *(volatile int *)req = g_sbSink[33];
+    g_sbSink[34] = cls + cur;
+    return g_sbSink[33];
+}
+// 0x62920 NextList3, 0x628D0 NextList2, 0x62970 NextList6: plain=AL, req=ESI, cur=EDI (cdecl).
+int NextList3(CFrontEndRequest *req, bool plain, int cur)
+{
+    g_sbSink[35] = plain;
+    g_sbClob();
+    g_sbSink[36] = cur;
+    g_sbClob();
+    *(volatile int *)req = g_sbSink[37];
+    g_sbSink[38] = cur;
+    g_sbClob();
+    g_sbSink[37] = cur;
+    return g_sbSink[38] + cur;
+}
+int NextList2(CFrontEndRequest *req, bool plain, int cur)
+{
+    g_sbSink[1] = plain;
+    g_sbClob();
+    g_sbSink[2] = cur;
+    g_sbClob();
+    *(volatile int *)req = g_sbSink[3];
+    g_sbSink[4] = cur;
+    g_sbClob();
+    g_sbSink[3] = cur;
+    return g_sbSink[4] + cur + 1;
+}
+int NextList6(CFrontEndRequest *req, bool plain, int cur)
+{
+    g_sbSink[5] = plain;
+    g_sbClob();
+    g_sbSink[6] = cur + *(volatile int *)req;
+    g_sbClob();
+    *(volatile int *)req = g_sbSink[7];
+    g_sbSink[8] = cur;
+    g_sbClob();
+    g_sbSink[7] = cur;
+    return g_sbSink[8] + cur + 2;
+}
+
+// 0x71000 CCarUnlockScreen::Show (this=EAX; the car id, colour and kind on the stack, ret 0x10).
+struct CCarUnlockScreen
+{
+    bool Show(CgsID car, int colour, int kind);
+};
+bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
+{
+    CONV_STACK(car);
+    CONV_STACK(colour);
+    CONV_STACK(kind);
+    g_sbSink[39] = (int)this;
+    g_sbClob();
+    g_sbSink[0] = (int)car + colour + kind;
+    return true;
+}
