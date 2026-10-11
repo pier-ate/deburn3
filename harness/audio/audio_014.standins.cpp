@@ -214,10 +214,10 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 }
 
 // 0x1594E0: this=EAX, out=EDX, f18 on the stack (ret 4).
-void CEngineAudioSource::GetEngineParams(CEngineAudioParams *out, float f18) const
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
     CONV_STACK(f18);
-    g_abSink = m_player;
+    g_abSink = src.m_player;
     out->rpm = f18;
     g_abFp();
 }

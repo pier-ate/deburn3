@@ -9,9 +9,9 @@
 static void (*volatile g_dpFp)();
 volatile float g_dpSink;
 
-__declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
-    __m128 sq = _mm_mul_ps(a.v, b.v);
+    __m128 sq = _mm_mul_ps(b.v, a.v);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 len = _mm_add_ss(sq, yzwx);
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);

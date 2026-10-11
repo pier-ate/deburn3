@@ -25,10 +25,10 @@ void CEngineSoundCfg::Relocate()
 
 // FUNCTION: 0x001594e0
 // this in EAX, out in EDX, f18 on the stack (ret 4).
-void CEngineAudioSource::GetEngineParams(CEngineAudioParams *out, float f18) const
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
-    CCarEntity *car = g_playerSlots[m_player].car;
-    out->rpm = ((float)m_player * 0.02f + 1.0f) * (car->m_engineSpeed * 9.549296f);
+    CCarEntity *car = g_playerSlots[src.m_player].car;
+    out->rpm = ((float)src.m_player * 0.02f + 1.0f) * (car->m_engineSpeed * 9.549296f);
     out->gear = (float)car->m_gear;
 
     float throttle;

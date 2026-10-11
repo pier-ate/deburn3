@@ -120,7 +120,7 @@ CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));
-float ClampedDot(const CVec4 &a, const CVec4 &b);
+float ClampedDotR(const CVec4 &b, const CVec4 &a);
 float AngleBetween(const CVec4 *a, const CVec4 *b);
 void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m);
 
@@ -299,7 +299,7 @@ static __declspec(noinline) void AlignedCalls(char *obj, CNetPlayer *p)
     CVec4 va = AbsVec(*(CVec4 *)obj);
     g_sink += (int)va.x;
     g_sink += (int)AngleBetween((CVec4 *)obj, (CVec4 *)(obj + 16));
-    g_sink += (int)ClampedDot(va, *(CVec4 *)(obj + 16));
+    g_sink += (int)ClampedDotR(*(CVec4 *)(obj + 16), va);
     ((CVehicle *)p)->SetVelocity(*(CVec4 *)obj);
     g_sink += AllPeersReady(p);
 }

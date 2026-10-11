@@ -470,7 +470,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
         c->m_1414 = 0.0f;
         c->m_1400 = 0.0f;
         c->m_1404 = 1.0f;
-        float d = ClampedDot(*(CVec4 *)((char *)c->m_13F4 + 0x18E0), *(CVec4 *)self->m_matrix);
+        float d = ClampedDotR(*(CVec4 *)self->m_matrix, *(CVec4 *)((char *)c->m_13F4 + 0x18E0));
         if (-0.1f > d)
             c->m_1408 = -1.0f;
         else

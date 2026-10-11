@@ -21,9 +21,9 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *base, int *offsets, int
     }
     // 0x14977E: push [esp+..]; mov eax,esi; lea edx,[esp+..]; call
     CEngineAudioParams p;
-    src->GetEngineParams(&p, f);
+    GetEngineParamsOf(&p, *src, f);
     UseParams(&p);
     CEngineAudioParams q;
-    src->GetEngineParams(&q, f * 2.0f);
+    GetEngineParamsOf(&q, *src, f * 2.0f);
     UseParams(&q);
 }

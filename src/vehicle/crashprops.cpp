@@ -57,7 +57,7 @@ float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
     nb.v = vb;
     NormaliseFastInline(na);
     NormaliseFastInline(nb);
-    float c = ClampedDot(nb, na);
+    float c = ClampedDotR(na, nb);
     float angle = (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
     CVec4 cross = Vec4Cross(na, nb);
     if (cross.Dot(*axis) < 0.0f)

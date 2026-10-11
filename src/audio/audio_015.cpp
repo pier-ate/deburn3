@@ -1215,7 +1215,9 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     Func_14F130(pos, 100000.0f, 1);
 }
 
-// FUNCTION: 0x001518f0  (NONMATCHING: the two lea instructions that set up the ClampedDot arguments come out in the other order; tried: 12 shapes of locals, temporaries, ctor/copy forms)
+// FUNCTION: 0x001518f0
+// match_m36: ClampedDotR (the EAX operand declared last) gives the game's lea order; `? 1 : 0` stored to the bool
+// gives the full-register `mov eax,1 / xor eax,eax` tail.
 // True when `pos` lies inside the cone of listener `idx` (the listeners are 0x40 bytes apart at
 // +0x270: a direction at +0x00 and a position at +0x10).
 bool CTrackAudio::Func_1518F0(int idx, const CVec4 *pos, float cosLimit)
@@ -1225,9 +1227,7 @@ bool CTrackAudio::Func_1518F0(int idx, const CVec4 *pos, float cosLimit)
     dir.v = At<CVec4>(idx * 0x40 + 0x270).v;
     CVec4 d = Vec4Sub(*pos, listenerPos);
     NormaliseFastInline(d);
-    if (ClampedDot(d, dir) > cosLimit)
-        return true;
-    return false;
+    return ClampedDotR(dir, d) > cosLimit ? 1 : 0;
 }
 
 // FUNCTION: 0x001509f0

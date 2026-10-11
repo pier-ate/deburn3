@@ -265,7 +265,8 @@ CVec4 AbsVec(const CVec4 &a)
 
 // FUNCTION: 0x000ff0e0
 // Dot product of two unit vectors, clamped to [-1, 1] (a = EAX, b = ECX, result in XMM0).
-float ClampedDot(const CVec4 &a, const CVec4 &b)
+// match_m36: declared (b, a) so the EAX operand is set up first at the call sites (ClampedDotR in trackaudio.h).
+float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
     return ClampF(b.Dot(a), -1.0f, 1.0f);
 }
@@ -838,7 +839,7 @@ float AngleBetween(const CVec4 *a, const CVec4 *b)
     nb.v = b->v;
     NormaliseFastInline(na);
     NormaliseFastInline(nb);
-    float c = ClampedDot(nb, na);
+    float c = ClampedDotR(na, nb);
     return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
 }
 

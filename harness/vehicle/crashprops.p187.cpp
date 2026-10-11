@@ -13,6 +13,13 @@ __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
     return r;
 }
 
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
+{
+    float r = ClampF(b.Dot(a), -1.0f, 1.0f);
+    g_clob();
+    return r;
+}
+
 // ---- 0x10DAC0 callees ----
 #include "common/pin.h"
 #include "core/conv.h"

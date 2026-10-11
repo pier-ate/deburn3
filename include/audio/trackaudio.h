@@ -185,5 +185,8 @@ extern "C" void RwStreamSetState(int handle, int state);        // 0x001F93C0
 
 // Clamped dot product of two unit vectors (a=EAX, b=ECX, result in XMM0; not inlined).
 float ClampedDot(const CVec4 &a, const CVec4 &b);               // 0x000FF0E0
+// The same function (a=EAX, b=ECX) declared with the EAX operand last (match_m36): the game sets a (EAX) up
+// BEFORE b (ECX) at 4 of its 5 call sites, and the register arguments are set up last-parameter-first.
+float ClampedDotR(const CVec4 &b, const CVec4 &a);              // 0x000FF0E0
 
 #endif

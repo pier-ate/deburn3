@@ -15,7 +15,7 @@ float g_5A3A10;                         // 0x005A3A10 (.data, 0.0)
 void *volatile harness_escape_p349[] = { &g_5A39EC, &g_5A3A10 };
 
 // 0xFF0E0: a=EAX, b=ECX, result in XMM0 (a leaf; the real body, kept out of line).
-__declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
 {
     return ClampF(b.Dot(a), -1.0f, 1.0f);
 }

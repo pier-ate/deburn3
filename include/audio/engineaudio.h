@@ -18,9 +18,11 @@ struct CEngineAudioSource
 {
     char pad0000[0x19BC];
     char m_player;                      // +0x19BC
-
-    void GetEngineParams(CEngineAudioParams *out, float f18) const;
 };
+
+// 0x001594E0 with the game's call set-up order (match_m36): src (EAX) is set up BEFORE out (EDX), so the source
+// is declared after out (a member's `this` is always set up last). this=EAX out=EDX f18 on the stack, ret 4.
+void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18);
 
 // Per-parameter limits on the change between two frames (component 1, the gear, isn't limited):
 // CEngineSoundCfg::limits.

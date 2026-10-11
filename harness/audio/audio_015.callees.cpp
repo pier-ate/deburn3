@@ -73,6 +73,19 @@ extern "C" void RwStreamSetState(int handle, int state) { g_cs6 = handle - state
 PIN_FUNC(RwStreamCmd_1F9310);
 PIN_FUNC(RwStreamSetState);
 
+// 0xFF0E0, EAX operand declared last (match_m36); same body and registers as ClampedDot below.
+__declspec(noinline) float ClampedDotR(const CVec4 &b, const CVec4 &a)
+{
+    __m128 sq = _mm_mul_ps(b.v, a.v);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    float d;
+    _mm_store_ss(&d, len);
+    return ClampF(d, -1.0f, 1.0f);
+}
+
 // 0xFF0E0: a=EAX, b=ECX, result in XMM0 (a leaf; the real body, kept out of line).
 __declspec(noinline) float ClampedDot(const CVec4 &a, const CVec4 &b)
 {

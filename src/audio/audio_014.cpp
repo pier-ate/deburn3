@@ -674,7 +674,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     if (r->m_60)
         return;
     CEngineAudioParams params;
-    src->GetEngineParams(&params, *(float *)&c);
+    GetEngineParamsOf(&params, *src, *(float *)&c);
     if (g_race.feLocalPlayer != -1) {
         r->m_48 += 0.016f;
         float speed = *(float *)((char *)g_playerCar + 0x1488);
@@ -757,7 +757,7 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
     if (r->m_60)
         return;
     CEngineAudioParams params;
-    src->GetEngineParams(&params, *(float *)&c);
+    GetEngineParamsOf(&params, *src, *(float *)&c);
     LimitParamChange(&r->prev, &params, r->cfg->limits);
     AccumulateVoiceJitter((CRacer *)src, (CVoiceJitter *)this, &params.rpm);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
@@ -1312,7 +1312,7 @@ void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleS
     d.v = _mm_sub_ps(SRC->m_pos.v, listenerPos.v);
     float dist = d.Length();
     d.NormaliseFast();
-    float cosAngle = ClampedDot(listenerDir, d);
+    float cosAngle = ClampedDotR(listenerDir, d);
     float along = (float)fabs(dist * cosAngle);
     CVec4 rel;
     rel.v = _mm_sub_ps((SRC->m_vel * SRC->m_speed).v, listenerVel.v);

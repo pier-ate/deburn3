@@ -2258,3 +2258,30 @@ Detail: build/reports/match_m34.txt.
 - Tried and still NONMATCHING (notes updated): 0x1B6D40 (one `sub ax,cx` vs `sub eax,ecx`), 0x2D530, 0x1942F0,
   0x1629A0, 0x84B10, 0x1EDB0, 0x12E3A0, 0x1B3CA0. Ranks 26-80 of the near-miss list are mostly still untried.
 Detail: build/reports/match_m35.txt.
+
+## match_m36 (2026-10-11): the M35 order rule applied across the tree
+
+- **Generalised.** Register arguments are set up last-declared-parameter-first, for free functions as well as
+  members, and the register a parameter gets follows the body's first use. When the game sets the EAX operand
+  before the ECX one, declare the callee with the EAX operand last and keep the body in that function:
+  `ClampedDotR(const CVec4 &b, const CVec4 &a)` 0xFF0E0 (a=EAX, b=ECX; the real definition in
+  net/C_vt_003AC6E8.cpp, callers audio_014/015, crashprops, vehicle_001, net AngleBetween switched) and
+  `__stdcall GetEngineParamsOf(out=EDX, const CEngineAudioSource &src=EAX, f18)` 0x1594E0 (callee-pop needs the
+  explicit `__stdcall`; the member is gone; callers 0x149730 and 0x14A0D0). Both call sets now match the game's
+  order (harness diff lines of `lea eax` / `lea edx` identical). Stand-ins must read the same operand first
+  (`_mm_mul_ps(b.v, a.v)`), otherwise the registers swap.
+- **Matched:** CTrackAudio::Func_1518F0 0x1518F0 (ClampedDotR plus `return cond ? 1 : 0;` for the
+  `mov eax,1 / xor eax,eax` tail; keep the bool type so the callers keep `test al,al`: an `int` return broke four
+  matched callers, 0x1516C0/0x14D5F0/0x14D8A0/0x14DB50).
+- **Order fixed, function still NONMATCHING for other reasons:** 0x10C3B0, 0xFF160 (xmm1/xmm2 normalise
+  schedule left), 0x14A0D0, 0x149730 (frame/home diffs), 0x149DB0 (swapping the arguments of a symmetric
+  ClampedDot fixed its lea order: `ClampedDot(d, listenerDir)` is `ClampedDotR(listenerDir, d)`).
+- **Failed:** AILaneRight0/1 0x174610/0x174680 (i=EAX unsigned short, v=ECX; the game sets i first at 3 of 4
+  sites): declaring (v, i, out) put i in EDX; reverted. Not tried: Draw2DRects 0x1C7430 (60 callers, 26 set EAX
+  first; its 5-parameter signature has two register parameters and many callers), 0x13BD0 (8 callers, mixed),
+  0x159C90 Solve (4 callers, mixed), 0x34F840 (fastcall D3D, mostly edx first).
+- **Finding candidates:** `build/agent_m36/runall.py` + `swaps.py` run tools/tryfn.py over every NONMATCHING TU
+  and list adjacent `!!` line pairs that are each other's swap (two `mov/lea e?x` lines in opposite order before a
+  call); `order.py <va>...` counts the game's order per callee from convprobe. Only ~15 pairs existed tree-wide,
+  so this class is now mostly exhausted.
+Detail: build/reports/match_m36.txt.
