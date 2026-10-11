@@ -227,6 +227,107 @@ void CTrafficDriver::InitaliseTrailerPosition()
     } while (t);
 }
 
+// FUNCTION: 0x001a8640 ?UpdateTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING)
+// Differs: the game keeps the matrix pointer in a stack slot ([esp+0x14], spilled at entry) and derives the
+// first `at` pointer from it with `add esi,0x20` (frame slots +4 vs ours); ours keeps the matrix in ESI and
+// addresses [esi+0x20]. Prologue, hitch flag, vector maths and racer loop are the game's. Tried: m pointer
+// local, old/mid as assignment (movaps) copies, if/else flag chain, separate at pointers for the two stretches.
+// Per frame: re-places a towed vehicle (this=EDI) behind the vehicle it follows (m_10c): the hitch point
+// is the lead's position plus its at row * m_134; the axles follow it, the frame is rebuilt from them, the
+// wheel roll angle advances and the racer distance lists are refreshed (the PS2 build's
+// CB3TrafficVehicle::UpdateTrailerPosition). A removed lead (m_17a & 1) just copies the lead's frame.
+void CTrafficDriver::UpdateTrailerPosition()
+{
+    CTrafficAxle *ax = (CTrafficAxle *)this;
+    bool follow;
+    if (!(m_174 & 4))
+        follow = false;
+    else if (!m_10c)
+        follow = false;
+    else if (m_type == 8 || m_type == 9)
+        follow = true;
+    else
+        follow = false;
+    CTrafficDriver *p = (CTrafficDriver *)m_10c;
+    CMatrix *m = &m_matrix;
+    m_17a = p->m_17a;
+    m_blink = p->m_blink;
+    m_17b = p->m_17b;
+    m_speed = p->m_speed;
+    m_c8 = p->m_c8;
+    if (!(m_17a & 1)) {
+        CVec4 *at = &m->row[2];
+        CVec4 old;
+        old = ax[1].m_pos;
+        CVec4 tgt = Vec4Add(p->m_matrix.row[3], p->m_matrix.row[2] * p->m_134);
+        *at = Vec4Sub(tgt, old);
+        if (at->NormaliseLength() == 0.0f)
+            *at = p->m_matrix.row[2];
+        m->row[3] = Vec4Add(tgt, *at * m_138);
+        {
+            CVec4 t = Vec4Add(m->row[3], *at * m_14c);
+            ax[1].m_pos.x = t.x; ax[1].m_pos.y = t.y; ax[1].m_pos.z = t.z;
+        }
+        if (!ax[1].Advance())
+            ax[1].m_dir = p->m_matrix.row[1];
+        if (follow) {
+            ax[0].m_pos.x = tgt.x; ax[0].m_pos.y = tgt.y; ax[0].m_pos.z = tgt.z;
+            if (!ax[1].Advance())
+                ax[0].m_dir = p->m_matrix.row[1];
+            ax[0].Follow(&tgt);
+            CVec4 mid;
+            mid = ax[0].m_pos;
+            ax[1].Follow(&mid);
+        }
+        CVec4 *at2 = &m_matrix.row[2];
+        *at2 = Vec4Sub(tgt, ax[1].m_pos);
+        if (at2->NormaliseLength() == 0.0f)
+            at2->z = 1.0f;
+        m_matrix.row[3] = Vec4Add(tgt, *at2 * m_138);
+        m_matrix.row[1] = Vec4Add(p->m_matrix.row[1], ax[1].m_dir);
+        if (m_matrix.row[1].NormaliseLength() == 0.0f)
+            m_matrix.row[1].y = 1.0f;
+        m_matrix.row[0] = Vec4Cross(m_matrix.row[1], m_matrix.row[2]);
+        if (m_matrix.row[0].NormaliseLength() == 0.0f)
+            m_matrix.row[0].x = 1.0f;
+        m_matrix.row[1] = Vec4Cross(m_matrix.row[2], m_matrix.row[0]);
+        if (m_matrix.row[1].NormaliseLength() == 0.0f)
+            m_matrix.row[1].y = 1.0f;
+        float moved = Vec4Sub(ax[1].m_pos, old).Length();
+        if (((signed char *)m_body)[0xD] > 0) {
+            m_128 += moved / m_120;
+            if (m_128 > 628.3185f)
+                m_128 -= 628.3185f;
+            else if (-628.3185f > m_128)
+                m_128 += 628.3185f;
+        }
+    } else {
+        *m = p->m_matrix;
+        unsigned char drv = ax[1].m_driver;
+        ax[1] = *(CTrafficAxle *)((char *)p + 0x30);
+        ax[1].m_driver = drv;
+    }
+    if (!(m_174 & 2)) {
+        int numRacers = g_raceState.numRacers;
+        for (int r = 0; r < numRacers; r++) {
+            CVec4 d = Vec4Sub(m_matrix.row[3], *(CVec4 *)((char *)g_raceState.racers[r] + 0x40));
+            d.y = 0.0f;
+            float dist = d.Length();
+            CTrafficWorld &w = g_trafficWorld;
+            w.m_racerDist[r][m_index] = dist;
+            if (dist < 16.0f)
+                w.m_362AE[r][w.m_3635C[r]++] = m_index;         // g_nearTraffic / g_numNearTraffic
+            if (dist < 100.0f)
+                w.m_36218[r][w.m_36356[r]++] = m_index;         // g_aiNearCarIds / g_aiNearCarCount
+            w.m_racerFlag[r][w.m_36350[r]++] = m_index;
+        }
+        if (follow) {
+            m->row[2] = -m->row[2];
+            m->row[0] = -m->row[0];
+        }
+    }
+}
+
 #ifdef B3_MVP
 // ---------------------------------------------------------------------------------------------
 // mvp_loop32: the per-frame update and driving step. MVP drafts from the disassembly (0x1A6B40,

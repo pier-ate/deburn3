@@ -44,6 +44,12 @@ extern "C" __declspec(dllexport) void HarnessEntryPlace(CTrafficDriver *d)
     d->InitalisePosition();
 }
 
+// 0x1a2641 (CB3TrafficSystem::Update): this=EDI.
+extern "C" __declspec(dllexport) void HarnessEntryTrailer(CTrafficDriver *d)
+{
+    d->UpdateTrailerPosition();
+}
+
 // 0x1a6dc4: mov ecx,edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d)
 {

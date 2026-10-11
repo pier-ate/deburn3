@@ -3276,9 +3276,8 @@ extern float g_frameTime;                               // 0x0060EA1C
 extern int   g_hudCarCount;                             // 0x00731F9C
 extern unsigned char g_trafficFrozenFlag;               // 0x00752D80
 extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
-// Not drafted yet (traps): the driver update and its follow-up.
+// Not drafted yet (traps): the driver update (its follow-up 0x1A8640 is CTrafficDriver::UpdateTrailerPosition).
 void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);   // 0x001A6B40 (EAX, ret 8)
-void Mvp_TrafficDriverPost_1A8640(void *driver);                                        // 0x001A8640 (EDI)
 
 typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
 typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)
@@ -3439,7 +3438,7 @@ void TrafficUpdate_1A20F0(void *traffic)
         Mvp_TrafficDriverUpdate_1A6B40(list[i], view, count);
     for (int i = 0; i < n; i++)
         if (*(int *)(list[i] + 0x10C))
-            Mvp_TrafficDriverPost_1A8640(list[i]);
+            ((CTrafficDriver *)list[i])->UpdateTrailerPosition();      // 0x1A8640 (traffic_003.cpp)
     for (int i = 0; i < TW_AT(unsigned char, 0x363B0); i++)
         ((CTrafficJunction *)(tw + 0x116EC + i * 0x20))->Update(TW_AT(unsigned char, 0x363BA) != 0, now);
     for (int i = 0; i < TW_AT(unsigned char, 0x363AF); i++)

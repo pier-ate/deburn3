@@ -5482,3 +5482,5 @@ address,name,kind,convention,confidence,source,notes
 0x00570B18,s_cb5f0_barY,data,float 438,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
 0x00570B20,s_cb5f0_barW,data,float 640,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
 0x00570B3C,s_cb5f0_textY,data,float 413,likely,p447_play,"C_vt_003AB5C0 TU-local initialised static"
+0x00125E20,Func_125E20,func,thiscall-esi,low,p448_play,crash step wheel friction forces (car=ESI; src/traffic/C_vt_003B1188.cpp)
+0x003EBF84,g_crashWheelLever,data,,low,p448_play,float 0.1 lever above the ground for the wheel friction forces (0x125E20)

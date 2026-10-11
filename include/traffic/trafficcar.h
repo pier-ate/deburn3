@@ -179,6 +179,7 @@ struct __declspec(align(16)) CTrafficDriver
     bool Setup(int type, int a2);       // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
     void InitalisePosition();           // 0x1A7600 (traffic_003; this=ESI; PS2 CB3TrafficVehicle::InitalisePosition)
     void InitaliseTrailerPosition();    // 0x1A8220 (this=EAX; not decompiled)
+    void UpdateTrailerPosition();       // 0x1A8640 (traffic_003; this=EDI; PS2 CB3TrafficVehicle::UpdateTrailerPosition)
 };
 extern CTrafficDriver g_trafficDrivers[];             // 0x00625FB0 (0x180 bytes each, by m_index)
 

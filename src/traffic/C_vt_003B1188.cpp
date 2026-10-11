@@ -713,6 +713,124 @@ void CSlotCar::Func_125100(int flags, float scale, void *dirp)
     g_trackAudio.Func_151490((const CVec3f *)&pt, state1, scale);
 }
 
+#include "core/maths.h"
+#include "vehicle/playercar.h"
+extern float g_frameTime;                              // 0x0060EA1C
+extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
+
+// FUNCTION: 0x00125e20 (NONMATCHING)
+// Differs (first attempt, written from the disassembly): the game takes car in ESI and a stack frame of 0x1e8 with
+// the loop's wheel pointer at [esp+0x24]; ours takes car in EBX (0x1f8), the stand-in Rotation 0x11900 is called
+// with the axis in ECX (the game: EAX, slot pushed) and the first spin store/clamp is folded into one store.
+// Not tried yet: separate store of speed/radius before MinF, a stand-in Rotation with the game's convention
+// (see harness/ai/C_vt_003B1204.vec4.cpp HarnessRotUser), CONV on the car pointer.
+// One crash step for the wheels of a wrecked car (car=ESI; from CVehicle::CrashStep 0x123000): every wheel that
+// is still on and not blown off (damage +0x4AC) spins down to the speed of the ground under it, and a friction
+// force from a slip curve (an integral of sin over the slip angle, scaled by the frame rate) is applied twice:
+// sideways along the wheel's right row at the wheel's contact point, and along the wheel's forward row at the
+// body origin (both a little above the ground, +0.1 along the body's up row). The front wheels (w < 2) use the
+// body matrix turned by the steering (+0x1164) and the stiff constants; the rear wheels the plain body matrix
+// and constants scaled by the speed.
+void Func_125E20(CVehicle *car)
+{
+    char *c = (char *)car;
+    CVec4 axis;
+    axis.x = 0.0f; axis.y = 1.0f; axis.z = 0.0f;
+    float cone = 0.4f;
+    float coneNeg = -0.4f;
+    float speed = CarField<float>(c, 0xBC);
+    CMatrix A;
+    A = *CarField<CMatrix *>(c, 0x204);
+    CMatrix B;
+    B = CMatrix::Rotation(axis, CarField<float>(c, 0x1164));
+    A = B * A;
+    char *w = c + 0x87C;
+    CMatrix **wheelM = (CMatrix **)(c + 0xCC8);
+    for (int i = 0; i < CarField<signed char>(c, 0x1169); i++, wheelM++, w += 0xC0) {
+        if (!CarField<unsigned char>(w, 0x57))
+            continue;
+        if (CarField<unsigned char>(CarField<char *>(c, 0xCC4), 0x4AC + i))
+            continue;
+        float &spin = CarField<float>(w, 0);
+        float radius = CarField<float>(w, -0xC);
+        spin = speed / radius;
+        spin = MinF(spin, 999.0f);
+        float k5 = CarField<float>(c, 0x1F0) * 5.0f;
+        CVec4 P;
+        P = (*wheelM)->row[3];
+        P.y = CarField<float>(w, 0x18);
+        P = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
+        CVec4 V = ((CPlayerCar *)c)->VelocityAt(&P);
+        CVec4 right, fwd;
+        if (i < 2) {
+            right = A.row[0];
+            fwd = A.row[2];
+        } else {
+            CMatrix *bm = CarField<CMatrix *>(c, 0x204);
+            right = bm->row[0];
+            fwd = bm->row[2];
+        }
+        float vR = right.Dot(V);
+        float vF = fwd.Dot(V);
+        float roll = spin * radius;
+        spin = vF / radius;
+        spin = MinF(spin, 999.0f);
+        float slip = vF - roll;
+        float len = sqrtf(vR * vR + slip * slip);
+        if (roll == 0.0f)
+            roll = 1e-6f;
+        if (len == 0.0f)
+            len = 1e-7f;
+        float steep, c2, c3;
+        if (i < 2) {
+            steep = 60.0f;
+            c3 = 150000.0f;
+            c2 = 2.3f;
+        } else {
+            steep = 12.0f;
+            float x = speed * 0.025f;
+            if (0.5f > x)
+                x = 0.5f;
+            else if (x > 1.0f)
+                x = 1.0f;
+            c3 = x * 500000.0f;
+            c2 = x * 6.0f;
+        }
+        float inv = 1.0f / (g_frameTime * 60.0f);
+        float t1 = inv * c3;
+        float t2 = inv * c2;
+        float ratio = fabsf(t1 * len / (steep * roll * k5));
+        float frac = 1.0f;
+        if (!(ratio > 1.0f))
+            frac = ratio;
+        float ang = 0.4f - frac * 0.8f;
+        float sinCone = Sin(cone);
+        float sinAng = Sin(ang);
+        float cosNeg = Cos(coneNeg);
+        float sinCone2 = Sin(cone);
+        float sinNeg = Sin(coneNeg);
+        float cosNeg2 = Cos(coneNeg);
+        float curve = (ang - cone) * cosNeg + (sinCone - sinAng);
+        float edge = ((ang - -0.4f) / roll) * t1 * len * 0.5f;
+        float denom = (sinCone2 - sinNeg) - cosNeg2 * 0.8f;
+        float mag = curve / denom * t2 * k5 + edge;
+        float G = -1.0f / len * mag;
+        float side = G * vR;
+        CVec4 L = right * side;
+        CCarEntity *e = (CCarEntity *)c;
+        CVec4 up = CarField<CMatrix *>(c, 0x204)->row[1] * g_crashWheelLever;
+        CVec4 at = Vec4Add(P, up);
+        e->ApplyImpulse(L, at);
+        float lon = G * slip;
+        CVec4 F2 = fwd * lon;
+        CMatrix *bm = CarField<CMatrix *>(c, 0x204);
+        CVec4 pivot = bm->row[3];
+        CVec4 up2 = bm->row[1] * g_crashWheelLever;
+        CVec4 at2 = Vec4Add(pivot, up2);
+        e->ApplyImpulse(F2, at2);
+    }
+}
+
 #ifdef B3_MVP
 // ---- Round 70: the broken-part contact (state-2 parts swing and are knocked off). MVP drafts. ----
 #include "cg1/math_001.h"

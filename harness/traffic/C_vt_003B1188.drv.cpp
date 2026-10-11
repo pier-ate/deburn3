@@ -55,6 +55,13 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView
     Func_122710(car);                                   // 0x1106DA: esi = car, result ignored
 }
 
+void Func_125E20(CVehicle *car);
+// 0x123257 (CVehicle::CrashStep): mov esi,edi; call 0x125E20.
+extern "C" __declspec(dllexport) void HarnessEntryWheels(CVehicle *car)
+{
+    Func_125E20(car);
+}
+
 typedef void (C_vt_003B1188::*PFN_Arm)(char, int);
 typedef void (C_vt_003B1188::*PFN_Reset)();
 PIN_METHOD(C_vt_003B1188, Arm, PFN_Arm);

@@ -3804,7 +3804,7 @@ extern bool g_fe_5A3759;                // 0x005A3759 (two-pass flag, see 0x1230
 static const float g_crashSettleSpin = 0.25f;           // 0x005A80B8
 static const float g_crashPartBreak = 36.0f;            // 0x005A80C8
 static const signed char g_crashSettleFrames = 5;       // 0x003EBF88
-void __stdcall Mvp_Func_125E20(CVehicle *car);  // 0x00125E20 (car=ESI; not decompiled: trap)
+// 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
 extern CVec4 g_contactScratch;                                      // 0x005A62D0
 // 0x00107950 (ten stack arguments, caller-pop; not decompiled: trap). Only for +0x20C == 1 with 0x4A52B2 set.
@@ -4102,7 +4102,7 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     if (CarAt<char>(c, 0x116B)) {
         char *dmg = CarAt<char *>(c, 0xCC4);
         if (!dmg[0x4AC] && !dmg[0x4AD] && spd > 5.0f)
-            Mvp_Func_125E20(car);
+            Func_125E20(car);
         else
             CarAt<char>(c, 0x116B) = 0;
     }

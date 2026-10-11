@@ -169,6 +169,9 @@ bool PlayerContactCallback(CMeshItem *item, CVtCar *car);
 // 0x00122500 (car=ESI): placeholder name.
 void Func_122500(CVehicle *car);
 
+// 0x00125E20 (car=ESI, caller-pop; traffic/C_vt_003B1188.cpp): the crash step's wheel friction forces.
+void Func_125E20(CVehicle *car);
+
 // 0x0011A810 (bank and car on the stack, ret 8): finds or registers the tuning record for the car's racer.
 CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car);
 // 0x00132D10 (record=EAX, car=EBX) and 0x00134710 (car=EAX, record=ECX): callees of AcquireTuning.
