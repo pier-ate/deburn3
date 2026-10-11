@@ -121,6 +121,8 @@ static __declspec(noinline) void EnvCubeAligned(int view)
     RenderEnvCube(&g_graphicsManager, &g_cubePos, view);
 }
 
+bool g_752D80;                              // 0x00752D80
+float g_compositeView[8];
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     LobbyCubeAligned();
@@ -138,4 +140,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     DrawPassesAligned();
     g_graphicsManager.RenderWater(i);
     g_graphicsManager.ReflectView(g_sink * 0.5f);
+    g_graphicsManager.CompositeView(g_compositeView);   // 0x1AE610 / 0x1AEA6B: view record pushed, manager in EAX
 }

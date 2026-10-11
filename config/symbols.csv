@@ -5694,3 +5694,4 @@ address,name,kind,convention,confidence,source,notes
 0x0054F4B0,g_bfEdge4B0,data,float,low,p514_mix,boost flame edge x scatter high
 0x005577E0,g_feColour5577E0,data,CVec4,low,p514_mix,bar tint of the soundtrack screen rows
 0x005577F0,g_feColour5577F0,data,CVec4,low,p514_mix,second bar tint of the soundtrack screen rows
+0x007547A0,g_compositeParity,data,int,medium,p517_mix,even=top half odd=bottom half of the 2P crash split composite

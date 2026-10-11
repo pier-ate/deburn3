@@ -22,6 +22,7 @@ public:
     void RenderWater(int pass);                 // 0x3D9E0 (water; this in ESI, pass in EDI)
     void Func_2EE70();                          // 0x2EE70 (radialblur; this in ESI; p79)
     void ReflectView(float height);             // 0x40500 (water; this in ESI, height on the stack, ret 4)
+    void CompositeView(const float *view);      // 0x3DA90 (water; this in EAX, view record on the stack, ret 4)
     void OpenRenderWare();                      // 0x3D690 (this in ESI; p257)
 
     int         m_width;                        // +0x000 640

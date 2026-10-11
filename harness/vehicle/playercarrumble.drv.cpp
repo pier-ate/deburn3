@@ -243,6 +243,11 @@ extern "C" __declspec(dllexport) void HarnessEntry62(CVehicle *car, int n)
             g_cwrSink += idx + (int)dist;
     }
 }
+// 0x104E1B / 0x10F762 / 0x117FC5 / 0x1183FF: mov ecx,car; call 0x11ECF0.
+extern "C" __declspec(dllexport) void HarnessEntry64(CPlayerCar *car)
+{
+    car->Func_11ECF0();
+}
 // A second call site keeps 0x123790 out of line (one caller in the game, but too big to inline there).
 extern "C" __declspec(dllexport) void HarnessEntry63(CVehicle *car)
 {

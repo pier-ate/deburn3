@@ -537,6 +537,125 @@ void CGraphicsManager::RenderWater(int pass)
     UpdateViewBlock(h, block, this);
 }
 
+extern bool g_752D80;                                            // 0x00752D80 (gamemodes/modec.h)
+int g_compositeParity;                                           // 0x007547A0 (frame counter: which half the 2P crash split draws)
+
+// The stage-state cache as this function's expansion has it: the list slot is written, then the count is
+// re-read and bumped (the header's `list[n[stage]++][stage]` keeps the count in a register).
+static __forceinline void CvStageState(RwUInt32 stage, RwUInt32 type, RwUInt32 value)
+{
+    if (!g_rwXbStageStateDirty[type][stage]) {
+        g_rwXbStageStateList[g_rwXbStageStateNumDirty[stage]][stage] = type;
+        g_rwXbStageStateDirty[type][stage] = 1;
+        g_rwXbStageStateNumDirty[stage]++;
+    }
+    g_rwXbStageState[type][stage] = value;
+}
+#define RwXbSetStageState CvStageState
+
+// FUNCTION: 0x0003da90 ?CompositeView@CGraphicsManager@@QAEXPBM@Z (NONMATCHING instruction order of the inlined RenderWare state caches and the D3D vertex-data run; see notes)
+// Notes: written from the disassembly incl. the 2P crash split (top half on even g_compositeParity, bottom half on odd);
+// the harness compares 676 game instructions with ours: the first 30 (prologue, split test, shaders) agree; differences
+// are the stage-state cache scheduling (game keeps a zero register and `inc dword [count]`), and the inlined
+// D3DDevice_SetVertexData2f runs (game mixes inline push-buffer writes with out-of-line 0x3502E0 calls for the
+// variable arguments). tried: header RwXbSetStageState vs list-first expansion, CVec4 vs float[4] constant block.
+// Composites the view's off-screen scene (+0x890, stage 0) and its quarter-size copy (+0x8D8, stage 1)
+// into the back buffer through the manager's shaders (+0x494 / +0x4A4), pixel constant 0 =
+// (0, 0, 0, min(view[1] / 2, 1)). The two-player crash split draws one half of the screen per call
+// (top half on even g_compositeParity, bottom half on odd); every other case draws one full quad.
+// The stage/render states go through RenderWare's caches (RwXbSet*State) like the original.
+void CGraphicsManager::CompositeView(const float *view)
+{
+    char *self = (char *)this;
+    RestoreBackBuffer(this);
+    bool split = (void *)g_session == (void *)&g_crashSetup2P && !g_752D80;
+    g_rwXbStageTexture[0] = self + 0x890;
+    RwXbSetStageState(0, 0, 3);
+    RwXbSetStageState(0, 1, 3);
+    RwXbSetStageState(1, 0, 3);
+    RwXbSetStageState(1, 1, 3);
+    RwXbSetRenderState(0x8F, 0);
+    RwXbSetRenderState(0x93, 0);
+    RwXbSetRenderState(0x3B, 0);
+    RwXbSetRenderState(0x3C, 0);
+    RwXbSetVertexShader(*(RwUInt32 *)(self + 0x494));
+    RwXbSetPixelShader(*(RwUInt32 *)(self + 0x4A4));
+    CVec4 c;                                // the aligned local behind the game's `and esp,-16` frame
+    c.x = 0.0f;
+    c.y = 0.0f;
+    c.z = 0.0f;
+    c.w = view[1] > 2.0f ? 1.0f : view[1] * 0.5f;
+    D3DDevice_SetPixelShaderConstant(0, &c, 1);
+    g_rwXbStageTexture[0] = self + 0x890;
+    g_rwXbStageTexture[1] = self + 0x8D8;
+    int ih;
+    float texH, texQ;
+    if (split) {
+        texH = 240.0f;
+        texQ = 60.0f;
+        ih = *(int *)(self + 0x3C0) / 2;
+    } else {
+        texH = 480.0f;
+        texQ = 120.0f;
+        ih = *(int *)(self + 0x3C0) - *(int *)(self + 0x9B8);
+    }
+    RwXbFlushRenderStates();
+    D3DDevice_Begin(D3DPT_QUADLIST);
+    if (!split) {
+        D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+        D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+        D3DDevice_SetVertexData2f(9, 640.0f, texH);
+        D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+        D3DDevice_SetVertexData2f(9, 0.0f, texH);
+        D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+        D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+    } else {
+        if (g_compositeParity % 2 == 0) {
+            D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
+            D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
+            D3DDevice_SetVertexData2f(10, 160.0f, 0.0f);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)*(int *)(self + 0x9B8));
+            D3DDevice_SetVertexData2f(9, 640.0f, texH);
+            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(9, 0.0f, texH);
+            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+        } else {
+            D3DDevice_SetVertexData2f(9, 0.0f, texH);
+            D3DDevice_SetVertexData2f(10, 0.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)ih);
+            D3DDevice_SetVertexData2f(9, 640.0f, texH);
+            D3DDevice_SetVertexData2f(10, 160.0f, texQ);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)), (float)ih);
+            D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
+            D3DDevice_SetVertexData2f(10, 160.0f, 120.0f);
+            D3DDevice_SetVertexData2f(0, (float)(*(int *)(self + 0x3BC) - *(int *)(self + 0x9B4)),
+                                      (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+            D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
+            D3DDevice_SetVertexData2f(10, 0.0f, 120.0f);
+            D3DDevice_SetVertexData2f(0, (float)*(int *)(self + 0x9B0), (float)(*(int *)(self + 0x3C0) - *(int *)(self + 0x9B8)));
+        }
+        g_compositeParity++;
+    }
+    D3DDevice_End();
+    RwXbSetStageState(0, 0, 1);
+    RwXbSetStageState(0, 1, 1);
+    RwXbSetStageState(1, 0, 1);
+    RwXbSetStageState(1, 1, 1);
+    g_rwXbStageTexture[1] = 0;
+    RwXbSetRenderState(0x8F, 1);
+    RwXbSetRenderState(0x93, 0x900);
+}
+#undef RwXbSetStageState
+
 // FUNCTION: 0x00040b90 (NONMATCHING not checkable in this TU's harness: the real d3d8ltcg.lib is needed for the inlined CreateTexture2/GetCubeMapSurface2/LockRect, and the TU's d3d.standins.cpp set conflicts with it; in a scratch harness with the real lib (+ pin on D3DDevice_CreateSurface2) the call structure matches and only register homes differ (probe in EDI/face counter EBX/slot pointer EBP vs the game's EBP/ESI/EBX) and one extra 4-byte frame slot with the locked.pBits store dropped; tried: or-0xF0000000 on pBits)
 // Creates the 128x128 cube-map probe: its projection, the cube texture, a depth surface and the
 // six face surfaces, each locked once and cleared (d3d8ltcg.lib's inlined CreateTexture2,

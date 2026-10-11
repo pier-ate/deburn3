@@ -2797,7 +2797,10 @@ int CVehicle::Func_11AEF0()
     return acc.countFlat;
 }
 
-// ---- Round 43: the drive model, drafted from the disassembly (replaces the round-19 stand-in) ----
+#endif  // B3_MVP (Func_11ECF0 below is harness-visible, p517; reopened after it)
+struct CRaceProgress;
+void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; progress=EDI)
+
 // Car fields: +0xB0 velocity (w = speed +0xBC), +0xC0 velocity direction, +0xD0 angular velocity, +0xE0 angular
 // momentum, +0xF0 force and +0x100 torque accumulators, +0x1F0 mass, +0x24 inverse yaw inertia; pad/drive state
 // +0x1400 throttle, +0x1404 brake, +0x1408 steer, +0x1414 raw accelerate; +0x1164 front wheel angle (degrees),
@@ -2805,40 +2808,38 @@ int CVehicle::Func_11AEF0()
 // +0x1440 slide blend; the gearbox/engine block at +0x1448 (CListCursor: gear +0x80, gear count +0x84).
 // Wheel records (0xC0 each from +0x820): +0x870 radius, +0x874 drive torque, +0x87C spin rate, +0x894 rest height,
 // +0x8D3 contact; wheel mounts (matrices) at +0xCC8[i].
-struct CRaceProgress;
-void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; progress=EDI)
 
-static inline CVec4 MvpScale(const CVec4 &a, float s) { CVec4 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
-static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.x += a.x; acc.y += a.y; acc.z += a.z; acc.w += a.w; }
-static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
-// 0x005A8054: runtime-initialised normaliser of the slip curve, 1 / (2 sin 0.4 - 0.8 cos 0.4) = 23.8164 (0x41BE87FD,
-// dumped from the original at the race start; the .data image holds 0).
-static const float kMvpSlipNorm = 23.8164005279541f;
-
-// MVP draft of 0x0011ECF0 (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
+// FUNCTION: 0x0011ecf0 ?Func_11ECF0@CPlayerCar@@QAEXXZ (NONMATCHING this arrives in EDI where the game keeps it in EBX with the constant 1 hoisted into ESI at entry; xmm4/xmm5 (0 and 0.8) swapped; the three flag bytes and the slide dword are stack slots as in the game but nearA/nearB take the other bytes (game nearB=+0xd, nearA=+0xe); tried: volatile flags + int slide, flag declaration orders, fabsf for the Abs asm, hand-expanded second Dot, FAT instead of CarAt under inline_depth(0))
+// (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
 // steering lock against speed and the rival gap (+0x137C/+0x1384/+0x13C0), the gear direction (+0x14C8: -1 reverse,
 // 0 neutral, 1.. forward) and manual shifts, the start-line launch (+0x1446), steer slew (+0x1408 toward the last
 // +0x1424 at rate +0x1388), the wheel angle +0x1164, the drive force +0x1520 from the engine, and the powerslide
 // entry (+0x1524) and blend (+0x1440).
+// The first dot product (0x13C60) is the out-of-line CVec4::Dot; the second (powerslide blend) is the same
+// helper expanded in place, written with the intrinsics because one function cannot do both.
+#pragma inline_depth(0)
 void CPlayerCar::Func_11ECF0()
 {
     char *c = (char *)this;
-    float spd = CarAt<float>(c, 0xBC);
+    float spd = FAT(float, c, 0xBC);
     float mph = spd * 2.2374146f;
-    float a = CarAt<float>(c, 0x13E0);
-    float b = CarAt<float>(c, 0x13E8);
-    float cc = CarAt<float>(c, 0x13E4);
-    bool slide = false, nearA = false, nearB = false, useAlt = false;
+    float a = FAT(float, c, 0x13E0);
+    float b = FAT(float, c, 0x13E8);
+    float cc = FAT(float, c, 0x13E4);
+    volatile int slide = 0;
+    volatile bool nearB = false;
+    volatile bool nearA = false;
+    volatile bool useAlt = false;
     float lockMax;
     if (c[0x215] != 3) {
-        char *racer = CarAt<char *>(c, 0x13F4);
-        char *r = CarAt<char *>(racer, 0x1198);
-        if (!(0.0f > CarAt<float>(r, 0x1598)) && !(CarAt<float>(r, 0x10DC) > CarAt<float>(r, 0x1598) + cc)) {
+        char *racer = FAT(char *, c, 0x13F4);
+        char *r = FAT(char *, racer, 0x1198);
+        if (!(0.0f > FAT(float, r, 0x1598)) && !(FAT(float, r, 0x10DC) > FAT(float, r, 0x1598) + cc)) {
             nearA = true;
         } else {
             a *= 0.6f;
             cc *= 0.6f;
-            if (0.0f > CarAt<float>(r, 0x1690) || CarAt<float>(r, 0x10DC) > CarAt<float>(r, 0x1690) + cc) {
+            if (0.0f > FAT(float, r, 0x1690) || FAT(float, r, 0x10DC) > FAT(float, r, 0x1690) + cc) {
                 nearA = false;
             } else {
                 useAlt = true;
@@ -2848,194 +2849,211 @@ void CPlayerCar::Func_11ECF0()
         }
         char contact = c[0x212];
         if (!contact) {
-            float x = useAlt ? CarAt<float>(r, 0x1690) : CarAt<float>(r, 0x1598);
+            float x = useAlt ? FAT(float, r, 0x1690) : FAT(float, r, 0x1598);
             if (0.0f > x)
                 nearB = false;
             else
-                nearB = !(CarAt<float>(r, 0x10DC) > x + a);
+                nearB = !(FAT(float, r, 0x10DC) > x + a);
         }
         if (nearA && !contact) {
             if (nearB)
-                CarAt<float>(c, 0x137C) = CarAt<float>(c, 0x13E8);
+                FAT(float, c, 0x137C) = FAT(float, c, 0x13E8);
             else {
-                float x = useAlt ? CarAt<float>(racer, 0x1690) : CarAt<float>(racer, 0x1598);
-                char *t = CarAt<char *>(c, 0x13F8);
-                CarAt<float>(c, 0x137C) = (b - CarAt<float>(t, 0x14C))
-                    * (1.0f - (CarAt<float>(racer, 0x10DC) - (x + a)) / (cc - a)) + CarAt<float>(t, 0x14C);
+                float x = useAlt ? FAT(float, racer, 0x1690) : FAT(float, racer, 0x1598);
+                char *t = FAT(char *, c, 0x13F8);
+                FAT(float, c, 0x137C) = (b - FAT(float, t, 0x14C))
+                    * (1.0f - (FAT(float, racer, 0x10DC) - (x + a)) / (cc - a)) + FAT(float, t, 0x14C);
             }
-            CarAt<float>(c, 0x1384) = CarAt<float>(c, 0x13EC);
-            lockMax = CarAt<float>(c, 0x13F0);
+            FAT(float, c, 0x1384) = FAT(float, c, 0x13EC);
+            lockMax = FAT(float, c, 0x13F0);
             goto haveLock;
         }
     }
     {
-        char *t = CarAt<char *>(c, 0x13F8);
-        CarAt<float>(c, 0x137C) = CarAt<float>(t, 0x14C);
-        CarAt<float>(c, 0x1384) = CarAt<float>(t, 0x154);
-        lockMax = CarAt<float>(t, 0x190);
+        char *t = FAT(char *, c, 0x13F8);
+        FAT(float, c, 0x137C) = FAT(float, t, 0x14C);
+        FAT(float, c, 0x1384) = FAT(float, t, 0x154);
+        lockMax = FAT(float, t, 0x190);
     }
 haveLock:
-    CarAt<float>(c, 0x13C0) = lockMax;
-    char *racer = CarAt<char *>(c, 0x13F4);
-    if (CarAt<int>(racer, 0x179C) == 1) {
+    FAT(float, c, 0x13C0) = lockMax;
+    char *racer = FAT(char *, c, 0x13F4);
+    if (FAT(int, racer, 0x179C) == 1) {
         if (c[0x1446]) {
-            CarAt<float>(c, 0x1404) = 0.0f;
-            CarAt<float>(c, 0x1400) = 1.0f;
-            CarAt<float>(c, 0x1414) = 1.0f;
-            if (c[0x215] != 3 && g_worldTime - CarAt<float>(racer, 0x1350) > 3.0f)
+            FAT(float, c, 0x1404) = 0.0f;
+            FAT(float, c, 0x1400) = 1.0f;
+            FAT(float, c, 0x1414) = 1.0f;
+            if (c[0x215] != 3 && g_worldTime - FAT(float, racer, 0x1350) > 3.0f)
                 c[0x1446] = 0;
         }
-        int g = CarAt<int>(c, 0x14C8);
-        if (g <= 1 && CarAt<int>(c, 0x14A4) == 0) {
+        int g = FAT(int, c, 0x14C8);
+        if (g <= 1 && FAT(int, c, 0x14A4) == 0) {
             const CMatrix *m = ((CVehicle *)this)->m_matrix;
-            CVec4 v = CarAt<CVec4>(c, 0xB0);
-            float fwd = MvpDot3(v, m->row[2]);
-            float thr = CarAt<float>(c, 0x1400), brk = CarAt<float>(c, 0x1404);
+            CVec4 v;
+            v.v = FAT(CVec4, c, 0xB0).v;
+            float fwd = v.Dot(m->row[2]);
+            float thr = FAT(float, c, 0x1400), brk = FAT(float, c, 0x1404);
             bool shift = false;
             if (g != -1 && brk > thr && brk > 0.1f && 0.5f > fwd && !c[0x1446]) {
-                CarAt<int>(c, 0x14C8) = -1;
+                FAT(int, c, 0x14C8) = -1;
                 shift = true;
             } else if (g != 1 && thr > brk && thr > 0.1f && fwd > -10.5f) {
-                CarAt<int>(c, 0x14C8) = 1;
+                FAT(int, c, 0x14C8) = 1;
                 shift = true;
-            } else if (g == 0 && CarAt<float>(c, 0xBC) > 0.1f) {
-                CarAt<float>(c, 0x1404) = 1.0f;
+            } else if (g == 0 && FAT(float, c, 0xBC) > 0.1f) {
+                FAT(float, c, 0x1404) = 1.0f;
             }
             if (shift) {
-                CarAt<int>(c, 0x14A4) = 1;
-                CarAt<float>(c, 0x14A0) = 0.35f;
+                FAT(int, c, 0x14A4) = 1;
+                FAT(float, c, 0x14A0) = 0.35f;
             }
         }
-        if (CarAt<int>(c, 0x14B8) != 0) {
+        if (FAT(int, c, 0x14B8) != 0) {
             CListCursor *box = (CListCursor *)(c + 0x1448);
             if ((c[0x13FC] & 1) == 0)
-                CarAt<int>(c, 0x14C0) = 0;
-            else if (CarAt<int>(c, 0x14C0) == 0) {
+                FAT(int, c, 0x14C0) = 0;
+            else if (FAT(int, c, 0x14C0) == 0) {
                 box->Next();
-                CarAt<int>(c, 0x14C0) = 1;
+                FAT(int, c, 0x14C0) = 1;
             }
             if ((c[0x13FC] & 2) == 0)
-                CarAt<int>(c, 0x14C4) = 0;
-            else if (CarAt<int>(c, 0x14C4) == 0) {
+                FAT(int, c, 0x14C4) = 0;
+            else if (FAT(int, c, 0x14C4) == 0) {
                 box->Prev();
-                CarAt<int>(c, 0x14C4) = 1;
+                FAT(int, c, 0x14C4) = 1;
             }
         }
     } else if (c[0x215] != 3) {
         // Countdown: the launch. Throttle held through the last second and released/re-pressed at "go" sets +0x1446.
-        float left = CarAt<float>(racer, 0x1350) - g_worldTime;
-        if (CarAt<float>(c, 0x1404) > 0.5f)
+        float left = FAT(float, racer, 0x1350) - g_worldTime;
+        if (FAT(float, c, 0x1404) > 0.5f)
             c[0x1528] = 1;
-        if (c[0x1528] && CarAt<float>(c, 0x1400) < 0.5f && CarAt<float>(c, 0x1400) < CarAt<float>(c, 0x141C))
+        if (c[0x1528] && FAT(float, c, 0x1400) < 0.5f && FAT(float, c, 0x1400) < FAT(float, c, 0x141C))
             c[0x1528] = 0;
         if (left <= 1.0f && left >= 0.5f)
             c[0x152A] = c[0x1528] ? (c[0x1529] != 0) : 0;
         if (left < 0.5f && c[0x152A]) {
             if (!c[0x152B]) {
-                if (CarAt<float>(c, 0x1400) < 0.2f)
+                if (FAT(float, c, 0x1400) < 0.2f)
                     c[0x152B] = 1;
-            } else if (CarAt<float>(c, 0x1400) > 0.8f) {
+            } else if (FAT(float, c, 0x1400) > 0.8f) {
                 if (!c[0x1446])
                     ScoreShuntAward((CRaceProgress *)(racer + 0x10D0));
                 c[0x1446] = 1;
             }
         }
-        CarAt<int>(c, 0x14A8) = 1;
-        CarAt<int>(c, 0x14C8) = c[0x1528] != 0;
-        CarAt<float>(c, 0xB0) = 0.0f;
-        CarAt<float>(c, 0xB4) = 0.0f;
-        CarAt<float>(c, 0xB8) = 0.0f;
-        CarAt<float>(c, 0xBC) = 0.0f;
+        FAT(int, c, 0x14A8) = 1;
+        FAT(int, c, 0x14C8) = c[0x1528] != 0;
+        FAT(float, c, 0xB0) = 0.0f;
+        FAT(float, c, 0xB4) = 0.0f;
+        FAT(float, c, 0xB8) = 0.0f;
+        FAT(float, c, 0xBC) = 0.0f;
     }
-    if (CarAt<int>(c, 0x14C8) < 0) {
-        float t = CarAt<float>(c, 0x1404);
-        CarAt<float>(c, 0x1404) = CarAt<float>(c, 0x1400);
-        CarAt<float>(c, 0x1400) = t;
+    if (FAT(int, c, 0x14C8) < 0) {
+        float t = FAT(float, c, 0x1404);
+        FAT(float, c, 0x1404) = FAT(float, c, 0x1400);
+        FAT(float, c, 0x1400) = t;
     }
-    float lock = CarAt<float>(c, 0x1384) - (spd - CarAt<float>(c, 0x1380)) * 1.4f;
-    if (lock < CarAt<float>(c, 0x1378))
-        lock = CarAt<float>(c, 0x1378);
-    if (lock > CarAt<float>(c, 0x137C))
-        lock = CarAt<float>(c, 0x137C);
-    float steer = CarAt<float>(c, 0x1408);
-    float prev = CarAt<float>(c, 0x1424);
-    float rate = CarAt<float>(c, 0x1388);
+    float lock = FAT(float, c, 0x1384) - (spd - FAT(float, c, 0x1380)) * 1.4f;
+    if (lock < FAT(float, c, 0x1378))
+        lock = FAT(float, c, 0x1378);
+    if (lock > FAT(float, c, 0x137C))
+        lock = FAT(float, c, 0x137C);
+    float steer = FAT(float, c, 0x1408);
+    float prev = FAT(float, c, 0x1424);
+    float rate = FAT(float, c, 0x1388);
     float d = steer - prev;
     if (steer <= prev) {
         if (d < 0.0f - rate)
-            CarAt<float>(c, 0x1408) = prev - rate;
+            FAT(float, c, 0x1408) = prev - rate;
     } else if (d > rate)
-        CarAt<float>(c, 0x1408) = prev + rate;
+        FAT(float, c, 0x1408) = prev + rate;
     if (nearA && nearB)
-        CarAt<float>(c, 0x1408) = c[0x153C] ? 1.0f : -1.0f;
-    CarAt<float>(c, 0x1164) = 0.0f - CarAt<float>(c, 0x1408) * lock;
-    float wheel = CarAt<float>(c, 0x9FC) <= CarAt<float>(c, 0xABC) ? CarAt<float>(c, 0xABC) : CarAt<float>(c, 0x9FC);
-    int autoBox = CarAt<int>(CarAt<char *>(c, 0x13F4), 0x179C) == 0;
-    CarAt<float>(c, 0x1520) = ((CGearbox *)(c + 0x1448))->Step(c[0x13FC] & 4,
-                                                    CarAt<float>(c, 0x1400) - CarAt<float>(c, 0x1404), wheel, autoBox);
+        FAT(float, c, 0x1408) = c[0x153C] ? 1.0f : -1.0f;
+    FAT(float, c, 0x1164) = 0.0f - FAT(float, c, 0x1408) * lock;
+    float wheel = FAT(float, c, 0x9FC) <= FAT(float, c, 0xABC) ? FAT(float, c, 0xABC) : FAT(float, c, 0x9FC);
+    int autoBox = FAT(int, FAT(char *, c, 0x13F4), 0x179C) == 0;
+    FAT(float, c, 0x1520) = ((CGearbox *)(c + 0x1448))->Step(c[0x13FC] & 4,
+                                                    FAT(float, c, 0x1400) - FAT(float, c, 0x1404), wheel, autoBox);
     c[0x1444] = (c[0x13FC] & 4) != 0;
-    if (c[0x1444] && CarAt<float>(c, 0x1520) < 0.0f && CarAt<int>(c, 0x14C8) == CarAt<int>(c, 0x14CC)
-        && spd < CarAt<float>(c, 0x13D4) * 0.44704f)
-        CarAt<float>(c, 0x1520) *= -0.5f;
-    if (CarAt<float>(c, 0x13D4) * 0.44704f < spd)
-        CarAt<float>(c, 0x1520) = 0.0f;
-    float k = (CarAt<float>(c, 0x13C8) - 1.0f) / (130.0f - CarAt<float>(c, 0x13C4));
-    float brakeTh = (1.0f - CarAt<float>(c, 0x13C4) * k) + k * mph;
-    CarAt<int>(c, 0x14A8) = 0;
+    if (c[0x1444] && FAT(float, c, 0x1520) < 0.0f && FAT(int, c, 0x14C8) == FAT(int, c, 0x14CC)
+        && spd < FAT(float, c, 0x13D4) * 0.44704f)
+        FAT(float, c, 0x1520) *= -0.5f;
+    if (FAT(float, c, 0x13D4) * 0.44704f < spd)
+        FAT(float, c, 0x1520) = 0.0f;
+    float k = (FAT(float, c, 0x13C8) - 1.0f) / (130.0f - FAT(float, c, 0x13C4));
+    float brakeTh = (1.0f - FAT(float, c, 0x13C4) * k) + k * mph;
+    FAT(int, c, 0x14A8) = 0;
     if (brakeTh < 0.1f)
         brakeTh = 0.1f;
-    if (CarAt<int>(CarAt<char *>(c, 0x13F4), 0x134C) != 3
-        && (brakeTh < CarAt<float>(c, 0x1404) || (CarAt<float>(c, 0x1400) > 0.2f && CarAt<float>(c, 0x1404) > 0.2f)))
-        slide = true;
+    if (FAT(int, FAT(char *, c, 0x13F4), 0x134C) != 3
+        && (brakeTh < FAT(float, c, 0x1404) || (FAT(float, c, 0x1400) > 0.2f && FAT(float, c, 0x1404) > 0.2f)))
+        slide = 1;
     float blend;
-    int st = CarAt<int>(c, 0x1524);
+    int st = FAT(int, c, 0x1524);
     if (st == 2 || st == 1) {
         const CMatrix *m = ((CVehicle *)this)->m_matrix;
-        float side = MvpAbs(MvpDot3(CarAt<CVec4>(c, 0xC0), m->row[0]));
-        float x = (1.0f - side / CarAt<float>(c, 0x13D0)) * (CarAt<float>(c, 0x1390) - CarAt<float>(c, 0x1394))
-                  + CarAt<float>(c, 0x1394) + CarAt<float>(c, 0x1404);
-        CarAt<float>(c, 0x1440) = x;
-        if (CarAt<float>(c, 0x1414) > 0.5f)
-            CarAt<float>(c, 0x1440) = x - (CarAt<float>(c, 0x1414) - 0.5f);
-        if (CarAt<float>(c, 0x1440) < CarAt<float>(c, 0x1394))
-            CarAt<float>(c, 0x1440) = CarAt<float>(c, 0x1394);
-        if (CarAt<float>(c, 0x1440) > CarAt<float>(c, 0x1390))
-            CarAt<float>(c, 0x1440) = CarAt<float>(c, 0x1390);
-        blend = CarAt<float>(c, 0x1440);
+        __m128 sq = _mm_mul_ps(FAT(CVec4, c, 0xC0).v, m->row[0].v);
+        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+        __m128 dsum = _mm_add_ss(sq, yzwx);
+        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+        dsum = _mm_add_ss(dsum, zwxy);
+        float dotR;
+        _mm_store_ss(&dotR, dsum);
+        float side = fabsf(dotR);
+        float x = (1.0f - side / FAT(float, c, 0x13D0)) * (FAT(float, c, 0x1390) - FAT(float, c, 0x1394))
+                  + FAT(float, c, 0x1394) + FAT(float, c, 0x1404);
+        FAT(float, c, 0x1440) = x;
+        if (FAT(float, c, 0x1414) > 0.5f)
+            FAT(float, c, 0x1440) = x - (FAT(float, c, 0x1414) - 0.5f);
+        if (FAT(float, c, 0x1440) < FAT(float, c, 0x1394))
+            FAT(float, c, 0x1440) = FAT(float, c, 0x1394);
+        if (FAT(float, c, 0x1440) > FAT(float, c, 0x1390))
+            FAT(float, c, 0x1440) = FAT(float, c, 0x1390);
+        blend = FAT(float, c, 0x1440);
     } else
-        blend = CarAt<float>(c, 0x1390);
-    CarAt<float>(c, 0x1440) = (blend - CarAt<float>(c, 0x1430)) * g_frameTime + CarAt<float>(c, 0x1430);
-    if (CarAt<int>(c, 0x1524) == 0) {
-        if (MvpAbs(CarAt<float>(c, 0x1408)) <= 0.9f || CarAt<float>(c, 0x1400) <= 30.0f / spd)
-            CarAt<float>(c, 0x1438) = 0.0f;
+        blend = FAT(float, c, 0x1390);
+    FAT(float, c, 0x1440) = (blend - FAT(float, c, 0x1430)) * g_frameTime + FAT(float, c, 0x1430);
+    if (FAT(int, c, 0x1524) == 0) {
+        if (fabsf(FAT(float, c, 0x1408)) <= 0.9f || FAT(float, c, 0x1400) <= 30.0f / spd)
+            FAT(float, c, 0x1438) = 0.0f;
         else
-            CarAt<float>(c, 0x1438) += g_frameTime;
-        float th = ((1.5f - CarAt<float>(c, 0x1400)) - (spd - 43.0f) * 0.04f) + CarAt<float>(c, 0x13A0);
+            FAT(float, c, 0x1438) += g_frameTime;
+        float th = ((1.5f - FAT(float, c, 0x1400)) - (spd - 43.0f) * 0.04f) + FAT(float, c, 0x13A0);
         if (th < 0.2f)
             th = 0.2f;
-        bool held = !(spd <= 43.0f || CarAt<float>(c, 0x1438) <= th);
+        bool held = !(spd <= 43.0f || FAT(float, c, 0x1438) <= th);
         if (slide || held) {
-            if (CarAt<float>(c, 0x1408) > 0.1f) {
-                CarAt<int>(c, 0x1524) = 2;
-                CarAt<float>(c, 0x142C) = 0.0f;
-                CarAt<float>(c, 0x1430) = CarAt<float>(c, 0x1390);
-            } else if (CarAt<float>(c, 0x1408) < -0.1f) {
-                CarAt<int>(c, 0x1524) = 1;
-                CarAt<float>(c, 0x142C) = 0.0f;
-                CarAt<float>(c, 0x1430) = CarAt<float>(c, 0x1390);
+            if (FAT(float, c, 0x1408) > 0.1f) {
+                FAT(int, c, 0x1524) = 2;
+                FAT(float, c, 0x142C) = 0.0f;
+                FAT(float, c, 0x1430) = FAT(float, c, 0x1390);
+            } else if (FAT(float, c, 0x1408) < -0.1f) {
+                FAT(int, c, 0x1524) = 1;
+                FAT(float, c, 0x142C) = 0.0f;
+                FAT(float, c, 0x1430) = FAT(float, c, 0x1390);
             }
         }
     } else {
-        CarAt<float>(c, 0x1438) = 0.0f;
-        CarAt<float>(c, 0x142C) += g_frameTime;
+        FAT(float, c, 0x1438) = 0.0f;
+        FAT(float, c, 0x142C) += g_frameTime;
     }
-    CarAt<float>(c, 0x141C) = CarAt<int>(c, 0x14C8) == 0 ? 0.0f : CarAt<float>(c, 0x1400);
-    CarAt<float>(c, 0x1420) = CarAt<float>(c, 0x1404);
-    CarAt<float>(c, 0x1424) = CarAt<float>(c, 0x1408);
-    CarAt<float>(c, 0x1430) = CarAt<float>(c, 0x1440);
+    FAT(float, c, 0x141C) = FAT(int, c, 0x14C8) == 0 ? 0.0f : FAT(float, c, 0x1400);
+    FAT(float, c, 0x1420) = FAT(float, c, 0x1404);
+    FAT(float, c, 0x1424) = FAT(float, c, 0x1408);
+    FAT(float, c, 0x1430) = FAT(float, c, 0x1440);
 }
+#pragma inline_depth()
 
-// MVP draft of 0x0011C7C0 (car and dt on the stack, ret 8): the low-speed bicycle tyre model in the car's frame,
+#ifdef B3_MVP
+static inline CVec4 MvpScale(const CVec4 &a, float s) { CVec4 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
+static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.x += a.x; acc.y += a.y; acc.z += a.z; acc.w += a.w; }
+static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
+// 0x005A8054: runtime-initialised normaliser of the slip curve, 1 / (2 sin 0.4 - 0.8 cos 0.4) = 23.8164 (0x41BE87FD,
+// dumped from the original at the race start; the .data image holds 0).
+static const float kMvpSlipNorm = 23.8164005279541f;
+
+// MVP draft of 0x0011C7C0(car and dt on the stack, ret 8): the low-speed bicycle tyre model in the car's frame,
 // four sub-steps: front slip (clamped 8 degrees) from the wheel angle, rear slip (clamped 3 degrees) against the rear
 // wheel spin +0xABC driven by +0x1520 * throttle and braked by +0x138C * brake; writes the force/torque, the rear spins,
 // and the front wheels' free-rolling spins.

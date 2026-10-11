@@ -2084,73 +2084,9 @@ extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 void SetVSConstant4(int reg, const void *data) { D3DDevice_SetVertexShaderConstant4(reg, data); }
 void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConstant1(reg, data); }
 
-// ---- 0x3DA90: composite the view's off-screen scene into the back buffer (MVP draft, round 17) ----
-// The 3D view is rendered into the manager's off-screen target (+0x890, set by 0x3FA20's tail); this
-// pass restores the back buffer and draws one screen quad sampling the scene (+0x890, stage 0,
-// 640x480 linear texcoords) and its quarter-size copy (+0x8D8, stage 1, 160x120) through the
-// manager's shaders (+0x494 vertex, +0x4A4 pixel), pixel constant 0 = (0,0,0,min(view+4 / 2, 1)).
-// Only the one-player quad is drafted (the 2P crash split draws two halves). The stage/render
-// states go through RenderWare's caches exactly as the original does.
-static void Mvp_ViewComposite(char *view)
-{
-    char *gm = (char *)&g_graphicsManager;
-    RestoreBackBuffer(&g_graphicsManager);
-    g_rwXbStageTexture[0] = gm + 0x890;
-    RwXbSetStageState(0, 0, 3);
-    RwXbSetStageState(1, 0, 3);
-    RwXbSetStageState(0, 1, 3);
-    RwXbSetStageState(1, 1, 3);
-    RwXbSetRenderState(0x8F, 0);
-    RwXbSetRenderState(0x93, 0);
-    RwXbSetRenderState(0x3B, 0);
-    RwXbSetRenderState(0x3C, 0);
-    RwXbSetVertexShader(Field<RwUInt32>(gm, 0x494));
-    RwXbSetPixelShader(Field<RwUInt32>(gm, 0x4A4));
-    float k = Field<float>(view, 4);
-    float c[4] = { 0.0f, 0.0f, 0.0f, k > 2.0f ? 1.0f : k * 0.5f };
-    // mvploop37: PS 0x3E9EA8 is r0 = 2 * (t0 + c0.a * t1): the scene is drawn at half intensity and t1 is the
-    // bloom +0x8D8 (0x3E520: bright pass, 4 taps minus 0.75, then a blur; drafted as Mvp_RenderWaterView_3E520 in
-    // render/graphicsmgr.cpp). Round 27's B3_MVP_NO_QUARTER_COPY put the scene itself on stage 1, so the frame came
-    // out (1 + c0.a) = 1.5 times too bright and washed out; that fallback now weights stage 1 by zero.
-#ifdef B3_MVP_NO_QUARTER_COPY
-    c[3] = 0.0f;
-#endif
-    D3DDevice_SetPixelShaderConstant(0, c, 1);
-#ifdef B3_MVP_NO_QUARTER_COPY
-    g_rwXbStageTexture[1] = gm + 0x890;
-    const float q = 4.0f;
-#else
-    g_rwXbStageTexture[1] = gm + 0x8D8;
-    const float q = 1.0f;
-#endif
-    g_rwXbStageTexture[0] = gm + 0x890;
-    RwXbFlushRenderStates();
-    float x0 = (float)Field<int>(gm, 0x9B0);
-    float y0 = (float)Field<int>(gm, 0x9B8);
-    float x1 = (float)(Field<int>(gm, 0x3BC) - Field<int>(gm, 0x9B4));
-    float y1 = (float)(Field<int>(gm, 0x3C0) - Field<int>(gm, 0x9B8));
-    D3DDevice_Begin(D3DPT_QUADLIST);
-    D3DDevice_SetVertexData2f(9, 0.0f, 0.0f);
-    D3DDevice_SetVertexData2f(10, 0.0f, 0.0f);
-    D3DDevice_SetVertexData2f(0, x0, y0);
-    D3DDevice_SetVertexData2f(9, 640.0f, 0.0f);
-    D3DDevice_SetVertexData2f(10, 160.0f * q, 0.0f);
-    D3DDevice_SetVertexData2f(0, x1, y0);
-    D3DDevice_SetVertexData2f(9, 640.0f, 480.0f);
-    D3DDevice_SetVertexData2f(10, 160.0f * q, 120.0f * q);
-    D3DDevice_SetVertexData2f(0, x1, y1);
-    D3DDevice_SetVertexData2f(9, 0.0f, 480.0f);
-    D3DDevice_SetVertexData2f(10, 0.0f, 120.0f * q);
-    D3DDevice_SetVertexData2f(0, x0, y1);
-    D3DDevice_End();
-    RwXbSetStageState(0, 0, 1);
-    RwXbSetStageState(1, 0, 1);
-    RwXbSetStageState(0, 1, 1);
-    RwXbSetStageState(1, 1, 1);
-    g_rwXbStageTexture[1] = 0;
-    RwXbSetRenderState(0x8F, 1);
-    RwXbSetRenderState(0x93, 0x900);
-}
+// (0x3DA90, the view composite, is CGraphicsManager::CompositeView in render/water.cpp since p517; the round-17
+// draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
+static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
 void Mvp_DrawScreenBlur_461C0(void *params);                        // 0x000461C0 (params=EAX; render_023.cpp, round 41)
 void Mvp_DrawScreenBlur2_474D0(void *params);                       // 0x000474D0 (params=EDI; render_023.cpp, round 41)
 

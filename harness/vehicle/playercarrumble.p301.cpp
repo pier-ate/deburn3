@@ -22,12 +22,7 @@ CGraphicsManager g_graphicsManager;         // 0x004D6170
 CSnapshotBuffer g_snapshot;                 // 0x0064B288
 void *volatile harness_escape_p301[] = { &g_graphicsManager, &g_snapshot };
 
-// 0x11ECF0 / 0x104D30: this=ECX, tail-called.
-void CPlayerCar::Func_11ECF0()
-{
-    g_s301 = (int)this;
-    g_fp301();
-}
+// 0x104D30: this=ECX, tail-called. (0x11ECF0 is real source since p517.)
 void CPlayerCar::Func_104D30()
 {
     g_s301b = (int)this;

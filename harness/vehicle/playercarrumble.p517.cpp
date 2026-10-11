@@ -1,0 +1,28 @@
+// p517_mix stand-ins for the callees of CPlayerCar::Func_11ECF0 (0x11ECF0) that live in other TUs.
+#include "core/conv.h"
+#include "traffic/carview.h"
+
+static void (*volatile g_fp517)();
+static volatile int g_s517a, g_s517b, g_s517c, g_s517d;
+
+// 0x121560: this=ESI, boost=EDI, pedal/wheel/autoBox on the stack, ret 0xC, result in ST0.
+float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
+{
+    CONV_STACK(pedal);
+    CONV_STACK(wheel);
+    CONV_STACK(autoBox);
+    g_fp517();
+    g_s517a = boost;
+    g_s517b = boost;
+    m_result = pedal + wheel + (float)autoBox;
+    return m_result;
+}
+
+// 0x197AD0: progress=EDI.
+struct CRaceProgress;
+void ScoreShuntAward(CRaceProgress *p)
+{
+    g_fp517();
+    g_s517c = *(int *)p;
+    g_s517d = *((int *)p + 1);
+}
