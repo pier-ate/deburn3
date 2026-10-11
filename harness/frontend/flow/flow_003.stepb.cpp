@@ -111,48 +111,40 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
     g_sbSink[30] = plain;
     g_sbClob();
     g_sbSink[31] = *(volatile int *)req;
-    g_sbClob();
     g_sbSink[32] = cls;
+    g_sbClob();
+    g_sbSink[35] = *(volatile int *)req;
+    g_sbSink[36] = cls;
+    g_sbClob();
     *(volatile int *)req = g_sbSink[33];
-    g_sbSink[34] = cls + cur;
+    g_sbSink[34] = cur;
     return g_sbSink[33];
 }
-// 0x62920 NextList3, 0x628D0 NextList2, 0x62970 NextList6: plain=AL, req=ESI, cur=EDI (cdecl).
-int NextList3(CFrontEndRequest *req, bool plain, int cur)
+// 0x62920 NextList3, 0x628D0 NextList2, 0x62970 NextList6, 0x629C0 NextList4: plain=AL, req=ESI, cur=EDI (cdecl).
+// req is used more often after the opaque calls than cur, so req takes ESI (p495_mix; the old versions had req=EDI).
+static volatile int g_sbN[16];
+#define NEXTLIST_BODY(base)                         \
+    g_sbN[base] = plain;                            \
+    g_sbClob();                                     \
+    g_sbN[(base) + 1] = *(volatile int *)req;       \
+    g_sbClob();                                     \
+    *(volatile int *)req = g_sbN[(base) + 2];       \
+    g_sbN[(base) + 3] = cur;                        \
+    g_sbClob();                                     \
+    g_sbN[(base) + 1] = *(volatile int *)req;       \
+    return g_sbN[(base) + 2] + cur;
+int NextList3(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(0) }
+int NextList2(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(4) }
+int NextList6(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(8) }
+int NextList4(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(12) }
+
+// 0x1E180 (profile_001.cpp): stdcall, the record on the stack, ret 4.
+int __stdcall Func_1E180(int unused)
 {
-    g_sbSink[35] = plain;
+    CONV_STACK(unused);
+    g_sbSink[1] = unused;
     g_sbClob();
-    g_sbSink[36] = cur;
-    g_sbClob();
-    *(volatile int *)req = g_sbSink[37];
-    g_sbSink[38] = cur;
-    g_sbClob();
-    g_sbSink[37] = cur;
-    return g_sbSink[38] + cur;
-}
-int NextList2(CFrontEndRequest *req, bool plain, int cur)
-{
-    g_sbSink[1] = plain;
-    g_sbClob();
-    g_sbSink[2] = cur;
-    g_sbClob();
-    *(volatile int *)req = g_sbSink[3];
-    g_sbSink[4] = cur;
-    g_sbClob();
-    g_sbSink[3] = cur;
-    return g_sbSink[4] + cur + 1;
-}
-int NextList6(CFrontEndRequest *req, bool plain, int cur)
-{
-    g_sbSink[5] = plain;
-    g_sbClob();
-    g_sbSink[6] = cur + *(volatile int *)req;
-    g_sbClob();
-    *(volatile int *)req = g_sbSink[7];
-    g_sbSink[8] = cur;
-    g_sbClob();
-    g_sbSink[7] = cur;
-    return g_sbSink[8] + cur + 2;
+    return g_sbSink[2];
 }
 
 // 0x71000 CCarUnlockScreen::Show (this=EAX; the car id, colour and kind on the stack, ret 0x10).

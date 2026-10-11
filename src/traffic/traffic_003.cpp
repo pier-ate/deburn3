@@ -328,13 +328,185 @@ void CTrafficDriver::UpdateTrailerPosition()
     }
 }
 
-#ifdef B3_MVP
-// ---------------------------------------------------------------------------------------------
-// mvp_loop32: the per-frame update and driving step. MVP drafts from the disassembly (0x1A6B40,
-// 0x1A7910); not matched, not harness targets. Field access is by byte offset (the
-// CTrafficDriver view in traffic/trafficcar.h has gaps).
 extern float g_frameTime;                               // 0x0060EA1C
 extern const float g_trafficHornTimes[];                // 0x0041A440 (5 per horn cycle)
+
+// The body of CTrafficCar::Reset (src/world/trafficmodels.cpp), expanded inline by Update's removal path.
+static __forceinline void ResetRouteFields(CTrafficCar *c)
+{
+    c->m_flags &= 0xE2;
+    c->mode = 0;
+    c->m_38 = 0;
+    c->m_47 = 0xFF;
+    c->path = 0xFF;
+    c->behind = 0xFF;
+    c->ahead = 0xFF;
+    c->m_2C = 0.0f;
+    c->m_00 = 0.0f;
+    c->m_04 = 0.0f;
+    c->pathParam = 0.0f;
+    c->m_34 = 0.0f;
+    c->m_20 = 0.0f;
+    c->m_1C = 0.0f;
+    c->m_08 = 5.0f;
+    c->m_0C = -5.0f;
+    c->m_4A = 0xFF;
+    c->m_lateral = 0.0f;
+    c->stopDistance = -1.0f;
+    c->m_14 = 5.0f;
+    c->m_4D = 0;
+    c->m_18 = 0.0f;
+    c->m_owner = 0xFF;
+    c->m_24 = 0.0f;
+    c->m_4C = 0;
+    c->m_48 = 0;
+    c->m_42 = 0xFF;
+    c->m_43 = 0xFF;
+    c->m_3C = 0xFFFF;
+    c->m_3E = 0xFFFF;
+}
+
+// FUNCTION: 0x001a6b40 ?Update@CTrafficDriver@@QAEXPAUCTrafficRacer@@H@Z (NONMATCHING this arrives in EDI direct (no push/copy) where the game gets it in EAX and copies it (push edi; mov edi,eax), so every later line is offset; block layout (nearAny arm, removal as the else-arm last), loops, timers and the inlined Remove now follow the game; tried: if/else restructure of the route test, local copies for the brake/blink/horn timers, driver loop with a live index in the harness; the callee-saved arrival is not understood)
+// Per frame, per traffic vehicle (this=EAX; racers and count on the stack, ret 8): works out which racers are
+// close (m_17b bit per racer, the g_trafficWorld near lists), removes a vehicle that ran off the end of its
+// lane, then updates its link, places/reacts/drives it and runs the brake, indicator and horn timers.
+void CTrafficDriver::Update(CTrafficRacer *racers, int count)
+{
+    bool nearAny = false;
+    m_c8 = 0xD;
+    for (int i = 0; i < count; i++) {
+        if (!racers[i].active)
+            continue;
+        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].m_50);
+        d.y = 0.0f;
+        float d2 = LengthSq(d);
+        if ((d2 < 75625.0f || (m_174 & 4)) && !(m_174 & 2)) {
+            nearAny = true;
+            if (d2 < 62500.0f || (m_174 & 4))
+                m_17b |= (unsigned char)(1 << i);
+            else
+                m_17b &= (unsigned char)~(1 << i);
+            g_trafficWorld.m_racerFlag[i][g_trafficWorld.m_36350[i]++] = m_index;
+        } else {
+            m_17b &= (unsigned char)~(1 << i);
+        }
+    }
+    for (int i = 0; i < count; i++) {
+        CVec4 d = Vec4Sub(m_matrix.row[3], racers[i].pos);
+        d.y = 0.0f;
+        float dist = d.Length();
+        CTrafficWorld &w = g_trafficWorld;
+        w.m_racerDist[i][m_index] = dist;
+        if (nearAny && (dist < 100.0f || (m_174 & 4)) && !(m_174 & 2)) {
+            if (dist < 16.0f && w.m_3635C[i] < 8)
+                w.m_362AE[i][w.m_3635C[i]++] = m_index;
+            if (w.m_36356[i] < 0x19)
+                w.m_36218[i][w.m_36356[i]++] = m_index;
+        }
+    }
+    CTrafficCar *route = (CTrafficCar *)m_route;
+    if (!route)
+        return;
+    if (route->mode) {
+        CTrafficPath *path = GetTrafficPath(route->path);
+        if ((int)route->pathParam >= path->curve.m_table->count - 1 && !m_link) {
+            Remove();
+            return;
+        }
+        m_speed = route->m_2C;
+        UpdateLink();
+        if (nearAny) {
+            if (m_17a & 1) {
+                m_17a &= 0xFE;
+                InitalisePosition();
+            }
+            if (!(m_174 & 4) && !g_trafficFrozen)
+                ReactToRacers(racers, count);
+            Drive();
+            route = (CTrafficCar *)m_route;
+            if (0.0f >= route->m_18) {
+                if (0.5f > m_speed)
+                    m_brakeTime = 0.0f;
+                if ((route->mode == 1 ? -0.06f : -0.03f) > route->m_18)
+                    m_brakeTime = 0.0f;
+            }
+            float brake = m_brakeTime;
+            if (brake >= 0.0f) {
+                brake += g_frameTime;
+                m_brakeTime = brake;
+                if (0.5f > brake)
+                    m_c8 |= 0x10;
+                else
+                    m_brakeTime = -1.0f;
+            }
+            float blink = m_blinkTime;
+            if (blink >= 0.0f) {
+                float phase = (blink - (float)(int)(blink * 1.6666666f) * 0.6f) * 1.6666666f;
+                m_blinkTime = m_blinkTime + g_frameTime;
+                if (0.5f > phase) {
+                    if (m_blink & 1)
+                        m_c8 |= 0x20;
+                    if (m_blink & 4)
+                        m_c8 |= 0x40;
+                } else if (m_trailer) {
+                    if (!route->m_48 && ((CTrafficAxle *)m_trailer)[1].m_path == route->path) {
+                        m_blink = 0;
+                        m_blinkTime = -1.0f;
+                    }
+                } else {
+                    if (!route->m_48 && ((CTrafficAxle *)this)[1].m_path == route->path) {
+                        m_blink = 0;
+                        m_blinkTime = -1.0f;
+                    }
+                }
+            }
+            if (m_hornState != 2)
+                return;
+            if (3.0f > m_hornTime) {
+                float t = m_hornTime;
+                t += g_frameTime;
+                m_hornTime = t;
+                if (m_racerAhead[m_hornRacer] > 0.0f) {
+                    if (t > g_trafficHornTimes[m_hornCycle * 5 + m_hornStep])
+                        m_hornStep++;
+                    if (m_hornStep % 2 == 0)
+                        m_c8 |= 2;
+                }
+            } else {
+                m_hornState = 1;
+                m_hornTime = -1.0f;
+            }
+        } else {
+            m_17a |= 1;
+            m_matrix = g_trafficFrames[m_route->m_49].m;
+            m_matrix.row[3] = Vec4Add(m_matrix.row[3], m_matrix.row[1] * m_120);
+        }
+    } else {
+        m_17a |= 1;
+        route->Unlink();
+        m_route->Clear();
+        CTrafficCar *r = (CTrafficCar *)m_route;                // CTrafficWorld::FreeRoute, expanded
+        ResetRouteFields(r);
+        r->behind = g_trafficWorld.m_routeCursor->m_49;
+        g_trafficWorld.m_routeCursor = r;
+        ClearSlotBit(g_trafficWorld.m_freeRoutes, r->m_49);
+        r->m_flags &= ~CARFLAG_FREE;
+        m_route = 0;
+        if (m_link) {
+            m_link = 0;
+            m_linkDist = -1.0f;
+        }
+        if (m_trailer && (g_trafficFrozen || !(m_174 & 2)))
+            m_trailer->Remove();
+        g_trafficWorld.ReleaseCar(this, true);
+        m_174 = 0;
+    }
+}
+
+#ifdef B3_MVP
+// ---------------------------------------------------------------------------------------------
+// mvp_loop32: the driving step. MVP draft from the disassembly (0x1A7910); not matched, not a harness
+// target. Field access is by byte offset (the CTrafficDriver view in traffic/trafficcar.h has gaps).
 
 #define DF(T, off) (*(T *)((char *)d + (off)))
 #define DV(off) (*(CVec4 *)((char *)d + (off)))
@@ -570,130 +742,8 @@ static void Mvp_TrafficDrive_1A7910(CTrafficDriver *d)
     }
 }
 
-// ---- 0x1A6B40 driver update (MVP draft; NONMATCHING, not a harness target; driver in EAX, ret 8) ----
-void Mvp_TrafficDriverUpdate_1A6B40(void *p, CTrafficRacer *racers, int count)
-{
-    CTrafficDriver *d = (CTrafficDriver *)p;
-    char *tw = (char *)&g_trafficWorld;
-    bool nearAny = false;
-    unsigned char idx = DF(unsigned char, 0x177);
-    DF(unsigned char, 0xC8) = 0xD;
-    for (int i = 0; i < count; i++) {
-        const char *r = (const char *)&racers[i];
-        if (!r[0x68])
-            continue;
-        float dx = DV(0xA0).x - *(const float *)(r + 0x50);
-        float dz = DV(0xA0).z - *(const float *)(r + 0x58);
-        float d2 = dx * dx + 0.0f + dz * dz;
-        unsigned char fl = DF(unsigned char, 0x174);
-        if ((d2 >= 75625.0f && !(fl & 4)) || (fl & 2)) {
-            DF(unsigned char, 0x17B) &= ~(1 << i);
-        } else {
-            nearAny = true;
-            if (d2 < 62500.0f || (fl & 4))
-                DF(unsigned char, 0x17B) |= (unsigned char)(1 << i);
-            else
-                DF(unsigned char, 0x17B) &= ~(1 << i);
-            unsigned char &n = *(unsigned char *)(tw + 0x36350 + i);
-            *(unsigned char *)(tw + 0x35C24 + i * 0xFE + n) = idx;
-            n++;
-        }
-    }
-    for (int i = 0; i < count; i++) {
-        const char *r = (const char *)&racers[i];
-        float dx = DV(0xA0).x - *(const float *)(r + 0x30);
-        float dz = DV(0xA0).z - *(const float *)(r + 0x38);
-        float dist = sqrtf(dx * dx + 0.0f + dz * dz);
-        g_trafficRacerDist[i][idx] = dist;
-        unsigned char fl = DF(unsigned char, 0x174);
-        if (nearAny && (dist < 100.0f || (fl & 4)) && !(fl & 2)) {
-            if (dist < 16.0f && g_numNearTraffic[i] < 8)
-                g_nearTraffic[i][g_numNearTraffic[i]++] = idx;
-            unsigned char &n = *(unsigned char *)(tw + 0x36356 + i);
-            if (n < 0x19) {
-                *(unsigned char *)(tw + 0x36218 + i * 0x19 + n) = idx;
-                n++;
-            }
-        }
-    }
-    CTrafficRoute *route = DF(CTrafficRoute *, 0x114);
-    if (!route)
-        return;
-    if (!route->m_state) {
-        DF(unsigned char, 0x17A) |= 1;
-        d->Remove();   // ReleaseRoute + trailer + ReleaseCar(this, true) + m_174 = 0, inlined in the original
-        return;
-    }
-    CTrafficPath *path = route->m_path == 0xFF ? 0 : &g_trafficPaths[route->m_path];
-    if (path->curve.m_table->count - 1 <= (int)route->m_30 && !DF(void *, 0x118)) {
-        d->Remove();
-        return;
-    }
-    DF(float, 0xC4) = route->m_speed;
-    d->UpdateLink();
-    if (!nearAny) {
-        DF(unsigned char, 0x17A) |= 1;
-        *(CMatrix *)((char *)d + 0x70) = g_trafficFrames[DF(CTrafficRoute *, 0x114)->m_49].m;
-        Mvp_Madd(DV(0xA0), DV(0xA0), DV(0x80), DF(float, 0x120));
-        return;
-    }
-    if (DF(unsigned char, 0x17A) & 1) {
-        DF(unsigned char, 0x17A) &= 0xFE;
-        d->InitalisePosition();
-    }
-    if (!(DF(unsigned char, 0x174) & 4) && !g_trafficFrozen)
-        d->ReactToRacers(racers, count);
-    Mvp_TrafficDrive_1A7910(d);
-    route = DF(CTrafficRoute *, 0x114);
-    float r18 = *(float *)((char *)route + 0x18);
-    if (r18 <= 0.0f) {
-        if (DF(float, 0xC4) < 0.5f)
-            DF(float, 0x148) = 0.0f;
-        float thr = route->m_state != 1 ? -0.03f : -0.06f;
-        if (r18 < thr)
-            DF(float, 0x148) = 0.0f;
-    }
-    if (0.0f <= DF(float, 0x148)) {
-        float t = DF(float, 0x148) + g_frameTime;
-        DF(float, 0x148) = t;
-        if (0.5f <= t)
-            DF(float, 0x148) = -1.0f;
-        else
-            DF(unsigned char, 0xC8) |= 0x10;
-    }
-    float bt = DF(float, 0x140);
-    if (0.0f <= bt) {
-        DF(float, 0x140) = bt + g_frameTime;
-        if (0.5f <= (bt - (float)(int)(bt * 1.6666666f) * 0.6f) * 1.6666666f) {
-            if (!route->m_48) {
-                CTrafficDriver *who = DF(CTrafficDriver *, 0x110) ? DF(CTrafficDriver *, 0x110) : d;
-                if (*((unsigned char *)who + 0x5E) == route->m_path) {
-                    DF(unsigned char, 0x175) = 0;
-                    DF(float, 0x140) = -1.0f;
-                }
-            }
-        } else {
-            if (DF(unsigned char, 0x175) & 1) DF(unsigned char, 0xC8) |= 0x20;
-            if (DF(unsigned char, 0x175) & 4) DF(unsigned char, 0xC8) |= 0x40;
-        }
-    }
-    if (DF(unsigned char, 0x172) != 2)
-        return;
-    if (DF(float, 0x144) >= 3.0f) {
-        DF(unsigned char, 0x172) = 1;
-        DF(float, 0x144) = -1.0f;
-        return;
-    }
-    float ht = DF(float, 0x144) + g_frameTime;
-    DF(float, 0x144) = ht;
-    if (DF(float, 0xF0 + DF(signed char, 0x170) * 4) <= 0.0f)
-        return;
-    if (ht > g_trafficHornTimes[DF(unsigned char, 0x178) * 5 + DF(unsigned char, 0x179)])
-        DF(unsigned char, 0x179)++;
-    if (DF(unsigned char, 0x179) & 1)
-        return;
-    DF(unsigned char, 0xC8) |= 2;
-}
+// The member form of the driving step for the MVP link (real Update calls Drive; this=EDI in the original).
+void CTrafficDriver::Drive() { Mvp_TrafficDrive_1A7910(this); }
 
 // 0x1A4710 (the traffic render) now lives in src/world/trafficmodels.cpp as RenderTraffic (mvp_loop87).
 #include "world/trafficnode.h"

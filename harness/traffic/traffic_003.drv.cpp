@@ -50,6 +50,14 @@ extern "C" __declspec(dllexport) void HarnessEntryTrailer(CTrafficDriver *d)
     d->UpdateTrailerPosition();
 }
 
+// 0x1a2610 (CB3TrafficSystem::Update): driver in EAX, racers and count pushed.
+// The caller keeps its loop counter in EDI, so the driver cannot arrive in EDI (the callee gets EAX).
+extern "C" __declspec(dllexport) void HarnessEntryUpdate(CTrafficDriver **drivers, int n, CTrafficRacer *racers, int count)
+{
+    for (int i = 0; i < n; i++)
+        drivers[i]->Update(racers, count);
+}
+
 // 0x1a6dc4: mov ecx,edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(CTrafficDriver *d)
 {

@@ -337,7 +337,7 @@ struct CCarUnlockScreen
 
 // The movie-screen activation FlowStepB inlines twice (cases 0 and 11). setupMode < 0: no
 // C_vt_003AB478::Setup call; help NULL: no help line.
-static __forceinline void FlowBBegin(float fadeTime)
+static __forceinline void FlowBBegin()
 {
     C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
     SetCurrentScreen(&scr);
@@ -347,7 +347,14 @@ static __forceinline void FlowBBegin(float fadeTime)
         g_feLoader.Func_154A0();
         g_feLoader.StopMovie();
     }
-    scr.m_fadeTime = fadeTime;
+    scr.m_fadeTime = g_feMovieFadeA;        // read here, after the loader calls (p495_mix: passing it in hoisted the load)
+}
+
+// FindCarOfClass has req in EBX: call it through a forceinline wrapper that holds no aligned object (esc44), so the
+// aligned step machines keep the game's register for req.
+static __forceinline int FindCar(CFrontEndRequest *req, bool plain, int cls, int cur)
+{
+    return FindCarOfClass(req, plain, cls, cur);
 }
 
 // The fader widget block, call-free; the game's function realigns its stack (`and esp,-16`) although it holds
@@ -417,7 +424,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         s->m_28 = i;
         if (i >= 0) {
             bool setup = true;
-            FlowBBegin(g_feMovieFadeA);
+            FlowBBegin();
             if (i == 2) {
                 g_screenMgr.m_s37E4.m_keepMusic = true;
                 g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
@@ -434,19 +441,19 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         s->m_stepB = 1;
         // fall through
     case 1:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 2;
     case 2:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 3;
     case 3:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 4;
     case 4:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 5;
     case 5:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 6;
     case 6:
         s->m_28 = NextList3(req, g_fe_4A1D44, s->m_28);
@@ -456,14 +463,14 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         }
         s->m_stepB = 7;
     case 7:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 8;
     case 8:
         s->m_stepB = 9;
         Func_76430(&g_screenMgr.m_s37E0, 0);       // BURNOUT POINTS
         return;
     case 9:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { kind = 8; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { kind = 8; goto unlock; }
         s->m_stepB = 10;
     case 10: {
         int prev = s->m_28;
@@ -481,7 +488,112 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
             int idx = req->m_398;
             if (idx != -1) {
                 s->m_28 = idx;
-                FlowBBegin(g_feMovieFadeA);
+                FlowBBegin();
+                FlowBFader(0x23 + (idx < 2 ? 1 - idx : idx));
+                g_widgetMgr.m_w6868.Setup(9, idx);
+                FlowBTitle(0xCA4);
+                return;
+            }
+        }
+        break;
+    default:
+        return;
+    }
+    s->m_2e = true;
+    return;
+
+unlock:
+    ((CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0))->Show(GetCarId(s->m_28),
+                                                                 ((signed char *)req)[0xE0], kind);
+}
+
+int __stdcall Func_1E180(int unused);                   // 0x1E180 (profile_001.cpp): the unlock-movie count
+
+// The title block of the last unlock movie (case 8 of FlowStepC with list entry 0): style 7, fixed text.
+static __forceinline void FlowCTitle()
+{
+    C_vt_003ABEFC &scr = g_screenMgr.m_s37E4;
+    if (scr.m_keepMusic)
+        g_widgetMgr.m_w7580.Func_C3370(false);
+    g_widgetMgr.m_w0A98.SetText(7, g_textBank->strings[0xCA3]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    scr.m_phase = 0;
+    scr.m_streamReady = false;
+    scr.m_movieReady = false;
+}
+
+// FUNCTION: 0x00065bf0 ?FlowStepC@@YGXPAVC_vt_003AC15C@@@Z (NONMATCHING structure, jump table and every call agree; registers differ: the NextList6 result is kept in EDI where the game uses ESI, the case-0 setup flag lives on the stack instead of BL, and FindCarOfClass (stand-in) gets req=EDI/cls=ECX instead of req=EBX/cls=EDI; tried: NextList stand-in use counts (req ESI/cur EDI now right), FindCarOfClass forceinline wrapper, reading g_feMovieFadeA inside FlowBBegin (fixed the hoisted load), FindCarOfClass stand-in use counts)
+// The award step machine of mode 2 (C_vt_003AC15C): like FlowStepB with a shorter list of cars (classes 9, 8,
+// 0xA, 0xE), the BURNOUT POINTS screen (mode 2) and the movie screen of NextList4, then the profile's last
+// unlock movie (list entry 0 counts the profile's movies).
+void __stdcall FlowStepC(C_vt_003AC15C *state)
+{
+    CONV_STACK(state);
+    CFlowAwardView *s = (CFlowAwardView *)state;
+    CFrontEndRequest *req = &g_frontEndRequest;
+    int kind;
+    int i;
+
+    switch (s->m_stepC) {
+    case 0:
+        i = NextList6(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = i;
+        if (i >= 0) {
+            bool setup = true;
+            FlowBBegin();
+            if (i == 2) {
+                g_screenMgr.m_s37E4.m_keepMusic = true;
+                g_screenMgr.m_s37E4.m_fadeTime = -1.0f;
+                setup = false;
+            } else {
+                g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kFlowMovieHelpA[i]], 0, 80.0f);
+            }
+            FlowBFader(kFlowMovieA[i]);
+            if (setup)
+                g_widgetMgr.m_w6868.Setup(8, i);
+            FlowBTitle(kFlowMovieTextA[i]);
+            return;
+        }
+        s->m_stepC = 1;
+        // fall through
+    case 1:
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepC = 2;
+    case 2:
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 8, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        s->m_stepC = 3;
+    case 3:
+        s->m_stepC = 4;
+        Func_76430(&g_screenMgr.m_s37E0, 2);       // BURNOUT POINTS
+        return;
+    case 4:
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xA, s->m_28)) >= 0) { kind = 7; goto unlock; }
+        s->m_stepC = 5;
+    case 5:
+        s->m_28 = NextList4(req, g_fe_4A1D44, s->m_28);
+        if (s->m_28 >= 0) {
+            ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 5, 0);
+            return;
+        }
+        s->m_stepC = 6;
+    case 6:
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xE, s->m_28)) >= 0) { kind = 7; goto unlock; }
+        s->m_stepC = 8;
+    case 8:
+        if (s->m_28 == -1 && Func_1E5C0(g_profile, *(int *)((char *)&g_eventRequest + 0xE0))) {
+            int idx = req->m_398;
+            if (idx != -1) {
+                s->m_28 = idx;
+                if (idx == 0) {
+                    i = Func_1E180((int)g_profile) - 1;
+                    s->m_28 = i;
+                    FlowBBegin();
+                    FlowBFader(0x24);
+                    g_widgetMgr.m_w6868.Setup(0xB, i);
+                    FlowCTitle();
+                    return;
+                }
+                FlowBBegin();
                 FlowBFader(0x23 + (idx < 2 ? 1 - idx : idx));
                 g_widgetMgr.m_w6868.Setup(9, idx);
                 FlowBTitle(0xCA4);
@@ -600,22 +712,22 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         s->m_stepA = 2;
         // fall through
     case 2:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 1, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 1, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 3;
     case 3:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 9, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 4;
     case 4:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 7, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 5;
     case 5:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 3, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 6;
     case 6:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 2, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 7;
     case 7:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 8;
     case 8:
         s->m_28 = NextList3(req, g_fe_4A1D44, s->m_28);
@@ -625,21 +737,21 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         }
         s->m_stepA = 9;
     case 9:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { kind = 6; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xD, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 0xA;
     case 0xA:
         s->m_stepA = 0xB;
         Func_76430(&g_screenMgr.m_s37E0, 0);       // BURNOUT POINTS
         return;
     case 0xB:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { kind = 8; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 4, s->m_28)) >= 0) { kind = 8; goto unlock; }
         s->m_stepA = 0xC;
     case 0xC:
         s->m_stepA = 0xD;
         Func_76430(&g_screenMgr.m_s37E0, 1);       // TAKEDOWN BREAKDOWN
         return;
     case 0xD:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 5, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 5, s->m_28)) >= 0) { kind = 9; goto unlock; }
         s->m_stepA = 0xE;
     case 0xE:
         s->m_28 = NextList1(req, g_fe_4A1D44, s->m_28);
@@ -649,7 +761,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         }
         s->m_stepA = 0xF;
     case 0xF:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xB, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xB, s->m_28)) >= 0) { kind = 9; goto unlock; }
         s->m_stepA = 0x10;
     case 0x10:
         for (int next = s->m_28 + 1; next < 4; next = s->m_28 + 1) {
@@ -670,7 +782,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         s->m_28 = -1;
         s->m_stepA = 0x11;
     case 0x11:
-        if ((s->m_28 = FindCarOfClass(req, g_fe_4A1D44, 0xC, s->m_28)) >= 0) { kind = 9; goto unlock; }
+        if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xC, s->m_28)) >= 0) { kind = 9; goto unlock; }
         s->m_stepA = 0x12;
     case 0x12: {
         int prev = s->m_28;

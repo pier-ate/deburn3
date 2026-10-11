@@ -3404,12 +3404,8 @@ extern float g_frameTime;                               // 0x0060EA1C
 extern int   g_hudCarCount;                             // 0x00731F9C
 extern unsigned char g_trafficFrozenFlag;               // 0x00752D80
 extern CQuatPos g_trafficFrozenView;                    // 0x004CFD90 (CQuatPos; +0x10 position used as the velocity row)
-// The driver update 0x1A6B40 (this=EAX, racers and count pushed, ret 8) is the draft Mvp_TrafficDriverUpdate_1A6B40 of
-// traffic_003.cpp; this member forwards to it in the MVP link (the harness uses a stand-in).
-#ifdef B3_MVP
-void Mvp_TrafficDriverUpdate_1A6B40(void *driver, CTrafficRacer *racers, int count);
-void CTrafficDriver::Update(CTrafficRacer *racers, int count) { Mvp_TrafficDriverUpdate_1A6B40(this, racers, count); }
-#endif
+// The driver update 0x1A6B40 (this=EAX, racers and count pushed, ret 8) is real source in traffic_003.cpp (p495_mix);
+// the harness here uses a stand-in (harness/world/trafficmodels.update.cpp).
 
 typedef unsigned short (__fastcall *PFN_RacerProgress)(void *racer, int);          // vtable +0x18 (thiscall)
 typedef CVec4 *(__fastcall *PFN_RacerVelocity)(void *car, int, CVec4 *out);         // vtable +0x14 (thiscall, ret 4)

@@ -174,6 +174,7 @@ struct __declspec(align(16)) CTrafficDriver
     bool DodgeAhead(CTrafficRacer *racers, int i, float dist);    // 0x1A9360 (this=ECX)
     bool DodgeBehind(CTrafficRacer *racers, int i, float dist);   // 0x1A9600 (this=ESI, dist=XMM0)
     void StartHorn(int i);
+    void Drive();                       // 0x1A7910 (traffic_003; this=EDI; MVP draft only, not decompiled)
     void Remove();                      // 0x1A75A0 (this=ECX; recursive through m_trailer)
     void ReleaseRoute();                // 0x1A8C30 (this=ESI)
     bool Setup(int type, int a2);       // 0x1A7210 (traffic_003; this=ECX, ret 8): initialises a freshly popped driver for a vehicle type
