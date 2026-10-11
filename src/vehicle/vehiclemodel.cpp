@@ -1390,38 +1390,48 @@ void Func_18DA00(void *racer)
     }
 }
 
-// FUNCTION: 0x0018dd20 (NONMATCHING one scheduling difference: ours hoists the unconditional +0x1978=0x18 store above the race-state test, the game stores it after the optional zeroing; all else identical; tried: this pinned thiscall, natural order only)
+// FUNCTION: 0x0018dd20
 void C_vt_003B1204::Func_18DD20()
 {
-    CModelResetView *v = (CModelResetView *)this;
-    if (!v->m_19aa) {
-        g_loadQueue.Cancel(v->m_19a4);
-        v->m_19a4 = 0;
+    {
+        CModelResetView *v = (CModelResetView *)this;
+        if (!v->m_19aa) {
+            g_loadQueue.Cancel(v->m_19a4);
+            v->m_19a4 = 0;
+        }
+        if (v->m_voice) {
+            v->m_voice->Stop();
+            if (v->m_voice)
+                ((CAIVoiceView *)v->m_voice)->m_c5 = false;
+            v->m_voice = 0;
+        }
+        {
+            int slot = v->m_slot;
+            if (g_localOwnerId == 0)
+                g_slotStateA[slot].m_state = 2;
+            else if (g_localOwnerId == 2)
+                g_slotStateB[slot].m_state = 2;
+            else
+                g_slotStateC[slot].m_state = 2;
+        }
+        if (v->m_50) {
+            {
+                ((CPartEffects *)((char *)this + 0x390))->Func_12FEE0((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
+            }
+            v->m_50 = 0;
+        }
+        if (g_raceState.f0c | g_raceState.f10) {
+            v->m_1360 = 0;
+            v->m_1364 = 0;
+            {
+                CModelResetView *tmp5 = v;
+                CModelResetView *tmp2 = tmp5;
+                tmp2->m_13b0 = 0;
+            }
+            v->m_13b4 = 0;
+        }
+        v->m_1978 = 0x18;
     }
-    if (v->m_voice) {
-        v->m_voice->Stop();
-        if (v->m_voice)
-            ((CAIVoiceView *)v->m_voice)->m_c5 = false;
-        v->m_voice = 0;
-    }
-    int slot = v->m_slot;
-    if (g_localOwnerId == 0)
-        g_slotStateA[slot].m_state = 2;
-    else if (g_localOwnerId == 2)
-        g_slotStateB[slot].m_state = 2;
-    else
-        g_slotStateC[slot].m_state = 2;
-    if (v->m_50) {
-        ((CPartEffects *)((char *)this + 0x390))->Func_12FEE0((CCarDef *)((char *)this + 0x10), (CCarDamage *)((char *)this + 0x90));
-        v->m_50 = 0;
-    }
-    if (g_raceState.f0c | g_raceState.f10) {
-        v->m_1360 = 0;
-        v->m_1364 = 0;
-        v->m_13b0 = 0;
-        v->m_13b4 = 0;
-    }
-    v->m_1978 = 0x18;
 }
 
 // FUNCTION: 0x0018e2f0 (NONMATCHING register assignment: with the pinned fastcall the node/dir temporaries land in other registers (ours dir in ECX, node in EDX; the game keeps dir=EBP, flag read from its stack slot into BL, the next-node local stored as a dword at [esp+0xC] and the flag slot reused as the result byte); tried: written params vs locals, found local, CONV_STACK(flag), PIN_FUNC)

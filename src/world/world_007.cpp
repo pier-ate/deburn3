@@ -28,87 +28,108 @@ void CMeshGroupList::Relocate()
     }
 }
 
-// FUNCTION: 0x0019b4e0  (NONMATCHING: base/index operand order in the two material loops is swapped, and the tablesB loop copies the relocated table pointer through ESI)
+// FUNCTION: 0x0019b4e0
 void CStaticWorld::Relocate()
 {
-    int base = (int)this;
-    if (data10)
-        data10 += base;
-    if (instances) {
-        instances = (CStaticInstance *)((char *)instances + base);
-        for (int i = 0; i < numInstances; i++) {
-            CStaticInstance *inst = &instances[i];
-            if (inst->refs) {
-                inst->refs = (char **)((char *)inst->refs + (int)inst);
-                for (int j = 0; j < inst->numRefs; j++)
-                    inst->refs[j] += (int)inst;
+    int base = (int) this;
+    int i_1;
+    {
+        if (data10)
+            data10 += base;
+        {
+            char **tmp3;
+            if (instances) {
+                instances = (CStaticInstance *)((char *)instances + base);
+                for (int i = 0; i < numInstances; i++) {
+                    CStaticInstance *inst = &instances[i];
+                    if (inst->refs) {
+                        inst->refs = (char * *)((char *)inst->refs + (int) inst);
+                        for (int j = 0; j < inst->numRefs; j++) {
+                            CStaticInstance *tmp0 = inst;
+                            tmp0->refs[j] += (int) inst;
+                        }
+                    }
+                }
+            }
+            if (objects) {
+                char *tmp7 = (char *)objects;
+                objects = (CWorldObject * *)((char *)objects + base);
+                for (int i = 0; i < numObjects; i++) {
+                    tmp7 = (char *)objects[i];
+                    CWorldObject **tmp9 = objects;
+                    tmp9[i] = (CWorldObject *)(tmp7 + base);
+                    objects[i]->Relocate();
+                }
+            }
+            if (listsA) {
+                listsA = (CMeshGroupList *)((char *)listsA + base);
+                for (int i = 0; i < numListsA; i++)
+                    listsA[i].Relocate();
+            }
+            if (listsB) {
+                listsB = (CMeshGroupList *)((char *)listsB + base);
+                for (int i = 0; i < numListsB; i++)
+                    listsB[i].Relocate();
+            }
+            int i_0;
+            if (listsC) {
+                listsC = (CMeshGroupList *)((char *)listsC + base);
+                i_0 = 0;
+                while (i_0 < numListsC) {
+                    listsC[i_0].Relocate();
+                    i_0++;
+                }
+            }
+            if (listsD) {
+                listsD = (CMeshGroupList *)((char *)listsD + base);
+                for (int i = 0; i < numListsD; i++)
+                    listsD[i].Relocate();
+            }
+            if (materialsA) {
+                materialsA = (CMaterial *)((char *)materialsA + base);
+                for (int i = 0; i < numMaterialsA; i++) {
+                    materialsA[i].slots[0].Relocate();
+                    if (materialsA[i].flags & MATERIAL_SLOT1)
+                        materialsA[i].slots[1].Relocate();
+                    if (materialsA[i].flags & MATERIAL_SLOT2)
+                        materialsA[i].slots[2].Relocate();
+                }
+            }
+            if (materialsB) {
+                materialsB = (CMaterial *)((char *)materialsB + base);
+                for (int i = 0; i < numMaterialsB; i++) {
+                    materialsB[i].slots[0].Relocate();
+                    if (materialsB[i].flags & MATERIAL_SLOT1)
+                        materialsB[i].slots[1].Relocate();
+                    if (materialsB[i].flags & MATERIAL_SLOT2)
+                        materialsB[i].slots[2].Relocate();
+                }
+            }
+            if (tablesA) {
+                tmp3 = tablesA;
+                tablesA = (char * *)((char *)tmp3 + base);
+                for (int i = 0; i < numTables; i++) {
+                    char *&p = tablesA[i];
+                    if (p)
+                        p += base;
+                }
             }
         }
     }
-    if (objects) {
-        objects = (CWorldObject **)((char *)objects + base);
-        for (int i = 0; i < numObjects; i++) {
-            objects[i] = (CWorldObject *)((char *)objects[i] + base);
-            objects[i]->Relocate();
-        }
-    }
-    if (listsA) {
-        listsA = (CMeshGroupList *)((char *)listsA + base);
-        for (int i = 0; i < numListsA; i++)
-            listsA[i].Relocate();
-    }
-    if (listsB) {
-        listsB = (CMeshGroupList *)((char *)listsB + base);
-        for (int i = 0; i < numListsB; i++)
-            listsB[i].Relocate();
-    }
-    if (listsC) {
-        listsC = (CMeshGroupList *)((char *)listsC + base);
-        for (int i = 0; i < numListsC; i++)
-            listsC[i].Relocate();
-    }
-    if (listsD) {
-        listsD = (CMeshGroupList *)((char *)listsD + base);
-        for (int i = 0; i < numListsD; i++)
-            listsD[i].Relocate();
-    }
-    if (materialsA) {
-        materialsA = (CMaterial *)((char *)materialsA + base);
-        for (int i = 0; i < numMaterialsA; i++) {
-            materialsA[i].slots[0].Relocate();
-            if (materialsA[i].flags & MATERIAL_SLOT1)
-                materialsA[i].slots[1].Relocate();
-            if (materialsA[i].flags & MATERIAL_SLOT2)
-                materialsA[i].slots[2].Relocate();
-        }
-    }
-    if (materialsB) {
-        materialsB = (CMaterial *)((char *)materialsB + base);
-        for (int i = 0; i < numMaterialsB; i++) {
-            materialsB[i].slots[0].Relocate();
-            if (materialsB[i].flags & MATERIAL_SLOT1)
-                materialsB[i].slots[1].Relocate();
-            if (materialsB[i].flags & MATERIAL_SLOT2)
-                materialsB[i].slots[2].Relocate();
-        }
-    }
-    if (tablesA) {
-        tablesA = (char **)((char *)tablesA + base);
-        for (int i = 0; i < numTables; i++) {
-            char *&p = tablesA[i];
-            if (p)
-                p += base;
-        }
-    }
     if (tablesB) {
-        tablesB = (char ***)((char *)tablesB + base);
-        for (int i = 0; i < numTables; i++) {
-            if (tablesB[i]) {
-                tablesB[i] = (char **)((char *)tablesB[i] + base);
-                for (int j = 0; j < numMaterialsB; j++) {
-                    if (tablesB[i][j])
-                        tablesB[i][j] += base;
+        tablesB = (char * **)((char *)tablesB + base);
+        {
+            i_1 = 0;
+            while (i_1 < numTables) {
+                if (tablesB[i_1]) {
+                    char ***tmp8 = tablesB;
+                    tmp8[i_1] = (char * *)((char *)tablesB[i_1] + base);
+                    for (int j = 0; j < numMaterialsB; j++) {
+                        if (tablesB[i_1][j])
+                            tablesB[i_1][j] += base;
+                    }
                 }
+                i_1++;
             }
         }
     }
