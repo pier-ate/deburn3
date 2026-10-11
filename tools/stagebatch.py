@@ -123,6 +123,13 @@ def main():
         if time.time() - os.path.getmtime(os.path.join(ROOT, "build", f)) > 12 * 3600:
             continue
         both = mine & own_paths(b, changed)
+        # another in-flight batch's own TUs are its half-finished work: never stage them for this batch, even when
+        # this batch's report names them (p489 named eatos.cpp, p490's TU, and committed p490's partial edits)
+        theirs = {p for p in both if p in tus_of(b) and p not in tus_of(name) and p not in extra}
+        if theirs:
+            print(f"SKIPPED (a TU of in-flight {b}): {', '.join(sorted(theirs))}")
+            mine -= theirs
+            both -= theirs
         if both:
             print(f"WARNING: also held by in-flight {b}: {', '.join(sorted(both))}")
     for p in sorted(mine):
