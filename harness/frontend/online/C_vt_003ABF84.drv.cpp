@@ -23,8 +23,6 @@ PIN_FUNC(qsort);
 // 0x8A2B0 / 0x8A2F0: `this` unused, the argument on the stack (ret 4).
 void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_sink[2] = arg; g_clob(); }
 void COnlineScreen3ABF84::ApplyIncrease(int arg) { CONV_STACK(arg); g_sink[3] = arg; g_clob(); }
-// 0x97520: this=EAX, calls out.
-void COnlineScreen3ABF84::Refresh() { g_sink[4] = m_pad04[0]; g_clob(); }
 void COnlineScreen3ABF84::Slot0() {}
 void COnlineScreen3ABF84::Slot1() {}
 COnlineScreen3ABF84 g_screenBF84;

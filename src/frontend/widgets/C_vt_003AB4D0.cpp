@@ -6,6 +6,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
+#include "frontend/fesprite.h"       // Draw2DTextB
 #include "frontend/C_vt_003AB5D8.h"
 #include "game/savegame.h"
 #include "core/maths.h"
@@ -977,6 +978,66 @@ void C_vt_003AB4D0::Func_E0250(float dt)
         CVec2 v(q.x + w, q.y);
         FeSlotSlideFrom(&v, b, u, 1);
     }
+}
+
+extern struct CTexture *g_feTexture464514;      // 0x00464514 (g_carSlots+0x4FC; placeholder name)
+
+// FUNCTION: 0x000e0740 ?Func_E0740@C_vt_003AB4D0@@QAEXXZ (NONMATCHING convention/homes: the game has this=EBX direct (never saved), root=ESI, slot=EDI; ours this=EAX copied to EDI, slot=EBX, three saves, frame 0x3c vs 0x30; control flow and callees follow the disassembly; tried: slot-twice stand-in for FeSlotSlideTo (slot lands in ESI not EDI), extra live local in that stand-in (this went to the stack), a direct ALIGN_PROVIDER caller helper)
+// Builds the picker's first slot for the current event (cue, track point, event-kind caption), and
+// for a locked-in career event with a reward vehicle the second slot's badge sprite.
+void C_vt_003AB4D0::Func_E0740()
+{
+    CVec2 zero(0.0f, 0.0f);
+    int layer = m_layer;
+    int l10 = layer + 10;
+    int l13 = layer + 13;
+    int l11 = layer + 11;
+    int l12 = layer + 12;
+    int root = g_feTextureId;
+    CgsID first = EventFirstId(Raw<int>(0x300));
+    g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
+    CPickSlot *slot = &Raw<CPickSlot>(0x40);
+    slot->spr0 = g_feTexDict.Alloc(root, l10);
+    slot->spr1 = g_feTexDict.Alloc(root, l13);
+    slot->reverse = false;
+    static CVec2 s_pos;
+    s_pos = g_trackPoints[FindTrackIndex(GetEventTrack(first))];
+    CVec2 p = s_pos;
+    int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+    slot->spr1->SetupFontText(g_font, &zero, &zero, (const CVec4 *)g_feCameraTarget,
+                              g_textBank->strings[EventKindText(entry)], (PFN_FeSpriteDraw)Draw2DTextB, 18.0f);
+    FeSlotSlideTo(&p, slot, 0.0f);
+    entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+    CVehicle *veh = FindEventVehicle(entry);
+    signed char *profile = (signed char *)g_profile;
+    bool isVehicle = g_widgetMgr.m_w0070.m_isVehicle;
+    int status;
+    bool locked;
+    if (entry == -1) {
+        status = 3;
+        locked = false;
+    } else if (!isVehicle) {
+        status = profile[0x386 + entry];
+        locked = g_eventUnlocked[entry] == 0;
+    } else {
+        status = profile[0x3CF + entry];
+        locked = g_unlocked[entry] == 0;
+    }
+    if (isVehicle || !veh || locked)
+        return;
+    char *v = (char *)veh;
+    if (!(((*(int *)(v + 0x10) | *(int *)(v + 0x14)) != 0 && status != 3) ||
+          (*(int *)(v + 0x30) == 2 && status <= 0)))
+        return;
+    Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(root, l11);
+    CFeSpriteDef *badge = g_feTexDict.Alloc(root, l12);
+    Raw<CFeSpriteDef *>(0x80) = badge;
+    Raw<bool>(0xA2) = false;
+    CVec2 uv1(1.0f, 1.0f);
+    CVec2 size(47.0f, 23.5f);
+    CVec2 uv0(0.0f, 0.0f);
+    ((CFeSprite *)badge)->SetImage(&zero, &zero, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464514,
+                                   &uv0, &uv1, 0);
 }
 
 // FeFree (see FreeBlock below) expanded for the sprite-block slots of Func_E09F0.

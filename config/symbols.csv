@@ -5463,3 +5463,9 @@ address,name,kind,convention,confidence,source,notes
 0x0008C670,BoardIconStrip,function,cdecl,medium,p443_fe,results board icon-strip draw callback (origin; scale; unused; tint; ctx)
 0x0056FB90,g_fe_56FB90,data,,low,p443_fe,float squash strength in DrawTallySprite (initialiser-set)
 0x0056FC3C,g_fe_56FC3C,data,,low,p443_fe,float shadow offset scale in DrawTallySprite (initialiser-set)
+0x00096BA0,Func_96BA0,function,stdcall,low,p444_mix,COnlineScreen3ABF84 helper: takes the screen on the stack (ret 4); called by Refresh
+0x00096FE0,Func_96FE0,function,stdcall,low,p444_mix,COnlineScreen3ABF84 helper: row in EAX and mode on the stack (ret 4); copies a CFeTextRecord into the 0x56C850 array
+0x00464514,g_feTexture464514,data,,low,p444_mix,badge texture pointer used by C_vt_003AB4D0::Func_E0740 (g_carSlots+0x4FC)
+0x0056D250,g_fe_56D250,data,,low,p444_mix,CFeTextRecord (0x50 bytes) built by COnlineScreen3ABF84::Refresh from the 0x56D850 template
+0x004682E8,g_fe_4682E8,data,,low,p444_mix,UTF16 caption buffer written by Refresh (optional minus sign then IntToWStr)
+0x004678E0,g_fe_4678E0,data,,low,p444_mix,three pointers (cell text draw 0x1C3DB0, 0x1C4850, record 0x56D250) set by Refresh

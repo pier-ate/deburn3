@@ -1,0 +1,144 @@
+// Stand-ins for 0x97520 (COnlineScreen3ABF84::Refresh, p444_mix): the callees it calls and the
+// globals it reads (all owned by other TUs).
+#include "frontend/online/screens_C_vt_003ABF84.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/feheap.h"
+#include "frontend/fecommon.h"
+#include "frontend/online/onlinefe.h"
+#include "frontend/online/screens_C_vt_003ABF04.h"
+#include "frontend/fetextrecord.h"
+#include "gamemodes/modec.h"
+#include "gamemodes/modetext.h"
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+#include "hud/hudwidget.h"
+#include "common/conv.h"
+#include "common/pin.h"
+#include <float.h>
+
+static void (*volatile g_rfClob)();
+static volatile int g_rfSink[32];
+static void *volatile g_rfEsc[8];
+
+CFeHeapLayer *g_feHeapLayers;
+int           g_feNextLayer;
+CFeWidget    *g_feWidgets;
+int           g_feTextureId;
+CFeTexDict    g_feTexDict;
+void *volatile g_rfEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+
+extern "C" char g_widgetMgrStorage[0x7640];
+char g_widgetMgrStorage[0x7640];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); the real body.
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+{
+    CFeBlockList *list = &m_layers[layer].blocks;
+    CFeBlock *b = list->heap->freeList;
+    if (b) {
+        list->heap->freeList = b->next;
+        if (b->next)
+            b->next->prev = 0;
+        b->next = list->used;
+        if (list->used)
+            list->used->prev = b;
+        list->used = b;
+    }
+    CFeSpriteDef *s = (CFeSpriteDef *)(b + 1);
+    *(int *)((char *)s + 0x38) = parent;
+    return s;
+}
+
+CFont *g_font;
+char g_feCameraTarget[16];
+CTextBank *g_textBank;
+CPlayerKey g_localPlayerKey;
+UTF16 g_minusSign = '-';
+UTF16 g_thousandSep = ',';
+unsigned short *g_feTextHeap;
+bool g_fe_55490A;
+short g_fe_554968;
+void *g_fe_554990;
+void *g_fe_554994;
+CVec4 g_feCaptionColour;
+CFeTextRecord g_fe_56D850;
+CFeTextRecord g_fe_56D250;
+UTF16 g_fe_4682E8[16];
+struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
+void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_fe_4678E0, &g_localPlayerKey, &g_feCaptionColour,
+                                 &g_fe_55490A, &g_fe_554968, &g_fe_554990, &g_fe_554994, &g_feTextHeap };
+
+void DrawFeCellTextXformA() { g_rfSink[0] = 1; }
+void FeDrawCellTextA() { g_rfSink[1] = 2; }
+
+// 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX.
+void C_vt_003AB4A8::Func_ED140() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }
+// 0xED6C0: this on the stack (ret 4), calls out; realigns the frame.
+void C_vt_003AB4A8::Func_ED6C0()
+{
+    CONV_STACK_THIS();
+    CVec4 al;
+    al.x = 1.0f;
+    g_rfEsc[1] = &al;
+    g_rfSink[3] = m_10;
+    g_rfClob();
+}
+// 0x96BA0 / 0x96FE0: stdcall (ret 4), realign the frame; 0x96FE0 takes the row in EAX.
+void __stdcall Func_96BA0(COnlineScreen3ABF84 *screen)
+{
+    CONV_STACK(screen);
+    CVec4 al;
+    al.x = 1.0f;
+    g_rfEsc[2] = &al;
+    g_rfSink[4] = (int)screen;
+    g_rfClob();
+}
+void __stdcall Func_96FE0(int row, int mode)
+{
+    CONV_STACK(mode);
+    CVec4 al;
+    al.x = 1.0f;
+    g_rfEsc[3] = &al;
+    g_rfSink[5] = row + mode;
+    g_rfClob();
+}
+// 0x2C080 FormatWithText: name=ECX, dst and fmt on the stack, cdecl.
+void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
+{
+    CONV_STACK(dst);
+    CONV_STACK(fmt);
+    g_rfSink[6] = 1 << (int)&name;
+    g_rfEsc[4] = dst;
+    g_rfEsc[5] = (void *)fmt;
+    g_rfEsc[6] = (void *)name.text;
+    g_rfClob();
+}
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
+{
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_rfSink[7] = (int)dst;
+    g_rfSink[8] = value;
+    g_rfClob();
+    g_rfSink[9] = minDigits + separator;
+    return (UTF16 *)g_rfSink[7];
+}
+// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
+static volatile float g_rfSinkF;
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                               const CVec4 *colour, int a, int b, int c, float height, int d,
+                               float maxWidth)
+{
+    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
+    g_rfSink[10] = (int)font->baseline;
+    g_rfSink[10] += *text;
+    g_rfClob();
+    g_rfSinkF = font->baseline;
+    g_rfSinkF = font->baseline + 1.0f;
+    this->colour.x = 1.0f;
+    this->pos.x = 2.0f;
+    for (int i = 0; i < g_rfSink[10]; i++)
+        g_rfClob();
+}

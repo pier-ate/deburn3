@@ -4,6 +4,7 @@
 #define FE_WIDGETMGR
 #define FE_ALLOC
 #define FE_SETUPTEXT
+#define FE_FONTTEXT
 #include "widget_standins.h"
 #include "assets/events.h"
 #include "assets/vehicledb.h"
@@ -222,6 +223,11 @@ void *g_fe4A1D50;
 bool g_fe4A1D54;
 float g_fe571668;
 void *volatile g_drvEscapeE0E80[] = { &g_fe4A1D50, &g_fe4A1D54, &g_fe571668 };
+static __declspec(noinline) void CallE0740()
+{
+    ALIGN_PROVIDER();
+    g_picker.Func_E0740();
+}
 static __declspec(noinline) void CallE0E80()
 {
     ALIGN_PROVIDER();
@@ -235,6 +241,8 @@ void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
     g_psink[1] = &al; g_psink[2] = (void *)p; g_psink[3] = slot;
     g_feClob();
     g_sink[5] += (int)u;
+    g_sink[6] += (int)slot;
+    g_sink[7] += (int)slot;
 }
 static __declspec(noinline) void CallE0080(float t)
 {
@@ -265,7 +273,6 @@ PIN_FUNC(GetTrackPoint);
 // 0xE0740: this=EBX, holds an 8-aligned frame; 0xDC3E0: this=EDI, realigns the stack.
 float g_fePickStart = 0.4f, g_feLayoutRefW = 416.0f, g_fe571610 = 656.0f, g_fe571778 = 400.0f, g_fe4A1D64;
 void *volatile g_drvEscapeE0250[] = { &g_fePickStart, &g_feLayoutRefW, &g_fe571610, &g_fe571778, &g_fe4A1D64 };
-void C_vt_003AB4D0::Func_E0740() { CVec2 al(1.0f, 2.0f); g_psink[1] = &al; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this; }
 void C_vt_003AB4D0::Func_DC3E0() { CVec4 al; al.x = 1.0f; g_psink[1] = &al; int v = g_sink[5]; g_sink[3] = (int)this; g_feClob(); g_sink[4] += (int)this + v; g_sink[6] += v; g_sink[7] += v; }
 static __declspec(noinline) void CallE0250(float t)
 {
@@ -315,6 +322,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0250(t);
     CallE0CA0();
     CallE0E80();
+    CallE0740();
     CallDF6E0();
     return r;
 }
