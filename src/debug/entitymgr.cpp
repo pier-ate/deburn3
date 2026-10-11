@@ -2,7 +2,11 @@
 // overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
 #include <string.h>
+#include <stddef.h>
 #include <xtl.h>
+#include "ai/airoad.h"
+#include "world/worldenv.h"
+#include "vehicle/vehiclesim.h"
 #include "core/conv.h"
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
@@ -531,6 +535,172 @@ void __stdcall DrawLightChainB(CWorldStream *ws, int a, int b, bool all)
         c = rec[0x8C];
     }
 }
+
+// The debug buffer's wall table: 42 triangles (three corners and the normal, 64 bytes each) from +0xA80, the
+// count at +0x24C8 and the road position (segment, node) the walls start from at +0x24CC / +0x24D0. Filled by
+// BuildWalls for one local player's section of the track.
+struct SWallTri
+{
+    CVec4 p0, p1, p2, n;
+};
+struct SDebugWallBuffer
+{
+    char           pad0000[0xA80];
+    SWallTri       tri[42];             // +0xA80
+    char           pad1500[0x24C8 - 0x1500];
+    int            count;               // +0x24C8
+    CRoadSeg      *seg;                 // +0x24CC
+    unsigned short node;                // +0x24D0
+
+    void BuildWalls(int player);        // 0x1AC430 (this=ESI, ret 4)
+};
+typedef char CheckOff_WallCount[offsetof(SDebugWallBuffer, count) == 0x24C8 ? 1 : -1];
+typedef char CheckOff_WallTri[offsetof(SDebugWallBuffer, tri) == 0xA80 ? 1 : -1];
+
+// Section ranges that switch the walls on, keyed by the race's two header words (0x3F7660, two entries).
+struct SWallSection
+{
+    int keyA, keyB;                     // +0x00 compared with g_raceState.f0c / f10
+    int lo1, hi1, a1, b1;               // +0x08 section range, node offset, flip flag
+    int lo2, hi2, a2, b2;               // +0x18
+};
+SWallSection g_wallSections[2] = {      // 0x003F7660
+    { 0x691D4000, 0x50534190, 0x1C, 0x27, 0x4B0, 0, 0x50, 0x5C, 0x2BB, 1 },
+    { 0x69445000, 0x50534190, 0x48, 0x55, 0x46A, 1, 0x7D, 0x88, 0x274, 0 },
+};
+
+// One wall triangle: p0 already stored; the corners, then the normal a x b normalised out of line (0x11640).
+#define WALL_NORMAL(a, b)                                                                  \
+    do {                                                                                   \
+        __m128 na = (a);                                                                   \
+        __m128 nb = (b);                                                                   \
+        __m128 a1 = _mm_shuffle_ps(na, na, 0xC9);                                          \
+        __m128 b1 = _mm_shuffle_ps(nb, nb, 0xD2);                                          \
+        __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);                                          \
+        __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);                                          \
+        tri[count].n.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));               \
+        tri[count].n.Normalise();                                                          \
+    } while (0)
+
+// The quad over road node `nd` of track `trk`: its two points dropped 30 and raised 2020, two triangles.
+#define WALL_QUAD(trk, nd)                                                                 \
+    do {                                                                                   \
+        const unsigned short *pr = (const unsigned short *)(trk)->m_points + (nd) * 2;     \
+        const CVec4 *pts = (const CVec4 *)g_pickupState[4];                                \
+        q1.v = pts[pr[1]].v;                                                             \
+        q0.v = pts[pr[0]].v;                                                             \
+        q2.v = q0.v;                                                                   \
+        q3.v = q1.v;                                                                   \
+        q0.SetY(q0.GetY() - 30.0f);                                                    \
+        q1.SetY(q1.GetY() - 30.0f);                                                    \
+        q2.SetY(q2.GetY() + 2020.0f);                                                  \
+        q3.SetY(q3.GetY() + 2020.0f);                                                  \
+        tri[count].p0.v = q0.v;                                                          \
+        if (!flip) {                                                                       \
+            tri[count].p1.v = q1.v;                                                      \
+            tri[count].p2.v = q2.v;                                                      \
+            WALL_NORMAL(_mm_sub_ps(q2.v, q0.v), _mm_sub_ps(q1.v, q0.v));           \
+            count++;                                                                       \
+            tri[count].p0.v = q2.v;                                                      \
+            tri[count].p1.v = q1.v;                                                      \
+            tri[count].p2.v = q3.v;                                                      \
+            WALL_NORMAL(_mm_sub_ps(q3.v, q2.v), _mm_sub_ps(q1.v, q2.v));           \
+        } else {                                                                           \
+            tri[count].p1.v = q2.v;                                                      \
+            tri[count].p2.v = q1.v;                                                      \
+            WALL_NORMAL(_mm_sub_ps(q1.v, q0.v), _mm_sub_ps(q2.v, q0.v));           \
+            count++;                                                                       \
+            tri[count].p0.v = q1.v;                                                      \
+            tri[count].p1.v = q2.v;                                                      \
+            tri[count].p2.v = q3.v;                                                      \
+            WALL_NORMAL(_mm_sub_ps(q1.v, q2.v), _mm_sub_ps(q3.v, q2.v));           \
+        }                                                                                  \
+        count++;                                                                           \
+    } while (0)
+
+#pragma inline_depth(0)             // the game calls CVec4::GetY/SetY/Normalise (0x11550/0x11560/0x11640) out of line
+// FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING frame 0x58 vs 0x68 and stack-slot layout of the quad points and Clamp temps; ours hoists the g_raceState keys out of the section loop where the game reloads them; control flow, callees (GetY/SetY/Normalise out of line, MMX clamp) and the cross products agree; tried: CONV_STACK(player), goto-found loop, nested ifs, Field vs raw casts, q[4] (vector ctor call), four locals, struct of four points, split Max/Min temps)
+// Builds the wall triangles beside the road for local player `player`: finds the track section the player's
+// stream is in, looks it up in g_wallSections, walks the road graph to the end of its first link chain and
+// emits one quad per node along the second link chain from there (shifted by the section's node offset).
+void SDebugWallBuffer::BuildWalls(int player)
+{
+    CONV_STACK(player);
+    struct { CVec4 p0, p1, p2, p3; } qs;    // one block: the four points sit in ascending slots
+    CVec4 &q0 = qs.p0, &q1 = qs.p1, &q2 = qs.p2, &q3 = qs.p3;
+    count = 0;
+    CLocalSlot *slot = player < g_localCountA ? (CLocalSlot *)((char *)&g_localSlotA + player * 0x4AD0) : 0;
+    int stream = *((signed char *)slot + 0x217);
+    int lane = *((signed char *)slot + 0x216);
+    CWorldStream *ws = &g_worldStreams[stream];
+    int section = -1;
+    if (lane >= 0) {
+        // CWorldStream::ReadyB(lane), expanded (inline_depth(0) is in force)
+        SStreamBlock *blk = 0;
+        if ((ws->m_loadedB == ws->m_wantB || lane != ws->m_loadedB % ws->m_numB) && lane < ws->m_numB)
+            blk = ws->m_blocksB[lane]->state == kBlockReady ? ws->m_blocksB[lane] : 0;
+        if (blk)
+            section = blk->section;
+    }
+    int i;
+    int want, flip;
+    for (i = 0; i < 2; i++) {
+        if (g_wallSections[i].keyA == g_raceState.f0c && g_wallSections[i].keyB == g_raceState.f10) {
+            if (section > g_wallSections[i].lo1 && section < g_wallSections[i].hi1) {
+                want = g_wallSections[i].a1;
+                flip = g_wallSections[i].b1;
+                goto found;
+            }
+            if (section > g_wallSections[i].lo2 && section < g_wallSections[i].hi2) {
+                want = g_wallSections[i].a2;
+                flip = g_wallSections[i].b2;
+                goto found;
+            }
+        }
+    }
+    return;
+found:
+    CRoadSeg *rs = seg;
+    unsigned short nd = node;
+    CRoadNode *rn = &rs->m_track->m_nodes[nd];
+    int off = want - *(short *)rn;
+    unsigned char s = rn->m_seg[0];
+    unsigned short n = rn->m_next[0];
+    while (s != 0xFF) {
+        rs = &g_roadSegs[s];
+        nd = n;
+        rn = &rs->m_track->m_nodes[nd];
+        s = rn->m_seg[0];
+        n = rn->m_next[0];
+    }
+    if ((short)off) {
+        CRoadTrack *trk = rs->m_track;
+        int x = (short)off + nd;
+        if (trk->m_loops) {
+            x = (x + trk->m_count) % trk->m_count;
+        } else {
+            int hi = trk->m_count - 1;
+            // The game inlines core/maths.h Clamp (MMX Max then Min) here; inline_depth(0) in this TU keeps it
+            // out of line, so this plain clamp stands in (same result; part of why 0x1AC430 is NONMATCHING).
+            x = x < 0 ? 0 : x;
+            x = x > hi ? hi : x;
+        }
+        nd = (unsigned short)x;
+    }
+    WALL_QUAD(rs->m_track, nd);
+    rn = &rs->m_track->m_nodes[nd];
+    s = rn->m_seg[1];
+    n = rn->m_next[1];
+    while (s != 0xFF) {
+        rs = &g_roadSegs[s];
+        nd = n;
+        WALL_QUAD(rs->m_track, nd);
+        rn = &rs->m_track->m_nodes[nd];
+        s = rn->m_seg[1];
+        n = rn->m_next[1];
+    }
+}
+#pragma inline_depth()
 
 // FUNCTION: 0x001acd20
 // Draws the buffered debug triangles (count at +0x24C4, vertices at +0x1500) when enabled (+0x24D8).

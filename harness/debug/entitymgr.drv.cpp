@@ -110,6 +110,21 @@ extern "C" __declspec(dllexport) void HarnessEntry5()
 {
     g_sink = EntityMgr_LoadStep((CEntityMgr *)g_entityMgrStorage);
 }
+#include "ai/airoad.h"
+#include "world/worldenv.h"
+#include "gamemodes/modec.h"
+int g_pickupState[10];                  // 0x73A164
+CRoadSeg g_roadSegs[64];                // 0x60EA2C
+int g_localCountA;                      // 0x731F90
+CRaceState g_raceState;                 // 0x73A178
+CLocalSlot g_localSlotA;                // 0x667E90
+void *volatile harness_escapeWalls[] = { &g_raceState };
+// 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
+struct SDebugWallBuffer { void BuildWalls(int player); };
+extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)
+{
+    ((SDebugWallBuffer *)buf)->BuildWalls(player);
+}
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
     EntityMgr_Release((CEntityMgr *)g_entityMgrStorage);

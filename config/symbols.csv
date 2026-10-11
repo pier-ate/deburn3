@@ -5631,3 +5631,6 @@ address,name,kind,convention,confidence,source,notes
 0x00570D04,kRowWindow,data,,low,p501_fe,prompt row stagger window float (inferred 0.4)
 0x00570CD4,kRowWindowInv,data,,low,p501_fe,inverse of the stagger window (inferred)
 0x00570C88,kHoldInv,data,,low,p501_fe,pulse scale float after kBarEdge (inferred 2.5)
+0x001AC430,SDebugWallBuffer::BuildWalls,function,thiscall,medium,p503_mix,"wall triangles beside the road for one local player; this=ESI debug buffer, player on stack, ret 4; called by 0x1AB820"
+0x003F7660,g_wallSections,data,SWallSection[2],medium,p503_mix,"two 0x28-byte entries keyed by g_raceState.f0c/f10: section ranges that enable the debug walls"
+0x00667E90,g_localSlotA,data,,likely,p503_mix,"0x4AD0-byte local-player records (header declares only the first 0x219 bytes)"
