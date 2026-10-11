@@ -150,8 +150,14 @@ inline CExtrasMode &ExtrasMode() { return *(CExtrasMode *)&g_screenMgr.m_s1090; 
 // on the stack, movie id in EAX, ret 0xC).
 struct CMovieScreen
 {
-    char  pad[0x10];
-    void  Play(int movie, int a, int b);
+    char  pad00[4];
+    int   m_04;
+    float m_fade;                       // +0x08 the fade time of the kind
+    bool  m_0c;
+    bool  m_0d;
+    bool  m_0e;
+    bool  m_0f;
+    bool  Play(int movie, int a, bool b);
 };
 inline CMovieScreen &MovieScreen() { return *(CMovieScreen *)&g_screenMgr.m_s37E4; }
 

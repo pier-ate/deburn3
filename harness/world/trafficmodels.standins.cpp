@@ -46,7 +46,8 @@ float CDistancePath::ParamAt(float distance) const
     return g_sf2;
 }
 
-// 0x1A6070: link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10).
+// 0x1A6070: link=EBX, pos=EAX, point=EDX, node=EDI, four stack arguments (ret 0x10). The real body is in
+// src/world/trafficmodels.cpp under #if 0 (p471_mix: enabling it costs StepLinks 0x1A5FE0's MATCH).
 void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int s0, int s1, int s2, int s3)
 {
     CONV_STACK(s0);

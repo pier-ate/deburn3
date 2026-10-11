@@ -24,12 +24,13 @@ void CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this
 // 0x81090: this and mode on the stack, ret 8.
 bool C_vt_003AC03C::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
-void CMovieScreen::Play(int movie, int a, int b)
+bool CMovieScreen::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
     g_sink[5] = movie;
     g_clob();
     g_sink[6] = a + b;
+    return true;
 }
 
 C_vt_003AC138 g_state318;

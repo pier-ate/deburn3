@@ -88,7 +88,7 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh() { g_clob(); g_s7[15] = (int)this; g_s7[16] = (int)this; return true; }
 // 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
-void CMovieScreen::Play(int movie, int a, int b)
+bool CMovieScreen::Play(int movie, int a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);
@@ -97,6 +97,7 @@ void CMovieScreen::Play(int movie, int a, int b)
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_s7[18] = (int)this + a + b;
+    return true;
 }
 // 0x7B970 OpenClassMenu7B970: screen=EAX.
 struct SClassMenu;

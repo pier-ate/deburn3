@@ -9,6 +9,12 @@
 #include "cg1/unicode.h"
 #include "cg1/lobbyclient.h"          // SLobbyAccount
 #include "frontend/menuflow.h"          // g_menuFlow (the account form is its state at +0x830)
+#include "core/conv.h"
+#include "frontend/fescreen.h"
+#include "frontend/felist.h"
+#include "net/netsession_min.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
 
 // FUNCTION: 0x00092140 ?CloseCursor@COnlineScreen3ABFAC@@
 // Called by Slot0 (this in EBP) and the flow state 0x6CC60 (this = g_screenMgr+0x...).
@@ -17,6 +23,150 @@ void COnlineScreen3ABFAC::CloseCursor()
     if (m_state == 1) {
         m_state = 0;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+    }
+}
+
+// FUNCTION: 0x000919f0 ?Slot0@COnlineScreen3ABFAC@@UAEXXZ
+// Per-frame update in phase 5. State 0: the keyboard cursor (up/down move, accept on the last entry opens
+// the keyboard, back leaves); 1: the keyboard (d-pad moves, accept selects, the shoulder buttons change
+// page, back closes it); 2: waits for the lobby request (success leaves, failure shows the error prompt);
+// 3: the error prompt. this = EBP.
+void COnlineScreen3ABFAC::Slot0()
+{
+    CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
+    if (g_feScreenPhase != 5)
+        return;
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    switch ((unsigned char)m_state) {
+    case 3:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        if (g_widgetMgr.m_w0E70.m_active)
+            g_widgetMgr.m_w0E70.Func_CCC90();
+        m_state = 0;
+        return;
+    case 0:
+        if (g_race.input.MenuUp(0) && ((CFeListPos *)&m_pos)->Prev())
+            return;
+        if (g_race.input.MenuDown(0) && ((CFeListPos *)&m_pos)->Next())
+            return;
+        if (g_race.input.MenuAccept(0)) {
+            if (m_pos != 5)
+                return;
+            m_state = 1;
+            w.Func_CDDD0(true, 0);
+            w.Func_D0120(0x280);
+            w.SetText(m_name, false);
+            *(int *)&w.m_320C[0] = 0x11;
+            return;
+        }
+        if (g_race.input.MenuBack(0))
+            OnlineScreenBack(3);
+        return;
+    case 1: {
+        if (g_race.input.MenuLeft(0)) {
+            w.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            w.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            w.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            w.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            w.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage2();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            CloseCursor();
+        }
+        return;
+    }
+    case 2:
+        CLobbyClient *lobby = &g_netSession.m_lobby;    // a virtual call (slot 3), not devirtualised
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            OnlineScreenAccept();
+            return;
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            if (code != -7) {
+                m_state = 3;
+                if (g_widgetMgr.m_w0E70.m_active)
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                const unsigned short **strings = g_textBank->strings;
+                const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[2].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+                if (g_promptButtons[2].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+                return;
+            }
+            g_fe_557A68 = 0x22;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            return;
+        }
+        }
+        return;
     }
 }
 

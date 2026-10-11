@@ -6,6 +6,15 @@
 #include "core/textbank.h"
 #include "net/netsession_min.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"      // g_onlinePlayers
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+#include "frontend/screenmgr.h"
+#include "frontend/flowscreens.h"
+#include "frontend/feheap.h"
+#include "frontend/femisc.h"
+#include "app/feloader.h"
+#include "core/conv.h"
+#include "cg1/wstring.h"
+#include "score/scoremessage.h"
 
 // FUNCTION: 0x000780d0
 // Waits for the button prompt (g_widgetMgr+0xE70) to be dismissed, then leaves the screen.
@@ -86,4 +95,180 @@ void C_vt_003ABFEC::Slot0()
             return;
         }
     }
+}
+
+// Per-movie tables of the movie screen (rdata 0x38FE70-0x38FFC0, 0x39DDF0-0x39E978, 0x39FB50), indexed by the
+// movie id; the mode `a` of Play picks the table (the flow steps FlowStepA 0x64BD0 pass 1..6 and 8..11).
+extern const int kPlayMovieB[5];        // 0x0038FE70 mode 6: movie ids 0x1B..0x1F
+extern const int kPlayTextB[5];         // 0x0038FE84 mode 6: caption texts 0xCA5..0xCA9
+extern const int kPlayArg3[];           // 0x0038FE98 mode 3: the setup argument
+extern const int kPlayMovie3[];         // 0x0038FEC0 mode 3
+extern const int kPlayMovie4[];         // 0x0038FEE8 mode 4
+extern const int kPlayMovie2[];         // 0x0038FF10 mode 2
+extern const int kPlayMovie1[];         // 0x0038FF60 mode 1
+extern const int kPlayMovie5[];         // 0x0038FF70 mode 5
+extern const int kPlayMovieA[3];        // 0x0038FF98 mode 8: movie ids 0x20..0x22
+extern const int kPlayTextA[3];         // 0x0038FFA4 mode 8: title texts
+extern const int kPlayHelpA[3];         // 0x0038FFB0 mode 8: help texts
+extern const UTF16 kPlayTextSep[];      // 0x0038FFBC mode 5: a run of spaces between the two texts
+extern const int kPlayText1[];          // 0x0039FB50 mode 1: title text
+extern const int kPlayText2[];          // 0x0039E978 mode 2: title text
+extern const int g_modeTextIdsOn0[];    // 0x0039DDF0
+extern const int g_modeTextIdsOn1[];    // 0x0039E8F8
+extern const int kPlayText5b[];         // 0x0039DE18 mode 5: the second text
+extern const unsigned g_milestoneNeed[10];  // 0x0039DE4C
+extern int   g_fe_4D4248;               // 0x004D4248 (g_feLoader+0x240: the notice style of the last Show)
+extern float g_feMovieFadeA;           // 0x0056B0E8
+extern float g_feMovieFadeB;            // 0x0056B0F4
+extern float g_feMovieFadeC;            // 0x0056B0E0
+extern float g_feMovieFadeD;            // 0x0056B0A8
+
+// Restarts the full-screen fader (g_widgetMgr.m_w0000) in `style`; the same block as C_vt_003AC06C.cpp's
+// FeFaderBegin (it realigns the caller's frame `and esp,-16` through a 16-byte object the optimiser deletes).
+static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
+{
+    CONV_ALIGN16_OBJ();
+    int layer = w->m_layer;
+    int inner = layer + 2;
+    int outer = layer + 1;
+    w->m_64 = g_feFlag_55927D;
+    w->m_active = true;
+    w->m_0B = false;
+    w->m_style = style;
+    w->m_fade = -1.0f;
+    w->m_fadeTime = -1.0f;
+    w->m_68 = false;
+    g_feHeapLayers[inner].mode = 16;
+    g_feHeapLayers[outer].mode = 8;
+    return layer;
+}
+
+// FUNCTION: 0x000782f0 ?Play@CMovieScreen@@QAE_NHH_N@Z (NONMATCHING register homes: the game keeps movie in EBX, the constant 5 in EDI and `this` in ESI, with a 0x24 frame; ours has movie in EDI, 5 in EBX, this reloaded from [ebp+8] and a 0x14 frame (the game spills movie/text/style/flag to 0x1B..0x2C); same shape, tables and calls; tried: style=5 in cases 8/9 (constant now kept in a register), 2 builds)
+// Starts movie `movie` of kind `a` (1..6, 8..11) on the movie screen (g_screenMgr.m_s37E4): makes it the
+// current screen, stops the loader's movie, picks the title/help texts and fade time of the kind, restarts the
+// full-screen fader and sets up the caption widgets. b = the button is not needed. movie=EAX, this/a/b on the
+// stack (ret 0xC).
+bool CMovieScreen::Play(int movie, int a, bool b)
+{
+    int  textId = 0x547;                // no title text
+    int  style = 5;
+    bool show = true;
+    int  arg = movie;
+    int  v;
+    SetCurrentScreen(this);
+    m_0f = false;
+    if (g_fe_4D4244 != 0x18 && g_fe_4D4244 != 1) {
+        g_feLoader.Func_154A0();
+        g_feLoader.StopMovie();
+    }
+    m_fade = g_feMovieFadeA;
+    switch (a) {
+    case 6:
+        textId = kPlayTextB[movie];
+        v = kPlayMovieB[movie];
+        m_fade = g_feMovieFadeB;
+        show = false;
+        break;
+    case 1:
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText1[movie]]);
+        textId = 0x6D4;
+        style = 9;
+        v = kPlayMovie1[movie];
+        break;
+    case 2:
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[kPlayText2[movie]]);
+        textId = 0x6D9;
+        style = 9;
+        m_fade = g_feMovieFadeC;
+        v = kPlayMovie2[movie];
+        break;
+    case 3:
+        arg = kPlayArg3[movie];
+        v = kPlayMovie3[movie];
+        textId = 0x9A8;
+        style = 6;
+        m_fade = g_feMovieFadeD;
+        break;
+    case 4:
+        g_widgetMgr.m_w0D08.Func_CA200(g_textBank->strings[g_modeTextIdsOn1[movie]]);
+        textId = 0x6D8;
+        style = 6;
+        v = kPlayMovie4[movie];
+        break;
+    case 5: {
+        const UTF16 *s1 = g_textBank->strings[g_modeTextIdsOn0[movie]];
+        const UTF16 *s2 = g_textBank->strings[kPlayText5b[movie]];
+        int need = g_milestoneNeed[movie];
+        textId = 0x6D7;
+        style = 7;
+        UTF16 *dst = g_feTextHeap;
+        g_feTextHeap = dst + WStrLen(s1) + WStrLen(kPlayTextSep) + 0x42;
+        FormatInt(&need, dst, s2);
+        WStrCat(dst, kPlayTextSep);
+        WStrCat(dst, s1);
+        g_widgetMgr.m_w0D08.SetHelpOne(dst, 0, 80.0f);
+        v = kPlayMovie5[movie];
+        break;
+    }
+    case 11:
+        textId = 0xCA3;
+        style = 7;
+        v = 0x24;
+        break;
+    case 10: {
+        textId = 0xCA3;
+        style = 7;
+        int m = movie;
+        if (m < 2)
+            m = 1 - m;
+        v = m + 0x23;
+        break;
+    }
+    case 9: {
+        textId = 0xCA4;
+        style = 5;
+        int m = movie;
+        if (m < 2)
+            m = 1 - m;
+        v = m + 0x23;
+        break;
+    }
+    case 8:
+        textId = kPlayTextA[movie];
+        style = 5;
+        v = kPlayMovieA[movie];
+        if (movie == 2) {
+            m_fade = -1.0f;
+            m_0f = true;
+            show = false;
+        } else if (!b) {
+            g_widgetMgr.m_w0D08.SetHelpOne(g_textBank->strings[kPlayHelpA[movie]], 0, 80.0f);
+        }
+        break;
+    }
+    C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
+    FeFaderBegin(w, 4);
+    w->Start(0);
+    w->Update();
+    g_fe_4D4248 = v;
+    if (b) {
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        m_0e = true;
+    } else {
+        g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+        m_0e = false;
+        if (show)
+            g_widgetMgr.m_w6868.Setup(a, arg);
+    }
+    if (m_0f)
+        g_widgetMgr.m_w7580.Func_C3370(b);
+    if (textId == 0x547 || textId == 0xF90)
+        FeTitleSetStyle(&g_widgetMgr.m_w0A98, style);
+    else
+        g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[textId]);
+    g_widgetMgr.m_w0A7C.Refresh();
+    m_04 = 0;
+    m_0c = false;
+    m_0d = false;
+    return true;
 }

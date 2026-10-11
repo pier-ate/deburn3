@@ -5566,3 +5566,7 @@ address,name,kind,convention,confidence,source,notes
 0x0056EFD8,g_fe_56EFD8,data,,low,p470_mix,CVec2 scroll bar anchor
 0x0056EFF0,g_fe_56EFF0,data,,low,p470_mix,float scroll bar height
 0x00405950,s_listPivot,data,,low,p470_mix,CVec2 (0.5,0)
+0x000919F0,COnlineScreen3ABFAC::Slot0,function,thiscall(virtual slot 0),high,p471_mix,harness MATCH; states 0 cursor 1 keyboard 2 lobby request 3 error prompt
+0x0038FFBC,kPlayTextSep,data,wchar[],medium,p471_mix,run of spaces between the two texts of mode 5
+0x0056B0E0,g_feMovieFadeC,data,float,low,p471_mix,movie fade time of mode 2 (name placeholder)
+0x0056B0A8,g_feMovieFadeD,data,float,low,p471_mix,movie fade time of mode 3 (name placeholder)

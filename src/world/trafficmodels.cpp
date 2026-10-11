@@ -908,6 +908,126 @@ void AddDriverToBatch(CTrafficDriver *driver, int id, CDriverBatch *batch)
     batch->count++;
 }
 
+#if 0   // p471_mix: the real body is disabled: with it visible, StepLinks 0x1A5FE0 (a MATCH with the stand-in) regresses.
+// FUNCTION: 0x001a6070 ?RunLink@@YGXHPAUCRoadNode@@HHHHHH@Z (NONMATCHING not compared: enabling it moves the callers' code (StepLinks 0x1A5FE0 stops matching), so the harness keeps the register-convention stand-in; body follows the disassembly; the MVP draft is still in traffic_003.cpp)
+// link=EBX, node=EDI, pos=EAX, point=EDX, stack (side, racers, count, mode), ret 0x10. Spawns the traffic of
+// one node link over the point span [min(pos, point), max(pos, point)]: the number of cars is
+// span / (speed mph * 0.44704) / 60 * the sum of the link's six rates; each one is placed at a (randomly
+// spaced, +-30% jittered) parameter, checked with CanUse, typed with PickSlot / PickSpawnEntry and spawned
+// with SpawnOnLink; a car within 160 m of a racer is removed.
+void __stdcall RunLink(int link, CRoadNode *node, int pos, int point, int side, int racers, int count, int mode)
+{
+    int key2 = 0, key3 = 0;
+    unsigned char weight2 = 0;
+    int index = node->m_links->path[link];
+    CTrafficPath *path = index == 0xFF ? 0 : &g_trafficPaths[index];
+    if (node->m_links->m_pad0C & 2)
+        return;
+    int lo = point, hi = pos;
+    if (pos < point) {
+        lo = pos;
+        hi = point;
+    }
+    const CDistanceEntry *e = path->curve.m_table->entries;
+    float span;
+    if (!mode) {
+        span = e[hi].distance - e[lo].distance;
+    } else {
+        unsigned char c = g_laneCars[path->laneBase + lo];
+        int end;
+        if (c == 0xFF) {
+            c = path->firstCar;
+            end = path->curve.m_table->count - 1;
+        } else {
+            end = (int)*(float *)((char *)&g_trafficCars[c] + 0x30);
+            c = *((unsigned char *)&g_trafficCars[c] + 0x45);
+        }
+        int start = c == 0xFF ? 0 : (int)*(float *)((char *)&g_trafficCars[c] + 0x30);
+        if (end < hi)
+            span = e[hi].distance - e[lo].distance;
+        else if (end - hi >= lo - start)
+            span = e[hi].distance - e[start].distance;
+        else
+            span = e[end].distance - e[lo].distance;
+    }
+    float sum = 0.0f;
+    for (int k = 0; k < 6; k++)
+        sum += node->m_times[link][k];
+    if (!(sum > 0.0f))
+        return;
+    float speed = *(float *)node->m_00[link] * 0.44704f;
+    if (!(speed > 0.0f))
+        return;
+    float n = span / speed * 0.016666668f * sum;
+    if (!(n >= 0.5f))
+        return;
+    float spacing = span / n;
+    int total = (int)(n + 0.5f);
+    float flo = (float)lo, fhi = (float)hi;
+    for (int i = 0; i < total; i++) {
+        float r = spacing;
+        if (!g_trafficFrozen && !g_trafficNoBlink)
+            r = g_trafficRandom.Float() * spacing;
+        float p = path->curve.ParamAt((float)i * r) + flo;
+        p = (g_trafficRandom.Float() - 0.5f) * 2.0f * p * 0.3f + p;
+        if (flo > p) p = flo;
+        if (p > fhi) p = fhi;
+        if (!node->CanUse(link, side, (int)p))
+            continue;
+        int slot = node->PickSlot(link, sum);
+        int key0, key1;
+        unsigned char weight;
+        CSpawnEntry *se = PickSpawnEntry(slot);
+        key0 = se->keyA;
+        key1 = se->keyB;
+        weight = ((CSpawnWeights *)se)->Pick();
+        int mask = 0;
+        if (slot == 4) {
+            CSpawnEntry *s2 = PickSpawnEntry(11);
+            key2 = s2->keyA;
+            key3 = s2->keyB;
+            weight2 = ((CSpawnWeights *)s2)->Pick();
+            mask = 11;
+        }
+        CTrafficDriver *d = g_trafficWorld.SpawnOnLink(slot, key0, key1, mask, key2, key3, path, p,
+                                                       *(float *)node->m_00[link], node->m_times[link][slot],
+                                                       weight, weight2, 0);
+        if (!d)
+            return;
+        char *route = (char *)d->m_route;
+        CDistanceTable *t;
+        if (node->m_tables[link]->count < 1) {
+            route[0x47] = (char)0xFF;
+            t = 0;
+        } else {
+            route[0x47] = node->m_cursor[link];
+            node->m_cursor[link]++;
+            node->m_cursor[link] = node->m_cursor[link] % node->m_tables[link]->count;
+            if (!node->m_tables[link])
+                route[0x47] = (char)0xFF;
+            t = node->m_tables[link];
+        }
+        *(CDistanceTable **)(route + 0x38) = t;
+        *(float *)route = *(float *)node->m_00[link];
+        if (*(float *)(route + 0x38) == 0.0f && !g_trafficFrozen && !g_trafficNoBlink) {
+            float f = g_trafficRandom.Float();
+            *(float *)route = ((f - 0.5f) + (f - 0.5f)) * *(float *)route * 0.15f + *(float *)route;
+        }
+        for (int k = 0; k < count; k++) {
+            const float *rp = *(const float **)(racers + k * 0x10);
+            const CVec4 &dp = *(const CVec4 *)((char *)d + 0xA0);
+            float dx = rp[0] - dp.x, dz = rp[2] - dp.z;
+            float dist;
+            _mm_store_ss(&dist, _mm_sqrt_ss(_mm_set_ss(dx * dx + 0.0f + dz * dz)));
+            if (dist < 160.0f) {
+                d->Remove();
+                break;
+            }
+        }
+    }
+}
+#endif
+
 // FUNCTION: 0x001a6610
 bool CRoadNode::CanUse(int link, int side, int point)
 {

@@ -1,6 +1,8 @@
 // Harness driver for src/frontend/online/C_vt_003ABFAC.cpp.
 #include "frontend/online/screens_C_vt_003ABFAC.h"
 #define FE_DEFINE_SCREEN_GLOBALS
+#define FE_STANDIN_PLAY
+#define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
 CTextBank *g_textBank;
 #define ONL_WIDGETMGR
@@ -8,10 +10,14 @@ CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
 #define ONL_PROMPTTEXTS
 #define ONL_LOBBY
+#define ONL_POLL
+#define ONL_CCC90
+#define ONL_LIST_NEXT
+#define ONL_LIST_PREV
+#define ONL_ERRORTEXT
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 
-void COnlineScreen3ABFAC::Slot0() {}
 void COnlineScreen3ABFAC::Slot1() {}
 COnlineScreen3ABFAC g_screenA, g_screenB;
 // g_menuFlow is a member of a bigger object in the game: raw storage.
@@ -38,4 +44,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     AlignedCaller1();
     AlignedCaller2(n);
     g_screenB.ConfirmName();
+    CScreen *s = &g_screenA;
+    s->Slot0();
 }
