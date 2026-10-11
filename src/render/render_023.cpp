@@ -32,8 +32,82 @@ void SetScreenBlurStates()
     RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS);
 }
 
+#include <math.h>
+#include "render/water.h"
+extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
+
+struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
+{
+    float x, y, z, rhw;
+    DWORD diffuse;
+    float t[4][2];
+};
+
+static __forceinline int Mvp_GmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
+
+// The safe-area rectangle both passes use (gm+0x9B0/+0x9B4 x margins, +0x9B8 y margin, the viewport
+// Y +0x604 and Height +0x60C as unsigned, the screen width +0x3BC).
+static __forceinline void Mvp_BlurSafeRect(float r[4])
+{
+    r[0] = (float)Mvp_GmInt(0x9B0);
+    r[1] = (float)(DWORD)Mvp_GmInt(0x604) + (float)Mvp_GmInt(0x9B8);
+    r[2] = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
+    r[3] = (float)(DWORD)Mvp_GmInt(0x60C) - (float)Mvp_GmInt(0x9B8);
+}
+
+static __forceinline void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
+{
+    v->x = x;
+    v->y = y;
+    v->z = 0.0f;
+    v->rhw = 1.0f;
+    v->diffuse = diffuse;
+}
+
+// FUNCTION: 0x000474d0 (NONMATCHING 3000-byte body: the game builds every tap through CVec2 temporaries copied via integer registers and runs the pow on x87 with the results stored to a 0x14C frame; this is the plain-float version of the old MVP draft; tried: 1 compile of the draft shape)
+// Second speed-blur pass (EntityMgr_Prepare 0x1AE693, params = the view's blur block in EDI): the
+// half-size target gm+0x8A8 -> the back buffer, SRCALPHA / INVSRCALPHA, PS gm+0x478. Taps: pow(s, K)
+// four times with K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle.
+void DrawScreenBlur2(const float *p)
+{
+    char *gm = (char *)&g_graphicsManager;
+    double k = pow((double)-1.1f, 3.0);
+    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
+    float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
+    float cx = p[4] * hw, cy = p[5] * hh;
+    float sx = p[6], sy = p[7];
+    SScreenBlurVertex v[4];
+    for (int i = 0; i < 4; i++) {
+        sx = (float)pow((double)sx, k);
+        sy = (float)pow((double)sy, k);
+        float ax = cx - cx * sx, bx = cx - (cx - hw) * sx;
+        float ay = cy - cy * sy, by = cy - (cy - hh) * sy;
+        v[0].t[i][0] = ax; v[0].t[i][1] = ay;
+        v[1].t[i][0] = bx; v[1].t[i][1] = ay;
+        v[2].t[i][0] = bx; v[2].t[i][1] = by;
+        v[3].t[i][0] = ax; v[3].t[i][1] = by;
+    }
+    float r[4];
+    Mvp_BlurSafeRect(r);
+    Mvp_BlurVertex(&v[0], r[0], r[1], diffuse);
+    Mvp_BlurVertex(&v[1], r[2], r[1], diffuse);
+    Mvp_BlurVertex(&v[2], r[2], r[3], diffuse);
+    Mvp_BlurVertex(&v[3], r[0], r[3], diffuse);
+    RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
+    RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
+    RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
+    static const float c[2][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.75f } };
+    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
+    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
+    RestoreBackBuffer(&g_graphicsManager);
+    for (int s = 0; s < 4; s++)
+        g_rwXbStageTexture[s] = gm + 0x8A8;
+    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
+    SetPlainTexturedPassStates();
+}
+
 #ifdef B3_MVP
-// ---- 0x461C0 / 0x474D0: the speed blur (MVP drafts from the disassembly, mvp_loop41) ----
+// ---- 0x461C0: the speed blur (MVP draft from the disassembly, mvp_loop41) ----
 // Both take the view's blur parameters (g_currentView2+0x60, filled by BlurSetup 0x459C0) in a register
 // (0x461C0: EAX, 0x474D0: EDI) and draw one D3DPT_QUADLIST of four XYZRHW|DIFFUSE|TEX4 vertices (0x34
 // bytes) through RwXbDrawWithState 0x1D7D50. Every texture stage samples the same source with its own zoom
@@ -47,38 +121,6 @@ void SetScreenBlurStates()
 //            (0x3EA958: lerps 1/2, 3/4; alpha = t3.a * v0.a). Taps: pow(s, K) four times with
 //            K = pow(-1.1, 3) = -1.331, unclamped, over the 320x240 texel rectangle. Ends with
 //            SetPlainTexturedPassStates 0x41270.
-#include <math.h>
-#include "render/water.h"
-extern "C" void RwXbDrawWithState(int mode, int count, int verts, int stride);   // 0x001D7D50 (cdecl)
-
-struct SScreenBlurVertex                // 0x34 bytes: D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX4
-{
-    float x, y, z, rhw;
-    DWORD diffuse;
-    float t[4][2];
-};
-
-static int Mvp_GmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
-
-// The safe-area rectangle both passes use (gm+0x9B0/+0x9B4 x margins, +0x9B8 y margin, the viewport
-// Y +0x604 and Height +0x60C as unsigned, the screen width +0x3BC).
-static void Mvp_BlurSafeRect(float r[4])
-{
-    r[0] = (float)Mvp_GmInt(0x9B0);
-    r[1] = (float)(DWORD)Mvp_GmInt(0x604) + (float)Mvp_GmInt(0x9B8);
-    r[2] = (float)Mvp_GmInt(0x3BC) - (float)Mvp_GmInt(0x9B4);
-    r[3] = (float)(DWORD)Mvp_GmInt(0x60C) - (float)Mvp_GmInt(0x9B8);
-}
-
-static void Mvp_BlurVertex(SScreenBlurVertex *v, float x, float y, DWORD diffuse)
-{
-    v->x = x;
-    v->y = y;
-    v->z = 0.0f;
-    v->rhw = 1.0f;
-    v->diffuse = diffuse;
-}
-
 void Mvp_DrawScreenBlur_461C0(void *params)
 {
     const float *p = (const float *)params;
@@ -123,45 +165,6 @@ void Mvp_DrawScreenBlur_461C0(void *params)
         g_rwXbStageTexture[s] = src;
     RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
     D3DResource_Release(src);
-}
-
-void Mvp_DrawScreenBlur2_474D0(void *params)
-{
-    const float *p = (const float *)params;
-    char *gm = (char *)&g_graphicsManager;
-    double k = pow((double)-1.1f, 3.0);
-    DWORD diffuse = (DWORD)(int)(p[8] * 255.0f) << 24;
-    float hw = (float)(Mvp_GmInt(0x4F8) / 2), hh = (float)(Mvp_GmInt(0x4FC) / 2);
-    float cx = p[4] * hw, cy = p[5] * hh;
-    float sx = p[6], sy = p[7];
-    SScreenBlurVertex v[4];
-    for (int i = 0; i < 4; i++) {
-        sx = (float)pow((double)sx, k);
-        sy = (float)pow((double)sy, k);
-        float ax = cx - cx * sx, bx = cx - (cx - hw) * sx;
-        float ay = cy - cy * sy, by = cy - (cy - hh) * sy;
-        v[0].t[i][0] = ax; v[0].t[i][1] = ay;
-        v[1].t[i][0] = bx; v[1].t[i][1] = ay;
-        v[2].t[i][0] = bx; v[2].t[i][1] = by;
-        v[3].t[i][0] = ax; v[3].t[i][1] = by;
-    }
-    float r[4];
-    Mvp_BlurSafeRect(r);
-    Mvp_BlurVertex(&v[0], r[0], r[1], diffuse);
-    Mvp_BlurVertex(&v[1], r[2], r[1], diffuse);
-    Mvp_BlurVertex(&v[2], r[2], r[3], diffuse);
-    Mvp_BlurVertex(&v[3], r[0], r[3], diffuse);
-    RwXbSetRenderState(0x3E, 0x302);            // RW cache slot 0x3E (SRCBLEND) = SRCALPHA
-    RwXbSetRenderState(0x3F, 0x303);            // RW cache slot 0x3F (DESTBLEND) = INVSRCALPHA
-    RwXbSetPixelShader(g_graphicsManager.m_screenBlurPS2);
-    static const float c[2][4] = { { 0.0f, 0.25f, 0.5f, 0.5f }, { 0.0f, 0.25f, 0.5f, 0.75f } };
-    D3DDevice_SetPixelShaderConstant(0, c[0], 1);
-    D3DDevice_SetPixelShaderConstant(1, c[1], 1);
-    RestoreBackBuffer(&g_graphicsManager);
-    for (int s = 0; s < 4; s++)
-        g_rwXbStageTexture[s] = gm + 0x8A8;
-    RwXbDrawWithState(8, 4, (int)v, sizeof(SScreenBlurVertex));
-    SetPlainTexturedPassStates();
 }
 
 // ---- 0x41480 / 0x41EC0: the per-frame speed blur (FeViewPassA/B; MVP drafts from the disassembly, mvp_loop41) ----

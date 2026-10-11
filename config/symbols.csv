@@ -5695,3 +5695,5 @@ address,name,kind,convention,confidence,source,notes
 0x005577E0,g_feColour5577E0,data,CVec4,low,p514_mix,bar tint of the soundtrack screen rows
 0x005577F0,g_feColour5577F0,data,CVec4,low,p514_mix,second bar tint of the soundtrack screen rows
 0x007547A0,g_compositeParity,data,int,medium,p517_mix,even=top half odd=bottom half of the 2P crash split composite
+0x001AB820,SDebugWallBuffer::GatherWalls,func,thiscall,tentative,src/debug/entitymgr.cpp,this=ECX ret 4; gathers wall quads for the player
+0x00754B30,g_wallDebugColour,data,,tentative,src/debug/entitymgr.cpp,function-local static CVec4 of GatherWalls (guard dword 0x754B40)

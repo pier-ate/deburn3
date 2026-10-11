@@ -545,17 +545,44 @@ struct SWallTri
 };
 struct SDebugWallBuffer
 {
-    char           pad0000[0xA80];
+    SWallTri       quad[42];            // +0x000 the near-player quads (GatherWalls, two triangles each)
     SWallTri       tri[42];             // +0xA80
-    char           pad1500[0x24C8 - 0x1500];
+    char           pad1500[0x24C0 - 0x1500];   // the debug vertex buffer (SDebugTriBuffer::v)
+    int            quadCount;           // +0x24C0 entries used in quad[]
+    int            vertCount;           // +0x24C4 (SDebugTriBuffer::count)
     int            count;               // +0x24C8
     CRoadSeg      *seg;                 // +0x24CC
     unsigned short node;                // +0x24D0
+    int            lastSplit;           // +0x24D4 the split the walls were last anchored at
+    bool           fadeIn;              // +0x24D8
+    bool           nearPlayer;          // +0x24D9 the player is within 6 splits of the anchor
 
+    void GatherWalls(int player);       // 0x1AB820 (this=ECX, ret 4)
     void BuildWalls(int player);        // 0x1AC430 (this=ESI, ret 4)
 };
 typedef char CheckOff_WallCount[offsetof(SDebugWallBuffer, count) == 0x24C8 ? 1 : -1];
 typedef char CheckOff_WallTri[offsetof(SDebugWallBuffer, tri) == 0xA80 ? 1 : -1];
+typedef char CheckOff_WallQuadCount[offsetof(SDebugWallBuffer, quadCount) == 0x24C0 ? 1 : -1];
+typedef char CheckOff_WallLast[offsetof(SDebugWallBuffer, lastSplit) == 0x24D4 && offsetof(SDebugWallBuffer, nearPlayer) == 0x24D9 ? 1 : -1];
+
+// The racer record fields GatherWalls reads: the road position (segment, node, fraction) and the split.
+struct SRacerRoadView
+{
+    char           pad0000[0x18C4];
+    CRoadSeg      *seg;                 // +0x18C4
+    unsigned short node;                // +0x18C8
+    float          frac;                // +0x18CC fraction from the previous split to the next
+    int            split;               // +0x18D0
+    char           pad18D4[0x18FA - 0x18D4];
+    bool           m_18FA;
+};
+typedef char CheckOff_RacerRoad[offsetof(SRacerRoadView, m_18FA) == 0x18FA ? 1 : -1];
+
+// A CVec4 built from four stores (the wall colours are set up by the function, not by data).
+struct SWallColour : CVec4
+{
+    __forceinline SWallColour(float a, float b, float c, float d) { x = a; y = b; z = c; w = d; }
+};
 
 // Section ranges that switch the walls on, keyed by the race's two header words (0x3F7660, two entries).
 struct SWallSection
@@ -618,8 +645,211 @@ SWallSection g_wallSections[2] = {      // 0x003F7660
         count++;                                                                           \
     } while (0)
 
-#pragma inline_depth(0)             // the game calls CVec4::GetY/SetY/Normalise (0x11550/0x11560/0x11640) out of line
-// FUNCTION: 0x001ac430 ?BuildWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING frame 0x58 vs 0x68 and stack-slot layout of the quad points and Clamp temps; ours hoists the g_raceState keys out of the section loop where the game reloads them; control flow, callees (GetY/SetY/Normalise out of line, MMX clamp) and the cross products agree; tried: CONV_STACK(player), goto-found loop, nested ifs, Field vs raw casts, q[4] (vector ctor call), four locals, struct of four points, split Max/Min temps)
+#include "core/maths.h"
+
+static __forceinline float ClampFi(float x, float lo, float hi) { return ClampF(x, lo, hi); }   // inlined by the game
+
+// One quad of the walls ahead of the player (track `trk`, node `ndx`): the node's two road points dropped 5 and
+// raised 20; if the player is near, two wall triangles; then one coloured debug quad, faded outwards (along the
+// edge, at most 15 long) on whichever sides continue the road. LBL-free: `break` leaves the do/while.
+#define GATHER_NEAR_TRI(a, b, c)                                                           \
+    do {                                                                                   \
+        quad[quadCount].p0.v = (a).v;                                                      \
+        quad[quadCount].p1.v = (b).v;                                                      \
+        quad[quadCount].p2.v = (c).v;                                                      \
+        CVec4 da, db;                                                                      \
+        da.v = _mm_sub_ps((b).v, (a).v);                                                   \
+        db.v = _mm_sub_ps((c).v, (a).v);                                                   \
+        quad[quadCount].n.v = Vec4Cross(da, db).v;                                         \
+        quad[quadCount].n.Normalise();                                                     \
+        quadCount++;                                                                       \
+    } while (0)
+
+#define GATHER_PLAIN()                                                                     \
+    EntityMgr_AddDebugQuad((SDebugTriBuffer *)this, &wallColour, &q0, &q1, &q2, &q3,       \
+                           &wallColour, &wallColour, &wallColour)
+
+#define GATHER_QUAD(trk, ndx)                                                              \
+    do {                                                                                   \
+        const unsigned short *pr = (const unsigned short *)(trk)->m_points + (ndx) * 2;    \
+        if (pr[0] == pr[1])                                                                \
+            break;                                                                         \
+        const CVec4 *pts = (const CVec4 *)g_pickupState[4];                                \
+        q1.v = pts[pr[1]].v;                                                               \
+        q3.v = q1.v;                                                                       \
+        q0.v = pts[pr[0]].v;                                                               \
+        q2.v = q0.v;                                                                       \
+        q0.y -= 5.0f;                                                                      \
+        q1.y -= 5.0f;                                                                      \
+        q2.y += 20.0f;                                                                     \
+        q3.y += 20.0f;                                                                     \
+        if (nearPlayer) {                                                                  \
+            GATHER_NEAR_TRI(q0, q1, q2);                                                   \
+            GATHER_NEAR_TRI(q2, q1, q3);                                                   \
+        }                                                                                  \
+        CRoadNode *gn = &(trk)->m_nodes[ndx];                                              \
+        if ((gn->m_flags & 7) != 5) {                                                      \
+            GATHER_PLAIN();                                                                \
+            break;                                                                         \
+        }                                                                                  \
+        bool hasA = gn->m_seg[0] != 0xFF;                                                  \
+        bool hasB = gn->m_seg[1] != 0xFF;                                                  \
+        if (hasA) {                                                                        \
+            if (hasB) {                                                                    \
+                d.v = _mm_sub_ps(q1.v, q0.v);                                              \
+                d.y = 0.0f;                                                                \
+                if (30.0f > d.NormaliseLength()) {                                         \
+                    GATHER_PLAIN();                                                        \
+                    break;                                                                 \
+                }                                                                          \
+            }                                                                              \
+            d.v = _mm_sub_ps(q1.v, q0.v);                                                  \
+            d.y = 0.0f;                                                                    \
+            float len = d.NormaliseLength();                                               \
+            len = len > 15.0f ? 15.0f : len;                                               \
+            e1.v = _mm_add_ps(q0.v, _mm_mul_ps(d.v, _mm_set1_ps(len)));                    \
+            e2.v = _mm_add_ps(q2.v, _mm_mul_ps(d.v, _mm_set1_ps(len)));                    \
+            EntityMgr_AddDebugQuad((SDebugTriBuffer *)this, &wallColour, &q0, &e1, &q2, &e2, \
+                                   &fade, &wallColour, &fade);                             \
+        }                                                                                  \
+        if (hasB) {                                                                        \
+            d.v = _mm_sub_ps(q0.v, q1.v);                                                  \
+            d.y = 0.0f;                                                                    \
+            float len = d.NormaliseLength();                                               \
+            len = len > 15.0f ? 15.0f : len;                                               \
+            e1.v = _mm_add_ps(q1.v, _mm_mul_ps(d.v, _mm_set1_ps(len)));                    \
+            e2.v = _mm_add_ps(q3.v, _mm_mul_ps(d.v, _mm_set1_ps(len)));                    \
+            EntityMgr_AddDebugQuad((SDebugTriBuffer *)this, &fade, &e1, &q1, &e2, &q3,     \
+                                   &wallColour, &fade, &wallColour);                       \
+        }                                                                                  \
+    } while (0)
+
+#pragma inline_depth(0)             // the game calls Clamp, Vec4Cross, Normalise, NormaliseLength out of line here
+// FUNCTION: 0x001ab820 ?GatherWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING whole body differs (766 of ~770 lines): this arrives in EAX (game ECX), frame 0x104 vs 0xa4, the SWallColour/CVec4 constructors and the AddDebugQuad calls stay out of line under inline_depth(0) (the game inlines the colour set-up as four movss stores and keeps the 0x754B30 guard bit); control flow written from the disassembly, not yet aligned; tried: 2 compiles (forceinline colour ctor: no change))
+// Per frame for local player `player` (car+0x1590, from PlayerCar update 0x117870): anchors the wall window at
+// the player's road position (re-anchoring when the split changed by a sensible step), sets the fade of the
+// wall colour from the distance (in track length) to the anchor, then walks the road graph from 15 nodes before
+// the end of the first link chain and emits the near wall triangles and the debug quads along the second link
+// chain, and finally builds the wall triangles (BuildWalls).
+void SDebugWallBuffer::GatherWalls(int player)
+{
+    CONV_STACK(player);
+    static SWallColour wallColour(0.5f, 0.0f, 0.0f, 1.0f);    // 0x754B30 (guard 0x754B40)
+    SWallColour fade(0.5f, 0.0f, 0.0f, 0.0f);
+    struct { CVec4 p0, p1, p2, p3; } qs;
+    CVec4 &q0 = qs.p0, &q1 = qs.p1, &q2 = qs.p2, &q3 = qs.p3;
+    CVec4 d, e1, e2;
+    quadCount = 0;
+    vertCount = 0;
+    SRacerRoadView *rec = (SRacerRoadView *)((char *)&g_raceState.racerPool[0] + player * 0x27E0);
+    CRoadSeg *rseg = rec->seg;
+    if (rseg == 0)
+        return;
+    if (g_raceState.numSplits <= 0)
+        return;
+    int cur = rec->split;
+    int prev = lastSplit;
+    if (cur != prev) {
+        bool update;
+        if (prev < 0)
+            update = true;
+        else if (g_raceState.pointToPoint)
+            update = cur > prev;
+        else if (cur > prev)
+            update = cur - prev < g_raceState.numSplits / 2;
+        else
+            update = prev - cur > g_raceState.numSplits / 2;
+        if (update) {
+            seg = rseg;
+            node = rec->node;
+            lastSplit = rec->split;
+        }
+    }
+    int idx = (lastSplit + g_raceState.numSplits - 10) % g_raceState.numSplits;
+    float anchor = idx == 0 ? 0.0f : g_raceState.splits[idx - 1].distance;
+    int sp;
+    if (g_raceState.pointToPoint) {
+        sp = rec->split - idx;
+    } else {
+        int c = rec->split;
+        if (c >= idx) {
+            int dd = c - idx;
+            sp = dd < g_raceState.numSplits / 2 ? dd : g_raceState.numSplits - c + idx;
+        } else {
+            int dd = idx - c;
+            sp = dd <= g_raceState.numSplits / 2 ? dd : c - idx + g_raceState.numSplits;
+        }
+    }
+    nearPlayer = sp < 6;
+    int s2 = rec->split;
+    float lo = s2 == 0 ? 0.0f : g_raceState.splits[s2 - 1].distance;
+    float hi = g_raceState.splits[s2].distance;
+    float total = g_raceState.splits[g_raceState.numSplits - 1].distance;
+    float pos = (hi - lo) * rec->frac + lo;
+    bool ahead;
+    if (g_raceState.pointToPoint)
+        ahead = s2 < idx;
+    else if (s2 < idx)
+        ahead = idx - s2 <= g_raceState.numSplits / 2;
+    else
+        ahead = s2 - idx >= g_raceState.numSplits / 2;
+    float dist;
+    if (ahead) {
+        if (anchor < pos)
+            dist = total + anchor - pos;
+        else
+            dist = anchor - pos;
+    } else {
+        if (pos < anchor)
+            dist = pos + total - anchor;
+        else
+            dist = pos - anchor;
+    }
+    if (dist > 20.0f) {
+        wallColour.w = 0.0f;
+        fadeIn = false;
+    } else {
+        wallColour.w = ClampFi((20.0f - dist) * 0.05f, 0.0f, 0.2f);
+        fadeIn = rec->m_18FA == 0;
+    }
+    // Walk to the end of the first link chain, then back 15 nodes.
+    CRoadSeg *rs = seg;
+    unsigned short nd = node;
+    CRoadNode *rn = &rs->m_track->m_nodes[nd];
+    unsigned char s = rn->m_seg[0];
+    unsigned short n = rn->m_next[0];
+    while (s != 0xFF) {
+        rs = &g_roadSegs[s];
+        nd = n;
+        rn = &rs->m_track->m_nodes[nd];
+        s = rn->m_seg[0];
+        n = rn->m_next[0];
+    }
+    {
+        CRoadTrack *trk = rs->m_track;
+        int x = nd - 15;
+        if (trk->m_loops)
+            x = (x + trk->m_count) % trk->m_count;
+        else
+            x = Clamp(x, 0, trk->m_count - 1);
+        nd = (unsigned short)x;
+    }
+    GATHER_QUAD(rs->m_track, nd);
+    rn = &rs->m_track->m_nodes[nd];
+    s = rn->m_seg[1];
+    n = rn->m_next[1];
+    while (s != 0xFF) {
+        rs = &g_roadSegs[s];
+        nd = n;
+        GATHER_QUAD(rs->m_track, nd);
+        rn = &rs->m_track->m_nodes[nd];
+        s = rn->m_seg[1];
+        n = rn->m_next[1];
+    }
+    BuildWalls(player);
+}
+
+// FUNCTION: 0x001ac430?BuildWalls@SDebugWallBuffer@@QAEXH@Z (NONMATCHING frame 0x58 vs 0x68 and stack-slot layout of the quad points and Clamp temps; ours hoists the g_raceState keys out of the section loop where the game reloads them; control flow, callees (GetY/SetY/Normalise out of line, MMX clamp) and the cross products agree; tried: CONV_STACK(player), goto-found loop, nested ifs, Field vs raw casts, q[4] (vector ctor call), four locals, struct of four points, split Max/Min temps)
 // Builds the wall triangles beside the road for local player `player`: finds the track section the player's
 // stream is in, looks it up in g_wallSections, walks the road graph to the end of its first link chain and
 // emits one quad per node along the second link chain from there (shifted by the section's node offset).
@@ -2088,7 +2318,7 @@ void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConsta
 // draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
 static inline void Mvp_ViewComposite(char *view) { g_graphicsManager.CompositeView((const float *)view); }
 void Mvp_DrawScreenBlur_461C0(void *params);                        // 0x000461C0 (params=EAX; render_023.cpp, round 41)
-void Mvp_DrawScreenBlur2_474D0(void *params);                       // 0x000474D0 (params=EDI; render_023.cpp, round 41)
+void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; render_023.cpp, real source)
 
 #include "score/scoreshadow.h"
 
@@ -2180,7 +2410,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
         if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
             Mvp_DrawScreenBlur_461C0((char *)g_currentView2 + 0x60);
-            Mvp_DrawScreenBlur2_474D0((char *)g_currentView2 + 0x60);
+            DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_currentView2);

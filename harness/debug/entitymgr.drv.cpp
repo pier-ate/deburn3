@@ -120,10 +120,15 @@ CRaceState g_raceState;                 // 0x73A178
 CLocalSlot g_localSlotA;                // 0x667E90
 void *volatile harness_escapeWalls[] = { &g_raceState };
 // 0x1AC430 BuildWalls: called by 0x1AB820 (this=ESI, player pushed).
-struct SDebugWallBuffer { void BuildWalls(int player); };
+struct SDebugWallBuffer { void BuildWalls(int player); void GatherWalls(int player); };
 extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)
 {
     ((SDebugWallBuffer *)buf)->BuildWalls(player);
+}
+// 0x1AB820 GatherWalls: PlayerCar update 0x117870 (push player; ecx = car+0x1590).
+extern "C" __declspec(dllexport) void HarnessEntry7(void *buf, int player)
+{
+    ((SDebugWallBuffer *)buf)->GatherWalls(player);
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {
