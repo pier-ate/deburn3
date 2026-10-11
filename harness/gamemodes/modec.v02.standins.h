@@ -76,7 +76,9 @@ bool Func_2AB80() { g_fp(); return g_v02s != 0; }
 #ifndef HAVE_V02_2A180
 bool __stdcall Func_2A180(CModeCOnline *mode) { CONV_STACK(mode); g_v02s = (int)mode; g_fp(); return g_v02s != 0; }
 #endif
+#ifndef HAVE_REAL_2A720
 bool Func_2A720() { g_fp(); return g_v02s != 0; }
+#endif
 #ifndef HAVE_V02_RETIRE
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_v02s = (int)this; g_fp(); }
 #endif

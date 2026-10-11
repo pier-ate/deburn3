@@ -649,6 +649,196 @@ bool CModeCOnline::Func_2A580()
     return false;
 }
 
+// --- Func_2A720 (0x2A720): the online results step (views of objects whose types are not recovered) ---
+#include "fx/fxtypes.h"                 // BreakerKind / g_breakerState
+#include "game/savegame.h"              // g_profile, ApplyProfile
+struct SProfileRecord;
+void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b);   // 0x1B760 (include/frontend/loadscreen.h)
+void __stdcall RefreshMenuLists(CFrontEndRequest *req);                        // 0x62470 (include/frontend/loadscreen.h)
+static __forceinline bool &FrontEndRequestDirty() { return *(bool *)((char *)&g_frontEndRequest + 0x39c); }
+struct SPeerMsg;
+struct SPeerRec;
+void PackPeer(SPeerMsg *m, const SPeerRec *r);          // 0x102B80 (m=EAX, r=ECX; src/net/C_vt_003AC6E8.cpp)
+struct SPeerBuf { int d[14]; };                         // the 0x38-byte peer message
+struct SLocalPeerRef { char pad[8]; int id; };
+extern SLocalPeerRef *g_localPeerRef;                   // 0x0074C258 (+8: the local player's id)
+
+// The session's mode/link object behind g_session+0x1B8 (vtable slots 37, 57, 58, 59).
+class CGmLinkView
+{
+public:
+    virtual void V00(); virtual void V01(); virtual void V02(); virtual void V03(); virtual void V04();
+    virtual void V05(); virtual void V06(); virtual void V07(); virtual void V08(); virtual void V09();
+    virtual void V10(); virtual void V11(); virtual void V12(); virtual void V13(); virtual void V14();
+    virtual void V15(); virtual void V16(); virtual void V17(); virtual void V18(); virtual void V19();
+    virtual void V20(); virtual void V21(); virtual void V22(); virtual void V23(); virtual void V24();
+    virtual void V25(); virtual void V26(); virtual void V27(); virtual void V28(); virtual void V29();
+    virtual void V30(); virtual void V31(); virtual void V32(); virtual void V33(); virtual void V34();
+    virtual void V35(); virtual void V36();
+    virtual int  Kind();                                // slot 37 (+0x94)
+    virtual void V38(); virtual void V39();
+    virtual void V40(); virtual void V41(); virtual void V42(); virtual void V43(); virtual void V44();
+    virtual void V45(); virtual void V46(); virtual void V47(); virtual void V48(); virtual void V49();
+    virtual void V50(); virtual void V51(); virtual void V52(); virtual void V53(); virtual void V54();
+    virtual void V55(); virtual void V56();
+    virtual void Send(int id, const void *block, int *out);     // slot 57 (+0xE4, ret 0xC)
+    virtual int  Key();                                 // slot 58 (+0xE8)
+    virtual void AddScore(int v);                       // slot 59 (+0xEC)
+};
+static __forceinline CGmLinkView *GmLink() { return *(CGmLinkView **)((char *)g_session + 0x1b8); }
+
+// racerPool[0] words the end-of-race scoring reads (0x73B924.. = pool + 0x1754..0x1768).
+#define POOL0(type, off) (*(type *)((char *)&g_raceState.racerPool[0] + (off)))
+
+static __forceinline SNetSlot *FindLocalSlot()
+{
+    int id = g_localPeerRef->id;
+    for (int i = 0; i < g_netSession.m_numSlots; i++) {
+        if (g_netSession.m_slots[i].id == id)
+            return &g_netSession.m_slots[i];
+    }
+    return 0;
+}
+
+// BreakerKind and BreakerScale expanded.
+static __forceinline int GmBreakerKind(unsigned char a, unsigned char b)
+{
+    if (a & 1)
+        return 4;
+    if (g_breakerState.m_4fa) {
+        if (b & 1)
+            return 4;
+        if ((a & 4) && (b & 4))
+            return 6;
+        if ((a & 2) && (b & 2))
+            return 5;
+        return 9;
+    }
+    if (a & 4)
+        return 6;
+    return (a & 2) == 2 ? 5 : 9;
+}
+
+static __forceinline int GmBreakerScale(int a, int mode, int b)
+{
+    int r = a + b;
+    switch (mode) {
+    case 4:
+        r = (int)((float)r * 4.0f);
+        break;
+    case 2:
+        r = (int)((float)r * 2.0f);
+        break;
+    case -2:
+        r = (int)((float)r * 0.5f);
+        break;
+    }
+    if (g_breakerState.m_override != -1)
+        r = g_breakerState.m_override;
+    return r;
+}
+
+// FUNCTION: 0x0002a720 ?Func_2A720@@YA_NXZ (NONMATCHING)
+// Differs: the prologue to the player stamp loop and the Func_198250 call match; the slot searches and the kind
+// switch match in shape but the join layout and registers differ in the scaling tail (v/a/b homes EDI/EBP/EBX vs
+// ours; the early `return true` exits are laid out differently), the ProfileAdd stand-in's registers are a guess.
+// Tried: old = g_73B938 first, per-arm slot->m_34 stores. Draft from the disassembly; always returns true.
+// Stamps every player's peer message and ping clock, folds the local racer's Crash Breaker result into the lobby
+// slot (kind -> scale -> score deltas sent through the link), then applies the pending profile. Always returns true.
+bool Func_2A720()
+{
+    g_netSession.Func_FCE80(false);
+    CGmLinkView *link = GmLink();
+    int n = g_netSession.m_numPlayers;
+    SPeerBuf msg;
+    PackPeer((SPeerMsg *)&msg, (const SPeerRec *)&g_block73B8A0);
+    int out;
+    link->Send(g_netSession.m_localPlayerId, &g_block73B8A0, &out);
+    int sent = out;
+    int key = link->Key();
+    (void)sent;
+    (void)key;
+    for (int i = 0; i < n; i++) {
+        char *p = (char *)g_netSession.m_players[i];
+        if (p) {
+            *(SPeerBuf *)(p + 0xb88) = msg;
+            unsigned short t = (unsigned short)g_netClock;
+            if (t == 0xffff)
+                t = 0;
+            unsigned char f = *(unsigned char *)(p + 0xb78);
+            if (f & 2) {
+                f &= 0xfd;
+                *(unsigned char *)(p + 0xb78) = f;
+            }
+            f = *(unsigned char *)(p + 0xb78);
+            f |= 1;
+            *(unsigned char *)(p + 0xb7b) = 0xc;
+            *(unsigned short *)(p + 0xb84) = t;
+            *(unsigned char *)(p + 0xb7a) = 1;
+            *(unsigned char *)(p + 0xb78) = f;
+        }
+    }
+    CRacerEndBlock *eb = (CRacerEndBlock *)&g_block73B8A0;
+    if (eb->Func_198250(true, &g_raceState.racerPool[0])) {
+        CRacer *other = g_raceState.racers[POOL0(unsigned char, 0x19bc) == 0];
+        CRacerEndBlock *prog = (CRacerEndBlock *)((char *)other + 0x16d0);
+        SNetSlot *slot = FindLocalSlot();
+        int old = g_73B938;
+        slot->m_44 += prog->f98 - old;
+        GmLink()->AddScore(-prog->f98);
+        GmLink()->AddScore(old);
+        PackPeer((SPeerMsg *)&slot->m_14, (const SPeerRec *)prog);
+    }
+    if (GmLink()->Kind() == 5) {
+        SNetSlot *slot = FindLocalSlot();
+        if (slot) {
+            int kind = GmBreakerKind(POOL0(unsigned char, 0x1764), slot->m_3C);
+            int m;
+            switch (kind) {
+            case 4:
+                m = -2;
+                slot->m_34 = m;
+                break;
+            case 5:
+                m = 2;
+                slot->m_34 = m;
+                break;
+            case 6:
+                m = 4;
+                slot->m_34 = m;
+                break;
+            default:
+                m = 1;
+                slot->m_34 = m;
+                break;
+            }
+            POOL0(int, 0x175c) = m;
+            g_73B938 = GmBreakerScale(POOL0(int, 0x1760), m, POOL0(int, 0x1754));
+            slot->m_40 = GmBreakerScale(slot->m_38, slot->m_34, slot->m_2C);
+            GmLink()->AddScore(slot->m_40);
+            GmLink()->AddScore(g_73B938);
+        }
+    }
+    if (GmLink()->Kind() == 4 || GmLink()->Kind() == 5) {
+        SNetSlot *slot = FindLocalSlot();
+        if (slot) {
+            CGmLinkView *m = (CGmLinkView *)*(void **)((char *)g_session + 0x1b8);
+            int a = *(int *)((char *)g_session + 8);
+            int b = *(int *)((char *)g_session + 0xc);
+            (void)m;
+            int v = GmLink()->Kind() == 5 ? slot->m_40 + g_73B938 : g_73B938;
+            if (FrontEndRequestDirty()) {
+                SProfileRecord *profile = g_profile;
+                FrontEndRequestDirty() = false;
+                ProfileAdd(v, profile, a, b);
+                ApplyProfile(profile);
+                RefreshMenuLists(&g_frontEndRequest);
+            }
+        }
+    }
+    return true;
+}
+
 // FUNCTION: 0x0002ab80
 // True once every player seen in the last minute has a lobby slot; then the pending block is kept.
 bool Func_2AB80()

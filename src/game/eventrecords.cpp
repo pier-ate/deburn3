@@ -270,6 +270,8 @@ static inline CgsID CarIdAt(int index)
 // On in the MVP link only (mvploop61: the harness reason above does not apply there; it was a trap).
 #if defined(B3_MVP)
 // DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
+// p463 re-check: enabling it in the harness (driver stub removed) regresses SetupMultiRace 0x5F4A0 from MATCH to
+// differs (TU 5/10 -> 4/11 with the new function), so it stays B3_MVP-only.
 // A random car for slot `slot`: the event's own car (a car and a class prefix make one id), else a
 // random unlocked car of the stage's class that fewer than three slots use, then any car of the
 // class, then any unlocked car, then any car outside categories 5 and 6.

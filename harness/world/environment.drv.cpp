@@ -117,6 +117,38 @@ static void CallNormalise() { g_normVec.Normalise(); }
 #pragma inline_depth()
 
 void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);
+// ---- 0x1891F0 PrepareView callees and globals ----
+#include "cg1/twod.h"
+#include "world/worldenv.h"
+D3DSurface *g_effectSavedTarget, *g_effectSavedDepth;
+float g_envSkyBandVLo = 0.765625f, g_envSkyBandVHi = 1.015625f;
+int g_pickupState[10];
+CVec2 g_2dCorners[508], g_2dUVs[508];
+C2DTexture *g_2dBoundTexture;
+unsigned int g_2dBatchCount;
+extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_sink = (int)palette + stage; g_fp(); }
+void WINAPI D3DDevice_SetRenderTarget(D3DSurface *target, D3DSurface *depth) { g_sink = (int)target + (int)depth; g_fp(); }
+ULONG WINAPI D3DResource_Release(D3DResource *resource) { g_sink = (int)resource; g_fp(); return g_sink; }
+void PushEffectTarget() { g_fp(); }
+void HudBeginBatch() { g_fp(); }
+void HudEndBatch() { g_fp(); }
+void Flush2D() { g_fp(); }
+PIN_FUNC(D3DDevice_SetPalette);
+PIN_FUNC(D3DDevice_SetRenderTarget);
+PIN_FUNC(D3DResource_Release);
+static int g_sinkB;
+void Set2DStateA(int index) { g_fp(); g_sink = index; g_fp(); g_sinkB = index; }     // index=ESI
+void Set2DMode(int mode) { g_fp(); g_sink = mode; g_fp(); g_sinkB = mode; }         // mode=ESI
+// 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack.
+void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+{
+    CONV_STACK(origin);
+    CONV_STACK(count);
+    CONV_STACK(uvs);
+    g_sink = (int)corners << (int)colour;
+    g_sink += (int)origin + count + (int)uvs;
+    g_fp();
+}
 static float g_dirIn[3], g_angOut, g_radOut;
 // LoadStep (0x1888F0) callees.
 CTexDict *g_hudTextures;
@@ -215,5 +247,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
     *(CEnvHeader *)&g_environment = *src;   // 0x188A40: mov ecx,[ebx+0x148]; mov eax,ebx
     g_environment.FixupPointers();
     g_environment.SpawnSunFlare();
+    g_environment.PrepareView();            // 0x1AE385: mov eax, 0x60e040
     EnvDirToAngle(&g_angOut, g_dirIn, &g_radOut);
 }

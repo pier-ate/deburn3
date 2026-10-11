@@ -71,7 +71,7 @@ int g_localOwnerId;
 CSnapshotBuffer g_snapshot;
 CSnapHeader *g_snapshotInHeader;
 void *g_snapshotInData;
-struct CFrontEndRequest { int m_data[8]; };
+struct CFrontEndRequest { int m_data[0x100]; };
 CFrontEndRequest g_frontEndRequest;
 extern "C" char g_frontEndFlowStorage[0x100];
 char g_frontEndFlowStorage[0x100];
@@ -479,6 +479,43 @@ bool CSnapshotBuffer::FillHeader() { g_fp(); g_sink13 = f60; return g_sink13 != 
 bool g_hudHidden;
 CEventRequest g_eventRequest;
 CMusicPlayer g_musicPlayer;
+// ---- Func_2A720 (0x2A720) callees and globals ----
+#define HAVE_REAL_2A720
+#include "fx/fxtypes.h"
+#include "game/savegame.h"
+#include "score/scoreprogress.h"
+CBreakerState g_breakerState;
+SProfileRecord *g_profile;
+struct SLocalPeerRef { char pad[8]; int id; };
+SLocalPeerRef *g_localPeerRef;
+void *volatile harness_escape5[] = { &g_breakerState, &g_profile, &g_localPeerRef, &g_frontEndRequest, &g_netSession, &g_block73B8A0 };
+// 0x102B80: m=EAX, r=ECX, caller-pop.
+void PackPeer(struct SPeerMsg *m, const struct SPeerRec *r) { g_sink13 = *(const int *)m << (int)r; g_fp(); }
+// 0x198250: this=EDI, force/racer on the stack (ret 8).
+bool CRacerEndBlock::Func_198250(bool force, CRacer *racer)
+{
+    CONV_STACK(force);
+    CONV_STACK(racer);
+    g_fp();
+    g_sink13 = (int)racer + force;
+    g_sink13 += f98;
+    g_sink13 += f94;
+    return g_sink13 != 0;
+}
+// 0x1B760: profile=ESI, delta=EDI, two stack args (ret 8).
+void __stdcall ProfileAdd(int delta, SProfileRecord *profile, int a, int b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    g_sink13 = delta + a;
+    g_sink13 += b + (int)profile;
+    g_fp();
+    g_sink13 += (int)profile + delta;
+}
+// 0x1BE60: record=EAX.
+void ApplyProfile(SProfileRecord *record) { g_sink13 = (int)record; g_fp(); }
+// 0x62470: req on the stack (ret 4).
+void __stdcall RefreshMenuLists(CFrontEndRequest *req) { CONV_STACK(req); g_sink13 = (int)req; g_fp(); }
 #include "gamemodes/modec.v02.standins.h"
 #include "gamemodes/moderules.standins.h"
 
@@ -570,6 +607,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b,
     r += Func_2B3B0(a, b);
     r += Func_2A440((CModeCOnline *)mode);
     r += Func_2A5D0();
+    r += Func_2A720();
     r += (int)((C_vt_003A98A0 *)&g_mode98a0)->C_vt_003A98A0::V17();
     return r;
 }

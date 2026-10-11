@@ -337,6 +337,108 @@ void BlendEnvSun(const float *from, const float *to, float t, CEnvEntry *entry)
     *(float *)((char *)entry + 0x2C) = key.extra;
 }
 
+// ---- 0x001891F0: the sky-gradient picture for this view ----
+#include "core/maths.h"                 // Sqrt (the sqrtss-through-memory form)
+#include "world/worldenv.h"             // g_pickupState
+// D3DDevice_SetRenderTarget 0x0034CBF0 and D3DResource_Release 0x0034C8A0 are d3d8ltcg.lib code (d3d8.h).
+void PushEffectTarget();                                          // 0x00032810 (src/render/render_004.cpp)
+void HudBeginBatch();                                               // 0x001C72F0
+void HudEndBatch();                                                 // 0x001C6F30
+void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial);   // 0x00189660 (below)
+extern int g_sunTexA;                                               // 0x0045BC10 (sun/sky texture)
+extern D3DSurface *g_effectSavedTarget;                             // 0x004A1D08
+extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0C
+// The last band's v values: two file-scope floats after g_environment (XCU 0x2C7868 / 0x2C7888), read by
+// absolute address at 0x18950D / 0x189557.
+extern float g_envSkyBandVLo;                                       // 0x0060E1C0
+extern float g_envSkyBandVHi;                                       // 0x0060E1C4
+
+// this=EAX (g_environment). When the sky is on, renders into the effect target a 64x32 2D picture from the
+// sky texture: a time-of-day column, 13 bands whose v follows the sun's radial value (EnvDirToAngle of the
+// current entry's sun direction) and a second column; then restores the saved render target.
+// FUNCTION: 0x001891f0 ?PrepareView@CEnvironment@@QAEXXZ (NONMATCHING)
+// Differs: the band loop (the game strength-reduces it over two base pointers with EDI = k and keeps u1/64.0 in
+// registers; ours indexes by EAX/ECX with different XMM homes), frame 0x1ec vs 0x1e8, and the esi/edi pushes.
+// The prologue, sun-direction copy, texture/palette block, the three Draw2DRects set-ups and the tail match in shape.
+// Tried: angle in its own block scope (shares u1's slot as in the game), Set2DStateA/Set2DMode ESI stand-ins,
+// pinned D3D stand-ins. Not tried: pointer-walk loop forms (permuter).
+void CEnvironment::PrepareView()
+{
+    C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
+    CVec2 origin;
+    origin.x = 0.0f;
+    origin.y = 0.0f;
+    if (!m_14C)
+        return;
+    CVec4 sunDir = *(CVec4 *)&m_entries[m_130];
+    PushEffectTarget();
+    C2DTexture *tex = (C2DTexture *)g_sunTexA;
+    if (tex) {
+        g_2dBoundTexture = tex;
+        if (*((unsigned char *)tex + 0x69))
+            D3DDevice_SetPalette(0, tex->palette);
+    } else {
+        g_2dBoundTexture = 0;
+    }
+    HudBeginBatch();
+    Set2DStateA(3);
+    Set2DMode(3);
+    // u of the time-of-day column: the first racer's clock over the track record's +8 (g_pickupState[0]).
+    char *track = *(char **)&g_pickupState[0];
+    float u = 0.015625f;
+    if (track)
+        u = ((float)*(int *)((char *)&g_raceState.racerPool[0] + 0x141c) + *(float *)((char *)&g_raceState.racerPool[0] + 0x1418))
+            / (float)*(int *)(track + 8) * 0.46875f + 0.015625f;
+    CVec2 corners[26];
+    CVec2 uvs[26];
+    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
+    uvs[0].x = u; uvs[0].y = 0.015625f; uvs[1].x = u; uvs[1].y = 1.015625f;
+    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    float radial;
+    float u0;
+    {
+        float angle;
+        EnvDirToAngle(&angle, (const float *)&sunDir, &radial);
+        u0 = 15.5f - angle;
+    }
+    float u1 = u0 + 1.0f;
+    float v = (0.5f - (1.0f - Sqrt(0.0f) - radial)) * 24.0f;
+    if (v > 24.0f)
+        v = 24.0f;
+    Set2DMode(7);
+    int k = 0;
+    for (int i = 0; i < 12; i++) {
+        corners[2 * i].x = 0.0f;
+        corners[2 * i].y = (float)k;
+        uvs[2 * i].x = u0;
+        uvs[2 * i].y = v * 0.03125f;
+        k += 2;
+        float r = Sqrt((float)k * 0.041666668f);
+        v = (0.5f - (1.0f - r - radial)) * 24.0f;
+        if (v > 24.0f)
+            v = 24.0f;
+        corners[2 * i + 1].x = 64.0f;
+        corners[2 * i + 1].y = (float)k;
+        uvs[2 * i + 1].x = u1;
+        uvs[2 * i + 1].y = v * 0.03125f;
+    }
+    corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
+    uvs[24].x = u0; uvs[24].y = g_envSkyBandVLo;
+    uvs[25].x = u1; uvs[25].y = g_envSkyBandVHi;
+    Draw2DRects(corners, &colour, &origin, 13, uvs);
+    Set2DMode(4);
+    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
+    uvs[0].x = u + 0.5f; uvs[0].y = 0.015625f; uvs[1].x = u + 0.5f; uvs[1].y = 1.015625f;
+    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    if (g_2dBatchCount)
+        Flush2D();
+    HudEndBatch();
+    D3DDevice_SetRenderTarget(g_effectSavedTarget, g_effectSavedDepth);
+    D3DResource_Release((D3DResource *)g_effectSavedTarget);
+    if (g_effectSavedDepth)
+        D3DResource_Release((D3DResource *)g_effectSavedDepth);
+}
+
 // 0x00189660 (eax = direction, ecx = angle out, stack: radial out): maps a unit direction to a
 // radial value from y and a "diamond" angle (0..1 round the compass) from x,z.
 // The 2-argument helper is inline-asm atan2 (core/maths.h ATan2: fpatan through stack slots).
