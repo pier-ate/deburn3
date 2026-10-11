@@ -31,6 +31,12 @@ All agents are stopped. Two permuter runs keep going, search only, with a 10 h c
   - config/not_functions.txt gained 73 mid-instruction Ghidra starts (tools/startaudit.py).
   - tools/r3fscan.py lists R3f candidates; the first R3f sweep (p516) gave no matches.
 - **Best yields today:** escalations on shared causes (esc43 traffic, esc45 this-in-EAX +2), near-miss passes (p476 +1, p528 +1), permuter applies (+4), small functions the falsestarts bug had hidden. First drafts of 2-5 KB frontend functions almost never match first time.
+- **Drafts permuter result (build/permuter_today, finished after the pause, user-reviewed):**
+  - 0/62 matched; nothing applied.
+  - Closest, scored first→best (diff lines, 0 = match): 0x1EFE0 12→10, 0x9FE30 15→15, 0x198390 22→22, 0x9EA20 25→23, 0x983E0 37→37, 0x189C40 69→38.
+  - On resume, start a hand-fix near-miss batch with 0x1EFE0 and 0x9FE30. The permuter's best variants are saved under build/permuter_today/ for reference; they are partial, so don't apply them.
+  - 0x6A130, 0x82350 (parked) and 0xA9590 produced no score: check why.
+- **Near-miss permuter (build/permuter_r3):** still running after the pause. Check it, and apply its finds, only when the user asks.
 - **Next play build:** follow the "Next MVP play build" item in the Open backlog before handing it over; many MVP-run functions were promoted from drafts today.
 - **Harness inputs changed:** harness.py changed, so the next `tools/progress.py` rebuilds every TU (about 10 minutes).
 
