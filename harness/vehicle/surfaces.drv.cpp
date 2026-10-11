@@ -241,6 +241,13 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CProximityTable *t)
 {
     BuildNearLists(t);
 }
+// 0x110AF0: bank and dt pushed (caller 0x1AA85A: lea eax,[ebp+0x3C910]; push edx; push eax).
+void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);
+PIN_FUNC(EntityBankUpdate_110AF0);          // stack convention (ret 8) in the original
+extern "C" __declspec(dllexport) void HarnessEntry50(char *base, float dt)
+{
+    EntityBankUpdate_110AF0(base + 0x3C910, dt);
+}
 extern "C" __declspec(dllexport) void HarnessEntry2(CTrafficDriver *drv)
 {
     RestartDriver(&g_entityTable, drv);

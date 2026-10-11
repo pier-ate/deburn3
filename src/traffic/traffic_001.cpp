@@ -1,6 +1,7 @@
 // Traffic-TU car helpers (config/tu_split.csv tu 380, 0x120800-0x121BC0). Placeholder names.
 #include <string.h>
 #include "core/conv.h"
+#include "core/random.h"
 #include "traffic/carview.h"
 #include "vehicle/vehiclesim.h"
 #include "traffic/c_vt_003b1188.h"
@@ -198,6 +199,156 @@ bool CGearbox::Init(CCarView *owner)
     m_88 = 0.0f;
     m_90 = owner;
     return true;
+}
+
+extern float g_frameTime;               // 0x0060EA1C
+extern float g_breakerRandScale;        // 0x0054F46C
+extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idle margin)
+
+template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
+
+// FUNCTION: 0x00121560 NONMATCHING
+// Differs: boost arrives on the stack (game: EDI direct, this=ESI); the game keeps the 0.10472 constant, idle/down/shiftUp
+// in XMM3/6/1/2 and pedal/wheel in XMM7/XMM5, ours allocates differently (about 350 diff lines).
+// tried: driver call from a noinline helper outside the aligned frame, shiftUp hoisted, m_5C branch order as the game,
+// rng re-derived per use (a CRandom& local took EDI), rng as a reference local.
+// Engine/gearbox step: gear changes, engine speed and the drive force (returned in ST0). this=ESI, boost=EDI.
+float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
+{
+    float &revCur = At<float>(this, 0x40);      // m_40 / m_38 hold floats here (rev limit current / base)
+    const float &revMax = At<float>(this, 0x38);
+    if (boost && pedal < 0.9f)
+        pedal = 0.9f;
+    int gear = m_80;
+    if (gear == 1 && wheel < 0.0f)
+        wheel *= 100.0f;
+    float w = m_final * m_ratio[gear - 1] * wheel;
+    float idle = m_idle * 0.10471976f;
+    float down = m_down * 0.10471976f;
+    float shiftUp = m_limit * 0.10471976f;
+    if (gear == 0)
+        w = revCur * 0.10471976f * pedal;
+    if (m_5C != 0) {
+        float t = m_58 - g_frameTime;
+        m_58 = t;
+        if (t > 0.0f)
+            pedal *= 0.1f;
+        else
+            m_5C = 0;
+    } else {
+        if (m_70 == 0) {
+            m_8C -= g_frameTime;
+            float hold = m_88 - g_frameTime;
+            m_88 = hold;
+            if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
+                if (m_8C <= 0.0f) {
+                    m_58 = 0.35f;
+                    m_80 = gear - 1;
+                    m_5C = 1;
+                    m_88 = 1.0f;
+                }
+            } else if (shiftUp < w && gear > 0 && gear < m_count && m_60 == 0 && hold <= 0.0f) {
+                float ratio = m_ratio[gear - 1];
+                m_80 = gear + 1;
+                m_5C = 1;
+                if (!boost) {
+                    m_58 = 0.35f;
+                    m_8C = 1.0f;
+                } else {
+                    m_58 = 0.1f;
+                    m_8C = 0.1f;
+                }
+                w = m_final * ratio * wheel;
+            }
+        }
+    }
+#define rng (*(CRandom *)&m_68)             // re-derived at each use, as the original does
+    gear = m_80;
+    float limit = revCur * 0.10471976f;
+    if (gear == -1)
+        limit *= 0.8f;
+    else if (gear != 0) {
+        if (!boost) {
+            if (m_70 != 0)
+                limit *= 1.05f;
+        } else
+            limit *= 1.1f;
+    }
+    float load;
+    if (m_result < limit - 0.001f) {
+        revCur = revMax;
+        float up, dn;
+        if (gear == 0) {
+            if (revMax >= 6000.0f) {
+                up = 45.0f;
+                dn = 16.0f;
+            } else {
+                up = 22.5f;
+                dn = 9.6f;
+            }
+            float r = (float)rng.Int() * g_breakerRandScale;
+            w = (r * 0.06f + 0.97f) * w;
+        } else {
+            dn = 8.0f;
+            up = boost ? 45.0f : 15.0f;
+        }
+        up += m_result;
+        if (w <= up) {
+            dn = m_result - dn;
+            m_result = dn <= w ? w : dn;
+        } else
+            m_result = up;
+        float mph = m_90->m_speed * 2.2369363f;
+        if (m_result < idle || mph < 1.0f) {
+            if (m_result <= idle + g_engineIdleTune[1]) {
+                float r = (float)rng.Int() * g_breakerRandScale;
+                m_result = r * g_engineIdleTune[0] + idle;
+            }
+            if (pedal <= 0.0f && (m_80 == 1 || m_80 == -1 || m_70 != 0)) {
+                m_80 = 0;
+                m_5C = 1;
+                m_58 = 0.035f;
+            }
+        }
+    } else {
+        if (revCur == revMax && !boost) {
+            float r = rng.Float();
+            if (gear == 0)
+                revCur = revMax - r * revMax * 0.1f;
+            else
+                revCur = (revMax - r * 50.0f) - 70.0f;
+        }
+        m_result -= 20.0f;
+        pedal = (w / limit) * -1.0f;
+        if (pedal > 0.0f)
+            pedal = 0.0f;
+    }
+    if (m_knee1 <= m_result) {
+        if (m_result <= m_knee2)
+            load = 1.0f;
+        else
+            load = ((limit - m_result) / (limit - m_knee2)) * 0.25f + 0.75f;
+    } else
+        load = (m_result / m_knee1 + 1.0f) * 0.5f;
+    if (autoBox)
+        load = 2.0f;
+    if (m_80 == -1)
+        load = (limit - m_result) / limit;
+    if (boost) {
+        CCarView *car = m_90;
+        if (car->m_speed * 2.2369363f < At<float>(car, 0x13D4)) {
+            char *racer = At<char *>(car, 0x13F4);
+            float gap = At<float>(racer, 0x10DC) - At<float>(racer, 0x11C0);
+            if (!At<char>(racer, 0x11F1)) {
+                if (gap < m_boostRange)
+                    load = (1.0f - gap / m_boostRange) * m_boost + 1.0f;
+            } else
+                load = m_boost + 1.0f;
+        }
+    }
+    float r = (float)rng.Int() * g_breakerRandScale;
+    return (r * 0.1f + 0.95f) * m_ratio[m_80 - 1] * m_torque * m_final * load * pedal;
+#undef rng
 }
 
 // FUNCTION: 0x00120880

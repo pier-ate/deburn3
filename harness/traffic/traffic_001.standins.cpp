@@ -32,6 +32,15 @@ void CCarView::Func_1253C0(bool arg)
     g_s2 = (int)this;
 }
 
+// 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
+#include "core/random.h"
+float CRandom::Float()
+{
+    g_s2 = a;
+    g_clob(3);
+    return (float)(unsigned)g_s2;
+}
+
 // 0x115130: stdcall, four stack arguments.
 void __stdcall CarMgrCall(CCarMgr *mgr, CCarView *car, int a, int b)
 {

@@ -5584,3 +5584,4 @@ address,name,kind,convention,confidence,source,notes
 0x0044D0CC,g_trackOpen,data,none,medium,p474_mix,per track variant open flag (already declared in C_vt_003ABECC.cpp)
 0x000A4220,OnlineArrowsDraw,function,cdecl,medium,p480_mix,row arrow-pair draw callback (two 9x11 icons; UV rects 2 and 3 of g_feIconUVs)
 0x004D4234,g_c518Clock,data,,low,p480_mix,millisecond counter read by C_vt_003AB518::Func_C36F0 (inside g_race input block)
+0x0041A4F8,g_engineIdleTune,data,float[2],medium,p483_mix,"16.0 idle rpm jitter, 0.1 idle margin (CGearbox::Step 0x121560)"

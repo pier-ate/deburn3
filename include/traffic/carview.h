@@ -150,13 +150,15 @@ struct CGearbox
     char  pad00[8];
     float m_ratio[6];                   // +0x08 (the table runs on past +0x20 for m_count entries)
     float m_final;                      // +0x20
-    char  pad24[4];
+    float m_idle;                       // +0x24 idle rpm
     float m_limit;                      // +0x28
-    char  pad2C[0x38 - 0x2C];
+    float m_down;                       // +0x2C down-shift rpm
+    char  pad30[0x38 - 0x30];
     volatile int m_38;                  // +0x38
-    char  pad3C[4];
+    float m_torque;                     // +0x3C
     int   m_40;                         // +0x40
-    char  pad44[0x54 - 0x44];
+    float m_knee1, m_knee2;             // +0x44 / +0x48 torque curve knees
+    float m_boost, m_boostRange;        // +0x4C / +0x50 slipstream boost
     float m_result;                     // +0x54
     float m_58;                         // +0x58
     int   m_5C;                         // +0x5C
@@ -164,7 +166,7 @@ struct CGearbox
     char  pad64[4];
     unsigned m_68;                      // +0x68 low half of a 64-bit id
     unsigned m_6C;                      // +0x6C high half
-    char  pad70[4];
+    int   m_70;                         // +0x70 manual box
     int   m_74;                         // +0x74
     int   m_78;                         // +0x78
     int   m_7C;                         // +0x7C
@@ -175,6 +177,8 @@ struct CGearbox
     CCarView *m_90;                     // +0x90 owning car
     // 0x001214A0 (this=EAX, one stack argument, ret 4): reset and count the gear ratios.
     bool Init(CCarView *owner);
+    // 0x00121560 (this=ESI, boost=EDI, three stack dwords, ret 0xC; result in ST0): the drive force.
+    float Step(int boost, float pedal, float wheel, int autoBox);
     void ClearState()
     {
         m_result = 0.0f;

@@ -2126,7 +2126,6 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
                               float *t, float *u, float *v);  // 0x001B2230 (src/cg1/math/math_001.cpp)
 // Engine/gearbox step of the block at car+0x1448 (0x00121560, MVP draft below: ESI = block, EDI = boost flag,
 // three stack dwords, ret 0xC, result in ST0). Called by the crash step here and by Func_11ECF0 (drive force).
-static float Mvp_EngineStep_121560(char *e, int boost, float pedal, float wheel, int autoBox);
 // Not decompiled (trap; reached only while the car is crashed, +0x210).
 // car=ECX, dt on the stack, ret 4: __fastcall with an unused EDX, so slot 0 of C_vt_003B1188 (alias _f_00123000)
 // has the original's convention (it was __stdcall car,dt ret 8 until mvploop74).
@@ -2816,149 +2815,6 @@ static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
 // dumped from the original at the race start; the .data image holds 0).
 static const float kMvpSlipNorm = 23.8164005279541f;
 
-// MVP draft of 0x00121560 (ESI = the engine/gearbox block at car+0x1448, EDI = boost; pedal = throttle - brake,
-// wheel = the faster rear wheel's spin, autoBox = racer state 0; ret 0xC, result in ST0 = the drive force).
-// Block: +0x00 reverse ratio, +0x04.. gear ratios, +0x20 final drive, +0x24 idle rpm, +0x28 up-shift rpm,
-// +0x2C down-shift rpm, +0x38/+0x40 rev limit (current), +0x3C torque, +0x44/+0x48 torque curve knees, +0x4C/+0x50
-// slipstream boost, +0x54 engine speed (rad/s), +0x58 shift timer, +0x5C shifting, +0x60 manual, +0x68 CRandom,
-// +0x70 manual box, +0x80 gear, +0x84 gear count, +0x88/+0x8C shift holds, +0x90 the car.
-static float Mvp_EngineStep_121560(char *e, int boost, float pedal, float wheel, int autoBox)
-{
-    if (boost && pedal < 0.9f)
-        pedal = 0.9f;
-    int gear = CarAt<int>(e, 0x80);
-    if (gear == 1 && wheel < 0.0f)
-        wheel *= 100.0f;
-    float w = CarAt<float>(e, 0x20) * CarAt<float>(e, 4 + gear * 4) * wheel;
-    float idle = CarAt<float>(e, 0x24) * 0.10471976f;
-    float down = CarAt<float>(e, 0x2C) * 0.10471976f;
-    if (gear == 0)
-        w = CarAt<float>(e, 0x40) * 0.10471976f * pedal;
-    if (CarAt<int>(e, 0x5C) == 0) {
-        if (CarAt<int>(e, 0x70) == 0) {
-            CarAt<float>(e, 0x8C) -= g_frameTime;
-            float hold = CarAt<float>(e, 0x88) - g_frameTime;
-            CarAt<float>(e, 0x88) = hold;
-            if ((w < down && gear > 1 && pedal < 0.5f) || (w < down * 0.75f && gear > 1)) {
-                if (CarAt<float>(e, 0x8C) <= 0.0f) {
-                    CarAt<float>(e, 0x58) = 0.35f;
-                    CarAt<int>(e, 0x80) = gear - 1;
-                    CarAt<int>(e, 0x5C) = 1;
-                    CarAt<float>(e, 0x88) = 1.0f;
-                }
-            } else if (CarAt<float>(e, 0x28) * 0.10471976f < w && gear > 0 && gear < CarAt<int>(e, 0x84)
-                       && CarAt<int>(e, 0x60) == 0 && hold <= 0.0f) {
-                float ratio = CarAt<float>(e, 4 + gear * 4);
-                CarAt<int>(e, 0x80) = gear + 1;
-                CarAt<int>(e, 0x5C) = 1;
-                if (!boost) {
-                    CarAt<float>(e, 0x58) = 0.35f;
-                    CarAt<float>(e, 0x8C) = 1.0f;
-                } else {
-                    CarAt<float>(e, 0x58) = 0.1f;
-                    CarAt<float>(e, 0x8C) = 0.1f;
-                }
-                w = CarAt<float>(e, 0x20) * ratio * wheel;
-            }
-        }
-    } else {
-        float t = CarAt<float>(e, 0x58) - g_frameTime;
-        CarAt<float>(e, 0x58) = t;
-        if (t > 0.0f)
-            pedal *= 0.1f;
-        else
-            CarAt<int>(e, 0x5C) = 0;
-    }
-    CRandom &rng = *(CRandom *)(e + 0x68);
-    gear = CarAt<int>(e, 0x80);
-    float limit = CarAt<float>(e, 0x40) * 0.10471976f;
-    if (gear == -1)
-        limit *= 0.8f;
-    else if (gear != 0) {
-        if (!boost) {
-            if (CarAt<int>(e, 0x70) != 0)
-                limit *= 1.05f;
-        } else
-            limit *= 1.1f;
-    }
-    float &rev = CarAt<float>(e, 0x54);
-    float load;
-    if (rev < limit - 0.001f) {
-        CarAt<float>(e, 0x40) = CarAt<float>(e, 0x38);
-        float up, dn;
-        if (gear == 0) {
-            if (CarAt<float>(e, 0x38) >= 6000.0f) {
-                up = 45.0f;
-                dn = 16.0f;
-            } else {
-                up = 22.5f;
-                dn = 9.6f;
-            }
-            float r = (float)rng.Int() * kRandScale;
-            w = (r * 0.06f + 0.97f) * w;
-        } else {
-            dn = 8.0f;
-            up = boost ? 45.0f : 15.0f;
-        }
-        up += rev;
-        if (w <= up) {
-            dn = rev - dn;
-            rev = dn <= w ? w : dn;
-        } else
-            rev = up;
-        float mph = CarAt<float>(CarAt<char *>(e, 0x90), 0xBC) * 2.2369363f;
-        if (rev < idle || mph < 1.0f) {
-            if (rev <= idle + 0.1f) {
-                float r = (float)rng.Int() * kRandScale;
-                rev = r * 16.0f + idle;
-            }
-            if (pedal <= 0.0f && (CarAt<int>(e, 0x80) == 1 || CarAt<int>(e, 0x80) == -1 || CarAt<int>(e, 0x70) != 0)) {
-                CarAt<int>(e, 0x80) = 0;
-                CarAt<int>(e, 0x5C) = 1;
-                CarAt<float>(e, 0x58) = 0.035f;
-            }
-        }
-    } else {
-        if (CarAt<float>(e, 0x40) == CarAt<float>(e, 0x38) && !boost) {
-            float r = rng.Float();
-            if (gear == 0)
-                CarAt<float>(e, 0x40) = CarAt<float>(e, 0x38) - r * CarAt<float>(e, 0x38) * 0.1f;
-            else
-                CarAt<float>(e, 0x40) = (CarAt<float>(e, 0x38) - r * 50.0f) - 70.0f;
-        }
-        rev -= 20.0f;
-        pedal = (w / limit) * -1.0f;
-        if (pedal > 0.0f)
-            pedal = 0.0f;
-    }
-    if (CarAt<float>(e, 0x44) <= rev) {
-        if (rev <= CarAt<float>(e, 0x48))
-            load = 1.0f;
-        else
-            load = ((limit - rev) / (limit - CarAt<float>(e, 0x48))) * 0.25f + 0.75f;
-    } else
-        load = (rev / CarAt<float>(e, 0x44) + 1.0f) * 0.5f;
-    if (autoBox)
-        load = 2.0f;
-    if (CarAt<int>(e, 0x80) == -1)
-        load = (limit - rev) / limit;
-    if (boost) {
-        char *car = CarAt<char *>(e, 0x90);
-        if (CarAt<float>(car, 0xBC) * 2.2369363f < CarAt<float>(car, 0x13D4)) {
-            char *racer = CarAt<char *>(car, 0x13F4);
-            float gap = CarAt<float>(racer, 0x10DC) - CarAt<float>(racer, 0x11C0);
-            if (!CarAt<char>(racer, 0x11F1)) {
-                if (gap < CarAt<float>(e, 0x50))
-                    load = (1.0f - gap / CarAt<float>(e, 0x50)) * CarAt<float>(e, 0x4C) + 1.0f;
-            } else
-                load = CarAt<float>(e, 0x4C) + 1.0f;
-        }
-    }
-    float r = (float)rng.Int() * kRandScale;
-    return (r * 0.1f + 0.95f) * CarAt<float>(e, 4 + CarAt<int>(e, 0x80) * 4) * CarAt<float>(e, 0x3C)
-           * CarAt<float>(e, 0x20) * load * pedal;
-}
-
 // MVP draft of 0x0011ECF0 (this=ECX; callers 0x104E1B, 0x10F762, 0x117FC5, 0x1183FF): after the pad update, the
 // steering lock against speed and the rival gap (+0x137C/+0x1384/+0x13C0), the gear direction (+0x14C8: -1 reverse,
 // 0 neutral, 1.. forward) and manual shifts, the start-line launch (+0x1446), steer slew (+0x1408 toward the last
@@ -3115,7 +2971,7 @@ haveLock:
     CarAt<float>(c, 0x1164) = 0.0f - CarAt<float>(c, 0x1408) * lock;
     float wheel = CarAt<float>(c, 0x9FC) <= CarAt<float>(c, 0xABC) ? CarAt<float>(c, 0xABC) : CarAt<float>(c, 0x9FC);
     int autoBox = CarAt<int>(CarAt<char *>(c, 0x13F4), 0x179C) == 0;
-    CarAt<float>(c, 0x1520) = Mvp_EngineStep_121560(c + 0x1448, c[0x13FC] & 4,
+    CarAt<float>(c, 0x1520) = ((CGearbox *)(c + 0x1448))->Step(c[0x13FC] & 4,
                                                     CarAt<float>(c, 0x1400) - CarAt<float>(c, 0x1404), wheel, autoBox);
     c[0x1444] = (c[0x13FC] & 4) != 0;
     if (c[0x1444] && CarAt<float>(c, 0x1520) < 0.0f && CarAt<int>(c, 0x14C8) == CarAt<int>(c, 0x14CC)
@@ -3668,7 +3524,7 @@ void CPlayerCar::Func_11BE50(int arg)
             CarAt<int>(this, 0x14A4) = 1;
             CarAt<float>(this, 0x14A0) = 0.35f;
         }
-        Mvp_EngineStep_121560((char *)this + 0x1448, 0, 0.0f, 0.0f, 0);
+        ((CGearbox *)((char *)this + 0x1448))->Step(0, 0.0f, 0.0f, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)
             UpdatePlayerControls((CCtlCarView *)this);
         Mvp_CrashParts_123000(car, 0, dt);

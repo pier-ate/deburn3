@@ -2518,9 +2518,8 @@ void CSlotContact::Func_111CD0(void *world)
 }
 #pragma inline_depth()
 
-#ifdef B3_MVP
 // ---- 0x110AF0: the entity bank's per-frame update (bank and dt on the stack, ret 8) -----------------------
-// MVP draft from the disassembly (0x110AF0-0x111111); not matched. Called by CB3World's update (0x1AA85A) with
+// From the disassembly (0x110AF0-0x111121). Called by CB3World's update (0x1AA85A) with
 // g_entityMgr+0x3C910. Refits the slot rectangles, sweeps the sorted x extents for overlapping slot pairs
 // (at most 0x100 contacts at +0xE6C90), runs the cars' pre-step (vtable +0x10), the contact handlers, the
 // near lists and crash-prop timers, then every pool object's update (vtable slot 0) and the debris of the
@@ -2548,23 +2547,24 @@ struct CBankObject
 
 #define BK(T, off) (*(T *)(bank + (off)))
 
+// FUNCTION: 0x00110AF0 ?EntityBankUpdate_110AF0@@YGXPAXM@Z (NONMATCHING ~450 diff lines; ours has push ebp/and esp,-8 frame and bank loaded from [ebp+8], game is frameless sub esp,0x224; tried: PIN_FUNC in driver, count reloads in the first loops)
+// Promoted from the MVP draft (behaviour unchanged). Suspect: the ALIGN_NEED stand-in of SpawnDebrisPiece makes this an aligned provider.
 void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
 {
     char *bank = (char *)bankp;
     CEntitySlot *slots = (CEntitySlot *)(bank + 0x70);
-    int numSlots = BK(int, 0x1CB70);
-    for (int i = 0; i < numSlots; i++) {
+    for (int i = 0; i < BK(int, 0x1CB70); i++) {
         if (slots[i].type != 5)
             InitCrashSlot(&slots[i]);
     }
     // the sweep list: per slot two 8-byte entries {x, slot, isMin}
     struct SSweep { float x; short slot; char isMin; char pad; };
     SSweep *sweep = (SSweep *)(bank + 0xE5F0);
-    int numSweep = BK(int, 0x1CB74);
-    for (int i = 0; i < numSweep; i++) {
+    for (int i = 0; i < BK(int, 0x1CB74); i++) {
         CEntitySlot *s = &slots[sweep[i].slot];
         sweep[i].x = sweep[i].isMin ? s->x0 : s->x1;
     }
+    int numSweep = BK(int, 0x1CB74);
     qsort(sweep, numSweep, 8, (int (__cdecl *)(const void *, const void *))CompareFloatsDescending);
     BK(int, 0xE9C90) = 0;
     short active[256];
@@ -2599,7 +2599,7 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
             last++;
         }
     }
-    for (int i = 0; i < numSlots; i++) {
+    for (int i = 0; i < BK(int, 0x1CB70); i++) {
         CEntitySlot *s = &slots[i];
         char t = s->type;
         if (t == 2 || t == 0 || t == 1 || t == 4 || t == 6 || t == 7) {
@@ -2658,4 +2658,3 @@ void __stdcall EntityBankUpdate_110AF0(void *bankp, float dt)
     }
 }
 #undef BK
-#endif
