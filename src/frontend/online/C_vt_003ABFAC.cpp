@@ -15,6 +15,171 @@
 #include "net/netsession_min.h"
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
+#include "frontend/screenmgr.h"
+#include "frontend/textpanel.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/fesprite.h"          // Draw2DImage
+#include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
+
+extern float g_fe_56E3E8;               // 0x0056E3E8
+extern float g_fe_571968;               // 0x00571968
+extern float g_fe_571920;               // 0x00571920
+extern float g_fe_5718A4;               // 0x005718A4
+extern float g_fe_5718AC;               // 0x005718AC the row pitch
+extern float g_fe_57190C;               // 0x0057190C
+extern float g_fe_571950;               // 0x00571950
+extern float g_fe_5718C8;               // 0x005718C8
+extern CVec2 g_fe_4A2ED0;               // 0x004A2ED0 (0, 0)
+
+// The text box and the panel behind it (.data constants at 0x404D30..0x404D4C).
+static CVec2 s_boxPos   = CVec2(0.0f, 120.0f);          // 0x404D30
+static CVec2 s_boxPivot = CVec2(0.5f, 0.0f);            // 0x404D38
+static CVec2 s_anchor   = CVec2(64.0f, 112.0f);         // 0x404D40
+static CVec2 s_size     = CVec2(512.0f, 64.0f);         // 0x404D48
+
+// CFeSprite::SetImage with the Draw2DImage callback, expanded in place (as in C_vt_003ABF94.cpp).
+static __forceinline void SetImageHere(CFeSpriteDef *def, const CVec2 *pos, const CVec2 *pivot,
+                                       const CVec2 *size, const CVec4 *colour, CTexture *texture,
+                                       const CVec2 *uv0, const CVec2 *uv1)
+{
+    CFeSprite *spr = (CFeSprite *)def;
+    int *raw = (int *)spr;
+    raw[0xC] = (int)texture;
+    raw[0xD] = 0;
+    raw[8] = ((const int *)uv0)[0];
+    raw[9] = ((const int *)uv0)[1];
+    raw[0xA] = ((const int *)uv1)[0];
+    raw[0xB] = ((const int *)uv1)[1];
+    CVec2 off = *size * *pivot;
+    spr->pos = *pos - off;
+    spr->size = *size;
+    spr->colour = *colour;
+    spr->draw = (PFN_FeSpriteFn)Draw2DImage;
+}
+
+// C_vt_003AB588::MoveBar expanded in place (the same body as src/frontend/widgets/C_vt_003AB588.cpp).
+static __forceinline void SlideBarHere(C_vt_003AB588 *w, float t)
+{
+    int idx = w->Raw<signed char>(0x59);
+    CFeSpriteDef *row = w->Raw<CFeSpriteDef *>(0x14 + idx * 4);
+    float rowTop = row->size.x;
+    float top = g_fe_571950 + rowTop;
+    CFeSpriteSetup *bar = (CFeSpriteSetup *)w->Raw<void *>(0x38);
+    float base = g_fe_5718C8;
+    t = (top - base) * t + base;
+    float diff = t - top;
+    CVec2 pivot(0.0f, 0.5f);
+    CVec2 anchor(diff * -0.5f, (float)idx * g_fe_5718AC + w->Raw<float>(0x40));
+    float a = w->Raw<float>(0x44) - w->Raw<float>(0x4C) * rowTop;
+    bar->SetupBar(&anchor, &pivot, a, t, (const CVec4 *)g_feCameraTarget, diff + 640.0f);
+}
+
+// FUNCTION: 0x00090fc0 ?Activate@COnlineScreen3ABFAC@@ (NONMATCHING structure, callees, conventions, frame (and esp,-16, sub esp,0x28), the five inlined Allocs and both text-box arms follow the disassembly; ~590 diff lines are register homes/schedule (game: heap loop counter in ESI, widget constants hoisted into XMM5/XMM1 before the Alloc loop, `this` fields written in a different order); tried: heap pointer local vs += form, inline Alloc stand-in + -inlT90 harness link, two ShowTextPanel arms)
+// Makes this the current screen: the five room names (from the lobby, or the account form's name when `a`),
+// the list widget over them and the text box on its panel (`b` picks the prompt text). this = EBX.
+bool COnlineScreen3ABFAC::Activate(bool a, bool b)
+{
+    if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
+        g_feFade.Reset();
+        g_feFlag_55927D = false;
+    }
+    g_feCurrentScreen = this;
+    g_feFlag_55927F = false;
+    g_feScreenTimer = 0.0f;
+    g_feScreenPhase = 2;
+    for (int i = 0; i < 5; i++) {
+        unsigned short *p = g_feTextHeap;
+        g_feTextHeap = p + 0x20;
+        m_text[i] = p;
+    }
+    unsigned short *p = g_feTextHeap;
+    g_feTextHeap = p + 0x20;
+    m_name = p;
+    if (a) {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
+        Utf8ToUnicode((const char *)&g_menuFlow + 0x854, m_name, 0x20);
+    } else {
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x40B]);
+    }
+    g_widgetMgr.m_w0000.Open(0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0A7C.Refresh();
+    for (int i = 0; i < 5; i++)
+        Utf8ToUnicode(g_netSession.m_lobby.m_rooms[i], m_text[i], 0x20);
+
+    m_pos = 0;
+    m_count = 6;
+    m_items[0].text = m_text[0];
+    m_items[0].enabled = false;
+    m_items[1].text = m_text[1];
+    m_items[1].enabled = false;
+    m_items[2].text = m_text[2];
+    m_items[2].enabled = false;
+    m_items[3].text = m_text[3];
+    m_items[3].enabled = false;
+    float width = g_fe_56E3E8 - 30.0f - 64.0f;
+    m_items[4].text = m_text[4];
+    m_items[4].enabled = false;
+    m_items[5].text = g_textBank->strings[0x3FC];
+    m_items[5].enabled = false;
+
+    CFeListPos *list = (CFeListPos *)&m_pos;
+    C_vt_003AB588 *w = &g_widgetMgr.m_w0C8C;
+    int layer = w->m_layer;
+    int tex = g_feTextureId;
+    w->Raw<float>(0x50) = width;
+    w->Raw<float>(0x48) = g_fe_571968;
+    w->Raw<float>(0x44) = g_fe_571920;
+    w->Raw<float>(0x4C) = 0.5f;
+    w->m_active = true;
+    w->m_0B = false;
+    w->Raw<char>(0x58) = 5;
+    w->Raw<CFeListPos *>(0xC) = list;
+    w->Raw<void *>(0x10) = m_items;
+    w->Raw<bool>(0x5A) = false;
+    w->Raw<char>(0x59) = 2;
+    w->Raw<int>(0x3C) = -1;
+    w->Raw<float>(0x40) = g_fe_5718A4 - g_fe_5718AC * 2.0f;
+    w->Raw<float>(0x54) = -1.0f;
+    for (int i = 0; i < w->Raw<char>(0x58); i++) {
+        w->Raw<CFeSpriteDef *>(0x14 + i * 4) = g_feTexDict.Alloc(tex, layer + 1);
+        w->Func_E3140(i);
+    }
+    w->Raw<CFeSpriteDef *>(0x30) = g_feTexDict.Alloc(tex, layer);
+    w->Raw<CFeSpriteDef *>(0x34) = g_feTexDict.Alloc(tex, layer);
+    float pitch = g_fe_5718AC;
+    float zero = 0.0f;
+    CVec4 colour;
+    colour = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == 0)
+        colour = g_feColourHighlight;
+    CVec2 size(17.0f, 9.0f);
+    CVec2 pivot(0.5f, 0.5f);
+    CVec2 at(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) - g_fe_57190C);
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x30), &at, &pivot, &size, &colour, g_feArrowTexture,
+                 &g_feIconUVs[13].uv0, &g_feIconUVs[13].uv1);
+    CVec4 colour2;
+    colour2 = g_feFade.colour;
+    if (w->Raw<CFeListPos *>(0xC)->pos == w->Raw<CFeListPos *>(0xC)->count - 1)
+        colour2 = g_feColourHighlight;
+    CVec2 at2(w->Raw<float>(0x48), (float)(w->Raw<char>(0x58) - 1) * pitch * zero + w->Raw<float>(0x40) + g_fe_57190C);
+    SetImageHere(w->Raw<CFeSpriteDef *>(0x34), &at2, &pivot, &size, &colour2, g_feArrowTexture,
+                 &g_feIconUVs[14].uv0, &g_feIconUVs[14].uv1);
+    w->Raw<CFeSpriteDef *>(0x38) = g_feTexDict.Alloc(tex, layer);
+    SlideBarHere(w, 0.0f);
+
+    if (b) {
+        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
+                                          (int)g_textBank->strings[0x415], 26.0f, true, s_size.x, 3, 0);
+    } else {
+        g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_anchor, &g_fe_4A2ED0, &s_size,
+                                          (int)g_textBank->strings[0x3FB], 26.0f, true, s_size.x, 3, 0);
+    }
+    m_state = 0;
+    m_flag = a;
+    g_widgetMgr.m_w0F40.Func_CD7F0();
+    return true;
+}
 
 // FUNCTION: 0x00092140 ?CloseCursor@COnlineScreen3ABFAC@@
 // Called by Slot0 (this in EBP) and the flow state 0x6CC60 (this = g_screenMgr+0x...).

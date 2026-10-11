@@ -36,7 +36,8 @@ enum { kGlobeRows = 33, kGlobeCols = 65, kGlobeVerts = kGlobeRows * kGlobeCols }
 struct SGlobeVertex
 {
     float    x, y, z;                   // +0x00
-    char     pad0C[0x0C];
+    char     pad0C[4];
+    float    u, v;                      // +0x10 texture coordinates (0xF5D50)
     unsigned colour;                    // +0x18 packed CRGBA
     char     pad1C[4];
 };
@@ -71,5 +72,9 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctx);
 
 // 0x000F59B0 (cdecl, one stack argument): draws the globe's black backdrop quads; `where` = (x, y, scale in z).
 void DrawGlobeQuads(const CVec4 *where);
+
+// 0x000F5D50 (placeholder name; where=EDI, colour and angle on the stack, cdecl): draws the globe's textured
+// backdrop quads around `where` (x, y, scale in z), the two on the far side rotated by `angle` (degrees).
+void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle);
 
 #endif

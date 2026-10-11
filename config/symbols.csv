@@ -5680,3 +5680,8 @@ address,name,kind,convention,confidence,source,notes
 0x00571BE4,g_fe_571BE4,data,,low,p509_fe,width of the list page grey strip (0xEAC60)
 0x003F7F70,g_bootAxisX,data,,low,p511_mix,CVec4 (1 0 0 0) used by CBootTask::Update
 0x003F7F80,g_bootAxisY,data,,low,p511_mix,CVec4 (0 1 0 0) used by CBootTask::Update
+0x000F5D50,DrawGlobeBackdrop,function,cdecl-where-EDI,low,p513_fe,textured backdrop quads of the globe (where=EDI colour angle on stack); called from DrawGlobe 0xF58EC
+0x00090FC0,COnlineScreen3ABFAC::Activate,function,thiscall-EBX-ret8,medium,p513_fe,online account screen activate (rooms list + text box)
+0x0056E3E8,g_fe_56E3E8,data,float,medium,p513_fe,list width base (menu width 0 in .data)
+0x00404D30,s_boxPos_ABFAC,data,CVec2,medium,p513_fe,(0,120) text box pos (file static of C_vt_003ABFAC)
+0x004A2ED0,g_fe_4A2ED0,data,CVec2,medium,p513_fe,(0,0) panel pivot

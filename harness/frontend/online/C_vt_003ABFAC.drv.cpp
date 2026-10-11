@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/online/C_vt_003ABFAC.cpp.
+// HARNESS-LINK: /d2:"-inlT90 -inlfcsw40"
 #include "frontend/online/screens_C_vt_003ABFAC.h"
 #define FE_DEFINE_SCREEN_GLOBALS
 #define FE_STANDIN_PLAY
@@ -6,6 +7,7 @@
 #include "../fe_standins.h"
 CTextBank *g_textBank;
 #define ONL_WIDGETMGR
+#define ONL_WIDGETS
 #define ONL_CDDD0
 #define ONL_ALIGNED_CALLEE
 #define ONL_PROMPTTEXTS
@@ -44,6 +46,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
     AlignedCaller1();
     AlignedCaller2(n);
     g_screenB.ConfirmName();
+    g_screenA.Activate(n != 0, n > 3);
     CScreen *s = &g_screenA;
     s->Slot0();
 }

@@ -90,6 +90,85 @@ bool InitGlobeSprite(CFeSpriteDef *spr)
     return true;
 }
 
+// FUNCTION: 0x000f5d50 ?DrawGlobeBackdrop@@YAXPBUCVec4@@IM@Z (NONMATCHING not verified: written from the disassembly's structure (500/scale, the 0.8125 / 1.08333
+// half extents, Rotation + TransformPoint for the two far-side quads, four plain quads' worth of vertices, then one
+// SetVertexShaderConstant4 + RwXbDrawWithState per quad); the corner/uv assignment of each vertex and the stack slot
+// layout are inferred, not compared line by line; tried: nothing beyond the first compile)
+// DrawGlobeQuads' textured twin: the quad around `where` is split into four quarters (half extents hw, hh scaled by
+// 500 / where->z); when `angle` >= 180 the two left quarters are built through a rotation of (angle - 270) degrees
+// (0 from 270 on) about Y, the right quarters are always flat. Every vertex is offset by `where`.
+extern void *g_fe_4645C4;               // 0x004645C4 (g_carSlots + 0x5AC: the texture bound by BindShadowTexture)
+
+static __forceinline void PutGlobeVertex(SGlobeVertex *v, const CVec4 &p, float u, float t, unsigned colour)
+{
+    v->x = p.x;
+    v->y = p.y;
+    v->z = p.z;
+    v->u = u;
+    v->v = t;
+    v->colour = colour;
+}
+
+static __forceinline void DrawGlobeQuad()
+{
+    D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
+    RwXbDrawWithState(6, 4, (int)g_globeMesh->quad, 0x20);
+}
+
+void DrawGlobeBackdrop(const CVec4 *where, unsigned colour, float angle)
+{
+    const float *view = (const float *)g_currentView;
+    float sizeX = view[0x48 / 4];
+    float sizeY = view[0x4C / 4];
+    float scale = 500.0f / where->z;
+    BindShadowTexture(g_fe_4645C4);
+    float lo = 0.001953125f;
+    float hi = 0.998046875f;
+
+    float hw, hh;
+    if (angle >= 180.0f) {
+        float rot = 0.0f;
+        if (angle < 270.0f)
+            rot = angle - 180.0f - 90.0f;
+        CMatrix m;
+        m = CMatrix::Rotation(g_unitY, rot);
+        hw = sizeX * where->z * 0.8125f * scale;
+        hh = sizeY * where->z * 1.0833334f * scale;
+        float qx[2][4] = { { 0.0f, -hw, 0.0f, -hw }, { 0.0f, -hw, 0.0f, -hw } };
+        float qy[2][4] = { { hh, hh, 0.0f, 0.0f }, { 0.0f, 0.0f, -hh, -hh } };
+        for (int q = 0; q < 2; q++) {
+            for (int k = 0; k < 4; k++) {
+                CVec4 p;
+                p.x = qx[q][k];
+                p.y = qy[q][k];
+                p.z = 0.0f;
+                CVec4 r;
+                r = TransformPoint(m, p);
+                CVec4 t = Vec4Add(r, *where);
+                PutGlobeVertex(&g_globeMesh->quad[k], t, (k & 1) ? hi : lo, (k & 2) ? hi : lo, colour);
+            }
+            DrawGlobeQuad();
+        }
+    }
+    hw = sizeX * where->z * 0.8125f * scale;
+    hh = sizeY * where->z * 1.0833334f * scale;
+    for (int q = 0; q < 2; q++) {
+        float y0 = q ? 0.0f : hh;
+        float y1 = q ? -hh : 0.0f;
+        float px[4] = { hw, 0.0f, hw, 0.0f };
+        float py[4] = { y0, y0, y1, y1 };
+        for (int k = 0; k < 4; k++) {
+            CVec4 p;
+            p.x = px[k];
+            p.y = py[k];
+            p.z = 0.0f;
+            CVec4 t = Vec4Add(p, *where);
+            PutGlobeVertex(&g_globeMesh->quad[k], t, (k & 1) ? hi : lo, (k & 2) ? hi : lo, colour);
+        }
+        DrawGlobeQuad();
+    }
+}
+
 // FUNCTION: 0x000f59b0 DrawGlobeQuads (NONMATCHING instruction mix, constants and calls agree; game keeps the mesh pointer in ESI, the colour in EDI and a 0x24 frame (the CVec4 temp at +0x14 holds the third strip), ours puts the quad address in EBX and a 0x18 frame, and orders the vertex stores differently; tried: CRGBA vs unsigned vertex colour, quad pointer local vs direct member stores, escaped g_globeMesh (reloads every store), CVec4 temp reuse)
 // Draws the globe's backdrop as three triangle strips of black quads: the top and bottom bands of the
 // view (scaled 0.704 / -0.717 of its height) and a band around `where` (x, y, scale in z).

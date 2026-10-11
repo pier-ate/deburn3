@@ -46,6 +46,11 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 PIN_FUNC(RwXbDrawWithState);
 static CVec4 *volatile g_quadArg;
 static __declspec(noinline) void CallQuads() { DrawGlobeQuads(g_quadArg); }
+void *g_fe_4645C4;                      // 0x004645C4
+// 0xF58EC: where=EDI, colour and angle pushed.
+static volatile float g_backdropAngle;
+static volatile unsigned g_backdropColour;
+static __declspec(noinline) void CallBackdrop() { DrawGlobeBackdrop(g_quadArg, g_backdropColour, g_backdropAngle); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
 {
@@ -59,6 +64,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     *(bool *)&g_widgets[2].pad[0x20] = InitGlobeSprite(&g_sprites[0]);
     g_widgets[3].v60 = InitGlobeSprite(&g_sprites[1]);
     CallQuads();
+    CallBackdrop();
 }
 
 // Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls TransformPoint out of line in 0xF3000;
