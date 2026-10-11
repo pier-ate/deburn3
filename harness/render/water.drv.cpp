@@ -14,6 +14,8 @@
 #include "render/water.h"
 #include "vehicle/netsnapshot.h"
 #include "world/environment.h"
+#include "game/racers.h"
+#include "vehicle/vehiclesim.h"
 
 // 0x1C8F70 (real callee, this=EAX, out=ECX)
 #include "../../src/cg1/movie/movie_005.cpp"
@@ -101,6 +103,9 @@ static __declspec(noinline) void CubeFaceAligned(int i)
 struct CMeshRenderer { char pad[0x100]; };
 CMeshRenderer g_meshRenderer;           // 0x007397B0
 CEnvironment g_environment;             // 0x0060E040
+CRaceState g_raceState;                 // 0x0073A184 (0x3FA20 tests +0xC/+0x10)
+CWorldStream g_worldStreams[2];         // 0x007397C8
+void *volatile g_pinCubeGlobals[] = { &g_raceState, g_worldStreams };
 static __declspec(noinline) void LobbyCubeAligned()
 {
     ALIGN_PROVIDER();
@@ -109,9 +114,17 @@ static __declspec(noinline) void LobbyCubeAligned()
     RenderLobbyCube(&g_graphicsManager, &zero);
 }
 
+// 0x3FA20: the caller 0x1AE340 (EntityMgr_Prepare) is a realign8 context and pushes (gm, racer+0x12B810, view).
+static __declspec(noinline) void EnvCubeAligned(int view)
+{
+    ALIGN_PROVIDER();
+    RenderEnvCube(&g_graphicsManager, &g_cubePos, view);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     LobbyCubeAligned();
+    EnvCubeAligned(i);
 
     CubeFaceAligned(i);
     SetWaterBlurPassStates();               // 0x41D2D (FeViewPassA)

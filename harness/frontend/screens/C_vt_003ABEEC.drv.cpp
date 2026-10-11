@@ -13,13 +13,34 @@
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
 void *volatile g_eecEsc[] = { &g_onlinePlayers, &g_onlineActivePlayer };
-// 0x863F0: this(screen)=ECX read first, player=EAX.
-void Func_863F0(COnlinePlayerInput *player, C_vt_003ABEEC *screen)
+// 0x863F0 is the real body in src/frontend/screens/C_vt_003ABEEC.cpp; its callees and data:
+#include "net/netsession_min.h"
+#include "audio/soundmgr.h"
+static void (*volatile g_e63Clob)();
+static volatile int g_e63Sink[8];
+CPromptButtons g_promptButtons[16];             // 0x003EBC98
+int            g_buttonTextIds[10];             // 0x003EBC5C
+int            g_fe_5A3740;                     // 0x005A3740
+float          g_audioTime;                     // 0x004AE200
+// g_netSession (0x00572980) has virtual members: raw storage.
+extern "C" { char g_netSessionStorage[0x1000]; }
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
+// 0xCBE40: this=ECX, flag=AL, five stack arguments, ret 0x14.
+void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text, const unsigned short *button1,
+                                   const unsigned short *button2, int style, bool flag)
 {
-    g_ssSink[12] = (int)player;
-    g_ssSink[10] = g_ssSink[11] << (int)screen;
-    g_ssClob();
+    CONV_STACK(prompt); CONV_STACK(text); CONV_STACK(button1); CONV_STACK(button2); CONV_STACK(style);
+    g_e63Sink[0] = (int)this;
+    g_e63Sink[1] = prompt + (int)text + (int)button1 + (int)button2 + style;
+    g_e63Sink[2] = flag;
+    g_e63Clob();
 }
+// 0x141440: this=EAX, calls out.
+void CSfxPlayer::Func_141440() { g_e63Sink[3] = m_enabled; g_e63Clob(); }
+// 0x17370 (this=ECX, leaf).
+bool CRaceObj::Is370() { return (int)current == g_e63Sink[4]; }
+// 0x104720: this=EAX, calls out.
+int CNetComms::CycleVoiceMode() { g_e63Sink[5] = (int)this; g_e63Clob(); return g_e63Sink[6]; }
 
 // 0xCCC90 (this=ECX)
 void C_vt_003AB5A0::Func_CCC90() { ((CSsPinned *)this)->Touch(); g_ssSink[5] = 1; }

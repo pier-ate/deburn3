@@ -47,6 +47,22 @@ void DrawEffectStrip(int mode)
     g_lbSink3 = mode;
 }
 
+// 0x34E4E0 D3DDevice_SetScreenSpaceOffset called out of line by 0x3FA20 (stdcall, ret 8).
+void __stdcall SetScreenSpaceOffsetCall(float x, float y)
+{
+    g_lbF = x + y;
+    g_lbFp();
+}
+PIN_FUNC(SetScreenSpaceOffsetCall);
+
+// 0x1ADA40 the stream's cube pass (stdcall, ret 4).
+extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
+{
+    g_lbSink = (int)stream;
+    g_lbFp();
+}
+PIN_FUNC(Mvp_RenderStreamCube_1ADA40);
+
 // 0x188F80 SpawnFlareB (this in EAX).
 void CEnvironment::SpawnFlareB() { g_lbFp(); g_lbSink = (int)this; }
 

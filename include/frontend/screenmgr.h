@@ -560,7 +560,7 @@ typedef char CheckSize_C_vt_003ABEE4[sizeof(C_vt_003ABEE4) == 0x850 ? 1 : -1];
 // size <= 0x6c
 struct COnlinePlayerInput;
 class C_vt_003ABEEC;
-void Func_863F0(COnlinePlayerInput *player, C_vt_003ABEEC *screen);   // 0x863F0 (player=EAX, screen=ECX; placeholder name)
+void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player);   // 0x863F0 (player=EAX, screen=ECX; placeholder name; declared screen first so the registers come out as the game's)
 void Func_86D90(C_vt_003ABEEC *screen);   // 0x86D90 (screen=EAX; p172_fe, placeholder name): rebuilds the voice-mode menu
 void Func_86E70(C_vt_003ABEEC *screen);   // 0x86E70 (screen=EAX; p172_fe, placeholder name): toggles the buddy presence menu
 

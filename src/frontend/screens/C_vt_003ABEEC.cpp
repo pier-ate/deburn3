@@ -8,6 +8,8 @@
 #include "audio/sfxplayer.h"
 #include "game/racers.h"
 #include "core/conv.h"
+#include <math.h>
+#include "audio/soundmgr.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "vehicle/netsnapshot.h"
 #include "game/raceobj.h"
@@ -37,7 +39,7 @@ void C_vt_003ABEEC::Slot0()
     }
     switch (*(int *)((char *)this + 0x40)) {
     case 6:
-        Func_863F0(&g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]], this);
+        Func_863F0(this, &g_onlinePlayers[(&g_onlineActivePlayer)[(char)player]]);
         break;
     case 1:
         Func_86800(player);
@@ -269,4 +271,213 @@ void Func_86E70(C_vt_003ABEEC *screen)
     list->count = 7;
     list->pos = pos;
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, view->m_items, false, kScreenWidth, false);
+}
+
+// The screen as 0x863F0 reads it: the menu (list position and count at +0x04, rows at +0x08), the
+// current prompt state (+0x40), the per-row action table of the non-local mode (+0x44), three flags
+// (+0x60 local, +0x61, +0x62 left) and the voice-mode bookkeeping (+0x64 / +0x68).
+struct CExitMenuView
+{
+    void       *vptr;                   // +0x00
+    CFeListPos  m_list;                 // +0x04
+    CMenuItem   m_items[7];             // +0x08
+    int         m_state;                // +0x40
+    int         m_action[7];            // +0x44
+    bool        m_local;                // +0x60
+    bool        m_61;                   // +0x61
+    bool        m_left;                 // +0x62
+    char        m_pad63;
+    int         m_voiceMode;            // +0x64
+    bool        m_headset;              // +0x68
+};
+// The pad record of the active online player (COnlinePlayerInput): the pad state pointer (+0x04), the
+// up/down/accept words and the activity stamp.
+struct SExitPad
+{
+    char  m_pad00[8];
+    bool  m_b8;                         // +0x08
+    char  m_pad09[0x15 - 0x09];
+    bool  m_b15;                        // +0x15
+    char  m_pad16[0x31 - 0x16];
+    bool  m_b31;                        // +0x31
+    char  m_pad32[0x74 - 0x32];
+    float m_f74;                        // +0x74 stick value
+};
+struct SExitPlayer
+{
+    char     m_pad00[4];
+    SExitPad *m_pad;                    // +0x04
+    char     m_pad08[0x28 - 0x08];
+    short    m_28;                      // +0x28 up
+    char     m_pad2a[0x34 - 0x2a];
+    short    m_34;                      // +0x34 down
+    char     m_pad36[0x4c - 0x36];
+    short    m_4C;                      // +0x4C accept
+    char     m_pad4e[0x184 - 0x4e];
+    float    m_184;                     // +0x184 last stick activity (g_audioTime)
+};
+
+// FUNCTION: 0x000863f0 (NONMATCHING)
+// Slot 0's handler for the exit-to-menu screen (state 6), player in EAX, screen in ECX. On accept it
+// runs the row's action (leave, toggle the voice mode or buddy presence, or open a prompt with the two
+// button captions); otherwise up/down move the cursor, a changed headset state rebuilds the voice row,
+// and a stick push right backs out. Written from the disassembly.
+// NONMATCHING (285 diff lines): registers now agree (player=EAX, screen=ECX once declared screen first,
+// which also keeps Slot0 0x86C60 MATCH); the game keeps EBX=1 (bool stores, Play's `true`), has an
+// `and esp,-8` frame with a one-dword fabs slot, tail-merges its Play calls differently and tail-calls
+// CycleVoiceMode/Func_86E70 via `ret` after the pops where ours emits `jmp`. Tried: declaration order
+// (player, screen) vs (screen, player). Open: the sound/leave tails (PlayFeStartSound vs open-coded),
+// the fabs slot (the game round-trips v through [esp+0xC]).
+void Func_863F0(C_vt_003ABEEC *screen, COnlinePlayerInput *player)
+{
+    SExitPlayer *pl = (SExitPlayer *)player;
+    CExitMenuView *s = (CExitMenuView *)screen;
+    const unsigned short **strings;
+    const unsigned short *text;
+    if (pl->m_4C != 0) {
+        int idx = s->m_list.pos;
+        if (s->m_items[idx].enabled)
+            return;
+        if (s->m_local) {
+            switch (idx) {
+            case 0:
+                goto leaveStart;
+            case 1:
+                s->m_state = 1;
+                strings = g_textBank->strings;
+                text = strings[0x488 / 4];
+                goto prompt;
+            case 2:
+                goto leaveC;
+            case 3:
+                goto leaveD;
+            case 4:
+                s->m_state = 0;
+                strings = g_textBank->strings;
+                if (g_fe_5A3740 == g_netSession.m_localPlayerId)
+                    text = strings[0x3504 / 4];
+                else
+                    text = strings[0x48C / 4];
+                goto prompt;
+            case 5:
+                g_netComms.CycleVoiceMode();
+                return;
+            case 6:
+                Func_86E70(screen);
+                return;
+            default:
+                return;
+            }
+        }
+        switch (s->m_action[idx]) {
+        case 0:
+        leaveStart:
+            g_fe_557A68 = 6;
+            g_feFlag_55927F = true;
+            goto leave;
+        case 1:
+            s->m_state = 2;
+            strings = g_textBank->strings;
+            text = strings[0x484 / 4];
+            goto prompt;
+        case 2:
+            s->m_state = 3;
+            strings = g_textBank->strings;
+            text = strings[0x4F0 / 4];
+            goto prompt;
+        case 3:
+        leaveC:
+            s->m_left = true;
+            g_fe_557A68 = 0x4C;
+            g_feFlag_55927F = false;
+            goto leave;
+        case 4:
+        leaveD:
+            s->m_left = true;
+            g_fe_557A68 = 0x4D;
+            g_feFlag_55927F = false;
+        leave:
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
+            return;
+        case 5: {
+            int msg;
+            if (s->m_61) {
+                s->m_state = 4;
+                strings = g_textBank->strings;
+                text = strings[0x4C4 / 4];
+            } else {
+                msg = 0x12F;
+                if (g_race.Is370())
+                    msg = 0x130;
+                s->m_state = 0;
+                strings = g_textBank->strings;
+                text = strings[msg];
+            }
+            goto prompt;
+        }
+        default:
+            return;
+        }
+    prompt: {
+            const unsigned short *button1 = 0;
+            if (g_promptButtons[7].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[7].first]];
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[7].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+            g_sfx.Func_141440();
+            return;
+        }
+    }
+    if (pl->m_28 != 0) {
+        if (s->m_list.pos != 0) {
+            s->m_list.pos--;
+            return;
+        }
+    }
+    if (pl->m_34 != 0) {
+        if (s->m_list.pos + 1 < s->m_list.count) {
+            s->m_list.pos++;
+            return;
+        }
+    }
+    if (s->m_local) {
+        if (s->m_voiceMode == g_netComms.m_voiceModeWanted) {
+            if (s->m_headset) {
+                if (!g_netComms.HasHeadset())
+                    goto rebuild;
+                if (s->m_headset)
+                    goto padCheck;
+            }
+            if (!g_netComms.HasHeadset())
+                goto padCheck;
+        }
+    rebuild:
+        Func_86D90(screen);
+        s->m_voiceMode = g_netComms.m_voiceModeWanted;
+        if (g_netComms.m_voip == 0)
+            s->m_headset = false;
+        else
+            s->m_headset = (VoipLocal(g_netComms.m_voip) >> 6) & 1;
+    }
+padCheck:
+    SExitPad *pad = pl->m_pad;
+    float v = 0.0f;
+    if (pad->m_b8) {
+        v = pad->m_f74;
+        if (!pad->m_b31 || pad->m_b15)
+            v = 0.0f;
+    }
+    if (fabsf(v) > 0.15f)
+        pl->m_184 = g_audioTime;
+    if (v > 0.0f) {
+        g_fe_557A68 = 6;
+        g_feFlag_55927F = true;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 4;
+        PlayFeBackSound();
+    }
 }

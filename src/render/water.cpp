@@ -553,7 +553,105 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 
+#include "game/racers.h"
+#include "vehicle/vehiclesim.h"
+extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream);   // 0x1ADA40 (debug/entitymgr.cpp, MVP draft; the harness stands it in)
+void __stdcall SetScreenSpaceOffsetCall(float x, float y);              // 0x34E4E0 (D3DDevice_SetScreenSpaceOffset, called out of line here)
+
+// FUNCTION: 0x0003fa20 ?RenderEnvCube@@YGXPAVCGraphicsManager@@PBUCVec4@@H@Z (NONMATCHING)
+// The race version of RenderLobbyCube (0x3FEE0), called per view by EntityMgr_Prepare 0x1AE340 with
+// pos = racer + 0x12B810. When g_raceState+0x0C/+0x10 (0x73A190/94) are both zero only the back-buffer
+// target is restored. Otherwise it renders the six faces of the probe at gm+0x9D0 from `pos` raised by
+// 0.5 (see RenderLobbyCube for the block layout); each face draws the view's world stream with the
+// stream cube pass 0x1ADA40 (g_worldStreams[view], stride 0x1CC) instead of the three mesh lists.
+// Here the screen-space offset is zeroed by an out-of-line call to 0x34E4E0 (the lobby inlines it).
+// Shares the face loop with RenderLobbyCube, so it inherits its open frame difference (spilled gm+K
+// addresses); see the note there. NONMATCHING: frame 0x64 (game) vs 0x44, gm+K addresses kept in
+// registers/slots differently, and the game pushes ebx/esi/edi before the cube-flags test and keeps its
+// own early-out epilogue where ours jumps to the shared SetRenderTarget tail (tried once: early return
+// vs else-arm; the lobby copy's variants, see above, apply here too).
+void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view)
+{
+    char *gm = (char *)gmObj;
+    const int *cubeFlags = (const int *)((char *)&g_raceState + 0x0C);   // 0x73A190 / 0x73A194
+    if (!(cubeFlags[0] | cubeFlags[1])) {
+        D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+        return;
+    }
+    float offX, offY;
+    D3DDevice_GetScreenSpaceOffset(&offX, &offY);
+    SetScreenSpaceOffsetCall(0.0f, 0.0f);
+    char *view0 = gm + 0x500;
+    char *saved = gm + 0x6E0;
+    CopyViewBlock(view0, saved);
+    CVec4 *eye = (CVec4 *)(gm + 0x660);
+    *eye = *pos;
+    *(float *)(gm + 0x664) += 0.5f;
+    SCubeProbe *probe = (SCubeProbe *)(gm + 0x9D0);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)probe);
+    char *proj = gm + 0x540;
+    D3DDevice_GetTransform(D3DTS_PROJECTION, (D3DMATRIX *)proj);
+    *(int *)(gm + 0x998) = 0x80;
+    *(int *)(gm + 0x99C) = 0x80;
+    *(int *)(gm + 0x990) = 0;
+    *(int *)(gm + 0x994) = 0;
+    *(float *)(gm + 0x9A0) = 1.0f;
+    *(float *)(gm + 0x9A4) = 1.0f;
+    CVec2 offset, window;        // as RenderLobbyCube: window (EDX) = 0, offset (stack) = 1
+    offset.x = 1.0f;
+    offset.y = 1.0f;
+    window.x = 0.0f;
+    window.y = 0.0f;
+    *(int *)(gm + 0x9C4) = 0x901;
+    char *faceView = gm + 0xA10;
+    char *planes = gm + 0x680;
+    char *viewProj = gm + 0x580;
+    char *viewProjT = gm + 0x5C0;
+    char *cam = gm + 0xA50;
+    char *texProj = gm + 0x620;
+    void *stream = (char *)g_worldStreams + view * 0x1CC;
+    int face = 0;
+    do {
+        SetCubeFaceView(probe, eye, face);
+        memcpy(view0, faceView, 0x40);
+        D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view0);
+        BuildFrustumPlanes((CFrustumPlanes *)planes, *(const CMatrix *)cam, window, offset, 0.1f, 200.0f);
+        XGMatrixMultiply((XGMATRIX *)viewProj, (XGMATRIX *)view0, (XGMATRIX *)proj);
+        XGMatrixTranspose((XGMATRIX *)viewProjT, (XGMATRIX *)viewProj);
+        BuildTexProjMatrix((const CMatrix *)cam, gmObj, (CMatrix *)texProj);
+        D3DDevice_Clear(0, NULL, 0x83, 0, 1.0f, 0);
+        Mvp_RenderStreamCube_1ADA40(stream);
+        if (g_environment.m_14C) {
+            float c[4];
+            c[0] = 0.5f;
+            c[1] = 1.0f;
+            c[2] = 1.0f;
+            c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
+            D3DDevice_SetVertexShaderConstant1(0x60, c);
+            BeginEffectPass();
+            DrawEffectStrip(4);
+            DrawEffectStrip(5);
+            EndEffectPass();
+        }
+        g_environment.SpawnFlareB();
+        face++;
+    } while (face < 6);
+    *(int *)(gm + 0x9C4) = 0x900;
+    CopyViewBlock(saved, view0);
+    D3DDevice_SetTransform(D3DTS_VIEW, (const D3DMATRIX *)view0);
+    D3DDevice_SetTransform(D3DTS_PROJECTION, (const D3DMATRIX *)proj);
+    D3DDevice_SetScreenSpaceOffset(offX, offY);
+    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
+}
+
 #ifdef B3_MVP
+void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
+{
+    RenderEnvCube(gmObj, (const CVec4 *)pos, view);
+}
+#endif
+
+#if 0   // superseded by RenderEnvCube above (kept for the record of the MVP draft's notes)
 // ---- 0x3FA20 the environment cube map (MVP draft from the disassembly, mvp_loop26; NONMATCHING, not a harness target) ----
 // When g_raceState+0x0C/+0x10 (0x73A190/94) are non-zero (every race frame in the original), renders the six
 // faces of the cube probe at gm+0x9D0 from `pos` (racer+0x12B810) raised by 0.5: the view block gm+0x500..0x674
@@ -633,6 +731,8 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 
+#endif   // old 0x3FA20 draft
+#ifdef B3_MVP
 // 0x3FEE0 is now the real RenderLobbyCube above; entitymgr.cpp's MVP call keeps its old name.
 void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos)
 {

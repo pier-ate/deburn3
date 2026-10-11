@@ -5520,3 +5520,7 @@ address,name,kind,convention,confidence,source,notes
 0x0003FEE0,RenderLobbyCube,func,stdcall,medium,p459_mix,lobby/car-select environment cube map (six faces + screen-space offset save/restore); caller 0x1AE6F0
 0x000759F0,LayoutResultCells,function,stdcall,medium,p458_fe,results board layout
 0x00082350,CExtrasSlide::Show,function,thiscall(eax),medium,p458_fe,returns true
+0x00086C60,C_vt_003ABEEC::Slot0,func,thiscall,medium,p461_mix,already matched; calls Func_863F0 with (screen, player)
+0x0041A6D8,g_fxFireSpawnKinds,data,SFxFireSpawnKind[3],medium,p461_mix,three flame kinds of FxFireSys::Spawn 0x189D50 (stride 0x40)
+0x007547E4,g_fxFireAcc,data,float[3],medium,p461_mix,fractional segment counts of FxFireSys::Spawn
+0x0003FA20,RenderEnvCube,func,stdcall,medium,p461_mix,race cube map per view (gm; pos racer+0x12B810; view) ret 0xC

@@ -54,6 +54,8 @@ void __stdcall SetCubeFaceView(SCubeProbe *probe, const CVec4 *pos, int face);
 
 // 0x3FEE0 (stdcall, ret 8): the lobby scene's environment cube map; caller 0x1AE6F0.
 void __stdcall RenderLobbyCube(class CGraphicsManager *gm, const CVec4 *pos);
+// 0x3FA20 (stdcall, ret 0xC): the race version, per view; caller 0x1AE340 (pos = racer + 0x12B810).
+void __stdcall RenderEnvCube(class CGraphicsManager *gm, const CVec4 *pos, int view);
 
 // 0x40820 (stdcall, ret 4): loads the water textures into the 18-entry array.
 struct CTexture;
