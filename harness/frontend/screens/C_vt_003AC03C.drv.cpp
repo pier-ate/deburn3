@@ -14,6 +14,7 @@
 #include "frontend/C_vt_003AB4E8.h"
 #define HARNESS_STANDIN_BD180
 #define HARNESS_STANDIN_BCBA0
+#define HARNESS_STANDIN_BE250
 #include "../../../src/frontend/widgets/C_vt_003AB4E0.cpp"
 
 float g_fe_56FFD8, g_fe_56FFCC;         // runtime-initialised slide distances read by C_vt_003AB4E0 (p192_fe)

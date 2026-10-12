@@ -11,13 +11,7 @@ static volatile int g_sinkP[16];
 static int g_arrP[8];
 static int g_nP;
 
-// 0xBE250: no register inputs, the widget on the stack (ret 4); calls out.
-void __stdcall Func_BE250(C_vt_003AB4E0 *w)
-{
-    CONV_STACK(w);
-    g_sinkP[0] = (int)w;
-    g_clobP();
-}
+// 0xBE250: now the real (draft) body in src/frontend/widgets/C_vt_003AB4E0.cpp (esc59).
 
 // 0xBCBA0: now the real (draft) body in src/frontend/widgets/C_vt_003AB4E0.cpp (p559).
 

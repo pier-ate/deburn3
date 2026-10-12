@@ -390,3 +390,36 @@ sorts the pairs into three groups:
 Rule (esc58): before tuning a neighbour, read where its diff starts. At the call to the draft = group 1, fix the
 draft's entry (body allocation); pins and declaration order will not do it. Deep in a matched register-parameter
 function below the draft = group 2, apply the esc44 wrapper to the draft's call into that subtree root.
+
+## esc59 group 3 of esc58: what the "shared code" really was (2026-10-13)
+
+Of esc58's group 3, four pairs are solved (draft harness-visible, neighbour still MATCH, no TU lost a match);
+none of the four was the draft's body changing a shared helper. Three were EBX taken by an aligned ancestor
+(esc57) and one was module size:
+
+1. **EBX taken by an aligned caller of the draft (esc57), fixed with an esc44 wrapper.** OpenCarShow 0x717B0's
+   call to FeSetScreenHeader 0x71F30 (WStrFormat 0x1B2FF0 arg4 left EBX, FormatOneString 0x72290 lost;
+   reproduced by removing the wrapper: 2/6 -> 1/6). 0xBE250: its callers (0xBD180, ...) hold CVec2s, so
+   CIdList::CountOfClass 0x1574A0's `this` went from `mov ebx,0x4D2000` to a push in the matched
+   FeVehicleIndexInClass 0xBCA70. Both fixed with `static __forceinline` wrappers (CallSetScreenHeader,
+   FillEntries). In the game 0xBD180 is `ebp8` and BE250 still passes EBX: the pre-inlining direct caller is
+   what counts, as esc44 found.
+2. **The driver's aligned context was wrong.** PlayAward 0x1407B0 cost Play 0x141010 + StartTakeLoop 0x13F2C0
+   because the driver's PlayAwardAligned held a CVec4, which took EBX from 0x1C9E50 inside Play. The game's caller
+   0x54700 is `realign8` (`alignscan`), so the right stand-in is `CONV_ALIGN_NEED()` (a double); then both stay
+   MATCH with the draft visible.
+3. **Module size changes inlining decisions (new).** 0x123000 -> 0x1202A0 was not the draft's body. Cutting the
+   draft down showed that any ~20 extra statements anywhere in the module flip 0x1202A0. That includes an
+   unrelated, uncalled function in a separate harness file (build/agent_esc59/probe4.cpp; 20 stores; small 2-3
+   statement probes do not). One of 0x1202A0's four `imp += c0*f` then stays an out-of-line
+   `CVec4::operator+=` call (`lea ecx,[eax+0xF0]` hoisted, type ECX -> EDX). The final link
+   (finallink_esc57b, ours 0x10E320) has exactly this flipped code, so the harness MATCH was a small-module
+   artefact. `imp = Vec4Add(imp, c0 * f)` matches at both sizes, with the draft hidden and visible. A
+   100-function filler did NOT make the d3d8ltcg.lib BeginPush go out of line in DrawSparkList 0x44170, so that
+   pair is not this effect.
+
+Not solved: 0x118E60 -> 0x118E30 is group 1 (the game passes src=EDI and dst=ESI to a member-wise SSE struct
+copy; the draft's memcpy wants the reverse, so it needs the real struct copy). DrawSparkList 0x44170 -> DrawSparks
+is group 1 too: lib BeginPush is inlined, so the pool param goes to the stack where the game has it in EBX.
+SetItem 0xEF600 -> 0xF0CB0/0xF0CF0 is group 1 (x is in XMM5 from the game body's allocation, XMM6 in ours).
+Func_D2020 was not attempted.

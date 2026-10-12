@@ -295,6 +295,15 @@ void C_vt_003AC044::Slot1()
 #include "frontend/feheap.h"
 extern int g_fe_411BE4;                 // 0x00411BE4 (set to 4 when a car screen opens)
 
+// esc59 (esc44 wrapper): OpenCarShow holds an aligned object, and a direct call from it into
+// FeSetScreenHeader 0x71F30 took EBX away as a parameter register below it (R11/esc57), moving WStrFormat
+// 0x1B2FF0's arg4 off EBX and costing FormatOneString 0x72290 its match (p559). Called through this wrapper
+// (no aligned object) the subtree keeps its conventions.
+static __forceinline void CallSetScreenHeader(int mode, CgsID id)
+{
+    FeSetScreenHeader(mode, id);
+}
+
 // FUNCTION: 0x000717b0 OpenCarShow (NONMATCHING MVP draft, mvploop11; the template is CExtrasCredits::Show 0x80BD0)
 // The car-show screen (g_screenMgr+0x2B8): becomes the current screen, sets up the backdrop fader, the
 // header, the car list (C_vt_003AB4E0::Func_BD5E0) and the car stats; `owner` (a lobby car) picks the
@@ -309,12 +318,7 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
     *(CgsID *)(p + 0x10) = owner;
     *(bool *)(p + 0x35) = true;
     int helpMode = 0;
-#ifdef B3_MVP
-    // Harness-invisible: a second caller of FeSetScreenHeader (0x71F30) moves WStrFormat (0x1B2FF0) off its
-    // EBX convention in the harness and costs FormatOneString 0x72290 its match (p559; noinline, PIN_FUNC
-    // tried). The original calls it here.
-    FeSetScreenHeader(shade, owner);
-#endif
+    CallSetScreenHeader(shade, owner);
     g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
     g_widgetMgr.m_w0000.m_active = true;
     g_widgetMgr.m_w0000.m_0B = false;

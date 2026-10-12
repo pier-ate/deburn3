@@ -144,6 +144,14 @@ void C_vt_003AB4E0::Func_BD0D0()
     }
 }
 
+// esc59 (esc44 wrapper): the callers of 0xBE250 hold CVec2 objects; called directly, the call took EBX away as
+// a parameter register below 0xBE250 (CIdList::CountOfClass 0x1574A0's this, shared with the matched
+// FeVehicleIndexInClass 0xBCA70). Called through this wrapper (no aligned object) it keeps EBX, as in the game.
+static __forceinline void FillEntries(C_vt_003AB4E0 *w)
+{
+    Func_BE250(w);
+}
+
 #ifndef HARNESS_STANDIN_BD180          // harness only: the C_vt_003AC03C case stands this function in
 // FUNCTION: 0x000bd180 ?Func_BD180@C_vt_003AB4E0@@QAE_NHHH_N@Z (NONMATCHING convention, frame, branch layout and call set-up match; differs: SetVariant(char) gets `xor ecx,ecx; mov cl,al; push ecx` where the game pushes EAX raw, the entry stores load g_feTextureId (push edi) before the member stores instead of after, the caption anchor.y store lands before the pivot zeros, and the CarArrow SetImage `this` goes through EDX (game ECX); tried: sel-in-ESI via Raw<int>(0x230) for the second test, branch arms computing y/h together, CVec2 declaration order, bool c)
 // Sets the widget up for a new list view: the caption text and bar (when `c`), the arrows with
@@ -181,7 +189,7 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
         CVec2 pivot(0.0f, 0.0f);
         spr->SetupText(&anchor, &pivot, &size, 5, 0.0f);
     }
-    Func_BE250(this);
+    FillEntries(this);
     for (int i = 0; i < 2; i++)
         Raw<unsigned char>(0x14 + i * 12) = 0;
     Func_BCBA0(this);
@@ -388,7 +396,7 @@ void C_vt_003AB4E0::Update(int dt)
             m_stateTime = 0.0f;
             m_state = 0;
             Func_BD9C0();
-            Func_BE250(this);
+            FillEntries(this);
             for (int i = 0; i < 2; i++)
                 Raw<unsigned char>(0x14 + i * 12) = 0;
             Func_BCBA0(this);
@@ -643,7 +651,7 @@ void C_vt_003AB4E0::BeginPageForward()
         m_page = m_page + 1;
         m_prevPos = m_pos;
         m_pos = 0;
-        Func_BE250(this);
+        FillEntries(this);
         Func_BD9C0();
         Func_BCBA0(this);
         m_state = 3;
@@ -660,7 +668,7 @@ void C_vt_003AB4E0::BeginPageBack()
         m_page = m_page - 1;
         m_prevPos = m_pos;
         m_pos = 0;
-        Func_BE250(this);
+        FillEntries(this);
         Func_BD9C0();
         Func_BCBA0(this);
         m_state = 4;
@@ -713,7 +721,7 @@ void CFeLobby::SetVariant(char variant)
     }
 }
 
-#ifdef B3_MVP
+#ifndef HARNESS_STANDIN_BE250          // harness only: the C_vt_003AC03C case stands this function in
 #include "game/savegame.h"              // g_profile
 #include "cg1/cgsid.h"
 #include "frontend/feicons.h"
@@ -757,7 +765,7 @@ static C2DTexture *FeCarThumb(int cls, int n)
 // One 12-byte list entry at this+0x0C+12*i (+0 thumbnail, +4 index in class, +5 class, +6/+7 flags).
 struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char f6, f7; int m_08; };
 
-// FUNCTION: 0x000be250 Func_BE250 (NONMATCHING MVP draft, mvploop11; p566: kept under B3_MVP, harness-visible it differs and costs the matched FeVehicleIndexInClass 0xBCA70: its CIdList::CountOfClass loop (0x1574a0) then reloads `push 0x4d2000` (game: mov ebx,0x4d2000 once), i.e. the real body's CountOfClass/GetNthOfClass/IsEnabled/Contains calls change the callees' stand-in conventions; 1 run)
+// FUNCTION: 0x000be250 Func_BE250 (NONMATCHING MVP draft, mvploop11; harness-visible since esc59: its callers reach it through FillEntries above, which keeps CountOfClass 0x1574A0's this in EBX for the matched FeVehicleIndexInClass 0xBCA70 (p566 had kept it under B3_MVP))
 // Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
 // flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
 // (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.

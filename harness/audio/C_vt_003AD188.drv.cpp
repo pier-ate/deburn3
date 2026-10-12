@@ -73,11 +73,12 @@ CAudioGame *volatile g_audioPtr;
 void *volatile harness_escape_mask[] = {&g_session, &g_tracker, &g_feLoader, &g_raceState, &g_localSlotA, &g_localCountA, g_feShowCars, &g_clockState, &g_752D30, &g_752D31, &g_audioVolumeA};
 
 // 0x54a9c: the caller (0x54700) is a realigning provider; PlayAward gets an aligned entry (R7d: its params stay on the stack).
-CVec4 *volatile g_awardPos;
+// esc59: 0x54700 realigns to 8 (`and esp,-8`), so the provider holds a double, not a CVec4: a 16-aligned
+// object here took EBX away from every callee below (esc57), moving 0x1C9E50's EBX param inside the matched
+// Play 0x141010 to the stack.
 static __declspec(noinline) void PlayAwardAligned()
 {
-    CVec4 pos;
-    g_awardPos = &pos;
+    CONV_ALIGN_NEED();
     g_sfx.PlayAward(g_level, g_medal, g_level);
 }
 
@@ -123,7 +124,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayHBreak();
     g_sfx.PlayCBreak();
     g_sfx.PlaySpeedUp();
-    // PlayAwardAligned();   // 0x1407B0 compiled out (see src; p561 retry costs 0x141010 and one more)
+    PlayAwardAligned();   // 0x1407B0 (harness-visible since esc59)
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
     g_resetOk = g_audioGamePtr->Func_13EA20();   // 0x1AA197: push 0x40E120
