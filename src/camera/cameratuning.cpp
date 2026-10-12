@@ -966,7 +966,7 @@ struct CShotSubjectEye
 // "pos dereferenced before WorldSectionAt" and "pos copied to a local first" did not move pos into ECX).
 // mvploop20: compiled in the MVP build only (B3_MVP; never in the harness), where it was a per-frame trap of the
 // race camera (C_vt_003A9C28::V04).
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too
 // DISABLED-FUNCTION: 0x00162a90 (NONMATCHING p534: compiled for real in the harness the body is close (172 diff lines) but pos goes to the stack (game: ECX->EDI, lens/stream at ebp+8/+0xc) and Place 0x162A30 regresses; tried p534: dropping CONV_STACK, named delta local; earlier: algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
