@@ -107,11 +107,13 @@ inline CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 CFeSpriteDef *(CFeTexDict::*volatile harness_pin_alloc)(int, int) = &CFeTexDict::Alloc;
 void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 // 0xF68E0 SetText: this and 7 more on the stack (ret 0x20), text=EAX, pivot=ECX.
-void CHudSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colour2, float height,
-                         float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
+// esc52: pointer params kept on the stack with `volatile` (same callee code as CONV_STACK) so the
+// caller's CVec2/CVec4 locals don't escape (CONV_STACK on a pointer param costs the caller a 16-byte slot).
+void CHudSprite::SetText(const CVec2 *volatile pos, const CVec4 *volatile colour, const CVec4 *volatile colour2,
+                         float height, float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                          const wchar_t *text)
 {
-    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(colour); CONV_STACK(colour2); CONV_STACK(height);
+    CONV_STACK_THIS(); CONV_STACK(height);
     CONV_STACK(scale); CONV_STACK(flags); CONV_STACK(maxWidth);
     g_initI = (int)text;
     g_initI += (int)pivot;

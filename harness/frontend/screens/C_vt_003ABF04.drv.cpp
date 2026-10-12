@@ -145,11 +145,12 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
 static void (*volatile g_promptClobber)();
 static volatile int g_promptSink;
 static volatile float g_promptSinkF;
-void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
-                               const CVec4 *colour, int a, int b, int c, float height, int d,
+// esc52: pointer params on the stack via `volatile`, not CONV_STACK (which escapes the caller's locals).
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *volatile pos, const CVec2 *volatile pivot,
+                               const CVec4 *volatile colour, int a, int b, int c, float height, int d,
                                float maxWidth)
 {
-    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(a); CONV_STACK(b);
     CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
     g_promptSink = (int)font->baseline;
     g_promptSink += *text;

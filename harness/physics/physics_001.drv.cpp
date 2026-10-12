@@ -10,16 +10,21 @@ volatile CgsID g_sink;
 
 static void (*volatile g_fp)();
 static int g_sinkI;
+static CVec4 g_pieceVec[2];
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, int one2)
 {
     CONV_STACK(block); CONV_STACK(car); CONV_STACK(def); CONV_STACK(owner); CONV_STACK(two);
-    CONV_STACK(one); CONV_STACK(pos); CONV_STACK(dir); CONV_STACK(dist); CONV_STACK(one2);
+    CONV_STACK(one); CONV_STACK(dist); CONV_STACK(one2);
+    // esc52: hand pos/dir to an opaque reader like 0x12FA40's callees; CONV_STACK on a pointer param
+    // escapes the caller's locals and stops it sharing its return-value slot with d (frame 0x4C, game 0x3C).
     g_sinkI <<= c;
     g_sink = (CgsID)damage;
     g_fp();
+    g_pieceVec[0] = *pos;
+    g_pieceVec[1] = *dir;
 }
 
 // 0x120859 / 0x127180: this=ESI, a=EAX, dir and dist on the stack; the callers realign the stack.

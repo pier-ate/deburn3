@@ -2684,3 +2684,54 @@ operand or statement order. Lab facts that do hold (lab2/3/6):
 In the notes of the cluster the game gives the 0.0f constant a LOWER register than ours far more often than the
 reverse (0x104890, 0x1049A0, 0x105150, 0x4EF50, 0x1CC2C0, 0x1CC910 vs 0x1CC3E0, 0x16C4B0), which points to a
 systematic source habit around zero (unknown) rather than per-function ties.
+
+## esc52_frame16: frames exactly 0x10/0x20 off; CONV_STACK on a pointer parameter escapes the caller's locals (2026-10-12)
+
+Cluster: 100 NONMATCHING functions whose `sub esp` differs from the game's by exactly 0x10 or 0x20 with the same
+frame kind (alignaudit SIZE class; list and per-function 16-byte block map in build/agent_esc52_frame16/
+members.txt, classes.txt). Ours BIGGER: 44 by 0x10, 8 by 0x20. Ours SMALLER: 39 by 0x10, 9 by 0x20.
+Labs: research/esc52_frame16/retslot.cpp, retslot2.cpp, retslot3.cpp (run lines in each header).
+
+**1. The hidden return slot of `x = f()` is coalesced with a CVec4 local (lab retslot.cpp S1-S12).** For a
+callee that returns a CVec4 through a hidden slot (EAX), `CVec4 v; v = f();` costs no slot of its own: VC7.1
+passes the address of a local that is dead at that point (v itself, or another not-yet-live CVec4) and then
+does the (self-)copy `movaps xmm0,[eax]; movaps [v],xmm0`. That is the game's "return slot == vel2's slot" shape
+(FxImpact 0x184AD0: both VelocityAt returns at vel2's +0x40; Func_1270D0 0x1270D0: both Transform* returns at
+d's slot). Assignment, direct init, `.v =`, __m128 locals and POD locals all gave the same 3-slot frame in the
+lab; direct init (`CVec4 v = f()`) drops the copy (not the game's form when the game copies).
+
+**2. The coalescing is lost when the local's address reaches code the compiler can't see (retslot3.cpp).**
+LTCG tracks what callees do with the pointers they get. If the consumer only reads the vectors (or stores the
+pointer in a global), the slots are shared. If the pointer goes through `CONV_STACK(p)` (the address of the
+pointer parameter is taken), through a dead `__asm` that names it (CONV_STACK_ASM), or to an opaque function
+pointer call in the real harness chain, the caller's locals are treated as escaped and every hidden return slot
+gets its own 16 bytes: L8 (CONV_STACK pins only) and L5 (pins + opaque call) `sub esp,0x40`; L10, the same stand-in
+with the pointer parameters declared `T *volatile p` instead, `sub esp,0x20`. The volatile and the pinned stand-in
+compile to identical code (the linker folded SpawnVol and SpawnPinRead), and top-level volatile is not part of
+the mangled name, so the declaration in the header stays as it is.
+
+**3. Fix: in harness stand-ins, keep pointer parameters on the stack with `volatile`, not CONV_STACK.** Write
+`void Stand(int c, const CVec4 *volatile pos, ...)` in the stand-in definition and drop CONV_STACK(pos). Applied:
+- 0x1270D0 (physics_001.drv.cpp SpawnDebrisPiece 0x12FA40 stand-in: pos/dir unpinned and copied after the opaque
+  call): frame 0x4C -> 0x3C (= game). Left: T1 is shared with pos (game: with d), *a load order, damage pushed.
+- 0x58AD0 CHudWidget3AB3C8::Init (hud_013.drv.cpp CHudSprite::SetText stand-in): frame 0x78 -> 0x68 (= game).
+- 0x8A340 (C_vt_003ABF04.drv.cpp CHudSprite::SetPromptText stand-in): frame 0xB4 -> 0xA4 (= game).
+None became a MATCH (other differences remain); every TU count unchanged.
+
+**4. Survey (build/agent_esc52_frame16/nopsurvey.sh: every member TU rebuilt with CONV_STACK force-defined as a
+no-op through /FI build/agent_esc52_frame16/convnop.h).** 11 of the 100 frames become equal: 0x16AAC0, 0x8A340,
+0x8C670, 0xCA3A0, 0xE6320, 0x5A010, 0x58AD0, 0x183EF0, 0x184AD0, 0x186C20, 0x1270D0 (10 of the 44 "ours bigger
+by 0x10"). The other 89 keep their difference, so they are not this cause (see the classification in the
+report: spills/register pressure, scope packing esc47, inline-helper reference parameters esc51, out-of-line
+vs inlined helpers).
+
+**Not solved: the pin is in a real src body.** In corona.cpp the escape comes from CONV_STACKs in real NONMATCHING
+bodies (FxSub188600 0x188600, FxSpawnImpact 0x182920, FxGlassSpray183140 0x183140 with CONV_STACK_ASM on
+references, SpawnSparksAlongLine 0x181A80). Making those parameters `volatile` fixed FxImpact's slot sharing but
+changed the bodies (a volatile parameter is reloaded at each use: FxSub188600 6 -> 62 diff lines, and FxImpact's
+car moved from EAX-copied-to-ESI to ESI direct), so it was reverted. A pin that keeps the stack home without
+escaping and without per-use reloads is still needed for real bodies.
+
+**Ruled out for the 0x1270D0 / 0x184AD0 shape** (variants in build/agent_esc52_frame16/v*.txt): declaration
+order of the two locals, d declared after the first call, `const CVec4 &d = f()` (lifetime-extended temporary),
+`CVec4 d = f().v`, reuse of d as the first temporary, `.v` assignment, a block-scoped first part.

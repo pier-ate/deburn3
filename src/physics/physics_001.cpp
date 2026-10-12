@@ -28,7 +28,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, int one2);
 
-// FUNCTION: 0x001270d0 (NONMATCHING frame 0x4c vs 0x3c: the game shares the TransformPoint/Direction return slot with d (F+0x20) and loads *a first; we use a separate slot and load a after lo/hi; also damage lands in ECX not EDI; tried: copy-construct vs assign, __m128 frac, d/pos declaration orders, d reused as the point temp, inlT65)
+// FUNCTION: 0x001270d0 (NONMATCHING esc52: frame now 0x3c as the game (the SpawnDebrisPiece stand-in no longer pins pos/dir with CONV_STACK, which escaped them and stopped the return-slot sharing). Left: the TransformPoint return slot is shared with pos here but with d in the game; the game loads *a first and m_matrix before the first push; damage is pushed here but passed in EAX (via EDI) in the game; tried: copy-construct vs assign, direct init (drops the copies), __m128 frac, d/pos declaration orders, d reused as the point temp, block-scoped local, const& binding, inlT65)
 // Spawns one debris piece at a point of the car given as fractions (a) between its two corner
 // points (+0x1D0 / +0x1E0), moving along dir, both taken to world space by the car's matrix.
 void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
