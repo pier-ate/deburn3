@@ -962,7 +962,13 @@ void CVehicle::ClipVelocity()
 template <class T> static inline T &CarAt(void *base, int offset) { return *(T *)((char *)base + offset); }
 struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at CarDef+0x40: count at +0xC
 
-// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver))
+// FUNCTION: 0x00119c00 (NONMATCHING one instruction: the loop's `lea eax,[ecx+edx+0x4b2]` is [edx+ecx+0x4b2] here (base/index swapped); tried: ptr+int, int+ptr, array index, (char*)(i+K)+ptr, store/local order for g_60EA24 (fixed by escaping it in the driver)
+// esc46_sib: the order is set by the branch around the loop, not by the loop: the same loop gives the game's [i+ptr] with no
+// enclosing if, or an if on a direct field of `this` or on `ps[0]`, and ours under any if on this->x1580->flag (13 written forms:
+// helper/inline accessor/bool local/early return/else arm), a global, or another loaded pointer. Also ruled out: index
+// helpers with the index parameter first, a loop helper taking (i, car), a `car` copy declared after i, dead loads, for/do,
+// unsigned i, struct member arrays. Loading ps before the branch gives the game's SIB but hoists the load (27 lines). See
+// ltcg-matching.md esc46_sib)
 void CVehicle::Func_119C00()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {

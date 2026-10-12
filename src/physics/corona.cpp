@@ -185,7 +185,9 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 // p479: the wheel-state compare encodes base/index swapped: game `cmp byte [ecx+eax+0x4ac],3` (damage pointer as base), ours
 // `[eax+ecx+0x4ac]`; and the register homes are swapped: game car=ESI, flip=EDI (flip loaded after the first call), ours car=EDI,
 // flip=ESI; tried: wheel[table], signed/unsigned flip, struct-field vs pointer local, integer address arithmetic
-// (esc30 SIB form: no change), flip declared in the for-init
+// (esc30 SIB form: no change), flip declared in the for-init.
+// esc46_sib: a plain `SFxDamage *dmg = car->damage;` local (with or without the struct) gives the game's `[ecx+eax+0x4ac]`
+// (re-checked) but the frame becomes 0x14 and the car=EDI/fx=EBX homes stay: the remaining work is the convention, not the SIB
 // Per-car crash update: refreshes the car's wheel points, runs the wheel effect for each wheel whose
 // state is not 3 (the wheel order flips with bit 0 of a counter), updates the crashing-vehicle
 // effect points and kicks the sound manager.

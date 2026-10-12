@@ -2454,3 +2454,53 @@ How it played out here (trafficmodels 29 -> 31, nothing lost):
   kept it in EDX across the call in both UpdateLoad and UpdateModelLoad. Other drivers already escape it.
 - EnterBrowse 0x95430 (C_vt_003ABF94) already had this=EAX since esc29; LobbyPromptCb7 0x94F90 matches. The
   PROGRESS.md queue item is stale.
+
+## esc46_sib: SIB base/index order, the remaining cluster (2026-10-12)
+
+State at the start: of the four functions, CrashBreakersLeft 0x17E030 already matched (match_m25: parameters declared
+`(int slot, CBreakerState *state)`). This round found the cause of one more, and narrowed the other two down. Probes are in
+`research/esc46_sib/` (each probe returns or stores a distinct constant, so the linker doesn't fold them).
+
+**1. Parameter order decides it even against a loaded field: FeFree 0x1C68C0.** `CFeTexDict::Free` computes
+`&m_layers[layer].blocks`: m_layers is loaded from `this` (on the stack), and layer arrives in ECX. The game has
+`lea edx,[ecx+edx+4]` (layer<<4 as the base). Declared `Free(void *mem, int layer)`, the function gives `[edx+ecx+4]`.
+Declared `Free(int layer, void *mem)`, with the same body, it gives every instruction of the game's 0x1C68C0, with
+the same registers: mem=EAX, layer=ECX, this on the stack, `ret 4` (research/esc46_sib/freeorder.cpp, `D<int>::FreeR` vs
+`D<int>::Free`). Neither operand of the add is `mem`, yet mem's position decides the order. So "the earlier-declared
+variable is the base" (match_m25) holds for the whole parameter list, not just for the two operands. A `short`,
+`unsigned short` or `signed char` layer adds a movsx/movzx and gives `[ecx+edx]` in either order. That fits match_m23
+("a converted value becomes the base"), but the extension isn't in the game. This is the same discovery as Alloc's
+`(parent, layer)` (match_m24/m26): the frontend heap API takes the layer before the payload in both directions.
+It is **not applied**: it changes include/frontend/feheap.h and about 228 `g_feTexDict.Free(mem, layer)` call sites in
+49 files, and harness stand-ins (harness/frontend/online/C_vt_003ABE34.enter.cpp). Arguments are evaluated right to
+left, so every caller's code may move as well (the Alloc swap fixed four callers). This is a merge item for one sweep agent:
+apply the swap, then run progress on all 49 TUs and compare per function. FreeInline (the header copy for loops) already
+matches its inlined sites (0xD3860), because there the layer is a load plus movsx (match_m23).
+
+**2. The enclosing branch decides it for a reloaded pointer plus a loop counter: 0x119C00 (not matched).** The loop
+`char *s = &this->ps[i + 0x4B2]` (ps reloaded each pass into EDX, i in ECX) gives the game's `[ecx+edx]` or ours
+`[edx+ecx]` depending only on the code before the loop (research/esc46_sib/branchctx.cpp):
+- game order: no enclosing `if` (N0); `if (v->c1588)`, `if (v->i1584)` or `if (v->x1580)` (a direct field of the
+  same object); `if (v->ps[0])` (a branch through the loop's own pointer);
+- ours: an `if` on any global (char/int/short/float/pointer, volatile or not, also as an early return); on
+  `v->x1580->flag` (0x119C00's real condition); on `v->other->field`; and `A && B` where the last test is one of these.
+- It is not chaotic. In the real context, nothing that leaves the code the same changes it: 13 spellings of the
+  condition (accessor, inline bool member, free inline, bool local, `== 0` return, else arm), 10 address forms (member
+  array, accessor returning `char &`, `i[p]`, `ps + i` then `[0x4B2]`, `switch`), unsigned i, for vs do-while, the
+  count in a local, dead loads or copies before or after the branch, helpers with the index parameter first
+  `At(int i, char *p)`, a forced-inline loop helper `Loop(int i, V *v)`, and a `car` copy declared after i.
+- Loading `ps` into a local before the branch gives the game's SIB in the real function, but hoists the load above the
+  branch (27 lines differ, build/agent_esc46_sib v119b `ps_top`). So the game's source has something before the loop
+  that reaches ps or the object directly. A statement that makes no code doesn't do it.
+Still open. The next thing to try: what the original's condition was. If it was a test on a direct field of the vehicle
+(something LTCG then folded into the `x1580->flag` load), the order would follow. Use the permuter only with
+insertions that make code.
+
+**3. FxCrashUpdate 0x180520: the SIB is solved, the convention is not.** A plain `SFxDamage *dmg = car->damage;` local
+(match_m25) gives the game's `cmp byte [ecx+eax+0x4ac],3` (re-checked this round). The function still differs in its
+homes (game car=ESI, fx=EAX; ours car=EAX->EDI, fx=ECX->EBX) and frame (0x14 with the local, 0xC in the game), so it is
+left as it was. That is convention work, not SIB.
+
+Rule: when a SIB pair is swapped and one operand is a parameter, try the parameter order of the whole declaration
+first. When both operands are made in the function (a reload and a loop counter), look at the branch around the loop:
+its condition's load decides the order, and the address form doesn't.
