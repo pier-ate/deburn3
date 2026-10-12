@@ -2,6 +2,10 @@
 // The TU split puts 0x190110 alone; CSnapshotBuffer::Prepare (0x190220) follows it directly.
 #include "vehicle/netsnapshot.h"
 
+// Link-only (RULES p572): the game reloads g_gameMode after the header stores and never takes its address; the harness
+// escapes it, in the final link LTCG would hoist the load. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeSnapshot[] = { &g_gameMode };
+
 // FUNCTION: 0x00190110
 // this in EAX (always &g_snapshot); returns false when the racer counts don't add up.
 bool CSnapshotBuffer::FillHeader()

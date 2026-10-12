@@ -11,6 +11,11 @@
 #include "score/scoremessage.h"
 #include "frontend/online/screens_C_vt_003AC0C0.h"
 
+// Link-only (RULES p572): every widget constructor reloads g_feNextLayer/g_feWidgets after its stores and the game never
+// takes their addresses; the harness escapes them, in the final link LTCG would hoist the loads (the ~12 CFeWidget Init
+// functions). /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFeWidget[] = { &g_feNextLayer, &g_feWidgets };
+
 // FUNCTION: 0x000c2d90
 // Registers the widget (2 layers) and clears the two badge slots; the filler strings at +0x50 and
 // +0x150 are emptied too.

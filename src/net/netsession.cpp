@@ -17,6 +17,9 @@ extern unsigned g_lobbyAddr;                            // 0x005733DC
 extern unsigned g_netClock32;                           // 0x004D6B2C (read at 0xFD41B)
 extern char g_lobbyScreen[];                            // 0x004D4008
 extern char *g_activeScreen;                            // 0x004D5370
+// Link-only (RULES p572): the game reloads 0x4D5370 after the host-id store (Func_FCD60) and never takes its address; the
+// harness escapes it (netsession.drv g_netEscP425), in the final link LTCG would hoist the load. /OPT:REF drops it.
+__declspec(selectany) void *volatile g_linkEscapeNetScreen[] = { &g_activeScreen };
 
                            // 0x004D6B2C
 

@@ -36,6 +36,11 @@
 #include <string.h>
 #include <float.h>
 
+// Link-only (RULES p572): the game reloads g_session after stores through pointers and never takes its address; the
+// harness escapes it, but in the final link it is a plain extern whose loads LTCG hoists. /OPT:REF drops the array.
+extern int g_44D14C;                            // 0x0044D14C (profile_001.cpp)
+__declspec(selectany) void *volatile g_linkEscapeSession[] = { &g_session, &g_textBank, &g_44D14C, &g_73B8A8 };
+
 // FUNCTION: 0x00061e00 (NONMATCHING instruction scheduling only: orig stores m_dirty between the arg pushes and loads g_profile after it; tried: local profile before/after the store, direct g_profile reads, stdcall + CONV_STACK)
 // Applies a pending profile change (this = the request block in EBX).
 void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int b)

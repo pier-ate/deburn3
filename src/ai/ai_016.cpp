@@ -21,6 +21,10 @@
 #include "audio/sound3d.h"
 #include <math.h>
 
+// Link-only (RULES p572): the game reloads g_worldTime after stores through pointers (AIBehaviour_End, CAIPlanner::Reset)
+// and never takes its address; the harness escapes it, in the final link LTCG would hoist its loads. /OPT:REF drops it.
+__declspec(selectany) void *volatile g_linkEscapeAiWorldTime[] = { &g_worldTime };
+
 // FUNCTION: 0x00172780
 // qsort comparator: entries with the flag clear sort after those with it set, then by m_4, m_0.
 int CompareSortEntries(const CAISortEntry *a, const CAISortEntry *b)

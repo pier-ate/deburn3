@@ -509,7 +509,10 @@ int FeTextIdForBit(unsigned bit)
 
 extern bool g_fe_463D4D;                // 0x00463D4D
 extern bool g_fe_463D4F;                // 0x00463D4F
-extern int  g_fe_463C98;                // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
+// Link-only (RULES p572): Func_E6780 reloads g_fe_463D4D after its stores; the game never takes its address and the
+// harness escapes it; in the final link LTCG would hoist the load. /OPT:REF drops the array.
+__declspec(selectany) void *volatile g_linkEscapeFe500[] = { &g_fe_463D4D };
+extern int  g_fe_463C98;               // 0x00463C98 bit flags of the rows to add (0xE6200 walks bits 1..0x200)
 
 // FUNCTION: 0x000e6200 ?Func_E6200@C_vt_003AB500@@QAEXXZ (NONMATCHING body/flow written from the disassembly; callees differ: 0xE79A0 index must be EBX (ours pushed, NONMATCHING FeRowSetNames), 0xE4340 spr=EBX (NONMATCHING FeRowSetLabel), and the 0xE5B90 stand-in takes index in ECX not EAX (tried __stdcall free fn, return from a global, index*2+0xec first use); 4 attempts)
 // The row-adding pass for the second front-end request word: a names row first when the session

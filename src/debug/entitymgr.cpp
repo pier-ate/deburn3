@@ -409,7 +409,10 @@ SEntityLayout::SEntityLayout()
 // ---- light-volume / debug-draw helpers (0x1AABD0-0x1AD797; placeholder names) ----
 extern D3DSurface *g_effectTarget;              // 0x004A1D04 (render/render_004.cpp)
 extern D3DSurface *g_effectSavedTarget;         // 0x004A1D08
-extern unsigned char g_unk4A1D2B;               // 0x004A1D2B
+// Link-only: the game reloads g_effectTarget after stores (its address is never taken); the harness escapes it, but
+// in the final link it is a plain extern whose load LTCG would hoist. Removed by /OPT:REF (no image bytes).
+__declspec(selectany) void *volatile g_linkEscapeEntityMgr[] = { &g_effectTarget };
+extern unsigned char g_unk4A1D2B;              // 0x004A1D2B
 extern int g_unk3F9D24;                         // 0x003F9D24
 extern int g_cullTotals[2][6];                  // 0x00479530 / 0x00479548 (interleaved zeroing)
 extern CLightVolume g_lightVolume;              // 0x00549E50
