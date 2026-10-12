@@ -52,19 +52,8 @@ float g_fe_572104[16];
 void *volatile g_eaEsc[] = { g_fe_572104, &g_fe_553F44, &g_fe_550E8C };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
-// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
-{
-    CONV_STACK_THIS();
-    CONV_STACK(item);
-    CONV_STACK(on);
-    g_eaF[0] = scale;
-    XmmBusy5();
-    g_eaF[1] = scale;
-    g_onlSink[9] = item + on;
-    g_onlClob();
-}
-// 0xEF600, the int overload (the form passes a computed 0/1 dword).
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the only out-of-line form;
+// the bool form is a forceinline forwarder in the header).
 void C_vt_003AB4C8::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();

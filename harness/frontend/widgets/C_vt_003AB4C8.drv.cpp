@@ -36,8 +36,9 @@ CFeWidget *g_feWidgets;
 void *volatile g_esc4C8[] = { g_fe_572104, &g_fe_572034, &g_fe_572070, g_feCameraTarget, &g_feFade,
                               &g_feNextLayer, &g_feWidgets, &g_font, &g_fontSmall, &g_fe_408A28 };
 
-// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC.
-void C_vt_003AB4C8::SetItem(int item, bool on, float scale)
+// 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the int form; the bool
+// form is a forceinline forwarder in the header).
+void C_vt_003AB4C8::SetItem(int item, int on, float scale)
 {
     CONV_STACK_THIS();
     CONV_STACK(item);
@@ -157,7 +158,7 @@ const SMenuBody *volatile g_menuBody;
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
     C_vt_003AB4C8 *w = &g_w4C8;
-    w->SetItemOn(item, on);           // 0x7AC02: ecx=item, edx=this, push on
+    w->SetItemOn(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
     w->SetSeparatorOn(item, on);        // 0x8E525
     w->SetItemEnabled(on, item);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);

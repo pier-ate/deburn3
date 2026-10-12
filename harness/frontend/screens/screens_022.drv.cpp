@@ -55,8 +55,6 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_ssSink[7] = item + on;
     g_ssClob();
 }
-// The bool overload shares the 0xEF600 body (same symbol address, both declared).
-void C_vt_003AB4C8::SetItem(int item, bool on, float scale) { SetItem(item, (int)on, scale); }
 
 void C_vt_003AC0D0::Slot0() {}
 void C_vt_003AC0D0::Slot1() {}

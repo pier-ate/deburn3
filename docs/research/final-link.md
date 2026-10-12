@@ -929,3 +929,41 @@ lines with `CFeBlock *used = list->used; block->next = used; if (used) used->pre
 game's null-path-first layout with three tail copies is still not reproduced). SetupFontText's body: 17 lines
 (slot layout and the 1/w store), unchanged by the Place/SetupRect-inline/reused-temporary shapes.
 
+## esc69 SetItem: one call site per arm, one out-of-line name per function (2026-10-13)
+
+Report: `build/reports/esc69_setitem.txt`. Link `build/finallink_esc69` (before: `build/finallink_esc68`).
+
+**SetItem 0xEF600's float parameter (XMM6 -> XMM5).** The draft built `anchor(x, y)` once and called SetupText
+once, choosing only the size pointer by `type == 6`. The game has two arms, each with its own pivot/anchor and
+its own SetupText call. With one call, xr (= x + 5) came before x in the allocation and took XMM5; with two
+arms x has two more uses and keeps XMM5, xr XMM6, as in the game. A callee-side cause, so all callers moved
+together. Measured in an LTCG sublink of the finallink object snapshot with the one TU recompiled
+(`build/agent_esc69/sl.py`, ebxhunt's link with its own snapshot directory): about 15 s per try, and the callers'
+diffs can be read straight away.
+
+**Two out-of-line names for one function.** SetItemOn 0xF0CB0 was defined as (int, bool) and called as (int, int)
+by eatos/C_vt_003ABECC, so finallink aliased the int name to the bool definition (aliases.csv
+`src-other-name`) and the target kept plain thiscall (esc68 rule). SetItem's (int, bool, float) overload was a
+real out-of-line forwarder (finallink_esc68 0x1B49F0), and SetItemOn called that instead of 0xEF600. Fix: one
+out-of-line form each (the game's: `on` is a full int, 0x85138 pushes `movsx eax, al`), and the bool forms as
+`__forceinline` in-class forwarders in include/frontend/C_vt_003AB4C8.h. The harness stand-ins were re-homed to
+the int forms.
+
+Effect (finallink_esc68 -> finallink_esc69, per function, fdcmp): 16 better, 2 worse. Better: SetItemOn 0xF0CB0
+and SetSeparatorOn 0xF0CF0 (masked-equal), ShowMenuThreeCols/TwoCols/OneCol 0x79880/0x79A00/0x79B20, StoreName
+0x7AB90, 0x8D020, ShowMenuThree/Two/ShowMenu 0x8D330/0x8D490/0x8D590, 0xB2B90, 0xB2E50, the draft 0xAB750 (all
+masked-equal), plus 0x25FD0, 0x10ED30 (identical) and 0x1B2C60 (esc68's Utf8ToUnicode). Worse: Update 0xBD850 and
+PartProbeExtents 0x131780, both from p585_lit's literal-operand edits that landed between the two links
+(0xBD850's diff is the g_k3A7F34 load), not from this change.
+
+**Harness caveat.** SetItemOn's harness MATCH depends on how the driver calls it: with a bool variable
+(`movzx eax, bl; push eax`) it lost the game's dead `push ecx` pad, with the game's own call shape (0x7AC02
+`push 0`) it matches. Drivers have to copy the original call site (CLAUDE.md), and here it decides a pad.
+
+**CFeTexDict::Alloc 0x1C6850: 31 -> 2 lines (harness).** The game's empty-heap-first layout with three tail
+copies is an inline helper with an early `return 0`, expanded into Alloc (`FeMoveBlock(list)`: pop from the heap's
+free list, push on the used list, return the block). Its two link tails are `if (!used) b->next = used; else {
+b->next = used; used->prev = b; }` (the `!used` arm first; one hoisted store, or `b->next = 0`, gives 11 and
+25 lines). The two lines left are the SIB order of the entry loads (`[edx+eax+4]`, game `[eax+edx+4]`), unchanged by
+eight address forms.
+

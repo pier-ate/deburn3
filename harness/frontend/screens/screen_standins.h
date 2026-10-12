@@ -121,7 +121,7 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 // takes item and this first, which homes them in ECX and EDX).
 static void __fastcall SsSinkFast2(int a, int b) { g_ssSink[28] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast2);
-void C_vt_003AB4C8::SetItemOn(int item, bool on)
+void C_vt_003AB4C8::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
     SsSinkFast2(item, (int)this);

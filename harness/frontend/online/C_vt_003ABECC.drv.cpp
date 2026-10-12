@@ -102,12 +102,6 @@ void C_vt_003AB5D0::Release() { g_eccClob(); m_active = false; }
 // 0xF0CB0 SetItemOn: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall EccSinkFast2(int a, int b) { g_eccSink[0] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast2);
-void C_vt_003AB4C8::SetItemOn(int item, bool on)
-{
-    CONV_STACK(on);
-    EccSinkFast2(item, (int)this);
-    g_eccSink[1] = on;
-}
 void C_vt_003AB4C8::SetItemOn(int item, int on)
 {
     CONV_STACK(on);
