@@ -3,7 +3,13 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include <string.h>
+#include <stdio.h>
+#include <stddef.h>
 #include "frontend/online/screens_eatos.h"
+#include "frontend/C_vt_003AB498.h"
+#include "frontend/C_vt_003AB5D8.h"
+#include "frontend/menuoption.h"
+#include "frontend/widgetmgr.h"
 #include "net/netsession_min.h"
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"
@@ -813,6 +819,493 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     StartEaTosDownload();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
+}
+
+// Layout of the date-of-birth screen (COnlineScreen3ABF3C) as Slot0 uses it.
+struct SEaDobScreen
+{
+    char           m_00[4];
+    SMenuBody      body[9];             // +0x04 the menu bodies (COption records)
+    CFeListPos     list;                // +0xB8 cursor position and entry count (the menu header)
+    SEaDate       *date;                // +0xBC
+    unsigned short minDay;              // +0xC0
+    unsigned short maxDay;              // +0xC2
+    unsigned short minYear;             // +0xC4
+    unsigned short maxYear;             // +0xC6
+    CFeListPos     view;                // +0xC8 the terms text's scroll position and row count
+    char          *m_cc;                // +0xCC the downloaded text (UTF-8)
+    unsigned short *typed;              // +0xD0
+    unsigned short *wide;               // +0xD4 the downloaded text (UTF-16)
+    char           m_d8[4];
+    char           state;               // +0xDC
+    char           m_dd;                // +0xDD
+    char           m_de[6];
+    char           country;             // +0xE4
+    char           language;            // +0xE5
+    char           m_e6;                // +0xE6 the terms download has arrived
+};
+typedef char CheckEaDobState[offsetof(SEaDobScreen, state) == 0xDC ? 1 : -1];
+typedef char CheckEaDobM_e6[offsetof(SEaDobScreen, m_e6) == 0xE6 ? 1 : -1];
+
+// The terms text box (0x404C70-0x404C84, initialised data) and the TU's dynamically initialised values
+// derived from it (0x56E370, 0x56E398).
+static CVec2f s_boxPos   = { 48.0f, 96.0f };
+static CVec2f s_boxSize  = { 544.0f, 304.0f };
+static CVec2f s_boxPivot = { 0.5f, 0.0f };
+static CVec2f s_scrollAnchor = { s_boxSize.x + s_boxPos.x + 8.0f, s_boxPos.y };
+static float  s_scrollHeight = s_boxSize.y;
+
+char *SkipBlockHeader(char *text);                      // 0x00104800
+
+// Rewrites the menu's rows from the entered date (0xF0170 lays the bodies out again).
+static __forceinline void RefreshDobMenu(SEaDobScreen *s)
+{
+    g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&s->list, 240.0f, &s->body[0]);
+    g_widgetMgr.m_w0B9C.SetItemOn(0, (int)s->date->month - 1);
+    g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
+    g_widgetMgr.m_w0B9C.SetItemOn(2, s->date->year);
+    g_widgetMgr.m_w0B9C.SetItemOn(3, (int)(((char *)s->date)[0xD4] == 0));
+    g_widgetMgr.m_w0B9C.SetItemOn(4, (int)s->country);
+    g_widgetMgr.m_w0B9C.SetItemOn(5, (int)s->language);
+    g_widgetMgr.m_w0B9C.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
+}
+
+// Builds the menu bodies again and shows them.
+static __forceinline void RebuildDobMenu(SEaDobScreen *s)
+{
+    COption *b = (COption *)&s->body[0];
+    b[0].InitChoice(0x3DB, s_monthIds, 12, 0, 0);
+    b[1].InitRange((const COptionRange *)&s->minDay, 0x3DC, 0, 0);
+    b[2].InitRange((const COptionRange *)&s->minYear, 0x3DD, 0, 0);
+    b[3].InitChoice(0x3DE, s_dayIds, 2, 0, 0);
+    b[4].InitChoice(0x3E1, s_countryIds, 11, 0, 0);
+    b[5].InitChoice(0x3ED, s_languageIds, 10, 0, 0);
+    b[6].InitAction(0x3C9, 0, 0);
+    ((SEaEntry *)&s->body[7])->Init(0x3F8, 0, 0);
+    b[8].InitAction(0x3F9, ((char *)s->date)[0xD5] == 0, 0);
+    s->list.pos = 0;
+    s->list.count = 9;
+    RefreshDobMenu(s);
+}
+
+static __forceinline void SetViewRows(CFeListPos *v, int pos, int count)
+{
+    v->pos = (unsigned short)pos;
+    v->count = (unsigned short)count;
+}
+
+// Registers the entered account (the date-of-birth screen's accept): the birth date as YYYYMMDD, the
+// gender letter, the country and language codes and the two opt-in flags.
+static __forceinline void RegisterEaAccount(SEaDobScreen *s, SLobbyAccount &account, const char *parentMail)
+{
+    SEaDate *d = s->date;
+    char born[9];
+    _snprintf(born, 9, "%4d%02d%02d", d->year, d->month, d->day);
+    unsigned short gender = (unsigned short)('F' + (((char *)s->date)[0xD4] ? 7 : 0));
+    account.m_name = s->date->m_0c;
+    account.m_password = (const char *)s->date + 0x2C;
+    account.m_mail = (const char *)s->date + 0x4C;
+    account.m_parentMail = parentMail;
+    account.m_born = born;
+    account.m_gender = (const char *)&gender;
+    account.m_from = (const char *)s->date + 0xCC;
+    account.m_lang = (const char *)s->date + 0xCF;
+    account.m_spamA = ((bool *)s->date)[0xD2];
+    account.m_spamB = ((bool *)s->date)[0xD3];
+    g_netSession.m_lobby.RegisterAccount(&account);
+}
+
+// FUNCTION: 0x0008f580 ?Slot0@COnlineScreen3ABF3C@@UAEXXZ (NONMATCHING full structurally faithful body (frame and, switch tables, call order, branch layout agree); differs in frame size (game 0x48, ours 0x38: the game keeps the pads array and the account block in separate slots), the RegisterAccount block store order, scheduling of the e-mail buffer store (game copies the buffer to ECX), and cascading jump displacements; tried: jl/jle split of the web-text length (fixed), gender word via 'F'+7 (fixed neg/sbb form), pads and account hoisted to function scope (no frame change))
+// Per-frame update of the date-of-birth screen in phase 5. First the terms download is polled; then by
+// state: 0 the date list (up/down move, left/right edit the entry, accept on the last row creates the
+// account or opens the terms), 1 the keyboard, 2 waits for the account request, 3 the error prompt,
+// 4 waits for the terms, 5 shows them, 6 the parent's e-mail list. this = EBP.
+void COnlineScreen3ABF3C::Slot0()
+{
+    CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
+    SEaDobScreen *s = (SEaDobScreen *)this;
+    if (g_feScreenPhase != 5)
+        return;
+    if (s->m_e6 == 0) {
+        int length = g_netSession.m_lobby.ReceiveWebText();
+        if (length < 0) {
+            s->m_e6 = 1;
+        } else if (length > 0) {
+            char *buffer = (char *)g_fe_57C1C4;
+            s->m_cc = buffer;
+            buffer[length - 1] = 0;
+            if (*s->m_cc != 0) {
+                char *body = SkipBlockHeader(s->m_cc);
+                s->wide = (unsigned short *)g_onlineAlloc(length * 2 + 2, 0);
+                Utf8ToUnicode(body, s->wide, length + 1);
+            }
+            s->m_e6 = 1;
+        }
+        if (length != 0)
+            g_netSession.m_lobby.FreeWebText();
+    }
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    CPad *pads[kNumPads];
+    SLobbyAccount account;
+    switch (s->state) {
+    case 0:
+        if (g_race.input.MenuUp(0) && s->list.Prev()
+            || g_race.input.MenuDown(0) && s->list.Next()) {
+            g_sfx.Func_141400();
+            int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+            if (s->list.pos == 8 && s->body[8].m_0e == 0 || s->list.pos == 6)
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+            else
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.Func_141440();
+            switch (s->list.pos) {
+            case 8: {
+                if (s->body[8].m_0e != 0)
+                    return;
+                RegisterEaAccount(s, account, 0);
+                s->state = 2;
+                s->m_dd = 2;
+                const unsigned short **strings = g_textBank->strings;
+                const unsigned short *text = strings[0xA2];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[0].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                if (g_promptButtons[0].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                g_widgetMgr.m_w0D80.Release();
+                s->m_dd = 0;
+                return;
+            }
+            case 6: {
+                g_widgetMgr.m_w0B9C.Release();
+                if (s->m_e6 != 0) {
+                    const unsigned short *text;
+                    s->state = 5;
+                    if (s->m_cc != 0 && *s->m_cc != 0)
+                        text = s->wide;
+                    else
+                        text = g_textBank->strings[0x3CB];
+                    g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
+                    s->view.pos = 0;
+                    s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+                    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+                    g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 0, 3);
+                    g_widgetMgr.m_w4A70.PlaceCursor();
+                    return;
+                }
+                s->state = 4;
+                g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xBF7], 0x65);
+                s->view.pos = 0;
+                s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+                g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+                g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+                return;
+            }
+            }
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+            return;
+        }
+        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+            switch (s->list.pos) {
+            case 0:
+                if (g_race.input.MenuLeft(0))
+                    s->date->month--;
+                else if (g_race.input.MenuRight(0))
+                    s->date->month++;
+                ClampMonth();
+                g_widgetMgr.m_w0B9C.SetItemOn(0, (int)s->date->month - 1);
+                ClampDay();
+                g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
+                return;
+            case 1:
+                if (g_race.input.MenuLeft(0))
+                    s->date->day--;
+                else if (g_race.input.MenuRight(0))
+                    s->date->day++;
+                ClampDay();
+                g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
+                return;
+            case 2:
+                if (g_race.input.MenuLeft(0)) {
+                    s->date->year--;
+                    if ((unsigned)s->date->year < (unsigned)s->minYear)
+                        s->date->year = s->maxYear;
+                } else if (g_race.input.MenuRight(0)) {
+                    s->date->year++;
+                    if ((unsigned)s->date->year > (unsigned)s->maxYear)
+                        s->date->year = s->minYear;
+                }
+                g_widgetMgr.m_w0B9C.SetItemOn(2, s->date->year);
+                ClampDay();
+                g_widgetMgr.m_w0B9C.SetItemOn(1, (int)s->date->day);
+                return;
+            case 3:
+                if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
+                    ((bool *)s->date)[0xD4] = ((bool *)s->date)[0xD4] == 0;
+                if (((bool *)s->date)[0xD4])
+                    g_widgetMgr.m_w0B9C.SetItemOn(3, false);
+                else
+                    g_widgetMgr.m_w0B9C.SetItemOn(3, true);
+                return;
+            case 4:
+                if (g_race.input.MenuLeft(0)) {
+                    if (--s->country < 0)
+                        s->country = 10;
+                } else if (g_race.input.MenuRight(0)) {
+                    s->country = (s->country + 1) % 11;
+                }
+                g_widgetMgr.m_w0B9C.SetItemOn(4, (int)s->country);
+                strncpy((char *)s->date + 0xCC, s_countryCodes[s->country], 3);
+                return;
+            case 5:
+                if (g_race.input.MenuLeft(0)) {
+                    if (--s->language < 0)
+                        s->language = 9;
+                } else if (g_race.input.MenuRight(0)) {
+                    s->language = (s->language + 1) % 10;
+                }
+                g_widgetMgr.m_w0B9C.SetItemOn(5, (int)s->language);
+                strncpy((char *)s->date + 0xCF, s_languageCodes[s->language], 3);
+                return;
+            case 7:
+                ((bool *)s->date)[0xD5] = ((bool *)s->date)[0xD5] == 0;
+                g_widgetMgr.m_w0B9C.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
+                g_widgetMgr.m_w0B9C.SetItemEnabled(((bool *)s->date)[0xD5], 8);
+                return;
+            }
+        }
+        return;
+    case 2: {
+        CLobbyClient *lobby = &g_netSession.m_lobby;    // a virtual call (slot 3), not devirtualised
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            }
+            return;
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            if (code != -7) {
+                s->state = 3;
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                const unsigned short **strings = g_textBank->strings;
+                const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[2].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+                if (g_promptButtons[2].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+                return;
+            }
+            g_fe_557A68 = 0x22;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            }
+            return;
+        }
+        }
+        return;
+    }
+    case 3:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        g_widgetMgr.m_w0B9C.Release();
+        RebuildDobMenu(s);
+        if (g_fe_55496A)
+            g_widgetMgr.m_w4A30.Release();
+        s->state = 0;
+        return;
+    case 4:
+        if (g_race.input.MenuBack(0)) {
+            RefreshDobMenu(s);
+            s->state = 0;
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 0, 3);
+            g_widgetMgr.m_w4A70.Release();
+            g_widgetMgr.m_w6078.Release();
+            return;
+        }
+        if (s->m_e6 != 0) {
+            g_widgetMgr.m_w4A70.Release();
+            s->state = 5;
+            g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, *s->m_cc != 0 ? s->wide : g_textBank->strings[0x3CB], 0x65);
+            g_widgetMgr.m_w4A70.PlaceCursor();
+            s->view.pos = 0;
+            s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
+            g_widgetMgr.m_w6078.Release();
+            g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 0, 3);
+        }
+        return;
+    case 5:
+        if (g_race.input.MenuBack(0) || g_race.input.MenuAccept(0)) {
+            g_netSession.m_lobby.FreeWebText();
+            RefreshDobMenu(s);
+            g_widgetMgr.m_w4A70.Release();
+            s->state = 0;
+            g_widgetMgr.m_w6078.Release();
+            return;
+        }
+        if (g_race.input.MenuUp(0) && g_widgetMgr.m_w4A70.ScrollUp()) {
+            SetViewRows(&s->view, s->view.pos - 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+            return;
+        }
+        if (g_race.input.MenuDown(0) && g_widgetMgr.m_w4A70.ScrollDown())
+            SetViewRows(&s->view, s->view.pos + 1, ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows());
+        return;
+    case 6:
+        if (g_race.input.MenuUp(0) && s->list.Prev()
+            || g_race.input.MenuDown(0) && s->list.Next()) {
+            g_sfx.Func_141400();
+            int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+            if (s->list.pos == 1 && s->body[1].m_0e == 0)
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+            else
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.Func_141440();
+            if (s->list.pos != 1)
+                return;
+            if (s->body[1].m_0e != 0)
+                return;
+            RegisterEaAccount(s, account, s->date->email);
+            s->state = 2;
+            s->m_dd = 2;
+            const unsigned short **strings = g_textBank->strings;
+            const unsigned short *text = strings[0xA2];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[0].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+            if (g_promptButtons[0].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+            g_widgetMgr.m_w0D80.Release();
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_widgetMgr.m_w0B9C.Release();
+            RebuildDobMenu(s);
+            g_widgetMgr.m_w4A30.Release();
+            s->state = 0;
+            return;
+        }
+        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+            if (s->list.pos != 0)
+                return;
+            s->state = 1;
+            if (g_widgetMgr.m_w0AC4.m_active)
+                g_widgetMgr.m_w0AC4.Release();
+            w.Func_CDDD0(true, 0);
+            w.Func_D0120(0x281);
+            w.SetTextUtf8(s->date->email, false);
+            return;
+        }
+        return;
+    case 1: {
+        if (g_race.input.MenuLeft(0)) {
+            w.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            w.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            w.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            w.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            w.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage2();
+            return;
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            FinishEmail();
+        }
+        return;
+    }
+    }
 }
 
 // FUNCTION: 0x00090bc0

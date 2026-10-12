@@ -115,7 +115,6 @@ extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_onlEsc3[1] = (
 PIN_FUNC(_stricmp);
 void COnlineScreen3AC02C::Slot1() {}
 COnlineScreen3AC02C g_screenForm;
-void COnlineScreen3ABF3C::Slot0() {}
 COnlineScreen3ABF3C g_screenDob;
 SEaEntry g_entries[4];
 
@@ -146,6 +145,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int n)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2(int n)
 {
+    CScreen *vs = &g_screenDob;
+    vs->Slot0();                        // virtual: keeps the declared thiscall
     g_screenForm.CheckForm();
     g_screenForm.FinishForm();
     g_screenDob.ClampMonth();           // this in ECX
