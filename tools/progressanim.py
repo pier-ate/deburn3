@@ -1,12 +1,14 @@
 """Animate the progress-map history (docs/progress-history/*.svg) into a GIF and, if ffmpeg is available, an MP4.
 
-    python tools/progressanim.py [--seconds 30] [--min-ms 40] [--max-ms 1500] [--hold-ms 3000] [--out build/progress]
+    python tools/progressanim.py [--seconds 60] [--gap-cap-min 20] [--min-ms 40] [--max-ms 0] [--hold-ms 3000] [--out build/progress]
 
 Each frame is one timestamped map, rendered to PNG with resvg (`pip install resvg-py`: a native SVG renderer, no
 browser; cached in <out>/frames/). A frame
-stays on screen for a time proportional to the wall-clock gap until the next map, scaled so the animation lasts
-about --seconds, then clamped to [--min-ms, --max-ms] so overnight pauses don't stall it and bursts of maps
-don't flash by. The last frame is held for --hold-ms. Every frame gets its timestamp drawn in the bottom-right
+stays on screen for a time proportional to the wall-clock gap until the next map, with idle time skipped: a gap
+longer than --gap-cap-min minutes counts as only that long (overnight pauses and breaks become one ordinary
+step; over half the history's wall-clock time is in gaps of an hour or more). The result is scaled so the
+animation lasts about --seconds, with every frame shown at least --min-ms (bursts of maps don't flash by) and,
+if --max-ms is non-zero, at most --max-ms. The last frame is held for --hold-ms. Every frame gets its timestamp drawn in the bottom-right
 corner. The MP4 uses the same timing (ffmpeg concat demuxer); ffmpeg comes from PATH or the imageio-ffmpeg package.
 """
 import argparse
@@ -47,22 +49,24 @@ def ffmpeg_exe():
         return None
 
 
-def durations(stamps, seconds, min_ms, max_ms, hold_ms):
-    gaps = [(b - a).total_seconds() for a, b in zip(stamps, stamps[1:])]
-    lo, hi = 1e-9, 1e3                   # ms of animation per second of real time, found by bisection
+def durations(stamps, seconds, gap_cap_s, min_ms, max_ms, hold_ms):
+    gaps = [min((b - a).total_seconds(), gap_cap_s) for a, b in zip(stamps, stamps[1:])]
+    clamp = lambda v: max(v, min_ms) if not max_ms else min(max(v, min_ms), max_ms)
+    lo, hi = 1e-9, 1e3                   # ms of animation per second of (capped) real time, found by bisection
     for _ in range(60):
         k = (lo + hi) / 2
-        total = sum(min(max(g * k, min_ms), max_ms) for g in gaps)
+        total = sum(clamp(g * k) for g in gaps)
         lo, hi = (k, hi) if total < seconds * 1000 else (lo, k)
     k = (lo + hi) / 2
-    return [int(round(min(max(g * k, min_ms), max_ms))) for g in gaps] + [hold_ms]
+    return [int(round(clamp(g * k))) for g in gaps] + [hold_ms]
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--seconds", type=float, default=30)
+    ap.add_argument("--seconds", type=float, default=60)
+    ap.add_argument("--gap-cap-min", type=float, default=20)
     ap.add_argument("--min-ms", type=int, default=40)
-    ap.add_argument("--max-ms", type=int, default=1500)
+    ap.add_argument("--max-ms", type=int, default=0)
     ap.add_argument("--hold-ms", type=int, default=3000)
     ap.add_argument("--out", default=os.path.join(ROOT, "build", "progress"))
     a = ap.parse_args()
@@ -93,7 +97,8 @@ def main():
         if (i + 1) % 50 == 0:
             print("rendered %d/%d" % (i + 1, len(names)), flush=True)
 
-    ms = durations(stamps, a.seconds, a.min_ms, a.max_ms, a.hold_ms)
+    ms = durations(stamps, a.seconds, a.gap_cap_min * 60, a.min_ms, a.max_ms, a.hold_ms)
+    print("frame times: min %d ms, max %d ms (gaps capped at %g min)" % (min(ms[:-1]), max(ms[:-1]), a.gap_cap_min))
     gif = os.path.join(a.out, "progress_history.gif")
     pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in frames]
     pal[0].save(gif, save_all=True, append_images=pal[1:], duration=ms, loop=0, optimize=True)
@@ -114,7 +119,8 @@ def main():
         f.write("file '%s'\n" % p.replace("\\", "/"))     # concat demuxer: the last duration needs a trailing entry
     mp4 = os.path.join(a.out, "progress_history.mp4")
     r = subprocess.run([exe, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
-                        "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", mp4],
+                        "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20",
+                        "-t", "%.3f" % (sum(ms) / 1000), mp4],      # the trailing concat entry would add one more hold
                        capture_output=True, text=True, timeout=600)
     if r.returncode:
         print("ffmpeg failed:", r.stderr[-500:])
