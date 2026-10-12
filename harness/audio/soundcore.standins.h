@@ -217,9 +217,10 @@ bool CSoundMgr::IsIdle()
 }
 
 // 0x1CA680 / 0x1CA710: this=ECX (preserved... clobbers scratch).
-void CSoundMgr::PauseVoices() { g_coreSink = m_6b60; g_coreFp(); }
-void CSoundMgr::ResumeVoices() { g_coreSink = m_6b5c; g_coreFp(); }
-typedef void (CSoundMgr::*PFN_CSoundMgr_Voices)();
-PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_Voices);
-PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_Voices);
+// They are CAudioMgrBase's own virtual slots 0/1 (esc56): thiscall without a pin.
+void CAudioMgrBase::Pause() { g_coreSink = ((CSoundMgr *)this)->m_6b60; g_coreFp(); }
+void CAudioMgrBase::Resume() { g_coreSink = ((CSoundMgr *)this)->m_6b5c; g_coreFp(); }
+typedef void (CAudioMgrBase::*PFN_CAudioMgrBase_Voices)();
+PIN_METHOD(CAudioMgrBase, Pause, PFN_CAudioMgrBase_Voices);
+PIN_METHOD(CAudioMgrBase, Resume, PFN_CAudioMgrBase_Voices);
 #endif

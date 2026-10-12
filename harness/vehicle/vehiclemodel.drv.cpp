@@ -107,8 +107,7 @@ PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d + toPoint; g_fp(); }
 bool g_752D33;                          // 0x00752D33
 PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
-typedef void (C_vt_003B1204::*PFN_18DD20)();
-PIN_METHOD(C_vt_003B1204, Func_18DD20, PFN_18DD20);
+// 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).
 
 // ---- p22_veh: globals and callees of the added functions ----
 CSnapSession *g_session;                // 0x004D5370

@@ -153,8 +153,13 @@ public:
 class CModeCOnline : public CGameModeC
 {
 public:
-    void ResetState();                                  // 0x29B40 (this=ECX)
-    void Func_29BF0();                                  // 0x29BF0 (this=ECX)
+    // esc56: 0x29B40 and 0x29BF0 are this base's own slot 0 / OnQuit overrides. Every concrete online mode
+    // overrides both slots again and calls these qualified, so the base vtable is dead (neither address
+    // appears in the XBE) but they stay virtual: thiscall (R1), this=ECX, as in the game.
+    virtual void V00();                                 // 0x29B40 (ResetState)
+    virtual void OnQuit();                              // 0x29BF0
+    void ResetState() { CModeCOnline::V00(); }
+    void Func_29BF0() { CModeCOnline::OnQuit(); }
     bool Func_2A140();                                  // 0x2A140 (this=EAX): stamps m_54, tells the session
     void Func_2A160();                                  // 0x2A160 (this=EAX): clears m_51, tells the session
     bool Func_2A580();                                  // 0x2A580 (this=ESI): refreshes m_58 from the lobby, returns false

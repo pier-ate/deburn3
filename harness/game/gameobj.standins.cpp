@@ -86,10 +86,8 @@ void CGraphicsManager::Func_2EE70() { g_fp(); g_sinkA = *(int *)this; ((int *)th
 void CMusicStream::Stop() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 2; }
 // 0x1CA620: this on the stack, ret 4.
 void CSoundMgr::Func_1CA620() { CONV_STACK_THIS(); g_fp(); g_sinkA = 3; }
-// 0x1CA680 / 0x135710: this=ECX.
-void CSoundMgr::PauseVoices() { g_fp(); g_sinkA = *(int *)this; }
-typedef void (CSoundMgr::*PFN_CSoundMgr_PauseVoices)();
-PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_PauseVoices);
+// 0x1CA680: this=ECX (CAudioMgrBase's own virtual slot 0, esc56: no pin needed).
+void CAudioMgrBase::Pause() { g_fp(); g_sinkA = *(int *)this; }
 void CSoundMgr::DisableEffects() { g_fp(); g_sinkA = 4; }
 void CSoundMgr::Slot1() { g_fp(); g_sinkA = 5; }
 // 0x1AABD0: this=ESI.

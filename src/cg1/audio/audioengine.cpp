@@ -1713,11 +1713,13 @@ bool CSoundMgr::OpenEngine(int a, int b, int c, int d)
 }
 
 // FUNCTION: 0x001ca680
-void CSoundMgr::PauseVoices()
+// The engine base's own slot 0 (CAudioMgrBase in audio/soundmgr.h, esc56): virtual, so thiscall.
+void CAudioMgrBase::Pause()
 {
-    ((CVoiceSlotPool *)&m_player)->SetPaused(true);
+    CSoundMgr *m = (CSoundMgr *)this;
+    ((CVoiceSlotPool *)&m->m_player)->SetPaused(true);
     struct Node { Node *next; int pad; CStreamVoice voice; };
-    for (Node *n = (Node *)((CVoiceList *)&m_voicePool)->m_head; n; n = n->next) {
+    for (Node *n = (Node *)((CVoiceList *)&m->m_voicePool)->m_head; n; n = n->next) {
         if (n->voice.state > 2 && !n->voice.m_195) {
             if (RwStreamGetState(n->voice.handle) == 6)
                 n->voice.m_196 = 1;
@@ -1726,24 +1728,26 @@ void CSoundMgr::PauseVoices()
             n->voice.m_195 = 1;
         }
     }
-    ((CAudioStreamPool *)&m_streams)->SetPaused(true);
-    m_pad2E05[0] = 1;
+    ((CAudioStreamPool *)&m->m_streams)->SetPaused(true);
+    m->m_pad2E05[0] = 1;
 }
 
 // FUNCTION: 0x001ca710
-void CSoundMgr::ResumeVoices()
+// The engine base's own slot 1 (esc56): virtual, so thiscall.
+void CAudioMgrBase::Resume()
 {
-    ((CVoiceSlotPool *)&m_player)->SetPaused(false);
+    CSoundMgr *m = (CSoundMgr *)this;
+    ((CVoiceSlotPool *)&m->m_player)->SetPaused(false);
     struct Node { Node *next; int pad; CStreamVoice voice; };
-    for (Node *n = (Node *)((CVoiceList *)&m_voicePool)->m_head; n; n = n->next) {
+    for (Node *n = (Node *)((CVoiceList *)&m->m_voicePool)->m_head; n; n = n->next) {
         if (n->voice.state > 2 && n->voice.m_196 == 1) {
             RwStreamSetState(n->voice.handle, 2);
             n->voice.state = 6;
             n->voice.m_195 = 0;
         }
     }
-    ((CAudioStreamPool *)&m_streams)->SetPaused(false);
-    m_pad2E05[0] = 0;
+    ((CAudioStreamPool *)&m->m_streams)->SetPaused(false);
+    m->m_pad2E05[0] = 0;
 }
 
 // FUNCTION: 0x001ca530

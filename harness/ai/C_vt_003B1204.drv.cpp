@@ -47,8 +47,8 @@ static void __fastcall FSinkMM(int a, int b) { g_sink = a; g_sink = b; }
 static void (__fastcall *volatile g_fsinkMM)(int, int) = FSinkMM;
 void SetMasterMatrix(SMatHolder *h, const SMat4 *src) { g_fsinkMM((int)src, (int)h); g_fp(); }
 
-// 0x18DD20: this=ECX, caller-pop.
-void C_vt_003B1204::Func_18DD20() { g_sink = m_2464; g_fp(); g_sink = m_2410; g_sink = m_2464; }
+// 0x18DD20: this=ECX, caller-pop (the family base's own slot 2, virtual: esc56).
+void CModelBase::Slot2() { C_vt_003B1204 *d = (C_vt_003B1204 *)this; g_sink = d->m_2464; g_fp(); g_sink = d->m_2410; g_sink = d->m_2464; }
 
 // 0x18E2F0: node=ECX, seg=EDX, self/flag/outSeg/outNode on the stack, ret 0x10.
 static void *volatile g_ffEsc[2];

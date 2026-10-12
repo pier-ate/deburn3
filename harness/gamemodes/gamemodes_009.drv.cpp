@@ -61,8 +61,8 @@ bool CLobbyIface::IsGameOwner() { g_fp(); return g_sink9 == 3; }
 int  CLink::GetLapCount() { g_fp(); return g_sink9; }
 void CLink::V00() {} void CLink::V01() {} void CLink::V02() {} void CLink::V03() {} void CLink::V04() {} void CLink::V05() {}
 void CStateMachine::Notify(int a, int b) { g_sink9 = a + b; }
-void CModeCOnline::Func_29BF0() { g_fp(); g_sink9 = 3; }
-void CModeCOnline::ResetState() { g_fp(); g_sink9 = 2; }
+void CModeCOnline::OnQuit() { g_fp(); g_sink9 = 3; }     // 0x29BF0
+void CModeCOnline::V00() { g_fp(); g_sink9 = 2; }        // 0x29B40 ResetState
 void CRaceClock::Update() { g_sink9 = 1 << (int)this; g_fp(); }
 bool g_5A3759, g_fe_5A375A;
 int  g_rwXbRenderStateNumDirty;

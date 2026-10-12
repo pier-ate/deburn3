@@ -54,9 +54,14 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
 class CModeSlots : public CGameModeB
 {
 public:
-    bool ResetSlots();                  // 0x000276C0 (this=ECX)
+    // esc56: 0x276C0 and 0x27700 are this base's own slot 9 / slot 2 overrides. Every concrete mode overrides
+    // both slots again and calls these qualified (V09 0x248F0/0x271F0, V02 0x25050/0x26050/0x26D30), so the
+    // base vtable is dead (neither address is in the XBE) but they stay virtual: thiscall (R1), this=ECX.
+    virtual bool V09();                 // 0x000276C0 (ResetSlots)
+    virtual void V02();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
+    bool ResetSlots() { return CModeSlots::V09(); }
+    void Func_27700() { CModeSlots::V02(); }
     bool ResetSlotsAndFlag();           // 0x00027670 (this=ECX; also sets m_05)
-    void Func_27700();                  // 0x00027700 (this=ECX; updates both slots, then resets the front end after 300 s idle)
     virtual void V23(CRacer *a, CRacer *b); // 0x000273F0 (ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8)
     // Shared slot bodies of 0x3A9048/0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50/0x3A9FB8 (formerly CModeStubsB/C).
     virtual void V04();                 // 0x000247C0: m_04, m_40, m_05 cleared (also slot 5, ICF; gamemodes_007)

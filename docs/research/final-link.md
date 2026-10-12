@@ -265,3 +265,55 @@ names the function or a callee (`_f_<va>` in a `g_*.obj`/`code_*.obj`: forced st
 a callee shared by virtual overrides changed its `this` register (cause 1: decide the class's vtable/ctor first),
 (c) whether an EBX parameter was re-homed (cause 2: look one level up for a caller whose push count changed),
 and (d) whether the global it updates is only a data-blob alias (cause 4). Only what is left is a harness problem.
+
+## esc56 conventions from the whole program: dead base-class virtuals (2026-10-13)
+
+**Cause 1 of esc55 is solved, and it was a source error, not a link artefact.** The "non-virtual helpers shared
+by virtual overrides" with `this` in ECX are each **the common base class's own override of a virtual slot**.
+Every concrete class overrides that slot again and calls the base version qualified (`Base::Slot()`), and the base
+is never instantiated by itself. So the base vtable is discarded and the helper's address appears nowhere in
+the XBE, but the function is still virtual, and R1 keeps the declared thiscall. Declared as a plain member it
+gets a custom convention (`this` in EAX, or on the stack under R11), in the harness without a pin and in the
+final link with one.
+
+Lab `research/esc56_convctx/lab1_virtbase.cpp` (three classes overriding V00/V51 of a base, a 176-byte reset
+shared through the intermediate base): a plain member gives `this`=EAX in all three object-visibility variants
+(overrides only `/include`d, global objects, placement new). Declared as the intermediate base's V51 it gives
+`this`=ECX in all three, and a caller reuses ECX after the call (`mov [ecx+0x44],0; call; mov [ecx+0x3c],0`),
+which is exactly the original's 0x2B5C0. So it does not depend on what LTCG sees of vtables or objects.
+That explains why esc55's vtable keeper changed nothing.
+
+How to recognise one (`build/agent_esc56/detect_c1.py <finallink dir>`): the function's address is in no dword
+of the image; its original convention reads only ECX (plus stack arguments); and every direct caller is a vtable
+slot, at the *same slot index* in different vtables (`build/agent_esc56/whereref.py <va>...` prints where each
+caller is stored). A forwarder override that only `jmp`s to it (0x2A050, 0x18C3C0) is common. Which slot it
+is: the index shared by the callers (when two indices qualify, take the one not occupied by a pure forwarder:
+the forwarder would not exist if the slot were simply inherited).
+
+| function | was | now | callers (slot) |
+|---|---|---|---|
+| 0x29B40 ResetState | CModeCOnline plain member, pinned in the gamemodes_013 driver | `CModeCOnline::V00` (slot 0) | 0x27D40, 0x2B5C0 (slot 0); 0x28300, 0x28890, 0x2A050, 0x2BED0 (slot 51) |
+| 0x29BF0 | plain member, pinned | `CModeCOnline::OnQuit` | 0x28250, 0x287A0, 0x28E30, 0x2BC40 (OnQuit) |
+| 0x276C0 ResetSlots | CModeSlots plain member, pinned | `CModeSlots::V09` | 0x248F0, 0x271F0 (slot 9) |
+| 0x27700 | plain member, pinned | `CModeSlots::V02` | 0x25050, 0x26050, 0x26D30 (slot 2) |
+| 0x18DD20 | C_vt_003B1204 plain member, pinned | `CModelBase::Slot2` (new include/vehicle/modelbase.h) | 0x170990, 0x18C3C0, 0x18C6C0 (slot 2) |
+| 0x1CA680 / 0x1CA710 | CSoundMgr::PauseVoices/ResumeVoices, pinned | `CAudioMgrBase::Pause/Resume` (soundmgr.h; slot 2 of the base is 0x1CA780, which CSoundMgr inherits) | 0x1356E0 / 0x135710 (slots 0/1); 0x16EF0 calls Pause directly on g_soundMgr |
+
+Source form: the old name stays as an inline forwarder, so no caller changes: `void ResetState() {
+CModeCOnline::V00(); }`. For view classes (the model/driver family and CSoundMgr, which don't share a base in our
+headers), a small view base holds only the virtual declarations, and the forwarder casts:
+`((CModelBase *)this)->CModelBase::Slot2()`. A qualified call is direct, so it needs no vtable. The base never
+gets a constructor, so its vtable is never emitted.
+
+Harness consequence: the member-pointer pins of these functions were standing in for "virtual". They can go,
+except where a stand-in's mere presence matters to other functions (soundcore.standins.h: dropping the
+Pause/Resume stand-in pins cost C_vt_003AD188's 0x13F2C0 and 0x141010; the pin on the virtual stand-in was kept).
+Any driver that instantiates a derived class now needs stand-in definitions of the base's virtuals
+(moderules.standins.h: both under NEED_MODEC and NEED_MODE98, or LNK2001).
+
+Still open, same rule, not applied here (each needs the body rewritten from `this->` to a cast `self`):
+CVehicleAudio::InitCommon 0x136F80 / UpdateCommon 0x1372F0 = CVehicleSound::Init / Update (slots 0/1 of the
+abstract base: callers 0x135F40/0x1357E0 and 0x136120/0x135900; today they are pure virtual in
+vehicleaudiomgr.h); CVehicleSoundSet::Load 0x148EE0 (callers 0x149510, 0x149FE0, two vtables). The detector lists
+72 candidates in all (`build/agent_esc56/c1_candidates.tsv`). Most have one caller and are already identical or
+masked-equal; the multi-caller ones that differ are the useful ones.

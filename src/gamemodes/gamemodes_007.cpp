@@ -180,7 +180,8 @@ int C_vt_003A9B18::Slot13()
 }
 
 // FUNCTION: 0x000276c0
-bool CModeSlots::ResetSlots()
+// ResetSlots: CModeSlots's own slot 9 (esc56: base vtable dead; the concrete modes' V09 call it qualified).
+bool CModeSlots::V09()
 {
     for (int i = 0; i < 2; i++) {
         SModeSlot &s = m_slots[i];
@@ -898,8 +899,9 @@ static __forceinline float PadIdleTime(char player)
     return idle;
 }
 
-// FUNCTION: 0x00027700 ?Func_27700@CModeSlots@@QAEXXZ
-void CModeSlots::Func_27700()
+// FUNCTION: 0x00027700 ?V02@CModeSlots@@UAEXXZ
+// CModeSlots's own slot 2 (esc56: base vtable dead; the concrete modes' V02 call it qualified).
+void CModeSlots::V02()
 {
     for (int i = 0; i < 2; i++)
         m_slots[i].Func_27AD0();

@@ -82,6 +82,17 @@ struct CVoicePool                       // CSoundMgr+0x2DC4
 // audio/musicplayer.h). m_music below stays a byte range: CMusicPlayer's known fields run to
 // +0x5F8, past the manager fields that follow m_music, so the two layouts disagree somewhere.
 
+// The cg1 engine base of CSoundMgr (esc56): its own slots 0-2 are 0x1CA680 (pause), 0x1CA710 (resume) and
+// 0x1CA780 (CSoundMgr's slot 2, not overridden). CSoundMgr overrides 0 and 1 and calls these qualified; the
+// base is never instantiated, so its vtable is discarded and neither address appears in the XBE. Being
+// virtual, they keep thiscall (R1: this=ECX, as in the game). A view: CSoundMgr does not derive from it.
+class CAudioMgrBase
+{
+public:
+    virtual void Pause();               // 0x001CA680
+    virtual void Resume();              // 0x001CA710
+};
+
 class CSoundMgr
 {
 public:
@@ -138,8 +149,8 @@ public:
     bool Shutdown();                    // 0x00135500 (this=EAX)
     void SetSfxVolume(float volume);    // 0x00135740 (this=ESI, ret 4)
     bool IsIdle();                      // 0x001CA5A0 (this=ESI)
-    void PauseVoices();                 // 0x001CA680 (this=ECX)
-    void ResumeVoices();                // 0x001CA710 (this=ECX)
+    void PauseVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Pause(); }     // 0x001CA680 (esc56)
+    void ResumeVoices() { ((CAudioMgrBase *)this)->CAudioMgrBase::Resume(); }   // 0x001CA710 (esc56)
     void Func_1CA620();                 // 0x001CA620 (this on the stack, ret 4): releases listeners, voices and streams
 
     bool          m_surround;           // +0x0004 (XGetAudioFlags reported Dolby surround)

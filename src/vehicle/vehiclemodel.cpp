@@ -1387,7 +1387,8 @@ void Func_18DA00(void *racer)
 }
 
 // FUNCTION: 0x0018dd20
-void C_vt_003B1204::Func_18DD20()
+// The family base's own slot 2 (vehicle/modelbase.h, esc56): virtual, so thiscall (this=ECX) as in the game.
+void CModelBase::Slot2()
 {
     {
         CModelResetView *v = (CModelResetView *)this;

@@ -544,9 +544,8 @@ C_vt_003A98A0 g_mode98a0;
 CRaceResult g_result13;
 
 bool (*volatile g_pReturnTrue)() = ModeReturnTrue;
-// ResetState keeps the declared convention (this=ECX) in the game, as if its address were taken.
-void (CModeCOnline::*volatile g_pFunc29BF0)() = &CModeCOnline::Func_29BF0;
-void (CModeCOnline::*volatile g_pResetState)() = &CModeCOnline::ResetState;
+// ResetState (0x29B40) and 0x29BF0 are CModeCOnline's own V00/OnQuit overrides (esc56): virtual, so
+// thiscall without a pin.
 // Globals whose address the game takes (they alias the mode's own stores).
 void *volatile harness_escape[] = { &g_race, &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80 };
 int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRankEntries;

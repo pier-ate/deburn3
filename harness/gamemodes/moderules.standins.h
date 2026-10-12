@@ -148,16 +148,16 @@ void C_vt_003A9280::V51() { s_modeSink = 151; }
 #ifndef HAVE_MODEC_V52
 bool C_vt_003A9280::V52() { s_modeSink = 152; return false; }
 #endif
-#ifndef HAVE_MODEC_ResetState
-void CModeCOnline::ResetState() { s_modeSink = 153; }
-#endif
-#ifndef HAVE_MODEC_Func_29BF0
-void CModeCOnline::Func_29BF0() { s_modeSink = 154; }
-#endif
 #endif
 
 // The overrides the online group C base (CModeCOnline) adds (HAVE_COL_<name> skips one).
 #if defined(NEED_MODEC) || defined(NEED_MODE98)
+#ifndef HAVE_MODEC_ResetState
+void CModeCOnline::V00() { s_modeSink = 153; }           // 0x29B40 ResetState (esc56: virtual)
+#endif
+#ifndef HAVE_MODEC_Func_29BF0
+void CModeCOnline::OnQuit() { s_modeSink = 154; }        // 0x29BF0 (esc56: virtual)
+#endif
 #ifndef HAVE_COL_V19
 void CModeCOnline::V19(CCarEntity *) { s_modeSink = 219; }
 #endif

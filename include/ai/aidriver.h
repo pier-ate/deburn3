@@ -5,6 +5,7 @@
 #define AI_AIDRIVER_H
 
 #include "ai/aiplanner.h"
+#include "vehicle/modelbase.h"
 
 class C_vt_003B1204
 {
@@ -19,7 +20,8 @@ public:
     virtual bool Slot7();                       // 0x171100
     virtual void Slot8(bool restart);           // 0x171650 (ret 4)
 
-    void Func_18DD20();                         // 0x18DD20 (vehiclemodel.cpp; this=ECX)
+    // 0x18DD20 is the family base's own slot 2 (vehicle/modelbase.h, esc56); this calls it qualified.
+    void Func_18DD20() { ((CModelBase *)this)->CModelBase::Slot2(); }
     static void __stdcall Func_1709F0(C_vt_003B1204 *d, bool toPoint);   // 0x1709F0 (ret 8, both on the stack)
     void Update1714C0();                        // 0x1714C0 (this=ECX)
     void Func_1712E0();                         // 0x1712E0 (this=EAX; not decompiled; called from Slot1 0x170820)

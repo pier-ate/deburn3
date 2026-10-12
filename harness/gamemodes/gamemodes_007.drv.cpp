@@ -339,14 +339,12 @@ CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int 
     g_sink4 = (int)mgr;
     return (CSlotCar *)g_sink2;
 }
-typedef void (CModeSlots::*PFN_F27700)();
-PIN_METHOD(CModeSlots, Func_27700, PFN_F27700);
+// 0x27700 / 0x276C0 need no pin: CModeSlots's own virtual V02/V09 (esc56).
 typedef void (C_vt_003A9170::*PFN_OnV21b)(CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A9170, OnV21, PFN_OnV21b);
 
 PIN_FUNC(Func_197920);
 typedef bool (CModeSlots::*PFN_RS)();
-PIN_METHOD(CModeSlots, ResetSlots, PFN_RS);
 PIN_METHOD(CModeSlots, ResetSlotsAndFlag, PFN_RS);
 typedef void (C_vt_003A9048::*PFN_ORE)(CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A9048, OnRaceEvent, PFN_ORE);

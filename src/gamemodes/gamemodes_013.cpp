@@ -526,7 +526,9 @@ int CNetSession::GetHostId()
 }
 
 // FUNCTION: 0x00029b40
-void CModeCOnline::ResetState()
+// ResetState: CModeCOnline's own slot 0 (esc56: base vtable dead; every concrete mode's V00 and V51 call it
+// qualified, so it keeps thiscall).
+void CModeCOnline::V00()
 {
     m_54 = -1.0f;
     m_58 = -1.0f;
@@ -1537,7 +1539,8 @@ extern int g_netClockBase;              // 0x005A3760 (the lobby clock base)
 // Leaving an online mode: restart the race clock, return the menu flow to its idle state, tell
 // the player flow whether the mode was restartable, flag every connected player and re-base the
 // network clock.
-void CModeCOnline::Func_29BF0()
+// esc56: CModeCOnline's own OnQuit (base vtable dead; every concrete mode's OnQuit calls it qualified).
+void CModeCOnline::OnQuit()
 {
     g_752D30 = false;
     if (!g_752D31 && !g_raceClock.m_running) {

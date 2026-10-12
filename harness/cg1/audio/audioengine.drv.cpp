@@ -222,9 +222,7 @@ void CAudioStream::SetPaused(bool pause)
     m_flags &= ~1;
 }
 // 0x1CC700: this=EAX, d on the stack (ret 4). 0x1CDBC0: this=EAX, d=XMM0.
-typedef void (CSoundMgr::*PFN_CSoundMgr_ResumeVoices)();
-PIN_METHOD(CSoundMgr, ResumeVoices, PFN_CSoundMgr_ResumeVoices);
-PIN_METHOD(CSoundMgr, PauseVoices, PFN_CSoundMgr_ResumeVoices);
+// 0x1CA680 / 0x1CA710 need no pin: CAudioMgrBase's own virtual slots (esc56).
 CMemStream g_mstream;
 CVoice g_voice3;
 CSoundPlayer g_player;
