@@ -3,6 +3,10 @@
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A69B8 = 0.95f;   // 0x003A69B8
+extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
+extern const float g_k387C04 = 0.06f;   // 0x00387C04
+extern const float g_k3B03EC = 1.8f;    // 0x003B03EC
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/valuedb.h"

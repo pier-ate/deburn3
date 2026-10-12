@@ -498,13 +498,13 @@ void InitSlot(CReplaySlot *s)
     f[5] = 0.0f; f[6] = 0.0f;
     RegisterVector("Camera Offset", "Camera/Look Back/", look, cfg);
     float *camOff = &f[24];
-    camOff[0] = 0.0f; camOff[1] = 0.95f; camOff[2] = -6.8f;
+    camOff[0] = 0.0f; camOff[1] = g_k3A69B8; camOff[2] = -6.8f;
     float *focus = &f[28];
-    focus[0] = 0.0f; focus[1] = 0.35f; focus[2] = 2.0f;
+    focus[0] = 0.0f; focus[1] = g_k39B2B0; focus[2] = 2.0f;
     float *spring = &f[32];
-    spring[0] = 0.06f; spring[1] = g_k3A69C4; spring[2] = 5.0f;
+    spring[0] = g_k387C04; spring[1] = g_k3A69C4; spring[2] = 5.0f;
     float *down = &f[36];
-    *down = 1.8f;
+    *down = g_k3B03EC;
     RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);
     RegisterVector("Focus Offset", "Camera/Follow/", focus, cfg);
     RegisterVector("Spring Coeff", "Camera/Follow/", spring, cfg);
@@ -532,7 +532,7 @@ void InitCamTuning(char *p)
     damping[0] = 10.0f;
     damping[1] = 10.0f;
     damping[2] = 10.0f;
-    f[8] = 0.1f;
+    f[8] = g_k3A69C4;
     f[9] = 0.5f;
     RegisterVector("Spring Coeff", "Crash/HandyCam/", spring, cfg);
     RegisterVector("Damping", "Crash/HandyCam/", damping, cfg);
@@ -801,7 +801,7 @@ void ClearSlot(CReplaySlot *s)
 // arrive in ECX and get copied to ESI (a register forwarded at two call sites is not homed directly).
 static inline CVec4 SubjectPos(const CShotSubject *s)
 {
-    if (0.1f > s->m_timer) {
+    if (g_k3A69C4 > s->m_timer) {
         CVec4 r;
         r.v = s->m_live->m_pos.v;
         return r;

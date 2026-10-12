@@ -76,12 +76,12 @@ float CSoundCurve::EvalPitch(float a, float b)
     if (x >= g_pitchCurveSpeed[0])
     {
         float v = (m_08 * m_00 + m_04 * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, 0.01f, 2.0f);
+        return ClampF(v * g_pitchCurveGainA[0] + g_pitchCurveGainB[0] * s, g_k3A7ED8, 2.0f);
     }
     if (g_pitchCurveSpeed[3] >= x)
     {
         float v = (m_08 * m_00 + m_04 * t) * 0.5f;
-        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, 0.01f, 2.0f);
+        return ClampF(v * g_pitchCurveGainA[3] + g_pitchCurveGainB[3] * s, g_k3A7ED8, 2.0f);
     }
     int k, i;
     for (int j = 1; j < 4; j++) {
@@ -96,7 +96,7 @@ float CSoundCurve::EvalPitch(float a, float b)
     float v = (m_08 * m_00 + m_04 * t) * 0.5f;
     float r = (v * g_pitchCurveGainA[k] + g_pitchCurveGainB[k] * s) * (1.0f - f)
             + (v * g_pitchCurveGainA[i] + g_pitchCurveGainB[i] * s) * f;
-    return ClampF(r, 0.01f, 2.0f);
+    return ClampF(r, g_k3A7ED8, 2.0f);
 }
 
 // FUNCTION: 0x00142550 (NONMATCHING the body and calls match in order; the game has an `and esp,-8` frame (provider) and one shared fail epilogue, ours gets `sub esp,0xc` (aligned entry, since the real CAmbientSlots::Reset aligns for it) and per-path epilogues; tried: ALIGN_NEED in the Load/FindBankSound stand-ins; not tried: ALIGN_UNTRUSTED_CALL / a deleted-double provider)
@@ -172,9 +172,9 @@ void CAmbientLoop::Update()
         if (car[0xA53]) n++;
         if (car[0xB13]) n++;
         if (n > 2)
-            r->m_20 += 0.05f;
+            r->m_20 += g_k3A69BC;
         else
-            r->m_20 -= 0.2f;
+            r->m_20 -= g_k3A69B4;
         r->m_20 = ClampF(r->m_20, 0.0f, 1.0f);
         for (int i = 0; i < g_numLocalRacers; i++)
             hidden = hidden || *((const char *)&g_hudHidden + i * 0x27E0);
@@ -275,9 +275,9 @@ void CAmbientLoop::UpdateSkid()
     g_random40FBB8.Int();
     float level = r->m_34;
     if (r->m_2c)
-        level -= 0.05f;
+        level -= g_k3A69BC;
     else
-        level += 0.05f;
+        level += g_k3A69BC;
     r->m_34 = level;
     level = ClampF(level, 0.0f, 1.0f);
     r->m_34 = level;
@@ -1058,7 +1058,7 @@ void CAmbientSlot::UpdateVoice(float param)
         CVec4 b;
         Mat *mat = car->mat;
         {
-            float speed = 2.23693633f * car->velocity.w;
+            float speed = g_k38994C * car->velocity.w;
             CVec4 a = mat->c30;
             if (1.0f > speed)
                 b = mat->c20;
@@ -1725,7 +1725,7 @@ bool CAmbientSlot::Reset()
     ReleaseVoice(SLOT(CSfxVoice *, 0xC4));
     SLOT(float, 0x50) = 0.5f;
     if (g_752D80)
-        SLOT(float, 0x5c) = 500.0f;
+        SLOT(float, 0x5c) = g_k3A2808;
     else
         SLOT(float, 0x5c) = 50.0f;
     SLOT(float, 0x60) = 150.0f;
@@ -1738,7 +1738,7 @@ bool CAmbientSlot::Reset()
     SLOT(float, 0x70) = 0.35f;
     SLOT(float, 0x7c) = 0.5f;
     if (g_752D80)
-        SLOT(float, 0x88) = 500.0f;
+        SLOT(float, 0x88) = g_k3A2808;
     else
         SLOT(float, 0x88) = 50.0f;
     SLOT(int, 0xa4) = 3;
@@ -1921,7 +1921,7 @@ void CAmbientSlot::UpdateSlot(float level)
                             }
                         }
                     } else if (r->m_d8 >= along) {
-                        r->m_d8 -= 0.05f;
+                        r->m_d8 -= g_k3A69BC;
                         if (along > r->m_d8)
                             r->m_d8 = along;
                     }
@@ -2155,7 +2155,7 @@ void __stdcall AmbientSlotStartA(CAmbientSlot *slot)
     params.m_looped = true;
     params.m_priority = 8;
     if (g_752D80)
-        params.m_maxDistance = 500.0f;
+        params.m_maxDistance = g_k3A2808;
     params.m_voice = r->m_110 * 100 % 0xFD2;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     r->voiceA = v;
@@ -2175,7 +2175,7 @@ void __stdcall AmbientSlotStartB(CAmbientSlot *slot)
     params.m_priority = 8;
     params.m_looped = true;
     if (g_752D80)
-        params.m_maxDistance = 500.0f;
+        params.m_maxDistance = g_k3A2808;
     params.m_voice = r->m_110 * 100 % 0xF6E;
     CVoice *v = g_soundMgr.m_player.Play(&params);
     r->voiceB = v;
@@ -2286,7 +2286,7 @@ void CAmbientSlot::UpdateParams(float rateMul, float volMul)
     params.m_volume = r->volume * volMul;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * r->rate * rateMul;
     if (g_752D80)
-        params.m_maxDistance = 500.0f;
+        params.m_maxDistance = g_k3A2808;
     r->voice->SetParams(&params);
 }
 
@@ -2348,7 +2348,7 @@ void CAmbientSlot::Func_1486D0(CSound *sound, float volume, float rate, CVoice *
     params.m_sound = sound;
     params.m_frequency = (float)sound->m_data->m_sampleRate * rate;
     if (g_race.IsShowingReplay())
-        params.m_maxDistance = 500.0f;
+        params.m_maxDistance = g_k3A2808;
     voice->SetParams(&params);
 }
 
@@ -2366,14 +2366,14 @@ void CAmbientSlot::UpdateParamsB(float level)
     params.m_z = r->pos.z;
     float t = ClampF(r->owner->speed * g_k3A69C4, 0.0f, 1.0f);
     params.m_volume = r->volume * level;
-    if (params.m_volume < 0.2f)
-        params.m_volume = 0.2f;
+    if (params.m_volume < g_k3A69B4)
+        params.m_volume = g_k3A69B4;
     params.m_frequency = r->rate * t;
     if (params.m_frequency < 0.5f)
         params.m_frequency = 0.5f;
     params.m_frequency = (float)r->sound->m_data->m_sampleRate * params.m_frequency;
     if (g_race.IsShowingReplay())
-        params.m_maxDistance = 500.0f;
+        params.m_maxDistance = g_k3A2808;
     r->voice->SetParams(&params);
 }
 

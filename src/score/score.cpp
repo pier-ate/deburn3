@@ -1,6 +1,7 @@
 // Score / award helpers (config/tu_split.csv tu 495, 0x190220-0x199D60; partial: n2_score).
 // The CRaceProgress sub-object (racer+0x10D0) keeps a back pointer to its CRacer at +0xC8.
 #include "game/racers.h"
+#include "core/rdataconst.h"            // g_k38994C (2.2369363f)
 #include "score/scorenet.h"
 #include "score/scoreprogress.h"
 #include "score/scoregate.h"
@@ -1009,9 +1010,9 @@ bool Func_197EA0(CRacer *a, CRacer *b)
 {
     if (RawAt<int>(a, 0x134C) == 3 || RawAt<int>(b, 0x134C) == 3)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * 2.2369363f < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * 2.2369363f < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * g_k38994C < 40.0f)
         return false;
     RawAt<bool>(a, 0x16B4) = true;
     RawAt<CRacer *>(a, 0x16B0) = b;
@@ -1590,7 +1591,7 @@ int Func_197F90(CCarEntity *b, CCarEntity *a, int arg)
     if (45.0f > ang) {
         CVec4 diff;
         diff.v = _mm_sub_ps(CarMatrix(a)[3].v, CarMatrix(b)[3].v);
-        if (30.0f > AngleBetween(&diff, &CarMatrix(b)[2])) {
+        if (g_k3A7964 > AngleBetween(&diff, &CarMatrix(b)[2])) {
             g_sfx.Func_141700(a, b);
             return 1;
         }
@@ -1782,7 +1783,7 @@ extern int   g_driftAwards[];                  // 0x003F74B0
 void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.2369363f >= g_oncomingMinSpeed) ? 1 : 0;
+    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * g_k38994C >= g_oncomingMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x384)) {
         float *tr = &RAWF(float, p, 0x374);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1845,7 +1846,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 void CalculateScoreForDrift(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.2369363f >= g_driftMinSpeed) ? 1 : 0;
+    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * g_k38994C >= g_driftMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x3a0)) {
         float *tr = &RAWF(float, p, 0x390);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1968,7 +1969,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             RAWF(float, p, 0x54) = RAWF(float, p, 0x358);
         CRacer *car = RAWF(CRacer *, p, 0xC8);
         if (RAWF(int, car, 0x1920) == 0 && RAWF(signed char, p, 0x369) >= 0
-            && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * 2.2369363f > 20.0f)
+            && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * g_k38994C > g_k3A7950)
             g_race.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, RAWF(char, car, 0x27D0),
                               g_rumbleAirBigAirBaseJoltAmount00To10,
                               RAWF(signed char, p, 0x369) * g_rumbleAirBigAirJoltTimeS, 0.0f,
@@ -2081,7 +2082,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
         if (other == me)
             continue;
         char *obj = *(char **)(g_racerSlotObjs64B38C + i * 0x30);
-        if (60.0f > *(float *)(obj + 0xBC) * 2.2369363f)
+        if (60.0f > *(float *)(obj + 0xBC) * g_k38994C)
             continue;
         CVec4 d;
         d.v = _mm_sub_ps(((CVec4 *)(other + 0x40))->v, ((CVec4 *)(me + 0x40))->v);
@@ -2415,7 +2416,7 @@ extern int   g_nextFlashPattern;                        // 0x004A1E24
 #include "ai/aituning.h"            // g_aiRandom 0x47A138
 #include "traffic/trafficcar.h"     // g_nearTraffic 0x649A8E, g_numNearTraffic 0x649B3C, g_trafficDrivers 0x625FB0
 
-static inline float MvpMph(float v) { return v * 2.2369363f; }   // 0x38994C
+static inline float MvpMph(float v) { return v * g_k38994C; }   // 0x38994C
 
 // The pending best-award message (+0x254 id, +0x258 points, +0x25C stamp) for a finished streak of `lvl`.
 static void MvpScoreStreakMessage(char *p, int pts, int msg, int lvl)
@@ -3058,7 +3059,7 @@ void ScoreUpdate(CRaceProgress *progress)
     bool trackAir = false;
     if (p[0x11E]) {
         char *obj = *(char **)(g_racerSlotObjs64B38C + *(signed char *)(P_(char *, 0xC8) + 0x19BC) * 0x30);
-        if (*(float *)(obj + 0xBC) * 2.2369363f > 120.0f) {            // faster than 120 mph
+        if (*(float *)(obj + 0xBC) * g_k38994C > 120.0f) {            // faster than 120 mph
             float v = g_frameTime + P_(float, 0x3AC);
             P_(int, 0x3B4) = P_(int, 0x3AC);
             P_(float, 0x3AC) = v;
@@ -3327,7 +3328,7 @@ void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
     float pts = g_slamBoostSeconds;
     bool weak = false;
     if (RawAt<char>(rM, 0x18FB) || RawAt<float>(pM, 0x340) + 3.0f > RawAt<float>(pM, 0xC)
-        || 70.0f > RawAt<float>(mine, 0xBC) * 2.2369363f)
+        || 70.0f > RawAt<float>(mine, 0xBC) * g_k38994C)
         weak = true;
     int kind = Func_197F90((CCarEntity *)other, (CCarEntity *)mine, arg);
     char *combo = rO + 0x11F4;

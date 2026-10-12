@@ -18,5 +18,10 @@ extern const float g_k3A7ED8;   // 0x003A7ED8  0.01f
 extern const float g_k3A55F8;   // 0x003A55F8  0.75f
 extern const float g_k3A5600;   // 0x003A5600  0.8f
 extern const float g_k38994C;   // 0x0038994C  2.2369363f (m/s to mph)
+extern const float g_k3A69BC;   // 0x003A69BC  0.05f
+extern const float g_k3A69B8;  // 0x003A69B8  0.95f
+extern const float g_k39B2B0;   // 0x0039B2B0  0.35f
+extern const float g_k387C04;   // 0x00387C04  0.06f
+extern const float g_k3B03EC;   // 0x003B03EC  1.8f
 
 #endif

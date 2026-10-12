@@ -454,7 +454,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
         c->m_157C -= g_frameTime;
         if (c->m_157C <= 0.0f) {
             c->m_157C = 0.0f;
-            if (0.1f > c->m_BC) {
+            if (g_k3A69C4 > c->m_BC) {
                 c->m_157C = -1.0f;
                 c->m_14C8 = 1;
                 c->m_14A4 = 1;
@@ -475,7 +475,7 @@ static __forceinline void Countdown105340(CPlayerCar *self, CAiCar *c)
         if (-0.1f > d)
             c->m_1408 = -1.0f;
         else
-            c->m_1408 = d > 0.1f ? 1.0f : 0.0f;
+            c->m_1408 = d > g_k3A69C4 ? 1.0f : 0.0f;
         return;
 }
 
@@ -524,7 +524,7 @@ void CPlayerCar::Func_105340()
         CAiRacer *o = r->m_1198;
         if (o->m_1598 >= 0.0f && o->m_10DC <= o->m_1598 + c->m_13E4 && r->m_16C0 != -1.0f &&
             r->m_10DC <= r->m_16C0 + c->m_13E4 && r->m_16BC && r->m_16BC->m_1920 == 0)
-            c->m_1534 = 0.1f;
+            c->m_1534 = g_k3A69C4;
     } else {
         CAiRacer *o = r->m_1198;
         CAiProgress *p = (CAiProgress *)((char *)r + 0x10D0);
