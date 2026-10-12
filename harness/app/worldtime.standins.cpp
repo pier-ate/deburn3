@@ -137,8 +137,29 @@ static __m128 g_vecSink;
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 UTF16 g_minusSign;                       // 0x003F7B0C
+#ifndef B3_DRAWRACEMESSAGES_STANDIN
 CTextBank *g_textBank;                   // 0x004D7xxx
 void *volatile g_msgEscape[] = { &g_minusSign, &g_textBank };
+#else
+// Harnesses that call DrawRaceMessages without compiling worldtime.cpp (C_vt_003A939C) define
+// B3_DRAWRACEMESSAGES_STANDIN: they get the pre-p554 stand-in, and define g_textBank themselves.
+void *volatile g_msgEscape[] = { &g_minusSign };
+// 0x1A1E0: racer=EAX (copied to ESI).
+void DrawRaceMessages(CRacer *racer)
+{
+    g_sink = (int)racer;
+    g_op();
+    g_sink = (int)racer + 1;
+    g_op();
+    g_sink = (int)racer + 2;
+    __m128 v = _mm_set1_ps((float)g_sink);
+    g_op();
+    g_vecSink = _mm_add_ps(v, g_vecSink);
+    racer = 0;
+    for (int i = 0; i < g_sink; i++)
+        g_sink += i;
+}
+#endif
 // 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {

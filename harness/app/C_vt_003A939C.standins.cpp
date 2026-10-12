@@ -1,4 +1,5 @@
 // Stand-ins for src/app/C_vt_003A939C.cpp: the race-task ones plus the split-screen callees.
+#define B3_DRAWRACEMESSAGES_STANDIN 1    // DrawRaceMessages is in worldtime.cpp, not compiled here (p554)
 #include "worldtime.standins.cpp"
 
 CViewCamera      g_viewCamera2;
