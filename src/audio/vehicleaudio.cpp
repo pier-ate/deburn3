@@ -1116,6 +1116,173 @@ void CVehicleAudio::FindConfig(CgsID id)
     }
 }
 
+// .data words that CVehicleAudioSet::Init (0x137F50) reads and writes (initialised in the image).
+int g_vehicleAudioPlayerMark = -1;                  // 0x003EC07C reset to 0 once the player voices are cleared
+int g_vehicleAudioAIMark = -1;                      // 0x003EC068 same for the AI voices (0x3EC064 is g_sfxVolumeStep)
+int g_vehicleAudioRowMark = -1;                     // 0x003EC0DC same after the surface rows are filled in
+const char *g_soundMiscCfg = "../export/ValueDB/Sound/Misc.cfg";    // 0x003EC08C ValueDB cfg of the misc tuning
+const char *g_soundMiscGroup = "Sound/Misc/Vehicle Volume Tailoff"; // 0x003EC090
+const char *g_soundSurfaceCfg = "../export/ValueDB/Sound/Surface.cfg";  // 0x003EC094
+// 0x003EC098: ValueDB groups of the surface rows, in address order (the rows of m_curves are not).
+const char *g_soundSurfaceGroup[10] = { "None", "Tarmac", "Offline Tarmac", "Gravel", "Pavement", "Snow",
+                                        "Offline Gravel", "Metal", "Wood", "Concrete" };
+float g_vehicleSoundMasterScale = 0.88f;            // 0x003EC0C8 applied to the master gain after its ValueDB load
+
+// CValueRegistry::RegisterFloat (0x1AEE20) with the tuning arguments of this module (no range, count 0,
+// flags 0) as the game's compiler inlined it into 0x137F50 for the first registrations.
+static __forceinline void RegisterFloatInline(const char *name, const char *group, float *var, const char *cfg)
+{
+    CValueDB *db = g_valueDB;
+    CValueRegistry *r = &db->m_registry;
+    char tag[16];
+    unsigned hash = ValueDBMakeKey(name, group, cfg);
+    int slot = r->m_cursor;
+    while (r->m_entries[slot].type != VALUE_FREE) {
+        if (++slot >= r->m_capacity)
+            slot = 0;
+    }
+    r->m_cursor = slot;
+    sprintf(tag, "GtCommVa%04d", slot);
+    CValueEntry *e = &r->m_entries[slot];
+    e->name  = name;
+    e->group = group;
+    e->cfg   = cfg;
+    e->hash  = hash;
+    e->flags = 0;
+    r->m_count++;
+    e->type  = VALUE_FLOAT;
+    e->var   = var;
+    e->count = 0;
+    e->min   = 0.0f;
+    e->max   = 0.0f;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+#define REG_ROW_INL(name, cv, sf, gi, fld) \
+    RegisterFloatInline(name, g_soundSurfaceGroup[gi], &m_curves[cv].fld[sf], g_soundSurfaceCfg)
+#define REG_ROW_OUT(name, cv, sf, gi, fld) \
+    g_valueDB->m_registry.RegisterFloat(name, g_soundSurfaceGroup[gi], &m_curves[cv].fld[sf], g_soundSurfaceCfg, 0.0f, 0.0f, 0, 0)
+
+// One surface row of curve 0 ("Tarmac ..." names) / curve 1 (plain names): min/max speed, volume, pitch.
+#define REG_C0(K, s, gi) \
+    K("Tarmac Min Speed", 0, s, gi, m_lo); K("Tarmac Max Speed", 0, s, gi, m_hi); \
+    K("Tarmac Min Vol", 0, s, gi, m_volLo); K("Tarmac Max Vol", 0, s, gi, m_volHi); \
+    K("Tarmac Min Pitch", 0, s, gi, m_pitchLo); K("Tarmac Max Pitch", 0, s, gi, m_pitchHi)
+#define REG_C1(K, s, gi) \
+    K("Min Speed", 1, s, gi, m_lo); K("Max Speed", 1, s, gi, m_hi); \
+    K("Min Vol", 1, s, gi, m_volLo); K("Max Vol", 1, s, gi, m_volHi); \
+    K("Min Pitch", 1, s, gi, m_pitchLo); K("Max Pitch", 1, s, gi, m_pitchHi)
+
+// FUNCTION: 0x00137f50 (NONMATCHING 7 diff lines of 4200: the AI-voice loop stores the index at [ebp-0x98] after the three zero stores where ours stores it first, and the g_valueDB load sits after the mulss of the master-gain scale in the game but before it here; tried: index store first/last, do-while free-slot search, unsigned/int counters, CEngineDecel pointer local for the player loop (fixed the IV base), unescaped mark globals (fixed the cmp hoists), type-before-var entry stores (fixed))
+// Clears the player and AI voice sets, fills in the default surface curves and registers every tuning
+// value of the vehicle sounds with the ValueDB (Sound/Misc.cfg, Sound/Surface.cfg). this=EDI.
+void CVehicleAudioSet::Init()
+{
+    for (unsigned i = 0; i < 2; i++) {
+        CVehicleAudio *p = &m_player[i];
+        p->ResetState();
+        CEngineDecel *d = &p->m_decel;
+        d->m_bank = 0;
+        d->m_sound = 0;
+        d->m_voice = 0;
+        p->m_kind = 1;
+        if (g_vehicleAudioPlayerMark == -1)
+            g_vehicleAudioPlayerMark = 0;
+        *(int *)p->padC0 = i;
+    }
+    for (unsigned i = 0; i < 5; i++) {
+        CVehicleAudioAI *a = &m_ai[i];
+        ((CVehicleAudio *)a)->ResetState();
+        if (g_vehicleAudioAIMark == -1)
+            g_vehicleAudioAIMark = 0;
+        a->m_bank = 0;
+        a->m_idleVoices[0] = 0;
+        a->m_idleVoices[1] = 0;
+        *(int *)((char *)a + 0xC0) = i;
+    }
+    for (int s = 0; s < 10; s++) {
+        m_curves[0].m_lo[s] = 0.0f;
+        m_curves[0].m_hi[s] = 100.0f;
+        m_curves[0].m_volLo[s] = 0.0f;
+        m_curves[0].m_volHi[s] = 1.0f;
+        m_curves[0].m_pitchLo[s] = 0.5f;
+        m_curves[0].m_pitchHi[s] = 1.0f;
+        m_curves[1].m_lo[s] = 0.0f;
+        m_curves[1].m_hi[s] = 100.0f;
+        m_curves[1].m_volLo[s] = 0.0f;
+        m_curves[1].m_volHi[s] = 1.0f;
+        m_curves[1].m_pitchLo[s] = 0.5f;
+        m_curves[1].m_pitchHi[s] = 1.0f;
+    }
+
+    RegisterFloatInline("Start Speed (Percent of MaxSpeed)", g_soundMiscGroup, &g_vehicleSoundSpeedLow, g_soundMiscCfg);
+    RegisterFloatInline("End Speed (Percent of MaxSpeed)", g_soundMiscGroup, &g_vehicleSoundSpeedHigh, g_soundMiscCfg);
+    RegisterFloatInline("End Volume", g_soundMiscGroup, &g_vehicleSoundLayerMin, g_soundMiscCfg);
+    RegisterFloatInline("Race Car Master Gain", g_soundMiscGroup, &g_vehicleSoundCfgVolume, g_soundMiscCfg);
+    g_vehicleSoundCfgVolume = g_vehicleSoundMasterScale * g_vehicleSoundCfgVolume;
+    RegisterFloatInline("High Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerSelf, g_soundMiscCfg);
+    RegisterFloatInline("Low Detail ESM 2 player gain", g_soundMiscGroup, &g_vehicleSoundTwoPlayerOther, g_soundMiscCfg);
+
+    // Curve 0 (wheels 0/1); the surfaces go in the order of the groups' registration, not of the row.
+    REG_C0(REG_ROW_INL, 0, 0);
+    REG_C0(REG_ROW_INL, 1, 1);
+    REG_C0(REG_ROW_INL, 2, 9);
+    REG_C0(REG_ROW_INL, 3, 2);
+    REG_C0(REG_ROW_INL, 4, 3);
+    REG_ROW_INL("Tarmac Min Speed", 0, 7, 6, m_lo);
+    REG_ROW_INL("Tarmac Max Speed", 0, 7, 6, m_hi);
+    REG_ROW_INL("Tarmac Min Vol", 0, 7, 6, m_volLo);
+    REG_ROW_OUT("Tarmac Max Vol", 0, 7, 6, m_volHi);
+    REG_ROW_OUT("Tarmac Min Pitch", 0, 7, 6, m_pitchLo);
+    REG_ROW_OUT("Tarmac Max Pitch", 0, 7, 6, m_pitchHi);
+    REG_C0(REG_ROW_OUT, 5, 4);
+    REG_C0(REG_ROW_OUT, 6, 5);
+    REG_C0(REG_ROW_OUT, 8, 7);
+    REG_C0(REG_ROW_OUT, 9, 8);
+    // Curve 1 (wheels 2/3).
+    REG_C1(REG_ROW_OUT, 0, 0);
+    REG_C1(REG_ROW_OUT, 1, 1);
+    REG_C1(REG_ROW_OUT, 2, 9);
+    REG_C1(REG_ROW_OUT, 3, 2);
+    REG_C1(REG_ROW_OUT, 4, 3);
+    REG_C1(REG_ROW_OUT, 7, 6);
+    REG_C1(REG_ROW_OUT, 5, 4);
+    REG_C1(REG_ROW_OUT, 6, 5);
+    REG_C1(REG_ROW_OUT, 8, 7);
+    REG_C1(REG_ROW_OUT, 9, 8);
+
+    // Surface row of each wheel kind (0 = None).
+    m_row[11] = 6;
+    m_row[19] = 6;
+    m_row[6] = 9;
+    m_row[7] = 9;
+    m_row[9] = 9;
+    m_row[20] = 9;
+    m_row[0] = 0;
+    m_row[1] = 1;
+    m_row[3] = 1;
+    m_row[12] = 1;
+    m_row[4] = 4;
+    m_row[5] = 4;
+    m_row[2] = 2;
+    m_row[13] = 2;
+    m_row[14] = 4;
+    m_row[15] = 4;
+    m_row[16] = 4;
+    m_row[0x25] = 4;
+    m_row[8] = 5;
+    m_row[17] = 5;
+    m_row[10] = 8;
+    if (g_vehicleAudioRowMark == -1)
+        g_vehicleAudioRowMark = 0;
+}
+
 // Tuning scales of the per-racer sound update (.data, initialised; 0x003EC0C0..0x003EC0D8).
 float g_vehicleSoundTwoPlayerSelf = 0.65f;      // 0x003EC0C0 volume scale of the human slot in split screen
 float g_vehicleSoundTwoPlayerOther = 1.0f;      // 0x003EC0C4

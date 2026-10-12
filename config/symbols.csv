@@ -5745,3 +5745,11 @@ address,name,kind,convention,confidence,source,notes
 0x0057156C,kIntroT12,data,,medium,p542_fe,.data float 2.225
 0x004D9430,g_streakVerts,data,CStreakVertex[],likely,p543_rend,0x20-byte pre-transformed quad vertices (x y z w=1 diffuse u v) filled by CStreak::DrawList 0x34130 and drawn by RwXbDrawWithState 0x1D7D50
 0x00190430,RegisterScoreTuning,function,cdecl,high,p545_score,registers the score tuning block 3F73A0..3F75D0 with the ValueDB (was ResetPlayerSlotsB); MATCH
+0x003EC068,g_vehicleAudioAIMark,data,,medium,p546_aud,int -1 lazily set to 0 by CVehicleAudioSet::Init (AI voices)
+0x003EC07C,g_vehicleAudioPlayerMark,data,,medium,p546_aud,int -1 lazily set to 0 by CVehicleAudioSet::Init (player voices)
+0x003EC08C,g_soundMiscCfg,data,,medium,p546_aud,const char * ../export/ValueDB/Sound/Misc.cfg
+0x003EC090,g_soundMiscGroup,data,,medium,p546_aud,const char * Sound/Misc/Vehicle Volume Tailoff
+0x003EC094,g_soundSurfaceCfg,data,,medium,p546_aud,const char * ../export/ValueDB/Sound/Surface.cfg
+0x003EC098,g_soundSurfaceGroup,data,,medium,p546_aud,const char *[10] ValueDB groups of the surface rows (None/Tarmac/Offline Tarmac/Gravel/Pavement/Snow/Offline Gravel/Metal/Wood/Concrete)
+0x003EC0C8,g_vehicleSoundMasterScale,data,,medium,p546_aud,float 0.88 applied to the master gain after its ValueDB load
+0x003EC0DC,g_vehicleAudioRowMark,data,,medium,p546_aud,int -1 lazily set to 0 by CVehicleAudioSet::Init (surface rows)
