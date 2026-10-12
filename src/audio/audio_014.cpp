@@ -455,6 +455,192 @@ static __forceinline int FindAmbientSlot(const SAmbientSlotRaw *slots, int carId
     return -1;
 }
 
+// ---- CAudioGame1A90::Init (0x1434E0): the traffic/ambient sound tuning, registered with the ValueDB. ----
+// ValueDB group and cfg path strings of Sound/Traffic.cfg (.data pointers, never written by the game).
+extern const char *g_trafficCfgPath;        // 0x003EC274 "../export/ValueDB/Sound/Traffic.cfg"
+extern const char *g_trafficGroup;          // 0x003EC278 "Sound/Traffic"
+extern const char *g_trafficGroupLarge;     // 0x003EC27C "Sound/CrashingTraffic/Skids/Large"
+extern const char *g_trafficGroupSmall;     // 0x003EC280 "Sound/CrashingTraffic/Skids/Small"
+extern const char *g_pitchCurveGroup;       // 0x003EC28C "Sound/Doppler" (group of the pitch curve tables)
+extern int         g_trafficInit290;        // 0x003EC290 (-1 until Init has run)
+
+// The part of CAudioGame1A90 up to the loops (offsets from the object, +0x1A90 in CAudioGame).
+struct SAudioTuningView
+{
+    char     pad00[8];
+    unsigned m_08, m_0c;
+    float    busVolume, lorryVolume, vanVolume, carVolume;                  // +0x10
+    float    busPitch, lorryPitch, vanPitch, carPitch;                      // +0x20
+    float    busEnginePitch, busEngineVolume, lorryEnginePitch, lorryEngineVolume;   // +0x30
+    float    minSpeed, maxSpeed, minPitch, maxPitch, sampleMidpoint, carLength;      // +0x40
+    int      dampTime;                                                      // +0x58
+    float    minVolume, maxVolume, planeWidth, centrePitch, edgePitch, bigPassScalar, littlePassScalar;   // +0x5C
+    float    crashSmall[6];                                                 // +0x78 (min/max speed, volume, pitch)
+    float    crashLarge[6];                                                 // +0x90
+    float    hornSpeedOfSound, hornMaxDistance, hornPitchVariance, carHornVolume, truckHornVolume, hornLinearScalar;   // +0xA8
+    int      hornMinOnTime, hornMinOffTime, hornMaxOnTime, hornMaxOffTime;  // +0xC0
+    char     padD0[0xF0 - 0xD0];
+    CAmbientSlot slots[16];                                                 // +0xF0
+};
+typedef char CheckSize_SAudioTuningView[sizeof(SAudioTuningView) == 0x13F0 ? 1 : -1];
+
+// One looping ambient sound (0x5C bytes, sixteen at +0x13F0): the fields Init clears.
+struct SAmbientLoopInit
+{
+    int   m00, m04, m08, m0c, m10, m14;
+    void *voice;                            // +0x18
+    int   m1c;
+    float m20, m24;
+    char  pad28[8];
+    float m30, m34;
+    char  pad38[0x44 - 0x38];
+    int   m44;
+    char  pad48[0x5C - 0x48];
+};
+typedef char CheckSize_SAmbientLoopInit[sizeof(SAmbientLoopInit) == 0x5C ? 1 : -1];
+
+// CValueRegistry::RegisterFloat / the int variant as the game's compiler inlined them into Init
+// (as RegisterFloatInline in vehicleaudio.cpp): no range, count 0, flags 0.
+static __forceinline void RegisterTuningInline(const char *name, const char *group, void *var, const char *cfg, int type)
+{
+    CValueDB *db = g_valueDB;
+    CValueRegistry *r = &db->m_registry;
+    char tag[16];
+    unsigned hash = ValueDBMakeKey(name, group, cfg);
+    int slot = r->m_cursor;
+    while (r->m_entries[slot].type != VALUE_FREE) {
+        if (++slot >= r->m_capacity)
+            slot = 0;
+    }
+    r->m_cursor = slot;
+    sprintf(tag, "GtCommVa%04d", slot);
+    CValueEntry *e = &r->m_entries[slot];
+    e->name  = name;
+    e->group = group;
+    e->cfg   = cfg;
+    e->hash  = hash;
+    e->flags = 0;
+    r->m_count++;
+    e->type  = (unsigned char)type;
+    e->var   = var;
+    e->count = 0;
+    e->min   = 0.0f;
+    e->max   = 0.0f;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+#define TUNE_F(name, group, field) RegisterTuningInline(name, group, &v->field, g_trafficCfgPath, VALUE_FLOAT)
+#define TUNE_I(name, group, field) RegisterTuningInline(name, group, &v->field, g_trafficCfgPath, VALUE_INT)
+#define TUNE_OUT(name, group, field) \
+    g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
+
+// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (NONMATCHING full faithful body (16-slot reset loop, 38 inlined registrations in the game's order, 5 RegisterFloat calls, 3 pitch-curve table registrations); `this` arrives on the stack here instead of EAX and the inline expansions keep cfg in EBP where the game spills cfg/group/hash to stack slots and keeps this in ESI, so most lines shift; also the game hoists the &crashSmall[] leas into stack slots; tried: index loop, pointer-walk do-while, volatile loop counter, cfg read inside the helper)
+// Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
+// pitches, crash skids, horns) and the pitch curve tables with the ValueDB (this=EAX).
+void CAudioGame1A90::Init()
+{
+    SAudioTuningView *v = (SAudioTuningView *)this;
+    SAmbientLoopInit *loops = (SAmbientLoopInit *)((char *)this + 0x13F0);
+    CAmbientSlot *slot = v->slots;
+    int n = 16;
+    do {
+        slot->InitTuning();
+        loops->m04 = 0;
+        loops->m00 = 0;
+        loops->m08 = 0;
+        loops->m0c = 0;
+        loops->m10 = 0;
+        loops->m14 = 0;
+        loops->voice = 0;
+        loops->m44 = 0;
+        loops->m1c = 0;
+        loops->m20 = 1.0f;
+        loops->m24 = 0.0f;
+        loops->m30 = 1.0f;
+        loops->m34 = 1.0f;
+        slot++;
+        loops++;
+    } while (--n);
+    v->m_0c = 0x2B9D6F8;
+    v->m_08 = 0xFD462907;
+    v->busVolume = v->lorryVolume = v->vanVolume = v->carVolume = 1.0f;
+    v->busPitch = v->lorryPitch = v->vanPitch = v->carPitch = 1.0f;
+
+    TUNE_F("Bus volume", g_trafficGroup, busVolume);
+    TUNE_F("Lorry volume", g_trafficGroup, lorryVolume);
+    TUNE_F("Van volume", g_trafficGroup, vanVolume);
+    TUNE_F("Car volume", g_trafficGroup, carVolume);
+    TUNE_F("Bus Pitch", g_trafficGroup, busPitch);
+    TUNE_F("Lorry Pitch", g_trafficGroup, lorryPitch);
+    TUNE_F("Van Pitch", g_trafficGroup, vanPitch);
+    TUNE_F("Car Pitch", g_trafficGroup, carPitch);
+    TUNE_F("Bus Engine Pitch", g_trafficGroup, busEnginePitch);
+    TUNE_F("Bus Engine Volume", g_trafficGroup, busEngineVolume);
+    TUNE_F("Lorry Engine Pitch", g_trafficGroup, lorryEnginePitch);
+    TUNE_F("Lorry Engine Volume", g_trafficGroup, lorryEngineVolume);
+    TUNE_F("Min Speed", g_trafficGroup, minSpeed);
+    TUNE_F("Max Speed", g_trafficGroup, maxSpeed);
+    TUNE_F("Min Pitch", g_trafficGroup, minPitch);
+    TUNE_F("Max Pitch", g_trafficGroup, maxPitch);
+    TUNE_F("Sample Midpoint", g_trafficGroup, sampleMidpoint);
+    TUNE_F("Car Length", g_trafficGroup, carLength);
+    TUNE_I("DampTime", g_trafficGroup, dampTime);
+    TUNE_F("Min Volume", g_trafficGroup, minVolume);
+    TUNE_F("Max Volume", g_trafficGroup, maxVolume);
+    TUNE_F("Plane Width", g_trafficGroup, planeWidth);
+    TUNE_F("Centre Pitch", g_trafficGroup, centrePitch);
+    TUNE_F("Edge Pitch", g_trafficGroup, edgePitch);
+    TUNE_F("Little Pass Scalar", g_trafficGroup, littlePassScalar);
+    TUNE_F("Big Pass Scalar", g_trafficGroup, bigPassScalar);
+    TUNE_I("Horn Min On Time", g_trafficGroup, hornMinOnTime);
+    TUNE_I("Horn Min Off Time", g_trafficGroup, hornMinOffTime);
+    TUNE_I("Horn Max On Time", g_trafficGroup, hornMaxOnTime);
+    TUNE_I("Horn Max Off Time", g_trafficGroup, hornMaxOffTime);
+    TUNE_F("Horn Speed of Sound", g_trafficGroup, hornSpeedOfSound);
+    TUNE_F("Horn Max Distance", g_trafficGroup, hornMaxDistance);
+    TUNE_F("Horn Pitch Variance", g_trafficGroup, hornPitchVariance);
+    TUNE_F("Truck Horn Volume", g_trafficGroup, truckHornVolume);
+    TUNE_F("Car Horn Volume", g_trafficGroup, carHornVolume);
+    TUNE_F("Horn Linear Scalar", g_trafficGroup, hornLinearScalar);
+    TUNE_F("Large Crashing Traffic Min Speed", g_trafficGroupLarge, crashLarge[0]);
+    TUNE_F("Large Crashing Traffic Max Speed", g_trafficGroupLarge, crashLarge[1]);
+    TUNE_F("Large Crashing Traffic Min Vol", g_trafficGroupLarge, crashLarge[2]);
+    TUNE_F("Large Crashing Traffic Max Vol", g_trafficGroupLarge, crashLarge[3]);
+    TUNE_F("Large Crashing Traffic Min Pitch", g_trafficGroupLarge, crashLarge[4]);
+    TUNE_F("Large Crashing Traffic Max Pitch", g_trafficGroupLarge, crashLarge[5]);
+    TUNE_F("Small Crashing Traffic Min Speed", g_trafficGroupSmall, crashSmall[0]);
+    TUNE_OUT("Small Crashing Traffic Max Speed", g_trafficGroupSmall, crashSmall[1]);
+    TUNE_OUT("Small Crashing Traffic Min Vol", g_trafficGroupSmall, crashSmall[2]);
+    TUNE_OUT("Small Crashing Traffic Max Vol", g_trafficGroupSmall, crashSmall[3]);
+    TUNE_OUT("Small Crashing Traffic Min Pitch", g_trafficGroupSmall, crashSmall[4]);
+    TUNE_OUT("Small Crashing Traffic Max Pitch", g_trafficGroupSmall, crashSmall[5]);
+
+    // The pitch curve of CSoundCurve::EvalPitch: speed thresholds and two gain sets.
+    g_pitchCurveSpeed[0] = 50.0f;
+    g_pitchCurveSpeed[1] = 2.5f;
+    g_pitchCurveSpeed[2] = -2.5f;
+    g_pitchCurveSpeed[3] = -50.0f;
+    g_pitchCurveGainA[0] = 0.0f;
+    g_pitchCurveGainA[1] = 0.0f;
+    g_pitchCurveGainA[2] = 0.0f;
+    g_pitchCurveGainA[3] = 0.0f;
+    g_pitchCurveGainB[0] = 0.95f;
+    g_pitchCurveGainB[1] = 1.0f;
+    g_pitchCurveGainB[2] = 1.1f;
+    g_pitchCurveGainB[3] = 1.05f;
+    g_valueDB->m_registry.RegisterFloat("Point Distances", g_pitchCurveGroup, g_pitchCurveSpeed, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Point Scalar", g_pitchCurveGroup, g_pitchCurveGainA, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    g_valueDB->m_registry.RegisterFloat("Base Pitch", g_pitchCurveGroup, g_pitchCurveGainB, g_trafficCfgPath, 0.0f, 0.0f, 4, 0);
+    if (g_trafficInit290 == -1)
+        g_trafficInit290 = 0;
+}
+
 // FUNCTION: 0x00145f60 ?Func_145F60@CAudioGame1A90@@QAEXXZ (NONMATCHING structure, loops, callees and the dead `found |= active` stack byte follow the game; the game keeps `this` in EDX (loaded from the stack arg, reloaded after the calls) with the racer slot index in EBX, rec pointer EDI, count ESI, d8 pointer EBP, ours homes `this` in EBX and the slot index in EAX/stack so every later instruction shifts; tried: shared `found` variable, FindSlot as forceinline helper; not tried: volatile this, pointer-walk forms for r->m_d8)
 // Per-frame update of the ambient traffic sounds (this on the stack, ret 4): fades the per-racer levels
 // (+0xD8) towards 1 while the racer is active and towards 0 otherwise, gives every near traffic car of

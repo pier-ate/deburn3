@@ -24,6 +24,16 @@ CValueEntry *CValueRegistry::Register(const char *name, const char *group, const
     m_count++;
     return e;
 }
+// 0x1AEEB0 ValueDBMakeKey: name=EAX, group and cfg on the stack, caller pops (the inlined registrations of 0x1434E0).
+unsigned ValueDBMakeKey(const char *name, const char *group, const char *cfg)
+{
+    CONV_STACK(group);
+    CONV_STACK(cfg);
+    g_regSink = (int)name;
+    g_regFp();
+    g_regSink2 = (int)group + (int)cfg;
+    return g_regSink2;
+}
 void CValueRegistry::Notify(CValueEntry *) {}
 void CValueRegistry::Remove(CValueEntry *e) { g_regSink = (int)e; }
 void CValueRegistry::Apply(CValueEntry *e) { g_regSink = (int)e; g_regFp(); }

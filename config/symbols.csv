@@ -5753,3 +5753,9 @@ address,name,kind,convention,confidence,source,notes
 0x003EC098,g_soundSurfaceGroup,data,,medium,p546_aud,const char *[10] ValueDB groups of the surface rows (None/Tarmac/Offline Tarmac/Gravel/Pavement/Snow/Offline Gravel/Metal/Wood/Concrete)
 0x003EC0C8,g_vehicleSoundMasterScale,data,,medium,p546_aud,float 0.88 applied to the master gain after its ValueDB load
 0x003EC0DC,g_vehicleAudioRowMark,data,,medium,p546_aud,int -1 lazily set to 0 by CVehicleAudioSet::Init (surface rows)
+0x003EC274,g_trafficCfgPath,data,char*,likely,p547_aud,"../export/ValueDB/Sound/Traffic.cfg" ValueDB cfg path of CAudioGame1A90::Init
+0x003EC278,g_trafficGroup,data,char*,likely,p547_aud,"Sound/Traffic"
+0x003EC27C,g_trafficGroupLarge,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Large"
+0x003EC280,g_trafficGroupSmall,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Small"
+0x003EC28C,g_pitchCurveGroup,data,char*,likely,p547_aud,"Sound/Doppler" group used for the pitch curve tables
+0x003EC290,g_trafficInit290,data,int,likely,p547_aud,-1 until CAudioGame1A90::Init sets 0

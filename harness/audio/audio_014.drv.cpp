@@ -60,6 +60,11 @@ float g_ambMaxPitchGain, g_ambMinPitchGain, g_ambPitchGainStep, g_ambSqueakBaseV
 int g_ambSqueakLength, g_ambSqueakGap, g_ambSqueakLengthVar, g_ambSqueakGapVar;
 const char *g_ambGroup = "Sound/L Train/", *g_ambCfgPath = "../export/ValueDB/Sound/LTrain.cfg";
 bool g_ambTuningRegistered;
+// 0x1434E0 CAudioGame1A90::Init: Sound/Traffic.cfg group and path strings (.data pointers, never written).
+const char *g_trafficCfgPath = "../export/ValueDB/Sound/Traffic.cfg", *g_trafficGroup = "Sound/Traffic",
+           *g_trafficGroupLarge = "Sound/CrashingTraffic/Skids/Large", *g_trafficGroupSmall = "Sound/CrashingTraffic/Skids/Small",
+           *g_pitchCurveGroup = "Sound/Doppler";
+int g_trafficInit290 = -1;
 void *volatile harness_escape_amb[] = {&g_ambMaxPitchGain, &g_ambMinPitchGain, &g_ambPitchGainStep, &g_ambSqueakBaseVolume,
     &g_ambSqueakVolumeRange, &g_ambRailsVolume, &g_ambMaxDistance, &g_ambMinDistance, &g_ambSqueakBasePitch,
     &g_ambSqueakPitchRange, &g_ambSqueakLength, &g_ambSqueakGap, &g_ambSqueakLengthVar, &g_ambSqueakGapVar,
@@ -80,6 +85,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;
     banks->Init();                      // 0x13E990 (this=EAX)
+    ((CAudioGame1A90 *)audio)->Init();  // 0x13E9A6 (this=EAX = CAudioGame+0x1A90)
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     if (loop->Init())                   // 0x145F27 (this=EAX)
         r++;
