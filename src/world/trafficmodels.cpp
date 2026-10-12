@@ -16,9 +16,10 @@
 
 // 0x00417390: the two 4x4 coefficient tables of the cubic spline used by GetFrame (rows: t^3, t^2, t, 1 weights
 // for position; then the same for the derivative). Row r, column c weights point c. 16-aligned like the original:
-// AISplineEval 0x1792F0 reads the rows with movaps through include/ai/aispline.h's CVec4 view (merge item: one
-// declaration; the MVP link's blob-interior redirect points that view here, mvploop74).
-__declspec(align(16)) float g_splineBasis[8][4] = {
+// esc62: NOT the same object as include/ai/aispline.h's g_splineBasis (0x00415BA0, read by AISplineEval 0x1792F0):
+// the game has two identical copies, and SplineBasis reads this one (it was named g_splineBasis here, so the
+// harness, which masks addresses, matched while all 32 operands addressed 0x415BA0's name).
+__declspec(align(16)) float g_splineBasisFrame[8][4] = {
     { -1.0f / 6.0f, 0.5f, -0.5f, 1.0f / 6.0f },
     { 0.5f, -1.0f, 0.5f, 0.0f },
     { -0.5f, 0.0f, 0.5f, 0.0f },
@@ -30,12 +31,12 @@ __declspec(align(16)) float g_splineBasis[8][4] = {
 };
 
 // FUNCTION: 0x0019eba0
-// Mixes four control points with the basis tables: pos = rows 0-3, tangent = rows 4-7 of g_splineBasis.
+// Mixes four control points with the basis tables: pos = rows 0-3, tangent = rows 4-7 of g_splineBasisFrame.
 void SplineBasis(const CVec4 *p0, const CVec4 *p1, const CVec4 *p2, const CVec4 *p3, CMatrix *pos, CMatrix *tan)
 {
     CONV_STACK(p3);
     CONV_STACK(pos);
-#define SPLINE_ROW(dst, r) {     CVec4 t3 = *p3 * g_splineBasis[r][3];     CVec4 t2 = *p2 * g_splineBasis[r][2];     CVec4 t1 = *p1 * g_splineBasis[r][1];     CVec4 t0 = *p0 * g_splineBasis[r][0];     (dst).v = _mm_add_ps(_mm_add_ps(_mm_add_ps(t0.v, t1.v), t2.v), t3.v); }
+#define SPLINE_ROW(dst, r) {     CVec4 t3 = *p3 * g_splineBasisFrame[r][3];     CVec4 t2 = *p2 * g_splineBasisFrame[r][2];     CVec4 t1 = *p1 * g_splineBasisFrame[r][1];     CVec4 t0 = *p0 * g_splineBasisFrame[r][0];    (dst).v = _mm_add_ps(_mm_add_ps(_mm_add_ps(t0.v, t1.v), t2.v), t3.v); }
     SPLINE_ROW(pos->row[0], 0);
     SPLINE_ROW(pos->row[1], 1);
     SPLINE_ROW(pos->row[2], 2);

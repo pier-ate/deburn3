@@ -512,8 +512,8 @@ void FeViewPassA(CFeViewRecord *recp)
 #endif  // B3_MVP (FeViewPassA)
 
 extern int g_screenWidth;               // 0x004D652C
-extern int g_safeAreaRight;             // 0x004D6B20
-extern int g_safeAreaLeft;              // 0x004D6B24
+extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: the names were swapped)
+extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
 // FUNCTION: 0x00041ec0 (NONMATCHING)
@@ -540,9 +540,9 @@ void FeViewPassB(CFeViewRecord *recp)
     float dx = 0.0f - ((float)w2 * 0.5f - (float)w2 * rec->centreX) * rec->tapX * 0.05f;
     float q1 = hh / (float)w2 * rec->tapX * 6.0f, q2 = q1 * 2.0f, q3 = q1 * 3.0f;
     float h1 = rec->tapX * 6.0f, h2f = h1 * 2.0f, h3 = h1 * 3.0f;
-    float x0 = (float)g_safeAreaRight;
+    float x0 = (float)g_safeAreaLeft;
     float y0 = (float)g_safeAreaTop + vpY;
-    float x1 = (float)g_screenWidth - (float)g_safeAreaLeft;
+    float x1 = (float)g_screenWidth - (float)g_safeAreaRight;
     float y1 = vpH - (float)g_safeAreaTop;
     float iu = 1.0f / mu, u0 = 0.5f - iu * rec->centreX, u1 = u0 + iu;
     float iv = 1.0f / mv, vB = 0.5f - rec->centreY * iv + iv;

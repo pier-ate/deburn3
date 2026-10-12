@@ -71,7 +71,7 @@ float CSoundCurve::EvalPitch(float a, float b)
 {
     float x = a < 0.0f ? -b : b;
     float t = a / m_14;
-    float s = (1360.0f - a) * 0.000735294f;
+    float s = (1360.0f - a) * 0.000735294132f;
     if (x >= g_pitchCurveSpeed[0])
     {
         float v = (m_08 * m_00 + m_04 * t) * 0.5f;
@@ -1057,7 +1057,7 @@ void CAmbientSlot::UpdateVoice(float param)
         CVec4 b;
         Mat *mat = car->mat;
         {
-            float speed = 2.23694f * car->velocity.w;
+            float speed = 2.23693633f * car->velocity.w;
             CVec4 a = mat->c30;
             if (1.0f > speed)
                 b = mat->c20;

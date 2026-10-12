@@ -44,7 +44,7 @@ CACHE = os.path.join(ROOT, "build", "progress_cache.json")
 CACHE_VERSION = 1
 INCLUDE_DIRS = [os.path.join(ROOT, "include"), os.path.join(ROOT, "harness")]
 # tool and data inputs of every harness run (beyond the TU's own files)
-GLOBAL_INPUTS = ["tools/harness.py", "tools/xdk.py", "tools/xbe.py",
+GLOBAL_INPUTS = ["tools/harness.py", "tools/xdk.py", "tools/xbe.py", "tools/datacheck.py",
                  "config/function_starts_vtable_agent.csv", "build/map/functions.csv", "config/vtables.csv"]
 _INC = re.compile(r'^[ \t]*#[ \t]*include[ \t]*([<"])([^">]+)[">]', re.M)
 
@@ -68,7 +68,11 @@ def run_one(src):
     # harness.py exits 1 both for "some target differs" and for a failed build, so a TU with annotations
     # but no per-function results is a build failure (it used to show as a silent 0/0: p33_fe broke 5 TUs)
     err = None if res else (r.stdout + r.stderr)[-2000:]
-    return rel, res, err
+    # esc62: data-operand findings of MATCHes (tools/datacheck.py): advisory, MATCH still counts
+    data = {}
+    for m in re.finditer(r"^\s+(0x[0-9a-f]+) DATA\? (\S+) (.*)$", r.stdout, re.M):
+        data.setdefault(f"{int(m.group(1), 16):#010x}", []).append(f"{m.group(2)} {m.group(3)}")
+    return rel, res, err, data
 
 
 class Hasher:
@@ -227,7 +231,7 @@ def main():
         rel = os.path.relpath(s, os.path.join(ROOT, "src"))
         c = cache.get(rel)
         if c and c.get("hash") == hashes[s][0]:
-            fresh[rel] = (dict(results=c["results"], error=None), True)
+            fresh[rel] = (dict(results=c["results"], error=None, **({"data": c["data"]} if c.get("data") else {})), True)
         else:
             todo.append(s)
             if a.why:
@@ -255,13 +259,17 @@ def main():
     for rel, (entry, _) in sorted(fresh.items()):
         show(rel, entry, True)
     with concurrent.futures.ThreadPoolExecutor(max(1, a.jobs)) as ex:
-        for s, (rel, res, err) in zip(todo, ex.map(run_one, todo)):
+        for s, (rel, res, err, data) in zip(todo, ex.map(run_one, todo)):
             entry = dict(results={f"{k:#010x}": v for k, v in res.items()}, error=err)
+            if data:
+                entry["data"] = data
             fresh[rel] = (entry, False)
             show(rel, entry, False)
             # cache only a clean build whose inputs didn't change while it ran (another agent editing a header)
             if not err and Hasher().tu_hash(s, gh)[0] == hashes[s][0]:
                 newcache[rel] = dict(hash=hashes[s][0], results=entry["results"], inputs=hashes[s][1])
+                if data:
+                    newcache[rel]["data"] = data
     report = {rel: e for rel, (e, _) in fresh.items()}
     # drift: functions annotated as matching (no NONMATCHING note) whose harness result isn't MATCH. They went
     # unnoticed (C_vt_003ABF94: 6 annotated, 1 matching) because nothing compared the two.
@@ -299,6 +307,10 @@ def main():
         total = other
     matched, attempted, mb = summary(total, game)
     scope = "whole tree" if not a.filter else f"whole tree, merged with {os.path.relpath(os.path.abspath(a.json), ROOT)}"
+    flagged = {va for f in total.values() for va in f.get("data", {}) if f["results"].get(va) == "MATCH"}
+    if flagged:   # esc62: MATCHes whose data operands are not the game's objects (tools/datacheck.py; advisory)
+        print(f"\ndata-operand check: {len(flagged)} MATCH(es) address a different data object than the game "
+              f"(`DATA?` lines of tools/harness.py; list: python tools/datacheck.py --all)")
     print(f"\nfunctions: {len(matched)} matched / {len(attempted)} attempted / {len(game)} game "
           f"({100 * len(matched) / len(game):.2f}%)   bytes: {mb} / {tb} ({100 * mb / tb:.2f}%)   [{scope}]")
     print(f"{len(srcs) - len(todo)} cached, {len(todo)} built in {time.time() - t0:.0f}s")

@@ -80,7 +80,7 @@ void C_vt_003AB510::Slot0(int arg)
         float now = g_audioTime;
         float w;
         if (now - *(float *)&m_2c > 2.0f)
-            w = Sin((now - (float)(int)now) * 3.14159f) + 0.5f;
+            w = Sin((now - (float)(int)now) * 3.14159274f) + 0.5f;
         else
             w = 0.0f;
         white.w = w;

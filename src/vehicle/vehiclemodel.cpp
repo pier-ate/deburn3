@@ -1417,7 +1417,7 @@ void CModelBase::Slot2()
             }
             v->m_50 = 0;
         }
-        if (g_raceState.f0c | g_raceState.f10) {
+        if (g_raceState.f10 | g_raceState.f0c) {     // esc62: the game loads 0x73A190 first (the operands load in reverse)
             v->m_1360 = 0;
             v->m_1364 = 0;
             {

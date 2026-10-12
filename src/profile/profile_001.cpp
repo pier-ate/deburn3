@@ -405,8 +405,8 @@ void ApplyProfile(SProfileRecord *record)
     Profile_1C9D0(record);
     UpdateCupFlags();
     Profile_1CF50(record);
-    float n = MaxF((float)(g_numCarsUnlocked + g_profileCount1B8 - 3), 0.0f);
-    float p = (float)pow(2.0, (double)(n * 0.00421941f));
+    float n = MaxF((float)(g_profileCount1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
+    float p = (float)pow(2.0, (double)(n * 0.00421940908f));
     g_profileScore = (int)Floor(p * 100.0f - 100.0f + 0.5f);
     int score = MaxI(g_profileScore, 0);
     g_profileScore = MinI(score, 100);
@@ -809,7 +809,7 @@ bool IsGoalMet(const CGoalSet *set, int goal)
     case 11: v = c[13] > set->values[13] ? c[13] : set->values[13]; break;
     case 12: v = c[14] > set->values[14] ? c[14] : set->values[14]; break;
     case 13: v = c[7] > set->values[7] ? c[7] : set->values[7];  break;
-    case 14: v = *(const unsigned *)((const char *)set + 0x200) + *(const unsigned *)((const char *)&g_raceState.racerPool[0] + 0x1138) + g_44D14C; break;
+    case 14: v = *(const unsigned *)((const char *)set + 0x200) + g_44D14C + *(const unsigned *)((const char *)&g_raceState.racerPool[0] + 0x1138); break;
     }
     if ((int)v >= (int)g_goalTargets[goal])
         met = true;

@@ -116,7 +116,7 @@ SFeCell g_fe_467980[14];
 SFeStep g_fe_467760[9][5];
 CFeTextRecord g_fe_56C850[9][5];
 CVec4 g_feColourSelected;
-char g_fe_56D810[16];
+char g_fe_56D810[0x20];
 char g_fe_467738[16];
 static volatile float g_rfSeed = 3.0f;
 float g_fe_56E774 = g_rfSeed + 1.0f, g_fe_56E6B8 = g_rfSeed + 2.0f, g_fe_56E6BC = g_rfSeed + 3.0f, g_fe_56E6E0 = g_rfSeed + 4.0f;

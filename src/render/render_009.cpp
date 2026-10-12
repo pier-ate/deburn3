@@ -114,7 +114,7 @@ void ResetBlurPassStates()
 // render states and stage 0 reading the second blur texture.
 void SetBlurPassStates()
 {
-    SConst4 t(16777216.0f, 0.0f, 0.5f, -0.5f);
+    SConst4 t(16777200.0f, 0.0f, 0.5f, -0.5f);  // esc62: the game's 0x4B7FFFF0 (0x386FD8), not 2^24
     SConst4 c = t;
     D3DDevice_SetVertexShaderConstant1(100, &c);
     RwXbSetVertexShader(g_graphicsManager.m_blurVS);

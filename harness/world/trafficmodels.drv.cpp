@@ -52,7 +52,7 @@ unsigned char g_trafficFrozenFlag;
 unsigned char g_trafficFrozen;
 unsigned char g_trafficNoBlink;
 extern const float kTrafficFixedStep;
-const float kTrafficFixedStep = 0.5f;
+const float kTrafficFixedStep = 45.0f;      // the game's value at 0x3B1770 (esc62: tools/datacheck.py compares it)
 CTrafficPath g_trafficPaths[64];
 CLaneEntry g_laneEntries[16];
 CRoadNetwork g_roadNet;

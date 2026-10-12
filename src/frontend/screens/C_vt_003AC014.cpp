@@ -108,7 +108,7 @@ void C_vt_003AC014::Slot0()
     }
     if (g_fe_463AF0 == 0) {
         int count = *(int *)((char *)&g_race + 0x2D0A0);
-        float f = (float)count * 0.142857f;
+        float f = (float)count * 0.142857149f;
         f = f * 0.2f;
         f = f + 0.8f;
         if (f > 1.0f)

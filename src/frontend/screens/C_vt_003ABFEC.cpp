@@ -50,11 +50,12 @@ bool C_vt_003ABFEC::Func_78160()
             const unsigned short *text = strings[0x3E20 / 4];
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[4].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[4].first]];
-            if (g_promptButtons[4].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 15, false);
+            // esc62: prompt 2 (0x3EBCA8/AC), as the SetPromptTexts id; [4] matched only the address-masking harness
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2,text, button1, button2, 15, false);
             return true;
         }
         int player = g_onlinePlayers[4].m_pad00[0];

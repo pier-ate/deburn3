@@ -183,7 +183,7 @@ class B3Adapter(Adapter):
         new = new[:m.start()] + ann + new[m.end():]
         with open(self.src, "w", encoding="utf-8", newline="") as fh:
             fh.write(new)
-        _, after, err = progress.run_one(self.src)
+        _, after, err = progress.run_one(self.src)[:3]
         lost = sorted(v for v, r in before.items() if r == "MATCH" and after.get(v) != "MATCH")
         if err or lost or after.get(self.va) != "MATCH":
             with open(self.src, "w", encoding="utf-8", newline="") as fh:

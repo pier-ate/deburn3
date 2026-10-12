@@ -992,6 +992,10 @@ extern unsigned long       g_2dVSHandle;        // 0x004A1B94
 void Init2DState()
 {
     D3DDevice_CreateVertexShader(g_2dVSDecl, g_2dVSProgram, &g_2dVSHandle, 0);
+    // esc62: the batch resets come first; the zero stores are emitted in source order (the game stores
+    // 0x4A1B9C, 0x4A1B78, then g_2dModeTab1[3]/[7]), which the address-masking harness could not see.
+    g_2dBatchCount = 0;
+    g_2dTexture = 0;
     g_2dPrim = 10;
     g_2dModeTab0[0] = 0x302; g_2dModeTab0[1] = 0x302; g_2dModeTab0[2] = 0x302; g_2dModeTab0[3] = 1;
     g_2dModeTab0[4] = 0x304; g_2dModeTab0[5] = 0x304; g_2dModeTab0[6] = 0x304; g_2dModeTab0[7] = 1;
@@ -1006,8 +1010,6 @@ void Init2DState()
     g_2dStateBTab[1] = 1;
     g_2dStateATab0[0] = 3; g_2dStateATab0[1] = 1; g_2dStateATab0[2] = 3; g_2dStateATab0[3] = 1;
     g_2dStateATab1[0] = 3; g_2dStateATab1[1] = 1; g_2dStateATab1[2] = 1; g_2dStateATab1[3] = 3;
-    g_2dBatchCount = 0;
-    g_2dTexture = 0;
     float *vs = (float *)g_2dVSConst;
     for (int i = 0; i < 8; i++)
         vs[i] = 0.0f;

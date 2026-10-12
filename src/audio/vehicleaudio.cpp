@@ -559,8 +559,8 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
         params.m_priority = 1;
         float sml, mid, big;
         if (level < 0.25f) {
-            float t = level * 3.3333333333333335;
-            sml = t * 0.18f + 0.24f;
+            float t = level * 3.3333332008785725;     // esc62: the game's double (0x3B1D60), not 10/3
+            sml = t * 0.179999992f + 0.24f;
             mid = 0.0f;
             big = 0.0f;
         } else if (level < 0.5f) {

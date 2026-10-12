@@ -91,7 +91,7 @@ void C_vt_003AB578::Update(float dt)
     for (int i = 0; i < 2; i++) {
         CFeSpriteDef *s = m_sprites[i];
         float v = (float)(int)((m_cur[i] + 0.0001f) * 10.0f) * 0.1f;
-        CVec2 sz(g_feTune[0x00 / 4] * g_feTune[0x40 / 4] * v, g_feTune[0x04 / 4] * g_feTune[0x44 / 4]);
+        CVec2 sz(g_feTune[0x40 / 4] * g_feTune[0x00 / 4] * v, g_feTune[0x44 / 4] * g_feTune[0x04 / 4]);   // esc62: operand order = the game's loads
         CVec2 uv((g_feTune[0x28 / 4] - g_feTune[0x20 / 4]) * v + g_feTune[0x20 / 4], g_feTune[0x2C / 4]);
         s->size = sz;
         s = m_sprites[i];

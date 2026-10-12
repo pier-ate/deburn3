@@ -35,6 +35,7 @@ import sys
 import capstone
 
 sys.path.insert(0, os.path.dirname(__file__))
+import datacheck  # noqa: E402
 import repo_paths  # noqa: E402
 import xdk  # noqa: E402
 from xbe import Xbe  # noqa: E402
@@ -287,9 +288,10 @@ def mapping_conflicts(pairs):
     return fatal, notes
 
 
-def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None):
+def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pairs=None):
     """`unresolved` (lo, hi): new-side addresses that are /FORCE:UNRESOLVED references (tools/ltcgfull.py). They all
-    land at the image base, so they are wildcards: excluded from the 1:1 address mapping check."""
+    land at the image base, so they are wildcards: excluded from the 1:1 address mapping check.
+    `out_pairs`: a list that receives the (original, ours) address pairs (tools/datacheck.py)."""
     o_lo, o_hi = orig_ins[0].address, orig_ins[-1].address + orig_ins[-1].size
     n_lo, n_hi = new_ins[0].address, new_ins[-1].address + new_ins[-1].size
     a = [text(i, o_lo, o_hi) for i in orig_ins]
@@ -298,6 +300,8 @@ def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None):
     eq = [k < len(a) and k < len(b) and same(a[k], b[k], orig_img, new_img, pairs) for k in range(max(len(a), len(b)))]
     if unresolved:
         pairs = [(x, y) for x, y in pairs if not unresolved[0] <= y < unresolved[1]]
+    if out_pairs is not None:
+        out_pairs += pairs
     conflicts, fold_notes = mapping_conflicts(pairs)
     mapping_ok = not conflicts
     for n in sorted(set(fold_notes))[:4]:
@@ -422,6 +426,10 @@ def main():
                     help="print only one number for the target at VA: a weighted instruction edit distance to the "
                          "original, 0 meaning MATCH (see score()); exit 0 on a match, 1 otherwise. --score all prints 'va score' "
                          "for every target from one build")
+    ap.add_argument("--no-datacheck", action="store_true",
+                    help="skip the data-operand check of MATCHes (tools/datacheck.py)")
+    ap.add_argument("--data-verbose", action="store_true",
+                    help="print every data-operand finding (also WRONG? and LIT), not only FLOAT/STR/WRONG")
     args = ap.parse_args()
 
     targets = find_targets(args.cases)
@@ -481,7 +489,7 @@ def main():
             print(f"  --- dump {sym} @ {sva:#x}")
             for ins in func_insns(text[sva - tva:], sva, n_end):
                 print(f"      {ins.address:#x}  {ins.mnemonic} {ins.op_str}")
-    matched = 0
+    matched, data_img = 0, None
     for va_s, name in targets:
         va = int(va_s, 16)
         cand = [s for s in syms if name in s]
@@ -496,13 +504,24 @@ def main():
         o = func_insns(orig_code(orig, va, o_end), va, o_end)
         n = func_insns(text[sva - tva:], sva, n_end)
         only = {int(x, 16) for x in args.only}
-        ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only))
+        pairs = []
+        ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only), out_pairs=pairs)
         matched += ok
+        # esc62: a MATCH masks addresses, so check that each data operand is the game's object (tools/datacheck.py).
+        # Reported as `  0x<va> DATA? <kind> ...` lines after the status line; MATCH still counts as MATCH.
+        findings = []
+        if ok and not args.no_datacheck:
+            if data_img is None:
+                data_img = datacheck.Image(dll, mapf)
+            findings = [f for f in datacheck.check(pairs, orig, data_img)
+                        if args.data_verbose or f[0] in datacheck.ERRORS]
         # $HARNESS_CALLCOUNT=1: append direct-call counts (orig/ours), a cheap view of out-of-line vs inlined
         # helpers when comparing inliner settings (esc27, research/esc27/brackets.py).
         cc = (f"  calls {sum(i.mnemonic == 'call' for i in o)}/{sum(i.mnemonic == 'call' for i in n)}"
               if os.environ.get("HARNESS_CALLCOUNT") else "")
         print(f"  {va:#010x} {cand[0]}: {'MATCH' if ok else 'differs'}{cc}")
+        for kind, msg in findings:
+            print(f"  {va:#010x} DATA? {kind} {msg}")
     print(f"{matched}/{len(targets)} matched")
     sys.exit(0 if matched == len(targets) else 1)
 

@@ -245,11 +245,11 @@ void EnvTintUS(const CVec4 *pos, CEnvEntry *entry)
             if (x > 3575.0f)
                 t = 1.0f;
             else if (x > 3410.0f)
-                t = (z - 2009.0f) * 0.00775194f;
+                t = (z - 2009.0f) * 0.00775193796f;
             else
                 t = 0.0f;
         } else {
-            t = (x - 3415.0f) * 0.00408163f;
+            t = (x - 3415.0f) * 0.00408163248f;
         }
     } else {
         from = 2;
@@ -275,9 +275,9 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
         from = 3;
         to = 2;
         if (x < -3750.0f)
-            t = (z - 574.0f) * 0.00641026f;
+            t = (z - 574.0f) * 0.00641025649f;
         else
-            t = (z - 442.0f) * 0.00925926f;
+            t = (z - 442.0f) * 0.00925925933f;
     } else if (x < -1750.0f) {
         from = 2;
         to = 1;
@@ -285,9 +285,9 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
             if (x < -1890.0f)
                 t = 0.0f;
             else
-                t = (z - 1105.0f) * -0.00735294f;
+                t = (z - 1105.0f) * -0.0073529412f;
         } else {
-            t = (x - -2121.0f) * 0.00290698f;
+            t = (x - -2121.0f) * 0.00290697673f;
         }
     } else {
         from = 1;
@@ -460,31 +460,31 @@ void __stdcall EnvDirToAngle(float *angle, const float *dir, float *radial)
     if (dir[2] >= 0.0f) {
         if (dir[0] >= 0.0f) {
             if (dir[0] > dir[2])
-                a = ATan2(dir[2], dir[0]) * 0.159155f;
+                a = ATan2(dir[2], dir[0]) * 0.159154937f;
             else
-                a = 0.25f - ATan2(dir[0], dir[2]) * 0.159155f;
+                a = 0.25f - ATan2(dir[0], dir[2]) * 0.159154937f;
         } else {
             if (dir[2] > 0.0f - dir[0])
-                a = ATan2(0.0f - dir[0], dir[2]) * 0.159155f + 0.25f;
+                a = ATan2(0.0f - dir[0], dir[2]) * 0.159154937f + 0.25f;
             else
                 {
                 float yy = dir[2];
-                a = 0.5f - ATan2(yy, 0.0f - dir[0]) * 0.159155f;
+                a = 0.5f - ATan2(yy, 0.0f - dir[0]) * 0.159154937f;
             }
         }
     } else if (0.0f > dir[0]) {
         if (dir[2] > dir[0])
-            a = ATan2(0.0f - dir[2], 0.0f - dir[0]) * 0.159155f + 0.5f;
+            a = ATan2(0.0f - dir[2], 0.0f - dir[0]) * 0.159154937f + 0.5f;
         else
-            a = 0.75f - ATan2(0.0f - dir[0], 0.0f - dir[2]) * 0.159155f;
+            a = 0.75f - ATan2(0.0f - dir[0], 0.0f - dir[2]) * 0.159154937f;
     } else {
         if (0.0f - dir[2] > dir[0])
         {
             float xx = dir[0];
-            a = ATan2(xx, 0.0f - dir[2]) * 0.159155f + 0.75f;
+            a = ATan2(xx, 0.0f - dir[2]) * 0.159154937f + 0.75f;
         }
         else
-            a = 1.0f - ATan2(0.0f - dir[2], dir[0]) * 0.159155f;
+            a = 1.0f - ATan2(0.0f - dir[2], dir[0]) * 0.159154937f;
     }
     *radial = r;
     *angle = a;
@@ -499,7 +499,7 @@ void UpdateRacerTint(CEnvironment *env, int racer)
     // f0c, f10: the track ID (read in the call: a CgsID local loads the words in the other order)
     switch (g_trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
-        float t = (pos.z - 3290.0f) * 0.00714286f;
+        float t = (pos.z - 3290.0f) * 0.00714285718f;
         BlendEnvSun(g_envSunKeys[7], g_envSunKeys[8], t, entry);
         break;
     }

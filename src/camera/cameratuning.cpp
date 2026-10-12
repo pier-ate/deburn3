@@ -878,9 +878,9 @@ CVec4 RecipExtent(const CVec4 *ab)
 {
     CVec4 d = Vec4Sub(ab[1], ab[0]);
     CVec4 r;
-    if (Abs(d.x) <= 1.52588e-05f) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
-    if (Abs(d.y) <= 1.52588e-05f) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
-    if (Abs(d.z) <= 1.52588e-05f) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
+    if (Abs(d.x) <= 1.52587891e-05f) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
+    if (Abs(d.y) <= 1.52587891e-05f) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
+    if (Abs(d.z) <= 1.52587891e-05f) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
     return r;
 }
 

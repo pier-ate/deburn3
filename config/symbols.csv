@@ -5772,3 +5772,25 @@ address,name,kind,convention,confidence,source,notes
 0x00211750,BuddyApiSetPresence,func,"stdcall(ref, presence) ret 8",low,p561_promote,"called from CNetSession::Func_FC710 0xFC978 when the headset flag changes (m_presence at buddy+0x11C = session+0x9968)"
 0x00478928,g_net478928,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"
 0x00468924,g_net468924,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"
+0x003C8418,g_rumbleBoostBoostJoltAmount00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition; final-link operand pairing
+0x003C841C,g_rumbleBoostBoostJoltTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8420,g_rumbleBoostBoostFadeTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8424,g_rumbleBoostStartBoostStartAcceleratorRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8428,g_rumbleBoostStartBoostStartBrakesReleasedRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8430,g_rumbleChainChainJoltAmount00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8434,g_rumbleChainChainJoltTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8438,g_rumbleChainChainFadeTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C843C,g_rumbleKerbKerbJoltAmount00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8440,g_rumbleKerbKerbJoltTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8444,g_rumbleSurfaceWheelSkidRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8448,g_rumbleSurfaceWheelDriftRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C844C,g_rumbleSurfaceRacingLineDirtRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8450,g_rumbleSurfaceOffLineDirtRumble00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8460,g_rumbleCrashCrashJoltAmount00To10,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8464,g_rumbleCrashCrashJoltTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8468,g_rumbleCrashCrashFadeTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003C8498,g_rumbleMenuMenuTestJoltTimeS,data,,likely,esc61_data,src/input/rumbletuning.cpp definition
+0x003EC234,g_bankRoadRage,data,,likely,esc61_data,"src/audio/C_vt_003AD188.cpp; const char * ""sound\\roadrage.awd"""
+0x003EC238,g_bankCrash,data,,likely,esc61_data,src/audio/C_vt_003AD188.cpp
+0x003EC23C,g_bankElim,data,,likely,esc61_data,src/audio/C_vt_003AD188.cpp
+0x003EC264,g_bankFrontEnd,data,,likely,esc61_data,src/audio/C_vt_003AD188.cpp

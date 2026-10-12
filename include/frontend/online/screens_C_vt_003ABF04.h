@@ -30,7 +30,7 @@ void __stdcall BoardApply(SBoardFlag flag);             // 0x8BFF0
 
 void InitBoardLayout();                                 // 0x8A0E0 (p254_fe; and esp,-16 frame, no arguments)
 void BoardShow2();                                      // 0x8AFF0 (no arguments; placeholder name)
-extern char g_fe_56D810[16];                            // 0x0056D810 (placeholder: text box constants)
+extern char g_fe_56D810[0x20];                          // 0x0056D810 (placeholder: text box constants)
 extern char g_fe_467738[16];                            // 0x00467738
 
 // 0x8A700 (ret 0xC): formats the number `value + 1` into dst using text `textId` as the format.

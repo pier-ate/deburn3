@@ -79,8 +79,8 @@ struct CRaceObj
     CFeLoader  *thing;                  // 0x2e1d4 (pending task; set to &g_feLoader)
     char        pad5[0x2e1dc - 0x2e1d8];
     int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
-    char        pad6[0x2e1e4 - 0x2e1e0];
-    int         fe2E1E4;                // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
+    int         fe2E1E0;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::V02 0x27700 after 300 s idle)
+    int         fe2E1E4;               // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
     char        pad7[0x2e214 - 0x2e1e8];
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218

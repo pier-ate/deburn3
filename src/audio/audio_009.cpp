@@ -16,7 +16,7 @@ void CSfxVoiceOwner::PlayStart()
     CSoundParams params;
     params.m_sound = FindBankSound(&kStartSound, bank, 0);
     if (params.m_sound) {
-        params.m_volume = 0.5f;
+        params.m_volume = 0.25f;        // esc62: the game reads 0.25 (0x3B1730); 0.5f matched the masking harness
         params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
         params.m_voice = g_audioRandom.Int() % 80000;
         params.m_priority = 1;

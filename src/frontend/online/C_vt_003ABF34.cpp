@@ -474,7 +474,7 @@ void COnlineScreen3ABF34::AddEntry(int text, int id, bool enabled)
 // Scrolls the list back up while fewer than a full page of rows would be shown.
 void COnlineScreen3ABF34::ScrollBack()
 {
-    int total = g_netSession.m_numPlayers + g_fe_4A1D4C;
+    int total = g_fe_4A1D4C + g_netSession.m_numPlayers;   // esc62: the game loads 0x4A1D4C first
     int shown = total - m_top;
     while (m_top != 0 && shown < ONLINE_VISIBLE_ROWS) {
         m_top--;

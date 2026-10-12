@@ -16,7 +16,7 @@ static volatile int g_a4Sink[16];
 static void *volatile g_a4Esc[8];
 
 bool g_fe_55490A;
-char g_fe_56D810[16];
+char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56C850[9][5];

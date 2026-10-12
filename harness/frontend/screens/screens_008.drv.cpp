@@ -23,7 +23,7 @@ PIN_FUNC(qsort);
 // Slot2 (0x755E0) callees and data.
 SOnlineBoardRow g_onlineBoard[8];
 bool g_fe_55490A;
-char g_fe_56D810[16];
+char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 SCellCb g_fe_46779C[8][5];

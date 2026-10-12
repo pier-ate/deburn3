@@ -92,7 +92,8 @@ void Func_67B40(int c)
                 name2 = g_textBank->strings[0x694 / 4];
             }
             ((CViewSlot *)& g_racePad2)->SetName(name2);
-            *(int *)((char *)& g_race + 0x2D7C0) = *(int *)((char *)& g_race + 0x2D7C4) = 0;
+            // esc62: g_fe_4D4960[1] = [0] = 0 (the game stores 0x4D4960 first)
+            *(int *)((char *)& g_race + 0x2D7C4) = *(int *)((char *)& g_race + 0x2D7C0) = 0;
             g_gameMode = 2;
             g_menuFlow.SetState(kState_100, 0);
             break;

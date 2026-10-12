@@ -100,7 +100,7 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
     CRenderTarget *b = (CRenderTarget *)(0x130 + ((char *)tmp5));
     b->Create(0, 0, 0);
     b->m_90 = 1.0f;
-    float x = Tan(0.261799f) * main->m_viewScale;
+    float x = Tan(0.261799395f) * main->m_viewScale;
     {
         ((RwV2d *)((char *)main + 0x48))->x = x;
         {

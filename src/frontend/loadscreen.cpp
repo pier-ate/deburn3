@@ -679,8 +679,8 @@ void Func_60EE0(CLoadScreenBlock *block)
 #include "frontend/menuflow.h"
 extern int g_screenWidth;               // 0x004D652C (render/eatrax.h clashes with hud/hudwidget.h here)
 extern int g_screenHeight;              // 0x004D6530
-extern int g_safeAreaLeft;              // 0x004D6B24
-extern int g_safeAreaRight;             // 0x004D6B20
+extern int g_safeAreaLeft;              // 0x004D6B20 (esc62: was swapped)
+extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 extern int g_fe_4D4244;                 // 0x004D4244 (include/frontend/femisc.h)
 extern int g_fe_4D537C;                 // 0x004D537C (g_race+0x2E1DC)

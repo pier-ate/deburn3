@@ -581,3 +581,51 @@ ltcg-data-layout.md (string walk per module, const block position, float pool in
 Flags: `finallink.py --data-at-orig [--data-redirect]`, `--obj-root DIR` (objects in `DIR/obj`, a private snapshot
 while other agents compile into `build/finallink/obj`). finaldiff now also prints "masked-equal by data operands" and
 "original .rdata+.data raw dwords equal at the same VA". The default layout is unchanged.
+
+## esc62 data operands: fixed in the source, and checked by the harness (2026-10-13)
+
+**The check (tools/datacheck.py).** harness.py masks image addresses, so esc61's errors all MATCHed. Now, for every
+MATCH, each (original, ours) address pair that the compare matched, with the original operand in the game's
+.rdata/.data/.bss (0x36B7C0-0x76B940), is resolved on our side to `symbol + offset` through the harness map (nearest
+public symbol outside .text) and checked:
+- `__real@<hex>` (offset 0): the original dword/qword must have the same bits -> `FLOAT` (also when the game reads a
+  .bss variable there);
+- `??_C@` string: the original bytes must be our string -> `STR`;
+- a named global with a known original address (symbols.csv, `// 0x...` on declarations and definitions;
+  datadefs.data_address_map + finaldata.definition_addresses): address + offset must equal the original operand ->
+  `WRONG` (`WRONG?` when the offset may run into an unlisted static: LTCG maps list no statics);
+- not errors: `array - k` displacements of the next symbol (strength-reduced loops, 0x1E050 `[esi + g_unlocked-1]`), an
+  earlier symbol + offset that does land on the original (a harness stand-in array declared smaller than the game's),
+  offsets past the object's known sizeof (build/map/sizeof_cache.json), vtables and unknown names; `LIT` (information):
+  a float literal with the right bits where the game reads it outside the LTCG float pool 0x3B1684-0x3B2354, i.e.
+  from a named const object.
+harness.py prints `  0x<va> DATA? <kind> <detail>` lines after the status line (`--data-verbose` adds WRONG?/LIT,
+`--no-datacheck` skips it); progress.py stores them per TU as "data" in progress.json and the cache, and prints
+"data-operand check: N MATCH(es) ..." (MATCH still counts as MATCH). `python tools/datacheck.py --all [--verbose]
+[--json F]` re-checks every MATCH from the last harness builds without compiling (about 10 s for 2605 MATCHes).
+tools/datacheck.py is a progress.py global input.
+
+**False positives found and fixed on the harness side** (each made datacheck report a correct source):
+stand-in arrays smaller than the indexes the src uses (render2d_006.drv `g_blurSlotValue[16]`, used up to [0x4C]);
+harness `const` stand-ins with another value (trafficmodels.drv `kTrafficFixedStep = 0.5f`; the game's 0x3B1770 is
+45.0). A harness definition of a `const float` with an initializer becomes a pool literal (`__real@`) in the map.
+
+**First run (before the fixes): 2605 MATCHes, 51 with an error** (FLOAT 31, WRONG 79 findings), 24 WRONG?, 319 LIT.
+**After the esc62 fixes (full progress run): 2606 MATCHes, 8 with an error**: 7 are in files another agent had open
+(corona 0x17F290, score 0x196940/0x196BE0/0x196E10/0x197EA0 `2.23694f` -> `2.23693633f`, playercarrumble 0x1202A0
+`-> 0.0223693624f`, C_vt_003AB4C8 0xEF450 swapped g_fe_572104+4 / g_fe_408A28), 1 is a harness artefact (0x18AF90:
+the function-local `static SGravity gravity` sits after g_fx in the harness). No MATCH lost (2603 -> 2604 + 0x1BEAE0
+from another agent).
+
+**Causes of the source errors.** (1) Operand/store order: the compiler emits the two loads of `a + b`, `a | b`,
+`a * b` in reverse and stores a chained `x = y = 0` inner-first, so a swapped source order still MATCHes with the
+globals crossed (0x18DD20/0x153A40/0x153E50 `f0c | f10`, 0x1BE60, 0x1D2C0, 0xA3420, 0xBF5F0, 0x67B40). (2) Zero stores
+share a register and keep source order (0x1C7150 Init2DState: the batch resets go first). (3) Two names on swapped
+addresses (g_safeAreaLeft is 0x4D6B20, Right 0x4D6B24). (4) Wrong index/member (0x78160 `g_promptButtons[2]`,
+0x27700 `g_race.fe2E1E0` = 0x4D5380). (5) A second identical table (0x19EBA0 reads 0x417390 `g_splineBasisFrame`,
+not 0x415BA0). (6) Rounded or wrong float literals (12 functions; 0x142020 used 0.5f where the game has 0.25f;
+0x39D60 16777216 vs the game's 16777200). (7) A definition smaller than its use: `char g_fe_56D810[16]` while
+0x8A0E0 writes SFeGrid +0x10..+0x1C (now [0x20]; in the final link the writes ran into the next object).
+Not done: the 324 LIT operands (92 const objects, 222 functions; build/agent_esc62/lit_groups.txt, largest 0x3A69C4
+0.1f x27, 0x3A2928 100.0f x19) are batch work; esc61's 0x269A0 swap is not reported by datacheck (not examined).
+

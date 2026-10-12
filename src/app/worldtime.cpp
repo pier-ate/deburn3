@@ -102,7 +102,7 @@ void DrawWorldTime()
     (void)aligned16;
     float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
     float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
-    float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333f;
+    float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;
     float size = sy * 30.0f;
     char text[256];
     wchar_t wtext[256];

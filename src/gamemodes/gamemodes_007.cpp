@@ -909,7 +909,7 @@ void CModeSlots::V02()
     for (int i = 0; i < 2; i++)
         m_slots[i].Func_27AD0();
     if (PadIdleTime(0) > 300.0f && PadIdleTime(1) > 300.0f && !g_752D33 && !g_feCurrentScreen)
-        g_race.feLocalPlayer = 0;
+        g_race.fe2E1E0 = 0;     // esc62: 0x4D5380, not feLocalPlayer (0x4D537C)
 }
 
 extern float g_boostEarnBase;           // 0x003F73FC (720.0)

@@ -675,7 +675,7 @@ bool CMusicPlayer::IsReady()
     if ((unsigned)m_554 >= m_4e8)
         return false;
     unsigned char mask;
-    if ((g_raceState.f0c | g_raceState.f10) == 0)
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)   // esc62: operand order = the game's load order (0x73A190 first)
         mask = 4;
     else
         mask = (g_race.IsShowingReplay() ? 2 : 1);
@@ -1064,7 +1064,7 @@ void CMusicPlayer::Update()
     int mode = m_mode;
     ((char *)this)[0x62F] = 0;
     bool allowStart;
-    if (mode != 3 && ((char *)this)[0x630] && (g_raceState.f0c | g_raceState.f10) && m_state == 2)
+    if (mode != 3 && ((char *)this)[0x630] && (g_raceState.f10 | g_raceState.f0c) && m_state == 2)
         allowStart = true;
     else
         allowStart = false;

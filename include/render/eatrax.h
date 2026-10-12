@@ -101,8 +101,10 @@ extern CFont  *g_font;                  // 0x004D6180 (g_graphicsManager+0x10)
 // Screen geometry used to scale the view (owner unknown; near g_graphicsManager).
 extern int g_screenWidth;               // 0x004D652C
 extern int g_screenHeight;              // 0x004D6530
-extern int g_safeAreaRight;             // 0x004D6B20
-extern int g_safeAreaLeft;              // 0x004D6B24
+// esc62: 0x4D6B20 is the LEFT margin (src/render/water.cpp: x0 = it, x1 = width - 0x4D6B24); the names were swapped, so
+// discerror 0x214B0, hud 0x538B0 and eatrax 0x2EB50 read them crosswise while their harness MATCHed.
+extern int g_safeAreaLeft;              // 0x004D6B20
+extern int g_safeAreaRight;             // 0x004D6B24
 extern int g_safeAreaTop;               // 0x004D6B28
 
 void InitEATraxSprite(CEATraxSprite *spr);                          // 0x0002DE40 (spr in EDI)

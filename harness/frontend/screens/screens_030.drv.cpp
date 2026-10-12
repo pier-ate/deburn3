@@ -11,7 +11,7 @@
 #include "game/racers.h"
 
 CRaceState g_raceState;
-char g_fe_56D810[16];
+char g_fe_56D810[0x20];
 char g_fe_467738[16];
 struct SFeCell { float a; float b; bool c; };
 struct SFeStep { int a; int b; int c; };

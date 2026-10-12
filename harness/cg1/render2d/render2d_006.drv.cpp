@@ -54,7 +54,9 @@ struct C2DVertex { CVec2 pos, uv; unsigned colour, pad14; };
 C2DVertex g_2dVerts[256];
 // g_2dStateB: defined in src/cg1/render2d/render2d_006.cpp (tools/datadefs.py)
 int g_2dStateATab0[4], g_2dStateATab1[4], g_2dStateBTab[4];
-int g_blurSlotValue[16], g_blurSlotQueued[16], g_blurSlotCount[4], g_blurSlotList[64];
+// esc62: sized past the highest index the src uses ([0x13 * 4]); at [16] the stores ran into the next globals and
+// tools/datacheck.py read them as wrong-global operands
+int g_blurSlotValue[0x100], g_blurSlotQueued[0x100], g_blurSlotCount[4], g_blurSlotList[0x400];
 PFN_FeSpriteDraw g_2dRectDraw[4];
 
 // 0x34F9A0 D3DDevice_SetVertexShaderConstantNotInlineFast (reg=ECX, data=EDX, count on the stack, ret 4)
