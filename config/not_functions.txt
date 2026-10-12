@@ -81,3 +81,16 @@
 0x001BDBB0  no callers, starts mid-instruction: inside `mov byte ptr [esi + 0xcc], bl` at 0x1bdbad
 0x001BFD00  no callers, starts mid-instruction: inside `mov dword ptr [0x75dccc], ecx` at 0x1bfcfd
 0x001C01C0  no callers, starts mid-instruction: inside `cmp dword ptr [0x75ddcc], edi` at 0x1c01bd
+# 2026-10-12: falsestarts.py "inside prev (boundary)" suspects left in the unattempted queue. Each follows an SSE
+# instruction whose last byte is 0xCC (ModRM xmm1,xmm4 or disp -0x34), taken by Ghidra for int3 padding; mid-flow.
+0x0002F9A0  after `movaps xmm1, xmm4` (0f28cc) at 0x2f99d, inside 0x2F650
+0x00033270  after `addss xmm1, xmm4` (f30f58cc) at 0x3326c, inside 0x33130
+0x0005BAE0  after `mulss xmm1, xmm4` (f30f59cc) at 0x5badc, inside 0x5B670
+0x000EBB00  after `mulps xmm1, xmm4` (0f59cc) at 0xebafd, inside 0xEB5E0
+0x000EFA90  after `movups [ebp - 0x34], xmm0` (0f1145cc) at 0xefa8c, inside 0xEF600
+0x000F8F30  after `mulps xmm1, xmm4` (0f59cc) at 0xf8f2d, inside 0xF8B90
+0x0011B3F0  after `movaps xmm1, xmm4` (0f28cc) at 0x11b3ed, inside 0x11AEF0
+0x00199010  after `mulss xmm1, xmm4` (f30f59cc) at 0x19900c, inside 0x198F90 (no callers)
+0x0012B590  after `addps xmm1, xmm4` (0f58cc) at 0x12b58d, inside 0x12B390
+0x0012CDC0  after `mulss xmm1, xmm4` (f30f59cc) at 0x12cdbc, inside 0x12C860
+0x00182AB0  after `addps xmm1, xmm4` (0f58cc) at 0x182aad, inside 0x182920
