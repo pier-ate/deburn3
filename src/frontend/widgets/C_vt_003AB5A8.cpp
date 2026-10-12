@@ -975,9 +975,7 @@ void C_vt_003AB5A8::Func_CF0D0(bool flag, int type, int index)
         KeyCell(this, type * 15 + index).text.m_20.w = 0.25f;
 }
 
-#ifdef B3_MVP   // MVP drafts: the harness has no stand-ins for their callees
-
-// FUNCTION: 0x000ce2b0 (NONMATCHING MVP draft (mvploop9))
+// FUNCTION: 0x000ce2b0 ?Func_CE2B0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING MVP draft (mvploop9))
 // Lays the keyboard out: the 5 x 15 grid at +0x28 (row/column metrics, per-cell callbacks), the
 // four button-icon cells of column 0 (L / R / black / white), the arrow cells (4,12)/(4,14) and
 // every key cell's defaults; row 0 is the text field (cell (0,1), 516 wide, with the cursor).
@@ -1114,4 +1112,3 @@ void C_vt_003AB5A8::Func_CE2B0()
     KeyCell(this, 62).text.m_text = (const char *)s[0x9EC / 4];    // Space
     KeyCell(this, 68).text.m_text = (const char *)s[0x9F4 / 4];    // Done
 }
-#endif // B3_MVP

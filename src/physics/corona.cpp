@@ -2852,8 +2852,6 @@ extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
 void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car);   // 0x185360 (car=EBX; MVP draft below)
 
-#ifdef B3_MVP
-
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
 extern float g_fxRumbleRoll;            // 0x0041A524 (20.0)
@@ -2876,7 +2874,7 @@ extern int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;         // 0x004A1C
 extern float g_rumbleCarVWorldCarVWorldFadeTimeS;                    // 0x004A1CCC
 extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1CD0
 
-// FUNCTION: 0x00185360 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00185360 FxCarEffects185360 (NONMATCHING MVP draft from the disassembly; not tried for a match)
 // car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
@@ -3047,6 +3045,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     }
 }
 
+#ifdef B3_MVP   // p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match
 // FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
 // ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
@@ -3159,8 +3158,9 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
         start = FxPlacePos((SFxPlaceCar *)car, &start);
     FxBurst182CB0(&vel, (CCoronaFx *)f, &start, &dir, amt, hh, flag != 0);
 }
+#endif // B3_MVP (0x187E40)
 
-#endif  // B3_MVP (0x1871E0 below is harness-visible, p566)
+// (0x1871E0 below is harness-visible, p566)
 
 // ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"

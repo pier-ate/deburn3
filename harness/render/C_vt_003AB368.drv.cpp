@@ -52,13 +52,6 @@ static __declspec(noinline) void MsgHelper()
 }
 
 // 0x4C390: this in ESI (used twice after a call, never written), dt on the stack, ret 4.
-void CBoostBarWidget::Animate(float dt)
-{
-    CONV_STACK(dt);
-    g_hook(0);
-    g_hook(m_flamePool);
-    g_hook((int)m_flame + (int)dt);
-}
 
 // 0x4E1B0
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_hook((int)t + fadeIn + a + b); }
@@ -70,7 +63,6 @@ CVec4 g_sc[2];
 float g_ang[2];
 
 CVec2 g_boostGlowSize;  // g_boostFlameSize: defined in src/render/C_vt_003AB368.cpp (tools/datadefs.py)
-void DrawBoostGlow(CHudSprite *spr, void *ctx) { g_hook((int)spr - (int)ctx); }
 CHudSprite *g_spr[2];
 CVec2 g_piv, g_at;
 CVec4 g_tint;

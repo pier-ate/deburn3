@@ -80,17 +80,6 @@ int g_feScreenPhase;
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_feSink[27] = a + b; }
 void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
-// 0xCE2B0: this=EDI (kept), caller-pop; realigns the stack to 16.
-void C_vt_003AB5A8::Func_CE2B0()
-{
-    CVec4 v; v.x = 1.0f;
-    static CVec4 *volatile keep; keep = &v;
-    int u = g_feSink[17];
-    g_feClob();
-    g_feSink[20] = m_layer + u;
-    g_feSink[21] = (int)this;
-    g_feSink[18] += u;
-}
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
 void CFeSpriteDef::SetupAnchoredRect(const CVec2 *size, const CVec2 *pivot, const void *data, const CVec2 *anchor, const CVec4 *colour)
 {

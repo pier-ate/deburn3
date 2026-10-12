@@ -12,7 +12,7 @@ static void (*volatile g_g010Fp)();
 volatile int g_g010Sink;
 
 struct CPromptTextView;
-void PromptDrawA(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_g010Sink = 1; }
+CVec4 SinCosVec(float angle) { ASM_OPAQUE(); g_g010Sink = 2; return CVec4(); }   // 0x48680 stand-in (PromptDrawA)
 
 extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, const wchar_t *text, const CVec2 *pos,
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,

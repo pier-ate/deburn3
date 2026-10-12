@@ -56,14 +56,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     g_p406clob(0);
 }
 
-// 0x1121F0 (stack arguments, aligned frames); 0x112E70 is the real body since p565.
-void __stdcall Func_1121F0(CSlotContact *pair)
-{
-    CONV_STACK(pair);
-    ALIGN_NEED();
-    g_p406s += (int)pair;
-    g_p406clob(0);
-}
+// (0x1121F0 is the real body since p570; 0x112E70 since p565.)
 // 0x10E690: rng=ESI (used after an opaque call), hit on the stack, aligned frame.
 void __stdcall Func_10E690(CRandom *rng, SCrashHit *hit)
 {

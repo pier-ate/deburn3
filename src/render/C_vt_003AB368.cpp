@@ -740,7 +740,7 @@ CUVRect::CUVRect(const CVec2 &texSize, const CVec2 &topLeft, const CVec2 &size)
     *this = MakeUVRect(texSize, size, topLeft);
 }
 
-#ifdef B3_MVP   // MVP drafts (mvploop35): the boost bar's per-frame state and its segment track
+// MVP drafts (mvploop35): the boost bar's per-frame state and its segment track
 extern float g_bf47C;                   // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
 extern float g_bf4A0;                   // 0x0054F4A0 fill rate of the bar (per second)
 
@@ -752,7 +752,7 @@ extern float g_bf438;                   // 0x0054F438 burst particle x speed, la
 extern float g_bf440;                   // 0x0054F440 particle y speed at y 1
 extern float g_bf480;                   // 0x0054F480 spawned particle x speed, low end
 
-// FUNCTION: 0x0004c390 CBoostBarWidget::Animate (NONMATCHING MVP draft from the disassembly (mvploop35, completed
+// FUNCTION: 0x0004c390 ?Animate@CBoostBarWidget@@QAEXM@Z (NONMATCHING MVP draft from the disassembly (mvploop35, completed
 // mvploop47): the bar length (segments = boost count + 1, in quarters), the level-change mode +0x53A (1: a segment
 // lost, a burst of 20 back particles; 2: a segment gained) with its cues and the gain shake, the fill, the shade and
 // glow levels, the front particle spawns while the bar fills (16 per second), and the flame sprite's slide)
@@ -893,9 +893,7 @@ void CBoostBarWidget::Animate(float dt)
     m_flame->pos.y = m_flamePos.y;
 }
 
-#endif // B3_MVP
-
-extern float g_bf47C;                   // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
+extern float g_bf47C;                  // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
 
 // FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING ~180 diff lines: the game takes frame in ECX, x in XMM2, glow on the stack, frame 0x80, spr in ESI; ours picks frame=EAX, x=XMM1, frame 0x5C; not tuned)
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
@@ -1232,8 +1230,6 @@ int BoostGlowLayout(SBoostMsg *const *ctx, const CVec2 *pos, const CVec2 *scale)
     }
 }
 
-#ifdef B3_MVP
-
 // FUNCTION: 0x0004b4d0 DrawBoostGlow (NONMATCHING MVP draft from the disassembly (mvploop47))
 // Draw callback of a boost pop-up message (ctx = the SBoostMsg). The text in the font texture: four copies in
 // the sign shadow colour at the shadow offset +- its spread, four black copies at +- the spread, then each glyph
@@ -1355,7 +1351,7 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
     }
 }
 
-#endif // B3_MVP (BoostFlameSide0 0x496E0 below is harness-visible, p555)
+// (BoostFlameSide0 0x496E0 below is harness-visible, p555)
 
 extern float g_bf3B0;                  // 0x0054F3B0 side flame: base y (sprite heights)
 extern float g_bf424;                   // 0x0054F424 side flame: left overhang (sprite widths)

@@ -430,7 +430,7 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     }
 }
 
-#ifdef B3_MVP   // MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
+// MVP draft (mvploop44): the prompt text sprites of types 0/1 (race messages, HUD prompts)
 CVec4 SinCosVec(float angle);           // 0x00048680 (render/C_vt_003AB368.cpp): (sin, cos, -, -)
 
 // FUNCTION: 0x0005ac20 PromptDrawA (NONMATCHING MVP draft from the disassembly (mvploop44); not compared)
@@ -540,8 +540,6 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     }
     }
 }
-
-#endif // B3_MVP
 
 // The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.

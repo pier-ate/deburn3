@@ -1389,7 +1389,6 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     Func_113960(world, pair);
 }
 
-#if defined(B3_MVP)
 #include "vehicle/collisionhull.h"
 #include "audio/sfxplayer.h"
 // Tuning floats 0x1121F0 reads (.data; the image values, the same in the running original).
@@ -1436,7 +1435,7 @@ static bool CarContactTell(CTrafficHitRules *rules, CSlotContact *pair, int kind
     return true;
 }
 
-// FUNCTION: 0x001121f0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// FUNCTION: 0x001121f0 ?Func_1121F0@@YGXPAUCSlotContact@@@Z (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
 // Plain car-vs-car contact (neither car crashed). Hull pair contacts (SetupPair); the cars are pushed apart in
 // the ground plane by mass; the two-body impulse (0x10F8D0) and a side push scaled by each car's spin (+0x1408)
 // are applied. Above 150 mph closing speed the collide table may start a crash of either car (0x10DCA0; the
@@ -1607,7 +1606,7 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     else
         CarContactTell(rules, pair, light ? 3 : 5, carB, carA, carA, s, side, light, 1);
 }
-#endif  // B3_MVP (0x1121F0 ends; 0x113960 below is harness-visible since p567)
+// (0x1121F0 ends; 0x113960 below is harness-visible since p567)
 
 #include "vehicle/collisionhull.h"
 #include "audio/sfxplayer.h"

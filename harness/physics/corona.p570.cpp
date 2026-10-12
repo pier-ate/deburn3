@@ -1,0 +1,51 @@
+// p570_promote: data and callee stand-ins that FxCarEffects185360 (0x185360, src/physics/corona.cpp) needs now that it is
+// harness-visible: the pad-rumble / skid tuning globals, 0x14D0F0 CTrackCar::Func_14D0F0 and 0x179F30 CBoostBar::GetFlame.
+#include "physics/corona.h"
+#include "audio/trackaudio.h"
+#include "score/boostbar.h"
+#include "core/vec4.h"
+#include "common/conv.h"
+#include "common/align.h"
+
+static void (*volatile g_fp570)();
+static volatile int g_s570;
+
+float g_fxSkidStep = 1.0f;                  // 0x0041A528
+float g_fxRumbleRoll = 20.0f;               // 0x0041A524
+signed char g_fxPadIndex[8];                // 0x004AED45
+bool g_fxPadEnabled[8];                     // 0x004AED49
+float g_fxPadSmall[8];                      // 0x004AED68
+float g_fxPadLargeTime[8];                  // 0x004AED70
+float g_fxPadLargeLevel[8];                 // 0x004AED78
+float g_fxPadLargeFade[8];                  // 0x004AED80
+bool g_fxPadBlocked;                        // 0x004AED88
+CVec4 g_fxBlendRow3;                        // 0x004A1F70
+float g_rumbleCarVWorldCarVWorldJoltAmount00To10;               // 0x003C8484
+float g_rumbleCarVWorldCarVWorldJoltTimeS;                      // 0x003C8488
+int   g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large;   // 0x003C848C
+float g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10;       // 0x003C8490
+float g_rumbleCarVWorldCrashingCarVWorldJoltTimeS;              // 0x003C8494
+int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;           // 0x004A1CC8
+float g_rumbleCarVWorldCarVWorldFadeTimeS;                      // 0x004A1CCC
+float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;              // 0x004A1CD0
+void *volatile g_esc570[] = { g_fxPadIndex, g_fxPadEnabled, g_fxPadSmall, g_fxPadLargeTime, g_fxPadLargeLevel,
+                              g_fxPadLargeFade, &g_fxPadBlocked, &g_fxBlendRow3, &g_fxSkidStep, &g_fxRumbleRoll };
+
+// 0x14D0F0: this=ESI, ta and t on the stack, ret 8; realigns the stack.
+void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
+{
+    CONV_STACK(ta); CONV_STACK(t);
+    ALIGN_NEED();
+    g_s570 = (int)this;
+    g_fp570();
+    g_s570 += (int)ta + (int)t;
+}
+
+// 0x179F30: this=ECX, out=EAX, strong on the stack, ret 4.
+void CBoostBar::GetFlame(CBoostFlame *out, bool strong) const
+{
+    CONV_STACK(strong);
+    g_s570 = (int)this + (int)out;
+    g_fp570();
+    g_s570 += strong;
+}

@@ -192,7 +192,6 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     out->pos = a.row[3];
 }
 
-#ifdef B3_MVP
 // mvp_loop52 draft constants (.rdata of 0x15F5E0).
 static const float kShotMinDist = 15.0f;        // 0x003B16B4
 static const float kShotMaxDist = 50.0f;        // 0x003B16B8
@@ -246,7 +245,7 @@ static CVec4 ShotLanePoint(int side, unsigned short node, CRoadSeg *seg)
     return v;
 }
 
-// FUNCTION: 0x0015f5e0 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x0015f5e0 ?V02@C_vt_003A9AB8@@UAE_NPAUCCamOut@@@Z (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
 // Activates the shot (CPlayerFlow::Func_167CE0 calls slot 2 with flow+0x250 when it switches to this camera; the
 // race finish switches to it). The shot follows racer m_10's road position (m_08/m_18, the fraction m_0C from the
 // key score). Mode 1: a point 15..50 m (the racer's +0x64) ahead on the road, halfway to the road's edge, looks
@@ -400,7 +399,6 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
     return true;
 }
-#endif
 
 // FUNCTION: 0x00160690
 CReplaySlot *AcquireSlot(unsigned __int64 id)

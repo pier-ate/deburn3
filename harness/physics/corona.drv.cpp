@@ -54,15 +54,7 @@ PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
 
 // 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
 void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
-// 0x185360 (p551 stand-in): car=EBX, fx and the player flag on the stack, ret 8.
-void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car)
-{
-    CONV_STACK(fx); CONV_STACK(player);
-    int a = g_s1, b = g_s3;
-    g_s2 = (int)car;
-    g_fp();
-    g_s2 += a + b + (int)car + (int)fx + player;
-}
+// 0x185360: the real draft is in src/physics/corona.cpp since p570 (the p551 stand-in is gone).
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
 SFxCueSlot g_fxCueSlots[256];               // 0x00731FA0

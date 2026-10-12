@@ -270,6 +270,36 @@ CKeyHandle * __fastcall KeyLookup(unsigned short idxHint, unsigned id, unsigned 
     return (CKeyHandle *)ctx;
 }
 PIN_FUNC(KeyLookup);
+// 0x174610 / 0x174680 (ai/C_vt_003B1204.road.cpp), called from the V02 shot (0x15F5E0): v=ECX, i=EAX, out on the stack.
+bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    CONV_STACK(out);
+    g_sink = i + (int)v;
+    g_fp();
+    return true;
+}
+bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    CONV_STACK(out);
+    g_sink = i + (int)v + 1;
+    g_fp();
+    return true;
+}
+// 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop.
+bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out)
+{
+    g_sink = i + (int)v + (int)out;
+    g_fp();
+    return true;
+}
+// 0x175360 (ai_016): this=EAX, node=ECX, link on the stack; ret 4.
+CRoadSeg *CRoadSeg::Step(unsigned short *node, int link)
+{
+    CONV_STACK(link);
+    g_sink = (int)this + (int)node;
+    g_fp();
+    return this;
+}
 float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
 {
     CONV_STACK(ctx);
@@ -391,6 +421,5 @@ void Orthonormalise(CMatrix *m)
 }
 void C_vt_003A9AB8::V00() { g_sink = 20; }
 void C_vt_003A9AB8::V01() { g_sink = 21; }
-bool C_vt_003A9AB8::V02(CCamOut *) { g_sink = 22; return true; }
 void C_vt_003A9AB8::V03(int a) { g_sink = a + 23; }
 C_vt_003A9AB8 g_aimCam;                 // keeps the vtable (and slot 4) alive
