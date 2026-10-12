@@ -787,7 +787,7 @@ void CTrackAudio::Func_14FC30(int type, const CVec4 *pos, float t)
 }
 
 // Stops a crash stream: marks it stopping, releases it to the voice pool and forgets it.
-static inline void ReleaseStream(CStreamVoice *&slot)
+static __forceinline void ReleaseStream(CStreamVoice *&slot)
 {
     CStreamVoice *s = slot;
     if (s) {

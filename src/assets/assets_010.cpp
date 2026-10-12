@@ -11,7 +11,7 @@
 extern const CgsID g_courseIds[10];     // 0x0039DD38, grouped by region
 
 // Course ID of an entry: "RR_CC" from characters 6-9 of its name.
-static inline CgsID CourseOf(int entry)
+static __forceinline CgsID CourseOf(int entry)
 {
     char name[16];
     char course[12];

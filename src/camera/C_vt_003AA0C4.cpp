@@ -232,7 +232,7 @@ float CFlowTimer::Progress()
 }
 
 // The timer's pose record at +off: the fields of a CCamOut from +0x10 up (its first 0x10 bytes are not copied).
-static inline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
+static __forceinline void CopyPose(CFlowTimer *t, int off, const CCamOut *src)
 {
     CCamOut *d = (CCamOut *)((char *)t + off);
     d->m_10 = src->m_10;
