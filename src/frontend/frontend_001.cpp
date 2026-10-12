@@ -9,8 +9,12 @@
 static const CgsID kHspcCarA = 0x790798FBA1192600ui64;
 static const CgsID kHspcCarB = 0x790798FBA11A2000ui64;
 
+// g_carIds[0]: the game folds the out-of-range fallback to this immediate (its table is a visible const);
+// in the final link the table is opaque data, so the literal is spelled out (p587).
+static const CgsID kFirstCarId = 0x5B55839B95EB4000ui64;
+
 // The same scan as CIdList::Contains, written out by the game (the real one is called once, below).
-static inline bool InVehicleList(CgsID id)
+static __forceinline bool InVehicleList(CgsID id)
 {
     for (int i = 0; i < g_vehicleList.count; i++) {
         if (g_vehicleList.ids[i] == id)
@@ -63,7 +67,7 @@ CgsID CEventCars::PickCar(int cls)
     int   i;
 
     for (i = 0; i < NUM_CARS; i++) {
-        CgsID id = (i == -1 || i >= NUM_CARS) ? g_carIds[0] : g_carIds[i];
+        CgsID id = (i == -1 || i >= NUM_CARS) ? kFirstCarId : g_carIds[i];
         int uses = 3;
         if (!InVehicleList(id))
             continue;
@@ -94,7 +98,7 @@ CgsID CEventCars::PickCar(int cls)
 
     if (n == 0) {
         for (i = 0; i < NUM_CARS; i++) {
-            CgsID id = (i == -1 || i >= NUM_CARS) ? g_carIds[0] : g_carIds[i];
+            CgsID id = (i == -1 || i >= NUM_CARS) ? kFirstCarId : g_carIds[i];
             int uses = 3;
             if (!InVehicleList(id))
                 continue;

@@ -56,6 +56,10 @@ extern bool  g_tourPairs;               // 0x00463C64
 extern CgsID g_tourRaceIds[];           // 0x00463B70
 extern int   g_tourRaceArgs[];          // 0x00463BB0
 
+// Link-only escape (p572/p587): in the final link g_tourPairs resolves to the data blob, so LTCG would
+// hoist its load above LoadRace's block copy; the game reads it after the copy. No image bytes.
+__declspec(selectany) void *volatile g_linkEscapeTour[] = { &g_tourPairs };
+
 // Per-racer results the tournament reads (racer +0x1768 score, +0x1758 count; placeholder).
 static inline int &RacerScore(CRacer *r) { return *(int *)((char *)r + 0x1768); }
 static inline char &RacerCount(CRacer *r) { return *((char *)r + 0x1758); }

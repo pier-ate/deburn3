@@ -879,7 +879,7 @@ bool StrikeIconSlideIn(CStrikeIcon *icon)
     }
     float fade = 1.0f;
     if (t < g_k3A69BC)
-        fade = t * g_k3A7950;
+        fade = t * 20.0f;       // literal, not g_k3A7950: an opaque extern const changes the operand form in the link (p587)
     CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     c = front->colour;
     c.w = fade;

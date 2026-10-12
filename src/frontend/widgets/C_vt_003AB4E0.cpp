@@ -437,6 +437,26 @@ void C_vt_003AB4E0::Func_BD9C0()
     }
 }
 
+// CFeTexDict::FreeInline forced inline (p587: four expansions in Release exceed the plain inline
+// limit in the final link, where the game inlines all of them).
+static __forceinline void FreeBlockLocal(void *mem, int layer)
+{
+    CFeBlock *block = (CFeBlock *)mem - 1;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
 // FUNCTION: 0x000bda90
 // Slot 1: frees the widget's sprites (the first with the out-of-line FeFree, the rest inlined) and the
 // root node's block, which is unlinked from its parent node's child list.
@@ -449,19 +469,19 @@ void C_vt_003AB4E0::Release()
     }
     Func_BD9C0();
     if (Raw<void *>(0x220)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x220), m_layer + 3);
+        FreeBlockLocal(Raw<void *>(0x220), m_layer + 3);
         Raw<void *>(0x220) = 0;
     }
     if (Raw<void *>(0x224)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x224), m_layer + 3);
+        FreeBlockLocal(Raw<void *>(0x224), m_layer + 3);
         Raw<void *>(0x224) = 0;
     }
     if (Raw<void *>(0x228)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x228), m_layer + 3);
+        FreeBlockLocal(Raw<void *>(0x228), m_layer + 3);
         Raw<void *>(0x228) = 0;
     }
     if (Raw<void *>(0x22C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x22C), m_layer + 3);
+        FreeBlockLocal(Raw<void *>(0x22C), m_layer + 3);
         Raw<void *>(0x22C) = 0;
     }
     CFeNode *node = Raw<CFeNode *>(0x214);
@@ -484,15 +504,15 @@ void C_vt_003AB4E0::Release()
         Raw<CFeNode *>(0x214) = 0;
     }
     if (Raw<void *>(0x210)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x210), m_layer + 2);
+        FreeBlockLocal(Raw<void *>(0x210), m_layer + 2);
         Raw<void *>(0x210) = 0;
     }
     if (Raw<void *>(0x218)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x218), m_layer + 2);
+        FreeBlockLocal(Raw<void *>(0x218), m_layer + 2);
         Raw<void *>(0x218) = 0;
     }
     if (Raw<void *>(0x21C)) {
-        g_feTexDict.FreeInline(Raw<void *>(0x21C), m_layer + 2);
+        FreeBlockLocal(Raw<void *>(0x21C), m_layer + 2);
         Raw<void *>(0x21C) = 0;
     }
 }

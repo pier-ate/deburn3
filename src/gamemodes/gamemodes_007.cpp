@@ -35,7 +35,7 @@
 #include <string.h>
 
 // Link-only escape (p572): see gamemodes_013.cpp. The game reloads/orders its stores around g_60EA24.
-__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver };
+__declspec(selectany) void *volatile g_linkEscapeModes007[] = { &g_60EA24, &g_raceOver, &g_752D81 };
 
 // FUNCTION: 0x000243d0
 bool C_vt_003A9B18::V01()

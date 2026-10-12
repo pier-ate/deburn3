@@ -1103,6 +1103,17 @@ int CompareRankEntriesF(const SRankEntryF *a, const SRankEntryF *b)
         return a->m_tie > b->m_tie ? 1 : 0;
 }
 
+// CNetSession::FindSlot (0x0FE590) as the game inlines it into 0x2B4C0 (p587: the link resolves the
+// member to the game's out-of-line copy, so the harness-visible inline body is repeated here).
+static __forceinline SNetSlot *FindSlotInline(int id)
+{
+    for (int j = 0; j < g_netSession.m_numSlots; j++) {
+        if (id == g_netSession.m_slots[j].id)
+            return &g_netSession.m_slots[j];
+    }
+    return 0;
+}
+
 // FUNCTION: 0x0002b4c0
 // The local player's place: every lobby player with a slot, plus the local one, sorted by score; 7 if
 // the local pair is not found.
@@ -1114,7 +1125,7 @@ int __stdcall Func_2B4C0(float key, int id)
         CNetPlayer *p = g_netSession.m_players[i];
         if (p) {
             int pid = p->id;
-            SNetSlot *slot = g_netSession.FindSlot(pid);
+            SNetSlot *slot = FindSlotInline(pid);
             if (slot) {
                 entries[n].m_key = slot->m_1C;
                 entries[n].m_tie = p->id;

@@ -1098,9 +1098,9 @@ void CVehicleAudio::FindConfig(CgsID id)
             continue;
         CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
         m_cfg = i + g_vehicleCfgs;
-        cfg->m_decel.m_minRise = -g_k3A2928;
+        cfg->m_decel.m_minRise = -100.0f;       // the game's own -100.0f constant (0x3B1748), not -g_k3A2928
         cfg->m_decel.m_maxRise = g_k3A2928;
-        cfg->m_decel.m_trigger = -g_k3A2928;
+        cfg->m_decel.m_trigger = -100.0f;
         cfg->m_decel.m_maxFall = -1000.0f;
         cfg->m_decel.m_fadeStart = 2000.0f;
         cfg->m_decel.m_fadeEnd = 7500.0f;
