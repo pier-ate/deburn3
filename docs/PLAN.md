@@ -11,7 +11,15 @@ because the port replaces it. See "Phase 6" below.
 
 **Approach:** match functions one at a time in a harness that reproduces LTCG conditions
 (option A). If Phase 1 rules that out, fall back to option B: fuzzy match scores along the way,
-with the byte-identical link attempted at the end.
+with the byte-identical link attempted at the end. **Phase 1 chose option A.**
+
+**Status (2026-10-12):** Phases 0-3 are done, Phase 4 is in progress and Phases 5-6 haven't started. Live figures are in `PROGRESS.md`.
+- **Phase 4 so far:**
+  - 2,594 of 4,269 game functions match in the harness (60.8%); 26.4% of the bytes match.
+  - 99% of functions have been attempted. The 8 still unattempted are all 5-13 KB.
+- **MVP:** a playable XBE built from `src/` plus extracted blobs and trap stubs. It runs a whole race and the post-race loop in xemu, and is now in maintenance.
+- **What's left is mostly matching:** about 1,640 NONMATCHING functions, worked by cluster escalations, batches and the permuter.
+- Each phase below ends with a short "Outcome" note on how the work actually went.
 
 **Rules:**
 - Scope is Criterion's game code only.
@@ -51,6 +59,12 @@ with the byte-identical link attempted at the end.
 
 **Exit gate:** a written verdict on A vs B, the confirmed flags, and the signature-copying method.
 
+**Outcome (done):**
+- Option A works: `tools/harness.py` compiles the target with `/GL`, alongside stand-in callers and callees that are called the way the original's call sites call them, and links a DLL with `/LTCG`.
+- Flags are `/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL` (docs/research/flags-investigation.md).
+- The XBE container and signature copying are in docs/research/phase1-xbe-container.md.
+- Caveat learned since: a harness MATCH is evidence only. Only the final-link SHA-1 proves byte identity.
+
 ## Phase 2: Map the binary
 
 - Set up a Ghidra project with the ghidra-xbe loader and XbSymbolDatabase.
@@ -69,6 +83,12 @@ with the byte-identical link attempted at the end.
 **Exit gate:** every byte of `.text` is labelled XDK, RenderWare, C runtime or game, game
 functions are listed with sizes, and there is a first file split.
 
+**Outcome (exit gate met; refinement continues):**
+- The XDK libraries were located with `tools/libmatch.py`; the Ghidra Function ID databases were never built, and that item is still open.
+- The file split is `config/tu_split.csv` (docs/research/file-split.md).
+- Names come from config/symbols.csv (about 5,700 rows), which draws on vtables, tuning strings and the June 2004 PS2 prototype link maps (docs/research/ps2-map.md).
+- Ghidra's function starts needed a cleanup pass: 89 of them are not functions (config/not_functions.txt). Most are starts placed after an instruction whose last byte is 0xCC, which Ghidra took for int3 padding.
+
 ## Phase 3: Rebuild the original from extracted pieces
 
 1. **Build system:** Python plus ninja, calling the XDK's `CL`, `Link` and `imagebld` directly.
@@ -85,6 +105,16 @@ functions are listed with sizes, and there is a first file split.
 
 **Exit gate:** `baseline` builds identical to the original, and the tooling reports what is matched.
 
+**Outcome (done, with a simpler build system than planned):**
+- The build is plain Python tools, not ninja.
+  - `tools/blobrelink.py` and `tools/xbe_finalize.py` relink from extracted blobs.
+  - `tools/relocs.py` and `tools/delink.py` produce a delinked relink with every relocation recomputed by the linker.
+  - Both give the identical XBE (docs/research/phase3-relink.md).
+- Matching tooling:
+  - `tools/progress.py` runs incremental per-TU harness builds and writes the progress map (`tools/progressmap.py`, docs/progress-history/).
+  - `tools/ltcgfull.py` is the `ltcg-full` target (docs/research/ltcgfull-gap.md).
+  - `tools/equiv.py` gives equivalence levels; `tools/permuter.py` is a source permuter.
+
 ## Phase 4: Decompile everything
 
 - **Order:**
@@ -98,12 +128,36 @@ functions are listed with sizes, and there is a first file split.
 - **Parallel work:** sub-agents per subsystem once the workflow is stable.
 - **Regular check:** run `ltcg-full` regularly to catch cross-file differences early.
 
+**How it is actually run (2026-10):**
+- **Per-function workflow:** `docs/DECOMP_WORKFLOW.md`; the matching rules learned are in `docs/RULES.md` and docs/research/ltcg-matching.md.
+- **Batches:** `tools/mkbatch.py` cuts a batch (TU-aware, never two agents in one TU) with a context pack. A `decomp-worker` agent (Sonnet) writes source, harness drivers and stand-ins under a fixed retry budget, and marks failures NONMATCHING with notes. Batches are landed with `tools/landbatch.py`: integrate, then gate, then stage, then commit. The gate refuses any lost match.
+- **Escalations:** a `decomp-escalation` agent (Opus, one at a time) root-causes a cluster of NONMATCHING functions that share one compiler behaviour, using small lab experiments in research/. It writes the rule down, and a Sonnet batch then applies it to the rest of the cluster. This gives by far the most matches per token: a first pass at large functions rarely matches.
+- **Background:** the permuter (`tools/permuter.py`) runs unattended on near-misses; exact matches are applied with `--apply-matches`.
+- **Order:** this followed size and availability rather than dependency: small functions first, then mid-size, then the MVP's needs. Coverage now matters less than matching.
+
+## Side track: the MVP playable build (2026-10-06 → maintenance 2026-10-11)
+
+This wasn't in the original plan. `tools/mvplink.py` links everything in `src/` with the extracted RenderWare, EA and data blobs, aliases into the original data, and trap stubs for functions not written yet, into an XBE that boots in xemu (docs/research/mvp-link.md).
+- **Test loop:** `tools/xemurun`, `tools/smoketest.py` (boot, race and loop profiles), seeded RNG, and user macros (docs/research/emulator.md, docs/PLAYING.md).
+- **Rounds:** about 94 MVP rounds wrote the functions on the race path and fixed the bugs the user reported.
+- **Result:** the build now plays a whole Single Event race and the post-race loop.
+- **Where things stand:**
+  - Code written only for the MVP sits under `#ifdef B3_MVP` when its harness version would cost an existing match. Matching rounds are promoting it (`tools/mvpdrafts.py`).
+  - The track is in maintenance: only user-reported bugs are fixed (PROGRESS.md backlog).
+  - It also previews Phase 6: the game runs from decompiled source.
+
 ## Phase 5: The final link
 
 - Compile all game source with `/GL`, link it with `d3d8ltcg.lib`, the XDK libraries and the
   extracted RenderWare objects using `/LTCG`, then run `imagebld` and copy the signature in.
 - Fix whatever differs: link order, function order, inlining, data order.
 - Repeat until the SHA1 matches.
+
+**Known work for this phase (from Phase 4 so far):**
+- **Cross-file differences** (docs/research/ltcgfull-gap.md): some functions that match alone lose the match in the whole-program link, mostly because a callee or caller is not decompiled yet. Their number shrinks with coverage. `ltcgfull.py` measures it.
+- **Data:** data definitions and `.bss` order, including the 28 TUs whose `.bss` order doesn't fit the hash model (docs/research/data-definitions.md, bss-order.md, ltcg-data-layout.md).
+- **Code that must become real source:** B3_MVP-only drafts, and "plain twin" helpers (RULES R6e), which need a definition in the right TU.
+- **Consolidation:** header and class merges, and PS2 names (PROGRESS.md backlog).
 
 ## Phase 6: PC port (after matching)
 
@@ -125,3 +179,6 @@ functions are listed with sizes, and there is a first file split.
 | No SDK for the internal RenderWare build | Keep it extracted from the XBE; out of scope |
 | Retail signature and certificate | Copy them from the original and document it |
 | Scale (thousands of functions) | Leaf functions first, parallel agents, progress dashboard |
+| A shared-header change silently shifts other files' LTCG codegen (e.g. new vtable classes in entitymgr.h cost an unrelated match, p534b) | The landbatch gate re-checks every claimed match; keep new types in private headers |
+| A harness match doesn't survive the whole-program link | `ltcgfull.py` as an early warning; bottom-up coverage |
+| Token cost of agent work | Cluster escalations over brute first passes; the free permuter; Sonnet for routine batches |
