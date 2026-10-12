@@ -140,3 +140,10 @@ void CFlowRecord::Func_164080(CFlowCar *car)
     g_clob(3);
     g_s3 = k + car->m_slot;
 }
+
+// 0xFF270 Orthonormalise (matrix=ESI; PartIntegrate 0x122270 calls it with the matrix in ESI).
+void Orthonormalise(CMatrix *m)
+{
+    g_clob(1);
+    m->row[0].x = 1.0f;
+}

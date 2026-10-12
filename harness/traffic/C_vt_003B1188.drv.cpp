@@ -55,6 +55,13 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView
     Func_122710(car);                                   // 0x1106DA: esi = car, result ignored
 }
 
+// 0x122270 PartIntegrate: caller 0x126864 (rec pushed, dt=XMM2).
+void PartIntegrate(char *rec, float dt);
+extern "C" __declspec(dllexport) void HarnessEntryPart(char *rec, float dt)
+{
+    PartIntegrate(rec, dt);
+}
+
 void Func_125E20(CVehicle *car);
 // 0x123257 (CVehicle::CrashStep): mov esi,edi; call 0x125E20.
 extern "C" __declspec(dllexport) void HarnessEntryWheels(CVehicle *car)

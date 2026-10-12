@@ -1031,11 +1031,14 @@ static inline void MvpAddCross(CVec4 &acc, const CVec4 &r, const CVec4 &f)
     acc.z += r.x * f.y - r.y * f.x;
 }
 
-// FUNCTION: 0x00122270 (NONMATCHING MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4)
+#endif // B3_MVP (PartIntegrate is harness-built, p535_sym; reopened after it)
+void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
+
+// FUNCTION: 0x00122270 PartIntegrate (NONMATCHING p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
 // Integrates a part body: angular momentum +0x90 += (+0x80 += torque +0x70 * dt); spin +0xA0 = world inverse
 // inertia (+0x30 rows) * momentum; the basis rows of the part matrix turn by spin * dt, are orthonormalised, and
 // the world inertia is rebuilt as R * (local * R^T); torque and impulse are cleared.
-static void PartIntegrate(char *rec, float dt)
+void PartIntegrate(char *rec, float dt)
 {
     CVec4 &tq = CarField<CVec4>(rec, 0x70);
     CVec4 &dl = CarField<CVec4>(rec, 0x80);
@@ -1071,6 +1074,7 @@ static void PartIntegrate(char *rec, float dt)
     tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
     dl = tq;
 }
+#ifdef B3_MVP
 
 // FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly; car, part, dt on the stack, ret 0xC)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0

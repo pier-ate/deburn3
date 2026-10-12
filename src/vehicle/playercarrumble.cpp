@@ -881,7 +881,7 @@ typedef char CheckOffset_SPlayerCarView_racer[offsetof(struct SPlayerCarView, m_
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx);      // 0x001AFF70 (ret 0x10)
 extern char g_contactLock;              // 0x00478A30
 
-// FUNCTION: 0x0011bc60 CVehicle::Func_11BC60 (NONMATCHING zero constant hoisted into EBX (xor ebx,ebx; cmp edx,ebx) and the aligned-frame sub esp,0x2c vs 0x28, so the rest shifts; tried: unrolled for, do-while loop)
+// FUNCTION: 0x0011bc60 ?Func_11BC60@CVehicle@@ (NONMATCHING zero constant hoisted into EBX (xor ebx,ebx; cmp edx,ebx) and the aligned-frame sub esp,0x2c vs 0x28, so the rest shifts; tried: unrolled for, do-while loop)
 // Collects the contact triangles around the player car: queries the world mesh of the streamed
 // block under it (radius = speed this frame plus `a` frames' worth), then adds the six hull poses.
 void CVehicle::Func_11BC60(int a)
@@ -1686,7 +1686,7 @@ full:
 
 // ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
 
-// FUNCTION: 0x0011a490 CVehicle::Func_11A490 (NONMATCHING ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
+// FUNCTION: 0x0011a490 ?Func_11A490@CVehicle@@ (NONMATCHING ESI/EDI roles swapped: the game keeps the saved list in ESI and the section-lookup position in EDI (lea edi,[eax+0x30]), ours the reverse, and it hoists the row-3 add into a callee-saved register instead of reloading m_204 per block; tried: int section, saved at top vs lazy, p declared early, p=0 init, inline &row[3] x2)
 // Keeps the contact triangles around the car: while the car stays inside the anchor radius they are kept,
 // otherwise the anchor moves to the car and the triangles are gathered again (into the scratch list at
 // 0x5A3AA0, the saved list receives a copy when it fits).
@@ -1765,7 +1765,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 CPlayerCar::Func_11A8F0 (NONMATCHING prologue (and esp,-16 / push ecx / convention) and the call sequence match; the car-id test chain is jump-threaded here (the first id's high-word miss goes straight to the end) while the game falls into the next id's tests, and the game stores [+0x1440] after the byte stores via a mov ecx,eax copy while ours stores it next to [+0x1430]; tried: goto/else-if forms, IdIs inline helper, local gear vs two reads)
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING prologue (and esp,-16 / push ecx / convention) and the call sequence match; the car-id test chain is jump-threaded here (the first id's high-word miss goes straight to the end) while the game falls into the next id's tests, and the game stores [+0x1440] after the byte stores via a mov ecx,eax copy while ours stores it next to [+0x1430]; tried: goto/else-if forms, IdIs inline helper, local gear vs two reads)
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
@@ -1844,7 +1844,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     return true;
 }
 
-// FUNCTION: 0x0011c490 CPlayerCar::Func_11C490 (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored at entry with steps still in EBX) and reloads it at the loop top, ours holds it in ESI and has no entry spill; ours also hoists the racer load [+0x13F4] above the state compare; everything else (two-step loop, per-arm dt*2 calls, zero block, part loop, tail calls) matches; tried: i declared at top vs before the loop, ternary vs per-arm calls)
+// FUNCTION: 0x0011c490 ?Func_11C490@CPlayerCar@@ (NONMATCHING the game keeps the loop counter in a stack slot ([esp+0xc], stored at entry with steps still in EBX) and reloads it at the loop top, ours holds it in ESI and has no entry spill; ours also hoists the racer load [+0x13F4] above the state compare; everything else (two-step loop, per-arm dt*2 calls, zero block, part loop, tail calls) matches; tried: i declared at top vs before the loop, ternary vs per-arm calls)
 // Advances the car by `steps` physics steps of dt (the first argument is a float passed as raw bits: the
 // caller, vehicle_005.cpp, declares it int). Steps run two at a time while more than one remains.
 void CPlayerCar::Func_11C490(int a, int steps)
