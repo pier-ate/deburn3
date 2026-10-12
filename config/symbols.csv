@@ -5759,3 +5759,6 @@ address,name,kind,convention,confidence,source,notes
 0x003EC280,g_trafficGroupSmall,data,char*,likely,p547_aud,"Sound/CrashingTraffic/Skids/Small"
 0x003EC28C,g_pitchCurveGroup,data,char*,likely,p547_aud,"Sound/Doppler" group used for the pitch curve tables
 0x003EC290,g_trafficInit290,data,int,likely,p547_aud,-1 until CAudioGame1A90::Init sets 0
+0x003EC0E0,g_skidCfg,data,-,medium,p548_aud,const char * ValueDB cfg path of the skid-layer tuning (Sound/Skids.cfg)
+0x003EC0E4,g_skidGroup,data,-,medium,p548_aud,const char *[7] ValueDB groups of the skid tuning (Sound/Skids...Sample3/Variant1)
+0x004A1DC6,g_skidTuned,data,-,medium,p548_aud,bool: skid-layer tuning registered with the ValueDB (set at end of CEngineLayers::Clear 0x13B480)

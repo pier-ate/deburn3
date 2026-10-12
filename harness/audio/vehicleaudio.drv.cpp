@@ -79,8 +79,10 @@ const char *g_boostCfgPath = "cfg";
 const char *g_boostGroupA = "ga";
 const char *g_boostGroupB = "gb";
 void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegistered, &g_boostVolume, &g_boostReadyVolume, &g_boostInVolume, &g_boostOutVolume, &g_boostChainVolume, &g_aiBoostInVolume, &g_aiBoostLoopVolume};
-// 0x13B480: this=EAX (callee-saved registers preserved).
-void CEngineLayers::Clear() { g_coreSink = (int)this; g_coreFp(); }
+// CEngineLayers::Clear (0x13B480) is the real body in src/audio/vehicleaudio.cpp.
+bool g_skidTuned;
+extern const char *g_skidCfg, *g_skidGroup[7];
+void *volatile harness_escape_skid[] = {&g_skidTuned, &g_skidCfg, g_skidGroup};
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};

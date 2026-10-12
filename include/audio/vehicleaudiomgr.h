@@ -132,6 +132,7 @@ extern float g_slipPositiveScale;               // 0x003EC218 (0.025)
 extern float g_slipLimitHi;                     // 0x003EC21C (20.0)
 extern float g_slipLimitLo;                     // 0x003EC220 (20.0)
 extern bool g_surroundTuned;                    // 0x004A1DC4
+extern bool g_skidTuned;                        // 0x004A1DC6 the skid-layer tuning (Sound/Skids.cfg) is registered (Clear 0x13B480)
 extern float g_vehicleTuned479EC0;              // 0x00479EC0 (ValueDB, Sound/Misc.cfg)
 extern int g_numVehicleCfgs;                    // 0x004A1DC0 blocks in use     // 0x003EC108
 extern const char *g_genericBankPath;           // 0x003EC100 ("sound\generic.awd", 0x3AD1E8)

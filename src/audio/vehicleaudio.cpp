@@ -1346,6 +1346,141 @@ void __stdcall UpdateRacerSounds(CVehicleAudioSet *set)
     }
 }
 
+// ValueDB cfg and groups of the skid-layer tuning (Sound/Skids.cfg), .data 0x003EC0E0-0x003EC0FC. The pointers
+// are reloaded for every registration, as in CVehicleAudioSet::Init.
+const char *g_skidCfg = "../export/ValueDB/Sound/Skids.cfg";    // 0x003EC0E0
+const char *g_skidGroup[7] = { "Sound/Skids", "Sound/Skids/Sample1", "Sound/Skids/Sample1/Variant1",
+                               "Sound/Skids/Sample2", "Sound/Skids/Sample2/Variant1",
+                               "Sound/Skids/Sample3", "Sound/Skids/Sample3/Variant1" };    // 0x003EC0E4
+
+// The same registration as RegisterFloatInline, as the game's compiler expanded it into Clear: the entry
+// array is loaded once for the free-slot search.
+static __forceinline void RegisterFloatInlineB(const char *name, const char *group, float *var, const char *cfg)
+{
+    CValueDB *db = g_valueDB;
+    CValueRegistry *r = &db->m_registry;
+    char tag[16];
+    unsigned hash = ValueDBMakeKey(name, group, cfg);
+    CValueEntry *ents = r->m_entries;
+    int slot = r->m_cursor;
+    while (ents[slot].type != VALUE_FREE) {
+        if (++slot >= r->m_capacity)
+            slot = 0;
+    }
+    r->m_cursor = slot;
+    sprintf(tag, "GtCommVa%04d", slot);
+    CValueEntry *e = &r->m_entries[slot];
+    e->name  = name;
+    e->group = group;
+    e->cfg   = cfg;
+    e->hash  = hash;
+    e->flags = 0;
+    r->m_count++;
+    e->type  = VALUE_FLOAT;
+    e->var   = var;
+    e->count = 0;
+    e->min   = 0.0f;
+    e->max   = 0.0f;
+    r->Apply(e);
+    if (r->IsFileEnabled(cfg) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+// The three layer blocks are 0x48 bytes apart from 0x003EC108; the tuned floats start at +8 of each.
+#define LCF(base, k) ((float *)g_engineLayerCfg + (base) + (k))
+#define SKID_INL(name, gi, var) RegisterFloatInlineB(name, g_skidGroup[gi], var, g_skidCfg)
+#define SKID_OUT(name, gi, var) \
+    g_valueDB->m_registry.RegisterFloat(name, g_skidGroup[gi], var, g_skidCfg, 0.0f, 0.0f, 0, 0)
+
+// FUNCTION: 0x0013b480 (NONMATCHING full body, every registration and global in order; 2 remaining causes: (1) register homes: the game's free-slot search keeps the first test's byte in CL/AL with the entry array in EDX (copied to EAX in the loop), ours uses DL with EAX, and the voice zeroing is direct [eax+0xc..] stores with ECX zero where ours (memset) is lea edx,[eax+0xc]; (2) the 7-byte loop-head padding (lea esp,[esp]) lands on different loops, so jump offsets shift; tried: voices/sounds as for loops (zero hoisted into EBX), memset for both (closest), entry array cached in a local for the search (fixed the loop's EAX reload), local loaded before/after the slot)
+// Empties the engine layers (voices, sounds, bank), restarts the sample-start generator and, the first time, registers
+// the skid-layer tuning (Sound/Skids.cfg) with the ValueDB. The first 27 registrations are expanded inline.
+void CEngineLayers::Clear()
+{
+    memset(m_voices, 0, sizeof(m_voices));
+    memset(m_sounds, 0, sizeof(m_sounds));
+    m_bank = 0;
+    m_randB = 0x2B9D6F8;
+    m_randA = (int)0xFD462907;
+    if (g_skidTuned)
+        return;
+
+    SKID_INL("Maximum Slip", 0, &g_slipLimitHi);
+    SKID_INL("Maximum Spin", 0, &g_slipLimitLo);
+    SKID_INL("Emitter Distance AT", 0, &g_layerScaleA);
+    SKID_INL("Emitter Distance RIGHT", 0, &g_layerScaleB);
+    SKID_INL("SlipSpin Lag Min", 0, &g_slipRateLo);
+    SKID_INL("SlipSpin Lag Max", 0, &g_slipRateHi);
+    SKID_INL("Wheel Mode 'Driving' Multipler", 0, &g_wheelSlipScale[0]);
+    SKID_INL("Wheel Mode 'StartLine' Multipler", 0, &g_wheelSlipScale[1]);
+    SKID_INL("Wheel Mode 'Donuts' Multipler", 0, &g_wheelSlipScale[2]);
+    SKID_INL("Wheel Mode 'Drift' Multipler", 0, &g_wheelSlipScale[3]);
+    SKID_INL("Wheel Mode 'Skid' Multipler", 0, &g_wheelSlipScale[4]);
+    SKID_INL("Wheel Mode 'LockUp' Multipler", 0, &g_wheelSlipScale[5]);
+    SKID_INL("Wheel Mode 'OutOfControl' Multipler", 0, &g_wheelSlipScale[6]);
+    SKID_INL("Left Pitch Offset", 0, &g_layerPitchBase[0]);
+    SKID_INL("Right Pitch Offset", 0, &g_layerPitchBase[1]);
+    SKID_INL("Crash Volume Multipler", 0, &g_humanLayerScale);
+    SKID_INL("Slip Speed Multipler", 0, &g_slipPositiveScale);
+
+    // Sample 1: curve points of the slip and spin volume (group 1) and frequency (group 2).
+    SKID_INL("Sample 1 Slip Volume Input Point  0 (X)", 1, LCF(2, 0));
+    SKID_INL("Sample 1 Slip Volume Output Point 0 (Y)", 1, LCF(2, 1));
+    SKID_INL("Sample 1 Slip Volume Input Point  1 (X)", 1, LCF(2, 2));
+    SKID_INL("Sample 1 Slip Volume Output Point 1 (Y)", 1, LCF(2, 3));
+    SKID_INL("Sample 1 Slip Frequency Input Point  0 (X)", 2, LCF(2, 4));
+    SKID_INL("Sample 1 Slip Frequency Output Point 0 (Y)", 2, LCF(2, 5));
+    SKID_INL("Sample 1 Slip Frequency Input Point  1 (X)", 2, LCF(2, 6));
+    SKID_INL("Sample 1 Slip Frequency Output Point 1 (Y)", 2, LCF(2, 7));
+    SKID_INL("Sample 1 Spin Volume Input Point  0 (X)", 1, LCF(2, 8));
+    SKID_INL("Sample 1 Spin Volume Output Point 0 (Y)", 1, LCF(2, 9));
+    SKID_INL("Sample 1 Spin Volume Input Point  1 (X)", 1, LCF(2, 10));
+    SKID_INL("Sample 1 Spin Volume Output Point 1 (Y)", 1, LCF(2, 11));
+    SKID_INL("Sample 1 Spin Frequency Input Point  0 (X)", 2, LCF(2, 12));
+    SKID_INL("Sample 1 Spin Frequency Output Point 0 (Y)", 2, LCF(2, 13));
+    SKID_INL("Sample 1 Spin Frequency Input Point  1 (X)", 2, LCF(2, 14));
+    SKID_INL("Sample 1 Spin Frequency Output Point 1 (Y)", 2, LCF(2, 15));
+    // Sample 2 (groups 3 and 4).
+    SKID_INL("Sample 2 Slip Volume Input Point  0 (X)", 3, LCF(20, 0));
+    SKID_INL("Sample 2 Slip Volume Output Point 0 (Y)", 3, LCF(20, 1));
+    SKID_INL("Sample 2 Slip Volume Input Point  1 (X)", 3, LCF(20, 2));
+    SKID_INL("Sample 2 Slip Volume Output Point 1 (Y)", 3, LCF(20, 3));
+    SKID_INL("Sample 2 Slip Frequency Input Point  0 (X)", 4, LCF(20, 4));
+    SKID_INL("Sample 2 Slip Frequency Output Point 0 (Y)", 4, LCF(20, 5));
+    SKID_INL("Sample 2 Slip Frequency Input Point  1 (X)", 4, LCF(20, 6));
+    SKID_INL("Sample 2 Slip Frequency Output Point 1 (Y)", 4, LCF(20, 7));
+    SKID_INL("Sample 2 Spin Volume Input Point  0 (X)", 3, LCF(20, 8));
+    SKID_INL("Sample 2 Spin Volume Output Point 0 (Y)", 3, LCF(20, 9));
+    SKID_OUT("Sample 2 Spin Volume Input Point  1 (X)", 3, LCF(20, 10));
+    SKID_OUT("Sample 2 Spin Volume Output Point 1 (Y)", 3, LCF(20, 11));
+    SKID_OUT("Sample 2 Spin Frequency Input Point  0 (X)", 4, LCF(20, 12));
+    SKID_OUT("Sample 2 Spin Frequency Output Point 0 (Y)", 4, LCF(20, 13));
+    SKID_OUT("Sample 2 Spin Frequency Input Point  1 (X)", 4, LCF(20, 14));
+    SKID_OUT("Sample 2 Spin Frequency Output Point 1 (Y)", 4, LCF(20, 15));
+    // Sample 3 (groups 5 and 6).
+    SKID_OUT("Sample 3 Slip Volume Input Point  0 (X)", 5, LCF(38, 0));
+    SKID_OUT("Sample 3 Slip Volume Output Point 0 (Y)", 5, LCF(38, 1));
+    SKID_OUT("Sample 3 Slip Volume Input Point  1 (X)", 5, LCF(38, 2));
+    SKID_OUT("Sample 3 Slip Volume Output Point 1 (Y)", 5, LCF(38, 3));
+    SKID_OUT("Sample 3 Slip Frequency Input Point  0 (X)", 6, LCF(38, 4));
+    SKID_OUT("Sample 3 Slip Frequency Output Point 0 (Y)", 6, LCF(38, 5));
+    SKID_OUT("Sample 3 Slip Frequency Input Point  1 (X)", 6, LCF(38, 6));
+    SKID_OUT("Sample 3 Slip Frequency Output Point 1 (Y)", 6, LCF(38, 7));
+    SKID_OUT("Sample 3 Spin Volume Input Point  0 (X)", 5, LCF(38, 8));
+    SKID_OUT("Sample 3 Spin Volume Output Point 0 (Y)", 5, LCF(38, 9));
+    SKID_OUT("Sample 3 Spin Volume Input Point  1 (X)", 5, LCF(38, 10));
+    SKID_OUT("Sample 3 Spin Volume Output Point 1 (Y)", 5, LCF(38, 11));
+    SKID_OUT("Sample 3 Spin Frequency Input Point  0 (X)", 6, LCF(38, 12));
+    SKID_OUT("Sample 3 Spin Frequency Output Point 0 (Y)", 6, LCF(38, 13));
+    SKID_OUT("Sample 3 Spin Frequency Input Point  1 (X)", 6, LCF(38, 14));
+    SKID_OUT("Sample 3 Spin Frequency Output Point 1 (Y)", 6, LCF(38, 15));
+    g_skidTuned = true;
+}
+
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
 // Definitions of globals this TU owns (owner by address: tools/datadefs.py). Initialised data first in
 // address order; .bss in predicted name-hash order (docs/research/bss-order.md).
