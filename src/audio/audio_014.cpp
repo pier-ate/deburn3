@@ -808,7 +808,7 @@ CgsID NextHornSoundId(bool high, CHornState *state)
     return CgsIDFromString(buf);
 }
 
-// FUNCTION: 0x00146480 (NONMATCHING the game hoists the 0.25f threshold into XMM0 before the loop and compares level > xmm0; ours keeps it a memory operand and aligns the loop; tried: literal, 0.25f < level, const local, float local, do-while pointer loop, continue chain, level in a local; M39: the IsPlaying stand-in's g_abFp() clobbers XMM0, the real 0x1CCDD0 is an integer leaf; removing the call (+noinline) lost another audio_014 match (28 -> 27) and did not match this one, reverted)
+// FUNCTION: 0x00146480
 bool CAmbientSlots::IsAnyAudible()
 {
     float limit = 0.25f;

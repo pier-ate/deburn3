@@ -10,7 +10,7 @@ void CInput::SetLargeHold(char player, float level, unsigned mask)
         largeHold[player] = level * 0.9f;
 }
 
-// FUNCTION: 0x00018050  (NONMATCHING: the g_timeNow load is scheduled before the index/device stores; the original loads it after them. Everything else matches)
+// FUNCTION: 0x00018050
 bool CInput::Init()
 {
     for (char i = 0; i < kNumPads; i++) {

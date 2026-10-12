@@ -315,7 +315,7 @@ static CVec2 s_helpPivot  = CVec2(0.5f, 0.5f);          // 0x405178
 static CVec2 s_helpSize   = CVec2(64.0f, 304.0f);       // 0x405180 panel size
 static CVec2 s_helpAnchor = CVec2(512.0f, 96.0f);       // 0x405188 panel anchor
 
-// FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@ (NONMATCHING sep[] stores come before the first text-bank load in ours, after the first push 0x80 in the game, and the m_a8 clear is ordered after the bank load; body otherwise identical; tried: sep decl first/after clear/inside the if/element stores)
+// FUNCTION: 0x00098d20 ?BuildHelpText@COnlineScreen3ABE54@@
 // Joins the key-hint strings, each followed by ", ", into the help text buffer.
 __declspec(noinline) void COnlineScreen3ABE54::BuildHelpText()
 {

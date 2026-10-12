@@ -19,6 +19,8 @@ int g_localOwnerId;
 CLock g_scratchLock;
 CGlobeMesh *g_globeMesh;
 CFeSpriteDef g_sprites[2];
+// Both are addressed from other TUs in the final link, so a store through the sprite pointer may alias them.
+void *volatile g_fe3dEsc[] = { &g_localOwnerId, &g_scratchLock };
 // DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
 bool g_2dState8F;                       // 0x004A1B98
 unsigned int g_2dBatchCount;            // 0x004A1B9C

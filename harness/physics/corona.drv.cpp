@@ -122,13 +122,24 @@ CVec4 g_p72v;
 static void __fastcall Sink2(int a, int b) { g_s1 = a; g_s2 = b; }
 void (__fastcall *volatile g_sink2)(int, int) = Sink2;
 // 0x42B00 CGlowPool::Add: this=ECX, pos=EDX, four stack dwords, ret 0x10.
-void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
+// The real body (copy of src/render/render_016.cpp): a leaf that touches XMM0-2 only, as in the final link.
+__declspec(noinline) void CGlowPool::Add(const RwV3d &pos, const CVec4 &dir, float range, float size, float m14)
 {
-    CONV_STACK(dir); CONV_STACK(range); CONV_STACK(size); CONV_STACK(m14);
-    g_sink2((int)this, (int)&pos);
-    XmmBusy3();                         // p287: the real body only touches XMM0-2
-    g_p72v = dir;
-    g_s2 += (int)(range + size + m14);
+    if (count != max) {
+        CGlowSprite *s = &sprites[count];
+        CVec4 d = dir * 64.0f;
+        s->pos.x = pos.x;
+        s->pos.y = pos.y;
+        s->pos.z = pos.z;
+        s->range = range;
+        s->halfSize = size * 0.5f;
+        s->m_14 = m14;
+        s->dir.x = d.x;
+        s->dir.y = d.y;
+        s->dir.z = d.z;
+        s->m_2C = 0;
+        count++;
+    }
 }
 // 0x1066A0 CPlayerCar::VelocityAt: this=ECX, slot=EAX, p on the stack, ret 4; realigns the stack.
 CVec4 CPlayerCar::VelocityAt(const CVec4 *p) const

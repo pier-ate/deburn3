@@ -104,11 +104,18 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_hlSink[12] = 
 #include "cg1/wstring.h"
 UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
 {
-    CONV_STACK(size);
-    g_hlEsc[0] = (void *)src;
-    g_hlEsc[1] = dst;
-    dst[0] = 1;
-    g_hlSink[1] = size;
-    g_hlLib(2);
-    return (UTF16 *)g_hlEsc[2];
+    // The real body (copy of src/cg1/string/string_001.cpp): the final link sees it, so the caller
+    // knows exactly what it reads and writes (the sep[] stores are scheduled by that).
+    { const void *sizeAddr = &size; (void)sizeAddr; }
+    UTF16 *last = dst + size - 1;
+    while (*dst != 0)
+        dst++;
+    *dst = *src;
+    while (dst < last) {
+        if (*src == 0)
+            return dst;
+        *++dst = *++src;
+    }
+    *last = 0;
+    return last;
 }

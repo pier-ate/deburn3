@@ -76,7 +76,7 @@ CVec4 __stdcall GlobeDirection(float lon, float lat)
     return r;
 }
 
-// FUNCTION: 0x000f30f0  (NONMATCHING: draw-callback store comes after the g_localOwnerId load, and the first pos store is scheduled earlier; tried CVec4/raw temps, sequential statements; M39: temporary CVec2 for pos only (7 lines, best), both temporaries, owner local before the draw store, draw before colour, raw pos.x/y)
+// FUNCTION: 0x000f30f0
 bool InitGlobeSprite(CFeSpriteDef *spr)
 {
     CVec2 p(0.0f, 0.0f);                // named locals keep four separate stack slots

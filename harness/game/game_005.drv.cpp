@@ -3,11 +3,6 @@
 
 // Stand-ins for globals owned by other TUs.
 CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C = 0x004AE20C)
-CPadDevice g_padDevices[kNumPads];      // 0x004AE2A4
-bool       g_752D33;
-int        g_557A70;
-volatile float g_timeNow;
-float g_timeStep;
 
 struct CCar { char pad[0x18f8]; bool b18f8; char pad2[0x19a8 - 0x18f9]; bool b19a8; char pad3[0x27d0 - 0x19a9]; char player; };
 

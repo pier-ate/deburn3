@@ -1696,7 +1696,7 @@ void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
                              &g_fxSparkFlags[i], 1, 1);
 }
 
-// FUNCTION: 0x00187ac0 (NONMATCHING body, calls and convention match instruction for instruction except the loop: the game hoists xorps xmm3 (the 0.0 of the z test) out of the loop with a jmp over the loop-head padding, we keep xorps xmm0 inside; tried: p.z < 0 / 0 > p.z / !(p.z >= 0), do-while)
+// FUNCTION: 0x00187ac0
 // Like FxGlowStreaks, but each point picks its velocity by the side of the car it is on: points
 // with z < 0 use velBack, the others velFront.
 void __fastcall FxGlowStreaksSided(int, int index, SFxGlowOwner *owner, SFxMatCar *car, const CVec4 *velFront, const CVec4 *velBack, const CVec4 *a, float size)

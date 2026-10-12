@@ -67,14 +67,26 @@ extern "C" void RwVoiceSetChannelLevel(void *v, int ch, float l) { g_abEscape = 
 PIN_FUNC(RwVoiceSetChannelLevel);
 
 // 0x1CCDD0: this=EAX, returns AL (a jump-table leaf over the voice state; clobbers ECX/EDX).
-bool CVoice::IsPlaying()
+// The real body (0x1CCDD0 jump-table leaf: touches EAX/ECX/EDX only, XMM untouched), so callers
+// know exactly what it clobbers as they do in the final link.
+__declspec(noinline) bool CVoice::IsPlaying()
 {
-    unsigned char state = flags31;
-    unsigned char flags = flags37;
-    g_abFp();
-    if (state == 3)
-        return (flags & 0x40) != 0;
-    return state != 0;
+    unsigned char *b = (unsigned char *)this;
+    unsigned char st = b[0x34];
+    if (st > 3)
+        return false;
+    if (st == 2)
+        return (b[0x37] & 8) != 0;
+    unsigned char f = b[0x37];
+    unsigned char *p = *(unsigned char **)(b + 0xc);
+    if (!(f & 0x40))
+        return (p[0x8a] >> 1) & 1;
+    if (f & 0x80) {
+        if (!(p[0x8a] & 2) && st == 0)
+            b[0] = 1;
+        return true;
+    }
+    return false;
 }
 
 // 0x1C9DE0: this=EBX, bank=EAX.
