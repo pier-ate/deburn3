@@ -31,7 +31,7 @@ int           g_feTextureId;
 CFeTexDict    g_feTexDict;
 void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     g_feSink[8] = (int)mem;

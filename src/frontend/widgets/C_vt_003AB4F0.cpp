@@ -166,7 +166,7 @@ void C_vt_003AB4F0::Slot0(int arg)
     case 1:
         limit = 0.0f;
         if (m_fade < 0.0f && Raw<void *>(0x34)) {
-            g_feTexDict.Free(Raw<void *>(0x34), m_layer + 1);
+            g_feTexDict.Free(m_layer + 1, Raw<void *>(0x34));
             Raw<void *>(0x34) = 0;
         }
         break;
@@ -438,15 +438,15 @@ void C_vt_003AB4F0::Close()
     void *&s20 = *(void **)(p + 0x20);
     void *spr20 = s20;
     m_65 = false;
-    if (spr20) { g_feTexDict.Free(spr20, layer); s20 = 0; }
+    if (spr20) { g_feTexDict.Free(layer, spr20); s20 = 0; }
     void *&s4c = *(void **)(p + 0x4C);
-    if (s4c) { g_feTexDict.Free(s4c, layer3); s4c = 0; }
+    if (s4c) { g_feTexDict.Free(layer3, s4c); s4c = 0; }
     void *&s58 = *(void **)(p + 0x58);
-    if (s58) { g_feTexDict.Free(s58, layer4); s58 = 0; }
+    if (s58) { g_feTexDict.Free(layer4, s58); s58 = 0; }
     void *&s50 = *(void **)(p + 0x50);
-    if (s50) { g_feTexDict.Free(s50, layer5); s50 = 0; }
+    if (s50) { g_feTexDict.Free(layer5, s50); s50 = 0; }
     void *&s54 = *(void **)(p + 0x54);
-    if (s54) { g_feTexDict.Free(s54, layer4); s54 = 0; }
+    if (s54) { g_feTexDict.Free(layer4, s54); s54 = 0; }
     void **b = (void **)(p + 0x38);
     int n = 5;
     do {

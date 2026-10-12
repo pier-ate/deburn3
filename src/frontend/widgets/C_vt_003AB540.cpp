@@ -242,8 +242,8 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
 void C_vt_003AB540::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_860, m_layer + 1);
-    g_feTexDict.Free(m_864, m_layer);
+    g_feTexDict.Free(m_layer + 1, m_860);
+    g_feTexDict.Free(m_layer, m_864);
     g_feHeapLayers[m_layer + 1].m_0C = 0;
     m_860 = 0;
     m_864 = 0;

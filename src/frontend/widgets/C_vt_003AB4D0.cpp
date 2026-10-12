@@ -531,7 +531,7 @@ void C_vt_003AB4D0::Slot0(int arg)
         Func_E0440(arg);
         if (FeLoaderRaw<int>(0x240) != 0x1A) {
             if (g_fe4A1D58) {
-                g_feTexDict.Free(g_fe4A1D58, m_layer + 8);
+                g_feTexDict.Free(m_layer + 8, g_fe4A1D58);
                 g_fe4A1D58 = 0;
             }
             g_feLoader.Func_154A0();
@@ -915,7 +915,7 @@ void C_vt_003AB4D0::Release()
     int le = m_layer + 0xE;
     Raw<char>(0xA) = 0;
     if (Raw<void *>(0x188)) {
-        g_feTexDict.Free(Raw<void *>(0x188), m_layer + 6);
+        g_feTexDict.Free(m_layer + 6, Raw<void *>(0x188));
         Raw<void *>(0x188) = 0;
     }
     if (Raw<void *>(0x17C)) {
@@ -1538,19 +1538,19 @@ void C_vt_003AB4D0::Func_DD9C0()
     g_feHeapLayers[l10].mode = 0;
     FeFreeRootSprite(Raw<CFeSpriteDef *>(0x24C));
     Raw<CFeSpriteDef *>(0x24C) = 0;
-    g_feTexDict.Free(Raw<void *>(0x230), l0a);
+    g_feTexDict.Free(l0a, Raw<void *>(0x230));
     Raw<void *>(0x230) = 0;
-    g_feTexDict.Free(Raw<void *>(0x238), l0f);
+    g_feTexDict.Free(l0f, Raw<void *>(0x238));
     Raw<void *>(0x238) = 0;
-    g_feTexDict.Free(Raw<void *>(0x234), l0f);
+    g_feTexDict.Free(l0f, Raw<void *>(0x234));
     Raw<void *>(0x234) = 0;
-    g_feTexDict.Free(Raw<void *>(0x23C), l10);
+    g_feTexDict.Free(l10, Raw<void *>(0x23C));
     Raw<void *>(0x23C) = 0;
-    g_feTexDict.Free(Raw<void *>(0x244), l12);
+    g_feTexDict.Free(l12, Raw<void *>(0x244));
     Raw<void *>(0x244) = 0;
-    g_feTexDict.Free(Raw<void *>(0x240), l11);
+    g_feTexDict.Free(l11, Raw<void *>(0x240));
     Raw<void *>(0x240) = 0;
-    g_feTexDict.Free(Raw<void *>(0x248), l10);
+    g_feTexDict.Free(l10, Raw<void *>(0x248));
     Raw<void *>(0x248) = 0;
     void **p = (void **)((char *)this + 0xAC);
     for (int n = 12; n; n--, p += 4) {
@@ -1619,7 +1619,7 @@ void C_vt_003AB4D0::Func_DA910(float t)
             col.w = 1.0f;
     }
     if (Flash()) {
-        g_feTexDict.Free(Flash(), m_layer + 0xD);
+        g_feTexDict.Free(m_layer + 0xD, Flash());
         Flash() = 0;
         Spr(m_last)->p.m_2c = 1.0f;
         Func_E09F0();
@@ -2464,11 +2464,11 @@ void C_vt_003AB4D0::Func_DA0B0()
             goto next;
         release:
             if (*slot) {
-                g_feTexDict.Free(*slot, l8);
+                g_feTexDict.Free(l8, *slot);
                 *slot = 0;
             }
             if (*slot2) {
-                g_feTexDict.Free(*slot2, l9);
+                g_feTexDict.Free(l9, *slot2);
                 *slot2 = 0;
             }
         next:
@@ -2511,11 +2511,11 @@ void C_vt_003AB4D0::Func_E0E80()
     g_sfx.Play(g_sfx.m_channelB, 0xE137FC2324D40000ui64, 0.24f, 1.0f, false, 0.0f);
     g_fe4A1D54 = false;
     if (g_fe4A1D50) {
-        g_feTexDict.Free(g_fe4A1D50, layer);
+        g_feTexDict.Free(layer, g_fe4A1D50);
         g_fe4A1D50 = 0;
     }
     if (g_fe4A1D58) {
-        g_feTexDict.Free(g_fe4A1D58, layer);
+        g_feTexDict.Free(layer, g_fe4A1D58);
         g_fe4A1D58 = 0;
     }
     if (Raw<void *>(0x1F0)) {
@@ -2646,7 +2646,7 @@ void C_vt_003AB4D0::Func_DAED0()
             Raw<CFeFlashSprite *>(0x1F0)->p.m_24 = 0.0f;
             Raw<CFeFlashSprite *>(0x1F0)->p.m_28 = 0.0f;
         } else if (Raw<CFeFlashSprite *>(0x1F0 + i * 4)) {
-            g_feTexDict.Free(Raw<CFeFlashSprite *>(0x1F0 + i * 4), l8);
+            g_feTexDict.Free(l8, Raw<CFeFlashSprite *>(0x1F0 + i * 4));
             Raw<CFeFlashSprite *>(0x1F0 + i * 4) = 0;
         }
     }

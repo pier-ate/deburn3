@@ -125,7 +125,7 @@ bool COnlineScreen3ABF94::Activate()
         g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
         g_fe_5559A4 = false;
         if (g_fe_55599C) {
-            g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+            g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
             g_fe_55599C = 0;
         }
     }
@@ -373,7 +373,7 @@ void COnlineScreen3ABF94::PollNameEntry()
             g_fe_5559A4 = false;
             if (same == 0) {
                 if (g_fe_55599C) {
-                    g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
                     g_fe_55599C = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -382,7 +382,7 @@ void COnlineScreen3ABF94::PollNameEntry()
                 FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
             } else {
                 if (g_fe_55599C) {
-                    g_feTexDict.Free(g_fe_55599C, g_widgetMgr.m_w4BF0.m_layer + 1);
+                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
                     g_fe_55599C = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

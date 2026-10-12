@@ -51,7 +51,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
 }
 void C_vt_003AB538::Slot0(int arg) { g_sink[0] = arg; }
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

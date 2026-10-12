@@ -45,7 +45,7 @@ void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
 #ifndef FE_INLINE_FEFREE
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
 // that uses EDX and ESI (saved).
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     g_feSink[8] = (int)mem;
@@ -68,7 +68,7 @@ extern "C" int __cdecl _purecall() { return 0; }
 #ifdef FE_FEFREE
 CFeTexDict g_feTexDict;
 // 0x1C68C0 stand-in: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

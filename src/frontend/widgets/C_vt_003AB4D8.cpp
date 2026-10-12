@@ -12,7 +12,7 @@
 void C_vt_003AB4D8::FreeExtra()
 {
     if (m_extra) {
-        g_feTexDict.Free(m_extra, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_extra);
         m_extra = 0;
     }
 }
@@ -60,8 +60,8 @@ bool C_vt_003AB4D8::Init()
 // FUNCTION: 0x000d0820
 void C_vt_003AB4D8::Release()
 {
-    g_feTexDict.Free(m_panel, m_layer);
+    g_feTexDict.Free(m_layer, m_panel);
     m_panel = 0;
-    g_feTexDict.Free(m_textSprite, m_layer + 1);
+    g_feTexDict.Free(m_layer + 1, m_textSprite);
     m_active = false;
 }

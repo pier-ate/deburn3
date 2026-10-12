@@ -15,7 +15,7 @@ void *volatile harness_escape_feWidgets = &g_feWidgets;
 // 0x1C68C0 CFeTexDict::Free: `inline` in the 2D library's file, so LTCG inlines it across files.
 // The address keeps the out-of-line copy (as the game's 0x1C68C0).
 CFeTexDict g_feTexDict;
-inline void CFeTexDict::Free(void *mem, int layer)
+inline void CFeTexDict::Free(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeHeapLayer *l = &m_layers[layer];
@@ -32,5 +32,5 @@ inline void CFeTexDict::Free(void *mem, int layer)
         block->next->prev = block;
     l->blocks.heap->freeList = block;
 }
-typedef void (CFeTexDict::*PFN_FeFree)(void *, int);
+typedef void (CFeTexDict::*PFN_FeFree)(int, void *);
 PFN_FeFree volatile harness_keep_feFree = &CFeTexDict::Free;

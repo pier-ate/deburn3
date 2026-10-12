@@ -226,7 +226,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
 {
     switch (which) {
     case 0: Set2DTextureOutOfLine(tex); break;
-    case 1: g_feTexDict.Free(mem, layer); break;
+    case 1: g_feTexDict.Free(layer, mem); break;
     case 2: Set2DTexelBias(x, y); break;
     case 3: Flush2D(); break;
     case 4: g_sink = (int)g_feTexDict.Alloc(count, layer); break;

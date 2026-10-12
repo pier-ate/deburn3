@@ -15,7 +15,7 @@ CFeWidget    *g_feWidgets;
 void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
 CFeTexDict g_feTexDict;
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);

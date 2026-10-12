@@ -2477,6 +2477,13 @@ left, so every caller's code may move as well (the Alloc swap fixed four callers
 apply the swap, then run progress on all 49 TUs and compare per function. FreeInline (the header copy for loops) already
 matches its inlined sites (0xD3860), because there the layer is a load plus movsx (match_m23).
 
+*Applied in esc47_freeorder (2026-10-12):* feheap.h now declares `Free(int layer, void *mem)`; 230 sites in 82 files
+(src, include, harness stand-ins) were swapped with `tools/swapargs.py` (generic: name, arity, receiver regex, dry run by
+default) plus three member-pointer typedefs `PFN_FeFree` by hand (the tool only rewrites calls and declarations of the
+name). Full progress before/after: 0x1C68C0 MATCH, no other function changed status, so none of the ~200 callers'
+right-to-left evaluation moved (convprobe: callers load layer into ECX and mem into EAX either way). FreeInline keeps
+`(mem, layer)`.
+
 **2. The enclosing branch decides it for a reloaded pointer plus a loop counter: 0x119C00 (not matched).** The loop
 `char *s = &this->ps[i + 0x4B2]` (ps reloaded each pass into EDX, i in ECX) gives the game's `[ecx+edx]` or ours
 `[edx+ecx]` depending only on the code before the loop (research/esc46_sib/branchctx.cpp):

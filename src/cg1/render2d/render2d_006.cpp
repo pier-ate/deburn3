@@ -193,13 +193,12 @@ void __fastcall SetupGradientRect(const CVec4 *c0, CFeSpriteDef *spr, const CVec
     spr->SetupScaledRect(anchor, pivot, size, *(int *)b0, *(int *)b1, style);
 }
 
-// FUNCTION: 0x001c68c0 (NONMATCHING only the lea operand order differs: [edx+ecx+4] vs the original's [ecx+edx+4]; tried: &m_layers[layer].blocks, layer[m_layers], char* arithmetic x3, list/block declaration order (swapping moves mem to the stack), a layers/entry local, a forwarder to FreeInline.
-// esc46_sib: CAUSE FOUND, not applied: the original is declared `Free(int layer, void *mem)` (like Alloc(parent, layer)). That
-// declaration gives every instruction of 0x1C68C0 with the same registers (mem=EAX, layer=ECX, this on the stack); (mem, layer)
-// gives ours (probe research/esc46_sib/freeorder.cpp). Applying it swaps feheap.h and ~228 call sites in 49 files: merge item.)
+// FUNCTION: 0x001c68c0
+// The original declares it `Free(int layer, void *mem)` (like Alloc(parent, layer)); with (mem, layer) the lea was
+// [edx+ecx+4] instead of the game's [ecx+edx+4] (esc46_sib, research/esc46_sib/freeorder.cpp; applied in esc47_freeorder).
 // FeFree: returns a sprite block to its layer's heap. The game compiles this `inline` (LTCG
 // inlines it into several widgets); written out of line here so the file stands alone.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

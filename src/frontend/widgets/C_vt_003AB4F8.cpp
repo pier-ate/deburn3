@@ -34,5 +34,5 @@ void C_vt_003AB4F8::Slot0(int arg)
 void C_vt_003AB4F8::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_sprite, m_layer);
+    g_feTexDict.Free(m_layer, m_sprite);
 }

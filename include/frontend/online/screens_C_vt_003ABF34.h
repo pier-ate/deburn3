@@ -92,7 +92,7 @@ inline void FeReleaseBlockWidget(C_vt_003AB590 &w)
         void *&block = w.Raw<void *>(0x14);
         w.m_active = false;
         if (block) {
-            g_feTexDict.Free(block, w.m_layer);
+            g_feTexDict.Free(w.m_layer, block);
             block = 0;
         }
     }

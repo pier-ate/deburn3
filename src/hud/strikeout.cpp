@@ -312,15 +312,15 @@ void CStrikeWidget::Slot2(bool on, int state, int prevState)
 void CStrikeIcon::Free()
 {
     if (tex0) {
-        dict->Free(tex0, layerA);
+        dict->Free(layerA, tex0);
         tex0 = 0;
     }
     if (tex1) {
-        dict->Free(tex1, layerA);
+        dict->Free(layerA, tex1);
         tex1 = 0;
     }
     if (tex2) {
-        dict->Free(tex2, layerB);
+        dict->Free(layerB, tex2);
         tex2 = 0;
     }
     state = 3;
@@ -394,7 +394,7 @@ bool StrikeIconFadeOut(CStrikeIcon *icon)
             c.w = (0.65f - t) * 2.5f;
             back->colour = c;
         } else {
-            icon->dict->Free(icon->tex2, icon->layerB);
+            icon->dict->Free(icon->layerB, icon->tex2);
             icon->tex2 = 0;
         }
     }
@@ -772,7 +772,7 @@ bool StrikeIconHold(CStrikeIcon *icon)
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
             } else {
-                icon->dict->Free(icon->tex1, icon->layerA);
+                icon->dict->Free(icon->layerA, icon->tex1);
                 icon->tex1 = 0;
             }
         }
@@ -837,7 +837,7 @@ bool StrikeIconBurstOut(CStrikeIcon *icon)
                 c.w = (end - d) * 4.0f;
                 spr->colour = c;
             } else {
-                icon->dict->Free(icon->tex1, icon->layerA);
+                icon->dict->Free(icon->layerA, icon->tex1);
                 icon->tex1 = 0;
             }
         }

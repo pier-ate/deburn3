@@ -32,7 +32,7 @@ void *volatile g_escape4B8[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets, 
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);

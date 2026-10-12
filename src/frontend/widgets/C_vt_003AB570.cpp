@@ -93,11 +93,11 @@ void C_vt_003AB570::Release()
 {
     m_active = false;
     if (m_0c) {
-        g_feTexDict.Free(m_0c, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_0c);
         m_0c = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(m_10, m_layer);
+        g_feTexDict.Free(m_layer, m_10);
         m_10 = 0;
     }
 }

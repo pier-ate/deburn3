@@ -161,12 +161,12 @@ void C_vt_003AB4A0::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     m_active = false;
-    g_feTexDict.Free(m_0c, layer);
+    g_feTexDict.Free(layer, m_0c);
     m_0c = 0;
-    g_feTexDict.Free(m_14, textLayer);
+    g_feTexDict.Free(textLayer, m_14);
     m_14 = 0;
     if (m_10) {
-        g_feTexDict.Free(m_10, textLayer);
+        g_feTexDict.Free(textLayer, m_10);
         m_10 = 0;
     }
     FeFreeRootSprite(m_18);

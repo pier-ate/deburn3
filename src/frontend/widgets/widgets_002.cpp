@@ -387,7 +387,7 @@ void C_vt_003AB488::ResetTally()
     *(float *)&m_a4[0xd4 - 0xa4] = 0.0f;
     CFeTallyObj *t = (CFeTallyObj *)&m_tally;
     if (t->m_0c) {
-        t->m_dict->Free(t->m_0c, t->m_layerA);
+        t->m_dict->Free(t->m_layerA, t->m_0c);
         t->m_0c = 0;
     }
     t->FreeSprites();
@@ -1054,7 +1054,7 @@ void CFeTally::Update(float dt)
                 s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
                 t->m_b57 = 0;
                 if (t->m_extra[1]) {
-                    t->m_dict->Free(t->m_extra[1], t->m_layerB);
+                    t->m_dict->Free(t->m_layerB, t->m_extra[1]);
                     t->m_extra[1] = 0;
                 }
             } else {
@@ -1068,7 +1068,7 @@ void CFeTally::Update(float dt)
                 s->pos = CVec2(0.0f, q.y) - s->size * CVec2(0.5f, 0.0f);
                 t->m_b57 = 0;
                 if (t->m_extra[0]) {
-                    t->m_dict->Free(t->m_extra[0], t->m_layerB);
+                    t->m_dict->Free(t->m_layerB, t->m_extra[0]);
                     t->m_extra[0] = 0;
                 }
             } else {
@@ -1138,7 +1138,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
 void CFeTallyObj::Rebuild(int parent, int inv)
 {
     if (*(CFeSpriteDef * volatile *)&m_extra[0]) {
-        m_dict->Free(m_extra[0], m_layerB);
+        m_dict->Free(m_layerB, m_extra[0]);
         m_extra[0] = 0;
     }
     CVec2 anchor(0.0f, 55.0f);
@@ -1158,7 +1158,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
 {
     if (invLeft) {
         if (*(CFeSpriteDef * volatile *)&m_extra[0]) {
-            m_dict->Free(m_extra[0], m_layerB);
+            m_dict->Free(m_layerB, m_extra[0]);
             m_extra[0] = 0;
         }
         CVec2 size(70.0f, 70.0f);
@@ -1172,7 +1172,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
     }
     if (invRight) {
         if (m_extra[1]) {
-            m_dict->Free(m_extra[1], m_layerB);
+            m_dict->Free(m_layerB, m_extra[1]);
             m_extra[1] = 0;
         }
         CVec2 size(70.0f, 70.0f);

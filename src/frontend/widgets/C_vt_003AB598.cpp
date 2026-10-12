@@ -104,14 +104,14 @@ void C_vt_003AB598::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feTexDict.Free(m_iconA, layer + 1);
+    g_feTexDict.Free(layer + 1, m_iconA);
     m_iconA = 0;
-    g_feTexDict.Free(m_iconB, layer + 1);
+    g_feTexDict.Free(layer + 1, m_iconB);
     m_iconB = 0;
     if (!(g_race.current && g_race.current == &g_special)) {
-        g_feTexDict.Free(m_barA, layer);
+        g_feTexDict.Free(layer, m_barA);
         m_barA = 0;
-        g_feTexDict.Free(m_barB, layer);
+        g_feTexDict.Free(layer, m_barB);
         m_barB = 0;
     }
 }

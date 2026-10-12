@@ -14,9 +14,9 @@ void COnlineScreen3ABE8C::ShowLobbyError(int code)
 {
     m_state = 2;
     g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
     if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554994, g_fe_554968);
+        g_feTexDict.Free(g_fe_554968, g_fe_554994);
         g_fe_554994 = 0;
     }
     g_fe_554990 = 0;

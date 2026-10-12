@@ -179,13 +179,13 @@ void C_vt_003AB4B0::Release()
     int layer = m_layer;
     m_active = false;
     if (m_spriteA) {
-        g_feTexDict.Free(m_spriteA, layer);
+        g_feTexDict.Free(layer, m_spriteA);
         m_spriteA = 0;
     }
     FeFreeRootSprite(m_root);
     m_root = 0;
     if (m_spriteB) {
-        g_feTexDict.Free(m_spriteB, layer);
+        g_feTexDict.Free(layer, m_spriteB);
         m_spriteB = 0;
     }
 }

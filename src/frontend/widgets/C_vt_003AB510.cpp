@@ -15,17 +15,17 @@ void C_vt_003AB510::Release()
 {
     m_active = false;
     if (m_14) {
-        g_feTexDict.Free(m_14, m_layer);
+        g_feTexDict.Free(m_layer, m_14);
         m_14 = 0;
     }
     if (m_18) {
-        g_feTexDict.Free(m_18, m_layer);
+        g_feTexDict.Free(m_layer, m_18);
         m_18 = 0;
     }
-    g_feTexDict.Free(m_1c, m_layer + 1);
-    g_feTexDict.Free(m_20, m_layer);
-    g_feTexDict.Free(m_24, m_layer);
-    g_feTexDict.Free(m_28, m_layer);
+    g_feTexDict.Free(m_layer + 1, m_1c);
+    g_feTexDict.Free(m_layer, m_20);
+    g_feTexDict.Free(m_layer, m_24);
+    g_feTexDict.Free(m_layer, m_28);
     m_1c = 0;
     m_20 = 0;
     m_24 = 0;

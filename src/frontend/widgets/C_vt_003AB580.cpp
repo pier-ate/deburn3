@@ -86,7 +86,7 @@ void C_vt_003AB580::Release()
     int layer = m_layer;
     m_active = false;
     for (int i = 0; i < 6; i++) {
-        g_feTexDict.Free(m_sprites[i], layer);
+        g_feTexDict.Free(layer, m_sprites[i]);
         m_sprites[i] = 0;
     }
 }

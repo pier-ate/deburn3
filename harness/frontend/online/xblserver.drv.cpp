@@ -31,7 +31,7 @@ void COnlineScreen3ABE44::PollAuth()
     g_onlSink[4] = ((int *)this)[2] + a + b;
 }
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

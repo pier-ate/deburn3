@@ -13,7 +13,7 @@ void C_vt_003AB528::Release()
     int layer = m_layer;
     m_active = false;
     for (int i = 0; i < m_count; i++) {
-        g_feTexDict.Free(m_items[i], layer);
+        g_feTexDict.Free(layer, m_items[i]);
         m_items[i] = 0;
     }
 }

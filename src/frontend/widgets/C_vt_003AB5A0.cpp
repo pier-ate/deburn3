@@ -356,10 +356,10 @@ void C_vt_003AB5A0::Slot0(int arg)
 void C_vt_003AB5A0::Func_CCC90()
 {
     m_active = false;
-    g_feTexDict.Free(Raw<void *>(0x80), m_layer);
-    g_feTexDict.Free(Raw<void *>(0x84), m_layer + 1);
+    g_feTexDict.Free(m_layer, Raw<void *>(0x80));
+    g_feTexDict.Free(m_layer + 1, Raw<void *>(0x84));
     if (Raw<void *>(0x44)) {
-        g_feTexDict.Free(Raw<void *>(0x44), m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x44));
         Raw<void *>(0x44) = 0;
     }
     if (Raw<void *>(0x20)) {

@@ -46,15 +46,15 @@ void C_vt_003AB568::Release()
 {
     m_active = false;
     if (m_left) {
-        g_feTexDict.Free(m_left, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_left);
         m_left = 0;
     }
     if (m_right) {
-        g_feTexDict.Free(m_right, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_right);
         m_right = 0;
     }
     if (m_name) {
-        g_feTexDict.Free(m_name, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_name);
         m_name = 0;
     }
 }

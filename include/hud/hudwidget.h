@@ -118,12 +118,12 @@ struct CHudView
     void        Reset();                // 0x001C66F0 (this=EAX; CSpriteView::Reset, render/eatrax.h)
     // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
     // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
-    // CFeTexDict::Free 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
+    // CFeTexDict::Free(int pool, void *spr) 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).
     CHudSprite *AllocSprite(int pool, CHudSprite *parent)
     {
         return (CHudSprite *)((CFeTexDict *)this)->Alloc((int)parent, pool);
     }
-    void        FreeSprite(int pool, CHudSprite *spr) { ((CFeTexDict *)this)->Free(spr, pool); }
+    void        FreeSprite(int pool, CHudSprite *spr) { ((CFeTexDict *)this)->Free(pool, spr); }
     void        MoveSprite(CHudSprite *spr, int fromPool, int toPool);  // 0x000487A0 (this on the stack, spr=EAX, from=EDX, to=ECX, ret 4; src/render/C_vt_003AB368.cpp)
 };
 

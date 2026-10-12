@@ -125,10 +125,10 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
 void C_vt_003AB498::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_text, m_layer + 1);
+    g_feTexDict.Free(m_layer + 1, m_text);
     if (m_cursor)
-        g_feTexDict.Free(m_cursor, m_layer + 1);
-    g_feTexDict.Free(m_frame, m_layer);
+        g_feTexDict.Free(m_layer + 1, m_cursor);
+    g_feTexDict.Free(m_layer, m_frame);
     g_feHeapLayers[m_layer + 1].m_0C = 0;
     m_text = 0;
     m_cursor = 0;

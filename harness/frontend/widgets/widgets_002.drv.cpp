@@ -22,7 +22,7 @@ CVec4         g_hudWhite;
 void *volatile g_escape002[] = { &g_feHeapLayers, &g_font, &g_feColourOne, &g_hudWhite, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);

@@ -48,7 +48,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parentId, int pool)
 // The pool index is used as a shift count so that it arrives in ECX like the game's (the stand-in's
 // arithmetic is not the game's; only the interface and the clobbers matter).
 int g_poolShiftBase = 1;
-void CFeTexDict::Free(void *mem, int pool)
+void CFeTexDict::Free(int pool, void *mem)
 {
     CHudSprite *spr = (CHudSprite *)mem;
     CONV_STACK_THIS();

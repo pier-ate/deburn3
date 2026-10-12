@@ -314,7 +314,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
         void *block = g_fe_554954;
         g_fe_55494A = false;
         if (block) {
-            g_feTexDict.Free(block, g_fe_554948);
+            g_feTexDict.Free(g_fe_554948, block);
             g_fe_554954 = 0;
         }
     }
@@ -441,7 +441,7 @@ void COnlineScreen3ABF9C::Func_B06F0()
     if (g_fe_55494A) {
         g_fe_55494A = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_feTexDict.Free(g_fe_554948, g_fe_554954);
             g_fe_554954 = 0;
         }
     }
@@ -503,7 +503,7 @@ void COnlineScreen3ABF9C::Func_B08A0()
     if (g_fe_55494A) {
         g_fe_55494A = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_feTexDict.Free(g_fe_554948, g_fe_554954);
             g_fe_554954 = 0;
         }
     }

@@ -525,11 +525,11 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
 void C_vt_003AB538::Release()
 {
     m_active = false;
-    g_feTexDict.Free(Raw<void *>(0x88), m_layer);
+    g_feTexDict.Free(m_layer, Raw<void *>(0x88));
     if (Raw<char>(0x90) != 5)
-        g_feTexDict.Free(Raw<void *>(0x8C), m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x8C));
     if (Raw<void *>(0x4C)) {
-        g_feTexDict.Free(Raw<void *>(0x4C), m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, Raw<void *>(0x4C));
         Raw<void *>(0x4C) = 0;
     }
     if (Raw<void *>(0x38)) {

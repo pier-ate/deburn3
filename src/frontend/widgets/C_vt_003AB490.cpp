@@ -640,18 +640,18 @@ slideOut: {
 void C_vt_003AB490::Release()
 {
     m_active = false;
-    g_feTexDict.Free(m_10, m_layer);
+    g_feTexDict.Free(m_layer, m_10);
     m_10 = 0;
     if (m_0c) {
         int textLayer = m_layer + 1;
         g_feHeapLayers[textLayer].m_0C = 0;
         FeFreeRootSprite(m_18);
         m_18 = 0;
-        g_feTexDict.Free(m_0c, textLayer);
+        g_feTexDict.Free(textLayer, m_0c);
         m_0c = 0;
     }
     if (m_14) {
-        g_feTexDict.Free(m_14, m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_14);
         m_14 = 0;
     }
 }

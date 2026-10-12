@@ -25,19 +25,19 @@ void C_vt_003AB4C0::Release()
 {
     m_active = false;
     if (m_sprites[0]) {
-        g_feTexDict.Free(m_sprites[0], m_layer);
+        g_feTexDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (m_sprites[1]) {
-        g_feTexDict.Free(m_sprites[1], m_layer);
+        g_feTexDict.Free(m_layer, m_sprites[1]);
         m_sprites[1] = 0;
     }
     if (m_sprites[3]) {
-        g_feTexDict.Free(m_sprites[3], m_layer);
+        g_feTexDict.Free(m_layer, m_sprites[3]);
         m_sprites[3] = 0;
     }
     if (m_sprites[2]) {
-        g_feTexDict.Free(m_sprites[2], m_layer);
+        g_feTexDict.Free(m_layer, m_sprites[2]);
         m_sprites[2] = 0;
     }
     g_feHeapLayers[m_layer].m_0C = 0;
@@ -256,7 +256,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     Raw<bool>(0x6d) = false;
     Raw<float>(0x50) = width;
     if (m_sprites[0]) {
-        g_feTexDict.Free(m_sprites[0], m_layer);
+        g_feTexDict.Free(m_layer, m_sprites[0]);
         m_sprites[0] = 0;
     }
     if (text) {

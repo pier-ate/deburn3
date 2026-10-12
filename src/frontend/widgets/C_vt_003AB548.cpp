@@ -8,29 +8,29 @@ void C_vt_003AB548::Release()
     int layer = m_layer;
     m_active = false;
     if (m_18.first) {
-        g_feTexDict.Free(m_18.first, layer + 1);
+        g_feTexDict.Free(layer + 1, m_18.first);
         m_18.first = 0;
-        g_feTexDict.Free(m_18.second, layer + 1);
+        g_feTexDict.Free(layer + 1, m_18.second);
         m_18.second = 0;
     }
     for (int i = 0; i < 2; i++) {
         if (m_pairs[i].first) {
-            g_feTexDict.Free(m_pairs[i].first, layer);
+            g_feTexDict.Free(layer, m_pairs[i].first);
             m_pairs[i].first = 0;
-            g_feTexDict.Free(m_pairs[i].second, layer);
+            g_feTexDict.Free(layer, m_pairs[i].second);
             m_pairs[i].second = 0;
         }
     }
     if (m_0C) {
-        g_feTexDict.Free(m_0C, layer + 1);
+        g_feTexDict.Free(layer + 1, m_0C);
         m_0C = 0;
     }
     if (m_14) {
-        g_feTexDict.Free(m_14, layer);
+        g_feTexDict.Free(layer, m_14);
         m_14 = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(m_10, layer);
+        g_feTexDict.Free(layer, m_10);
         m_10 = 0;
     }
 }

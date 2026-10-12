@@ -46,11 +46,11 @@ void C_vt_003AB520::Release()
         g_feTexDict.FreeInline(rows[i], m_layer);
         rows[i] = 0;
         if (i < Raw<int>(0x58) && (&Raw<void *>(0x4C))[i]) {
-            g_feTexDict.Free((&Raw<void *>(0x4C))[i], m_layer);
+            g_feTexDict.Free(m_layer, (&Raw<void *>(0x4C))[i]);
             (&Raw<void *>(0x4C))[i] = 0;
         }
         if (i == 0 && Raw<void *>(0x54)) {
-            g_feTexDict.Free(Raw<void *>(0x54), m_layer);
+            g_feTexDict.Free(m_layer, Raw<void *>(0x54));
             Raw<void *>(0x54) = 0;
         }
         g_feTexDict.FreeInline((&Raw<void *>(0x68))[i], m_layer + 1);
@@ -1170,41 +1170,41 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
 void C_vt_003AB4A8::Func_ED140()
 {
     m_active = false;
-    g_feTexDict.Free(m_0c, m_layer + 1);
+    g_feTexDict.Free(m_layer + 1, m_0c);
     m_0c = 0;
     if (m_10)
-        g_feTexDict.Free((void *)m_10, m_layer);
+        g_feTexDict.Free(m_layer, (void *)m_10);
     m_10 = 0;
     if (m_flags & 4) {
         if (Raw<void *>(0x14))
-            g_feTexDict.Free(Raw<void *>(0x14), m_layer);
+            g_feTexDict.Free(m_layer, Raw<void *>(0x14));
         Raw<void *>(0x14) = 0;
     }
     unsigned flags = m_flags;
     if (flags & 8) {
         if (Raw<void *>(0x1C)) {
-            g_feTexDict.Free(Raw<void *>(0x1C), m_layer);
+            g_feTexDict.Free(m_layer, Raw<void *>(0x1C));
             for (int i = 0; i < ((int *)m_20)[2] - 1; i++) {
                 if (m_18[i])
-                    g_feTexDict.Free(m_18[i], m_layer);
+                    g_feTexDict.Free(m_layer, m_18[i]);
                 m_18[i] = 0;
             }
         } else {
             unsigned char inv = ~flags;
             for (int i = (inv >> 4) & 1; i < ((int *)m_20)[2]; i++) {
                 if (m_18[i])
-                    g_feTexDict.Free(m_18[i], m_layer);
+                    g_feTexDict.Free(m_layer, m_18[i]);
                 m_18[i] = 0;
             }
         }
     }
     if (g_feArrowsEnabled) {
         if (m_arrow0) {
-            g_feTexDict.Free(m_arrow0, m_layer + 1);
+            g_feTexDict.Free(m_layer + 1, m_arrow0);
             m_arrow0 = 0;
         }
         if (m_arrow1) {
-            g_feTexDict.Free(m_arrow1, m_layer + 1);
+            g_feTexDict.Free(m_layer + 1, m_arrow1);
             m_arrow1 = 0;
         }
         g_feArrowsEnabled = 0;

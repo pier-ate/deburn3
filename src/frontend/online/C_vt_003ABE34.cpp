@@ -436,9 +436,9 @@ void OnlineEnterWait()
         g_widgetMgr.m_w0E70.Func_CCC90();
     if (g_fe_55496A) {
         g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
         if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_feTexDict.Free(g_fe_554968, g_fe_554994);
             g_fe_554994 = 0;
         }
         g_fe_554990 = 0;
@@ -469,9 +469,9 @@ void OnlineEnterWait()
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
     if (g_widgetMgr.m_w7634.m_active) {
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
         g_widgetMgr.m_w7634.m_panel = 0;
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
         g_widgetMgr.m_w7634.m_active = false;
     }
     if (g_widgetMgr.m_w0D80.m_active) {
@@ -518,9 +518,9 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     if (g_fe_55496A) {
         g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
         if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_feTexDict.Free(g_fe_554968, g_fe_554994);
             g_fe_554994 = 0;
         }
         g_fe_554990 = 0;
@@ -543,9 +543,9 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     g_fe_554994 = panel;
     panel->SetupPanelEx(&s_errAnchor, &g_fe_4A30F0, &s_errSize, 0x1b, 0);
     if (g_widgetMgr.m_w7634.m_active) {
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_panel, g_widgetMgr.m_w7634.m_layer);
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer, g_widgetMgr.m_w7634.m_panel);
         g_widgetMgr.m_w7634.m_panel = 0;
-        g_feTexDict.Free(g_widgetMgr.m_w7634.m_textSprite, g_widgetMgr.m_w7634.m_layer + 1);
+        g_feTexDict.Free(g_widgetMgr.m_w7634.m_layer + 1, g_widgetMgr.m_w7634.m_textSprite);
         g_widgetMgr.m_w7634.m_active = false;
     }
     g_widgetMgr.m_w7634.Init();

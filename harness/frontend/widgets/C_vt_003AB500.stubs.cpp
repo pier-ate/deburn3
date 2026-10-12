@@ -136,7 +136,7 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 }
 
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; the FeFree body.
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     CFeBlock *block = (CFeBlock *)mem - 1;

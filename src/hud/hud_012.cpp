@@ -689,7 +689,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
                 PlaceBarGauge(e, owner);
             } else {
                 CFeTexDict *dict = (CFeTexDict *)&owner->m_owner->players[owner->m_player].view;
-                dict->Free((void *)e->m_00, e->layer);
+                dict->Free(e->layer, (void *)e->m_00);
                 e->m_00 = 0;
             }
         }

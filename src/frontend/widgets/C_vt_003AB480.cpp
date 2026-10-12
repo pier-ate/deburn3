@@ -548,12 +548,12 @@ void C_vt_003AB480::Release()
     int layerB = layer + 1;
     m_active = false;
     if (m_68) {
-        if (m_48[3]) g_feTexDict.Free(m_48[3], layerA);
-        if (m_48[4]) g_feTexDict.Free(m_48[4], layerA);
-        if (m_48[5]) g_feTexDict.Free(m_48[5], layerA);
-        if (m_48[0]) { g_feTexDict.Free(m_48[0], layerA); m_48[0] = 0; }
-        if (m_48[2]) { g_feTexDict.Free(m_48[2], layerA); m_48[2] = 0; }
-        if (m_items[0].m_0C) g_feTexDict.Free(m_items[0].m_0C, layerB);
+        if (m_48[3]) g_feTexDict.Free(layerA, m_48[3]);
+        if (m_48[4]) g_feTexDict.Free(layerA, m_48[4]);
+        if (m_48[5]) g_feTexDict.Free(layerA, m_48[5]);
+        if (m_48[0]) { g_feTexDict.Free(layerA, m_48[0]); m_48[0] = 0; }
+        if (m_48[2]) { g_feTexDict.Free(layerA, m_48[2]); m_48[2] = 0; }
+        if (m_items[0].m_0C) g_feTexDict.Free(layerB, m_items[0].m_0C);
         m_48[3] = 0;
         m_48[4] = 0;
         m_48[5] = 0;
@@ -564,7 +564,7 @@ void C_vt_003AB480::Release()
         CFeItem480 *item = m_items;
         for (int n = 3; n != 0; n--, item++) {
             if (item->sprite) {
-                g_feTexDict.Free(item->sprite, layerA);
+                g_feTexDict.Free(layerA, item->sprite);
                 item->sprite = 0;
             }
             int *pair = &item->pair.a;

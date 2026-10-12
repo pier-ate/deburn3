@@ -338,11 +338,11 @@ void C_vt_003AB560::Release()
 {
     m_active = false;
     if (m_E70)
-        g_feTexDict.Free(m_E70, m_layer);
+        g_feTexDict.Free(m_layer, m_E70);
     if (m_E7C)
-        g_feTexDict.Free(m_E7C, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_E7C);
     if (m_E6C)
-        g_feTexDict.Free(m_E6C, m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_E6C);
     m_E6C = 0;
     m_E7C = 0;
     m_E70 = 0;

@@ -52,7 +52,7 @@ struct CFeTexDict
     // load+push came first and took EAX (0xEDC70, 0xEDAF0, 0x96120, 0xED090 MATCH). Call it directly: an
     // inline (layer, parent) forwarder is not equivalent (it moved ShowCentre 0xB84C0's `parent` to the stack).
     struct CFeSpriteDef *Alloc(int parent, int layer);
-    void Free(void *mem, int layer);    // 0x1C68C0
+    void Free(int layer, void *mem);    // 0x1C68C0
 
     // The same body inlined: the game inlines FeFree into loops (e.g. 0xD3860) and calls
     // 0x1C68C0 out of line from straight-line code in the same TU, which one definition marked

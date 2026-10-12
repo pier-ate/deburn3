@@ -60,10 +60,10 @@ inline void C_vt_003AB550::ReleaseInline()
 {
     void *a = Raw<void *>(0x30);
     m_active = false;
-    g_feTexDict.Free(a, m_layer + 1);
+    g_feTexDict.Free(m_layer + 1, a);
     void *b = Raw<void *>(0x34);
     if (b) {
-        g_feTexDict.Free(b, m_layer);
+        g_feTexDict.Free(m_layer, b);
         Raw<void *>(0x34) = 0;
     }
     Raw<void *>(0x30) = 0;

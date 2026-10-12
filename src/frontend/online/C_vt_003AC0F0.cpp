@@ -243,7 +243,7 @@ void COnlineScreen3AC0F0::CloseWidgets()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_widgetMgr.m_w4A10.m_layer);
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_fe_554954);
             g_fe_554954 = 0;
         }
     }
@@ -310,7 +310,7 @@ void COnlineScreen3AC0F0::BuildMenu()
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_widgetMgr.m_w4A10.m_layer);
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_fe_554954);
             g_fe_554954 = 0;
         }
     }

@@ -18,7 +18,7 @@ static const void *volatile g_psink[4];
 CFeHeapLayer *g_feHeapLayers;
 void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
 CFeTexDict g_feTexDict;
-void CFeTexDict::Free(void *mem, int layer)
+void CFeTexDict::Free(int layer, void *mem)
 {
     CONV_STACK_THIS();
     FreeInline(mem, layer);

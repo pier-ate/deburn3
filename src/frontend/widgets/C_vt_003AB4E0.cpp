@@ -435,7 +435,7 @@ void C_vt_003AB4E0::Release()
 {
     m_active = false;
     if (Raw<void *>(0x20C)) {
-        g_feTexDict.Free(Raw<void *>(0x20C), m_layer);
+        g_feTexDict.Free(m_layer, Raw<void *>(0x20C));
         Raw<void *>(0x20C) = 0;
     }
     Func_BD9C0();

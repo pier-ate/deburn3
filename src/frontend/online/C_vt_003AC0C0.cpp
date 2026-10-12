@@ -47,9 +47,9 @@ void COnlineScreen3AC0C0::ShowLoadFailedPrompt()
 {
     m_state = 0xb;
     g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
     if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554994, g_fe_554968);
+        g_feTexDict.Free(g_fe_554968, g_fe_554994);
         g_fe_554994 = 0;
     }
     g_fe_554990 = 0;
@@ -150,9 +150,9 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
 void COnlineScreen3AC0C0::ShowTermsText()
 {
     g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
     if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554994, g_fe_554968);
+        g_feTexDict.Free(g_fe_554968, g_fe_554994);
         g_fe_554994 = 0;
     }
     g_fe_554990 = 0;

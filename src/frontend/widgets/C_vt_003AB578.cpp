@@ -130,15 +130,15 @@ void C_vt_003AB578::Release()
     m_active = false;
     for (int i = 0; i < 2; i++) {
         if (m_b[i]) {
-            g_feTexDict.Free(m_b[i], m_layer);
+            g_feTexDict.Free(m_layer, m_b[i]);
             m_b[i] = 0;
         }
         if (m_a[i]) {
-            g_feTexDict.Free(m_a[i], m_layer + 1);
+            g_feTexDict.Free(m_layer + 1, m_a[i]);
             m_a[i] = 0;
         }
         if (m_sprites[i]) {
-            g_feTexDict.Free(m_sprites[i], m_layer + 2);
+            g_feTexDict.Free(m_layer + 2, m_sprites[i]);
             m_sprites[i] = 0;
         }
     }

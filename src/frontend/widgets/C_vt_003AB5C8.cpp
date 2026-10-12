@@ -136,11 +136,11 @@ void C_vt_003AB5C8::Release()
 {
     m_active = false;
     if (m_panel) {
-        g_feTexDict.Free(m_panel, m_layer);
+        g_feTexDict.Free(m_layer, m_panel);
         m_panel = 0;
     }
     if (m_title) {
-        g_feTexDict.Free(m_title, m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_title);
         m_title = 0;
     }
     FreeSprites();

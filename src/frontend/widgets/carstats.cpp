@@ -649,11 +649,11 @@ void C_vt_003AB4E8::Release()
     m_active = false;
     (&m_component)->Slot3();
     if (m_fade) {
-        g_feTexDict.Free(m_fade, m_layer);
+        g_feTexDict.Free(m_layer, m_fade);
         m_fade = 0;
     }
     if (m_flash) {
-        g_feTexDict.Free(m_flash, m_layer);
+        g_feTexDict.Free(m_layer, m_flash);
         m_flash = 0;
     }
     ReleaseVoice(g_sfx.m_voice);

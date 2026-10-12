@@ -10,7 +10,7 @@
 #include "track/texdict.h"
 
 // FeFree inlined, as in the game's Release (w3b_feheap.h form).
-__forceinline void CFeTexDict::Free(void *mem, int layer)
+__forceinline void CFeTexDict::Free(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -27,7 +27,7 @@ __forceinline void CFeTexDict::Free(void *mem, int layer)
         block->next->prev = block;
     list->heap->freeList = block;
 }
-typedef void (CFeTexDict::*PFN_FeFree)(void *, int);
+typedef void (CFeTexDict::*PFN_FeFree)(int, void *);
 PFN_FeFree volatile g_keepFeFree = &CFeTexDict::Free;
 
 void C_vt_003AB568::Slot0(int arg) {}

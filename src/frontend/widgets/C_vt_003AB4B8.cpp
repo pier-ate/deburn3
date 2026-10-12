@@ -57,7 +57,7 @@ void C_vt_003AB4B8::Reset()
     CONV_STACK_THIS();
     m_active = false;
     if (m_backdrop) {
-        g_feTexDict.Free(m_backdrop, m_layer);
+        g_feTexDict.Free(m_layer, m_backdrop);
         m_backdrop = 0;
     }
     for (int i = 0; i < 2; i++) {
@@ -120,9 +120,9 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
 {
     int layer = m_layer + 1;
     if (m_label[slot]) {
-        g_feTexDict.Free(m_label[slot], layer);
+        g_feTexDict.Free(layer, m_label[slot]);
         m_label[slot] = 0;
-        g_feTexDict.Free(m_frame[slot], layer);
+        g_feTexDict.Free(layer, m_frame[slot]);
         m_frame[slot] = 0;
     }
 }

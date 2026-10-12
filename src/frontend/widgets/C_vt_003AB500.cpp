@@ -1221,7 +1221,7 @@ void C_vt_003AB500::Func_E8260(int index, bool up)
     if (*slot) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(*(int *)(*slot)->m_38, toFirst);
         FeCopySprite(*slot, spr);
-        g_feTexDict.Free(*slot, fromFirst);
+        g_feTexDict.Free(fromFirst, *slot);
         *slot = spr;
     }
     slot = item->m_10;
@@ -2024,7 +2024,7 @@ void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scal
     if (!spr)
         return;
     if (!text) {
-        g_feTexDict.Free(spr, w->m_layer + 2);
+        g_feTexDict.Free(w->m_layer + 2, spr);
         item->m_10[slot] = 0;
         return;
     }

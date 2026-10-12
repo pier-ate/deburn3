@@ -111,10 +111,10 @@ void C_vt_003AB5D8::Release()
 {
     int layer = m_layer;
     m_active = false;
-    g_feTexDict.Free(m_up, layer);
+    g_feTexDict.Free(layer, m_up);
     m_up = 0;
-    g_feTexDict.Free(m_down, layer);
+    g_feTexDict.Free(layer, m_down);
     m_down = 0;
-    g_feTexDict.Free(m_thumb, layer);
+    g_feTexDict.Free(layer, m_thumb);
     m_thumb = 0;
 }

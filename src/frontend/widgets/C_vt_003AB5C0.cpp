@@ -123,27 +123,27 @@ void C_vt_003AB5C0::Release()
     int layer = m_layer;
     int textLayer = layer + 1;
     if (m_0c) {
-        g_feTexDict.Free(m_0c, textLayer);
+        g_feTexDict.Free(textLayer, m_0c);
         m_0c = 0;
     }
     if (m_10) {
-        g_feTexDict.Free(m_10, textLayer);
+        g_feTexDict.Free(textLayer, m_10);
         m_10 = 0;
     }
     if (m_14) {
-        g_feTexDict.Free(m_14, textLayer);
+        g_feTexDict.Free(textLayer, m_14);
         m_14 = 0;
     }
     if (m_18) {
-        g_feTexDict.Free(m_18, layer);
+        g_feTexDict.Free(layer, m_18);
         m_18 = 0;
     }
     if (m_1c) {
-        g_feTexDict.Free(m_1c, layer);
+        g_feTexDict.Free(layer, m_1c);
         m_1c = 0;
     }
     if (m_20) {
-        g_feTexDict.Free(m_20, layer);
+        g_feTexDict.Free(layer, m_20);
         m_20 = 0;
     }
     if (m_root) {

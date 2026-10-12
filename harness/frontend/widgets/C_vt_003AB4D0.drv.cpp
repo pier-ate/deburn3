@@ -132,7 +132,7 @@ bool CFeLoader::StreamReady()
     return g_sink[2] != 0;
 }
 // 0x1C68C0: mem=EAX, layer=ECX, this on the stack, ret 4.
-void CFeTexDict::Free(void *mem, int layer) { CONV_STACK_THIS(); g_sink[6] = (int)mem; g_sink[7] = layer; FreeInline(mem, layer); }
+void CFeTexDict::Free(int layer, void *mem) { CONV_STACK_THIS(); g_sink[6] = (int)mem; g_sink[7] = layer; FreeInline(mem, layer); }
 C_vt_003AB4D0 g_picker;
 // The layout table is const data in the game; raw storage keeps LTCG from folding the index (R: 0xE1AF0).
 extern "C" short g_layoutPointsStorage[64];

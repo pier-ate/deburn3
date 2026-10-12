@@ -172,7 +172,7 @@ void C_vt_003AB5B8::Release()
     void **spr = (void **)((char *)this + 0x0c);
     void *first = spr[0];
     m_active = false;
-    g_feTexDict.Free(first, m_layer);
+    g_feTexDict.Free(m_layer, first);
     g_feTexDict.FreeInline(spr[1], m_layer);
     g_feTexDict.FreeInline(spr[2], m_layer);
     g_feTexDict.FreeInline(spr[3], m_layer);

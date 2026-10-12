@@ -126,7 +126,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
             g_scratchLock.busy = 2;
             g_globeMesh = 0;
         }
-        g_feTexDict.Free(m_sprite, m_layer);
+        g_feTexDict.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
     m_58 = sel;
@@ -262,7 +262,7 @@ bool C_vt_003AB530::Show()
             g_scratchLock.busy = 2;
             g_globeMesh = 0;
         }
-        g_feTexDict.Free(m_sprite, m_layer);
+        g_feTexDict.Free(m_layer, m_sprite);
         m_sprite = 0;
     }
     m_58 = 3;
@@ -344,7 +344,7 @@ void C_vt_003AB530::Slot0(int arg)
                 g_scratchLock.busy = 2;
                 g_globeMesh = 0;
             }
-            g_feTexDict.Free(m_sprite, m_layer);
+            g_feTexDict.Free(m_layer, m_sprite);
             m_sprite = 0;
             return;
         }
@@ -629,42 +629,42 @@ void C_vt_003AB530::Release()
         g_scratchLock.busy = 2;
         g_globeMesh = 0;
     }
-    g_feTexDict.Free(m_sprite, m_layer);
+    g_feTexDict.Free(m_layer, m_sprite);
     m_sprite = 0;
     if (m_blk[0]) {
-        g_feTexDict.Free(m_blk[0], m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_blk[0]);
         m_blk[0] = 0;
     }
     if (m_blk[1]) {
-        g_feTexDict.Free(m_blk[1], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[1]);
         m_blk[1] = 0;
     }
     if (m_blk[2]) {
-        g_feTexDict.Free(m_blk[2], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[2]);
         m_blk[2] = 0;
     }
     if (m_blk[3]) {
-        g_feTexDict.Free(m_blk[3], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[3]);
         m_blk[3] = 0;
     }
     if (m_blk[4]) {
-        g_feTexDict.Free(m_blk[4], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[4]);
         m_blk[4] = 0;
     }
     if (m_blk[5]) {
-        g_feTexDict.Free(m_blk[5], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[5]);
         m_blk[5] = 0;
     }
     if (m_blk[6]) {
-        g_feTexDict.Free(m_blk[6], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[6]);
         m_blk[6] = 0;
     }
     if (m_blk[7]) {
-        g_feTexDict.Free(m_blk[7], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[7]);
         m_blk[7] = 0;
     }
     if (m_blk[8]) {
-        g_feTexDict.Free(m_blk[8], m_layer + 2);
+        g_feTexDict.Free(m_layer + 2, m_blk[8]);
         m_blk[8] = 0;
     }
 }

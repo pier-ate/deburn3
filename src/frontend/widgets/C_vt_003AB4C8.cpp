@@ -159,11 +159,11 @@ void C_vt_003AB4C8::Func_EFC60(int item, float x)
         Raw<float>(0xEC) = 1.0f;
     } else {
         if (m_A4 != 0) {
-            g_feTexDict.Free((void *)m_A4, layer);
+            g_feTexDict.Free(layer, (void *)m_A4);
             m_A4 = 0;
         }
         if (m_A8 != 0) {
-            g_feTexDict.Free((void *)m_A8, layer);
+            g_feTexDict.Free(layer, (void *)m_A8);
             m_A8 = 0;
         }
         if (g_widgetMgr.m_w0D80.m_active) {
@@ -539,7 +539,7 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
         return;
     }
     if (m_lists[2][item] != 0) {
-        g_feTexDict.Free(m_lists[2][item], layer + 3);
+        g_feTexDict.Free(layer + 3, m_lists[2][item]);
         m_lists[2][item] = 0;
     }
 }

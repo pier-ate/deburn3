@@ -146,15 +146,15 @@ void COnlineScreen3ABE74::ShowLobbyError(int code)
     if (g_fe_55494A) {
         g_fe_55494A = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_feTexDict.Free(g_fe_554948, g_fe_554954);
             g_fe_554954 = 0;
         }
     }
     if (g_fe_55496A) {
         g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554990, g_fe_554968 + 1);
+        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
         if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554994, g_fe_554968);
+            g_feTexDict.Free(g_fe_554968, g_fe_554994);
             g_fe_554994 = 0;
         }
         g_fe_554990 = 0;
@@ -317,7 +317,7 @@ bool COnlineScreen3ABE74::ShowResults()
         if (g_fe_55494A) {
             g_fe_55494A = false;
             if (g_fe_554954) {
-                g_feTexDict.Free(g_fe_554954, g_fe_554948);
+                g_feTexDict.Free(g_fe_554948, g_fe_554954);
                 g_fe_554954 = 0;
             }
         }
@@ -852,7 +852,7 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     if (g_fe_55494A) {
         g_fe_55494A = false;
         if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554954, g_fe_554948);
+            g_feTexDict.Free(g_fe_554948, g_fe_554954);
             g_fe_554954 = 0;
         }
     }

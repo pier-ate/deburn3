@@ -13,7 +13,7 @@ void *volatile harness_escape_feNextLayer = &g_feNextLayer;
 void *volatile harness_escape_feWidgets = &g_feWidgets;
 
 CFeTexDict g_feTexDict;
-inline void CFeTexDict::Free(void *mem, int layer)
+inline void CFeTexDict::Free(int layer, void *mem)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
     CFeBlockList *list = &m_layers[layer].blocks;
@@ -30,5 +30,5 @@ inline void CFeTexDict::Free(void *mem, int layer)
         block->next->prev = block;
     list->heap->freeList = block;
 }
-typedef void (CFeTexDict::*PFN_FeFree)(void *, int);
+typedef void (CFeTexDict::*PFN_FeFree)(int, void *);
 PFN_FeFree volatile harness_keep_feFree = &CFeTexDict::Free;

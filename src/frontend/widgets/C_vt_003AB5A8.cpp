@@ -63,9 +63,9 @@ void C_vt_003AB5A8::Release()
 {
     m_active = false;
     if (m_48)
-        g_feTexDict.Free(m_48, m_layer);
+        g_feTexDict.Free(m_layer, m_48);
     if (m_4C)
-        g_feTexDict.Free(m_4C, m_layer + 1);
+        g_feTexDict.Free(m_layer + 1, m_4C);
     m_48 = 0;
     m_4C = 0;
     g_fe_411C18 = true;
