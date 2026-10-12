@@ -48,13 +48,14 @@ void C_vt_003AB5D0::Release() { ((CLstPinned *)this)->Touch(); g_lstSink[7] = 1;
 // 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
 void __fastcall LstFast(int a, int b) { g_lstSink[30] = a + b; g_lstClob(); }
 PIN_FUNC(LstFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     LstFast(0, c);
     g_lstSink[8] = a + b + ((int *)this)[3];
+    return true;
 }
 // 0x1C6850 CFeTexDict::Alloc: the real body (copy of src/cg1/render2d/render2d_006.cpp via C_vt_003ABE74.join.cpp),
 // a leaf: this=ECX, layer=EAX, parent on the stack (ret 4).

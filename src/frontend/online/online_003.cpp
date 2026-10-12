@@ -13,7 +13,7 @@ bool COnlineScreen3ABDFC::Activate()
     SetCurrentScreen(this);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[0x8F]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x1000144, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x1000144, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5D60.Show();
 

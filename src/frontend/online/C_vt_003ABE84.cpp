@@ -128,7 +128,7 @@ bool COnlineScreenSelection::Func_B2520()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x283]);
     ((COnlineScreen3ABE84 *)this)->ShowMenu(0);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x141, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     state = 0;
     return true;
@@ -230,13 +230,11 @@ moved:
     {
         C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
         if (p[0x2a + list->pos * 20] == 0 && list->pos != 0) {
-            unsigned a = w.Raw<unsigned>(0x10) | 4u;
-            int b = w.Raw<int>(0x14);
-            w.Func_D5DA0(a, b, 3);
+            unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 4;
+            w.Func_D5DA0(flags, 3);
         } else {
-            unsigned a = w.Raw<unsigned>(0x10) & ~4u;
-            int b = w.Raw<int>(0x14);
-            w.Func_D5DA0(a, b, 3);
+            unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~4ULL;
+            w.Func_D5DA0(flags, 3);
         }
         g_sfx.Func_141400();
     }

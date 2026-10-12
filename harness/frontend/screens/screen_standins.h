@@ -188,14 +188,15 @@ bool C_vt_003AB4A0::Refresh()
 // c=EDX: its first use is the second argument of a pinned __fastcall.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     SS_NEED();
     SsSinkFast(0, c);
     g_ssSink[9] = a + b + (int)this;
+    return true;
 }
 #endif
 

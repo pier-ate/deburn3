@@ -51,7 +51,7 @@ void COnlineScreen3ABF84::SetMask(unsigned __int64 mask)
             g_widgetMgr.m_w0D80.Release();
         RawAt<bool>(this, 0x20) = (mask & 0x419E9003) != 0;
         RawAt<bool>(this, 0x21) = (mask & 0x000001C00020681Cui64) != 0;
-        g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(mask, 3);
     }
 }
 

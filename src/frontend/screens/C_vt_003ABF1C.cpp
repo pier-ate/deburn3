@@ -448,7 +448,7 @@ void C_vt_003ABF1C::Start(int mode)
         break;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     *(int *)(p + 0x6C4) = 0;
 }

@@ -112,11 +112,13 @@ void FeSpriteFunc_1C4A60(CFeSpriteDef *spr)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC; 0xD5AD0 Release (this=ECX).
 void __fastcall FeD4700Sink(int a, int b) { g_feSink[22] = a + b; g_feClob(); }
 PIN_FUNC(FeD4700Sink);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
-    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK_THIS(); CONV_STACK(ab);
     FeD4700Sink(0, c);
     g_feSink[23] = a + b + (int)this;
+    return true;
 }
 struct CFePinned { void Touch(); };
 void CFePinned::Touch() { g_feSink[24] = (int)this; g_feClob(); }

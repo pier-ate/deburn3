@@ -80,7 +80,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         g_widgetMgr.m_w0000.m_68 = false;
         g_feHeapLayers[layer + 2].mode = 0x10;
         g_feHeapLayers[layer + 1].mode = 8;
-        g_widgetMgr.m_w0D80.Func_D4700(0x18A, 0, 0xF);
+        g_widgetMgr.m_w0D80.Func_D4700(0x18A, 0xF);
         m_mode = 1;
     } else {
         for (int i = 0; i < 4; i++) {
@@ -90,7 +90,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         }
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_w0000.Open(0);
-        g_widgetMgr.m_w0D80.Func_D4700(0x10A, 0, 0xF);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10A, 0xF);
         m_mode = 0;
     }
     g_widgetMgr.m_w0A7C.Refresh();

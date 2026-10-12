@@ -70,13 +70,14 @@ bool C_vt_003AB4A0::Refresh()
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
 static void __fastcall ActSinkFast(int a, int b) { g_actSink[8] = a + b; g_actClob2(); }
 PIN_FUNC(ActSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     ActSinkFast(0, c);
     g_actSink[9] = a + b + (int)this;
+    return true;
 }
 
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.

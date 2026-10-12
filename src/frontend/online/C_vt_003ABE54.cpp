@@ -396,7 +396,7 @@ bool COnlineScreen3ABE54::Activate()
     }
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x417]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     m_e4 = m_20 & 0xFF;

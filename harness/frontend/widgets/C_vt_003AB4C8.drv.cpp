@@ -116,13 +116,14 @@ __declspec(noinline) void BarCallerB(float t)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast4C8(int a, int b) { g_sink[10] = a + b; g_clob(); }
 PIN_FUNC(SinkFast4C8);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     SinkFast4C8(0, c);
     g_sink[11] = a + b + (int)this;
+    return true;
 }
 CTexture *g_feTexture4646C8;
 int g_feTextureId;

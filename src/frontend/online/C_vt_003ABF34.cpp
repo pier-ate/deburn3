@@ -873,13 +873,13 @@ void COnlineScreen3ABF34::UpdateHints()
             if (RawAt<int>(hint, 0x10) == flagsA && RawAt<int>(hint, 0x14) == flagsB && RawAt<int>(hint, 0x18) == kind)
                 return;
         } else {
-            hint->Func_D4700(0, 0, 3);
+            hint->Func_D4700(0, 3);
         }
         if (hint->m_active) {
             CFeWidget *w = hint;
             w->Release();
         }
-        hint->Func_D4700(flagsA, flagsB, kind);
+        hint->Func_D4700(PromptMask(flagsA, flagsB), kind);
     }
 }
 

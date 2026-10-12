@@ -152,7 +152,7 @@ void C_vt_003ABE6C::Slot0()
             if (g_race.input.MenuAccept(0)) {
                 BeginScreenExit(false);
             } else if (!g_widgetMgr.m_w0D80.m_active) {
-                g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+                g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
             }
         } else if (g_race.input.MenuAccept(0)) {
             g_widgetMgr.m_w6620.Raw<float>(0x13C) = 600.0f;

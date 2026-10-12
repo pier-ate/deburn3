@@ -43,7 +43,7 @@ bool C_vt_003ABFBC::Activate()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_menu, false, g_fe_56B3D8, false);
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xCE]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

@@ -57,7 +57,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w5D60.Show();
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
         m_state = 1;
         m_count = 0;
         m_pos = 0;
@@ -261,7 +261,7 @@ void COnlineScreen3AC08C::Slot0()
             } else {
                 m_state = 1;
                 g_widgetMgr.m_w0E70.Func_CCC90();
-                g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+                g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
             }
         }
         break;

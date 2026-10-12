@@ -100,27 +100,26 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
                 CFeWidget *prompt = &g_widgetMgr.m_w0D80;
                 prompt->Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0, 0xF);
+            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0xF);
         } else {
             Raw<int>(0x3210) = 0;
             Raw<int>(0x3214) = 0;
             Raw<int>(0x3218) = 0;
-            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0, 0xF);
+            g_widgetMgr.m_w0D80.Func_D4700(0x40000104, 0xF);
         }
     } else {
         Func_CF0D0(false, m_page.type, m_page.index);
         if (m_active)
             Release();
         if (g_feScreenPhase == 5) {
-            int a = Raw<int>(0x3210);
-            int b = Raw<int>(0x3214);
-            if ((a | b) != 0 || Raw<int>(0x3218) != 0) {
+            unsigned __int64 flags = Raw<unsigned __int64>(0x3210);
+            if (flags != 0 || Raw<int>(0x3218) != 0) {
                 int c = Raw<int>(0x3218);
                 if (g_widgetMgr.m_w0D80.m_active) {
                     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
                     prompt->Release();
                 }
-                g_widgetMgr.m_w0D80.Func_D4700(a, b, c);
+                g_widgetMgr.m_w0D80.Func_D4700(flags, c);
             } else if (g_widgetMgr.m_w0D80.m_active) {
                 g_widgetMgr.m_w0D80.Release();
             }

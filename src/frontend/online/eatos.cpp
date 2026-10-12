@@ -104,7 +104,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
         *t = 0;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->account = (SEaAccount *)((char *)&g_menuFlow + 0x848);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3CD]);
@@ -164,7 +164,9 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
 
 extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 
-// FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ (NONMATCHING the whole body agrees except the two Func_D5DA0(flags, b, 3) calls in the list-move arm (game loads [0x550CC0] into EAX then [0x550CC4] into ECX, `or eax,4; push ecx; push eax`; ours loads [+0x14] into EAX first and pushes it before the or; the 2-byte jump-displacement diffs follow from the 5-byte mov eax vs 6-byte mov ecx); tried: direct args, f0/f1 locals in both orders, int pointer d[0]/d[1]; needs config/function_starts_vtable_agent.csv without the false start 0x8E800 or the harness window stops at the jump table)
+// FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ
+// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64 (`*d | 4` loads lo then hi). The harness
+// needs config/function_starts_vtable_agent.csv without the false start 0x8E800 or its window stops at the jump table.)
 // Per-frame update in phase 5 for the account form. State 0: the form's list (up/down move, left/right
 // edit the entry under the cursor, accept on the last entry leaves, back goes back); 1: the keyboard
 // (as the lobby name screen's); 2: the error prompt; 3: waits for the account request. this = EBP.
@@ -187,11 +189,11 @@ void COnlineScreen3AC02C::Slot0()
             || g_race.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
             g_sfx.Func_141400();
             if (s->count == 6 && ((char *)s)[0xAA] == 0) {
-                int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+                unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
             } else {
-                int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+                unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
             }
             return;
         }
@@ -730,7 +732,7 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     }
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x3DA]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->date = (SEaDate *)((char *)&g_menuFlow + 0x848);
     s->date->email[0] = 0;
@@ -952,11 +954,11 @@ void COnlineScreen3ABF3C::Slot0()
         if (g_race.input.MenuUp(0) && s->list.Prev()
             || g_race.input.MenuDown(0) && s->list.Next()) {
             g_sfx.Func_141400();
-            int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+            unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 8 && s->body[8].m_0e == 0 || s->list.pos == 6)
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
             else
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
             return;
         }
         if (g_race.input.MenuAccept(0)) {
@@ -994,7 +996,7 @@ void COnlineScreen3ABF3C::Slot0()
                     s->view.pos = 0;
                     s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
                     g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
-                    g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 0, 3);
+                    g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
                     return;
                 }
@@ -1003,7 +1005,7 @@ void COnlineScreen3ABF3C::Slot0()
                 s->view.pos = 0;
                 s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
                 g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
-                g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
                 return;
             }
             }
@@ -1155,7 +1157,7 @@ void COnlineScreen3ABF3C::Slot0()
         if (g_race.input.MenuBack(0)) {
             RefreshDobMenu(s);
             s->state = 0;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 3);
             g_widgetMgr.m_w4A70.Release();
             g_widgetMgr.m_w6078.Release();
             return;
@@ -1169,7 +1171,7 @@ void COnlineScreen3ABF3C::Slot0()
             s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
             g_widgetMgr.m_w6078.Release();
             g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
         }
         return;
     case 5:
@@ -1192,11 +1194,11 @@ void COnlineScreen3ABF3C::Slot0()
         if (g_race.input.MenuUp(0) && s->list.Prev()
             || g_race.input.MenuDown(0) && s->list.Next()) {
             g_sfx.Func_141400();
-            int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+            unsigned __int64 *d = (unsigned __int64 *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
             if (s->list.pos == 1 && s->body[1].m_0e == 0)
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d | 4, 3);
             else
-                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(*d & ~4ULL, 3);
             return;
         }
         if (g_race.input.MenuAccept(0)) {

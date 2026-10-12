@@ -148,12 +148,11 @@ void C_vt_003AB4C8::Func_EFC60(int item, float x)
                                       &g_feIconUVs[20].uv0, &g_feIconUVs[20].uv1, 0);
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
-            int a = w->Raw<int>(0x10);
-            int b = w->Raw<int>(0x14);
+            unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(a | 0x100, b, 0xF);
+            g_widgetMgr.m_w0D80.Func_D4700(flags | 0x100, 0xF);
         } else {
-            g_widgetMgr.m_w0D80.Func_D4700(0x100, 0, 0xF);
+            g_widgetMgr.m_w0D80.Func_D4700(0x100, 0xF);
         }
         Raw<float>(0xE8) = 0.0f;
         Raw<float>(0xEC) = 1.0f;
@@ -168,10 +167,9 @@ void C_vt_003AB4C8::Func_EFC60(int item, float x)
         }
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
-            int a = w->Raw<int>(0x10);
-            int b = w->Raw<int>(0x14);
+            unsigned __int64 flags = w->Raw<unsigned __int64>(0x10);
             w->Release();
-            g_widgetMgr.m_w0D80.Func_D4700(a | 0x100, b, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(flags | 0x100, 3);
         }
     }
 }

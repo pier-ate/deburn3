@@ -47,13 +47,14 @@ bool C_vt_003AB4F0::Open(int mode)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall AcSinkFast(int a, int b) { g_acSink[9] = a + b; g_acClob(); }
 PIN_FUNC(AcSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     AcSinkFast(0, c);
     g_acSink[10] = a + b + (int)this;
+    return true;
 }
 // 0xD3AF0: this=EDI (EBP frame, 8-aligned).
 bool C_vt_003AB4A0::Refresh()

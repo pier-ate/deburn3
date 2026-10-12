@@ -46,7 +46,7 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     g_feScreenPhase = 2;
     m_mode = mode;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     unsigned short *title = g_feTextHeap;
     g_feTextHeap += 0x20;

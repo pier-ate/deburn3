@@ -50,12 +50,13 @@ bool C_vt_003AB4A0::Refresh()
 // 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall OpFast(int a, int b) { g_opSink[8] = a + b; g_opClob(); }
 PIN_FUNC(OpFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     ALIGN_NEED();
     OpFast(0, c);
     g_opSink[9] = a + b + ((int *)this)[3];
+    return true;
 }

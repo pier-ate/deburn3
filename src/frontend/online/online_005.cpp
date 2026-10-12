@@ -80,7 +80,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
 
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x338 / 4]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     g_fe_46889C.list.pos = 0;

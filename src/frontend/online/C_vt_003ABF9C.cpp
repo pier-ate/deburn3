@@ -421,7 +421,7 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
         break;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     s->Func_B1660();
     *(int *)(self + 0xEE8) = (int)vehicle;

@@ -55,7 +55,7 @@ bool COnlineScreen3ABDF4::Open()
     Utf8ToUnicode(g_netSession.m_lobby.m_room + 0x1C, m_458, 0x20);
     g_widgetMgr.m_w0A98.SetText(14, m_458);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4160.Func_C1970(1);
     g_netSession.m_lobby.m_buddyCb[0] = (int)OnPlayerName;
@@ -160,7 +160,7 @@ void COnlineScreen3ABDF4::ResetMenu()
     CloseMenuWidget();
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, kScreenWidth, false);
     g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     if (g_fe_57BD1C) {
         m_state = STATE_WAITING;
         g_netSession.Func_1B7CC0();
@@ -216,7 +216,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     scrollList->count = 9;
     g_widgetMgr.m_w6078.Init(&s_listPivot, scrollList, &g_feScrollAnchor, g_feScrollHeight);
     g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     CVec4 *style = &Style(0);
     int n = 9;
     do {
@@ -409,14 +409,13 @@ void COnlineScreen3ABDF4::Func_A76D0()
     m_gameList.pos = pos;
     m_24 = (unsigned short)(pos + m_scroll);
     m_26 = (short)total;
-    int flagsA = g_widgetMgr.m_w0D80.Raw<int>(0x10) | 4;
-    int flagsB = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+    unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10) | 4;
     Style(m_gameList.pos) = g_feFade.colour;
     if (g_widgetMgr.m_w0D80.m_active) {
         CFeWidget *w = &g_widgetMgr.m_w0D80;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(flagsA, flagsB, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
     g_race.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
@@ -483,14 +482,13 @@ done:
 void COnlineScreen3ABDF4::Func_A7A00()
 {
     const int kPromptStyle = 3;
-    int flagsA = g_widgetMgr.m_w0D80.Raw<int>(0x10);
-    int flagsB = g_widgetMgr.m_w0D80.Raw<int>(0x14);
+    unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
     if (m_items[m_list.pos].enabled)
-        flagsA &= ~4;
+        flags &= ~4ULL;
     else
-        flagsA |= 4;
+        flags |= 4;
     g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(flagsA, flagsB, kPromptStyle);
+    g_widgetMgr.m_w0D80.Func_D4700(flags, kPromptStyle);
     if (g_race.input.MenuAccept(0) && !m_items[m_list.pos].enabled) {
         switch (m_list.pos) {
         case 0:
@@ -519,7 +517,7 @@ void COnlineScreen3ABDF4::Func_A7A00()
                         button2 = strings[g_buttonTextIds[g_promptButtons[4].second]];
                     g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
                     g_widgetMgr.m_w0D80.Release();
-                    g_widgetMgr.m_w0D80.Func_D4700(4, 0, kPromptStyle);
+                    g_widgetMgr.m_w0D80.Func_D4700(4, kPromptStyle);
                 }
                 return;
             }
@@ -528,7 +526,7 @@ void COnlineScreen3ABDF4::Func_A7A00()
             g_widgetMgr.m_w0F40.Func_CDDD0(true, 0);
             g_widgetMgr.m_w0F40.Func_D0120(0x27E);
             g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 0xF);
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0xF);
             return;
         case 2:
             g_fe_557A68 = 0x2C;
@@ -545,7 +543,7 @@ void COnlineScreen3ABDF4::Func_A7A00()
                 button2 = strings[g_buttonTextIds[g_promptButtons[14].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
             g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xC);
+            g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xC);
             return;
         }
         case 4:
@@ -848,7 +846,7 @@ void OnlinePromptCallbackA(char flag, void *user)
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x53], 0, false);
     }
-    g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(4, 3);
 }
 
 // FUNCTION: 0x000a94c0 ?OnlinePromptCallbackB@@YAXDPAX@Z
@@ -861,7 +859,7 @@ void OnlinePromptCallbackB(char flag, void *user)
         g_widgetMgr.m_w0E70.Func_CCC90();
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
     }
-    g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(4, 3);
 }
 
 // FUNCTION: 0x000a8f80 ?Func_A8F80@COnlineScreen3ABDF4@@QAEXXZ
@@ -902,7 +900,7 @@ void COnlineScreen3ABDF4::Func_A8F80()
                 button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
             g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(4, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(4, 3);
         }
     } else if (answer == 5) {
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -956,7 +954,7 @@ void COnlineScreen3ABDF4::Func_A84A0()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, kScreenWidth, false);
     m_state = STATE_3;
     g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
 }
 
 extern CVec2 g_fe_406C60;               // 0x00406C60 (placeholder names: the help box layout, 0xA80F0)
@@ -1038,7 +1036,7 @@ void COnlineScreen3ABDF4::Func_A80F0()
     g_widgetMgr.m_w0F40.Func_CED80B(g_widgetMgr.m_w0F40.m_18 ^ g_widgetMgr.m_w0F40.m_19,
                                     g_widgetMgr.m_w0F40.m_1A, g_widgetMgr.m_w0F40.m_1B);
     g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0, 0xF);
+    g_widgetMgr.m_w0D80.Func_D4700(0x40000144, 0xF);
     C_vt_003AB540 &w = g_widgetMgr.m_w4160;
     w.Raw<CVec2>(0x840) = g_fe_406C60;
     w.Raw<CVec2>(0x848) = g_fe_406C68;

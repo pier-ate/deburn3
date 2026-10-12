@@ -65,7 +65,7 @@ bool C_vt_003ABEB4::Show()
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x103, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x1B5]);
     *(int *)&m_data[0x71C] = 0;
@@ -480,7 +480,7 @@ bool CExtrasSlide::Show()
     g_feScreenPhase = 2;
     g_widgetMgr.m_w0000.Open(0);
     m_movie = 0;
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B2]);
     g_widgetMgr.m_w5B58.Setup(3, 0, 0, -1, 1, 1);
@@ -548,7 +548,7 @@ void C_vt_003AC004::Slot0()
             int icon = 0x101;
             if (AllGoalsMet())
                 icon = 0x111;
-            g_widgetMgr.m_w0D80.Func_D5DA0(icon, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(icon, 0), 3);
             return;
         }
         g_feFlag_55927F = false;

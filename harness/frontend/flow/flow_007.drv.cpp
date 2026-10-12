@@ -65,13 +65,14 @@ void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_s7[3] = (int)this; g_clob(); 
 void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_clob(); g_s7[4] = (int)this; g_s7[5] = mode; g_s7[6] = (int)this; }
 void C_vt_003AB4F0::Update() { g_clob(); g_s7[7] = (int)this; g_s7[8] = (int)this; }
 // 0xD4700: this on the stack, a and b on the stack, c in EDX (ret 0xC).
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     g_s7[9] = a + b + c + (int)this;
     g_clob();
+    return true;
 }
 // 0xC3370: this=ECX, flag=AL.
 bool C_vt_003AB518::Func_C3370(bool flag) { g_s7[10] = flag; g_s7[11] <<= (int)this; g_clob(); return true; }

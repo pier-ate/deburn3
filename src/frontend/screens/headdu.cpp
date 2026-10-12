@@ -105,7 +105,7 @@ bool C_vt_003AC034::Activate()
 
     OpenBackdrop(&g_widgetMgr.m_w0000, 3);
     g_widgetMgr.m_w0E70.SetPrompt(8, m_title, initial, false);
-    g_widgetMgr.m_w0D80.Func_D4700(4, 0, 15);
+    g_widgetMgr.m_w0D80.Func_D4700(4, 15);
     m_chosen = false;
     m_state = 1;
     m_globalBuf = g_textBankBuffer;

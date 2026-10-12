@@ -864,3 +864,29 @@ and 0x17DC40 (C_vt_003AB500 drafts 0xE7640/0xE5B90), 0x1A0B00 (world_008 junctio
 vehiclemodel), and own-object losses 0xCFCC0, 0xD3F30, 0xD45E0, 0x1976D0, 0x1AD050, 0x165F30, 0x18E2A0, 0x6E0C0,
 0x6E220, 0xB50C0. These are esc58 group 1: a NONMATCHING draft's own convention or body, not an ancestor.
 
+## esc67 Func_D4700's real signature: a 64-bit flag mask (2026-10-13)
+
+Report: `build/reports/esc67_d4700.txt`. `C_vt_003AB5D0::Func_D4700` 0xD4700 (the button-prompt overlay, ~190 callers)
+was declared `(int a, int b, int c)`. The game reads `this` from [esp+4], the mask from the pair [esp+8]/[esp+0xC]
+and `c` from EDX, stores lo/hi/c to +0x10/+0x14/+0x18, tests `mov ecx,eax / and ecx,K / xor edx,edx / or ecx,edx`
+(a 64-bit test with no frame) and ends `mov al,1 / ret 0xC`. Callers push `hi, lo, this`. It is
+`bool Func_D4700(unsigned __int64 flags, int c)`; 0xD5DA0 (Release-if-active, then D4700; this=ESI) forwards the same
+pair: `void Func_D5DA0(unsigned __int64 flags, int c)`.
+
+Rewrite: `tools/mergeargs.py` (new, on top of swapargs' parser) merges literal (lo, hi) pairs in 180 call sites
+(`(0x105, 0, 3)` -> `(0x105, 3)`, `(0x105, 8, 3)` -> `(0x800000105ULL, 3)`) and rewrites the 33 harness stand-ins
+(`--standins [--ret bool]`); the ~45 variable sites were rewritten by hand to natural `unsigned __int64` locals.
+
+Results: harness 2611 -> 2613, nothing lost (eatos Slot0 0x8E0C0 and C_vt_003ABEBC Slot0 0x74450 now match: their
+"lo/hi load order" diffs were the split signature). 0xD4700 itself went from a whole-body diff to its last 23 lines
+(buddy-client Has* stand-in conventions). Final link: **none of the 18 neighbours blamed on 0xD4700 changed** (17 in
+esc66b's class B; each still has the same first differing instruction): their causes are other NONMATCHING
+neighbours (0xB9620, 0xC9240, SetupFontText 0x1C1B20, CFeTexDict::Alloc 0x1C6850, 0xF2140) or their own bodies, so
+"blamed by finalclass" (`nm=`) is a list of suspects, not a cause. 0x74450 is masked-equal in the link. MVP link
+closes (0 unresolved, 216 traps).
+
+Two traps when splitting a u64 back into halves (each cost matches until removed):
+- `(unsigned __int64)hi << 32 | lo` from two variable halves is not folded by VC7.1: it emits `xor ecx,ecx / or esi,ecx`
+  pairs (lost PollRosterList 0x92EA0 and five C_vt_003ABF04 functions until the call passed the u64 itself).
+- `x & ~4u` on a u64 clears the high half (`~4u` is a 32-bit constant): write `& ~4ULL`.
+

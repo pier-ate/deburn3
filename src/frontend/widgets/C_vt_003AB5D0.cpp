@@ -443,38 +443,38 @@ void C_vt_003AB5D0::Slot0(int arg)
 }
 
 // FUNCTION: 0x000d5da0
-void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 flags, int c)
 {
     if (m_active)
         Release();
-    Func_D4700(a, b, c);
+    Func_D4700(flags, c);
 }
 
-// FUNCTION: 0x000d4700 ?Func_D4700@C_vt_003AB5D0@@QAEXHHH@Z (NONMATCHING convention (this on the stack, c in EDX; Func_D5DA0 matches against it), prologue, the uninitialised-id arms and the call order match; the game keeps -1.0f in xmm7 across the AddHint calls (we reload it per call), duplicates the push/call tail into each arm of the first chain, lays the fade-phase blocks as [0.4][mul][zero] and ends `mov al,1` (our decl is void); tried: {a,b} combined by shifts vs a 64-bit view of &a, per-arm AddHint calls vs one call after the chain, fade if-chain forms, non-opaque AddHint stand-in clobber)
-// Opens the button-prompt overlay for the 64-bit prompt-flag mask {a, b} (c is stored with it): adds a
-// hint for each flag that is set. (this on the stack, c in EDX, ret 0xC)
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+// FUNCTION: 0x000d4700 ?Func_D4700@C_vt_003AB5D0@@QAE_N_KH@Z (NONMATCHING only the tail differs: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
+// Opens the button-prompt overlay for the 64-bit prompt-flag mask (c is stored with it): adds a
+// hint for each flag that is set. (this and flags on the stack, c in EDX, ret 0xC)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
 {
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
-    unsigned __int64 flags = *(unsigned __int64 *)&a;     // {a, b}: the 64-bit prompt-flag mask
-    int id;                             // left unassigned on the paths where no flag matched
+    CONV_STACK(flags);
+    int id;                            // left unassigned on the paths where no flag matched
     m_active = true;
     m_0B = false;
     Raw<unsigned __int64>(0x10) = flags;
     Raw<int>(0x18) = c;
     Raw<bool>(0xAC) = false;
     float fade;
-    if (g_feScreenPhase < 2)
-        fade = 0.0f;
-    else if (g_feScreenPhase > 4) {
-        if (g_feScreenPhase == 5)
-            fade = 0.4f;
-        else
-            fade = 0.0f;
-    } else
+    switch (g_feScreenPhase) {
+    case 2: case 3: case 4:
         fade = g_fe_557A60 * 0.4f;
+        break;
+    case 5:
+        fade = 0.4f;
+        break;
+    default:
+        fade = 0.0f;
+        break;
+    }
     Raw<float>(0xA8) = fade;
     if (flags & 0x419E9003) {
         if (flags & 1)
@@ -501,8 +501,8 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
             id = 0xBFB;
         AddHint(id, 0, -1.0f);
     }
-    if (Raw<unsigned __int64>(0x10) & 0x1C00020681CULL) {
-        unsigned __int64 f = Raw<unsigned __int64>(0x10);
+    unsigned __int64 f = Raw<unsigned __int64>(0x10);
+    if (f & 0x1C00020681CULL) {
         if (f & 4)
             id = 0x13F;
         else if (f & 8)
@@ -548,9 +548,11 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     if (Raw<unsigned __int64>(0x10) & 0x20000000)
         BuildPromptLabelRight(this);
     if (Raw<unsigned __int64>(0x10) & 0x18000000)
-        BuildPromptLabelFlag(this, (Raw<unsigned __int64>(0x10) & 0x10000000) != 0);
-    if (Raw<unsigned __int64>(0x10) & 0x20)
-        AddHint(0x143, 3, -1.0f);
+        BuildPromptLabelFlag(this, (Raw<unsigned __int64>(0x10) & 0x10000000) == 0x10000000);
+    if (Raw<unsigned __int64>(0x10) & 0x20) {
+        id = 0x143;
+        AddHint(id, 3, -1.0f);
+    }
     if (Raw<unsigned __int64>(0x10) & 0x1000000040ULL) {
         if (Raw<unsigned __int64>(0x10) & 0x40)
             id = 0x13;
@@ -577,6 +579,7 @@ void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
     Raw<bool>(0xB2) = g_buddyClient.HasInvites();
     Func_D4C80();
     Slot0(0);
+    return true;
 }
 
 // FUNCTION: 0x000d5ad0 ?Release@C_vt_003AB5D0@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]; tried: one natural form only)

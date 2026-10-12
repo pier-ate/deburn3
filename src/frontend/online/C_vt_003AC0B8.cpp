@@ -37,7 +37,7 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     view->m_filter = filter;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[3141]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0x100, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10000000041ULL, 0);
     g_widgetMgr.m_w0A7C.Refresh();
     view->m_header.count = 0;
     view->m_header.columns = 3;

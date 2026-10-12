@@ -67,7 +67,7 @@ bool OnlineFriendsActivate(void *screen)
         Utf8ToUnicode((const char *)&g_netSession + 0x9970 + (unsigned char)i * 16, view->m_names[i], 0x10);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     self->Func_ACB90();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     int count = g_fe_57C390;

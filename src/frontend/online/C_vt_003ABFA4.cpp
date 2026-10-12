@@ -71,7 +71,7 @@ static __forceinline void PollTextDownload(COnlineScreen3ABFA4 *s)
     s->m_state = 0;
     g_widgetMgr.m_w4A70.Release();
     ReopenTextBox(s, text);
-    g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
     lobby->FreeWebText();
 }
 
@@ -93,7 +93,7 @@ void COnlineScreen3ABFA4::Slot0()
             g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
             g_widgetMgr.m_w0AC4.Items()[1].enabled = true;
             g_widgetMgr.m_w0AC4.RefreshItem(1, g_widgetMgr.m_w0AC4.Selected() == 1, g_widgetMgr.m_w0AC4.Width());
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
             return;
         }
         if (g_race.input.MenuBack(0)) {
@@ -103,7 +103,7 @@ void COnlineScreen3ABFA4::Slot0()
         if (g_race.input.MenuPressed10(0))
             goto pressed10;
         if (g_race.input.MenuUp(0) && m_list.Prev()) {
-            g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
             g_widgetMgr.m_w4A70.Release();
             if (m_wide) {
                 g_onlineFree(m_wide);
@@ -120,7 +120,7 @@ void COnlineScreen3ABFA4::Slot0()
                 g_onlineFree(m_wide);
                 m_wide = 0;
             }
-            g_widgetMgr.m_w0D80.Func_D5DA0(1, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
             ReopenTextBox(this, g_textBank->strings[0xBF7]);
             StartEaTosDownload();
             m_state = 3;
@@ -131,7 +131,7 @@ void COnlineScreen3ABFA4::Slot0()
             g_sfx.Func_141480();
             ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->FreeExtra();
             m_state = 0;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
             g_widgetMgr.m_w0AC4.Items()[0].enabled = false;
             g_widgetMgr.m_w0AC4.RefreshItem(0, g_widgetMgr.m_w0AC4.Selected() == 0, g_widgetMgr.m_w0AC4.Width());
             g_widgetMgr.m_w0AC4.Items()[1].enabled = false;

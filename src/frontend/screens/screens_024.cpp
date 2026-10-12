@@ -92,7 +92,7 @@ bool C_vt_003AC0E0::Activate()
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x14F]);
     Func_85880(0);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     At<int>(this, 0xB4) = 0;
     return true;
@@ -272,10 +272,10 @@ void C_vt_003AC0E0::Func_85AC0()
     if (g_race.input.MenuDown(0) && list->Next()) {
 moved:
         if (v->m_body[list->pos].m_0e) {
-            g_widgetMgr.m_w0D80.Func_D5DA0(At<int>(&g_widgetMgr.m_w0D80, 0x10) & ~4, At<int>(&g_widgetMgr.m_w0D80, 0x14), 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) & ~4ULL, 3);
             g_sfx.Func_141400();
         } else {
-            g_widgetMgr.m_w0D80.Func_D5DA0(At<int>(&g_widgetMgr.m_w0D80, 0x10) | 4, At<int>(&g_widgetMgr.m_w0D80, 0x14), 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) | 4, 3);
             g_sfx.Func_141400();
         }
         return;

@@ -2,6 +2,10 @@
 
 One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by `tools/progress.py`). Newest first; `history.json` has the totals.
 
+## 2026-10-13 08:21:47: 2,613 / 4,269 functions, 465,605 / 1,704,406 bytes (27.32%)
+
+![2026-10-13 08:21:47](2026-10-13_082147.svg)
+
 ## 2026-10-13 07:43:32: 2,611 / 4,269 functions, 463,265 / 1,704,406 bytes (27.18%)
 
 ![2026-10-13 07:43:32](2026-10-13_074332.svg)

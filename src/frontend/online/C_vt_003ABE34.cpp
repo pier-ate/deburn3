@@ -277,7 +277,7 @@ void COnlineScreen3ABE34::Func_B4350()
         if (count != 4)
             goto back;
         g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0, 0);
+        g_widgetMgr.m_w0D80.Func_D4700(0x4001, 0);
     }
     if (count == 4 && g_race.input.MenuAccept(0)) {
         g_xnetLink.Func_1B6750((char *)this + 0x384);
@@ -290,7 +290,7 @@ back:
         if (count > 0) {
             if (count == 4) {
                 g_widgetMgr.m_w0D80.Release();
-                g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+                g_widgetMgr.m_w0D80.Func_D4700(1, 0);
             }
             count--;
             ((char *)this + 0x384)[count] = 0;
@@ -478,7 +478,7 @@ void OnlineEnterWait()
         CFeWidget *w = &g_widgetMgr.m_w0D80;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 0);
 }
 
 // The aligned CVec2 lives in a helper that calls nothing, so it doesn't limit the callees below Func_B3E70 (R11).
@@ -553,7 +553,7 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
         CFeWidget *w = &g_widgetMgr.m_w0D80;
         w->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(1, 0, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(1, 0);
     g_widgetMgr.m_w0D08.SetText(title, true, false, 80.0f);
     strcpy(m_passcode, "0000");
     m_38c = 0;
@@ -685,7 +685,7 @@ bool COnlineScreen3ABE34::Activate()
     g_feTextHeap += 0x200;
     view->m_370 = buffer;
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.text = g_textBank->strings[0xA5];

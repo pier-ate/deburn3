@@ -52,9 +52,11 @@ bool C_vt_003AB4F0::Open(int mode)
 }
 
 // 0xD4700: this, a, b on the stack, c in EDX.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     g_feSink[6] = a + b + c + m_data[0];
+    return true;
 }
 
 // 0xD3AF0: this EDI.

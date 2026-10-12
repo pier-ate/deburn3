@@ -93,7 +93,7 @@ void CPopupView::Start()
     }
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
 // FUNCTION: 0x00070cb0 ?Slot0@C_vt_003AC0E8@@UAEXXZ

@@ -64,7 +64,7 @@ bool C_vt_003AC04C::Func_84E20()
         g_widgetMgr.m_w0B9C.SetItem(1, (int)(*(char *)&g_hudShowIcon != 0), g_fe_572104[type]);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[2429]);    // +0x25F4
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10a, 0, 0xf);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10a, 0xf);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

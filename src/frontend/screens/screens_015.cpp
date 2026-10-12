@@ -82,7 +82,7 @@ bool OpenClassMenu7B970(SClassMenu *screen)
                               g_fe_56B530);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2F8C / 4]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

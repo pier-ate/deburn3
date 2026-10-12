@@ -74,14 +74,15 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall SinkFast(int a, int b) { g_sink[8] = a + b; g_clob2(); }
 PIN_FUNC(SinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     ALIGN_NEED();
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     SinkFast(0, c);
     g_sink[9] = a + b + (int)this;
+    return true;
 }
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()

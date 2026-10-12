@@ -62,7 +62,7 @@ void COnlineScreen3ABF94::EnterBrowse()
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // released through the vtable (`call [edx+4]`)
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x105, style), 3);
 }
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
@@ -93,7 +93,7 @@ bool COnlineScreen3ABF94::Activate()
     int style = 6;
     if (g_buddyClient.m_state != BUDDYSTATE_6)
         style = 5;
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, style, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x105, style), 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
     m_view.pos = 0;
@@ -455,14 +455,13 @@ void COnlineScreen3ABF94::PollRosterList()
         BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, name);
         if (entry)
             BuddyRosterFlag(entry);
-        int lo = g_widgetMgr.m_w0D80.Raw<int>(0x10);
-        int hi = g_widgetMgr.m_w0D80.Raw<int>(0x14);
-        lo |= 4;
+        unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
+        flags |= 4;
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *widget = &g_widgetMgr.m_w0D80;
             widget->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
         return;
     }
     if (g_race.input.MenuAccept(0) && BuddyApiRosterCount(g_buddyClient.m_ref) > 0) {
@@ -497,26 +496,25 @@ void COnlineScreen3ABF94::PollRosterList()
             if (p)
                 pressed = p->menu.rep[21].pressed != 0;
             if (pressed) {
-                int lo = g_widgetMgr.m_w0D80.Raw<int>(0x10);
-                int hi = g_widgetMgr.m_w0D80.Raw<int>(0x14);
-                hi &= ~3;
+                unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10);
+                flags &= ~0x300000000ULL;       // bits 32/33: online / appear-offline hints
                 g_sfx.Func_141440();
                 if (g_buddyClient.m_state == BUDDYSTATE_6) {
                     g_buddyClient.m_state = BUDDYSTATE_ONLINE;
                     BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
                     BuddyApiPresence(g_buddyClient.m_ref, 1, g_buddyClient.m_presence, &g_buddyClient, 0);
-                    hi |= 1;
+                    flags |= 0x100000000ULL;
                 } else {
                     g_buddyClient.m_state = BUDDYSTATE_6;
                     BuddyApiLogin(g_buddyClient.m_ref, g_buddyClient.m_password, g_buddyClient.m_locale);
                     BuddyApiPresence(g_buddyClient.m_ref, 0, g_buddyClient.m_presence, &g_buddyClient, 0);
-                    hi |= 2;
+                    flags |= 0x200000000ULL;
                 }
                 if (g_widgetMgr.m_w0D80.m_active) {
                     CFeWidget *widget = &g_widgetMgr.m_w0D80;
                     widget->Release();
                 }
-                g_widgetMgr.m_w0D80.Func_D4700(lo, hi, 3);
+                g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
                 return;
             }
         }
@@ -1257,7 +1255,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         prompt->Release();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
 
     bool online, invited, blocked, inGame, pending;
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);

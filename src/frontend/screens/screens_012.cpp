@@ -39,7 +39,7 @@ bool C_vt_003ABE2C::Activate()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, g_fe_56B1D4, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[m_titleId]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x80000105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x80000105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < 2; i++) {
         if (g_fe_4D4960[i] > 0) {

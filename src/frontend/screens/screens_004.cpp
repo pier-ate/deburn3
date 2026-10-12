@@ -52,7 +52,7 @@ bool CScreenView0D78::Show(int code, int textId)
     box.z = 0.0f;
     box.w = g_fe_5707EC + extra;
     ((CFeTitleSprite *)w.m_10)->SetupFull((const CVec2 *)&box.x, (const CVec2 *)&box.z);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;

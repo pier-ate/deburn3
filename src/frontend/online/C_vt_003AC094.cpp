@@ -112,7 +112,7 @@ void COnlineScreen3AC094::Slot0()
             if (m_pos.pos == 0) {
                 if (g_widgetMgr.m_w0AC4.m_active)
                     g_widgetMgr.m_w0AC4.Release();
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 0, 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 3);
                 Func_AF090();
                 return;
             }
@@ -141,7 +141,7 @@ void COnlineScreen3AC094::Slot0()
         if (g_race.input.MenuBack(0)) {
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 3);
             g_widgetMgr.m_w0AC4.SetupDefault(&m_pos, (CMenuItem *)m_c08, g_fe_56F20C);
             Func_AE800();
             return;

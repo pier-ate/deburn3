@@ -94,12 +94,14 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[12] = 
 #include "../../../src/net/net_004.cpp"
 void *volatile g_escPrompt[] = { &g_promptBoxTextH };
 // 0xD4700 (this, a, b on the stack, c=EDX) and 0xD5AD0 (this=ECX): leaves of the overlay widget.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
-    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK_THIS(); CONV_STACK(ab);
     ALIGN_NEED();
     g_feSink[10] = a + b;
     g_feSink[11] = c;
+    return true;
 }
 void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] = 1; }
 void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }

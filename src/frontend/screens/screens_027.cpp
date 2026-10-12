@@ -26,7 +26,7 @@ bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
     int id = 0x88;
     g_widgetMgr.m_w6ED0.Setup(g_fe_404690, 1, &id, g_fe_404670, g_fe_404678, g_fe_404680, g_fe_4A2E10, g_fe_4046A0);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     view->m_64 = mode;
     if (mode == 0)
@@ -244,7 +244,7 @@ bool C_vt_003ABE0C::Func_89DC0(bool flag)
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     if (view->m_08) {
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w0D08.Func_C9F50();

@@ -19,7 +19,7 @@ bool C_vt_003AC064::Show(int index)
     m_flag = false;
     g_widgetMgr.m_w5B58.Setup(4, 0, 0, index, 1, 1);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     g_widgetMgr.m_w0A98.SetText(9, g_textBank->strings[g_feStepTextIds[index]]);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;

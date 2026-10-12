@@ -90,14 +90,15 @@ void MarkPlayersPending2() { g_ssClob(); }
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC (aligned frame).
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     SS_ALIGNED_FRAME();
     SsSinkFast(0, c);
     g_ssSink[9] = a + b + (int)this;
+    return true;
 }
 // 0xE9C50: this on the stack, ret 4.
 void __stdcall Func_E9C50(C_vt_003AB500 *w)

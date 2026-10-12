@@ -122,7 +122,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         g_sfx.StartSpeakerTest();
         break;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(a, 0, c);
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(a, 0), c);
     g_widgetMgr.m_w0B9C.Func_EF170((SMenuHeader *)&v->m_list, 240.0f, &v->m_body0);
     g_widgetMgr.m_w0A7C.Refresh();
     for (int i = 0; i < count; i++)

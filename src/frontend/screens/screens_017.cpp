@@ -28,7 +28,7 @@ extern int g_saveSpaceFree;             // 0x0044CB18
 void ShowPrompt6Off();                  // 0x00080170 (screens_019)
 void HideHintWidget();                  // 0x00080270 (screens_019)
 
-#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);     return;
+#define PROFILE_PROMPT(IDX)     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[IDX], 1, 0);     if (g_widgetMgr.m_w0D80.m_active)         g_widgetMgr.m_w0D80.Release();     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);     return;
 // FUNCTION: 0x0007d8b0
 // Opens the prompt for a profile/save menu state (mode=EDI, screen=ESI): the hint widget text and
 // the prompt box for each of the 16 modes.
@@ -59,7 +59,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0x22EC / 4], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
         *((char *)&g_menuFlow + 0x4D1) = 0;
         *((char *)&g_menuFlow + 0x4D2) = 0;
         return;
@@ -68,7 +68,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     case 12:
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
         return;
     case 8:
         PROFILE_PROMPT(0x22F8 / 4)
@@ -79,26 +79,26 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(const unsigned short **)((char *)screen + 0xC), 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
         return;
     case 14:
         g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x220 / 4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         if (state == 0x12)
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
         return;
     case 15:
         g_widgetMgr.m_w68F0.Func_D0890(false, 3, g_textBank->strings[0x22E0 / 4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
         if (state == 0x12) {
-            g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
             return;
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
         return;
     default:
         return;
@@ -146,7 +146,7 @@ void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, *(UTF16 **)((char *)screen + 0xC), 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
             return;
         }
         case 0x3A:
@@ -156,11 +156,11 @@ void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
             if (state == 0x12) {
-                g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+                g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
                 state = mode;
                 return;
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
             state = mode;
             return;
         case 0x33:
@@ -260,7 +260,7 @@ void FeProfileNameEntered(C_vt_003ABEF4 *screen)
     g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }
 
 // FUNCTION: 0x0007dfa0
@@ -284,7 +284,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
     }
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
 }
@@ -315,7 +315,7 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
         g_widgetMgr.m_w0A7C.Refresh();
         return true;
     }
@@ -349,7 +349,7 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     kb.Raw<int>(0x320C) = 9;
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xF);
+    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
 }
 
 // FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@ (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop9))
@@ -555,7 +555,7 @@ void C_vt_003ABEF4::Slot0()
             g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8BC], 1, 0);
             if (g_widgetMgr.m_w0D80.m_active)
                 g_widgetMgr.m_w0D80.Release();
-            g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
             g_sfx.Func_141480();
             break;
         case 10:
@@ -613,7 +613,7 @@ static __forceinline void FeLoadProfileSlot(int &state, int slot)
         g_widgetMgr.m_w68F0.Func_D0890(false, 2, g_textBank->strings[0xB9], 0, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
         state = 6;
         g_sfx.Func_141440();
     }

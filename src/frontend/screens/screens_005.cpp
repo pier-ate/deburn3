@@ -61,7 +61,7 @@ bool __stdcall Func_72A30(void *screen)
         fader.Start(0);
         fader.Update();
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
     int place = 0;

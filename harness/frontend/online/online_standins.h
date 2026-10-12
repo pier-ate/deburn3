@@ -81,16 +81,17 @@ bool C_vt_003AB4F0::Open(int mode)
 }
 
 // 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
 #ifdef ONL_ALIGNED_CALLEE
     ONL_ALIGNED_FRAME();                // the real D4700 holds aligned SSE locals
 #endif
     OnlFast(0, c);
     g_onlSink[3] = a + b + m_data[0];
+    return true;
 }
 
 // 0xD3AF0 C_vt_003AB4A0::Refresh: this=EDI (kept), calls out.

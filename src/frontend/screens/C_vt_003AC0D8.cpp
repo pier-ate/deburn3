@@ -142,7 +142,7 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
         c = 3;
         m_10 = true;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 8, c);
+    g_widgetMgr.m_w0D80.Func_D4700(0x800000105ULL, c);
     g_widgetMgr.m_w0A7C.Refresh();
     m_0C = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
     return true;
@@ -185,7 +185,7 @@ void C_vt_003AC0D8::Slot0()
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Func_F1DB0();
             g_widgetMgr.m_w0AC4.Setup(440.0f, 150.0f, 30.0f, 40.0f, &m_14, (CMenuItem *)m_items, false, 136.0f);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0xF);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xF);
             m_11 = true;
             return;
         case 2:
@@ -224,7 +224,7 @@ void C_vt_003AC0D8::Slot0()
                 g_widgetMgr.m_w0AC4.Raw<float>(0xC4) = 0.0f;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD2) = 1;
             g_widgetMgr.m_w0AC4.Raw<char>(0xD3) = 1;
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
             g_widgetMgr.m_w0000.m_active = false;
             g_widgetMgr.m_w0000.Close();
             g_fe_4A1D46 = true;
@@ -277,7 +277,7 @@ void C_vt_003AC0D8::Slot0()
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 2 && m_0C != 2 && m_0C != 1)
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0xC);
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0xC);
             m_0C = picker;
             if (picker != 2)
                 return;
@@ -309,7 +309,7 @@ void C_vt_003AC0D8::Slot0()
                 goto startTail;
             }
             g_widgetMgr.m_w0070.Func_E0CA0();
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
             if (g_widgetMgr.m_w0070.m_isVehicle) {
                 m_04 = 2;
                 Func_74750(false, true);
@@ -384,7 +384,7 @@ void C_vt_003AC0D8::Slot0()
         {
             int picker = *(signed char *)&g_widgetMgr.m_w0070.m_8e4;
             if (picker == 3 && m_0C != 3)
-                g_widgetMgr.m_w0D80.Func_D5DA0(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8, 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(PromptMask(g_widgetMgr.m_w0070.IsSelectedLocked() ? 0x101 : 0x105, 8), 3);
             m_0C = picker;
             if (g_fe_411BE4 != 3)
                 g_fe_411BE4 = 3;
@@ -425,17 +425,17 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0070.Func_E0E80();
             m_04 = 1;
             Func_74750(false, true);
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 0);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 0);
             return;
         }
         if ((g_race.input.MenuUp(0) && g_widgetMgr.m_w0070.MovePrev()) ||
             (g_race.input.MenuDown(0) && g_widgetMgr.m_w0070.MoveNext())) {
             Func_74750(false, false);
             if (g_widgetMgr.m_w0070.IsSelectedLocked()) {
-                g_widgetMgr.m_w0D80.Func_D5DA0(0x101, 8, 3);
+                g_widgetMgr.m_w0D80.Func_D5DA0(0x800000101ULL, 3);
                 return;
             }
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x105, 8, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x800000105ULL, 3);
             return;
         }
         if (!g_race.input.MenuPressed10(0))

@@ -89,7 +89,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
         w->Start(0);
         w->Update();
         if (s->needButton)
-            g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     } else {
         int layer = FeFaderBegin(w, 3);
         CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTextureId, layer);

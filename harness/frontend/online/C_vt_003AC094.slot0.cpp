@@ -31,10 +31,10 @@ bool CInput::MenuDown(char player) { g_onlSink[22] = player; S0MenuSink(3, (int)
 void CSfxPlayer::Func_141400() { g_onlSink[26] = (int)this; g_onlClob(); }
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK(ab);
     CONV_STACK(c);
     g_onlSink[27] = a + b + c;
     g_onlClob();

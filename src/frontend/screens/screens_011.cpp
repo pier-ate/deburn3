@@ -66,7 +66,7 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x104, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     v->state = 1;
     g_feLoader.StopMovie();

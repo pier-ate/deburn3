@@ -43,7 +43,7 @@ bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
     g_widgetMgr.m_w6620.Func_E78B0(mode);
     g_widgetMgr.m_w0A98.SetText(style, g_textBank->strings[text]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }

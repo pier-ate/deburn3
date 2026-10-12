@@ -186,7 +186,7 @@ bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 {
     SetCurrentScreen(this);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(8, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(8, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[titleId]);
     if (prompt == PROMPT_CUSTOM)

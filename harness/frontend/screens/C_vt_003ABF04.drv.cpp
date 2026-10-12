@@ -94,12 +94,14 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
 // 0xD4700: this, a, b on the stack, c=EDX (as SS_D4700), with an aligned local.
 static void __fastcall SsSinkFast(int a, int b) { g_ssSink[8] = a + b; g_ssClob2(); }
 PIN_FUNC(SsSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
-    CONV_STACK_THIS(); CONV_STACK(a); CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK_THIS(); CONV_STACK(ab);
     SS_ALIGNED_FRAME();
     SsSinkFast(0, c);
     g_ssSink[9] = a + b + (int)this;
+    return true;
 }
 // 0xD5AD0 C_vt_003AB5D0::Release: this=ECX, calls out (aligned callee).
 void C_vt_003AB5D0::Release() { SS_ALIGNED_FRAME(); ((CSsPinned *)this)->Touch(); g_ssSink[11] = 1; }

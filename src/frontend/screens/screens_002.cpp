@@ -65,7 +65,7 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
         break;
     }
     g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[text]);
-    g_widgetMgr.m_w0D80.Func_D4700(m_04 ? 0x10 : 0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(m_04 ? 0x10 : 0, 0), 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5AD0.Show(mode);
     if (g_fe_5A3759) {

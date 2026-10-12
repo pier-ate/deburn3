@@ -77,7 +77,7 @@ bool __stdcall OpenDetail(CDetailView *screen, int a, int b)
         style = 15;
         break;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, style);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, style);
     if (g_widgetMgr.m_w5B58.m_active)
         g_widgetMgr.m_w5B58.Release();
     switch (DetailMode(screen)) {

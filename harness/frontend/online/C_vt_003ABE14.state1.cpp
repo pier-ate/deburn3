@@ -78,13 +78,14 @@ bool C_vt_003AB4F0::Open(int mode)
     return true;
 }
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     S1SinkFast(0, c);
     g_s1Sink[9] = a + b + (int)this;
+    return true;
 }
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()

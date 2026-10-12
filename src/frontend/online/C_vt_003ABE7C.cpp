@@ -72,7 +72,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     RawAt<unsigned short *>(this, 0x1274) = text;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0xE28 / 4]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     Func_9E160();
@@ -363,7 +363,7 @@ bool COnlineScreen3ABE7C::UpdateList()
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
                 w->Release();
             }
-            g_widgetMgr.m_w0D80.Func_D4700(0x41, 0, 0);
+            g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
         }
         SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
         for (int n = 0; n < 9; n++) {
@@ -512,13 +512,13 @@ bool COnlineScreen3ABE7C::UpdateList()
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             w->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     } else {
         if (g_widgetMgr.m_w0D80.m_active) {
             CFeWidget *w = &g_widgetMgr.m_w0D80;
             w->Release();
         }
-        g_widgetMgr.m_w0D80.Func_D4700(0x141, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
     }
     unsigned char flags = m_listB[RawAt<unsigned short>(this, 0x1AF8)].flags;
     if (((flags & 0x10) && g_fe_4D617E) || ((flags & 0x20) && !g_fe_4D617E))
@@ -988,9 +988,9 @@ void COnlineScreen3ABE7C::Slot0()
             }
         }
         if ((char)IsEntryJoinable(RawAt<unsigned short>(this, 0x1AF8)))
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
         {
             int k = 0;
             CVec4 *lab = (CVec4 *)((char *)this + 0x1F0 + oldPos * 0x190);

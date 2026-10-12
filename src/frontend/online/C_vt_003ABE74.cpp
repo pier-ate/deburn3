@@ -82,7 +82,7 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
         title = g_textBank->strings[0xC45];
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0, 0);
+    g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
     OnlineInitTable(this);
@@ -340,7 +340,7 @@ bool COnlineScreen3ABE74::ShowResults()
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x41, 0x40, 0);
+        g_widgetMgr.m_w0D80.Func_D4700(0x4000000041ULL, 0);
         return true;
     }
     if (m_mode == 1)
@@ -400,11 +400,11 @@ bool COnlineScreen3ABE74::ShowResults()
     if (m_entries[m_sel].players < m_entries[m_sel].maxPlayers) {
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x145, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     } else {
         if (prompt->m_active)
             prompt->Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x141, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
     }
     return true;
 }
@@ -478,9 +478,9 @@ void COnlineScreen3ABE74::Slot0()
         if (!((g_race.input.MenuUp(0) && list->Prev()) || (g_race.input.MenuDown(0) && list->Next())))
             return;
         if (IsBelowLimit(m_sel))
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x145, 3);
         else
-            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 0, 3);
+            g_widgetMgr.m_w0D80.Func_D5DA0(0x141, 3);
         for (int k = 0; k < 5; k++) {
             *(CVec4 *)Label((prev + 1) * 5 + k).colour = g_feFade.colour;
             *(CVec4 *)Label((m_sel + 1) * 5 + k).colour = g_feColourSelected;

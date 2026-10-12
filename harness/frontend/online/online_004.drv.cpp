@@ -114,7 +114,7 @@ void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
     COnlineScreen3ABDF4 *menu = &g_screenBDF4;
-    g_widgetMgr.m_w0D80.Func_D4700(n, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700((unsigned)n, 3);
     FeSetPrompt(2, g_textBank->strings[n], 0, false);       // another of SetPromptTexts's callers
     menu->PollLeavePrompt();
     menu->PollPrompt6();

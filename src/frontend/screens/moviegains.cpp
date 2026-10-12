@@ -199,7 +199,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_fe_46889C.text = g_textBank->strings[nameId];
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     return true;
 }
@@ -229,7 +229,7 @@ void C_vt_003ABFF4::Slot0()
             if (w.m_active)
                 w.Release();
             mask |= bits;
-            w.Func_D4700((unsigned)mask, (int)(mask >> 32), 3);
+            w.Func_D4700(mask, 3);
         }
         if (g_race.input.MenuAccept(0))
             BeginScreenExit(false);

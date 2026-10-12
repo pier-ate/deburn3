@@ -28,14 +28,15 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
 }
 
 // 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     g_hnSink[6] = c;
     g_hnClob();
     g_hnSink[7] = a + b + m_data[0];
+    return true;
 }
 
 // 0xF1F90 C_vt_003AB558::SetItemDisabled: this=EAX, disabled=CL, index=EDX.

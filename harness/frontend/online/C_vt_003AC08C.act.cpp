@@ -69,16 +69,17 @@ bool C_vt_003AB530::Show()
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 void __fastcall A8Fast(int a, int b) { g_a8Sink[9] = a + b; g_a8Clob(); }
 PIN_FUNC(A8Fast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     CVec4 v16;
     v16.v = _mm_setzero_ps();
     g_a8V16 = &v16;
     A8Fast(0, c);
     g_a8Sink[10] = a + b + m_data[0];
+    return true;
 }
 // 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)

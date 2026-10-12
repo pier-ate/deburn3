@@ -23,10 +23,10 @@ void C_vt_003ABF44::Func_806D0()
     if (item > 2) {
         if (item != 3)
             return;
-        g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, item);
+        g_widgetMgr.m_w0D80.Func_D4700(0x105, item);
         return;
     }
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 3);
 }
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C the single help entry

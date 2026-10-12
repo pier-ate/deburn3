@@ -37,7 +37,7 @@ bool C_vt_003AC03C::Show(int mode)
     g_feScreenPhase = 2;
     Func_812A0(mode);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x103, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x103, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0D08.Func_C9F50();
     g_widgetMgr.m_w61C0.Func_BD180(0, 1, Mode(this), 1);

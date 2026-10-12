@@ -44,7 +44,7 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x8C4], 1, 0);
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0x109, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
         return true;
     }
     ResetProfile(g_profile);
@@ -59,6 +59,6 @@ bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
     g_widgetMgr.m_w0F40.Raw<int>(0x320C) = 9;
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xF);
+    g_widgetMgr.m_w0D80.Func_D4700(0x104, 0xF);
     return true;
 }

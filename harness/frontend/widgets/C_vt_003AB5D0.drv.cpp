@@ -100,12 +100,12 @@ void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTextureId, &g_textBank, &g
                                    &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
                                    &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_fe_57132c };
 
-extern "C" __declspec(dllexport) void HarnessEntry(int a, int b, int c)
+extern "C" __declspec(dllexport) void HarnessEntry(unsigned __int64 flags, int c)
 {
     BuildPromptLabelFlag(&g_widget, false);
     BuildPromptLabelLeft(&g_widget);
     BuildPromptLabelAlt(&g_widget);
     BuildPromptLabelRight(&g_widget);
-    g_widget.Func_D5DA0(a, b, c);
-    g_widget.Func_D4700(a, b, c);
+    g_widget.Func_D5DA0(flags, c);
+    g_widget.Func_D4700(flags, c);
 }

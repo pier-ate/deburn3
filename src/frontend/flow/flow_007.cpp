@@ -80,7 +80,7 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
     FieldAt<int>(&g_race, 0x2D0A8) = tag;                                           // 0x4D4248
-    g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     FieldAt<char>(MOVIESCREEN, 0xE) = 1;
     if (FieldAt<char>(MOVIESCREEN, 0xF) != 0)
         g_widgetMgr.m_w7580.Func_C3370(true);

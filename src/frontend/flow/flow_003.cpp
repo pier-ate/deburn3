@@ -67,7 +67,7 @@ static __forceinline void OpenSaveFlows()
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     if (g_widgetMgr.m_w0D80.m_active)
         g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
     g_saveFlow.SetState(kFlowSaveIdle, 0);
     g_saveFlowMaster.SetState(kFlowMasterIdle, 0);
 }
@@ -381,7 +381,7 @@ static __forceinline void FlowBFader(int movie)
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
     *(int *)((char *)&g_feLoader + 0x240) = movie;
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     g_screenMgr.m_s37E4.m_skippable = false;
 }
 
@@ -661,7 +661,7 @@ static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, 
     fader.Start(0);
     fader.Update();
     *(int *)((char *)&g_feLoader + 0x240) = movie;
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     scr.m_skippable = false;
     if (setupMode >= 0)
         g_widgetMgr.m_w6868.Setup(setupMode, setupArg);

@@ -448,12 +448,18 @@ public:
     char                 m_32[0x38 - 0x32];
 };
 
+// esc67: the 64-bit prompt-flag mask of C_vt_003AB5D0::Func_D4700/Func_D5DA0 built from its two dword
+// halves, for call sites that still compute the halves apart (a natural u64 form is the follow-up).
+inline unsigned __int64 PromptMask(unsigned lo, unsigned hi) { return (unsigned __int64)hi << 32 | lo; }
+
 class C_vt_003AB5D0: public CFeWidget       // size <= 0xb8
 {
     DECLARE_WIDGET_METHODS
 public:
-    void Func_D4700(int a, int b, int c);                   // 0xD4700 (this on the stack, c in EDX)
-    void Func_D5DA0(int a, int b, int c);                   // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
+    // 0xD4700 (this and the 64-bit prompt-flag mask on the stack, c in EDX, ret 0xC; returns true).
+    // esc67: the mask is one unsigned __int64 (the game tests it straight from [esp+8]/[esp+0xC]).
+    bool Func_D4700(unsigned __int64 flags, int c);
+    void Func_D5DA0(unsigned __int64 flags, int c);         // 0xD5DA0 (this=ESI, ret 0xC): Release if active, then Func_D4700
     // p40 (not yet decompiled; stand-ins only): the prompt-hint helpers Func_D4700 calls.
     void AddHint(int textId, int slot, float scale);        // 0xD3F30 (this=EBX, slot=EDI, scale=XMM1, ret 4)
     void Func_D4180(bool alt);                              // 0xD4180 (this=EDI, ret 4)

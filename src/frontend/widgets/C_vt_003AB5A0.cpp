@@ -211,15 +211,15 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
         if (rows > 1) {
             if (overlay.m_active)
                 overlayBase->Release();
-            overlay.Func_D4700(0x104, 0, 3);
+            overlay.Func_D4700(0x104, 3);
         } else if (rows == 1) {
             if (overlay.m_active)
                 overlayBase->Release();
-            overlay.Func_D4700(4, 0, 0);
+            overlay.Func_D4700(4, 0);
         } else {
             if (overlay.m_active)
                 overlayBase->Release();
-            overlay.Func_D4700(0, 0, 0);
+            overlay.Func_D4700(0, 0);
         }
     }
 }
@@ -386,11 +386,10 @@ void C_vt_003AB5A0::Func_CCC90()
     Raw<void *>(0x84) = 0;
     char locked = Raw<char>(0x60);
     if (!locked && g_feScreenPhase == 5) {
-        int a = Raw<int>(0x88);
-        int b = Raw<int>(0x8C);
+        unsigned __int64 flags = Raw<unsigned __int64>(0x88);
         int c = Raw<int>(0x90);
         C_vt_003AB5D0 &overlay = g_widgetMgr.m_w0D80;
-        if (!(a | b) && c == 0) {
+        if (flags == 0 && c == 0) {
             char active = overlay.m_active;
             if (active)
                 overlay.C_vt_003AB5D0::Release();
@@ -399,7 +398,7 @@ void C_vt_003AB5A0::Func_CCC90()
             char active = overlay.m_active;
             if (active)
                 overlayBase->Release();
-            overlay.Func_D4700(a, b, c);
+            overlay.Func_D4700(flags, c);
         }
     }
 }

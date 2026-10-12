@@ -117,19 +117,20 @@ void C_vt_003AB4C8::SetItemOn(int item, int on)
 // 0xD4700: this, a, b on the stack, c=EDX, ret 0xC.
 static void __fastcall EccSinkFast(int a, int b) { g_eccSink[2] = a + b; g_eccClob(); }
 PIN_FUNC(EccSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     EccSinkFast(0, c);
     g_eccSink[3] = a + b + (int)this;
+    return true;
 }
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK(ab);
     CONV_STACK(c);
     g_eccSink[4] = a + b + c;
     g_eccClob();

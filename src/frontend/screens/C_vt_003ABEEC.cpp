@@ -167,7 +167,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
     }
     g_widgetMgr.m_w0A98.SetText(5, title);
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, kScreenWidth, false);
-    g_widgetMgr.m_w0D80.Func_D4700(0x184, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x184, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     FeFaderBegin(&g_widgetMgr.m_w0000, 7);
     v->m_state = 6;

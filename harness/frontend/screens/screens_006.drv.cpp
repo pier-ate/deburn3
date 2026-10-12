@@ -30,15 +30,16 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 static void __fastcall FastSink(int a, int b) { g_feSink[6] = a + b; g_feClob2(); }
 static void (__fastcall *volatile g_pinFast)(int, int) = &FastSink;
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     ALIGN_NEED();
     g_pinFast(0, c);
     g_feClob2();
     g_feSink[7] = a + b + (int)this;
+    return true;
 }
 
 // 0xD3AF0: this=EDI (kept), plain ret.

@@ -110,7 +110,7 @@ bool CExtrasCredits::Show()
     RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10) = *(CVec4 *)g_feCameraTarget;   // widget+0x10 (0x54FF40) = g_feCameraTarget (CVec4::operator=)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
-    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 0xF);
+    g_widgetMgr.m_w0D80.Func_D4700(0x101, 0xF);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
     CreditsFillList();

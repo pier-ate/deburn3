@@ -497,9 +497,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
         g_widgetMgr.m_w4A30.Release();
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (m_disabled && *sel >= 0 && *sel <= m_maxDisabled && m_disabled[*sel]) {
-        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
-        int b = w.Raw<int>(0x14);
-        w.Func_D5DA0(a, b, 3);
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
         const unsigned short *text = g_textBank->strings[textId];
         CVec2 offset(0.0f, 0.0f);
@@ -522,9 +520,7 @@ void COnlineScreen3ABECC::Func_9A3A0()
         panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
         return;
     }
-    unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
-    int b = w.Raw<int>(0x14);
-    w.Func_D5DA0(a, b, 3);
+    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
 // FUNCTION: 0x0009a8d0 ?Func_9A8D0@COnlineScreen3ABECC@@ (NONMATCHING structure and branch layout match; SetItemOn passes the dword as is in the game (our bool param adds cmp/setne; needs an int overload of SetItemOn 0xF0CB0), the case-2 loads/store order of lo/hi/sel, the g_feTextBoxParams store order and texture/text register homes (same unsolved region as 0xA59A0/0xA5EE0) differ; tried: --*sel form, early hi++, branch swap of the disabled arm, param store reorder)
@@ -615,9 +611,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
         g_widgetMgr.m_w4A30.Release();
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled((const SMenuBody *)((char *)this + 8), *sel)) {
-        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
-        int b = w.Raw<int>(0x14);
-        w.Func_D5DA0(a, b, 3);
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;        w.Func_D5DA0(flags, 3);
         int textId = (*sel == 0 || *sel == 1) ? 0x2d0 : 0x2cf;
         const unsigned short *text = g_textBank->strings[textId];
         CVec2 offset(0.0f, 0.0f);
@@ -640,9 +634,7 @@ void COnlineScreen3ABECC::Func_9A8D0()
         panel->SetupPanelEx(&s_panelAnchor, &g_fe_4A3000, &s_panelSize, 0x11b, 0);
         return;
     }
-    unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
-    int b = w.Raw<int>(0x14);
-    w.Func_D5DA0(a, b, 3);
+    unsigned __int64 flags = w.Raw<unsigned __int64>(0x10) | 0x10;    w.Func_D5DA0(flags, 3);
 }
 
 // FUNCTION: 0x0009afe0 ?Func_9AFE0@COnlineScreen3ABECC@@ (NONMATCHING)
@@ -787,21 +779,17 @@ void COnlineScreen3ABECC::Func_9AFE0()
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a & ~0x10u, b, 3);
+        w.Func_D4700(flags & ~0x10ULL, 3);
     } else {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a | 0x10u, b, 3);
+        w.Func_D4700(flags | 0x10, 3);
     }
 }
 
@@ -976,21 +964,17 @@ void COnlineScreen3ABECC::Func_9B530()
     }
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a & ~0x10u, b, 3);
+        w.Func_D4700(flags & ~0x10ULL, 3);
     } else {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a | 0x10u, b, 3);
+        w.Func_D4700(flags | 0x10, 3);
     }
 }
 
@@ -1086,21 +1070,17 @@ void COnlineScreen3ABECC::Func_9BBA0()
         g_widgetMgr.m_w0B9C.SetItem(3, m_6f4, g_fe_572104[type]);
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (BodyDisabled(body, m_mode)) {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a & ~0x10u, b, 3);
+        w.Func_D4700(flags & ~0x10ULL, 3);
     } else {
-        unsigned a = w.Raw<unsigned>(0x10);
-        int b = w.Raw<int>(0x14);
-        if (w.m_active) {
+        unsigned __int64 flags = w.Raw<unsigned __int64>(0x10);        if (w.m_active) {
             CFeWidget *base = &w;
             base->Release();
         }
-        w.Func_D4700(a | 0x10u, b, 3);
+        w.Func_D4700(flags | 0x10, 3);
     }
 }
 
@@ -1269,7 +1249,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
         ONL_FLD(int, screen, 0xF8) = 0x2AC;
     }
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     ONL_FLD(void *, screen, 0xF0) = request;
     screen->m_f4 = 0;

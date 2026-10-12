@@ -181,7 +181,7 @@ void CMaskScreenView::RefreshButtons()
     CFeWidget *side = &g_widgetMgr.m_w0D80;
     if (g_widgetMgr.m_w0D80.m_active)
         side->Release();
-    g_widgetMgr.m_w0D80.Func_D4700((int)mask, (int)(mask >> 32), 3);
+    g_widgetMgr.m_w0D80.Func_D4700(mask, 3);
 }
 
 #include "frontend/C_vt_003ABEE4.h"     // FormatTextArgs

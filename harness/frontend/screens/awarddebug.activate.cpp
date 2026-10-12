@@ -60,13 +60,14 @@ bool C_vt_003AB490::SetText(int style, const unsigned short *text)
 // 0xD4700: this, a, b on the stack, c in EDX, ret 0xC.
 static void __fastcall AdSinkFast(int a, int b) { g_adSink[8] = a + b; g_adClob2(); }
 PIN_FUNC(AdSinkFast);
-void C_vt_003AB5D0::Func_D4700(int a, int b, int c)
+bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
+    int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
-    CONV_STACK(a);
-    CONV_STACK(b);
+    CONV_STACK(ab);
     AdSinkFast(0, c);
     g_adSink[9] = a + b + (int)this;
+    return true;
 }
 // 0xD3AF0: this=EDI.
 bool C_vt_003AB4A0::Refresh()

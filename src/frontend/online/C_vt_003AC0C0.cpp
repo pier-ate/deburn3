@@ -164,7 +164,7 @@ void COnlineScreen3AC0C0::ShowTermsText()
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(9, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(9, 3);
     g_widgetMgr.m_w6078.Init(&s_scrollPivot, list, &g_fe_56ECD8, g_fe_56ED58);
     g_widgetMgr.m_w4A70.PlaceCursor();
     g_widgetMgr.m_w0D08.Release();
@@ -241,7 +241,7 @@ void COnlineScreen3AC0C0::PollTermsText()
         g_netSession.m_lobby.m_aborted = false;
         if (g_widgetMgr.m_w0D80.m_active)
             g_widgetMgr.m_w0D80.Release();
-        g_widgetMgr.m_w0D80.Func_D4700(0, 0, 0);
+        g_widgetMgr.m_w0D80.Func_D4700(0, 0);
     } else if (g_race.input.MenuBack(0)) {
         g_fe_557A68 = 0x17;
         g_feFlag_55927F = false;
@@ -282,7 +282,7 @@ bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const ch
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
-    g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,
                                       (int)g_textBank->strings[0xA3], 32.0f, true, g_fe_56ECCC, 0x67, 0);

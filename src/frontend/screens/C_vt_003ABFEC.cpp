@@ -253,10 +253,10 @@ bool CMovieScreen::Play(int movie, int a, bool b)
     w->Update();
     g_fe_4D4248 = v;
     if (b) {
-        g_widgetMgr.m_w0D80.Func_D4700(0x10, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
         m_0e = true;
     } else {
-        g_widgetMgr.m_w0D80.Func_D4700(0, 0, 3);
+        g_widgetMgr.m_w0D80.Func_D4700(0, 3);
         m_0e = false;
         if (show)
             g_widgetMgr.m_w6868.Setup(a, arg);

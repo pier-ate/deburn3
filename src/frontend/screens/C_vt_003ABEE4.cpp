@@ -77,7 +77,7 @@ bool C_vt_003ABEE4::Activate()
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &m_list, m_items, false, 192.0f, false);
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0xC9]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_fe_46889C.text = g_textBank->strings[0xD8];
     g_fe_46889C.list.pos = 0;

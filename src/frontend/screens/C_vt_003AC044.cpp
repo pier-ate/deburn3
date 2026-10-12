@@ -290,7 +290,7 @@ flagsDone:
         return;
     if (w.m_active)
         w.Release();
-    w.Func_D4700((int)next, (int)(next >> 32), flags);
+    w.Func_D4700(next, flags);
 }
 
 #include "frontend/C_vt_003AB578.h"
@@ -403,7 +403,7 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
     if (shade == 9 || owner == 0)
         flags |= 0x100;
     *(int *)(p + 0x2C) = flags;
-    g_widgetMgr.m_w0D80.Func_D4700(flags, 0, helpMode);
+    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(flags, 0), helpMode);
     if (g_fe_411BE4 != 4)
         g_fe_411BE4 = 4;
 }

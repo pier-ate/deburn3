@@ -91,10 +91,10 @@ bool CPad::IsComboHeld() { return g_ssSink[20] != 0; }
 #include "../../../src/game/game_002.cpp"
 
 // 0xD5DA0 (this=ESI, three stack args, ret 0xC).
-void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)
+void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 ab, int c)
 {
-    CONV_STACK(a);
-    CONV_STACK(b);
+    int a = (int)ab, b = (int)(ab >> 32);
+    CONV_STACK(ab);
     CONV_STACK(c);
     g_ssSink[0] = a + b + c;
     g_ssClob();

@@ -87,7 +87,7 @@ void C_vt_003ABEBC::Start(bool flag, int a, int b, int c)
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     g_widgetMgr.m_w0C8C.Setup(&m_list, (CMenuItem *)&m_items[0]);
     g_widgetMgr.m_w0000.Open(0);
-    g_widgetMgr.m_w0D80.Func_D4700(0x111, 0, 3);
+    g_widgetMgr.m_w0D80.Func_D4700(0x111, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 }
 
@@ -142,7 +142,8 @@ UTF16 *FormatVehicleSlotText(int index)
     return buf;
 }
 
-// FUNCTION: 0x00074450 (NONMATCHING all but the two Func_D5DA0 tails match: game loads lo (+0x10) into EDX then hi (+0x14) into EAX, we load hi into EDX and lo into EAX (same push order); tried: arg-expression loads, lo/hi locals per arm and hoisted, hi-then-lo order, u64 flags)
+// FUNCTION: 0x00074450
+// (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64: the lo-then-hi loads follow from the u64 local)
 // Car-select screen update (virtual slot 0): while idle, Accept picks the entry (when it isn't locked),
 // Back leaves, Up/Down move the cursor; the prompt overlay then shows the entry's lock state.
 void C_vt_003ABEBC::Slot0()
@@ -180,14 +181,12 @@ void C_vt_003ABEBC::Slot0()
     }
     C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
     if (m_items[m_list.pos].locked) {
-        unsigned a = w.Raw<unsigned>(0x10) & ~0x10u;
-        int b = w.Raw<int>(0x14);
-        w.Func_D5DA0(a, b, 3);
+        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) & ~0x10ULL;
+        w.Func_D5DA0(mask, 3);
         g_sfx.Func_141400();
     } else {
-        unsigned a = w.Raw<unsigned>(0x10) | 0x10u;
-        int b = w.Raw<int>(0x14);
-        w.Func_D5DA0(a, b, 3);
+        unsigned __int64 mask = w.Raw<unsigned __int64>(0x10) | 0x10;
+        w.Func_D5DA0(mask, 3);
         g_sfx.Func_141400();
     }
 }
