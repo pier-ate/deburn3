@@ -19,7 +19,9 @@ static inline bool InVehicleList(CgsID id)
     return false;
 }
 
-// FUNCTION: 0x0005ffd0  (NONMATCHING: i held in EBP instead of EBX, `again` flag gives setne/test; tried goto restart, pointer walk, bool/do-while)
+// FUNCTION: 0x0005ffd0
+// `again` is only ever set by branches (`if (shade != start) again = true;`), so the loop test is threaded into
+// plain jumps; `again = shade != start` materialises setne/test and also moved i to EBP (esc49_setcc).
 void CEventCars::PickRandomCars(int cls)
 {
     int i;
@@ -42,7 +44,8 @@ void CEventCars::PickRandomCars(int cls)
                     shade++;
                     if (shade >= kNumCarShades)
                         shade = 0;
-                    again = shade != start;
+                    if (shade != start)
+                        again = true;
                     break;
                 }
             }

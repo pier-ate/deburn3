@@ -286,7 +286,9 @@ void C_vt_003AC0F8::Func_79590()
     }
 }
 
-// FUNCTION: 0x00079880 (NONMATCHING the game keeps `m_0e = style2 > 1 ? 0 : 1` as a jle diamond (movss 240.0f after the join, ebp saved, dl=4 shared) where ours if-converts to setle and hoists the movss; tried: COption inline helpers, if/else, narrow bool, count store after the diamond)
+// FUNCTION: 0x00079880
+// The second option is initialised by a whole InitChoice in each arm (m_0e 0 or 1): that keeps the game's
+// jle diamond; a single conditional m_0e store is if-converted to setle (esc49_setcc).
 // Sets the three-column options menu up (header, three options) and applies the three items' values.
 void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
 {
@@ -298,17 +300,11 @@ void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
     header->columns = 3;
     InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[685], p + 0xdc, (char)p[0xec], 0, 0);
     COption *o2 = (COption *)(p + 0x3c);
-    o2->label = g_textBank->strings[698];
     int style2 = *(int *)(p + 0x1e0);
-    o2->m_04 = 0;
-    o2->m_10 = 0;
-    o2->kind = OPTION_CHOICE;
-    o2->count = (char)style2;
-    o2->m_08 = p + 0x190;
     if (style2 > 1)
-        o2->m_0e = 0;
+        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
     else
-        o2->m_0e = 1;
+        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
     InitRangeInl((COption *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[0x2B3], 0, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
@@ -328,7 +324,7 @@ void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
     }
 }
 
-// FUNCTION: 0x00079a00 (NONMATCHING same jle diamond vs setle as 0x79880 (cf. 0x8D490); prologue/store order follow from it; tried: if/else, narrow bool, count store after the diamond)
+// FUNCTION: 0x00079a00
 // The two-column variant of ShowMenuThreeCols (no third option, two items).
 void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
 {
@@ -340,17 +336,11 @@ void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
     header->columns = 2;
     InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[685], p + 0xdc, (char)p[0xec], 0, 0);
     COption *o2 = (COption *)(p + 0x3c);
-    o2->label = g_textBank->strings[698];
     int style2 = *(int *)(p + 0x1e0);
-    o2->m_04 = 0;
-    o2->m_10 = 0;
-    o2->kind = OPTION_CHOICE;
-    o2->count = (char)style2;
-    o2->m_08 = p + 0x190;
     if (style2 > 1)
-        o2->m_0e = 0;
+        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
     else
-        o2->m_0e = 1;
+        InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {

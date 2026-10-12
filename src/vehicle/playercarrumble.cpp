@@ -1201,7 +1201,7 @@ void CVehicle::Func_11FC60(int a, int b)
     }
 }
 
-// FUNCTION: 0x0011fe90 (NONMATCHING the original computes `state != 3` as `cmp al,3; mov cl,1; jne; xor cl,cl` (cl kept for the test after the state==2 loads); ours emits setne cl, and otherwise identical; tried: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
+// FUNCTION: 0x0011fe90 (NONMATCHING only the replay block's scratch registers: the game loads m_racer into EAX (hi/lo id in ECX/EDX) and m_tuning into ECX, ours rotates them (ECX, EDX/EAX; EDX), as before esc49; the `mov cl,1; jne; xor cl,cl` flag now matches (esc49_setcc: the flag's if tests its own load of the state, so it is not jump-threaded); earlier tries: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
 void CVehicle::Func_11FE90()
 {
     char *racer = (char *)m_racer;
@@ -1210,8 +1210,10 @@ void CVehicle::Func_11FE90()
         return;
     ((C_vt_003B1188 *)this)->C_vt_003B1188::Reset();
     ((IRacerSlot4 *)m_racer)->Slot4();
+    bool notThree = true;               // own load of the state: keeps the branch-built flag (esc49_setcc)
+    if (CarAt<unsigned char>(this, 0x215) == 3)
+        notThree = false;
     unsigned char state = CarAt<unsigned char>(this, 0x215);
-    bool notThree = state != 3;
     char *other = 0;
     if (state == 2)
         other = CarAt<char *>(m_racer, 0x2440);

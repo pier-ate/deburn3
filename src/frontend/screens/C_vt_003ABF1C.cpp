@@ -6,6 +6,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"
+#include "frontend/menuoption.h"            // COptionRange
 #include "core/textbank.h"
 #include "core/conv.h"
 #include "frontend/fecommon.h"
@@ -62,7 +63,33 @@ void C_vt_003ABF1C::ShowMenu(unsigned short count)
     }
 }
 
-// FUNCTION: 0x0008d330 ShowMenuThree (NONMATCHING same jle diamond as 0x8D490/0x79880: the game keeps `m_0e = style2 > 1 ? 0 : 1` as a branch (cmp hoisted after the style load, dl=4 shared, EBP as a third callee-saved temp, hence the entry `push ecx` pad and the title/style stores in other registers) where ours if-converts to setle; tried: if/else both polarities, set-0-then-1, bool local, ternary)
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
+static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
+{
+    b->title = title;
+    b->items = items;
+    b->style = style;
+    b->kind = 4;
+    b->m_0e = m_0e;
+    b->m_10 = m_10;
+    b->m_04 = 0;
+}
+
+// COption::InitRange (0x78D90) inlined: a range entry over min..max.
+static __forceinline void InitBodyRange(SMenuBody *b, const COptionRange *range, const unsigned short *title, unsigned char m_0e, int m_10)
+{
+    b->title = title;
+    b->items = (void *)range;
+    b->style = (unsigned char)(range->max - range->min);
+    b->kind = 5;
+    b->m_0e = m_0e;
+    b->m_10 = m_10;
+    b->m_04 = 0;
+}
+
+// FUNCTION: 0x0008d330 ShowMenuThree
+// The bodies are the inlined InitChoice/InitRange; body2 gets a whole InitChoice per arm (m_0e 0 or 1), which
+// keeps the game's jle diamond (one conditional m_0e store becomes setle: esc49_setcc).
 // The three-column variant of ShowMenuTwo: a third body (+0x50, kind 5) over the items at +0xc8.
 void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
 {
@@ -72,33 +99,14 @@ void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
     header->count = count;
     header->columns = 3;
     SMenuBody *body = (SMenuBody *)(p + 0x28);
-    body->title = g_textBank->strings[685];
-    body->style = (unsigned char)p[0xec];
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    body->items = p + 0xdc;
+    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
     SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
-    body2->title = g_textBank->strings[698];
     int style2 = *(int *)(p + 0x1e0);
-    body2->m_04 = 0;
-    body2->m_10 = 0;
-    body2->kind = 4;
-    body2->style = (unsigned char)style2;
-    body2->items = p + 0x190;
     if (style2 > 1)
-        body2->m_0e = 0;
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
-        body2->m_0e = 1;
-    SMenuBody *body3 = (SMenuBody *)(p + 0x50);
-    body3->title = g_textBank->strings[691];
-    body3->items = p + 0xc8;
-    body3->style = (unsigned char)(p[0xca] - p[0xc8]);
-    body3->kind = 5;
-    body3->m_0e = 0;
-    body3->m_10 = 0;
-    body3->m_04 = 0;
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
+    InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
@@ -117,7 +125,7 @@ void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
     }
 }
 
-// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@ (NONMATCHING the game keeps `if (style2 > 1) m_0e = 0; else m_0e = 1` as a jle diamond with the cmp hoisted next to the load (title/style stores in different registers: ebx pushed after, esi title), ours if-converts to setle; tried: if/else, set-1-then-0, early diamond, cast, unsigned style)
+// FUNCTION: 0x0008d490 ?ShowMenuTwo@C_vt_003ABF1C@@
 // The two-column variant of ShowMenu: a second body (+0x3C) with its own items (+0x190) and style (+0x1E0).
 void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
 {
@@ -127,25 +135,13 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
     header->count = count;
     header->columns = 2;
     SMenuBody *body = (SMenuBody *)(p + 0x28);
-    body->title = g_textBank->strings[685];
-    body->style = (unsigned char)p[0xec];
-    body->kind = 4;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    body->items = p + 0xdc;
+    InitBodyChoice(body, g_textBank->strings[685], p + 0xdc, (unsigned char)p[0xec], 0, 0);
     SMenuBody *body2 = (SMenuBody *)(p + 0x3c);
-    body2->title = g_textBank->strings[698];
     int style2 = *(int *)(p + 0x1e0);
-    body2->m_04 = 0;
-    body2->m_10 = 0;
-    body2->kind = 4;
-    body2->style = (unsigned char)style2;
-    body2->items = p + 0x190;
     if (style2 > 1)
-        body2->m_0e = 0;
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
-        body2->m_0e = 1;
+        InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {

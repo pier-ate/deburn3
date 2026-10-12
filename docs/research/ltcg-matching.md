@@ -2558,3 +2558,39 @@ the 1 is loaded where it is assigned.
 Not this cause (left NONMATCHING): 0x17F6E0 corona ClearLists (loop preheader order of the pointer add and the count
 movzx; `while (n--)` is worse, score 30), 0x104840 (store order around the inline memset), 0xF2010 (two induction
 variables' zeroing around `push esi`), 0x197260 (mulss operand order).
+
+## esc49_setcc: setcc vs branch diamond (2026-10-12)
+
+What decides whether VC 7.1 (/O2 /G6 /GL) builds a 0/1 value with `setcc` or with branches is the *shape of the
+IL when if-conversion and jump threading run*, not the destination type. bool/char/int destination, ternary vs
+if/else, `x = c` vs `x = c ? 1 : 0`, signedness and operand width change nothing (labs research/esc49_setcc/lab1-5).
+
+1. **if-conversion** turns an if/else into `cmp; setcc` only when each arm is a single assignment of a constant to
+   the *same* lvalue (same access path). `if (s > 1) o->m_0e = 0; else o->m_0e = 1;`, `o->m_0e = s <= 1`, a
+   ternary passed to an inline helper and a char local set per arm all give `setle` (lab1 A/B/C/F).
+   - A **diamond** `cmp; jle L; mov [x],0(bl); jmp J; L: mov [x],1; J:` = each arm contains MORE than that store
+     at if-conversion time: the game called the whole inline initialiser in each arm
+     (`if (s > 1) InitChoice(o, .., 0, 0); else InitChoice(o, .., 1, 0);`). The identical stores are hoisted out
+     afterwards and the arms shrink to the one store, too late to if-convert (lab1 E). A different access path in
+     one arm (`o->m_0e` vs `((char *)p)[0x4a]`) also blocks it (lab1 G).
+   - `mov [x],1; jcc; mov [x],0` (no jmp) = `x = 1; if (c) x = 0;` (lab1 D/H).
+   - Matched: 0x79880, 0x79A00 (C_vt_003AC0F8), 0x8D330, 0x8D490 (C_vt_003ABF1C), 0xB2E50 (C_vt_003ABE84). Writing
+     the other option initialisers through the same inline helper fixed the rest of those functions (store order,
+     the shared `mov al,4`, `range->max - range->min` through the pointer).
+2. **Jump threading** removes a flag that is only set by branches and later tested: `bool f = true; if (s == 3)
+   f = false; ... if (... && f)` threads into the compares and the flag disappears (lab2 B/C/D, lab3 A-E).
+   - A surviving branch-built register flag `cmp al,3; mov cl,1; jne; xor cl,cl` (0x11FE90) = the flag's `if` tests
+     its OWN load of the field (`if (CarAt<u8>(this,0x215) == 3) f = false; u8 state = CarAt<u8>(this,0x215);`):
+     threading sees two different values, CSE merges the loads afterwards. With one `state` local it threads.
+     (lab3 F, testing the flag first in the condition, also keeps it but in a different order.)
+   - The reverse (ours `setne; test; jne`, game plain `cmp; jne`) = a flag assigned from a VALUE somewhere
+     (`again = shade != start`): write every assignment as a branch (`if (shade != start) again = true;`):
+     0x5FFD0 MATCH (it also fixed i's EBX/EBP home).
+3. **Materialised bool tested once** `test dl,dl; sete al; test al,al; je` = a bool local that the source tests
+   TWICE, the second test on a path where its value is already known, so threading removes it after the bool was
+   materialised (lab4 B/F: two live uses or a store keep it; lab5 H/J: second use dead after threading). 0x1544C0:
+   `bool idle = m_62c == 0; if (idle) { ... } if (idle) goto step; break;` reproduces it (function still
+   NONMATCHING elsewhere). A single use, a ternary, `== true` or an inline `return c == 0;` helper fold to `jne`.
+
+Not reached this round (same family, untried): 0x153230-like if/else bit tricks, 0xA01F0 (`sete cl` reusing the
+entry test's flags), 0x2AF10, 0x53A10, 0x84CF0, 0x732E0, 0x1CD800/0x1CD620, 0x1A5680 (branchy m_scripted store).

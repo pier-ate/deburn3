@@ -334,7 +334,21 @@ moved:
         g_widgetMgr.m_w0B9C.SetItem(2, *(int *)(p + 0x64c), g_fe_572104[type]);
 }
 
-// FUNCTION: 0x000b2e50 ?ShowMenu@COnlineScreen3ABE84@@ (NONMATCHING the game holds the constant 4 in AL, keeps header in ESI, uses EBP as a scratch register (3 pushes + entry pad) and the m_0e diamond as jle with 0/1 stores, ours if-converts to setle and keeps immediates; same family as C_vt_003ABF1C::ShowMenuTwo; tried: store orders, style local hoisted, early style load, ALIGN_PROVIDER caller)
+// COption::InitChoice (0x78D50) as the game inlines it into the menu builders (cf. C_vt_003AC0F8).
+static __forceinline void InitBodyChoice(SMenuBody *b, const unsigned short *title, void *items, unsigned char style, unsigned char m_0e, int m_10)
+{
+    b->title = title;
+    b->items = items;
+    b->style = style;
+    b->kind = 4;
+    b->m_0e = m_0e;
+    b->m_10 = m_10;
+    b->m_04 = 0;
+}
+
+// FUNCTION: 0x000b2e50 ?ShowMenu@COnlineScreen3ABE84@@
+// Bodies 2 and 3 get a whole inlined InitChoice per arm (m_0e 0 or 1): that keeps the game's jle diamonds
+// (a single conditional m_0e store is if-converted to setle: esc49_setcc).
 // Sets the three-column options menu up from this screen's item tables and switches the first
 // three items to the values the screen holds.
 void COnlineScreen3ABE84::ShowMenu(unsigned short count)
@@ -344,39 +358,20 @@ void COnlineScreen3ABE84::ShowMenu(unsigned short count)
     SMenuHeader *header = (SMenuHeader *)(p + 0x18);
     header->count = count;
     header->columns = 3;
-    unsigned char style = (unsigned char)p[0x78];
     SMenuBody *body = (SMenuBody *)(p + 0x1c);
-    body->title = g_textBank->strings[0x2AD];
-    body->style = style;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    body->items = p + 0x68;
-    body->kind = 4;
+    InitBodyChoice(body, g_textBank->strings[0x2AD], p + 0x68, (unsigned char)p[0x78], 0, 0);
     SMenuBody *body2 = (SMenuBody *)(p + 0x30);
-    body2->title = g_textBank->strings[0x2BA];
     int style2 = *(int *)(p + 0x170);
-    body2->m_04 = 0;
-    body2->m_10 = 0;
-    body2->kind = 4;
-    body2->style = (unsigned char)style2;
-    body2->items = p + 0x120;
     if (style2 > 0)
-        body2->m_0e = 0;
+        InitBodyChoice(body2, g_textBank->strings[0x2BA], p + 0x120, (unsigned char)style2, 0, 0);
     else
-        body2->m_0e = 1;
+        InitBodyChoice(body2, g_textBank->strings[0x2BA], p + 0x120, (unsigned char)style2, 1, 0);
     SMenuBody *body3 = (SMenuBody *)(p + 0x44);
-    body3->title = g_textBank->strings[0x2BB];
     int style3 = *(int *)(p + 0x640);
-    body3->m_04 = 0;
-    body3->m_10 = 0;
-    body3->kind = 4;
-    body3->style = (unsigned char)style3;
-    body3->items = p + 0x4a8;
     if (style3 > 0)
-        body3->m_0e = 0;
+        InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 0, 0);
     else
-        body3->m_0e = 1;
+        InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 1, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {

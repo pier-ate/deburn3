@@ -947,7 +947,7 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
-// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; the game computes `sete al; test al,al` for the m_62c==0 test (ours test/jne), loads the PickTrackBank path lea before keeping the track in ESI, and lays out the LoadBank arm; tried: idle bool local, forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode)
+// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; the `sete al; test al,al` for m_62c==0 now matches (esc49_setcc: `idle` is tested a second time, `if (idle) goto step;` after its block, a test jump threading removes after the bool was materialised); left: the game loads the PickTrackBank path lea before keeping the track in ESI, tests m_flags618 via `mov ecx,[+0x618]; test cl,2` (ours test byte ptr mem) and lays out the LoadBank arm differently; tried: forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode)
 // Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
 // 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
 void CMusicPlayerImpl::Func_1544C0()
@@ -1013,8 +1013,9 @@ void CMusicPlayerImpl::Func_1544C0()
                     }
                 }
             }
-            goto step;
         }
+        if (idle)
+            goto step;
         break;
     }
     if (!MP_RAW(bool, 0x62D)) {

@@ -144,6 +144,7 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 
 ## Branches, returns, bool
 - `if (c) return true; return false;` (or `c ? true : false`) gives `cmp; setcc al`; `return c;` gives `xor/setcc cl; mov al,cl` or `neg/sbb`.
+- (esc49_setcc) setcc vs branches is decided by IL shape, never the type or ternary/if form: (a) game diamond `jle L; mov [x],0; jmp J; L: mov [x],1` = each arm held more than that one store (the whole inline initialiser per arm: `if (s>1) InitChoice(o,..,0,0); else InitChoice(o,..,1,0);`), one conditional store if-converts to setcc (0x79880, 0x79A00, 0x8D330, 0x8D490, 0xB2E50 MATCH); (b) branch flags `f=true; if (c) f=false;` are jump-threaded away unless the `if` tests its own load of the field (`mov cl,1; jne; xor cl,cl`, 0x11FE90); ours setcc/test where the game branches = a flag assigned from a value somewhere: assign only by branches (0x5FFD0 MATCH); (c) `sete al; test al,al; je` = a bool local tested a second time on a path where it is known (`if (idle) goto step;`, 0x1544C0). ltcg-matching.md "esc49_setcc".
 - `mov eax,1 / xor eax,eax` = an `int` return, not bool; `mov al,1` = bool. Callers' use of the result (test al vs int) is part of the shape.
 - Early returns (`if (bad) return 0; ...`) vs one wrapping `if` give different layouts: copy the original's block order.
 - (esc23) Layout = source order, then-arm falls through after its test, EXCEPT: `if (A || B) S1 else S2` / `if (A || B) return K; rest` puts S1 last (split into separate `if`s to put it after the tests; l05).
