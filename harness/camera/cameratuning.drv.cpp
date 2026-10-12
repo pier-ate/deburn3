@@ -5,6 +5,12 @@
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B8 = 0.95f;   // 0x003A69B8
 extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
+extern const float g_k384208 = 1.5258789e-05f;   // 0x00384208
+extern const float g_k3A7F34 = 10.0f;            // 0x003A7F34
+extern const float g_k3A795C = 25.0f;            // 0x003A795C
+extern const float g_k3A69C0 = 0.9f;             // 0x003A69C0
+extern const float g_k39A25C = 1.5707964f;       // 0x0039A25C
+extern const float g_k395D78 = 57.29578f;        // 0x00395D78
 extern const float g_k387C04 = 0.06f;   // 0x00387C04
 extern const float g_k3B03EC = 1.8f;    // 0x003B03EC
 #include "common/pin.h"

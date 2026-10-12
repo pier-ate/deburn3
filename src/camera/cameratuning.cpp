@@ -67,7 +67,7 @@ void C_vt_003A975C::V04(CCamOut *out, float dt)
         m.row[3] = TransformPoint(*(CMatrix *)m_carId, *m_0c);
         {
             float d = ((CShotRacer *)g_raceState.racers[m_racer])->m_boost - 1.0f;
-            out->m_10 = (1.0f - d * d) * 25.0f + 90.0f;
+            out->m_10 = (1.0f - d * d) * g_k3A795C + 90.0f;
         }
         break;
     case 2:
@@ -145,8 +145,8 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     float len = d.Length();
     float yaw = ATan2(d.x, d.z);
     float s = d.y / len;
-    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
-    yaw = yaw * RAD_TO_DEG;
+    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
+    yaw = yaw * g_k395D78;
     float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
     float lim = out->m_10 * g_camAimLimit;
     if (Abs(yaw) > lim)
@@ -157,7 +157,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
         pn = pn - UnitSignF(pn) * step;
     } else {
         float r = a.row[2].y;
-        float p2 = ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+        float p2 = ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
         float x2 = UnitSignF(p2) * step + pn;
         pn = (Abs(p2) > Abs(x2)) ? x2 : p2;
     }
@@ -177,13 +177,13 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     rot = CMatrix::Rotation(a.row[0], q.x);
     a = a * rot;
     float roll;
-    if (Abs(a.row[0].y) <= 1.5258789e-05f) {
+    if (Abs(a.row[0].y) <= g_k384208) {
         roll = 0.0f;
         if (a.row[1].Dot(g_camUp) < 0.0f)
             roll = 180.0f;
     } else {
         float r = a.row[0].y;
-        roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * RAD_TO_DEG;
+        roll = 0.0f - ATan2(r, Sqrt(1.0f - r * r)) * g_k395D78;
     }
     rot = CMatrix::Rotation(a.row[2], roll);
     a = a * rot;
@@ -196,11 +196,11 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
 // mvp_loop52 draft constants (.rdata of 0x15F5E0).
 static const float kShotMinDist = 15.0f;        // 0x003B16B4
 static const float kShotMaxDist = 50.0f;        // 0x003B16B8
-static const float kShotSide = 10.0f;           // 0x003A7F34 side offset of the far edge (mode 1)
+#define kShotSide g_k3A7F34                     // 0x003A7F34 10.0f side offset of the far edge (mode 1)
 static const float kShotEyeHeight = 4.25f;      // 0x003A1514 (mode 1)
 static const float kShotFovAhead = 60.0f;       // 0x003B17E8 (mode 1)
 static const float kShotRoadsideHeight = 2.5f;  // 0x003A2D50 (mode 0)
-static const float kShotFovRoadside = 25.0f;    // 0x003A795C (mode 0)
+#define kShotFovRoadside g_k3A795C              // 0x003A795C 25.0f (mode 0)
 
 // RoadFind 0x001752A0, MVP only (no FUNCTION marker: the annotated draft is the #if 0 one in src/ai/ai_016.cpp, its home TU, where it
 // stays a stand-in for CRoadSeg::Step's harness); checked against the disassembly in mvp_loop52; MERGE ITEM: move it
@@ -368,9 +368,9 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     CVec4 d;
     d.v = TransformPoint(look, racer->m_pos).v;
     float len = d.Length();
-    float yaw = ATan2(d.x, d.z) * RAD_TO_DEG;
+    float yaw = ATan2(d.x, d.z) * g_k395D78;
     float s = d.y / len;
-    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    float pn = 0.0f - ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
     float lim = g_camAimLimit * out->m_10;
     float step = out->m_10 / out->m_40->m_74 * g_camAimStep;
     if (Abs(pn) > step)
@@ -390,7 +390,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     rot = CMatrix::Rotation(a.row[0], pn);
     a = a * rot;
     float r0 = a.row[0].y;
-    float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * RAD_TO_DEG;
+    float roll = 0.0f - ATan2(r0, Sqrt(1.0f - r0 * r0)) * g_k395D78;
     rot = CMatrix::Rotation(a.row[2], roll);
     a = a * rot;
     a.row[3].v = saved.v;
@@ -833,7 +833,7 @@ void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *look)
     m->row[3] = g_vecOrigin;
     SubjectEye(s, &m->row[3]);
     m->row[1] = g_camUp;
-    if (Abs(look->y) > 0.9f) {
+    if (Abs(look->y) > g_k3A69C0) {
         at->x = 0.0f;
         at->y = 0.0f;
         at->z = 1.0f;
@@ -879,9 +879,9 @@ CVec4 RecipExtent(const CVec4 *ab)
 {
     CVec4 d = Vec4Sub(ab[1], ab[0]);
     CVec4 r;
-    if (Abs(d.x) <= 1.52587891e-05f) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
-    if (Abs(d.y) <= 1.52587891e-05f) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
-    if (Abs(d.z) <= 1.52587891e-05f) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
+    if (Abs(d.x) <= g_k384208) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
+    if (Abs(d.y) <= g_k384208) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;
+    if (Abs(d.z) <= g_k384208) r.z = 3.402823466e+38f; else r.z = 1.0f / d.z;
     return r;
 }
 
@@ -1118,7 +1118,7 @@ bool C_vt_003A9C28::Fill(CCamOut *out)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG;
+    float pitch = ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78;
     m_18 = 0.0f;
     m_1c = pitch;
     CMatrix rot;
@@ -1136,7 +1136,7 @@ bool C_vt_003A9C28::Fill(CCamOut *out)
     e1.Normalise();
     e2.Normalise();
     float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
-    float ang = (1.5707964f - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+    float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     if (m_24)
@@ -1216,7 +1216,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     b.row[3] = g_vecOrigin;
     b.row[3] = m_mount->row[0];
     float s = a.row[2].y;
-    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * RAD_TO_DEG - m_1c) * (1.0f - pitchBlend) + m_1c;
+    m_1c = (ATan2(s, Sqrt(1.0f - s * s)) * g_k395D78 - m_1c) * (1.0f - pitchBlend) + m_1c;
     CMatrix rot;
     rot = CMatrix::Rotation(g_camRight, 0.0f - m_1c);
     CMatrix r = b * rot;
@@ -1235,7 +1235,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     e1.Normalise();
     e2.Normalise();
     float c = ClampF(e1.Dot(e2), -1.0f, 1.0f);
-    float ang = (1.5707964f - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
+    float ang = (g_k39A25C - ATan2(c, Sqrt(1.0f - c * c))) * g_k395D78;
     if (a.row[2].Dot(b.row[0]) < 0.0f)
         ang *= -1.0f;
     if (m_24)

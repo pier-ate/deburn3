@@ -139,7 +139,8 @@ void CTrackAudio::UpdateCarAlarms() { g_cs11 = m_numAlarms; g_fp(); g_cs11 = m_a
 void CLayeredLoop::Update(bool up)
 {
     g_cs9 = up;
-    m_fade += 0.1f;
+    extern const float g_k3A69C4;     // 0x3A69C4 object (core/rdataconst.h; defined in audio_015.drv.cpp)
+    m_fade += g_k3A69C4;
     g_fp();
     m_value = m_fade;
 }

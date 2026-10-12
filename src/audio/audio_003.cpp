@@ -1,6 +1,7 @@
 // Engine deceleration sound (provisional; config/tu_split.csv tu 396, 0x13E640-0x13E980,
 // .CRT$XCU segment 377; header blocks H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/maths.h"
 #include "audio/enginedecel.h"
 #include "audio/soundmgr.h"
@@ -68,7 +69,7 @@ void CEngineDecel::Start(CRacer *racer, const CEngineDecelCfg *cfg, float level)
             return;
         CSoundParams params;
         params.m_volume = (cfg->m_volMax - cfg->m_volMin) * level + cfg->m_volMin;
-        if (Abs(params.m_volume) <= 1.5258789e-05f)
+        if (Abs(params.m_volume) <= g_k384208)
             return;
         params.m_voice = (1.0f - level) * cfg->m_offsetRange;
         params.m_sound = m_sound;

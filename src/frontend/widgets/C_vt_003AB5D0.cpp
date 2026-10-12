@@ -2,6 +2,7 @@
 // The button-prompt widget's label builders (this=EDI) and its Func_D5DA0 wrapper.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -52,7 +53,7 @@ void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, ay);
     w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
-                                              DrawFeTextCB, 24.0f);
+                                              DrawFeTextCB, g_k3A35C4);
     if (!w->Raw<CFeSpritePtr>(0x54))
         w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -73,7 +74,7 @@ void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[2].y);
     w->Raw<CFeSpritePtr>(0x7C)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              DrawFeTextCB, 24.0f);
+                                              DrawFeTextCB, g_k3A35C4);
     if (!w->Raw<CFeSpritePtr>(0x90))
         w->Raw<CFeSpritePtr>(0x90) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -92,7 +93,7 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w)
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[4].y);
     w->Raw<CFeSpritePtr>(0x84)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              DrawFeTextCB, 24.0f);
+                                              DrawFeTextCB, g_k3A35C4);
     if (!w->Raw<CFeSpritePtr>(0x98))
         w->Raw<CFeSpritePtr>(0x98) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -112,7 +113,7 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
     CVec2 pivot(1.0f, 0.5f);
     CVec2 textPos(x, g_feLayoutPos[3].y);
     w->Raw<CFeSpritePtr>(0x80)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                              DrawFeTextCB, 24.0f);
+                                              DrawFeTextCB, g_k3A35C4);
     if (!w->Raw<CFeSpritePtr>(0x94))
         w->Raw<CFeSpritePtr>(0x94) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -143,7 +144,7 @@ void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
         Raw < CFeSpritePtr > (0x1C + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 pivot(pivotX, 0.5f);
     CVec2 textPos(textX, x);
-    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, 24.0f);
+    Raw < CFeSpritePtr > (0x1C + slot * 4)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, g_textBank->strings[textId], DrawFeTextCB, g_k3A35C4);
     if (!Raw < CFeSpritePtr > (0x48 + slot * 4))
         Raw < CFeSpritePtr > (0x48 + slot * 4) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
@@ -164,13 +165,13 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
         CVec2 pivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[5].x + half, g_feLayoutPos[5].y);
         Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
-                                               DrawFeTextCB, 24.0f);
+                                               DrawFeTextCB, g_k3A35C4);
     } else {
         const unsigned short *text = g_textBank->strings[0x14];
         CVec2 pivot(0.0f, 0.5f);
         CVec2 textPos(g_feLayoutPos[1].x + half, g_feLayoutPos[1].y);
         Raw<CFeSpritePtr>(0x78)->SetupFontText(g_font, &textPos, &pivot, &g_feFade.colour, text,
-                                               DrawFeTextCB, 24.0f);
+                                               DrawFeTextCB, g_k3A35C4);
     }
     if (!Raw<CFeSpritePtr>(0x8C))
         Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
@@ -198,7 +199,7 @@ void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
     CVec2 pivot(0.0f, 0.5f);
     CVec2 textPos(x + 21.0f, y);
     Raw<CFeSpritePtr>(0x9C)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
-                                           DrawFeTextCB, 24.0f);
+                                           DrawFeTextCB, g_k3A35C4);
     if (!Raw<CFeSpritePtr>(0xA0))
         Raw<CFeSpritePtr>(0xA0) = g_feTexDict.Alloc(texId, layer);
     CVec2 boxPivot(0.5f, 0.5f);

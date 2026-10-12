@@ -1,6 +1,13 @@
 // Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
+// .rdata const objects at their original addresses (core/rdataconst.h)
+extern const float g_k39B2B0 = 0.35f;
+extern const float g_k3A69B4 = 0.2f;
+extern const float g_k39B264 = -0.7f;
+extern const float g_k39B260 = -0.9f;
+extern const float g_k39B258 = -1.5f;
+extern const float g_k384208 = 1.5258789e-05f;
 #define CPlayerCar CPlayerCarRaceView
 #include "hud/racestate.h"
 #undef CPlayerCar

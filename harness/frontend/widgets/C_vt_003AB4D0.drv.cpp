@@ -1,4 +1,12 @@
 #include "common/pin.h"
+// .rdata const objects at their original addresses (core/rdataconst.h)
+extern const float g_k39B2B0 = 0.35f;
+extern const float g_k384A80 = 0.15f;
+extern const float g_k3A69B4 = 0.2f;
+extern const float g_k397EE0 = 144.0f;
+extern const float g_k3A69C0 = 0.9f;
+extern const float g_k396EB0 = 320.0f;
+extern const float g_k3A7950 = 20.0f;
 // Harness driver for src/frontend/widgets/C_vt_003AB4D0.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #define FE_WIDGETMGR

@@ -4,6 +4,16 @@
 #include "sfxplayer.standins.h"
 #include "audio/vehicleaudiomgr.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A69BC = 0.05f;
+extern const float g_k3A55F8 = 0.75f;
+extern const float g_k3A7F38 = 0.375f;
+extern const float g_k39CC00 = 0.85f;
+extern const float g_k3A69B4 = 0.2f;
+extern const float g_k3A7ED8 = 0.01f;
+extern const float g_k3A5A58 = 0.28f;
+extern const float g_k39D074 = 0.42f;
+extern const float g_k3A69C0 = 0.9f;
+extern const float g_k3A2928 = 100.0f;
 #include "core/valuedb.h"
 #include "audio/sound3d.h"
 #include "game/racers.h"

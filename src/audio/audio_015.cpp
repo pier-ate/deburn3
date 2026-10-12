@@ -2,6 +2,7 @@
 // 0x14A6A0-0x151EC0, .CRT$XCU segment 391; header blocks H1 H2 H3 H5 H4). The object is
 // g_trackAudio (0x0040F270, audio/trackaudio.h).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "audio/trackaudio.h"
 #include "audio/audiogame.h"
 #include "audio/soundmgr.h"
@@ -139,7 +140,7 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
         signed char other = cue->m_b->m_type;
         float level = car->m_bc;
         if (other == 0 || other == 1 || other == 2)
-            scale *= 2.5f;
+            scale *= g_k3A2D50;
         CLayeredLoop *loop = &m_loops[slot];
         loop->m_value = level;
         *(int *)loop->pad34 = 0;
@@ -159,9 +160,9 @@ void CTrackAudio::Func_14E7D0(const CVec4 *pos, const CTrackCue *cue, float t)
         signed char other = cue->m_a->m_type;
         float level = car->m_bc;
         if (other == 0 || other == 1 || other == 2)
-            scale *= 2.5f;
+            scale *= g_k3A2D50;
         else if (other == 1 || other == 2) {
-            scale *= 2.5f;
+            scale *= g_k3A2D50;
         }
         CLayeredLoop *loop = &m_loops[slot];
         loop->m_value = level;
@@ -250,7 +251,7 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
     if (!params.m_sound)
         return;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-    params.m_frequency = params.m_frequency * Jitter(0.1f);
+    params.m_frequency = params.m_frequency * Jitter(g_k3A69C4);
     params.m_maxDistance = 50.0f;
     params.m_priority = 3;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
@@ -276,7 +277,7 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
     float level = (r->m_68C - r->m_688) * frac + r->m_688;
     float volume = (flag ? r->m_698 : r->m_69C) * level;
     float pitch = (r->m_694 - r->m_690) * frac + r->m_690;
-    if (0.1f > pitch)
+    if (g_k3A69C4 > pitch)
         return;
     CgsSoundParams params;
     params.m_x = pos->x;
@@ -285,7 +286,7 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     params.m_sound = FindBankSound(&kFadeSoundId, r->m_bank, 1);
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(g_k3A69C4) * pitch);
     if (!r->m_8DF) {
         params.m_priority = 3;
         g_soundMgr.m_player.Play(&params);
@@ -328,7 +329,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
     float level = (r->m_64C - r->m_648) * frac + r->m_648;
     float volume = (flag ? r->m_658 : r->m_65C) * level;
     float pitch = (r->m_654 - r->m_650) * frac + r->m_650;
-    if (0.1f > pitch)
+    if (g_k3A69C4 > pitch)
         return;
     CgsSoundParams params;
     params.m_x = pos->x;
@@ -338,7 +339,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
     params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(g_k3A69C4) * pitch);
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -346,7 +347,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 40.0f;
     }
@@ -373,7 +374,7 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
     float level = (r->m_66C - r->m_668) * frac + r->m_668;
     float volume = (flag ? r->m_678 : r->m_67C) * level;
     float pitch = (r->m_674 - r->m_670) * frac + r->m_670;
-    if (0.1f > pitch)
+    if (g_k3A69C4 > pitch)
         return;
     CgsSoundParams params;
     params.m_x = pos->x;
@@ -383,7 +384,7 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
     params.m_sound = FindBankSound(&kSoundId, r->m_bank, 1);
     params.m_volume = volume;
     params.m_20 = 1.0f;
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(0.1f) * pitch);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(g_k3A69C4) * pitch);
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++)
@@ -391,7 +392,7 @@ void CTrackAudio::Func_150260(const CVec4 *pos, float t, char flag)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 40.0f;
     }
@@ -471,7 +472,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x634) = 0.5f;
     Fld<float>(this, 0x6B0) = 0.8f;
     Fld<float>(this, 0x6B4) = 1.1f;
-    Fld<float>(this, 0x6A8) = 0.2f;
+    Fld<float>(this, 0x6A8) = g_k3A69B4;
     Fld<float>(this, 0x6FC) = 1.3f;
     Fld<float>(this, 0x6D0) = 7e+02f;
     Fld<float>(this, 0x6D4) = 4e+03f;
@@ -486,10 +487,10 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x644) = 1.5e+03f;
     Fld<float>(this, 0x6E4) = 1.1f;
     Fld<float>(this, 0x654) = 1.1f;
-    Fld<float>(this, 0x648) = 0.2f;
+    Fld<float>(this, 0x648) = g_k3A69B4;
     Fld<float>(this, 0x674) = 1.1f;
     Fld<float>(this, 0x660) = 8e+02f;
-    Fld<float>(this, 0x668) = 0.2f;
+    Fld<float>(this, 0x668) = g_k3A69B4;
     Fld<float>(this, 0x65C) = 0.5f;
     Fld<float>(this, 0x664) = 5e+03f;
     Fld<float>(this, 0x67C) = 0.5f;
@@ -498,7 +499,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x6F4) = 1.0f;
     Fld<float>(this, 0x6E0) = 0.7f;
     Fld<float>(this, 0x6DC) = 0.8f;
-    Fld<float>(this, 0x710) = 0.75f;
+    Fld<float>(this, 0x710) = g_k3A55F8;
     Fld<float>(this, 0x70C) = 1.0f;
     Fld<float>(this, 0x650) = 0.8f;
     Fld<float>(this, 0x64C) = 1.0f;
@@ -516,7 +517,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x1B0) = 5e+02f;
     Fld<float>(this, 0x1B4) = 1e+03f;
     Fld<float>(this, 0x1B8) = 0.0f;
-    Fld<float>(this, 0x1BC) = 0.75f;
+    Fld<float>(this, 0x1BC) = g_k3A55F8;
     Fld<unsigned>(this, 0x1a8) = 0x65F9FEE6u;
     Fld<unsigned>(this, 0x1ac) = 0xBEADD709u;
     Fld<float>(this, 0x1C8) = 5e+02f;
@@ -552,7 +553,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x240) = 5e+02f;
     Fld<float>(this, 0x244) = 1e+03f;
     Fld<float>(this, 0x248) = 0.0f;
-    Fld<float>(this, 0x24C) = 0.75f;
+    Fld<float>(this, 0x24C) = g_k3A55F8;
     Fld<unsigned>(this, 0x238) = 0xEDE1FA6u;
     Fld<unsigned>(this, 0x23c) = 0x595059AFu;
     Fld<float>(this, 0x7D8) = 0.38f;
@@ -562,7 +563,7 @@ void CAudioGame1150::Func_14A710()
     Fld<float>(this, 0x718) = 15.0f;
     Fld<float>(this, 0x71C) = 8e+01f;
     Fld<float>(this, 0x720) = 0.5f;
-    Fld<float>(this, 0x724) = 0.75f;
+    Fld<float>(this, 0x724) = g_k3A55F8;
     Fld<float>(this, 0x728) = 0.9f;
     Fld<float>(this, 0x72C) = 1.1f;
     Fld<float>(this, 0x6B8) = 5e+03f;
@@ -636,10 +637,10 @@ void CAudioGame1150::Init()
     }
     Fld<float>(this, 0x52C) = 55.0f;
     Fld<float>(this, 0x53C) = 15.0f;
-    Fld<float>(this, 0x534) = 2.5f;
+    Fld<float>(this, 0x534) = g_k3A2D50;
     Fld<float>(this, 0x544) = 5.5f;
     Fld<float>(this, 0x54C) = 1.2f;
-    Fld<float>(this, 0x55C) = 0.2f;
+    Fld<float>(this, 0x55C) = g_k3A69B4;
     Fld<float>(this, 0x550) = 0.6f;
     Fld<float>(this, 0x554) = 1.0f;
     Fld<float>(this, 0x56C) = 1.0f;
@@ -650,7 +651,7 @@ void CAudioGame1150::Init()
     Fld<float>(this, 0x834) = 1.0f;
     Fld<float>(this, 0x530) = 2.0f;
     Fld<float>(this, 0x540) = 4.0f;
-    Fld<float>(this, 0x838) = 0.85f;
+    Fld<float>(this, 0x838) = g_k39CC00;
     Fld<float>(this, 0x564) = 0.0f;
     Fld<float>(this, 0x548) = 0.9f;
     Fld<float>(this, 0x558) = 0.5f;
@@ -816,7 +817,7 @@ static inline void ReleaseFadeVoice(CVoice *&slot)
     CVoice *v = slot;
     if (v) {
         v->flags37 |= 4;
-        v->m_fadeA = v->m_fadeB = 0.1f;
+        v->m_fadeA = v->m_fadeB = g_k3A69C4;
         slot = 0;
     }
 }
@@ -1136,11 +1137,11 @@ void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
         return;
     if (At<unsigned char>(0x8DF))
         params.m_volume = params.m_volume * 0.5f;
-    // Jitter(0.1f) inlined (0x14A6B0).
+    // Jitter(g_k3A69C4) inlined (0x14A6B0).
     m_randA = (m_randA << 16) + (m_randA >> 16);
     m_randA += m_randB;
     m_randB += m_randA;
-    float jitter = (float)(unsigned)m_randA * kRandScale * 0.1f * 2.0f + 1.0f - 0.1f;
+    float jitter = (float)(unsigned)m_randA * kRandScale * g_k3A69C4 * 2.0f + 1.0f - g_k3A69C4;
     params.m_frequency = (float)sound->m_data->m_sampleRate * (jitter * 1.5f);
     if (g_raceState.numLocal == 1) {
         if (At<CVoice *>(0x874))
@@ -1190,7 +1191,7 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     CSound *sound;
     float volume;
     if (hidden) {
-        g_engineDuckTime = g_worldTime + 0.75f;
+        g_engineDuckTime = g_worldTime + g_k3A55F8;
         static const CgsID kLoudSoundId = 0x684B27D360000000ui64;
         sound = FindBankSound(&kLoudSoundId, At<void *>(0x880), 1);
         volume = 1.0f;
@@ -1202,7 +1203,7 @@ void CTrackAudio::Func_1516C0(const CVec4 *pos)
     params.m_volume = volume;
     params.m_maxDistance = 450.0f;
     params.m_sound = sound;
-    params.m_minDistance = 100.0f;
+    params.m_minDistance = g_k3A2928;
     params.m_frequency = (float)sound->m_data->m_sampleRate;
     params.m_priority = 2;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
@@ -1512,7 +1513,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * 0.85f;
+        volume = volume * g_k39CC00;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1559,7 +1560,7 @@ void CTrackAudio::Func_14D8A0(const CVec4 *pos, void *x, bool zero)
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * 0.85f;
+        volume = volume * g_k39CC00;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1605,7 +1606,7 @@ void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)
         if (!inCone)
             return;
         params.m_maxDistance = 45.0f;
-        volume = volume * 0.85f;
+        volume = volume * g_k39CC00;
     } else {
         params.m_maxDistance = 15.0f;
     }
@@ -1652,7 +1653,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     static const CgsID kSoundIdB = 0x7DFA266669AA26C0ui64;
     params.m_20 = 1.0f;
     params.m_sound = FindBankSound((unsigned)m_randA % 10 < 5 ? &kSoundIdA : &kSoundIdB, At<void *>(0x880), 1);
-    float jit = Jitter(0.1f) * freqScale;
+    float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
@@ -1662,7 +1663,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 40.0f;
     }
@@ -1707,7 +1708,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float t, bool zero)
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA266635D86140ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    float jit = Jitter(0.1f) * freqScale;
+    float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = zero ? 1 : 2;
     if (g_race.IsShowingReplay()) {
@@ -1717,7 +1718,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float t, bool zero)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 50.0f;
     }
@@ -1755,7 +1756,7 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA266669AA26C0ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    float jit = Jitter(0.1f) * freqScale;
+    float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
@@ -1764,7 +1765,7 @@ void CTrackAudio::Func_14F3E0(const CVec4 *pos, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 120.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 40.0f;
     }
@@ -1802,7 +1803,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA266635D86140ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    float jit = Jitter(0.1f) * freqScale;
+    float jit = Jitter(g_k3A69C4) * freqScale;
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jit;
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
@@ -1812,7 +1813,7 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 50.0f;
     }
@@ -1836,8 +1837,8 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         m_randB += m_randA;
         params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
         params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-        params.m_20 = Jitter(0.2f) * vol;
-        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.2f) * At<float>(0x7B8);
+        params.m_20 = Jitter(g_k3A69B4) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7B8);
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
@@ -1855,8 +1856,8 @@ void CTrackAudio::Func_14F690(const CVec4 *pos, float t)
         m_randB += m_randA;
         params.m_vy += (float)(unsigned)m_randA * g_breakerRandScale * kRandScale * 4.0f - 2.0f;
         params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-        params.m_20 = Jitter(0.2f) * vol;
-        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.2f) * At<float>(0x7C0);
+        params.m_20 = Jitter(g_k3A69B4) * vol;
+        params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69B4) * At<float>(0x7C0);
         voice = g_soundMgr.m_player.Play(&params);
         if (voice) {
             voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
@@ -2050,7 +2051,7 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 1);
     if (!params.m_sound)
         return;
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(0.1f);
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * Jitter(g_k3A69C4);
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
@@ -2059,7 +2060,7 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 50.0f;
     }
@@ -2094,7 +2095,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
     params.m_volume = volume;
     static const CgsID kSoundId = 0x7DFA26669FBC1200ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    float rateScale = Jitter(0.1f) * pitch;
+    float rateScale = Jitter(g_k3A69C4) * pitch;
     params.m_frequency = rateScale * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
@@ -2104,7 +2105,7 @@ void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
         if (!inCone)
             return;
         params.m_maxDistance = 150.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
     } else {
         params.m_maxDistance = 50.0f;
     }
@@ -2134,11 +2135,11 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8618A40ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = Jitter(g_k3A69C4) * pitch * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
         params.m_maxDistance = 105.0f;
-        params.m_volume = params.m_volume * 0.85f;
+        params.m_volume = params.m_volume * g_k39CC00;
         g_soundMgr.m_player.Play(&params);
         return;
     }
@@ -2166,7 +2167,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8889A40ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = Jitter(g_k3A69C4) * pitch * (float)params.m_sound->m_data->m_sampleRate;
     params.m_priority = 3;
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
@@ -2175,7 +2176,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
         }
         if (inCone) {
             params.m_maxDistance = 105.0f;
-            params.m_volume = params.m_volume * 0.85f;
+            params.m_volume = params.m_volume * g_k39CC00;
             g_soundMgr.m_player.Play(&params);
             return;
         }
@@ -2203,7 +2204,7 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD86F3640ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = Jitter(g_k3A69C4) * pitch * (float)params.m_sound->m_data->m_sampleRate;
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
@@ -2211,7 +2212,7 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
         }
         if (inCone) {
             params.m_maxDistance = 120.0f;
-            params.m_volume = params.m_volume * 0.85f;
+            params.m_volume = params.m_volume * g_k39CC00;
             goto play;
         }
     }
@@ -2240,7 +2241,7 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
     params.m_20 = 1.0f;
     static const CgsID kSoundId = 0x5950A10FD8964640ui64;
     params.m_sound = FindBankSound(&kSoundId, At<void *>(0x880), 1);
-    params.m_frequency = Jitter(0.1f) * pitch * (float)params.m_sound->m_data->m_sampleRate;
+    params.m_frequency = Jitter(g_k3A69C4) * pitch * (float)params.m_sound->m_data->m_sampleRate;
     if (g_race.IsShowingReplay()) {
         bool inCone = false;
         for (int i = 0; i < g_numLocalRacers; i++) {
@@ -2248,7 +2249,7 @@ void CTrackAudio::Func_14FE60(const CVec4 *pos, float t)
         }
         if (inCone) {
             params.m_maxDistance = 120.0f;
-            params.m_volume = params.m_volume * 0.85f;
+            params.m_volume = params.m_volume * g_k39CC00;
             goto play;
         }
     }

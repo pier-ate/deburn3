@@ -2,6 +2,7 @@
 // 304: headers H1 H2 H3 H4 H5 H6). A row of up to eight items. Only part of the TU is decompiled.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "frontend/fetally.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -63,7 +64,7 @@ void DrawFeRowText(CFeSpriteDef *spr, void *ctx)
     CFeRowTextRect r = *(CFeRowTextRect *)spr;
     if (params && params[1] >= 0.0f) {
         CVec2 grow = r.size * params[1];
-        CVec2 grow2 = grow * 0.2f;
+        CVec2 grow2 = grow * g_k3A69B4;
         r.size = grow2 + r.size;
         CVec2 d = spr->size - r.size;
         CVec2 h = d * 0.5f;
@@ -191,7 +192,7 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
         width = 300.0f;
         break;
     case 1:
-        width = 340.0f;
+        width = g_k398378;
         break;
     case 2:
         width = 380.0f;
@@ -207,11 +208,11 @@ void C_vt_003AB500::SetRowType(int index, int a, int b)
     }
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * 30.0f;
-    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
+    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
-    CVec2 sz(width, 30.0f);
+    CVec2 sz(width, g_k3A7964);
     CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
     spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
     spr->size = sz;
@@ -239,7 +240,7 @@ void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsign
     item->m_10[slot] = spr;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(width * scale + x + y, 0.0f);
-    spr->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, text, g_2dTextDraw[2], 22.0f);
+    spr->SetupFontText(g_font, &anchor, &pivot, &g_feColourSelected, text, g_2dTextDraw[2], g_k388F08);
     CFeTextScale ts = { g_feRowTextScale.x / spr->size.x, g_feRowTextScale.y / spr->size.y };
     spr->textScale = ts;
 }
@@ -370,7 +371,7 @@ void C_vt_003AB500::Func_E44D0(int index, int a, int b)
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(x - 20.0f, 0.0f);
     FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font, (const wchar_t *)text, &anchor, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 1,
-                       30.0f, 0, FLT_MAX);
+                       g_k3A7964, 0, FLT_MAX);
 }
 
 // FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot))
@@ -416,9 +417,9 @@ void C_vt_003AB500::Func_E4840(int index)
     CFeRowItem *item = &m_items[index];
     CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(item->m_08, layer);
     item->m_04 = (CFeSpriteDef *)spr;
-    CVec2 size(128.0f, 128.0f);
+    CVec2 size(g_k395BE0, g_k395BE0);
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(30.0f, 0.0f);
+    CVec2 pos(g_k3A7964, 0.0f);
     spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, g_feTexture464650,
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
     g_sfx.PlayIntro();
@@ -449,7 +450,7 @@ void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *sp
                                bool flag1, bool flag2)
 {
     SetRowType(index, 0, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
     FeRowSetLabel(spr1, this, index, 1, 1.0f, g_fe_571A54);
     FeAddPromptSprite(flag1, index, this, 2, 1);
     if (spr2) {
@@ -540,7 +541,7 @@ void C_vt_003AB500::Func_E6200()
         }
         int index = m_138;
         SetRowType(index, 1, g_fe_463D4F ? 4 : 1);
-        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
         FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
         m_138++;
     }
@@ -616,11 +617,11 @@ void C_vt_003AB500::Func_E7C40(float *pos, float *outA, float *outB)
     float b = ClampF(t - 0.02f, 0.0f, 0.25f);
     a = 1.0f - g_fe_5719BC * a;
     if (a == 0.0f && 1.0f - g_fe_5719BC * b > 0.0f && !g_sfx.m_busy) {
-        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, 0.2f);
+        g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
         g_sfx.m_busy = 5;
     }
     *outA = g_fe_571AA4 * a;
-    float c = ClampF(t, 0.0f, 0.2f);
+    float c = ClampF(t, 0.0f, g_k3A69B4);
     float g = g_fe_571A08;
     *outB = c * g;
     *pos += g_fe_571A0C;
@@ -893,7 +894,7 @@ void C_vt_003AB500::Func_E5270()
             type = 3;
         int index = m_138;
         SetRowType(index, 0, type);
-        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+        FeRowSetText(this, index, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
         FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
         FeAddPromptSprite(a, index, this, 2, 1);
         m_138++;
@@ -926,7 +927,7 @@ bool C_vt_003AB500::Func_E5390()
     Func_E4A30();
     m_134 = 0;
     Func_E5270();
-    Func_E4BD0(0, m_138, 294.0f, 60.0f, g_fe_57198C);
+    Func_E4BD0(0, m_138, g_k3983BC,60.0f, g_fe_57198C);
     return true;
 }
 
@@ -951,8 +952,8 @@ found:
     Func_E7A70(0.0f, slot);
     FeRowSetCaption(this, row, 0, slot);
     FeRowSetText(this, row, 1, (const unsigned short *)((char *)g_raceState.racers[racer] + 0x1984), 0.0f, 90.0f);
-    FeRowSetLabel(m_140[slot], this, row, 3, 1.0f, -30.0f);
-    FeRowSetLabel(m_140[slot], this, row, 4, 1.0f, 30.0f);
+    FeRowSetLabel(m_140[slot], this, row, 3, 1.0f, -g_k3A7964);
+    FeRowSetLabel(m_140[slot], this, row, 4, 1.0f, g_k3A7964);
     Func_E48E0(row, racer, 2, 410.0f);
     if (racer == 0) {
         Raw<signed char>(0x1fa) = (signed char)row;
@@ -972,7 +973,7 @@ bool C_vt_003AB500::Func_E54F0()
         Func_E53E0(m_138, *((signed char *)&g_race + 0x2e0ba + i), i);
         m_138++;
     }
-    Func_E4BD0(0, m_138, 240.0f, 44.0f, 0.0f);
+    Func_E4BD0(0, m_138, g_k398CC0, g_k39697C,0.0f);
     return true;
 }
 
@@ -1009,11 +1010,11 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv = 1.0f / width;
     item->m_00 = spr;
-    spr->invSize.y = k * 19.0f * inv * 30.0f;
-    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
+    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 sz(width, 30.0f);
+    CVec2 sz(width, g_k3A7964);
     CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
     spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
     spr->size = sz;
@@ -1087,7 +1088,7 @@ void __stdcall Func_E5570(C_vt_003AB500 *w, int row, int slot, int racer)
         text = g_textBank->strings[textIdx];
     }
     FeRowSetText(w, row, 1, text, 0.0f, 60.0f);
-    FeRowSetLabel(w->m_140[slot], w, row, 3, 1.0f, -30.0f);
+    FeRowSetLabel(w->m_140[slot], w, row, 3, 1.0f, -g_k3A7964);
     int icon = racer;
     if (g_fe_463D51) {
         icon = racer * 2;
@@ -1147,7 +1148,7 @@ bool Func_E59A0(C_vt_003AB500 *w)
             g_playerOrder[Func_2B3B0(key, id)] = (unsigned char)i;
         }
     }
-    w->Func_E4BD0(0, w->m_138, 232.0f, 38.0f, 0.0f);
+    w->Func_E4BD0(0, w->m_138, g_k395BF0, g_k399654,0.0f);
     return true;
 }
 
@@ -1291,7 +1292,7 @@ void C_vt_003AB500::Func_E7640(int mode)
         Func_E7A70(0.0f, idx);
         spr = m_140[idx];
         SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, 30.0f);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d8], 0.0f, g_k3A7964);
         FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x80 / 4];
         cls = 10;
@@ -1304,7 +1305,7 @@ void C_vt_003AB500::Func_E7640(int mode)
         Func_E7A70(0.0f, idx);
         spr = m_140[idx];
         SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, 30.0f);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9e2], 0.0f, g_k3A7964);
         FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x7c / 4];
         cls = 5;
@@ -1318,7 +1319,7 @@ void C_vt_003AB500::Func_E7640(int mode)
         Func_E7A70(0.0f, idx);
         spr = m_140[idx];
         SetRowType(idx, 10, 4);
-        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, 30.0f);
+        FeRowSetText(this, idx, 0, g_textBank->strings[0x9d9], 0.0f, g_k3A7964);
         FeRowSetLabel(spr, this, idx, 1, 1.0f, g_fe_571A54);
         cur = req[0x78 / 4];
         cls = 4;
@@ -1353,7 +1354,7 @@ bool C_vt_003AB500::Func_E78B0(int mode)
     m_items[n].m_00->colour = g_fe_4A3490;
     Func_E4840(n);
     m_138++;
-    Func_E4BD0(n, m_138, 340.0f, 0.0f, g_fe_57198C);
+    Func_E4BD0(n, m_138, g_k398378, 0.0f, g_fe_57198C);
     return true;
 }
 
@@ -1457,7 +1458,7 @@ void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textI
         break;
     }
     SetRowType(index, type, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
     FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
 }
 
@@ -1465,7 +1466,7 @@ void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textI
 void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
 {
     SetRowType(index, 1, a);
-    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, 30.0f);
+    FeRowSetText(this, index, 0, g_textBank->strings[textIndex], 0.0f, g_k3A7964);
     FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
     if (spr2)
         FeRowSetLabel(spr2, this, index, 2, 1.0f, -190.0f);
@@ -1838,7 +1839,7 @@ void C_vt_003AB500::Func_E46D0(int index, float v, int a, int b)
     x = x + refX;
     item->m_10[a] = (CFeSpriteDef *)spr;
     CVec2 pivot(v, 0.5f);
-    CVec2 pos(x + 30.0f, 0.0f);
+    CVec2 pos(x + g_k3A7964, 0.0f);
     spr->SetPromptText(g_font, (const wchar_t *)buf, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
                        1, 1, 0, 36.0f, 0, FLT_MAX);
 }
@@ -1864,11 +1865,11 @@ void C_vt_003AB500::Func_E68F0(int n, float b, float a)
     float width = g_fe_5719C8;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * 30.0f;
-    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
+    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
     CVec2 pivot(scale, 0.5f);
     CVec2 anchor(centre, 0.0f);
-    CVec2 sz(width, 30.0f);
+    CVec2 sz(width, g_k3A7964);
     CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
     spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
     spr->size = sz;
@@ -1919,11 +1920,11 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     float width = g_fe_5719C8;
     float k = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv = 1.0f / width;
-    spr->invSize.y = k * 19.0f * inv * 30.0f;
-    spr->invSize.x = k * 38.0f * inv * 30.0f;
+    spr->invSize.y = k * 19.0f * inv * g_k3A7964;
+    spr->invSize.x = k * g_k399654 *inv * g_k3A7964;
     CVec2 pivot(1.0f, 0.5f);
     CVec2 anchor(g_fe_571A14, 0.0f);
-    CVec2 sz(width, 30.0f);
+    CVec2 sz(width, g_k3A7964);
     CVec2 off(pivot.x * sz.x, pivot.y * sz.y);
     spr->pos = CVec2(anchor.x - off.x, anchor.y - off.y);
     spr->size = sz;
@@ -1949,12 +1950,12 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     CVec2 oldPos = spr->pos;
     CVec2 oldSize = spr->size;
     float w = label->size.x + 60.0f;
-    float x = label->pos.x - 30.0f;
+    float x = label->pos.x - g_k3A7964;
     float h = oldSize.y;
     float k2 = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float inv2 = 1.0f / w;
     spr->invSize.y = k2 * 19.0f * inv2 * h;
-    spr->invSize.x = k2 * 38.0f * inv2 * h;
+    spr->invSize.x = k2 * g_k399654 *inv2 * h;
     CVec2 pivot2(0.0f, 0.0f);
     CVec2 anchor2(x, oldPos.y);
     CVec2 sz2(w, h);
@@ -2004,7 +2005,7 @@ bool Func_E6780(C_vt_003AB500 *w)
         w->Func_E4BD0(begin, w->m_138, 150.0f, 34.0f, z);
         begin = w->m_138;
         w->Func_E5270();
-        w->Func_E4BD0(begin, w->m_138, 330.0f, 50.0f, z);
+        w->Func_E4BD0(begin, w->m_138, g_k38875C,50.0f, z);
         tail = g_fe_463D50;
     } else {
         w->Func_E66B0();
@@ -2013,7 +2014,7 @@ bool Func_E6780(C_vt_003AB500 *w)
         if (g_frontEndRequest.m_1c & 0x10)
             w->Func_E5270();
         w->Func_E6200();
-        w->Func_E4BD0(begin, w->m_138, 340.0f, 44.0f, z);
+        w->Func_E4BD0(begin, w->m_138, g_k398378, g_k39697C, z);
         tail = g_fe_463D4F;
     }
     if (tail && w->m_138 > 1) {
@@ -2403,7 +2404,7 @@ static void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int 
     w->Func_E7A70(0.0f, idx);
     CFeSpriteDef *spr = w->m_140[idx];
     w->SetRowType(idx, type, typeArg);
-    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, 30.0f);
+    FeRowSetText(w, idx, 0, g_textBank->strings[textId], 0.0f, g_k3A7964);
     FeRowSetLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
 }
 
@@ -2453,7 +2454,7 @@ void C_vt_003AB500::Func_E6F60(int mode)
             int idx = m_138;
             CFeSpriteDef *label = (CFeSpriteDef *)g_textBank->strings[FeTextIdForType(*(int *)(req + 0x68))];
             SetRowType(idx, 8, 2);
-            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, 30.0f);
+            FeRowSetText(this, idx, 0, g_textBank->strings[0x2DC], 0.0f, g_k3A7964);
             FeRowSetLabel(label, this, idx, 1, 1.0f, g_fe_571A54);
             m_138++;
         }
@@ -2624,7 +2625,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
                 if (m_134 != 6)
                     g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8C6907927500000ui64, 0.6f, 1.0f, true, 0.0f);
                 else
-                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, 0.2f);
+                    g_sfx.Play(*(int *)((char *)&g_sfx + 0x7C), 0xA8B667C926300000ui64, 1.0f, 1.0f, false, g_k3A69B4);
             }
         }
         *(float **)(*(char **)((char *)&m_items[i] + 0x14) + 0x2C) = fade;
@@ -2635,7 +2636,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
         char *item = (char *)&m_items[next];
         CVec4 colour = g_feWhite;
         float outA, outB;
-        cursor -= 0.2f;
+        cursor -= g_k3A69B4;
         Func_E7C40(&cursor, &outA, &outB);
         colour.w = outB;
         *(float *)(*(char **)(item + 0x1C) + 0x2C) = outA;
@@ -2650,7 +2651,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
         }
         float h = ClampF(clock - (cursor - 0.4f), 0.0f, g_fe_571A80);
         if (h > 0.0f && h <= 0.03f && !g_sfx.m_busy) {
-            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, 0.2f);
+            g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 1.0f, 1.5f, false, g_k3A69B4);
             g_sfx.m_busy = 5;
         }
         h *= g_fe_5719DC;

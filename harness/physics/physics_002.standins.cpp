@@ -4,7 +4,8 @@
 #include "common/xmmparam.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
-#include "../audio/audio_015.callees.cpp"      // Func_14D5F0, Func_14EB00 (matching conventions)
+extern const float g_k3A69C4 = 0.1f;   // .rdata object (core/rdataconst.h), read by the callees.cpp stand-in
+#include "../audio/audio_015.callees.cpp"     // Func_14D5F0, Func_14EB00 (matching conventions)
 
 // 0x14D5F0 (defined in src/audio/audio_015.cpp, not linked here): this=EAX, three stack dwords, ret 0xC.
 void CTrackAudio::Func_14D5F0(const CVec4 *pos, float t, bool zero)

@@ -1,5 +1,10 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB578.cpp.
+// .rdata const objects at their original addresses (core/rdataconst.h)
+extern const float g_k3A69C4 = 0.1f;
+extern const float g_k395D54 = 140.0f;
+extern const float g_k3A2808 = 500.0f;
+extern const float g_k3A7F34 = 10.0f;
 #include "frontend/widgets/w3b_feheap.h"
 #define FE_REAL_FREEROOT
 #include "widget_standins.h"

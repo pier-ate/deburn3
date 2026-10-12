@@ -3,6 +3,7 @@
 #include <string.h>
 #include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
@@ -395,7 +396,7 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
     if (!va->m_voiceA)
         return;
     if (va->m_fade < 1.0f)
-        va->m_fade += 0.05f;
+        va->m_fade += g_k3A69BC;
     CSound3DParams params;
     CVec4 vel;
     vel = g_slotCars[r->m_slot].car->velocity;
@@ -411,29 +412,29 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
     if (!(boost < 0.125f)) {
         if (boost < 0.5f) {
             float t = (boost - 0.125f) * 2.666f;
-            v = t * 0.75f;
-        } else if (boost < 0.75f) {
+            v = t * g_k3A55F8;
+        } else if (boost < g_k3A55F8) {
             float t = (boost - 0.25f) * 2.0f;
-            v = t * 0.75f;
+            v = t * g_k3A55F8;
         } else {
-            float t = (boost - 0.75f) * 4.0f;
-            v = t * 0.25f + 0.75f;
+            float t = (boost - g_k3A55F8) * 4.0f;
+            v = t * 0.25f + g_k3A55F8;
         }
     }
     params.volume = v * va->m_fade;
     ((CSound3D *)va->m_voiceA)->SetParams(&params);
-    if (boost < 0.375f) {
+    if (boost < g_k3A7F38) {
         float t = boost * 2.666f;
-        v = t * 0.85f;
+        v = t * g_k39CC00;
         if (v < 0.3f)
             v = 0.3f;
-    } else if (boost < 0.75f) {
-        float t = (boost - 0.375f) * 2.666f;
-        t = t * 0.85f;
-        v = 0.85f - t;
+    } else if (boost < g_k3A55F8) {
+        float t = (boost - g_k3A7F38) * 2.666f;
+        t = t * g_k39CC00;
+        v = g_k39CC00 - t;
     } else {
-        float t = (boost - 0.75f) * 4.0f;
-        v = t * 0.85f;
+        float t = (boost - g_k3A55F8) * 4.0f;
+        v = t * g_k39CC00;
     }
     params.volume = v * va->m_fade;
     ((CSound3D *)va->m_voiceB)->SetParams(&params);
@@ -449,7 +450,7 @@ void CVehicleSound::Update(int a)
     const CRacerUC *r = (const CRacerUC *)racer;
     self->m_layers.Update(racer);
     if (1.0f > self->m_gain)
-        self->m_gain += g_audio4AE1FC * 0.2f;
+        self->m_gain += g_audio4AE1FC * g_k3A69B4;
     if (r->m_11EE) {
         VehicleAudioFunc137460(self, racer);
         VehicleAudioFunc137AF0(racer, self);
@@ -477,7 +478,7 @@ void CVehicleSound::Update(int a)
         }
     }
     if (r->m_kind == 0 && r->m_10C3) {
-        if (Abs(r->m_1350 - g_worldTime) < 0.01f) {
+        if (Abs(r->m_1350 - g_worldTime) < g_k3A7ED8) {
             self->m_timer = g_worldTime + 1.2f;
             VehicleAudioFunc137460(self, racer);
         }
@@ -566,16 +567,16 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
             big = 0.0f;
         } else if (level < 0.5f) {
             float t = (level - 0.25f) * 4.0;
-            sml = t * 0.28f + 0.42f;
+            sml = t * g_k3A5A58 + g_k39D074;
             mid = t * 0.5f;
             big = 0.0f;
-        } else if (level < 0.75f) {
+        } else if (level < g_k3A55F8) {
             float t = (level - 0.5f) * 4.0;
             sml = 0.7f - t * 0.7f;
             mid = 0.5f;
             big = 0.0f;
         } else {
-            float t = (level - 0.75f) * 4.0;
+            float t = (level - g_k3A55F8) * 4.0;
             sml = 0.0f;
             mid = t * -0.25f;
             mid += 0.5f;
@@ -648,7 +649,7 @@ void CRacerSound::Func137950(CVehicleAudio *va)
     if (r->m_kind == 0) {
         float scaled = boost * 0.25f;
         params.m_volume = scaled + 0.25f;
-        params.m_frequency = ((1.0f - boost) * 0.2f + 0.9f) * (float)va->m_soundB0->m_data->m_sampleRate;
+        params.m_frequency = ((1.0f - boost) * g_k3A69B4 + g_k3A69C0) * (float)va->m_soundB0->m_data->m_sampleRate;
     } else {
         params.m_volume = g_audio47A020;
     }
@@ -1097,9 +1098,9 @@ void CVehicleAudio::FindConfig(CgsID id)
             continue;
         CVehicleAudioCfg *cfg = g_vehicleCfgs + i;
         m_cfg = i + g_vehicleCfgs;
-        cfg->m_decel.m_minRise = -100.0f;
-        cfg->m_decel.m_maxRise = 100.0f;
-        cfg->m_decel.m_trigger = -100.0f;
+        cfg->m_decel.m_minRise = -g_k3A2928;
+        cfg->m_decel.m_maxRise = g_k3A2928;
+        cfg->m_decel.m_trigger = -g_k3A2928;
         cfg->m_decel.m_maxFall = -1000.0f;
         cfg->m_decel.m_fadeStart = 2000.0f;
         cfg->m_decel.m_fadeEnd = 7500.0f;
@@ -1213,13 +1214,13 @@ void CVehicleAudioSet::Init()
     }
     for (int s = 0; s < 10; s++) {
         m_curves[0].m_lo[s] = 0.0f;
-        m_curves[0].m_hi[s] = 100.0f;
+        m_curves[0].m_hi[s] = g_k3A2928;
         m_curves[0].m_volLo[s] = 0.0f;
         m_curves[0].m_volHi[s] = 1.0f;
         m_curves[0].m_pitchLo[s] = 0.5f;
         m_curves[0].m_pitchHi[s] = 1.0f;
         m_curves[1].m_lo[s] = 0.0f;
-        m_curves[1].m_hi[s] = 100.0f;
+        m_curves[1].m_hi[s] = g_k3A2928;
         m_curves[1].m_volLo[s] = 0.0f;
         m_curves[1].m_volHi[s] = 1.0f;
         m_curves[1].m_pitchLo[s] = 0.5f;
@@ -1293,7 +1294,7 @@ float g_vehicleSoundTwoPlayerSelf = 0.65f;      // 0x003EC0C0 volume scale of th
 float g_vehicleSoundTwoPlayerOther = 1.0f;      // 0x003EC0C4
 float g_vehicleSoundCfgVolume = 1.0f;           // 0x003EC0CC scales the config volume at cfg+0x24
 float g_vehicleSoundSpeedLow = 0.6f;            // 0x003EC0D0 low speed bound as a fraction of the car's top speed
-float g_vehicleSoundSpeedHigh = 0.85f;          // 0x003EC0D4
+float g_vehicleSoundSpeedHigh = g_k39CC00;          // 0x003EC0D4
 float g_vehicleSoundLayerMin = 0.5f;            // 0x003EC0D8 layer scale at full speed
 
 // FUNCTION: 0x0013b270 (NONMATCHING first loop, stack slots, calls and compare shapes match; ours hoists the constant 1 into EBX (push ebx; mov ebx,1 for the numLocal>1 and slot==1 compares, 3 uses with the loop increment) where the game compares against literal 1, and lo/hi land in XMM3/XMM2 where the game has XMM2/XMM3; tried: clamp forms, local order, struct of the three Set arguments (fixes the slot order), unsigned char flags, numLocal>=2 (drops EBX but flips the branch))

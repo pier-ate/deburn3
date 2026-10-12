@@ -9,6 +9,13 @@
 #include "core/valuedb.h"
 #include <string.h>
 
+// .rdata const objects at their original addresses (core/rdataconst.h)
+extern const float g_k39CC00 = 0.85f;
+extern const float g_k3A2D50 = 2.5f;
+extern const float g_k3A69C4 = 0.1f;
+extern const float g_k3A69B4 = 0.2f;
+extern const float g_k3A55F8 = 0.75f;
+extern const float g_k3A2928 = 100.0f;
 CTrackAudio g_trackAudio;
 float g_audio3EC410;
 float g_breakerRandScale;

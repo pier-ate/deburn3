@@ -2,6 +2,7 @@
 // (config/tu_split.csv tu 316, 0xD6600-0xE21D0, .CRT$XCU segment 301: headers H1 H2 H3 H5 H4 H6 H7).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "core/hconst/h7.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -72,9 +73,9 @@ static __forceinline void RegionCounts(int region, int &count, int &full)
 void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
 {
     CVec4 c = g_feColourFade;
-    c.w = alpha * 0.35f;
+    c.w = alpha * g_k39B2B0;
     pair->a->colour = c;
-    c.w = alpha * 0.15f;
+    c.w = alpha * g_k384A80;
     pair->b->colour = c;
 }
 
@@ -170,7 +171,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         if (0.0f > ctx->m_04)
             scale = 0.5f;
         else
-            scale = ctx->m_08 * 2.1f + 0.9f;
+            scale = ctx->m_08 * 2.1f + g_k3A69C0;
         float k = ctx->m_0c * scale;
         float hx = half.x * k;
         float hy = half.y * k;
@@ -247,7 +248,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
 // camera target with alpha t.
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
 {
-    float s = t * 0.8f + 0.2f;
+    float s = t * 0.8f + g_k3A69B4;
     CVec2 sz = *size * s;
     CVec4 c = *(CVec4 *)g_feCameraTarget;
     CVec2 half = sz * 0.5f;
@@ -262,7 +263,7 @@ void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size,
 // A ramp: the part of t inside [0.2 * step, 0.2 * step + 0.3], scaled.
 float FeBlend(float t, int step)
 {
-    float lo = (float)step * 0.2f;
+    float lo = (float)step * g_k3A69B4;
     float hi = lo + 0.3f;
     float c = ClampF(t, lo, hi);
     return (c - lo) * g_feBlendScale;
@@ -635,7 +636,7 @@ void __stdcall Func_D6D20(void *entryPtr, float alpha, bool selected)
     int *e = (int *)entryPtr;                       // [0] label, [1] icon, [2] badge, [3] event / vehicle index
     int idx = (int)((char *)entryPtr - w.EntryRaw(0)) >> 4;
     SProfileRecord *profile = g_profile;
-    float y = (float)idx * kBarSpacing + 144.0f;
+    float y = (float)idx * kBarSpacing + g_k397EE0;
     CVec2 pivot(0.0f, 0.5f);
     int sel;
     float labelH;
@@ -1654,7 +1655,7 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
         tint.y = 1.0f;
         tint.z = 1.0f;
         tint.w = 1.0f;
-        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
     }
     {
         float h = g_fe_5715F4;
@@ -1784,7 +1785,7 @@ void C_vt_003AB4D0::Rebuild()
 void C_vt_003AB4D0::PlaceBar(float t)
 {
     float **rect = (float **)EntryRaw(m_sel);
-    float row = (float)m_sel * kBarSpacing + 144.0f;
+    float row = (float)m_sel * kBarSpacing + g_k397EE0;
     float x;
     if (*rect == 0) {
         x = 640.0f;
@@ -1815,7 +1816,7 @@ void C_vt_003AB4D0::UpdateBars(float t)
     CVec2 dead(0.0f, 0.0f); (void)dead;
     if (Active() == 0)
         return;
-    float step = 0.9f / (float)Count();
+    float step = g_k3A69C0 / (float)Count();
     Field700() = 0;
     memset((char *)this + 0x544, 0, 0x38);
     for (int i = 0; i < Count(); i++) {
@@ -2155,7 +2156,7 @@ void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
     CVec2 q = ref->pos + ref->size * *p;
     float dir = 1.0f;
     if (s->dir < 0) {
-        if (!(q.x > 320.0f))
+        if (!(q.x > g_k396EB0))
             dir = 0.0f;
     } else {
         dir = (float)s->dir;
@@ -2173,8 +2174,8 @@ void FeSlotSlideTo(const CVec2 *p, CPickSlot *slot, float u)
         w = s->spr[1]->size.x;
         o = g_fe_571570;
     }
-    CVec2 from(w + 20.0f, 2.0f);
-    CVec2 to(w + 20.0f, o);
+    CVec2 from(w + g_k3A7950, 2.0f);
+    CVec2 to(w + g_k3A7950, o);
     CVec2 size = from + (to - from) * a;
     CVec2 pivot(dir, 0.0f);
     s->spr[0]->SetupText(&anchor, &pivot, &size, 0x31, 8.0f);
@@ -2209,7 +2210,7 @@ void FeSlotSlideFrom(const CVec2 *p, CPickSlot *slot, float u, bool flag)
     CVec2 q = ref->pos + ref->size * *p;
     float dir;
     if (s->dir < 0)
-        dir = q.x > 320.0f ? 1.0f : 0.0f;
+        dir = q.x > g_k396EB0 ? 1.0f : 0.0f;
     else
         dir = (float)s->dir;
     float x;
@@ -2956,7 +2957,7 @@ void C_vt_003AB4D0::Func_DAED0()
         tint.y = 1.0f;
         tint.z = 1.0f;
         tint.w = 0.0f;
-        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, *(int *)((char *)&g_carSlots + 0x5BC), list);
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, *(int *)((char *)&g_carSlots + 0x5BC), list);
         return;
     }
     int ev = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
@@ -3069,7 +3070,7 @@ void C_vt_003AB4D0::Func_DAC70()
     *((char *)&g_race + 0x2D09A) = 1;
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
-        g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, 0.2f, 1.0f, false, 0.0f);
+        g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, g_k3A69B4, 1.0f, false, 0.0f);
     }
 }
 
@@ -3200,7 +3201,7 @@ void C_vt_003AB4D0::Func_DB4E0()
         }
         if (!(tt >= 0.5f))
             return;
-        CVec2 s8(g_fe408128 * 0.2f, g_fe40812C * 0.2f);
+        CVec2 s8(g_fe408128 * g_k3A69B4, g_fe40812C * g_k3A69B4);
         ((CFeFlashSprite *)g_fe4A1D50)->Init(&s8, &half, &unit, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
                                              0xFF);
         float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
@@ -3219,7 +3220,7 @@ void C_vt_003AB4D0::Func_DB4E0()
             tint.y = 1.0f;
             tint.z = 1.0f;
             tint.w = tt2;
-            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, carCount, list);
+            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -g_k3A69B4, carCount, list);
             Raw<char>(0x290) = 0;
         }
         if (Raw<SUiPanel *>(0x22C)) {
@@ -3288,7 +3289,7 @@ void C_vt_003AB4D0::Func_DB4E0()
         tint.y = 1.0f;
         tint.z = 1.0f;
         tint.w = 0.0f;
-        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * 0.2f, carCount, list);
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * g_k3A69B4, carCount, list);
         Raw<char>(0x290) = 0;
     }
     float t64 = g_fe4A1D64;
@@ -3377,9 +3378,9 @@ void C_vt_003AB4D0::Func_E1CA0(float dt)
     CVec2 origin(0.0f, 0.0f);
     float f;
     if (!m_isVehicle && m_8e4 == 3)
-        f = g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * 0.2f;
+        f = g_fe_39F530[FindTrackIndex(GetEventTrack(GetEventMember(*(int *)((char *)this + 0x300), 0)))] * g_k3A69B4;
     else
-        f = -0.2f;
+        f = -g_k3A69B4;
     (*(SUiPanel **)((char *)this + 0x22C))->Init(&origin, &scale, &tint, f, count, list);
     *(bool *)((char *)this + 0x290) = false;
 }
@@ -3665,7 +3666,7 @@ void C_vt_003AB4D0::Func_DDCF0()
 
     CFeSpriteDef *quad = Raw<CFeSpriteDef *>(0x218);
     CVec2 uv0(0.1f, 0.1f);
-    CVec2 uv1(0.9f, 0.9f);
+    CVec2 uv1(g_k3A69C0, g_k3A69C0);
     ((CVec2 *)((char *)quad + 0x20))[0] = uv0;
     ((CVec2 *)((char *)quad + 0x20))[1] = uv1;
     CVec2 anchor(0.0f, 0.0f);
@@ -3687,8 +3688,8 @@ void C_vt_003AB4D0::Func_DDCF0()
 // read from the start-up snapshot; names are placeholders).
 static float kIntroDiv    = 0.525f;     // 0x571590
 static float kIntroT1     = 0.1f;       // 0x571560
-static float kIntroT3     = 0.2f;       // 0x571690
-static float kIntroT2     = 0.2f;       // 0x571564
+static float kIntroT3     = g_k3A69B4;       // 0x571690
+static float kIntroT2     = g_k3A69B4;       // 0x571564
 static float kIntroT4     = 0.5f;       // 0x5717D0
 static float kIntroLen4   = 0.425f;     // 0x5716CC
 static float kIntroT5     = 0.525f;     // 0x5715B8
@@ -3799,7 +3800,7 @@ void C_vt_003AB4D0::Func_DE220(float t)
             Raw<int>(0x21C) = 3;
         break;
     case 3: {
-        float b = (Raw<float>(0x704) - kIntroT2 + 0.2f) / kIntroDiv;
+        float b = (Raw<float>(0x704) - kIntroT2 + g_k3A69B4) / kIntroDiv;
         if (b > 1.0f)
             b = 1.0f;
         float d = b * -0.975f;
@@ -3813,7 +3814,7 @@ void C_vt_003AB4D0::Func_DE220(float t)
     }
     case 4: {
         float x = Raw<float>(0x704) - kIntroT4;
-        float y = (Raw<float>(0x704) - kIntroT2 + 0.2f) / kIntroDiv;
+        float y = (Raw<float>(0x704) - kIntroT2 + g_k3A69B4) / kIntroDiv;
         float fade = x * 40.0f;
         x = x / kIntroLen4;
         if (fade > 1.0f)

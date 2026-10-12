@@ -15,6 +15,18 @@ void C_vt_003AB520::Release() {}
 C_vt_003AB520 g_w520;
 int g_feNextLayer;
 int g_feTextureId;
+// .rdata const objects at their original addresses (core/rdataconst.h)
+extern const float g_k388F08 = 22.0f;
+extern const float g_k395BE0 = 128.0f;
+extern const float g_k395BF0 = 232.0f;
+extern const float g_k3983BC = 294.0f;
+extern const float g_k398CC0 = 240.0f;
+extern const float g_k398378 = 340.0f;
+extern const float g_k38875C = 330.0f;
+extern const float g_k39697C = 44.0f;
+extern const float g_k399654 = 38.0f;
+extern const float g_k3A7964 = 30.0f;
+extern const float g_k3A69B4 = 0.2f;
 unsigned short *g_feTextHeap;
 int g_feScreenPhase;
 CFeWidget *g_feWidgets;

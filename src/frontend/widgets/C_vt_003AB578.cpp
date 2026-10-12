@@ -3,6 +3,7 @@
 // 0xBEB10 is not a member of the widget: it reads the lobby object at 0x5560F0.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "core/maths.h"
 #include "frontend/C_vt_003AB578.h"
 #include "frontend/felobby.h"
@@ -32,10 +33,10 @@ extern CVec2 g_carCursorPos[2];         // 0x00570088
 void C_vt_003AB578::Init()
 {
     Register(3);
-    m_cur[0] = 0.1f;
-    m_target[0] = 0.1f;
-    m_cur[1] = 0.1f;
-    m_target[1] = 0.1f;
+    m_cur[0] = g_k3A69C4;
+    m_target[0] = g_k3A69C4;
+    m_cur[1] = g_k3A69C4;
+    m_target[1] = g_k3A69C4;
     m_a[0] = 0;
     m_sprites[0] = 0;
     m_b[0] = 0;
@@ -59,11 +60,11 @@ void C_vt_003AB578::RefreshTargets()
         flag = g_feLobby.m_entries[g_feLobby.m_selected].flag;
     m_want = (flag == 0);
     if (cur > -1 && g_feLobbyBusy != 1) {
-        m_target[0] = ClampF((g_feLobbyPairs[cur].y - 140.0f) * (1.0f / 65.0f), 0.1f, 1.0f);
-        m_target[1] = ClampF((g_feLobbyPairs[cur].x - 500.0f) * 0.0005f, 0.1f, 1.0f);
+        m_target[0] = ClampF((g_feLobbyPairs[cur].y - g_k395D54) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
+        m_target[1] = ClampF((g_feLobbyPairs[cur].x - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
     } else {
-        m_target[0] = 0.1f;
-        m_target[1] = 0.1f;
+        m_target[0] = g_k3A69C4;
+        m_target[1] = g_k3A69C4;
     }
 }
 
