@@ -861,7 +861,7 @@ int CB3AIDriver::CalcDifficultyIndex()
     return 0;
 }
 
-#ifdef B3_MVP   // p556: harness-visible costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack); 4 runs, not resolved
+#ifdef B3_MVP   // p556: harness-visible costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack); 4 runs, not resolved (p558: 3 more: scalar d, static dir, CONV_STACK_THIS; still ret 4 / this on the stack)
 // The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
 static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
 {

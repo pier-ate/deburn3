@@ -32,12 +32,12 @@ void DrawFeQuad(CFeQuad *quad, void *ctx)
 {
     const float *q = (const float *)quad;
     const float *c = (const float *)ctx;
-    const CVec4 &colour = *(const CVec4 *)(q + 4);
-    float x0 = q[0], y0 = q[1];
-    float x1 = q[2] + q[0], y1 = q[3] + q[1];
     CVec4 s0, s1;
     s0.x = s0.y = s0.z = 1.0f; s0.w = c[4];
     s1.x = s1.y = s1.z = 1.0f; s1.w = c[5];
+    const CVec4 &colour = *(const CVec4 *)(q + 4);
+    float x0 = q[0], y0 = q[1];
+    float x1 = q[2] + q[0], y1 = q[3] + q[1];
     CVec4 top = colour * s0;
     CVec4 bottom = colour * s1;
     CVec2 pts[4] = { CVec2(x0, y0), CVec2(x0, y1), CVec2(x1, y0), CVec2(x1, y1) };

@@ -458,8 +458,6 @@ void FeViewPassA(CFeViewRecord *recp)
     const float *rec = (const float *)recp;
     char *gm = (char *)&g_graphicsManager;
     DWORD alpha = (DWORD)(rec[7] * 255.0f);         // the game converts through _ftol2, then tests the variant byte
-    if (*((const unsigned char *)recp + 0x30))
-        return;
     int w2 = BlurGmInt(0x4F8) / 2, h2 = BlurGmInt(0x4FC) / 2;
     float o1 = rec[4] * 3.0f, o3 = o1 * 3.0f, o2 = o1 * 2.0f;
     float p1 = (float)h2 / (float)w2 * rec[5] * 3.0f, p2 = p1 * 2.0f;
@@ -507,7 +505,8 @@ void FeViewPassA(CFeViewRecord *recp)
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
     RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
-    RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
+    if (!*((const unsigned char *)recp + 0x30))     // the game tests the variant byte again here (record kept in EBX)
+        RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
     D3DResource_Release(src);
 }
 #endif  // B3_MVP (FeViewPassA)
