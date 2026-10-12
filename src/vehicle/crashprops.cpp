@@ -797,7 +797,7 @@ modeDone:
 }
 #pragma inline_depth()
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // ---- Round 51: the crash start, drafted from the disassembly (MVP link only; no harness stand-ins). ----
 #include "race/playerflow.h"
 #include "game/gameobj.h"

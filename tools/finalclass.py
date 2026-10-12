@@ -9,7 +9,10 @@ For every function whose harness result is MATCH but whose final-link state is `
   A  a direct caller or callee (original call graph) is carried-over original code: a blob function, a src function
      that is not emitted (MVP-only draft / inlined away), a trap, or a function some blob *code* object references by
      name (`_f_<va>` inside g_*.obj / code_*.obj: its convention is forced by the blob's call), or the function itself
-     is such a blob-referenced one. The boundary neighbours are listed.
+     is such a blob-referenced one. The boundary neighbours are listed. Since esc64 only a REL32 *call* from a
+     g_* game blob or the xcu_init blob counts; addresses taken by them and every RW/EA/XHV reference are the
+     original's own boundary (see blob_kinds).
+  Aw weak: the only boundary neighbours are callers whose own entry is forced by a blob call.
   B  context complete: every neighbour is compiled from src. The first differing instruction (original vs our link,
      numbers masked) is listed; `nm=` marks neighbours that are not harness MATCH, `diffnb=` neighbours whose own
      link state is `differs` (a B function can differ only because a callee does: fix the root first).
@@ -17,7 +20,7 @@ For every function whose harness result is MATCH but whose final-link state is `
 Output: TSV (va, name, tu, bytes, class, neighbours|first diff). Counts and bytes are printed.
 The original call graph is cached in build/finalclass_cg.json (delete or --rebuild-cg to refresh).
 """
-import argparse, collections, csv, glob, json, os, re, sys
+import argparse, collections, csv, glob, json, os, re, struct, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import capstone  # noqa: E402
@@ -50,12 +53,54 @@ def callgraph(rebuild):
     return cg
 
 
+def coff_reloc_kinds(path):
+    """{symbol: set('rel32' | 'dir32' | ...)} of the relocations in one COFF object's code sections."""
+    d = open(path, "rb").read()
+    _m, nsec, _ts, symptr, nsym, opt, _ch = struct.unpack_from("<HHIIIHH", d, 0)
+    strtab = symptr + nsym * 18
+
+    def symname(i):
+        raw = d[symptr + i * 18:symptr + i * 18 + 8]
+        if raw[:4] == b"\0\0\0\0":
+            so = strtab + struct.unpack_from("<I", raw, 4)[0]
+            return d[so:d.index(b"\0", so)].decode("latin-1")
+        return raw.rstrip(b"\0").decode("latin-1")
+
+    out = collections.defaultdict(set)
+    for s in range(nsec):
+        o = 20 + opt + s * 40
+        if not struct.unpack_from("<I", d, o + 36)[0] & 0x20:      # IMAGE_SCN_CNT_CODE
+            continue
+        relptr, nrel = struct.unpack_from("<I", d, o + 24)[0], struct.unpack_from("<H", d, o + 32)[0]
+        for k in range(nrel):
+            _va, si, ty = struct.unpack_from("<IIH", d, relptr + k * 10)
+            out[symname(si)].add({0x14: "rel32", 6: "dir32"}.get(ty, hex(ty)))
+    return out
+
+
 def blob_kinds(d):
-    """{va: set(kind)}: which blob objects name _f_<va> (gamecode g_*, code code_*, init xcu*, else data)."""
+    """{va: set(kind)}: which blob objects name _f_<va> (gamecode g_*, code code_*, init xcu*, else data).
+
+    esc64: only a *call* (REL32) from carried-over LTCG code (a g_* game blob or the xcu_init initialiser blob) forces
+    a convention the original did not have: kinds 'gamecode' / 'init'. An address taken by that code (DIR32,
+    'gamecode-addr' / 'init-addr') was taken in the original too, so the function had the standard convention there
+    as well; RenderWare/EA/XHV ('code') were not LTCG in the original either, so their references, calls included,
+    are the original's own boundary. Those kinds are reported but do not make a function boundary-affected."""
     refs = collections.defaultdict(set)
+    # pass 1 of finallink writes a g_<va>.obj for every function src does not annotate (DISABLED-FUNCTION drafts
+    # too); the final pass links only blob_funcs.csv's, so a stale pass-1 object must not count
+    linked = {int(r["va"], 16) for r in csv.DictReader(open(os.path.join(d, "blob_funcs.csv")))}
     for o in glob.glob(os.path.join(d, "blobs", "*.obj")):
         b = os.path.basename(o)
+        if b.startswith("g_") and int(b[2:8], 16) not in linked:
+            continue
         kind = "gamecode" if b.startswith("g_") else "code" if b.startswith("code_") else "init" if b.startswith("xcu") else "data"
+        if kind in ("gamecode", "init"):
+            for sym, ks in coff_reloc_kinds(o).items():
+                m = re.fullmatch(r"_f_([0-9a-f]{8})", sym)
+                if m:
+                    refs[int(m.group(1), 16)].add(kind if "rel32" in ks else kind + "-addr")
+            continue
         for m in set(re.findall(rb"_f_([0-9a-f]{8})", open(o, "rb").read())):
             refs[int(m, 16)].add(kind)
     return refs
@@ -95,7 +140,7 @@ def main():
     for al in csv.DictReader(open(os.path.join(d, "aliases.csv"))):
         if al["how"] == "src" and al["target"] in srcsym and al["symbol"].startswith("_f_"):
             k = kinds.get(int(al["symbol"][3:], 16), set())
-            if k & {"gamecode", "code"}:
+            if "gamecode" in k:
                 blobref.add(srcsym[al["target"]])
             elif "init" in k:       # named only by the carried-over .CRT$XCU initialiser blob (constructors)
                 initref.add(srcsym[al["target"]])
@@ -131,11 +176,20 @@ def main():
             continue
         nb = (callees.get(v, set()) | callers.get(v, set())) - {v}
         why = {n: bad(n) for n in nb if bad(n)}
+        # esc64: a *caller* whose own entry convention is forced by a blob call still calls this function from LTCG
+        # code, so this function's convention is not forced by it ("weak", class Aw); a forced callee changes this
+        # function's call site, a forced self its entry
+        weak = {n for n, w in why.items() if w in ("blob-code-calls", "init-blob-calls")
+                and n not in callees.get(v, set())}
         if v in blobref:
             why[v] = "self-called-by-blob-code"
         elif v in initref:
             why[v] = "self-called-by-init-blob"
-        if why:
+        for n in weak:
+            why[n] = "caller-" + why[n]
+        if why and len(weak) == len(why):
+            cls, info = "Aw", " ".join(f"{k:#x}:{w}" for k, w in sorted(why.items()))
+        elif why:
             cls, info = "A", " ".join(f"{k:#x}:{w}" for k, w in sorted(why.items()))
         else:
             cls = "B"
@@ -154,6 +208,7 @@ def main():
         w.writerow(["va", "name", "tu", "bytes", "class", "neighbours_or_first_diff"])
         w.writerows(sorted(out, key=lambda x: (x[4], x[3])))
     print(f"A boundary-affected: {cnt['A']} fns {cnt['A_bytes']} bytes")
+    print(f"Aw weak (only a caller is blob-called): {cnt['Aw']} fns {cnt['Aw_bytes']} bytes")
     print(f"B context-complete : {cnt['B'] + cnt['B0']} fns {cnt['B_bytes'] + cnt['B0_bytes']} bytes"
           f"  (of which B0 roots, no differing neighbour: {cnt['B0']} fns {cnt['B0_bytes']} bytes)")
     print("wrote", a.out)

@@ -326,7 +326,7 @@ struct CFlowWorldStream
     CFlowSection *m_sections[1];        // +0x17C
 };
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x001659a0 ?Func_1659A0@CFlowPartState@@QAEXM@Z (NONMATCHING)
 // Replay-free live flow, camera cut logic (this=ESI, dt on the stack, ret 4): notes in g_race which flow
 // states the player saw, then (first frame) starts the entry's shot, or (the shot's clock ran out, a fast
@@ -1606,7 +1606,7 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // +0x10/+0xF0) did not stop the folding. build/agent_esc60/r1.
 // p574: also tried reading p+0x94 (the entry) into a local first thing, as the game loads p (`mov ebx,[ebp+8]`)
 // first: same fold (`add ebx,0x10`), 18/41. build/agent_p574/r1.
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x001662a0 (NONMATCHING: MVP-only, see above; this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
 // Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,
 // ret 4): scores the current shot, builds the best other candidate and switches to it when it scores

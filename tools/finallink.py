@@ -36,6 +36,7 @@ import glob
 import json
 import os
 import re
+import shlex
 import struct
 import subprocess
 import sys
@@ -172,15 +173,97 @@ def src_va_map(objs, mapf):
     """decompiled va -> decorated name in our link (as mvplink main)."""
     syms = harness.map_symbols(mapf)
     objof = ltcgfull.map_objects(mapf)
-    out = {}
+    out, ambiguous = {}, []
     for src, _ in objs:
-        for va_s, name in harness.find_targets([src]):
+        hints = annotation_hints(src)
+        for va_s, name in harness.find_targets([src]) + disabled_targets(src):
             cand = ltcgfull._pick(syms, objof, name, src)
             if not cand and "::" in name and "(" not in name:
                 parts = name.split("::")
                 cand = ltcgfull._pick(syms, objof, "?" + parts[-1] + "@" + "@".join(reversed(parts[:-1])) + "@@", src)
+            if not cand and hints.get(va_s):
+                # esc64: `// FUNCTION: 0x... NONMATCHING` makes find_targets take the status word as the symbol
+                # (and `?Sym@@(NONMATCHING: ...` glues it on): the src definition was never mapped, the function
+                # stayed a blob whose calls forced standard conventions on its callees (0x6E370 -> SetState 0x146E0)
+                cand = ltcgfull._pick(syms, objof, hints[va_s], src)
+            if len(cand) > 1:
+                # a function-local class's members contain the function's name (`??0__unnamed@?2??GatherWalls@...`,
+                # `??0Probe@?CC@??Func_11D460@@...`): keep the symbols that start with the substring
+                n = hints.get(va_s) or name
+                own = [c for c in cand if c.startswith(n) or c.startswith("?" + n + "@")]
+                cand = own if len(own) == 1 else cand
+            if len(cand) > 1:
+                # overloads (Setup 0xF0EA0: CFeListPos * vs short *): the candidate naming the most class types of
+                # the definition's parameter list, if that is one candidate
+                types = set(re.findall(r"\b([A-Z]\w+)\s*[*&]", param_text(src, va_s)))
+                score = {c: sum(1 for t in types if t + "@@" in c) for c in cand}
+                best = [c for c in cand if score[c] == max(score.values())]
+                cand = best if types and len(best) == 1 else cand
             if len(cand) == 1:
                 out.setdefault(int(va_s, 16), cand[0])
+            elif len(cand) > 1:
+                ambiguous.append((int(va_s, 16), cand))
+    # overloads (SetItem 0xEF600 vs its sibling): drop the candidates another address already claimed
+    for _ in range(2):
+        claimed = set(out.values())
+        for va, cand in ambiguous:
+            left = [c for c in cand if c not in claimed]
+            if va not in out and len(left) == 1:
+                out[va] = left[0]
+    return out
+
+
+def param_text(src, va_s):
+    """The parameter list (up to the first ')') of the definition following `FUNCTION: va_s` in src, or ''."""
+    text = open(src, encoding="utf-8", errors="replace").read()
+    for m in list(harness.FUNC_RE.finditer(text)) + list(DISABLED_RE.finditer(text)):
+        if m.group(1) == va_s:
+            rest = text[m.end(4):]
+            return rest[:rest.find(")")] if ")" in rest else ""
+    return ""
+
+
+DISABLED_RE = re.compile(harness.FUNC_RE.pattern.replace(r"//\s*FUNCTION:", r"//\s*DISABLED-FUNCTION:", 1))
+
+
+def disabled_targets(src):
+    """[(va, symbol substring)] of `// DISABLED-FUNCTION:` annotations (drafts kept out of the harness; built here
+    under B3_FINAL_DRAFTS, e.g. 0x5EC40, 0x1BCA20). Not mapped when the definition is not compiled."""
+    out = []
+    for va, sym, _, decl in DISABLED_RE.findall(open(src, encoding="utf-8", errors="replace").read()):
+        sym = sym or harness.symbol_hint(decl)
+        if sym:
+            out.append((va, sym))
+    return out
+
+
+def annotation_hints(src):
+    """{va string: symbol substring} for annotations whose symbol field is a status word or has one glued on:
+    the part before '(' if it is a symbol, else the symbol derived from the definition line (harness.symbol_hint)."""
+    text = open(src, encoding="utf-8", errors="replace").read()
+    out = {}
+    for m in harness.FUNC_RE.finditer(text):
+        va, sym, _, decl = m.groups()
+        sym = sym or ""
+        head = sym.split("(")[0]
+        if head and not head.upper().startswith("NONMATCHING"):
+            if head != sym:
+                out[va] = head
+            continue
+        if decl.lstrip().startswith("#"):
+            # a guard between the annotation and the definition (0xCA090: `#ifdef B3_MVP // ... (void, int b)`):
+            # the definition is the first later line that is not a comment, blank or preprocessor line
+            for line in text[m.end(4):].splitlines()[1:40]:
+                s = line.strip()
+                if s and not s.startswith(("//", "#")) and "(" in s:
+                    decl = s[:s.index("(") + 1]
+                    break
+        try:
+            hint = harness.symbol_hint(decl)
+        except ValueError:
+            hint = None
+        if hint and re.fullmatch(r"\?[A-Za-z_]\w*(@[A-Za-z_]\w*)*@@", hint):
+            out[va] = hint
     return out
 
 
@@ -230,6 +313,12 @@ def main():
     ap.add_argument("--blob-libs", action="store_true",
                     help="esc63: link the RenderWare, EA SDK and XHV code blobs as libraries in the original's "
                          "library position (BLOB_LIBS) instead of as objects ahead of every library")
+    ap.add_argument("--no-final-drafts", dest="final_drafts", action="store_false",
+                    help="don't define B3_FINAL_DRAFTS (drafts kept out of the harness stay blobs, as before esc64)")
+    ap.add_argument("--mvp-tus", default="", metavar="SUB,SUB",
+                    help="esc64 measurement: compile the src files whose path contains one of these substrings with "
+                         "-DB3_MVP, so their MVP-only drafts replace the blobs (also turns on those files' other "
+                         "MVP-only code); use with a private --obj-root")
     a = ap.parse_args()
     global OUT
     ltcgfull.OUT = OUT          # objects: build/finallink/obj
@@ -243,15 +332,31 @@ def main():
     mvplink.LIBS = LIBS
     if a.init_blob:
         mvplink.INIT = (0, 0)   # keep pointers to the initialiser bodies: they are carried over as a blob here
-    ltcgfull.EXTRA_DEFINES = []
+    # esc64: B3_FINAL_DRAFTS builds the NONMATCHING drafts that are kept out of the harness (B3_MVP / #if 0
+    # guards) so they replace their original-code blobs: a blob's calls force the standard convention on its
+    # callees and so cost every other caller of those callees (finalclass group A, 505 -> see final-link.md esc64)
+    ltcgfull.EXTRA_DEFINES = ["-DB3_FINAL_DRAFTS"] if a.final_drafts else []
     srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
                   if not os.path.basename(s).startswith("_"))
     objs, failed = [], []
     if a.relink:
         objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
     else:
+        mvp_tus = [t for t in (a.mvp_tus or "").split(",") if t]
+
+        def compile_src(src):
+            rel = os.path.relpath(src, ROOT).replace("\\", "/")
+            if not any(t in rel for t in mvp_tus):
+                return ltcgfull.compile_one(src)
+            obj = ltcgfull._obj_path(src)
+            os.makedirs(os.path.dirname(obj), exist_ok=True)
+            r = xdk.run("cl", ["/nologo", "/c", *shlex.split(ltcgfull.FLAGS), "/D_XBOX", "/DNDEBUG", "-DB3_MVP",
+                               *ltcgfull.EXTRA_DEFINES,
+                               f"/I{os.path.join(ROOT, 'include')}", src, f"/Fo{obj}"], capture_output=True, text=True)
+            return src, obj, (r.stdout + r.stderr) if r.returncode else None
+
         with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
-            for src, obj, err in ex.map(ltcgfull.compile_one, srcs):
+            for src, obj, err in ex.map(compile_src, srcs):
                 (failed.append((src, err.strip().splitlines()[-1])) if err else objs.append((src, obj)))
     for s, e in failed:
         print(f"  compile error, skipped: {os.path.relpath(s, ROOT)}: {e}")
@@ -286,6 +391,20 @@ def main():
     blob_vas = {va for va, _ in blob_ranges}
     print(f"src defines {sum(1 for va, _ in gfuncs if va in src_va)} game functions; blobs carry {len(blob_ranges)} "
           f"({len(annotated - set(src_va))} annotated but not defined in our link)", flush=True)
+    # esc64: why each annotated function is still a blob (guarded out, inlined into every caller, ambiguous name)
+    p1objof = ltcgfull.map_objects(os.path.join(OUT, "default.map"))
+    with open(os.path.join(OUT, "unmapped.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["va", "annotation_symbol", "candidates", "tu"])
+        for s, _o in objs:
+            hints = annotation_hints(s)
+            for va_s, name in harness.find_targets([s]):
+                va = int(va_s, 16)
+                if va in src_va or not GAME[0] <= va < GAME[1]:
+                    continue
+                cand = ltcgfull._pick(p1syms, p1objof, hints.get(va_s) or name, s)
+                w.writerow([f"0x{va:08X}", hints.get(va_s) or name, " ".join(cand[:4]) or "-",
+                            os.path.relpath(s, ROOT).replace("\\", "/")])
     with open(os.path.join(OUT, "src_va.csv"), "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["va", "symbol"])

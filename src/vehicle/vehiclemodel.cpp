@@ -723,7 +723,7 @@ extern void __stdcall Func_18C940(C_vt_003B11A0 *self, bool pointToPoint);   // 
 // (0x18E2A0 stops matching); the harness keeps the stand-in. MVP links need it: it is the player's respawn placement
 // (0x114D10 -> 0x119C00 -> 0x11FE90 -> racer slot 4 0x18C820 -> here -> 0x18E3E0); as a trap the car stayed where it
 // crashed, and a wreck off the road was respawned in the terrain and re-crashed by 0x11C24E at once (mvploop58).
-#if defined(B3_MVP)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // Where a racer stands on the road graph (0x18C940): its segment and node.
 struct CRoadPos
 {

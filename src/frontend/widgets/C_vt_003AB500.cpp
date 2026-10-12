@@ -2485,7 +2485,7 @@ static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // p570: harness-visible this costs SetItemsOfType 0xE8B70 its match (its diff starts at the entry: the game has an `and esp,-16`
 // frame and type in ECX, `sub ecx,0` switch; ours, with the draft's constant-type calls (0xB/9/10), is frameless with type in EAX);
 // tried: CONV_ALIGN16_OBJ in the draft, the driver's provider calling the draft instead of SetItemsOfType, neither.
-#if defined(B3_MVP)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@C_vt_003AB500@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; not tried for a match)
 // Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the

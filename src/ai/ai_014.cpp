@@ -746,7 +746,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
     }
 }
 
-#if defined(B3_MVP)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); p552: harness-visible it differs only in frame size (0x68 vs 0x58) but costs CheckTraffic 0x16EA40 its match (loop counter ESI instead of EDI), so it stays B3_MVP; 0x16E910 is its own tail block, not a
 // separate function; the harness never defines B3_MVP)
 // esc60: CheckTraffic's loop counter moves because this body takes `this` in EDI, not the game's ESI. The game

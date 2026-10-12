@@ -445,7 +445,7 @@ static __forceinline void BlurTaps(SScreenBlurVertex *v, int k, float u, float v
 // TODO(merge): the viewport/screen fields at gm+0x4F8/0x4FC/0x604/0x60C are not named in graphicsmgr.h (padding).
 static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 
 // FUNCTION: 0x00041480 (NONMATCHING MVP draft)
 // Written from the draft (the one-quad variant of the +0x30 byte, 0x41480-0x41855, is not written: it returns

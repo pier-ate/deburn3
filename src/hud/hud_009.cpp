@@ -492,7 +492,7 @@ CVec4 g_hudBarColour;                                    // 0x0054fa00
 CVec4 g_hudColourHi;                                     // 0x0054fa20
 // ==== end datadefs ====
 
-#ifdef B3_MVP   // (was #if 0; on in the MVP build only) CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // (was #if 0; on in the MVP build only) CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
 // m10: the 0x53300/0x53420 cost goes away when the SetRoot CVec2s sit in static (force)inline helpers (Setup's
 // pre-inlining body then holds no aligned object, RULES esc44), but 0x538B0 ResetView still loses its own
 // `and esp,-8` once Setup calls it directly (game: Setup is AE and ResetView realigns anyway), so it stays MVP-only.

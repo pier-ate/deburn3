@@ -688,3 +688,75 @@ targets), GetVehicleIcon 0xF9170, FindVehicleIndex 0x157720, GetLapProgress 0x19
 Checks: the default layout links (`build/finallink_esc63f`, LNK4037 15); `mvplink.py --out build/mvp_esc63` 0
 unresolved, 217 traps; `relocs.py && delink.py` still `2b25b18c…` (byte-identical).
 
+## esc64 group A: what the boundary neighbours really were (2026-10-13)
+
+Question: with 4,245 of 4,269 functions decompiled, why is finalclass group A still ~679? All runs
+`--data-at-orig --data-redirect --blob-libs`. Report: `build/reports/esc64_groupa.txt`; scripts `build/agent_esc64/`.
+
+| run | change | identical | masked-equal | differs | not emitted | MATCH lost (differs) | A | B |
+|---|---|---|---|---|---|---|---|---|
+| `finallink_esc64` | baseline (old classifier) | 816 | 950 | 2,441 | 39 | 857 | 678 | 179 |
+| `finallink_esc64` | classifier: only blob *calls* count | | | | | | 656 (+22 Aw) | 179 |
+| `finallink_esc64c` | annotation-name fallback in `src_va_map` | 830 | 1,035 | 2,354 | 27 | 760 | 505 | 233 |
+| `finallink_esc64h` | + `B3_FINAL_DRAFTS` drafts, DISABLED-FUNCTION, overload pick | **880** | **1,150** | **2,185** | 31 | **581** | **264** (+13 Aw) | 304 |
+
+**What the neighbours were (baseline).** A 678 = 503 functions whose only boundary neighbour is a callee that
+blob code calls (`blob-code-calls`), 161 next to a blob function, 97 called by blob code themselves, 6 next to a
+not-emitted function, 4 constructors called by the `.CRT$XCU` initialiser blob, 9 next to a `nofunc` address. **No
+trap is a neighbour of anything:** the 269 trap stubs are referenced nowhere in the image (no call, no dword: they
+close references from IL that LTCG later discards), so they cost no convention. The RenderWare/EA/XHV code blobs name
+only 7 src functions, the game blobs take 9 addresses; neither changes a convention (below). **Every** remaining
+cause was one of the 46 game functions still carried over as original code, i.e. src functions finallink did not
+use:
+- 17 had a definition in our link that `src_va_map` did not find: `// FUNCTION: 0x... NONMATCHING` made
+  `harness.find_targets` take the status word as the symbol (0x6E370, 0x121560, 0x150D40, 0x159750, 0x1B2C60,
+  0x1B2EF0, 0x1C6660, 0x121B50), `?Sym@@(NONMATCHING:` glued it on (0xB2350), a function-local class's members
+  matched the substring too (`??0__unnamed@?2??GatherWalls@...`: 0x1AB820, 0x1AC430, 0xCF640, 0xED530, 0x11D460),
+  a guard line sat between annotation and definition (0xCA090), or two overloads matched (0xF0EA0 Setup, 0xEF600
+  SetItem, CVec4 operators 0x115C0/0x11610).
+- 22 were drafts kept out of every non-MVP build (`#ifdef B3_MVP`, `#if 0`, a private define) because, harness-visible,
+  they cost a neighbour's harness match; 3 more were `// DISABLED-FUNCTION:` drafts (0x5EC40, 0x162A90, 0x1BCA20).
+- 7 were not decompiled or inlined (0x115C0/0x11610 header inlines, GetLayoutBoxEnd 0x1588A0, ...).
+
+**Why a blob costs so much: one blob call forces the callee's convention for all its callers.** The blob is
+original code that calls `_f_<va>`; a non-LTCG object referencing an LTCG function makes LTCG give it the standard
+convention, so every src caller of that callee changes its call site. CSfxPlayer::Play 0x141010 was called only by
+the PollAuth 0x96520 (`#if 0`) and Func_E8BC0 0xE8BC0 (B3_MVP) blobs and cost 142 callers; CStateMachine::SetState
+0x146E0 (only blob caller 0x6E370, a name-parse miss) cost 83. **This holds even when the blob is not emitted**
+(the COMDAT is dropped by /OPT:REF afterwards: SetState stays 96 bytes against 80 while g_06e370 is "not emitted"),
+so a dead blob is no excuse.
+
+**Rule (esc64, classifier).** Only a REL32 *call* from carried-over LTCG code (a `g_*` game blob, `xcu_init`) is a
+boundary: an address the blob takes (DIR32) was taken in the original too, so the target had the standard convention
+there as well; RenderWare/EA/XHV were not LTCG in the original either, so their references, calls included, are the
+original's own boundary. A caller whose own entry a blob forces does not force *this* function (class Aw, weak).
+finalclass also ignores pass-1 `g_*.obj` files that the final pass does not link (stale DISABLED-FUNCTION blobs).
+
+**Fixes.**
+1. `finallink.src_va_map`: `annotation_hints` (the definition's symbol when the annotation's symbol field is a status
+   word or has one glued on; a guard line between annotation and definition is skipped), prefix filter against
+   function-local classes, overloads by the class types of the parameter list, then by elimination of symbols
+   another address claimed; `// DISABLED-FUNCTION:` annotations are mapped too (`disabled_targets`). New output
+   `unmapped.csv`: every annotated function still a blob, with the candidates found.
+2. `B3_FINAL_DRAFTS`: finallink defines it (opt out `--no-final-drafts`); 17 draft guards in 15 files now read
+   `#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)` and PollAuth's `#if 0` reads `#if defined(B3_FINAL_DRAFTS)`.
+   The harness and progress.py define neither, so every harness compiles the same text (16 TUs re-run, counts
+   unchanged); mvplink defines B3_MVP as before. A draft with a wrong convention costs its own interface; a blob
+   costs every caller of each of its callees: measured with `--mvp-tus` (whole TUs with -DB3_MVP, run
+   `finallink_esc64d`): 830/1,035 -> 839/1,064, A 505 -> 414, before the guarded drafts were wired in.
+3. `--mvp-tus SUB,...` (measurement only, private `--obj-root`): compile those TUs with -DB3_MVP.
+
+**What remains of A (264, `build/finallink_esc64h`).** By blob: 0xEF600 SetItem 119 (C_vt_003AB4C8.cpp, under
+B3_MVP; the file had another agent's edits, so its guard was not touched: same one-line change), 0x80BD0
+CExtrasCredits::Show 65 (`#if 0`: returns bool where flowscreens.h declares void, harness stand-in in
+C_vt_003AC138.drv.cpp must change with it), EntityMgr_Prepare 0x1AE340 48 (the only body calling real names is the
+MVP one with MVP glue; the annotated `B3_ENTITYMGR_PREPARE_BODY` one calls address stand-ins), SlamImpl 0x1989A0 43
+(score.cpp), 0x187E40 14 (corona.cpp), 0x162A90 6 (cameratuning.cpp), 0x118E60 2 (playercarrumble.cpp): those four
+files also had another agent's edits; each needs the same guard change. Then `not-emitted` 11 (inlined src
+functions the original calls), `nofunc` 7 and 4 init-blob constructors. **`nofunc` neighbours are interior call
+targets:** 0x11B3F0 (in 0x11AEF0), 0x12B590 (0x12B390), 0x16E910 (0x16E5E0), 0x33270 (0x33130), 0xB7120 (0xB6F90),
+0xEBB00 (0xEB5E0), 0xEFA90 (0xEF600) are `call` targets in the original that `harness.original_function_starts`
+lists but the game function list does not: split candidates.
+
+Checks: harness counts of the 16 touched TUs unchanged; mvplink and delink results below in the report.
+

@@ -632,7 +632,7 @@ int C_vt_003AB538::Func_D1660(int a, bool b)
     return 13;
 }
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 // p568 retest: harness-visible again costs the same three (5/13 -> 2/13: D1660 shows `call ext 0xd2020` against our
 // `push eax`, D2A90/D2B90 differ from the alignment mode of the callee); the harness keeps its stand-in.
 // Func_D2020 is MVP-only: as harness source its calling convention comes out as this/pos on the stack

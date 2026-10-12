@@ -20,7 +20,7 @@ void CFeSpriteSetup::SetupPanelEx(const CVec2 *anchor, const CVec2 *pivot, const
 // address is taken); a visible body redefines it in all of them, so promoting needs `#ifndef
 // B3_NET004_DRAWFEPANELEX_STANDIN` here plus that define before the include in each of them (the net_005
 // DrawFeBar precedent), and /FORCE:UNRESOLVED in net_004.drv.cpp.
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP draft: the harness has no stand-ins for its callees
 #include "cg1/twod.h"
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);  // 0x001C7EC0
 extern C2DTexture *g_fePanelTexA;       // 0x00464670 (placeholder names: the panel corner textures)

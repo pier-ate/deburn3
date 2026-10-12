@@ -7,7 +7,7 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
-#ifdef B3_MVP   // 0xC3E90 draft: its callees' headers (the harness stand-in keeps the TU's other matches)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // 0xC3E90 draft: its callees' headers (the harness stand-in keeps the TU's other matches)
 #include <float.h>
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs
@@ -299,7 +299,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
     d.m_9C = h / d.value;
 }
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 

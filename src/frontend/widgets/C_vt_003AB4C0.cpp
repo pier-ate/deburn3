@@ -268,7 +268,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 // FUNCTION: 0x000ca090 (NONMATCHING; body kept under #if 0 because with a real body the harness re-homes `help` to the stack (R7d) and SetHelpOne 0xC9F10 regresses; also the inlined AddChild: the game stores the colour through n (after `add eax,8`) rather than block-relative, and loads 0x570868 earlier; tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-#ifdef B3_MVP   // MVP: the body below with the declared signature (void, int b); the harness keeps it out
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP: the body below with the declared signature (void, int b); the harness keeps it out
 // NOTE: the game returns true (mov al,1) and `b` is a bool (raw dword push to Setup): declare `bool SetHelp(.., bool b)` and SetHelpOne(.., bool b) when this is enabled; 5 harness stand-ins must change with it.
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
 {
