@@ -527,7 +527,7 @@ static __forceinline void RegisterTuningInline(const char *name, const char *gro
     e->min   = 0.0f;
     e->max   = 0.0f;
     r->Apply(e);
-    if (r->IsFileEnabled(cfg) == true) {
+    if (r->IsFileEnabled(g_trafficCfgPath) == true) {
         r->Notify(e);
     } else {
         e->type = VALUE_FREE;
@@ -540,7 +540,7 @@ static __forceinline void RegisterTuningInline(const char *name, const char *gro
 #define TUNE_OUT(name, group, field) \
     g_valueDB->m_registry.RegisterFloat(name, group, &v->field, g_trafficCfgPath, 0.0f, 0.0f, 0, 0)
 
-// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (NONMATCHING full faithful body (16-slot reset loop, 38 inlined registrations in the game's order, 5 RegisterFloat calls, 3 pitch-curve table registrations); `this` arrives on the stack here instead of EAX and the inline expansions keep cfg in EBP where the game spills cfg/group/hash to stack slots and keeps this in ESI, so most lines shift; also the game hoists the &crashSmall[] leas into stack slots; tried: index loop, pointer-walk do-while, volatile loop counter, cfg read inside the helper)
+// FUNCTION: 0x001434e0 ?Init@CAudioGame1A90@@QAEXXZ (NONMATCHING full faithful body (16-slot reset loop, 38 inlined registrations in the game's order, 5 RegisterFloat calls, 3 pitch-curve table registrations); `this` arrives on the stack here instead of EAX and the inline expansions keep cfg in EBP where the game spills cfg/group/hash to stack slots and keeps this in ESI, so most lines shift; also the game hoists the &crashSmall[] leas into stack slots; tried: index loop, pointer-walk do-while, volatile loop counter, cfg read inside the helper, driver calling parent->m_1a90.Init() directly and from a noinline helper (no change: this stays on the stack), IsFileEnabled(g_trafficCfgPath) instead of the cfg temp (3401 -> 3372 diff lines))
 // Resets the sixteen ambient slots and loops, then registers the Sound/Traffic.cfg tuning values (volumes,
 // pitches, crash skids, horns) and the pitch curve tables with the ValueDB (this=EAX).
 void CAudioGame1A90::Init()

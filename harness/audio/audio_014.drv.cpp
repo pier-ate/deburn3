@@ -77,6 +77,11 @@ __declspec(noinline) void DopplerCaller(CEngineAudioSource *src, float *gainOut,
 {
     EngineListenerResponse(gainOut, pitchOut, slot, src);
 }
+// 0x13E980 CAudioGame::Init's call at 0x13E9A6: lea eax,[ebx+0x1a90] (member of the parent object, no aligned locals).
+__declspec(noinline) void AudioGameInitCaller(CAudioGame *g)
+{
+    g->m_1a90.Init();
+}
 extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicleSoundBanks *banks, CAmbientLoop *loop, CAmbientSlot *slot, CgsID id, char *out)
 {
     int r = 0;
@@ -85,7 +90,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     if (audio->IsAnyAudible())          // 0x13F7B6
         r++;
     banks->Init();                      // 0x13E990 (this=EAX)
-    ((CAudioGame1A90 *)audio)->Init();  // 0x13E9A6 (this=EAX = CAudioGame+0x1A90)
+    AudioGameInitCaller((CAudioGame *)audio);
     slot->InitTuning();                 // 0x143502: mov eax,ebp (the 16-slot loop)
     if (loop->Init())                   // 0x145F27 (this=EAX)
         r++;
