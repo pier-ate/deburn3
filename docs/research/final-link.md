@@ -474,3 +474,20 @@ float-versus-integer copy.
 Expression note (Advance): VC7.1 compiled `f = (f - 1.0f) * prevLen / len` (and `prevLen * (f-1) / len`,
 `(f-1) / len * prevLen`) as subtract, divide, multiply. The game's subtract, multiply, divide needs two
 statements: `f = (f - 1.0f) * prevLen; f /= len;`.
+
+## p572: finalclass.py and group B fixes (2026-10-13)
+
+`python tools/finalclass.py [--dir build/finallink_m1]` turns esc55's scratch classifier into a tool: A (a direct
+neighbour is a blob, not emitted, a trap, or named by blob/init code) vs B (context complete; first differing
+instruction; `diffnb=` lists neighbours that differ themselves, B0 = none do) -> `build/reports/finalclass.tsv`.
+Link m1: A 680 / 174,528 B, B 238 / 69,216 B (B0 15). After the fix below: A 679, B 225 (B0 5).
+
+**Rule (link-only escape).** Many B functions differ because a global that the harness drivers must escape (the game
+reloads it after pointer stores; no address of it is taken anywhere in the XBE, checked with an immediate scan) is an
+extern resolved to the data blob in the final link, so LTCG hoists its loads. Fix with no image bytes: in a src TU,
+`__declspec(selectany) void *volatile g_linkEscapeX[] = { &g_a, &g_b };` (LTCG sees the address taken, /OPT:REF removes
+the array). Every listed global must also be defined in that TU's harness. Done for g_numFlowCars (race_001),
+g_race2E1F0/g_752D30/g_752D31/g_752D80/g_localOwnerId (gamemodes_013), g_60EA24/g_raceOver (gamemodes_007): 10 listed
+functions differs -> masked-equal, 18 in the whole link, none lost in harness (TU counts unchanged). The same cure
+should apply to the other drivers' `harness_escape` arrays; 0x24940 (callee convention), WStrFormat-dependent
+functions and init-blob-called constructors are boundary cases, not this.

@@ -28,6 +28,12 @@
 #include "game/eventrequest.h"
 #include "hud/hudplayer_min.h"
 
+// Link-only escape (p572): in the game's whole-program build these globals behave as aliased (the harness
+// drivers escape them: the game reloads them after every store through `this`), but in the final link they are
+// externs resolved to the data blob and LTCG hoists their loads. A discardable, address-taking COMDAT is
+// visible to LTCG and removed by /OPT:REF, so it adds no bytes to the image.
+__declspec(selectany) void *volatile g_linkEscapeModeC[] = { &g_race2E1F0, &g_752D30, &g_752D31, &g_752D80, &g_localOwnerId };
+
 // The online pad record's short at +0x42 (g_onlinePlayers[active], stride 0x188), cleared on entry to the
 // "front end ready" state of the online state machines.
 static __forceinline void ClearOnlinePadShort()
