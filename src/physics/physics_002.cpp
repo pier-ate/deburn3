@@ -3050,6 +3050,9 @@ void Func_12D640(SCarPartFx *fx)
 
 #if defined(B3_MVP)
 // mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
+// p557: harness-visible (stand-in removed, /FORCE:UNRESOLVED) Func_12E4D0 costs the three matched
+// 0x12AC70/0x12ACC0/0x12AD10 their match (13/58 from 15/58): Func_14ECB0's pos stops being EBX; __declspec(noinline)
+// on Func_12BEB0 and dropping the driver's own 0x12BEB0/0x12C860 calls changed nothing.
 #include "traffic/c_vt_003b1188.h"
 #include "assets/skin.h"
 struct CVehicleTables { char data[0x4F8]; void Init(); };   // assets_006.cpp (0x157190, this=EAX)

@@ -12,11 +12,11 @@ void Flow_PickSubState(CPlayerFlow *flow)
         flow->Func_167CE0(5);
 }
 
-#ifdef B3_MVP
-// MVP draft (mvploop21) of the in-race flow state (vtable 0x3A9398; relocation 0x3A9398 -> 0x168380).
-// Written from the disassembly; not checked in a harness. The context is the CPlayerFlow (this TU's
+// Draft (mvploop21, harness-visible since p557) of the in-race flow state (vtable 0x3A9398; relocation 0x3A9398 -> 0x168380).
+// Written from the disassembly. The context is the CPlayerFlow (this TU's
 // sub-state helpers take it in ESI/EAX). Sub-state numbers: 1 = the chase camera after the start, 2/5 =
 // the two views Flow_PickSubState picks from +0xC3C, 4 = look back (notify 8), 10 = the timer's blend view.
+#include "ai/C_vt_003A9398.h"
 #include "cg1/statemachine.h"
 #include "camera/cameratuning.h"   // CChaseState::Setup 0x15EF20
 #include "camera/flowblend.h"      // C_vt_003AA118::Start 0x15B690
@@ -36,19 +36,6 @@ extern float g_audio3EBFD0;                 // 0x003EBFD0
 extern float g_flow411E50;                  // 0x00411E50 (reset to 0 when the state is left)
 extern bool  g_feFlag_55927E;               // 0x0055927E
 extern char  g_racerSlotObjs64B38C[];       // 0x0064B38C g_racerSlots[i].m_object (stride 0x30)
-
-class C_vt_003A9398 : public CState
-{
-public:
-    virtual void OnMessage(int msg, int context, int a, int b);
-
-    CgsID m_next;                           // +0x18 (set by Init, not read here)
-    float m_time;                           // +0x20 time since the start view began (state 2)
-    int   m_phase;                          // +0x24 2 = start view running
-    int   m_step;                           // +0x28 0, 1 (flag set), 2 (chase camera entered)
-    int   m_slot;                           // +0x2C chase camera slot (from the notify's b)
-    bool  m_lookBack;                       // +0x30 notify 8 this frame
-};
 
 static inline char *MvpFlowAt(CPlayerFlow *f, int ofs) { return (char *)f + ofs; }
 
@@ -77,7 +64,7 @@ static int MvpViewMode(CPlayerFlow *flow)
     return flow->TestFlag(5) ? 5 : 4;
 }
 
-// FUNCTION: 0x00168380 (NONMATCHING MVP draft; B3_MVP only, not built in the harness)
+// FUNCTION: 0x00168380 ?OnMessage@C_vt_003A9398@@UAEXHHHH@Z (NONMATCHING draft from the disassembly; callees are unresolved in the harness)
 void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
@@ -186,4 +173,3 @@ void C_vt_003A9398::OnMessage(int msg, int context, int a, int b)
     case 0x16: flow->SetState(0xBA38E63A96099FBFui64, b); return;
     }
 }
-#endif // B3_MVP

@@ -689,7 +689,7 @@ void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
 
-#if 0 || defined(B3_MVP)   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 (see annotation); on in the MVP link (mvp_loop25: traffic spawning)
+#if 0 || defined(B3_MVP)   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 and AdvanceLink 0x1A5C70 (p557: re-measured 31/66 -> 29/66, the second caller of ReleaseCar re-homes its this/car; the three callee stand-ins it needs, Setup 0x1A7210 / CRandomGen::Next / AddCrashedCar, are saved in build/agent_p557_trafficmodels.spawn.cpp.txt); on in the MVP link (mvp_loop25: traffic spawning)
 #pragma inline_depth(0)             // the game calls CMatrix::operator=, CVec4::operator*(float) and operator+= out of line here
 // FUNCTION: 0x001a2b20 (NONMATCHING structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
 CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/profile/profile_001.cpp.
 #include "assets/idlist.h"
 #include "game/savegame.h"
@@ -109,9 +110,10 @@ PIN_FUNC(FSink2);
 #include "core/textbank.h"
 CTextBank *g_textBank;
 void *volatile g_escapeTextBank[] = { &g_textBank };
-void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
+// p557: Profile_1C340 / Profile_1D4C0 are the real (NONMATCHING) bodies now; pinned so ApplyProfile keeps calling them.
+void __stdcall Profile_1C340(SProfileRecord *r);
+void __stdcall Profile_1D4C0(SProfileRecord *r);
 PIN_FUNC(Profile_1C340);
-void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1D4C0);
 float g_44D134, g_44D13C;               // Profile_1DBB0 0x1DBB0 is real (src)
 // address-taken in the game: Profile_1DBB0 re-reads the use count after storing g_profileCar and

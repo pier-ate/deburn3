@@ -1,11 +1,15 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/render/render_010.cpp (run with render_010.shaderconst.cpp).
 // Call site shaped like 0x1ACF6F (DrawCrashProps): push all, mats, count, &g_lightVolume.
+// p557: 0x3AAD0 LightVolumeDrawInstancesLit is visible too (callers 0x1ACF7F / 0x1ADD12); its callees
+// (FrustumTest, XGMatrix*, CVec4::Normalise, the raw shader-constant setter) stay unresolved.
 #include <xtl.h>
 #include "common/pin.h"
 #include "render/lightvolume.h"
 #include "render/graphicsmgr.h"
 
 void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const float *m, char all);
+void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all);
 
 CGraphicsManager g_graphicsManager;     // 0x004D6170
 CLightVolume g_lightVolume;             // 0x00549E50
@@ -21,4 +25,14 @@ volatile char g_count, g_all;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     LightVolumeDrawInstances(&g_lightVolume, g_count, g_mats, g_all);
+}
+
+extern "C" __declspec(dllexport) void HarnessEntryLit()
+{
+    LightVolumeDrawInstancesLit(1, g_mats, &g_lightVolume, 0);
+}
+
+extern "C" __declspec(dllexport) void HarnessEntryLit2()
+{
+    LightVolumeDrawInstancesLit(g_count, g_mats, &g_lightVolume, g_all);
 }

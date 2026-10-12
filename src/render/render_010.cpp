@@ -101,8 +101,7 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
     }
 }
 
-#ifdef B3_MVP
-
+// FUNCTION: 0x0003AAD0 (NONMATCHING draft: written from the disassembly, never matched; p557 made it harness-visible)
 // ---- 0x3AAD0: the same draw for spinning types (lv+0xC0) and type 9 (24-byte vertices, lit) ----
 // AL=count, ECX=mats, stack lv/all, ret 8. Differences from 0x3A840: rangeMode 1 tests only the
 // near distance; a spinning volume premultiplies the instance by its spin matrix (lv+0x80, CMatrix::
@@ -112,7 +111,7 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
 // VS 0x64..0x66 (the environment light of this view, g_environment+0xB0+view*0x40, against the
 // normalised, transposed 3x3 of the instance, and the w column times 0.5 and 0.25) where the
 // others set PS c2 = (w column, 0).
-static void Mvp_DrawInstancesB_3AAD0(CLightVolume *lv, char count, const float *m, char all)
+void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
 {
     const char *gm = (const char *)&g_graphicsManager;
     const float *eye = (const float *)(gm + 0x660);
@@ -196,11 +195,7 @@ static void Mvp_DrawInstancesB_3AAD0(CLightVolume *lv, char count, const float *
     }
 }
 
-// FUNCTION: 0x0003AAD0 (NONMATCHING MVP draft: the real symbol for entitymgr.cpp's SCrashPropTable::Draw; count=AL, m=ECX in the game)
-void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVolume *lv, char all)
-{
-    Mvp_DrawInstancesB_3AAD0(lv, count, m, all);
-}
+#ifdef B3_MVP
 
 static void DrawInstances(char count, const float *m, char all)
 {
@@ -208,7 +203,7 @@ static void DrawInstances(char count, const float *m, char all)
     if (!lv->hasMatrix && *lv->type != 9)
         LightVolumeDrawInstances(lv, count, m, all);
     else
-        Mvp_DrawInstancesB_3AAD0(lv, count, m, all);
+        LightVolumeDrawInstancesLit(count, m, lv, all);
 }
 
 // The per-block walk of 0x1ADD60 (both halves): blocks of row 2 (stream+0x10C), visibility at

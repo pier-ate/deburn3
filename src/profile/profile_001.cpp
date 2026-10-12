@@ -1448,8 +1448,7 @@ bool IsCarEarned(const SProfileRecord *record, int car)
     return false;
 }
 
-#ifdef B3_MVP
-// ---- ApplyProfile's unlock passes (NONMATCHING MVP drafts, mvploop12) ----
+// ---- ApplyProfile's unlock passes (NONMATCHING drafts, mvploop12; harness-visible since p557) ----
 
 // An entry of a vehicle-db class (0x40 bytes) as the unlock passes see it. Its info names either an
 // event (FindEvent) or a vehicle (g_vehicleIds); info's own first id is the track variant.
@@ -1536,7 +1535,7 @@ static bool UnlockByKeys(const SSelectView *r, const SUnlockEntry *e)
     return !any;
 }
 
-// FUNCTION: 0x0001c340 (NONMATCHING MVP draft, mvploop12)
+// FUNCTION: 0x0001c340 (NONMATCHING draft from the disassembly, mvploop12)
 // Which events (g_eventUnlocked) and vehicles (g_unlocked) a record has unlocked, from the
 // unlock rules of the vehicle database's entries.
 void __stdcall Profile_1C340(SProfileRecord *record)
@@ -1657,7 +1656,7 @@ static void CountLevel(int region, int kind, int level)
     g_regionSplit[region * 2 + kind].byLevel[level]++;
 }
 
-// FUNCTION: 0x0001d4c0 (NONMATCHING MVP draft, mvploop12)
+// FUNCTION: 0x0001d4c0 (NONMATCHING draft from the disassembly, mvploop12)
 // Per-region counts of the events and vehicles (by best level), and the special-event flags.
 void __stdcall Profile_1D4C0(SProfileRecord *record)
 {
@@ -1739,9 +1738,7 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
     }
 }
 
-#endif // B3_MVP
-
-extern float g_44D134;                  // 0x0044D134 best A value (g_profileTrackA's)
+extern float g_44D134;                 // 0x0044D134 best A value (g_profileTrackA's)
 extern float g_44D13C;                  // 0x0044D13C best B value (g_profileTrackB's)
 
 // FUNCTION: 0x0001dbb0
