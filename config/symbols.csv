@@ -5762,3 +5762,9 @@ address,name,kind,convention,confidence,source,notes
 0x003EC0E0,g_skidCfg,data,-,medium,p548_aud,const char * ValueDB cfg path of the skid-layer tuning (Sound/Skids.cfg)
 0x003EC0E4,g_skidGroup,data,-,medium,p548_aud,const char *[7] ValueDB groups of the skid tuning (Sound/Skids...Sample3/Variant1)
 0x004A1DC6,g_skidTuned,data,-,medium,p548_aud,bool: skid-layer tuning registered with the ValueDB (set at end of CEngineLayers::Clear 0x13B480)
+0x004645B0,g_fe_4645B0,data,void *,low,p550_fe,g_carSlots+0x598 grid texture bound by DrawGlobe
+0x004645B4,g_fe_4645B4,data,void *,low,p550_fe,g_carSlots+0x59C globe billboard texture mode 0
+0x004645BC,g_fe_4645BC,data,void *,low,p550_fe,g_carSlots+0x5A4 globe billboard texture mode 2
+0x004645C0,g_fe_4645C0,data,void *,low,p550_fe,g_carSlots+0x5A8 globe billboard texture mode 1
+0x004A1D2B,g_fe_4A1D2B,data,unsigned char,low,p550_fe,textured-pass flag set by DrawGlobe
+0x004A1D2C,g_fe_4A1D2C,data,unsigned char,low,p550_fe,grid-pass flag set by DrawGlobe

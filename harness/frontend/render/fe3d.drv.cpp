@@ -6,6 +6,8 @@
 #include "app/racetask.h"
 #include "physics/physicsdebug.h"
 #include "common/pin.h"
+#include "cg1/twod.h"
+#include "rw/rwcore.h"
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xmv.lib xboxkrnl.lib /FORCE:UNRESOLVED
 
 struct CWidgetStub { char pad[0x20]; CSprite *sprite; char pad2[0x60 - 0x24]; float v60; float v64; };
@@ -16,8 +18,30 @@ CVec4 g_feWhite;
 int g_localOwnerId;
 CLock g_scratchLock;
 CGlobeMesh *g_globeMesh;
-void DrawGlobe(CFeSpriteDef *, void *) {}
 CFeSpriteDef g_sprites[2];
+// DrawGlobe (0xF31E0) is the real body in src/frontend/render/fe3d.cpp; its externals:
+bool g_2dState8F;                       // 0x004A1B98
+unsigned int g_2dBatchCount;            // 0x004A1B9C
+extern "C" {
+RwUInt32 g_rwXbRenderState[168];        // 0x0075D4A0
+RwUInt32 g_rwXbRenderStateDirty[168];   // 0x0075DB80
+RwUInt32 g_rwXbRenderStateList[168];    // 0x0075DE20
+RwInt32  g_rwXbRenderStateNumDirty;     // 0x0075DB60
+}
+void *g_fe_4645B0, *g_fe_4645B4, *g_fe_4645BC, *g_fe_4645C0;
+unsigned char g_fe_4A1D2B, g_fe_4A1D2C;
+unsigned g_rsDefault93;                 // 0x004D6B34
+float g_debugQuadAlpha;                 // 0x004A1D34
+CVec4 g_feColourSelected;               // 0x00557890
+static void (*volatile g_fp0)();
+__declspec(noinline) void Flush2D() { g_fp0(); }                // 0x1C69C0
+__declspec(noinline) void HudEndBatch() { g_fp0(); }            // 0x1C6F30
+__declspec(noinline) void Present2D() { g_fp0(); }              // 0x1C6B30
+__declspec(noinline) void BeginDebugDraw() { g_fp0(); }         // 0x43920
+__declspec(noinline) void ResetAlphaBlend() { g_fp0(); }        // 0x43B80
+static CFeSpriteDef *volatile g_globeSpr;
+static void *volatile g_globeCtx;
+static __declspec(noinline) void CallGlobe() { DrawGlobe(g_globeSpr, g_globeCtx); }
 
 // 0x18BB0 (game/locks.cpp), this=ECX id=EDX.
 int CLock::TryAcquire(int id)
@@ -65,6 +89,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, float x, int e)
     g_widgets[3].v60 = InitGlobeSprite(&g_sprites[1]);
     CallQuads();
     CallBackdrop();
+    CallGlobe();
 }
 
 // Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls TransformPoint out of line in 0xF3000;
