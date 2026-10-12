@@ -651,7 +651,7 @@ struct CRetireView
 };
 typedef char CheckOff_CRetireView[offsetof(CRetireView, busyMask6) == 0xE9CA0 ? 1 : -1];
 
-// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop)
+// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop; esc50_slots: instruction stream, reference counts and first references are identical in both, so the swap comes from the spill colouring of the webs; untried: no `s` variable at all (t->slots[i] at each of the 23 uses, the strided pointer then a compiler CSE temp))
 // Retires every slot flagged dirty: releases its object, removes it from the tracking lists, unlinks it
 // and moves the last slot down over it (table=ESI).
 void RetireFinishedSlots(CRetireView *t)
@@ -2298,7 +2298,9 @@ void BuildNearLists(CProximityTable *table)
 // Removes the part of a contact velocity that points into either car's surface normal (+0x170), keeping its
 // length; falls back to the car's own reversed velocity when nothing is left.
 #pragma inline_depth(0)
-// FUNCTION: 0x00114F30 (NONMATCHING only the stack slots of the float locals differ: game dot=esp+0x1c, len=0x18 (the t copy shares dot's slot), ours dot/t=0x14, len=0x18; tried: per-block locals, top-level locals in both orders, &dot with no t, t at top)
+// The dot product's `float r` and the scale's `float t` are the locals of the two inlined helper bodies (Dot,
+// operator*(float)), so each sits in its own block: sibling blocks share one slot (0x1C), as in the game (esc50_slots).
+// FUNCTION: 0x00114F30 (NONMATCHING every stack slot now equals the game (esc50_slots: helper-local blocks); left: the out-of-line CVec4::operator- call (0x11570) has the game's convention (this pushed, return slot in EAX) only in the core harness: here LTCG builds it as thiscall (this ECX, slot pushed), which also shifts the lea registers of block 2; tried: extra operator- callers in the driver, -inlT56 link flags)
 void CSlotContact::Func_114F30(CVec4 *va, CVec4 *vb)
 {
     CONV_STACK(va);
@@ -2311,16 +2313,22 @@ void CSlotContact::Func_114F30(CVec4 *va, CVec4 *vb)
         d.v = va->v;
         CVec4 n;
         n.v = carA->m_170.v;
-        __m128 sq = _mm_mul_ps(d.v, n.v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        __m128 sum = _mm_add_ss(sq, yzwx);
-        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-        sum = _mm_add_ss(sum, zwxy);
-        _mm_store_ss(&dot, sum);
+        {
+            __m128 sq = _mm_mul_ps(d.v, n.v);
+            __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+            __m128 sum = _mm_add_ss(sq, yzwx);
+            __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+            sum = _mm_add_ss(sum, zwxy);
+            float r;
+            _mm_store_ss(&r, sum);
+            dot = r;
+        }
         if (dot < -0.1f) {
             len = d.Length();
-            float t = dot;
-            d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            {
+                float t = dot;
+                d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            }
             if (!IsNearZero(d))
                 d.Normalise();
             else
@@ -2334,16 +2342,22 @@ void CSlotContact::Func_114F30(CVec4 *va, CVec4 *vb)
         d.v = vb->v;
         CVec4 n;
         n.v = carB->m_170.v;
-        __m128 sq = _mm_mul_ps(d.v, n.v);
-        __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
-        __m128 sum = _mm_add_ss(sq, yzwx);
-        __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
-        sum = _mm_add_ss(sum, zwxy);
-        _mm_store_ss(&dot, sum);
+        {
+            __m128 sq = _mm_mul_ps(d.v, n.v);
+            __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+            __m128 sum = _mm_add_ss(sq, yzwx);
+            __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+            sum = _mm_add_ss(sum, zwxy);
+            float r;
+            _mm_store_ss(&r, sum);
+            dot = r;
+        }
         if (dot < -0.1f) {
             len = d.Length();
-            float t = dot;
-            d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            {
+                float t = dot;
+                d.v = _mm_sub_ps(d.v, _mm_mul_ps(n.v, _mm_load1_ps(&t)));
+            }
             if (!IsNearZero(d))
                 d.Normalise();
             else

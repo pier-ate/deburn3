@@ -1686,6 +1686,45 @@ swapping inline-helper parameter order (0x16FCD0 MaxF2(b, a)); a per-loop `float
 for 0x16FCD0's two MaxF expansions (the two packed slot groups stay swapped: game {loop1 b, loop2 i} at
 0x24, ours at 0x1C); a single-expression inset for 0xF2220 (worse).
 
+## esc50_slots: stack-slot order, labs and what they rule in/out (2026-10-12)
+
+Labs: `research/esc50_slots/lab1-5.cpp` (run `python tools/harness.py <lab> --flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL" --dump Lab`;
+note `/Ob1`: without it the TU results differ, e.g. surfaces drops 3 matches). Each probe returns a distinct constant.
+
+**Address-taken scalars passed to a callee LTCG can see (lab1-4): the slots ascend in the order of each variable's
+first *direct* memory reference (load or store `[esp+x]`) in the final code; `lea` (taking the address) does not count.**
+- Same for every take order, declaration order (lab1 A/B/I give one layout) and scope (lab4 X: a block local referenced
+  first sits below the function-scope local live around it; X2 three locals = order of their first `Use`).
+- Changing only the *uses* changes the layout (lab1 G: `a + b*b*b*b + c*c` -> b, c, a; lab2 L/M: a variable written
+  directly before its address is taken comes first).
+- Sizes: a double went above the 4-byte locals (lab1 E). CVec4s ascend by first reference too (lab3 W).
+- Aligned frames (`and esp,-16`, lab3 T, lab4 Z): the same ascending order, but the scalars are packed upward against
+  the 16-byte objects; the padding is at the bottom (0x0-0x7 unused in Z, 0x10-0x17 in 0x114F30).
+- Sharing: locals whose *memory* lifetimes are disjoint share one slot even when one is function-scope (lab3 R/U/V,
+  lab4 X3/Y), because LTCG sees that Take does not keep the pointer. This refines esc47 Rule 1 (lexical-scope packing),
+  which holds when the pointer escapes into code LTCG cannot see through. Lab5 F1: a float whose value stays in an XMM
+  register after its last memory use shares its slot with a later local (r and len at [esp+8]).
+
+**Where it does not predict the game (open):** spilled non-address-taken values and coalesced CVec4 copies.
+0x111850 (i/s spills) and 0x129040 (m_50/m_60 copies) have identical instructions, reference counts and first
+references in ours and the game, and still the opposite slots, so the order there is a property of the allocator's
+webs (which temporaries coalesce with which copy), as esc46 found. 0x114F30 (game: len 0x18 below the r/t slot 0x1C
+though r is referenced first) does not fit the first-reference order either; its layout was reproduced structurally
+(below), not from the formula.
+
+**Recipe that fixed slots (0x114F30 CSlotContact, src/vehicle/surfaces.cpp):** the game had inlined `Dot` and
+`operator*(float)`, whose locals (`float r` for `_mm_store_ss`, `float t` for `_mm_load1_ps`) live in their own
+inline-body scopes. Writing each as its own `{ }` block in the caller (`{ float r; _mm_store_ss(&r, sum); dot = r; }`,
+`{ float t = dot; ... _mm_load1_ps(&t) ... }`) made `dot` a register value and put r and t in one shared slot, giving
+every stack slot of the game (slot diff lines 12 -> 0). A `static __forceinline` helper does not work under
+`#pragma inline_depth(0)`: the helper is called out of line. What is left in 0x114F30 is the out-of-line
+CVec4::operator- (0x11570) convention in the surfaces harness (thiscall there, this-pushed/EAX-slot in the game; extra
+driver callers and `-inlT56` did not change it).
+
+**Not stack locals at all:** 0x16FCD0's MaxF operand spills at [esp+0x1C]/[0x24] are the caller's dead incoming
+stack-parameter homes, so the knob there is parameter liveness. 0x128A20 is not slot-only (the game re-reads `*nearA`
+through ESI and copies `PartMatrix(..).row[3]` straight from the result; ~95 non-slot lines).
+
 ## esc45: frontend register homes (2026-10)
 
 Candidates: build/esc/fe_regs.txt (60 frontend NONMATCHING functions with register-home diffs). Report:

@@ -312,7 +312,7 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
-// FUNCTION: 0x00128a20 (NONMATCHING loop/flow/instructions match after the i<7 + continue form; only stack slot homes differ: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
+// FUNCTION: 0x00128a20 (NONMATCHING esc50_slots: NOT slot-only: after the loop the game re-reads *nearA through ESI (`movsx ecx,[esi]`), copies row[3] straight from PartMatrix's result (movaps [eax+0x30]) and reuses the loop's 0x10 region for a CVec4 temp, ours ~95 non-slot lines differ there; `pa = PartMatrix(*nearA).row[3]` shrank the frame to 0x78 (worse), a block around the loop changed nothing; loop part: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
 // along the segment.
@@ -1224,7 +1224,7 @@ CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, cons
 #pragma inline_depth()
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
-// FUNCTION: 0x00129040 (NONMATCHING only stack slots: the game keeps the m_50 copy at [esp+0x10] and the m_60 copy / PartMatrix row temp at [esp+0x20], we get them mirrored (m_50 at 0x20, m_60 and the temp at 0x10), plus one xmm0/xmm1 load order inside the part==3 arm that follows from it; everything else, incl. frame size and the out-of-line Normalise/operator*= calls, matches; tried: operator= (becomes a call under inline_depth(0), use .v), declaration order b-then-a, scoped a/b block, CVec4 ab[2] aggregate (frame grows))
+// FUNCTION: 0x00129040 (NONMATCHING only stack slots: the game keeps the m_50 copy at [esp+0x10] and the m_60 copy / PartMatrix row temp at [esp+0x20], we get them mirrored (m_50 at 0x20, m_60 and the temp at 0x10), plus one xmm0/xmm1 load order inside the part==3 arm that follows from it; everything else, incl. frame size and the out-of-line Normalise/operator*= calls, matches; tried: operator= (becomes a call under inline_depth(0), use .v), declaration order b-then-a, scoped a/b block, CVec4 ab[2] aggregate (frame grows); esc50_slots: b nested in an inner block under a (no change: a/b are not address-taken, the allocator packs them); the slot pairs are webs: game {a, later Normalise v} at 0x10 and {b, PartMatrix row temp} at 0x20, ours {b, temp, v} at 0x10, so what differs is which later temporary coalesces with which copy)
 // Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
 // re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
 // and the four dependent part poses rebuilt (0x128FE0).

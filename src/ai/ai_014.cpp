@@ -1119,7 +1119,7 @@ void ResetAIDriver(C_vt_003B1204 *self)
 float g_aiRiskScale;                                     // 0x005a96ec
 // ==== end datadefs ====
 
-// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change))
+// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration)
 // Risk summary of one channel: *a = average risk over the car's width (the m_440 channels from `channel`
 // outwards; a blocked (7) channel counts as 0), *b = the sum of the risk of free channels beyond the car's
 // edge, *c = the largest per-channel risk inside the width.
