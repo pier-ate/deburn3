@@ -9,6 +9,8 @@
 #include "vehicle/vehiclesim.h"
 #include "core/conv.h"
 #include "debug/entitymgr.h"
+#include "debug/entitymgr_types.h"
+#include <new>
 #include "app/racetask.h"
 #include "assets/idlist.h"
 #include "cg1/cgsid.h"
@@ -386,6 +388,19 @@ void __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track)
     }
 }
 
+// ---- 0x1A99F0: the constructor of the manager's CEntTypeE block (this=EBX; 0xEE950 bytes at +0x3C910) ----
+// Only the embedded vehicle-record classes are constructed: 2 + 5 + 5 + 0x40 objects of one wheel-bearing
+// base class (vtable 0x3B1188 while its arrays are built), then 0x20 + 0x40 plain vtable-only records.
+// 0x1A9C40 (return this) is the element constructor handed to the vector constructor iterator.
+// FUNCTION: 0x001a99f0 ??0SEntTypeEBody@@QAE@XZ (this=EBX; the member arrays are declared in debug/entitymgr_types.h)
+SEntTypeEBody::SEntTypeEBody()
+{
+}
+// The header's CEntTypeE (opaque bytes) constructs the body in place through this.
+void EntityMgr_InitBuffers(void *p)
+{
+    new (p) SEntTypeEBody;
+}
 // FUNCTION: 0x001a9930 ??0SEntityLayout@@QAE@XZ (NONMATCHING vptr stores: original stores imm per element, ours CSEs the B vtable into eax and unrolls the C/D array chains differently; tried: placement new (null checks), member layout struct with arrays, b0/b1 members)
 SEntityLayout::SEntityLayout()
 {

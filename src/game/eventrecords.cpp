@@ -269,6 +269,7 @@ static inline CgsID CarIdAt(int index)
 // copy of the halves and dropping the driver's direct Setup* calls do not fix it. 0x5F7B0 has the same lo/hi symptom.
 // On in the MVP link only (mvploop61: the harness reason above does not apply there; it was a trap).
 #if defined(B3_MVP)
+// p534: frame arithmetic (all locals): result.lo/n share [esp+0x10], hi [esp+0x14], name 0x18, prefix 0x28, joined 0x38..0x58, list 0x58..0xF8, list2 0xF8..0x310 = 0x300; not re-run in the harness (p239/p463 already show the 0x5F4A0 regression).
 // DISABLED-FUNCTION: 0x0005ec40 (NONMATCHING frame is 0x2F0 here, 0x300 in the game (the game keeps name/prefix/joined apart, loop index in EBP, candidate hi in EBX); register homes differ throughout; tried: joined[16]/[32], local declaration orders, car/cls locals, out-of-line Contains)
 // p463 re-check: enabling it in the harness (driver stub removed) regresses SetupMultiRace 0x5F4A0 from MATCH to
 // differs (TU 5/10 -> 4/11 with the new function), so it stays B3_MVP-only.

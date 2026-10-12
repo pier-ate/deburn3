@@ -27,16 +27,6 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_fp();
     g_sink = flag;
 }
-// 0x1A99F0: p=EBX
-void EntityMgr_InitBuffers(void *p)
-{
-    __asm xor esi, esi
-    __asm xor edi, edi
-    g_fp();
-    *(volatile int *)p = 0;
-    g_fp();
-    *((volatile int *)p + 1) = 0;
-}
 // 0x38D10 / 0x39140
 static void *volatile g_e1, *volatile g_e2;
 void Render_Begin() { g_e1 = 0; g_fp(); }

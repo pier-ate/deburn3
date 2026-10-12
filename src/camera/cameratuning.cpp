@@ -968,7 +968,7 @@ struct CShotSubjectEye
 // mvploop20: compiled in the MVP build only (B3_MVP; never in the harness), where it was a per-frame trap of the
 // race camera (C_vt_003A9C28::V04).
 #ifdef B3_MVP
-// DISABLED-FUNCTION: 0x00162a90 (NONMATCHING algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
+// DISABLED-FUNCTION: 0x00162a90 (NONMATCHING p534: compiled for real in the harness the body is close (172 diff lines) but pos goes to the stack (game: ECX->EDI, lens/stream at ebp+8/+0xc) and Place 0x162A30 regresses; tried p534: dropping CONV_STACK, named delta local; earlier: algorithm, calls (ToMatrix, WorldSectionAt, Cast, GetQuat) and loop/switch shape agree; the game takes pos in ECX (copied to EDI) with lens/stream on the stack, ours puts pos on the stack too (stream in ECX when unpinned); the game also hoists 1.0 into XMM5 and the lens loads (m_70/m_74/m_84) ahead of the dot; tried: CONV_STACK on lens/stream, range declared first/after ToMatrix, lens fields as locals, WorldSectionAt before ToMatrix)
 // Moves the pose forward along its view axis to the first surface the frustum's four corner rays hit: each
 // corner (half-extents from the lens fov/aspect at the lens distance) is cast `depth` along the view axis
 // through the world block under `pos`; the shortest accepted hit fraction moves the pose's position.
@@ -1013,7 +1013,7 @@ bool PlaceAt(CCamPath *p, const CVec4 *pos, const CCamLens *lens, int stream)
 }
 #endif
 
-// FUNCTION: 0x00162d70  (NONMATCHING: same as KeyApply 0x1632E0, whose body the game inlines here (shared ProjectOnKeyLine); prologue, mode tests, Score call and tail match, the front lerps differ by register/addressing as in BlendKeys)
+// FUNCTION: 0x00162d70(NONMATCHING: same as KeyApply 0x1632E0, whose body the game inlines here (shared ProjectOnKeyLine); prologue, mode tests, Score call and tail match, the front lerps differ by register/addressing as in BlendKeys)
 // Where a shot's eye sits: the live position, or (modes 1-3, not in a replay) that position projected
 // onto the key line of the subject's key object. Mode 1 reads the stored fraction, 2 and 3 score it.
 void SubjectEye(CShotSubject *s, CVec4 *out)
