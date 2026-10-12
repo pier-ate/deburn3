@@ -3284,6 +3284,12 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
 // FUNCTION: 0x001989a0 SlamImpl (NONMATCHING MVP draft from the disassembly (mvploop66); p555: kept under B3_MVP, harness-visible it costs ScoreMarkMet 0x1979E0 and Func_197BE0 0x197BE0)
+// p574 (lab build/agent_p574/s, stand-in removed): visible, only Func_197BE0 is lost (48/73 vs 49; ScoreMarkMet stays MATCH).
+// Cause: ours takes `other` (first declared) in EAX and `mine` on the stack ([ebp+0x10]); the game has mine=EAX copied
+// to EBX, other/arg/flag on the stack. CONV_STACK(other/arg/flag) goes all-stack (4 args, caller pushes mine too).
+// Also the callees are re-homed by the aligned body (R11): Func_140480/140610 pos=ECX car=EAX (game pos=EAX car=EDX),
+// Func_197F90 likewise; static __forceinline wrappers (esc44) for the three calls did not restore them. The header
+// declaration (other, arg, flag, mine) can't be reordered (shared header).
 // A slam by `other` (the attacker, slot 25 kinds 5/6 via Func_197BE0) on `mine` (the victim): each human player
 // gets the HUD message and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
 // combo gets kind 5 with points by how the cars met (more if the victim was weak: just hit, slow or flagged),

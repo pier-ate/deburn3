@@ -1604,6 +1604,8 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // folds p into cur (`add ebx,0x10`), so EDI stays free and `this` arrives directly in EDI. 0x165FA0 then
 // forwards its `this` to an EDI parameter and copies it (R3f). A struct view of p (snapshot members at
 // +0x10/+0xF0) did not stop the folding. build/agent_esc60/r1.
+// p574: also tried reading p+0x94 (the entry) into a local first thing, as the game loads p (`mov ebx,[ebp+8]`)
+// first: same fold (`add ebx,0x10`), 18/41. build/agent_p574/r1.
 #ifdef B3_MVP
 // FUNCTION: 0x001662a0 (NONMATCHING: MVP-only, see above; this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
 // Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,

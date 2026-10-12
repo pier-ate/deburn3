@@ -3047,6 +3047,10 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
 
 #ifdef B3_MVP   // p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match
 // FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
+// p574 (lab build/agent_p574/c, stand-in removed): ours takes fx in EAX (copied to ESI) and `this` ([ebp+8]) on the stack;
+// the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX
+// copied to EDI, fx EBX, surf ESI). Tried: no named `f` local (macro for fxArg), no named `car` local (macro for this):
+// no change (12/54 vs 13/54: HitSound lost). Needs the body's CVec4 copies matched first (checklist b).
 // this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
 // ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
 // tbl[2]..tbl[3] over the speeds tbl[0]..tbl[1] (x fx+0x6457C). The car's position in its own frame
