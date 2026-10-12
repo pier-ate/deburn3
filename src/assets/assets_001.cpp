@@ -39,10 +39,12 @@ struct CRaceObjMainView
 
 // FUNCTION: 0x00156400 _main
 // The `push ebp; and esp,-8` frame with no local: main is a stack-alignment provider (esc34, R7b): its own
-// deleted CVec2 plus aligned-frame callees (the driver's Init/LoadStep/Update/RenderLoadingFrame stand-ins).
+// deleted double plus aligned-frame callees (the driver's Init/LoadStep/Update/RenderLoadingFrame stand-ins).
+// Not CONV_ALIGN_OBJ (a deleted CVec2): an 8-aligned object here takes EBX away as a parameter register from
+// every function below main (esc57: 0x1CA220, 0x1CE100, 0x1596B0, ... got their EBX param on the stack).
 int main()
 {
-    CONV_ALIGN_OBJ();
+    CONV_ALIGN_NEED();
     _controlfp(_PC_24, _MCW_PC);
     _controlfp(_DN_FLUSH, _MCW_DN);
     g_heapSize360A00 = 0x200000;

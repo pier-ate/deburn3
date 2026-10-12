@@ -317,3 +317,37 @@ abstract base: callers 0x135F40/0x1357E0 and 0x136120/0x135900; today they are p
 vehicleaudiomgr.h); CVehicleSoundSet::Load 0x148EE0 (callers 0x149510, 0x149FE0, two vtables). The detector lists
 72 candidates in all (`build/agent_esc56/c1_candidates.tsv`). Most have one caller and are already identical or
 masked-equal; the multi-caller ones that differ are the useful ones.
+
+## esc57 EBX parameters re-homed on the stack: an aligned object in main (2026-10-13)
+
+**Cause 2 of esc55 was one source line in `main`.** Of the 113 harness-MATCH functions whose original convention
+reads a parameter in EBX, 59 lost it in the final link (`build/agent_esc57/ebxcount.py <finallink dir>`): the
+parameter arrives on the stack and is loaded with `push ebx; mov ebx,[esp+8]` (`ret 4` for members). ESI/EDI
+parameters of the same functions survive (SetCount 0x1CA1E0: EBX+EDI in the game, EDI + stack here).
+
+Method: `build/agent_esc57/sublink.py` LTCG-links any subset of `build/ltcgfull/obj` into a DLL (about 15 s) and
+prints conventions; `objbisect.py` bisects the object list. CListenerSet::Release 0x1CA220 loses EBX with only
+audioengine.obj + gameobj.obj + assets_001.obj, and keeps it without assets_001 (main). Lab
+`research/esc57_ebxstack/lab3_alignobj_ebx.cpp` (main -> noinline mid -> 0x1CA620 -> Release): a deleted CVec2
+in main (`CONV_ALIGN_OBJ()`) moves Release's `this` to the stack three levels down. `_controlfp` or a deleted
+double (`CONV_ALIGN_NEED()`) does not. The alignment parity of the intermediate calls is not the trigger: with
+0x1CA620 taking ESI (no re-home of its own), Release still moved.
+
+**Rule (esc57, extends R11):** an 8-aligned object (CVec2, any `__declspec(align)` type, even one that is
+optimised away) in a function's body takes EBX away as a parameter register from every function below it in
+the call graph, at any depth (R11 already limits EAX/ECX/EDX to two there). In a harness the driver is the only
+ancestor, so it never shows; in the final link `main` is everyone's ancestor. Never give `main`, a frame loop or
+any other broad ancestor a CVec2 to reproduce an `and esp,-8`: use `CONV_ALIGN_NEED()` (a double), which makes
+it W for R7b without the R11 effect.
+
+Fix: main 0x156400 (src/assets/assets_001.cpp) `CONV_ALIGN_OBJ()` -> `CONV_ALIGN_NEED()`; main stays harness
+MATCH and keeps `and esp,-8` in the final link. Final link before/after (build/finallink_esc57a / _esc57b; other
+agents' commits landed in between, so the totals mix both): identical 466 -> 483, masked-equal 1045 -> 1098,
+differs 2642 -> 2572; harness MATCH x differs 1131 -> 1040. Per function, 96 harness-MATCH functions improved
+(0x1CA220, 0x1CE100, 0x1CE1F0, 0x1CA1E0, 0x1596B0, 0x17C0A0, 0x13E980, 0x153310, ...) and 6 got worse, none
+through this change (4 became "not emitted" through blob changes, 2 identical -> masked-equal by layout). EBX
+losers: 59 -> 32.
+
+Still open (32 EBX losers, `build/agent_esc57/ebx_b.txt`): check the other `CONV_ALIGN_OBJ()` /
+`CONV_ALIGN16_OBJ()` users and CVec2/CVec4 locals in broad ancestors (frame loops, flow dispatchers) above each
+one, e.g. 0x31010, 0x44E10, 0xF8590, 0x152330, 0x1B2FF0 (WStrFormat), 0x18E2A0.
