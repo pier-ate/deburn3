@@ -2,6 +2,8 @@
 #include "audio/vehicleaudiomgr.h"
 
 // Virtual methods owned by other TUs (vehicleaudio.cpp, vehicleaudioai.cpp, ...).
+bool CVehicleSound::Init(CgsID, int) { return false; }      // p562: the base's own slot 0/1 (vehicleaudio.cpp)
+void CVehicleSound::Update(int) {}
 bool CVehicleAudio::Init(CgsID, int) { return false; }
 void CVehicleAudio::Update(int) {}
 void CVehicleAudio::Stop() {}
@@ -13,6 +15,7 @@ void CVehicleAudioAI::Stop() {}
 void CVehicleAudioAI::Load(CgsID) {}
 void CVehicleAudioAI::Release() {}
 void CVehicleAudioAI::Pause() {}
+bool CVehicleSoundSet::Play(char, CgsID, int) { return false; }     // p562: the base's own slot 0 (audio_014.cpp)
 bool CVehicleSoundBank::Play(char, CgsID, int) { return false; }
 void CVehicleSoundBank::Set(int, int, int, int) {}
 void CVehicleSoundBank::Update() {}

@@ -2569,7 +2569,7 @@ extern float g_vehSndRateMax3EC324;     // 0x003EC324 (40.0)
 // State +0x38: 0 picks the model's sound entry (+0x16E0, or +0x16DC for the alternate set +0x5E), 2 opens
 // "<model path>wd" through the bank list (retried until it loads), 4/5 loaded: resets the playback state and
 // draws two random rates. Returns true once loaded.
-bool CVehicleSoundSet::Load(char kind, CgsID id, int c)
+bool CVehicleSoundSet::Play(char kind, CgsID id, int c)
 {
     char *s = (char *)this;
     char base[256];

@@ -344,8 +344,7 @@ typedef void (C_vt_003A9170::*PFN_OnV21b)(CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A9170, OnV21, PFN_OnV21b);
 
 PIN_FUNC(Func_197920);
-typedef bool (CModeSlots::*PFN_RS)();
-PIN_METHOD(CModeSlots, ResetSlotsAndFlag, PFN_RS);
+// 0x27670 needs no pin: CModeSlots's own virtual V01 (p562).
 typedef void (C_vt_003A9048::*PFN_ORE)(CRacer *, CRacer *);
 PIN_METHOD(C_vt_003A9048, OnRaceEvent, PFN_ORE);
 

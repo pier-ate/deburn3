@@ -18,9 +18,7 @@ void *volatile harness_escape_vaai[] = {&g_raceState, &g_playerSlots, &g_valueDB
 void CVehicleAudio::FindConfig(CgsID id) { g_coreSink = (int)id + (int)(id >> 32); g_coreFp(); }
 
 // 0x136F80 shared init: this=ECX, id and c on the stack, ret 0xC.
-bool CVehicleAudio::InitCommon(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
-typedef bool (CVehicleAudio::*PFN_VAAI_InitCommon)(CgsID, int);
-PIN_METHOD(CVehicleAudio, InitCommon, PFN_VAAI_InitCommon);   // esc37: unpinned, LTCG gave it this=EDI
+bool CVehicleSound::Init(CgsID id, int c) { g_coreSink = (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {
@@ -37,9 +35,7 @@ char g_vehicleAudioMgrStorage[sizeof(CVehicleAudioMgr)];
 void *volatile harness_escape_mgr = g_vehicleAudioMgrStorage;
 
 // 0x1372F0 shared update: thiscall, racer pushed, ret 4.
-void CVehicleAudio::UpdateCommon(CRacer *racer) { g_coreSink = (int)racer + m_prevGear; g_coreFp(); }
-typedef void (CVehicleAudio::*PFN_VAAI_Update)(CRacer *);
-PIN_METHOD(CVehicleAudio, UpdateCommon, PFN_VAAI_Update);
+void CVehicleSound::Update(int racer) { g_coreSink = racer + ((CVehicleAudio *)this)->m_prevGear; g_coreFp(); }
 
 // 0x13E4F0: this on the stack, ret 4.
 void CEngineLayers::Stop() { CONV_STACK_THIS(); g_coreFp(); g_coreSink = m_state[0]; }

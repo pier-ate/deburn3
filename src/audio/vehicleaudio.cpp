@@ -441,48 +441,50 @@ void VehicleAudioFunc137AF0(CRacer *racer, CVehicleAudio *va)
 // FUNCTION: 0x001372f0
 // Per-frame update shared by the player and AI engine sounds (this=ECX, racer on the stack): fades the
 // gain in, runs the timed voice pair at +0x74/+0x78 and the layer and loop voices.
-void CVehicleAudio::UpdateCommon(CRacer *racer)
+void CVehicleSound::Update(int a)
 {
+    CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
+    CRacer *racer = (CRacer *)a;
     const CRacerUC *r = (const CRacerUC *)racer;
-    m_layers.Update(racer);
-    if (1.0f > m_gain)
-        m_gain += g_audio4AE1FC * 0.2f;
+    self->m_layers.Update(racer);
+    if (1.0f > self->m_gain)
+        self->m_gain += g_audio4AE1FC * 0.2f;
     if (r->m_11EE) {
-        VehicleAudioFunc137460(this, racer);
-        VehicleAudioFunc137AF0(racer, this);
-        m_timer = 0.0f;
+        VehicleAudioFunc137460(self, racer);
+        VehicleAudioFunc137AF0(racer, self);
+        self->m_timer = 0.0f;
     } else {
-        if (m_timer == 0.0f)
-            ((CRacerSound *)racer)->Func137950(this);
-        if (m_timer > g_worldTime) {
-            if (m_voiceA)
-                VehicleAudioFunc137AF0(racer, this);
+        if (self->m_timer == 0.0f)
+            ((CRacerSound *)racer)->Func137950(self);
+        if (self->m_timer > g_worldTime) {
+            if (self->m_voiceA)
+                VehicleAudioFunc137AF0(racer, self);
         } else {
-            if (m_voiceA) {
-                CVoice *voice = (CVoice *)m_voiceA;
+            if (self->m_voiceA) {
+                CVoice *voice = (CVoice *)self->m_voiceA;
                 voice->flags37 |= 4;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
-                m_voiceA = 0;
+                self->m_voiceA = 0;
             }
-            if (m_voiceB) {
-                CVoice *voice = (CVoice *)m_voiceB;
+            if (self->m_voiceB) {
+                CVoice *voice = (CVoice *)self->m_voiceB;
                 voice->flags37 |= 4;
                 voice->m_fadeA = voice->m_fadeB = 0.3f;
-                m_voiceB = 0;
+                self->m_voiceB = 0;
             }
-            m_timer = 0.0f;
+            self->m_timer = 0.0f;
         }
     }
     if (r->m_kind == 0 && r->m_10C3) {
         if (Abs(r->m_1350 - g_worldTime) < 0.01f) {
-            m_timer = g_worldTime + 1.2f;
-            VehicleAudioFunc137460(this, racer);
+            self->m_timer = g_worldTime + 1.2f;
+            VehicleAudioFunc137460(self, racer);
         }
     }
     if (!r->m_11EE)
-        m_c4 = true;
-    UpdateVoiceC(this, racer);
-    UpdateVoiceD(this, racer);
+        self->m_c4 = true;
+    CVehicleAudio::UpdateVoiceC(self, racer);
+    CVehicleAudio::UpdateVoiceD(self, racer);
 }
 
 // The racer fields read by 0x137460 and 0x137950 (TODO(merge): game/racers.h's CRacer).
@@ -915,49 +917,50 @@ static const CgsID kEngineSoundD = 0xA3A389300F680000ui64;     // looked up for 
 // FUNCTION: 0x00136f80
 // Shared initialisation of the player and AI car sounds (this=ECX): looks up the boost sounds,
 // stops the voices and loads the layers.
-bool CVehicleAudio::InitCommon(CgsID id, int c)
+bool CVehicleSound::Init(CgsID id, int c)
 {
-    m_gain = 1.0f;
+    CVehicleAudio *self = (CVehicleAudio *)this;       // the base is a view: the fields live in CVehicleAudio / CVehicleAudioAI
+    self->m_gain = 1.0f;
     CgsID boostLoop = CgsIDFromString("BoostLoop");
-    m_soundA4 = g_soundMgr.m_banks.FindSound(&boostLoop, 0);
+    self->m_soundA4 = g_soundMgr.m_banks.FindSound(&boostLoop, 0);
     CgsID fire = CgsIDFromString("fire");
-    m_soundA8 = g_soundMgr.m_banks.FindSound(&fire, 0);
+    self->m_soundA8 = g_soundMgr.m_banks.FindSound(&fire, 0);
     CgsID boostIn = CgsIDFromString("BoostIn");
-    m_soundAC = g_soundMgr.m_banks.FindSound(&boostIn, 0);
+    self->m_soundAC = g_soundMgr.m_banks.FindSound(&boostIn, 0);
     CgsID boostOut = CgsIDFromString("BoostOut");
-    m_soundB0 = g_soundMgr.m_banks.FindSound(&boostOut, 0);
-    m_bc = 0;
-    m_c4 = true;
+    self->m_soundB0 = g_soundMgr.m_banks.FindSound(&boostOut, 0);
+    self->m_bc = 0;
+    self->m_c4 = true;
     if (g_soundMgr.m_surround && !g_surroundTuned) {
         g_vehicleTuned479EC0 = g_vehicleTuned479EC0 * 0.625f;
         g_surroundTuned = true;
     }
-    CSfxVoice *voice = m_voiceB;
+    CSfxVoice *voice = self->m_voiceB;
     if (voice)
         StopLoop(voice);
-    voice = m_voiceA;
-    m_voiceB = 0;
+    voice = self->m_voiceA;
+    self->m_voiceB = 0;
     if (voice)
         StopLoop(voice);
-    voice = m_voiceC;
-    m_voiceB = 0;
-    m_7c = 0;
+    voice = self->m_voiceC;
+    self->m_voiceB = 0;
+    self->m_7c = 0;
     if (voice)
         StopLoop(voice);
-    voice = m_voiceD;
-    m_voiceC = 0;
+    voice = self->m_voiceD;
+    self->m_voiceC = 0;
     if (voice) {
         voice->flags |= 4;
         ((CVoice *)voice)->m_fadeA = ((CVoice *)voice)->m_fadeB = 0.1f;
-        m_voiceD = 0;
+        self->m_voiceD = 0;
     }
-    m_id88 = -1;
-    m_idC = -1;
-    m_timer = 0.0f;
-    m_soundD = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
-    if (!m_cfg)
+    self->m_id88 = -1;
+    self->m_idC = -1;
+    self->m_timer = 0.0f;
+    self->m_soundD = g_soundMgr.m_banks.FindSound(&kEngineSoundD, 0);
+    if (!self->m_cfg)
         Load(id);
-    return m_layers.Load();
+    return self->m_layers.Load();
 }
 
 static const CgsID kEngineSoundId = 0x711E55A786FFF9C0ui64;    // the engine sound in the generic bank (0x0039BD30)

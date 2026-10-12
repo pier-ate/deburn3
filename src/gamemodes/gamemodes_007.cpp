@@ -197,7 +197,7 @@ bool CModeSlots::V09()
 }
 
 // FUNCTION: 0x00027670
-bool CModeSlots::ResetSlotsAndFlag()
+bool CModeSlots::V01()
 {
     for (int i = 0; i < 2; i++) {
         SModeSlot &s = m_slots[i];

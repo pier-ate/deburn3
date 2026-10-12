@@ -15,8 +15,10 @@
 class CVehicleSound
 {
 public:
-    virtual bool Init(CgsID id, int c) = 0;
-    virtual void Update(int a) = 0;
+    // Slots 0 and 1 are this base's own overrides, called qualified by both derived classes (esc56 rule;
+    // the base is never instantiated). Defined in vehicleaudio.cpp.
+    virtual bool Init(CgsID id, int c);             // 0x136F80 (this=ECX, ret 0xC; was InitCommon)
+    virtual void Update(int a);                     // 0x1372F0 (this=ECX, a = the racer, ret 4; was UpdateCommon)
     virtual void Stop() = 0;
     virtual void Load(CgsID id) = 0;
     virtual void Release() = 0;
@@ -34,14 +36,15 @@ struct CBankHandle
 class CVehicleSoundSet
 {
 public:
-    virtual bool Play(char kind, CgsID id, int c) = 0;
+    // 0x00148EE0 (this=ECX, ret 0x10): this base's own slot 0, loads the set's bank and sounds; both Play
+    // overrides call it qualified (esc56 rule; the base is never instantiated). Defined in audio_014.cpp.
+    virtual bool Play(char kind, CgsID id, int c);
     virtual void Set(int a, int b, int c, int d) = 0;
     virtual void Update() = 0;
     virtual void Stop() = 0;
     virtual void Release() = 0;
 
-    // 0x00148EE0 (this=ECX, ret 0x10): loads the set's bank and sounds; shared by both Play overrides.
-    bool Load(char kind, CgsID id, int c);
+    bool Load(char kind, CgsID id, int c) { return CVehicleSoundSet::Play(kind, id, c); }     // 0x00148EE0
 
     char         m_pad04[0x30 - 4];
     CBankHandle *m_bank;                // +0x30 the bank this set plays from
@@ -149,8 +152,8 @@ public:
     virtual void Pause() {}                         // 0x20CD0 (ICF-folded empty body)
 
     // Non-virtual code shared with CVehicleAudioAI (vehicleaudio.cpp).
-    void UpdateCommon(CRacer *racer);               // 0x1372F0 (this=ECX, racer on the stack, ret 4)
-    bool InitCommon(CgsID id, int c);               // 0x136F80 (this=ECX, ret 0xC)
+    void UpdateCommon(CRacer *racer) { CVehicleSound::Update((int)racer); }     // 0x1372F0: CVehicleSound::Update
+    bool InitCommon(CgsID id, int c) { return CVehicleSound::Init(id, c); }     // 0x136F80: CVehicleSound::Init
     void ResetState();                              // 0x136DA0 (this=ESI): clears the fields, registers the boost volumes once
     void FindConfig(CgsID id);                      // 0x1371A0 (this=ECX, ret 8): picks the tuning block
     void UpdateEngine(CRacer *racer);               // 0x136610 (racer=EAX, this on the stack, ret 4)
@@ -241,8 +244,8 @@ public:
 
     // 0x1372F0 / 0x136F80: CVehicleAudio's code, called on this object (esc54: forwarders, so the
     // final link resolves them to the one definition without an alias).
-    void UpdateCommon(CRacer *racer) { ((CVehicleAudio *)this)->UpdateCommon(racer); }
-    bool InitCommon(CgsID id, int c) { return ((CVehicleAudio *)this)->InitCommon(id, c); }
+    void UpdateCommon(CRacer *racer) { CVehicleSound::Update((int)racer); }
+    bool InitCommon(CgsID id, int c) { return CVehicleSound::Init(id, c); }
     void StopIdle();                                // 0x135C20 (this=EAX)
     void StartIdle();                               // 0x135C80 (this on the stack, ret 4)
     void UpdateIdle(CRacer *racer);                 // 0x135DC0 (this=ESI, racer=EAX)

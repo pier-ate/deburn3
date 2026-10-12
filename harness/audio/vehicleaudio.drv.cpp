@@ -32,8 +32,7 @@ void *volatile harness_escape_pool[] = {g_voiceRecords, g_freeVoiceList, &g_numF
 void CVoice::Stop() { g_coreFp(); g_coreSink = m_id; g_coreFp(); g_coreSink = m_id + flags37; }
 
 // CVehicleAudio::UpdateCommon (0x1372F0) is defined in src/audio/vehicleaudio.cpp; its callees are not.
-typedef void (CVehicleAudio::*PFN_VA_Update)(CRacer *);
-PIN_METHOD(CVehicleAudio, UpdateCommon, PFN_VA_Update);      // kept at the declared convention (address-taken in the game)
+// (p562: now CVehicleSound::Update, virtual: no pin needed.)
 // 0x1CD0D0: this=ESI, seven stack arguments, ret 0x1C.
 void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, int flag)
 {
@@ -45,8 +44,7 @@ void CVoice::SetMixLevels(float a, float b, float c, float d, float e, float f, 
 }
 // Slots this TU doesn't define here.
 // 0x136F80 keeps the declared convention in the game (this=ECX, three stack dwords, ret 0xC).
-typedef bool (CVehicleAudio::*PFN_VA_Init)(CgsID, int);
-PIN_METHOD(CVehicleAudio, InitCommon, PFN_VA_Init);
+// (p562: now CVehicleSound::Init, virtual: no pin needed.)
 
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + (int)(id >> 32) + c; g_coreFp(); return c != 0; }
 bool CVehicleSoundBank::Play(char kind, CgsID id, int c) { g_coreSink = kind + (int)id + c; g_coreFp(); return c != 0; }

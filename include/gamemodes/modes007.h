@@ -61,7 +61,10 @@ public:
     virtual void V02();                 // 0x00027700 (updates both slots, then resets the front end after 300 s idle)
     bool ResetSlots() { return CModeSlots::V09(); }
     void Func_27700() { CModeSlots::V02(); }
-    bool ResetSlotsAndFlag();           // 0x00027670 (this=ECX; also sets m_05)
+    // p562: 0x27670 is this base's own slot 1 (V01), called qualified by the V01 of 0x3A9048 (0x24770),
+    // 0x3A9170-family (0x25FD0) and 0x3A9B18-family (0x26CC0); the base vtable is dead.
+    virtual bool V01();                 // 0x00027670 (this=ECX; resets both slots, also sets m_05)
+    bool ResetSlotsAndFlag() { return CModeSlots::V01(); }
     virtual void V23(CRacer *a, CRacer *b); // 0x000273F0 (ret 8; slot 23 of 0x3A9770/0x3A9D50/0x3A9FB8)
     // Shared slot bodies of 0x3A9048/0x3A9770/0x3A99A8/0x3A9B18/0x3A9D50/0x3A9FB8 (formerly CModeStubsB/C).
     virtual void V04();                 // 0x000247C0: m_04, m_40, m_05 cleared (also slot 5, ICF; gamemodes_007)
