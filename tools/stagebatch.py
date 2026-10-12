@@ -57,13 +57,19 @@ def own_paths(b, changed, tus=None):
                              re.I)
         # judged per bullet/paragraph (a line starting a list item or following a blank line starts a block; deeper-
         # indented lines continue it): esc60's "src/.../gamemodes_013.cpp (and" had "another agent's" on the next line
-        blocks, cur = [], []
+        # a list item (`- `, `* `, `1.`) and its deeper-indented continuation lines are one unit; every other line is
+        # its own unit (p576's FILES CHANGED list had "another agent" on one line, and dropping the whole section
+        # staged nothing)
+        blocks, cur, ind = [], [], None
         for l in txt.splitlines():
-            starts = not l.strip() or re.match(r"\s*(?:[-*]|\d+[.)])\s", l) or not l[:1].isspace()
-            if starts and cur:
+            m = re.match(r"(\s*)(?:[-*]|\d+[.)])\s", l)
+            lead = len(l) - len(l.lstrip())
+            if cur and ind is not None and not m and l.strip() and lead > ind:
+                cur.append(l)                       # continuation of the current list item
+                continue
+            if cur:
                 blocks.append(cur)
-                cur = []
-            cur.append(l)
+            cur, ind = [l], (len(m.group(1)) if m else None)
         if cur:
             blocks.append(cur)
         txt = "\n".join("\n".join(b) for b in blocks if not foreign.search(" ".join(b)))
