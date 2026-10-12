@@ -248,16 +248,7 @@ int CGearbox::SelectGear(float a, float b, float x, volatile float y)
     return g_s;
 }
 
-// ---- p168_veh: 0x109560 (this=ECX, one stack argument, ret 4; C_vt_003B1108.cpp, not decompiled), aligned frame ----
-static volatile int g_s9560;
-void CVehicle::Func_109560(int a)
-{
-    CONV_STACK(a);
-    ALIGN_NEED();
-    g_s9560 <<= (int)this;
-    g_s9560 += a;
-    g_clob(9);
-}
+// ---- p168_veh: 0x109560: the int view merged into Func_109560(float) below (esc53) ----
 
 // 0x1AFF70 (mesh, pos, fn, ctx on the stack, ret 0x10).
 void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)
@@ -402,12 +393,17 @@ void Orthonormalise(CMatrix *m)
     m->row[1].y = 1.0f;
 }
 
-// 0x122D00 (car=ECX; the crashed-car contact gather, an MVP draft in playercarrumble.cpp).
-void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
+// 0x122D00 (CarGatherContacts, car=ECX): real body in src/vehicle/playercarrumble.cpp (p553).
+void __fastcall CarGatherContacts(CVehicle *car);
+void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX); not PIN_FUNC: its name made the symbol ambiguous
+
+// 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashprops.h).
+struct CRecordTable;
+void Func_10ED30(CRecordTable *table, CVehicle *car)
 {
-    g_clob((int)car);
+    g_s = (int)table;
+    g_s += (int)car;
 }
-PIN_FUNC(Mvp_GatherContacts_122D00);    // keep the declared ECX convention
 
 // 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/world_009.drv.cpp).
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,

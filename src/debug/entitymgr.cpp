@@ -2317,7 +2317,7 @@ extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 }
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
-void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view);      // 0x0017F7E0 (not decompiled)
+void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
@@ -2390,7 +2390,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     RenderStreamDecals((CWorldStream *)stream);
     DrawBlobShadows((CScoreShadowView *)((char *)&g_environment + 0x640), flag);
     g_fx.Render(flag);
-    Mvp_CoronaDraw_17F7E0(&g_fx, flag);
+    CoronaFxDraw(&g_fx, flag);
     ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
     EntityMgr_RenderStream(stream);
     if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {

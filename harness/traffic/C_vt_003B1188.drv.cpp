@@ -62,6 +62,13 @@ extern "C" __declspec(dllexport) void HarnessEntryPart(char *rec, float dt)
     PartIntegrate(rec, dt);
 }
 
+#include "vehicle/vehiclesim.h"
+// 0x126D40 (this=ESI, part on the stack, ret 4); caller 0x122D00's contact loop (src/vehicle/playercarrumble.cpp).
+extern "C" __declspec(dllexport) void HarnessEntry126D40(CVehicle *car, int part)
+{
+    car->Func_126D40(part);
+}
+
 void Func_125E20(CVehicle *car);
 // 0x123257 (CVehicle::CrashStep): mov esi,edi; call 0x125E20.
 extern "C" __declspec(dllexport) void HarnessEntryWheels(CVehicle *car)

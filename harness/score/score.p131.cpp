@@ -20,12 +20,14 @@ CSfxPlayer g_sfx;
 void *volatile harness_escape_p131[] = { &g_takedownWindow, g_comboValues, g_64ACE8 };
 
 // 0x19A050: five stack arguments, ret 0x14.
-void __stdcall ScoreComboStep(CScoreCombo *combo, int a, CRacer *victim, int value, int event)
-{
-    CONV_STACK(combo); CONV_STACK(a); CONV_STACK(victim); CONV_STACK(value); CONV_STACK(event);
-    g_fp131();
-    g_s131 = (int)combo + a + (int)victim + value + event;
-}
+// (p553: now the real draft body in src/score/score.cpp; the stand-in is gone.) Its tables:
+extern const unsigned char g_comboRepeatMsg[16] = { 0, 0, 0x65, 0x66, 0x67, 0x68 };          // 0x3A4AEB
+extern const unsigned char g_comboRepeatMsgSlam[16] = { 0, 0, 0x69, 0x6A, 0x6B, 0x6C };      // 0x3A4AF7
+int g_comboRepeatPoints[16] = { 0, 0, 20, 30, 20, 30 };                                      // 0x3F75D8
+int g_comboRepeatPointsSlam[16] = { 0, 0, 40, 50, 30, 40 };                                  // 0x3F7600
+extern const unsigned char g_comboEventMsg[16] = { 0, 1, 2, 0x40, 4, 5, 6, 7, 8, 9, 10, 11 }; // 0x3A4B04
+extern const unsigned char g_slamMsgOwn[16] = { 1, 2, 3, 4, 5, 6, 7, 8 };                    // 0x3A4B18
+extern const unsigned char g_slamMsgVictim[16] = { 1, 2, 3, 4, 5, 6, 7, 8 };                 // 0x3A4B28
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
 void __stdcall Func_10DCA0(void *table, CSlotCar *car, int slot, int zeroB, int zeroA)
 {

@@ -553,7 +553,7 @@ void CVehicle::Func_11A330(int a)
     c->m_impulse += c->m_C0 * drag;
     float spin = c->m_D0.Length() * -2.0f;
     c->m_angImpulse += c->m_D0 * spin;
-    Func_109560(a);
+    Func_109560(*(float *)&a);
     m->row[0].w = saved.row[0].w;
     m->row[1].w = saved.row[1].w;
     m->row[2].w = saved.row[2].w;
@@ -2140,7 +2140,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 // car=ECX, dt on the stack, ret 4: __fastcall with an unused EDX, so slot 0 of C_vt_003B1188 (alias _f_00123000)
 // has the original's convention (it was __stdcall car,dt ret 8 until mvploop74).
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000
-void __fastcall Mvp_GatherContacts_122D00(CVehicle *car);                  // 0x00122D00
+void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00
 
 // The car's vtable as an interface with no definitions: CPlayerCar's own Slot7/Slot9 are defined (vehicle_005.cpp,
 // the C_vt_003B1138 bodies), so LTCG binds `Slot9()` straight to 0x10F670 even for a C_vt_003B1160 car, whose slot 9
@@ -2178,7 +2178,7 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
 
 #endif // B3_MVP (closed for PlayerCar_GatherCrashContacts and CastWheelRay; reopened below)
 
-void __fastcall Mvp_GatherContacts_122D00(CVehicle *car);                  // 0x00122D00 (car=ECX; MVP draft below)
+void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00 (car=ECX; MVP draft below)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
                               float *t, float *u, float *v);  // 0x001B2230 (seg=EAX, v0=ECX; src/cg1/math/math_001.cpp)
 
@@ -2187,7 +2187,7 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
 void __fastcall PlayerCar_GatherCrashContacts(CVehicle *car)
 {
     if (CarAt<char>(car, 0x210))
-        Mvp_GatherContacts_122D00(car);
+        CarGatherContacts(car);
 }
 
 // The racer's rumble block (racer + 0x11F4).
@@ -3825,21 +3825,34 @@ void CVtCar::Func_109EA0()
     CarAt<int>(c, 0x198) = 1;
 }
 
-// FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI)
+// FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI; p553: harness-visible it is a rep movsd copy (509 diff lines vs the game's member-wise SSE copy) and costs 0x118E30 its match, so it stays B3_MVP)
 // The car-state block copy (0xF88 bytes, the original copies member by member with the same offsets on both
 // sides, CCarStateBlock::operator= 0x119A10 for +0x300..+0x490 and two 12 x 0x40 loops).
 void Func_118E60(void *partState, void *sub)
 {
     memcpy(sub, partState, 0xF88);
 }
+#endif // B3_MVP (the contact gather below is harness-visible, p553)
+#include "vehicle/crashprops.h"
 
-// FUNCTION: 0x00122d00 Mvp_GatherContacts_122D00 (NONMATCHING MVP draft from the disassembly; car=ECX)
+// FUNCTION: 0x00122d00 CarGatherContacts (NONMATCHING draft from the disassembly; car=ECX)
 // The contact gather of a crashed car (slot 4 of the car vtable, while +0x210 and not (+0x1353 & 5)): collects the
 // world triangles into the rumble list, adds the car's own front (+0x1350: 4) / full (+0x1351: 6) triangles at
 // +0x11D0 (surface 0x26) and, while +0x215 == 1, the extra lists +0x1590 (+0x3A50) and +0x2010 (+0x3A58) up to 0x60
 // (surface 0x21); then the contact pass 0x109EA0, the broken parts (state 2) 0x126D40, the wheels 0x1239C0 and
 // (+0x212) the part target 0x10ED30.
-void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
+// One 0x40-byte contact triangle (four SSE rows, as the game copies it).
+static __forceinline void RumbleCopy64(char *dst, const char *src)
+{
+    CVec4 *d = (CVec4 *)dst;
+    const CVec4 *s = (const CVec4 *)src;
+    d[0].v = s[0].v;
+    d[1].v = s[1].v;
+    d[2].v = s[2].v;
+    d[3].v = s[3].v;
+}
+
+void __fastcall CarGatherContacts(CVehicle *car)
 {
     char *c = (char *)car;
     if (!CarAt<char>(c, 0x210) || (CarAt<unsigned char>(c, 0x1353) & 5))
@@ -3855,7 +3868,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
         if (n0 < 0x5C) {
             for (int i = 0; i < 4; i++) {
                 h = CarAt<CRumbleHead *>(c, 0x200);
-                memcpy(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40, 0x40);
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40);
                 *(short *)(h->m_8 + h->m_0 * 2) = 0;
                 h->m_8[h->m_0 * 2] = 0x26;
                 h->m_0++;
@@ -3868,7 +3881,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
         if (n0 < 0x5A) {
             for (int i = 0; i < 6; i++) {
                 h = CarAt<CRumbleHead *>(c, 0x200);
-                memcpy(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40, 0x40);
+                RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x11D0 + i * 0x40);
                 *(short *)(h->m_8 + h->m_0 * 2) = 0;
                 h->m_8[h->m_0 * 2] = 0x26;
                 h->m_0++;
@@ -3882,7 +3895,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
             h = CarAt<CRumbleHead *>(c, 0x200);
             if (h->m_0 >= 0x60)
                 break;
-            memcpy(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40, 0x40);
+            RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x1590 + i * 0x40);
             *(short *)(h->m_8 + h->m_0 * 2) = 0;
             h->m_8[h->m_0 * 2] = 0x21;
             h->m_0++;
@@ -3891,7 +3904,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
             h = CarAt<CRumbleHead *>(c, 0x200);
             if (h->m_0 >= 0x60)
                 break;
-            memcpy(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40, 0x40);
+            RumbleCopy64(h->m_4 + h->m_0 * 0x40, c + 0x2010 + i * 0x40);
             *(short *)(h->m_8 + h->m_0 * 2) = 0;
             h->m_8[h->m_0 * 2] = 0x21;
             h->m_0++;
@@ -3910,6 +3923,7 @@ void __fastcall Mvp_GatherContacts_122D00(CVehicle *car)
         Func_10ED30((CRecordTable *)g_64ACE8, car);
 }
 
+#ifdef B3_MVP
 // FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):

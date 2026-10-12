@@ -2745,6 +2745,11 @@ static void MvpDetectNonSlamTakedowns(char *p)
     p[0x575] = (char)0xFF;
 }
 
+#endif // B3_MVP (DetectCrashNearMiss 0x1965F0 below is harness-visible, p553; reopened after it)
+
+#define P_(T, off) (*(T *)(p + (off)))
+extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
+
 // Record the nearest crash distance of slot idx (+0x4A0[idx], -1 = none).
 static inline bool MvpCrashNearRecord(char *p, int idx, float d)
 {
@@ -2756,11 +2761,11 @@ static inline bool MvpCrashNearRecord(char *p, int idx, float d)
 static inline CVec4 MvpFlat(const CVec4 &a) { CVec4 v = a; v.y = 0.0f; return v; }
 static inline CVec4 MvpMad(const CVec4 &a, const CVec4 &d, float s) { CVec4 r = d * s; r += a; return r; }
 
-// FUNCTION: 0x001965f0 CB3Score::DetectCrashNearMiss (NONMATCHING MVP draft from the disassembly (mvploop56); progress=ESI, idx=EDI, ret 8)
+// FUNCTION: 0x001965f0 DetectCrashNearMiss (NONMATCHING draft from the disassembly (mvploop56); progress=ESI, idx=EDI, ret 8)
 // Is the wreck (matrix m, model box b) near us and not behind: flat centre distance under 8 + 20 m, 60 degrees
 // either side of our heading; then within 8 m centre to centre or bumper to bumper (front/back points of both
 // boxes along the headings). Keeps the nearest distance in +0x4A0[idx].
-static bool MvpDetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b)
+bool DetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b)
 {
     char *own = P_(char *, 0xC8);
     CVec4 otherPos = m->row[3];
@@ -2790,6 +2795,7 @@ static bool MvpDetectCrashNearMiss(char *p, int idx, const CMatrix *m, const cha
     return false;
 }
 
+#ifdef B3_MVP
 // FUNCTION: 0x00195490 CB3Score::DetectAndScoreCrashEscape (NONMATCHING MVP draft from the disassembly (mvploop56); progress=EAX)
 // Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
 // one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
@@ -2823,7 +2829,7 @@ static void MvpDetectAndScoreCrashEscape(char *p)
         }
         if (!(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
             continue;
-        isNear[idx] = MvpDetectCrashNearMiss(p, idx, (const CMatrix *)(racer + 0x10), *(char **)(racer + 0x50) + 0xE80);
+        isNear[idx] = DetectCrashNearMiss(p, idx, (const CMatrix *)(racer + 0x10),*(char **)(racer + 0x50) + 0xE80);
         if (!isNear[idx])
             continue;
         own = P_(char *, 0xC8);
@@ -2841,7 +2847,7 @@ static void MvpDetectAndScoreCrashEscape(char *p)
         if (idx == -1 || !(P_(float, 0xC) > P_(float, 0x458 + idx * 4) + g_score3F73DC))
             continue;
         const CMatrix *m = *(const CMatrix **)(tc + 0x204);
-        isNear[idx] = MvpDetectCrashNearMiss(p, idx, m, *(char **)(tc + 0x13A0) + 0xE80);
+        isNear[idx] = DetectCrashNearMiss(p, idx, m,*(char **)(tc + 0x13A0) + 0xE80);
         if (!isNear[idx])
             continue;
         own = P_(char *, 0xC8);
@@ -3384,6 +3390,7 @@ void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
     if (RawAt<int>(rO, 0x1920) == 0)
         RawAt<char>(rO, 0x1B94) = 1;
 }
+#endif // B3_MVP (ScoreComboStep 0x19A050 below is harness-visible, p553)
 
 // The combo tables ScoreComboStep reads (.rdata messages, .data points; indexed from Min(count, 2) + kind * 2,
 // kind 2..4, so the bases sit before the first used entry).
@@ -3406,7 +3413,7 @@ static void MvpComboAward(CScoreCombo *combo, CRacer *racer, int msg, int value)
     }
 }
 
-// FUNCTION: 0x0019a050 (NONMATCHING MVP draft from the disassembly (mvploop68); not tried for a match)
+// FUNCTION: 0x0019a050 (NONMATCHING draft from the disassembly (mvploop68); p553: harness-visible, not tuned)
 // One scoring event on a racer's combo (kind: 1 streak, 3/4 takedown kinds, 5 slam; victim the other racer).
 // A repeat on the same victim within a second of the last step grows the combo count (kind 2, or 3 when the
 // victim's own combo targets us and is newer; 4 for another victim) and posts the repeat message and points on
@@ -3489,7 +3496,6 @@ done:
     RawAt<CRacer *>(victim, 0x12E4) = combo->m_racer;
     RawAt<float>(victim, 0x12E8) = RawAt<float>(combo->m_racer, 0x10DC);
 }
-#endif // B3_MVP
 
 extern float g_takedownContactMin;      // 0x003F740C (0.5): contact time with a rival that counts for a takedown
 extern char  g_racerSlots73A1A8[];      // 0x0073A1A8 racer pointers

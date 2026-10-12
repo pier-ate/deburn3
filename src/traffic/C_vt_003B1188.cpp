@@ -943,7 +943,22 @@ bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *poi
     return true;
 }
 
-// FUNCTION: 0x00126d40 CVehicle::Func_126D40 (NONMATCHING MVP draft from the disassembly; this=ESI, part on the
+#endif // B3_MVP (CVehicle::Func_126D40 below is harness-visible, p553; reopened after it)
+
+#include "cg1/math_001.h"
+#include "vehicle/crashprops.h"
+#include "render/water.h"
+#include "vehicle/playercar.h"
+#include <math.h>
+float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
+// 0x00107950 (ten stack arguments, caller-pop; MVP draft above, a stand-in in the harness)
+bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
+                     CVec4 *a, CVec4 *b, CVec4 *push);
+static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
+static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
+static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
+
+// FUNCTION: 0x00126d40 ?Func_126D40@CVehicle@@QAEXH@Z (NONMATCHING draft from the disassembly; this=ESI, part on the
 // stack, ret 4)
 // A broken (state 2) part of a crashed car against the gathered triangles: its box (model +0xEA0 + part*0x20) in
 // the part's world matrix (part matrix * car matrix). No contact: the hinge angle +0xB0 opens toward the part's
@@ -970,7 +985,7 @@ void CVehicle::Func_126D40(int part)
         float limit = CarField<float>(model, 0xAFC + part * 4);
         float &ang = CarField<float>(body, 0xB0);
         if (fabsf(limit) > fabsf(ang)) {
-            ang = limit * kPartSwingRate + ang;
+            ang = limit * kBrokenPartSwing + ang;
             if (fabsf(ang) > fabsf(limit))
                 ang = limit;
         }
@@ -1008,10 +1023,11 @@ void CVehicle::Func_126D40(int part)
         if (0.0f > ang)
             ang = 0.0f;
     }
-    if (j > kPartKnockOff)
-        CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kPartKnockOffLoad;
+    if (j > kBrokenPartKnockOff)
+        CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kBrokenPartKnockOffLoad;
 }
 
+#ifdef B3_MVP
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);   // 0x000BFB50 (carstats.cpp)
 static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0

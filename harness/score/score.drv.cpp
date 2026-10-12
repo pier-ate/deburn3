@@ -214,6 +214,16 @@ void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)
 void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp; registers the score tuning)
 
+// 0x1965F0 (progress=ESI, idx=EDI, m and b pushed, ret 8); caller 0x195490's escape loop (an MVP draft).
+struct CMatrix;
+bool DetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b);
+extern "C" __declspec(dllexport) bool HarnessEntryNearMiss(char *p, int idx, const CMatrix *m, const char *b)
+{
+    return DetectCrashNearMiss(p, idx, m, b);
+}
+char g_mvpSlotCars64B380[0x30 * 8];     // 0x0064B380
+void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };
+
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
 {

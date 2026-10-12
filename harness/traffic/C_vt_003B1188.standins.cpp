@@ -80,6 +80,28 @@ float AngleBetween(const CVec4 *a, const CVec4 *b)
     return g_fret;
 }
 
+// 0x40AE0 (ret 4): normalises the look rows in place.
+void __stdcall NormaliseLook(CMatrix *m)
+{
+    CONV_STACK(m);
+    g_esc = &m->row[0];
+    g_clob(1);
+}
+
+// 0x107950 (box vs triangle list, an MVP draft in this file): ten stack arguments, caller-pop (p553).
+bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
+                     CVec4 *a, CVec4 *b, CVec4 *push)
+{
+    CONV_STACK(boxp); CONV_STACK(m); CONV_STACK(invp); CONV_STACK(listp); CONV_STACK(point);
+    CONV_STACK(normal); CONV_STACK(surf); CONV_STACK(a); CONV_STACK(b); CONV_STACK(push);
+    g_s = (int)boxp + (int)m + (int)invp + (int)listp + (int)surf + (int)a + (int)b;
+    point->x = (float)g_s;
+    normal->x = 1.0f;
+    push->x = 2.0f;
+    g_clob(1);
+    return g_s != 0;
+}
+
 // 0x108F90: m=EAX, caller-pop; transposes in place.
 void Mat3Transpose(CMat3 *m)
 {

@@ -90,6 +90,7 @@ __declspec(noinline) bool CFlowPartState::Func_1662A0(void *p)
     g_fp();
     return g_sink2 != 0;
 }
+// p553: the real body harness-visible: 18/41 (Update 0x165940 lost; this arrives in EDI direct, p/cur registers swapped).
 
 // 0x15B170: dst=EAX, snapshot=ECX; keeps EAX.
 void CFlowSnapshot::Apply(void *dst)

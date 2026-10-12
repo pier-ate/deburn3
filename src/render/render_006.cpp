@@ -728,11 +728,11 @@ void __stdcall Mvp_DrawTrail_367C0(CTrail *trail)
     }
 }
 
-// FUNCTION: 0x0017f7e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING MVP draft; the streak draws 0x34130 are not drafted; p553: kept B3_MVP, harness-visible needs the CCoronaFx/CStreak/CGlowPool/CTrail types and ~13 callee decls (Begin/DrawSparks, BeginTrails, DrawGlowPool, Mvp_TrailHistory_38200, Mvp_DrawTrail_367C0, ...) lifted out of this block plus stand-ins)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
 // 0x38200 and 0x367C0 x6 (fx+0x39DD0, stride 0xF0) are the drafts above (mvp_loop57).
-void __stdcall Mvp_CoronaDraw_17F7E0(CCoronaFx *fx, int view)
+void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
 {
     char *f = (char *)fx;
     if (!*((char *)&g_graphicsManager + 0x64))
