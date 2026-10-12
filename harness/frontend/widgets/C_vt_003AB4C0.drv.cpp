@@ -14,8 +14,10 @@
 #include "frontend/fetext.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-void C_vt_003AB4C0::Slot0(int arg) { g_feSink[6] = arg; }
 C_vt_003AB4C0 g_w4C0;
+int g_feScreenPhase;
+float g_fe_557A60, g_fe_570814;
+bool g_752D80;
 CFeHelpText g_fe_46889C;
 float g_fe_570848, g_fe_570868, g_fe_57087C, g_fe_570820;
 unsigned short *g_feTextHeap;

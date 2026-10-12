@@ -67,14 +67,17 @@ void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
     Func_D0890(flag, a, g_textBank->strings[textId], b, c);
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
-// FUNCTION: 0x000d0890 (NONMATCHING MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
+// FUNCTION: 0x000d0890 ?Func_D0890@C_vt_003AB538@@ (NONMATCHING MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
 // the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
 // line here)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save
 // slots. The panel goes to +0x88, the text sprite to +0x8C, one label per item to +0x38.., the bar to +0x4C.
 void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, int sel, int wide)
 {
+    CONV_STACK(mode);                   // this=EBX, flag=CL, the other four on the stack (as the driver's old stand-in)
+    CONV_STACK(text);
+    CONV_STACK(sel);
+    CONV_STACK(wide);
     m_active = true;
     m_0B = false;
     int parent = g_feTextureId;
@@ -121,7 +124,6 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
         Func_D1930(0.0f);
     }
 }
-#endif // B3_MVP
 
 #ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 extern float g_fe_571124;               // 0x00571124 (0.4: item slide-in duration)

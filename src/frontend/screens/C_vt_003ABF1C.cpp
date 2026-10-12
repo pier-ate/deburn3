@@ -346,10 +346,9 @@ void C_vt_003ABF1C::Func_8CDF0()
         Func_8D020();
 }
 
-#ifdef B3_MVP   // MVP draft: not tried in a harness
 #include "frontend/randomunlock.h"      // PickRandomUnlocked, g_unlocked, g_vehicleIds
 
-// FUNCTION: 0x0008c920 (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x0008c920 ?Start@C_vt_003ABF1C@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
 // Opens the event set-up screen (this=ESI, mode=EAX; returns true in AL in the game): three pick lists, each
 // with a random entry (text 0x2CB) first: the cars/unlockables (+0x1E8 ids, +0x518 texts, +0x6B0 count,
 // +0x6BC cursor), the regions that have an open track (+0xCC values, +0xDC texts 0x2CC..0x2CE, +0xEC count,
@@ -453,6 +452,7 @@ void C_vt_003ABF1C::Start(int mode)
     *(int *)(p + 0x6C4) = 0;
 }
 
+#ifdef B3_MVP   // the harness driver has its own Slot1 stand-in
 // Slot 1 is NullFunction (0x20CD0) in the vtable.
 void C_vt_003ABF1C::Slot1()
 {

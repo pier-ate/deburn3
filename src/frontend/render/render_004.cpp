@@ -115,15 +115,15 @@ static inline const CFontGlyph *FeFindGlyph(const CFont *font, unsigned short c)
     return font->Find(c);
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 // FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
 extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
 
-// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING p560 harness build (was an MVP draft, mvploop8))
 // spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
 int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
 {
+    CONV_STACK(tail);
     CFont *font = g_font;
     const unsigned short *text = tail->text;
     const CFontGlyph *g = FeFindGlyph(font, *text);
@@ -178,6 +178,7 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 static inline void FeLerp(CVec4 *out, const CVec4 &a, const CVec4 &b, float f)
 {
     out->x = (b.x - a.x) * f + a.x;

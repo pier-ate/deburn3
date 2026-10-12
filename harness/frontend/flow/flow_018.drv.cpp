@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/flow/flow_018.cpp.
 #include "frontend/toursetup.h"
 #include "frontend/p17_fe.h"
@@ -241,6 +242,7 @@ bool g_fe_5A3759;
 bool g_raceOver;
 void *volatile g_escOnMsg[] = { &g_fe_463D4C, &g_fe_463D4D, &g_fe_463D51, &g_fe_463D52, &g_fe_5A3759, &g_raceOver };
 C_vt_003AC1C4 g_state240;
+C_vt_003AC120 g_state4B8;
 // 0x172F0: this=EAX, one stack arg (ret 4).
 void CRaceObj::Set2f0(CFeLoader *t)
 {
@@ -279,6 +281,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int code, boo
     s->OnMessage(msg, 0, b, 0);
     s = &g_state100;
     s->OnMessage(msg, 0, b, c);
+    s = &g_state4B8;
+    s->OnMessage(msg, 0, b, c);         // 0x6BC40 (p560)
     FlowStepA(&g_sel1, code);
     FlowStepB(&g_sel1, a, (signed char)code);
     FlowStepC(&g_sel2);

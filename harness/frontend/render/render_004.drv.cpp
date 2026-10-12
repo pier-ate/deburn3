@@ -21,10 +21,17 @@ static __declspec(noinline) void CallRects(CFeSprite *spr, void *ctx)
 {
     g_widthSink = (float)BuildFeTextRects(spr, (SFeTextTail *)ctx);
 }
+int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail);   // 0xF7710 (spr=EAX, tail on the stack; src, p560)
+// 0xF7C97 (FeTextDrawA): count = BuildFeTextStrip(spr, tail).
+static __declspec(noinline) void CallStrip(CFeSprite *spr, void *ctx)
+{
+    g_widthSink = (float)BuildFeTextStrip(spr, (SFeTextTail *)ctx);
+}
 // 0x58F80 calls it with the text in EAX and the flags pushed.
 extern "C" __declspec(dllexport) void HarnessEntry(const unsigned short *text, unsigned char flags, CFeSprite *spr, const CVec2 *pos, const CVec4 *c1, const CVec4 *c2, float h, float sc, float mw, const CVec2 *pivot)
 {
     spr->SetText(pos, c1, c2, h, sc, flags, mw, pivot, text);
     g_widthSink = MeasureFeText(text, flags | 0x40);
     CallRects(spr, (void *)text);
+    CallStrip(spr, (void *)text);
 }

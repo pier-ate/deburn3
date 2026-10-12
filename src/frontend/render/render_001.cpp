@@ -86,7 +86,6 @@ void CFeSpriteDef::SetupFlagBox(const CVec2 *anchor, const CVec2 *pivot, int fla
     draw = DrawFeFlagBox;
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 extern C2DTexture *g_feFlagBoxTexture;  // 0x00464688 (g_carSlots+0x670; placeholder name)
 extern CVec4 g_feFadeColour3;           // 0x00557960 (g_feFade+0xE0; the "off" cell colour)
 extern CVec2 g_feFlagCellK0;            // 0x005723D0 cell 0/1 size factors
@@ -132,5 +131,4 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     c[1] = CVec2(s_off3.x + s_size23.x, s_off3.y + s_size23.y);
     Draw2DRects(c, (const C2DColour *)&colours[flags[3]], &spr->pos, 1, g_feFlagUv3);
 }
-#endif // B3_MVP
 

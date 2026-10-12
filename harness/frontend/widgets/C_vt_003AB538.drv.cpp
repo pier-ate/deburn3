@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB538.cpp.
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -28,27 +29,7 @@ char       g_feCameraTarget[16];
 CSaveGame  g_saveGame;
 void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textBank };
 
-// 0xD0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
-void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int b, int c)
-{
-    CONV_STACK(a);
-    CONV_STACK(text);
-    CONV_STACK(b);
-    CONV_STACK(c);
-    CVec2 al(1.0f, 2.0f);               // the game's body holds an 8-aligned local (dead push ecx in callers)
-    g_crtEsc[7] = &al;
-    int p = g_sink[8];                  // two longer-lived locals take ESI and EDI, leaving EBX
-    int q = g_sink[9];
-    m_active = true;
-    m_0B = false;
-    g_sink[1] = 1 << flag;
-    g_clob();
-    g_sink[2] = a + (int)text + b + c + p + q;
-    g_clob();
-    g_sink[10] = p * q + (int)this;
-    g_sink[11] = p + q;
-    g_sink[12] = p - q;
-}
+// 0xD0890: the real body now lives in src (p560); its callees are unresolved (/FORCE).
 void C_vt_003AB538::Slot0(int arg) { g_sink[0] = arg; }
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)

@@ -153,6 +153,7 @@ PIN_FUNC(FindTrackIndex);
 
 static __declspec(noinline) void Call63590() { ALIGN_PROVIDER(); g_ldSink = (void *)g_feObject.Func_63590(); }
 static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
+void __stdcall Func_61FC0(const void *request);
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
     g_out[0] = NextList0(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list0[0]);
@@ -196,4 +197,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     Func_617D0(&g_lsBlock);
     Func_61420(&g_lsBlock);
     Func_61CF0(a != 0, &g_lsBlock);
+    Func_61FC0(&g_frontEndRequest);     // 0x61FC0 (p560)
 }

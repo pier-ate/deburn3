@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_001.cpp.
 #include "frontend/feicons.h"
 #include "common/conv.h"
@@ -35,8 +36,7 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
 }
 CFeSpriteDef g_spr[8];
 float g_feFlagBoxSize = 32.0f;          // 0x00572428
-// 0xF2570: the flag box's draw callback (only its address is taken here).
-void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; g_clob(); }
+// 0xF2570 DrawFeFlagBox: the real body in src (p560); its callee and data are unresolved (/FORCE).
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, int id)
 {
     CVec2 pivot(x, x), anchor(y, x);

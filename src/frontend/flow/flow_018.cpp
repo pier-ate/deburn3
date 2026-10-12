@@ -484,7 +484,6 @@ void FlowStepC(CFlowSel1D4 *self)
 }
 
 
-#ifdef B3_MVP
 #include "frontend/flow.h"
 #include "frontend/screenmgr.h"
 #include "game/eventrequest.h"
@@ -511,7 +510,7 @@ extern int g_fe_44D22C;            // 0x0044D22C
 extern int g_fe_44D230;            // 0x0044D230
 extern int g_fe_44D234;            // 0x0044D234
 
-// FUNCTION: 0x0006bc40 (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x0006bc40 ?OnMessage@C_vt_003AC120@@ (NONMATCHING MVP draft, mvploop11)
 // State at g_menuFlow+0x4B8, entered when an event starts: the first time a kind of event is played
 // (the profile counters are all 0) it shows a hint message (0x86F70) and waits for it; otherwise, and
 // when the message is closed, it starts the event (CEventRequest::Start).
@@ -587,4 +586,3 @@ void C_vt_003AC120::OnMessage(int msg, int a, int b, int c)
     }
     g_eventRequest.Start();
 }
-#endif

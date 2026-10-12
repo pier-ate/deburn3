@@ -532,14 +532,13 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
     }
 }
 
-#ifdef B3_MVP
 extern int   g_feScreenPhase;           // 0x00557A64
 extern float g_fe_557A60;               // 0x00557A60 (screen transition progress, 0..1)
 extern float g_fe_570814;               // 0x00570814 (half of the 0.8 s pulse)
 extern bool  g_752D80;                  // 0x00752D80
 extern float g_audioTime;               // 0x004AE200
 
-// FUNCTION: 0x000ca8f0 (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
+// FUNCTION: 0x000ca8f0 ?Slot0@C_vt_003AB4C0@@ (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match.
 // this=ECX, dt on the stack (ret 4), EBP frame with `and esp, -8`)
 // Slot 0, the per-frame update of the help box. During the screen transition (phase 2-4) the box slides down by
 // 32 px times the transition progress; in phase 5 the two arrow sprites pulse for 0.8 s after a press, the
@@ -628,4 +627,3 @@ void C_vt_003AB4C0::Slot0(int arg)
     const unsigned short *const *texts = Raw<const unsigned short *const *>(0x10);
     ((CFeHelpBox *)m_sprites[0])->Setup(texts[idx], false, false, Raw<float>(0x50));
 }
-#endif  // B3_MVP

@@ -1819,7 +1819,6 @@ void CFeFade::Func_63050()
 }
 #endif
 
-#ifdef B3_MVP
 // ---- mvp_loop52: the end-of-race request (race finish -> results screen) ----
 struct SRecords;
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers);       // 0x1EE80 (profile_002)
@@ -1834,7 +1833,7 @@ extern CGameMode g_modeNoGoalsA;        // 0x004D4CF4 (g_race+0x2DB54)
 extern CGameMode g_modeNoGoalsB;        // 0x004D4D4C (g_race+0x2DBAC)
 extern CGameMode g_modeNoGoalsC;        // 0x004D4DFC (g_race+0x2DC5C)
 
-// FUNCTION: 0x00061fc0 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x00061fc0 ?Func_61FC0@@ (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
 // The race is over (C_vt_003A9D50::Func_26D30 and the other mode slot-2 bodies, request = g_frontEndRequest):
 // resets the request block, picks the results layout by the mode's kind (slot 12) and the block's flags,
 // submits the race to the records, and (unless the race is the special link or a no-goals mode) credits the
@@ -1961,4 +1960,3 @@ void __stdcall Func_61FC0(const void *request)
     if ((!c[0xD1] || !c[0xD2]) && n > 0)
         blk->m_24 &= ~6;
 }
-#endif

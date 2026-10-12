@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003ABF1C.cpp.
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -172,4 +173,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(unsigned short count)
     CallerD(count);
     CallerE(count);
     g_screen.ShowMenu(count);
+    g_screen.Start(count);              // 0x8C920 (p560): this=ESI, mode=EAX
 }
