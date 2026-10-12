@@ -21,6 +21,7 @@ char g_netSessionStorage[0x31000];
 #pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=_g_netSessionStorage")
 CRaceObj g_race;                            // 0x004A71A0
 CSnapSession *g_session;                    // 0x004D5370
+char g_modeA[0x74], g_modeB[0x74];          // 0x004D4FFC, 0x004D5070 (game-mode objects inside g_race; p544 0x11D460)
 CSfxPlayer g_sfx;                           // 0x00411560
 float g_hevyTuning[3] = { 0.0007f, 0.0006f, 0.0004f };      // 0x0041A4EC
 CTuningBank g_tuningBank;                   // 0x00478A50

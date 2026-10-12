@@ -296,15 +296,7 @@ void CVehicle::Func_109560(float dt)
     g_s9560f = dt;
     g_clob(9);
 }
-// 0x11D460: car and dt on the stack, ret 8, aligned frame.
-void __stdcall Func_11D460(CVehicle *car, float dt)
-{
-    CONV_STACK(car);
-    CONV_STACK(dt);
-    ALIGN_NEED();
-    g_clob((int)car + (int)dt);
-}
-PIN_FUNC(Func_11D460);
+// 0x11D460: now defined in src/vehicle/playercarrumble.cpp (p544).
 // 0x11AEF0: this=ECX, returns EAX.
 int CVehicle::Func_11AEF0()
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */

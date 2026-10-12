@@ -229,6 +229,8 @@ public:
 };
 
 extern bool g_fe_5A3759;                // 0x005A3759 (app/racetask.h)
+extern char g_modeA[];                  // 0x004D4FFC (app/racetask.h)
+extern char g_modeB[];                  // 0x004D5070 (app/racetask.h)
 extern bool g_hudShowIcon;              // 0x004AE1DC (hud/hudwidget.h)
 
 // FUNCTION: 0x00118410 (NONMATCHING instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
@@ -3171,36 +3173,38 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
     }
 }
 
-#ifdef B3_MVP
-static inline CVec4 MvpScale(const CVec4 &a, float s) { CVec4 r; r.x = a.x * s; r.y = a.y * s; r.z = a.z * s; r.w = a.w * s; return r; }
-static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.x += a.x; acc.y += a.y; acc.z += a.z; acc.w += a.w; }
+static inline CVec4 MvpScale(const CVec4 &a, float s) { return a * s; }                          // mulps by a splat (shufps 0)
+static inline void MvpAddTo(CVec4 &acc, const CVec4 &a) { acc.v = _mm_add_ps(acc.v, a.v); }    // addps
 static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
 // 0x005A8054: runtime-initialised normaliser of the slip curve, 1 / (2 sin 0.4 - 0.8 cos 0.4) = 23.8164 (0x41BE87FD,
 // dumped from the original at the race start; the .data image holds 0).
 static const float kMvpSlipNorm = 23.8164005279541f;
 
-// MVP draft of 0x0011D460 (car and dt on the stack, ret 8; the body runs on past its `ret 8` at 0x11DB52 into the
+// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING frame 0x344 vs 0x2f4 and every vector expression differs after the prologue: the game computes the whole body with CVec4 SIMD ops (mulps/addps, Dot expansion), keeps the car's +0xB0 velocity by reference and spills side/mph; the draft keeps scalar per-lane forms in the probe/wheel loops and has no out-of-line Dot (0x13C60 at 0x11E1E9, HEVYCAR block) / CMatrix operator* / Rotation shapes; score 2973 -> 2763; tried: SIMD MvpScale/MvpAddTo, Dot-expansion MvpDot3 macro, hoisted reverse flag, v by reference, xyz-only sumLat/upAxis)
+// Draft of 0x0011D460 (car and dt on the stack, ret 8; the body runs on past its `ret 8` at 0x11DB52 into the
 // chunk 0x11DB55..0x11ECEF). Air: rolling drag, then (all wheels off the ground) four damping probes and the
 // air-time bookkeeping; slow (below +0x13AC mph, or in reverse): the bicycle model 0x11C7C0; otherwise the
 // per-wheel slip model (front wheels in the steered frame), the powerslide yaw control, and a final gravity
 // re-aim along the car's up row.
+// The game's xyz dots are the CVec4::Dot expansion (mulps, shufps/addss chain, result stored through a slot).
+#define MvpDot3(a, b) ((a).Dot(b))
 void __stdcall Func_11D460(CVehicle *car, float dt)
 {
     char *c = (char *)car;
     CCarEntity *ent = (CCarEntity *)car;
     const CMatrix M = *car->m_matrix;
     CVec4 sumLat;
-    sumLat.x = sumLat.y = sumLat.z = sumLat.w = 0.0f;
+    sumLat.x = sumLat.y = sumLat.z = 0.0f;      // (the game stores only xyz of these two)
     CVec4 upAxis;
     upAxis.x = 0.0f;
     upAxis.y = 1.0f;
     upAxis.z = 0.0f;
-    upAxis.w = 0.0f;
     bool leftOn = c[0x8D3] || c[0xA53];
     bool rightOn = c[0x993] || c[0xB13];
-    CVec4 v = CarAt<CVec4>(c, 0xB0);
+    const CVec4 &v = CarAt<CVec4>(c, 0xB0);
     float spd = CarAt<float>(c, 0xBC);
     float mph = spd * 2.2374146f;
+    int reverse = 0.0f > MvpDot3(M.row[2], v);
     float side = MvpDot3(CarAt<CVec4>(c, 0xC0), M.row[0]);
     char wasAir = c[0x1168];
     c[0x1445] = wasAir;
@@ -3256,7 +3260,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         }
         for (int i = 0; i < 4; i++) {
             CVec4 lp = probes[i].p;
-            if (!(0.0f <= MvpDot3(M.row[2], v)))
+            if (reverse)
                 lp.z = lp.z * -1.0f;
             const CMatrix *m = car->m_matrix;
             CVec4 p = TransformPoint(*m, lp);
@@ -3523,7 +3527,9 @@ tail:
         MvpAddTo(CarAt<CVec4>(c, 0xF0), MvpScale(M.row[1], mass * -20.0f));
     }
 }
+#undef MvpDot3
 
+#ifdef B3_MVP
 // FUNCTION: 0x0011be50 CPlayerCar::Func_11BE50 (NONMATCHING MVP draft from the pseudo-C/disassembly; not tried for a match)
 // The player car's physics step (dt as float bits): crashed cars run the crash step 0x121560/0x123000; otherwise
 // contacts (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the
