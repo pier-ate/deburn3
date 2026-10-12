@@ -1,0 +1,307 @@
+"""Phase 5 hybrid final link: the game rebuilt in the shape the real build must have, measured against the original.
+
+usage: python tools/finallink.py [--jobs N] [--relink] [--no-order] [--no-init-blob] [--passes N] [--out DIR]
+       then: python tools/finaldiff.py            (the comparison report; docs/research/final-link.md)
+
+Unlike tools/mvplink.py (a bootable MVP: traps for missing code, B3_MVP drafts, runtime data fixes), this link has
+everything at its place and nothing the real build wouldn't have:
+ 1. Game code: every src/**/*.cpp compiled with the game flags and /GL, WITHOUT /DB3_MVP (MVP-only drafts stay out).
+    Every game function (aligned starts in 0x11000-0x1CF05E, config/function_starts_vtable_agent.csv, minus
+    config/not_functions.txt) that src doesn't define is carried over from the XBE as a delinked code blob
+    (mvplink.Blobs, the tools/delink.py mechanism: relocation sites zeroed, relocations against _f_<va>/_d_<va>), one
+    COMDAT section per function, so that
+ 2. an /ORDER file can lay out .text in the original's function order: src functions by decorated name and blob
+    functions by _f_<va> interleave (the linker orders LTCG-generated COMDATs and object COMDATs alike; experiment
+    build/finallink/exp). The .CRT$XCU initialiser bodies (0x257580-0x2CC200) are one more blob; RenderWare, the EA
+    SDK and XHV are blobs as in mvplink; .rdata/.data are whole data blobs (minus the IAT).
+ 3. XDK libraries in the order of the original's library records (XAPILIB, XMV, DSOUND, XBOXKRNL, XONLINES, XVOICE,
+    LIBCMT, LIBCPMT, LIBC, D3D8LTCG, XGRAPHCL), d3d8ltcg/xgraphicsltcg inside /LTCG.
+ 4. Unresolved names close as in mvplink (mvplink.resolve: alias to blob/lib/src symbols); what is left becomes a
+    trap stub or zero-filled data (counted: the real build can have none).
+ 5. /LTCG /OPT:REF link, imagebld (the original certificate fields), retail XOR keys (default.retail.xbe), and an
+    attempt at tools/xbe_finalize.py (refuses unless every section digest equals the original's).
+Blob code calls src functions with the original's custom conventions; LTCG chooses our functions' conventions from
+the src callers it sees. That boundary is measured (tools/finaldiff.py), not solved.
+
+  --relink    reuse build/finallink/obj        --no-order   no /ORDER file (the linker's natural order)
+Outputs (build/finallink/): default.exe/.map, default.xbe, default.retail.xbe, order.txt, src_va.csv,
+blob_funcs.csv, traps.csv/aliases.csv (mvplink.write_tables), link_pass*.log, summary.json.
+"""
+import argparse
+import bisect
+import concurrent.futures
+import csv
+import glob
+import json
+import os
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import xdk  # noqa: E402
+import harness  # noqa: E402
+import ltcgfull  # noqa: E402
+import mvplink  # noqa: E402
+from blobrelink import imagebld_args  # noqa: E402
+from coff import Coff  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+ROOT = xdk.ROOT
+OUT = os.path.join(ROOT, "build", "finallink")
+GAME = mvplink.GAME
+INIT_CODE = (0x257580, 0x2CC200)     # .CRT$XCU dynamic initialiser bodies (text_regions.csv "init")
+# game functions the compiler generates (no source): tu_split.csv TU 0 is the vector constructor iterator
+COMPILER_GENERATED = {0x11000: "??_H@YGXPAXIHP6EPAX0@Z@Z"}
+# library record order of the original XBE (x.libs); taken as its link order
+LIBS = ["xapilib.lib", "xmv.lib", "dsound.lib", "xboxkrnl.lib", "xonlines.lib", "xvoice.lib", "libcmt.lib",
+        "libcpmt.lib", "libc.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib"]
+
+
+def game_functions():
+    """Sorted [(va, end)] of the original's game functions: 16-byte aligned starts (the vetted start list, else
+    Ghidra's), each running to the next start (int3 padding and jump tables included)."""
+    nfp = os.path.join(ROOT, "config", "not_functions.txt")
+    nf = {int(l.split()[0], 16) for l in open(nfp, encoding="utf-8") if l.strip() and not l.startswith("#")} \
+        if os.path.exists(nfp) else set()
+    starts = sorted(v for v in harness.original_function_starts()
+                    if GAME[0] <= v < GAME[1] and v % 16 == 0 and v not in nf)
+    return list(zip(starts, starts[1:] + [GAME[1]]))
+
+
+def tu_of():
+    rows = [(int(r["start_va"], 16), int(r["end_va"], 16), r["provisional_path"])
+            for r in csv.DictReader(open(os.path.join(ROOT, "config", "tu_split.csv"), encoding="utf-8"))]
+    rows.sort()
+    starts = [r[0] for r in rows]
+
+    def f(va):
+        i = bisect.bisect_right(starts, va) - 1
+        return rows[i][2] if i >= 0 and va < rows[i][1] else ""
+    return f
+
+
+class FinalBlobs(mvplink.Blobs):
+    """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
+
+    def __init__(self, x, hits, game_ranges, init_blob=True):
+        super().__init__(x, hits)
+        self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
+                         for a, b in game_ranges]
+        if init_blob:
+            # LTCG puts dynamic initialisers in .text$yc, which sorts after every .text contribution (the src ones
+            # land there in our map): the original's bodies at the end of .text are that group
+            self.regions.append(dict(name="xcu_init", sec=".text$yc", start=INIT_CODE[0], end=INIT_CODE[1],
+                                     chars=Coff.CODE, align=16))
+        # .data's zero-fill tail (the original's .bss, after its raw size) as an uninitialised section, so it is
+        # not stored in the file
+        da = next(r for r in self.regions if r["name"] == "data")
+        cut = (da["raw_end"] + 31) & ~31
+        if cut < da["end"]:
+            self.regions.append(dict(name="bss", sec=".bss", start=cut, end=da["end"], chars=Coff.BSS, align=32,
+                                     bss=True, raw_end=cut))
+            da["end"] = cut
+        self._sorted = sorted(self.regions, key=lambda r: r["start"])
+        self._starts = [r["start"] for r in self._sorted]
+        self._ends = {r["end"]: r for r in self._sorted}
+
+    def region_of(self, va, end_ok=False):
+        i = bisect.bisect_right(self._starts, va) - 1
+        if i >= 0 and va < self._sorted[i]["end"]:
+            return self._sorted[i]
+        return self._ends.get(va) if end_ok else None
+
+
+def order_name(sym):
+    """/ORDER entries: the linker prefixes '_' to names (LNK4037 '__fc' for an entry '_fc'), so C names lose theirs."""
+    return sym[1:] if sym.startswith("_") else sym
+
+
+def src_va_map(objs, mapf):
+    """decompiled va -> decorated name in our link (as mvplink main)."""
+    syms = harness.map_symbols(mapf)
+    objof = ltcgfull.map_objects(mapf)
+    out = {}
+    for src, _ in objs:
+        for va_s, name in harness.find_targets([src]):
+            cand = ltcgfull._pick(syms, objof, name, src)
+            if not cand and "::" in name and "(" not in name:
+                parts = name.split("::")
+                cand = ltcgfull._pick(syms, objof, "?" + parts[-1] + "@" + "@".join(reversed(parts[:-1])) + "@@", src)
+            if len(cand) == 1:
+                out.setdefault(int(va_s, 16), cand[0])
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
+    ap.add_argument("--relink", action="store_true")
+    ap.add_argument("--no-order", action="store_true")
+    ap.add_argument("--passes", type=int, default=4)
+    ap.add_argument("--no-init-blob", dest="init_blob", action="store_false",
+                    help="don't carry the original .CRT$XCU initialiser bodies over (only src's initialisers remain; "
+                         "pointers into the original bodies are zeroed, as in mvplink)")
+    ap.add_argument("--out", default=None, help="output directory (default build/finallink; objects always "
+                                                "build/finallink/obj)")
+    a = ap.parse_args()
+    global OUT
+    ltcgfull.OUT = OUT          # objects: build/finallink/obj
+    if a.out:
+        OUT = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out))
+    os.makedirs(OUT, exist_ok=True)
+    # mvplink's helpers write under its OUT; DEFAULT_OUT too, so no MVP xcu_snapshot overlay is applied
+    mvplink.OUT = mvplink.DEFAULT_OUT = OUT
+    mvplink.LIBS = LIBS
+    if a.init_blob:
+        mvplink.INIT = (0, 0)   # keep pointers to the initialiser bodies: they are carried over as a blob here
+    ltcgfull.EXTRA_DEFINES = []
+    srcs = sorted(s for s in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
+                  if not os.path.basename(s).startswith("_"))
+    objs, failed = [], []
+    if a.relink:
+        objs = [(s, ltcgfull._obj_path(s)) for s in srcs if os.path.exists(ltcgfull._obj_path(s))]
+    else:
+        with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
+            for src, obj, err in ex.map(ltcgfull.compile_one, srcs):
+                (failed.append((src, err.strip().splitlines()[-1])) if err else objs.append((src, obj)))
+    for s, e in failed:
+        print(f"  compile error, skipped: {os.path.relpath(s, ROOT)}: {e}")
+    print(f"compiled: {len(objs)} objects, {len(failed)} failures", flush=True)
+    src_objs = [o for _, o in objs]
+
+    x = Xbe(os.path.join(ROOT, "orig", "default.xbe"))
+    hits = mvplink.libhits()
+    fnames, dnames = mvplink.load_name_maps()
+    gfuncs = game_functions()
+    annotated = {int(v, 16) for s, _ in objs for v, _n in harness.find_targets([s])}
+    # object order: game objects (src TUs and per-function blobs) by their lowest original address, i.e. the
+    # tu_split.csv order; src files with no annotated function go after them
+    src_key = {o: min((int(v, 16) for v, _n in harness.find_targets([s])), default=GAME[1]) for s, o in objs}
+    src_objs = sorted(src_objs, key=lambda o: src_key[o])
+    print(f"game functions: {len(gfuncs)}; annotated in compiled src: {len(annotated)}", flush=True)
+
+    # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
+    blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob)
+    blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated})
+    rc, log, unres, dups, ok = mvplink.link(src_objs + blob_objs, {}, True, "pass1")
+    print(f"pass 1: rc={rc} unresolved={len(unres)} duplicates={len(dups)} image={'yes' if ok else 'no'}", flush=True)
+    if not ok:
+        sys.exit("pass 1 produced no image; see build/finallink/link_pass1.log")
+    src_va = src_va_map(objs, os.path.join(OUT, "default.map"))
+    p1syms = harness.map_symbols(os.path.join(OUT, "default.map"))
+    for va, sym in COMPILER_GENERATED.items():
+        if sym in p1syms:
+            src_va.setdefault(va, sym)
+    blob_ranges = [(va, end) for va, end in gfuncs if va not in src_va]
+    blob_vas = {va for va, _ in blob_ranges}
+    print(f"src defines {sum(1 for va, _ in gfuncs if va in src_va)} game functions; blobs carry {len(blob_ranges)} "
+          f"({len(annotated - set(src_va))} annotated but not defined in our link)", flush=True)
+    with open(os.path.join(OUT, "src_va.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["va", "symbol"])
+        for va in sorted(src_va):
+            w.writerow([f"0x{va:08X}", src_va[va]])
+    tu = tu_of()
+    with open(os.path.join(OUT, "blob_funcs.csv"), "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["va", "end", "tu"])
+        for va, end in blob_ranges:
+            w.writerow([f"0x{va:08X}", f"0x{end:08X}", tu(va)])
+
+    # /ORDER: every game function in original address order
+    order = []
+    for va, _ in gfuncs:
+        order.append(src_va[va] if va in src_va else f"_f_{va:08x}")
+    orderf = os.path.join(OUT, "order.txt")
+    with open(orderf, "w") as f:
+        f.write("\n".join(order_name(s) for s in order) + "\n")
+    extra_args = [] if a.no_order else [f"/ORDER:@{orderf}"]
+
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob)
+    # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
+    # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
+    imp = Coff()
+    si = imp.section(".idref", bytes(4 * len(blobs.thunks)), 0x40 | 0x40000000 | 0x02000000)
+    for i, t in enumerate(blobs.thunks):
+        imp.reloc(si, 4 * i, "__imp_" + blobs.ords[t & 0xFFFF])
+    imports = os.path.join(OUT, "imports.obj")
+    imp.write(imports)
+    aliases, traps, zeros, why, bad = {}, {}, {}, {}, set()
+    rc = None
+    for p in range(2, a.passes + 2):
+        extra = set()
+        dead = unres & set(aliases.values())
+        for s in [k for k, v in aliases.items() if v in dead]:
+            bad.add(s)
+            del aliases[s]
+            unres = unres | {s}
+        for s in sorted(unres - dead):
+            m = re.match(r"_[fd]_([0-9a-f]{8})$", s)
+            if m and blobs.region_of(int(m.group(1), 16)):
+                extra.add(int(m.group(1), 16))     # unresolved only in an earlier pass: a blob defines it now
+                continue
+            if s in aliases:
+                bad.add(s)
+                del aliases[s]
+            target, va, how = mvplink.resolve(s, blobs, fnames, dnames, hits, src_va, False, bad)
+            if target:
+                aliases[s], why[s] = target, how
+                if target.startswith(("_f_", "_d_")):
+                    extra.add(int(target[3:], 16))
+            elif how == "trap":
+                traps[s] = va
+            else:
+                zeros[s] = va
+        blob_objs = blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values()
+                                                    if t.startswith(("_f_", "_d_"))})
+        stub = mvplink.stubs_obj(sorted(traps), [(n, mvplink.zero_size(n)) for n in sorted(zeros)])
+        sup = [mvplink.support_obj()] if traps else []
+        # the initialiser blob last: in the original the bodies follow RenderWare and the CRT
+        init = [o for o in blob_objs if o.endswith("xcu_init.obj")]
+        gblob = [o for o in blob_objs if os.path.basename(o).startswith("g_")]
+        rest = [o for o in blob_objs if o not in init and o not in gblob]
+        key = dict(src_key)
+        key.update({o: int(os.path.basename(o)[2:8], 16) for o in gblob})
+        game_objs = sorted(src_objs + gblob, key=lambda o: key[o])
+        rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub], aliases, False,
+                                                f"pass{p}",
+                                                extra_args)
+        print(f"pass {p}: rc={rc} unresolved={len(unres)} duplicates={len(dups)} aliases={len(aliases)} "
+              f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}", flush=True)
+        if (ok and rc == 0 and not unres) or p == a.passes + 1:
+            break
+    mvplink.write_tables(traps, zeros, aliases, why, blobs.ext_from)
+    errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
+    warn4037 = sum(1 for l in log.splitlines() if "LNK4037" in l)
+    summary = dict(objects=len(objs), compile_failures=len(failed), game_functions=len(gfuncs),
+                   src_functions=len(gfuncs) - len(blob_ranges), blob_functions=len(blob_ranges),
+                   annotated_not_defined=sorted(f"0x{v:08X}" for v in annotated - set(src_va)),
+                   aliases=len(aliases), traps=len(traps), zero_data=len(zeros), link_rc=rc,
+                   unresolved=len(unres), duplicates=sorted(dups)[:50], errors=errs[:50], blob_stats=blobs.stats,
+                   order=not a.no_order, order_missing_lnk4037=warn4037,
+                   alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
+    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+    if not (ok and rc == 0):
+        print("\n".join(errs[:40]))
+        sys.exit("link failed; see build/finallink/link_pass*.log")
+    xbe_out = os.path.join(OUT, "default.xbe")
+    args = [s for s in imagebld_args(x, os.path.join(OUT, "default.exe"), xbe_out, OUT)
+            if not s.startswith("/INSERTFILE")]
+    r = xdk.run("imagebld", args, capture_output=True, text=True)
+    open(os.path.join(OUT, "imagebld.log"), "w").write(r.stdout + r.stderr)
+    summary["imagebld_rc"] = r.returncode
+    if r.returncode:
+        json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+        sys.exit("imagebld failed: " + (r.stdout + r.stderr)[-2000:])
+    mvplink.retail_keys(xbe_out, os.path.join(OUT, "default.retail.xbe"))
+    r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "xbe_finalize.py"), xbe_out,
+                        os.path.join(OUT, "default.final.xbe")], cwd=ROOT, capture_output=True, text=True)
+    summary["finalize"] = dict(rc=r.returncode, out=(r.stdout + r.stderr).strip().splitlines()[:12])
+    json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
+    print(f"{xbe_out}: {os.path.getsize(xbe_out)} bytes; traps {len(traps)}, zero-data {len(zeros)}, "
+          f"LNK4037 (order entries not found) {warn4037}; xbe_finalize rc={r.returncode}")
+
+
+if __name__ == "__main__":
+    main()

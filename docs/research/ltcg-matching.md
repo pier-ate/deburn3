@@ -2735,3 +2735,20 @@ escaping and without per-use reloads is still needed for real bodies.
 **Ruled out for the 0x1270D0 / 0x184AD0 shape** (variants in build/agent_esc52_frame16/v*.txt): declaration
 order of the two locals, d declared after the first call, `const CVec4 &d = f()` (lifetime-extended temporary),
 `CVec4 d = f().v`, reuse of d as the first temporary, `.v` assignment, a block-scoped first part.
+
+## p5_link1: linker facts for the final link (2026-10-12)
+
+Details in final-link.md (`tools/finallink.py`, `tools/finaldiff.py`).
+- **`/ORDER` places LTCG-generated functions and ordinary-object COMDATs together, in file order**
+  (build/finallink/exp/exp.py). The order file gets an implicit `_` prefix, so C names are written without
+  their leading underscore. File-local functions (LTCG internalises them) and functions that only an
+  `/ALTERNATENAME` references are not found (LNK4037), and land after the ordered ones.
+- **Without `/ORDER`, LTCG emits all `/GL` code as one block before every non-LTCG contribution**, and inside it
+  doesn't follow object order (2,708 of 4,152 game functions in relative order). Header-inline out-of-line
+  copies move far from the first TU that uses them.
+- **Dynamic initialisers go to `.text$yc`**, which sorts after all of `.text`. That's why the original's
+  `.CRT$XCU` bodies (`0x257580`–`0x2CC200`) follow RenderWare and the CRT.
+- **A function referenced from a non-LTCG object gets the standard convention.** In the hybrid link, 548 harness
+  matches are lost this way (59% loss among blob-referenced functions, against 38% for the rest). For example,
+  CLoadQueue::Load `0x11240`, called from blob `0x14860`, gets ECX/`ret 0x10` instead of the game's
+  this-on-stack/`ret 0x14`. So every blob left in the final link is a convention boundary.

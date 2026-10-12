@@ -9,6 +9,7 @@
 | [../PROGRESS.md](../PROGRESS.md) | Current status and dated session log |
 | [research/ltcg-matching.md](research/ltcg-matching.md) | How to match MSVC 7.1 `/GL` + `/LTCG` code; harness usage; rules learned, with evidence |
 | [research/ltcgfull-gap.md](research/ltcgfull-gap.md) | Why harness matches are lost in the whole-program link (`tools/ltcgfull.py`): causes with counts, tooling fixes, merge items, hot callees (esc12) |
+| [research/final-link.md](research/final-link.md) | Phase 5 hybrid final link (`tools/finallink.py`, `tools/finaldiff.py`): src + per-function COMDAT blobs laid out by `/ORDER`, measured against the original; ranked blockers to byte identity (p5_link1) |
 | [research/mvp-link.md](research/mvp-link.md) | First XBE built from `src/` (`tools/mvplink.py`): extracted RenderWare/EA/data blobs, aliases into original data, trap stubs, zero data, known runtime blockers; first xemu boot result |
 | [research/emulator.md](research/emulator.md) | Running builds in Cxbx-Reloaded and xemu; `tools/xisopatch.py` + `tools/xemurun.py` (GDB-stub boot loop: traps, faults, backtraces, screenshots) |
 | [research/data-definitions.md](research/data-definitions.md) | Typed data definitions for the whole-program link: `tools/datadefs.py` ownership by address, data stand-ins and the escape policy in ltcgfull (esc14) |

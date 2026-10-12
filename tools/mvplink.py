@@ -486,20 +486,29 @@ class Blobs:
         for r in self.regions:
             base = r["start"] - r["start"] % r["align"]
             raw_end = min(r.get("raw_end", r["end"]), r["end"])
-            data = bytearray(r["start"] - base) + bytearray(x.read_va(r["start"], max(0, raw_end - r["start"])))
+            data = bytearray(r["start"] - base) + (bytearray(x.read_va(r["start"], raw_end - r["start"]))
+                                                   if raw_end > r["start"] else bytearray())
             data += bytes(r["end"] - base - len(data))
             for va, b in xcu_raw.items():
                 if r["start"] <= va < r["end"]:
                     data[va - base] = b
             c = Coff()
-            idx = c.section(r["sec"], b"", r["chars"] & ~0x00F00000 | Coff.align_flag(r["align"]))
+            # comdat: tools/finallink.py makes each undecompiled game function a COMDAT so /ORDER can place it
+            idx = c.section(r["sec"], b"", r["chars"] & ~0x00F00000 | Coff.align_flag(r["align"]),
+                            comdat=r.get("comdat", 0))
             for site, typ, name, addend in rels[id(r)]:
                 struct.pack_into("<I", data, site - base, addend)    # i386 COFF addends are in place
                 if name:
                     c.reloc(idx, site - base, name, Coff.DIR32 if typ == "DIR32" else Coff.REL32)
             c.sections[idx - 1]["data"] = bytes(data)
             c.sections[idx - 1]["size"] = len(data)
-            for name, va in sorted(defs[id(r)].items()):
+            if r.get("bss"):         # tools/finallink.py: the zero-fill tail of .data as uninitialised data
+                assert not any(data) and not rels[id(r)], f"bss region {r['name']} holds bytes or relocations"
+                c.sections[idx - 1]["data"] = None
+            items = sorted(defs[id(r)].items())
+            if r.get("comdat"):      # the COMDAT symbol (the region's start) must be the section's first external
+                items.sort(key=lambda kv: kv[1] != r["start"])
+            for name, va in items:
                 c.symbol(name, idx, va - base)
             p = os.path.join(OUT, "blobs", f"{r['name']}.obj")
             os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -972,7 +981,8 @@ def stubs_obj(traps, zeros):
     return p
 
 
-def link(objs, aliases, force, tag):
+def link(objs, aliases, force, tag, extra_args=()):
+    """extra_args: more linker options (tools/finallink.py adds /ORDER); the MVP link passes none."""
     exe, mapf = os.path.join(OUT, "default.exe"), os.path.join(OUT, "default.map")
     if os.path.exists(exe):
         os.remove(exe)
@@ -982,7 +992,7 @@ def link(objs, aliases, force, tag):
         for a, b in sorted(aliases.items()):
             f.write(f"/ALTERNATENAME:{a}={b}\n")
     args = ["/nologo", "/MACHINE:I386", "/SUBSYSTEM:XBOX", "/NODEFAULTLIB", "/ENTRY:mainCRTStartup", "/LTCG",
-            "/OPT:REF", "/FIXED:NO", f"/MAP:{mapf}", f"/OUT:{exe}", f"@{rsp}"]
+            "/OPT:REF", "/FIXED:NO", *extra_args, f"/MAP:{mapf}", f"/OUT:{exe}", f"@{rsp}"]
     if force:
         # diagnostic pass: /OPT:NOREF keeps the decompiled functions nothing references yet in the map, so that
         # src_va knows them (a declaration under another name, e.g. CGameObjStartup::Init -> CRaceObj::Init

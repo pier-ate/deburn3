@@ -32,11 +32,16 @@ class Coff:
         self.symbols = []    # (name, section_index (1-based, 0 = undefined), value, storage_class)
         self._symidx = {}
 
-    def section(self, name, data, chars, size=None):
+    def section(self, name, data, chars, size=None, comdat=0):
+        """comdat: 0 = plain section; else an IMAGE_COMDAT_SELECT_* value (1 NODUPLICATES, 2 ANY). The section
+        then gets IMAGE_SCN_LNK_COMDAT and an aux record; the next external symbol() defined in it is the COMDAT
+        symbol (the name /ORDER files list; tools/finallink.py)."""
         self.sections.append(dict(name=name, data=data, size=len(data) if data is not None else size,
-                                  chars=chars, relocs=[]))
+                                  chars=chars | (0x1000 if comdat else 0), relocs=[], comdat=comdat))
         idx = len(self.sections)
         self._add_sym(name, idx, 0, 3)  # section symbol (static)
+        if comdat:
+            self.symbols.append((None, idx, comdat, -1))   # aux section-definition record
         return idx
 
     def _add_sym(self, name, sec, value, cls):
@@ -93,7 +98,12 @@ class Coff:
                 out += struct.pack("<IIH", len(s["relocs"]) + 1, 0, 0)
             for (o, si, t) in s["relocs"]:
                 out += struct.pack("<IIH", o, si, t)
-        for name, sec, value, cls in self.symbols:
+        for i, (name, sec, value, cls) in enumerate(self.symbols):
+            if cls == -1:     # aux section definition: Length, NumberOfRelocations, NumberOfLinenumbers, CheckSum,
+                s = self.sections[sec - 1]    # Number, Selection
+                out += struct.pack("<IHHIHB3x", s["size"], min(len(s["relocs"]), 0xFFFF), 0, 0, 0, value)
+                continue
+            naux = 1 if i + 1 < len(self.symbols) and self.symbols[i + 1][3] == -1 else 0
             nb = name.encode()
             if len(nb) <= 8:
                 ne = nb.ljust(8, b"\0")
@@ -101,7 +111,7 @@ class Coff:
                 ne = struct.pack("<II", 0, len(strtab))
                 strtab += nb + b"\0"
             typ = 0x20 if cls == 2 and sec else 0
-            out += ne + struct.pack("<IhHBB", value, sec, typ, cls, 0)
+            out += ne + struct.pack("<IhHBB", value, sec, typ, cls, naux)
         struct.pack_into("<I", strtab, 0, len(strtab))
         out += strtab
         with open(path, "wb") as f:
