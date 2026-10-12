@@ -2,6 +2,8 @@
 #include "common/pin.h"
 #include "core/conv.h"
 #include "vehicle/crashprops.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7964 = 30.0f;
 #include "vehicle/entitytable.h"
 #include "net/netsession_min.h"
 #include "gamemodes/modes007.h"

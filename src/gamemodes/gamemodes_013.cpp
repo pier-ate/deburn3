@@ -2036,7 +2036,7 @@ synced:
     else if (mode->V38())
         timeout = 60.0f;
     else
-        timeout = 10.0f;
+        timeout = g_k3A7F34;
     int present = 0;
     for (int i = 0; i < g_netSession.m_numPlayers; i++) {
         if (g_netSession.m_players[i])
@@ -2046,7 +2046,7 @@ synced:
         if (!(g_audioTime - mode->m_54 > timeout))
             return false;
     }
-    mode->m_58 = g_5A3718 + (mode->Slot44() ? 10.0f : 5.0f);
+    mode->m_58 = g_5A3718 + (mode->Slot44() ? g_k3A7F34 : 5.0f);
     for (int i = 0; i < numPlayers; i++) {
         CNetPlayer *player = g_netSession.m_players[i];
         if (!player)

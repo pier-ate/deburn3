@@ -1,6 +1,7 @@
 // Online screen C_vt_003ABE84 (config/tu_split.csv tu 273, 0xB2520-0xB2FB0, .CRT$XCU segment 258:
 // headers H1 H2 H3 H5 H4 H6).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/hconst/h6.h"
 #include "frontend/online/screens_C_vt_003ABE84.h"
 #include "frontend/widgetmgr.h"
@@ -370,7 +371,7 @@ void COnlineScreen3ABE84::ShowMenu(unsigned short count)
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 0, 0);
     else
         InitBodyChoice(body3, g_textBank->strings[0x2BB], p + 0x4a8, (unsigned char)style3, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x644);

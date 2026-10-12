@@ -2,6 +2,7 @@
 // 0x17A0F0-0x17A530; ../Export/ValueDB/Score.cfg). Add/TryStart follow in score_001/score_002.
 #include "score/boostbar.h"
 #include "core/valuedb.h"
+#include "core/rdataconst.h"
 #include "game/raceobj.h"
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_frameTime
@@ -43,7 +44,7 @@ void RegisterBoostBarTuning()
     RegisterFloats(&g_minBoostTime, "Minimum Boost Time (seconds)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 0.0f, 0);
     RegisterFloats(&g_minBoostRecoveryTime, "Minimum Boost Recovery Time (seconds)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 0.0f, 0);
     RegisterFloats(g_boostBarSizes, "Boost Bar sizes (Boost Units)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 720.0f, 4);
-    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 10.0f, 4);
+    RegisterFloats(g_boostEarningMult, "Boost Earning Multiplier", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, g_k3A7F34, 4);
     RegisterFloats(g_boostRate, "Boost Rate (Boost Units per Second)", "Boost Bar", "../Export/ValueDB/Score.cfg", 0.0f, 720.0f, 4);
 }
 

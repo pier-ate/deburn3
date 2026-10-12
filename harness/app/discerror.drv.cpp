@@ -1,6 +1,8 @@
 // Harness driver for src/app/discerror.cpp.
 #include "game/raceobj.h"
 #include "cg1/filedevice.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7964 = 30.0f;
 
 CRaceObj g_race;                        // 0x004A71A0 (input at +0x706C = 0x004AE20C)
 CRaceObj *volatile g_racePtr = &g_race;

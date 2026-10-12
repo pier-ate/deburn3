@@ -3,6 +3,7 @@
 // the state is entered.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/input.h"
+#include "core/rdataconst.h"
 
 // XInitDevices (0x00363D8A, XAPI) comes from <xtl.h> (via game/input.h -> cg1/xinputpad.h).
 
@@ -27,7 +28,7 @@ extern int g_gm4D64D8;                          // 0x004D64D8 (g_graphicsManager
 static __forceinline float DiscErrorCentreX(const wchar_t *text)
 {
     float half = (float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * 0.5f;
-    float width = HudFontTextWidth(g_font, (const unsigned short *)text) * 30.0f;
+    float width = HudFontTextWidth(g_font, (const unsigned short *)text) * g_k3A7964;
     return half - width * 0.5f;
 }
 
@@ -81,8 +82,8 @@ void ShowDiscError(int drive, int arg)
         g_graphicsManager.RenderWater(0);
         HudBeginBatch();
         Set2DMode(0);
-        DrawFontString(g_font, line1, DiscErrorCentreX(line1), 200.0f, 30.0f, &colour.x);
-        DrawFontString(g_font, line2, DiscErrorCentreX(line2), 240.0f, 30.0f, &colour.x);
+        DrawFontString(g_font, line1, DiscErrorCentreX(line1), 200.0f, g_k3A7964, &colour.x);
+        DrawFontString(g_font, line2, DiscErrorCentreX(line2), 240.0f, g_k3A7964, &colour.x);
         if (g_2dBatchCount > 0)
             Flush2D();
         HudEndBatch();

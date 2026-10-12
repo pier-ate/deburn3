@@ -2,6 +2,7 @@
 // 273: headers H1 H2 H3 H5 H4 H6). 29 functions; only slot 0 is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "frontend/C_vt_003AB4E0.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
 #include "assets/idlist.h"
@@ -369,7 +370,7 @@ void C_vt_003AB4E0::Update(int dt)
         if (Raw<int>(0x230) == 0)
             m_stateTime = ft * 5.0f + m_stateTime;
         else
-            m_stateTime = ft * 10.0f + m_stateTime;
+            m_stateTime = ft * g_k3A7F34 + m_stateTime;
         if (1.0f > m_stateTime) {
             Func_BD9C0();
             Func_BCBA0(this);

@@ -1,6 +1,8 @@
 // Harness driver for src/app/boottask.cpp: the boot task's Reset/Stop through its vtable (the
 // task base pointer) and the online pad reads.
 #include "game/input.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7950 = 20.0f;
 #include "app/boottask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "debug/entitymgr.h"

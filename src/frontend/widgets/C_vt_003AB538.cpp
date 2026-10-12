@@ -3,6 +3,7 @@
 // string formatters its screen uses.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "core/hconst/h7.h"
 #include <stdio.h>
 #include "frontend/widgetmgr.h"
@@ -95,7 +96,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     Raw<float>(0x74) = 0.0f;
     Raw<float>(0x7C) = 1.0f;
     Raw<CFont *>(0x80) = g_font;
-    Raw<float>(0x78) = 30.0f;
+    Raw<float>(0x78) = g_k3A7964;
     Raw<short>(0x84) = -1;
     Raw<short>(0x86) = -1;
     for (int i = 0; i < 5; i++)
@@ -249,7 +250,7 @@ void C_vt_003AB538::Func_D1830(bool flag, int index, float x)
         Raw<float>(0x64) = 0.0f;
         height = 40.0f;
     } else {
-        height = 30.0f;
+        height = g_k3A7964;
     }
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x38 + index * 4);
     CVec2 pivot(0.5f, 0.5f);
@@ -440,7 +441,7 @@ CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
         Raw<float>(0xF4) = y;
         float k = (float)(n - 1);
         y += 40.0f;
-        y += k * 30.0f;
+        y += k * g_k3A7964;
         y += k * 2.0f;
         break;
     }
@@ -448,7 +449,7 @@ CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
         float f = g_fe_5710B8 * 2.0f + (float)(g_fe_5710B0 * 5);
         float k = (float)(n - 1);
         y = g_fe_5710B8 + 40.0f;
-        y += k * 30.0f;
+        y += k * g_k3A7964;
         y += k * 2.0f;
         y += f;
         Raw<float>(0xF4) = f;
@@ -464,7 +465,7 @@ CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
         float f = g_fe_5710B8 * 2.0f + Raw<CFeSpriteDef *>(0x8C)->size.y;
         float k = (float)(n - 1);
         y = g_fe_5710B8 + 40.0f;
-        y += k * 30.0f;
+        y += k * g_k3A7964;
         y += k * 2.0f;
         y += f;
         Raw<float>(0xF4) = f;

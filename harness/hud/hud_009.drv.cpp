@@ -1,5 +1,7 @@
 // Harness driver for src/hud/hud_009.cpp (HUD manager loops).
 #include "hud/hud013widget.h"
+#include "core/rdataconst.h"
+extern const float g_k3A2D50 = 2.5f;
 #include "hud/distancewidget.h"
 #include "hud/timerwidget.h"
 #include "hud/messagewidget.h"

@@ -1,6 +1,8 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB538.cpp.
 #include "frontend/widgetmgr.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7964 = 30.0f;
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
 #include "frontend/feicons.h"

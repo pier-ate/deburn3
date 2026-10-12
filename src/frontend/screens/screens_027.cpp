@@ -1,5 +1,6 @@
 // Front-end screens (config/tu_split.csv tu 236, 0x89950-0x89FE0: headers H1 H2 H3 H5 H4 H6).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/hconst/h6.h"
 #include "frontend/p23_fe.h"
 #include "core/textbank.h"
@@ -268,7 +269,7 @@ void C_vt_003ABE0C::Slot0()
             const unsigned short *text = obj->Text();
             if (view->m_04 != text) {
                 view->m_04 = text;
-                g_widgetMgr.m_w0D08.SetText(text, 1, 0, 140.0f);
+                g_widgetMgr.m_w0D08.SetText(text, 1, 0, g_k395D54);
             }
         }
     }

@@ -1,6 +1,7 @@
 // HUD manager (provisional; config/tu_split.csv tu 102, 0x52AB0-0x53BE0): mode widget set-up and the
 // per-view update / render / free loops. The set-up function at 0x52AB0 is not attempted here.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "hud/hud013widget.h"
 #include "hud/distancewidget.h"
 #include "hud/timerwidget.h"
@@ -360,7 +361,7 @@ void CHudPlayer::Update(float dt)
         fade -= dt;
         if (fade < 0.0f)
             fade = 0.0f;
-        SetWidgetsFade(1.0f - fade * 2.5f);
+        SetWidgetsFade(1.0f - fade * g_k3A2D50);
         if (fade == 0.0f) {
             if (pending != 6)
                 SetState(pending);

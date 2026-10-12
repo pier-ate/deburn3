@@ -3,6 +3,7 @@
 #include <math.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -33,9 +34,9 @@ bool C_vt_003AB4D8::Init()
 
     CFeSpriteDef *panel = g_feTexDict.Alloc(root, layer);
     m_panel = panel;
-    CVec2 size(120.0f, 40.0f);
+    CVec2 size(g_k3A1A00, 40.0f);
     CVec2 pivot(0.5f, 0.5f);
-    CVec2 anchor(320.0f, 290.0f);
+    CVec2 anchor(g_k396EB0, 290.0f);
     panel->SetupText(&anchor, &pivot, &size, 5, 0.0f);
 
     // Lay the text out at its widest, then blank it.
@@ -47,7 +48,7 @@ bool C_vt_003AB4D8::Init()
     CFeSpriteDef *text = g_feTexDict.Alloc(root, textLayer);
     m_textSprite = text;
     CVec2 textPivot(0.5f, 0.5f);
-    CVec2 textAnchor(320.0f, 290.0f);
+    CVec2 textAnchor(g_k396EB0, 290.0f);
     text->SetupFontText(g_font, &textAnchor, &textPivot, &g_feFade.colour, m_text.c,
                         g_2dTextDrawB[1], 50.0f);
     CFeTextScale scale = { 2.0f / text->size.x, 2.0f / text->size.y };

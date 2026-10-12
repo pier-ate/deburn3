@@ -5,6 +5,9 @@
 #define FE_SETUPTEXT
 #define FE_FONTTEXT
 #include "widget_standins.h"
+#include "core/rdataconst.h"
+extern const float g_k3A1A00 = 120.0f;
+extern const float g_k396EB0 = 320.0f;
 
 int     g_feTextureId;
 CFeFade g_feFade;

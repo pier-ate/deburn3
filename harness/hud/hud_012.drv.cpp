@@ -4,6 +4,7 @@
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "cg1/twod.h"
 #include "common/align.h"
 

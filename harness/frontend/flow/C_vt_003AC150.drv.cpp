@@ -1,5 +1,7 @@
 // Harness driver for src/frontend/flow/C_vt_003AC150.cpp.
 #include "frontend/C_vt_003AC150.h"
+#include "core/rdataconst.h"
+extern const float g_k3A1A00 = 120.0f;
 #include "frontend/online/onlinefe.h"
 #include "frontend/femode.h"
 #include "audio/soundmgr.h"

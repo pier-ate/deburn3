@@ -469,7 +469,7 @@ void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
         if (w->m_pos < 0.0f)
             w->m_pos = kBar_c14;
         else if (w->m_pos < kBar_c0c) {
-            float t = (kBar_c0c - w->m_pos) * 10.0f;
+            float t = (kBar_c0c - w->m_pos) * g_k3A7F34;
             w->m_pos = t * g_k3A69C4 + kBar_c30;
         } else if (w->m_pos < kBar_c30)
             w->m_pos = kBar_c30;
@@ -491,7 +491,7 @@ void PlaceBarGauge(CBarGauge *g, CBarWidget *w)
         float d = (kBar_c10 - g->slide) * 5.0f;
         x = d * kBar_c08 + kBar_bbc;
     } else if (g->slide < kBar_c20) {
-        float d = (kBar_c20 - g->slide) * 10.0f;
+        float d = (kBar_c20 - g->slide) * g_k3A7F34;
         x = d * kBar_c28 + kBar_bcc;
     } else if (g->slide < kBar_bd0)
         x = kBar_bd8;
@@ -528,11 +528,11 @@ void CBarWidget::Refresh(float dt)
     }
     float a;
     if (kBar_c0c > p)
-        a = 1.0f - (kBar_c0c - p) * 10.0f;
+        a = 1.0f - (kBar_c0c - p) * g_k3A7F34;
     else if (kBar_c30 > p)
         a = 1.0f;
     else
-        a = (kBar_c04 - p) * 10.0f;
+        a = (kBar_c04 - p) * g_k3A7F34;
     if (!m_20) {
         CHudView *view = &m_owner->players[m_player].view;
         m_20 = (int)view->AllocSprite(m_poolId + 1, m_root);

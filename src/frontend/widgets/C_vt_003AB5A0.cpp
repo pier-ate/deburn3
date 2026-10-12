@@ -3,6 +3,7 @@
 // p20_fe: the row layout helpers (0xCCF00, 0xCCFF0, 0xCD0A0) and the cursor poll (0xCD2A0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -95,7 +96,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             PlaceIcon(i, 320.0f);
         }
     } else {
-        extra = 30.0f;
+        extra = g_k3A7964;
         Raw<float>(0x50) = Raw<float>(0x50) - 32.0f - ((float)rows - 1.0f) * 32.0f;
         for (int i = 0; i < rows; i++) {
             if (!Raw<CFeSpriteDef *>(0x20 + i * 4))
@@ -114,7 +115,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
             CVec2 *rowPos = (CVec2 *)&pts.z;
             CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + i * 4);
             spr->SetupFontText(g_font, rowPos, pivot, &g_feFade.colour,
-                               Raw<const unsigned short *>(0x10 + i * 8), DrawFeMenuText, 30.0f);
+                               Raw<const unsigned short *>(0x10 + i * 8), DrawFeMenuText, g_k3A7964);
             spr->textScale.x = 1.0f / spr->size.x;
             spr->textScale.y = 1.0f / spr->size.y;
             spr->m_2C = -1.0f;
@@ -163,7 +164,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     Raw<short>(0x7C) = -1;
     Raw<short>(0x7E) = -1;
     Raw<float>(0x74) = 1.0f;
-    Raw<float>(0x70) = 30.0f;
+    Raw<float>(0x70) = g_k3A7964;
     Raw<int>(0x20) = 0;
     Raw<int>(0x24) = 0;
     Raw<int>(0x28) = 0;
@@ -419,7 +420,7 @@ void C_vt_003AB5A0::PlaceLabel(int index, float x, bool flag)
         Raw<float>(0x5C) = 0.0f;
         height = 40.0f;
     } else {
-        height = 30.0f;
+        height = g_k3A7964;
         style = 0;
     }
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x20 + index * 4);
@@ -492,7 +493,7 @@ void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
     if (mode == 8)
         h = g_promptIconSize.h;
     else if (mode != 0 && mode != 1)
-        h = 30.0f;
+        h = g_k3A7964;
     float off = h * half;
     if (Raw<bool>(0x95)) {
         CVec2 pos(g_promptLayoutB[4], (Raw<float>(0x50) - off - g_promptLayoutB[1]) * half + g_promptLayoutB[1]);

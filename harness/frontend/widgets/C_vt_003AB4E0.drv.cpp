@@ -1,6 +1,8 @@
 // HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB4E0.cpp.
 #include "frontend/C_vt_003AB4E0.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7F34 = 10.0f;
 #define FE_W3B_SET
 #define FE_SETUPTEXT
 #include "frontend/widgets/widget_standins.h"

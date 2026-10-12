@@ -1,6 +1,7 @@
 // Front-end screen C_vt_003AC0B8 (g_screenMgr+0xAEA0, the game-filter options) (config/tu_split.csv
 // tu 266, 0xAB320-0xAB850: headers H1 H2 H3 H5 H4 H6 H7).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/p23_fe.h"
@@ -63,7 +64,7 @@ bool C_vt_003AC0B8::Func_AB320(const SLobbyFilter *filter)
     view->m_body[2].m_0e = 0;
     view->m_body[2].m_10 = 0;
     view->m_body[2].m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(&view->m_header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.Func_EF170(&view->m_header, g_k398CC0, body);
     view->m_08 = view->m_filter->a;
     view->m_04 = 0;
     view->m_0c = view->m_filter->b;

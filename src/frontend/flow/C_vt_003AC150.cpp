@@ -1,6 +1,7 @@
 // Menu-flow state C_vt_003AC150 (g_menuFlow+0x178) (config/tu_split.csv tu: 0x6A130-0x6B380,
 // .CRT$XCU segment: headers H1 H2 H3 H5 H4 H6 H7). The online results step.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/hconst/h6.h"
 #include "core/hconst/h7.h"
 #include "frontend/C_vt_003AC150.h"
@@ -81,7 +82,7 @@ void C_vt_003AC150::Tick()
         break;
     case 1:
     case 3:
-        if (m_timer > 120.0f)
+        if (m_timer > g_k3A1A00)
             mode->Slot55();
         break;
     }

@@ -1,6 +1,8 @@
 // Harness driver for src/frontend/flow/flow_005.cpp.
 #include "frontend/flow.h"
 #include "common/conv.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7F34 = 10.0f;
 
 static void (*volatile g_clob)();
 static volatile int g_sink[8];

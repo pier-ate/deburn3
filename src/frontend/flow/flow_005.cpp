@@ -3,6 +3,7 @@
 // H5 H4 H6 H7).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"
 #include "core/hconst/h7.h"
 #include "frontend/flow.h"
 
@@ -41,7 +42,7 @@ void C_vt_003AC1B4::OnMessage(int msg, int a, int b, int c)
         break;
 
     case STATEMSG_UPDATE:
-        if (g_race.input.IdleTime(-1) > 10.0f) {
+        if (g_race.input.IdleTime(-1) > g_k3A7F34) {
             if (g_feCurrentScreen)
                 g_feFade.Reset();
             g_menuFlow.SetState(kState_0C0, 0);

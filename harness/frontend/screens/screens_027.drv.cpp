@@ -9,6 +9,8 @@
 #define SS_SETTEXT
 #define SS_F0EA0
 #include "screen_standins.h"
+#include "core/rdataconst.h"
+extern const float g_k395D54 = 140.0f;
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
 #define P23_TABLES

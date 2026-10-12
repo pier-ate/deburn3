@@ -1,6 +1,7 @@
 // Crash-physics object accessors (config/tu_split.csv: 0x10C3B0-0x10EDF0).
 #include "core/defs.h"
 #include "vehicle/crashprops.h"
+#include "core/rdataconst.h"
 #include "vehicle/entitytable.h"
 #include "vehicle/surfaces.h"
 #include "net/netsession_min.h"
@@ -476,7 +477,7 @@ void Func_10ED30(CRecordTable *table, CVehicle *car)
         return;
     float v = c->m_194;
     CVec4 pos = c->m_160;
-    if (c->m_116C - pos.y > 30.0f) {
+    if (c->m_116C - pos.y > g_k3A7964) {
         table->m_rng.Int();
         float r = (float)(unsigned)table->m_rng.a * g_breakerRandScale;
         if ((v - 8000.0f) * (1.0f / 17000.0f) > r)

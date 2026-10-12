@@ -4,6 +4,7 @@
 #include "core/defs.h"
 #include "core/maths.h"
 #include "game/input.h"
+#include "core/rdataconst.h"
 #include "app/boottask.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "debug/entitymgr.h"
@@ -252,7 +253,7 @@ bool CBootTask::Start()
         g_raceViewReset = false;
         g_raceViewFlag = false;
         if (g_bootKeepView == 0) {
-            d->m_220 = 20.0f;
+            d->m_220 = g_k3A7950;
             d->m_224 = -135.0f;
         }
         d->m_228 = 0.0f;

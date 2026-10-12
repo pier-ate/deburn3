@@ -1,6 +1,8 @@
 // Harness driver for src/world/pickups.cpp.
 #include "world/worldenv.h"
 #include "game/statustable.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7950 = 20.0f;
 
 static void (*volatile g_fp)();
 volatile int g_sink;

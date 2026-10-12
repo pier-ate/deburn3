@@ -3,6 +3,7 @@
 // C_vt_003AB528.cpp by consolidation4); the virtuals (0xEFF90/0xF0910) and SetItem (0xEF600) aren't decompiled yet.
 // (p12_fe)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"
 #include "core/hconst/h6.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"         // g_feFade
@@ -304,7 +305,7 @@ void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
         height = 40.0f;
         Raw<float>(0xE0) = 0.0f;
     } else {
-        height = 30.0f;
+        height = g_k3A7964;
     }
     const unsigned short *text = *(const unsigned short **)it;
     float w = HudFontTextWidth(font, text);
@@ -316,7 +317,7 @@ void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
             height = 40.0f;
             Raw<float>(0xE0) = 0.0f;
         } else {
-            height = 30.0f;
+            height = g_k3A7964;
         }
         text = *(const unsigned short **)it;
         w = HudFontTextWidth(font, text);

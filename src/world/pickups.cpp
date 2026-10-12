@@ -2,6 +2,7 @@
 // .CRT$XCU segment 468). 0x18B250 (the 2.5 KB state machine) is not decompiled.
 // Placeholder names.
 #include "world/worldenv.h"
+#include "core/rdataconst.h"
 #include "game/statustable.h"
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_worldTime
@@ -34,8 +35,8 @@ void CWorldEnv::Update()
     if (!Data())
         return;
     int numRacers = g_raceState.numRacers;
-    float b = 20.0f;
-    float a = 20.0f;
+    float b = g_k3A7950;
+    float a = g_k3A7950;
     float time = g_worldTime;
     for (int i = 0; i < m_numSlots; i++)
         m_slots[i].Update(time);

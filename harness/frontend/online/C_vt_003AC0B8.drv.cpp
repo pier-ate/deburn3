@@ -7,6 +7,8 @@
 #define SS_REFRESH
 #define SS_D4700
 #include "../screens/screen_standins.h"
+#include "core/rdataconst.h"
+extern const float g_k398CC0 = 240.0f;
 #define P23_OPEN
 #define P23_EF170
 #define P23_F141400

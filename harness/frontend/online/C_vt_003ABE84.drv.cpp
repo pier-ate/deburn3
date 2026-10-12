@@ -1,5 +1,7 @@
 // Harness driver for src/frontend/online/C_vt_003ABE84.cpp.
 #include "frontend/online/screens_C_vt_003ABE84.h"
+#include "core/rdataconst.h"
+extern const float g_k398CC0 = 240.0f;
 #define FE_STANDIN_PLAY
 #define FE_STANDIN_FADE
 #define FE_DEFINE_SCREEN_GLOBALS
