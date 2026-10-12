@@ -1,0 +1,285 @@
+"""Point src-defined data at the original's copy in the final link's data blob (tools/finallink.py --data-redirect).
+
+A measurement step (esc61, docs/research/final-link.md "esc61 data placement"), not a build step. In the hybrid link
+the src objects are /GL, so their data (globals, string and float literals, vtables) is emitted by LTCG after every
+non-LTCG contribution, i.e. after the data blob that already holds the original's copy of the same objects at the
+original's offsets. LTCG decides that placement; no object or section order moves an LTCG data item into the blob.
+So this rewrites, in default.exe before imagebld, every HIGHLOW base-relocation site whose value lies in a
+src-defined data object to the same offset in the blob copy of that object. Code generation is unchanged (the
+objects and the link are the same); only the addresses stored in code and data move. Read the result as "what the
+link would look like if src data were placed at its original address".
+
+Which original object a src symbol is:
+  - global (`?g_x@@3HA`, C names): config/symbols.csv / declaration comments (mvplink.load_name_maps datas, by
+    identifier); size from the decoration, build/map/sizeof_cache.json, else the gap to the next map symbol;
+  - string literal (`??_C@_0`/`??_C@_1`): our bytes up to the terminator, found once in the original .rdata at a
+    string start (the byte before is NUL); the LTCG string area (from 0x383000) is preferred when it holds a copy;
+  - float literal (`__real@<hex>`): the value, found once in the original float pool 0x3B1684-0x3B2354 (else once in
+    all of .rdata), aligned to its size;
+  - vtable (`??_7`): its slots translated to original function addresses (src functions by src_va.csv, blob
+    functions by `_f_<va>`), found once in the original .rdata.
+Ambiguous or unknown objects are left where LTCG put them and counted.
+Writes DIR/data_redirects.csv (one row per object: kind, symbol, ours, original, size, sites, why).
+"""
+import bisect
+import collections
+import csv
+import json
+import os
+import re
+import struct
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import mvplink  # noqa: E402
+
+MAPLINE = re.compile(r"\s*([0-9a-f]{4}):([0-9a-f]{8})\s+(\S+)\s+([0-9a-f]{8})\s+(f\s+)?(i\s+)?(\S+)\s*$")
+FLOAT_POOL = (0x3B1684, 0x3B2354)
+LTCG_STRINGS = 0x383000
+LTCG_LIBS = ("d3d8ltcg:", "xgraphicsltcg:")
+
+
+def read_map(mapf):
+    out = []
+    for line in open(mapf, errors="replace"):
+        m = MAPLINE.match(line)
+        if m and m.group(3) != "___ImageBase":
+            out.append((int(m.group(4), 16), m.group(3), bool(m.group(5)), m.group(7)))
+    return out
+
+
+class Pe:
+    def __init__(self, path):
+        self.path = path
+        self.d = bytearray(open(path, "rb").read())
+        d = self.d
+        pe = struct.unpack_from("<I", d, 0x3C)[0]
+        nsec, opt = struct.unpack_from("<H", d, pe + 6)[0], struct.unpack_from("<H", d, pe + 20)[0]
+        self.base = struct.unpack_from("<I", d, pe + 24 + 28)[0]
+        self.rel_rva, self.rel_size = struct.unpack_from("<II", d, pe + 24 + 96 + 5 * 8)
+        self.secs = []
+        for k in range(nsec):
+            o = pe + 24 + opt + 40 * k
+            vsize, rva, rsize, raw = struct.unpack_from("<IIII", d, o + 8)
+            self.secs.append((d[o:o + 8].rstrip(b"\0").decode(), vsize, rva, rsize, raw))
+
+    def foff(self, rva):
+        for _n, vsize, srva, rsize, raw in self.secs:
+            if srva <= rva < srva + min(vsize, rsize):
+                return raw + rva - srva
+        return None
+
+    def read(self, va, n):
+        fo = self.foff(va - self.base)
+        return bytes(self.d[fo:fo + n]) if fo is not None else None
+
+    def highlow_sites(self):
+        """file offsets of every HIGHLOW base-relocation site"""
+        d, p = self.d, self.foff(self.rel_rva)
+        end = p + self.rel_size
+        while p < end:
+            page, bsize = struct.unpack_from("<II", d, p)
+            if bsize < 8:
+                break
+            for k in range(8, bsize, 2):
+                e = struct.unpack_from("<H", d, p + k)[0]
+                if e >> 12 == 3:
+                    fo = self.foff(page + (e & 0xFFF))
+                    if fo is not None:
+                        yield fo
+            p += bsize
+
+
+def find_unique(hay, hay_va, needle, align=1, lo=None, hi=None, string_start=False):
+    """the one VA of `needle` in hay (optionally inside [lo, hi), aligned, preceded by NUL); None if 0 or 2+."""
+    hits, i = [], hay.find(needle)
+    while i >= 0:
+        va = hay_va + i
+        if va % align == 0 and (lo is None or lo <= va < hi) and (not string_start or i == 0 or hay[i - 1] == 0):
+            hits.append(va)
+            if len(hits) > 1:
+                return None, 2
+        i = hay.find(needle, i + 1)
+    return (hits[0], 1) if hits else (None, 0)
+
+
+DEFLINE = re.compile(r"^(?!extern\b|static\b|typedef\b|return\b)[A-Za-z_][^;(){}=/]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*"
+                     r"(?:=[^;]*)?;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b")
+
+
+def definition_addresses():
+    """{identifier: va} from file-scope definitions WITH an initialiser in src (`float g_x = 1.0f; // 0x003C846C`).
+    datadefs.data_address_map misses these: its declarator group also swallows `= value`. Not fixed there, because
+    mvplink resolves names through it and its results must not change."""
+    import glob
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out = {}
+    for f in glob.glob(os.path.join(root, "src", "**", "*.cpp"), recursive=True):
+        for line in open(f, encoding="utf-8", errors="replace"):
+            m = DEFLINE.match(line)
+            if m:
+                out.setdefault(m.group(1), int(m.group(2), 16))
+    return out
+
+
+def redirect(out_dir, x, blobs, src_obj_names, datas, src_va):
+    """Rewrite default.exe in out_dir (see the module docstring). -> summary dict."""
+    datas = dict(datas)
+    for k, v in definition_addresses().items():
+        datas.setdefault(k, v)
+    exe = Pe(os.path.join(out_dir, "default.exe"))
+    syms = read_map(os.path.join(out_dir, "default.map"))
+    addrs = sorted({a for a, *_ in syms})
+    rd = next(s for s in x.sections if s["name"] == ".rdata")
+    rdata = x.read_va(rd["va"], rd["rsize"])
+    # displacement (our PE address - original VA) of each blob data region, from its _d_<va> symbols
+    bases = collections.defaultdict(set)
+    for a, s, f, o in syms:
+        m = re.match(r"_d_([0-9a-f]{8})$", s)
+        if m:
+            r = blobs.region_of(int(m.group(1), 16))
+            if r is not None and r["sec"] != ".text":
+                bases[r["name"]].add(a - int(m.group(1), 16))
+    bases = {k: next(iter(v)) for k, v in bases.items() if len(v) == 1}
+
+    def blob_addr(va):
+        r = blobs.region_of(va)
+        return va + bases[r["name"]] if r is not None and r["name"] in bases else None
+    # our function address -> original VA (for vtable slots)
+    sym_addr = {s: a for a, s, f, o in syms}
+    fn_orig = {}
+    for va, s in src_va.items():
+        if s in sym_addr:
+            fn_orig[sym_addr[s]] = va
+    for a, s, f, o in syms:
+        m = re.match(r"_f_([0-9a-f]{8})$", s)
+        if m:
+            fn_orig.setdefault(a, int(m.group(1), 16))
+    cache = {}
+    try:
+        import mvpsizecheck
+        for e in mvpsizecheck.load_size_cache().values():
+            for q, n in e.get("sizes", {}).items():
+                cache.setdefault(q, n)
+    except Exception:   # noqa: BLE001 - sizes are best effort
+        mvpsizecheck = None
+    text_lo = min(sec[2] for sec in exe.secs if sec[0] == ".text") + exe.base
+    text_hi = max(sec[2] + sec[1] for sec in exe.secs if sec[0] == ".text") + exe.base
+    rows, wins, seen_orig = [], [], set()
+    for a, s, f, o in syms:
+        # src objects, and the LTCG library members: a literal COMDAT is taken from the LTCG output, so the 1.0f the
+        # game code reads can be owned by d3d8ltcg:state.obj (the original's pool copy at 0x3B168C is shared too)
+        ltcg = o in src_obj_names or (o.startswith(LTCG_LIBS) and s.startswith(("__real@", "??_C@")))
+        if f or not ltcg or text_lo <= a < text_hi:
+            continue
+        i = bisect.bisect_right(addrs, a)
+        gap = (addrs[i] - a) if i < len(addrs) else 0
+        kind, va, size, why = None, None, None, ""
+        if s.startswith("??_C@_0") or s.startswith("??_C@_1"):
+            kind = "string"
+            wide = s.startswith("??_C@_1")
+            b = exe.read(a, max(gap, 2)) or b""
+            term = b"\0\0" if wide else b"\0"
+            k = 0
+            while k < len(b) and b[k:k + len(term)] != term:
+                k += 2 if wide else 1
+            if k >= len(b):
+                why = "no terminator within the gap"
+            else:
+                needle = b[:k] + term
+                size = len(needle)
+                va, n = find_unique(rdata, rd["va"], needle, 2 if wide else 1, LTCG_STRINGS, rd["va"] + rd["rsize"],
+                                    True)
+                if va is None:
+                    va2, n2 = find_unique(rdata, rd["va"], needle, 2 if wide else 1, string_start=True)
+                    va, why = (va2, "") if va2 is not None else (None, f"{'ambiguous' if max(n, n2) > 1 else 'absent'}")
+        elif s.startswith("__real@"):
+            kind = "float"
+            h = s[7:]
+            size = len(h) // 2
+            needle = int(h, 16).to_bytes(size, "little")
+            va, n = find_unique(rdata, rd["va"], needle, size, *FLOAT_POOL)
+            if va is None:
+                va, n = find_unique(rdata, rd["va"], needle, size)
+                why = "" if va is not None else ("ambiguous" if n > 1 else "absent")
+        elif s.startswith("??_7"):
+            kind = "vtable"
+            n = min(gap // 4, 512)
+            b = exe.read(a, 4 * n) or b""
+            slots = [fn_orig.get(v) for v in struct.unpack(f"<{len(b) // 4}I", b)]
+            while slots and slots[-1] is None:
+                slots.pop()
+            if not slots or None in slots:
+                why = "slot not mapped to an original function"
+            else:
+                size = 4 * len(slots)
+                va, n = find_unique(rdata, rd["va"], struct.pack(f"<{len(slots)}I", *slots), 4)
+                why = "" if va is not None else ("ambiguous" if n > 1 else "absent")
+        elif mvplink.classify(s) in ("data", "cdata") and not s.startswith(("??_", "__")):
+            kind = "global"
+            name = mvplink.ident(s) if s.startswith("?") else s[1:]
+            va = datas.get(name)
+            if va is None:
+                why = "no original address"
+            else:
+                size = (mvpsizecheck.decor_size(s) if mvpsizecheck else None) or cache.get(
+                    mvplink.qualified(s) or name) or gap
+        else:
+            continue
+        dst = blob_addr(va) if va is not None else None
+        if va is not None and dst is None:
+            why, va = why or "original address outside the data blob", None
+        if va is not None and va in seen_orig:
+            why, va = "original object already claimed by another symbol", None
+        if va is not None:
+            seen_orig.add(va)
+            wins.append([a, a + max(size or 4, 1), dst, s, 0])
+        rows.append(dict(kind=kind, sym=s, ours=a, orig=va, size=size, why=why))
+    wins.sort()
+    kept = []
+    for w in wins:     # LTCG data never overlaps; a window over-long by the gap fallback is cut at the next one
+        if kept and w[0] < kept[-1][1]:
+            kept[-1][1] = w[0]
+        kept.append(w)
+    los = [w[0] for w in kept]
+    sites = 0
+    for fo in exe.highlow_sites():
+        v = struct.unpack_from("<I", exe.d, fo)[0]
+        i = bisect.bisect_right(los, v) - 1
+        if i >= 0 and v < kept[i][1]:
+            w = kept[i]
+            struct.pack_into("<I", exe.d, fo, w[2] + v - w[0])
+            w[4] += 1
+            sites += 1
+    open(exe.path, "wb").write(exe.d)
+    nsites = {w[3]: w[4] for w in kept}
+    with open(os.path.join(out_dir, "data_redirects.csv"), "w", newline="") as fh:
+        wr = csv.writer(fh)
+        wr.writerow(["kind", "symbol", "ours", "orig", "size", "sites", "why"])
+        for r in rows:
+            wr.writerow([r["kind"], r["sym"], f"0x{r['ours']:08X}", r["orig"] and f"0x{r['orig']:08X}", r["size"],
+                         nsites.get(r["sym"], ""), r["why"]])
+    summ = {}
+    for r in rows:
+        k = summ.setdefault(r["kind"], dict(redirected=0, left=0, reasons=collections.Counter()))
+        if r["orig"] is not None:
+            k["redirected"] += 1
+        else:
+            k["left"] += 1
+            k["reasons"][r["why"]] += 1
+    summ = {k: dict(v, reasons=dict(v["reasons"])) for k, v in summ.items()}
+    summ["sites"] = sites
+    # data order: of the redirected objects, how many LTCG emitted in the original's relative order (longest
+    # increasing subsequence of original addresses, taken in our address order), per kind and over all
+    def lis(seq):
+        tails = []
+        for v in seq:
+            k = bisect.bisect_left(tails, v)
+            tails[k:k + 1] = [v]
+        return len(tails)
+    placed = sorted((r["ours"], r["orig"], r["kind"]) for r in rows if r["orig"] is not None)
+    summ["order_lis"] = {k: [lis([o for _a, o, kk in placed if kk == k]), sum(1 for p in placed if p[2] == k)]
+                         for k in sorted({p[2] for p in placed})}
+    summ["order_lis"]["all"] = [lis([o for _a, o, _k in placed]), len(placed)]
+    json.dump(summ, open(os.path.join(out_dir, "data_redirects.json"), "w"), indent=1)
+    return summ

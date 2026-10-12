@@ -35,6 +35,7 @@ import glob
 import json
 import os
 import re
+import struct
 import subprocess
 import sys
 
@@ -84,7 +85,7 @@ def tu_of():
 class FinalBlobs(mvplink.Blobs):
     """mvplink's blobs plus one COMDAT region per undecompiled game function and the initialiser bodies."""
 
-    def __init__(self, x, hits, game_ranges, init_blob=True):
+    def __init__(self, x, hits, game_ranges, init_blob=True, data_at_orig=False):
         super().__init__(x, hits)
         self.regions += [dict(name=f"g_{a:06x}", sec=".text", start=a, end=b, chars=Coff.CODE, align=16, comdat=2)
                          for a, b in game_ranges]
@@ -101,6 +102,26 @@ class FinalBlobs(mvplink.Blobs):
             self.regions.append(dict(name="bss", sec=".bss", start=cut, end=da["end"], chars=Coff.BSS, align=32,
                                      bss=True, raw_end=cut))
             da["end"] = cut
+        if data_at_orig:
+            # --data-at-orig (esc61): the original .rdata, .data and its zero-fill tail as one contiguous run right
+            # after the kernel thunk table (.idata$5). All three are plain `.rdata` contributions: in that group the
+            # non-LTCG objects come in command-line order (the three blob objects are consecutive and precede
+            # mvp_support and the libraries) and LTCG's data comes after all of them, so nothing lands inside the
+            # run. (`.idata$x/y/z` groups don't work: only .idata$5 is merged into .rdata; the rest becomes an
+            # .idata section that imagebld drops.) Every original data address is then at its original offset from
+            # the thunk table; a .text$ya pad (main) moves the whole run to the original VA. Not a runnable layout:
+            # .data lands in the read-only section, and the libraries'/LTCG's own data follows the run.
+            for r in self.regions:
+                if r["name"] == "rdata":
+                    r.update(align=16)     # 0x36BA10: 16-aligned, directly after the 0x250-byte IAT
+                # the same characteristics as .rdata too: a writable `.rdata` contribution becomes a second PE
+                # section of that name, placed after .data. Alignment 16 for all three: the group starts at its
+                # largest contribution alignment, and 32 would put it at 0x260 instead of right after the IAT
+                # (0x36B7C0 + 0x250); 0x3B2360 and the bss cut are 16-aligned anyway.
+                elif r["name"] == "data":
+                    r.update(sec=".rdata", chars=Coff.RDATA, align=16)
+                elif r["name"] == "bss":
+                    r.update(sec=".rdata", chars=Coff.RDATA, align=16, bss=False)   # raw zeros: contiguous run
         self._sorted = sorted(self.regions, key=lambda r: r["start"])
         self._starts = [r["start"] for r in self._sorted]
         self._ends = {r["end"]: r for r in self._sorted}
@@ -110,6 +131,19 @@ class FinalBlobs(mvplink.Blobs):
         if i >= 0 and va < self._sorted[i]["end"]:
             return self._sorted[i]
         return self._ends.get(va) if end_ok else None
+
+
+def pe_section_rvas(exe):
+    """[(name, rva)] of a PE image's sections."""
+    d = open(exe, "rb").read()
+    pe = struct.unpack_from("<I", d, 0x3C)[0]
+    nsec = struct.unpack_from("<H", d, pe + 6)[0]
+    opt = struct.unpack_from("<H", d, pe + 20)[0]
+    out = []
+    for i in range(nsec):
+        o = pe + 24 + opt + i * 40
+        out.append((d[o:o + 8].rstrip(b"\0").decode(), struct.unpack_from("<I", d, o + 12)[0]))
+    return out
 
 
 def order_name(sym):
@@ -142,11 +176,22 @@ def main():
     ap.add_argument("--no-init-blob", dest="init_blob", action="store_false",
                     help="don't carry the original .CRT$XCU initialiser bodies over (only src's initialisers remain; "
                          "pointers into the original bodies are zeroed, as in mvplink)")
-    ap.add_argument("--out", default=None, help="output directory (default build/finallink; objects always "
-                                                "build/finallink/obj)")
+    ap.add_argument("--out", default=None, help="output directory (default build/finallink; objects in "
+                                                "build/finallink/obj unless --obj-root)")
+    ap.add_argument("--obj-root", default=None, help="objects in DIR/obj instead of build/finallink/obj (a private "
+                                                     "snapshot while other agents compile)")
+    ap.add_argument("--data-at-orig", action="store_true",
+                    help="measurement layout (esc61, final-link.md): the original .rdata+.data+.bss blob as one run "
+                         "right after the thunk table, a .text$ya pad putting it at its original VA, and "
+                         "--data-redirect's src data definitions; the image does not run")
+    ap.add_argument("--data-redirect", action="store_true",
+                    help="with --data-at-orig: the data blob also defines every src-defined global, vtable, string "
+                         "and float literal at its original address (/FORCE:MULTIPLE; the blob definition wins)")
     a = ap.parse_args()
     global OUT
     ltcgfull.OUT = OUT          # objects: build/finallink/obj
+    if a.obj_root:
+        ltcgfull.OUT = os.path.abspath(a.obj_root)
     if a.out:
         OUT = os.path.abspath(a.out if os.path.isabs(a.out) else os.path.join(ROOT, a.out))
     os.makedirs(OUT, exist_ok=True)
@@ -182,7 +227,8 @@ def main():
     print(f"game functions: {len(gfuncs)}; annotated in compiled src: {len(annotated)}", flush=True)
 
     # pass 1: blobs for every function src doesn't annotate; learn which annotated ones our link really defines
-    blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob)
+    blobs = FinalBlobs(x, hits, [(va, end) for va, end in gfuncs if va not in annotated], a.init_blob,
+                       a.data_at_orig)
     blob_objs = blobs.build({va for va, _ in gfuncs if va not in annotated})
     rc, log, unres, dups, ok = mvplink.link(src_objs + blob_objs, {}, True, "pass1")
     print(f"pass 1: rc={rc} unresolved={len(unres)} duplicates={len(dups)} image={'yes' if ok else 'no'}", flush=True)
@@ -218,7 +264,7 @@ def main():
         f.write("\n".join(order_name(s) for s in order) + "\n")
     extra_args = [] if a.no_order else [f"/ORDER:@{orderf}"]
 
-    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob)
+    blobs = FinalBlobs(x, hits, blob_ranges, a.init_blob, a.data_at_orig)
     # the kernel thunk table keeps first-reference order: one discardable object referencing every __imp_ in the
     # original order, linked first, reproduces it (tools/delink.py, phase3-relink.md)
     imp = Coff()
@@ -271,6 +317,36 @@ def main():
               f"traps={len(traps)} zero-data={len(zeros)} image={'yes' if ok else 'no'}", flush=True)
         if (ok and rc == 0 and not unres) or p == a.passes + 1:
             break
+    pad = 0
+    if a.data_at_orig and ok and rc == 0:
+        # pad .text (a .text$ya group: after every .text contribution, before the initialiser bodies) until the
+        # .rdata section, i.e. the thunk table and the data run behind it, starts at the original's VA
+        rd_orig = next(s["va"] for s in x.sections if s["name"] == ".rdata")
+        for k in range(4):
+            secs = {}
+            for n_, rva_ in pe_section_rvas(os.path.join(OUT, "default.exe")):
+                secs.setdefault(n_, rva_)
+            rd_ours = GAME[0] + secs[".rdata"] - secs[".text"]
+            print(f"pad {k}: .rdata at {rd_ours:#x} (original {rd_orig:#x}), .text$ya pad {pad:#x}", flush=True)
+            if rd_ours == rd_orig:
+                break
+            if pad + rd_orig - rd_ours < 0:
+                print("  .rdata is already past the original's address: no pad can fix it", flush=True)
+                break
+            pad += rd_orig - rd_ours
+            pc = Coff()
+            pc.section(".text$ya", b"\xcc" * pad, Coff.CODE & ~0x00F00000 | Coff.align_flag(16))
+            padobj = os.path.join(OUT, "textpad.obj")
+            pc.write(padobj)
+            rc, log, unres, dups, ok = mvplink.link([imports] + game_objs + rest + init + sup + [stub, padobj],
+                                                    aliases, False, f"pad{k}", extra_args)
+            if not (ok and rc == 0):
+                break
+    redir = None
+    if a.data_redirect and ok and rc == 0:
+        import finaldata
+        redir = finaldata.redirect(OUT, x, blobs, {os.path.basename(o) for o in src_objs}, dnames, src_va)
+        print("data redirect: " + json.dumps(redir), flush=True)
     mvplink.write_tables(traps, zeros, aliases, why, blobs.ext_from)
     errs = [l for l in log.splitlines() if " error " in l or "fatal error" in l]
     warn4037 = sum(1 for l in log.splitlines() if "LNK4037" in l)
@@ -280,6 +356,7 @@ def main():
                    aliases=len(aliases), traps=len(traps), zero_data=len(zeros), link_rc=rc,
                    unresolved=len(unres), duplicates=sorted(dups)[:50], errors=errs[:50], blob_stats=blobs.stats,
                    order=not a.no_order, order_missing_lnk4037=warn4037,
+                   data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad,
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     if not (ok and rc == 0):

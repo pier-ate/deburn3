@@ -491,3 +491,93 @@ g_race2E1F0/g_752D30/g_752D31/g_752D80/g_localOwnerId (gamemodes_013), g_60EA24/
 functions differs -> masked-equal, 18 in the whole link, none lost in harness (TU counts unchanged). The same cure
 should apply to the other drivers' `harness_escape` arrays; 0x24940 (callee convention), WStrFormat-dependent
 functions and init-blob-called constructors are boundary cases, not this.
+
+## esc61 data placement (2026-10-13)
+
+Recommended step 1 (cause 5), measured. All three runs link the same object snapshot
+(`build/agent_esc61/objroot`), so the differences are layout only. Report: `build/reports/esc61_data.txt`.
+
+| run | identical | masked-equal | differs | not emitted | masked-equal: data operands all at the original / some moved |
+|---|---|---|---|---|---|
+| A default (`build/finallink_esc61a`) | 509 | 1,205 | 2,488 | 44 | 2 / 886 (5,085 of 5,087 operands moved) |
+| B `--data-at-orig` (`_esc61b`) | 688 | 1,026 | 2,488 | 44 | 207 / 502 (1,386 of 4,435) |
+| C B + `--data-redirect` (`_esc61c`) | **783** | 931 | 2,488 | 44 | **409** / 205 (375 of 4,143) |
+
+317 masked-equal functions have no data operand at all. Harness MATCH x identical goes 506 -> 779. The first
+differing `.text` byte stays at `0x11031` (CLoadQueue ctor, harness differs). Data placement can't move it: it is a
+code difference. B and C have the original `.rdata` + `.data` raw bytes at their VAs for 162,834 of 179,192 dwords. The
+rest are code pointers, because code moved.
+
+**What the linker allows (the B layout).** Data has no `/ORDER`. Within one section group, non-LTCG contributions come
+in command-line order and LTCG's data comes after all of them (ltcg-data-layout.md §1). So **no object or section
+order can put a src (/GL) data item inside or between blob pieces**: "split the blob around src globals and let our
+definitions fill the gaps" is impossible while src data is LTCG output. What does work is one contiguous blob at the
+original VA:
+- the original `.rdata`, `.data` and the `.data` zero-fill tail are all plain `.rdata` contributions, in three
+  consecutive objects. They need the **same characteristics as `.rdata`**: a writable `.rdata` contribution becomes a
+  second PE section of that name, placed after `.data`. They also need **alignment 16**: a group starts at its largest
+  contribution alignment, and with 32 the run starts at `+0x260` instead of directly after the 0x250-byte IAT.
+  `0x36BA10`, `0x3B2360` and the bss cut are 16-aligned anyway;
+- `.idata$x/y/z` groups do **not** work. Only `.idata$5` is merged into `.rdata`; the other groups become an `.idata`
+  section (CODE class), which imagebld drops;
+- a `.text$ya` pad of int3, between `.text` and the initialiser bodies `.text$yc`, moves `.rdata` to `0x36B7C0`.
+  `finallink.py` measures the PE and relinks once (pad `0x155A0` for this snapshot). The library sections are
+  0x854 smaller in total, so `.text$yc` ends up 0x854 past the original's `0x257580`. The initialiser bodies are
+  referenced only from the XCU table, so this doesn't matter here.
+
+The image does not run (`.data` is read-only and the XBE is 8 MB), and it isn't meant to.
+
+**C, `--data-redirect` (`tools/finaldata.py`).** This is a post-link rewrite of `default.exe` before imagebld. Every
+base-relocation site whose value lies in a src-defined data object is pointed at the blob copy of that object, at the
+same offset. Codegen is untouched. The objects found are 260 globals, 949 string literals, 606 float literals and
+156 vtables. Globals come from `datadefs.data_address_map` plus `finaldata.definition_addresses`, because
+data_address_map misses every initialised definition (`float g_x = 1.0f; // 0x...`: its declarator group swallows
+`= value`). That is left unfixed there, because mvplink resolves names through it. Strings are found by their bytes at a string start, preferring the LTCG
+string area from `0x383000`. Floats are found by value, once in the pool `0x3B1684`-`0x3B2354`. Vtables are found by
+their slots translated to original function addresses. Literals owned by `d3d8ltcg:`/`xgraphicsltcg:` members count
+too: `__real@3f800000` (1.0f) is owned by `d3d8ltcg:state.obj`, and 183 operands moved until it was included. The
+rewrite covers 15,974 sites. `data_redirects.csv`/`.json` list every object, and those left with a reason.
+
+**Data order of src (LTCG) data, measured from C** (longest increasing subsequence of original addresses in our
+order): strings 706/949, floats 234/606, globals 114/260, vtables 35/156, all 1,089/1,971. This is the score for
+step 2 (ordering). The string walk already matches mostly, because the object order follows `tu_split`. Floats
+follow code-generation order (§5), so they can only line up once the code does.
+
+**What still moves (375 operands, `build/agent_esc61/moved.py <dir>`):**
+1. **The original reads a const object where src uses a literal** (160 operands, e.g. 0.15f at `0x384A80` in
+   `0x11FB0`...`0x12170`; `0x3A34B8`, `0x395BE0`). The value is in the const block (`0x383000`-`0x3AA000`), not in the
+   pool. The source must read a named const or table. The harness can't see this (masked operand). Another 33
+   operands read a pool value that occurs twice in the pool, which the value search can't place.
+2. **Wrong float constants** (21 operands, `float [left: absent]`). The src literal is a rounded decimal and the
+   original holds the exact value: `3.14159f` (`0x40490FD0`) against `0x40490FDB` in 0xEED30/0x102FD0;
+   `0.0174533f` against `0x3C8EFA35` (0x17F290); `0.0223694f` (0x1202A0); `16777216.0f` against `16777200.0f` `0x4B7FFFF0`
+   (0x39D60); `0.261799f` against `0x3E860A92` (0x2ECC0); plus 0x1432A0, 0x147DF0/0x197EA0, 0x162350, 0x189660, 0x189940,
+   0x1899D0, 0x189A90. The full list with both bit patterns is in the report. These are provably wrong in source,
+   and no harness can see them.
+3. **Harness MATCHes with wrong data addresses** (54 operands, 13 functions, all harness MATCH). A swapped or wrong
+   global passes the harness's 1:1 address mapping:
+   - swapped pairs: IsGoalMet 0x1D2C0 (`0x44D14C`/`0x73B308`), V06 0x269A0 (`0x752D80`/`0x4D538C`),
+     ScrollBack 0xA3420 (`0x5729A8`/`0x4A1D4C`), Slot2 0x18DD20 (`0x73A190`/`0x73A194`), Init2DState 0x1C7150 (four
+     2D-state globals permuted: `0x4A1ACC`, `0x4A1ABC`, `0x4A1B78`, `0x4A1B9C`);
+   - wrong address: CModeSlots::V02 0x27700 writes `feLocalPlayer` (`0x4D537C`); the game writes `0x4D5380`
+     (`gamemodes_007.cpp:912`). SplineBasis 0x19EBA0 reads `g_splineBasis` `0x415BA0`; the game reads `0x417390`.
+     InitBoardLayout 0x8A0E0 reads `0x56F230`/`0x56ED58`/`0x46889C`/`0x56ECCC`; the game reads
+     `0x56D820`-`0x56D82C`. Also 0x26BD0/0x28900/0x2ECC0/0x10ED30 (`0x3A7964` read as `0x3B17E8+0x2C`) and
+     0x142020 (`0x3B1730` read as `0x3B1684`).
+4. Src globals with no known address: 39 operands before `definition_addresses`, 9 after. Among them are
+   `input/rumbletuning.cpp`'s `g_rumble*` (`0x3C8418`-`0x3C8498`; some are in symbols.csv under another name:
+   `0x3C846C` is `g_fxJoltScale0` there) and `g_bank*` (`0x3EC234`-`0x3EC264`, audio C_vt_003AD188). Proposed
+   symbols.csv rows are in the report.
+5. Statics with no map symbol, next to a src global (44, e.g. `g_hudSafeBottom+0x78` = `0x54FB50`). Ambiguous strings
+   (22: one-character strings that occur several times) and vtables (7: the identical SEnt* vtables of
+   `debug/entitymgr.cpp`).
+
+**What blocks the next step.** Identity of the 409 functions whose data is now right needs their code at its
+original address: their call targets and stored code pointers differ. That is cause 1/3 (the first difference is
+at `0x11031`), not data. For the real build, src data must be emitted in the original order by LTCG itself:
+ltcg-data-layout.md (string walk per module, const block position, float pool in codegen order) and bss-order.md
+(name hash). The order scores above are the measure. Items 1-3 are source errors, and cheap batch work can fix them.
+
+Flags: `finallink.py --data-at-orig [--data-redirect]`, `--obj-root DIR` (objects in `DIR/obj`, a private snapshot
+while other agents compile into `build/finallink/obj`). finaldiff now also prints "masked-equal by data operands" and
+"original .rdata+.data raw dwords equal at the same VA". The default layout is unchanged.

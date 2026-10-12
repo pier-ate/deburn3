@@ -78,6 +78,19 @@ def lis_keep(seq):
     return keep
 
 
+DATA_RANGE = (0x36B7C0, 0x76B940)     # the original .rdata + .data (with its zero-fill tail)
+
+
+def addr_pairs(o, ni, orig_img, new_img):
+    """(original, ours) image-address operand pairs of two equal-length instruction lists (harness.same's pairs)."""
+    o_lo, o_hi = o[0].address, o[-1].address + o[-1].size
+    n_lo, n_hi = ni[0].address, ni[-1].address + ni[-1].size
+    pairs = []
+    for x, y in zip(o, ni):
+        harness.same(harness.text(x, o_lo, o_hi), harness.text(y, n_lo, n_hi), orig_img, new_img, pairs)
+    return pairs
+
+
 def harness_status():
     p = os.path.join(ROOT, "build", "progress.json")
     st = {}
@@ -160,7 +173,9 @@ def main():
             ni = harness.func_insns(ours.read_va(n, nend - n + 0x40), n, nend)
             harness.compare(o, ni, orig_img, new_img, True)
         return
-    rsites = sorted(int(r["site_va"], 16) for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv"))))
+    rsites_t = {int(r["site_va"], 16): int(r["target_va"], 16)
+                for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv")))}
+    rsites = sorted(rsites_t)
     rows = []
     for va, end in gfuncs:
         name = src_va.get(va) or f"_f_{va:08x}"
@@ -189,12 +204,26 @@ def main():
                 ob[k:k + 4] = nb[k:k + 4] = b"\0\0\0\0"
                 i += 1
             r["state"] = "masked-equal" if ob == nb else "differs"
+            if r["state"] == "masked-equal":
+                # data operands: the original's relocation sites that point into .rdata/.data
+                ob0 = orig.read_va(va, end - va)
+                nb0 = ours.read_va(n, end - va)
+                dk = [rsites_t[s] for s in rsites[bisect.bisect_left(rsites, va):bisect.bisect_left(rsites, end)]
+                      if DATA_RANGE[0] <= rsites_t[s] < DATA_RANGE[1]]
+                sites = [s for s in rsites[bisect.bisect_left(rsites, va):bisect.bisect_left(rsites, end)]
+                         if DATA_RANGE[0] <= rsites_t[s] < DATA_RANGE[1]]
+                r["data_refs"] = len(dk)
+                r["data_moved"] = sum(1 for s in sites if ob0[s - va:s - va + 4] != nb0[s - va:s - va + 4])
         else:
             o = harness.func_insns(harness.orig_code(orig, va, end), va, end)
             ni = harness.func_insns(ours.read_va(n, max(nend - n, 1) + 0x40), n, nend)
             with contextlib.redirect_stdout(io.StringIO()):
                 ok = bool(o and ni) and harness.compare(o, ni, orig_img, new_img, False)
             r["state"] = "masked-equal" if ok else "differs"
+            if ok:
+                dp = {(x, y) for x, y in addr_pairs(o, ni, orig_img, new_img) if DATA_RANGE[0] <= x < DATA_RANGE[1]}
+                r["data_refs"] = len(dp)
+                r["data_moved"] = sum(1 for x, y in dp if x != y)
         rows.append(r)
 
     # ---- cross-tab
@@ -217,6 +246,17 @@ def main():
     rep["crosstab"] = {k: dict(tab[k]) for k in tab}
     rep["crosstab_bytes"] = {k: dict(tabb[k]) for k in tabb}
     rep["same_addr"] = same_addr
+    # data placement (esc61): of the masked-equal functions, how many have every data operand (an address in the
+    # original .rdata/.data) at the original address, i.e. would be identical if code were placed right
+    me = [r for r in rows if r["state"] == "masked-equal"]
+    nod = sum(1 for r in me if not r.get("data_refs"))
+    dok = sum(1 for r in me if r.get("data_refs") and not r.get("data_moved"))
+    dbad = sum(1 for r in me if r.get("data_moved"))
+    nref = sum(r.get("data_refs", 0) for r in me)
+    nmov = sum(r.get("data_moved", 0) for r in me)
+    out(f"  masked-equal by data operands: {nod} without data operands, {dok} with every data operand at the "
+        f"original address, {dbad} with some moved ({nmov} of {nref} distinct data operands moved)")
+    rep["masked_equal_data"] = dict(no_data=nod, data_at_orig=dok, data_moved=dbad, refs=nref, moved=nmov)
 
     # ---- first divergence and drift
     ot, nt = orig.section_bytes(".text"), ours.section_bytes(".text")
@@ -290,6 +330,18 @@ def main():
             f"{bss_o:#x} -> {bss_n:#x}")
         rep["data"][name] = dict(raw_orig=len(ob), raw_ours=len(nb), first=f1 is not None and so[name]["va"] + f1,
                                  diff_dwords=nd, bss_orig=bss_o, bss_ours=bss_n)
+    # the original's data range read at the same VAs on both sides (raw part only; the zero-fill tail is zero in both)
+    eqd = totd = 0
+    for name in (".rdata", ".data"):
+        s = so[name]
+        try:
+            ob, nb = orig.read_va(s["va"], s["rsize"]), ours.read_va(s["va"], s["rsize"])
+        except Exception:
+            continue
+        totd += len(ob) // 4
+        eqd += sum(1 for i in range(0, len(ob) - 3, 4) if ob[i:i + 4] == nb[i:i + 4])
+    out(f"  original .rdata+.data raw dwords equal at the same VA: {eqd}/{totd}")
+    rep["data_same_va_dwords"] = [eqd, totd]
     iat_o = orig.read_va(orig.kthunk, 0x250)
     iat_n = ours.read_va(ours.kthunk, 0x250)
     out(f"  kernel thunk table: original {orig.kthunk:#x}, ours {ours.kthunk:#x}; first 0x250 bytes "

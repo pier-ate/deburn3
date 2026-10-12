@@ -2752,3 +2752,25 @@ Details in final-link.md (`tools/finallink.py`, `tools/finaldiff.py`).
   matches are lost this way (59% loss among blob-referenced functions, against 38% for the rest). For example,
   CLoadQueue::Load `0x11240`, called from blob `0x14860`, gets ECX/`ret 0x10` instead of the game's
   this-on-stack/`ret 0x14`. So every blob left in the final link is a convention boundary.
+
+## esc61: linker facts for data placement, and what the harness can't see (2026-10-13)
+
+Evidence: `build/finallink_esc61{a,b,c}` (final-link.md "esc61 data placement").
+- **Group order.** Within one section group, non-LTCG contributions keep command-line order, and all LTCG data
+  comes after them. So no object or section order puts a `/GL` data item between pieces of a non-LTCG blob.
+- **Characteristics are part of a section's identity.** A writable `.rdata` contribution becomes a second PE section
+  named `.rdata`, placed after `.data`.
+- **A group starts at its largest contribution alignment.** One align-32 contribution moves the `.rdata` group from
+  `+0x250` (right after the IAT) to `+0x260`.
+- **Only `.idata$5` is merged into `.rdata`.** Any other `.idata$*` group becomes an `.idata` section (CODE class),
+  which imagebld drops.
+- **A harness MATCH proves only that addresses map one-to-one, not that they are the original's.** With the data
+  at its original VA (`finallink.py --data-at-orig --data-redirect`), 13 harness-MATCH functions read the wrong or
+  swapped globals:
+  - swapped: IsGoalMet 0x1D2C0, 0x269A0, 0xA3420, Slot2 0x18DD20, Init2DState 0x1C7150;
+  - wrong address: CModeSlots::V02 0x27700 (`0x4D537C` vs `0x4D5380`), SplineBasis 0x19EBA0 (`0x415BA0` vs
+    `0x417390`), InitBoardLayout 0x8A0E0.
+
+  Two kinds of float constant are also invisible to the harness: rounded literals (`3.14159f` = `0x40490FD0`, while
+  the game has `0x40490FDB`, at 0xEED30; 21 operands in all), and literals where the game reads a const object
+  (160 operands, e.g. 0.15f at `0x384A80`). `build/agent_esc61/moved.py <dir>` lists them.
