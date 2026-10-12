@@ -183,13 +183,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
     g_stubSink[7] = arg;
 }
 
-// 0xE6F60: this=ECX, mode=EAX; calls out.
-void C_vt_003AB500::Func_E6F60(int mode)
-{
-    g_stubSink[0] = mode;
-    g_stubSink[1] = (int)this;
-    g_stubClob();
-}
+// 0xE6F60: the real body now (src, p564).
 
 
 // 0x1C1740 CFeNode::FreeChildren (this=ECX, caller-pop; calls out): called out of line from Release (0xE99A0).

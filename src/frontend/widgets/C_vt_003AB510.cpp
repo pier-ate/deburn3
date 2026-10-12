@@ -91,7 +91,6 @@ void C_vt_003AB510::Slot0(int arg)
     m_root0->colour = cam;
 }
 
-#ifdef B3_MVP
 #include "cg1/fenode.h"
 #include "frontend/C_vt_003AB5D8.h"      // CFeSprite::SetImage
 #include "core/textbank.h"
@@ -108,7 +107,7 @@ extern CTexture *g_feTitleLogo4645D0;   // 0x004645D0 (the BURNOUT 3 logo textur
 extern CVec2     g_feTitleLogoUV[2];    // 0x00557760 (uv0, uv1)
 extern float     g_feClock4AE200;       // 0x004AE200
 
-// FUNCTION: 0x000ee710 (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C; not tried for a match;
+// FUNCTION: 0x000ee710 ?Func_EE710@C_vt_003AB510@@ (NONMATCHING MVP draft (p564: harness-visible) from the disassembly and the Ghidra pseudo-C; not tried for a match;
 // this=EBX, returns true)
 // Builds the title screen (the screen at 0x55A0xx, C_vt_003ABF14::Func_8D790): a root node under the front-end root
 // (white, alpha 0: Slot0 fades it in) and an inner node at 0x4088D0, then the texts "A Criterion Games Production"
@@ -181,4 +180,3 @@ void C_vt_003AB510::Func_EE710()
     }
     m_2c = *(int *)&g_feClock4AE200;
 }
-#endif  // B3_MVP

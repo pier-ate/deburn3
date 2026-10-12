@@ -55,15 +55,7 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
     g_fl_esc = (void *)colour; g_fl_esc = (void *)origin; g_fl_esc = (void *)pts; g_fl_esc = (void *)uvs;
     g_fl_fp();
 }
-// 0x4A740: all on the stack
-void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float level, bool small)
-{
-    CONV_STACK(params); CONV_STACK(spr); CONV_STACK(p); CONV_STACK(count); CONV_STACK(level); CONV_STACK(small);
-    ALIGN_NEED();
-    g_fl_esc = (void *)params; g_fl_esc = spr; g_fl_esc = (void *)p;
-    g_fl_sink = count + (int)level + small;
-    g_fl_fp();
-}
+// 0x4A740 BoostFlameDrawA: the real body now (src, p564; all on the stack via CONV_STACK).
 // 0x488A0 BoostFlameFrame is real source now (p554); its data:
 float g_bf47C = 0.25f;                  // 0x54F47C
 void *volatile harness_escape_frame[] = { &g_bf47C };

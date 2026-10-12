@@ -241,8 +241,7 @@ void C_vt_003ABE4C::Func_70400(int key)
     }
 }
 
-#ifdef B3_MVP
-// ---- mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
+// ---- (p564: harness-visible) mvp_loop55: the autosave screen's update (race results CONTINUE -> AUTOSAVE -> front end) ----
 #include "frontend/fescreen.h"          // BeginScreenExit
 #include "game/input.h"                 // g_timeStep
 extern bool g_fe_5A375A;                // 0x005A375A (in an online game)
@@ -267,7 +266,7 @@ static inline void AutosaveBackToAsk(C_vt_003ABE4C *s)
     g_widgetMgr.m_w0D80.Func_D4700(0x108, 0, 3);
 }
 
-// FUNCTION: 0x0006fda0 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// FUNCTION: 0x0006fda0 ?Slot1@C_vt_003ABE4C@@ (NONMATCHING MVP draft (p564: harness-visible) from the disassembly, mvp_loop55; not harness-iterated)
 // Per-frame update while the screen is shown (phase 5): step 0x10 (device not ready) waits for the save
 // device, then starts the save flows; otherwise the message box's result (0..3) drives the steps, and the
 // timed steps (0/8: leave after 3 s in an online game, 6: count, 7: 1 s then step 8) run.
@@ -366,4 +365,3 @@ void C_vt_003ABE4C::Slot1()
         return;
     }
 }
-#endif

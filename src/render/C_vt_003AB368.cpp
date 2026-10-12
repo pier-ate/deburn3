@@ -1115,8 +1115,8 @@ static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
     return r;
 }
 
-#ifdef B3_MVP   // mvploop47 drafts: the flame particles and the pop-up messages
-// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft from the disassembly (mvploop47))
+// mvploop47 drafts: the flame particles and the pop-up messages (p564: BoostFlameDrawA is harness-visible)
+// FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft (p564: harness-visible) from the disassembly (mvploop47))
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
 // the small bar). Its size (pixels, normalised by the 360x28 flame sprite) and colour go a -> b over the first
@@ -1125,6 +1125,7 @@ static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
 // alpha +0x1C. cdecl.
 void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlameParticle *p, int count, float now, bool small)
 {
+    CONV_STACK(params); CONV_STACK(spr); CONV_STACK(p); CONV_STACK(count); CONV_STACK(now); CONV_STACK(small);
     const CVec4 *colA = (const CVec4 *)&params[0];
     const CVec4 *colB = (const CVec4 *)&params[4];
     const CVec4 *colC = (const CVec4 *)&params[8];
@@ -1192,8 +1193,6 @@ extern float g_bf3FC;                   // 0x0054F3FC 1/26 (glow sprite height)
 extern float g_bf454;                   // 0x0054F454 pip width (pixels at 210)
 extern C2DTexture *g_boostPipTex;       // 0x00460940 the pips (left half) and the star (right half)
 const float *Mvp_SignStyle0();          // hudsigns.cpp (MVP): s_signStyle[0] 0x54F510
-
-#endif // B3_MVP
 
 // FUNCTION: 0x0004b280 BoostGlowLayout (NONMATCHING first harness pass (match_m22): the game keeps pts/uvs as
 // pointers in EDX/ESI and count/text in [ebp-4]/[ebp-8], we index g_2dCorners by an offset register; the

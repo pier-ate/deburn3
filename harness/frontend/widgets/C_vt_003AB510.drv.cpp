@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB510.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_FREEROOT
@@ -16,6 +17,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CFeWidget *w = &g_widget;
     w->Release();
+    g_widget.Func_EE710();              // 0x8D790: this=EBX
     g_widget.Func_EEF50(g_fe_4088DC);
     w->Slot0(0);
 }

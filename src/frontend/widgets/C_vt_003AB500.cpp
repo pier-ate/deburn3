@@ -2366,8 +2366,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     return 0;
 }
 
-#if defined(B3_MVP)
-// MVP drafts (round 65): the race-summary rows 0xE6F60 and their per-frame reveal 0xE8BC0; not harness-built.
+// MVP drafts (round 65): the race-summary rows 0xE6F60 (harness-visible since p564) and their per-frame reveal 0xE8BC0 (still B3_MVP only).
 #include <math.h>
 extern bool g_fe_463D4E;                // 0x00463D4E
 
@@ -2395,7 +2394,7 @@ static void FeSummaryRow(C_vt_003AB500 *w, int value, int textId, int type, int 
     FeRowSetLabel(spr, w, idx, 1, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e6f60 (NONMATCHING MVP draft from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
+// FUNCTION: 0x000e6f60 ?Func_E6F60@C_vt_003AB500@@ (NONMATCHING MVP draft (p564: harness-visible) from the disassembly, round 65; this=ECX, mode=EAX, `and esp,-16`
 // frame; not tried for a match)
 // The score rows of the race summary for `mode` (0 = BURNOUT POINTS, 1 = TAKEDOWN BREAKDOWN, 2 = the third
 // summary): the rows of the race, then a type-9 total row. In a two-player/online session only the total.
@@ -2470,6 +2469,7 @@ void C_vt_003AB500::Func_E6F60(int mode)
 
 static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 
+#if defined(B3_MVP)
 // FUNCTION: 0x000e8bc0 (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; not tried for a match)
 // Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the

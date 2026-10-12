@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003ABE4C.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_SETTEXT
@@ -80,13 +81,13 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }
 
 void C_vt_003ABE4C::Slot0() {}
-void C_vt_003ABE4C::Slot1() {}
 C_vt_003ABE4C g_screen;
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ALIGN_PROVIDER();               // the caller (0x64580) has an `and esp,-8` frame
     g_screen.Activate();            // 0x64894: this=ESI
+    ((CScreen *)&g_screen)->Slot1();   // vtable slot 1 (p564: the real body)
 }
 extern "C" __declspec(dllexport) void HarnessEntry2()
 {

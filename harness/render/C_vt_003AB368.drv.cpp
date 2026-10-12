@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/render/C_vt_003AB368.cpp: the widget's virtuals are reached through the
 // vtable, so the driver calls them through a pointer; stand-ins for the big members follow.
 #include "core/random.h"

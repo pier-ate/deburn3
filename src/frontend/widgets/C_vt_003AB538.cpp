@@ -125,8 +125,8 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     }
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
-extern float g_fe_571124;               // 0x00571124 (0.4: item slide-in duration)
+// (p564: harness-visible; callees unresolved in the driver, /FORCE:UNRESOLVED)
+extern float g_fe_571124;              // 0x00571124 (0.4: item slide-in duration)
 extern float g_fe_5710F0;               // 0x005710F0 (2.5 = 1 / 0.4)
 extern float g_fe_57109C;               // 0x0057109C (2.5: selection pulse rate)
 
@@ -235,7 +235,6 @@ void C_vt_003AB538::Slot0(int arg)
     }
     Func_D1930(t);
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x000d1830
 void C_vt_003AB538::Func_D1830(bool flag, int index, float x)

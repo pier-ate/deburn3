@@ -30,7 +30,6 @@ CSaveGame  g_saveGame;
 void *volatile g_esc538[] = { &g_feFade, g_feCameraTarget, &g_saveGame, &g_textBank };
 
 // 0xD0890: the real body now lives in src (p560); its callees are unresolved (/FORCE).
-void C_vt_003AB538::Slot0(int arg) { g_sink[0] = arg; }
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -225,6 +224,7 @@ __declspec(noinline) int CallWidget(int index, float t)
     CallD1830(w, index);
     g_sink[15] = w->Func_D1660(0, 1);
     w->Func_D1930(t);
+    ((CFeWidget *)w)->Slot0((int)*(int *)&t);    // p564: the real Slot0 (dt bits on the stack)
     g_sink[14] = w->Func_D19F0(index);
     CVec2 r = w->Func_D1E10(g_textBank->strings[1], index);
     g_fsink[0] = r.x + r.y;

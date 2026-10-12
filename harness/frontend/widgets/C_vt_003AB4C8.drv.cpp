@@ -154,7 +154,7 @@ const SMenuBody *volatile g_menuBody;
 extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
 {
     C_vt_003AB4C8 *w = &g_w4C8;
-    w->SetItemOn(item, on);             // 0x7AC02: ecx=item, edx=this, push on
+    w->SetItemOn(item, on);           // 0x7AC02: ecx=item, edx=this, push on
     w->SetSeparatorOn(item, on);        // 0x8E525
     w->SetItemEnabled(on, item);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);

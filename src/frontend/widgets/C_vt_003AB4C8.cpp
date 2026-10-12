@@ -434,7 +434,7 @@ extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
 
-// FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call)
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
 // 4 text-bank id table, 5 a number, 6 Off/On), or for 7/8 the volume bar frame + level (m_lists[2]/[3]).

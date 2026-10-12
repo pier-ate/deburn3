@@ -2120,8 +2120,8 @@ static inline float MvpSinPoly(float x)
 static inline float MvpDot3(const CVec4 &a, const CVec4 &b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
 static inline CVec4 MvpAdd(const CVec4 &a, const CVec4 &b) { CVec4 r; r.v = _mm_add_ps(a.v, b.v); return r; }
 
-#ifdef B3_MVP
-// ---- MVP drafts (round 19, physics): the player car's per-frame update and physics step. Only built for the MVP
+// ---- (p564: declarations and Func_11BE50 harness-visible; the slot-0 draft below stays MVP-only)
+// MVP drafts (round 19, physics): the player car's per-frame update and physics step. Only built for the MVP
 // link (the harness driver has no stand-ins for these callees). Offsets are raw (CarAt); the per-wheel record is
 // 0xC0 bytes from +0x820 (+0x820 world position, +0x830 contact point, +0x840 contact normal, +0x850/+0x860 the
 // previous two, +0x870 radius, +0x878 spin angle, +0x87C spin rate, +0x880/+0x884 suspension height last/now,
@@ -2151,6 +2151,7 @@ struct CMvpCarSlots
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
+#ifdef B3_MVP
 // FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING MVP draft, reduced; not tried for a match)
 // Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update. Left out: the
 // car-contact gather 0x1AB820(car+0x1590, [in+0x27D0]) (0xC00 bytes, not drafted) and the pad-rumble tail (the
@@ -3526,8 +3527,7 @@ tail:
 }
 #undef MvpDot3
 
-#ifdef B3_MVP
-// FUNCTION: 0x0011be50 CPlayerCar::Func_11BE50 (NONMATCHING MVP draft from the pseudo-C/disassembly; not tried for a match)
+// FUNCTION: 0x0011be50 ?Func_11BE50@CPlayerCar@@ (NONMATCHING MVP draft (p564: harness-visible) from the pseudo-C/disassembly; not tried for a match)
 // The player car's physics step (dt as float bits): crashed cars run the crash step 0x121560/0x123000; otherwise
 // contacts (0x11BC60), input (slot 9), the light/brake flags of the model, then one step (two half steps in the
 // normal race state, restoring the wheel positions) of drive, body contact, wheel contacts, suspension and
@@ -3671,7 +3671,7 @@ void CPlayerCar::Func_11BE50(int arg)
         ((CSlotCar *)this)->Func_125100(4, 0.9f, (char *)m_matrix + 0x10);
     }
 }
-#endif // B3_MVP (Func_109EA0 below is harness-visible, p563)
+// (Func_109EA0 below is harness-visible, p563)
 
 // ---- Round 51: the wreck step of a crashed car (+0x210), drafted from the disassembly. ----
 #include "gamemodes/carparts.h"

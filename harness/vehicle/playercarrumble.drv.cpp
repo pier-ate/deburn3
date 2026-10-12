@@ -113,6 +113,12 @@ extern "C" __declspec(dllexport) void HarnessEntry4(CCarEntity *car)
     car->ApplyImpulseCapped(g_impA, g_impB);
 }
 
+// 0x1178xx (slot 0 of C_vt_003B1160): this=ECX, dt bits pushed (ret 4); p564 promoted draft.
+extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits)
+{
+    car->Func_11BE50(dtBits);
+}
+
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
 extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {
