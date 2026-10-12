@@ -3682,3 +3682,281 @@ void C_vt_003AB4D0::Func_DDCF0()
     Raw<int>(0x21C) = 0;
     Func_DE220(0.0f);
 }
+
+// Phase times of the picker's intro (dynamic initialisers in the game: .data 0x571560..0x5717D0, values
+// read from the start-up snapshot; names are placeholders).
+static float kIntroDiv    = 0.525f;     // 0x571590
+static float kIntroT1     = 0.1f;       // 0x571560
+static float kIntroT3     = 0.2f;       // 0x571690
+static float kIntroT2     = 0.2f;       // 0x571564
+static float kIntroT4     = 0.5f;       // 0x5717D0
+static float kIntroLen4   = 0.425f;     // 0x5716CC
+static float kIntroT5     = 0.525f;     // 0x5715B8
+static float kIntroT6     = 0.525f;     // 0x5716D4
+static float kIntroT7     = 0.525f;     // 0x57178C
+static float kIntroT9     = 0.925f;     // 0x57161C
+static float kIntroT8     = 0.925f;     // 0x5717AC
+static float kIntroT10    = 1.425f;     // 0x5716B8
+static float kIntroT11    = 1.925f;     // 0x5715BC
+static float kIntroT12    = 2.225f;     // 0x57156C
+
+// The zoom of a backdrop image's texture window about the centre c (the half rectangle): uv0 = c - c*s,
+// uv1 = c*s + c.
+static __forceinline void ZoomUV(CVec2 &uv0, CVec2 &uv1, float s)
+{
+    CVec2 c(uv1.x, uv1.y);
+    uv1 = c * s;
+    uv0 = c - uv1;
+    uv1 = uv1 + c;
+}
+
+static __forceinline void SetSpriteColour(CFeSprite *spr, float x, float y, float z, float w)
+{
+    CVec4 c;
+    c.x = x;
+    c.y = y;
+    c.z = z;
+    c.w = w;
+    spr->colour = c;
+}
+
+static __forceinline void SetSpriteColour(CVec4 &c, CFeSprite *spr, float x, float y, float z, float w)
+{
+    c.x = x;
+    c.y = y;
+    c.z = z;
+    c.w = w;
+    spr->colour = c;
+}
+
+// FUNCTION: 0x000de220 ?Func_DE220@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING first full body p542_fe: convention (this=ESI, t=XMM0), `and esp,-16` frame 0x48, prologue, the 12-way jump table, case/phase structure, calls and constants all follow the disassembly; differs in: stack slot homes of the SetImage locals (game: pivot 0x8, uv0 0x10, uv1 0x18, size 0x20, pos 0x28, colour 0x30, with the colour temp shared by the sprite-blanking run; ours put colour at 0x40), the ZoomUV operator temporaries (the game keeps c in XMM5/XMM6 loaded from uv1 before the multiply), and the resulting scheduling; tried: c as copy / ctor copy, function-scope vs block-scope pivot/uv0/size/pos/colour, shared colour local vs per-helper temp, Clock/time store order (swapped = game's))
+// Per-frame intro animation of the picker (this=ESI, t=XMM0; and esp,-16 frame): advances the clocks, blanks
+// the sprites, then by phase (+0x21C, 0..11 through a jump table, past it the outro) zooms the backdrop
+// images in and fades them, cueing the sounds, and moves to the next phase when the clock passes its time.
+void C_vt_003AB4D0::Func_DE220(float t)
+{
+    Raw<float>(0x704) = t + Raw<float>(0x704);
+    Clock() = t + Clock();
+
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 uv0;
+    CVec2 uv1 = g_feIconUVs[0].uv1 * 0.5f;
+    CVec2 size(640.0f, 416.0f);
+    CVec2 pos(0.0f, 0.0f);
+    int texA = kPickerFrontTex[m_region * 2];
+    int texB = kPickerFrontTex[m_region * 2 + 1];
+
+    {
+        CVec4 c;
+        SetSpriteColour(c, Raw<CFeSprite *>(0x204), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x208), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x20C), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x210), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x214), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x164), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x168), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x16C), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x170), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x174), 0.0f, 0.0f, 0.0f, 0.0f);
+        SetSpriteColour(c, Raw<CFeSprite *>(0x178), 0.0f, 0.0f, 0.0f, 0.0f);
+    }
+    ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.7f;
+
+    switch (Raw<int>(0x21C)) {
+    case 0: {
+        float a =Raw<float>(0x704) * 10.0f;
+        float b = Raw<float>(0x704) / kIntroDiv;
+        if (a > 1.0f)
+            a = 1.0f;
+        if (b > 1.0f)
+            b = 1.0f;
+        float d = b * -0.975f;
+        ZoomUV(uv0, uv1, d + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =a;
+        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT1)
+            Raw<int>(0x21C) = 1;
+        break;
+    }
+    case 1: {
+        float b = Raw<float>(0x704) / kIntroDiv;
+        if (b > 1.0f)
+            b = 1.0f;
+        float d = b * -0.975f;
+        ZoomUV(uv0, uv1, d + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT3)
+            Raw<int>(0x21C) = 3;
+        break;
+    }
+    case 2:
+        SetSpriteColour(Raw<CFeSprite *>(0x204), 1.0f, 1.0f, 1.0f, 1.0f);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT2)
+            Raw<int>(0x21C) = 3;
+        break;
+    case 3: {
+        float b = (Raw<float>(0x704) - kIntroT2 + 0.2f) / kIntroDiv;
+        if (b > 1.0f)
+            b = 1.0f;
+        float d = b * -0.975f;
+        ZoomUV(uv0, uv1, d + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT4)
+            Raw<int>(0x21C) = 4;
+        break;
+    }
+    case 4: {
+        float x = Raw<float>(0x704) - kIntroT4;
+        float y = (Raw<float>(0x704) - kIntroT2 + 0.2f) / kIntroDiv;
+        float fade = x * 40.0f;
+        x = x / kIntroLen4;
+        if (fade > 1.0f)
+            fade = 1.0f;
+        if (y > 1.0f)
+            y = 1.0f;
+        if (x > 1.0f)
+            x = 1.0f;
+        float dy = y * -0.975f;
+        float dx = x * -0.75f;
+        ZoomUV(uv0, uv1, dy + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x204)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texA], &uv0, &uv1, 0);
+        ZoomUV(uv0, uv1, dx + 1.0f);
+        colour.w = fade;
+        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT5)
+            Raw<int>(0x21C) = 5;
+        break;
+    }
+    case 5: {
+        *((char *)&g_race + 0x2D09A) = 1;
+        float x = (Raw<float>(0x704) - kIntroT4) / kIntroLen4;
+        if (x > 1.0f)
+            x = 1.0f;
+        float dx = x * -0.75f;
+        ZoomUV(uv0, uv1, dx + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT7)
+            Raw<int>(0x21C) = 7;
+        break;
+    }
+    case 6:
+        SetSpriteColour(Raw<CFeSprite *>(0x208), 1.0f, 1.0f, 1.0f, 1.0f);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT6)
+            Raw<int>(0x21C) = 7;
+        break;
+    case 7: {
+        float x = (Raw<float>(0x704) - kIntroT6 + 0.025f) / kIntroLen4;
+        if (x > 1.0f)
+            x = 1.0f;
+        float m = 1.0f - x;
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = m * 0.7f;
+        float q = m * m;
+        float dx = (1.0f - q) * -0.75f;
+        ZoomUV(uv0, uv1, dx + 1.0f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        if (Raw<float>(0x704) >= kIntroT9) {
+            g_sfx.PlayResolve();
+            Raw<int>(0x21C) = 9;
+        }
+        break;
+    }
+    case 8: {
+        ZoomUV(uv0, uv1, 0.25f);
+        CVec4 colour;
+        colour.x = colour.y = colour.z = colour.w =1.0f;
+        Raw<CFeSprite *>(0x208)->SetImage(&pos, &pivot, &size, &colour, (CTexture *)g_feIconTextures[texB], &uv0, &uv1, 0);
+        SetSpriteColour(Raw<CFeSprite *>(0x20C), 1.0f, 1.0f, 1.0f, 1.0f);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT8) {
+            g_sfx.PlayResolve();
+            Raw<int>(0x21C) = 9;
+        }
+        break;
+    }
+    case 9: {
+        float y = (Raw<float>(0x704) - kIntroT8) * 2.0f;
+        if (y > 1.0f)
+            y = 1.0f;
+        y = y * 2.0f - 1.0f;
+        if (0.0f > y)
+            y = 0.0f;
+        SetSpriteColour(Raw<CFeSprite *>(0x20C), 1.0f, 1.0f, 1.0f, 1.0f);
+        float y2 = y * y;
+        SetSpriteColour(Raw<CFeSprite *>(0x210), 1.0f, 1.0f, 1.0f, y2 * y2);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT10) {
+            g_sfx.PlayResolve();
+            Raw<int>(0x21C) = 10;
+        }
+        break;
+    }
+    case 10: {
+        float y = (Raw<float>(0x704) - kIntroT10) * 2.0f;
+        if (y > 1.0f)
+            y = 1.0f;
+        y = y * 2.0f - 1.0f;
+        if (0.0f > y)
+            y = 0.0f;
+        SetSpriteColour(Raw<CFeSprite *>(0x210), 1.0f, 1.0f, 1.0f, 1.0f);
+        float y2 = y * y;
+        float w = y2 * y2;
+        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, w);
+        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, w);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT11) {
+            g_sfx.Play(g_sfx.m_channelB, 0xB1364C0B2E8A8000ui64, 0.4f, 1.0f, false, 0.0f);
+            Raw<int>(0x21C) = 11;
+        }
+        break;
+    }
+    case 11: {
+        float x = (Raw<float>(0x704) - kIntroT11) * (10.0f / 3.0f);
+        if (x > 1.0f)
+            x = 1.0f;
+        Func_E1AF0(x);
+        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        if (Raw<float>(0x704) >= kIntroT12)
+            Raw<int>(0x21C) = 12;
+        break;
+    }
+    default:
+        if (!g_sfx.m_busy) {
+            g_sfx.m_busy = 5;
+            g_sfx.Play(g_sfx.m_channelB, 0x7C84FEBD5F43FA40ui64, 0.4f, 1.0f, false, 0.0f);
+        }
+        SetSpriteColour(Raw<CFeSprite *>(0x164), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x168), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x16C), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x170), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x174), 1.0f, 1.0f, 1.0f, 1.0f);
+        SetSpriteColour(Raw<CFeSprite *>(0x178), 1.0f, 1.0f, 1.0f, 1.0f);
+        ((float *)Raw<CFeSprite *>(0x218))[0x34 / 4] = 0.0f;
+        Func_E1AF0(1.0f);
+        Flag8E8() = false;
+        Func_DF6E0();
+        break;
+    }
+}

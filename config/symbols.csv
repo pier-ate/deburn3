@@ -5728,3 +5728,18 @@ address,name,kind,convention,confidence,source,notes
 0x004A1D60,g_fe4A1D60,data,,low,p539_fe,audio clock when the picker's new entry was picked (Func_DB4E0)
 0x004131C0,g_fe4131C0,data,,medium,p539_fe,CVec2 (144 108) zoom panel scale
 0x0041A4A8,g_fe41A4A8,data,,medium,p539_fe,float 0.5 cap of the entry-size fraction
+0x000DF6A4,jt_DE220_phase,data,,medium,p542_fe,12-entry jump table of C_vt_003AB4D0::Func_DE220 (phase 0..11)
+0x00571590,kIntroDiv,data,,medium,p542_fe,.data float 0.525 (dynamic init) picker intro divisor
+0x00571560,kIntroT1,data,,medium,p542_fe,.data float 0.1 picker intro phase time
+0x00571564,kIntroT2,data,,medium,p542_fe,.data float 0.2
+0x00571690,kIntroT3,data,,medium,p542_fe,.data float 0.2
+0x005717D0,kIntroT4,data,,medium,p542_fe,.data float 0.5
+0x005716CC,kIntroLen4,data,,medium,p542_fe,.data float 0.425
+0x005715B8,kIntroT5,data,,medium,p542_fe,.data float 0.525
+0x005716D4,kIntroT6,data,,medium,p542_fe,.data float 0.525
+0x0057178C,kIntroT7,data,,medium,p542_fe,.data float 0.525
+0x0057161C,kIntroT9,data,,medium,p542_fe,.data float 0.925
+0x005717AC,kIntroT8,data,,medium,p542_fe,.data float 0.925
+0x005716B8,kIntroT10,data,,medium,p542_fe,.data float 1.425
+0x005715BC,kIntroT11,data,,medium,p542_fe,.data float 1.925
+0x0057156C,kIntroT12,data,,medium,p542_fe,.data float 2.225

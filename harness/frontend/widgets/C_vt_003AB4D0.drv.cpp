@@ -70,15 +70,7 @@ void *volatile g_drvEscape2[] = { (void *)FeDrawFlash };
 
 // --- 0xD9730 Slot0 (in src): its callees and globals ---
 static void *volatile g_psink0[4];
-void C_vt_003AB4D0::Func_DE220(float t)     // this=ESI, t=XMM0, realigns the stack
-{
-    CVec4 al; al.x = t;
-    g_psink0[0] = &al;
-    g_feClob();
-    g_sink[3] = (int)this;
-    g_feClob();
-    g_sink[2] += (int)this;
-}
+// 0xDE220 Func_DE220 is the real body in src now (p542_fe).
 // esc35: the game body has fsin (0xE168D) but ASM_OPAQUE() here costs 0xE1F10 (142->156): left transparent, unexplained
 // 0xE12D0 Func_E12D0 is the real body in src now (p499_fe); its externs (dynamic initialisers in the game):
 float g_fe_571598 = 0.0f, g_fe_5716F4 = 0.0f, g_fe_5715FC = 0.1f, g_fe_57176C = 0.2f, g_fe_5717C4 = 0.3f, g_fe_571798 = 0.5f;
