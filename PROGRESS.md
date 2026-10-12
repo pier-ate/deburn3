@@ -221,6 +221,7 @@ These were carried over from the wave and consolidation notes. They haven't been
 **Hot callees, follow-ups:** make SetText 0xC9240 and Refresh 0xD3AF0 return bool, in widgetmgr.h plus 7 stand-ins each (list in docs/research/batches/p44_hot.md); enable EntityMgr_Prepare 0x1AE340 (it needs ESI/EDI-input callee stubs); permuter runs for the large near-miss bodies 0xCBE40, 0xCCC90, 0xD4700, 0xD3F30, 0xD4180, 0x1C1B20 and the V02 state machines.
 
 **Tooling:**
+- progress.py reports `ERROR: no .text` for TUs whose only function is an `#ifdef B3_MVP` draft with no harness: frontend/flow/C_vt_003AC1C0, frontend/render/render_003, frontend/screens/cheats and screens_011 (MVP boot loops 8-10). These show up as "TU build error" on the map. Classify them as MVP drafts instead, or give them a harness.
 - harness/progress should read `// FUNCTION:` annotations from included headers;
 - the Phase 2 item "function ID databases from the XDK libs" is still open;
 - the toolchain slows under concurrency on P/E cores (user decision: leave it).

@@ -1,0 +1,126 @@
+"""Animate the progress-map history (docs/progress-history/*.svg) into a GIF and, if ffmpeg is available, an MP4.
+
+    python tools/progressanim.py [--seconds 30] [--min-ms 40] [--max-ms 1500] [--hold-ms 3000] [--out build/progress]
+
+Each frame is one timestamped map, rendered to PNG with resvg (`pip install resvg-py`: a native SVG renderer, no
+browser; cached in <out>/frames/). A frame
+stays on screen for a time proportional to the wall-clock gap until the next map, scaled so the animation lasts
+about --seconds, then clamped to [--min-ms, --max-ms] so overnight pauses don't stall it and bursts of maps
+don't flash by. The last frame is held for --hold-ms. Every frame gets its timestamp drawn in the bottom-right
+corner. The MP4 uses the same timing (ffmpeg concat demuxer); ffmpeg comes from PATH or the imageio-ffmpeg package.
+"""
+import argparse
+import datetime
+import os
+import shutil
+import subprocess
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HIST = os.path.join(ROOT, "docs", "progress-history")
+W, H = 820, 536
+
+
+def stamp_of(name):
+    return datetime.datetime.strptime(os.path.splitext(name)[0], "%Y-%m-%d_%H%M%S")
+
+
+def render(svg, png):
+    if os.path.exists(png) and os.path.getmtime(png) >= os.path.getmtime(svg):
+        return
+    import resvg_py
+    data = resvg_py.svg_to_bytes(svg_path=svg, background="#0d1117", width=W, height=H)
+    with open(png, "wb") as f:
+        f.write(bytes(data))
+
+
+def ffmpeg_exe():
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
+    try:
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except ImportError:
+        return None
+
+
+def durations(stamps, seconds, min_ms, max_ms, hold_ms):
+    gaps = [(b - a).total_seconds() for a, b in zip(stamps, stamps[1:])]
+    lo, hi = 1e-9, 1e3                   # ms of animation per second of real time, found by bisection
+    for _ in range(60):
+        k = (lo + hi) / 2
+        total = sum(min(max(g * k, min_ms), max_ms) for g in gaps)
+        lo, hi = (k, hi) if total < seconds * 1000 else (lo, k)
+    k = (lo + hi) / 2
+    return [int(round(min(max(g * k, min_ms), max_ms))) for g in gaps] + [hold_ms]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seconds", type=float, default=30)
+    ap.add_argument("--min-ms", type=int, default=40)
+    ap.add_argument("--max-ms", type=int, default=1500)
+    ap.add_argument("--hold-ms", type=int, default=3000)
+    ap.add_argument("--out", default=os.path.join(ROOT, "build", "progress"))
+    a = ap.parse_args()
+
+    try:
+        import resvg_py  # noqa: F401
+    except ImportError:
+        sys.exit("needs resvg: pip install resvg-py")
+    names = sorted(n for n in os.listdir(HIST) if n.endswith(".svg"))
+    stamps = [stamp_of(n) for n in names]
+    fdir = os.path.join(a.out, "frames")
+    os.makedirs(fdir, exist_ok=True)
+
+    try:
+        font = ImageFont.truetype("segoeui.ttf", 13)
+    except OSError:
+        font = ImageFont.load_default()
+    frames = []
+    for i, n in enumerate(names):
+        png = os.path.join(fdir, n[:-4] + ".png")
+        render(os.path.join(HIST, n), png)
+        im = Image.open(png).convert("RGB").crop((0, 0, W, H))
+        d = ImageDraw.Draw(im)
+        label = stamps[i].strftime("%Y-%m-%d %H:%M")
+        tw = d.textlength(label, font=font)
+        d.text((W - tw - 16, H - 24), label, fill=(139, 148, 158), font=font)
+        frames.append(im)
+        if (i + 1) % 50 == 0:
+            print("rendered %d/%d" % (i + 1, len(names)), flush=True)
+
+    ms = durations(stamps, a.seconds, a.min_ms, a.max_ms, a.hold_ms)
+    gif = os.path.join(a.out, "progress_history.gif")
+    pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT) for f in frames]
+    pal[0].save(gif, save_all=True, append_images=pal[1:], duration=ms, loop=0, optimize=True)
+    print("%s: %d frames, %.1f s, %d KB" % (gif, len(frames), sum(ms) / 1000, os.path.getsize(gif) // 1024))
+
+    exe = ffmpeg_exe()
+    if not exe:
+        print("no ffmpeg (PATH or `pip install imageio-ffmpeg`): MP4 skipped")
+        return
+    stamped = os.path.join(a.out, "frames_stamped")
+    os.makedirs(stamped, exist_ok=True)
+    lst = os.path.join(a.out, "frames.txt")
+    with open(lst, "w", encoding="utf-8") as f:
+        for i, (im, d) in enumerate(zip(frames, ms)):
+            p = os.path.join(stamped, "%04d.png" % i)
+            im.save(p)
+            f.write("file '%s'\nduration %.3f\n" % (p.replace("\\", "/"), d / 1000))
+        f.write("file '%s'\n" % p.replace("\\", "/"))     # concat demuxer: the last duration needs a trailing entry
+    mp4 = os.path.join(a.out, "progress_history.mp4")
+    r = subprocess.run([exe, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst,
+                        "-vf", "fps=30,format=yuv420p", "-c:v", "libx264", "-crf", "20", mp4],
+                       capture_output=True, text=True, timeout=600)
+    if r.returncode:
+        print("ffmpeg failed:", r.stderr[-500:])
+    else:
+        print("%s: %d KB" % (mp4, os.path.getsize(mp4) // 1024))
+
+
+if __name__ == "__main__":
+    main()
