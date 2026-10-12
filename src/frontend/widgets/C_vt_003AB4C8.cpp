@@ -412,9 +412,9 @@ void C_vt_003AB558::Init()
 }
 
 
-#ifdef B3_MVP
 // ---------------------------------------------------------------------------------------------------
 // MVP drafts (mvploop11), written from the disassembly and build/decomp/frontend/widgets/C_vt_003AB4C8.c.
+// Slot0 0xEFF90 is harness-visible (p568); SetItem 0xEF600 stays B3_MVP (p564).
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include "track/texdict.h"
@@ -434,6 +434,7 @@ extern const unsigned short g_feEllipsis[];  // 0x00398E18 L"\x2026"
 
 static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFade)[style]; }
 
+#ifdef B3_MVP
 // FUNCTION: 0x000ef600 (NONMATCHING MVP draft, mvploop11; p564: harness-visible with CONV_STACK_THIS + CONV_STACK_ASM(item/value), a forceinline bool overload and real callee stand-ins (string_001, render_010, track_006) it is only XMM5->XMM6 for x, but then 0xF0CB0 and 0xF0CF0 lose their match on the same movss xmm5/xmm6 at the call)
 // The value column of item `item` (x = its column, g_fe_572104[type]; game: this on the stack, x in XMM5,
 // ret 0xC): the value box (m_lists[1]), then by type the value text (1/2 fixed string, 3 string table,
@@ -548,6 +549,7 @@ void C_vt_003AB4C8::SetItem(int item, bool on, float x)
 {
     SetItem(item, (int)on, x);
 }
+#endif // B3_MVP (SetItem)
 
 // Places the value column of item i at x (value box, value text, volume level), as Slot0 does in every
 // phase; `arrows` re-places the selection arrows for the selected item (phases 2-4).
@@ -575,7 +577,7 @@ static void C4C8PlaceValue(C_vt_003AB4C8 *w, int i, float x, bool arrows)
     lvl->pos.y = val->pos.y;
 }
 
-// FUNCTION: 0x000eff90 (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x000eff90 ?Slot0@C_vt_003AB4C8@@ (NONMATCHING MVP draft, mvploop11; harness-visible p568)
 // Slot 0, the per-frame update (this=ECX, dt on the stack): phase 2 slides the labels in (staggered) and the
 // value column from the right; phases 3/4 slide out (3 keeps the selected label and fades it); phase 5
 // redraws the old and new selection when it changes, then runs the label flash (+0xE0) and the arrow bob
@@ -710,4 +712,3 @@ void C_vt_003AB4C8::Slot0(int arg)
     la->pos.x = la->pos.x - d;
     ((CFeSpriteDef *)m_A8)->pos.x = ((CFeSpriteDef *)m_A8)->pos.x + d;
 }
-#endif

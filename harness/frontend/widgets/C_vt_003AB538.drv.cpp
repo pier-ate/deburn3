@@ -153,7 +153,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 CRaceObj g_race;
 void *volatile g_esc538b[] = { &g_race };
 // 0xD2020: this=ECX, pos=EAX; calls out and holds an aligned frame (realign16).
-// The real body (src, B3_MVP only: its harness build puts this/pos on the stack, mvploop94) is not built here.
+// The real body (src, B3_MVP only: its harness build puts this/pos on the stack, mvploop94; p568 retest the same) is not built here.
 void C_vt_003AB538::Func_D2020(int pos)
 {
     ALIGN_NEED();

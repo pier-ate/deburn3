@@ -633,6 +633,8 @@ int C_vt_003AB538::Func_D1660(int a, bool b)
 }
 
 #ifdef B3_MVP
+// p568 retest: harness-visible again costs the same three (5/13 -> 2/13: D1660 shows `call ext 0xd2020` against our
+// `push eax`, D2A90/D2B90 differ from the alignment mode of the callee); the harness keeps its stand-in.
 // Func_D2020 is MVP-only: as harness source its calling convention comes out as this/pos on the stack
 // (the game: this=ECX, pos=EAX), which breaks the matches of its caller Func_D1660 (inlined-call shape,
 // push edi vs mov ecx,edi) and, through the alignment mode it puts its callees in, of FormatThreeNumbers

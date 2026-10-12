@@ -3061,6 +3061,7 @@ void __stdcall Func_12B390(void *record);        // 0x12B390 (stdcall; not draft
 extern CVec4 g_partSkinPoints[22];              // 0x005A8120 skinned point buffer (0x12EB2D, 0x12EB69)
 
 static inline CVec4 MvpPartPos(SCarDamage *dmg, int k) { return dmg->partInput[k].row[3]; }
+#endif // B3_MVP (the Func_12E4D0 support; PartBoxFit below is harness-visible, p568)
 
 // FUNCTION: 0x00127340 PartBoxFit (NONMATCHING MVP draft from the disassembly; box=EAX, ref=ECX, scale on the
 // stack, ret 4; a leaf)
@@ -3120,6 +3121,7 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
     }
 }
 
+#if defined(B3_MVP)
 // FUNCTION: 0x0012e4d0 CPartDyn::Func_12E4D0 (NONMATCHING MVP draft from the disassembly; this=EAX)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts

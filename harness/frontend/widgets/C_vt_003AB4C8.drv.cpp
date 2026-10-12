@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4C8.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felist.h"
@@ -87,7 +88,6 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
 #define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
-void C_vt_003AB4C8::Slot0(int arg) { g_sink[5] = arg; }
 // 0x1C1740 CFeNode::FreeChildren: this=ECX, calls out.
 void CFeNode::FreeChildren() { g_sink[6] = (int)this; g_clob(); }
 typedef void (CFeNode::*PFN_FreeKids4C8)();

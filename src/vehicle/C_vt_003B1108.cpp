@@ -304,8 +304,7 @@ CVec4 Func_108080(const COrientedBox *box, const CVec4 *p)
     return r;
 }
 
-#if defined(B3_MVP)
-// An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
+// (p568: harness-visible, was B3_MVP.) An oriented box as 0x1084E0 builds it on its stack: the two corner vectors it came from, then the
 // COrientedBox / CBoxLimits view (axes +0x20, centre +0x50, half extents +0x60).
 struct CSatBox
 {
@@ -316,7 +315,7 @@ struct CSatBox
 };
 static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata)
 
-// FUNCTION: 0x001084e0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// FUNCTION: 0x001084e0 ?Func_1084E0@@ (NONMATCHING MVP draft from the disassembly (mvploop66); first compare p568)
 // Separating-axis test of box B (corners b, placed by matrix a) against box C (corners c, identity axes): the
 // three face axes of each (in the order 0, 2, 1) and the nine edge cross products (0x107FD0 per axis, any gap
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
@@ -410,7 +409,6 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
     *dir = n;
     return true;
 }
-#endif
 
 // Both transforms and the matrix product are called out of line here (the header copies are COMDAT).
 #pragma inline_depth(0)

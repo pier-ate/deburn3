@@ -46,20 +46,7 @@ void CVtCar::Func_109EA0()
 }
 
 // 0x1084E0 (matrix=EAX, c=ECX, b=EDX, three stack arguments, caller-pop): not decompiled.
-static void __fastcall FSink84E0(int x, int y) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_s += x ^ y; }
-static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
-bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
-{
-    CONV_STACK(s1);
-    CONV_STACK(pt);
-    CONV_STACK(dir);
-    g_fsink84E0(c, (int)b);
-    g_s = (int)a;
-    g_s <<= c;
-    g_s += (int)s1;
-    g_clob((int)pt + (int)dir);
-    return g_s != 0;
-}
+// (p568: the real body is in src/vehicle/C_vt_003B1108.cpp now.)
 
 // (0x109270 is defined in src/vehicle/C_vt_003B1108.cpp now.)
 

@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/flow_003.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define SS_R7B
 #define SS_GLOBALS
 #define SS_D4700
@@ -38,7 +39,7 @@ void ApplyProfile(SProfileRecord *record) { g_sink = record; g_clob(); }
 // 0x5E8C0 CEventRequest::Start (this=EAX).
 void CEventRequest::Start() { g_sink = this; g_clob(); }
 // 0x64BD0 / 0x655A0 / 0x65BF0: the step machines (stack argument, ret 4; each realigns to 16).
-void __stdcall FlowStepA(C_vt_003AC15C *s) { CONV_STACK(s); ALIGN_NEED(); CVec4 v; g_sink = &v; g_sink = s; g_clob(); }
+// 0x64BD0 FlowStepA: the real body is in src/frontend/flow/flow_003.cpp (p568).
 C_vt_003AC15C g_state260;
 C_vt_003AC10C g_state4D8;
 bool g_fe_463CE6, g_fe_4D423D;

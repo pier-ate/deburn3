@@ -612,8 +612,7 @@ unlock:
                                                                  ((signed char *)req)[0xE0], kind);
 }
 
-#if defined(B3_MVP)
-// MVP drafts (round 65): FlowStepA and the inlined movie-screen activation; not harness-built.
+// MVP draft (round 65), harness-visible since p568: FlowStepA and the inlined movie-screen activation.
 #include "app/feloader.h"
 #include "camera/cartables.h"
 #include "core/textbank.h"
@@ -815,4 +814,3 @@ unlock:
     ((CCarUnlockScreen *)((char *)&g_screenMgr + 0x37D0))->Show(GetCarId(s->m_28),
                                                                  ((signed char *)req)[0xE0], kind);
 }
-#endif

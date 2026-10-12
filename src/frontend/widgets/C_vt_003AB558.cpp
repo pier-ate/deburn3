@@ -228,7 +228,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     d.m_C4 = -1.0f;
 }
 
-#ifdef B3_MVP   // MVP draft: not tried for a match (the harness has no stand-ins for the inlined AddChild/Free)
+// MVP draft, harness-visible since p568.
 // The slide/fade globals of the menu (0.0 in the image: set by the .CRT$XCU initialisers).
 extern float g_feMenuAnimTime;          // 0x00572158 (seconds of the slide in/out)
 extern float g_feMenuStagger;           // 0x005721AC (per-item window of the slide)
@@ -312,7 +312,7 @@ static void C558SlideOut(C_vt_003AB558 *w, C558Data &d, float t, int keep, bool 
     }
 }
 
-// FUNCTION: 0x000f1410 (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x000f1410 ?Slot0@C_vt_003AB558@@ (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
 // Slot 0, the per-frame update (this=ECX, dt on the stack): the slide in/out of the items (timer +0xC4, or
 // the screen transition in phases 2-4), and in phase 5 the root's glow, the selection change (sound, the old
 // and new items redrawn, the bar moved) and the flash of the selected item (+0xC8).
@@ -431,4 +431,3 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, short *curso
 {
     Setup(x, y, itemH, gap, (CFeListPos *)cursor, items, flag, width, false);
 }
-#endif // B3_MVP

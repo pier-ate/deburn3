@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB558.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_REAL_FREEROOT
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
@@ -107,7 +108,6 @@ void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, 
     g_sink[1] = (int)this;
 }
 
-void C_vt_003AB558::Slot0(int arg) { g_sink[0] = arg; }
 
 C_vt_003AB558 g_w558;
 

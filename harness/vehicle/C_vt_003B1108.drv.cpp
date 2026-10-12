@@ -1,5 +1,5 @@
 // Harness driver for src/vehicle/C_vt_003B1108.cpp. Call sites shaped like the originals.
-// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
 // (esc27: the game's inliner thresholds. c2 adjusts -inlT/-inlfcsw by whole-program size; the game link is
 // T 71 / fcsw 30, a harness gets +15/+10, so 56/20 reproduces the game: TransformDirection 0x31330 out of
 // line from 0x1072A0, CVec4 operator*= / Dot / operator* / operator= out of line in 0x106D00)

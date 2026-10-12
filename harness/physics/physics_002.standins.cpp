@@ -117,15 +117,7 @@ void CTrackAudio::Func_14DB50(const CVec4 *pos, void *x, bool flag)
 // 0x129640: the real body is in src/physics/physics_002.cpp (round M6).
 
 // ---- p408_phys ----
-// 0x127340: box=EAX, ref=ECX, probe floats on the stack, ret 4. Writes the box, calls out.
-void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *scale)
-{
-    CONV_STACK(scale);
-    box->c[0].x = (float)(int)ref->verts;
-    g_p2a = (int)ref;
-    g_fp();
-    box->c[1].x = scale[0] + scale[1];
-}
+// 0x127340 PartBoxFit: the real body is in src/physics/physics_002.cpp (p568).
 // 0x40AE0 NormaliseLook (ret 4, aligned frame): used by 0x12FA40.
 #include "render/water.h"
 static void *volatile g_normEscape408;
