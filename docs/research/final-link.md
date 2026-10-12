@@ -191,3 +191,77 @@ Left, and why (build/reports/esc53_names.txt has the full list):
   0x106D00 (its harness then reaches the src definition of 0x109560 instead of the stand-in).
 - C_vt_003AB4C8::SetItemOn(int, bool) vs (int, int): the definition is the wrong one (0xF0CB0 takes the full
   dword); changing it touches a matched definition, so left for a harness check.
+
+## esc55 link-only diffs (2026-10-13)
+
+Question: which harness MATCHes lose their match in the final link although their whole call context is our own
+source? Baseline `build/finallink_esc55a`: identical 465 / masked-equal 1030 / differs 2663 / not emitted 88;
+harness MATCH x link: 460 identical, 922 masked-equal, **1,170 differs (289,472 B)**, 40 not emitted.
+Scripts: `build/agent_esc55/classify.py` (split), `blobrefs.py` (which blob object names each `_f_<va>`),
+`trans.py` (two-level context), `ancestors.py` (transitive callers with `and esp` on both sides), `xtab.py`
+(against `ltcgfull.py`). The call graph is rebuilt from the current function starts:
+`build/callgraph.json` (2026-10-04, used by `tools/hotlist.py`) predates later start fixes.
+
+**Split of the 1,170.** A function is boundary-affected (A) if it or a direct caller/callee is a blob, not
+emitted or a trap, or if **blob code** (a `g_*.obj` game blob or a RW/EA/XHV `code_*.obj`) names it or a direct
+callee through an `_f_<va>` alias. Everything else is context-complete (B).
+
+| group | functions | bytes | also differs in ltcgfull |
+|---|---|---|---|
+| A boundary-affected | 958 | 239,520 | 391 |
+| B context-complete | 212 | 49,952 | 152 |
+| B, of which a direct neighbour is a src NONMATCHING draft | 147 | 38,672 | |
+| B, every direct neighbour harness-MATCH (B1) | 65 | 11,280 | |
+| B, self or neighbour named only by blob **data** (a vtable/handler table in the data blob) | 108 | 18,656 | 73 |
+
+The first-pass split by direct neighbours alone (391 A / 779 B) is misleading: 795 neighbour edges are calls
+*from blob code* that the original call graph lists under a src caller or not at all (for example CFeTexDict::Free
+0x1C68C0 is called by MVP-only blob 0xEF600, so it is standard thiscall in our link; the original passes the
+dictionary in EAX). Count blob-code references from the blob objects, not from the call graph.
+
+**Causes in group B (sample of 14, smallest first):**
+
+1. **A shared non-virtual helper of virtual functions whose vtable is not in src** (11 functions): 0x29B40
+   CModeCOnline::ResetState takes `this` in ECX in the original and its 6 callers (V51/V00 overrides 0x27D40,
+   0x28300, 0x28890, 0x2A050, 0x2B5C0, 0x2BED0) pass it there; ours picks EAX and every caller adds `mov eax,ecx`.
+   Same for 0x18DD20 (callers Slot2 0x170990, 0x18C3C0, 0x18C6C0: ours passes `this` on the stack) and
+   0x1CA710 CSoundMgr::ResumeVoices (ECX in the game, EDI here; the "open" item of ltcgfull-gap.md (b)). None of
+   these helpers is address-taken in the original (no dword or imm32 of their address). The harnesses force ECX
+   with a member-pointer pin (gamemodes_013 `g_pResetState`, vehiclemodel `PIN_METHOD(... Func_18DD20 ...)`) or by
+   keeping the vtable alive (audioengine `KeepMgrVtable`). Toy `build/agent_esc55/exp1.cpp` (a CBase::F called
+   only by overrides of a virtual): ECX when LTCG sees objects of the derived classes (global objects or
+   placement new; with or without virtual call sites; with the blob table as well), EAX when the overrides are
+   reached only from a non-LTCG table through `/alternatename` (the final link's shape), only `/include`d, or
+   only `/EXPORT`ed. **But** adding the same placement-new keeper for CSoundMgr, C_vt_003A9280/9EA0/98A0/9528,
+   CAA240, C_vt_003B1204/11A0/11C8 to `ltcgfull.py --extra` (`build/agent_esc55/vtkeep.cpp`) changed nothing
+   (2047/4245 either way; 0x29B40 still EAX). So vtable visibility is not sufficient in the game; the selection
+   is a caller-side register heuristic that still needs a toy closer to the game (the original's 0x2B5C0 reuses
+   ECX *after* `call 0x29B40`, i.e. LTCG knew ResetState leaves ECX alone: a custom convention that happens to use
+   ECX, not thiscall). Open.
+2. **Alignment-mode cascade from a re-allocated caller** (R7a/R7d, 7 functions): callee-saved `this` in EBX in
+   the game, `push ebx; mov ebx,[esp+8]` + `ret N+4` here. CAudioStreamPool::Shutdown 0x1CE100,
+   CListenerSet::Release 0x1CA220 (callers' parent 0x1CA620), CAudioStreamPool::SetPaused 0x1CE1B0 and
+   CVoiceSlotPool::SetPaused 0x1CDB70 (callers PauseVoices 0x1CA680 / ResumeVoices 0x1CA710), CRelocGroup::Relocate
+   0x1596B0, FormatStrUnit 0x17C0A0 / FormatArgs 0x641C0 (WStrFormat 0x1B2FF0 all-stack here, the esc4 case). For
+   0x1CDB70/0x1CE1B0 the parent is ResumeVoices of cause 1: with `this` in EDI it pushes one register where the game
+   pushes three (`push ebx; push esi; push edi`), so the callee's parity flips and LTCG re-homes its EBX
+   parameter. They differ in `ltcgfull.py` too, so they are src-side and follow cause 1.
+3. **A callee whose convention is set by another caller that is a src NONMATCHING draft** (2): SetRaceResult
+   0x197750 (EAX + stack in the game, both on the stack here; caller 0x27250 is NONMATCHING, and its own callee
+   UpdateTakeDownStats 0x197430 moved from ESI to EDI), CMusicStream::Stop 0x155C00 (ESI in the game, ECX here) ->
+   Func_152ED0 0x152ED0. Expected to fall as the drafts match.
+4. **Data identity / escape** (1): UpdateGoals 0x1D490 keeps `g_numGoalsDone++` in ESI and stores once after the
+   loop; the game increments memory each iteration. The harness escapes `&g_numGoalsDone`; in the final link the
+   global is a data-blob alias, which LTCG treats as non-escaping (R-ltcgfull-2). profile_001.cpp also names the
+   same address twice (`g_numGoalsDone` line 23 and `g_fe_44D158` line 1342, both 0x44D158): merge item.
+
+No harness artefact was found in the sample (no case where the final link shows the source wrong): every harness
+pin examined reproduces a property the real program has and the hybrid link lacks or computes differently.
+`finallink.py` was not changed: an `/EXPORT` experiment (as ltcgfull does) is ignored by the XBE link
+(LNK4077 "exports file '' used; ignoring other export specifications").
+
+**Rule (esc55):** before blaming a harness for a match lost in the final link, check (a) whether blob *code*
+names the function or a callee (`_f_<va>` in a `g_*.obj`/`code_*.obj`: forced standard convention), (b) whether
+a callee shared by virtual overrides changed its `this` register (cause 1: decide the class's vtable/ctor first),
+(c) whether an EBX parameter was re-homed (cause 2: look one level up for a caller whose push count changed),
+and (d) whether the global it updates is only a data-blob alias (cause 4). Only what is left is a harness problem.
