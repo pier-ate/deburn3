@@ -351,3 +351,42 @@ losers: 59 -> 32.
 Still open (32 EBX losers, `build/agent_esc57/ebx_b.txt`): check the other `CONV_ALIGN_OBJ()` /
 `CONV_ALIGN16_OBJ()` users and CVec2/CVec4 locals in broad ancestors (frame loops, flow dispatchers) above each
 one, e.g. 0x31010, 0x44E10, 0xF8590, 0x152330, 0x1B2FF0 (WStrFormat), 0x18E2A0.
+
+## esc58 drafts that cost a neighbour's match (2026-10-13)
+
+About 23 B3_MVP drafts stay hidden because, made harness-visible, a matched neighbour loses its match. In the final
+link every draft exists, so those neighbour matches are only real once the pair is solved. The neighbour's diff
+sorts the pairs into three groups:
+
+1. **The draft is a direct callee and its entry convention is wrong** (diff only at the call to the draft):
+   SlamImpl 0x1989A0 -> 0x197BE0, DrawFeQuad 0xF96F0 -> 0xF9650/0xF96A0, 0x10DD20 -> 0x10DCA0, 0x187E40 ->
+   HitSound 0x186BB0, FeViewPassA 0x41480 -> 0x42AD0, 0x1659A0/0x1662A0 -> Update 0x165940, AddBox 0x16E5E0 ->
+   0x16EA40. Under LTCG the callee's register parameters are whatever its own register allocator gives the
+   parameter at entry: a parameter homed in a callee-saved register for its whole life arrives there directly, a
+   parameter whose first stretch is scratch arrives in EAX/ECX/EDX. The stand-in's pins (CONV_STACK) only push
+   parameters to the stack; they cannot pull one into a register the body does not want. Evidence (SlamImpl, game
+   `mine`=EAX then `mov ebx,eax`, other/arg/flag on the stack): unpinned draft -> `other` in EAX; CONV_STACK on
+   the other three, or `mine` declared first -> `mine` passed in EBX direct (no copy); the same draft under an
+   aligned ancestor (driver helper with CONV_ALIGN16_OBJ, so EBX is no parameter register, esc57) -> all four on
+   the stack, TU 49 -> 46/73. DrawFeQuad: rewriting the corners as CVec2 copies (the game's GPR dword copies)
+   still gave quad=ECX/ctx=EAX. The fix is the draft's body (its register allocation), i.e. R3c: these pairs are
+   ordinary matching work on the draft's entry, not a harness problem. All kept B3_MVP.
+2. **The draft is an extra (aligned) caller above a matched register-parameter function** (diff deep in the
+   neighbour, `push ebx; mov ebx,[esp+8]` / `ret 4`): UpdateTarget 0x175B10 -> UpdateRoadDistance 0x178190 (two
+   levels down via 0x176AF0), and by their notes SpawnOnLink 0x1A2B20 -> ReleaseCar/AdvanceLink, 0x12E4D0 ->
+   0x12AC70/0x12ACC0/0x12AD10 (via 0x12BEB0), probably 0xC3E90 -> 0xC40C0. This is esc43/esc44: the draft holds
+   CVec4/`and esp` objects and its direct call into the subtree re-homes the EBX parameters below. **Solved:
+   UpdateTarget** calls 0x176AF0 through `static __forceinline CallNextTargetPosition(pl)` (no aligned object in
+   the wrapper): UpdateRoadDistance MATCH with UpdateTarget visible (ai_016 45/82 before and after; the draft was
+   "symbol not found", now "differs"). One wrapper on the edge into the subtree root covered a callee two levels
+   below it. The draft also needed a driver entry calling it (HarnessEntry5c) and a stand-in for its callee
+   CAIBehaviour::Update 0x169540 (this=EAX).
+3. **The draft's body is wrong in a way that changes shared code** (inline decisions, library inlining):
+   0x123000 -> 0x1202A0 (CVec4::operator+= out of line), 0x118E60 -> 0x118E30 (memcpy instead of the member
+   copy), DrawSparkList 0x44170 -> DrawSparks (D3D BeginPush inlined), SetItem 0xEF600 (XMM numbering, esc51),
+   OpenCarShow -> WStrFormat (a second caller of FeSetScreenHeader flips WStrFormat's convention). Not attempted
+   beyond reproducing 0x123000 (playercarrumble 24 -> 23/58 visible, reverted).
+
+Rule (esc58): before tuning a neighbour, read where its diff starts. At the call to the draft = group 1, fix the
+draft's entry (body allocation); pins and declaration order will not do it. Deep in a matched register-parameter
+function below the draft = group 2, apply the esc44 wrapper to the draft's call into that subtree root.

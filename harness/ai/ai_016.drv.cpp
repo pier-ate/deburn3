@@ -88,6 +88,17 @@ extern "C" __declspec(dllexport) bool HarnessEntry5b(CAIPlanner *p)
 {
     return UpdateCurrentSegment(p);
 }
+// esc58: 0x175B10 UpdateTarget (this on the stack, `and esp,-16`) and its callee 0x169540 CAIBehaviour::Update
+// (this=EAX).
+void CAIBehaviour::Update()
+{
+    g_sink = (int)this;
+    g_fp();
+}
+extern "C" __declspec(dllexport) void HarnessEntry5c(CAIPlanner *p)
+{
+    p->UpdateTarget();
+}
 
 // 0x16ac10: this=ECX, out=EAX.
 extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *out)

@@ -861,8 +861,8 @@ int CB3AIDriver::CalcDifficultyIndex()
     return 0;
 }
 
-// p565: UpdateCurrentSegment is harness-visible again (the driver calls it); it is UpdateTarget below whose visibility
-// costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack; p556/p558: scalar d, static dir, CONV_STACK_THIS).
+// p565: UpdateCurrentSegment is harness-visible again (the driver calls it). UpdateTarget below cost UpdateRoadDistance
+// 0x178190 its match (this=EBX -> stack) until esc58 called 0x176AF0 through a forceinline wrapper (esc44).
 // The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
 static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
 {
@@ -1035,14 +1035,20 @@ bool UpdateCurrentSegment(CAIPlanner *pl)
     return true;
 }
 
-#ifdef B3_MVP   // UpdateTarget stays MVP-only (see above)
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned)
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned; esc58: out of B3_MVP, UpdateRoadDistance 0x178190 kept by the CallNextTargetPosition wrapper)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
 // target offset (+0x280), distance (+0x1E0), brake distance, spline vectors and behaviour.
 // mvploop50: the round-16 draft replaced UpdateCurrentSegment 0x176290 with "first node only", so the node never
 // followed the car (rivals steered at a point behind them from GO). Both 0x176290 and the re-sync are drafted now.
+// esc58 (esc44 recipe): UpdateTarget's CVec4 locals make it a 16-class caller; calling 0x176AF0 directly from its
+// body re-homes UpdateRoadDistance 0x178190's EBX `this` (two levels down) on the stack. The game keeps EBX.
+static __forceinline void CallNextTargetPosition(CAIPlanner *pl)
+{
+    pl->CalculateNextTargetPosition();
+}
+
 void CAIPlanner::UpdateTarget()
 {
     char *self = (char *)this;
@@ -1152,7 +1158,7 @@ void CAIPlanner::UpdateTarget()
         break;
     }
     if (calc) {
-        CalculateNextTargetPosition();
+        CallNextTargetPosition(this);
         UpdateDriftFlag();
     }
     car = *(const char *const *)((const char *)m_driver + 0x2440);
@@ -1163,7 +1169,6 @@ void CAIPlanner::UpdateTarget()
     ((CAISplineBlock *)&m_path)->CalculateSplineVectors();
     ((CAIBehaviour *)&m_170)->Update();
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x00176090 ?ResetLanes@CAIPlanner@@QAEXXZ
 // Resets the lane-tracking state to "no lane": nodes follow the planner's node, side slots empty.

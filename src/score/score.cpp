@@ -3264,7 +3264,9 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
     g_race.current->mode->V26((CRacer *)RacerOf(p));
 }
 
-#if defined(B3_MVP)     // p555: harness-visible costs ScoreMarkMet 0x1979E0 + Func_197BE0 0x197BE0 (SlamImpl convention)
+#if defined(B3_MVP)     // p555: harness-visible costs Func_197BE0 0x197BE0 (SlamImpl convention). esc58: the draft
+                        // homes `mine` in EBX and LTCG then passes it in EBX direct (game: EAX copied to EBX); with
+                        // an aligned ancestor (esc57, EBX unavailable) it goes all-stack instead. Pins don't help.
 #include "ai/aituning.h"
 // The HUD message slot of a player's flow object (g_playerFlows, stride 0xC50; vtable slot 3, two stack args).
 struct CSlamFlowView
