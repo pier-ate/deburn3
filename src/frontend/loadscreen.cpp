@@ -1394,26 +1394,29 @@ bool CCarSlots::Set(int index, SCarId car, int colour)
     return true;
 }
 
-// FUNCTION: 0x00061cf0 (NONMATCHING esc45: one SIB order left: the 4..7 add loop reads [eax+esi], ours [esi+eax]; zero/copy blocks now match as two char loops each (4 + 3); tried for that loop: add[i]+old, *(add+i), 0-based index, add2 views)
+// FUNCTION: 0x00061cf0
 // Refreshes the result block's running totals: from the race state when `fromRace`, else
 // shifts the previous totals and adds the new increments (this = the block, ECX).
 void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
 {
-    char *rs = (char *)&g_raceState;
     if (fromRace) {
-        unsigned char flags = *(unsigned char *)(rs + 0x17B0);
+        unsigned char flags = *(unsigned char *)(((char *)& g_raceState) + 0x17B0);
         int kind;
-        if (flags & 1)
+        if (1 & flags) {
             kind = 4;
-        else if (g_breakerState.m_4fa)
+        } else if (g_breakerState.m_4fa) {
             kind = 9;
-        else if (flags & 4)
+        } else if (flags & 4) {
             kind = 6;
-        else
-            kind = ((flags & 2) != 2) ? 9 : 5;
+        } else {
+            if ((flags & 2) != 2)
+                kind = 9;
+            else
+                kind = ((flags & 2) != 2) ? 9 : 5;
+        }
         block->m_68 = kind;
-        block->m_60 = *(int *)(rs + 0x17A0);
-        block->m_64 = *(int *)(rs + 0x17AC);
+        block->m_60 = *(int *)(((char *)& g_raceState) + 0x17A0);
+        block->m_64 = *(int *)(((char *)& g_raceState) + 0x17AC);
         block->m_71 = block->m_D6;
     } else {
         if (block->m_DB == 1) {
@@ -1422,14 +1425,25 @@ void Func_61CF0(bool fromRace, CLoadScreenBlock *block)
             for (char i = 4; i < 7; i++)
                 block->m_28[i] = 0;
         } else if (block->m_6C == block->m_DB) {
-            for (char i = 0; i < 4; i++)
-                block->m_28[i] = block->m_44[i];
-            for (char i = 4; i < 7; i++)
-                block->m_28[i] = block->m_44[i];
+            {
+                char i = 0;
+                while (i < 4) {
+                    block->m_28[i] = block->m_44[i];
+                    i++;
+                }
+            }
+            {
+                char i = 4;
+                while (i < 7) {
+                    block->m_28[i] = block->m_44[i];
+                    i++;
+                }
+            }
         }
-        const int *add = (const int *)(rs + 0x17C8);
+        const int *add = (const int *)(((char *)& g_raceState) + 0x17C8);
         for (char i = 0; i < 4; i++) {
-            int old = block->m_28[i];
+            int *c0 = block->m_28;
+            int old = c0[i];
             block->m_44[i] = old;
             block->m_28[i] = old + add[i];
         }

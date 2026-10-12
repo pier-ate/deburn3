@@ -952,19 +952,25 @@ void CRaceStats::Record(const CRaceEvent *event, bool flag)
         (&counts[0])[14]++;
 }
 
-// FUNCTION: 0x0001e050 (NONMATCHING only the rank sum: the game ends each step with `add eax,edx; cmp eax,ecx; mov ecx,eax` (quotient*13 in EAX, table value added into it), here `add edx,eax` (same instructions otherwise); tried: operand order, unsigned sum, separate locals, `rank += ...` forms)
+// FUNCTION: 0x0001e050
 // The highest rank among the unlocked vehicles (-1 when none).
 int Func_1E050()
 {
     int best = -1;
-    for (int i = 0; i < kNumVehicleIds; i++) {
-        if (g_unlocked[i]) {
-            int rank = (int)((unsigned)i / 20 * 13 + g_rankTable[(unsigned)i % 20]);
-            if (rank > best)
-                best = rank;
+    {
+        int i = 0;
+        while (i < kNumVehicleIds) {
+            if (g_unlocked[i]) {
+                if ((g_rankTable[i % 20] + i / 20 * 13) > best) {
+                    best = g_rankTable[i % 20] + i / 20 * 13;
+                }
+            }
+            i++;
         }
     }
-    return best;
+    {
+        return best;
+    }
 }
 
 struct SVehKeys { char pad00[0x1C]; unsigned flags; char pad20[4]; unsigned char keys[4]; };

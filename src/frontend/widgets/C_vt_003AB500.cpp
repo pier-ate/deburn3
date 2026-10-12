@@ -1365,46 +1365,56 @@ void C_vt_003AB500::SetCameraTarget()
 extern float g_fe_5719CC;               // 0x005719CC
 extern float g_fe_57198C;               // 0x0057198C (declared in C_vt_003AB500.h)
 
-// FUNCTION: 0x000e7ea0 ?Func_E7EA0@C_vt_003AB500@@QAEXM@Z (NONMATCHING only the order of the register reloads after the first sfx call differs (orig xmm2,xmm1,xmm3,xmm0 then mov esi,[ebp+8]; ours xmm0,xmm2,xmm3,xmm1); frame, slots, loop shape and all other instructions equal; tried: row pointer vs index, late/early m_13c store, += vs +, declaration order of any/acc, add before the type test, ternary store)
+// FUNCTION: 0x000e7ea0 ?Func_E7EA0@C_vt_003AB500@@QAEXM@Z
 // Per-frame slide-in of the rows. Phases 2 and 5 advance the clock m_13c by dt and move each row's first
 // sprite from g_fe_57198C towards 0; phases 3 and 4 only re-colour the camera target sprite.
 void C_vt_003AB500::Func_E7EA0(float dt)
 {
+    float prev;
     switch (g_feScreenPhase) {
-    case 2:
-    case 5:
-        if (m_1c8[0x3c] == 0) {         // m_204: "settled" flag
+    case 2 :
+    case 5 :
+        if (m_1c8[0x3c] == 0) {
             float k = g_fe_5719CC;
-            float prev = *(float *)&m_13c;
+            prev = *(float *)& m_13c;
             float acc = 0.0f;
-            bool any = false;
-            *(float *)&m_13c += dt;
-            for (int i = 0; i < m_138; i++) {
-                int *row = &m_items[i].m_08;
-                CVec2 p = ((CFeSpriteDef *)*row)->pos;
-                float t = prev - acc;
-                if (t <= 0.0f && *(float *)&m_13c - acc >= 0.0f)
-                    g_sfx.Func_141F90(0.75f, 1.25992f);
-                if (t <= 0.4f && *(float *)&m_13c - acc >= 0.4f)
-                    g_sfx.Func_141400();
-                float d = *(float *)&m_13c - acc;
-                float c = ClampF(d, 0.0f, 0.4f);
-                p.x = g_fe_57198C + (0.0f - g_fe_57198C) * (c * k);
-                ((CFeSpriteDef *)*row)->pos = p;
-                acc += 0.4f;
-                if (m_1c8[i] == 0)
-                    any = true;
+            {
+                unsigned char any = false;
+                *(float *)& m_13c += dt;
+                {
+                    int i = 0;
+                    while (i < m_138) {
+                        int *row = &m_items[i].m_08;
+                        CVec2 p = ((CFeSpriteDef *)* row)->pos;
+                        if ((prev - acc) <= 0.0f) {
+                            if (*(float *)& m_13c - acc >= 0.0f) {
+                                g_sfx.Func_141F90(0.75f, 1.25992f);
+                            }
+                        }
+                        if ((prev - acc) <= 0.4f) {
+                            if ((*(float *)& m_13c - acc) >= 0.4f) {
+                                g_sfx.Func_141400();
+                            }
+                        }
+                        p.x = g_fe_57198C + (k * ClampF(*(float *)& m_13c - acc, 0.0f, 0.4f)) * (0.0f - g_fe_57198C);
+                        ((CFeSpriteDef *)* row)->pos = p;
+                        acc += 0.4f;
+                        if (m_1c8[i] == 0)
+                            any = true;
+                        i++;
+                    }
+                }
+                if (any) {
+                    float a, b;
+                    Func_E7C40(&acc, &a, &b);
+                    Func_E7DB0(b, a);
+                }
             }
-            if (any) {
-                float a, b;
-                Func_E7C40(&acc, &a, &b);
-                Func_E7DB0(b, a);
-            }
-            m_1c8[0x3c] = *(float *)&m_13c > acc ? 1 : 0;
+            m_1c8[0x3c] = *(float *)& m_13c > acc ? 1 : 0;
         }
         break;
-    case 3:
-    case 4:
+    case 3 :
+    case 4 :
         SetCameraTarget();
         break;
     }

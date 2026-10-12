@@ -183,25 +183,41 @@ void CCarView::Func_125AC0()
     }
 }
 
-// FUNCTION: 0x00125cf0 (NONMATCHING the original widens the two byte fields with `xor eax,eax; mov al,[x]; and eax,0xff; jl` (dead signed test), this build emits movzx + test; tried: `& 0xFF` on int, (char)/(unsigned char) casts, unsigned-char temporaries, forceinline accessor, while vs do-while)
+// FUNCTION: 0x00125cf0
 bool CCarView::Func_125CF0(bool flag)
 {
-    if (m_212) {
-        int v = m_190 & 0xFF;
-        if (v >= 0 && v <= 0x20)
-            return true;
-    }
-    if (flag) {
-        int i = m_numWheels;
-        if (i != 0) {
-            do {
-                i--;
-                if (m_wheels[i].m_63 && m_damage->m_4AC[i] != 3) {
-                    int w = m_wheels[i].m_60 & 0xFF;
-                    if (w >= 0 && w <= 0x20)
+    char tmp2;
+    {
+        int i;
+        {
+            if (m_212) {
+                tmp2 = m_190;
+                int v = 0xFF & (unsigned) tmp2;
+                if (v >= 0) {
+                    if (v <= 0x20)
                         return true;
                 }
-            } while (i != 0);
+            }
+            if (flag) {
+                i = m_numWheels;
+                if (i) {
+                    int w;
+                    do {
+                        i--;
+                        if (m_wheels[i].m_63) {
+                            if (m_damage->m_4AC[i] != 3) {
+                                char tmp9 = m_wheels[i].m_60;
+                                unsigned long tmp8 = tmp9;
+                                w = tmp8 & 0xFF;
+                                if (w >= 0) {
+                                    if (w >= 0 && w <= 0x20)
+                                        return true;
+                                }
+                            }
+                        }
+                    } while (i != 0);
+                }
+            }
         }
     }
     return false;
