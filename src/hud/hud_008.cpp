@@ -11,6 +11,7 @@
 #include "assets/events.h"
 #include "core/maths.h"
 #include "core/textbank.h"
+#include "core/rdataconst.h"
 
 void HudResetSigns();                   // 0x0004DA90 (hudsigns.cpp)
 
@@ -36,7 +37,7 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
     {
         CVec2 pivot(0.0f, 0.5f);
         {
-            CVec2 pos(bw + bx - 112.0f, g_hudSmall + by - 22.0f);
+            CVec2 pos(bw + bx - g_k388E90, g_hudSmall + by - g_k388F08);
             w->m_20->SetText(&pos, &colour, &g_hudColourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
         }
     }
@@ -57,7 +58,7 @@ void __stdcall FormatRaceTime(float time, UTF16 *dst)
         float tmp2 = time;
         float rest = time - ((int)(tmp2 * (1.0f / 60.0f)) * 60.0f);
         secs = (int) rest;
-        cs = (int)((rest - (float) secs) * 100.0f) % 100;
+        cs = (int)((rest - (float) secs) * g_k3A2928) % 100;
     }
     _snprintf(buf, 31, "%02d:%02d:%02d", mins, secs, cs);
     Utf8ToUnicode(buf, dst, 32);
@@ -120,7 +121,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         int   mins = (int)(t * (1.0f / 60.0f));
         float rest = t - (float)mins * 60.0f;
         int   secs = (int)rest;
-        int   cs = (int)((rest - (float)secs) * 100.0f) % 100;
+        int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
         t = (float)cs * 0.01f + ((float)((int)(t * (1.0f / 60.0f))) * 60.0f + (float)secs);
     }
     ShowRaceTime(this, t);
@@ -136,7 +137,7 @@ void CTimeWidget::Update(float dt)
         int   mins = (int)(t * (1.0f / 60.0f));
         float rest = t - (float)mins * 60.0f;
         int   secs = (int)rest;
-        int   cs = (int)((rest - (float)secs) * 100.0f) % 100;
+        int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
         t = (float)cs * 0.01f + ((float)((int)(t * (1.0f / 60.0f))) * 60.0f + (float)secs);
     }
     if (t < 5.0f && m_shown > t)
@@ -218,17 +219,17 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
             int   mins = (int)(lap * (1.0f / 60.0f));
             float rest = lap - (float)mins * 60.0f;
             int   secs = (int)rest;
-            int   cs = (int)((rest - (float)secs) * 100.0f) % 100;
+            int   cs = (int)((rest - (float)secs) * g_k3A2928) % 100;
             lap = (float)cs * 0.01f + ((float)((int)(lap * (1.0f / 60.0f))) * 60.0f + (float)secs);
         }
         time = MinF(lap, best);
         showText = true;
     }
     FormatRaceTime(time, w->text);
-    float x = w->m_30->size.x + w->m_30->pos.x - 112.0f;
+    float x = w->m_30->size.x + w->m_30->pos.x - g_k388E90;
     CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
     CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(x, g_hudSmall - 22.0f);
+    CVec2 pos(x, g_hudSmall - g_k388F08);
     w->m_2c->SetText(&pos, &g_hudColourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
     if (showText) {
         CVec2 p2(0.0f, 0.0f);

@@ -4,6 +4,7 @@
 //
 // The module starts with the out-of-line copy of core/maths.h's IsNearZero (0x19FB0).
 #include "core/conv.h"
+#include "core/rdataconst.h"
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "core/defs.h"
 #include "core/maths.h"
@@ -53,7 +54,7 @@ bool CRaceTask::Start()
     g_raceViewFlag = false;
     g_graphicsManager.SetView(0);
     int layout = mode->HudLayout();
-    g_hud.players[0].rectMin.x = 30.0f;
+    g_hud.players[0].rectMin.x = g_k3A7964;
     g_hud.players[0].rectMin.y = 22.0f;
     g_hud.players[0].rectMax.x = g_hudSafeRight;
     g_hud.players[0].rectMax.y = g_hudSafeBottom;
@@ -103,13 +104,13 @@ void DrawWorldTime()
     float colour[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
     float sx = (float)((int *)&g_graphicsManager)[0] * 0.0015625f;
     float sy = (float)((int *)&g_graphicsManager)[1] * 0.00208333344f;
-    float size = sy * 30.0f;
+    float size = sy * g_k3A7964;
     char text[256];
     wchar_t wtext[256];
     sprintf(text, "World Time %.5f", (double)g_worldTime);
     Utf8ToUnicode(text, (UTF16 *)wtext, 256);
     float y = sy * 50.0f;
-    float x = sx * 320.0f - HudFontTextWidth(g_font, (const unsigned short *)wtext) * size * 0.5f;
+    float x = sx * g_k396EB0 - HudFontTextWidth(g_font, (const unsigned short *)wtext) * size * 0.5f;
     DrawFontString(g_font, wtext, x, y, size, colour);
 }
 
@@ -287,7 +288,7 @@ bool CNetRaceTask::Start()
         g_raceViewFlag = false;
         g_graphicsManager.SetView(0);
         int layout = mode->HudLayout();
-        g_hud.players[0].rectMin.x = 30.0f;
+        g_hud.players[0].rectMin.x = g_k3A7964;
         g_hud.players[0].rectMin.y = 22.0f;
         g_hud.players[0].rectMax.x = g_hudSafeRight;
         g_hud.players[0].rectMax.y = g_hudSafeBottom;

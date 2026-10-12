@@ -1,6 +1,9 @@
 // Harness driver for src/app/worldtime.cpp (the race tasks). Stand-in callees are in
 // worldtime.standins.cpp.
 #include "core/maths.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7964 = 30.0f;
+extern const float g_k396EB0 = 320.0f;
 #include "app/racetask.h"
 #include "app/appstate.h"
 #include "hud/hudwidget.h"

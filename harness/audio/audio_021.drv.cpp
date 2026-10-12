@@ -2,6 +2,9 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #include "audio/musicstream.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7950 = 20.0f;
+extern const float g_k3A2928 = 100.0f;
 
 
 static void (*volatile g_fp)();

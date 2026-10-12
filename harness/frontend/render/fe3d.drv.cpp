@@ -1,5 +1,7 @@
 // Harness driver for src/frontend/render/fe3d.cpp.
 #include "frontend/fe3d.h"
+#include "core/rdataconst.h"
+extern const float g_k3A69D0 = 65535.0f;
 #include "frontend/feicons.h"
 #include <xtl.h>
 #include "render/graphicsmgr.h"

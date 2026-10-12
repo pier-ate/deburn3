@@ -2,6 +2,7 @@
 // headers H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/fe3d.h"
+#include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef, g_feWhite
 #include <xtl.h>
 #include "core/colour.h"
@@ -19,15 +20,15 @@ void CSprite::SetAngles(float pitch, float yaw)
 {
     float p = pitch * (1.0f / 180.0f);
     float y = yaw * (1.0f / 360.0f);
-    angle0 = (unsigned short)(p * 65535.0f);
-    angle1 = (unsigned short)(y * 65535.0f);
+    angle0 = (unsigned short)(p * g_k3A69D0);
+    angle1 = (unsigned short)(y * g_k3A69D0);
 }
 
 // FUNCTION: 0x000f31b0
 void CSprite::SetScale(float x, float y)
 {
-    scale0 = (unsigned short)(x * 65535.0f);
-    scale1 = (unsigned short)(y * 65535.0f);
+    scale0 = (unsigned short)(x * g_k3A69D0);
+    scale1 = (unsigned short)(y * g_k3A69D0);
 }
 
 // FUNCTION: 0x000f2e70  (NONMATCHING: the game recomputes the latitude clamp and lat*90-90 inside the column loop (lat lives in its stack slot, reloaded after each call) where this hoists them; also the out-of-line CMatrix::Rotation (0x11900: axis=EAX, slot pushed) has another convention here. tried: address-taken lat)

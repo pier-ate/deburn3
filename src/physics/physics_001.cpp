@@ -6,6 +6,7 @@
 #include "game/racers.h"
 #include "traffic/carview.h"
 #include "core/matrix.h"
+#include "core/rdataconst.h"
 
 // Traffic vehicles' ids, by traffic index (CCarEntity +0x242A). TODO(merge): CCarEntity field.
 extern CgsID g_trafficCarIds[];         // 0x00647B70
@@ -60,19 +61,19 @@ void CCarView::Func_127180()
         Func_1270D0(a, &dir, d);
     }
     {
-        CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(0.8f, 0.8f, 1.0f);
+        CVec3A dir(0.0f, 0.0f, -1.0f); CVec3A a(g_k3A5600, g_k3A5600, 1.0f);
         Func_1270D0(a, &dir, d);
     }
     {
-        CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(0.2f, 0.2f, -1.0f);
+        CVec3A dir(0.0f, 0.0f, 1.0f); CVec3A a(g_k3A69B4, g_k3A69B4, -1.0f);
         Func_1270D0(a, &dir, d);
     }
     {
-        CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, 0.2f, 0.9f);
+        CVec3A dir(-1.0f, 0.0f, 0.0f); CVec3A a(1.0f, g_k3A69B4, g_k3A69C0);
         Func_1270D0(a, &dir, d);
     }
     {
-        CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, 0.2f, 0.1f);
+        CVec3A dir(1.0f, 0.0f, 0.0f); CVec3A a(-1.0f, g_k3A69B4, g_k3A69C4);
         Func_1270D0(a, &dir, d);
     }
 }

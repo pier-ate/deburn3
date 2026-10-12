@@ -1,4 +1,5 @@
 #include "core/vec2.h"
+#include "core/rdataconst.h"
 // Front-end screen C_vt_003ABF1C (config/tu_split.csv tu 241, 0x8C920-0x8D630, g_screenMgr+0x2340;
 // .CRT$XCU segment 230: headers H1 H2 H3 H5 H4 H6). Start (0x8C920) is not decompiled yet. (p13_fe)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
@@ -55,7 +56,7 @@ void C_vt_003ABF1C::ShowMenu(unsigned short count)
     body->m_0e = 0;
     body->m_10 = 0;
     body->m_04 = 0;
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);
@@ -107,7 +108,7 @@ void C_vt_003ABF1C::ShowMenuThree(unsigned short count)
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
     InitBodyRange((SMenuBody *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[691], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -142,7 +143,7 @@ void C_vt_003ABF1C::ShowMenuTwo(unsigned short count)
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 0, 0);
     else
         InitBodyChoice(body2, g_textBank->strings[698], p + 0x190, (unsigned char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, body);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0, body);
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);

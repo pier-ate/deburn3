@@ -2,6 +2,9 @@
 // Harness driver for src/profile/profile_001.cpp.
 #include "assets/idlist.h"
 #include "game/savegame.h"
+#include "core/rdataconst.h"
+extern const float g_k3A2928 = 100.0f;
+extern const float g_k3A340C = 10000.0f;
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "assets/events.h"

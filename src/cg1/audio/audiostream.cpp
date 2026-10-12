@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 #include "cg1/audiostream.h"
+#include "core/rdataconst.h"
 #include "core/conv.h"
 
 // The pause and stop logic, shared by the per-stream calls and the pool loops.
@@ -517,8 +518,8 @@ bool CAudioStream::IsNotPlaying()
 static inline LONG VolumeToMillibels(float volume)
 {
     if (volume > 1e-5) {
-        float decibels = log10(volume) * 20.0f;
-        return (LONG)(decibels * 100.0f);
+        float decibels = log10(volume) * g_k3A7950;
+        return (LONG)(decibels * g_k3A2928);
     }
     return DSBVOLUME_MIN;
 }

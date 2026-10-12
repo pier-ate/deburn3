@@ -57,12 +57,12 @@ void CAITuning::Init()
     m_extraSoftNoGoOffsetDistFuture = g_k3A7950;
     m_extraSoftNoGoOffsetTimeFuture = 0.5f;
     m_hardNoGoOffsetTime = 0.0f;
-    m_hardNoGoOffsetDistance = 200.0f;
+    m_hardNoGoOffsetDistance = g_k3A292C;
     m_distanceDiscardFatallyCollidingRacecar = 40.0f;
     m_vertDistDiscardTrafficRacecars = 5.0f;
     m_dtBetweenEndVehicle = 0.5f;
     m_speedCarLt10mAway = 10.0f;
-    m_speedCarLt20mAway = 25.0f;
+    m_speedCarLt20mAway = g_k3A795C;
     m_speedCarLt30mAway = 40.0f;
     m_speedRiskGt095 = 10.0f;
     m_speedRiskGt09 = g_k3A7964;
@@ -88,10 +88,10 @@ void CAITuning::Init()
     m_minAggressionAttacking = 0.0f;
     m_maxTimeWaitBetweenAttacksSeconds = 2.0f;
     m_minTimeWaitBetweenAttacksSeconds = 0.5f;
-    m_maxDistanceApartBeginAttackingAhead = 25.0f;
+    m_maxDistanceApartBeginAttackingAhead = g_k3A795C;
     m_maxDistanceApartBeginAttackingBehind = 50.0f;
     m_minTargetSpeedConsiderAttackingMph = 60.0f;
-    m_slowerThanPlayerDriveWhileSpeed = 0.95f;
+    m_slowerThanPlayerDriveWhileSpeed = g_k3A69B8;
     m_farFrontBoostSpeedMatchingPlayer = 30.0f;
     m_extraDistanceFrontBoostRelativeAggression = -22.5f;
     m_aggressionStartDelay = 7.0f;

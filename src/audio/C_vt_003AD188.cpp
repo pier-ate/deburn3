@@ -6,6 +6,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/sfxplayer.h"
 #include "audio/sound3d.h"
+#include "core/rdataconst.h"
 #include "audio/ambientaudio.h"
 #include "core/conv.h"
 #include "core/valuedb.h"
@@ -1162,7 +1163,7 @@ void CSfxPlayer::Func_141480()
 // FUNCTION: 0x001414c0
 void CSfxPlayer::PlayGTurn()
 {
-    Play(m_channelB, 0x735FBF1658400000ui64, 0.06f, 1.0f, false, 0.0f);   // GTURN
+    Play(m_channelB, 0x735FBF1658400000ui64, g_k387C04, 1.0f, false, 0.0f);   // GTURN
 }
 
 // FUNCTION: 0x001414f0
@@ -1252,7 +1253,7 @@ void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     params.m_sound = FindBankSound(&kCarPosCueB, (void *)m_channelA, 1);
     params.m_volume = *(float *)((char *)this + 0x5C);
     params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
-    g_engineDuckTime = g_worldTime + 0.06f;
+    g_engineDuckTime = g_worldTime + g_k387C04;
     params.m_pos.x = pos.x;
     params.m_pos.y = pos.y;
     params.m_priority = 2;
@@ -1302,7 +1303,7 @@ void CSfxPlayer::Func_1401F0()
     if (timer14)
         timer14--;
     if (m_testLevel < 1.0f)
-        m_testLevel += 0.05f;
+        m_testLevel += g_k3A69BC;
     if (m_testTimer) {
         m_testTimer--;
         CSound3DParams params;
@@ -1372,7 +1373,7 @@ void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *ca
     params.m_priority = 2;
     params.m_pos.z = pos.z;
     if (human)
-        g_engineDuckTime = g_worldTime + 0.06f;
+        g_engineDuckTime = g_worldTime + g_k387C04;
     CVoice *voice = g_soundMgr.m_player.Play(&params);
     if (voice) {
         *((unsigned char *)*(void **)((char *)voice + 0xC) + 0x87) = 0xBF;

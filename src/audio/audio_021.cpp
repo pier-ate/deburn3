@@ -4,14 +4,15 @@
 #include "core/hconst/h2.h"
 #include <math.h>
 #include "audio/musicstream.h"
+#include "core/rdataconst.h"
 
 
 // Linear gain to DirectSound millibels; silence below 1e-5.
 static inline LONG GainToMillibels(float gain)
 {
     if (gain > 1e-5) {
-        float db = log10(gain) * 20.0f;     // decibels
-        return (LONG)(db * 100.0f);
+        float db = log10(gain) * g_k3A7950;     // decibels
+        return (LONG)(db * g_k3A2928);
     }
     return DSBVOLUME_MIN;
 }

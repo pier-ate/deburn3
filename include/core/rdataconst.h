@@ -50,5 +50,24 @@ extern const float g_k384A80;   // 0x00384A80  0.15f
 extern const float g_k397EE0;   // 0x00397EE0  144.0f
 extern const float g_k396EB0;   // 0x00396EB0  320.0f
 extern const float g_k395D54;   // 0x00395D54  140.0f
+extern const float g_k3A2D54;   // 0x003A2D54  0.65f
+extern const float g_k3895C8;   // 0x003895C8  0.33f
+extern const float g_k3925A4;   // 0x003925A4  1.4f
+extern const float g_k3A1234;   // 0x003A1234  115.0f
+extern const float g_k389CB8;   // 0x00389CB8  47.0f
+extern const float g_k389CB4;   // 0x00389CB4  56.0f
+extern const float g_k385A00;   // 0x00385A00  4.8f
+extern const float g_k395E88;   // 0x00395E88  2.8f
+extern const float g_k3A5FF0;   // 0x003A5FF0  1800.0f
+extern const float g_k388E90;   // 0x00388E90  112.0f
+extern const float g_k3A340C;   // 0x003A340C  10000.0f
+extern const float g_k3A292C;   // 0x003A292C  200.0f
+extern const float g_k39C514;   // 0x0039C514  1360.0f
+extern const float g_k39922C;   // 0x0039922C  0.875f
+extern const float g_k3A69D0;   // 0x003A69D0  65535.0f
+extern const float g_k3A3360;   // 0x003A3360  3.2f
+extern const float g_k3A3364;   // 0x003A3364  2.55f
+extern const float g_k39A34C;   // 0x0039A34C  10240.0f
+extern const float g_k39BF24;   // 0x0039BF24  3.1415927f (pi)
 
 #endif

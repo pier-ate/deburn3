@@ -3,6 +3,10 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"
+extern const float g_k39A34C = 10240.0f;
+extern const float g_k39BF24 = 3.14159274f;
+extern const float g_k3A7ED8 = 0.01f;
 #include "net/netsession_min.h"
 #include "vehicle/netsnapshot.h"
 #include "net/netvoice.h"

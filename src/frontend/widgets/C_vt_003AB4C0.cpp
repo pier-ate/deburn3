@@ -18,6 +18,7 @@
 #include "audio/soundmgr.h"
 #include "debug/entitymgr.h"
 #include "cg1/twod.h"
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x000cad90
 // Slot 1: free the sprites and the root node.
@@ -185,8 +186,8 @@ void C_vt_003AB4C0::UpdateBounds()
 {
     Raw<float>(0x5c) = m_sprites[1]->pos.x;
     Raw<float>(0x60) = m_sprites[2]->pos.x;
-    Raw<float>(0x64) = m_sprites[3]->pos.x - m_sprites[1]->size.x - 20.0f;
-    Raw<float>(0x68) = m_sprites[0]->size.x + m_sprites[0]->pos.x + 20.0f;
+    Raw<float>(0x64) = m_sprites[3]->pos.x - m_sprites[1]->size.x - g_k3A7950;
+    Raw<float>(0x68) = m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950;
     Raw<bool>(0x6c) = true;
 }
 
@@ -390,7 +391,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     CVec2 scale = spr->size * s_helpScale;
     CVec2 box = spr->pos + spr->size;
     const unsigned short *text = ctx->text;
-    float off = ctx->offset * 100.0f - boxW;
+    float off = ctx->offset * g_k3A2928 - boxW;
     if (off > boxW) {
         float period = ctx->width;
         off -= (float)(int)(off / period) * period;
@@ -506,15 +507,15 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
     UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
     CVec4 base;
     base = g_hudColourLo;
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
         g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
         g_sfx.m_countBusy = 2;
     }
-    g_snd_40E12C = g_worldTime + 10.0f;
+    g_snd_40E12C = g_worldTime + g_k3A7F34;
     if (last) {
-        CVec2 at(m_sprites[3]->pos.x - 20.0f, g_fe_570848);
+        CVec2 at(m_sprites[3]->pos.x - g_k3A7950, g_fe_570848);
         ((CFeSprite *)m_sprites[2])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
                                              &s_pivotRight, text);
         Raw<bool>(0x70) = true;
@@ -522,7 +523,7 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
         Raw<CVec2>(0x30) = m_sprites[2]->size;
         Raw<CVec2>(0x40) = m_sprites[2]->pos;
     } else {
-        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + 20.0f, g_fe_570848);
+        CVec2 at(m_sprites[0]->size.x + m_sprites[0]->pos.x + g_k3A7950, g_fe_570848);
         ((CFeSprite *)m_sprites[1])->SetText(&at, &base, &colour, 30.0f, 1.25f, 1, FLT_MAX,
                                              &s_pivotLeft, text);
         Raw<bool>(0x6F) = true;

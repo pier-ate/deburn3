@@ -72,7 +72,7 @@ float CSoundCurve::EvalPitch(float a, float b)
 {
     float x = a < 0.0f ? -b : b;
     float t = a / m_14;
-    float s = (1360.0f - a) * 0.000735294132f;
+    float s = (g_k39C514 - a) * 0.000735294132f;
     if (x >= g_pitchCurveSpeed[0])
     {
         float v = (m_08 * m_00 + m_04 * t) * 0.5f;
@@ -317,7 +317,7 @@ void CAmbientLoop::UpdateVoices()
     params.m_z = pos[2];
     if (r->m_38 > 0) {
         params.m_volume = (float)r->m_38 * 0.0166666667f;
-        params.m_volume = ClampF(params.m_volume, 0.0f, 0.85f);
+        params.m_volume = ClampF(params.m_volume, 0.0f, g_k39CC00);
         CVec4 vel;
         vel = *(CVec4 *)(r->owner + 0xB0);
         params.m_vx = vel.x;
@@ -875,7 +875,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         if (0.25f > r->m_48) {
             params.rpm = 1000.0f;
             y = 0.25f;
-        } else if (0.35f > r->m_48) {
+        } else if (g_k39B2B0 > r->m_48) {
             params.rpm = (r->m_48 - 0.25f) * rise + steer;
             y = 1.0f;
         } else {
@@ -1735,7 +1735,7 @@ bool CAmbientSlot::Reset()
     SLOT(float, 0x64) = 150.0f;
     SLOT(float, 0x68) = 0.153f;
     SLOT(float, 0x6c) = 0.6f;
-    SLOT(float, 0x70) = 0.35f;
+    SLOT(float, 0x70) = g_k39B2B0;
     SLOT(float, 0x7c) = 0.5f;
     if (g_752D80)
         SLOT(float, 0x88) = g_k3A2808;
@@ -1748,7 +1748,7 @@ bool CAmbientSlot::Reset()
     SLOT(float, 0x90) = 150.0f;
     SLOT(float, 0x94) = 0.153f;
     SLOT(float, 0x98) = 0.6f;
-    SLOT(float, 0x9c) = 0.35f;
+    SLOT(float, 0x9c) = g_k39B2B0;
     SLOT(float, 0x100) = 1.0f;
     SLOT(float, 0x104) = 1.0f;
     SLOT(float, 0x108) = 1.0f;

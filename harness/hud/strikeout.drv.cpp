@@ -11,6 +11,13 @@
 #include "hud/barwidget.h"
 #include "audio/sfxplayer.h"
 #include "core/textbank.h"
+#include "core/rdataconst.h"
+extern const float g_k3A2D54 = 0.65f;
+extern const float g_k3895C8 = 0.33f;
+extern const float g_k3A2D50 = 2.5f;
+extern const float g_k3A69BC = 0.05f;
+extern const float g_k3A7950 = 20.0f;
+extern const float g_k3A55F8 = 0.75f;
 
 static void (*volatile g_fp)();
 static volatile int g_sink;

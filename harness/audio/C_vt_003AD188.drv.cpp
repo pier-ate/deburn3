@@ -3,6 +3,9 @@
 #include "audio/ambientaudio.h"
 #include "soundcore.standins.h"
 #include "audio/sfxplayer.h"
+#include "core/rdataconst.h"
+extern const float g_k387C04 = 0.06f;
+extern const float g_k3A69BC = 0.05f;
 #include "debug/entitymgr.h"
 #include "vehicle/carentity.h"
 #include "game/raceobj.h"

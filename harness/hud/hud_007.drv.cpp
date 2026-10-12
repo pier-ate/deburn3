@@ -8,7 +8,11 @@ CFont         *g_hudFont;
 CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
-extern const float g_k3A55F8 = 0.75f;   // 0x003A55F8
+extern const float g_k3A55F8 = 0.75f;
+extern const float g_k389CB8 = 47.0f;
+extern const float g_k389CB4 = 56.0f;
+extern const float g_k387C04 = 0.06f;
+extern const float g_k3A2D50 = 2.5f;   // 0x003A55F8
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
 CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo;

@@ -3,6 +3,7 @@
 // Only the small accessors are decompiled so far. Placeholder names.
 #include <xtl.h>
 #include "game/savegame.h"
+#include "core/rdataconst.h"
 #include "camera/cartables.h"
 #include "camera/tracktables.h"
 #include "assets/events.h"
@@ -407,7 +408,7 @@ void ApplyProfile(SProfileRecord *record)
     Profile_1CF50(record);
     float n = MaxF((float)(g_profileCount1B8 + g_numCarsUnlocked - 3), 0.0f);   // esc62: the game loads 0x44D1B8 first
     float p = (float)pow(2.0, (double)(n * 0.00421940908f));
-    g_profileScore = (int)Floor(p * 100.0f - 100.0f + 0.5f);
+    g_profileScore = (int)Floor(p * g_k3A2928 - g_k3A2928 + 0.5f);
     int score = MaxI(g_profileScore, 0);
     g_profileScore = MinI(score, 100);
 }
@@ -1042,7 +1043,7 @@ void Profile_1DE50(SProfileRecord *record)
     if (f[0x200 / 4] == f[0x208 / 4])
         g_profilePctA = 50;
     else
-        g_profilePctA = (int)((float)f[0x208 / 4] / (float)(f[0x208 / 4] + f[0x200 / 4]) * 100.0f);
+        g_profilePctA = (int)((float)f[0x208 / 4] / (float)(f[0x208 / 4] + f[0x200 / 4]) * g_k3A2928);
     g_44D14C = 0;
     g_44D14C = f[0x154 / 4];
     g_44D14C += f[0x158 / 4];
@@ -1055,7 +1056,7 @@ void Profile_1DE50(SProfileRecord *record)
     if ((unsigned)g_44D14C == f[0x204 / 4])
         g_profilePctB = 50;
     else
-        g_profilePctB = (int)((float)f[0x204 / 4] / (float)(f[0x204 / 4] + g_44D14C) * 100.0f);
+        g_profilePctB = (int)((float)f[0x204 / 4] / (float)(f[0x204 / 4] + g_44D14C) * g_k3A2928);
     g_numGoalsDoneB = 0;
     for (int i = 0; i < 20; i++) {
         if (record->goalDone[i])
@@ -1219,8 +1220,8 @@ void Profile_1BFD0(SProfileRecord *record)
         g_goalDone[i] = true;
     for (int i = 0; i < 36; i++) {
         *(int *)(p + 0x170 + i * 4) = 1000;
-        *(float *)(p + 0x20C + i * 4) = 10000.0f;
-        *(float *)(p + 0x2A0 + i * 4) = 10000.0f;
+        *(float *)(p + 0x20C + i * 4) = g_k3A340C;
+        *(float *)(p + 0x2A0 + i * 4) = g_k3A340C;
     }
     for (int i = 0; i < 7; i++)
         *(int *)(p + 0x154 + i * 4) = 1000;

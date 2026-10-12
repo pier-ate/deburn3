@@ -6,6 +6,9 @@ extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 extern const float g_k3A69BC = 0.05f;   // 0x003A69BC (rdataconst.h)
+extern const float g_k39CC00 = 0.85f;   // 0x0039CC00
+extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
+extern const float g_k39C514 = 1360.0f; // 0x0039C514
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "physics/corona.h"

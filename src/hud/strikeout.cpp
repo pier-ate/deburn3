@@ -18,6 +18,7 @@
 #include "core/textbank.h"
 #include "hud/timerwidget.h"
 #include "hud/awardswidget.h"
+#include "core/rdataconst.h"
 
 // TU-local constants (the 9 TU-local .CRT$XCU initialisers 0x267540+, after the H1-H5 blocks); the names carry the
 // last digits of the .bss address 0x54fbXX.
@@ -68,7 +69,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
             CVec2 h = spr->size * 0.5f;
             if (f < 0.25f) {
                 col.w = f * 4.0f;
-                float scale = 2.5f - f * 6.0f;
+                float scale = g_k3A2D50 - f * 6.0f;
                 h.x = h.x * scale;
                 h.y = h.y * scale;
                 float a = 0.25f - f;
@@ -118,7 +119,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
                 origin.x = sideB * 2.0f * u * spr->size.x + spr->pos.x;
                 Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
             }
-            u = u + 0.05f;
+            u = u + g_k3A69BC;
             w = w * 0.8f;
         }
     }
@@ -388,10 +389,10 @@ bool StrikeIconFadeOut(CStrikeIcon *icon)
     spr->alpha = 1.0f - t;
     CStrikeSprite *back = (CStrikeSprite *)icon->tex2;
     if (back && t > 0.25f) {
-        if (t < 0.65f) {
+        if (t < g_k3A2D54) {
             CVec4 c;
             c = back->colour;
-            c.w = (0.65f - t) * 2.5f;
+            c.w = (g_k3A2D54 - t) * g_k3A2D50;
             back->colour = c;
         } else {
             icon->dict->Free(icon->layerB, icon->tex2);
@@ -857,12 +858,12 @@ bool StrikeIconSlideIn(CStrikeIcon *icon)
         back->m_24 = 1.0f;
         float alpha = 1.0f;
         float scale = 1.0f;
-        if (t < 0.33f) {
+        if (t < g_k3895C8) {
             alpha = t * 3.0303030f;
             if (t < kStrike_48)
                 scale = (1.5f / kStrike_48) * t;
             else {
-                float slope = -0.5f / (0.33f - kStrike_48);
+                float slope = -0.5f / (g_k3895C8 - kStrike_48);
                 scale = slope * (t - kStrike_48) + 1.5f;
             }
         }
@@ -877,17 +878,17 @@ bool StrikeIconSlideIn(CStrikeIcon *icon)
         ((CStrikeSprite *)icon->tex2)->size = size;
     }
     float fade = 1.0f;
-    if (t < 0.05f)
-        fade = t * 20.0f;
+    if (t < g_k3A69BC)
+        fade = t * g_k3A7950;
     CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     c = front->colour;
     c.w = fade;
     front->colour = c;
     float grow = 1.0f;
-    if (t < 0.75f)
+    if (t < g_k3A55F8)
         grow = t * 1.3333334f;
     ((CStrikeSprite *)icon->tex0)->alpha = grow;
-    if (t >= kStrike_50)
+    if (t >= kStrike_50)    // the game reads 0x3A55F8 here; g_k3A55F8 loses the 0x56B30 match
         return false;
     return true;
 }
@@ -980,6 +981,6 @@ bool CBarWidget::Prepare(int anchor, int flags, int player, int mask)
     m_13c = 0;
     m_130 = -5.0f;
     m_134 = 0;
-    m_118 = 20.0f;
+    m_118 = g_k3A7950;
     return true;
 }

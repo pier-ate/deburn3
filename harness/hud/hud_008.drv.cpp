@@ -3,6 +3,10 @@
 #include "common/pin.h"
 #include "hud/timewidget.h"
 #include "cg1/twod.h"
+#include "core/rdataconst.h"
+extern const float g_k388E90 = 112.0f;
+extern const float g_k388F08 = 22.0f;
+extern const float g_k3A2928 = 100.0f;
 
 static void (*volatile g_fp)();
 static volatile int g_sink;

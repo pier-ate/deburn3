@@ -18,6 +18,7 @@
 #include "cg1/fenode.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
+#include "core/rdataconst.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -111,8 +112,8 @@ void InitBoardLayout()
 
     g_fe_56D660.colour = *(CVec4 *)g_feCameraTarget;
     g_fe_56D660.a = CVec2(0.0f, 0.0f);
-    g_fe_56D660.b = CVec2(1.4f, 1.4f);
-    g_fe_56D660.size = 25.0f;
+    g_fe_56D660.b = CVec2(g_k3925A4, g_k3925A4);
+    g_fe_56D660.size = g_k3A795C;
     g_fe_56D660.font = g_font;
     g_fe_56D660.m_28 = 0;
     g_fe_56D660.m_2c = 1;
@@ -120,8 +121,8 @@ void InitBoardLayout()
 
     g_fe_56D870.colour = g_feColourSelected;
     g_fe_56D870.a = CVec2(0.5f, 0.5f);
-    g_fe_56D870.b = CVec2(1.4f, 1.4f);
-    g_fe_56D870.size = 25.0f;
+    g_fe_56D870.b = CVec2(g_k3925A4, g_k3925A4);
+    g_fe_56D870.size = g_k3A795C;
     g_fe_56D870.font = g_font;
     g_fe_56D870.m_28 = 0;
     g_fe_56D870.m_2c = 2;
@@ -238,7 +239,7 @@ void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
     }
     float t = RawAt<float>(screen, 0x28) + g_audio4AE1FC;
     RawAt<float>(screen, 0x28) = t;
-    if (t > 115.0f) {
+    if (t > g_k3A1234) {
         int player0 = *(signed char *)&g_onlinePlayers[4];
         g_fe_557A68 = 1;
         g_feFlag_55927F = false;
@@ -291,7 +292,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
     answer = g_widgetMgr.m_w0E70.Poll(0, true);
     if (answer == 4) {
         RawAt<int>(this, 0x24) = 3;
-        RawAt<float>(this, 0x2C) = 20.0f;
+        RawAt<float>(this, 0x2C) = g_k3A7950;
         g_widgetMgr.m_w0E70.Func_CCC90();
         int number = (int)RawAt<float>(this, 0x2C) + 1;
         FormatInt(&number, RawAt<UTF16 *>(this, 0x30), g_textBank->strings[0x126]);
@@ -400,7 +401,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
     if (!AllPlayersReady())
         return;
     RawAt<float>(this, 0x28) += g_audio4AE1FC;
-    if (RawAt<float>(this, 0x28) > 115.0f) {
+    if (RawAt<float>(this, 0x28) > g_k3A1234) {
         if ((RawAt<unsigned __int64>(this, 0x38) & 0x200000ui64) == 0x200000ui64) {
             BoardShow2();
             return;

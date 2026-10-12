@@ -14,6 +14,11 @@
 #include "frontend/fetext.h"
 #include "frontend/C_vt_003AB5D8.h"
 
+#include "core/rdataconst.h"
+extern const float g_k3A7950 = 20.0f;
+extern const float g_k3A2928 = 100.0f;
+extern const float g_k3A55F8 = 0.75f;
+extern const float g_k3A7F34 = 10.0f;
 C_vt_003AB4C0 g_w4C0;
 int g_feScreenPhase;
 float g_fe_557A60, g_fe_570814;

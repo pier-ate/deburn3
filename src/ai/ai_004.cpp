@@ -28,9 +28,9 @@ void CAIBehaviour::StartFlash(int mode)
     }
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];
     g_nextFlashPattern = (g_nextFlashPattern + 1) & 15;
-    float time = 0.5f + (g_aiRandom.Float() * 2.5f);
+    float time = 0.5f + (g_aiRandom.Float() * g_k3A2D50);
     m_flashPattern = pattern;
-    m_flashStep = 0.05f;
+    m_flashStep = g_k3A69BC;
     m_flashing = true;
     m_flashTime = time;
 }
@@ -51,7 +51,7 @@ void CAIBehaviour::UpdateFlash()
     } else if (m_flashing) {
         m_flashStep -= g_frameTime;
         if (m_flashStep <= 0.0f) {
-            m_flashStep += 0.05f;
+            m_flashStep += g_k3A69BC;
             m_flashPattern = (m_flashPattern >> 1) | ((m_flashPattern & 1) << 31);
         }
         if (m_flashPattern & 1)

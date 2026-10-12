@@ -339,9 +339,9 @@ bool CEnvChannel::Setup(const char *rec)
     } else if (mode == 1) {
         h = 6.0f; up5 = 3.0f; up4 = 3.0f; w = 4.0f;
     } else if (mode == 2) {
-        h = 7.0f; up5 = 1.0f; up4 = 3.2f; w = 2.55f;
+        h = 7.0f; up5 = 1.0f; up4 = g_k3A3360; w = g_k3A3364;
     } else if (mode == 3) {
-        h = 7.0f; up5 = 3.2f; up4 = 1.0f; w = 2.55f;
+        h = 7.0f; up5 = g_k3A3360; up4 = 1.0f; w = g_k3A3364;
     }
     CVec4 *c = (CVec4 *)this;
     c[0] = Vec4Sub(Vec4Add(t->pos, t->row2 * h), t->row0 * w);
@@ -539,7 +539,7 @@ void BreakerAddCar(CBreakerState *state, char *car)
         if (lo == g_laneKeys[i].lo && hi == g_laneKeys[i].hi) {
             state->m_hit[n] = true;
             state->m_ids[state->m_numCars] = g_laneValues[i];
-            state->m_times[0][side * 0x42 + state->m_numCars] = 100.0f;
+            state->m_times[0][side * 0x42 + state->m_numCars] = g_k3A2928;
             break;
         }
     }

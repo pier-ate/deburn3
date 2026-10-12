@@ -1,6 +1,9 @@
 // Harness driver for src/cg1/audio/audiostream.cpp.
 #include <math.h>
 #include "cg1/audiostream.h"
+#include "core/rdataconst.h"
+extern const float g_k3A7950 = 20.0f;
+extern const float g_k3A2928 = 100.0f;
 #include "common/pin.h"
 
 // dsound.lib / xapilib.lib: ordinary machine code (stdcall); escape the pointers they get.

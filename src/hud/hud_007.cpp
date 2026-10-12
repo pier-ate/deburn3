@@ -85,7 +85,7 @@ void CLapWidget::Refresh()
         align = 0x61;
     } else {
         pos.x = m_sprites[LABEL]->pos.x;
-        pos.y = 47.0f;
+        pos.y = g_k389CB8;
         pivot.x = 0.0f;
         pivot.y = g_hudFont->baseline;
         align = 0x21;
@@ -102,12 +102,12 @@ void CLapWidget::Refresh()
     float height;
     if (m_compact) {
         pos.x = m_sprites[TOTAL]->pos.x;
-        pivot.y = 0.06f;
+        pivot.y = g_k387C04;
         height = 40.0f;
     } else {
         pos.x = m_sprites[TOTAL]->pos.x - 5.0f;
         pivot.x = 1.0f;
-        height = 56.0f;
+        height = g_k389CB4;
     }
     int last = g_race.current->GetLapCount() - 1;
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
@@ -118,7 +118,7 @@ void CLapWidget::Refresh()
                                     FLT_MAX, &pivot, m_currentText);
     }
 
-    float s = m_pulse * 2.5f;
+    float s = m_pulse * g_k3A2D50;
     m_sprites[CURRENT]->pos = m_sprites[CURRENT]->pos - m_sprites[CURRENT]->size * s;
     m_sprites[CURRENT]->size = m_sprites[CURRENT]->size * (s + 1.0f);
 }

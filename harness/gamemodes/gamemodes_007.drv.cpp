@@ -8,6 +8,10 @@
 #include "gamemodes/moderules.standins.h"
 extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8
+extern const float g_k385A00 = 4.8f;    // 0x00385A00
+extern const float g_k395E88 = 2.8f;    // 0x00395E88
+extern const float g_k3A2D50 = 2.5f;    // 0x003A2D50
+extern const float g_k3A5FF0 = 1800.0f; // 0x003A5FF0
 #include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"

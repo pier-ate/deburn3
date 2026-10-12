@@ -3,6 +3,7 @@
 // is at 0x79320. Not yet decompiled here: 0x78DD0 (1360 bytes), 0x79360, 0x79590, 0x79720,
 // 0x79880, 0x79A00, 0x79B20, 0x79BF0, 0x79DB0, 0x79FF0.
 #include "core/conv.h"
+#include "core/rdataconst.h"
 #include "core/textbank.h"
 #include "frontend/menuoption.h"
 #include "frontend/screenmgr.h"
@@ -306,7 +307,7 @@ void C_vt_003AC0F8::ShowMenuThreeCols(unsigned short count)
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
     InitRangeInl((COption *)(p + 0x50), (const COptionRange *)(p + 0xc8), g_textBank->strings[0x2B3], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -341,7 +342,7 @@ void C_vt_003AC0F8::ShowMenuTwoCols(unsigned short count)
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 0, 0);
     else
         InitChoiceInl(o2, g_textBank->strings[698], p + 0x190, (char)style2, 1, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6b4);
@@ -376,7 +377,7 @@ void C_vt_003AC0F8::ShowMenuOneCol(unsigned short count)
     header->count = count;
     header->columns = 1;
     InitChoiceInl((COption *)(p + 0x28), g_textBank->strings[0x2BB], p + 0x518, p[0x6b0], 0, 0);
-    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, (const SMenuBody *)(p + 0x28));
+    g_widgetMgr.m_w0B9C.Func_EF170(header, g_k398CC0,(const SMenuBody *)(p + 0x28));
     unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
     if (type != 0 && type != 6) {
         int on = *(int *)(p + 0x6bc);

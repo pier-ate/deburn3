@@ -407,13 +407,13 @@ void SModeSlot::Func_27AD0()
     int slotId = -1;
     if (target)
         slotId = target->progress.slot;
-    if (!(4.8f > time)) {
+    if (!(g_k385A00 > time)) {
         Release();
         return;
     }
-    bool inWindow = time < 4.8f;
-    bool early = 2.8f > time;
-    bool early2 = 2.8f > time;
+    bool inWindow = time < g_k385A00;
+    bool early = g_k395E88 > time;
+    bool early2 = g_k395E88 > time;
     if (RawField<bool>(racer, 0x27D8) && !early) {
         void *car = g_slotCars[racer->progress.slot].car;
         if (RawField<int>(car, 0x1524) == 4)
@@ -421,12 +421,12 @@ void SModeSlot::Func_27AD0()
     }
     SetModelOut((C_vt_003B1204 *)racer, early);
     g_60EA24 = early2 ? 5 : 1;
-    if (!m_0d && time >= 2.5f && slotId != -1) {
+    if (!m_0d && time >= g_k3A2D50 && slotId != -1) {
         ((CStateMachine *)&g_playerFlows[player])->Notify(10, (int)&slotId);
         g_hud.players[player].SetState(1);
         m_0d = true;
     }
-    if (armed && time >= 2.5f && slotId != -1)
+    if (armed && time >= g_k3A2D50 && slotId != -1)
         armed = false;
     if (early) {
         if (m_0f && !RawField<bool>(racer, 0x11F1))
@@ -488,7 +488,7 @@ void C_vt_003A9048::V26(CRacer *)
 {
     if (g_session && *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series)
         return;
-    if (300.0f > 1800.0f - g_worldTime) {
+    if (300.0f > g_k3A5FF0 - g_worldTime) {
         for (int i = 0; i < g_raceState.numLocal; i++) {
             CRacer *racer = &g_raceState.racerPool[i];
             if (RawField<int>(racer, 0x10D8) == 0)

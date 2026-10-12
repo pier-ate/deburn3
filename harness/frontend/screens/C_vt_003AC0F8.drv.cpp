@@ -1,6 +1,8 @@
 // Harness driver for src/frontend/screens/C_vt_003AC0F8.cpp: the option-menu builder 0x8F580's
 // call sites of the two initialisers.
 #include "frontend/menuoption.h"
+#include "core/rdataconst.h"
+extern const float g_k398CC0 = 240.0f;
 #include "core/textbank.h"
 #include "frontend/screenmgr.h"
 #include "frontend/menudesc.h"

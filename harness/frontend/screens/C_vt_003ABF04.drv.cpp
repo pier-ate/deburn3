@@ -17,6 +17,11 @@
 #include "frontend/C_vt_003AC150.h"
 #include "frontend/fetextrecord.h"
 #include "game/racers.h"
+#include "core/rdataconst.h"
+extern const float g_k3925A4 = 1.4f;
+extern const float g_k3A795C = 25.0f;
+extern const float g_k3A1234 = 115.0f;
+extern const float g_k3A7950 = 20.0f;
 void BoardRowText();                            // 0x8B440
 
 extern "C" char g_netSessionStorage[0x30E00];

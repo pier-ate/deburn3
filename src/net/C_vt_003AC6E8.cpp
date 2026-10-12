@@ -7,6 +7,7 @@
 #include "vehicle/netsnapshot.h"
 #include "net/netvoice.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"
 #include "core/vec4.h"
 #include "core/matrix.h"
 #include "render/water.h"
@@ -1300,7 +1301,7 @@ bool __stdcall Func_101E10(CNetPlayer *p)
     }
     if (hits != 0) {
         float fhits = (float)(unsigned)(hits * 0x16);
-        float perCar = (10240.0f / fplayers - (60.0f / (float)*(short *)((char *)p + 0x6ea)) * 76.0f) / fhits;
+        float perCar = (g_k39A34C / fplayers - (60.0f / (float)*(short *)((char *)p + 0x6ea)) * 76.0f) / fhits;
         int minGap = (int)ceil(60.0f / perCar);
         int clk = g_netClock;
         if ((unsigned short)clk == 0xffff)
@@ -1379,9 +1380,9 @@ static __forceinline CVec4 SinCosInline(float angle)
 // Builds the rotation part of `out` (ESI) from three angle bytes (yaw-like a, pitch-like b, roll c).
 void BuildRotationBytes(unsigned char a, unsigned char b, unsigned char c, CMatrix *out)
 {
-    float ang0 = (float)a * g_netAngleScale - 3.14159274f;
-    float ang1 = (float)b * g_netAngleScale - 3.14159274f;
-    float ang2 = (float)c * g_netAngleScale - 3.14159274f;
+    float ang0 = (float)a * g_netAngleScale - g_k39BF24;
+    float ang1 = (float)b * g_netAngleScale - g_k39BF24;
+    float ang2 = (float)c * g_netAngleScale - g_k39BF24;
     CVec4 v;
     v = SinCosVec2(ang2, ang1);
     CVec4 sc = SinCosInline(ang0);
@@ -1745,8 +1746,8 @@ void MatrixAxisAngle(CVec4 *axis, float *angle, CVec4 *pos, CMatrix *m)
     } else
         axis->v = _mm_setzero_ps();
     *angle = ATan2(len, trace) * 57.2957764f;   // esc62: the game's 0x42652EE0 (0x3B1C28); RAD_TO_DEG is ...EE1
-    if (len <= 0.01f) {
-        if (len <= 0.01f && trace <= 0.0f)
+    if (len <= g_k3A7ED8) {
+        if (len <= g_k3A7ED8 && trace <= 0.0f)
             MatrixToQuatAxis(axis, (const float *)m);
     }
     CMatrix t;

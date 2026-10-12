@@ -117,16 +117,16 @@ void __stdcall CreateEffectTargets(CGraphicsManager *gm)
         RwCameraSetViewWindow(main->m_camera, (RwV2d *)(0x48 + (char *)main));
     }
     {
-        *(float *)& main->m_6C = 30.0f;
+        *(float *)& main->m_6C = g_k3A7964;
         CRenderTarget *tmp0 = main;
         CRenderTarget *tmp9 = tmp0;
         tmp9->SetNearClip(0.5f);
     }
-    main->SetFarClip(10000.0f);
+    main->SetFarClip(g_k3A340C);
     a->SetNearClip(0.5f);
-    a->SetFarClip(10000.0f);
+    a->SetFarClip(g_k3A340C);
     b->SetNearClip(0.5f);
-    b->SetFarClip(10000.0f);
+    b->SetFarClip(g_k3A340C);
 }
 
 // FUNCTION: 0x0002ee70
@@ -213,7 +213,7 @@ struct SBlurEffectsView
 static __forceinline void SetBlurTimes(SBlurEffectsView *v)
 {
     v->t68[0] = 15.0f;
-    v->t68[1] = 30.0f;
+    v->t68[1] = g_k3A7964;
     v->t68[2] = 60.0f;
     v->t68[3] = 20.0f;
     v->t68[4] = 80.0f;
@@ -674,7 +674,7 @@ bool ResetBlurSlotTable(void *table)
     g_blurTabB = 0;
     for (int i = 0; i < 8; i++) {
         g_blurLevelLo[i] = g_k3A69C4;
-        g_blurLevelMid[i] = 0.35f;
+        g_blurLevelMid[i] = g_k39B2B0;
         g_blurLevelHi[i] = 0.7f;
     }
     *((char *)table + 0x18) = 0;
