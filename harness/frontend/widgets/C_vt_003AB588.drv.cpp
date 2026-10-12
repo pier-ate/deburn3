@@ -30,6 +30,7 @@ char  g_feCameraTarget[16];
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { *(volatile int *)&g_barHeight = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 CFeTexDict g_feTexDict;
 float g_fe_5718C4;

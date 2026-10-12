@@ -111,8 +111,7 @@ PIN_FUNC(FxInit17EE00);
 // 0x1674B0: flow=ESI.
 __declspec(noinline) void EntityMgr_ResetPlayerFlow(void *flow) { g_pvFp(); g_pv7 = (int)flow; g_pvFp(); g_pv8 = (int)flow; }
 
-// 0x1AB1A0: mgr=EAX.
-__declspec(noinline) void EntityMgr_ComputeBounds(CEntityMgr *mgr) { g_pv9 = (int)mgr; g_pvFp(); }
+// 0x1AB1A0 EntityMgr_ComputeBounds is real source now (p554).
 
 // 0x1B2C60: dst=EAX, src=EDX (2nd argument of a pinned __fastcall sink), size on the stack.
 static void *volatile g_prUtfEscape;

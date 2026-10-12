@@ -26,10 +26,10 @@ extern float g_feBarUV[12];
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs,
                          const CVec4 *colours);
 
-// Disabled at integration (p269): five frontend/widgets drivers compile this file in next to their own
-// DrawFeBar stand-in; enable once the body matches and those stand-ins are removed.
-#if 0
-// DISABLED-FUNCTION: 0x000fb900 ?DrawFeBar@@ (NONMATCHING first attempt, not compared line by line; the original round-trips every CVec2 temporary through the stack)
+// Eight frontend harnesses include this file next to their own DrawFeBar stand-in and define
+// B3_NET005_DRAWFEBAR_STANDIN before the include (p554: harness-visible in net/net_005 only).
+#ifndef B3_NET005_DRAWFEBAR_STANDIN
+// FUNCTION: 0x000fb900 ?DrawFeBar@@YAXPAUCFeSpriteDef@@PAX@Z (NONMATCHING first compare p554: frame 0x28 and the g_2dCorners scratch layout are the game's; the game round-trips every CVec2 temporary through the stack (`mov ecx,[esp+0x10]` after each product) and loads ctx floats and the two rdata factors (0x409880/84) at their use; ours hoists them into XMM; ~200 diff lines; uv indices fixed to the game's 0x572868..0x572874; tried: the MVP draft's local arrays (frame 0xF4))
 // Draw callback of the bar sprite: a fading strip of the arrow texture along the bar, drawn twice
 // (the second time with the strip moved to the right edge).
 void DrawFeBar(CFeSpriteDef *spr, void *ctx)
@@ -50,10 +50,10 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
     colours[4].w = 0.0f;
     colours[5] = colours[4];
     CVec2 *uvs = &g_2dCorners[18];
-    uvs[0] = CVec2(g_feBarUV[8], g_feBarUV[9]);
-    uvs[1] = CVec2(g_feBarUV[8], g_feBarUV[11]);
-    uvs[2] = CVec2(g_feBarUV[10], g_feBarUV[9]);
-    uvs[3] = CVec2(g_feBarUV[10], g_feBarUV[11]);
+    uvs[0] = CVec2(g_feBarUV[7], g_feBarUV[8]);
+    uvs[1] = CVec2(g_feBarUV[7], g_feBarUV[10]);
+    uvs[2] = CVec2(g_feBarUV[9], g_feBarUV[8]);
+    uvs[3] = CVec2(g_feBarUV[9], g_feBarUV[10]);
     uvs[4] = CVec2(g_feBarUV[1], g_feBarUV[0]);
     uvs[5] = CVec2(g_feBarUV[1], g_feBarUV[2]);
     CVec2 *pts = &g_2dCorners[12];
@@ -76,12 +76,13 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctx)
 }
 #endif
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// Superseded MVP draft (local arrays: frame 0xF4 where the game's is 0x28 through g_2dCorners); kept for reference only.
+#ifdef B3_NET005_DRAWFEBAR_DRAFT
 extern C2DTexture *g_feBarTexture;      // 0x00464654 (g_carSlots+0x63C; placeholder name)
 extern float g_barTipWidth;             // 0x00409880 (12.5)
 extern float g_feBarUv[11];             // 0x0057284C (0x57284C..0x572874: 0.03125, 0.453125, 0.46875, .., 0.03125, 0.03125, 0.421875, 0.46875)
 
-// FUNCTION: 0x000fb900 DrawFeBar (NONMATCHING MVP draft from the disassembly (mvploop8))
+// (old draft of 0x000fb900 DrawFeBar from the disassembly, mvploop8)
 // The selection bar: two 6-point strips with the bar texture, one from the left edge to the left tip at
 // pos.x + a (m_28), one from the right tip at pos.x + a + b (m_2C) to the right edge; the outer two points
 // of each strip are transparent, so the bar fades out towards the screen edges.
@@ -128,4 +129,4 @@ void DrawFeBar(CFeSpriteDef *spr, void *ctxp)
     pts[5] = CVec2(spr->pos.x + spr->size.x, bottom);
     Draw2DColouredVerts(pts, &zero, 6, uvs, cols);
 }
-#endif // B3_MVP
+#endif // B3_NET005_DRAWFEBAR_DRAFT

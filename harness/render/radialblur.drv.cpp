@@ -138,8 +138,10 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *state, CMatrix *placemen
 char g_modelBlurStateStorage[0x400];    // 0x004D6C90
 char g_carBlock[0x1100];
 void *volatile g_pinModelBlur[] = { g_modelBlurStateStorage, g_carBlock, &g_worldTime, &g_currentView };
+void __stdcall RenderLoadingFrame(float progress);   // 0x2F650 (stdcall, ret 4; callers 0x77B96 / 0x156465)
 extern "C" __declspec(dllexport) void HarnessEntry2(int lod)
 {
+    RenderLoadingFrame((float)lod);
     DrawModelAtLod(lod, (CModelBlurState *)g_modelBlurStateStorage, (CMatrix *)(g_carBlock + 0x10), g_carBlock + 0x90);
 }
 PIN_FUNC(RwCameraBeginUpdate);

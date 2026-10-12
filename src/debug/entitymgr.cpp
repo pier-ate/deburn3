@@ -2042,35 +2042,32 @@ void EntityMgr_Release(CEntityMgr *mgr)
     g_audioGame40E120.Release();
 }
 
-#ifdef B3_MVP
-
 // ---- 0x1AB1A0: the world bounds (mgr=EAX) ----
-// FUNCTION: 0x001ab1a0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x001ab1a0 (NONMATCHING register allocation only (229 diff lines): the frame (ebp, and esp -16, push ecx, [esp+0xc] spill), movaps min/max copy and signed top now match (CONV_ALIGN16_OBJ, int top, CVec4 .v copies); the game keeps mgr in EAX with nseg in ECX and top in EBX, ours mgr in EDX, nseg in EAX, top in ECX; tried: unsigned top, scalar copies, n != 0)
 // Bounds of the track's AI points: the highest index used by the 0x12B778 segments (16 bytes each, a list of
 // ushort pairs at +0 and a count-1 at +0xC) bounds the points at +0x12B774 (16 bytes each). Min at +0x144360, max
 // at +0x144370, centre at +0x144350.
 void EntityMgr_ComputeBounds(CEntityMgr *mgr)
 {
+    CONV_ALIGN16_OBJ();
     char *m = (char *)mgr;
     float *mn = &Field<float>(m, 0x144360);
     float *mx = &Field<float>(m, 0x144370);
     int nseg = Field<int>(m, 0x12B778);
     if (nseg > 0) {
-        unsigned top = 0;
+        int top = 0;
         char *seg = Field<char *>(m, 0x12B768);
         for (int k = 0; k < nseg; k++, seg += 0x10) {
             unsigned short *pr = Field<unsigned short *>(seg, 0);
-            for (int n = Field<unsigned short>(seg, 0xC) + 1; n != 0; n--, pr += 2) {
+            for (int n = Field<unsigned short>(seg, 0xC) + 1; n > 0; n--, pr += 2) {
                 if (top < pr[0]) top = pr[0];
                 if (top < pr[1]) top = pr[1];
             }
         }
         float *pts = Field<float *>(m, 0x12B774);
-        for (int c = 0; c < 4; c++) {
-            mn[c] = pts[c];
-            mx[c] = pts[c];
-        }
-        for (unsigned i = 1; i <= top; i++) {
+        ((CVec4 *)mn)->v = ((const CVec4 *)pts)->v;
+        ((CVec4 *)mx)->v = ((const CVec4 *)pts)->v;
+        for (int i = 1; i <= top; i++) {
             const float *p = pts + i * 4;
             for (int c = 0; c < 3; c++) {
                 if (mx[c] < p[c]) mx[c] = p[c];
@@ -2082,8 +2079,6 @@ void EntityMgr_ComputeBounds(CEntityMgr *mgr)
     for (int c = 0; c < 4; c++)
         centre[c] = (mn[c] + mx[c]) / 2.0f;
 }
-
-#endif  // B3_MVP (reopened after EntityMgr_StartRace)
 
 // ---- 0x1AACB0: the race's entity list (mgr=EAX, numOpponents=ECX, numB=EDX, numA on the stack, ret 4) ----
 extern char  g_racerInfo4CFAD0[];                               // 0x004CFAD0 (stride 0x24; the racer names are at +4)
@@ -2305,7 +2300,7 @@ static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
     if (g_effectSavedDepth)
         D3DResource_Release((D3DResource *)g_effectSavedDepth);
 }
-void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gm, void *cam, int view); // 0x0003FA20 (ret 0xC; not decompiled)
+#include "render/water.h"                                                            // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
 // ---- 0x1ADA40: the stream's environment-cube pass (MVP draft, mvp_loop26) ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
 // RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
@@ -2353,7 +2348,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 #ifdef B3_MVP_NO_ENV_CUBE
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), Field<D3DSurface *>(gm, 0x868));
 #else
-    Mvp_SetupViewCamera_3FA20(&g_graphicsManager, racer + 0x12B810, flag);
+    RenderEnvCube(&g_graphicsManager, (const CVec4 *)(racer + 0x12B810), flag);
 #endif
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
@@ -2443,7 +2438,6 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 // with the same bloom/composite tail as Prepare. While this was a trap (round 83), the car-pick screen showed
 // uninitialised noise where the garage is and no centre car. The light constants are the original's .rdata floats
 // 0x3B1900.. (hex bits below).
-void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos);   // 0x0003FEE0 (render/water.cpp)
 static __forceinline float LobbyF(unsigned bits)
 {
     union { unsigned u; float f; } v;
@@ -2483,7 +2477,7 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
 
     g_environment.m_130 = 0;
     Mvp_EnvPrepareView_1891F0(&g_environment);
-    Mvp_SetupViewCamera_3FEE0(&g_graphicsManager, car ? (void *)(car + 0x40) : (void *)&zero);
+    RenderLobbyCube(&g_graphicsManager, car ? (const CVec4 *)(car + 0x40) : &zero);
     g_graphicsManager.RenderWater(1);                               // BeginView(1) + the view block refresh
     g_graphicsManager.PushRenderTarget(1);
     g_graphicsManager.ReflectView(0.0f);

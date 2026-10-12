@@ -37,7 +37,11 @@ void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const
     g_poly[3] = (int)uvs;
     g_poly[4] = (int)colours;
 }
-void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_poly[5] = (int)spr + (int)ctx; }   // 0xFB900 stand-in (body disabled in src)
+// 0xFB900 DrawFeBar is real source now (p554); its data:
+C2DTexture *g_feBarTexture;             // 0x00464654
+float g_barTipWidth = 12.5f;            // 0x00409880
+float g_feBarUv[11];                    // 0x0057284C
+void *volatile g_escBar2[] = { &g_feBarTexture, &g_barTipWidth, g_feBarUv };
 
 CFeSpriteSetup g_spr[2];
 CVec4 g_colour;

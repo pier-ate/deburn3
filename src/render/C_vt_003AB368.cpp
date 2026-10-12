@@ -893,7 +893,11 @@ void CBoostBarWidget::Animate(float dt)
     m_flame->pos.y = m_flamePos.y;
 }
 
-// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING MVP draft from the disassembly (mvploop35))
+#endif // B3_MVP
+
+extern float g_bf47C;                   // 0x0054F47C width (bar fraction) of the notch drawn at the bar's end
+
+// FUNCTION: 0x000488a0 BoostFlameFrame (NONMATCHING ~180 diff lines: the game takes frame in ECX, x in XMM2, glow on the stack, frame 0x80, spr in ESI; ours picks frame=EAX, x=XMM1, frame 0x5C; not tuned)
 // The bar's segment track: one textured rectangle `x` bar-widths long (uv row 0.1309..0.2441, 6 tiles per
 // width); for frame > 1 the last notch is cut off and drawn from the frame's uv row, and with glow > 0 the
 // notch is drawn again from the next row, plus a copy scaled by 5 - 4 * glow about its 60% point.
@@ -942,7 +946,6 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
         Draw2DRects(corners, (const C2DColour *)&col, (const CVec2 *)spr, 2, uvs);
     }
 }
-#endif // B3_MVP
 
 // Tuning of the boost flame's trailing edge (.data/.bss, set by the start-up initialisers; placeholder names).
 extern CVec4 g_boostFlameTint;          // 0x003FCAB0 colour factor of the flame strip (1,1,1,1)
@@ -1408,6 +1411,8 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
     Draw2DColouredVerts(pts2, &spr->pos, n, uvs2, cols2);
 }
 
+#endif // B3_MVP
+
 extern float g_bf3E4;                   // 0x0054F3E4 side tiles: left limit (sprite widths)
 extern float g_bf3F0;                   // 0x0054F3F0 side tiles: top (sprite heights)
 extern float g_bf418;                   // 0x0054F418 side tiles: height (sprite heights)
@@ -1417,7 +1422,7 @@ extern float g_bf4B4;                   // 0x0054F4B4 side tiles: start beyond t
 extern C2DTexture *g_boostTileTex[30];  // 0x004607C8 animated flame tiles
 extern CVec4 g_boostTileTint;           // 0x003FCAF0
 
-// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING MVP draft from the disassembly (mvploop47))
+// FUNCTION: 0x00049ad0 BoostFlameSide1 (NONMATCHING convention (y,v stack, spr=EDI) and frame 0xCC match; ~172 diff lines of load scheduling/operand order (game loads the tuning floats first and multiplies in XMM3/XMM2); not tuned)
 // spr=EDI. Animated flame tiles from the fill's end (y) back to the left limit: one textured rectangle per tile
 // (texture g_boostTileTex[(int)(30 v 0.95^i) % 30], flipped vertically every other tile); the tile cut by the
 // left limit also gets a strip fading to black over the part beyond it.
@@ -1473,7 +1478,6 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
         yBot = spr->size.y - yBot;
     }
 }
-#endif // B3_MVP
 
 extern float g_bf430;                  // 0x0054F430 glow strip: top (sprite heights)
 extern float g_bf458;                   // 0x0054F458 glow strip: left overhang (sprite widths)

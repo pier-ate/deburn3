@@ -142,6 +142,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention (width=XMM1, pivot=ECX, anchor=EDX).
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[4] = (int)spr; }

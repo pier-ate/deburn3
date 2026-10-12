@@ -84,6 +84,7 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[9] = (i
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_sink[7] = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
 void C_vt_003AB4C8::Slot0(int arg) { g_sink[5] = arg; }

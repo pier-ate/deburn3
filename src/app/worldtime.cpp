@@ -397,13 +397,14 @@ void CNetRaceTask::Slot7()
 // class); it is the last of CNetRaceTask's methods, which all sit in this TU (0x1A910-0x1AF30).
 int CNetRaceTask::GetLapCount() { return m_lapCount; }
 
-#ifdef B3_MVP   // MVP draft (mvploop44): the start countdown and the GO message
+// The start countdown and the GO message (MVP draft from mvploop44, now harness-visible)
 #include "cg1/wstring.h"
 #include "core/textbank.h"
 #include <math.h>
 
-// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING MVP draft from the disassembly (mvploop44): same
-// branches, constants and calls; the game builds it with an aligned ebp frame, racer in EAX)
+// FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING ~185 diff lines: same
+// branches, constants and calls; the game takes racer in EAX (copied to ESI, our body keeps it in ECX), frame 0xB8 (ours 0xD8: the
+// UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_race.current load is hoisted ahead of the zeroing; not tuned)
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
 // start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
 // the last 1.2 s of a rolling start (50 high), and text 0x4A3 (GO) for one second after the start.
@@ -467,4 +468,3 @@ void DrawRaceMessages(CRacer *racer)
     tmp.colour = spr.colour;
     spr.draw(&tmp, &spr.u);
 }
-#endif // B3_MVP

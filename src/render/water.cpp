@@ -1123,14 +1123,7 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), *(D3DSurface **)(gm + 0x868));
 }
 
-#ifdef B3_MVP
-void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int view)
-{
-    RenderEnvCube(gmObj, (const CVec4 *)pos, view);
-}
-#endif
-
-#if 0   // superseded by RenderEnvCube above (kept for the record of the MVP draft's notes)
+#if 0  // superseded by RenderEnvCube above (kept for the record of the MVP draft's notes)
 // ---- 0x3FA20 the environment cube map (MVP draft from the disassembly, mvp_loop26; NONMATCHING, not a harness target) ----
 // When g_raceState+0x0C/+0x10 (0x73A190/94) are non-zero (every race frame in the original), renders the six
 // faces of the cube probe at gm+0x9D0 from `pos` (racer+0x12B810) raised by 0.5: the view block gm+0x500..0x674
@@ -1211,10 +1204,3 @@ void __stdcall Mvp_SetupViewCamera_3FA20(CGraphicsManager *gmObj, void *pos, int
 }
 
 #endif   // old 0x3FA20 draft
-#ifdef B3_MVP
-// 0x3FEE0 is now the real RenderLobbyCube above; entitymgr.cpp's MVP call keeps its old name.
-void __stdcall Mvp_SetupViewCamera_3FEE0(CGraphicsManager *gmObj, void *pos)
-{
-    RenderLobbyCube(gmObj, (const CVec4 *)pos);
-}
-#endif

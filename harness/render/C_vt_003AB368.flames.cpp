@@ -64,20 +64,9 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
     g_fl_sink = count + (int)level + small;
     g_fl_fp();
 }
-// 0x488A0: frame=ECX, spr=ESI, x=XMM2, glow on the stack
-void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
-{
-    CONV_STACK(glow);
-    ALIGN_NEED();
-    g_fl_sink <<= frame;
-    g_fl_fa = x;
-    XmmBusy2();
-    g_fl_fb = x;
-    g_fl_fp();
-    g_fl_esc = spr;
-    g_fl_sink += (int)glow + frame;
-    g_fl_esc = spr;
-}
+// 0x488A0 BoostFlameFrame is real source now (p554); its data:
+float g_bf47C = 0.25f;                  // 0x54F47C
+void *volatile harness_escape_frame[] = { &g_bf47C };
 // 0x496E0: spr, y, v on the stack
 void BoostFlameSide0(CHudSprite *spr, float y, float v)
 {
@@ -86,15 +75,11 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
     g_fl_esc = spr; g_fl_sink = (int)y + (int)v;
     g_fl_fp();
 }
-// 0x49AD0: y, v on the stack, spr in EDI
-void BoostFlameSide1(float y, float v, CHudSprite *spr)
-{
-    CONV_STACK(y); CONV_STACK(v);
-    ALIGN_NEED();
-    g_fl_fp();
-    spr->u = y + v;
-    spr->v = v;
-}
+// 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
+float g_bf3E4 = 1.25f, g_bf3F0 = 0.5f, g_bf418 = 0.75f, g_bf44C = 0.3f, g_bf450 = 0.1f, g_bf4B4 = 0.2f;
+C2DTexture *g_boostTileTex[30];         // 0x004607C8
+CVec4 g_boostTileTint;                  // 0x003FCAF0
+void *volatile harness_escape_side1[] = { &g_bf3E4, &g_bf3F0, &g_bf418, &g_bf44C, &g_bf450, &g_bf4B4, g_boostTileTex };
 // BoostFlameSide3 (0x4A470) is real now (src); its data and its draw call:
 float g_bf430 = 1.5f, g_bf458 = 2.5f, g_bf470 = 3.5f, g_bf4AC = 4.5f, g_bf4B8 = 5.5f;   // 0x54F430..0x54F4B8
 C2DTexture *g_boostGlowTex[20];         // 0x00460770

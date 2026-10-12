@@ -114,6 +114,7 @@ void *volatile g_actPinDraw = (void *)&Draw2DImage;
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body gives the real convention.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_actEsc[2] = spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
 CTexture *g_feArrowTexture;             // 0x00464654

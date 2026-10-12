@@ -146,6 +146,7 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
 // 0xFB810 CFeSpriteSetup::SetupBar: the real body.
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { g_feSink[7] = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 
 // 0x1C19A0 CFeSprite::SetImage: the real body.

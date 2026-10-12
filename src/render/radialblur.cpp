@@ -1157,7 +1157,6 @@ void __stdcall DrawModelAtLod(int lod, CModelBlurState *stateArg, CMatrix *place
     }
 }
 
-#ifdef B3_MVP
 // ---- 0x2F650 RenderLoadingFrame (MVP draft from the disassembly, mvp_loop33; NONMATCHING, not a harness target) ----
 // The boot/load screen: main() calls it with -1 in its LoadStep loop, C_vt_003AC014 (0x77B96) with a progress
 // value. It clears the frame, polls the pad (when g_race+0x2CE62 and not g_fe_5A3749), opens the view
@@ -1188,7 +1187,7 @@ static CVec4 Mvp_LoadingColour(float r, float g, float b, float a)
     return c;
 }
 
-// FUNCTION: 0x0002f650 (NONMATCHING MVP draft; stdcall, ret 4)
+// FUNCTION: 0x0002f650 ?RenderLoadingFrame@@YGXM@Z (NONMATCHING ~298 diff lines: the game guards its function statics with the bits of 0x754C30 and builds the colours/rects as XMM locals (frame 0xA8, ours 0xC8); statics are plain initialised here; not tuned)
 void __stdcall RenderLoadingFrame(float progress)
 {
     // 0x754C00..0x754C2C: function statics, first-use guarded by the bits of 0x754C30. Only the scale
@@ -1269,7 +1268,6 @@ void __stdcall RenderLoadingFrame(float progress)
     if (s_loadingProgress < 0.75f)
         s_loadingProgress += 0.01f;
 }
-#endif
 
 // ---- p425_net: 0x314F0 sits in this TU's range (config/tu_split.csv) but belongs to the traffic renderer ----
 #include "cg1/math_001.h"                   // SphereInFrustum, CFrustumPlanes

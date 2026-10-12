@@ -133,20 +133,39 @@ void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y
 PIN_FUNC(DrawFontString);
 #include <xmmintrin.h>
 static __m128 g_vecSink;
-// 0x1A1E0: racer=EAX (copied to ESI).
-void DrawRaceMessages(CRacer *racer)
+// 0x1A1E0 DrawRaceMessages is real source now (p554); its callee stand-ins follow (ceil/_ftol2: worldtime.crt.nogl.cpp).
+#include "cg1/wstring.h"
+#include "core/textbank.h"
+UTF16 g_minusSign;                       // 0x003F7B0C
+CTextBank *g_textBank;                   // 0x004D7xxx
+void *volatile g_msgEscape[] = { &g_minusSign, &g_textBank };
+// 0x1B2EF0 IntToWStr: dst=EAX, value=ECX, minDigits and separator on the stack (caller pops).
+UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
-    g_sink = (int)racer;
+    CONV_STACK(minDigits);
+    CONV_STACK(separator);
+    g_sink = (int)dst;
+    g_sink += value;
     g_op();
-    g_sink = (int)racer + 1;
+    g_sink += minDigits + separator;
+    return (UTF16 *)g_sink;
+}
+// 0x5AA60 CHudSprite::SetPromptText (font=EAX, text=ECX, this=EDI, 9 on the stack, ret 0x24).
+static volatile float g_msgSinkF;
+void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
+                               const CVec4 *colour, int a, int b, int c, float height, int d,
+                               float maxWidth)
+{
+    CONV_STACK(pos); CONV_STACK(pivot); CONV_STACK(colour); CONV_STACK(a); CONV_STACK(b);
+    CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
+    g_sink = (int)font->baseline;
+    g_sink += *text;
     g_op();
-    g_sink = (int)racer + 2;
-    __m128 v = _mm_set1_ps((float)g_sink);
-    g_op();
-    g_vecSink = _mm_add_ps(v, g_vecSink);
-    racer = 0;
+    g_msgSinkF = font->baseline;
+    this->colour.x = 1.0f;
+    this->pos.x = 2.0f;
     for (int i = 0; i < g_sink; i++)
-        g_sink += i;
+        g_op();
 }
 
 // 0x535E0 CHud::Update: this=EBX, dt on the stack (ret 4).
