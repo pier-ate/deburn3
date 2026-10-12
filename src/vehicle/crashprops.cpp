@@ -420,7 +420,7 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
     Func_114D10(&g_carMgr, index);
 }
 
-// FUNCTION: 0x0010e610 (NONMATCHING: the original loads the flag byte [+0x1015] after the three target stores, ours hoists it above them (everything else identical); tried: struct copy, int fields, float/flags locals)
+// FUNCTION: 0x0010e610 (NONMATCHING: the original loads the flag byte [+0x1015] after the three target stores, ours hoists it above them (everything else identical); tried: struct copy, int fields, float/flags locals, second pointer copy for stores or for the flags, time store before flags, flags via local or unsigned char* raw[0x1015])
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
     CPartState *s = (CPartState *)car->m_partState;

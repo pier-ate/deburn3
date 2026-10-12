@@ -45,37 +45,55 @@ void COnlineScreen3ABE14::Slot0()
     }
 }
 
-// FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@ (NONMATCHING the original reaches the list/items through `lea ecx,[ebp+4]`/`lea eax,[ebp+8]` computed inside the arms and stores items[0] via eax (we hoist lea eax,[ebp+4] and use ecx); everything else matches incl. conventions; tried: call in each arm, list/items locals, &m_items[0], list stores last, if(single) form)
+// FUNCTION: 0x000af7b0 ?Activate@COnlineScreen3ABE14@@
 // Makes the screen current and builds the prompt: the title, the widgets, and a one- or
 // four-button menu (one when the selected buddy's row is of kind 1).
 bool COnlineScreen3ABE14::Activate()
 {
     CONV_STACK_THIS();
+    BuddyApiRefT *tmp7;
+    CMenuItem *tmp5;
     SetCurrentScreen(this);
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
+    char single = false;
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 0, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, (char *)&g_menuFlow + 0x71E);
-    bool single = false;
-    if (entry)
-        single = BuddyRosterKind(entry) == 1;
+    BuddyRosterT *entry;
+    {
+        tmp7 = g_buddyClient.m_ref;
+        entry = BuddyApiFind(tmp7, (char *)&g_menuFlow + 0x71E);
+    }
+    if (entry) {
+        single = (BuddyRosterKind(entry) == 1);
+    }
     if (single) {
         m_list.pos = 0;
-        m_list.count = 1;
-        m_items[0].text = g_textBank->strings[0x2F];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        {
+            CMenuItem *tmp1;
+            m_list.count = 1;
+            CMenuItem *c0 = m_items;
+            c0[0].text = g_textBank->strings[0x2F];
+            {
+                tmp1 = ((CMenuItem *)c0);
+            }
+            {
+                tmp5 = c0;
+                tmp1[0].enabled = false;
+                ((CMenuItem *)tmp5)[0].highlight = false;
+            }
+        }
     } else {
         m_list.pos = 1;
         m_list.count = 4;
         m_items[1].text = g_textBank->strings[0x2E];
         m_items[1].enabled = false;
+        CMenuItem *tmp2 = m_items;
         m_items[1].highlight = false;
-        m_items[0].text = g_textBank->strings[0x2F];
-        m_items[0].enabled = false;
-        m_items[0].highlight = false;
+        tmp2[0].text = g_textBank->strings[0x2F];
+        tmp2 = m_items;
+        m_items[0].highlight = tmp2[0].enabled = false;
         m_items[2].text = g_textBank->strings[0x1F];
         m_items[2].enabled = false;
         m_items[2].highlight = false;

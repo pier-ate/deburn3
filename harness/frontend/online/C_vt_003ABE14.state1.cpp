@@ -120,10 +120,13 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
     g_s1Esc = b;
     g_s1Esc = c;
     char *p = (char *)this;
+    int keep = g_s1Sink[41];
     g_s1Clob();
-    g_s1Sink[34] = p[4];
+    g_s1Sink[34] = p[4] + keep;
     g_s1Clob();
-    g_s1Sink[38] = p[5];
+    g_s1Sink[39] = keep;
+    g_s1Clob();
+    g_s1Sink[38] = p[5] + keep;
 }
 // 0x211440 (EA buddy library, non-LTCG cdecl).
 extern "C" {

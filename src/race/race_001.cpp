@@ -695,10 +695,10 @@ void BreakerAddHit(CBreakerState *state, int car);      // 0x0017E150 (state=EAX
 int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
 {
     CFlowRecordV *r = (CFlowRecordV *)rec;
-    float timer = g_raceFrameTime + r->m_1040;
     int count = 0;
     CFlowEntryV *best = 0;
     float bestWeight = 0.0f;
+    float timer = g_raceFrameTime + r->m_1040;
     r->m_1040 = timer;
     for (int i = 0; i < r->m_numEntries; i++) {
         CFlowEntryV *e = &r->m_entries[i];

@@ -160,7 +160,7 @@ static __forceinline void ResetResultRow(SResultRowR *row)
 void __stdcall ResetEventRecords(SRecords *records)
 {
     for (int e = 0; e < kNumRecordEvents; e++) {
-        int ev = (int)records + e * 0x17C;      // integer base: the game recomputes each row from it
+        int ev = (int)records + e * 0x17C;    // integer base: the game recomputes each row from it
         ResetTimeRow((SRecordRow *)(ev + 0x4EC0));
         ResetTimeRow((SRecordRow *)(ev + 0x4EDC));
         ResetTimeRow((SRecordRow *)(ev + 0x4EF8));
