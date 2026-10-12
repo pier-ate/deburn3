@@ -15,20 +15,10 @@ int g_heapSize360A00, g_heapSize3609FC, g_3F9CD4;
 bool g_loadingFrameDrawn;
 void *g_rwCamera;
 
-struct CGameObjStartup
-{
-    void Init();
-    bool LoadStep();
-    void Update();
-    void Shutdown();
-};
-struct CNetSessionShutdown
-{
-    int m_pad[4];
-    void Shutdown();
-};
-CNetSessionShutdown g_netSessionShutdown;
-void *volatile harness_escape_entry[] = {&g_race, &g_soundMgr, &g_netSessionShutdown, &g_heapSize360A00,
+#include "net/netsession_min.h"
+char g_netSessionStorage[sizeof(CNetSession)];
+#pragma comment(linker, "/alternatename:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")
+void *volatile harness_escape_entry[] = {&g_race, &g_soundMgr, g_netSessionStorage, &g_heapSize360A00,
     &g_heapSize3609FC, &g_3F9CD4, &g_loadingFrameDrawn, &g_rwCamera};
 
 // CRT / RenderWare: cdecl, outside LTCG.
@@ -46,13 +36,13 @@ void UnregisterBoostBarTuning() { g_entryFp(); g_entrySink = 2; }
 void UnregisterRumbleTuning() { g_entryFp(); g_entrySink = 3; }
 
 // gameobj.cpp: this on the stack, ret 4. ALIGN_NEED: main (0x156400) realigns as a provider (esc34).
-void CGameObjStartup::Init() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = *(int *)this; }
-bool CGameObjStartup::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return *(char *)this != 0; }
-void CGameObjStartup::Update() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
+void CRaceObj::Init() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = *(int *)this; }
+bool CRaceObj::LoadStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); return *(char *)this != 0; }
+void CRaceObj::FrameStep() { CONV_STACK_THIS(); ALIGN_NEED(); g_entryFp(); g_entrySink = ((int *)this)[1]; }
 // this=EDI (used twice after a call, never written).
 volatile int g_entryLoop;
-void CGameObjStartup::Shutdown() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
-void CNetSessionShutdown::Shutdown() { int n = g_entryLoop; g_entryFp(); g_entrySink = m_pad[0] + n; g_entryFp(); g_entrySink = m_pad[1] + n; }
+void CRaceObj::ShutdownRace() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[2] + n; g_entryFp(); g_entrySink = ((int *)this)[3] + n; }
+void CNetSession::Func_FC9F0() { int n = g_entryLoop; g_entryFp(); g_entrySink = ((int *)this)[0] + n; g_entryFp(); g_entrySink = ((int *)this)[1] + n; }
 
 // 0x135500: this=EAX, returns AL.
 volatile bool g_entryRet;

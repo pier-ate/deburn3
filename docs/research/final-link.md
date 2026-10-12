@@ -147,7 +147,22 @@ callers in src that are NONMATCHING drafts. The initialiser blob is not a factor
 ## Name unification, first pass (esc53, 2026-10-13)
 
 `src-other-name` aliases 97 -> 78 and traps 322 -> 319 (`build/finallink_esc53`), with no harness match lost
-(progress 2596 / 4244 before and after, compared per function). Done:
+(progress 2596 / 4244 before and after, compared per function).
+
+**Second pass (esc54_names2):** src-other-name 78 -> 51, traps 319 -> 313 (`build/finallink_esc54`), no harness
+match lost (per function vs build/esc54_before.json). Rule: a view class's method that is really another
+class's method becomes an inline forwarder `void F() { ((CReal *)this)->G(); }` (no codegen change; stand-ins
+re-homed to the real class), or the one caller calls the real object directly. Done this way: CTrafficRoute
+GetFrame, CVehicleAudioAI Init/UpdateCommon, CPlayerCar Func_11F890/1204C0, CPlayerCarRumble, CModelSlot1/
+CAIDriverSlot0 (qualified `->C_vt_003B1204::Slot0()`), CGameObjStartup/CNetSessionShutdown (main),
+CChoiceView::Show, CExtrasList::Close, CPopupView::Show (bool, +0x0C), CFeObject::Reset (new
+frontend/fefade.h), CHudView::Reset (new cg1/spriteview.h), CSplitView::Apply, CStatusTable V00/Update (private
+gamemodes/statustable_aae48.h), CAILanePicker, and the free-function views OpenPauseMenu, OnlineListOpen,
+Func_E54F0 (member calls, stand-ins with CONV_STACK_THIS where the original passes this on the stack) and
+Func_CED80 -> Func_CED80B. finaldiff: identical 464, masked-equal 1027, differs 2664, not emitted 91 (other
+agents' promotions landed between the two runs). Left: build/reports/esc54_names2.txt.
+
+Done in the first pass:
 - **Address-only callbacks** declared `void Name();` (or under a placeholder name) to store their address: the
   render2d_005 cell callbacks DrawFeCellFitB/A, DrawFeCellTextXformA, DrawFeCellTextFit, FeDrawCellText/A
   (0x1C3750-0x1C4850; also FeDrawCell, FeDrawBlank, FeDrawBlankText). The real prototypes are in

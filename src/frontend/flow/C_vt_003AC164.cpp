@@ -14,12 +14,10 @@
 #include "cg1/unicode.h"
 #include "core/textbank.h"
 
-void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);     // 0xA4900
-#ifdef B3_MVP
-// OnlineListOpen (stdcall) is an alias of COnlineScreen3AC08C::Activate (thiscall) in the MVP link.
+// 0xA4900 is COnlineScreen3AC08C::Activate (this, a and c on the stack, ret 0xC); esc54: called as the
+// member in every build (the stdcall OnlineListOpen view was an alias in the final link).
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
-#endif
 
 struct SFlowState164 : CState
 {

@@ -29,6 +29,7 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "world/worldenv.h"
 #include "game/statustable.h"
+#include "gamemodes/statustable_aae48.h"    // C_vt_003AAE48::V00 / Update, called directly
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -328,7 +329,7 @@ void CRaceObj::Init()
     g_threads[3].handle = 0;
     g_threads[0].id = GetCurrentThreadId();
     DuplicateHandle(0, (void *)-2, 0, &g_threads[0].handle, 0, 0, 0);
-    g_statusTable.V00();
+    static_cast<C_vt_003AAE48 &>(g_statusTable).C_vt_003AAE48::V00();     // 0x22F60, direct
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
     g_flag3F7B14 = true;
@@ -463,7 +464,6 @@ extern char         g_activePadTable[]; // 0x004AED45
 extern char         g_onlinePlayersTable[];  // 0x004AE724 (stride 0x188)
 
 bool  WaitDiscReady(CRaceObj *race);                // 0x00021790 (race=EBX)
-void __fastcall StatusTable_Update(CStatusTable *t);   // 0x00023800 (C_vt_003AAE48::Update, this=ECX)
 void  EntityMgr_Release(CEntityMgr *mgr);           // 0x001AA990 (mgr=EAX)
 bool  __stdcall EntityMgr_LoadStep(CEntityMgr *mgr); // 0x001AA100 (ret 4; CB3World::Prepare)
 void  RwObjectRelease(int obj);                     // 0x001D9280 (cdecl)
@@ -703,7 +703,7 @@ void CRaceObj::FrameStep()
     if (g_race.flag && g_app.paused && mode != state)
         mode = state;
     reinterpret_cast<CLoadQueue *>(p + 0x7C3C)->Update();
-    StatusTable_Update(&g_statusTable);
+    static_cast<C_vt_003AAE48 &>(g_statusTable).C_vt_003AAE48::Update();  // 0x23800 (this=ECX), direct
     g_frameCountNext = g_4D6B2C;
     *reinterpret_cast<float *>(g_slotData + 0x18) += RaceField<float>(this, 0x705C);
     switch (mode) {

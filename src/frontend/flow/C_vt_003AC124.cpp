@@ -6,10 +6,7 @@
 #include "frontend/flow.h"
 #include "frontend/femode.h"
 
-#ifdef B3_MVP
-// OpenPauseMenu (stdcall) is an alias of C_vt_003AC054::Open (thiscall) in the MVP link; call the member.
-#define OpenPauseMenu(s, a, b) (s)->Open((a), (b))
-#endif
+// 0x722C0 is C_vt_003AC054::Open (screenmgr.h), called directly (esc54: was OpenPauseMenu, an alias).
 
 // FUNCTION: 0x00066b70
 // The in-game pause/results menu state: shows screen C_vt_003AC054 (g_screenMgr+0xC0C) and
@@ -25,10 +22,10 @@ void C_vt_003AC124::OnMessage(int msg, int a, int b, int c)
     case STATEMSG_ENTER: {
         CGameMode *mode = FeCurrentMode();
         if (!g_fe_5A3759 && !mode->CanRestart())
-            OpenPauseMenu(&g_screenMgr.m_s0C0C, false, true);
+            g_screenMgr.m_s0C0C.Open(false, true);
         else {
             bool canRestart = mode->CanRestart();
-            OpenPauseMenu(&g_screenMgr.m_s0C0C, canRestart, false);
+            g_screenMgr.m_s0C0C.Open(canRestart, false);
         }
         break;
     }

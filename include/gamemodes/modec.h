@@ -13,6 +13,7 @@
 #include "game/input.h"
 #include "race/playerflow.h"
 #include "rw/rwcore.h"
+#include "frontend/fefade.h"
 
 // The front-end object at 0x557880 (a larger object than screenmgr.h's CFeFade view).
 struct CFeObject
@@ -20,7 +21,7 @@ struct CFeObject
     char  m_pad00[0x1F0];
     void *m_screen;                     // +0x1F0 the current screen (0x557A70)
 
-    void Reset();                       // 0x63670 (this=EAX)
+    void Reset() { ((CFeFade *)this)->Reset(); }   // 0x63670 (this=EAX): CFeFade::Reset (esc54 forwarder)
     void Func_636D0();                  // 0x636D0 (this=ESI; R1: called by CRaceObj::BeginTask)
     bool Func_63590();                  // 0x63590 (this=ESI; p159_fe: resets the sprite view, HUD slot textures and the request block)
     bool CloseScreen();                 // 0x27D20 (this=EAX): resets the front end if a screen is up

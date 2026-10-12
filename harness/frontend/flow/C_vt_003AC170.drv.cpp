@@ -7,6 +7,7 @@
 #include "game/raceobj.h"
 #include "common/conv.h"
 #include "w4a_align.h"
+#include "frontend/online/screens_C_vt_003AC08C.h"
 
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
@@ -112,13 +113,14 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_clob();
     return true;
 }
-void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b)
+bool COnlineScreen3AC08C::Activate(int a, bool b)
 {
-    CONV_STACK(screen);
+    CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
-    g_sink[9] = (int)screen + a + b;
+    g_sink[9] = (int)this + a + b;
     g_clob();
+    return true;
 }
 
 void FlowState170_Mode0(int result, C_vt_003AC170 *state);

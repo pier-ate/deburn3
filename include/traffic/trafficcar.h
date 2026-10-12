@@ -41,7 +41,9 @@ struct CTrafficRoute
     // 0x1A09F0 (not decompiled): this=EBX, three stack arguments (ret 0xC).
     void Attach(CTrafficPath *path, bool scripted, int flags);
     // 0x19FFA0 (not decompiled): the lane frame at path parameter t (this in ECX, ret 8).
-    void GetFrame(float t, CTrafficFrame *out);
+    // Defined as CTrafficCar::GetFrame (same record); this view forwards so the final link
+    // needs no alias (esc54).
+    void GetFrame(float t, CTrafficFrame *out) { ((CTrafficCar *)this)->GetFrame(t, out); }
     // Unlink (0x1A06F0) is CTrafficCar::Unlink (world/trafficlight.h, src/world/trafficmodels.cpp).
     bool Clear();                       // 0x1A0600 (this=EAX): unlinks the car from its lane; returns true
 };

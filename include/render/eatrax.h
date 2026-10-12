@@ -74,19 +74,8 @@ struct CEATraxSprite
     }
 };
 
-// The cg1 2D library's sprite view (0x1C66F0-0x1C68C0). hud/hudwidget.h's CHudView is the same
-// object as the HUD sees it (pools at +0x2C). MERGE ITEM: one class in include/cg1.
-struct CSpriteView
-{
-    char           pad00[0x14];
-    CEATraxSprite *root;                // 0x14 root node (its size is the view's scale)
-    char           pad18[0x2C - 0x18];
-    void          *pools;               // 0x2C 16-byte pool records
-    int            numPools;            // 0x30
-
-    void Render(int firstPool, int count);      // 0x001C67D0 (first in EAX, ret 4)
-    void Reset();                               // 0x001C66F0 (this=EAX): frees every pool record's blocks, clears the root
-};
+// The cg1 2D library's sprite view (CSpriteView, 0x1C66F0-0x1C68C0) is in cg1/spriteview.h.
+#include "cg1/spriteview.h"
 
 class CEATrax : public CSpriteView
 {

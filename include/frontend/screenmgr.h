@@ -1008,7 +1008,7 @@ public:
     void Slot0();
     void Slot1();
     // 0x722C0 (screens_002; this=ECX, b on the stack, canRestart=AL, ret 4): opens the pause menu
-    // (called by the flow state C_vt_003AC124, which still uses OpenPauseMenu below).
+    // (called by the flow state C_vt_003AC124).
     bool Open(bool canRestart, bool b);
 
     bool m_04;                          // +0x4 (b)
@@ -1267,7 +1267,7 @@ private:
 // g_feScreenPhase, +0x1F0 = g_feCurrentScreen, +0x1F8 = g_feStrings; 0x63670 resets it.
 // MERGE ITEM: one CFrontEnd class for 0x557880..0x559080.
 #include "core/vec4.h"
-struct CFeFade { CVec4 colour; void Reset(); void Func_63050(); /* 0x63050 this=ESI, p245 */ };       // 0x557880, Reset = 0x63670 (this EAX)
+#include "frontend/fefade.h"            // CFeFade (0x557880, Reset = 0x63670)
 extern CFeFade g_feFade;                // 0x00557880 (+0x00: the normal item colour)
 extern CVec4   g_feColourHighlight;     // 0x005578A0 (g_feFade+0x20)
 extern void   *g_feCurrentScreen;       // 0x00557A70
@@ -1377,10 +1377,8 @@ public:
 
 extern CScreenMgr g_screenMgr;         // 0x00559390
 
-// 0x722C0: opens the pause/results menu screen. canRestart=AL, screen=ECX, b on the stack and
-// popped by the callee. Declared __stdcall (a member of another object with an unused `this`
-// gives the same code). With (canRestart, screen) order LTCG swaps the registers.
-void __stdcall OpenPauseMenu(C_vt_003AC054 *screen, bool canRestart, bool b);
+// 0x722C0 (the pause/results menu) is C_vt_003AC054::Open above; the OpenPauseMenu free-function
+// view was removed in esc54 (its only caller, C_vt_003AC124, calls the member).
 
 // Inlined at the top of every screen's activation (0x85440, 0x86F70, 0x765E0, ...).
 inline void SetCurrentScreen(void *screen)

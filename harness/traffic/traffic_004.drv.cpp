@@ -45,7 +45,7 @@ bool CTrafficRoute::Place(int mode, CTrafficPath *path, float param, float offse
 }
 
 // 0x19FFA0: this in ECX, t and out on the stack, ret 8.
-void CTrafficRoute::GetFrame(float t, CTrafficFrame *out)
+void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 {
     CONV_STACK(t); CONV_STACK(out);
     g_sink2 = 1 << (int)this;           // a shift count asks for ECX

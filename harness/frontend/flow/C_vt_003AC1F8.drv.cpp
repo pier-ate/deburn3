@@ -21,13 +21,14 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x70BF0: this=ESI (kept across calls), no stack arguments.
-void CPopupView::Show()
+bool CPopupView::Show()
 {
     W4A_NEEDS_ALIGNED();
     g_clob();
     g_sink[1] = m_result;
     g_clob();
     g_sink[2] = m_page;
+    return true;
 }
 // 0x70E60: this=ECX, id on the stack, ret 4.
 void CPopupView::Notify(int id)

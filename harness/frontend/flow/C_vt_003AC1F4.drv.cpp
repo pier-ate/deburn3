@@ -16,15 +16,16 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x89950: this=ESI (kept, never written), mode on the stack, ret 4.
-void CChoiceView::Show(int mode)
+bool __stdcall ChoiceViewShow(CChoiceView *self, int mode)
 {
     CONV_STACK(mode);
     W4A_NEEDS_ALIGNED();
     g_clob();
-    g_sink[1] = m_choiceA;
+    g_sink[1] = self->m_choiceA;
     g_clob();
-    g_sink[2] = m_choiceB;
+    g_sink[2] = self->m_choiceB;
     g_sink[0] = mode;
+    return true;
 }
 
 // 0x80730: screen on the stack (ret 4), a=EAX, b=EBX (kept across calls).

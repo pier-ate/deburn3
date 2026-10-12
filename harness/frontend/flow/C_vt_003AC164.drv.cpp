@@ -63,13 +63,14 @@ bool __stdcall OnlineListOpenOn(void *list, const char *settings)
     return true;
 }
 // 0xA4900: all on the stack (ret 0xC).
-void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b)
+bool COnlineScreen3AC08C::Activate(int a, bool b)
 {
-    CONV_STACK(screen);
+    CONV_STACK_THIS();
     CONV_STACK(a);
     CONV_STACK(b);
-    g_sink[5] = (int)screen + a + b;
+    g_sink[5] = (int)this + a + b;
     g_clob();
+    return true;
 }
 // 0xADD60 / 0xADEE0: this=EAX.
 void COnlineScreen3AC0F0::Func_ADD60() { g_sink[6] = (int)this; g_clob(); }

@@ -16,7 +16,7 @@ static void (*volatile g_clob)();
 static volatile int g_sink[8];
 
 // 0x813B0: this on the stack, ret 4.
-void CExtrasList::Close() { CONV_STACK_THIS(); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = m_cursor; }
+bool __stdcall ExtrasListOpen(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[0] = list->m_cursor; return true; }
 // 0x82350: this=EAX, no stack arguments.
 bool CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); return true; }
 // 0x80BD0: this on the stack, ret 4.

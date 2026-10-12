@@ -239,8 +239,10 @@ public:
     virtual void Release();                         // 0x135BC0
     virtual void Pause();                           // 0x135AE0
 
-    void UpdateCommon(CRacer *racer);               // 0x1372F0 (thiscall; shared code)
-    bool InitCommon(CgsID id, int c);               // 0x136F80 (this=ECX, ret 0xC; shared with CVehicleAudio)
+    // 0x1372F0 / 0x136F80: CVehicleAudio's code, called on this object (esc54: forwarders, so the
+    // final link resolves them to the one definition without an alias).
+    void UpdateCommon(CRacer *racer) { ((CVehicleAudio *)this)->UpdateCommon(racer); }
+    bool InitCommon(CgsID id, int c) { return ((CVehicleAudio *)this)->InitCommon(id, c); }
     void StopIdle();                                // 0x135C20 (this=EAX)
     void StartIdle();                               // 0x135C80 (this on the stack, ret 4)
     void UpdateIdle(CRacer *racer);                 // 0x135DC0 (this=ESI, racer=EAX)

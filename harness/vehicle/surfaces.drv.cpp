@@ -37,7 +37,7 @@ static int (*volatile g_clob)(int) = Sink;
 static CMatrix *volatile g_nlSink;
 void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_nlSink = m; g_clob(3); }
 PIN_FUNC(NormaliseLook);
-bool CPlayerCar::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);

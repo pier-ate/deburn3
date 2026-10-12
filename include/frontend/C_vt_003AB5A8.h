@@ -43,13 +43,11 @@ class C_vt_003AB5A8 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xCDCB0
     void Release();                     // 0xCDD80
-    // 0xCED80 (this, a and b on the stack, flag=AL, ret 0xC) (W4C: added; placeholder name)
-    void Func_CED80(unsigned char flag, int a, int b);
+    // 0xCED80 (this, a and b on the stack, flag=AL, ret 0xC): Func_CED80B below (esc54 removed the int view).
     void Func_CDDD0(bool show, int arg);    // 0xCDDD0 (this ECX, show AL, arg on the stack, ret 4) (W4C: added)
 
     // r2_fe (added) members. Names are placeholders.
     // 0xCED80 with its true signature (a and b are bool: callers load them `xor reg,reg; mov reg8,[x]`).
-    // MERGE ITEM: replace Func_CED80 above by this one (r2_fe).
     void Func_CED80B(unsigned char flag, bool a, bool b);
     void Func_CF2E0(int type, int index);           // 0xCF2E0 (this=EAX, type/index on the stack, ret 8)
     void Func_CF0D0(bool flag, int type, int index); // 0xCF0D0 (this=ESI, flag=AL, type/index on the stack, ret 8)

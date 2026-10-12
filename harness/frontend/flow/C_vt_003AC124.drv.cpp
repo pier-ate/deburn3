@@ -22,8 +22,10 @@ struct CPinnedHelper { void Touch(); };
 void CPinnedHelper::Touch() { g_sink722C0[3] = (int)this; g_clob722C0(); }
 typedef void (CPinnedHelper::*PFN_Touch)();
 PFN_Touch volatile g_pinTouch = &CPinnedHelper::Touch;
-void __stdcall OpenPauseMenu(C_vt_003AC054 *screen, bool canRestart, bool b)
+// 0x722C0 C_vt_003AC054::Open (this=ECX, canRestart=AL, b on the stack, ret 4).
+bool C_vt_003AC054::Open(bool canRestart, bool b)
 {
+    C_vt_003AC054 *screen = this;
     CONV_STACK(b);
     g_clob722C0();
     screen->m_04 = b;
@@ -36,6 +38,7 @@ void __stdcall OpenPauseMenu(C_vt_003AC054 *screen, bool canRestart, bool b)
         g_clob722C0();
         g_sink722C0[3] = i + n + k;
     }
+    return true;
 }
 
 C_vt_003AC124 g_state1C8;

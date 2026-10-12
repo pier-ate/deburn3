@@ -49,12 +49,8 @@ inline CScreenView0D10 &Screen0D10() { return *(CScreenView0D10 *)&g_screenMgr.m
 // 0x8D790 (screen on the stack, ret 4).
 bool __stdcall Func_8D790(C_vt_003ABF14 *screen);
 
-// 0x70BF0 returns true (al = 1); flowscreens.h declares it void. The derived view adds +0x0C.
-struct CPopupViewEx : CPopupView
-{
-    int m_saveCount;                    // +0x0C
-    bool Show();
-};
+// 0x70BF0 is CPopupView::Show (bool, flowscreens.h, which now has +0x0C); the old derived view (esc54).
+typedef CPopupView CPopupViewEx;
 
 // 0x2D510 CSeries::Slot5 (this=ECX) called directly (track/series.h clashes with flowscreens.h).
 struct CSeriesNextView { void Slot5(); void Restart(bool undo); };   // Restart: 0x2D4B0 (undo=AL, this=EDX)

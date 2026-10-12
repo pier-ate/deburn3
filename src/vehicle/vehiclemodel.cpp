@@ -316,9 +316,7 @@ struct CModelView
     bool          m_27d9;               // +0x27D9
 };
 extern void Func_17A8B0(CModelFx *fx);  // 0x17A8B0 (fx_001.cpp; fx=EAX)
-// 0x1706A0 is C_vt_003B1204::Slot0 (this=ECX); it returns a flag in AL that aidriver.h's `void` slot
-// declaration hides (MERGE ITEM). Declared again here with its result, as a non-virtual direct call.
-struct CAIDriverSlot0 { bool Func_1706A0(); };
+// 0x1706A0 is C_vt_003B1204::Slot0 (this=ECX, result in AL), called directly (qualified, non-virtual).
 
 // FUNCTION: 0x0018c470
 bool C_vt_003B11A0::Slot0()
@@ -327,7 +325,7 @@ bool C_vt_003B11A0::Slot0()
     v->m_2474 = 0;
     v->m_2475 = 0;
     v->m_2476 &= 0xE0;
-    bool ok = ((CAIDriverSlot0 *)this)->Func_1706A0();
+    bool ok = ((C_vt_003B1204 *)this)->C_vt_003B1204::Slot0();
     if (ok && v->m_1798 && *v->m_1798)
         (&g_streamPool.m_section)[v->m_27d0] = (*v->m_1798)->m_40;
     v->m_27d4 = -1.0f;
@@ -679,7 +677,6 @@ public:
     virtual void S5(); virtual void S6(); virtual void S7();
     virtual void Slot8(bool restart);
     void Func_18D790();
-    void Func_1711B0();
 
     char            pad10[0x30 - 0x10];
     CVec4           m_30;               // +0x30
@@ -821,7 +818,6 @@ void C_vt_003B11A0::Slot4()
     }
     g_hud.players[m_27d0].SetState(1);
 }
-struct CPlayerCarRumble { void Func_11F890(int a, int b); };   // 0x11F890 (this=EDI, ret 8; playercarrumble.cpp)
 
 // FUNCTION: 0x0018c3b0 ?Slot1@C_vt_003B11C8@@UAEXXZ
 void C_vt_003B11C8::Slot1() { ((CModelSlot1 *)this)->Func_18D790(); }
@@ -855,14 +851,14 @@ void C_vt_003B11A0::Slot1()
                 CPlayerCar *car = g_carMgr.GetPlayerCar(m_27d0);
                 Func_10A960(car);
                 Func_18C940(this, g_raceState.pointToPoint);
-                ((CPlayerCarRumble *)car)->Func_11F890(1, 0);
+                ((CVehicle *)car)->Func_11F890(1, 0);
             }
         } else {
             s->m_27d4 = -1.0f;
         }
     } else {
         ((CModelSlot1 *)this)->Func_18D790();
-        ((CModelSlot1 *)this)->Func_1711B0();
+        ((C_vt_003B1204 *)this)->Func_1711B0();
         if (s->m_134c == 3) {
             if (s->m_27d8 != true) {
                 s->m_27d8 = true;
@@ -1632,7 +1628,7 @@ void CModelSlot1::Func_18D790()
                 } else {
                     bool b = m_19bd != 0;
                     Slot4();
-                    ((CPlayerCarRumble *)car)->Func_11F890(b, 0);
+                    ((CVehicle *)car)->Func_11F890(b, 0);
                 }
                 CVec4 keep;
                 keep.v = m_30.v;

@@ -84,11 +84,10 @@ struct CChoiceView
     void  Show(int mode);               // 0x00089950
 };
 inline CChoiceView &ChoiceScreen() { return *(CChoiceView *)&g_screenMgr.m_s3294; }
-#ifdef B3_MVP
-// The MVP link aliases Show to ChoiceViewShow (src, stdcall); the conventions differ, so call it directly.
+// 0x89950 is defined as ChoiceViewShow (screens_027.cpp, stdcall free function); Show forwards to it
+// so callers reach that one definition (esc54: was B3_MVP-only, an alias in the final link).
 bool __stdcall ChoiceViewShow(CChoiceView *self, int mode);
 inline void CChoiceView::Show(int mode) { ChoiceViewShow(this, mode); }
-#endif
 
 // The screen at g_screenMgr+0xFF8 (C_vt_003ABFB4). 0x80730 opens it for two choices (this on the
 // stack, ret 4; a=EAX, b=EBX).
@@ -111,11 +110,10 @@ struct CExtrasList
     void  Close();                      // 0x000813B0 (this on the stack, ret 4)
 };
 inline CExtrasList &ExtrasList() { return *(CExtrasList *)&g_screenMgr.m_s1030; }
-#ifdef B3_MVP
 // 0x813B0 is ExtrasListOpen (src, stdcall); "Close" is a misnomer kept for the matched callers.
+// Forwarder in every build since esc54 (was B3_MVP-only, an alias in the final link).
 bool __stdcall ExtrasListOpen(CExtrasList *list);
 inline void CExtrasList::Close() { ExtrasListOpen(this); }
-#endif
 
 // C_vt_003AC004 (+0x1068, 0x55A3F8): m_04 (0x55A3FC) is a movie id.
 struct CExtrasSlide
@@ -168,7 +166,8 @@ struct CPopupView
     void *vptr;                         // +0x00
     int   m_page;                       // +0x04 which prompt is showing (4 / 5 lead to other states)
     int   m_result;                     // +0x08 0 = open, 2 / 3 = a choice was made
-    void  Show();                       // 0x00070BF0 (this=ESI)
+    int   m_saveCount;                  // +0x0C saves found on the selected unit (set by Show)
+    bool  Show();                       // 0x00070BF0 (this=ESI; returns true)
     void  Notify(int id);               // 0x00070E60 (this=ECX, id on the stack, ret 4)
     void  Start();                      // 0x00070ED0 (this on the stack, ret 4)
 };

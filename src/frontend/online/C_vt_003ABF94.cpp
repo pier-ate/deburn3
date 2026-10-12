@@ -1157,7 +1157,7 @@ bool LobbyGameInfoCb(bool ok, const char *name, int unused, int sessionId, int u
             C_vt_003AB5A8 &panel = g_widgetMgr.m_w0F40;
             panel.Func_CDDD0(true, 0);
             panel.m_3208 = 0xC43;
-            panel.Func_CED80(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
+            panel.Func_CED80B(panel.m_18 ^ panel.m_19, panel.m_1A, panel.m_1B);
             panel.Raw<int>(0x320C) = 0x11;
             panel.SetText(g_textBank->strings[0x9AA], true);
             return true;

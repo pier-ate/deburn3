@@ -17,6 +17,7 @@
 #include "hud/hudmath.h"
 #include "track/texdict.h"
 #include "cg1/twod.h"
+#include "cg1/spriteview.h"             // CSpriteView (CHudView::Reset)
 #include "cg1/wstring.h"
 #include "frontend/feheap.h"            // CFeTexDict (CHudView::AllocSprite / FreeSprite)
 #include "core/textbank.h"
@@ -115,7 +116,8 @@ struct CHudView
     // (render/eatrax.h, whose CFont clashes with this header's). MERGE ITEM: forward it once the two
     // CFonts are one.
     void        Render(int firstPool, int count);
-    void        Reset();                // 0x001C66F0 (this=EAX; CSpriteView::Reset, render/eatrax.h)
+    // 0x001C66F0 (this=EAX): CSpriteView::Reset (cg1/spriteview.h); forwarder, no final-link alias (esc54).
+    void        Reset() { ((CSpriteView *)this)->Reset(); }
     // The 2D library's methods on this object (src/cg1/render2d/render2d_006.cpp):
     // CFeTexDict::Alloc 0x001C6850 (this=ECX, pool=EAX, parent on the stack, ret 4) and
     // CFeTexDict::Free(int pool, void *spr) 0x001C68C0 (spr=EAX, pool=ECX, this on the stack, ret 4).

@@ -47,7 +47,7 @@ bool CAIPlanner::InitSteering()
     m_798 = false;
     if (!Start175A10())
         return false;
-    if (m_lanes.Init()) {
+    if (((CB3AIAvoidance *)&m_lanes)->Prepare()) {
         return true;
     }
     return false;
@@ -73,7 +73,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     CONV_STACK_THIS();
     UpdateTarget();
     CB3AIAvoidanceMap *map = (CB3AIAvoidanceMap *)&m_lanes;
-    m_lanes.Update();
+    ((CB3AIAvoidance *)&m_lanes)->Update();
     if (m_798)
         m_780 = m_1d0;
     else

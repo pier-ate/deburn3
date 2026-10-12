@@ -112,13 +112,15 @@ bool Func_E6780(C_vt_003AB500 *w) { g_ssSink[5] = (int)w; g_ssClob(); return tru
 bool Func_E6B70(C_vt_003AB500 *w) { g_ssSink[6] = (int)w; g_ssClob2(); return true; }
 bool Func_E59A0(C_vt_003AB500 *w) { g_ssSink[7] = (int)w + 1; g_ssClob(); return true; }
 // 0xE54F0: this=EDI (used twice after the opaque call).
-void Func_E54F0(C_vt_003AB500 *w)
+bool C_vt_003AB500::Func_E54F0()
 {
+    C_vt_003AB500 *w = this;
     volatile int *p = &g_ssSink[g_ssSink[20]];
     g_ssClob();
     p[0] = (int)w;
     g_ssClob2();
     p[1] += (int)w;
+    return true;
 }
 // 0x61F20: table=EBX (read first; never written), saves ESI/EDI.
 void Func_61F20(char *table)

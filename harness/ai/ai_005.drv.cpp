@@ -30,7 +30,7 @@ bool CAIPlanner::Start175A10()
     return m_191;
 }
 // 0x16C3B0: this=ECX, ret AL.
-bool CAILanePicker::Init()
+bool CB3AIAvoidance::Prepare()
 {
     g_s = 1 << (int)this;
     g_fp();
@@ -49,7 +49,7 @@ CAITuning g_aiTuning;                                   // 0x0047A140
 // 0x175B10: this on the stack, ret 4 (clobbers everything).
 void CAIPlanner::UpdateTarget() { CONV_STACK_THIS(); g_fp(); m_1f3 = 1; g_fp(); }
 // 0x16C450: this=EAX.
-void CAILanePicker::Update() { g_s = (int)this; g_fp(); }
+void CB3AIAvoidance::Update() { g_s = (int)this; g_fp(); }
 // 0x16FB50: this=ESI, lane=EBX, seg=EDI, pos/a/b/c on the stack, ret 0x10.
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos, float *a, float *b, float *c)
 {

@@ -240,7 +240,7 @@ void CStateMachine::SetState(CgsID id, int arg)
 void __stdcall SetupFrontEnd(CFrontEndRequest *req) { g_sink13 = (int)req; CONV_STACK(req); g_fp(); }
 void CRacer::Retire(int reason) { CONV_STACK(reason); g_sink13 = (int)this; g_fp(); }
 void FeExitScreenWhenIdle() { g_fp(); g_sink13 = 72; }
-void CFeObject::Reset() { g_sink13 = (int)this; g_fp(); }
+void CFeFade::Reset() { g_sink13 = (int)this; g_fp(); }
 void CRaceClock::Update() { g_sink13 = 1 << (int)this; g_fp(); }
 // 0x210E0 / 0x21140: the real bodies (src/app/app_005.cpp), so the clobber set is the real one.
 float CPad::Button18()

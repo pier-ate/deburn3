@@ -18,10 +18,10 @@ struct CAIPlannerPath                   // +0x10
     // returns the distance (XMM0).
     float Direction(CVec4 *out);
 };
+// +0x2B0: the planner's CB3AIAvoidance (ai/aiavoidance.h). Its Prepare (0x16C3B0, this=ECX) and
+// Update (0x16C450, this=EAX) are called through that class (esc54; were Init/Update views here).
 struct CAILanePicker                    // +0x2B0
 {
-    bool Init();                        // 0x16C3B0 (ai_014, not decompiled; this=ECX)
-    void Update();                      // 0x16C450 (ai_014, not decompiled; this=EAX)
 };
 
 // g_frameTime / g_worldTime: include/debug/entitymgr.h (the 0x60EA00 object).

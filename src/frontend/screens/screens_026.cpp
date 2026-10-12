@@ -277,11 +277,7 @@ bool CMaskScreenView::Func_87AD0(const unsigned short *list, bool a)
 {
     Init(a, list, g_fe_463C88);
     if (g_fe_463D49) {
-#ifdef B3_MVP
-        g_widgetMgr.m_w6620.Func_E54F0();   // the free Func_E54F0 is an alias of this member (thiscall)
-#else
-        Func_E54F0(&g_widgetMgr.m_w6620);
-#endif
+        g_widgetMgr.m_w6620.Func_E54F0();   // 0xE54F0 C_vt_003AB500::Func_E54F0 (this=EDI)
         if (!g_fe_463D4A)
             m_4d = true;
     } else if (g_fe_463D4F || (g_fe_463D4D && g_fe_463D4E && !g_fe_463D51)) {

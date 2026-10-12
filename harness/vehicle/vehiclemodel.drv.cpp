@@ -135,9 +135,7 @@ void CAIPlanner::Reset() { g_sink = m_170; g_fp(); }
 // 0x17A8B0 (fx=EAX)
 struct CModelFx;
 void Func_17A8B0(CModelFx *fx) { g_sink = (int)fx; g_fp(); }
-// 0x1706A0 (this=ECX, flag in AL)
-struct CAIDriverSlot0 { bool Func_1706A0(); };
-bool CAIDriverSlot0::Func_1706A0() { g_fp(); return g_sink != 0; }
+// 0x1706A0 (this=ECX, flag in AL): C_vt_003B1204::Slot0 stand-in above.
 // 0x10A960 (car=EAX; a leaf that touches ECX, XMM0, XMM1)
 void Func_10A960(CPlayerCar *car)
 {
@@ -196,8 +194,7 @@ void Func_17AF50(char *fx)
 // 0x18C940 (stdcall, both on the stack)
 void __stdcall Func_18C940(C_vt_003B11A0 *self, bool p2p) { CONV_STACK(self); CONV_STACK(p2p); g_sink = (int)self + p2p; g_fp(); }
 // 0x11F890 (a, b on the stack, this=EDI, ret 8)
-struct CPlayerCarRumble { void Func_11F890(int a, int b); };
-void CPlayerCarRumble::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(int a, int b)
 {
     CONV_STACK(a); CONV_STACK(b);
     ALIGN_NEED();
@@ -207,10 +204,11 @@ void CPlayerCarRumble::Func_11F890(int a, int b)
     ((int *)this)[1] = t + 1;
     g_sink = a + b + t;
     g_sink = t;
+    return t != 0;
 }
-struct CModelSlot1 { void Func_18D790(); void Func_1711B0(); };
+struct CModelSlot1 { void Func_18D790(); };
 // 0x1711B0 (this=ECX)
-void CModelSlot1::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
+void C_vt_003B1204::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
 CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }

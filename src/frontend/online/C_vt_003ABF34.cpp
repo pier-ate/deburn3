@@ -753,7 +753,7 @@ void COnlineScreen3ABF34::ShowDetail()
         m_state = 2;
         panel.Func_CDDD0(true, 1);
         panel.Raw<int>(0x3208) = 0x27E;
-        panel.Func_CED80(panel.Raw<bool>(0x18) ^ panel.Raw<bool>(0x19), panel.Raw<bool>(0x1A),
+        panel.Func_CED80B(panel.Raw<bool>(0x18) ^ panel.Raw<bool>(0x19), panel.Raw<bool>(0x1A),
                          panel.Raw<bool>(0x1B));
         panel.Raw<int>(0x320C) = 0x40;
         g_widgetMgr.m_w49D0.Func_ED140();

@@ -37,13 +37,10 @@ static inline SFlowState170 *View(C_vt_003AC170 *s)
 // Not decompiled yet; stand-ins in the harness.
 // 0xA52F0: terms screen show (screen, name, tag, flag), all on the stack, ret 0x10.
 bool __stdcall OnlineTermsShow(C_vt_003AC0C0 *screen, const char *name, const char *tag, bool flag);
-// 0xA4900: list screen open (screen, a, b), all on the stack, ret 0xC.
-void __stdcall OnlineListOpen(C_vt_003AC08C *screen, int a, int b);
-#ifdef B3_MVP
-// OnlineListOpen (stdcall) is an alias of COnlineScreen3AC08C::Activate (thiscall) in the MVP link.
+// 0xA4900: list screen open (screen, a, b), all on the stack, ret 0xC: COnlineScreen3AC08C::Activate,
+// called as the member in every build (esc54; the stdcall OnlineListOpen view was a final-link alias).
 #include "frontend/online/screens_C_vt_003AC08C.h"
 #define OnlineListOpen(s, a, b) ((COnlineScreen3AC08C *)(void *)(s))->Activate((a), (b) != 0)
-#endif
 // 0xB4770: stats screen start (screen on the stack, ret 4).
 bool __stdcall FeStatsScreenStart(void *screen);
 // 0xFE760: lobby event text id (kind in EAX).

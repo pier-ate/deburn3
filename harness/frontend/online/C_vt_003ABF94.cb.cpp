@@ -20,7 +20,7 @@ typedef void (CbPinned::*PFN_CbTouch)();
 PFN_CbTouch volatile g_cbPinTouch = &CbPinned::Touch;
 
 // 0xCED80 C_vt_003AB5A8::Func_CED80: this, a and b on the stack, flag=AL, ret 0xC.
-void C_vt_003AB5A8::Func_CED80(unsigned char flag, int a, int b)
+void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
 {
     CONV_STACK_THIS();
     CONV_STACK(a);

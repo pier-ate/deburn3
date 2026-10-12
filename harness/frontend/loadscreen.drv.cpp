@@ -79,7 +79,7 @@ CCarSlots g_carSlots;
 SCarId g_carId;
 CBreakerState g_breakerState;           // 0x00739C60
 void Func_4DD00() { g_ldClob(); }
-void CHudView::Reset() { g_ldSink = this; g_ldClob(); }
+void CSpriteView::Reset() { g_ldSink = this; g_ldClob(); }
 // Flag tables RefreshMenuLists reads (0x44D00B.. saved profile, 0x44D4B8.. its copy).
 bool g_goalDoneCopy[20], g_44D104[20], g_44D5F4[20], g_44D0F0[10], g_44D5E0[10], g_44D0FA[10], g_44D5EA[10];
 bool g_goalExtraCopy[10], g_44D608[10], g_44D122[5], g_44D612[5], g_44D127[3], g_44D617[3], g_profileCopyB[0x43];

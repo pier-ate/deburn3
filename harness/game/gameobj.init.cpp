@@ -1,6 +1,7 @@
 // p245: stand-ins for the callees of CRaceObj::Init (0x15A60) and the globals it touches.
 #include "game/raceobj.h"
 #include "game/statustable.h"
+#include "gamemodes/statustable_aae48.h"
 #include "game/savegame.h"
 #include "core/valuedb.h"
 #include "render/eatrax.h"
@@ -87,7 +88,7 @@ void FillInvalidIds(int *p)
 void ResetMenuSelection(CFrontEndRequest *req) { g_escI = req; g_fp(); }
 
 // 0x22F60 (slot 0 of the status table): this=ECX.
-void CStatusTable::V00() { g_fp(); g_sinkI = *(int *)this; }
+void C_vt_003AAE48::V00() { g_fp(); g_sinkI = *(int *)this; }
 
 // 0x20760: this=ESI.
 void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 3; }

@@ -15,12 +15,12 @@ static void (*volatile g_fp)();
 volatile int g_sink;
 
 // 0x19FFA0 stand-in: this in ECX, t and out on the stack, ret 8.
-void CTrafficRoute::GetFrame(float t, CTrafficFrame *out)
+void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 {
     CONV_STACK(t); CONV_STACK(out);
     g_fp();
-    out->m.row[0].x = t + m_30;
-    g_sink = m_49;
+    out->m.row[0].x = t + ((CTrafficRoute *)this)->m_30;
+    g_sink = ((CTrafficRoute *)this)->m_49;
 }
 
 // 0x1a6e20: mov eax,[ebp+0xc]; mov ecx,[ebp+8]; push eax; push ecx; mov eax,edi; call

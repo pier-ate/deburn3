@@ -28,7 +28,7 @@ char g_frontEndFlowStorage[0x100];
 
 static int g_sink9;
 
-void CFeObject::Reset() { g_fp(); g_sink9 = 1; }
+void CFeFade::Reset() { g_fp(); g_sink9 = 1; }
 
 CRaceObj g_race;
 CGameMode *g_modeSlots;

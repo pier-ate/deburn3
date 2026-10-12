@@ -46,7 +46,7 @@ void CSlotCar::Func_10DD20(int zeroA, int slot, void *table, int zeroB)
 
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 static int g_s1;
-bool CPlayerCar::Func_11F890(int a, int b)
+bool CVehicle::Func_11F890(int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
@@ -62,7 +62,7 @@ bool CPlayerCar::Func_11F890(int a, int b)
 
 // 0x1204C0: this=EAX, t=XMM0, aligned frame.
 static float g_t1204;
-void CPlayerCar::Func_1204C0(float t)
+void CVehicle::Func_1204C0(float t)
 {
     ALIGN_NEED();
     g_s1 = (int)this;
