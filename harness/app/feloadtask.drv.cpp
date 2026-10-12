@@ -1,5 +1,6 @@
 // Harness driver for src/app/feloadtask.cpp. Callee stand-ins are here; the state machine ones are
 // in feloadtask.statemachine.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "common/conv.h"
 #include "common/pin.h"
@@ -232,6 +233,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPackedTable *table, int i)
     g_feLoader.Reset();
     g_sink = g_feLoader.StreamReady();
     g_feLoader.Slot2();
+    g_sink = g_feLoader.Start();        // virtual slot 1
     g_feLoader.Func_154A0();
     ((CFeStreamVoice *)(void *)g_feLoader_voice)->Open(g_feVoiceFile, i, i + 1, i + 2);   // other callers (0x14B600 range)
     g_sink = g_feLoader.LoadMovie();    // 0x7891b: push &g_feLoader; call; mov [ebx+0xd],al            // 0x14d89

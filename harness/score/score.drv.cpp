@@ -38,7 +38,8 @@ int CLock::TryAcquire(int id)
     return value;
 }
 
-// 0x1989A0: mine=EAX, three stack arguments, caller-pop.
+// 0x1989A0: mine=EAX, three stack arguments, caller-pop. (p555: the real draft costs ScoreMarkMet 0x1979E0 and
+// Func_197BE0 0x197BE0 their match, so SlamImpl stays under B3_MVP.)
 void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
 {
     CONV_STACK(other); CONV_STACK(arg); CONV_STACK(flag);
@@ -46,13 +47,30 @@ void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
     g_fp();
     g_sinkS = (int)other + arg + flag;
 }
-// 0x194600: score object on the stack, ret 4.
-void __stdcall ScoreLapEvent(CRaceProgress *s)
+// Callees and data of the SlamImpl draft (unused unless B3_MVP). CSfxPlayer::Func_140480/140610: pos=EAX,
+// car=EDX, this and other on the stack, ret 8.
+#include "audio/sfxplayer.h"
+void CSfxPlayer::Func_140480(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
 {
-    CONV_STACK(s);
+    CONV_STACK_THIS(); CONV_STACK(other);
+    g_sinkS = (int)&pos + (int)car;
     g_fp();
-    g_sinkS = (int)s + 7;
+    g_sinkS = (int)other + (int)this;
 }
+void CSfxPlayer::Func_140610(const CVec4 &pos, CCarEntity *other, CCarEntity *car)
+{
+    CONV_STACK_THIS(); CONV_STACK(other);
+    g_sinkS = (int)&pos + (int)car + 1;
+    g_fp();
+    g_sinkS = (int)other + (int)this + 1;
+}
+extern "C" char g_playerFlowsStorage[0xC50 * 2];        // 0x004CFB20 (CPlayerFlow has virtuals: storage, not objects)
+char g_playerFlowsStorage[0xC50 * 2];
+#pragma comment(linker, "/alternatename:?g_playerFlows@@3PAUCPlayerFlow@@A=_g_playerFlowsStorage")
+float g_boostBarSizes[4];               // 0x003F72E4
+void *volatile harness_escape_slam[] = { g_playerFlowsStorage, g_boostBarSizes };
+// 0x194600 ScoreLapEvent is real source now (p555); the pin keeps its stdcall convention for ScoreGateCheckA.
+PIN_FUNC(ScoreLapEvent);
 PIN_FUNC(TradingPaintImpl);
 // UpdateTakeDownStats 0x197430 is real (src); its data:
 char  g_racerSlots73A1A8[8 * 4];
@@ -221,6 +239,20 @@ extern "C" __declspec(dllexport) bool HarnessEntryNearMiss(char *p, int idx, con
 {
     return DetectCrashNearMiss(p, idx, m, b);
 }
+// 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
+void DetectNonSlamTakedowns(char *p);
+extern "C" __declspec(dllexport) void HarnessEntryTakedowns(char *p)
+{
+    DetectNonSlamTakedowns(p);
+}
+// ScoreLapEvent 0x194600 (p555) callees: CRacer::Retire 0x18E050 (this=EAX, reason on the stack, ret 4) and the
+// single race's second rules object.
+void CRacer::Retire(int reason) { CONV_STACK(reason); g_sinkS = (int)this; g_sinkS = reason; g_fp(); }
+extern "C" char g_mode4D4BD8Storage[0x100];     // 0x004D4BD8 (only its address is compared; CGameMode has virtuals)
+char g_mode4D4BD8Storage[0x100];
+#pragma comment(linker, "/alternatename:?g_mode4D4BD8@@3VCGameMode@@A=_g_mode4D4BD8Storage")
+float g_timeStep;                       // 0x004AE1FC (DetectNonSlamTakedowns, p555)
+void *volatile harness_escape_p555[] = { &g_timeStep };
 char g_mvpSlotCars64B380[0x30 * 8];     // 0x0064B380
 void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };
 

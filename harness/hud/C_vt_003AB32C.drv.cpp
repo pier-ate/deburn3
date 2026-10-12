@@ -1,4 +1,5 @@
 // Harness driver for src/hud/C_vt_003AB32C.cpp (pop-up bar widget pieces).
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "hud/hud3ab32cwidget.h"
 #include "score/scoremessage.h"
 #include "core/conv.h"

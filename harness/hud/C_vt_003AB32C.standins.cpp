@@ -20,11 +20,7 @@ void GetScoreMessageText(const CScoreMessage *msg, UTF16 *dst)
     *dst = (UTF16)msg->type;
 }
 
-// 0x4E450 draw callback (address only).
-void HudDrawPopupBar(CHudSprite *spr, void *ctx)
-{ ASM_OPAQUE();
-    g_sink = (int)spr + (int)ctx;
-}
+// 0x4E450 HudDrawPopupBar is real source now (p555).
 
 
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b) { g_sink = (int)t; }

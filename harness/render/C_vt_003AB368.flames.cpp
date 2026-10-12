@@ -67,14 +67,17 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
 // 0x488A0 BoostFlameFrame is real source now (p554); its data:
 float g_bf47C = 0.25f;                  // 0x54F47C
 void *volatile harness_escape_frame[] = { &g_bf47C };
-// 0x496E0: spr, y, v on the stack
-void BoostFlameSide0(CHudSprite *spr, float y, float v)
-{
-    CONV_STACK(spr); CONV_STACK(y); CONV_STACK(v);
-    ALIGN_NEED();
-    g_fl_esc = spr; g_fl_sink = (int)y + (int)v;
-    g_fl_fp();
-}
+// 0x496E0 BoostFlameSide0 is real source now (p555); its data (0x54F3B0/424/460, rows 0x3AB038, colours 0x3FCAC0/D0):
+float g_bf3B0 = 0.1f, g_bf424 = 0.2f, g_bf460 = 0.8f;
+extern const float g_boostSideRows[][6];
+extern const float g_boostSideRows[20][6] = {
+    { 0.3f, 0.63f, 0.95f, 0.2f, 0.3f, 0.2f }, { 0.25f, 0.62f, 1.0f, 0.2f, 1.0f, 0.0f },
+    { 0.32f, 0.7f, 0.97f, 0.0f, 0.2f, 0.9f }, { 0.28f, 0.6f, 0.99f, 0.3f, 0.0f, 0.4f },
+    { 0.15f, 0.5f, 0.95f, 1.0f, 0.0f, 0.1f }, { 0.08f, 0.6f, 0.94f, 0.2f, 0.8f, 0.0f },
+    { 0.02f, 0.48f, 1.0f, 0.0f }
+};
+CVec4 g_boostSideColA, g_boostSideColB;
+void *volatile harness_escape_side0[] = { &g_bf3B0, &g_bf424, &g_bf460, &g_boostSideColA, &g_boostSideColB };
 // 0x49AD0 BoostFlameSide1 is real source now (p554); its data (0x54F3E4..0x54F4B4, tile textures and tint):
 float g_bf3E4 = 1.25f, g_bf3F0 = 0.5f, g_bf418 = 0.75f, g_bf44C = 0.3f, g_bf450 = 0.1f, g_bf4B4 = 0.2f;
 C2DTexture *g_boostTileTex[30];         // 0x004607C8

@@ -186,7 +186,6 @@ void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
     m_root->colour = colour;
 }
 
-#if defined(B3_MVP)
 // ---- Round 70: the pop-up bar's draw (the "Into The Wall + ..." reason line of the CRASHED! screen). ----
 #include "fx/fxtypes.h"
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0 (font=EDI, text=EDX)
@@ -196,7 +195,7 @@ void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 
 static const float kPopScaleX = 0.0015625f;     // 0x003FCD30
 static const float kPopScaleY = 0.04f;          // 0x003FCD34
 
-// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING MVP draft from the disassembly; cdecl draw callback)
+// FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING not tuned: draft from the disassembly, harness-visible (p555); cdecl draw callback)
 // Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
 // slanted (LayoutSlantedText), drawn four times as a black outline offset by +-(1.2 sx, 1.2 sy) and once in
@@ -295,4 +294,3 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         msg = owner->NextEntry();
     }
 }
-#endif // B3_MVP

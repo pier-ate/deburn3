@@ -1497,8 +1497,7 @@ void C_vt_003A9D50::V02()
     Func_26D30();
 }
 
-#ifdef B3_MVP   // MVP draft: no harness driver yet
-// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16))
+// FUNCTION: 0x00026d30 ?Func_26D30@C_vt_003A9D50@@QAEXXZ (NONMATCHING not tuned: draft from the disassembly (mvploop16), harness-visible (p555))
 // Slot 2 of 0x3A9048/0x3A9770/0x3A9FB8 (tail of 0x3A9D50's): the race mode's per-frame state machine, the
 // sibling of C_vt_003A99A8::V02 0x25050 without its car-part/V67/AI-driver steps. State 1 (intro): music
 // mode 4, then on the armed frame the menu flow goes to the in-race state 0x94413E497BA7576B (g_752D30 set:
@@ -1618,7 +1617,6 @@ void C_vt_003A9D50::Func_26D30()
     for (int i = 0; i < g_raceState.numRacers; i++)
         ScoreUpdate(&g_raceState.racers[i]->progress);
 }
-#endif // B3_MVP
 
 extern int g_3F7530[];            // 0x003F7530 (score per award step: 100, 250, 500, 1000, ...)
 

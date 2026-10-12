@@ -243,8 +243,7 @@ void ProgressReplayHook(CRaceProgress *p)
     g_sink = (int)p;
     g_fp();
 }
-// 0x26D30: this=ECX, shared slot 2 of three other modes.
-void C_vt_003A9D50::Func_26D30() { g_sink = (int)this; g_fp(); }
+// 0x26D30 C_vt_003A9D50::Func_26D30 is real source now (p555); the pin keeps its standard convention (this=ECX).
 typedef void (C_vt_003A9D50::*PFN_F26D30)();
 PIN_METHOD(C_vt_003A9D50, Func_26D30, PFN_F26D30);
 

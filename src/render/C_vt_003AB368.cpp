@@ -1104,8 +1104,6 @@ struct SMvpFont
 };
 #define g_font ((SMvpFont *)g_hudFont)
 
-#ifdef B3_MVP   // mvploop47 drafts: the flame particles, side pieces and the pop-up messages
-
 // (b - a) * t + a per component (the game's subps/mulps/addps lerp).
 static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
 {
@@ -1116,6 +1114,8 @@ static inline CVec4 MvpLerp4(const CVec4 &a, const CVec4 &b, float t)
     r.w = (b.w - a.w) * t + a.w;
     return r;
 }
+
+#ifdef B3_MVP   // mvploop47 drafts: the flame particles and the pop-up messages
 // FUNCTION: 0x0004a740 BoostFlameDrawA (NONMATCHING MVP draft from the disassembly (mvploop47))
 // The flame particles: each live particle (now - life < time < now) is a rotated textured quad at its
 // ballistic position (pos + vel * age, plus params[17]/2 * age^2 in y), in bar widths of the sprite (x halved for
@@ -1356,14 +1356,16 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
     }
 }
 
-extern float g_bf3B0;                   // 0x0054F3B0 side flame: base y (sprite heights)
+#endif // B3_MVP (BoostFlameSide0 0x496E0 below is harness-visible, p555)
+
+extern float g_bf3B0;                  // 0x0054F3B0 side flame: base y (sprite heights)
 extern float g_bf424;                   // 0x0054F424 side flame: left overhang (sprite widths)
 extern float g_bf460;                   // 0x0054F460 side flame: y scale of the row table
 extern const float g_boostSideRows[][6];   // 0x003AB038 rows: y top/mid/bottom, colour mix top/mid/bottom
 extern CVec4 g_boostSideColA;           // 0x003FCAC0
 extern CVec4 g_boostSideColB;           // 0x003FCAD0
 
-// FUNCTION: 0x000496e0 BoostFlameSide0 (NONMATCHING MVP draft from the disassembly (mvploop47))
+// FUNCTION: 0x000496e0 BoostFlameSide0 (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
 // The flame's body behind the bar: two coloured strips (rows top-mid and mid-bottom of g_boostSideRows) along x
 // from -g424 widths in steps of (2 g424 + 1) / 9 widths, one row per step until k / (9 y) reaches 1, the colour
 // mixed from ColA to ColB by the row's mix plus a 0.4 triangle wave moving with v * 1.8. cdecl.
@@ -1410,8 +1412,6 @@ void BoostFlameSide0(CHudSprite *spr, float y, float v)
     Draw2DColouredVerts(pts1, &spr->pos, n, uvs1, cols1);
     Draw2DColouredVerts(pts2, &spr->pos, n, uvs2, cols2);
 }
-
-#endif // B3_MVP
 
 extern float g_bf3E4;                   // 0x0054F3E4 side tiles: left limit (sprite widths)
 extern float g_bf3F0;                   // 0x0054F3F0 side tiles: top (sprite heights)

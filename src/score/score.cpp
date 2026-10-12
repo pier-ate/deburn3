@@ -2343,8 +2343,6 @@ bool CB3Score::Prepare(int slot)
 #undef tb
 #undef S_
 
-#ifdef B3_MVP
-
 // ---- 0x1935F0 CB3Score::Update (progress=EAX) --------------------------------------------------------------
 // mvploop20: MVP draft from the disassembly (0x1935F0-0x1941B5), replacing round 19's stand-in in
 // playercarrumble.cpp. Left out: the takedown and crash-escape detectors 0x194A80 / 0x195490 (both add boost
@@ -2394,6 +2392,7 @@ static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_sessi
 
 #define P_(T, off) (*(T *)(p + (off)))
 
+#ifdef B3_MVP   // the mvploop20/53 drafts up to DetectAndScoreTailgating's neighbour (0x1959A0 matched above)
 // ---- mvploop53: the boost-earning detectors ScoreUpdate calls at 0x193A04..0x193A32 -------------------------
 // The mvploop20 draft above left them out, so the player earned boost only from oncoming/drift and the lap
 // award (the bar stayed at level 1). Drafted from the disassembly; not matched. Score.cfg tuning (the .data
@@ -2621,6 +2620,10 @@ static void MvpDetectAndScoreNearMiss(char *p)
 
 // 0x1959A0 DetectAndScoreTailgating: the matched definition is above the B3_MVP block.
 
+#endif // B3_MVP (DetectNonSlamTakedowns 0x194A80 below is harness-visible, p555; reopened after it)
+
+#define P_(T, off) (*(T *)(p + (off)))
+
 // ---- mvploop56: the takedown and crash-escape detectors (0x193A04 / 0x193A10) ------------------------------
 extern float g_timeStep;                // 0x004AE1FC frame time
 extern float g_score3F73D4;             // 0x003F73D4 (8.0) crash near miss: corner distance (m)
@@ -2655,12 +2658,12 @@ static void MvpInlineBoost(char *p, float boost)
         P_(float, 0x104) = P_(float, 0x100);
 }
 
-// FUNCTION: 0x00194a80 CB3Score::DetectNonSlamTakedowns (NONMATCHING MVP draft from the disassembly (mvploop56); progress=ESI)
+// FUNCTION: 0x00194a80 CB3Score::DetectNonSlamTakedowns (NONMATCHING not tuned: draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI)
 // Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
 // +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
 // the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
 // the grade's points (ScoreComboStep 0x19A050) and resets the tracker.
-static void MvpDetectNonSlamTakedowns(char *p)
+void DetectNonSlamTakedowns(char *p)
 {
     bool found = false;
     for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
@@ -2745,7 +2748,7 @@ static void MvpDetectNonSlamTakedowns(char *p)
     p[0x575] = (char)0xFF;
 }
 
-#endif // B3_MVP (DetectCrashNearMiss 0x1965F0 below is harness-visible, p553; reopened after it)
+// (DetectCrashNearMiss 0x1965F0 below is harness-visible, p553.)
 
 #define P_(T, off) (*(T *)(p + (off)))
 extern char  g_mvpSlotCars64B380[];     // 0x0064B380 racer slot records (0x30 each), car at +0xC
@@ -2987,7 +2990,7 @@ void ScoreUpdate(CRaceProgress *progress)
         if (!racer[0x18FA] && !racer[0x18FB]) {
             float len = d.Length();
             P_(float, 0x288) += len;
-            MvpDetectNonSlamTakedowns(p);                       // 0x194A80 (mvploop56)
+            DetectNonSlamTakedowns(p);                     // 0x194A80 (mvploop56)
             MvpDetectAndScoreNearMiss(p);                       // 0x194EE0
             MvpDetectAndScoreCrashEscape(p);                    // 0x195490 (mvploop56)
             DetectAndScoreTailgating(progress);                 // 0x1959A0
@@ -3144,7 +3147,7 @@ void ScoreUpdate(CRaceProgress *progress)
 #undef P_
 #endif
 
-#ifdef B3_MVP   // mvploop49: the lap-completion event (the trap kept LAP at 1/3 after the line; the race never ended)
+// mvploop49: the lap-completion event (the trap kept LAP at 1/3 after the line; the race never ended)
 #include "core/maths.h"
 extern float g_lapAwardBoostA;          // 0x003F7424 (120.0) boost of the lap award at +0x2D4
 extern int   g_lapAwardPointsA;         // 0x003F7468 (500)
@@ -3183,7 +3186,7 @@ static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
     RawAt<bool>(p, 0x134) = true;
 }
 
-// FUNCTION: 0x00194600 ScoreLapEvent (NONMATCHING MVP draft from the disassembly (mvploop49))
+// FUNCTION: 0x00194600 ScoreLapEvent (NONMATCHING not tuned: draft from the disassembly (mvploop49), harness-visible (p555))
 // Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
 // lap's medal (thresholds at +0x7C), the two lap awards, advances the lap; at the last lap retires the racer
 // (finish), otherwise a leader on a multi-racer race gets message 0x76. Clears the split counters.
@@ -3265,9 +3268,8 @@ void __stdcall ScoreLapEvent(CRaceProgress *p)
         RawAt<bool>(p, 0x2D6) = true;
     g_race.current->mode->V26((CRacer *)RacerOf(p));
 }
-#endif // B3_MVP
 
-#if defined(B3_MVP)
+#if defined(B3_MVP)     // p555: harness-visible costs ScoreMarkMet 0x1979E0 + Func_197BE0 0x197BE0 (SlamImpl convention)
 #include "ai/aituning.h"
 // The HUD message slot of a player's flow object (g_playerFlows, stride 0xC50; vtable slot 3, two stack args).
 struct CSlamFlowView
@@ -3284,7 +3286,7 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // g_tradePointsBonus 0x3F7444 (added when the attacker's flag +0x11EE is set) and the AI headlight-flash
 // patterns g_flashPatterns 0x3A2638 / g_nextFlashPattern 0x4A1E24 are declared above.
 
-// FUNCTION: 0x001989a0 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// FUNCTION: 0x001989a0 SlamImpl (NONMATCHING MVP draft from the disassembly (mvploop66); p555: kept under B3_MVP, harness-visible it costs ScoreMarkMet 0x1979E0 and Func_197BE0 0x197BE0)
 // A slam by `other` (the attacker, slot 25 kinds 5/6 via Func_197BE0) on `mine` (the victim): each human player
 // gets the HUD message and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
 // combo gets kind 5 with points by how the cars met (more if the victim was weak: just hit, slow or flagged),

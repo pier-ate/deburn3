@@ -414,7 +414,6 @@ void CFeLoader::Stop()
     Func_61BF0(&g_frontEndRequest);
 }
 
-#ifdef B3_MVP
 #include "game/statustable.h"
 #include "audio/sfxplayer.h"
 #include "core/loadqueue.h"
@@ -435,7 +434,7 @@ extern bool g_race2E1ED;                    // 0x004D538D
 bool Func_FD710(void *unused, CNetSession *session);   // 0x000FD710 (cdecl lobby callback)
 bool NotifyLobbyEvent(int value, CNetSession *session); // 0x000FD720
 
-// FUNCTION: 0x00014860 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00014860 ?Start@CFeLoader@@ (NONMATCHING not tuned: draft from the disassembly, harness-visible; 1 run)
 // Front-end loader start (virtual slot 1): status table mode 0, stop the sounds, then the steps
 // (+0x238) 1..0xC: the buffers for Data/Frontend.txd and Data/stagehed.bin, the environment,
 // the bloom, the music player and the SFX banks; then the online lobby hookup, the menu flow's first
@@ -561,5 +560,3 @@ bool CFeLoader::Start()
     g_graphicsManager.SetView(0);
     return true;
 }
-
-#endif
