@@ -64,8 +64,9 @@ extern CFeTextRecord g_fe_56D850;               // 0x0056D850 (template)
 extern CFeTextRecord g_fe_56D250;               // 0x0056D250 (the caption's record)
 extern UTF16 g_fe_4682E8[];                     // 0x004682E8 (the caption's text buffer)
 extern struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;    // 0x004678E0
-void DrawFeCellTextXformA();                    // 0x1C3DB0 (callback; only its address is stored)
-void FeDrawCellTextA();                         // 0x1C4850 (callback; only its address is stored)
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);                    // 0x1C3DB0 (callback; only its address is stored)
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850 (callback; only its address is stored)
 
 // The board's cell and step tables (same layouts as src/frontend/screens/C_vt_003ABF04.cpp).
 struct SFeCell { float a; float b; bool c; };                   // 12 bytes
@@ -84,7 +85,7 @@ extern float g_fe_56E6FC;                                       // 0x0056E6FC
 extern float g_fe_56E710;                                       // 0x0056E710
 extern float g_fe_56E750;                                       // 0x0056E750
 extern char g_fe_467738[16];                                    // 0x00467738
-void DrawFeCellFitA();                                          // 0x1C3A80 (callback; only its address is stored)
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
 // FUNCTION: 0x00096ba0 ?Func_96BA0@@YGXPAVCOnlineScreen3ABF84@@@Z (NONMATCHING the template-record copy, hoisted constants, jump table and both panel arms follow the disassembly; differs in: the game keeps the loop increment/test right after case 0's clear block (others jump back to it) where ours puts it last, ebx is also hoisted with template+0x4C (game: only +0x38/+0x3C/+0x40/colour), the early m_49 test uses the zero register of the loop counter (cmp cl,dl), and the mid-function scheduling of the constants/m_49 loads; tried: copy orders (the listed one hoists the closest set), rec reference vs direct array expressions after the copy (direct is right), per-case text locals not tried)
 // Lays the board's seven text rows out (a copy of the template record per row, its text id by row, the

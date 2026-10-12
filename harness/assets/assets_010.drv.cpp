@@ -1,17 +1,17 @@
 // Harness driver for src/assets/assets_010.cpp: call sites shaped like the originals.
 #include "assets/idlist.h"
 
-struct CProfile;
+struct SProfileRecord;
 char IsInRegion(int entry, int region);
 bool IsOnCourse(int region, int entry, int course);
 int  GetCourse(int region, int entry);
-int  GetCourseStatus(CProfile *profile, int region, int course);
+int  GetCourseStatus(SProfileRecord *profile, int region, int course);
 
 volatile int g_sink;
 struct CMenu { char pad[0x254]; int region; char pad2[0x57c - 0x258]; int courses[0x100]; };
 
 #pragma inline_depth(0)
-extern "C" __declspec(dllexport) void HarnessEntry(int entry, int region, CMenu *m, CProfile *profile)
+extern "C" __declspec(dllexport) void HarnessEntry(int entry, int region, CMenu *m, SProfileRecord *profile)
 {
     // 0x1e3f3: push ebp; mov eax,esi; call; add esp,4; test al,al
     for (int i = 0; i < entry; i++)

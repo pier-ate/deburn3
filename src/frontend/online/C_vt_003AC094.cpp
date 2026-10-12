@@ -166,9 +166,10 @@ void COnlineScreen3AC094::Slot0()
 }
 
 struct CFeStyledCell;
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell);   // 0x1C3750
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
-void DrawFeCellTextFit();               // 0x1C4030 (address only: the title row's draw callback)
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x1C4030 (address only: the title row's draw callback)
 extern CVec4 g_feColourSelected;                // 0x00557890
 
 // FUNCTION: 0x000ae800 ?Func_AE800@COnlineScreen3AC094@@QAEXXZ (NONMATCHING)
@@ -408,7 +409,7 @@ bool COnlineScreen3AC094::Func_AEE30(int index, UTF16 *dst, int flag)
 }
 
 struct CFeStyledCell;
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell);   // 0x1C3750
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 extern CVec4 g_feColourSelected;                // 0x00557890
 

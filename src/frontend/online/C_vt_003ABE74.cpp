@@ -717,18 +717,18 @@ void OnlineInitTable(COnlineScreen3ABE74 *s)
             if (j == 0) {
                 *(CVec4 *)s->Label(r).colour = g_feTextColour;
                 s->Label(r).text = g_textBank->strings[g_onlineRowTexts[11 + k]];
-                s->Cell(r).draw = FeDrawCell;
-                s->Cell(r).drawText = FeDrawCellText;
+                s->Cell(r).draw = (void (*)())DrawFeCellFitB;
+                s->Cell(r).drawText = (void (*)())FeDrawCellText;
             } else {
                 *(CVec4 *)s->Label(r).colour = *(CVec4 *)&g_feFade;
                 if (k == 1) {
                     s->Label(r).text = *(const unsigned short **)(p + 0x1548 + j * 4);
-                    s->Cell(r).draw = FeDrawCell;
-                    s->Cell(r).drawText = FeDrawCellText;
+                    s->Cell(r).draw = (void (*)())DrawFeCellFitB;
+                    s->Cell(r).drawText = (void (*)())FeDrawCellText;
                 } else if (k == 4) {
                     s->Label(r).text = *(const unsigned short **)(p + 0x1520 + j * 4);
-                    s->Cell(r).draw = FeDrawCell;
-                    s->Cell(r).drawText = FeDrawCellText;
+                    s->Cell(r).draw = (void (*)())DrawFeCellFitB;
+                    s->Cell(r).drawText = (void (*)())FeDrawCellText;
                 } else {
                     s->Cell(r).draw = 0;
                     s->Label(r).text = 0;
@@ -758,8 +758,8 @@ void COnlineScreen3ABE74::SetRowLabel(int row, int textIndex)
         return;
     }
     Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts[textIndex]];
-    Cell(row * 5 + 8).drawText = FeDrawCellText;
-    Cell(row * 5 + 8).draw = FeDrawCell;
+    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
 }
 
 // FUNCTION: 0x000ab2a0 ?SetRowCount@COnlineScreen3ABE74@@
@@ -774,8 +774,8 @@ void COnlineScreen3ABE74::SetRowCount(int cur, int max, int row)
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).draw = FeDrawCell;
-    Cell(row * 5 + 9).drawText = FeDrawCellText;
+    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
+    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
 }
 
 // FUNCTION: 0x000aa240 ?SelectRow@COnlineScreen3ABE74@@
@@ -809,8 +809,8 @@ bool COnlineScreen3ABE74::SelectRow(int row)
 // nothing.
 void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
 {
-    Cell(row * 5 + 7).drawText = FeDrawCellText;
-    Cell(row * 5 + 7).draw = FeDrawCell;
+    Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
     switch (kind) {
     case 0:
         Label(row * 5 + 7).text = g_textBank->strings[0x2c5];

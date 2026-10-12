@@ -668,8 +668,7 @@ void COnlineScreen3AC0F0::Func_AC9A0()
     }
 }
 
-void FeDrawCell();                      // 0x001C3750 (screens_C_vt_003ABE74.h)
-void FeDrawCellText();                  // 0x001C4750
+// The cell callbacks DrawFeCellFitB (0x001C3750) and FeDrawCellText (0x001C4750): cg1/fenode.h.
 extern "C" int BuddyRosterHasMessage(BuddyRosterT *entry);     // 0x211460 (placeholder name; non-LTCG, caller-pop)
 extern int g_fe_464618;                 // 0x00464618 (= g_carSlots+0x600; TODO(merge): a member of g_carSlots)
 extern int g_46469C;                    // 0x0046469C (hud/awardswidget.h)
@@ -789,8 +788,8 @@ void COnlineScreen3AC0F0::Func_ACB90()
             SOnlineCell3AC0F0 &cell = cells[row * 4 + col];
             if (row == 0) {
                 if (col == 2) {
-                    cell.draw = FeDrawCell;
-                    cell.drawText = FeDrawCellText;
+                    cell.draw = (void (*)())DrawFeCellFitB;
+                    cell.drawText = (void (*)())FeDrawCellText;
                     cell.data = &RawAt<char>(this, 0x620);
                 } else if (col == 0) {
                     cell.draw = 0;
@@ -819,8 +818,8 @@ void COnlineScreen3AC0F0::Func_ACB90()
                 cell.drawText = show ? (void (*)())FeDrawIconTextAt : 0;
                 cell.data = &RawAt<char>(this, 0xC60);
             } else if (col == 2) {
-                cell.draw = FeDrawCell;
-                cell.drawText = FeDrawCellText;
+                cell.draw = (void (*)())DrawFeCellFitB;
+                cell.drawText = (void (*)())FeDrawCellText;
                 cell.data = &RawAt<char>(this, 0x2B0 + 0x50 * row);
             } else if (col == 3) {
                 cell.draw = 0;

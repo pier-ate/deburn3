@@ -521,8 +521,9 @@ extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record templat
 extern CVec4 g_feCaptionColour;                 // 0x00557A00
 extern float g_fe_56DF94;                       // 0x0056DF94
 extern const int g_fe_3926E0[];                 // 0x003926E0 text ids of the board rows (index = row, [0] is a float)
-void DrawFeCellFitA();                          // 0x1C3A80
-void FeDrawCellTextA();                         // 0x1C4850
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3A80
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                         // 0x1C4850
 
 // The board's view of a CFeTextRecord (0x50 bytes): the game copies the vectors with movaps, the two CVec2 pairs
 // and the integer fields with dword moves and only +0x40 through an XMM register.

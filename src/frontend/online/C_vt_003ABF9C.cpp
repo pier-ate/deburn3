@@ -78,13 +78,18 @@ void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
 struct SProfileRecord;
 struct SGameProgress;
 CgsID ProfileCar();                                 // 0x0001BD10 (the profile's favourite car)
-CgsID CarAOf(SProfileRecord *profile);              // 0x0001BAB0 (profile=EAX)
-CgsID CarBOf(SProfileRecord *profile);              // 0x0001BBA0 (profile=EAX)
-char *__stdcall TrackRecords(SGameProgress *progress, int a, int b);    // 0x0001EF80
-char *__stdcall EventRecords(SGameProgress *progress, int a, int b);    // 0x0001EFB0
+CgsID CarAOf(const SProfileRecord *profile);        // 0x0001BAB0 (profile=EAX; profile_001.cpp)
+CgsID CarBOf(const SProfileRecord *profile);        // 0x0001BBA0 (profile=EAX)
+struct SRecords; struct STrackRecords; struct SEventRecords;
+STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track);   // 0x0001EF80 (profile_002.cpp)
+SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event);   // 0x0001EFB0
+// The record of the track/event id at this+0xEE8, read as raw bytes here.
+static __forceinline char *TrackRec(void *self) { return (char *)TrackRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
+static __forceinline char *EventRec(void *self) { return (char *)EventRecords((SRecords *)&g_progress, RawAt<CgsID>(self, 0xEE8)); }
 extern float g_44D134, g_44D13C;                    // 0x0044D134 / 0x0044D13C best distances A / B
-void DrawFeCellFitB();                              // 0x001C3750 (a draw callback)
-void FeDrawCellText();                              // 0x001C4750 (a draw callback)
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                              // 0x001C3750 (a draw callback)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                              // 0x001C4750 (a draw callback)
 
 // The sign and digits of a signed count (inlined in 0xB1A70 for each of the three count cases).
 static __forceinline void FormatSignedCount(unsigned short *dst, int value)
@@ -162,30 +167,30 @@ void COnlineScreen3ABF9C::Func_B1A70()
             car = CarBOf(g_profile);
             break;
         case 5: {
-            char *rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            char *rec = TrackRec(this);
             FormatSignedCount(rankText, *(int *)(rec + 0xA4));
-            rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            rec = TrackRec(this);
             car = GetCarId(*(unsigned char *)(rec + 0x9E));
             break;
         }
         case 6: {
-            char *rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            char *rec = TrackRec(this);
             FormatTime(rankText, *(float *)(rec + 0x18));
-            rec = TrackRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            rec = TrackRec(this);
             car = GetCarId(*(unsigned char *)(rec + 0x12));
             break;
         }
         case 7: {
-            char *rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            char *rec = EventRec(this);
             FormatMoney(rankText, *(int *)(rec + 0x18));
-            rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            rec = EventRec(this);
             car = GetCarId(*(unsigned char *)(rec + 0x12));
             break;
         }
         case 8: {
-            char *rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            char *rec = EventRec(this);
             FormatMoney(rankText, *(int *)(rec + 0xA4));
-            rec = EventRecords(&g_progress, RawAt<int>(this, 0xEE8), RawAt<int>(this, 0xEEC));
+            rec = EventRec(this);
             car = GetCarId(*(unsigned char *)(rec + 0x9E));
             break;
         }
@@ -894,8 +899,8 @@ struct SSettingsDraw                    // 0xC bytes (cf. SOnlineCell)
     void (*drawText)();
     void *data;
 };
-void DrawFeCellFitB();                  // 0x001C3750
-void FeDrawCellText();                  // 0x001C4750
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 extern int g_settingsCaptionIds[5];     // 0x003EB094 (.data: text ids of the five column captions)
 extern CFont *g_fontSmall;              // 0x004D6188
 
@@ -986,8 +991,8 @@ void COnlineScreen3ABF9C::Func_B1660()
             int idx = i * 5 + j;
             SSettingsDraw *d = &draws[idx];
             if (i == 1) {
-                d->draw = DrawFeCellFitB;
-                d->drawText = FeDrawCellText;
+                d->draw = (void (*)())DrawFeCellFitB;
+                d->drawText = (void (*)())FeDrawCellText;
                 d->data = &cells[idx];
             } else if (j == 4) {
                 d->draw = 0;

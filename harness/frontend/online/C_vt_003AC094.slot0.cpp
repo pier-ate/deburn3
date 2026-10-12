@@ -70,7 +70,8 @@ char g_feCameraTarget[16];              // 0x557990
 CFont *g_font;                          // 0x4D6180
 CTexDict *g_feTextures;                 // 0x4D41D0
 // Address-only draw callbacks (0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
-void DrawFeCellTextFit() { g_aeSink[0] = 1; g_aeClob(); }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_aeSink[0] = 1; g_aeClob(); }
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_aeSink[1] = (int)out + unused + (int)cell; g_aeClob(); }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_aeSink[2] = (int)pos + (int)size + a + b + (int)row; g_aeClob(); }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_aeSink[3] = (int)out + unused + (int)data; g_aeClob(); }

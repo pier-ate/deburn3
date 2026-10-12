@@ -89,6 +89,16 @@ void FontEqualiseDigits(CFont *font);
 struct CFeTextCell;
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell);
 
+// The cell draw callbacks of render2d_005.cpp (cdecl; the screens store their addresses in cell
+// tables). One name and signature for every user, so the final link resolves them (esc53).
+struct CFeStyledCell;
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3750
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);      // 0x001C3A80
+void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell);        // 0x001C3DB0
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);     // 0x001C4030
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);       // 0x001C4750
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x001C4850
+
 // 0x001C75C0 (rects=EAX, colour=ECX, origin and count on the stack): untextured rectangles.
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count);
 

@@ -35,7 +35,7 @@ void *volatile g_drvEscape[] = { &g_feColourSelected, &g_fe_5715F8, &g_fe_5716D8
 static volatile int g_sink[8];
 
 // 0x158400 GetRegionCourseStatus: cdecl.
-int GetRegionCourseStatus(int region, int course, CProfile *profile)
+int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
     CONV_STACK(region);
     CONV_STACK(course);
@@ -47,7 +47,7 @@ int GetRegionCourseStatus(int region, int course, CProfile *profile)
 }
 
 // 0x157B40: profile=EBX, region and course on the stack (caller pops).
-int GetCourseStatus(CProfile *profile, int region, int course)
+int GetCourseStatus(SProfileRecord *profile, int region, int course)
 {
     CONV_STACK(region);
     CONV_STACK(course);
@@ -153,6 +153,7 @@ static void *volatile g_psink[4];
 static volatile float g_fsink[4];
 float g_barHeight;
 void DrawFeBar(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE();   /* esc35: original is opaque (calls asm, tools/standinaudit.py) */ g_sink[7] = (int)spr; }
+#define B3_NET005_DRAWFEBAR_STANDIN 1
 #include "../../../src/net/net_005.cpp"
 // 0xD6D20 is the real body in the src file now. Its callees:
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_sink[7] = (int)spr; }   // 0xF29B0 (address taken only)

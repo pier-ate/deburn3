@@ -26,8 +26,8 @@ void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_f
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX, calls out.
 void C_vt_003AB550::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[26] = 3; }
-void FeDrawCell() { g_onlSink[1] = 11; }
-void FeDrawCellText() { g_onlSink[2] = 22; }
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[1] = 11; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[2] = 22; }
 
 // CRT and library stand-ins: cdecl, outside LTCG, their pointer arguments escape.
 static void *volatile g_crtEsc[8];

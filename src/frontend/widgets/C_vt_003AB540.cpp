@@ -117,8 +117,9 @@ struct SLogCell
 };
 typedef char CheckSize_SLogCell[sizeof(SLogCell) == 0x50 ? 1 : -1];
 
-void DrawFeCellFitB();                  // 0x001C3750 (a draw callback; only its address is stored)
-void FeDrawCellText();                  // 0x001C4750 (a draw callback)
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750 (a draw callback; only its address is stored)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750 (a draw callback)
 
 // CFeNode::AddChild (0x1C1530) expanded: the game inlines it here.
 static __forceinline CFeNode *AddChildInline(CFeNode *parent)

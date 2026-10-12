@@ -613,18 +613,18 @@ void COnlineScreen3ABE7C::Func_9E160()
             if (i == 0) {
                 Label(n).colour = g_feTextColour;
                 Label(n).text = g_textBank->strings[g_onlineRowTexts2[j]];
-                Cell(n).draw = FeDrawCell;
-                Cell(n).drawText = FeDrawCellText;
+                Cell(n).draw = (void (*)())DrawFeCellFitB;
+                Cell(n).drawText = (void (*)())FeDrawCellText;
             } else {
                 Label(n).colour = g_feFade.colour;
                 if (j == 1) {
                     Label(n).text = RawAt<unsigned short *>(this, 0x1248 + i * 4);
-                    Cell(n).draw = FeDrawCell;
-                    Cell(n).drawText = FeDrawCellText;
+                    Cell(n).draw = (void (*)())DrawFeCellFitB;
+                    Cell(n).drawText = (void (*)())FeDrawCellText;
                 } else if (j == 4) {
                     Label(n).text = m_rowText[i - 1];
-                    Cell(n).draw = FeDrawCell;
-                    Cell(n).drawText = FeDrawCellText;
+                    Cell(n).draw = (void (*)())DrawFeCellFitB;
+                    Cell(n).drawText = (void (*)())FeDrawCellText;
                 } else {
                     Cell(n).draw = 0;
                     Label(n).text = 0;
@@ -667,8 +667,8 @@ void COnlineScreen3ABE7C::SetRowIcon(bool on, int row)
 // whether the entry can be joined.
 void COnlineScreen3ABE7C::SetRowHeader(int row, int kind)
 {
-    Cell(row * 5 + 7).drawText = FeDrawCellText;
-    Cell(row * 5 + 7).draw = FeDrawCell;
+    Cell(row * 5 + 7).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 7).draw = (void (*)())DrawFeCellFitB;
     switch (kind) {
     case 0:
         Label(row * 5 + 7).text = g_textBank->strings[0x2c5];
@@ -711,8 +711,8 @@ void COnlineScreen3ABE7C::SetRowLabel(int row, int textIndex)
         return;
     }
     Label(row * 5 + 8).text = g_textBank->strings[g_onlineRowTexts2[textIndex]];
-    Cell(row * 5 + 8).drawText = FeDrawCellText;
-    Cell(row * 5 + 8).draw = FeDrawCell;
+    Cell(row * 5 + 8).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 8).draw = (void (*)())DrawFeCellFitB;
     char ok = IsEntryJoinable(row);
     if (ok)
         Label(row * 5 + 8).colour = g_feFade.colour;
@@ -732,8 +732,8 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
     char text[8];
     _snprintf(text, 6, "%d/%d", cur, max);
     Utf8ToUnicode(text, m_rowText[row], 6);
-    Cell(row * 5 + 9).drawText = FeDrawCellText;
-    Cell(row * 5 + 9).draw = FeDrawCell;
+    Cell(row * 5 + 9).drawText = (void (*)())FeDrawCellText;
+    Cell(row * 5 + 9).draw = (void (*)())DrawFeCellFitB;
     char ok = IsEntryJoinable(row);
     if (ok)
         Label(row * 5 + 9).colour = g_feFade.colour;

@@ -749,7 +749,8 @@ extern CFeTextRecord g_fe_56C850[9][5];                         // 0x0056C850
 extern CFeTextRecord g_fe_56D850;                               // 0x0056D850 (template)
 extern UTF16 g_fe_467A28[9][5][35];                             // 0x00467A28
 extern CVec4 g_feCaptionColour;                                 // 0x00557A00
-void DrawFeCellFitA();                                          // 0x1C3A80 (callback; only its address is stored)
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3A80 (callback; only its address is stored)
 
 static __forceinline void CopyCellText(UTF16 *dst, const UTF16 *src)
 {
@@ -890,9 +891,9 @@ extern float g_fe_3EAFEC_tune[11];                              // 0x003EAFEC (i
 extern float g_fe_56C570, g_fe_56C59C, g_fe_56C5BC, g_fe_56C5C4;   // 0x0056C570, 0x0056C59C, 0x0056C5BC, 0x0056C5C4
 struct SFeCell026 { float a; float b; bool c; };                // 12 bytes
 extern SFeCell026 g_fe_467980[14];                              // 0x00467980
-void DrawFeCellFitB();                                          // 0x1C3750 (callback; only its address is stored)
-void FeDrawCellText();                                          // 0x1C4750 (callback; only its address is stored)
-void FeDrawCellTextA();                                         // 0x1C4850 (callback; only its address is stored)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                                          // 0x1C3750 (callback; only its address is stored)
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                                          // 0x1C4750 (callback; only its address is stored)
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                                         // 0x1C4850 (callback; only its address is stored)
 
 static const int kBoardRankIds[6] = { 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250 };   // 0x00392124
 

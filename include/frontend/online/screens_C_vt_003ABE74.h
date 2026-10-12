@@ -6,6 +6,7 @@
 
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
+#include "cg1/fenode.h"                 // DrawFeCellFitB, FeDrawCellText (cell callbacks)
 
 // One session found by the game-list query (0x50 bytes, filled by the callback 0xA9A90).
 struct SOnlineServiceId { unsigned lo, hi; };   // a 64-bit id (kept as two words: it sits in a class with a vptr)
@@ -25,12 +26,11 @@ struct SOnlineGameEntry
 };
 typedef char CheckSize_SOnlineGameEntry[sizeof(SOnlineGameEntry) == 0x50 ? 1 : -1];
 
-// A draw callback pair of one table cell (the 2D library's sprite functions 0x1C3750 / 0x1C4750).
-void FeDrawCell();                      // 0x001C3750
-void FeDrawCellText();                  // 0x001C4750
+// A draw callback pair of one table cell (the 2D library's DrawFeCellFitB 0x1C3750 and
+// FeDrawCellText 0x1C4750, cg1/fenode.h).
 struct SOnlineCell                      // 0xC bytes
 {
-    void (*draw)();                     // +0x00 FeDrawCell
+    void (*draw)();                     // +0x00 DrawFeCellFitB
     void (*drawText)();                 // +0x04 FeDrawCellText
     void *data;                         // +0x08
 };

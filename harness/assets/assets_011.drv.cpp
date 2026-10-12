@@ -5,7 +5,7 @@ volatile int g_sink;
 volatile CgsID g_id;
 struct CMenu { char pad[0x254]; int region; char pad2[0x300 - 0x258]; int event; };
 
-extern "C" __declspec(dllexport) void HarnessEntry(int a, CMenu *m, CProfile *profile, CgsID id)
+extern "C" __declspec(dllexport) void HarnessEntry(int a, CMenu *m, SProfileRecord *profile, CgsID id)
 {
     g_sink = EventText(a);                      // 0x7482e: mov eax,edi
     CountCourseEvents();                        // 0x16196

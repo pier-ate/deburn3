@@ -167,8 +167,9 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
 CVec4 g_feColourSelected;
 float g_fe_56BD78;
 CFont *g_fontSmall;
-void DrawFeCellFitB() { ASM_OPAQUE(); g_ssSink[12] = 1; }
-void FeDrawCellText() { g_ssSink[13] = 1; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[12] = 1; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[13] = 1; }
 void *volatile g_goalEsc[] = { &g_feColourSelected, &g_fe_56BD78, &g_fontSmall };
 
 char g_fe_559F8C[4];                // 0x559F8C (compared by address)

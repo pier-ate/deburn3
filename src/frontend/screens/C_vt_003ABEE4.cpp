@@ -167,7 +167,8 @@ extern CVec2 g_fe_4036A0;               // 0x004036A0 icon size
 extern CVec2 g_fe_4036A8[5], g_fe_4036D0[5];    // 0x004036A8, 0x004036D0 icon uv per row
 extern CTexture *g_fe_464634;           // 0x00464634
 struct CFeStyledCell;
-void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const void *xf, CFeStyledCell *cell);   // 0x1C3750
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);   // 0x1C3750
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
 bool AllGoalsDoneFor(int key);          // 0x1D010 (key=ECX)
 

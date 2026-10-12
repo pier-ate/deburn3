@@ -34,6 +34,10 @@ struct CFeIconCtx
 // corners offset by *origin. The same function as the HUD's HudDrawPoly (hud/hudwidget.h), whose
 // first parameter is really the origin.
 struct C2DColour;
+void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+                const CVec2 *uvs);   // 0x001C7710 (cg1/twod.h; was Draw2DPoly here)
+// Transitional: frontend/render/render_003.cpp still calls the old name (esc53 left that file to
+// the agent editing it). Delete once it calls Draw2DTexturedStrip.
 void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
                 const CVec2 *uvs);   // 0x001C7710
 

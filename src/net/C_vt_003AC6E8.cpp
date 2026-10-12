@@ -1627,7 +1627,8 @@ void HandleMark(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session);
 void HandleModeStamp(int unused, CNetMsgHeader *msg, CNetSession *session);
 void HandleModeValue(CNetMsgHeader *msg, int unused, CNetSession *session);
-void HandleJoinInfo(CNetMsgHeader *msg, int unused, CNetSession *session);     // 0xFDBA0 (not decompiled)
+struct CNetMsgJoin;
+void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session);       // 0xFDBA0 (net_013.cpp)
 void HandleFE100(CNetMsgHeader *msg, int unused, CNetSession *session);        // 0xFE100 (not decompiled)
 
 #define NET_MSG_AT(off) ((CNetMsgHeader *)((char *)this + (off)))

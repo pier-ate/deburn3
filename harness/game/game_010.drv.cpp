@@ -31,7 +31,7 @@ PIN_METHOD(CEventRequest, Reset, PFN_Reset);
 // come from globals so the driver itself holds no vectors.
 #include "core/vec4.h"
 CVec4 g_colourWhite;
-void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();

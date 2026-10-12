@@ -30,9 +30,8 @@ typedef char CheckSize_SOnlineListEntry2[sizeof(SOnlineListEntry2) == 0x48 ? 1 :
 
 // Column 0's icon callbacks are DrawFeIcon (0x1C4320, frontend/fedraw.h) and FeDrawIconTextAt
 // (0x1C4A00, cg1/fenode.h); were declared here as FeDrawIcon()/FeDrawIconText() (esc4).
-void FeDrawCell();                      // 0x001C3750
-void FeDrawCellText();                  // 0x001C4750
-struct SOnlineCell                      // 0xC bytes
+// The other cells use DrawFeCellFitB (0x1C3750) and FeDrawCellText (0x1C4750), cg1/fenode.h.
+struct SOnlineCell                     // 0xC bytes
 {
     void (*draw)();                     // +0x00
     void (*drawText)();                 // +0x04

@@ -275,12 +275,12 @@ static inline bool IsEventLocked(int event)
 }
 
 // Placeholder: the profile's per-event result (signed bytes at +0x386; 3 = ?).
-static inline signed char &EventResult(CProfile *profile, int event)
+static inline signed char &EventResult(SProfileRecord *profile, int event)
 {
     return ((signed char *)profile)[0x386 + event];
 }
 
-static inline bool HasWonEvent(CProfile *profile, int event)
+static inline bool HasWonEvent(SProfileRecord *profile, int event)
 {
     if (event == -1)
         return true;
@@ -289,13 +289,13 @@ static inline bool HasWonEvent(CProfile *profile, int event)
     return false;
 }
 
-struct CProfile;
-bool __stdcall Func_1E1A0(int best, CProfile *profile, int event);    // 0x0001E1A0 (profile_001)
+struct SProfileRecord;
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
 
 // FUNCTION: 0x00158400  (NONMATCHING: first draft)
 // Progress over the events on one course: 0 none open, 1 open, 2 one can be won now,
 // 3 a type-2 event is open, 4 all won (placeholder reading).
-int GetRegionCourseStatus(int region, int course, CProfile *profile)
+int GetRegionCourseStatus(int region, int course, SProfileRecord *profile)
 {
     int best = -1;
     for (int e = 0; e < kNumEvents; e++) {

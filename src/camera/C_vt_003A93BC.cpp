@@ -6,7 +6,8 @@
 
 extern int g_replayCameraBase;          // 0x0047A134
 #include "core/maths.h"
-void __fastcall FlowProjectCars(int unused, CCamPathObj *path, CFlowRecord *rec, float *lo, float *hi);   // 0x165140
+struct CFlowPathV; struct CFlowRecordV;    // race_001.cpp's views of the path and the record
+void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi);   // 0x165140 (race_001.cpp)
 
 // A replay-camera record: key points (x, y, z + a flag word at +0x10, stride 0x20) at +0x994, or a
 // plain list of CVec4 points at +0x10 with the count at +0.
@@ -58,7 +59,7 @@ bool C_vt_003A93BC::V02(CCamOut *out)
         m_t = 0.0f;
         limit = 1.0f;
     } else {
-        FlowProjectCars(0, m_path, m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
+        FlowProjectCars(0, (CFlowPathV *)m_path, (CFlowRecordV *)m_scan, (float *)&m_pad3C[0], (float *)&m_pad3C[4]);
         float *lo = (float *)&m_pad3C[0];
         float *hi = (float *)&m_pad3C[4];
         *lo -= 40.0f;

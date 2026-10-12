@@ -60,8 +60,8 @@ void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] =
 void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = 22; }
-void FeDrawCell() { g_onlSink[4] = 33; }
-void FeDrawCellText() { g_onlSink[5] = 44; }
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[4] = 33; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSink[5] = 44; }
 void COnlineScreen3ABE7C::Slot1() {}
 COnlineScreen3ABE7C g_screenFriends;
 // 0x9D580 is reached through the vtable only (this=ECX): a plain noinline caller, no aligned frame.

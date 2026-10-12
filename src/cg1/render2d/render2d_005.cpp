@@ -372,25 +372,25 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
         col.w = style->colour.w * a2;
         Set2DTexture(ctx->font->texture);
         CVec2 o = outline + shadow;
-        Draw2DPoly(g_2dCorners, &col, &o, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &col, &o, n, g_2dUVs);
         CVec2 o2 = shadow - outline;
-        Draw2DPoly(g_2dCorners, &col, &o2, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &col, &o2, n, g_2dUVs);
         outline.x = 0.0f - outline.x;
         CVec2 o3 = outline + shadow;
-        Draw2DPoly(g_2dCorners, &col, &o3, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &col, &o3, n, g_2dUVs);
         CVec2 o4 = shadow - outline;
-        Draw2DPoly(g_2dCorners, &col, &o4, n, g_2dUVs);
-        Draw2DPoly(g_2dCorners, &black, &outline, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &col, &o4, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &black, &outline, n, g_2dUVs);
         float nx = 0.0f - outline.x;
         float ny = 0.0f - outline.y;
         CVec2 o5(nx, ny);
-        Draw2DPoly(g_2dCorners, &black, &o5, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &black, &o5, n, g_2dUVs);
         outline.x = nx;
-        Draw2DPoly(g_2dCorners, &black, &outline, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &black, &outline, n, g_2dUVs);
         CVec2 o6(0.0f - outline.x, ny);
-        Draw2DPoly(g_2dCorners, &black, &o6, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &black, &o6, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DPoly(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
     }
 }
 
@@ -403,7 +403,7 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin(0.0f, 0.0f);
         // FeTextRectsA lays out a triangle strip (5 points per glyph), so this is the strip 0x1C7710, not the
         // rectangle list 0x1C7430 of set B (call 0x1C20F5; mvp_loop7: Draw2DRects drew the garbled title texts).
-        Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
     }
 }
 
@@ -497,10 +497,10 @@ void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         shadow.w = spr->colour.w;
         CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
         Set2DTexture(ctx->font->texture);
-        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
         origin.x = 0.0f;
         origin.y = 0.0f;
-        Draw2DPoly(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
     }
 }
 
@@ -1270,15 +1270,15 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin;
         origin = *(const CVec2 *)(scale + 4) * spr->size;
         Set2DTexture(ctx->font->texture);
-        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
         CVec2 mirror(-origin.x, -origin.y);
-        Draw2DPoly(g_2dCorners, &shadow, &mirror, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &shadow, &mirror, n, g_2dUVs);
         origin.x = -origin.x;
-        Draw2DPoly(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
         CVec2 flip(-origin.x, -origin.y);
-        Draw2DPoly(g_2dCorners, &shadow, &flip, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &shadow, &flip, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DPoly(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
     }
 }
 

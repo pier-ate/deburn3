@@ -68,8 +68,9 @@ struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678
 void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_fe_4678E0, &g_localPlayerKey, &g_feCaptionColour,
                                  &g_fe_55490A, &g_fe_554968, &g_fe_554990, &g_fe_554994, &g_feTextHeap };
 
-void DrawFeCellTextXformA() { g_rfSink[0] = 1; }
-void FeDrawCellTextA() { g_rfSink[1] = 2; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_rfSink[1] = 2; }
 
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX.
 void C_vt_003AB4A8::Func_ED140() { g_rfSink[2] = 1 << (int)this; g_rfClob(); }
@@ -107,7 +108,7 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     return true;
 }
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).
-void DrawFeCellFitA() { g_rfSink[15] = 3; }
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[15] = 3; }
 // The board tables 0x96BA0 fills (owned by other TUs).
 struct SFeCell { float a; float b; bool c; };
 struct SFeStep { int a; int b; int c; };

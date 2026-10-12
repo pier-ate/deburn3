@@ -323,8 +323,9 @@ void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
 extern CVec4 g_feColourSelected;        // 0x00557890
 extern float g_fe_56BD78;               // 0x0056BD78 (text scale)
 extern CFont *g_fontSmall;              // 0x004D6188
-void DrawFeCellFitB();                  // 0x001C3750
-void FeDrawCellText();                  // 0x001C4750
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x001C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
 
 struct SGoalCell                        // 0x30 bytes
 {
@@ -415,11 +416,11 @@ void C_vt_003ABEB4::Func_82010()
         name->text = v->names[i];
         name->scale = g_fe_56BD78;
         name->font = g_fontSmall;
-        v->hooks[2 * i].draw = DrawFeCellFitB;
-        v->hooks[2 * i].drawText = FeDrawCellText;
+        v->hooks[2 * i].draw = (void (*)())DrawFeCellFitB;
+        v->hooks[2 * i].drawText = (void (*)())FeDrawCellText;
         v->hooks[2 * i].row = &v->descRows[i];
-        v->hooks[2 * i + 1].draw = DrawFeCellFitB;
-        v->hooks[2 * i + 1].drawText = FeDrawCellText;
+        v->hooks[2 * i + 1].draw = (void (*)())DrawFeCellFitB;
+        v->hooks[2 * i + 1].drawText = (void (*)())FeDrawCellText;
         v->hooks[2 * i + 1].row = &v->nameRows[i];
         name->m_2C = 0;
     }

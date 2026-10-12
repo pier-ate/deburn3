@@ -22,22 +22,23 @@ void *volatile g_b1aEsc[] = { &g_profile, &g_progress, &g_44D134, &g_44D13C };
 // 0x1BD10 ProfileCar: no arguments, returns the car id in EDX:EAX.
 CgsID ProfileCar() { g_b1aClob(); return g_b1aCar; }
 // 0x1BAB0 / 0x1BBA0 CarAOf / CarBOf: profile=EAX.
-CgsID CarAOf(SProfileRecord *profile) { g_b1aSink[0] = (int)profile; g_b1aClob(); return g_b1aCar; }
-CgsID CarBOf(SProfileRecord *profile) { g_b1aSink[1] = (int)profile; g_b1aClob(); g_b1aSink[2] = 1; return g_b1aCar; }
-// 0x1EF80 / 0x1EFB0 TrackRecords / EventRecords: three stack arguments, ret 0xC.
-char *__stdcall TrackRecords(SGameProgress *progress, int a, int b)
+CgsID CarAOf(const SProfileRecord *profile) { g_b1aSink[0] = (int)profile; g_b1aClob(); return g_b1aCar; }
+CgsID CarBOf(const SProfileRecord *profile) { g_b1aSink[1] = (int)profile; g_b1aClob(); g_b1aSink[2] = 1; return g_b1aCar; }
+// 0x1EF80 / 0x1EFB0 TrackRecords / EventRecords: records and a 64-bit id on the stack, ret 0xC.
+struct SRecords; struct STrackRecords; struct SEventRecords;
+STrackRecords *__stdcall TrackRecords(SRecords *records, CgsID track)
 {
-    CONV_STACK(progress); CONV_STACK(a); CONV_STACK(b);
-    g_b1aSink[3] = a + b;
+    CONV_STACK(records); CONV_STACK(track);
+    g_b1aSink[3] = (int)track + (int)(track >> 32);
     g_b1aClob();
-    return g_b1aRec;
+    return (STrackRecords *)g_b1aRec;
 }
-char *__stdcall EventRecords(SGameProgress *progress, int a, int b)
+SEventRecords *__stdcall EventRecords(SRecords *records, CgsID event)
 {
-    CONV_STACK(progress); CONV_STACK(a); CONV_STACK(b);
-    g_b1aSink[4] = a - b;
+    CONV_STACK(records); CONV_STACK(event);
+    g_b1aSink[4] = (int)event - (int)(event >> 32);
     g_b1aClob();
-    return g_b1aRec + 0x10;
+    return (SEventRecords *)(g_b1aRec + 0x10);
 }
 // 0xED280 / 0xED6A0 and 0x1C3750 / 0x1C4750: callbacks stored by address only.
 void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box) { g_b1aSink[5] = (int)pos + (int)size + a + b; }

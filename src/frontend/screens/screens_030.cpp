@@ -30,8 +30,9 @@ extern char g_fe_56C880[], g_fe_56C884[], g_fe_56C898[];    // 0x0056C880, 0x005
 extern const char *g_fe_56C988, *g_fe_56C9D8;               // 0x0056C988, 0x0056C9D8 (row 3 / row 4 text)
 void BoardRowText();                                 // 0x8B440 (no arguments)
 // 0x1C3A80 / 0x1C4850: the row cell callbacks.
-void DrawFeCellFitA();
-void FeDrawCellTextA();
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);
 
 // FUNCTION: 0x0008bd20 BoardShow (NONMATCHING draft: frame (and esp,-16; sub esp,0x24) matches; the game hoists the template loads (esi/edi/xmm1-3) and copies the record in a different order, the cell constants are stored in a different order, and the three CVec2 temporaries behind Func_ECB60's pointers are guessed; tried: split names for the row fields (g_fe_56C880/84/98) to stop store forwarding, flat SFeStep stride)
 // Lays the results board out: the grid constants, one record per row copied from the template (rows
@@ -137,7 +138,7 @@ extern UTF16 g_fe_467A28[9][5][35];             // 0x00467A28 (shared with 0x96F
 extern SBoardIconSlot g_fe_56DB60[8];           // 0x0056DB60 the icon-strip contexts
 extern CVec4 g_feCaptionColour[2];              // 0x00557A00 (+0x10: the second caption colour)
 extern struct CTexture *g_fe_4608F4;            // 0x004608F4 the icon texture
-void DrawFeCellFitB();                          // 0x1C3750
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                          // 0x1C3750
 void __cdecl BoardIconStrip(const CVec2 *origin, const CVec2 *scale, int unused, const struct SBoardTint *tint,
                             const SBoardIconCtx *ctx);
 

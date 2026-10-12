@@ -37,11 +37,11 @@ CFont *g_fontSmall;                     // 0x004D6188
 char g_fe_57C2F0[0x100];                // 0x0057C2F0 the friends' names
 void *volatile g_onlEscapeIcon[] = { &g_fe_464618, &g_46469C, g_feIconUVs, g_fe_57C2F0 };
 static volatile int g_onlSinkCell[4];
-void FeDrawCell() { g_onlSinkCell[0] = 1; g_onlClob(); }                    // 0x1C3750
-void FeDrawCellText() { g_onlSinkCell[1] = 1; g_onlClob(); }                // 0x1C4750
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSinkCell[0] = 1; g_onlClob(); }   // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_onlSinkCell[1] = 1; g_onlClob(); }       // 0x1C4750
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSinkCell[2] = a + b; g_onlClob(); }       // 0x1C4320
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSinkCell[3] = unused; g_onlClob(); }                   // 0x1C4A00
-PIN_FUNC(FeDrawCell);
+PIN_FUNC(DrawFeCellFitB);
 PIN_FUNC(FeDrawCellText);
 PIN_FUNC(DrawFeIcon);
 PIN_FUNC(FeDrawIconTextAt);

@@ -153,9 +153,10 @@ extern CTexture *g_feTexture4646C8;     // 0x004646C8
 extern CVec4 g_feColour5577E0;          // 0x005577E0
 extern CVec4 g_feColour5577F0;          // 0x005577F0
 extern CVec4 g_feColourSelected;        // 0x00557890
-void FeDrawCell();                      // 0x001C3750
-void FeDrawCellText();                  // 0x001C4750
-void DrawFeCellTextFit();               // 0x001C4030
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                      // 0x001C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x001C4750
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell);               // 0x001C4030
 
 template <class T> static __forceinline T &SongFld(C_vt_003ABED4 *s, int off)
 {
@@ -247,17 +248,17 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     q0.scale = CVec2(1.0f, 1.0f);
     q0.tint = g_feColour5577F0;
     q0.icon = g_feTexture4646C8;
-    cells[0].draw = FeDrawCell;
-    cells[0].layout = FeDrawCellText;
+    cells[0].draw = (void (*)())DrawFeCellFitB;
+    cells[0].layout = (void (*)())FeDrawCellText;
     cells[0].obj = b + 0x20;
-    cells[1].draw = DrawFeCellTextFit;
+    cells[1].draw = (void (*)())DrawFeCellTextFit;
     cells[1].layout = (FeCellFn)FeTextCellSize;
     cells[1].obj = &r0;
     cells[2].draw = (FeCellFn)DrawFeIcon;
     cells[2].layout = (FeCellFn)FeDrawIconTextAt;
     cells[2].obj = &k0;
-    cells[3].draw = FeDrawCell;
-    cells[3].layout = FeDrawCellText;
+    cells[3].draw = (void (*)())DrawFeCellFitB;
+    cells[3].layout = (void (*)())FeDrawCellText;
     cells[3].obj = b + 0x640;
     cells[4].draw = (FeCellFn)DrawFeIcon;
     cells[4].layout = (FeCellFn)FeDrawIconTextAt;
@@ -298,17 +299,17 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     q1.scale = CVec2(1.0f, 1.0f);
     q1.tint = g_feColour5577F0;
     q1.icon = g_feTexture4646C8;
-    cells[5].draw = FeDrawCell;
-    cells[5].layout = FeDrawCellText;
+    cells[5].draw = (void (*)())DrawFeCellFitB;
+    cells[5].layout = (void (*)())FeDrawCellText;
     cells[5].obj = b + 0x70;
-    cells[6].draw = DrawFeCellTextFit;
+    cells[6].draw = (void (*)())DrawFeCellTextFit;
     cells[6].layout = (FeCellFn)FeTextCellSize;
     cells[6].obj = &r1;
     cells[7].draw = (FeCellFn)DrawFeIcon;
     cells[7].layout = (FeCellFn)FeDrawIconTextAt;
     cells[7].obj = &k1;
-    cells[8].draw = FeDrawCell;
-    cells[8].layout = FeDrawCellText;
+    cells[8].draw = (void (*)())DrawFeCellFitB;
+    cells[8].layout = (void (*)())FeDrawCellText;
     cells[8].obj = b + 0x690;
     cells[9].draw = (FeCellFn)DrawFeIcon;
     cells[9].layout = (FeCellFn)FeDrawIconTextAt;
@@ -354,17 +355,17 @@ void C_vt_003ABED4_Layout(C_vt_003ABED4 *s)
     q2.scale = CVec2(1.0f, 1.0f);
     q2.tint = g_feColour5577F0;
     q2.icon = g_feTexture4646C8;
-    cells[10].draw = FeDrawCell;
-    cells[10].layout = FeDrawCellText;
+    cells[10].draw = (void (*)())DrawFeCellFitB;
+    cells[10].layout = (void (*)())FeDrawCellText;
     cells[10].obj = b + 0xC0;
-    cells[11].draw = DrawFeCellTextFit;
+    cells[11].draw = (void (*)())DrawFeCellTextFit;
     cells[11].layout = (FeCellFn)FeTextCellSize;
     cells[11].obj = &r2;
     cells[12].draw = (FeCellFn)DrawFeIcon;
     cells[12].layout = (FeCellFn)FeDrawIconTextAt;
     cells[12].obj = &k2;
-    cells[13].draw = FeDrawCell;
-    cells[13].layout = FeDrawCellText;
+    cells[13].draw = (void (*)())DrawFeCellFitB;
+    cells[13].layout = (void (*)())FeDrawCellText;
     cells[13].obj = b + 0x6E0;
     cells[14].draw = (FeCellFn)DrawFeIcon;
     cells[14].layout = (FeCellFn)FeDrawIconTextAt;

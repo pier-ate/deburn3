@@ -18,8 +18,9 @@
 // and FeDrawIconTextAt 0x1C4A00 (cg1/fenode.h); the icon pair 0xED280/0xED6A0 is DrawFeIconBox /
 // SizeFeIconBox (fedraw.h). Were FeDrawRowCell/FeDrawRowText/FeDrawIcon/FeDrawIconText (esc4).
 
-void FeDrawBlank(void *spr, void *ctx);         // 0x1C3750
-void FeDrawBlankText(void *spr, void *ctx);     // 0x1C4750
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);         // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);     // 0x1C4750
 
 struct SOnlineRow                               // 0x48 bytes, six rows from +0x188
 {

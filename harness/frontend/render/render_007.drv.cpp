@@ -25,7 +25,7 @@ void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address ta
 // caller-pop.
 #include "core/conv.h"
 static volatile int g_poly[6];
-void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
                 const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);

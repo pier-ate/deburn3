@@ -25,8 +25,9 @@ static CVec2 *volatile g_onlAlignedPtr;
 // Library stand-ins (the 2D library's callbacks; their addresses are stored).
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_onlSink[1] = (int)pos + (int)row; g_onlClob(); }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_onlSink[2] = (int)out + (int)data; g_onlClob(); }
-void FeDrawBlank(void *spr, void *ctx) { g_onlSink[7] = (int)spr + (int)ctx; g_onlClob(); }
-void FeDrawBlankText(void *spr, void *ctx) { g_onlSink[8] = (int)spr + (int)ctx; g_onlClob(); }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_onlSink[7] = (int)pos + (int)cell; g_onlClob(); }
+// FeDrawCellText (0x1C4750; was FeDrawBlankText here) has its stand-in in C_vt_003ABF34.rows.cpp.
 void DrawFeIconBox(const CVec2 *pos, const CVec2 *size, int a, int b, CFeIconBox *box) { g_onlSink[9] = (int)pos + (int)box; g_onlClob(); }
 CVec2 SizeFeIconBox(void *text, CFeIconBox *box) { g_onlSink[10] = (int)text + (int)box; g_onlClob(); return box->size; }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (its first use is `mov cl,[edx]`), size on the stack.

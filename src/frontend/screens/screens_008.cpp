@@ -83,8 +83,9 @@ struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
 extern CVec4 g_feColourSelected;        // 0x00557890
-void DrawFeCellFitB();                  // 0x1C3750
-void FeDrawCellText();                  // 0x1C4750
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
 extern SCellCb g_fe_467760[];           // 0x00467760 (callbacks of the board's cells: draw, size, record)
 extern UTF16 g_fe_467AB4[];             // 0x00467AB4 (the score cell's text)
 extern float g_fe_56AA20, g_fe_56AA44, g_fe_56AA74, g_fe_56AA6C;    // 0x0056AA20 / 44 / 74 / 6C (board box metrics)
@@ -205,10 +206,10 @@ extern UTF16   g_fe_467B86[8][5][35];   // 0x00467B86
 extern CFeTextRecord g_fe_56C850[9][5]; // 0x0056C850
 extern CFeTextRecord g_fe_56D850;       // 0x0056D850 the text record template
 extern CVec4 g_feCaptionColour;         // 0x00557A00
-void DrawFeCellFitB();                  // 0x1C3750
-void FeDrawCellText();                  // 0x1C4750
-void DrawFeCellFitA();                  // 0x1C3A80
-void FeDrawCellTextA();                 // 0x1C4850
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3750
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);                  // 0x1C4750
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell);                  // 0x1C3A80
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell);                 // 0x1C4850
 void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen);    // 0x759F0 (screen on the stack, ret 4)
 
 // operator= of CFeTextRecord, inlined here (the game calls it out of line elsewhere).

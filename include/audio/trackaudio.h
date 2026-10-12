@@ -138,8 +138,7 @@ struct CStreamVoice
     char          pad18E[0x195 - 0x18E];
     char          m_195;                // +0x195
     char          m_196;                // +0x196
-    void Func_1CB900();                 // this=ESI
-    bool Func_1CB900b();                // 0x1CB900 (this=ESI) returns true; MERGE: Func_1CB900 above is the same, but void
+    bool Func_1CB900b();                // 0x1CB900 (this=ESI) returns true (the void Func_1CB900 view merged into it: esc53)
     void Func_1CB7E0();                 // 0x1CB7E0 (this=EAX): per-frame update of one engine voice (p21_aud)
     void Func_1CB970();                 // 0x1CB970 (this=EDI): releases the stream
     bool Func_1CBB50(float *level, int *value);     // 0x1CBB50 (this=ESI, ret 8): reads the playing info

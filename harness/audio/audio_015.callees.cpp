@@ -38,13 +38,14 @@ void CVoicePool::Release(CStreamVoice *voice)
 }
 
 // 0x1CB900 and 0x1CBA60: this=ESI (used twice after calls, never written).
-void CStreamVoice::Func_1CB900()
+bool CStreamVoice::Func_1CB900b()
 {
     g_cs2 = (int)pad000[0];
     g_fp();
     g_cs2 = handle + state;
     g_fp();
     g_cs2 = m_196 + m_195;
+    return true;
 }
 void CStreamVoice::Func_1CBA60()
 {

@@ -34,9 +34,10 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     return true;
 }
 // Cell callbacks: only their addresses are stored (0x1C3750, 0x1C4750, 0x1C4030, 0x1C4950, 0x1C4320, 0x1C4A00).
-void FeDrawCell() { g_lySink[5] = 1; }
-void FeDrawCellText() { g_lySink[6] = 2; }
-void DrawFeCellTextFit() { g_lySink[7] = 3; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_lySink[5] = 1; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_lySink[6] = 2; }
+void DrawFeCellTextFit(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeTextCell *cell) { g_lySink[7] = 3; }
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell) { g_lySink[8] = (int)out + unused + (int)cell; g_lyFp(); }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { g_lySink[9] = (int)pos + (int)size + a + b + (int)row; g_lyFp(); }
 void FeDrawIconTextAt(CVec2 *out, int unused, CFeIconData *data) { g_lySink[10] = (int)out + unused + (int)data; g_lyFp(); }

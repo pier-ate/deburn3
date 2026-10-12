@@ -36,12 +36,13 @@ void CCamPathObj::BuildTangents()
 }
 
 // 0x165140: path in EDX, rec/lo/hi on the stack (ret 0xC).
-void __fastcall FlowProjectCars(int, CCamPathObj *path, CFlowRecord *rec, float *lo, float *hi)
+struct CFlowPathV; struct CFlowRecordV;
+void __fastcall FlowProjectCars(int, CFlowPathV *path, CFlowRecordV *rec, float *lo, float *hi)
 {
     CONV_STACK(rec);
     CONV_STACK(lo);
     CONV_STACK(hi);
-    g_fsink = path->m_960;
+    g_fsink = ((CCamPathObj *)path)->m_960;
     *lo = g_fsink;
     *hi = g_fsink2;
     g_sink = *(volatile int *)rec;

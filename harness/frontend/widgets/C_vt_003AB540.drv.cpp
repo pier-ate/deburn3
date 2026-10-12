@@ -57,8 +57,9 @@ CFeFade g_feFade;                       // 0x00557880
 void *volatile g_escapeFade540[] = { &g_feFade };
 static void (*volatile g_cbClob540)();
 // 0x1C3750 / 0x1C4750: draw callbacks, only their addresses are stored.
-void DrawFeCellFitB() { g_cbClob540(); }
-void FeDrawCellText() { g_cbClob540(); }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_cbClob540(); }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_cbClob540(); }
 
 #include "common/align.h"
 #include "core/conv.h"

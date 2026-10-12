@@ -252,7 +252,8 @@ void HandleMark(int, CNetMsgHeader *, CNetSession *) { g_hd[5]++; g_fp(); }
 void HandlePeerList(CNetMsgPeers *, int, CNetSession *) { g_hd[6]++; g_fp(); }
 void HandleModeStamp(int, CNetMsgHeader *, CNetSession *) { g_hd[7]++; g_fp(); }
 void HandleModeValue(CNetMsgHeader *, int, CNetSession *) { g_hd[8]++; g_fp(); }
-void HandleJoinInfo(CNetMsgHeader *, int, CNetSession *) { g_hd[9]++; g_fp(); }
+struct CNetMsgJoin;
+void HandleJoinInfo(CNetMsgJoin *, int, CNetSession *) { g_hd[9]++; g_fp(); }
 void HandleFE100(CNetMsgHeader *, int, CNetSession *) { g_hd[10]++; g_fp(); }
 void HandleFD7D0(CNetMsgHeader *, int, CNetSession *) { g_hd[11]++; g_fp(); }
 void NullFunction() {}

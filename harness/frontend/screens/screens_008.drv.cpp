@@ -32,10 +32,11 @@ CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 UTF16 g_thousandSep;
 void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_fe_55490A, &g_fe_56D850, g_fe_56C850, g_fe_467B86, g_fe_46779C };
-void DrawFeCellFitB() { ASM_OPAQUE(); g_ssSink[1] = 1; }
-void FeDrawCellText() { g_ssSink[2] = 2; }
-void DrawFeCellFitA() { ASM_OPAQUE(); g_ssSink[3] = 3; }
-void FeDrawCellTextA() { g_ssSink[4] = 4; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[3] = 3; }
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[4] = 4; }
 // 0x8A2B0 (this unused, arg on the stack, ret 4).
 void COnlineScreen3ABF84::ApplyDecrease(int arg) { CONV_STACK(arg); g_ssSink[5] = arg; g_ssClob(); }
 // 0x759F0 LayoutResultCells is real source now (p458_fe); its stand-ins are in screens_008.layout.cpp.

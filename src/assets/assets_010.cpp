@@ -99,10 +99,10 @@ int GetCourse(int region, int entry)
     return -1;
 }
 
-struct CProfile;
+struct SProfileRecord;
 
 // Placeholder: the profile's per-entry completion counts (signed bytes at +0x3CF).
-static inline bool HasCompleted(CProfile *profile, int entry)
+static inline bool HasCompleted(SProfileRecord *profile, int entry)
 {
     if (entry == -1)
         return true;
@@ -112,12 +112,12 @@ static inline bool HasCompleted(CProfile *profile, int entry)
 }
 
 int  Func_1E050();                                              // 0x0001E050 (profile_001)
-bool __stdcall Func_1E2B0(CProfile *profile, int entry, int x); // 0x0001E2B0 (profile_001)
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x); // 0x0001E2B0 (profile_001)
 
 // FUNCTION: 0x00157b40  (NONMATCHING: allocation. The original keeps profile in EBX and re-reads region from the stack; here region lives in EBX, and the inlined IsInRegion tail-merges into one sete)
 // Status of a course over the entries that run on it: 0 none, 1 some open, 2 one complete,
 // 4 all done (placeholder reading).
-int GetCourseStatus(CProfile *profile, int region, int course)
+int GetCourseStatus(SProfileRecord *profile, int region, int course)
 {
     int status = 0;
     int x = Func_1E050();

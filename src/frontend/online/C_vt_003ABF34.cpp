@@ -385,7 +385,7 @@ void COnlineScreen3ABF34::Func_A1AC0()
             if (a == 0) {
                 switch (c) {
                 case 1:
-                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_draw = (PFeColumnCb)DrawFeCellFitB;
                     col.m_text = (PFeColumnCb)FeDrawCellText;
                     col.m_ctx = &RawAt<char>(this, 0x730);
                     break;
@@ -394,7 +394,7 @@ void COnlineScreen3ABF34::Func_A1AC0()
                     col.m_text = 0;
                     break;
                 case 2:
-                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_draw = (PFeColumnCb)DrawFeCellFitB;
                     col.m_text = (PFeColumnCb)FeDrawCellText;
                     col.m_ctx = &RawAt<char>(this, 0x780);
                     break;
@@ -417,12 +417,12 @@ void COnlineScreen3ABF34::Func_A1AC0()
                     col.m_ctx = &RawAt<char>(this, 0x10C0 + 0x40 * a);
                     break;
                 case 1:
-                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_draw = (PFeColumnCb)DrawFeCellFitB;
                     col.m_text = (PFeColumnCb)FeDrawCellText;
                     col.m_ctx = &RawAt<char>(this, 0x320 + 0x50 * a);
                     break;
                 case 2:
-                    col.m_draw = (PFeColumnCb)FeDrawBlank;
+                    col.m_draw = (PFeColumnCb)DrawFeCellFitB;
                     col.m_text = (PFeColumnCb)FeDrawCellText;
                     col.m_ctx = &RawAt<char>(this, 0x500 + 0x50 * a);
                     break;
@@ -724,8 +724,8 @@ inline void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
     if (row >= m_top) {
         if (row >= m_top && (row -= m_top) < ONLINE_VISIBLE_ROWS) {
             if (id == 0) {
-                m_rows[row].m_iconDraw = FeDrawBlank;
-                m_rows[row].m_iconText = FeDrawBlankText;
+                m_rows[row].m_iconDraw = (void (*)(void *, void *))DrawFeCellFitB;
+                m_rows[row].m_iconText = (void (*)(void *, void *))FeDrawCellText;
                 m_rows[row].m_iconCtx = (char *)this + 0x320;
                 return;
             }
@@ -1068,8 +1068,8 @@ inline void COnlineScreen3ABF34::SetRowValue(int row, int value, bool flagA, boo
             IntToWStr(text, value, 0, 0);
         }
         char *r = (char *)this + row * 0x48;
-        *(void **)(r + 0x17C) = (void *)FeDrawBlank;
-        *(void **)(r + 0x180) = (void *)FeDrawBlankText;
+        *(void **)(r + 0x17C) = (void *)DrawFeCellFitB;
+        *(void **)(r + 0x180) = (void *)FeDrawCellText;
         if (row == At<unsigned short>(4) && m_state == 1) {
             if (flagB)
                 At<CVec4>(0x570 + row * 0x50) = g_feRowColours[1];

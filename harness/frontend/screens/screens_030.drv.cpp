@@ -28,8 +28,9 @@ void *volatile g_p30Escape[] = { g_fe_56D810, g_fe_467980, g_fe_467760, &g_fe_56
 // 0x8A0E0 InitBoardLayout, 0x8B440, 0x8BFF0: leaves that call out.
 void InitBoardLayout() { SS_ALIGNED_FRAME(); g_ssClob(); }
 void BoardRowText() { g_ssClob(); g_ssSink[1] = 1; }
-void DrawFeCellFitA() { g_ssClob(); }
-void DrawFeCellFitB() { g_ssClob2(); g_ssSink[12] = 2; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob(); }
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { g_ssClob2(); g_ssSink[12] = 2; }
 // BoardApply's data and callees.
 struct CTexture;
 SOnlineBoardRow g_onlineBoard[8];
@@ -72,7 +73,7 @@ void FormatTime(UTF16 *out, float seconds)
     g_ssClob();
     out[0] = 0;
 }
-void FeDrawCellTextA() { g_ssClob2(); }
+void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssClob2(); }
 // 0xED6C0 (this on the stack, ret 4), 0xECB60 (this and five arguments on the stack, a=EAX, b=ECX, ret 0x18).
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); SS_ALIGNED_FRAME(); g_ssSink[7] = m_10; g_ssClob(); }
 bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, const void *e, const void *f)

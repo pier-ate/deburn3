@@ -18,8 +18,8 @@ int Func_1E050()
 }
 
 // 0x1E2B0: three stack arguments, ret 0xC, no this: __stdcall.
-struct CProfile;
-bool __stdcall Func_1E2B0(CProfile *profile, int entry, int x)
+struct SProfileRecord;
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
 {
     g_fp();
     g_s2 = (int)profile + entry + x;

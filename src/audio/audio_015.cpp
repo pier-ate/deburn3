@@ -796,7 +796,7 @@ static inline void ReleaseStream(CStreamVoice *&slot)
             RwStreamSetState(s->handle, 1);
         }
         s->m_196 = 0;
-        slot->Func_1CB900();
+        slot->Func_1CB900b();
         g_soundMgr.m_voicePool.Release(slot);
         slot = 0;
     }
@@ -901,7 +901,7 @@ void CTrackAudio::Func_150E80(bool active)
                 if (At<float>(0x8A4) <= 0.0f && At<bool>(0x8DC)) {
                     CStreamVoice *s = At<CStreamVoice *>(0x884);
                     At<float>(0x8A4) = 0.0f;
-                    s->Func_1CB900();
+                    s->Func_1CB900b();
                     At<bool>(0x8E0) = 0;
                     At<bool>(0x8DC) = 0;
                 }
@@ -917,7 +917,7 @@ void CTrackAudio::Func_150E80(bool active)
             At<bool>(0x8C0) = g_clockState != 1;
             At<bool>(0x8DE) = 1;
         } else if (g_worldTime > At<float>(0x8B4)) {
-            At<CStreamVoice *>(0x884)->Func_1CB900();
+            At<CStreamVoice *>(0x884)->Func_1CB900b();
             At<bool>(0x8DE) = 0;
             At<bool>(0x8DC) = 0;
         } else {
@@ -2638,7 +2638,7 @@ bool CAudioGame1150::Func_14B600()
                 if (!s)
                     Fld<CStreamVoice *>(this, 0x884) = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
                 else
-                    s->Func_1CB900();
+                    s->Func_1CB900b();
                 unsigned char c = Fld<unsigned char>(this, 0x890);
                 Fld<unsigned char>(this, 0x890) = c + 1;
                 sprintf(&Fld<char>(this, 0x4B0), "tracks\\crash%d.rws", c % 20 + 1);
@@ -2690,7 +2690,7 @@ bool CAudioGame1150::Func_14B600()
                 RwStreamSetState(s->handle, 1);
             }
             s->m_196 = 0;
-            Fld<CStreamVoice *>(this, 0x888)->Func_1CB900();
+            Fld<CStreamVoice *>(this, 0x888)->Func_1CB900b();
         } else {
             Fld<CStreamVoice *>(this, 0x888) = ((CFeVoicePool *)&g_soundMgr.m_voicePool)->Acquire(0);
         }

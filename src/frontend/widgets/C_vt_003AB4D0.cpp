@@ -46,7 +46,7 @@ extern CVec4 g_feColourFade;            // 0x00408100 (1, 1, 1, 0.35)
 extern CVec4 g_feColourOn;              // 0x004081A0 (1, 1, 1, 1)
 extern CVec4 g_feColourOff;             // 0x004081B0
 extern float g_feBlendScale;            // 0x00571718
-int GetCourseStatus(CProfile *profile, int region, int course);   // 0x00157B40 (profile EBX)
+int GetCourseStatus(SProfileRecord *profile, int region, int course);   // 0x00157B40 (profile EBX)
 void FeDrawFlash(CFeFlashSprite *spr, void *ctx);                 // 0x000D77A0
 
 // The per-region entry counts: how many entries the region lists (9 / 12 / 7) and how many of
@@ -397,7 +397,7 @@ int C_vt_003AB4D0::IndexOfId(int id)
 void C_vt_003AB4D0::RefreshStatus()
 {
     CONV_STACK_THIS();
-    CProfile *profile = (CProfile *)g_profile;
+    SProfileRecord *profile = (SProfileRecord *)g_profile;
     int count, full;
     RegionCounts(m_region, count, full);
     for (int i = 0; i < count; i++) {

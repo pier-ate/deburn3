@@ -43,8 +43,8 @@ int        EventKindText(int event);                    // 0x001581F0 (eax)
 int        GetCupType(CgsID id);                        // 0x00158260 (cdecl)
 CgsID      GetEventTrack(CgsID event);                  // 0x001582D0 (cdecl)
 int        GetEventType(int event);                     // 0x00158340 (ecx)
-struct CProfile;
-int        GetRegionCourseStatus(int region, int course, CProfile *profile);  // 0x00158400 (cdecl)
+struct SProfileRecord;
+int        GetRegionCourseStatus(int region, int course, SProfileRecord *profile);  // 0x00158400 (cdecl)
 
 int        FindTrackIndex(CgsID id);                    // 0x00158640 (cdecl; camera/tracktables.h)
 

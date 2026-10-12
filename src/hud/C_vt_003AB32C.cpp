@@ -190,7 +190,7 @@ void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
 // ---- Round 70: the pop-up bar's draw (the "Into The Wall + ..." reason line of the CRASHED! screen). ----
 #include "fx/fxtypes.h"
 float MeasureFontAdvance(const CFont *font, const unsigned short *text);   // 0x001C0FE0 (font=EDI, text=EDX)
-void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
                 const CVec2 *uvs);   // 0x001C7710
 // .data 0x3FCD30 is 0 in the image; its .CRT$XCU initialiser sets 0.0015625 (1/640; xcu_snapshot.bin).
 static const float kPopScaleX = 0.0015625f;     // 0x003FCD30
@@ -282,8 +282,8 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
                 grow = 1.0f;
             }
             for (int k = 0; k < 4; k++)
-                Draw2DPoly(g_2dCorners, &shadow, &offs[k], n, g_2dUVs);
-            Draw2DPoly(g_2dCorners, &col, &zero, n, g_2dUVs);
+                Draw2DTexturedStrip(g_2dCorners, &shadow, &offs[k], n, g_2dUVs);
+            Draw2DTexturedStrip(g_2dCorners, &col, &zero, n, g_2dUVs);
         }
         if (0.0f > at.x)
             return;

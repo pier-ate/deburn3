@@ -129,13 +129,14 @@ void CVoicePool::Release(CStreamVoice *voice)
 }
 
 // 0x1CB900: this=ESI (used twice after calls, never written).
-void CStreamVoice::Func_1CB900()
+bool CStreamVoice::Func_1CB900b()
 {
     g_fmSink2 = (int)pad000[0];
     g_fmFp();
     g_fmSink2 = handle + state;
     g_fmFp();
     g_fmSink2 = m_196 + m_195;
+    return true;
 }
 
 // 0x1F93C0: RenderWare audio, cdecl outside LTCG.

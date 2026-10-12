@@ -319,7 +319,7 @@ static inline void FeReleaseVoice(CStreamVoice *&slot)
             RwStreamSetState(v->handle, 1);
         }
         v->m_196 = 0;
-        slot->Func_1CB900();
+        slot->Func_1CB900b();
         g_soundMgr.m_voicePool.Release(slot);
         slot = NULL;
     }

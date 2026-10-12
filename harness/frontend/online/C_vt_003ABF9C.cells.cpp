@@ -6,8 +6,9 @@
 
 struct CFont;
 static volatile int g_clSink;
-void DrawFeCellFitB() { ASM_OPAQUE(); g_clSink = 1; }
-void FeDrawCellText() { g_clSink = 2; }
+struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
+void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_clSink = 1; }
+void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_clSink = 2; }
 int g_settingsCaptionIds[5];
 CFont *g_fontSmall;
 CVec4 g_feTextColour;

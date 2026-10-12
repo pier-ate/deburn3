@@ -143,3 +143,36 @@ callers in src that are NONMATCHING drafts. The initialiser blob is not a factor
    without aliases.
 6. Rerun after each coverage step. The causes table is the progress measure: cause 3 should fall as callers
    match, and cause 2 should fall once the first divergence moves past `0x11031`.
+
+## Name unification, first pass (esc53, 2026-10-13)
+
+`src-other-name` aliases 97 -> 78 and traps 322 -> 319 (`build/finallink_esc53`), with no harness match lost
+(progress 2596 / 4244 before and after, compared per function). Done:
+- **Address-only callbacks** declared `void Name();` (or under a placeholder name) to store their address: the
+  render2d_005 cell callbacks DrawFeCellFitB/A, DrawFeCellTextXformA, DrawFeCellTextFit, FeDrawCellText/A
+  (0x1C3750-0x1C4850; also FeDrawCell, FeDrawBlank, FeDrawBlankText). The real prototypes are in
+  `cg1/fenode.h`; stores into `void (*)()` fields cast (`= (void (*)())DrawFeCellFitB;`), which changes no code.
+  HandleJoinInfo (0xFDBA0) likewise.
+- **Pointer-type and const differences**: CarAOf/CarBOf take `const SProfileRecord *`; the opaque `CProfile`
+  of assets_010/011 and events.h is `SProfileRecord` (Func_1E1A0/Func_1E2B0, GetCourseStatus,
+  GetRegionCourseStatus); FlowProjectCars takes race_001's CFlowPathV/CFlowRecordV (the camera caller casts).
+- **Return/argument shape**: TrackRecords/EventRecords (0x1EF80/0x1EFB0) take `(SRecords *, CgsID)`, not two
+  ints; the ABF9C caller reads the id as one CgsID (`push hi; push lo` is unchanged).
+  CStreamVoice::Func_1CB900 (void) merged into Func_1CB900b (bool).
+- Tool: `tools/unifydecl.py SPEC.json [--apply] [paths]` renames identifiers and rewrites one-line declarations
+  and stand-in definitions to a canonical parameter list (dry run by default).
+
+Left, and why (build/reports/esc53_names.txt has the full list):
+- **View classes** (one object, two class names): CPlayerCar/CVehicle, CVehicleAudioAI/CVehicleAudio,
+  CTrafficRoute/CTrafficCar, CGameObjStartup/CRaceObj, CAILanePicker/CB3AIAvoidance, CHudSprite/CFeSprite/
+  CFeSpriteDef, CHudView/CSpriteView, CFeObject/CFeFade, CPopupView/CPopupViewEx, CStatusTable/C_vt_003AAE48.
+  Each needs the caller to use the defining class, which touches its harness stand-ins too: one agent task each.
+- **Screen placeholders in screenmgr.h** (C_vt_003AC084/AC094/ABFFC/ABEFC/ABFA4, C_vt_003A9AEC, the CGameMode
+  slot-0 classes): the embedded member must become the real class. Empty slots (0x20CD0) fold by ICF in the
+  original, so the real classes need `{}` bodies, not aliases to NullFunction.
+- **Header inline vs out of line**: Vec4LerpPlain/Vec4NegPlain are out-of-line copies of the inline `Lerp` and
+  `CVec4::operator-` (0x340E0/0x11570): unify only together with the inline decision.
+- **Costs a match**: CVehicle::Func_109560(int) at C_vt_003B1108.cpp:54. Calling the float view there loses
+  0x106D00 (its harness then reaches the src definition of 0x109560 instead of the stand-in).
+- C_vt_003AB4C8::SetItemOn(int, bool) vs (int, int): the definition is the wrong one (0xF0CB0 takes the full
+  dword); changing it touches a matched definition, so left for a harness check.
