@@ -46,13 +46,7 @@ void COnlineScreen3AC0C0::FreeBuffers()
 void COnlineScreen3AC0C0::ShowLoadFailedPrompt()
 {
     m_state = 0xb;
-    g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-    if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554968, g_fe_554994);
-        g_fe_554994 = 0;
-    }
-    g_fe_554990 = 0;
+    g_widgetMgr.m_w4A30.ReleaseInline();
     FeSetPrompt(7, g_textBank->strings[0xB2], 5, false);
 }
 
@@ -149,13 +143,7 @@ void COnlineScreen3AC0C0::HandleLobbyStatus()
 // The text arrived: close the entry widget, lay the text out in the text box and add the scroll bar.
 void COnlineScreen3AC0C0::ShowTermsText()
 {
-    g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-    if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554968, g_fe_554994);
-        g_fe_554994 = 0;
-    }
-    g_fe_554990 = 0;
+    g_widgetMgr.m_w4A30.ReleaseInline();
     g_widgetMgr.m_w4A70.Setup(&s_textPos, &s_textSize, (const unsigned short *)m_text, 0x65);
     short rows = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
     CFeListPos *list = &m_list;

@@ -75,7 +75,13 @@ struct CFeTexDict
         list->heap->freeList = block;
     }
 
-    char          m_pad00[0x2C];
+    char          m_pad00[0x14];
+    // +0x14 (0x557A34): the frontend's texture id, the `parent` every widget passes to Alloc. esc70: the
+    // game reads it as a member of this address-taken object, so LTCG keeps its loads in order with
+    // stores through pointers and reloads it after calls. The standalone `g_feTextureId` (fecommon.h)
+    // lets LTCG move the load (Show 0xC6690). MERGE ITEM: convert every g_feTextureId use to this member.
+    int           m_textureId;
+    char          m_pad18[0x14];
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)
 };
 extern CFeTexDict g_feTexDict;          // 0x00557A20

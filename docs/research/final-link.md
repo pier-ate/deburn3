@@ -967,3 +967,38 @@ b->next = used; used->prev = b; }` (the `!used` arm first; one hoisted store, or
 25 lines). The two lines left are the SIB order of the entry loads (`[edx+eax+4]`, game `[eax+edx+4]`), unchanged by
 eight address forms.
 
+## esc70 standalone globals that are fields of an address-taken object (2026-10-13)
+
+Report: `build/reports/esc70_culprits.txt`. Links `build/finallink_esc70` (start) and `build/finallink_esc70b`.
+
+**The blame counts mostly name suspects, not causes.** Re-ranked from finalclass `nm=` (D4700 17, Alloc 0x1C6850 14,
+0xCCC90 13, SetPromptTexts 0xCBE40 12, LoadStep 0x15F10, Open 0xB9620, SetText 0xC9240 10 each), but the
+neighbours' first differing instructions are mostly elsewhere: PollPrompts 0x8A940 differs at the call of 0xECB60
+(the game passes `&this->m_18` in ECX, ours pushes it), not at 0xCCC90 whose entry is already the game's.
+Several Alloc and Free neighbours differ for one shared reason instead.
+
+**Rule (esc70).** LTCG's alias analysis treats a global whose address is never taken as unreachable through any
+pointer. Its loads move above stores through pointers, and its value stays in a register across calls. The
+game's data here are fields of address-taken objects: every widget passes `this` to calls and links itself into
+`g_feWidgets`, and `g_feTexDict` (0x557A20) is the `this` of Alloc/Free. Their loads stay in order after pointer
+stores and are reloaded after every call. Our standalone `extern` views of those fields (`g_fe_554968` =
+`g_widgetMgr.m_w4A30.m_layer`, `g_feTextureId` = `g_feTexDict+0x14`, ...) are not aliasable, so matched callers
+differ in the final link. The harness cannot see this: its stand-ins make every global look the same.
+Fix: access the field through the object.
+
+| function | standalone global | link before -> after |
+|---|---|---|
+| ShowLoadFailedPrompt 0xA5D80 | g_fe_554968/554990/554994/55496A: our link kept the layer in ESI across Free; the game reloads `movsx ecx,[0x554968]`. Now `g_widgetMgr.m_w4A30.ReleaseInline()` (textpanel.h, the same body) | differs -> masked-equal |
+| ShowTermsText 0xA59A0 | the same block, the same fix | first diff #0 -> #51 |
+| Show 0xC6690 | g_feTextureId load hoisted above the m_active/m_0B byte stores. Now `g_feTexDict.m_textureId` (new member, feheap.h) | differs -> masked-equal |
+| NextSprite 0xC3CA0 | g_feTextureId load sunk below the counter store (the game keeps it first) | differs -> masked-equal |
+| Start 0xB9C30 | g_feTextureId order | first diff #4 -> #17 (0x464658/0x557990 load order left) |
+
+All five stay harness MATCH. finallink_esc70 -> esc70b per function: 7 better, 3 worse. The 3 worse (0x3A740,
+0x15BC50, 0x172E80) are in TUs another agent (p588_lit) was editing during the run, not in files touched here.
+`build/agent_esc70/inobj.py [lo hi]` lists the standalone globals inside an object's extent with their use counts:
+61 inside g_widgetMgr's range (0x54FF30..0x557A20; the g_fe_5549xx online-entry fields alone have about 250 uses)
+and 14 inside 0x557A20..0x557A80 (g_feTextureId 116 uses, g_feHeapLayers = m_layers 106; whether g_feScreenPhase,
+g_feScreenTimer, g_feCurrentScreen at +0x3C..+0x50 are members too is not yet checked: test with a sublink
+before converting them). `build/agent_esc70/sl.py` is esc69's sublink with VA-to-symbol lookup from src_va.csv.
+

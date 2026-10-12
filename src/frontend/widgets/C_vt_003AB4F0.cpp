@@ -25,11 +25,11 @@ extern float g_fe_56FDFC;               // 0x0056FDFC
 extern CTexture *g_feTexture464660;     // 0x00464660
 extern CVec4 g_fe_557970;               // 0x00557970
 
-// FUNCTION: 0x000ba100 ?Update@C_vt_003AB4F0@@QAEXXZ (NONMATCHING only scheduling: game loads g_feTextureId into ECX before the movsx of m_layer, and sinks the m_38 store and the g_feTexture464660 load to just before the SetImage argument pushes; frame/locals/stores match; tried: local layer/texId, tex local, store at the end/after uv0/directly after Alloc)
+// FUNCTION: 0x000ba100 ?Update@C_vt_003AB4F0@@QAEXXZ (NONMATCHING only scheduling: game loads g_feTextureId into ECX before the movsx of m_layer, and sinks the m_38 store and the g_feTexture464660 load to just before the SetImage argument pushes; frame/locals/stores match; tried: local layer/texId, tex local, store at the end/after uv0/directly after Alloc, esc70 g_feTexDict.m_textureId member (unchanged in the harness); lead (esc70 rule): the game's load order looks like g_feTexture464660 is a member of an address-taken object (its load stays after the m_38 store) while the 0x56FDxx floats are free)
 // Builds the fader's image sprite (+0x38) from the texture the front end loaded.
 void C_vt_003AB4F0::Update()
 {
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, m_layer + 2);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 2);
     float base = g_fe_56FD1C;
     CVec2 uv0(base, base);
     Raw<CFeSprite *>(0x38) = spr;
@@ -52,7 +52,7 @@ extern CTexture *g_feTexture464658;     // 0x00464658
 void C_vt_003AB4F0::Start(int mode)
 {
     CVec4 colour;
-    int tmp1 = g_feTextureId;
+    int tmp1 = g_feTexDict.m_textureId;
     CVec4 base;
     CVec4 tmp3;
     CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(tmp1, m_layer + 1);
@@ -249,7 +249,7 @@ bool C_vt_003AB4F0::Open(int mode)
     CONV_STACK_THIS();                  // this and mode on the stack, ret 8 (as the old stand-ins; keeps the callers' matches)
     CONV_STACK(mode);
     int layer = m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     m_active = true;
     m_0B = false;
     m_style = (char)mode;

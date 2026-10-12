@@ -243,7 +243,7 @@ bool C_vt_003AB518::IsDone()
 void C_vt_003AB518::NextSprite()
 {
     C518Data &d = *(C518Data *)m_data;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;  // esc70: the member keeps this load above the counter store
     int slot = (int)d.counter % 32;
     d.counter++;
     if (!d.sprites[slot])
