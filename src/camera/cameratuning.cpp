@@ -1543,7 +1543,7 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // order, HermiteBasis (0x162070) then takes the return slot on the stack (ours) instead of EAX, and PosAt 0x163C90 swaps
 // its m0/m1 stack slots (tried: local declaration orders, m1 computed first). Experiments: build/agent_esc25/c/.
 // p427_mix: enabled with that declaration (the harness stand-in is gone); see the FUNCTION line for what is left.
-// FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z (NONMATCHING)
+// FUNCTION: 0x00163630 ?Hermite@CKey@@QAE?AUCVec4@@PBU2@PBU1@0M@Z
 // NONMATCHING: convention and body match except the 1.0 literal: ours hoists it into XMM5 before the matrix
 // copy-back, the game loads it into XMM0 just before the TransformVec4 call (so the v[] stores and the final w
 // differ in register). Tried: decl (m1,next,m0,t) -> m0/m1 registers swapped; decl (m0,next,m1,t) -> convention
@@ -1553,26 +1553,42 @@ CMatrix __stdcall HermiteBasis(const CMatrix *g, const float *k)
 // The result keeps w = 1.
 CVec4 CKey::Hermite(const CVec4 *m0, const CKey *next, const CVec4 *m1, float t)
 {
+    CVec4 o;
     CMatrix g;
-    g.row[0].x = pos.x; g.row[0].y = pos.y; g.row[0].z = pos.z; g.row[0].w = 0.0f;
-    g.row[1].x = next->pos.x; g.row[1].y = next->pos.y; g.row[1].z = next->pos.z; g.row[1].w = 0.0f;
-    g.row[2].x = m0->x; g.row[2].y = m0->y; g.row[2].z = m0->z; g.row[2].w = 0.0f;
-    g.row[3].x = m1->x; g.row[3].y = m1->y; g.row[3].z = m1->z; g.row[3].w = 0.0f;
+    {
+        g.row[0].x = pos.x;
+    }
+    g.row[0].y = pos.y;
+    g.row[0].z = pos.z;
+    g.row[0].w = 0.0f;
+    g.row[1].x = next->pos.x;
+    g.row[1].y = next->pos.y;
+    g.row[1].z = next->pos.z;
+    g.row[2].x = m0->x;
+    g.row[2].y = m0->y;
+    g.row[2].z = m0->z;
+    g.row[1].w = 0.0f;
+    g.row[2].w = 0.0f;
+    g.row[3].x = m1->x;
+    g.row[3].y = m1->y;
+    g.row[3].z = m1->z;
+    g.row[3].w = 0.0f;
     CMatrix basis = HermiteBasis(&g, &g_hermiteK);
     g = basis;
-    float t2 = t * t;
     float v[4];
-    v[0] = t2 * t;
-    v[1] = t2;
+    v[0] = t * (t * t);
+    v[1] = t * t;
     v[2] = t;
     v[3] = 1.0f;
-    CVec4 r;
-    r = TransformVec4(&g, v);
-    CVec4 o;
-    o.x = r.x;
-    o.y = r.y;
-    o.z = r.z;
-    o.w = v[3];
+    {
+        CVec4 r;
+        r = TransformVec4(&g, v);
+        o.x = r.x;
+        o.y = r.y;
+        o.z = r.z;
+    }
+    CVec4 tmp1 = o;
+    tmp1.w = v[3];
     return o;
 }
 

@@ -911,24 +911,21 @@ void CNetSession::Func_FCD60(int id)
 bool LobbyPlayerCallback(const char *name, int id, bool joined, int v4, int v5, unsigned flags,
                          const char *text, bool refresh, CNetSession *session);
 
-// FUNCTION: 0x000fd6b0 (NONMATCHING only the lobby slot-19 call set-up: the game loads the vtable pointer ([esi+0x937c]) before the six pushes and puts the two session stores between the pushes, ours loads it after the stores via ECX and has the stores earlier; everything before it matches; tried: the view-class virtual call, lobby pointer local)
+// FUNCTION: 0x000fd6b0
 // Drops every player (their pointers move to the previous-players list at +0x50) and asks the lobby
 // (slot 19) to start listening for the host's player list, with the callback below.
 void CNetSession::Func_FD6B0()
 {
-    char *self = (char *)this;
-    *(int *)(self + 0x30D9C) = 0;
+    *(int *)(((char *)(char *)this) + 0x30D9C) = 0;
     ResetMessages();
-    *(int *)(self + 0x70) = 0;
+    *(int *)(((char *)(char *)this) + 0x70) = 0;
     for (int i = 0; i < m_numPlayers; i++) {
-        *(CNetPlayer **)(self + 0x50 + i * 4) = m_players[i];
-        (*(int *)(self + 0x70))++;
+        *(CNetPlayer * *)(((char *)(char *)this) + 0x50 + i * 4) = m_players[i];
+        (*(int *)(((char *)(char *)this) + 0x70))++;
         m_players[i] = 0;
     }
-    CLobbyClient *lobby = &m_lobby;
-    m_numPlayers = 0;
-    self[5] = 0;
-    ((SLobbySlot19View *)lobby)->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
+    ((char *)(char *)this)[5] = m_numPlayers = 0;
+    ((SLobbySlot19View *)(&m_lobby))->Start(0, -1, 0, 100, LobbyPlayerCallback, this);
 }
 
 // FUNCTION: 0x000fd710
