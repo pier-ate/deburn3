@@ -2,6 +2,7 @@
 // headers H1 H2 H3 H5 H4 H6). Not yet decompiled here: Activate (0x778D0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"            // g_k3A69B4 g_k3A5600
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/flow.h"
@@ -109,8 +110,8 @@ void C_vt_003AC014::Slot0()
     if (g_fe_463AF0 == 0) {
         int count = *(int *)((char *)&g_race + 0x2D0A0);
         float f = (float)count * 0.142857149f;
-        f = f * 0.2f;
-        f = f + 0.8f;
+        f = f * g_k3A69B4;
+        f = f + g_k3A5600;
         if (f > 1.0f)
             f = 1.0f;
         RenderLoadingFrame(f);

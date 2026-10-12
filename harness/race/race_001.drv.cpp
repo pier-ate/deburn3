@@ -1,4 +1,5 @@
 // Harness driver for src/race/race_001.cpp: call sites shaped like the originals.
+extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
 #include "race/flowrecord.h"
 #include "camera/C_vt_003A93D0.h"
 #include "race/playerflow.h"

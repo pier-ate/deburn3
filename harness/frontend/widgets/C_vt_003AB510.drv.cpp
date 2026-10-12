@@ -1,5 +1,6 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB510.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_FREEROOT

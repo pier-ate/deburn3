@@ -1,6 +1,7 @@
 // Front-end screen g_screenMgr.m_s0D28 (C_vt_003ABE3C) and neighbours (config/tu_split.csv tu 235,
 // 0x87600-0x89950). Only the small helpers are decompiled so far.
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k3A7950 g_k3A1234
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -345,7 +346,7 @@ bool CMaskScreenView::Func_87D30()
 {
     Init(false, 0, g_fe_463C8C);
     m_38 = 3;
-    *(float *)m_pad40 = 20.0f;
+    *(float *)m_pad40 = g_k3A7950;
     int value = 21;
     FormatInt(&value, (UTF16 *)m_44, g_textBank->strings[0x126]);
     const unsigned short *text = (const unsigned short *)m_44;
@@ -630,7 +631,7 @@ void CMaskScreenView::Func_887C0()
     if (!NetAllPlayersFinished())
         return;
     m_3c += g_audio4AE1FC;
-    if (m_3c > 115.0f) {
+    if (m_3c > g_k3A1234) {
         if ((m_mask & 0x200000ui64) == 0x200000ui64) {
             Func_88720();
             return;

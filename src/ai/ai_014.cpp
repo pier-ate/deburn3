@@ -220,7 +220,7 @@ void CB3AIAvoidance::GenerateTarget()
         float ms = MaxF(5.0f, (minC / g_aiTuning.m_avoidSteeringFactor) * 2.0f);
         CVec4 pos = m_owner->m_car->m_matrix->row[3];
         m_460 += Vec4Add(*(CVec4 *)((char *)m_owner + 0x1AD0) * ms, pos);
-        float mc = 500.0f;
+        float mc = g_k3A2808;
         int q4 = (m_441 - m_442) / 4;
         int a = m_442 + q4, b = m_441 - q4;
         if (a < b) {
@@ -282,7 +282,7 @@ void CB3AIAvoidance::GenerateTarget()
         }
         L = best;
         R = best;
-        float mc = 500.0f;
+        float mc = g_k3A2808;
         int q4 = (m_441 - m_442) / 4;
         int a = m_442 + q4, b = m_441 - q4;
         if (a < b) {
@@ -323,7 +323,7 @@ static __forceinline void ClearTables(CB3AIAvoidanceMap *map)
 {
     for (int i = 0; i < 256; i++) {
         map->m_b[i] = 0xFF;
-        float scaled = ClampF(500.0f, -500.0f, 500.0f) * 32767.0f;
+        float scaled = ClampF(g_k3A2808, -500.0f, g_k3A2808) * 32767.0f;
         map->m_c[i] = (short)(scaled * 0.002f);
         map->m_a[i] = 0;
     }
@@ -405,7 +405,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
             map->m_a[i] = (signed char)kind;
         }
         if (dist < map->m_c[i] * (500.0f / 32767.0f)) {
-            float scaled = ClampF(dist, -500.0f, 500.0f) * 32767.0f;
+            float scaled = ClampF(dist, -500.0f, g_k3A2808) * 32767.0f;
             map->m_c[i] = (short)(scaled * 0.002f);
         }
     }
@@ -688,7 +688,7 @@ Common:
 
 Fill:
     cover = (8.0f - cover) * map->m_450 + cover;
-    dist = (500.0f - dist) * map->m_450 + dist;
+    dist = (g_k3A2808 - dist) * map->m_450 + dist;
     if (A <= B) {
         int hi = (int)((E1 + B) * g_aiRiskScale);
         if (hi + 0x80 >= 0) {
@@ -919,7 +919,7 @@ void CB3AIAvoidanceMap::AddSpan(CRoadSeg *seg, unsigned short node, signed char 
             m_a[lo] = risk;
         }
         if (m_c[lo] * (500.0f / 32767.0f) > c) {
-            float scaled = ClampF(c, -500.0f, 500.0f) * 32767.0f;
+            float scaled = ClampF(c, -500.0f, g_k3A2808) * 32767.0f;
             m_c[lo] = (short)(scaled * 0.002f);
         }
     }

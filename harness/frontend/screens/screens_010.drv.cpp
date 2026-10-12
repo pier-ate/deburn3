@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/screens_010.cpp.
+extern const float g_k3A2928 = 100.0f;      // 0x003A2928 (rdataconst.h)
 #include "frontend/fescreen.h"
 #include "cg1/unicode.h"
 #include "track/series.h"

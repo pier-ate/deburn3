@@ -1,6 +1,7 @@
 // Music player (CMusicPlayer at 0x004115E8; provisional; config/tu_split.csv tu 415,
 // 0x152E00-0x155720, .CRT$XCU segment 396; header blocks H1 H2 H3 H5 H4).
 // Only the small methods are decompiled so far. The layout is include/audio/musicplayerdata.h.
+#include "core/rdataconst.h"            // g_k3A7F34 g_k3A7ED8
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include <stdio.h>
@@ -1314,7 +1315,7 @@ void CMusicPlayerImpl::Func_154A70()
         }
         if (MP_RAW(int, 0x5F4) != 0xB) {
             if (Func_153580() < 20000) {
-                MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * 10.0f + 60.0f;
+                MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + 60.0f;
                 return;
             }
             Func_153390();
@@ -1386,7 +1387,7 @@ void CMusicPlayerImpl::Func_154A70()
         MP_RAW(int, 0x5F4) = 9;
     case 9:
         Func_154270();
-        MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * 10.0f + 60.0f;
+        MP_RAW(float, 0x610) = g_rand4A1BE0.Float() * g_k3A7F34 + 60.0f;
         if (!Func_1538D0()) {
             if ((signed char)m_flags618 >= 0 && (((CMusicPlayer *)this)->IsIdle() || !((CMusicPlayer *)this)->IsReady()))
                 ((CMusicPlayer *)this)->Restart();
@@ -1514,7 +1515,7 @@ bool CMusicPlayer::Func_153BE0(int a)
     case 6: case 0x17: {
         mp->Func_155330();
         unsigned r = g_rand4A1BE0.Int();
-        MP<float>(mp, 0x610) = (float)r * g_breakerRandScale * 10.0f + 60.0f;
+        MP<float>(mp, 0x610) = (float)r * g_breakerRandScale * g_k3A7F34 + 60.0f;
         if (MP<char>(mp, 0x62E) && mp->m_state) {
             if (a == 5)
                 MP<unsigned char>(mp, 0x564) |= 4;
@@ -1551,7 +1552,7 @@ bool CMusicPlayer::Func_153BE0(int a)
     }
 apply:
     mp->SetModeOol(a);
-    float v = (float)g_audioVolumeA * 0.01f;
+    float v = (float)g_audioVolumeA * g_k3A7ED8;
     MP<float>(mp, 0x620) = g_musicScale3EC928 * v;
     float v2 = g_musicScale3EC92C * v;
     MP<float>(mp, 0x0) = v;

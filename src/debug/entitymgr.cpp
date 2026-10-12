@@ -2,6 +2,7 @@
 // overlays. Xbox build only. The manager is a huge object whose layout is unknown; members are
 // reached through Field<T>(this, offset) until it is understood. Names are placeholders.
 #include <string.h>
+#include "core/rdataconst.h"            // g_k3A5FF0
 #include <stddef.h>
 #include <xtl.h>
 #include "ai/airoad.h"
@@ -335,9 +336,9 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 // Late in a race (past 1800 s, 2400 s with the front-end flag) retires every racer that hasn't finished.
 void EntityMgr_RetireLate(CEntityMgr *mgr)
 {
-    float limit = 1800.0f;
+    float limit = g_k3A5FF0;
     if (g_fe_5A3759)
-        limit = 2400.0f;
+        limit = g_k3A5FF4;
     if (!Field<bool>(mgr, 0x144333) && Field<float>(mgr, 0x20) > limit) {
         for (int i = 0; i < Field<int>(mgr, kMgrNumRacers); i++) {
             CRacer *racer = (CRacer *)((char *)mgr + kMgrRacers + i * 0x27E0);

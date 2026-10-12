@@ -1,4 +1,5 @@
 // Harness driver for src/world/world_002.cpp.
+extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "core/vec4.h"
 #include "core/vec2.h"
 #include "core/conv.h"

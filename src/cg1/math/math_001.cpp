@@ -1,6 +1,7 @@
 // Math library 2 (SSE geometry), config/tu_split.csv tu 521 (0x1AF980-0x1B2B90). Only the small
 // functions are decompiled so far.
 #include "cg1/math_001.h"
+#include "core/rdataconst.h"          // g_k3A2808
 #include "cg1/spheretree.h"
 #include "vehicle/collisionhull.h"
 #include "core/conv.h"
@@ -660,7 +661,7 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh)
     origin.x = (float)mesh->m_origin[0];
     origin.y = (float)mesh->m_origin[1];
     origin.z = (float)mesh->m_origin[2];
-    CVec4 shift = origin * 500.0f;
+    CVec4 shift = origin * g_k3A2808;
     const unsigned short *p = mesh->m_verts + index * 3;
     CVec4 v;
     v.x = (float)p[0];

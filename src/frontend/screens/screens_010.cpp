@@ -2,6 +2,7 @@
 // (config/tu_split.csv tu 197, 0x76A10-0x77430, .CRT$XCU segment 189: headers H1 H2 H3 H5 H4 H6).
 // The TU really starts at 0x769F0 (C_vt_003ABF74::Activate; 0x76A10 is inside it).
 #include <float.h>
+#include "core/rdataconst.h"            // g_k3A2928
 #include <stdio.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
@@ -383,7 +384,7 @@ void C_vt_003ABF64::Slot3(int arg)
         float rest = m_value;
         rest -= (int)(rest / 60.0f) * 60.0f;
         seconds = (int)rest;
-        hundredths = (int)((rest - seconds) * 100.0f) % 100;
+        hundredths = (int)((rest - seconds) * g_k3A2928) % 100;
     }
     _snprintf(text, sizeof(text), "%s: %02d:%02d:%02d", m_name, minutes, seconds, hundredths);
     Utf8ToUnicode(text, (UTF16 *)arg, sizeof(text));

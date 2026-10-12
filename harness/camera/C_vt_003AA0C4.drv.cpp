@@ -1,4 +1,5 @@
 // Harness driver for src/camera/C_vt_003AA0C4.cpp.
+extern const float g_k39A25C = 1.5707964f;  // 0x0039A25C (rdataconst.h)
 #include "race/playerflow.h"
 #include "common/pin.h"
 #include "core/vec4.h"

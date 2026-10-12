@@ -1,4 +1,5 @@
 // Harness driver for src/ai/C_vt_003A94F4.cpp.
+extern const float g_k3925A4 = 1.4f;        // 0x003925A4 (rdataconst.h)
 #include "ai/C_vt_003A94F4.h"
 #include "game/racers.h"
 #include "common/conv.h"

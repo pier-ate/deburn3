@@ -3450,7 +3450,7 @@ bool CTrafficCar::Advance(int flags)
     GetFrame(pathParam, frame);
     frame->m_40 = frame->m.row[3];
     if (m_lateral != 0.0f) {
-        float lim = p->curve.m_table->entries[i].m_04 * 0.28f;
+        float lim = p->curve.m_table->entries[i].m_04 * g_k3A5A58;
         float v = ClampF(0.0f - m_lateral, 0.0f - lim, lim);
         frame->m_40 += frame->m.row[0] * v;
     }

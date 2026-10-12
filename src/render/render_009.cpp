@@ -1,5 +1,6 @@
 // render_009 (config/tu_split.csv tu 67, 0x38C60-0x3A840, .CRT$XCU segment 61).
 // Projected-light volumes (include/render/lightvolume.h).
+#include "core/rdataconst.h"            // g_k395D78
 #include "core/hconst/h1.h"
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
@@ -196,7 +197,7 @@ void CLightVolume::Setup(void *vb, int mode, const CLightBox &box, int *type, fl
         axis.y = 0.0f;
         axis.z = 1.0f;
         float radians = g_worldTime * spin * 6.2831855f;
-        matrix = CMatrix::Rotation(axis, radians * 57.29578f);
+        matrix = CMatrix::Rotation(axis, radians * g_k395D78);
     }
     SetType(type);
     if (*this->type == 9)

@@ -1,4 +1,5 @@
 // Harness driver for src/input/input_001.cpp (game options).
+extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "input/options.h"
 #include "game/raceobj.h"
 

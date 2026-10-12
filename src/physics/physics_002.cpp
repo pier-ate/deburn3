@@ -3,6 +3,7 @@
 #include <string.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/vec4.h"
+#include "core/rdataconst.h"            // g_k3A7950 g_k3A69BC
 #include "core/conv.h"
 #include "physics/partfx.h"
 #include "audio/trackaudio.h"
@@ -708,7 +709,7 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
     if (type == 0)
         dir = -20.0f;
     else if (type == 1)
-        dir = 20.0f;
+        dir = g_k3A7950;
     else
         return;
     float amount = dir * intensity * 2.0f;
@@ -729,7 +730,7 @@ void CPartFx::Func_129D00(int type, float duration, float intensity)
         angle -= 360.0f;
     float lim;
     {
-        float x, hi = 20.0f, lo = -20.0f;
+        float x, hi = g_k3A7950, lo = -20.0f;
         x = amount - angle;
 #if defined(_M_IX86)
         // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
@@ -1002,7 +1003,7 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
             v = step + v;
         float lim;
         {
-            float x = v, hi = 20.0f, lo = -20.0f;
+            float x = v, hi = g_k3A7950, lo = -20.0f;
 #if defined(_M_IX86)
             // HAND-ASM: ClampF (core/maths.h), expanded because inline_depth(0) keeps the helper out of line.
             __asm movss xmm0, x
@@ -1732,7 +1733,7 @@ void CPartFx::Func_12E3A0(int part)
 // reduced by the step (20 x the frame time), 0x12E4D0 run and its kind count decremented.
 void CPartDyn::Func_12F820()
 {
-    float step = g_frameTime * 20.0f;
+    float step = g_frameTime * g_k3A7950;
     for (int i = 0; i < 4; i++) {
         SPartHitSlot *h = &m_hits[i];
         if (h->dirTime.w > 0.0f) {
@@ -2064,7 +2065,7 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
     probe->Func_130B40(&r, mesh, verts, 6, c3);
     probe->Func_130B40(&s, mesh, verts, 6, c4);
 
-    if (Vec4Sub(*c1, *c2).Length() < 0.05f || Vec4Sub(*c3, *c4).Length() < 0.05f) {
+    if (Vec4Sub(*c1, *c2).Length() < g_k3A69BC || Vec4Sub(*c3, *c4).Length() < g_k3A69BC) {
         probe->Func_130B40(&q, mesh, verts, 8, c1);
         probe->Func_130B40(&q2, mesh, verts, 8, c2);
         probe->Func_130B40(&r, mesh, verts, 8, c3);
@@ -2090,12 +2091,12 @@ void CPartBoxProbe::Func_130C80(CVec4 *o1, CVec4 *o2, CVec4 *o3, CVec4 *o4, CVec
         d2v = Vec4Sub(*c2, *c4);
     }
     d1v.Normalise();
-    if (d1v.Dot(Vec4Sub(*e2, A0)) < 0.05f || d1v.Dot(Vec4Sub(*e2, B0)) < 0.05f) {
+    if (d1v.Dot(Vec4Sub(*e2, A0)) < g_k3A69BC || d1v.Dot(Vec4Sub(*e2, B0)) < g_k3A69BC) {
         *e2 = *e1;
         e2->y = c1->y * 0.6f + e1->y * 0.4f;
     }
     d2v.Normalise();
-    if (d1v.Dot(Vec4Sub(*e4, *c2)) < 0.05f || d2v.Dot(Vec4Sub(*e4, *c4)) < 0.05f) {
+    if (d1v.Dot(Vec4Sub(*e4, *c2)) < g_k3A69BC || d2v.Dot(Vec4Sub(*e4, *c4)) < g_k3A69BC) {
         *e4 = *e3;
         e4->y = c2->y * 0.6f + e3->y * 0.4f;
     }
@@ -2269,7 +2270,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     fx->m_17c = cl;
     fx->m_180 = cl;
     if (!one2) {
-        float lim = g_frameTime * 20.0f;
+        float lim = g_frameTime * g_k3A7950;
         if (cl > lim) {
             AddHit(fx->m_150, dyn, &fx->m_140, cl - lim);
             fx->m_17c = lim;
@@ -2297,7 +2298,7 @@ void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh)
     out[2] = d.y - c.y;
     out[3] = h.y - g.y;
     for (int i = 0; i < 4; i++)
-        out[i] = MaxF(out[0], 0.05f);
+        out[i] = MaxF(out[0], g_k3A69BC);
 }
 
 // ---- p357_phys: 0x12C860 ----
@@ -3115,8 +3116,8 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
     c[7].y = v[10].pos.y + scale[3];
     for (int i = 0; i < 4; i++) {
         float h = c[4 + i].y - c[i].y;
-        if (h <= 0.05f)
-            h = 0.05f;
+        if (h <= g_k3A69BC)
+            h = g_k3A69BC;
         c[4 + i].y = h + c[i].y;
     }
 }

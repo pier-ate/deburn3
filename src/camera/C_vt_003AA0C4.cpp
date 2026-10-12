@@ -2,6 +2,7 @@
 // 0x15CDF0-0x15DA10, vtable 0x3AA0C4).
 #include "race/playerflow.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k39A25C
 #include "camera/C_vt_003A93D0.h"       // CCamOut
 #include "core/vec4.h"
 #include "core/maths.h"
@@ -83,7 +84,7 @@ CVec4 QuatSlerp(const CVec4 *a, const CVec4 *b, float t)
         neg = false;
     }
     if (d < 0.999f) {
-        float ang = 1.57079637f - ATan2(d, Sqrt(1.0f - d * d));
+        float ang = g_k39A25C - ATan2(d, Sqrt(1.0f - d * d));
         float inv = 1.0f / SinSeries(ang);
         w0 = SinSeries(ang * w0) * inv;
         w1 = SinSeries(ang * t) * inv;

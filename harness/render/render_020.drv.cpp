@@ -1,6 +1,7 @@
 // Harness driver for src/render/render_020.cpp (run with d3d.standins.cpp and rw.standins.cpp).
 // 0x17F840: DrawSparks(pool) for 4 pools (stride 0xE150), then EndSparks.
 // HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
+extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #include "render/sparkpool.h"
 #include "common/pin.h"
 #include <xtl.h>

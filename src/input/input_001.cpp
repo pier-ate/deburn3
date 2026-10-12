@@ -2,6 +2,7 @@
 // rumble settings. The object is CRaceObj+0x7000 (0x004AE1A0); see include/input/options.h.
 #include "input/options.h"
 #include "game/raceobj.h"
+#include "core/rdataconst.h"            // g_k3A7ED8
 
 #include <string.h>
 
@@ -57,8 +58,8 @@ void CGameOptions::Apply()
 // FUNCTION: 0x00020860
 void CGameOptions::ApplySound()
 {
-    g_soundMgr.SetSfxVolume(musicVolume * 0.01f);
-    g_sfxVolume = sfxVolume * 0.01f;
+    g_soundMgr.SetSfxVolume(musicVolume * g_k3A7ED8);
+    g_sfxVolume = sfxVolume * g_k3A7ED8;
     g_sfxVolume2 = g_sfxVolume;
     g_sfxLevelA = g_sfxScaleA * g_sfxVolume;
     g_sfxLevelB = g_sfxScaleB * g_sfxVolume;

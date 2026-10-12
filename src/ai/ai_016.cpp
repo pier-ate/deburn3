@@ -196,7 +196,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
         float c = KeyCross(p, u);
         float disc = b * b - c * a * 4.0f;
         float root = sqrtf(disc);
-        if (Abs(a) < 0.01f)
+        if (Abs(a) < g_k3A7ED8)
             return 0.0f - c / b;
         return (root - b) / (a * 2.0f);
     }
@@ -2082,12 +2082,12 @@ void CB3AIDriver::GenerateProfile()
                 }
         } else {
             const CAIProfileRec *rec = (const CAIProfileRec *)g_pickupState[3] + slot;
-            m_9e4 = rec->m_97 * 0.01f;
-            m_9e8 = rec->m_93 * 0.01f;
-            m_9ec = rec->m_90 * 0.01f;
-            m_9f0 = rec->m_92 * 0.01f;
+            m_9e4 = rec->m_97 * g_k3A7ED8;
+            m_9e8 = rec->m_93 * g_k3A7ED8;
+            m_9ec = rec->m_90 * g_k3A7ED8;
+            m_9f0 = rec->m_92 * g_k3A7ED8;
             m_9e0 = m_9ec;
-            m_9f4 = rec->m_91 * 0.01f;
+            m_9f4 = rec->m_91 * g_k3A7ED8;
             m_9f8 = rec->m_95;
             m_a12 = (rec->m_96 & 1) == 1;
             int n = ((CSnapSessionSlots *)g_session)->Slot6();
@@ -2126,7 +2126,7 @@ float CB3AIDriver::TargetSpeedA()
         float adj = ClampF(d->m_a04, -4.0f, 4.0f);
         float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x230) * 4) + adj;
         if (k < g_k3A7ED8)
-            k = 0.01f;
+            k = g_k3A7ED8;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }
     return g_aiTuning.m_minSpeedMps;
@@ -2149,7 +2149,7 @@ float CB3AIDriver::TargetSpeedB()
         float adj = ClampF(d->m_a04, -4.0f, 4.0f);
         float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x1F0) * 4) + adj;
         if (k < g_k3A7ED8)
-            k = 0.01f;
+            k = g_k3A7ED8;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }
     return g_aiTuning.m_topSpeedMps;
@@ -2167,7 +2167,7 @@ float CB3AIDriver::SpeedForSteering(float speed)
     float v = g_aiTuning.m_minSpeedMps + want;
     float r;
     if (d->m_213) {
-        v *= 1.45f;
+        v *= g_k3A2AB4;
         r = MinF(v, speed);
     } else
         r = MinF(v, speed);
@@ -3378,7 +3378,7 @@ float CB3AIDriver::CalcSpeedMatchSpeed(float speed)
     float speedB = g_slotCars[d->m_target->m_slot].car->velocity.w;
     float gap = CarGapAhead((const CCarEntity *)d->m_racer, (const CCarEntity *)d->m_target);
     bool ahead = gap > 0.0f;
-    float adj = ClampF(gap * 0.01f, -1.0f, 1.0f);
+    float adj = ClampF(gap * g_k3A7ED8, -1.0f, 1.0f);
     float matched = MaxF(g_aiTuning.m_minSpeedMps, adj * speedB + speedB);
     if (d->m_mode == 5) {
         float r = ClampF(matched, speedA - 1.0f, speedA + 1.0f);

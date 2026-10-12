@@ -5,6 +5,7 @@
 #include <stddef.h>
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/defs.h"
+#include "core/rdataconst.h"            // g_k395BE0
 #include <xtl.h>
 #include "rw/rwcore.h"
 #include "render/graphicsmgr.h"
@@ -764,10 +765,10 @@ void CTrail::Init(int type)
     def = &g_trailDefs[type];
     pools[0].Init(false, def);
     pools[1].Init(true, def);
-    colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * 128.0f;
-    colour[1] = ToVec4(def->colour[1][0], def->colour[1][1], def->colour[1][2], def->colour[1][3]) * 128.0f;
-    colour[2] = ToVec4(def->colour[2][0], def->colour[2][1], def->colour[2][2], def->colour[2][3]) * 128.0f;
-    colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * 128.0f;
+    colour[0] = ToVec4(def->colour[0][0], def->colour[0][1], def->colour[0][2], def->colour[0][3]) * g_k395BE0;
+    colour[1] = ToVec4(def->colour[1][0], def->colour[1][1], def->colour[1][2], def->colour[1][3]) * g_k395BE0;
+    colour[2] = ToVec4(def->colour[2][0], def->colour[2][1], def->colour[2][2], def->colour[2][3]) * g_k395BE0;
+    colour[3] = ToVec4(def->colour[3][0], def->colour[3][1], def->colour[3][2], def->colour[3][3]) * g_k395BE0;
 }
 
 // FUNCTION: 0x000365d0  (NONMATCHING: register allocation; pos/vel arrive in EAX/EDI, the game keeps them on the stack)

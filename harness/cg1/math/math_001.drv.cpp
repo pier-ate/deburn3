@@ -1,4 +1,5 @@
 // Harness driver for src/cg1/math/math_001.cpp.
+extern const float g_k3A2808 = 500.0f;  // 0x003A2808 (rdataconst.h)
 #include "cg1/math_001.h"
 #include "cg1/spheretree.h"
 #include "camera/cameratuning.h"

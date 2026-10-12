@@ -2,6 +2,7 @@
 // .CRT$XCU segment 310: headers H1 H2 H3 H5 H4 H6). Only Release is decompiled so far.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
+#include "core/rdataconst.h"            // g_k39BF24
 #include "frontend/widgetmgr.h"
 #include "frontend/screenmgr.h"
 #include "frontend/fecommon.h"
@@ -80,7 +81,7 @@ void C_vt_003AB510::Slot0(int arg)
         float now = g_audioTime;
         float w;
         if (now - *(float *)&m_2c > 2.0f)
-            w = Sin((now - (float)(int)now) * 3.14159274f) + 0.5f;
+            w = Sin((now - (float)(int)now) * g_k39BF24) + 0.5f;
         else
             w = 0.0f;
         white.w = w;

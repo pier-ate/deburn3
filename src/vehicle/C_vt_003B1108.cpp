@@ -3,6 +3,7 @@
 #include <stddef.h>
 #include "core/defs.h"
 #include "vehicle/vtcar.h"
+#include "core/rdataconst.h"            // g_k3A69C4
 #include "vehicle/playercar.h"
 #include "vehicle/vehiclesim.h"
 #include "vehicle/netsnapshot.h"
@@ -42,9 +43,9 @@ void CVtCar::Func_106D00(float dt)
         m_E0 *= 0.98f;
     } else if (m_212) {
         float side = Abs(m_matrix->row[0].Dot(m_170));
-        if (speed < 0.1f && side < 0.1f)
+        if (speed < g_k3A69C4 && side < g_k3A69C4)
             m_E0 = g_vecZero4A3830;
-        if (m_212 && side < 0.1f) {
+        if (m_212 && side < g_k3A69C4) {
             Func_106630((CPlayerCar *)this);
             CVec4 d;
             d = m_matrix->row[1] * m_matrix->row[1].Dot(m_E0);
@@ -731,7 +732,7 @@ bool __stdcall BindMgrObj(struct CCarObject *car, int part, char kind, struct CM
         o->m_208 = (CHull *)&o->m_2c0;
         o->m_1cc = w;
         ((CHullVec *)&o->m_1e0)->Set(-0.1f, 0.0f - w, 0.0f - w);
-        ((CHullVec *)&o->m_1d0)->Set(0.1f, w, w);
+        ((CHullVec *)&o->m_1d0)->Set(g_k3A69C4, w, w);
         InitBoxHull(o);
         o->m_260 = CVec4(_mm_setzero_ps());
         o->m_1f8 = 0.7f;

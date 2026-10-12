@@ -104,17 +104,17 @@ int SFxObj::ClassifyAxes()
     float a = AngleBetween(&g_vecUp, &m_axes[1]);
     if (a < 40.0f)
         return 1;
-    if (a > 140.0f)
+    if (a > g_k395D54)
         return 2;
     a = AngleBetween(&g_vecUp, &m_axes[2]);
     if (a < 40.0f)
         return 3;
-    if (a > 140.0f)
+    if (a > g_k395D54)
         return 4;
     a = AngleBetween(&g_vecUp, &m_axes[0]);
     if (a < 40.0f)
         return 6;
-    if (a > 140.0f)
+    if (a > g_k395D54)
         return 5;
     return 0;
 }

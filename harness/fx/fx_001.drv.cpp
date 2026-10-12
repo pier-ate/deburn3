@@ -3,6 +3,7 @@
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4
 extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
+extern const float g_k395D54 = 140.0f;  // 0x00395D54 (rdataconst.h)
 #include "score/scoremessage.h"
 #include "common/pin.h"
 #include "debug/entitymgr.h"

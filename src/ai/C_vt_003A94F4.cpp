@@ -1,6 +1,7 @@
 // A per-player flow state (vtable 0x3A94F4, config/tu_split.csv tu 455, 0x168FC0-0x169490).
 // Only 0x169390 is decompiled here. Names are placeholders.
 #include "ai/C_vt_003A94F4.h"
+#include "core/rdataconst.h"            // g_k3925A4
 #include "game/racers.h"
 #include "core/random.h"
 #include <xtl.h>
@@ -34,7 +35,7 @@ void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
     FlowInt(flow, 0xA94) = 0x12;
     FlowInt(flow, 0xAA0) = 3;
     FlowInt(flow, 0xAA4) = 1;
-    FlowFloat(flow, 0xA88) = 1.4f;
+    FlowFloat(flow, 0xA88) = g_k3925A4;
     FlowInt(flow, 0xA84) = *(int *)((char *)other + 0xC2C);
     other->m_flags &= ~(unsigned __int64)0x20000;
     other = *(CPlayerFlow **)((char *)flow + 0xA80);
@@ -116,7 +117,7 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int a, int b)
             FlowInt(flow, 0xA94) = 0x13;
             FlowInt(flow, 0xAA0) = 3;
             FlowInt(flow, 0xAA4) = 1;
-            FlowFloat(flow, 0xA88) = 1.4f;
+            FlowFloat(flow, 0xA88) = g_k3925A4;
             FlowInt(flow, 0xA84) = *(int *)((char *)other + 0xC2C);
             other->m_flags &= ~(unsigned __int64)0x40000;
         }

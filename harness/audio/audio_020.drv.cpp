@@ -1,4 +1,6 @@
 // Harness driver for src/audio/audio_020.cpp.
+extern const float g_k3A7F34 = 10.0f;       // 0x003A7F34 (rdataconst.h)
+extern const float g_k3A7ED8 = 0.01f;       // 0x003A7ED8 (rdataconst.h)
 #include "audio/musicplayerdata.h"
 #include "audio/soundmgr.h"
 #include "game/racers.h"

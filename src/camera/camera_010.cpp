@@ -36,8 +36,8 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     if (car->m_engineOff == 0) {
         throttle = car->m_throttle;
         if (car->m_boosting) {
-            if (throttle < 0.8f)
-                throttle = 0.8f;
+            if (throttle < g_k3A5600)
+                throttle = g_k3A5600;
             else if (throttle > 1.0f)
                 throttle = 1.0f;
         }

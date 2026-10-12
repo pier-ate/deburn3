@@ -1,5 +1,6 @@
 // Audio engine core (config/tu_split.csv tu 559, 0x1C9500-0x1CE050): the small helpers.
 #include "cg1/audioengine.h"
+#include "core/rdataconst.h"            // g_k3A69B4
 #include "core/conv.h"
 #include "audio/musicplayerdata.h"
 #include "audio/sfxplayer.h"
@@ -443,7 +444,7 @@ void PoolStreamUpdate(CPoolStream *stream)
         }
         if ((unsigned char)c->m2f < 5 && ((CSoundHandle *)c)->IsActive()) {
             float g = RwSoundGetGain(c->handleA);
-            float fade = (float)(unsigned char)c->m2f * 0.2f;
+            float fade = (float)(unsigned char)c->m2f * g_k3A69B4;
             float v = fade * g;
             RwDspSetValueF((int)c->handleA, v);
             if (c->handleB)
@@ -458,7 +459,7 @@ void PoolStreamUpdate(CPoolStream *stream)
         if ((unsigned char)c->m2f < 5) {
             if (RwSoundHandleBusy(c->handleA)) {
                 float g = RwSoundGetGain(c->handleA);
-                float v = (1.0f - (float)(unsigned char)c->m2f * 0.2f) * g;
+                float v = (1.0f - (float)(unsigned char)c->m2f * g_k3A69B4) * g;
                 RwDspSetValueF((int)c->handleA, v);
                 if (c->handleB)
                     RwDspSetValueF((int)c->handleB, v);
@@ -1306,7 +1307,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
         }
         if (v->step < 5 && ((CVoice *)v)->IsPlaying()) {
             SPoolSoundRaw *snd = v->sound;
-            f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * 0.2f);
+            f = ((float)snd->volume * (1.0f / 255.0f)) * ((float)v->step * g_k3A69B4);
             if (v->priority < g_audioLangC)
                 f = 0.0f;
             snd->volume = (unsigned char)(unsigned)(f * 255.0f);
@@ -1337,7 +1338,7 @@ void PoolVoiceUpdate(CPoolVoice *voice)
                 }
             }
             SPoolSoundRaw *snd = v->sound;
-            f = (1.0f - (float)v->step * 0.2f) * ((float)snd->volume * (1.0f / 255.0f));
+            f = (1.0f - (float)v->step * g_k3A69B4) * ((float)snd->volume * (1.0f / 255.0f));
             if (v->priority < g_audioLangC)
                 f = 0.0f;
             snd->volume = (unsigned char)(unsigned)(f * 255.0f);
@@ -1878,7 +1879,7 @@ CVoice *CSoundPlayer::PlayLooped(const CSoundParams *params)
             q.y = lp.y;
             q.z = lp.z;
             p.v = _mm_sub_ps(p.v, q.v);
-            if (LengthSq(p) > 2500.0f)
+            if (LengthSq(p) > g_k395D58)
                 return 0;
         }
     }

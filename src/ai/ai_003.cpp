@@ -325,7 +325,7 @@ bool AIBehaviour_PickTarget(CAIBehaviour *b)
             return false;
         if (0.0f - g_aiTuning.m_maxDistanceApartBeginAttackingAhead > d)
             return false;
-        if (g_slotCars[pv->m_slot].car->velocity.w * 2.2369363f < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
+        if (g_slotCars[pv->m_slot].car->velocity.w * g_k38994C < g_aiTuning.m_minTargetSpeedConsiderAttackingMph)
             return false;
     }
     b->m_target = pick;
@@ -342,10 +342,10 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     if (!b->m_target)
         return false;
     CAIRacerView *t = (CAIRacerView *)b->m_target;
-    float tv = g_slotCars[t->m_slot].car->velocity.w * 2.2369363f;
+    float tv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
         return false;
-    float dv = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * 2.2369363f;
+    float dv = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C;
     int flag = dv > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
 #if defined(_M_IX86)
     // HAND-ASM: Criterion's inline AbsInt (core/maths.h), spelled out because inline_depth(0) is in force.
@@ -451,7 +451,7 @@ bool AIBehaviour_StartPass(CAIBehaviour *b)
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
     CSlotCar *oc = g_slotCars[o->m_slot].car;
     CSlotCar *tc = g_slotCars[t->m_slot].car;
-    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * 2.2369363f) {
+    if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tc->velocity.w * g_k38994C) {
         float dur = o->m_23e0 * g_aiTuning.m_maxTimeWaitBetweenAttacksSeconds;
         b->m_state = 5;
         b->m_startTime = g_worldTime;
@@ -550,8 +550,8 @@ bool AIBehaviour_SimilarProgress(CAIBehaviour *b)
         return false;
     CAIRacerView *t = (CAIRacerView *)b->m_target;
     CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    float dv = g_slotCars[t->m_slot].car->velocity.w * 2.2369363f
-             - g_slotCars[o->m_slot].car->velocity.w * 2.2369363f;
+    float dv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C
+             - g_slotCars[o->m_slot].car->velocity.w * g_k38994C;
     if (Abs(dv) > 20.0f)
         return false;
     float d = 0.0f - (((CRacer *)t)->progress.LapDistance() - ((CRacer *)o)->progress.LapDistance());
@@ -614,8 +614,8 @@ bool AIBehaviour_Check16A620(CAIBehaviour *b)
     if (Abs(lo - lt) > lim)
         return false;
     if (!b->m_22 && ((CAIRacerView *)b->m_owner)->m_2450 != 1) {
-        float dv = g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * 2.2369363f
-                 - g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * 2.2369363f;
+        float dv = g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
+                 - g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
         if (Abs(dv) > g_aiTuning.m_maximumDiffenceSpeedsStickySpeedMatching)
             return false;
     }
@@ -624,7 +624,7 @@ bool AIBehaviour_Check16A620(CAIBehaviour *b)
     float minSpeed = g_k3A2928;
     if (mode == 1)
         minSpeed = 60.0f;
-    if (minSpeed > g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * 2.2369363f)
+    if (minSpeed > g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C)
         return false;
     if (mode == 0 && AIOwner(b->m_target)->m_11ee)
         return false;

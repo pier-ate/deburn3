@@ -1,5 +1,7 @@
 // Harness driver for src/debug/entitymgr.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
+extern const float g_k3A5FF0 = 1800.0f;     // 0x003A5FF0 (rdataconst.h)
+extern const float g_k3A5FF4 = 2400.0f;     // 0x003A5FF4 (rdataconst.h)
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"

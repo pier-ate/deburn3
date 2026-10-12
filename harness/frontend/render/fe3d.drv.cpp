@@ -2,6 +2,7 @@
 #include "frontend/fe3d.h"
 #include "core/rdataconst.h"
 extern const float g_k3A69D0 = 65535.0f;
+extern const float g_k39922C = 0.875f;      // 0x0039922C (rdataconst.h)
 #include "frontend/feicons.h"
 #include <xtl.h>
 #include "render/graphicsmgr.h"

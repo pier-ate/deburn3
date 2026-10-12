@@ -1,4 +1,6 @@
 // Harness driver for src/frontend/screens/screens_026.cpp.
+extern const float g_k3A7950 = 20.0f;       // 0x003A7950 (rdataconst.h)
+extern const float g_k3A1234 = 115.0f;      // 0x003A1234 (rdataconst.h)
 #define SS_GLOBALS
 #define SS_ALIGNED_CALLEE
 #define SS_PLAY

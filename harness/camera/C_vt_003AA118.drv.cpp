@@ -1,5 +1,6 @@
 // Harness driver for src/camera/C_vt_003AA118.cpp.
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+extern const float g_k39BF24 = 3.1415927f;  // 0x0039BF24 (rdataconst.h)
 #include "camera/flowblend.h"
 #include "race/playerflow.h"
 #include "audio/soundmgr.h"

@@ -1,4 +1,6 @@
 // Harness driver for src/frontend/screens/C_vt_003AC014.cpp.
+extern const float g_k3A69B4 = 0.2f;        // 0x003A69B4 (rdataconst.h)
+extern const float g_k3A5600 = 0.8f;        // 0x003A5600 (rdataconst.h)
 #define SS_GLOBALS
 #define SS_R7B
 #define SS_SETTEXT

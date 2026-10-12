@@ -3,6 +3,7 @@
 // callees that are not decompiled.
 #include "ai/airoad.h"
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
+extern const float g_k3A2AB4 = 1.45f;   // 0x003A2AB4 (rdataconst.h)
 #include "ai/aiplanner.h"
 #include "ai/aibehaviour.h"
 #include "common/conv.h"

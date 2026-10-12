@@ -1,5 +1,6 @@
 // Harness driver for src/render/render_009.cpp (run with d3d.standins.cpp).
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+extern const float g_k395D78 = 57.29578f;   // 0x00395D78 (rdataconst.h)
 #include <xtl.h>
 #include "render/lightvolume.h"
 #include "common/pin.h"

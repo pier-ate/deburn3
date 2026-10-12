@@ -1,5 +1,6 @@
 // Race flow: per-player flow record and part state (config/tu_split.csv tu 448, 0x163DF0-0x166EB0).
 #include "core/conv.h"
+#include "core/rdataconst.h"            // g_k3A7F34
 #include "race/flowrecord.h"
 #include "race/playerflow.h"
 #include "game/raceobj.h"
@@ -389,7 +390,7 @@ noted:
             f = k;
             m_1C = m_1C + k;
         } else {
-            if (!(m_18 > 10.0f) || m_2C == 4)
+            if (!(m_18 > g_k3A7F34) || m_2C == 4)
                 goto done;
             CFlowNode *n = rec->Func_164920();
             if (!n)
@@ -608,8 +609,8 @@ void __fastcall FlowProjectCars(int unused, CFlowPathV *path, CFlowRecordV *rec,
             CVec4 proj = d * t;
             CVec4 q = Vec4Sub(w, proj);
             float dist = q.Length();
-            if (proj.y - w.y > 10.0f)
-                dist += 10.0f;
+            if (proj.y - w.y > g_k3A7F34)
+                dist += g_k3A7F34;
             if (dist < bestDist) {
                 bestDist = dist;
                 bestAlong = t + run;
@@ -1316,7 +1317,7 @@ void CFlowRecord::Setup()
     m_numLevels = 1;
     m_numNodes = 10;
     m_nodes = (SSphereNode *)((char *)this + 0x60);
-    m_levelRadius[4] = 10.0f;
+    m_levelRadius[4] = g_k3A7F34;
     CSphereTree::Init();
     *(CFlowLeaf **)((char *)this + 0x94) = (CFlowLeaf *)(pad1008 + 0);
     *(CFlowLeaf **)((char *)this + 0xD4) = (CFlowLeaf *)(pad1008 + 4);
@@ -1356,7 +1357,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     CFlowEntry *e = *(CFlowEntry **)((char *)node + 0x34);
     char *car = (char *)e->m_car;
     if ((CFlowKeyCar *)car == q->m_owner) {
-        q->m_best = q->m_best + 10.0f;
+        q->m_best = q->m_best + g_k3A7F34;
         return true;
     }
     bool live = q->m_live;
@@ -1373,7 +1374,7 @@ bool FlowQueryCb(SSphereNode *node, int result, SSphereHit *box, void *ctx)
     if (!live) {
         CVec4 d = Vec4Sub(*(const CVec4 *)node, q->m_pos);
         float dist = d.Length();
-        if (dist < 10.0f)
+        if (dist < g_k3A7F34)
             f = 2.0f;
         else if (dist < 20.0f)
             f = 1.5f;

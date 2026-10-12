@@ -42,8 +42,8 @@ void CGlobeMesh::Build()
             float lon = (float)(j - 32) * 0.03125f;
 
             float c = lat;
-            if (c > 0.875f)
-                c = 0.875f;
+            if (c > g_k39922C)
+                c = g_k39922C;
             else if (c < -0.875f)
                 c = -0.875f;
             c *= 1.1428572f;
@@ -66,8 +66,8 @@ CVec4 __stdcall GlobeDirection(float lon, float lat)
 {
     CMatrix m;
     m = CMatrix::Rotation(g_unitY, lon * -180.0f);
-    if (lat > 0.875f)
-        lat = 0.875f;
+    if (lat > g_k39922C)
+        lat = g_k39922C;
     else if (lat < -0.875f)
         lat = -0.875f;
     lat *= 1.1428572f;
@@ -233,8 +233,8 @@ void DrawGlobe(CFeSpriteDef *spr, void *ctxp)
 
     // The globe's latitude (y) and longitude (x) offsets of every vertex.
     float latDeg = pitchDeg * (1.0f / 90.0f);
-    if (latDeg > 0.875f)
-        latDeg = 0.875f;
+    if (latDeg > g_k39922C)
+        latDeg = g_k39922C;
     else if (latDeg < -0.875f)
         latDeg = -0.875f;
     float latScale = 0.0f - latDeg * 1.1428572f;
