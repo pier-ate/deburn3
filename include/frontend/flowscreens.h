@@ -130,7 +130,7 @@ struct CExtrasCredits
 {
     void *vptr;
     char  pad04[0x14];
-    void  Show();                       // 0x00080BD0 (this on the stack, ret 4)
+    bool  Show();                       // 0x00080BD0 (this on the stack, ret 4; returns true, p580: was void)
 };
 inline CExtrasCredits &ExtrasCredits() { return *(CExtrasCredits *)&g_screenMgr.m_s1078; }
 

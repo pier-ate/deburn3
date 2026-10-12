@@ -1454,7 +1454,8 @@ static __forceinline bool CallSessionSlot(void *obj, int slot)
     return ((PFN)(*(void ***)obj)[slot])(obj, 0);
 }
 
-// FUNCTION: 0x001ae340 (NONMATCHING not harness-compared: full body from the disassembly; callees are address-named stand-ins)
+// (the annotated version of 0x1AE340 is the one further down, which calls the real functions; this older
+// address-stand-in version is kept only as the harness experiment behind B3_ENTITYMGR_PREPARE_BODY)
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -2264,7 +2265,8 @@ void DrawScreenBlur2(const float *p);                               // 0x000474D
 
 #include "score/scoreshadow.h"
 
-#ifdef B3_MVP
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING not harness-compared: built in the MVP and final links only; callees by real name)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -2280,11 +2282,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
     // are set, and always ends by restoring the back buffer (MVP draft in render/water.cpp, round 26:
     // with only the restore the cube stayed black and the player car body read near-black).
-#ifdef B3_MVP_NO_ENV_CUBE
-    D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x890), Field<D3DSurface *>(gm, 0x868));
-#else
     RenderEnvCube(&g_graphicsManager, (const CVec4 *)(racer + 0x12B810), flag);
-#endif
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
     void *cam = Field<void *>(stream, 0x1C4);
@@ -2303,13 +2301,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         clearFlags = 0xF3;
         g_feClearedFlag = false;
     }
-#ifdef B3_MVP_DEBUG_CLEAR
-    // Debug (mvp_loop18): clear the colour every frame to purple, so only this frame's draws show.
-    clearFlags = 0xF3;
-    D3DDevice_Clear(0, 0, clearFlags, 0xFF400040, 1.0f, 0);
-#else
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-#endif
     EntityMgr_RenderStreamLit(stream);
     g_environment.DrawEffect();
     g_fx.ResetAnchor();
@@ -2349,15 +2341,28 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     if (Field<bool>(&g_environment, 0x14C) && Field<bool>(&g_environment, 0x13C))
         FlushFlareC();
     g_environment.m_130 = -1;
-    Mvp_ViewComposite((char *)g_currentView2 + 0x50);
+    g_graphicsManager.CompositeView((const float *)((char *)g_currentView2 + 0x50));
     if (BlurSetup(flag, (SBlurParams *)((char *)g_currentView2 + 0x60))) {
-        if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
+        // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
+        // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
+        CSnapSession *sess = g_session;
+        if (sess && (void *)sess == (void *)&g_crashSetup2P) {
+            if (g_race.IsShowingReplay()) {
+                if (!((PFN)(*(void ***)Field<void *>(g_session, 0x1B8))[41])(Field<void *>(g_session, 0x1B8), 0)) {
+                    if ((void *)g_session == (void *)&g_tracker)
+                        goto done;
+                }
+            }
+            sess = g_session;
+        }
+        if (g_feViewPasses && (void *)sess != (void *)&g_crashSetup2P) {
             DrawScreenBlur((const float *)((char *)g_currentView2 + 0x60));
             DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }
     } else if (!Field<bool>(racer, 0x12D0CA) && (void *)g_session != (void *)&g_tracker) {
         FeViewDrawPasses((CFeViewRecord *)g_currentView2);
     }
+done:
     RwCameraEndUpdate(Field<RwCamera *>(g_currentView, 0x58));
     g_currentView = 0;
     g_currentView2 = 0;

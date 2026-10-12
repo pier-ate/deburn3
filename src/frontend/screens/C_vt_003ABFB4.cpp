@@ -7,6 +7,8 @@
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
+#include "frontend/flowscreens.h"       // CExtrasCredits
+#include "frontend/felobby.h"           // g_feLobby
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"      // RawAt
@@ -73,10 +75,10 @@ void C_vt_003ABFB4::Slot1()
         g_widgetMgr.m_w5B58.Release();
 }
 
-// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, the undeclared 0xBFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); body kept under #if 0 so the TU keeps compiling; the game returns true (mov al,1) where flowscreens.h declares void, and the harness stand-in in harness/frontend/flow/C_vt_003AC138.drv.cpp:23 would change with it)
+// FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared in the harness: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, Func_BFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); built in the MVP and final links only (p580: returns bool like the game, mov al,1))
 // The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
 // the title and lobby widgets and fills in the selected lobby slot's car.
-#if 0
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 bool CExtrasCredits::Show()
 {
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
@@ -95,10 +97,10 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
     int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feHeapLayers[layer + 2].m_kind = 0x10;        // placeholder field names
-    g_feHeapLayers[layer + 1].m_kind = 8;
+    g_feHeapLayers[layer + 2].mode = 0x10;
+    g_feHeapLayers[layer + 1].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
-    ((CVec4 &)g_widgetMgr.m_w0000.m_10) = (CVec4 &)g_feCameraTarget;   // 0x54FF40 = g_feCameraTarget (CVec4::operator=)
+    RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10) = *(CVec4 *)g_feCameraTarget;   // widget+0x10 (0x54FF40) = g_feCameraTarget (CVec4::operator=)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
     g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 0xF);

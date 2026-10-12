@@ -20,7 +20,7 @@ bool __stdcall ExtrasListOpen(CExtrasList *list) { CONV_STACK(list); W4A_NEEDS_A
 // 0x82350: this=EAX, no stack arguments.
 bool CExtrasSlide::Show() { g_sink[1] = m_movie; g_clob(); return true; }
 // 0x80BD0: this on the stack, ret 4.
-void CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; }
+bool CExtrasCredits::Show() { CONV_STACK_THIS(); g_clob(); g_sink[3] = (int)this; return true; }
 // 0x81090: this and mode on the stack, ret 8.
 bool C_vt_003AC03C::Show(int mode) { CONV_STACK_THIS(); CONV_STACK(mode); W4A_NEEDS_ALIGNED(); g_clob(); g_sink[4] = mode; return true; }
 // 0x782F0: this and two flags on the stack, movie in EAX, ret 0xC.
