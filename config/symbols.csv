@@ -5744,3 +5744,4 @@ address,name,kind,convention,confidence,source,notes
 0x005715BC,kIntroT11,data,,medium,p542_fe,.data float 1.925
 0x0057156C,kIntroT12,data,,medium,p542_fe,.data float 2.225
 0x004D9430,g_streakVerts,data,CStreakVertex[],likely,p543_rend,0x20-byte pre-transformed quad vertices (x y z w=1 diffuse u v) filled by CStreak::DrawList 0x34130 and drawn by RwXbDrawWithState 0x1D7D50
+0x00190430,ResetPlayerSlotsB,function,cdecl,high,p545_score,registers the score tuning block 3F73A0..3F75D0 with the ValueDB (really RegisterScoreTuning); MATCH

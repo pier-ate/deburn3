@@ -6,20 +6,7 @@
 
 CValueDB *g_valueDB;                    // 0x004A1E94
 
-CValueEntry *CValueRegistry::Find(void *var)
-{
-    CONV_STACK(var);
-    int seen = 0;
-    for (int i = 0; seen < m_count && i < m_capacity; i++) {
-        CValueEntry *e = &m_entries[i];
-        if (e->type) {
-            if (e->var == var)
-                return &m_entries[i];
-            seen++;
-        }
-    }
-    return 0;
-}
+// CValueRegistry::Find is the real body now (score.valuedb.cpp includes src/cg1/valuedb/valuedb.cpp).
 
 float g_boostEarnBase, g_boostMsgRange, g_lapAwardBoostA, g_lapAwardBoostB, g_nearTrafficMargin;
 float g_score3F73C4, g_score3F73C8, g_score3F73CC, g_score3F73D4, g_score3F73D8, g_score3F73DC;

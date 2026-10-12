@@ -70,6 +70,160 @@ void NetFlag01_B(CNetSession *session, int slot)
             RawAt<unsigned char>(session->m_players[i], 0x4D93 + slot) |= 0x01;
 }
 
+// ---- 0x190430: registers the score tuning block (3F73A0..3F75D0) with the ValueDB ----
+// Mirror of UnregisterScoreTuning (0x192320), below; the externs it uses are declared further down.
+// CValueRegistry::Register is the out-of-line call (0x1AEDB0); the rest of RegisterFloat (0x1AEE20) and its
+// integer twin is expanded here for every entry. Entry types: VALUE_FLOAT (2) and VALUE_INT (1).
+#define SCORE_CFG "../Export/ValueDB/Score.cfg"
+
+static __forceinline void RegisterScoreFloat(void *var, const char *name, const char *group,
+                                             float min, float max, unsigned char count, int flags)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Register(name, group, SCORE_CFG, flags);
+    e->type = VALUE_FLOAT;
+    e->var = var;
+    e->count = count;
+    e->min = min;
+    e->max = max;
+    if (max != 0.0f || min != 0.0f)
+        e->flags |= VALUEFLAG_RANGE;
+    r->Apply(e);
+    if (r->IsFileEnabled(SCORE_CFG) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+static __forceinline void RegisterScoreInt(void *var, const char *name, const char *group, unsigned char count)
+{
+    CValueRegistry *r = &g_valueDB->m_registry;
+    CValueEntry *e = r->Register(name, group, SCORE_CFG, 0);
+    e->type = VALUE_INT;
+    e->var = var;
+    e->count = count;
+    *(int *)&e->min = 0;
+    *(int *)&e->max = 0;
+    r->Apply(e);
+    if (r->IsFileEnabled(SCORE_CFG) == true) {
+        r->Notify(e);
+    } else {
+        e->type = VALUE_FREE;
+        r->m_count--;
+    }
+}
+
+extern float g_score3F73A0, g_score3F73A4, g_oncomingMinSpeed, g_oncomingMinTime, g_oncomingBoostRate;
+extern float g_driftMinSpeed, g_driftMinTime, g_driftBoostRate, g_nearTrafficMargin;
+extern float g_score3F73C4, g_score3F73C8, g_score3F73CC, g_boostMsgRange, g_score3F73D4, g_score3F73D8;
+extern float g_score3F73DC, g_score3F73E0, g_score3F73E4, g_slamBoostSeconds, g_score3F73F4, g_score3F73F0;
+extern float g_tradeBoost, g_shuntBoost, g_boostEarnBase, g_takedownWindow, g_scoreWindow, g_score3F7408;
+extern float g_takedownContactMin, g_takedownChainWindowA, g_takedownChainWindowB, g_score3F7418, g_score3F741C;
+extern float g_takedownBoost, g_lapAwardBoostA, g_lapAwardBoostB, g_score3F73E8;
+extern int   g_takedownPointMul, g_score3F7434, g_tradePoints, g_shuntPoints, g_score3F7440, g_tradePointsBonus;
+extern int   g_lapAwardPointsA, g_takedownPoints, g_revengePoints, g_aftertouchPoints, g_takedownSlamPoints;
+extern int   g_score4A1E2C, g_awardValueC, g_awardValueB, g_lapAwardPointsB, g_score3F7480, g_lapLeadPoints;
+extern int   g_slamPoints[4], g_slamPointsWeak[4], g_score3F7490[], g_oncomingAwards[], g_driftAwards[];
+extern int   g_score3F74CC[], g_comboValues[], g_score3F74E4[], g_positionPoints[], g_takedownChainPoints[8];
+extern int   g_3F7530[];
+extern char  g_scoreEvtVt3F7550_[], g_scoreEvtVt3F7560_[], g_scoreEvtVt3F7570_[], g_scoreEvtVt3F7580_[];
+extern char  g_scoreEvtVt3F758C_[], g_scoreEvtVt3F7598_[], g_scoreEvtVt3F75A4_[];
+extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score3F75C4, g_score3F75C8;
+extern float g_comboBoostRate, g_score3F75D0;
+
+// FUNCTION: 0x00190430
+// Caller 0x1653D (CRaceObj::LoadStep, before RegisterBoostBarTuning). Named ResetPlayerSlotsB in
+// game/gameobj.cpp, where it is declared; it registers the score tuning.
+void ResetPlayerSlotsB()
+{
+    RegisterScoreFloat(&g_score3F73A0, "Minimum Air Distance (Metres)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73A4, "Boost value per Air metre (Boost units)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_oncomingMinSpeed, "Minimum Oncoming Speed (MPH)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_oncomingMinTime, "Minimum Oncoming Distance (Metres)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_oncomingBoostRate, "Boost value per Oncoming metre (Boost units)", "Score/Boost/Oncoming", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_driftMinSpeed, "Minimum Drift Speed (MPH)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_driftMinTime, "Minimum Drift Distance (Metres)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_driftBoostRate, "Boost value per Drift metre (Boost units)", "Score/Boost/Drift", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_nearTrafficMargin, "Near Miss Distance (Metres)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73C4, "Minimum Near Miss Speed (MPH)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73C8, "Minimum Near Miss Chain Speed (MPH)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73CC, "Boost value per Near Miss (Boost units)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_boostMsgRange, "Near Miss Chain Time (Seconds)", "Score/Boost/Near Miss", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73D4, "Crash Escape Radius", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73D8, "Time Between Crashing Near Misses (Seconds)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73DC, "Minimum Time Clear After Crash Escape", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73E0, "Minimum Crash Escape Speed (MPH)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73E4, "Boost value per Crash Escape (Boost units)", "Score/Boost/Crash Escape", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_slamBoostSeconds, "Boost value lost or gained per Slam (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73F4, "Boost value for rubbing (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73F0, "Min Contact Time For Rubbing (Seconds)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_tradeBoost, "Trading Paint Boost value (Boost units)", "Score/Boost/Aggressive", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_shuntBoost, "Boost Start Boost value (Boost units)", "Score/Boost/Boost Start", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_boostEarnBase, "Takedown Boost value (Boost units)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_scoreWindow, "Maximum Crash Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F7408, "Maximum Crash Wait Time - No Slam (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownContactMin, "Minimum Collide Time to enable Takedown - No Slam (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownWindow, "Race Car Clear Wait Time (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownChainWindowA, "Time window for getting a double takedown(Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownChainWindowB, "Time window for getting a takedown spree (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F7418, "Time window for getting a double revenge takedown (Seconds)", "Score/Boost/Takedowns", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F741C, "Prop Hit Chain time (Seconds)", "Score/Boost/Props", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_takedownBoost, "Prop Hit Boost value (Boost units)", "Score/Boost/Props", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_lapAwardBoostA, "Perfect Lap Boost value (Boost units)", "Score/Boost/Lap", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_lapAwardBoostB, "Burnout Lap Boost value (Boost units)", "Score/Boost/Lap", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F73E8, "Ratio of Boost Lost After Crash", "Score/Boost/Crashing", 0.0f, 1.0f, 0, 2);
+
+    RegisterScoreInt(&g_takedownPointMul, "Prop Hit BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_score3F7434, "Rubbing BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_tradePoints, "Tradin' Paint BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_shuntPoints, "Boost Start BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_score3F7440, "Crash Escape BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_tradePointsBonus, "Burning Slam Extra BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_lapAwardPointsA, "Perfect Lap BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_takedownPoints, "Takedown BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_revengePoints, "Revenge Takedown Bonus BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_aftertouchPoints, "Psyche Out BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_takedownSlamPoints, "Aftertouch Takedown BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_score4A1E2C, "No Mercy BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_awardValueC, "Denied (You Were Lucky) BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_awardValueB, "Denied (Takedown Denied) BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_lapAwardPointsB, "Burnout Lap BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_score3F7480, "Near Miss BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(&g_lapLeadPoints, "Leading Race At End Of Lap BP", "Score/Burnout Points", 0);
+    RegisterScoreInt(g_score3F7490, "Air Category BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_slamPoints, "Slam Type BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_slamPointsWeak, "Super Slam Type BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_oncomingAwards, "Oncoming Category BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_driftAwards, "Drift Category BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(g_tailgatePoints, "Tailgate Category BP", "Score/Burnout Points", 3);
+    RegisterScoreInt(g_score3F74CC, "Rubbing Category BP", "Score/Burnout Points", 3);
+    RegisterScoreInt(g_comboValues, "Grinding Category BP", "Score/Burnout Points", 3);
+    RegisterScoreInt(g_score3F74E4, "Near Miss Category BP", "Score/Burnout Points", 4);
+    RegisterScoreInt(&g_positionPoints[1], "Take Race Position BP", "Score/Burnout Points", 5);
+    RegisterScoreInt(g_takedownChainPoints, "Double Takedown BP", "Score/Burnout Points", 4);
+    RegisterScoreInt((char *)g_takedownChainPoints + 0x10, "Takedown Spree BP", "Score/Burnout Points", 4);
+    RegisterScoreInt((char *)g_takedownChainPoints + 0x20, "Double Revenge BP", "Score/Burnout Points", 2);
+    RegisterScoreInt(g_3F7530, "Road Rage Takedown BP", "Score/Burnout Points", 8);
+
+    RegisterScoreFloat(g_scoreEvtVt3F7550_, "Air Category Minima (Metres)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F7560_, "Oncoming Category Minima (Metres)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F7570_, "Drift Category Minima (Metres)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F7580_, "Tailgate Category Minima (Seconds)", "Score/BP Categories", 0.0f, 0.0f, 3, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F758C_, "Rubbing Category Minima (Seconds)", "Score/BP Categories", 0.0f, 0.0f, 3, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F7598_, "Grinding Category Minima (Seconds)", "Score/BP Categories", 0.0f, 0.0f, 3, 0);
+    RegisterScoreFloat(g_scoreEvtVt3F75A4_, "Near Miss Category Minima (Counts)", "Score/BP Categories", 0.0f, 0.0f, 4, 0);
+    RegisterScoreFloat(&g_score3F75B4, "Max distance behind for tailgating (Metres)", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75B8, "Min distance behind for psyche-out when tailgating (Metres)", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75BC, "Cone angle behind for tailgating (Degrees)", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75C0, "Extra boost per second", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75C4, "Minimum tailgating time to count as tailgating (Seconds)", "Score/Tailgating", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75C8, "Minimum time to grind before scoring (Seconds)", "Score/Grinding", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_comboBoostRate, "Extra boost per second", "Score/Grinding", 0.0f, 0.0f, 0, 0);
+    RegisterScoreFloat(&g_score3F75D0, "Distance Travelled Medals (Miles)", "Score/Distance Travelled", 0.0f, 0.0f, 3, 0);
+}
+
 // FUNCTION: 0x001941c0
 // True if either racer has already met the other (flag byte per opposing slot at progress+0x5B9).
 bool CRaceProgress::EitherMet(CRaceProgress *other)
