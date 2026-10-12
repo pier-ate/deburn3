@@ -57,19 +57,16 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
     *dst = 0;
 }
 
-// FUNCTION: 0x001b2c60 ?Utf8ToUnicode@@YAXPBDPAGH@Z (NONMATCHING see below)
-// Convention now matches (CONV_STACK(size) puts size on the stack; dst=EAX, src=EDX, EBX/EDI as the game). Remaining: the game keeps `first` in ESI
-// (movzx esi,cl; first case adds `mov eax,esi`) and the table index in ECX; ours has index in ESI and first as CL; and ours duplicates the final `*dst = 0` tail.
-// tried: param order, loop shapes, CONV_STACK(size), first as unsigned long, first reused as ch term, ch declared after the index.
+// FUNCTION: 0x001b2c60 ?Utf8ToUnicode@@YAXPBDPAGH@Z
+// CONV_STACK(size) puts size on the stack (dst=EAX, src=EDX as the game). esc68: index the table with
+// `*src` itself, not a `first` copy: the case-3 read of *src then CSEs with the index's zero-extension
+// (game: `movzx esi,cl`, index in ECX, case 3 `mov eax,esi`), and one `while (a && b)` keeps one exit tail.
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     CONV_STACK(size);
-    UTF8 first = (UTF8)*src;
-    while (first != 0) {
-        if (size <= 1)
-            break;
+    while (*src != 0 && size > 1) {
         unsigned long ch = 0;
-        int extraBytesToRead = kTrailingBytesForUTF8[first];
+        int extraBytesToRead = kTrailingBytesForUTF8[(UTF8)*src];
         switch (extraBytesToRead) {
         case 3: ch += (UTF8)*src++; ch <<= 6;
         case 2: ch += (UTF8)*src++; ch <<= 6;
@@ -77,7 +74,6 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
         case 0: ch += (UTF8)*src++;
         }
         *dst++ = (UTF16)(ch - kOffsetsFromUTF8[extraBytesToRead]);
-        first = (UTF8)*src;
         size--;
     }
     *dst = 0;

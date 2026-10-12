@@ -8,6 +8,7 @@
 #include "core/maths.h"
 #include "cg1/wstring.h"
 #include "hud/countdownwidget.h"
+#include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
 // FUNCTION: 0x0004f990
 bool CCountdownWidget::Init(int player, int anchor, int flags, bool allRacers)
@@ -100,7 +101,9 @@ void CCountdownWidget::Refresh()
     CHudSprite *spr = m_sprite;
     CVec2 pivot(0.5f, 0.5f);
     CVec2 anchor(0.0f, rowY);
-    spr->SetFontText(g_hudFont, &anchor, &pivot, &colour, m_text, DrawHudFontText, size);
+    // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &anchor, &pivot, &colour,
+                                         (const unsigned short *)m_text, (PFN_FeSpriteDraw)DrawHudFontText, size);
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(char **)((char *)spr + 0x2C) = g_hudFontStyle;
 }

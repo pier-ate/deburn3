@@ -890,3 +890,42 @@ Two traps when splitting a u64 back into halves (each cost matches until removed
   pairs (lost PollRosterList 0x92EA0 and five C_vt_003ABF04 functions until the call passed the u64 itself).
 - `x & ~4u` on a u64 clears the high half (`~4u` is a 32-bit constant): write `& ~4ULL`.
 
+## esc68 the most-blamed culprits: an alias target keeps its declared convention (2026-10-13)
+
+Report: `build/reports/esc68_culprits.txt`. Link `build/finallink_esc68` (before: `build/finallink_m2`).
+
+**Rule (alias target).** A src function that finallink reaches through a `src-other-name` `/ALTERNATENAME`
+alias (a second declaration under another class or name, e.g. `CHudSprite::SetFontText` for
+`CFeSpriteDef::SetupFontText`) is emitted with its *declared* convention: the callers that use the alias name are
+not seen by LTCG as callers of the target, so R1 ("every caller visible") fails, the same as for a blob reference.
+SetupFontText 0x1C1B20 came out as plain thiscall (this=ECX, font and height on the stack) in finallink_m2 while
+its harness and the ebxhunt src-only sublink both gave the game's this=ESI, font=EAX, height=XMM2. ebxhunt `show`
+cannot see this (the sublink has no aliases): compare the link's own entry (`finaldiff.py --show`) and grep
+`link_pass2.rsp` for `=?<target>`. Fix: the alias users call the defining name (`((CFeSpriteDef *)spr)->
+SetupFontText(...)`, awards.cpp 0x5A010, hud_002.cpp 0x4FA10), the second declaration is removed and the
+stand-in re-homed (harness/hud/hud_text_standins.h).
+
+Effect (finallink_m2 -> finallink_esc68, per function): 15 better, 10 worse. Better: the 13 SetupFontText
+neighbours SetupStyledText 0x1C1BF0 (identical), SetupCaptionText 0x1C1C50, SetupStyledTextB 0x1C4EE0,
+SetupCaptionTextB 0x1C4F40, Slot0 0xCB380, PlaceLabel 0xCCF00, Func_D1830, FeRowSetText 0xE41A0, FeRowSetCaption
+0xE4270, FeRowUpdateText 0xE80D0, Func_EDC70, Func_EF450, RefreshItem 0xF1160 (masked-equal), plus 0x8EF10/0x90F00.
+Worse: the callers of the C_vt_003AB4C8::SetItem draft 0xEF600 (ShowMenu* 0x79880/0x79A00/0x79B20,
+0x8D020-0x8D590, 0xB2B90/0xB2E50; 0xAB750 is a draft): SetItem calls SetupFontText directly, and with the
+real register convention its float parameter moved XMM5 -> XMM6 (no callee of it touches XMM4+, so the draft's
+own body holds one more XMM value than the game's). The earlier masked-equal was a coincidence of the wrong
+callee convention; SetItem 0xEF600 is now the culprit to fix. Crosstab MATCH row: identical 912 -> 913,
+masked-equal 1313 -> 1317, differs 365 -> 361.
+
+The other 53 `src-other-name` aliases in finallink_m2's aliases.csv have the same exposure whenever the target's
+original convention is a custom one (NullFunction/V22/virtual targets are address-taken anyway): KeyLookup,
+SCarPartFx::Func_1318F0, CVehicle::Func_109560, DvdFTell, RetireFinishedSlots, BreakerIdBody, BreakerAddHit,
+NotifyLobbyEvent, Func_FD710, Func_61FC0, ShowDiscError, SetItemOn, HudLoadSignTextures, Lerp, RenderStreamCube,
+DrawSplitBar, SetupBlobShadow, ResetBlurPassStates.
+
+Bodies: Utf8ToUnicode 0x1B2C60 MATCH (index the trailing-bytes table with `*src`, not a `first` copy, and loop on
+`while (*src != 0 && size > 1)`: the case-3 read of *src then CSEs with the index's zero-extension, which puts it in
+ESI and the index in ECX as in the game, and the loop keeps one exit tail). CFeTexDict::Alloc 0x1C6850 32 -> 31
+lines with `CFeBlock *used = list->used; block->next = used; if (used) used->prev = block;` (not applied; the
+game's null-path-first layout with three tail copies is still not reproduced). SetupFontText's body: 17 lines
+(slot layout and the 1/w store), unchanged by the Place/SetupRect-inline/reused-temporary shapes.
+

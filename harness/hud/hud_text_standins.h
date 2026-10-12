@@ -1,6 +1,7 @@
 // Text stand-ins for the wave-3 HUD drivers (hud_016, awards, ...). Include after hud_standins.h.
 #include "cg1/unicode.h"
 #include "common/pin.h"
+#include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText (0x1C1B20 stand-in below)
 
 // ---- 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack, caller-pop.
 //      src is passed as the second argument of a pinned __fastcall sink, which makes it EDX.
@@ -50,7 +51,7 @@ extern "C" int __cdecl _snprintf(char *buf, unsigned int n, const char *fmt, ...
 PIN_FUNC(_snprintf);
 
 // ---- 0x1C0F50 font text width (font=EDI, text=EDX, ret XMM0; uses XMM0/XMM1 only) and
-//      0x1C1B20 CHudSprite::SetFontText (this=ESI, font=EAX, height=XMM2, 5 stack, ret 0x14).
+//      0x1C1B20 CFeSpriteDef::SetupFontText (this=ESI, font=EAX, height=XMM2, 5 stack, ret 0x14).
 //      Both are close copies of the game's bodies: the height survives the width call in XMM2.
 struct CFontScale
 {
@@ -69,24 +70,28 @@ static float HudFontTextWidth(CFont *font, const wchar_t *text)
     return (g->left + g->advance + w) * ((CFontScale *)font)->scale;
 }
 
-void CHudSprite::SetFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                             const CVec4 *colour, const wchar_t *text, HudDrawFn draw, float height)
+// esc68: the HUD callers call CFeSpriteDef::SetupFontText directly (the old CHudSprite::SetFontText
+// view was an /ALTERNATENAME alias in the final link, which cost 0x1C1B20 its register convention).
+void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot,
+                                 const CVec4 *colour, const unsigned short *text, PFN_FeSpriteDraw drawFn,
+                                 float height)
 {
     CONV_STACK(anchor);
     CONV_STACK(pivot);
     CONV_STACK(colour);
     CONV_STACK(text);
-    CONV_STACK(draw);
-    float w = HudFontTextWidth(font, text);
-    *(CFont **)&u = font;
-    *(const wchar_t **)&v = text;
+    CONV_STACK(drawFn);
+    CHudSprite *s = (CHudSprite *)this;
+    float w = HudFontTextWidth(font, (const wchar_t *)text);
+    *(CFont **)&s->u = font;
+    *(const unsigned short **)&s->v = text;
     *(float *)((char *)this + 0x28) = 1.0f / w;
     float sx = w * height;
     CVec2 off(pivot->x * sx, pivot->y * height);
-    pos = CVec2(anchor->x - off.x, anchor->y - off.y);
-    size = CVec2(sx, height);
-    this->colour = *colour;
-    this->draw = draw;
+    s->pos = CVec2(anchor->x - off.x, anchor->y - off.y);
+    s->size = CVec2(sx, height);
+    s->colour = *colour;
+    s->draw = (HudDrawFn)drawFn;
 }
 
 void HudDrawFontText(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); spr->v = 4.0f; }   // m30: original 0x1C5330 contains asm

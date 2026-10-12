@@ -70,16 +70,13 @@ struct CHudSprite
                  float scale, unsigned char flags, float maxWidth, const CVec2 *pivot,
                  const wchar_t *text);
 
-    // Lay out a string in a font (0x001C1B20, the 2D library; frontend/feicons.h's
-    // CFeSpriteDef::SetupFontText). this=ESI, font=EAX, height=XMM2, the rest on the stack
-    // (ret 0x14). MERGE ITEM: CHudSprite and CFeSpriteDef are the same 2D-library sprite.
     // Lay out a prompt string in a font (0x0005AA60, not decompiled yet): this=EDI, font=EAX,
     // text=ECX, the rest on the stack (ret 0x24).
     void SetPromptText(struct CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
                        const CVec4 *colour, int a, int b, int c, float height, int d, float maxWidth);
-
-    void SetFontText(struct CFont *font, const CVec2 *anchor, const CVec2 *pivot,
-                     const CVec4 *colour, const wchar_t *text, HudDrawFn draw, float height);
+    // (esc68) No SetFontText view here: call ((CFeSpriteDef *)spr)->SetupFontText (frontend/feicons.h).
+    // A second name for 0x1C1B20 became an /ALTERNATENAME alias in the final link, and an alias target
+    // keeps its declared convention (this=ECX, all on the stack) instead of the game's ESI/EAX/XMM2.
 };
 
 // A sprite layer (CHudView::layer): hands out root nodes (0x001C15A0).

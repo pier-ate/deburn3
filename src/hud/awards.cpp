@@ -9,6 +9,7 @@
 #include "cg1/wstring.h"               // WStrCopy 0x1B2DF0 (plain copy, R6e)
 #include "core/conv.h"
 #include "core/rdataconst.h"
+#include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
 // FUNCTION: 0x00059d20  (NONMATCHING: the game reloads m_root after storing each AllocSprite result; the bar u/v/pos scheduling)
 bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
@@ -131,12 +132,15 @@ void CAwardsWidget::Refresh()
     CVec2 zero(0.0f, 0.0f);
     CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);
     CHudSprite *spr = m_next;
-    spr->SetFontText(g_hudFont, &pos, &zero, &g_hudTextColour, name, g_hudFontTextDraw, height);
+    // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudTextColour,
+                                         (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     spr = m_nextCount;
     pos.x = (float)(int)(m_next->size.x + m_next->pos.x);
-    spr->SetFontText(g_hudFont, &pos, &zero, &g_hudTextColour, m_nextText, g_hudFontTextDraw,
-                     height);
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudTextColour,
+                                         (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw,
+                                         height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     ((CHudPoolRec *)view->pools)[pool].flags &= ~1;
 }
