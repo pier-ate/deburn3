@@ -22,17 +22,19 @@ public:
     // 0xEF170 (p13_fe added): this=ESI, header=EAX, centreX=XMM1, body on the stack, ret 4; not
     // decompiled (include/frontend/menudesc.h).
     void Func_EF170(const struct SMenuHeader *header, float centreX, const struct SMenuBody *body);
-    // 0xEF600: sets an item's on/off value; this on the stack, scale in XMM5, ret 0xC.
-    void SetItem(int item, bool on, float scale);
-    // p23_fe (added overload; MERGE ITEM: the real 0xEF600 takes `on` as a full int): the callers push the
-    // dword they have as is.
+    // 0xEF600: sets an item's value (an index, a number or 0/1); this on the stack, scale in XMM5, ret 0xC.
+    // The game's `value` is a full int (the body reads the dword); the callers push the dword they have.
     void SetItem(int item, int on, float scale);
+    // esc69: the bool form is only a forceinline forwarder. As an out-of-line function it was a second
+    // symbol in the final link (finallink_esc68 0x1B49F0, called by SetItemOn instead of 0xEF600).
+    __forceinline void SetItem(int item, bool on, float scale) { SetItem(item, (int)on, scale); }
     // 0xF0CB0 (this=EDX, item=ECX, `on` on the stack, ret 4; W4B added): SetItem for the item's
-    // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104.
-    void SetItemOn(int item, bool on);
-    // p521_mix (added overload; MERGE ITEM: the real 0xF0CB0 takes `on` as a full int, callers push the
-    // dword as is: 0x9A3A0, 0x9A8D0).
+    // type unless it is an action (0) or a separator (6); the scale comes from g_fe_572104. `on` is a
+    // full int (callers push the dword as is: 0x9A3A0, 0x9A8D0; the body passes it on unchanged).
     void SetItemOn(int item, int on);
+    // esc69: forceinline forwarder. Two out-of-line names for 0xF0CB0 made finallink alias the int name to
+    // the bool definition (src-other-name), and the alias target kept plain thiscall (esc68 rule 1).
+    __forceinline void SetItemOn(int item, bool on) { SetItemOn(item, (int)on); }
     // 0xF0D30 (this=ESI, on=AL, item=EDI; W4C added): shows an item as disabled (!on) and refreshes it.
     void SetItemEnabled(bool on, int item);
     // p12_fe (added; MERGE ITEM, placeholder names):

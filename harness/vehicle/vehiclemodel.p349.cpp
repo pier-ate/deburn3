@@ -50,12 +50,14 @@ bool FixupLoadedModel(void *buffer)
     return true;
 }
 // 0x1318F0 (fx=EAX, two stack arguments, ret 8, aligned frame).
-void __stdcall Func_1318F0Part(void *fx, const CMatrix *m, const CMatrix *parts)
+#include "physics/cardamage.h"
+bool SCarPartFx::Func_1318F0(SCarDefinition *def, SCarDamage *damage)
 {
-    CONV_STACK(m); CONV_STACK(parts);
+    CONV_STACK(def); CONV_STACK(damage);
     ALIGN_NEED();
-    g_s349 = (int)fx;
+    g_s349 = (int)this;
     g_fp349();
+    return true;
 }
 // 0x192EA0 CB3Score::Prepare (slot=EAX, this=EDI) and 0x192D70 CB3FinishedScore::Prepare (this=EAX, id on the stack, ret 4).
 struct CB3Score { bool Prepare(int slot); };

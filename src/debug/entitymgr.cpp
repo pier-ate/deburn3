@@ -2152,7 +2152,8 @@ void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (t
 void __stdcall EntityBankUpdate_110AF0(void *bank, float dt);   // 0x00110AF0 (ret 8; not decompiled)
 void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x001839E0 (fx=EBX and on the stack, ret 4; not decompiled)
 void ContactTableUpdate_17AAC0();                               // 0x0017AAC0 (not decompiled)
-void EntityBankPost_111850(void *bank);                         // 0x00111850 (bank=ESI; not decompiled)
+struct CRetireView;                                             // defined in vehicle/surfaces.cpp
+void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
 
 // FUNCTION: 0x001aa720 ?Func_1AA720@CEntityMgr@@ (NONMATCHING p561 promoted draft from the disassembly)
@@ -2195,7 +2196,7 @@ void CEntityMgr::Func_1AA720()
     ((CFlowRecord *)(m + 0x128D10))->Func_164FB0(Field<float>(m, 0x1C));
     ((CFlowRecord *)(m + 0x129D60))->Func_164FB0(Field<float>(m, 0x1C));
     ContactTableUpdate_17AAC0();
-    EntityBankPost_111850(m + 0x3C910);
+    RetireFinishedSlots((CRetireView *)(m + 0x3C910));
     EntityMgr_RetireLate(this);
 }
 

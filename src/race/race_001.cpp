@@ -690,7 +690,6 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 }
 
 extern float g_raceFrameTime;           // 0x004D53B0
-void BreakerAddHit(CBreakerState *state, int car);      // 0x0017E150 (state=EAX, car=ECX)
 
 // FUNCTION: 0x001653a0 (NONMATCHING: same code, but the original loads the frame time before the entry count (ours hoists the count load first); tried: declaration orders, local n, pointer walk, do-while)
 // Advances the record's timer and counts the live entries whose time lies inside [t0, t0 + dt);
@@ -719,7 +718,7 @@ int FlowScanEntries(CFlowRecord *rec, float t0, float dt)
         }
     }
     if (timer > 0.25f && best) {
-        BreakerAddHit(&g_breakerState, (int)best->m_car);
+        BreakerAddHit((C_vt_003B122C *)&g_breakerState, (char *)best->m_car);   // 0x17E150 (fxtypes.h)
         best->m_6A = true;
         r->m_1040 = 0.0f;
     }

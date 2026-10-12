@@ -350,7 +350,7 @@ void C_vt_003AB4C8::MoveBar(float t)
 
 // FUNCTION: 0x000f0cb0
 // Switches an item on or off, unless it is an action or a separator.
-void C_vt_003AB4C8::SetItemOn(int item, bool on)
+void C_vt_003AB4C8::SetItemOn(int item, int on)
 {
     unsigned char type = Items()[item].type;
     if (type != 0 && type != 6)
@@ -365,7 +365,7 @@ void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
     if (type == 6) {
         if (!value)
             off = 1;
-        SetItem(item, *(bool *)&off, g_fe_572104[6]);   // the int 0/1 is passed as is (no setne)
+        SetItem(item, off, g_fe_572104[6]);   // the int 0/1 is passed as is (no setne)
     }
 }
 
@@ -442,82 +442,92 @@ static inline const CVec4 *FeShade(int style) { return &((const CVec4 *)&g_feFad
 void C_vt_003AB4C8::SetItem(int item, int value, float x)
 {
     int layer = m_layer;
+    int layerLevel = layer + 4;         // esc69: the game computes all three layers up front (+4, +3, +2)
+    int layerText = layer + 3;
+    int layerBox = layer + 2;
     float y = (float)item * 32.0f + Raw<float>(0xE4);
     float xr = x + 5.0f;
     float pivX = 0.0f;
     if (m_lists[1][item] == 0)
-        m_lists[1][item] = g_feTexDict.Alloc(m_D8, layer + 2);
-    CItem4C8 *it = &Items()[item];
-    {
-        CVec2 anchor(x, y);
+        m_lists[1][item] = g_feTexDict.Alloc(m_D8, layerBox);
+    // esc69: two arms, each with its own pivot/anchor and SetupText call (the game has two call sites). One
+    // shared call made x the second XMM value after xr (XMM6, game XMM5), which the callers see.
+    if (Items()[item].type == 6) {
         CVec2 pivot(0.0f, 0.5f);
-        CFeSpriteDef *box = (CFeSpriteDef *)m_lists[1][item];
-        if (it->type == 6)
-            box->SetupText(&anchor, &pivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
-        else
-            box->SetupText(&anchor, &pivot, (const CVec2 *)&g_fe_408A28, 5, 0.0f);
+        CVec2 anchor(x, y);
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, (const CVec2 *)g_fe_408A40, 5, 0.0f);
+    } else {
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 anchor(x, y);
+        ((CFeSpriteDef *)m_lists[1][item])->SetupText(&anchor, &pivot, (const CVec2 *)&g_fe_408A28, 5, 0.0f);
     }
+    CItem4C8 *it = &Items()[item];
     int style = it->disabled ? 2 : (Raw<int>(0xDC) == item);
     const unsigned short *text;
-    void *data = *(void **)((char *)it + 8);
-    switch (it->type) {
-    case 1:
-    case 2:
-        text = (const unsigned short *)data;
-        break;
-    case 3:
-        text = ((const unsigned short **)data)[value];
-        break;
-    case 4:
-        text = g_textBank->strings[((int *)data)[value]];
-        break;
-    case 5:
+    // The game tests the types one by one (cmp cl,1 / 2 / 3 ...), 7 and 8 each with their own copy.
+    unsigned char type = it->type;
+    if (type == 1 || type == 2) {
+        text = *(const unsigned short **)((char *)it + 8);
+    } else if (type == 3) {
+        text = (*(const unsigned short ***)((char *)it + 8))[value];
+    } else if (type == 4) {
+        text = g_textBank->strings[(*(int **)((char *)it + 8))[value]];
+    } else if (type == 5) {
         IntToWStr((UTF16 *)m_extra[item], value, 1, 0);
         text = (const unsigned short *)m_extra[item];
-        break;
-    case 6:
+    } else if (type == 6) {
         text = value == 0 ? g_textBank->strings[0x698 / 4] : g_textBank->strings[0x69C / 4];
         xr = g_fe_408A40[0] * 0.5f + x;
         pivX = 0.5f;
-        break;
-    case 7:
-    case 8: {
+    } else if (type == 7) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layer + 3);
+            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
         CVec2 pos(xr, y);
         CVec2 pivot(0.0f, 0.5f);
         CVec2 uv0(0.0f, 0.5f);
-        CVec2 uv1(it->type == 7 ? 0.9375f : 0.890625f, 1.0f);
+        CVec2 uv1(0.9375f, 1.0f);
         CTexture *tex = g_hudTextures->Find("volumebar");
         ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
                                                   &uv0, &uv1, 0);
         if (m_lists[3][item] == 0)
-            m_lists[3][item] = g_feTexDict.Alloc(m_D8, layer + 4);
+            m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
         if (style == 1)
             style = 0x11;
         CVec2 nuv0(0.0f, 0.0f);
+        CVec2 nuv1((float)value * 0.046875f, 0.5f);
+        CVec2 size((float)value * g_fe_5720D0, 16.0f);
         tex = g_hudTextures->Find("volumebar");
-        if (it->type == 7) {
-            CVec2 nuv1((float)value * 0.046875f, 0.5f);
-            CVec2 size((float)value * g_fe_5720D0, 16.0f);
-            ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style), tex, &nuv0, &nuv1, 0);
-        } else {
-            CVec2 nuv1(0.046875f, 0.5f);
-            CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
-            ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
-                                                      tex, &nuv0, &nuv1, 0);
-        }
+        ((CFeSprite *)m_lists[3][item])->SetImage(&pos, &pivot, &size, FeShade(style), tex, &nuv0, &nuv1, 0);
         return;
-    }
-    default:
+    } else if (type == 8) {
+        if (m_lists[2][item] == 0)
+            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
+        CVec2 pos(xr, y);
+        CVec2 pivot(0.0f, 0.5f);
+        CVec2 uv0(0.0f, 0.5f);
+        CVec2 uv1(0.890625f, 1.0f);
+        CTexture *tex = g_hudTextures->Find("volumebar");
+        ((CFeSprite *)m_lists[2][item])->SetImage(&pos, &pivot, (const CVec2 *)g_fe_408A30, FeShade(style), tex,
+                                                  &uv0, &uv1, 0);
+        if (m_lists[3][item] == 0)
+            m_lists[3][item] = g_feTexDict.Alloc(m_D8, layerLevel);
+        if (style == 1)
+            style = 0x11;
+        CVec2 nuv0(0.0f, 0.0f);
+        CVec2 nuv1(0.046875f, 0.5f);
+        CVec2 npos(((float)value + 9.0f) * g_fe_5720A4 + xr, y);
+        tex = g_hudTextures->Find("volumebar");
+        ((CFeSprite *)m_lists[3][item])->SetImage(&npos, &pivot, (const CVec2 *)g_fe_408A38, FeShade(style),
+                                                  tex, &nuv0, &nuv1, 0);
+        return;
+    } else {
         text = 0;
-        break;
     }
     if (text != 0 && *text != 0) {
         if (m_lists[2][item] == 0)
-            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layer + 3);
+            m_lists[2][item] = g_feTexDict.Alloc(m_D8, layerText);
+        UTF16 *buf = *(UTF16 **)((char *)&Items()[item] + 4);   // the game re-reads m_10 here
         float avail = ((CFeSpriteDef *)m_lists[1][item])->size.x - 10.0f;
-        UTF16 *buf = *(UTF16 **)((char *)it + 4);
         if (buf != 0 && HudFontTextWidth(g_fontSmall, text) * 26.0f > avail) {
             WStrCopy(buf, (const UTF16 *)text);
             float ell = HudFontTextWidth(g_fontSmall, g_feEllipsis) * 26.0f;
@@ -539,14 +549,9 @@ void C_vt_003AB4C8::SetItem(int item, int value, float x)
         return;
     }
     if (m_lists[2][item] != 0) {
-        g_feTexDict.Free(layer + 3, m_lists[2][item]);
+        g_feTexDict.Free(layerText, m_lists[2][item]);
         m_lists[2][item] = 0;
     }
-}
-
-void C_vt_003AB4C8::SetItem(int item, bool on, float x)
-{
-    SetItem(item, (int)on, x);
 }
 #endif // B3_MVP (SetItem)
 

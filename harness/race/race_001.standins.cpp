@@ -109,10 +109,10 @@ void CPlayerFlow::Func_167CE0(int what)
 }
 
 // 0x17E150: state=EAX, car=ECX (shift count busies ECX at entry; integer-only, XMM registers untouched).
-void BreakerAddHit(CBreakerState *state, int car)
+void BreakerAddHit(C_vt_003B122C *state, char *car)
 {
     g_sink2 = (int)state;
-    g_sink2 <<= car;
+    g_sink2 <<= (int)car;
 }
 
 // 0x1942F0 (b=EDI, a=ESI; bool in AL). The original leaves XMM4/XMM5 alone: the opaque calls here are

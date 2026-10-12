@@ -1096,7 +1096,6 @@ typedef char CheckSize_CBgvModelView2[offsetof(CBgvModelView, m_1978) == 0x1978 
 // The score objects 0x18D0E0 prepares (src/score/score.cpp; MERGE ITEM: declare in a score header).
 struct CB3Score { bool Prepare(int slot); };            // 0x192EA0 (slot=EAX, this=EDI)
 struct CB3FinishedScore { bool Prepare(short id); };    // 0x192D70 (this=EAX, id on the stack, ret 4)
-void __stdcall Func_1318F0Part(void *fx, const CMatrix *m, const CMatrix *parts);   // 0x1318F0 (fx=EAX, ret 8; src/physics/physics_002.cpp)
 extern bool g_raceOver;
 struct CSlotState16 { int m_state; char pad[12]; };
 extern CSlotState16 g_slotStateA[];     // 0x003FA5A4 (local owner 0)
@@ -1193,14 +1192,10 @@ bool C_vt_003B11C8::Func_18D0E0()
         v->m_ff0 = 0.0f; v->m_ff4 = 0.0f; v->m_ff8 = 0.0f; v->m_ffc = 0.0f; v->m_1000 = 0.0f; v->m_1004 = 0.0f;
         if (v->m_69 >= v->m_50->m_60->m_69)
             v->m_69 = v->m_69 % v->m_50->m_60->m_69;
-#ifdef B3_MVP
         // The real 0x1318F0 is SCarPartFx::Func_1318F0(def, damage) with this = the part effects (v+0x390), def = v+0x10
-        // (its +0x40 is m_50) and damage = v+0x90. Calling it through the 3-argument stdcall alias faulted in the MVP
-        // link (mvploop13: src-other-name aliases must share the convention).
+        // (its +0x40 is m_50) and damage = v+0x90. (p586: the 3-argument stdcall alias Func_1318F0Part left the
+        // target with its declared convention in the final link.)
         ((SCarPartFx *)v->m_390)->Func_1318F0((SCarDefinition *)&v->m_10, (SCarDamage *)v->m_90);
-#else
-        Func_1318F0Part(v->m_390, &v->m_10, v->m_90);
-#endif
         for (int i = 0; i < v->m_50->m_0d; i++) {
             v->m_560[i] = v->m_50->m_1c[i] * v->m_50->m_18;
             v->m_578[i] = 0.0f;

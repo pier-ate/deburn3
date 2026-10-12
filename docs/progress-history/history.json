@@ -4840,5 +4840,95 @@
   "functions": 4269,
   "matched_bytes": 466191,
   "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090212.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:02:12",
+  "matched": 2612,
+  "functions": 4269,
+  "matched_bytes": 465779,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090212.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:02:12",
+  "matched": 2611,
+  "functions": 4269,
+  "matched_bytes": 465282,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090213.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:02:13",
+  "matched": 2605,
+  "functions": 4269,
+  "matched_bytes": 463755,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090214.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:02:14",
+  "matched": 2593,
+  "functions": 4269,
+  "matched_bytes": 460756,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090254.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:02:54",
+  "matched": 2591,
+  "functions": 4269,
+  "matched_bytes": 460470,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090314.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:03:14",
+  "matched": 2589,
+  "functions": 4269,
+  "matched_bytes": 459769,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090705.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:07:05",
+  "matched": 2580,
+  "functions": 4269,
+  "matched_bytes": 458601,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090719.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:07:19",
+  "matched": 2586,
+  "functions": 4269,
+  "matched_bytes": 460128,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090726.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:07:26",
+  "matched": 2589,
+  "functions": 4269,
+  "matched_bytes": 460540,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_090733.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 09:07:33",
+  "matched": 2590,
+  "functions": 4269,
+  "matched_bytes": 461037,
+  "game_bytes": 1704406
  }
 ]
