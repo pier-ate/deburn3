@@ -12,21 +12,17 @@
 
 extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile reset pending)
 
-#ifdef B3_MVP   // MVP draft: no harness driver yet
-// FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z (NONMATCHING MVP draft from build/decomp + the disassembly (mvploop8))
+// FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z (NONMATCHING draft from build/decomp + the disassembly (mvploop8); harness-visible p552)
 // Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state
 // 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the
 // name entry confirmed / entered, 0x2E..0x3C = profile-menu keys, 0x31 also closes the message box.
+// The case order follows the game's code layout (the key cases are one call each, in the game's order).
 void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
 {
     C_vt_003ABEF4 *screen = &g_screenMgr.m_s1810;
     SProfileScreenView *view = (SProfileScreenView *)screen;
-    if (msg == FLOW_MSG_ENTER) {
-        FeProfileScreenStart(screen);
-    } else if (msg == STATEMSG_UPDATE) {
-        if (g_saveFlow.m_current)
-            g_saveFlow.m_current->OnMessage(STATEMSG_UPDATE, g_saveFlow.m_context, 0, 0);
-    } else if (msg == FLOW_MSG_RESULT) {
+    switch (msg) {
+    case FLOW_MSG_RESULT:
         switch (b) {
         case 3:
             if (!g_race_2D09C)
@@ -37,12 +33,6 @@ void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
         case 4:
             g_race_2D09C = false;
             g_menuFlow.SetState(kState_0C0, 0);
-            return;
-        case 0x1A:
-            FeProfileNameConfirm(screen);
-            return;
-        case 0x1B:
-            FeProfileNameEntered(screen);
             return;
         case 0x31:
             switch (view->state) {
@@ -57,11 +47,34 @@ void C_vt_003AC1C0::OnMessage(int msg, int a, int b, int c)
                 return;
             }
             return;
-        case 0x2E: case 0x2F: case 0x30: case 0x32: case 0x33: case 0x34: case 0x35: case 0x36:
-        case 0x37: case 0x38: case 0x39: case 0x3A: case 0x3B: case 0x3C:
-            FeProfileMenuKey(b, screen);
+        case 0x30: FeProfileMenuKey(0x30, screen); return;
+        case 0x2E: FeProfileMenuKey(0x2E, screen); return;
+        case 0x32: FeProfileMenuKey(0x32, screen); return;
+        case 0x35: FeProfileMenuKey(0x35, screen); return;
+        case 0x34: FeProfileMenuKey(0x34, screen); return;
+        case 0x36: FeProfileMenuKey(0x36, screen); return;
+        case 0x37: FeProfileMenuKey(0x37, screen); return;
+        case 0x38: FeProfileMenuKey(0x38, screen); return;
+        case 0x39: FeProfileMenuKey(0x39, screen); return;
+        case 0x3C: FeProfileMenuKey(0x3C, screen); return;
+        case 0x3B: FeProfileMenuKey(0x3B, screen); return;
+        case 0x2F: FeProfileMenuKey(0x2F, screen); return;
+        case 0x3A: FeProfileMenuKey(0x3A, screen); return;
+        case 0x33: FeProfileMenuKey(0x33, screen); return;
+        case 0x1B:
+            FeProfileNameEntered(screen);
+            return;
+        case 0x1A:
+            FeProfileNameConfirm(screen);
             return;
         }
+        break;
+    case STATEMSG_UPDATE:
+        if (g_saveFlow.m_current)
+            g_saveFlow.m_current->OnMessage(STATEMSG_UPDATE, g_saveFlow.m_context, 0, 0);
+        break;
+    case FLOW_MSG_ENTER:
+        FeProfileScreenStart(screen);
+        break;
     }
 }
-#endif // B3_MVP

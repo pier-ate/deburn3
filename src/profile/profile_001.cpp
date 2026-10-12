@@ -1286,7 +1286,6 @@ void Profile_1C1D0(SProfileRecord *record)
     memcpy(g_profileCopyB, g_carUnlocked, 0x58 * 4 + 2);
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 #include "core/textbank.h"
 
 // The bounded copy the game inlines three times below: at most n characters, the terminator
@@ -1305,7 +1304,7 @@ static __forceinline void ProfileCopyName(unsigned short *dst, const unsigned sh
     *end = 0;
 }
 
-// FUNCTION: 0x0001af70 (NONMATCHING MVP draft from the disassembly (mvploop9))
+// FUNCTION: 0x0001af70 (NONMATCHING harness-visible p552 (60 diff lines): the game clears 0x330-0x380 and 0x433-0x451 with unrolled dword stores from one zero register, ours uses memset/rep stos; not tuned (draft from the disassembly, mvploop9))
 // Resets a profile record (record=EDX) to a new profile: the default name (text 0xC8, "BURNOUT")
 // and the two other default strings (texts 0x1A4 / 0x1A5), all counters and best times cleared,
 // the id tables set to -1 and the record marked empty (+0x49B) and +0x49A set.
@@ -1336,7 +1335,6 @@ void Profile_1AF70(SProfileRecord *record)
     memset(r + 0x494, 0xFF, 6);
     r[0x49A] = 1;
 }
-#endif // B3_MVP
 
 extern const CgsID g_carUnlockEvents[]; // 0x003A0620 the event that unlocks a car, by rank
 extern int  g_fe_44D14C;                // 0x0044D14C

@@ -60,7 +60,8 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// 0x16E5E0: this=ESI, six stack args, ret 0x18.
+// 0x16E5E0: this=ESI, six stack args, ret 0x18. (p552: the real body promoted out of B3_MVP costs
+// CheckTraffic 0x16EA40 its match: the loop counter lands in ESI instead of EDI.)
 void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool a, int b, int kind, const CVec4 *box)
 {
     CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(a); CONV_STACK(b); CONV_STACK(kind); CONV_STACK(box);

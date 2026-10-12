@@ -6,9 +6,8 @@
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 
-#ifdef B3_MVP   // MVP draft: not tried in a harness
-// FUNCTION: 0x00076740 (NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10); the shape of
-// C_vt_003ABE2C::Slot1 0x7A1C0 without its pad-20 exit)
+// FUNCTION: 0x00076740 ?Slot0@C_vt_003ABE1C@@UAEXXZ
+// (from the Ghidra pseudo-C (mvploop10); the shape of C_vt_003ABE2C::Slot1 0x7A1C0 without its pad-20 exit)
 // Slot 0, the per-frame update: re-enables the multi-pad items when the pad count changes, then in phase 5
 // handles accept (leave forward with m_cursor = the item; `enabled` is really a disabled flag), back and
 // up/down.
@@ -25,7 +24,8 @@ void C_vt_003ABE1C::Slot0()
         m_singlePad = single;
         for (int i = 0; i < m_count; i++) {
             if (m_multiOnly[i]) {
-                g_widgetMgr.m_w0AC4.Items()[i].enabled = (m_singlePad || m_alwaysEnabled[i]) ? 1 : 0;
+                char en = (m_singlePad || m_alwaysEnabled[i]) ? true : false;
+                g_widgetMgr.m_w0AC4.Items()[i].enabled = en != 0;
                 g_widgetMgr.m_w0AC4.RefreshItem(i, g_widgetMgr.m_w0AC4.Selected() == i, g_widgetMgr.m_w0AC4.Width());
             }
         }
@@ -36,8 +36,8 @@ void C_vt_003ABE1C::Slot0()
     g_race.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         if (pads[i] && pads[i]->menu.rep[4].pressed) {
-            int pos = m_list.pos;
             g_race.input.m_b38 = i;
+            int pos = m_list.pos;
             if (m_items[pos].enabled)
                 return;
             if (m_singlePad && m_multiOnly[pos])
@@ -72,4 +72,3 @@ void C_vt_003ABE1C::Slot0()
 void C_vt_003ABE1C::Slot1()
 {
 }
-#endif // B3_MVP

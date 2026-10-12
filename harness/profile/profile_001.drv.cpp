@@ -105,7 +105,10 @@ bool g_profileGoalsCopy[20];
 int  g_profileCount1B8, g_profileScore;
 void __fastcall FSink2(int a, bool *b) { g_sink = a; g_s6 = (int)b; g_fp(); }
 PIN_FUNC(FSink2);
-void Profile_1AF70(SProfileRecord *r) { FSink2(g_s4, (bool *)r); }
+// 0x1AF70 Profile_1AF70 is the real body now (src/profile/profile_001.cpp); it reads the text bank.
+#include "core/textbank.h"
+CTextBank *g_textBank;
+void *volatile g_escapeTextBank[] = { &g_textBank };
 void __stdcall Profile_1C340(SProfileRecord *r) { g_s4 = (int)r; g_fp(); }
 PIN_FUNC(Profile_1C340);
 void __stdcall Profile_1D4C0(SProfileRecord *r) { g_s5 = (int)r; g_fp(); }

@@ -2089,13 +2089,12 @@ static __forceinline void ResetRouteFields(CTrafficCar *c)
 // 0x120BA0 (car=EAX, old car and racer slot on the stack, ret 8; src/traffic/traffic_001.cpp): sets a crash record up from the car it replaces.
 void __stdcall InitCrashRecord(CPoolCar *car, void *old, int racerPoolSlot);
 
-#if defined(B3_MVP)
 struct CTrafficAudioCar;
 struct CTrafficAudioParams;
 void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params);    // 0x00134ED0
 extern char g_vehicleStatsBytes[];      // 0x00479560 g_vehicleStats (0xB0-byte records)
 
-// FUNCTION: 0x00120ba0 (NONMATCHING MVP draft from the disassembly (mvploop63); car=EAX, old and slot on the stack, ret 8)
+// FUNCTION: 0x00120ba0 (NONMATCHING draft from the disassembly (mvploop63), harness-visible p552; car=EAX, old and slot on the stack, ret 8)
 // Turns a free pool car into the crashed copy of `old` (a traffic car hit by a racer): copies its snapshot
 // (0x120EC0 into +0x1360), the definition's part matrices (def +0xD00 -> +0x1560, def +0xB80 -> +0x13E0, with the
 // part masses at +0x18B0), binds it (0x122830 sets +0x204 to the snapshot's matrix), copies the matrix to the world
@@ -2149,7 +2148,6 @@ void __stdcall InitCrashRecord(CPoolCar *carp, void *oldp, int racerPoolSlot)
         *(int *)(car + 0x2404) = 0;
     car[0x242C] = 1;
 }
-#endif
 
 // FUNCTION: 0x00114910 ?Func_114910@CEntityTable@@QAEXPAUCEntitySlot@@HHHHH@Z (NONMATCHING block layout, the 4x unrolled free-record scan and all callee calls match; differs: callee-saved homes (game this=EBP, other=EDI, old car=EBX, ours this=EDI, other=EBX, old=EBP), the game pushes `a` raw to BreakerAddTracked (ours setne from the bool conversion; the game's `a` is probably a bool param) and loads other->obj once less; tried: one build only (budget))
 void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerSlot, int a, int b, int c)

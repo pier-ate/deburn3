@@ -1,0 +1,84 @@
+// Harness driver for src/frontend/flow/C_vt_003AC1C0.cpp (0x68620 C_vt_003AC1C0::OnMessage).
+// Shaped like C_vt_003AC1EC's driver (same g_saveFlow update, SetState and Release callees).
+#include "frontend/flow.h"
+#include "frontend/widgetmgr.h"
+#include "frontend/screens_016.h"
+#include "frontend/screens_017.h"
+#include "gamemodes/savestate.h"
+#include "common/conv.h"
+#include "w4a_align.h"
+
+extern "C" char g_menuFlowStorage[0x970];
+char g_menuFlowStorage[0x970];
+#pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
+extern "C" char g_screenMgrStorage[0xDD70];
+char g_screenMgrStorage[0xDD70];
+#pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
+extern "C" char g_saveFlowStorage[0x18];
+char g_saveFlowStorage[0x18];
+#pragma comment(linker, "/alternatename:?g_saveFlow@@3VCStateMachine@@A=_g_saveFlowStorage")
+extern "C" char g_widgetMgrStorage[0x8000];
+char g_widgetMgrStorage[0x8000];
+#pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
+extern "C" int __cdecl _purecall() { return 0; }
+
+static void (*volatile g_clob)();
+static volatile int g_sink[24];
+
+bool g_race_2D09C;
+void *volatile g_escape1C0[] = { &g_race_2D09C };
+
+// 0x7CD40 FeProfileScreenStart: screen=ESI (kept).
+bool FeProfileScreenStart(C_vt_003ABEF4 *screen)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[0] = (int)screen;
+    g_sink[1] = (int)screen;
+    return g_sink[2] != 0;
+}
+// 0x7DEE0 FeProfileNameEntered: screen=ESI (kept).
+void FeProfileNameEntered(C_vt_003ABEF4 *screen)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[3] = (int)screen;
+    g_sink[4] = (int)screen;
+}
+// 0x7DFA0 FeProfileNameConfirm: screen=EAX.
+void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
+{
+    g_sink[5] = (int)screen;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+}
+// 0x7DBD0 FeProfileMenuKey: key=EAX, screen=ECX.
+void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
+{
+    g_sink[6] = key;
+    g_sink[7] <<= (int)screen;
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+}
+// 0x7D8B0 FeProfileMenuSetup: mode=EDI, screen=ESI (both kept).
+void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
+{
+    W4A_NEEDS_ALIGNED();
+    g_clob();
+    g_sink[8] = (int)screen;
+    g_sink[9] = mode;
+    g_sink[10] = (int)screen;
+    g_sink[11] = mode;
+}
+// 0xD1440 Release (slot 1, called directly: this=ECX).
+void C_vt_003AB538::Release() { W4A_NEEDS_ALIGNED(); g_sink[15] = (int)this; g_clob(); }
+void C_vt_003AB538::Slot0(int arg) { g_sink[16] = arg; }
+
+C_vt_003AC1C0 g_state398;
+
+extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b, int c)
+{
+    CState *s = &g_state398;
+    s->OnMessage(msg, 0, b, c);
+}
+#include "flow_013.state.cpp"

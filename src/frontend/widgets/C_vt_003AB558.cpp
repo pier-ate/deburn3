@@ -171,8 +171,7 @@ void C_vt_003AB558::SetFlags(bool a, bool b)
     }
 }
 
-#ifdef B3_MVP   // MVP draft: not tried for a match (the harness has no stand-ins for the inlined AddChild/Free)
-// FUNCTION: 0x000f0ea0 (NONMATCHING MVP draft from the disassembly (mvploop10))
+// FUNCTION: 0x000f0ea0 (NONMATCHING draft from the disassembly (mvploop10), harness-visible p552)
 // Lays out the menu: a root node under g_feTextureId, a label sprite per item (layer+2), a title sprite for
 // highlighted items (layer+3; a stale one is freed), each drawn by RefreshItem, then the bar (layer+1).
 // this=ESI, flag=CL, eight arguments on the stack (ret 0x20); returns true (AL) in the game.
@@ -229,6 +228,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     d.m_C4 = -1.0f;
 }
 
+#ifdef B3_MVP   // MVP draft: not tried for a match (the harness has no stand-ins for the inlined AddChild/Free)
 // The slide/fade globals of the menu (0.0 in the image: set by the .CRT$XCU initialisers).
 extern float g_feMenuAnimTime;          // 0x00572158 (seconds of the slide in/out)
 extern float g_feMenuStagger;           // 0x005721AC (per-item window of the slide)

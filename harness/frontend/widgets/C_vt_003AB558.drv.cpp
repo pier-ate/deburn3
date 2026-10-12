@@ -5,6 +5,7 @@
 #include "frontend/felist.h"
 #include "frontend/fecommon.h"
 #include "net/fesprites.h"
+#include "cg1/fenode.h"
 #include "widget_standins.h"
 #include "common/conv.h"
 #include "common/pin.h"
@@ -28,17 +29,23 @@ float g_fe_572168;
 char  g_feCameraTarget[16];
 void *volatile g_esc558[] = { &g_fe_572148, &g_fe_572168, g_feCameraTarget };
 
-// 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.
-void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *list,
-                          CMenuItem *items, bool b1C, float width, bool flag)
+// 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
+int g_feTextureId;
+// 0x1C1530 CFeNode::AddChild: this=EDX, returns the child in EAX.
+CFeNode *CFeNode::AddChild()
 {
-    CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
-    CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
-    g_sink[10] = 1 << flag;
+    g_sink[13] = (int)this;
     g_clob();
-    char *p = (char *)this;
-    g_sink[11] = p[8] + p[9];
-    g_sink[12] = (int)(x + y + itemH + gap + width) + (int)list + (int)items + b1C;
+    return (CFeNode *)g_sink[14];
+}
+// 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4).
+CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
+{
+    CONV_STACK(parent);
+    g_sink[15] = layer;
+    g_sink[13] = (int)m_layers;
+    g_sink[12] = parent;
+    return (CFeSpriteDef *)g_sink[14];
 }
 
 // 0x1C0F50 HudFontTextWidth: font=EDI, text=EDX, XMM0.

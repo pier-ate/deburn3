@@ -9,8 +9,8 @@
 #include "core/textbank.h"
 #include "app/feloader.h"
 #include "audio/musicplayer.h"
+#include "core/conv.h"
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 // The main menu's fields at the front of CScreenMgr (0x559390): the saved cursor, the five
 // items' enabled flags, the state, the list position and the items with their help texts.
 struct SMainMenuView
@@ -26,7 +26,7 @@ struct SMainMenuView
     const unsigned short *help[5];      // +0x40 (a CFeHelpText view: text, then the list)
 };
 
-// FUNCTION: 0x00077dc0 (NONMATCHING MVP draft from the disassembly (mvploop9))
+// FUNCTION: 0x00077dc0 (NONMATCHING draft from the disassembly (mvploop9); harness-visible p552)
 // Starts the main menu (SELECT OPTION: BURNOUT 3 WORLD TOUR / SINGLE EVENT / MULTIPLAYER /
 // XBOX LIVE / DRIVER DETAILS; mgr on the stack, ret 4): makes it the current screen in phase 2,
 // fills the five items (texts 0xD0, 0xD1, 0xD2, 0x90, 0xD3) and their help lines (0xD4..0xD8),
@@ -34,6 +34,7 @@ struct SMainMenuView
 // movie and puts the music back to mode 1.
 void __stdcall Func_77DC0(CScreenMgr *mgr)
 {
+    CONV_STACK(mgr);
     SMainMenuView *v = (SMainMenuView *)mgr;
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
         g_feFade.Reset();
@@ -43,19 +44,26 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     g_feFlag_55927F = false;
     g_feScreenPhase = 2;
     g_feScreenTimer = 0.0f;
-    const unsigned short **s = g_textBank->strings;
-    static const int kItemText[5] = { 0x340 / 4, 0x344 / 4, 0x348 / 4, 0x240 / 4, 0x34C / 4 };
-    for (int i = 0; i < 5; i++) {
-        v->items[i].text = s[kItemText[i]];
-        v->items[i].enabled = v->enabled[i];
-        v->items[i].highlight = false;
-    }
-    for (int i = 0; i < 5; i++)
-        v->help[i] = s[0x350 / 4 + i];
+    // Straight-line in the game: the text bank pointer is reloaded for every string (the stores alias it).
+#define MAIN_MENU_ITEM(i, str) \
+    v->items[i].text = g_textBank->strings[str]; \
+    v->items[i].enabled = v->enabled[i]; \
+    v->items[i].highlight = false;
+    MAIN_MENU_ITEM(0, 0x340 / 4)
+    MAIN_MENU_ITEM(1, 0x344 / 4)
+    MAIN_MENU_ITEM(2, 0x348 / 4)
+    MAIN_MENU_ITEM(3, 0x240 / 4)
+    MAIN_MENU_ITEM(4, 0x34C / 4)
+#undef MAIN_MENU_ITEM
+    v->help[0] = g_textBank->strings[0x350 / 4];
+    v->help[1] = g_textBank->strings[0x354 / 4];
+    v->help[2] = g_textBank->strings[0x358 / 4];
+    v->help[3] = g_textBank->strings[0x35C / 4];
+    v->help[4] = g_textBank->strings[0x360 / 4];
     v->list.pos = v->cursor;
     v->list.count = 5;
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->list, v->items, false, 480.0f, false);
-    g_widgetMgr.m_w0A98.SetText(4, s[0x324 / 4]);
+    g_widgetMgr.m_w0A98.SetText(4, g_textBank->strings[0x324 / 4]);
     g_widgetMgr.m_w0000.Open(1);
     g_widgetMgr.m_w0D08.SetHelp((const CFeHelpText *)v->help, 80.0f, &v->list, 0);
     g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 3);
@@ -64,4 +72,3 @@ void __stdcall Func_77DC0(CScreenMgr *mgr)
     g_feLoader.StopMovie();
     g_musicPlayer.SetMode(1);
 }
-#endif // B3_MVP

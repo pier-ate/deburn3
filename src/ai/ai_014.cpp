@@ -746,7 +746,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
 }
 
 #if defined(B3_MVP)
-// FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); 0x16E910 is its own tail block, not a
+// FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); p552: harness-visible it differs only in frame size (0x68 vs 0x58) but costs CheckTraffic 0x16EA40 its match (loop counter ESI instead of EDI), so it stays B3_MVP; 0x16E910 is its own tail block, not a
 // separate function; the harness never defines B3_MVP)
 // Adds one car (racecar or traffic) to the racer's avoidance map as a box swept along the closing direction:
 // rel = our velocity - its velocity (normalised; the racer's forward row when tiny), dir/dist = from the map origin
@@ -754,6 +754,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
 // other car adds it at its position, with the time (m_b, "free space") and distance (cover) it will take to reach.
 void CB3AIAvoidanceMap::AddBox(const CMatrix *m, const CVec4 &v, bool crashing, int racecar, int kind, const CVec4 *box)
 {
+    CONV_STACK(m); CONV_STACK_ASM(v); CONV_STACK(crashing); CONV_STACK(racecar); CONV_STACK(kind); CONV_STACK(box);
     CAIFlowCar *car = (CAIFlowCar *)m_racer->m_car;
     CVec4 rel(_mm_sub_ps(car->m_vel.v, v.v));
     float relSpeed;

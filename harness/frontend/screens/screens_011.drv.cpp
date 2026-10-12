@@ -1,0 +1,35 @@
+// Harness driver for src/frontend/screens/screens_011.cpp (0x77DC0 Func_77DC0, the main menu's start:
+// one call site, 0x67B2C in 0x67A90, pushes &g_screenMgr).
+#define SS_GLOBALS
+#define SS_FADE
+#define SS_OPEN
+#define SS_SETTEXT
+#define SS_REFRESH
+#define SS_D4700
+#define SS_F0EA0
+#define SS_CA090
+#define SS_R7B
+#include "screen_standins.h"
+#include "frontend/screenmgr.h"
+#include "app/feloader.h"
+#include "audio/musicplayer.h"
+
+extern "C" char g_feLoaderStorage[0x300];
+char g_feLoaderStorage[0x300];
+#pragma comment(linker, "/alternatename:?g_feLoader@@3UCFeLoader@@A=_g_feLoaderStorage")
+void *volatile g_escape011[] = { g_feLoaderStorage, &g_textBank, &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenPhase, &g_feScreenTimer };
+
+// 0x152E0 CFeLoader::StopMovie: this on the stack (ret 4).
+void CFeLoader::StopMovie()
+{
+    CONV_STACK_THIS();
+    g_ssSink[3] = (int)this;
+    g_ssClob();
+}
+
+void __stdcall Func_77DC0(CScreenMgr *mgr);
+
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    Func_77DC0(&g_screenMgr);
+}

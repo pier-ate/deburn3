@@ -5,10 +5,9 @@
 #include "frontend/fesprite.h"
 #include "render/eatrax.h"
 
-#ifdef B3_MVP   // MVP draft: no harness driver yet
 extern CVec4 g_feMenuPulseColour;       // 0x00572470 (0.2, 0.2, 0.2, 0.16: per-ring colour of the pulse)
 
-// FUNCTION: 0x000f29b0 DrawFeMenuText (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000f29b0 DrawFeMenuText (NONMATCHING draft from the disassembly (mvploop8); harness-visible p552)
 // ctx = the text fields at +0x20 (font, text, 1/width, m_2C, textScale). Draws a drop shadow (3x the
 // text scale), a four-way black outline and the text; then, with m_2C (+0x2C) >= 0, the selection
 // effect: below 2 a horizontal smear fading with m_2C, from 2 on four vertical rings growing with m_2C.
@@ -66,4 +65,3 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp)
         c.v = _mm_add_ps(c.v, dc.v);
     }
 }
-#endif // B3_MVP

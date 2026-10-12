@@ -395,15 +395,38 @@ CTrafficWorld g_trafficWorld;               // 0x006137E0
 char g_64ACE8[0x100];                       // 0x0064ACE8
 void *volatile harness_escape_114910[] = { &g_trafficFrozen, &g_trafficWorld, g_64ACE8, &g_breakerState };
 struct CPoolCar;
-// 0x120BA0 (car=EAX, old and slot on the stack, ret 8).
-void __stdcall InitCrashRecord(CPoolCar *car, void *old, int racerPoolSlot)
+// 0x120BA0 InitCrashRecord is the real body now (src/vehicle/surfaces.cpp, p552); its callees:
+// 0x120EC0 CopySnapshot (src=EAX, dst=ECX).
+void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
 {
-    CONV_STACK(old);
-    CONV_STACK(racerPoolSlot);
-    g_s += (int)car;
-    g_clob(1);
-    g_s += (int)old + racerPoolSlot;
+    g_s += (int)src;
+    g_s <<= (int)dst;
+    g_clob(4);
 }
+// 0x109BB0: this=EAX.
+void CVehicle::Func_109BB0() { g_s = (int)this; g_clob(5); }
+// 0x122830: this=ESI, two stack arguments, ret 8, aligned frame.
+void CVehicle::Func_122830(const void *a, const void *b)
+{
+    CONV_STACK(a);
+    CONV_STACK(b);
+    ALIGN_NEED();
+    g_clob(6);
+    g_s += (int)this + (int)a;
+    g_clob(7);
+    g_s += (int)b;
+}
+// 0x134ED0 SetTrafficAudioParams (car=EAX, params=ECX).
+struct CTrafficAudioCar;
+struct CTrafficAudioParams;
+void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *params)
+{
+    g_s += (int)car;
+    g_s <<= (int)params;
+    g_clob(8);
+}
+char g_vehicleStatsBytes[0xB0 * 40];    // 0x00479560 g_vehicleStats (0xB0-byte records)
+void *volatile harness_escape_crash[] = { g_vehicleStatsBytes };
 // 0x10E580 (index=EAX, owner=ECX, table=ESI; ESI used twice after an opaque call).
 void Func_10E580(int index, ICrashSlotOwner *owner, CRecordTable *table)
 {
