@@ -849,6 +849,10 @@ struct SMvpCrashRec
 };
 
 // FUNCTION: 0x0010dd20 CSlotCar::Func_10DD20 (NONMATCHING MVP draft from the disassembly; p566: kept under B3_MVP, harness-visible it differs and costs the matched caller Func_10DCA0 0x10DCA0: the real body gets this=ECX, one arg in EAX and three pushed (game: this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8); also with CONV_STACK(table/zeroB); 2 runs)
+// esc60 (build/agent_esc60/cp; visible with Is390/CRandomGen::Next/NormaliseLook/g_playerFlows stand-ins): ours
+// spills `this` (passed on the stack, `mov esi,[ebp+8]` reloaded) and gives EBX to rec. The game keeps `this` in
+// EBX for the whole function (EBX is never written) and rec in EDI. It shares one CMatrix slot for both inverse
+// matrices and calls 0x13CA0/0x116A0 where ours inlines TransformPoint (frame 0xC8 against our 0x124).
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a

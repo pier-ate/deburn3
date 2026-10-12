@@ -23,6 +23,10 @@
 
 int g_3F7278 = -1;      // 0x003F7278
 
+// Link-only escape (p572): the game reloads g_numFlowCars inside loops with stores through pointers; the harness
+// escapes it, the final link (extern resolved to the data blob) did not. Discardable COMDAT, removed by /OPT:REF.
+__declspec(selectany) void *volatile g_linkEscapeFlow[] = { &g_numFlowCars };
+
 // FUNCTION: 0x00164040
 void CFlowRecord::ForCars()
 {
@@ -1595,6 +1599,11 @@ float CFlowSnapshot::Func_1664E0(CFlowPartState *part)
 // both 0x166C30 and 0x166D60 is enough to flip it, one of them alone is not; real 0x1664E0 and the int
 // return of 0x1666A0 don't matter; tried: no driver calls of 0x166C30/0x166D60, no `cur` local, the timer
 // start as an inline helper. The harness keeps the stand-in in harness/race/race_001.standins.cpp.
+// esc60: the cause is this body's own entry. The game keeps p (EBX) and cur = p+0x10 (EDI) apart and reuses
+// ESI for the flow owner in the inlined FlowTimerStart, so `this` arrives in EAX and is copied to ESI. Ours
+// folds p into cur (`add ebx,0x10`), so EDI stays free and `this` arrives directly in EDI. 0x165FA0 then
+// forwards its `this` to an EDI parameter and copies it (R3f). A struct view of p (snapshot members at
+// +0x10/+0xF0) did not stop the folding. build/agent_esc60/r1.
 #ifdef B3_MVP
 // FUNCTION: 0x001662a0 (NONMATCHING: MVP-only, see above; this=EDI direct (game EAX copied to ESI), p in ESI/cur in EBX (game EBX/EDI))
 // Re-frame test once the part's clock has run out (this=EAX, p = the part's camera block on the stack,

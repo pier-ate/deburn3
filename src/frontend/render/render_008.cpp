@@ -1,8 +1,8 @@
 // Front-end quad draw callbacks (config/tu_split.csv tu 341, 0xF9650-0xF9C00, .CRT$XCU segment
-// 322: headers H1 H2 H3 H5 H4). 0xF96F0 (the quad itself, __m128 maths) and 0xF9850 are not
-// decompiled yet.
+// 322: headers H1 H2 H3 H5 H4). 0xF9850 is not decompiled yet.
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/feicons.h"
+#include "cg1/twod.h"
 
 // FUNCTION: 0x000f9650
 void DrawFeQuadIcon90(CFeQuad *quad, void *ctx)
@@ -18,36 +18,49 @@ void DrawFeQuadIcon92(CFeQuad *quad, void *ctx)
     DrawFeQuad(quad, ctx);
 }
 
-#ifdef B3_MVP
-#include "cg1/twod.h"
-
-// FUNCTION: 0x000f96f0 (NONMATCHING MVP draft; quad=EAX, ctx=ECX, `and esp,-16` frame; p551: harness-visible it
-// reaches the game's frame (0x90) and instruction mix but takes quad=ECX / ctx=EAX, costing DrawFeQuadIcon90/92 their match (tried: scale CVec4 locals, quad loads first, colour copy instead of reference))
+// FUNCTION: 0x000f96f0
 // The resolved rectangle (pos, size, colour at +0x10) as a 4-point strip with the uv rectangle of ctx
-// (u0, v0, u1, v1) and a vertical alpha ramp: the top edge's alpha is scaled by ctx[4], the bottom's by ctx[5].
-// match_m1: kept MVP-only. A real body in the harness (even reshaped: CVec4 scale locals (1,1,1,ctx[4/5])
-// multiplied into the colour, br = size + pos) takes quad=ECX / ctx=EAX, the reverse of the game, and
-// that costs the two matching callers DrawFeQuadIcon90/92 (0xF9650/0xF96A0).
+// (uv0, uv1) and a vertical alpha ramp: the top edge's alpha is scaled by ctx a0, the bottom's by a1.
+// esc60: the corners are CVec2 copies (pts[0] = pos, pts[3] = size + pos, the other two member-wise from
+// those), as the game's GPR dword copies show. Written as float scalars (x0, y0, x1, y1) the body needs no
+// integer temporaries and LTCG gives quad=ECX / ctx=EAX, the reverse of the game, costing the two callers
+// above their MATCH. The scale vectors are block-scoped temporaries sharing one slot (game: [esp]).
 void DrawFeQuad(CFeQuad *quad, void *ctx)
 {
-    const float *q = (const float *)quad;
-    const float *c = (const float *)ctx;
-    CVec4 s0, s1;
-    s0.x = s0.y = s0.z = 1.0f; s0.w = c[4];
-    s1.x = s1.y = s1.z = 1.0f; s1.w = c[5];
-    const CVec4 &colour = *(const CVec4 *)(q + 4);
-    float x0 = q[0], y0 = q[1];
-    float x1 = q[2] + q[0], y1 = q[3] + q[1];
-    CVec4 top = colour * s0;
-    CVec4 bottom = colour * s1;
-    CVec2 pts[4] = { CVec2(x0, y0), CVec2(x0, y1), CVec2(x1, y0), CVec2(x1, y1) };
-    CVec2 uvs[4] = { CVec2(c[0], c[1]), CVec2(c[0], c[3]), CVec2(c[2], c[1]), CVec2(c[2], c[3]) };
+    struct SQuad { CVec2 pos; CVec2 size; CVec4 colour; };
+    struct SQuadUV { CVec2 uv0; CVec2 uv1; float a0, a1; };
+    const SQuad *q = (const SQuad *)quad;
+    const SQuadUV *c = (const SQuadUV *)ctx;
+    CVec4 top, bottom;
+    {
+        CVec4 s;
+        s.x = 1.0f; s.y = 1.0f; s.z = 1.0f; s.w = c->a0;
+        top = q->colour * s;
+    }
+    {
+        CVec4 s;
+        s.x = 1.0f; s.y = 1.0f; s.z = 1.0f; s.w = c->a1;
+        bottom = q->colour * s;
+    }
+    CVec2 pts[4];
+    pts[0] = q->pos;
+    pts[3] = q->size + q->pos;
+    pts[1].x = pts[0].x;
+    pts[1].y = pts[3].y;
+    pts[2].x = pts[3].x;
+    pts[2].y = pts[0].y;
+    CVec2 uvs[4];
+    uvs[0] = c->uv0;
+    uvs[3] = c->uv1;
+    uvs[1].x = uvs[0].x;
+    uvs[1].y = uvs[3].y;
+    uvs[2].x = uvs[3].x;
+    uvs[2].y = uvs[0].y;
     CVec4 colours[4];
     colours[0] = top;
-    colours[1] = bottom;
     colours[2] = top;
+    colours[1] = bottom;
     colours[3] = bottom;
     CVec2 origin(0.0f, 0.0f);
     Draw2DColouredVerts(pts, &origin, 4, uvs, colours);
 }
-#endif  // B3_MVP

@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/render/render_008.cpp.
 #include "frontend/feicons.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "core/conv.h"
 #include "cg1/twod.h"
 
@@ -11,6 +12,7 @@ C2DTexture  *g_2dBoundTexture;
 
 static void (*volatile g_clob)();
 static volatile int g_sink[4];
+static volatile int g_poly[5];
 void Flush2D() { g_clob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette)
 {
@@ -19,12 +21,18 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     return;
 }
 PIN_FUNC(D3DDevice_SetPalette);
-// 0xF96F0 stand-in: quad=EAX, ctx=ECX, caller-pop.
-void DrawFeQuad(CFeQuad *quad, void *ctx)
+// 0x1C7960 stand-in (DrawFeQuad 0xF96F0 is real source since esc60): pts=EAX, four stack arguments,
+// caller-pop, an 8-aligned-frame callee.
+void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours)
 {
-    g_sink[1] = (int)quad;
-    g_sink[2] = (int)ctx;
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs); CONV_STACK(colours);
+    ALIGN_NEED();
+    g_poly[0] = (int)pts;
     g_clob();
+    g_poly[1] = (int)origin;
+    g_poly[2] = count;
+    g_poly[3] = (int)uvs;
+    g_poly[4] = (int)colours;
 }
 
 typedef void (*PFN_Draw)(CFeQuad *, void *);

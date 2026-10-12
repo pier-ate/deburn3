@@ -3390,10 +3390,23 @@ void __stdcall RenderTraffic(CTrafficWorld *traffic, int view)
 }
 #undef TF
 
-#ifdef B3_MVP
 extern float g_frameTime;                               // 0x0060EA1C
 
-// FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_NH@Z (NONMATCHING MVP draft kept out of the harness build: with a body here UpdateLaneLink 0x1A0B00 loses its match (offset=EDX/car=ESI go to the stack, match_m14), even with no caller; body, loads, clamp and callees agree; differs: the game receives this in EAX (push ebx; push esi; mov esi,eax; edi pushed lazily; frame 0x14) where ours takes this directly in ESI (no esi push, frame 0x18); same unsolved this-register case as match_m14; tried: cached table local vs re-read chain, step local for m_2C*dt)
+// esc60: Advance holds an aligned frame (the CVec4 lane offset), so a direct call from its body re-homes the
+// register parameters of the callee (R11/esc44): UpdateLaneLink 0x1A0B00 lost offset=EDX/car=ESI to the stack and
+// CTrafficRoute::Attach 0x1A09F0 its this=EBX. Called through these wrappers (no aligned object) both keep the
+// game's convention, and then Advance's own `this` arrives in EAX and is copied to ESI as in the game (R3f: it
+// is forwarded to UpdateLaneLink's ESI parameter); before, it came directly in ESI.
+static __forceinline void CallUpdateLaneLink(CPathLanes *path, CTrafficCar *car)
+{
+    UpdateLaneLink(path, 3, car);
+}
+static __forceinline void CallAttach(CTrafficRoute *route, CTrafficPath *path, bool scripted, int flags)
+{
+    route->Attach(path, scripted, flags);
+}
+
+// FUNCTION: 0x0019f1c0 ?Advance@CTrafficCar@@QAE_NH@Z
 // Advances a lane car along its path by speed * dt (m_2C over the segment length m_20), sets bit 0 of m_flags when it
 // crosses a path point, rebuilds its frame (g_trafficFrames[m_49]) with GetFrame and offsets it sideways by the
 // clamped lane shift m_lateral; on a crossing re-links the lane (UpdateLaneLink unless the driver is scripted) and
@@ -3419,30 +3432,31 @@ bool CTrafficCar::Advance(int flags)
         float prevLen = m_20;
         m_flags |= 1;
         i++;
-        CDistanceEntry *entries = p->curve.m_table->entries;
-        float len = entries[i - 1].distance - entries[i - 2].distance;
+        CDistanceEntry *e = &p->curve.m_table->entries[i];     // the new segment (the draft read one back)
+        float len = e->distance - e[-1].distance;
         m_20 = len;
-        if (len > 0.0f)
-            f = (f - 1.0f) * prevLen / len;
+        if (len > 0.0f) {
+            // Two statements: `(f - 1.0f) * prevLen / len` in one expression compiles as divide-then-multiply.
+            f = (f - 1.0f) * prevLen;
+            f /= len;
+        }
         pathParam = (float)i + f;
     }
     GetFrame(pathParam, frame);
     frame->m_40 = frame->m.row[3];
     if (m_lateral != 0.0f) {
-        float lim = p->curve.m_table->entries[i - 1].m_04 * 0.28f;
+        float lim = p->curve.m_table->entries[i].m_04 * 0.28f;
         float v = ClampF(0.0f - m_lateral, 0.0f - lim, lim);
         frame->m_40 += frame->m.row[0] * v;
     }
     CTrafficDriver *drv = &g_trafficDrivers[m_4A];
     if ((m_flags & 1) && !(m_flags & 4)) {
         if (!(drv->m_174 & 4))
-            UpdateLaneLink((CPathLanes *)p, 3, this);
-        ((CTrafficRoute *)this)->Attach(p, (drv->m_174 >> 2) & 1, flags);
+            CallUpdateLaneLink((CPathLanes *)p, this);
+        CallAttach((CTrafficRoute *)this, p, (drv->m_174 >> 2) & 1, flags);
     }
     return true;
 }
-
-#endif  // B3_MVP (Advance)
 
 // ---------------------------------------------------------------------------------------------
 // mvp_loop25: the traffic per-frame update. Harness-visible since esc43 (p485_mix had kept it as an MVP draft).

@@ -748,6 +748,10 @@ void CB3AIAvoidanceMap::CheckTraffic()
 #if defined(B3_MVP)
 // FUNCTION: 0x0016e5e0 (NONMATCHING MVP draft from the disassembly (mvploop63); p552: harness-visible it differs only in frame size (0x68 vs 0x58) but costs CheckTraffic 0x16EA40 its match (loop counter ESI instead of EDI), so it stays B3_MVP; 0x16E910 is its own tail block, not a
 // separate function; the harness never defines B3_MVP)
+// esc60: CheckTraffic's loop counter moves because this body takes `this` in EDI, not the game's ESI. The game
+// keeps m in EBX and &m->row[3] in EDI, re-reads m_racer->m_car into scratch registers, and calls 0x2C0D0
+// (twice) and 0x13C60 out of line. Ours caches car (in EBX) and puts m in ESI. Re-reading m_racer->m_car alone
+// did not move `this` (frame 0x38 vs the game's 0x58). The body needs matching work. build/agent_esc60/ai.
 // Adds one car (racecar or traffic) to the racer's avoidance map as a box swept along the closing direction:
 // rel = our velocity - its velocity (normalised; the racer's forward row when tiny), dir/dist = from the map origin
 // to the car. A crashing racecar adds the box from where it is to where it will be in dtBetweenEndVehicle; any

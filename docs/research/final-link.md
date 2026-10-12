@@ -423,3 +423,54 @@ copy; the draft's memcpy wants the reverse, so it needs the real struct copy). D
 is group 1 too: lib BeginPush is inlined, so the pool param goes to the stack where the game has it in EBX.
 SetItem 0xEF600 -> 0xF0CB0/0xF0CF0 is group 1 (x is in XMM5 from the game body's allocation, XMM6 in ours).
 Func_D2020 was not attempted.
+
+## esc60 group 1: what decides a draft's own entry registers (2026-10-13)
+
+Group 1 of esc58 (the neighbour's diff starts at its call to the draft). Labs ran on scratch copies of each TU
+with the draft visible (build/agent_esc60/{q,tm,r1,ai,cp}); two pairs solved, both drafts now real source and
+MATCH, neighbours kept: DrawFeQuad 0xF96F0 (render_008 3/3) and CTrafficCar::Advance 0x19F1C0 (trafficmodels
+31 -> 32/66, UpdateLaneLink 0x1A0B00 kept).
+
+The register parameters are not chosen at the entry. They are whatever the body's register allocation gave
+each parameter's live range, so read the draft's entry diff as a body diff. Four causes, in the order to check:
+
+1. **The draft calls a register-parameter callee from an aligned body (R11/esc44), and the callee changes.**
+   This is group 2 hiding in group 1. Advance holds a CVec4 (`and esp,-16`), so its direct calls re-homed
+   UpdateLaneLink's offset=EDX/car=ESI and CTrafficRoute::Attach's this=EBX onto the stack. The callee loses
+   its own MATCH, and the draft's entry moves with it, by R3f. The game forwards `this` to UpdateLaneLink's ESI
+   parameter, so `this` arrives in EAX and is copied (`mov esi,eax`). Once the callee took it on the stack,
+   ours took `this` directly in ESI. Two `static __forceinline` wrappers (CallUpdateLaneLink, CallAttach)
+   fixed both: the callee kept its convention and the draft's entry became the game's. The rest of the diff
+   was the draft's body: an off-by-one segment index (entries[i-1]/[i-2] read one segment back; the game
+   reads e[i] - e[i-1] after `i++`) and the expression below.
+2. **Copies through integer registers versus float scalars decide which scratch register a parameter gets.**
+   DrawFeQuad built its corners from float locals (x0, y0, x1, y1), so the body needed no integer
+   temporaries and LTCG gave quad=ECX, ctx=EAX. The game copies CVec2s with `mov edx,[eax]` / `mov [esp+x],edx`.
+   With `pts[0] = q->pos; pts[3] = q->size + q->pos;` and member-wise `pts[1].x = pts[0].x; ...` (uvs the
+   same), quad=EAX and ctx=ECX came out, and both callers MATCH again. Bisect (build/agent_esc60/q/v_corner.cpp,
+   v_scale.cpp): the corner form alone flips the registers; the scale CVec4s (block-scoped, one shared slot)
+   and the store order (`s.x = 1; s.y = 1; s.z = 1;` as separate statements, colours stored [0],[2],[1],[3])
+   only fixed the body.
+3. **A callee-saved parameter arrives directly only if no other value in the body uses that register (R3).**
+   The game's 0x1662A0 copies `this` from EAX into ESI because ESI later holds the flow owner
+   (`mov esi,[eax+0x160]` in the inlined FlowTimerStart). The game also keeps p (EBX) and cur = p+0x10 (EDI)
+   in separate registers. Ours folds p into cur (`add ebx,0x10`, every `p+k` rewritten as `cur+(k-0x10)`),
+   which leaves EDI free, so `this` arrives directly in EDI. 0x165FA0 then forwards its `this` to an EDI
+   parameter and, by R3f, takes it in EAX and copies it, so Update 0x165940 loses its `mov edi,esi`. Viewing
+   p as a struct with the snapshot as a member did not stop the folding. Not solved.
+4. **A spilled parameter goes to the stack.** In 0x10DD20, `this` is memory-homed (`mov esi,[ebp+8]`
+   reloaded about 8 times), so it is passed on the stack. Ours has three register candidates where the game
+   has `this` in EBX for the whole function: our body keeps `rec` in EBX, and its frame is 0x124 against the
+   game's 0xC8. The game uses one CMatrix slot for both inverse matrices and calls 0x13CA0/0x116A0 out of
+   line where we inline TransformPoint. The body needs matching work first.
+
+So: (a) first look for a register-parameter callee of the draft that lost its own MATCH or convention in the
+visible build. If there is one, fix it with an esc44 wrapper; the entry often follows by R3f. (b) Otherwise,
+list the callee-saved writes in the game body and in ours (`mov/lea esi|edi|ebx,` over the disassembly and
+`--dump`). The parameter's home is the register that no other value in the game's body writes. Find the
+local that takes that register in ours: a cached pointer (R3b), two related pointers folded into one, or a
+float-versus-integer copy.
+
+Expression note (Advance): VC7.1 compiled `f = (f - 1.0f) * prevLen / len` (and `prevLen * (f-1) / len`,
+`(f-1) / len * prevLen`) as subtract, divide, multiply. The game's subtract, multiply, divide needs two
+statements: `f = (f - 1.0f) * prevLen; f /= len;`.

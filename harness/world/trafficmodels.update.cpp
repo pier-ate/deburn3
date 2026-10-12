@@ -20,14 +20,7 @@ CEntitySlot g_entitySlots[8];           // 0x0064B380
 CEntityMgr g_entityMgr;                 // 0x0060EA00 (only its address is used)
 void *volatile harness_escape_update[] = { &g_worldTime, &g_hudCarCount, &g_trafficFrozenView, g_entitySlots, &g_entityMgr };
 
-// 0x19F1C0: this=EAX, flags on the stack (ret 4).
-bool CTrafficCar::Advance(int flags)
-{
-    CONV_STACK(flags);
-    g_upSink = (int)this;
-    g_upFp();
-    return g_upSink + flags != 0;
-}
+// 0x19F1C0 CTrafficCar::Advance is real source in src/world/trafficmodels.cpp since esc60 (stand-in removed).
 
 // 0x1A6B40: this=EAX, racers and count on the stack (ret 8).
 void CTrafficDriver::Update(CTrafficRacer *racers, int count)
