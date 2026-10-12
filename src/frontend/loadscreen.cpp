@@ -1783,7 +1783,17 @@ void Func_60570(CWidgetMgr *mgr)
     mgr->m_w5E20.Init();
 }
 
-// FUNCTION: 0x00063050 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+#endif  // B3_MVP (CFeFade::Func_63050 below is harness-visible since p561; Func_60570 stays an MVP draft)
+#include "cg1/twod.h"
+#include "frontend/feicons.h"
+#include "frontend/widgetmgr.h"
+extern char g_feViewMem464730[];               // 0x00464730 (the front-end sprite view's memory)
+extern CVec4 g_feColourScale3FFE70;            // 0x003FFE70 (1/255, 1/255, 1/255, 1)
+extern int g_fe559668;                         // 0x00559668
+extern int g_fe55966C;                         // 0x0055966C
+void Func_60570(CWidgetMgr *mgr);              // 0x00060570 (MVP draft above, unresolved in the harness)
+
+// FUNCTION: 0x00063050 ?Func_63050@CFeFade@@ (NONMATCHING p561 promoted draft from the disassembly; not tried for a match)
 // Front-end start-up (this = g_feFade 0x557880, ESI): the sprite view at +0x1A0, the 26 front-end
 // colours (0..255 RGB, scaled to 0..1 by 0x3FFE70), the glyph UVs and the widget manager.
 void CFeFade::Func_63050()
@@ -1817,7 +1827,6 @@ void CFeFade::Func_63050()
     g_fe55966C = 0;
     *(int *)(c + 0x1F4) = 1;
 }
-#endif
 
 // ---- mvp_loop52: the end-of-race request (race finish -> results screen) ----
 struct SRecords;

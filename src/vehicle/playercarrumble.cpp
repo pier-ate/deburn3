@@ -3688,9 +3688,9 @@ static const signed char g_crashSettleFrames = 5;       // 0x003EBF88
 // 0x00125E20 is Func_125E20 (vehicle/vehiclesim.h, traffic/C_vt_003B1188.cpp).
 bool BuildContactManifold(CCollisionPair *pair, CVec4 *scratch);   // 0x0010B500 (vehicle_004.cpp)
 extern CVec4 g_contactScratch;                                      // 0x005A62D0
-// 0x00107950 (ten stack arguments, caller-pop; not decompiled: trap). Only for +0x20C == 1 with 0x4A52B2 set.
-bool Mvp_Func_107950(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
-                     CVec4 *a, CVec4 *b, CVec4 *push);
+// 0x00107950 (ten stack arguments, caller-pop; src/traffic/C_vt_003B1188.cpp). Only for +0x20C == 1 with 0x4A52B2 set.
+bool BoxContactTriangles(void *box, CMatrix *m, void *prev, void *list, CVec4 *point, CVec4 *normal, void *surf,
+                         CVec4 *a, CVec4 *b, CVec4 *push);
 static const char g_4A52B2 = 0;         // 0x004A52B2 (.data byte, 0 in the image; no writer checked)
 // .data read by 0x109EA0, 0 in the image, dumped from the running original (mvploop51 o3).
 static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
@@ -3715,10 +3715,10 @@ void CVtCar::Func_109EA0()
     }
     CVec4 push;
     if (CarAt<char>(c, 0x20C) == 1 && g_4A52B2) {
-        CarAt<char>(c, 0x212) = Mvp_Func_107950(c + 0x1D0, CarAt<CMatrix *>(c, 0x204), c + 0x70,
-                                                CarAt<void *>(c, 0x200), &CarAt<CVec4>(c, 0x160),
-                                                &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),
-                                                &CarAt<CVec4>(c, 0x1B0), &push);
+        CarAt<char>(c, 0x212) = BoxContactTriangles(c + 0x1D0, CarAt<CMatrix *>(c, 0x204), c + 0x70,
+                                                    CarAt<void *>(c, 0x200), &CarAt<CVec4>(c, 0x160),
+                                                    &CarAt<CVec4>(c, 0x170), c + 0x190, &CarAt<CVec4>(c, 0x1A0),
+                                                    &CarAt<CVec4>(c, 0x1B0), &push);
     } else {
         __declspec(align(16)) char buf[0x240];
         CCollisionPair *pair = (CCollisionPair *)buf;

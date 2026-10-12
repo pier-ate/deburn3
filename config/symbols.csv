@@ -5768,3 +5768,7 @@ address,name,kind,convention,confidence,source,notes
 0x004645C0,g_fe_4645C0,data,void *,low,p550_fe,g_carSlots+0x5A8 globe billboard texture mode 1
 0x004A1D2B,g_fe_4A1D2B,data,unsigned char,low,p550_fe,textured-pass flag set by DrawGlobe
 0x004A1D2C,g_fe_4A1D2C,data,unsigned char,low,p550_fe,grid-pass flag set by DrawGlobe
+0x00211690,BuddyApiUpdate,func,"stdcall(ref) ret 4",low,p561_promote,"called after BuddyApiFlush from CNetSession::Func_FC710 0xFC938 when the buddy client exists; name from the call site"
+0x00211750,BuddyApiSetPresence,func,"stdcall(ref, presence) ret 8",low,p561_promote,"called from CNetSession::Func_FC710 0xFC978 when the headset flag changes (m_presence at buddy+0x11C = session+0x9968)"
+0x00478928,g_net478928,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"
+0x00468924,g_net468924,data,float,low,p561_promote,"set to 50.0 (0x3B16B8) by CNetSession::Func_FC710 every frame"

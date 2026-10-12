@@ -22,18 +22,17 @@ void CCarView::Func_120800(int arg)
     CarMgrCall(&g_carMgr, this, 0, arg);
 }
 
-#if defined(B3_MVP)
 struct CVehicle;
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
 
-// FUNCTION: 0x00120f30 Mvp_PoolCarUpdate_120F30 (NONMATCHING MVP draft from the disassembly (mvploop63); slot 0 of
-// C_vt_003B11EC, this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
+// FUNCTION: 0x00120f30 ?PoolCarUpdate@@ (NONMATCHING p561 promoted draft from the disassembly (mvploop63); slot 0 of
+// C_vt_003B11EC (C_vt_003B11EC::V00 in symbols.csv), this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)
 // The per-frame update of a crashed traffic car (a pool car set up by InitCrashRecord 0x120BA0): keeps the
 // "in a section" state +0x242C in step with the section byte +0x216 (leaving: reset 0x104840; entering: forces
 // cleared 0x1213C0), sets the settled flag +0x20E for itself and its tow partner (+0x2424), then runs the wreck
 // step 0x123000. Not drafted: the tow link block (+0x2428 == 1, 0x121051-0x121383: spring between the car and
 // its trailer, ReleaseTowed 0x121400), so a towed trailer separates freely in the MVP link.
-void __fastcall Mvp_PoolCarUpdate_120F30(CCarView *self, int, float dt)
+void __fastcall PoolCarUpdate(CCarView *self, int, float dt)
 {
     char *car = (char *)self;
     if (!car[0x210])
@@ -72,7 +71,6 @@ void __fastcall Mvp_PoolCarUpdate_120F30(CCarView *self, int, float dt)
     }
     Mvp_CrashParts_123000((CVehicle *)car, 0, dt);
 }
-#endif
 
 // FUNCTION: 0x001213a0 ?V01@C_vt_003B11EC@@UAEXXZ
 void C_vt_003B11EC::V01()

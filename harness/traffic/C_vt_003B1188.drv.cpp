@@ -1,4 +1,5 @@
 // Harness driver for src/traffic/C_vt_003B1188.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"
@@ -67,6 +68,12 @@ extern "C" __declspec(dllexport) void HarnessEntryPart(char *rec, float dt)
 extern "C" __declspec(dllexport) void HarnessEntry126D40(CVehicle *car, int part)
 {
     car->Func_126D40(part);
+}
+
+// 0x11A90A (this=ESI, two pointers on the stack, ret 8): binds the car to its definition and damage state (p561).
+extern "C" __declspec(dllexport) void HarnessEntry122830(CVehicle *car, char *in)
+{
+    car->Func_122830(in + 0x10, in + 0x90);
 }
 
 void Func_125E20(CVehicle *car);

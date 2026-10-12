@@ -123,7 +123,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CgsID id, float vol, float pi
     g_sfx.PlayHBreak();
     g_sfx.PlayCBreak();
     g_sfx.PlaySpeedUp();
-    // PlayAwardAligned();   // 0x1407B0 compiled out (see src)
+    // PlayAwardAligned();   // 0x1407B0 compiled out (see src; p561 retry costs 0x141010 and one more)
     g_bankOut = GetGameBankName();
     g_audioGamePtr->Init();
     g_resetOk = g_audioGamePtr->Func_13EA20();   // 0x1AA197: push 0x40E120

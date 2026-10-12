@@ -665,20 +665,93 @@ static struct SNetSessionInit
 } s_netSessionInit;
 #endif
 
-#ifdef B3_MVP
-// The in-game (online) part of 0xFC710 from 0xFC71F on: the voice/peer pumps, the clock sync of +0x30DD4 and the
-// session ticks. Not decompiled; declared without a body so the MVP link stubs it as a trap.
-void NetSession_FC710_InGame(CNetSession *session);
+// p561: the whole body, from the disassembly (it was a one-test draft calling a trap).
+extern float g_net478928;                               // 0x00478928 (set to 50.0 every frame; reader not identified)
+extern float g_net468924;                               // 0x00468924 (same)
+extern float g_timeStep;                                // 0x004AE1FC (frame time, seconds)
+void __stdcall NetPollLobbyPeer(CNetSession *sess);     // 0x000FD830 (below)
+void __stdcall BuddyApiUpdate(BuddyApiRefT *ref);                  // 0x00211690 (not decompiled; name from its caller)
+void __stdcall BuddyApiSetPresence(BuddyApiRefT *ref, int presence);   // 0x00211750 (not decompiled; stores into the roster entry)
+static const float kNetDefaultRange = 50.0f;            // 0x003B16B8
 
-// FUNCTION: 0x000fc710 (NONMATCHING MVP draft: only the phase test is written, the rest is the trap above; this=ESI)
-// Per-frame session service; everything happens only while a game is running (phase 0x17).
+// FUNCTION: 0x000fc710 ?Func_FC710@CNetSession@@ (NONMATCHING p561: written from the disassembly, not compared in detail; this=ESI)
+// Per-frame session service; everything happens only while a game is running (phase 0x17): the voice route
+// follows the headset (no headset: the TV speakers, headset back: the headset unless the player chose otherwise),
+// the clock offset to the shared 32-bit clock (+0x30DD4), the receive pump, the player ticks, the lobby client's
+// update, the buddy API's flush and the headset presence, and the lobby peer sync.
 void CNetSession::Func_FC710()
 {
     if (m_phase != 0x17)
         return;
-    NetSession_FC710_InGame(this);
+    VoipRefT *voip = g_netComms.m_voip;
+    bool headset = false;
+    if (voip)
+        headset = ((VoipLocal(voip) >> 6) & 1) != 0;
+    if (!headset) {
+        voip = g_netComms.m_voip;
+        if (g_netComms.m_voiceMode == VOICE_HEADSET && voip) {
+            VoipControl(voip, VOIP_CTRL_SPKR, 1);
+            g_netComms.m_voiceMode = VOICE_SPEAKERS;
+        }
+    } else if (g_netComms.m_voiceMode != VOICE_HEADSET && g_netComms.m_voiceModeWanted == VOICE_HEADSET &&
+               g_netComms.m_voip) {
+        voip = g_netComms.m_voip;
+        if (g_netComms.m_voiceMode == VOICE_OFF) {
+            VoipSpeaker(voip, (unsigned)-1);
+            VoipMicrophone(g_netComms.m_voip, (unsigned)-1);
+            voip = g_netComms.m_voip;
+        }
+        VoipControl(voip, VOIP_CTRL_SPKR, 0);
+        g_netComms.m_voiceMode = VOICE_HEADSET;
+    }
+    g_net478928 = kNetDefaultRange;
+    g_net468924 = kNetDefaultRange;
+    m_30D98 += g_timeStep;
+    unsigned now = (unsigned)g_netClock;
+    if (m_30DD8) {
+        unsigned other = g_netClock32;
+        bool nowWrapped = now < 0x55555555 && other > 0xAAAAAAAA;
+        bool otherWrapped = other < 0x55555555 && now > 0xAAAAAAAA;
+        if (nowWrapped || (!otherWrapped && now > other)) {
+            unsigned ahead = nowWrapped ? now - other - 1 : now - other;
+            m_30DD4 = m_30DD0 - ahead;
+        } else {
+            unsigned behind = otherWrapped ? other - now - 1 : other - now;
+            m_30DD4 = m_30DD0 + behind;
+        }
+    } else {
+        m_30DD4 = 0;
+    }
+    unsigned short stamp = (unsigned short)now;
+    m_clockStart = stamp == 0xFFFF ? 0 : stamp;
+    if (m_state0 == 0x17)
+        Func_1B7EF0();
+    stamp = (unsigned short)g_netClock;
+    if (stamp == 0xFFFF)
+        stamp = 0;
+    NetConnIdle();
+    *(int *)((char *)this + 0x92B8) = stamp;
+    for (int i = 0; i < m_numPlayers; i++)
+        if (m_players[i])
+            m_players[i]->Func_101C90();
+    m_lobby.Vfn02();
+    CBuddyClient *buddy = (CBuddyClient *)((char *)this + 0x984C);
+    if (buddy->m_created && buddy->m_ref) {
+        BuddyApiFlush(buddy->m_ref);
+        BuddyApiUpdate(buddy->m_ref);
+    }
+    VoipRefT *v = *(VoipRefT **)((char *)this + 0x91B8);
+    if (v) {
+        int hs = (signed char)VoipLocal(v) & 0x40;
+        hs >>= 6;
+        if (buddy->m_presence != hs) {
+            buddy->m_presence = hs;
+            if (buddy->m_ref)
+                BuddyApiSetPresence(buddy->m_ref, hs);
+        }
+    }
+    NetPollLobbyPeer(this);
 }
-#endif  // B3_MVP
 
 // ---- p425_net ----------------------------------------------------------------------------------
 

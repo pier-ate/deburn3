@@ -2141,9 +2141,7 @@ void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, 
         e.list[i] = 0;
 }
 
-#ifdef B3_MVP
-
-// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CRaceObj::UpdateCurrent) ----
+// ---- 0x1AA720: the world's per-frame update (this on the stack, ret 4; called by CRaceObj::UpdateCurrent); harness-visible since p561 (/FORCE:UNRESOLVED) ----
 #include "world/texanim.h"
 #include "physics/corona.h"
 void TrafficUpdate_1A20F0(void *traffic);                       // 0x001A20F0 (traffic=EBX; not decompiled)
@@ -2153,9 +2151,10 @@ void ContactTableUpdate_17AAC0();                               // 0x0017AAC0 (n
 void EntityBankPost_111850(void *bank);                         // 0x00111850 (bank=ESI; not decompiled)
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
 
-// FUNCTION: 0x001aa720 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x001aa720 ?Func_1AA720@CEntityMgr@@ (NONMATCHING p561 promoted draft from the disassembly)
 void CEntityMgr::Func_1AA720()
 {
+    CONV_STACK_THIS();
     char *m = (char *)this;
     if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330)) {
         // Paused: keep the pads' timestamps current.
@@ -2195,7 +2194,6 @@ void CEntityMgr::Func_1AA720()
     EntityBankPost_111850(m + 0x3C910);
     EntityMgr_RetireLate(this);
 }
-#endif  // B3_MVP (the includes and declarations below are visible to the harness for EntityMgrSetLobbyCursor 0x1AE6F0)
 
 // ---- 0x1AE340 EntityMgr_Prepare: one view's 3D frame (MVP draft, round 17) ----
 // The B3_ENTITYMGR_PREPARE_BODY version above calls address-named stand-ins; this one calls the

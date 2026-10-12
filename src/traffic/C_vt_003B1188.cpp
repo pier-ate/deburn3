@@ -558,11 +558,9 @@ bool Func_122710(CVehicle *car)
     return ok;
 }
 
-#ifdef B3_MVP
-// ---- MVP drafts (round 13): the harness driver has no stand-ins for their callees, so they are only built for
-// the MVP link. Offsets are raw. ----
+// ---- Round 13 draft, harness-visible since p561 (the driver links with /FORCE:UNRESOLVED). Offsets are raw. ----
 
-// FUNCTION: 0x00122830 (NONMATCHING MVP draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
+// FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
 void CVehicle::Func_122830(const void *defp, const void *damagep)
@@ -643,8 +641,6 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     CarField<char>(c, 0x1353) = 0;
     CarField<char>(c, 0x1354) = 0;
 }
-
-#endif // B3_MVP
 
 // ---- Round 51: the crash kick (promoted m15). ----
 #include "vehicle/carentity.h"
@@ -831,8 +827,7 @@ void Func_125E20(CVehicle *car)
     }
 }
 
-#ifdef B3_MVP
-// ---- Round 70: the broken-part contact (state-2 parts swing and are knocked off). MVP drafts. ----
+// ---- Round 70: the broken-part contact (state-2 parts swing and are knocked off); BoxContactTriangles promoted p561. ----
 #include "cg1/math_001.h"
 #include "vehicle/crashprops.h"
 #include "render/water.h"
@@ -856,15 +851,17 @@ static inline CVec4 MvpXformPt(const CMatrix &m, const CVec4 &p)
     return r;
 }
 
-// FUNCTION: 0x00107950 Mvp_Func_107950 (NONMATCHING MVP draft from the disassembly; ten stack arguments, caller-pop)
+// FUNCTION: 0x00107950 ?BoxContactTriangles@@ (NONMATCHING p561 promoted draft from the disassembly; ten stack arguments, caller-pop)
 // Box against a gathered triangle list: each triangle is taken into the box's space (inv), clipped to the box
 // (ClipTriangleToBox's x/z/y slabs); a kept polygon adds its triangle normal (+0x30) to the normal sum, its
 // centroid (in world space through m) to the point sum, and its corners 1..n-1 to the min/max (a/b); surf is the
 // last kept triangle's surface. Out: the mean point, the normalised normal sum and the push-out along it, scaled
 // by the smallest face distance of the box along the local normal (at least 0.005). Returns the hit flag.
-bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
-                     CVec4 *a, CVec4 *b, CVec4 *push)
+bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
+                         CVec4 *a, CVec4 *b, CVec4 *push)
 {
+    CONV_STACK(boxp); CONV_STACK(m); CONV_STACK(invp); CONV_STACK(listp); CONV_STACK(point);
+    CONV_STACK(normal); CONV_STACK(surf); CONV_STACK(a); CONV_STACK(b); CONV_STACK(push);
     const CAabb *box = (const CAabb *)boxp;
     const CMatrix &inv = *(const CMatrix *)invp;
     const CRumbleHead *list = (const CRumbleHead *)listp;
@@ -943,7 +940,6 @@ bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *poi
     return true;
 }
 
-#endif // B3_MVP (CVehicle::Func_126D40 below is harness-visible, p553; reopened after it)
 
 #include "cg1/math_001.h"
 #include "vehicle/crashprops.h"
@@ -951,9 +947,6 @@ bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *poi
 #include "vehicle/playercar.h"
 #include <math.h>
 float AngleBetween(const CVec4 *a, const CVec4 *b);    // 0x000FF160 (src/net/C_vt_003AC6E8.cpp)
-// 0x00107950 (ten stack arguments, caller-pop; MVP draft above, a stand-in in the harness)
-bool Mvp_Func_107950(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 *point, CVec4 *normal, void *surf,
-                     CVec4 *a, CVec4 *b, CVec4 *push);
 static const float kBrokenPartSwing = 0.05f;        // 0x003EBF7C
 static const float kBrokenPartKnockOff = 300.0f;    // 0x003EBF80
 static const float kBrokenPartKnockOffLoad = 1000.0f;   // 0x003B16CC
@@ -979,8 +972,8 @@ void CVehicle::Func_126D40(int part)
     char *model = CarField<char *>(CarField<char *>(c, 0xCC0), 0x40);
     CVec4 pushv, point, normal;
     short surf;
-    bool hit = Mvp_Func_107950(model + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
-                               &normal, &surf, 0, 0, &pushv);
+    bool hit = BoxContactTriangles(model + (part + 0x75) * 0x20, &Mw, &Minv, CarField<void *>(c, 0x200), &point,
+                                   &normal, &surf, 0, 0, &pushv);
     if (!hit) {
         float limit = CarField<float>(model, 0xAFC + part * 4);
         float &ang = CarField<float>(body, 0xB0);

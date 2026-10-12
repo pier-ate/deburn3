@@ -1,4 +1,5 @@
 // Harness driver for src/net/netsession.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "core/conv.h"
 #include "net/netsession_min.h"
 #include "lobby_vstubs.h"
@@ -75,6 +76,7 @@ static void RunCtor() { g_netSession.Func_FC3D0(); }
 extern "C" __declspec(dllexport) bool HarnessEntry(int *a, int *b, int n, CNetSession *sess)
 {
     RunCtor();
+    g_netSession.Func_FC710();          // 0xFC8B1.. (this=ESI; p561)
     g_netSession.Func_FCB30();
     g_netSession.Func_FCB90();
     g_netSession.Func_FD6B0();

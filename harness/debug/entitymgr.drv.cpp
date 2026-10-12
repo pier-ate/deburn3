@@ -105,6 +105,11 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
 {
     ((CEntityMgr *)g_entityMgrStorage)->Func_1A9C50();
 }
+// 0x1AA720: CRaceObj::UpdateCurrent 0x17083 pushes &g_entityMgr (this on the stack, ret 4; p561).
+extern "C" __declspec(dllexport) void HarnessEntry9()
+{
+    ((CEntityMgr *)g_entityMgrStorage)->Func_1AA720();
+}
 // 0x1AA100 CB3World::Prepare: CRaceObj::FrameStep 0x16958 (push &g_entityMgr; call; test al,al).
 bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr);
 extern "C" __declspec(dllexport) void HarnessEntry5()

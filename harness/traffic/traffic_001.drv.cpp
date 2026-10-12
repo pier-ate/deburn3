@@ -1,4 +1,5 @@
 // Harness driver for src/traffic/traffic_001.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "traffic/carview.h"
 #include "traffic/c_vt_003b1188.h"
@@ -31,8 +32,11 @@ static __declspec(noinline) void CallStep(CCarView *car, CCarView *other, int ar
 
 static __declspec(noinline) void AlignedPart(CCarView *car, CCarView *other, int arg, float rpm);
 
+void __fastcall PoolCarUpdate(CCarView *self, int, float dt);      // 0x120F30 (slot 0 of C_vt_003B11EC; p561)
+
 extern "C" __declspec(dllexport) void HarnessEntry(CCarView *car, CCarView *other, int arg, float rpm)
 {
+    PoolCarUpdate(car, 0, rpm);
     CallStep(car, other, arg, rpm);
     AlignedPart(car, other, arg, rpm);
 }

@@ -169,6 +169,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
     LoadFeSlotTextures(&g_slots);
     LoadHudSlotTextures(&g_slots);
     g_feFade.Reset();
+    g_feFade.Func_63050();                              // 0x63050 (this=ESI; called from 0x6BD8E.. in the original; p561)
     g_ldSink = FindLoadScreenRacerInfo();
     Func_60EE0(&g_lsBlock);
     Func_60F60(&g_lsBlock);

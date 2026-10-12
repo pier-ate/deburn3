@@ -855,7 +855,7 @@ bool CSfxPlayer::LoadBanks(bool inGame)
 
 extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (CLink::mode)
 
-#if defined(B3_MVP)   // on in the MVP link only (mvploop61: a trap hit at every award cue). p326: compiled out; with this body in the TU the matched CSfxPlayer::Play (0x141010) regresses to "differs" (see build/reports/p326_audi.txt)
+#if defined(B3_MVP)   // on in the MVP link only (mvploop61: a trap hit at every award cue). p326/p561: compiled out; with this body harness-visible the matched CSfxPlayer::Play (0x141010) and one more function regress to "differs" (TU 42/50 -> 40/50; Play's constant-zero register: game keeps 0 in EAX, ours in EBX; see build/reports/p561_promote.txt)
 // FUNCTION: 0x001407b0 (NONMATCHING prologue, first switch dword table and all case bodies match; differs in the kind-4 takedown-level tail: the game has the PlayTakedownHit call (0x140d30) right after the d<5 test with `jg 97c; 97a: mov eax,edi` as a shared tail for d<=0/no-session and a branch where we emit cmovle, then the d>=5 PlayTakedown block, then the DING block; ours puts hit(level) last; tried: ternary/if/else-if/break variants of the d block, noop/separate case arms for the dword table)
 // The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
 // Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
@@ -987,7 +987,6 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
         break;
     }
 }
-
 #endif
 
 // FUNCTION: 0x00140d30
