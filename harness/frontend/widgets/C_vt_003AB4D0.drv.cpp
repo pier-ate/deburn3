@@ -103,7 +103,20 @@ static __declspec(noinline) void CallDAED0()
     ALIGN_PROVIDER();
     g_picker.Func_DAED0();
 }
-void C_vt_003AB4D0::Func_DB4E0() { CONV_STACK_THIS(); CVec4 al; al.x = 2.0f; g_psink0[2] = &al; g_sink[5] = (int)this; g_feClob(); }
+// 0xDB4E0 and 0xD8530 are the real bodies in src now (p539_fe).
+static __declspec(noinline) void CallDB4E0()
+{
+    ALIGN_PROVIDER();
+    g_picker.Func_DB4E0();
+}
+static __declspec(noinline) void CallD8530(int i)
+{
+    // R7d: this=EBX stays direct only when no aligned local lives in the caller (the game's callers 0x74940 /
+    // 0x74C60 are realigning functions, but their aligned objects sit in other frames).
+    g_picker.Func_D8530(0, i, 0);
+    g_picker.Func_D8530(1, i, 1);
+    g_picker.Func_D8530(1, i, 2);
+}
 float g_feFadeRate, g_fe57173C = 1.25f;
 void *volatile g_escFadeRate[] = { &g_feFadeRate, &g_fe57173C };
 CFeLoader g_feLoader;
@@ -319,6 +332,8 @@ extern "C" __declspec(dllexport) int HarnessEntry(float t, int i)
     CallE0E80();
     p->Release();
     CallDAED0();
+    CallDB4E0();
+    CallD8530(i);
     CallE0740();
     CallDF6E0();
     CallDDCF0();

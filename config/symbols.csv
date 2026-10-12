@@ -5724,3 +5724,7 @@ address,name,kind,convention,confidence,source,notes
 0x00408160,kPickShade,data,CVec4,likely,p532_fe,(0 0 0 0.4) strip colour
 0x003926E0,g_fe_3926E0,data,-,low,p537_fe,board row text ids (index = row; [0] is a float 5.0 of the neighbouring table; 0x24B..0x250 follow)
 0x0056DF94,g_fe_56DF94,data,-,low,p537_fe,float 0.0 stored into the board cell column width of the first group (cell[nA+1].a)
+0x0039F7E8,g_pickBgIcons,data,,low,p539_fe,per region two rows of three backdrop icon indices (0x39F7E0 + 8)
+0x004A1D60,g_fe4A1D60,data,,low,p539_fe,audio clock when the picker's new entry was picked (Func_DB4E0)
+0x004131C0,g_fe4131C0,data,,medium,p539_fe,CVec2 (144 108) zoom panel scale
+0x0041A4A8,g_fe41A4A8,data,,medium,p539_fe,float 0.5 cap of the entry-size fraction

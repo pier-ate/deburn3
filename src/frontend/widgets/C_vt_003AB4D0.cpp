@@ -1358,6 +1358,361 @@ void C_vt_003AB4D0::Func_DC3E0()
     PlaceBar(1.0f);
 }
 
+// ---- Func_D8530 (0xD8530): opens the picker for a page ----
+extern const unsigned char g_pickKindIdx[];     // 0x0039F990 per layout row: index into g_pickKindMode
+extern const int g_pickKindMode[];              // 0x0039F978 (0x2F = the row lists career events)
+extern const int g_pickBgIcons[];               // 0x0039F7E8 per region: two rows of three backdrop icon indices
+extern float g_fe_57160C, g_fe_571580, g_fe_5716C0, g_fe_571628, g_fe_5716A0;   // 0x57160C / 571580 / 5716C0 / 571628 / 5716A0 (dynamic initialisers)
+extern float g_fe_57157C, g_fe_5716FC, g_fe_571774, g_fe_57174C, g_fe_571634;   // 0x57157C / 5716FC / 571774 / 57174C / 571634
+extern float g_fe_5715F4, g_fe_5716C4;          // 0x005715F4 (480), 0x005716C4 (640)
+extern float g_fe56FDB0[4], g_fe56FE08[4];      // 0x0056FDB0 / 0x0056FE08 (dynamic initialisers: uv rectangles)
+extern float g_fe571668;                        // 0x00571668 (0.0)
+extern float g_fe_57164C, g_fe_57177C;          // 0x0057164C / 0x0057177C
+extern bool  g_fe4A1D54;                        // 0x004A1D54
+extern bool  g_fe4A1D6C;                        // 0x004A1D6C
+extern float g_fe4A1D64;                        // 0x004A1D64
+extern CVec2 g_fe4080E8;                        // 0x004080E8
+extern int   g_fe_4D4248;                       // 0x004D4248
+int GetCourse(int region, int entry);           // 0x00157A60 (assets_010: region=EAX, entry=ECX)
+bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event);    // 0x0001E1A0 (profile_001)
+bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x);       // 0x0001E2B0 (profile_001)
+int  Func_1E050();                                                          // 0x0001E050 (profile_001)
+
+static __forceinline int PickRegionBase(int region)
+{
+    switch (region) {
+    case 0: return 0;
+    case 1: return 9;
+    case 2: return 0x15;
+    }
+    return 0;
+}
+
+// FUNCTION: 0x000d8530 ?Func_D8530@C_vt_003AB4D0@@QAE_NHHH@Z (NONMATCHING first full body: this=EBX, ret 0xC, call sequence and branch structure follow the game; frame 0x78 vs 0x58 (more CVec2/CVec4 temporaries live at once), prologue stores and the unrolled tile/bar loops scheduled differently, dynamic-initialiser constants are placeholders; tried: driver helper without aligned local (fixed this=EBX), PickAlloc/PickAddChild expansions)
+// Opens the picker for a page: resets the state, numbers the region's rows (events first from 0, vehicles
+// from the region's first vehicle), picks the starting row (the page's remembered one, else the first row
+// the profile allows), then builds the backdrop (black rect, six tiles, two panel images, crosshair bars),
+// the track-record list panel and starts the first state. Returns true.
+bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
+{
+    CONV_STACK(kind);
+    CONV_STACK(sel);
+    CONV_STACK(b);
+    CFeNode *root = (CFeNode *)g_feTextureId;
+    int l5 = m_layer + 5;
+    int l14 = m_layer + 0xE;
+    int l6 = m_layer + 6;
+    int l7 = m_layer + 7;
+    SProfileRecord *profile = g_profile;
+    int l4 = m_layer + 4;
+    bool anyVeh = false;
+    bool anyEvent = false;
+    m_active = true;
+    m_0B = false;
+    g_fe4A1D54 = false;
+    Flag8E8() = true;
+    Raw<char>(0x8E9) = 0;
+    Clock() = 0.0f;
+    Raw<float>(0x28C) = 0.0f;
+    Raw<char>(0x290) = 0;
+    Raw<char>(0x6FC) = 0;
+    m_region = sel;
+    Field700() = 0;
+    Raw<char>(0x8E7) = 0;
+    Raw<int>(0x8E0) = 0;
+    Raw<int>(0x718) = 0;
+    m_index = 0;
+    m_260 = 0;
+    Raw<int>(0x8EC) = 0;
+    ScrollFocus() = 0;
+    Scroll() = 0;
+    ScrollMax() = 0;
+    if (b != 2)
+        m_isVehicle = false;
+    memset((char *)this + 0x544, 0, 0x38);
+    int count, full;
+    RegionCounts(m_region, count, full);
+    int evNext = 0;
+    int vehNext = full;
+    for (int i = 0; i < count; i++) {
+        int row = PickRegionBase(m_region) + i;
+        if (g_pickKindMode[g_pickKindIdx[row]] == 0x2F) {
+            m_ids[m_region][i] = evNext;
+            evNext++;
+            anyEvent = true;
+        } else {
+            m_ids[m_region][i] = vehNext;
+            vehNext++;
+            anyVeh = true;
+        }
+        Func_D80E0(m_region, i);
+    }
+    RefreshStatus();
+    if (b == 2) {
+        m_id = m_ids[m_region][m_pos];
+    } else {
+        m_last = -1;
+        m_pos = -1;
+        bool tryVeh = false;
+        if (profile->m_49A || !anyVeh) {
+            if (anyEvent) {
+                int best = -1;
+                for (int i = 0; i < kNumEvents; i++) {
+                    if (g_eventUnlocked[i] && g_eventRank[i] > best)
+                        best = g_eventRank[i];
+                }
+                for (int e = 0; e < kNumEvents; e++) {
+                    if (m_region != TrackRegionOf(GetEventTrack(EventFirstId(e))))
+                        continue;
+                    if (!Func_1E1A0(best, profile, e))
+                        continue;
+                    m_id = GetEventCourse(e, m_region);
+                    int pos = IndexOfId(m_id);
+                    m_isVehicle = false;
+                    m_pos = pos;
+                    m_index = e;
+                    break;
+                }
+            } else {
+                tryVeh = anyVeh;
+            }
+        } else {
+            tryVeh = true;
+        }
+        if (tryVeh) {
+            int best = Func_1E050();
+            for (int v = 0; v < kNumVehicleIds; v++) {
+                char name[16];
+                CgsIDToString(g_vehicleIds[v], name);
+                switch (m_region) {
+                case 0:
+                    if (name[6] != 'U')
+                        continue;
+                    break;
+                case 1:
+                    if (name[6] == 'E')
+                        break;
+                    continue;
+                case 2:
+                    if (name[6] == 'A')
+                        break;
+                    continue;
+                default:
+                    continue;
+                }
+                if (!Func_1E2B0(profile, v, best))
+                    continue;
+                m_id = GetCourse(m_region, v);
+                int pos = IndexOfId(m_id);
+                m_isVehicle = true;
+                m_pos = pos;
+                m_index = v;
+                break;
+            }
+        }
+        if (m_pos == -1) {
+            int region = m_region;
+            int id = m_regionId[region];
+            m_id = id;
+            if (id == -1) {
+                int cnt, unusedFull;
+                RegionCounts(region, cnt, unusedFull);
+                m_pos = 0;
+                while (m_pos < cnt) {
+                    if (Status(m_pos)) {
+                        m_id = m_ids[m_region][m_pos];
+                        m_isVehicle = g_pickKindMode[g_pickKindIdx[PickRegionBase(m_region) + m_pos]] != 0x2F;
+                        break;
+                    }
+                    m_pos++;
+                }
+            } else {
+                m_pos = IndexOfId(id);
+                m_isVehicle = m_regionIsVehicle[region];
+            }
+            int cur = m_id;
+            m_index = -1;
+            if (m_isVehicle) {
+                for (int i = 0; i < kNumVehicleIds; i++) {
+                    if (IsOnCourse(m_region, i, cur)) {
+                        m_index = i;
+                        break;
+                    }
+                }
+            } else {
+                for (int i = 0; i < kNumEvents; i++) {
+                    if (IsEventOnCourse(i, m_region, cur)) {
+                        m_index = i;
+                        break;
+                    }
+                }
+            }
+        }
+        m_regionId[m_region] = m_id;
+        m_regionIsVehicle[m_region] = m_isVehicle;
+    }
+    Raw<float>(0x704) = 0.0f;
+    Raw<float>(0x708) = 0.0f;
+    m_710 = 0.0f;
+    g_feHeapLayers[l6].mode = 0x10;
+    g_feHeapLayers[l14].mode = 8;
+    g_fe4A1D64 = 0.0f;
+    CFeNode *node = PickAddChild(root);
+    Raw<CFeNode *>(0x228) = node;
+    Raw<CFeSpriteDef *>(0x214) = PickAlloc(Raw<int>(0x228), l7);
+    Raw<float>(0x10) = 0.41666666f;
+    Raw<float>(0x14) = 0.40625f;
+    {
+        CFeSpriteDef **tile = &Raw<CFeSpriteDef *>(0x164);
+        for (int n = 2; n != 0; n--, tile += 3) {
+            tile[0] = PickAlloc(Raw<int>(0x228), l4);
+            tile[1] = PickAlloc(Raw<int>(0x228), l4);
+            tile[2] = PickAlloc(Raw<int>(0x228), l4);
+        }
+    }
+    Raw<CFeSpriteDef *>(0x17C) = PickAlloc((int)root, l14);
+    Raw<CFeSpriteDef *>(0x180) = PickAlloc((int)root, l14);
+    {
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(640.0f, 480.0f);
+        CVec4 black;
+        black.x = 0.0f;
+        black.y = 0.0f;
+        black.z = 0.0f;
+        black.w = 0.0f;
+        ((CFeSprite *)Raw<CFeSpriteDef *>(0x214))->Place(anchor, pivot, sz, black, Draw2DSprite);
+    }
+    for (int i = 0; i < 2; i++) {
+        for (int k = 0; k < 3; k++) {
+            SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x164 + (i * 3 + k) * 4);
+            img->tex = (CTexture *)g_feIconTextures[g_pickBgIcons[m_region * 6 + i * 3 + k]];
+            img->m_34 = 0;
+            img->uv0.x = *(float *)&g_feIconUVs[0];
+            img->uv0.y = *(float *)&g_feIconUVs[1];
+            img->uv1.x = *(float *)&g_feIconUVs[2];
+            img->uv1.y = *(float *)&g_feIconUVs[3];
+            CVec2 anchor((float)k * 512.0f, (float)i * 512.0f);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 sz(512.0f, 512.0f);
+            ((CFeSprite *)img)->Place(anchor, pivot, sz, *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)Draw2DImage);
+        }
+    }
+    {
+        SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x180);
+        img->tex = g_fe464658;
+        img->m_34 = 0;
+        img->uv0.x = g_fe56FDB0[0];
+        img->uv0.y = g_fe56FDB0[1];
+        img->uv1.x = g_fe56FDB0[2];
+        img->uv1.y = g_fe56FDB0[3];
+        CVec2 anchor(0.0f, g_fe_5716C0);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(g_fe_57160C, g_fe_571580);
+        ((CFeSprite *)img)->Place(anchor, pivot, sz, *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)Draw2DImage);
+    }
+    {
+        SPickImage *quad = (SPickImage *)Raw<CFeSpriteDef *>(0x17C);
+        quad->tex = (CTexture *)0;                  // the icon quad keeps two floats in +0x30 / +0x34 instead
+        ((float *)quad)[0xC] = 0.0f;
+        ((float *)quad)[0xD] = 1.0f;
+        quad->uv0.x = g_fe56FE08[0];
+        quad->uv0.y = g_fe56FE08[1];
+        quad->uv1.x = g_fe56FE08[2];
+        quad->uv1.y = g_fe56FE08[3];
+        CVec2 anchor(0.0f, g_fe_5716A0);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(g_fe_57160C, g_fe_571628);
+        ((CFeSprite *)quad)->Place(anchor, pivot, sz, *(CVec4 *)g_feCameraTarget, (PFN_FeSpriteFn)DrawFeQuadIcon90);
+    }
+    Raw<CFeSpriteDef *>(0x188) = PickAlloc((int)root, l6);
+    {
+        SPickImage *img = (SPickImage *)Raw<CFeSpriteDef *>(0x188);
+        img->tex = g_fe464660;
+        img->uv0.x = g_fe_57157C;
+        img->uv0.y = g_fe_57157C;
+        img->uv1.x = g_fe_5716FC - g_fe_57157C;
+        img->uv1.y = g_fe_571774 - g_fe_57157C;
+        img->m_34 = 0;
+        CVec2 anchor(0.0f, 0.0f);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 sz(g_fe_571634, g_fe_57174C);
+        ((CFeSprite *)img)->Place(anchor, pivot, sz, g_fe557970, (PFN_FeSpriteFn)Draw2DImage);
+    }
+    {
+        SUiItemList *list = &Raw<SUiItemList>(0x294);
+        int e = m_id + PickRegionBase(m_region);
+        list->m_items = g_fe_41A360[e].items;
+        list->m_count = g_fe_41A360[e].count;
+        list->m_0c = 1.0f;
+        list->m_08 = 10.0f;
+        Raw<SUiPanel *>(0x22C) = (SUiPanel *)PickAlloc(Raw<int>(0x228), l5);
+        CVec2 origin(0.0f, 0.0f);
+        CVec2 scale(0.0f, 0.0f);
+        CVec4 tint;
+        tint.x = 1.0f;
+        tint.y = 1.0f;
+        tint.z = 1.0f;
+        tint.w = 1.0f;
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, *(int *)((char *)&g_carSlots + 0x5BC), list);
+    }
+    {
+        float h = g_fe_5715F4;
+        float w = g_fe_5716C4;
+        CFeSpriteDef **bar = &Raw<CFeSpriteDef *>(0x30);
+        for (int n = 2; n != 0; n--, bar += 2) {
+            bar[0] = PickAlloc(Raw<int>(0x228), l7);
+            bar[1] = PickAlloc(Raw<int>(0x228), l7);
+            CVec2 pivot(0.0f, 0.0f);
+            CVec2 anchorV(g_fe_57164C, 0.0f);
+            CVec2 szV(12.0f, h);
+            ((CFeSprite *)bar[0])->Place(anchorV, pivot, szV, g_feColourFade, Draw2DSprite);
+            CVec2 anchorH(0.0f, g_fe_57177C);
+            CVec2 szH(w, 6.0f);
+            ((CFeSprite *)bar[1])->Place(anchorH, pivot, szH, g_feColourFade, Draw2DSprite);
+        }
+    }
+    if (kind != 0) {
+        Func_DAED0();
+        Func_E0CA0();
+        Raw<char>(0x8E4) = 3;
+    } else {
+        Func_DA0B0();
+        Raw<char>(0x8E4) = 0;
+        Raw<float>(0x18) = 1.0f;
+        Raw<float>(0x1C) = 1.0f;
+        Raw<float>(0x20) = 0.0f;
+        Raw<float>(0x24) = 0.0f;
+        Func_DDCF0();
+        Raw<float>(0x28) = g_fe_57164C;
+        Raw<float>(0x2C) = g_fe_57177C;
+        *((char *)&g_race + 0x2D09A) = 0;
+    }
+    if (kind == 0) {
+        switch (b) {
+        case 0:
+        case 2:
+            Func_E12D0(0.0f, true);
+            break;
+        case 1:
+            Func_E12D0(g_fe571668, false);
+            break;
+        }
+    } else {
+        if (b == 0)
+            Func_E12D0(0.0f, true);
+        else if (b == 1)
+            Func_E12D0(g_fe571668, false);
+        else if (b == 2)
+            Func_E12D0(g_fe571668, false);
+    }
+    Raw<float>(0x714) = 0.0f;
+    Func_DA910(0.0f);
+    Func_E1CA0(0.0f);
+    Raw<char>(0x290) = 1;
+    return true;
+}
+
 // FUNCTION: 0x000dd250 ?Rebuild@C_vt_003AB4D0@@QAEXXZ (NONMATCHING prologue, first free loop, dead region switch and stack slots match; the second loop (build twelve entries): the game keeps its entry guard `cmp word [this+0x252],0; jbe` (count read back from memory after the 0xC store) while ours folds 12 > 0 and drops the guard, which shifts everything after it; tried: byte stores of the count (worse), shared loop index declared first and unsigned sel (these fixed the slots), CVec4 dead local for the `and esp,-16` frame)
 // Rebuilds the entry sprites: frees every entry's blocks, builds all twelve entries fresh (so
 // their bars are set up), then frees the extra six again and restores the selection.
@@ -2715,6 +3070,248 @@ void C_vt_003AB4D0::Func_DAC70()
     if (t > 0.6f && t < 0.8f && g_sfx.m_busy == 0) {
         g_sfx.m_busy = 8;
         g_sfx.Play(g_sfx.m_channelB, 0x7C84FFF9FF6B8A00ui64, 0.2f, 1.0f, false, 0.0f);
+    }
+}
+
+// ---- Func_DB4E0 (0xDB4E0): the picker's opening animation (state 3) ----
+extern float g_fe4A1D60;                // 0x004A1D60 (placeholder: audio clock at the moment the new entry was picked)
+extern float g_fe_5715A4;               // 0x005715A4 (dynamic initialiser: length of the zoom-in)
+extern float g_fe_5715C0, g_fe_5715EC;  // 0x005715C0 / 0x005715EC (dynamic initialisers: zoom-in phase ends)
+extern float g_fe_5715DC, g_fe_5715D0, g_fe_571688;   // 0x005715DC / 0x005715D0 / 0x00571688 (zoom-out phase ends)
+extern CVec2 g_fe5715C8;                // 0x005715C8 (dynamic initialiser)
+extern CVec2 g_fe4080D0, g_fe4080D8, g_fe4080E0;      // 0x004080D0 (0.2, 0.0015) / 0x004080D8 (1, 0.0075) / 0x004080E0 (1, 1)
+extern CVec2 g_fe4131C0;                // 0x004131C0 (144, 108)
+extern float g_fe41A4A8;                // 0x0041A4A8 (0.5: the cap of the entry-size fraction)
+extern int   g_fe_4D4244;               // 0x004D4244 (g_feLoader+0x23C)
+CVec2 Lerp(const CVec2 &a, const CVec2 &b, float t);    // 0x000485F0 (a=ECX, b=EDX; include/render/hudbar.h)
+
+// FUNCTION: 0x000db4e0 ?Func_DB4E0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING first full body: convention (this on stack, ret 4), `and esp,-16`, 35-call sequence follow the game; frame 0x74 equal; game pushes ebx/esi/edi at entry and loads its early locals (region, id, unit, car-slot count) up front while ours shrink-wraps and loads them lazily; tried: a GetLayoutBoxPosAt plain twin (R6e; no help, dropped: 0x158840 matches as the header inline's out-of-line copy) (opaque in the harness) for the out-of-line 0x158840, CVec4 scoped in a block)
+// Per-frame step of state 3. A vehicle page scales the point list panel in from the previous entry's
+// position (time since the pick against 0.5 / the phase ends), and once the loader is ready fades the
+// panel and shows the entry's pulse rect; an event page blinks the track-record sprites (five rows at
+// +0x1F0) and re-targets the list panel when the entry changes.
+void C_vt_003AB4D0::Func_DB4E0()
+{
+    CONV_STACK_THIS();
+    int l8 = m_layer + 8;
+    int region = m_region;
+    int pos = m_pos;
+    int id = m_ids[region][pos];
+    CVec2 unit(g_fe408128 / Raw<float>(0x18), g_fe40812C / Raw<float>(0x1C));
+    int carCount = *(int *)((char *)&g_carSlots + 0x5BC);
+    if (m_isVehicle) {
+        int entry = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+        SPickList5 *pl = &g_fe_419B90[FindVehicleIndex(g_vehicleIds[entry])];
+        CVec2 pt((float)((short *)pl)[0], (float)((short *)pl)[1]);
+        CVec2 anchor = GetLayoutBoxPos(region, pos) + pt;
+        int mode;
+        if (entry == -1 || g_unlocked[entry] == 0)
+            mode = pl->m_08;
+        else
+            mode = 0x80;
+        float tt;
+        bool same = (g_fe_4D4248 == 0x1A || g_fe_4D4248 == mode) && g_fe57173C_4 == pt.x && g_fe57173C_8 == pt.y;
+        if (!same && !g_fe4A1D6C) {
+            Raw<char>(0x290) = 1;
+            g_fe4A1D6C = true;
+            g_fe4A1D60 = g_audioTime;
+            return;
+        }
+        CVec2 half(0.5f, 0.5f);
+        if (g_fe4A1D6C) {
+            // the panel zooms out towards the new entry
+            tt = g_audioTime - g_fe4A1D60;
+            float T = g_fe_5715A4;
+            if (Raw<SUiPanel *>(0x22C)) {
+                float k = MinF(tt / T, 1.0f);
+                CVec4 c;
+                c.x = 1.0f;
+                c.y = 1.0f;
+                c.z = 1.0f;
+                c.w = 1.0f - k;
+                Raw<SUiPanel *>(0x22C)->m_color = c;
+            }
+            FeBlend(g_fe4A1D64 - 0.5f, 0);
+            FeSetPulseRect((CFeFlashSprite *)g_fe4A1D50, &unit, (const CVec2 *)&g_fe57173C_4, 1.0f - tt / T);
+            CVec2 sc;
+            if (tt < 0.5f) {
+                sc = CVec2(1.0f, 1.0f);
+            } else if (tt < g_fe_5715C0) {
+                sc = Lerp(g_fe4080E0, g_fe5715C8, (tt - 0.5f) / (g_fe_5715C0 - 0.5f));
+            } else if (tt < g_fe_5715EC) {
+                sc = g_fe5715C8;
+            } else if (tt < T) {
+                sc = Lerp(g_fe4080D8, g_fe4080D0, (tt - g_fe_5715EC) / (T - g_fe_5715EC));
+            } else {
+                sc = CVec2(0.0f, 0.0f);
+                if (g_fe_4D4244 == 0x17) {
+                    g_feLoader.Func_154A0();
+                    g_feLoader.StopMovie();
+                    g_fe_4D4248 = mode;
+                }
+                while (g_fe_4D4244 != 0x17)
+                    g_feLoader.StreamReady();
+                CVec4 c;
+                c.x = 1.0f;
+                c.y = 1.0f;
+                c.z = 1.0f;
+                c.w = 0.0f;
+                ((CFeFlashSprite *)g_fe4A1D50)->colour = c;
+                CVec2 box = GetLayoutBoxPos(m_region, m_pos);
+                g_fe4A1D5C = g_audioTime;
+                g_fe4A1D64 = 0.0f;
+                g_fe4A1D6C = false;
+                CVec2 a2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) + box;
+                g_fe57173C_14 = a2.x;
+                g_fe57173C_18 = a2.y;
+                g_fe57173C_4 = (float)((short *)pl)[0];
+                g_fe57173C_8 = (float)((short *)pl)[1];
+            }
+            CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
+            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, (const CVec2 *)&g_fe57173C_14,
+                                   (const CVec4 *)g_feCameraTarget, &sz, &g_fe4080E8, &half);
+            return;
+        }
+        // steady state: the panel zooms in at the entry
+        if (g_fe_4D4244 == 0x17) {
+            CVec2 box = GetLayoutBoxPos(region, pos);
+            tt = g_audioTime - g_fe4A1D5C;
+            CVec2 a2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) + box;
+            CVec2 sc;
+            if (tt < 0.5f) {
+                sc = CVec2(0.0f, 0.0f);
+            } else if (tt < g_fe_5715DC) {
+                sc = Lerp(g_fe4080D0, g_fe4080D8, (tt - 0.5f) / (g_fe_5715DC - 0.5f));
+            } else if (tt < g_fe_5715D0) {
+                sc = g_fe4080D8;
+            } else if (tt < g_fe_571688) {
+                sc = Lerp(g_fe5715C8, g_fe4080E0, (tt - g_fe_5715D0) / (g_fe_571688 - g_fe_5715D0));
+            } else {
+                sc = CVec2(0.0f, 0.0f);
+            }
+            CVec2 sz(sc.x * g_fe4131C0.x / Raw<float>(0x18), sc.y * g_fe4131C0.y / Raw<float>(0x1C));
+            g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &a2, (const CVec4 *)g_feCameraTarget, &sz,
+                                   &g_fe4080E8, &half);
+        } else {
+            if (g_fe4A1D58) {
+                g_feTexDict.Free(l8, g_fe4A1D58);
+                g_fe4A1D58 = 0;
+            }
+        }
+        if (!(tt >= 0.5f))
+            return;
+        CVec2 s8(g_fe408128 * 0.2f, g_fe40812C * 0.2f);
+        ((CFeFlashSprite *)g_fe4A1D50)->Init(&s8, &half, &unit, (const CVec4 *)g_feCameraTarget, 0.0f, id, 0x40, 0x40,
+                                             0xFF);
+        float tt2 = FeBlend(g_fe4A1D64 - 0.5f, 0);
+        CVec2 pt2((float)((short *)pl)[0], (float)((short *)pl)[1]);
+        FeSetPulseRect((CFeFlashSprite *)g_fe4A1D50, &unit, &pt2, tt2);
+        if (Raw<char>(0x290)) {
+            SUiItemList *list = &Raw<SUiItemList>(0x294);
+            list->m_items = pl->items;
+            list->m_count = pl->count;
+            list->m_08 = 10.0f;
+            list->m_0c = 1.0f;
+            CVec2 origin(0.0f, 0.0f);
+            CVec2 scale(0.0f, 0.0f);
+            CVec4 tint;
+            tint.x = 1.0f;
+            tint.y = 1.0f;
+            tint.z = 1.0f;
+            tint.w = tt2;
+            Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, -0.2f, carCount, list);
+            Raw<char>(0x290) = 0;
+        }
+        if (Raw<SUiPanel *>(0x22C)) {
+            CVec4 c;
+            c.x = 1.0f;
+            c.y = 1.0f;
+            c.z = 1.0f;
+            c.w = tt2;
+            Raw<SUiPanel *>(0x22C)->m_color = c;
+        }
+        return;
+    }
+    // an event page
+    CVec2 ext(Raw<float>(0x18), Raw<float>(0x1C));
+    if (ext.x > g_fe41A4A8)
+        ext.x = g_fe41A4A8;
+    if (ext.y > g_fe41A4A8)
+        ext.y = g_fe41A4A8;
+    *((char *)&g_race + 0x2D09A) = 1;
+    int sel = Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4);
+    if (Raw<int>(0x300) != sel) {
+        CgsID prev = GetEventTrack(EventFirstId(Raw<int>(0x300)));
+        Raw<int>(0x300) = sel;
+        CgsID track = GetEventTrack(EventFirstId(sel));
+        Raw<float>(0x708) = 0.0f;
+        Func_E09F0();
+        if (track != prev) {
+            CVec2 old = Raw<CVec2>(0x2D8);
+            GetTrackInfo((CTrackInfo *)&Raw<CVec2>(0x2D8), track);
+            CVec2 &row0 = Raw<CVec2>(0x2D8);
+            if (!(old.x == row0.x && old.y == row0.y)) {
+                if (row0.x >= 0.0f) {
+                    if (!Raw<void *>(0x1F0))
+                        Raw<void *>(0x1F0) = g_feTexDict.Alloc(Raw<int>(0x228), l8);
+                    float f30 = GetTrackValue(track) + 90.0f;
+                    CVec2 half(0.5f, 0.5f);
+                    CVec2 zero(0.0f, 0.0f);
+                    Raw<CFeFlashSprite *>(0x1F0)->Init(&zero, &half, &unit, (const CVec4 *)g_feCameraTarget, f30, id,
+                                                       0x37, 0x8F, 0xFF);
+                    Raw<CFeFlashSprite *>(0x1F0)->SetPhase(0.0f, 0.0f);
+                    Raw<char>(0x290) = 1;
+                } else {
+                    if (Raw<void *>(0x1F0)) {
+                        g_feTexDict.Free(l8, Raw<void *>(0x1F0));
+                        Raw<void *>(0x1F0) = 0;
+                    }
+                    Raw<char>(0x290) = 1;
+                }
+            } else {
+                Raw<char>(0x290) = 1;
+            }
+        }
+    }
+    if (Raw<char>(0x290)) {
+        CgsID tr = GetEventTrack(EventFirstId(Raw<int>(0x300)));
+        int e = PickRegionBase(m_region) + m_id;
+        SUiItemList *list = &Raw<SUiItemList>(0x294);
+        list->m_items = g_fe_41A360[e].items;
+        list->m_count = g_fe_41A360[e].count;
+        list->m_08 = 10.0f;
+        list->m_0c = 1.0f;
+        CVec2 origin(0.0f, 0.0f);
+        CVec2 scale(0.0f, 0.0f);
+        CVec4 tint;
+        tint.x = 1.0f;
+        tint.y = 1.0f;
+        tint.z = 1.0f;
+        tint.w = 0.0f;
+        Raw<SUiPanel *>(0x22C)->Init(&origin, &scale, &tint, g_fe_39F530[FindTrackIndex(tr)] * 0.2f, carCount, list);
+        Raw<char>(0x290) = 0;
+    }
+    float t64 = g_fe4A1D64;
+    CFeFlashSprite **slot = &Raw<CFeFlashSprite *>(0x1F0);
+    CVec2 *row = &Raw<CVec2>(0x2D8);
+    if (t64 <= 0.5f) {
+        for (int n = 5; n != 0; n--, slot++, row++) {
+            if (*slot) {
+                CVec2 sz(g_fe408128 * 0.6f / ext.x, g_fe40812C * 0.6f / ext.y);
+                FeSetPulseRect(*slot, &sz, row, t64 * 2.0f);
+                (*slot)->p.m_24 = 0.0f;
+                (*slot)->p.m_28 = 1.0f;
+            }
+        }
+    } else {
+        for (int n = 5; n != 0; n--, slot++, row++) {
+            if (*slot) {
+                CVec2 sz(g_fe408128 * 0.6f / ext.x, g_fe40812C * 0.6f / ext.y);
+                FeSetPulseRect(*slot, &sz, row, 1.0f);
+                (*slot)->p.m_24 = 0.0f;
+                (*slot)->p.m_28 = 1.0f;
+            }
+        }
     }
 }
 

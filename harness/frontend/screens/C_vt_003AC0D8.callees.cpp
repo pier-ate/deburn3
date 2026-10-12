@@ -53,7 +53,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
 }
 
 // 0xD8530 C_vt_003AB4D0::Func_D8530 (this=EBX, three stack arguments, ret 0xC)
-void C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
+bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
 {
     CONV_STACK(kind);
     CONV_STACK(sel);
@@ -68,4 +68,5 @@ void C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
     }
     g_cbSink[8] = (int)this;
     g_cbSink[12] = (int)this;
+    return true;                        // the game's body ends with `mov al,1`
 }

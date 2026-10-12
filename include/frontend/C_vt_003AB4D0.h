@@ -31,7 +31,7 @@ public:
     bool  NextEntry();                  // 0xE2480 (this on the stack, ret 4; p424_mix: no extra arg, forwards twin of PrevEntry)
     bool  PrevEntry();                  // 0xE21D0 (this on the stack, ret 4; p423_fe: seeks back to the nearest unlocked entry)
     int   IndexOfId(int id);            // 0xD84D0 (this EAX, id EDI): position of id in this region's list, -1 = none
-    void  Func_D8530(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC; opens the picker for a page; added p446)
+    bool  Func_D8530(int kind, int sel, int b);   // 0xD8530 (this EBX, three stack args, ret 0xC; opens the picker for a page; added p446; p539: returns true, `mov al,1` before the ret)
     int   Func_D80E0(int region, int slot);   // 0xD80E0 (this, region and slot on the stack, ret 0xC; p384_fron: lists the entries of the region on the slot's course, returns the unlocked count)
     void  RefreshStatus();              // 0xD8400 (this on the stack, ret 4)
     bool  MovePrev();                   // 0xE1130 (this EAX)
