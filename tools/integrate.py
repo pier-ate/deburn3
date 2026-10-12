@@ -226,7 +226,17 @@ if risky:
     # on the same build/harness/<tu> folder): re-run each flagged TU once, alone, with --force before believing it.
     # A problem that persists is a regression this batch caused in another TU: it fails the gate (landbatch refuses
     # to commit; p554 broke C_vt_003A939C and p560 broke C_vt_003AB5D0, both printed here but committed anyway)
+    _dirty = set(_sb.changed_paths())
     for t in retry:
+        # the other TU's own files (src + harness/<stem>.*) carry uncommitted edits this batch does not own: another
+        # agent is mid-edit there (esc58's score.drv.cpp blocked p567), so its error can't be blamed on this batch
+        _stem = t[:-4]
+        _foreign = sorted(p for p in _dirty if (p == "src/" + t or p.startswith("harness/" + _stem + "."))
+                          and (_owned is None or p not in _owned))
+        if _foreign:
+            print(f"  WARNING: {t} fails, but its files carry another agent's uncommitted edits "
+                  f"({', '.join(_foreign)}): not counted against this batch")
+            continue
         j = os.path.join(ROOT, "build", "recheck", t[:-4].replace("/", "__") + ".json")
         out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), "--force", "--json", j,
                               t[:-4]], cwd=ROOT, capture_output=True, text=True).stdout

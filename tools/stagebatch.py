@@ -51,6 +51,11 @@ def own_paths(b, changed, tus=None):
         rep = os.path.join(ROOT, "build", "reports", f"{b}.txt")
     if os.path.exists(rep):
         txt = open(rep, encoding="utf-8", errors="replace").read()
+        # a line that attributes the path to someone else names it, but it is not this batch's edit: p567's report
+        # said "after another agent's uncommitted edits to src/score/score.cpp, ..." and staged esc58's mid-edit files
+        foreign = re.compile(r"another agent|other agent|not mine|not from (?:my|this)|uncommitted edits|in-flight",
+                             re.I)
+        txt = "\n".join(l for l in txt.splitlines() if not foreign.search(l))
         out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
     out |= stand_in_paths(b, changed)
     return out
