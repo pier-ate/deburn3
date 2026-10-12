@@ -5,10 +5,11 @@
 #include <string.h>
 #include "cg1/buddyclient.h"
 
-static void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
-static void BuddyAdminMessage(BuddyMsgT *msg);
-static void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user);
-static void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user);
+// External linkage (not static) so that the final link's /ORDER can place them (LNK4037); same code either way.
+void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user);
+void BuddyAdminMessage(BuddyMsgT *msg);
+void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user);
+void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user);
 
 // FUNCTION: 0x001bd9d0
 bool CBuddyClient::Reset()
@@ -139,7 +140,7 @@ int CBuddyClient::GetBuddyFlag(const char *name, bool *out)
 }
 
 // FUNCTION: 0x001bdd90
-static void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user)
+void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user)
 {
     if (msg->m_type == 'admn')
         BuddyAdminMessage(msg);
@@ -147,7 +148,7 @@ static void BuddyMsgCallback(BuddyApiRefT *ref, BuddyMsgT *msg, void *user)
 
 // FUNCTION: 0x001bddb0
 // Administrator messages: the fields are read, but nothing is done with them in the retail build.
-static void BuddyAdminMessage(BuddyMsgT *msg)
+void BuddyAdminMessage(BuddyMsgT *msg)
 {
     char type[0x80];
     TagFieldGetNumber(TagFieldFind(msg->m_text, "SECS"), -1);
@@ -155,7 +156,7 @@ static void BuddyAdminMessage(BuddyMsgT *msg)
 }
 
 // FUNCTION: 0x001bde00
-static void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
+void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *user)
 {
     CBuddyClient *client = (CBuddyClient *)user;
     int error;
@@ -190,7 +191,7 @@ static void BuddyStateCallback(BuddyApiRefT *ref, int unused, int event, void *u
 }
 
 // FUNCTION: 0x001bdef0
-static void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user)
+void BuddyKickCallback(BuddyApiRefT *ref, int a, int b, void *user)
 {
     ((CBuddyClient *)user)->m_kicked = true;
 }

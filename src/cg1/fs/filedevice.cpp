@@ -13,17 +13,19 @@ CFileDevice    *g_defaultDevice;            // 0x004A1EAC
 static BOOL     s_rwFileSystemInstalled;    // 0x004A1EA8
 static RwFileFunctions s_rwFileFunctions;   // 0x0049C0DC, RW's own functions
 
-static void  *DvdFOpen(const char *name, const char *access);
-static int    DvdFClose(void *fp);
-static size_t DvdFRead(void *addr, size_t size, size_t count, void *fp);
-static size_t DvdFWrite(const void *addr, size_t size, size_t count, void *fp);
-static char  *DvdFGets(char *buffer, int maxLen, void *fp);
-static int    DvdFPuts(const char *buffer, void *fp);
-static int    DvdFEof(void *fp);
-static int    DvdFSeek(void *fp, long offset, int origin);
-static int    DvdFFlush(void *fp);
-static int    DvdFExist(const char *name);
-static long   DvdFTell(void *fp);
+// The RW file hooks have external linkage (not static) so that the final link's /ORDER can place them
+// (LNK4037: LTCG output names no static function); their code is the same either way.
+void  *DvdFOpen(const char *name, const char *access);
+int    DvdFClose(void *fp);
+size_t DvdFRead(void *addr, size_t size, size_t count, void *fp);
+size_t DvdFWrite(const void *addr, size_t size, size_t count, void *fp);
+char  *DvdFGets(char *buffer, int maxLen, void *fp);
+int    DvdFPuts(const char *buffer, void *fp);
+int    DvdFEof(void *fp);
+int    DvdFSeek(void *fp, long offset, int origin);
+int    DvdFFlush(void *fp);
+int    DvdFExist(const char *name);
+long   DvdFTell(void *fp);
 
 // FUNCTION: 0x001b3190
 int InstallRwFileSystem()
@@ -49,7 +51,7 @@ int InstallRwFileSystem()
 
 // FUNCTION: 0x001b3210  (NONMATCHING: `push edi` scheduled before the strncpy call in our build)
 // The device registered for the path's "x:" prefix, or the default device.
-static CFileDevice *FindDevice(const char *path)
+CFileDevice *FindDevice(const char *path)
 {
     CFileDevice *device = g_defaultDevice;
     for (unsigned int i = 0; i < 4; i++) {
@@ -122,7 +124,7 @@ CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 }
 
 // FUNCTION: 0x001b3410
-static void *DvdFOpen(const char *name, const char *access)
+void *DvdFOpen(const char *name, const char *access)
 {
     unsigned int flags = 0;
     if (strstr(access, "r"))
@@ -142,37 +144,37 @@ static void *DvdFOpen(const char *name, const char *access)
 }
 
 // FUNCTION: 0x001b34b0
-static int DvdFClose(void *fp)
+int DvdFClose(void *fp)
 {
     ((IFile *)fp)->Close();
     return 0;
 }
 
 // FUNCTION: 0x001b34c0
-static size_t DvdFRead(void *addr, size_t size, size_t count, void *fp)
+size_t DvdFRead(void *addr, size_t size, size_t count, void *fp)
 {
     return (size_t)((IFile *)fp)->Read(addr, size * count) / size;
 }
 
 // FUNCTION: 0x001b34f0
-static size_t DvdFWrite(const void *addr, size_t size, size_t count, void *fp)
+size_t DvdFWrite(const void *addr, size_t size, size_t count, void *fp)
 {
     return (size_t)((IFile *)fp)->Write(addr, size * count) / size;
 }
 
-static char *DvdFGets(char *buffer, int maxLen, void *fp)
+char *DvdFGets(char *buffer, int maxLen, void *fp)
 {
     return NULL;
 }
 
 // FUNCTION: 0x001b3520
-static int DvdFPuts(const char *buffer, void *fp)
+int DvdFPuts(const char *buffer, void *fp)
 {
     return ((IFile *)fp)->Write(buffer, strlen(buffer));
 }
 
 // FUNCTION: 0x001b3550
-static int DvdFEof(void *fp)
+int DvdFEof(void *fp)
 {
     CFile *file = (CFile *)fp;
     if ((__int64)file->m_pos >= (__int64)file->m_size)
@@ -181,7 +183,7 @@ static int DvdFEof(void *fp)
 }
 
 // FUNCTION: 0x001b3570
-static int DvdFSeek(void *fp, long offset, int origin)
+int DvdFSeek(void *fp, long offset, int origin)
 {
     switch (origin) {
     case SEEK_SET:
@@ -197,13 +199,13 @@ static int DvdFSeek(void *fp, long offset, int origin)
     return -1;
 }
 
-static int DvdFFlush(void *fp)
+int DvdFFlush(void *fp)
 {
     return 0;
 }
 
 // FUNCTION: 0x001b35d0
-static int DvdFExist(const char *name)
+int DvdFExist(const char *name)
 {
     CFileDevice *device = FindDevice(name);
     if (device == NULL)
@@ -212,7 +214,7 @@ static int DvdFExist(const char *name)
 }
 
 // FUNCTION: 0x001b35f0
-static long DvdFTell(void *fp)
+long DvdFTell(void *fp)
 {
     return (long)((CFile *)fp)->m_pos;
 }

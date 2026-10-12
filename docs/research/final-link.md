@@ -629,3 +629,62 @@ not 0x415BA0). (6) Rounded or wrong float literals (12 functions; 0x142020 used 
 Not done: the 324 LIT operands (92 const objects, 222 functions; build/agent_esc62/lit_groups.txt, largest 0x3A69C4
 0.1f x27, 0x3A2928 100.0f x19) are batch work; esc61's 0x269A0 swap is not reported by datacheck (not examined).
 
+## esc63 library order and /ORDER coverage (2026-10-13)
+
+Recommended steps 2 and 5. All runs link one object snapshot (`build/agent_esc63/objroot`, the 8 step-5 TUs recompiled
+for run E) with `--data-at-orig --data-redirect`. Report: `build/reports/esc63_layout.txt`.
+
+| run | change | identical | masked-equal | differs | not emitted | LNK4037 | out of order |
+|---|---|---|---|---|---|---|---|
+| A `build/finallink_esc63a` | baseline | 804 | 944 | 2,454 | 44 | 39 | 26 |
+| B `_esc63b` | blob end-label fix | 806 | 944 | 2,457 | 39 | 35 | 26 |
+| C `_esc63c` | B + `--blob-libs` (aliases) | 806 | 944 | 2,457 | 39 | 35 | 25 |
+| E `_esc63e` | B + `--blob-libs` (direct names, `b3rw2`) + 20 statics made external | **809** | 941 | 2,457 | 39 | **15** | **5** |
+
+The first differing `.text` byte stays `0x11031` (CLoadQueue ctor, harness differs) in every run, so no masked-equal
+function has its code operands right: finaldiff's new line "masked-equal by code operands" gives 2 (E: 94 without
+code operands, 845 with some moved; 3 with every code and data operand at the original address).
+
+**A blob's end label shadowed src functions (fixed in `FinalBlobs.region_of`).** `Blobs.build` binds a DIR32 target
+equal to a region's end to that region (an end-of-table pointer). With one blob per game function, the end of blob
+`g_159750` is the start of the next game function, src `0x159A80`: the vtable slot in the data blob bound to the
+blob's end label, the src function lost its only reference and /OPT:REF dropped it (LNK4037, "not emitted"). Same for
+`0x18CA70` after `g_18c940`. A game function start is now never an end label: 5 more functions emitted.
+
+**RW, EA and XHV as libraries (`--blob-libs`).** `finallink.BLOB_LIBS` packs the code blobs into `b3rw.lib` (0x1D7036),
+`b3ea.lib` (0x210710), `b3xhv.lib` (0x241FE0) and `b3rw2.lib` (0x24D594), inserted as xapilib, xmv, dsound, xboxkrnl,
+**b3rw2, b3rw**, xonlines, **b3ea**, xvoice, **b3xhv**, libcmt, ... Two linker facts were needed:
+- **A member reached only through `/ALTERNATENAME` is pulled one library sweep late.** With the blob references
+  aliased (`_f_<va>` -> `_nciCreateVoiceFont@8`, mvplink "libhits"), xvoice's codec landed after libcmt (run C). With
+  the blobs referencing the library names directly (`Blobs.rename`, set only by `--blob-libs`), xvoice sits between
+  EA and XHV as in the original (run E).
+- **The original's RW code after the CRT (0x24D5A0) is a second-sweep pull.** It is referenced only by RW code at
+  0x1ED1EA...0x20E356. In one library the linker pulls it together with its referencer; in a library listed *before*
+  the referencing one it comes in the second sweep, after xapilib's cancelio/muldiv/process, as in the original
+  (`0x24D2D7`...`0x24D5A0`). So RenderWare was linked as several libraries, and the one holding 0x24D5A0 precedes the
+  one that calls it.
+
+Our tail order in E: xgraphicsltcg, (trap stubs), xapilib, dsound, xboxkrnl, RW, xonlines, EA, xvoice, XHV, libcmt,
+xvoice, libcmt, xapilib, RW2, libcmt, d3d8ltcg, then the initialisers. RW, xonlines and EA keep one delta (-0x13F20)
+to the original. What still differs: (1) the trap stubs (269) sit between xgraphicsltcg and xapilib; the real build
+has none; (2) xvoice's second part (0x24DAD2-0x257470, xhvengine...wmsdecfuncs) is pulled in the first sweep, because
+the data blob holds xvoice's own vtables and references their methods from the start: in the original those vtables
+are xvoice's .rdata. XHV is therefore 0x9330 later than RW's delta; (3) the game code is 0x13F20 shorter (cause 1/3).
+The XDK section sizes hardly move (DSOUND -0x38 -> -0x2C, D3D -0x2A8 -> -0x288, XPP -0x558 -> -0x554): they follow
+which members are pulled, not the order.
+
+**Statics (step 5).** 20 of the 39 LNK4037 names were `static` functions; LTCG's output lists them only as statics,
+which /ORDER can't name: DvdF* (9) and FindDevice (cg1/fs/filedevice), Buddy*Callback/BuddyAdminMessage
+(cg1/online/online_007), ShowPromptBar, ComparePlayerIds, CountPlayer, EvaluateCurve, SmoothTangents, CopyToNextArg.
+All are now external; every TU keeps its harness count. The other 19 were not emitted: 4 fixed by the end label
+above (0x159A80, 0x18CA70, FlowScanEntries 0x1653A0, FlowKindCallback 0x165EF0; also emitted now: 0x17E150), and **15 are inlined into every caller** (all callers are src): 0x2D4B0,
+0x32DC0, 0x458C0, 0xA9590, 0xA9A90, 0xAAD00, 0xF96A0, 0x10AAD0, 0x120880, 0x120990, 0x120AA0, 0x16C370, 0x16C390,
+0x1A9C40, 0x1C15A0. The original calls them; that is an inlining (source) difference, not linkage.
+
+The 5 left out of order: NullFunction 0x20CD0 and V14@CGameMode 0x24B90 (ICF-folded with unordered identical
+functions; the original folds too: only 2 byte-identical pairs among its game functions, and those call different
+targets), GetVehicleIcon 0xF9170, FindVehicleIndex 0x157720, GetLapProgress 0x194400.
+
+Checks: the default layout links (`build/finallink_esc63f`, LNK4037 15); `mvplink.py --out build/mvp_esc63` 0
+unresolved, 217 traps; `relocs.py && delink.py` still `2b25b18c…` (byte-identical).
+

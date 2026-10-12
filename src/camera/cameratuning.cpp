@@ -1666,7 +1666,7 @@ void RoadWalk(float dist, float *frac, CRoadSeg **road, unsigned short *idx, int
     }
 }
 
-static void SmoothTangents(CCamPathObj *path);
+void SmoothTangents(CCamPathObj *path);     // not static: the final link's /ORDER needs the name, LNK4037
 
 // FUNCTION: 0x00163870 ?BuildTangents@CCamPathObj@@ (NONMATCHING the prologue, the interior-key loop and the three SmoothTangents calls match; the two end-key tangents differ the way CKey::Tangent 0x163D60 does: the game loads the position/tangent vectors up front into XMM0/XMM2/XMM5, keeps the 3.0 and 0.5 splat constants in XMM3/XMM4 across both end keys and spills 3.0 before the dt load, ours loads dt first; tried: Vec4Sub/DivSplat chain, __m128 by-value forceinline helper OneSided)
 // Fills the path's key tangents: interior keys from the unit directions to their neighbours, the end
@@ -1699,7 +1699,7 @@ void CCamPathObj::BuildTangents()
 // FUNCTION: 0x00163a90 ?SmoothTangents@@ (NONMATCHING convention (this=ESI), frame and loop structure match; the game loads the neighbour vectors (XMM0/XMM7) up front and keeps four hoisted splats in XMM4..XMM6 plus a spilled 0.5 splat, ours loads vectors lazily and hoists the splats in another order (+0x10 frame); tried: Vec4Sub/DivSplat chains only)
 // One smoothing pass: each interior tangent becomes the dt-weighted mean of the two one-sided Hermite
 // estimates; the new tangent of key i-1 is stored one step late.
-static void SmoothTangents(CCamPathObj *path)
+void SmoothTangents(CCamPathObj *path)
 {
     CKey *k = (CKey *)path;
     CVec4 prev = k->Tangent(0);

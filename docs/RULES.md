@@ -16,7 +16,8 @@ and the wave/batch reports. One line per rule; the evidence (addresses, cases) i
 - `python tools/variants.py <tu> 0x<va> variants.txt` (blocks split by `=== name` lines; a block must start with the function, not a static).
 - `python tools/xbedis.py orig/default.xbe 0x<va> N`, `python tools/xbedata.py 0x<va> N --as float|ptr|str|wstr`.
 - `python tools/progress.py <filter>` before and after each TU: no previously matching function may regress (editing a caller can change a matched callee).
-- Annotate `// FUNCTION: 0x<va>` directly above the definition (operators/ctors/dtors: add the map symbol, e.g. `??0CFoo@@`).
+- Annotate `// FUNCTION: 0x<va>` directly above the definition (operators/ctors/dtors: add the map symbol, e.g. `??0CFoo@@`). No `(` in a trailing comment on the definition line: the symbol hint reads up to the line's last `(` (esc63: `int F(...)  // see (X)` became target `?X@@`, 4 MATCHes lost).
+- Annotated functions are not `static` (esc63): the final link's `/ORDER` can't name a static function (LNK4037) and puts it after every ordered one. Removing `static` kept every harness result (20 functions, final-link.md "esc63").
 - Give up after the retry budget: `// FUNCTION: 0x<va> (NONMATCHING <what differs>; tried: <list>)`, leave the file compiling.
 - A harness MATCH is per-function evidence only, never "byte-identical". Jump-table functions may MATCH partially (window stops at the table).
 - The harness ends a function at a direct backward `jmp` that nothing branches past (a loop or a shared tail placed last), and follows switch jump tables. If the extent still looks wrong (a false start inside the function), say so in the report and give the address.

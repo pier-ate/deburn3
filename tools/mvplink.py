@@ -496,10 +496,11 @@ class Blobs:
             # comdat: tools/finallink.py makes each undecompiled game function a COMDAT so /ORDER can place it
             idx = c.section(r["sec"], b"", r["chars"] & ~0x00F00000 | Coff.align_flag(r["align"]),
                             comdat=r.get("comdat", 0))
+            rename = getattr(self, "rename", None) or {}    # tools/finallink.py --blob-libs; empty for the MVP
             for site, typ, name, addend in rels[id(r)]:
                 struct.pack_into("<I", data, site - base, addend)    # i386 COFF addends are in place
                 if name:
-                    c.reloc(idx, site - base, name, Coff.DIR32 if typ == "DIR32" else Coff.REL32)
+                    c.reloc(idx, site - base, rename.get(name, name), Coff.DIR32 if typ == "DIR32" else Coff.REL32)
             c.sections[idx - 1]["data"] = bytes(data)
             c.sections[idx - 1]["size"] = len(data)
             if r.get("bss"):         # tools/finallink.py: the zero-fill tail of .data as uninitialised data

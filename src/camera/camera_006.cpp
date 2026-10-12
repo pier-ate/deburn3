@@ -35,7 +35,7 @@ static inline float ClampValue(float v, float lo, float hi)
 // clamp, the 4x-unrolled search (VC 7.1 unrolls it by itself) and the interpolation otherwise agree.
 // curve in EDI, inputs in ECX, out in EBX. Piecewise-linear lookup of inputs[input] in the
 // curve's points (clamped to the curve's range); output slot 0 is multiplied, others assigned.
-static void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)
+void EvaluateCurve(const CSoundCurve *curve, const float *inputs, float *out)   // not static: the final link's /ORDER needs the name, LNK4037
 {
     float v = inputs[curve->input];
     int i;

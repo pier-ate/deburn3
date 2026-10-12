@@ -106,7 +106,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 // FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX; the harness uses ECX and AX. Block layout matches)
 // Copies format text up to the next "%1".."%9" and returns the digit, or 0 at the end of the
 // format. "%%" is a literal '%'; a '%' before anything else is dropped.
-static int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)
+int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)     // not static: the final link's /ORDER needs the name, LNK4037
 {
     const UTF16 *s = *fmt;
     UTF16 c = *s;

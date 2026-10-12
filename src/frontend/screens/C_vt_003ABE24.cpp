@@ -10,7 +10,7 @@
 
 // FUNCTION: 0x0007b8d0
 // Rebuilds the prompt bar (prompt 7, style 5) with the two button names and shows the panel.
-static void ShowPromptBar()
+void ShowPromptBar()     // not static: the final link's /ORDER needs the name, LNK4037
 {
     if (g_widgetMgr.m_w68F0.m_active)
         g_widgetMgr.m_w68F0.Release();

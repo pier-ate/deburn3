@@ -1,6 +1,7 @@
 """Phase 5 hybrid final link: the game rebuilt in the shape the real build must have, measured against the original.
 
 usage: python tools/finallink.py [--jobs N] [--relink] [--no-order] [--no-init-blob] [--passes N] [--out DIR]
+                                 [--obj-root DIR] [--data-at-orig [--data-redirect]] [--blob-libs]
        then: python tools/finaldiff.py            (the comparison report; docs/research/final-link.md)
 
 Unlike tools/mvplink.py (a bootable MVP: traps for missing code, B3_MVP drafts, runtime data fixes), this link has
@@ -57,6 +58,16 @@ COMPILER_GENERATED = {0x11000: "??_H@YGXPAXIHP6EPAX0@Z@Z"}
 # library record order of the original XBE (x.libs); taken as its link order
 LIBS = ["xapilib.lib", "xmv.lib", "dsound.lib", "xboxkrnl.lib", "xonlines.lib", "xvoice.lib", "libcmt.lib",
         "libcpmt.lib", "libc.lib", "d3d8ltcg.lib", "xgraphicsltcg.lib"]
+# --blob-libs (esc63): the carried-over RenderWare, EA online SDK and XHV code as libraries, each inserted into LIBS
+# before the named XDK library. The original's .text tail (text_regions.csv) reads xgraphicsltcg (LTCG), xapilib,
+# dsound, xboxkrnl stubs, RW (0x1D7040), xonlines, EA (0x210710), xvoice, XHV (0x241FE0), libcmt, libc, and a second
+# sweep xapilib, xboxkrnl stubs, RW (0x24D5A0), xvoice
+# (the RW code after the CRT, 0x24D5A0, is referenced only by RW code at 0x1D7040...: the original pulled it in the
+# second sweep, so it was in an RW library listed before the one that references it; b3rw2 ahead of b3rw does that)
+BLOB_LIBS = [("b3rw.lib", [(0x1D7036, 0x20F9AE)], "xonlines.lib"),
+             ("b3ea.lib", [(0x210710, 0x2276E9)], "xvoice.lib"),
+             ("b3xhv.lib", [(0x241FE0, 0x243215)], "libcmt.lib"),
+             ("b3rw2.lib", [(0x24D594, 0x24DAD2)], "b3rw.lib")]
 
 
 def game_functions():
@@ -125,11 +136,17 @@ class FinalBlobs(mvplink.Blobs):
         self._sorted = sorted(self.regions, key=lambda r: r["start"])
         self._starts = [r["start"] for r in self._sorted]
         self._ends = {r["end"]: r for r in self._sorted}
+        self._game_starts = {va for va, _ in game_functions()}
 
     def region_of(self, va, end_ok=False):
         i = bisect.bisect_right(self._starts, va) - 1
         if i >= 0 and va < self._sorted[i]["end"]:
             return self._sorted[i]
+        # esc63: a game function's start is never the end of the blob before it. The end_ok label (an end-of-table
+        # pointer) at the next function's start shadowed the src definition: a vtable slot 0x159A80 / 0x18CA70 bound
+        # to the end of blob g_159750 / g_18c940, the src function went unreferenced and /OPT:REF dropped it
+        if va in self._game_starts:
+            return None
         return self._ends.get(va) if end_ok else None
 
 
@@ -167,6 +184,29 @@ def src_va_map(objs, mapf):
     return out
 
 
+def blob_libraries(objs):
+    """--blob-libs: pack the RenderWare/EA/XHV code blob objects (code_<va>.obj) into BLOB_LIBS archives.
+    Returns (objects left on the command line, the library list with the archives inserted)."""
+    left, members = [], {name: [] for name, _r, _b in BLOB_LIBS}
+    for o in objs:
+        m = re.match(r"code_([0-9a-f]{6})\.obj$", os.path.basename(o))
+        lib = m and next((name for name, rs, _b in BLOB_LIBS if any(a <= int(m.group(1), 16) < b for a, b in rs)),
+                         None)
+        (members[lib].append(o) if lib else left.append(o))
+    libs = list(LIBS)
+    for name, _rs, before in BLOB_LIBS:
+        if not members[name]:
+            continue
+        p = os.path.join(OUT, name)
+        if os.path.exists(p):
+            os.remove(p)
+        r = xdk.run("lib", ["/nologo", f"/OUT:{p}", *sorted(members[name])], capture_output=True, text=True)
+        if r.returncode:
+            sys.exit(f"lib {name} failed: {(r.stdout + r.stderr)[-1500:]}")
+        libs.insert([os.path.basename(l) for l in libs].index(before), p)
+    return left, libs
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4)
@@ -187,6 +227,9 @@ def main():
     ap.add_argument("--data-redirect", action="store_true",
                     help="with --data-at-orig: the data blob also defines every src-defined global, vtable, string "
                          "and float literal at its original address (/FORCE:MULTIPLE; the blob definition wins)")
+    ap.add_argument("--blob-libs", action="store_true",
+                    help="esc63: link the RenderWare, EA SDK and XHV code blobs as libraries in the original's "
+                         "library position (BLOB_LIBS) instead of as objects ahead of every library")
     a = ap.parse_args()
     global OUT
     ltcgfull.OUT = OUT          # objects: build/finallink/obj
@@ -299,6 +342,12 @@ def main():
                 traps[s] = va
             else:
                 zeros[s] = va
+        if a.blob_libs:
+            # blob references to XDK library code/data by the library's own name instead of an /ALTERNATENAME:
+            # the linker resolves an alias only after a whole library sweep, so a member reached through one is
+            # pulled in the next sweep (xvoice's codec, which EA's and the data blob's _f_ names reach, landed after
+            # libcmt instead of between EA and XHV)
+            blobs.rename = {s: t for s, t in aliases.items() if why.get(s) in ("libhits", "lib-data")}
         blob_objs = blobs.build(extra | blob_vas | {int(t[3:], 16) for t in aliases.values()
                                                     if t.startswith(("_f_", "_d_"))})
         stub = mvplink.stubs_obj(sorted(traps), [(n, mvplink.zero_size(n)) for n in sorted(zeros)])
@@ -307,6 +356,8 @@ def main():
         init = [o for o in blob_objs if o.endswith("xcu_init.obj")]
         gblob = [o for o in blob_objs if os.path.basename(o).startswith("g_")]
         rest = [o for o in blob_objs if o not in init and o not in gblob]
+        if a.blob_libs:
+            rest, mvplink.LIBS = blob_libraries(rest)
         key = dict(src_key)
         key.update({o: int(os.path.basename(o)[2:8], 16) for o in gblob})
         game_objs = sorted(src_objs + gblob, key=lambda o: key[o])
@@ -356,7 +407,8 @@ def main():
                    aliases=len(aliases), traps=len(traps), zero_data=len(zeros), link_rc=rc,
                    unresolved=len(unres), duplicates=sorted(dups)[:50], errors=errs[:50], blob_stats=blobs.stats,
                    order=not a.no_order, order_missing_lnk4037=warn4037,
-                   data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad,
+                   data_at_orig=a.data_at_orig, data_redirect=redir, text_pad=pad, blob_libs=a.blob_libs,
+                   libs=[os.path.basename(l) for l in mvplink.LIBS],
                    alias_kinds={k: sum(1 for v in why.values() if v == k) for k in set(why.values())})
     json.dump(summary, open(os.path.join(OUT, "summary.json"), "w"), indent=1)
     if not (ok and rc == 0):

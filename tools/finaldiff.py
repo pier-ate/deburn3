@@ -173,8 +173,10 @@ def main():
             ni = harness.func_insns(ours.read_va(n, nend - n + 0x40), n, nend)
             harness.compare(o, ni, orig_img, new_img, True)
         return
-    rsites_t = {int(r["site_va"], 16): int(r["target_va"], 16)
-                for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv")))}
+    rsites_t, rtype = {}, {}
+    for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "relocs.csv"))):
+        rsites_t[int(r["site_va"], 16)] = int(r["target_va"], 16)
+        rtype[int(r["site_va"], 16)] = r["type"]
     rsites = sorted(rsites_t)
     rows = []
     for va, end in gfuncs:
@@ -214,6 +216,16 @@ def main():
                          if DATA_RANGE[0] <= rsites_t[s] < DATA_RANGE[1]]
                 r["data_refs"] = len(dk)
                 r["data_moved"] = sum(1 for s in sites if ob0[s - va:s - va + 4] != nb0[s - va:s - va + 4])
+                # code operands (esc63): every other relocation site, compared as the absolute target (a REL32
+                # displacement differs whenever the function itself moved)
+                csites = [s for s in rsites[bisect.bisect_left(rsites, va):bisect.bisect_left(rsites, end)]
+                          if not DATA_RANGE[0] <= rsites_t[s] < DATA_RANGE[1]]
+
+                def tgt(b, base, s):
+                    v = struct.unpack_from("<I", b, s - va)[0]
+                    return (base + (s - va) + 4 + v) & 0xFFFFFFFF if rtype.get(s) == "REL32" else v
+                r["code_refs"] = len(csites)
+                r["code_moved"] = sum(1 for s in csites if tgt(ob0, va, s) != tgt(nb0, n, s))
         else:
             o = harness.func_insns(harness.orig_code(orig, va, end), va, end)
             ni = harness.func_insns(ours.read_va(n, max(nend - n, 1) + 0x40), n, nend)
@@ -221,9 +233,13 @@ def main():
                 ok = bool(o and ni) and harness.compare(o, ni, orig_img, new_img, False)
             r["state"] = "masked-equal" if ok else "differs"
             if ok:
-                dp = {(x, y) for x, y in addr_pairs(o, ni, orig_img, new_img) if DATA_RANGE[0] <= x < DATA_RANGE[1]}
+                ap_ = addr_pairs(o, ni, orig_img, new_img)
+                dp = {(x, y) for x, y in ap_ if DATA_RANGE[0] <= x < DATA_RANGE[1]}
                 r["data_refs"] = len(dp)
                 r["data_moved"] = sum(1 for x, y in dp if x != y)
+                cp = {(x, y) for x, y in ap_ if not DATA_RANGE[0] <= x < DATA_RANGE[1]}
+                r["code_refs"] = len(cp)
+                r["code_moved"] = sum(1 for x, y in cp if x != y)
         rows.append(r)
 
     # ---- cross-tab
@@ -257,6 +273,14 @@ def main():
     out(f"  masked-equal by data operands: {nod} without data operands, {dok} with every data operand at the "
         f"original address, {dbad} with some moved ({nmov} of {nref} distinct data operands moved)")
     rep["masked_equal_data"] = dict(no_data=nod, data_at_orig=dok, data_moved=dbad, refs=nref, moved=nmov)
+    # code placement (esc63): the same for code operands (call/jmp targets, code pointers), as absolute targets
+    ncd = sum(1 for r in me if not r.get("code_refs"))
+    cok = sum(1 for r in me if r.get("code_refs") and not r.get("code_moved"))
+    cbad = sum(1 for r in me if r.get("code_moved"))
+    both = sum(1 for r in me if not r.get("code_moved") and not r.get("data_moved"))
+    out(f"  masked-equal by code operands: {ncd} without code operands, {cok} with every code operand at the original "
+        f"address, {cbad} with some moved; {both} with every code and data operand at the original address")
+    rep["masked_equal_code"] = dict(no_code=ncd, code_at_orig=cok, code_moved=cbad, all_operands_at_orig=both)
 
     # ---- first divergence and drift
     ot, nt = orig.section_bytes(".text"), ours.section_bytes(".text")

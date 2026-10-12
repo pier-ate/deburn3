@@ -9,7 +9,7 @@ static int s_flaggedPlayers;            // 0x0047892C
 static int s_players;                   // 0x00478930
 
 // FUNCTION: 0x000fee80
-static bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)
+bool CountPlayer(void *ctx, int a, int b, int c, int d, unsigned flags)     // not static: the final link's /ORDER needs the name, LNK4037
 {
     if (flags & 2)
         s_flaggedPlayers++;
