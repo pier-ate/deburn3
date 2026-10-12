@@ -129,9 +129,13 @@ if _owned is not None:
     num = "\n".join(l for l in num.splitlines() if l.split("\t")[2] in _owned)
 # headers that lost or changed lines, plus any changed src/*.cpp: some harness files compile another TU's real
 # source in as a callee (physics_003.render.cpp includes src/render/shadow.cpp), and new callees there break them
+# and harness files that lost or changed lines: other harnesses #include them for their stand-ins (p554 removed the
+# DrawRaceMessages stand-in from worldtime.standins.cpp; C_vt_003A939C.standins.cpp includes it and stopped linking,
+# losing 4 matches the gate never re-checked)
 risky = [l.split("\t")[2] for l in num.splitlines()
          if (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].endswith(".h"))
-         or (l.split("\t")[2].startswith("src/") and l.split("\t")[2].endswith(".cpp"))]
+         or (l.split("\t")[2].startswith("src/") and l.split("\t")[2].endswith(".cpp"))
+         or (l.split("\t")[1] not in ("0", "-") and l.split("\t")[2].startswith("harness/"))]
 # an added `virtual` is an addition that still breaks other TUs: every driver that instantiates the class's vtable
 # needs the new slots (p43_hot's CModeIface Slot38+ left C_vt_003ABE6C with 22 unresolved externals)
 for l in num.splitlines():
