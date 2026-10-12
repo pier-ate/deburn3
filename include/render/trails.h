@@ -95,6 +95,7 @@ struct CStreak
     CVec4 &ColourA() { return *(CVec4 *)(_pad3C + (0x70 - 0x3C)); }                   // +0x70
     CVec4 &ColourB() { return *(CVec4 *)(_pad3C + (0x80 - 0x3C)); }                   // +0x80
     float *Dir() { return (float *)(_pad3C + (0x90 - 0x3C)); }                        // +0x90
+    void DrawList(CStreakList *list);                       // 0x34130 (this in EDI, list pushed, ret 4)
     void Init(int type);                                    // 0x35740 (this in ESI, type in EAX)
     void Update(const CVec4 &colour, const CVec4 &dir);     // 0x35A80 (this on the stack, colour=ECX, dir=EDX, ret 4)
 };

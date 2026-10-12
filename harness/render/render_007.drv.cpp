@@ -1,4 +1,6 @@
 // Harness driver for src/render/render_007.cpp (run with rw.standins.cpp).
+// Real d3d8ltcg.lib: D3DDevice_SetVertexShaderConstant1 (0x34F840), called by CStreak::DrawList.
+// HARNESS-LINK: d3d8ltcg.lib xgraphicsltcg.lib xboxkrnl.lib /FORCE:UNRESOLVED
 #include <xtl.h>
 #include "render/graphicsmgr.h"
 #include "render/trails.h"
@@ -29,6 +31,11 @@ float g_sf[6];
 int g_sOut;
 int g_flowOut;
 
+// 0x34130 DrawList reads the current view camera (0x4D6520) and the graphics manager (defined above).
+class CViewCamera;
+CViewCamera *g_currentView;
+void *volatile harness_escape_view[] = { &g_currentView, &g_graphicsManager, g_graphicsManager.m_viewport };
+
 CVec4 g_la, g_lb, g_lr;
 float g_lt;
 
@@ -36,15 +43,27 @@ float g_lt;
 static void CallLerp() { g_lr = Lerp(g_la, g_lb, g_lt); }
 #pragma inline_depth()
 
+// The aligned local (a CVec4 copy of the direction) lives in its own helper so HarnessEntry stays unaligned.
+static __declspec(noinline) void CallUpdate()
+{
+    CVec4 dir = g_vel;
+    g_streak->Update(g_pos, dir);
+}
+
+// 0x17F949 / 0x17F972: this in EDI, the ring pushed. In its own helper, without the aligned locals of
+// HarnessEntry (an aligned caller re-homes the register `this`).
+static __declspec(noinline) void CallDrawList()
+{
+    g_style->DrawList(&g_style->lists[0]);
+    g_style->DrawList(&g_style->lists[1]);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     CallLerp();
     AllocTrailMemory();                 // 0x17E8AB
     // 0x17F90F: this pushed, colour=ECX (an owner field), dir=EDX (a local copy).
-    {
-        CVec4 dir = g_vel;
-        g_streak->Update(g_pos, dir);
-    }
+    CallUpdate();
     // 0x182040: this in EAX, pos in EDX, nine pushes, result tested in AL.
     if (g_streak->AddSegment(g_sp, g_sc, g_sf[0], g_sf[1], g_sf[2], g_sf[3], g_sf[4], g_sf[5], g_flagA, g_flagB))
         g_sOut++;
@@ -66,6 +85,7 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     ((CTrailPool *)(item + 0x94))->Clear();
 
     BeginTrails(g_flagB, g_flagA);
+    CallDrawList();
     CStreak *s = g_style;
     SetTrailBlend(s);
     g_hook();

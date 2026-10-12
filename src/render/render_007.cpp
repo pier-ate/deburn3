@@ -10,6 +10,8 @@
 #include "render/graphicsmgr.h"
 #include "render/trails.h"
 #include "core/conv.h"
+#include "core/matrix.h"
+#include "core/maths.h"
 #include "race/playerflow.h"
 #include "vehicle/collisionhull.h"     // Vec4Min
 
@@ -62,6 +64,394 @@ static __forceinline void StreakByteColour(CVec4 &dst, const unsigned char *src)
     dst.y = (float)src[1];
     dst.z = (float)src[2];
     dst.w = (float)src[3];
+}
+
+// ---- CStreak::DrawList (0x34130) ----------------------------------------------------------------
+// One camera-facing quad per live segment of a streak ring, drawn as a quad list through RenderWare.
+// Xbox specific: vertex shader constants 0x61/0x62 (D3DDevice_SetVertexShaderConstant1) and the
+// pre-transformed vertex format (x, y, z, 1/w, diffuse, u, v) that RwXbDrawWithState draws.
+// The views below are only the fields this function reads (the real types are placeholders).
+struct CStreakDrawView                  // the CStreak (this)
+{
+    char   _pad00[0x40];
+    CVec4  colour[3];                   // +0x40 colour keys over the segment's life
+    CVec4  one;                         // +0x70
+    CVec4  zero;                        // +0x80
+    float  dir[3];                      // +0x90 (a 16-byte CVec4 with minHalf)
+    float  minHalf;                     // +0x9C smallest half size that is still drawn
+    CVec4  accel;                       // +0xA0 acceleration of a segment's position
+    int    mode;                        // +0xB0 0..5
+    float  life;                        // +0xB4
+    float  peakFrac;                    // +0xB8 fraction of the life where the colour reaches key 1
+    float  time;                        // +0xBC
+    float  fC0, fC4, fC8, fCC, fD0, fD4, fD8, fDC, fE0, fE4, fE8;   // +0xC0..+0xE8
+};
+typedef char CheckOfs_CStreakDrawView[(offsetof(CStreakDrawView, one) == 0x70 && offsetof(CStreakDrawView, accel) == 0xA0 && offsetof(CStreakDrawView, life) == 0xB4 && offsetof(CStreakDrawView, fE8) == 0xE8) ? 1 : -1];
+
+struct CStreakRwCameraView              // RwCamera fields read here
+{
+    char  _pad00[0x68];
+    float viewWindowX, viewWindowY;     // +0x68
+    char  _pad70[0x84 - 0x70];
+    float nearClip, farClip;            // +0x84
+    float zScale, zShift;               // +0x8C
+};
+struct CStreakRowObject { char _pad[0x1E]; short yOffset; };
+struct CStreakViewCameraView            // CViewCamera (g_currentView, 0x4D6520) fields read here
+{
+    char                  _pad00[0x50];
+    float                 invWindowX, invWindowY;       // +0x50
+    CStreakRwCameraView  *camera;                       // +0x58
+    char                  _pad5C[4];
+    CStreakRowObject     *rowObject;                    // +0x60
+};
+class CViewCamera;
+extern CViewCamera *g_currentView;      // 0x004D6520
+
+// One vertex of the streak quads (0x20 bytes, drawn by RwXbDrawWithState).
+struct CStreakVertex
+{
+    float        x, y, z, w;            // +0x00 (w = 1)
+    unsigned int colour;                // +0x10
+    float        u, v;                  // +0x14
+    float        _pad1C;
+};
+CStreakVertex g_streakVerts[256];       // 0x004D9430
+extern "C" void RwXbDrawWithState(int mode, int count, int vertices, int stride);   // 0x001D7D50 (cdecl)
+
+// g_graphicsManager fields without a name yet.
+#define STREAK_GM(T, off) (*(T *)((char *)&g_graphicsManager + (off)))
+
+static unsigned int StreakPackColour(float r, float a, float g, float b)
+{
+    return ((((unsigned int)(int)r & 0xFFu) | ((int)a << 8)) << 8 | ((int)g & 0xFF)) << 8 | ((int)b & 0xFF);
+}
+
+// CVec4::operator*=(float) as the game expands it here (the header copy is called out of line when
+// the harness's inlining budget runs out; the game inlines it at these two sites).
+static __forceinline void StreakScale(CVec4 &c, float s)
+{
+    float t = s;
+    c.v = _mm_mul_ps(c.v, _mm_load1_ps(&t));
+}
+
+static __forceinline void StreakQuadVertex(CStreakVertex *vtx, const CVec4 &off, const CVec4 &pos, float z, float u, float v)
+{
+    vtx->x = off.x + pos.x;
+    vtx->y = off.y + pos.y;
+    vtx->z = z;
+    vtx->w = 1.0f;
+    vtx->u = u;
+    vtx->v = v;
+}
+
+// FUNCTION: 0x00034130 (NONMATCHING convention: the game takes this in EDI (ret 4, list on the stack), our build keeps both on the stack (ret 8) and the 926-instruction body then differs everywhere (frame 0x534 vs 0x598); structure is the game's: the 14 operator=, 10 operator-, 5 Lerp, 5 Normalise, 3 TransformDirection, 3 Dot out-of-line calls and the case order 0,1,5,2,3,4 are reproduced; tried: driver call from a noinline helper with no aligned locals, Update's CVec4 moved to its own helper, hand-inlined operator*=(float) at cases 0/1 (frame 0x524 -> 0x534))
+void CStreak::DrawList(CStreakList *list)
+{
+    CStreakDrawView *s = (CStreakDrawView *)this;
+    CVec4 sq2;
+    sq2.x = 1.4142135f;
+    sq2.y = 1.4142135f;
+    sq2.z = 0.0f;
+    CVec4 c62;
+    c62.x = 1.0f;
+    c62.y = 1.0f;
+    c62.z = 16777215.0f;
+    c62.w = 1.0f;
+    CVec4 c61;
+    c61.x = 0.53125f;
+    c61.y = 0.53125f;
+    c61.z = 0.0f;
+    c61.w = 0.0f;
+    D3DDevice_SetVertexShaderConstant1(0x61, &c61);
+    D3DDevice_SetVertexShaderConstant1(0x62, &c62);
+    SetTrailBlend((const CStreak *)this);
+    RwXbFlushRenderStates();
+
+    CMatrix proj = STREAK_GM(CMatrix, 0x620);
+    CStreakViewCameraView *view = (CStreakViewCameraView *)g_currentView;
+    CStreakRwCameraView *cam = view->camera;
+    float gx = STREAK_GM(float, 0x9A0);
+    float gy = STREAK_GM(float, 0x9A4);
+    float invX = view->invWindowX;
+    float zmin = MaxF(cam->nearClip, s->fC8 * invX * 1.25f);
+    float zmax = MinF(cam->farClip, s->fCC * invX);
+    float nearRange = 1.0f / (s->fC0 * invX);
+    float W = (float)STREAK_GM(int, 0x998);
+    float farRange = 1.0f / (s->fC4 * invX);
+    float H = (float)STREAK_GM(int, 0x99C);
+    float half = s->fD0 * 0.5f;
+    float halfX = half / (gx * W);
+    float halfY = half / (gy * H);
+    CVec4 sizeScale;
+    sizeScale.x = W / (gx * 4.0f);
+    sizeScale.y = H / (gy * 4.0f);
+    sizeScale.z = 0.0f;
+    CVec4 scr;
+    scr.x = W;
+    scr.y = H;
+    scr.z = 0.0f;
+
+    int n = 0;
+    if (list->count != 0)
+    {
+        unsigned int i = 0;
+        do
+        {
+            const CStreakSegment *seg = list->segs + i;
+            // seg: pos(+0x00), time(+0x0C), velocity(+0x10), spin(+0x1C), colour scale(+0x20),
+            // cone(+0x24), size(+0x28), alpha(+0x2C) (header names are placeholders)
+            float age = s->time - seg->time;
+            if (age >= s->life || age <= 0.0f)
+                continue;
+            CVec4 pos = Vec4Add(Vec4Add(*(const CVec4 *)seg->colour * age, *(const CVec4 *)seg->pos),
+                                s->accel * (age * age));
+            pos.v = TransformPoint(proj, pos).v;
+            if (pos.z <= zmin || pos.z >= zmax || pos.x <= 0.0f - halfX || pos.y <= 0.0f - halfY ||
+                pos.x >= pos.z + halfX || pos.y >= pos.z + halfY)
+                continue;
+
+            float peak = s->peakFrac * s->life;
+            const CVec4 *ca;
+            const CVec4 *cb;
+            float t, k0, k1;
+            if (peak > age)
+            {
+                k0 = s->fD4;
+                t = age / peak;
+                k1 = s->fD8;
+                ca = &s->colour[0];
+                cb = &s->colour[1];
+            }
+            else
+            {
+                t = (age - peak) / (s->life - peak);
+                k0 = s->fD8;
+                k1 = s->fDC;
+                ca = &s->colour[1];
+                cb = &s->colour[2];
+            }
+            float size = ((k1 - k0) * t + k0) * seg->u * 0.9f;
+            CVec4 colour;
+            colour = Lerp(*ca, *cb, t);
+
+            float inv = 1.0f / pos.z;
+            CVec4 sz = sizeScale * (inv * size);
+            float maxHalf = s->fD0 * 0.435f;
+            if (sz.x > maxHalf)
+            {
+                sz.x = maxHalf;
+                sz.y = maxHalf;
+            }
+            if (s->minHalf > sz.x)
+                continue;
+            float fadeNear = (pos.z - zmin) * nearRange;
+            float fadeFar = (zmax - pos.z) * farRange;
+            float fade = MinF(MinF(fadeNear, fadeFar), 1.0f);
+            if (fade <= 0.005f)
+                continue;
+
+            pos.v = ((pos * inv) * scr).v;
+            pos.y = (float)view->rowObject->yOffset + pos.y;
+            float zb = cam->zScale * inv + cam->zShift;
+
+            CVec4 off[4];
+            float nx = 0.0f - sz.x;
+            float ny = 0.0f - sz.y;
+            CMatrix world = STREAK_GM(CMatrix, 0x500);
+            off[0].x = nx;
+            off[1].x = nx;
+            off[0].y = ny;
+            off[1].y = sz.y;
+            off[2].x = sz.x;
+            off[2].y = sz.y;
+            off[3].x = sz.x;
+            off[3].y = ny;
+
+            __m128 rot[4];                      // corner directions of case 4 / lobes of case 5
+            CVec4 *r = (CVec4 *)rot;
+            CVec4 q, v, look;
+            switch (s->mode)
+            {
+            case 0:
+                StreakScale(colour, seg->outer);
+                colour.w = seg->v * colour.w;
+                break;
+            case 1:
+            {
+                float a = seg->alpha * age * 6.2831855f;
+                float sn = Sin(a);
+                float cs = Cos(a);
+                CVec4 u0, u1;
+                u0.x = 0.0f - sn;
+                u0.y = cs;
+                u0.z = 0.0f;
+                u1.x = cs;
+                u1.y = sn;
+                u1.z = 0.0f;
+                off[0].v = (sz * u0).v;
+                off[1].v = (sz * u1).v;
+                off[2] = -off[0];
+                off[3] = -off[1];
+                StreakScale(colour, seg->outer);
+                colour.w = seg->v * colour.w;
+                break;
+            }
+            case 5:
+            {
+                float a = seg->alpha * age * 6.2831855f;
+                float sn = Sin(a);
+                float cs = Cos(a);
+                CVec4 u0, u1;
+                u0.x = 0.0f - sn;
+                u0.y = cs;
+                u0.z = 1.0f;
+                r[0].v = u0.v;
+                u1.x = cs;
+                u1.y = sn * sn * cs * 2.0f;
+                u1.z = 1.0f;
+                r[1].v = u1.v;
+                r[2] = -r[0];
+                r[3] = -r[1];
+                sz *= sq2;
+                off[0].v = (r[0] * sz).v;
+                float t2 = cs * seg->inner * sn;
+                off[1].v = (r[1] * sz).v;
+                off[2].v = (r[2] * sz).v;
+                float k = t2 + t2 + seg->outer;
+                off[3].v = (r[3] * sz).v;
+                colour *= Lerp(s->one, s->zero, k);
+                colour.w = seg->v * colour.w;
+                break;
+            }
+            case 2:
+            {
+                q.y = pos.y / H * cam->viewWindowY;
+                q.x = pos.x / W * cam->viewWindowX;
+                q.y = q.y * 2.0f - 1.0f;
+                q.x = q.x * 2.0f - 1.0f;
+                q.z = 1.0f;
+                q.Normalise();
+                q = -q;
+                look.v = ((const CVec4 *)s->dir)->v;
+                v = TransformDirection(world, look);
+                v.y = s->fE8 * v.y;
+                v.Normalise();
+                float k = q.Dot(v) * seg->inner + seg->outer;
+                colour *= Lerp(s->one, s->zero, k);
+                colour.w = seg->v * colour.w;
+                break;
+            }
+            case 3:
+            {
+                float a = seg->alpha * age * 6.2831855f;
+                float sn = Sin(a);
+                float cs = Cos(a);
+                CVec4 u0, u1;
+                u0.x = 0.0f - sn * 1.4142135f;
+                u0.y = cs * 1.4142135f;
+                u0.z = 0.0f;
+                u1.x = cs * 1.4142135f;
+                u1.y = sn * 1.4142135f;
+                u1.z = 0.0f;
+                off[0].v = (sz * u0).v;
+                off[1].v = (sz * u1).v;
+                off[2] = -off[0];
+                off[3] = -off[1];
+                q.y = pos.y / H * cam->viewWindowY;
+                q.x = pos.x / W * cam->viewWindowX;
+                q.y = q.y * 2.0f - 1.0f;
+                q.x = q.x * 2.0f - 1.0f;
+                q.z = 1.0f;
+                q.Normalise();
+                q = -q;
+                look.v = ((const CVec4 *)s->dir)->v;
+                v = TransformDirection(world, look);
+                v.y = s->fE8 * v.y;
+                v.Normalise();
+                float k = q.Dot(v) * seg->inner + seg->outer;
+                colour *= Lerp(s->one, s->zero, k);
+                colour.w = seg->v * colour.w;
+                break;
+            }
+            case 4:
+            {
+                look.v = ((const CVec4 *)s->dir)->v;
+                v = TransformDirection(world, look);
+                v.y = s->fE8 * v.y;
+                v.Normalise();
+                float a = seg->alpha * age * 6.2831855f;
+                float sn = Sin(a);
+                float cs = Cos(a);
+                CVec4 u0, u1, u2, u3;
+                u0.x = 0.0f - sn;
+                u0.y = cs;
+                u0.z = 1.0f;
+                r[0].v = u0.v;
+                u1.x = cs;
+                u1.y = sn;
+                u1.z = 1.0f;
+                r[1].v = u1.v;
+                u3.x = 0.0f - cs;
+                u3.y = 0.0f - sn;
+                u3.z = 1.0f;
+                u2.x = sn;
+                u2.y = 0.0f - cs;
+                u2.z = 1.0f;
+                r[3].v = u3.v;
+                r[2].v = u2.v;
+                CVec4 d0, d1;
+                d0.x = 0.0f - sn * 1.4142135f;
+                d0.y = cs * 1.4142135f;
+                d0.z = 0.0f;
+                d1.x = cs * 1.4142135f;
+                d1.y = sn * 1.4142135f;
+                d1.z = 0.0f;
+                off[0].v = (sz * d0).v;
+                off[1].v = (sz * d1).v;
+                off[2] = -off[0];
+                off[3] = -off[1];
+                CVec4 sv;
+                sv.x = s->fE4;
+                sv.y = s->fE4;
+                sv.z = s->fE0;
+                CVec4 *rp = r;
+                CStreakVertex *cv = &g_streakVerts[n];
+                int cnt = 4;
+                do
+                {
+                    CVec4 tv = *rp * sv;
+                    float k = tv.Dot(v) * seg->inner + seg->outer;
+                    CVec4 lit = colour * Lerp(s->one, s->zero, k);
+                    float al = lit.w * seg->v * 0.5f * fade;
+                    cv->colour = StreakPackColour(lit.x, al, lit.y, lit.z);
+                    cv++;
+                    rp++;
+                    a += 1.5707964f;
+                } while (--cnt != 0);
+                break;
+            }
+            default:
+                break;
+            }
+            if (s->mode != 4)
+            {
+                float al = colour.w * fade;
+                unsigned int c = StreakPackColour(colour.x, al, colour.y, colour.z);
+                g_streakVerts[n + 2].colour = c;
+                g_streakVerts[n].colour = c;
+                g_streakVerts[n + 1].colour = c;
+                g_streakVerts[n + 3].colour = c;
+            }
+            StreakQuadVertex(&g_streakVerts[n++], off[0], pos, zb, 0.0f, 0.0f);
+            StreakQuadVertex(&g_streakVerts[n++], off[1], pos, zb, 1.0f, 0.0f);
+            StreakQuadVertex(&g_streakVerts[n++], off[2], pos, zb, 1.0f, 1.0f);
+            StreakQuadVertex(&g_streakVerts[n++], off[3], pos, zb, 0.0f, 1.0f);
+        } while (++i < list->count);
+        if (n > 0)
+            RwXbDrawWithState(8, n, (int)g_streakVerts, 0x20);
+    }
+    ResetTrailBlend((const CStreak *)this);
 }
 
 // FUNCTION: 0x00035740 (NONMATCHING field sequence, switch and jump table right; game batches the four byte loads of each colour before the stores (our loads stay interleaved), re-reads this->def per group, stores zero(0x80) before one(0x70) before dir(0x90), copies def+0x44 with movss; tried: helper with pointer, per-group def local, float locals fwd/rev, store group permutations)
