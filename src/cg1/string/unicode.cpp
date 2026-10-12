@@ -57,7 +57,7 @@ void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
     *dst = 0;
 }
 
-// FUNCTION: 0x001b2c60 NONMATCHING
+// FUNCTION: 0x001b2c60 ?Utf8ToUnicode@@YAXPBDPAGH@Z (NONMATCHING see below)
 // Convention now matches (CONV_STACK(size) puts size on the stack; dst=EAX, src=EDX, EBX/EDI as the game). Remaining: the game keeps `first` in ESI
 // (movzx esi,cl; first case adds `mov eax,esi`) and the table index in ECX; ours has index in ESI and first as CL; and ours duplicates the final `*dst = 0` tail.
 // tried: param order, loop shapes, CONV_STACK(size), first as unsigned long, first reused as ch term, ch declared after the index.
@@ -83,7 +83,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     *dst = 0;
 }
 
-// FUNCTION: 0x001b2ce0  (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match)
+// FUNCTION: 0x001b2ce0 (NONMATCHING: register allocation. The game keeps dst in EAX for the whole loop and result in a stack slot; the harness moves dst to EDI, which reshuffles the rest. Statement order, strlen and the exits match)
 int Utf8ToUnicodeChecked(const char *src, UTF16 *dst, int size)
 {
     int result = CONVERT_OK;
