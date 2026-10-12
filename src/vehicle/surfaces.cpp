@@ -1225,7 +1225,6 @@ void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
 }
 #pragma inline_depth()
 
-#if defined(B3_MVP)
 // Tuning floats 0x112E70 reads (.data, image values: 0.1, 75, 20, 100, 2000, 0.1).
 extern float g_carTrafficLift;          // 0x003EBE40 height of the bounce impulse point above the car
 extern float g_carTrafficCrashMph;      // 0x003EBE44 impact (mph) x car+0x1534 above which a hit is a crash
@@ -1254,7 +1253,7 @@ struct CTrafficHitRules
 };
 #undef TRAF_DUMMY_VSLOT
 
-// FUNCTION: 0x00112e70 (NONMATCHING MVP draft from the disassembly (mvploop63); not tried for a match)
+// FUNCTION: 0x00112e70 ?Func_112E70@@ (NONMATCHING draft from the disassembly (mvploop63), harness-visible since p565)
 // A racer's car (slot a, kinds 0/1/2/4) against a traffic car (slot b, kind 3). Contacts from the hull pair as for
 // HandleCarContact; a crash is allowed when g_collideTable says so and the traffic car is not flagged (+0x174 & 8).
 // A car not already crashed (+0x210) is first tested in 2D: the segment along its length against the traffic car's
@@ -1389,7 +1388,6 @@ void __stdcall Func_112E70(void *world, CSlotContact *pair)
     TrafAt<char>(slotB->obj, 0x211) = 1;
     Func_113960(world, pair);
 }
-#endif
 
 #if defined(B3_MVP)
 #include "vehicle/collisionhull.h"

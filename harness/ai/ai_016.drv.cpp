@@ -82,6 +82,13 @@ extern "C" __declspec(dllexport) void HarnessEntry5(CAIPlanner *p)
     p->UpdateRoadDistance();
 }
 
+// 0x176290 UpdateCurrentSegment: planner on the stack (ret 4); called from UpdateTarget 0x175B10 (MVP-only).
+bool UpdateCurrentSegment(CAIPlanner *pl);
+extern "C" __declspec(dllexport) bool HarnessEntry5b(CAIPlanner *p)
+{
+    return UpdateCurrentSegment(p);
+}
+
 // 0x16ac10: this=ECX, out=EAX.
 extern "C" __declspec(dllexport) void HarnessEntry6(CAIPathState *s, CVec4Raw *out)
 {

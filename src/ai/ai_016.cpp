@@ -861,7 +861,8 @@ int CB3AIDriver::CalcDifficultyIndex()
     return 0;
 }
 
-#ifdef B3_MVP   // p556: harness-visible costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack); 4 runs, not resolved (p558: 3 more: scalar d, static dir, CONV_STACK_THIS; still ret 4 / this on the stack)
+// p565: UpdateCurrentSegment is harness-visible again (the driver calls it); it is UpdateTarget below whose visibility
+// costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack; p556/p558: scalar d, static dir, CONV_STACK_THIS).
 // The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
 static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
 {
@@ -1034,6 +1035,7 @@ bool UpdateCurrentSegment(CAIPlanner *pl)
     return true;
 }
 
+#ifdef B3_MVP   // UpdateTarget stays MVP-only (see above)
 // FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car

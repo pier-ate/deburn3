@@ -121,7 +121,6 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = FeTitleBackDraw;
 }
 
-#ifdef B3_MVP
 void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C7C90
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);   // 0x1C7EC0
 extern CVec4     g_feBackdropColour;    // 0x00557980
@@ -131,7 +130,7 @@ extern CVec4     g_fe_407250;           // 0x00407250 (banner tint, times the sp
 extern CVec2     g_fe_407240;           // 0x00407240 (size of one half of the arc texture, in pixels)
 extern CTexture *g_feTitleArcTexture;   // 0x00464668 (g_carSlots+0x650; the blue arc)
 
-// FUNCTION: 0x000c7ff0 (NONMATCHING MVP draft from the disassembly; not tried for a match. spr/ctx cdecl, EBP frame
+// FUNCTION: 0x000c7ff0 ?FeTitleBackDraw@@ (NONMATCHING harness-visible draft from the disassembly; spr/ctx cdecl, EBP frame
 // with `and esp, -16`)
 // The title backdrop: the dark banner strip at the top, two horizontal lines (1 px half-thickness, fading from the
 // panel colour B at the ends to A at the screen centre) along its top and bottom edges, then the blue arc texture
@@ -195,7 +194,6 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[1] = CVec2(sx * g_fe_407240.x + q[0].x, q[0].y);
     Draw2DTexturedStrip(q, &spr->colour, &spr->pos, 3, uv);
 }
-#endif  // B3_MVP
 
 extern char g_feScr_559680[];
 extern char g_feScr_55A2A4[];

@@ -119,6 +119,13 @@ extern "C" __declspec(dllexport) void HarnessEntry4b(CPlayerCar *car, int dtBits
     car->Func_11BE50(dtBits);
 }
 
+// 0x117870 slot 0 of C_vt_003B1160 (virtual-only in the game): this=ECX, dt bits pushed (ret 4); p565 promoted draft.
+void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg);
+extern "C" __declspec(dllexport) void HarnessEntry4c(CPlayerCar *car, int dtBits)
+{
+    Mvp_PlayerCarUpdate_117870(car, 0, dtBits);
+}
+
 // 0x11FFA0 (not decompiled) calls 0x1202A0: mov eax,esi; mov ecx,type.
 extern "C" __declspec(dllexport) void HarnessEntry5(CVehicle *car, int type)
 {

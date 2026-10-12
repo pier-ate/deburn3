@@ -502,6 +502,7 @@ void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
 {
     SetupFlareA(pos, colour, size, *(float *)&id);
 }
+#endif  // B3_MVP (p565: the includes, the history type and 0x38200 below are harness-visible)
 
 // ---- 0x17F7E0: the effects' draw pass after CCoronaFx::Render (MVP draft, mvp_loop45) ----
 #include "physics/corona.h"
@@ -533,11 +534,11 @@ static bool s_trailSparksOn;            // 0x0045D192
 static int  s_trailView;                // 0x0045D198
 extern float g_frameTime;               // 0x0060EA1C
 
-// FUNCTION: 0x00038200 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00038200 ?Mvp_TrailHistory_38200@@ (NONMATCHING draft from the disassembly, harness-visible since p565)
 // view=ECX, sparksOn on the stack (ret 4). Updates the camera history, then the trail pass's states:
 // texture * diffuse with alpha kill, clamped uv, additive, z test without z write, identity world/view,
 // FVF xyz|diffuse|tex1, no pixel shader.
-void Mvp_TrailHistory_38200(int view, bool sparksOn)
+void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn)    // view=ECX, sparksOn on the stack (ret 4)
 {
     char *race = (char *)&g_race;
     const CVec4 *cam = (const CVec4 *)((char *)&g_graphicsManager + 0x500);    // 0x004D6670
@@ -604,6 +605,7 @@ void Mvp_TrailHistory_38200(int view, bool sparksOn)
     D3DDevice_SetPixelShader(0);
 }
 
+#if defined(B3_MVP)
 // A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
 static void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float out[3])
 {
@@ -763,7 +765,7 @@ void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
     for (int i = 0; i < 3; i++)
         DrawGlowPool((CGlowPool *)(f + 0xC + i * 0xC), *(C2DTexture **)(f + 0x64560 + i * 4));
     EndShapeParticles();
-    Mvp_TrailHistory_38200(view, sparksOn);
+    Mvp_TrailHistory_38200(view, 0, sparksOn);
     for (int i = 0; i < 6; i++)
         Mvp_DrawTrail_367C0((CTrail *)(f + 0x39DD0 + i * 0xF0));
     ResetEffectStates();

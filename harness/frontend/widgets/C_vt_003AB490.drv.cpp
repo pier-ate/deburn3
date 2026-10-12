@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB490.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_FREEROOT
@@ -107,7 +108,23 @@ void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *ori
     g_esc2 = (void *)count;
 }
 #include "common/pin.h"
-void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_feSink[6] = (int)spr; }
+// 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop.
+void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+{ ASM_OPAQUE();
+    CONV_STACK(origin); CONV_STACK(count);
+    ALIGN_NEED();
+    g_feSink[31] = (int)pts;
+    g_feClob();
+    g_feSink[28] = (int)colour;
+    g_feClob();
+    g_feSink[29] = (int)origin + count;
+}
+// 0x1C7EC0 DrawFeColouredQuad: corners=EAX, origin/count/colours on the stack.
+void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours)
+{ ASM_OPAQUE();
+    CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
+    g_feSink[26] = (int)corners; g_feClob(); g_feSink[27] = (int)origin + (int)colours + count;
+}
 
 // 0x1C0F50: font=EDI, text=EDX, XMM0; a leaf that keeps XMM2 (the real shape).
 __declspec(noinline) float HudFontTextWidth(const CFont *font, const unsigned short *text)

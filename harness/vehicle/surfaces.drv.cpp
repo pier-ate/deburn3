@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/surfaces.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #include "common/align.h"
 #include "core/conv.h"

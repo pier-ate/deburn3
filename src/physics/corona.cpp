@@ -3047,7 +3047,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     }
 }
 
-// FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // this=EAX (the car), fx and the speed table on the stack, ret 8. Body-scrape sparks: when the
 // ground surface allows them (surface +0xD) and the car is faster than tbl[0], the spark rate is
 // tbl[2]..tbl[3] over the speeds tbl[0]..tbl[1] (x fx+0x6457C). The car's position in its own frame

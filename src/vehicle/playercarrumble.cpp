@@ -2151,8 +2151,7 @@ struct CMvpCarSlots
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
 
-#ifdef B3_MVP
-// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING MVP draft, reduced; not tried for a match)
+// FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING reduced draft, harness-visible since p565; left out: the contact gather and rumble tail)
 // Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update. Left out: the
 // car-contact gather 0x1AB820(car+0x1590, [in+0x27D0]) (0xC00 bytes, not drafted) and the pad-rumble tail (the
 // 0x4AED45.. rumble tables, by wheel bumps, speed and 0x3C8414/0x41A4E8 modes).
@@ -2168,7 +2167,6 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
     ((CMvpCarSlots *)car)->S7();
 }
 
-#endif // B3_MVP (closed for PlayerCar_GatherCrashContacts and CastWheelRay; reopened below)
 // Used by Func_1239C0 (harness-visible since p563).
 static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
 {
@@ -3923,7 +3921,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
 }
 
 #ifdef B3_MVP
-// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack)
+// FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack; p565: harness-visible it differs, but then the matched 0x1202A0 Func_1202A0 calls an out-of-line CVec4::operator+= (0x10001170 `call ext`, push eax) in its four cases instead of inlining it; tried: visible, `f += d*k` vs scalar drag, noinline)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
 // damping of the spin/velocity, the settle test (slow, low spin, resting on wheels or on a face for more than

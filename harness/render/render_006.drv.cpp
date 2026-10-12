@@ -106,6 +106,13 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTexture *tex, int arg, void 
     SetupFlareA(&g_flareA, &g_flareP, g_flareH, g_flareS);
 }
 
+// 0x17F9C9: view=ECX, sparksOn pushed (ret 4); virtual-free single caller 0x17F7E0 is MVP-only. p565 promoted draft.
+void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn);
+extern "C" __declspec(dllexport) void HarnessEntry2(int view, bool sparksOn)
+{
+    Mvp_TrailHistory_38200(view, 0, sparksOn);
+}
+
 // ---- 0x33740 (FlushFlareC) stand-ins and data ----
 #include "render/radialblur.h"
 #include "game/gameobj.h"
