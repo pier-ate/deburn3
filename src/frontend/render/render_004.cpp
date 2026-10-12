@@ -178,7 +178,6 @@ int BuildFeTextStrip(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 static inline void FeLerp(CVec4 *out, const CVec4 &a, const CVec4 &b, float f)
 {
     out->x = (b.x - a.x) * f + a.x;
@@ -187,7 +186,7 @@ static inline void FeLerp(CVec4 *out, const CVec4 &a, const CVec4 &b, float f)
     out->w = (b.w - a.w) * f + a.w;
 }
 
-// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000f7c20 FeTextDrawA (NONMATCHING p567 harness build (was an MVP draft, mvploop8))
 // Draw callback of the front-end text sprites (ctx = the text tail at +0x20). Flag bits (+0x13):
 // 2 = drop shadow, 1 = outline (four diagonal copies), 8 = flat colour, else a two-colour gradient
 // (bytes +0x10 / +0x14), vertical or, with 4, horizontal; +0x17 = additive glow (8 copies).
@@ -272,8 +271,6 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-#endif  // B3_MVP
-
 // FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING p551 harness build (was an MVP draft, mvploop35): both params on the stack (CONV_STACK) as the game; the font-scale CVec2 prologue now has the game's shape; differs: the game has no `and esp,-8` (frame 0x44, ours 0x2c + realign), keeps spr in EBX and the glyph/loop floats in stack slots, ours keeps them in XMM registers; tried: plain float locals, CONV_STACK, CVec2 scale local)
 // spr and tail on the stack (convprobe 0xF6B40: stack[+4,+8], caller-pop). The upright text's layout: one axis-aligned rectangle per visible glyph,
 // g_2dCorners[2i] / [2i+1] = min / max corner and g_2dUVs the same for the uvs. Returns the glyph count.
@@ -318,8 +315,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
-#ifdef B3_MVP
-// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING MVP draft from the disassembly (mvploop35))
+// FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING p567 harness build (was an MVP draft); from the disassembly (mvploop35))
 // Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
 // passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,
 // glow +0x17), drawn as glyph rectangles (Draw2DRects 0x1C7430) instead of a slanted strip; the gradient
@@ -414,5 +410,4 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         Set2DMode(0);
     }
 }
-#endif // B3_MVP
 

@@ -330,7 +330,6 @@ bool FeDeleteScreenStart(C_vt_003AC0B0 *screen)
     return true;
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 #include "game/input.h"
 #include "audio/sfxplayer.h"
 #include "frontend/loadscreen.h"                    // FeStartScreenForward (0x63A80)
@@ -353,7 +352,7 @@ static __forceinline void FeProfileShowKeyboard(int &state)
     g_widgetMgr.m_w0D80.Func_D4700(0x104, 0, 0xF);
 }
 
-// FUNCTION: 0x0007cf30 (NONMATCHING MVP draft from the disassembly (mvploop9))
+// FUNCTION: 0x0007cf30 ?Slot0@C_vt_003ABEF4@@ (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop9))
 // Per-frame update of the DRIVER DETAILS / NEW PROFILE screen (vtable 0x3ABEF4 slot 0, this=ECX),
 // only while the front end is in phase 5. State 0x11 is the name keyboard (g_widgetMgr.m_w0F40):
 // the pad moves its cursor and A presses the key under it. Every other state polls the message
@@ -578,7 +577,6 @@ void C_vt_003ABEF4::Slot0()
         }
     }
 }
-#endif // B3_MVP
 
 #include "audio/sfxplayer.h"
 void __stdcall LoadGame(int slot, int *loaded);     // 0x18910 (savegame.cpp; slot=ESI under LTCG)

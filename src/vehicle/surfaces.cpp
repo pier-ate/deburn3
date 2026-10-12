@@ -1607,7 +1607,10 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     else
         CarContactTell(rules, pair, light ? 3 : 5, carB, carA, carA, s, side, light, 1);
 }
+#endif  // B3_MVP (0x1121F0 ends; 0x113960 below is harness-visible since p567)
 
+#include "vehicle/collisionhull.h"
+#include "audio/sfxplayer.h"
 // g_app.debug (CDebugDisplay at 0x4A52A0) +0x13: set to 1 by ResetDebugDisplay 0x116080 at boot; the box-box
 // test for two type-1 cars. The game reads it absolute (0x4A52B3); g_app is src-defined, so read it through g_app
 // (a blob alias of 0x4A52B3 stays 0 in our link: mvploop66 r1).
@@ -1628,7 +1631,7 @@ struct CCrashPairType6
     virtual void HitByWreck(int racerSlot, int zero);  // slot 2 (thiscall, ret 8)
 };
 
-// FUNCTION: 0x00113960 (NONMATCHING MVP draft from the disassembly (mvploop66); not tried for a match)
+// FUNCTION: 0x00113960 ?Func_113960@@ (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop66); not tried for a match)
 // Contact response for a pair with at least one crashed car (and for car pairs that are not two plain racers).
 // Contacts come from the box-box test 0x108EF0 when both are type-1 objects (+0x20C) and g_carBoxContacts is
 // set, else from the hull pair (SetupPair). The cars are pushed apart by mass (a car of collide kind 2 does not
@@ -1783,7 +1786,6 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
     if (pair->b->type == 6 && !TrafAt<char>(pair->b->obj, 0x210) && TrafAt<char>(pair->a->obj, 0x210))
         ((CCrashPairType6 *)pair->b->obj)->HitByWreck(TrafAt<signed char>(pair->a->obj, 0x218), 0);
 }
-#endif
 
 // What 0x114610 reads of an entity slot's car object: the flag at +0x20E, the section at +0x216 and the
 // flag byte at +0x1353 (bit 2 set while the car is wrecked or being towed; placeholder meaning).

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB5D0.cpp.
 #define FE_WIDGETMGR
 #define FE_ALLOC
@@ -62,7 +63,6 @@ void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *ori
 }
 void DrawFeTextCB(CFeSpriteDef *spr, void *ctx) { g_feSink[3] = (int)spr; }
 
-void C_vt_003AB5D0::Slot0(int arg) { g_feClob(); }
 
 // Callees of 0xD4700 (not decompiled yet): stand-ins shaped to the original conventions.
 #include "../../common/xmmparam.h"

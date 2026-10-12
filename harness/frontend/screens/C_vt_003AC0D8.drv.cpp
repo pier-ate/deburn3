@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003AC0D8.cpp.
 #define SS_GLOBALS
 #define SS_R7B
@@ -53,7 +54,6 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     g_ssSink[9] = ((volatile int *)this)[2];
 }
 
-void C_vt_003AC0D8::Slot0() { g_ssClob(); }
 C_vt_003AC0D8 g_screen;
 static __declspec(noinline) void CallAligned(bool state, bool title)
 {

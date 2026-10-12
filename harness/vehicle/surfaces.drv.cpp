@@ -99,13 +99,7 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 }
 void CCrashObj::v0() {}
 void CCrashObj::Release() { g_clob(9); }
-// 0x113960: aligned frame, stack arguments, ret 8.
-void __stdcall Func_113960(void *world, CSlotContact *pair)
-{
-    ALIGN_NEED();
-    g_s = (int)world + (int)pair;
-    g_clob(0);
-}
+// 0x113960: the real body (src/vehicle/surfaces.cpp, p567; was an aligned-frame stand-in).
 PIN_FUNC(HandleCrashedPair);
 PIN_FUNC(Func_113960);
 static void __fastcall FSink(int a, int b) { g_s = a + b; }

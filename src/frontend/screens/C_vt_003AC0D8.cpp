@@ -151,8 +151,7 @@ bool C_vt_003AC0D8::Func_74940(int a, int mode, int b)
 // Slot0 is compiled only into the MVP link: the harness driver (harness/frontend/screens/C_vt_003AC0D8.*) has a
 // Slot0 stand-in and none of the ~25 callees below (input, sfx, widgets), so enabling it needs those
 // stand-ins first; the body has not been compared yet either (see the NONMATCHING note).
-#ifdef B3_MVP
-extern int  g_fe_411BE4;                // 0x00411BE4 (g_soundMgr+0x68D4: the music mode)
+extern int  g_fe_411BE4;               // 0x00411BE4 (g_soundMgr+0x68D4: the music mode)
 extern char g_fe_411C15;                // 0x00411C15 (g_soundMgr+0x6905)
 
 // Starts the fade-out to the next screen: `code` goes to g_fe_557A68, the confirming pad is remembered
@@ -447,7 +446,6 @@ void C_vt_003AC0D8::Slot0()
         return;
     }
 }
-#endif  // B3_MVP
 
 // FUNCTION: 0x000755d0
 void C_vt_003AC0D8::Slot1()

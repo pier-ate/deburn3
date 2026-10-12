@@ -151,8 +151,7 @@ void C_vt_003AB578::Release()
     m_rootPos = 0;
 }
 
-#ifdef B3_MVP
-#include "cg1/fenode.h"                 // CFeNode, HudFontTextWidth
+#include "cg1/fenode.h"                // CFeNode, HudFontTextWidth
 #include "core/textbank.h"
 #include "track/texdict.h"
 extern CFont *g_fontSmall;              // 0x004D6188
@@ -231,7 +230,7 @@ static void OpenCursorArrow(SCursorSprite *s, const CVec2 &at, const CVec4 &colo
     s->draw = (void *)Draw2DImage;
 }
 
-// FUNCTION: 0x000bec10 (NONMATCHING MVP draft, mvploop12; returns true in AL, which OpenCarShow ignores)
+// FUNCTION: 0x000bec10 ?Open@C_vt_003AB578@@ (NONMATCHING p567 harness build (was an MVP draft, mvploop12); returns true in AL, which OpenCarShow ignores)
 // Opens the widget: two root nodes (+0x34 the sprites' parent, +0x38 the clip of the three layers at
 // (0,384) 640x32), per player a name text (strings 0x16E/0x170) on layer +0 and two "CarArrow" images
 // (dim on layer +1, white on layer +2) at g_carCursorPos.
@@ -262,4 +261,3 @@ void C_vt_003AB578::Open(bool b)
     m_want = false;
     m_shown = false;
 }
-#endif

@@ -314,7 +314,6 @@ void C_vt_003AB5D0::Func_D4C80()
     }
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 // Slot0 (0xD5180) data: the help bar's rest y (g_fe_57131C + g_fe_571394 = 442.5) and slide rate, the
 // notification arrow's y, its icon textures (g_feIconTextures) and the front-end sound channel.
 extern float g_fe_571364;               // 0x00571364 (442.5: notification icon y)
@@ -328,7 +327,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
     spr->pos.y = y - spr->size.y * 0.5f;
 }
 
-// FUNCTION: 0x000d5180 ?Slot0@C_vt_003AB5D0@@UAEXH@Z (NONMATCHING MVP draft from the disassembly (mvploop8))
+// FUNCTION: 0x000d5180 ?Slot0@C_vt_003AB5D0@@UAEXH@Z (NONMATCHING p567 harness build (was an MVP draft from the disassembly, mvploop8))
 // Per frame (dt on the stack): when the bar shows the online hints (bit 6 / bit 36), a buddy message,
 // invite or game invite lights the notification icon (+0xA4) and plays the alert once per kind
 // (+0xB0..+0xB2). Then, in screen phases 2-5, the bar slides in (2, 5) or out (3, 4, or +0xAC set) over
@@ -441,7 +440,6 @@ void C_vt_003AB5D0::Slot0(int arg)
     if (Raw<CFeSpritePtr>(0xA4))
         SlideHint(Raw<CFeSpritePtr>(0xA4), y);
 }
-#endif // B3_MVP
 
 // FUNCTION: 0x000d5da0
 void C_vt_003AB5D0::Func_D5DA0(int a, int b, int c)

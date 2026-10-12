@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/screens_017.cpp.
 #define SS_GLOBALS
 #define SS_CDDD0
@@ -94,7 +95,6 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     g_ssSink[12] = p - q;
 }
 
-void C_vt_003ABEF4::Slot0() { g_ssClob(); }
 C_vt_003ABEF4 g_s1810keep;
 C_vt_003AB538 g_w538keep;
 C_vt_003AB5D0 g_w5D0keep;

@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_004.cpp.
 #include "render/eatrax.h"
 #include "frontend/feicons.h"
@@ -6,8 +7,8 @@
 CFont *g_font;
 static void (*volatile g_clob)();
 // 0xF7C20 / 0xF6DC0 draw callbacks (their addresses are taken: cdecl) and 0x20CD0.
-void FeTextDrawA(CFeSprite *spr, void *ctx) { g_clob(); }
-void FeTextDrawB(CFeSprite *spr, void *ctx) { g_clob(); }
+void FeTextDrawA(CFeSprite *spr, void *ctx);   // src (p567)
+void FeTextDrawB(CFeSprite *spr, void *ctx);   // src (p567)
 void NullFunction() {}
 static void (*volatile g_cbPin[3])(CFeSprite *, void *) = { FeTextDrawA, FeTextDrawB, (void (*)(CFeSprite *, void *))NullFunction };
 float g_pad;
