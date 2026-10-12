@@ -3183,7 +3183,7 @@ static void LapAward(CRaceProgress *p, float boost, const int *points, int msg)
     RawAt<bool>(p, 0x134) = true;
 }
 
-// FUNCTION: 0x00194600 ScoreLapEvent (NONMATCHING not tuned: draft from the disassembly (mvploop49), harness-visible (p555))
+// FUNCTION: 0x00194600 ?ScoreLapEvent@@ (NONMATCHING not tuned: draft from the disassembly (mvploop49), harness-visible (p555))
 // Called by ScoreGateCheckA when the racer crosses the lap gate: records the lap time and the best lap, the
 // lap's medal (thresholds at +0x7C), the two lap awards, advances the lap; at the last lap retires the racer
 // (finish), otherwise a leader on a multi-racer race gets message 0x76. Clears the split counters.
