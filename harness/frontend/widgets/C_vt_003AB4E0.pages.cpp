@@ -19,16 +19,7 @@ void __stdcall Func_BE250(C_vt_003AB4E0 *w)
     g_clobP();
 }
 
-// 0xBCBA0: the widget on the stack (ret 4); an aligned (and esp,-16) frame.
-void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
-{
-    CONV_STACK(w);
-    ALIGN_NEED();
-    CVec4 v;
-    g_sinkP[1] = (int)&v;
-    g_sinkP[2] = (int)w;
-    g_clobP();
-}
+// 0xBCBA0: now the real (draft) body in src/frontend/widgets/C_vt_003AB4E0.cpp (p559).
 
 // 0x157440: this, cls and n on the stack (ret 0xC), returns EDX:EAX.
 CgsID CIdList::GetNthOfClass(int cls, int n)

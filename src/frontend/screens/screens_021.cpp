@@ -442,8 +442,7 @@ struct SGroupScreen : CScreen
 extern char g_fe_559F8C[];              // 0x00559F8C
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-#ifdef B3_MVP   // kept out of the harness build: with a real body, 0x818f0 (C_vt_003ABEB4::Show) lost its match (frame/alignment)
-// FUNCTION: 0x00082350 (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse))
+// FUNCTION: 0x00082350 ?Show@CExtrasSlide@@ (NONMATCHING MVP draft: the call sequence, convention and loop match; the game's 60 constant stores to the local tables are scheduled differently (its xmm0..xmm2 hold 48/0.5/160 from the entry and the stores interleave with the loads) and its frame is 0xF4 (ours 0xF8, the four ints at F+4); tried: loop init (rolled), unrolled in table order, unrolled in the game's store order, CVec2 arrays with ctor temporaries (worse))
 // Opens the extras slide: resets the fade when the front end is on its previous screen, makes this
 // slide current, shows the background fader, the header, the goal group icons (dimmed for a group
 // with an open goal) and a blank help bar.
@@ -505,7 +504,6 @@ bool CExtrasSlide::Show()
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     return true;
 }
-#endif
 
 // FUNCTION: 0x000826f0 ?Slot0@C_vt_003AC004@@UAEXXZ (NONMATCHING)
 // Differs: the frame now matches (and esp,-8 + push ecx via CONV_ALIGN_NEED, ALIGN_NEED in the D5DA0/SelectPrev/

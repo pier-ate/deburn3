@@ -3895,5 +3895,41 @@
   "functions": 4269,
   "matched_bytes": 459281,
   "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_014714.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 01:47:14",
+  "matched": 2595,
+  "functions": 4269,
+  "matched_bytes": 459236,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_015007.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 01:50:07",
+  "matched": 2596,
+  "functions": 4269,
+  "matched_bytes": 459281,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_015104.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 01:51:04",
+  "matched": 2593,
+  "functions": 4269,
+  "matched_bytes": 458766,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-13_015137.svg",
+  "date": "2026-10-13",
+  "time": "2026-10-13 01:51:37",
+  "matched": 2596,
+  "functions": 4269,
+  "matched_bytes": 459281,
+  "game_bytes": 1704406
  }
 ]

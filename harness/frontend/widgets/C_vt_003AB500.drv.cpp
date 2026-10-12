@@ -1,4 +1,5 @@
 #include "common/pin.h"
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB500.cpp.
 #define FE_WIDGETMGR
 #include "frontend/widgets/widget_standins.h"

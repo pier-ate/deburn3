@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/screens_021.cpp.
 #include "gamemodes/racestats.h"
 #include "common/pin.h"                // ASM_OPAQUE (esc41, R6d)
@@ -180,7 +181,10 @@ C_vt_003ABEB4 g_goalScreen;
 C_vt_003AC004 g_groupScreen;
 
 // 0x6937C (C_vt_003AC138::ResultMenu): eax = &g_screenMgr.m_s1068; called from a plain helper (p458_fe).
-// (CExtrasSlide::Show 0x82350 is under B3_MVP in the source: not called here.)
+// CExtrasSlide::Show 0x82350 (p559): the real draft body; its callees are left unresolved.
+#include "frontend/flowscreens.h"
+CExtrasSlide g_extrasSlide;
+extern "C" __declspec(dllexport) bool HarnessEntryExtras() { return g_extrasSlide.Show(); }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(UTF16 *buf, int value, float metres)
 {

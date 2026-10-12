@@ -1,11 +1,12 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_005.cpp.
 #include "frontend/textsprite.h"
 
 CFont *g_font;
-static void (*volatile g_clob)();
 void NullFunction() {}
-void DrawTextSpriteCb(CTextSprite *spr, void *ctx) { g_clob(); }
-void *volatile harness_escape[] = { (void *)&NullFunction, (void *)&DrawTextSpriteCb };
+// DrawTextSpriteCb (0xF8B90) and BuildTextSpriteStrip (0xF86A0) are the real (draft) bodies in the source
+// file (p559); their 2D-library callees are left unresolved.
+void *volatile harness_escape[] = { (void *)&NullFunction };
 
 CVec2 g_pos, g_pivot;
 extern "C" __declspec(dllexport) void HarnessEntry(CTextSprite *spr, const wchar_t *text, float h, float mw)

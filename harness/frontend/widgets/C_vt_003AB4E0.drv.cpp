@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB4E0.cpp.
 #include "frontend/C_vt_003AB4E0.h"
 #define FE_W3B_SET

@@ -74,7 +74,6 @@ void __stdcall SetupTextSprite(CTextSprite *spr, const CVec2 *pos, const CVec2 *
     spr->shrink = shrink;
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
 // DrawTextSpriteCb (0xF8B90) and its strip builder (0xF86A0): the red gradient titles (DRIVER DETAILS, ...)
 // in the title font g_graphicsManager+0x14. Like FeTextDrawA (render_004.cpp), the glyphs go into the 2D
 // library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
@@ -148,7 +147,7 @@ int BuildTextSpriteStrip(CTextSprite *spr, STextSpriteTail *tail, CFont *font)
     }
 }
 
-// FUNCTION: 0x000f8b90 (NONMATCHING MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
+// FUNCTION: 0x000f8b90 DrawTextSpriteCb (NONMATCHING MVP draft from the disassembly (mvploop10); the function runs to 0xF916A:
 // tu_split's render_006 0xF8F30-0xF9170 is its tail)
 // Four black copies at small offsets (scaled by g_textShadowScale), then three gradient passes per glyph,
 // last glyph first: a vertical gradient (g_titleGradient), shifted along x by a - (b - a) * t; the third
@@ -224,4 +223,3 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     }
     Set2DMode(0);
 }
-#endif // B3_MVP

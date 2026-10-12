@@ -410,8 +410,21 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
     }
 }
 
-#ifdef B3_MVP   // MVP draft: not tried in a harness
 extern float g_fe_5708C4;               // 0x005708C4 (help text slant factor)
+
+// render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
+struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
+struct SFont
+{
+    int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
+    const SGlyph *Find(unsigned short ch) const
+    {
+        const SGlyph *gl = buckets[ch & 0x7F];
+        while (gl->code != ch && gl != last)
+            gl++;
+        return gl;
+    }
+};
 
 // FUNCTION: 0x000c9b00 FeHelpLayoutLine (NONMATCHING MVP draft from the Ghidra pseudo-C (mvploop10))
 // Lays the help text out from *text at *pos into g_2dCorners/g_2dUVs as a strip of slanted glyph quads
@@ -420,19 +433,7 @@ extern float g_fe_5708C4;               // 0x005708C4 (help text slant factor)
 // rewinds *text to ctx->text and adds the gap ctx+0xC (scaled). Returns the point count.
 int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
 {
-    // render/eatrax.h's CFontGlyph/CFont layout (this TU sees hud/hudwidget.h's CFont).
-    struct SGlyph { CVec2 uv, uvSize, offset; float advance; unsigned short code; };
-    struct SFont
-    {
-        int m_00; void *texture; CVec2 texSize; char pad10[0xC]; SGlyph *last; SGlyph *buckets[128];
-        const SGlyph *Find(unsigned short ch) const
-        {
-            const SGlyph *gl = buckets[ch & 0x7F];
-            while (gl->code != ch && gl != last)
-                gl++;
-            return gl;
-        }
-    };
+    CONV_STACK(scale); CONV_STACK(pos); CONV_STACK(text); CONV_STACK(spr); CONV_STACK(ctx);
     const SFont *font = (const SFont *)g_font;
     const unsigned short *t = *text;
     const SGlyph *g = font->Find(*t);
@@ -488,7 +489,6 @@ word_end:
     pos->x = *(const float *)((const char *)ctx + 0xC) * scale->x + pos->x;
     return n;
 }
-#endif // B3_MVP
 
 static CVec2 s_pivotLeft(0.0f, 0.5f);   // 0x407308
 static CVec2 s_pivotRight(1.0f, 0.5f);  // 0x407310

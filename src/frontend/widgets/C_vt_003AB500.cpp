@@ -2060,8 +2060,7 @@ void __stdcall Func_E9C50(C_vt_003AB500 *w)
     }
 }
 
-#ifdef B3_MVP
-// ---- mvp_loop52: the results rows' value strings ----
+// ---- mvp_loop52: the results rows' value strings (p559: harness-visible; 0xE4E10 and its helpers) ----
 struct SResultTable;
 bool HasResultFor(const SResultTable *table, int player);          // 0x1EB00 (profile_002; table=ECX, player=EDX)
 int FindTrackIndex(CgsID id);                                       // 0x158640 (cdecl)
@@ -2087,13 +2086,16 @@ static char *NetRecordOf(int id)
     return 0;
 }
 
-// FUNCTION: 0x000e4e10 (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
+// FUNCTION: 0x000e4e10 FeFindRowSource (NONMATCHING MVP draft from the disassembly, mvp_loop52; not harness-iterated)
 // The value text of results row `flag` for player `mode` (0/1): 1 best lap time, 2 a signed count (+0x68),
 // 4/8 distances (+0x64 longest drift?, +0x5C longest oncoming?), 0x10 the money total, 0x20 money of the race;
 // *found = whether the player holds the record (the track's / car's five-entry tables in g_progress). Online the
 // values come from the net result records. Null when the row has no value.
 CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
 {
+    CONV_STACK(flag);
+    CONV_STACK(mode);
+    CONV_STACK(found);
     bool net = g_fe_5A3759 != 0;
     unsigned short *result = 0;
     char *res = 0;                      // ESI: the racer's result copy (racerPool[mode] + 0x16D0)
@@ -2213,7 +2215,6 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     *found = HasResultFor((const SResultTable *)(car + 0x8C), 0);
     return (CFeSpriteDef *)result;
 }
-#endif
 
 #ifdef B3_MVP
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----

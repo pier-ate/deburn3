@@ -1,5 +1,6 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/screens/C_vt_003AC06C.cpp (m19: C_vt_003AC06C::Show 0x86F70; Slot0 0x871D0
-// is still a B3_MVP draft).
+// is the real draft body (p559), its callees left unresolved).
 #define SS_GLOBALS
 #define SS_R7B
 #define SS_SETTEXT
@@ -89,9 +90,12 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
     return true;
 }
 
+C_vt_003AC06C g_noticeScreen;           // keeps the vtable (and Slot0) alive
+C_vt_003AC06C *volatile g_pNotice = &g_noticeScreen;
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     C_vt_003AC06C *s = &g_screenMgr.m_s37F8;
     s->Show(g_ssSink[0], g_ssSink[1], g_ssSink[2] != 0, g_ssF[0]);     // 0x67880-style call: this=ECX, text=EAX
     s->Show(0xF90, 1, true, 0.5f);
+    g_pNotice->Slot0();                             // 0x871D0 (virtual slot 0, through the vtable)
 }

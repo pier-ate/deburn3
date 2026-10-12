@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/widgets/C_vt_003AB4C0.cpp.
 #include "frontend/C_vt_003AB4C0.h"
 #include "cg1/fenode.h"
@@ -21,16 +22,7 @@ unsigned short *g_feTextHeap;
 CVec4 g_fe_5578B0;
 CFont *g_font;
 void *volatile g_escape4C0[] = { &g_feTextureId, &g_fe_46889C, &g_fe_570848, &g_fe_570868, &g_fe_57087C, &g_fe_5578B0, &g_font, &g_fe_570820, &g_feTextHeap };
-// 0xC9B00 line layout: five stack arguments, EBP frame with an 8-aligned local, returns the rect count.
-int FeHelpLayoutLine(CVec2 *scale, CVec2 *pos, const unsigned short **text, CFeSpriteDef *spr, CFeHelpCtx *ctx)
-{
-    ALIGN_NEED();
-    CONV_STACK(scale); CONV_STACK(pos); CONV_STACK(text); CONV_STACK(spr); CONV_STACK(ctx);
-    pos->x += scale->x + *(float *)text + spr->pos.x + ctx->width;
-    g_feSink[3] = (int)spr;
-    g_feClob();
-    return g_feSink[4];
-}
+// 0xC9B00 line layout: now the real draft body in src/frontend/widgets/C_vt_003AB4C0.cpp (p559).
 C2DTexture *g_2dTexture;
 unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;

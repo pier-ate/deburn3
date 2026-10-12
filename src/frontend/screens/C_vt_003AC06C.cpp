@@ -103,9 +103,7 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
     return true;
 }
 
-#ifdef B3_MVP
-
-// FUNCTION: 0x000871d0 (NONMATCHING MVP draft from the disassembly; no harness driver yet; this=ECX)
+// FUNCTION: 0x000871d0 ?Slot0@C_vt_003AC06C@@ (NONMATCHING MVP draft from the disassembly; this=ECX)
 // Per-frame step while the screen is current (phase 5): 0 stops the front-end music and waits for the movie
 // to load and its stream to start; 1 opens the backdrop (message: a 64..352 box) or, for the movie, the plain
 // fade; 2 waits for a button when Show asked for one (or for the movie's end flag 0x4D4239); 3/4 close the
@@ -195,4 +193,3 @@ void C_vt_003AC06C::Slot0()
         return;
     }
 }
-#endif  // B3_MVP

@@ -856,17 +856,18 @@ void __stdcall Func_BE250(C_vt_003AB4E0 *w)
 }
 #endif
 
-#ifdef B3_MVP
-extern const CVec4 g_fe_406960;         // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
+#ifndef HARNESS_STANDIN_BCBA0          // harness only: the C_vt_003AC03C case stands this function in
+extern const CVec4 g_fe_406960;        // 0x00406960 (0, 0, 0, 0.65) a locked car's tint
 extern const CVec4 g_fe_406970;         // 0x00406970 the lock glyph's colour
 extern const unsigned short g_feLockGlyph[];    // 0x00395C34 L"?"
 
-// FUNCTION: 0x000bcba0 (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x000bcba0 Func_BCBA0 (NONMATCHING MVP draft, mvploop11)
 // Lays out the four visible entries around the cursor (this on the stack, ret 4): per entry a sprite at
 // +0x1EC (layer + 1), plus for a locked car a "?" sprite at +0x1FC. Cars (kind 4) get the vehicle icon in
 // the car's palette (120 high, 150 for the selected one); the other kinds their icon 60 wide.
 void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
 {
+    CONV_STACK(w);
     char *p = (char *)w;
     if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
         return;

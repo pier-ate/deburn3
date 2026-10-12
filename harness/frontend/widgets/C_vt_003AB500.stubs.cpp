@@ -60,17 +60,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     return (CFeSpriteDef *)g_stubSink[5];
 }
 
-// 0xE4E10 FeFindRowSource: three stack args, ret 0xC (stdcall), returns EAX; calls out.
-CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
-{
-    CONV_STACK(flag);
-    CONV_STACK(mode);
-    CONV_STACK(found);
-    FE_ALIGNED_FRAME();
-    *found = mode != 0;
-    g_stubClob();
-    return (CFeSpriteDef *)(flag + mode);
-}
+// 0xE4E10 FeFindRowSource: now the real draft body in src/frontend/widgets/C_vt_003AB500.cpp (p559).
 
 
 

@@ -123,3 +123,25 @@ extern "C" __declspec(dllexport) void HarnessEntry(const UTF16 *const *arg, cons
     g_pScreen->Slot0();
     g_pScreen->Slot1();
 }
+
+// 0x717B0 OpenCarShow (stdcall, called from the flow code like flow_019's call sites); its callees are
+// left unresolved (/FORCE:UNRESOLVED): only the function itself is compared.
+#include "frontend/flowscreens.h"
+int g_fe_411BE4;
+int GetVehicleClass(CgsID id) { g_ssSink[40] = (int)id; g_ssClob(); return g_ssSink[41]; }
+bool C_vt_003AB4A0::Refresh() { g_ssSink[42] <<= (int)this; g_ssClob(); return true; }
+bool C_vt_003AB4E8::Func_BFCB0(bool a, char b) { g_ssSink[43] = (int)this + a + b; g_ssClob(); return true; }
+void C_vt_003AB4E0::Func_BD5E0(int a, int b, int c, int d, bool e, bool f, int g)
+{
+    g_ssSink[44] = (int)this + a + b + c + d + e + f + g;
+    g_ssClob();
+}
+void C_vt_003AB4F0::FadeTo(float f) { g_ssSink[45] = (int)this; g_ssF[6] = f; g_ssClob(); }
+void C_vt_003AB4F0::Func_BA1C0(float f) { g_ssSink[46] = (int)this; g_ssF[7] = f; g_ssClob(); }
+void C_vt_003AB578::Open(bool b) { g_ssSink[47] = (int)this + b; g_ssClob(); }
+void CFeFade::Reset() { g_ssSink[48] = (int)this; g_ssClob(); }
+extern "C" __declspec(dllexport) void HarnessEntryOpen(CCarShowView *s, int shade, CgsID owner, int a, int b, int c,
+                                                       CgsID car, int colour)
+{
+    OpenCarShow(s, shade, owner, a, b, c, car, colour);
+}
