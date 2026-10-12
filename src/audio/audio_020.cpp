@@ -524,18 +524,19 @@ void CMusicPlayerImpl::Func_152E00()
     m_4c0 = 0;
 }
 
-// FUNCTION: 0x00152ed0 (NONMATCHING the tail: the game compares m_stream state through EBX then through ESI (this+8) and shares the sete, ours reloads via EBX; the entry loop matches; tried: if/return ==, bool local, state local, CMusicStream pointer, early return)
+// FUNCTION: 0x00152ed0
+// esc49_setcc: the stream pointer is kept across Stop() and the state is tested through it, then the bool is
+// materialised once at the join (bool local returned).
 bool CMusicPlayerImpl::Func_152ED0()
 {
     if (m_streamState != 6)
         ((CMusicPlayer *)this)->Stop();
     for (unsigned i = 0; i < 44; i++)
         g_musicEntries[i].flags = ((unsigned char *)&g_options)[i];
-    bool stopped = m_stream.m_state == 6;
-    if (!stopped) {
-        m_stream.Stop();
-        stopped = m_stream.m_state == 6;
-    }
+    CMusicStream *stream = &m_stream;
+    if (stream->m_state != 6)
+        stream->Stop();
+    bool stopped = stream->m_state == 6;
     return stopped;
 }
 

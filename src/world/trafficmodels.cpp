@@ -400,8 +400,11 @@ bool CTrafficWorld::TestEdgeBit(int side, unsigned short index)
     if (m_hasEdgeBits == 0)
         return false;
     unsigned char bits = g_edgeBits[index >> 2];
-    int bit = (index % 4) * 2 + (side == 0);
-    return (bits & (unsigned char)(1 << bit)) != 0;
+    unsigned char bit = (index % 4) * 2 + (side == 0);
+    unsigned char mask = 1 << bit;
+    if (bits & mask)
+        return true;
+    return false;
 }
 
 // FUNCTION: 0x001a3970
