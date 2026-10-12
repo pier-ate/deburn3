@@ -85,6 +85,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
     ((CAudioGame1150 *)ta)->Release();                      // 0x13F246: lea eax,[esi+0x1150]
     ta->Func_14CDF0();                                      // 0x13EC56: lea edi,[ebp+0x1150]
     ((CAudioGame1150 *)ta)->Init();                         // 0x13E99B: lea esi,[ebx+0x1150]
+    g_sinkI += ((CAudioGame1150 *)ta)->Func_14B600();       // 0x13EE69: lea eax,[ebp+0x1150]; push eax
     ta->Func_1513E0(&ta->At<char>(0x4E2));                   // 0x14C40A: lea edi,[ebp+0x4e2]; mov eax,edi
     g_trackAudio.Func_1512C0();                             // 0x136657: push 0x40F270
     g_sinkI += ta->Func_1518F0(0, &car->m_matrix->row[3], 0.8660254f);    // 0x150D72: xor eax,eax; mov ecx,ebx
@@ -108,6 +109,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrackAudio *ta, CSoundMgr *m
 // Inlining budget (esc9, ltcg-matching.md "Inlining budget"): the game calls CQuat::ToMatrix 0x13D10 out of line in CTrackAudio::Update 0x14C880;
 // the full program exhausts the LTCG inliner budget, this small harness does not.
 // HARNESS-LINK: /d2:"-inlT70 -inlfcsw20"
+// HARNESS-LINK: /FORCE:UNRESOLVED
 unsigned g_audio3EC404 = 12;
 float g_audio3EC408;
 void *volatile harness_escape_ta2[] = {&g_audio3EC404};

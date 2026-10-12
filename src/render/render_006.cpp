@@ -605,7 +605,6 @@ void __fastcall Mvp_TrailHistory_38200(int view, int, bool sparksOn)    // view=
     D3DDevice_SetPixelShader(0);
 }
 
-#if defined(B3_MVP)
 // A trail point at `age`: pos + vel*age + g*age^2 (w carries the bounce height), y no lower than w.
 static void TrailPointAt(const CTrailPoint &p, float age, const CVec4 &g, float out[3])
 {
@@ -626,7 +625,7 @@ static void TrailToCamera(const STrailCamHist &h, const float p[3], CVec4 &out)
 
 // One ring's live points for history interval k (cameras h[k], h[k+1]) as quads: the side vector is
 // p0 x (p1 - p0), normalised and scaled by the def's width (+0x58); uv (ua,1) (ua,0) (ub,0) (ub,1).
-static void DrawTrailRing(const CTrailRing &ring, const STrailCamHist *h, int k, const CVec4 &g,
+static __forceinline void DrawTrailRing(const CTrailRing &ring, const STrailCamHist *h, int k, const CVec4 &g,
                           float minAge, float width, D3DCOLOR col, float ua, float ub)
 {
     float ta = h[k].time;
@@ -668,11 +667,11 @@ static void DrawTrailRing(const CTrailRing &ring, const STrailCamHist *h, int k,
     }
 }
 
-// FUNCTION: 0x000367c0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x000367c0 DrawLightTrails (NONMATCHING frame 0x114 vs the game's 0x204 and register allocation from the prologue on; the history loop head and the push-buffer code are the same shape; tried: history array indexed in the loop test with def read directly, forceinline DrawTrailRing)
 // trail on the stack (ret 4). Normal pool: one quad list over every history interval younger than the
 // def's max age (+0x5C), rings still live, colour = colour*colour.w/128 (max 255, alpha 255). Big pool
 // (only while sparksOn, the crash state): one quad list per interval, colour bytes as stored, no live test.
-void __stdcall Mvp_DrawTrail_367C0(CTrail *trail)
+void __stdcall DrawLightTrails(CTrail *trail)
 {
     const CTrailDef *def = trail->def;
     CVec4 g;
@@ -684,15 +683,18 @@ void __stdcall Mvp_DrawTrail_367C0(CTrail *trail)
     float minAge = g_frameTime * 2.0f;
     g_rwXbStageTexture[0] = *(void **)((char *)trail + 0xEC);
     RwXbFlushRenderStates();
-    float maxAge = *(const float *)((const char *)def + 0x5C);
-    float width = *(const float *)((const char *)def + 0x58);
-    const STrailCamHist *h = g_trailCamHist[s_trailView];
+    const CTrailDef *d2 = trail->def;
     int n = 0;
     while (n < 17) {
-        if (h[0].time - h[n].time >= maxAge || h[n].time == h[n + 1].time)
+        if (g_trailCamHist[s_trailView][0].time - g_trailCamHist[s_trailView][n].time >=
+                *(const float *)((const char *)d2 + 0x5C) ||
+            g_trailCamHist[s_trailView][n].time == g_trailCamHist[s_trailView][n + 1].time)
             break;
         n++;
     }
+    float maxAge = *(const float *)((const char *)d2 + 0x5C);
+    float width = *(const float *)((const char *)d2 + 0x58);
+    const STrailCamHist *h = g_trailCamHist[s_trailView];
     float t0 = h[0].time;
     float invMax = 1.0f / maxAge;
     D3DDevice_Begin(D3DPT_QUADLIST);
@@ -730,6 +732,7 @@ void __stdcall Mvp_DrawTrail_367C0(CTrail *trail)
     }
 }
 
+#if defined(B3_MVP)
 // FUNCTION: 0x0017f7e0 CoronaFxDraw (NONMATCHING MVP draft; the streak draws 0x34130 are not drafted; p553: kept B3_MVP, harness-visible needs the CCoronaFx/CStreak/CGlowPool/CTrail types and ~13 callee decls (Begin/DrawSparks, BeginTrails, DrawGlowPool, Mvp_TrailHistory_38200, Mvp_DrawTrail_367C0, ...) lifted out of this block plus stand-ins)
 // fx on the stack, view on the stack, ret 8. Not drafted yet (left out, not trapped):
 //   0x34130 (draws one CStreakList: the car light streaks, edi = streak, list on the stack).
@@ -767,7 +770,7 @@ void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
     EndShapeParticles();
     Mvp_TrailHistory_38200(view, 0, sparksOn);
     for (int i = 0; i < 6; i++)
-        Mvp_DrawTrail_367C0((CTrail *)(f + 0x39DD0 + i * 0xF0));
+        DrawLightTrails((CTrail *)(f + 0x39DD0 + i * 0xF0));
     ResetEffectStates();
     if (sparksOn && !(*raceFlags & 0x2000)) {
         char *car = *(char **)(racer + 0x2440);

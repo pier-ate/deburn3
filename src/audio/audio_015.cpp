@@ -2474,7 +2474,6 @@ void CTrackAudio::Func_150670()
     }
 }
 
-#ifdef B3_MVP
 // ---- MVP draft (round 23): the track audio load step, polled by CAudioGame::Func_13EA20 state 9. ----
 #include "audio/ambientaudio.h"
 extern bool g_752D80;                       // 0x00752D80
@@ -2522,7 +2521,7 @@ static void TrkStopSfxVoice(CSfxVoice *v)
     }
 }
 
-// FUNCTION: 0x0014b600 (NONMATCHING MVP draft from the disassembly; this on the stack, ret 4; not tried for a match)
+// FUNCTION: 0x0014b600 Func_14B600 (NONMATCHING the game keeps zero in EBX for the whole function (xor ebx,ebx at entry, cmp eax,ebx / mov [..],bl) where ours tests with test/imm 0 and uses EBX for cfg; frame 0x14c vs 0x110 (ours keeps the 7 group descriptors in a local array, the game builds them on the stack and the loop is not rolled over g_valueDB); tried: CONV_STACK_THIS, unrolled 28 UnregisterValue)
 // The track audio load step (g_trackAudio, polled until it returns true). State (+0x00) 1/0x17/0x18 loads
 // the prop bank into +0x880 ("sound\crashmod.awd" in a replay, else MakeSoundPath("g_crsh04")), registers the
 // prop impulse/volume values from "Sound/Tracks/<track>.cfg", finds the track sounds, resets the voices,
@@ -2530,6 +2529,7 @@ static void TrkStopSfxVoice(CSfxVoice *v)
 // stream (+0x888) for mode type 6 or sub-type 3..5; state 3 waits for it. Other states return true.
 bool CAudioGame1150::Func_14B600()
 {
+    CONV_STACK_THIS();
     CTrackAudio *t = (CTrackAudio *)this;
     switch (Fld<int>(this, 0)) {
     case 1:
@@ -2552,13 +2552,17 @@ bool CAudioGame1150::Func_14B600()
             }
             Fld<bool>(this, 0x8E1) = false;
         }
-        static const int kPropVars[28] = {
-            0x1B4, 0x1B0, 0x1BC, 0x1B8, 0x1CC, 0x1C8, 0x1D4, 0x1D0, 0x1E4, 0x1E0, 0x1EC, 0x1E8, 0x1FC, 0x1F8,
-            0x204, 0x200, 0x214, 0x210, 0x21C, 0x218, 0x22C, 0x228, 0x234, 0x230, 0x244, 0x240, 0x24C, 0x248,
-        };
         if (Fld<bool>(this, 0x8D8)) {
-            for (int i = 0; i < 28; i++)
-                UnregisterValue(&Fld<float>(this, kPropVars[i]));
+            // The game unrolls the 28 unregisters (max/min impulse and volume of the seven prop groups).
+#define TRK_UNREG(off) UnregisterValue(&Fld<float>(this, off))
+            TRK_UNREG(0x1B4); TRK_UNREG(0x1B0); TRK_UNREG(0x1BC); TRK_UNREG(0x1B8);
+            TRK_UNREG(0x1CC); TRK_UNREG(0x1C8); TRK_UNREG(0x1D4); TRK_UNREG(0x1D0);
+            TRK_UNREG(0x1E4); TRK_UNREG(0x1E0); TRK_UNREG(0x1EC); TRK_UNREG(0x1E8);
+            TRK_UNREG(0x1FC); TRK_UNREG(0x1F8); TRK_UNREG(0x204); TRK_UNREG(0x200);
+            TRK_UNREG(0x214); TRK_UNREG(0x210); TRK_UNREG(0x21C); TRK_UNREG(0x218);
+            TRK_UNREG(0x22C); TRK_UNREG(0x228); TRK_UNREG(0x234); TRK_UNREG(0x230);
+            TRK_UNREG(0x244); TRK_UNREG(0x240); TRK_UNREG(0x24C); TRK_UNREG(0x248);
+#undef TRK_UNREG
             Fld<bool>(this, 0x8D8) = false;
         }
         char track[0x10];
@@ -2708,4 +2712,3 @@ wait_stream:
     Fld<int>(this, 0) = 0x17;
     return true;
 }
-#endif // B3_MVP

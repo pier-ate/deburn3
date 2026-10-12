@@ -113,6 +113,15 @@ extern "C" __declspec(dllexport) void HarnessEntry2(int view, bool sparksOn)
     Mvp_TrailHistory_38200(view, 0, sparksOn);
 }
 
+// 0x17F7E0: push trail; call 0x367C0 (ret 4), six times; the driver calls it from two sites so it stays out of line.
+#include "render/trails.h"
+void __stdcall DrawLightTrails(CTrail *trail);
+extern "C" __declspec(dllexport) void HarnessEntry3(CTrail *t)
+{
+    DrawLightTrails(t);
+    DrawLightTrails(t + 1);
+}
+
 // ---- 0x33740 (FlushFlareC) stand-ins and data ----
 #include "render/radialblur.h"
 #include "game/gameobj.h"
