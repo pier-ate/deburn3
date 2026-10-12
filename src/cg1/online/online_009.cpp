@@ -72,52 +72,71 @@ void CPeerJoin::OnIdle(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001beae0  (NONMATCHING: scheduling of the start-of-race stores (m40: localId local now loads first like the game; left: the game loads m_817c AFTER the two zero stores with zero in EDX and cl=1 hoisted, ours loads it first and uses ECX for zero; tried: load placed after m_820 (int local = cvttss2si; float-as-int local and restart store after target = same as base; direct assign after m_820 stores 8178 early))
+// FUNCTION: 0x001beae0
 void CPeerJoin::OnHosting(int type, int from, unsigned short port)
 {
+    int a;
     switch (type) {
-    case JOINPKT_REQUEST:
+    case JOINPKT_REQUEST :
         QueueEvent(2, from);
         return;
-    case JOINPKT_ACCEPT:
+    case JOINPKT_ACCEPT :
         QueueEvent(5, -1);
         m_state = JOINSTATE_IDLE;
         m_stateTime = 0.0f;
         return;
-    case JOINPKT_ACK: {
-        int i;
-        for (i = 0; i < m_numAcked; i++)
-            if (m_acked[i] == from)
-                break;
-        if (i == m_numAcked && m_numAcked < PEERJOIN_MAX_PLAYERS) {
-            m_acked[m_numAcked] = from;
-            m_numAcked++;
-        }
-        SJoinSessionView *session = m_session;
-        for (int p = 0; p < m_session->m_numPlayers; p++) {
-            SJoinPlayerView *player = session->m_players[p];
-            if (player) {
-                int a;
-                for (a = 0; a < PEERJOIN_MAX_PLAYERS; a++)
-                    if (m_acked[a] == player->m_id)
-                        break;
-                if (a == PEERJOIN_MAX_PLAYERS)
-                    return;
+    case JOINPKT_ACK :
+        {
+            {
+                {
+                    int i = 0;
+                    for (; i < m_numAcked; i++) {
+                        {
+                            if (m_acked[i] == from)
+                                break;
+                        }
+                    }
+                    if (i == m_numAcked && m_numAcked < PEERJOIN_MAX_PLAYERS) {
+                        if (m_numAcked < PEERJOIN_MAX_PLAYERS) {
+                            m_acked[m_numAcked] = from;
+                            m_numAcked++;
+                        }
+                    }
+                }
+                SJoinPlayerView *player;
+                {
+                    int p = 0;
+                    while (p < m_session->m_numPlayers) {
+                        player = m_session->m_players[p];
+                        {
+                            if (player) {
+                                for (a = 0; a < PEERJOIN_MAX_PLAYERS; a++)
+                                    if (m_acked[a] == player->m_id)
+                                        break;
+                                if (a == PEERJOIN_MAX_PLAYERS)
+                                    return;
+                            }
+                        }
+                        p++;
+                    }
+                }
             }
+            {
+                unsigned long localId = m_session->m_localPlayerId;
+                m_started = true;
+                m_820 = m_81c = 0;
+                {
+                    m_target = localId;
+                }
+            }
+            m_restartValue = m_817c;
+            m_816a = true;
+            QueueEvent(6, -1);
+            m_state = JOINSTATE_STARTING;
+            m_stateTime = 0.0f;
+            return;
         }
-        int localId = session->m_localPlayerId;
-        m_81c = 0;
-        m_820 = 0;
-        m_started = true;
-        m_target = localId;
-        m_restartValue = m_817c;
-        m_816a = true;
-        QueueEvent(6, -1);
-        m_state = JOINSTATE_STARTING;
-        m_stateTime = 0.0f;
-        return;
-    }
-    case JOINPKT_RESTART:
+    case JOINPKT_RESTART :
         Restart(from, port);
         return;
     }
