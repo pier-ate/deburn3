@@ -2633,3 +2633,54 @@ if/else, `x = c` vs `x = c ? 1 : 0`, signedness and operand width change nothing
 
 Not reached this round (same family, untried): 0x153230-like if/else bit tricks, 0xA01F0 (`sete cl` reusing the
 entry test's flags), 0x2AF10, 0x53A10, 0x84CF0, 0x732E0, 0x1CD800/0x1CD620, 0x1A5680 (branchy m_scripted store).
+
+## esc51_xmm: XMM numbering of constants and fields (2026-10-12)
+
+Cluster: ~200 NONMATCHING notes name an XMM number; about 35 say the XMM choice is the only or main diff. Labs:
+research/esc51_xmm/lab1..lab8.cpp (`--dump Lab_`). Result: one rule for straight-line code, one partial
+application, and a list of things that do not move a multi-block tie.
+
+**Rule (one basic block).** VC 7.1 numbers XMM values in the order the source *first uses* them, each taking the
+lowest register free at that point; the scheduler then moves constant loads up and reorders independent stores,
+so the emitted load order is not the allocation order. A constant whose first use comes earlier in the source takes
+the lower register, even if its load comes out later. Evidence:
+- lab4/lab5 (0x1049A0 shape, `FLT_MAX` x2, `0` x2, `-1` x4): source FLT_MAX-first gives FLT_MAX=XMM0, -1=XMM1
+  up front, zero reusing XMM0 later (our old build). With the first zero store written before the FLT_MAX stores
+  (Lab_14) the result is the game's: FLT_MAX=XMM1, zero=XMM0, -1 loaded into XMM1 after FLT_MAX's last store, and
+  the scheduler still emits the stores FLT_MAX, FLT_MAX, racer, zero, zero. Use counts (5 or 7 zero uses, lab5
+  Lab_8/9), an inline helper for the zero stores, a local for FLT_MAX, chained stores, int/double literals: no change.
+- 0x1049A0 CVehicle::Func_1049A0: `m_155C = 0.0f` moved before the FLT_MAX stores; every XMM instruction and the
+  store order now equal the game's. The function stays NONMATCHING on the integer side (zero byte in EDX and slot
+  index in ECX in the game, ECX/EAX ours; moving the `true` stores first changed nothing).
+- A value's register also depends on how long the other values live: in 0x122500 (C_vt_003B1188) the game's 60000
+  and 5000 take XMM2/XMM3 because the zero (XMM0) and the wheel's 29.0 (XMM1) are still live; with the +0x1164 zero
+  store after the constant stores ours gives the same registers. Writing the +0xCA0 records as a 2-trip loop (an
+  esc48-style unrolled loop) keeps the six constant stores in the game's order; the rest of the schedule still
+  differs (0.2 loaded before the +0xC30 store, +0x1352 after the byte stores).
+- Caveat, 0x1CC2C0 InitPoolVoice: zero first (any zero field first) gives the game's XMMs (zero=XMM0, 1.0=XMM1,
+  22000 loaded into XMM1 later) but the scheduler then emits that zero store right after the 1.0 store, 7 diff lines
+  instead of 4; reverted. When the store moves with the first use, look for the loop/grouping (esc48) that keeps it.
+
+**Multi-block functions: not solved.** 0x104890 (ease record: game zero=XMM0 and field values XMM1, ours
+reversed) reproduces in an isolated lab (lab1) and does not respond to: `0 < x` / `!(x <= 0)` forms, literal kinds
+(int 0, double 0.0, never-written global, const global, static const, `(float)int`: lab7), named zero/k/t
+locals, removing every named local (no_t/no_k), a smoothstep helper (local struct static), LerpF for the ease-out,
+branch inversion of each test (changes layout, not the numbering), escaping g_frameTime (lab1 -DESCAPE), access
+path of the second m_cur read, a volatile flag read, /G7, /GB, /arch:SSE2, /Ox (`fl.txt` runs), and a 7-minute
+permuter run (score 45 -> 42). The permuter's best does flip the numbering, and the variant that isolates it
+(build/agent_esc51_xmm/v104890f.txt `c0_only`) is one extra value live across the nested branches: `float c0 =
+s->m_a;` at the head of the m_on arm, used in both sub-arms. With it the head and the whole ease-out arm take the
+game's registers (zero=XMM0, timer/cur=XMM1); the ease-in arm then differs because the game loads m_a late in each
+path. So the numbering follows the interference graph, not source order: one more value overlapping the zero's
+range makes the zero the first-coloured (most-constrained) value. The game's extra interference is not found yet;
+look for a value the game keeps live across the arms that ours does not (or a longer zero range) rather than for
+operand or statement order. Lab facts that do hold (lab2/3/6):
+- a zero used in the first block next to a field value that is reloaded in the next block (not kept) gets XMM0
+  (Lab_B/C, D7); when the field value is kept across the branch, the field value gets XMM0 (Lab_D);
+- the number of zero uses (D1, D3, D8) and writing the zero store first (D3) don't move it;
+- a loaded field copied into a named local first (`float cur = s->m_cur`, D4) re-homes all three values
+  (t=XMM0, cur=XMM1, zero=XMM2), so named locals do change the allocation;
+- a zero hoisted out of a loop takes XMM0 (D6).
+In the notes of the cluster the game gives the 0.0f constant a LOWER register than ours far more often than the
+reverse (0x104890, 0x1049A0, 0x105150, 0x4EF50, 0x1CC2C0, 0x1CC910 vs 0x1CC3E0, 0x16C4B0), which points to a
+systematic source habit around zero (unknown) rather than per-function ties.

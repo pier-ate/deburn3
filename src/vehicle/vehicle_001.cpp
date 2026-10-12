@@ -78,7 +78,7 @@ struct CSlotEase
     char  m_on;                         // +0x18
 };
 
-// FUNCTION: 0x00104890 (NONMATCHING structure/branches identical, only XMM numbering differs: game timer in XMM1 and zero in XMM0, ours swapped, plus xmm1/xmm0 roles in the ease paths; tried: 0 < x compare, !(x <= 0), local timer/cur/zero copies, separate quotient local, inline negate)
+// FUNCTION: 0x00104890 (NONMATCHING structure/branches identical, only XMM numbering differs: game timer in XMM1 and zero in XMM0, ours swapped, plus xmm1/xmm0 roles in the ease paths; tried: 0 < x compare, !(x <= 0), local timer/cur/zero copies, separate quotient local, inline negate; esc51_xmm (reproduces in research/esc51_xmm/lab1.cpp alone): int/double/global/const zero forms, k=0 at the top, no named t/k, smoothstep helper, LerpF ease-out, inverting each branch, escaped g_frameTime, /G7 /GB /Ox /arch:SSE2, 7-min permuter (45->42, numbering unchanged))
 __declspec(noinline) void Func_104890(CSlotEase *s)
 {
     if (s->m_timer > 0.0f)
@@ -167,15 +167,15 @@ struct CCarSlotState
     float  m_157C;                      // +0x157C
 };
 
-// FUNCTION: 0x001049a0 (NONMATCHING only constant register allocation: the game loads FLT_MAX into XMM1 then zero into XMM0 and reloads -1 into XMM1 after, ours puts FLT_MAX in XMM0 and -1 in XMM1 up front, zero byte reg ECX not EDX; tried: int keys vs __int64 key, separate globals vs one CSlotTables object (store order fixed by the latter), escaping the tables)
+// FUNCTION: 0x001049a0 (NONMATCHING only the integer registers: the game keeps the zero byte/int in EDX and the slot index in ECX, ours zero in ECX and the index in EAX/EDX; esc51_xmm: the XMM part now matches (zero XMM0, FLT_MAX XMM1, -1 reloaded into XMM1) with the m_155C zero store written first: in one block the XMM numbers follow the source order of each constant's first use and the scheduler still emits the game's store order; tried for the GPRs: the true stores first; earlier: int keys vs __int64 key, separate globals vs one CSlotTables object (store order fixed by the latter), escaping the tables)
 void CVehicle::Func_1049A0(void *racer)
 {
     CCarSlotState *s = (CCarSlotState *)this;
     ((CPlayerCar *)this)->Func_11A8F0((CPlayerInput *)racer);
+    s->m_155C = 0.0f;
     s->m_1560 = FLT_MAX;
     s->m_1564 = FLT_MAX;
     s->m_racer = racer;
-    s->m_155C = 0.0f;
     s->m_156C = 0.0f;
     s->m_1570 = -1.0f;
     s->m_1574 = -1.0f;

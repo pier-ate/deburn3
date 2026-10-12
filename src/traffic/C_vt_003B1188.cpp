@@ -476,7 +476,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
     return j;
 }
 
-// FUNCTION: 0x00122500 (NONMATCHING only the schedule after the wheel loop: the game preloads 60000/5000/0.2 into XMM2/XMM3/XMM1 before the +0xC30 store and keeps source store order; ours loads two, puts 0.2 in XMM0 and moves the float stores; tried: float-array view of +0xCA0, typed struct view, per-block helper)
+// FUNCTION: 0x00122500 (NONMATCHING only the schedule after the wheel loop: esc51_xmm: the +0xCA0 pair of records as a 2-trip loop keeps the six constant stores in the game's order, and the +0x1164 zero store after them keeps the zero live in XMM0 so 60000/5000 take XMM2/XMM3 and 0.2 XMM1 as in the game; left: the game loads 0.2 after the +0xC30 store and stores +0x1164 before +0x1168, and keeps `+0x1352 = 1` before the byte stores (ours after); with +0x1164 in its source place the registers fall back to 0.2=XMM0; tried: float-array view of +0xCA0, typed struct view, per-block helper, flat stores in several orders)
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 void Func_122500(CVehicle *car)
@@ -500,14 +500,14 @@ void Func_122500(CVehicle *car)
     CarField<char>(c, 0x116A) = 0;
     CarField<float>(c, 0xCA0) = 0.0f;
     CarField<float>(c, 0xCB0) = 0.0f;
-    CarField<float>(c, 0x1164) = 0.0f;
     CarField<char>(c, 0x1168) = 0;
-    CarField<float>(c, 0xCAC) = 0.2f;
-    CarField<float>(c, 0xCA8) = 60000.0f;
-    CarField<float>(c, 0xCA4) = 5000.0f;
-    CarField<float>(c, 0xCBC) = 0.2f;
-    CarField<float>(c, 0xCB8) = 60000.0f;
-    CarField<float>(c, 0xCB4) = 5000.0f;
+    for (int k = 0; k < 2; k++) {
+        char *e = c + 0xCA0 + k * 0x10;
+        CarField<float>(e, 0xC) = 0.2f;
+        CarField<float>(e, 0x8) = 60000.0f;
+        CarField<float>(e, 0x4) = 5000.0f;
+    }
+    CarField<float>(c, 0x1164) = 0.0f;
     CarField<char>(c, 0x1352) = 1;
     CarField<char>(c, 0x1160) = 0;
     CarField<char>(c, 0x238) = 0;
