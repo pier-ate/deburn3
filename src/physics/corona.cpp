@@ -50,7 +50,7 @@ void ArmTimer(SFxTimer *t)
     }
 }
 
-// FUNCTION: 0x0017f6e0 ClearLists (NONMATCHING: only `movzx ecx,cx` is placed before `add eax,0xc` (game: add first); m37: reading list.start twice (`d = list.end - list.start`) fixed the +0x12 base; tried: index for, pointer walk, ushort/unsigned counters, list-pointer walk, float* walk, peeled first iteration, n declared before p, ushort counter)
+// FUNCTION: 0x0017f6e0 ClearLists (NONMATCHING: only `movzx ecx,cx` is placed before `add eax,0xc` (game: add first); m37: reading list.start twice (`d = list.end - list.start`) fixed the +0x12 base; tried: index for, pointer walk, ushort/unsigned counters, list-pointer walk, float* walk, peeled first iteration, n declared before p, ushort counter; esc48: `while (n--)` without the if is worse (score 30); not the esc48 unrolled-loop constant cause)
 // Zeroes the m_0c field of every particle in the three lists' live windows.
 void CCoronaFx::ClearLists()
 {

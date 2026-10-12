@@ -241,8 +241,10 @@ void C_vt_003AB478::Func_B8BC0()
     } while (n);
 }
 
-// FUNCTION: 0x000b95b0 (NONMATCHING only the scheduling of `mov dl,1`: orig emits it after the 0x65 byte store, we hoist it above the 0x20 store; tried: chained bool assign, char/unsigned char stores, a local `one`)
+// FUNCTION: 0x000b95b0
 // Registers the widget (6 layers) and clears its state; the layout is still raw offsets.
+// esc48_constsched: the trailing +0x24/+0x38 clear is a 5-trip loop; with the (unrolled) loop in the function the
+// shared `mov dl,1` is loaded at its first use (after the 0x65 store), as in the game; written out it is hoisted.
 void C_vt_003AB478::Init()
 {
     Register(6);
@@ -253,16 +255,10 @@ void C_vt_003AB478::Init()
     Raw<int>(0x58) = 0;
     Raw<bool>(0x65) = false;
     Raw<bool>(0x66) = Raw<bool>(0x67) = true;
-    Raw<int>(0x24) = 0;
-    Raw<int>(0x38) = 0;
-    Raw<int>(0x28) = 0;
-    Raw<int>(0x3C) = 0;
-    Raw<int>(0x2C) = 0;
-    Raw<int>(0x40) = 0;
-    Raw<int>(0x30) = 0;
-    Raw<int>(0x44) = 0;
-    Raw<int>(0x34) = 0;
-    Raw<int>(0x48) = 0;
+    for (int i = 0; i < 5; i++) {           // two 5-entry int arrays at +0x24 and +0x38
+        Raw<int>(0x24 + i * 4) = 0;
+        Raw<int>(0x38 + i * 4) = 0;
+    }
 }
 
 extern float g_fe_56FCA4;               // 0x56FCA4

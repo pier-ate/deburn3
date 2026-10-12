@@ -506,7 +506,10 @@ static __forceinline float MaxF3(float a, float b, float c)
 #endif
 }
 
-// FUNCTION: 0x001b0820 (NONMATCHING only `mov eax,1` is sunk after the penetration store (the original sets it at the head of the crossing block); the rest matches incl. the 3-operand max asm; tried: result=1 / one local / return 1 / if-else shapes)
+// FUNCTION: 0x001b0820
+// esc48_constsched: the crossing block is an `if` that sets result = 1 and falls into the one shared
+// `return result;` (result is then a merged value, so `mov eax,1` stays at the head of the block, before the
+// asm max); an early `return result` for the inside case let the 1 propagate to the return and sink.
 // Classifies a node's bounding sphere against six frustum planes (query[0..1] as xyz.w planes, then
 // the other four as the transposed rows nx, ny, nz, d): 0 = outside, 1 = crossing, 2 = inside.
 // For a crossing sphere out->c.x receives the penetration (radius - the largest signed distance).
@@ -528,12 +531,12 @@ int SphereTest(SSphereNode *node, const CVec4 *query, SSphereHit *out)
     c = Vec4Sub(Vec4Add(Vec4Add(query[2] * c.x, query[3] * c.y), query[4] * c.z), query[5]);
     if (c.x > r || c.y > r || c.z > r || c.w > r)
         return 0;
-    if (!(c.x > nr || c.y > nr || c.z > nr || c.w > nr))
-        return result;
-    result = 1;
-    float zw = MaxF(c.z, c.w);
-    float m = MaxF3(c.x, c.y, zw);
-    out->c.x = r - m;
+    if (c.x > nr || c.y > nr || c.z > nr || c.w > nr) {
+        result = 1;
+        float zw = MaxF(c.z, c.w);
+        float m = MaxF3(c.x, c.y, zw);
+        out->c.x = r - m;
+    }
     return result;
 }
 

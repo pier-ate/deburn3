@@ -96,10 +96,8 @@ struct CModelFlat
     char    pad490[0x4BC - 0x490];
     float   m_4bc;
     char    pad4C0[0x133C - 0x4C0];
-    int     m_133c;
-    char    pad1340[0x1348 - 0x1340];
-    int     m_1348;
-    char    pad134C[0x1360 - 0x134C];
+    struct { int m_00; char pad04[8]; } m_133c[2];  // 0x133C, 0x1348: 12-byte entries, cleared by a loop in 0x18D020
+    char    pad1354[0x1360 - 0x1354];
     int     m_1360, m_1364;
     char    pad1368[0x13B0 - 0x1368];
     int     m_13b0, m_13b4;
@@ -492,7 +490,9 @@ done:
     return true;
 }
 
-// FUNCTION: 0x0018d020 (NONMATCHING the compiler hoists `mov edx,1` to the top instead of loading it before the +0x19AA store; all stores otherwise identical; tried: 394-before-390 split stores, 8 orderings of the trailing five stores, bool/int/named-one constants)
+// FUNCTION: 0x0018d020
+// esc48_constsched: the +0x133C/+0x1348 pair is a two-trip loop; the fully unrolled loop ends a scheduling
+// region, so the shared `mov edx,1` is loaded right after it (before the +0x19AA store), as in the game.
 void ResetModelState(C_vt_003B1204 *self)
 {
     CModelFlat *m = (CModelFlat *)self;
@@ -514,8 +514,8 @@ void ResetModelState(C_vt_003B1204 *self)
     m->m_1364 = 0;
     m->m_13b0 = 0;
     m->m_13b4 = 0;
-    m->m_133c = 0;
-    m->m_1348 = 0;
+    for (int i = 0; i < 2; i++)
+        m->m_133c[i].m_00 = 0;
     m->m_19aa = true;
     m->m_19a4 = 0;
     m->m_18a0 = 0;

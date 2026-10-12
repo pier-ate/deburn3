@@ -2511,3 +2511,50 @@ left as it was. That is convention work, not SIB.
 Rule: when a SIB pair is swapped and one operand is a parameter, try the parameter order of the whole declaration
 first. When both operands are made in the function (a reload and a loop counter), look at the branch around the loop:
 its condition's load decides the order, and the address form doesn't.
+
+## esc48_constsched: where a shared constant register is loaded (2026-10-12)
+
+Cluster: Init/Reset store runs where the game loads a shared constant register (`mov edx,1`, `mov dl,1`,
+`xor edx,edx` for a float zero, `or edx,-1`) right before its first use, and our build loads it at the top of the
+store run. Source order, bool/char/int types, chained assigns, named locals and split stores had all been tried.
+Labs: research/esc48_constsched/lab1..lab12.cpp (`--dump Lab`).
+
+What does not move the load (labs 1-6, 9): the constant's type (bool, char, int, enum, float), the number of uses
+(2 or 3), an inline member or inline helper setting it (`SetFlags()`, `SetFlag(1)`), a value copied from the field just
+stored (`z = y`), a second cast pointer to the same object, a global store before or among the stores, `this` stored
+into a global first (the inlined Register() list insert), /G5 or /G7. In a straight-line store run VC 7.1 /O2 always
+loads a constant used two or more times at the top of the run (or right after the last use of the same register:
+lab2 LabE). `volatile` fields move it only part of the way (lab6). /O1 doesn't use a register at all.
+
+What does move it: a **fully unrolled loop** in the store run (labs 7, 8, 10, 11, 12).
+- A loop before the first use: the constant is loaded no earlier than right after the loop's stores
+  (lab10: Lab1 puts `mov edx,1` right after an unrolled 4-trip float loop, Lab3 right after an unrolled 2-trip loop,
+  which is directly before the first use = the game's 0x18D020).
+- A loop after every use: an unrolled loop of 4 or more stores (5 trips; 4 trips; 3 trips x 2 stores) keeps the load
+  at the first use; a 3-store loop doesn't (lab12 u1 vs u5/u6/u7; lab11 k2).
+- The matched 0x29B40 CModeCOnline::ResetState shows the same thing (lab8: with its 8-trip loop `xor ecx,ecx` and
+  `or edx,-1` sit at their first uses; with the loop written out both go to the top). Matched 0x2D3A0 (an unrolled
+  loop's `mov dl,k` per trip) too.
+
+So when the game loads a constant at its first use inside a run of field stores and ours hoists it, look in the run
+for groups that are arrays (equal strides: +0x24..+0x34 and +0x38..+0x48, +0x133C/+0x1348 at 0xC, +0x30..+0x3C,
++0x1F0..+0x200) and write those as `for` loops with a constant trip count. The loop goes where the game's load
+says: right before it for a "loaded after the group" diff. Applied:
+- 0x18D020 ResetModelState: +0x133C/+0x1348 (stride 0xC) as a 2-trip loop over a 12-byte struct array: MATCH.
+- 0xB95B0 C_vt_003AB478::Init: the trailing +0x24/+0x38 pairs as a 5-trip loop: MATCH.
+- 0xD7F00 C_vt_003AB4D0::Init: +0x30..+0x3C and +0x1F0..+0x200 as loops (the +0x18C/+0x1C0 float groups already
+  were): MATCH (both the float zero and the `or edx,-1` moved).
+
+A game-side scan (build/agent_esc48_constsched/scan.py, game bytes of every attempted function) finds such
+"loaded at first use with the register free" sites in 50 non-matching functions against 10 matching ones, so the
+rule has more to give; candidates listed in build/reports/esc48_constsched.txt.
+
+The return-value variant (0x1B0820 SphereTest, MATCH): the game sets `mov eax,1` at the head of the crossing block,
+before the inline-asm max; ours set it at `ret`. An early `if (!crossing) return result;` and then `result = 1; ...;
+return result;` lets the 1 propagate into the return, so it is loaded at the end. Writing the crossing block as an
+`if` that sets `result = 1` and falls into the one shared `return result;` makes the return a merge of values, and
+the 1 is loaded where it is assigned.
+
+Not this cause (left NONMATCHING): 0x17F6E0 corona ClearLists (loop preheader order of the pointer add and the count
+movzx; `while (n--)` is worse, score 30), 0x104840 (store order around the inline memset), 0xF2010 (two induction
+variables' zeroing around `push esi`), 0x197260 (mulss operand order).

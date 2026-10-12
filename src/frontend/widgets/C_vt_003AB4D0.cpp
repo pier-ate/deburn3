@@ -1688,7 +1688,9 @@ void C_vt_003AB4D0::Func_DA910(float t)
     }
 }
 
-// FUNCTION: 0x000d7f00 ?Init@C_vt_003AB4D0@@QAEXXZ (NONMATCHING only the `xor edx,edx` (the float-typed zero for the +0x18C/+0x1C0 groups) is hoisted above the first +0x188 store here, the game emits it right before the +0x18C group; tried: shared float local, int/pointer/float typed zero groups, unrolled float stores (use xmm0), loops, 0x1F0 group as pointers)
+// FUNCTION: 0x000d7f00 ?Init@C_vt_003AB4D0@@QAEXXZ
+// esc48_constsched: the +0x30 and +0x1F0 groups are loops too. A fully unrolled loop ends a scheduling region:
+// the float zero (`xor edx,edx`) and the -1 (`or edx,-1`) are then loaded right after them, as in the game.
 void C_vt_003AB4D0::Init()
 {
     Register(0x15);
@@ -1704,10 +1706,8 @@ void C_vt_003AB4D0::Init()
     Raw<void *>(0x170) = 0;
     Raw<void *>(0x174) = 0;
     Raw<void *>(0x178) = 0;
-    Raw<void *>(0x30) = 0;
-    Raw<void *>(0x34) = 0;
-    Raw<void *>(0x38) = 0;
-    Raw<void *>(0x3C) = 0;
+    for (int i = 0; i < 4; i++)
+        Raw<void *>(0x30 + i * 4) = 0;
     for (int i = 0x18C; i <= 0x1B8; i += 4)
         Raw<float>(i) = 0.0f;
     Raw<void *>(0x1BC) = 0;
@@ -1738,11 +1738,8 @@ void C_vt_003AB4D0::Init()
     }
     for (int i = 0x1C0; i <= 0x1EC; i += 4)
         Raw<float>(i) = 0.0f;
-    Raw<void *>(0x1F0) = 0;
-    Raw<void *>(0x1F4) = 0;
-    Raw<void *>(0x1F8) = 0;
-    Raw<void *>(0x1FC) = 0;
-    Raw<void *>(0x200) = 0;
+    for (int i = 0; i < 5; i++)
+        Raw<void *>(0x1F0 + i * 4) = 0;
     m_regionId[0] = -1;
     m_regionId[1] = -1;
     m_regionId[2] = -1;
