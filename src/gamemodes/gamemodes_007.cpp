@@ -1,6 +1,7 @@
 // Game-mode rules: small per-mode overrides (config/tu_split.csv tu 39, 0x243D0-0x27CC0).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "gamemodes/modes007.h"
+#include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
 #include "game/raceobj.h"
 #include "audio/sfxplayer.h"
@@ -149,7 +150,7 @@ void C_vt_003A9170::ResetForRace()
 {
     CGameMode::ResetForRace();
     for (int i = 0; i < g_raceState.numLocal; i++)
-        g_raceState.racerPool[i].progress.startTimer = 30.0f;
+        g_raceState.racerPool[i].progress.startTimer = g_k3A7964;
 }
 
 // FUNCTION: 0x000273d0
@@ -800,7 +801,7 @@ void C_vt_003A99A8::ResetForRace()
                 g_raceState.numHumanRacers--;
         }
         if (r->progress.kind == 0)
-            RawField < float > (r, 0x16C4) = 1.0f - (float) g_463B28 * 0.01f;
+            RawField < float > (r, 0x16C4) = 1.0f - (float) g_463B28 * g_k3A7ED8;
         else
             RawField < float > (r, 0x16C4) = 1.0f;
         if (r->progress.kind == 1) {

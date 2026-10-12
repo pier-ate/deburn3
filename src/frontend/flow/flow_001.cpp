@@ -2,6 +2,7 @@
 // .CRT$XCU segment 114: headers H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "frontend/fetext.h"
+#include "core/rdataconst.h"
 
 // Negative values get the language's minus sign in front.
 static inline UTF16 *FormatSigned(UTF16 *out, int value, int minDigits, UTF16 separator)
@@ -64,7 +65,7 @@ void FormatTime(UTF16 *out, float seconds)
     seconds -= (float)minutes * 60.0f;
     int secs = (int)seconds;
     seconds -= (float)secs;
-    int hundredths = (int)(seconds * 100.0f);
+    int hundredths = (int)(seconds * g_k3A2928);
     FormatSigned(minText, minutes, 1, 0);
     FormatSigned(secText, secs, 2, 0);
     FormatSigned(hunText, hundredths, 2, 0);

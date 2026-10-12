@@ -5,6 +5,7 @@
 #include "net/sessionhost.h"         // IsSessionHost (esc41)
 #include "gamemodes/modec.h"
 #include "game/raceobj.h"
+#include "core/rdataconst.h"
 #include <string.h>
 #include <stdlib.h>
 #include "game/racers.h"
@@ -79,7 +80,7 @@ bool C_vt_003AA240::V01()
     m_state = 1;
     g_race2E1F0 = 2;
     for (int i = 0; i < 6; i++)
-        m_64[i] = 100.0f;
+        m_64[i] = g_k3A2928;
     m_7c = 0;
     m_80 = 0;
     CStateMachine &flow = g_playerFlows[0];
@@ -1935,7 +1936,7 @@ void C_vt_003AA240::V02()
                 continue;
             int kind = r->progress.kind;
             bool notDisabled = true;
-            if (kind == 2 && r->progress.time > 10.0f)
+            if (kind == 2 && r->progress.time > g_k3A7F34)
                 notDisabled = !r->progress.ai->disabled;
             bool atPlace = *(int *)((char *)r + 0x16D8) == 2;
             if (notDisabled && !r->progress.retired) {

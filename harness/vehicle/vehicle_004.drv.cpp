@@ -2,6 +2,7 @@
 #include "vehicle/collisionhull.h"
 #include "common/conv.h"
 #include "common/pin.h"
+extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/align.h"
 #include "cg1/math_001.h"
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"

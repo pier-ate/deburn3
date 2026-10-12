@@ -5,6 +5,7 @@
 #define HAVE_RESETFORRACE
 #define HAVE_SLOT60
 #include "gamemodes/moderules.standins.h"
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "game/raceobj.h"
 #include "gamemodes/racestats.h"
 

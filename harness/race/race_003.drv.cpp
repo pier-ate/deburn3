@@ -1,6 +1,7 @@
 // Harness driver for src/race/race_003.cpp.
 // HARNESS-LINK: /FORCE:UNRESOLVED
 #include "race/playerflow.h"
+extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "common/pin.h"
 #include "common/conv.h"
 #include "game/racers.h"

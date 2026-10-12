@@ -1,6 +1,7 @@
 // Hull-vs-hull contact generation helpers (config/tu_split.csv tu 372, 0x10A9D0-0x10C3B0).
 #include "core/defs.h"
 #include "core/conv.h"
+#include "core/rdataconst.h"
 #include "vehicle/collisionhull.h"
 #include "cg1/math_001.h"
 #include "core/maths.h"
@@ -493,7 +494,7 @@ float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4
 {
     float depth[39];
     *plane = -1;
-    CVec4 end = *dir * 100.0f;
+    CVec4 end = *dir * g_k3A2928;
     end += *start;
     for (int i = 0; i < hull->numPlanes; i++) {
         const CVec4 &pl = hull->planes[i];
@@ -594,7 +595,7 @@ float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned
     CONV_STACK(planes);
     float depth[39];
     *plane = -1;
-    CVec4 end = *dir * 100.0f;
+    CVec4 end = *dir * g_k3A2928;
     end += *start;
     for (int i = 0; i < numPlanes; i++) {
         const CVec4 &pl = planes[i];

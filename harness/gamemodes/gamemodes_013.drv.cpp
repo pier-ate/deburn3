@@ -34,6 +34,8 @@
 bool g_4D538C;       // defined first: LTCG orders the 0x2A060 stores by definition order
 #include "game/raceobj.h"
 #include "gamemodes/modec.standins.h"
+extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "common/pin.h"
 #include "hud/hudplayer_min.h"
 #include "game/locks.h"

@@ -1,5 +1,6 @@
 // Harness driver for src/ai/ai_005.cpp.
 #include "ai/aiplanner.h"
+extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "ai/aibehaviour.h"
 #include "ai/aicar.h"
 #include "ai/aituning.h"

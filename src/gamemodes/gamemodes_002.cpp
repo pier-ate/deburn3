@@ -4,6 +4,7 @@
 #include "gamemodes/gamemode.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/task.h"
+#include "core/rdataconst.h"
 
 struct CFrontEndRequest;
 
@@ -42,7 +43,7 @@ bool CGameMode::Slot63()
 // FUNCTION: 0x00023c20
 void CGameMode::DrainBoost(CRacer *racer, int unused, int reason)
 {
-    bool nearlyEmpty = racer->progress.boost < 0.1f;
+    bool nearlyEmpty = racer->progress.boost < g_k3A69C4;
     float amount;
 
     switch (reason) {
@@ -68,7 +69,7 @@ void CGameMode::DrainBoost(CRacer *racer, int unused, int reason)
         if (nearlyEmpty)
             amount = racer->progress.boost;
         else if (amount >= racer->progress.boost)
-            amount = racer->progress.boost - 0.01f;
+            amount = racer->progress.boost - g_k3A7ED8;
     }
 
     racer->progress.boost -= amount;

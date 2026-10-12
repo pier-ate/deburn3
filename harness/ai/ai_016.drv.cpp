@@ -2,6 +2,7 @@
 // Harness driver for src/ai/ai_016.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
 #include "ai/airoad.h"
+extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "ai/aiplanner.h"
 #include "ai/aibehaviour.h"
 #include "common/conv.h"

@@ -2,6 +2,7 @@
 // The planner is CAIDriver+0x1A00 (include/ai/aiplanner.h); its m_racer is the racer it drives.
 #include "ai/aiplanner.h"
 #include "ai/aibehaviour.h"
+#include "core/rdataconst.h"
 #include "ai/aicar.h"
 #include "ai/aituning.h"
 #include "game/racers.h"
@@ -271,7 +272,7 @@ void CAIPlanner::UpdateAttack()
             if (slot != AIOwner(m_racer)->m_target) {
                 if (m_racer->progress.slot != AIOwner(m_1b8)->m_target) {
                     if (attacking == 0) {
-                        if (car->m_speed * 2.2369363f < 100.0f) {
+                        if (car->m_speed * 2.2369363f < g_k3A2928) {
                             return;
                         }
                     }

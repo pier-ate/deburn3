@@ -4,6 +4,7 @@
 #include "ai/aituning.h"
 #include "game/racers.h"
 #include "debug/entitymgr.h"           // g_worldTime, g_frameTime
+#include "core/rdataconst.h"           // g_k3A69C4 (0.1f)
 
 // Flash patterns (one bit per 0.05 s), handed out in turn.
 extern const unsigned g_flashPatterns[16];     // 0x003A2638
@@ -22,7 +23,7 @@ void CAIBehaviour::StartFlash(int mode)
         if (g_aiRandom.Float() < 0.5f)
             return;
     } else if (mode == 0) {
-        if (g_aiRandom.Float() < 0.1f)
+        if (g_aiRandom.Float() < g_k3A69C4)
             return;
     }
     unsigned pattern = g_flashPatterns[g_nextFlashPattern];

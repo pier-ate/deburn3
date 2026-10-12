@@ -1,6 +1,7 @@
 // AI avoidance (config/tu_split.csv tu 469, 0x16C370-0x1706A0). Placeholder names.
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
+#include "core/rdataconst.h"
 #include "ai/aidriver.h"
 #include "game/racers.h"
 #include "audio/sound3d.h"
@@ -731,7 +732,7 @@ void CB3AIAvoidanceMap::CheckTraffic()
         CAIAvoidRacer *o = (CAIAvoidRacer *)g_raceState.racers[i];
         if (o == m_racer)
             continue;
-        if (m_racer->m_time > 10.0f) {
+        if (m_racer->m_time > g_k3A7F34) {
             if (o == m_racer->m_1bb8)
                 continue;
             if (!o->m_18fa && o->m_kind == 0 && !o->m_out)

@@ -3,6 +3,7 @@
 // ValueDB (../Export/ValueDB/AI/defaults.cfg).
 #include "core/valuedb.h"
 #include "ai/aituning.h"
+#include "core/rdataconst.h"
 
 const char *g_aiTuningGroups[10] = {                // 0x003F7294
     "AI/Arbitrator", "AI/Avoidance", "AI/Target", "AI/Car", "AI/Cars", "AI/Tracks", "AI/Driver",
@@ -39,8 +40,8 @@ void CAITuning::Init()
     m_maxDesDirAngleChangeOOR = 1.0f;
     m_angleWantMinSpd = 38.400002f;
     m_topSpeedMps = 80.0f;
-    m_minSpeedMps = 10.0f;
-    m_carAtAffectsSteering = 0.2f;
+    m_minSpeedMps = g_k3A7F34;
+    m_carAtAffectsSteering = g_k3A69B4;
     m_angleDriftStarted = 15.0f;
     m_maxLock180XDegrees = 6.0f;
     m_driftMaxLock180XDegrees = 4.0f;
@@ -53,7 +54,7 @@ void CAITuning::Init()
     m_avoidLookAheadDistRacecars = 10.0f;
     m_avoidSoftNoGoOffsetTime = 1.5f;
     m_avoidSoftNoGoOffsetDistance = 75.0f;
-    m_extraSoftNoGoOffsetDistFuture = 20.0f;
+    m_extraSoftNoGoOffsetDistFuture = g_k3A7950;
     m_extraSoftNoGoOffsetTimeFuture = 0.5f;
     m_hardNoGoOffsetTime = 0.0f;
     m_hardNoGoOffsetDistance = 200.0f;
@@ -64,7 +65,7 @@ void CAITuning::Init()
     m_speedCarLt20mAway = 25.0f;
     m_speedCarLt30mAway = 40.0f;
     m_speedRiskGt095 = 10.0f;
-    m_speedRiskGt09 = 30.0f;
+    m_speedRiskGt09 = g_k3A7964;
     m_avoidSteeringFactor = 4.0f;
     m_aggressionTimeVariationFactor = 1.0f;
     m_aggressionDistVariationFactor = 10.0f;
@@ -73,7 +74,7 @@ void CAITuning::Init()
     m_distToBrakeSpeedFactor = 0.44f;
     m_driftSpeedThreshold = 30.0f;
     m_distUpdateTargetPos = 0.4f;
-    m_perpDistUpdateTargetPos = 0.1f;
+    m_perpDistUpdateTargetPos = g_k3A69C4;
     m_cornerRadiusGiveMaxOffsetPos = 300.0f;
     m_timeUntilHitApexDriftingSeconds = 0.0f;
     m_cornerStartSegments = 0;
@@ -105,8 +106,8 @@ void CAITuning::Init()
     m_steerOutDistanceMeters = 1.0f;
     m_steerOutTimeSeconds = 0.25f;
     m_slamTimeSeconds = 3.0f;
-    m_maxCosAngleOffLaneStop = 0.8f;
-    m_soonAfterStartingSlamAICar = 0.1f;
+    m_maxCosAngleOffLaneStop = g_k3A5600;
+    m_soonAfterStartingSlamAICar = g_k3A69C4;
     m_longRubbedAICarGoesBlind = 1.0f;
 
     g_valueDB->m_registry.RegisterFloat("Out of range speed decrease rate", g_aiTuningGroups[3], &m_outRangeSpeedDecreaseRate, g_aiTuningCfg, 0.0f, 0.0f, 0, 0);

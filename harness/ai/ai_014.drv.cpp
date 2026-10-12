@@ -1,6 +1,7 @@
 // Harness driver for src/ai/ai_014.cpp: call sites shaped like the originals, stand-ins for the
 // callees that are not decompiled.
 #include "ai/aiavoidance.h"
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34 (rdataconst.h)
 #include "ai/aituning.h"
 #include "ai/aidriver.h"
 #include "game/racers.h"

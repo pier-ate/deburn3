@@ -1,6 +1,7 @@
 // Track environment (config/tu_split.csv tu 483, 0x188750-0x189D50, .CRT$XCU segment 464; header
 // blocks H1 H2 H3 H5 H4). A set of small classes: the lighting/flash effects and CEnvironment.
 #include "core/hconst/h1.h"
+#include "core/rdataconst.h"
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h4.h"
@@ -292,7 +293,7 @@ void EnvTintEU(const CVec4 *pos, CEnvEntry *entry)
     } else {
         from = 1;
         to = 0;
-        if (z > 100.0f) {
+        if (z > g_k3A2928) {
             if (x < 1450.0f) {
                 t = 0.0f;
             } else if (x > 1600.0f) {

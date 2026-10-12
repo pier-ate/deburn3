@@ -1,6 +1,7 @@
 // Speedometer widget (provisional; config/tu_split.csv tu 108, 0x59850-0x59D20, .CRT$XCU seg 102).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "hud/speedwidget.h"
+#include "core/rdataconst.h"
 
 #include <float.h>
 
@@ -55,7 +56,7 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     np.y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
     np.x = unit->pos.x - 6.0f;
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
         m_sprites[NUMBER]->SetText(&m_numberPos, &g_hudColourLo, &colour, 48.0f, 1.5f, 0x31,
                                    FLT_MAX, &pivot, m_text);
@@ -75,7 +76,7 @@ void CSpeedWidget::Update(float dt)
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
         m_sprites[NUMBER]->SetText(&m_numberPos, &g_hudColourLo, &colour, 48.0f, 1.5f, 0x71,
                                    FLT_MAX, &pivot, m_text);

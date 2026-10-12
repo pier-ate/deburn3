@@ -3,6 +3,7 @@
 #include <string.h>
 #include "cg1/xinputpad.h"
 #include "game/input.h"
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x001b5000
 void CXInputPad::Init()
@@ -18,7 +19,7 @@ void CXInputPad::Init()
     m_buttonMax = 0.95f;
     m_buttonMin = 0.05f;
     m_triggerMax = 0.9f;
-    m_triggerMin = 0.1f;
+    m_triggerMin = 0.1f;   // game loads 0x3A69C4/0x3A69B4; referencing them made the final link differ (p576)
     m_stickMax = 0.9f;
     m_stickDeadZone = 0.2f;
     m_ports = NULL;

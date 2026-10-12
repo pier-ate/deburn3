@@ -4,6 +4,7 @@
 #include <xtl.h>
 #include "audio/soundmgr.h"
 #include "core/maths.h"                // ClampF
+#include "core/rdataconst.h"           // g_k3A69C4
 
 // FUNCTION: 0x001356a0 ?StopAll@CSoundMgr@@
 // Header inline (soundmgr.h); this is the out-of-line copy heading the module (this in ESI).
@@ -31,7 +32,7 @@ void CSoundMgr::Slot1()
 // Sets the effects volume (0.1 .. 1).
 void CSoundMgr::SetSfxVolume(float volume)
 {
-    volume = ClampF(volume, 0.1f, 1.0f);
+    volume = ClampF(volume, g_k3A69C4, 1.0f);
     SetSfxGains(volume);
     m_sfxVolume = (unsigned char)(volume * 255.0f);
 }

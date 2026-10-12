@@ -5,6 +5,7 @@
 #include "hud/lapwidget.h"
 
 #include <float.h>
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x00051650  (NONMATCHING: stack-slot packing; the AllocSprite loop order is fixed by a per-iteration root local)
 bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
@@ -62,7 +63,7 @@ void CLapWidget::Update(float dt)
 {
     CRaceProgress *progress = m_progress;
     if (m_shownLap < progress->lap || m_shownLaps != progress->numLaps) {
-        m_pulse = 0.1f;
+        m_pulse = g_k3A69C4;
         m_shownLap = progress->lap;
         m_shownLaps = progress->numLaps;
     } else if (m_pulse > 0.0f) {
@@ -112,7 +113,7 @@ void CLapWidget::Refresh()
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
         m_sprites[CURRENT]->SetText(&pos, &g_hudColourLo, &colour, height, 1.5f, align,
                                     FLT_MAX, &pivot, m_currentText);
     }

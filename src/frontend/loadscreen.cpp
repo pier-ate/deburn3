@@ -707,8 +707,9 @@ void CFeObject::Func_636D0()
     float sy = (float)(g_screenHeight - g_safeAreaTop * 2) * g_fe_5592C8;
     sy = sy * 4.3402778e-6f;
     float *root = *(float **)(c + 0x1B4);
-    CVec2 scale(sx, sy);
-    *(CVec2 *)(root + 2) = scale;
+    CONV_ALIGN_NEED();  // esc57: a CVec2 here takes EBX from every callee (FindState 0x1B4260)
+    root[2] = sx;
+    root[3] = sy;
     float &timer = *(float *)(c + 0x1DC);
     float &alpha = *(float *)(c + 0x1E0);
     int &state = *(int *)(c + 0x1E4);

@@ -1,6 +1,7 @@
 // In-game effects, first half (config/tu_split.csv tu 479, 0x17A8B0-0x17C0F0). Only the small
 // helpers are decompiled so far. Placeholder names.
 #include "fx/fxtypes.h"
+#include "core/rdataconst.h"
 #include "score/scoremessage.h"
 #include "cg1/wstring.h"
 #include "hud/strikeout.h"
@@ -141,7 +142,7 @@ void SFxObj::FlushItems()
 // FUNCTION: 0x0017b8b0
 void SFxObj::UpdateBoost()
 {
-    if (m_1be && m_1c0 > 0.2f) {
+    if (m_1be && m_1c0 > g_k3A69B4) {
         if (!m_114 && m_last && m_last->b == 0x19)
             m_114 = m_last;
         if (m_114 && m_114->b == 0x19) {
@@ -171,7 +172,7 @@ void SFxObj::UpdateTilt()
     }
     if (m_128 > g_worldTime)
         return;
-    if (!m_1f1 && !(m_1c0 > 0.2f) && !m_119) {
+    if (!m_1f1 && !(m_1c0 > g_k3A69B4) && !m_119) {
         CVec4 v;
         v.v = m_car->m_b0.v;
         if (!m_car->m_20e) {
@@ -415,7 +416,7 @@ void FxBeginResult(const CRaceResult *result, void *effect)
         r->a = 0;
         r->b = 2;
         r->c = 0;
-        o->m_128 = g_worldTime + 0.1f;
+        o->m_128 = g_worldTime + 0.1f;   // game loads 0x3A69C4; referencing it made the final link differ (p576)
         return;
     }
     if (result) {
@@ -583,7 +584,7 @@ void Fx17B690(char *fx)
     default:
         goto done;
     }
-    if (run >= 10.0f) {
+    if (run >= g_k3A7F34) {
         CFxRecord *last;
         if (FXF(int, 0x198) != FXF(int, 0x220) || !(last = FXF(CFxRecord *, 0x110)) || last->b != kind) {
             CFxRecord *r = FxNewRecord(fx);
@@ -651,7 +652,7 @@ void FxTrackAir(char *fx)
             FxRawAt<bool>(fx, 0x1BC) = true;
             o->m_1bd = true;
         }
-    } else if (FxRawAt<bool>(fx, 0x1BC) && o->m_1c0 > 0.2f) {
+    } else if (FxRawAt<bool>(fx, 0x1BC) && o->m_1c0 > g_k3A69B4) {
         FxRawAt<bool>(fx, 0x1BC) = false;
     }
 }

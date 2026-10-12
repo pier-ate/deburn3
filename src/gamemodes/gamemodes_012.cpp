@@ -2,6 +2,7 @@
 // .CRT$XCU segment 38; header blocks H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "gamemodes/gamemode.h"
+#include "core/rdataconst.h"
 #include "gamemodes/racestats.h"
 
 // FUNCTION: 0x00028900
@@ -9,6 +10,6 @@
 void CGameModeC::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numRacers; i++)
-        g_raceState.racers[i]->progress.startTimer = 30.0f;
+        g_raceState.racers[i]->progress.startTimer = g_k3A7964;
     CGameMode::ResetForRace();
 }

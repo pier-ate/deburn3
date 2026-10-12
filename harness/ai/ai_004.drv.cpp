@@ -3,7 +3,8 @@
 #include "ai/aituning.h"
 #include "game/racers.h"
 
-float      g_worldTime;                 // 0x0060EA20
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+float      g_worldTime;                // 0x0060EA20
 float      g_frameTime;                 // 0x0060EA1C
 CAITuning  g_aiTuning;                  // 0x0047A140
 CRandom    g_aiRandom;                  // 0x0047A138

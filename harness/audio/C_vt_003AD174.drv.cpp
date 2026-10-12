@@ -8,6 +8,7 @@ extern "C" HRESULT WINAPI IDirectSoundStream_Pause(LPDIRECTSOUNDSTREAM s, DWORD 
 { g_coreSink = p + (int)s; g_coreFp(); return 0; }
 PIN_FUNC(IDirectSoundStream_Pause);
 
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 int g_sink;
 float g_vol;
 #pragma inline_depth(0)

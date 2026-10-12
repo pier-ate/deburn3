@@ -2,6 +2,7 @@
 // .CRT$XCU segment 31; header blocks H1 H2 H3 H5 H4).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "game/raceobj.h"
+#include "core/rdataconst.h"
 #include "gamemodes/gamemode.h"
 #include "gamemodes/racestats.h"
 
@@ -15,7 +16,7 @@ void CGameMode::ResetForRace()
 {
     for (int i = 0; i < g_raceState.numLocal; i++) {
         m_timerA[i] = 0.0f;
-        m_timerB[i] = 10.0f;
+        m_timerB[i] = 10.0f;     // the game loads 0x3A7F34 (g_k3A7F34); referencing it breaks the harness match (p576)
         m_timerC[i] = 4.0f;
     }
     if (g_goalSet)

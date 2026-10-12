@@ -1,5 +1,6 @@
 // Harness driver for src/world/environment.cpp.
 #include "common/pin.h"
+extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 #include "common/xmmparam.h"
 #include "core/conv.h"
 #include "world/environment.h"

@@ -2,6 +2,7 @@
 // 0x169540-0x16A830). Names are placeholders.
 #include "ai/aigaps.h"
 #include "ai/aituning.h"
+#include "core/rdataconst.h"
 #include "audio/sound3d.h"             // g_slotCars
 #include "core/maths.h"
 #include "ai/airoad.h"                // g_vecUp
@@ -620,7 +621,7 @@ bool AIBehaviour_Check16A620(CAIBehaviour *b)
     }
     CAIRacerView *ow = (CAIRacerView *)b->m_owner;
     int mode = ow->m_2450;
-    float minSpeed = 100.0f;
+    float minSpeed = g_k3A2928;
     if (mode == 1)
         minSpeed = 60.0f;
     if (minSpeed > g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * 2.2369363f)

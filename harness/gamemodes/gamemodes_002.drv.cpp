@@ -1,5 +1,7 @@
 // Harness driver for src/gamemodes/gamemodes_002.cpp.
 #include "game/raceobj.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8
 #include "gamemodes/gamemode.h"
 #include "cg1/statemachine.h"
 #include "gamemodes/task.h"

@@ -8,6 +8,7 @@
 #include "cg1/unicode.h"
 #include "cg1/wstring.h"               // WStrCopy 0x1B2DF0 (plain copy, R6e)
 #include "core/conv.h"
+#include "core/rdataconst.h"
 
 // FUNCTION: 0x00059d20  (NONMATCHING: the game reloads m_root after storing each AllocSprite result; the bar u/v/pos scheduling)
 bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
@@ -69,7 +70,7 @@ void CAwardsWidget::Update(float dt)
     CAwardProgress *progress = m_progress;
     if (m_icons && m_shownLevel != progress->level) {
         if (progress->time > 0.0f)
-            m_pulse = 0.1f;
+            m_pulse = g_k3A69C4;
         Refresh();
         return;
     }

@@ -1,6 +1,7 @@
 // Race flow: per-player state machine helpers (config/tu_split.csv tu 450, 0x166F80-0x1682A0).
 #include "race/playerflow.h"
 #include "game/racers.h"
+#include "core/rdataconst.h"
 #include "vehicle/entitytable.h"
 #include "race/flowrecord.h"
 #include "core/conv.h"
@@ -198,7 +199,7 @@ static inline float RaceDistance(CRaceProgress *p)
 float CPlayerFlow::ProgressPercent()
 {
     CRaceProgress *p = &g_entitySlots[m_racer].obj->racer->progress;
-    return RaceDistance(p) * 0.01f;
+    return RaceDistance(p) * 0.01f;   // game loads 0x3A7ED8; referencing it made the final link differ (p576)
 }
 
 // Placeholder names for the split-screen mode switch.

@@ -2,6 +2,7 @@
 // functions are decompiled so far. Names are placeholders.
 #include "ai/airoad.h"
 #include "ai/aiplanner.h"
+#include "core/rdataconst.h"
 #include "ai/aibehaviour.h"
 #include "ai/aiavoidance.h"
 #include "ai/aituning.h"
@@ -2124,7 +2125,7 @@ float CB3AIDriver::TargetSpeedA()
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_a04, -4.0f, 4.0f);
         float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x230) * 4) + adj;
-        if (k < 0.01f)
+        if (k < g_k3A7ED8)
             k = 0.01f;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }
@@ -2147,7 +2148,7 @@ float CB3AIDriver::TargetSpeedB()
             lap = Clamp(d->m_racer->m_lap, 0, 7);
         float adj = ClampF(d->m_a04, -4.0f, 4.0f);
         float k = *(const float *)((const char *)this + (lap + idx * 8 + 0x1F0) * 4) + adj;
-        if (k < 0.01f)
+        if (k < g_k3A7ED8)
             k = 0.01f;
         return ClampF(e->m_speed / k, g_aiTuning.m_minSpeedMps, g_aiTuning.m_topSpeedMps);
     }

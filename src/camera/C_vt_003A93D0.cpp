@@ -7,6 +7,7 @@
 #include "camera/C_vt_003A93BC.h"
 #include "race/flowrecord.h"
 #include "assets/vehicledb.h"
+#include "core/rdataconst.h"
 
 extern void __stdcall NormaliseLook(CMatrix *m);    // 0x40AE0 (render/water.cpp)
 
@@ -593,7 +594,7 @@ void C_vt_003A93D0::V04(CCamOut *out, float dt)
             m_mat.row[3].v = pos.v;
         } else {
             diff.Normalise();
-            float step = 0.1f;
+            float step = g_k3A69C4;
             __m128 s = _mm_load1_ps(&step);
             m_mat.row[3].v = _mm_add_ps(pos.v, _mm_mul_ps(diff.v, s));
         }

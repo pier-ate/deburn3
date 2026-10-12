@@ -6,6 +6,8 @@
 #define NEED_BOTHKINDZERO
 #define NEED_BOTHKINDZERO_B
 #include "gamemodes/moderules.standins.h"
+extern const float g_k3A7964 = 30.0f;   // 0x003A7964 (rdataconst.h)
+extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8
 #include "audio/sfxplayer.standins.h"
 #include "common/conv.h"
 #include "common/pin.h"

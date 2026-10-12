@@ -1,5 +1,8 @@
 // Harness driver for src/fx/fx_001.cpp.
 #include "fx/fxtypes.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4
+extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 #include "score/scoremessage.h"
 #include "common/pin.h"
 #include "debug/entitymgr.h"

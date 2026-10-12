@@ -1,6 +1,7 @@
 // Harness driver for src/frontend/flow/flow_001.cpp.
 #include "frontend/fetext.h"
 #include "common/conv.h"
+extern const float g_k3A2928 = 100.0f;  // 0x003A2928 (rdataconst.h)
 
 int           g_language;
 UTF16         g_thousandSep = ',';
