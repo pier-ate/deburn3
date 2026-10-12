@@ -47,18 +47,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 
 
 
-// 0xE5B90: index=EAX, this/bit/mode on the stack, ret 0xC; calls out.
-CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
-{
-    CONV_STACK(w);
-    CONV_STACK(bit);
-    CONV_STACK(mode);
-    FE_ALIGNED_FRAME();
-    g_stubSink[3] = index * 2 + 0xec;
-    g_stubClob();
-    g_stubSink[4] = (int)w + bit + mode;
-    return (CFeSpriteDef *)g_stubSink[5];
-}
+// 0xE5B90 FeFindRowSprite: now the real draft body in src/frontend/widgets/C_vt_003AB500.cpp (p563).
 
 // 0xE4E10 FeFindRowSource: now the real draft body in src/frontend/widgets/C_vt_003AB500.cpp (p559).
 

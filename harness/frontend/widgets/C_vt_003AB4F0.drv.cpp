@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/widgets/C_vt_003AB4F0.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #define FE_WIDGETMGR
 #define FE_FEFREE
 #define FE_ALLOC
@@ -66,5 +67,6 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     BA1C0Caller();
     g_widget.Slot0(g_feSink[6]);
     g_widget.FadeTo((float)g_feSink[7]);
+    g_widget.Open(g_feSink[6]);          // 0xB9620 (p563)
     g_widgetMgr.m_w0000.Close();         // e.g. 0x787C0: this in EAX
 }

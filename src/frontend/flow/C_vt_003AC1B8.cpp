@@ -43,7 +43,6 @@ void C_vt_003AC1B8::ShowCar(CgsID car, int colour)
     OpenCarShow(&CarShow(), ev.m_shade[slot], owner, IsTeamEvent(), flag, 1, car, colour);
 }
 
-#ifdef B3_MVP   // MVP draft: not tried in a harness
 #include "game/eventrequest.h"
 #include "frontend/eventcars.h"
 #include "assets/idlist.h"              // GetVehicleClass
@@ -79,7 +78,7 @@ static inline int EventCarClass(CgsID car)
     return cls;
 }
 
-// FUNCTION: 0x00066490 (NONMATCHING MVP draft from the Ghidra pseudo-C and the disassembly (mvploop10))
+// FUNCTION: 0x00066490 ?OnMessage@C_vt_003AC1B8@@ (NONMATCHING draft from the Ghidra pseudo-C and the disassembly (mvploop10); harness-visible since p563)
 // The car pick of an event: on enter, shows the first car; a screen result 0 stores the car on show in the
 // current slot and moves on (next slot, random opponents of the class, then CEventRequest::Start or the
 // state 0x4B8), result 3 steps back a slot or leaves to the mode's previous state. c = the pad.
@@ -188,4 +187,3 @@ void C_vt_003AC1B8::OnMessage(int msg, int a, int b, int c)
         return;
     }
 }
-#endif // B3_MVP

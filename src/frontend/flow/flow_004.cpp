@@ -29,7 +29,6 @@ void C_vt_003AC110::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-#ifdef B3_MVP   // MVP draft: no harness driver yet
 #include "frontend/menuflow.h"
 #include "frontend/screenmgr.h"
 #include "frontend/widgetmgr.h"
@@ -63,7 +62,7 @@ static int EventKindOf(CgsID id)
     return 0;
 }
 
-// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z (NONMATCHING MVP draft from the disassembly (mvploop14b))
+// FUNCTION: 0x00066c40 ?OnMessage@C_vt_003AC13C@@UAEXHHHH@Z (NONMATCHING draft from the disassembly (mvploop14b); harness-visible since p563)
 // The event-select state (g_menuFlow+0x1A8, screen g_screenMgr+0xCE0). ENTER: puts the profile name on view slot 0
 // and shows the event list (its mode depends on the state it came from). No UPDATE arm. Results: 0 = an event was
 // picked: find it in the event database (by the list's selected id), record it and its tracks in g_eventRequest
@@ -181,4 +180,3 @@ found:
 }
 #undef ER_
 #undef SCR_
-#endif // B3_MVP

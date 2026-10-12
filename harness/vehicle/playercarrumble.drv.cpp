@@ -1,4 +1,5 @@
 // Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 #define CPlayerCar CPlayerCarRaceView
 #include "hud/racestate.h"

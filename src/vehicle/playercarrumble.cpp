@@ -2150,15 +2150,6 @@ struct CMvpCarSlots
     virtual void S0(); virtual void S1(); virtual void S2(); virtual void S3(); virtual void S4();
     virtual void S5(); virtual void S6(); virtual void S7(); virtual void S8(); virtual void S9();
 };
-static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
-{
-    CVec4 r;
-    r.x = p.x * m->row[0].x + m->row[3].x + p.y * m->row[1].x + p.z * m->row[2].x;
-    r.y = p.x * m->row[0].y + m->row[3].y + p.y * m->row[1].y + p.z * m->row[2].y;
-    r.z = p.x * m->row[0].z + m->row[3].z + p.y * m->row[1].z + p.z * m->row[2].z;
-    r.w = p.x * m->row[0].w + m->row[3].w + p.y * m->row[1].w + p.z * m->row[2].w;
-    return r;
-}
 
 // FUNCTION: 0x00117870 Mvp_PlayerCarUpdate_117870 (NONMATCHING MVP draft, reduced; not tried for a match)
 // Slot 0 of C_vt_003B1160 (this=ECX, dt bits on the stack, ret 4): the player car's per-frame update. Left out: the
@@ -2177,6 +2168,16 @@ void __fastcall Mvp_PlayerCarUpdate_117870(CPlayerCar *car, int, int arg)
 }
 
 #endif // B3_MVP (closed for PlayerCar_GatherCrashContacts and CastWheelRay; reopened below)
+// Used by Func_1239C0 (harness-visible since p563).
+static inline CVec4 MvpTransformFull(const CMatrix *m, const CVec4 &p)
+{
+    CVec4 r;
+    r.x = p.x * m->row[0].x + m->row[3].x + p.y * m->row[1].x + p.z * m->row[2].x;
+    r.y = p.x * m->row[0].y + m->row[3].y + p.y * m->row[1].y + p.z * m->row[2].y;
+    r.z = p.x * m->row[0].z + m->row[3].z + p.y * m->row[1].z + p.z * m->row[2].z;
+    r.w = p.x * m->row[0].w + m->row[3].w + p.y * m->row[1].w + p.z * m->row[2].w;
+    return r;
+}
 
 void __fastcall CarGatherContacts(CVehicle *car);                  // 0x00122D00 (car=ECX; MVP draft below)
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
@@ -2311,15 +2312,14 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
     return *idx >= 0;
 }
 
-#ifdef B3_MVP
-
-// FUNCTION: 0x001239c0 CVehicle::Func_1239C0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x001239c0 ?Func_1239C0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563)
 // Wheel ground contacts: keeps last frame's position/contact (+0x850/+0x860), casts each wheel from the top of its
 // travel to full droop (CastWheelRay); a hit stores the contact point, normal (the car's up row on steep triangles),
 // surface id and the compressed height +0x884, a miss hangs the wheel. Then a 30 m drop probe under the car for the
 // shadow (part state +0x490 normal, +0x49C height).
 void CVehicle::Func_1239C0()
 {
+    CONV_STACK_THIS();      // this on the stack, ret 4 (as the old stand-in; keeps the callers' matches)
     char *c = (char *)this;
     int n = m_numWheels;
     for (int w = 0; w < n; w++) {
@@ -2404,7 +2404,6 @@ void CVehicle::Func_1239C0()
     CarAt<char>(this, 0x1352) = 1;
 }
 
-#endif // B3_MVP (Func_123FD0 below is harness-visible, mvploop88)
 
 // FUNCTION: 0x00123fd0 ?Func_123FD0@CVehicle@@QAEXM@Z (NONMATCHING partial draft from the pseudo-C, not tried for a match)
 // mvploop88: the crashed-car wheel friction (0x1248EA) and the bottoming-out softening (0x1242E5) are in now; their
@@ -2608,7 +2607,6 @@ void CVehicle::Func_123FD0(float dt)
     }
 }
 
-#ifdef B3_MVP
 // (mvploop20: round 19's ScoreUpdate 0x1935F0 stand-in is replaced by the MVP draft in src/score/score.cpp.)
 
 // mvploop27: the round-19 stand-in here reported "no body contact", so the car drove straight through walls and
@@ -2636,7 +2634,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 CVehicle::Func_11AEF0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563)
 // Body contact: every contact triangle (+0x200 list) and, while the racer is player-driven (racer+0x1920 == 0), the
 // car's extra triangles (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box by AddContactTriangle
 // 0x11AC30. Flat hits (countFlat) give a side contact: kind 1 at +0x198, point +0x160 (box height 1/3), normal +0x170
@@ -2807,7 +2805,6 @@ int CVehicle::Func_11AEF0()
     return acc.countFlat;
 }
 
-#endif  // B3_MVP (Func_11ECF0 below is harness-visible, p517; reopened after it)
 struct CRaceProgress;
 void ScoreShuntAward(CRaceProgress *p);     // 0x00197AD0 (score/score.cpp; progress=EDI)
 
@@ -3674,6 +3671,7 @@ void CPlayerCar::Func_11BE50(int arg)
         ((CSlotCar *)this)->Func_125100(4, 0.9f, (char *)m_matrix + 0x10);
     }
 }
+#endif // B3_MVP (Func_109EA0 below is harness-visible, p563)
 
 // ---- Round 51: the wreck step of a crashed car (+0x210), drafted from the disassembly. ----
 #include "gamemodes/carparts.h"
@@ -3696,7 +3694,7 @@ static const char g_4A52B2 = 0;         // 0x004A52B2 (.data byte, 0 in the imag
 static const float g_contactSlideImpulse = 1440000.0f;     // 0x005A538C
 static const float g_contactRestSpin = 0.09f;              // 0x005A3A94
 
-// FUNCTION: 0x00109ea0 CVtCar::Func_109EA0 (NONMATCHING MVP draft from the disassembly; this=ECX)
+// FUNCTION: 0x00109ea0 ?Func_109EA0@CVtCar@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this=ECX)
 // Body contact of a car against its gathered triangle list (+0x200): SetupPairFromBody + BuildContactManifold
 // (0x10AAD0; its AL result is the hit flag +0x212) fill the contact point +0x160, normal +0x170, surface +0x190,
 // +0x140/+0x1A0/+0x1B0/+0x214 and the push-out. A hit applies the restitution impulse of 0x106720 (e = +0x1F8) at
@@ -3825,6 +3823,7 @@ void CVtCar::Func_109EA0()
     CarAt<int>(c, 0x198) = 1;
 }
 
+#ifdef B3_MVP
 // FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI; p553: harness-visible it is a rep movsd copy (509 diff lines vs the game's member-wise SSE copy) and costs 0x118E30 its match, so it stays B3_MVP)
 // The car-state block copy (0xF88 bytes, the original copies member by member with the same offsets on both
 // sides, CCarStateBlock::operator= 0x119A10 for +0x300..+0x490 and two 12 x 0x40 loops).

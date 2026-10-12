@@ -8,6 +8,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/C_vt_003AB5D8.h"
 #include "frontend/feicons.h"
+#include "core/conv.h"                  // CONV_STACK (Open, p563)
 
 // FUNCTION: 0x000ba980
 void C_vt_003AB4F0::Release()
@@ -224,8 +225,7 @@ void C_vt_003AB4F0::Slot0(int arg)
     }
 }
 
-#ifdef B3_MVP
-// ---- MVP drafts (the boot loop: the intro movie screen opens the fader in mode 2) ----
+// ---- the boot loop: the intro movie screen opens the fader in mode 2 (Open was an MVP draft until p563) ----
 #include "app/feloader.h"
 #include "frontend/femisc.h"
 extern int     g_fe_4D4248;             // 0x004D4248 (g_feLoader+0x240)
@@ -233,12 +233,14 @@ extern CVec4   g_feListColour;          // 0x00557980 (placeholder name)
 extern CVec2   g_feUnitUV5576B0[2];     // 0x005576B0 (uv0, uv1 of the unit rectangle)
 extern CTexture *g_feTexture464718;     // 0x00464718
 
-// FUNCTION: 0x000b9620 (NONMATCHING MVP draft from the disassembly; this on the stack, mode on the stack, ret 8)
+// FUNCTION: 0x000b9620 ?Open@C_vt_003AB4F0@@ (NONMATCHING draft from the disassembly, harness-visible since p563; this on the stack, mode on the stack, ret 8)
 // Opens the fader/overlay in `mode`: 0/1 a 64..352 box (over the movie when the loader mode is 0x17), fading
 // to 0.8 / out; 2 the full-screen movie picture plus a 10x10 marker sprite; 3/6 a plain full-screen rectangle;
 // 5 the letterbox texture; 9 fade to 1.0/0.8; 10 the movie box fading in; 11 no sprite; others restart.
 bool C_vt_003AB4F0::Open(int mode)
 {
+    CONV_STACK_THIS();                  // this and mode on the stack, ret 8 (as the old stand-ins; keeps the callers' matches)
+    CONV_STACK(mode);
     int layer = m_layer;
     int texId = g_feTextureId;
     m_active = true;
@@ -352,7 +354,6 @@ bool C_vt_003AB4F0::Open(int mode)
     Func_BA1C0(-1.0f);
     return true;
 }
-#endif  // B3_MVP
 
 // ---- 0xBA1C0 (promoted from the mvploop84 MVP draft; this=ESI, t on the stack, ret 4) ----
 // The sibling of FadeTo for the loader picture: allocates its four sprites at +0x38/+0x3C/+0x40/+0x44 (layer + 2)

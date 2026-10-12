@@ -48,12 +48,7 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
     return (char)g_clob((int)stream + (int)pos);
 }
 
-// 0x1239C0 (this on the stack, ret 4).
-void CVehicle::Func_1239C0()
-{
-    CONV_STACK_THIS();
-    g_clob((int)this);
-}
+// 0x1239C0: real now (src/vehicle/playercarrumble.cpp, p563; this on the stack, ret 4 via CONV_STACK_THIS).
 
 // 0x123FD0 is real now (src/vehicle/playercarrumble.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
 // the stack, ret 0x10; src/vehicle/C_vt_003B1108.cpp) stays out of this TU:
@@ -270,13 +265,7 @@ void CVtCar::CollectSurfaces()
     g_clob(2);
     g_s += (int)this;
 }
-// 0x109EA0: this=ECX, aligned frame.
-void CVtCar::Func_109EA0()
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    ALIGN_NEED();
-    g_s <<= (int)this;
-    g_clob(6);
-}
+// 0x109EA0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x109560 (float view): this=ECX, dt on the stack, ret 4, aligned frame.
 static volatile float g_s9560f;
 void CVehicle::Func_109560(float dt)
@@ -288,13 +277,7 @@ void CVehicle::Func_109560(float dt)
     g_clob(9);
 }
 // 0x11D460: now defined in src/vehicle/playercarrumble.cpp (p544).
-// 0x11AEF0: this=ECX, returns EAX.
-int CVehicle::Func_11AEF0()
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    g_s <<= (int)this;
-    g_clob(7);
-    return g_s;
-}
+// 0x11AEF0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x126D40: this=ESI, part on the stack, ret 4, aligned frame.
 void CVehicle::Func_126D40(int part)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */

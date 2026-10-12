@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/flow_004.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/flow.h"
 #include "gamemodes/modec.h"
 #include "vehicle/netsnapshot.h"
@@ -26,9 +27,12 @@ bool C_vt_003AC00C::Activate()
 void CModeIface::Slot06() { g_clob(); }
 
 C_vt_003AC110 g_state1E0;
+C_vt_003AC13C g_state1A8;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int msg, int b)
 {
     CState *s = &g_state1E0;
     s->OnMessage(msg, 0, b, 0);
+    CState *t = &g_state1A8;            // 0x66C40 (p563)
+    t->OnMessage(msg, 0, b, 0);
 }

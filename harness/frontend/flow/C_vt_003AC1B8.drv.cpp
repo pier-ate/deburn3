@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/flow/C_vt_003AC1B8.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "frontend/flow.h"
 #include "frontend/flowscreens.h"
 #include "common/conv.h"
@@ -53,5 +54,4 @@ extern "C" __declspec(dllexport) void HarnessEntry(int idx, int msg)
     g_state120.ShowCar(ev.m_cars[0], ev.m_colours[0]);
     g_state120.ShowCar(ev.m_cars[idx], ev.m_colours[idx]);
 }
-// The 0x607-byte handler is not decompiled yet; a stub gives the vtable its slot.
-void C_vt_003AC1B8::OnMessage(int, int, int, int) { g_sink[7] = 1; }
+// OnMessage 0x66490 is the real draft body now (src/frontend/flow/C_vt_003AC1B8.cpp, p563).

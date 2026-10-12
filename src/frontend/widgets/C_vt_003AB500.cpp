@@ -2216,7 +2216,6 @@ CFeSpriteDef * __stdcall FeFindRowSource(int flag, int mode, bool *found)
     return (CFeSpriteDef *)result;
 }
 
-#ifdef B3_MVP
 // ---- mvp_loop55: the RACE RESULTS rows (BURNOUT POINTS, TAKEDOWNS, ...) ----
 #include "fx/fxtypes.h"                 // BreakerKind
 extern char g_fe_463D49;                // 0x00463D49 g_frontEndRequest+0xD1 (series: show the series totals)
@@ -2241,7 +2240,7 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
     return (CFeSpriteDef *)buf;
 }
 
-// FUNCTION: 0x000e5b90 (NONMATCHING MVP draft from the disassembly, mvp_loop55; not harness-iterated)
+// FUNCTION: 0x000e5b90 ?FeFindRowSprite@@YGPAUCFeSpriteDef@@HPAVC_vt_003AB500@@IH@Z (NONMATCHING draft from the disassembly, mvp_loop55; harness-visible since p563, not iterated)
 // The value text of RACE RESULTS row `bit` for player `mode`: 1 points (+0x4C; series total in a series),
 // 2 the place name, 4 a time (+0x0C), 8 takedowns (+0x68; series total), 0x10/0x20/0x80 money (+0x84/+0x90/
 // +0x98), 0x40 the breaker kind's name, 0x100 the race money plus the extra, 0x200 a count (+0x88). The row's
@@ -2249,6 +2248,9 @@ static CFeSpriteDef *RowCount(int v, UTF16 sep)
 // the text is then 0x9CC. Online the values come from the net result records.
 CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned bit, int mode)
 {
+    CONV_STACK(w);                      // index=EAX, the rest on the stack, ret 0xC (as the old stand-in)
+    CONV_STACK(bit);
+    CONV_STACK(mode);
     bool net = g_fe_5A3759 != 0;
     unsigned short *tags = (unsigned short *)w + 0xEC + index * 2;
     unsigned short *tag = tags + mode;
@@ -2363,7 +2365,6 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
     }
     return 0;
 }
-#endif
 
 #if defined(B3_MVP)
 // MVP drafts (round 65): the race-summary rows 0xE6F60 and their per-frame reveal 0xE8BC0; not harness-built.
