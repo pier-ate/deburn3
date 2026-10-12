@@ -11,6 +11,10 @@ CTextBank *g_textBank;
 #define ONL_PROMPTTEXTS
 #define ONL_ALIGNED_CALLEE
 #define ONL_ESCAPE_SCREEN_GLOBALS
+#define ONL_POLL
+#define ONL_CCC90
+#define ONL_ERRORTEXT
+#define ONL_REL_AB558
 #include "online_standins.h"
 
 extern const unsigned g_eaMonthDays[13];
@@ -109,7 +113,6 @@ extern "C" char *__cdecl strchr(const char *s, int c)
 PIN_FUNC(strchr);
 extern "C" int __cdecl _stricmp(const char *a, const char *b) { g_onlEsc3[1] = (void *)a; g_onlEsc3[2] = (void *)b; g_onlClob(); return *a - *b; }
 PIN_FUNC(_stricmp);
-void COnlineScreen3AC02C::Slot0() {}
 void COnlineScreen3AC02C::Slot1() {}
 COnlineScreen3AC02C g_screenForm;
 void COnlineScreen3ABF3C::Slot0() {}

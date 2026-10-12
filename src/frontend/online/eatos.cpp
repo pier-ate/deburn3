@@ -11,6 +11,12 @@
 #include "frontend/C_vt_003AB4C8.h"
 #include "frontend/menudesc.h"
 #include "frontend/menuflow.h"
+#include "core/conv.h"
+#include "frontend/fescreen.h"
+#include "frontend/felist.h"
+#include "game/raceobj.h"
+#include "audio/sfxplayer.h"
+#include "frontend/C_vt_003AB5A8.h"
 
 // FUNCTION: 0x0008dc60 ?Init@SEaEntry@@
 void SEaEntry::Init(int textId, char flag, int v)
@@ -152,7 +158,227 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
 
 extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 
-// FUNCTION: 0x0008e8d0 ?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
+// FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ (NONMATCHING the whole body agrees except the two Func_D5DA0(flags, b, 3) calls in the list-move arm (game loads [0x550CC0] into EAX then [0x550CC4] into ECX, `or eax,4; push ecx; push eax`; ours loads [+0x14] into EAX first and pushes it before the or; the 2-byte jump-displacement diffs follow from the 5-byte mov eax vs 6-byte mov ecx); tried: direct args, f0/f1 locals in both orders, int pointer d[0]/d[1]; needs config/function_starts_vtable_agent.csv without the false start 0x8E800 or the harness window stops at the jump table)
+// Per-frame update in phase 5 for the account form. State 0: the form's list (up/down move, left/right
+// edit the entry under the cursor, accept on the last entry leaves, back goes back); 1: the keyboard
+// (as the lobby name screen's); 2: the error prompt; 3: waits for the account request. this = EBP.
+void COnlineScreen3AC02C::Slot0()
+{
+    CONV_ALIGN_NEED();                  // the original realigns (`and esp,-8`) with no local of its own
+    SEaFormView *s = (SEaFormView *)this;
+    if (g_feScreenPhase != 5)
+        return;
+    C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
+    switch ((unsigned char)s->state) {
+    case 2:
+        if (g_widgetMgr.m_w0E70.Poll(0, true) != 0)
+            return;
+        g_widgetMgr.m_w0E70.Func_CCC90();
+        s->state = 0;
+        return;
+    case 0:
+        if (g_race.input.MenuUp(0) && ((CFeListPos *)&s->count)->Prev()
+            || g_race.input.MenuDown(0) && ((CFeListPos *)&s->count)->Next()) {
+            g_sfx.Func_141400();
+            if (s->count == 6 && ((char *)s)[0xAA] == 0) {
+                int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] | 4, d[1], 3);
+            } else {
+                int *d = (int *)((char *)&g_widgetMgr.m_w0D80 + 0x10);
+                g_widgetMgr.m_w0D80.Func_D5DA0(d[0] & ~4, d[1], 3);
+            }
+            return;
+        }
+        if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0)) {
+            switch (s->count) {
+            case 0:
+                if (s->flag)
+                    return;
+                s->state = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0x280);
+                w.SetTextUtf8(s->account->name, false);
+                *(int *)&w.m_320C[0] = 0x11;
+                return;
+            case 1:
+                s->state = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0xC43);
+                g_fe_550E8C = true;
+                w.SetTextUtf8(s->account->password, false);
+                *(int *)&w.m_320C[0] = 0x11;
+                return;
+            case 2:
+                s->state = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0xC43);
+                g_fe_550E8C = true;
+                w.SetTextUtf8(s->confirm, false);
+                *(int *)&w.m_320C[0] = 0x11;
+                return;
+            case 3:
+                s->state = 1;
+                if (g_widgetMgr.m_w0AC4.m_active)
+                    g_widgetMgr.m_w0AC4.Release();
+                w.Func_CDDD0(true, 0);
+                w.Func_D0120(0x281);
+                w.SetTextUtf8(s->account->email, false);
+                return;
+            case 4:
+                ((bool *)s->account)[0xD2] = ((bool *)s->account)[0xD2] == 0;
+                g_widgetMgr.m_w0B9C.SetSeparatorOn(4, ((bool *)s->account)[0xD2]);
+                return;
+            case 5:
+                ((bool *)s->account)[0xD3] = ((bool *)s->account)[0xD3] == 0;
+                g_widgetMgr.m_w0B9C.SetSeparatorOn(5, ((bool *)s->account)[0xD3]);
+                return;
+            }
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            g_sfx.Func_141440();
+            if (s->count != 6)
+                return;
+            if (((char *)s)[0xAA] != 0)
+                return;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            }
+            return;
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_fe_557A68 = 3;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 4;
+            PlayFeBackSound();
+        }
+        return;
+    case 1: {
+        if (g_race.input.MenuLeft(0)) {
+            w.Func_CE080();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuRight(0)) {
+            w.Func_CE140();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuUp(0)) {
+            w.Func_CE200();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuDown(0)) {
+            w.Func_CE250();
+            g_sfx.PlayKbMove();
+            return;
+        }
+        if (g_race.input.MenuAccept(0)) {
+            w.Func_CF2E0(w.m_page.type, w.m_page.index);
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed12(0)) {
+            w.Func_CDF80();
+            g_sfx.PlayKbSelect();
+            return;
+        }
+        if (g_race.input.MenuPressed13(0)) {
+            g_sfx.PlayKbSelect();
+            w.SelectPage2();
+            return;
+        }
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage3();
+                return;
+            }
+        }
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
+        }
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            FinishForm();
+        }
+        return;
+    }
+    case 3:
+        CLobbyClient *lobby = &g_netSession.m_lobby;    // a virtual call (slot 3), not devirtualised
+        switch (lobby->GetRequestStatus()) {
+        case 0:
+            return;
+        case 2:
+            g_fe_557A6C = g_race.input.m_b38;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            if (!g_sfx.m_started) {
+                g_sfx.m_started = true;
+                if (g_sfx.m_enabled)
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, true, 0.0f);
+                else
+                    g_sfx.Play(0, kSoundFeStart, 0.4f, 1.0f, false, 0.0f);
+            }
+            return;
+        case 1: {
+            int code = g_netSession.m_lobby.m_resultCount;
+            g_netSession.m_lobby.m_failed = false;
+            g_netSession.m_lobby.m_busy = false;
+            g_netSession.m_lobby.m_aborted = true;
+            s->state = 2;
+            g_widgetMgr.m_w0E70.Func_CCC90();
+            const unsigned short **strings = g_textBank->strings;
+            const unsigned short *text = strings[g_netSession.ErrorTextId(code)];
+            const unsigned short *button1 = 0;
+            const unsigned short *button2 = 0;
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+            return;
+        }
+        }
+        return;
+    }
+}
+
+// FUNCTION: 0x0008e8d0?Func_8E8D0@COnlineScreen3AC02C@@ (NONMATCHING ~116 of ~446 lines differ: the game keeps ONE prompt tail (text in EBP) at the last-char e-mail copy with the strchr-failure copy after the ret jumping back into it; ours merges the tail at the last copy and keeps text in ECX, and the length-fail tail uses EDI/EBP swapped; tried: goto prompt with break/badmail label, g_fe_550E8C escape (fixed the store order))
 // The typed text was accepted: stores it in the field the form is on (0 name, 1 password, 2 its
 // confirmation, 3 e-mail) and checks it. A bad entry shows a message; otherwise the form can go on.
 void COnlineScreen3AC02C::Func_8E8D0()
