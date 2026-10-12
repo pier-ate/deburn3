@@ -67,6 +67,11 @@ def own_paths(b, changed, tus=None):
         if cur:
             blocks.append(cur)
         txt = "\n".join("\n".join(b) for b in blocks if not foreign.search(" ".join(b)))
+        # brace lists `src/ai/{ai_003,ai_004}.cpp` / `harness/x/{a.drv,b.stubs}.cpp` name several files: expand them
+        # (p576 listed 45 files that way and only its plain-path header was staged)
+        def _expand(m):
+            return " ".join(m.group(1) + part + m.group(3) for part in m.group(2).split(","))
+        txt = re.sub(r"((?:include|harness|src)/[\w./-]*)\{([\w.,-]+)\}([\w./-]*)", _expand, txt)
         out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
     out |= stand_in_paths(b, changed)
     return out
