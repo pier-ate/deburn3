@@ -2392,14 +2392,13 @@ static inline CMvpScoreMode *ScoreMode() { return RawAt<CMvpScoreMode *>(g_sessi
 
 #define P_(T, off) (*(T *)(p + (off)))
 
-#ifdef B3_MVP   // the mvploop20/53 drafts up to DetectAndScoreTailgating's neighbour (0x1959A0 matched above)
-// ---- mvploop53: the boost-earning detectors ScoreUpdate calls at 0x193A04..0x193A32 -------------------------
+// ---- mvploop53 (p556: harness-visible, the B3_MVP gate is gone): the boost-earning detectors ScoreUpdate calls at 0x193A04..0x193A32 -------------------------
 // The mvploop20 draft above left them out, so the player earned boost only from oncoming/drift and the lap
 // award (the bar stayed at level 1). Drafted from the disassembly; not matched. Score.cfg tuning (the .data
 // image values):
 extern float g_score3F73A0;        // 0x003F73A0 (5.0) air: tracker value before boost is paid
 extern float g_score3F73A4;        // 0x003F73A4 (2.0) air: boost per unit
-extern float g_score3F73C0;        // 0x003F73C0 (2.0) near miss: clearance (m) between the two boxes
+// 0x003F73C0 (2.0) near miss: clearance (m) between the two boxes = g_nearTrafficMargin (traffic/trafficcar.h)
 extern float g_score3F73C4;        // 0x003F73C4 (30.0) near miss: minimum speed (mph)
 extern float g_score3F73C8;        // 0x003F73C8 (30.0) near miss: streak ends below this speed (mph)
 extern float g_score3F73CC;        // 0x003F73CC (60.0) near miss: boost per near miss
@@ -2448,10 +2447,10 @@ static void MvpScorePoints(char *p, int pts)
     }
 }
 
-// FUNCTION: 0x00195dd0 CB3Score::DetectNormalNearMiss (NONMATCHING MVP draft from the disassembly (mvploop53); progress=EAX, traffic driver=ECX, returns al)
+// FUNCTION: 0x00195dd0 DetectNormalNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=EAX, traffic driver=ECX, returns al; not tuned)
 // 2D (x/z) test of the racer's model box against the traffic car's: within +-4 m of height, and the closest
-// corner/edge distance under g_score3F73C0.
-static bool MvpDetectNormalNearMiss(char *p, char *tc)
+// corner/edge distance under g_nearTrafficMargin.
+bool DetectNormalNearMiss(char *p, char *tc)
 {
     char *r = P_(char *, 0xC8);
     float dy = *(float *)(tc + 0xA4) - *(float *)(r + 0x44);
@@ -2475,7 +2474,7 @@ static bool MvpDetectNormalNearMiss(char *p, char *tc)
              - (cz * *(float *)(r + 0x38) + *(float *)(r + 0x18) * cx + *(float *)(r + 0x48));
     float dx = (*(float *)(tc + 0x70) * tcx + tcz * *(float *)(tc + 0x90) + *(float *)(tc + 0xA0))
              - (cx * *(float *)(r + 0x10) + cz * *(float *)(r + 0x30) + *(float *)(r + 0x40));
-    float clear = g_score3F73C0;
+    float clear = g_nearTrafficMargin;
     if (Sqrt(thx * thx + thz * thz) + Sqrt(hx * hx + hz * hz) + clear < Sqrt(dx * dx + dz * dz))
         return false;
     if (dx * ax + dz * az < 0.0f) { ax = -ax; az = -az; }      // own axes towards the traffic car
@@ -2518,12 +2517,12 @@ static bool MvpDetectNormalNearMiss(char *p, char *tc)
     return best < clear * clear;
 }
 
-// FUNCTION: 0x00194ee0 CB3Score::DetectAndScoreNearMiss (NONMATCHING MVP draft from the disassembly (mvploop53); progress=ESI)
+// FUNCTION: 0x00194ee0 DetectAndScoreNearMiss (NONMATCHING harness-visible draft from the disassembly (mvploop53, p556); progress=ESI; not tuned)
 // Up to 8 traffic cars seen near (+0x3E8 ids, +0x3F0 last-near times, +0x410 armed flags). A car that was near
 // and has been left behind counts one near miss: boost g_score3F73CC (the inlined CBoostBar::Add, no replay
 // test), points count*20, the streak tracker +0x418 steps up its level. The streak ends 5 s after the last one
 // or below 30 mph and pays g_score3F74E4[level] (message 0x74).
-static void MvpDetectAndScoreNearMiss(char *p)
+void DetectAndScoreNearMiss(char *p)
 {
     float mph = MvpMph(*(float *)(P_(char *, 0xC8) + 0x64));
     int slot = *(signed char *)(P_(char *, 0xC8) + 0x19BC);
@@ -2531,7 +2530,7 @@ static void MvpDetectAndScoreNearMiss(char *p)
     for (int k = 0; k < n; k++) {
         unsigned char id = g_nearTraffic[slot][k];
         char *tc = (char *)g_trafficDrivers + id * 0x180;
-        if (!MvpDetectNormalNearMiss(p, tc))
+        if (!DetectNormalNearMiss(p, tc))
             continue;
         char *veh = *(char **)(tc + 0x10C);
         if (veh)
@@ -2618,9 +2617,7 @@ static void MvpDetectAndScoreNearMiss(char *p)
     P_(float, 0x3DC) = P_(float, 0xC);
 }
 
-// 0x1959A0 DetectAndScoreTailgating: the matched definition is above the B3_MVP block.
-
-#endif // B3_MVP (DetectNonSlamTakedowns 0x194A80 below is harness-visible, p555; reopened after it)
+// 0x1959A0 DetectAndScoreTailgating: the matched definition is above.
 
 #define P_(T, off) (*(T *)(p + (off)))
 
@@ -2658,7 +2655,7 @@ static void MvpInlineBoost(char *p, float boost)
         P_(float, 0x104) = P_(float, 0x100);
 }
 
-// FUNCTION: 0x00194a80 CB3Score::DetectNonSlamTakedowns (NONMATCHING not tuned: draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI)
+// FUNCTION: 0x00194a80 DetectNonSlamTakedowns (NONMATCHING not tuned: draft from the disassembly (mvploop56), harness-visible (p555); progress=ESI)
 // Per racer i: while i's takedown flag (+0x55E[i]) is up and neither car was rammed in the last second, the timer
 // +0x528[i] (start +0x540[i]) runs; past 0.3 s it is our takedown of i (+0x580 = i): the grade time +0x564 grows,
 // the grade +0x575 steps up the table at +0x570, boost 15/s goes into the bar. The first frame without one pays
@@ -2798,13 +2795,12 @@ bool DetectCrashNearMiss(char *p, int idx, const CMatrix *m, const char *b)
     return false;
 }
 
-#ifdef B3_MVP
-// FUNCTION: 0x00195490 CB3Score::DetectAndScoreCrashEscape (NONMATCHING MVP draft from the disassembly (mvploop56); progress=EAX)
+// FUNCTION: 0x00195490 DetectAndScoreCrashEscape (NONMATCHING harness-visible draft from the disassembly (mvploop56, p556); progress=EAX; not tuned)
 // Above 70 mph: crashed rivals (not ours) and crashed traffic near our slot are tested with DetectCrashNearMiss;
 // one we were near and have left for 1 s is a crash escape: count +0x434, boost 120 (inlined Add), the award
 // (ScoreCrashEscapeAward 0x199AB0). +0x438[i] near last frame, +0x440[i] left time, +0x458[i] last escape,
 // +0x470[i] kind (0xC rival, else the flow car's +0x2420), +0x488[i] height above us.
-static void MvpDetectAndScoreCrashEscape(char *p)
+void DetectAndScoreCrashEscape(char *p)
 {
     char *own = P_(char *, 0xC8);
     float mph = MvpMph(*(float *)(own + 0x64));
@@ -2884,6 +2880,7 @@ static void MvpDetectAndScoreCrashEscape(char *p)
     }
 }
 
+#ifdef B3_MVP
 // FUNCTION: 0x001935f0 (NONMATCHING MVP draft from the disassembly; progress=EAX; not tried for a match)
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -2991,8 +2988,8 @@ void ScoreUpdate(CRaceProgress *progress)
             float len = d.Length();
             P_(float, 0x288) += len;
             DetectNonSlamTakedowns(p);                     // 0x194A80 (mvploop56)
-            MvpDetectAndScoreNearMiss(p);                       // 0x194EE0
-            MvpDetectAndScoreCrashEscape(p);                    // 0x195490 (mvploop56)
+            DetectAndScoreNearMiss(p);                          // 0x194EE0
+            DetectAndScoreCrashEscape(p);                       // 0x195490 (mvploop56)
             DetectAndScoreTailgating(progress);                 // 0x1959A0
             ScoreWindowAwards(progress);
             Func_197260(progress);

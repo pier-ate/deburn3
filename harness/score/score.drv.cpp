@@ -241,9 +241,30 @@ extern "C" __declspec(dllexport) bool HarnessEntryNearMiss(char *p, int idx, con
 }
 // 0x194A80 (progress=ESI): called from CB3Score::Update 0x1935F0 (an MVP draft), p555.
 void DetectNonSlamTakedowns(char *p);
+// p556: data the near-miss / crash-escape drafts read (0x194EE0, 0x195490).
+float g_score3F73D0 = 5.0f;
+extern float g_nearTrafficMargin;       // defined in score.p510.cpp
+unsigned char g_nearTraffic[6][8];
+unsigned char g_numNearTraffic[6];
+unsigned char g_mvpProx64B310[0x70];
+char *g_mvpFlowCars731E90[256];
+void *volatile harness_escape_nm[] = { &g_score3F73D0, g_nearTraffic, g_numNearTraffic, g_mvpProx64B310,
+                                       g_mvpFlowCars731E90, &g_nearTrafficMargin };
+bool DetectNormalNearMiss(char *p, char *tc);   // 0x195DD0 (progress=EAX, traffic driver=ECX)
+void DetectAndScoreNearMiss(char *p);       // 0x194EE0 (progress=ESI)
+void DetectAndScoreCrashEscape(char *p);    // 0x195490 (progress=EAX)
 extern "C" __declspec(dllexport) void HarnessEntryTakedowns(char *p)
 {
     DetectNonSlamTakedowns(p);
+    DetectAndScoreNearMiss(p);
+    DetectAndScoreCrashEscape(p);
+}
+// second call sites: a single-caller function would be inlined into the entry (symbol not found)
+extern "C" __declspec(dllexport) void HarnessEntryNearMiss2(char *p)
+{
+    DetectAndScoreNearMiss(p);
+    DetectAndScoreCrashEscape(p);
+    g_sinkS = DetectNormalNearMiss(p, p + 0x100);
 }
 // ScoreLapEvent 0x194600 (p555) callees: CRacer::Retire 0x18E050 (this=EAX, reason on the stack, ret 4) and the
 // single race's second rules object.

@@ -2195,6 +2195,7 @@ void CEntityMgr::Func_1AA720()
     EntityBankPost_111850(m + 0x3C910);
     EntityMgr_RetireLate(this);
 }
+#endif  // B3_MVP (the includes and declarations below are visible to the harness for EntityMgrSetLobbyCursor 0x1AE6F0)
 
 // ---- 0x1AE340 EntityMgr_Prepare: one view's 3D frame (MVP draft, round 17) ----
 // The B3_ENTITYMGR_PREPARE_BODY version above calls address-named stand-ins; this one calls the
@@ -2227,100 +2228,32 @@ extern D3DSurface *g_effectSavedDepth;                              // 0x004A1D0
 // 0x150 bytes, so Field<float>(env, 0x180) read past it (tools/mvpsizecheck.py OVERRUN-OURS).
 extern float g_envSkyBandVLo;                                       // 0x0060E1C0
 extern float g_envSkyBandVHi;                                       // 0x0060E1C4
-static void Mvp_EnvPrepareView_1891F0(CEnvironment *env)
-{
-    C2DColour colour = { 0.5f, 0.5f, 0.5f, 1.0f };
-    CVec2 origin;
-    origin.x = 0.0f;
-    origin.y = 0.0f;
-    if (!Field<char>(env, 0x14C))
-        return;
-    CVec4 sunDir = Field<CVec4>(env, 0xB0 + Field<int>(env, 0x130) * 0x40);
-    PushEffectTarget();
-    char *tex = (char *)g_sunTexA;
-    if (tex) {
-        g_rwXbStageTexture[0] = tex;
-        if (Field<unsigned char>(tex, 0x69))
-            D3DDevice_SetPalette(0, Field<D3DPalette *>(tex, 0x14));
-    } else {
-        g_rwXbStageTexture[0] = 0;
-    }
-    HudBeginBatch();
-    Set2DStateA(3);
-    Set2DMode(3);
-    // u of the time-of-day column: racer 0's clock (g_entityMgr+0x12CBE8 float, +0x12CBEC int) over the
-    // track record's +8 (g_pickupState[0] = g_entityMgr+0x12B764).
-    char *track = Field<char *>(&g_entityMgr, 0x12B764);
-    float u = 0.015625f;
-    if (track)
-        u = ((float)Field<int>(&g_entityMgr, 0x12CBEC) + Field<float>(&g_entityMgr, 0x12CBE8))
-            / (float)Field<int>(track, 8) * 0.46875f + 0.015625f;
-    CVec2 corners[26];
-    CVec2 uvs[26];
-    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
-    uvs[0].x = u; uvs[0].y = 0.015625f; uvs[1].x = u; uvs[1].y = 1.015625f;
-    Draw2DRects(corners, &colour, &origin, 1, uvs);
-    float angle, radial;
-    EnvDirToAngle(&angle, (const float *)&sunDir, &radial);
-    float u0 = 15.5f - angle;
-    float u1 = u0 + 1.0f;
-    float v = (0.5f - (1.0f - 0.0f - radial)) * 24.0f;
-    if (v > 24.0f)
-        v = 24.0f;
-    Set2DMode(7);
-    int k = 0;
-    for (int i = 0; i < 12; i++) {
-        corners[2 * i].x = 0.0f;
-        corners[2 * i].y = (float)k;
-        uvs[2 * i].x = u0;
-        uvs[2 * i].y = v * 0.03125f;
-        k += 2;
-        float r = sqrtf((float)k * 0.041666668f);
-        v = (0.5f - (1.0f - r - radial)) * 24.0f;
-        if (v > 24.0f)
-            v = 24.0f;
-        corners[2 * i + 1].x = 64.0f;
-        corners[2 * i + 1].y = (float)k;
-        uvs[2 * i + 1].x = u1;
-        uvs[2 * i + 1].y = v * 0.03125f;
-    }
-    corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
-    uvs[24].x = u0; uvs[24].y = g_envSkyBandVLo;
-    uvs[25].x = u1; uvs[25].y = g_envSkyBandVHi;
-    Draw2DRects(corners, &colour, &origin, 13, uvs);
-    Set2DMode(4);
-    corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
-    uvs[0].x = u + 0.5f; uvs[0].y = 0.015625f; uvs[1].x = u + 0.5f; uvs[1].y = 1.015625f;
-    Draw2DRects(corners, &colour, &origin, 1, uvs);
-    if (g_2dBatchCount)
-        Flush2D();
-    HudEndBatch();
-    D3DDevice_SetRenderTarget(g_effectSavedTarget, g_effectSavedDepth);
-    D3DResource_Release((D3DResource *)g_effectSavedTarget);
-    if (g_effectSavedDepth)
-        D3DResource_Release((D3DResource *)g_effectSavedDepth);
-}
-#include "render/water.h"                                                            // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
+// (0x1891F0 is the real CEnvironment::PrepareView in world/environment.cpp; the MVP draft that stood here is gone.)
+#include "render/water.h"                                                           // RenderEnvCube 0x0003FA20, RenderLobbyCube 0x0003FEE0
 // ---- 0x1ADA40: the stream's environment-cube pass (MVP draft, mvp_loop26) ----
 // Called per cube face by 0x3FA20 (render/water.cpp). Culls the blocks against the face frustum, sets
 // RS 0x43 (wrap) = 0x10101 and stage-0 address states 3/4 = 2, 5 = 1, then draws the second block row's
 // light chains (0x1AD5E0, block at stream+0xC4) [0, +0x71) when gm+0x58. Not drafted: the light-volume
 // pass that follows (gm+0x5A: CLightVolume::Setup 0x3A740 and 0x3A840/0x3AAD0 per block).
+#ifdef B3_MVP
 extern "C" void __stdcall Mvp_RenderStreamCube_1ADA40(void *stream)
 {
     RenderStreamCube((CWorldStream *)stream);   // the real 0x1ADA40 (above the B3_MVP section); callers in render/water.cpp keep this name
 }
+#endif  // B3_MVP
 #include "world/trafficnet.h"                                      // RenderTraffic 0x001A4710 (src/world/trafficmodels.cpp)
 // (0x1ADD60 is RenderStreamDecals, above the B3_MVP section.)
 void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);               // 0x0017F7E0 (render/render_006.cpp)
 void __stdcall DrawResultTags(CRaceResults *results, int view);     // 0x0018EA50 (view=EAX; vehicle_012.cpp)
 extern "C" void *g_rwXbStageTexture[4];                            // 0x0075DB70
 
+#ifdef B3_MVP
 // MVP forwarders: SetVSConstant4/1 are src names of d3d8ltcg's fastcall
 // @D3DDevice_SetVertexShaderConstant4@8 (0x34F8F0) / ...Constant1@8; as traps the view/projection
 // constants of ReflectView, SetViewTransforms and the environment never reached the GPU (round 17 r4).
 void SetVSConstant4(int reg, const void *data) { D3DDevice_SetVertexShaderConstant4(reg, data); }
 void SetVSConstant1(int reg, const void *data) { D3DDevice_SetVertexShaderConstant1(reg, data); }
+#endif  // B3_MVP
 
 // (0x3DA90, the view composite, is CGraphicsManager::CompositeView in render/water.cpp since p517; the round-17
 // draft and its B3_MVP_NO_QUARTER_COPY fallback are gone.)
@@ -2330,6 +2263,7 @@ void DrawScreenBlur2(const float *p);                               // 0x000474D
 
 #include "score/scoreshadow.h"
 
+#ifdef B3_MVP
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -2341,7 +2275,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 
     stream->Link();
     g_environment.m_130 = flag;
-    Mvp_EnvPrepareView_1891F0(&g_environment);
+    g_environment.PrepareView();
     // 0x3FA20 renders the six faces of the environment cube map from racer+0x12B810 when 0x73A190/94
     // are set, and always ends by restoring the back buffer (MVP draft in render/water.cpp, round 26:
     // with only the restore the cube stayed black and the player car body read near-black).
@@ -2428,6 +2362,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
+#endif  // B3_MVP
 
 // ---- 0x1AE6F0 the lobby / car-select 3D pass (MVP draft from the disassembly, mvp_loop84) ----
 // Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feCurrentScreen is
@@ -2466,7 +2401,7 @@ static void Mvp_FlipLobbyCar(char *car)
 struct SBlurTune;
 extern SBlurTune g_blurTune;                                        // 0x004D6FE0 (+0x25 a flag; render/radialblur.cpp)
 
-// FUNCTION: 0x001ae6f0 (NONMATCHING MVP draft, mvploop84; not a harness target: its ~25 callees are address-named or in other TUs, like EntityMgr_Prepare 0x1AE340 above)
+// FUNCTION: 0x001ae6f0 (NONMATCHING harness-visible draft from the disassembly (p556); not tuned: callees are linked with /FORCE:UNRESOLVED)
 void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
 {
     char *base = (char *)mgr;
@@ -2476,7 +2411,7 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
     zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f; zero.w = 0.0f;
 
     g_environment.m_130 = 0;
-    Mvp_EnvPrepareView_1891F0(&g_environment);
+    g_environment.PrepareView();
     RenderLobbyCube(&g_graphicsManager, car ? (const CVec4 *)(car + 0x40) : &zero);
     g_graphicsManager.RenderWater(1);                               // BeginView(1) + the view block refresh
     g_graphicsManager.PushRenderTarget(1);
@@ -2530,4 +2465,3 @@ void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor)
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
-#endif  // B3_MVP

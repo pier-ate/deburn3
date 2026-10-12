@@ -1,4 +1,5 @@
 // Harness driver for src/debug/entitymgr.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "debug/entitymgr.h"
 #include "app/racetask.h"
 #include "assets/idlist.h"
@@ -129,6 +130,12 @@ extern "C" __declspec(dllexport) void HarnessEntry6(void *buf, int player)
 extern "C" __declspec(dllexport) void HarnessEntry7(void *buf, int player)
 {
     ((SDebugWallBuffer *)buf)->GatherWalls(player);
+}
+// 0x1AE6F0 EntityMgrSetLobbyCursor: FeLoaderSlot3 0x14D20 pushes (cursor, &g_entityMgr); ret 8.
+void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor);
+extern "C" __declspec(dllexport) void HarnessEntry8(int cursor)
+{
+    EntityMgrSetLobbyCursor((CEntityMgr *)g_entityMgrStorage, cursor);
 }
 extern "C" __declspec(dllexport) void HarnessEntry3()
 {

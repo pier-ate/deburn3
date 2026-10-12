@@ -861,7 +861,7 @@ int CB3AIDriver::CalcDifficultyIndex()
     return 0;
 }
 
-#ifdef B3_MVP   // MVP draft: no harness driver yet
+#ifdef B3_MVP   // p556: harness-visible costs UpdateRoadDistance 0x178190 its match (this=EBX -> stack); 4 runs, not resolved
 // The segment reached from node `n` of `s` along link `link` (0 / 1), or 0 at the end of the track.
 static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsigned short *next)
 {
@@ -870,7 +870,7 @@ static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsi
     return nd.m_seg[link] == 0xFF ? 0 : &g_roadSegs[nd.m_seg[link]];
 }
 
-// FUNCTION: 0x00176290 (NONMATCHING MVP draft from the disassembly (mvploop50); ret 4, planner on the stack)
+// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING harness-visible draft from the disassembly (mvploop50, p556); ret 4, planner on the stack; not tuned)
 // CB3AITarget::UpdateCurrentSegment. Keeps the planner's segment/node (+0x1D4/+0x1D8) on the car:
 // - no node yet: the driver's segment/node if clear, else the clear neighbour along link 0/1 (both clear: the
 //   side of the lane centre the driver is on), else the nearest drivable segment (0x173CB0);
@@ -881,7 +881,7 @@ static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsi
 // The original's flag [esp+0xf] (the link-0 neighbour was clear, first arm) is never written when the planner
 // already has a node, so the end-of-track arms read stack garbage there; the draft uses false (try link 1).
 // Always returns true.
-static bool MvpUpdateCurrentSegment(CAIPlanner *pl)
+bool UpdateCurrentSegment(CAIPlanner *pl)
 {
     char *self = (char *)pl;
     const char *drv = (const char *)pl->m_driver;
@@ -1034,7 +1034,7 @@ static bool MvpUpdateCurrentSegment(CAIPlanner *pl)
     return true;
 }
 
-// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING MVP draft from the disassembly (mvploop16; head redrafted mvploop50))
+// FUNCTION: 0x00175b10 ?UpdateTarget@CAIPlanner@@QAEXXZ (NONMATCHING harness-visible draft from the disassembly (mvploop16, p556); not tuned)
 // CB3AITarget::Update. Keeps the planner's target segment/node (+0x1D4/+0x1D8) in step with the driver's road
 // position (driver+0x18C4/+0x18C8/+0x18CA), advances the lane-change state m_1f8 (0 -> 1 -> 2 -> 4) when the car
 // passes the lane nodes m_214/m_216/m_218 (or is close to / level with its target point), and refreshes the
@@ -1052,7 +1052,7 @@ void CAIPlanner::UpdateTarget()
         m_296 = false;
         force = true;
     }
-    if (!MvpUpdateCurrentSegment(this))
+    if (!UpdateCurrentSegment(this))
         return;
     CRoadSeg *dseg = *(CRoadSeg *const *)(drv + 0x18C4);
     if (seg != dseg) {

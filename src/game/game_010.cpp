@@ -541,6 +541,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     }
 }
 
+#endif // B3_MVP
+
 // The glyph strip is quads of 4 vertices joined by 2 degenerate ones (count = 6 * quads - 2): after the
 // quads moved, copy each junction's ends again (vertex 4 = 3, vertex 5 = 6, ...), last junction first.
 static void PromptFixStripJoins(int count)
@@ -552,7 +554,7 @@ static void PromptFixStripJoins(int count)
     }
 }
 
-// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING MVP draft from the disassembly (mvploop72); not compared)
+// FUNCTION: 0x0005b670 PromptDrawB (NONMATCHING harness-visible draft from the disassembly (mvploop72, p556); not tuned)
 // Draw callback of prompt type 2 (the CRASHED! title): while the sprite's animation value t (view +0x0C)
 // is below 1, the glyphs appear left to right (1.5 t of them), a lens bulge sweeps along the text and
 // every vertex wobbles by cosines of t and its position (amplitude 0.8 - t); the text is drawn with
@@ -692,7 +694,6 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
                       (float)view->m_12 * 0.003921569f);
     Set2DMode(0);
 }
-#endif // B3_MVP
 
 #include "game/eventrequest.h"
 

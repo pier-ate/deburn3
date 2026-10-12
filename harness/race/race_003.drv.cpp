@@ -1,4 +1,5 @@
 // Harness driver for src/race/race_003.cpp.
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "race/playerflow.h"
 #include "common/pin.h"
 #include "common/conv.h"
@@ -154,21 +155,19 @@ struct CModeObject { char pad[4]; };
 CModeObject *g_activeMode;
 CModeObject  g_splitMode;
 int g_score0, g_score1;
-struct CSplitView
-{
-    char  pad[0x10];
-    void Apply(int lead);
-};
-CSplitView g_splitView;
+#include "render/graphicsmgr.h"
+char g_graphicsManagerStorage[sizeof(CGraphicsManager)];
+#pragma comment(linker, "/alternatename:?g_graphicsManager@@3VCGraphicsManager@@A=?g_graphicsManagerStorage@@3PADA")
+void *volatile g_pinGraphicsManager = g_graphicsManagerStorage;
 void NotifyLeader();
-// 0x2F380: this=EDI (live across two calls), lead on the stack, ret 4.
-void CSplitView::Apply(int lead)
+// 0x2F380 CGraphicsManager::SetView: this=EDI (live across two calls), lead on the stack, ret 4.
+void CGraphicsManager::SetView(int lead)
 {
     CONV_STACK(lead);
     g_fp();
-    g_sink = pad[0] + lead;
+    g_sink = ((char *)this)[0] + lead;
     g_fp();
-    g_sink = pad[1] + lead;
+    g_sink = ((char *)this)[1] + lead;
 }
 // 0x15D6C0: this=ECX, result in XMM0.
 static int g_shift;
@@ -244,8 +243,10 @@ void CFlowPartState::Init(CPlayerFlow *flow)
     g_sink = (int)flow;
     g_fp();
 }
+void EntityMgr_ResetPlayerFlow(void *flow);      // 0x1674B0 (flow=ESI): EntityMgr 0x1AA640 per flow
 extern "C" __declspec(dllexport) void HarnessEntry(CPlayerFlow *flow, int idx)
 {
+    EntityMgr_ResetPlayerFlow(flow);
     g_stateDummy.OnMessage(idx, (int)flow, idx + 1, idx + 2);
     g_stateDummy3Ptr->OnMessage(idx, (int)flow, idx + 1, idx + 2);
     flow->Setup(idx);

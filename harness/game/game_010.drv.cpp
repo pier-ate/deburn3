@@ -13,7 +13,6 @@ volatile int g_g010Sink;
 
 struct CPromptTextView;
 void PromptDrawA(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_g010Sink = 1; }
-void PromptDrawB(CHudSprite *spr, void *ctx) { ASM_OPAQUE(); g_g010Sink = 2; }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CHudSprite *s, CFont *font, const wchar_t *text, const CVec2 *pos,
                                                    const CVec2 *pivot, const CVec4 *colour, int a, int b, int c,
@@ -73,6 +72,7 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     (void)stage;
 }
 void *g_keep2dSetPalette = (void *)&D3DDevice_SetPalette;
+void Set2DMode(int mode) { g_g010Sink = mode; g_g010Fp(); g_g010Sink += mode; }   // 0x1C82E0 (mode=ESI)
 void Flush2D()
 {
     g_g010Fp();

@@ -5,6 +5,7 @@
 #include "race/flowrecord.h"
 #include "core/conv.h"
 #include "app/racetask.h"
+#include "render/graphicsmgr.h"         // g_graphicsManager.SetView 0x2F380 (NotifyLeader)
 
 // TODO(merge): CRaceObj +0x2E210 (include/game/raceobj.h).
 extern float         g_raceFrameTime;   // 0x004D53B0
@@ -206,12 +207,6 @@ extern CModeObject *g_activeMode;       // 0x004D5370
 extern CModeObject  g_splitMode;        // 0x004D4798
 extern int g_score0;                    // 0x00738748
 extern int g_score1;                    // 0x00739798
-struct CSplitView
-{
-    char  pad[0x10];
-    void Apply(int lead);               // 0x0002F380 (this=EDI, lead on the stack, ret 4)
-};
-extern CSplitView g_splitView;          // 0x004D6170
 
 // FUNCTION: 0x00167ec0
 // Tells the two flows which player leads in split-screen (flow 0 gets message 0xC alone otherwise).
@@ -221,7 +216,7 @@ void NotifyLeader()
         int lead = g_score0 <= g_score1;
         ((CStateMachine *)&g_playerFlows[lead])->Notify(0xC, 0);
         ((CStateMachine *)&g_playerFlows[lead != 1])->Notify(0xE, 0);
-        g_splitView.Apply(lead);
+        g_graphicsManager.SetView(lead);    // 0x2F380 (this=EDI, lead on the stack, ret 4)
         return;
     }
     ((CStateMachine *)&g_playerFlows[0])->Notify(0xC, 0);
@@ -626,7 +621,6 @@ void CPlayerFlow::Tick(float dt)
     }
 }
 
-#ifdef B3_MVP
 // mvploop20: the race start of a player flow. It was a trap, so m_c44 stayed 0 (Tick 0x167940 returned at once:
 // no camera sub-state ever ran) and g_viewCamera.m_target (0x4D6268) kept the front end's car-show target: the
 // race view never followed the car.
@@ -657,7 +651,7 @@ static inline CReplaySlot *MvpShotSlot(char *req, int racer, int idOfs)
     return AcquireSlot(id);
 }
 
-// FUNCTION: 0x001674b0 (NONMATCHING MVP draft from the disassembly; flow=ESI, returns 1 in AL; not tried for a match)
+// FUNCTION: 0x001674b0 (NONMATCHING harness-visible draft from the disassembly (p556); flow=ESI, returns 1 in AL; not tuned)
 // Per-player race start (EntityMgr 0x1AA640 for each flow): clears the clocks, resets the sub-states, points the
 // camera-shot requests at the player's racer, wires the sub-state table m_states[0..19], starts the camera context
 // at +0x250 and makes it the view camera's target, then marks the sub-states live (+0xC44).
@@ -754,4 +748,3 @@ void EntityMgr_ResetPlayerFlow(void *flowp)
     if (cur && cur->m_id == 0xBA38E63A96099FBFui64 && g_47A100 == 2)
         flow->m_camera.Start();
 }
-#endif
