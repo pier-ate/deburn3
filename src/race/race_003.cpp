@@ -363,6 +363,10 @@ extern bool          g_raceAfterClip; // 0x0047A130 the after clip loaded
 extern bool          g_raceCam47A131; // 0x0047A131
 extern bool          g_replayCamera;  // 0x0047A132 the intro clip loaded
 
+// esc65: the body below holds a CVec4 (and esp): called directly from it, InitCamTuning 0x160B90 took EBX away
+// from CValueRegistry::Register 0x1AEDB0 below it in the final link (esc57). A wrapper with no aligned object.
+static __forceinline void LoadRaceFlow_InitCamTuning(char *tuning) { InitCamTuning(tuning); }
+
 // FUNCTION: 0x00167220
 // The race camera load step (polled by EntityMgr_LoadStep): takes the camera data block, then loads the
 // intro clip (Data\Intro.kfs) and the after clip (Data\After.kfs). Returns true when there is nothing to do.
@@ -379,7 +383,7 @@ bool EntityMgr_LoadRaceFlow()
         d->m_2974 = 0;
         d->m_2B20 = 0;
         d->m_2B24 = 0;
-        InitCamTuning(d->m_tuning);
+        LoadRaceFlow_InitCamTuning(d->m_tuning);
     }
     switch (g_raceCamStep) {
     case 0: {

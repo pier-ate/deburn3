@@ -248,7 +248,7 @@ static __forceinline unsigned int PackScrapeColour(float a, float r, float g, fl
     return c;
 }
 
-#if defined(B3_MVP)   // MVP links only (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP and final links (esc65) (mvp_loop57: without it the skid/scrape trails are never drawn, a trap; no fault in r4/r5 after the CScrapeType alignment fix)
 // esc44_parked cause (not yet fixed): the constant 1 of the inlined RwXbSetRenderState dirty stores in the switch
 // shares one constant web with the loop's `j & 1`; ours keeps it in EDI (live into the loop), so count takes ECX.
 // The game keeps 1 in ECX for the switch only (`and eax,1` immediate in the loop), count in EDX. Probe: with the

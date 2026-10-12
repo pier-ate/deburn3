@@ -1101,6 +1101,9 @@ extern CSlotState16 g_slotStateB[];     // 0x003FA0E4 (local owner 2)
 extern CSlotState16 g_slotStateC[];     // 0x003F9DC4 (any other owner)
 extern int g_localOwnerId;
 bool FixupLoadedModel(void *buffer);    // 0x000310F0 (buffer=ESI)
+// esc65: 0x18D0E0 below is aligned (and esp); called directly from it, FixupLoadedModel's callee
+// RelocateBlurFile 0x31010 lost its EBX parameter in the final link (esc57). A wrapper with no aligned object.
+static __forceinline bool CallFixupLoadedModel(void *buffer) { return FixupLoadedModel(buffer); }
 
 // A matrix copy as four movaps pairs (the game copies the rows inline; CMatrix::operator= would be a call under inline_depth(0)).
 static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix *src)
@@ -1171,7 +1174,7 @@ bool C_vt_003B11C8::Func_18D0E0()
         if (!v->m_19aa)
             return false;
         if (v->m_19a4)
-            FixupLoadedModel(v->m_50);
+            CallFixupLoadedModel(v->m_50);
         v->m_19a4 = 0;
         v->m_1978 = 23;
     // fall through

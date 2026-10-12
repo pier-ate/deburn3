@@ -1,5 +1,6 @@
 // Player car simulation, small members (provisional; config/tu_split.csv tu 379, 0x117240-0x120800).
 #include "core/hconst/h1.h"
+#include "core/rdataconst.h"
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h5.h"
@@ -233,6 +234,11 @@ extern char g_modeA[];                  // 0x004D4FFC (app/racetask.h)
 extern char g_modeB[];                  // 0x004D5070 (app/racetask.h)
 extern bool g_hudShowIcon;              // 0x004AE1DC (hud/hudwidget.h)
 
+// esc65: this body is aligned (and esp); called directly from it, CMemStream::Write/Read 0x1C9500/0x1C9580
+// lost their this=EBX in the final link (esc57). Wrappers that hold no aligned object.
+static __forceinline int CtlStreamRead(CMemStream *s, void *data, int size) { return s->Read(data, size); }
+static __forceinline int CtlStreamWrite(CMemStream *s, const void *data, int size) { return s->Write(data, size); }
+
 // FUNCTION: 0x00118410 (NONMATCHING instruction mix agrees up to the pad/button reads, but the game keeps car in ESI and the pad in EBX (ours the reverse; the game loads the car argument late, after IsShowingReplay and the session test) and its frame is 0x124 vs ours 0xd8 (more live locals: the quaternion/matrix temporaries are separate slots); the AddAward slot argument (EAX, hidden in the pseudo-C) is a guess (racer+0x27D0); tried: plain-float m_B0 (an aligned CVec4 in the view shifted every field by 0x10), pad/car local order)
 // The per-frame control update of a player car: pad -> CCarControls (or the replayed/recorded packet), the boost
 // and music hooks, then the steer-assist rotation of the velocity. car on the stack, ret 4.
@@ -307,13 +313,13 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     CMemStream *s = (CMemStream *)&g_snapshot.f60;
     if ((unsigned)(s->m_size + (s->m_base - s->m_cur)) > 7) {
         CControlPacket pkt;
-        s->Read(&pkt, 8);
+        CtlStreamRead(s, &pkt, 8);
         if (!g_snapshot.f84) {
             s->m_cur -= 8;
             if (s->m_cur > s->m_high)
                 s->m_high = s->m_cur;
             car->m_controls.PackFull(&pkt, 0);
-            s->Write(&pkt, 8);
+            CtlStreamWrite(s, &pkt, 8);
             g_snapshot.f80++;
         }
         memset(&car->m_controls, 0, 0x1C);
@@ -573,7 +579,7 @@ void CListCursor::Next()
     if (m_index >= 0 && m_index < m_count) {
         m_index++;
         m_5C = 1;
-        m_58 = 0.35f;
+        m_58 = g_k39B2B0;
     }
 }
 
@@ -583,7 +589,7 @@ void CListCursor::Prev()
     if (m_index >= 2) {
         m_index--;
         m_5C = 1;
-        m_58 = 0.35f;
+        m_58 = g_k39B2B0;
     }
 }
 
@@ -747,7 +753,7 @@ struct CContactCar { char pad00[0xB0]; CVec4 m_b0; };
 bool PointsClose(const CVec4 *a, const CVec4 *b)
 {
     CVec4 d = Vec4Sub(*b, *a);
-    if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < 0.2f)
+    if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
         return true;
     return false;
 }
@@ -799,9 +805,9 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
                                        _mm_mul_ps(_mm_load1_ps(&src->y), r1)),
                             _mm_mul_ps(_mm_load1_ps(&src->z), r2));
     }
-    if (Abs(tri->n.y) < 0.2f) {
+    if (Abs(tri->n.y) < g_k3A69B4) {
         CVec4 d = Vec4Sub(p[0], p[1]);
-        if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < 0.2f)
+        if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
             return;
         if (PointsClose(&p[2], &p[0]))
             return;
@@ -820,7 +826,7 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
     total.v = sum;
     CVec4 c = total * (1.0f / (float)n);
     if (flat) {
-        if (c.y > 0.35f)
+        if (c.y > g_k39B2B0)
             return;
         acc->nWall.v = _mm_add_ps(acc->nWall.v, tri->n.v);
         acc->sumWall.v = _mm_add_ps(acc->sumWall.v, c.v);
@@ -850,7 +856,7 @@ bool PlayerContactCallback(CMeshItem *item, CVtCar *car)
             if (n.Dot(it->normal) > 0.5f)
                 return true;
         }
-        if (-0.7f > it->normal.y)
+        if (g_k39B264 > it->normal.y)
             return true;
         return AddContactTri(item, car);
     }
@@ -1197,7 +1203,7 @@ void CVehicle::Func_11FC60(int a, int b)
             JoltSmallInline(&g_race.input, player, 0.6f);
             break;
         case 1:
-            JoltLargeInline(&g_race.input, player, 0.8f, 0.6f, 0.2f);
+            JoltLargeInline(&g_race.input, player, 0.8f, 0.6f, g_k3A69B4);
             break;
         }
     }
@@ -1376,13 +1382,13 @@ void CVehicle::Func_1202A0(int type)
     case 17:
         f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
-        f = f * -0.7f;
+        f = f * g_k39B264;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 12: case 13:
         f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
-        f = f * -0.9f;
+        f = f * g_k39B260;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 14: case 15:
@@ -1394,7 +1400,7 @@ void CVehicle::Func_1202A0(int type)
     case 16: case 18: case 19: case 20:
         f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
-        f = f * -1.5f;
+        f = f * g_k39B258;
         imp = Vec4Add(imp, c0 * f);
         break;
     }
@@ -2302,10 +2308,10 @@ bool CVehicle::CastWheelRay(const CVec4 *top, const CVec4 *bot, int *idx, float 
             }
         }
         if (id == 0x26) {
-            CarAt<float>(CarAt<char *>(car, 0xCC4), 0x324) = 0.2f;
+            CarAt<float>(CarAt<char *>(car, 0xCC4), 0x324) = g_k3A69B4;
         } else {
             char *ps = CarAt<char *>(car, 0xCC4);
-            if (CarAt<float>(ps, 0x324) == 0.2f)
+            if (CarAt<float>(ps, 0x324) == g_k3A69B4)
                 CarAt<float>(ps, 0x324) = 1.2f;
         }
         cl = CarAt<CContactList *>(car, 0x200);
@@ -2366,7 +2372,7 @@ void CVehicle::Func_1239C0()
             W[0xB3] = 1;
             CContactList *cl = CarAt<CContactList *>(this, 0x200);
             const CVec4 *tri = (const CVec4 *)&cl->tris[idx];
-            *(CVec4 *)(W + 0x20) = tri[3].y < 0.2f ? m_matrix->row[1] : tri[3];
+            *(CVec4 *)(W + 0x20) = tri[3].y < g_k3A69B4 ? m_matrix->row[1] : tri[3];
             unsigned short id = (unsigned short)cl->ids[idx];
             int b = id & 0xFF;
             if (b <= 0x14 || (char)b == 0x26)
@@ -2915,7 +2921,7 @@ haveLock:
             }
             if (shift) {
                 FAT(int, c, 0x14A4) = 1;
-                FAT(float, c, 0x14A0) = 0.35f;
+                FAT(float, c, 0x14A0) = g_k39B2B0;
             }
         }
         if (FAT(int, c, 0x14B8) != 0) {
@@ -2944,7 +2950,7 @@ haveLock:
             c[0x152A] = c[0x1528] ? (c[0x1529] != 0) : 0;
         if (left < 0.5f && c[0x152A]) {
             if (!c[0x152B]) {
-                if (FAT(float, c, 0x1400) < 0.2f)
+                if (FAT(float, c, 0x1400) < g_k3A69B4)
                     c[0x152B] = 1;
             } else if (FAT(float, c, 0x1400) > 0.8f) {
                 if (!c[0x1446])
@@ -2997,7 +3003,7 @@ haveLock:
     if (brakeTh < 0.1f)
         brakeTh = 0.1f;
     if (FAT(int, FAT(char *, c, 0x13F4), 0x134C) != 3
-        && (brakeTh < FAT(float, c, 0x1404) || (FAT(float, c, 0x1400) > 0.2f && FAT(float, c, 0x1404) > 0.2f)))
+        && (brakeTh < FAT(float, c, 0x1404) || (FAT(float, c, 0x1400) > g_k3A69B4 && FAT(float, c, 0x1404) > g_k3A69B4)))
         slide = 1;
     float blend;
     int st = FAT(int, c, 0x1524);
@@ -3030,8 +3036,8 @@ haveLock:
         else
             FAT(float, c, 0x1438) += g_frameTime;
         float th = ((1.5f - FAT(float, c, 0x1400)) - (spd - 43.0f) * 0.04f) + FAT(float, c, 0x13A0);
-        if (th < 0.2f)
-            th = 0.2f;
+        if (th < g_k3A69B4)
+            th = g_k3A69B4;
         bool held = !(spd <= 43.0f || FAT(float, c, 0x1438) <= th);
         if (slide || held) {
             if (FAT(float, c, 0x1408) > 0.1f) {
@@ -3136,7 +3142,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         vz = (nss * ff + ns * frl + co * frn) * h * invMass + vz;
         yaw = w * h + yaw;
     }
-    if (Abs(vz) > 1.5258789e-05f && Abs(slipMag / vz) > 0.5f)
+    if (Abs(vz) > g_k384208 && Abs(slipMag / vz) > 0.5f)
         CarAt<int>(c, 0x14A8) = 1;
     float k = CarAt<float>(c, 0x1F0) / dt;
     float dz = (vz - vz0) * k;
@@ -3165,7 +3171,7 @@ void __stdcall CPlayerCar_TyreBicycle(CVehicle *car, float dt)
         float sp = u.Length() / CarAt<float>(wr, 0x50);
         CarAt<float>(wr, 0x5C) = backwards ? 0.0f - sp : sp;
     }
-    if (CarAt<float>(c, 0xBC) < 0.2f && !c[0x211] && CarAt<int>(c, 0x14C8) == 0) {
+    if (CarAt<float>(c, 0xBC) < g_k3A69B4 && !c[0x211] && CarAt<int>(c, 0x14C8) == 0) {
         for (int i = 0; i < c[0x1169]; i++)
             CarAt<float>(c, 0x87C + i * 0xC0) = 0.0f;
         CarAt<CVec4>(c, 0xB0) = CarAt<CVec4>(c, 0xB0) * 0.9f;
@@ -3380,7 +3386,7 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
                 char *racer = CarAt<char *>(c, 0x13F4);
                 CgsIDToTrimmedString(CarAt<CgsID>(racer, 0x1970), name);
                 if ((!memcmp(name, "HEVYCAR9", 9) || !memcmp(name, "HEVYCAR36", 10))
-                    && g_worldTime - CarAt<float>(CarAt<char *>(c, 0x13F4), 0x1350) < 0.2f) {
+                    && g_worldTime - CarAt<float>(CarAt<char *>(c, 0x13F4), 0x1350) < g_k3A69B4) {
                     const CVec4 &up = car->m_matrix->row[1];
                     CVec4 &L = CarAt<CVec4>(c, 0xE0);
                     float d = MvpDot3(up, L);
@@ -3546,7 +3552,7 @@ void CPlayerCar::Func_11BE50(int arg)
         if (CarAt<int>(this, 0x14C8) != 0) {
             CarAt<int>(this, 0x14C8) = 0;
             CarAt<int>(this, 0x14A4) = 1;
-            CarAt<float>(this, 0x14A0) = 0.35f;
+            CarAt<float>(this, 0x14A0) = g_k39B2B0;
         }
         ((CGearbox *)((char *)this + 0x1448))->Step(0, 0.0f, 0.0f, 0);
         if (CarAt<int>(CarAt<char *>(this, 0x13F4), 0x1920) == 0)

@@ -760,3 +760,61 @@ lists but the game function list does not: split candidates.
 
 Checks: harness counts of the 16 touched TUs unchanged; mvplink and delink results below in the report.
 
+## esc65 the next causes: the last blobs, and aligned ancestors in other TUs (2026-10-13)
+
+All runs `--data-at-orig --data-redirect --blob-libs`. Report: `build/reports/esc65_next.txt`; scripts
+`build/agent_esc65/`. Another agent (p580) landed CExtrasCredits/EntityMgr_Prepare between runs, so the totals mix
+both; the per-function lists below are this escalation's.
+
+| run | identical | masked-equal | differs | MATCH lost (differs) | A | B |
+|---|---|---|---|---|---|---|
+| `finallink_esc65` (start) | 887 | 1,155 | 2,171 | 563 | 239 (+13 Aw) | 311 |
+| `finallink_esc65c` (end) | **907** | **1,333** | **1,975** | **367** | **15** | 352 |
+
+**Group A is done.** Of the 239, 135 came from SetItem 0xEF600: it was guarded `B3_FINAL_DRAFTS` in esc64 but
+`src_va_map` could not choose between `SetItem(int, int, float)` and its forceinline `(int, bool, float)` overload
+(the sibling has no annotation, so esc64's elimination did not apply), so the original stayed a blob. finallink now
+compares the mangled codes of builtin-only parameter lists (`builtin_param_codes`: `HHM` vs `H_NM`). The 77 + 62 of
+CExtrasCredits::Show and EntityMgr_Prepare went with p580. Three more B3_MVP-only drafts got the esc64 guard
+(0x111BD0, 0x152800, 0x453F0, one neighbour each). What is left of A: 10 not-emitted (inlined src functions the
+original calls), 4 nofunc (interior call targets, esc64), 4+2 init-blob constructors, 1 blob (0x1752A0, `#if 0`).
+
+**Group B is now the whole problem: 319 of its 352 have a NONMATCHING neighbour** (esc58 group 1: the draft's
+convention or inlining differs, so its matched caller's call site differs). The most-blamed drafts are hubs:
+SetupFontText 0x1C1B20 (19), 0xD4700 (18), CFeTexDict::Alloc 0x1C6850 (16), Utf8ToUnicode 0x1B2C60 (12), 0xCCC90 (12),
+0xB9620, 0xCBE40, EntityMgr_Prepare 0x1AE340 (11 each), LoadStep 0x15F10, 0xC9240 (10). Matching those drafts' entry
+conventions (esc60) is where the next bytes are. First differing instruction of B: instruction order 206, register
+choice 94 (47 at entry), push/pop set 17, XMM numbering 13, call vs inline 10, frame 6.
+
+**Rule (esc65): a matched register-parameter function that loses EBX/EDX only in the final link has an aligned
+ancestor in another TU.** esc57 found `main`; the rest are mostly NONMATCHING drafts that hold a CVec4 and call
+straight into the subtree. The harness cannot see them (the ancestor is in another TU). Method, about 2 minutes per
+function, unattended:
+1. Snapshot finallink's objects (`build/agent_esc65/objsnap`, recompile edited TUs with `cc.py`, -DB3_FINAL_DRAFTS).
+   `sublink.py all` LTCG-links them into a DLL in 15 s; `convcmp.py all` lists every harness-MATCH function whose
+   register parameters differ from the original's (441 of 2,605; most "ecx->eax" ones are virtuals whose vtable is
+   only in the data blob, so not real).
+2. `ancbis.py --from <convcmp list>`: for each EBX/EDX loser, bisect over the objects of its original-call-graph
+   ancestors (depth 8) for the ones that reproduce the loss with the function's own object.
+3. `pathfind.py LOSER:CULPRIT.obj` prints the culprit TU's ancestors, whether each aligns the stack, and the path.
+   Put an esc44 `static __forceinline` wrapper (no aligned object) on the aligned ancestor's direct call into the path.
+
+| loser | culprit (aligned ancestor -> direct callee) | wrapper | link |
+|---|---|---|---|
+| CValueRegistry::Register 0x1AEDB0 (EBX), RegisterFloat 0x1AEE20 (EDX) | UpdateLoad 0x1A13F0 -> CVehicleStats::Register 0x134AC0; EntityMgr_LoadRaceFlow 0x167220 -> InitCamTuning 0x160B90 | TrafficLoad_RegisterStats, LoadRaceFlow_InitCamTuning | masked-equal / identical; callers 0x190430, 0x146A70, 0x134AC0, 0x136210, 0x160840 masked-equal |
+| CScrapeMgr::Alloc 0x44E10, AddPoint 0x44EF0 | FxCarEffects 0x185360, 0x186030, FxHitSparks 0x1868A0 -> 0x44EF0 | FxScrapeAddPoint | masked-equal |
+| CSkidMgr::CopyPoint 0x3B0B0 (EDX) | FxWheelEffect 0x1807C0 -> 0x3B350 | FxSkidAddPoint | identical |
+| CMemStream::Write/Read 0x1C9500/0x1C9580 | UpdatePlayerControls 0x118410 | CtlStreamRead/Write | identical |
+| RelocateBlurFile 0x31010 | 0x18D0E0 -> FixupLoadedModel 0x310F0 | CallFixupLoadedModel | masked-equal |
+| DrawEffectStrip 0x32580 | RenderEnvCube 0x3FA20 / RenderLobbyCube 0x3FEE0 (fixed), then debug/entitymgr.cpp + world/environment.cpp | CubeDrawEffectStrip | still differs |
+| AddSpan 0x16F400 | UpdateSteering 0x16AAC0 -> CB3AIAvoidance::Update (fixed); now lost through a non-ancestor | SteeringUpdateAvoidance | still differs |
+
+Not fixed (culprit found, file busy or culprit not aligned): 0x3A740 (app/boottask + debug/entitymgr), 0x63A80
+(C_vt_003ABEDC), 0xCFCC0 (C_vt_003ABE14), 0xD3F30/0xD45E0 (C_vt_003AC108), 0xF8590 (C_vt_003AB490), 0x111680
+(trafficmodels, second path), 0x131780 (C_vt_003B1188), 0x152330 (CTrackAudio::Update 0x14C880 in audio_015, being
+edited), 0x1574A0 (C_vt_003AC044 + C_vt_003AB4E0), 0x158B10/0x17DC40 (C_vt_003AB500, being edited), 0x172BC0/0x172D20
+and 0x18E2A0 (C_vt_003B1204 Slot1/Slot4, not aligned: another mechanism), 0x17DCA0 (score + vehiclemodel), 0x17DEB0
+(hud_001), 0x1976D0 (assets_001), 0x1A0B00 (world_008), 0x1AD050 (C_vt_003A939C), 0x1B2FF0 WStrFormat and 0x1B8EF0
+(C_vt_003ABE74), 0x1BF640 (race_001), 0x1C9200 (feloadtask + C_vt_003ABEFC). Full list with objects:
+`build/agent_esc65/anc1.log`. Every touched TU kept its harness count.
+

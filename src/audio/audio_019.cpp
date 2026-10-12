@@ -31,7 +31,7 @@ extern "C" void Rw20BC40(int handle, float value);     // 0x0020BC40
 // Disabled while it cannot match (a real body moves `effects` from EBX to the stack and so changes
 // CEngineDsp::Init 0x1526A0, which matches against the harness stand-in of this convention).
 // FUNCTION: 0x00152800 (NONMATCHING effects arrives on the stack instead of EBX, ToFixed's inline-asm temporaries give another frame (sub esp,0x30 vs 0x38) and the converts read XMM0 not the stack slot; tried: SView raw fields, int copy local of effects)
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc65: final link too (its blob copy forced its callees standard)
 // Creates the effect (filter slot) `index` on the effects object: default parameters (everything
 // at full scale but the drive), the parameter records pushed to the DSP, then the DSP voice and its
 // reverb-style send. Returns the voice handle. Fields past +0x50 are reached through a local view

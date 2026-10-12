@@ -64,6 +64,10 @@ struct CAIPlannerSteerView
     unsigned char  m_75e;               // +0x75E
 };
 
+// esc65: UpdateSteering holds a CVec4 (and esp); called directly from it, CB3AIAvoidance::Update 0x16C450 took
+// EBX away from AddSpan 0x16F400 three levels down in the final link (esc57). A wrapper with no aligned object.
+static __forceinline void SteeringUpdateAvoidance(CB3AIAvoidance *a) { a->Update(); }
+
 // FUNCTION: 0x0016aac0 (NONMATCHING structure follows the disassembly but the harness build differs from the first instruction: this stand-in CalcRiskOfPosition (0x16FB50) takes this/lane/seg on the stack instead of ESI/EBX/EDI (seg is a word param; the real convention is the unsolved 0x16FB50 problem), so this/locals/call set-up all shift (this lands in EBX, frame 0x34 vs 0x24); tried: CONV_STACK_THIS on UpdateSteering only, one 8-attempt-free pass; next: fix the CalcRiskOfPosition stand-in convention, then compare the arms)
 // Updates the target, the avoidance map and the heading, then decides between steering at the target and
 // cruising: the risk at the car's road position (or, for a racer with +0x1B61 set, along its path direction;
@@ -74,7 +78,7 @@ void CAIPlanner::UpdateSteering(bool keep)
     CONV_STACK_THIS();
     UpdateTarget();
     CB3AIAvoidanceMap *map = (CB3AIAvoidanceMap *)&m_lanes;
-    ((CB3AIAvoidance *)&m_lanes)->Update();
+    SteeringUpdateAvoidance((CB3AIAvoidance *)&m_lanes);
     if (m_798)
         m_780 = m_1d0;
     else

@@ -937,6 +937,9 @@ void __stdcall InitCubeProbe(SCubeProbe *probe)
 void BeginEffectPass();                                                 // 0x323D0 (render_004.cpp)
 void EndEffectPass();                                                   // 0x324A0
 void DrawEffectStrip(int mode);                                         // 0x32580
+// esc65: the cube renderers below are aligned (and esp); called directly from them DrawEffectStrip lost its
+// mode=EBX in the final link (esc57). A wrapper that holds no aligned object.
+static __forceinline void CubeDrawEffectStrip(int mode) { DrawEffectStrip(mode); }
 struct CMeshRenderer;
 extern CMeshRenderer g_meshRenderer;                                    // 0x007397B0 (debug/entitymgr.cpp)
 void __stdcall EntityMgr_DrawMeshLists(CMeshRenderer *renderer, int mode);   // 0x1AD350
@@ -1016,8 +1019,8 @@ void __stdcall RenderLobbyCube(CGraphicsManager *gmObj, const CVec4 *pos)
             c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
-            DrawEffectStrip(4);
-            DrawEffectStrip(5);
+            CubeDrawEffectStrip(4);
+            CubeDrawEffectStrip(5);
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
@@ -1107,8 +1110,8 @@ void __stdcall RenderEnvCube(CGraphicsManager *gmObj, const CVec4 *pos, int view
             c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
             D3DDevice_SetVertexShaderConstant1(0x60, c);
             BeginEffectPass();
-            DrawEffectStrip(4);
-            DrawEffectStrip(5);
+            CubeDrawEffectStrip(4);
+            CubeDrawEffectStrip(5);
             EndEffectPass();
         }
         g_environment.SpawnFlareB();
@@ -1180,8 +1183,8 @@ static void Mvp_CubeFaces(CGraphicsManager *gmObj, void *pos, void *stream)
                 c[3] = *(float *)((char *)&g_environment + 0x134) * 2.0f;
                 D3DDevice_SetVertexShaderConstant1(0x60, c);
                 BeginEffectPass();
-                DrawEffectStrip(4);
-                DrawEffectStrip(5);
+                CubeDrawEffectStrip(4);
+                CubeDrawEffectStrip(5);
                 EndEffectPass();
             }
             g_environment.SpawnFlareB();

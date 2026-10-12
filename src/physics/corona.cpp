@@ -23,6 +23,21 @@ inline void *operator new(size_t, void *p, int) throw() { return p; }
 inline void operator delete(void *, void *, int) throw() {}
 #include "render/sparks.h"
 
+// esc65: the effect bodies below hold CVec4s (and esp); called directly from them, the emitters' AddPoint
+// (CScrapeEmitter 0x44EF0, CSkidEmitter 0x3B350) lost EDX and their callees CScrapeMgr::Alloc 0x44E10 /
+// CSkidMgr::CopyPoint 0x3B0B0 lost EBX/EDX in the final link (esc57). Calls go through wrappers that hold no
+// aligned object.
+static __forceinline void FxScrapeAddPoint(CScrapeEmitter *e, CScrapeMgr *mgr, const CVec4 &pos, const CVec4 &normal,
+                                           int type, const CMatrix *mat)
+{
+    e->AddPoint(mgr, pos, normal, type, mat);
+}
+static __forceinline void FxSkidAddPoint(CSkidTrail *e, CSkidMgr *mgr, int type, const CVec4 &pos,
+                                         const CVec4 &normal, const CMatrix *mat)
+{
+    e->AddPoint(mgr, type, pos, normal, mat);
+}
+
 // 0x17E490 (EAX = return slot, EDX = placement): the third column of the placement's rotation,
 // from the quaternion scaled by sqrt(2).
 CVec4 PlacementDirection(const CQuatPos &q);
@@ -488,10 +503,10 @@ void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, c
     if (active) {
         if (!wet || (g_playerFlows[sel].m_flags & 0x20) == 0 || (wheelIdx != 0 && wheelIdx != 1)) {
             if (kind == 4 || kind == 0xE) {
-                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 2, w->pos, w->nrm, mat);
+                FxSkidAddPoint(&w->trail, (CSkidMgr *)((char *)fxArg + 0x3A370), 2, w->pos, w->nrm, mat);
                 doAdd = false;
             } else if (kind == 0xB) {
-                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 3, w->pos, w->nrm, mat);
+                FxSkidAddPoint(&w->trail, (CSkidMgr *)((char *)fxArg + 0x3A370), 3, w->pos, w->nrm, mat);
                 doAdd = false;
             }
         } else {
@@ -506,7 +521,7 @@ void __stdcall FxWheelEffect(CCoronaFx *fxArg, SFxCrashCar *car, int wheelIdx, c
             scale = 1.0f;
         case 4:
             if (doAdd)
-                w->trail.AddPoint((CSkidMgr *)((char *)fxArg + 0x3A370), 1, w->pos, w->nrm, mat);
+                FxSkidAddPoint(&w->trail, (CSkidMgr *)((char *)fxArg + 0x3A370), 1, w->pos, w->nrm, mat);
         }
     }
     int kindIdx = 0x1A;
@@ -2439,7 +2454,7 @@ void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
         vertical.x = v;
         vertical.z = v;
         p.v = _mm_add_ps(p.v, vertical.v);
-        ((CScrapeEmitter *)((char *)car + 0x290))->AddPoint((CScrapeMgr *)((char *)fx + 0x5B9B0), p, pose.up, 0, 0);
+        FxScrapeAddPoint((CScrapeEmitter *)((char *)car + 0x290), (CScrapeMgr *)((char *)fx + 0x5B9B0), p, pose.up, 0, 0);
     }
     }   // p, pose and vertical end here: the game packs their slots with the later locals (frame 0xb8, esc47)
     CVec4 pos;
@@ -2629,7 +2644,7 @@ void __stdcall FxCar186030(CCoronaFx *fxArg, CCueCar *carArg)
     if (k > 12.0f && upDot > 0.866f) {
         CVec4 p;
         p.v = _mm_add_ps(A.v, W.v);
-        ((CScrapeEmitter *)((char *)car + 0x11B0))->AddPoint((CScrapeMgr *)(f + 0x5B9B0), p, U, 0, 0);
+        FxScrapeAddPoint((CScrapeEmitter *)((char *)car + 0x11B0), (CScrapeMgr *)(f + 0x5B9B0), p, U, 0, 0);
     }
     if (k > 0.005f) {
         CVec4 Q1, Q2;
@@ -2922,7 +2937,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
         d.y = P.y - *(float *)(car + 0x11B4);
         d.z = P.z - *(float *)(car + 0x11B8);
         if (g_fxSkidStep * g_fxSkidStep > FxDot3(d, d))
-            ((CScrapeEmitter *)(car + 0x11B0))->AddPoint((CScrapeMgr *)(f + 0x5B9B0), P, U, 0, 0);
+            FxScrapeAddPoint((CScrapeEmitter *)(car + 0x11B0), (CScrapeMgr *)(f + 0x5B9B0), P, U, 0, 0);
         *(CVec4 *)(car + 0x11B0) = P;
     }
     if (sv > 0.005f && flag) {

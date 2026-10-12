@@ -2734,6 +2734,9 @@ static __forceinline void TrafficLoad_Init(CTrafficWorld *tw) { tw->Init(); }
 static __forceinline void TrafficLoad_SetLanes(CTrafficWorld *tw) { tw->SetLanesFromData(); }
 static __forceinline void TrafficLoad_Section(CTrafficWorld *tw) { StepSectionLoad((CLoadWorld *)tw, 0.0f); }
 static __forceinline bool TrafficLoad_NodeInit(CRoadNode *node, const CNodeLinks *links) { return node->Init(links); }
+// esc65: the same for CVehicleStats::Register 0x134AC0: called directly from this aligned body it took EBX away
+// from CValueRegistry::Register 0x1AEDB0 (two levels down) and EDX from RegisterFloat 0x1AEE20 in the final link.
+static __forceinline void TrafficLoad_RegisterStats(CVehicleStats *s, CgsID id) { s->Register(id); }
 
 #define tw this
 // FUNCTION: 0x001a13f0 (NONMATCHING)
@@ -2793,7 +2796,7 @@ bool CTrafficWorld::UpdateLoad()
             CVehicleStats *s = &g_vehicleStats[i];
             s->m_cfg[0] = 0;
             s->m_springs.SetDefaults();
-            s->Register(ids[i]);
+            TrafficLoad_RegisterStats(s, ids[i]);
         }
         TW_AT(int, 0x374F8) = 4;
     }

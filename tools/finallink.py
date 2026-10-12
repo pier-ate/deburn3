@@ -199,6 +199,13 @@ def src_va_map(objs, mapf):
                 score = {c: sum(1 for t in types if t + "@@" in c) for c in cand}
                 best = [c for c in cand if score[c] == max(score.values())]
                 cand = best if types and len(best) == 1 else cand
+            if len(cand) > 1:
+                # esc65: overloads that differ only in builtin types (SetItem 0xEF600 (int, int, float) vs its
+                # forceinline (int, bool, float) sibling, which has no annotation): match the mangled parameter codes
+                codes = builtin_param_codes(param_text(src, va_s))
+                if codes:
+                    best = [c for c in cand if c.endswith(codes + "@Z") or (codes == "X" and c.endswith("XZ"))]
+                    cand = best if len(best) == 1 else cand
             if len(cand) == 1:
                 out.setdefault(int(va_s, 16), cand[0])
             elif len(cand) > 1:
@@ -221,6 +228,32 @@ def param_text(src, va_s):
             rest = text[m.end(4):]
             return rest[:rest.find(")")] if ")" in rest else ""
     return ""
+
+
+BUILTIN_CODES = {"bool": "_N", "char": "D", "signed char": "C", "unsigned char": "E", "short": "F",
+                 "unsigned short": "G", "int": "H", "unsigned int": "I", "unsigned": "I", "long": "J",
+                 "unsigned long": "K", "float": "M", "double": "N", "__int64": "_J", "unsigned __int64": "_K"}
+
+
+def builtin_param_codes(params):
+    """The MSVC parameter codes of a parameter list made only of builtin types ('int item, bool on, float x' ->
+    'H_NM'; 'void' -> 'X'), or None when any parameter is a pointer, reference, class or typedef, and for ''
+    (param_text's 'not found' too)."""
+    params = params.strip().lstrip("(").strip()
+    if params == "void":
+        return "X"
+    if not params:
+        return None
+    out = []
+    for p in params.split(","):
+        words = [w for w in re.sub(r"=.*", "", p).split() if w != "const"]
+        if len(words) < 2 or any(c in p for c in "*&[<:"):
+            return None
+        code = BUILTIN_CODES.get(" ".join(words[:-1]))
+        if not code:
+            return None
+        out.append(code)
+    return "".join(out)
 
 
 DISABLED_RE = re.compile(harness.FUNC_RE.pattern.replace(r"//\s*FUNCTION:", r"//\s*DISABLED-FUNCTION:", 1))
