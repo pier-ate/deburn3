@@ -710,32 +710,7 @@ bool CTrafficDriver::Setup(int type, int a2)
     return true;
 }
 
-// 0x1A7600 (driver in ESI): places the driver on its lane car's frame and attaches both axles.
-static void Mvp_TrafficPlace_1A7600(CTrafficDriver *d)
-{
-    DF(float, 0xB4) = 0.0f; DF(float, 0xBC) = 0.0f; DF(float, 0x130) = 0.0f;
-    DF(float, 0xB8) = 1.0f; DF(float, 0xC0) = 1.0f;
-    CTrafficFrame *fr = &g_trafficFrames[DF(CTrafficRoute *, 0x114)->m_49];
-    *(CMatrix *)((char *)d + 0x70) = fr->m;
-    CVec4 &at = DV(0x90), &pos = DV(0xA0);
-    Mvp_Madd(pos, pos, DV(0x80), DF(float, 0x120));
-    DV(0x60) = pos;
-    DV(0x00).x = DV(0x60).x - at.x * 1.5f;
-    DV(0x00).y = DV(0x60).y - at.y * 1.5f;
-    DV(0x00).z = DV(0x60).z - at.z * 1.5f;
-    Mvp_Madd(pos, DV(0x00), at, -DF(float, 0x150));
-    DV(0x30).x = pos.x + at.x * DF(float, 0x14C);
-    DV(0x30).y = pos.y + at.y * DF(float, 0x14C);
-    DV(0x30).z = pos.z + at.z * DF(float, 0x14C);
-    ((CTrafficAxle *)((char *)d + 0x00))->Attach(d);
-    ((CTrafficAxle *)((char *)d + 0x30))->Attach(d);
-    Mvp_Sub(at, DV(0x00), DV(0x30));
-    if (!((at.x != 0.0f || at.y != 0.0f || at.z != 0.0f) && at.NormaliseLength() != 0.0f))
-        at = *(CVec4 *)((char *)fr + 0x20);
-    Mvp_Madd(pos, DV(0x00), at, -DF(float, 0x150));
-    Mvp_Basis(d);
-    // 0x1A8220 (trailer follow, when +0x110) is not drafted.
-}
+// 0x1A7600: the MVP draft that lived here was superseded by the real CTrafficDriver::InitalisePosition above.
 #endif
 
 // 0x1A4710 (the traffic render) now lives in src/world/trafficmodels.cpp as RenderTraffic (mvp_loop87).

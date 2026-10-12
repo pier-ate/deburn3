@@ -300,7 +300,7 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
 }
 
 #ifdef B3_MVP
-extern int g_c518Colours[];             // 0x003963B4: g_feFade colour index per kind
+extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
 // FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING MVP draft)

@@ -110,15 +110,15 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     t->zero = 0;
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
-// FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
-// library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
-extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
-
 static inline const CFontGlyph *FeFindGlyph(const CFont *font, unsigned short c)
 {
     return font->Find(c);
 }
+
+#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// FeTextDrawA (0xF7C20) and its strip builder (0xF7710): the italic front-end text. The glyphs go into the 2D
+// library's scratch strip (g_2dCorners / g_2dUVs): 4 points per glyph, joined by 2 degenerate points.
+extern CVec2 g_feGlowOffsets[8];        // 0x00408FE0 (unit offsets of the glow passes)
 
 // FUNCTION: 0x000f7710 BuildFeTextStrip (NONMATCHING MVP draft from the disassembly (mvploop8))
 // spr=EAX, tail on the stack. Returns the number of strip points (at most 0x1F7 + 6).
@@ -271,17 +271,23 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     }
 }
 
-// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING MVP draft from the disassembly (mvploop35))
-// spr=EAX, tail on the stack. The upright text's layout: one axis-aligned rectangle per visible glyph,
+#endif  // B3_MVP
+
+// FUNCTION: 0x000f6b40 BuildFeTextRects (NONMATCHING p551 harness build (was an MVP draft, mvploop35): both params on the stack (CONV_STACK) as the game; the font-scale CVec2 prologue now has the game's shape; differs: the game has no `and esp,-8` (frame 0x44, ours 0x2c + realign), keeps spr in EBX and the glyph/loop floats in stack slots, ours keeps them in XMM registers; tried: plain float locals, CONV_STACK, CVec2 scale local)
+// spr and tail on the stack (convprobe 0xF6B40: stack[+4,+8], caller-pop). The upright text's layout: one axis-aligned rectangle per visible glyph,
 // g_2dCorners[2i] / [2i+1] = min / max corner and g_2dUVs the same for the uvs. Returns the glyph count.
 int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
 {
+    CONV_STACK(spr);
+    CONV_STACK(tail);
     CFont *font = g_font;
     const unsigned short *text = tail->text;
     const CFontGlyph *g = FeFindGlyph(font, *text);
-    float h = spr->size.y * font->texSize.y;
+    CVec2 sc(spr->size.x * font->texSize.x, spr->size.y * font->texSize.y);
+    CVec2 sc2 = sc;
+    float h = sc2.y;
+    float w = tail->invWidth * sc2.x;
     float x = spr->pos.x;
-    float w = tail->invWidth * spr->size.x * font->texSize.x;
     float y = spr->pos.y;
     CVec2 *pts = g_2dCorners;
     CVec2 *uvs = g_2dUVs;
@@ -311,6 +317,7 @@ int BuildFeTextRects(CFeSprite *spr, SFeTextTail *tail)
     }
 }
 
+#ifdef B3_MVP
 // FUNCTION: 0x000f6dc0 FeTextDrawB (NONMATCHING MVP draft from the disassembly (mvploop35))
 // Draw callback of the upright text sprites (SetText with flags & 0x10 clear: the HUD's text). The same
 // passes as FeTextDrawA (shadow 2, outline 1, flat 8 or a vertical / horizontal (4) two-colour gradient,

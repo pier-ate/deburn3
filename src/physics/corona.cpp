@@ -2839,8 +2839,7 @@ void SFxBurstReq::Burst(CCoronaFx *fx)
     } while (--n);
 }
 
-#ifdef B3_MVP
-// ---- 0x1839E0: the effects' per-frame hit update (MVP draft, mvp_loop54) ----
+// ---- 0x1839E0: the effects' per-frame hit update (p551: harness-visible; mvp_loop54 draft) ----
 // The entity slots (0x64B380, 0x30 each) as this pass reads them: kind, dead flag, the car at +0xC.
 struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
 // The contact cues (0x731FA0, 0x30 each = CTrackCue): the two slots at +0x24/+0x28, live flag +0x2C.
@@ -2851,6 +2850,9 @@ extern int         g_fxCueSlotCount;    // 0x00734FA0
 extern SFxHitSlot  g_fxHitSlots[];      // 0x0064B380
 extern int         g_fxHitSlotCount;    // 0x00667E80
 extern SFxBurstReq g_fxBurstReqs[20];   // 0x00734FC0
+void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car);   // 0x185360 (car=EBX; MVP draft below)
+
+#ifdef B3_MVP
 
 // (SFxSurface / FxSurface / FxDot3: above, with FxCar186030.)
 extern float g_fxSkidStep;              // 0x0041A528 (1.0: max distance between skid points)
@@ -3245,13 +3247,15 @@ void CCoronaFx::Func_1871E0(SFxCar *carArg)
         pool->Add(*(const RwV3d *)&pos3, col3, 200.0f, I * 0.25f, I * 0.125f);
     }
 }
+#endif  // B3_MVP
 
-// FUNCTION: 0x001839e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCCoronaFx@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds fx in a volatile local, the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx), volatile fx local)
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
-void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
+void __stdcall FxUpdate_1839E0(CCoronaFx *fxArg)
 {
+    CCoronaFx *volatile fx = fxArg;
     int n = g_fxCueSlotCount;
     if (n) {
         SFxCueSlot *c = g_fxCueSlots;
@@ -3311,4 +3315,3 @@ void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
         }
     }
 }
-#endif

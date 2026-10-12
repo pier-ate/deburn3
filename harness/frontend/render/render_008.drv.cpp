@@ -1,6 +1,8 @@
 // Harness driver for src/frontend/render/render_008.cpp.
 #include "frontend/feicons.h"
 #include "common/pin.h"
+#include "core/conv.h"
+#include "cg1/twod.h"
 
 C2DTexture  *g_feIconTextures[200];
 C2DTexture  *g_2dTexture;

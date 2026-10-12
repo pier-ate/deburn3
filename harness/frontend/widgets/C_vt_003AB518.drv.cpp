@@ -21,6 +21,8 @@ void *volatile g_esc518[] = { &g_c518Clock, &g_fe_570418, &g_feTextureId, g_c518
 // 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
 // The real body (src, B3_MVP draft) as a harness callee costs FeCentreNodes 0xC40C0 its match
 // (its `and esp,-8` frame is lost), so the harness keeps this stand-in (p441_fe).
+// p551: promoting the real body (with stand-ins for g_feFade/g_feIconUVs/g_textBank/g_fe_46465C/g_feCameraTarget/
+// g_c518Colours, fe_setimage.h and a Draw2DSprite stand-in) built, and cost FeCentreNodes 0xC40C0 its match (4/9 -> 3/9).
 #ifndef B3_MVP
 CFeNode *g_c518NodeRet;
 CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)

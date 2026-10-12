@@ -447,7 +447,7 @@ static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphic
 
 #ifdef B3_MVP
 
-// FUNCTION: 0x00041480 (NONMATCHING)
+// FUNCTION: 0x00041480 (NONMATCHING MVP draft)
 // Written from the draft (the one-quad variant of the +0x30 byte, 0x41480-0x41855, is not written: it returns
 // without drawing, as the draft did); the game builds both quads as one fully unrolled run of stores (frame
 // 0x2d8) and inlines GetRenderTarget2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0,

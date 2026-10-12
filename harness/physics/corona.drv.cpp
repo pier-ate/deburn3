@@ -60,6 +60,23 @@ void CCoronaFx::Func_1871E0(SFxCar *car)
     g_fp();
     g_s2 = (int)car;
 }
+void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
+// 0x185360 (p551 stand-in): car=EBX, fx and the player flag on the stack, ret 8.
+void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car)
+{
+    CONV_STACK(fx); CONV_STACK(player);
+    int a = g_s1, b = g_s3;
+    g_s2 = (int)car;
+    g_fp();
+    g_s2 += a + b + (int)car + (int)fx + player;
+}
+struct SFxHitSlot { signed char type; char dead; char pad02[0x0A]; CCueCar *car; char pad10[0x20]; };
+struct SFxCueSlot { char pad00[0x24]; SFxHitSlot *a; SFxHitSlot *b; bool live; char pad2D[3]; };
+SFxCueSlot g_fxCueSlots[256];               // 0x00731FA0
+int g_fxCueSlotCount;                       // 0x00734FA0
+SFxHitSlot g_fxHitSlots[256];               // 0x0064B380
+int g_fxHitSlotCount;                       // 0x00667E80
+SFxBurstReq g_fxBurstReqs[20];              // 0x00734FC0
 // 0x3C2A0, 0x3C790: no arguments.
 void BeginShapeParticleDraw() { g_s3 = 1; g_fp(); }
 void EndShapeParticleDraw() { g_s3 = 2; g_fp(); }
@@ -333,6 +350,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(SFxTimer *t, SFxCar *car, int
     CallBurst186E70((SFxBurstRec *)a, arg);
     CallHitSparks((SCarBody *)hc);
     CallHitContact((CTrackCue *)a);
+    FxUpdate_1839E0(&g_fx);                 // 0x1aa8cf: push 0x5a9a00 (fx on the stack and in EBX)
     CallCar186030((CCueCar *)hc);
     CallHit183EF0((const SFxHitSrcB *)a, (SFxRumbleCar *)hc, (SFxRumbleCar *)e);
     FxHitEffects((const SFxHitSrc *)a, (SFxRumbleCar *)hc, &g_fx, e);   // 0x183cc1: eax = src, ecx = car, push e; push fx
