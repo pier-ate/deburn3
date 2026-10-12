@@ -12,8 +12,36 @@ static volatile int g_cnt;
 static volatile int g_sh1, g_sh2, g_s3;
 CRoadNode g_roadNodes[64];
 
-// 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38). The real body is in src/world/trafficmodels.cpp
-// under #if 0 (p293_worl: enabling it changes ReleaseCar's convention); this stand-in stays until it matches.
+// p569: SpawnOnLink 0x1A2B20 is now harness-visible in src/world/trafficmodels.cpp; its callees' stand-ins follow.
+#include "game/gameobj.h"
+#include "vehicle/entitytable.h"
+// 0x1A7210: this=ECX, two stack arguments, ret 8.
+bool CTrafficDriver::Setup(int type, int a2)
+{
+    CONV_STACK(type);
+    CONV_STACK(a2);
+    g_s2 = (int)this;
+    g_fp2();
+    g_s2 = type + a2;
+    return g_s2 != 0;
+}
+// 0x15510 (matched in src/game/gameobj.cpp): this=EAX.
+int CRandomGen::Next()
+{
+    m_a = (m_a << 16) + (m_a >> 16);
+    m_a += m_b;
+    m_b += m_a;
+    return m_a;
+}
+// 0x111620 (matched in src/vehicle/surfaces.cpp): this=ESI, car=ECX.
+void CEntityTable::AddCrashedCar(CCrashCar *car)
+{
+    g_s2 = (int)car;
+    g_fp2();
+    g_s2 = (int)this;
+}
+#if 0
+// 0x1A2B20: this and thirteen arguments, all on the stack (ret 0x38).
 CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                 float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
 {
@@ -36,6 +64,7 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
     g_s2 = type + key0 + key1 + mask + e2 + e3 + (int)path + (int)pathParam + (int)nodeValue + (int)timeValue + a0 + a1 + a2;
     return (CTrafficDriver *)g_s2;
 }
+#endif
 
 // 0x19E160 (world_011, NONMATCHING there): this=EAX, distance=XMM0, result XMM0.
 float CDistancePath::ParamAt(float distance) const

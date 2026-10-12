@@ -45,6 +45,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
 // ---- p74_phys ----
 #include "common/align.h"
 // 0x12E4D0: this=EAX, no stack arguments; realigns the stack.
+#if 0   // p569: harness-visible draft in src/physics/physics_002.cpp
 void CPartDyn::Func_12E4D0()
 {
     ALIGN_NEED();
@@ -52,6 +53,7 @@ void CPartDyn::Func_12E4D0()
     g_fp();
     g_p2b = (int)m_pose;
 }
+#endif
 
 // ---- p215_phys ----
 #include "vehicle/crashprops.h"

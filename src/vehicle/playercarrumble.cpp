@@ -3920,7 +3920,7 @@ void __fastcall CarGatherContacts(CVehicle *car)
         Func_10ED30((CRecordTable *)g_64ACE8, car);
 }
 
-#ifdef B3_MVP
+#if 1 // ESC59 B3_MVP
 // FUNCTION: 0x00123000 Mvp_CrashParts_123000 (NONMATCHING MVP draft from the disassembly; car=ECX, dt on the stack; p565: harness-visible it differs, but then the matched 0x1202A0 Func_1202A0 calls an out-of-line CVec4::operator+= (0x10001170 `call ext`, push eax) in its four cases instead of inlining it; tried: visible, `f += d*k` vs scalar drag, noinline)
 // The wreck step of a crashed car: wheel/part damage states (0x4AC wheels, 0x4B2 parts; detach, CarMgrFind),
 // quadratic air drag on +0xF0, then one step (two half steps in the 0x4D4FFC/0x4D5070 modes with 0x5A3759 set):
@@ -3941,11 +3941,11 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     bool allDown = true;
     bool allGone = true;
     if (nWheels > 0) {
-        for (int i = 0; i < CarAt<signed char>(c, 0x1169); i++) {
-            if (CarAt<char>(CarAt<char *>(c, 0xCC4), 0x4AC + i) != 3) {
+        for (int i = 0; i < FAT(signed char, c, 0x1169); i++) {
+            if (FAT(char, FAT(char *, c, 0xCC4), 0x4AC + i) != 3) {
                 allGone = false;
-                if (CarAt<char>(c, 0x8D3 + i * 0xC0))
-                    CarAt<char>(c, 0x1168) = 0;
+                if (FAT(char, c, 0x8D3 + i * 0xC0))
+                    FAT(char, c, 0x1168) = 0;
                 else
                     allDown = false;
             }
@@ -4070,3 +4070,17 @@ void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt)
     }
 }
 #endif // B3_MVP
+#if 0 // ESC59 probe1
+void __fastcall Esc59Probe1(char *c) { for (int i = 0; i < FAT(signed char, c, 0x1169); i++) { g_fe_5A3759 = 0; } }
+#endif
+#if 0 // ESC59 probe2
+void __fastcall Esc59Probe2(char *c) { FAT(char, c, 0x1168) = 1; FAT(int, c, 0x100) = 2; }
+#endif
+#if 0 // ESC59 probe3
+#define P3(o) CarAt<char>(c, o) = (char)CarAt<int>(c, o + 0x400);
+void __fastcall Esc59Probe3(char *c) { P3(0) P3(1) P3(2) P3(3) P3(4) P3(5) P3(6) P3(7) P3(8) P3(9) P3(10) P3(11) P3(12) P3(13) P3(14) P3(15) P3(16) P3(17) P3(18) P3(19) }
+#endif
+#if 0 // ESC59 probe4
+#define P4(o) FAT(char, c, o) = (char)FAT(int, c, o + 0x400);
+void __fastcall Esc59Probe4(char *c) { P4(0) P4(1) P4(2) P4(3) P4(4) P4(5) P4(6) P4(7) P4(8) P4(9) P4(10) P4(11) P4(12) P4(13) P4(14) P4(15) P4(16) P4(17) P4(18) P4(19) }
+#endif

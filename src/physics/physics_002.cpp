@@ -3048,7 +3048,7 @@ void Func_12D640(SCarPartFx *fx)
     }
 }
 
-#if defined(B3_MVP)
+#if 1   // p569: harness-visible (was B3_MVP)
 // mvp_loop64: the hit step of the car damage (the harness keeps the stand-in declaration; MVP links only).
 // p557: harness-visible (stand-in removed, /FORCE:UNRESOLVED) Func_12E4D0 costs the three matched
 // 0x12AC70/0x12ACC0/0x12AD10 their match (13/58 from 15/58): Func_14ECB0's pos stops being EBX; __declspec(noinline)
@@ -3121,8 +3121,11 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
     }
 }
 
-#if defined(B3_MVP)
-// FUNCTION: 0x0012e4d0 CPartDyn::Func_12E4D0 (NONMATCHING MVP draft from the disassembly; this=EAX)
+#if 1   // p569: harness-visible (was B3_MVP)
+// p569 (esc58 group 2): this body keeps aligned locals; Func_12BEB0 reaches Func_12AD10 -> Func_14ECB0 (pos=EBX), so it is
+// called through a wrapper that holds no aligned object (esc44) and the subtree keeps its register parameters.
+static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
+// FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING MVP draft from the disassembly; this=EAX)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
 // nearest the hit point (NearestParts) pick a chain: kinds 4/5 -> hinge part 3 with the links 7/6 (wide), 1/2 ->
@@ -3231,7 +3234,7 @@ void CPartDyn::Func_12E4D0()
             PosePart((CPartFx *)fx, g_partPairTable[ka]);
             PosePart((CPartFx *)fx, g_partPairTable[kb]);
             Func_12B390(fx);
-            Func_12BEB0(fx->m_17c, fx->m_180);
+            HitPartLoad(this, fx->m_17c, fx->m_180);
         }
         SCarPartModel *m = fx->def->model;
         if ((*(unsigned int *)((char *)m + 0x1074) >> 1) & 1) {

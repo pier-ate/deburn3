@@ -689,8 +689,11 @@ void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
 #include "hud/racestate.h"
 #include "vehicle/entitytable.h"
 
-#if 0 || defined(B3_MVP)   // p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 and AdvanceLink 0x1A5C70 (p557: re-measured 31/66 -> 29/66, the second caller of ReleaseCar re-homes its this/car; the three callee stand-ins it needs, Setup 0x1A7210 / CRandomGen::Next / AddCrashedCar, are saved in build/agent_p557_trafficmodels.spawn.cpp.txt); on in the MVP link (mvp_loop25: traffic spawning)
-#pragma inline_depth(0)             // the game calls CMatrix::operator=, CVec4::operator*(float) and operator+= out of line here
+#if 1   // p569: harness-visible. (old note) p293_worl NONMATCHING attempt: enabling it regresses ReleaseCar 0x1A3970 and AdvanceLink 0x1A5C70 (p557: re-measured 31/66 -> 29/66, the second caller of ReleaseCar re-homes its this/car; the three callee stand-ins it needs, Setup 0x1A7210 / CRandomGen::Next / AddCrashedCar, are saved in build/agent_p557_trafficmodels.spawn.cpp.txt); on in the MVP link (mvp_loop25: traffic spawning)
+// p569 (esc58 group 2): ReleaseCar 0x1A3970 is a register-param callee (this=ESI, car=EBX); the draft's calls go through a
+// no-aligned-object wrapper so the callee keeps its convention.
+static __forceinline void SpawnRelease(CTrafficWorld *w, CTrafficDriver *car, bool restart) { w->ReleaseCar(car, restart); }
+#pragma inline_depth(1)
 // FUNCTION: 0x001a2b20 (NONMATCHING structure/branches/callee order identical but `this` is homed in EDI and route in ESI (game: this reloaded from [ebp+8], route EDI, cur/t ESI), which also makes ReleaseCar 0x1A3970 take this=EDI/car=ESI instead of this=ESI/car=EAX and regresses it; kept under #if 0 so ReleaseCar keeps matching, the harness uses a stand-in; tried: BindLaneBody forceinline helper (not inlined under inline_depth(0)), open-coded loops, operand order of the pending checks, CONV_STACK_THIS/CONV_STACK pins (no change), this copy local (folded), volatile seed pointer (worse))
 CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mask, int e2, int e3, CTrafficPath *path, float pathParam,
                                            float nodeValue, float timeValue, unsigned char a0, unsigned char a1, unsigned char a2)
@@ -707,7 +710,7 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
         CTrafficCar *route = w->AdvanceRouteCursor();
         if (route == 0) {
             if (d != 0) {
-                w->ReleaseCar(d, false);
+                SpawnRelease(w, d, false);
                 return 0;
             }
             return 0;
@@ -727,14 +730,14 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
                 } while (i < *((signed char *)w + 0x34450));
             }
             if (!d->Setup(type, a2)) {
-                w->ReleaseCar(d, false);
+                SpawnRelease(w, d, false);
                 w->FreeRoute(route);
                 return 0;
             }
             unsigned r = ((CRandomGen *)&w->m_seedA)->Next();
             route->m_00 = nodeValue;
             if (!((CTrafficRoute *)route)->Place(1, path, pathParam, (float)(int)(r % 1000 - 500) * 0.0001f + 0.5f)) {
-                w->ReleaseCar(d, false);
+                SpawnRelease(w, d, false);
                 w->FreeRoute(route);
                 return 0;
             }
@@ -762,15 +765,15 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
                 for (int k = 0; k < n; k++) {
                     CTrafficDriver *t = w->PopPending();
                     if (t == 0) {
-                        w->ReleaseCar(d, false);
+                        SpawnRelease(w, d, false);
                         w->FreeRoute(route);
                         return 0;
                     }
                     t->m_body = cur->m_body;
                     t->m_176 = cur->m_176;
                     if (!t->Setup(type, a2)) {
-                        w->ReleaseCar(d, false);
-                        w->ReleaseCar(t, false);
+                        SpawnRelease(w, d, false);
+                        SpawnRelease(w, t, false);
                         w->FreeRoute(route);
                         return 0;
                     }
@@ -794,7 +797,7 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
                 return d;
             CTrafficDriver *t = w->PopPending();
             if (t == 0) {
-                w->ReleaseCar(d, true);
+                SpawnRelease(w, d, true);
                 w->FreeRoute(route);
                 return 0;
             }
@@ -812,8 +815,8 @@ CTrafficDriver *CTrafficWorld::SpawnOnLink(int type, int key0, int key1, int mas
                 } while (j < *((signed char *)w + 0x34450));
             }
             if (!t->Setup(mask, a2)) {
-                w->ReleaseCar(t, false);
-                w->ReleaseCar(d, true);
+                SpawnRelease(w, t, false);
+                SpawnRelease(w, d, true);
                 w->FreeRoute(route);
                 return 0;
             }
