@@ -2881,6 +2881,22 @@ void DetectAndScoreCrashEscape(char *p)
     }
 }
 
+// esc66 (esc44 wrappers): called straight from ScoreUpdate's aligned body, these subtrees lost their register
+// params in the final link: CrashBreakersLeft 0x17E030 (ESI) -> BreakerPlayedCount 0x17DEB0 (EBX), and through
+// Retire 0x18E050 / ScoreGateCheckA 0x194550 BreakerScale 0x17DCA0 (EDX) (tools/ebxhunt.py).
+static __forceinline int ScoreBreakersLeft(int slot)
+{
+    return CrashBreakersLeft(slot, &g_breakerState);
+}
+static __forceinline void ScoreRetire(CRacer *racer, int how)
+{
+    racer->Retire(how);
+}
+static __forceinline void ScoreGateA(CRaceProgress *s)
+{
+    ScoreGateCheckA(s);
+}
+
 // FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING MVP draft from the disassembly, harness-visible (p566); progress=EAX; not tried for a match)
 void ScoreUpdate(CRaceProgress *progress)
 {
@@ -2972,14 +2988,14 @@ void ScoreUpdate(CRaceProgress *progress)
         else if (P_(int, 0x2DC) < P_(int, 0x2E0))
             ScoreGateCheckB(progress);
         else
-            ScoreGateCheckA(progress);
+            ScoreGateA(progress);
         break;
     default:
         ((CBoostBar *)(p + 0xCC))->Update((CRacer *)P_(char *, 0xC8));
         return;
     }
     if (canRetire && P_(float, 0xC) >= P_(float, 0x2D0) && P_(int, 8) == 0)
-        ((CRacer *)P_(char *, 0xC8))->Retire(2);
+        ScoreRetire((CRacer *)P_(char *, 0xC8), 2);
 
     char *racer = P_(char *, 0xC8);
     if (*(int *)(racer + 0x179C) != 0) {
@@ -3128,7 +3144,7 @@ void ScoreUpdate(CRaceProgress *progress)
         CMvpScoreMode *m = RawAt<CMvpScoreMode *>(g_session, 0x1B8);
         if (m->ModeKind() == 6 || m->ReplayType() == 3 || m->ReplayType() == 4 || m->ReplayType() == 5) {
             racer = P_(char *, 0xC8);
-            if (CrashBreakersLeft(*(signed char *)(racer + 0x19BC), &g_breakerState) <= 0 && !p[0x3CB]) {
+            if (ScoreBreakersLeft(*(signed char *)(racer + 0x19BC)) <= 0 && !p[0x3CB]) {
                 racer = P_(char *, 0xC8);
                 if (*(int *)(racer + 0x1920) == 0 && racer[0x18FA]) {
                     int idx = *(int *)(racer + 0x27D0);

@@ -1399,6 +1399,13 @@ struct __declspec(align(16)) CFlowRay
     float Reach(const void *b, const void *keyCtx);
 };
 
+// esc66 (esc44 wrapper): called straight from the aligned bodies of 0x164C80 and 0x166DA0,
+// CSphereQueryTree::Query 0x1BF640 lost its ctx=EDX in the final link (tools/ebxhunt.py).
+static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQueryFn fn, void *ctx)
+{
+    ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
+}
+
 // FUNCTION: 0x00164c80 (NONMATCHING: this=EDI, query=EBX and the call chain match but the Query stand-in takes ctx on the stack (original EDX) and the ctx struct lands at esp+0x40 instead of sharing the negation temporary at esp+0x30; tried: ctx declared first/late, real Query copy, CONV_STACK on args)
 // Best flow weight of the entries near the query: the replay path first tries the reversed direction
 // against the owner's key context and returns its non-zero result outright (this=EAX, two stack
@@ -1423,7 +1430,7 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     ctx.m_owner = owner;
     ctx.m_best = 0.0f;
     ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
-    ((CSphereQueryTree *)this)->Query(query, (SphereQueryFn)FlowQueryCb, &ctx);
+    FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
     return ctx.m_best + x;
 }
 
@@ -1530,7 +1537,7 @@ float CFlowPartState::Func_166DA0(bool a, CFlowSnapshot *snap, bool b)
                        *(float *)(FLOWPART_CTX(part) + 0x88));
     if (b) {
         float acc = 0.0f;
-        ((CSphereQueryTree *)part->m_record)->Query((const CVec4 *)&planes, (SphereQueryFn)FlowStepCallback, &acc);
+        FlowTreeQuery(part->m_record, (const CVec4 *)&planes, (SphereQueryFn)FlowStepCallback, &acc);
         return acc;
     }
     return part->m_record->Func_164C80((const CVec4 *)&planes, snap->data + 0x70);

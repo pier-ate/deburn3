@@ -31,6 +31,19 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
 void FormatOneString(const UTF16 *const *arg, const UTF16 *fmt, UTF16 *dst);   // 0x72290 (below)
 
+// esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0x71AF0 and OpenCarShow 0x717B0,
+// FeVehicleIndexInClass 0xBCA70's callee CIdList::CountOfClass 0x1574A0 lost EBX in the final link.
+static __forceinline int CarShowIndexInClass(CgsID id)
+{
+    return FeVehicleIndexInClass(id, false);
+}
+static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
+{
+    g_widgetMgr.m_w61C0.Func_BD5E0(cls, mode, sel, n, f264, f265, extra);
+}
+static __forceinline void CarShowPageForward() { g_widgetMgr.m_w61C0.BeginPageForward(); }
+static __forceinline void CarShowPageBack() { g_widgetMgr.m_w61C0.BeginPageBack(); }
+
 // FUNCTION: 0x00071f30 (NONMATCHING structure matches; differs: game pushes ebx+esi at entry (sub esp,0x44) where we shrink-wrap esi only (0x40), and the load order of fmt/heap pointer/arg store in the two formatting arms; tried: shared tail vs per-arm SetText, case 9 vs if(mode!=9), arg/fmt/dst declaration orders)
 // Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
 // and `id` (Show 0x717B0 stores both): a lobby page title when an id is given, else a per-mode text.
@@ -128,7 +141,7 @@ void C_vt_003AC044::Slot0()
     if (s->canBack && g_race.input.MenuBack(player)) {
         if (g_widgetMgr.m_w61C0.EntryFlag(g_feLobby.m_selected)) {
             s->page = g_widgetMgr.m_w61C0.m_page;
-            s->vehicleIndex = FeVehicleIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected), false);
+            s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
         }
         g_feScreenTimer = g_fe_557838;
         g_fe_557A68 = 3;
@@ -154,7 +167,7 @@ void C_vt_003AC044::Slot0()
                 if (s->id != 0 || g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                     if (g_widgetMgr.m_w61C0.EntryFlag(sel)) {
                         s->page = g_widgetMgr.m_w61C0.m_page;
-                        s->vehicleIndex = FeVehicleIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected), false);
+                        s->vehicleIndex = CarShowIndexInClass(g_feLobby.SlotCar(g_feLobby.m_selected));
                     }
                     g_fe_557A6C = g_race.input.m_b38;
                     g_feScreenTimer = g_fe_557838;
@@ -186,12 +199,12 @@ void C_vt_003AC044::Slot0()
         g_sfx.Func_141400();
     }
     if (g_race.input.MenuLeft((char)s->player) && g_widgetMgr.m_w61C0.CanPageBack()) {
-        g_widgetMgr.m_w61C0.BeginPageBack();
+        CarShowPageBack();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
     if (g_race.input.MenuRight((char)s->player) && g_widgetMgr.m_w61C0.CanPageForward()) {
-        g_widgetMgr.m_w61C0.BeginPageForward();
+        CarShowPageForward();
         moved = g_feLobby.m_selected;
         g_sfx.Func_141400();
     }
@@ -343,17 +356,17 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
         int c = GetVehicleClass(owner);
         cls = c;
         shownCls = c;
-        int idx = FeVehicleIndexInClass(owner, false);
+        int idx = CarShowIndexInClass(owner);
         shownIdx = idx;
-        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, cls, idx, idx, isTeam != 0, flag != 0, colour);
+        CarShowFillList(shownCls, cls, idx, idx, isTeam != 0, flag != 0, colour);
         fromOwner = true;
     } else if (cls == 9) {
         helpMode = 0xF;
         if (car != 0) {
             shownCls = GetVehicleClass(car);
-            shownIdx = FeVehicleIndexInClass(car, false);
+            shownIdx = CarShowIndexInClass(car);
         }
-        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, 9, -1, shownIdx, isTeam != 0, flag != 0, colour);
+        CarShowFillList(shownCls, 9, -1, shownIdx, isTeam != 0, flag != 0, colour);
         fromOwner = false;
     } else {
         helpMode = 3;
@@ -361,7 +374,7 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
             shownCls = cls;
             shownIdx = 0;
         }
-        g_widgetMgr.m_w61C0.Func_BD5E0(shownCls, cls, -1, shownIdx, isTeam != 0, flag != 0, colour);
+        CarShowFillList(shownCls, cls, -1, shownIdx, isTeam != 0, flag != 0, colour);
         fromOwner = false;
     }
     g_widgetMgr.m_w60C0.Func_BFCB0(false, !fromOwner);

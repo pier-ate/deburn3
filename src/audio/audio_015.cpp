@@ -1383,6 +1383,13 @@ static inline void Tick(unsigned char &t)
         t = t - 1;
 }
 
+// esc66 (esc44 wrapper): called straight from Update's aligned body, CLayeredLoop::Update 0x152290's callee
+// CLayeredLoop::Start 0x152330 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
+{
+    loop->Update(active);
+}
+
 // FUNCTION: 0x0014c880  (NONMATCHING: CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT70, esc9) and MakeListenerMatrix reads it through EAX (`t = q.ToMatrix()`); left: the three row copies are scheduled as load/store pairs in the game, ours loads all three first, and a later voice block keeps the voice in EAX not ESI)
 // The per-frame update of the track audio (this=EBX): ticks the cue timers, copies the local
 // players' cameras to the listener table, and runs the crash/ambience voices.
@@ -1461,7 +1468,7 @@ void CTrackAudio::Update()
         At<char>(0x8DA) = 0;
     }
     for (int k = 0; k < 6; k++)
-        m_loops[k].Update(active);
+        TrackLoopUpdate(&m_loops[k], active);
     if (!active) {
         if (At<char>(0x8E0)) {
             At<char>(0x8E0) = 0;

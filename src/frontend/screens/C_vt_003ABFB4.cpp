@@ -75,6 +75,13 @@ void C_vt_003ABFB4::Slot1()
         g_widgetMgr.m_w5B58.Release();
 }
 
+// esc66 (esc44 wrapper): called straight from Show's aligned body, Func_BD5E0 0xBD5E0's callee
+// CIdList::CountOfClass 0x1574A0 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline void CreditsFillList()
+{
+    g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
+}
+
 // FUNCTION: 0x00080BD0 ?Show@CExtrasCredits@@ (NONMATCHING not built or compared in the harness: no harness stand-ins yet for its 14 callees (FadeTo 0xB9D10, Func_BA1C0, Func_D4700, Refresh 0xD3AF0, SetText 0xC9240, Func_BD5E0 0xBD5E0, Func_BFCB0 (ebx=&m_w60C0, al/cl bools), Func_C9F50, SlotCar, SlotIndex, CVec4::operator= 0x116A0); built in the MVP and final links only (p580: returns bool like the game, mov al,1))
 // The credits screen of the extras menu (g_screenMgr+0x1078, 0x55A408): becomes the current screen, shows
 // the title and lobby widgets and fills in the selected lobby slot's car.
@@ -106,7 +113,7 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0D80.Func_D4700(0x101, 0, 0xF);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1B3]);
-    g_widgetMgr.m_w61C0.Func_BD5E0(0, 9, -1, 0, true, true, 0);
+    CreditsFillList();
     g_widgetMgr.m_w60C0.Func_BFCB0(false, true);     // 0xBFCB0 (ebx=this, al, cl): name unknown
     g_widgetMgr.m_w0D08.Func_C9F50();
     ((char *)this)[0x10] = 1;

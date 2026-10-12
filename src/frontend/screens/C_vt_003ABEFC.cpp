@@ -7,6 +7,13 @@
 #include "frontend/fecommon.h"
 #include "audio/musicplayer.h"
 
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CFeLoader::StreamReady 0x151D0's callee
+// CMovieFrame::Create 0x1C9200 (via 0x1C92C0) lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline bool MovieStreamReady()
+{
+    return g_feLoader.StreamReady();
+}
+
 // FUNCTION: 0x000787c0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
 // NONMATCHING: frame and block structure match; register allocation differs (this in ESI not EBX, the SetMode "restarted" flag in BL not a stack slot), most likely because the stand-ins for the loader, widget and music callees do not get the game's conventions
 // Per-frame update: 0 load the movie, 1 fade in, 2 play until skipped or done, 3/4 leave.
@@ -23,7 +30,7 @@ void C_vt_003ABEFC::Slot0()
         if (!m_movieReady)
             m_movieReady = g_feLoader.LoadMovie();
         else if (!m_streamReady)
-            m_streamReady = g_feLoader.StreamReady();
+            m_streamReady = MovieStreamReady();
         if (m_streamReady && m_movieReady)
             m_phase = 1;
         break;

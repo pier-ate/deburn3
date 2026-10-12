@@ -30,6 +30,14 @@
 #include "frontend/randomunlock.h"   // IsLocked
 #include "cg1/fenode.h"              // CFeNode (Release)
 #include "hud/hudwidget.h"           // CHudSprite::SetPromptText (Func_DA0B0)
+
+// esc66 (esc44 wrapper): called straight from the aligned bodies of Slot0 0xD9730, Func_DAED0 and Func_DB4E0,
+// CFeLoader::StreamReady 0x151D0's callee CMovieFrame::Create 0x1C9200 lost EBX in the final link
+// (tools/ebxhunt.py).
+static __forceinline void WidgetStreamPoll()
+{
+    g_feLoader.StreamReady();
+}
 #include "hud/timerwidget.h"         // FormatTitleText (Func_DA0B0)
 #include <float.h>                   // FLT_MAX
 #include "app/feloadtask.h"          // SFeLoaderData (Release)
@@ -539,7 +547,7 @@ void C_vt_003AB4D0::Slot0(int arg)
             g_feLoader.StopMovie();
             FeLoaderRaw<int>(0x240) = 0x1A;
             while (FeLoaderRaw<int>(0x23C) != 0x17)
-                g_feLoader.StreamReady();
+                WidgetStreamPoll();
         }
         FeLoaderRaw<bool>(0x232) = false;
         // fall through
@@ -1029,7 +1037,7 @@ void C_vt_003AB4D0::Release()
         g_feLoader.StopMovie();
         ld_->m_240 = 0x1A;
         while (ld_->m_state != 0x17)
-            g_feLoader.StreamReady();
+            WidgetStreamPoll();
     }
     FeLoaderRaw<bool>(0x232) = false;
     Raw<bool>(0x8E7) = false;
@@ -1936,7 +1944,7 @@ void C_vt_003AB4D0::Func_DD9C0()
         g_feLoader.StopMovie();
         FeLoaderRaw<int>(0x240) = 0x1A;
         while (FeLoaderRaw<int>(0x23C) != 0x17)
-            g_feLoader.StreamReady();
+            WidgetStreamPoll();
     }
     FeLoaderRaw<bool>(0x232) = true;
 }
@@ -2931,7 +2939,7 @@ void C_vt_003AB4D0::Func_DAED0()
         else
             g_fe_4D4248 = 0x80;
         while (g_fe_4D4244 != 0x17)
-            g_feLoader.StreamReady();
+            WidgetStreamPoll();
         CVec2 anchor2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) +
                         GetLayoutBoxPos(m_region, m_pos);
         g_fe57173C_14 = anchor2.x;
@@ -3151,7 +3159,7 @@ void C_vt_003AB4D0::Func_DB4E0()
                     g_fe_4D4248 = mode;
                 }
                 while (g_fe_4D4244 != 0x17)
-                    g_feLoader.StreamReady();
+                    WidgetStreamPoll();
                 CVec4 c;
                 c.x = 1.0f;
                 c.y = 1.0f;

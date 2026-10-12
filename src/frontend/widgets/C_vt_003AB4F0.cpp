@@ -145,6 +145,13 @@ void C_vt_003AB4F0::FadeTo(float target)
     FadeIcon(Raw<CFeSprite *>(0x2C), g_fe_56FDA8, target, 1.0f, g_fe_56FE08, cam);
 }
 
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, CFeLoader::StreamReady 0x151D0's callee
+// CMovieFrame::Create 0x1C9200 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline bool IconStreamReady()
+{
+    return g_feLoader.StreamReady();
+}
+
 // FUNCTION: 0x000ba6a0 ?Slot0@C_vt_003AB4F0@@ (NONMATCHING the game has an `and esp,-8` frame (EBX=this, EDI/ESI saved, limit at [esp+0x10]); ours has a plain EBP frame with ESI=this because the harness does not put Slot0 in alignment mode (stand-ins for Start/Update/FadeTo/Setup need ALIGN_NEED + an aligned provider, R7b) and uses the limit variable as the minss operand through the arg slot; control flow, x87 time conversion and jump-table cases are written to the decoded game flow; tried: one build)
 // Per-frame update (slot 0; the argument is the frame time as a float): fades by m_style, loads
 // the movie and sets the camera sprite up once it streams.
@@ -202,7 +209,7 @@ void C_vt_003AB4F0::Slot0(int arg)
         m_66 = g_feLoader.LoadMovie();
         m_fade = 0.0f;
     } else if (!m_67) {
-        m_67 = g_feLoader.StreamReady();
+        m_67 = IconStreamReady();
         m_fade = 0.0f;
     }
     if (m_fade >= 0.0f) {

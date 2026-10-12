@@ -541,6 +541,9 @@ int RacerSection(CRacer *racer)
 // FUNCTION: 0x0018e050
 void CRacer::Retire(int reason)
 {
+    // esc66: reason stays on the stack as in the game even when no aligned caller forces it (ScoreUpdate
+    // 0x1935F0 calls through a wrapper so this subtree keeps its register params).
+    CONV_STACK(reason);
     CRacerView *r = (CRacerView *)this;
     ((CSessionView *)g_session)->m_mode->OnRetire(this, reason);
     r->m_18f0 = r->m_18d0;

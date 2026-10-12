@@ -551,6 +551,13 @@ struct SBtArrow : CDebugArrow
 };
 __declspec(noinline) SBtArrow::SBtArrow() {}
 
+// esc66 (esc44 wrapper): Render's aligned body would take EBX from CLightVolume::Setup 0x3A740 (BeginFrame ->
+// EntityMgr_Prepare -> RenderStreamDecals -> Setup) in the final link.
+static __forceinline void BtBeginFrame()
+{
+    g_entityMgr.BeginFrame();
+}
+
 // FUNCTION: 0x000134d0 ?Render@CBootTask@@UAEXXZ (NONMATCHING 300 diff lines; first draft from the disassembly, structure and callees in order; the game keeps matrix=EDI/body=ESI (ours swapped), frame 0x1054 (ours 0x1044, 16 bytes of locals missing), RwCameraBeginUpdate call set-up differs; the arrow loops are the inlined body of CPhysicsBody::DrawOverlay's loops 1 and 2 with colours scaled to 255, written after src/physics/physics_003.cpp; tried: SBtArrow with out-of-line ctor for the vector constructor iterator, DrawOverlay/Update/BeginFrame stand-ins in the original conventions)
 // Clears the screen, starts the first racer's camera and, when the task's draw flag (+0x24D) is set, draws the
 // racer's debug overlay: through CPhysicsBody::DrawOverlay in mode 2, else 20 arrows (8 suspension axes + 12
@@ -561,7 +568,7 @@ void CBootTask::Render()
     g_feClearedFlag = true;
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
-    g_entityMgr.BeginFrame();
+    BtBeginFrame();
     char *racer = (char *)g_raceState.racers[0];
     CMatrix *matrix = (CMatrix *)(racer + 0x10);
     void *owner = racer + 0x90;

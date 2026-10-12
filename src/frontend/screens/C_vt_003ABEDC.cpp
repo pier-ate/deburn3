@@ -15,6 +15,12 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
+// esc66 (esc44 wrapper): Slot0's aligned body would take FeStartScreenForward 0x63A80's flag=DL away in the final link.
+static __forceinline void MsgStartScreenForward(int result)
+{
+    FeStartScreenForward(&g_feFade, result, false);
+}
+
 // FUNCTION: 0x00072810 ?Slot0@C_vt_003ABEDC@@UAEXXZ (NONMATCHING frame: the game has a real EBP frame `push ebp; mov ebp,esp; and esp,-8` and EBP as a general register (button ids), ours has no frame; body and call order otherwise follow the disassembly; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ, CVec4-holding SetPromptTexts stand-in (flips its convention))
 // Per-frame update of the message screen (phase 5 only). While the fader flag is up it shows a
 // one-line help instead of the prompt; otherwise it polls the prompt: button 4 leaves with the
@@ -54,7 +60,7 @@ void C_vt_003ABEDC::Slot0()
         return;
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {
     case 4:
-        FeStartScreenForward(&g_feFade, view->m_04, false);
+        MsgStartScreenForward(view->m_04);
         return;
     case 5:
         g_fe_557A68 = 3;

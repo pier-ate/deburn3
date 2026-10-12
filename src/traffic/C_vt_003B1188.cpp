@@ -576,6 +576,13 @@ bool Func_122710(CVehicle *car)
 
 // ---- Round 13 draft, harness-visible since p561 (the driver links with /FORCE:UNRESOLVED). Offsets are raw. ----
 
+// esc66 (esc44 wrapper): called straight from Func_122830's aligned body, SCarPartFx::Func_1318F0's callee
+// PartProbeExtents 0x131780 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline void BindPartFx(char *dmg, const void *def)
+{
+    ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
+}
+
 // FUNCTION: 0x00122830 ?Func_122830@CVehicle@@ (NONMATCHING p561 promoted draft from the disassembly; this=ESI, def and damage on the stack, ret 8)
 // Binds the car to its definition (def: +0x40 the model data) and damage state: wheels, part records, the
 // part effects, the inertia box and the trail state.
@@ -602,7 +609,7 @@ void CVehicle::Func_122830(const void *defp, const void *damagep)
     }
     for (; i < 6; i++)
         CarField<float>(c, 0x894 + i * 0xC0) = 0.0f;
-    ((SCarPartFx *)(dmg + 0x300))->Func_1318F0((SCarDefinition *)def, (SCarDamage *)dmg);
+    BindPartFx(dmg, def);
     CarField<char>(c, 0x20C) = 2;
     CarField<float>(c, 0x1C0) = 0.0f;
     CarField<float>(c, 0x1C4) = 0.0f;

@@ -834,6 +834,13 @@ bool COnlineScreen3ABE7C::JoinEntry(int index)
     return true;
 }
 
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, FormatWithText 0x62B00's callee WStrFormat
+// 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline void JoinFormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
+{
+    FormatWithText(text, fmt, dst);
+}
+
 // FUNCTION: 0x0009d580 ?Slot0@COnlineScreen3ABE7C@@ (NONMATCHING)
 // Per-frame update of the online game list screen (vtable slot 0). Only runs in front-end phase 5.
 // m_state: 0 browsing the list, 1 waiting for the join result, 2 closing (after "back"),
@@ -891,7 +898,7 @@ void COnlineScreen3ABE7C::Slot0()
                         const UTF16 *fmt = g_textBank->strings[0x72];
                         UTF16 *dst;
                         dst = RawAt<UTF16 *>(this, 0x1274);
-                        FormatWithText(text, fmt, dst);
+                        JoinFormatWithText(text, fmt, dst);
                         g_widgetMgr.m_w0D08.SetText(RawAt<UTF16 *>(this, 0x1274), false, false, 80.0f);
                         g_widgetMgr.m_w4A30.Func_EDA80(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                                        &g_feJoinPivot, &g_feJoinSize,

@@ -46,13 +46,20 @@ void CCrashBreakerWidget::SetLabel(bool bonus)
                      g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
 }
 
+// esc66 (esc44 wrapper): called straight from the aligned bodies of SetCount and Update, CrashBreakersLeft
+// 0x17E030's callee BreakerPlayedCount 0x17DEB0 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline int HudBreakersLeft(int slot)
+{
+    return CrashBreakersLeft(slot, &g_breakerState);
+}
+
 // FUNCTION: 0x0004f630
 void CCrashBreakerWidget::SetCount()
 {
     CONV_STACK_THIS();
     float x = m_label->size.x + m_label->pos.x + 5.0f;
     int slot = ProgressRacer(m_progress)->progress.slot;
-    int count = CrashBreakersLeft(slot, &g_breakerState);
+    int count = HudBreakersLeft(slot);
     wchar_t *text = m_text;
     if (count < 0) {
         count = -count;
@@ -114,7 +121,7 @@ void CCrashBreakerWidget::Update(float dt)
     CRacer *racer = ProgressRacer(m_progress);
     int slot = racer->progress.slot;
     const CRacerSlotObject *car = g_racerSlots[slot].m_object;
-    int count = CrashBreakersLeft(slot, &g_breakerState);
+    int count = HudBreakersLeft(slot);
 
     if (count == 0 && !CarFlag4AC6(car) && CarFlag210(car)) {
         if (m_label) {

@@ -92,8 +92,8 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
     const unsigned short *text = g_textBank->strings[0x6F];
     int texture = g_feTextureId;
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
+    g_feTextBoxParams.offset.x = 0.0f;  // esc66: scalar stores (the game does not realign; see ShowJoinProgress)
+    g_feTextBoxParams.offset.y = 0.0f;
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
@@ -413,6 +413,10 @@ bool COnlineScreen3ABE74::ShowResults()
 // The room id the lobby flow shows (g_menuFlow+0x6AC = 0x56781C).
 static __forceinline unsigned &MenuFlowRoom() { return *(unsigned *)((char *)&g_menuFlow + 0x6AC); }
 
+// esc66 (esc44 wrapper): called straight from Slot0's aligned body, ShowJoinProgress 0xAA2F0's callee
+// WStrFormat 0x1B2FF0 lost EBX in the final link (tools/ebxhunt.py).
+static __forceinline bool JoinProgress(COnlineScreen3ABE74 *s, int row) { return s->ShowJoinProgress(row); }
+
 // FUNCTION: 0x000aa4d0 ?Slot0@COnlineScreen3ABE74@@ NONMATCHING
 // NONMATCHING: structure, jump table (9 entries), state order and callee set-up follow the disassembly; differs:
 // (1) ShowJoinProgress arrives with this on the stack (its own known NONMATCHING convention), so the calls push
@@ -452,7 +456,7 @@ void COnlineScreen3ABE74::Slot0()
             int row = m_sel;
             if (!IsBelowLimit(row))
                 return;
-            ShowJoinProgress(row);
+            JoinProgress(this, row);
             return;
         }
         if (g_race.input.MenuBack(0)) {
@@ -868,8 +872,10 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
     unsigned short *text = JoinText();
     int texture = g_feTextureId;
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
+    // esc66: scalar stores, not a CVec2 local: the game's frame is not realigned (an 8-aligned local made ours
+    // `and esp,-8` and took EBX from WStrFormat 0x1B2FF0 in the final link, esc57 rule)
+    g_feTextBoxParams.offset.x = 0.0f;
+    g_feTextBoxParams.offset.y = 0.0f;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     g_feTextBoxParams.scale = 1.0f;

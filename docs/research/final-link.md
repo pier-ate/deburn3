@@ -818,3 +818,49 @@ and 0x18E2A0 (C_vt_003B1204 Slot1/Slot4, not aligned: another mechanism), 0x17DC
 (C_vt_003ABE74), 0x1BF640 (race_001), 0x1C9200 (feloadtask + C_vt_003ABEFC). Full list with objects:
 `build/agent_esc65/anc1.log`. Every touched TU kept its harness count.
 
+## esc66 aligned ancestors, round 2, and tools/ebxhunt.py (2026-10-13)
+
+Report: `build/reports/esc66_ancestors.txt`. esc65's scripts are now one tool, `tools/ebxhunt.py` (usage in its
+docstring): `snap --dir <finallink dir>` copies finallink's objects and links the full sublink (15 s); `conv --differs`
+lists harness-MATCH functions whose register params differ from the original's; `hunt VA[:REG] ...` (or `--losers`)
+bisects the ancestors' objects, about 2 minutes per function with `--jobs 4` (29 functions in under 4 minutes);
+`path` prints each ancestor in a culprit object, whether it realigns in our link (`A`) and in the original (`oA`),
+and every direct call of an aligned ancestor that leads to the loser (`WRAP`); `cc` recompiles an edited TU into the
+snapshot and `show` checks the loser again.
+
+| run | identical | masked-equal | differs | MATCH lost (differs) |
+|---|---|---|---|---|
+| `finallink_esc66a` (start) | 910 | 1,326 | 1,979 | 371 |
+| `finallink_esc66b` (end) | **917** | 1,326 | **1,972** | **364** |
+
+20 functions better, 7 worse; the 7 (0x1A590, 0x2ECC0, 0x56B30, 0xCAE20, 0xF31B0, 0x1414C0 in files p581 was editing
+during the run, and 0x5F4A0 SetupMultiRace, whose callees did not change) are not from these edits.
+
+| loser | culprit -> wrapped call | link |
+|---|---|---|
+| FeStartScreenForward 0x63A80 (EDX) | C_vt_003ABEDC::Slot0 0x72810 -> 0x63A80 | masked-equal |
+| CLightVolume::Setup 0x3A740 (EBX) | CBootTask::Render 0x134D0 -> CEntityMgr::BeginFrame (entitymgr.obj only carried the path) | masked-equal |
+| CIdList::CountOfClass 0x1574A0 (EBX) | C_vt_003AC044 Slot0 0x71AF0 / OpenCarShow 0x717B0 -> FeVehicleIndexInClass, Func_BD5E0, BeginPageForward/Back; then CExtrasCredits::Show 0x80BD0 -> Func_BD5E0 | identical (+ 0xBCA70 masked-equal) |
+| PartProbeExtents 0x131780 (EBX) | CVehicle::Func_122830 -> SCarPartFx::Func_1318F0 | masked-equal |
+| BreakerPlayedCount 0x17DEB0, CrashBreakersLeft 0x17E030, BreakerScale 0x17DCA0 | hud_001 SetCount/Update -> CrashBreakersLeft; ScoreUpdate 0x1935F0 -> CrashBreakersLeft, ScoreGateCheckA, Retire (+ CONV_STACK(reason) in Retire) | identical / masked-equal / masked-equal |
+| CSphereQueryTree::Query 0x1BF640 (EDX) | race_001 0x164C80 and 0x166DA0 -> Query | masked-equal |
+| CLayeredLoop::Start 0x152330 (EBX) | CTrackAudio::Update 0x14C880 -> CLayeredLoop::Update | masked-equal |
+| WStrFormat 0x1B2FF0 (EBX) | COnlineScreen3ABE74 Activate/ShowJoinProgress realigned only in ours (CVec2 locals removed), Slot0 0xAA4D0 -> ShowJoinProgress, C_vt_003ABE7C Slot0 -> FormatWithText; next culprit online_002 (not aligned) | still differs |
+| CMovieFrame::Create 0x1C9200 (EBX) | StreamReady 0x151D0 from C_vt_003ABEFC, C_vt_003AC06C, C_vt_003AB4D0, C_vt_003AB4F0 Slot0s | EBX back in the sublink; EAX still differs |
+
+**Three lessons.** (1) The bisection returns one culprit set; after a fix, hunt again (CountOfClass needed two
+rounds, StreamReady four). A set of two objects often means one aligned caller plus one object that only carries the
+path (boottask + entitymgr). (2) When the original passes one of the wrapped callee's own params on the stack, the
+wrapper hands it a register (Retire's `reason` went to EBX, ret 4 lost): the original's stack param has another cause,
+so pin it with `CONV_STACK(reason)` in the callee. Retire stayed harness MATCH and masked-equal. (3) An ancestor
+that realigns in our link but not in the original (`A` / `o-`) has an aligned object the game does not have. Remove
+it: the CVec2 `offset` locals in COnlineScreen3ABE74::Activate 0xA9590 and ShowJoinProgress 0xAA2F0 became scalar
+stores.
+
+Not alignment (the hunt finds a culprit object with no realigning ancestor, or the loser's own object alone):
+RestartDriver 0x111680 (ReleaseCar 0x1A3970 loses EAX with trafficmodels.obj alone: the SpawnOnLink draft), 0x158B10
+and 0x17DC40 (C_vt_003AB500 drafts 0xE7640/0xE5B90), 0x1A0B00 (world_008 junction drafts), 0x1B8EF0
+(OnlineListGames), 0xF8590 (C_vt_003AB490 SetText/FeTitleSetStyle drafts), 0x172BC0/0x172D20 (C_vt_003B1204 Slot1 +
+vehiclemodel), and own-object losses 0xCFCC0, 0xD3F30, 0xD45E0, 0x1976D0, 0x1AD050, 0x165F30, 0x18E2A0, 0x6E0C0,
+0x6E220, 0xB50C0. These are esc58 group 1: a NONMATCHING draft's own convention or body, not an ancestor.
+

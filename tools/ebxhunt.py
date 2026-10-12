@@ -1,0 +1,407 @@
+"""Find the aligned ancestor that takes a register parameter away from a function in the final link (esc65/esc66).
+
+Rule (esc57, esc65; docs/research/final-link.md): an 8/16-aligned object (CVec2/CVec4, any __declspec(align) type,
+even one optimised away) in a function's body takes EBX (and EDX) away as a parameter register from every function
+below it in the call graph. A harness-MATCH function that loses EBX/EDX only in the final link therefore has an
+aligned ancestor in another TU, usually a NONMATCHING draft. The fix is an esc44 `static __forceinline` wrapper
+(no aligned object in it) on that ancestor's direct call into the path, or removing the aligned object.
+
+The tool LTCG-links subsets of the final link's src objects into a DLL (about 15 s each, like ltcgfull) and reads
+conventions with convprobe. Workspace: build/ebxhunt/ (snap/ = object snapshot, sub/ = scratch links).
+
+usage:
+  python tools/ebxhunt.py snap [--dir build/finallink] [--objs DIR]
+        copy DIR/obj (default <dir>/obj, i.e. finallink's objects compiled with -DB3_FINAL_DRAFTS) into the
+        snapshot and link the full sublink 'all' (other agents can keep compiling into the original directory)
+  python tools/ebxhunt.py cc src/a/b.cpp ...
+        recompile edited TUs the finallink way into the snapshot and relink 'all'
+  python tools/ebxhunt.py conv [--dir D] [--differs] [--out FILE]
+        every harness-MATCH function whose register parameters differ between the original and 'all'
+        (`--differs`: only those whose final-link state is differs); lines `0x<va> orig=... ours=... lost=REG name`.
+        Most "ecx->eax" rows are virtuals whose vtable is only in the data blob: an artefact of the DLL sublink.
+  python tools/ebxhunt.py hunt VA[:REG] ... | --losers | --from FILE  [--dir D] [--jobs 3] [--depth 8]
+        for each function (REG default: the first of ebx, edx, esi, edi, ecx it has in the original but not in
+        'all'), bisect the objects of its original-call-graph ancestors (depth 8) for the ones that make it lose REG
+        together with its own object, then print the path (as `path` does). --losers = every EBX/EDX loser of
+        `conv --differs`. About 2 minutes per function; run --losers in the background.
+  python tools/ebxhunt.py show VA ... [--dir D]
+        register params of these functions, original vs 'all' (check a fix after `cc`)
+  python tools/ebxhunt.py path VA OBJ [--dir D]
+        the ancestors of VA in OBJ: whether each aligns the stack in 'all' (A) and in the original (oA), its
+        harness state and its call path down to VA; `WRAP` marks the aligned function nearest to VA on each path and
+        the direct call to put the wrapper on.
+
+Workflow (esc66): snap; hunt; put the wrapper on the WRAP edge in the source; `cc` the file; `show` the loser; if it
+still differs, hunt it again: the bisection finds one culprit set at a time, and hubs (WStrFormat 0x1B2FF0, 366
+ancestors) have several. Check `show` on the wrapped callee too: if the original passes one of its params on the
+stack *because* of the aligned caller, the wrapper gives it a register param; pin it with CONV_STACK in the callee
+(CRacer::Retire 0x18E050). An ancestor marked `A` here but `o-` (the original does not realign) has an aligned
+object the game does not have: remove it instead of wrapping (CVec2 locals in COnlineScreen3ABE74 0xA9590/0xAA2F0).
+
+--dir is a finallink output directory with finaldiff.json (python tools/finaldiff.py --dir D); the original call graph
+comes from tools/finalclass.py (build/finalclass_cg.json). Results print to stdout (and with hunt, to
+build/ebxhunt/hunt.log).
+"""
+import argparse
+import collections
+import concurrent.futures
+import itertools
+import json
+import os
+import re
+import shutil
+import sys
+import threading
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import capstone  # noqa: E402
+import convprobe as cp  # noqa: E402
+import finalclass  # noqa: E402
+import ltcgfull  # noqa: E402
+import xdk  # noqa: E402
+
+ROOT = xdk.ROOT
+WORK = os.path.join(ROOT, "build", "ebxhunt")
+SNAP = os.path.join(WORK, "snap")
+SUB = os.path.join(WORK, "sub")
+SUPPORT = os.path.join(ROOT, "build", "ltcgfull", "support.lib")
+REGS = ("ebx", "edx", "esi", "edi", "ecx")
+MAP_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{8}")
+_LOCK = threading.Lock()
+_MD = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+
+
+# ---------------------------------------------------------------- linking
+def link(name, objs):
+    """LTCG-link objs (basenames in SNAP, or paths) + support.lib into SUB/name/x.dll; returns the directory."""
+    out = os.path.join(SUB, name)
+    os.makedirs(out, exist_ok=True)
+    dll, mapf = os.path.join(out, "x.dll"), os.path.join(out, "x.map")
+    for f in (dll, mapf):
+        if os.path.exists(f):
+            os.remove(f)
+    rsp = os.path.join(out, "link.rsp")
+    with open(rsp, "w") as f:
+        f.write("\n".join(f'"{o if os.path.isabs(o) else os.path.join(SNAP, o)}"' for o in objs) + f'\n"{SUPPORT}"\n')
+    r = xdk.run("link", ["/nologo", "/DLL", "/NOENTRY", "/NODEFAULTLIB", "/OPT:NOREF", "/LTCG", "/FORCE:UNRESOLVED",
+                         "/FORCE:MULTIPLE", f"/MAP:{mapf}", f"/OUT:{dll}", f"@{rsp}"], capture_output=True, text=True)
+    with open(os.path.join(out, "link.log"), "w") as f:
+        f.write(r.stdout + r.stderr)
+    if not os.path.exists(dll):
+        raise RuntimeError(f"sublink {name} failed: " + (r.stdout + r.stderr)[-1500:])
+    return out
+
+
+def load(out):
+    """(image, syms, objof, addr) of a sublink directory."""
+    img, syms = cp.dll_image(os.path.join(out, "x.dll"), os.path.join(out, "x.map"))
+    objof, addr = {}, {}
+    for line in open(os.path.join(out, "x.map"), errors="replace"):
+        p = line.split()
+        if len(p) >= 4 and MAP_RE.match(p[0]) and p[-1].endswith(".obj"):
+            objof[p[1]] = p[-1].split(":")[-1]
+            addr[p[1]] = int(p[2], 16)
+    return img, syms, objof, addr
+
+
+def conv(img, va):
+    """Convention dict; convprobe caches by id(img), so analyse under the lock with fresh caches."""
+    with _LOCK:
+        cp._CONV.clear()
+        cp._CLOB.clear()
+        return cp.analyse(img, va)
+
+
+def regs_in(img, va):
+    c = conv(img, va)
+    return list(c["reg_in"]) if c else None
+
+
+def aligns(img, va, n=40):
+    """True if the function's prologue has `and esp, -8/-16/...`."""
+    try:
+        code = img.read(va, 160)
+    except Exception:
+        return None
+    for i, ins in enumerate(_MD.disasm(bytes(code), va)):
+        if i >= n:
+            break
+        if ins.mnemonic == "and" and ins.op_str.startswith("esp, 0xfffffff"):
+            return True
+        if ins.mnemonic in ("ret", "jmp") and i > 2:
+            break
+    return False
+
+
+# ---------------------------------------------------------------- shared state
+class Ctx:
+    def __init__(self, d):
+        self.dir = d
+        self.rows = {int(r["va"], 16): r for r in json.load(open(os.path.join(d, "finaldiff.json")))["rows"]}
+        self.cg = finalclass.callgraph(False)
+        self.callers = collections.defaultdict(set)
+        for s, o in self.cg.items():
+            for t in o:
+                self.callers[t].add(s)
+        allsub = os.path.join(SUB, "all")
+        if not os.path.exists(os.path.join(allsub, "x.dll")):
+            sys.exit("no full sublink: run `python tools/ebxhunt.py snap` first")
+        self.img, self.syms, self.objof, self.addr = load(allsub)
+        self._orig = None
+
+    @property
+    def orig(self):
+        if self._orig is None:
+            self._orig = cp.xbe_image()
+        return self._orig
+
+    def name(self, va):
+        return self.rows.get(va, {}).get("name")
+
+    def ancestors(self, va, depth):
+        """{ancestor: next hop toward va} over the original call graph (BFS, shortest path)."""
+        nxt, frontier = {}, [va]
+        seen = {va}
+        for _ in range(depth):
+            new = []
+            for f in frontier:
+                for c in sorted(self.callers[f]):
+                    if c not in seen:
+                        seen.add(c)
+                        nxt[c] = f
+                        new.append(c)
+            frontier = new
+        return nxt
+
+
+# ---------------------------------------------------------------- conv
+def conv_rows(ctx, differs_only):
+    out = []
+    for va, r in sorted(ctx.rows.items()):
+        if r["harness"] != "MATCH" or r["kind"] != "src" or r["name"] not in ctx.syms:
+            continue
+        if differs_only and r["state"] != "differs":
+            continue
+        try:
+            a = regs_in(ctx.orig, va)
+            b = regs_in(ctx.img, ctx.syms[r["name"]])
+        except Exception:
+            continue
+        if a is None or b is None or a == b:
+            continue
+        lost = next((g for g in REGS if g in a and g not in b), "-")
+        out.append((va, a, b, lost, r["name"]))
+    return out
+
+
+# ---------------------------------------------------------------- hunt
+_N = itertools.count()
+
+
+def lost_with(ctx, sym, reg, objs):
+    """Does sym lose reg when only objs are linked? (False if sym is not emitted)."""
+    out = link(f"h{next(_N)}", objs)
+    try:
+        img, syms, _o, _a = load(out)
+        if sym not in syms:
+            return False
+        r = regs_in(img, syms[sym])
+        return r is not None and reg not in r
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+
+
+def bisect_objs(ctx, sym, reg, fixed, cand, count):
+    """Minimal-ish set of cand objects that, with fixed, make sym lose reg (classic delta search)."""
+    if len(cand) <= 1:
+        return list(cand)
+    h = len(cand) // 2
+    a, b = cand[:h], cand[h:]
+    count[0] += 1
+    if lost_with(ctx, sym, reg, fixed + a):
+        return bisect_objs(ctx, sym, reg, fixed, a, count)
+    count[0] += 1
+    if lost_with(ctx, sym, reg, fixed + b):
+        return bisect_objs(ctx, sym, reg, fixed, b, count)
+    na = bisect_objs(ctx, sym, reg, fixed + b, a, count)
+    return na + bisect_objs(ctx, sym, reg, fixed + na, b, count)
+
+
+def path_report(ctx, va, cobj, depth=8):
+    """Lines describing VA's ancestors that live in cobj, with alignment and path; WRAP marks the edge to wrap."""
+    nxt = ctx.ancestors(va, depth)
+    lines, wraps = [], set()
+    for a in sorted(nxt):
+        n = ctx.name(a)
+        if not n or ctx.objof.get(n) != cobj:
+            continue
+        path, x = [a], a
+        while x != va:
+            x = nxt[x]
+            path.append(x)
+        al = aligns(ctx.img, ctx.syms[n]) if n in ctx.syms else None
+        oal = aligns(ctx.orig, a)
+        # an ancestor that aligns in our link: every direct callee (original call graph) that leads to VA is an
+        # edge to wrap (not only the BFS path's next hop: OpenCarShow 0x717B0 reaches 0x1574A0 three ways)
+        if al:
+            for c in sorted(ctx.cg.get(a, ())):
+                if c == va or c in nxt:
+                    wraps.add((a, c))
+        st = "A" if al else "-" if al is not None else "?(not emitted)"
+        lines.append(f"   {a:#x} {st:3s} o{'A' if oal else '-'} {ctx.rows[a]['harness'][:11]:11s} {n[:56]}\n"
+                     f"        path {' -> '.join(f'{p:#x}' for p in path)}")
+    for w in sorted(wraps):
+        lines.append(f"   WRAP {w[0]:#x} {(ctx.name(w[0]) or '')[:50]} -> call {w[1]:#x} {(ctx.name(w[1]) or '')[:50]}")
+    if not wraps:
+        lines.append("   WRAP none: no function of this object that aligns in our link is an ancestor. Either the object"
+                     " only carries the path for another culprit of the same set (boottask + entitymgr), or the cause"
+                     " is not alignment (a NONMATCHING draft caller's own convention, esc58 group 1)")
+    return lines
+
+
+def hunt_one(ctx, va, reg, depth):
+    r = ctx.rows.get(va)
+    if not r or r["name"] not in ctx.syms:
+        return [f"{va:#x}: not in finaldiff rows or not emitted in 'all'"]
+    sym = r["name"]
+    own = ctx.objof.get(sym)
+    if reg is None:
+        a = regs_in(ctx.orig, va) or []
+        b = regs_in(ctx.img, ctx.syms[sym]) or []
+        reg = next((g for g in REGS if g in a and g not in b), None)
+        if reg is None:
+            return [f"{va:#x} {sym[:60]}: no lost register param (orig {a}, all {b})"]
+    anc = ctx.ancestors(va, depth)
+    objs = sorted({ctx.objof[ctx.name(x)] for x in anc if ctx.name(x) in ctx.objof} - {own})
+    count = [1]
+    if lost_with(ctx, sym, reg, [own]):
+        return [f"{va:#x} {reg}: lost with its own object {own} alone (not an ancestor effect)"]
+    if not lost_with(ctx, sym, reg, [own] + objs):
+        return [f"{va:#x} {reg}: not reproduced with own={own} + {len(objs)} ancestor objects (non-ancestor cause)"]
+    res = bisect_objs(ctx, sym, reg, [own], objs, count)
+    out = [f"{va:#x} {reg}: own={own} culprits={res} ({len(anc)} ancestors, {len(objs)} objs, {count[0] + 1} links)"]
+    for c in res:
+        out.append(f"  <- {c}")
+        out += path_report(ctx, va, c, depth)
+    return out
+
+
+# ---------------------------------------------------------------- main
+def snap(a):
+    src = a.objs or os.path.join(a.dir, "obj")
+    os.makedirs(SNAP, exist_ok=True)
+    n = 0
+    for f in os.listdir(src):
+        if f.endswith(".obj"):
+            shutil.copy2(os.path.join(src, f), os.path.join(SNAP, f))
+            n += 1
+    print(f"{n} objects {src} -> {SNAP}")
+    relink_all()
+
+
+def relink_all():
+    objs = sorted(f for f in os.listdir(SNAP) if f.endswith(".obj"))
+    link("all", objs)
+    print(f"sublink 'all' ({len(objs)} objects) -> {os.path.join(SUB, 'all')}")
+
+
+def cc(a):
+    ltcgfull.EXTRA_DEFINES = ["-DB3_FINAL_DRAFTS"]
+    real = ltcgfull._obj_path
+    bad = 0
+    for s in a.srcs:
+        dst = os.path.join(SNAP, os.path.basename(real(os.path.abspath(s))))
+        ltcgfull._obj_path = lambda p, dst=dst: dst
+        try:
+            _s, _obj, err = ltcgfull.compile_one(os.path.abspath(s))
+        finally:
+            ltcgfull._obj_path = real
+        print(s, "->", dst, ("ERROR " + err[-600:]) if err else "ok")
+        bad += bool(err)
+    if not bad:
+        relink_all()
+    return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    p = sp.add_parser("snap")
+    p.add_argument("--dir", default=os.path.join(ROOT, "build", "finallink"))
+    p.add_argument("--objs")
+    p = sp.add_parser("cc")
+    p.add_argument("srcs", nargs="+")
+    for name in ("conv", "hunt", "path", "show"):
+        p = sp.add_parser(name)
+        p.add_argument("--dir", default=os.path.join(ROOT, "build", "finallink"))
+        p.add_argument("--depth", type=int, default=8)
+        if name == "conv":
+            p.add_argument("--differs", action="store_true")
+            p.add_argument("--out")
+        if name == "hunt":
+            p.add_argument("targets", nargs="*")
+            p.add_argument("--losers", action="store_true")
+            p.add_argument("--from", dest="from_file")
+            p.add_argument("--jobs", type=int, default=3)
+        if name == "show":
+            p.add_argument("vas", nargs="+")
+        if name == "path":
+            p.add_argument("va")
+            p.add_argument("obj")
+    a = ap.parse_args()
+    if a.cmd == "snap":
+        return snap(a)
+    if a.cmd == "cc":
+        return cc(a)
+    ctx = Ctx(a.dir)
+    if a.cmd == "conv":
+        rows = conv_rows(ctx, a.differs)
+        text = "\n".join(f"{va:#x} orig={' '.join(x) or '-'} ours={' '.join(y) or '-'} lost={lo} {n[:70]}"
+                         for va, x, y, lo, n in rows) + f"\n# {len(rows)} functions with other register params\n"
+        if a.out:
+            with open(a.out, "w") as f:
+                f.write(text)
+        print(text, end="")
+        return 0
+    if a.cmd == "show":
+        for t in a.vas:
+            va = int(t, 16)
+            n = ctx.name(va)
+            x = regs_in(ctx.orig, va)
+            y = regs_in(ctx.img, ctx.syms[n]) if n in ctx.syms else None
+            flag = "same" if x == y else "DIFF"
+            print(f"{va:#x} {flag} orig={' '.join(x or []) or '-'} all={'not emitted' if y is None else ' '.join(y) or '-'}"
+                  f" {(n or '?')[:60]}")
+        return 0
+    if a.cmd == "path":
+        print("\n".join(path_report(ctx, int(a.va, 16), a.obj, a.depth)))
+        return 0
+    jobs = []
+    for t in a.targets:
+        va, _, reg = t.partition(":")
+        jobs.append((int(va, 16), reg or None))
+    if a.from_file:
+        for line in open(a.from_file):
+            m = re.match(r"(0x[0-9a-fA-F]+)\S*(?:.*lost=(\w+))?", line.strip())
+            if m:
+                jobs.append((int(m.group(1), 16), m.group(2) if m.group(2) not in (None, "-") else None))
+    if a.losers:
+        jobs += [(va, lo) for va, _x, _y, lo, _n in conv_rows(ctx, True) if lo in ("ebx", "edx")]
+    os.makedirs(WORK, exist_ok=True)
+    log = open(os.path.join(WORK, "hunt.log"), "a")
+    with concurrent.futures.ThreadPoolExecutor(max(1, a.jobs)) as ex:
+        futs = {ex.submit(hunt_one, ctx, va, reg, a.depth): va for va, reg in jobs}
+        for f in concurrent.futures.as_completed(futs):
+            try:
+                text = "\n".join(f.result())
+            except Exception as e:  # noqa: BLE001
+                text = f"{futs[f]:#x}: ERROR {e}"
+            print(text, flush=True)
+            log.write(text + "\n")
+            log.flush()
+    print("# hunt done", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
