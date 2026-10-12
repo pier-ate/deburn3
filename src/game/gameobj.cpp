@@ -468,7 +468,7 @@ void  EntityMgr_Release(CEntityMgr *mgr);           // 0x001AA990 (mgr=EAX)
 bool  __stdcall EntityMgr_LoadStep(CEntityMgr *mgr); // 0x001AA100 (ret 4; CB3World::Prepare)
 void  RwObjectRelease(int obj);                     // 0x001D9280 (cdecl)
 void  RwCameraSetup(int gm, int a, int b);          // 0x001D9420 (cdecl)
-void  ResetPlayerSlotsB();                          // 0x00190430 (noreturn in the pack)
+void  RegisterScoreTuning();                        // 0x00190430 (src/score/score.cpp)
 
 // Copies a wide name of at most 8 characters (+ terminator) into a player record.
 static __forceinline void CopyName(short *dst, const short *src)
@@ -667,7 +667,7 @@ bool CRaceObj::LoadStep()
     RaceField<int>(this, 0x2E1F4) = 3;
     reinterpret_cast<CValueDB *>(p + 0x83E0)->Load(RaceField<CFileDevice *>(this, 0x7BFC), "Data/vdb.xml");
     g_aiTuning.Init();
-    ResetPlayerSlotsB();
+    RegisterScoreTuning();
     RegisterBoostBarTuning();
     RegisterRumbleTuning();
     CGameOptions *options = reinterpret_cast<CGameOptions *>(p + 0x7000);

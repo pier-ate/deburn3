@@ -212,7 +212,7 @@ void DetectAndScoreTailgating(CRaceProgress *p);
 void *volatile harness_escape_m19[] = { g_racerSlotObjs64B38C, &g_score3F75B4, &g_score3F75BC, &g_score3F75C0, &g_score3F75C4, &g_nextFlashPattern, &g_aiRandom };
 
 void UnregisterScoreTuning();                   // 0x192320 (src/score/score.cpp)
-void ResetPlayerSlotsB();                       // 0x190430 (src/score/score.cpp; registers the score tuning)
+void RegisterScoreTuning();                     // 0x190430 (src/score/score.cpp; registers the score tuning)
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
@@ -238,7 +238,7 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 23) ScoreGateCheckB(&a->progress);
     if (k == 24) g_snapshot.Prepare();
     if (k == 40) UnregisterScoreTuning();       // 0x1564b2: plain call, no arguments
-    if (k == 41) ResetPlayerSlotsB();           // 0x16538: plain call, no arguments
+    if (k == 41) RegisterScoreTuning();           // 0x16538: plain call, no arguments
     if (k == 31) SetRaceResult((const CRaceResult *)b, &a->progress);
     if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], 0, &a->progress);
     if (k == 26) RegisterNetworkSlam(true, a, 0, &g_raceState.racers[slot]->progress);

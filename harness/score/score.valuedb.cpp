@@ -1,4 +1,4 @@
-// The ValueDB registry (cg1 valuedb.cpp, matched) as the real callee of ResetPlayerSlotsB 0x190430
+// The ValueDB registry (cg1 valuedb.cpp, matched) as the real callee of RegisterScoreTuning 0x190430
 // (Register 0x1AEDB0, Apply, IsFileEnabled, Find), with the stand-ins it needs; as harness/score/boostbar.valuedb.cpp.
 // g_valueDB itself is defined in score.p510.cpp.
 #include <stdio.h>

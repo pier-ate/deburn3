@@ -134,9 +134,9 @@ extern float g_score3F75B4, g_score3F75B8, g_score3F75BC, g_score3F75C0, g_score
 extern float g_comboBoostRate, g_score3F75D0;
 
 // FUNCTION: 0x00190430
-// Caller 0x1653D (CRaceObj::LoadStep, before RegisterBoostBarTuning). Named ResetPlayerSlotsB in
-// game/gameobj.cpp, where it is declared; it registers the score tuning.
-void ResetPlayerSlotsB()
+// Caller 0x1653D (CRaceObj::LoadStep, before RegisterBoostBarTuning). Registers the score tuning
+// block 0x3F73A0..0x3F75D0 with the ValueDB (named ResetPlayerSlotsB before p545).
+void RegisterScoreTuning()
 {
     RegisterScoreFloat(&g_score3F73A0, "Minimum Air Distance (Metres)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
     RegisterScoreFloat(&g_score3F73A4, "Boost value per Air metre (Boost units)", "Score/Boost/Air", 0.0f, 0.0f, 0, 0);
