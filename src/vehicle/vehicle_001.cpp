@@ -2,6 +2,7 @@
 // code (see the split-correction notes in the n1_veh report): a net voice setter and a text-block
 // helper.
 #include <string.h>
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <float.h>
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"
@@ -655,7 +656,7 @@ void CPlayerCar::Func_104D30()
             Func_105340();
         else
             Func_104E20(this);
-        if (0.1f > m_BC)
+        if (g_k3A69C4 > m_BC)
             m_1408 = 0.0f;
         ((CCarExtra *)this)->m_1438 = 0.0f;
     } else {

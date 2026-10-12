@@ -1,6 +1,7 @@
 // Harness driver for src/fx/C_vt_003B122C.cpp.
 #include "fx/fxtypes.h"
 #include "net/netsession_min.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "common/pin.h"
 #include "game/raceobj.h"
 #include "game/racers.h"

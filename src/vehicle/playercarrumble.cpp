@@ -1374,25 +1374,25 @@ void CVehicle::Func_1202A0(int type)
     CVec4 &imp = CarAt<CVec4>(this, 0xF0);
     switch (type) {
     case 17:
-        f = f * 0.0223694f;
+        f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
         f = f * -0.7f;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 12: case 13:
-        f = f * 0.0223694f;
+        f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
         f = f * -0.9f;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 14: case 15:
-        f = f * 0.0223694f;
+        f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
         f = f * -1.2f;
         imp = Vec4Add(imp, c0 * f);
         break;
     case 16: case 18: case 19: case 20:
-        f = f * 0.0223694f;
+        f = f * 0.0223693624f;
         f = f * CarAt<float>(this, 0x1F0);
         f = f * -1.5f;
         imp = Vec4Add(imp, c0 * f);

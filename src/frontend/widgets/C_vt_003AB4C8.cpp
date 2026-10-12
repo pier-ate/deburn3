@@ -298,7 +298,7 @@ void C_vt_003AB4C8::Func_EF450(int item, int firstWord, bool selected)
         style = (selected != 0);
     float maxW;
     if (it->type == 0)
-        maxW = g_fe_408A28 + g_fe_572104[1] - 68.0f;
+        maxW = g_fe_572104[1] + g_fe_408A28 - 68.0f;
     else
         maxW = g_fe_572104[it->type] - 68.0f - 40.0f;
     float height;

@@ -8,6 +8,7 @@
 #include "core/conv.h"
 #include "common/pin.h"
 #include "render/radialblur.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "rw/rwcore.h"
 #include "track/texdict.h"
 #include "cg1/twod.h"

@@ -2,6 +2,7 @@
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "core/matrix.h"
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);

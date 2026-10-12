@@ -2,6 +2,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "common/pin.h"
 #include "core/conv.h"
 #include "core/valuedb.h"

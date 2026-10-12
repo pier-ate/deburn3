@@ -3,6 +3,7 @@
 // Not decompiled: 0x318E0 is not a function start (the config/ctxpack extent is a false start: the
 // bytes are the tail of the code before 0x31914 that begins mid-instruction at 0x318DF).
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include <xtl.h>
 #include "core/conv.h"
 #include "core/matrix.h"
@@ -672,7 +673,7 @@ bool ResetBlurSlotTable(void *table)
     g_blurTabA = 0;
     g_blurTabB = 0;
     for (int i = 0; i < 8; i++) {
-        g_blurLevelLo[i] = 0.1f;
+        g_blurLevelLo[i] = g_k3A69C4;
         g_blurLevelMid[i] = 0.35f;
         g_blurLevelHi[i] = 0.7f;
     }

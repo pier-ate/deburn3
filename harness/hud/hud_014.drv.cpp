@@ -1,5 +1,6 @@
 // Harness driver for src/hud/hud_014.cpp (speedometer).
 #include "hud/speedwidget.h"
+extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 extern const float g_k3A55F8 = 0.75f;   // 0x003A55F8 (rdataconst.h)
 
 // Stand-ins for globals owned by other TUs.

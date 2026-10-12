@@ -1,5 +1,6 @@
 // Harness driver for src/camera/camera_010.cpp.
 #include "audio/engineaudio.h"
+extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 #include "vehicle/carentity.h"
 
 CPlayerSlot g_playerSlots[4];

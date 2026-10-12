@@ -4,6 +4,7 @@
 #include "core/random.h"
 #include "net/netvoice.h"
 #include "vehicle/vehiclesim.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "vehicle/playercar.h"
 #include "debug/entitymgr.h"
 #include "vehicle/slottables.h"

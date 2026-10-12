@@ -1,6 +1,7 @@
 // In-game effects, second half (config/tu_split.csv tu 480, 0x17C0F0-0x17E100): the Crash Breaker
 // state object at 0x739C60 and a few helpers over the net session. Placeholder names.
 #include "fx/fxtypes.h"
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "net/netsession_min.h"
 #include "core/conv.h"
 #include "game/raceobj.h"
@@ -572,8 +573,8 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
                 side = *(char *)(car + 0x218);
             state->m_hit[i] = true;
             float *t = &state->m_times[0][side * 0x42 + i];
-            if (*t < 0.1f)
-                *t = 0.1f;
+            if (*t < g_k3A69C4)
+                *t = g_k3A69C4;
             return;
         }
     }

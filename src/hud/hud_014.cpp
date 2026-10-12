@@ -72,7 +72,7 @@ void CSpeedWidget::Update(float dt)
     if (m_shownSpeed != car->speed) {
         float speed;
         if (g_language == 0 || g_language == 1)
-            speed = car->speed * 2.23693633f;   // m/s to mph
+            speed = car->speed * g_k38994C;   // m/s to mph
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);

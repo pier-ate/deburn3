@@ -3,6 +3,7 @@
 #include "soundcore.standins.h"
 #include "sfxplayer.standins.h"
 #include "audio/vehicleaudiomgr.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "core/valuedb.h"
 #include "audio/sound3d.h"
 #include "game/racers.h"

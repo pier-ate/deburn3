@@ -1,6 +1,7 @@
 // Camera tuning and replay keyframes (config/tu_split.csv tu 447, 0x15DC60-0x163DF0). Only the
 // small functions are decompiled so far. Placeholder names.
 #include <xmmintrin.h>
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
 #include "camera/C_vt_003A93BC.h"
@@ -501,7 +502,7 @@ void InitSlot(CReplaySlot *s)
     float *focus = &f[28];
     focus[0] = 0.0f; focus[1] = 0.35f; focus[2] = 2.0f;
     float *spring = &f[32];
-    spring[0] = 0.06f; spring[1] = 0.1f; spring[2] = 5.0f;
+    spring[0] = 0.06f; spring[1] = g_k3A69C4; spring[2] = 5.0f;
     float *down = &f[36];
     *down = 1.8f;
     RegisterVector("Camera Offset", "Camera/Follow/", camOff, cfg);

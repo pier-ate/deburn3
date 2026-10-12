@@ -1,6 +1,7 @@
 // Ambient and vehicle sound banks (provisional; config/tu_split.csv tu 408, 0x142550-0x14A4E0,
 // .CRT$XCU segment 389; header blocks H1 H2 H3 H5 H4). Only the small functions are decompiled so far.
 #include "core/hconst/h1.h"
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h5.h"
@@ -1296,7 +1297,7 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
     }
     float lo = car->m_limit * g_slotStepLoFrac;
     float hi = car->m_limit * g_slotStepHiFrac;
-    float mph = car->m_speed * 2.2369363f;
+    float mph = car->m_speed * g_k38994C;
     float c = ClampF(mph, lo, hi);
     float range = hi - lo;
     float t = 0.0f;
@@ -2363,7 +2364,7 @@ void CAmbientSlot::UpdateParamsB(float level)
     params.m_x = r->pos.x;
     params.m_y = r->pos.y;
     params.m_z = r->pos.z;
-    float t = ClampF(r->owner->speed * 0.1f, 0.0f, 1.0f);
+    float t = ClampF(r->owner->speed * g_k3A69C4, 0.0f, 1.0f);
     params.m_volume = r->volume * level;
     if (params.m_volume < 0.2f)
         params.m_volume = 0.2f;

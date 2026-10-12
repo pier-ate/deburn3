@@ -1,6 +1,7 @@
 // Engine-sound config relocation and engine-sound parameters (provisional; config/tu_split.csv tu 439,
 // 0x159470-0x1595A0). The CSV calls this camera; 0x1594E0 is really vehicle-audio support.
 #include "audio/engineaudio.h"
+#include "core/rdataconst.h"            // g_k38994C
 #include "vehicle/carentity.h"
 
 // FUNCTION: 0x00159470
@@ -46,6 +47,6 @@ void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSour
     out->throttle[0] = throttle;
     out->throttle[1] = throttle;
     out->throttle[2] = throttle;
-    out->speedMph = car->m_speed * 2.2369363f;
+    out->speedMph = car->m_speed * g_k38994C;
     out->f18 = f18;
 }

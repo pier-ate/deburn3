@@ -1187,12 +1187,12 @@ void CCoronaFx::EndUpdate()
     SFxFrameView *v = (SFxFrameView *)this;
     v->m_dt = g_frameTime;
     v->m_invDt = 1.0f / v->m_dt;
-    float a = v->m_time * 21.0526f;
+    float a = v->m_time * 21.0526314f;
     v->m_frame++;
-    a = a * 0.0174533f;
+    a = a * 0.0174532924f;
     float wb = Sin(a);
-    float c = v->m_time * 27.0677f;
-    c = c * 0.0174533f;
+    float c = v->m_time * 27.0676689f;
+    c = c * 0.0174532924f;
     v->m_wobbleA = Sin(c);
     v->m_wobbleB = wb;
     ((CSkidMgr *)skidMgr)->Update();

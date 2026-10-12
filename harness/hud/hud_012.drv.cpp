@@ -3,6 +3,7 @@
 #include "common/pin.h"
 #include "score/scoremessage.h"
 #include "hud/barwidget.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 #include "cg1/twod.h"
 #include "common/align.h"
 

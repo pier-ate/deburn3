@@ -1,5 +1,7 @@
 // Harness driver for src/audio/audio_014.cpp.
 #include "audio/audio014.h"
+extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
+extern const float g_k38994C = 2.2369363f;  // 0x0038994C (rdataconst.h)
 #include "audio/vehicleaudiomgr.h"
 #include "audio/soundmgr.h"
 #include "physics/corona.h"

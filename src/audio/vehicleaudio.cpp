@@ -1,6 +1,7 @@
 // Player-car engine sound and the shared engine-layer code (provisional; config/tu_split.csv
 // tu 395, 0x135F40-0x13E640, .CRT$XCU segment 376; header blocks H1 H2 H3 H5 H4).
 #include <string.h>
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
@@ -356,7 +357,7 @@ void CVehicleAudio::UpdateVoiceD(CVehicleAudio *va, CRacer *racer)
     } else if (va->m_voiceD) {
         CVoice *voice = (CVoice *)va->m_voiceD;
         voice->flags37 |= 4;
-        voice->m_fadeA = voice->m_fadeB = 0.1f;
+        voice->m_fadeA = voice->m_fadeB = g_k3A69C4;
         va->m_voiceD = 0;
     }
 }
@@ -555,7 +556,7 @@ void __stdcall VehicleAudioFunc137600(CRacer *racer, CVehicleAudio *va)
     if (r->m_kind == 0) {
         if (level > va->m_gain)
             level = va->m_gain;
-        g_engineDuckTime = g_worldTime + 0.1f;
+        g_engineDuckTime = g_worldTime + g_k3A69C4;
         params.m_priority = 1;
         float sml, mid, big;
         if (level < 0.25f) {
@@ -951,7 +952,7 @@ bool CVehicleSound::Init(CgsID id, int c)
     self->m_voiceC = 0;
     if (voice) {
         voice->flags |= 4;
-        ((CVoice *)voice)->m_fadeA = ((CVoice *)voice)->m_fadeB = 0.1f;
+        ((CVoice *)voice)->m_fadeA = ((CVoice *)voice)->m_fadeB = g_k3A69C4;
         self->m_voiceD = 0;
     }
     self->m_id88 = -1;

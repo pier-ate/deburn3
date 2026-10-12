@@ -1,5 +1,6 @@
 // HUD TU 106 (config/tu_split.csv, 0x57040-0x58AD0). Only small pieces are decompiled so far.
 #include <stdio.h>
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "cg1/wstring.h"
 #include "score/scoremessage.h"
@@ -469,7 +470,7 @@ void __fastcall SetBarSlot(int idx, int value, CBarWidget *w)
             w->m_pos = kBar_c14;
         else if (w->m_pos < kBar_c0c) {
             float t = (kBar_c0c - w->m_pos) * 10.0f;
-            w->m_pos = t * 0.1f + kBar_c30;
+            w->m_pos = t * g_k3A69C4 + kBar_c30;
         } else if (w->m_pos < kBar_c30)
             w->m_pos = kBar_c30;
         w->m_slot[idx] = value;

@@ -1009,9 +1009,9 @@ bool Func_197EA0(CRacer *a, CRacer *b)
 {
     if (RawAt<int>(a, 0x134C) == 3 || RawAt<int>(b, 0x134C) == 3)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * 2.23694f < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(a, 0x19BC)].car, 0xBC) * 2.2369363f < 40.0f)
         return false;
-    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * 2.23694f < 40.0f)
+    if (RawAt<float>(g_slotCars[RawAt<signed char>(b, 0x19BC)].car, 0xBC) * 2.2369363f < 40.0f)
         return false;
     RawAt<bool>(a, 0x16B4) = true;
     RawAt<CRacer *>(a, 0x16B0) = b;
@@ -1782,7 +1782,7 @@ extern int   g_driftAwards[];                  // 0x003F74B0
 void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.23694f >= g_oncomingMinSpeed) ? 1 : 0;
+    RAWF(bool, p, 0x384) = (RAWF(bool, car, 0x18fc) && RAWF(float, car, 0x64) * 2.2369363f >= g_oncomingMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x384)) {
         float *tr = &RAWF(float, p, 0x374);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1845,7 +1845,7 @@ void CalculateScoreForOncoming(CRaceProgress *p, float dt)
 void CalculateScoreForDrift(CRaceProgress *p, float dt)
 {
     CRacer *car = RAWF(CRacer *, p, 0xC8);
-    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.23694f >= g_driftMinSpeed) ? 1 : 0;
+    RAWF(bool, p, 0x3a0) = (RAWF(bool, car, 0x10c2) && RAWF(float, car, 0x64) * 2.2369363f >= g_driftMinSpeed) ? 1 : 0;
     if (RAWF(bool, p, 0x3a0)) {
         float *tr = &RAWF(float, p, 0x390);
         CThresholdTracker *t = ThresholdUpdate((CThresholdTracker *)tr, *tr + dt);
@@ -1968,7 +1968,7 @@ void CalculateScoreForAir(CRaceProgress *p, float dt)
             RAWF(float, p, 0x54) = RAWF(float, p, 0x358);
         CRacer *car = RAWF(CRacer *, p, 0xC8);
         if (RAWF(int, car, 0x1920) == 0 && RAWF(signed char, p, 0x369) >= 0
-            && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * 2.23694f > 20.0f)
+            && RAWF(float, RAWF(char *, car, 0x2440), 0xBC) * 2.2369363f > 20.0f)
             g_race.input.Jolt(g_rumbleAirBigAirJoltType0Samll1Large, RAWF(char, car, 0x27D0),
                               g_rumbleAirBigAirBaseJoltAmount00To10,
                               RAWF(signed char, p, 0x369) * g_rumbleAirBigAirJoltTimeS, 0.0f,

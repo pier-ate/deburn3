@@ -5,7 +5,7 @@
 
 extern const float kParticleGravity;
 const float kParticleGravity = -9.8f;           // 0x00387464
-struct CCoronaFx { char pad[16]; };
+struct CCoronaFx { char pad[0x65000]; };        // as big as the game's (sizeof 0x64590): the unlisted function-local statics placed after it are not "g_fx+off"
 CCoronaFx g_fx;                                 // 0x005A9A00
 void *volatile g_escape002[] = { &g_fx };
 static volatile int g_sparkSink[8];

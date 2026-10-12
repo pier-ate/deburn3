@@ -1,6 +1,7 @@
 // Traffic manager (config/tu_split.csv tu 513, 0x19EBA0-0x1A6B40): lane records (CTrafficCar),
 // the CTrafficWorld queues and bitmaps, and the spawn/route logic. Headers H1-H5 as world_013.
 #include "core/hconst/h1.h"
+#include "core/rdataconst.h"            // g_k3A69C4 (0.1f)
 #include "core/hconst/h2.h"
 #include "core/hconst/h3.h"
 #include "core/hconst/h4.h"
@@ -1702,7 +1703,7 @@ void CTrafficCar::UpdateSpeed(int numFlow, bool skipA, bool skipB)
 // FUNCTION: 0x0019fec0
 float TrafficCarJitter(const CTrafficCar *car)
 {
-    if (car->m_1C < -0.1f || car->m_1C > 0.1f)
+    if (car->m_1C < -0.1f || car->m_1C > g_k3A69C4)
         return car->m_1C;
     unsigned u = g_trafficRandom.Int();
     float r = (float)u * g_breakerRandScale * 5.0f - 2.0f;
