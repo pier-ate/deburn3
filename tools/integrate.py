@@ -218,10 +218,23 @@ if risky:
                               cwd=ROOT, capture_output=True, text=True).stdout
     with ThreadPoolExecutor(max_workers=int(os.environ.get("JOBS", "6"))) as ex:
         outs = list(ex.map(_run, sorted(tus)))
-    for out in outs:
+    retry = []
+    for t, out in zip(sorted(tus), outs):
+        if any("ERROR" in l or l.startswith("DRIFT") for l in out.splitlines()):
+            retry.append(t)
+    # a problem seen in the parallel pass may be a build race with another agent (LNK1104 / C1083 / PermissionError
+    # on the same build/harness/<tu> folder): re-run each flagged TU once, alone, with --force before believing it.
+    # A problem that persists is a regression this batch caused in another TU: it fails the gate (landbatch refuses
+    # to commit; p554 broke C_vt_003A939C and p560 broke C_vt_003AB5D0, both printed here but committed anyway)
+    for t in retry:
+        j = os.path.join(ROOT, "build", "recheck", t[:-4].replace("/", "__") + ".json")
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), "--force", "--json", j,
+                              t[:-4]], cwd=ROOT, capture_output=True, text=True).stdout
         for l in out.splitlines():
             if "ERROR" in l or l.startswith("DRIFT"):
-                print("  " + l[:220])
+                print("GATE ERROR: regression: (other TU) " + l.strip()[:220])
                 bad += 1
-    print(f"  {bad} problem line(s)" if bad else "  all clean")
+                _rc = 1
+    print(f"  {bad} problem line(s) after a serial re-check of {len(retry)}" if bad else
+          f"  all clean ({len(retry)} race(s) cleared on a serial re-check)" if retry else "  all clean")
 sys.exit(_rc)
