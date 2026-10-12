@@ -55,7 +55,18 @@ def own_paths(b, changed, tus=None):
         # said "after another agent's uncommitted edits to src/score/score.cpp, ..." and staged esc58's mid-edit files
         foreign = re.compile(r"another agent|other agent|not mine|not from (?:my|this)|uncommitted edits|in-flight",
                              re.I)
-        txt = "\n".join(l for l in txt.splitlines() if not foreign.search(l))
+        # judged per bullet/paragraph (a line starting a list item or following a blank line starts a block; deeper-
+        # indented lines continue it): esc60's "src/.../gamemodes_013.cpp (and" had "another agent's" on the next line
+        blocks, cur = [], []
+        for l in txt.splitlines():
+            starts = not l.strip() or re.match(r"\s*(?:[-*]|\d+[.)])\s", l) or not l[:1].isspace()
+            if starts and cur:
+                blocks.append(cur)
+                cur = []
+            cur.append(l)
+        if cur:
+            blocks.append(cur)
+        txt = "\n".join("\n".join(b) for b in blocks if not foreign.search(" ".join(b)))
         out |= {p for p in re.findall(r"(?<![\w/])((?:include|harness|src)/[\w./-]+\.(?:h|inc|cpp))", txt) if p in changed}
     out |= stand_in_paths(b, changed)
     return out
