@@ -1179,7 +1179,7 @@ static __forceinline void RegisterFloatInline(const char *name, const char *grou
     K("Min Vol", 1, s, gi, m_volLo); K("Max Vol", 1, s, gi, m_volHi); \
     K("Min Pitch", 1, s, gi, m_pitchLo); K("Max Pitch", 1, s, gi, m_pitchHi)
 
-// FUNCTION: 0x00137f50 (NONMATCHING 7 diff lines of 4200: the AI-voice loop stores the index at [ebp-0x98] after the three zero stores where ours stores it first, and the g_valueDB load sits after the mulss of the master-gain scale in the game but before it here; tried: index store first/last, do-while free-slot search, unsigned/int counters, CEngineDecel pointer local for the player loop (fixed the IV base), unescaped mark globals (fixed the cmp hoists), type-before-var entry stores (fixed))
+// FUNCTION: 0x00137f50 (NONMATCHING 2 diff lines of 4200: the g_valueDB load (mov ebp,[0x4A1E94]) sits after the mulss of the master-gain scale in the game but before it here; tried: volatile master scale, volatile cfg volume (flips the mulss operand), volatile g_valueDB load in the helper (58 lines); fixed: CEngineDecel pointer local for the player loop (IV base), CVoice ** local for the AI zero stores, unescaped mark globals (cmp hoists), type-before-var entry stores, while-form free-slot search)
 // Clears the player and AI voice sets, fills in the default surface curves and registers every tuning
 // value of the vehicle sounds with the ValueDB (Sound/Misc.cfg, Sound/Surface.cfg). this=EDI.
 void CVehicleAudioSet::Init()
@@ -1201,9 +1201,10 @@ void CVehicleAudioSet::Init()
         ((CVehicleAudio *)a)->ResetState();
         if (g_vehicleAudioAIMark == -1)
             g_vehicleAudioAIMark = 0;
+        CVoice **v = (CVoice **)a->m_idleVoices;
         a->m_bank = 0;
-        a->m_idleVoices[0] = 0;
-        a->m_idleVoices[1] = 0;
+        v[0] = 0;
+        v[1] = 0;
         *(int *)((char *)a + 0xC0) = i;
     }
     for (int s = 0; s < 10; s++) {
