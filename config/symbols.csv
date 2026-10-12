@@ -5722,3 +5722,5 @@ address,name,kind,convention,confidence,source,notes
 0x00464660,g_fe464660,data,CTexture*,low,p532_fe,picker panel image texture (second)
 0x0055A078,g_fe55A078,data,int,low,p532_fe,region the picker was opened for (switch 0/1/2 -> row base 0/9/0x15)
 0x00408160,kPickShade,data,CVec4,likely,p532_fe,(0 0 0 0.4) strip colour
+0x003926E0,g_fe_3926E0,data,-,low,p537_fe,board row text ids (index = row; [0] is a float 5.0 of the neighbouring table; 0x24B..0x250 follow)
+0x0056DF94,g_fe_56DF94,data,-,low,p537_fe,float 0.0 stored into the board cell column width of the first group (cell[nA+1].a)

@@ -15,6 +15,9 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "hud/hudwidget.h"
 #include "frontend/C_vt_003AC150.h"
+#include "frontend/fetextrecord.h"
+#include "game/racers.h"
+void BoardRowText();                            // 0x8B440
 
 extern "C" char g_netSessionStorage[0x30E00];
 char g_netSessionStorage[0x30E00];
@@ -45,6 +48,18 @@ char g_gapA[64] = { 1 };
 SFeStep g_fe_467760[9][5];
 SFeStyle g_fe_56D660;
 SFeStyle g_fe_56D870;
+// 0x8B440 BoardRowText: the board records, the template, the row text ids and the two callbacks.
+CFeTextRecord g_fe_56C850[9][5];
+CFeTextRecord g_fe_56D850;
+CVec4 g_feCaptionColour;
+float g_fe_56DF94;
+extern const int g_fe_3926E0[8];
+const int g_fe_3926E0[8] = { 0x40a00000, 0x24b, 0x24c, 0x24d, 0x24e, 0x24f, 0x250, 0x251 };
+CRaceState g_raceState;
+void DrawFeCellFitA() { g_ssSink[20] = 1; g_ssClob(); }
+void FeDrawCellTextA() { g_ssSink[21] = 1; g_ssClob(); }
+void *volatile g_bdEscape[] = { g_fe_56C850, &g_fe_56D850, &g_feCaptionColour, &g_fe_56DF94, &g_raceState,
+                                (void *)DrawFeCellFitA, (void *)FeDrawCellTextA };
 char g_feCameraTarget[16];
 CVec4 g_feColourSelected;
 CFont *g_font;
@@ -193,6 +208,7 @@ __declspec(noinline) void AlignedHelper(COnlineScreen3ABF84 *s, int n, float v, 
     s->PollCountdown();
     s->Func_8B0B0();
     InitBoardLayout();
+    BoardRowText();
     UpdateOnlineScreen(s, &g_onlinePlayers[g_onlineActivePlayer]);
     s->ResetDetail((const COnlinePlayerInput *)row);
     FormatTextNumber(dst, n, v);

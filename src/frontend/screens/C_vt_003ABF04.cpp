@@ -16,6 +16,8 @@
 #include "hud/hudwidget.h"
 #include "cg1/wstring.h"
 #include "cg1/fenode.h"
+#include "frontend/fetextrecord.h"
+#include "game/racers.h"
 
 static inline int RowKey(const SOnlineBoardRow &row) { return *(const int *)&row.m_pad30[4]; }
 
@@ -512,6 +514,121 @@ void C_vt_003ABF04::Slot2(int arg)
         flag.on = 0;
     }
     BoardApply(flag);
+}
+
+extern CFeTextRecord g_fe_56C850[9][5];         // 0x0056C850 the results board records
+extern CFeTextRecord g_fe_56D850;               // 0x0056D850 the record template
+extern CVec4 g_feCaptionColour;                 // 0x00557A00
+extern float g_fe_56DF94;                       // 0x0056DF94
+extern const int g_fe_3926E0[];                 // 0x003926E0 text ids of the board rows (index = row, [0] is a float)
+void DrawFeCellFitA();                          // 0x1C3A80
+void FeDrawCellTextA();                         // 0x1C4850
+
+// The board's view of a CFeTextRecord (0x50 bytes): the game copies the vectors with movaps, the two CVec2 pairs
+// and the integer fields with dword moves and only +0x40 through an XMM register.
+struct SBoardRec
+{
+    CVec4       v00;                    // +0x00
+    int         m10, m14, m18, m1c;     // +0x10
+    CVec4       v20;                    // +0x20
+    int         m30;                    // +0x30 (the size, as two dwords)
+    int         m34;                    // +0x34
+    int         m38;                  // +0x38
+    int         m3c;                    // +0x3C
+    float       m40;                    // +0x40
+    int         m44;                    // +0x44
+    const char *text;                   // +0x48
+    int         m4c;                    // +0x4C
+};
+typedef char CheckSize_SBoardRec[sizeof(SBoardRec) == 0x50 ? 1 : -1];
+
+// One board cell: the template record with its text, left aligned half-height size and the caption colour,
+// registered with the row's cell callbacks.
+static __forceinline void FillBoardCell(CFeTextRecord *dst, SFeStep *step, int textId, const CVec4 &caption)
+{
+    SBoardRec *rec = (SBoardRec *)dst;
+    const SBoardRec *tpl = (const SBoardRec *)&g_fe_56D850;
+    CVec2 size(0.0f, 0.5f);
+    rec->v00 = tpl->v00;
+    rec->m10 = tpl->m10;
+    rec->m14 = tpl->m14;
+    rec->m18 = tpl->m18;
+    rec->m1c = tpl->m1c;
+    rec->v20 = tpl->v20;
+    rec->m30 = tpl->m30;
+    rec->m34 = tpl->m34;
+    rec->m38 = tpl->m38;
+    rec->m44 = tpl->m44;
+    rec->text = tpl->text;
+    rec->m4c = tpl->m4c;
+    rec->m3c = tpl->m3c;
+    rec->m40 = tpl->m40;
+    rec->text = (const char *)g_textBank->strings[textId];
+    *(CVec2 *)&rec->m30 = size;
+    rec->v20 = caption;
+    step->c = (int)rec;
+    step->a = (int)DrawFeCellFitA;
+    step->b = (int)FeDrawCellTextA;
+}
+
+// FUNCTION: 0x0008b440 ?BoardRowText@@YAXXZ (NONMATCHING structure, frame (0x24), loop shape, callbacks and table indices agree; differs in register allocation: the game keeps the racer counts in EDI/ECX (ours EBX/EDX) and loads the racer flag into BL before the test, the template/caption hoists are in a different order (game: caption XMM0, m3c ESI, m40 XMM1; ours m40 first) and the unrolled loop's pointer base is rec+0x14 (game rec+0x18), which shifts every store offset; tried: CFeTextRecord fields (float copies), SBoardRec with CVec2 pairs, all-int fields, m3c/m40 last in the copy, caption local const / assigned, m18-first copy order (base follows the first copied dword: next try m14 first))
+// Lays out the board's text rows: the grid column widths from the finished / unfinished racer counts, a
+// record per row copied from the template (one text id per row), and the two group header rows.
+void BoardRowText()
+{
+    int nA = 0;
+    int nB = 0;
+    for (int n = 0; n < g_raceState.numRacers; n++) {
+        char finished = g_raceState.racers[n]->progress.finished;
+        if (finished)
+            nB++;
+        else
+            nA++;
+    }
+    g_fe_467980[1].a = 8.0f;
+    g_fe_467980[0].a = 0.0f;
+    for (int c = 2; c < nA + 1; c++)
+        g_fe_467980[c].a = 6.5f;
+    g_fe_467980[nA + 1].a = g_fe_56DF94;
+    for (int c = nA + 2; c < nA + nB + 1; c++)
+        g_fe_467980[c].a = 6.5f;
+
+    CVec4 caption;
+    caption = g_feCaptionColour;
+    int i = 1;
+    for (; i < nA + 1; i++)
+        FillBoardCell(&g_fe_56C850[i][1], &g_fe_467760[i][1], g_fe_3926E0[i], caption);
+    for (; i < RawAt<int>(g_fe_56D810, 8); i++)
+        FillBoardCell(&g_fe_56C850[i][1], &g_fe_467760[i][1], g_fe_3926E0[i - nA], caption);
+
+    switch (nA) {
+    case 1:
+    case 2:
+        i = 0;
+        break;
+    case 3:
+    case 4:
+        i = 1;
+        break;
+    case 5:
+        i = 2;
+    }
+    i++;
+    FillBoardCell(&g_fe_56C850[i][0], &g_fe_467760[i][0], 0xBA0 / 4, caption);
+    switch (nB) {
+    case 1:
+    case 2:
+        i = 0;
+        break;
+    case 3:
+    case 4:
+        i = 1;
+        break;
+    case 5:
+        i = 2;
+    }
+    i = i + 1 + nA;
+    FillBoardCell(&g_fe_56C850[i][0], &g_fe_467760[i][0], 0xBA4 / 4, caption);
 }
 
 // ==== datadefs: generated by tools/datadefs.py (esc14); regenerate, don't hand-edit inside ====
