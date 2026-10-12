@@ -1618,7 +1618,7 @@ void Func_611F0(CLoadScreenBlock *block)
         block->m_08 = g_textBank->strings[caption];
 }
 
-#ifdef B3_MVP
+// p566: Func_60570 below is harness-visible (the B3_MVP guard is gone).
 #include "cg1/twod.h"
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"
@@ -1639,7 +1639,7 @@ static __forceinline void FeRegisterWidget(char *w, int layers)
     g_feWidgets = (CFeWidget *)w;
 }
 
-// FUNCTION: 0x00060570 (NONMATCHING MVP draft generated from the Ghidra pseudo-C and the call-site registers of the
+// FUNCTION: 0x00060570 Func_60570 (NONMATCHING MVP draft, harness-visible (p566), generated from the Ghidra pseudo-C and the call-site registers of the
 // disassembly; not tried for a match; mgr=EDI)
 // Initialises the 45 front-end widgets of g_widgetMgr: each one is linked into g_feWidgets (0x557A58) with its run of
 // sprite layers from g_feNextLayer (0x557A54), either by its own Init or inline here, and its handles are cleared.
@@ -1783,7 +1783,7 @@ void Func_60570(CWidgetMgr *mgr)
     mgr->m_w5E20.Init();
 }
 
-#endif  // B3_MVP (CFeFade::Func_63050 below is harness-visible since p561; Func_60570 stays an MVP draft)
+// (CFeFade::Func_63050 below is harness-visible since p561; Func_60570 since p566)
 #include "cg1/twod.h"
 #include "frontend/feicons.h"
 #include "frontend/widgetmgr.h"

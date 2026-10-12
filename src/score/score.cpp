@@ -2880,8 +2880,7 @@ void DetectAndScoreCrashEscape(char *p)
     }
 }
 
-#ifdef B3_MVP
-// FUNCTION: 0x001935f0 (NONMATCHING MVP draft from the disassembly; progress=EAX; not tried for a match)
+// FUNCTION: 0x001935f0 ?ScoreUpdate@@ (NONMATCHING MVP draft from the disassembly, harness-visible (p566); progress=EAX; not tried for a match)
 void ScoreUpdate(CRaceProgress *progress)
 {
     char *p = (char *)progress;
@@ -3142,7 +3141,6 @@ void ScoreUpdate(CRaceProgress *progress)
     }
 }
 #undef P_
-#endif
 
 // mvploop49: the lap-completion event (the trap kept LAP at 1/3 after the line; the race never ended)
 #include "core/maths.h"

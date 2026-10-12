@@ -757,7 +757,7 @@ static C2DTexture *FeCarThumb(int cls, int n)
 // One 12-byte list entry at this+0x0C+12*i (+0 thumbnail, +4 index in class, +5 class, +6/+7 flags).
 struct SFeCarEntry { C2DTexture *tex; signed char idx; signed char cls; unsigned char f6, f7; int m_08; };
 
-// FUNCTION: 0x000be250 (NONMATCHING MVP draft, mvploop11)
+// FUNCTION: 0x000be250 Func_BE250 (NONMATCHING MVP draft, mvploop11; p566: kept under B3_MVP, harness-visible it differs and costs the matched FeVehicleIndexInClass 0xBCA70: its CIdList::CountOfClass loop (0x1574a0) then reloads `push 0x4d2000` (game: mov ebx,0x4d2000 once), i.e. the real body's CountOfClass/GetNthOfClass/IsEnabled/Contains calls change the callees' stand-in conventions; 1 run)
 // Fills the list's entries (this on the stack, ret 4). Kinds 0/1/2 (m_234) are 10/10/20 fixed entries with
 // flags from the profile; kind 4 is the car list: mode 9 lists the cars of the two classes at +0x254/+0x258
 // (into the A and B halves), otherwise the class m_mode, or only car m_260 of it.

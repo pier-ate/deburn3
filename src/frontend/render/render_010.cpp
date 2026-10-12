@@ -17,7 +17,7 @@ void CFeSpriteDef::SetupText(const CVec2 *anchor, const CVec2 *pivot, const CVec
     draw = DrawFeTextSprite;
 }
 
-#ifdef B3_MVP   // MVP draft: the harness has no stand-ins for its callees
+// p566: DrawFeTextSprite is harness-visible (callees unresolved: /FORCE:UNRESOLVED in the drivers).
 #include "cg1/twod.h"
 #include "cg1/fenode.h"                 // Draw2DFlatRects
 
@@ -142,4 +142,3 @@ void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx)
         DrawFeColouredQuad(p, &down, 4, g_feBoxColours);
     }
 }
-#endif // B3_MVP

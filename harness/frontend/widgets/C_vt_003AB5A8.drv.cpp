@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 #include "common/pin.h"
 // Harness driver for src/frontend/widgets/C_vt_003AB5A8.cpp.
 #include "frontend/C_vt_003AB5A8.h"

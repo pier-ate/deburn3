@@ -1,4 +1,4 @@
-// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
 // Harness driver for src/physics/corona.cpp: call sites shaped like the originals.
 #include "render/sparkpool.h"
 #include "world/environment.h"
@@ -52,14 +52,7 @@ void SFxHitCar::Func_187E40(int arg, const void *tbl)
 typedef void (CCoronaFx::*PFN_1871E0)(SFxCar *);
 PFN_1871E0 volatile harness_pin_1871E0 = &CCoronaFx::Func_1871E0;
 
-// 0x1871E0: this=ECX, car on the stack, ret 4.
-void CCoronaFx::Func_1871E0(SFxCar *car)
-{
-    CONV_STACK(car);
-    g_s2 = m_poolArg;
-    g_fp();
-    g_s2 = (int)car;
-}
+// 0x1871E0 (this=ECX, car on the stack, ret 4): the stand-in is gone, src/physics/corona.cpp has the real draft (p566).
 void __stdcall FxUpdate_1839E0(CCoronaFx *fx);                  // 0x1839E0 (fx=EBX and on the stack, ret 4)
 // 0x185360 (p551 stand-in): car=EBX, fx and the player flag on the stack, ret 8.
 void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *car)

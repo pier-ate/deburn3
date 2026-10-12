@@ -121,6 +121,12 @@ static __declspec(noinline) void CallEnvChannelApply(bool flag, CEnvChannel *ch,
         EnvChannelApply(false, ch, sc, target);
 }
 
+// p566: 0x126520 (car, part, dt on the stack, ret 0xC), promoted out of B3_MVP; reached from a vtable in the game.
+extern "C" __declspec(dllexport) void HarnessEntryP566(CVehicle *car, int part, float dt)
+{
+    Func_126520(car, part, dt);
+}
+
 // p422_traffic: 0x125490 (caller 0x10DAC0: eax = car, ecx = q, p and n pushed) and 0x125790 (caller 0x17D1B4).
 extern "C" __declspec(dllexport) void HarnessEntryP422(CCarView *car, CVec4 *q, CVec4 *p, CVec4 *n, CEnvChannel *ch,
                                                        CSlotCar *sc, void *target, int flag)

@@ -1020,7 +1020,7 @@ void CVehicle::Func_126D40(int part)
         CarField<float>(CarField<char *>(c, 0xCC4), 0xF90 + part * 4) = kBrokenPartKnockOffLoad;
 }
 
-#ifdef B3_MVP
+// p566: harness-visible (Func_126520 below uses these)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);   // 0x000BFB50 (carstats.cpp)
 static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0
@@ -1040,7 +1040,7 @@ static inline void MvpAddCross(CVec4 &acc, const CVec4 &r, const CVec4 &f)
     acc.z += r.x * f.y - r.y * f.x;
 }
 
-#endif // B3_MVP (PartIntegrate is harness-built, p535_sym; reopened after it)
+// (PartIntegrate is harness-built, p535_sym)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
 
 // FUNCTION: 0x00122270 PartIntegrate (NONMATCHING p535_sym: now harness-built and compared, far from the game: it inlines Mat3Mul as SSE with rec in EBX and a different frame (ours calls Mat3Mul out of line with rep movsd copies); MVP draft from the disassembly; rec on the stack, dt=XMM2, ret 4; tried: nothing beyond promoting it out of B3_MVP)
@@ -1083,9 +1083,8 @@ void PartIntegrate(char *rec, float dt)
     tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
     dl = tq;
 }
-#ifdef B3_MVP
 
-// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly; car, part, dt on the stack, ret 0xC)
+// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1221,4 +1220,3 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
             g_trackAudio.Func_14FC80(&pm->row[3], kPartBangVolume);
     }
 }
-#endif // B3_MVP

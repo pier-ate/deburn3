@@ -848,7 +848,7 @@ struct SMvpCrashRec
     float f38;          // +0x38
 };
 
-// FUNCTION: 0x0010dd20 CSlotCar::Func_10DD20 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x0010dd20 CSlotCar::Func_10DD20 (NONMATCHING MVP draft from the disassembly; p566: kept under B3_MVP, harness-visible it differs and costs the matched caller Func_10DCA0 0x10DCA0: the real body gets this=ECX, one arg in EAX and three pushed (game: this=EBX, zeroA=EAX, slot=ECX, table/zeroB pushed, ret 8); also with CONV_STACK(table/zeroB); 2 runs)
 // The crash start of a racer's car (this=EBX, crash=EAX, slot=ECX, table and pair on the stack, ret 8). Tells the
 // game mode (slot 18) and the car (slot 2: crashed state, flow message 0x15, jolt), then fills the slot's crash
 // record: a car pair (pair != 0) picks a kick from the contact quadrants (Func_125380 + Func_125100 up the car), a

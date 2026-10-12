@@ -1,9 +1,9 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/frontend/render/render_010.cpp.
 #include "frontend/feicons.h"
 
 CVec4 g_feWhite;
-static volatile int g_sink;
-void DrawFeTextSprite(CFeSpriteDef *spr, void *ctx) { g_sink = (int)spr + (int)ctx; }
+// DrawFeTextSprite 0xF9CE0: the real draft body is in the source (p566); the stand-in is gone.
 
 CFeSpriteDef g_spr[2];
 extern "C" __declspec(dllexport) void HarnessEntry(float x, float y, float t)

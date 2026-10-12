@@ -3160,7 +3160,9 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     FxBurst182CB0(&vel, (CCoronaFx *)f, &start, &dir, amt, hh, flag != 0);
 }
 
-// ---- 0x1871E0: the boost flame glow of one car (MVP draft, mvp_loop54) ----
+#endif  // B3_MVP (0x1871E0 below is harness-visible, p566)
+
+// ---- 0x1871E0: the boost flame glow of one car (mvp_loop54 draft; harness-visible since p566) ----
 #include "score/boostbar.h"
 extern CVec4 g_fxBlendRow3;             // 0x004A1F70 (the identity's last row as 0x1871E0 reads it)
 
@@ -3183,7 +3185,7 @@ static inline CVec4 FxMad(const CVec4 &base, const CVec4 &range, float t)
     return r;
 }
 
-// FUNCTION: 0x001871e0 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x001871e0 Func_1871E0 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); not tried for a match)
 // this=ECX, car on the stack, ret 4 (only caller 0x17F75E). Below an intensity of 0.01 nothing.
 // Otherwise, for each exhaust of the car's model (model+0x1684, count model+0x16B4, 0x30 each: point,
 // direction, two bone weights at +0x24/+0x28 and bone indices +0x2C/+0x2D), the point and direction are
@@ -3247,7 +3249,6 @@ void CCoronaFx::Func_1871E0(SFxCar *carArg)
         pool->Add(*(const RwV3d *)&pos3, col3, 200.0f, I * 0.25f, I * 0.125f);
     }
 }
-#endif  // B3_MVP
 
 // FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCCoronaFx@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds fx in a volatile local, the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx), volatile fx local)
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with

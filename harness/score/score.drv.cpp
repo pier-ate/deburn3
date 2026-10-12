@@ -1,3 +1,4 @@
+// HARNESS-LINK: /FORCE:UNRESOLVED
 // Harness driver for src/score/score.cpp (n2_score batch). Call sites shaped like the originals.
 #include "common/conv.h"
 #include "game/racers.h"
@@ -276,6 +277,13 @@ float g_timeStep;                       // 0x004AE1FC (DetectNonSlamTakedowns, p
 void *volatile harness_escape_p555[] = { &g_timeStep };
 char g_mvpSlotCars64B380[0x30 * 8];     // 0x0064B380
 void *volatile harness_escape_nearmiss[] = { g_mvpSlotCars64B380 };
+
+// p566: 0x1935F0 ScoreUpdate (progress=EAX), promoted out of B3_MVP; its callees without stand-ins are unresolved.
+void ScoreUpdate(CRaceProgress *progress);
+extern "C" __declspec(dllexport) void HarnessEntryScoreUpdate(CRaceProgress *progress)
+{
+    ScoreUpdate(progress);
+}
 
 #pragma inline_depth(0)
 extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
