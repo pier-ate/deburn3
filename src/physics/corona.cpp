@@ -3045,7 +3045,7 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     }
 }
 
-#ifdef B3_MVP   // p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: final link too. p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match
 // FUNCTION: 0x00187e40 (NONMATCHING MVP draft from the disassembly; p565: harness-visible it differs, but then the matched caller 0x186BB0 HitSound (and the 0x1868A0/FxCar callers) lose their match: the real body is compiled with this on the stack (`push edi` after the table, no `mov eax,edi`; the game has this=EAX), also with CONV_STACK(fxArg/tblArg), CONV_STACK_ASM, and with no pin (then fx/tbl go to registers); 4 runs)
 // p574 (lab build/agent_p574/c, stand-in removed): ours takes fx in EAX (copied to ESI) and `this` ([ebp+8]) on the stack;
 // the CVec4 loads of car+0x160/0x170 are dword copies, not movaps, so the whole body allocates differently (game: this EAX

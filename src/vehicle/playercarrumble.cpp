@@ -3825,7 +3825,7 @@ void CVtCar::Func_109EA0()
     CarAt<int>(c, 0x198) = 1;
 }
 
-#ifdef B3_MVP
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: in the final link too
 // FUNCTION: 0x00118e60 Func_118E60 (NONMATCHING MVP draft; src=EDI, dst=ESI; p553: harness-visible it is a rep movsd copy (509 diff lines vs the game's member-wise SSE copy) and costs 0x118E30 its match, so it stays B3_MVP)
 // The car-state block copy (0xF88 bytes, the original copies member by member with the same offsets on both
 // sides, CCarStateBlock::operator= 0x119A10 for +0x300..+0x490 and two 12 x 0x40 loops).
