@@ -356,11 +356,17 @@ class Gdb:
                 return out, p
 
     def resume(self, eip, bps):
-        """Continue; a breakpoint at EIP is lifted for one single step first (the stub would re-hit it)."""
+        """Continue; a breakpoint at EIP is lifted for one single step first (the stub would re-hit it).
+        A step can stop without retiring the instruction (an interrupt taken first), leaving EIP on the
+        breakpoint: re-armed, it reported the same call twice (2026-10-13, EntityMgr_StartRace #1/#2 at
+        5.9s with identical registers), so step until EIP moves (at most 4 tries)."""
         if eip in bps:
             self.bp(eip, False)
-            self.send("s")
-            self.read_packet(30)
+            for _ in range(4):
+                self.send("s")
+                self.read_packet(30)
+                if self.regs()["eip"] != eip:
+                    break
             self.bp(eip, True)
         self.send("c")
 
@@ -960,6 +966,7 @@ def main(argv=None):
          "retry_at": None, "retry_keys": [], "retries": 0, "retry_gap": 5.0,
          "cnext": None, "ctries": 0, "cok": False}     # cursor step: next read time, taps so far, read == V once
     bhits, thits = {}, {}
+    last_user_hit = None
     tfirst, ccount = {}, {}            # --count-silenced: first-hit time; name -> (counter va, base dword, t)
     silenced = {}                      # --silence-traps: name -> (stub va, hits, pop, eax, write ok)
     t0 = time.time()
@@ -1524,6 +1531,12 @@ def main(argv=None):
                 g.resume(eip, bps)
                 continue
             if what and what.startswith("user:"):
+                # The same breakpoint again with every register equal is the stub re-reporting one call (a step
+                # that took an interrupt; see resume()), not a second call: don't count it.
+                if last_user_hit == (eip, tuple(sorted(r.items()))):
+                    g.resume(eip, bps)
+                    continue
+                last_user_hit = (eip, tuple(sorted(r.items())))
                 bhits[eip] = bhits.get(eip, 0) + 1
                 for spec in a.snapshot if bhits[eip] == 1 else ():
                     sva, sn, spath = spec.split(":", 2)
