@@ -23,8 +23,8 @@ char g_raceStateStorage[0x1400];
 #pragma comment(linker, "/alternatename:?g_raceState@@3UCRaceState@@A=_g_raceStateStorage")
 
 unsigned short *g_feTextHeap;
-CFeHeapLayer   *g_feHeapLayers;
-void *volatile g_actEscape[] = { &g_feHeapLayers, &g_feTextHeap };
+CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: was g_feHeapLayers, now its m_layers)
+void *volatile g_actEscape[] = { &g_feTexDict.m_layers, &g_feTextHeap };
 
 // 0x18E050 Retire: this=EAX, reason on the stack, ret 4.
 void CRacer::Retire(int reason)

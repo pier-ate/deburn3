@@ -111,8 +111,8 @@ void C_vt_003ABE6C::Func_76110()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

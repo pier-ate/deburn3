@@ -13,13 +13,13 @@
 void COnlineScreen3ABE8C::ShowLobbyError(int code)
 {
     m_state = 2;
-    g_fe_55496A = false;
-    g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-    if (g_fe_554994) {
-        g_feTexDict.Free(g_fe_554968, g_fe_554994);
-        g_fe_554994 = 0;
+    g_widgetMgr.m_w4A30.m_active = false;
+    g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+    if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     }
-    g_fe_554990 = 0;
+    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 

@@ -168,7 +168,7 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
     m_stateTime = 0.0f;
     m_234 = mode;
     Raw<int>(0x230) = sel;
-    int texture = g_feTextureId;
+    int texture = g_feTexDict.m_textureId;
     float x, w, y, h;
     if (sel == 1) {
         x = 96.0f;
@@ -240,7 +240,7 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
     Raw<CFeSpriteDef *>(0x214) = spr;
     Raw<CFeSpriteDef *>(0x214)->pos = CVec2(x, 72.0f);
     Raw<CFeSpriteDef *>(0x214)->size = CVec2(w, y);
-    g_feHeapLayers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)Raw<CFeSpriteDef *>(0x214);
     if (c) {
         CFeSpriteDef *bar = g_feTexDict.Alloc(texture, m_layer + 2);
         Raw<CFeSpriteDef *>(0x210) = bar;
@@ -654,7 +654,7 @@ static __forceinline CFeLobbyPlayer *FeCursorPlayer(int cursor)
 // True when a cursor is set and its player has more than one variant (count capped at 6).
 bool FeLobbyCursorHasVariants()
 {
-    int cursor = g_feLobbyCursor;
+    int cursor = g_widgetMgr.m_w60C0.m_slotB;
     if (cursor == -1)
         return false;
     int count = FeCursorPlayer(cursor)->count;
@@ -701,7 +701,7 @@ void C_vt_003AB4E0::BeginPageBack()
 // Steps the selected slot to its next variant, wrapping at the cursor player's variant count.
 void CFeLobby::NextVariant()
 {
-    int count = FeCursorPlayer(g_feLobbyCursor)->count;
+    int count = FeCursorPlayer(g_widgetMgr.m_w60C0.m_slotB)->count;
     SetVariant((m_entries[m_selected].index + 1) % Min(count, 6));
 }
 
@@ -900,7 +900,7 @@ void __stdcall Func_BCBA0(C_vt_003AB4E0 *w)
     char *p = (char *)w;
     if (w->m_234 == 4 && *(int *)(p + 0x260) != -1)
         return;
-    int texture = g_feTextureId;
+    int texture = g_feTexDict.m_textureId;
     int idx = w->m_prevPos - 1;
     if (w->m_state == 1)
         idx--;

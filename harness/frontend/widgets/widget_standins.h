@@ -35,12 +35,10 @@ static volatile int g_feSink[16];
 #ifndef FE_REAL_FREEROOT
 #define FE_FREEROOT_FUNC
 #endif
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
-int           g_feTextureId;
 CFeTexDict    g_feTexDict;
-void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 
 #ifndef FE_INLINE_FEFREE
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4; a leaf
@@ -90,8 +88,7 @@ void CFeTexDict::Free(int layer, void *mem)
 
 #ifdef FE_FREEROOT
 #define FE_FREEROOT_FUNC
-CFeHeapLayer *g_feHeapLayers;
-void *volatile g_feEscapeLayers[] = { &g_feHeapLayers };
+void *volatile g_feEscapeLayers[] = { &g_feTexDict.m_layers };
 #endif
 
 #ifdef FE_FREEROOT_FUNC

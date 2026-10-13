@@ -15,7 +15,6 @@ static void (*volatile g_a4Clob)();
 static volatile int g_a4Sink[16];
 static void *volatile g_a4Esc[8];
 
-bool g_fe_55490A;
 char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
@@ -24,7 +23,7 @@ struct SFeStep026 { int a; int b; int c; };
 SFeStep026 g_fe_467760[9][5];
 UTF16 g_fe_467A28[9][5][35];
 UTF16 g_minusSign = '-';
-void *volatile g_a4Escape[] = { &g_fe_55490A, g_fe_56D810, &g_feCaptionColour, &g_fe_56D850, g_fe_56C850, g_fe_467760,
+void *volatile g_a4Escape[] = { &g_widgetMgr.m_w49D0.m_active, g_fe_56D810, &g_feCaptionColour, &g_fe_56D850, g_fe_56C850, g_fe_467760,
                                 g_fe_467A28, &g_feColourSelected };
 
 // 0x1C3A80 DrawFeCellFitA (callback; only its address is stored).

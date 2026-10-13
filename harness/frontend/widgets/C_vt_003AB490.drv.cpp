@@ -12,7 +12,6 @@
 #include "audio/sfxplayer.h"
 #include "frontend/screens_026.h"
 
-int g_feTextureId;
 int g_gameMode, g_gameSubMode;
 void *g_feCurrentScreen;
 char g_feScr_559680[4];

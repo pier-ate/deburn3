@@ -30,8 +30,7 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
         g_d63Clob();
 }
 
-int g_feTextureId;
-void *volatile g_d63EscTex = &g_feTextureId;
+void *volatile g_d63EscTex = &g_feTexDict.m_textureId;
 static C2DTexture *volatile g_d63Icon;
 // 0xF91D0 GetFeIcon: id=EAX, kind=ECX; a leaf.
 C2DTexture *GetFeIcon(int id, int kind)

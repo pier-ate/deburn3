@@ -48,8 +48,8 @@ bool C_vt_003AC014::Activate()
     case 1:
     case 3: {
         int layer = w->m_layer;
-        int texId = g_feTextureId;
-        CFeHeapLayer *layers = g_feHeapLayers;
+        int texId = g_feTexDict.m_textureId;
+        CFeHeapLayer *layers = g_feTexDict.m_layers;
         g_feFlag_55927D = true;
         w->m_active = true;
         w->m_0B = false;
@@ -71,8 +71,8 @@ bool C_vt_003AC014::Activate()
     }
     case 2: {
         int layer = w->m_layer;
-        int texId = g_feTextureId;
-        CFeHeapLayer *layers = g_feHeapLayers;
+        int texId = g_feTexDict.m_textureId;
+        CFeHeapLayer *layers = g_feTexDict.m_layers;
         w->m_64 = g_feFlag_55927D;
         g_feFlag_55927C = true;
         w->m_active = true;
@@ -144,9 +144,9 @@ void Func_77BC0()
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTextureId, layer);
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
     CVec4 tint;                         // dead: only gives the game's 16-aligned frame
     tint = *(const CVec4 *)g_feCameraTarget;
     CVec2 size(g_fe_56FD58, 384.0f);

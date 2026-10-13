@@ -129,12 +129,10 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 CTexture *g_feTexture4646C8;
-int g_feTextureId;
-CFeHeapLayer *g_feHeapLayers;
 unsigned short *g_feTextHeap;
 float g_fe_5720F0;
 int g_fe_572044;
-void *volatile g_esc4C8c[] = { &g_feTextureId, &g_feHeapLayers, &g_feTextHeap, &g_fe_5720F0, &g_fe_572044 };
+void *volatile g_esc4C8c[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_feTextHeap, &g_fe_5720F0, &g_fe_572044 };
 CVec4 g_feColourSelected;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sink[12] = (int)spr; }
 #include "frontend/widgets/fe_setimage.h"

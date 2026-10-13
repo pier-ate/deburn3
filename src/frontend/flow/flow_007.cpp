@@ -75,8 +75,8 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     FieldAt<float>(&g_widgetMgr, 0x5C) = -1.0f;
     FieldAt<float>(&g_widgetMgr, 0x60) = -1.0f;
     FieldAt<char>(&g_widgetMgr, 0x68) = 0;
-    FieldAt<int>(g_feHeapLayers, (layer + 2) << 4) = 0x10;
-    FieldAt<int>(g_feHeapLayers, (layer + 1) << 4) = 8;
+    FieldAt<int>(g_feTexDict.m_layers, (layer + 2) << 4) = 0x10;
+    FieldAt<int>(g_feTexDict.m_layers, (layer + 1) << 4) = 8;
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
     FieldAt<int>(&g_race, 0x2D0A8) = tag;                                           // 0x4D4248

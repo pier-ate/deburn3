@@ -26,7 +26,7 @@ inline bool C_vt_003AB550::BuildText(bool mode, const CVec2 *textPos, const CVec
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     if (mode) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.scale = 1.0f;
@@ -73,7 +73,7 @@ inline bool C_vt_003AB550::ShowTextPanel(int flags, const CVec2 *textPos, const 
                                          const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                          float height, bool mode, float unused, int a9, int a10)
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     bool ok = BuildText(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
     Raw<CFeSpriteSetup *>(0x34) = panel;

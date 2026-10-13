@@ -5,10 +5,9 @@
 #include "frontend/C_vt_003AB5D8.h"
 #include "common/conv.h"
 float g_fe_571890, g_fe_5718E0, g_fe_57191C, g_fe_571970, g_fe_57190C;
-int g_feTextureId;
 CTexture *g_feArrowTexture;
 CFeUVRect g_feIconUVs[16];
-void *volatile g_setupEsc[] = { &g_fe_571890, &g_fe_5718E0, &g_fe_57191C, &g_fe_571970, &g_fe_57190C, &g_feTextureId };
+void *volatile g_setupEsc[] = { &g_fe_571890, &g_fe_5718E0, &g_fe_57191C, &g_fe_571970, &g_fe_57190C, &g_feTexDict.m_textureId };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_fe_571890 = (float)(int)spr; }
 #include "frontend/widgets/fe_setimage.h"
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.

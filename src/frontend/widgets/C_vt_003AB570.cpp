@@ -121,7 +121,7 @@ bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
     BuildMilestoneTexts();
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     CVec2 pos;
     if (a == 0)
         pos = CVec2(g_fe_571538, g_fe_571518);

@@ -32,14 +32,13 @@ extern const float g_k3A7950 = 20.0f;
 
 SProfileRecord *g_profile;
 CFeTexDict g_feTexDict;
-CFeHeapLayer *g_feHeapLayers;
-void *volatile g_drvEscapeLayers = &g_feHeapLayers;
+void *volatile g_drvEscapeLayers = &g_feTexDict.m_layers;
 char       g_feCameraTarget[16];
 CVec4      g_feColourFade, g_feColourOn, g_feColourOff, g_feColourSelected;
 float      g_fe_5715F8, g_fe_5716D8, g_fe_5717A8, g_fe_571570;
 float      g_feBlendScale;
 void *volatile g_drvEscape[] = { &g_feColourSelected, &g_fe_5715F8, &g_fe_5716D8, &g_fe_5717A8, &g_fe_571570, &g_feColourFade, &g_feBlendScale,
-                                 g_feCameraTarget, &g_profile, &g_feTextureId, &g_textBank };
+                                 g_feCameraTarget, &g_profile, &g_feTexDict.m_textureId, &g_textBank };
 static volatile int g_sink[8];
 
 // 0x158400 GetRegionCourseStatus: cdecl.

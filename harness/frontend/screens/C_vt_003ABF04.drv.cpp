@@ -37,7 +37,6 @@ CSnapSession *g_session;
 SOnlineBoardRow g_onlineBoard[8];
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
-bool g_fe_55490A;
 bool g_fe_5A3759, g_fe_5A375A;
 unsigned short *g_feTextHeap;
 // g_fe_56D810: defined in src/frontend/screens/C_vt_003ABF04.cpp (tools/datadefs.py)
@@ -181,7 +180,7 @@ void C_vt_003ABF04::Slot0() {}
 void C_vt_003ABF04::Slot1() {}
 C_vt_003ABF04 g_screen;
 void (*volatile g_keepSize)(CVec2 *, int, SFeTextBox *) = FeTextBoxSize;
-void *volatile g_escape[] = { &g_onlineBoard, &g_fe_55490A, g_netSessionStorage, &g_session, &g_feTextHeap,
+void *volatile g_escape[] = { &g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, g_netSessionStorage, &g_session, &g_feTextHeap,
                               g_fe_56D810, g_fe_467738, g_onlinePlayers, &g_fe_5A3759, &g_fe_5A375A, &g_textBank };
 
 // Other callers of the aligned callees (the game's callers hold aligned frames too).

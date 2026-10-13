@@ -64,7 +64,6 @@ void Func_A8BA0();                      // 0xA8BA0 (not yet decompiled)
 
 // Closes the entry widgets (0xA8D70).
 void CloseEntryWidgets();
-extern void *g_fe_554954;               // 0x00554954 (g_widgetMgr+0x4A10 +0x14: a heap block)
 
 extern COnlineScreen3ABDF4 g_screenBDF4;      // 0x00564490 (g_screenMgr+0xB100)
 

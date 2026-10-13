@@ -118,7 +118,7 @@ void C_vt_003AB510::Func_EE710()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     CFeNode *n0 = root->AddChild();
     const CVec4 &white = *(const CVec4 *)g_feCameraTarget;
     n0->colour.x = white.x;
@@ -132,7 +132,7 @@ void C_vt_003AB510::Func_EE710()
     n1->pos.y = g_fe_4088D0.y;
     n1->size.x = g_fe_4088D0.z;
     n1->size.y = g_fe_4088D0.w;
-    g_feHeapLayers[m_layer + 1].m_0C = (int)n1;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)n1;
     int parent = (int)m_root0;
     m_14 = g_feTexDict.Alloc(parent, m_layer);
     m_18 = g_feTexDict.Alloc(parent, m_layer);

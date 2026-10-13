@@ -188,8 +188,8 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
     int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
     CopyVec4(At<CVec4>(&g_widgetMgr.m_w0000, 0x10), (CVec4 &)g_feCameraTarget);   // 0x54FF40 (the game calls CVec4::operator= 0x116A0 out of line here)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);

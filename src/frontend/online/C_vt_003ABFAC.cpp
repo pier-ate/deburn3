@@ -126,7 +126,7 @@ bool COnlineScreen3ABFAC::Activate(bool a, bool b)
     CFeListPos *list = (CFeListPos *)&m_pos;
     C_vt_003AB588 *w = &g_widgetMgr.m_w0C8C;
     int layer = w->m_layer;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     w->Raw<float>(0x50) = width;
     w->Raw<float>(0x48) = g_fe_571968;
     w->Raw<float>(0x44) = g_fe_571920;

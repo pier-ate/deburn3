@@ -326,7 +326,7 @@ void C_vt_003AB520::Setup(int mode, int a, int b, int selected, int useHeap, int
     m_0B = false;
     CVec4 colour = *(const CVec4 *)g_feCameraTarget;
     Raw<float>(0x100) = -1.0f;
-    CFeNode *parent = (CFeNode *)g_feTextureId;
+    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
         parent->kids.heap->freeList = block->next;
@@ -950,7 +950,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     const CVec2 *size = (const CVec2 *)c;
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     m_flags = 5;
     Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
@@ -1015,7 +1015,7 @@ bool C_vt_003AB4A8::Func_ECB60(int a, void *b, void *c, void *d, bool flag, cons
     g_fe_4A1D70 = a;
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     int first = 1;
     m_flags = 9;
     if (flag) {
@@ -1083,7 +1083,7 @@ bool C_vt_003AB4A8::Func_ECE60(const void *list, const CVec2 *anchor, const CVec
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     m_flags = 0x19;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
     m_0c = text;
@@ -1142,7 +1142,7 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
     CVec2 pad(1.0f, 2.0f);                 // dead: reproduces the original's aligned (ebp) frame
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     m_flags = 0;
     if (panel)
         m_flags = 1;

@@ -18,7 +18,6 @@ static const void *volatile g_rsEsc[4];
 
 CTexture *g_feArrowTexture;             // 0x00464654
 CVec4 g_feColourHighlight;              // 0x005578A0
-int g_feTextureId;                      // 0x00557A34
 float g_fe_56E49C;                      // 0x0056E49C
 float g_fe_571968;                      // 0x00571968
 float g_fe_571920;                      // 0x00571920

@@ -100,7 +100,7 @@ bool C_vt_003AB518::Func_C3370(bool flag)
     C518Data &d = *(C518Data *)m_data;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     d.m_A0 = -1.0f;
     d.m_9C = 0.0f;
     d.m_94 = 0;
@@ -118,7 +118,7 @@ bool C_vt_003AB518::Func_C3370(bool flag)
     d.root->size = CVec2(1.0f, 1.0f);
     d.root->pos = CVec2(g_fe_406EC0, g_fe_406EC4);
     d.root->size = CVec2(g_fe_570410 - g_fe_406EC0, g_fe_570414 - g_fe_406EC4);
-    g_feHeapLayers[m_layer].m_0C = (int)d.root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)d.root;
     return true;
 }
 

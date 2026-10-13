@@ -32,7 +32,7 @@ bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const
     m_active = true;
     m_0B = false;
     m_count = count;
-    int parent = g_feTextureId;
+    int parent = g_feTexDict.m_textureId;
     const CVec2 *pos = (const CVec2 *)a, *pivot = (const CVec2 *)b, *size = (const CVec2 *)c;
     const CVec2 *uv0 = (const CVec2 *)d, *uv1 = (const CVec2 *)e;
     const CVec4 *colour = (const CVec4 *)colours;

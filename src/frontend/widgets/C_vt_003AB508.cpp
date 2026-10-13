@@ -63,7 +63,7 @@ void C_vt_003AB508::Func_BC4F0(const char *a, const char *b, const char *c)
 {
     m_active = true;
     m_0B = false;
-    CFeNode *parent = (CFeNode *)g_feTextureId;
+    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
     float w = g_fe_56FF78;
     unsigned short *p0 = g_feTextHeap;
     g_feTextHeap += 0x10;

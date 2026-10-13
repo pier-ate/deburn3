@@ -437,8 +437,8 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -507,7 +507,7 @@ void C_vt_003ABF04::Slot2(int arg)
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), CompareBoardRows);
     SBoardFlag flag;
-    if (g_fe_55490A) {
+    if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
         BoardShow(this);
         flag.on = 1;

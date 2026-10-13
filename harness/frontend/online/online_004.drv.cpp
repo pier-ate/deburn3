@@ -71,8 +71,7 @@ void CSfxPlayer::PlayKbSelect() { g_onlSink[7] = (int)this; g_onlClob(); }
 
 void COnlineScreen3ABDF4::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABDF4 g_screenBDF4;
-void *g_fe_554954;
-void *volatile g_onlEscape4[] = { &g_fe_554954 };
+void *volatile g_onlEscape4[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
 // Callees in this TU that are not decompiled yet.
 // 0xA71E0, 0xA8F80: this=EAX, calls out (0xA7A00 and 0xA76D0 are real now).

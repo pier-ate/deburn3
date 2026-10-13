@@ -35,7 +35,6 @@ struct CFeHeapLayer                     // 0x10 bytes
     int          m_0C;
 };
 
-extern CFeHeapLayer *g_feHeapLayers;    // 0x00557A4C (= g_feTexDict.m_layers)
 
 // The 2D library's sprite-pool object at 0x557A20 (render2d_006). Its +0x2C is the heap layer
 // table. Free (0x1C68C0, mem=EAX, layer=ECX, this on the stack, ret 4) is FeFree: defined
@@ -78,8 +77,8 @@ struct CFeTexDict
     char          m_pad00[0x14];
     // +0x14 (0x557A34): the frontend's texture id, the `parent` every widget passes to Alloc. esc70: the
     // game reads it as a member of this address-taken object, so LTCG keeps its loads in order with
-    // stores through pointers and reloads it after calls. The standalone `g_feTextureId` (fecommon.h)
-    // lets LTCG move the load (Show 0xC6690). MERGE ITEM: convert every g_feTextureId use to this member.
+    // stores through pointers and reloads it after calls. A standalone `g_feTextureId` let LTCG move the
+    // load (Show 0xC6690); esc71 converted every use to this member and removed the global.
     int           m_textureId;
     char          m_pad18[0x14];
     CFeHeapLayer *m_layers;             // +0x2C (0x557A4C)

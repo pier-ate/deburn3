@@ -26,7 +26,6 @@
 
 extern float g_fe_56F424;               // 0x0056F424 menu width
 extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   // 0x0056F484 ... text box / scroll list tuning
-extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
 extern CVec2 g_fe_405D40, g_fe_405D48;  // 0x00405D40 / 0x00405D48 scroll list anchor / pivot
 extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
 
@@ -214,10 +213,6 @@ void COnlineScreen3ABF9C::Func_B1A70()
     RawAt<void *>(this, 0xD60) = (void *)FeDrawCellText;
 }
 
-extern CFeListPos *g_fe_55494C;         // 0x0055494C the list view of the widget at 0x554940
-extern bool g_fe_55494B;                // 0x0055494B
-extern void *g_fe_554950;               // 0x00554950
-extern int g_fe_554958, g_fe_55495C;    // 0x00554958 / 0x0055495C
 
 // FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING the prologue, empty-list prompt, MMX Min, the draw/text callbacks and the tail match in shape; the row loop differs in register homes: the game counts `lea eax,[shown+2]; cmp eax,2` and keeps the column index in EDI with the text-row pointer spilled and the callback pointer in EBX, ours keeps the column in ESI and the text pointer in EDI, so the per-column address chains shift; tried: per-column callback address vs row base with constant offsets, cell/text/callback bases at the game's 0x3B0/0xB40/0xDC0 with negative offsets, loop from r=2 to shown+2 (worse))
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
@@ -315,20 +310,20 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     view->count = shown;
     if (view->pos >= shown)
         view->pos--;
-    if (g_fe_55494A) {
-        void *block = g_fe_554954;
-        g_fe_55494A = false;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        void *block = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
+        g_widgetMgr.m_w4A10.m_active = false;
         if (block) {
-            g_feTexDict.Free(g_fe_554948, block);
-            g_fe_554954 = 0;
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, block);
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
-    g_fe_55494C = view;
-    g_fe_554950 = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
-    g_fe_55494A = true;
-    g_fe_55494B = false;
-    g_fe_554958 = -1;
-    g_fe_55495C = 2;
+    g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C) = view;
+    g_widgetMgr.m_w4A10.Raw<void *>(0x10) = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
+    g_widgetMgr.m_w4A10.m_active = true;
+    g_widgetMgr.m_w4A10.m_0B = false;
+    g_widgetMgr.m_w4A10.Raw<int>(0x18) = -1;
+    g_widgetMgr.m_w4A10.Raw<int>(0x1C) = 2;
     return true;
 }
 
@@ -437,17 +432,17 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
 // text slots, builds the three-entry menu (the third only with buddies) and lays it out.
 void COnlineScreen3ABF9C::Func_B06F0()
 {
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    if (g_fe_55494A) {
-        g_fe_55494A = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554948, g_fe_554954);
-            g_fe_554954 = 0;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        g_widgetMgr.m_w4A10.m_active = false;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0AC4.m_active)
@@ -499,17 +494,17 @@ void COnlineScreen3ABF9C::Func_B06F0()
 // shows the first prompt (this=EAX).
 void COnlineScreen3ABF9C::Func_B08A0()
 {
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    if (g_fe_55494A) {
-        g_fe_55494A = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554948, g_fe_554954);
-            g_fe_554954 = 0;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        g_widgetMgr.m_w4A10.m_active = false;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0AC4.m_active)

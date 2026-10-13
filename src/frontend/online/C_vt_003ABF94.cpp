@@ -48,9 +48,9 @@ void COnlineScreen3ABF94::EnterBrowse()
     m_state = 2;
     if (!g_widgetMgr.m_w4BF0.m_active)
         g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
-    g_fe_5559A4 = true;
-    if (g_fe_55599C == 0)
-        g_fe_55599C = g_feTexDict.Alloc(g_fe_555994, g_widgetMgr.m_w4BF0.m_layer + 1);
+    g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
+    if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
@@ -101,9 +101,9 @@ bool COnlineScreen3ABF94::Activate()
     g_widgetMgr.m_w6078.Init(&g_feListPivot, &m_view, &g_feListAnchor, s_scrollHeight);
     g_widgetMgr.m_w0F40.Func_CD7F0();
     m_state = 2;
-    g_fe_5559A4 = true;
-    if (g_fe_55599C == 0)
-        g_fe_55599C = g_feTexDict.Alloc(g_fe_555994, g_widgetMgr.m_w4BF0.m_layer + 1);
+    g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
+    if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) == 0)
+        g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = g_feTexDict.Alloc(g_widgetMgr.m_w4BF0.Raw<int>(0xE74), g_widgetMgr.m_w4BF0.m_layer + 1);
     g_widgetMgr.m_w4BF0.Func_BC3E0();
     m_150 = false;
     m_answer = false;
@@ -123,10 +123,10 @@ bool COnlineScreen3ABF94::Activate()
         int port;
         g_netSession.m_lobby.GetBuddyServer(host, sizeof(host), &port);
         g_buddyClient.Connect(g_netSession.m_lobby.m_gameList, g_lobbyRequestData, (int)host, port);
-        g_fe_5559A4 = false;
-        if (g_fe_55599C) {
-            g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
-            g_fe_55599C = 0;
+        g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
+        if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+            g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
         }
     }
     return true;
@@ -370,20 +370,20 @@ void COnlineScreen3ABF94::PollNameEntry()
             UnicodeToUtf8(name, buddy, 0x10);
             int same = _stricmp(buddy, (const char *)&g_netSession + 0x9704);
             m_state = 10;
-            g_fe_5559A4 = false;
+            g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = false;
             if (same == 0) {
-                if (g_fe_55599C) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
-                    g_fe_55599C = 0;
+                if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
                 if (g_widgetMgr.m_w0E70.m_active)
                     g_widgetMgr.m_w0E70.Func_CCC90();
                 FeSetPrompt(2, g_textBank->strings[0x54], 0, false);
             } else {
-                if (g_fe_55599C) {
-                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_fe_55599C);
-                    g_fe_55599C = 0;
+                if (g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C)) {
+                    g_feTexDict.Free(g_widgetMgr.m_w4BF0.m_layer + 1, g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C));
+                    g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C) = 0;
                 }
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
                 m_150 = false;
@@ -1365,7 +1365,7 @@ void COnlineScreen3ABF94::Func_95510(bool arg)
     float width = g_fe_56E49C - 30.0f - 64.0f;
     w->m_active = true;
     w->m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     w->Raw<float>(0x50) = width;
     w->Raw<float>(0x48) = g_fe_571968;
     w->Raw<float>(0x44) = g_fe_571920;

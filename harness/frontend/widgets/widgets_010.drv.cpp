@@ -54,11 +54,9 @@ CFeFade g_feFade;
 CTextBank *g_textBank;
 CFeTextBoxParams g_feTextBoxParams;
 char g_feCameraTarget[16];
-int g_feTextureId;
-CFeHeapLayer *g_feHeapLayers;
 // g_font is g_graphicsManager+0x10 (address-taken in the game): escaped, so the a10 arm's m_30 store stays
 // above the g_font load as in 0xEDAF0 (m24).
-void *volatile g_w010Escape[] = { &g_feHeapLayers, &g_feTextureId, &g_feTextBoxParams, &g_feFade, &g_textBank,
+void *volatile g_w010Escape[] = { &g_feTexDict.m_layers, &g_feTexDict.m_textureId, &g_feTextBoxParams, &g_feFade, &g_textBank,
                                   &g_font };
 
 void C_vt_003AB550::Slot0(int arg) {}

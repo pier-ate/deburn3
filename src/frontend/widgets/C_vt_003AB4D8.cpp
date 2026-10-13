@@ -30,7 +30,7 @@ bool C_vt_003AB4D8::Init()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
 
     CFeSpriteDef *panel = g_feTexDict.Alloc(root, layer);
     m_panel = panel;

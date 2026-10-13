@@ -121,7 +121,7 @@ static __forceinline void FadeIcon(CFeSprite *s, float anchorY, float f0, float 
 void C_vt_003AB4F0::FadeTo(float target)
 {
     int layer = m_layer + 1;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     if (!Raw<CFeSprite *>(0x24)) {
         for (int i = 0; i < 4; i++)
             Raw<CFeSprite *>(0x24 + i * 4) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);
@@ -257,8 +257,8 @@ bool C_vt_003AB4F0::Open(int mode)
     m_fade = -1.0f;
     m_fadeTime = -1.0f;
     m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     CVec4 &tint = *(CVec4 *)((char *)this + 0x10);
     switch (mode) {
     case 0:
@@ -396,7 +396,7 @@ static __forceinline void BA1C0Sprite(CFeSprite *s, float posY, float height, fl
 void C_vt_003AB4F0::Func_BA1C0(float t)
 {
     int layer = m_layer + 2;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     if (!Raw<CFeSprite *>(0x38)) {
         for (int i = 0; i < 4; i++)
             Raw<CFeSprite *>(0x38 + i * 4) = (CFeSprite *)g_feTexDict.Alloc(texId, layer);

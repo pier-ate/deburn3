@@ -23,8 +23,6 @@ CRaceObj   g_race;                      // 0x004A71A0 (input at +0x706C)
 CFeLoader  g_feLoader;
 CFeCamera  g_feCamera;
 CFeTexDict g_feTexDict;
-CFeHeapLayer *g_feHeapLayers;
-int        g_feTextureId;
 char       g_feCameraTarget[0x40];
 float      g_fe_56FD58;
 float      g_fe_557A60;

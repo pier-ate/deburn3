@@ -162,7 +162,6 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
     return true;
 }
 
-extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 
 // FUNCTION: 0x0008e0c0 ?Slot0@COnlineScreen3AC02C@@UAEXXZ
 // (esc67: matches once Func_D5DA0 takes the mask as one unsigned __int64 (`*d | 4` loads lo then hi). The harness
@@ -216,7 +215,7 @@ void COnlineScreen3AC02C::Slot0()
                     g_widgetMgr.m_w0AC4.Release();
                 w.Func_CDDD0(true, 0);
                 w.Func_D0120(0xC43);
-                g_fe_550E8C = true;
+                g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->account->password, false);
                 *(int *)&w.m_320C[0] = 0x11;
                 return;
@@ -226,7 +225,7 @@ void COnlineScreen3AC02C::Slot0()
                     g_widgetMgr.m_w0AC4.Release();
                 w.Func_CDDD0(true, 0);
                 w.Func_D0120(0xC43);
-                g_fe_550E8C = true;
+                g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = true;
                 w.SetTextUtf8(s->confirm, false);
                 *(int *)&w.m_320C[0] = 0x11;
                 return;
@@ -397,8 +396,8 @@ void COnlineScreen3AC02C::Func_8E8D0()
         return;
     switch (s->count) {
     case 0:
-        UnicodeToUtf8(g_fe_553F44, s->account->name, 0x20);
-        WStrNCpy(s->text[0], g_fe_553F44, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->account->name, 0x20);
+        WStrNCpy(s->text[0], g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 0x20);
         g_widgetMgr.m_w0B9C.SetItemOn(0, false);
         if (strlen(s->account->name) <= 16 && strlen(s->account->name) >= 4) {
             if (s->account->name[0] < '0' || s->account->name[0] > '9')
@@ -413,7 +412,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
         }
         goto prompt;
     case 1: {
-        UnicodeToUtf8(g_fe_553F44, s->account->password, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->account->password, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->account->password); i++)
             s->text[1][i] = '*';
@@ -421,9 +420,9 @@ void COnlineScreen3AC02C::Func_8E8D0()
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(1, false, g_fe_572104[type]);
-        g_fe_550E8C = false;
+        g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         if (strlen(s->account->password) <= 16 && strlen(s->account->password) >= 4) {
-            g_fe_550E8C = false;
+            g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
             if (strlen(s->account->password) == 0)
                 goto ok;
             if (strlen(s->confirm) == 0)
@@ -451,7 +450,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
         goto check;
     }
     case 2: {
-        UnicodeToUtf8(g_fe_553F44, s->confirm, 0x20);
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->confirm, 0x20);
         unsigned i;
         for (i = 0; i < strlen(s->confirm); i++)
             s->text[2][i] = '*';
@@ -460,7 +459,7 @@ void COnlineScreen3AC02C::Func_8E8D0()
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(2, false, g_fe_572104[type]);
         if (strlen(s->confirm) <= 16 && strlen(s->confirm) >= 4) {
-            g_fe_550E8C = false;
+            g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
             if (strlen(s->account->password) == 0)
                 goto ok;
             if (strlen(s->confirm) == 0)
@@ -488,8 +487,8 @@ void COnlineScreen3AC02C::Func_8E8D0()
         goto check;
     }
     case 3: {
-        UnicodeToUtf8(g_fe_553F44, s->account->email, 0x40);
-        WStrNCpy(s->text[3], g_fe_553F44, 0x40);
+        UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), s->account->email, 0x40);
+        WStrNCpy(s->text[3], g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 0x40);
         g_widgetMgr.m_w0B9C.SetItemOn(3, false);
         if (strlen(s->account->email) < 6) {
             s->state = 2;
@@ -618,7 +617,7 @@ void COnlineScreen3ABF3C::FinishEmail()
     if (m_state == 1) {
         m_state = 6;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        g_fe_550E8C = false;
+        g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);
     }
 }
@@ -669,7 +668,7 @@ void COnlineScreen3AC02C::FinishForm()
     if (m_state == 1) {
         m_state = 0;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-        g_fe_550E8C = false;
+        g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
         g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
     }
 }
@@ -1149,7 +1148,7 @@ void COnlineScreen3ABF3C::Slot0()
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_widgetMgr.m_w0B9C.Release();
         RebuildDobMenu(s);
-        if (g_fe_55496A)
+        if (g_widgetMgr.m_w4A30.m_active)
             g_widgetMgr.m_w4A30.Release();
         s->state = 0;
         return;
@@ -1328,7 +1327,6 @@ void StartEaTosDownload()
     g_fe_57C1C4 = 0;
 }
 
-extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 extern unsigned short *g_feTextHeap;            // 0x00559278
 
@@ -1342,8 +1340,8 @@ void COnlineScreen3ABF3C::Func_90C50()
         return;
     if (m_phase != 0)
         goto valid;
-    UnicodeToUtf8(g_fe_553F44, m_date->email, 0x40);
-    WStrNCpy(m_typed, g_fe_553F44, 0x40);
+    UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), m_date->email, 0x40);
+    WStrNCpy(m_typed, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 0x40);
     {
         // SetItemOn(0, false), expanded in the game's copy
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;

@@ -22,7 +22,6 @@ PIN_FUNC(qsort);
 #include "frontend/online/screens_C_vt_003ABF34.h"
 // Slot2 (0x755E0) callees and data.
 SOnlineBoardRow g_onlineBoard[8];
-bool g_fe_55490A;
 char g_fe_56D810[0x20];
 CVec4 g_feColourSelected, g_feCaptionColour;
 struct SCellCb { void *draw; void *size; CFeTextRecord *rec; };
@@ -31,7 +30,7 @@ UTF16 g_fe_467B86[8][5][35];
 CFeTextRecord g_fe_56C850[9][5];
 CFeTextRecord g_fe_56D850;
 UTF16 g_thousandSep;
-void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_fe_55490A, &g_fe_56D850, g_fe_56C850, g_fe_467B86, g_fe_46779C };
+void *volatile g_p394e[] = { g_fe_56D810, g_onlineBoard, &g_widgetMgr.m_w49D0.m_active, &g_fe_56D850, g_fe_56C850, g_fe_467B86, g_fe_46779C };
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellFitB(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, const CFeIconXform *xf, CFeStyledCell *cell) { ASM_OPAQUE(); g_ssSink[1] = 1; }
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell) { g_ssSink[2] = 2; }

@@ -79,7 +79,7 @@ bool C_vt_003AB4A0::Refresh()
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     int textLayer = layer + 1;
     m_18 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_18);

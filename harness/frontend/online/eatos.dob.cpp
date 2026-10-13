@@ -77,8 +77,7 @@ bool C_vt_003AB498::ScrollUp() { ALIGN_NEED(); g_dbSink[14] <<= (int)this; g_dbC
 bool C_vt_003AB498::ScrollDown() { ALIGN_NEED(); g_dbSink[16] = (int)this; g_dbClob(); return g_dbSink[17] != 0; }
 // 0xD06D0 NumRows (this=EAX).
 int C_vt_003AB4D8::NumRows() { return (int)(m_panel->size.y * (1.0f / 27.0f)) + 1; }
-bool g_fe_55496A;
-void *volatile g_dbPin[] = { &g_fe_55496A };
+void *volatile g_dbPin[] = { &g_widgetMgr.m_w4A30.m_active };
 // 0xF0CB0 SetItemOn, the int overload: this=EDX, item=ECX, on on the stack, ret 4.
 static void __fastcall DbSinkFast2(int a, int b) { g_dbSink[27] = a + b; g_dbClob(); }
 PIN_FUNC(DbSinkFast2);

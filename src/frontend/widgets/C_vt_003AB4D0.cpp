@@ -606,7 +606,7 @@ static __forceinline CFeSpriteDef *AllocEntryBlock(int layer, int parent)
 static __forceinline void FreeLayerBlock(void *mem, int layer)
 {
     CFeBlock *block = (CFeBlock *)mem - 1;
-    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -1098,7 +1098,7 @@ static __forceinline CFeBlock *PickTakeBlock(CFeBlockList *list)
 // CFeTexDict::Alloc (0x1C6850) expanded through g_feHeapLayers.
 static __forceinline CFeSpriteDef *PickAlloc(int parent, int layer)
 {
-    CFeBlock *block = PickTakeBlock(&g_feHeapLayers[layer].blocks);
+    CFeBlock *block = PickTakeBlock(&g_feTexDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -1150,7 +1150,7 @@ struct SPickImage
 // TODO(merge): the sprite pointers at +0x230..+0x248, +0x78C (entries per row), +0x8DC/+0x8E5/+0x8E7 are raw.
 void C_vt_003AB4D0::Func_DC3E0()
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     int layer = m_layer;
     int l10 = layer + 0x10;
     int l0a = layer + 0xA;
@@ -1181,8 +1181,8 @@ void C_vt_003AB4D0::Func_DC3E0()
         CVec2 p(kPickRootX, 0.0f);
         ((CFeNode *)Active())->pos = p;
     }
-    g_feHeapLayers[l0f].mode = 8;
-    g_feHeapLayers[l10].mode = 0x10;
+    g_feTexDict.m_layers[l0f].mode = 8;
+    g_feTexDict.m_layers[l10].mode = 0x10;
     for (int i = 0; i < Count(); i++) {
         void **e = (void **)EntryRaw(i);
         if (!e[0])
@@ -1407,7 +1407,7 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
     CONV_STACK(kind);
     CONV_STACK(sel);
     CONV_STACK(b);
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     int l5 = m_layer + 5;
     int l14 = m_layer + 0xE;
     int l6 = m_layer + 6;
@@ -1563,8 +1563,8 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
     Raw<float>(0x704) = 0.0f;
     Raw<float>(0x708) = 0.0f;
     m_710 = 0.0f;
-    g_feHeapLayers[l6].mode = 0x10;
-    g_feHeapLayers[l14].mode = 8;
+    g_feTexDict.m_layers[l6].mode = 0x10;
+    g_feTexDict.m_layers[l14].mode = 8;
     g_fe4A1D64 = 0.0f;
     CFeNode *node = PickAddChild(root);
     Raw<CFeNode *>(0x228) = node;
@@ -1898,8 +1898,8 @@ void C_vt_003AB4D0::Func_DD9C0()
     int l12 = m_layer + 0x12;
     int l10 = m_layer + 0x10;
     int l0a = m_layer + 0xA;
-    g_feHeapLayers[l0f].mode = 0;
-    g_feHeapLayers[l10].mode = 0;
+    g_feTexDict.m_layers[l0f].mode = 0;
+    g_feTexDict.m_layers[l10].mode = 0;
     FeFreeRootSprite(Raw<CFeSpriteDef *>(0x24C));
     Raw<CFeSpriteDef *>(0x24C) = 0;
     g_feTexDict.Free(l0a, Raw<void *>(0x230));
@@ -2584,7 +2584,7 @@ void C_vt_003AB4D0::Func_E0740()
     int l13 = layer + 13;
     int l11 = layer + 11;
     int l12 = layer + 12;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     CgsID first = EventFirstId(Raw<int>(0x300));
     g_sfx.Play(g_sfx.m_channelB, 0xBCDF4D7A44AC0000ui64, 0.16f, 1.0f, false, 0.0f);
     CPickSlot *slot = &Raw<CPickSlot>(0x40);
@@ -3422,22 +3422,22 @@ void C_vt_003AB4D0::Func_DF6E0()
     int layer2 = layer + 2;
     int layer10 = layer + 10;
     if (Raw<void *>(0x204)) {
-        g_feHeapLayers[layer].mode = 0;
+        g_feTexDict.m_layers[layer].mode = 0;
         FreeBlock(Raw<void *>(0x204), layer);
         Raw<void *>(0x204) = 0;
     }
     if (Raw<void *>(0x208)) {
-        g_feHeapLayers[layer + 1].mode = 0;
+        g_feTexDict.m_layers[layer + 1].mode = 0;
         FreeBlock(Raw<void *>(0x208), layer + 1);
         Raw<void *>(0x208) = 0;
     }
     if (Raw<void *>(0x20C)) {
-        g_feHeapLayers[layer2].mode = 0;
+        g_feTexDict.m_layers[layer2].mode = 0;
         FreeBlock(Raw<void *>(0x20C), layer2);
         Raw<void *>(0x20C) = 0;
     }
     if (Raw<void *>(0x210)) {
-        g_feHeapLayers[layer + 3].mode = 0;
+        g_feTexDict.m_layers[layer + 3].mode = 0;
         FreeBlock(Raw<void *>(0x210), layer + 3);
         Raw<void *>(0x210) = 0;
     }
@@ -3478,7 +3478,7 @@ void C_vt_003AB4D0::Func_DF960()
     int l11 = layer + 11;
     int l12 = layer + 12;
     int l13 = layer + 13;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     char *base2 = (char *)this + 0x80;
     signed char *profile = (signed char *)g_profile;
     Raw<bool>(0x8E9) = false;
@@ -3607,7 +3607,7 @@ shown:
 // for the first two layers of Func_DDCF0 and inlined for the other three).
 static __forceinline CFeSpriteDef *AllocInline(int parent, int layer)
 {
-    CFeBlockList *list = &g_feHeapLayers[layer].blocks;
+    CFeBlockList *list = &g_feTexDict.m_layers[layer].blocks;
     CFeBlock *block = list->heap->freeList;
     if (block) {
         list->heap->freeList = block->next;
@@ -3655,16 +3655,16 @@ static __forceinline void FeBackdropSprite(CFeSpriteDef *spr, int tex, float w, 
 void C_vt_003AB4D0::Func_DDCF0()
 {
     int layer = m_layer;
-    int parent = g_feTextureId;
+    int parent = g_feTexDict.m_textureId;
     int layerC = layer + 2;
     int layerFar = layer + 10;
     CFeSpriteDef **slots = (CFeSpriteDef **)&Raw<char>(0x204);
     for (int i = 0; i < 2; i++, slots++)
         *slots = g_feTexDict.Alloc(parent, i + layer);
     Raw<CFeSpriteDef *>(0x20C) = AllocInline(parent, layerC);
-    g_feHeapLayers[layerC].mode = 8;
+    g_feTexDict.m_layers[layerC].mode = 8;
     Raw<CFeSpriteDef *>(0x210) = AllocInline(parent, layerC + 1);
-    g_feHeapLayers[layerC + 1].mode = 8;
+    g_feTexDict.m_layers[layerC + 1].mode = 8;
     Raw<CFeSpriteDef *>(0x218) = AllocInline(parent, layerFar);
 
     FeBackdropSprite(Raw<CFeSpriteDef *>(0x204), kPickerFrontTex[m_region * 2], 640.0f, 416.0f);

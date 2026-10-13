@@ -12,7 +12,6 @@
 
 // Globals and stand-ins for Func_CB5F0 (0xCB5F0).
 CFeFade g_feFade;                       // 0x00557880
-int g_feTextureId;                      // 0x00557A34
 CVec4 g_feTextColour, g_feTextColour2;  // 0x005578C0, 0x005578D0
 char g_feCameraTarget[16];              // 0x00557990
 void DrawFeColouredQuad(const CVec2 *, const CVec2 *, int, const CVec4 *) { g_feClob(); }

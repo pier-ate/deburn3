@@ -40,7 +40,6 @@ extern CFeCamera g_feCamera;            // 0x004D41D8
 
 // CFeTexDict / g_feTexDict (0x557A20) are in include/frontend/feheap.h.
 
-extern int       g_feTextureId;         // 0x00557A34
 extern char      g_feCameraTarget[];    // 0x00557990
 extern float     g_fe_56FD58;           // 0x0056FD58 (shared by many front-end TUs)
 extern float     g_fe_557A60;           // 0x00557A60

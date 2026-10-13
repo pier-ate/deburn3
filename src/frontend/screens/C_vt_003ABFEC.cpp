@@ -139,8 +139,8 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feHeapLayers[inner].mode = 16;
-    g_feHeapLayers[outer].mode = 8;
+    g_feTexDict.m_layers[inner].mode = 16;
+    g_feTexDict.m_layers[outer].mode = 8;
     return layer;
 }
 

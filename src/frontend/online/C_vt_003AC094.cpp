@@ -83,7 +83,7 @@ void COnlineScreen3AC094::Slot0()
                 g_widgetMgr.m_w0E70.Func_CCC90();
             if (g_widgetMgr.m_w0AC4.m_active)
                 g_widgetMgr.m_w0AC4.Release();
-            if (g_fe_55490A)
+            if (g_widgetMgr.m_w49D0.m_active)
                 g_widgetMgr.m_w49D0.Func_ED140();
             const unsigned short *text = g_textBank->strings[0x9D2];
             const unsigned short *button2 = 0;
@@ -294,7 +294,7 @@ void COnlineScreen3AC094::Func_AE800()
     m_list6.rowArr[0].draw1 = (void *)DrawFeIcon;
     m_list6.rowArr[0].text1 = (void *)FeDrawIconTextAt;
     m_list6.rowArr[0].cell1 = (CListCell *)&m_icon;
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     {
         CVec2 size, pivot, anchor;
@@ -477,7 +477,7 @@ bool COnlineScreen3AC094::Func_AF090()
         r->text1 = (void *)FeDrawCellText;
         r->cell1 = b;
     }
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     v0.x = 560.0f;
     v0.y = 240.0f;

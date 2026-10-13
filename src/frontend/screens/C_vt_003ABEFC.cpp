@@ -38,7 +38,7 @@ void C_vt_003ABEFC::Slot0()
     case 1: {
         fader.m_active = false;
         fader.Close();
-        int texture = g_feTextureId;
+        int texture = g_feTexDict.m_textureId;
         int layer = fader.m_layer;
         fader.m_64 = g_feFlag_55927D;
         fader.m_fadeTime = -1.0f;
@@ -46,8 +46,8 @@ void C_vt_003ABEFC::Slot0()
         fader.m_0B = false;
         fader.m_style = 10;
         fader.m_68 = false;
-        g_feHeapLayers[layer + 2].mode = 0x10;
-        g_feHeapLayers[layer + 1].mode = 8;
+        g_feTexDict.m_layers[layer + 2].mode = 0x10;
+        g_feTexDict.m_layers[layer + 1].mode = 8;
         fader.m_67 = true;
         fader.m_66 = true;
         fader.m_fade = 0.0f;
@@ -93,8 +93,8 @@ void C_vt_003ABEFC::Slot0()
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feHeapLayers[layer + 2].mode = 0x10;
-        g_feHeapLayers[layer + 1].mode = 8;
+        g_feTexDict.m_layers[layer + 2].mode = 0x10;
+        g_feTexDict.m_layers[layer + 1].mode = 8;
         fader.Start(0);
         fader.Update();
         g_feScreenPhase = 3;

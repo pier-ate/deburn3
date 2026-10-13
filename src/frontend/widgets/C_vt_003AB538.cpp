@@ -29,7 +29,6 @@ static float kBarSlide = 0.6f * 40.0f + 4.0f;     // 28.0 at runtime (the origin
 void DrawFeMenuText(CFeSpriteDef *spr, void *ctx);      // 0x000F29B0
 int  NewestSaveSlot();                  // 0x000D29C0
 
-extern bool  g_fe_55490A;               // 0x0055490A
 extern float g_fe_407C58;               // 0x00407C58 (513.0)
 extern float g_fe_571074;               // 0x00571074 (g_fe_407C58 - 32.0, XCU init 0x2AC250)
 extern int   g_saveSpaceNeeded;         // 0x0044CB14 (profile block)
@@ -81,7 +80,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     CONV_STACK(wide);
     m_active = true;
     m_0B = false;
-    int parent = g_feTextureId;
+    int parent = g_feTexDict.m_textureId;
     Raw<char>(0x90) = (char)mode;
     Raw<bool>(0x6C) = flag;
     Raw<float>(0xF4) = 0.0f;
@@ -554,7 +553,7 @@ void C_vt_003AB538::Release()
         g_feTexDict.FreeInline(Raw<void *>(0x48), m_layer + 1);
         Raw<void *>(0x48) = 0;
     }
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     Raw<void *>(0x88) = 0;
     Raw<void *>(0x8C) = 0;
@@ -688,7 +687,7 @@ void C_vt_003AB538::Func_D2020(int pos)
     SProfileRecord *rec = &g_saveGame.m_slots[pos].profile;
     float centreY = Raw<float>(0xF4) * 0.5f + Raw<CFeSpriteDef *>(0x88)->pos.y;
     SPlainVec4 hidden = { 0.0f, 0.0f, 0.0f, 0.0f };
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     CVec4 selected = g_feColourSelected;
 

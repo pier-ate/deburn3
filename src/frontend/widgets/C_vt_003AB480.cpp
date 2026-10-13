@@ -250,7 +250,7 @@ static __forceinline void FeResetRect(CFeSpriteDef *n)
 }
 static __forceinline CFeSpriteDef *FeAllocInline(int parent, int layer)
 {
-    CFeBlock *block = FeTakeBlock(&g_feHeapLayers[layer].blocks);
+    CFeBlock *block = FeTakeBlock(&g_feTexDict.m_layers[layer].blocks);
     CFeSpriteDef *spr = (CFeSpriteDef *)(block + 1);
     *(int *)spr->m_38 = parent;
     return spr;
@@ -324,7 +324,7 @@ bool C_vt_003AB480::Show(int mode)
     m_active = true;
     m_0B = false;
     m_68 = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_60 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_60);
     extra = 0;

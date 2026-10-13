@@ -249,8 +249,8 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -707,8 +707,8 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[inner].mode = 16;
-    g_feHeapLayers[outer].mode = 8;
+    g_feTexDict.m_layers[inner].mode = 16;
+    g_feTexDict.m_layers[outer].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -808,7 +808,7 @@ void C_vt_003ABEA4::Slot2(int arg)
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, sizeof(SOnlineBoardRow), (int (__cdecl *)(const void *, const void *))CompareSortRecords);
     bool skip;
-    if (g_fe_55490A) {
+    if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
         Func_89330(this);
         skip = false;

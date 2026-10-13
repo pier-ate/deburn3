@@ -159,8 +159,7 @@ bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); g
 SProfileRecord *g_profile;
 SGameOptions g_options;
 CSaveJob g_saveJob;
-const unsigned short *g_fe_553F44;
-void *volatile g_drvEscape[] = { &g_feTextHeap, &g_profile, &g_options, &g_fe_553F44 };
+void *volatile g_drvEscape[] = { &g_feTextHeap, &g_profile, &g_options, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4) };
 struct SNameEntryFlow;
 void ConfirmNameEntry(SNameEntryFlow *s);
 // 0x21CE0 CSaveJob::StartSlot: this=EDX, slot=EAX, name and resetProfile on the stack, ret 8.

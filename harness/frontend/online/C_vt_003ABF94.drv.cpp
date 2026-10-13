@@ -18,13 +18,10 @@ CTextBank *g_textBank;
 
 CFeTexDict g_feTexDict;
 CBuddyClient g_buddyClient;
-int g_fe_555994;
-CFeSpriteDef *g_fe_55599C;
-bool g_fe_5559A4;
 const CVec2 g_feListPivot = CVec2(0.5f, 0.0f);
 const CVec2 g_feListAnchor = CVec2(600.0f, 112.0f);
 // These sit inside widgets whose addresses escape (recipe 7).
-void *volatile g_lstEscape[] = { &g_fe_555994, &g_fe_55599C, &g_fe_5559A4, &g_buddyClient };
+void *volatile g_lstEscape[] = { &g_widgetMgr.m_w4BF0.Raw<int>(0xE74), &g_widgetMgr.m_w4BF0.Raw<struct CFeSpriteDef *>(0xE7C), &g_widgetMgr.m_w4BF0.Raw<bool>(0xE84), &g_buddyClient };
 
 static void (*volatile g_brClob)();
 // 0x141440 CSfxPlayer::Func_141440: this=EAX, calls out.

@@ -125,8 +125,6 @@ bool C_vt_003AB4E0::Func_BD180(int a, int sel, int mode, bool c)
 }
 float g_fe_570064;
 CVec2 g_fe_406900, g_fe_406908, g_fe_406910, g_fe_406918, g_fe_406920, g_fe_406928, g_fe_406930, g_fe_4A3210;
-int g_feTextureId;
-CFeHeapLayer *g_feHeapLayers;
 // 0x1C6850 CFeTexDict::Alloc: this=ECX, layer=EAX, parent on the stack (ret 4); calls out.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
 {
@@ -135,7 +133,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     g_clob();
     return (CFeSpriteDef *)g_sink[21];
 }
-void *volatile g_escapeBD180[] = { &g_feTextureId, &g_feHeapLayers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
+void *volatile g_escapeBD180[] = { &g_feTexDict.m_textureId, &g_feTexDict.m_layers, &g_fe_570064, &g_fe_406900, &g_fe_406908, &g_fe_406910, &g_fe_406918, &g_fe_406920, &g_fe_406928, &g_fe_406930, &g_fe_4A3210 };
 // 0xD6320: this=EAX, a/index/c on the stack, mode=EBX (ret 0xC).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
@@ -250,7 +248,6 @@ int g_feNextLayer;
 CFeWidget *g_feWidgets;
 
 // p120_fe: externals of the lobby page/slot functions (never called by this TU).
-signed char g_feLobbyCursor;
 CFeShowCar g_feShowCars[5];
 void __stdcall Func_BE250(C_vt_003AB4E0 *w) { g_ac03cSink = (int)w; g_ac03cFp(); }
 // Func_BCF50: now defined in the included C_vt_003AB4E0.cpp (p229_fe); its externals (never called by this TU):

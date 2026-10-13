@@ -12,14 +12,13 @@
 #include "track/texdict.h"
 #include "common/align.h"
 
-int         g_feTextureId;
 CTexDict   *g_hudTextures;
 CTextBank  *g_textBank;
 CRandom     g_feRandom;
 CVec4       g_feTextColour, g_feTextColour2;
 char        g_feCameraTarget[16];
 float       g_fe_571E20;
-void *volatile g_edEscape[] = { &g_feTextureId, &g_fe_571E20, &g_textBank, &g_hudTextures };
+void *volatile g_edEscape[] = { &g_feTexDict.m_textureId, &g_fe_571E20, &g_textBank, &g_hudTextures };
 
 void C_vt_003AB548::Slot0(int arg) {}
 void C_vt_003AB548::Release() { g_feClob(); }

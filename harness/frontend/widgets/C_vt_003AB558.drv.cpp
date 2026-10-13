@@ -17,8 +17,7 @@ static volatile int g_sink[16];
 static volatile float g_fsink[16];
 static const void *volatile g_psink[4];
 
-CFeHeapLayer *g_feHeapLayers;
-void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
+void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
 CFeTexDict g_feTexDict;
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -31,7 +30,6 @@ char  g_feCameraTarget[16];
 void *volatile g_esc558[] = { &g_fe_572148, &g_fe_572168, g_feCameraTarget };
 
 // 0xF0EA0 Setup is the real body now (src/frontend/widgets/C_vt_003AB558.cpp, p552).
-int g_feTextureId;
 // 0x1C1530 CFeNode::AddChild: this=EDX, returns the child in EAX.
 CFeNode *CFeNode::AddChild()
 {

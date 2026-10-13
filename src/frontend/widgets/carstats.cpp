@@ -118,16 +118,16 @@ bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
     *(int *)m_b8 = 0xFD462907;
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     m_90 = m90;
     m_e4 = flash;
     m_fade = 0;
     m_flash = 0;
     if (!flash) {
-        g_feHeapLayers[m_layer].mode = 8;
+        g_feTexDict.m_layers[m_layer].mode = 8;
         m_fade = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
     } else {
-        g_feHeapLayers[m_layer].mode = 2;
+        g_feTexDict.m_layers[m_layer].mode = 2;
         m_flash = (CFeSprite *)g_feTexDict.Alloc(tex, m_layer);
     }
     m_c0 = 1.0f;

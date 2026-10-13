@@ -355,7 +355,7 @@ void __stdcall Func_96FE0(int row, int column)
 // caption gets the sum of the first two scores, otherwise the first two players' names.
 void COnlineScreen3ABF84::Refresh()
 {
-    if (g_fe_55490A) {
+    if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
         Func_96BA0(this);
     }
@@ -417,14 +417,14 @@ void COnlineScreen3ABF84::Refresh()
         FormatWithText(name, text, g_textBank->strings[0x2F0]);
         CVec2 pivot(0.5f, 0.5f);
         CVec2 pos(320.0f, 340.0f);
-        int root = g_feTextureId;
+        int root = g_feTexDict.m_textureId;
         g_widgetMgr.m_w4A30.m_active = true;
         g_widgetMgr.m_w4A30.m_0B = false;
-        CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(root, g_fe_554968 + 1);
-        g_fe_554990 = spr;
+        CHudSprite *spr = (CHudSprite *)g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = spr;
         spr->SetPromptText(g_font, (const wchar_t *)text, &pos, &pivot, (const CVec4 *)g_feCameraTarget,
                            1, 0, 0, 35.0f, 0, FLT_MAX);
-        g_fe_554994 = 0;
+        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     }
 done:
     g_widgetMgr.m_w49D0.Func_ED6C0();

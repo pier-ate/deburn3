@@ -50,13 +50,11 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 CFeTexDict g_feTexDict;
-CFeHeapLayer *g_feHeapLayers;
-bool  g_fe_55490A;
 float g_fe_407C58 = 513.0f;
 float g_fe_571074;
 int   g_fe_5710B0;
 float g_fe_5710B8;
-void *volatile g_esc538c[] = { &g_feHeapLayers, &g_fe_55490A, &g_fe_571074, &g_fe_5710B0, &g_fe_5710B8 };
+void *volatile g_esc538c[] = { &g_feTexDict.m_layers, &g_widgetMgr.m_w49D0.m_active, &g_fe_571074, &g_fe_5710B0, &g_fe_5710B8 };
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

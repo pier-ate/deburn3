@@ -18,10 +18,7 @@ CVec4 g_feColourHighlight;
 #include "C_vt_003ABE7C.enter.cpp"
 
 CFeTexDict g_feTexDict;
-void *g_fe_554994, *g_fe_554990;
-short g_fe_554968;
-bool g_fe_55496A;
-void *volatile g_escapeText[] = { &g_fe_554994, &g_fe_554990, &g_fe_554968, &g_fe_55496A };
+void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };
 CGraphicsManager g_graphicsManager;
 bool g_titleKeySet;
 CgsID g_tourEvent, g_tourTrack;

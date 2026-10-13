@@ -41,7 +41,7 @@ bool CScreenView0D78::Show(int code, int textId)
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
     w.m_0c = 0;
-    w.m_10 = g_feTexDict.Alloc(g_feTextureId, layer);
+    w.m_10 = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
     float extra = 0.0f;
     if (g_feScreenPhase != 0)
         extra = g_fe_5707B0;
@@ -64,8 +64,8 @@ bool CScreenView0D78::Show(int code, int textId)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[fl + 2].mode = 16;
-    g_feHeapLayers[fl + 1].mode = 8;
+    g_feTexDict.m_layers[fl + 2].mode = 16;
+    g_feTexDict.m_layers[fl + 1].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

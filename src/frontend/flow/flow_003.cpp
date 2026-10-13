@@ -371,8 +371,8 @@ static __forceinline void FlowBFaderSetup()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
 }
 
 static __forceinline void FlowBFader(int movie)
@@ -656,8 +656,8 @@ static void FlowStartMovie(int movie, int text, float fadeTime, bool keepMusic, 
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     fader.Start(0);
     fader.Update();
     *(int *)((char *)&g_feLoader + 0x240) = movie;

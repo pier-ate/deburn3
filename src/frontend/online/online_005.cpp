@@ -121,7 +121,7 @@ bool __stdcall OnlineListOpenOn(void *screen, const char *name)
             g_widgetMgr.m_w0E70.Func_CCC90();
         if (g_widgetMgr.m_w0AC4.m_active)
             g_widgetMgr.m_w0AC4.Release();
-        if (g_fe_55490A)
+        if (g_widgetMgr.m_w49D0.m_active)
             g_widgetMgr.m_w49D0.Func_ED140();
         const unsigned short *const *strings2 = g_textBank->strings;
         prompt = strings2[0x2748 / 4];

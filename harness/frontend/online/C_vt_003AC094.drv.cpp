@@ -13,7 +13,6 @@ static volatile int g_acSink[8];
 CVec4 g_feColourSelected;               // 0x557890
 float g_fe_56F228;                      // 0x56F228
 CFont *g_fontSmall;                     // 0x4D6188
-bool g_fe_55490A;                       // 0x55490A (g_widgetMgr+0x49D0 + 0xA)
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")

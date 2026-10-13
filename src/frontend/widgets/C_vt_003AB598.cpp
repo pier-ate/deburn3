@@ -30,7 +30,7 @@ bool C_vt_003AB598::Func_D5DD0()
     m_active = true;
     m_0B = false;
     int layer = m_layer;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     int top = layer + 1;
     if (!(g_session && (void *)g_session == &g_crashSetup2P)) {
         m_barA = g_feTexDict.Alloc(root, layer);

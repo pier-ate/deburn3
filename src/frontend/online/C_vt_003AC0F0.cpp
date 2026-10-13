@@ -242,9 +242,9 @@ void COnlineScreen3AC0F0::CloseWidgets()
         g_widgetMgr.m_w49D0.Release();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_fe_554954);
-            g_fe_554954 = 0;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)
@@ -309,9 +309,9 @@ void COnlineScreen3AC0F0::BuildMenu()
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_fe_554954);
-            g_fe_554954 = 0;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)

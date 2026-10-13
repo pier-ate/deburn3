@@ -46,10 +46,8 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 }
 // 0xCD7F0: this=ECX (kept), calls out.
 bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
-bool g_fe_550E8C;
-const unsigned short *g_fe_553F44;
 float g_fe_572104[16];
-void *volatile g_eaEsc[] = { g_fe_572104, &g_fe_553F44, &g_fe_550E8C };
+void *volatile g_eaEsc[] = { g_fe_572104, &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_widgetMgr.m_w0F40.Raw<bool>(0x1C) };
 #include "common/xmmparam.h"
 static volatile float g_eaF[2];
 // 0xEF600: this on the stack, scale=XMM5, item/on on the stack, ret 0xC (esc69: the only out-of-line form;

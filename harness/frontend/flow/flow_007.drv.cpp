@@ -46,7 +46,6 @@ char g_feLoaderStorage[0x300];
 
 static volatile int g_s7[24];
 CTextBank *g_textBank;
-CFeHeapLayer *g_feHeapLayers;
 CFeFade g_feFade;
 void *g_feCurrentScreen;
 bool g_feFlag_55927D, g_feFlag_55927F;
@@ -54,7 +53,8 @@ float g_feScreenTimer;
 int g_feScreenPhase;
 int g_fe_4D4244;
 float g_feMovieFadeB;
-void *volatile g_escape7[] = { &g_textBank, &g_feHeapLayers, &g_feFade, &g_feCurrentScreen, &g_feFlag_55927D, g_feLoaderStorage, &g_fe_4D4244, &g_feMovieFadeB, g_widgetMgrStorage };
+CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: was g_feHeapLayers, now its m_layers)
+void *volatile g_escape7[] = { &g_textBank, &g_feTexDict.m_layers, &g_feFade, &g_feCurrentScreen, &g_feFlag_55927D, g_feLoaderStorage, &g_fe_4D4244, &g_feMovieFadeB, g_widgetMgrStorage };
 
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_s7[0] = (int)this; g_clob(); }

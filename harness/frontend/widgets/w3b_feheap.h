@@ -2,13 +2,12 @@
 // copies (they address the block list, &layers[layer].blocks, not the layer).
 #include "frontend/feheap.h"
 
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
 int           g_sink;
 
 // In the game 0x557A4C sits inside a larger front-end object whose address escapes.
-void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
+void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
 void *volatile harness_escape_feNextLayer = &g_feNextLayer;
 void *volatile harness_escape_feWidgets = &g_feWidgets;
 

@@ -26,7 +26,6 @@ char g_screenMgrStorage[0xDD70];
 #pragma comment(linker, "/alternatename:?g_screenMgr@@3VCScreenMgr@@A=_g_screenMgrStorage")
 
 void *g_feCurrentScreen;                // 0x00557A70
-signed char g_feLobbyCursor;            // 0x0055609E
 CEntityMgr g_entityMgr;                 // 0x0060EA00
 bool g_feClearedFlag;                   // 0x004D6B30
 CFeLoader g_feLoader;                   // 0x004D4008

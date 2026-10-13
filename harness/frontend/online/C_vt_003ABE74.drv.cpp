@@ -18,10 +18,7 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_SETTEXT_CAD00
 #define ONL_REL_AB5D8
 #include "online_standins.h"
-bool g_fe_55490A, g_fe_55494A;
-short g_fe_554948;
-void *g_fe_554954;
-void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
+void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX; calls out.
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 // 0xEDD80 C_vt_003AB550::Release (called directly): this=ECX, calls out.

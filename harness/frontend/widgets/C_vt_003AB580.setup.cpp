@@ -10,13 +10,12 @@ static void (*volatile g_stClob)();
 static volatile int g_stSink[8];
 static volatile float g_stSinkF;
 
-int              g_feTextureId;
 unsigned short  *g_feTextHeap;
 float            g_hudGridRight;
 float            g_hudGridLeft;
 char             g_feCameraTarget[16];
 CTextBank       *g_textBank;
-void *volatile g_stEscape[] = { &g_feTextureId, &g_feTextHeap, &g_hudGridRight, &g_hudGridLeft, g_feCameraTarget, &g_textBank };
+void *volatile g_stEscape[] = { &g_feTexDict.m_textureId, &g_feTextHeap, &g_hudGridRight, &g_hudGridLeft, g_feCameraTarget, &g_textBank };
 
 void HudDrawBar(CHudSprite *spr, void *ctx) { g_stSink[2] = (int)spr; }
 

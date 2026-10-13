@@ -12,6 +12,7 @@
 #include "app/feloadtask.h"
 #include "frontend/screenmgr.h"
 #include "frontend/felobby.h"
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0.m_slotB (the lobby cursor; esc71)
 #include "audio/musicplayer.h"
 #include "game/raceobj.h"
 #include "app/appstate.h"
@@ -155,7 +156,7 @@ void FeLoaderSlot3()
     if (g_feCurrentScreen == &g_screenMgr.m_s02B8 || g_feCurrentScreen == &g_screenMgr.m_s1078 ||
         g_feCurrentScreen == &g_screenMgr.m_s37D0 ||
         (g_feCurrentScreen == &g_screenMgr.m_s0D88 && g_screenMgr.m_s0D88.m_flag))
-        EntityMgrSetLobbyCursor(&g_entityMgr, g_feLobbyCursor);
+        EntityMgrSetLobbyCursor(&g_entityMgr, g_widgetMgr.m_w60C0.m_slotB);
 }
 
 // FUNCTION: 0x000154a0

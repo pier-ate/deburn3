@@ -35,10 +35,6 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
 float g_fe_56F050, g_fe_56F018, g_fe_56EFF8, g_fe_56EFBC, g_fe_56EFF0;
 CVec2 g_fe_56EFD8;
 CVec4 g_feColourSelected;
-CFeListPos *g_fe_55494C;
-bool g_fe_55494B;
-void *g_fe_554950;
-int g_fe_554958, g_fe_55495C;
 void *volatile g_rsEscape[] = { &g_fe_56F050, &g_fe_56F018, &g_fe_56EFF8, &g_fe_56EFBC, &g_fe_56EFF0,
-                                &g_fe_56EFD8, &g_feColourSelected, &g_fe_55494C, &g_fe_55494B, &g_fe_554950,
-                                &g_fe_554958, &g_fe_55495C };
+                                &g_fe_56EFD8, &g_feColourSelected, &g_widgetMgr.m_w4A10.Raw<CFeListPos *>(0x0C), &g_widgetMgr.m_w4A10.m_0B, &g_widgetMgr.m_w4A10.Raw<void *>(0x10),
+                                &g_widgetMgr.m_w4A10.Raw<int>(0x18), &g_widgetMgr.m_w4A10.Raw<int>(0x1C) };

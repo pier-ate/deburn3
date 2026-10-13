@@ -11,8 +11,7 @@
 CVec4 g_feListColour;
 CVec2 g_feScrollAnchor;
 float g_feScrollHeight;
-int g_feTextureId;
-void *volatile g_onl8330Escape[] = { &g_feListColour, &g_feScrollAnchor, &g_feScrollHeight, &g_feTextureId };
+void *volatile g_onl8330Escape[] = { &g_feListColour, &g_feScrollAnchor, &g_feScrollHeight, &g_feTexDict.m_textureId };
 static void (*volatile g_onl8330Clob)();
 static volatile int g_onl8330Sink[8];
 static CVec4 *volatile g_onl8330Aligned;

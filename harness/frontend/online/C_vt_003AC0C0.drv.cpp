@@ -42,10 +42,7 @@ void CFeTexDict::Free(int layer, void *mem)
     g_onlAlignedPtr = &v;
 }
 CFeTexDict g_feTexDict;
-short g_fe_554968;
-bool  g_fe_55496A;
-void *g_fe_554990, *g_fe_554994;
-void *volatile g_onlEscapeEntry[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994 };
+void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
 void *g_fe_57C1C4;
 ProtoHttpRefT *g_fe_57C1B8;
 // The online library: cdecl, outside LTCG; pointers escape.
@@ -101,9 +98,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_56ED58, g_fe_56ECCC;
 CVec2 g_fe_56ECD8, g_fe_4A3000;
-int g_feTextureId;
 // g_fe_56ECCC (the box height ShowTextPanel gets by value) is not escaped (match_m21/m24).
-void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feTextureId, &g_font };
+void *volatile g_onlTosEscape2[] = { &g_feTextBoxParams, &g_fe_56ED58, &g_fe_56ECD8, &g_fe_4A3000, &g_feTexDict.m_textureId, &g_font };
 extern const char g_lobbyRequestData[];
 const char g_lobbyRequestData[] = "";
 CFont *g_font;

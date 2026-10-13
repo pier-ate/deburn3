@@ -46,7 +46,7 @@ static inline const CVec2 *V(const SPair &p) { return (const CVec2 *)&p; }
 bool __stdcall Func_EDDC0(C_vt_003AB548 *w, int kind, int textId)
 {
     CONV_STACK(w);
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     CTexDict *hud = g_hudTextures;
     int layer = w->m_layer;
     CTexture *bars = hud->Find("loading_bars");

@@ -64,23 +64,23 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
     WStrFormat(RawAt<UTF16 *>(screen, 4), fmt, name, 0, 0, 0);
 
     const unsigned short *boxText = RawAt<unsigned short *>(screen, 4);
-    int texture = g_feTextureId;
+    int texture = g_feTexDict.m_textureId;
     CVec2 offset(0.0f, 0.0f);
     g_feTextBoxParams.offset = offset;
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
     g_feTextBoxParams.scale = 1.0f;
-    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
     g_feTextBoxParams.size = 32.0f;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
-    g_fe_554990 = box;
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
     box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
                       &g_feTextBoxParams, 0x67, 0);
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
-    g_fe_554994 = panel;
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
 
     g_fe_46889C.text = RawAt<unsigned short *>(screen, 4);

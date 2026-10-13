@@ -73,15 +73,12 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     g_actSink[13] = b;
 }
 
-short g_fe_554968;
-bool  g_fe_55496A;
-void *g_fe_554990, *g_fe_554994;
 float g_fe_56E788, g_fe_56E78C;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 unsigned short *g_feTextHeap;
 // g_fe_56E788/8C (loaded by value into Setup / ShowTextPanel) are not escaped.
-void *volatile g_actEscape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994,
+void *volatile g_actEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34),
                                  &g_font, &g_feTextBoxParams, &g_feTextHeap };
 #include "textpanel_stubs.h"
 CVec4 g_feWhite;
@@ -99,5 +96,4 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_actSink[15] += size;
 }
 CFeTexDict g_feTexDict;
-int g_feTextureId;
 void *volatile g_actEscape2[] = { &g_feTexDict };

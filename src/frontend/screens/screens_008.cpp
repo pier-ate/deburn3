@@ -238,7 +238,7 @@ void C_vt_003ABFC4::Slot2(int arg)
 {
     ((COnlineScreen3ABF84 *)this)->ApplyDecrease(arg);
     qsort(g_onlineBoard, 8, 0x38, CompareResultEntries);
-    if (g_fe_55490A) {
+    if (g_widgetMgr.m_w49D0.m_active) {
         g_widgetMgr.m_w49D0.Func_ED140();
         LayoutResultCells(this);
     }

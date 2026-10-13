@@ -14,7 +14,6 @@
 #include "app/racetask.h"
 #include "frontend/fecommon.h"
 
-CFeHeapLayer *g_feHeapLayers;
 CFeTexDict g_feTexDict;
 C2DTexture *g_2dTexture;
 C2DTexture *g_2dBoundTexture;
@@ -220,7 +219,7 @@ void Init2DState();
 void *volatile g_pinInit2D = (void *)&Init2DState;
 void *volatile g_pinTwoToneB = (void *)&DrawFeTwoToneRectB;
 
-void *volatile harness_escape[] = { &g_feHeapLayers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
+void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, &g_2dTexelBias };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
                                                    CSpriteView *view, int count, CVec4 *col, CFeSpriteDef *spr,

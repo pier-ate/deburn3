@@ -112,7 +112,6 @@ public:
 };
 
 extern SOnlineServiceId g_lobbyServiceId;      // 0x00463B70 the lobby service's 64-bit id
-extern void          *g_fe_554954;              // 0x00554954 a heap block of the widget at 0x554940
 extern const char     g_lobbyRequestData[];     // 0x003830E0
 void NetSessionCallback1();                     // 0x000FD710
 void NetSessionCallback2();                     // 0x000FD720

@@ -768,7 +768,7 @@ void C_vt_003AB500::Func_E4A30()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_12c = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_12c);
     m_1c8[0x30] = -1;

@@ -27,7 +27,7 @@ void CFeTexDict::Free(int layer, void *mem)
     CONV_STACK_THIS();
     FreeInline(mem, layer);
 }
-void *volatile g_wEscape[] = { &g_feTextureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
+void *volatile g_wEscape[] = { &g_feTexDict.m_textureId, &g_font, &g_feTextLimit, &g_feTextLimitNarrow, &g_feBackdropColour };
 C_vt_003AB520 g_w520Keep;     // keeps the vtable (Release keeps this=ECX)
 // Globals of 0xEA220 C_vt_003AB520::Slot0 (the goal list's per-frame update) and its callee.
 #include "audio/sfxplayer.h"

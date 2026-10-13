@@ -67,7 +67,7 @@ bool C_vt_003AB4B0::Func_C4170()
     m_active = true;
     m_0B = false;
     m_time = 0.0f;
-    CFeNode *parent = (CFeNode *)g_feTextureId;
+    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     FeResetRect(m_root);

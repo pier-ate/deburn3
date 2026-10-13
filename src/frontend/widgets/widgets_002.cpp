@@ -415,7 +415,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
-    FreeBlockAt(g_feHeapLayers, slot, layer);
+    FreeBlockAt(g_feTexDict.m_layers, slot, layer);
     slot = 0;
 }
 

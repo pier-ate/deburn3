@@ -7,6 +7,7 @@
 #include "core/maths.h"
 #include "frontend/C_vt_003AB578.h"
 #include "frontend/felobby.h"
+#include "frontend/widgetmgr.h"         // g_widgetMgr.m_w60C0 (the lobby cursor, busy flag, pairs; esc71)
 #include "frontend/fesprite.h"
 #include "frontend/fecommon.h"
 #include "frontend/screenmgr.h"         // g_feScreenPhase
@@ -52,16 +53,16 @@ void C_vt_003AB578::Init()
 // FUNCTION: 0x000bf4c0
 void C_vt_003AB578::RefreshTargets()
 {
-    int cur = g_feLobbyCursor;
+    int cur = g_widgetMgr.m_w60C0.m_slotB;
     unsigned char flag;
     if (g_feLobby.m_234 == 4 && (g_feLobby.m_state == 3 || g_feLobby.m_state == 4))
         flag = g_feLobby.m_entries[g_feLobby.m_selected + 20].flag;
     else
         flag = g_feLobby.m_entries[g_feLobby.m_selected].flag;
     m_want = (flag == 0);
-    if (cur > -1 && g_feLobbyBusy != 1) {
-        m_target[0] = ClampF((g_feLobbyPairs[cur].y - g_k395D54) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
-        m_target[1] = ClampF((g_feLobbyPairs[cur].x - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
+    if (cur > -1 && g_widgetMgr.m_w60C0.m_a4 != 1) {
+        m_target[0] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][1] - g_k395D54) * (1.0f / 65.0f), g_k3A69C4, 1.0f);
+        m_target[1] = ClampF((g_widgetMgr.m_w60C0.m_phys[cur][0] - g_k3A2808) * 0.0005f, g_k3A69C4, 1.0f);
     } else {
         m_target[0] = g_k3A69C4;
         m_target[1] = g_k3A69C4;
@@ -107,9 +108,9 @@ void C_vt_003AB578::Update(float dt)
         else
             hide = false;
         int mode = !hide;
-        g_feHeapLayers[m_layer].mode = mode;
-        g_feHeapLayers[m_layer + 1].mode = mode;
-        g_feHeapLayers[m_layer + 2].mode = mode;
+        g_feTexDict.m_layers[m_layer].mode = mode;
+        g_feTexDict.m_layers[m_layer + 1].mode = mode;
+        g_feTexDict.m_layers[m_layer + 2].mode = mode;
         m_shown = m_want;
     }
 }
@@ -143,9 +144,9 @@ void C_vt_003AB578::Release()
             m_sprites[i] = 0;
         }
     }
-    g_feHeapLayers[m_layer].m_0C = 0;
-    g_feHeapLayers[m_layer + 1].m_0C = 0;
-    g_feHeapLayers[m_layer + 2].m_0C = 0;
+    g_feTexDict.m_layers[m_layer].m_0C = 0;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
+    g_feTexDict.m_layers[m_layer + 2].m_0C = 0;
     FeFreeRootSprite(m_root);
     m_root = 0;
     FeFreeRootSprite(m_rootPos);
@@ -173,7 +174,7 @@ extern CVec4 g_carCursorArrowColourA;   // 0x00406AA0 (0.3 0.3 0.3 1)
 // A root node taken from the front end's root (g_feTextureId) child pool (CFeNode::AddChild inlined).
 static inline CFeNode *OpenRootNode()
 {
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     CFeNode *node = root->AddChild();
     node->pos = CVec2(0.0f, 0.0f);
     node->size = CVec2(1.0f, 1.0f);
@@ -250,9 +251,9 @@ void C_vt_003AB578::Open(bool b)
     m_root = (CFeSpriteDef *)clip;
     clip->pos = g_carCursorRootPos;
     clip->size = g_carCursorRootSize;
-    g_feHeapLayers[m_layer].m_0C = (int)m_root;
-    g_feHeapLayers[m_layer + 1].m_0C = (int)m_root;
-    g_feHeapLayers[m_layer + 2].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer + 2].m_0C = (int)m_root;
     OpenCursorText((SCursorSprite *)m_b[0], g_textBank->strings[0x16E], g_carCursorPos[0]);
     OpenCursorText((SCursorSprite *)m_b[1], g_textBank->strings[0x170], g_carCursorPos[1]);
     for (int i = 0; i < 2; i++) {

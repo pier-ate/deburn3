@@ -20,12 +20,10 @@ static void (*volatile g_rfClob)();
 static volatile int g_rfSink[32];
 static void *volatile g_rfEsc[8];
 
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
-int           g_feTextureId;
 CFeTexDict    g_feTexDict;
-void *volatile g_rfEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_rfEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 
 extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
@@ -56,17 +54,13 @@ CPlayerKey g_localPlayerKey;
 UTF16 g_minusSign = '-';
 UTF16 g_thousandSep = ',';
 unsigned short *g_feTextHeap;
-bool g_fe_55490A;
-short g_fe_554968;
-void *g_fe_554990;
-void *g_fe_554994;
 CVec4 g_feCaptionColour;
 CFeTextRecord g_fe_56D850;
 CFeTextRecord g_fe_56D250;
 UTF16 g_fe_4682E8[16];
 struct SFeCellDraw { void *draw; void *xform; CFeTextRecord *record; } g_fe_4678E0;
 void *volatile g_rfEscape2[] = { &g_fe_56D850, &g_fe_56D250, g_fe_4682E8, &g_fe_4678E0, &g_localPlayerKey, &g_feCaptionColour,
-                                 &g_fe_55490A, &g_fe_554968, &g_fe_554990, &g_fe_554994, &g_feTextHeap };
+                                 &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_feTextHeap };
 
 struct CFeIconXform; struct CFeStyledCell; struct CFeTextCell;      // cell callback argument types (cg1/fenode.h)
 void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, const CFeIconXform *xf, CFeStyledCell *cell) { g_rfSink[0] = 1; }

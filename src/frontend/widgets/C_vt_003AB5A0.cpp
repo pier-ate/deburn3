@@ -53,7 +53,7 @@ void C_vt_003AB5A0::LayoutPrompt(const float *boxA, const float *boxB, const flo
     const CVec2 *size = (const CVec2 *)boxA;
     const CVec2 *anchor = (const CVec2 *)boxB;
     const CVec2 *titleAnchor = (const CVec2 *)boxC;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     int panelId = 0x1B;
     if (Raw<char>(0x94) != 1 && !Raw<bool>(0x60))
         panelId = 0x11B;
@@ -153,7 +153,7 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     m_active = true;
     m_0B = false;
     Raw<char>(0x94) = (char)prompt;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     Raw<CFeSpriteDef *>(0x80) = g_feTexDict.Alloc(tex, m_layer);
     Raw<CFeSpriteDef *>(0x84) = g_feTexDict.Alloc(tex, m_layer + 1);
     CVec4 aligned16;                    // dead: the original frame is `and esp,-16`

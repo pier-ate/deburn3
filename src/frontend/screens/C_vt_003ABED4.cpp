@@ -73,8 +73,8 @@ bool C_vt_003ABED4::Activate()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     fader.FadeTo(fader.m_64 ? 1.0f : 0.8f);
     fader.Update();
     g_widgetMgr.m_w0A7C.Refresh();

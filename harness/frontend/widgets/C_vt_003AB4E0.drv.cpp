@@ -111,9 +111,8 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     this->colour.w = colour2->w + height + scale + maxWidth + flags;
 }
 CFeLobby g_feLobby;                     // 0x005560F0
-signed char g_feLobbyCursor;            // 0x0055609E
 CFeShowCar g_feShowCars[5];             // 0x0073F190
-void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_feLobbyCursor, g_feShowCars };
+void *volatile g_escape4E0[] = { &g_vehicleList, g_vehicleUnlocked, &g_feLobby, &g_widgetMgr.m_w60C0.m_slotB, g_feShowCars };
 
 int g_feScreenPhase;
 

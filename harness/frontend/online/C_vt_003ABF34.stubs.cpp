@@ -124,5 +124,4 @@ void *volatile g_f34KeyEsc = &g_localPlayerKey;
 #include "frontend/online/onlinefe.h"
 // 0x141400 CSfxPlayer::Func_141400: this=EAX, calls out.
 void CSfxPlayer::Func_141400() { g_f34Sink[14] = (int)this; g_f34Clob(); }
-bool g_fe_55494A;
-void *volatile g_f34Esc55494A = &g_fe_55494A;
+void *volatile g_f34Esc55494A = &g_widgetMgr.m_w4A10.m_active;

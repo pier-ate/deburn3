@@ -72,12 +72,7 @@ extern "C" char g_widgetMgrStorage[0x7640];
 char g_widgetMgrStorage[0x7640];
 #pragma comment(linker, "/alternatename:?g_widgetMgr@@3VCWidgetMgr@@A=_g_widgetMgrStorage")
 CTextBank *g_textBank;
-int g_feTextureId;
 CFeTexDict g_feTexDict;
-CFeHeapLayer *g_feHeapLayers;
-short g_fe_554968;
-bool g_fe_55496A;
-void *g_fe_554990, *g_fe_554994;
 CVec2 g_fe_4A3000;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
@@ -86,8 +81,8 @@ extern const int g_fe_393758[4];
 const int g_fe_393758[4] = { 0x2c5, 1, 2, 3 };
 char g_unlocked[100];
 const CgsID g_vehicleIds[kNumVehicleIds] = { 1, 2, 3 };
-void *volatile g_eccEsc2[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_fe_4A3000, &g_font, &g_feTexDict,
-                               &g_feTextBoxParams, &g_feTextureId, &g_sfx, &g_textBank };
+void *volatile g_eccEsc2[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_fe_4A3000, &g_font, &g_feTexDict,
+                               &g_feTextBoxParams, &g_feTexDict.m_textureId, &g_sfx, &g_textBank };
 CgsID PickRandomUnlocked() { CgsID id = g_eccSh; return id; }
 struct CEccPinned { void Touch(); };
 void CEccPinned::Touch() { g_eccSink[7] = (int)this; g_eccClob(); }

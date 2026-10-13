@@ -23,7 +23,7 @@ void C_vt_003AB590::Slot0(int arg)
     if (g_feScreenPhase == 5) {
         unsigned index = *Raw<unsigned short *>(0x0C);
         if (Raw<int>(0x18) != (int)index) {
-            int root = g_feTextureId;
+            int root = g_feTexDict.m_textureId;
             Raw<int>(0x18) = index;
             CVec2 pivot, tmp2;
             CVec2 pos = *FeTextCharPos(Raw<CFeSpriteDef *>(0x10), &pivot, Raw<int>(0x1C) + index);
@@ -71,7 +71,7 @@ bool C_vt_003AB550::Func_EDA80(int flags, const CVec2 *textPos, const CVec2 *tex
                                const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int text,
                                float height, bool mode, float unused, int a9, int a10)
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     bool ok = Func_EDAF0(mode, textPos, textPivot, (const unsigned short *)text, height, unused, a9, a10);
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
     Raw<CFeSpriteSetup *>(0x34) = panel;
@@ -90,7 +90,7 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     if (mode) {
         g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
         g_feTextBoxParams.scale = 1.0f;
@@ -125,7 +125,7 @@ bool C_vt_003AB550::Func_EDAF0(bool mode, const CVec2 *textPos, const CVec2 *tex
 // Lays the string out in the (lazily allocated) caption sprite; +0x10..+0x2C is the draw callback's context.
 bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int textId, float height)
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     if (!m_active) {
         m_active = true;
         m_0B = false;

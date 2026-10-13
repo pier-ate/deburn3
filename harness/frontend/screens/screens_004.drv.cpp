@@ -15,7 +15,7 @@ CPromptButtons g_promptButtons[16];
 int            g_buttonTextIds[10];
 float g_fe_5707B0, g_fe_5707EC;
 void *volatile g_s004Esc[] = { g_promptButtons, &g_fe_5707B0, &g_fe_5707EC, &g_feCurrentScreen, &g_feFlag_55927F,
-                               &g_feScreenTimer, &g_feScreenPhase, &g_feTextureId };
+                               &g_feScreenTimer, &g_feScreenPhase, &g_feTexDict.m_textureId };
 static CVec4 *volatile g_s004V16;
 
 static CVec4 *volatile g_s004Align16;

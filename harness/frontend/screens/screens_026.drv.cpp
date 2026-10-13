@@ -320,4 +320,4 @@ void C_vt_003AB4F0::Update()
 }
 // 0x89330 Func_89330: the real body (src/frontend/screens/screens_026.cpp, p493_fe).
 SOnlineBoardRow g_onlineBoard[8];
-void *volatile g_026Escape3[] = { g_onlineBoard, &g_feHeapLayers };
+void *volatile g_026Escape3[] = { g_onlineBoard, &g_feTexDict.m_layers };

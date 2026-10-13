@@ -9,10 +9,9 @@
 #include "common/pin.h"
 #include "common/align.h"
 #include "cg1/wstring.h"
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
-void *volatile harness_escape_feHeapLayers = &g_feHeapLayers;
+void *volatile harness_escape_feHeapLayers = &g_feTexDict.m_layers;
 CFeTexDict g_feTexDict;
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)
@@ -33,7 +32,6 @@ static volatile float g_skf, g_skf2;
 CVec4 g_feWhite, g_feTextColour, g_feTextColour2;
 CTextBank *g_textBank;
 struct CTexture *g_feSettingsTexture;
-int g_feTextureId;
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C6850: the real body; this=ECX, layer=EAX, parent on the stack (ret 4).
@@ -119,7 +117,7 @@ float g_meterPosY[3];
 float g_meterPosX[3];
 unsigned short *g_feTextHeap;
 unsigned short g_minusSign = '-';
-void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTextureId };
+void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTexDict.m_textureId };
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)

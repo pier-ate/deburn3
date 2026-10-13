@@ -41,7 +41,6 @@ PFN_FeSpriteDraw const g_2dTextDraw[] = { DrawStub, DrawStub };
 PFN_FeSpriteDraw const g_2dTextDrawB[] = { DrawStub, DrawStub };
 
 CFeTexDict g_feTexDict;
-int        g_feTextureId;
 CTextBank *g_textBank;
 CFeFade    g_feFade;
 CVec4      g_feFadeColour2;
@@ -96,7 +95,7 @@ void BuildPromptLabelAlt(C_vt_003AB5D0 *w);
 void BuildPromptLabelRight(C_vt_003AB5D0 *w);
 
 C_vt_003AB5D0 g_widget;
-void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTextureId, &g_textBank, &g_feFade, &g_feFadeColour2,
+void *volatile g_feEscape5D0[] = { &g_feTexDict, &g_feTexDict.m_textureId, &g_textBank, &g_feFade, &g_feFadeColour2,
                                    &g_feLayoutPos, &g_fe_57131c, &g_fe_571318, &g_fe_57134c,
                                    &g_fe_571394, &g_fe_571348, &g_fe_571368, &g_fe_57132c };
 

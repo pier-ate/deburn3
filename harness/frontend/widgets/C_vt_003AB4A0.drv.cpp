@@ -11,12 +11,11 @@
 
 int g_feNextLayer;
 CFeWidget *g_feWidgets;
-int g_feTextureId;
 int g_feScreenPhase;
 CSnapSession *g_session;
 CFeLoader g_feLoader;
 CVec4 g_feWhite;
-void *volatile g_escape4A0[] = { &g_feScreenPhase, &g_session, &g_feLoader, &g_feTextureId, &g_feNextLayer, &g_feWidgets, &g_fe_557A60 };
+void *volatile g_escape4A0[] = { &g_feScreenPhase, &g_session, &g_feLoader, &g_feTexDict.m_textureId, &g_feNextLayer, &g_feWidgets, &g_fe_557A60 };
 float g_fe_557A60;
 C_vt_003AB4A0 g_widget;
 void C_vt_003AB5D0::Slot0(int arg) { g_feClob(); }

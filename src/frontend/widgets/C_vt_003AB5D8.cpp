@@ -6,7 +6,6 @@
 #include "frontend/fecommon.h"
 #include "core/conv.h"
 
-extern int g_feTextureId;
 
 // FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes list=EAX, pivot=ECX, anchor at [ebp+0xc]; esc49 (declared (pivot, list, ...) to match the game's call set-up order) gives list=ECX, pivot [ebp+0xc], anchor [ebp+0x10]; tried: `__asm mov edx, this` instead of CONV_STACK_THIS (no change), a second driver call site with different args (no change))
 // Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
@@ -16,7 +15,7 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     int layer = m_layer;
     m_list = list;
     m_active = true;

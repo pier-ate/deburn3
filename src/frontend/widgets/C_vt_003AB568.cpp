@@ -28,7 +28,7 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
 {
     m_active = true;
     m_0B = false;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     m_mode = mode;
     m_region = region;
     m_count = BuildList();

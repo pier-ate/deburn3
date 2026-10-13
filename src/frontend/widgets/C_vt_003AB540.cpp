@@ -166,9 +166,9 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    m_864 = g_feTexDict.Alloc(g_feTextureId, m_layer);
-    m_860 = g_feTexDict.Alloc(g_feTextureId, m_layer + 1);
-    CFeNode *root = AddChildInline((CFeNode *)g_feTextureId);
+    m_864 = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer);
+    m_860 = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 1);
+    CFeNode *root = AddChildInline((CFeNode *)g_feTexDict.m_textureId);
     m_root = (CFeSpriteDef *)root;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;
@@ -178,7 +178,7 @@ bool C_vt_003AB540::Func_C1BD0(int mode)
     root->colour.y = 1.0f;
     root->colour.z = 1.0f;
     root->colour.w = 1.0f;
-    g_feHeapLayers[m_layer + 1].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_root;
     Func_C1630(mode);
     Raw<int *>(0x24) = &Raw<int>(0xA8);
     Raw<int *>(0x28) = &Raw<int>(0xC0);
@@ -245,7 +245,7 @@ void C_vt_003AB540::Release()
     m_active = false;
     g_feTexDict.Free(m_layer + 1, m_860);
     g_feTexDict.Free(m_layer, m_864);
-    g_feHeapLayers[m_layer + 1].m_0C = 0;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
     m_860 = 0;
     m_864 = 0;
     FeFreeRootSprite(m_root);

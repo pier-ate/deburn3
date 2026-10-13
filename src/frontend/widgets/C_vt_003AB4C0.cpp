@@ -41,7 +41,7 @@ void C_vt_003AB4C0::Release()
         g_feTexDict.Free(m_layer, m_sprites[2]);
         m_sprites[2] = 0;
     }
-    g_feHeapLayers[m_layer].m_0C = 0;
+    g_feTexDict.m_layers[m_layer].m_0C = 0;
     if (m_root) {
         FeFreeRootSprite(m_root);
         m_root = 0;
@@ -169,7 +169,7 @@ bool C_vt_003AB4C0::Func_C9F50()
 {
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
     m_root = (CFeSpriteDef *)FeAddChildInline(root);
@@ -177,7 +177,7 @@ bool C_vt_003AB4C0::Func_C9F50()
     float w = g_fe_57087C;
     m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     return true;
 }
 
@@ -251,7 +251,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_fe_46889C.text = text;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     Raw<CFeListPos *>(0xc) = &g_fe_46889C.list;
     Raw<CFeHelpText *>(0x10) = &g_fe_46889C;
     Raw<bool>(0x6d) = false;
@@ -275,7 +275,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     Raw<float>(0x50) = width;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
@@ -283,7 +283,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     float w = g_fe_57087C;
     m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<CFeListPos *>(0xc) = list;
     Raw<const CFeHelpText *>(0x10) = help;
     Raw<signed char>(0x6d) = -1;
@@ -300,7 +300,7 @@ bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
 {
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     m_sprites[0] = g_feTexDict.Alloc(tex, m_layer);
     m_root = (CFeSpriteDef *)FeAddChildInlineB((CFeNode *)tex);
     FeResetRect(m_root);
@@ -308,7 +308,7 @@ bool C_vt_003AB4C0::Func_CA200(const unsigned short *text)
     float w = g_fe_57087C;
     m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
@@ -329,7 +329,7 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // by CFeSprite::SetText, the second one on the right.
 bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short *text2)
 {
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     m_active = true;
     m_0B = false;
     unsigned short *t0 = g_feTextHeap;
@@ -351,7 +351,7 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
     float w = g_fe_57087C;
     m_root->pos = CVec2(px - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
-    g_feHeapLayers[m_layer].m_0C = (int)m_root;
+    g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     Raw<int>(0xc) = 0;
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;

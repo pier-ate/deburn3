@@ -22,7 +22,6 @@ static CVec4 *volatile g_e7V16;
 
 unsigned short *g_feTextHeap;
 char g_fe_559F8C[4];
-int g_feTextureId;
 CFont *g_font;
 CFeTextBoxParams g_feTextBoxParams;
 CFeHelpText g_fe_46889C;
@@ -31,7 +30,7 @@ extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
 CVec2 g_fe_4A30F8;
-void *volatile g_e7Escape[] = { &g_feTextHeap, g_fe_559F8C, &g_feTextureId, &g_font, &g_feTextBoxParams,
+void *volatile g_e7Escape[] = { &g_feTextHeap, g_fe_559F8C, &g_feTexDict.m_textureId, &g_font, &g_feTextBoxParams,
                                 &g_fe_46889C, g_menuFlowStorage };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4 (EBP frame, 8-aligned).

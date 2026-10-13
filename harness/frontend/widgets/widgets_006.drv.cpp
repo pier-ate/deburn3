@@ -13,7 +13,6 @@ const CgsID *const g_eventGroups[kNumEventGroups] = { g_ev0, g_ev0, g_ev0, g_ev0
 const CgsID g_vehicleIds[kNumVehicleIds] = { 2 };
 char g_eventUnlocked[kNumEvents];
 char g_unlocked[kNumUnlockables];
-int  g_feTextureId;
 
 // 0x1582D0 GetEventTrack (cdecl, outside... in LTCG but address-taken: standard).
 static volatile CgsID g_trackSink;
@@ -37,7 +36,7 @@ extern "C" __declspec(dllexport) int HarnessEntry()
     g_feSink[5] = (int)(a + b);
     CVec2 aligned(1.0f, 2.0f);
     g_feSink[3] = (int)&aligned;
-    g_feSink[4] = (int)&g_feTextureId;
+    g_feSink[4] = (int)&g_feTexDict.m_textureId;
     if (w->IsSelectedLocked())       // 0x7480C: test al,al
         g_feClob();
     return 0;

@@ -104,8 +104,8 @@ bool CExtrasCredits::Show()
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
     int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
     RawAt<CVec4>(&g_widgetMgr.m_w0000, 0x10) = *(CVec4 *)g_feCameraTarget;   // widget+0x10 (0x54FF40) = g_feCameraTarget (CVec4::operator=)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);

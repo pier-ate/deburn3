@@ -62,7 +62,7 @@ void C_vt_003AB588::Setup(CFeListPos *list, CMenuItem *items)
     float width = g_fe_571890 - 30.0f - 64.0f;
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     Raw<float>(0x50) = width;
     Raw<float>(0x48) = g_fe_5718E0;
     Raw<float>(0x44) = g_fe_57191C;

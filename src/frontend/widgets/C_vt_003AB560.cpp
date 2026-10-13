@@ -60,7 +60,7 @@ void C_vt_003AB560::Func_BAB00(int arg)
         }
         m_E68 = (unsigned short *)buf;
     }
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     m_scroll = 0;
     m_E84 = false;
     m_E7C = 0;

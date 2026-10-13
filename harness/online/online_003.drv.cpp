@@ -21,11 +21,7 @@ CVec2 g_fe_4A3140;
 extern "C" char g_menuFlowStorage[0x970];
 char g_menuFlowStorage[0x970];
 #pragma comment(linker, "/alternatename:?g_menuFlow@@3VCMenuFlow@@A=_g_menuFlowStorage")
-short g_fe_554968;
-bool  g_fe_55496A;
-void *g_fe_554990;
-void *g_fe_554994;
-void *volatile g_s003Escape[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994, &g_font,
+void *volatile g_s003Escape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_font,
                                   &g_menuFlow, &g_fe_4A3140 };
 static void DrawDummyA(CFeSpriteDef *spr, void *ctx) { g_ssSink[0] = (int)spr + (int)ctx; }
 static void DrawDummyB(CFeSpriteDef *spr, void *ctx) { g_ssSink[1] = (int)spr - (int)ctx; }

@@ -68,7 +68,7 @@ bool C_vt_003AB5C0::Func_CB5F0(int arg)
     m_31 = 3;
     m_30 = 0;
     int textLayer = layer + 1;
-    CFeNode *parent = (CFeNode *)g_feTextureId;
+    CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     m_18 = g_feTexDict.Alloc((int)m_root, layer);
     m_1c = g_feTexDict.Alloc((int)m_root, layer);

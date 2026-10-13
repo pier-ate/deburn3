@@ -15,6 +15,7 @@ CVec4 g_feColourHighlight;
 #include "online_standins.h"
 // SetText / Open / Func_D4700 / Refresh / SetHelp / Alloc stand-ins, g_feTextHeap and friends.
 #include "C_vt_003ABE7C.enter.cpp"
+CFeTexDict g_feTexDict;                 // 0x00557A20 (esc71: replaces enter.cpp's g_feTextureId)
 
 void *volatile g_escapeColours[] = { &g_feFade, &g_feColourHighlight };
 static void *volatile g_crtEsc[8];
@@ -32,8 +33,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out (not an aligned frame: the pack lists only
 // 0xB9620, 0xC9240, 0xCA090, 0xCBE40, 0xD3AF0 as aligned callees).
 void C_vt_003AB5A0::Func_CCC90() { ((COnlPinned *)this)->Touch(); g_onlSink[14] = 1; }
-bool g_fe_55490A;
-void *volatile g_escape4900[] = { &g_fe_55490A };
+void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active };
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 // 0xF0EA0: this=ESI, flag=CL, eight stack arguments, ret 0x20.

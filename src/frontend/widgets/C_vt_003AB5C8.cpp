@@ -82,7 +82,7 @@ static __forceinline void WriteSigned(UTF16 *p, int v)
 // Builds the panel (a textured quad) and the title above it.
 void C_vt_003AB5C8::BuildPanel()
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     CTexture *texture = g_feSettingsTexture;
     CFeSprite *panel = (CFeSprite *)g_feTexDict.Alloc(root, m_layer);
     CVec2 size(kPanelWidth, kPanelHeight);
@@ -163,7 +163,7 @@ extern CVec4 g_feBarCentreA, g_feBarOuterA, g_feBarCentreB, g_feBarOuterB;  // 0
 // value text pair (this on the stack).
 void C_vt_003AB5C8::Layout()
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     LayoutMeters();
     const float *mp = g_meterPosX;      // +3: column x (0x571214), +6: row y (0x571220)
     CVec2 barSize(95.0f, 2.0f);
@@ -246,7 +246,7 @@ bool C_vt_003AB5C8::Open(int v)
 // // Builds the three meter sprites (one per row): each shows the cell's c, b, a and d - a - b - c.
 void C_vt_003AB5C8::LayoutMeters()
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     CVec2 pivot(0.0f, 0.0f);
     for (int i = 0; i < 3; i++) {
         int cur = m_current;

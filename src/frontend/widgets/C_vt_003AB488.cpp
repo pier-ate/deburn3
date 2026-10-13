@@ -103,7 +103,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
     CFeBlock *block = (CFeBlock *)((int)slot - 8);
-    CFeBlockList *list = (CFeBlockList *)((layer << 4) + (int)g_feHeapLayers + 4);
+    CFeBlockList *list = (CFeBlockList *)((layer << 4) + (int)g_feTexDict.m_layers + 4);
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -129,7 +129,7 @@ bool C_vt_003AB488::Open()
     m_active = true;
     m_0B = false;
     ((CFeTallyObj *)&m_tally)->Init(&g_feTexDict, layer + 1, layer);
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     CFeNode *n0 = FeAddChildInline(root);
     *(CFeNode **)(self + 0x70) = n0;
     FeSetPos(n0, 320.0f, 170.0f);

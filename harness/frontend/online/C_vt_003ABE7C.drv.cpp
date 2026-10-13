@@ -52,10 +52,7 @@ float g_fe_56EACC = (float)g_ulDyn + 6.0f;
 CVec2 g_feJoinListPivot(0.5f, g_ulDyn + 7.0f);
 // 0x1B35F0 LobbyRequestGetId: a leaf getter (cdecl, request on the stack).
 int LobbyRequestGetId(void *request) { return *(int *)((char *)request + 0x18); }
-bool g_fe_55490A, g_fe_55494A;
-short g_fe_554948;
-void *g_fe_554954;
-void *volatile g_escape4900[] = { &g_fe_55490A, &g_fe_55494A, &g_fe_554948, &g_fe_554954 };
+void *volatile g_escape4900[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[8] = 1; }
 void C_vt_003AB5D8::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[9] = 1; }
 void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { ASM_OPAQUE(); g_onlSink[1] = 11; }
@@ -139,10 +136,9 @@ void CNetSession::Func_FDAC0()
 }
 
 // ---- 0x9E880's callees ----
-const unsigned short *g_fe_553F44;
 CVec2 g_feJoinTextPos, g_feJoinTextPivot, g_feJoinAnchor, g_feJoinSize, g_feJoinPivot;
 float g_feJoinUnused;
-void *volatile g_escapeJoinVecs[] = { &g_fe_553F44, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
+void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                       &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
 void UnicodeToUtf8(const UTF16 *src, char *dst, int size)

@@ -34,7 +34,7 @@ CRandom g_feRandom;
 float g_fe_56FD58;
 char g_feCameraTarget[16];
 CFeUVRect g_feIconUVs[16];
-void *volatile g_p19Escape2[] = { &g_feTextureId, &g_feFlag_55927D, &g_fe_56FD58, &g_feCameraTarget, &g_feIconUVs, &g_feRandom };
+void *volatile g_p19Escape2[] = { &g_feTexDict.m_textureId, &g_feFlag_55927D, &g_fe_56FD58, &g_feCameraTarget, &g_feIconUVs, &g_feRandom };
 // 0xBA990 Close: this=EAX.
 void C_vt_003AB4F0::Close() { g_ssSink[6] = m_layer; g_ssClob(); }
 // 0xB9D10 FadeTo and 0xBA1C0: this=ESI, t on the stack, ret 4.

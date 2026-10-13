@@ -94,7 +94,7 @@ void C_vt_003AB4C8::Release()
     }
     g_feTexDict.FreeInline((void *)m_D0, layer);
     m_D0 = 0;
-    g_feHeapLayers[m_layer + 3].m_0C = 0;
+    g_feTexDict.m_layers[m_layer + 3].m_0C = 0;
     FeFreeNodeInline((CFeNode *)m_D4);
     m_D4 = 0;
     FeFreeNodeInline((CFeNode *)m_D8);
@@ -239,7 +239,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     int layer = m_layer;
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     Raw<float>(0xE0) = -1.0f;
     m_0C = (int)header;
     m_10 = (int)body;
@@ -250,7 +250,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     FeResetRect((CFeSpriteDef *)m_D4);
     FeSetPos((CFeSpriteDef *)m_D4, g_fe_572104[0], Raw<float>(0xE4) - 48.0f);
     FeSetSize((CFeSpriteDef *)m_D4, g_fe_408A28 - 5.0f, h + 64.0f);
-    g_feHeapLayers[m_layer + 3].m_0C = m_D4;
+    g_feTexDict.m_layers[m_layer + 3].m_0C = m_D4;
     m_D8 = (int)FeAddChildInline(root);
     FeResetRect((CFeSpriteDef *)m_D8);
     if (((SMenuHeader *)m_0C)->columns > 0) {

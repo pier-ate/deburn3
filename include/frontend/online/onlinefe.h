@@ -62,10 +62,6 @@ extern unsigned char g_fe_57C390;       // 0x0057C390 g_netSession+0x9A10 (a cou
 
 
 // Online text-entry state around 0x554968 (placeholders; owners unknown).
-extern short  g_fe_554968;              // 0x00554968 heap layer of the entry widget
-extern bool   g_fe_55496A;              // 0x0055496A
-extern void  *g_fe_554990;              // 0x00554990 block freed when the entry closes
-extern void  *g_fe_554994;              // 0x00554994 second block (freed on layer + 0)
 
 
 // The request the password screen hands the lobby client (0x1BAD70, a lobby vtable slot called
@@ -99,9 +95,6 @@ struct COnlineName : CUtf8Text
 };
 
 // Widget state around 0x554900 used by the game-browser screens (W4C: placeholders, in g_widgetMgr).
-extern bool   g_fe_55490A;              // 0x0055490A g_widgetMgr.m_w49D0.m_active
-extern short  g_fe_554948;              // 0x00554948 layer of the widget at 0x554940
-extern bool   g_fe_55494A;              // 0x0055494A its m_active
 
 
 #include "cg1/wstring.h"

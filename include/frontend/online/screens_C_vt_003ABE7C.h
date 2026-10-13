@@ -11,7 +11,6 @@
 #include "frontend/fedraw.h"            // DrawFeIcon (0x1C4320)
 
 extern bool g_fe_4D617E;
-extern void *g_fe_554954;               // 0x00554954 a heap block of the widget at 0x554940
 #include "net/netsession_min.h"                // 0x004D617E (a region/language flag the list filter reads)
 
 struct SOnlineListEntry2                // 0x48 bytes

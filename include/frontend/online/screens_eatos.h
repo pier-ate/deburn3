@@ -20,7 +20,6 @@ struct SEaDate
     char     email[0x40];               // +0x8C the entered e-mail address
 };
 
-extern bool g_fe_550E8C;                // 0x00550E8C (part of the widget at 0x550E70)
 
 // Days per month.
 extern const unsigned g_eaMonthDays[13];        // 0x00392CF4 (entry 0 is not a month)

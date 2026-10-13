@@ -26,12 +26,10 @@ static volatile float g_fsink[8];
 void *volatile g_esc5A0[] = { &g_feFade, g_feCameraTarget, &g_race, g_promptIconTex };
 
 int g_feScreenPhase;
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
-int           g_feTextureId;
 CFeTexDict    g_feTexDict;
-void *volatile g_feEscape[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_feEscape[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 // 0x1C68C0 CFeTexDict::Free out of line: mem=EAX, layer=ECX, this on the stack, ret 4.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -62,7 +60,7 @@ CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)
     *(int *)((char *)s + 0x38) = parent;
     return s;
 }
-void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTextureId };
+void *volatile g_escPhase[] = { &g_feScreenPhase, &g_feTexDict.m_textureId };
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 #include "../../common/xmmparam.h"
 float g_promptBoxTextH;

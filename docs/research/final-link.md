@@ -1002,3 +1002,40 @@ and 14 inside 0x557A20..0x557A80 (g_feTextureId 116 uses, g_feHeapLayers = m_lay
 g_feScreenTimer, g_feCurrentScreen at +0x3C..+0x50 are members too is not yet checked: test with a sublink
 before converting them). `build/agent_esc70/sl.py` is esc69's sublink with VA-to-symbol lookup from src_va.csv.
 
+## esc71 the esc70 rule applied across the front end (2026-10-13)
+
+Report: `build/reports/esc71_fields.txt`. Links `build/finallink_esc71a` (HEAD before) and `build/finallink_esc71b`.
+
+`tools/fieldify.py <spec.json> [--apply]` (dry run by default) rewrites every whole-word use of a standalone global
+into a member expression outside `//` comments and deletes the lines that only declare or define it (`extern int a;`,
+`void *a, *b;`). Specs used: `build/agent_esc71/{texid,layers,widgets,lobby}.json`. Its `objdef` option (put the
+object's definition where a harness defined only the field) is not useful: all 20 such harness files already got the
+object from another file of the same case, so the definitions were removed again (`--drop-objdef`); three harnesses
+needed one by hand (online_005, flow_007, screens_010).
+
+| standalone global | now | uses |
+|---|---|---|
+| g_feTextureId 0x557A34 | g_feTexDict.m_textureId | 146 (+42 decl lines) |
+| g_feHeapLayers 0x557A4C | g_feTexDict.m_layers | 129 (+26) |
+| g_fe_554968/55496A/554990/554994 | g_widgetMgr.m_w4A30.m_layer / m_active / Raw<void *>(0x30) / Raw<void *>(0x34) | ~170 |
+| g_fe_55490A | g_widgetMgr.m_w49D0.m_active | |
+| g_fe_554948..55495C | g_widgetMgr.m_w4A10.m_layer / m_active / m_0B / Raw<>(0x0C..0x1C) | |
+| g_fe_550E8C, g_fe_553F44 | g_widgetMgr.m_w0F40.Raw<bool>(0x1C), Raw<const unsigned short *>(0x30D4) | |
+| g_fe_555994/55599C/5559A4 | g_widgetMgr.m_w4BF0.Raw<>(0xE74/0xE7C/0xE84) | |
+| g_feLobbyCursor/Busy/Pairs 0x55609E/0x556094/0x556000 | g_widgetMgr.m_w60C0.m_slotB / m_a4 / m_phys[slot][0/1] | 10 |
+
+Harness: no MATCH lost (2615 -> 2617: PlaceCursor 0xD0610 and C_vt_003AB568::Init 0xCAE70 gained, both with
+g_feTextureId). Final link esc71a -> esc71b, per function: 18 better, 2 worse. Harness MATCH x differs 344 -> 329;
+identical 924 -> 922, masked-equal 1344 -> 1364, differs 1947 -> 1929; finalclass B 329 -> 315. Better (differs ->
+masked-equal): 0x5F4A0, 0x7CB90, 0x816D0, 0x89950, 0x8E0C0, the three ShowLobbyError 0x99130/0x9C790/0xA98E0,
+0x9ED10, 0xBF5F0, 0xCAE70, 0xCB470 (harness differs), 0xD0610, 0xD06F0, 0xD3AF0, BuildPromptLabel* 0xD42E0/0xD43D0/
+0xD44D0. Worse: 0x194400 / 0x194430 (CRaceProgress, identical -> masked-equal: only a call target moved with the
+.text layout; nothing near the edited files). MVP link (`build/mvp_esc71`): 0 unresolved, 216 traps. In the MVP the
+converted code now reads the widget's own storage instead of separate src-defined copies (the mvploop11 bug class).
+
+Not done: g_feLobby (0x5560F0 is m_w61C0 itself; CFeLobby would have to become C_vt_003AB4E0's layout);
+0x557A54.. (g_feNextLayer, g_feWidgets, g_feScreenTimer 0x557A5C, g_fe_557A60, g_feScreenPhase 0x557A64,
+g_fe_557A68, g_feCurrentScreen 0x557A70): Alloc 0x1C6850 reads only `this+0x2C`, and no caller uses a register
+loaded with 0x557A20 as a base (`build/agent_esc71/scan.py` finds none: they only pass it as `this`), so nothing in
+the code proves these are members; test one caller in a sublink before converting.
+

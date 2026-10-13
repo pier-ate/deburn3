@@ -110,8 +110,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feHeapLayers[layer + 2].mode = 16;
-        g_feHeapLayers[layer + 1].mode = 8;
+        g_feTexDict.m_layers[layer + 2].mode = 16;
+        g_feTexDict.m_layers[layer + 1].mode = 8;
         g_sfx.StartEffectsTest();
         break;
     }

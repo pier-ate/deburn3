@@ -70,10 +70,8 @@ public:
 typedef char CheckSize_COnlineScreen3ABF94[sizeof(COnlineScreen3ABF94) == 0x160 ? 1 : -1];
 
 
-// Placeholders for state inside widgets (owners unknown).
-extern int   g_fe_555994;               // 0x00555994 parent id for the sprite
-extern struct CFeSpriteDef *g_fe_55599C;    // 0x0055599C sprite allocated while browsing
-extern bool  g_fe_5559A4;               // 0x005559A4
+// esc71: 0x555994 (parent id), 0x55599C (the sprite allocated while browsing) and 0x5559A4 are fields of
+// g_widgetMgr.m_w4BF0 (+0xE74/+0xE7C/+0xE84), read through Raw<>.
 extern const CVec2 g_feListPivot;       // 0x00404DF8 {0.5, 0}
 extern const CVec2 g_feListAnchor;      // 0x00404DF0 {600, 112}
 

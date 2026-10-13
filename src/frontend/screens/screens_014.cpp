@@ -11,7 +11,6 @@
 #include "core/conv.h"
 #include "game/savegame.h"
 
-extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 
 #include "audio/sfxplayer.h"
 #include "frontend/felist.h"
@@ -177,11 +176,11 @@ void C_vt_003ABFDC::StoreName()
     switch (m_field) {
     case 0: {
         int length = 0;
-        while (g_fe_553F44[length] != 0)
+        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name0, g_fe_553F44, NAME_CAPACITY);
+        WStrNCpy(m_name0, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
         g_widgetMgr.m_w0B9C.SetItemOn(0, false);
         m_keyboard = 0;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
@@ -189,11 +188,11 @@ void C_vt_003ABFDC::StoreName()
     }
     case 1: {
         int length = 0;
-        while (g_fe_553F44[length] != 0)
+        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length <= 0)
             return;
-        WStrNCpy(m_name1, g_fe_553F44, NAME_CAPACITY);
+        WStrNCpy(m_name1, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), NAME_CAPACITY);
         g_widgetMgr.m_w0B9C.SetItemOn(1, false);
         m_keyboard = 0;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);

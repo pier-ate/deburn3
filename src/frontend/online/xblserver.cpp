@@ -93,17 +93,17 @@ bool COnlineScreen3ABE44::Activate2()
 // Rebuilds the text box and panel, opens the lobby session and creates the buddy client for the login.
 bool COnlineScreen3ABE44::StartConnect()
 {
-    if (g_fe_55496A) {
-        g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-        if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554968, g_fe_554994);
-            g_fe_554994 = 0;
+    if (g_widgetMgr.m_w4A30.m_active) {
+        g_widgetMgr.m_w4A30.m_active = false;
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        g_fe_554990 = 0;
+        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     const unsigned short *text = g_textBank->strings[0x69];
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     CVec2 offset(0.0f, 0.0f);
     g_feTextBoxParams.offset = offset;
     g_feTextBoxParams.size = 32.0f;
@@ -111,14 +111,14 @@ bool COnlineScreen3ABE44::StartConnect()
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
-    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(tex, g_fe_554968 + 1);
-    g_fe_554990 = box;
+    CFeSpriteDef *box = g_feTexDict.Alloc(tex, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
     box->SetupTextBox(g_fe_56E574, &s_boxPos, &s_boxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(tex, g_fe_554968);
-    g_fe_554994 = panel;
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(tex, g_widgetMgr.m_w4A30.m_layer);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&s_panelPos, &g_fe_4A2F00, &s_panelSize, 0x1b, 0);
     g_netSession.m_lobby.OpenSession("xblburnout05.ea.com", 0x5532);
     char user[100];

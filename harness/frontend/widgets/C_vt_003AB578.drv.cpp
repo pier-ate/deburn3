@@ -11,14 +11,11 @@ extern const float g_k3A7F34 = 10.0f;
 #include "frontend/felobby.h"
 
 CFeLobby       g_feLobby;
-CFeLobbyPair   g_feLobbyPairs[8];
-int            g_feLobbyBusy;
-signed char    g_feLobbyCursor;
 float          g_feTune[0x24];
 CVec2          g_carCursorPos[2];
 float          g_fe_557A60;
 int            g_feScreenPhase;
-void *volatile g_escape578[] = { &g_feLobby, g_feLobbyPairs, &g_feLobbyBusy, &g_feLobbyCursor,
+void *volatile g_escape578[] = { &g_feLobby, &g_widgetMgr.m_w60C0.m_phys, &g_widgetMgr.m_w60C0.m_a4, &g_widgetMgr.m_w60C0.m_slotB,
                                  &g_fe_557A60, &g_feScreenPhase };
 
 C_vt_003AB578 g_w578;

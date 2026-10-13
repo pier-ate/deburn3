@@ -14,7 +14,6 @@ static volatile int g_e07Sink[4];
 
 const CVec2 g_trackPoints[NUM_TRACKS] = { CVec2(1.0f, 2.0f) };
 CTextBank *g_textBank;
-int g_feTextureId;
 struct CTexture *g_feTexture464514;
 
 // 0x1581F0: event index in EAX, text id returned; caller-pop.

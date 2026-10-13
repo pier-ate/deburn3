@@ -300,11 +300,8 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 CFeTexDict g_feTexDict;
-short g_fe_554968;
-bool  g_fe_55496A;
-void *g_fe_554990, *g_fe_554994;
 // These sit inside a widget (0x554900) whose address escapes (recipe 7).
-void *volatile g_onlEscapeEntry[] = { &g_fe_554968, &g_fe_55496A, &g_fe_554990, &g_fe_554994 };
+void *volatile g_onlEscapeEntry[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active, &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.Raw<void *>(0x34) };
 #endif
 
 #ifdef ONL_ERRORTEXT

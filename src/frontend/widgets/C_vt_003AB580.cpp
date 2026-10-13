@@ -37,7 +37,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
     CTallyTextView *v = (CTallyTextView *)this;
     m_active = true;
     m_0B = false;
-    int tex = g_feTextureId;
+    int tex = g_feTexDict.m_textureId;
     int layer = m_layer;
     v->origin = *a;
     v->extent = *b;

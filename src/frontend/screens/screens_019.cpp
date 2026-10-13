@@ -34,7 +34,6 @@ extern int g_saveSpaceNeeded;           // 0x0044CB14
 extern int g_saveSpaceFree;             // 0x0044CB18
 
 // The name typed on the on-screen keyboard (0x553F44, owned by widgetmgr.cpp).
-extern const unsigned short *g_fe_553F44;
 
 // The save-flow object at 0x55AB74 (0x7FFE0's this).
 struct SNameEntryFlow
@@ -374,11 +373,11 @@ void C_vt_003AC09C::Slot0()
 void C_vt_003AC09C::Func_7EE90()
 {
     unsigned length = 0;
-    while (g_fe_553F44[length] != 0)
+    while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
         length++;
     if (length == 0)
         return;
-    WStrNCpy(g_profile->name, g_fe_553F44, 9);
+    WStrNCpy(g_profile->name, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 9);
     PlayFeStartSound();
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
     g_fe_557A68 = 3;
@@ -830,11 +829,11 @@ void ConfirmNameEntry(SNameEntryFlow *s)
 {
     if (s->sub == 0xE) {
         unsigned length = 0;
-        while (g_fe_553F44[length] != 0)
+        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length != 0) {
-            if (g_fe_553F44)
-                WStrNCpy(g_profile->name, g_fe_553F44, 9);
+            if (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4))
+                WStrNCpy(g_profile->name, g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), 9);
             s->sub = 5;
             s->m_24 = 0.0f;
             if (s->m_04) {

@@ -85,7 +85,7 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(mode);
     m_active = true;
     m_0B = false;
-    CFeNode *root = (CFeNode *)g_feTextureId;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     CFeNode *clip = FeAddChildInline(root);
     m_clip = (CFeSpriteDef *)clip;
     FeResetRect(m_clip);
@@ -97,7 +97,7 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
         CVec2 sz(size->x - s_border.x, size->y - (s_border.y + 2.0f));
         m_clip->size = sz;
     }
-    g_feHeapLayers[m_layer + 1].m_0C = (int)m_clip;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = (int)m_clip;
     s_window.scale = 1.0f;
     s_window.height = 26.0f;
     {
@@ -129,7 +129,7 @@ void C_vt_003AB498::Release()
     if (m_cursor)
         g_feTexDict.Free(m_layer + 1, m_cursor);
     g_feTexDict.Free(m_layer, m_frame);
-    g_feHeapLayers[m_layer + 1].m_0C = 0;
+    g_feTexDict.m_layers[m_layer + 1].m_0C = 0;
     m_text = 0;
     m_cursor = 0;
     m_frame = 0;
@@ -201,7 +201,7 @@ bool C_vt_003AB498::ScrollUp()
 // Creates the highlight bar on first use and lays it over the current line.
 void C_vt_003AB498::PlaceCursor()
 {
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     if (!m_cursor)
         m_cursor = g_feTexDict.Alloc(root, m_layer + 1);
     CFeSpriteDef *frame = m_frame;

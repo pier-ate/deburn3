@@ -34,7 +34,6 @@ extern const char g_lobbyRequestData[];         // 0x003830E0
 
 struct CFeStyledCell;
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell);      // 0x1C4750 (cdecl)
-extern void *g_fe_554954;               // 0x00554954 (a heap block of the box widget)
 extern CVec2 g_fe_405480;               // 0x00405480
 extern CVec2 g_fe_4A2FD0;               // 0x004A2FD0
 extern CVec2 g_fe_405488;               // 0x00405488
@@ -153,16 +152,16 @@ void COnlineScreen3ABF34::ShowRows()
     m_state = 1;
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Release();
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
-    if (g_fe_55494A) {
-        void *mem = g_fe_554954;
-        g_fe_55494A = false;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
+        g_widgetMgr.m_w4A10.m_active = false;
         if (mem) {
-            g_feTexDict.Free(g_fe_554948, mem);
-            g_fe_554954 = 0;
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)
@@ -568,9 +567,9 @@ void COnlineScreen3ABF34::PollPrompt()
 void COnlineScreen3ABF34::UpdateSelectPlayerPageMode()
 {
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
-    if (!g_fe_55494A) {
+    if (!g_widgetMgr.m_w4A10.m_active) {
         C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
-        g_fe_55494A = true;
+        g_widgetMgr.m_w4A10.m_active = true;
         w.Raw<bool>(0xB) = false;
         w.Raw<void *>(0xC) = &At<unsigned short>(4);
         w.Raw<int>(0x18) = -1;
@@ -1328,7 +1327,7 @@ void COnlineScreen3ABF34::RebuildList()
         }
         }
     }
-    if (m_state == 1 && g_fe_55490A)
+    if (m_state == 1 && g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED6C0();
     if (At<int>(0x1388) == 0) {
         At<unsigned short>(0x1280) = 0;
@@ -1342,12 +1341,12 @@ void COnlineScreen3ABF34::RebuildList()
     }
     if (At<int>(0x1388) == 0) {
         if (m_state == 1) {
-            if (g_fe_55494A) {
-                void *mem = g_fe_554954;
-                g_fe_55494A = false;
+            if (g_widgetMgr.m_w4A10.m_active) {
+                void *mem = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
+                g_widgetMgr.m_w4A10.m_active = false;
                 if (mem) {
-                    g_feTexDict.Free(g_fe_554948, mem);
-                    g_fe_554954 = 0;
+                    g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, mem);
+                    g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
                 }
             }
             At<unsigned short>(4) = 0;
@@ -1363,7 +1362,7 @@ void COnlineScreen3ABF34::RebuildList()
             *p = sel;
             C_vt_003AB590 &w = g_widgetMgr.m_w4A10;
             void *block = g_widgetMgr.m_w49D0.Raw<void *>(0xC);
-            g_fe_55494A = true;
+            g_widgetMgr.m_w4A10.m_active = true;
             w.Raw<bool>(0xB) = false;
             w.Raw<void *>(0xC) = p;
             w.Raw<int>(0x18) = -1;
@@ -1550,14 +1549,14 @@ void COnlineScreen3ABF34::Func_9ED10(int code)
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Func_F1DB0();
     FeReleaseBlockWidget(g_widgetMgr.m_w4A10);
-    if (g_fe_55496A) {
-        g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-        if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554968, g_fe_554994);
-            g_fe_554994 = 0;
+    if (g_widgetMgr.m_w4A30.m_active) {
+        g_widgetMgr.m_w4A30.m_active = false;
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        g_fe_554990 = 0;
+        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
     FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
@@ -2147,7 +2146,6 @@ void COnlineScreen3ABF34::Func_A2DC0()
 static CVec2 s_popupSize = CVec2(48.0f, 192.0f);       // 0x4054E0
 static CVec2 s_popupAnchor = CVec2(544.0f, 176.0f);    // 0x4054E8
 extern CVec2 g_fe_4A2FD8;                              // 0x004A2FD8 (0, 0)
-extern void *g_fe_554954;                              // 0x00554954 (screens_C_vt_003ABE74.h)
 extern float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;    // 0x0056EB58 / 0x0056EB20 / 0x0056EBB8 (the pop-up menu's width, y, x)
 
 // FUNCTION: 0x000a01f0 ?Func_A01F0@COnlineScreen3ABF34@@ (NONMATCHING the second entry (id 8) stores enabled via `sete cl` reusing the flags of the entry test (no fold), ours folds it to a constant 0 store and loads the text after the count differently; everything else (roster queries, the other entries, Setup call with pushed float immediates, panel) matches; tried: global re-read !m_connected in arm (reload, dl/al regs), local bool + !, offline-flag form, enabled-first order, int / unsigned char local ==0)
@@ -2158,16 +2156,16 @@ void COnlineScreen3ABF34::Func_A01F0()
     m_state = 3;
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Func_F1DB0();
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
-    if (g_fe_55494A) {
-        void *sprite = g_fe_554954;
-        g_fe_55494A = false;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
+        g_widgetMgr.m_w4A10.m_active = false;
         if (sprite) {
-            g_feTexDict.Free(g_fe_554948, sprite);
-            g_fe_554954 = 0;
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)
@@ -2269,16 +2267,16 @@ void COnlineScreen3ABF34::Func_9FE30()
     m_state = 0;
     if (g_widgetMgr.m_w0AC4.m_active)
         g_widgetMgr.m_w0AC4.Func_F1DB0();
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
     if (g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Release();
-    if (g_fe_55494A) {
-        void *sprite = g_fe_554954;
-        g_fe_55494A = false;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        void *sprite = g_widgetMgr.m_w4A10.Raw<void *>(0x14);
+        g_widgetMgr.m_w4A10.m_active = false;
         if (sprite) {
-            g_feTexDict.Free(g_fe_554948, sprite);
-            g_fe_554954 = 0;
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, sprite);
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w0E70.m_active)

@@ -13,7 +13,6 @@
 #include "game/savegame.h"
 
 SGameOptions g_options;
-const unsigned short *g_fe_553F44;
 // 0xB9620 C_vt_003AB4F0::Open (this and mode on the stack, ret 8; aligned callee).
 bool C_vt_003AB4F0::Open(int mode)
 {

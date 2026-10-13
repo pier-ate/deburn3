@@ -22,13 +22,11 @@ float g_fe_570394;
 float g_fe_406E10, g_fe_406E14;
 void *volatile g_escB[] = { &g_textBank, &g_font, &g_fe_570394 };
 
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
-int           g_feTextureId;
 CFeTexDict    g_feTexDict;
 CRaceObj      g_race;
-void *volatile g_escape4B8[] = { &g_feHeapLayers, &g_feNextLayer, &g_feWidgets, &g_feTextureId, &g_race };
+void *volatile g_escape4B8[] = { &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets, &g_feTexDict.m_textureId, &g_race };
 void Draw2DSprite(CFeSprite *spr, void *ctx) { g_sk[7] = (int)spr; }
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).

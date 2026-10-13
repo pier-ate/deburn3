@@ -36,7 +36,7 @@ CTexture *g_feTexture46467C;
 CSnapSession *g_session;
 CRaceSetup g_crashSetup2P;
 CTextBank *g_textBank;
-void *volatile g_escape598[] = { &g_feTextureId, &g_feBackdropColour, &g_fe_571474, &g_fe_571450, &g_fe_571408, &g_fe_571464,
+void *volatile g_escape598[] = { &g_feTexDict.m_textureId, &g_feBackdropColour, &g_fe_571474, &g_fe_571450, &g_fe_571408, &g_fe_571464,
                                  &g_feTexture46467C, &g_session, &g_crashSetup2P, &g_textBank, &g_font };
 C_vt_003AB598 g_w598;
 

@@ -42,7 +42,7 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w);             // 0xD43D0
 void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
 {
     int layer = w->m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     float half = g_feButtonSizes[3].x * 0.5f + 5.0f;
     float ax = g_feLayoutPos[6].x;
     float ay = g_feLayoutPos[6].y;
@@ -65,7 +65,7 @@ void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
 void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
 {
     int layer = w->m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     float x = g_feButtonSizes[3].x * 0.5f + 5.0f;
     x += g_feLayoutPos[2].x;
     if (!w->Raw<CFeSpritePtr>(0x7C))
@@ -85,7 +85,7 @@ void BuildPromptLabelLeft(C_vt_003AB5D0 *w)
 void BuildPromptLabelRight(C_vt_003AB5D0 *w)
 {
     int layer = w->m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     float x = g_feLayoutPos[4].x - (g_feButtonSizes[3].x * 0.5f + 5.0f);
     if (!w->Raw<CFeSpritePtr>(0x84))
         w->Raw<CFeSpritePtr>(0x84) = g_feTexDict.Alloc(texId, layer);
@@ -104,7 +104,7 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w)
 void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
 {
     int layer = w->m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     int textId = flag ? 0x1C5 : 0x1C6;
     float x = g_feLayoutPos[3].x - (g_feButtonSizes[8].x * 0.5f + 5.0f);
     if (!w->Raw<CFeSpritePtr>(0x80))
@@ -125,7 +125,7 @@ void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag)
 void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
 {
     int layer = m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     if (scale < 0.0f)
         scale = g_hintScale[slot];
     float pivotX = 0.0f;
@@ -156,7 +156,7 @@ void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
 void C_vt_003AB5D0::Func_D4180(bool alt)
 {
     int layer = m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     if (!Raw<CFeSpritePtr>(0x78))
         Raw<CFeSpritePtr>(0x78) = g_feTexDict.Alloc(texId, layer);
     float half = g_feButtonSizes[5].x * 0.5f + 5.0f;
@@ -186,7 +186,7 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
 void C_vt_003AB5D0::Func_D45E0(int textId, bool flag)
 {
     int layer = m_layer;
-    int texId = g_feTextureId;
+    int texId = g_feTexDict.m_textureId;
     float x = g_fe_571318;
     float y = g_fe_57131c;
     if (!flag)
@@ -336,7 +336,7 @@ static inline void SlideHint(CFeSpriteDef *spr, float y)
 void C_vt_003AB5D0::Slot0(int arg)
 {
     float dt = *(float *)&arg;
-    int parent = g_feTextureId;
+    int parent = g_feTexDict.m_textureId;
     bool lit = false;
     int icon;
     unsigned __int64 shown = Raw<unsigned __int64>(0x10);

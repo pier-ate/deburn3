@@ -12,12 +12,9 @@ static void (*volatile g_a01Clob)();
 static const void *volatile g_a01Esc;
 static volatile int g_a01Sink[4];
 
-bool g_fe_55490A;
-short g_fe_554948;
-void *g_fe_554954;
 float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;
 CVec2 g_fe_4A2FD8;
-void *volatile g_a01Escape[] = { &g_fe_55490A, &g_fe_554948, &g_fe_554954, &g_fe_56EB58, &g_fe_56EB20,
+void *volatile g_a01Escape[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56EB58, &g_fe_56EB20,
                                  &g_fe_56EBB8, &g_fe_4A2FD8 };
 
 extern "C" {

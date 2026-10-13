@@ -60,7 +60,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     w.Raw<char>(0x27) = 0;
     w.Raw<char>(0x28) = 0;
     w.m_0c = 0;
-    w.m_10 = g_feTexDict.Alloc(g_feTextureId, layer);
+    w.m_10 = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
     float extra = 0.0f;
     if (g_feScreenPhase != 0)
         extra = g_fe_5707B0;

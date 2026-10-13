@@ -136,7 +136,7 @@ void C_vt_003AB478::Func_B8BC0()
     int v2 = 0xF90;
     int v0 = 0xF90;
     int v1 = 0xF90;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     switch (m_mode) {
     case 1:
         v0 = 0xB32;
@@ -225,8 +225,8 @@ void C_vt_003AB478::Func_B8BC0()
         p.x -= (s->size.x + s->pos.x) - s->pos.x;
         s->pos = p;
     }
-    g_feHeapLayers[m_layer].mode = 1;
-    g_feHeapLayers[m_layer + 1].mode = 1;
+    g_feTexDict.m_layers[m_layer].mode = 1;
+    g_feTexDict.m_layers[m_layer + 1].mode = 1;
     CFeSpriteDef **sp = m_sprites;
     int n = 5;
     do {
@@ -344,7 +344,7 @@ void C_vt_003AB478::Layout()
             continue;
         if (v->start[i] > v->time)
             continue;
-        g_feHeapLayers[kLayoutLayer[i] + m_layer].mode = 0;
+        g_feTexDict.m_layers[kLayoutLayer[i] + m_layer].mode = 0;
         float t = ClampF((v->time - v->start[i]) / kLayoutFadeTime[i], 0.0f, 1.0f);
         CVec4 c = v->spr[i]->colour;
         float inv = 1.0f - t;
@@ -391,7 +391,7 @@ void C_vt_003AB478::Layout()
                 float t2 = ClampF((v->time - end) * 2.0f, 0.0f, 1.0f);
                 float inv2 = 1.0f - t2;
                 if (inv2 == 0.0f) {
-                    g_feHeapLayers[kLayoutLayer[i] + m_layer].mode = 1;
+                    g_feTexDict.m_layers[kLayoutLayer[i] + m_layer].mode = 1;
                 } else {
                     CVec4 c2 = *(const CVec4 *)g_feCameraTarget;
                     c2.w = inv2;

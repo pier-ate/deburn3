@@ -24,7 +24,6 @@ CTextBank *g_textBank;
 #include "frontend/flow_p15.h"
 
 const char g_feTextBoxPos[8] = { 0 }, g_feTextBoxSize[8] = { 0 }, g_feTextBoxAlign[8] = { 0 };
-void *g_fe_554954;
 unsigned short *g_feTextHeap;
 unsigned char g_fe_57C390;
 void *volatile g_onlEscapeFr[] = { &g_feTextHeap, &g_fe_57C390 };
@@ -59,7 +58,7 @@ void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
     g_onlClob();
     g_onlSink[12] += size;
 }
-void *volatile g_onlEscapeAC[] = { &g_fe_554954 };
+void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
 void C_vt_003AB4A8::Func_ED140() { ((COnlPinned *)this)->Touch(); g_onlSink[29] = 3; }

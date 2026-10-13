@@ -114,8 +114,8 @@ bool C_vt_003ABF74::Activate()
     fader.m_style = 7;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
-    g_feHeapLayers[layer + 2].mode = 16;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     return true;
 }
 

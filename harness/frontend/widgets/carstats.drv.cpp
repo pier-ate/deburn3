@@ -17,7 +17,6 @@
 #include "track/texdict.h"
 
 CValueDB *g_valueDB;
-CFeHeapLayer *g_feHeapLayers;
 int           g_feNextLayer;
 CFeWidget    *g_feWidgets;
 // 0x1AEF80 CValueRegistry::Find: this in EDI (arrives directly), var on the stack, ret 4.
@@ -38,7 +37,7 @@ CValueEntry *CValueRegistry::Find(void *var)
 
 CVec4 g_feWhite;
 CFeShowCar g_feShowCars[5];
-void *volatile g_escape4E8[] = { g_feShowCars, &g_feHeapLayers, &g_feNextLayer, &g_feWidgets };
+void *volatile g_escape4E8[] = { g_feShowCars, &g_feTexDict.m_layers, &g_feNextLayer, &g_feWidgets };
 CSfxPlayer g_sfx;
 void *volatile g_escapeSfx = &g_sfx;
 char g_feCameraTarget[16];
@@ -172,11 +171,10 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
 static volatile int g_bfSink[8];
 CVec2 g_fe_406B50, g_fe_406B58, g_fe_406B90, g_fe_4A3250, g_fe_4A3258;
 extern const int g_vehicleCategory[8]; const int g_vehicleCategory[8] = { 0, 1, 2, 3, 4, 5, 6, 7 };
-int g_feTextureId;
 CTexDict *g_feTextures;
 CFeLoader g_feLoader;
 void *volatile g_escapeBF[] = { &g_fe_406B50, &g_fe_406B58, &g_fe_406B90, &g_fe_4A3250, &g_fe_4A3258,
-                                &g_feTextures, &g_feLoader, &g_feTextureId };
+                                &g_feTextures, &g_feLoader, &g_feTexDict.m_textureId };
 // 0x2DDF0 CTexDict::Find: this=ESI, name on the stack (ret 4).
 CTexture *CTexDict::Find(const char *name)
 {

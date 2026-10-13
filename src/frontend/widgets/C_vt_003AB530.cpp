@@ -120,7 +120,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
     m_0B = false;
     SProfileRecord *profile;
     int layer = m_layer;
-    m_sprite = g_feTexDict.Alloc(g_feTextureId, layer);
+    m_sprite = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
     if (!InitGlobeSprite(m_sprite)) {
         if (g_globeMesh) {
             g_scratchLock.busy = 2;
@@ -175,7 +175,7 @@ bool C_vt_003AB530::Func_C5B20(int sel)
         }
     }
 
-    int parent = g_feTextureId;
+    int parent = g_feTexDict.m_textureId;
     CFeSpriteDef **blk = (CFeSpriteDef **)m_blk;
     if (!blk[0]) {
         CFeSpriteDef *spr = g_feTexDict.Alloc(parent, layer + 1);
@@ -338,7 +338,7 @@ void C_vt_003AB530::Slot0(int arg)
 {
     float dt = *(float *)&arg;
     if (!m_sprite) {
-        m_sprite = g_feTexDict.Alloc(g_feTextureId, m_layer);
+        m_sprite = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer);
         if (!InitGlobeSprite(m_sprite)) {
             if (g_globeMesh) {
                 g_scratchLock.busy = 2;

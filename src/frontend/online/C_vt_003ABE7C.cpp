@@ -28,7 +28,6 @@ extern const char g_lobbyRequestData[];        // 0x003830E0 ""
 
 extern char g_fe_559F8C[];                      // 0x00559F8C
 extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
-extern const unsigned short *g_fe_553F44;       // 0x00553F44 the text being typed (UTF-16)
 extern CVec2 g_feJoinTextPos;                   // 0x004053B0 {0, 168}
 extern CVec2 g_feJoinTextPivot;                 // 0x004053B8 {0.5, 0.5}
 extern CVec2 g_feJoinAnchor;                    // 0x004053C0 {64, 112}
@@ -83,7 +82,7 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
 
     const unsigned short *boxText = g_textBank->strings[0x1BC / 4];
-    int texture = g_feTextureId;
+    int texture = g_feTexDict.m_textureId;
     CVec2 offset(0.0f, 0.0f);
     g_feTextBoxParams.offset = offset;
     g_feTextBoxParams.a = -1;
@@ -91,15 +90,15 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     g_feTextBoxParams.scale = 1.0f;
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.size = 32.0f;
-    g_fe_55496A = true;
+    g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
-    g_fe_554990 = box;
+    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
     box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
                       &g_feTextBoxParams, 0x67, 0);
-    g_fe_554994 = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
-    g_fe_554994 = panel;
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
     panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
 
     RawAt<char>(&g_netSession, 0x9A56) = 0;
@@ -181,23 +180,23 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
 void COnlineScreen3ABE7C::ShowLobbyError(int code)
 {
     m_state = 4;
-    if (g_fe_55490A)
+    if (g_widgetMgr.m_w49D0.m_active)
         g_widgetMgr.m_w49D0.Func_ED140();
-    if (g_fe_55494A) {
-        g_fe_55494A = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_fe_554948, g_fe_554954);
-            g_fe_554954 = 0;
+    if (g_widgetMgr.m_w4A10.m_active) {
+        g_widgetMgr.m_w4A10.m_active = false;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
-    if (g_fe_55496A) {
-        g_fe_55496A = false;
-        g_feTexDict.Free(g_fe_554968 + 1, g_fe_554990);
-        if (g_fe_554994) {
-            g_feTexDict.Free(g_fe_554968, g_fe_554994);
-            g_fe_554994 = 0;
+    if (g_widgetMgr.m_w4A30.m_active) {
+        g_widgetMgr.m_w4A30.m_active = false;
+        g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer + 1, g_widgetMgr.m_w4A30.Raw<void *>(0x30));
+        if (g_widgetMgr.m_w4A30.Raw<void *>(0x34)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A30.m_layer, g_widgetMgr.m_w4A30.Raw<void *>(0x34));
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         }
-        g_fe_554990 = 0;
+        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
@@ -333,31 +332,31 @@ bool COnlineScreen3ABE7C::UpdateList()
     if (++RawAt<int>(this, 0x1B00) > 0x3C) {
         if (m_count == 0) {
             m_state = 2;
-            if (g_fe_55496A)
+            if (g_widgetMgr.m_w4A30.m_active)
                 g_widgetMgr.m_w4A30.Release();
-            if (g_fe_55490A)
+            if (g_widgetMgr.m_w49D0.m_active)
                 g_widgetMgr.m_w49D0.Func_ED140();
-            if (g_fe_55494A) {
-                g_fe_55494A = false;
-                if (g_fe_554954) {
-                    g_feTexDict.Free(g_fe_554948, g_fe_554954);
-                    g_fe_554954 = 0;
+            if (g_widgetMgr.m_w4A10.m_active) {
+                g_widgetMgr.m_w4A10.m_active = false;
+                if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+                    g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+                    g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
                 }
             }
             if (g_widgetMgr.m_w6078.m_active)
                 g_widgetMgr.m_w6078.Release();
-            int texture = g_feTextureId;
-            g_fe_55496A = true;
+            int texture = g_feTexDict.m_textureId;
+            g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
-            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
-            g_fe_554990 = box;
+            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
             box->SetupFontText(g_font, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade.colour,
                                g_textBank->strings[0x1D0 / 4], g_2dTextDrawB[1], 32.0f);
             CFeTextScale scale = { 2.0f / box->size.x, 2.0f / box->size.y };
             box->textScale = scale;
-            g_fe_554994 = 0;
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
-            g_fe_554994 = panel;
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
             panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
             if (g_widgetMgr.m_w0D80.m_active) {
                 CFeWidget *w = &g_widgetMgr.m_w0D80;
@@ -391,14 +390,14 @@ bool COnlineScreen3ABE7C::UpdateList()
         return false;
     RawAt<char>(this, 0x1B15) = 0;
     RawAt<char>(this, 0x1B14) = 0;
-    if (g_fe_55496A) {
+    if (g_widgetMgr.m_w4A30.m_active) {
         g_widgetMgr.m_w4A30.Release();
         CVec2 size(g_fe_56EA80, g_fe_56EA4C);
         CVec2 pivot(0.0f, 0.0f);
         CVec2 anchor(g_fe_56EAB4, g_fe_56EB0C);
         g_widgetMgr.m_w49D0.Func_ED090(true, &anchor, &pivot, &size, (char *)this + 0x1278, false);
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0xC) = (int)((char *)this + 0x1AF8);
-        g_fe_55494A = true;
+        g_widgetMgr.m_w4A10.m_active = true;
         RawAt<char>(&g_widgetMgr.m_w4A10, 0xB) = 0;
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x18) = -1;
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x1C) = 1;
@@ -749,18 +748,18 @@ void COnlineScreen3ABE7C::Func_9E880()
 {
     if (m_state == 5) {
         int length = 0;
-        while (g_fe_553F44[length] != 0)
+        while (g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4)[length] != 0)
             length++;
         if (length > 0) {
-            UnicodeToUtf8(g_fe_553F44, (char *)this + 0x15A4, 0x20);
+            UnicodeToUtf8(g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), (char *)this + 0x15A4, 0x20);
             if (JoinEntry(*(unsigned short *)((char *)this + 0x1AF8))) {
                 g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
                 m_state = 1;
-                if (g_fe_55490A)
+                if (g_widgetMgr.m_w49D0.m_active)
                     g_widgetMgr.m_w49D0.Func_ED140();
-                if (g_fe_55494A)
+                if (g_widgetMgr.m_w4A10.m_active)
                     g_widgetMgr.m_w4A10.Release();
-                if (g_fe_55496A)
+                if (g_widgetMgr.m_w4A30.m_active)
                     g_widgetMgr.m_w4A30.Release();
                 if (g_widgetMgr.m_w6078.m_active)
                     g_widgetMgr.m_w6078.Release();
@@ -885,11 +884,11 @@ void COnlineScreen3ABE7C::Slot0()
                     } else if (JoinEntry(idx)) {
                         m_state = 1;
                         g_sfx.Func_141440();
-                        if (g_fe_55490A)
+                        if (g_widgetMgr.m_w49D0.m_active)
                             g_widgetMgr.m_w49D0.Func_ED140();
-                        if (g_fe_55494A)
+                        if (g_widgetMgr.m_w4A10.m_active)
                             g_widgetMgr.m_w4A10.Release();
-                        if (g_fe_55496A)
+                        if (g_widgetMgr.m_w4A30.m_active)
                             g_widgetMgr.m_w4A30.Release();
                         if (g_widgetMgr.m_w6078.m_active)
                             g_widgetMgr.m_w6078.Release();
@@ -1122,7 +1121,7 @@ void COnlineScreen3ABE7C::Slot0()
             return;
         }
         m_state = 0;
-        if (g_fe_55496A)
+        if (g_widgetMgr.m_w4A30.m_active)
             g_widgetMgr.m_w4A30.Release();
         {
             g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x1BC / 4], false, false, 80.0f);
@@ -1131,19 +1130,19 @@ void COnlineScreen3ABE7C::Slot0()
             g_feTextBoxParams.offset = offset;
             g_feTextBoxParams.a = -1;
             g_feTextBoxParams.b = -1;
-            int texture = g_feTextureId;
+            int texture = g_feTexDict.m_textureId;
             g_feTextBoxParams.scale = 1.0f;
             g_feTextBoxParams.font = g_font;
             g_feTextBoxParams.size = 32.0f;
-            g_fe_55496A = true;
+            g_widgetMgr.m_w4A30.m_active = true;
             g_widgetMgr.m_w4A30.m_0B = false;
-            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_fe_554968 + 1);
-            g_fe_554990 = box;
+            CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
             box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
                               &g_feTextBoxParams, 0x67, 0);
-            g_fe_554994 = 0;
-            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_fe_554968);
-            g_fe_554994 = panel;
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
+            CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
+            g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
             panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
             g_sfx.Func_141440();
         }

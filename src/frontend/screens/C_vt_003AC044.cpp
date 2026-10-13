@@ -340,8 +340,8 @@ void __stdcall OpenCarShow(CCarShowView *screen, int shade, CgsID owner, int isT
     g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
     g_widgetMgr.m_w0000.m_68 = false;
     int layer = g_widgetMgr.m_w0000.m_layer;
-    g_feHeapLayers[layer + 2].mode = 0x10;
-    g_feHeapLayers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 0x10;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     g_widgetMgr.m_w0000.m_handle = 0;
     *(CVec4 *)((char *)&g_widgetMgr.m_w0000 + 0x10) = ((const CVec4 *)&g_feFade)[0x11];   // 0x557990
     g_widgetMgr.m_w0000.FadeTo(-1.0f);

@@ -197,7 +197,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
     d.items = items;
     *(int *)(m_data + 0xA4 - 0x0C) = -1;
     d.m_B4 = gap;
-    CFeNode *root = ((CFeNode *)g_feTextureId)->AddChild();
+    CFeNode *root = ((CFeNode *)g_feTexDict.m_textureId)->AddChild();
     d.root = (CFeSpriteDef *)root;
     root->pos.x = 0.0f;
     root->pos.y = 0.0f;

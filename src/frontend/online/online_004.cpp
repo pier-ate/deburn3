@@ -185,7 +185,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     m_state = STATE_GAMELIST;
     m_scroll = 0;
     C_vt_003AB4A8 &box = g_widgetMgr.m_w49D0;
-    int root = g_feTextureId;
+    int root = g_feTexDict.m_textureId;
     box.m_active = true;
     box.m_0B = false;
     box.m_flags = 1;
@@ -697,9 +697,9 @@ void CloseEntryWidgets()
         g_widgetMgr.m_w49D0.Release();
     if (g_widgetMgr.m_w4A10.m_active) {
         g_widgetMgr.m_w4A10.m_active = false;
-        if (g_fe_554954) {
-            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_fe_554954);
-            g_fe_554954 = 0;
+        if (g_widgetMgr.m_w4A10.Raw<void *>(0x14)) {
+            g_feTexDict.Free(g_widgetMgr.m_w4A10.m_layer, g_widgetMgr.m_w4A10.Raw<void *>(0x14));
+            g_widgetMgr.m_w4A10.Raw<void *>(0x14) = 0;
         }
     }
     if (g_widgetMgr.m_w6078.m_active)
