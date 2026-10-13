@@ -2663,6 +2663,20 @@ static __forceinline void CarHit112170(CCarView *car, bool replay, CCarDamageVie
     car->Func_112170(replay, dmg, player);
 }
 
+// esc72: Normalise and the negation are called from these wrappers (inlined at depth 1, so the calls inside them are at
+// depth 2 and stay out of line) rather than through member pointers: a member pointer takes the function's address,
+// and an address-taken function keeps plain thiscall (this=ECX) for every caller, while the game's copies take
+// this in EAX (0x11640, 0x11570: 10 matched callers differed at their call in the final link).
+static __forceinline void SlotNormalise(CVec4 *d)
+{
+    d->Normalise();
+}
+
+static __forceinline CVec4 SlotNegate(const CVec4 *d)
+{
+    return -*d;
+}
+
 #pragma inline_depth(1)
 // FUNCTION: 0x00111CD0 Func_111CD0 (NONMATCHING re-enabled esc44; the shape, this=EAX->ESI copy and tail calls follow the game; differs: the game keeps the sa/sb type bytes in DL/CL and the slots in EDI/EBX, ours caches a type byte in BL and spills sa, so the register homes and frame offsets shift; tried (p406): ta/tb locals vs direct reads)
 void CSlotContact::Func_111CD0(void *world)
@@ -2730,7 +2744,7 @@ void CSlotContact::Func_111CD0(void *world)
     bool scoreHeat = replay ? ((CSessionRulesOwner *)g_session)->m_rules->IsNetworkReplay() : false;
     CVec4 dir;
     dir.v = _mm_sub_ps(a->model->row[3].v, b->model->row[3].v);
-    (dir.*(&CVec4::Normalise))();
+    SlotNormalise(&dir);
     float heat, fA, fB;
     int cval;
     CgsID owner;
@@ -2774,7 +2788,7 @@ void CSlotContact::Func_111CD0(void *world)
     }
     if (scoreHeat)
         heat = *(float *)((char *)dmgB + 0x370);
-    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, defB, owner, b->type, 0, &point, &(dir.*(&CVec4::operator-))(), depth, 0);
+    SpawnDebrisPiece(dmgB, cval, (char *)dmgB + 0x300, carB, defB, owner, b->type, 0, &point, &SlotNegate(&dir), depth, 0);
     if (scoreHeat) {
         fB = *(float *)((char *)dmgB + 0x370) - heat;
         if (fB < 0.0f)

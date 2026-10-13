@@ -214,6 +214,13 @@ void COnlineScreen3ABF9C::Func_B1A70()
 }
 
 
+// esc44 wrapper (esc72): Func_B1EA0 realigns its frame (CVec4 colour stores); a direct call from it into
+// FormatRankField -> FormatTime -> FormatArgs -> WStrFormat takes EBX (WStrFormat's arg4) away in the whole program.
+static __forceinline void FormatRankFieldW(int rank, unsigned short *dst, int column)
+{
+    FormatRankField(rank, dst, column);
+}
+
 // FUNCTION: 0x000b1ea0 ?Func_B1EA0@@YG_NPAVCOnlineScreen3ABF9C@@H@Z (NONMATCHING the prologue, empty-list prompt, MMX Min, the draw/text callbacks and the tail match in shape; the row loop differs in register homes: the game counts `lea eax,[shown+2]; cmp eax,2` and keeps the column index in EDI with the text-row pointer spilled and the callback pointer in EBX, ours keeps the column in ESI and the text pointer in EDI, so the per-column address chains shift; tried: per-column callback address vs row base with constant offsets, cell/text/callback bases at the game's 0x3B0/0xB40/0xDC0 with negative offsets, loop from r=2 to shown+2 (worse))
 // Fills the visible leaderboard rows (at most five) from rank entry `first`: per row the cell colours,
 // the five cell texts, the draw callbacks and the car icon. With no entries it shows the failure
@@ -266,7 +273,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
                 cb[-4] = (void *)DrawFeCellFitB;
                 cb[-3] = (void *)FeDrawCellText;
             } else if (col == 1) {
-                FormatRankField(first, texts[-1], RawAt<char>(self, 0xF04));
+                FormatRankFieldW(first, texts[-1], RawAt<char>(self, 0xF04));
                 cb[-1] = (void *)DrawFeCellFitB;
                 cb[0] = (void *)FeDrawCellText;
             } else if (col == 2) {

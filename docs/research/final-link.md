@@ -1039,3 +1039,38 @@ g_fe_557A68, g_feCurrentScreen 0x557A70): Alloc 0x1C6850 reads only `this+0x2C`,
 loaded with 0x557A20 as a base (`build/agent_esc71/scan.py` finds none: they only pass it as `this`), so nothing in
 the code proves these are members; test one caller in a sublink before converting.
 
+## esc72 the cause table again: a member-pointer call, and the WStrFormat hub in rounds (2026-10-13)
+
+Report: `build/reports/esc72_rank.txt`. Links `build/finallink_esc72` (start, HEAD 9e9726dd) and
+`build/finallink_esc72b`. Scripts in `build/agent_esc72_rank/`: `rank.py` ranks finalclass B rows by the kind of
+first difference and by the callee whose call the difference sets up (the original's next call within 10
+instructions); `pair.py`, `rmbisect.py`, `callers.py`, `ebxlive.py`, `sdis.py` work on the ebxhunt snapshot.
+
+| run | identical | masked-equal | differs | harness MATCH x differs |
+|---|---|---|---|---|
+| `finallink_esc72` | 922 | 1,364 | 1,929 | 329 (104,320 B) |
+| `finallink_esc72b` | 921 | **1,378** | **1,916** | **317** (100,496 B) |
+
+Cause table (start): of the 315 B functions, 180 differ in a call's set-up (by callee: WStrFormat 0x1B2FF0 12,
+CVec4::Normalise 0x11640 10, IntToWStr 0x1B2EF0 4, then 0x197750, AngleBetween 0xFF160, Activate 0x977D0 3 each),
+82 in the body, 49 at entry, 4 operands only.
+
+**Rule (esc72): a member-pointer call takes the function's address.** surfaces.cpp called `(dir.*(&CVec4::Normalise))()`
+and `(dir.*(&CVec4::operator-))()` to keep the two header inlines out of line in Func_111CD0. An address-taken
+function keeps its declared convention for every caller in the program (R1), so the out-of-line copies came out as
+thiscall (this=ECX); the game's take this in EAX. A `static __forceinline` wrapper under the function's
+`#pragma inline_depth(1)` keeps them out of line (the call inside the wrapper is at depth 2) without taking an
+address: 0x11640 and 12 callers differs -> masked-equal (0x11A720, 0x125790, 0x15B540, 0x15E060, 0x162F60, 0x1716D0,
+0x1717B0, 0x171A10, 0x1754B0, 0x1781C0, 0x1B0FE0, 0x1B2A90), and 0x114F30 became a harness MATCH.
+
+**WStrFormat (not resolved).** `ebxhunt hunt` was run six times; each round removed one culprit set: online_002 (the
+draft cached `request` in EBX across the call: reload it from the volatile parameter; CVec2 `offset` -> scalar
+stores), C_vt_003ABF9C (esc44 wrapper Func_B1EA0 -> FormatRankField), C_vt_003AB490 (FeTitleApplyStyle: the game's
+inlined FindSlot shape, CVec2f pivot/pos, wrapper FeTitleApplyStyleW on its callers in Func_C8A60/FeTitleSetStyle),
+C_vt_003AB538 (Func_D2020 -> FormatThreeNumbers/FormatTwoNumbers), C_vt_003AB570 (Func_D6320 ->
+BuildMilestoneTexts), C_vt_003AB32C (HudDrawPopupBar -> FormatScoreLine). The next set, {C_vt_003AB538, hud_012},
+loses EBX only jointly: each object alone with string_001 keeps it. The hunt's culprit set is a minimal
+*sufficient* set (positive bisection), not "remove this and it comes back": removing all 18 direct-caller objects
+except flow_001 does not restore EBX (`rmbisect.py`), so the rest is upstream of FormatArgs 0x641C0. Check
+candidates with a pair link before editing, and expect joint sets for hubs.
+

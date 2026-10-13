@@ -675,6 +675,19 @@ struct SStatLine
     unsigned char flag;
 };
 
+// esc44 wrappers (esc72): Func_D2020 realigns (the CVec4 colour copy); its direct calls into FormatThreeNumbers /
+// FormatTwoNumbers -> WStrFormat took EBX (WStrFormat's arg4) away in the whole program.
+static __forceinline void FormatThreeNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b,
+                                              const unsigned *c)
+{
+    FormatThreeNumbers(a, dst, fmt, b, c);
+}
+
+static __forceinline void FormatTwoNumbersW(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const unsigned *b)
+{
+    FormatTwoNumbers(a, dst, fmt, b);
+}
+
 // FUNCTION: 0x000d2020 (NONMATCHING MVP draft from the disassembly (mvploop94): the panel behind the rows is the inline body of C_vt_003AB4A8::Func_ED090 (flags 2) in the game, called out of line here; structure, callee set and stores follow the game, order and registers untuned)
 // The message / statistics box of the profile screens (this=ECX, pos=EAX; slot `pos`): for an empty,
 // unreadable or no-space slot just the message line (text ids 0x22C4, 0x220, 0x22C8); otherwise the
@@ -769,7 +782,7 @@ stats:
     unsigned day = date.m_day;
     unsigned year = date.m_year;
     UTF16 *dateText = &Raw<UTF16>(0x53C);
-    FormatThreeNumbers(&month, dateText, g_textBank->strings[0x2844 / 4], &day, &year);
+    FormatThreeNumbersW(&month, dateText, g_textBank->strings[0x2844 / 4], &day, &year);
     Raw<const unsigned short *>(0x52C) = dateText;
 
     // Playing time as hours and minutes; the text id picks the singular or plural forms.
@@ -782,7 +795,7 @@ stats:
     else
         timeFmt = minutes == 1 ? g_textBank->strings[0x2850 / 4] : g_textBank->strings[0x2854 / 4];
     UTF16 *timeText = &Raw<UTF16>(0x564);
-    FormatTwoNumbers(&hours, timeText, timeFmt, &minutes);
+    FormatTwoNumbersW(&hours, timeText, timeFmt, &minutes);
     Raw<const unsigned short *>(0x530) = timeText;
 
     // Events unlocked and gold medals come from the live tables of the applied profile.

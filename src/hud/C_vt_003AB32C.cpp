@@ -195,6 +195,13 @@ void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 
 static const float kPopScaleX = 0.0015625f;     // 0x003FCD30
 static const float kPopScaleY = 0.04f;          // 0x003FCD34
 
+// esc44 wrapper (esc72): HudDrawPopupBar realigns; its direct call into FormatScoreLine -> WStrFormat took EBX
+// (WStrFormat's arg4) away in the whole program.
+static __forceinline void FormatScoreLineW(int index, UTF16 *buf, int size, const CScoreMessage *msg)
+{
+    FormatScoreLine(index, buf, size, msg);
+}
+
 // FUNCTION: 0x0004e450 HudDrawPopupBar (NONMATCHING not tuned: draft from the disassembly, harness-visible (p555); cdecl draw callback)
 // Draws the score lines of the pop-up's message ring (CFxSlot ctx->owner, NextEntry 0x17AE50 from the slot's
 // newest entry) right to left from the sprite's right edge: each "[+ ]<msg> " (FormatScoreLine) is laid out
@@ -263,7 +270,7 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     scale.x = sw;
     scale.y = sh;
     while (msg) {
-        FormatScoreLine(idx, buf, 0x40, (const CScoreMessage *)msg);
+        FormatScoreLineW(idx, buf, 0x40, (const CScoreMessage *)msg);
         float w = MeasureFontAdvance(g_hudFont, (const unsigned short *)buf);
         at.x -= w * sw * 25.0f * slide + lead;
         slide = 1.0f;

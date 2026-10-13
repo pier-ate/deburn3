@@ -112,13 +112,20 @@ float g_feBlendScale;                                    // 0x00571718
 extern float g_fe_571538, g_fe_571518, g_fe_5714dc, g_fe_5714b4;    // 0x00571538.. (layout anchors)
 extern float g_fe_5714a0, g_fe_5714c0;                              // 0x005714A0, 0x005714C0 (text position)
 
+// esc44 wrapper (esc72): Func_D6320 realigns; its direct call into BuildMilestoneTexts -> WStrFormat took EBX
+// (WStrFormat's arg4) away in the whole program.
+static __forceinline void BuildMilestoneTextsW(C_vt_003AB570 *w)
+{
+    w->BuildMilestoneTexts();
+}
+
 // FUNCTION: 0x000d6320 (NONMATCHING first draft: ours keeps this in ESI (game: EAX copied to ESI), uses a 0x4c frame (game 0x38) and builds the CVec2 arithmetic through more spills; icon/text/colour constants, call order and callee arguments agree; tried: none beyond the first draft; the callee stand-ins are in harness/frontend/widgets/C_vt_003AB570.d6320.cpp)
 // Builds the milestone icon (kind `mode`, id `index`) next to its anchor: allocates the sprite,
 // optionally puts the prompt text on it (when the 0x0C sprite exists) and scales/offsets the icon
 // by kind (1: x1.3, 2: x0.8 + (20, 70)).
 bool C_vt_003AB570::Func_D6320(int a, int index, int c, int mode)
 {
-    BuildMilestoneTexts();
+    BuildMilestoneTextsW(this);
     m_active = true;
     m_0B = false;
     int tex = g_feTexDict.m_textureId;

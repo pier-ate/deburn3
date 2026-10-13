@@ -41,7 +41,9 @@ extern float g_feJoinUnused;                    // 0x0056E914
 bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
 {
     CONV_STACK(screen);
-    SLobbyCreateParams *params = (SLobbyCreateParams *)request;
+    // The game reloads request from [ebp+0xC] at each use; a cached copy would live in EBX across the WStrFormat
+    // call, and a caller holding EBX there takes EBX (arg4) away from WStrFormat in the whole program (esc72).
+#define params ((SLobbyCreateParams *)request)
     if (g_feCurrentScreen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
         g_feFlag_55927D = false;
@@ -65,8 +67,10 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
 
     const unsigned short *boxText = RawAt<unsigned short *>(screen, 4);
     int texture = g_feTexDict.m_textureId;
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
+    // Scalar stores, not a CVec2 local: an 8-aligned local takes EBX away from WStrFormat (its arg4) in the
+    // whole program (esc57/esc72; the game's WStrFormat callers pass arg4 in EBX).
+    g_feTextBoxParams.offset.x = 0.0f;
+    g_feTextBoxParams.offset.y = 0.0f;
     g_feTextBoxParams.font = g_font;
     g_feTextBoxParams.a = -1;
     g_feTextBoxParams.b = -1;
@@ -112,4 +116,5 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
     g_netSession.m_lobby.CreateIdentGame(params);
     strncpy((char *)screen + 0xC, params->m_name, 0x20);
     return true;
+#undef params
 }

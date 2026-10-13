@@ -67,6 +67,12 @@ void __stdcall FeTitleLayoutText(C_vt_003AB490 *w, const unsigned short *text);
 
 // 0xC8CD0 (style=EAX, this on the stack, ret 4; an 8-aligned frame): applies the title style.
 void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style);
+// esc44 wrapper (esc72): Func_C8A60 and FeTitleSetStyle hold CVec2 objects; their direct calls into
+// FeTitleApplyStyle -> WStrFormat took EBX (WStrFormat's arg4) away in the whole program.
+static __forceinline void FeTitleApplyStyleW(C_vt_003AB490 *w, int style)
+{
+    FeTitleApplyStyle(w, style);
+}
 
 // FUNCTION: 0x000c7c60
 void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
@@ -376,7 +382,7 @@ void Func_C8A60(int value, C_vt_003AB490 *w)
     default :
         return;
     }
-    FeTitleApplyStyle(w, style);
+    FeTitleApplyStyleW(w, style);
     CFeSpriteDef *s = w->m_0c;
     w->Raw < signed char > (0x26) = value;
     if (s) {
@@ -473,6 +479,17 @@ static __forceinline void FeSetSize(CFeSpriteDef *n, float x, float y)
     n->size = p;
 }
 
+// CNetSession::FindSlot (0xFE590) as the game inlines it here: an early return of &slots[i] (the found address is
+// rebuilt from the index, 0 after the loop), so the slot lands in EAX and no callee-saved register is spent on it.
+static __forceinline SNetSlot *FeTitleFindSlot(int id)
+{
+    for (int i = 0; i < g_netSession.m_numSlots; i++) {
+        if (id == g_netSession.m_slots[i].id)
+            return &g_netSession.m_slots[i];
+    }
+    return 0;
+}
+
 // FUNCTION: 0x000c8cd0 (NONMATCHING first diff: game keeps the heap pointer in ESI (ours EBX) and passes WStrFormat's name as the immediate 0x73bb54 with a dead [ebp-0x18] store (a name local the call can alias), text selection / frame (0xd8 locals) not yet reproduced; structure (style 0/1 racer / online player name, WStrCpy out of line, inline copy, FormatTitleText, Alloc, SetPromptText) written from the disassembly; tried: 1 build only (budget))
 // Builds the title text for `style` (0 / 1: the local / second player's name, else the stored title text),
 // formats it into the front-end text heap and lays it out in a new prompt sprite at the left of the screen.
@@ -493,13 +510,7 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
             for (int i = 0; i < g_netSession.m_numPlayers; i++)
                 if (g_netSession.m_players[i])
                     id = g_netSession.m_players[i]->id;
-            SNetSlot *slot = 0;
-            for (int i = 0; i < g_netSession.m_numSlots; i++) {
-                if (g_netSession.m_slots[i].id == id) {
-                    slot = &g_netSession.m_slots[i];
-                    break;
-                }
-            }
+            SNetSlot *slot = FeTitleFindSlot(id);
             const UTF16 *fmt = g_textBank->strings[752];
             const UTF16 *playerName = 0;
             Utf8ToUnicode((const char *)&slot->m_04, name, 30);
@@ -523,11 +534,11 @@ void __stdcall FeTitleApplyStyle(C_vt_003AB490 *w, int style)
     }
     FormatTitleText(heapText, buf, 0x40, true);
     CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTexDict.m_textureId, w->m_layer + 2);
-    CVec2 pivot(0.0f, 0.5f);
-    CVec2 pos(30.0f, g_fe_570758);
+    CVec2f pivot = {0.0f, 0.5f};
+    CVec2f pos = {30.0f, g_fe_570758};
     w->m_14 = spr;
-    ((CHudSprite *)spr)->SetPromptText(g_font, heapText, &pos, &pivot, (const CVec4 *)g_feCameraTarget, 1, 1, 0,
-                                        44.0f, 0, FLT_MAX);
+    ((CHudSprite *)spr)->SetPromptText(g_font, heapText, (const CVec2 *)&pos, (const CVec2 *)&pivot,
+                                        (const CVec4 *)g_feCameraTarget, 1, 1, 0, 44.0f, 0, FLT_MAX);
 }
 
 extern float g_fe_57070C;               // 0x0057070C
@@ -718,13 +729,13 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
         return true;
     }
     case 10:
-        FeTitleApplyStyle(w, 2);
+        FeTitleApplyStyleW(w, 2);
         return true;
     case 11:
-        FeTitleApplyStyle(w, 0);
+        FeTitleApplyStyleW(w, 0);
         return true;
     case 12:
-        FeTitleApplyStyle(w, 1);
+        FeTitleApplyStyleW(w, 1);
         return true;
     case 14: {
         int id = FeTitleEventTextId();
