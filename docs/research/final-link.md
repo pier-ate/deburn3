@@ -1074,3 +1074,40 @@ loses EBX only jointly: each object alone with string_001 keeps it. The hunt's c
 except flow_001 does not restore EBX (`rmbisect.py`), so the rest is upstream of FormatArgs 0x641C0. Check
 candidates with a pair link before editing, and expect joint sets for hubs.
 
+## esc73 the WStrFormat hub: joint sets are split paths (2026-10-13)
+
+Report: `build/reports/esc73_hub.txt`. Link `build/finallink_esc73` (before: `build/finallink_esc72b`). Scripts
+`build/agent_esc73/`: `lk.py` (named sublinks of ebxhunt snapshot objects or variant objects; `regs`, `cmp` two
+links function by function, `anc` ancestors with realign flags, `am` aligned-mode callers), `ccx.py` (compile a TU
+the finallink way with extra `-D` knobs into a variant object), `oam.py` (the same aligned-mode view of the original).
+
+**A joint culprit set is one path split over two objects.** {C_vt_003AB538, hud_012}: hud_012 holds FormatInt
+0x589E0 (a WStrFormat caller); AB538 holds Func_D19F0, which calls FormatInt and is called by the realigning draft
+Func_D0890 (CVec2 locals in its own body). Only with both objects does D0890 -> D19F0 -> FormatInt -> WStrFormat
+exist (`lk.py cmp` of the pair links shows D19F0's FormatInt calls resolving). The next two rounds were the same
+shape with hud_012 again: screens_021 (the goal list) and C_vt_003AB4B8 CreateEntry 0xC2FC0.
+
+**The game realigns the same ancestors and keeps EBX.** D0890, Slot0 0x819A0, Func_82010 and RefreshGoalTexts
+0x82290 all `and esp` in the game, and FormatInt's game callers are nearly all in aligned mode (`oam.py`). So the
+game's aligned objects are not in those functions' own bodies. In Slot0 they are SetArrows(1)/(2) of C_vt_003AB4A8
+inlined (the source comment already said so): `CVec4 on/dim` moved into `__forceinline` GoalArrowsLast/First, Slot0
+stays harness MATCH and became masked-equal in the link. RefreshGoalTexts' dead `CVec4` (its `and esp,-16`) moved
+into the call-free row-clear helper GoalRowClear; an empty helper holding only CONV_ALIGN16_OBJ lost the
+realignment (harness differs). The own-body CVec4 had also put FormatGoalText's third param on the stack (R11), as
+in the game, so FormatGoalText (draft) pins it with `CONV_STACK(out)`: RefreshGoalTexts stays MATCH. Variant links
+showed each of Slot0, Func_82010 and RefreshGoalTexts alone was sufficient to lose EBX.
+
+| round | culprit set | fix | pair link |
+|---|---|---|---|
+| 1 | AB538 + hud_012 | esc44 wrapper MsgBoxFillItems on D0890 -> D19F0 | [] -> [ebx] |
+| 2 | screens_021 + hud_012 | helpers above + RefreshGoalTextsW wrapper in Func_82010 | [] -> [ebx] |
+| 3 | AB4B8 + hud_012 | wrapper EntryFormatInt on CreateEntry -> FormatInt | (not re-hunted) |
+| 4 (open) | C_vt_003AB4D0 + hud_012 | WRAP Slot0 0xD9730 -> Func_E1F10 | |
+| FormatArgs ECX | screens_026 Slot2 0x88CF0 -> FormatTime | wrapper BoardFormatTime | next: screens_030 BoardApply 0x8BFF0 -> FormatTime |
+
+Result: WStrFormat still loses EBX in the whole program (more aligned FormatInt ancestors remain: `lk.py am all
+"?FormatInt@@YAXPBHPAGPBG@Z"` lists the A callers Activate 0x85F70, Func_E6320, LayoutResultCells 0x759F0, Play
+0x782F0, Show C_vt_003AB480). Link totals unchanged (identical 921, masked-equal 1378, differs 1916; harness MATCH
+x differs 317): Slot0 0x819A0 differs -> masked-equal, UpdateUsers 0x1B64E0 (xnet, not touched; two loads swapped)
+masked-equal -> differs.
+

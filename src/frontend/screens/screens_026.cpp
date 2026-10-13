@@ -800,6 +800,13 @@ static __forceinline void BoardNumberCell(int row, int column, UTF16 *text, cons
     g_fe_56D850.m_text = (const char *)text;
 }
 
+// esc44 wrapper (esc73): Slot2's own CVec2 locals limited FormatTime 0x63FD0 -> FormatArgs 0x641C0 to two
+// EAX/ECX/EDX params in the whole program (R11; the game's FormatArgs takes a, b, c in EAX, ECX, EDX).
+static __forceinline void BoardFormatTime(UTF16 *out, float seconds)
+{
+    FormatTime(out, seconds);
+}
+
 // FUNCTION: 0x00088cf0 ?Slot2@C_vt_003ABEA4@@ (NONMATCHING frame size 0x44 now equal, call sequence/set-up equal; ~330 of ~830 diff lines: the game walks the board rows through &row.m_player (cl,[eax-0x34]) with the loop counter/pointer in [esp+0x10]/[esp+0x14] and stores 0.0/0.5 centre once before loop A, hoists g_feColourSelected into XMM0 and schedules the template-record copy loads differently; ours indexes rows from the row base and spills the counters elsewhere; tried: shared BoardNumberCell helper with centre local per loop vs by reference, CVec4 operator= vs .v copies (the =-temporary cost the 0x10 frame), CONV_ALIGN16_OBJ in the call-free copy helper (needed for and esp,-16 once .v copies are used), template stores before vs after the record copy (after: frame matched), centre hoisted above loop A)
 // Slot 2 of the online list screens (C_vt_003ABEA4): applies the change, re-sorts the eight records and
 // lays the four columns of the board out: names, two times (or --) and the scores.
@@ -844,7 +851,7 @@ void C_vt_003ABEA4::Slot2(int arg)
             if (FLT_MAX == *(const float *)((const char *)&r + 0xC))
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
-                FormatTime(text, *(const float *)((const char *)&r + 0xC));
+                BoardFormatTime(text, *(const float *)((const char *)&r + 0xC));
             CVec2 centre(0.5f, 0.5f);
             BoardNumberCell(j, 2, text, centre);
         }
@@ -856,7 +863,7 @@ void C_vt_003ABEA4::Slot2(int arg)
             if (FLT_MAX == *(const float *)((const char *)&r + 0x8))
                 CopyCellText(text, g_textBank->strings[0x257]);
             else
-                FormatTime(text, *(const float *)((const char *)&r + 0x8));
+                BoardFormatTime(text, *(const float *)((const char *)&r + 0x8));
             CVec2 centre(0.5f, 0.5f);
             BoardNumberCell(j, 3, text, centre);
         }

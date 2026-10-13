@@ -73,6 +73,41 @@ bool C_vt_003ABEB4::Show()
     return true;
 }
 
+// esc73: the goal list's three realigning functions (Slot0, Func_82010, RefreshGoalTexts) each held an aligned
+// object in their own body, which took WStrFormat 0x1B2FF0's EBX param (arg4) away in the whole program through
+// RefreshGoalTexts -> FormatGoalText -> FormatCountText -> FormatInt 0x589E0. The game realigns all three and keeps
+// EBX: its aligned objects sit in inlined helpers (SetArrows' end cases), so the objects moved there.
+// SetArrows(1) / SetArrows(2) of C_vt_003AB4A8 (widgets_009.cpp), inlined in Slot0 in the game.
+static __forceinline void GoalArrowsLast()
+{
+    CVec4 on;
+    on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
+    CVec4 dim;
+    dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
+    if (g_feArrowsEnabled) {
+        g_widgetMgr.m_w49D0.m_arrow0->colour = on;
+        g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
+    }
+}
+
+static __forceinline void GoalArrowsFirst()
+{
+    CVec4 on;
+    on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
+    CVec4 dim;
+    dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
+    if (g_feArrowsEnabled) {
+        g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
+        g_widgetMgr.m_w49D0.m_arrow1->colour = on;
+    }
+}
+
+// esc44 wrapper for the draft Func_82010 (its CVec2 layout locals are in its own body).
+static __forceinline void RefreshGoalTextsW(C_vt_003ABEB4 *screen)
+{
+    RefreshGoalTexts(screen);
+}
+
 // FUNCTION: 0x000819a0 ?Slot0@C_vt_003ABEB4@@
 // Per-frame input of the goal list: back leaves, up/down scroll the list (25 = last first row) and
 // the two arrows dim at either end. SetArrows' two end cases are inlined here.
@@ -107,24 +142,10 @@ void C_vt_003ABEB4::Slot0()
         if (pos < 25) {
             g_widgetMgr.m_w49D0.SetArrows(0);
         } else {
-            CVec4 on;
-            on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
-            CVec4 dim;
-            dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-            if (g_feArrowsEnabled) {
-                g_widgetMgr.m_w49D0.m_arrow0->colour = on;
-                g_widgetMgr.m_w49D0.m_arrow1->colour = dim;
-            }
+            GoalArrowsLast();
         }
     } else if (pos < 25) {
-        CVec4 on;
-        on.x = 1.0f; on.y = 1.0f; on.z = 1.0f; on.w = 1.0f;
-        CVec4 dim;
-        dim.x = 1.0f; dim.y = 1.0f; dim.z = 1.0f; dim.w = 0.5f;
-        if (g_feArrowsEnabled) {
-            g_widgetMgr.m_w49D0.m_arrow0->colour = dim;
-            g_widgetMgr.m_w49D0.m_arrow1->colour = on;
-        }
+        GoalArrowsFirst();
     }
 }
 
@@ -157,6 +178,7 @@ CgsID CarBOf(const SProfileRecord *r);  // 0x0001BBA0 (record=EAX)
 // Writes goal `goal`'s name (mode 0) or its current value text (mode 1) into `out`.
 bool FormatGoalText(int goal, int mode, UTF16 *out)
 {
+    CONV_STACK(out);                    // goal=ECX, mode=EDX, out on the stack as in the game (esc73)
     const char *rec = (const char *)g_profile;
     if (mode == 0) {
         const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
@@ -290,11 +312,19 @@ bool FormatGoalText(int goal, int mode, UTF16 *out)
     return true;
 }
 
+// The empty row of RefreshGoalTexts. The deleted CVec4 (conv.h) keeps the game's `and esp,-16` frame without being
+// an aligned object of RefreshGoalTexts' own body (esc73; an empty helper holding only the CVec4 lost the frame).
+static __forceinline void GoalRowClear(UTF16 *desc, UTF16 *name)
+{
+    CONV_ALIGN16_OBJ();
+    *desc = 0;
+    *name = 0;
+}
+
 // FUNCTION: 0x00082290
 // Fills the five visible rows: the goal's name (m_data+0x2BC + 0x58 * row) and its description.
 void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
 {
-    CVec4   aligned;                    // dead: reproduces the game's `and esp,-16` frame
     char   *base  = (char *)screen;
     int     row   = 0;
     UTF16  *name  = (UTF16 *)(base + 4);
@@ -302,8 +332,7 @@ void __stdcall RefreshGoalTexts(C_vt_003ABEB4 *screen)
     for (; row < 5; row++, name += 30, desc += 44) {
         int goal = *(int *)(base + 0x720) + row;
         if (goal < 0 || goal >= 30) {
-            *desc = 0;
-            *name = 0;
+            GoalRowClear(desc, name);
         } else {
             const UTF16 *text = g_textBank->strings[g_goalNameIds[goal]];
             if (text) {
@@ -428,7 +457,7 @@ void C_vt_003ABEB4::Func_82010()
     CVec2 origin(40.0f, 128.0f);
     CVec2 zero(0.0f, 0.0f);
     g_widgetMgr.m_w49D0.Func_ECB60(1, &size, &origin, &zero, true, v->m_618, &v->m_pad704[0]);
-    RefreshGoalTexts(this);
+    RefreshGoalTextsW(this);
 }
 
 // The group select screen's fields (the class declares only m_data[0xc] after the vtable).

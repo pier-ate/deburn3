@@ -79,6 +79,13 @@ extern float g_fe_570394;               // 0x00570394 (anchor of the player badg
 extern float g_fe_406E10;               // 0x00406E10 badge frame padding (6, 6)
 extern float g_fe_406E14;               // 0x00406E14
 
+// esc44 wrapper (esc73): CreateEntry's own CVec2/CVec4 locals took WStrFormat 0x1B2FF0's EBX param (arg4) away
+// in the whole program through its direct call of FormatInt 0x589E0.
+static __forceinline void EntryFormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
+{
+    FormatInt(value, dst, fmt);
+}
+
 // FUNCTION: 0x000c2fc0 (NONMATCHING same instruction set/call order but different stack slots for the CVec2/CVec4 locals (game keeps zero in XMM7 and 1.0 in a reused register, one pivot/height slot block at +0x30..+0x38), the text-box params are written through this+slot*24 plus a separate slot*3+6 view for font/a/b, and the sprite padding global is read straight into XMM0/XMM2; tried: pos/height declaration order x2, params through pointer vs array view, padding as two floats)
 // Creates the badge of one local player: a text box with the player number and a black frame
 // around it.
@@ -100,7 +107,7 @@ void C_vt_003AB4B8::CreateEntry(unsigned char slot, char car)
     all[slot].b = -1;
     int number = car + 1;
     UTF16 *text = (UTF16 *)((char *)this + 0x50 + slot * 0x100);
-    FormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);
+    EntryFormatInt(&number, text, (const UTF16 *)g_textBank->strings[1]);
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;

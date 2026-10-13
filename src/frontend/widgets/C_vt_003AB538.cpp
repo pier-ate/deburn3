@@ -67,6 +67,13 @@ void C_vt_003AB538::Func_D0860(int textId, int a, int b, bool flag, int c)
     Func_D0890(flag, a, g_textBank->strings[textId], b, c);
 }
 
+// esc44 wrapper (esc73): Func_D0890 realigns (CVec2 locals in its own body); its direct call of Func_D19F0 ->
+// FormatInt 0x589E0 -> WStrFormat 0x1B2FF0 took WStrFormat's EBX param (arg4) away in the whole program.
+static __forceinline unsigned short MsgBoxFillItems(C_vt_003AB538 *box, unsigned sel)
+{
+    return box->Func_D19F0(sel);
+}
+
 // FUNCTION: 0x000d0890 ?Func_D0890@C_vt_003AB538@@ (NONMATCHING MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
 // the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
 // line here)
@@ -100,7 +107,7 @@ void C_vt_003AB538::Func_D0890(bool flag, int mode, const unsigned short *text, 
     Raw<short>(0x86) = -1;
     for (int i = 0; i < 5; i++)
         Raw<CFeSpriteDef *>(0x38 + i * 4) = 0;
-    int count = Func_D19F0((unsigned)sel);
+    int count = MsgBoxFillItems(this, (unsigned)sel);
     Raw<int>(0x50) = -1;
     Raw<float>(0x64) = -1.0f;
     CVec2 size = Func_D1E10(text, count);
