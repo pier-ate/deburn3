@@ -534,7 +534,7 @@ bool C_vt_003ABED4::SetSongChoice(int song, int choice)
     return true;
 }
 
-// FUNCTION: 0x00084dd0 ApplySongOptions  (NONMATCHING: the game keeps the count in ESI and loads the saved byte before the entry; tried: count local, byte local first)
+// FUNCTION: 0x00084dd0 ApplySongOptions  (NONMATCHING: the game keeps the count in ESI and loads the saved byte before the entry; tried: count local, byte local first; esc84: inline SetSongFlags(entry, uchar) helper, inline byte-returning helper, byte local + entry pointer, char load cast to unsigned char: all identical diffs)
 // Copies the saved per-song flags (the first bytes of the options block) into the table.
 void ApplySongOptions()
 {

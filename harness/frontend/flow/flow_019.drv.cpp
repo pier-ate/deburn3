@@ -26,7 +26,13 @@ static volatile int g_sink[8];
 
 CgsID g_tourEvent, g_tourTrack;
 int   g_fe_463B00;
-int   g_fe_463B70, g_fe_463B74;
+// 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_fe_463B70)[slot * 2 + 1]
+// as 0x463B74 + slot * 8): keep them adjacent here (grouped sections sort by the $ suffix).
+#pragma data_seg(".hpair$a")
+int   g_fe_463B70 = 1;
+#pragma data_seg(".hpair$b")
+int   g_fe_463B74 = 1;
+#pragma data_seg()
 int   g_tourRaceArgs[4];
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.

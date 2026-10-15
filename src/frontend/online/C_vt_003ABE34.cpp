@@ -260,7 +260,9 @@ void COnlineScreen3ABE34::Func_B3C40()
     }
 }
 
-// FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@ (NONMATCHING only the two `push ecx` (this of 0xD5AD0 kept in ECX across Release) vs our stand-in re-materialising the address: the real 0xD5AD0 does not write ECX, a calling stand-in must; tried: leaf stand-in with pinned thiscall (ignored by LTCG), Touch stand-in)
+// FUNCTION: 0x000b4350 ?Func_B4350@COnlineScreen3ABE34@@
+// (esc84: MATCH once the 0xD5AD0 Release stand-in is a leaf that reads `this` as a shift count: the game
+// pushes ECX after the call because the real leaf never writes ECX.)
 // Passcode entry (state 3): appends the typed pad character (shown as `*`), accepts the four-character
 // code with A (sends it, state 2), and removes the last character / leaves with B.
 void COnlineScreen3ABE34::Func_B4350()

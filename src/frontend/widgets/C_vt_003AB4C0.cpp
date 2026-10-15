@@ -223,7 +223,7 @@ struct CFontView
 // (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
 static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
 
-// FUNCTION: 0x000c9870 (NONMATCHING only the pos temporaries order: the game stores 14.0 (r.y) first and loads 0x570868 after it, we do r.x first; tried: CVec2 center-half, anchor-pivot*size, named off, manual off.y first)
+// FUNCTION: 0x000c9870 (NONMATCHING only the pos temporaries order: the game stores 14.0 (r.y) first and loads 0x570868 after it, we do r.x first; tried: CVec2 center-half, anchor-pivot*size, named off, manual off.y first; esc84: size * 0.5f (same 8 rows), CVec2(x*0.5f, y*0.5f) temporary (no int copy, 19 rows), y-first PivotOffset helper (same 8 rows))
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
 {
     CONV_STACK(text);

@@ -113,8 +113,9 @@ int CXNetLink::Func_1B6640(const char *gamertag)
     return g_onlSink[16];
 }
 // 0xD5AD0 C_vt_003AB5D0::Release (slot 1): this=ECX (kept).
-// (the real body keeps ECX across the call, the game then pushes ECX: a stand-in that calls out cannot; harness limit)
-void C_vt_003AB5D0::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[17] = 1; }
+// The real body is a leaf that never writes ECX, and the game pushes ECX after the call (0xB4350). esc84: a
+// leaf stand-in using `this` as a shift count keeps this=ECX and ECX unclobbered (a plain leaf went to this=EAX).
+void C_vt_003AB5D0::Release() { g_onlSink[17] <<= (int)this; g_onlSink[18] = *(short *)((char *)this + 8); *((char *)this + 0xA) = 0; }
 typedef void (C_vt_003AB5D0::*PFN_B34Rel)();
 PFN_B34Rel volatile g_b34PinRel = &C_vt_003AB5D0::Release;
 void COnlineScreen3ABE34::Slot1() {}

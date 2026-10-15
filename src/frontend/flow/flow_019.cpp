@@ -379,7 +379,7 @@ void CLobbyFlowState::ApplyHostResult(int result)
 extern bool g_fe_463C67;                // 0x00463C67
 extern int  g_fe_463AF0;                // 0x00463AF0 (frontend/flow.h)
 
-// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@ (NONMATCHING the game saves EBX/EBP/ESI/EDI at entry (sub esp,0x44; one epilogue per case) where ours pushes EBX/EBP lazily inside the case-0..2 arm (sub esp,0x40; Lazy saves, unsolved); every case body, call set-up and the loop's address arithmetic read the same in the diff; tried: local flag in the info struct pad, non-LTCG Lobby stand-ins)
+// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@ (NONMATCHING esc84: every instruction agrees (standalone `info` then `bool found` gives the game's frame: found at +7, info at +8); only the loop bound differs in address: the game reloads g_fe_463B0C after the pair stores, ours rematerialises g_netSession.m_numPlayers, because the game's 0x463B0C and the 0x463B70 pair array are one aggregate (the tour block 0x463B00-0x463C38, cf. include/frontend/toursetup.h) and ours are separate globals; tried before: local flag in the info struct pad, non-LTCG Lobby stand-ins)
 // Acts on a result code of the lobby screen (this=EAX, result=ECX): 0..2 collects the lobby's players
 // into the tour tables and leaves the lobby, the rest open the next screen or state.
 void CLobbyFlowState::HandleResult(int result)
@@ -394,15 +394,15 @@ void CLobbyFlowState::HandleResult(int result)
     case 0:
     case 1:
     case 2: {
-        struct { char pad[3]; bool found; SLobbyGameInfo info; } w;
-        w.found = false;
-        g_netSession.m_lobby.GetGameInfo(&w.info);
-        int mode = w.info.m_mode;
+        SLobbyGameInfo info;
+        bool found = false;
+        g_netSession.m_lobby.GetGameInfo(&info);
+        int mode = info.m_mode;
         g_fe_463B0C = g_netSession.m_numPlayers;
         for (int i = 0; i < g_fe_463B0C; i++) {
             CNetPlayer *player = g_netSession.m_players[i];
             if (player == 0) {
-                w.found = true;
+                found = true;
                 g_fe_463B70 = *(int *)((char *)&g_netSession + 0x9A38);
                 g_fe_463B74 = *(int *)((char *)&g_netSession + 0x9A3C);
                 if (mode == 1)
@@ -410,7 +410,7 @@ void CLobbyFlowState::HandleResult(int result)
                 else
                     g_tourRaceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
             } else {
-                int slot = w.found ? i : i + 1;
+                int slot = found ? i : i + 1;
                 (&g_fe_463B70)[slot * 2] = PlayerAt<int>(player, 0x4D8);
                 (&g_fe_463B70)[slot * 2 + 1] = PlayerAt<int>(player, 0x4DC);
                 if (mode == 1)
