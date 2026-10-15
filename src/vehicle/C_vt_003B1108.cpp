@@ -1210,7 +1210,7 @@ void CVehicle::Func_109560(float dt)
     SetVelocity(vel);
 }
 
-// FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order)
+// FUNCTION: 0x00109bb0 (NONMATCHING frame, maxss spills and the divides match; the three half-size spill slots are +0x1C/+0x14/+0x18 (x/y/z) here vs +0x1C/+0x18/+0x14 in the game, with y*y/z*z and the 0.5/1.0 constant loads scheduled in another order; a dead CVec4 local reproduces the `and esp,-16`; the game computes the first argument (xmm0 = 1/(yy+zz)) first and pushes c last, ours computes the stack arg c first; tried: yy/zz/xx order, one-expression call, mass local (worse), c-first order, xx after a (same), sums as locals then 1/x in the call (same), squares inline in the call (52); suspect: expression-tree/inline-helper shape of the original, e.g. an inertia helper; best score 50)
 void CVehicle::Func_109BB0()
 {
     CVehicleBox *v = (CVehicleBox *)this;
