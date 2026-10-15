@@ -78,7 +78,7 @@ bool C_vt_003AB580::Setup(const CVec2f *a, const CVec2f *b)
 }
 
 
-// FUNCTION: 0x000cd560 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000cd560 (NONMATCHING only the hoisted block-list offset differs: game `mov edi,eax` + in-loop `lea edx,[edi+ecx+4]`, ours hoists layer*16+4; tried: short layer 27, pointer walk + down counter 14; suspect: the shape of the inlined FeFree stand-in in harness w3b_feheap.h, not this body; best score 13)
 // NONMATCHING: the game hoists only layer*16 out of the loop and adds the block-list offset in the loop (`lea edx,[edi+ecx+4]`); here LTCG hoists layer*16+4 (the same difference as 0xEEFD0). The rest matches.
 // Slot 1: free the six sprites (FeFree inlined).
 void C_vt_003AB580::Release()
