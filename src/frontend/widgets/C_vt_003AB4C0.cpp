@@ -148,6 +148,39 @@ static __forceinline CFeNode *FeAddChildInlineC(CFeNode *parent)
     n->colour.w = 1.0f;
     return n;
 }
+static __forceinline CFeBlock *FeTakeBlock(CFeNode *parent)
+{
+    CFeBlock *block = parent->kids.heap->freeList;
+    if (!block)
+        return 0;
+    parent->kids.heap->freeList = block->next;
+    if (block->next)
+        block->next->prev = 0;
+    CFeBlock *u = parent->kids.used;
+    if (!u)
+        block->next = u;
+    else {
+        block->next = u;
+        u->prev = block;
+    }
+    parent->kids.used = block;
+    return block;
+}
+static __forceinline CFeNode *FeAddChildInlineD(CFeNode *parent)
+{
+    CFeBlock *block = FeTakeBlock(parent);
+    CFeNode *n = (CFeNode *)(block + 1);
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
+    n->parent = parent;
+    n->size.x = 1.0f;
+    n->size.y = 1.0f;
+    n->colour.x = 1.0f;
+    n->colour.y = 1.0f;
+    n->colour.z = 1.0f;
+    n->colour.w = 1.0f;
+    return n;
+}
 static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
     n->pos.x = 0.0f;
@@ -163,7 +196,7 @@ extern float g_fe_570848;               // 0x00570848
 extern float g_fe_570868;               // 0x00570868
 extern float g_fe_57087C;               // 0x0057087C
 
-// FUNCTION: 0x000c9f50 ?Func_C9F50@C_vt_003AB4C0@@QAE_NXZ (NONMATCHING prologue, frame (and esp,-8) and tail match; only the inlined AddChild's null-block arm is laid out differently (game: `jne body; xor eax,eax; jmp` first, ours `je skip`), shifting the rest; the same inline helper matches in C_vt_003AB4A0::Refresh; needs g_feTextureId escaped in the driver; tried: root load before/after the stores, CVec2 temporaries vs named locals, pivot*size)
+// FUNCTION: 0x000c9f50 ?Func_C9F50@C_vt_003AB4C0@@QAE_NXZ (NONMATCHING control flow now = game: the null-block arm `jne body; xor eax,eax; jmp` comes from an early-return FeTakeBlock helper (score 31 -> 17; try it in Func_CA200/SetHelp/CA3A0 too). Left: the AddChild's first pos zeros are stored block-relative before `add eax,8` in the game, ours after; tried: raw block stores for parent+pos (worse 71), pos as CVec2 temp (38), pos before parent (same), x = g_fe_570868 hoisted (same score, fewer operand rows); suspect: node pointer formed later in the original helper; best score 17)
 // Builds the help box's root node: a child of the front end's root, placed above the help text.
 bool C_vt_003AB4C0::Func_C9F50()
 {
@@ -172,10 +205,11 @@ bool C_vt_003AB4C0::Func_C9F50()
     CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_sprites[0] = 0;
     Raw<bool>(0x6E) = false;
-    m_root = (CFeSpriteDef *)FeAddChildInline(root);
+    m_root = (CFeSpriteDef *)FeAddChildInlineD(root);
+    float x = g_fe_570868;
     FeResetRect(m_root);
     float w = g_fe_57087C;
-    m_root->pos = CVec2(g_fe_570868 - w * 0.5f, g_fe_570848 - 14.0f);
+    m_root->pos = CVec2(x - w * 0.5f, g_fe_570848 - 14.0f);
     m_root->size = CVec2(w, 28.0f);
     g_feTexDict.m_layers[m_layer].m_0C = (int)m_root;
     return true;
