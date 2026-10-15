@@ -1466,7 +1466,7 @@ bool __stdcall Func_109270(CRumbleSlot *s);     // 0x00109270 (C_vt_003B1108.cpp
 
 struct CZero4 { int a, b, c, d; void Clear() { a = 0; b = 0; c = 0; d = 0; } };
 
-// FUNCTION: 0x00119f40 (NONMATCHING the original zeroes +0x560 through a lea ecx pointer with EAX (after the rep stosd) and computes lea ebp/xor eax/mov edi before lea edx,[esi+0x570]; ours stores through ESI with EBX and hoists lea edx first; all else identical; tried: member stores, int* local, memset(16), Clear() helper, direct member exprs)
+// FUNCTION: 0x00119f40
 void ResetRumbleSlot(CRumbleSlot *s)
 {
     s->m_215 = 0;
@@ -1481,7 +1481,7 @@ void ResetRumbleSlot(CRumbleSlot *s)
     s->m_224 = -1.0f;
     CRumbleBufA *a = &s->m_230;
     memset(a, 0, sizeof(CRumbleBufA));
-    ((CZero4 *)s->m_560)->Clear();
+    memset(s->m_560, 0, sizeof(s->m_560));
     CRumbleBufB *b = &s->m_570;
     memset(b, 0, sizeof(CRumbleBufB));
     b->m_4 = (char *)b + 0x40;
@@ -1492,7 +1492,7 @@ void ResetRumbleSlot(CRumbleSlot *s)
     a->m_head = 0;
     a->m_lo = (char *)a + 0x10;
     a->m_hi = (char *)a + 0x310;
-    a->m_head = -1;
+    s->m_230.m_head = -1;
     s->m_200 = a;
 }
 
