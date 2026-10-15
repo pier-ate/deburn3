@@ -442,7 +442,7 @@ bool ResetRecords(SRecords *records)
     return true;
 }
 
-// FUNCTION: 0x0001ee80 (NONMATCHING the game keeps the result in one stack byte ([esp+7] store after each SubmitEventResult call, then returns al) and the event arm tests differ by a few bytes; tried: per-arm return, shared ranked var, ranked=false init, if/else tail, order of g_session load)
+// FUNCTION: 0x0001ee80
 // Submit the finished race to the records: an event (flags 0x10 / 0x20) or a track (the second player too
 // when twoPlayers). EAX = records, EBX = flags.
 bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
@@ -466,17 +466,15 @@ bool __stdcall SubmitRaceRecords(SRecords *records, int flags, bool twoPlayers)
             g_44D670 = 2;
             ranked = SubmitEventResult(1, 0, ev);
         }
-        return ranked;
-    }
-    CgsID track = *(CgsID *)(session + 8);
-    g_44D670 = 0;
-    g_45B9B0 = (int)track;
-    g_45B9B4 = (int)(track >> 32);
-    STrackRecords *tracks = &records->tracks[FindTrackIndex(track)];
-    ranked = SubmitTrackResult(tracks, 0, (unsigned char)flags);
-    if (twoPlayers) {
-        if (SubmitTrackResult(tracks, 1, (unsigned char)flags))
-            ranked = true;
+    } else {
+        CgsID track = *(CgsID *)(session + 8);
+        g_44D670 = 0;
+        g_45B9B0 = (int)track;
+        g_45B9B4 = (int)(track >> 32);
+        STrackRecords *tracks = &records->tracks[FindTrackIndex(track)];
+        ranked = SubmitTrackResult(tracks, 0, (unsigned char)flags);
+        if (twoPlayers)
+            ranked = SubmitTrackResult(tracks, 1, (unsigned char)flags) || ranked;
     }
     return ranked;
 }
