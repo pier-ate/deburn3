@@ -1448,7 +1448,7 @@ bool Func_162440(const CVec4 &pos, int slot)
     return false;
 }
 
-// FUNCTION: 0x001629a0  (NONMATCHING: same instructions and branches; the register for the two stores of p->m_50 is swapped (game: EDX in the 0x400 early-return block, ECX in the final one; ours the reverse); tried: nested type test, unsigned short flag temps, if/else on 0x400, goto store shared label; m35: float temp in either/both store blocks, int-typed copy: unchanged 4 lines)
+// FUNCTION: 0x001629a0
 bool ShotAllowed2(CShotPick2 *p, float *range)
 {
     unsigned short flags = p->m_60->m_flags;
@@ -1457,15 +1457,12 @@ bool ShotAllowed2(CShotPick2 *p, float *range)
         return true;
     if (*range > p->m_50) {
         if ((flags & 0x800) && *range - p->m_50 < 0.5f)
-            goto store;
-        if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
+            *range = p->m_50;
+        else if ((flags & 0x400) && *range - p->m_50 < 10.0f) {
             *range = p->m_50;
             return true;
-        }
-        if (!(flags & 0x400) && !(flags & 0x800)) {
-store:
+        } else if (!(flags & 0x400) && !(flags & 0x800))
             *range = p->m_50;
-        }
     }
     return true;
 }
