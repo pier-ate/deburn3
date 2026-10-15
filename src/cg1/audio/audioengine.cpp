@@ -2258,7 +2258,8 @@ void CPlayerChannel::Update()
     PoolStreamUpdate((CPoolStream *)this);
 }
 
-// FUNCTION: 0x001cc2c0 (NONMATCHING only the XMM homes of the pooled floats: game loads 1.0 into XMM1 and zero into XMM0 first and loads 22000 into XMM1 later; ours puts 1.0 in XMM0, 22000 in XMM1 and zero last; tried: store orders, zero local, 22000 first)
+// FUNCTION: 0x001cc2c0
+// The zero store is written before the 1.0 store, after the int/byte stores; the scheduler still emits 1.0 first.
 void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
 {
     struct SRaw
@@ -2272,18 +2273,17 @@ void InitPoolVoice(CPoolVoice *voice, const SVoiceInitCfg *cfg)
         char  b34, b35, b36, b37, b38, b39, b3a, b3b, b3c, b3d;
     };
     SRaw *v = (SRaw *)voice;
-    float zero = 0.0f;
-    v->f1c = 1.0f;
     v->m10 = 0;
     v->b34 = 0;
     v->m14 = 0;
     v->m18 = 0;
     v->b35 = 0;
     v->b36 = 0;
-    v->f30 = zero;
+    v->f30 = 0.0f;
+    v->f1c = 1.0f;
     v->f20 = 22000.0f;
-    v->f24 = zero;
-    v->f28 = zero;
+    v->f24 = 0.0f;
+    v->f28 = 0.0f;
     v->b37 = 0;
     v->h0c = Rw1FAFA0(0, 0, 0, 0, 0);
     v->h04 = Rw1F6370(1, 7);
