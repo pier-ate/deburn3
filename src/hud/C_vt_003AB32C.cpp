@@ -168,7 +168,7 @@ void CHudWidget3AB32C::Update(float dt)
     }
 }
 
-// FUNCTION: 0x0004ef50 (NONMATCHING only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first)
+// FUNCTION: 0x0004ef50 (NONMATCHING only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); suspect: t's first use comes after the constants in the original (a copy/derived value), or pos is built through a CVec2 helper/operator; best score 26)
 // Slides the bar sprite in from below and fades the root sprite's alpha.
 void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
 {
