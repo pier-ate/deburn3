@@ -482,7 +482,7 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
     }
 }
 
-// FUNCTION: 0x001c2110 (NONMATCHING same slot swap as 0x1c5230; tried: same list)
+// FUNCTION: 0x001c2110 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: g_2dTexture loaded into EAX and `cmp edi,eax` after the origin stores, game does `mov edi,[font+4]; cmp edi,[g_2dTexture]` between them + one lea ecx scheduled early; tried: zero local (kept), origin assign, font local, origin first, scalar origin, &g_2dTexture in driver escape (no change); suspect: same as 0x1c5230, Set2DTexture inline shape; best score 39)
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsA(spr, ctx);
@@ -496,9 +496,8 @@ void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
         Set2DTexture(ctx->font->texture);
         Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
-        origin.x = 0.0f;
-        origin.y = 0.0f;
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
     }
 }
 
