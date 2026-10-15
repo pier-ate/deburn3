@@ -826,7 +826,7 @@ struct CBoxCar
 typedef char CheckOff_BoxCar[offsetof(CBoxCar, m_2c0) == 0x2C0 && offsetof(CBoxCar, m_70) == 0x70 && offsetof(CBoxCar, m_204) == 0x204 && offsetof(CBoxCar, m_2ba) == 0x2BA ? 1 : -1];
 extern float g_breakerRandScale;        // 0x0054F46C (fx/fxtypes.h)
 
-// FUNCTION: 0x00106f20 (NONMATCHING only scheduling: the game stores the first three rows of m_70 before pushing &m_70 for NormaliseLook (ours pushes first), and defers each `fsub 0.5` of the random vector until after the next step's integer arithmetic (ours subtracts right after the fmul), plus ecx/eax naming of the wheel-vector lea; all calls, conventions and the hull set-up match; tried: m_70 assigned in the call argument, tm local for the target matrix (fixed the matrix load order), float locals for the random terms (worse))
+// FUNCTION: 0x00106f20 (NONMATCHING push of &m_70 for NormaliseLook scheduled before the row stores, ecx/eax naming of the wheel-vector lea, ecx/edx swap in the inlined InitBoxHull leas; the random fsub/fmul 0.5 deferral was fixed by `rv.x = ..; rv.x -= 0.5f;` split statements; tried: m_70 assigned in the call argument, separate assignment, pointer local, m_70 = *m_204 (worse), float locals for the random terms (worse); suspect: scheduler tie; best score 22)
 // this=EAX.
 void CCarView::Func_106F20()
 {
@@ -835,14 +835,19 @@ void CCarView::Func_106F20()
         ((CBoxCarVtbl *)b)->Release(b->m_2b0->m_218, 0);
     CMatrix m = *b->m_204 * *b->m_2b0->m_204;
     *b->m_204 = m;
-    NormaliseLook(&(b->m_70 = m));
+    CMatrix *look = &b->m_70;
+    *look = m;
+    NormaliseLook(look);
     CVec4 vel = ((CPlayerCar *)b->m_2b0)->VelocityAt(&b->m_204->row[3]) * 1.0f;
     if (b->m_2ba == 2) {
         CRandom &rng = *(CRandom *)g_64ACE8;
         CVec4 rv;
-        rv.x = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
-        rv.y = (float)(unsigned)rng.Int() * g_breakerRandScale * 0.5f;
-        rv.z = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+        rv.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
+        rv.x -= 0.5f;
+        rv.y = (float)(unsigned)rng.Int() * g_breakerRandScale;
+        rv.y *= 0.5f;
+        rv.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
+        rv.z -= 0.5f;
         float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 15.0f;
         vel += rv * t;
     }
