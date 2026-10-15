@@ -1033,7 +1033,7 @@ void CTrackAudio::Func_151D30()
 extern int g_ambientFlag4A1DD0;         // 0x004A1DD0 (g_activeAmbientSlots + 8)
 extern float g_audio3EC40C;             // 0x003EC40C (0.4f: volume of the alarm loop)
 
-// FUNCTION: 0x00151b70 (NONMATCHING same as 0x151d30: the game strength-reduces the racer pointer to racer+0x48 (ours racer+0x44, all racer offsets shifted by 4); also the game pushes the 0x3ec40c volume before storing m_840 and keeps a copy of the voice pointer in EAX before EDI in the stop tail; structure, calls and convention match; tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail)
+// FUNCTION: 0x00151b70 (NONMATCHING racer IV base now = game via `const CVec3f &p = racer->m_pos` (sv60_02, 23 -> 14); left: pos.z store scheduled after the active=0 store in the game, and the stop tail tests the voice in EAX then copies to EDI (ours loads EDI directly); tried: ReleaseVoice, chained m_840 store, store inside the argument, CVec3f copy of the position, double-read tail, z-pointer pos, info local; suspect: tail = inline helper taking the voice by value (TrkStopSfxVoice/StopLoop shape) under `if (v)`; best score 14)
 // Like Func_151D30 for the second loop voice (+0x860): starts it for the first local racer whose
 // car state asks for it (or while an ambient flag is set), moves and fades it, and stops it when no
 // racer wants it (this=ESI).
@@ -1043,10 +1043,11 @@ void CTrackAudio::Func_151B70()
     int active;
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
+        const CVec3f &p = racer->m_pos;
         CVec3f pos;
-        pos.x = racer->m_pos.x;
-        pos.y = racer->m_pos.y;
-        pos.z = racer->m_pos.z;
+        pos.x = p.x;
+        pos.y = p.y;
+        pos.z = p.z;
         active = 0;
         if (racer->m_info &&
             (((racer->m_info->m_car->m_1016 & 0x0F) && racer->m_18FA) || g_ambientFlag4A1DD0)) {
