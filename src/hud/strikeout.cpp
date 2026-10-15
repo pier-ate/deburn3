@@ -439,9 +439,7 @@ void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
     m_24 = 0.0f;
     count = n;
     flag = b;
-    HudDrawFn fn = StrikePipDrawFar;
-    if (n > 0)
-        fn = StrikePipDrawNear;
+    HudDrawFn fn = n > 0 ? StrikePipDrawNear : StrikePipDrawFar;
     CVec4 white;
     white.x = 1.0f;
     white.y = 1.0f;
