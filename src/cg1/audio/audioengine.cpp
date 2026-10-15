@@ -1595,7 +1595,7 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
     list->free->head = node;
 }
 
-// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper)
+// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper, open-coded unlink+push as in CVoicePool (sv40_04), node->next = free->head with node->next reread, &free->head pointer local; suspect: allocator tie at the if/else join, not source shape; best score 4)
 void CSoundBankList::Unload(void *bank)
 {
     CSoundBank *b = (CSoundBank *)bank;
@@ -1607,7 +1607,21 @@ void CSoundBankList::Unload(void *bank)
     void *id = b->m_39c;
     b->Func_1C98A0();
     ((CBankSlots *)this)->Unmark((int)id);
-    BankNodeMove((SBankListRaw *)this, (SBankNode *)((char *)bank - 8));
+    SBankListRaw *list = (SBankListRaw *)this;
+    SBankNode *node = (SBankNode *)((char *)bank - 8);
+    if (node->next)
+        node->next->prev = node->prev;
+    if (node->prev) {
+        node->prev->next = node->next;
+        node->prev = 0;
+    } else {
+        list->head = node->next;
+    }
+    SBankNode *old = list->free->head;
+    node->next = old;
+    if (old)
+        old->prev = node;
+    list->free->head = node;
 }
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
