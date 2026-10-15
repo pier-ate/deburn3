@@ -866,7 +866,7 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
 
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src);
 
-// FUNCTION: 0x000ffdd0 Func_FFDD0 (NONMATCHING only scheduling: original stores the slerp result rows to the local m before `add esp,0x14`, mine after; tried: inline_depth(0), temp t vs m, Vec4Sub vs intrinsic sub, *dst = m = f(), copy local)
+// FUNCTION: 0x000ffdd0 Func_FFDD0 (NONMATCHING only scheduling: original stores the slerp result rows to the local m before `add esp,0x14`, mine after; tried: inline_depth(0), temp t vs m, Vec4Sub vs intrinsic sub, *dst = m = f(), copy local, sv46_09: row-by-row dst copy, new result local r, block-scoped m/r/id, id declared first, named float t, named null angle ptr; all 3 lines or worse; suspect: scheduler input outside this body, e.g. the NONMATCHING MatrixSlerp 0xFF830 or harness context; best score 9)
 // Builds the per-step transform towards matrix `a`: dst = normalised(src) * a, out = (a.pos -
 // src.pos) / n, then dst = slerp(identity, dst, 1 / n). src = EDI, dst = ESI, rest on the stack.
 void Func_FFDD0(int n, CMatrix *dst, const CMatrix *a, CVec4 *out, const CMatrix *src)
