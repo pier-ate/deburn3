@@ -385,7 +385,7 @@ CTrailState *__stdcall CopyTrailState(CTrailState *dst, const CTrailState *src)
     return dst;
 }
 
-// FUNCTION: 0x00125bf0 (NONMATCHING the zeroing loop over the per-part vectors is strength-reduced to a base 0x10 lower than the original's (eax = +0xD60 vs +0xD50) and the numWheels test is scheduled before the lea; tried: pointer-walk vs indexed wheel loop, w[-1..3] vs w[0..4] bases, struct-array form, ternary vs if/else)
+// FUNCTION: 0x00125bf0 (NONMATCHING the zeroing loop over the per-part vectors is strength-reduced to a base 0x10 higher than the original's - eax = +0xD60 vs +0xD50: VC centres the base over the 5 stores, the game's is off-centre - and the numWheels lea is scheduled before the jle; tried: pointer-walk vs indexed wheel loop, w[-1..3] vs w[0..4] bases, struct-array form, ternary vs if/else, store order - follows source, base unchanged, inline 4-row zero helper - worse, 38; suspect: another element/aggregate shape such as a CMatrix member at +0xD50; best score 23)
 void C_vt_003B1188::Reset()
 {
     CVtCar::Reset();
