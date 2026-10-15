@@ -1825,7 +1825,7 @@ static __forceinline void FinishLocalRacer(CRacer *r, int kind)
         memcpy(&RawField<char>(r, 0x16D0), p, 200);
 }
 
-// FUNCTION: 0x00024400 ?V67@C_vt_003A9B18@@UAEXXZ (NONMATCHING prologue, frame (0x18) and everything from the loop at 0x244a0 on follow the original, but the unrolled flag set-up allocates lim=ECX/temps=AL/anyAbsent=DL where the game has lim=EAX, the field in ECX, temps and anyAbsent in CL, and cmp [mem],reg for racer 1; tried: first draft (frame 0x14), locals initialised before the V67 call (frame now right), lim local with <= and >= forms, level local)
+// FUNCTION: 0x00024400 ?V67@C_vt_003A9B18@@UAEXXZ (NONMATCHING prologue, frame (0x18) and everything from the loop at 0x244a0 on follow the original, but the unrolled flag set-up allocates lim=ECX/temps=AL/anyAbsent=DL where the game has lim=EAX, the field in ECX, temps and anyAbsent in CL, and cmp [mem],reg for racer 1; tried: first draft (frame 0x14), locals initialised before the V67 call (frame now right), lim local with <= and >= forms, level local; sv18_10: no lim local, racer pointer local, walked pointer, bool temps, assignment-in-if, inline Reached helper (expr and if/return forms), statement/flag order swaps, anyAbsent declared after the call: all 27 or worse; suspect: pure allocation tie in the unrolled first iteration, probably a cross-module LTCG effect; best score 27)
 // Slot 67: run the 0x3A99A8 slot 67 on this object, then finish the local racers of a split-screen
 // race: when a local racer is out, the other one that has reached the finish count (or the last
 // one standing) is finished too.
@@ -1838,11 +1838,9 @@ void C_vt_003A9B18::V67()
     CRacer *racers[2];
     bool reached[2];
     bool absent[2];
-    unsigned int lim = g_463C60;
     for (int i = 0; i < 2; i++) {
         racers[i] = &g_raceState.racerPool[i];
-        int level = RawField<int>(racers[i], 0x1138);
-        reached[i] = level >= (int)lim;
+        reached[i] = RawField<int>(racers[i], 0x1138) >= g_463C60;
         if (reached[i])
             anyReached = true;
         absent[i] = RawField<int>(racers[i], 0x16C8) == 0;
