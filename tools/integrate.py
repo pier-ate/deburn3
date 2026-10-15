@@ -16,6 +16,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 name = [a for a in sys.argv[1:] if not a.startswith("--")][0]
@@ -40,7 +41,13 @@ if os.path.exists(rep):
 else:
     print("no report file", rep)
 for f in glob.glob(os.path.join(ROOT, "src", "**", "_variant_*.cpp"), recursive=True):
-    os.remove(f)
+    # leftovers only: a supervisor session running variants.py at the same time owns its fresh files (and may
+    # delete one between the glob and here: esc95's landing died on that, 2026-10-15)
+    try:
+        if time.time() - os.path.getmtime(f) > 1800:
+            os.remove(f)
+    except OSError:
+        pass
 bj = os.path.join(ROOT, "build", f"batch_{name}.json")
 if os.path.exists(bj):
     batch = json.load(open(bj))
