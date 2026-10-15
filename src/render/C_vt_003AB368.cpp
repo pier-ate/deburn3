@@ -59,11 +59,13 @@ struct CSpritePoolList
     CSpriteLink *head;                  // record +0x08
 };
 
-// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later; pivot*size via the CVec2 component product)
+// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later, all else same; tried: named off/p locals, size first, scalar CVec2 ctor, size via pointer, u first; suspect: the driver's extra direct call besides Init 0x4BFC0 or an alias assumption on the stack this; best score 8)
 // The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
 void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
 {
-    pos = at - pivot * g_boostFlameSize;
+    CVec2 off = pivot * g_boostFlameSize;
+    CVec2 p = at - off;
+    pos = p;
     size = g_boostFlameSize;
     colour = tint;
     draw = DrawBoostFlames;
