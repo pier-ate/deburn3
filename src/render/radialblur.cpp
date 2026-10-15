@@ -569,7 +569,7 @@ struct SLoadedModel
     CEngineSoundCfg *cfg[2];            // +0x16DC
 };
 
-// FUNCTION: 0x000310f0 (NONMATCHING one swap: the game stores blob[0].data before loading blob[1].flags, ours loads flags first; tried: char* data, unsigned data, 2-iteration loop, pointer b, forceinline helper)
+// FUNCTION: 0x000310f0 (NONMATCHING one SIB pair: the list16c0 loop's [edx+eax+8] is [eax+edx+8] here (esc46_sib family); the blob store/load swap is fixed by two explicit blocks (p606); tried for the SIB: i*12+list, int[3] row index, shared function-level i)
 // Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
 bool FixupLoadedModel(void *buffer)
 {
@@ -583,12 +583,17 @@ bool FixupLoadedModel(void *buffer)
             SModelBlurFile *f = (SModelBlurFile *)((char *)m->blur[n] + (int)m);
             m->blur[n] = f;
             RelocateBlurFile(f);
-            for (int k = 0; k < 2; k++) {
-                SModelBlurFile::SData *b = &f->blob[k];
-                unsigned int d = b->data + (unsigned int)f;
-                if ((b->flags & 0x70000) != 0x20000)
+            {
+                unsigned int d = f->blob[0].data + (unsigned int)f;
+                if ((f->blob[0].flags & 0x70000) != 0x20000)
                     d &= 0x0FFFFFFF;
-                b->data = d;
+                f->blob[0].data = d;
+            }
+            {
+                unsigned int d = f->blob[1].data + (unsigned int)f;
+                if ((f->blob[1].flags & 0x70000) != 0x20000)
+                    d &= 0x0FFFFFFF;
+                f->blob[1].data = d;
             }
             RelocateSetInline(&f->set60);
         }

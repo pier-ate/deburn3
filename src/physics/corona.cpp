@@ -1808,7 +1808,7 @@ static SFxGlowVel s_glowVelD = { 1.1f, 0.0f, 0.0f, 0.0f };      // 0x4161D0
 static SFxGlowVel s_glowVelE = { 1.0f, 0.9f, 0.0f, 0.0f };      // 0x4161E0
 static SFxGlowVel s_glowVelF = { 0.9f, 0.9f, 0.9f, 0.0f };      // 0x4161F0
 
-// FUNCTION: 0x00187c70 FxSub187C70 (NONMATCHING the size (xmm4) and 0.5 (xmm5) stay in registers across the streak calls in the game, ours reloads size from the stack: our real FxGlowStreaks/FxGlowStreak bodies clobber more XMM than the game's (xmm0-2); calls, flags tests, convention fx=EDI p=ESI b=EBX otherwise as the game; tried: flags local, CMatrix copy by rows, .v assign of TransformPoint, CGlowPool::Add stand-in XmmBusy3, unpinned FxGlowStreaks)
+// FUNCTION: 0x00187c70 FxSub187C70 (the bit-7 test is `& 0x80` (game: test al,al / jns), not a (signed char) < 0 (jge))
 // Glow streaks around the car (p = its matrix + glow-point definition): the streak size grows with
 // the distance from the effects anchor (the anchor is taken to the car's local space), and each
 // flag bit at +0x58 selects a slot, velocity and size scale. b picks the two-sided variant for slots 5 and 6.
@@ -1845,7 +1845,7 @@ void FxSub187C70(CCoronaFx *fx, void *p, unsigned char b)
         else
             FxGlowStreaks(0, 6, owner, car, (const CVec4 *)&s_glowVelE, &a, size * 0.5f);
     }
-    if ((signed char)((unsigned char *)p)[0x58] < 0)
+    if (((unsigned char *)p)[0x58] & 0x80)
         FxGlowStreaks(0, 4, owner, car, (const CVec4 *)&s_glowVelF, &a, size * 0.5f);
 }
 #pragma inline_depth()
