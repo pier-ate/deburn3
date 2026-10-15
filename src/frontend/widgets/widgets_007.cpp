@@ -721,10 +721,11 @@ void __stdcall FeListUpdate(C_vt_003AB520 *w, int index)
 #undef FLU_ALLOC
 #undef FLU_BAR
 
-// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`; everything else matches; tried: w + dots, for/break, sum local, do-while, limit < sum, w declared first, WStrLen)
+// FUNCTION: 0x000ec920 ?FeFitText@@YGPBGHPAY08GHPBG@Z (NONMATCHING the trim loop's sum is `addss xmm0,xmm2` (destroys w) where the original copies `movaps xmm1,xmm2; addss xmm1,xmm0`, which also shifts the loop-head alignment; CONV_STACK on text fixed the entry; tried: w + dots, for/break, sum local, total = dots; total += w, do-while, limit < sum, w declared first, WStrLen; suspect: an inline width helper or a value the game keeps live in xmm0; best score 18)
 // Copies a menu string into a 9-character table slot; cuts it with "& " when wider than the box.
 const unsigned short * __stdcall FeFitText(int row, unsigned short (*table)[9], int narrow, const unsigned short *text)
 {
+    CONV_STACK(text);
     unsigned short *slot = table[row * 2 + narrow + 15];
     WStrCpy(slot, text);
     float width = HudFontTextWidth(g_font, slot) * 20.0f;
