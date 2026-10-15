@@ -921,7 +921,7 @@ void CRaceObj::ShutdownRace()
     state = 3;
 }
 
-// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half)
+// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half; sv59: __forceinline helper for the second half, int/uchar app, app re-tested in the request ifs, merged && conditions, no request/saver locals, named -1 local, bool run local: none moved EBX/EBP; best score 28)
 // Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
