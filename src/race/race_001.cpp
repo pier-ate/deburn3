@@ -810,7 +810,7 @@ void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out
                               float a, float b, float c, float d, CFlowShotCtl *ctl, CMatrix *look,
                               int x74, int idx, bool one1, bool one2);
 
-// FUNCTION: 0x001654f0 (NONMATCHING: prologue, Select, NormaliseLook and the 13-dword setup call match; the copy of the entry sphere is scheduled before the pushes (original stores it last) and the stand-in for 0x159E80 (ECX=1, EDX=pos, XMM0=180, no decl) takes pos on the stack and ctl by lea instead of ESI; tried: pos as late/early local, assignment vs copy, stand-in register shapes)
+// FUNCTION: 0x001654f0 (NONMATCHING: prologue, Select, NormaliseLook match; the sphere copy is now a call-site temporary CVec4(node.m_sphere.v), stored after the pushes as in the game; left: x74 chain loaded before the pushes, ctl passed by lea instead of reusing ESI via mov eax,esi; tried: pos as late/early local, assignment vs copy, stand-in register shapes, x74 inlined into the call (worse, 37); suspect: x74 load order / ctl address CSE with Select's ESI; best score 28)
 // Frames the entry's car for the flow camera: selects the shot, normalises its look matrix and
 // hands both to the shot setup (this=EDI, part and out on the stack, ret 8).
 void CFlowEntryShot::StartShot(CFlowPartState *part, CMatrix *out)
@@ -825,8 +825,7 @@ void CFlowEntryShot::StartShot(CFlowPartState *part, CMatrix *out)
     NormaliseLook(&look);
     // part->m_context -> +0x40 -> +0x74 (placeholder: the flow owner's current car record)
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
-    pos = node.m_sphere;
-    FlowShotSetup(1, &pos, 180.0f, out, 6, this, 3.5f, 7.0f, 60.0f, 3.0f, &ctl, &look, x74, part->m_28, 1, 1);
+    FlowShotSetup(1, &CVec4(node.m_sphere.v), 180.0f, out, 6, this, 3.5f, 7.0f, 60.0f, 3.0f, &ctl, &look, x74, part->m_28, 1, 1);
 }
 
 // Views for 0x166C90: the key table behind a KeyLookup handle also carries the point indices (+0x00)
