@@ -433,7 +433,7 @@ void C_vt_003AB488::FreeRows()
     }
 }
 
-// FUNCTION: 0x000b6bb0 (NONMATCHING only the two AddTallyRow call sites: the game passes first in AL and this in ECX, ours this=EAX/first=ECX because the NONMATCHING callee 0xB6D00 has that convention; everything else in the body equals the original; tried: 1 run)
+// FUNCTION: 0x000b6bb0 (NONMATCHING only the two AddTallyRow call sites: the game passes first in AL and this in ECX, ours this=EAX/first=ECX because the NONMATCHING callee 0xB6D00 has that convention; everything else in the body equals the original; tried: 1 run, sv53_08: AddTallyRow body variants; suspect: fix 0xB6D00's entry (this=ECX, first=AL), this body then follows; best score 16)
 // Adds a tally row for each non-zero mode (A to the first column, B to the second, both with the
 // points step of mode A), plays the row cue and then the cue for each mode (4..7).
 void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
@@ -476,7 +476,7 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
     ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, invX, invY);
 }
 
-// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag)
+// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag, no self copy (no change), col computed by ternary (worse); suspect: the game's slot is `lea esi,[n+col*4]; add esi,col; lea edi,[this+esi*4+0x7c]` = &m_rows[col][n] (stride 5), ours &m_rows[0][n+col]: fix the index first, then recheck the this/first registers; best score 44)
 // Adds a row sprite to the first or second tally column (the column's counter steps up).
 void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 {
