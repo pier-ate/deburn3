@@ -38,15 +38,17 @@ void EntityMgr_InitBuffers(void *p);        // 0x1A99F0 (p=EBX)
 struct CEntTypeE { char data[0x12B260 - 0x3C910]; CEntTypeE() { EntityMgr_InitBuffers(this); } };
 struct CEntTypeA { virtual void V0() {} char pad[0x12B7D0 - 0x12B260 - 4]; };
 struct CEntTypeB { virtual void V0() {} char pad[0x27E0 - 4]; };
-struct CEntTypeC { virtual void V0() {} char pad[0x2470 - 4]; };
-struct CEntTypeD { virtual void V0() {} char pad[0x1AB0 - 4]; };
+struct CEntTypeB1 { virtual void V0() {} char pad[0x27E0 - 4]; };
+struct CEntBase { virtual void V0() {} };
+struct CEntTypeC : CEntBase { virtual void V0() {} char pad[0x2470 - 4]; };
+struct CEntTypeD : CEntBase { virtual void V0() {} char pad[0x1AB0 - 4]; };
 struct SEntityLayout
 {
     char      pad0000[0x3C910];
     CEntTypeE e;                // +0x3C910
     CEntTypeA a;                // +0x12B260
     CEntTypeB b0;               // +0x12B7D0
-    CEntTypeB b1;               // +0x12DFB0
+    CEntTypeB1 b1;            // +0x12DFB0
     CEntTypeC c[5];             // +0x130790
     CEntTypeD d[5];             // +0x13BDC0
     SEntityLayout();            // 0x1A9930

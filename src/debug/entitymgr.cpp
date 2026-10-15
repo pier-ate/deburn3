@@ -398,11 +398,11 @@ SEntTypeEBody::SEntTypeEBody()
 {
 }
 // The header's CEntTypeE (opaque bytes) constructs the body in place through this.
-void EntityMgr_InitBuffers(void *p)
+inline void EntityMgr_InitBuffers(void *p)
 {
-    new (p) SEntTypeEBody;
+    ((SEntTypeEBody *)p)->SEntTypeEBody::SEntTypeEBody();
 }
-// FUNCTION: 0x001a9930 ??0SEntityLayout@@QAE@XZ (NONMATCHING vptr stores: original stores imm per element, ours CSEs the B vtable into eax and unrolls the C/D array chains differently; tried: placement new (null checks), member layout struct with arrays, b0/b1 members)
+// FUNCTION: 0x001a9930 ??0SEntityLayout@@QAE@XZ
 SEntityLayout::SEntityLayout()
 {
 }
