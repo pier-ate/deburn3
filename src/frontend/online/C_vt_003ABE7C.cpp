@@ -741,7 +741,7 @@ void COnlineScreen3ABE7C::SetRowCount(int cur, int row, int max)
 }
 
 
-// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (NONMATCHING only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows))
+// FUNCTION: 0x0009e880 ?Func_9E880@COnlineScreen3ABE7C@@ (NONMATCHING only the FormatWithText arg load order: the game loads the text bank/fmt chain, stores text[0], then loads this+0x1274 and pushes it after the add esp; ours loads this+0x1274 first; tried: fmt local, dst local, array assigned vs initialised, inline fmt; esc84: fmt local before an assigned array (worse, 18 rows), __forceinline FormatJoinText(screen, fmt, name) helper (same 6 rows); sv51_09: `const UTF16 *t = name; F(&t,..)` and forceinline (name,fmt,dst)/(dst,text,fmt) wrappers all 14; wrapper (dst,text,name,fmt) storing text[0] inside loads the chain first but the store goes after the push (27); suspect: scheduler tie, maybe an accessor/inline on the dst member; best score 14)
 // Confirms the typed password (state 5): joins the entry, then swaps the dialog for the "joining"
 // message (the typed name formatted into the text, plus a panel behind it).
 void COnlineScreen3ABE7C::Func_9E880()
