@@ -39,6 +39,8 @@ static inline int *Kind(void *s)  { return (int *)((char *)s + 0x04); }
 static inline int *Arg(void *s)   { return (int *)((char *)s + 0x78); }
 static inline int *Value(void *s) { return (int *)((char *)s + 0xEC); }
 static inline CRowQueue *Q(void *s) { return (CRowQueue *)s; }
+typedef int RowColumn[29];              // Kind, Arg and Value are columns [0..2] of one table at +0x04
+static inline RowColumn *Columns(void *s) { return (RowColumn *)((char *)s + 0x04); }
 
 // 0xB5D80 (not decompiled): starts a tally row; type=EAX, arg=ECX, tally=EDX, extra on the stack (ret 4).
 void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *tally, int extra);
@@ -254,7 +256,7 @@ void C_vt_003AC0A4::Func_73060()
     q->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36; suspect: index expression or inner-loop bound shape; best score 2)
+// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36, function-scope column IV += 29 - worse 12, int copy of most as inner bound, Columns(this)[i+1][first+k] 2-D table - same 2; suspect: index expression or inner-loop bound shape; best score 2)
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
@@ -283,31 +285,30 @@ void C_vt_003AC0A4::Func_732E0()
     }
     for (int i = 0; i < players; i++) {
         int slot = g_raceState.racerPool[i].progress.slot;
-        int column = i * 29;
         bool shown = false;
         for (int k = 0; k < most; k++) {
             switch (g_breakerState.m_awards[slot][k]) {
             case 1:
                 if (!shown && g_breakerState.m_numAwards[slot + 4]) {
-                    Arg(this)[column + first + k] = 4;
-                    Arg(this)[column + second + k] = 4;
+                    Columns(this)[i + 1][first + k] = 4;
+                    Columns(this)[i + 1][second + k] = 4;
                     shown = true;
                 } else {
-                    Arg(this)[column + first + k] = 1;
-                    Arg(this)[column + second + k] = 1;
+                    Columns(this)[i + 1][first + k] = 1;
+                    Columns(this)[i + 1][second + k] = 1;
                 }
                 break;
             case 2:
-                Arg(this)[column + first + k] = 2;
-                Arg(this)[column + second + k] = 2;
+                Columns(this)[i + 1][first + k] = 2;
+                Columns(this)[i + 1][second + k] = 2;
                 break;
             case 3:
-                Arg(this)[column + first + k] = 3;
-                Arg(this)[column + second + k] = 3;
+                Columns(this)[i + 1][first + k] = 3;
+                Columns(this)[i + 1][second + k] = 3;
                 break;
             default:
-                Arg(this)[column + first + k] = 0;
-                Arg(this)[column + second + k] = 0;
+                Columns(this)[i + 1][first + k] = 0;
+                Columns(this)[i + 1][second + k] = 0;
                 break;
             }
         }
