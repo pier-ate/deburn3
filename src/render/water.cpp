@@ -42,6 +42,7 @@ struct SViewBlock
     SViewRec rec;
     CVec4    v0, v1, v2, v3, v4;
     int      last;
+    SViewBlock &operator=(const SViewBlock &s);
 };
 
 // The view-constant block of the manager at +0x500 as 0x40660 fills it (placeholder names).
@@ -66,22 +67,27 @@ struct SRtDesc
     float cam[4][4];                    // +0x50 camera matrix: right, up, at, position
 };
 
-// FUNCTION: 0x0003fe10 CopyViewBlock
-void CopyViewBlock(const void *src, void *dst)
+// FUNCTION: 0x0003fe10 ??4SViewBlock@@QAEAAU0@ABU0@@Z
+// The block's assignment operator: an out-of-line inline (COMDAT) copy in the game.
+inline SViewBlock &SViewBlock::operator=(const SViewBlock &s)
 {
-    SViewBlock *d = (SViewBlock *)dst;
-    const SViewBlock *s = (const SViewBlock *)src;
-    d->m0 = s->m0;
-    d->m1 = s->m1;
-    d->m2 = s->m2;
-    d->m3 = s->m3;
-    d->rec = s->rec;
-    d->v0 = s->v0;
-    d->v1 = s->v1;
-    d->v2 = s->v2;
-    d->v3 = s->v3;
-    d->v4 = s->v4;
-    d->last = s->last;
+    m0 = s.m0;
+    m1 = s.m1;
+    m2 = s.m2;
+    m3 = s.m3;
+    rec = s.rec;
+    v0 = s.v0;
+    v1 = s.v1;
+    v2 = s.v2;
+    v3 = s.v3;
+    v4 = s.v4;
+    last = s.last;
+    return *this;
+}
+
+static __forceinline void CopyViewBlock(const void *src, void *dst)
+{
+    *(SViewBlock *)dst = *(const SViewBlock *)src;
 }
 
 // FUNCTION: 0x000402c0
@@ -129,7 +135,9 @@ void __stdcall BuildTexProjMatrix(const CMatrix *cam, CGraphicsManager *gm, CMat
     *out = m;
 }
 
-// FUNCTION: 0x000405f0 (NONMATCHING only with the real CopyViewBlock 0x3FE10 in the same program: LTCG learns that it never writes EAX and keeps this caller's pointer in EAX across the call, where the game keeps it in EBP as if the callee were opaque. Matched against an opaque stand-in (p69_rend). Same open question as the container constructors in ltcg-conventions.md "Open questions"; the whole-program link decides) 
+// FUNCTION: 0x000405f0
+// (0x3FE10 is SViewBlock's inline operator=, an out-of-line COMDAT copy: callers treat it as
+// clobbering every scratch register, so the view pointer lives in EBP across the call.)
 // Copies the saved camera block over the live one and pushes its view and projection transforms
 // and shader constants to the device.
 void __stdcall SetViewTransforms(SWaterView *view)
