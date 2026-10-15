@@ -42,16 +42,15 @@ static __forceinline void FxSkidAddPoint(CSkidTrail *e, CSkidMgr *mgr, int type,
 // from the quaternion scaled by sqrt(2).
 CVec4 PlacementDirection(const CQuatPos &q);
 
-// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w loaded into xmm0/xmm3 swapped (game: w=xmm0, reloads w from memory for r.w) and scheduling differs; tried: operand order, z*x first, r.z first, locals x/y/z/w, int copy of w, w rescaled)
+// FUNCTION: 0x0017e490 PlacementDirection (NONMATCHING z/w in xmm0/xmm3 swapped, w*x scheduled late; tried: in-place s with w-first float locals = best, operand orders canonicalised, product locals wy/wx/xz, ry temp, store orders, decl orders; suspect: R8b reference-weight tie of z vs w; best score 23)
 CVec4 PlacementDirection(const CQuatPos &qp)
 {
-    CVec4 q = qp.rot * 1.4142135f;
-    CVec4 r;
-    r.x = q.w * q.y + q.z * q.x;
-    r.y = q.y * q.z - q.w * q.x;
-    r.z = 1.0f - q.x * q.x - q.y * q.y;
-    r.w = q.w;
-    return r;
+    CVec4 s = qp.rot * 1.4142135f;
+    float w = s.w, x = s.x, y = s.y, z = s.z;
+    s.x = w * y + z * x;
+    s.y = y * z - w * x;
+    s.z = 1.0f - x * x - y * y;
+    return s;
 }
 
 // FUNCTION: 0x00188720
