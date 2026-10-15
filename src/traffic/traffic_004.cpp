@@ -3,7 +3,7 @@
 #include <string.h>
 #include "traffic/trafficcar.h"
 
-// FUNCTION: 0x001a8c90  (NONMATCHING: store scheduling: this build hoists the three -1.0f stores (+0x140..+0x148) to just after the memset and swaps +0xC4/+0x11C)
+// FUNCTION: 0x001a8c90  (NONMATCHING: +0xC4/+0x11C stores swapped, m_17a load placed late, m_60 zero in XMM1 not XMM3, pop edi/+0x176 order; tried: -1 timers as a 3-trip loop = 36->20 kept, swapping speed/linkDist no change, m_60 earlier/_mm_set_ps worse, 14C-15C as loop worse; suspect: an inline helper grouping the timer/racer stores; best score 20)
 // Three callers (the traffic set-up loops at 0x1A1100, 0x1A1813, 0x1A1E73).
 void CTrafficDriver::Reset()
 {
@@ -40,9 +40,8 @@ void CTrafficDriver::Reset()
     m_dodgeTime = 1.0f;
     m_13c = 0.0f;
     m_hornRacer = -1;
-    m_blinkTime = -1.0f;
-    m_hornTime = -1.0f;
-    m_brakeTime = -1.0f;
+    for (int t = 0; t < 3; t++)
+        (&m_blinkTime)[t] = -1.0f;
     m_14c = 0.0f;
     m_150 = 0.0f;
     m_154 = 0.0f;
