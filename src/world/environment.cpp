@@ -598,7 +598,7 @@ static __forceinline void DrawEffectStripPass(int mode)
 // draws the mirrored sky (ReflectView) into the 128x128 water reflection texture m_blurTextures[1] (gm+0x870,
 // surface gm+0x880). The water mask pass (SetBlurPassStates 0x39D60) samples that texture in screen space. As a
 // trap the texture stayed black, and every lake drew black: the thin black band along the horizon while driving.
-// FUNCTION: 0x00189040 (NONMATCHING only the flare block: same pos/colour slot swap as SpawnFlareA 0x188EE0 (game pos at +0x10 = the dead c slot, colour +0x20; ours the reverse) and the game stores pos.w/colour.w after the two pushes; frame, EBX strip mode (DrawEffectStripPass wrapper, m10), passes and calls match; tried (m10): pos/colour decl orders, colour as 4-aligned struct, CVec4 temporaries in the call (both w late but extra copy/slot), a 4-float ctor temp, one reused local for c and pos, unscoped c, entry pointer vs m_entries[m_130] twice (best))
+// FUNCTION: 0x00189040 (NONMATCHING only the flare block: slots now = game; left: our entry address fuses into lea [eax+esi+0xb0] where the game does shl; add esi; ... add 0xb0, and pos.w is stored at once where the game stores it after the pushes; tried (m10): pos/colour decl orders, colour as 4-aligned struct, CVec4 temporaries in the call, a 4-float ctor temp, one reused local for c and pos, unscoped c; (sv32): entry pointer e local (35->26), e as int arithmetic, e declared before/after pos.xyz, pos.w after the colour copy or via a float local (42), field-wise colour copy (54); suspect: an inline accessor/helper shape for the current entry, same as SpawnFlareA 0x188EE0; best score 26)
 // Screen effect pass (the pulsing overlay strip), then the sun flare quad, then the second strip.
 void CEnvironment::DrawEffectsAndFlare()
 {
@@ -617,8 +617,9 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.x = m_sunDir[0];
             pos.y = m_sunDir[1];
             pos.z = m_sunDir[2];
-            pos.w = m_entries[m_130].m_30;
-            CVec4 colour = m_entries[m_130].m_color;
+            const CEnvEntry *e = &m_entries[m_130];
+            pos.w = e->m_30;
+            CVec4 colour = e->m_color;
             SpawnFlare(&colour, &pos, 12.0f, m_90);
             FlushFlareB();
         }
