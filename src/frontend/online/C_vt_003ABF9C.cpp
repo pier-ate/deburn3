@@ -1044,7 +1044,7 @@ void COnlineScreen3ABF9C::Slot0()
     }
 }
 
-// FUNCTION: 0x000b15a0 ?PollBack@COnlineScreen3ABF9C@@ (NONMATCHING the game keeps `pop edi` at every exit (no shrink-wrap hoist above the first jne); we hoist it after the Poll test; tried: early return, nested if, if/else order, local result, phase-first, ternary channel)
+// FUNCTION: 0x000b15a0 ?PollBack@COnlineScreen3ABF9C@@ (NONMATCHING the game keeps `pop edi` at every exit (no shrink-wrap hoist above the first jne); we hoist it after the Poll test; tried: early return, nested if, if/else order, local result, phase-first, ternary channel, sv58: switch on the result, widget pointer local, g_sfx pointer local, phase copy, back flag, goto exit, do-while 0, r kept to the Play arg; suspect: esc23 lazy-save placement, possibly the Poll stand-in shape or the direct driver call instead of via Slot0; best score 19)
 void COnlineScreen3ABF9C::PollBack()
 {
     if (!g_widgetMgr.m_w0E70.Poll(0, true)) {
