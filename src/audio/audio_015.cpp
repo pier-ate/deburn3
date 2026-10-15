@@ -1734,7 +1734,7 @@ void CTrackAudio::Func_14F130(const CVec4 *pos, float t, bool zero)
         voice->SetMixLevels(0.63f, 0.63f, 0.31f, 0.5f, 0.42f, 0.42f, 1);
 }
 
-// FUNCTION: 0x0014f3e0 (NONMATCHING one cause: the game reloads params.m_sound from its stack slot after the Jitter call (mov eax,[esp+0x38]) where ours keeps the FindBankSound result in EBP, which also turns the cone-cos push into edx; everything else (rand step, clamp, lerps, params, x87 frequency product, replay tail, SetMixLevels call) matches; tried: Jitter result as a named local (fixes the fmul st(1) shape), jit before the product, rate/scale locals; same as 0x14EEA0)
+// FUNCTION: 0x0014f3e0 (NONMATCHING one cause: the game reloads params.m_sound from its stack slot after the Jitter call (mov eax,[esp+0x38]) where ours keeps the FindBankSound result in EBP, which also turns the cone-cos push into edx; everything else (rand step, clamp, lerps, params, x87 frequency product, replay tail, SetMixLevels call) matches; tried: Jitter result as a named local (fixes the fmul st(1) shape), jit before the product, rate/scale locals; sv23_09: a `CSoundParams *pp = &params` pointer for the store/read (no change); suspect: the game treats params as aliased by Jitter's stores through `this` (params escapes into the real Play 0x1CD8D0 / its 0x1CC910 callee), so the harness Play stand-in's escape or Jitter's mod set decides the CSE; same as 0x14EEA0, 0x14F130, 0x150480; best score 30)
 // Starts the one-shot cue sound of the window m_6D0..m_6D4 once its time has come (state byte +0x8C7 = 20 +
 // a random 0..19), fading volume and pitch along the window; louder when +0x8DF is set; in a replay it plays
 // only where a local racer's listener faces pos, louder and farther (this=ECX, pos=EAX, t=XMM0).
