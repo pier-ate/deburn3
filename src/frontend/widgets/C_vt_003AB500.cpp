@@ -1337,7 +1337,7 @@ void C_vt_003AB500::Func_E7640(int mode)
     }
 }
 
-// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z (NONMATCHING all but the last 0xE4BD0 set-up: game loads z (g_fe_57198C) first and stores m_138+1 after pushing it; here the store/inc come before the z load; tried: m_138++, ++m_138, local end/z, m_138=m_138+1)
+// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z (NONMATCHING only mode passed to Func_E7640 in EAX, game ECX; tried: dropping &g_fe_57198C from the driver escape array fixed the last call's load/store order 22->1; suspect: Func_E7640's own body (NONMATCHING, game switch is sub ecx,0/dec/dec with an and-esp frame) decides its entry register; best score 1)
 bool C_vt_003AB500::Func_E78B0(int mode)
 {
     Func_E4A30();
