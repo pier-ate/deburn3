@@ -580,29 +580,27 @@ CgsSoundParams::CgsSoundParams() : CSoundParams(NoInit())
     m_46 = false;
 }
 
-// FUNCTION: 0x001cd800 (NONMATCHING the game tests the case-2 flag bit with test [esi],8 jumping into the shared busy-branch (its case block placed last) and keeps the case-0 result as setne/test al; ours branches on the flag directly (case block before the flag test) and drops the setne; tried: bool busy + goto default, !!, bitfield active, forceinline IsActive helper, continue-form (closest))
+// FUNCTION: 0x001cd800 (NONMATCHING case 2 has an extra je after test [esi],8 before jmp to the shared jne, and the used-bit test is je not jbe; tried: bool/uchar busy, busy = bitfield direct, int flags masks, goto default, continue-form; suspect: a 1-bit-field compare shape for used/paused, e.g. a bool helper returning the bit; best score 8)
 CPoolStream *CVoiceSlotPool::AllocStream()
 {
-    struct Raw { char pad00[0x14]; void *handle; char pad18[0x16]; unsigned char state; char pad2f[2]; unsigned char flags; };
+    struct Raw { char pad00[0x14]; void *handle; char pad18[0x16]; unsigned char state; char pad2f[2]; unsigned char used : 1, f1 : 1, f2 : 1, paused : 1; };
     for (unsigned i = 0; i < 16; i++) {
         Raw *s = (Raw *)&m_streams[i];
+        bool busy = false;
         switch (s->state) {
         case 0:
         case 1:
-        case 3: {
-            bool busy = RwSoundHandleBusy(s->handle) != 0;
-            if (busy)
-                continue;
+        case 3:
+            busy = RwSoundHandleBusy(s->handle) != 0;
             break;
-        }
         case 2:
-            if (s->flags & 8)
-                continue;
+            if (s->paused)
+                busy = true;
             break;
         }
-        if (!(s->flags & 1)) {
+        if (!busy && !s->used) {
             CPoolStream *r = &m_streams[i];
-            ((Raw *)r)->flags = ((Raw *)&m_streams[i])->flags | 1;
+            ((Raw *)r)->used = 1;
             return r;
         }
     }
