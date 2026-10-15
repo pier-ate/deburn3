@@ -44,7 +44,7 @@ void EnterCrash(CPlayerFlow *flow, C_vt_003A94F4 *self)
     other->m_flags |= PLAYERFLOW_FLAG_400;
 }
 
-// FUNCTION: 0x00168FC0 (NONMATCHING msg 3 / notify 0x10 EnterCrash block merges after the dispatcher instead of before; Update tail schedule: hi-dword load/store order vs xmm0; tried: case order, goto-shared enter label, m_1c store position, rst local)
+// FUNCTION: 0x00168FC0 (NONMATCHING Update tail only: m_flags hi-dword load hoisted above the lo store, pop ebx placement; tried: m_1c store before/between/after the flags or, `x = x | k`, 64-bit literal, re-read flow+0xA80; suspect: aliasing/scheduling of the shared tail; best score 12)
 void C_vt_003A94F4::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
@@ -60,9 +60,6 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int a, int b)
     case STATEMSG_NOTIFY:
         switch (a)
         {
-        case 0x10:
-            EnterCrash(flow, this);
-            return;
         case 0x11:
         {
             int mode = FlowInt(flow, 0xC3C);
@@ -95,6 +92,9 @@ void C_vt_003A94F4::OnMessage(int msg, int context, int a, int b)
             return;
         case 0xE:
             flow->SetState(0xBA38E6DC828A38A1ui64, b);
+            return;
+        case 0x10:
+            EnterCrash(flow, this);
             return;
         }
         return;
