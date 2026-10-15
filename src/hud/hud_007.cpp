@@ -51,10 +51,9 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     bar->v = 0.0f;
     bar->u = texScale / size.x * size.y;
-    bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
-    bar->size = size;
-    bar->colour = g_hudBarColour;
-    bar->draw = HudDrawBar;
+    CVec2 origin(30.0f, 14.0f);
+    CVec2 piv(1.0f, 0.5f);
+    bar->Place(origin, piv, size, g_hudBarColour, HudDrawBar);
     return true;
 }
 
