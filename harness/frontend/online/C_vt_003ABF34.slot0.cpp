@@ -33,6 +33,10 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     g_s0CreateEsc = params;
     return 1;
 }
+typedef void (CLobbyClient::*PFN_S0Start)();
+typedef int (CLobbyClient::*PFN_S0Create)(const SLobbyCreateParams *);
+PIN_METHOD(CLobbyClient, StartGame, PFN_S0Start);
+PIN_METHOD(CLobbyClient, CreateGame, PFN_S0Create);
 // 0x1416D0 / 0x141610: this=EAX, calls out.
 void CSfxPlayer::PlayGameStart() { g_s0Sink[2] = (int)this; g_s0Clob(); }
 void CSfxPlayer::PlayGameShut() { g_s0Sink[3] = (int)this + 1; g_s0Clob(); }
