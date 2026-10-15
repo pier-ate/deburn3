@@ -1173,7 +1173,7 @@ bool CMusicPlayer::Func_153F80()
     return true;
 }
 
-// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions)
+// FUNCTION: 0x00154800 ?Func_154800@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure, jump table, conventions and calls match, ~40 lines differ only in scratch-register choice: the game builds the path lea in EDX/EAX and chains m_streamObj2 loads through one register (mov eax,[ebx+5E0]; mov eax,[eax+24]) where ours alternates ECX/EAX/EDX; tried: unsigned CountKind1 compare, range/pick locals for the random pick, LoadBank/Play stand-in conventions, pick+608 operand order, no state local, volume operand order; suspect: temp numbering from callee stand-ins vs real cg1 bodies; best score 41)
 // Mode 4 (race soundtrack from the DJ banks) step of CMusicPlayer::Update: m_state 0/0xB stop and reset,
 // 4 allocate a stream and pick the bank, 5 load it and pick the start song, 6 play it, 7 start the
 // cue and wait for the stream, 8 hand over once the stream runs; any other state is left alone.
@@ -1208,7 +1208,7 @@ void CMusicPlayerImpl::Func_154800()
             unsigned range = MP_RAW(int, 0x60C) - MP_RAW(int, 0x608);
             unsigned pick = g_rand4A1BE0.Int() % range;
             MP_RAW(int, 0x5F4) = 6;
-            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + pick;
+            MP_RAW(int, 0x600) = pick + MP_RAW(int, 0x608);
         }
     case 6:
         if (!m_streamObj2->Play((const char *)&m_56c, MP_RAW(int, 0x600), 0))
