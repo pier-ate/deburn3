@@ -1717,25 +1717,26 @@ float TrafficCarJitter(const CTrafficCar *car)
     return ClampF(r, -0.15f, 0.12f);
 }
 
-// FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops; orig keeps p0 in XMM0 (copied to XMM2) and the 0.01 constant in XMM1, ours p0 in XMM1 and the constant in XMM2; tried: *= vs a = a * p, p0 + p1 order, const float local, if/else chain)
+// FUNCTION: 0x001a1000 CarCheckLane (NONMATCHING same ops, XMM allocation: orig keeps p0 in XMM0 copied to XMM2 and 0.01 in XMM1, loads m_24 into a register and multiplies by p in arms 1-2; ours p0 in XMM1, 0.01 in XMM2, folds [m_24] into p; tried: *= vs a = a * p vs s = m_24 local, p2 * m_24 in arm 3 (33->28), cum/sum copy of p0 in several forms, one reused p, p0 before r, if/else chain, p0 > r, tbl + v base; suspect: a value or helper shape keeping p0 live in arm 1, maybe an unrolled loop over the 3 table columns; best score 28)
 bool __stdcall CarCheckLane(CTrafficCar *car, int v, unsigned char *p4c, unsigned char *p48, const CLaneEntry *entry)
 {
     float r = (float)g_trafficRandom.Int() * g_breakerRandScale;
     const int *tbl = *(const int **)entry;
-    float p0 = (float)tbl[v - 1] * 0.01f;
+    float p0 = (float)tbl[v - 1] * g_k3A7ED8;
     if (r < p0) {
-        car->m_24 = car->m_24 * p0;
+        car->m_24 *= p0;
         *p48 = 0;
         return false;
     }
-    float p1 = (float)tbl[v + 5] * 0.01f;
+    float p1 = (float)tbl[v + 5] * g_k3A7ED8;
     if (r < p1 + p0) {
-        car->m_24 = car->m_24 * p1;
+        car->m_24 *= p1;
         *p48 = 1;
         *p4c = 1;
         return true;
     }
-    car->m_24 = (float)tbl[v + 11] * 0.01f * car->m_24;
+    float p2 = (float)tbl[v + 11] * g_k3A7ED8;
+    car->m_24 = p2 * car->m_24;
     *p48 = 1;
     *p4c = 0;
     return true;

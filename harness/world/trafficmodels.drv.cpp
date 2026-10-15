@@ -4,6 +4,7 @@
 #include "world/roadnet.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
+extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
 #include "core/matrix.h"
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians);
 void BuildRouteFrame(const CVec4 *w, const CMatrix *a, const CMatrix *b, CMatrix *out, const CVec4 *ref);
