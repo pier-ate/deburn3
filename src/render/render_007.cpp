@@ -19,7 +19,7 @@
 // The online library's allocator hook (cg1/lobbyclient.h), also used for the trail memory.
 extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 
-// FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING: header body spills a/b through pointer locals; this copy names the parameters in the asm)
+// FUNCTION: 0x000340e0 ?Lerp@@YA?AUCVec4@@ABU1@0M@Z  (NONMATCHING a passed in ECX and spilled via pointer locals; tried: header asm `mov esi, a`/`mov edi, b` = MATCH score 0 in harness sv57_02, reverted pending a regression check of the ~33 Lerp-using TUs; suspect: pointer locals in core/vec4.h Lerp; best score 0 with header change, 19 without)
 // With `mov esi, a` / `mov edi, b` naming the reference parameters directly, the copy matches
 // (build/agent_e2/scratch/lerp.cpp); the pointer-local form in include/core/vec4.h was chosen for
 // the HUD's inlined uses, and the header owner has to reconcile the two.
