@@ -38,7 +38,7 @@ void CRaceTask::Reset()
     owner = 0;
 }
 
-// FUNCTION: 0x0001a000 ?Start@CRaceTask@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second)
+// FUNCTION: 0x0001a000 ?Start@CRaceTask@@  (NONMATCHING: block order only; the game places the `g_raceStartDelay > 0` return after the StartRace failure return. if/goto/nesting/inline-helper shapes tried; esc33: `if (delay <= 0) {..} else return false;` (the 0x12790 fix) moves the delay return to the function end, past the body; goto-fail for one or both returns, result variable, do/while(0)+break, four inline RaceBegin helper shapes, StartRace result local: 15-61 lines. One goto label for both returns gives one block with EBX pushed at entry; the game has two copies (StartRace path without xor) with the delay copy placed second; sv21_07 also tried: `bool ok = StartRace(); if (!ok) return ok;` flat/nested (same 28), ok-flag set in if/else then one test, goto fail/run labels in game block order, `||`/`&&` with comma-expr owner fix, g_fe store duplicated into both arms: none better; best score 28)
 bool CRaceTask::Start()
 {
     g_fe_5A3759 = false;
