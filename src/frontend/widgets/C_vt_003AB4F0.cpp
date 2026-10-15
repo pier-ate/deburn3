@@ -25,11 +25,12 @@ extern float g_fe_56FDFC;               // 0x0056FDFC
 extern CTexture *g_feTexture464660;     // 0x00464660
 extern CVec4 g_fe_557970;               // 0x00557970
 
-// FUNCTION: 0x000ba100 ?Update@C_vt_003AB4F0@@QAEXXZ (NONMATCHING only scheduling: game loads g_feTextureId into ECX before the movsx of m_layer, and sinks the m_38 store and the g_feTexture464660 load to just before the SetImage argument pushes; frame/locals/stores match; tried: local layer/texId, tex local, store at the end/after uv0/directly after Alloc, esc70 g_feTexDict.m_textureId member (unchanged in the harness); lead (esc70 rule): the game's load order looks like g_feTexture464660 is a member of an address-taken object (its load stays after the m_38 store) while the 0x56FDxx floats are free)
+// FUNCTION: 0x000ba100 ?Update@C_vt_003AB4F0@@QAEXXZ (NONMATCHING 4 moved: the m_38 store and the g_feTexture464660 load come before the push 0/uv1 lea, where the game sinks them after; the named `parent` copy local fixed the ECX-before-movsx order, 27->16; tried: store after Alloc/base/uv0/uv1/size/at end, reread m_38 for the call, tex local, uv built from globals, Start-style tmp copy+block; suspect: g_feTexture464660 is a member of an address-taken object, so its load is ordered after the m_38 store; best score 16)
 // Builds the fader's image sprite (+0x38) from the texture the front end loaded.
 void C_vt_003AB4F0::Update()
 {
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 2);
+    int parent = g_feTexDict.m_textureId;
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(parent, m_layer + 2);
     float base = g_fe_56FD1C;
     CVec2 uv0(base, base);
     Raw<CFeSprite *>(0x38) = spr;
