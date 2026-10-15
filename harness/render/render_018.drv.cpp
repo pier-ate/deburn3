@@ -19,3 +19,8 @@ extern "C" __declspec(dllexport) void HarnessEntry()
 // Address-taken so the real lib keeps its standard (stack) conventions, as in the full program.
 #include <xtl.h>
 extern "C" __declspec(dllexport) void *g_keepD3D[] = { (void *)D3DDevice_SetPixelShader, (void *)D3DDevice_SetVertexShader };
+
+// The full program takes the dirty-flag word's address (lib code), so the inlined SetTransform's
+// rep movsd into the device may alias it and the flag load stays after the copy (0x43252).
+extern "C" DWORD D3D__DirtyFlags;
+void *volatile harness_escape_d3d[] = { (void *)&D3D__DirtyFlags };
