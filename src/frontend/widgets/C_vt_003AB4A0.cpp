@@ -122,7 +122,7 @@ __declspec(noinline) void FeCopySprite(const CFeSpriteDef *src, CFeSpriteDef *ds
         d[i] = s[i];
 }
 
-// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@ (NONMATCHING phases 2-4 only: 11 lines of float scheduling/registers differ (orig computes scale*32 into xmm0 before the x/y copies and subtracts in xmm1; ours subtracts in xmm0); jump table, frame and the other phases match; tried: FeSetPos, named CVec2 copy + y -= off, p.x=p.x, off hoisted, constructed CVec2 store, -96 expression forms (named `off` for the tail matches))
+// FUNCTION: 0x000d3d00 ?Slot0@C_vt_003AB4A0@@ (NONMATCHING phases 2-4 only: 11 lines of float scheduling/registers differ (orig computes scale*32 into xmm0 before the x/y copies and subtracts in xmm1; ours subtracts in xmm0); jump table, frame and the other phases match; tried: FeSetPos, named CVec2 copy + y -= off, p.x=p.x, off hoisted, constructed CVec2 store, -96 expression forms (named `off` for the tail matches), FeSetPos(p.x,p.y-off) 53, CVec2 q(p.x,p.y-off) 53, p=CVec2(..) 53; `m_0c->pos = p - CVec2(0.0f, off)` gives the game's exact instruction shape (x through xmm1, subss xmm1,xmm0) but operator-'s `r` gets its own slot pair (frame 0x10 vs 8), score 38; suspect: the game's r shares p's slot: try `m_14->pos - CVec2(0,off)` without the p copy, or an inline helper whose result reuses p; best score 24)
 // Slot 0: places the shadow panel (m_0c) against the text panel (m_14) while the screen fades, and
 // slides the root node with the fade (the argument is unused).
 void C_vt_003AB4A0::Slot0(int arg)
