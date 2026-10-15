@@ -733,7 +733,7 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/race
 extern int g_numLocalRacers;                        // 0x0073A1C0
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0010d1c0 (NONMATCHING structure, callees, constants and block layout match; differs: the final-compare skip-flag store is hoisted above the last vcall (game: after the cmp), the racer pointer and the angVel copy use EDX/EAX where the game uses EAX/EDX, loop pointer EDX vs EDI; tried: inline_depth(0) for Length, skip helper/nested/goto forms, per-arm temp vs named CVec4 copy, ordered compares)
+// FUNCTION: 0x0010d1c0 (NONMATCHING only the slot-car loop pointer reload at the loop latch is EDX, game EDI; tried: skip as one || chain fixed the flag store, racer read before car fixed racer/angVel regs, named/accessor CVec4 copies worse; suspect: live range of the slot-car pointer; best score 3)
 // Per-frame update of the crash-prop timers of every racer's slot record, then of every flow car's mark.
 // table = the record table at 0x64ACE8 (g_64ACE8, caller 0x110ECB); ret 8.
 void __stdcall Func_10D1C0(CRecordTable *table, float dt)
@@ -751,20 +751,17 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
         if (!mode) {
             skip = false;
         } else {
-            if (mode->V36() != 6 && mode->V37() != 3 && mode->V37() != 4) {
+            if (mode->V36() == 6 || mode->V37() == 3 || mode->V37() == 4 || mode->V37() == 5)
+                skip = true;
+            else
                 skip = false;
-                if (mode->V37() != 5)
-                    goto modeDone;
-            }
-            skip = true;
         }
     }
-modeDone:
     for (int i = 0; i < numRacers; i++) {
         CCrashRecord *r = &table->rec[i];
         if (r->f[0] > 0.0f) {
-            SCarBody *car = (SCarBody *)g_slotCars[i].car;
             CRacer *racer = g_raceState.racers[i];
+            SCarBody *car = (SCarBody *)g_slotCars[i].car;
             ((CPartDyn *)((char *)car->damage + 0x300))->Func_12F820();
             float t;
             t = r->f[0] - dt;
