@@ -308,6 +308,35 @@ disk:
   about 0.2 s to every good variant to save about 0.3 s on each bad one. It only breaks even at a failure rate
   of about 40%, and the rate is now a few percent. The static checks in `check.py` cost microseconds instead.
 
+### Contention with agent rounds (2026-10-15)
+
+The idle-machine numbers above were not what the unattended runs got. Over the 506 runs in `build/permuter/` logged
+with 24 workers, the average was **2.6 variants/s, with 3.8 s compile + 8.7 s link per cycle**: those runs shared
+the machine with agent rounds (harness, `progress.py`, `ltcgfull.py`). Re-measured idle the same day (0xD0890,
+`frontend/widgets/C_vt_003AB538`, 60 s each, seed 1): 3 workers 8.8/s, 6 12.1/s, 12 15.2/s, 24 16.2/s. Link time
+doesn't follow TU size: the same TU logged 0.67 + 1.59 s in one run and 4.05 + 9.76 s in another.
+
+- `--jobs` now defaults to min(12, cpu_count): 24 workers add about 7% alone and take CPUs from everything else.
+- `--priority below` (the default) puts the permuter and, by inheritance, its workers and their `cl`/`link` at
+  BELOW_NORMAL: it takes idle CPU without slowing an agent waiting on its harness run (agents pay for their wait in
+  context re-reads), and runs at full speed when nothing else is.
+
+### Parser fixes from the failure log (2026-10-15)
+
+`failures.txt` of a 1200 s run on 0x9EE60 (`frontend/online/C_vt_003ABF34`) had 873 build failures in 4687 variants
+(19%), nearly all from two parser bugs, not from the mutations themselves:
+
+- **Template-ids lexed as comparisons.** `At<SLobbyGameParams>(0x131C)` became `At < SLobbyGameParams > (0x131C)`,
+  and `cmp_rewrite`, `commute`, `cast_toggle`, `flip_if` and others rewrote it into
+  `(SLobbyGameParams > &At) > (0x131C)`. `cparse.merge_template_ids` now lexes `name<plain type args>` followed by
+  `(` or `::` as one token, which `is_id` accepts.
+- **Cast scope lost before a postfix operator.** `access_simplify` turned `*((char *)&g + 5)` into
+  `(char *)&g[5]` (637 failures alone). `cparse.postfix_paren` parenthesises a base that starts with a cast or a
+  prefix operator: `((char *)&g)[5]`.
+
+After both fixes, the same function for 90 s with 12 workers: 38 build failures in 705 variants (5.4%), all of them
+link errors. Tests: `tools/test_permuter_core.py` (it includes a lex/join round trip over every src file).
+
 ## Worker processes (2026-10-03)
 
 The workers used to be threads of one Python process. The per-variant Python work (parse, mutate, typeinfo,

@@ -259,7 +259,12 @@ def main():
     ap.add_argument("va", nargs="?")
     ap.add_argument("--time", type=float, default=600, help="seconds for one function (default 600)")
     ap.add_argument("--iters", type=int, default=0, help="also stop after this many evaluated variants")
-    ap.add_argument("--jobs", type=int, default=os.cpu_count() or 4, help="parallel workers (default cpu_count)")
+    # 2026-10-15 on an idle 24-thread machine (0xD0890, 60 s each): 3 workers 8.8 variants/s, 6 12.1, 12 15.2, 24 16.2
+    ap.add_argument("--jobs", type=int, default=min(12, os.cpu_count() or 4),
+                    help="parallel workers (default min(12, cpu_count): more adds little)")
+    ap.add_argument("--priority", choices=("below", "normal"), default="below",
+                    help="process priority (default below normal, inherited by the workers and their cl/link: the "
+                         "permuter takes idle CPU without slowing agents' harness runs)")
     ap.add_argument("--seed", type=int)
     ap.add_argument("--apply", action="store_true", help="write an exact MATCH back into src/ (re-checked, restored on regression)")
     ap.add_argument("--restart", type=int, default=40, help="non-improving steps before a worker restarts from the best (40)")
@@ -286,6 +291,12 @@ def main():
                     "src/<tu>.cpp); 'none' = generic normalisations only")
     ap.add_argument("--list-mutations", action="store_true")
     a = ap.parse_args()
+    if a.priority == "below" and os.name == "nt":
+        # Before this, a permuter running beside an agent round averaged 2.6 variants/s over 506 runs (12.5 s
+        # cycles) against 16/s alone, and slowed the agents' harness runs just as much.
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        k32.SetPriorityClass(k32.GetCurrentProcess(), 0x4000)   # BELOW_NORMAL_PRIORITY_CLASS
     if a.list_mutations:
         for k, (f, w) in MUTATORS.items():
             print(f"{k:16} {w:3}  {f.__doc__}")

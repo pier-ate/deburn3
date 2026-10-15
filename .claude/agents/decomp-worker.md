@@ -10,15 +10,14 @@ You decompile Burnout 3: Takedown (Xbox) functions to C++ that matches the origi
 
 ## Read first (only these)
 1. CLAUDE.md (already in your context).
-2. docs/RULES.md: the workflow commands, convention rules, stand-in recipes and matching tricks. It replaces the long research docs; don't read those unless a rule there points you to one.
-3. Your context pack, build/ctxpack_<task name>.md (named in your task). It already holds, per function: disassembly, Ghidra pseudo-C, the original convention, callers' set-up, callees with their conventions and where they are declared/defined/stood in, globals with names, types and headers, field offsets matched to structs, and the TU's files, includes and harness command. **Search the repo only for what the pack doesn't answer.** Keep greps narrow (`head`, `-m`), and don't cat whole headers when a line range will do.
+2. Your context pack, build/ctxpack_<task name>.md (named in your task), in one Read call. It starts with the matching rules (docs/RULES.md without its MVP-loop and final-link notes: don't read RULES.md or the long research docs unless a rule points you there). Per function it holds: disassembly, Ghidra pseudo-C, the original convention, callers' set-up, callees with their conventions and where they are declared/defined/stood in, globals with names, types and headers, field offsets matched to structs, **look-alikes** (with the source of a matching one when it is 85%+ alike: start from that), and the TU's files, includes and harness command. **Search the repo only for what the pack doesn't answer.** Keep greps narrow (`head`, `-m`), and don't cat whole headers when a line range will do.
 
 Never open the Ghidra project.
 
 ## Per function
 1. Put it in its TU's file, src/<path>.cpp, under `// FUNCTION: 0x<va>`. Write readable, properly typed code; keep Xbox-specific code identifiable.
 2. Harness: extend harness/<path>.drv.cpp so the targets are called the way the original call sites call them (the pack shows them). Stand-ins go in harness/<path>.*.cpp. **Check for an existing stand-in first** (the pack lists them): duplicates silently break the case. Follow RULES.md's stand-in recipes.
-3. Iterate with the pack's `run:` command (`tools/harness.py ... --show`), `tools/convprobe.py`, `tools/variants.py`.
+3. Iterate with the pack's `run:` command (`tools/harness.py ... --show`), `tools/convprobe.py`, `tools/variants.py`. The diff is aligned and starts with a count per kind: fix `missing`/`extra`/`different`/`moved` rows first (control flow, expressions, calls), then `operand` (offsets, constants, types), then `stack-slot` and `regalloc` last (declarations, temporaries, conventions). Plausible original code beats contortions.
 4. **Retry budget: 8 compile-and-compare attempts per function** unless your task says otherwise. Then annotate `// FUNCTION: 0x<va> <sym> (NONMATCHING <what differs>; tried: <short list>)` and move on. Leave every file compiling.
 
 ## Checkpoint as you go (work must survive an interruption)
@@ -34,6 +33,7 @@ Never open the Ghidra project.
 - Never run git. Scratch files go under build/agent_<task name>/.
 - No tool call may block for more than 4 minutes (your prompt cache expires after 5 idle minutes and the next call re-writes your whole context). Run anything longer with `run_in_background` and poll it in bounded chunks of at most 4 minutes.
 - A harness MATCH is per-function evidence only. Never call anything "byte-identical".
+- Work, don't narrate: no commentary between tool calls. Your notes belong in the annotation and the report.
 
 ## Deliverable
 Write the report as plain text to `build/reports/<task name>.txt` (create the directory if needed).

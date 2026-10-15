@@ -1152,6 +1152,7 @@ class Pack:
         if va in self.idx.fn_defs:
             d = self.idx.fn_defs[va]
             out.append(f"- **already defined**: {d[0]}:{d[1]} {d[2][:160]}")
+        out += self.lookalike_lines(va)
         for h in self.tg.frame_hints(va):
             if not (hint and h.startswith("callee-pop")):
                 out.append(f"- hint: {h}")
@@ -1283,6 +1284,36 @@ class Pack:
         for c_ in [cls for cls in ([nm.rpartition("::")[0]] if "::" in (nm or "") else []) + this_cls]:
             self.want_class(c_, 0, offs=set().union(*offs.values()) if offs else (), vas=(va,))
         out.append("")
+        return out
+
+    _lookalike = None   # tools/lookalike.Index, shared by the packs of every level
+
+    def lookalike_lines(self, va):
+        """Functions whose instruction shapes are most like this one's (tools/lookalike.py), and the source of the
+        best MATCHing one when it is at least 85% alike: copy-pasted code or the same inline expanded elsewhere,
+        so its source is the best starting point."""
+        if Pack._lookalike is None:
+            try:
+                import lookalike
+                Pack._lookalike = lookalike.Index()
+            except Exception as e:   # (no build/progress.json yet, or no original): the pack works without it
+                print(f"ctxpack: no look-alikes ({type(e).__name__}: {e})", file=sys.stderr)
+                Pack._lookalike = False
+        if not Pack._lookalike:
+            return []
+        hits = [h for h in Pack._lookalike.rank(va, top=3, floor=0.75) if h[0] not in self.batch_vas]
+        if not hits:
+            return []
+        where = lambda w: f", {self.idx.fn_defs[w][0]}:{self.idx.fn_defs[w][1]}" if w in self.idx.fn_defs else ""
+        out = ["- **look-alikes** (instruction shapes, tools/lookalike.py): "
+               + ", ".join(f"{w:#x} {s:.0%} {st}{where(w)}" for w, s, st in hits)]
+        best = next((h for h in hits if h[2] == "MATCH" and h[1] >= 0.85 and h[0] in self.idx.fn_defs), None)
+        if best and self.sib_cap:
+            import lookalike
+            path, line = self.idx.fn_defs[best[0]][:2]
+            body = lookalike.source_block((path, line - 1, self.idx.lines[path]), cap=self.sib_cap)
+            out += [f"  matching source of {best[0]:#x} (start from it; diff the two disassemblies for what changes):",
+                    "```cpp"] + body + ["```"]
         return out
 
     # ---- per TU ----

@@ -1,0 +1,45 @@
+# decomp.wtf: what we borrowed (2026-10-15)
+
+[decomp.wtf](https://github.com/i12bp8/decomp.wtf) (MIT, v0.10.0 read on 2026-10-15) is an app that hands an MCP
+agent a game one function at a time, compiles each attempt with the period compiler and judges it byte for byte.
+It targets N64, PS1/PS2, GameCube/Wii, GBA and DS; "Xbox" is listed as coming, and its only x86 support is a short
+generic MSVC guide (`src/decompnet/app/guide/x86.md`). We read it for ideas, not to switch to it.
+
+## Why not switch
+
+- Its judge compiles one function alone and links it at its address. Under `/GL` + `/LTCG` a function's bytes
+  depend on its callers and callees (CLAUDE.md), which is why we have the harness, `ltcgfull.py` and the final link.
+- No XBE loader, no MSVC 7.1 / XDK toolchain; its compilers run in Linux (WSL 2 on Windows).
+- Its agents get only MCP tools, no shell; ours need `harness.py`, `convprobe.py`, `ctxpack.py` and the rest.
+- Most of what it has we already had: score-0 judge (`harness.py --score`), regression-gated shared header edits
+  (`gate.py`, `integrate.py`), claims and retry budgets (`workqueue.py`, worker prompt), a permuter
+  (`permuter.py`, far richer: 29 parsed mutators against its 7 regex rewrites, adaptive weights, static checks).
+
+## Borrowed
+
+| Idea (their file) | Ours |
+|---|---|
+| `find_similar` look-alikes (`similarity.py`, after coddog) | `tools/lookalike.py`: instruction-shape sequences (mnemonic + operand kinds), length window + cosine pre-filter, difflib ratio. ctxpack adds a "look-alikes" line per function and the source of a MATCHing one at >= 85%. |
+| Aligned, classified diff (`scoring.py` `diff`/`render_rows`) | `harness.py --show`: listings aligned on mnemonics (one extra instruction is one `>` row, not a shifted tail), each mismatch marked `!r` regalloc, `!s` stack-slot, `!i` operand, `!e` encoding, `!x` different, `!<` missing, `!>` extra, `!o` moved; a count per kind first; only mismatches with 2 rows of context; long runs shortened; 80-row cap (`--full` for all). |
+| Diff-reading priorities (`guide/workflow.md`) | worker prompt: structure (missing/extra/different/moved) first, operands next, stack slots and registers last. |
+| "Be brief: work, don't narrate" (`app/tools.py` prompts) | worker and escalation prompts. |
+| Lean context | the pack's copy of RULES.md drops the MVP-promotion section and the MVP-loop/final-link one-liners (`mkbatch.worker_rules`): 114 KB to 60 KB, about 13k tokens less in every worker context, re-read on every call. |
+
+## Not borrowed, and why
+
+- **Autopilot** (compile every function's machine draft unchanged, keep what matches): it pays on MIPS, where m2c
+  drafts of small IDO/GCC functions often match as is. Ghidra's x86 pseudo-C of LTCG code doesn't compile as is,
+  and only about 20 game functions are still unattempted.
+- **Their permuter's speed.** Their attempt is one single-function compile (milliseconds); ours is a `/GL` compile
+  plus a `/LTCG` link, where code generation happens (about 0.3 s alone). The larger loss was contention: the
+  unattended runs averaged 2.6 variants/s against 16/s on an idle machine. Fixed with a lower default `--jobs` and
+  below-normal priority, and the failure log showed two parser bugs (19% of variants failing to build, now 5%).
+  See permuter.md "Contention with agent rounds" and "Parser fixes from the failure log".
+- **Collaboration rooms, GUI, decomp.dev catalog, installers:** not needed for a private, single-machine project.
+
+## Look-alike coverage (2026-10-15)
+
+2621 of 4269 game functions match. Of the 1621 NONMATCHING ones, 12 have a matching look-alike at >= 0.9, 41 at
+>= 0.8 and 210 at >= 0.6 (`python tools/lookalike.py --all --floor 0.6`). The duplicates were matched long ago;
+the tool helps most when new code (or a newly split TU) arrives, and as a "what should this look like" hint for
+escalations.

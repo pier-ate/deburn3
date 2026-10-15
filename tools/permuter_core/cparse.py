@@ -16,7 +16,7 @@ TOKEN_RE = re.compile(r"""
 |(?P<op>>>=|<<=|\.\.\.|::|->|\+\+|--|<<|>>|<=|>=|==|!=|&&|\|\||\+=|-=|\*=|/=|%=|&=|\|=|\^=|[{}()\[\];,.?:~!%^&*+\-=/<>|])
 """, re.S | re.X)
 
-ID_RE = re.compile(r"[A-Za-z_]\w*$")
+ID_RE = re.compile(r"[A-Za-z_]\w*(?:<[^<>]*>)?$")     # (with a template-id merged by merge_template_ids)
 NUM_RE = re.compile(r"(?:0[xX][0-9a-fA-F]+|\d|\.\d)")
 TYPE_KW = {"int", "unsigned", "signed", "char", "short", "long", "float", "double", "bool", "void", "__int64",
            "const", "volatile", "struct", "class", "enum", "wchar_t"}
@@ -42,6 +42,32 @@ def lex(text):
         if k in ("ws", "comment"):
             continue
         out.append(m.group())
+    return merge_template_ids(out)
+
+
+_TARG = {"*", "&", "::", ",", "const", "unsigned", "signed"}
+
+
+def merge_template_ids(toks):
+    """`At < char > ( 0x13A8 )` -> `At<char> ( 0x13A8 )`: a template-id followed by `(` or `::` becomes one opaque
+    token, so no mutator reads its angle brackets as comparisons (cmp_rewrite/commute/cast_toggle turned
+    `At<SLobbyGameParams>(0x131C)` into `(SLobbyGameParams > &At) > (0x131C)`: hundreds of build failures per run
+    in frontend/online, which uses Field/At accessors). Only plain type arguments (identifiers, *, &, ::, const,
+    unsigned/signed, commas, numbers) qualify; a real `a < b > (c)` comparison chain doesn't occur in this code."""
+    out, i, n = [], 0, len(toks)
+    while i < n:
+        t = toks[i]
+        if ID_RE.match(t) and t not in STMT_KW and i + 1 < n and toks[i + 1] == "<":
+            j = i + 2
+            while j < n and j - i < 12 and (ID_RE.match(toks[j]) or toks[j] in _TARG or NUM_RE.match(toks[j])):
+                j += 1
+            if j < n and j > i + 2 and toks[j] == ">" and j + 1 < n and toks[j + 1] in ("(", "::"):
+                arg = " ".join(toks[i + 2:j]).replace(" *", "*").replace(" &", "&").replace(" , ", ", ")
+                out.append(f"{t}<{arg}>")
+                i = j + 1
+                continue
+        out.append(t)
+        i += 1
     return out
 
 
@@ -650,6 +676,16 @@ def needs_paren(toks, ctx):
 
 def paren(toks, ctx):
     return ["("] + toks + [")"] if needs_paren(toks, ctx) else list(toks)
+
+
+def postfix_paren(toks, ctx):
+    """paren() for the base of a postfix operator ([ ], ->, ., call): a prefix operator or cast binds looser than
+    those, so `(char *)&g` + [5] must become `((char *)&g)[5]` (unparenthesised it indexes g: 637 build failures of
+    access_simplify in one permuter run, frontend/online 0x9EE60)."""
+    if len(toks) > 1 and (toks[0] in ("*", "&", "!", "-", "+", "~", "++", "--", "sizeof", "new", "delete")
+                          or (toks[0] == "(" and match_close(toks, 0) != len(toks) - 1)):
+        return ["("] + list(toks) + [")"]
+    return paren(toks, ctx)
 
 
 def top_ops(toks, flags, ops):

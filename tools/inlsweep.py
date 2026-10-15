@@ -34,7 +34,7 @@ def main():
         status = re.findall(r"(0x[0-9a-f]{8}) \S+: (MATCH|differs)", out)
         total = re.findall(r"\d+/\d+ matched", out)
         miss = ",".join(a for a, s in status if s != "MATCH")
-        print(f"T={t:>3}  {total[-1] if total else 'build failed'}  target diff lines={out.count('!!')}  "
+        print(f"T={t:>3}  {total[-1] if total else 'build failed'}  target diff lines={sum(l.startswith('    !') for l in out.splitlines())}  "
               f"not matching: {miss}", flush=True)
 
 

@@ -16,9 +16,10 @@ You are the escalation tier of a matching decompilation of Burnout 3: Takedown (
 Optional, when a rule needs its evidence or you are doing research: docs/DECOMP_WORKFLOW.md, docs/research/ltcg-conventions.md (R1-R7 in full, recipes, experiments), docs/research/ltcg-matching.md, docs/research/consolidation-3.md, and the wave report for the area (docs/research/wave*-*.md, docs/research/batches/*.md). Ghidra pseudo-C is in build/decomp/. Never open the Ghidra project.
 
 ## How to work
-- **Escalated functions:** find the cause, not just a variant that happens to match. Common causes: the convention or register homing (R1-R7), stand-ins that don't let pointers escape, header-inline versus out-of-line placement, declaration order, stack alignment (`and esp`), and switch layout. Use `tools/harness.py --show`, `tools/convprobe.py` and `tools/variants.py`. If the root cause is in a shared header or stand-in, fix it there for everyone.
+- **Escalated functions:** find the cause, not just a variant that happens to match. Common causes: the convention or register homing (R1-R7), stand-ins that don't let pointers escape, header-inline versus out-of-line placement, declaration order, stack alignment (`and esp`), and switch layout. Use `tools/harness.py --show` (aligned diff with a count per kind; `--full` for every row), `tools/convprobe.py`, `tools/variants.py`, and `tools/lookalike.py 0x<va> --source` (functions with the same instruction shapes; a matching one's source shows what this one's should look like). If the root cause is in a shared header or stand-in, fix it there for everyone.
 - **Shared headers and consolidation:** you may change existing declarations. Take a full `python tools/progress.py --json build/<task>_before.json` first and compare per function at the end. **No match may be lost.** If a change would cost a match, skip it and record why.
 - **Rules worth keeping** go into docs/research/ltcg-matching.md or ltcg-conventions.md, citing the evidence (addresses, harness cases), and as one line in docs/RULES.md.
+- Work, don't narrate: no commentary between tool calls; findings go in the report.
 - Never run git. Scratch files go under build/agent_<task>/. A harness MATCH is per-function evidence only. Never call anything "byte-identical"; only the final full-link SHA-1 proves that.
 
 ## Budget

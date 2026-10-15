@@ -1019,7 +1019,7 @@ def access_simplify(root, ctx, rng):
                     j = plus[0]
                     idx = strip_parens(inner[j + 1:])
                     base = inner[:j]
-                    rep = (paren(base, ctx) + ["[", *idx, "]"]) if idx != ["0"] else ["*"] + paren(base, ctx)
+                    rep = (postfix_paren(base, ctx) + ["[", *idx, "]"]) if idx != ["0"] else ["*"] + paren(base, ctx)
                     setattr(s, attr, toks[:k] + rep + toks[c + 1:])
                     return True
             # ( X + 0 )  ->  X

@@ -58,7 +58,7 @@ def main():
                     status, n = ln.split(":")[-1].strip(), cnt
                     break
                 cnt = 0
-            elif "!!" in ln:
+            elif ln.startswith("    !"):     # a mismatch row of harness.render_diff
                 cnt += 1
         if status == "?":
             status = "ERR " + (out.strip().splitlines() or [""])[-1][:150]

@@ -26,6 +26,7 @@ match exactly. Call targets and absolute addresses (anything that is a
 relocated pointer in either image) are masked, since layouts differ.
 """
 import argparse
+import collections
 import os
 import re
 import shlex
@@ -312,12 +313,102 @@ def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pai
         for c in sorted(set(conflicts))[:8]:
             print(f"         {c}")
     if show or not ok:
-        w = max(len(s) for s in a) + 2
-        for k in range(len(eq)):
-            x = a[k] if k < len(a) else ""
-            y = b[k] if k < len(b) else ""
-            print(f"    {'  ' if eq[k] else '!!'} {x:<{w}} {y}")
+        print(render_diff(diff_rows(orig_ins, new_ins, a, b, orig_img, new_img), full=show == "full"))
     return ok
+
+
+# Diff display (after decomp.wtf's scoring.render_rows): the two listings are aligned on their mnemonic sequences,
+# so one extra instruction shows as one '>' row instead of shifting every later pair; each mismatch says what kind
+# it is. Display only: compare() decides MATCH as before. Row markers (column 4-5; diff rows all start with '!'):
+KINDS = {"r": "regalloc", "s": "stack-slot", "i": "operand", "e": "encoding", "x": "different", "<": "missing",
+         ">": "extra", "o": "moved"}
+_REG = re.compile(r"^(e?[abcd]x|[abcd][lh]|e?[sd]il?|e?[sb]pl?|xmm\d|mm\d|st\(\d\)|st)$")
+_TOK = re.compile(r"st\(\d\)|[\w.]+|\S")
+_STACK = re.compile(r"\b(esp|ebp)\b")
+
+
+def _kind(x, y, sx, sy, orig_img, new_img):
+    if same(x, y, orig_img, new_img, []):
+        return " " if sx == sy else "e"
+    tx, ty = _TOK.findall(x), _TOK.findall(y)
+    if len(tx) == len(ty):
+        d = [(p, q) for p, q in zip(tx, ty) if p != q]
+        if all(_REG.match(p) and _REG.match(q) for p, q in d):
+            return "r"
+        if all(NUM.fullmatch(p) and NUM.fullmatch(q) for p, q in d) and _STACK.search(x):
+            return "s"
+    return "i"
+
+
+def diff_rows(orig_ins, new_ins, a, b, orig_img, new_img):
+    """[(marker, original offset or None, original text, our text)], aligned (difflib on mnemonics)."""
+    from difflib import SequenceMatcher
+    o_lo = orig_ins[0].address
+    sm = SequenceMatcher(None, [i.mnemonic for i in orig_ins], [i.mnemonic for i in new_ins], autojunk=False)
+    rows = []
+    for op, a0, a1, b0, b1 in sm.get_opcodes():
+        if op == "equal":
+            for i, j in zip(range(a0, a1), range(b0, b1)):
+                k = _kind(a[i], b[j], orig_ins[i].size, new_ins[j].size, orig_img, new_img)
+                rows.append((k, orig_ins[i].address - o_lo, a[i], b[j]))
+            continue
+        for k in range(max(a1 - a0, b1 - b0)):
+            i, j = a0 + k if a0 + k < a1 else None, b0 + k if b0 + k < b1 else None
+            rows.append(("x" if i is not None and j is not None else "<" if i is not None else ">",
+                         orig_ins[i].address - o_lo if i is not None else None,
+                         a[i] if i is not None else "", b[j] if j is not None else ""))
+    # an instruction that is only in the wrong place (it is missing on one side and extra on the other) is "moved"
+    key = lambda t: NUM.sub("#", t)
+    missing = collections.Counter(key(t) for m, _, t, _ in rows if m in "x<")
+    extra = collections.Counter(key(u) for m, _, _, u in rows if m in "x>")
+    moved = missing & extra
+    return [("o" if m in "x<>" and ((t and moved[key(t)]) or (u and moved[key(u)])) else m, off, t, u)
+            for m, off, t, u in rows]
+
+
+def render_diff(rows, full=False, context=2, max_rows=80, run=6):
+    """A summary line (counts per kind), then the mismatching rows with `context` rows around them; runs of more
+    than `run` missing/extra rows are shortened, and output stops after `max_rows` rows (fix those first).
+    full=True prints every row."""
+    counts = collections.Counter(m for m, *_ in rows if m != " ")
+    n_o = sum(1 for r in rows if r[1] is not None)
+    n_n = sum(1 for r in rows if r[3])
+    head = (", ".join(f"{n} {KINDS[m]}" for m, n in counts.most_common()) or "instructions agree") \
+        + f" (orig {n_o} insns, ours {n_n})"
+    w = min(max((len(r[2]) for r in rows), default=10) + 2, 48)
+    line = lambda r: (f"    {'!' + r[0] if r[0] != ' ' else '  '} {'' if r[1] is None else f'+{r[1]:x}':>5}  "
+                      f"{r[2]:<{w}}| {r[3]}")
+    out = [f"    diff: {head}"]
+    if full:
+        return "\n".join(out + [line(r) for r in rows])
+    show = set()
+    for k, r in enumerate(rows):
+        if r[0] != " ":
+            show.update(range(max(0, k - context), min(len(rows), k + context + 1)))
+    order, prev, p = sorted(show), -1, 0
+    while p < len(order):
+        k = order[p]
+        if k != prev + 1:
+            out.append("    ...")
+        m, j = rows[k][0], k
+        while m in "<>" and j + 1 < len(rows) and rows[j + 1][0] == m:
+            j += 1
+        if j - k + 1 > run:
+            out += [line(rows[k]), line(rows[k + 1]), f"    ... {j - k - 2} more {KINDS[m]} rows ...", line(rows[j])]
+            prev = j
+            while p < len(order) and order[p] <= j:
+                p += 1
+        else:
+            out.append(line(rows[k]))
+            prev, p = k, p + 1
+        if len(out) > max_rows and p < len(order):
+            out.append(f"    ... {sum(1 for r in rows[prev + 1:] if r[0] != ' ')} more mismatches not shown "
+                       f"(fix these first; --full prints everything)")
+            break
+    else:
+        if prev != len(rows) - 1 and order:
+            out.append("    ...")
+    return "\n".join(out)
 
 
 # Score weights (tools/permuter.py). An instruction pair that differs only in operands (registers, displacements,
@@ -415,7 +506,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cases", nargs="+")
     ap.add_argument("--flags", default=DEFAULT_FLAGS)
-    ap.add_argument("--show", action="store_true")
+    ap.add_argument("--show", action="store_true",
+                    help="print each target's diff: a summary line, then the mismatching rows with context (see render_diff)")
+    ap.add_argument("--full", action="store_true", help="with --show, print every row of the aligned listing")
     ap.add_argument("--dump", action="append", default=[], metavar="SUBSTRING",
                     help="disassemble every built function whose map symbol contains SUBSTRING (stand-ins, callers, "
                          "HarnessEntry...) to see the convention LTCG chose; may be repeated")
@@ -505,7 +598,8 @@ def main():
         n = func_insns(text[sva - tva:], sva, n_end)
         only = {int(x, 16) for x in args.only}
         pairs = []
-        ok = compare(o, n, orig_img, new_img, args.show and (not only or va in only), out_pairs=pairs)
+        want_show = args.show and (not only or va in only)
+        ok = compare(o, n, orig_img, new_img, ("full" if args.full else True) if want_show else False, out_pairs=pairs)
         matched += ok
         # esc62: a MATCH masks addresses, so check that each data operand is the game's object (tools/datacheck.py).
         # Reported as `  0x<va> DATA? <kind> ...` lines after the status line; MATCH still counts as MATCH.
