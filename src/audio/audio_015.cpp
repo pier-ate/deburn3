@@ -1683,7 +1683,7 @@ void CTrackAudio::Func_14D2C0(CCarEntity *car)
     }
 }
 
-// FUNCTION: 0x0014f130 ?Func_14F130@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING same EBX=0-at-entry cause as 0x14D5F0 (cmp al,bl forms, byte ctor stores from BL, FindBankSound result reloaded from its stack slot after Jitter); ours uses imm/test forms with a 0x4c-sized frame difference; body, calls and constants line up; tried: zero as int and bool; esc32: with the ClampedDot/0x3EC414 harness fixes everything matches except that the game reloads params.m_sound from its slot after Jitter, where ours keeps it in ESI, so the priority is computed in CL; tried: Jitter*freqScale in parentheses, reassigning freqScale, staging through m_frequency)
+// FUNCTION: 0x0014f130 ?Func_14F130@CTrackAudio@@QAEXPBUCVec4@@M_N@Z (NONMATCHING best score 40; sv32_10: an inline helper reading p->m_sound through a CSoundParams pointer gave the same diff; same EBX=0-at-entry cause as 0x14D5F0 (cmp al,bl forms, byte ctor stores from BL, FindBankSound result reloaded from its stack slot after Jitter); ours uses imm/test forms with a 0x4c-sized frame difference; body, calls and constants line up; tried: zero as int and bool; esc32: with the ClampedDot/0x3EC414 harness fixes everything matches except that the game reloads params.m_sound from its slot after Jitter, where ours keeps it in ESI, so the priority is computed in CL; tried: Jitter*freqScale in parentheses, reassigning freqScale, staging through m_frequency)
 // Starts the one-shot cue of the window m_6E8..m_6EC (state byte +0x8C8 = 20) and drops the voice at +0x87C when
 // +0x8E4 is set; louder when +0x8DF is set, farther and louder-in-range in a replay. `zero` picks the priority
 // (this=EAX, pos/t/zero on the stack, ret 0xC).
