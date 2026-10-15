@@ -771,7 +771,9 @@ void ScoreComboPostC(CScoreCombo *combo)
     combo->Post(0x36, g_awardValueC, 1, false);
 }
 
-// FUNCTION: 0x00197920 ?Func_197920@@YIXPAUCRaceProgress@@H@Z (NONMATCHING float window test: orig addss xmm0,[g] then comiss time,xmm0 / ja, ours loads g into xmm1 and compares lim,[time] / jb; tried: mark+g vs g+mark, !(t>lim), named lim/t locals, nested ifs; M39: in-place `mark += g` with !(t > mark), `if (t > mark) {} else if`: worse, 25 lines)
+// FUNCTION: 0x00197920 ?Func_197920@@YIXPAUCRaceProgress@@H@Z
+// esc82: the window test is `!(time > field + g)` with the field read twice (no local): a `mark` local
+// gives `g + mark` into a new XMM register; `t <= lim` gives comiss lim,[time] / jb.
 // Remembers `arg`'s attacker id in the per-racer slot table (8 entries at +0x3E8, time at +0x3F0).
 void __fastcall Func_197920(CRaceProgress *p, int arg)
 {
@@ -779,11 +781,8 @@ void __fastcall Func_197920(CRaceProgress *p, int arg)
         return;
     if (RacerNoAwards((CRacer *)RacerOf(p)))
         return;
-    float mark = RawAt<float>(p, 0x5F0);
-    if (mark != -1.0f) {
-        float lim = mark + g_scoreWindow;
-        float t = p->time;
-        if (t <= lim && RawAt<int>(p, 0x5EC) != 0) {
+    if (RawAt<float>(p, 0x5F0) != -1.0f) {
+        if (!(p->time > RawAt<float>(p, 0x5F0) + g_scoreWindow) && RawAt<int>(p, 0x5EC) != 0) {
             RawAt<bool>(p, 0x5E5) = true;
             RawAt<bool>(p, 0x5E6) = true;
             RawAt<float>(p, 0x5E8) = p->time;

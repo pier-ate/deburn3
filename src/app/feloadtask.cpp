@@ -268,7 +268,17 @@ struct SFeBuf
     char *m_read, *m_end, *m_write;     // +0x08, +0x0C, +0x10
 };
 
-// FUNCTION: 0x000151d0 ?StreamReady@CFeLoader@@ (NONMATCHING only the buffer-pointer stores differ: the game loads the size first, stores read=base, end=base+size, then reloads read for write; here write is hoisted before the end store; tried: m_270 from m_26c/m_25c, SFeBuf struct view, variants with write=d->m_26c)
+// Points an empty buffer at `base` (esc82: an inlined helper; its `size` argument is read before the
+// pointer stores, as in the game).
+static __forceinline void FeBufInit(SFeBuf *b, char *base, int size)
+{
+    b->m_read = base;
+    b->m_end = b->m_read + size;
+    b->m_write = b->m_read;
+    b->m_active = true;
+}
+
+// FUNCTION: 0x000151d0 ?StreamReady@CFeLoader@@
 // Once the loader is closed (0x18) sets up its packet buffer, then opens the current movie's file
 // (one step per call); true when the open succeeded or has nothing to do.
 bool CFeLoader::StreamReady()
@@ -277,11 +287,7 @@ bool CFeLoader::StreamReady()
     switch (d->m_state) {
     case 0x18: {
         memset(d->m_25c, 0, g_feStreamBytes);
-        SFeBuf *b = (SFeBuf *)&d->m_264;
-        b->m_read = d->m_25c;
-        b->m_end = b->m_read + g_feStreamBytes;
-        b->m_write = b->m_read;
-        b->m_active = true;
+        FeBufInit((SFeBuf *)&d->m_264, d->m_25c, g_feStreamBytes);
         d->m_state = 2;
     }
         // fall through

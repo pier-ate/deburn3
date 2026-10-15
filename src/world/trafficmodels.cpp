@@ -365,32 +365,34 @@ unsigned char CTrafficWorld::RandomLane()
     return m_laneChoice[2];
 }
 
-// FUNCTION: 0x001a38f0 (NONMATCHING null case should be an in-line ret before the pushes (jne/ret); mine jumps to the shared epilogue; tried: early return, if-body, else-return)
+// FUNCTION: 0x001a38f0
+// esc82: `if (!d) return 0;` puts the null exit's `ret` before the pushes (game: test/jne/ret); a
+// wrapping `if (d) {..} return d;` jumps to the shared epilogue.
 CTrafficDriver *CTrafficWorld::PopPending()
 {
     CTrafficDriver *d = m_pendingHead;
-    if (d != 0) {
-        m_pendingHead = (CTrafficDriver *)d->m_108;
-        d->m_108 = 0;
-        SetSlotBit(m_freeDrivers, d->m_index);
-        m_numPending++;
-        d->m_174 |= 1;
-        if (m_pendingHead == 0)
-            m_pendingTail = 0;
-    }
+    if (!d)
+        return 0;
+    m_pendingHead = (CTrafficDriver *)d->m_108;
+    d->m_108 = 0;
+    SetSlotBit(m_freeDrivers, d->m_index);
+    m_numPending++;
+    d->m_174 |= 1;
+    if (m_pendingHead == 0)
+        m_pendingTail = 0;
     return d;
 }
 
-// FUNCTION: 0x001a3a10 (NONMATCHING same early ret layout as PopPending; Reset call is a stand-in)
+// FUNCTION: 0x001a3a10
 CTrafficCar *CTrafficWorld::AdvanceRouteCursor()
 {
     CTrafficCar *c = m_routeCursor;
-    if (c != 0) {
-        m_routeCursor = GetTrafficCar(c->behind);
-        c->Reset();
-        SetSlotBit(m_freeRoutes, c->m_49);
-        c->m_flags |= CARFLAG_FREE;
-    }
+    if (!c)
+        return 0;
+    m_routeCursor = GetTrafficCar(c->behind);
+    c->Reset();
+    SetSlotBit(m_freeRoutes, c->m_49);
+    c->m_flags |= CARFLAG_FREE;
     return c;
 }
 

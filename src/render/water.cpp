@@ -647,7 +647,17 @@ void FeViewDrawPasses(CFeViewRecord *rec)
     }
 }
 
-// FUNCTION: 0x0003d9e0 (NONMATCHING 1 pair: lea edx,[esi+0x500] is emitted before push esi (game: push esi first); tried: passing 0 vs h as dummy ECX, this-cast vs self base, hoisted block local, stand-in read order)
+// Copies the render target's +0x78/+0x7C pair to the manager and refreshes its view block. esc82: an
+// inlined helper (every game caller, 0x135C7 / 0x3DA87 / 0x1AE7AB, stores +0x99C between `push gm` and
+// the call, the +0x7C value in the target's register).
+static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
+{
+    *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
+    *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
+    UpdateViewBlock(0, (char *)gm + 0x500, gm);
+}
+
+// FUNCTION: 0x0003d9e0 (NONMATCHING 1 pair: the game sets EDX = gm+0x500 before `push gm`, ours pushes first (R9 order of UpdateViewBlock's declaration?); esc82: the RefreshViewBlock helper fixed the +0x998/+0x99C registers and store placement (7 -> 2 rows); before: passing 0 vs h as dummy ECX, this-cast vs self base, hoisted block local, stand-in read order)
 // Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
 // the letterbox bars. Then records the active render target's size, resets the view origin and
 // refreshes the shader constants.
@@ -672,10 +682,7 @@ void CGraphicsManager::RenderWater(int pass)
     *(int *)(self + 0x9A4) = h;
     *(int *)(self + 0x990) = 0;
     *(int *)(self + 0x994) = 0;
-    *(int *)(self + 0x998) = *(int *)(target + 0x78);
-    void *block = self + 0x500;
-    *(int *)(self + 0x99C) = *(int *)(target + 0x7C);
-    UpdateViewBlock(h, block, this);
+    RefreshViewBlock(this, target);
 }
 
 extern bool g_752D80;                                            // 0x00752D80 (gamemodes/modec.h)
