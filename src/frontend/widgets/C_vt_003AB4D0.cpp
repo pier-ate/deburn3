@@ -116,21 +116,19 @@ void CFeFlashSprite::Init(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *
     p.m_2c = 1.0f;
 }
 
-// FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z  (NONMATCHING: control flow identical, register allocation only: t arrives in XMM1 in the game, XMM2 here, and the game hoists the 2.0 and 1.0 constants only; tried: (this,t), (this,unused,t), source branch order; esc11: the game loads 0.5 into XMM2 after the zero compare (reusing the (int)t temp) while ours loads all three constants at entry; tried int local, implicit int->float, whole local, f*2 local, ternary, t >= 0.5)
+// FUNCTION: 0x000d7730 ?SetPhase@CFeFlashSprite@@QAEXMM@Z
 // Two triangle waves of the time t: m_24 goes 0 -> 1 -> -1 -> 0 over each unit (-1 before 0),
 // m_28 ramps 0 -> 1 over the first half.
 void CFeFlashSprite::SetPhase(float unused, float t)
 {
     float f = t - (float)(int)t;
-    float a;
     if (t < 0.0f) {
-        a = -1.0f;
+        p.m_24 = -1.0f;
     } else if (f >= 0.5f) {
-        a = (f - 1.0f) * -2.0f;
+        p.m_24 = (f - 1.0f) * -2.0f;
     } else {
-        a = f * 2.0f;
+        p.m_24 = f * 2.0f;
     }
-    p.m_24 = a;
     if (0.5f <= t)
         p.m_28 = 1.0f;
     else
