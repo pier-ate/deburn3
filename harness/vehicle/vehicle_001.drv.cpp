@@ -20,7 +20,7 @@ char       *g_text;
 float       g_worldTime;                // 0x0060EA20
 static bool TalkCb(int id, char talking, void *user) { g_text = (char *)user + id + talking; return id != 0; }
 // 0x104840 / 0x104CA0 are reached through other TUs (several callers): keep them out of line.
-PIN_FUNC(Func_104840);
+// 0x104840 not pinned: the game's callers never set ECX (LTCG dropped the unused first param, car stays EDX).
 typedef void (CPlayerCar::*PFN_104CA0)(float);
 PIN_METHOD(CPlayerCar, Func_104CA0, PFN_104CA0);
 
