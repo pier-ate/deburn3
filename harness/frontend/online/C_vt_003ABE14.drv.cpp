@@ -12,6 +12,9 @@ CTextBank *g_textBank;
 #define ONL_CDDD0
 #define ONL_PROMPTTEXTS
 #define ONL_ALIGNED_CALLEE
+// esc96: CCC90 not W, SetPromptTexts W (the game's alignment classes). State3 0xB03B0 then saves EDI around Poll
+// only and does not pad; Slot0 0xAF960 still counts 4 NEED callees (State0/State1/State4/PollPrompt) and realigns.
+#define ONL_FAITHFUL_W
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #include "online_standins.h"
 #include "common/align.h"
@@ -72,7 +75,7 @@ bool C_vt_003AB560::Func_BC490(char *out)
     return true;
 }
 
-// 0xB03B0 State3 is a real function now (src). Its NONMATCHING pad (push ecx) is the alignment mode.
+// 0xB03B0 State3 is a real function now (src). Its old pad (push ecx) came from a W CCC90 stand-in (esc96).
 void COnlineScreen3ABE14::Slot1() {}    // 0x20CD0, the shared empty function
 COnlineScreen3ABE14 g_screen6DF4;
 void (*volatile g_onlPinCb)(bool, void *);

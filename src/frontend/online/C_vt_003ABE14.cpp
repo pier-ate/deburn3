@@ -273,7 +273,7 @@ void COnlineScreen3ABE14::CancelWait()
     }
 }
 
-// FUNCTION: 0x000afc00 (NONMATCHING only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
+// FUNCTION: 0x000afc00 (NONMATCHING esc96: under the driver's ONL_FAITHFUL_W model (CCC90 not W) ours lost the entry pad and calls CCC90 before `push esi/edi` (score 34 -> 74): the takers' aligned entry no longer reaches it, ALIGN_TAKE and an aligned SendEnteredText did not restore it; before that, only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
 void OnlineShowPrompt(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_w0E70.m_active)
@@ -318,7 +318,9 @@ void OnlineSetLeavePrompt(bool variant, void *user)
         FeSetPrompt(2, g_textBank->strings[0x4a], 0, false);
 }
 
-// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@ (NONMATCHING only case 1 differs: ours keeps EDI for CCC90 this and pads push ecx, orig pops EDI after Poll and uses mov ecx,imm; tried: switch form, store order = game now, return vs break, extra W callee; a non-W CCC90 stand-in MATCHes this function but breaks 8 others whose game code pads - suspect: harness-wide CCC90 alignment class, not this source; best score 33)
+// FUNCTION: 0x000b03b0 ?State3@COnlineScreen3ABE14@@
+// Not NEED (Poll, CCC90 and Play hold no aligned object), so Slot0 does not align for it: EDI is saved around the
+// Poll call only and case 1 reloads the widget address for CCC90 (esc96).
 void COnlineScreen3ABE14::State3()
 {
     switch (g_widgetMgr.m_w0E70.Poll(0, true)) {

@@ -3168,3 +3168,27 @@ which callers show "reads" (stores kept after the call) and which show "no write
 across it), then give the body an access to a local that compiles away: a reference/pointer read for "reads
 only", a write through a pointer for "writes". A reference to a local (`const int &result = status`) survives
 into the summary; `*&x` does not (folded by the front end).
+
+## esc96: read a callee's W class off the callers that do NOT align for it
+
+State3 0xB03B0 (COnlineScreen3ABE14, `this` on the stack) differed only in case 1: ours `push ecx` pad + `push edi`
+for the whole function + `mov ecx,edi` for Func_CCC90, the game `push edi; mov edi,0x550DA0; call Poll; pop edi`
+and `mov ecx,0x550DA0` with no pad. Cause: the harness stand-in of Func_CCC90 0xCCC90 held a CVec2 (W). W makes
+every caller NEED; State3 then became AE through the provider Slot0 0xAF960 and our compiler gave it a fixed frame
+(pad, EDI kept, constant CSE'd into it). A W callee changes the caller's register allocation, not only its pad.
+
+How to find the real class: alignscan's per-callee marks on the provider. Slot0 (realign8) calls six functions;
+exactly the two that call nothing but Poll 0xCD2A0 / CCC90 / Play 0x141010 (State3, PollAccept 0xB0160) are
+"MIXED" (not aligned for), the other four (State0/State1 via CDDD0 0xCDDD0, State4 via SetPromptTexts 0xCBE40,
+PollPrompt via CDDD0) are AE and pad. So Poll, CCC90 and Play are not W; SetPromptTexts (realign16, `and esp,-16`
+with a CVec4) is W as well: OnlineSetLeavePrompt 0xB01F0 and State4 0xB0270 pad for it. The four NEED callees are
+also what makes Slot0 a provider (>= 4; in our compiler the count includes callees that are only NEED: removing
+the CCC90 CVec2 alone dropped Slot0's `and esp,-8` and 7 more matches with it).
+Model: `ONL_FAITHFUL_W` in harness/frontend/online/online_standins.h (CCC90 without the CVec2; SetPromptTexts with
+a deleted `double` next to its CVec4). C_vt_003ABE14: 0xB03B0 MATCH, 9/9 others kept (10/12). Two more findings:
+- NEED through a callee does not make a caller pad: a CCC90 that is only NEED (calls a W leaf, pads itself) left
+  OnlineSetLeavePrompt unpadded; NEED is depth 1 (align.h). A pinned (address-taken) W function behaves the same.
+- Switching every frontend/online driver to the faithful model lost 7 matches (0xB44D0, 0xB4520, 0xA98E0, 0xA5E70,
+  0xA5E30, 0xA8E60, 0xA93B0): those drivers' aligned helpers were tuned to the W CCC90 (e.g. A5E70 is reached only
+  by tail jumps from 0xA5E30; A93B0's NEED comes from 0xA84A0, a `sub esp,8` AE frame = likely W in the game, a
+  NONMATCHING src body without that object here). The default stays the old model; per-TU migration is open work.

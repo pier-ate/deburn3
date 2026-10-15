@@ -182,12 +182,17 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 
 #ifdef ONL_CCC90
 // 0xCCC90 C_vt_003AB5A0::Func_CCC90: this=ECX; calls out.
+// esc96: the game's CCC90 is NOT W (no aligned object of its own; the original's State3 0xB03B0 and PollAccept
+// 0xB0160, which call only Poll/CCC90/Play, are the two callees of the provider Slot0 0xAF960 it does not align
+// for), and SetPromptTexts 0xCBE40 IS W. ONL_FAITHFUL_W selects that model (CCC90 without the CVec2,
+// SetPromptTexts with a deleted double). The old model (W CCC90) is kept as the default because the other
+// drivers were tuned to it: switching all of them lost 7 matches (esc96 report).
 void C_vt_003AB5A0::Func_CCC90()
 {
     ((COnlPinned *)this)->Touch();
     g_onlSink[14] = 1;
-#ifdef ONL_ALIGNED_CALLEE
-    CVec2 v(1.0f, 2.0f);                // the game's CCC90 (0xE1C bytes) holds aligned locals too
+#if defined(ONL_ALIGNED_CALLEE) && !defined(ONL_FAITHFUL_W)
+    CVec2 v(1.0f, 2.0f);                // old model: CCC90 as W
     g_onlAlignedPtr = &v;
 #endif
 }
@@ -216,6 +221,11 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
     CVec4 v16;
     v16.v = _mm_setzero_ps();
     s_v16 = &v16;
+#ifdef ONL_FAITHFUL_W
+    // ...but it is W as well (esc96): a deleted 8-class object (a double, no code). The game's State4 0xB0270 and
+    // OnlineSetLeavePrompt 0xB01F0 pad for it, while State3 0xB03B0 (Poll, CCC90, Play only) does not pad.
+    { double onl_w = 0.0; (void)onl_w; }
+#endif
 #endif
 }
 #endif
