@@ -196,7 +196,8 @@ void BuildHull128180(CPartHull *hull, const CVec4 *src)
 }
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise (0x11640) out of line here; the rest is expanded by hand
-// FUNCTION: 0x00128680 (NONMATCHING body, case order, constants and the rep movsd copy match instruction for instruction; only the out pointer: the game receives it directly in EBX (caller-pop, frame 0x58), we take it from the stack ([ebp+8], ret 4, frame 0x54); tried: struct return (slot goes to the stack the same way), out/part declaration orders, caller helper with CMatrix locals vs global out matrices vs calls directly in HarnessEntry)
+// FUNCTION: 0x00128680
+// (EBX `out` came from the harness: an extra driver caller copying CVec4 rows of the result re-homed it on the stack.)
 // The rest-pose matrix of a part type from the model: types 2 and 3 are an identity basis at a model
 // point pushed along the (normalised) axis between two others by the projection of a third; the rest
 // are the model's slot matrices. (The game returns the matrix through a hidden slot in EBX; written as

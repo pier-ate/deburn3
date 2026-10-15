@@ -67,14 +67,8 @@ static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CV
     AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
 }
 
-// 0x131964 / 0x13197f (in 0x1318f0, an aligned frame): the anchors m_50 / m_60 are the translations of the model's part matrices.
-CMatrix g_partMatA, g_partMatB;
-void *volatile harness_escape_pm[] = {&g_partMatA, &g_partMatB};
-static __declspec(noinline) void CallModelPart(CPartFx *fx)
-{
-    fx->m_50 = fx->ModelPartMatrix(&g_partMatA, 2)->row[3];
-    fx->m_60 = fx->ModelPartMatrix(&g_partMatB, 3)->row[3];
-}
+// ModelPartMatrix 0x128680 is reached only through its real caller Func_1318F0 (CallBind): a direct call here with
+// CVec4 copies of the result re-homed its EBX `out` on the stack (callee-pop ret 4).
 CMatrix g_p72m;
 static __declspec(noinline) void CallP72(CPartFx *fx, int part, CVec4 *dir, float t, CVec4 *bounds, CMatrix *ma, CMatrix *mb)
 {
@@ -235,7 +229,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     fx->Func_1298B0(t * 1.5f);                // 0x12addd: push ebx; xmm3 = t * k
     CallGetBox((CPhysicsDebug *)fx, part);
     g_sinkV.x = fx->Func_129FF0(a, (unsigned char)sel, &g_zOut, &g_angOut);   // 0x12a41a
-    CallModelPart(fx);
     CallProbe((CPartProbe *)fx, id);
     CallExtents((CPartProbe *)fx);
     CallBoxProbe((CPartBoxProbe *)fx);
