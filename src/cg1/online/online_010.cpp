@@ -83,7 +83,7 @@ void CPool::RebuildFreeList()
     }
 }
 
-// FUNCTION: 0x001bf040  (NONMATCHING: register allocation of the list heads and the node loop)
+// FUNCTION: 0x001bf040
 bool CSphereTree::Init()
 {
     m_pending.m_next = &m_pending;
@@ -101,7 +101,10 @@ bool CSphereTree::Init()
         node->m_parent = NULL;
         node->m_children.m_next = &node->m_children;
         node->m_children.m_prev = &node->m_children;
-        node->m_link.InsertAfter(&m_free);
+        node->m_link.m_next = m_free.m_next;
+        node->m_link.m_prev = &m_free;
+        m_free.m_next->m_prev = &node->m_link;
+        m_free.m_next = &node->m_link;
     }
     return true;
 }
