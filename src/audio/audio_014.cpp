@@ -1200,10 +1200,12 @@ bool CVehicleSoundBank::Play(char kind, CgsID id, int c)
 // Takes a voice record from the free list (inlined at 0x149FE0).
 static inline CSfxVoice *AllocVoiceRec()
 {
-    if (g_numFreeVoices > 0) {
-        g_numFreeVoices--;
-        g_voiceRecords[g_freeVoiceList[g_numFreeVoices]].flags |= 1;
-        return (CSfxVoice *)&g_voiceRecords[g_freeVoiceList[g_numFreeVoices]];
+    CVoiceSlotPool *pool = (CVoiceSlotPool *)&g_soundMgr.m_player;
+    if (pool->m_freeCount > 0) {
+        pool->m_freeCount--;
+        CPoolVoice *v = &pool->m_voices[pool->m_free[pool->m_freeCount]];
+        v->m_flags |= 1;
+        return (CSfxVoice *)&pool->m_voices[pool->m_free[pool->m_freeCount]];
     }
     return 0;
 }
@@ -1321,7 +1323,7 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
     params->rpm = g_slotStepGain * w * wob + params->rpm;
 }
 
-// FUNCTION: 0x00149fe0 (NONMATCHING the voice-record alloc: the game reloads g_numFreeVoices for the returned pointer and ors the flag through `add eax, base; or [eax+0x37]`; ours CSEs the second index and folds the base; tried: local rec pointer, CSfxVoice flags, char* +0x37, direct array form as vehicleaudio.cpp, CVoice flags37; rest of the function matches in shape)
+// FUNCTION: 0x00149fe0
 bool CVehicleSoundSlot::Play(char kind, CgsID id, int c)
 {
     struct Set { char pad00[0x40]; unsigned char count; };
