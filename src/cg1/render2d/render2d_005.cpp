@@ -1483,7 +1483,7 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
 }
 
 // ---- 0x001C4320 icon draw --------------------------------------------------------------------------
-// FUNCTION: 0x001c4320 (NONMATCHING frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18; ours one slot lower) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out)
+// FUNCTION: 0x001c4320 (NONMATCHING frame (0xa8), locals and instruction sequence match; the CVec2 temporaries of the pos/size transform sit at different [esp+x] slots (game: product temps at +0x10, copies at +0x18, 8 unused bytes at +0x08; ours uses +0x08 as a third temp slot) and the pos offset add takes its operands the other way round in the y component; tried: named off/scaled locals, copy-out first vs direct, operator forms vs per-component, local declaration orders, SFeIconRect vs CFeSprite out, sv30: operand swaps of both products/adds (no code change), one-expression scale+offset, at reused for product (worse 39), block-scoped off/scaled; suspect: an inline helper taking the CVec2s by reference (esc51 Place-like) owns the temporaries; best score 36)
 // Draws one icon: the image sprite is placed at pos + size * pivot, then drawn transformed by
 // b (scaled, offset, tinted and clamped to white) through its own draw callback.
 // The declaration (fedraw.h) keeps `b` an int and `row` the row view; both are the icon's data here.
@@ -1497,14 +1497,20 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row)
     white.z = 1.0f;
     white.w = 1.0f;
     CFeSprite spr;
-    CVec2 at = *pos + *size * icon->pivot;
+    CVec2 at;
+    {
+        CVec2 off = *size * icon->pivot;
+        at = *pos + off;
+    }
     spr.SetImage(&at, &icon->pivot, &icon->size, &icon->colour, icon->texture, &icon->uv0, &icon->uv1, 0);
     SFeIconRect out;
     out.pos = spr.pos;
     out.size = spr.size;
     out.colour = spr.colour;
-    CVec2 scaled = out.pos * xf->scale;
-    out.pos = scaled + xf->offset;
+    {
+        CVec2 scaled = out.pos * xf->scale;
+        out.pos = scaled + xf->offset;
+    }
     out.size = out.size * xf->scale;
     CVec4 tint = out.colour * xf->tint;
     out.colour = Vec4Min(tint, white);
