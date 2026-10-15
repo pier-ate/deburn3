@@ -2,6 +2,10 @@
 
     python tools/progressanim.py [--seconds 60] [--gap-cap-min 20] [--min-ms 40] [--max-ms 0] [--hold-ms 3000] [--out build/progress]
 
+The history is complete from the first commit: live maps (written by tools/progress.py) plus the maps that
+tools/progressbackfill.py rebuilt once for the commits before the live history began. Just run progress.py as
+usual, then this; there's no need to regenerate anything.
+
 Each frame is one timestamped map, rendered to PNG with resvg (`pip install resvg-py`: a native SVG renderer, no
 browser; cached in <out>/frames/). A frame
 stays on screen for a time proportional to the wall-clock gap until the next map, with idle time skipped: a gap

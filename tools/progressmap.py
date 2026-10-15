@@ -388,8 +388,10 @@ def write_history(hist):
     lines = ["# Progress map history", "",
              "One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by "
              "`tools/progress.py`). Newest first; `history.json` has the totals. Entries marked *backfilled* "
-             "predate the live history: `tools/progressbackfill.py` rebuilt them from the commit named, running "
-             "the current harness on that commit's sources.", ""]
+             "predate the live history: `tools/progressbackfill.py` rebuilt them once, from the commit named, running "
+             "the current harness on that commit's sources. They are kept, so there is no need to backfill again: "
+             "`tools/progress.py` adds new maps, and `python tools/progressanim.py` turns all of them into "
+             "build/progress/progress_history.gif and .mp4.", ""]
     for h in reversed(hist):
         pct = 100.0 * h["matched_bytes"] / h["game_bytes"] if h["game_bytes"] else 0.0
         tag = f" (backfilled, commit {h['commit']})" if h.get("commit") else ""

@@ -2,6 +2,11 @@
 
 usage: python tools/progressbackfill.py [--until "YYYY-MM-DD HH:MM:SS"] [--jobs 16] [--dry] [--limit N]
 
+ALREADY DONE: run on 2026-10-15, and its 548 maps are committed in docs/progress-history/. To rebuild the
+animation, just run tools/progressanim.py. Re-run this only to regenerate the pre-live maps, e.g. after a change to
+how tools/progressmap.py draws them. A re-run reuses build/backfill/results.json if it is still there (else
+about 40 min of builds with --jobs 12).
+
 Walks the first-parent history up to --until (default: the time of the oldest live entry in
 docs/progress-history/history.json) and, for every commit, works out each src TU's harness inputs the way
 tools/progress.py's cache does (the TU, its harness files and their transitive repo #includes), straight from
