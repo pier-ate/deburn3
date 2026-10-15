@@ -1666,7 +1666,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0012b280 (NONMATCHING this arrives in ECX and is copied to ESI (push esi/pop esi) instead of arriving directly in ESI; body, switch and calls match; tried: this-cast local vs inline casts, layout via m_c reload, 0.0f<x vs early return, CONV_STACK(part))
+// FUNCTION: 0x0012b280 (NONMATCHING entry and switch match; game copies damage `mov eax,ecx` for the 0x101C byte store and loads m_c into ECX in the loop, ours stores via ECX, loads m_c into EAX and adds a jmp over the loop-head padding; tried: this-cast local vs inline casts, layout via m_c reload, 0.0f<x vs early return, CONV_STACK(part), do-while vs for; suspect: the store goes through a forwarded m_b or an inline helper (copy web); best score 11)
 // Flashes a part of the car: binds the effects to the car's parts, marks the part and fires
 // the effect its layout type selects (eight times in a row, as the game does).
 void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
@@ -1692,8 +1692,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
         return;
     {
         ((unsigned char *)damage)[part + 0x101C] = 1;
-        int n = 8;
-        do {
+        for (int n = 8; n; n--) {
             switch (((CPartLayout *)m_c)->m_partType[part]) {
             case 0:
             case 1:
@@ -1715,7 +1714,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
                 ((CPartFx *)this)->Func_12AC70(4, intensity, duration);
                 break;
             }
-        } while (--n);
+        }
     }
 }
 
