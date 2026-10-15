@@ -1462,7 +1462,7 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
     CVec4 bestPt;
     const unsigned char *tri = mesh->tris;
     const CVec4 *normal = mesh->normals;
-    for (int i = mesh->triCount; i > 0; i--, normal++, tri += 3) {
+    for (int i = mesh->triCount; i > 0; i--) {
         CVec4 n, v0, v1, v2;
         n = *normal;
         v0 = verts[tri[0]];
@@ -1477,6 +1477,8 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
                 bestPt = hit;
             }
         }
+        normal++;
+        tri += 3;
     }
     if (bestSq < 3.4028235e38f) {
         *out = bestPt;
@@ -2112,6 +2114,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 {
     for (int i = 0; i < hull->numVerts; i++)
         hull->verts[i] = src[i];
+    float zero = 0.0f;
     for (int i = 0; i < hull->numTris; i++) {
         const unsigned char *t = hull->tris + i * 3;
         int a = t[0];

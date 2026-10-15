@@ -2117,14 +2117,15 @@ bool CStreamVoice::Func_1CB5B0(const char *path, int b)
             if (*p == '/')
                 *p = '\\';
         }
-        v->m11c = v->m138;
-        v->m118 = v->m130;
-        v->m114 = v->m134;
+        int c138 = v->m138, c134 = v->m134, c130 = v->m130;
+        v->m11c = c138;
         v->self = v;
+        v->m114 = c134;
         v->m104 = 1;
         v->m10c = 0;
         v->m110 = 0;
         v->m108 = 0;
+        v->m118 = c130;
         v->m120 = 0;
         v->m128 = b;
         v->m12c = 0;
