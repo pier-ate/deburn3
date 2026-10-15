@@ -42,13 +42,13 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
     return true;
 }
 
-// FUNCTION: 0x000e2a60  (NONMATCHING: conventions now right (esc15 check: `which` arrives in ESI, SetImage via fe_setimage.h takes size=ECX/pivot=EDI/uv1=EDX as in the game); left: the arrow's pos/size stores are scheduled differently (y kept in XMM0, the size constant in XMM1))
+// FUNCTION: 0x000e2a60
 // An arrow at the top (0) or bottom (1), lit while the list is at that end.
 void C_vt_003AB5D8::SetupArrow(int which)
 {
+    int icon = 15;
     CVec4 colour;
     colour = g_feFade.colour;
-    int icon = 15;
     float y;
     if (which == 1) {
         icon = 16;
@@ -60,9 +60,9 @@ void C_vt_003AB5D8::SetupArrow(int which)
             colour = g_feColourHighlight;
         y = m_top + 8.0f;
     }
-    CVec2 pos(m_left, y);
     CVec2 size(10.0f, 10.0f);
     CVec2 pivot(0.0f, 0.5f);
+    CVec2 pos(m_left, y);
     (&m_up)[which]->SetImage(&pos, &pivot, &size, &colour, g_feArrowTexture,
                              &g_feIconUVs[icon].uv0, &g_feIconUVs[icon].uv1, 0);
 }
