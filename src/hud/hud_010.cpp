@@ -25,7 +25,7 @@ CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
     return rectMin + offset;
 }
 
-// FUNCTION: 0x00053d20  (NONMATCHING: the game keeps the racer pointer in ESI for its null test (lea/test) and keeps the on/off flag in EBX before the mask)
+// FUNCTION: 0x00053d20  (NONMATCHING: push ebp scheduled before the fade store, game after; tried: mask load before fade store 8, mask inline in loop 69; suspect: scheduling of the loop-invariant mask/widgets loads; best score 6)
 void CHudPlayer::SetState(int newState)
 {
     if (state == newState)
@@ -36,7 +36,7 @@ void CHudPlayer::SetState(int newState)
     }
     if (newState != 4) {
         CRacer *racer = &g_raceState.racerPool[player];
-        if (racer && racer->progress.state == 3)
+        if (racer && g_raceState.racerPool[player].progress.state == 3)
             return;
     }
     prevState = state;
