@@ -22,7 +22,7 @@ struct CPickView
     CMenuItem  m_item1;                 // +0x14
 };
 
-// FUNCTION: 0x00085440 (NONMATCHING register allocation in the head only: game keeps the constant 2 in EAX and the cursor word in DX, ours EDX/DI (body and tail identical); tried: At<> refs, view struct, items array vs two members, pointer locals, count-first, width local)
+// FUNCTION: 0x00085440 (NONMATCHING head regalloc: game keeps the constant 2 in EAX and the cursor word in DX, ours EDX/DI, plus an extra spill of width before the Setup call and tail store order; tried: At<> refs, view struct, items array vs two members, pointer locals, count-first, no width local = worse 32, local SetHelp stand-in this=EAX/help=EBX 25->20; suspect: the Setup 0xF0EA0 stand-in shape or the inlined SetCurrentScreen constant web; best score 20)
 // Called (this in EAX) by C_vt_003AC158::OnMessage (0x69B35).
 bool C_vt_003ABFE4::Activate()
 {

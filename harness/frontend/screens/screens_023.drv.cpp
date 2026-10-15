@@ -7,7 +7,6 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0EA0
-#define SS_CA090
 #include "screen_standins.h"
 #include "frontend/C_vt_003AB4C0.h"
 
