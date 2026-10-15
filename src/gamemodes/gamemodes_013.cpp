@@ -968,7 +968,7 @@ bool Func_2AD10(C_vt_003A98A0 *mode)
     return done;
 }
 
-// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING memcpy loads src ESI before dst EDI in the original, dst first here; tried: plain memcpy, inline CopyIn(src,n,dst), src/dst/n locals, const src, (char*)+0 args, GetSrc() call, byte loop)
+// FUNCTION: 0x0002aea0 ReceiveSnapshot (NONMATCHING memcpy loads src ESI before dst EDI in the original, dst first here; lea [ecx+edx] base/size load order swapped; tried: plain memcpy, inline CopyIn(src,n,dst), src/dst/n locals, const src, casts on args, GetSrc() call, byte loop, size+base swap, end via member, CSnapshotBuffer *s local; suspect: harness Prepare stand-in body/clobbers or g_snapshotInData not escaped in driver; best score 7)
 // A snapshot arrives: copy the header and the payload into the buffer and prepare it.
 void ReceiveSnapshot()
 {
