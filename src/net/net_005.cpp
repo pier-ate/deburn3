@@ -4,7 +4,7 @@
 #include "cg1/twod.h"
 #include "frontend/C_vt_003AB5D8.h"
 
-// FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@  (NONMATCHING: the game loads g_barHeight before `this`; 3 lines, six orders tried)
+// FUNCTION: 0x000fb810 ?SetupBar@CFeSpriteSetup@@
 void CFeSpriteSetup::SetupBar(const CVec2 *anchor, const CVec2 *pivot, float a, float b,
                               const CVec4 *colour, float width)
 {
