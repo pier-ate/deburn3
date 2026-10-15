@@ -692,7 +692,7 @@ void FlowMoveLeaf(const CVec4 *pos, CSphereTree *tree, SSphereNode *node)
 
 extern float g_raceFrameTime;           // 0x004D53B0
 
-// FUNCTION: 0x001653a0 (NONMATCHING: same code, but the original loads the frame time before the entry count (ours hoists the count load first); tried: declaration orders, local n, pointer walk, do-while)
+// FUNCTION: 0x001653a0
 // Advances the record's timer and counts the live entries whose time lies inside [t0, t0 + dt);
 // the one closest to the start (or, failing that, with the highest weight) is flagged and reported
 // to the breaker state once the timer passes 0.25 (rec=EDI, t0=XMM0, dt=XMM1).

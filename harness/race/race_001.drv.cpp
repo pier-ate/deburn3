@@ -19,7 +19,7 @@ CFlowCar   *g_flowCars[16];             // 0x00731E90
 int         g_numFlowCars;              // 0x00731F9C
 float       g_raceFrameTime;            // 0x004D53B0
 volatile int g_sink;
-void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_numFlowCars };
+void *volatile harness_escape[] = { g_flowRecords, g_flowCars, &g_numFlowCars, &g_raceFrameTime };
 
 bool FlowStepCallback(struct CFlowMsgSrc *src, int msg, struct CFlowMsgArg *arg, float *out);
 bool FlowKindCallback(struct CFlowCbObj *obj, bool *out);
