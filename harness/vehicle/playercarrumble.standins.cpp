@@ -135,12 +135,13 @@ bool EntityMgr_ClearBuffers(void *buf)
 }
 
 // 0x1049A0 (this=ECX, one stack argument, ret 4): declared convention, pinned.
-void CVehicle::Func_1049A0(void *racer)
+bool CVehicle::Func_1049A0(void *racer)
 {
     CONV_STACK(racer);
     g_clob((int)this + (int)racer);
+    return true;
 }
-typedef void (CVehicle::*PFN_1049A0)(void *);
+typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 
 // 0x17310 CRaceObj::IsShowingReplay (this=EAX, ret AL).

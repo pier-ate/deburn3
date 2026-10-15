@@ -104,7 +104,7 @@ struct CVehicle
     void Func_11FC60(int a, int b);         // 0x0011FC60 (this=ECX, ret 8)
     // 0x001177B0 (this=ECX, one stack argument, ret 4; virtual slot 6): resets the racer slot state.
     bool InitRacerSlot(void *racer);
-    void Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual)
+    bool Func_1049A0(void *racer);          // 0x001049A0 (this=ECX, ret 4; virtual slot 6, the base InitRacerSlot: returns true in AL)
 
     // p227_veh additions.
     // 0x0011A490 (this=ECX; virtual slot 4 of C_vt_003B1120): re-collects the contact triangles when the car left its anchor radius.

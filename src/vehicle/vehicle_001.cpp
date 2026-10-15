@@ -168,8 +168,10 @@ struct CCarSlotState
     float  m_157C;                      // +0x157C
 };
 
-// FUNCTION: 0x001049a0 (NONMATCHING only the integer registers: the game keeps the zero byte/int in EDX and the slot index in ECX, ours zero in ECX and the index in EAX/EDX; esc51_xmm: the XMM part now matches (zero XMM0, FLT_MAX XMM1, -1 reloaded into XMM1) with the m_155C zero store written first: in one block the XMM numbers follow the source order of each constant's first use and the scheduler still emits the game's store order; tried for the GPRs: the true stores first; earlier: int keys vs __int64 key, separate globals vs one CSlotTables object (store order fixed by the latter), escaping the tables)
-void CVehicle::Func_1049A0(void *racer)
+// FUNCTION: 0x001049a0
+// The base virtual slot 6 (InitRacerSlot's base): returns true, kept in AL from the m_1550/m_1551 stores
+// (that live EAX is what moved the zero to EDX and the slot index to ECX). XMM: m_155C zero store first (esc51_xmm).
+bool CVehicle::Func_1049A0(void *racer)
 {
     CCarSlotState *s = (CCarSlotState *)this;
     ((CPlayerCar *)this)->Func_11A8F0((CPlayerInput *)racer);
@@ -190,12 +192,14 @@ void CVehicle::Func_1049A0(void *racer)
     s->m_1551 = true;
     g_slotTables.keyHi = 0xDEADF00D;
     g_slotTables.keyLo = 0x21520FF2;
-    CSlotRecord *r = &g_slotTables.rec[*(signed char *)((char *)racer + 0x19BC)];
+    signed char *slot = (signed char *)racer + 0x19BC;
+    CSlotRecord *r = &g_slotTables.rec[*slot];
     r->m_04 = 0.0f;
     r->m_18 = 0;
-    g_slotTables.flagB[*(signed char *)((char *)racer + 0x19BC)] = 0;
-    g_slotTables.flagA[*(signed char *)((char *)racer + 0x19BC)] = 0;
-    g_slotTables.value[*(signed char *)((char *)racer + 0x19BC)] = 0.0f;
+    g_slotTables.flagB[*slot] = 0;
+    g_slotTables.flagA[*slot] = 0;
+    g_slotTables.value[*slot] = 0.0f;
+    return true;
 }
 
 // The racer record as 0x104D30 and 0x106290 read it (beyond CPlayerRacer).

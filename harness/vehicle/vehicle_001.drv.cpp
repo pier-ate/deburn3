@@ -36,7 +36,7 @@ PIN_METHOD(CPlayerCar, Func_104D30, PFN_104D30);
 typedef void (CPlayerCar::*PFN_104A90)(int);
 PIN_METHOD(CPlayerCar, Func_104A90, PFN_104A90);
 // 0x1049A0 is virtual (slot 6): keeps its declared thiscall.
-typedef void (CVehicle::*PFN_1049A0)(void *);
+typedef bool (CVehicle::*PFN_1049A0)(void *);
 PIN_METHOD(CVehicle, Func_1049A0, PFN_1049A0);
 float g_breakerRandScale;               // 0x0054F46C
 CSlotTables g_slotTables;               // 0x00478934
