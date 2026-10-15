@@ -10,7 +10,7 @@
 // or composed with the car's pose (kind 2). CMatrix::operator* and GetQuat are called out of line
 // (the program ran out of inlining budget; harness: HARNESS-LINK /d2:-inlT).
 
-// FUNCTION: 0x0015da10  (NONMATCHING: frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add)
+// FUNCTION: 0x0015da10  (NONMATCHING: frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: fov split into two statements (48->46), pm local copy before operator* (46->43), depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add)
 bool C_vt_003A9384::Fill(CCamOut *out)
 {
     unsigned kind = m_place->m_flags & 0xF;
@@ -18,7 +18,8 @@ bool C_vt_003A9384::Fill(CCamOut *out)
     CMatrix m;
     switch (kind) {
     case 2: {
-        CMatrix prod = m_place->GetMatrix() * *car->m_204;
+        CMatrix pm = m_place->GetMatrix();
+        CMatrix prod = pm * *car->m_204;
         m = prod;
         break;
     }
@@ -30,7 +31,9 @@ bool C_vt_003A9384::Fill(CCamOut *out)
         m = m_place->GetMatrix();
         break;
     }
-    out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
+    float fov = (float)m_place->m_fovByte * 120.0f;
+    fov *= (1.0f / 255.0f);
+    out->m_10 = fov;
     GetQuatOf(out->quat, m);
     out->pos = m.row[3];
     return true;
