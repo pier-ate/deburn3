@@ -134,10 +134,13 @@ unsigned char FindClosestPlane(const CVec4 *planes, const CVec4 *pos, unsigned c
     return closest;
 }
 
-// FUNCTION: 0x0010a9d0  (NONMATCHING: body identical but the game has an aligned frame (and esp,-16; sub esp,0xc); ours is frameless; not found what local causes it)
+// FUNCTION: 0x0010a9d0
+// The game realigns (`and esp,-16`) with no local: a deleted CVec4 temporary, reproduced by CONV_ALIGN16_OBJ
+// (it also keeps the GenerateContacts call non-tail).
 bool SetupPair(CCollisionPair *pair, bool flag, CCollisionBody *a, CCollisionBody *b)
 {
     CONV_STACK(pair); CONV_STACK(flag);
+    CONV_ALIGN16_OBJ();
     pair->f1E4 = 0;
     pair->flag = flag;
     pair->hullA = a->hull;
