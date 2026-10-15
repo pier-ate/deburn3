@@ -123,7 +123,12 @@ extern float g_fe_572104[];             // 0x00572104 the scale per item type
 struct CScreen0E0View
 {
     void           *vptr;               // +0x00
-    char            m_04[0xC];
+    int             m_mode;             // +0x04 chosen mode (g_fe_391C8C[cursor 0])
+    int             m_04b;              // +0x08 g_fe_391C8C[cursor 1 + 4]
+    char            m_0c;               // +0x0C
+    char            m_0d;               // +0x0D cursor 3
+    bool            m_0e;               // +0x0E cursor 4 == 0
+    char            m_0f;
     SMenuHeader     m_header;           // +0x10 count = the selected row, columns = 5
     SMenuBody       m_body[5];          // +0x14 stride 0x14
     unsigned short  m_range[4];         // +0x78 {lo, hi, lo2, hi2}
@@ -211,7 +216,7 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
     g_widgetMgr.m_w0B9C.SetItemEnabled(v->m_multi, 0);
 }
 
-// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING body shape matches; the game saves EBX/EBP/ESI (EBP is never used, ours pushes EBX/ESI only) and calls Func_85880 with this in EAX (0x85880 itself is NONMATCHING with this on the stack, so the call site differs: push edi vs mov eax,edi, ret 8)); tried: one build)
+// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING call to Func_85880 differs: the game passes this in EAX + movzx push, 0x85880 is NONMATCHING with this on the stack; accept block: the game stores +8 before +0xD, ECX/EDX swapped, m_b38 movsx before the sfx flag load; tried: list cast per up/down arm (85 -> 72), named fields for +4..+0xE, bool temp for +0xE, !x form; suspect: fix 0x85880's entry first; best score 72)
 // Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
 // highlighted row, left/right change its value.
 void C_vt_003AC0E0::Func_85AC0()
@@ -238,14 +243,14 @@ void C_vt_003AC0E0::Func_85AC0()
     }
 
     if (g_race.input.MenuAccept(0)) {
-        At<int>(v, 4) = g_fe_391C8C[v->m_cursor[0]];
-        At<int>(v, 8) = g_fe_391C8C[v->m_cursor[1] + 4];
-        At<char>(v, 0xD) = (char)v->m_cursor[3];
-        At<bool>(v, 0xE) = v->m_cursor[4] == 0;
+        v->m_mode = g_fe_391C8C[v->m_cursor[0]];
+        v->m_04b = g_fe_391C8C[v->m_cursor[1] + 4];
+        v->m_0d = (char)v->m_cursor[3];
+        v->m_0e = !v->m_cursor[4];
         if (g_fe_391C8C[v->m_cursor[0]] == 1)
-            At<char>(v, 0xC) = (char)g_fe_391C8C[v->m_cursor[2] + 10];
+            v->m_0c = (char)g_fe_391C8C[v->m_cursor[2] + 10];
         else
-            At<char>(v, 0xC) = (char)v->m_cursor[2];
+            v->m_0c = (char)v->m_cursor[2];
         g_fe_557A6C = g_race.input.m_b38;
         g_fe_557A68 = 0;
         g_feFlag_55927F = false;
@@ -262,15 +267,19 @@ void C_vt_003AC0E0::Func_85AC0()
         PlayFeBackSound();
         return;
     }
-    CFeListPos *list = (CFeListPos *)&v->m_header;
+    CFeListPos *list;
     if (g_race.input.MenuUp(0)) {
+        list = (CFeListPos *)&v->m_header;
         unsigned short p = list->pos;
         if (p) {
             list->pos = p - 1;
             goto moved;
         }
     }
-    if (g_race.input.MenuDown(0) && list->Next()) {
+    if (g_race.input.MenuDown(0)) {
+        list = (CFeListPos *)&v->m_header;
+        if (!list->Next())
+            goto lr;
 moved:
         if (v->m_body[list->pos].m_0e) {
             g_widgetMgr.m_w0D80.Func_D5DA0(At<unsigned __int64>(&g_widgetMgr.m_w0D80, 0x10) & ~4ULL, 3);
@@ -281,6 +290,7 @@ moved:
         }
         return;
     }
+lr:
     if (g_race.input.MenuLeft(0) || g_race.input.MenuRight(0))
         Func_85DB0();
 }
