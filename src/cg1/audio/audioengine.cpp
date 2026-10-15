@@ -2859,7 +2859,7 @@ static inline SBankNode *BankNodeTake(SBankListRaw *list)
     return node;
 }
 
-// FUNCTION: 0x001c9b30 (NONMATCHING 6 lines, scheduling only: the game stores the list's free/head (+0x30/+0x34) before it loads the count [edi+0x14] for the loop guard, ours loads the count first; everything else equal. Fixed on the way: CPool::Init params are (size, align), BankNodeTake's `return 0` path, head local; tried: i declared early/late/at top, do-while/while guards, self[] vs list stores, 1800 s of permuter (best = this))
+// FUNCTION: 0x001c9b30 (NONMATCHING 6 lines, scheduling only: the game stores the list's free/head (+0x30/+0x34) before it loads the count [edi+0x14] for the loop guard, ours loads the count first; everything else equal. Fixed on the way: CPool::Init params are (size, align), BankNodeTake's `return 0` path, head local; tried: i declared early/late/at top, do-while/while guards, self[] vs list stores, 1800 s of permuter (best = this); sv56_09: inline BankListReset helper 20, int self[0xC]/[0xD] stores 18, cached count param in guard 100; best score 18)
 // Sets up the bank list (this=EDI, count=EAX, effects=ECX, table=EDX): a pool of `count` 0x3B0-byte bank
 // nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
 void CSoundBankList::Init(int count, void *effects, const void *table)
