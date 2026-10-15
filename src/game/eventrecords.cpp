@@ -639,7 +639,7 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     return setup;
 }
 
-// FUNCTION: 0x0005fd30  (NONMATCHING: only the case 0/1 arms: the game keeps the shared code in case 0 and case 1 jumps back to it, this build the reverse; case order 0/1 or 1/0, a goto and an if/else don't change it)
+// FUNCTION: 0x0005fd30  (NONMATCHING only the case 0/1 arms: the game keeps the shared tail in case 0 and case 1 jumps back to it, this build the reverse; tried: case order 0/1 1/0, goto label in case 0 from case 1 either order, default arm, case 0+1 with if/else/ternary/two ifs on the mode = 38, count/event/track copy locals, &arr[0], g_onlineSetup.Data direct, numOpponents-- = worse; suspect: source-different arms merged late per esc33; best score 16)
 // The online set-up (mode 3): the local car first, the other players' cars from slot 7.
 CRaceSetup *SetupOnlineRace(CEventRequest *request)
 {
