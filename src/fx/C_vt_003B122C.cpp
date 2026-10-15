@@ -423,7 +423,7 @@ static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, floa
     d.u = u; d.v = v;
 }
 
-// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z (NONMATCHING 15 diff lines in the 4th draw's set-up only: the game keeps xmm3 as the temp (ours xmm2) and interleaves the mode load, v2/v0 stores differently; header, first three draws, callees, aligned frame match; tried: CONV_ALIGN16_OBJ (needed for and esp,-16), v[3].u hoisted out of the branches (78 lines), mode local before the stores (15, kept), per-branch Fx2Vert)
+// FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z (NONMATCHING 15 diff lines in the 4th draw's set-up only: the game keeps xmm3 as the temp (ours xmm2) and interleaves the mode load, v2/v0 stores differently; header, first three draws, callees, aligned frame match; tried: CONV_ALIGN16_OBJ (needed for and esp,-16), v[3].u hoisted out of the branches (78 lines), mode local before the stores (15, kept), per-branch Fx2Vert; sv57: target-pointer local + direct compare 42, v[2] before v[0] 31, bool flat local 36, explicit v[3].u store before the if 18 (no change); suspect: the game's mode web takes ECX and p[3] takes xmm3, so another value is live there = a different variable structure for the 4th set; best score 18)
 // Debug draw of the six corner points as three groups of triangles with the shadow texture (the pushed
 // argument is the texture; this=EDI). The game interleaves the vertex stores with the xmm reloads.
 void CModelFx2::Update(int texture)
