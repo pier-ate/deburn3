@@ -3,19 +3,18 @@
 #include "cg1/savedevice.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x001b4310  (NONMATCHING: the game's loop pointer is biased to &unit->m_drive (+4); ours points at the unit)
+// FUNCTION: 0x001b4310
 BOOL CSaveDevice::Reset()
 {
     int i;
-    CSaveUnit *unit = m_units;
-    for (i = 0; i < NUM_MU_SLOTS; i++, unit++) {
-        unit->m_port  = (char)((unsigned)i >> 1);
-        unit->m_file  = 0;
-        unit->m_drive = 0;
-        unit->m_slot  = (char)(i & 1);
-        unit->m_state = SAVESTATE_ERROR;
-        unit->m_error = SAVEERR_NO_DEVICE;
-        unit->m_12C   = 0;
+    for (i = 0; i < NUM_MU_SLOTS; i++) {
+        m_units[i].m_file  = 0;
+        m_units[i].m_drive = 0;
+        m_units[i].m_port  = (char)((unsigned)i >> 1);
+        m_units[i].m_slot  = (char)(i & 1);
+        m_units[i].m_state = SAVESTATE_ERROR;
+        m_units[i].m_error = SAVEERR_NO_DEVICE;
+        m_units[i].m_12C   = 0;
     }
     m_units[HARD_DISK].m_file  = 0;
     m_units[HARD_DISK].m_state = SAVESTATE_IDLE;
