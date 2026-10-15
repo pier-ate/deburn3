@@ -10,7 +10,7 @@
 // or composed with the car's pose (kind 2). CMatrix::operator* and GetQuat are called out of line
 // (the program ran out of inlining budget; harness: HARNESS-LINK /d2:-inlT).
 
-// FUNCTION: 0x0015da10  (NONMATCHING: frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: fov split into two statements (48->46), pm local copy before operator* (46->43), depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add)
+// FUNCTION: 0x0015da10  (NONMATCHING: frame 0x148, calls and case order match; game evaluates GetMatrix() before loading car->m_204 for operator* (mov eax,[esi+8]; mov edi,[edi+0x204]; push after the call), ours pushes m_204 first; kind-1 add is addps xmm0,xmm1 into the shared tail store (ours xmm1); tried: fov split into two statements (48->46), pm local copy before operator* (46->43), depth(0), raw intrinsics, prod local, kind-first (helped), +=, raw _mm_add_ps, swapped Vec4Add, kind-1 copy local t as in FillPose 0x15DB50 MATCH (kept, ->38); best score 38)
 bool C_vt_003A9384::Fill(CCamOut *out)
 {
     unsigned kind = m_place->m_flags & 0xF;
@@ -23,10 +23,12 @@ bool C_vt_003A9384::Fill(CCamOut *out)
         m = prod;
         break;
     }
-    case 1:
+    case 1: {
         m = m_place->GetMatrix();
-        m.row[3] = Vec4Add(car->m_204->row[3], m.row[3]);
+        CVec4 t = m.row[3];
+        m.row[3] = Vec4Add(t, car->m_204->row[3]);
         break;
+    }
     case 0:
         m = m_place->GetMatrix();
         break;
@@ -44,7 +46,9 @@ static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
     return a * b;
 }
 
-// FUNCTION: 0x0015db50  (NONMATCHING: only kind-1 addps xmm1,xmm0 vs game addps xmm0,xmm1, so the row-3 store is not tail-merged with kind 2; tried: MulMatrix helper taking both by const& (31->10, kept), fov in two statements (kept), Vec4Add(m,car) / += / raw _mm_add_ps (30), AddOffset matrix helper (110); suspect: kind 1 also goes through an inline helper with ref params; best score 10)
+// The kind-1 row is copied to a local before the add (a direct Vec4Add on m.row[3] keeps the sum in
+// XMM1 and the row-3 store is not shared with kind 2).
+// FUNCTION: 0x0015db50
 void C_vt_003A9384::FillPose(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
@@ -56,10 +60,12 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
         m = MulMatrix(m_place->GetMatrix(), *cm);
         break;
     }
-    case 1:
+    case 1: {
         m = m_place->GetMatrix();
-        m.row[3] = Vec4Add(car->m_204->row[3], m.row[3]);
+        CVec4 t = m.row[3];
+        m.row[3] = Vec4Add(t, car->m_204->row[3]);
         break;
+    }
     case 0:
         return;
     }
