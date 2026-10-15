@@ -32,7 +32,7 @@ struct CFriendsScreenView
     UTF16   *m_d48;                     // +0xD48 0x20 characters
 };
 
-// FUNCTION: 0x000ab850 ?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING all of it matches except the m_nameList count store (game: movzx eax,byte; mov [..+0xca6],ax then mov eax,esi; ours movzx cx,byte with mov eax,esi first) and the g_textBank load registers that follow (game ecx/edx/eax); tried: unsigned char/int/unsigned short/(unsigned short) count forms, pos/count store order)
+// FUNCTION: 0x000ab850 ?OnlineFriendsActivate@@YA_NPAX@Z (NONMATCHING only the count load/store register (game movzx eax,byte + mov [..+0xca6],ax; ours movzx cx,byte + cx) and the g_textBank load registers after CloseWidgets (game ecx/edx/eax, ours edx/eax/ecx); tried: a CFeListPos* local (fixed the mov eax,esi placement, 16->8), int/unsigned int/unsigned short count locals, pos-first order (worse); suspect: register preference, maybe a SetText stand-in convention detail; best score 8)
 // Makes the friends screen the current one: text buffers for the persona list, the title widgets
 // and the first screen state (this=EAX, no stack arguments).
 bool OnlineFriendsActivate(void *screen)
@@ -70,9 +70,9 @@ bool OnlineFriendsActivate(void *screen)
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     self->Func_ACB90();
     g_widgetMgr.m_w0F40.Func_CD7F0();
-    int count = g_fe_57C390;
-    self->m_nameList.count = count;
-    self->m_nameList.pos = 0;
+    CFeListPos *list = &self->m_nameList;
+    list->count = g_fe_57C390;
+    list->pos = 0;
     self->m_state = COnlineScreen3AC0F0::STATE_0;
     self->CloseWidgets();
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2AF]);
