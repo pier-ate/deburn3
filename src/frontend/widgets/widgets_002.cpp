@@ -469,6 +469,13 @@ void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
     }
 }
 
+// Calls Setup from a frame with no aligned object (keeps Setup's this=EAX register entry, esc44).
+static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot,
+                                           const CVec2 *size, int invX, int invY)
+{
+    ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, invX, invY);
+}
+
 // FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag)
 // Adds a row sprite to the first or second tally column (the column's counter steps up).
 void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
@@ -494,7 +501,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     CFeTexDict *dict = &g_feTexDict;
     CFeSpriteDef *spr = dict->Alloc(parent, *(short *)((char *)self + 8));
     *slot = (CFeSprite *)spr;
-    ((CFeTallySprite *)spr)->Setup(&anchor, &pivot, &size, count, points);
+    SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
     char *tail = (char *)*slot + 0x20;
     *(tail + 0xc) = 6;
     *(float *)(tail + 8) = 0.0f;
@@ -1134,18 +1141,18 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
     }
 }
 
-// FUNCTION: 0x000b8690 (NONMATCHING only the stand-in's convention for 0xB6ED0 differs (this arrives on the stack in the stand-in, EAX in the original) so the call set-up and constant order differ; the Free and local layout now agree; tried: size/pivot/anchor declaration orders, a CVec2[3] block, free function vs member stand-in, this-first stand-in bodies)
+// FUNCTION: 0x000b8690 (NONMATCHING only the Free call: the game reloads m_extra[0] after pushing m_dict, ours reuses the tested EAX; tried: volatile on the test or the argument (gives the reload but swaps parent/inv ECX/EDX and the constant schedule, score 19), a copy local; suspect: the test or argument goes through a slot pointer/inline helper; best score 8. Setup's this=EAX came from the SetupTallySprite esc44 wrapper)
 void CFeTallyObj::Rebuild(int parent, int inv)
 {
-    if (*(CFeSpriteDef * volatile *)&m_extra[0]) {
+    if (m_extra[0]) {
         m_dict->Free(m_layerB, m_extra[0]);
         m_extra[0] = 0;
     }
-    CVec2 anchor(0.0f, 55.0f);
-    CVec2 pivot(0.5f, 0.0f);
     CVec2 size(70.0f, 70.0f);
+    CVec2 pivot(0.5f, 0.0f);
+    CVec2 anchor(0.0f, 55.0f);
     m_extra[0] = m_dict->Alloc(parent, m_layerB);
-    ((CFeTallySprite *)m_extra[0])->Setup(&anchor, &pivot, &size, inv, 0);
+    SetupTallySprite(m_extra[0], &anchor, &pivot, &size, inv, 0);
     char *tail = (char *)m_extra[0] + 0x20;
     *(tail + 0xc) = 2;
     *(float *)(tail + 8) = 0.0f;
@@ -1165,7 +1172,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(-120.0f, 55.0f);
         m_extra[0] = m_dict->Alloc(parent, m_layerB);
-        ((CFeTallySprite *)m_extra[0])->Setup(&anchor, &pivot, &size, invLeft, 0);
+        SetupTallySprite(m_extra[0], &anchor, &pivot, &size, invLeft, 0);
         char *tail = (char *)m_extra[0] + 0x20;
         *(tail + 0xc) = 2;
         *(float *)(tail + 8) = 0.0f;
@@ -1179,7 +1186,7 @@ void CFeTallyObj::RebuildPair(int invLeft, int parent, int invRight)
         CVec2 pivot(0.5f, 0.0f);
         CVec2 anchor(120.0f, 55.0f);
         m_extra[1] = m_dict->Alloc(parent, m_layerB);
-        ((CFeTallySprite *)m_extra[1])->Setup(&anchor, &pivot, &size, invRight, 0);
+        SetupTallySprite(m_extra[1], &anchor, &pivot, &size, invRight, 0);
         char *tail = (char *)m_extra[1] + 0x20;
         *(tail + 0xc) = 2;
         *(float *)(tail + 8) = 0.0f;
