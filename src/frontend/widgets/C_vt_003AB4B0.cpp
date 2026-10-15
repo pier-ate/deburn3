@@ -34,44 +34,49 @@ static __forceinline CFeNode *FeAddChildInline(CFeNode *parent)
     }
     CFeNode *n = (CFeNode *)(block + 1);
     n->parent = parent;
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
     return n;
 }
 static __forceinline void FeResetRect(CFeSpriteDef *n)
 {
+    n->pos.x = 0.0f;
+    n->pos.y = 0.0f;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
-    n->pos.x = 0.0f;
-    n->pos.y = 0.0f;
+}
+static __forceinline void FeSetPos(CFeSpriteDef *n, float x, float y)
+{
+    CVec2 p(x, y);
+    n->pos = p;
 }
 
 extern float g_fe_570510;               // 0x00570510 x of the root
 extern CVec4 g_fe_4A32C0;               // 0x004A32C0 colour of the root
 
-// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ (NONMATCHING frame, flow, strlen/FormatTitleText/SetPromptText calls and pos/pivot locals match; only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos (game: pos first, ascending), and g_feTextureId is loaded before the two byte stores (game: after); tried: parent local before/after m_time, store order in the helpers, CVec2 assignment for pos, tex read inline)
+// FUNCTION: 0x000c4170 ?Func_C4170@C_vt_003AB4B0@@QAE_NXZ (NONMATCHING only the inlined AddChild's and FeResetRect's 8 node stores come out size/colour first then pos [game: pos first, ascending]; reading g_feRootNode before m_time = 0 fixed the load order; tried: store order in the helpers [no effect at all], m_time after the reset [worse], FeSetPos helper with a named CVec2 [neutral], CVec2 assignment for pos; suspect: scheduler tie on the zero xmm1 shared with m_time, the sibling 0xD3AF0 gets pos first with a fresh xorps; best score 24)
 // Set-up (this=ESI): the root node, then the two captions of the pending front-end request laid
 // out with SetPromptText on their own sprites.
 bool C_vt_003AB4B0::Func_C4170()
 {
     m_active = true;
     m_0B = false;
-    m_time = 0.0f;
     CFeNode *parent = (CFeNode *)g_feTexDict.m_textureId;
+    m_time = 0.0f;
     int layer = m_layer;
     m_root = (CFeSpriteDef *)FeAddChildInline(parent);
     FeResetRect(m_root);
-    m_root->pos = CVec2(g_fe_570510, 120.0f);
+    FeSetPos(m_root, g_fe_570510, 120.0f);
     m_root->colour = g_fe_4A32C0;
     const unsigned short *text = ((const unsigned short **)&g_frontEndRequest)[1];
     if (text) {
