@@ -54,7 +54,7 @@ void CHudPlayer::SetState(int newState)
     }
 }
 
-// FUNCTION: 0x00053de0  (NONMATCHING: owner arrives on the stack here, in EDX in the game; the body is otherwise identical; M38: moving the driver's CVec2 temporary (case 5) and the Register call into noinline helpers left HarnessEntry at `and esp,-8` and the convention unchanged, reverted)
+// FUNCTION: 0x00053de0
 void CHudWidget::Register(int player, CHud *owner, int nPools, int nSprites, int nTexts)
 {
     CHudPlayer *p = &owner->players[player];

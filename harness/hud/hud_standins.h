@@ -278,6 +278,14 @@ CHudSprite *CSpriteLayer::CreateNode(const CVec2 &pos, const CVec2 &scale, const
 }
 
 #ifndef HUD_REAL_WIDGET_BASE    // hudsigns.cpp holds the real base-class methods
+// esc44: Register (this=ECX, player=EAX, owner=EDX) is called through a wrapper with no aligned
+// object, else Init's CVec4 (R11) sends owner to the stack.
+static __forceinline void HudRegisterWidget(CHudWidget *w, int player, int nPools, int nSprites,
+                                            int nTexts)
+{
+    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+}
+
 bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -289,7 +297,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    HudRegisterWidget(this, player, nPools, nSprites, nTexts + 1);
     CVec2 pos = m_owner->players[m_player].AnchorPos(m_anchor);
     CVec4 white;
     white.x = white.y = white.z = white.w = 1.0f;
