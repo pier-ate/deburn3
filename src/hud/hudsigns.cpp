@@ -119,7 +119,13 @@ bool HudLoadSignTextures()
     return true;
 }
 
-// FUNCTION: 0x0004e100  (NONMATCHING: scheduling of the Register/AnchorPos argument set-up (stand-in Register convention))
+static __forceinline void RegisterWidget(CHudWidget *w, int player, int nPools, int nSprites,
+                                         int nTexts)
+{
+    w->Register(player, w->m_owner, nPools, nSprites, nTexts);
+}
+
+// FUNCTION: 0x0004e100
 bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -127,7 +133,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     m_anchor = anchor;
     m_nPools = nPools;
     m_player = player;
-    Register(player, m_owner, nPools, nSprites, nTexts + 1);
+    RegisterWidget(this, player, nPools, nSprites, nTexts + 1);
     CVec2 pos = m_owner->players[m_player].AnchorPos(m_anchor);
     CVec4 white;
     white.x = 1.0f;
@@ -135,7 +141,8 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     white.z = 1.0f;
     white.w = 1.0f;
     CVec2 scale(1.0f, 1.0f);
-    m_root = m_owner->players[m_player].view.layer->CreateNode(pos, scale, white);
+    CSpriteLayer *layer = m_owner->players[m_player].view.layer;
+    m_root = layer->CreateNode(pos, scale, white);
     return true;
 }
 
