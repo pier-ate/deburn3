@@ -164,5 +164,5 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     FeProfileNameConfirm(&g_screenMgr.m_s1810);     // mov eax,0x55ABA0
     DeleteStart();
     FeProfileMenuSetup(g_ssSink[30], &g_screenMgr.m_s1810);    // mov edi,mode; mov esi,0x55ABA0
-    FeProfileMenuKey(g_ssSink[31], &g_screenMgr.m_s1810);     // mov eax,key; mov ecx,0x55ABA0
+    FeProfileMenuKey(&g_screenMgr.m_s1810, g_ssSink[31]);     // mov eax,key; mov ecx,0x55ABA0
 }

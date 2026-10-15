@@ -53,7 +53,7 @@ void FeProfileNameConfirm(C_vt_003ABEF4 *screen)
     g_clob();
 }
 // 0x7DBD0 FeProfileMenuKey: key=EAX, screen=ECX.
-void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
+void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
 {
     g_sink[6] = key;
     g_sink[7] <<= (int)screen;

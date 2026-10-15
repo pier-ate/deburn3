@@ -105,11 +105,11 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXHPAVC_vt_003ABEF4@@@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant)
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant)
 // Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
 // 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
 // the prompt boxes and calling the state setup (0x7D8B0).
-void FeProfileMenuKey(int key, C_vt_003ABEF4 *screen)
+void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
 {
     int &state = *(int *)((char *)screen + 4);
     int mode = 0x10;
