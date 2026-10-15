@@ -79,11 +79,12 @@ struct CSlotEase
     char  m_on;                         // +0x18
 };
 
-// FUNCTION: 0x00104890 (NONMATCHING structure/branches identical, only XMM numbering differs: game timer in XMM1 and zero in XMM0, ours swapped, plus xmm1/xmm0 roles in the ease paths; tried: 0 < x compare, !(x <= 0), local timer/cur/zero copies, separate quotient local, inline negate; esc51_xmm (reproduces in research/esc51_xmm/lab1.cpp alone): int/double/global/const zero forms, k=0 at the top, no named t/k, smoothstep helper, LerpF ease-out, inverting each branch, escaped g_frameTime, /G7 /GB /Ox /arch:SSE2, 7-min permuter (45->42, numbering unchanged))
+// FUNCTION: 0x00104890 (NONMATCHING best score 35: `float a = s->m_a` live across the m_on branch gives zero=XMM0/timer=XMM1 and the ease-out as the game, but our a load is hoisted above the je into XMM3 where the game reloads [eax+8] in each ease-in tail; sv36_11 tried: a at top used everywhere 54, a only in ease-out 39, a at m_on arm head, a in reset arm too 21 lines, k/t at top; suspect: some other value live across the branch whose load is not hoisted; earlier tried: 0 < x compare, !(x <= 0), local timer/cur/zero copies, separate quotient local, inline negate; esc51_xmm (reproduces in research/esc51_xmm/lab1.cpp alone): int/double/global/const zero forms, k=0 at the top, no named t/k, smoothstep helper, LerpF ease-out, inverting each branch, escaped g_frameTime, /G7 /GB /Ox /arch:SSE2, 7-min permuter (45->42, numbering unchanged))
 __declspec(noinline) void Func_104890(CSlotEase *s)
 {
     if (s->m_timer > 0.0f)
         s->m_timer -= g_frameTime;
+    float a = s->m_a;
     if (s->m_on) {
         if (s->m_cur > 0.0f) {
             float t = 1.0f - s->m_cur / s->m_dur;
@@ -94,7 +95,7 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
                 k = 1.0f;
             else
                 k = (3.0f - t * 2.0f) * t * t;
-            s->m_out = s->m_a * k;
+            s->m_out = a * k;
             s->m_cur -= g_frameTime;
         } else {
             s->m_on = 0;
@@ -103,8 +104,8 @@ __declspec(noinline) void Func_104890(CSlotEase *s)
         }
     } else if (s->m_cur > 0.0f) {
         float r = s->m_cur / s->m_b;
-        float a = s->m_a;
-        s->m_out = (1.0f - r) * (0.0f - a) + a;
+        float b = s->m_a;
+        s->m_out = (1.0f - r) * (0.0f - b) + b;
         s->m_cur -= g_frameTime;
     }
 }
