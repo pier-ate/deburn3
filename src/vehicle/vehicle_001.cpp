@@ -51,16 +51,15 @@ void CNetComms::ForEachTalker(TalkerCb cb, void *user)
     }
 }
 
-// FUNCTION: 0x00104840 (NONMATCHING instruction order only: original stores the flag byte after `lea esi` and m_212 after the xorps; tried: 9 orderings of flag/m_212/memset/zero stores, int loop, named zero CVec4)
+// FUNCTION: 0x00104840
 void __fastcall Func_104840(int, CPlayerCar *car)
 {
     CVtCar *v = (CVtCar *)car;
     car->m_flags1353 |= 4;
-    CVec4 z(_mm_setzero_ps());
     car->m_212 = 0;
     memset(&v->m_160, 0, 0x60);
-    v->m_160 = z;
-    v->m_170 = z;
+    v->m_160.v = _mm_setzero_ps();
+    v->m_170.v = _mm_setzero_ps();
     v->m_190 = 0;
     v->m_194 = 0.0f;
     v->m_198 = 0;
