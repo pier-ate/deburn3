@@ -40,22 +40,18 @@ bool C_vt_003AB568::Init(int mode, int region, int index)
     return true;
 }
 
-// FUNCTION: 0x000caef0 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
-// Slot 1: free the three sprites (FeFree inlined).
+// FUNCTION: 0x000caef0
+// Slot 1: free the three sprites (FeFree inlined). A loop over the three sprite pointers (fully
+// unrolled) puts the m_active store before the first load; three open-coded ifs sank it.
 void C_vt_003AB568::Release()
 {
     m_active = false;
-    if (m_left) {
-        g_feTexDict.Free(m_layer + 1, m_left);
-        m_left = 0;
-    }
-    if (m_right) {
-        g_feTexDict.Free(m_layer + 1, m_right);
-        m_right = 0;
-    }
-    if (m_name) {
-        g_feTexDict.Free(m_layer + 1, m_name);
-        m_name = 0;
+    CFeSprite **p = &m_left;
+    for (int i = 0; i < 3; i++) {
+        if (p[i]) {
+            g_feTexDict.FreeInline(p[i], m_layer + 1);
+            p[i] = 0;
+        }
     }
 }
 
