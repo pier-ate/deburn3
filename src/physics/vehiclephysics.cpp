@@ -33,7 +33,10 @@ static __forceinline void TuneFloat(CVehicleTuning *t, const char *id, const cha
 // FUNCTION: 0x00132d10 ?RegisterTuning@@YAXPAUCVehicleTuning@@PAUCVehicle@@@Z (NONMATCHING)
 // Only the first 6 prologue lines differ: the record arrives in ECX here and is copied to ESI after the racer
 // load, the game has it in EAX and copies it first; the body and all 64 registrations agree. Tried: id local,
-// racer local, (car, record) parameter order, early pointer local to the cfg path.
+// racer local, (car, record) parameter order, early pointer local to the cfg path; sv52_03: member
+// CVehicleTuning::Register (this=EAX), __forceinline CgsIDToTrimmedString-shaped helper, driver keeping the
+// record live for CopyTuning (all score 14). Suspect: allocator tie on EAX between the record and the racer
+// temp; best score 14.
 // Fills one tuning record (record=EAX, car=EBX; the one caller is AcquireTuning 0x11A810): the record's id and
 // .cfg path from the car's racer, then 64 floats registered in Unregister's order (min = max = count = flags = 0).
 void RegisterTuning(CVehicleTuning *t, CVehicle *car)
