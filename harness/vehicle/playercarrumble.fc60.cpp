@@ -20,6 +20,10 @@ CBreakerState g_breakerState;                           // 0x00739C60
 bool g_752D33;                                          // 0x00752D33
 int g_557A70;                                           // 0x00557A70
 int g_rumbleCrashCrashJoltType0Samll1Large = 1;         // 0x003C845C
+float g_rumbleCrashCrashJoltAmount00To10 = 0.8f;        // 0x003C8460
+float g_rumbleCrashCrashJoltTimeS = 0.6f;               // 0x003C8464
+float g_rumbleCrashCrashFadeTimeS = 0.2f;               // 0x003C8468
+void *volatile harness_escape_fc60b[] = { &g_rumbleCrashCrashJoltAmount00To10, &g_rumbleCrashCrashJoltTimeS, &g_rumbleCrashCrashFadeTimeS };
 // g_playerFlows holds polymorphic objects: raw storage under the symbol.
 extern "C" char g_playerFlowsStorage[0xC50 * 2];
 char g_playerFlowsStorage[0xC50 * 2];

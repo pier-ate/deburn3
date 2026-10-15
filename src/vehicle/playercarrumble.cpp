@@ -1150,6 +1150,9 @@ struct IFlowSlot3
     virtual void Slot3(int what, int arg);
 };
 extern int g_rumbleCrashCrashJoltType0Samll1Large;     // 0x003C845C (0 = small motor, 1 = large)
+extern float g_rumbleCrashCrashJoltAmount00To10;        // 0x003C8460
+extern float g_rumbleCrashCrashJoltTimeS;               // 0x003C8464
+extern float g_rumbleCrashCrashFadeTimeS;               // 0x003C8468
 
 // CInput::JoltSmall / JoltLarge (0x17F00 / 0x17F60, src/game/game_004.cpp) as the game expands them here:
 // they are header inlines in the original (their only out-of-line callers are 0x17EDE/0x17EEF).
@@ -1174,7 +1177,7 @@ static __forceinline void JoltLargeInline(CInput *in, char player, float amount,
     }
 }
 
-// FUNCTION: 0x0011fc60 ?Func_11FC60@CVehicle@@ (NONMATCHING only the inlined large-motor jolt block: the game loads the 0.6 time constant (xmm1) before the amount store and the 0.2 fade after it, ours loads each right before its store; everything else (this=EBX, lea ecx, racer slot, small block) matches; tried: char/int player, pointer local before/inside the if, store order, helper params)
+// FUNCTION: 0x0011fc60 ?Func_11FC60@CVehicle@@ (NONMATCHING only the inlined large-motor jolt block: the game loads the 0.6 time constant (xmm1) before the amount store and the 0.2 fade after it, ours loads each right before its store; everything else (this=EBX, lea ecx, racer slot, small block) matches; tried: char/int player, pointer local before/inside the if, store order, helper params; sv52: the jolt args are the rumble tuning globals 0x3C8460/64/68 (game reads them, not literals: data fix, score-neutral); best score 14)
 void CVehicle::Func_11FC60(int a, int b)
 {
     if (CarAt<char>(this, 0x210))
@@ -1202,10 +1205,11 @@ void CVehicle::Func_11FC60(int a, int b)
         int player = CarAt<int>(m_racer, 0x27D0);
         switch (g_rumbleCrashCrashJoltType0Samll1Large) {
         case 0:
-            JoltSmallInline(&g_race.input, player, 0.6f);
+            JoltSmallInline(&g_race.input, player, g_rumbleCrashCrashJoltTimeS);
             break;
         case 1:
-            JoltLargeInline(&g_race.input, player, 0.8f, 0.6f, g_k3A69B4);
+            JoltLargeInline(&g_race.input, player, g_rumbleCrashCrashJoltAmount00To10,
+                            g_rumbleCrashCrashJoltTimeS, g_rumbleCrashCrashFadeTimeS);
             break;
         }
     }
