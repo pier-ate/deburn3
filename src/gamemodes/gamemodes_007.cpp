@@ -369,7 +369,7 @@ void SModeSlot::Activate()
     }
 }
 
-// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; esc5: not alignment (a leaf makes no calls), an EDI use the optimiser deleted; tried: racer pointer vs player index locals, hoisted car pointer)
+// FUNCTION: 0x000279c0 ?Release@SModeSlot@@QAEXXZ (NONMATCHING one dead push edi/pop edi pair in the original prologue, body otherwise identical; esc5: not alignment (a leaf makes no calls), an EDI use the optimiser deleted; tried: racer pointer vs player index locals, hoisted car pointer, slot local, store order, per-access car reloads; suspect: the out branch is SetModelOut 0x18CB60 with on=false expanded inline, try an inline twin of it; best score 11)
 void SModeSlot::Release()
 {
     CRacer *racer = &g_raceState.racerPool[player];
