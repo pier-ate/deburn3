@@ -273,31 +273,25 @@ void COnlineScreen3ABE14::CancelWait()
     }
 }
 
-// FUNCTION: 0x000afc00 (NONMATCHING esc97: the pad is back (74 -> 26): SetPromptTexts is called directly (through the inline FeSetPrompt it is invisible to the NEED test), and the first button id is loaded before the text branches as in the game; left: register allocation only (game button2=ECX, text=EDI, button1=EDX; ours EDI/EDX/ECX) and `mov ecx,widget; xor al,al; push 2` order. esc96: under the driver's ONL_FAITHFUL_W model (CCC90 not W) ours had lost the entry pad (score 34 -> 74); before that, only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
+// FUNCTION: 0x000afc00 (NONMATCHING sv28_04 best score 20: scroll compare re-reads m_scroll (no local) -> index loaded first as in the game (26 -> 20); left: button2 hoisted zero takes EDI (game ECX; text EDI) and `push 2` before `mov ecx; xor al` (game after; same with FeSetPrompt+CONV_ALIGN_NEED, while 0xB01F0 via FeSetPrompt matches); without the hoist (text, b1=0, b2=0 after branches) registers = game but xor ecx/first load not hoisted; tried: decl orders, style/flag locals, widget pointer local (34), FeSetPrompt+CONV_ALIGN_NEED (28); suspect: a different inline wrapper shape around the call. Older notes: esc97: the pad is back (74 -> 26): SetPromptTexts is called directly (through the inline FeSetPrompt it is invisible to the NEED test), and the first button id is loaded before the text branches as in the game; left: register allocation only (game button2=ECX, text=EDI, button1=EDX; ours EDI/EDX/ECX) and `mov ecx,widget; xor al,al; push 2` order. esc96: under the driver's ONL_FAITHFUL_W model (CCC90 not W) ours had lost the entry pad (score 34 -> 74); before that, only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
 void OnlineShowPrompt(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
+    const unsigned short *text;
     int first = g_promptButtons[2].first;
     const unsigned short *button2 = 0;
-    const unsigned short *text;
-    if (!online) {
-        if (mode == 6)
-            text = g_textBank->strings[0xBB];
-        else
-            text = g_textBank->strings[0xBA];
-    } else {
-        text = g_textBank->strings[0x2D];
-    }
+    text = !online ? (mode == 6 ? g_textBank->strings[0xBB] : g_textBank->strings[0xBA])
+                   : g_textBank->strings[0x2D];
+    const unsigned short *fe_text_ = text;
     const unsigned short *button1 = 0;
     if (first <= 9)
         button1 = g_textBank->strings[g_buttonTextIds[first]];
     if (g_promptButtons[2].second <= 9)
         button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
-    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-    int scroll = g_widgetMgr.m_w4BF0.m_scroll;
-    if (index >= scroll && index < scroll + 9)
-        RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - scroll) * 0x30) = 0;
+    g_widgetMgr.m_w0E70.SetPromptTexts(2, fe_text_, button1, button2, 0, false);
+    if (index >= g_widgetMgr.m_w4BF0.m_scroll && index < g_widgetMgr.m_w4BF0.m_scroll + 9)
+        RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - g_widgetMgr.m_w4BF0.m_scroll) * 0x30) = 0;
 }
 
 // FUNCTION: 0x000b0160 ?PollAccept@COnlineScreen3ABE14@@
