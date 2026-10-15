@@ -2075,6 +2075,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
     int best = -1;
     float bestDist = g_score3F75B4;
     bool found = false;
+    float dist = 0.0f;
     for (int i = 0; i < g_scoreRacerCount73A19C; i++) {
         char *other = ((char **)g_racerSlots73A1A8)[i];
         char *me = TG_(char *, 0xC8);
@@ -2085,7 +2086,7 @@ void DetectAndScoreTailgating(CRaceProgress *p)
             continue;
         CVec4 d;
         d.v = _mm_sub_ps(((CVec4 *)(other + 0x40))->v, ((CVec4 *)(me + 0x40))->v);
-        float dist = d.NormaliseLength();
+        dist = d.NormaliseLength();
         if (!(bestDist >= dist) || !(dist > 1.5f))
             continue;
         if (!(g_score3F75BC >= AngleBetween((CVec4 *)(other + 0x30), &d)))
