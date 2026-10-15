@@ -832,24 +832,24 @@ CRoadSeg *CRoadSeg::StepLink(int link, unsigned short *node)
     }
     return 0;
 }
-// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: the original pushes ESI at entry and walks the track/node array in ESI (node index in ECX, `mov cl,[esi+ecx*2+3]`), ours folds the node address into ECX with no entry push; the rest (EBX/EDI byte tests, return arms) matches since the CRoadNode *nd form (esc24: 56 -> 21 lines); tried: nodes local, r first (moves `this` to the stack), r before nd (same), kind unsigned/unsigned char/int, kind re-read at each compare, track local, no p alias; permuter candidate)
+// FUNCTION: 0x00178520 ?LaneState@CRoadSeg@@QAEIPAUCAIPlanner@@G@Z (NONMATCHING: the body is now the game's, entry push esi + nodes in ESI + index in ECX, but `this` arrives on the stack (ret 8) instead of ECX; tried: nd pointer form 41, kind local without CONV_STACK 38 with node going to EAX, r = 0 after kind 43, nodes/track local, int index, mode local, p first, unsigned kind; suspect: `this` is dropped to the stack when r = 0 is live from entry; check the driver and AILaneAfter call shape, the noconv variant gave 15 diff lines (not scored); best score 24)
 // Lane state of node `node` on this segment for the planner: 4 = blocked, 1 = lane free, 4/1
 // from the planner's side flags otherwise.
 unsigned CRoadSeg::LaneState(CAIPlanner *pl, unsigned short node)
 {
     CONV_STACK(node);
-    const char *p = (const char *)pl;
-    CRoadNode *nd = &m_track->m_nodes[node];
     unsigned r = 0;
-    if ((nd->m_flags & 7) == 5)
+    unsigned char kind = m_track->m_nodes[node].m_flags & 7;
+    const char *p = (const char *)pl;
+    if (kind == 5)
         return 4;
     if (*(int *)((char *)pl->m_driver + 0x1920) == 0) {
-        if ((nd->m_flags & 7) == 4)
+        if (kind == 4)
             return 1;
     } else {
-        if (!p[0x1F1] && (nd->m_flags & 7) == 4)
+        if (!p[0x1F1] && kind == 4)
             r = p[0x291] ? 1 : 4;
-        if (!p[0x1F0] && ((nd->m_flags & 7) == 1 || (nd->m_flags & 7) == 3) && *(int *)(p + 0x1FC)) {
+        if (!p[0x1F0] && (kind == 1 || kind == 3) && *(int *)(p + 0x1FC)) {
             if (p[0x292])
                 return r | 1;
             return r | 4;
