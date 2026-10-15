@@ -61,7 +61,7 @@ void CTimerWidget::Update(float dt)
         Refresh();
 }
 
-// FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction)
+// FUNCTION: 0x0005a640  (NONMATCHING: one store scheduled early: the game stores m_shown after the seconds subtraction; tried: m_shown store before/after a secs local, int/float secs locals, store after _snprintf (worse 18), args read through m_shown, /60 vs *1/60 swapped, mins local; all score 6 = source order insensitive; suspect: scheduler tie from something outside the statement order, e.g. the clamp shape or a callee; best score 6)
 void CTimerWidget::Refresh()
 {
     CONV_STACK_THIS();
