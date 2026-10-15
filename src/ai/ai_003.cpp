@@ -335,19 +335,18 @@ bool AIBehaviour_PickTarget(CAIBehaviour *b)
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Dot (0x13C60) out of line here
-// FUNCTION: 0x00169d70 (NONMATCHING same ops, branches and tail; the original keeps the slot-car pointer in EAX (ours ECX) and the second speed's index in EDX, and orders the negative-gap arm as reload owner / subss / mulss; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form; permuter candidate)
+// FUNCTION: 0x00169d70 (NONMATCHING regalloc only: the original keeps the slot-car pointer in EAX (ours ECX), the owner in ECX (ours EDX) and the second speed's scaled index in EDX; tried: helper forceinline (not inlined under inline_depth(0)), arm order, tail form, target copy local vs none, one reused car local, dv folded into the flag compare; fixed: negative arm written `0.0f - gap < m_2448 * 0.5f` (19 -> 10); suspect: the hand-asm AbsInt's EAX/EDX use or the real field types of m_owner/m_target; best score 10)
 // Is the target a fast enough car at a similar speed that is close ahead/behind and lined up (this=ESI,
 // result AL)? Caller 0x16A7F9 (UpdateGaps).
 bool AIBehaviour_Check169D70(CAIBehaviour *b)
 {
     if (!b->m_target)
         return false;
-    CAIRacerView *t = (CAIRacerView *)b->m_target;
-    float tv = g_slotCars[t->m_slot].car->velocity.w * g_k38994C;
+    float tv = g_slotCars[((CAIRacerView *)b->m_target)->m_slot].car->velocity.w * g_k38994C;
     if (g_aiTuning.m_minTargetSpeedConsiderAttackingMph > tv)
         return false;
-    float dv = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C;
-    int flag = dv > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
+    int flag = tv - g_slotCars[((CAIRacerView *)b->m_owner)->m_slot].car->velocity.w * g_k38994C
+        > g_aiTuning.m_maxDifferenceSpeedsMPH ? 1 : 0;
 #if defined(_M_IX86)
     // HAND-ASM: Criterion's inline AbsInt (core/maths.h), spelled out because inline_depth(0) is in force.
     int ab;
@@ -367,8 +366,9 @@ bool AIBehaviour_Check169D70(CAIBehaviour *b)
     bool close;
     if (!(gap < 0.0f))
         close = g_aiTuning.m_maxDistanceBetweenCarsAheadMeters > gap;
-    else
-        close = ((CAIRacerView *)b->m_owner)->m_2448 * 0.5f > 0.0f - gap;
+    else {
+        close = 0.0f - gap < ((CAIRacerView *)b->m_owner)->m_2448 * 0.5f;
+    }
     if (!close)
         return false;
     CAIRacerView *ow = (CAIRacerView *)b->m_owner;
