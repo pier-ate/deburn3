@@ -371,15 +371,15 @@ struct CVoiceMenuView
     CMenuItem   m_items[7];             // +0x08
 };
 
-// FUNCTION: 0x00086d90 (NONMATCHING the game keeps `this` in EDI (list in ESI, all four callee-saved pushed at entry) with a 12-byte local area (bool at +0x17, text at +0x18); ours has this in ESI, list in EDI, 8 bytes of locals; tried: int/short pos, item pointer local, HasHeadset in a bool local / nested if)
+// FUNCTION: 0x00086d90 (NONMATCHING the game keeps `this` in EDI (list in ESI, all four callee-saved pushed at entry) with a 12-byte local area (bool at +0x17, text at +0x18); ours has this in ESI, list in EDI, 8 bytes of locals; tried: int/short pos, item pointer local, HasHeadset in a bool local / nested if, CFeListPos struct copy (51), list local after Release (40); suspect: an extra 4-byte local below the HasHeadset bool, e.g. an inlined helper returning the caption or the mode; CycleVoiceMode 0x104720 has the same bool slot idiom; best score 40)
 // Rebuilds the sixth row of the menu with the next voice mode's caption (headset / speakers / off;
 // headset is skipped without a headset) and lays the list out again, keeping the cursor.
 void Func_86D90(C_vt_003ABEEC *screen)
 {
     CVoiceMenuView *view = (CVoiceMenuView *)screen;
-    CFeListPos *list = &view->m_list;
-    int pos = list->pos;
+    int pos = view->m_list.pos;
     g_widgetMgr.m_w0AC4.Release();
+    CFeListPos *list = &view->m_list;
     int mode = g_netComms.m_voiceMode + 1;
     if (mode >= 3)
         mode = VOICE_HEADSET;
