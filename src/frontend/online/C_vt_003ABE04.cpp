@@ -160,7 +160,7 @@ void COnlineScreen3ABE04::PollList()
     }
 }
 
-// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: load order now matches (mode, timer, started before the stores); register homes only: game this=ECX, mode=EDX, const 1=EAX; ours this/mode=EAX, 1=EDX; tried r3b: no locals (loses early pop), locals in 2 orders, branch swap)
+// FUNCTION: 0x00097e30 ?PollDone@COnlineScreen3ABE04@@ (NONMATCHING: control flow now = game (mode==1 arm first); left: ESI pop not early, this=EAX/mode=EAX/1=EDX vs game ECX/EDX/EAX; tried: no locals (registers become game's but m_mode/started load after the global stores, 43), mode-only local (38), locals in 2 orders; suspect: ONL_ESCAPE_SCREEN_GLOBALS in the driver makes the screen-global stores alias this->m_mode, the game hoists the plain loads above them: try the no-locals body without that escape; best score 33)
 void COnlineScreen3ABE04::PollDone()
 {
     CONV_ALIGN_NEED();
@@ -171,11 +171,11 @@ void COnlineScreen3ABE04::PollDone()
         g_feScreenPhase = 3;
         g_feFlag_55927F = false;
         g_feScreenTimer = timer;
-        if (mode != 1) {
-            g_fe_557A6C = g_race.input.m_b38;
-            g_fe_557A68 = 1;
-        } else {
+        if (mode == 1) {
             g_fe_557A68 = 0x25;
+        } else {
+            g_fe_557A68 = 1;
+            g_fe_557A6C = g_race.input.m_b38;
         }
         if (!started) {                     // PlayFeStartSound
             g_sfx.m_started = true;
