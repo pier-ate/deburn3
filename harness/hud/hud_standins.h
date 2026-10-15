@@ -238,10 +238,16 @@ CVec2 CHudPlayer::AnchorPos(int anchor)
 {
     if (anchor == 8)
         return CVec2(0.0f, 0.0f);
+#ifdef HUD_ANCHORPOS_SRC_SHAPE  // hud_010.cpp's body: clobbers only XMM0 like the game's 0x53BE0
+    CVec2 size = rectMax - rectMin;
+    CVec2 offset = g_hudAnchors[anchor] * size;
+    return rectMin + offset;
+#else
     float *r = (float *)((char *)this + 0x48);
     CVec2 size(r[2] - r[0], r[3] - r[1]);
     CVec2 off(g_hudAnchors[anchor].x * size.x, g_hudAnchors[anchor].y * size.y);
     return CVec2(r[0] + off.x, r[1] + off.y);
+#endif
 }
 #endif
 

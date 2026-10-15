@@ -139,7 +139,7 @@ bool CHudWidget::Init(int nPools, int player, int nSprites, int nTexts, int anch
     return true;
 }
 
-// FUNCTION: 0x0004e1b0  (NONMATCHING: this in ESI instead of EDI, following SetVisible)
+// FUNCTION: 0x0004e1b0  (NONMATCHING slide-vector temp slots: game offset at esp+0x18 and copy at +0x20, anchor at +0x10, ours swapped; tried: off local + anchor = anchor + off; suspect: operator form, e.g. += or an inline Place-like helper; best score 19)
 void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
 {
     if ((t == 1.0f && !fadeIn) || (t == 0.0f && fadeIn))
@@ -151,7 +151,9 @@ void CHudWidget::SetFade(float t, bool fadeIn, int a, int b)
     if (!(m_flags & 0x10)) {
         CVec2 anchor = m_owner->players[m_player].AnchorPos(m_anchor);
         float d = kSlideDistance * t;
-        m_root->pos = anchor + g_hudSlideDirs[m_anchor] * d;
+        CVec2 off = g_hudSlideDirs[m_anchor] * d;
+        anchor = anchor + off;
+        m_root->pos = anchor;
     }
     CVec4 colour;
     colour.x = 1.0f;
