@@ -100,7 +100,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     return dst;
 }
 
-// FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX; the harness uses ECX and AX. Block layout matches)
+// FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX, ours ECX and AX; block layout matches; tried: decl order, int return local, while-ptr/for loops, else-if, shared return label, `while(*s){c=*s++}` + separate `n` for the char after '%' [gives s=EAX/n=DX/movzx after stores but c in CX, extra push esi, dst/fmt move to EBX/EDI and costs WStrFormat]; suspect: c and the post-'%' char are one variable in a loop shape not yet found; best score 36)
 // Copies format text up to the next "%1".."%9" and returns the digit, or 0 at the end of the
 // format. "%%" is a literal '%'; a '%' before anything else is dropped.
 int CopyToNextArg(UTF16 **dst, const UTF16 **fmt)     // not static: the final link's /ORDER needs the name, LNK4037
