@@ -20,15 +20,17 @@ void CCrashBreakerWidget::SetIcon()
     m_icon->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_iconTex, &uv0, &uv1, 0);
 }
 
-// FUNCTION: 0x0004f880  (NONMATCHING: same store scheduling as SetIcon)
+// FUNCTION: 0x0004f880
 void CCrashBreakerWidget::SetButton()
 {
-    CVec2 uv1(1.0f, 1.0f);
-    CVec2 uv0(0.0f, 0.0f);
-    CVec2 pivot(0.0f, 0.6f);
-    CVec2 pos(m_label->size.x + m_label->pos.x + 5.0f, -10.0f);
-    CVec2 size(45.0f, 45.0f);
-    m_counter->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_buttonTex, &uv0, &uv1, 0);
+    {
+        CVec2 uv1(1.0f, 1.0f);
+        CVec2 uv0(0.0f, 0.0f);
+        CVec2 size(45.0f, 45.0f);
+        CVec2 pivot(0.0f, 0.6f);
+        CVec2 pos(m_label->size.x + m_label->pos.x + 5.0f, -10.0f);
+        m_counter->SetImage(&pos, &pivot, &size, (const CVec4 *)s_white, m_buttonTex, &uv0, &uv1, 0);
+    }
     m_size = m_counter->size;
     CVec2 half = m_size * 0.5f;
     m_centre = half + m_counter->pos;
