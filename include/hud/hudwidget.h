@@ -55,8 +55,9 @@ struct CHudSprite
 
     // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; C_vt_003AB32C):
     // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
-    // context (timer, owner pointer, last value), colour = g_hudBarColour.
-    void SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec2 *origin, void *ctx);
+    // context (timer, owner pointer, last value), colour = g_hudBarColour. Parameter order (origin first)
+    // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
+    void SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx);
 
     // Show part of a texture in this sprite (0x001C19A0). Member function (ret 0x18); size in ECX,
     // pivot in EDI and uv1 in EDX. Declared in this order (pivot second) so that LTCG homes pivot

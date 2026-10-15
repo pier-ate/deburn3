@@ -6,8 +6,10 @@
 #include "net/fesprites.h"
 #include "cg1/twod.h"
 
-// FUNCTION: 0x0004e3b0 (NONMATCHING the original takes extent=ECX, scale=EDX, origin=ESI, ctx=EDI with no push/pop (only `this` on the stack, ret 4); mine keeps scale on the stack (ret 8) and copies through ESI; tried: temporaries vs locals, offset first, CVec2 operators inline, parameter order)
-void CHudSprite::SetPopupBar(const CVec2 *extent, const CVec2 *scale, const CVec2 *origin, void *ctx)
+// FUNCTION: 0x0004e3b0
+// extent=ECX, scale=EDX, origin=ESI, ctx=EDI, `this` on the stack (ret 4). Declared (origin, extent, scale, ctx):
+// the caller 0x4EDC0 sets them up scale, extent, origin (R9 right to left).
+void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx)
 {
     CONV_STACK_THIS();
     CPopupBarCtx *c = (CPopupBarCtx *)&u;
@@ -99,7 +101,7 @@ int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text
     }
 }
 
-// FUNCTION: 0x0004edc0 ?Init@CHudWidget3AB32C@@QAE_NHHH@Z (NONMATCHING everything up to the SetupPanel call matches; the last call differs only because the real SetPopupBar (0x4E3B0, itself NONMATCHING) takes scale on the stack where the game passes ECX/EDX/ESI/EDI, so the arg set-up and temp slots shift; tried: stand-in callees for Alloc/Init/SetupPanel, local declaration orders, temporaries)
+// FUNCTION: 0x0004edc0 ?Init@CHudWidget3AB32C@@QAE_NHHH@Z
 bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
 {
     CONV_STACK_THIS();
@@ -120,7 +122,7 @@ bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
     CVec2 scale(0.0f, 0.5f);
     CVec2 extent(kScreenWidth, 25.0f);
     CVec2 origin(0.0f, kLetterboxBottom - 16.0f);
-    m_bar->SetPopupBar(&extent, &scale, &origin, *(void **)((char *)m_progress + 0x278));
+    m_bar->SetPopupBar(&origin, &extent, &scale, *(void **)((char *)m_progress + 0x278));
     return true;
 }
 

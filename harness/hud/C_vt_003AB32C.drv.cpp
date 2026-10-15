@@ -41,7 +41,7 @@ static __declspec(noinline) void CallSetBar(CHudSprite *spr, float a, float b, f
     CVec2 ext(0.0f, a);
     CVec2 scale(b, 0.0f);
     CVec2 origin(c, a);
-    spr->SetPopupBar(&ext, &scale, &origin, ctx);
+    spr->SetPopupBar(&origin, &ext, &scale, ctx);
 }
 
 static __declspec(noinline) void CallLayout(const UTF16 *text, const CHudSprite *spr, float a, float b)
