@@ -62,22 +62,22 @@ void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
         m_pairs[i].Init(session);
 }
 
-// FUNCTION: 0x001b8ce0  (NONMATCHING: the game walks the player array by byte offset in EBP and keeps the pair offset on the stack)
+// FUNCTION: 0x001b8ce0
 // Registers a pair with every player that doesn't have message slot 1 yet.
 void CNetMsgPairTable::RegisterAll()
 {
-    int offset = 0;
+    int k = 0;
     for (int i = 0; i < m_session->m_numPlayers; i++) {
         CNetPlayer *player = m_session->m_players[i];
         if (player) {
-            SNetMsgPair *pair = (SNetMsgPair *)((char *)m_pairs + offset);
+            SNetMsgPair *pair = &m_pairs[k];
             for (int j = 0; j < player->m_numMsgSlots; j++) {
                 if (player->m_inSlots[j].state == 1)
                     goto registered;
             }
             NetPlayerAddSlot(player, 1, &pair->m_out.m_hdr, &pair->m_in.m_hdr, sizeof(SNetTimeMsg), 0, 0, 0);
         registered:
-            offset += sizeof(SNetMsgPair);
+            k++;
         }
     }
 }
