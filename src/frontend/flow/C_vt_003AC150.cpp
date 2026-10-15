@@ -615,7 +615,7 @@ void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
     }
 }
 
-// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call)
+// FUNCTION: 0x0006ae80 ?Func_6AE80@C_vt_003AC150@@ (NONMATCHING one instruction pair: the vcall slot 54 loads the vtable into EDX (mov edx,[ecx]; call [edx+0xd8]), ours into EAX (the dead loop counter register); everything else matches incl. inlined CRaceObj::Set2f0 and the hoisted g_session load; tried: mode local hoist, int i=0 shared zero, store order, dead i=0 after the call; sv39_06: separate m_20=0/m_24=0 zeros (26), memset 8 (19, lea edx,[esi+0x20]), forceinline clear helper (same as inline), pointer-walk loop (10), goto-shared 0x41/0x42 tail (10); suspect: a temp web the game keeps live in EAX past the loop, or the m_20/m_24 + loop block is a shared inline helper with a different shape; best score 2)
 // The step's button handler while in mode 0: pad codes 0..2 restart the step in its second form,
 // 3 advances the mode, 0x41 / 0x42 leave the step (back to the loading state).
 void C_vt_003AC150::Func_6AE80(int a)
