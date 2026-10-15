@@ -10,12 +10,16 @@
 #include "frontend/randomunlock.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000e2780  (NONMATCHING: the game tests the flag before loading m_index and keeps the event id lo/hi in EAX/ECX; here m_index is hoisted and the halves swap)
+// FUNCTION: 0x000e2780  (NONMATCHING: the game loads m_index per arm, event index in ECX with id lo/hi in EAX/ECX; ours hoists m_index into EAX above the jne and the halves swap; tried: one-call if/else and ternary, vehicle-first, index locals, raw-offset load in one arm, split return of group id, 32-bit split compare; suspect: register choice in the event arm, the hoist follows from it; best score 19)
 // The track of the current event (or vehicle) entry.
 CgsID C_vt_003AB4D0::CurrentTrack()
 {
-    if (!m_isVehicle)
-        return GetEventTrack(EventFirstId(m_index));
+    if (!m_isVehicle) {
+        CgsID id = g_events[m_index];
+        if (id < kNumEventGroups)
+            id = g_eventGroups[id][0];
+        return GetEventTrack(id);
+    }
     return GetEventTrack(g_vehicleIds[m_index]);
 }
 
