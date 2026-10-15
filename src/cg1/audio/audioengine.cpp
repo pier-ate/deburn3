@@ -27,7 +27,7 @@ extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 
-// FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z (NONMATCHING register choice: original keeps loaded flag in CL and bank pointer in EAX, we swap; tried: bank local hoisted, while loop, continue form, loaded-as-char, ok-local, sound-local break form)
+// FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z (NONMATCHING register choice: original keeps loaded flag in CL and bank pointer in EAX, we swap; tried: bank local hoisted, while loop, continue form, loaded-as-char, ok-local, sound-local break form; p590: bank local before the flag test, && with assigned sound, do-while, int loaded flag, `continue` form: all leave the same 6 differing lines, the flag in AL and the bank lea in ECX instead of CL/EAX)
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
@@ -306,7 +306,7 @@ bool HexDigitValue(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001c99d0 (NONMATCHING original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test)
+// FUNCTION: 0x001c99d0 (NONMATCHING original keeps bank in EBP and reuses its stack slot for hi and the base digit out-param, key spilled to the stack; ours reads bank from its slot, keeps key hi in EBP; tried: CONV_STACK params, byte flags test; p590: count read before the id deref, key computed before count with a do-while/goto found form: both worse (118/126 differing lines). The original loads bank into EBP at entry, before the id/key work, and spills key to [esp+0x18]/[esp+0x1c]; ours reloads bank from its stack slot at each use)
 // Looks a sound up in a bank. Entries are 16 bytes (CgsID first) sorted by id with the variant
 // number (id % 1600) removed; the count is the signed byte at +0x3A9. With `flags` set the
 // trimmed name's last characters (hex digits) give a variant count and a base, and a random

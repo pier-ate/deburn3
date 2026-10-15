@@ -60,7 +60,8 @@ UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
     return last;
 }
 
-// FUNCTION: 0x001b2ef0 NONMATCHING
+// FUNCTION: 0x001b2ef0 ?IntToWStr@@YAPAGPAGIHG@Z NONMATCHING
+// p590: the harness now finds the symbol (the FUNCTION line lacked the mangled name; driver HarnessNumbers also in inline_depth(0)). Diff is the entry convention only (body identical; game dst=EAX->EBX, ours 3 stack params with value=ECX). Also tried: all callers passing a non-constant dst (g_dp+n), no stack-local caller, no ITOW callers, no out copy local, dst used directly, pad as while(pad-- > 0).
 // Convention: the game passes dst in EAX (copied to EBX at entry) and value in ECX with minDigits/separator on the stack; ours
 // passes dst on the stack (EAX is reused for the 0xCCCCCCCD multiplier inside the digit loop, and dst is first used late), which
 // renumbers the registers. Loop order matches. p479 tried: a top-of-function copy local `out = dst` (ours then loads it from the

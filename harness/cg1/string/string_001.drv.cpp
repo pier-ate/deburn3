@@ -19,6 +19,7 @@ extern "C" __declspec(dllexport) void HarnessCopies(int i)
 }
 #pragma inline_depth()
 
+#pragma inline_depth(0)
 extern "C" __declspec(dllexport) void HarnessNumbers(unsigned v, int digits, UTF16 sep)
 {
     UTF16 tmp[0x20];
@@ -28,6 +29,7 @@ extern "C" __declspec(dllexport) void HarnessNumbers(unsigned v, int digits, UTF
     g_sink += (int)end;
     IntToWStr(g_buf[1], v + 1, 2, ',');
 }
+#pragma inline_depth()
 
 // 0x2C0B8: caller-pop, fifth string in EBX.
 extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *a)
