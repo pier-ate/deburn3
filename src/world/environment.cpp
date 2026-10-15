@@ -551,19 +551,17 @@ void CEnvironment::DrawEffect()
     }
 }
 
-// FUNCTION: 0x00188ee0 (NONMATCHING the game copies the colour with integer moves into the slot above the position (pos at +0x10, colour +0x20) with w stored late; with integer moves mine puts colour at +0x10 and pos at +0x20, with movaps it matches the layout; tried: CVec4 copy-construct, assign, field copies, POD struct copy, declaration orders)
+// FUNCTION: 0x00188ee0 (NONMATCHING layout and integer colour copy now = game; left: entry address fused into lea [ecx+eax+0xb0] where the game does shl; add eax early and add 0xb0 late, and pos.w stored at once where the game stores it after the pushes, colour.w load order; tried (sv61): copy-construct colour after pos.w (33, slots fixed), colour copy before pos.w (57), entry as char-arithmetic + 0xB0 (33), field-wise colour with pos.w in between (55), entry reference after pos.xyz (35); suspect: same scheduling as SpawnFlareB 0x188F80 / 0x189040, an inline current-entry accessor shape; best score 33)
 void CEnvironment::SpawnFlareA()
 {
-    struct SColour { float x, y, z, w; };
     if (m_14C && m_13C) {
         const CEnvEntry *e = &m_entries[m_130];
-        CVec4 colour;
         CVec4 pos;
         pos.x = m_sunDir[0];
         pos.y = m_sunDir[1];
         pos.z = m_sunDir[2];
         pos.w = e->m_30;
-        *(SColour *)&colour = *(const SColour *)&e->m_color;
+        CVec4 colour = e->m_color;
         SpawnFlare(&colour, &pos, 12.0f, m_90);
         FlushFlareA();
     }
