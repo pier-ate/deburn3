@@ -425,7 +425,7 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
 #pragma inline_depth(0)
 // The returned temporary is read through the address the callee returns in EAX.
 #define AddrOf(e) (&(const CVec4 &)(e))
-// FUNCTION: 0x00108ef0 (NONMATCHING only the stand-in side differs: body matches the game apart from instruction scheduling of the product copy and the ECX/EDX loads, caused by the 0x1084E0 stand-in keeping `c` (ECX) on the stack; the real callee has not been decompiled; tried: CMatrix operator= vs __m128 rows, AddrOf for the EAX read, 4 stand-in shapes)
+// FUNCTION: 0x00108ef0 (NONMATCHING only the call to 0x1084E0 differs: our real 0x1084E0 draft (score 1766) takes a on the stack, b=ECX, c=EDX where the game has a=EAX, c=ECX, b=EDX, so the push/load schedule and add esp differ; rest of the body = game; tried: CMatrix operator= vs __m128 rows, AddrOf for the EAX read, 4 stand-in shapes; suspect: fix 0x1084E0's entry (its a param goes to the stack, maybe R11 from the aligned prod copy here); best score 28)
 bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1)
 {
     // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
