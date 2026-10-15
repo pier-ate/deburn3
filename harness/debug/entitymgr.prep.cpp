@@ -1,0 +1,131 @@
+// Callee stand-ins only EntityMgr_Prepare (0x1AE340) calls, batch p592_stand; the shared ones are in entitymgr.lobby.cpp. Each is
+// shaped to the registers the original's call sites load (the pack lists them: convprobe per callee). Callees defined in the
+// real src/debug/entitymgr.cpp (RenderStreamLit, RenderStream, DrawDebugBuffer, RenderRaceCars, RenderStreamDecals) are not stood in.
+// Only built with /DB3_PREPARE_CASE (python tools/harness.py <src + every harness/debug/entitymgr.*.cpp> --flags
+// "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL /DB3_PREPARE_CASE" --show): without it these would replace unresolved externs.
+#ifdef B3_PREPARE_CASE
+#include <xtl.h>
+#include "debug/entitymgr.h"
+#include "app/appstate.h"
+#include "app/racetask.h"
+#include "game/raceobj.h"
+#include "render/graphicsmgr.h"
+#include "render/water.h"
+#include "world/environment.h"
+#include "world/worldstream.h"
+#include "world/trafficnet.h"
+#include "physics/corona.h"
+#include "fx/racertags.h"
+#include "vehicle/vehiclemodelset.h"
+#include "score/scoreshadow.h"
+#include "core/conv.h"
+#include "common/align.h"
+#include "common/pin.h"
+
+static void (*volatile g_pFp)();
+static volatile int g_pA, g_pB, g_pC;
+
+struct SBlurParams;
+struct CRaceResults;
+struct CFeViewRecord;
+
+// 0x19D100: this=ESI.
+void CWorldStream::Link() { ALIGN_NEED(); g_pFp(); g_pA = (int)this; g_pFp(); g_pB = (int)this; }
+// 0x3FA20: three pushed, ret 0xC.
+void __stdcall RenderEnvCube(CGraphicsManager *gm, const CVec4 *pos, int view)
+{
+    ALIGN_NEED();
+    CONV_STACK(gm); CONV_STACK(pos); CONV_STACK(view);
+    g_pA = (int)gm + (int)pos + view;
+    g_pFp();
+}
+PIN_FUNC(RenderEnvCube);
+// 0x3D9E0: this=ESI, pass=EDI.
+void CGraphicsManager::RenderWater(int pass)
+{
+    ALIGN_NEED();
+    g_pFp();
+    g_pA = (int)this;
+    g_pB = pass;
+    g_pFp();
+    g_pA += (int)this;
+    g_pB += pass;
+}
+// 0x17F770: this=ESI, view pushed, ret 4.
+void CCoronaFx::Render(int view)
+{
+    CONV_STACK(view);
+    g_pFp();
+    g_pA = (int)this + view;
+    g_pFp();
+    g_pB = (int)this;
+}
+// 0x17F7E0: two pushed, ret 8.
+void __stdcall CoronaFxDraw(CCoronaFx *fx, int view)
+{
+    ALIGN_NEED();
+    CONV_STACK(fx); CONV_STACK(view);
+    g_pA = (int)fx + view;
+    g_pFp();
+}
+PIN_FUNC(CoronaFxDraw);
+// 0x1A4710: world and view pushed, ret 8.
+void __stdcall RenderTraffic(CTrafficWorld *world, int view)
+{
+    ALIGN_NEED();
+    CONV_STACK(world); CONV_STACK(view);
+    g_pA = (int)world + view;
+    g_pFp();
+}
+PIN_FUNC(RenderTraffic);
+// 0x19A580: two pushed, ret 8.
+void __stdcall DrawBlobShadows(CScoreShadowView *view, int index)
+{
+    ALIGN_NEED();
+    CONV_STACK(view); CONV_STACK(index);
+    g_pA = (int)view + index;
+    g_pFp();
+}
+PIN_FUNC(DrawBlobShadows);
+// 0x18BF70: this=ESI, player pushed, ret 4.
+void CVehicleModelSet::UpdateLights(int player)
+{
+    ALIGN_NEED();
+    CONV_STACK(player);
+    g_pFp();
+    g_pA = (int)this + player;
+    g_pFp();
+    g_pB = (int)this;
+}
+// 0x17E100: this pushed, ret 4.
+void CRacerTags::Render() { CONV_STACK_THIS(); ALIGN_NEED(); g_pA = (int)this; g_pFp(); }
+// 0x18EA50: view=EAX, results pushed, ret 4. 0x18EE10: arg pushed, ret 4.
+void __stdcall DrawResultTags(CRaceResults *results, int view)
+{
+    ALIGN_NEED();
+    CONV_STACK(results);
+    g_pA = (int)results + view;
+    g_pFp();
+}
+PIN_FUNC(DrawResultTags);
+void __stdcall DrawHudCarTags(void *arg) { ALIGN_NEED(); CONV_STACK(arg); g_pA = (int)arg; g_pFp(); }
+PIN_FUNC(DrawHudCarTags);
+// 0x13FB0: this=EDI.
+void CAppState::DrawDebug() { g_pFp(); g_pA = (int)this; g_pFp(); g_pB = (int)this; }
+// 0x459C0: player=EAX, params=EDI.
+bool BlurSetup(int player, SBlurParams *p)
+{
+    ALIGN_NEED();
+    g_pFp();
+    g_pA = player;
+    g_pB = (int)p;
+    g_pFp();
+    g_pC = (int)p + player;
+    return g_pC != 0;
+}
+// 0x461C0: params=EAX. 0x474D0: params=EDI.
+void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p; g_pFp(); }
+void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p; }
+// 0x42AD0: record=EAX.
+void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }
+#endif  // B3_PREPARE_CASE

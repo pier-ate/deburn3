@@ -2267,8 +2267,8 @@ void DrawScreenBlur2(const float *p);                               // 0x000474D
 
 #include "score/scoreshadow.h"
 
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING not harness-compared: built in the MVP and final links only; callees by real name)
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING p592: only compiled in the harness with /DB3_PREPARE_CASE (entitymgr.standins.cpp then drops its Prepare stand-in; callee stand-ins in entitymgr.prep.cpp); the real body makes the callers BeginFrame/BeginReplayFrame (0x1AE2A0/0x1AE2F0) differ, because LTCG does not give it flag=EBX (both args stay on the stack, cdecl-style: tried plain decl, __stdcall, CONV_STACK(mgr))
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_PREPARE_CASE)
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
     char *base = (char *)mgr;
@@ -2317,6 +2317,18 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     CoronaFxDraw(&g_fx, flag);
     ((CVehicleModelSet *)(base + 0x1265C0))->UpdateLights(flag);
     EntityMgr_RenderStream(stream);
+    if (g_fe_5A3759) {
+        // 0x1AE4E5: walks g_netSession's player slots up to the first empty one; nothing reads the result (the original keeps the loop)
+        int n = g_numNetPlayers5729A8;
+        int i = 0;
+        if (n > 0) {
+            do {
+                if (!g_netPlayers572988[i])
+                    break;
+                i++;
+            } while (i < n);
+        }
+    }
     if (!Field<bool>(base, 0x144333) && Field<bool>(gm, 0x54)) {
         if (g_race.IsShowingReplay())
             ((CRacerTags *)(base + 0x12B260))->Render();
@@ -2370,7 +2382,7 @@ done:
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
-#endif  // B3_MVP
+#endif  // B3_MVP || B3_FINAL_DRAFTS || B3_PREPARE_CASE
 
 // ---- 0x1AE6F0 the lobby / car-select 3D pass (MVP draft from the disassembly, mvp_loop84) ----
 // Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feCurrentScreen is

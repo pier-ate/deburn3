@@ -60,18 +60,16 @@ UTF16 *WStrNCat(UTF16 *dst, const UTF16 *src, int size)
     return last;
 }
 
-// FUNCTION: 0x001b2ef0 ?IntToWStr@@YAPAGPAGIHG@Z NONMATCHING
-// p590: the harness now finds the symbol (the FUNCTION line lacked the mangled name; driver HarnessNumbers also in inline_depth(0)). Diff is the entry convention only (body identical; game dst=EAX->EBX, ours 3 stack params with value=ECX). Also tried: all callers passing a non-constant dst (g_dp+n), no stack-local caller, no ITOW callers, no out copy local, dst used directly, pad as while(pad-- > 0).
-// Convention: the game passes dst in EAX (copied to EBX at entry) and value in ECX with minDigits/separator on the stack; ours
-// passes dst on the stack (EAX is reused for the 0xCCCCCCCD multiplier inside the digit loop, and dst is first used late), which
-// renumbers the registers. Loop order matches. p479 tried: a top-of-function copy local `out = dst` (ours then loads it from the
-// stack at entry, still not EAX).
+// FUNCTION: 0x001b2ef0 ?IntToWStr@@YAPAGPAGIHG@Z
+// p592: MATCH. The game passes dst in EAX (copied to EBX at entry), value in ECX, minDigits/separator on the stack. The
+// register choice follows the pad code: `for (i < pad) out[i] = '0'; out += pad` (and every pointer-compare form) left dst on
+// the stack, while the zero pad written as a count-up `while (minDigits > count) { *dst++ = '0'; count++; }` on the parameter
+// itself (no `out` local) gives dst=EAX and the game's rep stosd pad. (`count < minDigits` flips the compare operands.)
 // Decimal, at most 12 digits, a separator every three digits if one is given, zero-padded to
 // minDigits. Returns the terminator.
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 {
     UTF16 digits[16];
-    UTF16 *out = dst;
     int group  = 0;
     int count  = 0;
     int length = 0;
@@ -92,16 +90,14 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
         value = rest;
     } while (count < 12);
 
-    if (minDigits > count) {
-        int pad = minDigits - count;
-        for (int i = 0; i < pad; i++)
-            out[i] = '0';
-        out += pad;
+    while (minDigits > count) {
+        *dst++ = '0';
+        count++;
     }
     while (length > 0)
-        *out++ = digits[--length];
-    *out = 0;
-    return out;
+        *dst++ = digits[--length];
+    *dst = 0;
+    return dst;
 }
 
 // FUNCTION: 0x001b2f90  (NONMATCHING: register choice only. The game keeps the format pointer in EAX and the character in DX; the harness uses ECX and AX. Block layout matches)

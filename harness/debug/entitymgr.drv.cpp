@@ -140,6 +140,7 @@ extern "C" __declspec(dllexport) void HarnessEntry7(void *buf, int player)
 }
 // 0x1AE6F0 EntityMgrSetLobbyCursor: FeLoaderSlot3 0x14D20 pushes (cursor, &g_entityMgr); ret 8.
 void __stdcall EntityMgrSetLobbyCursor(CEntityMgr *mgr, int cursor);
+PIN_FUNC(EntityMgrSetLobbyCursor);      // p592: keep the all-stack (ret 8) convention (unpinned, LTCG took mgr into ECX)
 extern "C" __declspec(dllexport) void HarnessEntry8(int cursor)
 {
     EntityMgrSetLobbyCursor((CEntityMgr *)g_entityMgrStorage, cursor);
