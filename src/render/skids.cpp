@@ -15,7 +15,7 @@ extern CTexDict *g_hudTextures;         // 0x004D1FE0 (declared in hud/hudwidget
 CVec4 g_skidLift = _mm_setr_ps(0.0f, 0.0854f, 0.0f, 0.0f);
 
 // FUNCTION: 0x0003b0b0
-void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)
+inline void CSkidMgr::CopyPoint(CSkidPoint *dst, int to, const CSkidPoint *src, int from)
 {
     dst[to] = src[from];
 }
@@ -103,7 +103,10 @@ void CSkidMgr::Render()
     EndSkids();
 }
 
-// FUNCTION: 0x0003b350  (NONMATCHING: the game keeps `now` in a stack slot and reloads XMM1 after the CopyPoint call, and increments numPoints through CL; this build keeps XMM1 live across the call)
+// CopyPoint is an inline the game calls out of line (its COMDAT copy heads the TU), so the
+// caller treats it as clobbering every scratch register and spills `now` across it.
+#pragma inline_depth(0)
+// FUNCTION: 0x0003b350
 // Adds a point to this wheel's skid, starting a new skid when there is none of this type, the
 // last point is more than 1.5 frames old, or the skid is full. A full skid that is still being
 // laid continues into the new one from its last point.
@@ -129,6 +132,7 @@ void CSkidTrail::AddPoint(CSkidMgr *mgr, int type, const CVec4 &pos, const CVec4
     time = now;
     skid->AddPoint(pos, mat, normal);
 }
+#pragma inline_depth()
 
 // FUNCTION: 0x0003b430  (NONMATCHING: register allocation after the inlined IsNearZero: the game keeps points in EBX and (n-1)*32 in EDI and re-reads numPoints after Normalise; this build caches numPoints in BL)
 // Appends a point (lifted off the road and moved into world space by mat), or moves the last
