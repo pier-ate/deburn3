@@ -29,7 +29,7 @@ int CGameMode::Slot60(int value)
     return value;
 }
 
-// FUNCTION: 0x000242e0  (NONMATCHING: the game loads `racer` into EBP just before its first use; the harness loads it at entry, shifting the prologue/epilogue)
+// FUNCTION: 0x000242e0  (NONMATCHING push ebp/load of racer at entry instead of just before first use - lazy save; tried: early-return mode checks, forceinline helper for the racer block, progress pointer local, racer early returns, virtual caller using racer after the call; suspect: shrink-wrapping of a stack param's EBP home, see rules esc23 Lazy saves; best score 25)
 void CGameMode::RecordGoals(const CRaceEvent *event, CRacer *racer)
 {
     CGoalSet *set = g_goalSet;
