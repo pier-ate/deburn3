@@ -59,7 +59,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// FUNCTION: 0x000bfbe0 ?CamLookAt@@YA?AUCMatrix@@PBU1@PBUCVec4@@1@Z (NONMATCHING follows LookBasis: the slot is passed in EBX in the game, pushed here; tried sv7_01: explicit out-param LookBasis (same code; the score-18 attempt only had LookBasis's copy go out of line as operator=, not kept); suspect: LookBasis's entry convention; best score 24)
+// FUNCTION: 0x000bfbe0 ?CamLookAt@@YA?AUCMatrix@@PBU1@PBUCVec4@@1@Z (NONMATCHING follows LookBasis: the slot is passed in EBX in the game, pushed here; tried sv7_01: explicit out-param LookBasis (same code; the score-18 attempt only had LookBasis's copy go out of line as operator=, not kept); sv17_04: esc44 `static __forceinline` LookBasis wrapper outside inline_depth(0) + member-pointer Normalise call (worse, 25; LookBasis slot still pushed); suspect: LookBasis's entry convention; best score 24)
 // Camera matrix at `from` row 3 looking at *to with the given up vector.
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {
