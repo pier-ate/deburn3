@@ -189,7 +189,7 @@ void CMaskScreenView::RefreshButtons()
 #include "frontend/feheap.h"            // g_feHeapLayers
 #include "game/racers.h"                // g_raceState
 
-// FUNCTION: 0x00087900 (NONMATCHING 13 lines, fader block scheduling only: the game loads m_layer after the m_active store and g_feHeapLayers after the m_64 store, with layer+1/layer+2 leas up front; ours loads both first; tried: l1/l2 locals, the block as a forceinline helper on a fader pointer (no change), 600 s permuter. Fixed in match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local)
+// FUNCTION: 0x00087900 (NONMATCHING 13 lines, fader block scheduling only: the game loads m_layer after the m_active store and g_feHeapLayers after the m_64 store, with layer+1/layer+2 leas up front; ours loads both first; tried: l1/l2 locals (also outer/inner declared before the stores: same 28), the block as a forceinline helper on a fader pointer (no change), layer load before m_active as in Func_8B210 (65), 600 s permuter; suspect: the game keeps layer in ECX after the shared cl=1 m_active store (allocation, not aliasing; 0x8B210 shows the same late m_layers load); best score 28. Fixed in match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local)
 // The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
 // callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
 // (0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h) sets the caption style without a text.)
