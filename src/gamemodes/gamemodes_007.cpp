@@ -621,7 +621,7 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr - all 7; suspect: the +0x1BC read is a typed CSnapSession member/accessor in the original, CSnapSession here is only a pad view; best score 7)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
