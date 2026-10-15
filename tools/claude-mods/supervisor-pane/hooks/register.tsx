@@ -123,6 +123,73 @@ function mapCounts(gm: GameMap): string {
   return `${m} matching · ${nm} not yet · ${gm.status.length - m - nm} untried of ${gm.status.length} game functions`
 }
 
+// ---- round settings: build/supervisor/config.json, read by tools/supervisor.py as its defaults ----
+const CONFIG_PATH = `${ROOT_DIR}/config.json`
+type Settings = {
+  model: string; escalate: string | null; escalate_max: number | null; scores: string; count: number; slots: number
+  soft_turns: number; min_turns: number; max_turns: number; land: boolean
+}
+const DEFAULTS: Settings = {
+  model: 'opus', escalate: null, escalate_max: null, scores: '17-45', count: 8, slots: 2,
+  soft_turns: 14, min_turns: 7, max_turns: 24, land: true,
+}
+const INT_KEYS = ['escalate_max', 'count', 'slots', 'soft_turns', 'min_turns', 'max_turns'] as const
+const KEYS = Object.keys(DEFAULTS) as (keyof Settings)[]
+
+async function loadSettings($: EngineInterface): Promise<Settings> {
+  try {
+    return { ...DEFAULTS, ...(JSON.parse(await $.fs.read(CONFIG_PATH)) as Partial<Settings>) }
+  } catch {
+    return { ...DEFAULTS }
+  }
+}
+
+/** `key=value` words (dashes or underscores) into settings changes; an error message for anything it can't take. */
+function parseSettings(words: string[]): { changes: Partial<Settings>; error?: string } {
+  const changes: Record<string, unknown> = {}
+  for (const w of words) {
+    const m = /^([a-z_-]+)=(.*)$/i.exec(w)
+    if (!m) return { changes, error: `"${w}" is not key=value` }
+    const key = (m[1] ?? '').toLowerCase().replaceAll('-', '_') as keyof Settings
+    const raw = m[2] ?? ''
+    if (!KEYS.includes(key)) return { changes, error: `unknown setting "${key}" (settings: ${KEYS.join(', ')})` }
+    if ((INT_KEYS as readonly string[]).includes(key)) {
+      if (key === 'escalate_max' && /^(none|off|)$/i.test(raw)) { changes[key] = null; continue }
+      const n = Number(raw)
+      if (!Number.isInteger(n) || n < 0) return { changes, error: `${key} needs a whole number, not "${raw}"` }
+      changes[key] = n
+    } else if (key === 'land') {
+      if (!/^(true|false|yes|no|on|off)$/i.test(raw)) return { changes, error: `land is true or false, not "${raw}"` }
+      changes[key] = /^(true|yes|on)$/i.test(raw)
+    } else if (key === 'escalate') {
+      changes[key] = /^(none|off|no|)$/i.test(raw) ? null : raw
+    } else if (key === 'scores') {
+      if (!/^\d+-\d+$/.test(raw)) return { changes, error: `scores is a range like 17-45, not "${raw}"` }
+      changes[key] = raw
+    } else {
+      changes[key] = raw
+    }
+  }
+  return { changes: changes as Partial<Settings> }
+}
+
+function describeSettings(s: Settings): string {
+  const esc = s.escalate ? `, escalating to ${s.escalate}${s.escalate_max != null ? ` at score <= ${s.escalate_max}` : ''}` : ''
+  return `${s.count} functions scoring ${s.scores}, ${s.slots} at a time, ${s.model}${esc}; soft stop ${s.soft_turns}, ` +
+    `nudge below ${s.min_turns}, hard stop ${s.max_turns}; ${s.land ? 'landing results' : 'not landing'}`
+}
+
+/** The supervisor's flags for settings that differ from the saved ones (a one-round override). */
+function overrideFlags(c: Partial<Settings>): string[] {
+  const out: string[] = []
+  for (const [k, v] of Object.entries(c)) {
+    if (k === 'land') out.push(v ? '--land' : '--no-land')
+    else if (v === null) { if (k === 'escalate') out.push('--escalate', 'none') }
+    else out.push(`--${k.replaceAll('_', '-')}`, String(v))
+  }
+  return out
+}
+
 /** Show the rounds as a pane, as a band above the prompt, or not at all. */
 async function show($: EngineInterface, v: 'pane' | 'band' | 'off') {
   if (v !== 'pane') await $.ui.close({ id: PANE })
@@ -134,8 +201,8 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'supervisor',
-      description: 'Show the supervisor rounds (tools/supervisor.py) live: as a pane, or as a band above the prompt',
-      argumentHint: '[pane|band|switch|off]',
+      description: 'Supervisor rounds (tools/supervisor.py): show them live, start one, or set the round settings',
+      argumentHint: '[pane|band|switch|off] | start [key=value …] | config [key=value …]',
     })
     // module variables: a reload starts them over, so the first poll after a load raises no toasts
     let lastKey = ''
@@ -192,7 +259,37 @@ export const register: Register = on => {
   })
 
   on('command.run', { command: 'supervisor' }, async ($, e) => {
-    const arg = e.args.trim().toLowerCase()
+    const [verb = '', ...words] = e.args.trim().split(/\s+/).filter(Boolean)
+    if (verb.toLowerCase() === 'config') {
+      const cur = await loadSettings($)
+      if (!words.length) {
+        return { text: `Round settings (${CONFIG_PATH}): ${describeSettings(cur)}.\n` +
+          `Change with /supervisor config key=value … (keys: ${KEYS.join(', ')}; escalate=none, land=false).` }
+      }
+      const { changes, error } = parseSettings(words)
+      if (error) return { text: `Not changed: ${error}.` }
+      const next = { ...cur, ...changes }
+      await $.fs.write(CONFIG_PATH, JSON.stringify(next, null, 1) + '\n')
+      return { text: `Saved. Rounds now run ${describeSettings(next)}.` }
+    }
+    if (verb.toLowerCase() === 'start') {
+      const { changes, error } = parseSettings(words)
+      if (error) return { text: `Not started: ${error}.` }
+      const saved = await loadSettings($)
+      // the supervisor reads its defaults from the config file: make sure there is one
+      try {
+        await $.fs.read(CONFIG_PATH)
+      } catch {
+        await $.fs.write(CONFIG_PATH, JSON.stringify(saved, null, 1) + '\n')
+      }
+      const r = await $.process.run(['python', 'tools/supervisor.py', '--round', 'auto', '--detach', ...overrideFlags(changes)],
+        { timeoutMs: 120000 })
+      const said = (r.stdout + r.stderr).trim()
+      if (r.exitCode !== 0) return { text: `The supervisor did not start (exit ${r.exitCode}): ${said.slice(-600)}` }
+      if ((await read($, view)) === 'off') await show($, 'band')
+      return { text: said || 'Round started.' }
+    }
+    const arg = verb.toLowerCase()
     const cur = await read($, view)
     const want = arg === 'band' || arg === 'off' ? arg
       : arg === 'switch' || arg === 'toggle' ? (cur === 'pane' ? 'band' : 'pane')

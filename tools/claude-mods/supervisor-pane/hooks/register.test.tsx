@@ -38,8 +38,21 @@ const gm: GameMap = { updated: now - 100, vas: ['0x3bfb0', '0x167bf0', '0xc07e0'
 
 // The engine beneath the plugin: the two files answered from memory by path (or missing), the command registry
 // accepting, and the mocked clock moved past one poll.
+const written: Record<string, string> = {}
+const ran: string[][] = []
+
 async function start($: any, on: On, files: Record<string, string>) {
   const clock = mock.clock(on)
+  on('fs.write', (_$, e) => {
+    written[e.path.replaceAll('\\', '/')] = e.text
+    files[e.path.replaceAll('\\', '/').replace(/^.*?(build\/supervisor\/)/, '$1')] = e.text
+    return { value: undefined }
+  })
+  on('process.run', (_$, e) => {
+    ran.push([...e.argv])
+    return { value: { exitCode: 0, stdout: 'started round sv9 (pid 1): 3 functions scoring 17-45', stderr: '',
+      isStdoutTruncated: false, isStderrTruncated: false } }
+  })
   on('fs.read', (_$, e) => {
     // the engine hands the hook the path resolved against the working directory
     const path = e.path.replaceAll('\\', '/')
@@ -103,6 +116,31 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ key: 'to-pane' })).toBeDefined()
   })
 }
+
+test('/supervisor config saves settings the supervisor reads, and refuses what it cannot take', async ($, on) => {
+  await start($, on, { ...FILES })
+  const shown = await $.command.run({ command: 'supervisor', args: 'config' } as any)
+  expect(JSON.stringify(shown)).toContain('8 functions scoring 17-45')
+  const saved = await $.command.run({ command: 'supervisor', args: 'config model=sonnet escalate=opus count=3 land=false' } as any)
+  expect(JSON.stringify(saved)).toContain('3 functions scoring 17-45, 2 at a time, sonnet, escalating to opus')
+  const file = Object.entries(written).find(([k]) => k.endsWith('build/supervisor/config.json'))?.[1] ?? '{}'
+  expect(JSON.parse(file)).toMatchObject({ model: 'sonnet', escalate: 'opus', count: 3, land: false })
+  const bad = await $.command.run({ command: 'supervisor', args: 'config count=lots' } as any)
+  expect(JSON.stringify(bad)).toContain('count needs a whole number')
+})
+
+test('/supervisor start launches a detached round with one-round overrides and shows the band', async ($, on) => {
+  await start($, on, { ...FILES })
+  const said = await $.command.run({ command: 'supervisor', args: 'start count=3 soft-turns=10 land=false' } as any)
+  expect(JSON.stringify(said)).toContain('started round sv9')
+  const argv = ran[ran.length - 1] ?? []
+  expect(argv.slice(0, 5)).toEqual(['python', 'tools/supervisor.py', '--round', 'auto', '--detach'])
+  expect(argv).toContain('--no-land')
+  expect(argv.join(' ')).toContain('--count 3')
+  expect(argv.join(' ')).toContain('--soft-turns 10')
+  const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface: 'terminal', component: 'AbovePrompt', props: BAND_PROPS })
+  expect(await ui.find({ key: 'to-pane' })).toBeDefined()
+})
 
 test('the band leaves the engine its own until it is asked for', async ($, on) => {
   on('ui.render', { component: 'AbovePrompt' }, ($, e) => {

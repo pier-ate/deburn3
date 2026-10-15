@@ -664,6 +664,55 @@ def report(name):
               f"{r['stopped']} {r['landed']}")
 
 
+# Per-machine defaults (untracked): written by the supervisor-pane mod's `/supervisor config`, read here, so a round
+# started from the band and one started on the command line use the same settings. Command-line flags win.
+CONFIG = os.path.join(ROOT, "build", "supervisor", "config.json")
+CONFIG_KEYS = ("model", "escalate", "escalate_max", "scores", "count", "slots", "soft_turns", "min_turns",
+               "max_turns", "land")
+
+
+def load_config():
+    try:
+        cfg = json.load(open(CONFIG, encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    cfg = {k: v for k, v in cfg.items() if k in CONFIG_KEYS}
+    if cfg.get("escalate") in ("", "none", "off"):
+        cfg["escalate"] = None
+    return cfg
+
+
+def next_round_name():
+    """sv<N+1> for the highest N any round has used (build/supervisor/, batch files, filed reports; both sessions')."""
+    names = [os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "build", "supervisor", "*"))]
+    names += [os.path.basename(p)[len("batch_"):] for p in glob.glob(os.path.join(ROOT, "build", "batch_sv*"))]
+    names += [os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "docs", "research", "batches", "sv*"))]
+    nums = [int(m.group(1)) for n in names if (m := re.match(r"sv(\d+)", n))]
+    return f"sv{max(nums, default=0) + 1}"
+
+
+def detach(a):
+    """Run this round as its own background process and return at once (the mod's `/supervisor start` calls this;
+    a child of the mod would die when the mod reloads or the Claude session ends)."""
+    argv = [x for x in sys.argv[1:] if x != "--detach"]
+    if "--round" in argv:
+        argv[argv.index("--round") + 1] = a.round
+    else:
+        argv += ["--round", a.round]
+    log = os.path.join(ROOT, "build", "supervisor", f"{a.round}.run.log")
+    os.makedirs(os.path.dirname(log), exist_ok=True)
+    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+    p = subprocess.Popen([sys.executable, os.path.abspath(__file__), *argv], cwd=ROOT, stdin=subprocess.DEVNULL,
+                         stdout=open(log, "w", encoding="utf-8"), stderr=subprocess.STDOUT, creationflags=flags,
+                         start_new_session=os.name != "nt")
+    esc = f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "") \
+        if a.escalate else ""
+    what = f"functions {a.vas}" if a.vas else f"{a.count} functions scoring {a.scores}"
+    print(f"started round {a.round} (pid {p.pid}): {what}, {a.slots} at a time, "
+          f"{a.model}{esc}, soft stop {a.soft_turns}, nudge below {a.min_turns}, "
+          f"{'landing results' if a.land else 'not landing'}; log {os.path.relpath(log, ROOT)}")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--round")
@@ -686,16 +735,23 @@ def main():
                     help="a session that ends before this many turns without a match is told once to keep going "
                          "(default: half of --soft-turns; 0 turns the nudge off)")
     ap.add_argument("--timeout", type=int, default=1500)
-    ap.add_argument("--land", action="store_true")
+    ap.add_argument("--land", action=argparse.BooleanOptionalAction, default=False,
+                    help="land each result through landbatch (--no-land overrides a config default)")
     ap.add_argument("--dry", action="store_true")
+    ap.add_argument("--detach", action="store_true", help="run the round as a background process and return at once")
     ap.add_argument("--report")
+    ap.set_defaults(**load_config())
     a = ap.parse_args()
+    if a.escalate in ("", "none", "off"):   # (--escalate none overrides a config default)
+        a.escalate = None
     if a.min_turns is None:
         a.min_turns = a.soft_turns // 2
     if a.report:
         return report(a.report)
+    if a.round == "auto":
+        a.round = next_round_name()
     if not a.round or not (a.scores or a.vas):
-        ap.error("--round and --scores or --vas")
+        ap.error("--round (or --round auto) and --scores or --vas (or a scores default in build/supervisor/config.json)")
     outdir = os.path.join(ROOT, "build", "supervisor", a.round)
     # a round name is used once: batch files, reports and the live view are named after it
     used = (glob.glob(os.path.join(outdir, "sessions.csv")) + glob.glob(os.path.join(outdir, "live.json"))
@@ -703,6 +759,8 @@ def main():
             + glob.glob(os.path.join(ROOT, "docs", "research", "batches", f"{a.round}_*.md")))
     if used and not a.dry:
         sys.exit(f"round name {a.round!r} is already used ({os.path.relpath(used[0], ROOT)}); pick another")
+    if a.detach and not a.dry:
+        return detach(a)
     os.makedirs(outdir, exist_ok=True)
     plan = pick(a)
     if not a.dry:
