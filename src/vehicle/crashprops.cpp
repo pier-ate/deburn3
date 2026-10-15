@@ -157,25 +157,22 @@ static __forceinline void RegisterFloatInl(const char *name, const char *group, 
     }
 }
 
-// FUNCTION: 0x0010c5f0 (NONMATCHING everything matches except the two zeroing loops' induction anchors: the game's pointers sit 4 bytes into each element (lea eax,[ecx+0x114] / [ecx+0x27c], first store [eax-4]) and ours at the element base; tried: for/index, unsigned index, pointer for, do-while, swapping the first two stores)
+// FUNCTION: 0x0010c5f0
 bool __stdcall Func_10C5F0(SCrashTableInit *table)
 {
     table->m_0d = false;
-    CCrashSlotRec *s = &table->slots[0];
-    int n = 6;
-    do {
-        s->i00 = 0; s->i04 = 0; s->i08 = 0; s->i0c = 0; s->i10 = 0; s->i14 = 0;
-        s->b18 = false; s->b19 = false; s->b1a = false;
-        s->i1c = 0;
-        s->f20 = 0.0f; s->f24 = 0.0f; s->f28 = 0.0f; s->f2c = 0.0f;
-        s->i30 = 0; s->i34 = 0;
-        s->f38 = 0.0f;
-        s++;
-    } while (--n);
-    CFlowMark *m = &table->marks[0];
-    for (int i = 0; i < 64; i++, m++) {
-        m->f0 = 0.0f; m->i4 = 0;
-        m->b8 = false; m->b9 = false; m->bA = false;
+    for (int i = 0; i < 6; i++) {
+        table->slots[i].i00 = 0; table->slots[i].i04 = 0; table->slots[i].i08 = 0;
+        table->slots[i].i0c = 0; table->slots[i].i10 = 0; table->slots[i].i14 = 0;
+        table->slots[i].b18 = false; table->slots[i].b19 = false; table->slots[i].b1a = false;
+        table->slots[i].i1c = 0;
+        table->slots[i].f20 = 0.0f; table->slots[i].f24 = 0.0f; table->slots[i].f28 = 0.0f; table->slots[i].f2c = 0.0f;
+        table->slots[i].i30 = 0; table->slots[i].i34 = 0;
+        table->slots[i].f38 = 0.0f;
+    }
+    for (int j = 0; j < 64; j++) {
+        table->marks[j].f0 = 0.0f; table->marks[j].i4 = 0;
+        table->marks[j].b8 = false; table->marks[j].b9 = false; table->marks[j].bA = false;
     }
     if (!table->m_registered) {
         RegisterFloatInl("Air Ram Front Corner", "CAD Properties", &table->m_ramFrontCorner, g_cadCfgPath, 0.0f, 1.0f, 2);
