@@ -235,7 +235,7 @@ void CVehicleAudioAI::StartIdle()
         m_idleIds[1] = m_idleVoices[1]->m_id;
 }
 
-// FUNCTION: 0x00135dc0  (NONMATCHING: StopIdle is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9); left: the ClampF operand stores are scheduled differently (cvtsi2ss before the constant loads in the game) and Update's zero register)
+// FUNCTION: 0x00135dc0  (NONMATCHING: StopIdle is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9); p602: storing the unclamped volume into params first and clamping in place fixed the ClampF schedule (9 rows -> 3); left: the g_playerSlots[slot] index sits in EAX where the game uses EDX (lea edx,[eax+eax*2]; shl edx,4); tried: arm order swapped (worse layout), int slot local)
 // Follows the car and fades the idle in over 30 frames.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {
@@ -255,7 +255,8 @@ void CVehicleAudioAI::UpdateIdle(CRacer *racer)
     params.m_vy = vel.y;
     params.m_vz = vel.z;
     if (m_idleFrames > 0) {
-        params.m_volume = ClampF(m_idleFrames * (1.0f / 30.0f), 0.0f, 1.0f);
+        params.m_volume = m_idleFrames * (1.0f / 30.0f);
+        params.m_volume = ClampF(params.m_volume, 0.0f, 1.0f);
         m_idleVoices[0]->SetParams(&params);
         m_idleVoices[1]->SetParams(&params);
         return;

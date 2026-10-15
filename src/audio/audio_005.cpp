@@ -3,11 +3,12 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "audio/ambientaudio.h"
 
-// FUNCTION: 0x001419f0  (NONMATCHING: scheduling of the parameter-block default stores)
+// FUNCTION: 0x001419f0
+// The CgsID is declared before the CSoundParams, so its two stores come before the parameter-block defaults.
 void PlayMenuLoop()
 {
-    CSoundParams params;
     CgsID id = 0x6C51001C37800000ui64;
+    CSoundParams params;
     params.m_sound = g_soundMgr.m_banks.FindSound(&id, 0);
     if (params.m_sound) {
         params.m_volume = 1.0f;
