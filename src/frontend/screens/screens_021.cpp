@@ -22,33 +22,36 @@ void FormatCountText(UTF16 *dst, int value)
     FormatInt(&value, dst, g_textBank->strings[0x3B4]);
 }
 
-// FUNCTION: 0x00081800 FormatDistanceText (NONMATCHING: frame slot and everything else match, but the store of the L" " local is hoisted to the entry here while the game stores it inside the lang 3..5 branch; sinking the stores (decl/init in the branch, decl at top + assign in branch, init before IntToWStr) makes LTCG overlay the local on the dead metres slot and drop `push ecx`; tried: 7 shapes)
+// FUNCTION: 0x00081800
 // Writes a distance in metres as "<number> <unit>": feet for languages 0 and 1, metres otherwise.
 void FormatDistanceText(UTF16 *dst, float metres)
 {
-    UTF16 space[2] = { 0x20, 0 };
     int lang = g_language;
+    float dist;
     int textId;
     if (lang == 0 || lang == 1) {
-        metres *= 3.28084f;
+        dist = metres * 3.28084f;
         textId = 0x7D7;
     } else {
+        dist = metres;
         textId = 0x7D6;
     }
     const UTF16 *unit = g_textBank->strings[textId];
     UTF16 *p = dst;
-    if (metres < 0.0f) {
-        metres = 0.0f - metres;
+    if (dist < 0.0f) {
+        dist = 0.0f - dist;
         *p++ = g_minusSign;
     }
-    int n = (int)metres;
+    int n = (int)dist;
     if (n < 0) {
         n = -n;
         *p++ = g_minusSign;
     }
     IntToWStr(p, n, 0, g_thousandSep);
-    if (lang >= 3 && lang <= 5)
+    if (lang >= 3 && lang <= 5) {
+        UTF16 space[2] = { 0x20, 0 };
         WStrCat(dst, space);
+    }
     WStrCpy(dst + WStrLen(dst), unit);
 }
 
