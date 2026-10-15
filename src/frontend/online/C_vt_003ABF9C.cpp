@@ -334,7 +334,7 @@ bool __stdcall Func_B1EA0(COnlineScreen3ABF9C *screen, int first)
     return true;
 }
 
-// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@(NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000b2350 ?ShowResultPrompt@COnlineScreen3ABF9C@@ (NONMATCHING regalloc only: the game keeps g_textBank->strings in EAX across the join (ours EDX) and pushes the prompt id 2 after `mov ecx,0x550DA0; xor al,al`; p597: strings assigned in each arm + first-button read hoisted before the branch removed the reload and the hoist diff, 20 -> 14 diff rows; tried: FeSetPrompt inline, ternary-free arms, direct SetPromptTexts)
 void COnlineScreen3ABF9C::ShowResultPrompt(int second)
 {
     m_phase = 5;
@@ -343,12 +343,23 @@ void COnlineScreen3ABF9C::ShowResultPrompt(int second)
     g_netSession.m_lobby.m_aborted = true;
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
+    int first = g_promptButtons[2].first;
+    const unsigned short *const *strings;
     const unsigned short *text;
-    if (second == 0)
-        text = g_textBank->strings[0x4D9];
-    else
-        text = g_textBank->strings[0x4DA];
-    FeSetPrompt(2, text, 0, false);
+    if (second == 0) {
+        strings = g_textBank->strings;
+        text = strings[0x4D9];
+    } else {
+        strings = g_textBank->strings;
+        text = strings[0x4DA];
+    }
+    const unsigned short *button1 = 0;
+    const unsigned short *button2 = 0;
+    if (first <= 9)
+        button1 = strings[g_buttonTextIds[first]];
+    if (g_promptButtons[2].second <= 9)
+        button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
 }
 
 extern int g_fe_3EB098;                 // 0x003EB098 (.data, 0x2A2): the help text id of the open settings page
