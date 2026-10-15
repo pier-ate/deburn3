@@ -229,8 +229,9 @@ bool C_vt_003AC05C::Activate()
     return true;
 }
 
-// FUNCTION: 0x0007ad30 (NONMATCHING the game keeps the constant 1 in EBX (push ebx, mov [..],ebx, mov [g_sfx+0x11],bl) and this=EDI throughout; we push the immediates; tried: switch, if-chain, inline sfx cue, D1660 stand-in this=ESI/EDI)
+// FUNCTION: 0x0007ad30
 // Slot 0: once the message box answers (phase 5), leaves the screen and plays the start cue.
+// Each case arm carries the whole exit tail (merged by the compiler); the duplicated 1-uses put 1 in EBX.
 void C_vt_003AC05C::Slot0()
 {
     if (g_feScreenPhase != 5)
@@ -240,18 +241,21 @@ void C_vt_003AC05C::Slot0()
         int cursor = g_race.input.m_b38;
         g_options.autosave = 0;
         g_fe_557A6C = cursor;
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
         break;
     }
     case 1:
     case 12:
         g_fe_557A6C = g_race.input.m_b38;
+        g_fe_557A68 = 1;
+        g_feFlag_55927F = false;
+        g_feScreenTimer = g_fe_557838;
+        g_feScreenPhase = 3;
+        PlayFeStartSound();
         break;
-    default:
-        return;
     }
-    g_fe_557A68 = 1;
-    g_feFlag_55927F = false;
-    g_feScreenTimer = g_fe_557838;
-    g_feScreenPhase = 3;
-    PlayFeStartSound();
 }
