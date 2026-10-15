@@ -2508,7 +2508,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
 
 void PromptCallbackA(char flag, void *user);        // 0xADF10 (src/frontend/online/C_vt_003AC0F0.cpp)
 
-// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons)
+// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons, sv38: `text` local + label inside case 10 with case 12 `goto` = 51 (stub still jumps forward, ECX/EDX zeroing swapped); suspect: esc33 late merge of source-different copies; best score 42)
 // The buddy details page's input (state at +0x50 is the buddy name): up / down move the selection,
 // accept runs the entry (block the buddy, report text, game-parameter prompts, ...).
 void COnlineScreen3ABF34::UpdateBuddyDetailsPageMode()
