@@ -39,7 +39,7 @@ static __forceinline void ShowTourRound(int index)
     g_screenMgr.m_s3304.Start(false, index, id[0], id[1]);
 }
 
-// FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z (NONMATCHING esc49: score 106 -> 26 with the tour globals as one STourSetup aggregate (the fill and pick loops now reload cars/rounds after each array store like the game, no rep stosd); left: the bookkeeping block keeps setup->m_04 in EAX from the start (the game loads m_08/m_0c/m_0d into EDI/EDX/ECX, stores 0x463C63, then compares m_04 in memory): one-instruction shift; tried (variants.py, all identical): no locals, bool local for m_04 or for mode==0, cars/rounds first, unsigned char locals)
+// FUNCTION: 0x0006b380 ?OnMessage@C_vt_003AC16C@@UAEXHHHH@Z
 // The tour vehicle-pick state: the setup page's accept moves on to picking one vehicle per round (message 5:
 // accept / back), message 3 steps back a round.
 void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
@@ -69,13 +69,10 @@ void C_vt_003AC16C::OnMessage(int msg, int a, int b, int c)
                 g_menuFlow.SetState(kState_120, 0);
                 return;
             }
-            int mode = setup->m_08;
-            int cars = setup->m_0c;
-            int rounds = setup->m_0d;
-            g_fe_463C63 = mode == 0;
+            g_tourSetup.cars = setup->m_0c;
+            g_tourSetup.rounds = setup->m_0d;
+            g_fe_463C63 = setup->m_08 == 0;
             g_fe_463C64 = setup->m_04 != 0;
-            g_tourSetup.cars = cars;
-            g_tourSetup.rounds = rounds;
             for (int i = 0; i < g_tourSetup.cars; i++)
                 g_tourSetup.cls[i] = 9;
             if (setup->m_random) {
