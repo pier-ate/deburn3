@@ -420,7 +420,7 @@ bool IsReliableMsgType(int type)
     return false;
 }
 
-// FUNCTION: 0x000fe520 (NONMATCHING instructions identical; the loop pointer is anchored at slot+0x16 in the original, slot+0x14 here. Not explained by field order, indexing form or array layout of +0x14..+0x17)
+// FUNCTION: 0x000fe520 (NONMATCHING instructions identical, loop pointer anchored at slot+0x16 in the game, slot+0x14 here; tried: pointer walk, m_slots[i]. indexing, store reorders, bool/int zeros; suspect: the strength-reduced base is the 2nd non-zero-offset store in IL order (probe: m_16 first -> +0x04, no m_04 -> +0x15, m_slots[i] form -> +0x04), so in the game only one of m_04/m_14/m_15 is a separate address before m_16, e.g. a sub-struct; best score 26)
 void CNetSession::ResetSlots()
 {
     for (int i = 0; i < NET_MAX_PLAYERS; i++) {
