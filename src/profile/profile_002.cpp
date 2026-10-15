@@ -406,7 +406,7 @@ void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable
     }
 }
 
-// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines)
+// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; suspect: typed field access via CRacer progress.slot / +0x1768 field, or caller SubmitRaceRecords shape; best score 4)
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {
