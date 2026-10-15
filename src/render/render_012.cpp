@@ -4,7 +4,7 @@
 
 extern const CShapeDef g_shapeDefs[4];          // 0x00387358
 
-// FUNCTION: 0x0003bfb0 ?CreateShape@CShapeParticlePool@@  (NONMATCHING: copy-loop register homes only: the game has the vertex pointer in EAX, base in EBX, dst copy in EBX; here src/base/dst are permuted among EAX/EBX/EBP; with the real d3d8ltcg linked (/d2:-inlT60 keeps CreateVertexBuffer2 out of line) everything before the loop and the radius loop match; tried: out++ vs out[i], dst temp, src temp, per-field copy)
+// FUNCTION: 0x0003bfb0 ?CreateShape@CShapeParticlePool@@
 // Builds the pool's vertex buffer by expanding the shape's index list, and the shape's bounding
 // radius from its vertices. The lock (D3DVertexBuffer_Lock2 with no flags, which waits for the GPU)
 // is inlined from d3d8ltcg.lib.
@@ -19,11 +19,15 @@ void CShapeParticlePool::CreateShape(int shape)
     RwV3d *out = (RwV3d *)data;
     for (int i = 0; i < numTriVerts; i++)
     {
-        RwV3d *dst = out++;
-        *dst = def.verts[def.indices[i]];
+        const RwV3d *src = &def.verts[def.indices[i]];
+        *out = *src;
+        out++;
     }
 
     radius = 0.0f;
     for (int i = 0; i < def.numVerts; i++)
-        radius = MaxF(radius, RwV3dLength(&def.verts[i]));
+    {
+        const RwV3d *v = &def.verts[i];
+        radius = MaxF(radius, RwV3dLength(v));
+    }
 }
