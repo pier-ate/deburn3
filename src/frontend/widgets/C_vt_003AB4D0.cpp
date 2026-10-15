@@ -384,21 +384,16 @@ int C_vt_003AB4D0::Func_D80E0(int region, int slot)
     return unlocked;
 }
 
-// FUNCTION: 0x000d84d0 ?IndexOfId@C_vt_003AB4D0@@QAEHH@Z  (NONMATCHING: the game keeps the skeleton of a second, dead region switch (sub eax,0 / je / dec / je / dec) before the loop; the compiler removes it here; tried: dead second switch, empty-case switch, inline helpers with two switches/out-params)
+// FUNCTION: 0x000d84d0 ?IndexOfId@C_vt_003AB4D0@@QAEHH@Z
+// A plain indexed for loop keeps the dead second switch skeleton of RegionCounts; a hand-walked
+// do/while pointer loop lets the compiler delete it.
 int C_vt_003AB4D0::IndexOfId(int id)
 {
     int count, full;
     RegionCounts(m_region, count, full);
-    int i = 0;
-    if (count > 0) {
-        int *p = &m_ids[m_region][0];
-        do {
-            if (*p == id)
-                return i;
-            i++;
-            p++;
-        } while (i < count);
-    }
+    for (int i = 0; i < count; i++)
+        if (m_ids[m_region][i] == id)
+            return i;
     return -1;
 }
 
