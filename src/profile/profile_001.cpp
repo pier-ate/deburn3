@@ -510,7 +510,7 @@ void Profile_1BBE0(SProfileRecord *record)
     r->bestLevel = zero;
 }
 
-// FUNCTION: 0x0001dfc0 (NONMATCHING only ecx/edx swap: the isEvent flag lands in ECX and the loaded level in EDX, the game has them the other way round; tried: char/int/bool flag, declaration order, flag re-read from the record)
+// FUNCTION: 0x0001dfc0 (NONMATCHING only ecx/edx swap: the isEvent flag lands in ECX and the loaded level in EDX, the game has them the other way round; tried: char/int/bool flag, declaration order, flag re-read from the record, char current [23], per-arm compare + return, inline helper with bool param, level > current [12], constant 3 from the driver; suspect: allocator tie not driven by source shape; best score 9)
 // Remember the front end's selected event or vehicle at `level` and keep the best level reached.
 void SelectEventOrVehicle(int level, SProfileRecord *record)
 {
