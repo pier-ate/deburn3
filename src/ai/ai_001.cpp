@@ -95,7 +95,7 @@ void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
     flow->m_c47 = true;
 }
 
-// FUNCTION: 0x00168bf0  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX (same as 0x168D60); esc85: the inner switch arms are in the game's order (jump table 0x168CC0: 0x0F, 0x0E, 0x14, 0x11, 0x16 laid out in that order = source order); tried for the register: forceinline WatchRacer(flow, b80) helper, m_racer through an inline accessor, a racer local read first (no change))
+// FUNCTION: 0x00168bf0 (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX (same as 0x168D60); esc85: the inner switch arms are in the game's order (jump table 0x168CC0: 0x0F, 0x0E, 0x14, 0x11, 0x16 laid out in that order = source order); tried for the register: forceinline WatchRacer(flow, b80) helper, FollowRacer(flow, racer, mode) helper, m_racer through an inline accessor, a racer local read first, store order swapped (worse), ENTER case after NOTIFY, real Func_167CE0 body as stand-in (no change); suspect: outer dispatch shape: an if/else-if on msg gives EAX in that arm but breaks the sub/je chain (score 99), so maybe a switch with another structure around the ENTER arm; best score 2)
 void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
