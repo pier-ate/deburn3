@@ -2074,7 +2074,7 @@ void CTrackAudio::Func_14DDF0(CCarEntity *car, float t)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014eea0 (NONMATCHING only the reload: the game keeps params.m_sound in its stack slot and reloads it after the Jitter call, ours also copies it into EBP and reads the sample rate through that (same open problem as 0x14ECB0/0x14FC80); everything else, incl. the ctor stores, clamp, random step, cone loop and shared Play call, matches; tried: one expression, Jitter*pitch in a local)
+// FUNCTION: 0x0014eea0 (NONMATCHING only the reload: the game keeps params.m_sound in its stack slot and reloads it after the Jitter call, ours also copies it into EBP and reads the sample rate through that (same open problem as 0x14ECB0/0x14FC80); everything else, incl. the ctor stores, clamp, random step, cone loop and shared Play call, matches; tried: one expression, Jitter*pitch in a local; sv27_06: diff confirmed as only that reload, harness listing labels this block 0x14DDF0; untried idea: compute the frequency in an inline CSoundParams helper reading m_sound through `this` (an indirect read Jitter's stores would kill); best score 33)
 // Starts the one-shot cue at `pos` (this=ECX, pos=EAX, t=XMM0) once its window (m_6A0..m_6A4) has opened and
 // the retrigger counter m_8C8 is clear; picks the next retrigger delay (20..39) from the generator.
 void CTrackAudio::Func_14EEA0(const CVec4 *pos, float t)
