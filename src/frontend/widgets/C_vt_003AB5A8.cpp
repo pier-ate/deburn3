@@ -71,7 +71,7 @@ void C_vt_003AB5A8::Release()
     g_fe_411C18 = true;
 }
 
-// FUNCTION: 0x000cddd0 ?Func_CDDD0@C_vt_003AB5A8@@QAEX_NH@Z (NONMATCHING only the hide path on screen phase 5: the game tests a|b from eax/ecx (loaded a first) and copies them to esi/ebx only on the taken path, mine loads b,a straight into ebx/esi; tried: a||b||c, (a|b)||c, lazy c reload, c local)
+// FUNCTION: 0x000cddd0 ?Func_CDDD0@C_vt_003AB5A8@@QAEX_NH@Z
 // Shows (show) or hides the music-player panel; hiding re-selects the page and, on screen phase 5,
 // puts the prompt widget (g_widgetMgr+0xD80) back to the hint saved at +0x3210.
 void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
@@ -112,8 +112,8 @@ void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
         if (m_active)
             Release();
         if (g_feScreenPhase == 5) {
-            unsigned __int64 flags = Raw<unsigned __int64>(0x3210);
-            if (flags != 0 || Raw<int>(0x3218) != 0) {
+            if (Raw<unsigned __int64>(0x3210) != 0 || Raw<int>(0x3218) != 0) {
+                unsigned __int64 flags = Raw<unsigned __int64>(0x3210);
                 int c = Raw<int>(0x3218);
                 if (g_widgetMgr.m_w0D80.m_active) {
                     CFeWidget *prompt = &g_widgetMgr.m_w0D80;
