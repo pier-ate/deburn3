@@ -2041,17 +2041,14 @@ static __forceinline CCarObject *DriverCar(int id)
     return 0;
 }
 
-// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (NONMATCHING only scratch registers differ: original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id)
+// FUNCTION: 0x00101790 ?Func_101790@CNetPlayer@@ (NONMATCHING only scratch registers differ: original loads this+0x6f4 into EAX and the byte into CL (mine ECX/AL), so the stamp goes through ECX not EDX and the pose count through EDX not EAX; everything else, incl. the EBX save and the 0x10EC10 call, agrees; tried: ready/active byte locals, peer pointer local, stamp local, towed==car operand order, unsigned char id, one || guard instead of three early returns = same 7, do-while pose loop = 16; suspect: scratch tie-break from the NONMATCHING callees Func_101120/ApplyCarPose; best score 7)
 // Applies a decoded car-pose ring entry (e=EAX, this=ECX): runs the car update, queues the pose
 // records, then un-validates the poses of any two cars that tow each other and nudges the
 // scripted car (id at +0x4D9D).
 void CNetPlayer::Func_101790(SRingEntry *e)
 {
-    if (!((SNetRaceRec *)m_race)->m_1a20.m_24)
-        return;
-    if (!(e->m_flags & 4))
-        return;
-    if (!*(*(char **)((char *)this + 0x6f4) + 0x210))
+    if (!((SNetRaceRec *)m_race)->m_1a20.m_24 || !(e->m_flags & 4)
+        || !*(*(char **)((char *)this + 0x6f4) + 0x210))
         return;
     NET_FIELD(int, 0x5dc) = e->m_stamp;
     Func_101120((const SCarPoseMsg *)e);
