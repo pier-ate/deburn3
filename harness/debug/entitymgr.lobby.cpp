@@ -28,10 +28,13 @@ void CEnvironment::DrawEffectsAndFlare() { ALIGN_NEED(); g_lFp(); g_lA = (int)th
 void CGraphicsManager::PushRenderTarget(int target)
 {
     CONV_STACK(target);
+    int v = g_lB;               // esc77: the later local takes ESI, `this` keeps EDI
     g_lFp();
     g_lA = (int)this;
+    g_lB = v;
     g_lFp();
     g_lB = (int)this + target;
+    g_lA = v;
 }
 void CGraphicsManager::CompositeView(const float *view)
 {
@@ -51,7 +54,17 @@ void WINAPI D3DDevice_Clear(DWORD count, CONST D3DRECT *rects, DWORD flags, D3DC
 }
 PIN_FUNC(D3DDevice_Clear);
 // 0x17F670: this=EDI. 0x17F6E0: this=EAX.
-void CCoronaFx::ResetAnchor() { ALIGN_NEED(); g_lFp(); g_lA = (int)this; g_lFp(); g_lB = (int)this; }
+void CCoronaFx::ResetAnchor()
+{
+    ALIGN_NEED();
+    int v = g_lA;               // esc77: the later local takes ESI, `this` keeps EDI
+    g_lFp();
+    g_lA = (int)this;
+    g_lB = v;
+    g_lFp();
+    g_lB = (int)this;
+    g_lA = v;
+}
 void CCoronaFx::ClearLists() { ALIGN_NEED(); g_lA = (int)this; g_lFp(); }
 // 0x3E520: three pushed, ret 0xC.
 void __stdcall RenderBloom(CGraphicsManager *gm, const float *view, unsigned char noTrail)

@@ -76,8 +76,11 @@ void CCoronaFx::Construct() { g_wdFp(); g_wdA = (int)this; g_wdFp(); g_wdB = (in
 void CHud::Construct()
 {
     ALIGN_NEED();
+    int v = g_wdC;              // esc77: the later local takes ESI, `this` keeps EDI
     g_wdFp();
     g_wdA = (int)this;
+    g_wdC = v;
     g_wdFp();
     g_wdB = (int)this;
+    g_wdC = v;
 }

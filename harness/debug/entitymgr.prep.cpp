@@ -110,7 +110,16 @@ PIN_FUNC(DrawResultTags);
 void __stdcall DrawHudCarTags(void *arg) { ALIGN_NEED(); CONV_STACK(arg); g_pA = (int)arg; g_pFp(); }
 PIN_FUNC(DrawHudCarTags);
 // 0x13FB0: this=EDI.
-void CAppState::DrawDebug() { g_pFp(); g_pA = (int)this; g_pFp(); g_pB = (int)this; }
+void CAppState::DrawDebug()
+{
+    int v = g_pC;               // esc77: the later local takes ESI, `this` keeps EDI
+    g_pFp();
+    g_pA = (int)this;
+    g_pC = v;
+    g_pFp();
+    g_pB = (int)this;
+    g_pC = v;
+}
 // 0x459C0: player=EAX, params=EDI.
 bool BlurSetup(int player, SBlurParams *p)
 {

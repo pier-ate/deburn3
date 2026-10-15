@@ -26,7 +26,17 @@ void *volatile g_sbEscLoader[] = { g_feLoaderStorage };
 // 0x63670 CFeFade::Reset: this=EAX.
 void CFeFade::Reset() { g_sbSink[0] = (int)this; g_sbClob(); }
 // 0x154A0 CFeLoader::Func_154A0: this=EDI. 0x152E0 StopMovie: this on the stack (ret 4).
-void CFeLoader::Func_154A0() { g_sbClob(); g_sbSink[1] = (int)this; g_sbSink[2] = (int)this; }
+// esc77: a later-created callee-saved local takes ESI, so `this` keeps EDI (it took ESI on its own).
+void CFeLoader::Func_154A0()
+{
+    int v = g_sbSink[30];
+    g_sbClob();
+    g_sbSink[1] = (int)this;
+    g_sbSink[30] = v;
+    g_sbClob();
+    g_sbSink[2] = (int)this;
+    g_sbSink[31] = v;
+}
 void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_sbSink[3] = (int)this; g_sbClob(); }
 // 0xB9C30 Start: this=ESI, arg on the stack (ret 4). 0xBA100 Update: this=ESI.
 void C_vt_003AB4F0::Start(int mode) { CONV_STACK(mode); g_sbClob(); g_sbSink[4] = (int)this; g_sbSink[5] = mode; g_sbSink[6] = (int)this; }
@@ -53,7 +63,17 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int style)
     return true;
 }
 // 0xD3AF0: this=EDI.
-bool C_vt_003AB4A0::Refresh() { g_sbClob(); g_sbSink[16] = (int)this; g_sbSink[17] = (int)this; return true; }
+bool C_vt_003AB4A0::Refresh()
+{
+    int v = g_sbSink[32];       // esc77: the later local takes ESI, `this` keeps EDI
+    g_sbClob();
+    g_sbSink[16] = (int)this;
+    g_sbSink[32] = v;
+    g_sbClob();
+    g_sbSink[17] = (int)this;
+    g_sbSink[33] = v;
+    return true;
+}
 // 0x782F0 CMovieScreen::Play: movie=EAX, this and the two ints on the stack (ret 0xC).
 bool CMovieScreen::Play(int movie, int a, bool b)
 {
@@ -71,7 +91,7 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
 {
     CONV_STACK_THIS();
     g_sbSink[20] = (int)text;
-    g_sbSink[21] = (char)b;
+    g_sbSink[21] <<= b;         // esc77: a byte-width first use sent b to the stack (ret 8); shift count = CL
     g_sbF[0] = width;
     g_sbClob();
 }
@@ -83,7 +103,7 @@ bool C_vt_003AB478::Setup(int mode, int arg)
     return true;
 }
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.
-CgsID GetCarId(int index) { g_sbSink[24] = index; g_sbClob(); return g_sbSink[25]; }
+CgsID GetCarId(int index) { g_sbSink[24] <<= index; g_sbClob(); return g_sbSink[25]; }   // shift count: ECX (esc77)
 // 0x76430: screen and mode on the stack (ret 8).
 bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 {
@@ -98,10 +118,13 @@ bool __stdcall Func_76430(C_vt_003ABF4C *screen, int mode)
 bool Func_1E5C0(SProfileRecord *record, int skip)
 {
     g_sbSink[27] = *(volatile int *)record;
+    int v = g_sbSink[34];       // esc77: the later local takes ESI, skip keeps EDI
     g_sbClob();
     g_sbSink[28] = skip;
+    g_sbSink[34] = v;
     g_sbClob();
     g_sbSink[29] = skip;
+    g_sbSink[35] = v;
     return g_sbSink[28] != 0;
 }
 // 0x62A60 FindCarOfClass: plain=AL, req=EBX, cls=EDI, cur on the stack (ret 4).

@@ -12,10 +12,14 @@ SOnlineMemHooks g_defaultMemHooks;      // 0x004A1BC0
 SStreamIndex *g_streamIndex;            // 0x007397B4
 
 // 0x18BB0: this=ECX, id=EDX.
+// esc77: the game's leaf body (src/game/locks.cpp, MATCH); the old g_fp289 stand-in took this=EAX/id=ESI.
 int CLock::TryAcquire(int id)
 {
-    if (id != 0)
-        g_fp289();
+    if (owner >= 0 && owner != id)
+        return 0;
+    if (busy != 0)
+        return 0;
+    busy = -1;
     return value;
 }
 // 0x1C9600: this=ESI.

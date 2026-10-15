@@ -56,7 +56,17 @@ bool CAudioGame::Func_13EA20() { CONV_STACK_THIS(); g_pv4 = (int)this; g_pvFp();
 bool CRaceResults::Init() { g_pvFp(); g_pv5 = (int)this; g_pvFp(); g_pv6 = (int)this; return true; }
 
 // 0x1888F0: this=EBX.
-bool CEnvironment::LoadStep() { g_pvFp(); g_pv7 = (int)this; g_pvFp(); g_pv7 += (int)this; return g_pv7 != 0; }
+static int g_pvArr2[8], g_pvArr3[8], g_pvArr4[8];
+bool CEnvironment::LoadStep()   // esc77: recipe 5 (this=EBX)
+{
+    g_pvFp();
+    g_pv7 = (int)this;
+    int *p = g_pvArr2;
+    for (int n = g_pv2; n; n--, p++) { g_pvFp(); *p = n; }
+    g_pv7 += (int)this;
+    g_pv2 = (int)this;
+    return g_pv7 != 0;
+}
 
 // 0x19AE10: bloom pushed, ret 4.
 bool __stdcall UpdateTrackBloom(CTrackBloom *bloom) { CONV_STACK(bloom); g_pv8 = (int)bloom; g_pvFp(); return g_pv8 != 0; }
@@ -73,7 +83,17 @@ __declspec(noinline) bool CTrafficWorld::UpdateLoad() { g_pv10 = (int)this; g_pv
 __declspec(noinline) bool EntityMgr_LoadRaceFlow() { g_pvFp(); return g_pv10 != 0; }
 
 // 0x19D870: this=EBX, track (64-bit) pushed, ret 8.
-bool CStreamPool::Open(CgsID track) { CONV_STACK(track); g_pvFp(); g_pv11 = (int)this; g_pvFp(); g_pv11 += (int)this; return g_pv11 != (int)track; }
+bool CStreamPool::Open(CgsID track)   // esc77: recipe 5 (this=EBX)
+{
+    CONV_STACK(track);
+    g_pvFp();
+    g_pv11 = (int)this;
+    int *p = g_pvArr3;
+    for (int n = g_pv10; n; n--, p++) { g_pvFp(); *p = n; }
+    g_pv11 += (int)this;
+    g_pv10 = (int)this;
+    return g_pv11 != (int)track;
+}
 
 // 0x19C740: this, flag and owner all pushed, ret 0xC.
 bool CWorldStream::Start(bool flag, int owner)
@@ -90,10 +110,29 @@ bool CWorldStream::Start(bool flag, int owner)
 __declspec(noinline) bool Func_18CBC0(SStreamCopy *self) { g_pv2 = (int)self; g_pvFp(); return g_pv2 != 0; }
 
 // 0x110420: bank=EBX.
-__declspec(noinline) void ResetEntityTable(CVehicleBank *bank) { g_pvFp(); g_pv3 = (int)bank; g_pvFp(); g_pv3 += (int)bank; }
+__declspec(noinline) void ResetEntityTable(CVehicleBank *bank)   // esc77: recipe 5 (bank=EBX)
+{
+    g_pvFp();
+    g_pv3 = (int)bank;
+    int *p = g_pvArr4;
+    for (int n = g_pv5; n; n--, p++) { g_pvFp(); *p = n; }
+    g_pv3 += (int)bank;
+    g_pv5 = (int)bank;
+}
 
 // 0x52AB0: this=EBX.
-bool CHud::Setup() { g_pvFp(); g_pv4 = (int)this; g_pvFp(); g_pv4 += (int)this; return g_pv4 != 0; }
+// esc77: RULES stand-in recipe 5 (EBX): the loop's two locals live across g_pvFp take ESI/EDI.
+static int g_pvArr[8];
+bool CHud::Setup()
+{
+    g_pvFp();
+    g_pv4 = (int)this;
+    int *p = g_pvArr;
+    for (int n = g_pv1; n; n--, p++) { g_pvFp(); *p = n; }
+    g_pv4 += (int)this;
+    g_pv6 = (int)this;
+    return g_pv4 != 0;
+}
 
 // 0x1A28B0: three pushed, ret 0xC.
 void __stdcall UpdateTrafficSections(CTrafficWorldView *world, int a, int b)

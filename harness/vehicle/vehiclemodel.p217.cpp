@@ -42,19 +42,19 @@ void CRoadSeg::Point(unsigned short node, CVec4 *out)
 // 0x10E550 (index=EAX, records=EDX)
 void ClearRecordSpeed(int index, CCrashRecords *records)
 {
+    records->rec[index].f[0] = -1.0f;   // esc77: the game's shape (crashprops.cpp, MATCH): records=EDX via the imul copy
     g_sP = index;
-    g_pP = records;
     g_fpP();
 }
 // 0x17FF0 (this=ECX, player=EDX, level=XMM0, mask on the stack, ret 4)
 void CInput::SetLargeHold(char player, float level, unsigned mask)
 {
     CONV_STACK(mask);
-    g_sP = player;
-    g_sP = mask;
-    g_pP = this;
-    g_fpP();
-    largeHold[player] = level;
+    // esc77: the game's leaf shape (game_005.cpp, MATCH); a call before the float use sent level/player to the stack
+    if (rumbleOff || g_sP)
+        return;
+    if ((g_sP & mask) && level != largeHold[player])
+        largeHold[player] = level * 0.9f;
 }
 
 // 0xBFB50 (dir=EAX, up=ECX, hidden return slot in EBX) and 0x40AE0 (ret 4), for Func_18E3E0.
