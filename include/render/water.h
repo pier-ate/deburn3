@@ -26,9 +26,11 @@ void __stdcall NormaliseLook(struct CMatrix *m);        // 0x40AE0 (ret 4)
 void __stdcall RestoreBackBuffer(class CGraphicsManager *gm);   // 0x402C0 (ret 4)
 
 // 0x40660 (same TU, not decompiled): refreshes the shader-constant block of the manager at +0x500
-// from the active render target's description (block in EDX, ECX unused, manager pushed, ret 4).
+// from the active render target's description (block in EDX, manager pushed, ret 4). Declared
+// (gm, block): the callers set EDX before `push gm` (R9; esc86, 0x3D9E0 MATCH). LTCG still gives
+// block EDX; the old __fastcall(unused, block, gm) form pushed gm first.
 class CGraphicsManager;
-void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm);
+void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block);
 
 // 0x40310 (same TU): builds the texture-projection matrix `out` from the camera matrix `cam` (EAX,
 // ECX) and the manager (pushed, ret 4; it reads the target size floats at +0x9A0/+0x9A4).

@@ -81,25 +81,26 @@ enum
     SECONDS_PER_YEAR   = 12 * SECONDS_PER_MONTH,
 };
 
-// FUNCTION: 0x001b5bc0  (NONMATCHING: the year and second remainders are imul+sub in the game, imul by the negated constant + add here; the rest matches; M38: `seconds -= m_minute * K`, `seconds = seconds - years * K` (no unsigned cast), m_year as the year temp: no change / worse)
-// Seconds since 2000 in the coarse calendar the stats server uses.
+// FUNCTION: 0x001b5bc0
+// Seconds since 2000 in the coarse calendar the stats server uses. esc86: `x - q*K` gives imul +K /
+// sub only where it is an initialiser or a plain value (rem = seconds - ..., m_second = rem - ...);
+// `x -= q*K` gives imul -K / add (the three middle fields).
 void CDateTime::FromSeconds(unsigned seconds)
 {
     { const void *secondsAddr = &seconds; (void)secondsAddr; }   // keeps seconds on the stack, as in the game
     unsigned short years = (unsigned short)(seconds / SECONDS_PER_YEAR);
-    seconds -= years * (unsigned)SECONDS_PER_YEAR;
+    unsigned rem = seconds - years * SECONDS_PER_YEAR;
     m_year = years + 2000;
-    m_month = (unsigned short)(seconds / SECONDS_PER_MONTH);
-    seconds -= m_month * SECONDS_PER_MONTH;
-    m_day = (unsigned short)(seconds / SECONDS_PER_DAY);
-    seconds -= m_day * SECONDS_PER_DAY;
-    m_hour = (unsigned short)(seconds / SECONDS_PER_HOUR);
-    seconds -= m_hour * SECONDS_PER_HOUR;
-    m_minute = (unsigned short)(seconds / SECONDS_PER_MINUTE);
-    seconds -= (seconds / SECONDS_PER_MINUTE) * SECONDS_PER_MINUTE;
+    m_month = (unsigned short)(rem / SECONDS_PER_MONTH);
+    rem -= m_month * SECONDS_PER_MONTH;
+    m_day = (unsigned short)(rem / SECONDS_PER_DAY);
+    rem -= m_day * SECONDS_PER_DAY;
+    m_hour = (unsigned short)(rem / SECONDS_PER_HOUR);
+    rem -= m_hour * SECONDS_PER_HOUR;
+    m_minute = (unsigned short)(rem / SECONDS_PER_MINUTE);
+    m_second = (unsigned short)(rem - (rem / SECONDS_PER_MINUTE) * SECONDS_PER_MINUTE);
     m_day++;
     m_month++;
-    m_second = (unsigned short)seconds;
 }
 
 // FUNCTION: 0x001b5c60

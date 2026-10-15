@@ -161,11 +161,11 @@ void CGraphicsManager::ReflectView(float height)
     view->dirty = 0x901;
 }
 
-// FUNCTION: 0x00040660 ?UpdateViewBlock@@YIXHPAXPAVCGraphicsManager@@@Z (NONMATCHING 6 lines of scheduling at the entry: the game stores pos[1] before computing pos[2] and issues push esi/g_pD3DDevice load later; everything else incl. the call to 0x40310 and the rep movsd/transposes matches; tried: cached vs reloaded desc pointer (reloading fixed the register homes), pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first, dev local)
+// FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z (NONMATCHING 6 lines of scheduling at the entry: the game stores pos[1] before computing pos[2] and issues push esi/g_pD3DDevice load later; everything else incl. the call to 0x40310 and the rep movsd/transposes matches; tried: cached vs reloaded desc pointer (reloading fixed the register homes), pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first, dev local)
 // Refreshes the view block of the manager from the active render target: its clip values, the
 // device's view/projection matrices and viewport, their product (and its transpose, the shader
 // constants), the texture-projection matrix of the camera, and the shader lighting of the rig.
-void __fastcall UpdateViewBlock(int unused, void *blockArg, CGraphicsManager *gm)
+void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *blockArg)
 {
     CONV_STACK(gm);
     SViewConstBlock *b = (SViewConstBlock *)blockArg;
@@ -654,10 +654,12 @@ static __forceinline void RefreshViewBlock(CGraphicsManager *gm, char *target)
 {
     *(int *)((char *)gm + 0x998) = *(int *)(target + 0x78);
     *(int *)((char *)gm + 0x99C) = *(int *)(target + 0x7C);
-    UpdateViewBlock(0, (char *)gm + 0x500, gm);
+    UpdateViewBlock(gm, (char *)gm + 0x500);
 }
 
-// FUNCTION: 0x0003d9e0 (NONMATCHING 1 pair: the game sets EDX = gm+0x500 before `push gm`, ours pushes first (R9 order of UpdateViewBlock's declaration?); esc82: the RefreshViewBlock helper fixed the +0x998/+0x99C registers and store placement (7 -> 2 rows); before: passing 0 vs h as dummy ECX, this-cast vs self base, hoisted block local, stand-in read order)
+// FUNCTION: 0x0003d9e0
+// esc82: the RefreshViewBlock helper gives the +0x998/+0x99C stores; esc86: EDX = gm+0x500 before
+// `push gm` is R9 (UpdateViewBlock declared (gm, block), not __fastcall(unused, block, gm)).
 // Starts view `pass` (0 = full screen); for the full-screen pass the viewport is the screen minus
 // the letterbox bars. Then records the active render target's size, resets the view origin and
 // refreshes the shader constants.

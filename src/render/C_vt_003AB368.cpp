@@ -45,17 +45,6 @@ float CRandom::Float()
     return (float)Int() * kRandScale;
 }
 
-// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later; pivot*size via the CVec2 component product)
-// The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
-void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
-{
-    pos = at - pivot * g_boostFlameSize;
-    size = g_boostFlameSize;
-    colour = tint;
-    draw = DrawBoostFlames;
-    *(CBoostFlames **)&u = flames;
-}
-
 // The intrusive list links in front of each pooled sprite (CHudView::AllocSprite returns node+8).
 struct CSpriteLink
 {
@@ -69,6 +58,17 @@ struct CSpritePoolList
     int          _pad0;
     CSpriteLink *head;                  // record +0x08
 };
+
+// FUNCTION: 0x00048800  (NONMATCHING: the store of pos.x is scheduled one instruction later; pivot*size via the CVec2 component product)
+// The flame strip: `pivot` (0..1) of the strip's size is placed at `pos`.
+void CBoostSprite::InitFlame(const CVec2 &at, const CVec2 &pivot, const CVec4 &tint, CBoostFlames *flames)
+{
+    pos = at - pivot * g_boostFlameSize;
+    size = g_boostFlameSize;
+    colour = tint;
+    draw = DrawBoostFlames;
+    *(CBoostFlames **)&u = flames;
+}
 
 // FUNCTION: 0x000487a0
 // Unlinks a sprite from one pool's list and pushes it onto the front of another's.

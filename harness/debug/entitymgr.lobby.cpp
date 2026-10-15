@@ -95,8 +95,8 @@ PIN_FUNC(RenderLobbyCube);
 // 0x1D9290 RwCameraBeginUpdate (outside LTCG, camera pushed).
 RwCamera *RwCameraBeginUpdate(RwCamera *camera) { g_lA = (int)camera; g_lFp(); return camera; }
 PIN_FUNC(RwCameraBeginUpdate);
-// 0x40660: block=EDX, gm pushed (ret 4); the declaration is __fastcall(unused=ECX, block=EDX, gm).
-void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm)
+// 0x40660: block=EDX, gm pushed (ret 4); declared __stdcall(gm, block) (esc86: R9 order at its callers).
+void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
 {
     ALIGN_NEED();
     g_lA = (int)gm + (int)block;

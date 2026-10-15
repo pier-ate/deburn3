@@ -70,7 +70,16 @@ void CEntityMgr::BeginFrame()
     g_brOp();
     g_btEntSink = *(int *)this;
 }
-void __fastcall UpdateViewBlock(int unused, void *block, CGraphicsManager *gm) { g_brSink = (int)block + (int)gm; g_brOp(); }
+// 0x40660: block=EDX, gm pushed (ret 4). The pinned __fastcall sink's 2nd parameter pins block to EDX.
+static void __fastcall ViewBlockSink(int unused, void *block) { g_brSink = (int)block + unused; }
+PIN_FUNC(ViewBlockSink);
+void __stdcall UpdateViewBlock(CGraphicsManager *gm, void *block)
+{
+    CONV_STACK(gm);
+    ViewBlockSink(0, block);
+    g_brSink = (int)gm;
+    g_brOp();
+}
 // 0x131F60: this=ECX, dbg and matrix on the stack, ret 8.
 void CPhysicsBody::DrawOverlay(CPhysicsDebug *dbg, const CMatrix *matrix)
 {

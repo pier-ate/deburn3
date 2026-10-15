@@ -585,7 +585,7 @@ void CBootTask::Render()
         *(int *)(gm + 0x994) = 0;
         *(int *)(gm + 0x998) = *(int *)((char *)g_currentView + 0x78);
         *(int *)(gm + 0x99c) = *(int *)((char *)g_currentView + 0x7c);
-        UpdateViewBlock(0, gm + 0x500, &g_graphicsManager);
+        UpdateViewBlock(&g_graphicsManager, gm + 0x500);
         if (*(int *)((char *)this + 0x248) == 2) {
             ((CPhysicsBody *)owner)->DrawOverlay((CPhysicsDebug *)((char *)owner + 0x300), matrix);
         } else {

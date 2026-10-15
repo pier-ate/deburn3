@@ -49,8 +49,9 @@ int InstallRwFileSystem()
     return TRUE;
 }
 
-// FUNCTION: 0x001b3210  (NONMATCHING: `push edi` scheduled before the strncpy call in our build)
-// The device registered for the path's "x:" prefix, or the default device.
+// FUNCTION: 0x001b3210
+// The device registered for the path's "x:" prefix, or the default device. esc86: one exit, the
+// hit assigns `device` and both loops `break` (inner returns gave `push edi` before strncpy).
 CFileDevice *FindDevice(const char *path)
 {
     CFileDevice *device = g_defaultDevice;
@@ -60,10 +61,12 @@ CFileDevice *FindDevice(const char *path)
             strncpy(drive, path, i + 1);
             drive[i + 1] = 0;
             for (unsigned int j = 0; j < g_numDrives; j++) {
-                if (_strnicmp(drive, g_driveNames[j], 4) == 0)
-                    return g_driveDevices[j];
+                if (_strnicmp(drive, g_driveNames[j], 4) == 0) {
+                    device = g_driveDevices[j];
+                    break;
+                }
             }
-            return device;
+            break;
         }
     }
     return device;
