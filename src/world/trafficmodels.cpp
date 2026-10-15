@@ -1797,7 +1797,9 @@ static __forceinline CTrafficPath *LinkPath(int index)
 // an `entries` local per iteration drops the dead `add eax,ebx` the doubly written member chain left, and
 // `numFixed > 0` gives the game's `jbe`; tried for the SIB: int address arithmetic both ways, a key pointer,
 // an entry pointer/copy, keyB first, `tables->entries`; suspect: the game's entry type or key pair differs (e.g. a
-// two-int key struct read by value); best score 2)
+// two-int key struct read by value); sv39_09 also tried (all 2 or worse): do-while with guard, (e+slot)/slot[e],
+// e[(unsigned)slot], a second IV for the index, a/b key locals in both orders, int (*)[6] rows view, a reference
+// or forceinline helper taking the entry (8), a two-int key struct copy (4), a byte-offset IV (15-16); best score 2)
 void CTrafficWorld::SetLanesFromData()
 {
 #define DATA ((CTrafficDataEx *)m_data)
