@@ -2,7 +2,7 @@
 // net/ by the split, but it is front-end 2D code (see include/net/fesprites.h). Placeholder names.
 #include "net/fesprites.h"
 
-// FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@ (NONMATCHING convention now right (d=EBX direct, ret 0xC: esc10 R7d, unaligned caller in the driver); remaining: the 66.0/0.01515 constants are loaded into XMM1/XMM2 up front and the c/d/b byte stores interleave with the invSize stores; tried: d first, unsigned char d, int d last, size declared first, size.x/size.y reciprocal, w local)
+// FUNCTION: 0x000fa4e0 ?SetupMeter@CFeSpriteSetup@@ (NONMATCHING convention now right (d=EBX direct, ret 0xC: esc10 R7d, unaligned caller in the driver); remaining: schedule of the c/d/b byte stores against the invSize temp copy (game: c byte load before invSize.x copy, b loaded into DL after invSize.y) and EDX/EAX swap for the invSize.x copy; tried: split invSize.x/.y stores (34), c/d before invSize (best 19), pointer temp for b (20), d first, unsigned char d, int d last, size declared first, size.x/size.y reciprocal, w local; suspect: byte stores are fields of a meter-ctx view struct - counts[4] = d,c,b,a + rows at +0x28 - not raw bytes; best score 19)
 // Sets up a meter sprite 66 wide and 11 high per segment; the segment count is the average of
 // the four values (+5) / 6, stored with the four values in the bytes at +0x28..+0x2C.
 void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, int b, int c, int d)
@@ -13,9 +13,9 @@ void CFeSpriteSetup::SetupMeter(const CVec2 *anchor, const CVec2 *pivot, int a, 
     float h = (float)n * 11.0f;
     CVec2 size(66.0f, h);
     bytes[0x2b] = (unsigned char)a;
-    invSize = CVec2(0.015151516f, 1.0f / h);
     bytes[0x29] = (unsigned char)c;
     bytes[0x28] = (unsigned char)d;
+    invSize = CVec2(0.015151516f, 1.0f / h);
     bytes[0x2a] = (unsigned char)b;
     pos = *anchor - *pivot * size;
     this->size = size;
