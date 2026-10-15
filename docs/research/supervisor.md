@@ -138,6 +138,28 @@ Reading the numbers:
 - So near-miss rounds stay all-Opus (the saved default). Escalation is kept for work where the first tier can match
   on its own (fresh code, look-alikes), where its misses then go to Opus without anyone sorting them.
 
+### Soft stop, Sonnet on far-misses, fresh functions (sv4, sv9, sv11, sv13, sv14; 2026-10-15)
+
+| Round | Work | Model | Functions | MATCH | Units/fn | Units/match |
+|---|---|---|---|---|---|---|
+| sv4 | near-misses, `--soft-turns 10` | opus | 10 | 1 | 0.112M | 1.12M |
+| sv9 | near-misses, soft stop 14 | opus | 8 | 3 | 0.123M | 0.33M |
+| sv11 | scores 46-48 | sonnet | 12 | 0 | 0.109M | - |
+| sv13 | scores 46-49 | sonnet | 12 | 0 | 0.111M | - |
+
+- **Soft stop 10 is too early:** 9 of 10 sv4 sessions hit it; sv9 at 14 matched at turns 8, 11 and 12.
+- **Sonnet on far-misses matches nothing (0/24) but moves scores into Opus's range:** 47 -> 22, 46 -> 31 (sv11),
+  47 -> 20, 49 -> 20, 49 -> 25 (sv13). Treat it as preparation for a later Opus round, not a matching tier.
+- **`--fresh` (sv14):** the 20 "unattempted" functions from `workqueue.py` were mostly not functions. Sonnet
+  sessions spent 4-6 turns each (0.2-0.3M) to show that 7 of 8 were tails of the function before them. A scan
+  (fall-through into the start, no call/jmp target, no pointer anywhere in the XBE) found 14 such false starts, all
+  right after an SSE `..., xmm4` instruction; they were dropped from `config/function_starts_vtable_agent.csv`
+  (6bb5f133). Their parents had been compared only up to the false start, so their scores now cover their tails.
+  That left 5 real unwritten game functions.
+- **Two rounds at once** (one Opus near-miss, one Sonnet) pick disjoint directories (each reads the other's batch
+  files), but their landings raced on git's `index.lock` (sv14_01). Landings now take a lock file across processes
+  (`build/supervisor/land.lock`) and retry on `index.lock`.
+
 ## Other findings on the way
 
 - A paused or stopped session can kill `progress.py` mid-run. A harness killed with no output was cached as a
@@ -150,6 +172,6 @@ Reading the numbers:
 
 ## Next
 
-- Try `--soft-turns 10` and compare units per function and matches.
+- ~~Try `--soft-turns 10`~~ (sv4: too early; keep 14).
 - Keep the long escalation agent for root-cause work that needs judgement across functions; route single
   near-misses through the supervisor.
