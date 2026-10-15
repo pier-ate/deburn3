@@ -741,10 +741,15 @@ def session(k, tu, group, a, outdir, live=None):
             for attempt in range(3):
                 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
                                    capture_output=True, text=True, cwd=ROOT)
-                # a git commit from outside the supervisors (a person, another session) still holds the index
-                if r.returncode == 0 or "index.lock" not in r.stdout + r.stderr:
+                out = r.stdout + r.stderr
+                # a git commit from outside the supervisors (a person, another session) still holds the index; or the
+                # gate's progress run raced another build ("missing from results", "annotated as matching but ...
+                # differs": sv23_04, sv38_04, sv47_05 all landed unchanged on a second try). A real regression fails
+                # the retry too.
+                if r.returncode == 0 or attempt == 2 or not ("index.lock" in out or "missing from results" in out
+                                                             or "progress.json says it differs" in out):
                     break
-                time.sleep(15)
+                time.sleep(30)
         open(os.path.join(outdir, f"{name}.land.log"), "w", encoding="utf-8").write(r.stdout + r.stderr)
         landed = "yes" if r.returncode == 0 else f"FAILED (exit {r.returncode}, {name}.land.log)"
     if live:
