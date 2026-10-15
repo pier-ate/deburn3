@@ -37,7 +37,7 @@ extern CgsID g_fe_463B78;                   // 0x00463B78
 extern const char g_lobbyRequestData[];     // 0x003830E0 ""
 extern void (*g_onlineFree)(void *mem);     // 0x007593D8
 
-// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING all code agrees up to the mode-2 arm; the game shares the call of its CRASHEXTRA copy with RACEEXTRA's (push 0/str, jmp to the last push 0x428) while ours keeps the call inline in the mode-2 arm and jumps past RACEEXTRA, so every displacement after is 11 bytes off; tried: per-arm CRASHEXTRA copies as written)
+// FUNCTION: 0x000b4b10 ?Func_B4B10@C_vt_003ABE64@@QAEXXZ (NONMATCHING regalloc only: the RSURVDIST value at +0x51c is in EBX (reusing the dead this) in the game, EAX here; tried: dist local, reusing idx, two direct reads, RTRACK/RSURVDISTVEH call forms; suspect: a value live across the RSURVDIST call in the original; best score 3. One CRASHEXTRA call after the mode-2/mode-4 if/else-if fixed the shared tail, 33 -> 3)
 void C_vt_003ABE64::Func_B4B10()
 {
     char name[12];
@@ -95,8 +95,7 @@ void C_vt_003ABE64::Func_B4B10()
     TagFieldSetNumber(results, 0x428, "MISC", 0);
     TagFieldSetNumber(results, 0x428, "DISC", 0);
     if (g_fe_463B00 == 0 || g_fe_463B00 == 1) {
-        idx = FindTrackIndex(g_tourTrack);
-        TagFieldSetNumber(results, 0x428, "RTRACK", idx);
+        TagFieldSetNumber(results, 0x428, "RTRACK", FindTrackIndex(g_tourTrack));
         float lap = *(float *)(m_data + 0x40);
         if (lap != 3.40282347e+38f && lap != 0.0f) {
             TagFieldSetNumber(results, 0x428, "RLAPTIME", (int)(lap * 1000.0f));
@@ -117,19 +116,16 @@ void C_vt_003ABE64::Func_B4B10()
             TagFieldSetNumber(results, 0x428, "DCDP1VEH", 0);
             TagFieldSetNumber(results, 0x428, "DCDP2VEH", 0);
             TagFieldSetString(results, 0x428, "DCDP2NAME", g_lobbyRequestData);
-            TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);
-        } else {
-            if (g_fe_463B00 == 4) {
-                TagFieldSetNumber(results, 0x428, "CD", 0);
-                TagFieldSetNumber(results, 0x428, "CDVEH", 0);
-                TagFieldSetNumber(results, 0x428, "DCD", *(int *)(m_data + 0x50));
-                TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
-                TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
-                UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
-                TagFieldSetString(results, 0x428, "DCDP2NAME", name);
-            }
-            TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);
+        } else if (g_fe_463B00 == 4) {
+            TagFieldSetNumber(results, 0x428, "CD", 0);
+            TagFieldSetNumber(results, 0x428, "CDVEH", 0);
+            TagFieldSetNumber(results, 0x428, "DCD", *(int *)(m_data + 0x50));
+            TagFieldSetNumber(results, 0x428, "DCDP1VEH", FindCarIndex(*(CgsID *)&g_fe_463B70));
+            TagFieldSetNumber(results, 0x428, "DCDP2VEH", FindCarIndex(g_fe_463B78));
+            UnicodeToUtf8((const UTF16 *)((char *)g_raceState.racers[1] + 0x1984), name, 9);
+            TagFieldSetString(results, 0x428, "DCDP2NAME", name);
         }
+        TagFieldSetNumber(results, 0x428, "CRASHEXTRA", 0);
     }
     g_netSession.m_lobby.SubmitRanking(record, results, 0x47e);
     g_onlineFree(results);
