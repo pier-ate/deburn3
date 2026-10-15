@@ -1335,7 +1335,7 @@ bool __stdcall Func_101E10(CNetPlayer *p)
     return true;
 }
 
-// FUNCTION: 0x00101120 ?Func_101120@CNetPlayer@@ (NONMATCHING body/offsets agree and the and-esp frame is reproduced with a dead CVec4 local, but the original frame is 0x3c (ours 0x2c) and it keeps ZERO in EBX (stores 1 as immediates, `cmp [esi+0x6f4],ebx`) where ours keeps ONE in EBX (`mov bl,1`), plus case-2 flag test via AL; tried: member + stand-in with this=EAX/msg=EDI (ALIGN_NEED), dead aligned local)
+// FUNCTION: 0x00101120 ?Func_101120@CNetPlayer@@
 // Applies a freshly decoded car message to the player's race record (this=ESI, msg=EDI): unpacks
 // the pose and input tail, copies the input bytes, then (by the session mode's replay type) turns
 // the tail into the throttle scale and the two flag bytes.
@@ -1354,8 +1354,9 @@ void CNetPlayer::Func_101120(const SCarPoseMsg *msg)
     ((SNetRaceRec *)m_race)->m_1a20.m_26 = tail.m_16;
     ((SNetRaceRec *)m_race)->m_1a20.m_28 = tail.m_10;
     ((SNetRaceRec *)m_race)->m_11ee = 0;
-    if (((SNetRaceRec *)m_race)->m_1a20.m_flags & 8)
-        ((SNetRaceRec *)m_race)->m_11ee = 1;
+    r = (SNetRaceRec *)m_race;
+    if (r->m_1a20.m_flags & 8)
+        r->m_11ee = 1;
     if (*(int *)((char *)this + 0x6f4))
         DealWithShuntsAndSlams(this, &tail);
     switch (((CTaskMode *)*(void **)((char *)g_session + 0x1b8))->ReplayType()) {
