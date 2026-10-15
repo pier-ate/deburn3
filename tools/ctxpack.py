@@ -1152,6 +1152,15 @@ class Pack:
         if va in self.idx.fn_defs:
             d = self.idx.fn_defs[va]
             out.append(f"- **already defined**: {d[0]}:{d[1]} {d[2][:160]}")
+        try:
+            import tryfn
+            best = tryfn.best_attempt(va)
+        except Exception:   # (no attempt log; ctxpack works without it)
+            best = None
+        if best:
+            n_att = len(tryfn.read_log(va))
+            out.append(f"- **best earlier attempt**: score {best[0]} (attempt {best[1]['n']} of {n_att}, {best[1]['time']}): "
+                       f"`python tools/tryfn.py --best {va:#x}`; start from it if the src copy scores worse")
         out += self.lookalike_lines(va)
         for h in self.tg.frame_hints(va):
             if not (hint and h.startswith("callee-pop")):

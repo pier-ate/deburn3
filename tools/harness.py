@@ -313,7 +313,9 @@ def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pai
         for c in sorted(set(conflicts))[:8]:
             print(f"         {c}")
     if show or not ok:
-        print(render_diff(diff_rows(orig_ins, new_ins, a, b, orig_img, new_img), full=show == "full"))
+        # the score (as --score and the permuter compute it) only when asked to show: it costs O(n*m) per function
+        sc = score(orig_ins, new_ins, orig_img, new_img) if show else None
+        print(render_diff(diff_rows(orig_ins, new_ins, a, b, orig_img, new_img), full=show == "full", score=sc))
     return ok
 
 
@@ -366,10 +368,10 @@ def diff_rows(orig_ins, new_ins, a, b, orig_img, new_img):
             for m, off, t, u in rows]
 
 
-def render_diff(rows, full=False, context=2, max_rows=80, run=6):
-    """A summary line (counts per kind), then the mismatching rows with `context` rows around them; runs of more
-    than `run` missing/extra rows are shortened, and output stops after `max_rows` rows (fix those first).
-    full=True prints every row."""
+def render_diff(rows, full=False, context=2, max_rows=80, run=6, score=None):
+    """A summary line (the score when given, counts per kind), then the mismatching rows with `context` rows around
+    them; runs of more than `run` missing/extra rows are shortened, and output stops after `max_rows` rows (fix
+    those first). full=True prints every row."""
     counts = collections.Counter(m for m, *_ in rows if m != " ")
     n_o = sum(1 for r in rows if r[1] is not None)
     n_n = sum(1 for r in rows if r[3])
@@ -378,7 +380,7 @@ def render_diff(rows, full=False, context=2, max_rows=80, run=6):
     w = min(max((len(r[2]) for r in rows), default=10) + 2, 48)
     line = lambda r: (f"    {'!' + r[0] if r[0] != ' ' else '  '} {'' if r[1] is None else f'+{r[1]:x}':>5}  "
                       f"{r[2]:<{w}}| {r[3]}")
-    out = [f"    diff: {head}"]
+    out = [f"    diff: {'' if score is None else f'score {score}; '}{head}"]
     if full:
         return "\n".join(out + [line(r) for r in rows])
     show = set()

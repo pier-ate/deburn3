@@ -43,6 +43,11 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
     rounds. `--jobs` now defaults to 12 and the permuter runs at below-normal priority.
   - Two parser bugs caused most of a 19% build-failure rate: template-ids read as comparisons, and casts losing
     their scope before `[ ]`. The rate is now 5.4%. Tests are in `tools/test_permuter_core.py`.
+- **The loop, from their workflow guide:** `harness.py --show` now prints the score, and `tryfn.py` logs every
+  attempt in `build/attempts/0x<va>/`, keeps the best and flags a worse one (`--best` prints it). ctxpack shows the
+  best earlier attempt. RULES.md gained the loop, a diff-kind legend, look-alike tiers, a struct-layout recipe,
+  constructor order, no-EH (checked: 0 SEH prologues) and cautious naming. NONMATCHING notes now carry `suspect:`
+  and `best score`.
 
 ## 2026-10-15: progress-map history backfilled to the first commit
 

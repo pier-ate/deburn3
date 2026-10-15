@@ -18,7 +18,7 @@ Never open the Ghidra project.
 1. Put it in its TU's file, src/<path>.cpp, under `// FUNCTION: 0x<va>`. Write readable, properly typed code; keep Xbox-specific code identifiable.
 2. Harness: extend harness/<path>.drv.cpp so the targets are called the way the original call sites call them (the pack shows them). Stand-ins go in harness/<path>.*.cpp. **Check for an existing stand-in first** (the pack lists them): duplicates silently break the case. Follow RULES.md's stand-in recipes.
 3. Iterate with the pack's `run:` command (`tools/harness.py ... --show`), `tools/convprobe.py`, `tools/variants.py`. The diff is aligned and starts with a count per kind: fix `missing`/`extra`/`different`/`moved` rows first (control flow, expressions, calls), then `operand` (offsets, constants, types), then `stack-slot` and `regalloc` last (declarations, temporaries, conventions). Plausible original code beats contortions.
-4. **Retry budget: 8 compile-and-compare attempts per function** unless your task says otherwise. Then annotate `// FUNCTION: 0x<va> <sym> (NONMATCHING <what differs>; tried: <short list>)` and move on. Leave every file compiling.
+4. **Retry budget: 8 compile-and-compare attempts per function** unless your task says otherwise. `tools/tryfn.py` logs each attempt's score and keeps the best (`tryfn.py --best 0x<va>`); never leave a worse attempt in the file. Then annotate `// FUNCTION: 0x<va> <sym> (NONMATCHING <what differs>; tried: <short list>; suspect: <likely cause>; best score N)` and move on. Leave every file compiling.
 
 ## Checkpoint as you go (work must survive an interruption)
 - Create the report file (below) before your first function, with the table header.
