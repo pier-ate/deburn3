@@ -1226,7 +1226,8 @@ CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, cons
 #pragma inline_depth()
 
 #pragma inline_depth(0)                 // the game calls CVec4::Normalise / operator*= out of line here
-// FUNCTION: 0x00129040 (NONMATCHING only stack slots: the game keeps the m_50 copy at [esp+0x10] and the m_60 copy / PartMatrix row temp at [esp+0x20], we get them mirrored (m_50 at 0x20, m_60 and the temp at 0x10), plus one xmm0/xmm1 load order inside the part==3 arm that follows from it; everything else, incl. frame size and the out-of-line Normalise/operator*= calls, matches; tried: operator= (becomes a call under inline_depth(0), use .v), declaration order b-then-a, scoped a/b block, CVec4 ab[2] aggregate (frame grows); esc50_slots: b nested in an inner block under a (no change: a/b are not address-taken, the allocator packs them); the slot pairs are webs: game {a, later Normalise v} at 0x10 and {b, PartMatrix row temp} at 0x20, ours {b, temp, v} at 0x10, so what differs is which later temporary coalesces with which copy)
+// FUNCTION: 0x00129040
+// (slots: one variable b holds the m_60 copy and then the other end's PartMatrix row, esc46 "one variable, two roles")
 // Stores a part's pose matrix. The head and tail parts (2, 3) are not stored: their two translations are
 // re-centred on the pair's midpoint, the adjoining pose axes are rescaled by the pair's distance ratio
 // and the four dependent part poses rebuilt (0x128FE0).
@@ -1249,24 +1250,19 @@ void CPartFx::SetPartMatrix(int part, const CMatrix *m)
     case 2:
     case 3:
     {
-        float d;
-        {
-            CVec4 a = m_50;
-            CVec4 b = m_60;
-            d = a.x - b.x;
-        }
+        CVec4 a = m_50;
+        CVec4 b = m_60;
+        float d = a.x - b.x;
         float other, num;
         if (part == 2) {
-            CVec4 p;
             const CVec4 *pp = &PartMatrix(3).row[3];
-            p.v = pp->v;
-            other = p.x;
+            b.v = pp->v;
+            other = b.x;
             num = m->row[3].x - other;
         } else {
-            CVec4 p;
             const CVec4 *pp = &PartMatrix(2).row[3];
-            p.v = pp->v;
-            other = p.x;
+            b.v = pp->v;
+            other = b.x;
             num = other - m->row[3].x;
         }
         float mid = (other + m->row[3].x) * 0.5f;
