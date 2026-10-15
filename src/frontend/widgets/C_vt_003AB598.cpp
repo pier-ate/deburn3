@@ -57,7 +57,7 @@ bool C_vt_003AB598::Func_D5DD0()
     return true;
 }
 
-// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING frame (0x20) and every stack slot now match the game (esc51: the bars are placed with the inline CFeSprite::Place, whose by-reference anchor/pivot/size locals live across the expanded body and so get their own slots); left: the hoisted constants swap XMM registers (w=xmm5, 64.0=xmm3 in the game) and the bottom anchor's g_fe_571450 load is scheduled before the top bar's draw store; tried before esc51: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order; esc51: Place with temporaries (phase moves to xmm5, Slot0 differs), size declared first, one shared size)
+// FUNCTION: 0x000d5f30 ?SlideBars@C_vt_003AB598@@QAEXM@Z (NONMATCHING frame (0x20) and every stack slot now match the game (esc51: the bars are placed with the inline CFeSprite::Place, whose by-reference anchor/pivot/size locals live across the expanded body and so get their own slots); left: the hoisted constants swap XMM registers (w=xmm5, 64.0=xmm3 in the game) and the bottom anchor's g_fe_571450 load is scheduled before the top bar's draw store; tried before esc51: temp*temp forms, hoisted w/h locals in both orders, shared named size/zero, component order; esc51: Place with temporaries (phase moves to xmm5, Slot0 differs), size declared first, one shared size; sv4_08: no w local (69), hoisted `bottom = g_fe_571450` local (26, phase moves to xmm5), size built y-first (22, same); suspect: XMM priority of w vs 64.0 (game gives 64.0 the lower register), and the g_fe_571450 load hoist is scheduling; best score 22)
 // Slides the two bars in from the top and bottom; phase 0 = fully in.
 void C_vt_003AB598::SlideBars(float phase)
 {
@@ -67,13 +67,17 @@ void C_vt_003AB598::SlideBars(float phase)
     {
         CVec2 anchor(0.0f, 0.0f);
         CVec2 pivot(0.0f, 1.0f - phase);
-        CVec2 size(w, 64.0f);
+        CVec2 size;
+        size.y = 64.0f;
+        size.x = w;
         ((CFeSprite *)m_barA)->Place(anchor, pivot, size, g_feBackdropColour, Draw2DSprite);
     }
     {
         CVec2 anchor(0.0f, g_fe_571450);
         CVec2 pivot(0.0f, phase);
-        CVec2 size(w, 64.0f);
+        CVec2 size;
+        size.y = 64.0f;
+        size.x = w;
         ((CFeSprite *)m_barB)->Place(anchor, pivot, size, g_feBackdropColour, Draw2DSprite);
     }
 }
