@@ -39,7 +39,12 @@ bool C_vt_003A9384::Fill(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015db50  (NONMATCHING: kind-2 operator* arg order (game: GetMatrix call, then push m_204) and kind-1 addps register (xmm0 vs xmm1); tried: q=&out->quat with q[1] store (46->31, kept), const ref pm, cm local, swapped Vec4Add (worse), separate pos local (worse); best score 31)
+static inline CMatrix MulMatrix(const CMatrix &a, const CMatrix &b)
+{
+    return a * b;
+}
+
+// FUNCTION: 0x0015db50  (NONMATCHING: only kind-1 addps xmm1,xmm0 vs game addps xmm0,xmm1, so the row-3 store is not tail-merged with kind 2; tried: MulMatrix helper taking both by const& (31->10, kept), fov in two statements (kept), Vec4Add(m,car) / += / raw _mm_add_ps (30), AddOffset matrix helper (110); suspect: kind 1 also goes through an inline helper with ref params; best score 10)
 void C_vt_003A9384::FillPose(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
@@ -47,10 +52,8 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
     CMatrix m;
     switch (kind) {
     case 2: {
-        const CMatrix &pm = m_place->GetMatrix();
         CMatrix *cm = car->m_204;
-        CMatrix prod = pm * *cm;
-        m = prod;
+        m = MulMatrix(m_place->GetMatrix(), *cm);
         break;
     }
     case 1:
@@ -60,7 +63,9 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
     case 0:
         return;
     }
-    out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
+    float fov = (float)m_place->m_fovByte * 120.0f;
+    fov *= (1.0f / 255.0f);
+    out->m_10 = fov;
     CVec4 *q = &out->quat;
     GetQuatOf(*q, m);
     q[1] = m.row[3];
