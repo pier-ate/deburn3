@@ -7,7 +7,6 @@
 #define SS_REFRESH
 #define SS_D4700
 #define SS_F0EA0
-#define SS_CA090
 #include "screen_standins.h"
 #define P23_TABLES
 #define P23_ICONSETUP
@@ -27,6 +26,24 @@ void C_vt_003AB5B0::Slot0(int arg) { g_ssSink[1] = arg; }
 
 void C_vt_003ABE9C::Slot1() {}
 C_vt_003ABE9C g_screen;
+
+// 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
+static volatile int g_9CSink[8];
+static volatile float g_9CF;
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    CONV_STACK(list);
+    CONV_STACK(b);
+    g_9CF = width;
+    g_9CSink[0] = (int)this + m_layer;
+    int x = g_9CSink[1] + 1;
+    int y = g_9CSink[1] + 2;
+    g_ssClob();
+    g_9CSink[2] = x + (int)list + b;
+    g_9CSink[3] = y + (int)help->text;
+    g_ssClob();
+    g_9CSink[4] = x + y + (int)help;
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry()
 {

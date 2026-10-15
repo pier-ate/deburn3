@@ -9,7 +9,7 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z (NONMATCHING same instructions; the item/list address LEAs are scheduled earlier and in different registers (EAX/ECX swapped) and the last item's two flag stores land after the pushes instead of before; tried: list/items locals at the top or mid-way, list stores moved late)
+// FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z (NONMATCHING same instructions; the list/items Setup LEAs: game list=ECX early and items=EAX late, ours both early with EAX/ECX swapped, and the last item's two flag stores land after the pushes; tried: list/items locals at the top or mid-way, list stores moved late, forceinline Setup wrapper, help store order, no cursor cast; suspect: scheduling/regalloc tie also seen in look-alike 0x85170; best score 32 with the driver's own SetHelp stand-in this=EAX help=EBX)
 // Opens the list on the entry in m_cursor: five text rows, the title, the fader and the help line.
 bool __stdcall ExtrasListOpen(CExtrasList *list)
 {
@@ -23,7 +23,7 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    view->m_list.pos = (unsigned short)view->m_cursor;
+    view->m_list.pos = view->m_cursor;
     view->m_list.count = 5;
     view->m_items[0].text = g_textBank->strings[434];
     view->m_items[0].enabled = false;
