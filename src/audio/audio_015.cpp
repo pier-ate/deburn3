@@ -2192,7 +2192,7 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014fc80 (NONMATCHING esc43: re-enabled; convention this=EAX, pos=EBX now as in the game, so the matching caller 0x14FC30 keeps its MATCH: the cone flag is scoped inside the replay block (declared outside, it lived across the IsShowingReplay call in BL and pushed pos off EBX into EDI); left: the game stores the x87 pitch to a stack slot before the out-of-line ctor and reloads params.m_sound after Jitter (the 0x14ECB0/0x14EEA0 problem); tried: helper ctor, direct inline ctor, /d2:-inlT50 and 30, ClampF)
+// FUNCTION: 0x0014fc80 (NONMATCHING esc43: convention this=EAX, pos=EBX as in the game (cone flag scoped inside the replay block keeps 0x14FC30's MATCH); sv38: replay with no listener in the cone returns without playing, as the game's jle/je to the epilogue; left: the game stores the x87 pitch to a stack slot before the ctor and reloads params.m_sound after Jitter, ours keeps pitch in ST0 across the calls and m_sound in EDI; tried: helper ctor, direct inline ctor, /d2:-inlT50 and 30, ClampF; suspect: the real FindBankSound 0x1C99D0 calls non-LTCG code 0x244A20 so the caller must empty the x87 stack, our soundcore stand-in only calls a /GL function pointer: make it call a .nogl.cpp helper - the extern "C" decl must be at file scope, untested; best score 43)
 // Like Func_14ECB0 for the cue whose time window is at +0x610: fades its volume and pitch across the window
 // and starts the one-shot sound (this=EAX, pos=EBX, t=XMM0).
 void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
@@ -2217,14 +2217,13 @@ void CTrackAudio::Func_14FC80(const CVec4 *pos, float t)
         for (int i = 0; i < g_numLocalRacers; i++) {
             inCone = inCone || Func_1518F0(i, pos, g_trackAudioConeCos);
         }
-        if (inCone) {
-            params.m_maxDistance = 120.0f;
-            params.m_volume = params.m_volume * g_k39CC00;
-            goto play;
-        }
+        if (!inCone)
+            return;
+        params.m_maxDistance = 120.0f;
+        params.m_volume = params.m_volume * g_k39CC00;
+    } else {
+        params.m_maxDistance = 40.0f;
     }
-    params.m_maxDistance = 40.0f;
-play:
     params.m_priority = 3;
     g_soundMgr.m_player.Play(&params);
 }
