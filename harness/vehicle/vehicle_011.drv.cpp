@@ -24,13 +24,22 @@ bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a
 
 // The CRT qsort (0x2434C0) is outside LTCG.
 static void (*volatile g_fp)();
+static int g_fsA, g_fsB;
+static void __fastcall FSink(const void *x, const void *y) { g_fsA = (int)x; g_fsB = (int)y; }
+PIN_FUNC(FSink);
+bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
+{
+    FSink(b, this);
+    if (state == 3 && b->state == 3)
+        return rank < b->rank;
+    return lap > b->lap;
+}
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))
 {
     g_fp();
     cmp(base, (char *)base + size);
 }
 PIN_FUNC(qsort);
-PIN_FUNC(RaceProgressAhead);
 
 struct CWorldStub { char pad[0x126B50]; CRaceResults results; };
 CWorldStub g_world;

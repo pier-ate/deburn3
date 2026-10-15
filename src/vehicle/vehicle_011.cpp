@@ -21,13 +21,12 @@ bool CRaceResults::Init()
     return true;
 }
 
-// FUNCTION: 0x0018e860  (NONMATCHING: the game loads the second element first; register roles match; tried (esc80): an inline CompareProgress(a, b) helper calling Ahead(b, a): same)
-// qsort order: racers ahead first.
+// qsort order: racers ahead first. 0x194200 is a member called on a (this=EDX, b=ECX): the
+// member call sets up b first, as the game does; the __fastcall form loads a first.
+// FUNCTION: 0x0018e860
 int CompareRacers(const void *a, const void *b)
 {
-    CRacer *const *pb = (CRacer *const *)b;
-    CRacer *const *pa = (CRacer *const *)a;
-    return RaceProgressAhead(&(*pb)->progress, &(*pa)->progress) ? -1 : 1;
+    return (*(CRacer *const *)a)->progress.IsAheadOf(&(*(CRacer *const *)b)->progress) ? -1 : 1;
 }
 
 // Raw views of the racer fields used by the placement update (placeholder names).

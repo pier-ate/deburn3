@@ -85,6 +85,9 @@ struct CRaceProgress
     // definitions of this body (RULES R6e): FlowEntryScore 0x164200 calls this one and keeps XMM5
     // across it; the other users expand the inline LapProgress.
     float GetLapProgress();
+    // 0x00194200 (this=EDX, b=ECX): whether this is ahead of b. Same function as the
+    // __fastcall RaceProgressAhead(b, a) in vehicle/raceresults.h (MERGE: one declaration).
+    bool IsAheadOf(const CRaceProgress *b) const;
     // Distance covered since lapStart, or 0 if there is no lap start.
     float LapProgress()
     {
