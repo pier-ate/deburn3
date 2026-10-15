@@ -55,7 +55,7 @@ void SetTitleKey(const char *key)
     g_titleKeySet = true;
 }
 
-// FUNCTION: 0x001b5e70  (NONMATCHING: m_14 store scheduled after the strncpy argument push)
+// FUNCTION: 0x001b5e70  (NONMATCHING m_14 store scheduled after the strncpy dst push in the game, before it here; tried: non-LTCG strncpy stand-in, dst local, literal local, int sizes, state-first, chained zero, zero local, loop/explicit m_2c, caller byte store; suspect: scheduler tie, not source; best score 6)
 void CXNetLink::Reset()
 {
     m_14 = 0;

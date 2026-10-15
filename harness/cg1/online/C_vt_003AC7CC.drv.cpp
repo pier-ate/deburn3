@@ -29,13 +29,12 @@ const char  *TagFieldFind(const char *rec, const char *tag) { ESC(rec); ESC(tag)
 int          TagFieldGetNumber(const char *f, int def) { ESC(f); g_lib(15); return *f + def; }
 int          TagFieldGetString(const char *f, char *buf, int size, const char *def) { ESC(f); ESC(buf); ESC(def); g_lib(16); buf[0] = *def; return size; }
 int sprintf(char *buf, const char *fmt, ...) { ESC(buf); ESC(fmt); g_lib(17); buf[0] = *fmt; buf[1] = 0; return 1; }
-char *strncpy(char *dst, const char *src, size_t n) { ESC(dst); ESC(src); g_lib(18); dst[0] = src[n]; return dst; }
 }
 PIN_FUNC(NetConnStartup); PIN_FUNC(NetConnDisconnect); PIN_FUNC(NetConnStatus); PIN_FUNC(NetConnShutdown);
 PIN_FUNC(NetConnIdle); PIN_FUNC(SocketInAddrGetText); PIN_FUNC(XlUserCreate); PIN_FUNC(XlUserDestroy);
 PIN_FUNC(XlUserGetRecord); PIN_FUNC(XlUserGetError); PIN_FUNC(XlUserSetState); PIN_FUNC(XlUserGetState);
 PIN_FUNC(XlUserGetLanguage); PIN_FUNC(TagFieldFind); PIN_FUNC(TagFieldGetNumber); PIN_FUNC(TagFieldGetString);
-PIN_FUNC(sprintf); PIN_FUNC(strncpy);
+PIN_FUNC(sprintf);
 
 INT WSAAPI XNetUnregisterKey(const XNKID *k) { ESC(k); g_lib(20); return g_sink; }
 DWORD WSAAPI XNetGetTitleXnAddr(XNADDR *a) { ESC(a); g_lib(21); a->ina.s_addr = g_sink; return g_sink; }
