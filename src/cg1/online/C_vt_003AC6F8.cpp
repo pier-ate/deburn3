@@ -527,24 +527,25 @@ int CLobbyClient::CancelRequest()
     return LobbyRequestGetId(m_request);
 }
 
-// FUNCTION: 0x001bb040 (NONMATCHING only the homes of the loop index/end differ (original: index in a new slot, end in the first-param slot; ours the reverse) and ebx lea order; tried: end local, first+=count, i hoisted, memset zero-init, flags init)
+// FUNCTION: 0x001bb040
+// `i` declared before `end` gives the game's spill slots; the indexed player name (not a walked pointer)
+// puts the `lea ebx` after the loop guard.
 // Slot 15 (this=ECX, ret 0x14): reports the games first..first+count-1 of the list to `cb` (not those that
 // already list this user's name), stopping when it returns false.
 int CLobbyClient::ListGamesRange(int first, int count, int unused, LobbyGameListCb cb, void *ctx)
 {
     LobbyListUpdate(m_request);
-    int end = first + count;
     int i = first;
+    int end = first + count;
     for (; i < end; i++) {
         int *entry = (int *)LobbyListGet(m_request, i);
         if (!entry)
             continue;
         bool found = false;
-        const char *player = (const char *)(entry + 0x71);
-        for (int n = 0; n < entry[0x6f]; n++, player += 0x64) {
+        for (int n = 0; n < entry[0x6f]; n++) {
             if (found)
                 break;
-            if (_stricmp(player, m_userName) == 0)
+            if (_stricmp((const char *)(entry + 0x71) + n * 0x64, m_userName) == 0)
                 found = true;
         }
         if (found)
