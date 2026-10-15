@@ -204,7 +204,7 @@ void FlowState170_Mode3(int result, C_vt_003AC170 *state)
     }
 }
 
-// FUNCTION: 0x0006e370 NONMATCHING
+// FUNCTION: 0x0006e370 (NONMATCHING block order, see below)
 // Not a convention problem: block order differs (game: dec/je case1; sub 2/jne end; case-3 body falls through; then the m_18 memory-compare chain, jne back to case 3).
 // Ours (volatile compares match the chain form) puts case 3 after `je` to the end. tried: switch fallthrough, if/else-if, volatile reads, nested switch, goto into case 3, regrouped ifs, case-3-first switch + goto, if(result==1) form.
 // Sub-state 4.

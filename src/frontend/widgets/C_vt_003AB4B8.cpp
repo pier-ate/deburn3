@@ -56,7 +56,8 @@ void C_vt_003AB4B8::Slot0(int arg)
     Reset();
 }
 
-// FUNCTION: 0x000c2ed0 (NONMATCHING the game frees the two entry pairs with one shared (layer+1)*16 and out-of-line Free for the backdrop; mine inlines 0x82 bytes more; tried: 1 form)
+// FUNCTION: 0x000c2ed0
+// The two entry pairs go through a rolled do/while over &m_label[] (frame = p[-2]); layer+1 is read inside the loop body.
 void C_vt_003AB4B8::Reset()
 {
     CONV_STACK_THIS();
@@ -65,14 +66,19 @@ void C_vt_003AB4B8::Reset()
         g_feTexDict.Free(m_layer, m_backdrop);
         m_backdrop = 0;
     }
-    for (int i = 0; i < 2; i++) {
-        if (m_label[i]) {
-            g_feTexDict.FreeInline(m_label[i], m_layer + 1);
-            m_label[i] = 0;
-            g_feTexDict.FreeInline(m_frame[i], m_layer + 1);
-            m_frame[i] = 0;
+    CFeSprite **p = m_label;
+    int n = 2;
+    do {
+        int layer = m_layer + 1;
+        if (*p) {
+            g_feTexDict.FreeInline(*p, layer);
+            *p = 0;
+            g_feTexDict.FreeInline(p[-2], layer);
+            p[-2] = 0;
         }
-    }
+        p++;
+        n--;
+    } while (n);
 }
 
 extern float g_fe_570394;               // 0x00570394 (anchor of the player badges)
