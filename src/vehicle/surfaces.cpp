@@ -923,7 +923,7 @@ struct CRacerPoseView
     signed char     m_slot;             // +0x19BC
 };
 
-// FUNCTION: 0x00111230 (NONMATCHING only scheduling: the game pushes the NormaliseLook arg after the third movaps store of m_70, ours before the first; everything else identical; tried: CONV_STACK on both args (needed), local CMatrix assignment, s->obj reload after the call, store orders of model/hull/dirty/index, named look pointer)
+// FUNCTION: 0x00111230 (NONMATCHING only scheduling: the game pushes the NormaliseLook arg after the third movaps store of m_70, ours before the first; everything else identical; tried: CONV_STACK on both args (needed), local CMatrix assignment, s->obj reload after the call, store orders of model/hull/dirty/index, named look pointer; sv45_10: chained `m_70 = *m_matrix = **pose` 50, src pointer 50, CMatrix copy-ctor 53, look pointer before copy 13, block-scoped pose ties 2 lines, reload m_70 from *m_matrix 49; suspect: pure scheduler choice, maybe the CMatrix::operator= shape (matrix.h:209) or the NormaliseLook stand-in; best score 8)
 // Binds the racer's pool object (kind 0: pool at +0x1CB80, 1: +0x26120, 2: +0x2CCA0) to its entity slot.
 void CEntityTable::InitRacerSlot(CRacer *racer, int index)
 {
