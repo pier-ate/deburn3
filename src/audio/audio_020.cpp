@@ -45,7 +45,7 @@ struct SMusicSongs
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern bool g_fe_5A3759;                // 0x005A3759 (frontend/femode.h; app/racetask.h)
 
-// FUNCTION: 0x00152f30 (NONMATCHING the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals)
+// FUNCTION: 0x00152f30 (NONMATCHING the game has a dead `eax = (f0c|f10) ? g_numLocalRacers : f0c|f10` before Allocate (ours: volatile load into ECX) and loads/schedules the Play args as m_55c, m_550, imul, m_554 with the song in EAX, ours differs in register assignment of the three; tried: volatile read forms, song/offset locals, `int n = f0c|f10; if (n) n = g` (76, spills), real Allocate body as the stand-in (no change); suspect: the dead load is an inlined helper result the game keeps in EAX, only call site of Allocate with it; best score 29)
 // Per-frame step of the EATrax stream (m_streamState: 0/5 allocate a stream, 1 start playing the
 // song, 2 apply the volumes and resume, 3 wait for the song to end and pick the next one).
 void CMusicPlayerImpl::Func_152F30()
