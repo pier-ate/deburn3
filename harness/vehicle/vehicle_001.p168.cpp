@@ -46,3 +46,4 @@ bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a
         return a->rank < b->rank;
     return a->lap > b->lap;
 }
+PIN_FUNC(RaceProgressAhead);

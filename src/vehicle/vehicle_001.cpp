@@ -1055,7 +1055,7 @@ void CPlayerCar::Func_105BD0()
     }
 }
 
-// FUNCTION: 0x00106370 (NONMATCHING only register roles: the game keeps the racer record in ECX and the zero constant in EAX, ours swaps them (racer EAX, zero ECX) and IsAhead's two args follow; tried: null-default local, slot local, hoisted +27D0 read, store order, int zero for the flag, progress local; permuter candidate)
+// FUNCTION: 0x00106370 (NONMATCHING only the schedule of IsAhead's arg setup: game `mov edx; lea ecx; add edx`, ours `mov edx; add edx; lea ecx`; tried: progress locals, if-form for other, cast; suspect: scheduling/stand-in body of RaceProgressAhead; best score 6 after PIN_FUNC of the ECX/EDX stand-in)
 void CPlayerCar::Func_106370()
 {
     CFollowState *f = (CFollowState *)this;
