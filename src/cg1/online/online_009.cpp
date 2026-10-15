@@ -47,7 +47,7 @@ void __stdcall ClearPendingSends(CPeerJoin *join)
     }
 }
 
-// FUNCTION: 0x001bea60  (NONMATCHING: the game keeps the flags byte in BL across the call setup; here AL)
+// FUNCTION: 0x001bea60  (NONMATCHING: arg set-up for OnPacket 0x1BED00 differs because OnPacket's own convention is wrong in our build - game type=ECX from=ESI port=EAX, ours type=ESI from=EAX port=ECX - and the flags byte is in BL vs AL; tried: OnPacket variants - wrapping if, switch on type, copy locals, decl orders, inline OnStarting helper, dropping the value slot - all tie or worse; suspect: fix OnPacket's register tie first, then this follows; best score 36)
 void JoinPacketCallback(SJoinPacket *packet, int unused, CPeerJoin *join)
 {
     if (packet->m_flags & 1) {
@@ -187,7 +187,7 @@ void CPeerJoin::OnRestarting(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001bed00  (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order)
+// FUNCTION: 0x001bed00 (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order)
 void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned short port)
 {
     { const void *valueAddr = &value; (void)valueAddr; }   // value is unused but keeps its stack slot in the game
