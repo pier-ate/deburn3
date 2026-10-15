@@ -140,6 +140,7 @@ inline void CloseMenuWidget()
 // Back to the four-entry main menu (this EDI); leaves any lobby game still open.
 void COnlineScreen3ABDF4::ResetMenu()
 {
+    CONV_ALIGN_NEED();      // W in the game: PollLeavePrompt 0xA8E60 pads for it (esc97)
     m_state = STATE_MENU;
     m_items[0].text = g_textBank->strings[0x417];
     m_items[0].enabled = false;
@@ -917,6 +918,7 @@ void COnlineScreen3ABDF4::Func_A8F80()
 // invited / blocked flags choose which of the five rows are greyed out (this EDI).
 void COnlineScreen3ABDF4::Func_A84A0()
 {
+    CONV_ALIGN_NEED();      // W in the game: PollPrompt6 0xA93B0 pads for it (esc97)
     BuddyRosterT *entry = BuddyApiFind(g_buddyClient.m_ref, m_name);
     bool pending = entry ? BuddyRosterIsPending(entry) == 1 : false;
     entry = BuddyApiFind(g_buddyClient.m_ref, m_name);

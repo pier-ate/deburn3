@@ -3192,3 +3192,28 @@ a deleted `double` next to its CVec4). C_vt_003ABE14: 0xB03B0 MATCH, 9/9 others 
   0xA5E30, 0xA8E60, 0xA93B0): those drivers' aligned helpers were tuned to the W CCC90 (e.g. A5E70 is reached only
   by tail jumps from 0xA5E30; A93B0's NEED comes from 0xA84A0, a `sub esp,8` AE frame = likely W in the game, a
   NONMATCHING src body without that object here). The default stays the old model; per-TU migration is open work.
+
+## esc97: the NEED test runs before inlining (an inline wrapper hides a W callee)
+
+All 15 frontend/online drivers that model CCC90/SetPromptTexts now use `ONL_FAITHFUL_W`; no match lost. The 7 esc96
+losers were caused by the source, not by the model:
+- **An inline wrapper hides its W callee from the caller's NEED test.** OnlineShowBackPrompt 0xB4520 pads in the game
+  (`push ecx`, calls only CCC90 and SetPromptTexts). Ours, written `FeSetPrompt(...)` (a `__forceinline` free function
+  in onlinefe.h that ends in `SetPromptTexts`), had no pad under the faithful model, whatever SetPromptTexts held
+  (double, named CVec2, with or without its CVec4: four variants, same score 34). The same body written out at the
+  call site (button lookups + direct `SetPromptTexts` call) MATCHes; a plain `inline` wrapper fails like the
+  `__forceinline` one. So "calls a W function directly" is judged on the call graph before inlining: the caller calls
+  FeSetPrompt, which is not W. Form: `FE_SET_PROMPT_DIRECT` (include/frontend/online/onlinefe.h). 0xB4520, 0xA98E0,
+  0xA5E70 (and 0xA5E30, which tail-jumps to it) MATCH under the faithful model with it; OnlineShowPrompt 0xAFC00 got
+  its pad back (74 -> 26, now regalloc only). Corollary: wherever the game pads for a callee that our source reaches
+  through a header inline, either the game wrote the call out or the W object is in the caller itself.
+- **The W callee is often a src function, not a stand-in.** Read it off the game: PollLeavePrompt 0xA8E60 pads and
+  calls Poll, CCC90, CloseMenuWidget (inline, -> Release 0xF1DB0) and ResetMenu 0xA7FF0: ResetMenu is W
+  (`CONV_ALIGN_NEED()` in its body; a W Release instead cost CloseMenuWidget 0xA8B80, a plain tail jump in the game).
+  PollPrompt6 0xA93B0 -> Func_A84A0 0xA84A0 W (`CONV_ALIGN_NEED()`). Both MATCH; Open 0xA6EE0 79 -> 27 as a side effect.
+- **SetText 0xCAD00 is W** (its callers 0x74750 and 0x81320 pad for it; `ONL_SETTEXT_ALIGN`): with it Func_B3340 is NEED
+  and Func_B44D0 (Slot0's callee) pads for B3340 as in the game (0xB44D0 MATCH in C_vt_003ABE34 under the faithful model).
+Recipe for a function that loses its pad when a stand-in stops being W: list its direct callees in the game
+(`alignscan.py 0x<va>`), find the one that is W in the game (frame with an 8-byte local, or callers that pad for it),
+and make that one W, in the stand-in or with CONV_ALIGN_NEED in its src body; check that the caller reaches it by a
+direct call in the source and not through an inline wrapper.

@@ -15,6 +15,10 @@ CTextBank *g_textBank;
 #define ONL_POLL
 #define ONL_SETUP_E2D80
 #define ONL_SETTEXT_CAD00
+// esc97: the game's classes. CCC90 is not W, SetPromptTexts and SetText 0xCAD00 are (CAD00's callers 0x74750 and
+// 0x81320 pad for it). Func_B3340 is NEED through CAD00, so Func_B44D0 pads for B3340 as in the game.
+#define ONL_FAITHFUL_W
+#define ONL_SETTEXT_ALIGN
 #include "online_standins.h"
 
 #include <xtl.h>

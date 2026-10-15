@@ -330,11 +330,12 @@ void COnlineScreen3ABE34::Func_B44D0()
 }
 
 // FUNCTION: 0x000b4520 ?OnlineShowBackPrompt@@
+// Pads (`push ecx`) because it calls SetPromptTexts (W) directly: the written-out prompt form (esc97).
 void OnlineShowBackPrompt()
 {
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FeSetPrompt(7, g_textBank->strings[0x86], 5, false);
+    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0x86], 5, false);
 }
 
 // FUNCTION: 0x000b4590 ?PollExitPrompt@COnlineScreen3ABE34@@

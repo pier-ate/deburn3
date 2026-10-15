@@ -8,6 +8,7 @@
 #include "../fe_standins.h"
 CTextBank *g_textBank;
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_WIDGETS
 #define ONL_SETUP_F0EA0
 #define ONL_WIDGETMGR

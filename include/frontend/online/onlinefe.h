@@ -21,6 +21,22 @@ __forceinline void FeSetPrompt(int prompt, const unsigned short *text, int style
     g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, button1, button2, style, flag);
 }
 
+// The same, written out at the call site (esc97). LTCG's stack-alignment NEED test (a caller is NEED when it calls a
+// W function directly, depth 1) runs on the call graph before inlining: through FeSetPrompt (inline or
+// __forceinline) the caller only calls FeSetPrompt, so SetPromptTexts (W in the game) does not make it NEED. Use
+// this form where the game's caller is NEED through SetPromptTexts (OnlineShowBackPrompt 0xB4520 pads for it).
+#define FE_SET_PROMPT_DIRECT(prompt, text, style, flag)                                                    \
+    do {                                                                                                  \
+        const unsigned short *fe_text_ = (text);                                                          \
+        const unsigned short *fe_button1_ = 0;                                                            \
+        const unsigned short *fe_button2_ = 0;                                                            \
+        if (g_promptButtons[prompt].first <= 9)                                                           \
+            fe_button1_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].first]];            \
+        if (g_promptButtons[prompt].second <= 9)                                                          \
+            fe_button2_ = g_textBank->strings[g_buttonTextIds[g_promptButtons[prompt].second]];           \
+        g_widgetMgr.m_w0E70.SetPromptTexts(prompt, fe_text_, fe_button1_, fe_button2_, style, flag);     \
+    } while (0)
+
 // Owners unknown (placeholders).
 extern bool g_fe_5A375A;                // 0x005A375A cleared when leaving the online lobby
 extern bool g_fe_567820;                // 0x00567820

@@ -15,6 +15,7 @@ CVec4 g_feColourHighlight;
 #define ONL_CCC90
 #define ONL_LOBBY
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_POLL
 #define ONL_SETTEXT_CAD00
 #define ONL_ESCAPE_SCREEN_GLOBALS

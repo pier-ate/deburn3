@@ -13,6 +13,7 @@ extern const int g_onlineRowTexts[]; const int g_onlineRowTexts[8] = { 1, 2, 3, 
 #define ONL_CCC90
 #define ONL_POLL
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_ESCAPE_SCREEN_GLOBALS
 #define ONL_WSTRFORMAT
 #define ONL_SETTEXT_CAD00

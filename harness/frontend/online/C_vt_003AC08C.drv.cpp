@@ -10,6 +10,7 @@ extern "C" unsigned short g_minusStorage[2];
 unsigned short g_minusStorage[2] = { '-', 0 };
 #pragma comment(linker, "/alternatename:?g_minusSign@@3GA=_g_minusStorage")
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (0xA4CB0 302 -> 202; 0xA4BC0 17 -> 44, unpadded either way)
 #define ONL_PROMPTTEXTS
 #define ONL_WIDGETMGR
 #define ONL_INTTOWSTR

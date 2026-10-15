@@ -9,6 +9,7 @@
 CTextBank *g_textBank;
 bool g_fe_57BD1C;
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_LIST_NEXT
 #define ONL_WIDGETMGR
 #define ONL_WIDGETS

@@ -56,7 +56,7 @@ void COnlineScreen3AC0C0::ShowDeclinePrompt()
     m_state = 0xc;
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FeSetPrompt(7, g_textBank->strings[0xB3], 5, false);
+    FE_SET_PROMPT_DIRECT(7, g_textBank->strings[0xB3], 5, false);   // pads for SetPromptTexts (esc97)
 }
 
 // FUNCTION: 0x000a5e30 ?PollAccept@COnlineScreen3AC0C0@@

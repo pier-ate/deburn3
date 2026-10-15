@@ -273,11 +273,13 @@ void COnlineScreen3ABE14::CancelWait()
     }
 }
 
-// FUNCTION: 0x000afc00 (NONMATCHING esc96: under the driver's ONL_FAITHFUL_W model (CCC90 not W) ours lost the entry pad and calls CCC90 before `push esi/edi` (score 34 -> 74): the takers' aligned entry no longer reaches it, ALIGN_TAKE and an aligned SendEnteredText did not restore it; before that, only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
+// FUNCTION: 0x000afc00 (NONMATCHING esc97: the pad is back (74 -> 26): SetPromptTexts is called directly (through the inline FeSetPrompt it is invisible to the NEED test), and the first button id is loaded before the text branches as in the game; left: register allocation only (game button2=ECX, text=EDI, button1=EDX; ours EDI/EDX/ECX) and `mov ecx,widget; xor al,al; push 2` order. esc96: under the driver's ONL_FAITHFUL_W model (CCC90 not W) ours had lost the entry pad (score 34 -> 74); before that, only scheduling: orig hoists the load of g_promptButtons[2].first and `xor ecx,ecx` above the text branches, and orders `mov ecx,widget`/`push 2` and the scroll loads differently; frame, branch layout and calls match; 4th param is unused (pads the aligned entry); tried: branch order, open-coded buttons (2 orders), ternary text)
 void OnlineShowPrompt(bool online, int index, int mode, void *user)
 {
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
+    int first = g_promptButtons[2].first;
+    const unsigned short *button2 = 0;
     const unsigned short *text;
     if (!online) {
         if (mode == 6)
@@ -287,7 +289,12 @@ void OnlineShowPrompt(bool online, int index, int mode, void *user)
     } else {
         text = g_textBank->strings[0x2D];
     }
-    FeSetPrompt(2, text, 0, false);
+    const unsigned short *button1 = 0;
+    if (first <= 9)
+        button1 = g_textBank->strings[g_buttonTextIds[first]];
+    if (g_promptButtons[2].second <= 9)
+        button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
+    g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
     int scroll = g_widgetMgr.m_w4BF0.m_scroll;
     if (index >= scroll && index < scroll + 9)
         RawAt<int>(&g_widgetMgr.m_w4BF0, 0x11C + (index - scroll) * 0x30) = 0;

@@ -161,7 +161,7 @@ void COnlineScreen3ABE74::ShowLobbyError(int code)
     }
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
-    FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
+    FE_SET_PROMPT_DIRECT(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);   // pads for SetPromptTexts (esc97)
 }
 
 // FUNCTION: 0x000a99f0 ?OnlineListGames@@YA_NHPAVCOnlineScreen3ABE74@@@Z

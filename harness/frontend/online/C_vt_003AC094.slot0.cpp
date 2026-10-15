@@ -8,6 +8,7 @@
 #include "common/conv.h"
 #include "common/pin.h"
 #define ONL_ALIGNED_CALLEE
+#define ONL_FAITHFUL_W                  // esc97: the game's classes (CCC90 not W, SetPromptTexts W)
 #define ONL_LIST_NEXT
 #define ONL_LIST_PREV
 #define ONL_POLL

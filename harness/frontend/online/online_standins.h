@@ -185,8 +185,10 @@ int C_vt_003AB5A0::Poll(char player, bool accept)
 // esc96: the game's CCC90 is NOT W (no aligned object of its own; the original's State3 0xB03B0 and PollAccept
 // 0xB0160, which call only Poll/CCC90/Play, are the two callees of the provider Slot0 0xAF960 it does not align
 // for), and SetPromptTexts 0xCBE40 IS W. ONL_FAITHFUL_W selects that model (CCC90 without the CVec2,
-// SetPromptTexts with a deleted double). The old model (W CCC90) is kept as the default because the other
-// drivers were tuned to it: switching all of them lost 7 matches (esc96 report).
+// SetPromptTexts with a deleted double). esc97: every frontend/online driver that defines ONL_ALIGNED_CALLEE with
+// ONL_CCC90 or ONL_PROMPTTEXTS now defines ONL_FAITHFUL_W (the 7 esc96 losers were fixed in the source: callers
+// that call SetPromptTexts directly, W ResetMenu/Func_A84A0, W SetText CAD00 in C_vt_003ABE34). The old model
+// stays the default only for drivers outside frontend/online.
 void C_vt_003AB5A0::Func_CCC90()
 {
     ((COnlPinned *)this)->Touch();
@@ -224,6 +226,8 @@ void C_vt_003AB5A0::SetPromptTexts(int prompt, const unsigned short *text,
 #ifdef ONL_FAITHFUL_W
     // ...but it is W as well (esc96): a deleted 8-class object (a double, no code). The game's State4 0xB0270 and
     // OnlineSetLeavePrompt 0xB01F0 pad for it, while State3 0xB03B0 (Poll, CCC90, Play only) does not pad.
+    // esc97: callers see it only when they call SetPromptTexts directly; through the inline FeSetPrompt they are
+    // not NEED (FE_SET_PROMPT_DIRECT, include/frontend/online/onlinefe.h).
     { double onl_w = 0.0; (void)onl_w; }
 #endif
 #endif
@@ -467,6 +471,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 #ifdef ONL_REL_AB558
 // 0xF1DB0 C_vt_003AB558::Release (slot 1): this=ECX, calls out.
+// Not W: a W Release cost CloseMenuWidget 0xA8B80 (a plain tail jump in the game; esc97).
 void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[27] = 1; }
 #endif
 
