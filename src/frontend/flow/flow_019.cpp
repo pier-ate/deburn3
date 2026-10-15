@@ -467,16 +467,15 @@ void CLobbyFlowState::HandleResult(int result)
     }
 }
 
-// FUNCTION: 0x0006dd70 (NONMATCHING state arrives in ECX not EDX and the m_done store stays after the call setup; orig hoists it above GetGameParams (real callee body not aliasing); tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order)
+// FUNCTION: 0x0006dd70 (NONMATCHING this arrives in ECX not EDX, so the m_done store is scheduled before the GetGameParams arg setup and push ebx is shrink-wrapped; tried: swapped params, dummy param, member, store order, asm clobber stand-in, > 2 / == 3 order, sv59_08: no copy local, lobby/params pointer locals (28), extra folded scr param (67); suspect: something live in ECX across the m_done store in the original arm 3; best score 28)
 // Applies a lobby request's result: 0..2 copies the tour settings, 3 reads the game parameters.
 void CLobbyFlowState::ApplyResult(int result)
 {
-    CLobbyFlowState *state = this;
     COnlineScreen3ABF34 *scr = LobbyScreen();
     if (result >= 0) {
         if (result > 2) {
             if (result == 3) {
-                state->m_done = 1;
+                m_done = 1;
                 g_netSession.m_lobby.GetGameParams((SLobbyGameParams *)&scr->At<char>(0x131C));
                 scr->At<unsigned>(0x1330) |= 1;
                 scr->At<char>(0x13A8) = 1;
@@ -488,7 +487,7 @@ void CLobbyFlowState::ApplyResult(int result)
             ((unsigned *)&g_tourTrack)[1] = scr->At<unsigned>(0x1300);
             ((unsigned *)&g_tourEvent)[0] = scr->At<unsigned>(0x1304);
             ((unsigned *)&g_tourEvent)[1] = scr->At<unsigned>(0x1308);
-            state->m_done = 1;
+            m_done = 1;
             scr->Open(scr->At<int>(0x12E0));
             scr->At<char>(8) = 1;
         }
