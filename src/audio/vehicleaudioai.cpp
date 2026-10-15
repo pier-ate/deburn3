@@ -238,7 +238,10 @@ void CVehicleAudioAI::StartIdle()
         m_idleIds[1] = m_idleVoices[1]->m_id;
 }
 
-// FUNCTION: 0x00135dc0  (NONMATCHING: StopIdle is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9); p602: storing the unclamped volume into params first and clamping in place fixed the ClampF schedule (9 rows -> 3); left: the g_playerSlots[slot] index sits in EAX where the game uses EDX (lea edx,[eax+eax*2]; shl edx,4); tried: arm order swapped (worse layout), int slot local)
+// FUNCTION: 0x00135dc0
+// StopIdle is called out of line as in the game under the driver's inlining budget (esc9); p602: storing the
+// unclamped volume into params first and clamping in place fixed the ClampF schedule; sv41: the velocity copy
+// written in each arm (not a merged car pointer) gives the game's EDX slot index.
 // Follows the car and fades the idle in over 30 frames.
 void CVehicleAudioAI::UpdateIdle(CRacer *racer)
 {
@@ -247,13 +250,11 @@ void CVehicleAudioAI::UpdateIdle(CRacer *racer)
     params.m_x = r->m_soundPos.x;
     params.m_y = r->m_soundPos.y;
     params.m_z = r->m_soundPos.z;
-    CCarEntity *car;
-    if (r->m_kind == 1)
-        car = r->m_car;
-    else
-        car = g_playerSlots[r->m_slot].car;
     CVec4 vel;
-    vel.v = ((const CSlotCar *)car)->velocity.v;
+    if (r->m_kind == 1)
+        vel.v = ((const CSlotCar *)r->m_car)->velocity.v;
+    else
+        vel.v = ((const CSlotCar *)g_playerSlots[r->m_slot].car)->velocity.v;
     params.m_vx = vel.x;
     params.m_vy = vel.y;
     params.m_vz = vel.z;
