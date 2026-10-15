@@ -517,7 +517,7 @@ void AIBehaviour_End(CAIBehaviour *b)
     b->m_42 = false;
 }
 
-// FUNCTION: 0x0016a360 (NONMATCHING block order only: the game emits the shared `return false` block right after the first test, this build at the end; tried: nested ifs, early returns, single && condition, forceinline helper for the segment test, ternary vs ! for the last return)
+// FUNCTION: 0x0016a360 (NONMATCHING block order only: the game emits the shared `return false` block right after the m_1550 test, this build at the end or after the float test; tried: nested ifs, early returns, single && condition, negated && condition, goto label in the m_1550 arm, inline bool helpers for the car test and the float test, bool `active` ternary local, forceinline helper for the segment test, ternary vs ! for the last return; suspect: source-different return-false copies merged late per esc33; best score 31)
 // Behaviour in EDX; result in AL. Callers 0x169AE2, 0x16A089, 0x16A2B6, 0x16A60D.
 bool __fastcall AIBehaviour_CanOvertake(int unused, CAIBehaviour *b)
 {
