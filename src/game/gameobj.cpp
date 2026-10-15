@@ -299,7 +299,7 @@ inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 #define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
 
-// FUNCTION: 0x00015a60 (NONMATCHING esc91: score 66 -> 21. Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order)
+// FUNCTION: 0x00015a60 (NONMATCHING sv57_10: 21 -> 13 by g_frameCount = 0 inside each g_pal50Hz arm + CFrameTimer *timer local; left: CgsID 0x2AE38 halves stored lo-first (two int stores hi-first = 25, worse), lea queue EAX vs EDX, InitSpriteView ecx/edx setup order; best score 13. esc91: score 66 -> 21.Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order)
 // Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
 // (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
 // flow, save job, value database) and resets the embedded mode objects and both player flows.
@@ -333,15 +333,17 @@ void CRaceObj::Init()
     reinterpret_cast<CGameOptions *>(p + 0x7000)->Reset();
     g_frameCountNext = 0;
     g_flag3F7B14 = true;
-    g_frameCount = 0;
+    CFrameTimer *timer = reinterpret_cast<CFrameTimer *>(p + 0x2E198);
     if (g_pal50Hz) {
+        g_frameCount = 0;
         g_frameInterval = 20;
         g_frameStep = 0.02f;
-        reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Init(20.0f, 0.0f);
+        timer->Init(20.0f, 0.0f);
     } else {
+        g_frameCount = 0;
         g_frameInterval = 16;
         g_frameStep = 0.0166667f;
-        reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Init(1000.0f / 60.0f, 0.0f);
+        timer->Init(1000.0f / 60.0f, 0.0f);
     }
     frameCount7054 = g_frameCount;
     clock7040[0] = 0;
