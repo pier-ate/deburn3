@@ -500,12 +500,13 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
     return j;
 }
 
-// FUNCTION: 0x00122500 (NONMATCHING only the schedule after the wheel loop: esc51_xmm: the +0xCA0 pair of records as a 2-trip loop keeps the six constant stores in the game's order, and the +0x1164 zero store after them keeps the zero live in XMM0 so 60000/5000 take XMM2/XMM3 and 0.2 XMM1 as in the game; left: the game loads 0.2 after the +0xC30 store and stores +0x1164 before +0x1168, and keeps `+0x1352 = 1` before the byte stores (ours after); with +0x1164 in its source place the registers fall back to 0.2=XMM0; tried: float-array view of +0xCA0, typed struct view, per-block helper, flat stores in several orders)
+// FUNCTION: 0x00122500 (NONMATCHING 3 moved stores: `+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); best score 11)
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 void Func_122500(CVehicle *car)
 {
     char *c = (char *)car;
+    CarField<char>(c, 0x1352) = 1;
     CarField<char>(c, 0x215) = 0;
     CarField<int>(c, 0x204) = 0;
     CarField<CRumbleHead *>(c, 0x200) = &g_rumbleHead;
@@ -532,7 +533,6 @@ void Func_122500(CVehicle *car)
         CarField<float>(e, 0x4) = 5000.0f;
     }
     CarField<float>(c, 0x1164) = 0.0f;
-    CarField<char>(c, 0x1352) = 1;
     CarField<char>(c, 0x1160) = 0;
     CarField<char>(c, 0x238) = 0;
     CarField<char>(c, 0x239) = 0;
