@@ -707,7 +707,20 @@ struct SEaDobView
 
 void StartEaTosDownload();
 
-// FUNCTION: 0x0008f080 (NONMATCHING 15 of 307 lines differ, all in one stretch after body 0: the game schedules lea eax,[+0xB8] / lea ecx,[+4] / lea edi,[+0xC4] after the day/year stores and title loads, ours hoists them before the +0xC2 store and computes the day style (mov dl,[esi+2]; sub dl,[esi]) earlier; tried: range pointers, FillBody helper for bodies 1-2 (worse), header pointer local vs cast)
+// A numeric-range body: items = {min, max}, style = the span.
+static __forceinline void FillRangeBody(SMenuBody *b, const unsigned short *title, unsigned short *range)
+{
+    b->title = title;
+    b->items = range;
+    b->style = (unsigned char)(range[1] - range[0]);
+    b->kind = 5;
+    b->m_0e = 0;
+    b->m_10 = 0;
+    b->m_04 = 0;
+}
+
+// FUNCTION: 0x0008f080
+// The day/year bodies go through the FillRangeBody helper; open-coded they schedule the leas differently.
 // Makes the date-of-birth screen current and fills its menu: month, day, year, country, language
 // (preselected from the codes in the account record) and the two flags.
 bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
@@ -742,22 +755,8 @@ bool __stdcall EaDobShow(COnlineScreen3ABF3C *screen)
     s->maxDay = (unsigned short)g_eaMonthDays[s->date->month];
     s->minYear = 1900;
     s->maxYear = 2004;
-    unsigned short *dayRange = &s->minDay;
-    s->body[1].title = g_textBank->strings[0x3DC];
-    s->body[1].items = dayRange;
-    s->body[1].style = (unsigned char)(dayRange[1] - dayRange[0]);
-    s->body[1].kind = 5;
-    s->body[1].m_0e = 0;
-    s->body[1].m_10 = 0;
-    s->body[1].m_04 = 0;
-    unsigned short *yearRange = &s->minYear;
-    s->body[2].title = g_textBank->strings[0x3DD];
-    s->body[2].items = yearRange;
-    s->body[2].style = (unsigned char)(yearRange[1] - yearRange[0]);
-    s->body[2].kind = 5;
-    s->body[2].m_0e = 0;
-    s->body[2].m_10 = 0;
-    s->body[2].m_04 = 0;
+    FillRangeBody(&s->body[1], g_textBank->strings[0x3DC], &s->minDay);
+    FillRangeBody(&s->body[2], g_textBank->strings[0x3DD], &s->minYear);
     FillBody(&s->body[3], g_textBank->strings[0x3DE], (void *)s_dayIds, 2, 4, 0);
     FillBody(&s->body[4], g_textBank->strings[0x3E1], (void *)s_countryIds, 0xb, 4, 0);
     FillBody(&s->body[5], g_textBank->strings[0x3ED], (void *)s_languageIds, 0xa, 4, 0);
