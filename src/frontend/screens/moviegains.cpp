@@ -204,7 +204,7 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     return true;
 }
 
-// FUNCTION: 0x000714a0 (NONMATCHING the 64-bit mask's high dword (+0x14) is loaded up front into EDI and copied to EAX before the push; the game loads it after the m_active byte and pushes EDI directly (2 bytes); rest identical; tried: 64-bit mask local, two 32-bit halves (folds the hi&0 test away))
+// FUNCTION: 0x000714a0 (NONMATCHING instructions agree, score 2 left = one small operand/encoding difference not yet inspected; tried: mask read twice - test then copy - fixed hi-dword load 19->10, open-coded BeginScreenExit with the 557A6C store last fixed store order 10->2, 6c first worse, CFeWidget base Release worse; suspect: an operand in the tail; best score 2)
 void C_vt_003ABFF4::Slot0()
 {
     CMovieGainsView *v = (CMovieGainsView *)this;
@@ -223,16 +223,21 @@ void C_vt_003ABFF4::Slot0()
     }
     if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
         C_vt_003AB5D0 &w = g_widgetMgr.m_w0D80;
-        unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
         unsigned __int64 bits = 0x10;
-        if ((mask & bits) != bits) {
+        if ((At<unsigned __int64>(&w, 0x10) & bits) != bits) {
+            unsigned __int64 mask = At<unsigned __int64>(&w, 0x10);
             if (w.m_active)
                 w.Release();
-            mask |= bits;
-            w.Func_D4700(mask, 3);
+            w.Func_D4700(mask | bits, 3);
         }
-        if (g_race.input.MenuAccept(0))
-            BeginScreenExit(false);
+        if (g_race.input.MenuAccept(0)) {
+            g_fe_557A68 = 2;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
+        }
     }
 }
 
