@@ -67,7 +67,7 @@ CgsID C_vt_003AB568::Next()
     return Refresh();
 }
 
-// FUNCTION: 0x000cb040 (NONMATCHING: 9 lines left, only the XMM numbers of the hoisted constants (game 1.0=xmm2 0.5=xmm3 X=xmm1 Y=xmm4, ours 1.0=xmm3 0.5=xmm4 Y=xmm2); m40: this=EBX now direct (driver calls Refresh from an unaligned helper), mode!=0 outer arm, pivot-then-pos in sibling blocks fixed frame 0x38->0x20 and slots)
+// FUNCTION: 0x000cb040 (NONMATCHING: 9 lines left, only the XMM numbers of the hoisted constants (game 1.0=xmm2 0.5=xmm3 X=xmm1 Y=xmm4, ours 1.0=xmm3 0.5=xmm4 Y=xmm2); m40: this=EBX now direct (driver calls Refresh from an unaligned helper), mode!=0 outer arm, pivot-then-pos in sibling blocks fixed frame 0x38->0x20 and slots; sv46_10 tried: namePos before namePivot, pos before pivot, x/y float locals at top + function-scope pivot, namePos member stores y-first, permuter 1000 variants: all 9 or worse; suspect: interference-graph tie of hoisted 1.0/0.5 vs s_arrowY, not source order; best score 9)
 // Places the right arrow at (610, 96), the name to its left and the left arrow before the
 // name; returns the id shown.
 CgsID C_vt_003AB568::Refresh()
