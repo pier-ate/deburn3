@@ -130,7 +130,7 @@ void C_vt_003AC0B8::Slot0()
     Func_AB750();
 }
 
-// FUNCTION: 0x000ab750 ?Func_AB750@C_vt_003AC0B8@@QAEXXZ (NONMATCHING identical body; the game pushes EBP lazily after the switch and pops it right after `cmp esi,ebp` (the default path skips it), ours pushes it with ESI/EDI at entry; tried: if-chain instead of switch, old read in each case, now read inside the branch)
+// FUNCTION: 0x000ab750 ?Func_AB750@C_vt_003AC0B8@@QAEXXZ
 // Left / right changes the value of the selected row (wrapping) and refreshes that item.
 void C_vt_003AC0B8::Func_AB750()
 {
@@ -153,7 +153,8 @@ void C_vt_003AC0B8::Func_AB750()
     default:
         return;
     }
-    int old = *value;
+    int old;
+    old = *value;
     if (g_race.input.MenuLeft(0)) {
         if (!g_sfx.m_verticalStarted) {
             g_sfx.m_verticalStarted = true;
