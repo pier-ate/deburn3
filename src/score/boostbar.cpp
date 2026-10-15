@@ -93,7 +93,7 @@ bool CBoostBar::Reset()
     return true;
 }
 
-// FUNCTION: 0x0017a480  (NONMATCHING: block layout of the boost-end tests and XMM register choice; the logic matches)
+// FUNCTION: 0x0017a480  (NONMATCHING: block layout of the boost-end tests and XMM register choice; the logic matches; tried: !(a>=b) forms, 0<fill operand order, single goto-done exit (48, best); suspect: game's clamp block sits mid-function with jb exits, now stays in xmm0; best score 48)
 // Two callers (0x193698, 0x193E3D). Drains the bar while boosting and ends the boost when it runs
 // dry (or, for a minimum-length boost, once the minimum time is over); then updates the effects.
 void CBoostBar::Update(CRacer *racer)
@@ -107,24 +107,25 @@ void CBoostBar::Update(CRacer *racer)
         if (m_55)
             m_56 = true;
         if (m_53) {
-            if (now < m_startTime + g_minBoostTime) {
-                UpdateEffects(racer);
-                return;
-            }
-            if (m_fill < 0.0f)
+            if (now < m_startTime + g_minBoostTime)
+                goto done;
+            if (m_fill < 0.0f) {
+            clamp:
                 m_fill = 0.0f;
-        } else {
-            if (m_fill > 0.0f) {
-                UpdateEffects(racer);
-                return;
             }
-            m_fill = 0.0f;
+        } else {
+            if (0.0f < m_fill)
+                goto done;
+            goto clamp;
         }
         m_boosting = false;
         m_53 = false;
         m_endTime = now;
+        UpdateEffects(racer);
+        return;
     } else if (m_full || m_infinite) {
         m_fill = m_size;
     }
+done:
     UpdateEffects(racer);
 }
