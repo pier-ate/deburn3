@@ -573,6 +573,26 @@ def annotate_nonmatch(tu, va):
     return True
 
 
+def undo_whitespace_headers():
+    """Put back any changed header (include/, harness/) that differs from HEAD only in whitespace or line breaks.
+    Sessions that try a header edit and undo it by hand leave such damage (two declarations joined on one line,
+    a member pushed into a comment: sv17_13 enginedsp.h, sv43/sv44 widgetmgr.h and series.h); it is never a real
+    change, and the gate then holds the next landing as a merge item. Returns the paths put back."""
+    out = []
+    for p in git("diff", "--name-only", "--", "include", "harness").split():
+        if not p.endswith((".h", ".hpp", ".inl")):
+            continue
+        try:
+            head = subprocess.run(["git", "show", f"HEAD:{p}"], capture_output=True, cwd=ROOT).stdout
+            now = open(os.path.join(ROOT, p), "rb").read()
+        except OSError:
+            continue
+        if head and re.sub(rb"\s+", b"", head) == re.sub(rb"\s+", b"", now):
+            git("checkout", "--", p)
+            out.append(p)
+    return out
+
+
 def revert_tu(tu):
     base = os.path.splitext(tu)[0]
     harness = [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "harness", base + ".*"))]
@@ -645,6 +665,9 @@ def session(k, tu, group, a, outdir, live=None):
             live.set(name, state="checking", stopped=stopped, **{k_: stats[k_] for k_ in ("seconds", "cache_read")},
                      turns=st["turns"])
             live.event(name, f"{model} session ended after {st['turns']} turns; the supervisor checks the result itself", "info")
+        ws = undo_whitespace_headers()
+        if ws:
+            note += " put back whitespace-only header damage: " + ", ".join(ws)
         got = check(tu, vas)
         if any(v is None for v in got.values()):
             revert_tu(tu)
