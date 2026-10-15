@@ -1816,7 +1816,7 @@ public:
     virtual const char *Name();
 };
 
-// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ (NONMATCHING two register choices: the local-player path loads the format string into EAX (orig ECX), and the no-player path forms the buffer with lea instead of advancing ESI; whole block layout, switch and callees match; tried: bool read, buf local, per-path buffer, MakeText temporary, name local after fmt local)
+// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ (NONMATCHING one register: the local-player path loads the format string into EAX, orig ECX; nested if/else with one shared return of the buffer fixed the no-player path; tried: fmt inline, fmt after name store, single shared FormatWithText call; suspect: fmt temp lifetime vs name store; best score 2)
 // Slot 17: the status line of the online lobby for the current state: "waiting for everyone"
 // style strings, or the "<name> is choosing" line built in the mode's text buffer (+0x74).
 const UTF16 *C_vt_003A98A0::V17()
@@ -1850,15 +1850,15 @@ const UTF16 *C_vt_003A98A0::V17()
                 const UTF16 *fmt = g_textBank->strings[0xBB8 / 4];
                 name.text = (const char *)&g_localPlayerKey;
                 FormatWithText(name, (UTF16 *)&m_pad74, fmt);
-                return (UTF16 *)&m_pad74;
+            } else {
+                CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
+                if (p) {
+                    name.text = ((CNetPlayerNameView *)p)->Name();
+                    FormatWithText(name, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
+                } else {
+                    *(UTF16 *)&m_pad74 = 0;
+                }
             }
-            CNetPlayer *p = g_netSession.FindPlayer(m_slot[0]);
-            if (p) {
-                name.text = ((CNetPlayerNameView *)p)->Name();
-                FormatWithText(name, (UTF16 *)&m_pad74, g_textBank->strings[0xBB8 / 4]);
-                return (UTF16 *)&m_pad74;
-            }
-            *(UTF16 *)&m_pad74 = 0;
             return (UTF16 *)&m_pad74;
         }
         return g_textBank->strings[0x950 / 4];
