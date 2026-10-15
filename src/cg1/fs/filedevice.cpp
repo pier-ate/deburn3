@@ -492,7 +492,7 @@ void CDvdFile::Service()
         SetEvent(m_device->m_doneEvent);
 }
 
-// FUNCTION: 0x001b3ca0  (NONMATCHING: only `mov ecx, esi`: NextRequest takes this in ECX in the game)
+// FUNCTION: 0x001b3ca0
 DWORD WINAPI DvdIoThread(LPVOID param)
 {
     CDvdDevice *device = (CDvdDevice *)param;
@@ -505,23 +505,22 @@ DWORD WINAPI DvdIoThread(LPVOID param)
     }
 }
 
-// FUNCTION: 0x001b3cd0  (NONMATCHING: this in ESI (game ECX); the game re-reads m_numFiles and walks the file pointer in EAX; tried r3b: index for-loops (this=ECX but strength-reduced ptr+0x140), do-while ptr walk (hoists numFiles), for(file=&m_files[i]) (this=EDX, extra EBX), m_numFiles>i operand order)
+// FUNCTION: 0x001b3cd0
 // The next file with a pending request, round robin from the last one served.
 CDvdFile *CDvdDevice::NextRequest()
 {
-    unsigned int i = m_next;
-    while (i < m_numFiles) {
-        CDvdFile *file = &m_files[i++];
+    unsigned int i;
+    for (i = m_next; i < m_numFiles; i++) {
+        CDvdFile *file = &m_files[i];
         if (file->m_request) {
-            m_next = i;
+            m_next = i + 1;
             return file;
         }
     }
-    i = 0;
-    while (i < m_next) {
-        CDvdFile *file = &m_files[i++];
+    for (i = 0; i < m_next; i++) {
+        CDvdFile *file = &m_files[i];
         if (file->m_request) {
-            m_next = i;
+            m_next = i + 1;
             return file;
         }
     }
