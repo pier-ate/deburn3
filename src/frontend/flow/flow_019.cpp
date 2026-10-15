@@ -65,7 +65,7 @@ static inline SFlowState1A8 *View1A8(C_vt_003AC1A8 *s)
 
 extern unsigned char g_fe_564900[];     // 0x00564900 the game-setup screen (g_screenMgr.m_sB570, C_vt_003ABECC)
 
-// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (NONMATCHING frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours loads three values first and stores before the pushes; tried: CgsID 64-bit compose, lo/hi locals per pair, escaping g_tourTrack/g_tourEvent/g_fe_463B00)
+// FUNCTION: 0x0006d100 ?OnMessage@C_vt_003AC1A8@@ (NONMATCHING frame, dispatch, jump table and every call match; only the state-1 arm's four tour stores schedule differently: game loads 9C/B0, stores track.lo, loads B4, stores track.hi, loads B8, pushes the two screen constants, then stores event.lo/hi; ours interleaves with three registers and sinks the m_mode store to the call; tried: CgsID 64-bit compose (track: worse), lo/hi locals per pair, direct dword stores, event as one CgsID copy (same), m_mode=2 after the tour stores (26->25), escaping g_tourTrack/g_tourEvent/g_fe_463B00; suspect: scheduling/aliasing of the request block view; best score 25)
 // Message handler of the keyboard-result state: msg 0 clears the request block (g_screenMgr.m_s4BFC+4),
 // msg 3 resets the lobby session and reopens the keyboard, msg 5 acts on a screen result (a) by the
 // sub-state (m_mode): 0..2 go through the lobby list set-up, 3 returns to the previous screen.
@@ -92,19 +92,10 @@ void C_vt_003AC1A8::OnMessage(int msg, int context, int a, int b)
                 break;
             case 1:
                 g_fe_463B00 = FieldAt<int>(req, 0x14);
+                ((unsigned *)&g_tourTrack)[0] = FieldAt<unsigned>(req, 0xC);
+                ((unsigned *)&g_tourTrack)[1] = FieldAt<unsigned>(req, 0x20);
+                g_tourEvent = *(CgsID *)(req + 0x24);
                 View1A8(this)->m_mode = 2;
-                {
-                    unsigned lo = FieldAt<unsigned>(req, 0xC);
-                    unsigned hi = FieldAt<unsigned>(req, 0x20);
-                    ((unsigned *)&g_tourTrack)[0] = lo;
-                    ((unsigned *)&g_tourTrack)[1] = hi;
-                }
-                {
-                    unsigned lo = FieldAt<unsigned>(req, 0x24);
-                    unsigned hi = FieldAt<unsigned>(req, 0x28);
-                    ((unsigned *)&g_tourEvent)[0] = lo;
-                    ((unsigned *)&g_tourEvent)[1] = hi;
-                }
                 OpenOnlineScreen98E80(&g_screenMgr.m_s4CEC, req);
                 break;
             case 0:
