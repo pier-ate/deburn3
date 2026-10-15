@@ -33,7 +33,7 @@ inline void CAIBehaviour::Reset()
     m_3c = 0.0f;
 }
 
-// FUNCTION: 0x00169490  (NONMATCHING: XMM0/XMM2 swapped between duration and now; everything else matches; esc11: with now read back through m_startTime (`m_startTime = g_worldTime; m_endTime = duration + m_startTime`) the registers match (duration XMM0, now XMM2) but the add goes `movaps xmm1,xmm2; addss xmm1,xmm0` instead of `addss xmm0,xmm2`; also tried now/duration in inner scopes, now read first, ternary, ==-1 first, += forms, end local)
+// FUNCTION: 0x00169490  (NONMATCHING: XMM0/XMM2 swapped between duration and now; everything else matches; esc11: with now read back through m_startTime (`m_startTime = g_worldTime; m_endTime = duration + m_startTime`) the registers match (duration XMM0, now XMM2) but the add goes `movaps xmm1,xmm2; addss xmm1,xmm0` instead of `addss xmm0,xmm2`; also tried now/duration in inner scopes, now read first, ternary, ==-1 first, += forms, end local; sv42: now+duration order (4), ai_003 `e` local form (30), ==-1 first (17), __forceinline SetTimer(state,dur) helper (4), duration+=now (18), reload g_worldTime in the add (11: regs right, sum lands in XMM1 = the -1 constant's reg); suspect: the sum is coalesced with the else arm's -1 store value; best score 4)
 // Caller 0x175A25. Starts the timer: it runs out g_aiTuning.m_aggressionStartDelay seconds from now (never if -1).
 bool CAIBehaviour::Start(CAIOwner *owner)
 {
