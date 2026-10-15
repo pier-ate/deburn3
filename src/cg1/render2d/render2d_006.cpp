@@ -1084,7 +1084,7 @@ static __forceinline unsigned MinU(unsigned a, unsigned b)
 #endif
 }
 
-// FUNCTION: 0x001c81c0 (NONMATCHING only register allocation/schedule: the original keeps the batch count in ESI, the loop end in EDX and a temp in EBX, mine rotates them (EDX/EBX/ESI) and advances v before uvs; tried: ternary min, __forceinline MinU C, asm MinU (matches the cmova/spill shape), for vs do-while, increment orders)
+// FUNCTION: 0x001c81c0 (NONMATCHING only register allocation/schedule: the original keeps the batch count in ESI, the loop end in EDX and a temp in EBX, mine rotates them (EDX/EBX/ESI) and advances v before uvs; tried: ternary min, __forceinline MinU C, asm MinU (matches the cmova/spill shape), for vs do-while, increment orders (uvs,v,pts = 44, worse); suspect: variable structure of used/v/end (index vs pointer walk, function-scope v/end); best score 21)
 // Queues `tris` triangles (3 * tris vertices): position = origin + pts[i], uv = uvs[i], one packed colour;
 // the batch is flushed when its 255-vertex buffer fills. eax=tris, ecx=colour, the rest on the stack.
 void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, const CVec2 *uvs)
