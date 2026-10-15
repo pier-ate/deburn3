@@ -572,13 +572,12 @@ __declspec(noinline) void C_vt_003AC150::Func_6A480(void *screen, bool flag)
     }
 }
 
-// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@ (NONMATCHING msg 3 clears m_20/m_24 through the zero register that is also the loop counter (xor eax,eax; mov [edi+20],eax) and the game leaves the byte stores as immediates; ours stores immediates then a separate counter, or with an int i=0 hoist uses EBX as the zero everywhere; case order, this=EDI/EBX hand-off and all calls match; tried: per-case locals, int i=0 hoist)
+// FUNCTION: 0x0006a7c0 ?OnMessage@C_vt_003AC150@@ (NONMATCHING memset(&m_20,0,8) gives the game's shared EAX zero/loop counter and immediate byte stores (34 -> 12); left: ours stores through lea ecx,[edi+0x20] instead of [edi+0x20]/[edi+0x24], and the game has a jmp over the loop's alignment padding; tried: int i=0 hoist, pointer loop, return-per-case, case order, u64 store (17), struct copy (same as memset), memset after loop; suspect: m_20/m_24 are an 8-byte member struct/array cleared by one small memset or inline Clear(); best score 12)
 void C_vt_003AC150::OnMessage(int msg, int context, int a, int b)
 {
     switch (msg) {
     case 3: {
-        m_20 = 0;
-        m_24 = 0;
+        memset(&m_20, 0, 8);
         for (int i = 0; i < g_netSession.m_numSlots; i++)
             g_netSession.m_slots[i].m_4D = 0;
         if (g_feCurrentScreen)
