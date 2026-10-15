@@ -5,7 +5,9 @@
 
 extern bool g_752D80;                   // 0x00752D80
 
-// FUNCTION: 0x00017c50  (NONMATCHING: logic and block layout match; (1) the original does `cmp [count],ecx; jle` with `push esi` earlier, (2) it subtracts g_timeStep as a memory operand in each motor block, where this build loads it once into XMM2 before the first branch)
+// FUNCTION: 0x00017c50
+// The frame step is g_race's member (0x4AE1FC = g_race+0x705C), reloaded after the `this`
+// stores; the racer range check is open-coded (the out-of-range path stops directly).
 // Runs the two motors of one player for a frame. Returns true when an output changed (the
 // caller then sends the new speeds to the controller).
 bool CInput::UpdateRumble(char player)
@@ -16,10 +18,13 @@ bool CInput::UpdateRumble(char player)
 
     // Stop rumbling outside the race, or when this player is out of it.
     if (g_race.current && g_race.current != (CLink *)&g_feLoader) {
-        CRacer *racer = GetRacer(player);
-        if (racer && (racer->progress.out || racer->progress.state == 3))
-            stop[player] = true;
-        if (!racer || g_752D80 || g_752D33 || racer->progress.state == 0)
+        if (g_raceState.numLocal > player) {
+            CRacer *racer = &g_raceState.racerPool[player];
+            if (racer && (racer->progress.out || racer->progress.state == 3))
+                stop[player] = true;
+            if (g_752D80 || g_752D33 || racer->progress.state == 0)
+                stop[player] = true;
+        } else
             stop[player] = true;
     }
 
@@ -37,7 +42,7 @@ bool CInput::UpdateRumble(char player)
 
     // Small motor: full speed while its timer runs.
     if (smallTime[player] > 0.0f) {
-        smallTime[player] -= g_timeStep;
+        smallTime[player] -= g_race.frameStep705C;
         if (smallTime[player] <= 0.0f) {
             smallMotor[player] = 0.0f;
             changed = true;
@@ -50,7 +55,7 @@ bool CInput::UpdateRumble(char player)
     // Large motor: the jolt amount, faded out over the last part of the jolt, then the
     // steady level.
     if (largeTime[player] > 0.0f) {
-        largeTime[player] -= g_timeStep;
+        largeTime[player] -= g_race.frameStep705C;
         if (largeTime[player] <= 0.0f) {
             if (largeHold[player] != largeMotor[player]) {
                 largeMotor[player] = largeHold[player];

@@ -12,6 +12,7 @@ CRaceObj     g_race;                    // 0x004A71A0
 CFeLoader    g_feLoader;                // 0x004D4008
 CRaceState   g_raceState;               // 0x0073A184 (numLocal 0x73A1C0, racerPool 0x73A1D0)
 volatile int g_sink;
+void *volatile harness_escape[] = {&g_race};
 
 void SendRumble(CInput *in, char player) { g_sink = player; }
 
