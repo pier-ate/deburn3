@@ -87,7 +87,9 @@ bool COnlineScreen3ABE04::Activate(const unsigned short *persona, int mode)
     return true;
 }
 
-// FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@ (NONMATCHING esc36: frame now right (CONV_ALIGN_NEED here and in PollPrompt/PollDone + ONL_ALIGNED_CALLEE in the driver; a CVec2 here instead moved PollPrompt's this to the stack, R11); left: PollPrompt's this arrives in EBX, not ESI; tried earlier: switch/if shapes)
+// FUNCTION: 0x00097af0 ?Slot0@COnlineScreen3ABE04@@
+// esc79: PollPrompt's this now arrives in ESI as in the game (its record start is the inlined
+// TagFieldStartString); esc36: the frame needs CONV_ALIGN_NEED here and in PollPrompt/PollDone.
 void COnlineScreen3ABE04::Slot0()
 {
     CONV_ALIGN_NEED();
@@ -185,7 +187,15 @@ void COnlineScreen3ABE04::PollDone()
     }
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: the game keeps this in ESI, the text in EBX; the padding slot is now right (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); ours puts this in EBX and the else arm's table index in ESI (game EDI); tried: local references, branch orders)
+// Start a tag record with its first field (inlined: the game reads every argument before clearing the
+// buffer, 0x97F07..0x97F1C).
+static __forceinline void TagFieldStartString(char *buf, int size, const char *tag, const char *value)
+{
+    buf[0] = 0;
+    TagFieldSetString(buf, size, tag, value);
+}
+
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {
@@ -194,8 +204,7 @@ void COnlineScreen3ABE04::PollPrompt()
     if (result == 4) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         if (m_mode == 1) {
-            g_lobbyRecord[0] = 0;
-            TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
+            TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
             LobbyApiSend(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
         } else {
