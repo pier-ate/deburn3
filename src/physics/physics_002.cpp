@@ -1716,7 +1716,7 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     }
 }
 
-// FUNCTION: 0x0012e3a0 (NONMATCHING body matches instruction for instruction except the harness stand-in call: the real 0x1293D0 takes only EDX (ECX unread) but the __fastcall stand-in needs a dummy ECX arg, so we emit an extra xor ecx,ecx before the call; tried: uninit dummy, &d dummy, refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local)
+// FUNCTION: 0x0012e3a0 (NONMATCHING only an extra xor ecx,ecx before the call to 0x1293D0: the real callee is a custom-convention part=EDX function with no ECX param, ours is the pinned __fastcall with a dummy ECX; this=EBX now direct via the PairPart esc44 wrapper in 0x12E4D0; tried: uninit dummy, &d dummy (45), refs vs direct rows, Vec4Sub/_mm_sub_ps, diff local, unpinning 0x1293D0 (part then goes to ECX); suspect: 0x1293D0's own body (NONMATCHING) decides part=EDX once unpinned; best score 4)
 void CPartFx::Func_12E3A0(int part)
 {
     SPartPose *pose = m_pose;
@@ -3131,6 +3131,8 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
 // p569 (esc58 group 2): this body keeps aligned locals; Func_12BEB0 reaches Func_12AD10 -> Func_14ECB0 (pos=EBX), so it is
 // called through a wrapper that holds no aligned object (esc44) and the subtree keeps its register parameters.
 static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
+// sv58_06: same for Func_12E3A0 (this=EBX direct in the game, re-homed on the stack when called from this body).
+static __forceinline void PairPart(CPartFx *fx, int part) { fx->Func_12E3A0(part); }
 // esc83: EdgeDots (a, b, c in EAX/ECX/EDX) called straight from this aligned body gets c on the stack (R11);
 // the same wrapper form keeps its three register parameters (0x12D280).
 static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o, float *n)
@@ -3236,8 +3238,8 @@ void CPartDyn::Func_12E4D0()
                 PosePart((CPartFx *)fx, sb);
             }
             if (ka == 4 || ka == 5 || ka == 1 || ka == 2) {
-                ((CPartFx *)fx)->Func_12E3A0(ka);
-                ((CPartFx *)fx)->Func_12E3A0(g_partPairTable[ka]);
+                PairPart((CPartFx *)fx, ka);
+                PairPart((CPartFx *)fx, g_partPairTable[ka]);
             }
             if (s != 8)
                 ((CPartFxEnd *)fx)->Func_12CEF0(wide);
