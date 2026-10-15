@@ -117,7 +117,7 @@ bool CSoundMgr::Start()
     return true;
 }
 
-// FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z (NONMATCHING volume stores scheduled before the g_sfxScaleB load (game loads it between levelA and the volume stores) and the preset loop keeps the count in EDX with MOVZX into ESI where the game uses ESI and a DL load; tried: all 24 orders of the four volume/level stores, byte local for options->m_00[i], local float vs field reload)
+// FUNCTION: 0x00135350 ?ApplyOptions@CSoundMgr@@QAEXPBUCGameOptions@@@Z (NONMATCHING only the g_sfxScaleB load comes after the two volume stores, game loads it right after the levelA store; tried: store orders, scaleB local, volume2 = mix->volume, unescaping g_sfxScaleB in the driver puts the load right but hoists the mulss too; suspect: aliasing/escape of g_sfxScaleB or the volume fields being a real CMusicPlayer member; best score 3)
 void CSoundMgr::ApplyOptions(const CGameOptions *options)
 {
     struct Mix
@@ -147,10 +147,10 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
         SetSfxVolume(options->musicVolume * g_sfxVolumeStep * 0.889f);
         volume = options->sfxVolume * g_sfxVolumeStep;
     }
+    mix->levelA = g_sfxScaleA * volume;
     mix->volume = volume;
     mix->volume2 = mix->volume;
-    mix->levelA = g_sfxScaleA * mix->volume;
-    mix->levelB = g_sfxScaleB * mix->volume;
+    mix->levelB = g_sfxScaleB * volume;
     if (options->stereo) {
         mix->mono = false;
         if (mix->altMixer)
@@ -167,6 +167,7 @@ void CSoundMgr::ApplyOptions(const CGameOptions *options)
     CMusicPreset preset = g_musicPreset;
     for (int i = 0; i < (int)preset.count; i++) {
         unsigned char bits = options->m_00[i];
-        preset.entries[i].flags = (preset.entries[i].flags & 0xFFFFFFF0) | bits;
+        preset.entries[i].flags &= 0xFFFFFFF0;
+        preset.entries[i].flags |= bits;
     }
 }
