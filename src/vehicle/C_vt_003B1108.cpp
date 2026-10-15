@@ -181,11 +181,12 @@ struct CImpulseBody
     CMatrix *m_matrix;                  // +0x204
 };
 
-// FUNCTION: 0x00106720 (NONMATCHING body shape matches through the inertia product; remaining: 1.0 constant/e preloaded in other XMM regs, the abs temp uses its own slot instead of the dot's slot 0xC, early A/B/matrix loads ordered differently; tried: locals x,y,z vs operator*, load1 splat, 0-num negate, Abs vs hand asm, direct out store)
+// FUNCTION: 0x00106720
 // Collision impulse along n at `point` for a closing velocity `vel`: out = n * |-(e + 1) (n.vel) /
 // (1/m + n.((I^-1 (r x n)) x r))|, r = point - position (car=EAX, n=ECX, the rest on the stack, ret 0x10).
 float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
+    __m128 nv = n->v;                   // n stays in XMM1 for the final scale
     float vn = n->Dot(*vel);
     CVec4 r = Vec4Sub(*point, car->m_matrix->row[3]);
     CVec4 rxn = Vec4Cross(r, *n);
@@ -198,8 +199,8 @@ float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *poin
     float denom = 1.0f / car->m_mass + Vec4Cross(w, r).Dot(*n);
     float num = (e + 1.0f) * vn;
     float j = (0.0f - num) / denom;
-    float aj = Abs(j);
-    out->v = _mm_mul_ps(n->v, _mm_load1_ps(&aj));
+    float aj = fabsf(j);                // the x87 intrinsic (scheduled into), not the asm Abs
+    out->v = _mm_mul_ps(nv, _mm_load1_ps(&aj));
     return j;
 }
 

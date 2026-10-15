@@ -1228,7 +1228,8 @@ CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
     v.z = (float)r1;
     CVec4 s;
     s = v * kRandScale;
-    const SFxRandRange *rr = range;
+    const SFxRandRange *rr;
+    rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
     return r;

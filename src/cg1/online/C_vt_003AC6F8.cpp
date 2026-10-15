@@ -517,12 +517,14 @@ void LobbyGameCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_resultCount = status;
 }
 
-// FUNCTION: 0x001bb020 (NONMATCHING the game lays out `jne L; ret; L: push; call 0x1B35F0; add esp,4; ret`; ours `je ret; push; call; pop ecx; ret` (pop ecx for the cdecl cleanup of the pinned stand-in; the real 0x1B35F0 is an LTCG-compiled getter, which probably gets add esp); tried: if(!m_request) return form (m3 M28); M38: request local, return after the call, != 0 with inner return, goto done: all 6 diff lines; untried: a stand-in that is a pure leaf not touching ECX (the real getter 0x1B35F0 never writes ECX/EDX, so the caller can not use `pop ecx`))
+// FUNCTION: 0x001bb020
+// `if (!req) return req;` (returns the null handle itself, not a literal 0) gives the game's `jne L; ret; L: call` layout.
 int CLobbyClient::CancelRequest()
 {
-    if (m_request)
-        return LobbyRequestGetId(m_request);
-    return 0;
+    int req = (int)m_request;
+    if (!req)
+        return req;
+    return LobbyRequestGetId(m_request);
 }
 
 // FUNCTION: 0x001bb040 (NONMATCHING only the homes of the loop index/end differ (original: index in a new slot, end in the first-param slot; ours the reverse) and ebx lea order; tried: end local, first+=count, i hoisted, memset zero-init, flags init)
