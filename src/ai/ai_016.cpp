@@ -373,7 +373,9 @@ static __forceinline float RoadNodeEnd(CRoadSeg *s, unsigned short n)
     return ((const CRoadDist *)s->m_track->m_04)[i].m_d;
 }
 
-// FUNCTION: 0x00174a90 (NONMATCHING: XMM numbering only: the game has the zero/fb in xmm2 and fa in xmm1 (fa - fb computed in xmm1, then movaps xmm0), ours swapped; esc89: the jns/jmp layout of the first node read comes from an inlined helper with an early `return 0.0f` (RoadNodeEnd); tried: a-1 expression vs --ia, fa=0 vs fa=fb, ternary, declaration order, helper for fb too, `fa -= fb; return fa`, arms swapped, helper returning a `def` = fb argument (if-converted again))
+// FUNCTION: 0x00174a90
+// (esc89: the jns/jmp layout of the first node read comes from an inlined helper with an early `return 0.0f`
+// (RoadNodeEnd); the XMM numbering came from one result variable assigned in both arms, single return)
 float CRoadSeg::Span(unsigned short a, unsigned short b)
 {
     float fa = RoadNodeEnd(this, a);
@@ -381,9 +383,12 @@ float CRoadSeg::Span(unsigned short a, unsigned short b)
     int ib = b - 1;
     if (ib >= 0)
         fb = ((const CRoadDist *)m_track->m_04)[ib].m_d;
+    float r;
     if (b <= a)
-        return fa - fb;
-    return ((const CRoadDist *)m_track->m_04)[m_track->m_count - 1].m_d - fb + fa;
+        r = fa - fb;
+    else
+        r = ((const CRoadDist *)m_track->m_04)[m_track->m_count - 1].m_d - fb + fa;
+    return r;
 }
 
 // FUNCTION: 0x001782b0
