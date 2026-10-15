@@ -17,7 +17,7 @@ extern char g_fe_3EAFD8[];              // 0x003EAFD8 the item records of the vi
 extern signed char g_onlineActivePlayer;    // 0x004AED45 (the first of a per-player array)
 extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
-// FUNCTION: 0x00082FC0 ?Func_82FC0@C_vt_003AC0D0@@QAEX_N@Z (NONMATCHING draft: the harness build keeps this on the stack (ret 8, no and-esp realign16 frame) where the game takes this=EAX with x on the stack (ret 4, and esp,-16); so every register/offset below the prologue is shifted; tried: ALIGN_PROVIDER in the driver, a 16-aligned local in the Open stand-in, a `self` copy of this at entry; also unchecked: store order of the body fields and the expanded Open block)
+// FUNCTION: 0x00082FC0 ?Func_82FC0@C_vt_003AC0D0@@QAEX_N@Z (NONMATCHING draft: the harness build keeps this on the stack (ret 8, no and-esp realign16 frame) where the game takes this=EAX with x on the stack (ret 4, and esp,-16); so every register/offset below the prologue is shifted; tried: ALIGN_PROVIDER in the driver, a 16-aligned local in the Open stand-in, a `self` copy of this at entry; also unchecked: store order of the body fields and the expanded Open block; esc98: 262 -> 238 with the `and esp,-16` + pad frame now right: SetItem is called with an int (the bool overload is an inline forwarder, which hides the W callee 0xEF600 from the provider count, esc97) and the expanded Open block holds CONV_ALIGN16_OBJ like the real Open's 16-aligned object; this stays on the stack (not the driver: no ALIGN_PROVIDER, or a pointer `this`, change it))
 // Shows the controller options. x = in game: one menu entry for the pad of the local player;
 // otherwise four entries, one per player. (this=EAX, x on the stack.)
 void C_vt_003AC0D0::Func_82FC0(bool x)
@@ -67,9 +67,10 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
     if (x) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[0].type;
         if (type != 0 && type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(0, g_race.padSwitch[player] == 0, g_fe_572104[type]);
+            g_widgetMgr.m_w0B9C.SetItem(0, (int)(g_race.padSwitch[player] == 0), g_fe_572104[type]);
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), expanded.
+        CONV_ALIGN16_OBJ();
         short layer = g_widgetMgr.m_w0000.m_layer;
         g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
         g_widgetMgr.m_w0000.m_active = true;
@@ -86,7 +87,7 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         for (int i = 0; i < 4; i++) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[i].type;
             if (type != 0 && type != 6)
-                g_widgetMgr.m_w0B9C.SetItem(i, g_race.padSwitch[i] == 0, g_fe_572104[type]);
+                g_widgetMgr.m_w0B9C.SetItem(i, (int)(g_race.padSwitch[i] == 0), g_fe_572104[type]);
         }
         g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x2B8 / 4]);
         g_widgetMgr.m_w0000.Open(0);

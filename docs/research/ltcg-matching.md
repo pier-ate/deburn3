@@ -3217,3 +3217,25 @@ Recipe for a function that loses its pad when a stand-in stops being W: list its
 (`alignscan.py 0x<va>`), find the one that is W in the game (frame with an 8-byte local, or callers that pad for it),
 and make that one W, in the stand-in or with CONV_ALIGN_NEED in its src body; check that the caller reaches it by a
 direct call in the source and not through an inline wrapper.
+
+## esc98: the esc97 rule across the tree (providers)
+
+- **One-line overload forwarders are inline wrappers too.** `C_vt_003AB4C8::SetItem(int, bool, float)` is a
+  `__forceinline` forwarder to SetItem 0xEF600 (W: EBP frame, `sub esp,0x40`). A bool second argument (`x == 0`, `!!v`,
+  `false`) picks it, and the caller then does not count 0xEF600 among its W callees. Controller options 0x82FC0 is a
+  provider in the game (realign16 + pad; W callees 0xC9240, 0xD3AF0, 0xEF170, 0xEF600). Calling SetItem with an int
+  and putting CONV_ALIGN16_OBJ() in its hand-expanded Open block (the real Open 0xB9620 holds a 16-aligned object) gave
+  the game's frame: score 262 -> 238. It is still NONMATCHING, because `this` stays on the stack (game: EAX).
+- **Setup 0xF0EA0 counts as W for its callers.** All ~30 game callers align for it, including the MIXED-mode ones
+  (0x86E70, 0x977D0, 0xADFE0), and the forwarder SetupDefault 0xF0E70 pads for it. Its frame is plain
+  (`sub esp,0x10`; with three pushes the parity works out, so it needs no pad of its own). An ALIGN_NEED() in the
+  awarddebug Setup stand-in made Activate 0x7ADF0 a provider, as in the game (`and esp,-8`, pad, `add esp,4` after
+  each caller-pop Utf8ToUnicode). Score 59 -> 8: only the `m_10 = -1` store position is left. The same W
+  Setup (tried with /D, no edit) changed no score in the SS_F0EA0 drivers ABEE4, ABEEC, screens_012, screens_026, ABE9C
+  or the ONL_SETUP_F0EA0 drivers ABE04, ABF34, ABF9C, ABFA4: there the provider count is already met, or the
+  difference has another cause.
+- **Reading alignaudit's PAD class.** A plain function with `push ecx` in the game and none in ours is often only push
+  parity. Func_70400 0x70400 saves EBX+EDI in the game and only EBX here. With the return address that is 12 vs 8
+  bytes, so the game needs a pad and ours does not, even though both are NEED and aligned. Before you look for a W
+  callee, compare the count of callee-saved pushes. alignaudit also reports `push ebp` as "ebp" when EBP is only used
+  as a register (0x85700, no `mov ebp,esp`), so check the EBP class by hand.

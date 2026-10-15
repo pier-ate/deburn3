@@ -86,6 +86,7 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
     CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+    ALIGN_NEED();
     CVec4 av; av.x = 1.0f;
     g_adAligned = &av;
     g_adSink[26] = 1 << flag;
