@@ -664,7 +664,7 @@ struct SBoardRowReset
 };
 typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
 
-// FUNCTION: 0x00088890 (NONMATCHING only the fader tail schedule: the game keeps the layer in ECX, computes layer+1/+2 first and loads the 55927D flag after them (mov cl); ours loads the flag first so the layer lands in EAX/EDX; board reset, prologue and calls match; tried: store orders, outer/inner locals, flag local)
+// FUNCTION: 0x00088890 (NONMATCHING only the fader tail schedule: the game keeps the layer in ECX, computes layer+1/+2 first and loads the 55927D flag after them (mov cl); ours loads the flag first so the layer lands in EAX/EDX; board reset, prologue and calls match; tried: store orders, outer/inner locals, flag local, FeFaderBegin shape (m_64 first, inline layer+2/+1, same 34); suspect: harness context: ABE6C's driver (0x76110 gets the game's ECX/DL) escapes &g_feFlag_55927D and has a provider/ALIGN_UNTRUSTED_CALL entry, try those in this driver; best score 34)
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
 bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
@@ -698,17 +698,15 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
     int layer = fader.m_layer;
-    int outer = layer + 1;
-    int inner = layer + 2;
+    fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
-    fader.m_64 = g_feFlag_55927D;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[inner].mode = 16;
-    g_feTexDict.m_layers[outer].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
