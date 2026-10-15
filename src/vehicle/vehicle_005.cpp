@@ -313,7 +313,7 @@ static __forceinline void ResetMotionF(CCarFields *f)
     f->m_C0 = f->m_matrix->row[2];
 }
 
-// FUNCTION: 0x0010f7e0 (NONMATCHING only the m_1524 store sits before `xorps xmm0` (game: after it); esc83 fixed the vptr and m_matrix loads (ZeroForcesV, B0..BC through a float pointer in a CCarFields helper); tried: m_1524 in/out of the helper, after D0, .v zero stores)
+// FUNCTION: 0x0010f7e0 (NONMATCHING only the m_1524 store sits before `xorps xmm0` (game: after it); esc83 fixed the vptr and m_matrix loads (ZeroForcesV, B0..BC through a float pointer in a CCarFields helper); tried: m_1524 in/out of the helper, in the body after the loop, after D0, between D0/E0, after B0..BC (worse), .v zero stores, CVec4(_mm_setzero_ps()) stores, one __m128 local for D0/E0, chained D0=E0 (worse); suspect: scheduler tie-break, the stores keep source order and only `xorps xmm0` is hoisted less than the game's; best score 6)
 void CPlayerCar::FUN_10F7E0()
 {
     m_1160 = 0;
