@@ -65,15 +65,15 @@ static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
 void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
-    g_matCopy = *m;                     // m (EAX) is read before the call, so it stays scratch
-    g_fsinkMat(0, (int)car);            // car -> EDX
-    *car->m_matrix = g_matCopy;
-    car->m_70 = g_matCopy;
-    g_clob((int)car);
+    // m=EAX read first, car=EDX via the fastcall sink; car not live after the call
+    // (sv27_09: a stand-in using car after g_clob took it in ESI and cost 0x106290 its EDI `this`)
+    g_s = (int)m;
+    g_fsinkMat(0, (int)car);
+    g_clob(0);
 }
 // 0x11F890: a, b on the stack, this=EDI, ret 8, aligned frame.
 bool CVehicle::Func_11F890(int a, int b)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
+{
     CONV_STACK(a);
     CONV_STACK(b);
     ALIGN_NEED();

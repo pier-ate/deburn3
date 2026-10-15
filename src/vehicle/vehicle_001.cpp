@@ -764,7 +764,7 @@ void __stdcall CPlayerCar::Func_104E20(CPlayerCar *car)
     car->m_1414 = car->m_1400;
 }
 
-// FUNCTION: 0x00106290 (NONMATCHING only the home of `this`: ours ESI with a copy to EDI before the 0x11F890 call, the game keeps it in EDI (callee 0x1204C0 also clobbers EDI there); tried: expression order, SetCarMatrix stand-in with car in EDX (done, matches), this-in-EDI stand-ins with decoy locals)
+// FUNCTION: 0x00106290 (NONMATCHING only scheduling: the game pushes 0x11F890's two 0 args before the five ZeroForces movaps, ours interleaves them after the 3rd/4th; registers all = game since sv27_09 fixed the 0x11F890 (no ASM_OPAQUE, this=EDI) and SetCarMatrix (car=EDX, no use after the call) stand-ins; tried: ZeroForces vs stand-in fixes only; suspect: ZeroForces form (try ZeroForcesV / CCarFields::ZeroForces) or push scheduling; best score 14)
 void CPlayerCar::Func_106290()
 {
     CCarSlotState *s = (CCarSlotState *)this;
