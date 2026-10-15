@@ -2774,3 +2774,50 @@ Evidence: `build/finallink_esc61{a,b,c}` (final-link.md "esc61 data placement").
   Two kinds of float constant are also invisible to the harness: rounded literals (`3.14159f` = `0x40490FD0`, while
   the game has `0x40490FDB`, at 0xEED30; 21 operands in all), and literals where the game reads a const object
   (160 operands, e.g. 0.15f at `0x384A80`). `build/agent_esc61/moved.py <dir>` lists them.
+
+## esc77: stand-in convention audit (`standinaudit.py --conv`)
+
+`python tools/standinaudit.py --conv [--tu <substring>] [--jobs 4] [--top N] [--all]` checks every harness
+stand-in with a known original VA against the original's calling convention, tree-wide, without building:
+- It reads the DLL + map that progress.py last built for each TU (`build/harness/src__<tu>/case.{dll,map}`).
+  STALE marks a TU whose DLL is older than one of its files (mtime; progress.py skips unchanged content, so
+  many STALE rows are only touched files). Run `progress.py --force <tu>` before trusting a STALE row.
+- Stand-ins = function definitions in the TU's harness files and the harness headers/.cpp they include
+  (not src/, not *.nogl.cpp, not HarnessEntry/Call*/Drive* shims). VA: a `0x...` on the definition line or
+  in a comment line directly above it, else a one-line declaration in include/ or a harness header whose
+  trailing comment starts with the address (`void F(int);  // 0x1234 ...`), else a unique name in
+  symbols.csv / src FUNCTION annotations. The map symbol is found from the C++ name (`?f@C@@`, `_f`, ctor
+  `??0`); no out-of-line copy = INLINED, several = AMBIG.
+- Conventions come from convprobe's `analyse()` on both images. DIFF parts: `regs` (input register set),
+  `xmm`, `ret` (callee-pop size), `stack` (callee-pop slots, or caller-pop slots read). `stack?` = a caller-pop
+  stand-in reading a subset of the original's slots: a CONV_STACK'd param it never reads, or a varargs CRT
+  stub; usually benign, left out of the ranking. A register the original only forwards into non-LTCG code
+  (XAPI/RW/CRT, standard conventions: e.g. a `push ecx` slot in 0x1D1608 under RwStreamSetState 0x1F93C0)
+  is not counted as an input. Register *roles* are not compared, only sets (as `convprobe match`).
+- nm_callers = NONMATCHING targets of the TU that call the stand-in directly in our build.
+- Output: build/reports/standinaudit.tsv (one row per TU x stand-in) and a ranked console list.
+
+First full run (2026-10-15, fresh builds after the fixes below; rows are TU x stand-in): 522 TUs, 9928
+stand-ins with a known VA (6798 more without): 4683 SAME, 1636 DIFF (194 of them only `stack?`), 3602
+INLINED, 7 AMBIG; 409 DIFF rows have a NONMATCHING caller. convprobe fix found on the way: `or r32,-1` / `and r32,0` were counted as reads (0x155330
+starts `or ecx,-1`: 10 TUs' CMusicPlayer::Func_155330 stand-ins were false DIFFs).
+
+Fix recipes that worked (esc77; each checked with `--dump`/the audit, scores from `harness --score all`):
+- `this`/param in ESI where the game has EDI: add a later local that lives across the same calls
+  (`int v = g_sink[k]; g_fp(); ...; g_sink[k] = v; g_fp(); ...; g_sink[j] = v;`); the later local takes ESI
+  (RULES recipe 5). CFeLoader::Func_154A0, C_vt_003AB4A0::Refresh, Func_1E5C0 (flow_003), PushRenderTarget,
+  CCoronaFx::ResetAnchor, CAppState::DrawDebug, CHud::Construct (entitymgr), CB3Score::Prepare (vehiclemodel).
+- ESI where the game has EBX: recipe 5's loop (`int *p = g_arr; for (int n = g_k; n; n--, p++) { g_fp(); *p = n; }`
+  between two uses of the param, none inside the loop): CHud::Setup, CEnvironment::LoadStep, CStreamPool::Open,
+  ResetEntityTable (entitymgr; 0x1AA100 411 -> 377).
+- A missing CONV_STACK on one param of an all-stack function: LightVolumeDrawInstances (game stdcall ret 0x10,
+  ours EAX/ECX/EDX + 1; 0x1ADD60 467 -> 294, 0x1ADA40 229 -> 101), CLoadQueue::Load (name).
+- A byte-width first use sent a register param to the stack (SetHelpOne b, ret 8 vs 4): use it as a shift
+  count first (CL). Shift count also pins ECX (GetCarId index, CIdList::IndexOf this).
+- A `movsx`/byte-store of another param claimed EAX first (CB3FinishedScore::Prepare this=EDX,
+  CIdList::GetVehiclePath out=ECX): store the wanted EAX param to a sink first.
+- A leaf original stood in for by a `g_fp()` body: copy the matched src body (CLock::TryAcquire 0x18BB0 from
+  game/locks.cpp, ClearRecordSpeed 0x10E550 from vehicle/crashprops.cpp).
+Not solved by the stand-in: LookBasis 0xBFB50 (hidden return slot in EBX; the real body in carstats.cpp
+gets it on the stack too, an alignment-context problem, R7d/esc43), CFeSpriteDef::SetupTextBox in
+hud_012 (this EAX instead of ESI; a third use after the call did not change it).

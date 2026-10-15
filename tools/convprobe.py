@@ -165,6 +165,11 @@ def regs_rw(ins):
     if ins.mnemonic in ("xor", "sub", "sbb", "pxor", "xorps") and len(ops) == 2 and \
             ops[0].type == x86.X86_OP_REG and ops[1].type == x86.X86_OP_REG and ops[0].reg == ops[1].reg:
         rd.discard(PARENT.get(ins.reg_name(ops[0].reg)))
+    # `or r32,-1` / `and r32,0` set the register to a constant (esc77: 0x155330 starts `or ecx,-1`; it was
+    # reported as reading ECX)
+    if ins.mnemonic in ("or", "and") and len(ops) == 2 and ops[0].type == x86.X86_OP_REG and ops[0].size == 4 \
+            and ops[1].type == x86.X86_OP_IMM and (ops[1].imm & 0xFFFFFFFF) == (0xFFFFFFFF if ins.mnemonic == "or" else 0):
+        rd.discard(PARENT.get(ins.reg_name(ops[0].reg)))
     # partial writes (mov al, x) keep the rest of the register: treat as read+write only for 8/16-bit
     return rd, wr
 

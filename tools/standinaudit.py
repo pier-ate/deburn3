@@ -503,15 +503,275 @@ def report_esc(args, cache):
     return rows
 
 
+# ----------------------------------------------------------------------------------------------- (3) conventions
+# esc77: every stand-in with a known original VA, its calling convention in OUR latest harness build of the TU
+# (build/harness/src__<tu>/case.dll + case.map, as progress.py left it) against the original's, with
+# convprobe's analyse()/same_conv(). No build: run progress.py on the TU first (STALE rows = DLL older than a
+# source file of the TU). Which NONMATCHING targets call the stand-in is read from the same DLL (direct calls).
+
+FN_DECL_RE = re.compile(r'((?:\w+::)*~?\w+)\s*\([^;{}()]*(?:\([^()]*\)[^;{}()]*)*\)\s*(?:const\s*)?;\s*$')
+
+
+def decl_vas():
+    """name -> {va}: one-line function declarations in include/ (and harness headers) whose trailing `//`
+    comment starts with an address (`void F(int a);  // 0x1234 ...`)."""
+    out = {}
+    for p in files('include/**/*.h') + files('harness/**/*.h'):
+        for line in open(p, encoding='utf-8', errors='replace'):
+            code, sep, com = line.partition('//')
+            if not sep:
+                continue
+            m = FN_DECL_RE.search(code)
+            v = re.match(r'\s*(?:0x)?0*([0-9A-Fa-f]{5,6})\b', com)
+            if not m or not v or not com.lstrip().startswith('0x'):
+                continue
+            va = int(v.group(1), 16)
+            if 0x11000 <= va < 0x2CC200:
+                out.setdefault(m.group(1), set()).add(va)
+                out.setdefault(m.group(1).split('::')[-1], set()).add(va)
+    return out
+
+
+def tu_case_files(src):
+    """progress.py's file list for a TU: src, driver, other harness/<tu>.*.cpp."""
+    r = os.path.relpath(src, os.path.join(ROOT, 'src'))
+    base = os.path.join(ROOT, 'harness', os.path.splitext(r)[0])
+    drv = base + '.drv.cpp'
+    extras = sorted(glob.glob(base + '.*.cpp'))
+    return [src] + ([drv] if os.path.exists(drv) else []) + [e for e in extras if e != drv]
+
+
+def harness_closure(cases):
+    """Harness files of the TU plus the harness/ headers and .cpp files they include (transitively)."""
+    hroot = os.path.normcase(os.path.join(ROOT, 'harness'))
+    fs = [os.path.abspath(p) for p in cases[1:]]
+    seen = {os.path.normcase(p) for p in fs}
+    todo = list(fs)
+    while todo:
+        p = todo.pop()
+        for inc in re.findall(r'#\s*include\s+"([^"]+)"', open(p, encoding='utf-8', errors='replace').read()):
+            for base in (os.path.dirname(p), os.path.join(ROOT, 'harness')):
+                q = os.path.abspath(os.path.join(base, inc))
+                if os.path.isfile(q):
+                    if os.path.normcase(q).startswith(hroot) and os.path.normcase(q) not in seen:
+                        seen.add(os.path.normcase(q)); fs.append(q); todo.append(q)
+                    break
+    return fs
+
+
+def map_candidates(name, syms):
+    """Map symbols that are an out-of-line copy of the C++ function `name` (A::B::f or f)."""
+    parts = name.split('::')
+    last = parts[-1]
+    if last.startswith('~'):
+        pre = ['??1' + '@'.join(parts[-2::-1]) + '@@'] if len(parts) > 1 else []
+    elif len(parts) > 1 and last == parts[-2]:
+        pre = ['??0' + '@'.join(parts[-2::-1]) + '@@']
+    else:
+        pre = ['?' + '@'.join([last] + parts[-2::-1]) + '@@']
+    c = [s for s in syms if any(s.startswith(p) for p in pre)]
+    if len(parts) == 1 and not c:
+        c = [s for s in syms if s == '_' + last or s.startswith('_' + last + '@') or s.startswith('@' + last + '@')]
+        if not c:   # defined inside a class body: ?f@CClass@@
+            c = [s for s in syms if s.startswith('?' + last + '@') and not s.startswith('?' + last + '@@')]
+    return c
+
+
+_OIMG = None
+
+
+def conv_diff(o, n, convprobe):
+    """'' when the conventions agree, else the differing parts (regs/xmm/ret/stack). A function ending in a
+    tail jump (ours often `jmp [g_fp]`) has no own ret: ret and stack slots are then not compared."""
+    if not o or not n:
+        return 'nocode'
+    import harness as H
+    # a register "read" only because it is forwarded into non-LTCG code (XAPI/RW/CRT: standard conventions,
+    # typically a `push ecx` slot allocation there) is not an input
+    def lib(c, r, depth=0):    # follow the forwarding chain in the original
+        t = c.get('why', {}).get(r, (0, None))[1]
+        if not t or t >= 0x10000000 or depth > 6:
+            return False
+        if not any(lo <= t < hi for lo, hi in H.LTCG_REGIONS):
+            return True
+        try:
+            return lib(convprobe.analyse(_OIMG, t), r, depth + 1)
+        except Exception:
+            return False
+    oregs = [r for r in o['reg_in'] if not lib(o, r)]
+    nregs = [r for r in n['reg_in'] if not lib(n, r) and r not in o.get('maybe', [])]   # orig "maybe" = either
+    d = []
+    if oregs != nregs:
+        d.append('regs')
+    if o['xmm_in'] != n['xmm_in']:
+        d.append('xmm')
+    if o['ret'] is not None and n['ret'] is not None:
+        if o['ret'] != n['ret']:
+            d.append('ret')
+        elif convprobe.arg_slots(o) != convprobe.arg_slots(n):
+            # caller-pop: slots are only the ones the body reads; a stand-in that CONV_STACKs a param but never
+            # reads it (or a varargs CRT stub) shows a subset. Weak evidence: 'stack?'.
+            weak = not o['ret'] and set(convprobe.arg_slots(n)) <= set(convprobe.arg_slots(o))
+            d.append('stack?' if weak else 'stack')
+    return '+'.join(d)
+
+
+def conv_tu(job):
+    """One TU's rows (runs in a worker process)."""
+    global _OIMG
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import convprobe, harness as H
+    src, results, names, dvas = job
+    if _OIMG is None:
+        _OIMG = convprobe.xbe_image()
+    cases = tu_case_files(src)
+    tu = rel(src)
+    outdir = os.path.join(ROOT, 'build', 'harness', os.path.splitext(os.path.relpath(src, ROOT))[0]
+                          .replace(os.sep, '__').replace('/', '__'))
+    dll, mapf = os.path.join(outdir, 'case.dll'), os.path.join(outdir, 'case.map')
+    if not (os.path.exists(dll) and os.path.exists(mapf)):
+        return [(tu, '-', 0, '-', '-', '-', 'NOBUILD', 0, 0, '', '')]
+    hfiles = harness_closure(cases)
+    stale = 'STALE' if max(os.path.getmtime(p) for p in cases + hfiles) > os.path.getmtime(dll) else ''
+    try:
+        img, syms = convprobe.dll_image(dll, mapf)
+    except Exception as e:
+        return [(tu, '-', 0, '-', '-', str(e)[:60], 'NOBUILD', 0, 0, '', stale)]
+    targets = H.find_targets([src])
+    tvas = {int(v, 16) for v, _ in targets}
+    # direct callees of every target in our build
+    calls = {}
+    for v, sub in targets:
+        cand = [s for s in syms if sub in s]
+        if len(cand) != 1:
+            continue
+        st = results.get('%#010x' % int(v, 16), '?')
+        try:
+            fn = img.func(syms[cand[0]])
+        except Exception:
+            continue
+        for i in fn:
+            if i.mnemonic in ('call', 'jmp') and i.op_str.startswith('0x'):
+                calls.setdefault(int(i.op_str, 16), set()).add((int(v, 16), st))
+    rows, done = [], set()
+    for p in hfiles:
+        if p.endswith('.nogl.cpp'):
+            continue    # non-LTCG stubs keep the declared convention by construction
+        for dd in iter_defs(p):
+            nm = dd['name']
+            if re.match(r'(HarnessEntry|Harness_|Call[A-Z_]|Drive)', nm) or nm.split('::')[-1] in KEYWORDS:
+                continue
+            raw = dd['raw']
+            ls = raw.rfind('\n', 0, dd['pos'])
+            pl = raw.rfind('\n', 0, max(ls, 0))
+            above = raw[pl + 1:max(ls, 0)]
+            ctx = raw[ls + 1:raw.find('\n', dd['pos'])] + ('\n' + above if above.lstrip().startswith('//') else '')
+            vas = [int(x, 16) for x in re.findall(r'0x0*([0-9A-Fa-f]{5,6})\b', ctx)]
+            vas = [v for v in vas if 0x11000 <= v < 0x2CC200]
+            how = 'comment'
+            va = vas[0] if vas else None
+            if va is None:
+                c = dvas.get(nm) or dvas.get(nm.split('::')[-1]) if '::' not in nm else dvas.get(nm)
+                if c and len(c) == 1:
+                    va, how = next(iter(c)), 'decl'
+            if va is None:
+                c = names.get(nm) or (names.get(nm.split('::')[-1]) if '::' not in nm else None)
+                if c and len(c) == 1:
+                    va, how = next(iter(c)), 'name'
+            if va in tvas:
+                continue
+            if va is None:     # counted only: a harness helper or a stand-in nobody tied to an address
+                if (nm, 0) not in done:
+                    done.add((nm, 0))
+                    rows.append((tu, nm, 0, '-', '-', '-', 'NOVA', 0, 0, '', stale, '%s:%d' % (rel(p), dd['line'])))
+                continue
+            cand = map_candidates(nm, syms)
+            addrs = sorted({syms[s] for s in cand})
+            loc = '%s:%d' % (rel(p), dd['line'])
+            key = (nm, va)
+            if key in done:
+                continue
+            done.add(key)
+            if not addrs:
+                rows.append((tu, nm, va, how, '-', '-', 'INLINED', 0, 0, '', stale, loc))
+                continue
+            if len(addrs) > 1:
+                rows.append((tu, nm, va, how, '-', '-', 'AMBIG', 0, 0, '', stale, loc))
+                continue
+            a = addrs[0]
+            try:
+                oc, nc = convprobe.analyse(_OIMG, va), convprobe.analyse(img, a)
+            except Exception as e:
+                rows.append((tu, nm, va, how, '-', str(e)[:40], 'ERR', 0, 0, '', stale, loc))
+                continue
+            dk = conv_diff(oc, nc, convprobe)
+            cl = calls.get(a, set())
+            nmc = sorted(v for v, st in cl if st != 'MATCH')
+            rows.append((tu, nm, va, how, convprobe.fmt_conv(oc), convprobe.fmt_conv(nc), 'DIFF:' + dk if dk else 'SAME',
+                         len(nmc), len(cl), ' '.join('%#x' % v for v in nmc), stale, loc))
+    return rows
+
+
+def report_conv(args):
+    import multiprocessing
+    sfuncs, _ = symbols()
+    names = {}
+    for va, n in sfuncs.items():
+        names.setdefault(n, set()).add(va)
+        names.setdefault(n.split('::')[-1], set()).add(va)
+    for va, (n, tu, a) in src_functions(set()).items():
+        if n:
+            names.setdefault(n, set()).add(va)
+            names.setdefault(n.split('::')[-1], set()).add(va)
+    dvas = decl_vas()
+    led = json.load(open(os.path.join(ROOT, 'build', 'progress.json')))['files']
+    srcs = [s for s in files('src/**/*.cpp') if not args.tu or args.tu.replace('\\', '/') in rel(s)]
+    jobs = [(s, led.get(os.path.relpath(s, os.path.join(ROOT, 'src')), {}).get('results', {}), names, dvas)
+            for s in srcs]
+    if args.jobs > 1 and len(jobs) > 1:
+        with multiprocessing.Pool(args.jobs) as pool:
+            res = pool.map(conv_tu, jobs, chunksize=4)
+    else:
+        res = [conv_tu(j) for j in jobs]
+    rows = [r for rs in res for r in rs if r[1] != '-']
+    out = args.out or os.path.join(ROOT, 'build', 'reports', 'standinaudit.tsv')
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    with open(out, 'w', encoding='utf-8') as f:
+        f.write('tu\tstandin\tva\thow\torig_conv\tbuild_conv\tstatus\tnm_callers\ttarget_callers\tnm_caller_vas\tstale\tdefined\n')
+        for r in sorted(rows, key=lambda r: (not r[6].startswith('DIFF'), -r[7], r[0], r[1])):
+            f.write('\t'.join(('%#x' % x) if i == 2 else str(x) for i, x in enumerate(r)) + '\n')
+    cnt = {}
+    for r in rows:
+        k = r[6].split(':')[0]
+        cnt[k] = cnt.get(k, 0) + 1
+    nob = sum(1 for rs in res for r in rs if r[6] == 'NOBUILD')
+    stale = sum(1 for r in rows if r[10])
+    print('%d TUs (%d without a build), %d stand-ins with a known VA (%d in stale builds): %s -> %s'
+          % (len(srcs), nob, len(rows), stale, ' '.join('%s=%d' % kv for kv in sorted(cnt.items())), rel(out)))
+    print('(%d DIFF rows are only stack? = a caller-pop stand-in reading a subset of the slots: usually benign)'
+          % sum(1 for r in rows if r[6] == 'DIFF:stack?'))
+    diff = [r for r in rows if r[6].startswith('DIFF') and r[6] != 'DIFF:stack?' and (r[7] or args.all)]
+    print('%d DIFF stand-ins with NONMATCHING callers' % sum(1 for r in diff if r[7]))
+    for r in sorted(diff, key=lambda r: -r[7])[:args.top]:
+        print('%2d/%-2d %-36s %#08x %-12s %-36s %s\n      orig : %s\n      build: %s'
+              % (r[7], r[8], r[1][:36], r[2], r[6][5:], r[0][:36], r[10], r[4], r[5]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--asm', action='store_true')
     ap.add_argument('--esc', action='store_true')
+    ap.add_argument('--conv', action='store_true', help='stand-in conventions vs the original (esc77), TSV report')
+    ap.add_argument('--jobs', type=int, default=4)
+    ap.add_argument('--top', type=int, default=30)
+    ap.add_argument('--out')
     ap.add_argument('--tu')
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--rebuild', action='store_true')
     ap.add_argument('--global', dest='glob')
     args = ap.parse_args()
+    if args.conv:
+        return report_conv(args)
     cache = get_cache(args.rebuild)
     if args.glob:
         va = int(args.glob, 16)
