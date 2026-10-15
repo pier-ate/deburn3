@@ -53,18 +53,15 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     ALIGN_NEED();
     CONV_STACK(list);
     CONV_STACK(b);
-    int p = g_xblA;
     g_onlF[11] = width;
-    g_onlSink[2] = (int)this + m_layer;
+    g_onlSink[13] = (int)this + m_layer;
+    int x = g_xblC + 1;
+    int y = g_xblC + 2;
     g_onlClob();
-    g_xblEsc4[3] = (void *)help;
-    g_onlSink[13] = (int)list + b + p;
-    g_onlSink[3] = m_layer + p;
+    g_onlSink[15] = x + (int)list + b;
+    g_onlSink[16] = y + (int)help->text;
     g_onlClob();
-    g_xblEsc4[3] = (void *)help->text;
-    g_onlSink[14] = p + m_layer;
-    g_onlClob();
-    g_onlSink[15] = p + m_layer + (int)this;
+    g_onlSink[17] = x + y + (int)help;
 }
 CFeHelpText g_fe_46889C;
 void *volatile g_xblEscape2[] = { &g_fe_46889C };

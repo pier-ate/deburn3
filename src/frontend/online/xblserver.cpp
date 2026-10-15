@@ -28,7 +28,16 @@ static CVec2 s_panelSize = CVec2(513.0f, 113.0f);       // 0x404EB8
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@ (NONMATCHING the game receives this in EAX and copies it to EBX (EBX is rewritten for the help pointer: `mov ebx,[ebx+8]` ... SetHelp(this=EAX, help=EBX)), ours keeps this in EBX: the SetHelp stand-in does not take help in EBX (EDI/stack, see 0xB3020 note); also the g_feTextBoxParams store interleave, as in Activate2; tried: tex local before the stores, SetHelp stand-in with 0..3 locals)
+// The one-entry help box of this screen (no aligned object: keeps SetHelp's help in EBX, esc44).
+static __forceinline void ShowHelpOne(const unsigned short *text)
+{
+    g_fe_46889C.text = text;
+    g_fe_46889C.list.pos = 0;
+    g_fe_46889C.list.count = 1;
+    g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+}
+
+// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@ (NONMATCHING 3 operand/2 moved/1 regalloc left in the g_feTextBoxParams store interleave; SetHelp help=EBX now right via the ShowHelpOne forceinline wrapper in both callers (esc44: StartConnect's CVec2 re-homed EBX); tried: tex local before the stores, SetHelp stand-in shapes; suspect: store order inside the inlined BuildText; best score 9)
 // Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
 bool COnlineScreen3ABE44::Activate()
 {
@@ -54,10 +63,7 @@ bool COnlineScreen3ABE44::Activate()
     if (g_widgetMgr.m_w0D08.m_active) {
         g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
     } else {
-        g_fe_46889C.text = *(const unsigned short **)((char *)this + 8);
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+        ShowHelpOne(*(const unsigned short **)((char *)this + 8));
     }
     return true;
 }
@@ -130,10 +136,7 @@ bool COnlineScreen3ABE44::StartConnect()
     if (g_widgetMgr.m_w0D08.m_active) {
         g_widgetMgr.m_w0D08.SetText(*(const unsigned short **)((char *)this + 8), 0, 0, 80.0f);
     } else {
-        g_fe_46889C.text = *(const unsigned short **)((char *)this + 8);
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+        ShowHelpOne(*(const unsigned short **)((char *)this + 8));
     }
     return true;
 }
