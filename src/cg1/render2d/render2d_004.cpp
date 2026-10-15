@@ -125,7 +125,7 @@ struct SUiCurve
     CVec2 range;
 };
 
-// FUNCTION: 0x001c09e0 (NONMATCHING registers (item=ESI, out1=EDI), frame 0x5c, both TransformVec4 calls and every vector store match; differs only in the half-range temp (the game stores v0 into the temp first via movaps xmm1,xmm0 and computes the midpoint after) and the stand-in does not make the caller reload EDX before the 2nd call (the real TransformVec4 writes ECX only; making the stand-in write EDX flips ECX/EDX roles and grows the frame to 0x7c); tried: assign vs copy-init results, 2 vs 4 CVec4 result locals, param order, CVec2 ctor / x,y stores / member stores for the range)
+// FUNCTION: 0x001c09e0 (NONMATCHING the half-range temp now matches with `l->range = CVec2(x, LerpF(x, y, 0.5f))`; left: the game reloads `mov edx,g_uiSplitLeft` before the 2nd TransformVec4 call (ours keeps EDX; the real 0x1622C0 never writes EDX either), and the `add esp,0x10` sits one store earlier; tried: assign vs copy-init results, 2 vs 4 CVec4 result locals, param order, named half CVec2 / x,y stores / LerpF in a named ctor; suspect: TransformVec4 stand-in clobber set or a different call wrapper; best score 13)
 // de Casteljau split at t = 0.5: the left half goes to out1, the right half to out2 (the two
 // 4x4 split matrices are 0x417FE0 / 0x418020).
 void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
@@ -142,10 +142,7 @@ void UiItemSplit(SUiItem *out1, SUiItem *item, SUiItem *out2)
     l->pt[1].x = lx.y; l->pt[1].y = ly.y;
     l->pt[2].x = lx.z; l->pt[2].y = ly.z;
     l->pt[3].x = lx.w; l->pt[3].y = ly.w;
-    CVec2 half;
-    half.x = in->range.x;
-    half.y = (in->range.y - half.x) * 0.5f + half.x;
-    l->range = half;
+    l->range = CVec2(in->range.x, LerpF(in->range.x, in->range.y, 0.5f));
     lx = TransformVec4(&g_uiSplitRight, &px.x);
     ly = TransformVec4(&g_uiSplitRight, &py.x);
     r->pt[0].x = lx.x; r->pt[0].y = ly.x;
