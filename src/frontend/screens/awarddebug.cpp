@@ -19,7 +19,7 @@
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 extern float g_fe_56B3D8;               // 0x0056B3D8 (placeholder: the menu width)
 
-// FUNCTION: 0x0007adf0 ?Activate@C_vt_003ABFBC@@ (NONMATCHING (esc98: 59 -> 8, the provider frame `and esp,-8` + pad and the per-call `add esp,4` come back once the Setup 0xF0EA0 stand-in is W; every game caller of 0xF0EA0 aligns for it, MIXED ones too; a `width` local for the Setup argument: 15) only the position of `m_10 = -1`:the game stores it after loading g_fe_56B3D8 and pushing the width/0 for Setup, ours before the load; everything else identical; tried: width local (spilled), items local, list pointer local (fixed the EBX/EDI homes), do-while loop (fixed the unroll))
+// FUNCTION: 0x0007adf0 ?Activate@C_vt_003ABFBC@@ (NONMATCHING (esc98: 59 -> 8, the provider frame `and esp,-8` + pad and the per-call `add esp,4` come back once the Setup 0xF0EA0 stand-in is W; every game caller of 0xF0EA0 aligns for it, MIXED ones too; a `width` local for the Setup argument: 15) only the position of `m_10 = -1`:the game stores it after loading g_fe_56B3D8 and pushing the width/0 for Setup, ours before the load; everything else identical; tried: width local (spilled), items local, list pointer local (fixed the EBX/EDI homes), do-while loop (fixed the unroll); sv37_11: store before BuildItems (8, not sunk), after Setup (44), widget pointer local (8), width local plain/split decl (15: right order but width spilled + mov edx,ecx), forceinline SetupList helper (67: loses the provider frame, esc97); best score 8)
 // The debug unlock menu: becomes the current screen, fills in its four choices and lays the list out.
 bool C_vt_003ABFBC::Activate()
 {
