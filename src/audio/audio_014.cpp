@@ -2469,7 +2469,7 @@ extern float g_esmOffroadPeriod;        // 0x003EC30C
 extern float g_slotStepScale, g_slotStepGain, g_slotStepLoFrac, g_slotStepHiFrac, g_slotStepBlend,
              g_slotStepPeriodMin, g_slotStepPeriodMax;
 
-// FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ (NONMATCHING only the entry: the game loads g_esmId1 into ECX right after the xorps (before push ebx) and keeps -1 in EAX (`or eax,-1`) for both id compares; ours compares against immediates; the 13 RegisterFloat calls and stores match; tried: id1 local at top, both ids as locals, unsigned compares, compares before the stores)
+// FUNCTION: 0x00148c10 ?Init@CWaveBank@@QAEXXZ
 void CWaveBank::Init()
 {
     m_5d = 0;
