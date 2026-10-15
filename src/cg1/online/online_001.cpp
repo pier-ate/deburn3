@@ -462,15 +462,22 @@ struct CNetSessionView
     SPeerLink      link;                // +0x4E0
 };
 
-// FUNCTION: 0x001b80c0 (NONMATCHING only the pending-duplicate byte compare: the game loops with a size>0 guard and no re-test on mismatch (the mismatch path jumps straight to the next entry), ours re-tests k>=size after the loop; tried: do-while + goto next, for + goto next (both worse, ret 8))
+static inline bool NetMsgEqual(const unsigned char *a, const unsigned char *b, int n)
+{
+    for (int k = 0; k < n; k++)
+        if (a[k] != b[k])
+            return false;
+    return true;
+}
+
+// FUNCTION: 0x001b80c0
 void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
 {
     CNetSessionView *s = (CNetSessionView *)this;
     SNetOutEntry *e = 0;
     // First free entry, starting at the rotating cursor.
     for (int tries = 0; tries < 32; tries++) {
-        SNetOutEntry *c = &s->m_out[s->m_numOut];
-        if (c->done && !(*(unsigned char *)c->msg & 1)) {
+        if (s->m_out[s->m_numOut].done && !(*(unsigned char *)s->m_out[s->m_numOut].msg & 1)) {
             e = &s->m_out[s->m_numOut];
             break;
         }
@@ -485,14 +492,8 @@ void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
         SNetOutEntry *o = &s->m_out[j];
         if (!o->done && o->m_00 == key) {
             const unsigned char *p = (const unsigned char *)o->msg;
-            if (p[3] == data[3]) {
-                int k = 0;
-                for (; k < size; k++)
-                    if (data[k] != p[k])
-                        break;
-                if (k >= size)
-                    return;
-            }
+            if (p[3] == data[3] && NetMsgEqual(data, p, size))
+                return;
         }
     }
     memcpy(e->msg, data, size);
