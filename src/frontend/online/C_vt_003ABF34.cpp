@@ -1981,7 +1981,7 @@ struct COnlineButtons
     short m_AC;                         // +0xAC
 };
 
-// FUNCTION: 0x0009f7d0 (NONMATCHING only the block layout of the shared Play tail: the game places it right after the CE080 call (m_1C arm jumps back to it), we place it after the m_1C arm; tried: duplicated arms, nested if, goto out of/into the first block, bool locals for the pad test)
+// FUNCTION: 0x0009f7d0 (NONMATCHING only the block layout of the shared Play tail: the game places it right after the CE080 call (m_1C arm jumps back to it), we place it after the m_1C arm; tried: duplicated arms, nested if, goto out of/into the first block, bool locals for the pad test; suspect: esc33 late tail merge - the two Play calls differed in the original source but optimise to the same code, e.g. an inline helper or a local id/channel copy in one arm, untested; best score 41)
 // Lobby menu buttons: back, the widget's own navigation and select, then any pad's page-4 button.
 void COnlineScreen3ABF34::Func_9F7D0()
 {
