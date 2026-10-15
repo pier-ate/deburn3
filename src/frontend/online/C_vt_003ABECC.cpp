@@ -249,19 +249,19 @@ void COnlineScreen3ABECC::Func_99B90()
         Func_9A3A0();
 }
 
-// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@ (NONMATCHING only the accept path differs, same family as 0x99B90: game loads the pair lo/hi into ECX/EDX before the sink pointer, hoists the g_fe_557838 load later and keeps idx in EAX; ours interleaves the pair loads with the sink load; tried: struct copy, local pair, a/b locals, int-wise copies, CgsID q local, sink local first (best, 11 lines))
+// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@ (NONMATCHING accept path only: pair copy loads hi, sink, lo where the game loads lo, hi, then sink; g_fe_557838 movss hoisted above the 0x1d store; tried: struct copy, local pair, a/b locals, int-wise copies, CgsID q local, sink local first, SetEvent(a,b) helper (kept, 18->16), mode local in the up/down check (kept, 24->18); next: SetEvent(b,a) param order per R9; suspect: arg evaluation order of the pair helper; best score 16)
 // Option list input (the other modes): like 0x99B90, but the accept stores a second pair table and the
 // event track of the picked entry; left/right open the picker 0x9A8D0.
 void COnlineScreen3ABECC::Func_99E20()
 {
     if (g_race.input.MenuAccept(0)) {
-        int mode = m_mode;
-        if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
+        int amode = m_mode;
+        if (!(m_disabled && amode >= 0 && amode <= m_maxDisabled && m_disabled[amode])) {
+            int mode = amode;
             m_701 = false;
             m_702 = m_6ec == 0;
             m_sink->m_14 = mode;
-            COptionSink *sk = m_sink;
-            sk->m_24 = ((COptionPair *)((char *)this + 0x218))[m_6ec];
+            m_sink->SetEvent(((COptionPair *)((char *)this + 0x218))[m_6ec].a, ((COptionPair *)((char *)this + 0x218))[m_6ec].b);
             CgsID track = GetEventTrack(*(CgsID *)&((COptionPair *)((char *)this + 0x218))[m_6ec]);
             m_sink->SetPair((int)track, (int)(track >> 32));
             m_sink->OrHi(m_6f0);
@@ -275,7 +275,8 @@ void COnlineScreen3ABECC::Func_99E20()
         OnlineScreenBack(3);
         return;
     }
-    if (!(m_disabled && m_mode >= 0 && m_mode <= m_maxDisabled && m_disabled[m_mode])) {
+    int mode = m_mode;
+    if (!(m_disabled && mode >= 0 && mode <= m_maxDisabled && m_disabled[mode])) {
         if (g_race.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;

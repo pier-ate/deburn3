@@ -24,6 +24,7 @@ struct COptionSink
     int  m_20;
     COptionPair m_24;
     void SetPair(int a, int b) { m_20 = b; m_0c = a; }
+    void SetEvent(int a, int b) { m_24.a = a; m_24.b = b; }
     void OrHi(int v) { b1c[3] = 0; m_1c |= v << 24; }
     void OrMid(int v) { b1c[1] = 0; m_1c |= v << 8; }
     void OrLang(unsigned char v) { b18[3] = 0; m_18 |= v << 24; }
