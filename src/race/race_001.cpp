@@ -1158,7 +1158,7 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
     snap->m_c8 = 2;
 }
 
-// FUNCTION: 0x001666a0 (NONMATCHING: identical code except this lands in ESI (original EDI) and the A block (2.5/8/60) is laid out right after the compare chain in the original, after the B block in ours; tried: A-first if, nested if, else-if with state<3 && (replay||!flag))
+// FUNCTION: 0x001666a0 (NONMATCHING: the A block 2.5/8/60 follows the compare chain in the game, after the B block 1.5/6/60 in ours; plus an extra push of e because our Func_166790 takes e on the stack, game EAX; tried: A-first inverted condition, nested if, goto close label, B-overrides-A defaults 74, inline bool helper with returns 52; suspect: block layout canonicalised, needs the 166790 convention fixed first; best score 9)
 // Picks the distance triple for the part's state (close-ups while the flow is in an early state or
 // the replay is showing, wide otherwise) and forwards to Func_166790 (this=EAX, five stack args).
 int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
