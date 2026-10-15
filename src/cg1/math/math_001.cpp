@@ -1357,7 +1357,9 @@ int ClipPolyToPlanes(CVec4 *dst, const CVec4 *src, int n, const CPlaneList *list
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001b0500 (NONMATCHING only the xmm numbering: the original holds seg->to in XMM3 and seg->from in XMM4, mine the reverse; all compare/branch forms match; esc26: the Dot call through one reference fixed `mov ecx,eax`; tried also (esc26): seg->to/seg->from used directly (one or both), p built in two steps, dir via _mm_sub_ps, to loaded after dTo; tried: !(t>=0)/!(t<=1) forms, if-blocks vs ternary, copy-construct locals (worse), local decl order, to/from load order)
+// FUNCTION: 0x001b0500
+// p is built with open-coded intrinsics (from + dir * splat t, then - c); the Vec4Add/Vec4Sub/operator* temporaries
+// swapped the to/from XMM registers.
 // Segment against sphere (xyz = centre, w = radius): 0 = misses, 1 = crosses, 2 = both ends inside.
 // sphere=EAX, segment=ECX (declared segment first).
 int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
@@ -1382,7 +1384,10 @@ int SegmentHitsSphere(const CMoveSegment *seg, const CVec4 *sphere)
     float t = cf.Dot(dir) / LengthSq(dir);
     if (!(t >= 0.0f) || !(t <= 1.0f))
         return 0;
-    CVec4 p = Vec4Sub(Vec4Add(from, dir * t), c);
+    CVec4 p;
+    float s = t;
+    p.v = _mm_add_ps(from.v, _mm_mul_ps(dir.v, _mm_load1_ps(&s)));
+    p.v = _mm_sub_ps(p.v, c.v);
     const CVec4 &q = p;                 // one address for both Dot operands (mov ecx,eax)
     if (q.Dot(q) <= r2)
         return 1;
