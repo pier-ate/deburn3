@@ -506,7 +506,7 @@ struct CAIDriverPlaceView
 };
 extern void Func_10A960(CPlayerCar *car);       // 0x10A960 (src/vehicle/C_vt_003B1108.cpp)
 
-// FUNCTION: 0x001714f0 ?Func_1714F0@@YAXHPAXPAUCRacer@@@Z (NONMATCHING only the register choice of `m_18d0 - nodes[node].pos` differs: the game computes it in EDX (the dying nodes pointer) with EDI free, ours puts it in EDI/EDX swapped and orders the add before the track reload; everything else matches; tried: unsigned/int/short node types, named start/delta locals, pos+= after the store; permuter candidate)
+// FUNCTION: 0x001714f0 ?Func_1714F0@@YAXHPAXPAUCRacer@@@Z
 // Puts the AI driver at spline position `value` (wrapped round the lap count, or clamped on a point-to-point
 // track): re-bases the road node by the change in position, clears the car's force accumulators and the steering
 // state, replans, and re-places the car on the road. `carField` is the matrix to apply first, when given.
@@ -534,21 +534,22 @@ void Func_1714F0(int value, void *carField, CRacer *driver)
         next = seg->m_track->m_nodes[node].m_next[0];
     }
     int start = *(short *)&seg->m_track->m_nodes[node];
-    int delta = d->m_18d0 - start;
     d->m_seg = seg;
-    int pos = node + delta;
-    if (seg->m_track->m_loops) {
-        if (pos < 0)
-            pos += seg->m_track->m_count;
-        if (pos > seg->m_track->m_count)
-            pos -= seg->m_track->m_count;
+    int delta = d->m_18d0 - start;
+    bool loops = seg->m_track->m_loops;
+    node += delta;
+    if (loops) {
+        if (node < 0)
+            node += seg->m_track->m_count;
+        if (node > seg->m_track->m_count)
+            node -= seg->m_track->m_count;
     } else {
-        if (pos < 0)
-            pos = 0;
-        if (pos > seg->m_track->m_count)
-            pos = seg->m_track->m_count - 1;
+        if (node < 0)
+            node = 0;
+        if (node > seg->m_track->m_count)
+            node = seg->m_track->m_count - 1;
     }
-    d->m_node = (unsigned short)pos;
+    d->m_node = (unsigned short)node;
     CAICarForces *car = d->m_car;
     car->m_f0.v = _mm_setzero_ps();
     car->m_f1.v = _mm_setzero_ps();
