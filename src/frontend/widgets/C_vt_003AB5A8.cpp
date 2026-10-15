@@ -320,13 +320,13 @@ void C_vt_003AB5A8::Func_CE200()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game keeps the first-step type in edx and recomputes (edx+1)%5 with idiv (no fold of the second step to 3); mine folds it to the constant; same as Func_CE200; tried: local t, ++/%= form, Is() inline, pointer to type, braces)
+// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game compares a copy eax of the new type and recomputes (edx+1)%5 with idiv; ours still folds the second step to 3; tried: local t, ++/%= form, Is() inline, pointer to type, braces, switch, t compared vs member; suspect: the compare is against g_fePageIds[9] = {2,0xB} - comparing against that table entry scored 23->21, so try the table pair through a const ref/helper next; best score 21)
 // Step the page forward one (skipping page 2 of type 0xB), wrapping to 1.
 void C_vt_003AB5A8::Func_CE250()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     m_page.type = (m_page.type + 1) % 5;
-    if (m_page.type == 2 && m_page.index == 0xb)
+    if (m_page.type == g_fePageIds[9].type && m_page.index == g_fePageIds[9].index)
         m_page.type = (m_page.type + 1) % 5;
     if (m_page.type == 0)
         m_page.type = 1;
