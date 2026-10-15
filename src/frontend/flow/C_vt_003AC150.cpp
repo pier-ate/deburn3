@@ -248,15 +248,14 @@ static __forceinline void ShowMask(C_vt_003AC150 *self, CFlowModeView *mode, uns
     self->Func_6A130(&g_screenMgr.m_s0D28, mode->Slot38());
 }
 
-// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@ (NONMATCHING the m_20/m_24 zero: the game keeps it in ECX (xor ecx,ecx before push esi) and clears the loop counter separately, ours uses EAX shared; and in the case 4 block the game has mask lo in EBX / hi in EBP like case 3, ours swaps them; everything else (cases, call set-ups, bool push) matches; tried: int i=0 hoist, one shared mask local, ShowMask helper, per-case locals; p64: float 0.0f stores for m_20/m_24 (xorps+movss, wrong); the game's xor ecx,ecx is scheduled before the mode load so ECX is picked since EAX still holds g_session, the loop's xor eax,eax is a separate rematerialisation)
+// FUNCTION: 0x0006ac10 ?Enter1@C_vt_003AC150@@ (NONMATCHING memset(&m_20,0,8) gives the game's ECX zero + separate loop counter (36 -> 27); left: stores go through lea edx,[edi+0x20] instead of [edi+0x20]/[edi+0x24] (same as OnMessage 0x6A7C0), the loop's jmp over padding, and EAX/EDX swaps on the vtable loads; tried: int i=0 hoist, guard+do-while, pointer walk, mask temps inline, one shared mask local, ShowMask helper, per-case locals, float 0.0f stores; suspect: m_20/m_24 are an 8-byte member struct/array cleared by an inline Clear(); best score 27)
 // Starts the online step in its second form: clears the per-player flags and opens the screen the
 // session mode's type calls for (0: the first prompt, 2: the lobby screen, 3 and 4: the status mask).
 void C_vt_003AC150::Enter1()
 {
     CFlowModeView *mode = (CFlowModeView *)g_race.current->mode;
     unsigned __int64 mask;
-    m_20 = 0;
-    m_24 = 0;
+    memset(&m_20, 0, 8);
     for (int i = 0; i < g_netSession.m_numSlots; i++)
         g_netSession.m_slots[i].m_4D = 0;
     switch (mode->ReplayType()) {
