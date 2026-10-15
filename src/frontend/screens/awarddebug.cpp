@@ -59,7 +59,7 @@ static __forceinline void Fill(CMenuItem *m, unsigned short *t)
     m->text = t;
 }
 
-// FUNCTION: 0x0007b320 ?BuildItems@C_vt_003ABFBC@@QAEXXZ (NONMATCHING score 20: 12 regalloc, 2 moved; item copies via static __forceinline Fill(CMenuItem*, text) took 47 -> 20, remaining regalloc/scheduling in the copies; the game does load text i, store its two bytes, store the dword, per item in order, ours batches the loads of the next items above the byte stores and the byte stores at the end; tried: text/enabled/highlight statement orders, a rolled loop (unroll fails, this goes to EAX), per-item local pointers; permuter candidate)
+// FUNCTION: 0x0007b320 ?BuildItems@C_vt_003ABFBC@@QAEXXZ
 // Fills the debug menu's text lines (two profile counters, the mode and goal descriptions with
 // their locked/unlocked tag, the DNAS error) and copies the nine texts into the menu items.
 void C_vt_003ABFBC::BuildItems()
@@ -80,15 +80,12 @@ void C_vt_003ABFBC::BuildItems()
     WStrNCat(m_texts[7], g_textBank->strings[g_goalTextIds[m_0C]], 0x36);
     _snprintf(buf, 0x40, "DNAS err : %u", g_dnasError);
     Utf8ToUnicode(buf, m_texts[8], 0x40);
-    Fill(&m_menu[0], m_texts[0]);
-    Fill(&m_menu[1], m_texts[1]);
-    Fill(&m_menu[2], m_texts[2]);
-    Fill(&m_menu[3], m_texts[3]);
-    Fill(&m_menu[4], m_texts[4]);
-    Fill(&m_menu[5], m_texts[5]);
-    Fill(&m_menu[6], m_texts[6]);
-    Fill(&m_menu[7], m_texts[7]);
-    Fill(&m_menu[8], m_texts[8]);
+    for (int i = 0; i < 9; i++) {
+        CMenuItem *m = &m_menu[i];
+        m->text = m_texts[i];
+        m->enabled = false;
+        m->highlight = false;
+    }
 }
 
 extern const int g_goalTypes[20];       // 0x0039FBB0 profile counter picked by each goal
