@@ -282,6 +282,18 @@ def tried_before():
     return out
 
 
+def tried_by_sessions():
+    """VAs a supervisor session has worked on (sessions.csv rows, not LIMIT ones). --retry skips only these, so the
+    near-misses that the long escalation agents (esc*/p* reports) tried once with older tools get a session: on
+    2026-10-16 the untried 1-45 pool was down to 2, with 229 such functions left, 187 of them at 20 or below."""
+    out = set()
+    for f in glob.glob(os.path.join(ROOT, "build", "supervisor", "*", "sessions.csv")):
+        for r in csv.DictReader(open(f, encoding="utf-8")):
+            if r.get("status") != "LIMIT":
+                out |= {int(v, 16) for v in (r.get("vas") or "").split()}
+    return out
+
+
 def pick(a):
     """[(tu, [(va, size, score), ...])] sessions for the round, one TU per session."""
     rows = []
@@ -322,7 +334,7 @@ def pick(a):
         rows = [by[v] for v in want if v in by]
     else:
         lo, hi = (int(x) for x in a.scores.split("-"))
-        seen = tried_before()
+        seen = tried_by_sessions() if a.retry else tried_before()
         rows = [r for r in rows if lo <= r[2] <= hi and status.get(r[0]) not in (None, "MATCH") and r[0] not in seen]
     sessions, used = [], set()
     for va, size, sc, tu in sorted(rows, key=lambda r: (r[2], r[1])):
@@ -818,6 +830,9 @@ def main():
     ap.add_argument("--vas")
     ap.add_argument("--fresh", action="store_true",
                     help="functions nobody has written yet (tools/workqueue.py), smallest first; with --vas, only those")
+    ap.add_argument("--retry", action="store_true",
+                    help="with --scores: skip only functions a supervisor session has worked on, not those that "
+                         "earlier escalation reports name")
     ap.add_argument("--count", type=int, default=8)
     ap.add_argument("--per-session", type=int, default=1)
     ap.add_argument("--slots", type=int, default=2)
