@@ -147,7 +147,7 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
         g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a. esc81: the game writes the body fields directly off this (edi+0x14..), not through a body pointer, stores count then columns through a header pointer (lea ebp,[edi+0x10]) first, and reads style through the items pointer (lea esi,&m_range[k]; dl=[esi+2]-[esi]); a header-pointer + direct-body variant gets the body offsets right (58 -> 60 lines, this still EBP/stack): next step is the items-pointer form for the two range rows)
+// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a. esc81: the game writes the body fields directly off this (edi+0x14..), not through a body pointer, stores count then columns through a header pointer (lea ebp,[edi+0x10]) first, and reads style through the items pointer (lea esi,&m_range[k]; dl=[esi+2]-[esi]); a header-pointer + direct-body variant gets the body offsets right (58 -> 60 lines, this still EBP/stack): next step is the items-pointer form for the two range rows. sv48: items-pointer local `range` for both range rows = game's ESI (102 -> 96); this still EBP (stack) and header EDI where the game has this=EDI, header=EBP; CONV_STACK(a) puts both on the stack; best score 96)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
 void C_vt_003AC0E0::Func_85880(unsigned short a)
 {
@@ -166,8 +166,9 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
 
     body = &v->m_body[2];
     body->title = g_textBank->strings[0x2BD];
-    body->items = &v->m_range[2];
-    body->style = (unsigned char)(v->m_range[3] - v->m_range[2]);
+    unsigned short *range = &v->m_range[2];
+    body->items = range;
+    body->style = (unsigned char)(range[1] - range[0]);
     body->kind = 5;
     body->m_0e = 0;
     body->m_10 = 0;
@@ -199,8 +200,9 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
         body->kind = 3;
     } else {
         body->title = g_textBank->strings[0x2AF];
-        body->items = &v->m_range[0];
-        body->style = (unsigned char)(v->m_range[1] - v->m_range[0]);
+        range = &v->m_range[0];
+        body->items = range;
+        body->style = (unsigned char)(range[1] - range[0]);
         body->kind = 5;
     }
     body->m_0e = 0;
@@ -295,7 +297,7 @@ lr:
         Func_85DB0();
 }
 
-// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING the game pushes EDI at entry and has a 0x20 frame (lo at +0x10, state copy at +0x14, pads at +0x18); ours pushes EDI only around GetPads with a 0x14 frame; instruction stream otherwise equal; tried: state kept in a local, uninitialised default vars)
+// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING only the final call to Func_85880 differs: the game passes this in EAX + movzx push of count, ours pushes this and passes count in AX because 0x85880's entry is wrong in our build; frame and body now = game; tried sv48: CONV_STACK on 0x85880's a (both stack, 10 -> 12); suspect: fix 0x85880's entry (its this lands in EBP, game EDI) and this follows; best score 10)
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
 void C_vt_003AC0E0::Func_85DB0()
 {
