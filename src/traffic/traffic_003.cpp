@@ -167,7 +167,7 @@ void CTrafficDriver::InitalisePosition()
         m_trailer->InitaliseTrailerPosition();
 }
 
-// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING one register swap: after the parent-frame copy the game keeps the parent's at row in XMM1 (copy for the multiply in XMM2, stored before the add) where we keep it in XMM2; everything else incl. the racer loop (members of g_trafficWorld, so the counts are inc-in-memory) is identical; tried: store row2 before/after the base sum, local copies of row2/row3, += form)
+// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING one register swap: after the parent-frame copy the game keeps the parent's at row in XMM1 (copy for the multiply in XMM2; base addps after the row2 store) where we keep it in XMM2 and add first; rest identical; tried: store row2 before/after the base sum, at copy-construct (103) vs assignment (31), prod local, Vec4Add operand swap, += form (51 but at = XMM1); suspect: XMM tie R8b/esc51_xmm; best score 31)
 // Places every towed vehicle in the chain behind this one (this=EAX): copies the lead's state,
 // derives the trailer's two axles from the lead's frame and refreshes the racer distance lists.
 void CTrafficDriver::InitaliseTrailerPosition()
@@ -183,9 +183,11 @@ void CTrafficDriver::InitaliseTrailerPosition()
         t->m_17b = p->m_17b;
         t->m_speed = p->m_speed;
         t->m_matrix = p->m_matrix;
-        CVec4 prod = p->m_matrix.row[2] * ((CTrafficDriver *)t->m_10c)->m_134;
-        t->m_matrix.row[2] = p->m_matrix.row[2];
+        CVec4 at;
+        at = p->m_matrix.row[2];
+        CVec4 prod = at * ((CTrafficDriver *)t->m_10c)->m_134;
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
+        t->m_matrix.row[2] = at;
         t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);
         if ((t->m_174 & 4) && t->m_10c && (t->m_type == 8 || t->m_type == 9)) {
             CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_150);
@@ -194,7 +196,8 @@ void CTrafficDriver::InitaliseTrailerPosition()
         }
         {
             CVec4 v = Vec4Add(t->m_matrix.row[3], t->m_matrix.row[2] * t->m_14c);
-            ax[1].m_pos.x = v.x; ax[1].m_pos.y = v.y; ax[1].m_pos.z = v.z;
+            CVec4 *pos = &ax[1].m_pos;
+            pos->x = v.x; pos->y = v.y; pos->z = v.z;
         }
         ax[1].Attach(t);
         t->m_matrix.row[2] = Vec4Sub(base, ax[1].m_pos);
