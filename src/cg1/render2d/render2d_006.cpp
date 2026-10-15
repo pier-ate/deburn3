@@ -38,7 +38,7 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     out->draw = DrawFeCameraSprite;
 }
 
-// FUNCTION: 0x001c58a0 (NONMATCHING same cause as Setup 0x1C57C0: the original divides w/w as divss xmm0,xmm2 (copy as divisor) and the +0x28/+0x2C ratio loads scale before size via EDI/ECX; mine divides into xmm2 and loads pivot/size operands in swapped order; tried: stack pins for out/anchor/colour, decl order, ratio local vs inline)
+// FUNCTION: 0x001c58a0 (NONMATCHING the original divides w/w as divss xmm0,xmm2 (copy as divisor) and stores +0x30/+0x34 between the +0x20 and +0x24 stores; scale=EDI/pivot=EBX in the game, ours scale=EBX/pivot=EDI; tried: stack pins, ratio local vs inline, size*pivot vs pivot*size (same score), scalar invSize.x/.y stores around the owner stores (28, worse); suspect: param order: the game callers set up edi(scale), ecx(size), ebx(pivot), so the declaration may be (..., pivot, size, scale) by R9 (needs header + C_vt_003AB4D0 caller change); harness labels of Setup/SetupScaled diffs appear swapped in tryfn output; best score 26)
 // Camera text backdrop: like Setup, but the sprite also keeps scale / size at +0x28 and a flag byte 1.
 // this=ESI, size=ECX, scale=EDI, pivot=EBX, out/anchor/colour on the stack (ret 0xC); `and esp,-16` frame.
 void CFeCamera::SetupScaled(CFeSpriteDef *out, const CVec2 *anchor, const CVec4 *colour, const CVec2 *size,
