@@ -249,7 +249,7 @@ void COnlineScreen3ABECC::Func_99B90()
         Func_9A3A0();
 }
 
-// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@ (NONMATCHING accept path only: pair copy loads hi, sink, lo where the game loads lo, hi, then sink; g_fe_557838 movss hoisted above the 0x1d store; tried: struct copy, local pair, a/b locals, int-wise copies, CgsID q local, sink local first, SetEvent(a,b) helper (kept, 18->16), mode local in the up/down check (kept, 24->18); next: SetEvent(b,a) param order per R9; suspect: arg evaluation order of the pair helper; best score 16)
+// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@ (NONMATCHING accept path only: g_fe_557838 movss scheduled 2 insns early, above the OrMid 0x1d byte store; pair copy fixed by a COptionPair ev local + COptionSink *sink local (16->7); tried for the movss: block scope, id local, explicit OrMid/OrHi bodies, timer local, SetEvent(ev.a, ev.b), sink-before-ev; suspect: scheduler tie, same movss shift in 0x99B90; best score 7)
 // Option list input (the other modes): like 0x99B90, but the accept stores a second pair table and the
 // event track of the picked entry; left/right open the picker 0x9A8D0.
 void COnlineScreen3ABECC::Func_99E20()
@@ -261,7 +261,10 @@ void COnlineScreen3ABECC::Func_99E20()
             m_701 = false;
             m_702 = m_6ec == 0;
             m_sink->m_14 = mode;
-            m_sink->SetEvent(((COptionPair *)((char *)this + 0x218))[m_6ec].a, ((COptionPair *)((char *)this + 0x218))[m_6ec].b);
+            COptionPair ev = ((COptionPair *)((char *)this + 0x218))[m_6ec];
+            COptionSink *sink = m_sink;
+            sink->m_24.a = ev.a;
+            sink->m_24.b = ev.b;
             CgsID track = GetEventTrack(*(CgsID *)&((COptionPair *)((char *)this + 0x218))[m_6ec]);
             m_sink->SetPair((int)track, (int)(track >> 32));
             m_sink->OrHi(m_6f0);
