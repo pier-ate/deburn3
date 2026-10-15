@@ -208,7 +208,7 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
-// FUNCTION: 0x0009c910 (NONMATCHING only scheduling of the (i, j) pair stores and the players load: the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local)
+// FUNCTION: 0x0009c910 (NONMATCHING only scheduling of the (i, j) pair stores and the players load: the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64: the pair matched but address-taken params cost the m_34/m_44 tail); also ours tail-duplicates `mov al,1; ret` into 3 exits where the game shares one; suspect: (i, j) is one 8-byte struct passed by value (needs a header signature change, untested); best score 40)
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
 // (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
