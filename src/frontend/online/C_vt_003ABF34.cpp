@@ -1894,7 +1894,7 @@ void COnlineScreen3ABF34::UpdateNATData()
     }
 }
 
-// FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: only the epilogue: the game has one shared pop sequence and loads `this` before reading g_timeNow, we hoist the pops above the final `je` and duplicate them for the empty-player-list exit; tried: early return, block/float temporary, return in the if, count local forms, struct/array instead of volatile)
+// FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; best score 10)
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
 // player's voice state about once a second.
@@ -1959,7 +1959,7 @@ void COnlineScreen3ABF34::Func_9FA60()
             }
         }
     }
-    if (posted)
+    if (count > 0 && posted)
         At<float>(0x139C) = g_timeNow;
 }
 
