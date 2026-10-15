@@ -1446,7 +1446,7 @@ void CMusicPlayerImpl::Func_154270()
     }
 }
 
-// FUNCTION: 0x001554a0 (NONMATCHING the game loads g_bankExt and the middle string, pushes them, loads g_language and only then stores *a/*b; ours stores first; tried: locals for ext/mid/language, *a = *b = 0, forceinline helper with the stores inside, ext local only; esc89: forceinline helper taking (dir, lang, bank, ext) / (bank, ext) / (language, bank, ext) as arguments: all args, none, or tail-merged arms (bank+ext as args gives the unchanged diff))
+// FUNCTION: 0x001554a0 (NONMATCHING the game loads g_bankExt and the middle string, pushes them, loads g_language and only then stores *a/*b; ours stores first; also our build passes a in EDX/b in EAX, the game a=EAX/b=EDX (homes b=EBX a=ESI same); sv56_08: *a stored before *b (tryfn 23), switch, LoadTrackBank-first, one bank-ternary arm: all worse; suspect: arg-register choice of a/b comes from the caller 0x154A70 or the stand-ins; best score 18; tried: locals for ext/mid/language, *a = *b = 0, forceinline helper with the stores inside, ext local only; esc89: forceinline helper taking (dir, lang, bank, ext) / (bank, ext) / (language, bank, ext) as arguments: all args, none, or tail-merged arms (bank+ext as args gives the unchanged diff))
 // Picks the bank of the next track: one time in 16 each of the "djwww" and "djgen" banks, one in 16
 // the 0x1551E0 path, otherwise the current track's bank.
 void CMusicPlayerImpl::Func_1554A0(int *a, char *path, int *b)
