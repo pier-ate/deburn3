@@ -40,7 +40,7 @@ void C_vt_003AB510::Release()
 extern float g_fe_4088DC;               // 0x004088DC (32.0f)
 extern float g_fe_571F40;               // 0x00571F40
 
-// FUNCTION: 0x000eef50 (NONMATCHING instruction order only: original computes size.x*0.5 and 32*t+414 into XMM1/XMM0 before the first store, we load XMM0/XMM1 differently; tried: direct CVec2 temporaries, operator- with named a/half, extra copy h2, hoisted hx/y locals, a-before-half)
+// FUNCTION: 0x000eef50 (NONMATCHING instruction order only: original computes size.x*0.5 and 32*t+414 into XMM1/XMM0 before the first store, we load XMM0/XMM1 differently; tried: direct CVec2 temporaries, operator- with named a/half, extra copy h2, hoisted hx/y locals, a-before-half, y-first float local, t*=scale / t reassigned, scalar stores, size*CVec2 pivot, inline Place helper by const& (45); suspect: XMM first-use order tie (R8b/esc51_xmm), some value the game keeps live; best score 23)
 // Places the centre sprite: x from g_fe_571F40, y from t.
 void C_vt_003AB510::Func_EEF50(float t)
 {
