@@ -1230,11 +1230,14 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7710 (NONMATCHING only the addss operand order, same as Draw2DStrip 0x1C7C90: the game adds origin first for x in the loop and for x and y in the join, pts first for the loop's y; ours is pts first for x everywhere and for the join's y; frame, carry-over copy and flow match; tried: *pts + *origin in the join, CVec2(x,y) temporaries (loses the EBP frame))
+// FUNCTION: 0x001c7710 (NONMATCHING only the join's carry-over copy: the game stores [+0x10] before loading [+0x14], ours hoists the last load; tried: member-wise copy, j[0] = j[-1] pointer, g_2dBatchCount += 2, count store first; suspect: scheduler/alias detail of the struct copy, same leftover as Draw2DStrip 0x1C7C90; best score 6)
+// The addss operand order follows the parameter DECLARATION order, not the source expression: with origin
+// declared before pts (register params may sit anywhere) x adds origin first and y pts first, as in the game
+// (17 -> 6). include/cg1/twod.h and every caller still use the old (pts, colour, origin, count, uvs) order: merge item.
 // The textured twin of Draw2DStrip (primitive 2): `count` points (pts[i] + origin) with their uvs and one
 // packed colour; a strip already in the batch is joined by a degenerate pair, and a full batch is flushed
 // with the last two vertices carried over. eax=pts, ecx=colour (to Pack2DColour), the rest on the stack.
-void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin);
     CONV_STACK(count);
@@ -1269,7 +1272,7 @@ void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *ori
         C2DVertex *v = &g_2dVerts[used];
         C2DVertex *end = v + n;
         do {
-            v->pos = *origin + *pts;
+            v->pos = *pts + *origin;
             v->uv = *uvs;
             v->colour = argb;
             v++;

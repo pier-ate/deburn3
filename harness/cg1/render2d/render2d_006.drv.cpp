@@ -188,10 +188,12 @@ static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *
 }
 
 void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+// 0x1C7710 with origin declared before pts (pending the include/cg1/twod.h merge; see the src note).
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs);
 static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
 {
     ALIGN_PROVIDER();
-    Draw2DTexturedStrip(pts, col, origin, count, uvs);
+    Draw2DTexturedStrip(col, origin, pts, count, uvs);
 }
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);
 static __declspec(noinline) void ColVertsAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
