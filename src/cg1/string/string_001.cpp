@@ -173,22 +173,19 @@ fail:
     return dst;
 }
 
-// FUNCTION: 0x001b3150  (NONMATCHING: same compares and exits, but VC rotates the loop and preloads the next characters (and loads *b first); the game tests at the top and jumps back. Tried for/while/goto/index/tail-recursion forms)
+// FUNCTION: 0x001b3150  (NONMATCHING: header and compares now = game; VC still rotates the loop, preloading the next chars and testing at the bottom, and strength-reduces the index to esi-edx; the game tests at the top and jmps back with two pointer adds. Tried: ptr for/while/goto/do-while/tail-recursion, break-then-decide, result variable, ternary/else-if/eq-first chains, int/unsigned index; suspect: a loop shape VC7.1 does not rotate, not found; best score 22)
 // Code-unit comparison: -1, 0 or 1 (a=EAX, b=EDX).
 int WStrCmp(const UTF16 *a, const UTF16 *b)
 {
-    for (;;) {
-        UTF16 c = *a;
-        UTF16 d = *b;
-        if (c == 0)
-            return -(d != 0);
-        if (d == 0)
+    for (int i = 0;; i++) {
+        unsigned short c = a[i], d = b[i];
+        if (!c)
+            return d ? -1 : 0;
+        if (!d)
             return 1;
         if (c < d)
             return -1;
         if (c > d)
             return 1;
-        a++;
-        b++;
     }
 }
