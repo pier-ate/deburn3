@@ -36,7 +36,7 @@ extern C2DTexture *g_promptIconTex[];   // 0x004645EC (one texture per row; the 
 extern CVec2 g_meterUV0[4];             // 0x00409590 (top-left UV of each row's segment)
 extern CVec2 g_meterUV1[4];             // 0x004095B0 (bottom-right UV)
 
-// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@ (NONMATCHING with the real d3d8ltcg linked (SetPalette call matches): structure, texture bind, Draw2DRects call set-up and loop shape agree; XMM numbering differs (original keeps cell width/height in XMM3/XMM4, mine XMM2/XMM3) and the x/y maths schedule differently (original loads pos.x/pos.y into registers instead of folding memory operands; zero origin stores come after the count test); tried: scalar vs CVec2 maths (CVec2 gets the pos loads right but the temp/slot layout worse), origin scope (inside the inner loop does not hoist before the test), rows local, size copy)
+// FUNCTION: 0x000fa5f0 ?DrawFeMeter@@ (NONMATCHING the inner loop as `if (i < count) { origin; do..while }` puts the zero origin stores after the count test as in the game, 44 -> 30; still differs: the game loads pos.x/pos.y into registers, ours folds them as memory operands, so cell width/height sit in XMM2/XMM3 instead of XMM3/XMM4; tried: x/y scalars, `x = pos.x; x += ..`, y before x, named CVec2 tl, `tl = spr->pos` copy (48), pos + CVec2 offset via operator+ (89); suspect: a helper taking pos by reference or the M5 field-load-order quirk; best score 30)
 // Draw callback of the meter sprite: lights counts[row] six-per-line cells, rows 3..0 in turn.
 void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
 {
@@ -50,17 +50,17 @@ void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
         CVec2 uv[2];
         uv[0] = g_meterUV0[row];
         uv[1] = g_meterUV1[row];
-        CVec2 origin(0.0f, 0.0f);
-        for (int i = 0; i < c->counts[row]; i++) {
-            CVec2 corners[2];
-            float col = (float)(cell % 6) * cellW;
-            float x = spr->pos.x + col;
-            float line = (float)(cell / 6) * cellH;
-            float y = spr->pos.y + line;
-            corners[0] = CVec2(x, y);
-            corners[1] = CVec2(x + cellW, y + cellH);
-            Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, uv);
-            cell++;
+        int i = 0;
+        if (i < c->counts[row]) {
+            CVec2 origin(0.0f, 0.0f);
+            do {
+                CVec2 corners[2];
+                CVec2 tl(spr->pos.x + (float)(cell % 6) * cellW, spr->pos.y + (float)(cell / 6) * cellH);
+                corners[0] = tl;
+                corners[1] = CVec2(tl.x + cellW, tl.y + cellH);
+                Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, uv);
+                cell++;
+            } while (++i < c->counts[row]);
         }
     }
 }
