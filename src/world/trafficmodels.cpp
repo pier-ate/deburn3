@@ -1308,7 +1308,7 @@ int FindDriverInBatch(const float *pos, CDriverBatch *batch)
     return -1;
 }
 
-// FUNCTION: 0x001a55d0 (NONMATCHING same instructions, but XMM/GPR homes and the scheduling of the stack-arg loads differ (orig loads origin after the -1 splat, vel in ECX/size in EAX); tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local)
+// FUNCTION: 0x001a55d0 (NONMATCHING same instructions; GPR homes differ: the game loads pt->pos into XMM0 and origin into XMM1, ours the reverse after the add-operand swap, and the game sets up the call with vel=ECX/t=EAX; tried: t reuse for size, Vec4Add/Sub helpers, operator*, pos-first order, separate size local, add(origin,pt->pos) = best; suspect: stack-arg load scheduling, possibly the harness caller; best score 25)
 void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const CTrafficRacer *racer)
 {
     float t = -1.0f;
@@ -1316,7 +1316,7 @@ void CGlowModelRef::Streak(int i, const CVec4 *origin, const CVec4 *vel, const C
     CVec4 up;
     up.v = _mm_mul_ps(pt->up.v, _mm_load1_ps(&t));
     CVec4 pos;
-    pos.v = _mm_add_ps(pt->pos.v, origin->v);
+    pos.v = _mm_add_ps(origin->v, pt->pos.v);
     CVec4 diff;
     diff.v = _mm_sub_ps(pos.v, racer->pos.v);
     t = diff.NormaliseLength() * 0.004f + 1.5f;
