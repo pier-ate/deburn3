@@ -26,6 +26,7 @@
 
 CFrontEndRequest g_frontEndRequest;     // 0x00463C78
 SProfileRecord  *g_profile;             // 0x0044CFBC
+void *volatile g_ldEscProfile[] = { &g_profile };
 int g_44D14C;                          // 0x0044D14C
 void *volatile g_ldEsc44D14C = &g_44D14C;
 CTexDict        *g_feTextures;          // 0x004D41D0
