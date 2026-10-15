@@ -191,10 +191,6 @@ void *volatile harness_escape_lobby[] = {&g_onlineAlloc, &g_onlineFree, g_lobbyP
 void LobbyStateCallback(int a, int b, int status, CLobbyClient *client) { g_lib(a + b + status + (int)client); }
 void LobbyIgnoreCallback(LobbyApiRefT *, int, void *) {}
 
-// 0x1BCA20: code=ECX; touches only EAX/ECX (callers keep EDX live across it).
-static volatile int g_errBase;
-int LobbyTranslateError(int code) { return g_errBase >> code; }   // 0x1BCA20 stand-in (body disabled in src)
-
 // The slots this TU doesn't define.
 #define LOBBY_V(n) void CLobbyClient::Vfn##n() { g_lib(100 + 1##n - 100); }
 LOBBY_V(01) LOBBY_V(02) LOBBY_V(04) LOBBY_V(07) LOBBY_V(08) LOBBY_V(10)

@@ -1,7 +1,7 @@
 // The EA lobby client's own file (config/tu_split.csv tu 534, 0x1B8DE0-0x1BD0A0, .CRT$XCU segment
 // 507; vtable 0x3AC6F8, include/cg1/lobbyclient.h). Wave 4 decompiled the memory hooks, the small
 // virtual slots and the callbacks; the request/response machinery (0x1B8DE0-0x1B9050,
-// 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710, the error switch 0x1BCA20) is not attempted yet.
+// 0x1B9230-0x1BA9xx, 0x1BC090-0x1BC710) is not attempted yet. The error switch 0x1BCA20 is at the end (esc95).
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -2055,8 +2055,12 @@ int CLobbyClient::CreateGame(const SLobbyCreateParams *params)
     return GetRequestStatus();
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // on in the MVP link only (mvploop61: a trap; the reason below is a harness one)
-// DISABLED-FUNCTION: 0x001bca20 (harness MATCH, but its real body makes the matching LobbyGameCallback 0x1BAF10 differ. esc43: not a clobber problem: the real body touches no memory, so LTCG moves 0x1BAF10's m_failed/m_busy stores above the call (client in EDX, zero in EBX); the game keeps them after the call (zero in EDX across it), so the game's LTCG did not see 0x1BCA20 as memory-free (cause unknown; a stand-in reading a volatile reproduces it; tried: caller store order))
+// FUNCTION: 0x001bca20
+// The result is read back through a reference to the local (esc95). It compiles away, but LTCG's mod/ref summary
+// is taken before that, so callers see a function that reads memory and writes none, as in the game:
+// LobbyGameCallback 0x1BAF10 keeps its m_failed/m_busy stores after the call, LobbyNewCallback 0x1BC310 keeps
+// m_46C+'new0' in EDX across it. A plain `return status;` is memory-free and lets 0x1BAF10 hoist the stores;
+// a write through a pointer makes 0x1BC310 recompute the sum.
 int LobbyTranslateError(int code)
 {
     int status = 0;
@@ -2164,6 +2168,6 @@ int LobbyTranslateError(int code)
     case 'xist': status = -53; break;
     case 'wolf': status = -1019; break;
     }
-    return status;
+    const int &result = status;
+    return result;
 }
-#endif

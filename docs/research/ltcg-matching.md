@@ -1452,7 +1452,8 @@ found; per-TU before/after JSONs are in `build/agent_esc43/` (no MATCH lost in a
    EBX); the game stores them after it, keeping zero in EDX across the call. Stand-ins reading a volatile global
    (`g_errBase >> code`, `g_errBase + code`) reproduce the game; pure stand-ins that get inlined, and a compare
    against a volatile, do not (the last for an unknown reason). So the game's LTCG did not treat 0x1BCA20 as
-   memory-free; the cause is not found and the body stays disabled. Lesson: R6's "memory side effects are part of a
+   memory-free; the cause is not found and the body stays disabled. (Solved in esc95, section "esc95" below: the
+   summary is taken before optimisation; a reference read of the local result reproduces it.) Lesson: R6's "memory side effects are part of a
    stand-in's interface" applies in reverse too: a real body can be *more* transparent than the original was.
 4. **(esc44) The EBX re-home is decided by the *pre-inlining direct caller*, so a forceinline call wrapper with no
    aligned object of its own escapes it; this explains rule 2's game exceptions.** 0x10E690 (crashprops) keeps
@@ -3145,3 +3146,25 @@ register-param callee, entry pushes, harness status).
   the game keeps source order as if the count escaped, but escaping it costs 0x1BB... SetHandler's match, see
   the src note at C_vt_003AC6F8.cpp:154; probably one aggregate with g_lobbyMsgs), 0x29F30 (case 1 returns the
   low byte of b: no lead).
+
+## esc95: LTCG's mod/ref summary is taken before the callee is optimised
+
+Solves esc43 rule 3 / esc44 item 2 (0x1BCA20 LobbyTranslateError vs LobbyGameCallback 0x1BAF10). The callers
+show the game's summary of 0x1BCA20 exactly: **it reads memory and writes none**. 0x1BAF10 keeps its
+`m_failed/m_busy` stores after the call (a callee that reads memory might read them), and LobbyNewCallback
+0x1BC310 keeps `m_46C + 'new0'` in EDX across the call (a callee that writes memory would force a reload). The
+emitted body (a compare tree returning constants) touches no memory at all, so the summary must come from the
+code *before* optimisation. Variants of the body, all emitting the same 440 instructions (harness, TU
+cg1/online/C_vt_003AC6F8):
+- `return status;` (plain): memory-free; 0x1BAF10 sinks the call below the stores (zero moves EDX -> EBX). 92/96.
+- `int *ps = &status; ... *ps = K;` (write through a pointer to the local): "writes"; 0x1BAF10 MATCH but
+  0x1BC310 recomputes the sum after the call. 92/96.
+- `const int &result = status; return result;` or `const int *ps = &status; return *ps;` (read through a
+  reference/pointer to the local): "reads only"; both callers MATCH. 93/96.
+- `return *&status;`, a dead load of a global, a `static const int[1]` initialiser, an empty inline vararg debug
+  call, `__declspec(noinline)`: memory-free (no change).
+Rule: when a callee with a memory-free emitted body makes its callers schedule differently from the game, find
+which callers show "reads" (stores kept after the call) and which show "no writes" (values kept in registers
+across it), then give the body an access to a local that compiles away: a reference/pointer read for "reads
+only", a write through a pointer for "writes". A reference to a local (`const int &result = status`) survives
+into the summary; `*&x` does not (folded by the front end).
