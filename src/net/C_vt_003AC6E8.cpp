@@ -1025,7 +1025,7 @@ changed:
 extern int g_netStampLead;
 extern float g_audioTime;       // 0x004AE200
 
-// FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@ (NONMATCHING body and incoming regs (id=EAX, this=ECX) agree; homes swapped: original keeps this in ESI and id in EDI, mine id in ESI and this in EDI, so every later instruction differs only by register; tried: member, free (id,self) and (self,id), id copy local, ushort id local, this copy local)
+// FUNCTION: 0x00100bb0 ?Func_100BB0@CNetPlayer@@ (NONMATCHING homes now = game; left: `mov dx,[+0x95e]` vs our movzx for Add's 2nd arg, the old-stamp check loads stamp into CX and old stays in AX where the game copies old to CX and stamp into AX, game keeps m in EBX with a [esp+0x10] spill and bl=4 constant; tried: IsStampNewer call (125, not inlined, moves id to EBX), __forceinline IsStampNewer copy (107), no `last` local (37); suspect: SSampleRing::Add's 2nd param is unsigned short (untried); best score 37)
 // Handles a pending received message (header at +0x938) for the stamp `id`: records the arrival
 // time in the sample ring, queues it in the entry ring when newer than the last one (and the
 // race allows it), otherwise passes it on to 0x1012B0, then clears the pending bit.
@@ -1047,12 +1047,11 @@ void CNetPlayer::Func_100BB0(int id)
         ring->Add(id, *(unsigned short *)(b + 0x95e));
         int old = *(int *)(b + 0x5dc);
         if (old != -1) {
-            unsigned short last = (unsigned short)old;
             unsigned short stamp = *(unsigned short *)(b + 0x95e);
-            if (stamp >= 0x5555 || last <= 0xaaaa) {
-                if (last < 0x5555 && stamp > 0xaaaa)
+            if (stamp >= 0x5555 || (unsigned short)old <= 0xaaaa) {
+                if ((unsigned short)old < 0x5555 && stamp > 0xaaaa)
                     goto done;
-                if (stamp <= last)
+                if (stamp <= (unsigned short)old)
                     goto done;
             }
         }
