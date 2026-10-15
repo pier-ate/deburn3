@@ -1,5 +1,5485 @@
 [
  {
+  "svg": "2026-10-01_215325.svg",
+  "date": "2026-10-01",
+  "time": "2026-10-01 21:53:25",
+  "matched": 4,
+  "functions": 4358,
+  "matched_bytes": 115,
+  "game_bytes": 1755448,
+  "commit": "7d753266"
+ },
+ {
+  "svg": "2026-10-01_222148.svg",
+  "date": "2026-10-01",
+  "time": "2026-10-01 22:21:48",
+  "matched": 16,
+  "functions": 4358,
+  "matched_bytes": 2543,
+  "game_bytes": 1755448,
+  "commit": "36770d98"
+ },
+ {
+  "svg": "2026-10-01_222555.svg",
+  "date": "2026-10-01",
+  "time": "2026-10-01 22:25:55",
+  "matched": 34,
+  "functions": 4358,
+  "matched_bytes": 3979,
+  "game_bytes": 1755448,
+  "commit": "97d1737b"
+ },
+ {
+  "svg": "2026-10-02_072408.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:24:08",
+  "matched": 53,
+  "functions": 4358,
+  "matched_bytes": 5767,
+  "game_bytes": 1755448,
+  "commit": "b0ec557c"
+ },
+ {
+  "svg": "2026-10-02_072713.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:27:13",
+  "matched": 69,
+  "functions": 4358,
+  "matched_bytes": 8005,
+  "game_bytes": 1755448,
+  "commit": "b2052bab"
+ },
+ {
+  "svg": "2026-10-02_073551.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:35:51",
+  "matched": 93,
+  "functions": 4358,
+  "matched_bytes": 11278,
+  "game_bytes": 1755448,
+  "commit": "82460d11"
+ },
+ {
+  "svg": "2026-10-02_074529.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:45:29",
+  "matched": 107,
+  "functions": 4358,
+  "matched_bytes": 13212,
+  "game_bytes": 1755448,
+  "commit": "3d236cc0"
+ },
+ {
+  "svg": "2026-10-02_074729.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:47:29",
+  "matched": 135,
+  "functions": 4358,
+  "matched_bytes": 18843,
+  "game_bytes": 1755448,
+  "commit": "4ba3d65b"
+ },
+ {
+  "svg": "2026-10-02_075137.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 07:51:37",
+  "matched": 150,
+  "functions": 4358,
+  "matched_bytes": 22648,
+  "game_bytes": 1755448,
+  "commit": "f3126f4b"
+ },
+ {
+  "svg": "2026-10-02_082400.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 08:24:00",
+  "matched": 155,
+  "functions": 4358,
+  "matched_bytes": 23020,
+  "game_bytes": 1755448,
+  "commit": "72e6fb52"
+ },
+ {
+  "svg": "2026-10-02_123236.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 12:32:36",
+  "matched": 176,
+  "functions": 4358,
+  "matched_bytes": 28428,
+  "game_bytes": 1755448,
+  "commit": "2976b380"
+ },
+ {
+  "svg": "2026-10-02_123332.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 12:33:32",
+  "matched": 178,
+  "functions": 4358,
+  "matched_bytes": 28547,
+  "game_bytes": 1755448,
+  "commit": "f1bba309"
+ },
+ {
+  "svg": "2026-10-02_124119.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 12:41:19",
+  "matched": 178,
+  "functions": 4358,
+  "matched_bytes": 28547,
+  "game_bytes": 1755448,
+  "commit": "bdb8124c"
+ },
+ {
+  "svg": "2026-10-02_125517.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 12:55:17",
+  "matched": 378,
+  "functions": 4358,
+  "matched_bytes": 53524,
+  "game_bytes": 1755448,
+  "commit": "d7116724"
+ },
+ {
+  "svg": "2026-10-02_132824.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 13:28:24",
+  "matched": 380,
+  "functions": 4358,
+  "matched_bytes": 53675,
+  "game_bytes": 1755448,
+  "commit": "8efaa63f"
+ },
+ {
+  "svg": "2026-10-02_174032.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 17:40:32",
+  "matched": 392,
+  "functions": 4358,
+  "matched_bytes": 55807,
+  "game_bytes": 1755448,
+  "commit": "7940777b"
+ },
+ {
+  "svg": "2026-10-02_175526.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 17:55:26",
+  "matched": 462,
+  "functions": 4358,
+  "matched_bytes": 63081,
+  "game_bytes": 1755448,
+  "commit": "a22264b5"
+ },
+ {
+  "svg": "2026-10-02_175623.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 17:56:23",
+  "matched": 480,
+  "functions": 4358,
+  "matched_bytes": 66334,
+  "game_bytes": 1755448,
+  "commit": "9ed47dcc"
+ },
+ {
+  "svg": "2026-10-02_180526.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 18:05:26",
+  "matched": 537,
+  "functions": 4358,
+  "matched_bytes": 72795,
+  "game_bytes": 1755448,
+  "commit": "9c9b6682"
+ },
+ {
+  "svg": "2026-10-02_181530.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 18:15:30",
+  "matched": 636,
+  "functions": 4358,
+  "matched_bytes": 83512,
+  "game_bytes": 1755448,
+  "commit": "0d0574ad"
+ },
+ {
+  "svg": "2026-10-02_181546.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 18:15:46",
+  "matched": 668,
+  "functions": 4358,
+  "matched_bytes": 89569,
+  "game_bytes": 1755448,
+  "commit": "9d916bcc"
+ },
+ {
+  "svg": "2026-10-02_182700.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 18:27:00",
+  "matched": 684,
+  "functions": 4358,
+  "matched_bytes": 93188,
+  "game_bytes": 1755448,
+  "commit": "c9c5ff30"
+ },
+ {
+  "svg": "2026-10-02_185406.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 18:54:06",
+  "matched": 689,
+  "functions": 4358,
+  "matched_bytes": 101507,
+  "game_bytes": 1755448,
+  "commit": "ae87bed8"
+ },
+ {
+  "svg": "2026-10-02_231928.svg",
+  "date": "2026-10-02",
+  "time": "2026-10-02 23:19:28",
+  "matched": 783,
+  "functions": 4358,
+  "matched_bytes": 110421,
+  "game_bytes": 1755448,
+  "commit": "5a691da5"
+ },
+ {
+  "svg": "2026-10-03_085505.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 08:55:05",
+  "matched": 930,
+  "functions": 4358,
+  "matched_bytes": 126655,
+  "game_bytes": 1755448,
+  "commit": "eeaa4bb3"
+ },
+ {
+  "svg": "2026-10-03_091109.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:11:09",
+  "matched": 988,
+  "functions": 4358,
+  "matched_bytes": 131857,
+  "game_bytes": 1755448,
+  "commit": "01cedfd3"
+ },
+ {
+  "svg": "2026-10-03_091152.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:11:52",
+  "matched": 989,
+  "functions": 4358,
+  "matched_bytes": 132023,
+  "game_bytes": 1755448,
+  "commit": "f2c82d2a"
+ },
+ {
+  "svg": "2026-10-03_093427.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:34:27",
+  "matched": 993,
+  "functions": 4358,
+  "matched_bytes": 132589,
+  "game_bytes": 1755448,
+  "commit": "0067bbc7"
+ },
+ {
+  "svg": "2026-10-03_094054.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:40:54",
+  "matched": 1005,
+  "functions": 4358,
+  "matched_bytes": 133494,
+  "game_bytes": 1755448,
+  "commit": "408f43b8"
+ },
+ {
+  "svg": "2026-10-03_094810.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:48:10",
+  "matched": 1015,
+  "functions": 4358,
+  "matched_bytes": 134549,
+  "game_bytes": 1755448,
+  "commit": "54dec083"
+ },
+ {
+  "svg": "2026-10-03_095110.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:51:10",
+  "matched": 1026,
+  "functions": 4358,
+  "matched_bytes": 135336,
+  "game_bytes": 1755448,
+  "commit": "621d67ff"
+ },
+ {
+  "svg": "2026-10-03_095940.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 09:59:40",
+  "matched": 1037,
+  "functions": 4358,
+  "matched_bytes": 137011,
+  "game_bytes": 1755448,
+  "commit": "db7efa80"
+ },
+ {
+  "svg": "2026-10-03_100019.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:00:19",
+  "matched": 1048,
+  "functions": 4358,
+  "matched_bytes": 137931,
+  "game_bytes": 1755448,
+  "commit": "d32fa7cb"
+ },
+ {
+  "svg": "2026-10-03_100841.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:08:41",
+  "matched": 1054,
+  "functions": 4358,
+  "matched_bytes": 138873,
+  "game_bytes": 1755448,
+  "commit": "ef9dce93"
+ },
+ {
+  "svg": "2026-10-03_101529.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:15:29",
+  "matched": 1063,
+  "functions": 4358,
+  "matched_bytes": 140220,
+  "game_bytes": 1755448,
+  "commit": "822279c5"
+ },
+ {
+  "svg": "2026-10-03_101555.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:15:55",
+  "matched": 1069,
+  "functions": 4358,
+  "matched_bytes": 141924,
+  "game_bytes": 1755448,
+  "commit": "e2ef23e9"
+ },
+ {
+  "svg": "2026-10-03_101932.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:19:32",
+  "matched": 1076,
+  "functions": 4358,
+  "matched_bytes": 143536,
+  "game_bytes": 1755448,
+  "commit": "06300de3"
+ },
+ {
+  "svg": "2026-10-03_102746.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:27:46",
+  "matched": 1082,
+  "functions": 4358,
+  "matched_bytes": 144622,
+  "game_bytes": 1755448,
+  "commit": "dd05af85"
+ },
+ {
+  "svg": "2026-10-03_102846.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:28:46",
+  "matched": 1093,
+  "functions": 4358,
+  "matched_bytes": 145100,
+  "game_bytes": 1755448,
+  "commit": "0c7d3eb6"
+ },
+ {
+  "svg": "2026-10-03_103057.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:30:57",
+  "matched": 1103,
+  "functions": 4358,
+  "matched_bytes": 145687,
+  "game_bytes": 1755448,
+  "commit": "63056bde"
+ },
+ {
+  "svg": "2026-10-03_103230.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 10:32:30",
+  "matched": 1110,
+  "functions": 4358,
+  "matched_bytes": 146351,
+  "game_bytes": 1755448,
+  "commit": "a9573d32"
+ },
+ {
+  "svg": "2026-10-03_114913.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 11:49:13",
+  "matched": 1122,
+  "functions": 4358,
+  "matched_bytes": 146888,
+  "game_bytes": 1755448,
+  "commit": "714f98de"
+ },
+ {
+  "svg": "2026-10-03_122657.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 12:26:57",
+  "matched": 1123,
+  "functions": 4358,
+  "matched_bytes": 147024,
+  "game_bytes": 1755448,
+  "commit": "d4db9418"
+ },
+ {
+  "svg": "2026-10-03_134913.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 13:49:13",
+  "matched": 1132,
+  "functions": 4358,
+  "matched_bytes": 147807,
+  "game_bytes": 1755448,
+  "commit": "6e1cb149"
+ },
+ {
+  "svg": "2026-10-03_135953.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 13:59:53",
+  "matched": 1142,
+  "functions": 4358,
+  "matched_bytes": 148294,
+  "game_bytes": 1755448,
+  "commit": "e9eee003"
+ },
+ {
+  "svg": "2026-10-03_140112.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:01:12",
+  "matched": 1150,
+  "functions": 4358,
+  "matched_bytes": 148848,
+  "game_bytes": 1755448,
+  "commit": "3a979c25"
+ },
+ {
+  "svg": "2026-10-03_140841.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:08:41",
+  "matched": 1162,
+  "functions": 4358,
+  "matched_bytes": 149433,
+  "game_bytes": 1755448,
+  "commit": "5d879a2e"
+ },
+ {
+  "svg": "2026-10-03_140912.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:09:12",
+  "matched": 1171,
+  "functions": 4358,
+  "matched_bytes": 149818,
+  "game_bytes": 1755448,
+  "commit": "41c94e6b"
+ },
+ {
+  "svg": "2026-10-03_141132.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:11:32",
+  "matched": 1176,
+  "functions": 4358,
+  "matched_bytes": 150383,
+  "game_bytes": 1755448,
+  "commit": "9b225a6a"
+ },
+ {
+  "svg": "2026-10-03_141505.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:15:05",
+  "matched": 1187,
+  "functions": 4358,
+  "matched_bytes": 151211,
+  "game_bytes": 1755448,
+  "commit": "1ecd9809"
+ },
+ {
+  "svg": "2026-10-03_142425.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:24:25",
+  "matched": 1198,
+  "functions": 4358,
+  "matched_bytes": 152197,
+  "game_bytes": 1755448,
+  "commit": "9affd586"
+ },
+ {
+  "svg": "2026-10-03_142647.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:26:47",
+  "matched": 1206,
+  "functions": 4358,
+  "matched_bytes": 152834,
+  "game_bytes": 1755448,
+  "commit": "f0b1720e"
+ },
+ {
+  "svg": "2026-10-03_142920.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:29:20",
+  "matched": 1218,
+  "functions": 4358,
+  "matched_bytes": 153292,
+  "game_bytes": 1755448,
+  "commit": "23ec7cef"
+ },
+ {
+  "svg": "2026-10-03_143149.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:31:49",
+  "matched": 1228,
+  "functions": 4358,
+  "matched_bytes": 153788,
+  "game_bytes": 1755448,
+  "commit": "3d7a7d6d"
+ },
+ {
+  "svg": "2026-10-03_144341.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:43:41",
+  "matched": 1230,
+  "functions": 4358,
+  "matched_bytes": 154219,
+  "game_bytes": 1755448,
+  "commit": "a44c9b7c"
+ },
+ {
+  "svg": "2026-10-03_145012.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 14:50:12",
+  "matched": 1239,
+  "functions": 4358,
+  "matched_bytes": 154976,
+  "game_bytes": 1755448,
+  "commit": "c7e10976"
+ },
+ {
+  "svg": "2026-10-03_150452.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:04:52",
+  "matched": 1248,
+  "functions": 4358,
+  "matched_bytes": 155827,
+  "game_bytes": 1755448,
+  "commit": "5d854b94"
+ },
+ {
+  "svg": "2026-10-03_152507.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:25:07",
+  "matched": 1259,
+  "functions": 4358,
+  "matched_bytes": 156662,
+  "game_bytes": 1755448,
+  "commit": "7ac6bf88"
+ },
+ {
+  "svg": "2026-10-03_152853.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:28:53",
+  "matched": 1268,
+  "functions": 4358,
+  "matched_bytes": 157564,
+  "game_bytes": 1755448,
+  "commit": "351a1cf7"
+ },
+ {
+  "svg": "2026-10-03_153308.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:33:08",
+  "matched": 1274,
+  "functions": 4358,
+  "matched_bytes": 158145,
+  "game_bytes": 1755448,
+  "commit": "6e8ebcf8"
+ },
+ {
+  "svg": "2026-10-03_153535.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:35:35",
+  "matched": 1279,
+  "functions": 4358,
+  "matched_bytes": 158410,
+  "game_bytes": 1755448,
+  "commit": "0f262580"
+ },
+ {
+  "svg": "2026-10-03_155533.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 15:55:33",
+  "matched": 1289,
+  "functions": 4358,
+  "matched_bytes": 158900,
+  "game_bytes": 1755448,
+  "commit": "6ac9e4b8"
+ },
+ {
+  "svg": "2026-10-03_160338.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:03:38",
+  "matched": 1296,
+  "functions": 4358,
+  "matched_bytes": 160010,
+  "game_bytes": 1755448,
+  "commit": "f3042a93"
+ },
+ {
+  "svg": "2026-10-03_160541.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:05:41",
+  "matched": 1306,
+  "functions": 4358,
+  "matched_bytes": 161319,
+  "game_bytes": 1755448,
+  "commit": "3dd22393"
+ },
+ {
+  "svg": "2026-10-03_161631.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:16:31",
+  "matched": 1311,
+  "functions": 4358,
+  "matched_bytes": 161720,
+  "game_bytes": 1755448,
+  "commit": "a69a80ad"
+ },
+ {
+  "svg": "2026-10-03_162507.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:25:07",
+  "matched": 1323,
+  "functions": 4358,
+  "matched_bytes": 162624,
+  "game_bytes": 1755448,
+  "commit": "2e6a4cd3"
+ },
+ {
+  "svg": "2026-10-03_164627.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:46:27",
+  "matched": 1332,
+  "functions": 4358,
+  "matched_bytes": 163214,
+  "game_bytes": 1755448,
+  "commit": "095ef8e7"
+ },
+ {
+  "svg": "2026-10-03_165035.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:50:35",
+  "matched": 1340,
+  "functions": 4358,
+  "matched_bytes": 164637,
+  "game_bytes": 1755448,
+  "commit": "be1f61bf"
+ },
+ {
+  "svg": "2026-10-03_165747.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 16:57:47",
+  "matched": 1345,
+  "functions": 4358,
+  "matched_bytes": 165250,
+  "game_bytes": 1755448,
+  "commit": "e075998b"
+ },
+ {
+  "svg": "2026-10-03_170305.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:03:05",
+  "matched": 1355,
+  "functions": 4358,
+  "matched_bytes": 166246,
+  "game_bytes": 1755448,
+  "commit": "96169fea"
+ },
+ {
+  "svg": "2026-10-03_171053.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:10:53",
+  "matched": 1359,
+  "functions": 4358,
+  "matched_bytes": 167117,
+  "game_bytes": 1755448,
+  "commit": "27547c38"
+ },
+ {
+  "svg": "2026-10-03_172053.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:20:53",
+  "matched": 1370,
+  "functions": 4358,
+  "matched_bytes": 168032,
+  "game_bytes": 1755448,
+  "commit": "ff553425"
+ },
+ {
+  "svg": "2026-10-03_172123.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:21:23",
+  "matched": 1382,
+  "functions": 4358,
+  "matched_bytes": 169198,
+  "game_bytes": 1755448,
+  "commit": "b0581d73"
+ },
+ {
+  "svg": "2026-10-03_172433.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:24:33",
+  "matched": 1390,
+  "functions": 4358,
+  "matched_bytes": 169937,
+  "game_bytes": 1755448,
+  "commit": "f00fb4aa"
+ },
+ {
+  "svg": "2026-10-03_173932.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:39:32",
+  "matched": 1399,
+  "functions": 4358,
+  "matched_bytes": 170353,
+  "game_bytes": 1755448,
+  "commit": "6726d77e"
+ },
+ {
+  "svg": "2026-10-03_175407.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 17:54:07",
+  "matched": 1403,
+  "functions": 4358,
+  "matched_bytes": 170695,
+  "game_bytes": 1755448,
+  "commit": "6fcd5cd9"
+ },
+ {
+  "svg": "2026-10-03_180214.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:02:14",
+  "matched": 1413,
+  "functions": 4358,
+  "matched_bytes": 171193,
+  "game_bytes": 1755448,
+  "commit": "2c38763d"
+ },
+ {
+  "svg": "2026-10-03_180808.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:08:08",
+  "matched": 1423,
+  "functions": 4358,
+  "matched_bytes": 172575,
+  "game_bytes": 1755448,
+  "commit": "bfb4abeb"
+ },
+ {
+  "svg": "2026-10-03_181445.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:14:45",
+  "matched": 1431,
+  "functions": 4358,
+  "matched_bytes": 173660,
+  "game_bytes": 1755448,
+  "commit": "9dd8418a"
+ },
+ {
+  "svg": "2026-10-03_182010.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:20:10",
+  "matched": 1435,
+  "functions": 4358,
+  "matched_bytes": 173982,
+  "game_bytes": 1755448,
+  "commit": "5d3483d3"
+ },
+ {
+  "svg": "2026-10-03_182518.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:25:18",
+  "matched": 1441,
+  "functions": 4358,
+  "matched_bytes": 174892,
+  "game_bytes": 1755448,
+  "commit": "a3935655"
+ },
+ {
+  "svg": "2026-10-03_184031.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:40:31",
+  "matched": 1449,
+  "functions": 4358,
+  "matched_bytes": 175572,
+  "game_bytes": 1755448,
+  "commit": "1dde9063"
+ },
+ {
+  "svg": "2026-10-03_184256.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:42:56",
+  "matched": 1456,
+  "functions": 4358,
+  "matched_bytes": 176033,
+  "game_bytes": 1755448,
+  "commit": "be9987db"
+ },
+ {
+  "svg": "2026-10-03_184312.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:43:12",
+  "matched": 1464,
+  "functions": 4358,
+  "matched_bytes": 176773,
+  "game_bytes": 1755448,
+  "commit": "f24a3405"
+ },
+ {
+  "svg": "2026-10-03_184510.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:45:10",
+  "matched": 1464,
+  "functions": 4358,
+  "matched_bytes": 177138,
+  "game_bytes": 1755448,
+  "commit": "2760a5b3"
+ },
+ {
+  "svg": "2026-10-03_185625.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 18:56:25",
+  "matched": 1473,
+  "functions": 4358,
+  "matched_bytes": 177898,
+  "game_bytes": 1755448,
+  "commit": "f89d37e1"
+ },
+ {
+  "svg": "2026-10-03_190338.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:03:38",
+  "matched": 1482,
+  "functions": 4358,
+  "matched_bytes": 178769,
+  "game_bytes": 1755448,
+  "commit": "395ac7ec"
+ },
+ {
+  "svg": "2026-10-03_190409.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:04:09",
+  "matched": 1488,
+  "functions": 4358,
+  "matched_bytes": 180013,
+  "game_bytes": 1755448,
+  "commit": "6a8079a5"
+ },
+ {
+  "svg": "2026-10-03_190445.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:04:45",
+  "matched": 1490,
+  "functions": 4358,
+  "matched_bytes": 180154,
+  "game_bytes": 1755448,
+  "commit": "0e3feaee"
+ },
+ {
+  "svg": "2026-10-03_191633.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:16:33",
+  "matched": 1492,
+  "functions": 4358,
+  "matched_bytes": 180277,
+  "game_bytes": 1755448,
+  "commit": "b73e18d7"
+ },
+ {
+  "svg": "2026-10-03_191858.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:18:58",
+  "matched": 1497,
+  "functions": 4358,
+  "matched_bytes": 181089,
+  "game_bytes": 1755448,
+  "commit": "8d74b250"
+ },
+ {
+  "svg": "2026-10-03_192126.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:21:26",
+  "matched": 1509,
+  "functions": 4358,
+  "matched_bytes": 182217,
+  "game_bytes": 1755448,
+  "commit": "12649e1b"
+ },
+ {
+  "svg": "2026-10-03_192500.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:25:00",
+  "matched": 1513,
+  "functions": 4358,
+  "matched_bytes": 182419,
+  "game_bytes": 1755448,
+  "commit": "8c0df59a"
+ },
+ {
+  "svg": "2026-10-03_193850.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:38:50",
+  "matched": 1520,
+  "functions": 4358,
+  "matched_bytes": 183035,
+  "game_bytes": 1755448,
+  "commit": "2256773c"
+ },
+ {
+  "svg": "2026-10-03_194639.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:46:39",
+  "matched": 1520,
+  "functions": 4358,
+  "matched_bytes": 183035,
+  "game_bytes": 1755448,
+  "commit": "ea757265"
+ },
+ {
+  "svg": "2026-10-03_194943.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 19:49:43",
+  "matched": 1522,
+  "functions": 4358,
+  "matched_bytes": 183444,
+  "game_bytes": 1755448,
+  "commit": "059cb1fc"
+ },
+ {
+  "svg": "2026-10-03_200524.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 20:05:24",
+  "matched": 1531,
+  "functions": 4358,
+  "matched_bytes": 184852,
+  "game_bytes": 1755448,
+  "commit": "a60ad77f"
+ },
+ {
+  "svg": "2026-10-03_202418.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 20:24:18",
+  "matched": 1545,
+  "functions": 4358,
+  "matched_bytes": 186833,
+  "game_bytes": 1755448,
+  "commit": "2362a782"
+ },
+ {
+  "svg": "2026-10-03_202505.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 20:25:05",
+  "matched": 1546,
+  "functions": 4358,
+  "matched_bytes": 186931,
+  "game_bytes": 1755448,
+  "commit": "7a59bbd0"
+ },
+ {
+  "svg": "2026-10-03_202606.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 20:26:06",
+  "matched": 1557,
+  "functions": 4358,
+  "matched_bytes": 187938,
+  "game_bytes": 1755448,
+  "commit": "a65eedf5"
+ },
+ {
+  "svg": "2026-10-03_205009.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 20:50:09",
+  "matched": 1560,
+  "functions": 4358,
+  "matched_bytes": 188202,
+  "game_bytes": 1755448,
+  "commit": "7150f919"
+ },
+ {
+  "svg": "2026-10-03_211823.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 21:18:23",
+  "matched": 1568,
+  "functions": 4358,
+  "matched_bytes": 189243,
+  "game_bytes": 1755448,
+  "commit": "d9f69ee7"
+ },
+ {
+  "svg": "2026-10-03_214640.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 21:46:40",
+  "matched": 1572,
+  "functions": 4358,
+  "matched_bytes": 189785,
+  "game_bytes": 1755448,
+  "commit": "0daf7b84"
+ },
+ {
+  "svg": "2026-10-03_220746.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 22:07:46",
+  "matched": 1588,
+  "functions": 4358,
+  "matched_bytes": 191503,
+  "game_bytes": 1755448,
+  "commit": "e483ce8f"
+ },
+ {
+  "svg": "2026-10-03_232520.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 23:25:20",
+  "matched": 1595,
+  "functions": 4358,
+  "matched_bytes": 192007,
+  "game_bytes": 1755448,
+  "commit": "ae86f4c9"
+ },
+ {
+  "svg": "2026-10-03_233936.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 23:39:36",
+  "matched": 1602,
+  "functions": 4358,
+  "matched_bytes": 192821,
+  "game_bytes": 1755448,
+  "commit": "a8cca6ce"
+ },
+ {
+  "svg": "2026-10-03_234022.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 23:40:22",
+  "matched": 1608,
+  "functions": 4358,
+  "matched_bytes": 193998,
+  "game_bytes": 1755448,
+  "commit": "9219a8cc"
+ },
+ {
+  "svg": "2026-10-03_235517.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 23:55:17",
+  "matched": 1616,
+  "functions": 4358,
+  "matched_bytes": 195433,
+  "game_bytes": 1755448,
+  "commit": "dce7dba2"
+ },
+ {
+  "svg": "2026-10-03_235624.svg",
+  "date": "2026-10-03",
+  "time": "2026-10-03 23:56:24",
+  "matched": 1618,
+  "functions": 4358,
+  "matched_bytes": 195585,
+  "game_bytes": 1755448,
+  "commit": "18367a45"
+ },
+ {
+  "svg": "2026-10-04_002008.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 00:20:08",
+  "matched": 1625,
+  "functions": 4358,
+  "matched_bytes": 197536,
+  "game_bytes": 1755448,
+  "commit": "89a00096"
+ },
+ {
+  "svg": "2026-10-04_002646.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 00:26:46",
+  "matched": 1630,
+  "functions": 4358,
+  "matched_bytes": 198542,
+  "game_bytes": 1755448,
+  "commit": "9c256a22"
+ },
+ {
+  "svg": "2026-10-04_005155.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 00:51:55",
+  "matched": 1637,
+  "functions": 4358,
+  "matched_bytes": 199039,
+  "game_bytes": 1755448,
+  "commit": "2219e04c"
+ },
+ {
+  "svg": "2026-10-04_005946.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 00:59:46",
+  "matched": 1637,
+  "functions": 4358,
+  "matched_bytes": 199039,
+  "game_bytes": 1755448,
+  "commit": "5cf179f9"
+ },
+ {
+  "svg": "2026-10-04_010543.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:05:43",
+  "matched": 1642,
+  "functions": 4358,
+  "matched_bytes": 199713,
+  "game_bytes": 1755448,
+  "commit": "e70b6317"
+ },
+ {
+  "svg": "2026-10-04_011718.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:17:18",
+  "matched": 1646,
+  "functions": 4358,
+  "matched_bytes": 200830,
+  "game_bytes": 1755448,
+  "commit": "7b322383"
+ },
+ {
+  "svg": "2026-10-04_012912.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:29:12",
+  "matched": 1658,
+  "functions": 4358,
+  "matched_bytes": 202401,
+  "game_bytes": 1755448,
+  "commit": "1aeb0430"
+ },
+ {
+  "svg": "2026-10-04_013632.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:36:32",
+  "matched": 1662,
+  "functions": 4358,
+  "matched_bytes": 202965,
+  "game_bytes": 1755448,
+  "commit": "49a43a1e"
+ },
+ {
+  "svg": "2026-10-04_015125.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:51:25",
+  "matched": 1657,
+  "functions": 4358,
+  "matched_bytes": 202914,
+  "game_bytes": 1755448,
+  "commit": "ee011f00"
+ },
+ {
+  "svg": "2026-10-04_015154.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 01:51:54",
+  "matched": 1659,
+  "functions": 4358,
+  "matched_bytes": 203235,
+  "game_bytes": 1755448,
+  "commit": "d1801c52"
+ },
+ {
+  "svg": "2026-10-04_032816.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 03:28:16",
+  "matched": 1662,
+  "functions": 4358,
+  "matched_bytes": 204132,
+  "game_bytes": 1755448,
+  "commit": "d205ddef"
+ },
+ {
+  "svg": "2026-10-04_035546.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 03:55:46",
+  "matched": 1664,
+  "functions": 4358,
+  "matched_bytes": 204672,
+  "game_bytes": 1755448,
+  "commit": "e2b361ed"
+ },
+ {
+  "svg": "2026-10-04_035627.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 03:56:27",
+  "matched": 1674,
+  "functions": 4358,
+  "matched_bytes": 206422,
+  "game_bytes": 1755448,
+  "commit": "2a99185c"
+ },
+ {
+  "svg": "2026-10-04_035956.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 03:59:56",
+  "matched": 1678,
+  "functions": 4358,
+  "matched_bytes": 206844,
+  "game_bytes": 1755448,
+  "commit": "19f1b9f8"
+ },
+ {
+  "svg": "2026-10-04_110847.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:08:47",
+  "matched": 1682,
+  "functions": 4358,
+  "matched_bytes": 207586,
+  "game_bytes": 1755448,
+  "commit": "130ac4c1"
+ },
+ {
+  "svg": "2026-10-04_111959.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:19:59",
+  "matched": 1693,
+  "functions": 4358,
+  "matched_bytes": 208830,
+  "game_bytes": 1755448,
+  "commit": "0e6c9ff1"
+ },
+ {
+  "svg": "2026-10-04_112106.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:21:06",
+  "matched": 1694,
+  "functions": 4358,
+  "matched_bytes": 208896,
+  "game_bytes": 1755448,
+  "commit": "1e498ce9"
+ },
+ {
+  "svg": "2026-10-04_112505.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:25:05",
+  "matched": 1697,
+  "functions": 4358,
+  "matched_bytes": 209262,
+  "game_bytes": 1755448,
+  "commit": "d574d66f"
+ },
+ {
+  "svg": "2026-10-04_113859.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:38:59",
+  "matched": 1702,
+  "functions": 4358,
+  "matched_bytes": 210508,
+  "game_bytes": 1755448,
+  "commit": "fc413b16"
+ },
+ {
+  "svg": "2026-10-04_113945.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 11:39:45",
+  "matched": 1703,
+  "functions": 4358,
+  "matched_bytes": 210641,
+  "game_bytes": 1755448,
+  "commit": "720e2841"
+ },
+ {
+  "svg": "2026-10-04_120345.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 12:03:45",
+  "matched": 1706,
+  "functions": 4358,
+  "matched_bytes": 211385,
+  "game_bytes": 1755448,
+  "commit": "d2c760e5"
+ },
+ {
+  "svg": "2026-10-04_130141.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 13:01:41",
+  "matched": 1707,
+  "functions": 4358,
+  "matched_bytes": 211478,
+  "game_bytes": 1755448,
+  "commit": "1f8615c6"
+ },
+ {
+  "svg": "2026-10-04_142814.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 14:28:14",
+  "matched": 1708,
+  "functions": 4358,
+  "matched_bytes": 211759,
+  "game_bytes": 1755448,
+  "commit": "1b22fb01"
+ },
+ {
+  "svg": "2026-10-04_145016.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 14:50:16",
+  "matched": 1708,
+  "functions": 4358,
+  "matched_bytes": 211759,
+  "game_bytes": 1755448,
+  "commit": "8612760c"
+ },
+ {
+  "svg": "2026-10-04_145457.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 14:54:57",
+  "matched": 1709,
+  "functions": 4358,
+  "matched_bytes": 212041,
+  "game_bytes": 1755448,
+  "commit": "29bef832"
+ },
+ {
+  "svg": "2026-10-04_162425.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 16:24:25",
+  "matched": 1706,
+  "functions": 4358,
+  "matched_bytes": 213306,
+  "game_bytes": 1755448,
+  "commit": "fa412142"
+ },
+ {
+  "svg": "2026-10-04_163759.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 16:37:59",
+  "matched": 1710,
+  "functions": 4358,
+  "matched_bytes": 213972,
+  "game_bytes": 1755448,
+  "commit": "cfda8220"
+ },
+ {
+  "svg": "2026-10-04_183355.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 18:33:55",
+  "matched": 1721,
+  "functions": 4358,
+  "matched_bytes": 215048,
+  "game_bytes": 1755448,
+  "commit": "46a26588"
+ },
+ {
+  "svg": "2026-10-04_184707.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 18:47:07",
+  "matched": 1715,
+  "functions": 4358,
+  "matched_bytes": 215466,
+  "game_bytes": 1755448,
+  "commit": "190183e8"
+ },
+ {
+  "svg": "2026-10-04_185606.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 18:56:06",
+  "matched": 1720,
+  "functions": 4358,
+  "matched_bytes": 216144,
+  "game_bytes": 1755448,
+  "commit": "20cc1aeb"
+ },
+ {
+  "svg": "2026-10-04_185738.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 18:57:38",
+  "matched": 1724,
+  "functions": 4358,
+  "matched_bytes": 217098,
+  "game_bytes": 1755448,
+  "commit": "7c0bb3b1"
+ },
+ {
+  "svg": "2026-10-04_190210.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:02:10",
+  "matched": 1725,
+  "functions": 4358,
+  "matched_bytes": 217341,
+  "game_bytes": 1755448,
+  "commit": "0d24b6b2"
+ },
+ {
+  "svg": "2026-10-04_191014.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:10:14",
+  "matched": 1729,
+  "functions": 4358,
+  "matched_bytes": 218006,
+  "game_bytes": 1755448,
+  "commit": "ef033dca"
+ },
+ {
+  "svg": "2026-10-04_192434.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:24:34",
+  "matched": 1731,
+  "functions": 4358,
+  "matched_bytes": 218404,
+  "game_bytes": 1755448,
+  "commit": "08731f97"
+ },
+ {
+  "svg": "2026-10-04_193238.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:32:38",
+  "matched": 1749,
+  "functions": 4358,
+  "matched_bytes": 220951,
+  "game_bytes": 1755448,
+  "commit": "1e661bf9"
+ },
+ {
+  "svg": "2026-10-04_193449.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:34:49",
+  "matched": 1753,
+  "functions": 4358,
+  "matched_bytes": 221609,
+  "game_bytes": 1755448,
+  "commit": "ca1ee8ee"
+ },
+ {
+  "svg": "2026-10-04_194958.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:49:58",
+  "matched": 1756,
+  "functions": 4358,
+  "matched_bytes": 222472,
+  "game_bytes": 1755448,
+  "commit": "990cc18a"
+ },
+ {
+  "svg": "2026-10-04_195020.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 19:50:20",
+  "matched": 1737,
+  "functions": 4358,
+  "matched_bytes": 219636,
+  "game_bytes": 1755448,
+  "commit": "dcedf02e"
+ },
+ {
+  "svg": "2026-10-04_201044.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:10:44",
+  "matched": 1763,
+  "functions": 4358,
+  "matched_bytes": 223808,
+  "game_bytes": 1755448,
+  "commit": "c57f91cb"
+ },
+ {
+  "svg": "2026-10-04_201129.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:11:29",
+  "matched": 1763,
+  "functions": 4358,
+  "matched_bytes": 223808,
+  "game_bytes": 1755448,
+  "commit": "27cb8809"
+ },
+ {
+  "svg": "2026-10-04_202407.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:24:07",
+  "matched": 1731,
+  "functions": 4358,
+  "matched_bytes": 222002,
+  "game_bytes": 1755448,
+  "commit": "5bc765a8"
+ },
+ {
+  "svg": "2026-10-04_202413.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:24:13",
+  "matched": 1767,
+  "functions": 4358,
+  "matched_bytes": 224984,
+  "game_bytes": 1755448,
+  "commit": "d56a878d"
+ },
+ {
+  "svg": "2026-10-04_203200.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:32:00",
+  "matched": 1770,
+  "functions": 4358,
+  "matched_bytes": 225981,
+  "game_bytes": 1755448,
+  "commit": "c7747f4b"
+ },
+ {
+  "svg": "2026-10-04_204223.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:42:23",
+  "matched": 1771,
+  "functions": 4358,
+  "matched_bytes": 226200,
+  "game_bytes": 1755448,
+  "commit": "8075b5e0"
+ },
+ {
+  "svg": "2026-10-04_204936.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:49:36",
+  "matched": 1775,
+  "functions": 4358,
+  "matched_bytes": 226679,
+  "game_bytes": 1755448,
+  "commit": "6ad4f5b3"
+ },
+ {
+  "svg": "2026-10-04_205222.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:52:22",
+  "matched": 1779,
+  "functions": 4358,
+  "matched_bytes": 227273,
+  "game_bytes": 1755448,
+  "commit": "0c512e42"
+ },
+ {
+  "svg": "2026-10-04_205901.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 20:59:01",
+  "matched": 1784,
+  "functions": 4358,
+  "matched_bytes": 227974,
+  "game_bytes": 1755448,
+  "commit": "06a556e2"
+ },
+ {
+  "svg": "2026-10-04_210532.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:05:32",
+  "matched": 1787,
+  "functions": 4358,
+  "matched_bytes": 228643,
+  "game_bytes": 1755448,
+  "commit": "586c9261"
+ },
+ {
+  "svg": "2026-10-04_211344.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:13:44",
+  "matched": 1789,
+  "functions": 4358,
+  "matched_bytes": 229006,
+  "game_bytes": 1755448,
+  "commit": "1e46cade"
+ },
+ {
+  "svg": "2026-10-04_212442.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:24:42",
+  "matched": 1793,
+  "functions": 4358,
+  "matched_bytes": 229874,
+  "game_bytes": 1755448,
+  "commit": "71c7a14e"
+ },
+ {
+  "svg": "2026-10-04_212523.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:25:23",
+  "matched": 1796,
+  "functions": 4358,
+  "matched_bytes": 230327,
+  "game_bytes": 1755448,
+  "commit": "68323132"
+ },
+ {
+  "svg": "2026-10-04_213620.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:36:20",
+  "matched": 1798,
+  "functions": 4358,
+  "matched_bytes": 230635,
+  "game_bytes": 1755448,
+  "commit": "2c5f385e"
+ },
+ {
+  "svg": "2026-10-04_213710.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:37:10",
+  "matched": 1803,
+  "functions": 4358,
+  "matched_bytes": 231600,
+  "game_bytes": 1755448,
+  "commit": "d76a071c"
+ },
+ {
+  "svg": "2026-10-04_213933.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:39:33",
+  "matched": 1804,
+  "functions": 4358,
+  "matched_bytes": 231772,
+  "game_bytes": 1755448,
+  "commit": "46df6d36"
+ },
+ {
+  "svg": "2026-10-04_214749.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:47:49",
+  "matched": 1814,
+  "functions": 4358,
+  "matched_bytes": 233122,
+  "game_bytes": 1755448,
+  "commit": "387b27a6"
+ },
+ {
+  "svg": "2026-10-04_215312.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:53:12",
+  "matched": 1819,
+  "functions": 4358,
+  "matched_bytes": 233616,
+  "game_bytes": 1755448,
+  "commit": "51b2e774"
+ },
+ {
+  "svg": "2026-10-04_215609.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 21:56:09",
+  "matched": 1786,
+  "functions": 4358,
+  "matched_bytes": 230168,
+  "game_bytes": 1755448,
+  "commit": "6041357b"
+ },
+ {
+  "svg": "2026-10-04_220019.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:00:19",
+  "matched": 1828,
+  "functions": 4358,
+  "matched_bytes": 234818,
+  "game_bytes": 1755448,
+  "commit": "6b6937a6"
+ },
+ {
+  "svg": "2026-10-04_220331.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:03:31",
+  "matched": 1831,
+  "functions": 4358,
+  "matched_bytes": 235162,
+  "game_bytes": 1755448,
+  "commit": "cef76218"
+ },
+ {
+  "svg": "2026-10-04_220703.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:07:03",
+  "matched": 1835,
+  "functions": 4358,
+  "matched_bytes": 235862,
+  "game_bytes": 1755448,
+  "commit": "69a8aea2"
+ },
+ {
+  "svg": "2026-10-04_221114.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:11:14",
+  "matched": 1840,
+  "functions": 4358,
+  "matched_bytes": 236432,
+  "game_bytes": 1755448,
+  "commit": "3ffa90c7"
+ },
+ {
+  "svg": "2026-10-04_222440.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:24:40",
+  "matched": 1832,
+  "functions": 4358,
+  "matched_bytes": 235488,
+  "game_bytes": 1755448,
+  "commit": "8d57afee"
+ },
+ {
+  "svg": "2026-10-04_223203.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:32:03",
+  "matched": 1836,
+  "functions": 4358,
+  "matched_bytes": 235895,
+  "game_bytes": 1755448,
+  "commit": "52d6f049"
+ },
+ {
+  "svg": "2026-10-04_223624.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:36:24",
+  "matched": 1840,
+  "functions": 4358,
+  "matched_bytes": 236397,
+  "game_bytes": 1755448,
+  "commit": "b7a93351"
+ },
+ {
+  "svg": "2026-10-04_223812.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:38:12",
+  "matched": 1831,
+  "functions": 4358,
+  "matched_bytes": 236074,
+  "game_bytes": 1755448,
+  "commit": "3e7cdae3"
+ },
+ {
+  "svg": "2026-10-04_224036.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:40:36",
+  "matched": 1848,
+  "functions": 4358,
+  "matched_bytes": 237612,
+  "game_bytes": 1755448,
+  "commit": "12da802c"
+ },
+ {
+  "svg": "2026-10-04_224752.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:47:52",
+  "matched": 1853,
+  "functions": 4358,
+  "matched_bytes": 238401,
+  "game_bytes": 1755448,
+  "commit": "c17838ff"
+ },
+ {
+  "svg": "2026-10-04_225030.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:50:30",
+  "matched": 1841,
+  "functions": 4358,
+  "matched_bytes": 237538,
+  "game_bytes": 1755448,
+  "commit": "e417c958"
+ },
+ {
+  "svg": "2026-10-04_225129.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:51:29",
+  "matched": 1854,
+  "functions": 4358,
+  "matched_bytes": 238547,
+  "game_bytes": 1755448,
+  "commit": "bff97f56"
+ },
+ {
+  "svg": "2026-10-04_225358.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 22:53:58",
+  "matched": 1860,
+  "functions": 4358,
+  "matched_bytes": 239560,
+  "game_bytes": 1755448,
+  "commit": "2e247ea9"
+ },
+ {
+  "svg": "2026-10-04_230213.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 23:02:13",
+  "matched": 1862,
+  "functions": 4358,
+  "matched_bytes": 239902,
+  "game_bytes": 1755448,
+  "commit": "191eed19"
+ },
+ {
+  "svg": "2026-10-04_230242.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 23:02:42",
+  "matched": 1867,
+  "functions": 4358,
+  "matched_bytes": 240923,
+  "game_bytes": 1755448,
+  "commit": "ae12b285"
+ },
+ {
+  "svg": "2026-10-04_230454.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 23:04:54",
+  "matched": 1868,
+  "functions": 4358,
+  "matched_bytes": 241411,
+  "game_bytes": 1755448,
+  "commit": "2b482135"
+ },
+ {
+  "svg": "2026-10-04_232842.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 23:28:42",
+  "matched": 1872,
+  "functions": 4358,
+  "matched_bytes": 242164,
+  "game_bytes": 1755448,
+  "commit": "1f3e74aa"
+ },
+ {
+  "svg": "2026-10-04_232940.svg",
+  "date": "2026-10-04",
+  "time": "2026-10-04 23:29:40",
+  "matched": 1881,
+  "functions": 4358,
+  "matched_bytes": 243226,
+  "game_bytes": 1755448,
+  "commit": "37b1eb60"
+ },
+ {
+  "svg": "2026-10-05_001653.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:16:53",
+  "matched": 1887,
+  "functions": 4358,
+  "matched_bytes": 244496,
+  "game_bytes": 1755448,
+  "commit": "db6a3a79"
+ },
+ {
+  "svg": "2026-10-05_002447.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:24:47",
+  "matched": 1892,
+  "functions": 4358,
+  "matched_bytes": 245556,
+  "game_bytes": 1755448,
+  "commit": "ee511684"
+ },
+ {
+  "svg": "2026-10-05_002639.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:26:39",
+  "matched": 1894,
+  "functions": 4358,
+  "matched_bytes": 246028,
+  "game_bytes": 1755448,
+  "commit": "f817c204"
+ },
+ {
+  "svg": "2026-10-05_002800.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:28:00",
+  "matched": 1897,
+  "functions": 4358,
+  "matched_bytes": 246493,
+  "game_bytes": 1755448,
+  "commit": "b03f99b2"
+ },
+ {
+  "svg": "2026-10-05_003514.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:35:14",
+  "matched": 1902,
+  "functions": 4358,
+  "matched_bytes": 247774,
+  "game_bytes": 1755448,
+  "commit": "78e35064"
+ },
+ {
+  "svg": "2026-10-05_003633.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:36:33",
+  "matched": 1876,
+  "functions": 4358,
+  "matched_bytes": 244854,
+  "game_bytes": 1755448,
+  "commit": "77cfd3bd"
+ },
+ {
+  "svg": "2026-10-05_003813.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:38:13",
+  "matched": 1877,
+  "functions": 4358,
+  "matched_bytes": 245048,
+  "game_bytes": 1755448,
+  "commit": "f97e43eb"
+ },
+ {
+  "svg": "2026-10-05_004448.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:44:48",
+  "matched": 1882,
+  "functions": 4358,
+  "matched_bytes": 246185,
+  "game_bytes": 1755448,
+  "commit": "de91324f"
+ },
+ {
+  "svg": "2026-10-05_004612.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:46:12",
+  "matched": 1913,
+  "functions": 4358,
+  "matched_bytes": 250452,
+  "game_bytes": 1755448,
+  "commit": "483b49d3"
+ },
+ {
+  "svg": "2026-10-05_004635.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:46:35",
+  "matched": 1915,
+  "functions": 4358,
+  "matched_bytes": 250753,
+  "game_bytes": 1755448,
+  "commit": "f4b37789"
+ },
+ {
+  "svg": "2026-10-05_005412.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:54:12",
+  "matched": 1919,
+  "functions": 4358,
+  "matched_bytes": 251397,
+  "game_bytes": 1755448,
+  "commit": "b3e92353"
+ },
+ {
+  "svg": "2026-10-05_005713.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 00:57:13",
+  "matched": 1925,
+  "functions": 4358,
+  "matched_bytes": 252998,
+  "game_bytes": 1755448,
+  "commit": "f258a5de"
+ },
+ {
+  "svg": "2026-10-05_010156.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:01:56",
+  "matched": 1929,
+  "functions": 4358,
+  "matched_bytes": 253696,
+  "game_bytes": 1755448,
+  "commit": "97f1cbe8"
+ },
+ {
+  "svg": "2026-10-05_010636.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:06:36",
+  "matched": 1931,
+  "functions": 4358,
+  "matched_bytes": 254245,
+  "game_bytes": 1755448,
+  "commit": "e10682e6"
+ },
+ {
+  "svg": "2026-10-05_010912.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:09:12",
+  "matched": 1939,
+  "functions": 4358,
+  "matched_bytes": 255720,
+  "game_bytes": 1755448,
+  "commit": "42f682da"
+ },
+ {
+  "svg": "2026-10-05_011153.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:11:53",
+  "matched": 1940,
+  "functions": 4358,
+  "matched_bytes": 255996,
+  "game_bytes": 1755448,
+  "commit": "3f152448"
+ },
+ {
+  "svg": "2026-10-05_011923.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:19:23",
+  "matched": 1941,
+  "functions": 4358,
+  "matched_bytes": 256250,
+  "game_bytes": 1755448,
+  "commit": "43a7e3f7"
+ },
+ {
+  "svg": "2026-10-05_012630.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:26:30",
+  "matched": 1953,
+  "functions": 4358,
+  "matched_bytes": 258207,
+  "game_bytes": 1755448,
+  "commit": "702dd661"
+ },
+ {
+  "svg": "2026-10-05_013224.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:32:24",
+  "matched": 1960,
+  "functions": 4358,
+  "matched_bytes": 258914,
+  "game_bytes": 1755448,
+  "commit": "d09eb059"
+ },
+ {
+  "svg": "2026-10-05_013546.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:35:46",
+  "matched": 1956,
+  "functions": 4358,
+  "matched_bytes": 258202,
+  "game_bytes": 1755448,
+  "commit": "99b23f26"
+ },
+ {
+  "svg": "2026-10-05_013553.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:35:53",
+  "matched": 1963,
+  "functions": 4358,
+  "matched_bytes": 258930,
+  "game_bytes": 1755448,
+  "commit": "397baa22"
+ },
+ {
+  "svg": "2026-10-05_014028.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:40:28",
+  "matched": 1964,
+  "functions": 4358,
+  "matched_bytes": 259815,
+  "game_bytes": 1755448,
+  "commit": "cccfc276"
+ },
+ {
+  "svg": "2026-10-05_014054.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:40:54",
+  "matched": 1972,
+  "functions": 4358,
+  "matched_bytes": 260318,
+  "game_bytes": 1755448,
+  "commit": "81b9e9ec"
+ },
+ {
+  "svg": "2026-10-05_014139.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:41:39",
+  "matched": 1978,
+  "functions": 4358,
+  "matched_bytes": 261037,
+  "game_bytes": 1755448,
+  "commit": "e0339c67"
+ },
+ {
+  "svg": "2026-10-05_014655.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:46:55",
+  "matched": 1981,
+  "functions": 4358,
+  "matched_bytes": 261399,
+  "game_bytes": 1755448,
+  "commit": "8f59249a"
+ },
+ {
+  "svg": "2026-10-05_015155.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:51:55",
+  "matched": 1985,
+  "functions": 4358,
+  "matched_bytes": 261935,
+  "game_bytes": 1755448,
+  "commit": "2a2a1eea"
+ },
+ {
+  "svg": "2026-10-05_015233.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:52:33",
+  "matched": 1992,
+  "functions": 4358,
+  "matched_bytes": 262952,
+  "game_bytes": 1755448,
+  "commit": "24ad09d8"
+ },
+ {
+  "svg": "2026-10-05_015830.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 01:58:30",
+  "matched": 1982,
+  "functions": 4358,
+  "matched_bytes": 262181,
+  "game_bytes": 1755448,
+  "commit": "92087bef"
+ },
+ {
+  "svg": "2026-10-05_020329.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:03:29",
+  "matched": 1996,
+  "functions": 4358,
+  "matched_bytes": 263899,
+  "game_bytes": 1755448,
+  "commit": "86506392"
+ },
+ {
+  "svg": "2026-10-05_020506.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:05:06",
+  "matched": 1998,
+  "functions": 4358,
+  "matched_bytes": 264215,
+  "game_bytes": 1755448,
+  "commit": "b869607c"
+ },
+ {
+  "svg": "2026-10-05_020912.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:09:12",
+  "matched": 2001,
+  "functions": 4358,
+  "matched_bytes": 264854,
+  "game_bytes": 1755448,
+  "commit": "66ae602b"
+ },
+ {
+  "svg": "2026-10-05_023820.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:38:20",
+  "matched": 2001,
+  "functions": 4358,
+  "matched_bytes": 264854,
+  "game_bytes": 1755448,
+  "commit": "b235ab83"
+ },
+ {
+  "svg": "2026-10-05_024218.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:42:18",
+  "matched": 2007,
+  "functions": 4358,
+  "matched_bytes": 265524,
+  "game_bytes": 1755448,
+  "commit": "e4ae1475"
+ },
+ {
+  "svg": "2026-10-05_024359.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:43:59",
+  "matched": 2007,
+  "functions": 4358,
+  "matched_bytes": 265524,
+  "game_bytes": 1755448,
+  "commit": "b6b7140c"
+ },
+ {
+  "svg": "2026-10-05_024718.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:47:18",
+  "matched": 2012,
+  "functions": 4358,
+  "matched_bytes": 266315,
+  "game_bytes": 1755448,
+  "commit": "2f7b7f38"
+ },
+ {
+  "svg": "2026-10-05_025042.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:50:42",
+  "matched": 2014,
+  "functions": 4358,
+  "matched_bytes": 267190,
+  "game_bytes": 1755448,
+  "commit": "7c866789"
+ },
+ {
+  "svg": "2026-10-05_025319.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 02:53:19",
+  "matched": 2015,
+  "functions": 4358,
+  "matched_bytes": 267497,
+  "game_bytes": 1755448,
+  "commit": "c8d3b72b"
+ },
+ {
+  "svg": "2026-10-05_030018.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:00:18",
+  "matched": 2016,
+  "functions": 4358,
+  "matched_bytes": 267756,
+  "game_bytes": 1755448,
+  "commit": "34f95b5e"
+ },
+ {
+  "svg": "2026-10-05_030323.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:03:23",
+  "matched": 2017,
+  "functions": 4358,
+  "matched_bytes": 268040,
+  "game_bytes": 1755448,
+  "commit": "13f5c8db"
+ },
+ {
+  "svg": "2026-10-05_031525.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:15:25",
+  "matched": 2019,
+  "functions": 4358,
+  "matched_bytes": 268510,
+  "game_bytes": 1755448,
+  "commit": "c05da5ff"
+ },
+ {
+  "svg": "2026-10-05_031624.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:16:24",
+  "matched": 2020,
+  "functions": 4358,
+  "matched_bytes": 268888,
+  "game_bytes": 1755448,
+  "commit": "575260d6"
+ },
+ {
+  "svg": "2026-10-05_031657.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:16:57",
+  "matched": 2020,
+  "functions": 4358,
+  "matched_bytes": 268926,
+  "game_bytes": 1755448,
+  "commit": "bfec43ab"
+ },
+ {
+  "svg": "2026-10-05_032239.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:22:39",
+  "matched": 2035,
+  "functions": 4358,
+  "matched_bytes": 268989,
+  "game_bytes": 1755448,
+  "commit": "15468261"
+ },
+ {
+  "svg": "2026-10-05_032610.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:26:10",
+  "matched": 2042,
+  "functions": 4358,
+  "matched_bytes": 269043,
+  "game_bytes": 1755448,
+  "commit": "989fd75d"
+ },
+ {
+  "svg": "2026-10-05_032802.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:28:02",
+  "matched": 2057,
+  "functions": 4358,
+  "matched_bytes": 269129,
+  "game_bytes": 1755448,
+  "commit": "23deb398"
+ },
+ {
+  "svg": "2026-10-05_033033.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:30:33",
+  "matched": 2071,
+  "functions": 4358,
+  "matched_bytes": 269260,
+  "game_bytes": 1755448,
+  "commit": "cef265e3"
+ },
+ {
+  "svg": "2026-10-05_034319.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:43:19",
+  "matched": 2079,
+  "functions": 4358,
+  "matched_bytes": 269983,
+  "game_bytes": 1755448,
+  "commit": "74606386"
+ },
+ {
+  "svg": "2026-10-05_035955.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 03:59:55",
+  "matched": 2084,
+  "functions": 4358,
+  "matched_bytes": 270450,
+  "game_bytes": 1755448,
+  "commit": "79dd4b1e"
+ },
+ {
+  "svg": "2026-10-05_042629.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:26:29",
+  "matched": 2069,
+  "functions": 4358,
+  "matched_bytes": 268933,
+  "game_bytes": 1755448,
+  "commit": "3b1bac04"
+ },
+ {
+  "svg": "2026-10-05_042709.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:27:09",
+  "matched": 2086,
+  "functions": 4358,
+  "matched_bytes": 271155,
+  "game_bytes": 1755448,
+  "commit": "99a79943"
+ },
+ {
+  "svg": "2026-10-05_044007.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:40:07",
+  "matched": 2086,
+  "functions": 4358,
+  "matched_bytes": 271488,
+  "game_bytes": 1755448,
+  "commit": "6a0a3b06"
+ },
+ {
+  "svg": "2026-10-05_044058.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:40:58",
+  "matched": 2090,
+  "functions": 4358,
+  "matched_bytes": 271980,
+  "game_bytes": 1755448,
+  "commit": "35b435ab"
+ },
+ {
+  "svg": "2026-10-05_044147.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:41:47",
+  "matched": 2095,
+  "functions": 4358,
+  "matched_bytes": 272541,
+  "game_bytes": 1755448,
+  "commit": "6585c2a6"
+ },
+ {
+  "svg": "2026-10-05_045347.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:53:47",
+  "matched": 2098,
+  "functions": 4358,
+  "matched_bytes": 273231,
+  "game_bytes": 1755448,
+  "commit": "7f2f42d5"
+ },
+ {
+  "svg": "2026-10-05_045902.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 04:59:02",
+  "matched": 2101,
+  "functions": 4358,
+  "matched_bytes": 273971,
+  "game_bytes": 1755448,
+  "commit": "29aac1e1"
+ },
+ {
+  "svg": "2026-10-05_050152.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 05:01:52",
+  "matched": 2101,
+  "functions": 4358,
+  "matched_bytes": 273971,
+  "game_bytes": 1755448,
+  "commit": "be940593"
+ },
+ {
+  "svg": "2026-10-05_051040.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 05:10:40",
+  "matched": 2102,
+  "functions": 4358,
+  "matched_bytes": 274273,
+  "game_bytes": 1755448,
+  "commit": "308d50f1"
+ },
+ {
+  "svg": "2026-10-05_051813.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 05:18:13",
+  "matched": 2103,
+  "functions": 4358,
+  "matched_bytes": 274554,
+  "game_bytes": 1755448,
+  "commit": "52702f65"
+ },
+ {
+  "svg": "2026-10-05_061325.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 06:13:25",
+  "matched": 2104,
+  "functions": 4358,
+  "matched_bytes": 274561,
+  "game_bytes": 1755448,
+  "commit": "9df771be"
+ },
+ {
+  "svg": "2026-10-05_101837.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 10:18:37",
+  "matched": 2108,
+  "functions": 4358,
+  "matched_bytes": 276111,
+  "game_bytes": 1755448,
+  "commit": "92ecb620"
+ },
+ {
+  "svg": "2026-10-05_102425.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 10:24:25",
+  "matched": 2109,
+  "functions": 4358,
+  "matched_bytes": 276309,
+  "game_bytes": 1755448,
+  "commit": "cc15ea01"
+ },
+ {
+  "svg": "2026-10-05_103956.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 10:39:56",
+  "matched": 2112,
+  "functions": 4358,
+  "matched_bytes": 276361,
+  "game_bytes": 1755448,
+  "commit": "ce9ac943"
+ },
+ {
+  "svg": "2026-10-05_105334.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 10:53:34",
+  "matched": 2086,
+  "functions": 4358,
+  "matched_bytes": 274237,
+  "game_bytes": 1755448,
+  "commit": "9d41745a"
+ },
+ {
+  "svg": "2026-10-05_113259.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 11:32:59",
+  "matched": 2087,
+  "functions": 4358,
+  "matched_bytes": 274667,
+  "game_bytes": 1755448,
+  "commit": "bdbd5e03"
+ },
+ {
+  "svg": "2026-10-05_113352.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 11:33:52",
+  "matched": 2098,
+  "functions": 4358,
+  "matched_bytes": 277226,
+  "game_bytes": 1755448,
+  "commit": "a71ea9ea"
+ },
+ {
+  "svg": "2026-10-05_115012.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 11:50:12",
+  "matched": 2096,
+  "functions": 4358,
+  "matched_bytes": 277588,
+  "game_bytes": 1755448,
+  "commit": "ae40447f"
+ },
+ {
+  "svg": "2026-10-05_115342.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 11:53:42",
+  "matched": 2098,
+  "functions": 4358,
+  "matched_bytes": 278083,
+  "game_bytes": 1755448,
+  "commit": "ed2d5f46"
+ },
+ {
+  "svg": "2026-10-05_120637.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:06:37",
+  "matched": 2107,
+  "functions": 4358,
+  "matched_bytes": 279708,
+  "game_bytes": 1755448,
+  "commit": "7a39b7af"
+ },
+ {
+  "svg": "2026-10-05_120747.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:07:47",
+  "matched": 2131,
+  "functions": 4358,
+  "matched_bytes": 282716,
+  "game_bytes": 1755448,
+  "commit": "c7a6d6cd"
+ },
+ {
+  "svg": "2026-10-05_120927.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:09:27",
+  "matched": 2133,
+  "functions": 4358,
+  "matched_bytes": 283266,
+  "game_bytes": 1755448,
+  "commit": "4c78597c"
+ },
+ {
+  "svg": "2026-10-05_122138.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:21:38",
+  "matched": 2135,
+  "functions": 4358,
+  "matched_bytes": 283993,
+  "game_bytes": 1755448,
+  "commit": "7c9d17c1"
+ },
+ {
+  "svg": "2026-10-05_122241.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:22:41",
+  "matched": 2136,
+  "functions": 4358,
+  "matched_bytes": 284252,
+  "game_bytes": 1755448,
+  "commit": "7c5b7870"
+ },
+ {
+  "svg": "2026-10-05_122755.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:27:55",
+  "matched": 2140,
+  "functions": 4358,
+  "matched_bytes": 284840,
+  "game_bytes": 1755448,
+  "commit": "df0524e3"
+ },
+ {
+  "svg": "2026-10-05_124135.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:41:35",
+  "matched": 2141,
+  "functions": 4358,
+  "matched_bytes": 285142,
+  "game_bytes": 1755448,
+  "commit": "c50bb082"
+ },
+ {
+  "svg": "2026-10-05_125231.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:52:31",
+  "matched": 2141,
+  "functions": 4358,
+  "matched_bytes": 285142,
+  "game_bytes": 1755448,
+  "commit": "cbea696e"
+ },
+ {
+  "svg": "2026-10-05_125759.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 12:57:59",
+  "matched": 2146,
+  "functions": 4358,
+  "matched_bytes": 286550,
+  "game_bytes": 1755448,
+  "commit": "d3c5dba5"
+ },
+ {
+  "svg": "2026-10-05_130224.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 13:02:24",
+  "matched": 2152,
+  "functions": 4358,
+  "matched_bytes": 287226,
+  "game_bytes": 1755448,
+  "commit": "6d343099"
+ },
+ {
+  "svg": "2026-10-05_130437.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 13:04:37",
+  "matched": 2156,
+  "functions": 4358,
+  "matched_bytes": 288077,
+  "game_bytes": 1755448,
+  "commit": "ab5926e0"
+ },
+ {
+  "svg": "2026-10-05_140051.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:00:51",
+  "matched": 2159,
+  "functions": 4358,
+  "matched_bytes": 288785,
+  "game_bytes": 1755448,
+  "commit": "e1ac40f2"
+ },
+ {
+  "svg": "2026-10-05_140248.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:02:48",
+  "matched": 2159,
+  "functions": 4358,
+  "matched_bytes": 288785,
+  "game_bytes": 1755448,
+  "commit": "7aa30be8"
+ },
+ {
+  "svg": "2026-10-05_140418.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:04:18",
+  "matched": 2161,
+  "functions": 4358,
+  "matched_bytes": 288992,
+  "game_bytes": 1755448,
+  "commit": "1e5a970c"
+ },
+ {
+  "svg": "2026-10-05_140653.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:06:53",
+  "matched": 2163,
+  "functions": 4358,
+  "matched_bytes": 289409,
+  "game_bytes": 1755448,
+  "commit": "6e697590"
+ },
+ {
+  "svg": "2026-10-05_141634.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:16:34",
+  "matched": 2163,
+  "functions": 4358,
+  "matched_bytes": 289409,
+  "game_bytes": 1755448,
+  "commit": "fd558fb7"
+ },
+ {
+  "svg": "2026-10-05_142643.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:26:43",
+  "matched": 2171,
+  "functions": 4358,
+  "matched_bytes": 291587,
+  "game_bytes": 1755448,
+  "commit": "2e08fbf4"
+ },
+ {
+  "svg": "2026-10-05_145155.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:51:55",
+  "matched": 2176,
+  "functions": 4358,
+  "matched_bytes": 293340,
+  "game_bytes": 1755448,
+  "commit": "e0499696"
+ },
+ {
+  "svg": "2026-10-05_145429.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 14:54:29",
+  "matched": 2183,
+  "functions": 4358,
+  "matched_bytes": 294382,
+  "game_bytes": 1755448,
+  "commit": "93de4d79"
+ },
+ {
+  "svg": "2026-10-05_150014.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 15:00:14",
+  "matched": 2184,
+  "functions": 4358,
+  "matched_bytes": 294685,
+  "game_bytes": 1755448,
+  "commit": "288fb4f7"
+ },
+ {
+  "svg": "2026-10-05_150909.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 15:09:09",
+  "matched": 2184,
+  "functions": 4358,
+  "matched_bytes": 294685,
+  "game_bytes": 1755448,
+  "commit": "04c2ba91"
+ },
+ {
+  "svg": "2026-10-05_151112.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 15:11:12",
+  "matched": 2185,
+  "functions": 4358,
+  "matched_bytes": 294747,
+  "game_bytes": 1755448,
+  "commit": "8c411671"
+ },
+ {
+  "svg": "2026-10-05_151321.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 15:13:21",
+  "matched": 2189,
+  "functions": 4358,
+  "matched_bytes": 296215,
+  "game_bytes": 1755448,
+  "commit": "685a7e31"
+ },
+ {
+  "svg": "2026-10-05_151624.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 15:16:24",
+  "matched": 2189,
+  "functions": 4358,
+  "matched_bytes": 296215,
+  "game_bytes": 1755448,
+  "commit": "21c14c36"
+ },
+ {
+  "svg": "2026-10-05_160218.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 16:02:18",
+  "matched": 2194,
+  "functions": 4358,
+  "matched_bytes": 297871,
+  "game_bytes": 1755448,
+  "commit": "cdb3797b"
+ },
+ {
+  "svg": "2026-10-05_162133.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 16:21:33",
+  "matched": 2191,
+  "functions": 4358,
+  "matched_bytes": 297893,
+  "game_bytes": 1755448,
+  "commit": "e6a46b6a"
+ },
+ {
+  "svg": "2026-10-05_162142.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 16:21:42",
+  "matched": 2195,
+  "functions": 4358,
+  "matched_bytes": 298119,
+  "game_bytes": 1755448,
+  "commit": "d6ca34ec"
+ },
+ {
+  "svg": "2026-10-05_171803.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 17:18:03",
+  "matched": 2199,
+  "functions": 4358,
+  "matched_bytes": 299350,
+  "game_bytes": 1755448,
+  "commit": "1d67e1a8"
+ },
+ {
+  "svg": "2026-10-05_173831.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 17:38:31",
+  "matched": 2204,
+  "functions": 4358,
+  "matched_bytes": 300855,
+  "game_bytes": 1755448,
+  "commit": "022a10ac"
+ },
+ {
+  "svg": "2026-10-05_174823.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 17:48:23",
+  "matched": 2205,
+  "functions": 4358,
+  "matched_bytes": 301346,
+  "game_bytes": 1755448,
+  "commit": "ee8e9809"
+ },
+ {
+  "svg": "2026-10-05_175730.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 17:57:30",
+  "matched": 2207,
+  "functions": 4358,
+  "matched_bytes": 301827,
+  "game_bytes": 1755448,
+  "commit": "55f533ab"
+ },
+ {
+  "svg": "2026-10-05_181121.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:11:21",
+  "matched": 2178,
+  "functions": 4358,
+  "matched_bytes": 298430,
+  "game_bytes": 1755448,
+  "commit": "c4c56bb6"
+ },
+ {
+  "svg": "2026-10-05_181122.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:11:22",
+  "matched": 2174,
+  "functions": 4358,
+  "matched_bytes": 297900,
+  "game_bytes": 1755448,
+  "commit": "3c59c835"
+ },
+ {
+  "svg": "2026-10-05_181123.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:11:23",
+  "matched": 2164,
+  "functions": 4358,
+  "matched_bytes": 296839,
+  "game_bytes": 1755448,
+  "commit": "23d0186c"
+ },
+ {
+  "svg": "2026-10-05_181124.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:11:24",
+  "matched": 2092,
+  "functions": 4358,
+  "matched_bytes": 286953,
+  "game_bytes": 1755448,
+  "commit": "a23b1deb"
+ },
+ {
+  "svg": "2026-10-05_181237.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:12:37",
+  "matched": 2213,
+  "functions": 4358,
+  "matched_bytes": 304388,
+  "game_bytes": 1755448,
+  "commit": "771f1acb"
+ },
+ {
+  "svg": "2026-10-05_181711.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:17:11",
+  "matched": 2213,
+  "functions": 4358,
+  "matched_bytes": 304388,
+  "game_bytes": 1755448,
+  "commit": "9218f384"
+ },
+ {
+  "svg": "2026-10-05_181712.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:17:12",
+  "matched": 2213,
+  "functions": 4358,
+  "matched_bytes": 304388,
+  "game_bytes": 1755448,
+  "commit": "cd57985f"
+ },
+ {
+  "svg": "2026-10-05_181834.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:18:34",
+  "matched": 2215,
+  "functions": 4358,
+  "matched_bytes": 305055,
+  "game_bytes": 1755448,
+  "commit": "671174ed"
+ },
+ {
+  "svg": "2026-10-05_181835.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:18:35",
+  "matched": 2217,
+  "functions": 4358,
+  "matched_bytes": 305850,
+  "game_bytes": 1755448,
+  "commit": "c3aee884"
+ },
+ {
+  "svg": "2026-10-05_182421.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:24:21",
+  "matched": 2218,
+  "functions": 4358,
+  "matched_bytes": 306205,
+  "game_bytes": 1755448,
+  "commit": "ed0e0e82"
+ },
+ {
+  "svg": "2026-10-05_182423.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:24:23",
+  "matched": 2219,
+  "functions": 4358,
+  "matched_bytes": 306635,
+  "game_bytes": 1755448,
+  "commit": "907eba76"
+ },
+ {
+  "svg": "2026-10-05_182432.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:24:32",
+  "matched": 2219,
+  "functions": 4358,
+  "matched_bytes": 306635,
+  "game_bytes": 1755448,
+  "commit": "fa5ad28b"
+ },
+ {
+  "svg": "2026-10-05_182537.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:25:37",
+  "matched": 2220,
+  "functions": 4358,
+  "matched_bytes": 306950,
+  "game_bytes": 1755448,
+  "commit": "64699a89"
+ },
+ {
+  "svg": "2026-10-05_182626.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:26:26",
+  "matched": 2221,
+  "functions": 4358,
+  "matched_bytes": 307494,
+  "game_bytes": 1755448,
+  "commit": "bfa2eb7e"
+ },
+ {
+  "svg": "2026-10-05_182938.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:29:38",
+  "matched": 2221,
+  "functions": 4358,
+  "matched_bytes": 307494,
+  "game_bytes": 1755448,
+  "commit": "0ba39dfd"
+ },
+ {
+  "svg": "2026-10-05_184444.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:44:44",
+  "matched": 2223,
+  "functions": 4358,
+  "matched_bytes": 308183,
+  "game_bytes": 1755448,
+  "commit": "2a9c783e"
+ },
+ {
+  "svg": "2026-10-05_184739.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:47:39",
+  "matched": 2225,
+  "functions": 4358,
+  "matched_bytes": 309438,
+  "game_bytes": 1755448,
+  "commit": "a9299e91"
+ },
+ {
+  "svg": "2026-10-05_185000.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:50:00",
+  "matched": 2226,
+  "functions": 4358,
+  "matched_bytes": 309891,
+  "game_bytes": 1755448,
+  "commit": "ded741f3"
+ },
+ {
+  "svg": "2026-10-05_185108.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:51:08",
+  "matched": 2228,
+  "functions": 4358,
+  "matched_bytes": 310451,
+  "game_bytes": 1755448,
+  "commit": "6b61217b"
+ },
+ {
+  "svg": "2026-10-05_185132.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:51:32",
+  "matched": 2230,
+  "functions": 4358,
+  "matched_bytes": 311093,
+  "game_bytes": 1755448,
+  "commit": "3239df60"
+ },
+ {
+  "svg": "2026-10-05_185224.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:52:24",
+  "matched": 2230,
+  "functions": 4358,
+  "matched_bytes": 311093,
+  "game_bytes": 1755448,
+  "commit": "f3e64586"
+ },
+ {
+  "svg": "2026-10-05_185333.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:53:33",
+  "matched": 2230,
+  "functions": 4358,
+  "matched_bytes": 311093,
+  "game_bytes": 1755448,
+  "commit": "8ee6eb68"
+ },
+ {
+  "svg": "2026-10-05_185551.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 18:55:51",
+  "matched": 2231,
+  "functions": 4358,
+  "matched_bytes": 311817,
+  "game_bytes": 1755448,
+  "commit": "bd862af7"
+ },
+ {
+  "svg": "2026-10-05_191136.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:11:36",
+  "matched": 2233,
+  "functions": 4358,
+  "matched_bytes": 312397,
+  "game_bytes": 1755448,
+  "commit": "a6af7dd4"
+ },
+ {
+  "svg": "2026-10-05_191355.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:13:55",
+  "matched": 2233,
+  "functions": 4358,
+  "matched_bytes": 312397,
+  "game_bytes": 1755448,
+  "commit": "e4bc5288"
+ },
+ {
+  "svg": "2026-10-05_191521.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:15:21",
+  "matched": 2236,
+  "functions": 4358,
+  "matched_bytes": 313430,
+  "game_bytes": 1755448,
+  "commit": "189ef35f"
+ },
+ {
+  "svg": "2026-10-05_191906.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:19:06",
+  "matched": 2206,
+  "functions": 4358,
+  "matched_bytes": 309031,
+  "game_bytes": 1755448,
+  "commit": "d28269ac"
+ },
+ {
+  "svg": "2026-10-05_191937.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:19:37",
+  "matched": 2238,
+  "functions": 4358,
+  "matched_bytes": 314211,
+  "game_bytes": 1755448,
+  "commit": "ea3fa73b"
+ },
+ {
+  "svg": "2026-10-05_192147.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:21:47",
+  "matched": 2240,
+  "functions": 4358,
+  "matched_bytes": 314957,
+  "game_bytes": 1755448,
+  "commit": "79c6930c"
+ },
+ {
+  "svg": "2026-10-05_192319.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:23:19",
+  "matched": 2219,
+  "functions": 4358,
+  "matched_bytes": 312321,
+  "game_bytes": 1755448,
+  "commit": "0b9621d4"
+ },
+ {
+  "svg": "2026-10-05_193736.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:37:36",
+  "matched": 2219,
+  "functions": 4358,
+  "matched_bytes": 312321,
+  "game_bytes": 1755448,
+  "commit": "272cc028"
+ },
+ {
+  "svg": "2026-10-05_193819.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:38:19",
+  "matched": 2212,
+  "functions": 4358,
+  "matched_bytes": 312071,
+  "game_bytes": 1755448,
+  "commit": "e946e484"
+ },
+ {
+  "svg": "2026-10-05_193908.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:39:08",
+  "matched": 2212,
+  "functions": 4358,
+  "matched_bytes": 312071,
+  "game_bytes": 1755448,
+  "commit": "8a4105e4"
+ },
+ {
+  "svg": "2026-10-05_193947.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:39:47",
+  "matched": 2223,
+  "functions": 4358,
+  "matched_bytes": 313902,
+  "game_bytes": 1755448,
+  "commit": "ca8fd1cb"
+ },
+ {
+  "svg": "2026-10-05_194113.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:41:13",
+  "matched": 2226,
+  "functions": 4358,
+  "matched_bytes": 314327,
+  "game_bytes": 1755448,
+  "commit": "b3522930"
+ },
+ {
+  "svg": "2026-10-05_194133.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:41:33",
+  "matched": 2229,
+  "functions": 4358,
+  "matched_bytes": 315591,
+  "game_bytes": 1755448,
+  "commit": "79dfd4ef"
+ },
+ {
+  "svg": "2026-10-05_194140.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:41:40",
+  "matched": 2230,
+  "functions": 4358,
+  "matched_bytes": 316233,
+  "game_bytes": 1755448,
+  "commit": "e18a3b1d"
+ },
+ {
+  "svg": "2026-10-05_194156.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:41:56",
+  "matched": 2240,
+  "functions": 4358,
+  "matched_bytes": 317462,
+  "game_bytes": 1755448,
+  "commit": "0ef2e181"
+ },
+ {
+  "svg": "2026-10-05_195807.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:58:07",
+  "matched": 2240,
+  "functions": 4358,
+  "matched_bytes": 317462,
+  "game_bytes": 1755448,
+  "commit": "62907525"
+ },
+ {
+  "svg": "2026-10-05_195830.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:58:30",
+  "matched": 2240,
+  "functions": 4358,
+  "matched_bytes": 317462,
+  "game_bytes": 1755448,
+  "commit": "43f14916"
+ },
+ {
+  "svg": "2026-10-05_195859.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 19:58:59",
+  "matched": 2241,
+  "functions": 4358,
+  "matched_bytes": 317807,
+  "game_bytes": 1755448,
+  "commit": "e94a3d7a"
+ },
+ {
+  "svg": "2026-10-05_200000.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:00:00",
+  "matched": 2245,
+  "functions": 4358,
+  "matched_bytes": 319215,
+  "game_bytes": 1755448,
+  "commit": "9206d093"
+ },
+ {
+  "svg": "2026-10-05_200024.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:00:24",
+  "matched": 2246,
+  "functions": 4358,
+  "matched_bytes": 319862,
+  "game_bytes": 1755448,
+  "commit": "877005cc"
+ },
+ {
+  "svg": "2026-10-05_200113.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:01:13",
+  "matched": 2248,
+  "functions": 4358,
+  "matched_bytes": 321015,
+  "game_bytes": 1755448,
+  "commit": "4b6b75df"
+ },
+ {
+  "svg": "2026-10-05_200252.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:02:52",
+  "matched": 2248,
+  "functions": 4358,
+  "matched_bytes": 321015,
+  "game_bytes": 1755448,
+  "commit": "4c9467b1"
+ },
+ {
+  "svg": "2026-10-05_200517.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:05:17",
+  "matched": 2249,
+  "functions": 4358,
+  "matched_bytes": 321240,
+  "game_bytes": 1755448,
+  "commit": "21c6fc23"
+ },
+ {
+  "svg": "2026-10-05_201055.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:10:55",
+  "matched": 2250,
+  "functions": 4358,
+  "matched_bytes": 321694,
+  "game_bytes": 1755448,
+  "commit": "82c3ced9"
+ },
+ {
+  "svg": "2026-10-05_201200.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:12:00",
+  "matched": 2251,
+  "functions": 4358,
+  "matched_bytes": 322102,
+  "game_bytes": 1755448,
+  "commit": "67657739"
+ },
+ {
+  "svg": "2026-10-05_201934.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:19:34",
+  "matched": 2251,
+  "functions": 4358,
+  "matched_bytes": 322102,
+  "game_bytes": 1755448,
+  "commit": "15544491"
+ },
+ {
+  "svg": "2026-10-05_202012.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:20:12",
+  "matched": 2251,
+  "functions": 4358,
+  "matched_bytes": 322102,
+  "game_bytes": 1755448,
+  "commit": "b9734d79"
+ },
+ {
+  "svg": "2026-10-05_202055.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:20:55",
+  "matched": 2251,
+  "functions": 4358,
+  "matched_bytes": 322102,
+  "game_bytes": 1755448,
+  "commit": "0b854883"
+ },
+ {
+  "svg": "2026-10-05_202129.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:21:29",
+  "matched": 2245,
+  "functions": 4358,
+  "matched_bytes": 321244,
+  "game_bytes": 1755448,
+  "commit": "80e29727"
+ },
+ {
+  "svg": "2026-10-05_202200.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:22:00",
+  "matched": 2253,
+  "functions": 4358,
+  "matched_bytes": 323103,
+  "game_bytes": 1755448,
+  "commit": "a8ef3dc6"
+ },
+ {
+  "svg": "2026-10-05_202528.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:25:28",
+  "matched": 2253,
+  "functions": 4358,
+  "matched_bytes": 323103,
+  "game_bytes": 1755448,
+  "commit": "bd0709a0"
+ },
+ {
+  "svg": "2026-10-05_203251.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:32:51",
+  "matched": 2252,
+  "functions": 4358,
+  "matched_bytes": 322994,
+  "game_bytes": 1755448,
+  "commit": "a9b5f013"
+ },
+ {
+  "svg": "2026-10-05_203423.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:34:23",
+  "matched": 2264,
+  "functions": 4358,
+  "matched_bytes": 324623,
+  "game_bytes": 1755448,
+  "commit": "ab898d0d"
+ },
+ {
+  "svg": "2026-10-05_203625.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:36:25",
+  "matched": 2266,
+  "functions": 4358,
+  "matched_bytes": 325561,
+  "game_bytes": 1755448,
+  "commit": "1c662469"
+ },
+ {
+  "svg": "2026-10-05_204036.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:40:36",
+  "matched": 2269,
+  "functions": 4358,
+  "matched_bytes": 327234,
+  "game_bytes": 1755448,
+  "commit": "b901251e"
+ },
+ {
+  "svg": "2026-10-05_204037.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:40:37",
+  "matched": 2288,
+  "functions": 4358,
+  "matched_bytes": 332647,
+  "game_bytes": 1755448,
+  "commit": "a1cbcabb"
+ },
+ {
+  "svg": "2026-10-05_204103.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:41:03",
+  "matched": 2291,
+  "functions": 4358,
+  "matched_bytes": 333525,
+  "game_bytes": 1755448,
+  "commit": "58bd3bf5"
+ },
+ {
+  "svg": "2026-10-05_204139.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:41:39",
+  "matched": 2291,
+  "functions": 4358,
+  "matched_bytes": 333525,
+  "game_bytes": 1755448,
+  "commit": "65453588"
+ },
+ {
+  "svg": "2026-10-05_204226.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:42:26",
+  "matched": 2292,
+  "functions": 4358,
+  "matched_bytes": 334184,
+  "game_bytes": 1755448,
+  "commit": "9f7e33b8"
+ },
+ {
+  "svg": "2026-10-05_205238.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:52:38",
+  "matched": 2293,
+  "functions": 4358,
+  "matched_bytes": 334598,
+  "game_bytes": 1755448,
+  "commit": "f2aec447"
+ },
+ {
+  "svg": "2026-10-05_205319.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 20:53:19",
+  "matched": 2293,
+  "functions": 4358,
+  "matched_bytes": 334598,
+  "game_bytes": 1755448,
+  "commit": "5c195e9c"
+ },
+ {
+  "svg": "2026-10-05_235548.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 23:55:48",
+  "matched": 2293,
+  "functions": 4358,
+  "matched_bytes": 334598,
+  "game_bytes": 1755448,
+  "commit": "69f7a975"
+ },
+ {
+  "svg": "2026-10-05_235617.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 23:56:17",
+  "matched": 2295,
+  "functions": 4358,
+  "matched_bytes": 335272,
+  "game_bytes": 1755448,
+  "commit": "76900f69"
+ },
+ {
+  "svg": "2026-10-05_235659.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 23:56:59",
+  "matched": 2296,
+  "functions": 4358,
+  "matched_bytes": 335850,
+  "game_bytes": 1755448,
+  "commit": "be60b5d6"
+ },
+ {
+  "svg": "2026-10-05_235911.svg",
+  "date": "2026-10-05",
+  "time": "2026-10-05 23:59:11",
+  "matched": 2298,
+  "functions": 4358,
+  "matched_bytes": 336553,
+  "game_bytes": 1755448,
+  "commit": "58380bf4"
+ },
+ {
+  "svg": "2026-10-06_000917.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:09:17",
+  "matched": 2298,
+  "functions": 4358,
+  "matched_bytes": 336553,
+  "game_bytes": 1755448,
+  "commit": "73ace32b"
+ },
+ {
+  "svg": "2026-10-06_001355.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:13:55",
+  "matched": 2285,
+  "functions": 4358,
+  "matched_bytes": 334618,
+  "game_bytes": 1755448,
+  "commit": "803f3053"
+ },
+ {
+  "svg": "2026-10-06_002051.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:20:51",
+  "matched": 2287,
+  "functions": 4358,
+  "matched_bytes": 335756,
+  "game_bytes": 1755448,
+  "commit": "875880b3"
+ },
+ {
+  "svg": "2026-10-06_002258.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:22:58",
+  "matched": 2288,
+  "functions": 4358,
+  "matched_bytes": 336581,
+  "game_bytes": 1755448,
+  "commit": "fd310427"
+ },
+ {
+  "svg": "2026-10-06_002343.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:23:43",
+  "matched": 2288,
+  "functions": 4358,
+  "matched_bytes": 336581,
+  "game_bytes": 1755448,
+  "commit": "f0b3d167"
+ },
+ {
+  "svg": "2026-10-06_003923.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:39:23",
+  "matched": 2288,
+  "functions": 4358,
+  "matched_bytes": 336581,
+  "game_bytes": 1755448,
+  "commit": "0c925b1e"
+ },
+ {
+  "svg": "2026-10-06_003939.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:39:39",
+  "matched": 2274,
+  "functions": 4358,
+  "matched_bytes": 334153,
+  "game_bytes": 1755448,
+  "commit": "6a361097"
+ },
+ {
+  "svg": "2026-10-06_004205.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:42:05",
+  "matched": 2275,
+  "functions": 4358,
+  "matched_bytes": 334187,
+  "game_bytes": 1755448,
+  "commit": "f4790265"
+ },
+ {
+  "svg": "2026-10-06_004516.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:45:16",
+  "matched": 2290,
+  "functions": 4358,
+  "matched_bytes": 337714,
+  "game_bytes": 1755448,
+  "commit": "223dd2bd"
+ },
+ {
+  "svg": "2026-10-06_004950.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:49:50",
+  "matched": 2290,
+  "functions": 4358,
+  "matched_bytes": 337714,
+  "game_bytes": 1755448,
+  "commit": "99a24eff"
+ },
+ {
+  "svg": "2026-10-06_005431.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 00:54:31",
+  "matched": 2291,
+  "functions": 4358,
+  "matched_bytes": 338071,
+  "game_bytes": 1755448,
+  "commit": "1806ae7e"
+ },
+ {
+  "svg": "2026-10-06_010148.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:01:48",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "4b0891cd"
+ },
+ {
+  "svg": "2026-10-06_010508.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:05:08",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "da3ed15f"
+ },
+ {
+  "svg": "2026-10-06_010627.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:06:27",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "ebef6a0c"
+ },
+ {
+  "svg": "2026-10-06_011427.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:14:27",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "932bfedf"
+ },
+ {
+  "svg": "2026-10-06_012052.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:20:52",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "968db838"
+ },
+ {
+  "svg": "2026-10-06_012231.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:22:31",
+  "matched": 2304,
+  "functions": 4358,
+  "matched_bytes": 340006,
+  "game_bytes": 1755448,
+  "commit": "73b6517f"
+ },
+ {
+  "svg": "2026-10-06_013109.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:31:09",
+  "matched": 2305,
+  "functions": 4358,
+  "matched_bytes": 341162,
+  "game_bytes": 1755448,
+  "commit": "12278326"
+ },
+ {
+  "svg": "2026-10-06_013619.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:36:19",
+  "matched": 2305,
+  "functions": 4358,
+  "matched_bytes": 341162,
+  "game_bytes": 1755448,
+  "commit": "62e92a8b"
+ },
+ {
+  "svg": "2026-10-06_013647.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:36:47",
+  "matched": 2305,
+  "functions": 4358,
+  "matched_bytes": 341162,
+  "game_bytes": 1755448,
+  "commit": "d2b10830"
+ },
+ {
+  "svg": "2026-10-06_013953.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:39:53",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 343801,
+  "game_bytes": 1755448,
+  "commit": "d6dc8f84"
+ },
+ {
+  "svg": "2026-10-06_014509.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:45:09",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 343801,
+  "game_bytes": 1755448,
+  "commit": "106538ad"
+ },
+ {
+  "svg": "2026-10-06_015219.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:52:19",
+  "matched": 2315,
+  "functions": 4358,
+  "matched_bytes": 344232,
+  "game_bytes": 1755448,
+  "commit": "e1b54964"
+ },
+ {
+  "svg": "2026-10-06_015640.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 01:56:40",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 344601,
+  "game_bytes": 1755448,
+  "commit": "18a20220"
+ },
+ {
+  "svg": "2026-10-06_020543.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:05:43",
+  "matched": 2317,
+  "functions": 4358,
+  "matched_bytes": 345044,
+  "game_bytes": 1755448,
+  "commit": "fd42bc34"
+ },
+ {
+  "svg": "2026-10-06_020757.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:07:57",
+  "matched": 2319,
+  "functions": 4358,
+  "matched_bytes": 345306,
+  "game_bytes": 1755448,
+  "commit": "f90246e2"
+ },
+ {
+  "svg": "2026-10-06_021208.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:12:08",
+  "matched": 2311,
+  "functions": 4358,
+  "matched_bytes": 343782,
+  "game_bytes": 1755448,
+  "commit": "d1d19b54"
+ },
+ {
+  "svg": "2026-10-06_021410.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:14:10",
+  "matched": 2311,
+  "functions": 4358,
+  "matched_bytes": 343782,
+  "game_bytes": 1755448,
+  "commit": "1e5a3434"
+ },
+ {
+  "svg": "2026-10-06_022435.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:24:35",
+  "matched": 2311,
+  "functions": 4358,
+  "matched_bytes": 343782,
+  "game_bytes": 1755448,
+  "commit": "d0609f30"
+ },
+ {
+  "svg": "2026-10-06_022554.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:25:54",
+  "matched": 2311,
+  "functions": 4358,
+  "matched_bytes": 343782,
+  "game_bytes": 1755448,
+  "commit": "2bf60da3"
+ },
+ {
+  "svg": "2026-10-06_022848.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:28:48",
+  "matched": 2313,
+  "functions": 4358,
+  "matched_bytes": 345233,
+  "game_bytes": 1755448,
+  "commit": "fa2801e3"
+ },
+ {
+  "svg": "2026-10-06_023147.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:31:47",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 346024,
+  "game_bytes": 1755448,
+  "commit": "77896d7a"
+ },
+ {
+  "svg": "2026-10-06_024423.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:44:23",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 346024,
+  "game_bytes": 1755448,
+  "commit": "e492da87"
+ },
+ {
+  "svg": "2026-10-06_024544.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:45:44",
+  "matched": 2279,
+  "functions": 4358,
+  "matched_bytes": 341048,
+  "game_bytes": 1755448,
+  "commit": "17e6f827"
+ },
+ {
+  "svg": "2026-10-06_025318.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:53:18",
+  "matched": 2279,
+  "functions": 4358,
+  "matched_bytes": 341048,
+  "game_bytes": 1755448,
+  "commit": "696c0c78"
+ },
+ {
+  "svg": "2026-10-06_025348.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:53:48",
+  "matched": 2280,
+  "functions": 4358,
+  "matched_bytes": 341780,
+  "game_bytes": 1755448,
+  "commit": "fc8cbc5c"
+ },
+ {
+  "svg": "2026-10-06_025411.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 02:54:11",
+  "matched": 2317,
+  "functions": 4358,
+  "matched_bytes": 347202,
+  "game_bytes": 1755448,
+  "commit": "bc494f38"
+ },
+ {
+  "svg": "2026-10-06_030032.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:00:32",
+  "matched": 2317,
+  "functions": 4358,
+  "matched_bytes": 347202,
+  "game_bytes": 1755448,
+  "commit": "cb1f8caf"
+ },
+ {
+  "svg": "2026-10-06_032325.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:23:25",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 348726,
+  "game_bytes": 1755448,
+  "commit": "100c2190"
+ },
+ {
+  "svg": "2026-10-06_032504.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:25:04",
+  "matched": 2315,
+  "functions": 4358,
+  "matched_bytes": 347165,
+  "game_bytes": 1755448,
+  "commit": "2caf7ae5"
+ },
+ {
+  "svg": "2026-10-06_032550.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:25:50",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "09461238"
+ },
+ {
+  "svg": "2026-10-06_032631.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:26:31",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "9ca0cb7b"
+ },
+ {
+  "svg": "2026-10-06_033534.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:35:34",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "bd180054"
+ },
+ {
+  "svg": "2026-10-06_033951.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:39:51",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "62e984bf"
+ },
+ {
+  "svg": "2026-10-06_034433.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:44:33",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "b5dd099b"
+ },
+ {
+  "svg": "2026-10-06_035255.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:52:55",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "7744d57a"
+ },
+ {
+  "svg": "2026-10-06_035520.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 03:55:20",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "e3ad6e01"
+ },
+ {
+  "svg": "2026-10-06_073913.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:39:13",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "9c0c0104"
+ },
+ {
+  "svg": "2026-10-06_073942.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:39:42",
+  "matched": 2328,
+  "functions": 4358,
+  "matched_bytes": 351340,
+  "game_bytes": 1755448,
+  "commit": "255f672a"
+ },
+ {
+  "svg": "2026-10-06_074009.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:40:09",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 352719,
+  "game_bytes": 1755448,
+  "commit": "1d0cbb12"
+ },
+ {
+  "svg": "2026-10-06_074126.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:41:26",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 352719,
+  "game_bytes": 1755448,
+  "commit": "95a1b8cc"
+ },
+ {
+  "svg": "2026-10-06_074543.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:45:43",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 352468,
+  "game_bytes": 1755448,
+  "commit": "ac0be0d8"
+ },
+ {
+  "svg": "2026-10-06_075552.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 07:55:52",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 352468,
+  "game_bytes": 1755448,
+  "commit": "b5f7ea45"
+ },
+ {
+  "svg": "2026-10-06_080126.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:01:26",
+  "matched": 2314,
+  "functions": 4358,
+  "matched_bytes": 352468,
+  "game_bytes": 1755448,
+  "commit": "85e6ee8e"
+ },
+ {
+  "svg": "2026-10-06_080238.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:02:38",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 353111,
+  "game_bytes": 1755448,
+  "commit": "4aeb15ec"
+ },
+ {
+  "svg": "2026-10-06_080339.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:03:39",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 353111,
+  "game_bytes": 1755448,
+  "commit": "4f5c93c1"
+ },
+ {
+  "svg": "2026-10-06_080445.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:04:45",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 353111,
+  "game_bytes": 1755448,
+  "commit": "30fe5965"
+ },
+ {
+  "svg": "2026-10-06_081355.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:13:55",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 353111,
+  "game_bytes": 1755448,
+  "commit": "3241ce1d"
+ },
+ {
+  "svg": "2026-10-06_081723.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:17:23",
+  "matched": 2317,
+  "functions": 4358,
+  "matched_bytes": 353224,
+  "game_bytes": 1755448,
+  "commit": "c344e223"
+ },
+ {
+  "svg": "2026-10-06_082350.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:23:50",
+  "matched": 2280,
+  "functions": 4358,
+  "matched_bytes": 347802,
+  "game_bytes": 1755448,
+  "commit": "c875e7e3"
+ },
+ {
+  "svg": "2026-10-06_082743.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:27:43",
+  "matched": 2311,
+  "functions": 4358,
+  "matched_bytes": 352749,
+  "game_bytes": 1755448,
+  "commit": "100dc2db"
+ },
+ {
+  "svg": "2026-10-06_083220.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:32:20",
+  "matched": 2319,
+  "functions": 4358,
+  "matched_bytes": 353946,
+  "game_bytes": 1755448,
+  "commit": "dd9a0851"
+ },
+ {
+  "svg": "2026-10-06_083326.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:33:26",
+  "matched": 2319,
+  "functions": 4358,
+  "matched_bytes": 353946,
+  "game_bytes": 1755448,
+  "commit": "a9a60f09"
+ },
+ {
+  "svg": "2026-10-06_084430.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:44:30",
+  "matched": 2319,
+  "functions": 4358,
+  "matched_bytes": 353946,
+  "game_bytes": 1755448,
+  "commit": "a7d40a50"
+ },
+ {
+  "svg": "2026-10-06_084614.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:46:14",
+  "matched": 2342,
+  "functions": 4358,
+  "matched_bytes": 357036,
+  "game_bytes": 1755448,
+  "commit": "42e4727a"
+ },
+ {
+  "svg": "2026-10-06_085359.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:53:59",
+  "matched": 2343,
+  "functions": 4358,
+  "matched_bytes": 357289,
+  "game_bytes": 1755448,
+  "commit": "a7796eb6"
+ },
+ {
+  "svg": "2026-10-06_085549.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 08:55:49",
+  "matched": 2343,
+  "functions": 4358,
+  "matched_bytes": 357289,
+  "game_bytes": 1755448,
+  "commit": "d2d55766"
+ },
+ {
+  "svg": "2026-10-06_090545.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:05:45",
+  "matched": 2343,
+  "functions": 4358,
+  "matched_bytes": 357289,
+  "game_bytes": 1755448,
+  "commit": "2aac67cb"
+ },
+ {
+  "svg": "2026-10-06_090859.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:08:59",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 358300,
+  "game_bytes": 1755448,
+  "commit": "47fb2f4a"
+ },
+ {
+  "svg": "2026-10-06_091935.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:19:35",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 358300,
+  "game_bytes": 1755448,
+  "commit": "56e02874"
+ },
+ {
+  "svg": "2026-10-06_092349.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:23:49",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 358300,
+  "game_bytes": 1755448,
+  "commit": "13a64311"
+ },
+ {
+  "svg": "2026-10-06_092505.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:25:05",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 358300,
+  "game_bytes": 1755448,
+  "commit": "e5e9c441"
+ },
+ {
+  "svg": "2026-10-06_092620.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:26:20",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 358300,
+  "game_bytes": 1755448,
+  "commit": "d1be892b"
+ },
+ {
+  "svg": "2026-10-06_094204.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:42:04",
+  "matched": 2331,
+  "functions": 4358,
+  "matched_bytes": 356365,
+  "game_bytes": 1755448,
+  "commit": "afe891d2"
+ },
+ {
+  "svg": "2026-10-06_095436.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:54:36",
+  "matched": 2331,
+  "functions": 4358,
+  "matched_bytes": 356365,
+  "game_bytes": 1755448,
+  "commit": "ecab7daa"
+ },
+ {
+  "svg": "2026-10-06_095601.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 09:56:01",
+  "matched": 2332,
+  "functions": 4358,
+  "matched_bytes": 356866,
+  "game_bytes": 1755448,
+  "commit": "12408224"
+ },
+ {
+  "svg": "2026-10-06_101434.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:14:34",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 355569,
+  "game_bytes": 1755448,
+  "commit": "b84ccf44"
+ },
+ {
+  "svg": "2026-10-06_101723.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:17:23",
+  "matched": 2316,
+  "functions": 4358,
+  "matched_bytes": 355569,
+  "game_bytes": 1755448,
+  "commit": "1986f88f"
+ },
+ {
+  "svg": "2026-10-06_101956.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:19:56",
+  "matched": 2329,
+  "functions": 4358,
+  "matched_bytes": 357504,
+  "game_bytes": 1755448,
+  "commit": "9f5e1659"
+ },
+ {
+  "svg": "2026-10-06_102249.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:22:49",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 358622,
+  "game_bytes": 1755448,
+  "commit": "61fe8678"
+ },
+ {
+  "svg": "2026-10-06_103828.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:38:28",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 358622,
+  "game_bytes": 1755448,
+  "commit": "ad31fca8"
+ },
+ {
+  "svg": "2026-10-06_104539.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:45:39",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 358622,
+  "game_bytes": 1755448,
+  "commit": "be0bbcbf"
+ },
+ {
+  "svg": "2026-10-06_105055.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:50:55",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 357070,
+  "game_bytes": 1755448,
+  "commit": "5304b49f"
+ },
+ {
+  "svg": "2026-10-06_105236.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:52:36",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 357070,
+  "game_bytes": 1755448,
+  "commit": "0e402922"
+ },
+ {
+  "svg": "2026-10-06_105527.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 10:55:27",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 357070,
+  "game_bytes": 1755448,
+  "commit": "ff90f907"
+ },
+ {
+  "svg": "2026-10-06_111149.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:11:49",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 357070,
+  "game_bytes": 1755448,
+  "commit": "14bcf81a"
+ },
+ {
+  "svg": "2026-10-06_111303.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:13:03",
+  "matched": 2348,
+  "functions": 4358,
+  "matched_bytes": 360980,
+  "game_bytes": 1755448,
+  "commit": "fad7913d"
+ },
+ {
+  "svg": "2026-10-06_111502.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:15:02",
+  "matched": 2348,
+  "functions": 4358,
+  "matched_bytes": 361439,
+  "game_bytes": 1755448,
+  "commit": "c9e774a7"
+ },
+ {
+  "svg": "2026-10-06_111753.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:17:53",
+  "matched": 2348,
+  "functions": 4358,
+  "matched_bytes": 361439,
+  "game_bytes": 1755448,
+  "commit": "660e6c12"
+ },
+ {
+  "svg": "2026-10-06_113223.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:32:23",
+  "matched": 2351,
+  "functions": 4358,
+  "matched_bytes": 363552,
+  "game_bytes": 1755448,
+  "commit": "cbb2467f"
+ },
+ {
+  "svg": "2026-10-06_113546.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:35:46",
+  "matched": 2351,
+  "functions": 4358,
+  "matched_bytes": 363552,
+  "game_bytes": 1755448,
+  "commit": "72917890"
+ },
+ {
+  "svg": "2026-10-06_113802.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:38:02",
+  "matched": 2351,
+  "functions": 4358,
+  "matched_bytes": 363552,
+  "game_bytes": 1755448,
+  "commit": "44150031"
+ },
+ {
+  "svg": "2026-10-06_114611.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:46:11",
+  "matched": 2351,
+  "functions": 4358,
+  "matched_bytes": 363552,
+  "game_bytes": 1755448,
+  "commit": "dc118b70"
+ },
+ {
+  "svg": "2026-10-06_115521.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:55:21",
+  "matched": 2351,
+  "functions": 4358,
+  "matched_bytes": 363552,
+  "game_bytes": 1755448,
+  "commit": "47e0e8b8"
+ },
+ {
+  "svg": "2026-10-06_115731.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:57:31",
+  "matched": 2354,
+  "functions": 4358,
+  "matched_bytes": 365009,
+  "game_bytes": 1755448,
+  "commit": "eda10e37"
+ },
+ {
+  "svg": "2026-10-06_115942.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 11:59:42",
+  "matched": 2356,
+  "functions": 4358,
+  "matched_bytes": 366077,
+  "game_bytes": 1755448,
+  "commit": "89a00a40"
+ },
+ {
+  "svg": "2026-10-06_120801.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:08:01",
+  "matched": 2357,
+  "functions": 4358,
+  "matched_bytes": 366635,
+  "game_bytes": 1755448,
+  "commit": "332229e2"
+ },
+ {
+  "svg": "2026-10-06_125006.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:50:06",
+  "matched": 2357,
+  "functions": 4358,
+  "matched_bytes": 366635,
+  "game_bytes": 1755448,
+  "commit": "6d538f7b"
+ },
+ {
+  "svg": "2026-10-06_125450.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:54:50",
+  "matched": 2358,
+  "functions": 4358,
+  "matched_bytes": 367225,
+  "game_bytes": 1755448,
+  "commit": "e7413849"
+ },
+ {
+  "svg": "2026-10-06_125554.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:55:54",
+  "matched": 2358,
+  "functions": 4358,
+  "matched_bytes": 367225,
+  "game_bytes": 1755448,
+  "commit": "337a6609"
+ },
+ {
+  "svg": "2026-10-06_125624.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:56:24",
+  "matched": 2358,
+  "functions": 4358,
+  "matched_bytes": 367225,
+  "game_bytes": 1755448,
+  "commit": "a53277b0"
+ },
+ {
+  "svg": "2026-10-06_125714.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 12:57:14",
+  "matched": 2359,
+  "functions": 4358,
+  "matched_bytes": 367859,
+  "game_bytes": 1755448,
+  "commit": "9a1925d4"
+ },
+ {
+  "svg": "2026-10-06_131123.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:11:23",
+  "matched": 2359,
+  "functions": 4358,
+  "matched_bytes": 367859,
+  "game_bytes": 1755448,
+  "commit": "a55920a7"
+ },
+ {
+  "svg": "2026-10-06_131409.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:14:09",
+  "matched": 2359,
+  "functions": 4358,
+  "matched_bytes": 367859,
+  "game_bytes": 1755448,
+  "commit": "69f36804"
+ },
+ {
+  "svg": "2026-10-06_132130.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:21:30",
+  "matched": 2359,
+  "functions": 4358,
+  "matched_bytes": 367859,
+  "game_bytes": 1755448,
+  "commit": "054e7b04"
+ },
+ {
+  "svg": "2026-10-06_132454.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:24:54",
+  "matched": 2360,
+  "functions": 4358,
+  "matched_bytes": 368454,
+  "game_bytes": 1755448,
+  "commit": "720d1d37"
+ },
+ {
+  "svg": "2026-10-06_133909.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:39:09",
+  "matched": 2360,
+  "functions": 4358,
+  "matched_bytes": 368454,
+  "game_bytes": 1755448,
+  "commit": "f0c0d2dc"
+ },
+ {
+  "svg": "2026-10-06_134045.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:40:45",
+  "matched": 2362,
+  "functions": 4358,
+  "matched_bytes": 368548,
+  "game_bytes": 1755448,
+  "commit": "513968fe"
+ },
+ {
+  "svg": "2026-10-06_134655.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:46:55",
+  "matched": 2363,
+  "functions": 4358,
+  "matched_bytes": 369137,
+  "game_bytes": 1755448,
+  "commit": "2a660c1e"
+ },
+ {
+  "svg": "2026-10-06_134807.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:48:07",
+  "matched": 2357,
+  "functions": 4358,
+  "matched_bytes": 368474,
+  "game_bytes": 1755448,
+  "commit": "c214af10"
+ },
+ {
+  "svg": "2026-10-06_135831.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 13:58:31",
+  "matched": 2352,
+  "functions": 4358,
+  "matched_bytes": 367537,
+  "game_bytes": 1755448,
+  "commit": "34b8b361"
+ },
+ {
+  "svg": "2026-10-06_140927.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:09:27",
+  "matched": 2357,
+  "functions": 4358,
+  "matched_bytes": 368474,
+  "game_bytes": 1755448,
+  "commit": "1dde92fe"
+ },
+ {
+  "svg": "2026-10-06_141125.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:11:25",
+  "matched": 2358,
+  "functions": 4358,
+  "matched_bytes": 369081,
+  "game_bytes": 1755448,
+  "commit": "ea2878cc"
+ },
+ {
+  "svg": "2026-10-06_141337.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:13:37",
+  "matched": 2359,
+  "functions": 4358,
+  "matched_bytes": 369736,
+  "game_bytes": 1755448,
+  "commit": "0eb565a9"
+ },
+ {
+  "svg": "2026-10-06_143738.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:37:38",
+  "matched": 2361,
+  "functions": 4358,
+  "matched_bytes": 371142,
+  "game_bytes": 1755448,
+  "commit": "88c3cc61"
+ },
+ {
+  "svg": "2026-10-06_143842.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:38:42",
+  "matched": 2362,
+  "functions": 4358,
+  "matched_bytes": 372298,
+  "game_bytes": 1755448,
+  "commit": "63041fc1"
+ },
+ {
+  "svg": "2026-10-06_144017.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:40:17",
+  "matched": 2365,
+  "functions": 4358,
+  "matched_bytes": 373738,
+  "game_bytes": 1755448,
+  "commit": "0966f63b"
+ },
+ {
+  "svg": "2026-10-06_145729.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:57:29",
+  "matched": 2365,
+  "functions": 4358,
+  "matched_bytes": 373738,
+  "game_bytes": 1755448,
+  "commit": "c1acb13e"
+ },
+ {
+  "svg": "2026-10-06_145830.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 14:58:30",
+  "matched": 2365,
+  "functions": 4358,
+  "matched_bytes": 373738,
+  "game_bytes": 1755448,
+  "commit": "fefe0198"
+ },
+ {
+  "svg": "2026-10-06_150112.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:01:12",
+  "matched": 2323,
+  "functions": 4358,
+  "matched_bytes": 364837,
+  "game_bytes": 1755448,
+  "commit": "6be5253d"
+ },
+ {
+  "svg": "2026-10-06_150840.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:08:40",
+  "matched": 2323,
+  "functions": 4358,
+  "matched_bytes": 364837,
+  "game_bytes": 1755448,
+  "commit": "6a53d372"
+ },
+ {
+  "svg": "2026-10-06_151058.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:10:58",
+  "matched": 2323,
+  "functions": 4358,
+  "matched_bytes": 364837,
+  "game_bytes": 1755448,
+  "commit": "8efcf84e"
+ },
+ {
+  "svg": "2026-10-06_151900.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:19:00",
+  "matched": 2331,
+  "functions": 4358,
+  "matched_bytes": 366871,
+  "game_bytes": 1755448,
+  "commit": "cbe15d0f"
+ },
+ {
+  "svg": "2026-10-06_152409.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:24:09",
+  "matched": 2330,
+  "functions": 4358,
+  "matched_bytes": 367256,
+  "game_bytes": 1755448,
+  "commit": "3c8c22f8"
+ },
+ {
+  "svg": "2026-10-06_152428.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:24:28",
+  "matched": 2332,
+  "functions": 4358,
+  "matched_bytes": 367434,
+  "game_bytes": 1755448,
+  "commit": "e4c10e1e"
+ },
+ {
+  "svg": "2026-10-06_153248.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:32:48",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 365989,
+  "game_bytes": 1755448,
+  "commit": "7605f921"
+ },
+ {
+  "svg": "2026-10-06_153905.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:39:05",
+  "matched": 2329,
+  "functions": 4358,
+  "matched_bytes": 368556,
+  "game_bytes": 1755448,
+  "commit": "14687eb6"
+ },
+ {
+  "svg": "2026-10-06_154941.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:49:41",
+  "matched": 2332,
+  "functions": 4358,
+  "matched_bytes": 369448,
+  "game_bytes": 1755448,
+  "commit": "d50604d3"
+ },
+ {
+  "svg": "2026-10-06_155745.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 15:57:45",
+  "matched": 2343,
+  "functions": 4358,
+  "matched_bytes": 371396,
+  "game_bytes": 1755448,
+  "commit": "b94f34f6"
+ },
+ {
+  "svg": "2026-10-06_160045.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:00:45",
+  "matched": 2344,
+  "functions": 4358,
+  "matched_bytes": 372121,
+  "game_bytes": 1755448,
+  "commit": "9db829ae"
+ },
+ {
+  "svg": "2026-10-06_161154.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:11:54",
+  "matched": 2324,
+  "functions": 4358,
+  "matched_bytes": 371135,
+  "game_bytes": 1755448,
+  "commit": "1e1351fe"
+ },
+ {
+  "svg": "2026-10-06_161216.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:12:16",
+  "matched": 2325,
+  "functions": 4358,
+  "matched_bytes": 371594,
+  "game_bytes": 1755448,
+  "commit": "3b913212"
+ },
+ {
+  "svg": "2026-10-06_161432.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:14:32",
+  "matched": 2338,
+  "functions": 4358,
+  "matched_bytes": 374015,
+  "game_bytes": 1755448,
+  "commit": "61b1e008"
+ },
+ {
+  "svg": "2026-10-06_162714.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:27:14",
+  "matched": 2339,
+  "functions": 4358,
+  "matched_bytes": 374795,
+  "game_bytes": 1755448,
+  "commit": "7b9a117b"
+ },
+ {
+  "svg": "2026-10-06_162723.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:27:23",
+  "matched": 2341,
+  "functions": 4358,
+  "matched_bytes": 375250,
+  "game_bytes": 1755448,
+  "commit": "9630d90d"
+ },
+ {
+  "svg": "2026-10-06_162834.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:28:34",
+  "matched": 2373,
+  "functions": 4358,
+  "matched_bytes": 379368,
+  "game_bytes": 1755448,
+  "commit": "ab65e084"
+ },
+ {
+  "svg": "2026-10-06_163307.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:33:07",
+  "matched": 2373,
+  "functions": 4358,
+  "matched_bytes": 379368,
+  "game_bytes": 1755448,
+  "commit": "ab1db67c"
+ },
+ {
+  "svg": "2026-10-06_163830.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:38:30",
+  "matched": 2373,
+  "functions": 4358,
+  "matched_bytes": 379368,
+  "game_bytes": 1755448,
+  "commit": "2bc07e51"
+ },
+ {
+  "svg": "2026-10-06_164231.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:42:31",
+  "matched": 2374,
+  "functions": 4358,
+  "matched_bytes": 380170,
+  "game_bytes": 1755448,
+  "commit": "c9e33a68"
+ },
+ {
+  "svg": "2026-10-06_164908.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:49:08",
+  "matched": 2377,
+  "functions": 4358,
+  "matched_bytes": 380733,
+  "game_bytes": 1755448,
+  "commit": "e4402257"
+ },
+ {
+  "svg": "2026-10-06_165557.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 16:55:57",
+  "matched": 2377,
+  "functions": 4358,
+  "matched_bytes": 380733,
+  "game_bytes": 1755448,
+  "commit": "15418ebd"
+ },
+ {
+  "svg": "2026-10-06_170540.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 17:05:40",
+  "matched": 2378,
+  "functions": 4358,
+  "matched_bytes": 380878,
+  "game_bytes": 1755448,
+  "commit": "6f2adba6"
+ },
+ {
+  "svg": "2026-10-06_170552.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 17:05:52",
+  "matched": 2379,
+  "functions": 4358,
+  "matched_bytes": 381260,
+  "game_bytes": 1755448,
+  "commit": "4febd193"
+ },
+ {
+  "svg": "2026-10-06_171335.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 17:13:35",
+  "matched": 2380,
+  "functions": 4358,
+  "matched_bytes": 382149,
+  "game_bytes": 1755448,
+  "commit": "bb3e769f"
+ },
+ {
+  "svg": "2026-10-06_171528.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 17:15:28",
+  "matched": 2398,
+  "functions": 4358,
+  "matched_bytes": 386254,
+  "game_bytes": 1755448,
+  "commit": "9505e327"
+ },
+ {
+  "svg": "2026-10-06_171629.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 17:16:29",
+  "matched": 2401,
+  "functions": 4358,
+  "matched_bytes": 387106,
+  "game_bytes": 1755448,
+  "commit": "7b9ff0bc"
+ },
+ {
+  "svg": "2026-10-06_182058.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:20:58",
+  "matched": 2401,
+  "functions": 4358,
+  "matched_bytes": 387106,
+  "game_bytes": 1755448,
+  "commit": "b37a03ec"
+ },
+ {
+  "svg": "2026-10-06_182353.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:23:53",
+  "matched": 2401,
+  "functions": 4358,
+  "matched_bytes": 387106,
+  "game_bytes": 1755448,
+  "commit": "1b5ee2bc"
+ },
+ {
+  "svg": "2026-10-06_182406.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:24:06",
+  "matched": 2383,
+  "functions": 4358,
+  "matched_bytes": 383001,
+  "game_bytes": 1755448,
+  "commit": "61e0b819"
+ },
+ {
+  "svg": "2026-10-06_182418.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:24:18",
+  "matched": 2404,
+  "functions": 4358,
+  "matched_bytes": 388209,
+  "game_bytes": 1755448,
+  "commit": "2faa318e"
+ },
+ {
+  "svg": "2026-10-06_182442.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:24:42",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "c7b99167"
+ },
+ {
+  "svg": "2026-10-06_183755.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:37:55",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "df3a09d9"
+ },
+ {
+  "svg": "2026-10-06_183839.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:38:39",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "dc660338"
+ },
+ {
+  "svg": "2026-10-06_185105.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 18:51:05",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "48e8847c"
+ },
+ {
+  "svg": "2026-10-06_190516.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:05:16",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "1b8ddbbe"
+ },
+ {
+  "svg": "2026-10-06_191514.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:15:14",
+  "matched": 2406,
+  "functions": 4358,
+  "matched_bytes": 389538,
+  "game_bytes": 1755448,
+  "commit": "f3a9997d"
+ },
+ {
+  "svg": "2026-10-06_191828.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:18:28",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "d406aa79"
+ },
+ {
+  "svg": "2026-10-06_192658.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:26:58",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "841511d8"
+ },
+ {
+  "svg": "2026-10-06_193107.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:31:07",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "cd94bae7"
+ },
+ {
+  "svg": "2026-10-06_193657.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:36:57",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "6baf22f2"
+ },
+ {
+  "svg": "2026-10-06_194651.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:46:51",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "ea476e03"
+ },
+ {
+  "svg": "2026-10-06_194717.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:47:17",
+  "matched": 2396,
+  "functions": 4358,
+  "matched_bytes": 387672,
+  "game_bytes": 1755448,
+  "commit": "91172bf5"
+ },
+ {
+  "svg": "2026-10-06_194812.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 19:48:12",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "f777e922"
+ },
+ {
+  "svg": "2026-10-06_200213.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:02:13",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "d2a24ae0"
+ },
+ {
+  "svg": "2026-10-06_201243.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:12:43",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "753762a1"
+ },
+ {
+  "svg": "2026-10-06_201636.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:16:36",
+  "matched": 2409,
+  "functions": 4358,
+  "matched_bytes": 389607,
+  "game_bytes": 1755448,
+  "commit": "733f3083"
+ },
+ {
+  "svg": "2026-10-06_201826.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:18:26",
+  "matched": 2401,
+  "functions": 4358,
+  "matched_bytes": 388219,
+  "game_bytes": 1755448,
+  "commit": "35ef0795"
+ },
+ {
+  "svg": "2026-10-06_202307.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:23:07",
+  "matched": 2401,
+  "functions": 4358,
+  "matched_bytes": 388219,
+  "game_bytes": 1755448,
+  "commit": "c13df652"
+ },
+ {
+  "svg": "2026-10-06_203129.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:31:29",
+  "matched": 2402,
+  "functions": 4358,
+  "matched_bytes": 388581,
+  "game_bytes": 1755448,
+  "commit": "cf80951f"
+ },
+ {
+  "svg": "2026-10-06_203923.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:39:23",
+  "matched": 2410,
+  "functions": 4358,
+  "matched_bytes": 389969,
+  "game_bytes": 1755448,
+  "commit": "050597d4"
+ },
+ {
+  "svg": "2026-10-06_204021.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:40:21",
+  "matched": 2410,
+  "functions": 4358,
+  "matched_bytes": 389969,
+  "game_bytes": 1755448,
+  "commit": "66fc80c0"
+ },
+ {
+  "svg": "2026-10-06_205432.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:54:32",
+  "matched": 2412,
+  "functions": 4358,
+  "matched_bytes": 390494,
+  "game_bytes": 1755448,
+  "commit": "daab356b"
+ },
+ {
+  "svg": "2026-10-06_205448.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 20:54:48",
+  "matched": 2412,
+  "functions": 4358,
+  "matched_bytes": 390494,
+  "game_bytes": 1755448,
+  "commit": "18cd1a01"
+ },
+ {
+  "svg": "2026-10-06_212222.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 21:22:22",
+  "matched": 2415,
+  "functions": 4358,
+  "matched_bytes": 391697,
+  "game_bytes": 1755448,
+  "commit": "7902e041"
+ },
+ {
+  "svg": "2026-10-06_212746.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 21:27:46",
+  "matched": 2416,
+  "functions": 4358,
+  "matched_bytes": 391827,
+  "game_bytes": 1755448,
+  "commit": "601adace"
+ },
+ {
+  "svg": "2026-10-06_231056.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 23:10:56",
+  "matched": 2402,
+  "functions": 4358,
+  "matched_bytes": 389272,
+  "game_bytes": 1755448,
+  "commit": "7b4cbb93"
+ },
+ {
+  "svg": "2026-10-06_232045.svg",
+  "date": "2026-10-06",
+  "time": "2026-10-06 23:20:45",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "a4cab6f8"
+ },
+ {
+  "svg": "2026-10-07_002622.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 00:26:22",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "b262dedc"
+ },
+ {
+  "svg": "2026-10-07_013129.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 01:31:29",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "2fa19c08"
+ },
+ {
+  "svg": "2026-10-07_025305.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 02:53:05",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "1cf41c08"
+ },
+ {
+  "svg": "2026-10-07_034654.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 03:46:54",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "cd269546"
+ },
+ {
+  "svg": "2026-10-07_043700.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 04:37:00",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "e3ea5dfc"
+ },
+ {
+  "svg": "2026-10-07_060040.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 06:00:40",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "57335fdd"
+ },
+ {
+  "svg": "2026-10-07_070249.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 07:02:49",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "951414db"
+ },
+ {
+  "svg": "2026-10-07_081842.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 08:18:42",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "ead917da"
+ },
+ {
+  "svg": "2026-10-07_100416.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 10:04:16",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "7821103a"
+ },
+ {
+  "svg": "2026-10-07_115850.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 11:58:50",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "297d3cda"
+ },
+ {
+  "svg": "2026-10-07_130236.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 13:02:36",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "80c1d9a9"
+ },
+ {
+  "svg": "2026-10-07_150311.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 15:03:11",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "16242f55"
+ },
+ {
+  "svg": "2026-10-07_162254.svg",
+  "date": "2026-10-07",
+  "time": "2026-10-07 16:22:54",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "55a0057b"
+ },
+ {
+  "svg": "2026-10-08_223236.svg",
+  "date": "2026-10-08",
+  "time": "2026-10-08 22:32:36",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "abe1533f"
+ },
+ {
+  "svg": "2026-10-09_001051.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 00:10:51",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "1d4a0d61"
+ },
+ {
+  "svg": "2026-10-09_034948.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 03:49:48",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "0428ea73"
+ },
+ {
+  "svg": "2026-10-09_042621.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 04:26:21",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "3c94683f"
+ },
+ {
+  "svg": "2026-10-09_053802.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 05:38:02",
+  "matched": 2420,
+  "functions": 4358,
+  "matched_bytes": 392898,
+  "game_bytes": 1755448,
+  "commit": "0a4b1351"
+ },
+ {
+  "svg": "2026-10-09_055709.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 05:57:09",
+  "matched": 2421,
+  "functions": 4358,
+  "matched_bytes": 394287,
+  "game_bytes": 1755448,
+  "commit": "180072ea"
+ },
+ {
+  "svg": "2026-10-09_073731.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 07:37:31",
+  "matched": 2421,
+  "functions": 4358,
+  "matched_bytes": 394287,
+  "game_bytes": 1755448,
+  "commit": "def15859"
+ },
+ {
+  "svg": "2026-10-09_194524.svg",
+  "date": "2026-10-09",
+  "time": "2026-10-09 19:45:24",
+  "matched": 2421,
+  "functions": 4358,
+  "matched_bytes": 394287,
+  "game_bytes": 1755448,
+  "commit": "2454ebf7"
+ },
+ {
   "svg": "2026-10-09_223159.svg",
   "date": "2026-10-09",
   "time": "2026-10-09 22:31:59",

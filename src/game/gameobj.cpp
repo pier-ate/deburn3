@@ -494,12 +494,13 @@ static inline void CallModeSlot(void *obj, int off)
 static inline CLock *StatusLock(int off) { return reinterpret_cast<CLock *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 static inline int StatusWord(int off) { return *reinterpret_cast<int *>(reinterpret_cast<char *>(&g_statusTable) + off); }
 
-// FUNCTION: 0x00015f10 (NONMATCHING first draft: the harness links with /FORCE:UNRESOLVED (no stand-ins for ~45 callees), so every call keeps its default convention (CLoadQueue::Update/Load, CLock::TryAcquire, the savedevice reset, the RW/render/profile callees); flow, jump table and field offsets follow the game; unverified: shared `xor ebx,ebx` zero register, the order of the tail stores, CopyName loop shape; tried: one build only)
+// FUNCTION: 0x00015f10 (NONMATCHING p595: entry now the game's (this on the stack, ret 4 via CONV_STACK_THIS); body still a first draft:the harness links with /FORCE:UNRESOLVED (no stand-ins for ~45 callees), so every call keeps its default convention (CLoadQueue::Update/Load, CLock::TryAcquire, the savedevice reset, the RW/render/profile callees); flow, jump table and field offsets follow the game; unverified: shared `xor ebx,ebx` zero register, the order of the tail stores, CopyName loop shape; tried: one build only)
 // One step of the start-up load sequence (state at +0x2E1E8, 1..0x18): each state starts the next
 // file read through the load queue and waits for it; the last one resets the clocks, the app flags,
 // the sprite views and the options/tuning singletons. Returns true once everything is loaded.
 bool CRaceObj::LoadStep()
 {
+    CONV_STACK_THIS();
     char *p = reinterpret_cast<char *>(this);
     CLoadQueue *queue = reinterpret_cast<CLoadQueue *>(p + 0x7C3C);
     queue->Update();
@@ -687,6 +688,7 @@ bool CRaceObj::LoadStep()
 // the views and releases the per-frame camera.
 void CRaceObj::FrameStep()
 {
+    CONV_STACK_THIS();
     char *p = reinterpret_cast<char *>(this);
     int a = RaceField<int>(this, 0x2AE38);
     int b = RaceField<int>(this, 0x2AE3C);
