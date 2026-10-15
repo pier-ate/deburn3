@@ -36,7 +36,7 @@ bool C_vt_003A9384::Fill(CCamOut *out)
     return true;
 }
 
-// FUNCTION: 0x0015db50  (NONMATCHING: same two differences as 0x15DA10: operator* arg evaluation order and kind-1 add register; ECX/this and car in ESI/EDI match)
+// FUNCTION: 0x0015db50  (NONMATCHING: kind-2 operator* arg order (game: GetMatrix call, then push m_204) and kind-1 addps register (xmm0 vs xmm1); tried: q=&out->quat with q[1] store (46->31, kept), const ref pm, cm local, swapped Vec4Add (worse), separate pos local (worse); best score 31)
 void C_vt_003A9384::FillPose(CCamOut *out, int unused)
 {
     unsigned kind = m_place->m_flags & 0xF;
@@ -44,7 +44,9 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
     CMatrix m;
     switch (kind) {
     case 2: {
-        CMatrix prod = m_place->GetMatrix() * *car->m_204;
+        const CMatrix &pm = m_place->GetMatrix();
+        CMatrix *cm = car->m_204;
+        CMatrix prod = pm * *cm;
         m = prod;
         break;
     }
@@ -56,6 +58,7 @@ void C_vt_003A9384::FillPose(CCamOut *out, int unused)
         return;
     }
     out->m_10 = (float)m_place->m_fovByte * 120.0f * (1.0f / 255.0f);
-    GetQuatOf(out->quat, m);
-    out->pos = m.row[3];
+    CVec4 *q = &out->quat;
+    GetQuatOf(*q, m);
+    q[1] = m.row[3];
 }
