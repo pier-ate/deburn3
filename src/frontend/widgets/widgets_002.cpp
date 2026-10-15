@@ -82,7 +82,7 @@ static __forceinline void PlayModeCue(int mode)
     }
 }
 
-// FUNCTION: 0x000b5d80 (NONMATCHING)
+// FUNCTION: 0x000b5d80 ?TallyStartRow@@ (NONMATCHING entry registers differ: the game takes type=EAX, arg=ECX, w=EDX, extra on the stack (ret 4, `push ebp; mov ebp,esp; sub esp,0x20`), ours type=ECX, arg=EAX, w=EDX; the cause is the body (ours holds t=&w->m_tally in ESI and extra in EBP, the game keeps arg in ESI, w in EDI, extra in EBX and recomputes w+0x10); p590 tried: swapped declaration order of type/arg (no change), a named `kind = type` copy (no change); the 0xB70-byte draft was never tuned)
 // Starts a tally row of type `type` on the tally widget w: stamps the row clock (+0xD4 time, +0xD8 duration)
 // and then, per type, sets the prompt text and sprites of the tally (FeTallySetMode / Rebuild / RebuildPair)
 // and plays the cue. arg and extra are the two counts/modes the caller (0x72FE0) reads from its row queue.

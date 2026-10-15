@@ -74,7 +74,7 @@ static __forceinline unsigned short MsgBoxFillItems(C_vt_003AB538 *box, unsigned
     return box->Func_D19F0(sel);
 }
 
-// FUNCTION: 0x000d0890 ?Func_D0890@C_vt_003AB538@@ (NONMATCHING MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
+// FUNCTION: 0x000d0890 ?Func_D0890@C_vt_003AB538@@ (NONMATCHING p590: the game has `and esp,-16; sub esp,0x48`, this=EBX direct with the four stack args at [ebp+8..], ours `sub esp,0x28` with this at [ebp+8]; a dead CVec4 (CONV_ALIGN16_OBJ) in the body gives `and esp,-16` (diff lines 317 -> 309, this still on the stack), the same in a static helper that calls nothing gives no realign; MVP draft from the disassembly (mvploop8): the item-sprite set-up of the loop is
 // the game's inlined copy of Func_D1830(false, i, 320) and the selection bar its inlined Func_D1930(0); called out of
 // line here)
 // Lays out the message box: mode (+0x90) 0 = text only, 1-4 = text and choices, 5 = choices only, 6 = save

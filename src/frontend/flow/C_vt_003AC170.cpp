@@ -275,12 +275,10 @@ void FlowState170_Mode7(int result)
 
 extern char g_fe_55FC44;                // 0x55FC44 cleared when the flow starts
 
-// FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z (NONMATCHING)
-// Differs: the game saves ECX+EBX at entry (a dead 4-byte slot plus EBX, because it calls the 0x96120
-// Activate2 stand-in with this=EBX: `mov ebx,0x55fbd0`); the harness stand-in for Activate2 receives
-// this in EAX (copied to EBX inside it) so ours has no EBX and no `push ecx`. Dispatch, jump table order
+// FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z (NONMATCHING only the case-3 server test: the game loads the byte at 0x57BC68 into AL between `cmp [0x572980],0x17` and the jne, then `cmp al,dl`; ours compares the byte in memory after the jne; p590: the frame, EBX/ECX pushes and the jump table now agree, the stand-in for Activate2 0x96120 now takes this in EBX directly (its `this + 1` wrote the register); tried: byte/bool local before the test, non-short-circuit `&` (worse))
+// The game saves ECX+EBX at entry (a dead 4-byte slot plus EBX, because it calls the 0x96120
+// Activate2 with this=EBX: `mov ebx,0x55fbd0`). Dispatch, jump table order
 // (cases 0,1,2,3,6,7,4,5), the three case-3 arms and the msg-0 stores follow the game's order.
-// Tried: Activate2 stand-in with the loop recipe for a direct EBX this.
 // The state's message handler (slot 0). msg 0 resets the flow flags, msg 3 (`a` = the state being
 // left for) picks the first sub-state, msg 5 (`a` = the result code) dispatches to the handler of
 // the current sub-state (jump table 0x6E660).

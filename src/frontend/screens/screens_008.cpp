@@ -2,6 +2,7 @@
 // .CRT$XCU segment 184: headers H1 H2 H3 H5 H4 H6). 0x755E0 builds the results table (not yet
 // decompiled); 0x75950 is the operator= of a 0x50-byte text record
 // (frontend/fetextrecord.h; callers in three TUs), 0x759F0 the table's layout (not yet decompiled).
+#include "core/conv.h"
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/hconst/h6.h"
 #include "frontend/fescreen.h"
@@ -180,10 +181,12 @@ void __stdcall LayoutResultCells(C_vt_003ABFC4 *screen)
     g_widgetMgr.m_w49D0.Func_ED6C0();
 }
 
-// FUNCTION: 0x00075db0  (NONMATCHING: the game builds an EBP frame (no alignment; wave3-frontend-2 rule 5) so messageId takes EBX; here EBP is free and messageId arrives on the stack into EBP, ret 0xC instead of 8)
+// FUNCTION: 0x00075db0 ?Show@C_vt_003ABDE4@@
+// (p590: the dead CVec2 of CONV_ALIGN_OBJ gives the game's `push ebp; mov ebp,esp` frame without `and esp`, so messageId takes EBX and ret is 8)
 // The message screen (g_screenMgr+0xF0C) used by the flow states for errors and confirmations.
 bool C_vt_003ABDE4::Show(int titleId, int messageId, int prompt)
 {
+    CONV_ALIGN_OBJ();
     SetCurrentScreen(this);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(8, 3);

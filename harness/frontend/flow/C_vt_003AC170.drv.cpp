@@ -149,7 +149,7 @@ bool COnlineScreen3ABE44::Activate2()
         *p = n;
     }
     g_sink[15] = (int)this;
-    g_sink[1] = (int)this + 1;
+    g_sink[1] = (int)this;      // p590: `this + 1` wrote EBX, so the stand-in took this in EAX
     return true;
 }
 char g_fe_55FC44;
