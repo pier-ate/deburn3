@@ -146,7 +146,7 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
     }
 }
 
-// FUNCTION: 0x000c32a0 (NONMATCHING ECX/EDX swapped in the CVec2 temp copies; tried: m_backdrop store right after Alloc (20->12), named anchor/pivot/size locals, one shared zero, chained m_backdrop = s = ..., colour w-first, open-coded Place with pivot*size; suspect: two-register tie in the folded sz*pivot copy; best score 12)
+// FUNCTION: 0x000c32a0 (NONMATCHING ECX/EDX swapped in the CVec2 temp copies; tried: m_backdrop store right after Alloc (20->12), named anchor/pivot/size locals, one shared zero, chained m_backdrop = s = ..., colour w-first, open-coded Place with pivot*size; sv16_02: one zero local for anchor+pivot, scalar sz*0, product/pos named locals, field-assigned CVec2s, no s local, size/colour stored first (worse): all 12; suspect: two-register tie in the folded sz*pivot copy; best score 12)
 // A half-transparent black rectangle over the whole screen.
 void C_vt_003AB4B8::MakeBackdrop()
 {
