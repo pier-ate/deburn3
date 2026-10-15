@@ -1354,14 +1354,17 @@ CVec4 ClampToBounds(const CVec4 *v, const CVec4 *bounds)
 #endif
 }
 
-// FUNCTION: 0x00129340 MovePartClamped (NONMATCHING only scheduling: the game loads t (xmm1) and *dir (xmm2) before the row copies, we load *dir first and t after; convention, frame and calls match; tried: add via intrinsic, CVec4 step local, operator+=, in-place row3)
+// FUNCTION: 0x00129340 MovePartClamped
 // Moves a part's pose translation by dir * t, clamped to bounds, and stores the matrix back.
+// A reference to the translation row (not m.row[3] spelled out each time) gives the game's
+// schedule: t and *dir loaded before the row copies.
 void CPartFx::MovePartClamped(int part, const CVec4 *dir, float t, const CVec4 *bounds)
 {
     CMatrix m;
     m = PartMatrix(part);
-    m.row[3] += *dir * t;
-    m.row[3] = ClampToBounds(&m.row[3], bounds);
+    CVec4 &p = m.row[3];
+    p += *dir * t;
+    p = ClampToBounds(&p, bounds);
     SetPartMatrix(part, &m);
 }
 
