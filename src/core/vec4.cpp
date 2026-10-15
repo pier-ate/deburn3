@@ -70,7 +70,7 @@ HEADER_INLINE(CMatrix CMatrix::Rotation(const CVec4 &axis, float degrees))
 // FUNCTION: 0x00011af0 ??4CMatrix@@
 HEADER_INLINE(CMatrix &CMatrix::operator=(const CMatrix &o))
 
-// FUNCTION: 0x00011b10 ?GetQuat@CMatrix@@  (NONMATCHING: case 1 sum operand order)
+// FUNCTION: 0x00011b10 ?GetQuat@CMatrix@@  (NONMATCHING: case 1 sum operand order; tried: sv44 row view only in case 1 -> case 2 flips too; suspect: VC canonical order of CSE'd sums shared across cases; best score 6)
 // Only the operand order of `m00 + m22` in case 1 differs. VC 7.1 reassociates and
 // canonicalises these float sums, so source order has no effect (64 orderings tried); the m[i][j]
 // array view gets the trace and case 2 right, the row[i].x view gets case 1 right.
