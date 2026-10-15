@@ -1163,7 +1163,7 @@ bool C_vt_003AB4A8::Func_ED090(bool panel, const CVec2 *anchor, const CVec2 *piv
     return true;
 }
 
-// FUNCTION: 0x000ed140 ?Func_ED140@C_vt_003AB4A8@@ (NONMATCHING only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form)
+// FUNCTION: 0x000ed140 ?Func_ED140@C_vt_003AB4A8@@ (NONMATCHING only the second loop's start index differs: the game does not cl; movzx edi,cl; shr edi,4; and edi,1 with the row count already loaded in ECX, ours folds to shr ecx,4; and ecx,1 and compares against memory; tried: unsigned char flags, byte inv local, (flags&0x10)==0, ?: form, bool start local, int-from-byte local, while loop, guarded do-while with a count local, if-assigned start, unsigned start local: all the same score, m_flags re-read is worse; suspect: the start value's register web: the game builds it straight in EDI and keeps the count in ECX; best score 25)
 // Frees the box's sprites (this is also the widget's Release, vtable slot 1): the text sprite and
 // the panel, then the optional extra sprites picked by the m_flags bits (4: one more, 8: a row
 // of sprites), then the two arrow sprites while the arrows are enabled.
