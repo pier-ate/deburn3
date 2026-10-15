@@ -418,34 +418,33 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING body matches except: tMin arrives in EAX (original EDX; tMax=ECX matches), `mov al,1` is not hoisted above the final stores, and the parallel case ends with an inline `xor al,al` where the original jumps to one shared fail block; tried: __fastcall decl, swapped (tMin,tMax) decl, !(x >= y) NaN forms, bool local returned, one combined `||` condition)
+// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING block layout now = game; left: tMin arrives in EAX, tMax in ECX (game tMax=ECX, tMin=EDX, EAX unused) and `mov al,1` is not scheduled above the final stores; tried: __fastcall (not pinned under LTCG), swapped (tMin,tMax) decl alone (tMin=ECX/tMax=EAX), `bool hit=false` result local (EAX busy, so tMin=ECX/tMax=EDX, but hoists `xor al,al` to entry, score 29); suspect: params take scratch regs in REVERSE decl order here, so the swapped (tMin,tMax) decl plus some form that keeps EAX busy without the early `xor al,al` should give the game's ECX/EDX; best score 11)
 bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi)
 {
     float d = p1 - p0;
     if (IsNearZero(d)) {
         // parallel to the slab: inside or out for the whole segment
-        if (!(p0 >= lo) || !(hi >= p0))
-            return false;
-        return true;
-    }
-    float inv = 1.0f / d;
-    float a, b;
-    if (inv > 0.0f) {
-        a = lo;
-        b = hi;
+        if (p0 >= lo && hi >= p0)
+            return true;
     } else {
-        a = hi;
-        b = lo;
+        float inv = 1.0f / d;
+        float a, b;
+        if (inv > 0.0f) {
+            a = lo;
+            b = hi;
+        } else {
+            a = hi;
+            b = lo;
+        }
+        float t1 = (b - p0) * inv;
+        float t0 = (a - p0) * inv;
+        if (t1 >= *tMin && *tMax >= t0) {
+            *tMin = MaxF(*tMin, t0);
+            *tMax = MinF(*tMax, t1);
+            return true;
+        }
     }
-    float t1 = (b - p0) * inv;
-    float t0 = (a - p0) * inv;
-    if (!(t1 >= *tMin))
-        return false;
-    if (!(*tMax >= t0))
-        return false;
-    *tMin = MaxF(*tMin, t0);
-    *tMax = MinF(*tMax, t1);
-    return true;
+    return false;
 }
 
 // FUNCTION: 0x001b0420
