@@ -59,7 +59,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     invSize = CVec2(1.0f, 1.0f) / this->size;
 }
 
-// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: scheduling of the pos.x store and the draw-pointer store (the game stores draw after loading 1.0f for invSize); tried: draw first/last/before colour (best: before colour), invSize per component, inv local, pos local)
+// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: only the pos.x store is scheduled after the pos.y temp spill instead of before it; draw-after-colour + `invSize = CVec2(1,1) / size` as in SetupIcon 0xF9240 fixed the draw store (16 -> 8); tried: pos local, pos.x/.y from a local (28), off local, size copy local; suspect: scheduler tie from context, SetupIcon has the same body and matches; best score 8)
 // Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
 void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag)
 {
@@ -72,9 +72,9 @@ void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, con
     m_30 = (unsigned char)id;
     pos = *anchor - *pivot * *size;
     this->size = *size;
-    draw = DrawFeIconSprite;
     this->colour = *colour;
-    invSize = CVec2(1.0f / this->size.x, 1.0f / this->size.y);
+    draw = DrawFeIconSprite;
+    invSize = CVec2(1.0f, 1.0f) / this->size;
 }
 
 // FUNCTION: 0x000f9410  (NONMATCHING with the real d3d8ltcg linked (SetPalette matches): same maths and calls, but the zero constant is hoisted into XMM4 and the CVec2 temporaries are scheduled differently; 6 attempts: scalar vs CVec2 half, sin/cos order, scalar neg, if-form angle; frame is 0x5c vs 0x4c)
