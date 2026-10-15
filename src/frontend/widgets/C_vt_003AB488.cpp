@@ -102,20 +102,7 @@ static __forceinline void FreeBlockAt(CFeHeapLayer *layers, void *mem, int layer
 // The row sprites' release: the same body, with the block header reached as `mem - 8` on an integer.
 static __forceinline void FreeRowSprite(CFeSprite *&slot, int layer)
 {
-    CFeBlock *block = (CFeBlock *)((int)slot - 8);
-    CFeBlockList *list = (CFeBlockList *)((layer << 4) + (int)g_feTexDict.m_layers + 4);
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
-    list->heap->freeList = block;
+    FreeBlockAt(g_feTexDict.m_layers, slot, layer);
     slot = 0;
 }
 
@@ -177,7 +164,7 @@ void C_vt_003AB488::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ (NONMATCHING only register choice: game keeps the heap pointer chain in ECX/EDX swapped in the node unlink and in the row sprites' [layers + layer*16 + 4] address (ecx=layer<<4, edx=layers); structure, `sub eax,8` header step and the loop all match; tried: FreeBlockAt/FreeInline/(int)mem-8 row helpers, block-before-list order, integer SIB arithmetic)
+// FUNCTION: 0x000b5ae0 ?Release@C_vt_003AB488@@UAEXXZ (NONMATCHING only register choice: game keeps the heap pointer chain in ECX/EDX swapped in the node unlink and in the row sprites' [layers + layer*16 + 4] address (ecx=layer<<4, edx=layers); structure, `sub eax,8` header step and the loop all match; tried: FreeBlockAt/FreeInline/(int)mem-8 row helpers, block-before-list order, integer SIB arithmetic, sv48_10: FreeRows' matched FreeBlockAt row form (same 11), freeList head local (same), list-before-block in the node free (31), indexed node read (29), row pointer local (42); suspect: whole-function ECX/EDX colouring tie, not a source shape; best score 11)
 // Widget slot 1: frees the root node, the two marker nodes, both rows of sprites and the tally.
 void C_vt_003AB488::Release()
 {
