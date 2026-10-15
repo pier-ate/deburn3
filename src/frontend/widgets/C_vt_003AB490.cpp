@@ -73,6 +73,11 @@ static __forceinline void FeTitleApplyStyleW(C_vt_003AB490 *w, int style)
 {
     FeTitleApplyStyle(w, style);
 }
+// esc44 wrapper: FeTitleSetStyle's CVec2 locals otherwise push SetupFull's `this` to the stack (R11).
+static __forceinline void FeTitleSetupFullW(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
+{
+    ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
+}
 
 // FUNCTION: 0x000c7c60
 void CFeTitleSprite::SetupArrow(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size,
@@ -117,7 +122,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, 4, &g_2dCorners[4]);
 }
 
-// FUNCTION: 0x000c7f10 (NONMATCHING convention now right (this=EAX, pivot=ECX, anchor=EDX, caller-pop; esc19: the driver stand-in caller no longer holds CVec2 locals, R11); left: the game divides 1/570704 first (xmm2/xmm3) and uses temp slots esp+8/+0xc, ours divides x first into esp+0x10/+0x14; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp)
+// FUNCTION: 0x000c7f10 (NONMATCHING convention right again (this=EAX, pivot=ECX, anchor=EDX, caller-pop) via the esc44 FeTitleSetupFullW wrapper in FeTitleSetStyle, R11; left: the game loads 570704 into xmm2 up front and divides 1/570704 first, temp slots esp+8/+0xc vs ours esp+0x10/+0x14; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp; suspect: a size local / CVec2(1,1)/size shape that reads both globals before the divides; best score 33)
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
     invSize = CVec2(1.0f / g_fe_570730, 1.0f / g_fe_570704);
@@ -690,7 +695,7 @@ bool __stdcall FeTitleSetStyle(C_vt_003AB490 *w, int type)
         extra = g_fe_5707B0;
     CVec2 anchor(0.0f, g_fe_5707EC + extra);
     CVec2 pivot(0.0f, 0.0f);
-    ((CFeTitleSprite *)w->m_10)->SetupFull(&anchor, &pivot);
+    FeTitleSetupFullW(w->m_10, &anchor, &pivot);
     switch (type) {
     case 0:
     case 1:
