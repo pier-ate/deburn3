@@ -89,15 +89,16 @@ void CSplitRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x00020b30 (NONMATCHING m29: only the two UpdateBoostEffects set-ups differ (everything else incl. the rest of the body is the same): the game passes the second call's view in EBX = EDI (g_viewCamera2 kept in EDI since its Update, `mov ebx, edi`) and sets EAX before EBX in the first; ours re-materialises both as immediates (+3 bytes, hence the shifted jumps). Allocation/stand-in convention of the camera Update calls, not tried further)
+// FUNCTION: 0x00020b30 (NONMATCHING only the order of the two SetupBoostFx register set-ups: game `mov eax,racer` before `mov ebx,view`, ours EBX first; the camera2 pointer local fixed `mov ebx,edi`; tried: racers local, direct SetupBoostFx call; suspect: same as 0x1ad00 - SetupBoostFx stand-in/declaration order; best score 8)
 void CSplitRaceTask::Render()
 {
     g_viewCamera.Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
-    g_viewCamera2.Update();
+    CViewCamera *camera2 = &g_viewCamera2;
+    camera2->Update();
     g_invViewWidth2 = 1.0f / g_viewCamera2.m_viewWindow.x;
     UpdateBoostEffects(&g_raceState.racerPool[0], &g_viewCamera, &g_boostEffectView);
-    UpdateBoostEffects(&g_raceState.racerPool[1], &g_viewCamera2, &g_boostEffectView2);
+    UpdateBoostEffects(&g_raceState.racerPool[1], camera2, &g_boostEffectView2);
     if (g_race.IsShowingReplay() && reinterpret_cast<CTaskMode *>(g_race.current->mode)->ShowsReplayWorld())
         g_entityMgr.BeginFrame();
     else
