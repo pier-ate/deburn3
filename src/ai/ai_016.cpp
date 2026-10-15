@@ -365,18 +365,20 @@ CRoadSeg *CRoadSeg::StepSeg(unsigned short *node, int link)
     return &g_roadSegs[id];
 }
 
-// FUNCTION: 0x00174a90 (NONMATCHING: same ops and registers but xmm zero lives in xmm1 and the a-1<0 arm is hoisted before the jcc instead of if/else layout with zero in xmm2; tried: a-1 expression vs --ia, fa=0 vs fa=fb, ternary, declaration order)
+static __forceinline float RoadNodeEnd(CRoadSeg *s, unsigned short n)
+{
+    int i = n - 1;
+    if (i < 0)
+        return 0.0f;
+    return ((const CRoadDist *)s->m_track->m_04)[i].m_d;
+}
+
+// FUNCTION: 0x00174a90 (NONMATCHING: XMM numbering only: the game has the zero/fb in xmm2 and fa in xmm1 (fa - fb computed in xmm1, then movaps xmm0), ours swapped; esc89: the jns/jmp layout of the first node read comes from an inlined helper with an early `return 0.0f` (RoadNodeEnd); tried: a-1 expression vs --ia, fa=0 vs fa=fb, ternary, declaration order, helper for fb too, `fa -= fb; return fa`, arms swapped, helper returning a `def` = fb argument (if-converted again))
 float CRoadSeg::Span(unsigned short a, unsigned short b)
 {
-    float fa, fb = 0.0f;
-    int ia = a;
-    --ia;
-    if (ia < 0)
-        fa = fb;
-    else
-        fa = ((const CRoadDist *)m_track->m_04)[ia].m_d;
-    int ib = b;
-    --ib;
+    float fa = RoadNodeEnd(this, a);
+    float fb = 0.0f;
+    int ib = b - 1;
     if (ib >= 0)
         fb = ((const CRoadDist *)m_track->m_04)[ib].m_d;
     if (b <= a)
@@ -392,12 +394,25 @@ float CAIPlanner::DistanceToCarSeg()
     return (*(CRoadSeg * *)((char *)this + 0x1D4))->DistanceTo(m_node, &pos);
 }
 
-// FUNCTION: 0x001787d0 (NONMATCHING: original keeps a zero in EDX (xor edx,edx; cmp ecx,edx; mov [eax+0x212],dl), ours folds to test/imm 0; tried: early-clear store, bool flag var, nested ifs, if/return)
+// FUNCTION: 0x001787d0
+// (formerly not matching: the zero in EDX (xor edx,edx; cmp ecx,edx; mov [eax+0x212],dl) comes from four guard
+// clauses each with its own `= false` store: zero stores are counted before tail merging (esc50 rule))
 void CAIPlanner::UpdateDriftFlag()
 {
     char *p = (char *)this;
-    if (m_1fc == 0 && (m_1f8 == 1 || m_1f8 == 2) && *(float *)(p + 0x1EC) > *(float *)(p + 0x298)
-        && *(float *)(*(char **)((char *)m_driver + 0x2440) + 0xBC) > g_aiTuning.m_driftSpeedThreshold) {
+    if (m_1fc != 0) {
+        *(bool *)(p + 0x212) = false;
+        return;
+    }
+    if (m_1f8 != 1 && m_1f8 != 2) {
+        *(bool *)(p + 0x212) = false;
+        return;
+    }
+    if (!(*(float *)(p + 0x1EC) > *(float *)(p + 0x298))) {
+        *(bool *)(p + 0x212) = false;
+        return;
+    }
+    if (*(float *)(*(char **)((char *)m_driver + 0x2440) + 0xBC) > g_aiTuning.m_driftSpeedThreshold) {
         *(bool *)(p + 0x212) = true;
         return;
     }
@@ -2221,7 +2236,10 @@ static __forceinline float RoadDistanceAt(CRoadTrack *tr, float t)
     return r;
 }
 
-// FUNCTION: 0x00174be0 (NONMATCHING second inlined DistanceAtNode keeps lo in XMM1/d[i] in XMM0 (original lo XMM0, d[i] XMM1, result copied by movaps) and the arm layout differs by a jmp; first block, registers, spills and ftol2 clobber match; tried: return vs r variable, explicit blocks, volatile track reloads, raw reads)
+// FUNCTION: 0x00174be0
+// (formerly not matching: second inlined DistanceAtNode had lo in XMM1 and an extra jmp; esc89: lo and the result
+// are one variable (`db = lo-or-0; if (i < n) db = db + (d[i] - db) * t;`): the game computes into a fresh XMM and
+// copies back with movaps, and the else arm disappears)
 // Track distance travelled from node b to node a (fractional nodes); a looped track adds a full lap
 // when b is past a.
 float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
@@ -2256,11 +2274,9 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
             k = (unsigned short)n;
         int i = k;
         int im1 = i - 1;
-        float lo = (im1 >= 0) ? d[im1].m_d : 0.0f;
+        db = (im1 >= 0) ? d[im1].m_d : 0.0f;
         if (i < n)
-            db = lo + (d[i].m_d - lo) * (b - (float)i);
-        else
-            db = lo;
+            db = db + (d[i].m_d - db) * (b - (float)i);
     }
     float r = da - db;
     if ((*(CRoadTrack *volatile *)&seg->m_track)->m_loops && b > a)

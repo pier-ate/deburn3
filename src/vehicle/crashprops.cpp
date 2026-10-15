@@ -421,13 +421,14 @@ void ClearRecordSpeed(int index, CCrashRecords *records)
     Func_114D10(&g_carMgr, index);
 }
 
-// FUNCTION: 0x0010e610 (NONMATCHING: the original loads the flag byte [+0x1015] after the three target stores, ours hoists it above them (everything else identical); tried: struct copy, int fields, float/flags locals, second pointer copy for stores or for the flags, time store before flags, flags via local or unsigned char* raw[0x1015])
+// FUNCTION: 0x0010e610 (NONMATCHING: the original loads the flag byte [+0x1015] after the three target stores, ours hoists it above them (everything else identical); tried: struct copy, int fields, float/flags locals, second pointer copy for stores or for the flags, time store before flags, flags via local or unsigned char* raw[0x1015]; esc89: the target written through a raw `int *` at +0x1000 (aliases the flag byte, esc87 rule) puts the flag load after the three stores as in the game (score 16 -> 12); left: ours does `or byte ptr [eax+0x1015],0x18` where the game loads BL, loads the time into XMM0, then ors and stores; raw flag RMW: no change)
 void SetPartTarget(const CPartVec3 *target, CVehicle *car)
 {
     CPartState *s = (CPartState *)car->m_partState;
-    s->m_target.x = target->x;
-    s->m_target.y = target->y;
-    s->m_target.z = target->z;
+    int *t = (int *)((char *)s + 0x1000);
+    t[0] = target->x;
+    t[1] = target->y;
+    t[2] = target->z;
     s->m_flags |= 0x18;
     s->m_targetTime = g_worldTime;
     ((CPartState *)car->m_partState)->m_dirty |= 0xF0;

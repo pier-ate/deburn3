@@ -1087,7 +1087,7 @@ void CPartFx::Func_12AD10(int part, float a, float t)
         g_trackAudio.Func_14ECB0(&m_matrix->row[3], t);
 }
 
-// FUNCTION: 0x0012e450 (NONMATCHING e8/1a8 load order swapped in both mixes, true block placed before the false return; tried: if-chain, || chain, operand order, const-first, nested ifs)
+// FUNCTION: 0x0012e450 (NONMATCHING e8/1a8 load order swapped in both mixes, true block placed before the false return; tried: if-chain, || chain, operand order, const-first, nested ifs; esc89: term order in the sums (canonicalised, identical code), `return !(...)`, a forceinline a*(1-t)+b*t helper, named g_k3A55F8 for the 0.75 (the game's 0.75 is at 0x3A55F8, not the literal pool), lo/hi locals, a final `<= ... return true` (all no change or worse))
 // True when the car is airborne-ish: not already handled (0x129770), sinking faster than -0.5 and
 // m_148 inside the band between the 25/75 mixes of the two model heights.
 bool CPartDyn::Func_12E450()
@@ -1755,7 +1755,7 @@ struct SPartPoseState { char pad00[0x1010]; float m_wear; unsigned char m_level;
 extern float g_partWearHi;              // 0x005A8284 (.data)
 extern float g_partWearLo;              // 0x005A82A4 (.data)
 
-// FUNCTION: 0x0012c530 (NONMATCHING block layout only: the game keeps the wear-threshold true arm inline and moves the 0.25 else block after the final ret (jmp back), we emit it inline with a jmp over it; xmm1=0.1 load matches; tried: default+override, if/else, ternaries, flag local, both-defaults arm)
+// FUNCTION: 0x0012c530 (NONMATCHING block layout only: the game keeps the wear-threshold true arm inline and moves the 0.25 else block after the final ret (jmp back), we emit it inline with a jmp over it; xmm1=0.1 load matches; tried: default+override, if/else, ternaries, flag local, both-defaults arm; esc89: both defaults first (both hoisted), `if (!x) hi = 0.25 else {...}` (source order kept, jmp over); the game's 0.25 block sits after the first if-body's `ret 4`, i.e. after the block that follows the join)
 // Advances the part's wear by (random + 1) * t and raises the level byte (0 -> 1 -> 2, setting a
 // change flag on 2) when it crosses the thresholds; the thresholds depend on the +0x38 field.
 void CPartDyn::Func_12C530(float t)
