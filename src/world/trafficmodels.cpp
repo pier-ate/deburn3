@@ -2436,16 +2436,19 @@ bool CRoadNode::Init(const CNodeLinks *links)
 
 static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTrafficCar *car)
 {
-    if (node->m_tables[link]->count <= 0)
+    if (node->m_tables[link]->count <= 0) {
+        car->m_47 = 0xFF;
         return 0;
+    }
     car->m_47 = node->m_cursor[link];
-    unsigned char next = node->m_cursor[link] + 1;
-    node->m_cursor[link] = next;
-    node->m_cursor[link] = next % node->m_tables[link]->count;
+    node->m_cursor[link]++;
+    node->m_cursor[link] = node->m_cursor[link] % node->m_tables[link]->count;
+    if (node->m_tables[link] == 0)
+        car->m_47 = 0xFF;
     return node->m_tables[link];
 }
 
-// FUNCTION: 0x001a68d0 (NONMATCHING only the cursor update: orig keeps cursor in DL, stores cursor+1 then reloads the table for the idiv and reloads the table again for m_38 after the null test, and indexes [esi+edi] (mine [edi+esi]); everything else identical; tried: if/else swap, TakeTable helper, ++ then %=, next local, ternary reload)
+// FUNCTION: 0x001a68d0 (NONMATCHING only the m_cursor SIB order: orig [esi+edi+0x10c], mine [edi+esi+0x10c]; tried: TakeTable with NextTable's body shape (count<=0 -> m_47=0xFF return 0; ++ then %=; null test; return reloaded table) = score 5; suspect: index written as integer address arithmetic or the helper being a CRoadNode member (cf. NextTable 0x1a6860); best score 5)
 // Assigns the node's link (and its distance table) to every car queued on the path of `link`, up to the
 // node's position. Custom convention: node=EDI, link=ESI (every caller is visible).
 void AssignLinkCars(CRoadNode *node, int link)
@@ -2466,10 +2469,7 @@ void AssignLinkCars(CRoadNode *node, int link)
             if (limitF < car->pathParam)
                 break;
             if (car->m_48 == 0) {
-                CDistanceTable *table = TakeTable(node, link, car);
-                if (table == 0)
-                    car->m_47 = 0xFF;
-                car->m_38 = (int)table;
+                car->m_38 = (int)TakeTable(node, link, car);
             } else {
                 car->m_47 = 0xFF;
                 car->m_38 = 0;
