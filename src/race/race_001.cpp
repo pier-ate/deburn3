@@ -1111,7 +1111,7 @@ void CFlowPartState::Func_1655A0(CCamRig *rig, CRigOwner *owner)
     rig->Start(owner, 4, &pos, 2, fov, *(int *)(*(char **)((char *)m_context + 0x40) + 0x74), m_28, ok);
 }
 
-// FUNCTION: 0x00165750 (NONMATCHING: frame, Select, NormaliseLook, the 1666A0 call and the 13-dword setup call match; the original loads the key ctx via mov eax,[eax+0x204]/lea esi,[eax+0x30] (ours loads straight into ESI + add) and schedules the idx/x74/ok pushes and the pos copy/fov load differently (same scheduling issue as 0x1654F0); tried: ok as out-flag local, pos as out local, x74 inline vs local, typed key view)
+// FUNCTION: 0x00165750 (NONMATCHING: left: key ctx loaded via mov eax,[eax+0x204]/lea esi,[eax+0x30] in the game, ours mov esi,..+add esi,0x30; game loads m_28 before push 0, ours after the m_context load; tried: ok as out-flag local, separate ok2 (worse), pos as named local vs call-site temp CVec4(m_pos.v) (same), x74/idx locals (x74 then idx = best; idx only = 36), typed key view; suspect: m_28 load scheduling / ctx pointer formed in an inline helper; best score 12)
 // Frames the entry's car for the replay camera (this=EDI the snapshot, part and entry on the stack, ret 8).
 void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
 {
@@ -1119,7 +1119,6 @@ void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
     CONV_STACK(leaf);
     CFlowEntry *entry = (CFlowEntry *)leaf;
     CFlowSnapshotView *snap = (CFlowSnapshotView *)this;
-    CVec4 pos;
     CFlowShotCtl ctl;
     bool ok;
     ((CCamCtl *)&ctl)->Select((CShotSubject *)entry->m_car);
@@ -1129,9 +1128,10 @@ void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
     part->Func_1666A0(this, &ok, entry, 0, true);
     CKeyCtx *kc = (CKeyCtx *)&((CFlowKeyCar *)entry->m_car)->m_live->m_ctx;
     ok = part->Func_166C90(kc);
-    pos = snap->m_pos;
-    FlowShotSetup(2, &pos, snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
-                  *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74), part->m_28, ok, 0);
+    int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
+    int idx = part->m_28;
+    FlowShotSetup(2, &CVec4(snap->m_pos.v), snap->m_fov, (CMatrix *)this, 4, snap->m_84, 5.5f, 14.0f, 75.0f, 6.0f, &ctl, &look,
+                  x74, idx, ok, 0);
 }
 
 // FUNCTION: 0x00165840 (NONMATCHING: same scheduling/ESI-lea differences as 0x165750; tried: same list)
