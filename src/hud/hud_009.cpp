@@ -434,13 +434,9 @@ void CHudPlayer::ResetView()
     pending = 6;
 }
 
-// FUNCTION: 0x00053aa0 (NONMATCHING only the order of the AddChild stores: the original stores parent/pos through the block pointer before `add eax,8`, mine adds first; tried: pos-before-parent, parent-first, block-relative casts, FeResetRect via n/m_64/reload)
-// Allocates the player's root sprite node (CFeNode::AddChild inlined) and sets its rectangle.
-void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
+// CFeNode::AddChild (0x1C1530) expanded here.
+static __forceinline CFeNode *HudAddChild(CFeNode *parent)
 {
-    CONV_STACK(pos);
-    FreeSprites();
-    CFeNode *parent = (CFeNode *)view.layer;
     CFeBlock *block = parent->kids.heap->freeList;
     if (block) {
         parent->kids.heap->freeList = block->next;
@@ -456,16 +452,25 @@ void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
         parent->kids.used = block;
     }
     CFeNode *n = (CFeNode *)(block + 1);
-    n->parent = parent;
     n->pos.x = 0.0f;
     n->pos.y = 0.0f;
+    n->parent = parent;
     n->size.x = 1.0f;
     n->size.y = 1.0f;
     n->colour.x = 1.0f;
     n->colour.y = 1.0f;
     n->colour.z = 1.0f;
     n->colour.w = 1.0f;
-    m_64 = (int)n;
+    return n;
+}
+
+// FUNCTION: 0x00053aa0 (NONMATCHING only where `add eax,8` is scheduled among the AddChild stores: the original does parent/pos stores block-relative before the add; tried: pos-before-parent, parent-first, block-relative casts, FeResetRect via n/m_64/reload, AddChild as a __forceinline helper with 0x1C1530's store order (12 -> 10); suspect: scheduler, the IL shape of the inlined AddChild; best score 10)
+// Allocates the player's root sprite node (CFeNode::AddChild inlined) and sets its rectangle.
+void CHudPlayer::SetRoot(CVec2 *pos, CVec2 *size)
+{
+    CONV_STACK(pos);
+    FreeSprites();
+    m_64 = (int)HudAddChild((CFeNode *)view.layer);
     CFeNode *r = (CFeNode *)m_64;
     r->pos.x = 0.0f;        // FeResetRect (the game's own reset after the alloc)
     r->pos.y = 0.0f;
