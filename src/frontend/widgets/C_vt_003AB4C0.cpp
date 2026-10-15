@@ -257,7 +257,7 @@ struct CFontView
 // (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
 static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
 
-// FUNCTION: 0x000c9870 (NONMATCHING only the pos temporaries order: the game stores 14.0 (r.y) first and loads 0x570868 after it, we do r.x first; tried: CVec2 center-half, anchor-pivot*size, named off, manual off.y first; esc84: size * 0.5f (same 8 rows), CVec2(x*0.5f, y*0.5f) temporary (no int copy, 19 rows), y-first PivotOffset helper (same 8 rows))
+// FUNCTION: 0x000c9870 (NONMATCHING only scheduling: the game loads g_fe_570868 after `mov ecx,[esp+0xc]` (the 14.0 copy), ours one instruction earlier; sv51_08: computing `off = pivot * size` BEFORE constructing anchor fixed the r.y-first order (14 -> 6); tried after that: anchor temporary, size * 0.5f, size * pivot, named pos, anchor.y set at top + x later (all 6), locals declared at top (worse); suspect: a Place-like inline helper taking const refs (esc51) or a layout struct for the 0x5708xx globals; best score 6)
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
 {
     CONV_STACK(text);
@@ -271,9 +271,10 @@ void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
     box->width = adv * 28.0f + c;
     if (a)
         box->m_24 = b ? (adv * 0.5f + size.x) * 0.01f : 0.0f;
-    CVec2 anchor(g_fe_570868, cy);
     CVec2 pivot(0.5f, 0.5f);
-    box->pos = anchor - pivot * size;
+    CVec2 off = pivot * size;
+    CVec2 anchor(g_fe_570868, cy);
+    box->pos = anchor - off;
     box->size = size;
     box->colour = g_fe_5578B0;
     box->draw = DrawHelpBox;
