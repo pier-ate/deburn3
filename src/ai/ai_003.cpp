@@ -282,28 +282,28 @@ flagged:
 #undef OWN
 #pragma inline_depth()
 
-// FUNCTION: 0x00169bd0 (NONMATCHING pilotB: slot local read before the owner test, owner/best/flag test order and pick declared before m_target now give the game loop (this=EDI, racer induction); only left: the game schedules the min-aggression movss after push esi/xor esi (ours hoists it above sub esp) and a lea ecx,[ecx] pad; old note: this arrives in EBX, pick in ESI after the loop and the racer loop's induction pointer is based on the slot byte (eax=&r->m_slot, pick = lea) instead of the racer, counter in EDX not EBX; tried: g_raceState.numLocal reloaded loop bound, pointer walk vs index, flag-test-first, slot local, value local, do-while; permuter candidate)
+// FUNCTION: 0x00169bd0 (NONMATCHING only left: the game loads g_aiTuning.m_minAggressionAttacking after push esi/xor esi/store m_target, ours hoists it above sub esp; tried: compare operand order, owner local vs none, owner local before the store, m_target=0 before pick (56); suspect: g_aiTuning escaped/aliased in the game (store to m_target may alias it) - try escaping &g_aiTuning in the driver; best score 8. Fixed: racer pointer as &racerPool[i] inside the loop, pick = r before best = Abs)
 // Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
 // the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
 bool AIBehaviour_PickTarget(CAIBehaviour *b)
 {
+    CAIRacerView *o = (CAIRacerView *)b->m_owner;
     CRacer *pick = 0;
     b->m_target = pick;
-    CAIRacerView *o = (CAIRacerView *)b->m_owner;
-    if (g_aiTuning.m_minAggressionAttacking > o->m_23e0)
+    if (o->m_23e0 < g_aiTuning.m_minAggressionAttacking)
         return false;
     if (g_raceState.numLocal == 1) {
         pick = &g_raceState.racerPool[0];
     } else {
         float best = 3.4028235e+38f;
-        CRacer *r = g_raceState.racerPool;
-        for (int i = 0; i < g_raceState.numLocal; i++, r++) {
+        for (int i = 0; i < g_raceState.numLocal; i++) {
+            CRacer *r = &g_raceState.racerPool[i];
             CAIRacerView *rv = (CAIRacerView *)r;
             int slot = rv->m_slot;
             CAIRacerView *ow = (CAIRacerView *)b->m_owner;
             if (r != (CRacer *)ow && Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]) <= best && !rv->m_18fa) {
-                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]);
                 pick = r;
+                best = Abs(((CAIRacerView *)b->m_owner)->m_18a4[slot]);
             }
         }
         if (best > 50.0f) {
