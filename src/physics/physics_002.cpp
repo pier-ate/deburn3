@@ -1178,7 +1178,7 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 }
 
 #pragma inline_depth(0)                 // the game calls IsNearZero and Normalise out of line here
-// FUNCTION: 0x0012d310 AxisAngleBetween (NONMATCHING only b/out homes: the game has b=EBX (loaded from the stack) and the return slot in ESI, we get b=ESI and out=EBX with identical ops; the original returns a CVec4 by hidden pointer in ESI, written here as an explicit out pointer; tried: struct return, param orders (no effect), per-field copy (changes angle's home), memcpy)
+// FUNCTION: 0x0012d310 AxisAngleBetween (NONMATCHING only b/out homes: the game has b=EBX (loaded from the stack) and the return slot in ESI, we get b=ESI and out=EBX with identical ops; the original returns a CVec4 by hidden pointer in ESI, written here as an explicit out pointer; tried: struct return (sv40_02: same score 3), param orders (no effect), per-field copy (changes angle's home), memcpy, CONV_STACK(b) (26, worse); suspect: b's use pattern: in the game b goes to the stack and the return slot gets ESI, maybe b is used once more or later in the original; best score 3)
 // The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
 // degenerate pair gives the Y axis and no angle.
 CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, const CVec4 *b)
