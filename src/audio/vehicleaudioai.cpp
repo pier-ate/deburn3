@@ -5,6 +5,7 @@
 #include "core/hconst.h"                // H1 H2 H3 H5 H4
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
+#include "audio/vehiclesoundpool.h"
 #include "audio/soundmgr.h"
 #include "core/maths.h"                // ClampF
 #include "game/racers.h"
@@ -48,7 +49,9 @@ struct CRacerAudioView
     CCarEntity *m_car;                  // +0x2440
 };
 
-// FUNCTION: 0x001357e0  (NONMATCHING: esc37: convention, homes (this=ESI, bank=EDI) and block layout now match (the this/bank swap was the driver's unpinned InitCommon stand-in, LTCG gave it this=EDI; pinned) and the nested if/else layout reproduces the shared epilogues; left: the found-slot path addresses the slot from base-0xD0 (`lea eax,[i*0xd0+0x40ED88]`, store +0x12D, `add eax,0xd0`) where ours uses +0x5D directly; tried: slot local with goto/break, slot= before/after the m_inUse store, direct g_vehicleAudioMgr.m_slots[i], inline helper)
+// FUNCTION: 0x001357e0
+// esc37: convention, homes (this=ESI, bank=EDI) and block layout come from the pinned InitCommon stand-in and the
+// nested if/else; esc85: the slot is addressed from the pool base (audio/vehiclesoundpool.h).
 // Loads the generic bank, looks up the two idle sounds and takes a free sound slot (this=ECX).
 bool CVehicleAudioAI::Init(CgsID id, int c)
 {
@@ -64,12 +67,12 @@ bool CVehicleAudioAI::Init(CgsID id, int c)
         bool ok = InitCommon(id, c);
         if (ok) {
             if (!m_slot) {
-                CVehicleSoundSlot *slots = g_vehicleAudioMgr.m_slots;
+                CVehicleSoundPool *pool = VehicleSoundPool();
                 CVehicleSoundSlot *slot;
                 for (unsigned i = 0; i < 5; i++) {
-                    if (!slots[i].m_inUse) {
-                        slots[i].m_inUse = true;
-                        slot = &slots[i];
+                    if (!pool->m_slots[i].m_inUse) {
+                        pool->m_slots[i].m_inUse = true;
+                        slot = &pool->m_slots[i];
                         goto found;
                     }
                 }

@@ -1087,7 +1087,7 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001705f0 (NONMATCHING one instruction scheduled differently: the game sets up `mov eax,esi` (ResetModelState's argument) before the nine pointer stores, this build after the fourth; tried: planner local before/after the compares and after AIResetShared, local copy of self, copy before the first store)
+// FUNCTION: 0x001705f0 (NONMATCHING one instruction scheduled differently: the game sets up `mov eax,esi` (ResetModelState's argument) before the nine pointer stores, this build after the fourth; tried: planner local before/after the compares and after AIResetShared, local copy of self, copy before the first store; esc85: stores + call in a forceinline LinkAIDriver(self, planner) helper (no change))
 // Callers 0x1A9EC0 / 0x1A9F00 (CB3World::Construct): resets one AI driver (this=ESI).
 void ResetAIDriver(C_vt_003B1204 *self)
 {

@@ -95,7 +95,7 @@ void C_vt_003A9C3C::Begin(CPlayerFlow *flow)
     flow->m_c47 = true;
 }
 
-// FUNCTION: 0x00168bf0  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX (same as 0x168D60))
+// FUNCTION: 0x00168bf0  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX (same as 0x168D60); esc85: the inner switch arms are in the game's order (jump table 0x168CC0: 0x0F, 0x0E, 0x14, 0x11, 0x16 laid out in that order = source order); tried for the register: forceinline WatchRacer(flow, b80) helper, m_racer through an inline accessor, a racer local read first (no change))
 void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
 {
     CPlayerFlow *flow = (CPlayerFlow *)context;
@@ -107,17 +107,17 @@ void C_vt_003AA0DC::OnMessage(int msg, int context, int a, int b)
         break;
     case STATEMSG_NOTIFY:
         switch (a) {
-        case 0x0E:
-            flow->SetState(kStateDefault, 0);
-            break;
         case 0x0F:
             flow->SetState(kState0F, 0);
             break;
-        case 0x11:
-            flow->SetState(kState11, 0);
+        case 0x0E:
+            flow->SetState(kStateDefault, 0);
             break;
         case 0x14:
             flow->SetState(kState14, 0);
+            break;
+        case 0x11:
+            flow->SetState(kState11, 0);
             break;
         case 0x16:
             flow->SetState(kState16, b);

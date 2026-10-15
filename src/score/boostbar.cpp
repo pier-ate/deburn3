@@ -59,7 +59,7 @@ void UnregisterBoostBarTuning()
     UnregisterValue(g_boostRate);
 }
 
-// FUNCTION: 0x0017a3c0  (NONMATCHING: operand order of m_rate * g_minBoostTime (the game loads the global and multiplies by m_rate from memory))
+// FUNCTION: 0x0017a3c0  (NONMATCHING: operand order of m_rate * g_minBoostTime (the game loads the global and multiplies by m_rate from memory); esc85: ours hoists the m_rate load above the m_multiplier/m_bonus stores, the game keeps it below them (same shape as audio_014 0x147700/0x147CE0); tried g_minBoostTime * m_rate, a forceinline SetMinFill(bar) helper (no change))
 // Caller 0x192EC8 (racer set-up). Level 0 tuning; always succeeds.
 bool CBoostBar::Reset()
 {

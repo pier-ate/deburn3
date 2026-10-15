@@ -6,6 +6,7 @@
 #include "core/rdataconst.h"
 #include "core/conv.h"
 #include "audio/vehicleaudiomgr.h"
+#include "audio/vehiclesoundpool.h"
 #include "audio/soundmgr.h"
 #include "audio/sound3d.h"
 #include "core/maths.h"
@@ -676,7 +677,18 @@ void CVehicleAudio::Update(int a)
     m_decel.Update(racer, (const CEngineDecelCfg *)m_cfg);
 }
 
-// FUNCTION: 0x00136160  (NONMATCHING: the game stores m_decel.m_bank/m_sound before loading the vtable for Release(); ours loads the vtable first; tried: store order, this->Release(); M39: self pointer, bank/sound zero order swapped: still 4 lines)
+// Unloads the deceleration bank and forgets its sound (inlined in Stop 0x136160).
+static __forceinline void ReleaseDecel(CEngineDecel *decel)
+{
+    if (decel->m_bank)
+        g_soundMgr.m_banks.Unload(decel->m_bank);
+    decel->m_bank = 0;
+    decel->m_sound = 0;
+}
+
+// FUNCTION: 0x00136160
+// esc85: the m_decel zero stores sit above the vtable load for Release() only when made through the
+// CEngineDecel pointer of an inline helper (esc83 rule, reverse direction).
 // Stops the car's voices and releases the deceleration bank, the layers and the sound slot.
 void CVehicleAudio::Stop()
 {
@@ -692,10 +704,7 @@ void CVehicleAudio::Stop()
             m_voices[i] = 0;
         }
     }
-    if (m_decel.m_bank)
-        g_soundMgr.m_banks.Unload(m_decel.m_bank);
-    m_decel.m_bank = 0;
-    m_decel.m_sound = 0;
+    ReleaseDecel(&m_decel);
     this->Release();
     m_layers.Stop();
     if (m_slot) {
@@ -975,24 +984,23 @@ static const CgsID kEngineSoundId = 0x711E55A786FFF9C0ui64;    // the engine sou
 // Takes a free sound set: the wave-dictionary bank first, then the five slots (inlined at 0x135F40).
 static __forceinline CVehicleSoundSet *AllocSoundSet()
 {
-    CVehicleSoundBank *banks = &g_vehicleAudioMgr.m_bank;
+    CVehicleSoundPool *pool = VehicleSoundPool();
     for (unsigned i = 0; i < 1; i++) {
-        if (!banks[i].m_inUse) {
-            banks[i].m_inUse = true;
-            return &banks[i];
+        if (!(&pool->m_bank)[i].m_inUse) {
+            (&pool->m_bank)[i].m_inUse = true;
+            return &(&pool->m_bank)[i];
         }
     }
-    CVehicleSoundSlot *slots = g_vehicleAudioMgr.m_slots;
     for (unsigned i = 0; i < 5; i++) {
-        if (!slots[i].m_inUse) {
-            slots[i].m_inUse = true;
-            return &slots[i];
+        if (!pool->m_slots[i].m_inUse) {
+            pool->m_slots[i].m_inUse = true;
+            return &pool->m_slots[i];
         }
     }
     return 0;
 }
 
-// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX and the sound-set search ends 3 bytes shorter; everything else lines up; tried: forceinline search, unsigned loop counters, explicit release statements)
+// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX; everything else lines up (esc85: the sound-set search addresses bank and slots from the pool base, audio/vehiclesoundpool.h); tried: forceinline search, unsigned loop counters, explicit release statements, ReleaseVoice() (worse), RwSoundStop/SetCallback stand-ins compiled without /GL (no change))
 // Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
 bool CVehicleAudio::Init(CgsID id, int c)
 {

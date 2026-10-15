@@ -2426,7 +2426,7 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     *gainOut = r->m_curve.Eval(Abs(d), Abs(mph));
 }
 
-// FUNCTION: 0x00147ce0 (NONMATCHING same as 0x147700: the game stores +0x124/+0x00 before loading the voice at +0x10, ours loads it first (4 lines); tried: local voice, member reloads, forceinline drop helper, split stop flag, IsPlaying && id)
+// FUNCTION: 0x00147ce0 (NONMATCHING same as 0x147700: the game stores +0x124/+0x00 before loading the voice at +0x10, ours loads it first (4 lines); tried: local voice, member reloads, forceinline drop helper, split stop flag, IsPlaying && id; esc85: the +0x124/+0x00 stores through a second struct view in a forceinline helper (no change; the load is hoisted to the first point EAX is free after the -1 stores))
 void CAmbientSlot::Retire()
 {
     struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x120 - 0x114]; int m_120; char m_124; char pad125[0x12C - 0x125]; char m_12c; };

@@ -962,7 +962,7 @@ struct CModelInputView
     bool          m_1aa0;                           // +0x1AA0
 };
 
-// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte)
+// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change))
 void C_vt_003B11C8::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
