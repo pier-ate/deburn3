@@ -23,7 +23,7 @@ extern float g_fe_571408;               // 0x00571408 (title anchor)
 extern float g_fe_571464;               // 0x00571464
 extern CTexture *g_feTexture46467C;     // 0x0046467C (g_carSlots+0x664)
 
-// FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ (NONMATCHING g_feTextureId is loaded into ESI before the two byte stores (original: after them, with layer in EDI), so the first instructions and the float store order differ; call arguments, frame (0x28) and convention (this=EBX, bool) match; tried: root local early/late, direct g_feTextureId uses (swaps ESI/EDI), layer+1 local first, scoped sprite locals)
+// FUNCTION: 0x000d5dd0 ?Func_D5DD0@C_vt_003AB598@@QAE_NXZ
 // Builds the letterbox bars (not in the 2-player crash set-up), the icon and its caption.
 bool C_vt_003AB598::Func_D5DD0()
 {
@@ -39,17 +39,17 @@ bool C_vt_003AB598::Func_D5DD0()
     m_iconA = g_feTexDict.Alloc(root, top);
     m_iconB = g_feTexDict.Alloc(root, top);
     {
-        CVec2 uv0(0.0f, 0.0f);
-        CVec2 pos(30.0f, 22.0f);
         CVec2 uv1(1.0f, 1.0f);
         CVec2 size(32.0f, 32.0f);
+        CVec2 uv0(0.0f, 0.0f);
         CVec2 pivot(0.0f, 0.0f);
+        CVec2 pos(30.0f, 22.0f);
         ((CFeSprite *)m_iconA)->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget,
                                          g_feTexture46467C, &uv0, &uv1, 0);
     }
     {
-        CVec2 anchor(g_fe_571408, g_fe_571464);
         CVec2 pivot(0.5f, 0.5f);
+        CVec2 anchor(g_fe_571408, g_fe_571464);
         m_iconB->SetupFontText(g_font, &anchor, &pivot, (const CVec4 *)g_feCameraTarget,
                                g_textBank->strings[0x1AE], (PFN_FeSpriteDraw)Draw2DTextB, 22.0f);
     }
