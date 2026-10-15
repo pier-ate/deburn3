@@ -1593,7 +1593,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING)
+// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; best score 6)
 // 2 lines of 644 differ: the game loads g_audio4AE1FC, then `cmp byte [this+0x13ac],0x10`, then the timer
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
