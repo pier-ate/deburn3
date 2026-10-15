@@ -53,9 +53,16 @@ its status letter, and is updated when a session lands a MATCH.
 - every round updated in the last half hour (several supervisors at once), else the latest;
 - a **status line** (`sv5 2/4 · 1 MATCH · sv5_03 t9 17`) while a round is live, and a **toast** per new MATCH.
 
+Two views of the same data, switched any time: `/supervisor` or `/supervisor pane` (vertical: docked beside the
+transcript in the fullscreen layout, inline otherwise; a mod cannot choose the dock side), `/supervisor band` (a
+horizontal strip above the prompt: a one-line summary with `[pane]` and `[hide]` buttons, a 1-3-row map, running
+sessions as cards side by side, and a one-line done/queued list, sized to the band's `maxRows`), `/supervisor switch`
+and `/supervisor off`; the pane has a button for the band too. Closing the pane with its close mark hides the view.
+
 Load it with `claude --plugin-dir tools/claude-mods/supervisor-pane` (or `CLAUDE_CODE_PLUGIN_DIRS`), then
-`/supervisor`. It polls every 2 s from `session.start`, so any session started in the repo shows the rounds, whichever
-terminal launched them. Tests: `claude plugin test tools/claude-mods/supervisor-pane` (5, terminal and desktop).
+`/supervisor`. While editing it live in a session's hot-reload folder, `python tools/claude-mods/sync.py
+<dev-mods folder>/supervisor-pane` copies the source back into the repo (`--to-dev` the other way). It polls every 2 s from `session.start`, so any session started in the repo shows the rounds, whichever
+terminal launched them. Tests: `claude plugin test tools/claude-mods/supervisor-pane` (8, terminal and desktop).
 Type-check with Node's `npx -p typescript tsc -p <tsconfig>`, a tsconfig outside the mod naming the engine's
 `claude-code.d.ts` (the plugin-authoring skill's header gives it).
 

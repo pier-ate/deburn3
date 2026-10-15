@@ -39,7 +39,8 @@ export type GameMap = { updated: number; vas: string[]; status: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    /** rounds: the rounds on show (running, or finished in the last half hour; else the latest), newest first */
-    'supervisor-pane': { rounds: Live[]; map: GameMap | null }
+    /** rounds: the rounds on show (running, or finished in the last half hour; else the latest), newest first;
+     *  view: where they are drawn: a pane (vertical), a band above the prompt (horizontal), or nowhere */
+    'supervisor-pane': { rounds: Live[]; map: GameMap | null; view: 'pane' | 'band' | 'off' }
   }
 }

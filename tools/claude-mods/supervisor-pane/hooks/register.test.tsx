@@ -55,6 +55,8 @@ async function start($: any, on: On, files: Record<string, string>) {
   on('command.register', (_$, e) => ({ value: { command: e.name } }))
   on('ui.status', () => ({ value: undefined }))
   on('ui.toast', () => ({ value: undefined }))
+  on('ui.open', () => ({ value: { isPlaced: true } }))
+  on('ui.close', () => ({ value: undefined }))
   on('session.start', (_$, e) => ({ cwd: e.cwd }))
   await $.session.start({ cwd: 'C:/repo', surface: null, isInteractive: false })
   await clock.advance(2100)
@@ -84,6 +86,34 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect(await ui.find({ text: /No supervisor round yet/ })).toBeDefined()
   })
 }
+
+const BAND_PROPS = { hasSurvey: false, isWorking: false, maxRows: 12, bodyColumns: 120, scroll: { offset: 0, bodyRows: 12 }, view: {} } as const
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`/supervisor band draws the rounds as a band above the prompt (${surface})`, async ($, on) => {
+    await start($, on, FILES)
+    const ran = await $.command.run({ command: 'supervisor', args: 'band' } as any)
+    expect(JSON.stringify(ran)).toContain('band above the prompt')
+    const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface, component: 'AbovePrompt', props: BAND_PROPS })
+    expect(await ui.find({ text: /Supervisor · sv9 1\/3 · 1 MATCH · sv9_02 t7 17/ })).toBeDefined()
+    expect(await ui.find({ text: /▶ sv9_02 0xc07e0 carstats\.cpp/ })).toBeDefined()
+    expect(await ui.find({ text: /t7\/~14 · .* · score 20 → 18 → 17/ })).toBeDefined()
+    expect(await ui.find({ text: /Compiling the file and comparing/ })).toBeDefined()
+    expect(await ui.find({ text: /Done: sv9_01 ✓ 19→0/ })).toBeDefined()
+    expect(await ui.find({ key: 'to-pane' })).toBeDefined()
+  })
+}
+
+test('the band leaves the engine its own until it is asked for', async ($, on) => {
+  on('ui.render', { component: 'AbovePrompt' }, ($, e) => {
+    const { Text } = $.ui.resolve(e)
+    return <Text>engine band</Text>
+  })
+  await start($, on, FILES)
+  const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface: 'terminal', component: 'AbovePrompt', props: BAND_PROPS })
+  expect(await ui.find({ text: /engine band/ })).toBeDefined()
+  expect(await ui.find({ text: /Supervisor/ })).toBeUndefined()
+})
 
 test('the terminal draws the overview map as a Raster', async ($, on) => {
   await start($, on, FILES)
