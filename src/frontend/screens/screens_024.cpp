@@ -53,7 +53,7 @@ void C_vt_003ABFE4::Slot0()
         At<CFeListPos>(this, 8).Next();
 }
 
-// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@ (NONMATCHING this=EBX and everything else match; the game stores the three pointers' bases (lea esi/ebp, mov edi,table) after the phase store, here they are scheduled before the jne; tried: locals before/after SetCurrentScreen, pointer-walk loop, index loop, uninitialised-then-assigned locals)
+// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@ (NONMATCHING this=EBX and everything else match; the game stores the three pointers' bases (lea esi/ebp, mov edi,table) after the phase store, here they are scheduled before the jne; tried: locals before/after SetCurrentScreen, pointer-walk loop, index loop, uninitialised-then-assigned locals, table-pointer loop (68); also the call to Func_85880 pushes this (game mov eax,ebx) because 0x85880 still takes this on the stack; suspect: shrink-wrapping of the pushes past the inline SetCurrentScreen + 0x85880's convention; best score 33, 36 with the header-first 0x85880 now in the file)
 // Activation (this in EBX; called from the flow state at 0x6B590): formats the three numbers,
 // counts the connected pads and opens the title and widgets.
 bool C_vt_003AC0E0::Activate()
@@ -147,10 +147,11 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
 void C_vt_003AC0E0::Func_85880(unsigned short a)
 {
     CScreen0E0View *v = (CScreen0E0View *)this;
+    v->m_header.count = a;
+    SMenuHeader *header = &v->m_header;
+    header->columns = 5;
     SMenuBody *body = &v->m_body[0];
     body->title = g_textBank->strings[0x2B6];
-    v->m_header.count = a;
-    v->m_header.columns = 5;
     body->items = &g_fe_391C8C[2];
     body->style = 2;
     body->kind = 4;
@@ -201,7 +202,7 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
     body->m_10 = 0;
     body->m_04 = 0;
 
-    g_widgetMgr.m_w0B9C.Func_EF170(&v->m_header, 240.0f, &v->m_body[0]);
+    g_widgetMgr.m_w0B9C.Func_EF170(header, 240.0f, &v->m_body[0]);
     SetRowItem(v, 0, v->m_cursor[0]);
     SetRowItem(v, 1, v->m_cursor[2]);
     SetRowItem(v, 2, v->m_cursor[3]);
