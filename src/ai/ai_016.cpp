@@ -1689,7 +1689,7 @@ float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
     return 0.5f;
 }
 
-// FUNCTION: 0x00175860 (NONMATCHING same ops; the original keeps the track distances in EDX and branches on node>0 with a dead `lea ecx,[edx+esi*8]` in the then-arm and the else-arm loading separately, ours hoists the common load above the branch; tried: pointer cur with cur[-1], if/else arms, node==0 first, dist[0] in else; permuter candidate)
+// FUNCTION: 0x00175860 (NONMATCHING same ops; the original keeps the track distances in EDX and branches on node>0 with a dead `lea ecx,[edx+esi*8]` in the then-arm and the else-arm loading separately, ours hoists the common load above the branch; tried: pointer cur with cur[-1], if/else arms, node==0 first, dist[0] in else, ternary (14), dist[node]-dist[node-1] indexed (34), cur declared in the then-arm only (34), static inline helper with returns (out of line under inline_depth(0), 69); suspect: a cur-like pointer live out of the then-arm only, e.g. an inline helper that must expand here; best score 14)
 // Fraction (capped at 1) of the way along link `node`'s span that `pos` projects to. this=EDI.
 float CRoadSeg::DistanceTo(unsigned short node, CVec4 *pos)
 {
