@@ -124,14 +124,12 @@ void C_vt_003AC1F0::ResetPick()
     s->Activate();
 }
 
-// FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ  (NONMATCHING: the game pushes ESI once before the compare and both arms pop it; ours pushes ESI only around the second call (shrink-wrapped); calls and arguments match; tried: if/else, early return, hoisted screen pointer)
+// FUNCTION: 0x0006a100 ?Finish@C_vt_003AC1F0@@QAEXXZ  (NONMATCHING: the game pushes ESI once before the compare and both arms pop it; ours pushes ESI only around the second call (shrink-wrapped); calls and arguments match; tried: if/else, early return, hoisted screen pointer, inverted test, switch, mode local, bool local, two ifs, goto end, else-if; suspect: lazy-save placement, unexplained per ltcg-matching 'Lazy saves'; best score 11)
 void C_vt_003AC1F0::Finish()
 {
     m_data[0] = 1;
-    C_vt_003ABF1C *s = &g_screenMgr.m_s2340;
-    if (g_gameSubMode == 3) {
+    if (g_gameSubMode == 3)
         g_screenMgr.m_s3304.Start(true, -1, 0, 0);
-        return;
-    }
-    s->Start(g_gameSubMode);
+    else
+        g_screenMgr.m_s2340.Start(g_gameSubMode);
 }
