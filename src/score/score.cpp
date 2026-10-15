@@ -1710,6 +1710,11 @@ static __forceinline int ScaleInline(int a, int mode, int b)
 // Only the register set-up order of the BreakerKind/BreakerScale calls differs (game: b,a,state and
 // mode,a,b; ours state first / b,mode,a); a reorder of those declarations would move their
 // registers (0x17DC40/0x17DCA0 match as declared). tried: goto-shared call tail, st pointer local.
+// sv59_03: all 4 game BreakerKind sites (0xE5FDA, 0xFDD4D, here x2) set b, a, state (state last,
+// `this`-like) and all 4 BreakerScale sites set mode(ECX), a(EAX), b(EDX): consistent (R9b), so
+// the suspect is the shared declarations: BreakerKind as a CBreakerState member (this=EDX) and
+// BreakerScale(b, a, mode). Also the final g_fe_5A3759 test is jne/jmp inverted (1 different).
+// best score 22.
 // Fills the Crash Breaker part of the end-of-race block (shares, award total, flags, scale) of this
 // progress object and, in a linked session, of the other racer's, then swaps via Func_198250.
 // progress=EAX (EDI inside).
