@@ -61,7 +61,7 @@ void CPopupView::Notify(int id)
     }
 }
 
-// FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ (NONMATCHING: one adjacent-instruction order: the game sets edx=3 before `push this` (0x550CB0) for Func_D4700, ours pushes this first; everything else identical; tried: default: return, local pointer to the widget (worse))
+// FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ (NONMATCHING: one adjacent-instruction order: the game sets edx=3 before `push this` (0x550CB0) for Func_D4700, ours pushes this first; everything else identical; tried: default: return, local pointer to the widget (worse), int c local, 0x108ULL, static __forceinline release+show helper (18); suspect: scheduler tie, the same edx-first order appears only at 0x70937/0x709AA in 0x709E0's TU; best score 8)
 // Shows the current prompt text for m_result (0/1 the question, 2 and 3 the results, 4 the
 // not-enough-space message with the missing amount) in the big prompt widget.
 void CPopupView::Start()
