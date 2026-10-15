@@ -932,7 +932,7 @@ bool C_vt_003AB500::Func_E5390()
     return true;
 }
 
-// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, loop and stores match; only the calls into FeRowSetLabel (0xE4340: the game passes spr in EBX, our NONMATCHING body takes it on the stack) and Func_E48E0 (icon: EAX in the game, stack here) differ, both callees are this TU's own NONMATCHING bodies; tried: break/goto/pos==count search loops)
+// FUNCTION: 0x000e53e0 ?Func_E53E0@C_vt_003AB500@@QAEXHHH@Z (NONMATCHING body, loop and stores match; only the calls into FeRowSetLabel (0xE4340: the game passes spr in EBX, our NONMATCHING body takes it on the stack) and Func_E48E0 (icon: EAX in the game, stack here) differ, both callees are this TU's own NONMATCHING bodies; tried: break/goto/pos==count search loops; sv33_03: FeRowSetLabel's body = game except spr is re-homed from the stack (`mov ebx,[ebp+8]`), i.e. a caller-side EBX re-home (esc43/esc44), not its body; next try: a `static __forceinline` wrapper (no aligned object) used at every FeRowSetLabel call site; suspect: aligned callers (E5570/E68F0/E6F60/E7640 CVec4 bodies, driver CVec2 frames); best score 41)
 // Fills the row item `row` for the racer `racer` shown in the slot `slot`: place in the series, caption, name
 // and the three sprites; the local player's item is selected.
 void C_vt_003AB500::Func_E53E0(int row, int racer, int slot)
