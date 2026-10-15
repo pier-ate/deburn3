@@ -75,7 +75,6 @@ static void CallerA(int type, float f, int flag)
     FE_ALIGNED_FRAME();
     g_w500.CentreItemY(type, f);
     g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, flag + 1);
-    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
 }
 static void CallerB(int type, float f, int flag)
 {
@@ -145,6 +144,13 @@ static __declspec(noinline) void CallRelease()
 {
     g_w500.C_vt_003AB500::Release();
 }
+// sv29_02: the game's only caller of 0xE5B10 is 0xE6200 (entry-aligned, at-call A): call it from a provider,
+// not from the aligned CallerA/AlignedHelper frames (esc29).
+static __declspec(noinline) void ProviderE5B10(int type, int flag)
+{
+    ALIGN_PROVIDER();
+    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
+}
 static __declspec(noinline) void ProviderE6200()
 {
     ALIGN_PROVIDER();
@@ -193,7 +199,7 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_w500.Func_E5390();
     g_w500.Func_E81C0(flag);
     g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, f > 1.0f ? 3 : 4);
-    g_w500.Func_E5B10(type, flag, 7, (CFeSpriteDef *)g_feWidgets, (CFeSpriteDef *)g_feTexDict.m_layers);
+    ProviderE5B10(type, flag);
     g_w500.SetCameraTarget();
     g_w500.Func_E7DB0(f, f * 2.0f);
     ProviderE6CB0(type, flag, f);

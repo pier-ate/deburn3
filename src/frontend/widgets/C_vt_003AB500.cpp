@@ -1464,7 +1464,7 @@ void C_vt_003AB500::Func_E6C40(int type, int index, CFeSpriteDef *spr, int textI
     FeRowSetLabel(spr, this, index, 1, 1.0f, g_fe_571A54);
 }
 
-// FUNCTION: 0x000e5b10 ?Func_E5B10@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0@Z (NONMATCHING as 0xE6C40: callee stand-in conventions (spr in EBX) not reproducible)
+// FUNCTION: 0x000e5b10 ?Func_E5B10@C_vt_003AB500@@QAEXHHHPAUCFeSpriteDef@@0@Z (NONMATCHING body = game; left: spr2 kept in EBX instead of EBP + missing push ecx pad, because FeRowSetLabel 0xE4340 takes its string on the stack here (game EBX, never written there; ours `push ebx; mov ebx,[ebp+8]`); tried sv29_02: calling this from an ALIGN_PROVIDER driver helper instead of the aligned CallerA/AlignedHelper (no change); suspect: FeRowSetLabel's EBX param re-homed by some aligned caller of it in the TU/driver; best score 35)
 void C_vt_003AB500::Func_E5B10(int a, int index, int textIndex, CFeSpriteDef *spr, CFeSpriteDef *spr2)
 {
     SetRowType(index, 1, a);
