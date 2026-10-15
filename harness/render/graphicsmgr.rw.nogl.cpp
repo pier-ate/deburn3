@@ -16,4 +16,7 @@ void RwEngineFunc_1DAE20() { g_gmFp(); g_gmR = 4; }
 unsigned long __stdcall XGetVideoStandard() { g_gmFp(); return g_gmR; }
 unsigned long __stdcall XGetVideoFlags() { g_gmFp(); return g_gmR + 5; }
 unsigned long __stdcall XGetAVPack() { g_gmFp(); return g_gmR + 6; }
+// xapilib's default allocator, reached from d3d8ltcg's inlined CreateTexture (0x3D890).
+void *__stdcall XMemAlloc(unsigned long size, unsigned long attr) { g_gmFp(); return (void *)(g_gmR + size + attr); }
+void __stdcall XMemFree(void *p, unsigned long attr) { g_gmEsc[3] = p; g_gmR = attr; g_gmFp(); }
 }
