@@ -350,7 +350,7 @@ Joined:
     }
 }
 
-// FUNCTION: 0x0006d9c0 (NONMATCHING only: the game pushes ebx at entry before the jl; ours shrink-wraps the push past it (Lazy saves); all else matches; tried: early return)
+// FUNCTION: 0x0006d9c0 (NONMATCHING only: the game pushes ebx at entry before the jl; ours shrink-wraps the push past it (Lazy saves); all else matches; tried: early return, `if (result != 3) return;`; suspect: original was a switch with case 0..2 / case 3 (range lowering gives this test/jl, cmp 2/jle, cmp 3/jne tree; untried), same push issue in look-alike 0x6DD70; best score 21)
 // Applies a hosted-lobby request's result: 0..2 takes the staged settings, 3 reads the game parameters;
 // both then open the lobby screen.
 void CLobbyFlowState::ApplyHostResult(int result)
