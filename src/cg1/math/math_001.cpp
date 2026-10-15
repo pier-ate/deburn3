@@ -418,7 +418,7 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING block layout now = game; left: tMin arrives in EAX, tMax in ECX (game tMax=ECX, tMin=EDX, EAX unused) and `mov al,1` is not scheduled above the final stores; tried: __fastcall (not pinned under LTCG), swapped (tMin,tMax) decl alone (tMin=ECX/tMax=EAX), `bool hit=false` result local (EAX busy, so tMin=ECX/tMax=EDX, but hoists `xor al,al` to entry, score 29); suspect: params take scratch regs in REVERSE decl order here, so the swapped (tMin,tMax) decl plus some form that keeps EAX busy without the early `xor al,al` should give the game's ECX/EDX; best score 11)
+// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING block layout now = game; left: tMin arrives in EAX, tMax in ECX (game tMax=ECX, tMin=EDX, EAX unused) and `mov al,1` is not scheduled above the final stores; tried: __fastcall (not pinned under LTCG), swapped (tMin,tMax) decl alone (tMin=ECX/tMax=EAX), `bool hit=false` result local (EAX busy, so tMin=ECX/tMax=EDX, but hoists `xor al,al` to entry, score 29), `bool hit=true` before the stores (folded, 11), hit assigned per branch with no init (45); note the game call sites set ECX (tMax) before EDX (tMin), which by R9 hints decl (tMin, tMax); suspect: params take scratch regs in REVERSE decl order here, so the swapped (tMin,tMax) decl plus some form that keeps EAX busy without the early `xor al,al` should give the game's ECX/EDX; best score 11)
 bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi)
 {
     float d = p1 - p0;
