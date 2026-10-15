@@ -2,7 +2,7 @@
 // physics uses when a vehicle's cfg doesn't override them. See include/physics/vehicletuning.h.
 #include "physics/vehicletuning.h"
 
-// FUNCTION: 0x00132950  (NONMATCHING: store scheduling only. Same stores and constants; VC groups stores by constant and the original source order of the assignments is unknown. Field order gets the first 60 instructions; asm order and registration order are worse)
+// FUNCTION: 0x00132950  (NONMATCHING: best score 47, sv11_10 retried nothing new; store scheduling only. Same stores and constants; VC groups stores by constant and the original source order of the assignments is unknown. Field order gets the first 60 instructions; asm order and registration order are worse)
 // Called for each of the six records by 0x110280 (eax = record, the loop keeps ECX/EDX live).
 void CVehicleTuning::SetDefaults()
 {
