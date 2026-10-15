@@ -95,11 +95,19 @@ void EntityMgr_ResetEffects(CEntityMgr *mgr) { g_fp(); g_sinkA = *(int *)mgr; ((
 // 0xFCB30: this on the stack, ret 4.
 void CNetSession::Func_FCB30() { CONV_STACK_THIS(); g_fp(); g_sinkA = 7; }
 // 0x13EF40: this=EAX; changes EBP in the game.
-void CVehicleAudioMgr::Func_13EF40() { g_fp(); g_sinkA = *(int *)this; ((int *)this)[1] = 8; }
+// esc91: `this` used only before the call (a use after it keeps this in ESI in the caller).
+void CVehicleAudioMgr::Func_13EF40() { g_sinkA = *(int *)this; g_fp(); }
 // 0x1B41F0: this=ECX.
 void CStateMachine::Shutdown() { g_fp(); g_sinkA = *(int *)this; }
 // 0x167940: this=ESI, dt on the stack, ret 4.
-void CPlayerFlow::Tick(float dt) { CONV_STACK(dt); g_fp(); g_sinkA = (int)dt + *(int *)this; }
+void CPlayerFlow::Tick(float dt)
+{
+    CONV_STACK(dt);
+    if (!((char *)this)[0xC44])
+        return;
+    g_fp();
+    g_sinkA = (int)dt + *(int *)this;
+}
 // 0x167BE0: virtual slot 1 (called through the object's vtable).
 void CPlayerFlow::Shutdown() { g_fp(); g_sinkA = 9; }
 // 0x1B57A0: this=EDI, on=AL.

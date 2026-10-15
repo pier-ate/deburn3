@@ -299,30 +299,30 @@ inline void operator delete(void *, void *, int) throw() {}
 struct CSlotZero { virtual void Reset(); };     // the embedded objects' slot 0
 #define RESET_AT(off)   reinterpret_cast<CSlotZero *>(p + (off))->Reset()
 
-// FUNCTION: 0x00015a60 (NONMATCHING only instruction scheduling/stand-in homes: orig hoists `mov eax,0x420be0` above the 0x7040 stores, places `push ebx` and the g_frameCount store after `lea esi`, pops edi/esi mid-way through the final stores, stores the 0x2AE38 id hi-then-lo after `push esi`; the CLoadQueue ctor stand-in cannot pin this=EDX; tried: separate dword stores vs __int64/CgsID store, placement new needs __assume(p != 0) to drop its null check))
+// FUNCTION: 0x00015a60 (NONMATCHING esc91: score 66 -> 21. Members for every field the game schedules freely (esc87 rule); the callee-saved pushes (push esi/edi) sit right after the last char*-aliased store above them, so 0x2E20A and the id stay RaceField stores (members let the pushes rise to the top). Left: id stored lo-then-hi (game hi-then-lo; split int stores move hi above push esi), g_frameCount store above `lea esi/push ebx`, CLoadQueue ctor this=EAX (game EDX; its own NONMATCHING in core/loadqueue.cpp, real body used as the stand-in), InitSpriteView's ECX/EDX set-up order)
 // Initialises the game object: clears its flags, remembers the main thread, constructs the singletons
 // (status table, options, load queue, graphics manager, app state, net session, entity manager, menu
 // flow, save job, value database) and resets the embedded mode objects and both player flows.
 void CRaceObj::Init()
 {
     char *p = reinterpret_cast<char *>(this);
-    RaceField<bool>(this, 0x2E209) = false;
-    RaceField<bool>(this, 0x2E208) = false;
+    b2E209 = false;
+    b2E208 = false;
     flag = true;
-    pad21d = 0;
+    b2E21D = false;
     b2E21E = false;
-    RaceField<bool>(this, 0x2E188) = true;
-    RaceField<bool>(this, 0x2AE44) = false;
-    RaceField<int>(this, 0x2AE40) = 0;
-    RaceField<bool>(this, 0x2AE4C) = false;
-    RaceField<bool>(this, 0x2AE4D) = false;
-    RaceField<int>(this, 0x2AE64) = 0;
-    RaceField<bool>(this, 0x2CE60) = false;
-    RaceField<int>(this, 0x2BE64) = 0;
-    RaceField<bool>(this, 0x2CE61) = false;
+    b2E188 = true;
+    globalTxdLoaded = false;
+    globalTxdBuf = 0;
+    textBankLoaded = false;
+    headBankLoaded = false;
+    *reinterpret_cast<int *>(vehicleList + 4) = 0;
+    vehicleListLoaded = false;
+    *reinterpret_cast<int *>(trackList + 4) = 0;
+    trackListLoaded = false;
     RaceField<bool>(this, 0x2E20A) = false;
     RaceField<CgsID>(this, 0x2AE38) = 0x02B9D6F8FD462907ui64;
-    RaceField<int>(this, 0x2E1F8) = 1;
+    bootState = 1;
     g_threads[0].handle = 0;
     g_threads[1].handle = 0;
     g_threads[2].handle = 0;
@@ -343,17 +343,17 @@ void CRaceObj::Init()
         g_frameStep = 0.0166667f;
         reinterpret_cast<CFrameTimer *>(p + 0x2E198)->Init(1000.0f / 60.0f, 0.0f);
     }
-    RaceField<int>(this, 0x7054) = g_frameCount;
-    RaceField<int>(this, 0x7040) = 0;
-    RaceField<int>(this, 0x7044) = 0;
-    RaceField<int>(this, 0x7048) = 0;
-    RaceField<int>(this, 0x704C) = 0;
-    RaceField<int>(this, 0x7050) = 0;
-    RaceField<int>(this, 0x7058) = 1;
-    RaceField<int>(this, 0x7064) = 1;
-    RaceField<bool>(this, 0x7068) = false;
-    RaceField<float>(this, 0x705C) = 0.0f;
-    RaceField<float>(this, 0x7060) = 0.0f;
+    frameCount7054 = g_frameCount;
+    clock7040[0] = 0;
+    clock7040[1] = 0;
+    clock7040[2] = 0;
+    clock7040[3] = 0;
+    clock7040[4] = 0;
+    clock7058 = 1;
+    clock7064 = 1;
+    clock7068 = false;
+    frameStep705C = 0.0f;
+    clock7060 = 0.0f;
     FillInvalidIds(g_idBlock);
     g_idBlock[0] = 0;
     g_idBlock[4] = 0;
@@ -367,8 +367,8 @@ void CRaceObj::Init()
     g_idBlock[8] = 0;
     g_idBlock[10] = 0;
     ResetMenuSelection(reinterpret_cast<CFrontEndRequest *>(&g_carSlots));
-    RaceField<int>(this, 0x2E18C) = 0;
-    RaceField<int>(this, 0x2E190) = 0;
+    textBank = 0;
+    headBank = 0;
     char *queue = p + 0x7C3C;
     __assume(queue != 0);
     new (queue, 0) CLoadQueue();
@@ -401,7 +401,7 @@ void CRaceObj::Init()
     quit = false;
     current = 0;
     thing = 0;
-    RaceField<int>(this, 0x2AE40) = 0;
+    globalTxdBuf = 0;
     RESET_AT(0x2CE68);
     RESET_AT(0x2D0F0);
     RESET_AT(0x2D430);
@@ -428,19 +428,19 @@ void CRaceObj::Init()
     RESET_AT(0x2E0D0);
     RaceField<bool>(this, 0x28950) = false;
     RaceField<int>(this, 0x28948) = 0;
-    RaceField<bool>(this, 0x28974) = false;
-    RaceField<int>(this, 0x2896C) = 1;
+    slot1Active = false;
+    slot1Pad = 1;
     reinterpret_cast<CPlayerFlow *>(p + 0x28980)->Setup(0);
     reinterpret_cast<CPlayerFlow *>(p + 0x295D0)->Setup(1);
-    RaceField<int>(this, 0x2E1E8) = 1;
-    RaceField<int>(this, 0x2E1F8) = 1;
-    RaceField<bool>(this, 0x2E1EC) = false;
-    RaceField<bool>(this, 0x2CE62) = false;
-    RaceField<int>(this, 0x2E1FC) = 0;
-    RaceField<int>(this, 0x2E200) = 0;
+    loadStep = 1;
+    bootState = 1;
+    loading = false;
+    b2CE62 = false;
+    textBankBuf = 0;
+    headBankBuf = 0;
     mode = 0;
     state = 0;
-    RaceField<int>(this, 0x2E1E0) = -1;
+    fe2E1E0 = -1;
     fe2E1E4 = -1;
     feLocalPlayer = -1;
 }
@@ -696,11 +696,11 @@ void CRaceObj::FrameStep()
     RaceField<int>(this, 0x2AE38) = a;
     RaceField<int>(this, 0x2AE3C) = a + b;
     ApplyPauseRequests(&g_app);
-    if (pad21d)
+    if (b2E21D)
         flag = false;
     else if (b2E21E)
         flag = true;
-    pad21d = 0;
+    b2E21D = false;
     b2E21E = false;
     if (g_race.flag && g_app.paused && mode != state)
         mode = state;
@@ -919,7 +919,7 @@ void CRaceObj::ShutdownRace()
     state = 3;
 }
 
-// FUNCTION: 0x00016ef0 (NONMATCHING orig pops EBX right after the app-flag test (EBX = app only in the first half) and uses EBP for the -1 constant with EDI saved; ours keeps EBX for -1 and uses esi/edi differently; tried: early return vs wrapping if, ternary vs if for 0x80000001/2, input pointer local)
+// FUNCTION: 0x00016ef0 (NONMATCHING esc91: down to the register for the -1 constant: orig pops EBX (app) right after its last test and puts -1 in EBP; ours reuses EBX. The saver/request fields are members now and the render-state call is an if/else of two calls (the game's mov eax,0x7f hoisted above the cmov-like edx pair). Re-reading g_paused instead of the app local gives -1 in EBP but loses the bl load; tried: early return, a non-inlined helper for the second half)
 // Pause/resume bookkeeping: keeps the race clock's running latch in step with the race flag, mirrors
 // the screen-saver byte into the render state, and handles the front end's pending local-player
 // requests (+0x2E1E0 pause, +0x2E1E4 resume: pauses voices, music and rumble).
@@ -938,16 +938,15 @@ void CRaceObj::UpdateFrameFlags()
         }
     }
     if (app) {
-
-        bool saver = RaceField<bool>(this, 0x2E1ED);
-        if (RaceField<bool>(this, 0x2E1EE) != saver) {
-            RaceField<bool>(this, 0x2E1EE) = saver;
-            unsigned value = 0x80000001;
+        bool saver = saverRequest;
+        if (saverOn != saver) {
+            saverOn = saver;
             if (saver)
-                value = 0x80000002;
-            RwXbSetRenderStateOOL(0x7F, value);
+                RwXbSetRenderStateOOL(0x7F, 0x80000002);
+            else
+                RwXbSetRenderStateOOL(0x7F, 0x80000001);
         }
-        int request = RaceField<int>(this, 0x2E1E0);
+        int request = fe2E1E0;
         if (request != -1) {
             feLocalPlayer = request;
             if (g_entityClockFlag) {
@@ -960,8 +959,8 @@ void CRaceObj::UpdateFrameFlags()
             CInput *pads = &input;
             pads->SetRumbleEnabled(true);
             pads->rumbleOff = true;
-            RaceField<int>(this, 0x2E1E0) = -1;
-            RaceField<int>(this, 0x2E1E4) = -1;
+            fe2E1E0 = -1;
+            fe2E1E4 = -1;
         }
         if (feLocalPlayer != -1) {
             if (fe2E1E4 != -1) {
@@ -976,14 +975,18 @@ void CRaceObj::UpdateFrameFlags()
                         g_entityClockFlag = true;
                     }
                 }
-                RaceField<int>(this, 0x2E1E0) = -1;
-                RaceField<int>(this, 0x2E1E4) = -1;
+                fe2E1E0 = -1;
+                fe2E1E4 = -1;
             }
         }
     }
 }
 
-// FUNCTION: 0x000170b0 (NONMATCHING orig tests feLocalPlayer (cmp [edi+0x2e1dc],-1) right after AudioEndFrame and stores dt to [esp] before the member; ours compares after the mulss and spills dt to [esp+4] after `push esi`; tried: one build only)
+// FUNCTION: 0x000170b0
+// esc91: frameSteps/frameDt are real members (a RaceField store aliased feLocalPlayer and kept its
+// cmp below the mulss); each flow is addressed from `this` (the game's lea esi,[edi+0x295d0], not
+// flows+1); harness stand-ins: Func_13EF40 uses this only before its call (this=EAX), Tick has the
+// real early-out on +0xC44.
 // Per-frame service of the race object: reports the frame to the net listener, services the audio
 // engine and, while no local player has paused, advances both player flows by the frame time.
 void CRaceObj::FrameService()
@@ -993,12 +996,11 @@ void CRaceObj::FrameService()
     if (*reinterpret_cast<int *>(reinterpret_cast<char *>(&g_soundMgr) + 0x2E14) == 0x17)
         g_vehicleAudioMgr.Func_13EF40();
     g_soundMgr.Service();
-    float dt = (float)RaceField<int>(this, 0x2E20C) * g_frameTime;
-    RaceField<float>(this, 0x2E210) = dt;
+    float dt = (float)frameSteps * g_frameTime;
+    frameDt = dt;
     if (feLocalPlayer == -1 && g_app.showA) {
-        CPlayerFlow *flows = reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980);
-        flows[0].Tick(dt);
-        flows[1].Tick(RaceField<float>(this, 0x2E210));
+        reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Tick(dt);
+        reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x295D0)->Tick(frameDt);
     }
 }
 

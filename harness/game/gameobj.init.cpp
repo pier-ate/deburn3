@@ -94,7 +94,23 @@ void C_vt_003AAE48::V00() { g_fp(); g_sinkI = *(int *)this; }
 void CGameOptions::Reset() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 3; }
 
 // 0x11030: this=EDX (see report: the stand-in cannot pin EDX).
-CLoadQueue::CLoadQueue() { g_fp(); g_sinkI = *(int *)this; ((int *)this)[1] = 4; }
+// esc91: the real body (src/core/loadqueue.cpp) instead of a sink, to let LTCG pick its registers.
+CLoadQueue::CLoadQueue()
+{
+    m_stream = 0;
+    m_head = 0;
+    m_tail = 0;
+    m_nextId = 1;
+    for (int i = 0; i < NUM_REQUESTS; i++) {
+        m_req[i].name[0] = '\0';
+        m_req[i].done = 0;
+        m_req[i].buffer = 0;
+        m_req[i].size = 0;
+        m_req[i].id = 0;
+    }
+    m_finished = false;
+    m_startRead = false;
+}
 
 // 0x3C8A0: this=EAX, clobbers everything.
 void CGraphicsManager::Construct() { g_sinkI = *(int *)this; g_fp(); }

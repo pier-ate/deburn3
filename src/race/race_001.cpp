@@ -358,7 +358,7 @@ void CFlowPartState::Func_1659A0(float dt)
         if (m_flow->m_flags & PLAYERFLOW_FLAG_400) {
             float p = m_flow->m_timer.Progress();
             if (p > 0.2f && 0.8f > p)
-                *((bool *)&g_race.flag + 1) = true;
+                g_race.b2E21D = true;
             else
                 g_race.b2E21E = true;
         }

@@ -63,18 +63,66 @@ struct CSeriesView
 struct CRaceObj
 {
     char        pad0[0x702C];
-    bool        padSwitch[0x40];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
+    // CGameOptions (input/options.h) is 0x7000..0x7040; padSwitch is its rumble[4] (+0x2C) and the
+    // bytes after it (C_vt_003AC114 reads [0x13]).
+    bool        padSwitch[0x14];        // 0x702C (0x004AE1CC) per-pad vibration switch (front end)
+    // esc91: the frame clock block (Init 0x15A60, FrameStep 0x165F0), real members since store order
+    // follows aliasing (esc87 rule).
+    int         clock7040[5];           // 0x7040 cleared by Init / FrameStep
+    int         frameCount7054;         // 0x7054 copy of g_frameCount
+    int         clock7058;              // 0x7058 = 1
+    float       frameStep705C;          // 0x705C g_frameStep
+    float       clock7060;              // 0x7060
+    int         clock7064;              // 0x7064 = 1
+    bool        clock7068;              // 0x7068
+    char        pad7069[3];
     CInput      input;                  // 0x706C (0x004AE20C)
     // Not members yet (both would drag their dependencies into every user of this header):
     //   0x28980 the two CPlayerFlow objects, g_playerFlows (race/playerflow.h; polymorphic, so
     //           every harness defining g_race would need the CStateMachine vtable);
     //   0x2A220 the CSaveDevice g_saveDevice (cg1/savedevice.h needs <xtl.h>, which clashes with
     //           the HUD's D3D declarations); the former g_saveMode (0x4D1FC0) is its m_error.
-    char        pad1[0x2e070 - 0x706C - sizeof(CInput)];
+    char        pad1[0x28930 - 0x706C - sizeof(CInput)];
+    // esc91: the two local players' name slots (Init 0x15A60, LoadStep 0x15F10, FrameStep 0x165F0).
+    char       *slot0Entry;             // 0x28930 g_onlinePlayersTable entry
+    short       slot0Name[10];          // 0x28934
+    int         slot0Pad;               // 0x28948 pad index
+    float       slot0Time;              // 0x2894C g_audioTime
+    bool        slot0Active;            // 0x28950
+    char        pad28951[3];
+    char       *slot1Entry;             // 0x28954
+    short       slot1Name[10];          // 0x28958
+    int         slot1Pad;               // 0x2896C
+    float       slot1Time;              // 0x28970
+    bool        slot1Active;            // 0x28974
+    char        pad28975[0x2AE38 - 0x28975];
+    // esc91: the start-up load buffers and flags (LoadStep 0x15F10).
+    int         idLo;                   // 0x2AE38 random seed / id (Init 0x02B9D6F8FD462907)
+    int         idHi;                   // 0x2AE3C
+    int         globalTxdBuf;           // 0x2AE40 Data/Global.txd lock
+    bool        globalTxdLoaded;        // 0x2AE44
+    char        pad2AE45[3];
+    int         prgData;                // 0x2AE48 the relocated Data/PrgData.bin
+    bool        textBankLoaded;         // 0x2AE4C
+    bool        headBankLoaded;         // 0x2AE4D
+    bool        prgDataLoaded;          // 0x2AE4E
+    bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
+    char        pad2AE50[0x10];
+    char        vehicleList[0x1000];    // 0x2AE60 pveh/vlist.bin
+    char        trackList[0x1000];      // 0x2BE60 Tracks/tlist.bin
+    bool        vehicleListLoaded;      // 0x2CE60
+    bool        trackListLoaded;        // 0x2CE61
+    bool        b2CE62;                 // 0x2CE62
+    char        pad2CE63[0x2e070 - 0x2CE63];
     CSeriesView series;                 // 0x2e070 (0x004D5210)
     char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSeriesView)];
     CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
-    char        pad4[0x2e1d0 - 0x2e0d0 - sizeof(CLapCounter)];
+    char        pad4[0x2e188 - 0x2e0d0 - sizeof(CLapCounter)];
+    bool        b2E188;                 // 0x2e188 set by Init
+    char        pad2E189[3];
+    void       *textBank;               // 0x2e18c g_textBank's file (Data/Global??.bin)
+    void       *headBank;               // 0x2e190 Data/Head??.bin
+    char        pad2E194[0x2e1d0 - 0x2e194];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
     CFeLoader  *thing;                  // 0x2e1d4 (pending task; set to &g_feLoader)
     bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
@@ -82,11 +130,29 @@ struct CRaceObj
     int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
     int         fe2E1E0;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::V02 0x27700 after 300 s idle)
     int         fe2E1E4;               // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
-    char        pad7[0x2e214 - 0x2e1e8];
+    // esc91: 0x2e1e8..0x2e214 as real members (were pad7). Byte/word stores through a char*-derived
+    // pointer alias every other this-relative load and pin the schedule (esc87 rule, 0x16D00).
+    int         loadStep;               // 0x2e1e8 (0x004D5388) LoadStep 0x15F10 state
+    bool        loading;                // 0x2e1ec (0x004D538C) entity load in progress
+    bool        saverRequest;           // 0x2e1ed (0x004D538D) screen-saver request
+    bool        saverOn;                // 0x2e1ee (0x004D538E) screen-saver state mirrored to render state 0x7F
+    char        pad2E1EF;
+    int         stepSaver;              // 0x2e1f0 (0x004D5390) frame step while the saver is on
+    int         stepNormal;             // 0x2e1f4 (0x004D5394)
+    int         bootState;              // 0x2e1f8 (0x004D5398)
+    int         textBankBuf;            // 0x2e1fc (0x004D539C) Data/Global??.bin lock
+    int         headBankBuf;            // 0x2e200 (0x004D53A0) Data/Head??.bin lock
+    int         prgDataBuf;             // 0x2e204 (0x004D53A4) Data/PrgData.bin lock
+    bool        b2E208;                 // 0x2e208
+    bool        b2E209;                 // 0x2e209
+    bool        b2E20A;                 // 0x2e20a
+    char        pad2E20B;
+    int         frameSteps;             // 0x2e20c (0x004D53AC) frames this step
+    float       frameDt;                // 0x2e210 (0x004D53B0) g_raceFrameTime
     int         state;                  // 0x2e214
     int         mode;                   // 0x2e218
     bool        flag;                   // 0x2e21c
-    char        pad21d;
+    bool        b2E21D;                 // 0x2e21d (0x004D53BD; set by the flow camera 0x1659A0, cleared by 0x15F10)
     bool        b2E21E;                 // 0x2e21e (0x004D53BE; set by flow handlers; was g_race2E21E)
 
     int  Check2d0();
@@ -112,12 +178,21 @@ struct CRaceObj
     // p79_game (src/game/gameobj.cpp). Names are placeholders.
     void FrameService();                // 0x000170B0 (this=EDI): net event, sound service, frame-time scale
     void ShutdownRace();                // 0x00016D00 (this=EDI): tears down the audio/session/flow state
-    void UpdateFrameFlags();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end
-    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
+    void UpdateFrameFlags();            // 0x00016EF0 (this=ESI): pause/resume bookkeeping around the front end    // p308_game: the start-up load state machine (this on the stack, ret 4, returns true when done) and one
     // frame of the race object (this on the stack, ret 4). Placeholder names.
     bool LoadStep();                    // 0x00015F10
     void FrameStep();                   // 0x000165F0
 };
+
+// Layout checks (compile-time; a wrong offset gives a negative array size).
+typedef char CRaceObj_check_input[((unsigned)&((CRaceObj *)0)->input == 0x706C) ? 1 : -1];
+typedef char CRaceObj_check_slot1[((unsigned)&((CRaceObj *)0)->slot1Active == 0x28974) ? 1 : -1];
+typedef char CRaceObj_check_b2CE62[((unsigned)&((CRaceObj *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
+typedef char CRaceObj_check_series[((unsigned)&((CRaceObj *)0)->series == 0x2E070) ? 1 : -1];
+typedef char CRaceObj_check_headBank[((unsigned)&((CRaceObj *)0)->headBank == 0x2E190) ? 1 : -1];
+typedef char CRaceObj_check_current[((unsigned)&((CRaceObj *)0)->current == 0x2E1D0) ? 1 : -1];
+typedef char CRaceObj_check_frameDt[((unsigned)&((CRaceObj *)0)->frameDt == 0x2e210) ? 1 : -1];
+typedef char CRaceObj_check_state[((unsigned)&((CRaceObj *)0)->state == 0x2e214) ? 1 : -1];
 
 extern bool     g_paused;               // 0x004A4B90 (first byte of another global)
 extern CLink    g_special;              // 0x004D4798
