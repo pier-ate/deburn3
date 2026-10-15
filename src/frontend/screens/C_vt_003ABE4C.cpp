@@ -82,7 +82,7 @@ void C_vt_003ABE4C::Func_709E0()
 
 void Screen_EnterState707E0(int state);
 
-// FUNCTION: 0x000707e0 (NONMATCHING cases 8/6/1 (shared tail) load g_textBank string into EDX/EAX/ECX in the game, here EDX,EAX,ECX order differs (edx<-textBank, eax<-+0xc, ecx<-str); everything else matches; tried: cached strings local, case order c2 first/mid/last, shared 6/1 case with ternary, goto common label with text local)
+// FUNCTION: 0x000707e0 (NONMATCHING only the SetHelpOne `b` set-up differs: game `xor cl,cl`, ours `xor ecx,ecx`; the game's SetHelpOne/SetHelp `b` is a bool param, declared int in include/frontend/C_vt_003AB4C0.h (merge item); the textBank register order came from the driver stand-in taking b on the stack, fixed by a shift-count use of b; best score 1)
 // Enters sub-state `state` of the load-confirm screen: tears down the message box, help line and the
 // widget at +0xD80, then rebuilds them for that state. The state is passed in ESI by both callers.
 void Screen_EnterState707E0(int state)

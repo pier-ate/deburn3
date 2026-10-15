@@ -74,7 +74,7 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
 {
     CONV_STACK_THIS();
     g_ssSink[25] = (int)text;
-    g_ssSink[26] = (char)b;
+    g_ssSink[26] = g_ssSink[27] << b;  // b in ECX (game: CL, a bool param)
     g_ssF[5] = width;
     g_ssClob();
 }
