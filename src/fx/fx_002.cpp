@@ -42,7 +42,7 @@ static __forceinline int BreakerFindCarIdx(const C_vt_003B122C *state, int car)
 // Crash Breaker cap of local player p: racerPool[p]+0x1754 (0x73B924, 0x73E104).
 #define BreakerPoolCap(p) (*(int *)((char *)&g_raceState.racerPool[p] + 0x1754))
 
-// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z (NONMATCHING only register roles/load order in the three clamp tails: the game loads g_breakerTotals before cvtsi2ss (total in ESI, cap in EDX); ours loads it after (total in EDX, cap in ESI); layout, branches and arithmetic otherwise agree; tried: caps hoisted vs re-read, if/else zero arm first, t0/t1 locals, += on the global)
+// FUNCTION: 0x0017e150 ?BreakerAddHit@@YAXPAVC_vt_003B122C@@PAD@Z (NONMATCHING only register roles/load order in the three clamp tails: the game loads g_breakerTotals before cvtsi2ss (total in ESI, cap in EDX); ours loads it after (total in EDX, cap in ESI); layout, branches and arithmetic otherwise agree; tried: caps hoisted vs re-read, if/else zero arm first, t0/t1 locals, += on the global, `x = cvt + g` reversed operands (41: total load moves before cvtsi2ss but roles stay swapped), `cap < total` compare, forceinline BreakerAddTo(p,n) helper (41); suspect: cap/total register roles from a different cap source such as a CRacer field accessor; best score 40)
 void BreakerAddHit(C_vt_003B122C *state, char *car)
 {
     if (!g_752D80)
