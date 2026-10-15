@@ -473,7 +473,7 @@ void C_vt_003AC0A4::Func_73950()
     q->count++;
 }
 
-// FUNCTION: 0x000739f0 (NONMATCHING the 8/9/0xA choice keeps V in ESI instead of reusing ECX after the cmp; tried: if/else chains, nested ternary, default-first, !(a>b), a<b, a<=b orderings)
+// FUNCTION: 0x000739f0 (NONMATCHING the 8/9/0xA choice keeps V in ESI with mov 8 hoisted above jne, game sinks mov ecx,8 into the else arm; tried: if/else chains, nested ternary, default-first, !(a>b), a<b, a<=b, other>=mine, v=8 inside the else arm - compare not CSEd, inverted != arm - CSEd but 8/9 laid out first, store 0x12 after the choice - V in ECX but 8 still hoisted, globals read inline; suspect: an inline helper or goto shape for the three-way; best score 19)
 void C_vt_003AC0A4::Func_739F0(bool flag)
 {
     CRowQueue *q = Q(this);
