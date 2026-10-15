@@ -23,7 +23,7 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING zero in EBX and the heap loop now follow the game (esc50: real WStrFormat with arg4 in EBX, called outside the CVec2 HarnessEntry); left: the game's frame is 4 bytes bigger (0x1e0, 16 bytes below lobbyName), EDI pushed at entry (ours shrink-wraps it), cdecl pops after every call (ours batches them), and the A86D0/C1970 stand-ins take this in ECX; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT)
+// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING zero in EBX and the heap loop now follow the game (esc50: real WStrFormat with arg4 in EBX, called outside the CVec2 HarnessEntry); left: ours realigns (push ebp/and esp,-8, frame 0x1e4) where the game has a fixed 0x1e0 aligned-mode frame: its caller 0x6EEE0 is realign8 and aligns for it; A86D0 gets this in EDX; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT, C1970 stand-in without aligned frame (kept, 27->26), D4700 stand-in not W (no realign but loses the aligned-mode frame/pops, 78); suspect: HarnessOpen must call Open from an aligned (realign8) caller without a W object above WStrFormat, e.g. ALIGN_PROVIDER/ALIGN_UNTRUSTED_CALL helper; best score 26)
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.

@@ -44,7 +44,7 @@ void DrawFeCellFitB(const CVec2 *, const CVec2 *, unsigned short *, const struct
 void FeDrawCellText(CVec2 *, int, CFeStyledCell *) { g_onlClob(); }
 CFont *g_fontSmall;                     // 0x004D6188
 // 0xC1970: this=EAX, mode on the stack, ret 4 (tail jump).
-void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); ONL_ALIGNED_FRAME(); g_onlSink[15] = m_layer + mode; g_onlClob(); }
+void C_vt_003AB540::Func_C1970(int mode) { CONV_STACK(mode); g_onlSink[15] = m_layer + mode; g_onlClob(); }
 // 0xCD7F0: this=ECX (kept), calls out.
 bool C_vt_003AB5A8::Func_CD7F0() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); g_onlSink[16] = 1; return true; }
 // 0x9F790: the lobby's buddy callback (its address is stored).
