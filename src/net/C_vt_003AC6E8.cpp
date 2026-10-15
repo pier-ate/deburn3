@@ -1221,7 +1221,7 @@ void __stdcall Func_1019B0(CNetPlayer *p)
     }
 }
 
-// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only two things differ: an extra `movzx eax,ax` before Func_100BB0(now) (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX) and `old` is loaded into ECX (original: EAX, then `mov cx,ax`) for IsStampNewer; tried: int/ushort now, ushort Func_100BB0 param, ++field vs local counter, cached vs reloaded m_race)
+// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only two things differ: an extra `movzx eax,ax` before Func_100BB0(now) (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX) and `old` is loaded into ECX (original: EAX, then `mov cx,ax`) for IsStampNewer; tried: int/ushort now, ushort Func_100BB0 param (sv24_07: 34, and 100BB0 itself 67 with id=ECX/this=EAX), ++field vs local counter, cached vs reloaded m_race; suspect: 100BB0's param really is ushort (orig 0x100BC1 `mov bp,di`, NetClockSinceBase returns only AX, 100BB0's sole caller is here) but its member/ushort entry needs fixing first; best score 32)
 // Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
 // player is a live remote) feeds the entry ring, applies the oldest due entry, and watches the
 // age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
