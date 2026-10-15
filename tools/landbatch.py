@@ -63,4 +63,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from landlock import land_lock
+    with land_lock():   # one landing at a time across every process (tools/landlock.py)
+        rc = main()
+    sys.exit(rc)

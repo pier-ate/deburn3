@@ -26,7 +26,6 @@ Per session (build/supervisor/<round>/):
 Sessions never share a TU within a round, so slots don't edit the same files.
 """
 import argparse
-import contextlib
 import csv
 import glob
 import json
@@ -268,39 +267,6 @@ def statuses_letters():
 def progress_status():
     d = json.load(open(os.path.join(ROOT, "build", "progress.json")))["files"]
     return {int(v, 16): r for f in d.values() for v, r in f["results"].items()}
-
-
-@contextlib.contextmanager
-def land_lock(wait=1800, stale=1200):
-    """One landing at a time across every supervisor process: LAND_LOCK only covers this round's slots, and two
-    rounds committing at once failed on git's index.lock (sv14_01, 2026-10-15). A lock file older than `stale`
-    seconds is from a dead process and is taken over."""
-    path = os.path.join(ROOT, "build", "supervisor", "land.lock")
-    end = time.time() + wait
-    while True:
-        try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            os.write(fd, str(os.getpid()).encode())
-            os.close(fd)
-            break
-        except FileExistsError:
-            try:
-                if time.time() - os.path.getmtime(path) > stale:
-                    os.remove(path)
-                    continue
-            except OSError:
-                continue
-            if time.time() > end:
-                break   # land anyway; the index.lock retry is the fallback
-            time.sleep(2)
-    try:
-        yield
-    finally:
-        try:
-            if open(path).read().strip() == str(os.getpid()):
-                os.remove(path)
-        except OSError:
-            pass
 
 
 FRESH = 9999   # the start "score" of a --fresh function, which has no source to score yet
@@ -697,7 +663,7 @@ def session(k, tu, group, a, outdir, live=None):
         matched = [r[0] for r in rows if r[3] == "MATCH"]
         msg = (f"{name} ({model_used}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
                if matched else "no match: " + ", ".join(hex(v) for v in vas) + " notes") + f" ({tu})")
-        with LAND_LOCK, land_lock():
+        with LAND_LOCK:   # (landbatch.py takes the cross-process lock itself: tools/landlock.py)
             for attempt in range(3):
                 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
                                    capture_output=True, text=True, cwd=ROOT)
