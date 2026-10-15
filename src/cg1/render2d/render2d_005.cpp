@@ -417,7 +417,7 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     }
 }
 
-// FUNCTION: 0x001c5230 (NONMATCHING the shadow-offset temp sits at [esp+0x18] and the copy at [esp+0x10], original has them the other way round and loads ctx->font earlier; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp)
+// FUNCTION: 0x001c5230 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: ours loads g_2dTexture into EAX and does `cmp edi,eax` after the origin copy, game does `mov edi,[font+4]` and `cmp edi,[g_2dTexture]` between the copy stores; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp, named temp, font local first, scalar ctor, separate zero local (kept); suspect: Set2DTexture inline shape / g_2dTexture escape in the driver; best score 39)
 // Text sprite with a drop shadow: the rectangles first in black (own alpha) at the scaled offset,
 // then in the sprite colour.
 void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
@@ -433,9 +433,8 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
         Set2DTexture(ctx->font->texture);
         Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
-        origin.x = 0.0f;
-        origin.y = 0.0f;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+        CVec2 zero(0.0f, 0.0f);
+        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, n, g_2dUVs);
     }
 }
 
