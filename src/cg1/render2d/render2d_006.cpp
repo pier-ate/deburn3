@@ -461,29 +461,29 @@ void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, co
 // A per-TU .bss copy with a dynamic initialiser (0x752F74), read as a variable, not folded.
 static float kByteScale = 1.0f / 255.0f;
 
-// FUNCTION: 0x001c6020 (NONMATCHING quad corner/store sequence matches; the colour part differs only in scheduling: the original loads the first byte colour into XMM1 right after its fourth conversion and builds the 1/255 splat before the first mulps, ours loads it after all eight conversions and multiplies before the splat; tried: left/right colour computed right after each byte group, corner temps as CVec2 constructors (worse; the scalar q[1].x = q[0].x form matches the original's stores))
+static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
+{
+    CVec4 v;
+    v.x = (float)b[0];
+    v.y = (float)b[1];
+    v.z = (float)b[2];
+    v.w = (float)b[3];
+    return v;
+}
+
+// FUNCTION: 0x001c6020
 // Draw callback of a two-tone rectangle: ctx holds two RGBA byte colours; the left corner pair gets the
 // first, the right pair the second, both multiplied by the sprite's colour.
 void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
 {
     const unsigned char *bytes = (const unsigned char *)ctx;
-    CVec4 left;
-    left.x = (float)bytes[0];
-    left.y = (float)bytes[1];
-    left.z = (float)bytes[2];
-    left.w = (float)bytes[3];
-    CVec4 right;
-    right.x = (float)bytes[4];
-    right.y = (float)bytes[5];
-    right.z = (float)bytes[6];
-    right.w = (float)bytes[7];
+    CVec4 left = FeBytesToVec4(bytes);
+    CVec4 right = FeBytesToVec4(bytes + 4);
     CVec4 cols[4];
-    CVec4 lc = left * spr->colour * kByteScale;
-    cols[0] = lc;
-    cols[1] = lc;
-    CVec4 rc = right * spr->colour * kByteScale;
-    cols[2] = rc;
-    cols[3] = rc;
+    cols[0] = left * spr->colour * kByteScale;
+    cols[1] = cols[0];
+    cols[2] = right * spr->colour * kByteScale;
+    cols[3] = cols[2];
     CVec2 q[4];
     q[0] = spr->pos;
     q[3] = spr->size + spr->pos;
@@ -495,17 +495,7 @@ void DrawFeTwoToneRect(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
-static __forceinline CVec4 FeBytesToVec4(const unsigned char *b)
-{
-    CVec4 v;
-    v.x = (float)b[0];
-    v.y = (float)b[1];
-    v.z = (float)b[2];
-    v.w = (float)b[3];
-    return v;
-}
-
-// FUNCTION: 0x001c61a0 (NONMATCHING same scheduling cause as 0x1C6020: the original loads the first byte colour into XMM1 after its fourth conversion and kByteScale into XMM3 first; corners, colour order (L,R,L,R) and call match; tried: inline conversions, FeBytesToVec4 helper)
+// FUNCTION: 0x001c61a0 (NONMATCHING same scheduling cause as 0x1C6020: the original loads the first byte colour into XMM1 after its fourth conversion and kByteScale into XMM3 first; corners, colour order (L,R,L,R) and call match; tried: inline conversions, FeBytesToVec4 helper; sv34_03: the 0x1C6020 fix `cols[0] = l*c*s; cols[1] = r*c*s; cols[2] = cols[0]; cols[3] = cols[1];` gives 10 diff lines vs the lc/rc locals here, untested as src - try it first)
 // The same two-tone rectangle with the colours interleaved (left, right, left, right per corner order).
 void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
 {
