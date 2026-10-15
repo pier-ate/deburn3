@@ -67,7 +67,9 @@ def run_one(src):
         res[int(m.group(1), 16)] = m.group(3).split(":")[0]
     # harness.py exits 1 both for "some target differs" and for a failed build, so a TU with annotations
     # but no per-function results is a build failure (it used to show as a silent 0/0: p33_fe broke 5 TUs)
-    err = None if res else (r.stdout + r.stderr)[-2000:]
+    # A harness killed mid-run (a paused or stopped session) prints nothing: that is not a clean empty result, and
+    # caching it as one wiped 198 TUs' results on 2026-10-15 (2621 -> 1733 matched until rebuilt with --force).
+    err = None if res else ((r.stdout + r.stderr)[-2000:].strip() or f"harness printed nothing (exit {r.returncode}; killed?)")
     # esc62: data-operand findings of MATCHes (tools/datacheck.py): advisory, MATCH still counts
     data = {}
     for m in re.finditer(r"^\s+(0x[0-9a-f]+) DATA\? (\S+) (.*)$", r.stdout, re.M):

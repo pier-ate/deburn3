@@ -57,17 +57,7 @@ while True:
         if len(batch)>=n: break
     if len(batch)>=0.6*n or maxtus>=4 or 'MAXTUS' in os.environ: break
     maxtus+=1
-def worker_rules():
-    """docs/RULES.md without what a matching worker never needs: the MVP-promotion section and the one-line MVP-loop
-    (xemu) and final-link findings. The full sheet grew to 114 KB (~28k tokens, over the Read tool's limit with the
-    pack under it), and every later call of the agent re-reads its context."""
-    import re
-    out,skip=[],False
-    for l in open('docs/RULES.md',encoding='utf-8').read().splitlines():
-        if l.startswith('## '): skip=l.startswith('## Promoting MVP drafts')
-        if skip or re.match(r'- (MVP\b|Final link|\(esc5[5-7]\b)',l): continue
-        out.append(l)
-    return '\n'.join(out)+'\n\n(Left out of this copy: MVP-loop and final-link notes; the full sheet is docs/RULES.md.)\n'
+from rules import worker_rules  # (tools/ is sys.path[0] when run as python tools/mkbatch.py)
 json.dump(batch,open(f'build/batch_{name}.json','w'),indent=1)
 # context pack (tools/ctxpack.py): replaces the agent's orientation phase (docs/research/inference-cost.md)
 pack=subprocess.run([sys.executable,'tools/ctxpack.py',name],capture_output=True,text=True)
