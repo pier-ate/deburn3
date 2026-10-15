@@ -7,14 +7,12 @@
 #include "camera/cameratuning.h"
 #include <math.h>
 
-// FUNCTION: 0x001c0790 (NONMATCHING the original pushes ECX (4-byte pad/local) plus EBX/EBP/ESI/EDI at entry and keeps the whole body in one frame, ours pushes EBP/EDI only inside the loop guard; body/loads otherwise equivalent; tried: while/do-while/index forms, dead CVec2 local, dead asm-addressed int local, aligned-frame callers and stand-ins (CVec4/CVec2 in Update, DrawUiItem, 2 noinline callers, HarnessEntry), real CRaceClock::Update/ApplyRate bodies as callee)
+// FUNCTION: 0x001c0790 (NONMATCHING only the entry `push ecx` alignment pad is missing, the body is the same; tried: no cached list local (reloads view->m_list each iteration as the game does: 16->12), ALIGN_PROVIDER in CallA (UpdateUiList is entry-aligned but still no pad); suspect: our DrawUiItem is not classed NEED; next try CONV_ALIGN_NEED in UpdateUiList or DrawUiItem; best score 12)
 void UpdateUiList(SUiState *state, SUiView *view)
 {
     g_uiClock.Update();
-    for (int i = 0; i < view->m_list->m_count; i++) {
-        SUiItemList *l = view->m_list;
-        DrawUiItem(state, view, &l->m_items[i], view->m_08, state->m_10, l->m_0c, l->m_08);
-    }
+    for (int i = 0; i < view->m_list->m_count; i++)
+        DrawUiItem(state, view, &view->m_list->m_items[i], view->m_08, state->m_10, view->m_list->m_0c, view->m_list->m_08);
 }
 
 // FUNCTION: 0x001c07f0

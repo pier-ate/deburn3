@@ -127,8 +127,7 @@ CVec4 TransformVec4(const CMatrix *m, const float *v)
 void *volatile g_pinUpdate = (void *)&UpdateUiList;
 static __declspec(noinline) void CallA(SUiState *state, SUiView *view)
 {
-    CVec2 fe_v(1.0f, 2.0f);
-    g_esc = &fe_v;
+    ALIGN_PROVIDER();
     UpdateUiList(state, view);
 }
 static __declspec(noinline) void CallB(SUiState *state, SUiView *view)
