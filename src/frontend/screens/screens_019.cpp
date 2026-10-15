@@ -109,7 +109,8 @@ void FormatUnsigned(const unsigned *value, UTF16 *dst, const UTF16 *fmt)
     WStrFormat(dst, fmt, arg.text ? arg.text : arg.buf, 0, 0, 0);
 }
 
-// FUNCTION: 0x0007e660 (NONMATCHING instruction order only, state 2 arm: the game does `push 0,0,text; mov ebx; xor cl,cl; push 0` where ours does `push 0,0,text,0; xor cl,cl; mov ebx`; tried: if vs switch, separate case labels (needed for the dword table), duplicated 0x31 arms)
+// FUNCTION: 0x0007e660
+// (state 2: keys 0x30/0x32 are two full case bodies the compiler tail-merges; one shared body schedules the call set-up differently)
 // Key handling of the save-delete prompt flow (s = the object at 0x55AB68, s->sub = its message
 // buffer): each state shows its message box and hint, and advances to the next state.
 void SaveMenuKey(SScreenState *s, int key)
@@ -196,6 +197,14 @@ void SaveMenuKey(SScreenState *s, int key)
     case 2:
         switch (key) {
         case 0x30:
+            if (g_widgetMgr.m_w68F0.m_active)
+                g_widgetMgr.m_w68F0.Release();
+            g_widgetMgr.m_w68F0.Func_D0890(false, 0, g_textBank->strings[0x8C1], 0, 0);
+            if (g_widgetMgr.m_w0D80.m_active)
+                g_widgetMgr.m_w0D80.Release();
+            s->state = 1;
+            StartDelete();
+            return;
         case 0x32:
             if (g_widgetMgr.m_w68F0.m_active)
                 g_widgetMgr.m_w68F0.Release();
@@ -204,7 +213,7 @@ void SaveMenuKey(SScreenState *s, int key)
                 g_widgetMgr.m_w0D80.Release();
             s->state = 1;
             StartDelete();
-            break;
+            return;
         }
         return;
     case 4:
