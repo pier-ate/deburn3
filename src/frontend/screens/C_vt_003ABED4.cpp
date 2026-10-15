@@ -534,14 +534,17 @@ bool C_vt_003ABED4::SetSongChoice(int song, int choice)
     return true;
 }
 
-// FUNCTION: 0x00084dd0 ApplySongOptions  (NONMATCHING: the game keeps the count in ESI and loads the saved byte before the entry; tried: count local, byte local first; esc84: inline SetSongFlags(entry, uchar) helper, inline byte-returning helper, byte local + entry pointer, char load cast to unsigned char: all identical diffs)
+// FUNCTION: 0x00084dd0 ApplySongOptions
 // Copies the saved per-song flags (the first bytes of the options block) into the table.
 void ApplySongOptions()
 {
     CMusicPreset preset = g_musicPreset;
-    const unsigned char *saved = (const unsigned char *)&g_options;
-    for (unsigned i = 0; i < preset.count; i++)
-        preset.entries[i].flags = (preset.entries[i].flags & ~SONG_FLAG_MASK) | saved[i];
+    unsigned char b;
+    for (unsigned i = 0; i < preset.count; i++) {
+        b = ((const unsigned char *)&g_options)[i];
+        preset.entries[i].flags &= ~SONG_FLAG_MASK;
+        preset.entries[i].flags |= b;
+    }
 }
 
 // FUNCTION: 0x00084a80
