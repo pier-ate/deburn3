@@ -678,16 +678,17 @@ static __forceinline SVoiceNode *PopFreeNode(SPoolRaw *p)
     p->free->head = node->next;
     if (node->next)
         node->next->prev = 0;
-    if (!p->head) {
+    SVoiceNode *head = p->head;
+    if (!head) {
         node->next = 0;
     } else {
-        node->next = p->head;
-        p->head->prev = node;
+        node->next = head;
+        head->prev = node;
     }
     p->head = node;
     return node;
 }
-// FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z (NONMATCHING only the list-link block: the game loads p->head once into edx (cmp/store through it) and keeps ebx=0 pinned at entry (cmp eax,ebx), ours reloads [ecx+0x18] and uses test; tried: PopFree helper, inline else-node=0, id fail forms, goto-done, arm swap, link arm order; next: cache head in a local)
+// FUNCTION: 0x001cbf30 ?Acquire@CFeVoicePool@@QAEPAUCStreamVoice@@_N@Z
 CStreamVoice *CFeVoicePool::Acquire(bool all)
 {
     SPoolRaw *p = (SPoolRaw *)this;
