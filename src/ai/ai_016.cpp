@@ -2983,7 +2983,7 @@ struct CAIPathView
     CAIPathRacerView *m_racer;          // +0x154
 };
 
-// FUNCTION: 0x001788a0 (NONMATCHING ops, branches, Dot/Length/Normalise expansion all match; two diffs: the game reloads racer=[this+0x154] before the first-path `*out` store as well as after it (ours only after) and keeps this in EAX / racer in EDX, ours this=EDX; the second path reloads *out (movaps xmm1,[ecx]) for the *80 step where ours forwards the stored a in a register (xmm3 vs xmm0/xmm4 shifts); tried: racer local vs p->m_racer at every use, pointer-selected a/b, out->v direct store, mode hoisted; permuter candidate)
+// FUNCTION: 0x001788a0 (NONMATCHING ops, branches, Dot/Length/Normalise expansion all match; storing out->v in each arm of the m_151 select (no `a` local) fixed the second path's XMM homes (37 -> 27); left: the game reloads racer=[this+0x154] before the first-path `*out` store as well as after it (ours reuses the condition's EDX), and the *80 step reloads *out (movaps xmm1,[ecx]) where ours forwards it (mulps/addps register swap); tried: racer local vs p->m_racer at every use, pointer-selected a/b, mode hoisted; suspect: the lane-shortcut condition is an inline bool helper on the racer (separate block keeps the reload); best score 27)
 // The direction the planner steers along (written to out, normalised unless the lane-following
 // shortcut applies) and its distance term (XMM0): the shortcut returns the projection of the
 // next lane point onto the lane direction, scaled by speed and clamped to 0.1..0.5.
@@ -3004,15 +3004,14 @@ float CAIPlannerPath::Direction(CVec4 *out)
             return ClampF(len, 0.1f, 0.5f);
         }
     }
-    CVec4 a, b;
+    CVec4 b;
     if (p->m_151) {
         b.v = p->m_140.v;
-        a.v = p->m_130.v;
+        out->v = p->m_130.v;
     } else {
         b.v = p->m_120.v;
-        a.v = p->m_110.v;
+        out->v = p->m_110.v;
     }
-    *out = a;
     CVec4 d = Vec4Sub(b, p->m_racer->m_pos);
     float speed = p->m_racer->m_car->m_speed;
     float len;
