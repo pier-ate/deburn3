@@ -946,9 +946,9 @@ struct CModelInputView
     char          pad0000[0x19C0];
     CVec4         m_19c0, m_19d0, m_19e0, m_19f0;   // +0x19C0 basis and position
     CVec4         m_1a00, m_1a10;                   // +0x1A00
-    unsigned char m_1a20;                           // +0x1A20
-    signed char   m_1a21;                           // +0x1A21
-    unsigned char m_1a22;                           // +0x1A22 (the top three bits survive)
+    unsigned char m_throttle : 5, m_hi : 3;         // +0x1A20
+    signed char   m_steer;                          // +0x1A21
+    unsigned char m_gear : 3, m_f8 : 1, m_f10 : 1, m_top : 3; // +0x1A22
     bool          m_1a23, m_1a24, m_1a25, m_1a26;   // +0x1A23
     int           m_1a28;                           // +0x1A28
     char          pad1A2C[4];
@@ -962,7 +962,7 @@ struct CModelInputView
     bool          m_1aa0;                           // +0x1AA0
 };
 
-// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change))
+// FUNCTION: 0x0018c2c0 (NONMATCHING one scheduling difference: the game stores the masked +0x1A22 byte right after +0x1A21 (before +0x1A24..0x1A28), ours after +0x1A28; all else identical; tried: |= mask in place, local keep byte; esc85: five 1-bit bitfields cleared (same code), the clear before the +0x1A20/21 stores, the three stores in a forceinline helper (no change); sv47_10: char bitfields for +0x1A20/+0x1A22 in either order, the &= after +0x1A28 (all score 10), one unsigned-int bitfield word for +0x1A20..23 (15, dword and/or); suspect: scheduler priority from something outside this body, e.g. the original reset was an inline CPlayerInput helper; best score 10)
 void C_vt_003B11C8::Slot0()
 {
     CModelInputView *v = (CModelInputView *)this;
@@ -975,11 +975,12 @@ void C_vt_003B11C8::Slot0()
     v->m_19f0 = g_vecOrigin;
     v->m_1a00 = CVec4(_mm_setzero_ps());
     v->m_1a10 = CVec4(_mm_setzero_ps());
-    unsigned char keep = v->m_1a22;
-    v->m_1a20 = 0;
-    v->m_1a21 = 0;
-    keep &= 0xE0;
-    v->m_1a22 = keep;
+    v->m_gear = 0;
+    v->m_throttle = 0;
+    v->m_hi = 0;
+    v->m_steer = 0;
+    v->m_f8 = 0;
+    v->m_f10 = 0;
     v->m_1a24 = false;
     v->m_1a25 = false;
     v->m_1a26 = false;
