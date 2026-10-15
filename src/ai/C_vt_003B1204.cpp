@@ -662,7 +662,7 @@ struct CAIDriverStartView
     char           pad00[0x50];
     char          *m_car;               // +0x50 (floats at +0xE80..+0xE98)
     char           pad54[0x19E0 - 0x54];
-    int            m_19e0[8];           // +0x19E0
+    float          m_19e0[8];           // +0x19E0
     char           pad1A00[0x1BE4 - 0x1A00];
     float          m_1be4;              // +0x1BE4
     float          m_1be8;              // +0x1BE8
@@ -688,7 +688,7 @@ struct CAIDriverStartView
     int            m_2464;              // +0x2464
 };
 
-// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ (NONMATCHING the eight 0x19E0 dword stores: the game stores through [edi+disp] with a separate xor ecx,ecx zero; ours (memset) goes through lea edx,[edi+0x19e0] with the ecx zero reproduced, and the session load then lands in EAX/ECX instead of EDX/ECX; a loop or eight statements share EBX instead; tried: loop, 8 statements, memset, if/else session arm, goto done shared exit, switch fallthrough; permuter candidate)
+// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ (NONMATCHING the eight 0x19E0 dword stores: the game stores a separate xor ecx,ecx zero through [edi+disp]; best = float 0.0f loop: movss xmm0 stores, session load then in ECX not EDX; tried: int/ptr/__int64/int-cast loops, 8 statements, memset of field or pad = lea edx base, struct copy of {0} local or S8 value-init = and esp frame, if/else session arm, goto done, switch fallthrough; suspect: an inline helper or a type whose zero is a distinct constant from the BL/EBX int zero; best score 38)
 // Loads the model, then (once a race is set up) resets the driver's steering state and the
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
 bool C_vt_003B1204::Slot0()
@@ -719,7 +719,8 @@ bool C_vt_003B1204::Slot0()
     v->m_2454 = 0.0f;
     v->m_2458 = 0xFFFF;
     v->m_245a = 0xFFFF;
-    memset(v->m_19e0, 0, sizeof(v->m_19e0));
+    for (int i = 0; i < 8; i++)
+        v->m_19e0[i] = 0.0f;
     CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
     if (obj)
         v->m_2450 = obj->Slot14();
