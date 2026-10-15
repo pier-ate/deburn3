@@ -43,11 +43,9 @@ extern float g_fe_56EB54;               // 0x0056EB54
 
 extern char g_fe_559F8C[];              // 0x00559F8C
 
-// FUNCTION: 0x0009ea20 ?Open@COnlineScreen3ABF34@@QAE_NH@Z (NONMATCHING)
-// Only the title-format tail differs (frame 0xC0, every call and the whole prologue/widget/lobby part match): the game loads
-// g_textBank then this+0x137C, stores that pointer once into its [esp+0x4C] slot BEFORE the null test and keeps the substituted
-// pointer only in ESI (no second store); ours stores the slot again after `lea esi,empty` (or copies it to EAX) and loads the
-// strings table later. Tried: struct slot reassigned, separate text2 local, format local hoisted, bank local, 0x38/0x40 out[].
+// FUNCTION: 0x0009ea20 ?Open@COnlineScreen3ABF34@@QAE_NH@Z
+// Title tail: the null-name fallback is a ternary in the WStrFormat argument (struct slot keeps the raw pointer),
+// the bank pointer is read first and the format string after the out[0] store.
 // Opens the lobby screen: allocates its text blocks, shows the widgets, registers the buddy callback,
 // loads the game info and builds the rows, and shows the title (`arg` is the title as UTF-8).
 bool COnlineScreen3ABF34::Open(int arg)
@@ -129,12 +127,11 @@ bool COnlineScreen3ABF34::Open(int arg)
 
     struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 out[0x40]; } s;
     CTextBank *bank = g_textBank;
-    s.name = RawAt<UTF16 *>(this, 0x137C);
     s.out[0] = 0;
+    const UTF16 *fmt = bank->strings[0xEA0 / 4];
     s.empty[0] = 0;
-    if (!s.name)
-        s.name = s.empty;
-    WStrFormat(s.out, bank->strings[0xEA0 / 4], s.name, 0, 0, 0);
+    s.name = RawAt<UTF16 *>(this, 0x137C);
+    WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);
     g_widgetMgr.m_w4160.Func_C1ED0(s.out, g_lobbyRequestData);
     player->m_72 = 0;
     return true;
