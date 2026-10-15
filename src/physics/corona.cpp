@@ -197,6 +197,9 @@ void __stdcall FxGlowStreak(const CVec4 *a, const CVec4 *b, SFxGlowOwner *owner,
 }
 
 // FUNCTION: 0x00180520 FxCrashUpdate NONMATCHING
+// sv19_09 (best score 53): cause is the callee 0x181900 FxUpdatePoints: ours takes pts on the stack (lea ecx; push ecx) where the game
+// passes pts=EDI direct, which pulls our car/flip homes (EDI/ESI) and fx (ECX->EBX) off; fix that convention first. Untried: swapping the
+// (fx, car) declaration order (needs entitymgr.cpp:2194 + header + driver edits).
 // p479: the wheel-state compare encodes base/index swapped: game `cmp byte [ecx+eax+0x4ac],3` (damage pointer as base), ours
 // `[eax+ecx+0x4ac]`; and the register homes are swapped: game car=ESI, flip=EDI (flip loaded after the first call), ours car=EDI,
 // flip=ESI; tried: wheel[table], signed/unsigned flip, struct-field vs pointer local, integer address arithmetic
