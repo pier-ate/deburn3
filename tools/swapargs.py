@@ -155,10 +155,11 @@ def split_ws(s):
     return s[:a], core, s[a + len(core):]
 
 
-def rewrite(text, name, arity, swap, recv_re, excl_re, path, report):
+def rewrite(text, name, arity, order, recv_re, excl_re, path, report):
     mask = code_mask(text)
     pat = re.compile(r'(?<![A-Za-z_0-9])' + re.escape(name) + r'\s*\(')
     edits = []
+    nsites = 0
     for m in pat.finditer(text):
         if not mask[m.start()]:
             continue
@@ -171,17 +172,21 @@ def rewrite(text, name, arity, swap, recv_re, excl_re, path, report):
             continue
         if excl_re is not None and excl_re.search(recv):
             continue
-        i, j = swap
-        (si, ei), (sj, ej) = spans[i], spans[j]
-        li, ci, ti = split_ws(text[si:ei])
-        lj, cj, tj = split_ws(text[sj:ej])
-        if not ci or not cj:
+        # order[k] = the old position whose argument text goes to position k (a swap is the identity
+        # with two entries exchanged); the whitespace around each position stays put.
+        parts = [split_ws(text[s:e]) for s, e in spans]
+        if any(not c for _, c, _ in parts):
             continue
-        edits.append((si, ei, li + cj + ti))
-        edits.append((sj, ej, lj + ci + tj))
+        for k, src in enumerate(order):
+            if src != k:
+                s, e = spans[k]
+                edits.append((s, e, parts[k][0] + parts[src][1] + parts[k][2]))
+        nsites += 1
         line = text.count('\n', 0, m.start()) + 1
         old = text[m.start():close + 1]
-        report.append((path, line, op + recv if recv else '(bare)', ' '.join(old.split()), ci, cj))
+        moved = [k for k, src in enumerate(order) if src != k]
+        report.append((path, line, op + recv if recv else '(bare)', ' '.join(old.split()),
+                       ', '.join(parts[k][1] for k in moved), ', '.join(parts[order[k]][1] for k in moved)))
     if not edits:
         return text, 0
     edits.sort()
@@ -191,7 +196,7 @@ def rewrite(text, name, arity, swap, recv_re, excl_re, path, report):
         out.append(r)
         pos = e
     out.append(text[pos:])
-    return ''.join(out), len(edits) // 2
+    return ''.join(out), nsites
 
 
 def iter_files(paths):
@@ -212,11 +217,21 @@ def main():
     ap.add_argument('--arity', type=int, required=True, help='only sites with exactly this many arguments')
     ap.add_argument('--swap', type=int, nargs=2, default=[0, 1], metavar=('I', 'J'),
                     help='zero-based argument positions to swap (default 0 1)')
+    ap.add_argument('--order', type=int, nargs='+', metavar='OLD',
+                    help='full reorder instead of --swap: new position k takes old argument OLD[k] '
+                         '(e.g. --arity 4 --order 3 0 1 2 moves the last argument first)')
     ap.add_argument('--receiver', help='regex the receiver text must match (use ^$ for bare calls only)')
     ap.add_argument('--exclude-receiver', help='regex of receivers to skip')
     ap.add_argument('--exclude-file', help='regex of file paths to skip')
     ap.add_argument('--apply', action='store_true', help='write the files (default: dry run)')
     a = ap.parse_args()
+    if a.order:
+        if sorted(a.order) != list(range(a.arity)):
+            ap.error('--order must be a permutation of 0..arity-1')
+        order = a.order
+    else:
+        order = list(range(a.arity))
+        order[a.swap[0]], order[a.swap[1]] = a.swap[1], a.swap[0]
     recv_re = re.compile(a.receiver) if a.receiver else None
     excl_re = re.compile(a.exclude_receiver) if a.exclude_receiver else None
     exf = re.compile(a.exclude_file) if a.exclude_file else None
@@ -228,7 +243,7 @@ def main():
         with open(path, 'r', encoding='utf-8', errors='surrogateescape', newline='') as f:
             text = f.read()
         report = []
-        new, n = rewrite(text, a.name, a.arity, a.swap, recv_re, excl_re, norm, report)
+        new, n = rewrite(text, a.name, a.arity, order, recv_re, excl_re, norm, report)
         for (p, line, recv, old, ci, cj) in report:
             print(f'{p}:{line}: [{recv}] {old}   ({ci} <-> {cj})')
         if n:
