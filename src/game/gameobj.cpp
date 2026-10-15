@@ -398,7 +398,7 @@ void CRaceObj::Init()
         g_valueDB = db;
     }
     g_499E48 = 0;
-    RaceField<bool>(this, 0x2E1D8) = false;
+    quit = false;
     current = 0;
     thing = 0;
     RaceField<int>(this, 0x2AE40) = 0;
@@ -884,7 +884,9 @@ void CRaceObj::FrameStep()
     RaceField<bool>(this, 0x2A216) = false;
 }
 
-// FUNCTION: 0x00016d00 (NONMATCHING only the order differs: orig loads flow0's vptr (mov eax,[edi+0x28980]) before the byte store [edi+0x2e1d8]; ours stores first; tried: char/bool store, per-call casts vs cached pointer)
+// FUNCTION: 0x00016d00
+// esc87: `quit` is a real bool member: a store through RaceField's char*-derived pointer aliases the
+// flow's vptr load (mov eax,[edi+0x28980]), which the game schedules above the byte store.
 // Leaves the race for the front end: aborts loads, stops the music and the audio engine, resets
 // the entity effects, the menu flow, the net session and the per-player flows, frees the audio
 // buffers and returns the object to state 3.
@@ -903,7 +905,7 @@ void CRaceObj::ShutdownRace()
     EntityMgr_ResetEffects(&g_entityMgr);
     g_menuFlow.Shutdown();
     g_netSession.Func_FCB30();
-    RaceField<bool>(this, 0x2E1D8) = false;
+    quit = false;
     current = 0;
     thing = 0;
     reinterpret_cast<CPlayerFlow *>(reinterpret_cast<char *>(this) + 0x28980)->Shutdown();

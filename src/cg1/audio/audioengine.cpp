@@ -27,20 +27,19 @@ extern void *(*g_onlineAlloc)(int size, int flags);   // 0x007593D4
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                 // 0x004A1ED8
 
-// FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z (NONMATCHING register choice: original keeps loaded flag in CL and bank pointer in EAX, we swap; tried: bank local hoisted, while loop, continue form, loaded-as-char, ok-local, sound-local break form; p590: bank local before the flag test, && with assigned sound, do-while, int loaded flag, `continue` form: all leave the same 6 differing lines, the flag in AL and the bank lea in ECX instead of CL/EAX)
+// FUNCTION: 0x001c9e50 ?FindSound@CSoundBankList@@QAEPAUCSound@@PB_KH@Z
+// esc87: the bank is a typed sub-object pointer taken first and the flag is read THROUGH it (`b->loaded`):
+// that gives the game's bank=EAX (lea above the je) and flag=CL. `node->loaded` + `node->bank` (array
+// decay) put the flag in AL and the bank lea in ECX after the branch.
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
-    struct Node
-    {
-        Node *next;
-        char  pad04[4];
-        char  bank[0x3B2 - 8];
-        bool  loaded;
-    };
+    struct Bank { char pad[0x3AA]; bool loaded; };
+    struct Node { Node *next; Node *prev; Bank bank; };
     for (Node *node = *(Node **)&m_pad[0x34]; node; node = node->next) {
-        if (node->loaded) {
-            CSound *sound = FindBankSound(id, node->bank, flags);
+        Bank *b = &node->bank;
+        if (b->loaded) {
+            CSound *sound = FindBankSound(id, b, flags);
             if (sound)
                 return sound;
         }

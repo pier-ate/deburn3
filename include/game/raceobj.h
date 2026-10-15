@@ -77,7 +77,8 @@ struct CRaceObj
     char        pad4[0x2e1d0 - 0x2e0d0 - sizeof(CLapCounter)];
     CLink      *current;                // 0x2e1d0 (0x004D5370)
     CFeLoader  *thing;                  // 0x2e1d4 (pending task; set to &g_feLoader)
-    char        pad5[0x2e1dc - 0x2e1d8];
+    bool        quit;                   // 0x2e1d8 (0x004D5378; set by the front-end flows to leave the race)
+    char        pad5[0x2e1dc - 0x2e1d9];
     int         feLocalPlayer;          // 0x2e1dc (0x004D537C; -1 = none; was g_fe_4D537C)
     int         fe2E1E0;                // 0x2e1e0 (0x004D5380; cleared by CModeSlots::V02 0x27700 after 300 s idle)
     int         fe2E1E4;               // 0x2e1e4 (0x004D5384; was g_fe_4D5384)
