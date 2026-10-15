@@ -1275,7 +1275,7 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7c90 (NONMATCHING only the addss operand order: the game adds origin first for x (and in the join) `movss xmm0,[esi]; addss xmm0,[edi]` and pts first for the loop's y, ours loads pts first everywhere, plus the last join copy loads [edx+0x14] one slot earlier; structure, frame 0x24, the carry-over copy and loop padding match; tried: *pts + *origin, named CVec2 temps, per-component x/y statements (frame shrinks to 0x20), n computed before the carry-over copy (fixed that part))
+// FUNCTION: 0x001c7c90 (NONMATCHING only the addss operand order: the game adds origin first for x (and in the join) `movss xmm0,[esi]; addss xmm0,[edi]` and pts first for the loop's y, ours loads pts first everywhere, plus the last join copy loads [edx+0x14] one slot earlier; structure, frame 0x24, the carry-over copy and loop padding match; tried: *pts + *origin, named CVec2 temps, per-component x/y statements (frame shrinks to 0x20), n computed before the carry-over copy (fixed that part), `const CVec2 &o = *origin` reference (same 12), CVec2(origin->x + pts->x, ...) ctor (worse), d[-1] join pointer (worse); suspect: commutative operand canonicalisation in the addss, the same as look-alike 0x1C7710; best score 12)
 // Appends a triangle strip of `count` points (pts[i] + origin, one packed colour). A strip already in the
 // batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written
 // twice); the batch is flushed when its 256-vertex buffer fills and the last two vertices are carried over.
