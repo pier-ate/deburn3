@@ -186,7 +186,7 @@ bool CMusicPlayerImpl::Func_1538D0()
     return true;
 }
 
-// FUNCTION: 0x00153500 (NONMATCHING the game keeps a third register (ESI) for the (~bits>>4)&2 result and pushes it in the prologue before the first byte store, ours reuses EBX; tried: or-copies per arm, shared tail, bitfield vs byte ops, locals for the stream flag and the next state)
+// FUNCTION: 0x00153500
 void CMusicPlayerImpl::Func_153500()
 {
     if (m_554 == -1)
@@ -199,7 +199,10 @@ void CMusicPlayerImpl::Func_153500()
                 m_streamState = 1;
                 m_564_0 = 1;
             } else {
-                m_streamState = ((unsigned char)~bits >> 4) & 2;
+                if (bits & 0x20)
+                    m_streamState = 0;
+                else
+                    m_streamState = 2;
                 m_564_0 = 1;
             }
         } else
