@@ -278,20 +278,22 @@ void C_vt_003ABFD4::Slot1()
         g_feFlag_55927E = false;
 }
 
-// FUNCTION: 0x00082f30 (NONMATCHING: type kept in DL (mov dl / movzx edx,dl) instead of AL/direct movzx EDX, volume loads/tails scheduled differently; tried: separate cases, goto-shared volume, ternary if-chain, int/unsigned/unsigned char type)
+// FUNCTION: 0x00082f30
 // Shows the value of option row i (selected by the row's kind) on the sound-options menu.
 void C_vt_003ABFD4::Func_82F30(int i)
 {
     int value;
-    unsigned char type;
+    int type;
     int volume;
     switch (((int *)this)[0x11 + i]) {
-    case 2:
-        type = g_widgetMgr.m_w0B9C.Items()[i].type;
-        if (type == 0 || type == 6)
+    case 2: {
+        unsigned char t = g_widgetMgr.m_w0B9C.Items()[i].type;
+        if (t == 0 || t == 6)
             return;
+        type = t;
         value = (int)((char *)&g_options)[0x39];
         break;
+    }
     case 1:
         volume = g_audioVolumeA;
         value = volume / 5;
