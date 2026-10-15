@@ -822,21 +822,20 @@ CNetSession *CNetSession::Func_FC3D0()
     return this;
 }
 
-// FUNCTION: 0x000fcb30 (NONMATCHING the game walks one pointer (player+0xC) and computes `lea eax,[esi-0xc]` once for both calls (the callee keeps EAX); ours strength-reduces player and player+0xC as two induction variables and keeps `this` on the stack; tried: rec = this+0x9A6C, local player pointer, int-cast player, a stand-in that leaves EAX alone)
+// FUNCTION: 0x000fcb30
 // Clears every player record's slot count and, for those with a pending connection (+0x1654), drops
 // message slots 3 and 2; then resets the player tables.
 void CNetSession::Func_FCB30()
 {
-    char *rec = (char *)this + 0x9A6C;                  // the walked pointer is player + 0xC
-    for (int n = 8; n != 0; n--) {
-        int pending = *(int *)(rec + 0x1648);
-        *(int *)(rec + 0x4A0) = 0;                      // player->m_numMsgSlots
-        *(int *)rec = 0;
+    for (int i = 0; i < 8; i++) {
+        CNetPlayer *player = (CNetPlayer *)((char *)this + 0x9A60 + i * 0x4DB0);
+        int pending = *(int *)((char *)player + 0x1654);
+        player->m_numMsgSlots = 0;
+        *(int *)((char *)player + 0xC) = 0;
         if (pending) {
-            NetPlayerRemoveSlot((CNetPlayer *)((int)rec - 0xC), 3);
-            NetPlayerRemoveSlot((CNetPlayer *)((int)rec - 0xC), 2);
+            NetPlayerRemoveSlot(player, 3);
+            NetPlayerRemoveSlot(player, 2);
         }
-        rec += 0x4DB0;
     }
     Func_1B79C0();
 }

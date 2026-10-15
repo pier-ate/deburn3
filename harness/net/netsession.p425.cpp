@@ -14,6 +14,7 @@ static volatile int q_cnt;
 void NetPlayerRemoveSlot(CNetPlayer *player, int id)
 {
     // Leaves EAX (the player) alone, as the real body does: the caller reuses it for the second call.
+    q_sink[4] = (int)player << id;                       // pins id in ECX
     for (int i = 0; i < player->m_numMsgSlots; i++) {
         if (player->m_inSlots[i].state == id) {
             player->m_inSlots[i].state = -1;
