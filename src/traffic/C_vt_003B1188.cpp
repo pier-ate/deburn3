@@ -460,7 +460,7 @@ int __stdcall ResetPartRecord(CInertiaView *rec)
     return 0;
 }
 
-// FUNCTION: 0x00121f80 (NONMATCHING only the stack slots of the three MaxF results are permuted (game x/y/z at esp+0x1C/0x18/0x14, ours 0x14/0x18/0x1C), which reorders the a/c computations; the dead CVec4 gives the game's `and esp,-16` frame; tried: CVec4/array/loop/helper forms, declaration orders, squares as locals (best), reversed MaxF order; same symptom as 0x10A490)
+// FUNCTION: 0x00121f80 (NONMATCHING only the stack slots of the three MaxF results are permuted (game x/y/z at esp+0x1C/0x18/0x14, ours 0x14/0x18/0x1C), which reorders the a/c computations; the dead CVec4 gives the game's `and esp,-16` frame; tried: CVec4/array/loop/helper forms, declaration orders, squares as locals (best), reversed MaxF order, sv36_12: dead CVec4 at the end, CVec4 h with h.x/y/z = MaxF, c-first statements, in-call args, inverse-of-diag locals, no 0.0f- (all 45 or worse); suspect: MaxF r slots follow first-store order in ours, the game's descend, so the original helper or its result storage differs; best score 45; same symptom as 0x10A490 and 0x109BB0)
 // The part's inverse inertia from its box (min at +0, max at +0x10) and mass (+0xB4).
 void SetPartInertia(CInertiaView *rec, const float *box)
 {
