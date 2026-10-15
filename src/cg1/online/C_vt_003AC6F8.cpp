@@ -26,7 +26,7 @@ typedef void (*LobbyHookT)(int, int);
 #define LB_PLAYERSARG(o)   LOBBY_AT(o, int, 0x3d8)
 #define LB_LEAVECB(o)      LOBBY_AT(o, LobbyHookT, 0x3dc)
 #define LB_LEAVEARG(o)     LOBBY_AT(o, int, 0x3e0)
-typedef void (*LobbyNewHookT)(int, const char *, int);
+typedef void (*LobbyNewHookT)(bool, const char *, int);
 #define LB_PRESENCECB(o)   LOBBY_AT(o, LobbyHookT, 0x40c)
 #define LB_PRESENCEARG(o)  LOBBY_AT(o, int, 0x410)
 #define LB_46C(o)          LOBBY_AT(o, int, 0x46c)
@@ -1122,23 +1122,22 @@ void LobbyIdentCallback(LobbyApiRefT *lobby, int event, void *user)
     client->m_resultCount = status;
 }
 
-// FUNCTION: 0x001bc310 (NONMATCHING the original reloads ev->m_error after the translate call and needs no EBX; ours keeps it in EBX; tried: if/else swap, local error, bool success, double inline compare, pointer alias, status temp)
+// FUNCTION: 0x001bc310
+// The hook's first param is bool (sete dl; push edx, no zero-extend); the success code is written inline twice.
 void LobbyNewCallback(LobbyApiRefT *lobby, int event, void *user)
 {
     const SLobbyEvent *ev = (const SLobbyEvent *)event;
     CLobbyClient *client = (CLobbyClient *)user;
-    int ok = LB_46C(client) + 'new0';
-    int status = 0;
-    if (ev->m_error == ok) {
+    if (ev->m_error == LB_46C(client) + 'new0') {
         client->m_aborted = true;
     } else {
-        status = LobbyTranslateError(ev->m_error);
+        int status = LobbyTranslateError(ev->m_error);
         client->m_failed = true;
         client->m_busy = false;
         client->m_resultCount = status;
     }
     if (LB_NEWCB(client)) {
-        LB_NEWCB(client)(ev->m_error == ok, ev->m_record, LB_NEWARG(client));
+        LB_NEWCB(client)(ev->m_error == LB_46C(client) + 'new0', ev->m_record, LB_NEWARG(client));
         LB_NEWCB(client) = 0;
         LB_NEWARG(client) = 0;
     }
