@@ -35,7 +35,27 @@ extern CVec4 g_feBackdropColour;        // 0x00557980
 
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
-// FUNCTION: 0x000ea640 ?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING everything matches except the last inlined FeFree (the root node's unlink): game reloads list->heap into ECX then EDX, ours EDX then ECX, and `pop edi` sits after the first two zero stores; tried: count local vs reload, nested row loops, node->parent direct vs list local (before/after block), freeList local)
+// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+static __forceinline void FreeRootNodeInline(CFeNode *node)
+{
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
+    if (block->next)
+        block->next->prev = block->prev;
+    if (block->prev) {
+        block->prev->next = block->next;
+        block->prev = 0;
+    } else {
+        list->used = block->next;
+    }
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
+    list->heap->freeList = block;
+}
+
+// FUNCTION: 0x000ea640?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING 4 regalloc in the root node's unlink: game loads list->heap into ECX then EDX, ours EDX then ECX; the trailing zero stores as a k<5 loop fixed pop edi placement; tried: count local vs reload, nested row loops, node->parent direct vs list local, freeList local, forceinline FreeRootNodeInline helper; suspect: tie between ECX/EDX for the two heap loads; best score 4)
 // Slot 1: frees the list's sprites (two with the out-of-line FeFree, the rest inlined), the row
 // pointers and the root node's block, then clears the node pointers.
 void C_vt_003AB520::Release()
@@ -74,35 +94,13 @@ void C_vt_003AB520::Release()
         g_feTexDict.FreeInline(Raw<void *>(0x5C), m_layer + 1);
         Raw<void *>(0x5C) = 0;
     }
-    CFeNode *node = Raw<CFeNode *>(0xD0);
-    node->FreeChildren();
-    CFeBlock *block = (CFeBlock *)node - 1;
-    CFeBlockList *list = &node->parent->kids;
-    if (block->next)
-        block->next->prev = block->prev;
-    if (block->prev) {
-        block->prev->next = block->next;
-        block->prev = 0;
-    } else {
-        list->used = block->next;
-    }
-    CFeBlock *f = list->heap->freeList;
-    block->next = f;
-    if (f)
-        f->prev = block;
-    list->heap->freeList = block;
+    FreeRootNodeInline(Raw<CFeNode *>(0xD0));
     Raw<int>(0xD0) = 0;
     Raw<int>(0xD4) = 0;
-    Raw<int>(0xD8) = 0;
-    Raw<int>(0xEC) = 0;
-    Raw<int>(0xDC) = 0;
-    Raw<int>(0xF0) = 0;
-    Raw<int>(0xE0) = 0;
-    Raw<int>(0xF4) = 0;
-    Raw<int>(0xE4) = 0;
-    Raw<int>(0xF8) = 0;
-    Raw<int>(0xE8) = 0;
-    Raw<int>(0xFC) = 0;
+    for (int k = 0; k < 5; k++) {
+        (&Raw<int>(0xD8))[k] = 0;
+        (&Raw<int>(0xEC))[k] = 0;
+    }
 }
 
 // FUNCTION: 0x000ea950
