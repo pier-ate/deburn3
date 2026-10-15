@@ -114,7 +114,7 @@ static inline SSphereNode *NodeOfLink(SListLink *link)
     return (SSphereNode *)((char *)link - 0x14);
 }
 
-// FUNCTION: 0x001bf0b0  (NONMATCHING: depends on the Insert/Recompute conventions, which the drafts do not reproduce)
+// FUNCTION: 0x001bf0b0  (NONMATCHING body = game except the Insert call: ours pushes this, game passes this in EDI + push-edi placement; tried: -inlT56 driver link, node->m_parent in Insert; suspect: Insert draft keeps leaf in EDI and this on the stack, game Insert reloads leaf from [ebp+8] and uses node->m_parent; best score 39)
 // Inserts the pending leaves (while free nodes last) and refits the dirty nodes.
 void CSphereTree::Update()
 {
