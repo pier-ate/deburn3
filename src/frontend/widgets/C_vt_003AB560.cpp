@@ -556,11 +556,13 @@ void C_vt_003AB560::Func_BC3E0()
 {
     if (!m_E7C)
         return;
+    CVec2 size;
+    CVec2 anchor;
     CVec2 pivot;
-    CVec2 anchor = *FeTextCharPos(m_E6C, &pivot, m_list.pos + 1);
-    anchor.x = 7.0f;
     CVec2 sizeTmp;
-    CVec2 size = *FeTextCharSize(m_E6C, &sizeTmp, m_list.pos + 1);
+    anchor = *FeTextCharPos(m_E6C, &pivot, m_list.pos + 1);
+    anchor.x = 7.0f;
+    size = *FeTextCharSize(m_E6C, &sizeTmp, m_list.pos + 1);
     size.x = g_fe_406788 - 4.0f;
     pivot.x = 0.0f;
     pivot.y = 0.0f;
