@@ -39,12 +39,12 @@ unsigned short SeqDiff(unsigned short a, unsigned short b, unsigned short window
     return a - b;
 }
 
-// FUNCTION: 0x000FBE80  (NONMATCHING: same byte extraction issue as IpToString, plus `this`
-// arrives in EDX in the original and ECX here)
+// FUNCTION: 0x000FBE80  (NONMATCHING: original keeps ip on the stack with this=EDX, loads byte 2 from [esp+a], and does shr 24 + redundant and; tried: byte pointer to &ip (45), pointer for b[2] only (46), (int) shift (46), unsigned short hi split (44, ip goes to a register, ret without 4); suspect: ip address-taken partially plus shr/and quirk; best score 44)
 void CNetPlayerAddr::SetAddress(unsigned int ip)
 {
     if (addr != ip) {
         addr = ip;
-        _snprintf(addrText, 16, "%d.%d.%d.%d", (ip >> 24) & 0xFF, (ip >> 16) & 0xFF, (ip >> 8) & 0xFF, ip & 0xFF);
+        unsigned short hi = (unsigned short)(ip >> 16);
+        _snprintf(addrText, 16, "%d.%d.%d.%d", hi >> 8, hi & 0xFF, (ip >> 8) & 0xFF, ip & 0xFF);
     }
 }
