@@ -1211,11 +1211,10 @@ void CVehicle::Func_11FC60(int a, int b)
     }
 }
 
-// FUNCTION: 0x0011fe90 (NONMATCHING only the replay block's scratch registers: the game loads m_racer into EAX (hi/lo id in ECX/EDX) and m_tuning into ECX, ours rotates them (ECX, EDX/EAX; EDX), as before esc49; the `mov cl,1; jne; xor cl,cl` flag now matches (esc49_setcc: the flag's if tests its own load of the state, so it is not jump-threaded); earlier tries: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
+// FUNCTION: 0x0011fe90 (NONMATCHING only the replay block's scratch registers: the game loads m_racer into EAX (hi/lo id in ECX/EDX) and m_tuning into ECX, ours rotates them (ECX, EDX/EAX; EDX), as before esc49; the `mov cl,1; jne; xor cl,cl` flag now matches (esc49_setcc: the flag's if tests its own load of the state, so it is not jump-threaded); sv50: dropping the top `racer` copy local is score-neutral (10), so it is gone; suspect: allocation order set by the rest of the body, the score-10 block is pure EAX/ECX/EDX rotation; best score 10; earlier tries: if(state==3) flag=false forms (fold into je), ternary, ||-form with hoisted load, nested/duplicated call, go-flag)
 void CVehicle::Func_11FE90()
 {
-    char *racer = (char *)m_racer;
-    ((CEntityTable *)&g_carMgr)->ResetRacerSlot(CarAt<signed char>(racer, 0x19BC));
+    ((CEntityTable *)&g_carMgr)->ResetRacerSlot(CarAt<signed char>(m_racer, 0x19BC));
     if (!CarAt<char>(this, 0x210) || !CarAt<char>(m_racer, 0x19BE))
         return;
     ((C_vt_003B1188 *)this)->C_vt_003B1188::Reset();
