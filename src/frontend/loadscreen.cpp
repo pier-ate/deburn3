@@ -1033,8 +1033,9 @@ void Func_61370(CLoadScreenBlock *block)
     char *sess = (char *)g_session + 8;
     if (sess)
         *((char *)block + 0xE0) = sess[0x78];
-    int t0, t1, t2;
-    if (*(short *)&g_block73B8A0 - 1 != 0) {
+    int t0, t2;
+    int t1 = *(short *)&g_block73B8A0 - 1;
+    if (t1 != 0) {
         t0 = 0x32B; t1 = 0x32D; t2 = 0x32F;
         b[0x0C / 4] = 4;
     } else {

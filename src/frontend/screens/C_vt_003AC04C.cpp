@@ -38,8 +38,8 @@ bool C_vt_003AC04C::Func_84E20()
 {
     CMenuScreenView *v = (CMenuScreenView *)this;
     SetCurrentScreen(this);
-    v->m_header.count = 0;
-    v->m_header.columns = 2;
+    v->m_list.pos = 0;
+    v->m_list.count = 2;
     SMenuBody *body = &v->m_body0;
     body->title = g_textBank->strings[2430];        // +0x25F8
     body->items = g_fe_3EAFE4;

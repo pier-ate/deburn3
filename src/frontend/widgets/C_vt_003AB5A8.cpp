@@ -356,11 +356,11 @@ static __forceinline UTF16 *CopyText(UTF16 *dst, const UTF16 *src, int size)
     return last;
 }
 
-// FUNCTION: 0x000d0060 ?SetText@C_vt_003AB5A8@@QAEXPBG_N@Z (NONMATCHING register choice only: orig keeps this in EBX and the char temp in ESI (mine ESI/EDI), and lays the flag-store block before the limit-exit block; tried: break/return forms, volatile flag, self/buf locals)
+// FUNCTION: 0x000d0060 ?SetText@C_vt_003AB5A8@@QAEXPBG_N@Z
 // Copies the text into the widget's buffer (63 characters at most), records its end and lays
 // it out line by line (Func_CFDE0 adds a line) until it fits or the line limit is reached;
 // flag is stored when done.
-void C_vt_003AB5A8::SetText(const UTF16 *text, volatile bool flag)
+void C_vt_003AB5A8::SetText(const UTF16 *text, bool flag)
 {
     CONV_STACK_THIS();
     CopyText(Raw<UTF16 *>(0x30D4), text, 64);
@@ -368,13 +368,16 @@ void C_vt_003AB5A8::SetText(const UTF16 *text, volatile bool flag)
     for (;;) {
         if (Raw<int>(0x0C) == WStrLen(Raw<UTF16 *>(0x30D4)))
             break;
-        if (Raw<int>(0x0C) >= Raw<int>(0x320C)) {
-            Raw<bool>(0x1D) = flag;
-            return;
+        if (Raw<int>(0x0C) < Raw<int>(0x320C)) {
+            if (flag) {
+                Raw<bool>(0x1D) = flag;
+                return;
+            }
+            Func_CFDE0();
+            continue;
         }
-        if (flag)
-            break;
-        Func_CFDE0();
+        Raw<bool>(0x1D) = flag;
+        return;
     }
     Raw<bool>(0x1D) = flag;
 }

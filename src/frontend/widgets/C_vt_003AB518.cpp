@@ -40,9 +40,10 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
     } else {
         list->used = block->next;
     }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
+    CFeBlock *f = list->heap->freeList;
+    block->next = f;
+    if (f)
+        f->prev = block;
     list->heap->freeList = block;
 }
 
