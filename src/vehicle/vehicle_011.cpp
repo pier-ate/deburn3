@@ -53,8 +53,26 @@ struct SRacerRankView
 
 struct SRaceNetView { char pad[0x1B8]; CGameMode *peer; };     // g_session+0x1B8
 
+// Whether racer `b` places ahead of racer `a` in the network ranking.
+static inline bool RankAhead(const SRacerRankView *b, const SRacerRankView *a)
+{
+    const SRacerRankView *bl = b->link;
+    const SRacerRankView *al = a->link;
+    if (bl->flagA != al->flagA)
+        return bl->flagA != 0;
+    if (b->keyA > a->keyA)
+        return true;
+    if (b->keyA < a->keyA)
+        return false;
+    if (b->keyB < a->keyB)
+        return true;
+    if (b->keyB > a->keyB)
+        return false;
+    return bl->slot > al->slot;
+}
 
-// FUNCTION: 0x0018e890 UpdateRaceResults (NONMATCHING register allocation only: a in EDX not ECX, link regs EDI/EBX swapped, last slot compare jg/jmp vs jle/jmp layout; tried: link locals, ge/gt forms, local copy in final loop)
+
+// FUNCTION: 0x0018e890 UpdateRaceResults
 // Called every frame with the results block; recomputes the ordering every 30th call.
 void __stdcall UpdateRaceResults(CRaceResults *r)
 {
@@ -80,27 +98,28 @@ void __stdcall UpdateRaceResults(CRaceResults *r)
                     SRacerRankView *b = (SRacerRankView *)g_raceState.racers[j];
                     if (b == a)
                         continue;
-                    SRacerRankView *bl = b->link;
                     SRacerRankView *al = a->link;
+                    SRacerRankView *bl = b->link;
                     if (bl->flagA == al->flagA)
                     {
-                        if (b->keyA > a->keyA)
-                            rk++;
-                        else if (b->keyA >= a->keyA)
-                        {
-                            if (b->keyB < a->keyB)
-                                rk++;
-                            else if (b->keyB <= a->keyB)
-                            {
-                                if (bl->slot <= al->slot)
-                                    ;
-                                else
-                                    rk++;
-                            }
-                        }
+                        int ka = a->keyA, kb = b->keyA;
+                        if (kb > ka)
+                            goto ahead;
+                        if (kb < ka)
+                            continue;
+                        ka = a->keyB; kb = b->keyB;
+                        if (kb < ka)
+                            goto ahead;
+                        if (kb > ka)
+                            continue;
+                        if (bl->slot > al->slot)
+                            goto ahead;
+                        continue;
                     }
-                    else if (bl->flagA)
-                        rk++;
+                    if (!bl->flagA)
+                        continue;
+                ahead:
+                    rk++;
                 }
                 buf.rank[i] = rk;
             }
