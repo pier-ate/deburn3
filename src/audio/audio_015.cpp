@@ -1283,7 +1283,7 @@ void CSoundParams::UpdateFade(const CVec3f *pos, CVoice **slot, float start, flo
 // The game calls CVec4::Length (0x13C10) out of line here (this=EAX); a wrapper keeps it a call.
 static __declspec(noinline) float LengthOf(const CVec4 &v) { return v.Length(); }
 
-// FUNCTION: 0x00150b90 (NONMATCHING the loop, convention, calls and all stores match; the game loads this->m_bank (+0x880) after the position copy, ours hoists the load into EDX before the pos stores, and the lea of the slot pointer; ~40 diff lines of scheduling; tried: volume/looped before FindBankSound, CVec3f pos copy, float locals, bank local, sound local, slot base split)
+// FUNCTION: 0x00150b90
 // Plays the one-shot sound of every flagged emitter slot (4 slots of 0xC0 bytes at +0x820 of the
 // car record, flag at +0x8D2) for each local racer (this on the stack, ret 4).
 void CTrackAudio::Func_150B90()
@@ -1294,15 +1294,15 @@ void CTrackAudio::Func_150B90()
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacerTrack *racer = (CRacerTrack *)&g_raceState.racerPool[i];
         for (int slot = 0; slot < 0x300; slot += 0xC0) {
-            char *car = (char *)racer->m_info + slot;
-            if (!*(unsigned char *)(car + 0x8D2))
+            if (!*(unsigned char *)((char *)racer->m_info + slot + 0x8D2))
                 continue;
+            char *car = (char *)racer->m_info + slot;
             CSoundParams params;
             params.m_x = *(float *)(car + 0x820);
             params.m_y = *(float *)(car + 0x824);
             params.m_z = *(float *)(car + 0x828);
-            params.m_volume = 1.0f;
             params.m_looped = false;
+            params.m_volume = 1.0f;
             params.m_sound = FindBankSound(&kEmitterSoundId, At<void *>(0x880), 1);
             params.m_frequency = (float)params.m_sound->m_data->m_sampleRate;
             params.m_priority = 5;
