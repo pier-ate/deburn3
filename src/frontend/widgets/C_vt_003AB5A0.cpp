@@ -480,28 +480,26 @@ void C_vt_003AB5A0::MoveBar(float t)
                                           (const CVec4 *)g_feCameraTarget, kBarEdge);
 }
 
-// FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z (NONMATCHING convention (this=EAX, text=EDX, ret) and control flow match; the game keeps the icon height in XMM0 and 0.5 in XMM1, we swap them (and the game loads 0.5 before the compare, stores pivot before pos.y); tried: call in each arm, arm-local CVec2s, float h before/after the null test, h *= 0.5f, a named half constant)
+// FUNCTION: 0x000cd190 ?Func_CD190@C_vt_003AB5A0@@QAEXPBG@Z
 // Re-lays the prompt's title text box (this=EAX, text=EDX): centred in the gap above the rows.
 void C_vt_003AB5A0::Func_CD190(const unsigned short *text)
 {
+    float h = 0.0f;
     CFeSpriteDef *spr = Raw<CFeSpriteDef *>(0x84);
     if (!spr)
         return;
     char mode = Raw<char>(0x94);
-    float half = 0.5f;
-    float h = 0.0f;
     if (mode == 8)
         h = g_promptIconSize.h;
     else if (mode != 0 && mode != 1)
         h = g_k3A7964;
-    float off = h * half;
     if (Raw<bool>(0x95)) {
-        CVec2 pos(g_promptLayoutB[4], (Raw<float>(0x50) - off - g_promptLayoutB[1]) * half + g_promptLayoutB[1]);
-        CVec2 pivot(half, half);
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos(g_promptLayoutB[4], (Raw<float>(0x50) - h * 0.5f - g_promptLayoutB[1]) * 0.5f + g_promptLayoutB[1]);
         spr->SetupTextBox(g_promptBoxTextH, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
     } else {
-        CVec2 pos(g_promptLayoutA[4], (Raw<float>(0x50) - off - g_promptLayoutA[1]) * half + g_promptLayoutA[1]);
-        CVec2 pivot(half, half);
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 pos(g_promptLayoutA[4], (Raw<float>(0x50) - h * 0.5f - g_promptLayoutA[1]) * 0.5f + g_promptLayoutA[1]);
         spr->SetupTextBox(g_promptBoxTextH, &pos, &pivot, &g_feFade, text, &Raw<char>(0x68), 3, 0);
     }
 }
