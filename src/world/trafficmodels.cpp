@@ -2383,7 +2383,7 @@ struct CRouteView
     unsigned char   m_4d;               // +0x4D
 };
 
-// FUNCTION: 0x001a09f0 (NONMATCHING only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for)
+// FUNCTION: 0x001a09f0 (NONMATCHING only the call set-up after PickOffset differs: orig loads m_4c into EDX/junction into EAX, ours the reverse; suspect: real PickOffset 0x1A6680 in our build takes this=EAX (copied to EDI), the game passes it in EDI direct (`mov edi,esi` before the call), so fix PickOffset's entry first (its tail `sete/dec/and` vs the game's branchy return, fxch in the x87 compares); best score 40; PickOffset stand-in cannot be given this=EDI (takes ESI); tried: points reloaded vs local, offset local, bool m_4c view, CONV_STACK(path), found block inside the for)
 // `path` is really the junction the route attaches to (its links list nodes and the points along them).
 void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 {
