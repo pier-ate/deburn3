@@ -715,7 +715,7 @@ struct SFeGrid
     SFeGridView   *view;                // +0x14
 };
 
-// FUNCTION: 0x001c35b0 FeDrawAnchoredRect (NONMATCHING prologue and the CVec2 origin/start copies match; the loop register allocation differs (original rows=EBX cols=ECX byte-offset=EDX/ESI with down-counters, ours rows=EDX cols=EAX offset=EBX); tried: float origin, pos+start copies, chained assign, local order, CVec2 ops)
+// FUNCTION: 0x001c35b0 FeDrawAnchoredRect (NONMATCHING prologue and the CVec2 origin/start copies match; the loop register allocation differs (original rows=EBX cols=ECX byte-offset=EDX/ESI with down-counters, ours rows=EDX cols=EAX offset=EBX); tried: float origin, pos+start copies, chained assign, local order, CVec2 ops, running cell index at loop end/for-increment, no cell local: 123 vs 122 insns, 42 regalloc rows)
 // Draw callback of SetupAnchoredRect: walks the grid and calls each cell's draw function with its position
 // and size. `spr` is really the CVec2 position, `ctx` the grid.
 void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
@@ -733,16 +733,14 @@ void FeDrawAnchoredRect(CFeSpriteDef *spr, void *ctx)
         pos.x = start.x;
         float x = pos.x;
         pos.y = g->layout->rowv[r].offset + pos.y;
-        for (int c = 0; c < cols; c++) {
+        for (int c = 0; c < cols; c++, base++) {
             pos.x = g->layout->colv[c].offset + x;
             size.x = g->layout->colv[c].extent;
             size.y = g->layout->rowv[r].extent;
-            SFeGridCell *cell = &g->layout->cells[base + c];
-            if (cell->draw)
-                cell->draw(&pos, &size, g->layout->arg, g->view, cell->cellArg);
+            if (g->layout->cells[base].draw)
+                g->layout->cells[base].draw(&pos, &size, g->layout->arg, g->view, g->layout->cells[base].cellArg);
             x = g->layout->colv[c].extent + pos.x;
         }
-        base += cols;
         pos.y = g->layout->rowv[r].extent + pos.y;
     }
 }
