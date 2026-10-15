@@ -328,7 +328,7 @@ int C_vt_003A9770::Slot13()
     return 7;
 }
 
-// FUNCTION: 0x000278b0 ?OnRaceEvent@C_vt_003A9048@@QAEXPAUCRacer@@0@Z (NONMATCHING callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI (the slot-65 `test al` now matches: BothKindZero returns bool, esc20); tried: early-return form, nested ifs, no player local, slot local vs m_slots[player] twice, condition order)
+// FUNCTION: 0x000278b0 ?OnRaceEvent@C_vt_003A9048@@QAEXPAUCRacer@@0@Z (NONMATCHING callee-saved reg rotation: this=EDI/b=ESI vs orig this=ESI/b=EDI, the slot-65 `test al` matches since BothKindZero returns bool, esc20; tried: early-return form, nested ifs, no player local = 36, slot pointer local = 54, local copy of m_slots = 35, condition order; suspect: the BothKindZero/RecordGoals stand-ins or the driver's call `OnRaceEvent with racer,racer` give the use-count tie to b; best score 14)
 void C_vt_003A9048::OnRaceEvent(CRacer *a, CRacer *b)
 {
     RecordGoals((const CRaceEvent *)a, b);
