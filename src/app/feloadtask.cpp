@@ -126,7 +126,7 @@ void CFeLoader::Reset()
     d->m_1c0 = true;
 }
 
-// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@ (NONMATCHING: body shape plausible but the FadeOutStream stand-in comes out flag=CL/stack instead of voice=EAX, flag=DL, so the call tail differs; tried: 7 stand-in shapes (flag first/after shift/real-body, unused read))
+// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@ (NONMATCHING: only the two vcalls differ - game loads the sub-object into EAX then `mov ecx,eax`, ours loads ECX directly; tried: two full FadeOutStream calls for the flag diamond, fastcall-sink stand-in pinning flag=DL; suspect: the sub-objects are reached through a different type/accessor; best score 16)
 void CFeLoader::Slot2()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
@@ -136,8 +136,12 @@ void CFeLoader::Slot2()
             d->m_movie.Update();
             if (d->m_stream && d->m_stream->m_state != 0xB)
                 d->m_stream->Resume();
-            if (d->m_voice && d->m_voice->state != 6)
-                FadeOutStream(d->m_voice, 0, g_feMovieIds[d->m_240] == 0x22);
+            if (d->m_voice && d->m_voice->state != 6) {
+                if (g_feMovieIds[d->m_240] == 0x22)
+                    FadeOutStream(d->m_voice, 0, true);
+                else
+                    FadeOutStream(d->m_voice, 0, false);
+            }
         }
         subA = *(CFeSubObject **)((char *)this + 0x1B8);
         if (subA)

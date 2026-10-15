@@ -164,11 +164,13 @@ void CAudioStream::Resume()
     g_sink = m_flags;
 }
 volatile int g_shift;
+static void __fastcall FadeSink(int a, int b) { g_sink = a + b; }
+static void (__fastcall *volatile g_fadeSink)(int, int) = FadeSink;
 // 0x1CBA10 FadeOutStream: voice=EAX, flag=DL.
 void FadeOutStream(CStreamVoice *voice, int unused, bool flag)
 {
-    g_sink = (int)voice;
-    g_sink = flag;
+    g_sink = *(int *)voice;
+    g_fadeSink(g_shift, flag);
     g_fp();
 }
 typedef void (CFeLoader::*PFN_Reset)();
