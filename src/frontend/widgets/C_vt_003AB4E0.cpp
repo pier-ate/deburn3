@@ -122,7 +122,7 @@ void __stdcall Func_BCF50(C_vt_003AB4E0 *w)
     }
 }
 
-// FUNCTION: 0x000bd0d0 (NONMATCHING instruction scheduling only: orig loads the 1.0 pivot and the sprite pointer later / after the colour pushes (sprite load after the pos push), mine hoists them; tried: pivot/text/pos/spr declaration orders, field-wise pos, if/else textId)
+// FUNCTION: 0x000bd0d0
 // Shows the name of the car at the cursor (this = the lobby, which is this widget) in the
 // caption sprite, unless a prompt is up.
 void C_vt_003AB4E0::Func_BD0D0()
@@ -136,12 +136,12 @@ void C_vt_003AB4E0::Func_BD0D0()
         else
             textId = 0x4EA;
         const UTF16 *text = g_textBank->strings[textId];
-        CVec2 pivot(1.0f, 1.0f);
-        CVec2 pos;
-        pos.x = g_fe_57005C;
-        pos.y = 380.0f;
-        Raw<CFeSprite *>(0x21C)->SetText(&pos, &g_feTextColour, &g_feTextColour2, g_fe_570014, 1.5f,
-                                         0x21, FLT_MAX, &pivot, text);
+        {
+            CVec2 pivot(1.0f, 1.0f);
+            CVec2 pos(g_fe_57005C, 380.0f);
+            Raw<CFeSprite *>(0x21C)->SetText(&pos, &g_feTextColour, &g_feTextColour2, g_fe_570014, 1.5f,
+                                             0x21, FLT_MAX, &pivot, text);
+        }
     }
 }
 
