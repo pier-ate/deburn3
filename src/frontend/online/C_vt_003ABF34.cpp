@@ -2359,7 +2359,7 @@ void COnlineScreen3ABF34::Func_9FE30()
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
 }
 
-// FUNCTION: 0x000a07f0?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text)
+// FUNCTION: 0x000a07f0?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text; suspect: case 6 = `if (owner) FeSetPrompt(7, strings[0x64], 5, false); else FeSetPrompt(7, strings[0x3A1], 5, false);` (onlinefe.h inline per arm, tail-merged: the game's else-arm is one `mov edi,[eax+0xE84]; jmp` back into the shared tail), not yet tried; best score 49)
 // The pop-up list's input: up / down move the selection, accept runs the chosen entry (join, ask a
 // confirmation about the game's settings, cycle the voice mode, ...); also the kick prompt request.
 void COnlineScreen3ABF34::UpdateNormalPageMode()
