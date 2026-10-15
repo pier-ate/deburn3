@@ -25,7 +25,7 @@ CVec2 CHudPlayer::PivotPos(const CVec2 &pivot)
     return rectMin + offset;
 }
 
-// FUNCTION: 0x00053d20  (NONMATCHING: push ebp scheduled before the fade store, game after; tried: mask load before fade store 8, mask inline in loop 69; suspect: scheduling of the loop-invariant mask/widgets loads; best score 6)
+// FUNCTION: 0x00053d20
 void CHudPlayer::SetState(int newState)
 {
     if (state == newState)
@@ -42,10 +42,10 @@ void CHudPlayer::SetState(int newState)
     prevState = state;
     state = newState;
     pending = 6;
-    float t = 0.0f;
     if (newState != 2 && prevState != 2)
-        t = 0.4f;
-    fade = t;
+        fade = 0.4f;
+    else
+        fade = 0.0f;
     int mask = g_hudStateMasks[newState];
     for (CHudWidget *w = widgets; w; w = w->m_next) {
         bool on = (w->m_flags & mask) != 0;
