@@ -75,7 +75,9 @@ int CHddFile::Write(const void *buffer, DWORD size)
     return size;
 }
 
-// FUNCTION: 0x001b40e0  (NONMATCHING: the game keeps offset.hi in ECX and origin in EAX; ours swaps them)
+// FUNCTION: 0x001b40e0
+// The high-dword test reads the parameter's memory (not the `high` copy): that is what keeps
+// offset.hi in ECX and origin in EAX.
 __int64 CHddFile::Seek(__int64 offset, int origin)
 {
     LONG  high = (LONG)(offset >> 32);
@@ -89,7 +91,7 @@ __int64 CHddFile::Seek(__int64 offset, int origin)
         method = FILE_END;
         break;
     default:
-        if ((LONG)offset == 0 && high == 0)
+        if ((LONG)offset == 0 && ((LONG *)&offset)[1] == 0)
             return m_pos;
         method = FILE_CURRENT;
         break;
