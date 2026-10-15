@@ -1018,7 +1018,7 @@ static inline bool IsFlowFxKind(unsigned char t)
     return t == 0 || t == 1 || t == 2 || t == 4;
 }
 
-// FUNCTION: 0x001643b0 (NONMATCHING: same code, but the original anchors the contact pointer on e[0] (mov ecx,g_fxContacts; [ecx],[ecx+4],[ecx+8],[ecx-4]) and keeps the first kind flag in DL; ours anchors on e[1] ([edx-4]..) with CL; tried: index loop, pointer count-down loop, tail-field view, struct view with leading stamp dword at table-4)
+// FUNCTION: 0x001643b0 (NONMATCHING: same code, but the original anchors the contact pointer on e[0] (mov ecx,g_fxContacts; [ecx],[ecx+4],[ecx+8],[ecx-4]) and keeps the first kind flag in DL; ours anchors on e[1] ([edx-4]..) with CL; tried: index loop, pointer count-down loop, tail-field view, struct view with leading stamp dword at table-4, stamp as *(int*)((char*)c-4), walking an SFxEnt** pointer; suspect: IV base choice follows the harness's g_fxContacts placement or a different original struct origin; best score 30)
 // For every active contact between two flow-kind objects, resets the entries whose car is one of the
 // pair and stamps them with the contact's leading dword (this=EDI).
 void CFlowRecord::ApplyContacts()
