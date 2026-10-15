@@ -704,7 +704,9 @@ void C_vt_003A9170::OnQuit()
     g_40FC80 = false;
 }
 
-// FUNCTION: 0x00024a40 ?ResetForRace@C_vt_003A9048@@UAEXXZ (NONMATCHING boost-bar float loads hoisted into xmm0/xmm1 swapped vs orig (size=xmm1, rate=xmm0, session loaded first) and size stored before rate; tried: store-order permutations (24), session local, in-loop session, rate*min vs g_boostRate*min, float locals, while-loop; esc11: registers already agree (rate XMM0 by use count); only the emission order of the hoisted loop-invariant loads/stores differs: with size first (as in every sibling) loads/stores order right but size takes XMM0; global definition order and escape set in the driver change nothing)
+// FUNCTION: 0x00024a40 ?ResetForRace@C_vt_003A9048@@UAEXXZ
+// The tables are indexed through the stored level field (bar.m_30), not the literal 3: that
+// fixes the XMM order of the hoisted loads.
 // Slot 27: the base reset, the lap source's three tuning floats, and the level-3 boost bar for
 // every local racer.
 void C_vt_003A9048::ResetForRace()
@@ -718,9 +720,9 @@ void C_vt_003A9048::ResetForRace()
         CBoostBar &bar = racer->progress.boostBar;
         CSnapSession *session = g_session;
         bar.m_30 = 3;
-        bar.m_rate = g_boostRate[3];
-        bar.m_size = g_boostBarSizes[3];
-        bar.m_multiplier = g_boostEarningMult[3];
+        bar.m_size = g_boostBarSizes[bar.m_30];
+        bar.m_rate = g_boostRate[bar.m_30];
+        bar.m_multiplier = g_boostEarningMult[bar.m_30];
         bar.m_minFill = bar.m_rate * g_minBoostTime;
         if (session && *(void **)((char *)session + 0x1BC) == (void *)&g_race.series) {
             RawField<float *>(racer, 0x114C) = g_3C84A8;
