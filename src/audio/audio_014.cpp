@@ -1979,7 +1979,25 @@ void CAmbientSlot::UpdateSlot(float level)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00147700 (NONMATCHING the game stores +0x110/+0x00/+0x124 before loading the voice at +0x10; ours hoists that load first; tried: declared members instead of Raw, local voice pointer, char flag store; M39: voice read/written through the Raw view, a self pointer: all 5 lines, no change)
+// The slot's own voice record (+0x10 voice, +0x14 flag, +0x16 volume step, +0x44 voice id).
+struct CSlotVoice { CVoice *voice; char flag; char pad15; char step; char pad07[0x34 - 0x07]; int id; };
+static __forceinline void DropSlotVoice(CSlotVoice *s)
+{
+    CVoice *v = s->voice;
+    if (v) {
+        if (v->IsPlaying()) {
+            v = s->voice;
+            if (v->m_id == s->id)
+                v->Stop();
+        }
+        s->voice = 0;
+    }
+    s->flag = 0;
+    s->id = 0;
+    s->step = 0x3C;
+}
+
+// FUNCTION: 0x00147700
 void CAmbientSlot::Release()
 {
     struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x124 - 0x114]; char m_124; };
@@ -1990,18 +2008,7 @@ void CAmbientSlot::Release()
     r->m_110 = -1;
     m_00 = 0;
     r->m_124 = 0;
-    CVoice *v = m_voice;
-    if (v) {
-        if (v->IsPlaying()) {
-            v = m_voice;
-            if (v->m_id == r->m_44)
-                v->Stop();
-        }
-        m_voice = 0;
-    }
-    m_14 = 0;
-    r->m_44 = 0;
-    m_16[0] = 0x3C;
+    DropSlotVoice((CSlotVoice *)&m_voice);
 }
 
 extern int   g_ambSqueakGap;                                  // 0x003EC2A4
@@ -2428,7 +2435,9 @@ void CAmbientSlot::UpdateDoppler(float *pitchOut, float *gainOut, float curveGai
     *gainOut = r->m_curve.Eval(Abs(d), Abs(mph));
 }
 
-// FUNCTION: 0x00147ce0 (NONMATCHING same as 0x147700: the game stores +0x124/+0x00 before loading the voice at +0x10, ours loads it first (4 lines); tried: local voice, member reloads, forceinline drop helper, split stop flag, IsPlaying && id; esc85: the +0x124/+0x00 stores through a second struct view in a forceinline helper (no change; the load is hoisted to the first point EAX is free after the -1 stores))
+// FUNCTION: 0x00147ce0
+// The voice tail goes through the CSlotVoice sub-object pointer: through it LTCG cannot hoist the +0x10
+// load above the +0x124/+0x00 stores (written on this, the load was scheduled first).
 void CAmbientSlot::Retire()
 {
     struct Raw { char pad00[0x44]; int m_44; char pad48[0xC0 - 0x48]; CSfxVoice *voiceA, *voiceB, *voiceC; char pad_cc[0x110 - 0xCC]; int m_110; char pad114[0x120 - 0x114]; int m_120; char m_124; char pad125[0x12C - 0x125]; char m_12c; };
@@ -2442,18 +2451,7 @@ void CAmbientSlot::Retire()
     r->m_110 = -1;
     r->m_124 = 0;
     m_00 = 0;
-    CVoice *v = m_voice;
-    if (v) {
-        if (v->IsPlaying()) {
-            v = m_voice;
-            if (v->m_id == r->m_44)
-                v->Stop();
-        }
-        m_voice = 0;
-    }
-    m_14 = 0;
-    r->m_44 = 0;
-    m_16[0] = 0x3C;
+    DropSlotVoice((CSlotVoice *)&m_voice);
 }
 
 // Sound/Esm value-DB registration state (.data). The two ids are lazily reset from -1.
