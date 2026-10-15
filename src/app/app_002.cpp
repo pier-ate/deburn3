@@ -263,25 +263,25 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
 {
     CVec4 aligned16;        // deleted: gives the game's `and esp,-16` frame
     (void)aligned16;
-    float colour[4];
-    colour[3] = 1.0f;
-    colour[0] = 1.0f;
-    float gb = flag ? 0.0f : 1.0f;
-    colour[1] = gb;
-    colour[2] = gb;
+    CColourF colour;
+    if (flag) {
+        colour.r = 1.0f; colour.g = 0.0f; colour.b = 0.0f; colour.a = 1.0f;
+    } else {
+        colour.r = 1.0f; colour.g = 1.0f; colour.b = 1.0f; colour.a = 1.0f;
+    }
     wchar_t wtext[256];
     char buf[32];
     Utf8ToUnicode(text, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X, APP_DEBUG_Y, 20.0f, colour);
+    DrawFontString(g_font, wtext, APP_DEBUG_X, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)a);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 270.0f, APP_DEBUG_Y, 20.0f, colour);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 270.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)b);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 340.0f, APP_DEBUG_Y, 20.0f, colour);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 340.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     sprintf(buf, "%.03f", (double)c);
     Utf8ToUnicode(buf, (UTF16 *)wtext, 256);
-    DrawFontString(g_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, colour);
+    DrawFontString(g_font, wtext, APP_DEBUG_X + 410.0f, APP_DEBUG_Y, 20.0f, &colour.r);
     if (g_app.m_2608 && c > 0.0f) {
         int n = Clamp(1 - (int)((1.0f - b / c) * -10.0f), 0, 10);
         if (n > 0) {
@@ -291,10 +291,10 @@ void AppCallback14470(const char *text, float a, float b, float c, bool flag)
                 i--;
                 buf[i] = '*';
             } while (i != 0);
-            DrawDebugString(0, buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, colour);
+            DrawDebugString(0, buf, APP_DEBUG_X + 500.0f, APP_DEBUG_Y, 20.0f, &colour.r);
         }
     }
-    APP_DEBUG_X = APP_DEBUG_X;
+    APP_DEBUG_X *= 1.0f;
     APP_DEBUG_Y += 16.0f;
 }
 #pragma inline_depth()
