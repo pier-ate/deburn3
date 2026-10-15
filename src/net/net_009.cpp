@@ -20,13 +20,17 @@ unsigned int IpFromString(const char *text)
     return ((a * 256 + b) * 256 + c) * 256 + d;
 }
 
-// FUNCTION: 0x000FBE20  (NONMATCHING: the original computes all four bytes into registers before
-// the first push (ESI used, `shr ecx,24` followed by a redundant `and ecx,0xff`); every shape
-// tried (locals, unsigned char, unions, HIBYTE/LOWORD macros, an unrolled loop, ~15) computes
-// them push by push and drops the `and`)
+// FUNCTION: 0x000FBE20 (NONMATCHING: the original computes all four bytes into registers before
+// the first push - ESI used, `shr ecx,24` followed by a redundant `and ecx,0xff`; ours computes
+// them push by push and drops the `and`; tried: locals, unsigned char, unions, HIBYTE/LOWORD
+// macros, unrolled loop, inline IpByte(ip,n) helper 35, signed shifts 33, mask-then-shift,
+// byte struct overlay 32; suspect: a byte-struct/in_addr value copy whose fields are all read
+// before the call; best score 32)
 void IpToString(char *text, unsigned int ip)
 {
-    _snprintf(text, 16, "%d.%d.%d.%d", (ip >> 24) & 0xFF, (ip >> 16) & 0xFF, (ip >> 8) & 0xFF, ip & 0xFF);
+    struct { unsigned char d, c, b, a; } q;
+    *(unsigned int *)&q = ip;
+    _snprintf(text, 16, "%d.%d.%d.%d", q.a, q.b, q.c, q.d);
 }
 
 // Distance from b forward to a on a 16-bit clock that wraps. Values inside `window` of the wrap
