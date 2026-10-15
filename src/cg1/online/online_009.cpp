@@ -187,29 +187,29 @@ void CPeerJoin::OnRestarting(int type, int from, unsigned short port)
     }
 }
 
-// FUNCTION: 0x001bed00 (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order)
+// FUNCTION: 0x001bed00 (NONMATCHING: register assignment of the arguments (game: type=ECX, from=ESI, port=EAX; here type=ESI, from=EAX, port=ECX); the tail-call structure matches; M38: declaration orders (from, port, value, type) and (port, type, from, value) give the identical allocation, the body decides, not the order; sv52_09 tried: wrapping if + breaks (16, kept), (from, type, ...) decl+caller swap (16), no value-slot pin (worse), switch(type) in STARTING arm (worse), int port copy (worse); suspect: which of the 3 params is pushed out to ESI is an allocator tie, maybe a different STARTING-arm source; best score 16)
 void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned short port)
 {
     { const void *valueAddr = &value; (void)valueAddr; }   // value is unused but keeps its stack slot in the game
-    if (m_session->m_localPlayerId < 0)
-        return;
-    switch (m_state) {
-    case JOINSTATE_IDLE:
-        OnIdle(type, from, port);
-        return;
-    case JOINSTATE_HOSTING:
-        OnHosting(type, from, port);
-        return;
-    case JOINSTATE_STARTING:
-        if (type == JOINPKT_REQUEST)
-            QueueEvent(2, from);
-        return;
-    case JOINSTATE_JOINING:
-        OnJoining(type, from, port);
-        return;
-    case JOINSTATE_RESTARTING:
-        OnRestarting(type, from, port);
-        return;
+    if (m_session->m_localPlayerId >= 0) {
+        switch (m_state) {
+        case JOINSTATE_IDLE:
+            OnIdle(type, from, port);
+            break;
+        case JOINSTATE_HOSTING:
+            OnHosting(type, from, port);
+            break;
+        case JOINSTATE_STARTING:
+            if (type == JOINPKT_REQUEST)
+                QueueEvent(2, from);
+            break;
+        case JOINSTATE_JOINING:
+            OnJoining(type, from, port);
+            break;
+        case JOINSTATE_RESTARTING:
+            OnRestarting(type, from, port);
+            break;
+        }
     }
 }
 
