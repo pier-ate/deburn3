@@ -37,7 +37,7 @@ HEADER_INLINE(CVec4 CVec4::operator-=(const CVec4 &o))
 // The game calls the out-of-line Normalise (0x11640) and CamLookAt calls LookBasis out of line;
 // inline_depth(0) also stops the header's Vec4Sub/Vec4Cross inlining, so they are written out.
 #pragma inline_depth(0)
-// FUNCTION: 0x000bfb50 ?LookBasis@@YA?AUCMatrix@@ABUCVec4@@0@Z (NONMATCHING the game takes the hidden return slot directly in EBX (no push, no re-load) while here it arrives on the stack (`push ebx; mov ebx,[ebp+8]`); body, row order and shuffles match; tried: swapped row stores, a noinline vector-free driver caller, calling it and CamLookAt from the unaligned HarnessEntry, a vector-free CamLookAt body (no change: not R11 from the callers), removing the Normalise call (worse); suspect: the declaration (an explicit `CMatrix *LookBasis(CMatrix *out, ..)` out param returning out, untested) or hidden-slot handling in an and-esp frame; same class as MakeBasis 0x121C00; best score 23)
+// FUNCTION: 0x000bfb50 ?LookBasis@@YA?AUCMatrix@@ABUCVec4@@0@Z (NONMATCHING the game takes the hidden return slot directly in EBX (no push, no re-load) while here it arrives on the stack (`push ebx; mov ebx,[ebp+8]`); body, row order and shuffles match; tried: swapped row stores, a noinline vector-free driver caller, calling it and CamLookAt from the unaligned HarnessEntry, a vector-free CamLookAt body (no change: not R11 from the callers), removing the Normalise call (worse), sv7_01: no CamLookAt call at all in the driver (no change), explicit `CMatrix *LookBasis(CMatrix *out,..)` + memcpy (identical code to by-value; with `*out = m` the out param arrives direct in ESI but operator= goes out of line); suspect: its own and-esp frame re-homes the EBX param (R11/esc43 inside the function itself), or the declaration (an explicit `CMatrix *LookBasis(CMatrix *out, ..)` out param returning out, untested) or hidden-slot handling in an and-esp frame; same class as MakeBasis 0x121C00; best score 23)
 // Orthonormal basis looking along `dir`: row 2 = dir, row 0 = normalise(up x dir), row 1 =
 // dir x row 0. (Row 3 is left unset; the caller fills it.)
 CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
@@ -59,7 +59,7 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up)
     return m;
 }
 
-// FUNCTION: 0x000bfbe0 ?CamLookAt@@YA?AUCMatrix@@PBU1@PBUCVec4@@1@Z (NONMATCHING follows LookBasis: the slot is passed in EBX in the game, pushed here)
+// FUNCTION: 0x000bfbe0 ?CamLookAt@@YA?AUCMatrix@@PBU1@PBUCVec4@@1@Z (NONMATCHING follows LookBasis: the slot is passed in EBX in the game, pushed here; tried sv7_01: explicit out-param LookBasis (same code; the score-18 attempt only had LookBasis's copy go out of line as operator=, not kept); suspect: LookBasis's entry convention; best score 24)
 // Camera matrix at `from` row 3 looking at *to with the given up vector.
 CMatrix CamLookAt(const CMatrix *from, const CVec4 *to, const CVec4 *up)
 {
