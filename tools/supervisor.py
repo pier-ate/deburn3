@@ -57,7 +57,7 @@ class Live:
         self.PATH = os.path.join(ROOT, "build", "supervisor", a.round, "live.json")
         self.MAP = os.path.join(ROOT, "build", "supervisor", a.round, "map.json")
         self.lock, self.last = threading.Lock(), 0.0
-        self.doc = dict(round=a.round, model=a.model, slots=a.slots, soft_turns=a.soft_turns, started=time.time(),
+        self.doc = dict(round=a.round, model=a.model + (f"→{a.escalate}" if a.escalate else ""), slots=a.slots, soft_turns=a.soft_turns, started=time.time(),
                         updated=time.time(), done=False, sessions={})
         for k, (tu, group) in enumerate(plan, 1):
             name = f"{a.round}_{k:02d}"
@@ -343,17 +343,17 @@ STOP = ("SUPERVISOR: the turn budget for this session is spent. Finish now, in a
         "RESULT lines.")
 
 
-def run_claude(name, text, a, outdir, live=None, vas=()):
+def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=None):
     """Run one headless session; return (final text, usage stats, stopped reason or '').
     The prompt goes in as a stream-json user message and stdin stays open: at --soft-turns the supervisor sends STOP
     (sv1: two of six sessions ran to the hard limit; the try budget in the prompt didn't hold, because the agent
     iterated through harness.py and variants.py as well as tryfn), and closes stdin when the result arrives."""
-    cmd = ["claude", "-p", "--agent", "decomp-session", "--model", a.model, "--permission-mode", "auto",
+    cmd = ["claude", "-p", "--agent", "decomp-session", "--model", model or a.model, "--permission-mode", "auto",
            "--append-system-prompt-file", os.path.join(outdir, "rules.txt"),
            "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence"]
     if a.effort:
         cmd += ["--effort", a.effort]
-    log = open(os.path.join(outdir, f"{name}.jsonl"), "w", encoding="utf-8")
+    log = open(os.path.join(outdir, f"{log_name or name}.jsonl"), "w", encoding="utf-8")
     # Headless sessions write their cache with a 1 h TTL (2x input price; subagents use 5 min, 1.25x). A session's
     # turns are seconds apart and the shared prefix is reused within minutes, so 5 min is enough (2026-10-15: the
     # per-agent `cacheTtl` key is not honoured by `claude -p --agent`; this variable is).
@@ -497,23 +497,55 @@ def session(k, tu, group, a, outdir, live=None):
     print(f"[{time.strftime('%H:%M:%S')}] {name} start: {tu} {[hex(v) for v in vas]}", flush=True)
     if live:
         live.set(name, state="running", started=time.time())
-        live.event(name, f"Started a fresh {a.model} session with the context pack for {tu}", "info")
-    final, stats, stopped = run_claude(name, text, a, outdir, live, vas)
-    if live:
-        live.set(name, state="checking", stopped=stopped, **{k_: stats[k_] for k_ in ("turns", "seconds", "cache_read")})
-        live.event(name, f"Session ended after {stats['turns']} turns; the supervisor checks the result itself", "info")
-    got = check(tu, vas)
-    note = ""
-    if any(v is None for v in got.values()):
-        revert_tu(tu)
-        note = "TU no longer built after the session: its src/harness edits were reverted"
+    # One phase per model: the round's model, then (--escalate) a stronger one if the first did not match. The second
+    # starts from the attempt log's best body and the first's NONMATCHING notes, so it does not repeat the first.
+    phases = [a.model] + ([a.escalate] if a.escalate and a.escalate != a.model else [])
+    used, stats, stopped, final, note = [], None, "", "", ""
+    got = {}
+    for i, model in enumerate(phases):
+        ptext = text
+        if i:
+            bests = [b[0] for b in (tryfn.best_attempt(v) for v in vas) if b]
+            best = min(bests) if bests else None
+            if a.escalate_max is not None and (best is None or best > a.escalate_max):
+                if live:
+                    live.event(name, f"Not escalating: best score {best} is above --escalate-max {a.escalate_max}", "info")
+                break
+            if live:
+                live.event(name, f"{phases[i - 1]} did not match (best score {best}); escalating to {model}, starting "
+                                 f"from its best attempt and notes", "info")
+            ptext = (text + f"\n\n---\n\nEscalation: a {phases[i - 1]} session already spent one turn budget on this and "
+                     f"did not match (best score {best}). Its best attempt is logged (`python tools/tryfn.py --best "
+                     f"0x<va>`) and its NONMATCHING annotation says what it tried and what it suspects. Don't repeat "
+                     f"those; start from the best attempt and go after the cause.")
+        if live:
+            live.set(name, state="running", model=model, turns=0, stopped="")
+            live.event(name, f"Started a fresh {model} session with the context pack for {tu}", "info")
+        final, st, stopped = run_claude(name, ptext, a, outdir, live, vas, model=model,
+                                        log_name=name if not i else f"{name}.{model}")
+        used.append(model)
+        stats = st if stats is None else {k_: (max(stats[k_], st[k_]) if k_ == "peak_context" else stats[k_] + st[k_])
+                                          for k_ in st}
+        if live:
+            live.set(name, state="checking", stopped=stopped, **{k_: stats[k_] for k_ in ("seconds", "cache_read")},
+                     turns=st["turns"])
+            live.event(name, f"{model} session ended after {st['turns']} turns; the supervisor checks the result itself", "info")
         got = check(tu, vas)
-    for va in vas:
-        if got.get(va) == "differs":
-            r = restore_best(tu, va)
-            if r:
-                note += " " + r
-    got = check(tu, vas) if "put back" in note else got
+        if any(v is None for v in got.values()):
+            revert_tu(tu)
+            note += " TU no longer built after the session: its src/harness edits were reverted"
+            got = check(tu, vas)
+        restored = False
+        for va in vas:
+            if got.get(va) == "differs":
+                r = restore_best(tu, va)
+                if r:
+                    note += " " + r
+                    restored = True
+        got = check(tu, vas) if restored else got
+        if all(v == "MATCH" for v in got.values()):
+            break
+    model_used = "→".join(used)
     claims = {int(m.group(1), 16): m for m in re.finditer(
         r"^RESULT\s+(0x[0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s*->\s*(\S+)\s*\|?\s*(.*)$", final, re.M)}
     extra = [l for l in final.splitlines() if re.match(r"^(RULE|MERGE|SYMBOL)\s", l)]
@@ -526,7 +558,7 @@ def session(k, tu, group, a, outdir, live=None):
             note += f" (the session claimed {c.group(2)} for {va:#x}; the check says {status})"
         final_sc = 0 if status == "MATCH" else (best[0] if best else "?")
         rows.append((va, size, sc, status, final_sc, len(tryfn.read_log(va)), c.group(5).strip() if c else "no RESULT line"))
-    rep = [f"{name} (supervisor session, {a.model}; {stats['turns']} turns, {stats['seconds']} s, cache read "
+    rep = [f"{name} (supervisor session, {model_used}; {stats['turns']} turns, {stats['seconds']} s, cache read "
            f"{stats['cache_read'] / 1e6:.2f}M, peak context {stats['peak_context'] // 1000}k"
            + (f"; stopped: {stopped}" if stopped else "") + ")", "",
            "va | size | status | attempts | note"]
@@ -560,7 +592,7 @@ def session(k, tu, group, a, outdir, live=None):
             live.event(name, "Landing: merge gate, regression check of the file, commit", "info")
     if a.land:
         matched = [r[0] for r in rows if r[3] == "MATCH"]
-        msg = (f"{name} ({a.model}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
+        msg = (f"{name} ({model_used}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
                if matched else "no match: " + ", ".join(hex(v) for v in vas) + " notes") + f" ({tu})")
         with LAND_LOCK:
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
@@ -572,7 +604,7 @@ def session(k, tu, group, a, outdir, live=None):
             live.event(name, "Landed: committed" if landed == "yes" else f"Landing failed: {landed}; left for a person",
                        "result" if landed == "yes" else "error")
         live.set(name, state="done", landed=landed)
-    row = dict(session=name, vas=" ".join(hex(v) for v in vas), tu=tu, model=a.model,
+    row = dict(session=name, vas=" ".join(hex(v) for v in vas), tu=tu, model=model_used,
                start_score=" ".join(str(r[2]) for r in rows), final=" ".join(str(r[4]) for r in rows),
                status=" ".join(r[3] for r in rows), stopped=stopped, landed=landed, note=note.strip(), **stats)
     print(f"[{time.strftime('%H:%M:%S')}] {name} done: {row['status']} ({row['start_score']} -> {row['final']}); "
@@ -614,6 +646,11 @@ def main():
     ap.add_argument("--per-session", type=int, default=1)
     ap.add_argument("--slots", type=int, default=2)
     ap.add_argument("--model", default="opus")
+    ap.add_argument("--escalate", metavar="MODEL",
+                    help="if a function does not match, run a second session with MODEL on it (e.g. --model sonnet "
+                         "--escalate opus); it starts from the first's best attempt and notes")
+    ap.add_argument("--escalate-max", type=int, metavar="SCORE",
+                    help="escalate only when the first session's best score is at most SCORE")
     ap.add_argument("--effort")
     ap.add_argument("--soft-turns", type=int, default=14,
                     help="turn at which the session is told to finish (sv1 baseline: long sessions spent 9.4 turns per function)")
@@ -643,7 +680,9 @@ def main():
                       open(os.path.join(ROOT, "build", f"batch_{a.round}_{k:02d}.json"), "w"), indent=1)
     with open(os.path.join(outdir, "rules.txt"), "w", encoding="utf-8") as f:
         f.write(worker_rules())
-    print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}", flush=True)
+    print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}"
+          + (f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "")
+             if a.escalate else ""), flush=True)
     path = os.path.join(outdir, "sessions.csv")
     lock = threading.Lock()
     live = None if a.dry else Live(a, plan)

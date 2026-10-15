@@ -20,6 +20,8 @@ export type LiveSession = {
   started: number | null
   events?: LiveEvent[]
   scores?: number[]
+  /** the model of the phase running now (a round with --escalate runs a second, stronger one on a miss) */
+  model?: string
 }
 
 /** build/supervisor/<round>/live.json: one round, running or finished. */

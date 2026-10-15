@@ -281,7 +281,7 @@ export const register: Register = on => {
             return (
               <Box flexDirection="column" marginTop={1}>
                 <Text bold color="warning" wrap="truncate-end">
-                  ▶ {s.name} · {s.vas.join(', ')} in {file(s.tu)} · turn {s.turns} of ~{budget} · {elapsed(s)}
+                  ▶ {s.name} · {s.vas.join(', ')} in {file(s.tu)} · {s.model ? `${s.model} · ` : ''}turn {s.turns} of ~{budget} · {elapsed(s)}
                 </Text>
                 <Text wrap="truncate-end">
                   {'  '}score {trail(s)}
@@ -381,7 +381,7 @@ export const register: Register = on => {
                     ▶ {s.name} {s.vas.join(',')} {file(s.tu)}
                   </Text>
                   <Text wrap="truncate-end">
-                    t{s.turns}/~{d.soft_turns ?? 14} · {elapsed(s)} · score {trail(s)}
+                    {s.model ? `${s.model} ` : ''}t{s.turns}/~{d.soft_turns ?? 14} · {elapsed(s)} · score {trail(s)}
                   </Text>
                   <Text color={nowEv ? evColor(nowEv) ?? 'warning' : undefined} dimColor={!nowEv} wrap="truncate-end">
                     {nowEv ? nowEv.text : 'starting…'}
