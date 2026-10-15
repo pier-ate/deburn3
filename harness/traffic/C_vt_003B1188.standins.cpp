@@ -99,7 +99,7 @@ void Mat3Transpose(CMat3 *m)
 CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
 {
     CONV_STACK(b);
-    g_s3 <<= g_sh;                      // busy ECX at entry so a lands in EDX
+    g_s3 <<= g_sh;                    // busy ECX at entry so a lands in EDX
     // The real body uses XMM0-XMM6 only, but LTCG must not keep a caller's value in XMM7 across this
     // stand-in either: ResetPartRecord 0x121D70 rematerialises its 0.0f after the calls.
     __asm xorps xmm7, xmm7

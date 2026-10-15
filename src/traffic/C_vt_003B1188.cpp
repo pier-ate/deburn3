@@ -309,7 +309,7 @@ void CCarView::Func_1253C0(bool arg)
     }
 }
 
-// FUNCTION: 0x00121eb0 (NONMATCHING the load of m_basis is scheduled before the diagonal stores instead of after them; tried: CMat3 operator= vs struct copy, copy-from-copy, float* diagonal stores, row-pointer stores, stdcall stand-ins)
+// FUNCTION: 0x00121eb0 (NONMATCHING the load of m_basis is scheduled before the diagonal stores instead of after them, the b store +0x14 comes after +0x24, frame 0xcc vs 0x9c: the game shares one Mat3Mul result slot for both products; tried: CMat3 operator= vs struct copy, copy-from-copy, float* diagonal stores, row-pointer stores, stdcall stand-ins, real leaf Mat3Transpose stand-in (worse 19), Mat3Mul stand-in without CONV_STACK (same); suspect: Mat3Mul declaration/stand-in shape or a shared named result local; best score 16)
 void CInertiaView::Init(float a, float b, float c)
 {
     m_local.row[0].x = a;
