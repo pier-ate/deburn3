@@ -188,11 +188,13 @@ static __forceinline void DrawGlyphSegment(const CVec4 &cursor, const CMatrix *v
     CLine3D line;
     CVec4 ya = view->row[1] * s * (float)seg[1];
     CVec4 xa = view->row[0] * -s * (float)seg[0];
-    line.a.v = _mm_add_ps(cursor.v, xa.v);
+    line.a = cursor;
+    line.a.v = _mm_add_ps(line.a.v, xa.v);
     line.a.v = _mm_add_ps(line.a.v, ya.v);
     CVec4 yb = view->row[1] * s * (float)seg[3];
     CVec4 xb = view->row[0] * -s * (float)seg[2];
-    line.b.v = _mm_add_ps(cursor.v, xb.v);
+    line.b = cursor;
+    line.b.v = _mm_add_ps(line.b.v, xb.v);
     line.b.v = _mm_add_ps(line.b.v, yb.v);
     line.Draw(colour);
 }
