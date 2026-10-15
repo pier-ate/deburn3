@@ -431,7 +431,7 @@ bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
     return true;
 }
 
-// FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z (NONMATCHING locals/frame/prologue match; the game stores count (0x28) before the count>0 test and keeps the callback in ECX (we use EDX); tried: temp vs named half, copied half, 3 store orders)
+// FUNCTION: 0x00054cb0 ?Setup@CStrikePip@@QAEXPBUCVec2@@HH_N@Z
 void CStrikePip::Setup(const CVec2 *origin, int n, int a, bool b)
 {
     CVec2 box(72.0f, 72.0f);

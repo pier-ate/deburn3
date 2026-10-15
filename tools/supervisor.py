@@ -559,6 +559,18 @@ def restore_best(tu, va):
     return f"{va:#x}: put back the best attempt (score {best[0]}; the session left {last['score']})"
 
 
+def annotate_match(tu, va):
+    """A session that matched but left `(NONMATCHING ...)` on the annotation (sv21_04, sv21_08) makes the ledger and
+    the batch note disagree with the check: strip the note to the end of the line. True if the file changed."""
+    src = os.path.join(ROOT, "src", tu)
+    text = open(src, encoding="utf-8", newline="").read()   # (keeps CRLF files CRLF)
+    new = re.sub(r"(//\s*FUNCTION:\s*0x0*%x\b[^\r\n(]*?)[ \t]*\(NONMATCHING[^\r\n]*" % va, r"\1", text, count=1, flags=re.I)
+    if new == text:
+        return False
+    open(src, "w", encoding="utf-8", newline="").write(new)
+    return True
+
+
 def revert_tu(tu):
     base = os.path.splitext(tu)[0]
     harness = [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "harness", base + ".*"))]
@@ -633,6 +645,9 @@ def session(k, tu, group, a, outdir, live=None):
         got = check(tu, vas) if restored else got
         if all(v == "MATCH" for v in got.values()):
             break
+    for va in vas:
+        if got.get(va) == "MATCH" and annotate_match(tu, va):
+            note += f" {va:#x}: dropped the stale NONMATCHING note from its annotation"
     model_used = "→".join(used)
     claims = {int(m.group(1), 16): m for m in re.finditer(
         r"^RESULT\s+(0x[0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s*->\s*(\S+)\s*\|?\s*(.*)$", final, re.M)}

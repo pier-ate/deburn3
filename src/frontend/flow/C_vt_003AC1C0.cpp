@@ -12,7 +12,7 @@
 
 extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile reset pending)
 
-// FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z (NONMATCHING draft from build/decomp + the disassembly (mvploop8); harness-visible p552)
+// FUNCTION: 0x00068620 ?OnMessage@C_vt_003AC1C0@@UAEXHHHH@Z
 // Enter: starts the profile screen. Update: runs the save flow's current state. Results: 3 = back (to state
 // 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag), 0x1A / 0x1B = the
 // name entry confirmed / entered, 0x2E..0x3C = profile-menu keys, 0x31 also closes the message box.
