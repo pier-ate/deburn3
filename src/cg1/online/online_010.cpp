@@ -11,7 +11,7 @@ void CPackedTable::Fixup()
         m_entries[i].m_data += (int)this;
 }
 
-// FUNCTION: 0x001bef30  (NONMATCHING: count and stride swap EBP/EDI)
+// FUNCTION: 0x001bef30  (NONMATCHING: count and stride swap EBP/EDI only; tried: stride decl before node, 0..count-1 loop, final store order, indexed copy loop, split prev decl; suspect: count is unsigned in the original signature or a counter/local shape; best score 17)
 // Carves `memory` into `count` aligned elements of `size` bytes and chains them; each one is
 // filled from `init` when given.
 void CPool::Init(int size, int align, int count, const void *init, void *memory)
@@ -33,7 +33,8 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory)
     m_free = node;
     node->m_prev = NULL;
     for (unsigned int i = 1; i < (unsigned int)count; i++) {
-        SPoolNode *prev = node;
+        SPoolNode *prev;
+        prev = node;
         node = (SPoolNode *)((char *)node + stride);
         prev->m_next = node;
         node->m_prev = prev;
@@ -49,8 +50,8 @@ void CPool::Init(int size, int align, int count, const void *init, void *memory)
             n = n->m_next;
         } while (n);
     }
-    m_count = count;
     m_stride = stride;
+    m_count = count;
 }
 
 // FUNCTION: 0x001beff0
