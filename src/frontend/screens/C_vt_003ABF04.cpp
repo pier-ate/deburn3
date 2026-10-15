@@ -301,7 +301,7 @@ void COnlineScreen3ABF84::PollPromptsReady()
     }
 }
 
-// FUNCTION: 0x0008ab50 (NONMATCHING only the lea of this+8 goes through ECX where the game uses EDX, as in ResetDetail 0x8B180; tried: pointer locals in 4 orders, inline &RawAt args)
+// FUNCTION: 0x0008ab50 (NONMATCHING only the lea of this+8 goes through ECX where the game uses EDX, as in ResetDetail 0x8B180; tried: pointer locals in 4 orders, inline &RawAt args, (char *)this + n args, no answer local, countdown as an else arm: all score 8; suspect: harness context/stand-in clobbers, the identical block matches in PollPrompts 0x8A940; best score 8)
 // The countdown: answer 1 re-opens the mask and flags the players, else the timer runs down and
 // the screen is left when it expires or everyone is ready; otherwise the remaining time is
 // formatted into the prompt.
