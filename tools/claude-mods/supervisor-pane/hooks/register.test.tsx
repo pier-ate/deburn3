@@ -1,0 +1,92 @@
+import { expect, mock, test } from 'claude-code/testing'
+import type { On } from 'claude-code'
+
+import type { GameMap, Live } from '../types'
+
+const now = Date.now() / 1000
+const doc: Live = {
+  round: 'sv9',
+  model: 'opus',
+  slots: 2,
+  soft_turns: 14,
+  started: now - 120,
+  updated: now - 1,
+  done: false,
+  sessions: {
+    sv9_01: {
+      name: 'sv9_01', tu: 'render/render_012.cpp', vas: ['0x3bfb0'], start_score: 19, score: 0, best: 0,
+      state: 'done', turns: 9, last: '', status: 'MATCH', cache_read: 410000, seconds: 110, stopped: '',
+      landed: 'yes', started: now - 110, events: [], scores: [12, 0],
+    },
+    sv9_02: {
+      name: 'sv9_02', tu: 'frontend/widgets/carstats.cpp', vas: ['0xc07e0'], start_score: 20, score: 17, best: 17,
+      state: 'running', turns: 7, last: 'Bash: python tools/tryfn.py 0xc07e0', status: '', cache_read: 300000,
+      seconds: 60, stopped: '', landed: '', started: now - 60, scores: [18, 17],
+      events: [
+        { t: now - 50, text: 'Reading the source: frontend/widgets/carstats.cpp', kind: 'step' },
+        { t: now - 30, text: 'Result: score 17, down from 18: a new best (lower is closer; 0 is a match)', kind: 'result' },
+        { t: now - 5, text: 'Compiling the file and comparing the function with the original', kind: 'step' },
+      ],
+    },
+    sv9_03: {
+      name: 'sv9_03', tu: 'race/race_003.cpp', vas: ['0x167bf0'], start_score: 21, score: null, best: null,
+      state: 'queued', turns: 0, last: '', status: '', cache_read: 0, seconds: 0, stopped: '', landed: '', started: null,
+    },
+  },
+}
+const gm: GameMap = { updated: now - 100, vas: ['0x3bfb0', '0x167bf0', '0xc07e0', '0x11000'], status: 'NN.M' }
+
+// The engine beneath the plugin: the two files answered from memory by path (or missing), the command registry
+// accepting, and the mocked clock moved past one poll.
+async function start($: any, on: On, files: Record<string, string>) {
+  const clock = mock.clock(on)
+  on('fs.read', (_$, e) => {
+    // the engine hands the hook the path resolved against the working directory
+    const path = e.path.replaceAll('\\', '/')
+    const text = Object.entries(files).find(([k]) => path.endsWith(k))?.[1]
+    if (text === undefined) throw new Error(`ENOENT ${e.path}`)
+    return { value: text }
+  })
+  on('fs.list', () => {
+    const dirs = [...new Set(Object.keys(files).map(k => k.split('/')[2] ?? ''))].filter(Boolean)
+    if (!dirs.length) throw new Error('ENOENT build/supervisor')
+    return { value: dirs.map(name => ({ name, kind: 'dir' as const, size: 0, mtimeMs: 0, isLink: false })) }
+  })
+  on('command.register', (_$, e) => ({ value: { command: e.name } }))
+  on('ui.status', () => ({ value: undefined }))
+  on('ui.toast', () => ({ value: undefined }))
+  on('session.start', (_$, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: 'C:/repo', surface: null, isInteractive: false })
+  await clock.advance(2100)
+}
+
+// what a docked pane's instance carries
+const PANE_PROPS = { title: 'Supervisor', isFocused: false, bodyColumns: 100, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} } as const
+const FILES = { 'build/supervisor/sv9/live.json': JSON.stringify(doc), 'build/supervisor/sv9/map.json': JSON.stringify(gm) }
+
+for (const surface of ['terminal', 'desktop'] as const) {
+  test(`pane narrates the round (${surface})`, async ($, on) => {
+    await start($, on, FILES)
+    const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface, component: 'Pane', requestId: 'supervisor', props: PANE_PROPS })
+    expect(await ui.find({ text: /Round sv9 · opus · 2 at a time · 1\/3 done · 1 MATCH/ })).toBeDefined()
+    expect(await ui.find({ text: /turn 7 of ~14/ })).toBeDefined()
+    expect(await ui.find({ text: /score 20 → 18 → 17/ })).toBeDefined()
+    expect(await ui.find({ text: /now: Compiling the file and comparing/ })).toBeDefined()
+    expect(await ui.find({ text: /a new best/ })).toBeDefined()
+    expect(await ui.find({ text: /sv9_01 0x3bfb0 render_012\.cpp: MATCH \(19 → 0\) in 9 turns/ })).toBeDefined()
+    expect(await ui.find({ text: /Queued: sv9_03 0x167bf0 \(score 21\)/ })).toBeDefined()
+    expect(await ui.find({ text: /1 matching · 2 not yet · 1 untried of 4 game functions/ })).toBeDefined()
+  })
+
+  test(`pane says how to start a round when there is none (${surface})`, async ($, on) => {
+    await start($, on, {})
+    const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface, component: 'Pane', requestId: 'supervisor', props: PANE_PROPS })
+    expect(await ui.find({ text: /No supervisor round yet/ })).toBeDefined()
+  })
+}
+
+test('the terminal draws the overview map as a Raster', async ($, on) => {
+  await start($, on, FILES)
+  const ui = await $.ui.mount({ plugin: 'supervisor-pane', surface: 'terminal', component: 'Pane', requestId: 'supervisor', props: PANE_PROPS })
+  expect(await ui.find({ type: 'Raster', key: 'map' })).toBeDefined()
+})

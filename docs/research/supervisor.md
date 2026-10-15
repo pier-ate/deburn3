@@ -31,6 +31,40 @@ python tools/supervisor.py --report sv4
    through `tools/landbatch.py` (gate, progress, commit), one landing at a time. A failed landing is left for a
    person, never forced.
 
+## Live view
+
+While a round runs, the supervisor writes `build/supervisor/<round>/live.json` (atomically, at most once a second
+plus on every state change). Per session it holds the state (queued, running, checking, landing, done, error), turns,
+the score trail, and the last 14 steps in plain English: each tool call is narrated by `narrate()` ("Compiling the
+file and comparing the function with the original", "Changing a shared header: cg1/twod.h", "Checking how the
+original passes arguments"), each tryfn result is phrased against the session's previous and best scores ("Result:
+score 17, down from 18: a new best"), and the supervisor's own steps are added (soft stop, independent check,
+restore, landing). No model writes any of it. `map.json` beside it lists every game function in address order with
+its status letter, and is updated when a session lands a MATCH.
+
+`tools/claude-mods/supervisor-pane` is a Claude Code mod that shows it, like decomp.wtf's live view:
+- an **overview map** (terminal): every game function as a half-cell of a `Raster`, in address order, coloured
+  matching / partly / not yet / untried, with the functions being worked on now in pink, this round's matches bright
+  green and queued ones purple;
+- a **card per running session**: function, file, turn of the budget, time, the score trail, what it is doing now,
+  and the previous steps with how long ago;
+- a one-line **outcome per finished session** ("MATCH (21 -> 0) in 6 turns, 44s", "improved 22 -> 1 in 16 turns,
+  budget spent") and the queue;
+- every round updated in the last half hour (several supervisors at once), else the latest;
+- a **status line** (`sv5 2/4 · 1 MATCH · sv5_03 t9 17`) while a round is live, and a **toast** per new MATCH.
+
+Load it with `claude --plugin-dir tools/claude-mods/supervisor-pane` (or `CLAUDE_CODE_PLUGIN_DIRS`), then
+`/supervisor`. It polls every 2 s from `session.start`, so any session started in the repo shows the rounds, whichever
+terminal launched them. Tests: `claude plugin test tools/claude-mods/supervisor-pane` (5, terminal and desktop).
+Type-check with Node's `npx -p typescript tsc -p <tsconfig>`, a tsconfig outside the mod naming the engine's
+`claude-code.d.ts` (the plugin-authoring skill's header gives it).
+
+**Two supervisors at once (2026-10-15).** Another session ran a round also named `sv4` at the same time: both wrote
+`build/batch_sv4_0N.json`, the reports and one live file, two sessions worked in one TU, and this side's four
+landings failed the gate (re-filed and landed as `sv4b_01`-`04`, no regression). Since then a round name is refused
+once anything carries it, the whole plan's batch files are written before the first session, and `pick()` treats the
+directories of in-flight batches (cut in the last 12 h, no filed report) as busy, as `mkbatch.py` does.
+
 ## Measurements
 
 Opus, near-misses scoring 17-45, 2 slots. "Units" weight tokens by price, in input tokens: cache read 0.1, 5-minute

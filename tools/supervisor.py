@@ -47,8 +47,186 @@ FIELDS = ["session", "vas", "tu", "model", "start_score", "final", "status", "tu
           "cache_write", "write_1h", "output", "input", "peak_context", "cost_usd", "stopped", "landed", "note"]
 
 
+class Live:
+    """build/supervisor/<round>/live.json: the round's state for a live view (the supervisor-pane mod in
+    tools/claude-mods/supervisor-pane shows every round updated recently). Written whole and atomically (temp file +
+    replace), at most once a second unless a session changes state. map.json beside it: the overview map."""
+    EVENTS = 14   # plain-English steps kept per session
+
+    def __init__(self, a, plan):
+        self.PATH = os.path.join(ROOT, "build", "supervisor", a.round, "live.json")
+        self.MAP = os.path.join(ROOT, "build", "supervisor", a.round, "map.json")
+        self.lock, self.last = threading.Lock(), 0.0
+        self.doc = dict(round=a.round, model=a.model, slots=a.slots, soft_turns=a.soft_turns, started=time.time(),
+                        updated=time.time(), done=False, sessions={})
+        for k, (tu, group) in enumerate(plan, 1):
+            name = f"{a.round}_{k:02d}"
+            self.doc["sessions"][name] = dict(name=name, tu=tu, vas=[f"{v:#x}" for v, _, _ in group],
+                                              start_score=group[0][2], score=None, best=None, state="queued",
+                                              turns=0, last="", status="", cache_read=0, seconds=0, stopped="",
+                                              landed="", started=None, events=[], scores=[])
+        self.write(force=True)
+        # the overview map: every game function in address order, one status letter each (M matching,
+        # N NONMATCHING, . not attempted), from build/progress.json
+        import lookalike
+        st = statuses_letters()
+        self.map_vas = lookalike.game_starts()
+        self.map_status = [st.get(v, ".") for v in self.map_vas]
+        self.write_map()
+
+    def write_map(self):
+        tmp = self.MAP + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(dict(updated=time.time(), vas=[f"{v:#x}" for v in self.map_vas], status="".join(self.map_status)), f)
+        try:
+            os.replace(tmp, self.MAP)
+        except OSError:
+            pass
+
+    def mark(self, va, letter):
+        with self.lock:
+            try:
+                self.map_status[self.map_vas.index(va)] = letter
+            except ValueError:
+                return
+            self.write_map()
+
+    def set(self, name, force=False, **kw):
+        with self.lock:
+            self.doc["sessions"][name].update(kw)
+            self.write(force or "state" in kw)
+
+    def score(self, name, new):
+        """Record a compile-and-compare result and say what it means, against the session's previous and best."""
+        with self.lock:
+            s = self.doc["sessions"][name]
+            prev = s["scores"][-1] if s["scores"] else s["start_score"]
+            best = min(s["scores"] + [s["start_score"]])
+            s["scores"] = (s["scores"] + [new])[-40:]
+            s["score"] = new
+        if new == 0:
+            text = "MATCH: the function now compiles to exactly the original's instructions"
+        elif new < best:
+            text = f"Result: score {new}, down from {prev}: a new best (lower is closer; 0 is a match)"
+        elif new == prev:
+            text = f"Result: score {new}, no change"
+        elif new > best:
+            text = f"Result: score {new}, worse than its best ({best}); that change goes back out"
+        else:
+            text = f"Result: score {new}, back to its best"
+        self.event(name, text, "result")
+
+    def event(self, name, text, kind="step"):
+        """Append a plain-English step to a session's history (a repeat of the last step is not added again)."""
+        with self.lock:
+            ev = self.doc["sessions"][name]["events"]
+            if ev and ev[-1]["text"] == text:
+                ev[-1]["t"] = time.time()
+            else:
+                ev.append(dict(t=time.time(), text=text, kind=kind))
+                del ev[:-self.EVENTS]
+            self.write(kind != "step")
+
+    def finish(self):
+        with self.lock:
+            self.doc["done"] = True
+            self.write(force=True)
+
+    def write(self, force=False):
+        now = time.time()
+        if not force and now - self.last < 1.0:
+            return
+        self.last = self.doc["updated"] = now
+        tmp = self.PATH + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(self.doc, f)
+        try:
+            os.replace(tmp, self.PATH)
+        except OSError:   # (a reader holding the file on Windows: the next write lands)
+            pass
+
+
+def tool_brief(block):
+    """One line for the live view: the tool and its command, path or pattern."""
+    i = block.get("input") or {}
+    s = i.get("command") or i.get("file_path") or i.get("pattern") or ""
+    s = s.split("&&")[-1].strip().replace(ROOT.replace("\\", "/") + "/", "").replace(ROOT + "\\", "")
+    return f"{block.get('name')}: {s}"[:120]
+
+
+def _rel(p):
+    p = (p or "").replace("\\", "/")
+    root = ROOT.replace("\\", "/")
+    return p[len(root) + 1:] if p.lower().startswith(root.lower() + "/") else p
+
+
+# (pattern in a Bash command, plain-English step); the first match wins
+_STEPS = [
+    (r"tryfn\.py\s+--best", "Fetching its best attempt so far"),
+    (r"tryfn\.py", "Compiling the file and comparing the function with the original"),
+    (r"harness\.py.*--dump", "Looking at the code the compiler generated for a stand-in or caller"),
+    (r"harness\.py", "Building the whole file's harness and diffing it"),
+    (r"progress\.py", "Checking that nothing else in the file stopped matching"),
+    (r"convprobe\.py", "Checking how the original passes arguments (calling convention)"),
+    (r"xbedis\.py", "Reading the original machine code"),
+    (r"xbedata\.py", "Reading the original's data (constants, tables)"),
+    (r"variants\.py", "Trying a batch of source variants in one go"),
+    (r"lookalike\.py", "Looking for similar functions that already match"),
+    (r"standinaudit\.py", "Auditing the stand-ins around the function"),
+    (r"alignscan\.py|alignaudit\.py", "Checking the original's stack alignment"),
+    (r"permuter\.py", "Running the permuter"),
+]
+
+
+def narrate(block):
+    """A tool call as a plain-English step for the live view."""
+    name, i = block.get("name"), block.get("input") or {}
+    if name == "Bash":
+        cmd = (i.get("command") or "").split("&&")[-1].strip()
+        for pat, text in _STEPS:
+            if re.search(pat, cmd):
+                return text
+        m = re.search(r"\b(?:grep|rg)\b.*?(?:-[A-Za-z]+\s+)*[\"']([^\"']{2,60})[\"']", cmd)
+        if m:
+            return f"Searching the code for “{m.group(1)}”"
+        m = re.search(r"\b(?:sed -n|cat|head|tail)\b.*?((?:src|include|harness|build)/\S+)", cmd)
+        if m:
+            return f"Reading {m.group(1)}"
+        return f"Running {cmd.split()[0] if cmd.split() else 'a command'}"
+    path = _rel(i.get("file_path") or i.get("path") or "")
+    if name == "Read":
+        if path.startswith("src/"):
+            return f"Reading the source: {path[4:]}"
+        if path.startswith("include/"):
+            return f"Reading a header: {path[8:]}"
+        if path.startswith("harness/"):
+            return f"Reading the harness: {path[8:]}"
+        if "build/decomp" in path:
+            return "Reading Ghidra's pseudo-C for the function"
+        return f"Reading {path}"
+    if name in ("Edit", "Write"):
+        if path.startswith("src/"):
+            return f"Changing the source: {path[4:]}"
+        if path.startswith("include/"):
+            return f"Changing a shared header: {path[8:]}"
+        if path.startswith("harness/"):
+            return f"Adjusting the harness (stand-ins, callers): {path[8:]}"
+        if path.startswith("build/"):
+            return "Writing a scratch file"
+        return f"Writing {path}"
+    if name == "Grep":
+        return f"Searching the code for “{(i.get('pattern') or '')[:60]}”"
+    if name == "Glob":
+        return f"Looking for files named {i.get('pattern')}"
+    return f"Using {name}"
+
+
 def git(*a):
     return subprocess.run(["git", *a], capture_output=True, text=True, cwd=ROOT).stdout
+
+
+def statuses_letters():
+    return {v: ("M" if r == "MATCH" else "N") for v, r in progress_status().items()}
 
 
 def progress_status():
@@ -77,6 +255,17 @@ def pick(a):
     # unowned edit next to a batch's TU "outside the fence" (sv1_05 failed to land on paused work in race_001.cpp).
     dirty = {l[3:].strip().replace("\\", "/") for l in git("status", "--porcelain", "--", "src", "harness").splitlines()}
     busy = {os.path.dirname(p.split("/", 1)[1]) for p in dirty if "/" in p}
+    # TUs held by in-flight batches (cut in the last 12 h, no filed report: tools/mkbatch.py's rule), including another
+    # supervisor's whole plan, which it writes before its first session (2026-10-15: two sessions ran rounds named sv4
+    # at once and worked in one TU)
+    for f in glob.glob(os.path.join(ROOT, "build", "batch_*.json")):
+        b = os.path.basename(f)[len("batch_"):-len(".json")]
+        if (time.time() - os.path.getmtime(f) < 12 * 3600
+                and not os.path.exists(os.path.join(ROOT, "docs", "research", "batches", f"{b}.md"))):
+            try:
+                busy |= {os.path.dirname(r["tu"][len("src/"):]) for r in json.load(open(f))}
+            except (ValueError, KeyError, TypeError):
+                pass
     if a.vas:
         want = [int(v, 16) for v in a.vas.split(",")]
         by = {r[0]: r for r in rows}
@@ -119,7 +308,7 @@ STOP = ("SUPERVISOR: the turn budget for this session is spent. Finish now, in a
         "RESULT lines.")
 
 
-def run_claude(name, text, a, outdir):
+def run_claude(name, text, a, outdir, live=None):
     """Run one headless session; return (final text, usage stats, stopped reason or '').
     The prompt goes in as a stream-json user message and stdin stays open: at --soft-turns the supervisor sends STOP
     (sv1: two of six sessions ran to the hard limit; the try budget in the prompt didn't hold, because the agent
@@ -149,12 +338,37 @@ def run_claude(name, text, a, outdir):
                 o = json.loads(line)
             except ValueError:
                 continue
+            if live and o.get("type") == "user":
+                # tool results: the latest tryfn score ("diff: score N", or 0 on a MATCH line) for the live view
+                for c in (o.get("message") or {}).get("content") or []:
+                    body = c.get("content") if isinstance(c, dict) else None
+                    body = " ".join(x.get("text", "") for x in body if isinstance(x, dict)) if isinstance(body, list) else (body or "")
+                    # agents often pipe tryfn through grep/tail, which can drop the diff line; tryfn's attempt line
+                    # ("0x<va> attempt N: score S") names the address and survives those filters
+                    sc = re.findall(r"diff: score (\d+)|attempt \d+: score (\d+)", body)
+                    sc = [a or b for a, b in sc]
+                    if sc or re.search(r"attempt \d+: MATCH", body):
+                        live.score(name, int(sc[-1]) if sc else 0)
             if o.get("type") == "assistant":
                 m = o["message"]
                 msgs[m.get("id")] = m.get("usage") or {}
+                if live:
+                    tools_ = [c for c in m.get("content") or [] if c.get("type") == "tool_use"]
+                    for c in tools_:
+                        live.event(name, narrate(c))
+                    for c in m.get("content") or []:
+                        t_ = (c.get("text") or "").strip() if c.get("type") == "text" else ""
+                        if t_ and not t_.startswith("RESULT"):
+                            live.event(name, "Says: " + t_.splitlines()[0][:160], "say")
+                    u_ = lambda k: sum(int(x.get(k) or 0) for x in msgs.values())
+                    live.set(name, turns=len(msgs), seconds=round(time.time() - t0), cache_read=u_("cache_read_input_tokens"),
+                             **({"last": tool_brief(tools_[-1])} if tools_ else {}))
                 if len(msgs) >= a.soft_turns and not soft_sent and res is None:
                     soft_sent = True
                     stopped = f"soft stop at turn {len(msgs)}"
+                    if live:
+                        live.set(name, stopped=stopped)
+                        live.event(name, f"Turn budget spent ({len(msgs)} turns): told to wrap up and leave its best attempt", "info")
                     try:
                         p.stdin.write(user_msg(STOP))
                         p.stdin.flush()
@@ -235,19 +449,27 @@ def revert_tu(tu):
         git("checkout", "--", *sorted(tracked))
 
 
-def session(k, tu, group, a, outdir):
+def session(k, tu, group, a, outdir, live=None):
     name = f"{a.round}_{k:02d}"
     vas = [va for va, _, _ in group]
-    batch = [{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group]
-    json.dump(batch, open(os.path.join(ROOT, "build", f"batch_{name}.json"), "w"), indent=1)
+    if a.dry:   # (a real round wrote every batch file before its first session: main())
+        batch = [{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group]
+        json.dump(batch, open(os.path.join(ROOT, "build", f"batch_{name}.json"), "w"), indent=1)
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ctxpack.py"), name], capture_output=True, cwd=ROOT)
     text = prompt(name, tu, group, a.soft_turns)
     if a.dry:
         open(os.path.join(outdir, f"{name}.prompt.txt"), "w", encoding="utf-8").write(text)
+        os.remove(os.path.join(ROOT, "build", f"batch_{name}.json"))   # a dry run claims nothing
         print(f"{name}: {tu} {[hex(v) for v in vas]} prompt {len(text)} chars (~{len(text) // 4} tokens)")
         return None
     print(f"[{time.strftime('%H:%M:%S')}] {name} start: {tu} {[hex(v) for v in vas]}", flush=True)
-    final, stats, stopped = run_claude(name, text, a, outdir)
+    if live:
+        live.set(name, state="running", started=time.time())
+        live.event(name, f"Started a fresh {a.model} session with the context pack for {tu}", "info")
+    final, stats, stopped = run_claude(name, text, a, outdir, live)
+    if live:
+        live.set(name, state="checking", stopped=stopped, **{k_: stats[k_] for k_ in ("turns", "seconds", "cache_read")})
+        live.event(name, f"Session ended after {stats['turns']} turns; the supervisor checks the result itself", "info")
     got = check(tu, vas)
     note = ""
     if any(v is None for v in got.values()):
@@ -291,6 +513,19 @@ def session(k, tu, group, a, outdir):
     os.makedirs(os.path.join(ROOT, "build", "reports"), exist_ok=True)
     open(os.path.join(ROOT, "build", "reports", f"{name}.txt"), "w", encoding="utf-8").write("\n".join(rep) + "\n")
     landed = ""
+    if live:
+        if note:
+            live.event(name, note.strip()[:200], "info")
+        for r in rows:
+            if r[3] == "MATCH":
+                live.mark(r[0], "M")
+        verdict = ", ".join(f"{r[0]:#x} " + ("MATCH" if r[3] == "MATCH" else f"still differs (best score {r[4]})") for r in rows)
+        live.event(name, f"Checked: {verdict}", "result")
+        live.set(name, state="landing" if a.land else "done", status=" ".join(r[3] for r in rows),
+                 score=rows[0][4] if isinstance(rows[0][4], int) else None,
+                 best=(tryfn.best_attempt(vas[0]) or [None])[0])
+        if a.land:
+            live.event(name, "Landing: merge gate, regression check of the file, commit", "info")
     if a.land:
         matched = [r[0] for r in rows if r[3] == "MATCH"]
         msg = (f"{name} ({a.model}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
@@ -300,6 +535,11 @@ def session(k, tu, group, a, outdir):
                                capture_output=True, text=True, cwd=ROOT)
         open(os.path.join(outdir, f"{name}.land.log"), "w", encoding="utf-8").write(r.stdout + r.stderr)
         landed = "yes" if r.returncode == 0 else f"FAILED (exit {r.returncode}, {name}.land.log)"
+    if live:
+        if a.land:
+            live.event(name, "Landed: committed" if landed == "yes" else f"Landing failed: {landed}; left for a person",
+                       "result" if landed == "yes" else "error")
+        live.set(name, state="done", landed=landed)
     row = dict(session=name, vas=" ".join(hex(v) for v in vas), tu=tu, model=a.model,
                start_score=" ".join(str(r[2]) for r in rows), final=" ".join(str(r[4]) for r in rows),
                status=" ".join(r[3] for r in rows), stopped=stopped, landed=landed, note=note.strip(), **stats)
@@ -356,22 +596,36 @@ def main():
     if not a.round or not (a.scores or a.vas):
         ap.error("--round and --scores or --vas")
     outdir = os.path.join(ROOT, "build", "supervisor", a.round)
+    # a round name is used once: batch files, reports and the live view are named after it
+    used = (glob.glob(os.path.join(outdir, "sessions.csv")) + glob.glob(os.path.join(outdir, "live.json"))
+            + glob.glob(os.path.join(ROOT, "build", f"batch_{a.round}_*.json"))
+            + glob.glob(os.path.join(ROOT, "docs", "research", "batches", f"{a.round}_*.md")))
+    if used and not a.dry:
+        sys.exit(f"round name {a.round!r} is already used ({os.path.relpath(used[0], ROOT)}); pick another")
     os.makedirs(outdir, exist_ok=True)
     plan = pick(a)
+    if not a.dry:
+        # claim the whole plan at once, so another supervisor's pick() sees these TUs as busy
+        for k, (tu, group) in enumerate(plan, 1):
+            json.dump([{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group],
+                      open(os.path.join(ROOT, "build", f"batch_{a.round}_{k:02d}.json"), "w"), indent=1)
     with open(os.path.join(outdir, "rules.txt"), "w", encoding="utf-8") as f:
         f.write(worker_rules())
     print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}", flush=True)
     path = os.path.join(outdir, "sessions.csv")
     lock = threading.Lock()
+    live = None if a.dry else Live(a, plan)
 
     def one(args):
         k, (tu, group) = args
         try:
-            row = session(k, tu, group, a, outdir)
+            row = session(k, tu, group, a, outdir, live)
         except Exception as e:  # keep the other slots going; the row says what happened
             row = dict(session=f"{a.round}_{k:02d}", vas=" ".join(hex(v) for v, _, _ in group), tu=tu, model=a.model,
                        status="ERROR", note=f"{type(e).__name__}: {e}")
             print(f"{row['session']}: {row['note']}", flush=True)
+            if live:
+                live.set(row["session"], state="error", status="ERROR", last=row["note"][:120])
         if row:
             with lock:
                 new = not os.path.exists(path)
@@ -383,6 +637,8 @@ def main():
 
     with ThreadPoolExecutor(a.slots) as ex:
         list(ex.map(one, enumerate(plan, 1)))
+    if live:
+        live.finish()
     if not a.dry and os.path.exists(path):
         report(a.round)
 
