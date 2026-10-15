@@ -3,7 +3,6 @@
 // real src/debug/entitymgr.cpp (RenderStreamLit, RenderStream, DrawDebugBuffer, RenderRaceCars, RenderStreamDecals) are not stood in.
 // Only built with /DB3_PREPARE_CASE (python tools/harness.py <src + every harness/debug/entitymgr.*.cpp> --flags
 // "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL /DB3_PREPARE_CASE" --show): without it these would replace unresolved externs.
-#ifdef B3_PREPARE_CASE
 #include <xtl.h>
 #include "debug/entitymgr.h"
 #include "app/appstate.h"
@@ -128,4 +127,3 @@ void DrawScreenBlur(const float *p) { ALIGN_NEED(); g_pA = (int)p; g_pFp(); }
 void DrawScreenBlur2(const float *p) { ALIGN_NEED(); g_pFp(); g_pA = (int)p; g_pFp(); g_pB = (int)p; }
 // 0x42AD0: record=EAX.
 void FeViewDrawPasses(CFeViewRecord *rec) { g_pA = (int)rec; g_pFp(); }
-#endif  // B3_PREPARE_CASE

@@ -273,7 +273,7 @@ void FlowState170_Mode7(int result)
     }
 }
 
-extern char g_fe_55FC44;                // 0x55FC44 cleared when the flow starts
+extern char g_fe_55FC44;               // 0x55FC44 cleared when the flow starts
 
 // FUNCTION: 0x0006e4c0 ?OnMessage@C_vt_003AC170@@UAEXHHHH@Z (NONMATCHING only the case-3 server test: the game loads the byte at 0x57BC68 into AL between `cmp [0x572980],0x17` and the jne, then `cmp al,dl`; ours compares the byte in memory after the jne; p590: the frame, EBX/ECX pushes and the jump table now agree, the stand-in for Activate2 0x96120 now takes this in EBX directly (its `this + 1` wrote the register); tried: byte/bool local before the test, non-short-circuit `&` (worse))
 // The game saves ECX+EBX at entry (a dead 4-byte slot plus EBX, because it calls the 0x96120
@@ -304,10 +304,12 @@ void C_vt_003AC170::OnMessage(int msg, int context, int a, int b)
         } else if (g_netSession.m_lobby.m_loggedIn) {
             g_menuFlow.SetState(kState_5B0, 0);
             return;
-        } else if (g_netSession.m_state0 == 0x17 && reinterpret_cast<char *>(&g_netSession)[0x92E8]) {
-            s->m_88 = 0;
-            ServerScreen()->Activate2();
-            return;
+        } else {
+            if (g_netSession.m_state0 == 0x17 && reinterpret_cast<char *>(&g_netSession)[0x92E8]) {
+                s->m_88 = 0;
+                ServerScreen()->Activate2();
+                return;
+            }
         }
         s->m_88 = 1;
         SignInScreen()->Activate();

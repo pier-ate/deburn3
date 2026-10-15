@@ -2266,15 +2266,31 @@ void DrawScreenBlur(const float *p);                                // 0x000461C
 void DrawScreenBlur2(const float *p);                               // 0x000474D0 (params=EDI; render_023.cpp, real source)
 
 #include "score/scoreshadow.h"
+#include "core/vec2.h"
 
-// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING p592: only compiled in the harness with /DB3_PREPARE_CASE (entitymgr.standins.cpp then drops its Prepare stand-in; callee stand-ins in entitymgr.prep.cpp); the real body makes the callers BeginFrame/BeginReplayFrame (0x1AE2A0/0x1AE2F0) differ, because LTCG does not give it flag=EBX (both args stay on the stack, cdecl-style: tried plain decl, __stdcall, CONV_STACK(mgr))
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS) || defined(B3_PREPARE_CASE)
+// Prepare's frame is aligned (esp,-8) in the game; the call into the lit-stream subtree goes through a wrapper so its
+// EBX parameters stay direct (esc44).
+static __forceinline void PrepareDrawStreamLit(CWorldStream *stream)
+{
+    EntityMgr_RenderStreamLit(stream);
+}
+
+// The deleted aligned object of Prepare (the game's frame is `and esp,-8`: ebp is the frame pointer, so only
+// EBX/ESI/EDI hold values) lives in the helper that does real work, so it realigns the caller but not its callees (esc73).
+static __forceinline void PrepareReflect(CWorldStream *stream)
+{
+    CONV_ALIGN_OBJ();
+    void *cam = Field<void *>(stream, 0x1C4);
+    float fov = cam ? Field<float>(cam, 0x80) : 0.0f;
+    g_graphicsManager.ReflectView(fov);
+}
+
+// FUNCTION: 0x001ae340 EntityMgr_Prepare (NONMATCHING p594: entry now flag=EBX, mgr on the stack, ret 4 as in the game (the game's frame is `and esp,-8`, ebp = frame pointer: a deleted CVec2 in a forceinline helper with real work, PrepareReflect, gives it; the lit-stream call goes through a wrapper so RenderGroup 0x1AD050 / RenderStreamLit 0x1AD7A0 keep their MATCH); callers BeginFrame/BeginReplayFrame MATCH with the real body; remaining ~226 diff lines in the body past the prologue not analysed; callee stand-ins in entitymgr.prep.cpp; tried before: plain decl, __stdcall, CONV_STACK(mgr), CONV_ALIGN_NEED (no realign), CONV_ALIGN_OBJ in the body (costs 0x1AD050/0x1AD7A0)
 void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
 {
     char *base = (char *)mgr;
     char *racer = base + flag * 0x27E0;
-    char *view = base + flag * 0x1CC;
-    CWorldStream *stream = (CWorldStream *)(view + 0x12ADC8);
+    CWorldStream *stream = (CWorldStream *)(base + flag * 0x1CC + 0x12ADC8);
     char *gm = (char *)&g_graphicsManager;
     typedef bool (__fastcall *PFN)(void *, int);     // __thiscall: this=ECX
 
@@ -2287,9 +2303,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     RenderEnvCube(&g_graphicsManager, (const CVec4 *)(racer + 0x12B810), flag);
     g_graphicsManager.RenderWater(flag + 1);
     g_graphicsManager.PushRenderTarget(1);
-    void *cam = Field<void *>(stream, 0x1C4);
-    float fov = cam ? Field<float>(cam, 0x80) : 0.0f;
-    g_graphicsManager.ReflectView(fov);
+    PrepareReflect(stream);
     g_environment.DrawEffectsAndFlare();
     SetViewTransforms((SWaterView *)&g_graphicsManager);
     D3DDevice_SetRenderTarget(g_graphicsManager.m_savedRenderTarget, g_graphicsManager.m_savedDepthStencil);
@@ -2304,10 +2318,10 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         g_feClearedFlag = false;
     }
     D3DDevice_Clear(0, 0, clearFlags, 0, 1.0f, 0);
-    EntityMgr_RenderStreamLit(stream);
+    PrepareDrawStreamLit(stream);
     g_environment.DrawEffect();
     g_fx.ResetAnchor();
-    if (Field<bool>(view, 0x12AE0C))
+    if (Field<bool>(stream, 0x12AE0C - 0x12ADC8))
         RenderTraffic((CTrafficWorld *)(base + 0x4DE0), flag);
     EntityMgr_RenderRaceCars(mgr, flag, flag);
     g_fx.ClearLists();
@@ -2382,7 +2396,6 @@ done:
     g_currentView2 = 0;
     RestoreBackBuffer(&g_graphicsManager);
 }
-#endif  // B3_MVP || B3_FINAL_DRAFTS || B3_PREPARE_CASE
 
 // ---- 0x1AE6F0 the lobby / car-select 3D pass (MVP draft from the disassembly, mvp_loop84) ----
 // Called every frame by FeLoaderSlot3 (0x14D20) while the car-pick screens are up (g_feCurrentScreen is

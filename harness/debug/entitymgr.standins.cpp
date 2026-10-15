@@ -16,20 +16,8 @@ static void (*volatile g_fp)();
 extern volatile int g_sink;
 int g_frameCount;
 
-// 0x1AE340: mgr on the stack (ret 4), flag in EBX. With /DB3_PREPARE_CASE the real body (src/debug/entitymgr.cpp) replaces it
-// and entitymgr.prep.cpp supplies its callees (p592).
-#ifndef B3_PREPARE_CASE
-void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
-{
-    __asm xor esi, esi
-    __asm xor edi, edi
-    CONV_STACK(mgr);
-    g_fp();
-    g_sink = flag;
-    g_fp();
-    g_sink = flag;
-}
-#endif
+// 0x1AE340: mgr on the stack (ret 4), flag in EBX. The real body (src/debug/entitymgr.cpp) is compiled; entitymgr.prep.cpp
+// supplies its callees (p592, p594: the stand-in is gone, the real body gets flag=EBX from an aligned frame).
 // 0x38D10 / 0x39140
 static void *volatile g_e1, *volatile g_e2;
 void Render_Begin() { g_e1 = 0; g_fp(); }
