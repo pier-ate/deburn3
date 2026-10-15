@@ -649,7 +649,7 @@ struct CFeTextCell
     int                   b;            // +0x2C
 };
 
-// FUNCTION: 0x001c4950 (NONMATCHING only scheduling differs: original loads ctx/xorps/text, compares, then pushes ESI and stores the four zero floats; ours stores the zeros before the compare; tried: locals before/after the test, text in a local, stand-in this=ESI fixed)
+// FUNCTION: 0x001c4950 (NONMATCHING only height's XMM differs: game passes it in XMM6, ours XMM5 = the convention of SetupTextBox 0x1C2790 in our build, whose body gives height XMM5 and scale XMM6, the game the reverse; tried: invSize as one CVec2 store in SetupTextBox 122->113, no change here; suspect: SetupTextBox's body, fix it first; best score 2)
 // Cell text: lays the cell's string out as a text box and returns the size it took.
 void FeTextCellSize(CVec2 *out, int unused, CFeTextCell *cell)
 {
@@ -1144,7 +1144,7 @@ struct CFeTextBoxLayout                 // the 0x571DA0 block's tail (CFeTextBox
     short  lastLine;                    // +0x16 last line (-1: no limit; else relative to firstLine)
 };
 
-// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink)
+// FUNCTION: 0x001c2790 ?SetupTextBox@CFeSpriteDef@@ (NONMATCHING this=ESI now matches but height arrives on the stack (original XMM6; ret 0x20 vs 0x1c) with the FeWrapLine 0x1C1060 stand-in (ECX/EDX/EDI/XMM3 reproduced, XmmBusy6 clobber) in the driver; the body also loads/stores in other order; tried: bool flag, local boxH/scale order, stand-in clobbers XmmBusy3/6 and g_fp vs known noinline sink; sv39_05: invSize = CVec2(1/height, 1/boxH) 122->113; left: game height=XMM6/scale=XMM5, ours swapped, which costs FeTextCellSize 0x1C4950; the game's pos/size stores also go through CVec2 stack temporaries)
 // Lays `text` out in the box: counts the wrapped lines to get the box height, then fills in the sprite.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)
@@ -1163,10 +1163,9 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
         cursor = next;
     } while (*next != 0);
     m_28 = (int)text;
-    invSize.y = 1.0f / boxH;
+    invSize = CVec2(1.0f / height, 1.0f / boxH);
     *(const void **)&m_2C = params;
     *(float *)((char *)this + 0x34) = scale;
-    invSize.x = 1.0f / height;
     *(int *)((char *)this + 0x30) = a;
     CVec2 t(pivot->x * height, pivot->y * boxH);
     this->pos = CVec2(pos->x - t.x, pos->y - t.y);
