@@ -747,7 +747,8 @@ inline void COnlineScreen3ABF34::SetRowIcon(int row, CgsID id, int param)
     }
 }
 
-// FUNCTION: 0x000a3000 ?ShowDetail@COnlineScreen3ABF34@@ (NONMATCHING: the game has the `push ecx` slot and calls the last widget Release instead of tail-jumping; its bool arguments load as `xor eax,eax; mov al,[x]` and before the Func_CDDD0 result; tried: bool/uchar Raw members)
+// FUNCTION: 0x000a3000 ?ShowDetail@COnlineScreen3ABF34@@
+// Pad + non-tail last call: Func_CDDD0 0xCDDD0 is a W (8-aligned) callee; its harness stand-in needs ALIGN_NEED.
 // State 1 to 2: opens the detail panel and closes the list widgets.
 void COnlineScreen3ABF34::ShowDetail()
 {

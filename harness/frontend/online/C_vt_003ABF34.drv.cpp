@@ -19,6 +19,7 @@ bool g_fe_5A3759, g_fe_5A375A;
 // WStrFormat: real body in C_vt_003ABF34.wstring.cpp (esc50: arg4 in EBX)
 #include "online_standins.h"
 #include "core/vec4.h"
+#include "common/align.h"
 static CVec2 *volatile g_onlAlignedPtr;
 #define ONL_ALIGNED_FRAME() CVec2 onl_v(1.0f, 2.0f); g_onlAlignedPtr = &onl_v
 
@@ -59,6 +60,7 @@ COnlineScreen3ABF34 g_screenLobby;
 void C_vt_003AB5A8::Func_CDDD0(bool show, int arg)
 {
     CONV_STACK(arg);
+    ALIGN_NEED();
     g_onlSink[3] = show;
     ((COnlPinned *)this)->Touch();
     g_onlSink[4] = arg;
