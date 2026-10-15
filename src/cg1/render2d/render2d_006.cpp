@@ -924,7 +924,7 @@ extern int            g_2dMode;                 // 0x004A1B5C
 extern int            g_2dModeB;                // 0x004A1B60
 extern D3DVIEWPORT8   g_2dViewport;             // 0x004A1B7C, the device's viewport when the batch began
 
-// FUNCTION: 0x001c72f0 (NONMATCHING only scheduling: the original loads the render target and compares it before the first state store (g_2dBatchCount), ours stores first, and the viewport pointer is in ECX instead of EAX; tried: target fetch first (stores sink past the branch), BatchCount store last, vp local copy vs direct GetViewport(&g_2dViewport))
+// FUNCTION: 0x001c72f0 (NONMATCHING only the device pointer for the viewport copy is loaded into ECX instead of EAX after Release; tried: target fetch first, BatchCount store last, vp local copy; fixed: BatchCount store first + g_2dBatchCount no longer escaped in the driver; suspect: the harness's forceinline D3DDevice_GetViewport stand-in vs the real d3d8ltcg body, or the Release stand-in's return value; best score 11)
 // Starts a 2D batch: resets the state mirrors, reads the viewport and derives the vertex shader's
 // pixel-to-clip scale (2/w, -2/h) and offset (x, y); Present2D then uploads them.
 void HudBeginBatch()
