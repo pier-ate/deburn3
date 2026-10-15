@@ -530,7 +530,7 @@ void DrawFeTwoToneRectB(CFeSpriteDef *spr, void *ctx)
     DrawFeColouredQuad(q, &origin, 4, cols);
 }
 
-// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only mulss operand order differs: the original has pos.y = parent*node and size.x/y = node*parent where ours has node*parent for pos.y and parent*node for size.x; tried: tint named/inline, colour operand order (parent first matches the movaps loads), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local (frame size))
+// FUNCTION: 0x001c6500 (NONMATCHING frame, slots and flow match; only load order of operands differs: game pos.y loads parent first, pos.x add loads scaled first, size.x loads node first, colour movaps parent then node; ours the reverse at each; tried: tint named/inline, colour operand order (node-first is worse: extra movaps hoist), size operand order, CFeSpriteDef vs 0x20-byte SFeRect local; suspect: per-component explicit float statements instead of CVec2 operators; best score 22)
 // Draws every sprite node of a pool record: the node's rectangle and colour are resolved against its
 // parent's saved rectangle (pos * size + origin, colour * colour clamped to white) into a local
 // sprite and handed to the node's draw callback together with the node's own draw data (+0x28).
