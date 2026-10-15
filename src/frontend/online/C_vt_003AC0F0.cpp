@@ -179,7 +179,8 @@ void COnlineScreen3AC0F0::Func_ABB90()
     }
     if (in->m_1C) {
         g_widgetMgr.m_w0F40.Func_CE140();
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+        CSfxPlayer *s = &g_sfx;
+        s->Play(s->m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
         return;
     }
     if (in->m_28) {
