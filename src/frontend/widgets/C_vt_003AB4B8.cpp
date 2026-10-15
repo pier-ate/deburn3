@@ -145,16 +145,16 @@ void C_vt_003AB4B8::FreeEntry(unsigned char slot)
     }
 }
 
-// FUNCTION: 0x000c32a0 (NONMATCHING one byte; CVec2 temporaries copied in a different order; tried: 1 form)
+// FUNCTION: 0x000c32a0 (NONMATCHING ECX/EDX swapped in the CVec2 temp copies; tried: m_backdrop store right after Alloc (20->12), named anchor/pivot/size locals, one shared zero, chained m_backdrop = s = ..., colour w-first, open-coded Place with pivot*size; suspect: two-register tie in the folded sz*pivot copy; best score 12)
 // A half-transparent black rectangle over the whole screen.
 void C_vt_003AB4B8::MakeBackdrop()
 {
     CFeSprite *s = (CFeSprite *)g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer);
+    m_backdrop = s;
     CVec4 black;
     black.x = 0.0f;
     black.y = 0.0f;
     black.z = 0.0f;
     black.w = 0.5f;
-    m_backdrop = s;
     s->Place(CVec2(0.0f, 0.0f), CVec2(0.0f, 0.0f), CVec2(640.0f, 480.0f), black, Draw2DSprite);
 }
