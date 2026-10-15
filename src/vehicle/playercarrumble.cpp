@@ -1779,7 +1779,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING prologue (and esp,-16 / push ecx / convention) and the call sequence match; the car-id test chain is jump-threaded here (the first id's high-word miss goes straight to the end) while the game falls into the next id's tests, and the game stores [+0x1440] after the byte stores via a mov ecx,eax copy while ours stores it next to [+0x1430]; tried: goto/else-if forms, IdIs inline helper, local gear vs two reads)
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; suspect: an inline helper parameter copy or a separate local; best score 13)
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
@@ -1790,15 +1790,14 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     CarAt<CVehicleTuning *>(this, 0x13F8) = AcquireTuning(g_vehicleTuning, car);
     ((CGearbox *)((char *)this + 0x1448))->Init((CCarView *)this);
     CarAt<char>(this, 0x218) = -1;
-    unsigned lo = CarAt<unsigned>(in, 0x1970);
-    unsigned hi = CarAt<unsigned>(in, 0x1974);
+    unsigned __int64 id = CarAt<unsigned __int64>(in, 0x1970);
     float limit;
-    if (lo == 0xA1182C00 && hi == 0x790798FB) {
+    if (id == 0x790798FBA1182C00ui64) {
         CarAt<float>(this, 0x1E0) = -1.2f;
         limit = 1.2f;
         goto setLimit;
     }
-    if ((lo == 0xA1192600 && hi == 0x790798FB) || (lo == 0xA11A2000 && hi == 0x790798FB)) {
+    if (id == 0x790798FBA1192600ui64 || id == 0x790798FBA11A2000ui64) {
         CarAt<float>(this, 0x1E0) = -1.015f;
         limit = 1.015f;
     setLimit:
@@ -1828,13 +1827,12 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     CarAt<char>(this, 0x1529) = 0;
     CarAt<char>(this, 0x152A) = 0;
     CarAt<char>(this, 0x152B) = 0;
-    CarAt<int>(this, 0x1440) = CarAt<int>(this, 0x1390);
     char *basis = (char *)this + 0x14E0;
+    CarAt<int>(this, 0x1440) = CarAt<int>(this, 0x1430);
     memset(basis, 0, 0x40);
     SetIdentityRows(basis);
     CarAt<float>(this, 0x152C) = -1.0f;
     CarAt<float>(this, 0x1534) = 1.0f;
-    CarAt<float>(this, 0x1F4) = (CarAt<float>(this, 0x1D4) - CarAt<float>(this, 0x1E4)) * 0.1f;
     CarAt<float>(this, 0x1520) = 0.0f;
     CarAt<int>(this, 0x1524) = 0;
     CarAt<char>(this, 0x217) = 0;
@@ -1843,6 +1841,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     CarAt<char>(this, 0x153E) = 0;
     CarAt<char>(this, 0x153F) = 0;
     CarAt<char>(this, 0x1540) = 0;
+    CarAt<float>(this, 0x1F4) = (CarAt<float>(this, 0x1D4) - CarAt<float>(this, 0x1E4)) * 0.1f;
     CarAt<int>(this, 0x13D4) = CarAt<int>(CarAt<CVehicleTuning *>(this, 0x13F8), 0x1A4);
     CarAt<char>(this, 0x153C) = 0;
     CarAt<float>(this, 0x1530) = 0.0f;
