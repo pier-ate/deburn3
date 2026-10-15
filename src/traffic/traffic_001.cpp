@@ -10,20 +10,23 @@
 // 0x1270D0 (this=ESI, a=EAX, dir and dist on the stack, ret 8; physics_001.cpp)
 // 0x115130 (surfaces.cpp, stdcall)
 
-// FUNCTION: 0x00120800 (NONMATCHING the 12-byte second local sits at esp+0xc instead of esp+0x28 (frame slot order); tried: CVec3 locals, CVec4 down + temp CVec3, declaration orders, dead CVec4)
-void CCarView::Func_120800(int arg)
-{
-    CVec4 down;
-    down.x = 0.0f;
-    down.y = -1.0f;
-    down.z = 0.0f;
-    Func_1270D0(CVec3(0.5f, 1.0f, 0.5f), (const CVec3 *)&down, 100000.0f);
-    Func_1253C0(0);
-    CarMgrCall(&g_carMgr, this, 0, arg);
-}
-
 struct CVehicle;
 void __fastcall Mvp_CrashParts_123000(CVehicle *car, int, float dt);       // 0x00123000 (playercarrumble.cpp; car=ECX, ret 4)
+
+// The probe vectors are 16-byte aligned 3-vectors (Func_1270D0 reads them as CVec4s), as in physics_001.cpp.
+struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
+
+// FUNCTION: 0x00120800
+// The flag goes to CarMgrCall's bool unconverted (`mov ecx,[ebp+8]; push ecx`): the game's parameter is a bool;
+// the shared declaration (carview.h, playercarrumble's stand-in) still says int, so it is read as one here.
+void CCarView::Func_120800(int arg)
+{
+    CVec3A dir(0.0f, -1.0f, 0.0f);
+    CVec3A a(0.5f, 1.0f, 0.5f);
+    Func_1270D0(a, &dir, 100000.0f);
+    Func_1253C0(0);
+    CarMgrCall(&g_carMgr, this, 0, *(bool *)&arg);
+}
 
 // FUNCTION: 0x00120f30 ?PoolCarUpdate@@ (NONMATCHING p561 promoted draft from the disassembly (mvploop63); slot 0 of
 // C_vt_003B11EC (C_vt_003B11EC::V00 in symbols.csv), this=ECX, dt on the stack, ret 4: __fastcall with an unused EDX gives the same frame)

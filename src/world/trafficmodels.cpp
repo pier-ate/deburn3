@@ -1787,14 +1787,20 @@ static __forceinline CTrafficPath *LinkPath(int index)
     return (index == 0xFF) ? 0 : &g_trafficPaths[index];
 }
 
-// FUNCTION: 0x001a2770 (NONMATCHING one dead `add eax,ebx` (entry pointer) left before the call, +2 bytes; everything else identical; tried: entry ref, key locals, int-indexed keys, while loop)
+// FUNCTION: 0x001a2770 (NONMATCHING only the SIB order of the two key loads: game [eax+ebx], ours [ebx+eax]; esc90:
+// an `entries` local per iteration drops the dead `add eax,ebx` the doubly written member chain left, and
+// `numFixed > 0` gives the game's `jbe`; tried for the SIB: int address arithmetic both ways, a key pointer,
+// an entry pointer/copy, keyB first, `tables->entries`; suspect: the game's entry type or key pair differs (e.g. a
+// two-int key struct read by value); best score 2)
 void CTrafficWorld::SetLanesFromData()
 {
 #define DATA ((CTrafficDataEx *)m_data)
     int slot = 0;
-    for (; slot < ((signed char *)this)[0x34450] - DATA->numFixed; slot++)
-        SetLaneByKey(DATA->tables[0].entries[slot].keyA, DATA->tables[0].entries[slot].keyB, slot);
-    if (DATA->numFixed) {
+    for (; slot < ((signed char *)this)[0x34450] - DATA->numFixed; slot++) {
+        CSpawnEntry *e = DATA->tables[0].entries;
+        SetLaneByKey(e[slot].keyA, e[slot].keyB, slot);
+    }
+    if (DATA->numFixed > 0) {
         if (DATA->fixedMask & 1) {
             SetLaneByKey(DATA->fixedKeys[0][0], DATA->fixedKeys[0][1], slot);
             slot++;

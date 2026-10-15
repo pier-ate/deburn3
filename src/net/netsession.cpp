@@ -65,7 +65,10 @@ void CNetSession::Func_FCBF0()
     }
 }
 
-// FUNCTION: 0x000fcc90 (NONMATCHING block layout now matches (two single-condition `return true` statements: esc23 'Block layout'); left: the game computes each result in AL (`sbb al,al; inc al`, ours `sbb eax,eax; inc eax`) and has a dead `test dl,dl` on b before the limit load; tried: !(limit < e), ?: false:true, if/return, char cast, b in the result)
+// FUNCTION: 0x000fcc90
+// The dead `test dl,dl` before the limit load is b choosing between two limits that are equal in this build
+// (both arms 60 / 72 frames; the compiler merges them after the test). The result is one bool assigned in
+// both arms (`sbb al,al; inc al`); a `return` per arm computes it in EAX (esc90).
 bool CNetSession::Func_FCC90(bool b)
 {
     unsigned short now = (unsigned short)g_netClock;
@@ -76,10 +79,17 @@ bool CNetSession::Func_FCC90(bool b)
         return true;
     if (!(now < 0x5555 && stamp > 0xAAAA) && stamp > now)
         return true;
-    unsigned short limit = g_pal50Hz ? 60 : 72;
+    unsigned short limit;
+    if (b)
+        limit = g_pal50Hz ? 60 : 72;
+    else
+        limit = g_pal50Hz ? 60 : 72;
+    bool late;
     if (now < 0x5555 && stamp > 0xAAAA)
-        return (unsigned short)(now - stamp - 1) <= limit;
-    return (unsigned short)(now - stamp) <= limit;
+        late = (unsigned short)(now - stamp - 1) <= limit;
+    else
+        late = (unsigned short)(now - stamp) <= limit;
+    return late;
 }
 
 // FUNCTION: 0x000fd400 (NONMATCHING block layout/regs: original has four straight-line return blocks and keeps -(other-now-1) as sub/dec/neg; mine adds bool temps in EBX/DL; tried: signed negations, nowWrapped/otherWrapped bools, combined conditions)

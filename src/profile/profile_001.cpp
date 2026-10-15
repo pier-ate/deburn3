@@ -145,44 +145,48 @@ void AddClamped(SProfileRecord *record, int amount)
     view->value = v;
 }
 
-// FUNCTION: 0x0001ba00 (NONMATCHING only the prologue/epilogue push order: original pushes ESI then EBX, here EBX then ESI; tried: loop forms, compare order, int i hoisting, inline vs forceinline)
+// FUNCTION: 0x0001ba00
+// The "already beaten" exit is a flag + break (one store of the new best at the end); an early
+// `return` from the scan loop put both saves in one block and swapped the ESI/EBX push order (esc90).
 void SProfileRecord::RecordBestA(float value, CgsID car, CgsID track)
 {
     SBestViewA *view = (SBestViewA *)this;
     int t = FindTrackIndex(track);
     if (value > view->best[t]) {
-        int i = 0;
-        const float *p = view->best;
-        for (; i < kNumTrackVariants; i++, p++) {
-            if (*p >= value) {
-                view->best[t] = value;
-                return;
+        bool beaten = false;
+        for (int i = 0; i < kNumTrackVariants; i++) {
+            if (view->best[i] >= value) {
+                beaten = true;
+                break;
             }
         }
-        int c = FindCarIdx(car);
-        if (c != -1)
-            carA = c;
+        if (!beaten) {
+            int c = FindCarIdx(car);
+            if (c != -1)
+                carA = c;
+        }
         view->best[t] = value;
     }
 }
 
-// FUNCTION: 0x0001baf0 (NONMATCHING only the prologue/epilogue push order: original pushes ESI then EBX, here EBX then ESI; same as 0x1BA00)
+// FUNCTION: 0x0001baf0
 void SProfileRecord::RecordBestB(float value, CgsID car, CgsID track)
 {
     SBestViewB *view = (SBestViewB *)this;
     int t = FindTrackIndex(track);
     if (value > view->best[t]) {
-        int i = 0;
-        const float *p = view->best;
-        for (; i < kNumTrackVariants; i++, p++) {
-            if (*p >= value) {
-                view->best[t] = value;
-                return;
+        bool beaten = false;
+        for (int i = 0; i < kNumTrackVariants; i++) {
+            if (view->best[i] >= value) {
+                beaten = true;
+                break;
             }
         }
-        int c = FindCarIdx(car);
-        if (c != -1)
-            carB = c;
+        if (!beaten) {
+            int c = FindCarIdx(car);
+            if (c != -1)
+                carB = c;
+        }
         view->best[t] = value;
     }
 }
