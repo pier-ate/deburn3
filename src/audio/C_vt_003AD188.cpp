@@ -627,7 +627,7 @@ const char *GetGameBankName()
 // TODO: a field (+0xC) of g_vehicleAudioMgr (audio/vehicleaudiomgr.h).
 extern float g_engineDuckTime;
 
-// FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads the listener into ECX, the game EDX; tried inverted if, a local, an inline SetLevel, ternaries and a real-shaped 0x17310 stand-in)
+// FUNCTION: 0x0013fa60  (NONMATCHING: the replay branch loads the listener into ECX, the game EDX; tried inverted if, a local, an inline SetLevel (per arm: 29), per-arm m_68+flags statements (2), a float level local per arm (2), ternaries and a real-shaped 0x17310 stand-in; suspect: CurrentListener access shape (g_soundMgr+0x530 cast vs a real member); best score 2)
 // Stops the listener and binds the control to a player (the flow and slot only in network races).
 bool C_vt_003AD188::Reset(int player)
 {
