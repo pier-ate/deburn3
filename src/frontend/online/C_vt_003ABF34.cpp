@@ -140,11 +140,13 @@ bool COnlineScreen3ABF34::Open(int arg)
     return true;
 }
 
-// FUNCTION: 0x0009fc20 ?ShowRows@COnlineScreen3ABF34@@QAEXXZ (NONMATCHING)
+// FUNCTION: 0x0009fc20 ?ShowRows@COnlineScreen3ABF34@@QAEXXZ (NONMATCHING best score 18, stack-slot only)
 // Instruction stream, frame size (0x58) and calls agree; only the stack-slot assignment differs: the game puts
-// `unused` at esp+0xC, out at +0x10, sz/origin at +0x18 and the sprite at +0x20, ours packs them 4-8 bytes lower
-// and the MaxF temps move with them.
-// Tried: text[] block-scoped (fixed the frame), spr+origin block-scoped, out before sz, ctx derived from the cell.
+// text at +8, `unused` at esp+0xC, out at +0x10, sz/origin shared at +0x18 and the sprite at +0x20; ours has
+// unused sharing text's +8, sz at +0x10, out/origin at +0x18, and the MaxF temps move with them.
+// Tried: text[] block-scoped (fixed the frame), spr+origin block-scoped, out before sz, ctx derived from the cell,
+// out in its own block (23->18, kept), whole tail in a block (21), origin reused as sz (29), text[6/8/16] (20/20/23).
+// Suspect: unused/out slot order comes from a different local structure around FeDrawCellText (maybe an inline helper).
 // Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
 // shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.
 void COnlineScreen3ABF34::ShowRows()
@@ -177,16 +179,19 @@ void COnlineScreen3ABF34::ShowRows()
     CFeStyledCell *cell = &At<CFeStyledCell>(0xE90);
     SOnlineIconCtx *ctx = (SOnlineIconCtx *)((char *)cell + 0x50);
     CVec2 sz;
-    CVec2 out;
     {
         CFeSprite spr;
         CVec2 origin(0.0f, 0.0f);
         spr.SetImage(&origin, &ctx->pivot, &ctx->size, &ctx->colour, ctx->texture, &ctx->uv0, &ctx->uv1, 0);
         sz = spr.size;
     }
-    FeDrawCellText(&out, unused, cell);
-    float w = sz.x + out.x + 3.0f;
-    float h = MaxF(sz.y, out.y);
+    float w, h;
+    {
+        CVec2 out;
+        FeDrawCellText(&out, unused, cell);
+        w = sz.x + out.x + 3.0f;
+        h = MaxF(sz.y, out.y);
+    }
     w = MaxF(w, 21.0f);
     At<float>(0xFC) = w;
     g_widgetMgr.m_w49D0.Func_ED6C0();
