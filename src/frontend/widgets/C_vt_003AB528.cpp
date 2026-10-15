@@ -6,7 +6,7 @@
 #include "frontend/C_vt_003AB528.h"
 #include "frontend/C_vt_003AB4C8.h"
 
-// FUNCTION: 0x000eefd0  (NONMATCHING: with FeFree as the inline CFeTexDict::Free (harness/frontend/widgets/feheap.standins.h) only the per-iteration `lea esi,[esi+edx+4]` (&layer.blocks) differs: here the block list is addressed from &layer)
+// FUNCTION: 0x000eefd0  (NONMATCHING: with FeFree as the inline CFeTexDict::Free (harness/frontend/widgets/feheap.standins.h) only the per-iteration `lea esi,[esi+edx+4]` (&layer.blocks) differs: here the block list is addressed from &layer; tried: FreeInline/w3b_feheap list-shaped Free (16: (layer<<4)+4 hoisted whole, game hoists only layer<<4 and adds +4 in the lea), m_layer read in the loop (35: nothing hoisted), short local (35); suspect: LICM/reassociation of the +4 depends on something outside the body; best score 14)
 // Slot 1: free every block.
 void C_vt_003AB528::Release()
 {
