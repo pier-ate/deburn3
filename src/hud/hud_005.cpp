@@ -56,7 +56,7 @@ bool CMessageWidget::ChooseMessage()
     return true;
 }
 
-// FUNCTION: 0x00050790  (NONMATCHING: the game reloads m_sprite from memory right after storing it (EDI for SetPromptText) and orders the argument set-up differently; tried: pivot/pos declaration order, local sprite pointer)
+// FUNCTION: 0x00050790  (NONMATCHING: pivot/pos stack slots and arg set-up order differ; tried: pivot/pos declaration order, local sprite pointer, volatile reload of m_sprite (47 -> 22); suspect: pivot/pos slot layout; best score 22)
 void CMessageWidget::Update(float dt)
 {
     CHudView *view = &m_owner->players[m_player].view;
@@ -70,9 +70,10 @@ void CMessageWidget::Update(float dt)
                 if (ChooseMessage()) {
                     m_timer = 0.0f;
                     m_sprite = view->AllocSprite(pool, m_root);
-                    CVec2 pivot = g_hudAnchors[m_anchor];
                     CVec2 pos(0.0f, 0.0f);
-                    m_sprite->SetPromptText(g_hudFont, m_text, &pos, &pivot, &g_hudBarColour,
+                    CVec2 pivot = g_hudAnchors[m_anchor];
+                    CHudSprite *s = *(CHudSprite *volatile *)&m_sprite;
+                    s->SetPromptText(g_hudFont, m_text, &pos, &pivot, &g_hudBarColour,
                                             m_style, m_flag, 0, 64.0f, 0, FLT_MAX);
                     return;
                 }
