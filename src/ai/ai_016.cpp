@@ -1663,7 +1663,7 @@ void __stdcall AILaneLerp(unsigned short node, CVec4 *out, int unk, CAILaneView 
 #pragma inline_depth()
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) and SegLength out of line here
-// FUNCTION: 0x00175930 (NONMATCHING same ops and branches; the original has a in AX (mov ax,[eax]; movzx edx,ax) while ours puts it in DX and loads the g_pickupState base first, and f lives in XMM4/dot in XMM3 where ours has them swapped; tried: locals vs direct l->m_a, compare order, num/den split, forceinline helpers; permuter candidate)
+// FUNCTION: 0x00175930 (NONMATCHING same ops and branches; the original has a in AX (mov ax,[eax]; movzx edx,ax) while ours puts it in DX and loads the g_pickupState base first, and f lives in XMM4/dot in XMM3 where ours has them swapped; tried: locals vs direct l->m_a, a/b locals (worse), compare order, num/den split, f2/num locals, dot -= f, f + f, named rel CVec4, forceinline helpers; suspect: dot through CVec4::Dot inlined (cannot under inline_depth 0) or a different web for f; best score 15)
 // How far `pos` is along link `node`'s flat direction, between `f` from either end, as a
 // fraction of the usable length (0.5 for a degenerate link). this=EDI is a lane view.
 float CRoadSeg::Distance(unsigned short node, CVec4 *pos, float f)
