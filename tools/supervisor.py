@@ -26,6 +26,7 @@ Per session (build/supervisor/<round>/):
 Sessions never share a TU within a round, so slots don't edit the same files.
 """
 import argparse
+import contextlib
 import csv
 import glob
 import json
@@ -269,6 +270,42 @@ def progress_status():
     return {int(v, 16): r for f in d.values() for v, r in f["results"].items()}
 
 
+@contextlib.contextmanager
+def land_lock(wait=1800, stale=1200):
+    """One landing at a time across every supervisor process: LAND_LOCK only covers this round's slots, and two
+    rounds committing at once failed on git's index.lock (sv14_01, 2026-10-15). A lock file older than `stale`
+    seconds is from a dead process and is taken over."""
+    path = os.path.join(ROOT, "build", "supervisor", "land.lock")
+    end = time.time() + wait
+    while True:
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            os.write(fd, str(os.getpid()).encode())
+            os.close(fd)
+            break
+        except FileExistsError:
+            try:
+                if time.time() - os.path.getmtime(path) > stale:
+                    os.remove(path)
+                    continue
+            except OSError:
+                continue
+            if time.time() > end:
+                break   # land anyway; the index.lock retry is the fallback
+            time.sleep(2)
+    try:
+        yield
+    finally:
+        try:
+            if open(path).read().strip() == str(os.getpid()):
+                os.remove(path)
+        except OSError:
+            pass
+
+
+FRESH = 9999   # the start "score" of a --fresh function, which has no source to score yet
+
+
 def tried_before():
     """VAs named in earlier near-miss/score/close batch reports (attempted at least once by an escalation)."""
     out = set()
@@ -301,7 +338,18 @@ def pick(a):
                 busy |= {os.path.dirname(r["tu"][len("src/"):]) for r in json.load(open(f))}
             except (ValueError, KeyError, TypeError):
                 pass
-    if a.vas:
+    if a.fresh:
+        # functions nobody has written yet (no `// FUNCTION:` anywhere in src/): tools/workqueue.py's list, with its
+        # TU from config/tu_split.csv; no score yet (FRESH stands in for one), smallest first
+        out = os.path.join(ROOT, "build", "supervisor", "fresh.csv")
+        subprocess.run([sys.executable, os.path.join(ROOT, "tools", "workqueue.py"), "--csv", out],
+                       capture_output=True, cwd=ROOT)
+        rows = [(int(r["va"], 16), int(r["size"]), FRESH, r["tu"].replace("\\", "/")[len("src/"):])
+                for r in csv.DictReader(open(out, encoding="utf-8")) if r["tu"].replace("\\", "/").startswith("src/")]
+        if a.vas:
+            want = {int(v, 16) for v in a.vas.split(",")}
+            rows = [r for r in rows if r[0] in want]
+    elif a.vas:
         want = [int(v, 16) for v in a.vas.split(",")]
         by = {r[0]: r for r in rows}
         rows = [by[v] for v in want if v in by]
@@ -322,8 +370,21 @@ def pick(a):
 
 
 def prompt(name, tu, group, soft_turns):
-    fns = "\n".join(f"- {va:#x} in src/{tu} (score {sc}, {size:#x} bytes)" for va, size, sc in group)
     pack = open(os.path.join(ROOT, "build", f"ctxpack_{name}.md"), encoding="utf-8").read()
+    if all(sc == FRESH for _, _, sc in group):   # --fresh: nothing written yet
+        fns = "\n".join(f"- {va:#x}, {size:#x} bytes, to go in src/{tu}" for va, size, _ in group)
+        return (f"Session {name}. These functions have no source yet: write each one, then make it match. Budget: "
+                f"about {soft_turns} turns in all; a SUPERVISOR message tells you when to finish:\n{fns}\n\n"
+                f"Write the function in its TU in address order, annotated `// FUNCTION: 0x<va> <name>`, from the "
+                f"original's disassembly (`python tools/xbedis.py orig/default.xbe 0x<va> N`) and the Ghidra pseudo-C "
+                f"(build/decomp/), reusing the TU's types and its callees' declarations. Make the TU's harness call it "
+                f"the way the original's call sites do (`python tools/xbedis.py orig/default.xbe --callers 0x<va>`, "
+                f"`python tools/convprobe.py xbe 0x<va> --callers 3`; docs/DECOMP_WORKFLOW.md). Get it building with "
+                f"`python tools/tryfn.py 0x<va>` first, then follow the loop. A draft that builds and is annotated "
+                f"NONMATCHING is a good result; one that doesn't build is reverted.\n\n"
+                f"Scratch: build/agent_{name}/. The matching rules are in your system prompt; the context pack follows. "
+                f"End with the RESULT lines your agent definition describes (start score: new).\n\n{pack}")
+    fns = "\n".join(f"- {va:#x} in src/{tu} (score {sc}, {size:#x} bytes)" for va, size, sc in group)
     # The matching rules are not in here: they go in as a system-prompt file shared by every session of the round,
     # so after the first session they are a cache read instead of a ~26k-token cache write per session (sv2: cache
     # writes were half of a short session's cost).
@@ -584,7 +645,7 @@ def session(k, tu, group, a, outdir, live=None):
         if c and (c.group(2).upper() == "MATCH") != (status == "MATCH"):
             note += f" (the session claimed {c.group(2)} for {va:#x}; the check says {status})"
         final_sc = 0 if status == "MATCH" else (best[0] if best else "?")
-        rows.append((va, size, sc, status, final_sc, len(tryfn.read_log(va)), c.group(5).strip() if c else "no RESULT line"))
+        rows.append((va, size, "new" if sc == FRESH else sc, status, final_sc, len(tryfn.read_log(va)), c.group(5).strip() if c else "no RESULT line"))
     rep = [f"{name} (supervisor session, {model_used}; {stats['turns']} turns, {stats['seconds']} s, cache read "
            f"{stats['cache_read'] / 1e6:.2f}M, peak context {stats['peak_context'] // 1000}k"
            + (f"; stopped: {stopped}" if stopped else "") + ")", "",
@@ -621,9 +682,14 @@ def session(k, tu, group, a, outdir, live=None):
         matched = [r[0] for r in rows if r[3] == "MATCH"]
         msg = (f"{name} ({model_used}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
                if matched else "no match: " + ", ".join(hex(v) for v in vas) + " notes") + f" ({tu})")
-        with LAND_LOCK:
-            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
-                               capture_output=True, text=True, cwd=ROOT)
+        with LAND_LOCK, land_lock():
+            for attempt in range(3):
+                r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
+                                   capture_output=True, text=True, cwd=ROOT)
+                # a git commit from outside the supervisors (a person, another session) still holds the index
+                if r.returncode == 0 or "index.lock" not in r.stdout + r.stderr:
+                    break
+                time.sleep(15)
         open(os.path.join(outdir, f"{name}.land.log"), "w", encoding="utf-8").write(r.stdout + r.stderr)
         landed = "yes" if r.returncode == 0 else f"FAILED (exit {r.returncode}, {name}.land.log)"
     if live:
@@ -718,7 +784,8 @@ def detach(a):
             continue
     esc = f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "") \
         if a.escalate else ""
-    what = f"functions {a.vas}" if a.vas else f"{a.count} functions scoring {a.scores}"
+    what = (f"{a.count} unwritten functions" if a.fresh else f"functions {a.vas}" if a.vas
+            else f"{a.count} functions scoring {a.scores}")
     print(f"started round {a.round} (pid {p.pid}): {what}, {a.slots} at a time, "
           f"{a.model}{esc}, soft stop {a.soft_turns}, nudge below {a.min_turns}, "
           f"{'landing results' if a.land else 'not landing'}; log {os.path.relpath(log, ROOT)}")
@@ -729,6 +796,8 @@ def main():
     ap.add_argument("--round")
     ap.add_argument("--scores")
     ap.add_argument("--vas")
+    ap.add_argument("--fresh", action="store_true",
+                    help="functions nobody has written yet (tools/workqueue.py), smallest first; with --vas, only those")
     ap.add_argument("--count", type=int, default=8)
     ap.add_argument("--per-session", type=int, default=1)
     ap.add_argument("--slots", type=int, default=2)
@@ -761,7 +830,7 @@ def main():
         return report(a.report)
     if a.round == "auto":
         a.round = next_round_name()
-    if not a.round or not (a.scores or a.vas):
+    if not a.round or not (a.scores or a.vas or a.fresh):
         ap.error("--round (or --round auto) and --scores or --vas (or a scores default in build/supervisor/config.json)")
     outdir = os.path.join(ROOT, "build", "supervisor", a.round)
     # a round name is used once: batch files, reports and the live view are named after it
