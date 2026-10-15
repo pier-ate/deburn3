@@ -128,7 +128,7 @@ void CSeries::Slot5()
         SeriesFinish();
 }
 
-// FUNCTION: 0x0002d530  (NONMATCHING: the game emits `mov ecx,esi` before the tail jmp to SeriesAbort 0x2D300 (SeriesFinish in Slot5 gets none); m35: SeriesAbort(void *) with this passed gave a stack param and worse (CSingleRace::Slot6 lost its match shape), reverted)
+// FUNCTION: 0x0002d530  (NONMATCHING: the game emits `mov ecx,esi` before the tail jmp to SeriesAbort 0x2D300 (SeriesFinish in Slot5 gets none); m35: SeriesAbort(void *) with this passed gave a stack param and worse (CSingleRace::Slot6 lost its match shape), reverted; sv40_03: SeriesAbort as CSeries::Abort member (unused this) - LTCG drops ECX the same way, CSingleRace::Slot6 got junk, reverted; 0x2D300 is not address-taken (no data refs); suspect: SeriesAbort's original body reads its this/param somewhere deleted late; best score 4)
 void CSeries::Slot6()
 {
     ResetStandings();
