@@ -264,7 +264,7 @@ void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textI
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAUCFeSpriteDef@@PAVC_vt_003AB500@@HHMM@Z (NONMATCHING best score 27: body = game after an int zero store to m_2C [game `mov [esi+0x2c],0`; the float 0 kept xmm3 live]; left: w=EDX/index=ECX/scale=XMM2 match but the string `spr` stays a stack param here (ret 0xc, frame 0x18) while the game has it in EBX (ret 8, frame 0x10); tried: member vs free __fastcall, spr first/third in the declaration)
+// FUNCTION: 0x000e4340 ?FeRowSetLabel@@YIXPAUCFeSpriteDef@@PAVC_vt_003AB500@@HHMM@Z (NONMATCHING best score 27: body = game after an int zero store to m_2C [game `mov [esi+0x2c],0`; the float 0 kept xmm3 live]; left: w=EDX/index=ECX/scale=XMM2 match but the string `spr` stays a stack param here (ret 0xc, frame 0x18) while the game has it in EBX (ret 8, frame 0x10); tried: member vs free __fastcall, spr first/third in the declaration; sv60_06: dropping the driver's direct Func_E6C40 calls from the aligned CallerA/AlignedHelper frames (no change); next: esc44 `static __forceinline` wrapper at every src call site, or bisect the src callers (E5570/E68F0/E7640 aligned bodies))
 // Gives item `index` a 36 high text sprite (`spr` is really the string; slot `slot`) right of its first sprite.
 void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset)
 {
