@@ -429,11 +429,16 @@ void COnlineScreen3ABF94::PollNameEntry()
     }
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared; esc80 tried: an inline SetMusicPanel(show, arg) helper, a panel pointer local (same), if-form (worse); the original's other CDDD0 call sites use both orders, so it is call-site scheduling)
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@
+// Each case has its own copy of the close: the compiler tail-merges them into one block, and the
+// merged block keeps the game's `mov ecx; xor al,al; push 0` argument order (shared labels don't).
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
     switch (m_state) {
     case 7:
+        g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
+        EnterBrowse();
+        break;
     case 9:
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         EnterBrowse();
