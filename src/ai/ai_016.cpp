@@ -2400,18 +2400,18 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ (NONMATCHING only the order of 9c4/a17/a12.. stores around the movaps differs: the game hoists the scalar zero into XMM0 first yet keeps the source order 9c8, a17, vec, a12, a18, a19, 9c4; with 9c4 first the register homes match but a17 moves after it; in natural order the 1.0 gets XMM0; tried: vec store first, CVec4() ctor, memset for the vector, 9c4 hoisted; permuter candidate)
+// FUNCTION: 0x001718a0 ?Prepare@CB3AIDriver@@QAE_NXZ
 // Resets the driver's steering state (this = the planner block at driver+0x1A00), then builds
 // the profile and difficulty index. Returns false if the planner has no steering to start.
 bool CB3AIDriver::Prepare()
 {
-    m_9c4 = 0.0f;
-    m_9c8 = 1.0f;
     m_a17 = false;
-    m_7b0.v = _mm_setzero_ps();
     m_a12 = false;
     m_a18 = false;
     m_a19 = false;
+    m_9c4 = 0.0f;
+    m_9c8 = 1.0f;
+    m_7b0.v = _mm_setzero_ps();
     m_9c0 = 0.0f;
     m_9cc = 0.0f;
     m_9d0 = 0.0f;
