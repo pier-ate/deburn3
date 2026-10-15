@@ -286,7 +286,7 @@ void CTrafficCar::Unlink()
 // ---------------------------------------------------------------------------------------------
 // CTrafficWorld
 
-// FUNCTION: 0x001a3ea0 (NONMATCHING near-miss, every loop/store sequence identical: ours pushes ebx/ebp/esi at entry where the game pushes only esi first and ebx/ebp lazily, and zeroes m_removedRing through an LEA ESI base where the game stores [eax+off] directly; tried: memset vs dword loop for the ring (loop gives ECX zero, the game uses an EDX zero), laneMask loop as i<N vs the n/i double IV (double IV matches the game))
+// FUNCTION: 0x001a3ea0 (NONMATCHING near-miss, every loop/store sequence identical: ours pushes ebx/ebp/esi at entry where the game pushes only esi first and ebx/ebp lazily, and zeroes m_removedRing through an LEA ESI base where the game stores [eax+off] directly; best score 27 with explicit dword stores or an 8-trip loop for the ring (memset scored 51); both still give an ECX zero where the game uses a separate EDX zero; tried: memset vs dword loop for the ring, laneMask loop as i<N vs the n/i double IV (double IV matches the game))
 void CTrafficWorld::Init()
 {
     m_seedB = 0x02B9D6F8;
@@ -318,7 +318,11 @@ void CTrafficWorld::Init()
     }
     m_removedHead = 0;
     m_removedTail = 0;
-    memset(m_removedRing, 0, sizeof(m_removedRing));
+    {
+        unsigned *ring = (unsigned *)m_removedRing;
+        for (int i = 0; i < 8; i++)
+            ring[i] = 0;
+    }
     m_routeCursor = (CTrafficCar *)m_cars[0];
     m_pad36398 = 0;
     m_removedRingPos = 0;
