@@ -562,7 +562,7 @@ float __stdcall Func_10A490(CHitCar *carB, CHitCar *carA, const CVec4 *point, co
     return j;
 }
 
-// FUNCTION: 0x00109190 (NONMATCHING the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; tried: memory-order stores, zeros-first, b-first, construct order, row reference)
+// FUNCTION: 0x00109190 (NONMATCHING the b store (+0x24) is scheduled after the c store instead of before the +0x30/+0x34 zeros, the original re-leas the rt address after the Mat3Transpose call (real callee keeps EAX) and shares one Mat3Mul result slot (0x74) for both products; same sibling as 0x121EB0; the m_basis load is hoisted above the diagonal stores (game: after); the Mat3Mul call set-up differs because our 0x109040 takes b=ECX/slot pushed where the game has slot=EAX, a=EDX, b pushed; tried: memory-order stores, zeros-first, b-first, construct order, row reference, forceinline SetDiag(CMat3&), CMat3* / float* store pointer, copy-construct r/rt, per-row basis copy; suspect: Mat3Mul's declaration (maybe a CMat3 member taking b) fixes the call set-up; best score 39)
 void CVehicle::Func_109190(float a, float b, float c)
 {
     CVehicleTensor *v = (CVehicleTensor *)this;
