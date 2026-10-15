@@ -142,7 +142,9 @@ bool COnlineScreen3ABF34::Open(int arg)
 // text at +8, `unused` at esp+0xC, out at +0x10, sz/origin shared at +0x18 and the sprite at +0x20; ours has
 // unused sharing text's +8, sz at +0x10, out/origin at +0x18, and the MaxF temps move with them.
 // Tried: text[] block-scoped (fixed the frame), spr+origin block-scoped, out before sz, ctx derived from the cell,
-// out in its own block (23->18, kept), whole tail in a block (21), origin reused as sz (29), text[6/8/16] (20/20/23).
+// out in its own block (23->18, kept), whole tail in a block (21), origin reused as sz (29), text[6/8/16] (20/20/23);
+// sv17_01: out at function scope (21), sz in the spr block (23), no sz/use spr.size (31), text at function scope (29),
+// origin in its own inner block (18, no change), 600 s permuter (no gain).
 // Suspect: unused/out slot order comes from a different local structure around FeDrawCellText (maybe an inline helper).
 // Back to the row list (state 1): closes the pop-up widgets and the heap block of the box widget, then
 // shows the page number "20" in the title text and re-lays the box and the scroll bar out around it.
