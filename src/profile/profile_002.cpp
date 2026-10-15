@@ -59,8 +59,9 @@ struct SSessionView
     char    pad80[0x94 - 0x80];
     char    pickedColour;               // +0x94
 };
-// The session from +8 on: colours at +0x70 (4 bytes per player).
-struct SSessionBase8 { char pad00[0x70]; char colour[2][4]; };
+// The session from +8 on: car ids at +8, colours at +0x70 (4 bytes per player). FillRecordRow reads
+// both through one session+8 pointer (the game's `add edi,8` scheduled after the car-id loads).
+struct SSessionBase8 { char pad00[8]; CgsID car[2]; char pad18[0x70 - 0x18]; char colour[2][4]; };
 extern UTF16 g_playerNames[][18];       // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
 
 // WStrNCpy(dst, src, 9) expanded inline (the game calls the plain function in one place).
@@ -174,7 +175,7 @@ void __stdcall ResetEventRecords(SRecords *records)
     }
 }
 
-// FUNCTION: 0x0001e5f0 (NONMATCHING only the colour read: the game keeps session+8 in EDI (add edi,8 after the car-id loads) and reads [edi+player*4+0x70], here folded to [edi+player*4+0x78]; tried: view struct at +8, early/late tail local, pointer-bump of session, id local)
+// FUNCTION: 0x0001e5f0
 // Fill a row with the player's name, car, colour, slot and a date stamp (EBX = player, ESI = row).
 void FillRecordRow(int player, SRecordRow *row)
 {
@@ -183,9 +184,9 @@ void FillRecordRow(int player, SRecordRow *row)
     } else {
         CopyName(row->name, g_playerNames[player]);
     }
-    SSessionView *session = (SSessionView *)g_session;
+    SSessionBase8 *session = (SSessionBase8 *)((char *)g_session + 8);
     row->car = (char)FindCarIndex(session->car[player]);
-    row->colour = ((SSessionBase8 *)((char *)session + 8))->colour[player][0];
+    row->colour = session->colour[player][0];
     row->player = (char)player;
     SYSTEMTIME st;
     GetSystemTime(&st);
