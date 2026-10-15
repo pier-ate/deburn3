@@ -1428,7 +1428,7 @@ struct SSetVoiceRaw
     unsigned char  noScale;             // +0x3F
 };
 
-// FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z (NONMATCHING only XMM register numbers: the game keeps the frequency in XMM1 and the hoisted 0.0 in XMM2, ours the reverse, which re-homes the flags&0x10 arms' temporaries and the shared RwSoundSetParam tail; tried: group volume loaded first (fixed the entry), !(f<0), ternary clamp, one shared scale local)
+// FUNCTION: 0x001cc3e0 ?SetParams@CVoice@@QAEXPBUCSoundParams@@@Z (NONMATCHING only XMM register numbers: the game keeps the frequency in XMM1 and the hoisted 0.0 in XMM2, ours the reverse, which re-homes the flags&0x10 arms' temporaries and the shared RwSoundSetParam tail; tried: group volume loaded first (fixed the entry), !(f<0), ternary clamp, one shared scale local; p591: level inlined at each use (160 lines), level declared inside the if (212), level*m_20 operand order (184), all worse than the current)
 void CVoice::SetParams(const CSoundParams *params)
 {
     SSetVoiceRaw *v = (SSetVoiceRaw *)this;
