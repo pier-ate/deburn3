@@ -563,15 +563,15 @@ static __forceinline CVec4 SlabCross(const CVec4 &prev, const CVec4 &cur, float 
     return r;
 }
 
-// FUNCTION: 0x001b09c0 (NONMATCHING only the prologue order (original loads n,axis,src into EDX/ECX/EBX first and keeps n in EDX) and the loop-top src/axis registers swapped (ECX/EBX); the body/schedule otherwise matches; tried: CONV_STACK on the ints, pointer-walking out, pv double-read prologue, branch prev index, operator* blend, SlabCross returning CVec4, count++ before store)
+// FUNCTION: 0x001b09c0 (NONMATCHING prologue only: game keeps n in EDX and loads dst after the loop guard, ours keeps n in ESI and loads dst at entry; tried: count init before prevSide = 37->19, dst walked directly instead of an out copy = 15, CONV_STACK n on/off, src[n-1] form of pv; suspect: dst load hoist / n home, maybe a do-while or explicit n>0 guard; best score 15)
 int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float hi)
 {
     CONV_STACK(dst);
     CONV_STACK(src);
-    CONV_STACK(n);
     CONV_STACK(axis);
     const float *f = (const float *)src;
-    const float *pv = &f[(n - 1) * 4 + axis];
+    const float *pv = &((const float *)&src[n - 1])[axis];
+    int count = 0;
     int prevSide;
     if (lo > *pv)
         prevSide = 1;
@@ -579,8 +579,6 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float 
         prevSide = 2;
     else
         prevSide = 0;
-    int count = 0;
-    CVec4 *out = dst;
     for (int i = 0; i < n; i++) {
         const CVec4 *cur = &src[i];
         float val = f[i * 4 + axis];
@@ -596,22 +594,22 @@ int ClipPolyAxis(CVec4 *dst, const CVec4 *src, int n, int axis, float lo, float 
             float inv = 1.0f / (val - prevVal);
             if (prevSide == 1) {
                 count++;
-                *out++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+                *dst++ = SlabCross(*pp, *cur, lo, prevVal, inv);
             } else if (prevSide == 2) {
                 count++;
-                *out++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+                *dst++ = SlabCross(*pp, *cur, hi, prevVal, inv);
             }
             if (side == 1) {
                 count++;
-                *out++ = SlabCross(*pp, *cur, lo, prevVal, inv);
+                *dst++ = SlabCross(*pp, *cur, lo, prevVal, inv);
             } else if (side == 2) {
                 count++;
-                *out++ = SlabCross(*pp, *cur, hi, prevVal, inv);
+                *dst++ = SlabCross(*pp, *cur, hi, prevVal, inv);
             }
         }
         if (side == 0) {
             count++;
-            *out++ = *cur;
+            *dst++ = *cur;
         }
         prevSide = side;
     }
