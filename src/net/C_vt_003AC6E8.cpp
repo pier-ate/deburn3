@@ -831,16 +831,31 @@ static inline float NormaliseFastInline(CVec4 &vec)
     return r;
 }
 
-// FUNCTION: 0x000ff160 AngleBetween (NONMATCHING original loads both vectors (EAX, ECX) before normalising either and keeps the second in XMM2; mine reloads b through EDX after the first normalise; tried: local order, __m128 loads first, copy-ctor, _mm_load_ps, swapped normalise order)
+static __forceinline __m128 NormFastV(__m128 a)
+{
+    __m128 sq = _mm_mul_ps(a, a);
+    __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
+    __m128 len = _mm_add_ss(sq, yzwx);
+    __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
+    len = _mm_add_ss(len, zwxy);
+    len = _mm_rsqrt_ss(len);
+    len = _mm_shuffle_ps(len, len, 0);
+    float r;
+    _mm_store_ss(&r, len);
+    return _mm_mul_ps(a, len);
+}
+
+// FUNCTION: 0x000ff160 AngleBetween
 // Angle in degrees between two vectors (a = EAX, b = ECX, result in XMM0): normalise copies,
-// clamped dot, acos (ACosDeg inlined).
+// clamped dot, acos (ACosDeg inlined). The normalise is a by-value __m128 helper (NormFastV):
+// the in-place CVec4& form made b reload after the first normalise.
 float AngleBetween(const CVec4 *a, const CVec4 *b)
 {
+    __m128 va = a->v;
+    __m128 vb = b->v;
     CVec4 na, nb;
-    na.v = a->v;
-    nb.v = b->v;
-    NormaliseFastInline(na);
-    NormaliseFastInline(nb);
+    na.v = NormFastV(va);
+    nb.v = NormFastV(vb);
     float c = ClampedDotR(na, nb);
     return (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
 }
