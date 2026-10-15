@@ -137,8 +137,8 @@ void C_vt_003AB498::Release()
     m_clip = 0;
 }
 
-// FUNCTION: 0x000d0440 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
-// NONMATCHING: block layout only; the game places the shared `return false` between the last test and the text scroll (jb to the scroll), here the scroll falls through. Every instruction otherwise matches.
+// FUNCTION: 0x000d0440
+// The shared `return false` sits after the last test: one `fail:` label reached by goto from the first arm.
 // Moves the highlight down a line, scrolling the text once the highlight reaches the bottom.
 bool C_vt_003AB498::ScrollDown()
 {
@@ -152,6 +152,7 @@ bool C_vt_003AB498::ScrollDown()
             m_cursor->pos = p;
             return true;
         }
+        goto fail;
     } else {
         CFeSpriteDef *cursor = m_cursor;
         if (cursor->size.y + m_cursorY + s_lineHeight < frame->pos.y + frame->size.y) {
@@ -161,14 +162,15 @@ bool C_vt_003AB498::ScrollDown()
             return true;
         }
         CVec2 p = text->pos;
-        if (m_clip->pos.y - (text->size.y - m_clip->size.y) < p.y) {
-            p.y = p.y - s_lineHeight;
-            text->pos = p;
-            s_window.firstLine = (short)((int)((m_origin.y - p.y) / s_lineHeight) - 1);
-            return true;
+        if (m_clip->pos.y - (text->size.y - m_clip->size.y) >= p.y) {
+        fail:
+            return false;
         }
+        p.y = p.y - s_lineHeight;
+        text->pos = p;
+        s_window.firstLine = (short)((int)((m_origin.y - p.y) / s_lineHeight) - 1);
+        return true;
     }
-    return false;
 }
 
 // FUNCTION: 0x000d0560
