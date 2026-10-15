@@ -597,8 +597,9 @@ int __stdcall BreakerSlotShare(CBreakerState *state, volatile int slot)
                     if (!(*t > 0.0f)) {
                         add = false;
                     } else {
+                        float k = g_k3A69C4;
                         int sw = slot == 0;
-                        if (*t >= 0.1f)
+                        if (!(k > *t))
                             frac = *t / (((float *)state->m_times)[sw * 0x42 + i] + *t);
                         id = (int)((float)id * frac);
                     }
