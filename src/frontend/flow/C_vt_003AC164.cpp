@@ -70,6 +70,23 @@ void __stdcall FlowState164_6EBA0(int result, C_vt_003AC164 *state)
     }
 }
 
+// Result handler of the mode 4 (list) sub-screen: same body as FlowState164_6EBA0, so the
+// linker's identical-COMDAT folding gives both the address 0x6EBA0 (no address of its own).
+void __stdcall FlowState164_Mode4(int result, C_vt_003AC164 *state)
+{
+    CONV_STACK(state);
+    switch (result) {
+    case 0x24:
+        g_menuFlow.SetState(kState_6F8, 1);
+        break;
+    case 1:
+    case 3:
+        View(state)->m_mode = 2;
+        OnlineFriendsActivate(&g_screenMgr.m_sD020);
+        break;
+    }
+}
+
 static inline COnlineScreen3AC0F0 *FriendsScreen()
 {
     return reinterpret_cast<COnlineScreen3AC0F0 *>(&g_screenMgr.m_sD020);
@@ -147,7 +164,8 @@ void FlowState164_6E950(int result, C_vt_003AC164 *state)
     }
 }
 
-// FUNCTION: 0x0006e730 ?OnMessage@C_vt_003AC164@@ (NONMATCHING only the mode 3 / mode 4 result blocks: the game has two identical `push ecx; call 0x6EBA0` blocks, ours merges them into one (the jump table has 3 targets, 15 bytes shorter, so later branch offsets differ); tried: separate case labels)
+// FUNCTION: 0x0006e730 ?OnMessage@C_vt_003AC164@@
+// The two identical `push ecx; call 0x6EBA0` blocks are two different handlers folded by the linker.
 // The online hub state: entering it from the lobby state (kState_6F8) reopens the sub-screen of the
 // sub-state it was left in, entering it from kState_928 (the card / profile state) starts the buddy
 // login and opens the list screen; sub-screen results go to the handlers above.
@@ -204,7 +222,7 @@ void C_vt_003AC164::OnMessage(int msg, int a, int b, int c)
             FlowState164_6EBA0(b, this);
             return;
         case 4:
-            FlowState164_6EBA0(b, this);
+            FlowState164_Mode4(b, this);
             return;
         default:
             FlowState164_6E950(b, this);
