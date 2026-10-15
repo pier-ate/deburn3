@@ -154,6 +154,41 @@ def tool_brief(block):
     return f"{block.get('name')}: {s}"[:120]
 
 
+_STATUS = re.compile(r"^\s*(0x[0-9a-fA-F]+) \S+: (MATCH|differs)")
+_ATTEMPT = re.compile(r"(0x[0-9a-fA-F]+) attempt \d+: (?:score (\d+)|MATCH)")
+_DIFF = re.compile(r"diff: score (\d+)")
+
+
+def session_scores(text, vas):
+    """The scores a tool result reports for the session's own functions, in order (0 = MATCH).
+
+    A harness or tryfn listing can hold every function of the TU: each `diff: score N` line belongs to the status
+    line (`0x<va> sym: MATCH|differs`) that follows it, and tryfn's `0x<va> attempt N: score S` line names its
+    function. Anything about another function is left out (sv6_01, 2026-10-15: a sibling's `diff: score 0` in a
+    whole-TU listing the agent read back showed as the session's score)."""
+    want = {int(v) for v in vas}
+    out, pending = [], None
+    for line in text.splitlines():
+        m = _DIFF.search(line)
+        if m:
+            pending = int(m.group(1))
+            continue
+        m = _ATTEMPT.search(line)
+        if m:
+            if int(m.group(1), 16) in want:
+                out.append(int(m.group(2)) if m.group(2) else 0)
+            continue
+        m = _STATUS.match(line)
+        if m:
+            if int(m.group(1), 16) in want:
+                if m.group(2) == "MATCH":
+                    out.append(0)
+                elif pending is not None:
+                    out.append(pending)
+            pending = None
+    return out
+
+
 def _rel(p):
     p = (p or "").replace("\\", "/")
     root = ROOT.replace("\\", "/")
@@ -308,7 +343,7 @@ STOP = ("SUPERVISOR: the turn budget for this session is spent. Finish now, in a
         "RESULT lines.")
 
 
-def run_claude(name, text, a, outdir, live=None):
+def run_claude(name, text, a, outdir, live=None, vas=()):
     """Run one headless session; return (final text, usage stats, stopped reason or '').
     The prompt goes in as a stream-json user message and stdin stays open: at --soft-turns the supervisor sends STOP
     (sv1: two of six sessions ran to the hard limit; the try budget in the prompt didn't hold, because the agent
@@ -343,12 +378,9 @@ def run_claude(name, text, a, outdir, live=None):
                 for c in (o.get("message") or {}).get("content") or []:
                     body = c.get("content") if isinstance(c, dict) else None
                     body = " ".join(x.get("text", "") for x in body if isinstance(x, dict)) if isinstance(body, list) else (body or "")
-                    # agents often pipe tryfn through grep/tail, which can drop the diff line; tryfn's attempt line
-                    # ("0x<va> attempt N: score S") names the address and survives those filters
-                    sc = re.findall(r"diff: score (\d+)|attempt \d+: score (\d+)", body)
-                    sc = [a or b for a, b in sc]
-                    if sc or re.search(r"attempt \d+: MATCH", body):
-                        live.score(name, int(sc[-1]) if sc else 0)
+                    sc = session_scores(body, vas)
+                    if sc:
+                        live.score(name, sc[-1])
             if o.get("type") == "assistant":
                 m = o["message"]
                 msgs[m.get("id")] = m.get("usage") or {}
@@ -466,7 +498,7 @@ def session(k, tu, group, a, outdir, live=None):
     if live:
         live.set(name, state="running", started=time.time())
         live.event(name, f"Started a fresh {a.model} session with the context pack for {tu}", "info")
-    final, stats, stopped = run_claude(name, text, a, outdir, live)
+    final, stats, stopped = run_claude(name, text, a, outdir, live, vas)
     if live:
         live.set(name, state="checking", stopped=stopped, **{k_: stats[k_] for k_ in ("turns", "seconds", "cache_read")})
         live.event(name, f"Session ended after {stats['turns']} turns; the supervisor checks the result itself", "info")
