@@ -5,7 +5,7 @@
 #include "frontend/fescreen.h"
 #include "frontend/widgetmgr.h"
 
-// FUNCTION: 0x00070b40  (NONMATCHING: the game pushes the Setup call's this (0x555A88) after the four SetCurrentScreen stores, we push it before them; tried: SetCurrentScreen inline/manual, store order x6, widget pointer local, m_flag position)
+// FUNCTION: 0x00070b40  (NONMATCHING: the game pushes the Setup call's this 0x555A88 after the four SetCurrentScreen stores, we push it before them; the game also stores g_feCurrentScreen first, which only the SetCurrentScreen order gives but then the push moves further: score 8; tried: SetCurrentScreen inline/manual, store order x6, widget pointer local, m_flag position x4, text local, Setup with an __int64 id param; suspect: scheduling from aliasing of g_fe_559F8C/g_screenMgr or the Setup stand-in; best score 6)
 bool C_vt_003AC064::Show(int index)
 {
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
