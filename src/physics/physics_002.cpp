@@ -3129,6 +3129,12 @@ void __stdcall PartBoxFit(SPartBoxPts *box, SPartVertRefEx *ref, const float *sc
 // p569 (esc58 group 2): this body keeps aligned locals; Func_12BEB0 reaches Func_12AD10 -> Func_14ECB0 (pos=EBX), so it is
 // called through a wrapper that holds no aligned object (esc44) and the subtree keeps its register parameters.
 static __forceinline void HitPartLoad(CPartDyn *d, float a, float b) { d->Func_12BEB0(a, b); }
+// esc83: EdgeDots (a, b, c in EAX/ECX/EDX) called straight from this aligned body gets c on the stack (R11);
+// the same wrapper form keeps its three register parameters (0x12D280).
+static __forceinline void HitEdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o, float *n)
+{
+    EdgeDots(a, b, c, o, n);
+}
 // FUNCTION: 0x0012e4d0 ?Func_12E4D0@CPartDyn@@QAEXXZ (NONMATCHING MVP draft from the disassembly; this=EAX)
 // One hit on the car body: below 0.0002 nothing; a model without hinge data (+0xAC0) only scales the panels
 // (0x12C530). Otherwise, unless the hit is the airborne case (0x12E450: the flaps open, 0x1298B0), the two parts
@@ -3173,8 +3179,8 @@ void CPartDyn::Func_12E4D0()
                 CVec4 p = ((CPartFxEnd *)fx)->PartAnchor(wide, 1);
                 const CVec4 *c = &model->anchors[s].b;
                 float o1, n1, o2, n2;
-                EdgeDots(&model->anchors[ka].b, &p, c, &o1, &n1);
-                EdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, c, &o2, &n2);
+                HitEdgeDots(&model->anchors[ka].b, &p, c, &o1, &n1);
+                HitEdgeDots(&model->anchors[g_partPairTable[ka]].b, &p, c, &o2, &n2);
                 r1 = (o2 + o1) * 0.5f;
                 r2 = (n2 + n1) * 0.5f;
             }

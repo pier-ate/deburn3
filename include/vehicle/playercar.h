@@ -173,6 +173,18 @@ public:
 
     CVec4 VelocityAt(const CVec4 *p) const;     // 0x1066A0 (this=ECX, return slot=EAX, p on the stack, ret 4): m_B0 + m_D0 x (p - position)
 
+    // esc83: CCarFields::ZeroForces written as a CPlayerCar member with plain __m128 stores. Stores made
+    // through the base-class `this` (CCarFields::ZeroForces) keep a later vptr load below them; here the
+    // vptr load for a following virtual call can be scheduled above them, as the game does (0x10F8A0).
+    void ZeroForcesV()
+    {
+        m_impulse.v = _mm_setzero_ps();
+        m_angImpulse.v = _mm_setzero_ps();
+        m_force.v = _mm_setzero_ps();
+        m_torque.v = _mm_setzero_ps();
+        m_130.v = _mm_setzero_ps();
+    }
+
     void Func_10F370(int arg);          // 0x10F370 (p255_veh; this=ECX, arg on the stack, ret 4; slot 0 of C_vt_003B1138): per-frame input/replay step
     void Func_104A90(int arg);          // 0x104A90 (this=ECX, arg on the stack, ret 4; virtual slot 0 of the shared car interface)
     void Func_105BD0();                 // 0x105BD0 (this=ESI; not decompiled; holds an aligned frame)

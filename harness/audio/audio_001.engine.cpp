@@ -77,13 +77,15 @@ struct CEngineView
 };
 
 float g_mix[4];
+unsigned char g_freeList[16];
+int g_freeCount;
 
 void CEngineVoice::Update()
 {
     if (!active)
         return;
+    active = false;         // esc83: this used only before the call -> EAX, as 0x1CB7E0
     g_hook();
-    active = false;
 }
 
 void CStream::Flush() { g_hook(); handle = 0; }
@@ -116,8 +118,7 @@ void CPlayer::Update(float b, float a, float t, float d)
         if (c->state == 3) {
             g_hook();
             c->state = 0;
-            list[count] = i;
-            count++;
+            g_freeList[g_freeCount++] = i;  // esc83: off `this`, so the channel walker takes ESI and this EDI (0x1CD620)
         }
     }
     active = 0;
@@ -129,8 +130,12 @@ void CPlayer::Update(float b, float a, float t, float d)
 void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 {
     CEngineView *e = (CEngineView *)this;
-    for (unsigned i = 0; i < e->numListeners; i++)
-        e->listeners[i]->Update();
+    // esc83: walk the listeners through a pointer to the set, as the matched original does
+    // (src/cg1/audio/audioengine.cpp): the original indexes [edi+esi*4+0x520] with this in EDI.
+    struct CListenerSetView { CListener *items[2]; unsigned count; };
+    CListenerSetView *ls = (CListenerSetView *)((char *)this + 0x520);
+    for (unsigned i = 0; i < ls->count; i++)
+        ls->items[i]->Update();
     for (CVoiceNode *n = e->voices; n; n = n->next)
         n->voice.Update();
     e->streams.Update();

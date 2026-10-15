@@ -19,6 +19,20 @@ inline float MinSS(float a, float b)
 #endif
 }
 
+// cvttss2si in inline asm (esc83): the operand is a memory variable, so the product is stored and
+// converted from its slot (`movss [x],xmm0; cvttss2si eax,[x]`, 0x152B00). Result left in EAX.
+#if defined(_M_IX86)
+#pragma warning(push)
+#pragma warning(disable : 4035)
+inline int TruncSS(float f)
+{
+    __asm cvttss2si eax, f
+}
+#pragma warning(pop)
+#else
+inline int TruncSS(float f) { return (int)f; }
+#endif
+
 struct CDspFilter
 {
     int      m_mode;                    // +0x00 (1 = filter parameters are live)
@@ -37,13 +51,12 @@ struct CDspFilter
     void Commit();                      // 0x00152CC0 (this=ESI): pushes the parameters (0x20A1B0); added by W4F
 };
 
-// NONMATCHING: the game stores the product back to the argument's stack slot and converts from
-// memory (`movss [x],xmm0; cvttss2si eax,[x]`); this converts straight from XMM0. Tried: writing
-// back into x, a by-reference converter, explicit asm, an Abs-style asm min.
+// The game stores the product back to the argument's stack slot and converts from memory
+// (`movss [x],xmm0; cvttss2si eax,[x]`): the conversion is inline asm too (TruncSS; esc83 MATCH
+// 0x152B00, 0x152B50).
 inline int CDspFilter::ToFixed(float x)
 {
-    float v = MinSS(x, 1.0f) * 8388607.0f;
-    return (int)v;
+    return TruncSS(MinSS(x, 1.0f) * 8388607.0f);
 }
 
 

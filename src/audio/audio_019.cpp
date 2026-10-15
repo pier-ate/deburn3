@@ -101,10 +101,11 @@ int SDspFilterSlot::Create(int index, void *effects, int id, int idArg)
 }
 #endif
 
-// FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@ (NONMATCHING: product converted from XMM0, not from its stack slot)
+// FUNCTION: 0x00152b00 ?ToFixed@CDspFilter@@
+// esc83: the conversion is TruncSS (inline-asm cvttss2si on a memory operand, include/audio/dspfilter.h).
 HEADER_INLINE(int CDspFilter::ToFixed(float x))
 
-// FUNCTION: 0x00152b50 (NONMATCHING: inlined ToFixed, same difference)
+// FUNCTION: 0x00152b50
 void CDspFilter::SetGains(float a, float b)
 {
     m_gainA = ToFixed(a);

@@ -7,9 +7,8 @@
 #include "core/defs.h"
 #include "audio/soundmgr.h"
 
-// FUNCTION: 0x001354a0 ?Service@CSoundMgr@@ (NONMATCHING: the harness pushes this for 0x1CA530; the game passes it in EAX)
-// Every other instruction matches. The difference is the stand-in's convention, not this body:
-// LTCG gives the engine-update stand-in (harness/audio/audio_001.engine.cpp) `this` on the stack
-// or in EBX/EBP, while the real 0x1CA530 takes it in EAX and moves it to EDI. See
-// docs/research/wave1-audio-vehicle-camera.md.
+// FUNCTION: 0x001354a0 ?Service@CSoundMgr@@
+// The engine update 0x1CA530 takes this in EAX and copies it to EDI; its stand-in
+// (harness/audio/audio_001.engine.cpp) only gets that once its own callees have the original
+// conventions (voice update this=EAX, player update this=EDI; esc83).
 HEADER_INLINE(void CSoundMgr::Service())

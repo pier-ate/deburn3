@@ -12,7 +12,7 @@ volatile int g_sink;
 typedef void (*Hook)();
 extern Hook volatile g_hook;            // audio_001.engine.cpp
 extern "C" void AudioBeginFrame() { g_hook(); }
-extern "C" void AudioEndFrame() { g_hook(); }
+extern "C" void AudioEndFrame() { g_hook(); g_sink = 2; }     // distinct body: ICF folded it into AudioBeginFrame
 PIN_FUNC(AudioBeginFrame);
 PIN_FUNC(AudioEndFrame);
 

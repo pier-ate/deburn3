@@ -300,7 +300,20 @@ void CPlayerCar::Slot7()
         m_flags1353 |= 2;
 }
 
-// FUNCTION: 0x0010f7e0 (NONMATCHING vptr load not hoisted above the zero stores; xorps/1524 store order; tried: fields in a non-polymorphic base, base-pointer call)
+static __forceinline void ResetMotionF(CCarFields *f)
+{
+    f->m_1524 = 0;
+    f->m_D0.v = _mm_setzero_ps();
+    f->m_E0.v = _mm_setzero_ps();
+    float *v = &f->m_B0;
+    v[0] = 0.0f;
+    v[1] = 0.0f;
+    v[2] = 0.0f;
+    v[3] = 0.0f;
+    f->m_C0 = f->m_matrix->row[2];
+}
+
+// FUNCTION: 0x0010f7e0 (NONMATCHING only the m_1524 store sits before `xorps xmm0` (game: after it); esc83 fixed the vptr and m_matrix loads (ZeroForcesV, B0..BC through a float pointer in a CCarFields helper); tried: m_1524 in/out of the helper, after D0, .v zero stores)
 void CPlayerCar::FUN_10F7E0()
 {
     m_1160 = 0;
@@ -312,21 +325,14 @@ void CPlayerCar::FUN_10F7E0()
         m_wheels[i].m_60 = 0;
         m_wheels[i].m_28 = 0;
     }
-    m_1524 = 0;
-    m_D0 = CVec4(_mm_setzero_ps());
-    m_E0 = CVec4(_mm_setzero_ps());
-    m_B0 = 0.0f;
-    m_B4 = 0.0f;
-    m_B8 = 0.0f;
-    m_BC = 0.0f;
-    m_C0 = m_matrix->row[2];
-    ZeroForces();
+    ResetMotionF(this);
+    ZeroForcesV();
     Slot7();
 }
 
-// FUNCTION: 0x0010f8a0 (NONMATCHING vptr load not hoisted above the zero stores; tried: base-pointer call, zero var, memset, loop, member-pointer call, non-polymorphic aligned base)
+// FUNCTION: 0x0010f8a0
 void CPlayerCar::FUN_10F8A0()
 {
-    ZeroForces();
+    ZeroForcesV();
     Slot7();
 }

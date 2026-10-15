@@ -83,20 +83,29 @@ bool CollectSurfaceCallback(CMeshItem *item, CVtCar *car)
     return AddContactTri(item, car);
 }
 
-// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@ (NONMATCHING the game loads m_matrix into EAX right after the count store and forms pos with `lea esi,[eax+0x30]`, ours loads it late with `mov esi,[edi+0x204]; add esi,0x30`; m27: the xyz reads go through pos (the game's [esi]/[esi+4]/[esi+8]) and the z temp puts the g_contactLock store between z's load and store as in the game; tried: pos pointer local, matrix local, pos at the top, row[3] direct reads, statement orders; M38: a `CMatrix *mat = m_matrix` local after the count store, int-offset pos, direct row[3] reads: 13 -> 8 diff lines, the load still sinks to `mov esi,[edi+0x204]; add esi,0x30`)
+// Builds the probe point (matrix position, w = radius) and opens the contact lock. esc83: the matrix
+// arrives as an argument (`mov eax,[edi+0x204]` early, then `lea esi,[eax+0x30]`); written inline in the
+// caller the load is folded into `mov esi,[..]; add esi,0x30` next to its first use.
+static __forceinline void BeginSurfaceProbe(CVec4 *p, const CMatrix *mat, float w)
+{
+    const CVec4 *pos = &mat->row[3];
+    p->w = w;
+    p->x = pos->x;
+    p->y = pos->y;
+    float z = pos->z;
+    g_contactLock = 0;
+    p->z = z;
+}
+
+// FUNCTION: 0x00109d20 ?CollectSurfaces@CVtCar@@
 void CVtCar::CollectSurfaces()
 {
     m_contacts->count = 0;
     CMatrix *mat = m_matrix;
     char stream = m_stream;
     CVec4 p;
-    p.w = m_1CC;
+    BeginSurfaceProbe(&p, mat, m_1CC);
     const CVec4 *pos = &mat->row[3];
-    p.x = pos->x;
-    p.y = pos->y;
-    float z = pos->z;
-    g_contactLock = 0;
-    p.z = z;
     m_section = WorldSectionAt(&g_worldStreams[stream], pos);
     if (m_section == -1 && m_control != 1 && (void *)g_session == (void *)&g_crashSetup2P) {
         stream = 1 - stream;

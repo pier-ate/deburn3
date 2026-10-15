@@ -651,7 +651,7 @@ struct CRetireView
 };
 typedef char CheckOff_CRetireView[offsetof(CRetireView, busyMask6) == 0xE9CA0 ? 1 : -1];
 
-// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop; esc50_slots: instruction stream, reference counts and first references are identical in both, so the swap comes from the spill colouring of the webs; untried: no `s` variable at all (t->slots[i] at each of the 23 uses, the strided pointer then a compiler CSE temp))
+// FUNCTION: 0x00111850 RetireFinishedSlots (NONMATCHING only the two spill slots are swapped: the game keeps i at [esp+0x10] and the strided slot pointer at [esp+0x14], ours the reverse; every instruction otherwise identical; tried: do-while, for, slot pointer declared outside/walking, pointer-walk loop; esc50_slots: instruction stream, reference counts and first references are identical in both, so the swap comes from the spill colouring of the webs; esc83: no `s` variable at all (`#define s (&t->slots[i])`): far worse (49 operand, 15 moved), so the strided pointer is a named variable)
 // Retires every slot flagged dirty: releases its object, removes it from the tracking lists, unlinks it
 // and moves the last slot down over it (table=ESI).
 void RetireFinishedSlots(CRetireView *t)

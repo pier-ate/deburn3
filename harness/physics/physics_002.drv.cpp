@@ -44,6 +44,11 @@ static __declspec(noinline) void CallAnchor(CPartFxEnd *fx, bool wide, CVec4 *ou
 }
 CVec4 g_dA, g_dB, g_dC, g_dOut;
 float g_dF1, g_dF2;
+// esc83: EdgeDots from a helper with no CVec4 temporaries (CallDyn writes ClampToBounds' CVec4, R11).
+static __declspec(noinline) void CallEdgeDp(CVec4 *pa, CVec4 *pb, CVec4 *pc)
+{
+    EdgeDots(pa, pb, pc, &g_dF1, &g_dF2);
+}
 static __declspec(noinline) void CallSnd(CPartDyn *p)
 {
     p->Func_12BEB0(p->m_17c, p->m_180);     // 0x12eb04: push [edi+0x180]; push [edi+0x17c]; mov eax,edi
@@ -58,7 +63,6 @@ static __declspec(noinline) void CallDyn(CPartDyn *p, float t, CVec4 *bounds, CV
     if (p->Func_12E450())                   // 0x12e52e: mov esi,edi; call; test al,al
         g_sinkI++;
     p->Func_12C5F0();                       // 0x12eb7c: mov esi,edi; call
-    EdgeDots(pa, pb, pc, &g_dF1, &g_dF2);     // 0x12e665
     g_dOut = ClampToBounds(&g_dA, bounds);  // 0x129340 / 0x12dba6
     AddHit(p->m_150, p, &p->m_140, t);      // 0x12feba: edi = dir, esi = this
 }
@@ -239,6 +243,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(CPartFx *fx, int id, int part
     CallPairs(fx, dyn, part);
     CallNearest(fx, (CVec4 *)pa);
     CallDyn(dyn, t, bounds, pa, pb, pc, sel);
+    CallEdgeDp(pa, pb, pc);                 // 0x12e665 (not from CallDyn: its ClampToBounds CVec4 is an R11 object)
     CallSnd(dyn);
     CallP72(fx, part, pa, t, bounds, (CMatrix *)pb, (CMatrix *)pc);
     fx->MarkPart(id);                       // 0x129f97: esi = this, edi = id, both reused after
