@@ -56,16 +56,16 @@ void SetTrafficAudioParams(CTrafficAudioCar *car, const CTrafficAudioParams *par
     }
 }
 
-// FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@ (NONMATCHING: never matched; the known container-constructor convention gap, ltcg-conventions.md "Open questions": this in EDX here vs ESI in the game, m29 confirmed nothing else differs)
-// NONMATCHING: LTCG passes this in EDX and the dynamic initialiser tail-jumps; the original uses
-// ESI, saved by the initialiser 0x2BB180. The body is otherwise identical. (The annotation can't
-// carry "(NONMATCHING ...)" after an explicit symbol: harness.py's FUNC_RE then skips the function.)
+// FUNCTION: 0x00134f80 ??0CVehicleAudioMgr@@
+// `this` in ESI (saved by the initialiser 0x2BB180) because the sub-constructor 0x134FE0 is a COMDAT inline.
 // The base-class vtable stores (CVehicleSound/CVehicleSoundSet) are dead and vanish, as in the game.
 CVehicleAudioMgr::CVehicleAudioMgr()
 {
 }
 
 // FUNCTION: 0x00134fe0 ??0CVehicleAudioSet@@
-CVehicleAudioSet::CVehicleAudioSet()
+// An out-of-line inline (COMDAT, as an implicit constructor would be): its callers treat it as clobbering every
+// scratch register (R6b), which puts CVehicleAudioMgr's `this` in ESI as in the game.
+__declspec(noinline) inline CVehicleAudioSet::CVehicleAudioSet()
 {
 }
