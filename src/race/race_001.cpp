@@ -639,7 +639,7 @@ void FlowResetWeights(CFlowRecord *rec)
         rec->SumWeights((CFlowNode *)((char *)p - 0x14));
 }
 
-// FUNCTION: 0x00164830 (NONMATCHING: the original walks a pointer based at the entry's car member (best = esi-0x40) and reloads car->kind for the second test, ours bases the pointer on the entry and keeps kind in CL; rec arrives in ECX not EDX; tried: pointer do-while, index do-while/for, no car local, local kind, slot-struct walk)
+// FUNCTION: 0x00164830 (NONMATCHING: the original walks a pointer based at the entry's car member (best = esi-0x40) and reloads car->kind for the second test, ours bases the pointer on the entry and keeps kind in CL; rec arrives in ECX not EDX; tried: pointer do-while, index do-while/for, no car local, local kind, slot-struct walk, char kind local (44, same), switch case 1..4 (77, range check); suspect: an inline helper returning bool for the 1..4 test (untested); best score 44)
 // The entry of the record whose car is fastest (above 20 in display units), among cars of kinds
 // 1..4 that are inside the [0, 1.5) window; null if none (this=EDX).
 CFlowEntry *FlowFastestEntry(CFlowRecord *rec)
