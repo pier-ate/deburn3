@@ -694,16 +694,14 @@ void CLobbyClient::ClearGameRanked()
     LobbyApiSend(m_lobby, LOBBYCMD_GAMESET, g_lobbyRecord, LobbyCallback, this);
 }
 
-// FUNCTION: 0x001bbae0 (NONMATCHING match_m29: local n = g_lobbyMsgCount, store n-1 (register dec like the game); left: the game computes lea edx,[ecx+base] before loading the text pointer; tried: msg local, n-- statement)
+// FUNCTION: 0x001bbae0 (NONMATCHING regalloc: game builds the pointer with lea edx,[ecx+base] then loads text into ECX, ours loads text into EDX first and adds base to ECX; store order now = game; tried: n local, msg local, count-- forms, <<7/*0x80/&[0][off] indexing, struct row, store orders, if-wrapping; suspect: g_lobbyMsgCount unescaped in the harness (escaping it costs 0x1B9480); best score 14)
 bool CLobbyClient::PopMessage(char **text, int *size, int unused)
 {
-    int n = g_lobbyMsgCount;
-    if (!n)
+    if (g_lobbyMsgCount == 0)
         return false;
-    *text = g_lobbyMsgs[n];
-    n--;
-    g_lobbyMsgCount = n;
+    *text = g_lobbyMsgs[g_lobbyMsgCount];
     *size = 0x80;
+    g_lobbyMsgCount--;
     return true;
 }
 
