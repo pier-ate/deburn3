@@ -620,7 +620,7 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
     icon->score = slot;
 }
 
-// FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING digit loop, this-on-stack and call set-up match; the game loads tex0 early but derefs ->parent late (after the anchor copy), we hoist the whole parent load; the XMM4 zero register is reproduced since esc11 (the SetupFontText stand-in now clobbers XMM0-3 like 0x1C1B20, R8); tried: parent as int/sprite local, before/after the anchor)
+// FUNCTION: 0x00056200 ?CreateScoreObject@CStrikeIcon@@QAEXH@Z (NONMATCHING scheduling only: game loads tex0 before base.y and stores anchor.y after the addss, and loads g_font after the tex1 store; parent local declared after the anchor copy took 34 -> 32; tried: parent inline in the Alloc call 45, front local before anchor 32, split anchor.x/.y copy 69, parent before anchor 34; suspect: SetupFontText stand-in/arg scheduling; best score 32)
 void CStrikeIcon::CreateScoreObject(int score)
 {
     CONV_STACK_THIS();
@@ -638,8 +638,8 @@ void CStrikeIcon::CreateScoreObject(int score)
         score -= digit * div;
     } while (div > 1);
     *out = 0;
-    int parent = (int)((CHudSprite *)tex0)->parent;
     CVec2 anchor = base;
+    int parent = (int)((CHudSprite *)tex0)->parent;
     anchor.x = width * 0.5f + anchor.x + 12.0f;
     CHudSprite *spr = (CHudSprite *)dict->Alloc(parent, layerA);
     tex1 = spr;
