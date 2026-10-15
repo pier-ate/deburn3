@@ -109,7 +109,7 @@ void COnlineScreen3ABE04::Slot0()
     }
 }
 
-// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING only: the game pushes ESI at entry (lea edi,[esp+0x10]); ours shrink-wraps the ESI push before MenuAccept; all other instructions match; tried: || form, goto-update form, else-if chain, mode-first load)
+// FUNCTION: 0x00097b40 ?PollList@COnlineScreen3ABE04@@ (NONMATCHING regalloc/schedule only, same 214 insns: help text in ECX not EAX so the g_fe_46889C.text store sinks after push &list; ReportPlayer persona EDX vs ECX + textBank load order; back-path mode in EBP vs EAX; tried: || form, goto-update form, else-if chain, mode-first load, help pointer local, no mode/timer locals (41), stores per arm (29: fixes mode=EAX but moves timer store); suspect: scheduling/coalescing of this=EBP, not source shape; best score 25)
 void COnlineScreen3ABE04::PollList()
 {
     CONV_STACK_THIS();
