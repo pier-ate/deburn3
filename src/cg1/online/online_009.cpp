@@ -23,15 +23,23 @@ int CBuddyList::IsJoinable(const char *name, bool *joinable)
 }
 
 // The player's first message slot in use, or 0.
-static inline unsigned char *FirstLiveMsg(const SJoinMsgSlot *slots, int count)
+static inline unsigned char *FirstLiveIn(const SJoinPlayerView *player)
 {
-    for (int i = 0; i < count; i++)
-        if (slots[i].m_state == 2)
-            return slots[i].m_msg;
+    for (int i = 0; i < player->m_numMsgSlots; i++)
+        if (player->m_inSlots[i].m_state == 2)
+            return player->m_inSlots[i].m_msg;
     return 0;
 }
 
-// FUNCTION: 0x001be9b0  (NONMATCHING: loop setup differs (the game keeps the slot pointer in a register before the count test); logic matches)
+static inline unsigned char *FirstLiveOut(const SJoinPlayerView *player)
+{
+    for (int i = 0; i < player->m_numMsgSlots; i++)
+        if (player->m_outSlots[i].m_state == 2)
+            return player->m_outSlots[i].m_msg;
+    return 0;
+}
+
+// FUNCTION: 0x001be9b0
 void __stdcall ClearPendingSends(CPeerJoin *join)
 {
     if (!join->m_clearPending)
@@ -39,8 +47,8 @@ void __stdcall ClearPendingSends(CPeerJoin *join)
     for (int i = 0; i < join->m_session->m_numPlayers; i++) {
         SJoinPlayerView *player = join->m_session->m_players[i];
         if (player) {
-            unsigned char *in = FirstLiveMsg(player->m_inSlots, player->m_numMsgSlots);
-            unsigned char *out = FirstLiveMsg(player->m_outSlots, player->m_numMsgSlots);
+            unsigned char *in = FirstLiveIn(player);
+            unsigned char *out = FirstLiveOut(player);
             *in &= ~1;
             *out &= ~1;
         }
