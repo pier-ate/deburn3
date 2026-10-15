@@ -181,7 +181,7 @@ void CXNetLink::SendTo(const void *buf, int len, DWORD addr, WORD port)
         m_sendHook(buf);
 }
 
-// FUNCTION: 0x001b6310  (NONMATCHING: the game keeps separate epilogues for `return n` and the zero result)
+// FUNCTION: 0x001b6310  (NONMATCHING the game keeps separate epilogues: mov eax,edi for n, mov eax,ebx zero reg for select-fail; ours merges result=n into EBX; tried: direct return n + return 0/result, function-scope n, early return on select!=1 - all lose the EBX zero register, score 83; suspect: a zero-valued variable the game keeps in EBX that is not constant-propagated; best score 26)
 // Polls the socket; returns the datagram's size (0 when nothing arrived or on error).
 int CXNetLink::RecvFrom(void **buf, DWORD *addr, DWORD *port)
 {
