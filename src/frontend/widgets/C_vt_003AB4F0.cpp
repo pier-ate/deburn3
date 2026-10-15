@@ -430,7 +430,7 @@ void C_vt_003AB4F0::Func_BA1C0(float t)
     BA1C0Sprite(Raw<CFeSprite *>(0x40), g_fe_56FDA8, p, p * 0.0625f - base, flag, 1.0f, false, base, right, width);
 }
 
-// FUNCTION: 0x000ba990 (NONMATCHING only the `xor ebx,ebx` zero is scheduled after the m_67/m_66 stores and the +0x20 load (game: before them); this=EAX, the precomputed layer+k locals, the rolled do-while over +0x24/+0x38 and the m_65 store slot match; tried: layer locals in game lea order, m_65 after a copy of the +0x20 sprite (bool copy materialises setne), flag stores after the locals. M2 fixed a draft bug: +0x50 is freed in layer+5, not +1)
+// FUNCTION: 0x000ba990 (NONMATCHING only the `xor ebx,ebx` zero is scheduled after the m_67/m_66 stores and the +0x20 load (game: before them); this=EAX, the precomputed layer+k locals, the rolled do-while over +0x24/+0x38 and the m_65 store slot match; tried: layer locals in game lea order, m_65 after a copy of the +0x20 sprite (bool copy materialises setne), flag stores after the locals; sv46_03: ~20 orderings of the layer locals/m_67/m_66/m_65 stores, chained `m_67 = m_66 = true`, flags first, m_handle member vs copy local, indexed for loop - none moves the xor; suspect: scheduler tie on the constant-zero web, not source order; best score 8. M2 fixed a draft bug: +0x50 is freed in layer+5, not +1)
 // Closes the fader: frees its sprites (+0x20 layer, +0x4C/+0x58 layers 3/4, +0x50 layer 1, +0x54 layer 4, the
 // five +0x24 sprites in layer 1 and the five +0x38 sprites in layer 2).
 void C_vt_003AB4F0::Close()
@@ -444,10 +444,8 @@ void C_vt_003AB4F0::Close()
     m_66 = true;
     int layer3 = layer + 3;
     char *p = (char *)this;
-    void *&s20 = *(void **)(p + 0x20);
-    void *spr20 = s20;
     m_65 = false;
-    if (spr20) { g_feTexDict.Free(layer, spr20); s20 = 0; }
+    if (m_handle) { g_feTexDict.Free(layer, (void *)m_handle); m_handle = 0; }
     void *&s4c = *(void **)(p + 0x4C);
     if (s4c) { g_feTexDict.Free(layer3, s4c); s4c = 0; }
     void *&s58 = *(void **)(p + 0x58);
