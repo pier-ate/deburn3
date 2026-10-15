@@ -1487,7 +1487,7 @@ CVec4 TransformVec4(const CMatrix *m, const float *v)
 float g_fovMin = 25.0f;                                  // 0x003f7220
 // ==== end datadefs ====
 
-// FUNCTION: 0x001637c0 AddPoint (NONMATCHING: identical instructions but EAX/ECX swapped: the game keeps path in EAX and the key count in ECX, ours the reverse; tried: member vs free function, count local vs reloads, last-key pointer local)
+// FUNCTION: 0x001637c0 AddPoint (NONMATCHING: identical instructions, only EAX/ECX swapped: the game has path in EAX and the key count in ECX, ours path=ECX; tried: member vs free function, count local vs reloads, last-key pointer local, end pointer k=&keys[n] with k[-1] (fixed the add/[k-0x10] shape, 19->16); suspect: entry convention, untried: swap the param declaration order (p, path) or drop the keys copy local; best score 16)
 // Appends a key at p; the previous key's segment time is its distance to p, and the path length
 // grows by the previous segment time.
 void AddPoint(CCamPathObj *path, const CVec4 *p)
@@ -1497,8 +1497,8 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
     if (path->m_964 == 0) {
         len = 0.0f;
     } else {
-        CKey *last = &keys[path->m_964 - 1];
-        CVec4 d = Vec4Sub(last->pos, *p);
+        CKey *k = &keys[path->m_964];
+        CVec4 d = Vec4Sub(k[-1].pos, *p);
         __m128 sq = _mm_mul_ps(d.v, d.v);
         __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
         __m128 sum = _mm_add_ss(sq, yzwx);
@@ -1508,7 +1508,7 @@ void AddPoint(CCamPathObj *path, const CVec4 *p)
         t.v = _mm_sqrt_ss(t.v);
         float dist;
         _mm_store_ss(&dist, t.v);
-        last->dt = dist;
+        k[-1].dt = dist;
         len = keys[path->m_964 - 1].dt + path->m_960;
     }
     path->m_960 = len;
