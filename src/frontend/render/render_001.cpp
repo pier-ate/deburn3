@@ -16,7 +16,7 @@ void CFeSpriteDef::SetupButton(const CVec2 *anchor, const CVec2 *pivot, int id)
     draw = DrawFeButtonSprite;
 }
 
-// FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING: body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i)
+// FUNCTION: 0x000f2010 InitFeGlyphUvs (NONMATCHING: body identical except entry order: game `xor eax,eax; push esi; xor ecx,ecx`, ours `xor eax,eax; xor ecx,ecx; push esi`; tried: unrolled for, do-while, CVec2 locals (worse), float locals, y-first decl, hoisted rect temps, unsigned i; sv43_07: for/while (10), ++i<=10, two indices, UV pointer walk, hoisted scale locals, b-first decl, in-loop rect decls, n bound (all 2), inline GlyphUv helper (10-73), one shared rect (12); suspect: prologue scheduling of the two IV inits, not source-reachable; best score 6)
 // Converts the glyph pixel rectangles (position + size, 128x64 texture) to UVs. One caller (0x63050).
 void InitFeGlyphUvs()
 {
