@@ -1271,13 +1271,14 @@ void C_vt_003AB500::SetItemsOfType(int type, float value, int flag)
 
 extern int g_44D14C;                    // 0x0044D14C (profile_001.cpp)
 
-// FUNCTION: 0x000e7640 ?Func_E7640@C_vt_003AB500@@QAEXH@Z (NONMATCHING the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); 1 attempt, not pursued)
+// FUNCTION: 0x000e7640 ?Func_E7640@C_vt_003AB500@@QAEXH@Z (NONMATCHING the game has an `and esp,-16` EBP frame (entry-unaligned provider: its callees SetRowType/FeRowSetText/FeRowSetLabel/Func_E6CB0/FeRowRefreshItem all hold aligned frames) and keeps the index in EBX with the profile limit in [esp+0x14]; ours has no frame and uses EBP for the index; the control flow (mode 2 first, shared FindNextCar tail, two-row epilogue) and the callee argument sets are written from the disassembly, but five of the callees are this TU's own NONMATCHING bodies with other conventions (FeRowSetLabel spr on the stack); sv16_04: g_profile read once into `prof` at the top = the game's entry `mov eax,[g_profile]`, which moves mode to ECX (caller 0xE78B0 now MATCH); best score 263)
 // Adds the three "cars to unlock" rows of the summary for `mode` (0, 1 or 2): each one a slot with
 // its limit and request value, a text-and-label row of type 10, then the next car of that class
 // (and, when there is one, a second row for it).
 void C_vt_003AB500::Func_E7640(int mode)
 {
     int *req = (int *)&g_frontEndRequest;
+    char *prof = (char *)g_profile;
     int idx;
     int lim;
     int cur;
@@ -1285,7 +1286,7 @@ void C_vt_003AB500::Func_E7640(int mode)
     CFeSpriteDef *spr;
     switch (mode) {
     case 2:
-        lim = *(int *)((char *)g_profile + 0x44);
+        lim = *(int *)(prof + 0x44);
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
         Raw<int>(0x180 + idx * 4) = req[0x80 / 4];
@@ -1298,7 +1299,7 @@ void C_vt_003AB500::Func_E7640(int mode)
         cls = 10;
         break;
     case 1:
-        lim = *(int *)((char *)g_profile + 0x200) + g_44D14C;
+        lim = *(int *)(prof + 0x200) + g_44D14C;
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
         Raw<int>(0x180 + idx * 4) = req[0x7c / 4];
@@ -1312,7 +1313,7 @@ void C_vt_003AB500::Func_E7640(int mode)
         break;
     case 0:
     default:
-        lim = *(int *)((char *)g_profile + 0x40);
+        lim = *(int *)(prof + 0x40);
         idx = m_138;
         Raw<int>(0x1a0 + idx * 4) = lim;
         Raw<int>(0x180 + idx * 4) = req[0x78 / 4];
@@ -1337,7 +1338,7 @@ void C_vt_003AB500::Func_E7640(int mode)
     }
 }
 
-// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z (NONMATCHING only mode passed to Func_E7640 in EAX, game ECX; tried: dropping &g_fe_57198C from the driver escape array fixed the last call's load/store order 22->1; suspect: Func_E7640's own body (NONMATCHING, game switch is sub ecx,0/dec/dec with an and-esp frame) decides its entry register; best score 1)
+// FUNCTION: 0x000e78b0 ?Func_E78B0@C_vt_003AB500@@QAE_NH@Z
 bool C_vt_003AB500::Func_E78B0(int mode)
 {
     Func_E4A30();
