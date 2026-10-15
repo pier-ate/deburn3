@@ -1111,3 +1111,26 @@ Result: WStrFormat still loses EBX in the whole program (more aligned FormatInt 
 x differs 317): Slot0 0x819A0 differs -> masked-equal, UpdateUsers 0x1B64E0 (xnet, not touched; two loads swapped)
 masked-equal -> differs.
 
+## esc74 the CFeSprite::SetText reorder, reverted (2026-10-15)
+
+Goal: give SetText 0xF68E0 the game's convention (text=EAX, pivot=ECX; this, pos, colour, colour2, height, scale,
+flags, maxWidth on the stack, ret 0x20) by declaring it (text, pivot, pos, ...) instead of (pos, ..., maxWidth,
+pivot, text), so its final-link callers line up. The reorder cost 5 harness MATCHes (0x4F630, 0x51970, 0x520D0,
+0x59BD0, 0xC9370).
+
+- The losses were the HUD stand-in's convention, not the callers' frames: harness/hud/hud_standins.h's plain body
+  took pos=EAX and pushed text. `T *volatile` on pos/colour/colour2 (esc52) left text/pivot as the register
+  params but swapped (text=ECX); declaring (pivot, text, pos, ...) gave text=EAX, pivot=ECX and 4 of the 5 matched
+  again. CLapWidget::Refresh 0x51970 did not: register params declared first are evaluated last (right-to-left
+  argument order), which reschedules its first SetText call (this in EDX not ECX). The old order matches it.
+- The real body never takes text in a register, in any order and with any pinning (CONV_STACK on pos and on
+  every stack param, volatile params as a diagnostic, no pins, a game-like caller in the driver): pos or pivot
+  get EAX, text is the first stack param. The one form that registers text stores `t->text` before the
+  MeasureFeText call, which the game does not do. The HUD stand-in with nearly the same body does register
+  text, so the cause is in the body or in its callee MeasureFeText 0xF67B0 (NONMATCHING); unresolved.
+- Final link made with the reorder (build/finallink_esc74): 921 / 1385 / 1909, harness MATCH x differs 308
+  (esc73: 921 / 1378 / 1916; 317). The gain is p590_fe's 0x75DB0 group (0x6E220, 0x6E680, 0x6E6D0, 0x6EE90,
+  0x6F900, 0xB50C0); 0xF68E0 still reads text from [ebp+0xC] and 0x4F630 still differs at the call.
+- So the reorder was reverted (swapargs.py --order; the tree is HEAD again for every SetText file). Rule: before
+  a declaration reorder, check the callee's own entry with the new order (tryfn <callee>), and every harness caller.
+
