@@ -61,17 +61,19 @@ static __forceinline void InitEndpoint(SPeerEndpoint *ep)
     ep->c = 0;
 }
 
-// FUNCTION: 0x001b6900 (NONMATCHING 14 instrs: prologue scheduling only; the game stores 0x524/0x528/0x480 before `push ebx; or ebx,-1` and the other zero stores after the -1 stores, ours hoists all five zero stores up; tried: ResetAll call vs inline loop (inline needed), endpoint loop vs forceinline x3, slot-view cast, store order, w[] vs members)
+// FUNCTION: 0x001b6900
+// The 0x480 block is written through its own pointer: that keeps the game's store order around it.
 void SPeerLink::Init()
 {
     int *w = (int *)this;
     m_owner = 0;
     m_arg = 0;
-    w[0x480 / 4] = 4;
-    w[0x484 / 4] = -1;
-    w[0x488 / 4] = -1;
-    w[0x48C / 4] = -1;
-    w[0x490 / 4] = -1;
+    int *h = (int *)((char *)this + 0x480);
+    h[0] = 4;
+    h[1] = -1;
+    h[2] = -1;
+    h[3] = -1;
+    h[4] = -1;
     m_574 = 0;
     w[0x578 / 4] = 0;
     m_58C = 0;
