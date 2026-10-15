@@ -104,7 +104,7 @@ void CPartEffects::Func_12FEE0(CCarDef *def, CCarDamage *damage)
 typedef bool (C_vt_003B11C8::*PFN_18D0E0)();
 PIN_METHOD(C_vt_003B11C8, Func_18D0E0, PFN_18D0E0);
 // 0x1709F0 (both on the stack, ret 8): the AI driver's own copy of the road-position reset.
-void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d + toPoint; g_fp(); }
+void __stdcall C_vt_003B1204::Func_1709F0(C_vt_003B1204 *d, bool toPoint) { CONV_STACK(d); CONV_STACK(toPoint); g_sink = (int)d - toPoint; g_fp(); }   // '-': distinct from the 0x18C940 stand-in (ICF)
 bool g_752D33;                          // 0x00752D33
 PIN_FUNC(FindFreeRoadNode);             // the game's caller 0x1709F0 keeps ECX/EDX + 4 stack dwords
 // 0x18DD20 needs no pin: it is CModelBase::Slot2, virtual (esc56).

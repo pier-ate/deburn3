@@ -797,7 +797,7 @@ struct CSlot4View
     bool    m_27d8;                     // +0x27D8
 };
 
-// FUNCTION: 0x0018c820 (NONMATCHING only addressing: the game reaches g_playerFlows as g_race+0x28980 (loads [ecx+0x4cfb24] first, `lea ecx` after the null test), ours adds the base first; everything else identical incl. the aligned frame and the dead volatile-like local slot; tried: named CVec4 zero, volatile slot, if/else slot arms; needs g_playerFlows modelled as a CRaceObj member)
+// FUNCTION: 0x0018c820
 void C_vt_003B11A0::Slot4()
 {
     CLocalSlotView *volatile slot;
@@ -819,7 +819,7 @@ void C_vt_003B11A0::Slot4()
         ((C_vt_003B1204 *)this)->m_18fb = true;
     }
     CPlayerFlow *flow = &g_playerFlows[m_27d0];
-    if (CurrentStateId(flow) != 0xBA38E7C8878337FFui64) {
+    if (CurrentStateId(&g_playerFlows[m_27d0]) != 0xBA38E7C8878337FFui64) {
         if (!g_752D33 && ((CSlot4View *)this)->m_10d8 != 1 && ((CSlot4View *)this)->m_10d8 != 5)
             flow->Notify(0x11, 0);
         else
