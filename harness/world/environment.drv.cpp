@@ -26,7 +26,7 @@ PIN_METHOD(CPackedTexture, Fixup, PFN_Fixup);
 
 // 0x32DC0: position in EAX, colour in EDI (a local living across the calls takes ESI), size and
 // id on the stack.
-void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id)
+void SpawnFlare(const CVec4 *colour, const CVec4 *pos, float size, int id)
 {
     CONV_STACK(size);
     CONV_STACK(id);

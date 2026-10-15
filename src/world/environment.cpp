@@ -24,7 +24,7 @@
 #include "cg1/packedtexture.h"
 
 // 0x00032DC0 (eax = position, edi = colour, stack: size, id): spawns a lens flare.
-void SpawnFlare(const CVec4 *pos, const CVec4 *colour, float size, int id);
+void SpawnFlare(const CVec4 *colour, const CVec4 *pos, float size, int id);
 
 // FUNCTION: 0x00188880
 void CEnvironment::FixupPointers()
@@ -59,7 +59,7 @@ void CEnvironment::SpawnSunFlare()
         pos.z = m_sunDir[2];
         pos.w = e->m_30;
         colour = e->m_color;
-        SpawnFlare(&pos, &colour, 12.0f, m_90);
+        SpawnFlare(&colour, &pos, 12.0f, m_90);
     }
 }
 
@@ -564,12 +564,12 @@ void CEnvironment::SpawnFlareA()
         pos.z = m_sunDir[2];
         pos.w = e->m_30;
         *(SColour *)&colour = *(const SColour *)&e->m_color;
-        SpawnFlare(&pos, &colour, 12.0f, m_90);
+        SpawnFlare(&colour, &pos, 12.0f, m_90);
         FlushFlareA();
     }
 }
 
-// FUNCTION: 0x00188f80 (NONMATCHING scheduling only: same operations, but the game computes the entry base once (shl; add) before the sunDir y/z stores and loads the green lift late; also lea eax/edi order in the SpawnFlare call; tried: entry pointer vs direct m_entries[], colour construct orders, += form)
+// FUNCTION: 0x00188f80 (NONMATCHING scheduling only: the game holds pos.w in XMM0 across the colour copy and loads the green lift late, ours stores pos.w at once and adds the lift early; tried: entry pointer vs direct m_entries[], colour construct orders, += form, SpawnFlare(colour, pos) declaration order per R9b 4/4 sites (33->31, fixed the lea order); suspect: statement order of pos.w vs the colour copy; best score 31)
 void CEnvironment::SpawnFlareB()
 {
     if (m_14C && m_13C) {
@@ -580,7 +580,7 @@ void CEnvironment::SpawnFlareB()
         pos.w = m_entries[m_130].m_30;
         CVec4 colour = m_entries[m_130].m_color;
         colour.y = g_flareGreenLift + colour.y;
-        SpawnFlare(&pos, &colour, 12.0f, m_90);
+        SpawnFlare(&colour, &pos, 12.0f, m_90);
         FlushFlareB();
     }
 }
@@ -619,7 +619,7 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.z = m_sunDir[2];
             pos.w = m_entries[m_130].m_30;
             CVec4 colour = m_entries[m_130].m_color;
-            SpawnFlare(&pos, &colour, 12.0f, m_90);
+            SpawnFlare(&colour, &pos, 12.0f, m_90);
             FlushFlareB();
         }
         DrawEffectStripPass(5);
