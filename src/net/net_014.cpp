@@ -535,7 +535,7 @@ static __forceinline void AbortLobbyRequest(CNetSession *session)
     lobby->AbortRequest();
 }
 
-// FUNCTION: 0x000fe5f0 (NONMATCHING last branch: original stores +0x91B8/+0x30DCC, computes lea ecx, stores both g_fe bools, then loads the vtable; mine loads the vtable before the bool stores; tried: helper, local lobby ptr at top/mid/end, cast pointer, blk local)
+// FUNCTION: 0x000fe5f0
 // Leaves the online session screens (cdecl: unused, session); always succeeds.
 bool LeaveOnlineSession(int unused, CNetSession *session)
 {
