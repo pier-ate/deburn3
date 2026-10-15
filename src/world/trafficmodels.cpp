@@ -2449,7 +2449,7 @@ static __forceinline CDistanceTable *TakeTable(CRoadNode *node, int link, CTraff
     return node->m_tables[link];
 }
 
-// FUNCTION: 0x001a68d0 (NONMATCHING only the m_cursor SIB order: orig [esi+edi+0x10c], mine [edi+esi+0x10c]; tried: TakeTable with NextTable's body shape (count<=0 -> m_47=0xFF return 0; ++ then %=; null test; return reloaded table) = score 5; suspect: index written as integer address arithmetic or the helper being a CRoadNode member (cf. NextTable 0x1a6860); best score 5)
+// FUNCTION: 0x001a68d0 (NONMATCHING only the m_cursor SIB order: orig [esi+edi+0x10c], mine [edi+esi+0x10c]; tried: TakeTable with NextTable's body shape (count<=0 -> m_47=0xFF return 0; ++ then %=; null test; return reloaded table) = score 5; integer address arithmetic `(int)node + link + 0x10C` / `link + (int)node + 0x10C` (no change, canonicalised), param order (link, node) (13, worse); suspect: AssignLinkCars/TakeTable being CRoadNode members (cf. NextTable 0x1a6860); best score 5)
 // Assigns the node's link (and its distance table) to every car queued on the path of `link`, up to the
 // node's position. Custom convention: node=EDI, link=ESI (every caller is visible).
 void AssignLinkCars(CRoadNode *node, int link)
