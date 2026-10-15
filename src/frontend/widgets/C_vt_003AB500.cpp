@@ -461,7 +461,7 @@ void C_vt_003AB500::Func_E4990(int a, int index, int textIndex, CFeSpriteDef *sp
 
 extern CVec4 g_fe_4A3490;               // 0x004A3490
 
-// FUNCTION: 0x000e6cb0 (NONMATCHING: index (EDX in the game, copied to ESI) is left on the stack by LTCG here (ret 0xc, game ret 8); rest of the body matches in shape; tried: plain body, local copy of index, int-array stores)
+// FUNCTION: 0x000e6cb0 (NONMATCHING: index (EDX in the game, copied to ESI) is left on the stack by LTCG here (ret 0xc, game ret 8); spr pushed for Func_E6C40 instead of EBX (that callee's open FeRowSetLabel spr-on-stack problem), so type is cached in EBX; missing xorps xmm2 before Func_E46D0 (our E44D0 does not clobber XMM2); tried: plain body, local copy of index, int-array stores, sv27_08: CFeRowItem *item pointer for the two colour stores (gives the game's lea [edi+eax*4+0xc] form, 34->31), calling ProviderE6CB0 outside the CVec2 AlignedHelper (no change); suspect: E6C40/FeRowSetLabel conventions; best score 31)
 // Sets item `index` of the row up: a/b stored per item, then type and text; a type-0xB item gets
 // two extra sprites and its two sprites 3 and 4 coloured.
 void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
@@ -473,8 +473,9 @@ void C_vt_003AB500::Func_E6CB0(int a, int b, int index, int type, int textIndex)
     if (type == 0xb) {
         Func_E44D0(index, 3, 1);
         Func_E46D0(index, 0.0f, 4, 0xbf5);
-        m_items[index].m_10[3]->colour = g_fe_4A3490;
-        m_items[index].m_10[4]->colour = g_fe_4A3490;
+        CFeRowItem *item = &m_items[index];
+        item->m_10[3]->colour = g_fe_4A3490;
+        item->m_10[4]->colour = g_fe_4A3490;
     }
 }
 
