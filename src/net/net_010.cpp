@@ -11,10 +11,12 @@ void CNetPlayer::ResetMessages()
     }
 }
 
-// FUNCTION: 0x000FBF50  (NONMATCHING: store scheduling only. All instructions are the same; the
+// FUNCTION: 0x000fbf50 (NONMATCHING: store scheduling only. All instructions are the same; the
 // original interleaves the stores of the first two and last resets differently (`or eax,-1`
 // before the first store, `pop edi` before the last six). Array vs. explicit calls, pointer
-// forms and the Reset store order were tried.)
+// forms and the Reset store order were tried; sv33_08 also tried a for loop (not unrolled, 577),
+// a 4x5 / 5x4 unrolled loop (516), m[i] through a local pointer and a walked pointer (worse);
+// suspect: scheduler window position in the long store block; best score 42)
 void CNetSession::ResetMessages()
 {
     m_active = false;
