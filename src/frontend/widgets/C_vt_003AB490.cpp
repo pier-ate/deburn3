@@ -407,7 +407,7 @@ void Func_C8A60(int value, C_vt_003AB490 *w)
     }
 }
 
-// FUNCTION: 0x000c8bf0 (NONMATCHING the game's `dir > 3` exit is its own inline epilogue placed before the 0-2 block (jle over it, je to the store); here the early return jumps to a shared epilogue, so branch offsets differ; tried: else-if order, if (dir > 2) {if (dir != 3) return;} else {...})
+// FUNCTION: 0x000c8bf0
 // Shows the arrow `dir` (0-2) once the title has reached state 3 and records the new state.
 void C_vt_003AB490::SetArrow(int dir, short value)
 {
@@ -415,8 +415,9 @@ void C_vt_003AB490::SetArrow(int dir, short value)
         if (dir < 0)
             return;
         if (dir > 2) {
-            if (dir != 3)
-                return;
+            if (dir == 3)
+                goto store;
+            return;
         } else {
             Raw<unsigned char>(0x28) = 1;
             m_14 = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 2);
@@ -427,6 +428,7 @@ void C_vt_003AB490::SetArrow(int dir, short value)
                                                  g_feTexture46468C[dir], 0.0f);
             g_sfx.PlayMedal(dir, false);
         }
+    store:
         Raw<signed char>(0x26) = (signed char)dir;
         Raw<short>(0x24) = value;
     }
