@@ -2036,8 +2036,7 @@ void CNetPlayer::Func_101790(SRingEntry *e)
         return;
     if (!(e->m_flags & 4))
         return;
-    unsigned char ready = *(*(unsigned char **)((char *)this + 0x6f4) + 0x210);
-    if (!ready)
+    if (!*(*(char **)((char *)this + 0x6f4) + 0x210))
         return;
     NET_FIELD(int, 0x5dc) = e->m_stamp;
     Func_101120((const SCarPoseMsg *)e);

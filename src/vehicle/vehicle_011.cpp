@@ -25,9 +25,9 @@ bool CRaceResults::Init()
 // qsort order: racers ahead first.
 int CompareRacers(const void *a, const void *b)
 {
-    const CRacer *rb = *(CRacer *const *)b;
-    const CRacer *ra = *(CRacer *const *)a;
-    return RaceProgressAhead(&rb->progress, &ra->progress) ? -1 : 1;
+    CRacer *const *pb = (CRacer *const *)b;
+    CRacer *const *pa = (CRacer *const *)a;
+    return RaceProgressAhead(&(*pb)->progress, &(*pa)->progress) ? -1 : 1;
 }
 
 // Raw views of the racer fields used by the placement update (placeholder names).

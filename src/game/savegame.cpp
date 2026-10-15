@@ -101,7 +101,8 @@ void CSaveGame::Load(int slot)
     g_progress = m_slots[slot].progress;
     g_options = m_slots[slot].options;
     ResetProfile(profile);
-    *profile = m_slots[slot].profile;
+    SSaveSlot *s = &m_slots[slot];
+    *profile = s->profile;
     ApplyProfile(profile);
     memcpy(&g_recordsShown, &g_records, sizeof(g_records));
     m_loadTime = m_time;
