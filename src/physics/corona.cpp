@@ -407,7 +407,7 @@ void __stdcall FxSub17FFF0(CCoronaFx *fxArg, SFxCrashCarEx *carArg)
     } while (--count);
 }
 
-// FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING two diffs: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)
+// FUNCTION: 0x001803c0 ?UpdateEffects@SFxCrashCarEx@@ (NONMATCHING best score 45; sv38_03: main cause is the callee 0x181900 FxUpdatePoints convention - game passes car=EAX, pts=EDI, fx pushed and keeps fx in EBX, ours pushes pts+fx so fx lands in EDI and the wet/dmg/mp slots shift; `char sel` (callee param type) instead of signed char is score-neutral; also: wheel-state compare base/index swapped (same as 0x180520), and the final `racer->m_16c4 < 0.1f` loads the value into XMM0 and the constant into XMM1 (comiss xmm1,xmm0) where we do movss xmm0,const; comiss xmm0,[mem]; rest matches; tried: inline_depth(0) (calls operator= out of line), temp-ref row copy, MulOut helper, 0.1f > x, float locals for value/constant)
 // Matrix-carrying variant of FxCrashUpdate: with a racer matrix the wheel effect gets the car matrix
 // times it; the points are updated either with the crashing-vehicle effect or the racer's.
 void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
@@ -417,7 +417,7 @@ void SFxCrashCarEx::UpdateEffects(CCoronaFx *fx)
     const CMatrix *mp = 0;
     SFxPoints pts;
     FxPoints180650((const float *)(def + 0x5C), &pts);
-    signed char sel;
+    char sel;
     if (m_215 == 1)
         sel = slot->m_27d0;
     else
