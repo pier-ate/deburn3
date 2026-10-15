@@ -87,15 +87,17 @@ void FeSetPairAlpha(CFeSpritePair *pair, float alpha)
     pair->b->colour = c;
 }
 
-// FUNCTION: 0x000d76d0 ?CopyFrom@CFeFlashSprite@@QAEXPBU1@@Z  (NONMATCHING: the game copies the 0x20..0x37 block through `lea edx,[eax+0x20]` with ESI as the only temp and absolute [ecx+..] source offsets; ours copies via a source pointer (extra EDI/ESI); tried: member-wise stores, p = src->p, through a pointer, inline helper with 6 floats/ints)
+// FUNCTION: 0x000d76d0 ?CopyFrom@CFeFlashSprite@@QAEXPBU1@@Z
 void CFeFlashSprite::CopyFrom(const CFeFlashSprite *src)
 {
-    p = src->p;
+    CFeFlashParams *d = &p;
+    const CFeFlashParams *s = &src->p;
+    *d = *s;
     pos = src->pos;
     size = src->size;
     colour = src->colour;
-    p.m_2c = 1.0f;
     draw = FeDrawFlash;
+    p.m_2c = 1.0f;
 }
 
 // FUNCTION: 0x000d7610
