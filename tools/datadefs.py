@@ -122,14 +122,28 @@ def _declarators(stmt):
     return spec, decls
 
 
+def _real(files):
+    """Drop variants.py/permuter scratch copies (`_variant_*.cpp`): a supervisor session creates and deletes them
+    while other harness builds run, and every harness build reads this scan (harness -> datacheck -> datadefs), so a
+    file vanishing between the glob and the open failed unrelated TUs as "missing from results" (2026-10-16)."""
+    return [f for f in files if not os.path.basename(f).startswith("_variant_")]
+
+
+def _lines(f):
+    try:
+        return open(f, encoding="utf-8", errors="replace").read().splitlines()
+    except OSError:   # deleted since the glob
+        return []
+
+
 def declarations():
     """{identifier: [dict(file, line, spec, decl, addr)]} from `extern` statements in include/ and src/."""
     files = glob.glob(os.path.join(ROOT, "include", "**", "*.h"), recursive=True) + \
         glob.glob(os.path.join(ROOT, "src", "**", "*.h"), recursive=True) + \
         glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)
     out = collections.defaultdict(list)
-    for f in files:
-        for i, line in enumerate(open(f, encoding="utf-8", errors="replace"), 1):
+    for f in _real(files):
+        for i, line in enumerate(_lines(f), 1):
             m = re.match(r'\s*extern\s+(?:"C\+\+"\s+)?(?!"C")([^;{}]*\S)\s*;\s*(//.*)?$', line)
             if not m or "(" in m.group(1) and not re.search(r"\(\s*\*", m.group(1)):
                 continue   # not a single-line data declaration (function prototypes have params, no '(*')
@@ -176,8 +190,8 @@ def data_address_map():
     """{identifier: va} for every declared global with a known address (used by ltcgfull's data exports)."""
     syms = symbols_csv()
     out = dict(syms)
-    for f in glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True):   # file-scope definitions
-        for line in open(f, encoding="utf-8", errors="replace"):
+    for f in _real(glob.glob(os.path.join(ROOT, "src", "**", "*.cpp"), recursive=True)):   # file-scope definitions
+        for line in _lines(f):
             m = re.match(r'(?:static\s+|extern\s+)?([A-Za-z_][^;{}()]*\S)\s*(?:=[^;]*)?;\s*//\s*(?:0x)?0*([0-9A-Fa-f]{6})\b(.*)', line)
             if m and not line.startswith((" ", "\t")):
                 spec, decls = _declarators(m.group(1))
