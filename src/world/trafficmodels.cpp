@@ -187,7 +187,7 @@ __declspec(noinline) void CTrafficCar::GetFrame(float t, CTrafficFrame *out)
 // The body of CTrafficCar::Reset, also expanded inline by CTrafficWorld::ResetAll (0x1A10E0).
 static __forceinline void ResetCarFields(CTrafficCar *c)
 {
-    c->m_flags &= 0xE2;
+    unsigned char flags = c->m_flags & 0xE2;
     c->mode = 0;
     c->m_38 = 0;
     c->m_47 = 0xFF;
@@ -203,6 +203,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->m_1C = 0.0f;
     c->m_08 = 5.0f;
     c->m_0C = -5.0f;
+    c->m_flags = flags;
     c->m_4A = 0xFF;
     c->m_lateral = 0.0f;
     c->stopDistance = -1.0f;
@@ -219,7 +220,7 @@ static __forceinline void ResetCarFields(CTrafficCar *c)
     c->m_3E = 0xFFFF;
 }
 
-// FUNCTION: 0x001a0940 (NONMATCHING flags byte: original loads, ands and stores 0x4B separately in BL instead of one RMW; tried: bitfields, &= 0xE2, flags = flags & 0xE2)
+// FUNCTION: 0x001a0940
 void CTrafficCar::Reset()
 {
     ResetCarFields(this);
