@@ -750,12 +750,27 @@ void BlurSlotSet(int slot, int id, int value)
     g_blurSlotValue[slot + id * 4] = value;
 }
 
-// FUNCTION: 0x00031800 (NONMATCHING the game inlines a release of the object at device+0xF98 (data=[dev+0x2c], refcount -0x80000, D3D::DestroyResource) before SetStreamSource; real D3DDevice_SetIndices inlines the +0x7A0 variant instead, so that prologue differs (the +0xF98 owner API is unidentified); stage/render-state tail via RwXbSet*State is untested; tried: D3DDevice_SetIndices(NULL,0))
+extern void *g_pD3DDevice;              // 0x0035FB48
+void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
+
+// FUNCTION: 0x00031800 (NONMATCHING only the refcount decrement differs: game does ecx=[edi]; add ecx,-0x80000; mov eax,ecx; test eax; ours uses eax/sub; tried: open-coded release with EDI-convention D3D_DestroyResource stand-in (harness/render/radialblur.destroy.cpp), extra local for the count; suspect: refcount local shape; best score 15)
 // Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
 // states back to the plain (untextured) defaults (the d3d8ltcg.lib SetIndices release is inlined).
 void ResetBlurDeviceState()
 {
-    D3DDevice_SetIndices(NULL, 0);
+    char *dev = (char *)g_pD3DDevice;
+    unsigned int *res = *(unsigned int **)(dev + 0xf98);
+    if (res) {
+        res[2] = *(unsigned int *)(dev + 0x2c);
+        unsigned int *r2 = *(unsigned int **)(dev + 0xf98);
+        unsigned int common = *r2;
+        common -= 0x80000;
+        unsigned int cnt = common;
+        *r2 = common;
+        if ((cnt & 0x78ffff) == 0)
+            D3D_DestroyResource((D3DResource *)r2);
+    }
+    *(unsigned int *)(dev + 0xf98) = 0;
     D3DDevice_SetStreamSource(0, NULL, 0);
     D3DDevice_SetStreamSource(1, NULL, 0);
     g_rwXbStageTexture[0] = NULL;
