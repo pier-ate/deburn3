@@ -360,13 +360,14 @@ void CNetRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x0001ad00  (NONMATCHING: the `and esp,-8; push ecx` frame now matches (esc5 R7b, as 0x1A6A0); left: mov ebx,edi for UpdateBoostEffects' camera, as 0x1A6A0)
+// FUNCTION: 0x0001ad00  (NONMATCHING: only `mov eax,racers`/`mov ebx,edi` set-up order swapped; tried: camera pointer local gives mov ebx,edi 11->6, direct SetupBoostFx call no change; suspect: arg evaluation order / racers local; best score 6)
 void CNetRaceTask::Render()
 {
     CONV_ALIGN_NEED();
-    g_viewCamera.Update();
+    CViewCamera *camera = &g_viewCamera;
+    camera->Update();
     g_invViewWidth = 1.0f / g_viewCamera.m_viewWindow.x;
-    UpdateBoostEffects(g_raceState.racerPool, &g_viewCamera, &g_boostEffectView);
+    UpdateBoostEffects(g_raceState.racerPool, camera, &g_boostEffectView);
     g_entityMgr.BeginFrame();
     g_graphicsManager.RenderWater(0);
     if (g_hudHidden) {
