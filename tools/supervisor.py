@@ -537,6 +537,20 @@ def annotate_match(tu, va):
     return True
 
 
+def annotate_nonmatch(tu, va):
+    """The reverse of annotate_match: a session that rewrote the annotation without its `(NONMATCHING ...)` while the
+    function still differs fails the gate (sv30_10). Put a minimal note back; True if the file changed."""
+    src = os.path.join(ROOT, "src", tu)
+    text = open(src, encoding="utf-8", newline="").read()
+    m = re.search(r"//\s*FUNCTION:\s*0x0*%x\b[^\r\n]*" % va, text, re.I)
+    if not m or "NONMATCHING" in m.group(0):
+        return False
+    best = tryfn.best_attempt(va)
+    tag = f" (NONMATCHING see build/attempts/{va:#x}" + (f"; best score {best[0]}" if best else "") + ")"
+    open(src, "w", encoding="utf-8", newline="").write(text[:m.end()] + tag + text[m.end():])
+    return True
+
+
 def revert_tu(tu):
     base = os.path.splitext(tu)[0]
     harness = [os.path.relpath(p, ROOT).replace("\\", "/") for p in glob.glob(os.path.join(ROOT, "harness", base + ".*"))]
@@ -614,6 +628,8 @@ def session(k, tu, group, a, outdir, live=None):
     for va in vas:
         if got.get(va) == "MATCH" and annotate_match(tu, va):
             note += f" {va:#x}: dropped the stale NONMATCHING note from its annotation"
+        elif got.get(va) == "differs" and annotate_nonmatch(tu, va):
+            note += f" {va:#x}: the session left it annotated as matching; marked NONMATCHING"
     model_used = "→".join(used)
     claims = {int(m.group(1), 16): m for m in re.finditer(
         r"^RESULT\s+(0x[0-9A-Fa-f]+)\s+(\S+)\s+(\S+)\s*->\s*(\S+)\s*\|?\s*(.*)$", final, re.M)}
