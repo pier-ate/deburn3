@@ -41,6 +41,19 @@ static inline SFlowState144 *View144(C_vt_003AC144 *s)
 
 extern int g_tourRaceArgs[];            // 0x00463BB0 (src/track/C_vt_003AA0F8.cpp)
 
+// The online race block 0x463B0C-0x463BCF as the game addresses it: the player count, then one CgsID
+// (two ints) and one race argument per player. The game treats it as one object: HandleResult
+// (0x6DAC0) reloads the player count after every per-player store. TU-private view over
+// g_fe_463B0C until the separate globals (g_fe_463B70/74, g_tourRaceArgs) become one shared aggregate.
+struct SLobbyRaceBlock
+{
+    int m_numPlayers;                   // +0x00 0x463B0C
+    int m_04[24];                       // +0x04
+    int m_ids[8][2];                    // +0x64 0x463B70 a CgsID per player
+    int m_raceArgs[8];                  // +0xA4 0x463BB0
+};
+#define g_lobbyRace (*(SLobbyRaceBlock *)&g_fe_463B0C)
+
 struct SFlowState1A8 : CState
 {
     int m_mode;                         // +0x18
@@ -379,7 +392,9 @@ void CLobbyFlowState::ApplyHostResult(int result)
 extern bool g_fe_463C67;                // 0x00463C67
 extern int  g_fe_463AF0;                // 0x00463AF0 (frontend/flow.h)
 
-// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@ (NONMATCHING esc84: every instruction agrees (standalone `info` then `bool found` gives the game's frame: found at +7, info at +8); only the loop bound differs in address: the game reloads g_fe_463B0C after the pair stores, ours rematerialises g_netSession.m_numPlayers, because the game's 0x463B0C and the 0x463B70 pair array are one aggregate (the tour block 0x463B00-0x463C38, cf. include/frontend/toursetup.h) and ours are separate globals; tried before: local flag in the info struct pad, non-LTCG Lobby stand-ins)
+// FUNCTION: 0x0006dac0 ?HandleResult@CLobbyFlowState@@
+// (esc84: standalone `info` then `bool found` gives the game's frame. esc88: the per-player stores go
+// through the SLobbyRaceBlock view of 0x463B0C, so the loop bound reloads the count after each store.)
 // Acts on a result code of the lobby screen (this=EAX, result=ECX): 0..2 collects the lobby's players
 // into the tour tables and leaves the lobby, the rest open the next screen or state.
 void CLobbyFlowState::HandleResult(int result)
@@ -411,12 +426,12 @@ void CLobbyFlowState::HandleResult(int result)
                     g_tourRaceArgs[0] = *(int *)((char *)&g_netSession + 0x9A40);
             } else {
                 int slot = found ? i : i + 1;
-                (&g_fe_463B70)[slot * 2] = PlayerAt<int>(player, 0x4D8);
-                (&g_fe_463B70)[slot * 2 + 1] = PlayerAt<int>(player, 0x4DC);
+                g_lobbyRace.m_ids[slot][0] = PlayerAt<int>(player, 0x4D8);
+                g_lobbyRace.m_ids[slot][1] = PlayerAt<int>(player, 0x4DC);
                 if (mode == 1)
-                    g_tourRaceArgs[slot] = PlayerAt<char>(player, 0x4EA) ? 6 : 7;
+                    g_lobbyRace.m_raceArgs[slot] = PlayerAt<char>(player, 0x4EA) ? 6 : 7;
                 else
-                    g_tourRaceArgs[slot] = PlayerAt<int>(player, 0x4E0);
+                    g_lobbyRace.m_raceArgs[slot] = PlayerAt<int>(player, 0x4E0);
             }
         }
         LobbyApiDestroySession(g_netSession.m_lobby.m_session);

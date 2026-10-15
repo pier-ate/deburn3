@@ -28,12 +28,24 @@ CgsID g_tourEvent, g_tourTrack;
 int   g_fe_463B00;
 // 0x463B70/0x463B74 are one pair in the game's .data (HandleResult 0x6DAC0 indexes (&g_fe_463B70)[slot * 2 + 1]
 // as 0x463B74 + slot * 8): keep them adjacent here (grouped sections sort by the $ suffix).
+// esc88: 0x463B0C (g_fe_463B0C) .. 0x463BCF is one block in the game (src SLobbyRaceBlock view): lay the
+// count, the pairs and the race args out at the game's offsets (+0x64, +0xA4). Arrays are 8-aligned,
+// so the count sits at 4 mod 8 (the game's 0x463B0C too) behind one int of padding.
 #pragma data_seg(".hpair$a")
-int   g_fe_463B70 = 1;
+int   g_fe_463B08_pad = 1;
+#pragma data_seg(".hpair$a1")
+int   g_fe_463B0C = 1;
 #pragma data_seg(".hpair$b")
+int   g_fe_463B10_pad[24] = { 1 };
+#pragma data_seg(".hpair$c")
+int   g_fe_463B70 = 1;
+#pragma data_seg(".hpair$d")
 int   g_fe_463B74 = 1;
+#pragma data_seg(".hpair$e")
+int   g_fe_463B78_pad[14] = { 1 };
+#pragma data_seg(".hpair$f")
+int   g_tourRaceArgs[8] = { 1 };
 #pragma data_seg()
-int   g_tourRaceArgs[4];
 
 // 0x9C360: this and four ints on the stack (ret 0x14); holds an 8-aligned object in the original.
 bool COnlineScreen3ABE7C::Func_9C360(const char *a, int b, const char *c, int d)
@@ -209,7 +221,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag)
 #include "game/eventrequest.h"
 #include "frontend/flow_p15.h"
 #include "frontend/online/screens_C_vt_003ABE04.h"
-int g_fe_463B0C, g_fe_463AF0;
+int g_fe_463AF0;
 bool g_fe_463C67;
 // 0xFE4D0: this=EAX, full on the stack (ret 4).
 void CNetSession::Func_FE4D0(bool full) { CONV_STACK(full); g_sink[2] = (int)this; g_clob(); g_sink[3] = full; }

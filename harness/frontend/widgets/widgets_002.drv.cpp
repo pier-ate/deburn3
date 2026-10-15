@@ -181,8 +181,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     t->ShowCentre(parent, false, text);
     t->ShowLeft(parent, false, text);
     t->ShowRight(parent, false, text);
-    w->AddTallyRow(mode != 0, idx, parent);
-    w->AddTallyRow(false, idx, mode);
+    // esc88: no direct AddTallyRow (0xB6D00) calls here; the game's only callers are the two in 0xB6BB0.
     t->Rebuild(parent, idx);
     RebuildPairCaller(t, idx, parent, mode);
     t->FreeSprites();

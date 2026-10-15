@@ -85,7 +85,9 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
 // 0xD1440 / 0xD5AD0 (Release slots, called directly: this=ECX) and the Slot0s of the widgets.
 void C_vt_003AB538::Release() { ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB538::Slot0(int arg) { g_ssClob(); }
-void C_vt_003AB5D0::Release() { g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
+// Leaf that never writes ECX (esc84 rule: callers reuse ECX after the call, 0x7FA94 `push ecx`).
+// The real body clobbers EAX/EDX (a divide here), so callers keep their values in ESI (0x801D0).
+void C_vt_003AB5D0::Release() { g_ssSink[4] <<= (int)this; g_ssSink[5] = g_ssSink[6] / g_ssSink[7]; }
 void C_vt_003AB5D0::Slot0(int arg) { g_ssClob(); }
 // 0x18700 StartLoad is the real one from src/game/savegame.cpp; stood in here: no arguments.
 void StartLoad() { g_ssSink[21]++; g_ssClob2(); }

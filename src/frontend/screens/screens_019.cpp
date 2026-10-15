@@ -226,7 +226,9 @@ void SaveMenuKey(SScreenState *s, int key)
     }
 }
 
-// FUNCTION: 0x0007f9d0 (NONMATCHING one operand: in case 5 the game pushes the hint widget address from ECX (kept across Release) where ours pushes the immediate, 4 bytes longer; everything else matches; tried: goto into case 9 (worse: threads the tails))
+// FUNCTION: 0x0007f9d0
+// (matched in esc88 once the harness Release 0xD5AD0 stand-in became a leaf that never writes ECX:
+// case 5 pushes the hint widget address from ECX kept across the call.)
 // Shows the message box (and hint) for save-flow `kind` (0..15): the text from the text bank, the
 // space shortfall formatted in for kind 2; most kinds end with the hint at 0x109.
 void ShowSaveMessage(SNameEntryFlow *s, int kind)

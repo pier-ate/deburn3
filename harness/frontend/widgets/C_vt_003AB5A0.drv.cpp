@@ -103,7 +103,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     g_feSink[11] = c;
     return true;
 }
-void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] = 1; }
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_feSink[12] <<= (int)this; g_feSink[13] = g_feSink[14] / g_feSink[15]; }
 void C_vt_003AB5D0::Slot0(int arg) { g_feSink[13] = arg; }
 // 0x141400 / 0x141440 CSfxPlayer front-end cues: this=EAX, call out.
 static void (*volatile g_s5Clob)();
