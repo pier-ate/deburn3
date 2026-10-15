@@ -2370,12 +2370,11 @@ float CRoadSeg::LateralOffset(CVec4 *pos, unsigned short node)
     CONV_STACK(pos); CONV_STACK(node);
     CRoadTrack *t = m_track;
     const CRoadDist *dist = (const CRoadDist *)t->m_04;
-    float len = dist[node].m_d;
-    if (node > 0)
-        len = len - dist[node - 1].m_d;
+    const CRoadDist *dp = &dist[node];
+    float len = node > 0 ? dp->m_d - dp[-1].m_d : dp->m_d;
     const CVec4 *pts = (const CVec4 *)g_pickupState[4];
     CVec4 diff;
-    diff.v = _mm_sub_ps(pos->v, pts[((const SRoadPtPair *)t->m_points)[node].m_a].v);
+    diff.v = _mm_sub_ps(pos->v, pts[((const SRoadPtPair *)m_track->m_points)[node].m_a].v);
     CVec4 right;
     if (!AILaneRight2(node, (CAILaneView *)this, &right))
         Point(node, &right);
