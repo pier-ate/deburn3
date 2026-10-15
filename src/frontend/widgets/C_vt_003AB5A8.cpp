@@ -470,7 +470,7 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
     Draw2DStrip(pts, &out.colour, &zero, 3);
 }
 
-// FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals)
+// FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32)
 // One key press of the text entry (this=ESI): a fresh entry (flag +0x1D) is cleared by any key but
 // Enter; Enter (10) reports the event and empties the text, Backspace (8) deletes the character
 // before the cursor, a printable key is inserted at the cursor while there is room.
