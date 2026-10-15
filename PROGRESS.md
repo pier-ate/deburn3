@@ -281,7 +281,7 @@ single-function judge can't handle LTCG). Write-up: `docs/research/decomp-wtf.md
     - 16, blue blocky shapes in the takedown camera's right corners.
   - From the user watching the 2026-10-15 race smoke:
     - 17, the race HUD disappears for a few seconds and comes back (race smoke shots: missing at race+5/+10 and +50 on 2026-10-15, +5 and +30..+45 on 2026-10-13, +5 and +50 on mvp_103 2026-10-11; the original shows it at +5). Older than mvp_103.
-    - 18, under cover (tunnels) the lower half of the screen is shaded, with a sharp horizontal edge (race smoke race+80..+90 on 2026-10-13 and 2026-10-15; clean on mvp_103 2026-10-11 15:52 and in the original). A regression after mvp_103: suspects are the functions promoted since then (RenderBloom 0x3E520, DrawScreenBlur 0x461C0 / DrawScreenBlur2 0x474D0, FeViewPassB 0x41EC0).
+    - 18, FIXED 2026-10-15: under cover (tunnels) the lower half of the screen was shaded. FeViewPassA 0x41480 (water.cpp MVP draft) lacked the game's one-quad variant (record +0x30 set under cover), so the blur target's lower half stayed stale; the variant is now written from the disassembly (0x415E3..0x41855). Race smoke shots race+85/+90 clean.
   - Lead for 14/15: the frontend flow OnMessage traps. C_vt_003AC150 is a name gap: the handler is CFlowState3AC150::OnMessage 0x6A7C0. The others were missing bodies, since written (p452, p455, p457). Also Show@C_vt_003AB480 0xC4AC0, Func_74940 0x74940, Func_EDDC0, Func_CB5F0 0xCB5F0.
   - Rival traffic boxes too large: AddTrafficCars 0x16EB60 velocity (round 75). Audio parked by the user. Other game areas need user-recorded macros.
 - **Open matching leads:**

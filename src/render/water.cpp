@@ -395,7 +395,8 @@ void SetPlainTexturedPassStates()
 // FeViewDrawPasses 0x42AD0 runs it on frames where BlurSetup gives no zoom blur (the race, every frame). The
 // record is g_currentView2 (0x4D6340 in the race): +0x00/+0x04 mask centre (0.5), +0x08/+0x0C mask size (~0.45),
 // +0x10/+0x14 tap scale (0.985), +0x1C strength (1.0 in the race), +0x30 a byte that selects a one-quad variant
-// (0 in the race; not written here: that variant returns without drawing), +0x40 the mask texture.
+// (set in the race under cover, e.g. tunnels: mvp95 bug 18, where the missing variant left the target's lower half
+// stale and FeViewPassB's one full quad shaded the lower half of the screen), +0x40 the mask texture.
 // Two quads (top and bottom halves of the screen, split at the middle line), four taps shifted inward
 // horizontally (and vertically at the outer edge): the picture is smeared towards the centre more the nearer a
 // pixel is to the screen edge. The current target is sampled and drawn into gm+0x8A8 (320x240) with
@@ -452,8 +453,8 @@ static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphic
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 
 // FUNCTION: 0x00041480 (NONMATCHING MVP draft)
-// Written from the draft (the one-quad variant of the +0x30 byte, 0x41480-0x41855, is not written: it returns
-// without drawing, as the draft did); the game builds both quads as one fully unrolled run of stores (frame
+// Written from the draft (the one-quad variant of the +0x30 byte, 0x415E3-0x41855, added in mvp95 from the
+// disassembly: one quad over the whole 320x240 target, diffuse alpha << 24 only); the game builds both quads as one fully unrolled run of stores (frame
 // 0x2d8) and inlines GetRenderTarget2 / the render-target switch (AddRef 0x34C860, SetRenderTarget 0x34CBF0,
 // Release 0x34C8A0); this body is the loop form and was only compared in the harness, not tuned.
 void FeViewPassA(CFeViewRecord *recp)
@@ -479,7 +480,22 @@ void FeViewPassA(CFeViewRecord *recp)
     float ty[4] = { r[1], r[1] + p1, r[1] + p2, r[1] + o3 };
     float by[4] = { r[3], r[3] - p1, r[3] - p2, r[3] - o3 };
     float hw = (float)w2, hh = (float)h2, hm = hh * 0.5f;
-    SScreenBlurVertex q[2][4];
+    SScreenBlurVertex one[4], q[2][4];  // the game keeps the one-quad block apart from the two-quad blocks
+    if (*((const unsigned char *)recp + 0x30)) {
+        // One-quad variant (0x415E3..0x41855): one quad over the whole target, top taps ty / bottom taps by,
+        // diffuse alpha only (the game stores alpha << 24 without the 0xFFFFFF here).
+        DWORD dOne = alpha << 24;
+        BlurVertex(&one[0], 0.0f, 0.0f, dOne);
+        BlurVertex(&one[1], hw, 0.0f, dOne);
+        BlurVertex(&one[2], hw, hh, dOne);
+        BlurVertex(&one[3], 0.0f, hh, dOne);
+        for (int k = 0; k < 4; k++) {
+            BlurTaps(&one[0], k, lx[k], ty[k]);
+            BlurTaps(&one[1], k, rx[k], ty[k]);
+            BlurTaps(&one[2], k, rx[k], by[k]);
+            BlurTaps(&one[3], k, lx[k], by[k]);
+        }
+    }
     BlurVertex(&q[0][0], 0.0f, 0.0f, diffuse);
     BlurVertex(&q[0][1], hw, 0.0f, diffuse);
     BlurVertex(&q[0][2], hw, hm, diffuse);
@@ -508,9 +524,12 @@ void FeViewPassA(CFeViewRecord *recp)
     D3DDevice_SetRenderTarget((D3DSurface *)(gm + 0x8A8), NULL);
     for (int s = 0; s < 4; s++)
         g_rwXbStageTexture[s] = src;
-    RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
-    if (!*((const unsigned char *)recp + 0x30))     // the game tests the variant byte again here (record kept in EBX)
+    if (!*((const unsigned char *)recp + 0x30)) {   // the game tests the variant byte again here (record kept in EBX)
+        RwXbDrawWithState(8, 4, (int)q[0], sizeof(SScreenBlurVertex));
         RwXbDrawWithState(8, 4, (int)q[1], sizeof(SScreenBlurVertex));
+    } else {
+        RwXbDrawWithState(8, 4, (int)one, sizeof(SScreenBlurVertex));
+    }
     D3DResource_Release(src);
 }
 #endif  // B3_MVP (FeViewPassA)
