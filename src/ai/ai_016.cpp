@@ -2310,7 +2310,8 @@ void CAIPlanner::UpdateBrakeDistance()
     m_1d0 = MinF(m_1d0, *(float *)((char *)m_driver + 0x2408));
 }
 
-// FUNCTION: 0x001769e0 (NONMATCHING only the first switch's schedule differs: original loads/stores the CVec4 m_200 before the m_node210 word load (movaps, movaps, mov cx), ours hoists the word load; the lane-choice arm after it matches; tried: node/vec store order, CVec4 assignment (worse: temp copy), unsigned short vs unsigned node)
+// FUNCTION: 0x001769e0
+// The copies go through _mm_store_ps on a float pointer: `m_200.v = ...` let the word load of the node hoist above the movaps store.
 // Latches the lane chosen by the lane picker (m_1f8 = which of the three candidates; m_1fc = 0: take the
 // stored candidate position, otherwise aim at the point ahead on that candidate's node).
 void CAIPlanner::ApplyLaneChoice()
@@ -2318,7 +2319,7 @@ void CAIPlanner::ApplyLaneChoice()
     if (m_1fc == 0) {
         switch (m_1f8) {
         case 2:
-            m_200.v = m_240.v;
+            _mm_store_ps(&m_200.x, m_240.v);
             m_node210 = m_node218;
             if (m_260[2] != -1) {
                 g_roadSegs[(unsigned char)m_260[2]].Point(m_264[2], &m_250);
@@ -2328,11 +2329,11 @@ void CAIPlanner::ApplyLaneChoice()
             }
             break;
         case 1:
-            m_200.v = m_230.v;
+            _mm_store_ps(&m_200.x, m_230.v);
             m_node210 = m_216;
             break;
         case 0:
-            m_200.v = m_220.v;
+            _mm_store_ps(&m_200.x, m_220.v);
             m_node210 = m_214;
             break;
         }
