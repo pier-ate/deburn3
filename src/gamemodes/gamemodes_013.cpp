@@ -1708,7 +1708,7 @@ int __stdcall Func_2B3B0(int key, int id)
     return 7;
 }
 
-// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING layout now matches via IsSessionHost (esc23); left: the game widens the clock (movzx ecx,ax; push ecx) before the Reply push, i.e. Reply's stamp parameter is probably int/unsigned in the game (it stores the low word): change CNetMsgPairTable::Reply in netclock.h + C_vt_003AC6F8 + the 013 driver copy; same push in 0x2A180)
+// FUNCTION: 0x0002a440 ?Func_2A440@@YG_NPAVCModeCOnline@@@Z (NONMATCHING only the movzx ecx,ax widening before the Reply push; tried: int clock + cast at the call (no change); proven: MATCH with CNetMsgPairTable::Reply's stamp declared int - merge item for netclock.h + C_vt_003AC6F8.cpp + the 013 driver copy; best score 16)
 // Per-frame online upkeep of a group C mode. Until the mode has flagged itself (m_51) the host side
 // answers the clients' clock requests and a client syncs its clock to the host; then, when the clock
 // is stable and nothing has been heard for a second, the host is pinged once. Returns whether
@@ -1717,10 +1717,10 @@ bool __stdcall Func_2A440(CModeCOnline *mode)
 {
     if (!mode->m_51) {
         if ((LobbyIface().IsConnected() || g_5A3759) && IsSessionHost(&LobbyIface())) {
-            unsigned short clock = (unsigned short)g_netClock;
-            if (clock == 0xFFFF)
+            int clock = g_netClock;
+            if ((unsigned short)clock == 0xFFFF)
                 clock = 0;
-            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, clock);
+            ((CNetMsgPairTable *)((char *)&g_netSession + 0x30D90))->Reply(true, g_5A3718, (unsigned short)clock);
         } else {
             unsigned short clock = (unsigned short)g_netClock;
             if (clock == 0xFFFF)
