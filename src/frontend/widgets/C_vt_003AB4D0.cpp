@@ -519,7 +519,7 @@ void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20
 template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_feLoader + offset); }
 extern void *g_fe4A1D58;                // 0x004A1D58 (placeholder name: a block of the texture heap, layer + 8)
 
-// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@ (NONMATCHING only the loader wait loop and what follows: the game keeps a non-rotated loop (`mov [+0x240],0x1a; cmp [+0x23C],0x17; je out; call StreamReady; jmp top`), ours peels the first test (load hoisted above the 0x1A store, bottom test); frame, switch table, callee set-ups, CVec4 copy all match; tried: while, for(;;)+break, volatile load, goto loop)
+// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@ (NONMATCHING only the loader wait loop and what follows: the game keeps a non-rotated loop (`mov [+0x240],0x1a; cmp [+0x23C],0x17; je out; call StreamReady; jmp top`), ours peels the first test (load hoisted above the 0x1A store, bottom test); frame, switch table, callee set-ups, CVec4 copy all match; tried: while, for(;;)+break, volatile load, goto loop, forceinline idle-test helper, volatile read inside it, the whole wait loop in a forceinline helper (all score 28); suspect: systematic: the game's other wait loops (0xDA064, 0xDB080, 0xDB891, 0xDDCC1) are all unrotated and ours rotate, so look for a common source form or a compiler setting; best score 28)
 // Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
 // until m_8e4; then by screen phase: 5 -> E1F10, 3/4 -> E0440 and, once, the movie stop and the
 // wait for the loader, then (also phase 2) the fade colour's alpha at the entry's sprite is reset.
