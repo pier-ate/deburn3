@@ -13,7 +13,10 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     CONV_STACK(autoBox);
     g_fp517();
     g_s517a = boost;
-    g_s517b = boost;
+    g_fp517();
+    g_s517b = boost + 1;
+    g_fp517();
+    g_s517a += boost;
     m_result = pedal + wheel + (float)autoBox;
     return m_result;
 }
@@ -22,7 +25,8 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
 struct CRaceProgress;
 void ScoreShuntAward(CRaceProgress *p)
 {
+    int v = g_s517a;                    // takes ESI so p lands in EDI (as the game)
     g_fp517();
-    g_s517c = *(int *)p;
-    g_s517d = *((int *)p + 1);
+    g_s517c = *(int *)p + v;
+    g_s517d = *((int *)p + 1) + v;
 }

@@ -260,10 +260,11 @@ void __stdcall WalkMesh(int mesh, void *pos, void *fn, void *ctx)
 void CVtCar::CollectSurfaces()
 {
     ALIGN_NEED();
+    int v = g_s;                        // takes ESI so `this` lands in EDI (as the game)
     g_clob(1);
-    g_s += (int)this;
+    g_s += (int)this + v;
     g_clob(2);
-    g_s += (int)this;
+    g_s += (int)this + v;
 }
 // 0x109EA0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x109560 (float view): this=ECX, dt on the stack, ret 4, aligned frame.
@@ -280,7 +281,7 @@ void CVehicle::Func_109560(float dt)
 // 0x11AEF0: real now (src/vehicle/playercarrumble.cpp, p563).
 // 0x126D40: this=ESI, part on the stack, ret 4, aligned frame.
 void CVehicle::Func_126D40(int part)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
+{
     CONV_STACK(part);
     ALIGN_NEED();
     g_clob(1);

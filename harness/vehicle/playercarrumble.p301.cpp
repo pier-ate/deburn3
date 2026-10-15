@@ -33,19 +33,19 @@ bool CCarControls::Receive(CSnapshotBuffer *snap, bool full)
 {
     CONV_STACK(snap);
     CONV_STACK(full);
-    g_fp301();
     buttons = (unsigned char)g_s301;
     shift = (float)g_s301;
     steer = (float)g_s301b;
     pedal = (float)g_s301b;
+    g_fp301();
     return g_s301 != 0;
 }
 // 0x198210: this=EAX, one stack argument, ret 4.
 bool CRaceProgress::TimeSinceMarkC(float margin)
 {
     CONV_STACK(margin);
-    g_fp301();
     g_s301 = (int)this;
+    g_fp301();
     return g_s301b != 0;
 }
 // 0x10DCA0: two zeros in EDI/ESI, three stack arguments, ret 0xC.
