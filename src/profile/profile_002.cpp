@@ -155,23 +155,23 @@ static __forceinline void ResetResultRow(SResultRowR *row)
     row->car2 = 0; row->colour2 = 0;
 }
 
-// FUNCTION: 0x0001efe0 (NONMATCHING 16 diff lines: ebx/ebp temp swap in the result rows and records loaded into EDI not EDX; tried: loop form (not unrolled), pointer ev, direct events[e], integer base)
+// FUNCTION: 0x0001efe0 (NONMATCHING regalloc only: EBX/EBP swap in the CopyName loops of time rows 4-5, records param in EDI not EDX; tried: loop forms, do-while, unsigned e, pointer ev/events[e]/times table, row locals, ev+0x4EC0 base, 600s permuter (cmp_rewrite+inline_local -> 10); suspect: allocation tie of the dst-src/char temps, maybe a different CopyName/WStrNCpy shape; best score 10)
 // Reset every event leaderboard: five time rows and five result rows per event get the placeholder
 // name, no car/colour/player and a zero value (the five-row loops are unrolled in the game).
 void __stdcall ResetEventRecords(SRecords *records)
 {
     for (int e = 0; e < kNumRecordEvents; e++) {
-        int ev = (int)records + e * 0x17C;    // integer base: the game recomputes each row from it
-        ResetTimeRow((SRecordRow *)(ev + 0x4EC0));
-        ResetTimeRow((SRecordRow *)(ev + 0x4EDC));
-        ResetTimeRow((SRecordRow *)(ev + 0x4EF8));
-        ResetTimeRow((SRecordRow *)(ev + 0x4F14));
-        ResetTimeRow((SRecordRow *)(ev + 0x4F30));
-        ResetResultRow((SResultRowR *)(ev + 0x4F4C));
-        ResetResultRow((SResultRowR *)(ev + 0x4F7C));
-        ResetResultRow((SResultRowR *)(ev + 0x4FAC));
-        ResetResultRow((SResultRowR *)(ev + 0x4FDC));
-        ResetResultRow((SResultRowR *)(ev + 0x500C));
+        // integer base: the game recomputes each row from it
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EC0));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EDC));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4EF8));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F14));
+        ResetTimeRow((SRecordRow *)(((int)records + e * 0x17C) + 0x4F30));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F4C));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4F7C));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FAC));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x4FDC));
+        ResetResultRow((SResultRowR *)(((int)records + e * 0x17C) + 0x500C));
     }
 }
 
