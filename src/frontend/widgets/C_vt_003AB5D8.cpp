@@ -68,14 +68,13 @@ void C_vt_003AB5D8::SetupArrow(int which)
 }
 
 
-// FUNCTION: 0x000e2b50  (NONMATCHING: the game converts count to float again for 10/count; the harness reuses the first conversion, which renumbers XMM registers. Frame, stores and blocks match)
+// FUNCTION: 0x000e2b50
 void C_vt_003AB5D8::Slot0(int arg)
 {
     if (g_feScreenPhase == 5) {
-        int count = m_list->count;
-        if (count != m_count) {
-            float step = (m_height - 32.0f) / count;
-            m_count = count;
+        if (m_list->count != m_count) {
+            m_count = m_list->count;
+            float step = (m_height - 32.0f) / m_count;
             m_step = step;
             if (step < 10.0f) {
                 step = 10.0f;
