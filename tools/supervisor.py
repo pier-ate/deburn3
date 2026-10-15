@@ -343,6 +343,12 @@ STOP = ("SUPERVISOR: the turn budget for this session is spent. Finish now, in a
         "RESULT lines.")
 
 
+NUDGE = ("SUPERVISOR: you stopped at turn {turn} of a budget of about {budget} turns, and the function does not match "
+         "yet. Keep going: try a different hypothesis than the ones you tried (the matching rules in your system prompt "
+         "list the common causes: conventions R1-R7, stand-ins, declaration order, inline versus out-of-line, struct "
+         "copies, alignment). Change one thing at a time with tryfn. End with the RESULT lines as before.")
+
+
 def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=None):
     """Run one headless session; return (final text, usage stats, stopped reason or '').
     The prompt goes in as a stream-json user message and stdin stays open: at --soft-turns the supervisor sends STOP
@@ -362,7 +368,8 @@ def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=No
                          text=True, encoding="utf-8", errors="replace", env=env)
     p.stdin.write(user_msg(text))
     p.stdin.flush()
-    soft_sent = False
+    soft_sent = nudged = False
+    last_sc = None   # the latest score of the session's own function (0 = MATCH)
     msgs, final, stopped, t0, res = {}, "", "", time.time(), None
     timer = threading.Timer(a.timeout, lambda: kill(p))
     timer.start()
@@ -373,14 +380,16 @@ def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=No
                 o = json.loads(line)
             except ValueError:
                 continue
-            if live and o.get("type") == "user":
-                # tool results: the latest tryfn score ("diff: score N", or 0 on a MATCH line) for the live view
+            if o.get("type") == "user":
+                # tool results: the latest score of the session's own function (live view, early-quit nudge)
                 for c in (o.get("message") or {}).get("content") or []:
                     body = c.get("content") if isinstance(c, dict) else None
                     body = " ".join(x.get("text", "") for x in body if isinstance(x, dict)) if isinstance(body, list) else (body or "")
                     sc = session_scores(body, vas)
                     if sc:
-                        live.score(name, sc[-1])
+                        last_sc = sc[-1]
+                        if live:
+                            live.score(name, sc[-1])
             if o.get("type") == "assistant":
                 m = o["message"]
                 msgs[m.get("id")] = m.get("usage") or {}
@@ -410,7 +419,23 @@ def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=No
                     stopped = f"max-turns {a.max_turns}"
                     kill(p)
             elif o.get("type") == "result":
-                res, final = o, o.get("result") or ""
+                final = o.get("result") or ""
+                # A session that calls it done well inside its budget without a match gets one nudge to keep going
+                # (sv7_02, 2026-10-15: a sonnet session gave up after 4 turns and 2 tries, so the escalation to opus
+                # came before the cheap tier had really tried).
+                if (not nudged and not soft_sent and len(msgs) < a.min_turns and last_sc != 0
+                        and time.time() - t0 < a.timeout - 60):
+                    nudged = True
+                    if live:
+                        live.event(name, f"Stopped early (turn {len(msgs)} of ~{a.soft_turns}) without a match: "
+                                         f"told to keep going with another hypothesis", "info")
+                    try:
+                        p.stdin.write(user_msg(NUDGE.format(turn=len(msgs), budget=a.soft_turns)))
+                        p.stdin.flush()
+                        continue
+                    except OSError:
+                        pass
+                res = o
                 try:
                     p.stdin.close()
                 except OSError:
@@ -519,7 +544,9 @@ def session(k, tu, group, a, outdir, live=None):
                      f"0x<va>`) and its NONMATCHING annotation says what it tried and what it suspects. Don't repeat "
                      f"those; start from the best attempt and go after the cause.")
         if live:
-            live.set(name, state="running", model=model, turns=0, stopped="")
+            # each phase is a fresh session with its own turn budget (soft stop, hard stop, nudge): the card's turn
+            # count and clock restart with it
+            live.set(name, state="running", model=model, turns=0, stopped="", started=time.time())
             live.event(name, f"Started a fresh {model} session with the context pack for {tu}", "info")
         final, st, stopped = run_claude(name, ptext, a, outdir, live, vas, model=model,
                                         log_name=name if not i else f"{name}.{model}")
@@ -655,11 +682,16 @@ def main():
     ap.add_argument("--soft-turns", type=int, default=14,
                     help="turn at which the session is told to finish (sv1 baseline: long sessions spent 9.4 turns per function)")
     ap.add_argument("--max-turns", type=int, default=24, help="hard stop (the process is killed)")
+    ap.add_argument("--min-turns", type=int, default=None,
+                    help="a session that ends before this many turns without a match is told once to keep going "
+                         "(default: half of --soft-turns; 0 turns the nudge off)")
     ap.add_argument("--timeout", type=int, default=1500)
     ap.add_argument("--land", action="store_true")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--report")
     a = ap.parse_args()
+    if a.min_turns is None:
+        a.min_turns = a.soft_turns // 2
     if a.report:
         return report(a.report)
     if not a.round or not (a.scores or a.vas):
