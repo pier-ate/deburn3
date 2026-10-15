@@ -38,26 +38,26 @@ void BuildPromptLabelRight(C_vt_003AB5D0 *w);             // 0xD43D0
 // Prompt labels: a text sprite and a button glyph beside it, each allocated on first use in the
 // layer of the widget. Only called from Func_D4700 (this=EDI).
 
-// FUNCTION: 0x000d4080 BuildPromptLabelAlt (NONMATCHING xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use)
+// FUNCTION: 0x000d4080 BuildPromptLabelAlt (NONMATCHING xmm register assignment only: the game keeps the anchor x in xmm1 with a copy in xmm6 for the button anchor, we get xmm6=x and the copy in xmm0, and builds the button anchor from xmm6/xmm5 into [ebp-0x10]; tried: CVec2 anchor copy, float locals ax/ay, ay-first, x in place, -half+ax; esc11: also tried ax loaded first, x = ax; x -= half, textPos(ax - half), CVec2 anchor copy of g_feLayoutPos[6], re-reading the global for the anchor, x declared at its use; sv53: x loaded then copied to bx before x -= half gives 9 (x now in xmm1 like the game, remaining: half/0.5 in xmm1/xmm4 vs game xmm0, 1.0f in xmm1 vs xmm0); textPos copy of anchor CVec2 (73), anchor at top (21), half after loads, pointer to g_feLayoutPos[6], scoped text block, reuse pivot/textPos for button: all worse or same; suspect: half's first-use order vs x; best score 9)
 void BuildPromptLabelAlt(C_vt_003AB5D0 *w)
 {
     int layer = w->m_layer;
     int texId = g_feTexDict.m_textureId;
-    float half = g_feButtonSizes[3].x * 0.5f + 5.0f;
-    float ax = g_feLayoutPos[6].x;
-    float ay = g_feLayoutPos[6].y;
-    float x = ax - half;
+    float x = g_feLayoutPos[6].x;
+    float y = g_feLayoutPos[6].y;
+    float bx = x;
+    x -= g_feButtonSizes[3].x * 0.5f + 5.0f;
     if (!w->Raw<CFeSpritePtr>(0x28))
         w->Raw<CFeSpritePtr>(0x28) = g_feTexDict.Alloc(texId, layer);
     const unsigned short *text = g_textBank->strings[0xBFA];
     CVec2 pivot(1.0f, 0.5f);
-    CVec2 textPos(x, ay);
+    CVec2 textPos(x, y);
     w->Raw<CFeSpritePtr>(0x28)->SetupFontText(g_font, &textPos, &pivot, &g_feFadeColour2, text,
                                               DrawFeTextCB, g_k3A35C4);
     if (!w->Raw<CFeSpritePtr>(0x54))
         w->Raw<CFeSpritePtr>(0x54) = g_feTexDict.Alloc(texId, layer);
     CVec2 btnPivot(0.5f, 0.5f);
-    CVec2 anchor(ax, ay);
+    CVec2 anchor(bx, y);
     w->Raw<CFeSpritePtr>(0x54)->SetupButton(&anchor, &btnPivot, 3);
 }
 
