@@ -18,7 +18,8 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // MERGE ITEM: name it in the class (unsigned short *m_text).
 static inline unsigned short *&TextSlice(C_vt_003ABE4C *s) { return *(unsigned short **)((char *)s + 0xC); }
 
-// FUNCTION: 0x0006fcf0 (NONMATCHING only register allocation of the SetText text arg: the game sets EAX=0xE and the flag in AL before the branch and picks the string into EDX, here the string takes EAX and the flag CL; tried: ternary, if/else, hoisted strings, flag local, slice local)
+// FUNCTION: 0x0006fcf0
+// The SetText call is written in each arm; the compiler tail-merges the two calls.
 bool C_vt_003ABE4C::Activate()
 {
     if (g_feCurrentScreen == &g_screenMgr.m_s0BFC) {
@@ -31,13 +32,10 @@ bool C_vt_003ABE4C::Activate()
     g_feScreenPhase = 2;
     g_widgetMgr.m_w0000.Open(0);
     // g_options.autosave is a flag (SGameOptions::autosave).
-    const unsigned short *const *strings = g_textBank->strings;
-    const unsigned short *text;
     if (g_options.autosave)
-        text = strings[0x19C];
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x19C]);
     else
-        text = strings[0x193];
-    g_widgetMgr.m_w0A98.SetText(0xE, text);
+        g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x193]);
     g_widgetMgr.m_w0A7C.Refresh();
     unsigned short *slice = g_feTextHeap;
     g_feTextHeap += 0x100;
