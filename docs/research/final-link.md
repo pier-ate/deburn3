@@ -1168,3 +1168,34 @@ Rule (esc75): when a function in the game realigns itself (`and esp,-8`) even th
 call (alignscan: caller `at-this-call=A`, callee realign8), its 8-aligned object is a temporary stored into a
 member, not a named local; a named CVec2 makes the caller pad for it and drops the `and esp`.
 
+## esc76 more B3_MVP drafts: one more realign8 case, and the R3c wall (2026-10-15)
+
+Report: `build/reports/esc76_drafts.txt`. Checker: `build/agent_esc76/chk.py <src-rel>` (esc75's, against
+`build/esc76_before.json`).
+
+Promoted (NONMATCHING real source, no MATCH lost in their TUs):
+- **Func_C3E90 0xC3E90** (C_vt_003AB518): the second case of the esc75 rule. alignscan: FeCentreNodes 0xC40C0 is
+  realign8 and its caller 0xC3D00 is `at-this-call=A`. With C3E90's real body (own CVec2 locals) compiled, 0xC3D00
+  is aligned at the FeCentreNodes call, and FeCentreNodes' named `CVec2 pa, pb` made it W: the `and esp,-8` went
+  (4/9 -> 3/9, p441/p551). FeCentreNodes now writes `a->pos = CVec2(..)`; control run with the named locals back
+  and C3E90 on: 0xC40C0 MATCH -> differs; with temporaries: MATCH.
+- **SetHelp 0xCA090** (C_vt_003AB4C0): the old harness reason (R7d re-homing `help` in SetHelpOne 0xC9F10) no
+  longer reproduces; SetHelpOne keeps MATCH with the body compiled and the drv stand-in removed. Tooling trap: the
+  annotation had no symbol and an `#if` sat between `// FUNCTION:` and the signature; harness.py's FUNC_RE needs
+  only comment/blank lines there, so the target was silently missing ("symbol not found").
+
+Kept B3_MVP, all for the same reason: R3c, the draft's entry registers follow its own (NONMATCHING) body
+allocation, and a matching caller that passes those registers then changes:
+- **UnlinkSlot 0x111BD0**: index in ESI (game EDI; the game keeps a second, spilled scan pointer) -> RestartDriver
+  0x111680 differs.
+- **Func_18C940 0x18C940**: as the second caller of FindFreeRoadNode 0x18E2F0 it changes that (NONMATCHING) body's
+  allocation (EBX taken by the track pointer, `sub esp,8` vs `push ecx`), so IsRacerIdFree 0x18E2A0's EBX id goes
+  to the stack. The fix is FindFreeRoadNode's body.
+- **FeViewPassA 0x41480**: record in EDI (game EBX), the loop-form body is far from the game's -> FeViewDrawPasses
+  0x42AD0 differs.
+These are body-matching work, not interface fixes; the causes are written at each `#if`.
+
+Final link (`build/finallink_esc76`): identical 922 / masked-equal 1390 / differs 1903 (esc75: 922 / 1389 / 1904),
+harness-MATCH-differs 307 (308). Per function vs esc75: one change, FeCentreNodes 0xC40C0 differs -> masked-equal
+(the same realign8 fix also holds in the whole program). MVP link: 0 unresolved, 216 traps.
+
