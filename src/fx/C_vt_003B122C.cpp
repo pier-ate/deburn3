@@ -613,7 +613,7 @@ int __stdcall BreakerSlotShare(CBreakerState *state, volatile int slot)
     return total;
 }
 
-// FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z (NONMATCHING only the order of the three addss blocks (original lays out case 3, 2, 1; compiler gives 1, 2, 3); tried: switch with case orders 1-2-3/3-2-1/2-3-1/3-1-2/2-1-3, default label, if-chain, for loop, unsigned/int count)
+// FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z (NONMATCHING the layout is now the game's; left: the constants' XMM numbers (game 5000=XMM1, 20000=XMM3; ours the reverse), insensitive to all 6 case orders, an if-chain and const locals (esc78); earlier: the order of the three addss blocks; tried: switch with case orders 1-2-3/3-2-1/2-3-1/3-1-2/2-1-3, default label, if-chain, for loop, unsigned/int count)
 int CBreakerState::AwardTotal(int slot)
 {
     float total = 0.0f;

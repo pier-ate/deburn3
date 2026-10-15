@@ -313,25 +313,30 @@ void __stdcall UpdateLayerGroup(const void *const *wheels, bool grounded, CEngin
 
 // The game calls the audio engine's plain constructor out of line here (CgsSoundParams, 0x1CD180,
 // this=EAX) and expands the inline CSoundParams() in UpdateVoiceD below (esc39).
-// FUNCTION: 0x00137d90 (NONMATCHING one jump: the game sends the null-voice exit to the SetParams path's epilogue (je +0x88), ours to the Stop path's (je +0x3c); tried: if/else with the clear in each arm, early return, explicit return after the clear; m37 also: clear flag local, null early-return + else-if (ours threads the null edge onto the `m_voiceC = 0` store since eax==0 is known; the game does not) (esc39: CgsSoundParams + (va, racer) order fixed the registers, 5 -> 1 diff))
+// FUNCTION: 0x00137d90
 // Moves the voice of the loop with the car, or stops it once it has finished (this=ECX, racer=EAX).
+// esc78: three guard clauses with the SetParams path falling off the end; the null exit shares that
+// fall-off epilogue (the nested if/else form sent it to the `m_voiceC = 0` epilogue instead).
 void CVehicleAudio::UpdateVoiceC(CVehicleAudio *va, CRacer *racer)
 {
-    if (va->m_voiceC) {
-        if (!((CVoice *)va->m_voiceC)->IsPlaying()) {
-            if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id)
-                ((CVoice *)va->m_voiceC)->Stop();
-        } else if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id) {
-            CgsSoundParams params;
-            const CRacerVA *r = (const CRacerVA *)racer;
-            params.m_x = r->m_soundPos.x;
-            params.m_y = r->m_soundPos.y;
-            params.m_z = r->m_soundPos.z;
-            ((CVoice *)va->m_voiceC)->SetParams(&params);
-            return;
-        }
+    if (!va->m_voiceC)
+        return;
+    if (!((CVoice *)va->m_voiceC)->IsPlaying()) {
+        if (va->m_idC == ((CVoice *)va->m_voiceC)->m_id)
+            ((CVoice *)va->m_voiceC)->Stop();
         va->m_voiceC = 0;
+        return;
     }
+    if (va->m_idC != ((CVoice *)va->m_voiceC)->m_id) {
+        va->m_voiceC = 0;
+        return;
+    }
+    CgsSoundParams params;
+    const CRacerVA *r = (const CRacerVA *)racer;
+    params.m_x = r->m_soundPos.x;
+    params.m_y = r->m_soundPos.y;
+    params.m_z = r->m_soundPos.z;
+    ((CVoice *)va->m_voiceC)->SetParams(&params);
 }
 
 // FUNCTION: 0x00137e20

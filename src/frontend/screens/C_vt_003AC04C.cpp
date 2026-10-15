@@ -32,14 +32,17 @@ struct CMenuScreenView
     SMenuBody   m_body1;                // +0x1C
 };
 
-// FUNCTION: 0x00084e20 (NONMATCHING only the two header word stores: game stores +4 (0) before +6 (2), ours +6 first; tried: pos/count order both ways, SMenuHeader union view)
+// FUNCTION: 0x00084e20
 // Activation (this in EAX): lays out the two menus and sets the first two items from the options.
+// esc78: the cursor pair is written through a CFeListPos pointer; `v->m_list.pos/count` let the scheduler
+// put the +6 store (the constant 2 already in EDX) first.
 bool C_vt_003AC04C::Func_84E20()
 {
     CMenuScreenView *v = (CMenuScreenView *)this;
     SetCurrentScreen(this);
-    v->m_list.pos = 0;
-    v->m_list.count = 2;
+    CFeListPos *l = &v->m_list;
+    l->pos = 0;
+    l->count = 2;
     SMenuBody *body = &v->m_body0;
     body->title = g_textBank->strings[2430];        // +0x25F8
     body->items = g_fe_3EAFE4;

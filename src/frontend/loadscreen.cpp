@@ -1021,7 +1021,8 @@ int __stdcall FindCarOfClass(CFrontEndRequest *req, bool plain, int cls, int cur
     return -1;
 }
 
-// FUNCTION: 0x00061370 (NONMATCHING orig keeps the mode word (movsx/dec) in ECX, ours in EDX; tried: != / == arm order, int/short local, session test shape)
+// FUNCTION: 0x00061370
+// esc78: `movsx ecx,[mode]; dec ecx; je` is a one-case switch (the switch temp takes ECX); every if form put it in EDX.
 // Layout and caption ids for the two-player screen: the pair of text ids depends on the mode
 // (g_block73B8A0's first word) and the session flag is copied when a session exists.
 void Func_61370(CLoadScreenBlock *block)
@@ -1033,15 +1034,17 @@ void Func_61370(CLoadScreenBlock *block)
     char *sess = (char *)g_session + 8;
     if (sess)
         *((char *)block + 0xE0) = sess[0x78];
-    int t0, t2;
-    int t1 = *(short *)&g_block73B8A0 - 1;
-    if (t1 != 0) {
-        t0 = 0x32B; t1 = 0x32D; t2 = 0x32F;
-        b[0x0C / 4] = 4;
-    } else {
+    int t0, t1, t2;
+    switch (*(short *)&g_block73B8A0) {
+    case 1:
         t0 = 0x32A; t1 = 0x32C; t2 = 0x32E;
         b[0x0C / 4] = 1;
         b[0xC4 / 4] = 0;
+        break;
+    default:
+        t0 = 0x32B; t1 = 0x32D; t2 = 0x32F;
+        b[0x0C / 4] = 4;
+        break;
     }
     b[0] = (int)g_textBank->strings[t0];
     if (t1 < 0xF90)

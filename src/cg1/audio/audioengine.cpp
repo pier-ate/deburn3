@@ -949,7 +949,7 @@ struct SBankRaw
 
 // FUNCTION: 0x001c9660
 // Reads the bank file; ecx = slot from CBankSlots::Mark, ebx = owner, edi = name, esi = the bank.
-bool __stdcall BankRead(int slot, SBankOwner *owner, const char *name, SBankRaw *bank, int size)
+bool __stdcall BankRead(const char *name, int slot, SBankOwner *owner, SBankRaw *bank, int size)
 {
     switch (bank->state) {
     case 1:
@@ -1617,7 +1617,9 @@ void CSoundBankList::Unload(void *bank)
 
 static inline SBankRaw *BankOfNode(SBankNode *node) { return node ? (SBankRaw *)&node->bank : 0; }
 
-// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z (NONMATCHING 2 lines: in the not-loaded-bank block the game emits xor ecx,ecx before xor edi,edi (we swap them); layout now equal; tried: !(state&0x100) polarity + empty-head else-arm for the list link (these fixed the layout), none/noname locals, goto form, not-found-first)
+// FUNCTION: 0x001c9c80 ?Load@CSoundBankList@@QAEPAXPBDHH@Z
+// esc78: BankRead declares name before slot; with (slot, owner, name, ..) the two zero register args
+// were set up name (EDI) first, the game sets slot (ECX) first (R9: right to left in declaration order).
 void *CSoundBankList::Load(const char *name, int flags, int size)
 {
     SBankListRaw *list = (SBankListRaw *)this;
@@ -1641,7 +1643,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
         if (bank->state == 0x100)
             bank->loaded = true;
         else
-            bank->loaded = BankRead(0, *(SBankOwner **)this, name, bank, size);
+            bank->loaded = BankRead(name, 0, *(SBankOwner **)this, bank, size);
         if (!bank->loaded)
             return 0;
         bank->flag = (char)flags;
@@ -1651,7 +1653,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
         SBankRaw *b = (SBankRaw *)&node->bank;
         unsigned st = b->state;
         if (!(st & 0x100)) {
-            BankRead(0, *(SBankOwner **)this, 0, b, 0);
+            BankRead(0, 0, *(SBankOwner **)this, b, 0);
             return 0;
         }
     }
@@ -1670,7 +1672,7 @@ void *CSoundBankList::Load(const char *name, int flags, int size)
     }
     list->head = fresh;
     int slot = ((CBankSlots *)this)->Mark(size);
-    BankRead(slot, *(SBankOwner **)this, name, (SBankRaw *)&fresh->bank, size);
+    BankRead(name, slot, *(SBankOwner **)this, (SBankRaw *)&fresh->bank, size);
     return 0;
 }
 

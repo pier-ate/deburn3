@@ -569,7 +569,18 @@ struct SLoadedModel
     CEngineSoundCfg *cfg[2];            // +0x16DC
 };
 
-// FUNCTION: 0x000310f0 (NONMATCHING one SIB pair: the list16c0 loop's [edx+eax+8] is [eax+edx+8] here (esc46_sib family); the blob store/load swap is fixed by two explicit blocks (p606); tried for the SIB: i*12+list, int[3] row index, shared function-level i)
+static __forceinline void RelocBlob(SModelBlurFile::SData *b, void *f)
+{
+    unsigned int d = b->data + (unsigned int)f;
+    if ((b->flags & 0x70000) != 0x20000)
+        d &= 0x0FFFFFFF;
+    b->data = d;
+}
+
+// FUNCTION: 0x000310f0
+// esc78: the blob fix-up goes through a pointer to the entry (RelocBlob). Indexed `f->blob[k]` fields are
+// disjoint to the scheduler, which hoisted blob[1]'s flags load above blob[0]'s store; through a pointer
+// it keeps the game's store-then-load order. (The list16c0 SIB pair follows the same edit.)
 // Turns the offsets of a freshly loaded model block into pointers (buffer = ESI).
 bool FixupLoadedModel(void *buffer)
 {
@@ -583,18 +594,8 @@ bool FixupLoadedModel(void *buffer)
             SModelBlurFile *f = (SModelBlurFile *)((char *)m->blur[n] + (int)m);
             m->blur[n] = f;
             RelocateBlurFile(f);
-            {
-                unsigned int d = f->blob[0].data + (unsigned int)f;
-                if ((f->blob[0].flags & 0x70000) != 0x20000)
-                    d &= 0x0FFFFFFF;
-                f->blob[0].data = d;
-            }
-            {
-                unsigned int d = f->blob[1].data + (unsigned int)f;
-                if ((f->blob[1].flags & 0x70000) != 0x20000)
-                    d &= 0x0FFFFFFF;
-                f->blob[1].data = d;
-            }
+            RelocBlob(&f->blob[0], f);
+            RelocBlob(&f->blob[1], f);
             RelocateSetInline(&f->set60);
         }
     }
