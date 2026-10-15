@@ -423,7 +423,7 @@ unsigned short C_vt_003AB538::Func_D19F0(unsigned sel)
     return (unsigned short)(count & -(Raw<char>(0x90) != 0));
 }
 
-// FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6, goto-shared tail (worse), sprite-first locals)
+// FUNCTION: 0x000d1e10 (NONMATCHING convention, frame and every call match; only instruction order differs in the float tails: game loads 2.0 before the sprite pointer and keeps f in XMM1 across the shared rows tail of cases 6/default (cvtsi2ss after the mulss in case 6), ours loads ecx first and orders cvtsi2ss first; tried: operand swap in case 6 and case 0, f split into two statements either order (all score-neutral), goto-shared tail (worse), sprite-first locals; suspect: the original shares the 6/default tail through a phi the duplicated tails lose, or an inline helper; best score 19)
 CVec2 C_vt_003AB538::Func_D1E10(const unsigned short *text, int n)
 {
     CONV_STACK(n);
