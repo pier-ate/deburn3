@@ -553,7 +553,9 @@ void COnlineScreen3AC0F0::ResumeFromState3()
     }
 }
 
-// FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@ (NONMATCHING the game hoists mov ecx,&g_widgetMgr.m_w0E70 above the BuddyTranslateError branch (both prompt arms start with it) and reaches the failure prompt from the null/not-blocked paths through a `mov ecx; jmp` stub; ours keeps the mov in the failure arm and jumps to it directly (+ the order of the following ops); the `blocked` bool living in the parameter slot ([esp+14h]) IS reproduced by using it in the final condition; tried: gotos to a fail label, nested if, error preset to 1, else-arm form, outer bool)
+// FUNCTION: 0x000ac760 ?Func_AC760@COnlineScreen3AC0F0@@
+// Both prompts are written again inside the blocked arm with their own return (as 0x94860); the
+// outer failure prompt then becomes the game's `mov ecx; jmp` stub.
 // State 7 (a lobby prompt is up): accepting it tries to block the buddy, back/other keys return to
 // the menu. The start-cue helper of CSfxPlayer is expanded here (0x141440's body).
 void COnlineScreen3AC0F0::Func_AC760()
@@ -577,20 +579,31 @@ void COnlineScreen3AC0F0::Func_AC760()
                 g_buddyClient.m_blockUser = this;
                 error = BuddyTranslateError(
                     BuddyApiBlockEx(g_buddyClient.m_ref, m_name, 2, BuddyBlockCallback, &g_buddyClient));
+                if (error == 0 && blocked) {
+                    g_widgetMgr.m_w0E70.Func_CCC90();
+                    const unsigned short *const *strings = g_textBank->strings;
+                    const unsigned short *text = strings[0x44];
+                    const unsigned short *button1 = 0;
+                    const unsigned short *button2 = 0;
+                    if (g_promptButtons[0].first <= 9)
+                        button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
+                    if (g_promptButtons[0].second <= 9)
+                        button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+                    g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                    return;
+                }
+                g_widgetMgr.m_w0E70.Func_CCC90();
+                const unsigned short *const *strings = g_textBank->strings;
+                const unsigned short *text = strings[0x46];
+                const unsigned short *button1 = 0;
+                const unsigned short *button2 = 0;
+                if (g_promptButtons[2].first <= 9)
+                    button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+                if (g_promptButtons[2].second <= 9)
+                    button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
+                g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
+                return;
             }
-        }
-        if (error == 0 && blocked) {
-            g_widgetMgr.m_w0E70.Func_CCC90();
-            const unsigned short *const *strings = g_textBank->strings;
-            const unsigned short *text = strings[0x44];
-            const unsigned short *button1 = 0;
-            const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            return;
         }
         g_widgetMgr.m_w0E70.Func_CCC90();
         const unsigned short *const *strings = g_textBank->strings;
