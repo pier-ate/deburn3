@@ -695,7 +695,7 @@ static __forceinline bool FeRowHasChar(const UTF16 *row, UTF16 c)
     return false;
 }
 
-// FUNCTION: 0x000ced80 ?Func_CED80B@C_vt_003AB5A8@@QAEXE_N0@Z (NONMATCHING only the last 10 instructions: the game tests the flag with AL, loads the bank into EAX and its table into ECX before the je and moves the picked string through EDX; ours uses CL for the flag and EAX for table/value; everything before matches (loops, row/idx set-up, both cell loops, special key); tried: per-arm bank loads, hoisted strings local, CTextBank* local, named if/else value)
+// FUNCTION: 0x000ced80 ?Func_CED80B@C_vt_003AB5A8@@QAEXE_N0@Z
 // Fills the on-screen keyboard's key cells (three rows of letter keys and the special key at
 // +0x3200): each cell shows one character of a text-bank row, is lit (1.0, else 0.25) when that
 // character also occurs in the row of the current keyboard mode (m_3208), and the two shift keys'
@@ -755,20 +755,14 @@ void C_vt_003AB5A8::Func_CED80B(unsigned char flag, bool a, bool b)
         Raw<bool>(0x30C9) = false;
         Raw<float>(0x2F0C) = 0.25f;
     }
-    const unsigned short **sa = g_textBank->strings;
-    const UTF16 *ta;
     if (a)
-        ta = sa[0x276];
+        Raw<const UTF16 *>(0x1FF8) = g_textBank->strings[0x276];
     else
-        ta = sa[0x278];
-    Raw<const UTF16 *>(0x1FF8) = ta;
-    const unsigned short **sb = g_textBank->strings;
-    const UTF16 *tb;
+        Raw<const UTF16 *>(0x1FF8) = g_textBank->strings[0x278];
     if (b)
-        tb = sb[0x276];
+        Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x276];
     else
-        tb = sb[0x277];
-    Raw<const UTF16 *>(0x2868) = tb;
+        Raw<const UTF16 *>(0x2868) = g_textBank->strings[0x277];
 }
 
 // FUNCTION: 0x000cf2e0 ?Func_CF2E0@C_vt_003AB5A8@@QAEXHH@Z (NONMATCHING structure, branch order, calls and conventions match; register allocation differs: the game holds a zero constant in EBX (cmp [mem],bl / cmp al,bl / mov [..],bl) and writes the three saved flag bytes straight to [esp+0xd..0xf]; ours keeps the xor state in BL (spilled) and tests with `test`, type in EDX vs EBX-free; Is() result tested as AL in the game (bool) vs EAX; tried: == 0 forms, volatile saved flags (worse: type moves to EBX))
