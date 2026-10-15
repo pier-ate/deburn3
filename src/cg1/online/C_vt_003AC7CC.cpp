@@ -10,21 +10,30 @@ extern "C" const char XlUserDefaultConfig[];
 unsigned char g_titleKey[32];       // 0x0049C124
 bool          g_titleKeySet;        // 0x004A1EBC
 
-// FUNCTION: 0x001b5d90  (NONMATCHING: the game reads the header byte three times and spills the copy; register choice differs)
+// First byte of a network packet: two flag bits and a 6-bit XOR parity.
+struct SPacketHeader
+{
+    unsigned char flag1  : 1;
+    unsigned char flag2  : 1;
+    unsigned char parity : 6;
+};
+
+// FUNCTION: 0x001b5d90  (NONMATCHING only the order/registers of the three header loads at entry differ; tried: volatile view 37->13, read order flag2/saved/flag1 27, bitfield header struct 53/74; suspect: load scheduling vs push ebx, maybe int-typed flag locals; best score 13)
 // The first byte of a packet holds an XOR of the whole packet in its upper six bits; bits 0 and 1
 // are flags. Recomputes it in place and restores the byte when it doesn't match.
 bool CheckPacketParity(unsigned char *pkt, int len)
 {
-    unsigned char saved = pkt[0];
+    volatile unsigned char *p = pkt;
+    unsigned char saved = p[0];
     unsigned char sum = 0;
-    unsigned char flag1 = pkt[0] & 1;
-    unsigned char flag2 = pkt[0] & 2;
-    pkt[0] = 0;
+    unsigned char flag1 = p[0] & 1;
+    unsigned char flag2 = p[0] & 2;
+    p[0] = 0;
     for (int i = 0; i < len; i++)
-        sum ^= pkt[i];
+        sum ^= p[i];
     sum = (sum & ~1) | flag1;
     sum = (sum & ~2) | flag2;
-    pkt[0] = sum;
+    p[0] = sum;
     if (sum == saved)
         return true;
     pkt[0] = saved;
