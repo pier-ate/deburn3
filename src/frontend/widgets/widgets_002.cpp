@@ -1141,7 +1141,7 @@ void CFeTallyObj::ShowRight(int parent, bool second, const wchar_t *text)
     }
 }
 
-// FUNCTION: 0x000b8690 (NONMATCHING only the Free call: the game reloads m_extra[0] after pushing m_dict, ours reuses the tested EAX; tried: volatile on the test or the argument (gives the reload but swaps parent/inv ECX/EDX and the constant schedule, score 19), a copy local; suspect: the test or argument goes through a slot pointer/inline helper; best score 8. Setup's this=EAX came from the SetupTallySprite esc44 wrapper)
+// FUNCTION: 0x000b8690 (NONMATCHING only the Free call: the game reloads m_extra[0] after pushing m_dict, ours reuses the tested EAX; tried: volatile on the test or the argument (gives the reload but swaps parent/inv ECX/EDX and the constant schedule, score 19; with pivot,size,anchor order 9 diff lines), a copy local, slot pointer (plain/volatile), dict local, int-cast test, CVec2s after Alloc (55), block scope; suspect: the test or argument goes through an inline helper not yet found; best score 8. Setup's this=EAX came from the SetupTallySprite esc44 wrapper)
 void CFeTallyObj::Rebuild(int parent, int inv)
 {
     if (m_extra[0]) {
