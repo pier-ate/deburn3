@@ -527,7 +527,7 @@ void FormatTwoNumbers(const unsigned *a, UTF16 *dst, const UTF16 *fmt, const uns
     WStrFormat(dst, fmt, sa.Get(), sb.Get(), 0, 0);
 }
 
-// FUNCTION: 0x000d1440 ?Release@C_vt_003AB538@@UAEXXZ (NONMATCHING only the push edi placement: the game pushes edi at entry, ours shrink-wraps it into the first inlined free block; every instruction otherwise matches; tried: unrolled blocks with layer+1, loop (rolled, worse))
+// FUNCTION: 0x000d1440 ?Release@C_vt_003AB538@@UAEXXZ (NONMATCHING only the push edi placement: the game pushes edi at entry, ours shrink-wraps it into the first inlined free block; every instruction otherwise matches (p591: the Func_ED140 stand-in is now pinned this=ECX with a shift-count use, so the `mov ecx,0x554900; call` tail and pop edi after it match; 24 diff lines -> 22, only the early push edi and the pop edi position (game pops after the ED140 call, ours before the je) remain); tried: unrolled blocks with layer+1, loop (rolled, worse))
 // Slot 1: gives the box's sprites back to the layer heaps. The three pointer fields at +0x88/+0x8C/+0x4C
 // go through the out-of-line FeFree; the item sprites (+0x38..+0x48) are freed by its inlined copy.
 void C_vt_003AB538::Release()

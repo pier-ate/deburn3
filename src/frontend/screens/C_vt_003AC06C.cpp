@@ -44,8 +44,6 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = w->m_layer;
-    int inner = layer + 2;
-    int outer = layer + 1;
     w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
@@ -53,15 +51,15 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[inner].mode = 16;
-    g_feTexDict.m_layers[outer].mode = 8;
+    g_feTexDict.m_layers[layer + 2].mode = 16;
+    g_feTexDict.m_layers[layer + 1].mode = 8;
     return layer;
 }
 
 // FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING only the fader block's heap-layer indices are
 // scheduled differently: the game computes layer+2 (ESI) and layer+1 (EAX) right after the m_layer load, we
 // compute layer+1 late with `inc eax`; frame, convention (this=ECX copied to EBX), returns and calls match.
-// Tried: inner/outer locals in both orders. this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
+// Tried: inner/outer locals in both orders, no locals (m_layers[layer + 2], [layer + 1] in FeFaderBegin; p591, same 23 diff lines). this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
 // is shown as a message in the caption widget. Returns true. The backdrop's rectangle is three plain float
 // pairs: CVec2 locals (forced 8-alignment) in this body would move CB5F0's this=EBX onto the stack (R11).

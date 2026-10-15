@@ -61,7 +61,7 @@ char g_widgetMgrStorage[0x7640];
 struct CPinnedD { void Touch(); };
 void CPinnedD::Touch() { g_sink[12] = (int)this; g_clob(); }
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.
-void C_vt_003AB4A8::Func_ED140() { ((CPinnedD *)this)->Touch(); }
+void C_vt_003AB4A8::Func_ED140() { g_sink[12] <<= (int)this; g_clob(); }
 // 0x1C2790 CFeSpriteDef::SetupTextBox: this=ESI, height=XMM6, seven stack arguments, ret 0x1C; aligned frame.
 void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *pivot, const CFeFade *fade,
                                 const unsigned short *text, const void *params, int a, int b)

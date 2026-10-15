@@ -582,7 +582,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
     return true;
 }
 
-// FUNCTION: 0x000d5ad0 ?Release@C_vt_003AB5D0@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]; tried: one natural form only)
+// FUNCTION: 0x000d5ad0 ?Release@C_vt_003AB5D0@@UAEXXZ (NONMATCHING register allocation: the game keeps the layer in EDI with one shared layer<<4 temp (EDX) for both frees of an iteration and the 64-bit counter high half at [esp+0x18]; ours keeps the layer in ESI, shifts it in place and saves this at [esp+0x14]. p591: in the game `this` stays in ECX all along (never spilled) and the layer is homed at [esp+0x10] (copied `mov edx,edi; shl edx,4` per free, EDI then reused as the node temp and reloaded from the stack); 467 diff lines; tried: one natural form, m_active store before the layer load)
 // // Frees every sprite block the widget holds: two arrays of 11, two of 5 and three singles, all in
 // the widget's own layer (the loop counters are 64-bit in the game).
 void C_vt_003AB5D0::Release()
