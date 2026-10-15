@@ -1128,7 +1128,7 @@ void ResetAIDriver(C_vt_003B1204 *self)
 float g_aiRiskScale;                                     // 0x005a96ec
 // ==== end datadefs ====
 
-// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration)
+// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration; sv47_07: the colouring is the game's ({v loop1, i loop2} share one home, {cur loop1, v loop2} the other), only the two classes' homes are swapped; MaxF(*c, v) without the cur copy: no change; untried: swapping the channel<0x80/else arms, renaming the a/b/c params; best score 9)
 // Risk summary of one channel: *a = average risk over the car's width (the m_440 channels from `channel`
 // outwards; a blocked (7) channel counts as 0), *b = the sum of the risk of free channels beyond the car's
 // edge, *c = the largest per-channel risk inside the width.
@@ -1149,8 +1149,7 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
                 if (m_a[channel + i] == 7)
                     v = 0.0f;
                 *a = *a + v;
-                float cur = *c;
-                *c = MaxF(cur, v);
+                *c = MaxF(*c, v);
             }
             *a = *a / (float)m_440;
         } else {
@@ -1169,8 +1168,7 @@ void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *
                 if (m_a[channel - i] == 7)
                     v = 0.0f;
                 *a = *a + v;
-                float cur = *c;
-                *c = MaxF(cur, v);
+                *c = MaxF(*c, v);
             }
             *a = *a / (float)m_440;
         } else {
