@@ -541,26 +541,21 @@ bool CMusicPlayerImpl::Func_152ED0()
     return stopped;
 }
 
-// FUNCTION: 0x00153390 ?Func_153390@CMusicPlayerImpl@@QAEXXZ (NONMATCHING the flags byte: the game clears bit 0 in DL, stores it and copies it to AL (ours uses AL for both); the m_streamState=4 store is scheduled after the strstr argument pushes; otherwise the instruction sequence is equal; tried: cleared/flags copy, useStream local)
+// FUNCTION: 0x00153390 ?Func_153390@CMusicPlayerImpl@@QAEXXZ
 // Pauses the current song and rebuilds its bank file name (this=ESI).
 void CMusicPlayerImpl::Func_153390()
 {
     SMusicSongs *s = (SMusicSongs *)this;
     if (m_554 == -1)
         return;
-    unsigned char cleared = MP_RAW(unsigned char, 0x564) & 0xFE;
-    bool useStream = m_useStream;
-    MP_RAW(unsigned char, 0x564) = cleared;
-    unsigned char flags = cleared;
-    if (useStream) {
+    m_564_0 = 0;
+    if (m_useStream) {
         if (m_streamObj) {
             if (m_streamState == 3) {
                 s->m_550 = m_streamObj->m_playPos;
             } else {
-                if (m_streamState == 1) {
-                    flags |= 0x10;
-                    MP_RAW(unsigned char, 0x564) = flags;
-                }
+                if (m_streamState == 1)
+                    MP_RAW(unsigned char, 0x564) |= 0x10;
                 s->m_550 = 0;
             }
             if (m_54c == 4) {
@@ -579,9 +574,8 @@ void CMusicPlayerImpl::Func_153390()
             }
             obj->m_flags |= 0x10;
         } else {
-            flags |= 0x20;
             s->m_550 = 0;
-            MP_RAW(unsigned char, 0x564) = flags;
+            MP_RAW(unsigned char, 0x564) |= 0x20;
         }
         m_streamState = 4;
         if (strstr(m_4c4, g_eaTraxMatch)) {
