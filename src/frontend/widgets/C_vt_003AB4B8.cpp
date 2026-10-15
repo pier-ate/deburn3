@@ -31,7 +31,7 @@ void C_vt_003AB4B8::Init()
     }
 }
 
-// FUNCTION: 0x000c2df0 (NONMATCHING m31: with the real ActivePadsConnected body (0x17750) as the harness stand-in the prologue, the 0x17750 call (EDX) and the epilogue match; left: the per-player loop allocation: the game walks padOfPlayer in EDI and the label array in EBP, tests pad before m_b3b ([edi+2]) after computing &pads[pad] (imul 0x188) up front; ours walks the label in EDI, pads in EBP and tests m_b3b first; tried: &pads[pad] local before the test, m_b3b local)
+// FUNCTION: 0x000c2df0 (NONMATCHING m31: with the real ActivePadsConnected body (0x17750) as the harness stand-in the prologue, the 0x17750 call (EDX) and the epilogue match; left: the per-player loop allocation: the game walks padOfPlayer in EDI and the label array in EBP, tests pad before m_b3b ([edi+2]) after computing &pads[pad] (imul 0x188) up front; ours walks the label in EDI, pads in EBP and tests m_b3b first; tried: &pads[pad] local before the test, m_b3b local, pointer-walked loop (55); suspect: the game reads the g_onlineActivePlayer/g_onlinePlayers globals (0x4AED45/0x4AE724, constant addresses) not g_race.input; untested because the harness driver lacks their definitions (harness/app/boottask.drv.cpp defines them); best score 49)
 // Slot 0: create or free the badge of each local player as their controller goes away or comes
 // back; nothing is shown while every active pad is connected.
 void C_vt_003AB4B8::Slot0(int arg)
@@ -41,8 +41,9 @@ void C_vt_003AB4B8::Slot0(int arg)
             MakeBackdrop();
         for (char i = 0; i < 2; i++) {
             char pad = g_race.input.padOfPlayer[i];
+            CPad *cp = &g_race.input.pads[pad];
             if (g_race.input.m_b3b[i] && pad != -1) {
-                bool unplugged = g_race.input.pads[pad].device->port == -1;
+                bool unplugged = cp->device->port == -1;
                 if (!m_label[i]) {
                     if (unplugged)
                         CreateEntry(i, pad);
