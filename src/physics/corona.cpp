@@ -1214,7 +1214,7 @@ void CCoronaFx::EndUpdate()
     ((CScrapeMgr *)scrapeMgr)->Update();
 }
 
-// FUNCTION: 0x0017e600 (NONMATCHING range pointer (stack arg, kept with a volatile param) is loaded into EDX before the movaps of v where the game loads it into ECX after the scale broadcast; everything else matches; tried: free __stdcall fn, CONV_STACK on free fn and member (both push the return slot onto the stack), interleaved conversions, volatile+local copy)
+// FUNCTION: 0x0017e600
 // A random point in a box: three generator steps (z first) scaled to [0,1), then range->base +
 // range->scale * v.
 CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
@@ -1226,10 +1226,8 @@ CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
     v.x = (float)r3;
     v.y = (float)r2;
     v.z = (float)r1;
-    CVec4 s;
-    s = v * kRandScale;
-    const SFxRandRange *rr;
-    rr = range;
+    CVec4 s = v * kRandScale;
+    const SFxRandRange *rr = range;
     CVec4 r;
     r.v = _mm_add_ps(rr->base.v, _mm_mul_ps(rr->scale.v, s.v));
     return r;
