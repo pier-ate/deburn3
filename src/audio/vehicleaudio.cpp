@@ -1000,7 +1000,7 @@ static __forceinline CVehicleSoundSet *AllocSoundSet()
     return 0;
 }
 
-// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX; everything else lines up (esc85: the sound-set search addresses bank and slots from the pool base, audio/vehiclesoundpool.h); tried: forceinline search, unsigned loop counters, explicit release statements, ReleaseVoice() (worse), RwSoundStop/SetCallback stand-ins compiled without /GL (no change))
+// FUNCTION: 0x00135f40  (NONMATCHING: the voice-release loop uses ECX/EDX where the game uses EAX/ECX; everything else lines up (esc85: the sound-set search addresses bank and slots from the pool base, audio/vehiclesoundpool.h); tried: forceinline search, unsigned loop counters, explicit release statements, ReleaseVoice() (worse), RwSoundStop/SetCallback stand-ins compiled without /GL (no change), sv41_06: m_ids store first / voice declared in the if / bool return copy (all 4), voice reference (27); suspect: the shared PIN_FUNC'd LTCG RwSoundStop/SetCallback stand-ins in harness/audio/sfxplayer.standins.h (game: non-LTCG RW library) steer the arg temp off EAX; best score 4)
 // Sets the player car's engine sound up: sound set, deceleration bank and engine sound.
 bool CVehicleAudio::Init(CgsID id, int c)
 {
