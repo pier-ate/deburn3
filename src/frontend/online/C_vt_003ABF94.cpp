@@ -67,7 +67,7 @@ void COnlineScreen3ABF94::EnterBrowse()
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
 
-// FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@ (NONMATCHING only the Func_D4700 argument set-up: game loads the buddy state into EAX, 6 into ECX, then `mov eax,0x105` after the compare and pushes ecx/eax (the same shape as 0x95430's, which keeps 0x105 in ESI); ours has state=ECX, style=EAX and `push 0x105`; everything else identical; tried: if/!= form, ternary (setcc), two full calls in an if/else)
+// FUNCTION: 0x000921a0 ?Activate@COnlineScreen3ABF94@@
 // Makes this the current screen: the text buffers, the title widgets and the list, then either
 // shows the sign-in-less prompt and connects to the buddy server (when not connected yet) or
 // just browses.
@@ -90,15 +90,13 @@ bool COnlineScreen3ABF94::Activate()
     m_buf158 = buf;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x1A]);
     g_widgetMgr.m_w0000.Open(0);
-    int style = 6;
-    if (g_buddyClient.m_state != BUDDYSTATE_6)
-        style = 5;
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x105, style), 3);
+    g_widgetMgr.m_w0D80.Func_D4700(g_buddyClient.m_state == BUDDYSTATE_6 ? 0x600000105ULL : 0x500000105ULL, 3);
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w4BF0.Func_BAB00((int)m_buf158);
-    m_view.pos = 0;
-    m_view.count = 1;
-    g_widgetMgr.m_w6078.Init(&g_feListPivot, &m_view, &g_feListAnchor, s_scrollHeight);
+    CFeListPos *view = &m_view;
+    view->pos = 0;
+    view->count = 1;
+    g_widgetMgr.m_w6078.Init(&g_feListPivot, view, &g_feListAnchor, s_scrollHeight);
     g_widgetMgr.m_w0F40.Func_CD7F0();
     m_state = 2;
     g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;
