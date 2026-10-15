@@ -1250,7 +1250,7 @@ struct CB3FinishedScore
     bool Prepare(short id);
 };
 
-// FUNCTION: 0x00192d70 ?Prepare@CB3FinishedScore@@ (NONMATCHING store order: ours emits [0x84],[0x88]=-1 before [0x68] and keeps the 4 in EDX (orig ESI), 10 lines differ; tried: chained assigns, CONV_STACK param)
+// FUNCTION: 0x00192d70 ?Prepare@CB3FinishedScore@@
 bool CB3FinishedScore::Prepare(short newId)
 {
     CONV_STACK(newId);
@@ -1271,9 +1271,13 @@ bool CB3FinishedScore::Prepare(short newId)
         m50[i] = 0.0f;
     m68 = 0;
     m6c = 0;
+    m70 = 4;
+    m74 = 4;
+    m78 = 4;
     m7c = 0;
     m80 = 0;
-    m84 = m88 = -1;
+    m84 = -1;
+    m88 = -1;
     m8c = 0;
     m90 = 0;
     m94 = false;
@@ -1283,7 +1287,6 @@ bool CB3FinishedScore::Prepare(short newId)
     ma0 = false;
     ma1 = false;
     ma2 = false;
-    m70 = m74 = m78 = 4;
     for (int i = 0; i < 7; i++)
         mac[i] = 0;
     return true;
