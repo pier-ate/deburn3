@@ -43,6 +43,7 @@ from rules import worker_rules  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LAND_LOCK = threading.Lock()
+LIMIT = threading.Event()   # set when a session hits the account's usage limit: the round starts nothing more
 FIELDS = ["session", "vas", "tu", "model", "start_score", "final", "status", "turns", "seconds", "cache_read",
           "cache_write", "write_1h", "output", "input", "peak_context", "cost_usd", "stopped", "landed", "note"]
 
@@ -447,6 +448,15 @@ def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=No
                     kill(p)
             elif o.get("type") == "result":
                 final = o.get("result") or ""
+                if o.get("api_error") == "usage_limit_reached" or o.get("api_error_status") == 429:
+                    stopped = "usage limit"   # (no nudge: it would only hit the limit again)
+                    LIMIT.set()
+                    res = o
+                    try:
+                        p.stdin.close()
+                    except OSError:
+                        pass
+                    continue
                 # A session that calls it done well inside its budget without a match gets one nudge to keep going
                 # (sv7_02, 2026-10-15: a sonnet session gave up after 4 turns and 2 tries, so the escalation to opus
                 # came before the cheap tier had really tried).
@@ -603,6 +613,19 @@ def session(k, tu, group, a, outdir, live=None):
             live.event(name, f"Started a fresh {model} session with the context pack for {tu}", "info")
         final, st, stopped = run_claude(name, ptext, a, outdir, live, vas, model=model,
                                         log_name=name if not i else f"{name}.{model}")
+        if stopped == "usage limit":
+            # The account's usage limit, not the function: no report, no landing, so the function is not counted as
+            # tried (sv34_06-10 and sv35 were, 2026-10-16), and its claim is released for the next round
+            revert_tu(tu)
+            try:
+                os.remove(os.path.join(ROOT, "build", f"batch_{name}.json"))
+            except OSError:
+                pass
+            if live:
+                live.set(name, state="done", status="LIMIT", stopped=stopped)
+            print(f"[{time.strftime('%H:%M:%S')}] {name}: usage limit reached; not counted, round stops", flush=True)
+            return dict(session=name, vas=" ".join(hex(v) for v in vas), tu=tu, model=model, status="LIMIT",
+                        stopped=stopped, **st)
         used.append(model)
         stats = st if stats is None else {k_: (max(stats[k_], st[k_]) if k_ == "peak_context" else stats[k_] + st[k_])
                                           for k_ in st}
@@ -856,6 +879,12 @@ def main():
 
     def one(args):
         k, (tu, group) = args
+        if LIMIT.is_set():   # the account hit its usage limit: start nothing more, release the claim
+            try:
+                os.remove(os.path.join(ROOT, "build", f"batch_{a.round}_{k:02d}.json"))
+            except OSError:
+                pass
+            return
         try:
             row = session(k, tu, group, a, outdir, live)
         except Exception as e:  # keep the other slots going; the row says what happened
