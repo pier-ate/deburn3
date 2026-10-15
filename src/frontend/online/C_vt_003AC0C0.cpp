@@ -158,7 +158,7 @@ void COnlineScreen3AC0C0::ShowTermsText()
     g_widgetMgr.m_w0D08.Release();
 }
 
-// FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@ (NONMATCHING not diffed to the end: the SkipBlockHeader (EAX) / Utf8ToUnicode (stack +4) stand-in conventions and the inlined ShowTermsText-less tail still differ; tried: baseline only)
+// FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@ (NONMATCHING only the success arm differs: the game loads g_fe_57C1C4 into EDX, copies it to EAX and stores EDX to m_download, and sets `mov ebx,eax` right after SkipBlockHeader with the size computed in EAX, where ours loads it into EAX and computes the size in EDX; tried: SkipBlockHeader stand-in with the real strstr body, no change; suspect: a copy local for the buffer or the order of the size/alloc statements; best score 22)
 // The terms text download: nothing yet, failed (a prompt) or done (convert it and show it).
 void COnlineScreen3AC0C0::PollDownload()
 {
