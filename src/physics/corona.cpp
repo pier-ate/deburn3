@@ -1646,7 +1646,7 @@ void SFxCrashCarEx::DoVehicleSub184BE0(CCoronaFx *fxArg, SFxPoints pts)
     } while (count != 0);
 }
 
-// FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms)
+// FUNCTION: 0x00184ad0 (NONMATCHING convention (car=EAX, kind=EDI, three stack args, ret 0xC) and flow match; the game returns both VelocityAt results through one temp slot that is also vel2 (frame 0x48, vel1 at 0x30, vel2/temp at 0x40) where we keep three separate slots (frame 0x58); also mov eax,table before lea ecx,vel2 swapped; tried: vel1/vel2 declaration order, direct-init of vel2 (drops the copy), assignment forms, CVec4 p copy forms; sv40_08: dropping the CONV_STACKs (no change), vel2.v = ...v (no change), dropping CONV_STACK(p/vel1) in FxSub188600 (worse, 4->13); suspect: the slot sharing depends on FxSub188600/FxSpawnImpact chain escape or on 0x188600's own entry (ours passes vel2 in EDX, game ECX); best score 4)
 // Impact effect for kinds 3, 5, 6, 8: the contact velocities of both cars at pos and the height of
 // pos above the car's reference point go to the effect spawner (0x188600).
 void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos)
