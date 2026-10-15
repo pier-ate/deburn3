@@ -17,3 +17,10 @@ def worker_rules():
             continue
         out.append(l)
     return "\n".join(out) + "\n\n(Left out of this copy: MVP-loop and final-link notes; the full sheet is docs/RULES.md.)\n"
+
+
+if __name__ == "__main__":
+    import sys
+    # python tools/rules.py OUT: write the worker copy to OUT (supervisor sessions get it as a system-prompt file)
+    with open(sys.argv[1], "w", encoding="utf-8") as f:
+        f.write(worker_rules())

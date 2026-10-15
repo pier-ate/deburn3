@@ -44,7 +44,7 @@ from rules import worker_rules  # noqa: E402
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LAND_LOCK = threading.Lock()
 FIELDS = ["session", "vas", "tu", "model", "start_score", "final", "status", "turns", "seconds", "cache_read",
-          "cache_write", "output", "input", "peak_context", "cost_usd", "stopped", "landed", "note"]
+          "cache_write", "write_1h", "output", "input", "peak_context", "cost_usd", "stopped", "landed", "note"]
 
 
 def git(*a):
@@ -100,10 +100,13 @@ def pick(a):
 def prompt(name, tu, group, soft_turns):
     fns = "\n".join(f"- {va:#x} in src/{tu} (score {sc}, {size:#x} bytes)" for va, size, sc in group)
     pack = open(os.path.join(ROOT, "build", f"ctxpack_{name}.md"), encoding="utf-8").read()
+    # The matching rules are not in here: they go in as a system-prompt file shared by every session of the round,
+    # so after the first session they are a cache read instead of a ~26k-token cache write per session (sv2: cache
+    # writes were half of a short session's cost).
     return (f"Session {name}. Make these functions match. Budget: about {soft_turns} turns in all; a SUPERVISOR "
             f"message tells you when to finish, so spend the turns on the most promising changes first:\n{fns}\n\n"
-            f"Scratch: build/agent_{name}/. The matching rules and the context pack follow; end with the RESULT lines "
-            f"your agent definition describes.\n\n{worker_rules()}\n\n---\n\n{pack}")
+            f"Scratch: build/agent_{name}/. The matching rules are in your system prompt; the context pack follows. "
+            f"End with the RESULT lines your agent definition describes.\n\n{pack}")
 
 
 def user_msg(text):
@@ -122,12 +125,17 @@ def run_claude(name, text, a, outdir):
     (sv1: two of six sessions ran to the hard limit; the try budget in the prompt didn't hold, because the agent
     iterated through harness.py and variants.py as well as tryfn), and closes stdin when the result arrives."""
     cmd = ["claude", "-p", "--agent", "decomp-session", "--model", a.model, "--permission-mode", "auto",
+           "--append-system-prompt-file", os.path.join(outdir, "rules.txt"),
            "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence"]
     if a.effort:
         cmd += ["--effort", a.effort]
     log = open(os.path.join(outdir, f"{name}.jsonl"), "w", encoding="utf-8")
+    # Headless sessions write their cache with a 1 h TTL (2x input price; subagents use 5 min, 1.25x). A session's
+    # turns are seconds apart and the shared prefix is reused within minutes, so 5 min is enough (2026-10-15: the
+    # per-agent `cacheTtl` key is not honoured by `claude -p --agent`; this variable is).
+    env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m")
     p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                         text=True, encoding="utf-8", errors="replace")
+                         text=True, encoding="utf-8", errors="replace", env=env)
     p.stdin.write(user_msg(text))
     p.stdin.flush()
     soft_sent = False
@@ -170,8 +178,9 @@ def run_claude(name, text, a, outdir):
     u = lambda k: sum(int(x.get(k) or 0) for x in msgs.values())
     peak = max((int(x.get("input_tokens") or 0) + int(x.get("cache_read_input_tokens") or 0)
                 + int(x.get("cache_creation_input_tokens") or 0) for x in msgs.values()), default=0)
+    w1h = sum(int((x.get("cache_creation") or {}).get("ephemeral_1h_input_tokens") or 0) for x in msgs.values())
     stats = dict(turns=len(msgs), seconds=round(time.time() - t0), cache_read=u("cache_read_input_tokens"),
-                 cache_write=u("cache_creation_input_tokens"), output=u("output_tokens"), input=u("input_tokens"),
+                 cache_write=u("cache_creation_input_tokens"), write_1h=w1h, output=u("output_tokens"), input=u("input_tokens"),
                  peak_context=peak, cost_usd=round(float((res or {}).get("total_cost_usd") or 0), 3))
     return final, stats, stopped
 
@@ -309,6 +318,12 @@ def report(name):
     cw = sum(int(r["cache_write"]) for r in rows)
     out = sum(int(r["output"]) for r in rows)
     turns = sum(int(r["turns"]) for r in rows)
+    # price-weighted, in units of one input token: cache read 0.1, 5-min write 1.25, 1-h write 2, output 5 (rows from
+    # before write_1h was recorded count every write as 1 h: sv1 and sv2 ran with the headless default)
+    w1h = sum(int(r.get("write_1h") or r["cache_write"]) for r in rows)
+    units = 0.1 * cr + 1.25 * (cw - w1h) + 2 * w1h + 5 * out
+    print(f"{name}: price-weighted {units / 1e6:.2f}M input-token units ({units / 1e6 / max(1, fns):.3f}M per function, "
+          f"{units / 1e6 / max(1, m):.3f}M per match)")
     print(f"{name}: {len(rows)} sessions, {fns} functions, {m} MATCH; {turns} turns "
           f"({turns / max(1, len(rows)):.0f}/session); cache read {cr / 1e6:.2f}M ({cr / 1e6 / max(1, m):.2f}M per match, "
           f"{cr / 1e6 / max(1, fns):.2f}M per function), cache write {cw / 1e6:.2f}M, output {out / 1e3:.0f}k")
@@ -343,6 +358,8 @@ def main():
     outdir = os.path.join(ROOT, "build", "supervisor", a.round)
     os.makedirs(outdir, exist_ok=True)
     plan = pick(a)
+    with open(os.path.join(outdir, "rules.txt"), "w", encoding="utf-8") as f:
+        f.write(worker_rules())
     print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}", flush=True)
     path = os.path.join(outdir, "sessions.csv")
     lock = threading.Lock()
