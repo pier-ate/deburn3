@@ -306,7 +306,7 @@ struct CDriverSteerView
 };
 extern float g_5A3A20;                  // 0x005A3A20 (.data, 0.0)
 
-// FUNCTION: 0x00105150 (NONMATCHING only XMM numbering: the game keeps the clamp's -1.0 constant in XMM3 and the zero in XMM2 (also the time), ours has -1.0 in XMM2 and zero/time in XMM3, so every later movss/comiss differs by register; branches, constants and stores identical; tried: g_worldTime hoisted into a local at the top (worse), ramp/timer locals; permuter candidate)
+// FUNCTION: 0x00105150
 // Steering and throttle/brake for a car that follows its racer's target speed (this=ECX): the steering is the
 // driver's angle scaled by the AI's max lock, the pedals follow the speed difference with a ramp timer at +0x1574.
 void CPlayerCar::Func_105150()
@@ -335,15 +335,17 @@ void CPlayerCar::Func_105150()
         }
         m_1404 = 0.0f;
     }
-    float ramp = 1.0f;
+    float ramp;
     if (s->m_1574 > g_worldTime)
         ramp = 1.0f - (s->m_1574 - g_worldTime) * 0.5f;
+    else
+        ramp = 1.0f;
     if (m_1400 != s->m_156C) {
-        float timer = -1.0f;
-        if (!(m_1400 == 1.0f && 13.4112f > m_BC))
-            timer = ramp * 2.0f + g_worldTime;
+        if (m_1400 == 1.0f && 13.4112f > m_BC)
+            s->m_1574 = -1.0f;
+        else
+            s->m_1574 = ramp * 2.0f + g_worldTime;
         ramp = 1.0f - ramp;
-        s->m_1574 = timer;
     }
     s->m_156C = m_1400;
     if (m_1400 == 1.0f) {
