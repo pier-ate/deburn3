@@ -457,7 +457,7 @@ void CCamRig::Prepare(float f)
 }
 #pragma inline_depth(0)
 
-// FUNCTION: 0x0015b100  (NONMATCHING: aligned frame reproduced with a dead CVec4 local, but the game keeps out/this+0x40/out+0x20 in EBX/ESI/EDI across the GetQuat call and re-uses them for the pos copy; ours re-derives them from this/out (ESI/EDI swapped); tried: aligned stand-ins for 0x15A790/0x15A970 with this in EDI, CONV_STACK on the arg, inline_depth(0) for GetQuat)
+// FUNCTION: 0x0015b100  (NONMATCHING: aligned frame reproduced with a dead CVec4 local, but the game keeps out/this+0x40/out+0x20 in EBX/ESI/EDI across the GetQuat call and re-uses them for the pos copy; ours re-derives them from this/out (ESI/EDI swapped); tried: aligned stand-ins for 0x15A790/0x15A970 with this in EDI, CONV_STACK on the arg, inline_depth(0) for GetQuat, sv58: q[1] pos store (32: out reloaded after Refresh), no CONV_STACK (54: frame lost), direct out->quat/m_mat (32), q declared before m (33); suspect: out is a CQuatPos-like {quat,pos} pair written via an inline FromMatrix-style helper (pos stored through q+0x10); best score 22)
 void CCamRig::Export(CCamOut *out)
 {
     CONV_STACK(out);
