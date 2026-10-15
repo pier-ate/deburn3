@@ -2231,7 +2231,7 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     old->m_174 = 0;
 }
 
-// FUNCTION: 0x00114d10 (NONMATCHING block layout and instructions identical except the game re-reads slot->type (mov al,[edi]) after the racer-index check with movsx eax, ours keeps the first load in AL (movsx ecx) and so the branches are 4 bytes shorter; tried: type local, IsCar() inline, != 1 else-order, switch (jump table, worse))
+// FUNCTION: 0x00114d10 (NONMATCHING only `mov edx,esi` before call SetCarMatrix is missing: the driver's SetCarMatrix stand-in takes car in ESI, the game's 0x10a440 takes it in EDX; the type re-read now matches via mgr->slots[j].IsCar(); tried: type local, != 1 else-order, switch; suspect: harness stand-in convention - use the real body from C_vt_003B1108.cpp; best score 16)
 // Releases every car of racer `index` from the session host, then (when the host is still active for it)
 // resets that racer's cars in the entity table: the crash kinds are reset and flagged dirty, a plain car
 // is moved far off the track, anything else is just reset; finally the host re-attaches the released cars.
@@ -2250,7 +2250,7 @@ void __stdcall Func_114D10(CEntityTable *mgr, int index)
     if (host->Active(index)) {
         for (int j = 0; j < mgr->Count(); j++) {
             CEntitySlot *slot = &mgr->slots[j];
-            if (slot->IsCar()) {
+            if (mgr->slots[j].IsCar()) {
                 CCarObject *car = slot->obj;
                 if (((CSlotCarState *)car)->m_racerIndex == index) {
                     if (slot->type == 4 || slot->type == 6 || slot->type == 7) {
