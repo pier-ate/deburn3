@@ -44,19 +44,18 @@ static __forceinline void ClearLowByteThenOr(int *dst, int bits)
     *dst |= bits;
 }
 
-// FUNCTION: 0x000983e0 ?Func_983E0@COnlineScreen3ABE54@@ NONMATCHING
-// NONMATCHING accept arm schedule only (p611: the inlined ClearLowByteThenOr helper fixed the byte store order,
-// 21 operand diffs -> 9 regalloc): game loads m_e4 after the m_04 store, ours right after the m_0c store;
-// scratch regs rotate (edx/eax/ecx). Tried: char* local, m_20 = (char)0, helper also storing m_08 / m_04+m_08.
+// FUNCTION: 0x000983e0 ?Func_983E0@COnlineScreen3ABE54@@
+// Accept stores written m_04, m_08, m_0c then the m_20 helper (the scheduler moves m_0c first);
+// MenuDown compares `m_40 + 1 < m_42` with no page local (a local swapped ECX/EDX).
 // State 0 of Slot0: accept opens the screen result, back leaves, up/down move the keyboard page,
 // left/right (or anything else) open the keyboard widget on the name or password page.
 void COnlineScreen3ABE54::Func_983E0()
 {
     C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
     if (g_race.input.MenuAccept(0)) {
-        m_0c = m_e8;
         m_04 = m_ac;
         m_08 = m_cc;
+        m_0c = m_e8;
         ClearLowByteThenOr(&m_20, m_e4);
         g_fe_557A6C = g_race.input.m_b38;
         g_fe_557A68 = 1;
@@ -94,9 +93,8 @@ void COnlineScreen3ABE54::Func_983E0()
         }
     }
     if (g_race.input.MenuDown(0)) {
-        unsigned short page = m_40;
-        if ((int)page + 1 < (int)m_42) {
-            m_40 = page + 1;
+        if (m_40 + 1 < m_42) {
+            m_40++;
             return;
         }
     }
