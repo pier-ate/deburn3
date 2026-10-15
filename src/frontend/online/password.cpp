@@ -25,7 +25,22 @@ void COnlineScreen3ABE8C::ShowLobbyError(int code)
 
 //
 
-// FUNCTION: 0x000991f0 ?Slot0@COnlineScreen3ABE8C@@ (NONMATCHING: only the CUtf8Text temporary (this+0xc): the game computes its address and loads the text-bank string before storing the pointer, ours stores it first; tried: aggregate local, ctor temporary, switch/if shapes)
+// Logs the buddy client in under the name entered on this screen.
+static __forceinline void BuddyLoginAs(const char *name)
+{
+    unsigned short wideUser[100];
+    char user[100];
+    char password[100];
+    CUtf8Text text;
+    text.text = name;
+    FormatWithText(text, wideUser, g_textBank->strings[0xBF2]);
+    UnicodeToUtf8(wideUser, user, 100);
+    UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
+    g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
+    FeBuddyLogin(&g_buddyClient);
+}
+
+// FUNCTION: 0x000991f0 ?Slot0@COnlineScreen3ABE8C@@ (NONMATCHING: only the CUtf8Text temporary (this+0xc): the game computes its address and loads the text-bank string before storing the pointer, ours stores it first; tried: aggregate local, ctor temporary, ctor taking this, named local, switch/if shapes, forceinline login helper, fmt local first = 38; suspect: IL order of the temp store vs the fmt load / alias of the stack slot; best score 16)
 void COnlineScreen3ABE8C::Slot0()
 {
     if (g_feScreenPhase != 5)
@@ -81,15 +96,7 @@ void COnlineScreen3ABE8C::Slot0()
                 g_fe_557A6C = g_race.input.m_b38;
                 PlayFeStartSound();
 
-                // Logs the buddy client in under the name entered here.
-                unsigned short wideUser[100];
-                char user[100];
-                char password[100];
-                FormatWithText(COnlineName((const char *)this + 0x0c), wideUser, g_textBank->strings[0xBF2]);
-                UnicodeToUtf8(wideUser, user, 100);
-                UnicodeToUtf8(g_textBank->strings[0xBF3], password, 100);
-                g_buddyClient.SetLogin(user, password, g_onlineLocales[g_language]);
-                FeBuddyLogin(&g_buddyClient);
+                BuddyLoginAs((const char *)this + 0x0c);
             }
             return;
         }
