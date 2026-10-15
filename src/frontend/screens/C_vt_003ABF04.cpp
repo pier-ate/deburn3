@@ -415,7 +415,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
     }
 }
 
-// FUNCTION: 0x0008b210 (NONMATCHING frame and calls match; the register allocation of the heap-layer stores differs: orig loads g_feHeapLayers into EDX before shl ECX and indexes [ecx+edx]/[eax+ecx], ours [edx+ecx]/[eax+edx] and schedules the movsx/flag loads later; tried: layers pointer local, m_layer read inline, store order, SS_R7B + CVec4 stand-ins)
+// FUNCTION: 0x0008b210 (NONMATCHING regalloc of the fader/heap-layer block only: game layer=ECX (lea eax,[ecx+1]; add ecx,2), flag DL, m_layers EDX, final screen push via EDX; ours layer=EAX (lea edx,[eax+2]; inc eax), flag CL, push EAX; frame, calls, stores identical; tried: forceinline fader helper (FeFaderBegin shape), next=layer+1 local (worse, folds), helper(layer+2, layer+1) args, flag local first, dead CVec4 at the end / removed (removed = and esp,-8), g_feFlag_55927D escaped, dead CallBoardOpen caller removed: all score 19 = source-insensitive; suspect: harness context (same body gives the game's ECX/DL in 0x76110's harness, and 0x88890 screens_026 has the identical diff); best score 19)
 // Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
 // and starts the fade-in.
 bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
