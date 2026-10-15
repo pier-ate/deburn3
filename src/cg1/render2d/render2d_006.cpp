@@ -1228,7 +1228,7 @@ void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origi
     } while (count > 0);
 }
 
-// FUNCTION: 0x001c7710 (NONMATCHING only the join's carry-over copy: the game stores [+0x10] before loading [+0x14], ours hoists the last load; tried: member-wise copy, j[0] = j[-1] pointer, g_2dBatchCount += 2, count store first; suspect: scheduler/alias detail of the struct copy, same leftover as Draw2DStrip 0x1C7C90; best score 6)
+// FUNCTION: 0x001c7710 (NONMATCHING the join's carry-over copy: the game stores [+0x10] before loading [+0x14], ours hoists the last load; plus addss operand order (game x origin-first, loop y pts-first; ours pts-first throughout); tried: member-wise copy, j[0] = j[-1] pointer, g_2dBatchCount += 2, count store first, swapping *origin/*pts in the join and the loop (no effect: operator+ is canonicalised); suspect: scheduler/alias detail of the struct copy, same leftover as Draw2DStrip 0x1C7C90; best score 6)
 // The addss operand order follows the parameter DECLARATION order, not the source expression: with origin
 // declared before pts (register params may sit anywhere) x adds origin first and y pts first, as in the game
 // (17 -> 6). include/cg1/twod.h and every caller still use the old (pts, colour, origin, count, uvs) order: merge item.
@@ -1270,7 +1270,7 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
         C2DVertex *v = &g_2dVerts[used];
         C2DVertex *end = v + n;
         do {
-            v->pos = *pts + *origin;
+            v->pos = *origin + *pts;
             v->uv = *uvs;
             v->colour = argb;
             v++;
