@@ -51,7 +51,16 @@ struct CChoiceSlotView
 };
 typedef char CheckSize_CChoiceSlotView[sizeof(CChoiceSlotView) == 0x70 ? 1 : -1];
 
-// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ (NONMATCHING only the row++ in the down-move: the game increments EDX in place (`inc edx`), we emit `lea ecx,[edx+1]`; tried: m_0c++, m_0c = m_0c + 1, ushort local, cast of cur + 1; everything else MATCHes)
+// CFeListPos::Prev (0xCBDA0) inlined.
+static inline bool ChoiceListPrev(CFeListPos *l)
+{
+    if (l->pos == 0)
+        return false;
+    l->pos--;
+    return true;
+}
+
+// FUNCTION: 0x00089a20 ?Slot0@C_vt_003ABF7C@@UAEXXZ (NONMATCHING only the down-move tail: ours `movzx ecx,dx` + store ecx where the game reuses EDX; up-move matches via inlined CFeListPos::Prev; tried: ushort local, inlined Next helper, int local, pre-decrement; suspect: the down arm is also an inlined helper whose shape interacts with the Prev expansion; best score 7)
 // Choice screen update: accept confirms the highlighted row (page 0 stores the first choice and moves
 // to page 1, page 1 stores the second and leaves), up/down move the highlight, back returns to page 0
 // or leaves.
@@ -100,13 +109,22 @@ void C_vt_003ABF7C::Slot0()
                 Func_89C70((CChoiceView *)this);
                 break;
             }
-        } else if (P23Raw<short>(pad, 0x28) && view->m_0c != 0) {
-            view->m_0c--;
-            view->m_68 = view->m_0c;
-        } else if (P23Raw<short>(pad, 0x34) && (int)view->m_0c + 1 < (int)view->m_0e) {
-            view->m_0c++;
-            view->m_68 = view->m_0c;
-        } else if (P23Raw<short>(pad, 0x58)) {
+        } else {
+            if (P23Raw<short>(pad, 0x28) && ChoiceListPrev((CFeListPos *)&view->m_0c)) {
+                view->m_68 = view->m_0c;
+                return;
+            }
+            if (P23Raw<short>(pad, 0x34)) {
+                unsigned short row = view->m_0c;
+                if ((int)row + 1 < (int)view->m_0e) {
+                    row++;
+                    view->m_0c = row;
+                    view->m_68 = row;
+                    return;
+                }
+            }
+            if (!P23Raw<short>(pad, 0x58))
+                return;
             switch (view->m_64) {
             case 1:
                 switch (view->m_6c) {
