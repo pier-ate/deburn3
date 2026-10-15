@@ -701,10 +701,21 @@ def detach(a):
         argv += ["--round", a.round]
     log = os.path.join(ROOT, "build", "supervisor", f"{a.round}.run.log")
     os.makedirs(os.path.dirname(log), exist_ok=True)
-    flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0   # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    p = subprocess.Popen([sys.executable, os.path.abspath(__file__), *argv], cwd=ROOT, stdin=subprocess.DEVNULL,
-                         stdout=open(log, "w", encoding="utf-8"), stderr=subprocess.STDOUT, creationflags=flags,
-                         start_new_session=os.name != "nt")
+    # Windows: CREATE_NO_WINDOW gives the supervisor a hidden console that every child (claude, python, cl, link,
+    # git) inherits. DETACHED_PROCESS (no console at all) made each of those children open a console window of its
+    # own: windows flashing up all round long (2026-10-15). CREATE_NEW_PROCESS_GROUP keeps Ctrl+C in the launching
+    # window away from it; CREATE_BREAKAWAY_FROM_JOB lets it outlive a Claude session that runs its tools in a job
+    # object, where the job allows that (else it starts without).
+    base = 0x08000000 | 0x00000200 if os.name == "nt" else 0   # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+    out = open(log, "w", encoding="utf-8")
+    for flags in ((base | 0x01000000, base) if os.name == "nt" else (0,)):
+        try:
+            p = subprocess.Popen([sys.executable, os.path.abspath(__file__), *argv], cwd=ROOT, stdin=subprocess.DEVNULL,
+                                 stdout=out, stderr=subprocess.STDOUT, creationflags=flags,
+                                 start_new_session=os.name != "nt")
+            break
+        except OSError:   # (a job object that does not allow breakaway)
+            continue
     esc = f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "") \
         if a.escalate else ""
     what = f"functions {a.vas}" if a.vas else f"{a.count} functions scoring {a.scores}"
