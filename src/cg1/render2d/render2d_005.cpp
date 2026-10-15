@@ -951,7 +951,7 @@ void DrawFeCellFitA(const CVec2 *pos, const CVec2 *limit, unsigned short *buf, c
     ((void (*)(SFeIconRect *, void *))spr.draw)(&out, &spr.invSize);
 }
 
-// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order)
+// FUNCTION: 0x001c4750 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local (top and per-case), case-3 local colour/font, anchor/pivot declaration order, anchor/pivot pointer locals, spr at top, default: break, size copy local; if-wrapped body / zero-from-anchor / shared out store are worse; suspect: pure scratch-register tie, maybe harness-side; best score 2)
 // Lays a styled cell's string out (set B: draw callbacks 0x1C51A0 / 0x1C5500) and returns the size it took.
 void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
 {
