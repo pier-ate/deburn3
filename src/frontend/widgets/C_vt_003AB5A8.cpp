@@ -627,36 +627,33 @@ static float kBarYAlt    = kPanelHAlt + 7.0f;   // 0x570E14
 static float kBarW       = 512.0f;              // 0x570DEC
 static float kBarH       = 150.0f;              // 0x570E58
 
-// FUNCTION: 0x000cdad0 ?Func_CDAD0@C_vt_003AB5A8@@QAE_ND@Z (NONMATCHING only scheduling/slots: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
+// FUNCTION: 0x000cdad0 ?Func_CDAD0@C_vt_003AB5A8@@QAE_ND@Z (NONMATCHING best score 25; `int root = g_feTexDict.m_textureId;` loaded first (before the m_active stores) and reused for both Allocs took 49 -> 25; only slots/scheduling: frame 0x28, calls, conventions and all stores match; the game places the first block's CVec2 locals ascending (anchor, pivot, size at S+8/+0x10/+0x18) and the second block's as pivot, size, anchor, colour, ours reverses them; `push edi` goes after `inc eax` in the game; `lea edi,[+0x3080]` comes before the two ecx/eax loads of the 0x4B-byte fill; flag xor loads [+0x18] into DL first; tried: scoped blocks, member-wise stores, declaration orders, local array v[3] (worse), xor operand order)
 // Builds the music-player panel: a 48-wide side panel and a 512x150 bar (the variant for arg
 // is a little shorter / higher), resets the text editing state and the page selection.
 bool C_vt_003AB5A8::Func_CDAD0(char arg)
 {
     float h = kPanelH;
+    int root = g_feTexDict.m_textureId;
     m_active = true;
     m_0B = false;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer);
+    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
     m_48 = panel;
     if (arg)
         h = kPanelHAlt;
     {
-        CVec2 anchor, pivot, size;
-        anchor.x = kPanelX;
-        anchor.y = kPanelY;
-        pivot.x = 0.0f;
-        pivot.y = 0.0f;
-        size.x = kPanelW;
-        size.y = h;
+        CVec2 anchor(kPanelX, kPanelY);
+        CVec2 pivot(0.0f, 0.0f);
+        CVec2 size(kPanelW, h);
         panel->SetupPanelEx(&anchor, &pivot, &size, 0x11F, 0);
     }
-    CFeSpriteDef *bar = g_feTexDict.Alloc(g_feTexDict.m_textureId, m_layer + 1);
+    CFeSpriteDef *bar = g_feTexDict.Alloc(root, m_layer + 1);
     m_4C = bar;
     {
         float y = kBarY;
         if (arg)
             y = kBarYAlt;
-        CVec2 pivot, size, anchor;
         CVec4 colour;
+        CVec2 anchor, size, pivot;
         colour.x = 1.0f;
         colour.y = 1.0f;
         colour.z = 1.0f;
