@@ -372,7 +372,7 @@ void COnlineScreen3ABF84::PollPrompts()
     }
 }
 
-// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders, inline &RawAt args, stand-in use order)
+// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape, inline &RawAt args, stand-in use order, one __int64 zero store, int vs unsigned stores; suspect: register tie-break from context outside the body, same in PollCountdown 0x8AB50; best score 2)
 // Clears the detail text box of the screen when the player pressed back.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 {
@@ -380,13 +380,13 @@ void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
         BoardShow2();
     if (RawAt<short>((void *)player, 0x40) != 0) {
         unsigned mask = RawAt<unsigned>(this, 0x38);
-        RawAt<unsigned>(this, 0x38) = 0;
-        RawAt<unsigned>(this, 0x3C) = 0;
+        RawAt<int>(this, 0x38) = 0;
+        RawAt<int>(this, 0x3C) = 0;
         g_widgetMgr.m_w0E70.Func_CCC90();
-        void *p10 = (char *)this + 0x10;
-        void *p8 = (char *)this + 8;
-        void *p18 = (char *)this + 0x18;
-        g_widgetMgr.m_w49D0.Func_ECB60(0, p18, p8, p10, false, g_fe_56D810, g_fe_467738);
+        void *c = &RawAt<char>(this, 0x08);
+        void *d = &RawAt<char>(this, 0x10);
+        void *b = &RawAt<char>(this, 0x18);
+        g_widgetMgr.m_w49D0.Func_ECB60(0, b, c, d, false, g_fe_56D810, g_fe_467738);
         g_widgetMgr.m_w49D0.Func_ED6C0();
         SetMask(mask);
         RawAt<int>(this, 0x24) = 0;
