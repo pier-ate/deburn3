@@ -159,7 +159,7 @@ void SPeerTable::ResetAll()
         slots[i].Reset(-1);
 }
 
-// FUNCTION: 0x001b6d40 ?NetPeerStampStale@@YG_NHPAUCNetSession@@H@Z (NONMATCHING 1 insn: last path emits sub ax,cx for sub eax,ecx; tried: ushort/int/unsigned/masked diff; m35: single int d with d-- on the wrap, int locals, ushort temp, StampDelta forceinline helper, off-by-variable: all 1 line or worse)
+// FUNCTION: 0x001b6d40 ?NetPeerStampStale@@YG_NHPAUCNetSession@@H@Z
 bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
 {
     char *entry = (char *)session + index * 0x14;
@@ -173,14 +173,12 @@ bool __stdcall NetPeerStampStale(int index, CNetSession *session, int id)
         return true;
     unsigned short last = *(unsigned short *)(entry + 0xa8);
     unsigned short now = *(unsigned short *)((char *)session + 0x88);
-    if (now < 0x5555 && last > 0xaaaa) {
-        unsigned short d = (unsigned short)(now - last - 1);
-        if (d > 10)
-            return true;
-        return false;
-    }
-    int d = now - last;
-    if ((unsigned short)d > 10)
+    unsigned short d;
+    if (now < 0x5555 && last > 0xaaaa)
+        d = now - last - 1;
+    else
+        d = now - last;
+    if (d > 10)
         return true;
     return false;
 }
