@@ -80,7 +80,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
 }
 
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING table/racer registers swapped (EBP/EDI) and the type byte is reloaded for the ==7 test; tried: &slots[i], s++, IsCarType(char), member IsCar())
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload; suspect: SCarDamage/CarDamage accessor or char& local; best score 2)
 // Table on the stack (ret 4), slot index in EAX.
 void CEntityTable::ResetRacerSlot(int index)
 {
@@ -88,7 +88,7 @@ void CEntityTable::ResetRacerSlot(int index)
     CCarObject *racer = slots[index].obj;
     for (int i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
-        if (s->IsCar() && s->type == 7 && s->obj->target == racer) {
+        if (slots[i].IsCar() && s->type == 7 && s->obj->target == racer) {
             s->obj->Reset();
             s->dirty = 1;
         }
