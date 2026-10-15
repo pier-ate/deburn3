@@ -153,7 +153,7 @@ void CSeries::Slot7()
     }
 }
 
-// FUNCTION: 0x0002d5b0  (NONMATCHING: the original computes current+8 with an explicit `add ecx,8` and addresses the set-up block from it; this build folds the 8 into each offset, which also moves this from EDX to ECX)
+// FUNCTION: 0x0002d5b0  (NONMATCHING the original keeps current+8 in ECX via `add ecx,8` and uses small offsets, ours folds the 8 into each offset; tried: int arithmetic, statement order, path local, Find on setup->track, multiple-inheritance base reference cast = add ecx,8 kept but with a null check, score 37; suspect: an inline member of the link class converting `this` to a base at +8 so no null check; best score 20)
 void CSeries::LoadStage(int stage)
 {
     CRaceSetup *setup = (CRaceSetup *)((char *)g_race.current + 8);
