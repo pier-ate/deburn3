@@ -1604,7 +1604,8 @@ void C_vt_003AB500::Func_E84E0(float dt)
     }
 }
 
-// FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z (NONMATCHING and-esp frame/switch/ret match; the game copies this to EDI once at entry (mov edi,ecx) and the default path uses [edi+0x204]; here this stays in ECX and EDI is set per arm; tried: ALIGN_NEED in callee stand-ins + CONV_ALIGN_NEED, stand-in with local k so this takes EDI)
+// FUNCTION: 0x000e9900 ?Slot0@C_vt_003AB500@@UAEXH@Z
+// p605_like: phase test written `phase > 4 ? (phase == 5 ...) : SetCameraTarget()`, which puts SetCameraTarget's block last as the game has it.
 // Widget slot 0 (per-frame update): dispatches on the row's state to the per-state update.
 void C_vt_003AB500::Slot0(int arg)
 {
@@ -1625,10 +1626,11 @@ void C_vt_003AB500::Slot0(int arg)
         return;
     }
     if (g_feScreenPhase >= 2) {
-        if (g_feScreenPhase <= 4)
+        if (g_feScreenPhase > 4) {
+            if (g_feScreenPhase == 5)
+                Raw<char>(0x204) = 1;
+        } else
             SetCameraTarget();
-        else if (g_feScreenPhase == 5)
-            Raw<char>(0x204) = 1;
     }
 }
 

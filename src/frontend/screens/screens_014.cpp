@@ -236,10 +236,12 @@ void C_vt_003AC05C::Slot0()
     if (g_feScreenPhase != 5)
         return;
     switch (g_widgetMgr.m_w68F0.Func_D1660(0, 1)) {
-    case 0:
-        g_fe_557A6C = g_race.input.m_b38;
+    case 0: {
+        int cursor = g_race.input.m_b38;
         g_options.autosave = 0;
+        g_fe_557A6C = cursor;
         break;
+    }
     case 1:
     case 12:
         g_fe_557A6C = g_race.input.m_b38;

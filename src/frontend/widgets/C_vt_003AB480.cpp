@@ -35,12 +35,7 @@ extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen 
 // Called by the widget manager's set-up (0x60A6B). Takes three heap layers.
 void C_vt_003AB480::Init()
 {
-    m_active = false;
-    m_0B = false;
-    m_layer = (short)g_feNextLayer;
-    g_feNextLayer += 3;
-    m_next = g_feWidgets;
-    g_feWidgets = this;
+    Register(3);
     CFeItem480 *item = m_items;
     for (int n = 3; n != 0; n--, item++) {
         item->sprite = 0;

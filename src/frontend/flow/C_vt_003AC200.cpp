@@ -17,11 +17,10 @@ extern bool g_race_2D09C;               // 0x004D423C (g_race+0x2D09C: profile r
 struct SScreenState;
 void SaveMenuKey(SScreenState *s, int key);     // 0x7E660 (s=ESI, key=ECX; screens_019.cpp)
 
-// FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z (NONMATCHING, see below)
-// NONMATCHING: only the prompt-state switch on m_s17D8+4 differs: the game has a byte-indexed table over
-// states 1..8 (0x68C44 -> 0x68C38 {end, delete, end}), so its states 1/4/5/8 and 3/6/7 had non-empty
-// bodies when the switch was lowered; ours (empty labels) becomes a direct table over 2..7, and the
-// text-bank load picks EAX instead of ECX. Everything else (frame, EBX/ESI/EDI homes, case order) matches.
+// FUNCTION: 0x00068980 ?OnMessage@C_vt_003AC200@@UAEXHHHH@Z
+// p605_like: the prompt-state switch (byte table over states 1..8, {end, delete, end}) needs three distinct
+// arms: states 1/4/5/8 `return`, 3/6/7 a dead store then `break` (1/4/5/8 `break` collapsed the table to
+// 2..7); the D0890 stand-in must read its flag first so CL carries it (it had gone to the stack).
 // Enter: starts the delete prompt. Update: runs the save flow's current state. Results: 3 = back (to state
 // 0x338, or 0x4F0 after a profile reset), 4 = on to state 0xC0 (clears the reset flag) and key 0x31,
 // 0x2E..0x3A = prompt keys (SaveMenuKey), 0x30 in prompt state 2 closes the message box and starts the
@@ -48,7 +47,7 @@ void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
             // byte table 0x68C44 (states 1..8: 0 1 2 0 0 2 2 0) -> jump table 0x68C38: only state 2 acts.
             switch (*(int *)((char *)&g_screenMgr.m_s17D8 + 4)) {
             case 1: case 4: case 5: case 8:
-                break;
+                return;
             case 2: {
                 if (g_widgetMgr.m_w68F0.m_active)
                     g_widgetMgr.m_w68F0.Release();
@@ -60,7 +59,8 @@ void C_vt_003AC200::OnMessage(int msg, int a, int b, int c)
                 break;
             }
             case 3: case 6: case 7:
-                return;
+                a = 0;
+                break;
             }
             break;
         case 0x32: SaveMenuKey(screen, 0x32); break;

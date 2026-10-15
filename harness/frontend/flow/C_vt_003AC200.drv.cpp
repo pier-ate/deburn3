@@ -66,11 +66,11 @@ void C_vt_003AB538::Func_D0890(bool flag, int a, const unsigned short *text, int
     CONV_STACK(b);
     CONV_STACK(c);
     W4A_NEEDS_ALIGNED();
-    int x = a + g_sink[10];             // two values live across the calls take ESI/EDI, so this=EBX
+    g_sink[12] = (int)flag;
+    int x = a + g_sink[10];           // two values live across the calls take ESI/EDI, so this=EBX
     int y = (int)text + c + b + g_sink[11];
     m_active = true;
     m_0B = false;
-    g_sink[12] = (int)flag;
     g_clob();
     g_sink[13] = x;
     g_clob();
