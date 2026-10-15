@@ -2494,6 +2494,30 @@ How it played out here (trafficmodels 29 -> 31, nothing lost):
 - EnterBrowse 0x95430 (C_vt_003ABF94) already had this=EAX since esc29; LobbyPromptCb7 0x94F90 matches. The
   PROGRESS.md queue item is stale.
 
+## esc78: closest near-misses (2026-10-15)
+
+Five of the 19 functions one to three instructions away matched (report build/reports/esc78_close.txt):
+- **Stores through a sub-object pointer keep their order.** 0x84E20 stored `m_list.count` (+6, the constant 2 already in
+  EDX) before `m_list.pos` (+4); the game stores +4 first. Both source orders gave ours; `CFeListPos *l = &v->m_list;
+  l->pos = 0; l->count = 2;` gives the game's. 0x310F0 hoisted `blob[1].flags` above the store to `blob[0].data`;
+  through a pointer to each entry (forceinline `RelocBlob(SData *b, void *f)`, or a block-scoped `SData *b = &f->blob[k]`)
+  the order is the game's. `v->a.x` and `f->blob[k].x` are direct fields the scheduler knows are disjoint; a pointer
+  local hides that. The list16c0 SIB pair (esc46_sib family) in 0x310F0 also came out right with this edit; it had come
+  out right in several unrelated variants, so in this function it moves with any change elsewhere.
+- **One-case switch.** `movsx ecx,word [g]; dec ecx; je` with the game's temp in ECX: `switch (w) { case 1: ..; default: ..; }`
+  (0x61370). Every `if (w - 1 != 0)` / `!= 1` / local form put the temp in EDX or compiled to `cmp`.
+- **Register-arg declaration order (R9) for equal constants.** 0x1C9C80 called BankRead(0, owner, 0, b, 0): ours set
+  up EDI (name) before ECX (slot), the game ECX first. Declaring `BankRead(name, slot, owner, bank, size)` (only stack
+  `size` is fixed by the pushes) matched the caller; the callee 0x1C9660 kept its MATCH (same registers).
+- **Last-epilogue sharing.** 0x137D90: the game's null-voice exit jumps to the epilogue after SetParams (the function's
+  last). Nested `if (v) { if (!playing) .. else if (id ==) { ..; return; } v = 0; }` sends it to the clear's epilogue;
+  guard clauses (`if (!v) return; if (!playing) { ..; v = 0; return; } if (id !=) { v = 0; return; } ..SetParams;`)
+  give the game's.
+Unsolved (all temp-register ties after a call or loop, no source lever found): 0x6AE80 vtable temp EDX vs EAX (Slot54
+returning int does nothing), 0x8B180 `lea edx,[esi+8]` vs ECX (the matching sibling sites' c/d/b order does nothing),
+0x13FA60 replay arm EDX vs ECX, 0x168D60 m_racer reload EAX vs EDX, 0x17DBE0 XMM1/XMM3 constant swap (insensitive to
+case order, 6 permutations), 0x1C4750/0x1C4850 pivot lea ECX vs EAX, 0x1B6D40 `sub ax,cx` (5 more forms).
+
 ## esc46_sib: SIB base/index order, the remaining cluster (2026-10-12)
 
 State at the start: of the four functions, CrashBreakersLeft 0x17E030 already matched (match_m25: parameters declared
