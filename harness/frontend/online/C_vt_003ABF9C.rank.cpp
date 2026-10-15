@@ -81,7 +81,7 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     g_rkSink2[5] = (int)dst;
     g_rkSink2[6] = value + minDigits + separator;
     g_rkClob();
-    return dst;
+    return (UTF16 *)g_rkSink2[7];
 }
 // 0x81800 FormatDistanceText: dst=ESI, metres on the stack.
 void FormatDistanceText(UTF16 *dst, float metres)
@@ -92,9 +92,11 @@ void FormatDistanceText(UTF16 *dst, float metres)
     dst[1] = 0;
 }
 // 0x63FD0 FormatTime: seconds=XMM0, out on the stack.
+static volatile float g_rkF;
 void FormatTime(UTF16 *out, float seconds)
 {
-    g_rkSink2[8] = (int)seconds;
+    CONV_STACK(out);
+    g_rkF = seconds + seconds;
     g_rkClob();
     out[0] = 0;
 }

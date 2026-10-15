@@ -29,7 +29,7 @@ extern float g_fe_56F484, g_fe_56F42C, g_fe_56F41C, g_fe_56F404, g_fe_56F474;   
 extern CVec2 g_fe_405D40, g_fe_405D48;  // 0x00405D40 / 0x00405D48 scroll list anchor / pivot
 extern int g_rankBoardIds[];            // 0x003EB0A8 (.data: leaderboard column per phase 0..8)
 
-// FUNCTION: 0x000b23f0 (NONMATCHING prologue, strcmp, atol call and all callee conventions match; the game moves the atol result into EDX right away (value lives in EDX through the switch; ecx/eax set up per case), ours keeps it in EAX and shuffles per case; tried: query not cached, magnitude/pointer locals in the int case, stand-in conventions (FormatMoney value=EDX))
+// FUNCTION: 0x000b23f0 (NONMATCHING only the int case differs: the IntToWStr stand-in takes value in EDX in our build (game ECX: `mov ecx,edx` copies), so the minus-sign load/neg schedule differs; tried: FormatTime stand-in seconds=XMM0 + CONV_STACK(out) and IntToWStr stand-in not reusing dst after the call (47 -> 22), value/dst reused instead of magnitude/p locals (30), shift-count ECX pin in IntToWStr stand-in (27); suspect: IntToWStr stand-in convention, try including the real string_001.cpp body; best score 22)
 // Formats column `column` of leaderboard entry `rank` into dst: the field text is a plain number
 // that is shown as a count, money, a distance, or a time in milliseconds by column ("-" stays text).
 void __stdcall FormatRankField(int rank, unsigned short *dst, int column)
