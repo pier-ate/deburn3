@@ -401,7 +401,7 @@ CTrafficCar *CTrafficWorld::AdvanceRouteCursor()
     return c;
 }
 
-// FUNCTION: 0x001a4150 (NONMATCHING bit test: original loads the byte first into AL and tests with TEST AL,DL / SETNE; mine folds the load into AND DL,[mem] + NEG/SBB; tried: 8 shapes of char/int mask)
+// FUNCTION: 0x001a4150 (NONMATCHING the game loads g_edgeBits[index>>2] into AL first and tests TEST AL,DL; ours folds the load into TEST [mem],DL at the end, and the bit sum is dword ops here vs byte (shl cl,1; add cl,dl) in the game; tried: ~25 shapes: byte/int bit and mask, side before/after mod, &=, ternary, != 0, result flag, volatile load, index/4, unsigned short index; suspect: the load is kept in a register because of how the game's inlined copies/caller shape it, or a helper taking bits by value; best score 33)
 bool CTrafficWorld::TestEdgeBit(int side, unsigned short index)
 {
     CONV_STACK(side);
@@ -409,8 +409,8 @@ bool CTrafficWorld::TestEdgeBit(int side, unsigned short index)
     if (m_hasEdgeBits == 0)
         return false;
     unsigned char bits = g_edgeBits[index >> 2];
-    unsigned char bit = (index % 4) * 2 + (side == 0);
-    unsigned char mask = 1 << bit;
+    bool s = side == 0;
+    unsigned char mask = 1 << ((index % 4) * 2 + s);
     if (bits & mask)
         return true;
     return false;
