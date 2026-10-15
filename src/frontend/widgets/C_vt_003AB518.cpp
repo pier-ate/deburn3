@@ -30,8 +30,12 @@ struct C518Data
     int           state;                // +0xAC
 };
 
-static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
+// Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
+static __forceinline void FeFreeNodeInline(CFeNode *node)
 {
+    node->FreeChildren();
+    CFeBlock *block = (CFeBlock *)node - 1;
+    CFeBlockList *list = &node->parent->kids;
     if (block->next)
         block->next->prev = block->prev;
     if (block->prev) {
@@ -40,10 +44,9 @@ static __forceinline void FeListFree(CFeBlockList *list, CFeBlock *block)
     } else {
         list->used = block->next;
     }
-    CFeBlock *f = list->heap->freeList;
-    block->next = f;
-    if (f)
-        f->prev = block;
+    block->next = list->heap->freeList;
+    if (block->next)
+        block->next->prev = block;
     list->heap->freeList = block;
 }
 
@@ -139,7 +142,7 @@ void C_vt_003AB518::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c3620 (NONMATCHING two register choices in the inlined root-block unlink (ecx reused for heap->freeList, mine edx then ecx); tried: loop forms, helper inline, heap local, reordered block/list)
+// FUNCTION: 0x000c3620 (NONMATCHING two register choices in the inlined root-block unlink: ecx reused for heap->freeList, mine edx then ecx; tried: loop forms, helper inline, heap local, freeList local, FeFreeNodeInline helper as in C_vt_003AB488 with FreeChildren inside, list-before-block order = 24, d.root member access = 84; suspect: allocator tie in the join after the prev/next arms; best score 4)
 void C_vt_003AB518::Release()
 {
     C518Data &d = *(C518Data *)m_data;
@@ -154,9 +157,7 @@ void C_vt_003AB518::Release()
         p++;
     } while (--n);
     CFeNode *&rootRef = *(CFeNode **)((char *)this + 0x90);
-    CFeNode *root = rootRef;
-    root->FreeChildren();
-    FeListFree(&root->parent->kids, (CFeBlock *)root - 1);
+    FeFreeNodeInline(rootRef);
     rootRef = 0;
 }
 
