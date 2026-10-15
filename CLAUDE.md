@@ -73,6 +73,7 @@ python tools/docrefs.py                            # check every address the doc
 python tools/claimcheck.py claims.txt              # OK/NO per claim line: call A B | const A 0x.. | ins A "mov eax, ..." | float/dword/str VA value
 python tools/smoketest.py --profile boot|race|loop [--link build/mvp_NN] [--original]   # agentless xemu regression check: milestones from run.log, faults/traps/new-trap check, golden screenshot WARNs; build/smoke/<ts>_<profile>/report.json; exit 0 PASS / 1 FAIL / 2 infra (docs/research/emulator.md "Smoke test"; --record-golden refreshes goldens; golden PNGs are local only)
 python tools/play.py [--original] [--keyboard] [--link build/mvp_NN]   # play the MVP build by hand in xemu (docs/PLAYING.md; port 1250, own disc image and save)
+python tools/progressbackfill.py [--jobs 12] [--dry]   # rebuild docs/progress-history/ maps for commits before the live history (current harness on each old commit's sources, read from git blobs: no checkout; per-TU bisection over versions; results cached in build/backfill/results.json; reruns replace only the backfilled entries)
 python tools/driftbisect.py [TU-substring]         # first bad commit per DRIFT TU, in junction-free scratch worktrees; --clean removes them
 ```
 

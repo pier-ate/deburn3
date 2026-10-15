@@ -81,8 +81,11 @@ def load_regions():
     return sorted(out)
 
 
-def load_data():
-    d = json.load(open(os.path.join(ROOT, "build", "progress.json")))
+def load_data(d=None, nf=None):
+    """d: a progress.json payload (default: the ledger); nf: the not-function starts (default: config/not_functions.txt).
+    tools/progressbackfill.py passes both for an old commit."""
+    if d is None:
+        d = json.load(open(os.path.join(ROOT, "build", "progress.json")))
     sizes = {}
     fnames = {}
     for r in csv.DictReader(open(os.path.join(ROOT, "build", "map", "functions.csv"))):
@@ -97,12 +100,13 @@ def load_data():
             pass
     # config/not_functions.txt: Ghidra starts proven not to be functions (mid-instruction, tools/startaudit.py);
     # their bytes belong to the preceding function, so they are not counted as game functions of their own.
-    nf = set()
-    nfp = os.path.join(ROOT, "config", "not_functions.txt")
-    if os.path.exists(nfp):
-        for line in open(nfp, encoding="utf-8"):
-            if line.strip() and not line.startswith("#"):
-                nf.add(int(line.split()[0], 16))
+    if nf is None:
+        nf = set()
+        nfp = os.path.join(ROOT, "config", "not_functions.txt")
+        if os.path.exists(nfp):
+            for line in open(nfp, encoding="utf-8"):
+                if line.strip() and not line.startswith("#"):
+                    nf.add(int(line.split()[0], 16))
     game = {va: sz for va, sz in sizes.items() if GAME[0] <= va < GAME[1] and va not in nf}
     return d, game, fnames, names
 
@@ -125,7 +129,7 @@ def annotations():
     return ann
 
 
-def classify(d, game):
+def classify(d, game, ann=None):
     files = {k.replace("\\", "/"): v for k, v in d["files"].items()}
     result, tu_of, raw = {}, {}, {}
     for tu, f in files.items():
@@ -136,7 +140,8 @@ def classify(d, game):
                 raw[v] = st
                 if st == "MATCH":
                     tu_of[v] = tu
-    ann = annotations()
+    if ann is None:
+        ann = annotations()
     status = {}
     for va in game:
         a = ann.get(va)
@@ -158,9 +163,11 @@ def classify(d, game):
     return status, tu_of, raw
 
 
-def build():
-    d, game, fnames, names = load_data()
-    status, tu_of, raw = classify(d, game)
+def build(d=None, nf=None, ann=None):
+    """The map data from the ledger and the working tree, or (tools/progressbackfill.py) from a given progress.json
+    payload d, not-function set nf and annotation map ann (see annotations())."""
+    d, game, fnames, names = load_data(d, nf)
+    status, tu_of, raw = classify(d, game, ann)
     regions = load_regions()
     matched = sum(1 for s in status.values() if s == "MATCH")
     mb = sum(game[v] for v, s in status.items() if s == "MATCH")
@@ -372,6 +379,27 @@ def html_page(b, today):
 HISTORY = os.path.join(ROOT, "docs", "progress-history")
 
 
+def write_history(hist):
+    """Write history.json and README.md (the timeline, newest first) from the history entries, oldest first.
+    Entries with a "commit" key were rebuilt from that commit by tools/progressbackfill.py."""
+    with open(os.path.join(HISTORY, "history.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(hist, f, indent=1)
+        f.write("\n")
+    lines = ["# Progress map history", "",
+             "One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by "
+             "`tools/progress.py`). Newest first; `history.json` has the totals. Entries marked *backfilled* "
+             "predate the live history: `tools/progressbackfill.py` rebuilt them from the commit named, running "
+             "the current harness on that commit's sources.", ""]
+    for h in reversed(hist):
+        pct = 100.0 * h["matched_bytes"] / h["game_bytes"] if h["game_bytes"] else 0.0
+        tag = f" (backfilled, commit {h['commit']})" if h.get("commit") else ""
+        lines += [f"## {h['time']}: {h['matched']:,} / {h['functions']:,} functions, "
+                  f"{h['matched_bytes']:,} / {h['game_bytes']:,} bytes ({pct:.2f}%){tag}", "",
+                  f"![{h['time']}]({h['svg']})", ""]
+    with open(os.path.join(HISTORY, "README.md"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines))
+
+
 def keep_history(b, svg_text, today, quiet=False):
     """Copy the map to docs/progress-history/<YYYY-MM-DD_HHMMSS>.svg when it differs from the newest copy (the
     date in the header aside), log the totals in history.json and rewrite README.md (newest first)."""
@@ -396,18 +424,7 @@ def keep_history(b, svg_text, today, quiet=False):
         f.write(svg_text)
     hist.append(dict(svg=name, date=today, time=now.strftime("%Y-%m-%d %H:%M:%S"), matched=b["matched"],
                      functions=len(b["game"]), matched_bytes=b["mb"], game_bytes=b["gb"]))
-    with open(jpath, "w", encoding="utf-8", newline="\n") as f:
-        json.dump(hist, f, indent=1)
-        f.write("\n")
-    lines = ["# Progress map history", "",
-             "One copy of `docs/images/progress.svg` per change, written by `tools/progressmap.py` (run by "
-             "`tools/progress.py`). Newest first; `history.json` has the totals.", ""]
-    for h in reversed(hist):
-        pct = 100.0 * h["matched_bytes"] / h["game_bytes"] if h["game_bytes"] else 0.0
-        lines += [f"## {h['time']}: {h['matched']:,} / {h['functions']:,} functions, "
-                  f"{h['matched_bytes']:,} / {h['game_bytes']:,} bytes ({pct:.2f}%)", "", f"![{h['time']}]({h['svg']})", ""]
-    with open(os.path.join(HISTORY, "README.md"), "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(lines))
+    write_history(hist)
     if not quiet:
         print(f"kept {os.path.relpath(os.path.join(HISTORY, name), ROOT)} (progress history)")
     return name
