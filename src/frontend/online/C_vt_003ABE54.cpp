@@ -264,7 +264,7 @@ void COnlineScreen3ABE54::Func_989F0()
         g_widgetMgr.m_w0B9C.SetItem(m_40, 0, g_fe_572104[item->type]);
 }
 
-// FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@ (NONMATCHING extra lea ecx,[edx+ecx*4] for the item pointer, `push ecx` instead of `sub esp,8`, mov eax,ebx before the tail jmp placed after pops; registers and branch layout otherwise match; tried: if/switch on m_40, case-3 statement orders, float scale local, direct Items()[m_40] expressions, tail-callee this=EAX stand-in)
+// FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@
 // Left/right on the keyboard's list pages (state 3: page 2 list, 4: page 3 list): moves the cursor
 // with wrap-around, plays the vertical-move cue and refreshes the item.
 void COnlineScreen3ABE54::Func_988D0()
@@ -302,11 +302,11 @@ void COnlineScreen3ABE54::Func_988D0()
             *cursor = lo;
     }
     if (*cursor != old) {
-        CItem4C8 *item = &g_widgetMgr.m_w0B9C.Items()[m_40];
-        if (item->type != 0 && item->type != 6)
-            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, g_fe_572104[item->type]);
+        unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
+        if (type != 0 && type != 6)
+            g_widgetMgr.m_w0B9C.SetItem(m_40, *cursor, g_fe_572104[type]);
+        Func_98BC0();
     }
-    Func_98BC0();
 }
 
 extern CVec2 g_fe_4A2F50;               // 0x004A2F50 (0, 0)

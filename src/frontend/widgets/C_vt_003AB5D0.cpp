@@ -175,11 +175,13 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
     }
     if (!Raw<CFeSpritePtr>(0x8C))
         Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
-    CVec2 btnPivot(0.5f, 0.5f);
-    if (alt)
-        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &btnPivot, 5);
-    else
-        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &btnPivot, 5);
+    {
+        CVec2 btnPivot(0.5f, 0.5f);
+        if (alt)
+            Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &btnPivot, 5);
+        else
+            Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &btnPivot, 5);
+    }
 }
 
 // FUNCTION: 0x000d45e0

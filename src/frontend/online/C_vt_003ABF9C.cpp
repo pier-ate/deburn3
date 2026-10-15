@@ -653,7 +653,7 @@ void COnlineScreen3ABF9C::Func_B0D20()
     }
 }
 
-// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@ (NONMATCHING only the final list stores: the game loads w[ef8] first, adds w[ef0] and stores ee0 then ee2 (ax); ours loads ef0 first (add dx,[ef8]) and stores ee2 before ee0; tried: pos/count store order swapped, short/unsigned short/int forms, rows local, reload of *total)
+// FUNCTION: 0x000b0e50 ?Func_B0E50@COnlineScreen3ABF9C@@ (NONMATCHING only the final list stores: the game loads w[ef8] first, adds w[ef0] and stores ee0 then ee2 (ax); ours loads ef0 first (add dx,[ef8]) and stores ee2 before ee0; tried: p608: pos store before `*total = rows` (3 operand rows left: game computes dx=[ef8]+[ef0] BEFORE loading rows and stores total before pos; pos in an int/short local was worse); pos/count store order swapped, short/unsigned short/int forms, rows local, reload of *total)
 // Phase 3 (waiting for the rank list): a failed request shows the result prompt; a finished one
 // centres the view on the player's own rank (when on the first page), loads the rows and opens the
 // list.
@@ -687,8 +687,8 @@ void COnlineScreen3ABF9C::Func_B0E50()
             *(int *)(self + 0xEFC) = *start;
             int *total = (int *)(self + 0xF00);
             int rows = Max(*total, RankQueryCount(g_netSession.m_lobby.m_rankQuery) + *start);
-            *total = rows;
             list->pos = *start + *first;
+            *total = rows;
             list->count = rows;
             if (g_widgetMgr.m_w0E70.m_active)
                 g_widgetMgr.m_w0E70.Func_CCC90();
