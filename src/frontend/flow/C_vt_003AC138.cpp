@@ -39,8 +39,10 @@ void C_vt_003AC138::OnMessage(int msg, int a, int b, int c)
     }
 }
 
-// FUNCTION: 0x00069340  (NONMATCHING: the game keeps `this` only in its stack slot, with a spare `push ecx` pad for stack alignment, and reloads it per path; here `this` is loaded into ESI at entry even with CONV_STACK_THIS)
+// FUNCTION: 0x00069340
 // A result from the list: "accept" opens the entry's screen, "back" returns to state +0x138.
+// One shared `m_phase = 1` after the switch: `this` is used once after a call, so it stays in its
+// stack slot; the compiler tail-duplicates the store into each case.
 void C_vt_003AC138::ResultMenu(int b)
 {
     CONV_STACK_THIS();                  // the game keeps `this` in its stack slot
@@ -53,12 +55,10 @@ void C_vt_003AC138::ResultMenu(int b)
     switch (ExtrasList().m_cursor) {
     case 0:
         ExtrasSlide().Show();
-        m_phase = 1;
-        return;
+        break;
     case 1:
         ExtrasCredits().Show();
-        m_phase = 1;
-        return;
+        break;
     case 2:
         ExtrasMode().Show(2);
         break;
