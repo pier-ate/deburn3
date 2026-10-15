@@ -76,7 +76,7 @@ SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src)
     return box;
 }
 
-// FUNCTION: 0x001280c0 (NONMATCHING convention matches (this=EDI, a=ECX, b=EDX, ret 8; register params declared last); remaining: v2/cross-copy xmm2/xmm3 roles swapped and one load scheduled earlier; tried: pin sets, param orders, return forms, cross-first, Dot operand order)
+// FUNCTION: 0x001280c0 (NONMATCHING convention matches (this=EDI, a=ECX, b=EDX, ret 8; register params declared last); remaining: v2/cross-copy xmm2/xmm3 roles swapped and one load scheduled earlier; tried: pin sets, param orders, return forms, cross-first, Dot operand order, v2 inline in Dot, v2 first, named cross, raw _mm_sub_ps, CVec4 copies, 200 s permuter; suspect: scheduler hoists the third pts[d] load above `subps xmm1,xmm2` so it takes xmm3 not xmm2; best score 20)
 // True when point d is on the non-negative side of the plane through a, b and c: the scalar
 // triple product (a-d) x (b-d) . (c-d) is >= 0.
 bool CPartHull::Func_1280C0(int c, int d, int b, int a)
