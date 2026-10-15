@@ -912,7 +912,7 @@ CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
     return out;
 }
 
-// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants)
+// FUNCTION: 0x00163440  (NONMATCHING: same instructions, but the game loads the g_pickupState[4] base after the two indices into ESI and computes b-a with a in xmm0 / b in xmm1; ours loads the base into EDI and swaps xmm0/xmm1, frame 8 vs 0xC; tried: reference vs copied vectors, indices as locals, split (b-a)*t, raw _mm intrinsics, 9 variants; sv4_01: named d = b-a local (no change), CVec4 value copies via .v (31, worse); suspect: ours keeps &a live (extra `add ecx,edi`) and so needs EDI for the base; best score 22)
 CVec4 BlendKeys(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
     int k = base + i * 2;
