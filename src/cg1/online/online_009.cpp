@@ -213,7 +213,7 @@ void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned shor
     }
 }
 
-// FUNCTION: 0x001bed80  (NONMATCHING: memset set-up order only (lea edi before mov ecx, 15 in the game))
+// FUNCTION: 0x001bed80  (NONMATCHING: memset set-up order only (lea edi before mov ecx, 15 in the game); esc80 tried: memset(&m_8128), pointer local, inline/forceinline clear helpers (all same), a 15-store loop (worse))
 void CPeerJoin::Restart(int host, unsigned short port)
 {
     m_target = host;

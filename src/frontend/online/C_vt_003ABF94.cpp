@@ -431,7 +431,7 @@ void COnlineScreen3ABF94::PollNameEntry()
     }
 }
 
-// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared)
+// FUNCTION: 0x00092e70 ?CloseBusyDialog@COnlineScreen3ABF94@@ (NONMATCHING: only the argument set-up order of the Func_CDDD0 call (game `mov ecx; xor al,al; push 0`, ours `push 0; xor al,al; mov ecx`): the ONL_CDDD0 stand-in in online_standins.h, shared; esc80 tried: an inline SetMusicPanel(show, arg) helper, a panel pointer local (same), if-form (worse); the original's other CDDD0 call sites use both orders, so it is call-site scheduling)
 void COnlineScreen3ABF94::CloseBusyDialog()
 {
     switch (m_state) {

@@ -60,7 +60,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     return (const unsigned short *)(tmp2);
 }
 
-// FUNCTION: 0x000d6250 (NONMATCHING two instructions swapped: orig loads the text id (g_modeTextIdsOn0[10+i]) before g_textBank->strings, ours the strings pointer first; tried: id local, bank local, strings local, index order, pointer base; needs PIN_METHOD for this=ECX in the driver)
+// FUNCTION: 0x000d6250 (NONMATCHING two instructions swapped: orig loads the text id (g_modeTextIdsOn0[10+i]) before g_textBank->strings, ours the strings pointer first; tried: id local, bank local, strings local, index order, pointer base; esc80: an inline TextString(id) helper (same) and calling ModeTextOn(10 + i, 0) (not inlined: a call); needs PIN_METHOD for this=ECX in the driver)
 // Formats the ten milestone texts (text id of the list at g_modeTextIdsOn0 + 10, the needed amount
 // as its argument) into one block of the text heap, once.
 void C_vt_003AB570::BuildMilestoneTexts()

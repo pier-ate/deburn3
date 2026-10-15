@@ -21,7 +21,7 @@ bool CRaceResults::Init()
     return true;
 }
 
-// FUNCTION: 0x0018e860  (NONMATCHING: the game loads the second element first; register roles match)
+// FUNCTION: 0x0018e860  (NONMATCHING: the game loads the second element first; register roles match; tried (esc80): an inline CompareProgress(a, b) helper calling Ahead(b, a): same)
 // qsort order: racers ahead first.
 int CompareRacers(const void *a, const void *b)
 {

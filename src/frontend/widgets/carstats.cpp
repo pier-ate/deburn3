@@ -546,7 +546,7 @@ void C_vt_003AB4E8::StartFlash(float length)
     }
 }
 
-// FUNCTION: 0x000c12a0 (NONMATCHING one swapped operand pair: the game loads m_flashTime then adds dt from [ebp+8]; here dt is loaded first; tried: CONV_STACK, `dt + m_flashTime`, `m_flashTime += dt`, unpinned)
+// FUNCTION: 0x000c12a0 (NONMATCHING one swapped operand pair: the game loads m_flashTime then adds dt from [ebp+8]; here dt is loaded first; tried: CONV_STACK, `dt + m_flashTime`, `m_flashTime += dt`, unpinned; esc80: `t = m_flashTime; t += dt;` same, and an int-bits param (like Func_C1350) unpinned goes to XMM2 and pinned is unchanged: CONV_STACK makes dt an address-taken local, which is always the loaded operand, while the game's dt is a plain stack-home operand: the cause is the pin, no non-escaping stack pin known)
 void C_vt_003AB4E8::UpdateFlash(float dt)
 {
     CONV_STACK(dt);
