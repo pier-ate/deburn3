@@ -6,13 +6,13 @@
 #include "core/hconst/h4.h"
 #include "world/distancetable.h"
 
-// FUNCTION: 0x0019e160  (NONMATCHING: loop pointers biased by one entry (-8/+8) and the final i<=0 test's block order)
+// FUNCTION: 0x0019e160
 // Inverse of DistanceAt: the parameter at which the path has covered `distance`. Guesses an
 // entry from the average spacing, walks to the right one, then interpolates. Callers 0x1A5CEE,
 // 0x1A62AE, 0x1A6AD6 (this EAX, distance XMM0).
-// The walks must be do-while loops: plain for/while loops are unrolled x4 by VC 7.1. About 15
-// shapes tried (index vs pointer walks, loop-condition order, mul order); see
-// docs/research/wave1-world-modes-fe.md.
+// The walks must be do-while loops: plain for/while loops are unrolled x4 by VC 7.1. Each step
+// is `i--; p--; d = p->distance;` (p[-1] reads rebase the pointer IV), and the tail is one
+// `if (i > 0) {..} return 0;` so the fail path shares the early return block.
 float CDistancePath::ParamAt(float distance) const
 {
     const CDistanceTable *table = m_table;
@@ -28,9 +28,9 @@ float CDistancePath::ParamAt(float distance) const
             do {
                 if (distance > d)
                     break;
-                d = p[-1].distance;
                 i--;
                 p--;
+                d = p->distance;
             } while (i > 0);
         }
     } else {
@@ -39,16 +39,17 @@ float CDistancePath::ParamAt(float distance) const
             do {
                 if (d >= distance)
                     break;
-                d = p[1].distance;
                 i++;
                 p++;
+                d = p->distance;
             } while (i < count);
         }
     }
 
-    if (i <= 0)
-        return 0.0f;
-    i--;
-    float span = table->entries[i].distance - table->entries[i - 1].distance;
-    return (span - (d - distance)) / span + (float)i;
+    if (i > 0) {
+        i--;
+        float span = table->entries[i].distance - table->entries[i - 1].distance;
+        return (span - (d - distance)) / span + (float)i;
+    }
+    return 0.0f;
 }
