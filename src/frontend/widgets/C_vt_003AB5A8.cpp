@@ -307,26 +307,30 @@ void C_vt_003AB5A8::Func_CE140()
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce200 ?Func_CE200@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game keeps the decremented type in edx and decrements a copy in eax again (no fold to 1) and loads the constant 1 after the store; mine folds t-1 to 1 and hoists it; tried: t local, t--/--t, memory-form decrement, <1 vs <=0)
+// FUNCTION: 0x000ce200 ?Func_CE200@C_vt_003AB5A8@@QAEXXZ
 // Step the page back one (skipping page 2 of type 0xB), wrapping to 4.
+// The skip test reads the pair through a pointer local: that keeps the compare on a copy.
 void C_vt_003AB5A8::Func_CE200()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     m_page.type--;
-    if (m_page.type == 2 && m_page.index == 0xb)
+    CFeIdPair *p = &m_page;
+    if (p->type == 2 && p->index == 0xb)
         m_page.type--;
     if (m_page.type < 1)
         m_page.type = 4;
     Func_CF0D0(true, m_page.type, m_page.index);
 }
 
-// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ (NONMATCHING the game compares a copy eax of the new type and recomputes (edx+1)%5 with idiv; ours still folds the second step to 3; tried: local t, ++/%= form, Is() inline, pointer to type, braces, switch, t compared vs member; suspect: the compare is against g_fePageIds[9] = {2,0xB} - comparing against that table entry scored 23->21, so try the table pair through a const ref/helper next; best score 21)
+// FUNCTION: 0x000ce250 ?Func_CE250@C_vt_003AB5A8@@QAEXXZ
 // Step the page forward one (skipping page 2 of type 0xB), wrapping to 1.
+// The skip test reads the pair through a pointer local (as in Func_CE200).
 void C_vt_003AB5A8::Func_CE250()
 {
     Func_CF0D0(false, m_page.type, m_page.index);
     m_page.type = (m_page.type + 1) % 5;
-    if (m_page.type == g_fePageIds[9].type && m_page.index == g_fePageIds[9].index)
+    CFeIdPair *p = &m_page;
+    if (p->type == 2 && p->index == 0xb)
         m_page.type = (m_page.type + 1) % 5;
     if (m_page.type == 0)
         m_page.type = 1;
