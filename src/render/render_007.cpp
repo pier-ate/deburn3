@@ -549,25 +549,27 @@ void CStreak::Init(int type)
     }
 }
 
-// FUNCTION: 0x00035a80  (NONMATCHING: with the driver's inlining budget (HARNESS-LINK /d2:-inlT60, esc9) Normalise is called out of line (0x11640) and `this` comes from the stack as in the game; left: the game keeps max/d at esp+0x30 and limit at +0x20 (ours swapped) and re-reads d.y for Dir()[2]; tried: limit declared first, `CVec4 d; d = dir;` (kept: gives the game's movaps copy))
+// FUNCTION: 0x00035a80  (NONMATCHING: Normalise out of line via the driver's /d2:-inlT60; left: the game keeps max at esp+0x30 (shared with the minps temps and d) while ours coalesces max with limit at +0x20, and the game re-reads d.y for Dir()[2] after the Dir()[1] store (ours reuses XMM0, so pops schedule differently); tried: limit declared first, `CVec4 d; d = dir;` (kept: movaps copy), max in its own block, `const CVec4 &n = d` for the Dir stores, inline SetDir(float*, const CVec4&) helper (all score 33); suspect: the limit copy comes from an inline helper taking max by value/reference; best score 33)
 // Per-frame set-up: the two colours (scaled, clamped, alpha 1) and the normalised direction.
 // The direction's z takes y again (as in the game).
 void CStreak::Update(const CVec4 &colour, const CVec4 &dir)
 {
     CStreakStyle *style = Style();
-    CVec4 max;
-    max.w = 1.0f;
-    if (style->bright) {
-        max.x = 1.99f;
-        max.y = 1.99f;
-        max.z = 1.99f;
-    } else {
-        max.x = 1.0f;
-        max.y = 1.0f;
-        max.z = 1.0f;
-    }
     CVec4 limit;
-    limit = max;
+    {
+        CVec4 max;
+        max.w = 1.0f;
+        if (style->bright) {
+            max.x = 1.99f;
+            max.y = 1.99f;
+            max.z = 1.99f;
+        } else {
+            max.x = 1.0f;
+            max.y = 1.0f;
+            max.z = 1.0f;
+        }
+        limit = max;
+    }
     ColourA() = colour * style->scaleA;
     ColourB() = colour * Style()->scaleB;
     ColourA().w = 1.0f;
