@@ -119,6 +119,25 @@ Reading the numbers:
 - **Wall clock:** about 2-3 minutes per function (sv3: 8 functions in 14 minutes on 2 slots), against about an
   hour for a 12-function escalation agent.
 
+### Sonnet first, Opus on a miss (sv7, sv8; 2026-10-15)
+
+`--model sonnet --escalate opus` on near-misses scoring 17-45, against all-Opus rounds on the same kind of work
+(sv5: 3/3 MATCH; sv6: 1/4):
+
+| Round | Sonnet phase | Opus phase | MATCH |
+|---|---|---|---|
+| sv7 (no nudge) | 2-10 turns, 0.08-0.49M read each | 16-18 turns, ~1M each | 2/4, both from Opus |
+| sv8 (nudge below 7 turns) | 7-11 turns, 0.32-0.55M read each | 16 turns, ~0.9-1M each | 1/4, from Opus |
+
+- Without the nudge, three of four Sonnet sessions declared themselves done after 2-4 turns, so the escalation came
+  before the cheap tier had tried. The nudge (`--min-turns`, default half the soft budget: one "keep going" message
+  when a session ends early without a match) fixed that: 7-11 turns in sv8.
+- With its budget used, Sonnet still matched none of 8 near-misses, so every Sonnet phase was overhead before an
+  Opus phase that cost what an all-Opus session costs. (The price-weighted units here do not weight models, which
+  flatters nothing: Sonnet's tokens are cheaper, but they bought no match.)
+- So near-miss rounds stay all-Opus (the saved default). Escalation is kept for work where the first tier can match
+  on its own (fresh code, look-alikes), where its misses then go to Opus without anyone sorting them.
+
 ## Other findings on the way
 
 - A paused or stopped session can kill `progress.py` mid-run. A harness killed with no output was cached as a
