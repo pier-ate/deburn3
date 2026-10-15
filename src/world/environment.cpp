@@ -210,7 +210,7 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 
 // The game calls CVec4::Normalise out of line here; inline_depth(0) reproduces that.
 #pragma inline_depth(0)
-// FUNCTION: 0x00188cf0 (NONMATCHING only the prologue/scheduling: the game pushes ESI right after the first owner compare and loads the 1.0 constant after the owner chain; mine pushes ESI after the chain and loads 1.0 before it; tried: lea hoisted, local owner, field order)
+// FUNCTION: 0x00188cf0 (NONMATCHING only the push esi placement: the game pushes ESI in the entry block after the first owner compare, ours sinks it past the owner chain (shrink-wrap); body otherwise identical; tried: lea hoisted, local owner, field order, switch, nested else, pointer select, ref dir, chained 1.0 stores, local-class helper (not inlined under inline_depth 0); suspect: the owner chain was an inlined helper (needs inline_depth>0 with Normalise kept out of line) or unexplained lazy-save placement; best score 12)
 void CEnvironment::ResetLighting()
 {
     if (g_localOwnerId == 0)
