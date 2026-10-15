@@ -42,7 +42,7 @@ C2DTexture *GetFeIcon(int id, int kind)
     return g_feIconTextures[index];
 }
 
-// FUNCTION: 0x000f9240  (NONMATCHING: scheduling only: the game stores pos.x and the draw pointer earlier; convention and instructions match)
+// FUNCTION: 0x000f9240
 // Callers 0xBCE89, 0xD659C.
 void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int id,
                              int kind, const CVec4 *colour, bool flag)
@@ -56,7 +56,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     this->size = *size;
     this->colour = *colour;
     draw = DrawFeIconSprite;
-    invSize = CVec2(1.0f / this->size.x, 1.0f / this->size.y);
+    invSize = CVec2(1.0f, 1.0f) / this->size;
 }
 
 // FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: scheduling of the pos.x store and the draw-pointer store (the game stores draw after loading 1.0f for invSize); tried: draw first/last/before colour (best: before colour), invSize per component, inv local, pos local)
