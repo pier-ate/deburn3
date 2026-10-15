@@ -122,6 +122,14 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CTrail *t)
     DrawLightTrails(t + 1);
 }
 
+// 0x1AE4CB (in 0x1AE340): fx and view pushed, ret 8 (esc75: the real draft since its promotion).
+struct CCoronaFx;
+void __stdcall CoronaFxDraw(CCoronaFx *fx, int view);
+extern "C" __declspec(dllexport) void HarnessEntry4(CCoronaFx *fx, int view)
+{
+    CoronaFxDraw(fx, view);
+}
+
 // ---- 0x33740 (FlushFlareC) stand-ins and data ----
 #include "render/radialblur.h"
 #include "game/gameobj.h"

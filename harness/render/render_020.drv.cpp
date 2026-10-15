@@ -16,7 +16,7 @@ CSparkSet g_set;
 
 // Stand-in for 0x44170: keeps the pool live across calls (the real one uses ESI/EDI and calls
 // D3D's push-buffer helpers), so LTCG passes it in a callee-saved register. (The real body in
-// render_020.cpp is under #if 0: see the note there.)
+// render_020.cpp is B3_MVP/B3_FINAL_DRAFTS only: see the note there.)
 void (*g_pushHook)(int);
 int g_sinkA, g_sinkB;
 void DrawSparkList(CSparkPool *pool)

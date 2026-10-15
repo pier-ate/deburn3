@@ -16,6 +16,12 @@ extern float g_worldTime;               // 0x0060EA20
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // (mvp_loop57: ran in the crash state without fault, r4/r5) disabled for the harness: it cannot link it next to the real d3d8ltcg.lib without regressing DrawSparks
         // 0x44860 (its stand-in keeps the pool in EBX); enable once BeginPush can be kept out of line. MVP links build it
         // (mvp_loop54: the body re-read against 0x44170-0x44461, it follows the disassembly).
+// esc75: still harness-only-stand-in. Cause, exactly: in the small harness module LTCG inlines the lib's
+// D3DDevice_BeginPush into this body; the extra register pressure takes EBX, so `pool` arrives on the stack and
+// DrawSparks 0x44860 pushes it (`push esi; call`) where the game passes it in EBX (0x44860 MATCH -> differs). In the
+// final link (finallink_esc74, ours 0x3F570) BeginPush stays out of line as in the game and the body lines up; the
+// only entry difference there is `push ebx; mov ebx,[ebp+8]` (pool re-homed, R7a), so the fix belongs to the
+// final link, not to this body. Module-size dependent inlining: final-link.md esc59.
 // The pool as DrawSparkList sees it: 400 blocks (the placeholder CSparkPool::blocks is 100), then the
 // config and the two end colours of the colour ramp.
 struct CSparkPoolFull

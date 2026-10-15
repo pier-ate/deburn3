@@ -2486,13 +2486,22 @@ static inline float FeClamp04(float t) { return ClampF(t, 0.0f, 0.4f); }
 // p570: harness-visible this costs SetItemsOfType 0xE8B70 its match (its diff starts at the entry: the game has an `and esp,-16`
 // frame and type in ECX, `sub ecx,0` switch; ours, with the draft's constant-type calls (0xB/9/10), is frameless with type in EAX);
 // tried: CONV_ALIGN16_OBJ in the draft, the driver's provider calling the draft instead of SetItemsOfType, neither.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
+// esc75: promoted. With the harness stand-in in C_vt_003AB500.stubs.cpp removed (the p570 test linked the draft
+// next to that stand-in, /FORCE kept the first), SetItemsOfType and the other 25 matches hold (26/58 both ways).
 // FUNCTION: 0x000e8bc0 ?Func_E8BC0@C_vt_003AB500@@QAEXH@Z (NONMATCHING MVP draft from the disassembly and the Ghidra pseudo-C, round 65; this=EAX, dt on
 // the stack, ret 4, `and esp,-16` frame; not tried for a match)
 // Per-frame update of the summary rows (states 5/6): phases 2..4 re-colour the camera target; phase 5 runs the
 // reveal clock m_13c: each row slides in 0.4 s after the previous one (swoosh cue), its value counts up, the
 // coloured rows (types 5/10/11) pulse; the "next car" row (+0x1FE) grows in last. When the clock passes the
 // end, +0x204 is set (the screen's A then leaves) and the clock restarts for the idle pulse of type-11 rows.
+// esc75 (RULES esc44/esc43_traffic): E8BC0's 16-aligned body would re-home the EBX item parameter of 0xE8A70 two
+// levels below (via SetItemsOfType) on the stack; the call into that subtree goes through a wrapper with no
+// aligned object, so the pre-inlining direct caller of SetItemsOfType holds none.
+static __forceinline void CallSetItemsOfType(C_vt_003AB500 *w, int type, float value, int flag)
+{
+    w->SetItemsOfType(type, value, flag);
+}
+
 void C_vt_003AB500::Func_E8BC0(int arg)
 {
     float dt = *(float *)&arg;
@@ -2513,7 +2522,7 @@ void C_vt_003AB500::Func_E8BC0(int arg)
             clock = t;
             clock = t - (float)(int)t;
             float c = (float)cos((t - (float)(int)t) * g_fe_571998 * 360.0f * 0.017453292f);
-            SetItemsOfType(0xB, (1.0f - c) * 0.5f, 1);
+            CallSetItemsOfType(this, 0xB, (1.0f - c) * 0.5f, 1);
         }
         return;
     }
@@ -2600,8 +2609,8 @@ void C_vt_003AB500::Func_E8BC0(int arg)
 
     float e = FeClamp04(clock - cursor);
     cursor += 0.4f;
-    SetItemsOfType(9, 1.0f - e * k, 1);
-    SetItemsOfType(10, e * k, 1);
+    CallSetItemsOfType(this, 9, 1.0f - e * k, 1);
+    CallSetItemsOfType(this, 10, e * k, 1);
     for (int i = 0; i < m_138; i++) {
         if (m_1c8[i] != 10)
             continue;
@@ -2689,4 +2698,3 @@ void C_vt_003AB500::Func_E8BC0(int arg)
     if (done)
         clock = 0.0f;
 }
-#endif

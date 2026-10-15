@@ -86,6 +86,9 @@ static void (*volatile g_cbReset)() = &CallReset;
 static __declspec(noinline) void CallLayoutA() { ALIGN_PROVIDER(); HudInitLayoutWidgetsA(&g_hud); }
 static __declspec(noinline) void CallLayoutB() { ALIGN_PROVIDER(); HudInitLayoutWidgetsB(&g_hud); }
 
+// 0x52AB0 is called from 0x26050 (realign8, aligned at the call) and 0x1AA100: an aligned provider helper.
+static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_hud.Setup(); }
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     switch (i) {
@@ -101,6 +104,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
     case 9: CallLayoutB(); break;   // 0x52C72
     case 10: g_hud.SetViews(g_numPlayers); break;   // 0x20A8A
     case 11: g_hud.PrepareNormalComponents(); break;   // 0x52B33 (CHud::Setup)
+    case 12: CallSetup(); break;   // 0x2675B / 0x1AA558 (this=EBX)
     }
     g_widgets[i & 3]->Update(g_dt);
 }

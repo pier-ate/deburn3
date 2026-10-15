@@ -424,9 +424,10 @@ void CHudPlayer::ResetView()
     if (m_64)
         FreeSprites();
     view.Reset();
-    CVec2 size((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / kScreenWidth),
-               (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / kScreenHeight));
-    root->size = size;
+    // A temporary stored straight into the member, not a named local (esc30/esc75): ResetView is then not "W",
+    // so CHud::Setup does not align for it, and the live slot makes it realign itself (`and esp,-8`), as the game.
+    root->size = CVec2((float)(g_screenWidth - g_safeAreaLeft - g_safeAreaRight) * (1.0f / kScreenWidth),
+                       (float)(g_screenHeight - 2 * g_safeAreaTop) * (1.0f / kScreenHeight));
     fade = -1.0f;
     state = 0;
     prevState = 5;
@@ -493,11 +494,11 @@ CVec4 g_hudBarColour;                                    // 0x0054fa00
 CVec4 g_hudColourHi;                                     // 0x0054fa20
 // ==== end datadefs ====
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // (was #if 0; on in the MVP build only) CHud::Setup 0x52AB0 (NONMATCHING): disabled because, as the caller of HudInitLayoutWidgetsA/B and ResetView, it moves the alignment/convention context of the existing harness stand-ins and regresses 0x53300, 0x53420, 0x538B0 (needs ALIGN_NEED work in hud_009.standins.cpp)
-// m10: the 0x53300/0x53420 cost goes away when the SetRoot CVec2s sit in static (force)inline helpers (Setup's
-// pre-inlining body then holds no aligned object, RULES esc44), but 0x538B0 ResetView still loses its own
-// `and esp,-8` once Setup calls it directly (game: Setup is AE and ResetView realigns anyway), so it stays MVP-only.
-// esc28: still disabled. The body itself is near (harness with CallSetup(){ALIGN_PROVIDER(); g_hud.Setup();}: only the ESI/EDI swap of the note below). What costs 0x53300/0x53420 is ANY CVec2 local in Setup, even with Setup uncalled (dead): a W caller of HudInitLayoutWidgetsA/B makes LTCG pass `player` of the CHudWidget3AB32C/CCrashBreakerWidget/CStrikeWidget::Init stand-ins on the stack (game: EDX), even for the realign16 stand-in; removing only the LayoutA/B calls from Setup restores them. So the fix is in the stand-ins/driver alignment model, not in Setup (build/reports/esc28.txt).
+// CHud::Setup 0x52AB0: promoted out of B3_MVP by esc75. Two alignment causes cost its neighbours when it was
+// compiled: (1) its SetRoot CVec2s in its own body made it "W", so the layout widget Inits below 0x53300/0x53420
+// took `player` on the stack (game EDX): the CVec2s now sit in the forceinline HudSetRootRect (m10, RULES esc44);
+// (2) ResetView 0x538B0 held a *named* CVec2 local, which makes it W, so Setup aligned for it and it lost its own
+// `and esp,-8`; the game stores a temporary straight into the member (RULES esc30), which realigns itself only.
 // Detaches every widget of the player's list (clears the links) and empties the list.
 static __forceinline void HudDropWidgets(CHudPlayer *p)
 {
@@ -511,6 +512,15 @@ static __forceinline void HudDropWidgets(CHudPlayer *p)
         } while (next);
     }
     p->widgets = 0;
+}
+
+// Sets a player's root rectangle. Forceinline (m10/esc75, RULES esc44): Setup's pre-inlining body then holds
+// no CVec2, so it is not "W" and does not change the alignment context of the layout widget Inits below it.
+static __forceinline void HudSetRootRect(CHudPlayer *p, float x, float y, float w, float h)
+{
+    CVec2 size(w, h);
+    CVec2 pos(x, y);
+    p->SetRoot(&pos, &size);
 }
 
 // FUNCTION: 0x00052ab0 ?Setup@CHud@@QAE_NXZ (NONMATCHING all code and stack layout match; only register homes differ: the original keeps the loop counter in EDI and the zero constant in ESI across the whole function (xor esi,esi after each branch, final loop guard cmp [this+0x170],esi), mine swaps EDI/ESI in the first loops and tests eax; tried: pointer/index loops, forceinline list-clear helper, shared/separate counters, 4 vs 2 CVec2 locals then scoped blocks)
@@ -530,32 +540,12 @@ bool CHud::Setup()
     if (layoutMode == 2) {
         if (g_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
-            {
-                CVec2 size(halfWidth, g_hudViewHeight);
-                CVec2 pos(0.0f, 0.0f);
-                players[0].SetRoot(&pos, &size);
-            }
-            {
-                CVec2 pos;
-                CVec2 size(halfWidth, g_hudViewHeight);
-                pos.x = halfWidth;
-                pos.y = 0.0f;
-                players[1].SetRoot(&pos, &size);
-            }
+            HudSetRootRect(&players[0], 0.0f, 0.0f, halfWidth, g_hudViewHeight);
+            HudSetRootRect(&players[1], halfWidth, 0.0f, halfWidth, g_hudViewHeight);
         } else {
             static float halfHeight = g_hudViewHeight * 0.5f;
-            {
-                CVec2 size(g_hudViewWidth, halfHeight);
-                CVec2 pos(0.0f, 0.0f);
-                players[0].SetRoot(&pos, &size);
-            }
-            {
-                CVec2 pos;
-                CVec2 size(g_hudViewWidth, halfHeight);
-                pos.x = 0.0f;
-                pos.y = halfHeight;
-                players[1].SetRoot(&pos, &size);
-            }
+            HudSetRootRect(&players[0], 0.0f, 0.0f, g_hudViewWidth, halfHeight);
+            HudSetRootRect(&players[1], 0.0f, halfHeight, g_hudViewWidth, halfHeight);
         }
     } else {
         players[0].FreeSprites();
@@ -577,4 +567,3 @@ bool CHud::Setup()
     m_178 = 0x17;
     return true;
 }
-#endif

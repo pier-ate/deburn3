@@ -172,17 +172,7 @@ void CSfxPlayer::Func_141FF0()
     }
 }
 
-// 0xE8BC0: this=EAX, arg on the stack, ret 4; realigns to 16.
-void C_vt_003AB500::Func_E8BC0(int arg)
-{ ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
-    CONV_STACK(arg);
-    ALIGN_NEED();
-    CVec4 v4; v4.x = 1.0f; v4.w = 2.0f;
-    g_stubAligned16 = &v4;
-    g_stubSink[6] = (int)this;
-    g_stubClob();
-    g_stubSink[7] = arg;
-}
+// 0xE8BC0: the real body is src now (esc75).
 
 // 0xE6F60: the real body now (src, p564).
 
