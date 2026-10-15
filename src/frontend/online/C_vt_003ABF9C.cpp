@@ -445,7 +445,8 @@ bool __stdcall OnlineSettingsOpen(void *screen, int mode, CgsID vehicle)
     return true;
 }
 
-// FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@ (NONMATCHING slot-clearing loop: the game keeps row in ECX with eax scratch and addresses the tables as lea eax,[col+row*4]; add eax,row / lea edi,[row*15+0x35a]; ours keeps row in EAX and uses imul row*0x3c, which rotates the later text-bank register chain; everything after the loop is otherwise identical; tried: for/do-while, unsigned counters, pointer-walk, int-index forms)
+// FUNCTION: 0x000b06f0 ?Func_B06F0@COnlineScreen3ABF9C@@
+// (the +0xD38 block is a [7][5] grid of 3-int cells indexed by the known col; lea edi,[row*15+0x35a])
 // Opening step of the screen (this=EAX): closes whatever widgets are open, clears the per-phase
 // text slots, builds the three-entry menu (the third only with buddies) and lays it out.
 void COnlineScreen3ABF9C::Func_B06F0()
@@ -475,8 +476,8 @@ void COnlineScreen3ABF9C::Func_B06F0()
             if (row != 0 || col != 2)
                 *((unsigned short **)self)[0x2C4 + row * 5 + col] = 0;
             if (col == 4) {
-                ((int *)self)[0x35A + row * 15] = 0;
-                ((int *)self)[0x35B + row * 15] = 0;
+                ((int (*)[5][3])(self + 0xD38))[row][col][0] = 0;
+                ((int (*)[5][3])(self + 0xD38))[row][col][1] = 0;
             }
             col++;
         } while (col < 5);
