@@ -159,26 +159,5 @@ void DrawScreenBlur2(const float *p)
     SetPlainTexturedPassStates();
 }
 
-#ifdef B3_MVP
-// ---- 0x41480 / 0x41EC0: the per-frame speed blur (FeViewPassA/B; MVP drafts from the disassembly, mvp_loop41) ----
-// FeViewDrawPasses 0x42AD0 runs them on frames where BlurSetup gives no zoom blur (the race, every frame).
-// The record is g_currentView2 (0x4D6340 in the race): +0x00/+0x04 mask centre (0.5), +0x08/+0x0C mask size
-// (~0.45), +0x10/+0x14 tap scale (0.985), +0x1C strength (1.0 in the race), +0x30 a byte that selects a
-// one-quad variant (0 in the race; not drafted: both passes return), +0x40 the mask texture.
-// Each pass draws two quads (top and bottom halves of the screen, split at the middle line), four taps
-// shifted inward horizontally (and vertically at the outer edge), so the picture is smeared towards the
-// centre more the nearer a pixel is to the screen edge.
-//   A (rec in EBX): the current target -> gm+0x8A8 (320x240), SetWaterBlurPassStates 0x40F90, PS gm+0x474
-//     (average of the taps; c0..c2 as 0x461C0), diffuse = strength<<24 | 0xFFFFFF. Taps 3/6/9 x rec+0x10 px
-//     (the third vertical tap reuses 9 x rec+0x10, as the original does), shifted by 0.05*W*(rec+0 - 0.5).
-//   B (rec in ESI): gm+0x8A8 -> the back buffer, ALPHABLEND on, SRCALPHA / INVSRCALPHA, PS gm+0x478
-//     (rgb = taps, alpha = t3.a * v0.a): stages 0-2 = gm+0x8A8 with taps 6/12/18 x rec+0x10 texels plus
-//     0.53125 (the D3D constant 0x35BEE0), stage 3 = the mask rec+0x40 in normalised coordinates
-//     (u = 0.5 + (x - rec+0) / (2.5 * rec+8); v = 0.5 on the top quad and the middle line, 0.5 + (1 - rec+4)
-//     / (2.5 * rec+0xC) on the bottom edge, as the original computes it). Ends with SetPlainTexturedPassStates.
-struct CFeViewRecord;
-void FeViewPassA(CFeViewRecord *rec);
-void FeViewPassB(CFeViewRecord *rec);
-
-// FeViewPassA 0x41480 and FeViewPassB 0x41EC0 are real source in src/render/water.cpp (they were the drafts here).
-#endif  // B3_MVP
+// FeViewPassA 0x41480 and FeViewPassB 0x41EC0 (the speed blur) are in src/render/water.cpp; the notes on
+// the record layout and the two passes live there (the declarations that were here are in frontend/feview.h).

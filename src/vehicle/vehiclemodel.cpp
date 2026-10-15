@@ -1115,7 +1115,7 @@ static __forceinline void CopyMatrixRows(CMatrix *dst, const CMatrix *src)
     dst->row[2].v = src->row[2].v;
     dst->row[3].v = src->row[3].v;
 }
-#ifdef B3_MVP
+#ifdef B3_MVP   // MVP glue (p593, kept: not proven unneeded): physics/cardamage.h declares the part-effects/damage views (SCarPartFx, CPartEffects) this TU casts to
 #include "physics/cardamage.h"
 #endif
 #pragma inline_depth(0)                 // the game calls GetAltValue (0x18C260) out of line
