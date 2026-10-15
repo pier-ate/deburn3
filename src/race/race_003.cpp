@@ -109,7 +109,7 @@ void CPlayerFlow::Shutdown()
     CStateMachine::Shutdown();
 }
 
-// FUNCTION: 0x00167bf0  (NONMATCHING: identical code, but the game lays the shared 'return ok' block last, after the early return-false block; tried: early-return form, else-return form)
+// FUNCTION: 0x00167bf0  (NONMATCHING block order only: game puts the outer return-false block before the 'return ok' tail, ours after; tried 21 forms: early returns, goto label, else-return, ok=false init, do/while break, inline flag-test helpers, inline timer helper, if(ok) return true; suspect: layout decided outside the source shape; best score 19)
 // Whether the flow can go on: not while flags 0x10/0x20 are set, and, with flag 0x400, not once
 // either timer is within 0.2 of its end.
 bool CPlayerFlow::CanContinue()
