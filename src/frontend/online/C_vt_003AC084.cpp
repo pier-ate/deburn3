@@ -52,7 +52,15 @@ struct CModeTitle
     virtual int GetTitle();
 };
 
-// FUNCTION: 0x00096a90  (NONMATCHING esc45: registers and body now match (this=ESI, player=EDI, pushes at entry); only the realign frame (push ebp/and esp,-8) is missing; tried: CONV_ALIGN_NEED, CONV_ALIGN_OBJ (kept: pushes at entry), ALIGN_NEED in the 0x8A730 and 0xCAD00 stand-ins)
+static inline void SetTitleText(const unsigned short *title)
+{
+    CONV_ALIGN_OBJ();
+    g_widgetMgr.m_w0D08.SetText(title, 1, 0, g_onlineTitleWidth);
+}
+
+// FUNCTION: 0x00096a90
+// The `and esp,-8` provider frame needs 4 W: its own deleted CVec2, aligned-mode 0x8A730 and 0xCAD00,
+// and the inlined title helper's deleted CVec2.
 // Slot 0 of the leaderboard screen: updates the screen, then re-sets the title text when the
 // game mode's title (mode slot 17) changes.
 void COnlineScreen3ABF84::Slot0()
@@ -67,7 +75,7 @@ void COnlineScreen3ABF84::Slot0()
             int *shown = (int *)((char *)this + 0x40);
             if (*shown != title) {
                 *shown = title;
-                g_widgetMgr.m_w0D08.SetText((const unsigned short *)title, 1, 0, g_onlineTitleWidth);
+                SetTitleText((const unsigned short *)title);
             }
         }
     }

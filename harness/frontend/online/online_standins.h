@@ -439,8 +439,11 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     CONV_STACK(text);
     CONV_STACK(a);
     CONV_STACK(b);
+#ifdef ONL_SETTEXT_ALIGN
+    { double onl_align_need_ = 0.0; (void)onl_align_need_; }
+#endif
     char *p = (char *)this;
-    g_onlSinkF = width;                 // stored first, before any call: width stays in XMM0
+    g_onlSinkF = width;                // stored first, before any call: width stays in XMM0
     g_onlClob();
     for (int i = 0; i < 4; i++) {       // the loop takes ESI; this gets EDI
         g_onlClob();

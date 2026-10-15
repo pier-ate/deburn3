@@ -1,11 +1,13 @@
 // Harness driver for src/frontend/online/C_vt_003AC084.cpp.
 #include "frontend/online/onlinescreens.h"
+#include "common/align.h"
 #include "frontend/online/screens_C_vt_003ABF84.h"
 #define FE_STANDIN_PLAY
 #define FE_DEFINE_SCREEN_GLOBALS
 #include "../fe_standins.h"
 #define ONL_LIST_NEXT
 #define ONL_SETTEXT_CAD00
+#define ONL_SETTEXT_ALIGN
 #include "online_standins.h"
 
 void COnlineScreen3AC084::Slot1() {}    // 0x20CD0, the shared empty function
@@ -26,6 +28,7 @@ float g_onlineTitleWidth;
 volatile int g_sinkP;
 void UpdateOnlineScreen(COnlineScreen3ABF84 *screen, COnlinePlayerInput *player)
 {
+    ALIGN_NEED();
     g_sinkP = (int)screen;
     g_feClob1();
     g_sinkP = (int)player;
