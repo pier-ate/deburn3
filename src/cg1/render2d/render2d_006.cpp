@@ -19,7 +19,7 @@
 #include <xtl.h>
 #include "rw/rwcore.h"                // RwXbSetVertexShader / RwXbSetPixelShader
 
-// FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot before size in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, interleaved stores, size*pivot vs pivot*size)
+// FUNCTION: 0x001c57c0 (NONMATCHING registers/frame/offsets match; the original's x/x divides use xmm0/xmm3 with the result copied via a temp before the +0x30/+0x34 stores, and loads pivot (EDI) before size (ECX) in the pos multiply; mine divides into xmm2 and stores +0x30/+0x34 first; tried: scalar w/w, CVec2 local x/y, CVec2(w/w,h/h) temp, CVec2 dim/dim, interleaved stores, size*pivot vs pivot*size, named scaled vs inline expression (all score 21, the multiply load order never moves); suspect: an inline helper (Place-like, by-reference operands) or the CVec2 operator shapes; best score 21)
 // Sets up the camera's backdrop sprite: pos = anchor - pivot * size, white-balanced inverse size from
 // the active viewport, draw callback 0x1C59A0.
 void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor, const CVec4 *colour,
@@ -28,13 +28,11 @@ void CFeCamera::Setup(CFeSpriteDef *out, const CVec2 *size, const CVec2 *anchor,
     CONV_STACK(anchor);
     CONV_STACK(colour);
     const SFeViewport *vp = m_fixed ? 0 : &m_views[m_cur];
-    float w = (float)vp->width;
-    float h = (float)vp->height;
-    out->invSize = CVec2(w / w, h / h);
+    CVec2 dim((float)vp->width, (float)vp->height);
+    out->invSize = dim / dim;
     *(const CFeCamera **)&out->m_30 = this;        // +0x30 owner (the union's first bytes)
     *((unsigned char *)out + 0x34) = 0;
-    CVec2 scaled = *size * *pivot;
-    out->pos = *anchor - scaled;
+    out->pos = *anchor - *size * *pivot;
     out->size = *size;
     out->colour = *colour;
     out->draw = DrawFeCameraSprite;
