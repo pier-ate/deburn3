@@ -245,7 +245,7 @@ void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsign
     spr->textScale = ts;
 }
 
-// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVC_vt_003AB500@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later)
+// FUNCTION: 0x000e4270 ?FeRowSetCaption@@YIXPAVC_vt_003AB500@@HHH@Z (NONMATCHING only the order of the two constant loads: game loads zero (xorps xmm1) before 0.5 (movss xmm2), here 0.5 first; tried: pivot/anchor declaration order, named zero, pivot.y assigned later, field-wise stores [worse], zero param-like local, 0*width term like FeRowSetText, pivot.x = anchor.y [worse]; suspect: constant hoist order, unsolved R8b case; best score 6)
 // Gives item `index` a 28 high caption sprite (text id `textId`) at its left edge + 20.
 void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId)
 {
