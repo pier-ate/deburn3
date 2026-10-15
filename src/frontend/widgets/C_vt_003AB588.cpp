@@ -156,7 +156,7 @@ void C_vt_003AB588::Func_E3140(int row)
     spr->m_2C = -1.0f;
 }
 
-// FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local, operand order, inline bar cast)
+// FUNCTION: 0x000e32f0 (NONMATCHING only instruction scheduling of the SetupBar arguments: the game pushes colour and t before computing the 4th float and the width last; tried: row/bar/arg locals, width local before/after a, a inline in the call, operand order, inline bar cast; suspect: the included NONMATCHING SetupBar 0xFB810 body or callee-side XMM use changes the scheduler, source order has no effect; best score 22)
 // Slides the highlight bar t of the way to the selected row (same shape as C_vt_003AB4C8::MoveBar).
 void C_vt_003AB588::MoveBar(float t)
 {
