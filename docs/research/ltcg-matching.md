@@ -2494,6 +2494,25 @@ How it played out here (trafficmodels 29 -> 31, nothing lost):
 - EnterBrowse 0x95430 (C_vt_003ABF94) already had this=EAX since esc29; LobbyPromptCb7 0x94F90 matches. The
   PROGRESS.md queue item is stale.
 
+## esc79: score 4-5 near-misses (2026-10-15)
+
+One of 15 matched (report build/reports/esc79_close.txt):
+- **A load the game schedules above an aliasing store = the store is inside an inlined callee that takes the loaded
+  value as an argument.** PollPrompt 0x97EE0 reads `m_persona` and `g_lobbyRecord`, pushes the TagFieldSetString
+  arguments, and only then stores `g_lobbyRecord[0] = 0` (0x97F07..0x97F1C). Written as two statements the store
+  comes first and the char store blocks the member load. A `static __forceinline TagFieldStartString(buf, size, tag,
+  value) { buf[0] = 0; TagFieldSetString(buf, size, tag, value); }` evaluates the arguments first, which also moved
+  PollPrompt's `this` from EBX to the game's ESI and matched its caller Slot0 0x97AF0 (callee register = callee body,
+  R3c). Left in PollPrompt: both arms' first push (`m_persona`) is now hoisted above `cmp m_mode,1`.
+- Open, each seen twice: (1) free-list push `mov ecx,[list]; mov ecx,[ecx+0x10]` ... `mov edx,[list]` (game) vs
+  EDX/ECX then ECX (ours) in C_vt_003AB518::Release 0xC3620 and CSoundBankList::Unload 0x1C9DE0; the
+  FeFreeRootSprite body shape (no `f` local) gives the same. (2) A constant sub-object offset the game materialises
+  (`add edi,8` / `add ecx,8`, then `[reg+off-8]`): FillRecordRow 0x1E5F0 (session+8) and CSeries::LoadStage 0x2D5B0
+  (current+8); a multiple-inheritance base at +8 with an inline member getter still folds. (3) CSeries::Slot6 0x2D530
+  loads `mov ecx,esi` before tail-jumping to SeriesAbort 0x2D300, which never reads ECX; a thiscall member Abort
+  shared by both tasks became a caller-popped stack param (worse). (4) FxImpact 0x184AD0: the second VelocityAt
+  temp and vel2 share one slot (copy onto itself); CVec4 can't be a by-value inline parameter (C2719).
+
 ## esc78: closest near-misses (2026-10-15)
 
 Five of the 19 functions one to three instructions away matched (report build/reports/esc78_close.txt):
