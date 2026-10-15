@@ -524,7 +524,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
     return &g_crashSetup1P;
 }
 
-// FUNCTION: 0x0005f7b0 (NONMATCHING only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP); tried: tail local copy, default arm reload, local declared at top / after memset, chained assignment)
+// FUNCTION: 0x0005f7b0 (NONMATCHING only the track id local lives in EDI:EBP here, EBP:EDI in the game (lo=EBP), game stores each half right after its load; tried: tail local copy, default arm reload, local declared at top / after memset / initialised from data->track (68), chained assignment, no local (103), data store before local copy (118), const& in FindTrackIndexInList, swapped compare (58), index local; suspect: __int64 pair allocation order, maybe a different track-copy shape; best score 32)
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
