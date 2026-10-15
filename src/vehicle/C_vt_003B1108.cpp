@@ -134,7 +134,7 @@ void CVtCar::Arm(char value, int)
     }
 }
 
-// FUNCTION: 0x00109e40 (NONMATCHING prologue/epilogue scheduling of the memset setup and pops; tried: 7 statement orders of the 3 byte stores and memset)
+// FUNCTION: 0x00109e40 (NONMATCHING scheduling only: game puts mov edi,esi right after lea and the 0xff store between the rep-stos setup and rep stos; tried: ~20 orders of the byte stores/memset/vector stores, pointer local, sub-struct inline Reset, zero loop, zero local, memset helper; suspect: scheduler/LTCG context, not source order; best score 28)
 void CVtCar::Reset()
 {
     m_20E = false;
