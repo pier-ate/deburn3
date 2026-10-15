@@ -892,7 +892,7 @@ void CNetSession::Func_1B7CC0()
     m_hostPlayerId = -1;
 }
 
-// FUNCTION: 0x001b7d80 (NONMATCHING two tail calls to 0x1B6BF0 set up `mov eax,ebx` before `push esi`, the original pushes first; tried: member with stack this, __stdcall (id,table) and (table,id), shared tail, pointer walk)
+// FUNCTION: 0x001b7d80
 void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
 {
     CNetSessionView *s = (CNetSessionView *)this;
@@ -913,8 +913,7 @@ void CNetSession::Func_1B7D80(int id, int a1, int a2, int a3)
     for (int j = 0; j < NET_PEER_SLOTS; j++) {
         if (t->slots[j].id < 0) {
             t->slots[j].Reset(id);
-            NetPeerAssign(t, id);
-            return;
+            break;
         }
     }
     NetPeerAssign(t, id);
