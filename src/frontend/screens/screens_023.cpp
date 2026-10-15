@@ -22,17 +22,15 @@ struct CPickView
     CMenuItem  m_item1;                 // +0x14
 };
 
-// FUNCTION: 0x00085440 (NONMATCHING head regalloc: game keeps the constant 2 in EAX and the cursor word in DX, ours EDX/DI, plus an extra spill of width before the Setup call and tail store order; tried: At<> refs, view struct, items array vs two members, pointer locals, count-first, no width local = worse 32, local SetHelp stand-in this=EAX/help=EBX 25->20; suspect: the Setup 0xF0EA0 stand-in shape or the inlined SetCurrentScreen constant web; best score 20)
+// FUNCTION: 0x00085440 (NONMATCHING the pos/count word stores swap places, an extra spill of width into the frame slot before the Setup call, and the SetHelp tail: text in EDX not EAX, list pushed early; tried: At<> refs, view struct, items array vs two members, pointer locals, count-first, no width local = worse 32, local SetHelp stand-in this=EAX/help=EBX 25->20, list stores through v->m_list with no list local 20->15 (2 in EAX, cursor in DX as in the game); suspect: the width local's home is the realigned frame slot and the SetHelp 0xCA090 stand-in shape; best score 15)
 // Called (this in EAX) by C_vt_003AC158::OnMessage (0x69B35).
 bool C_vt_003ABFE4::Activate()
 {
     CPickView *v = (CPickView *)this;
     SetCurrentScreen(this);
-    CFeListPos *list = &v->m_list;
+    v->m_list.pos = (unsigned short)v->m_selection;
+    v->m_list.count = 2;
     CMenuItem *items = &v->m_item0;
-    unsigned short sel = (unsigned short)v->m_selection;
-    list->pos = sel;
-    list->count = 2;
     items->text = g_textBank->strings[2434];      // +0x2608
     items->enabled = false;
     items->highlight = false;
@@ -40,7 +38,7 @@ bool C_vt_003ABFE4::Activate()
     float width = g_fe_56C238;
     v->m_item1.enabled = false;
     v->m_item1.highlight = false;
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, width, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, &v->m_list, items, false, width, false);
     g_widgetMgr.m_w0A98.SetText(0xe, g_textBank->strings[220]);     // +0x370
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
