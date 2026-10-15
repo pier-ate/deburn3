@@ -38,9 +38,12 @@ void C_vt_003AB4F0::Update()
 // 0xC7F10: this=EAX, pivot=ECX, anchor=EDX (caller-pop), realigns.
 void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
 {
+    g_ssSink[15] = (int)this;
+    g_ssSink[14] = (int)pivot;
+    g_ssSink[13] = (int)anchor;
     CVec4 v16; g_s004V16 = &v16;
-    g_ssSink[15] = (int)anchor->x + (int)pivot->y + (int)this;
     g_ssClob();
+    g_ssSink[12] = (int)anchor->x + (int)pivot->y;
 }
 
 extern "C" __declspec(dllexport) bool HarnessEntry(int a, int b)

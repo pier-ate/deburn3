@@ -12,7 +12,13 @@
 extern float g_fe_5707B0;               // 0x005707B0
 extern float g_fe_5707EC;               // 0x005707EC
 
-// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING frame/schedule: and esp,-16 frame now matches (anchor+pivot in one CVec4); the game loads g_feTextureId and g_feHeapLayers early and keeps the fader layer in ESI, ours sinks those loads and uses EAX/ECX; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping g_feTextureId/screen globals)
+// esc44: the call into SetupFull through a wrapper with no aligned object keeps its register params (R11).
+static __forceinline void S004SetupFull(CFeSpriteDef *spr, const CVec2 *anchor, const CVec2 *pivot)
+{
+    ((CFeTitleSprite *)spr)->SetupFull(anchor, pivot);
+}
+
+// FUNCTION: 0x00072600 ?Show@CScreenView0D78@@QAE_NHH@Z (NONMATCHING SetupFull stand-in convention: game passes this=EAX, ECX=&box.x, EDX=&box.z, the harness stand-in (still not a register-exact copy) takes ESI/EDI; fader layer in ESI vs ours EAX and `push 0` vs zero in ESI follow from that; tried: CONV_ALIGN16_OBJ, CVec2 pair, store order, escaping globals, esc44 S004SetupFull wrapper (42->27 with a register-param stand-in), leaf stand-ins (pointer stores in each order give this=EDX); suspect: stand-in needs the real body shape of 0xC7F10 (leaf, this=EAX pivot=ECX anchor=EDX; then pass &box.z as anchor); best score 27)
 // Makes the message screen (g_screenMgr.m_s0D78) current (phase 2), shows the title backdrop and
 // the fader, and asks the prompt widget for the text `textId` with the two pad buttons. this=EBX,
 // code and textId on the stack (ret 8).
@@ -51,7 +57,7 @@ bool CScreenView0D78::Show(int code, int textId)
     box.y = 0.0f;
     box.z = 0.0f;
     box.w = g_fe_5707EC + extra;
-    ((CFeTitleSprite *)w.m_10)->SetupFull((const CVec2 *)&box.x, (const CVec2 *)&box.z);
+    S004SetupFull(w.m_10, (const CVec2 *)&box.x, (const CVec2 *)&box.z);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
 
