@@ -446,9 +446,11 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00109040 Mat3Mul (NONMATCHING instruction stream near-identical but b is loaded into EAX (game ECX) with an extra push edi, and the float temp sits at esp+0xc / result at 0x10 vs 8 / 0xc in the game; tried: loop, unrolled _mm_load1, shared float t, operator* in one expression, named CVec4 products (best))
+// FUNCTION: 0x00109040 Mat3Mul
+// b stays on the stack in the game (result slot EAX, a EDX): CONV_STACK_ASM(b) pins it.
 CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
 {
+    CONV_STACK_ASM(b);
     CMat3 r;
     {
         CVec4 pz = a.row[2] * b.row[0].z;
