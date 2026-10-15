@@ -12,7 +12,7 @@ Hook volatile g_hook = Nop;
 const void *volatile g_escape;
 #define ESC(p) (g_escape = (const void *)(p))
 
-DWORD WINAPI GetLastError() { g_hook(); return g_sink; }
+// GetLastError, SetFilePointer, GetOverlappedResult: savedevice.xapi.nogl.cpp
 HANDLE WINAPI XFindFirstSaveGame(LPCSTR root, PXGAME_FIND_DATA d) { ESC(root); ESC(d); g_hook(); d->szSaveGameName[0] = root[0]; d->szSaveGameDirectory[0] = root[1]; return (HANDLE)g_sink; }
 BOOL WINAPI XFindNextSaveGame(HANDLE h, PXGAME_FIND_DATA d) { ESC(d); g_hook(); d->szSaveGameName[1] = 2; d->szSaveGameDirectory[1] = 3; return (BOOL)h; }
 BOOL WINAPI XFindClose(HANDLE h) { g_hook(); return (BOOL)h + 1; }
@@ -27,7 +27,6 @@ DWORD WINAPI XCreateSaveGame(LPCSTR a, LPCWSTR b, DWORD c, DWORD d, LPSTR e, UIN
 { ESC(a); ESC(b); ESC(e); g_hook(); e[0] = (char)b[0]; return a[0] + c + d + f; }
 HANDLE WINAPI CreateFileA(LPCSTR a, DWORD b, DWORD c, LPSECURITY_ATTRIBUTES d, DWORD e, DWORD f, HANDLE g)
 { ESC(a); g_hook(); return (HANDLE)(a[0] + b + c + (int)d + e + f + (int)g); }
-DWORD WINAPI SetFilePointer(HANDLE h, LONG d, PLONG hi, DWORD m) { g_hook(); return (DWORD)h + d + (int)hi + m; }
 BOOL WINAPI ReadFile(HANDLE h, LPVOID b, DWORD n, LPDWORD r, LPOVERLAPPED o)
 { ESC(b); ESC(r); ESC(o); g_hook(); *r = n; return (BOOL)h + (int)b + (int)o; }
 BOOL WINAPI WriteFile(HANDLE h, LPCVOID b, DWORD n, LPDWORD r, LPOVERLAPPED o)
@@ -35,11 +34,8 @@ BOOL WINAPI WriteFile(HANDLE h, LPCVOID b, DWORD n, LPDWORD r, LPOVERLAPPED o)
 BOOL WINAPI SetEndOfFile(HANDLE h) { g_hook(); return (BOOL)h + 5; }
 DWORD WINAPI XGetDiskSectorSizeA(LPCSTR p) { ESC(p); g_hook(); return p[0] + 512; }
 DWORD WINAPI XGetDiskClusterSizeA(LPCSTR p) { ESC(p); g_hook(); return p[1] + 16384; }
-BOOL WINAPI GetOverlappedResult(HANDLE h, LPOVERLAPPED o, LPDWORD n, BOOL w)
-{ ESC(o); ESC(n); g_hook(); *n = w; return (BOOL)h + (int)o; }
 BOOL WINAPI GetDiskFreeSpaceExA(LPCSTR p, PULARGE_INTEGER a, PULARGE_INTEGER b, PULARGE_INTEGER c)
 { ESC(p); ESC(a); g_hook(); a->LowPart = p[0]; return (BOOL)b + (int)c; }
-PIN_FUNC(GetLastError);
 PIN_FUNC(XFindFirstSaveGame);
 PIN_FUNC(XFindNextSaveGame);
 PIN_FUNC(XFindClose);
@@ -50,13 +46,11 @@ PIN_FUNC(FindFirstFileA);
 PIN_FUNC(CloseHandle);
 PIN_FUNC(XCreateSaveGame);
 PIN_FUNC(CreateFileA);
-PIN_FUNC(SetFilePointer);
 PIN_FUNC(ReadFile);
 PIN_FUNC(WriteFile);
 PIN_FUNC(SetEndOfFile);
 PIN_FUNC(XGetDiskSectorSizeA);
 PIN_FUNC(XGetDiskClusterSizeA);
-PIN_FUNC(GetOverlappedResult);
 PIN_FUNC(GetDiskFreeSpaceExA);
 
 // The game object holds the device at +0x2A220 (0x4D13C0).

@@ -398,7 +398,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     }
 }
 
-// FUNCTION: 0x001b4f00  (NONMATCHING: the game takes `wait` on the stack (ret 4) while Poll holds it in ECX; CONV_STACK(wait) gets the entry right but then Poll moves it to EDX)
+// FUNCTION: 0x001b4f00
 int CSaveDevice::WaitIO(BOOL wait)
 {
     CONV_STACK(wait);
@@ -406,17 +406,18 @@ int CSaveDevice::WaitIO(BOOL wait)
         DWORD done = 0;
         if (!GetOverlappedResult(m_current->m_file, &m_current->m_overlapped, &done, wait)) {
             DWORD err = GetLastError();
-            if (err != ERROR_IO_PENDING && err != ERROR_SUCCESS)
-                goto fail;
+            if (err != ERROR_IO_PENDING && err != ERROR_SUCCESS) {
+                m_current->m_state = SAVESTATE_ERROR;
+                m_current->m_error = SAVEERR_FAILED;
+            }
         } else {
             SetFilePointer(m_current->m_file, done, NULL, FILE_BEGIN);
             m_current->m_state = SAVESTATE_IDLE;
         }
-        return m_current->m_state;
+    } else {
+        m_current->m_state = SAVESTATE_ERROR;
+        m_current->m_error = SAVEERR_FAILED;
     }
-fail:
-    m_current->m_state = SAVESTATE_ERROR;
-    m_current->m_error = SAVEERR_FAILED;
     return m_current->m_state;
 }
 
