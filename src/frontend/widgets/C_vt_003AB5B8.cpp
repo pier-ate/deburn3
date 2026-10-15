@@ -19,7 +19,7 @@ static __forceinline void SetColour(CVec4 &dst, float x, float y, float z, float
     dst = c;
 }
 
-// FUNCTION: 0x000c2360 (NONMATCHING the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals)
+// FUNCTION: 0x000c2360 (NONMATCHING the game does `add [g_feNextLayer],2` right after the layer store and the g_feWidgets link before the colour stores; we load/add the register later; tried: Register(2), open-coded, unescaped globals, driver calling g_widgetMgr.m_w4B00.Init() (no change), id tables as loops (42), dst.v = c.v (80); suspect: the scheduler sinks the global ops past the non-aliased colour temp stores, the game's temp may have been aliasable; best score 34)
 // Registers the widget (2 layers) and sets its colours (grey and a half-transparent black) and the
 // four-entry id tables at +0x50 and +0x60 to {0, -1, -2, -3}.
 void C_vt_003AB5B8::Init()
