@@ -152,7 +152,9 @@ void C_vt_003AB5D0::AddHint(int textId, int slot, float scale)
     Raw < CFeSpritePtr > (0x48 + slot * 4)->SetupButton(&anchor, &btnPivot, slot);
 }
 
-// FUNCTION: 0x000d4180 ?Func_D4180@C_vt_003AB5D0@@QAEX_N@Z (NONMATCHING only the button pivot slot: the game stores the {0.5,0.5} pivot in the stack slot the text-arm locals used ([ebp-0x1c]) before the branch, we give it its own slot ([ebp-0xc]); tried: arms with full calls and one shared button tail)
+// FUNCTION: 0x000d4180 ?Func_D4180@C_vt_003AB5D0@@QAEX_N@Z
+// (esc81: the button pivot is declared in each arm; the common stores are hoisted above the branch into the
+// slot the text arms' pivot used. One pivot in a block before the `if` got a slot of its own.)
 void C_vt_003AB5D0::Func_D4180(bool alt)
 {
     int layer = m_layer;
@@ -175,12 +177,12 @@ void C_vt_003AB5D0::Func_D4180(bool alt)
     }
     if (!Raw<CFeSpritePtr>(0x8C))
         Raw<CFeSpritePtr>(0x8C) = g_feTexDict.Alloc(texId, layer);
-    {
-        CVec2 btnPivot(0.5f, 0.5f);
-        if (alt)
-            Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &btnPivot, 5);
-        else
-            Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &btnPivot, 5);
+    if (alt) {
+        CVec2 pivot(0.5f, 0.5f);
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[5], &pivot, 5);
+    } else {
+        CVec2 pivot(0.5f, 0.5f);
+        Raw<CFeSpritePtr>(0x8C)->SetupButton(&g_feLayoutPos[1], &pivot, 5);
     }
 }
 

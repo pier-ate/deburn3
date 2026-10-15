@@ -142,7 +142,7 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
         g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a)
+// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a. esc81: the game writes the body fields directly off this (edi+0x14..), not through a body pointer, stores count then columns through a header pointer (lea ebp,[edi+0x10]) first, and reads style through the items pointer (lea esi,&m_range[k]; dl=[esi+2]-[esi]); a header-pointer + direct-body variant gets the body offsets right (58 -> 60 lines, this still EBP/stack): next step is the items-pointer form for the two range rows)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
 void C_vt_003AC0E0::Func_85880(unsigned short a)
 {

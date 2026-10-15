@@ -500,7 +500,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     *(float *)(tail + 8) = 0.0f;
 }
 
-// FUNCTION: 0x000b6ed0 (NONMATCHING the game receives this in EAX (ret 8); here this arrives on the stack (ret 0xc) once the body lives in the same TU as its callers, although the same body as a driver stand-in got EAX; tried: draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
+// FUNCTION: 0x000b6ed0 (NONMATCHING the game receives this in EAX (ret 8); here this arrives on the stack (ret 0xc) once the body lives in the same TU as its callers, although the same body as a driver stand-in got EAX; esc81: +0x28 is stored as a float (xorps; was an int 0); also the game stores draw (+0x3C) before invY/invX; tried: ALIGNED_FRAME callers for AddTallyRow/Rebuild in the driver (no change), draw/m_28 stores first or last, CONV_STACK on invX/invY on and off, named white vs c.x=c.y=.., static vs extern draw callback)
 // A sprite record at anchor - pivot * size, white, with the caller's inverse size words.
 void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 *size, int invX,
                            int invY)
@@ -518,7 +518,7 @@ void CFeTallySprite::Setup(const CVec2 *anchor, const CVec2 *pivot, const CVec2 
     draw = DrawTallySprite;
     *(int *)&invSize.x = invX;
     *(int *)&invSize.y = invY;
-    m_28 = 0;
+    *(float *)&m_28 = 0.0f;
     mode = 0;
     kind = 0;
 }

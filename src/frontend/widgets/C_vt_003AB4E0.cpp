@@ -274,7 +274,8 @@ bool __stdcall FeVehicleAvailable(CgsID id)
     return false;
 }
 
-// FUNCTION: 0x000bd5e0 (NONMATCHING only the epilogue: orig pops EBP once at the end, ours pops it early before the not-found join; tried: i at function scope (EBP then shrink-wrapped away), i before the if)
+// FUNCTION: 0x000bd5e0
+// (esc81: the id local makes the game push `1` after the GetNthOfClass call; the nested call pushed it first)
 // Positions the list on a vehicle: normalises the class/slot for the paged mode, falls back to
 // the first available vehicle of the class, then stores the selection and rebuilds the list.
 void C_vt_003AB4E0::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, bool f265, int extra)
@@ -311,7 +312,8 @@ void C_vt_003AB4E0::Func_BD5E0(int cls, int mode, int sel, int n, bool f264, boo
                 }
             }
         }
-        pos = FeVehicleIndexInClass(g_vehicleList.GetNthOfClass(cls, n), true);
+        CgsID id = g_vehicleList.GetNthOfClass(cls, n);
+        pos = FeVehicleIndexInClass(id, true);
     }
     m_mode = mode;
     Raw<int>(0x260) = sel;
