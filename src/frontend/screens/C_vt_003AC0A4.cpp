@@ -254,15 +254,15 @@ void C_vt_003AC0A4::Func_73060()
     q->count++;
 }
 
-// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the first dozen instructions differ: the game reads count into CL and splitScreen into BL (zeroing EAX for setne) and keeps `column = 0` for after the players guard; ours takes the count in AL and uses ECX for setne, and the later row-queue loops then match; tried: column declared outside/inside the for, pointer vs index racer walk, per-arm stores vs a value local, pointer-walk award/arg arrays)
+// FUNCTION: 0x000732e0 ?Func_732E0@C_vt_003AC0A4@@QAEXXZ (NONMATCHING only the two spill reloads after the inner award loop come out swapped: game reloads column base EAX then most EDX; tried: column = i*29 before/after slot/shown, racer pointer walk with i*29 - worse 36; suspect: index expression or inner-loop bound shape; best score 2)
 // Queues the crash-breaker award rows: one header row per award of the player with the most awards
 // (kind 3), then as many rows (kind 4, or 5 in split screen), whose arguments are each player's
 // award kinds (player 0 in the arg column, player 1 in the value column).
 void C_vt_003AC0A4::Func_732E0()
 {
     CRowQueue *q = Q(this);
-    unsigned char first = q->count;
     int players = (q->splitScreen != 0) + 1;
+    unsigned char first = q->count;
     unsigned char most = 0;
     for (int i = 0; i < players; i++) {
         unsigned char n = g_breakerState.m_numAwards[g_raceState.racerPool[i].progress.slot];
@@ -281,9 +281,9 @@ void C_vt_003AC0A4::Func_732E0()
             Kind(this)[q->count] = 4;
         q->count++;
     }
-    CRacer *racer = g_raceState.racerPool;
-    for (int i = 0, column = 0; i < players; i++) {
-        int slot = racer->progress.slot;
+    for (int i = 0; i < players; i++) {
+        int slot = g_raceState.racerPool[i].progress.slot;
+        int column = i * 29;
         bool shown = false;
         for (int k = 0; k < most; k++) {
             switch (g_breakerState.m_awards[slot][k]) {
@@ -311,8 +311,6 @@ void C_vt_003AC0A4::Func_732E0()
                 break;
             }
         }
-        racer++;
-        column += 29;
     }
 }
 
