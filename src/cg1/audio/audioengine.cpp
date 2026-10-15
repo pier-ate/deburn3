@@ -98,27 +98,23 @@ struct SListenerKin
     unsigned m_dirty;                   // +0x6C bit 0 = position, bit 1 = velocity
 };
 
-// FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z (NONMATCHING only the merged velocity's scratch registers: the game holds x/y/z in ECX/EAX/EDX, ours EAX/ECX/EDX; tried: keep=old/else v, keep=v then override, per-component assignment, <= form)
+// FUNCTION: 0x001c9f10 ?Update@CListenerRef@@QAEXPBUCVec3f@@M@Z
 // Derives the velocity from the position change; a jump of more than 100 units/s in velocity is ignored.
 void CListenerRef::Update(const CVec3f *pos, float time)
 {
-    SListenerKin *k = (SListenerKin *)m_data;
     float *lastTime = (float *)((char *)this + 4);
     CVec3f p = {pos->x, pos->y, pos->z};
-    CVec3f prev = k->m_pos;
+    CVec3f prev = ((SListenerKin *)m_data)->m_pos;
     float dt = time - *lastTime;
     float adt = Abs(dt);
-    if (adt > 1.5258789e-05f) {
+    if (!(adt <= 1.5258789e-05f)) {
         float inv = 1.0f / dt;
         CVec3f v = {(p.x - prev.x) * inv, (p.y - prev.y) * inv, (p.z - prev.z) * inv};
         CVec3f old = ((SListenerKin *)m_data)->m_vel;
         CVec3f d = {v.x - old.x, v.y - old.y, v.z - old.z};
-        CVec3f keep;
         if (RwV3dLength((const RwV3d *)&d) > 100.0f)
-            keep = old;
-        else
-            keep = v;
-        ((SListenerKin *)m_data)->m_vel = keep;
+            v = old;
+        ((SListenerKin *)m_data)->m_vel = v;
         ((SListenerKin *)m_data)->m_dirty |= 2;
     }
     ((SListenerKin *)m_data)->m_pos = p;
