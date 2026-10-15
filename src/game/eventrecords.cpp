@@ -591,7 +591,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     return &g_crashSetup2P;
 }
 
-// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address)
+// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address; sv47_03 also tried: escaping g_crashSetup1P/2P in the driver, g_trackList defined in a non-/GL file (both no change), event stored before track (worse); suspect: in the game the set-ups and g_trackList are all members of g_race, so the compiler cannot prove data->event disjoint from count; best score 8)
 // The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
 // the first one's track is loaded.
 CRaceSetup *SetupTeamCrash(CEventRequest *request)
