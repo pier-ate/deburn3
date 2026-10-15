@@ -1966,7 +1966,7 @@ haveSlot:
     return true;
 }
 
-// FUNCTION: 0x001012b0 ?Func_1012B0@CNetPlayer@@ (NONMATCHING instruction-for-instruction the same shape (frame, jump table, branches); only the scratch registers of the m_race reloads rotate (original ecx/edx/eax/ecx..., mine edx/eax/ecx) and the g_session load is edx/ecx/eax vs eax/ecx/edx, giving a 1-byte shorter jump; tried: flag local, old loaded first/after first store, int vs ushort diff, cached race pointer, now loaded before the tail copies)
+// FUNCTION: 0x001012b0 ?Func_1012B0@CNetPlayer@@
 // Applies a car message that carries a stamp (this=ESI, msg=EDI, `id` = the stamp of the previous
 // message, overwritten by the decoder with the new one): like Func_101120, plus the distance
 // between the two stamps (16-bit wrapped) for the race record.
@@ -1986,10 +1986,12 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
     RACE->m_1a20.m_28 = tail.m_10;
     unsigned short now = (unsigned short)id;
     if ((old < 0x5555 && now > 0xaaaa) || (!(now < 0x5555 && old > 0xaaaa) && old > now)) {
+        unsigned short ahead;
         if (old < 0x5555 && now > 0xaaaa)
-            RACE->m_1a96 = old - now - 1;
+            ahead = old - now - 1;
         else
-            RACE->m_1a96 = old - now;
+            ahead = old - now;
+        RACE->m_1a96 = ahead;
     } else {
         unsigned short diff;
         if (now < 0x5555 && old > 0xaaaa)
@@ -2015,11 +2017,10 @@ void CNetPlayer::Func_1012B0(CNetMsgHeader *m, unsigned id)
     case 2:
         RACE->m_16c4 = (float)tail.m_04 * (1.0f / 255.0f);
         RACE->m_1172 = 0;
-        unsigned char bits = tail.m_08;
-        if (bits & 1)
+        if (tail.m_08 & 1)
             RACE->m_1172 = 1;
         RACE->m_1171 = 0;
-        if (bits & 2)
+        if (tail.m_08 & 2)
             RACE->m_1171 = 1;
         break;
     }
