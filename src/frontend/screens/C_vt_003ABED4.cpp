@@ -669,7 +669,7 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
     }
 }
 
-// FUNCTION: 0x00084ba0 (NONMATCHING the body's instructions follow the original but ours gets an `and esp,-8` frame (sub esp,0x5c, screen in [ebp+8]) and a rotated loop entry (jmp to the loop test) where the game has a plain 0x58-byte frame and a top-tested do-while; the frame disappears without the do-while back edge; tried: do/while, for(;;)+break, named preset.count, stand-in CVec4 for 0x84570, ALIGN_UNTRUSTED_CALL in the driver)
+// FUNCTION: 0x00084ba0 (NONMATCHING frame and structure now match; ours CSEs &g_widgetMgr.m_w0A98 into ESI for Release + the first SetText where the game reloads the constant, plus scratch-register swaps for the Load arg, the m_938 reload, the textbank load and the vtable loads; tried sv61_02: index=0 before the preset copy 35->29, no info local, local caption pointer in one arm (both neutral); suspect: the SetText/Release stand-in shapes or one more use of a callee-saved value in the game; best score 29)
 // Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts
 // the preview and refreshes the soundtrack name in the caption widget.
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
@@ -680,8 +680,8 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
         int count = *(int *)((char *)screen->m_9B8 + 0x558);
         index++;
         if (index >= count) {
-            preset = g_musicPreset;
             index = 0;
+            preset = g_musicPreset;
         } else if (index < 1) {
             preset = g_musicPreset;
         } else {
@@ -694,13 +694,12 @@ void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)
         SelectSoundtrack(index, screen);
         RestartSongPreview(screen, *(int *)((char *)screen + 0x938));
         g_widgetMgr.m_w0A98.Release();
-        CSoundtrackInfo *info = (CSoundtrackInfo *)screen->m_9BC;
         int style;
-        if (info->m_54) {
+        if (((CSoundtrackInfo *)screen->m_9BC)->m_54) {
             g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x184]);
             style = 0xF;
         } else {
-            g_widgetMgr.m_w0A98.SetText(0xE, info->m_name);
+            g_widgetMgr.m_w0A98.SetText(0xE, ((CSoundtrackInfo *)screen->m_9BC)->m_name);
             style = 3;
         }
         CFeWidget *prompt = &g_widgetMgr.m_w0D80;
