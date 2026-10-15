@@ -282,7 +282,8 @@ flagged:
 #undef OWN
 #pragma inline_depth()
 
-// FUNCTION: 0x00169bd0 (NONMATCHING only left: the game loads g_aiTuning.m_minAggressionAttacking after push esi/xor esi/store m_target, ours hoists it above sub esp; tried: compare operand order, owner local vs none, owner local before the store, m_target=0 before pick (56); suspect: g_aiTuning escaped/aliased in the game (store to m_target may alias it) - try escaping &g_aiTuning in the driver; best score 8. Fixed: racer pointer as &racerPool[i] inside the loop, pick = r before best = Abs)
+// FUNCTION: 0x00169bd0
+// Matched with &g_aiTuning escaped in the driver: the game reloads the tuning field after the m_target store.
 // Picks the target racer for a new attack (this=EDI, result AL; caller 0x169649): the local racer with
 // the smallest speed-gap to the owner, if any is close enough ahead/behind and fast enough.
 bool AIBehaviour_PickTarget(CAIBehaviour *b)

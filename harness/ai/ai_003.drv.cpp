@@ -93,4 +93,4 @@ extern "C" __declspec(dllexport) void HarnessEntry3(CAIBehaviour *b, int op)
 // 0x17607e: mov eax,[ebp+8]; add eax,0x170; call (this=EAX).
 extern "C" __declspec(dllexport) void HarnessEntry5(CAIBehaviour *b) { b->Update(); }
 // g_worldTime sits in the entity manager object (0x60EA20): the game reloads it after every call.
-void *volatile harness_escape_wt[] = { &g_worldTime };
+void *volatile harness_escape_wt[] = { &g_worldTime, &g_aiTuning };
