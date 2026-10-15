@@ -226,7 +226,7 @@ struct SRgba { float x, y, z, w; };
 
 static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
 
-// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING stage-state 0xB block takes EDX for the dirty flag/ECX for the value (game: ECX/EDX), 0x93 default load in EDX not EAX, and `mov ecx,0x63` follows `lea edx` (game: before); tried: CVec4 col/c/v locals per arm, stage value in a local)
+// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING stage-state 0xB block takes EDX for the dirty flag/ECX for the value (game: ECX/EDX), and `mov ecx,0x63` follows `lea edx` (game: before); tried: CVec4 col/c/v locals per arm, stage value in a local, value as *2 / ?4:0 / ((f>>1)&1)<<2, (f2>>1)&1, (f&1)==1, v.y=v.z=0, D3DDevice_SetVertexShaderConstant(3,&v,1) inline (NotInline unresolved in harness); suspect: the game has one more integer use of constant 1 (EBX): permuter's wrong `flags2 & (bool)2` (test [esi+0x25],bl) fixes the whole stage block, score 11; best score 17)
 // Binds the shaders, constants and render state a light-volume type needs (sibling of SetType).
 void CLightVolume::SetTypeB(int *t)
 {
