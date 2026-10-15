@@ -1050,6 +1050,9 @@ void DrawFeCellTextXformA(const CVec2 *pos, const CVec2 *offset, int unused, con
 float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *text, CFont *font, float scale,
                           const unsigned short **next, bool flag);
 
+// (sv11_09: score 40; storing *next before *cursor in the early exit fixed that exit; left: the newline and flag/limit
+// returns still pick ECX for `next` (game EAX) and XMM0 vs XMM2 for the flag-return sum; a local `r`/`w` before the
+// *next store made it worse (43/52))
 // FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING convention, block layout and arithmetic follow the game (score 47,
 // from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
 // (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text
@@ -1068,8 +1071,8 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
     while (c == ' ' || c == 0x0A) {
         c = *++text;
         if (!c) {
-            *cursor = text;
             *next = text;
+            *cursor = text;
             return 0.0f;
         }
     }
