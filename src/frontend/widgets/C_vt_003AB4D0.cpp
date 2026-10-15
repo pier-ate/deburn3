@@ -251,7 +251,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     hs.draw(&hs, &hs.invSize);
 }
 
-// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z (NONMATCHING: XMM registers match (t in XMM1) since the size is scaled with CVec2::operator*(float), which stores x before loading y (the two-argument constructor loaded both first and pushed t to XMM3); left: the colour copy goes through EDI (game ESI) and the first size load is scheduled above the pushes; tried: colour copy hoisted to a local before s, c.w set at the top, store orders)
+// FUNCTION: 0x000d7e00 ?FeSetPulseRect@@YAXPAUCFeFlashSprite@@PBUCVec2@@1M@Z (NONMATCHING: XMM registers match (t in XMM1) since the size is scaled with CVec2::operator*(float), which stores x before loading y (the two-argument constructor loaded both first and pushed t to XMM3); left: the colour copy goes through EDI (game ESI) and the first size load is scheduled above the pushes; tried: colour copy hoisted to a local before s, c.w set at the top, store orders, sv27 swapping the anchor/size param names = 41 worse; suspect: our build gets spr from the stack [ebp+8] where the game has EAX, R11 two-register limit from an aligned caller (HarnessEntry or Func_DB4E0): try calling it from a noinline driver helper with no vector temporaries; best score 31)
 // A pulsing rectangle: scaled by 0.2 + 0.8 * t about its centre at `anchor`, coloured like the
 // camera target with alpha t.
 void FeSetPulseRect(CFeFlashSprite *spr, const CVec2 *anchor, const CVec2 *size, float t)
