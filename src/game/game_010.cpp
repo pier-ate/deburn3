@@ -32,7 +32,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx);       // 0x5AC20
 void PromptDrawB(CHudSprite *spr, void *ctx);       // 0x5B670
 void StrikeSpriteDraw(CHudSprite *spr, void *ctx);  // 0x5C380 (include/hud/strikeout.h)
 
-// FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@QAEXPAUCFont@@PBGPBUCVec2@@2PBUCVec4@@HHHMHM@Z (NONMATCHING everything else matches; only the head store order differs: the game stores +0x13 then the floats +8/+0xc and the byte +0x10 last (with dl=a, al=d); ours emits the +0x10 byte before the floats; tried: store orders of the byte fields, CONV_STACK(c), CVec2 declaration order, named result local, f <= 0 compare)
+// FUNCTION: 0x0005aa60 ?SetPromptText@CHudSprite@@QAEXPAUCFont@@PBGPBUCVec2@@2PBUCVec4@@HHHMHM@Z
+// (head stores written in the view's field-declaration order)
 // Sets up a text sprite from a string: positions it by its pivot, shrinks it to fit maxWidth and
 // picks the draw callback by `type` (this=EDI, font=EAX, text=ECX, the rest on the stack).
 void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *pos, const CVec2 *pivot,
@@ -43,12 +44,12 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
     CPromptTextView *view = (CPromptTextView *)((char *)this + 0x20);
     view->font = font;
     view->text = text;
-    view->m_10 = (unsigned char)a;
-    view->m_13 = (unsigned char)d;
     view->scale = 1.0f;
     view->m_0c = 0.0f;
+    view->m_10 = (unsigned char)a;
     view->type = (char)c;
     view->m_12 = 0;
+    view->m_13 = (unsigned char)d;
     view->tableValue = g_hudPromptTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
