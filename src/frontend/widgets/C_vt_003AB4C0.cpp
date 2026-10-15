@@ -267,10 +267,8 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
     }
 }
 
-// FUNCTION: 0x000ca090 (NONMATCHING; body kept under #if 0 because with a real body the harness re-homes `help` to the stack (R7d) and SetHelpOne 0xC9F10 regresses; also the inlined AddChild: the game stores the colour through n (after `add eax,8`) rather than block-relative, and loads 0x570868 earlier; tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast)
+// FUNCTION: 0x000ca090 ?SetHelp@C_vt_003AB4C0@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (mov al,1) and pushes `b` raw (a bool parameter: `bool SetHelp(.., bool b)` and `SetHelpOne(.., bool b)` need 12 harness stand-ins changed with them); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse: EAX/ECX swap))
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // MVP: the body below with the declared signature (void, int b); the harness keeps it out
-// NOTE: the game returns true (mov al,1) and `b` is a bool (raw dword push to Setup): declare `bool SetHelp(.., bool b)` and SetHelpOne(.., bool b) when this is enabled; 5 harness stand-ins must change with it.
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
 {
     m_active = true;
@@ -290,7 +288,6 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     Raw<bool>(0x6e) = false;
     ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, Raw<float>(0x50));
 }
-#endif
 
 // FUNCTION: 0x000ca200 ?Func_CA200@C_vt_003AB4C0@@QAE_NPBG@Z (NONMATCHING ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)
 // Builds the one-line prompt box: a root node placed above the prompt (a child of the front end's

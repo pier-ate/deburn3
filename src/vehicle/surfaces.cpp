@@ -763,7 +763,7 @@ void LinkSlot(CEntityTable *table, int index)
 }
 
 // FUNCTION: 0x00111bd0 (NONMATCHING index lands in ESI and the scan counter in EDI, the game has them swapped and keeps a second spilled strided pointer [esp+0xc]; the rest of the body is identical; tried: nested g[3][0x990], flat base index, flat second phase, pointer walk, separate walk pointer, short index copy). Disabled outside B3_MVP so RestartDriver's harness stand-in (EDX=table, EDI=index) keeps matching; the MVP link compiles it (round 46: it was a trap hit in the race).
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // round 46 draft; TEMP gate lifted round 50 (the #PF came from the UpdateTarget draft, fixed); esc65: final link too
+#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // round 46 draft; esc65: final link too. esc76: promotion tried and reverted: with this body compiled, RestartDriver 0x111680 MATCH -> differs because UnlinkSlot's entry registers follow its own allocation (R3c): ours holds index in ESI (base counter EDI), so RestartDriver passes index in ESI and keeps table in EDI; the game's body holds a second scan pointer spilled at [esp+0xc] (two induction pointers, ebx and the spill), which takes the extra register and puts index in EDI. Fix the body's scan pointers first; tried in esc76: a separate `for (SLinkEntry *p = &t->link[base]; ...)` first scan (same code).
 // Removes the two link entries of slot 'index' from each group, then renames the last slot's entries to 'index'.
 void UnlinkSlot(CEntityTable *table, int index)
 {

@@ -445,6 +445,10 @@ static __forceinline void BlurTaps(SScreenBlurVertex *v, int k, float u, float v
 // TODO(merge): the viewport/screen fields at gm+0x4F8/0x4FC/0x604/0x60C are not named in graphicsmgr.h (padding).
 static __forceinline int BlurGmInt(int off) { return *(int *)((char *)&g_graphicsManager + off); }
 
+// esc76: promotion tried and reverted (FeViewDrawPasses 0x42AD0 MATCH -> differs): compiled, this body takes the
+// record in EDI (it was ECX in p-era tests), the game in EBX; entry registers follow the body's allocation (R3c),
+// and this loop-form body is far from the game's (frame 0x21C vs 0x2D8, unrolled stores, w2/h2 in ESI/EDI, the
+// record in EBX until the variant test after the draws). Needs the body written first. build/agent_esc76/showwater.txt.
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 
 // FUNCTION: 0x00041480 (NONMATCHING MVP draft)

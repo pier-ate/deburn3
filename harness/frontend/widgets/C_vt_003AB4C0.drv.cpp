@@ -51,24 +51,9 @@ void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 
     g_esc2 = (void *)count;
 }
 
-// 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
+// 0xCA090 SetHelp is real source in src (esc76; called by SetHelpOne 0xC9F10, this=EAX, help=EBX).
 static volatile int g_sk[16];
 static volatile float g_sf[16];
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
-{
-    ALIGN_NEED();
-    CONV_STACK(list);
-    CONV_STACK(b);
-    g_sf[11] = width;
-    g_sk[2] = (int)this + m_layer;
-    int x = g_sk[12] + 1;
-    int y = g_sk[12] + 2;
-    g_feClob();
-    g_sk[13] = x + (int)list + b;
-    g_sk[14] = y + (int)help->text;
-    g_feClob();
-    g_sk[15] = x + y + (int)help;
-}
 
 // Callees of 0xCA700.
 float g_worldTime, g_audioTime, g_snd_40E12C;

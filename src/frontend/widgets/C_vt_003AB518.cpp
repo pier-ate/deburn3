@@ -7,14 +7,13 @@
 #include "frontend/widgetmgr.h"
 #include "frontend/fecommon.h"
 #include "cg1/fenode.h"
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // 0xC3E90 draft: its callees' headers (the harness stand-in keeps the TU's other matches)
+// 0xC3E90's callees
 #include <float.h>
 #include "frontend/feicons.h"
 #include "frontend/C_vt_003AB5D8.h"       // CFeSprite::SetImage, g_feIconUVs
 #include "frontend/screenmgr.h"           // g_feFade
 #include "hud/hudwidget.h"                // CHudSprite::SetPromptText
 #include "core/textbank.h"
-#endif
 
 // The layout of m_data (the object starts at +0x0C).
 struct C518Data
@@ -299,13 +298,13 @@ void __stdcall Func_C3D00(C_vt_003AB518 *w)
     d.m_9C = h / d.value;
 }
 
-#if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)
 extern int g_c518Colours[];           // 0x003963B4: g_feFade colour index per kind
 extern struct CTexture *g_fe_46465C;    // 0x0046465C: the banner icon texture
 
-// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING MVP draft)
-// Harness: as a real callee this costs FeCentreNodes 0xC40C0 its match (the harness diff of the draft
-// itself: convention, block order, font-text arm and tail match), so it stays under B3_MVP.
+// FUNCTION: 0x000c3e90 ?Func_C3E90@C_vt_003AB518@@QAEPAUCFeNode@@HH@Z (NONMATCHING see below)
+// esc76: promoted out of B3_MVP. It used to cost FeCentreNodes 0xC40C0 its match: its CVec2 locals make
+// 0xC3D00 aligned (W) at the FeCentreNodes call, and FeCentreNodes, holding named CVec2 locals, then lost
+// its own `and esp,-8`. FeCentreNodes now stores temporaries into the members (esc75 rule) and keeps MATCH.
 // NONMATCHING: convention (this=EBX, style=EAX, id on the stack), block order, the font-text arm and the
 // tail match; the prompt arm and the banner arm schedule their loads differently (game: g_c518Heights[kind]
 // then g_textBank->strings before the two vectors are built and the text index after the pushes; ours
@@ -353,7 +352,6 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
     }
     return ret;
 }
-#endif  // B3_MVP
 
 // FUNCTION: 0x000c40c0
 // Centres two nodes' x around half the screen width (a static computed on first use): a is placed
@@ -361,8 +359,8 @@ CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
 void FeCentreNodes(CFeNode *a, CFeNode *b)
 {
     static float half = g_fe_570418 * 0.5f;
-    CVec2 pa(half - 16.0f - a->size.x, a->pos.y);
-    a->pos = pa;
-    CVec2 pb(half + 16.0f, b->pos.y);
-    b->pos = pb;
+    // Temporaries stored into the members, not named CVec2 locals: the game realigns here (and esp,-8)
+    // although 0xC3D00 calls it aligned; named locals make it W and the realign goes (esc75/esc76).
+    a->pos = CVec2(half - 16.0f - a->size.x, a->pos.y);
+    b->pos = CVec2(half + 16.0f, b->pos.y);
 }

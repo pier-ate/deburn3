@@ -18,25 +18,17 @@ void *volatile g_esc518[] = { &g_c518Clock, &g_fe_570418, &g_feTexDict.m_texture
                               &g_fe_570414, &g_fe_406EC0, &g_fe_406EC4 };
 
 // 0xC36F0 is the real function in src/ now (p480).
-// 0xC3E90: this=EBX, style=EAX, id on the stack (ret 4); returns a node.
-// The real body (src, B3_MVP draft) as a harness callee costs FeCentreNodes 0xC40C0 its match
-// (its `and esp,-8` frame is lost), so the harness keeps this stand-in (p441_fe).
-// p551: promoting the real body (with stand-ins for g_feFade/g_feIconUVs/g_textBank/g_fe_46465C/g_feCameraTarget/
-// g_c518Colours, fe_setimage.h and a Draw2DSprite stand-in) built, and cost FeCentreNodes 0xC40C0 its match (4/9 -> 3/9).
-#ifndef B3_MVP
-CFeNode *g_c518NodeRet;
-CFeNode *C_vt_003AB518::Func_C3E90(int style, int id)
-{
-    CONV_STACK(id);
-    g_feSink[8] = style;
-    g_feSink[9] = id;
-    g_feClob();
-    g_feSink[10] = (int)this;
-    g_feClob();
-    g_feSink[11] = (int)this;
-    return g_c518NodeRet;
-}
-#endif
+// 0xC3E90 (this=EBX, style=EAX, id on the stack, ret 4) is the real body in src (esc76; FeCentreNodes 0xC40C0
+// keeps its `and esp,-8` since it stores CVec2 temporaries). Its data and callees (SetImage 0x1C19A0 is the real body):
+int g_c518Colours[16];                  // 0x003963B4
+CFeFade g_feFade;                       // 0x00557880
+CTextBank *g_textBank;
+CFeUVRect g_feIconUVs[9];               // 0x005576B0
+CTexture *g_fe_46465C;                  // 0x0046465C
+char g_feCameraTarget[16];
+void *volatile g_esc518b[] = { g_c518Colours, &g_feFade, &g_textBank, g_feIconUVs, &g_fe_46465C, g_feCameraTarget };
+void Draw2DSprite(CFeSprite *spr, void *ctx) { g_feSink[12] = (int)spr + (int)ctx; }
+#include "frontend/widgets/fe_setimage.h"
 void CFeNode::FreeChildren() { g_feSink[7] = (int)this; g_feClob(); }    // 0x1C1740: this=ECX
 void FeCentreNodes(CFeNode *a, CFeNode *b);
 
