@@ -44,6 +44,8 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
 {
     CONV_ALIGN16_OBJ();
     int layer = w->m_layer;
+    int l2 = layer + 2;
+    int l1 = layer + 1;
     w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
@@ -51,9 +53,8 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
-    return layer;
+    g_feTexDict.m_layers[l2].mode = 16;
+    g_feTexDict.m_layers[l1].mode = 8;    return layer;
 }
 
 // FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING only the fader block's heap-layer indices are
