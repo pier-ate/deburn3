@@ -5,17 +5,17 @@
 #include "core/defs.h"
 #include "camera/screenlayout.h"
 
-// FUNCTION: 0x001587e0 ?GetLayoutPointAt@@ (NONMATCHING: index addressing)
+// FUNCTION: 0x001587e0 ?GetLayoutPointAt@@
 // The plain twin of the header inline GetLayoutPoint (R6e: 0xE0080 keeps XMM1/XMM7 across the
 // call, so this is not a COMDAT copy; esc41). The game computes the byte offset once (`shl ecx,2`)
-// and loads [ecx+table], [ecx+table+2]; every shape tried (field access, pointer, reference,
-// short[][2], byte-offset cast) uses [ecx*4+table].
+// and loads [ecx+table], [ecx+table+2]: an explicit shifted byte offset added to the x and y
+// field bases (indexing the struct array gives [ecx*4+table]).
 CVec2 GetLayoutPointAt(int layout, int index)
 {
-    int i = LayoutBase(layout) + index;
+    int off = (LayoutBase(layout) + index) << 2;
     CVec2 r;
-    r.x = (float)g_layoutPoints[i].x;
-    r.y = (float)g_layoutPoints[i].y;
+    r.x = (float)*(const short *)((const char *)&g_layoutPoints[0].x + off);
+    r.y = (float)*(const short *)((const char *)&g_layoutPoints[0].y + off);
     return r;
 }
 
