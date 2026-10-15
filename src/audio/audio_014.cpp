@@ -2234,7 +2234,7 @@ void __stdcall AmbientSlotStartHorn(CAmbientSlot *slot)
     r->voice = g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x001481a0 (NONMATCHING 10 lines: FindListener args set up edx before ecx (game ecx first), the dot-product shuffles are scheduled differently (addss before the second movaps) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local)
+// FUNCTION: 0x001481a0 (NONMATCHING 2 operand, 2 moved, 5 regalloc: FindListener args set up edx before ecx (game ecx first), the Dot result's `lea ecx` is scheduled before the second shufps (game after the first addss) and the sound-data pointer chain uses eax/edx/eax where ours uses edx/eax/ecx; frame, body and calls match; tried: owner*speed through _mm_load1_ps(&speed), pos as a const CVec4 &, &r->pos.x as the FindListener arg, CVec3f temp reused for listener pos/vel, frequency before velocity, sound-data local, ratio local, listener-set local; suspect: scheduling only (the same FindListener expression matches in 0x148400-area callers); best score 19)
 // Doppler-shifts the slot's voice at +0xC8: the pitch follows the closing speed between the listener
 // (its velocity) and the owner (+0x00, velocity +0x90 scaled by its speed), along the line from the
 // listener to the slot; volume is the slot's +0xE8 times `level`. Only for slots with flag 8 (+0x114)
@@ -2254,7 +2254,7 @@ void CAmbientSlot::UpdateParamsC(float level)
         if (r->sound) {
             Owner *owner = r->owner;
             float speed = owner->m_speed;
-            CListenerRef *listener = FindListener(&pos.x, (int)((char *)&g_soundMgr + 0x520));
+            CListenerRef *listener = FindListener(&r->pos.x, (int)((char *)&g_soundMgr + 0x520));
             CVec3f t = *(const CVec3f *)((char *)listener->m_data + 0x30);
             CVec4 lp;
             lp.x = t.x;
