@@ -1130,7 +1130,7 @@ int SphereClassify(const CVec4 &inner, const CVec4 &outer)
 #define SEG_DOT(a, b, out)                                                                      {                                                                                               __m128 sq = _mm_mul_ps(a, b);                                                               __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);                                                 __m128 len = _mm_add_ss(sq, yzwx);                                                          __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);                                             len = _mm_add_ss(len, zwxy);                                                                _mm_store_ss(&(out), len);                                                              }
 #define SEG_CROSS(r, a, b)                                                                      {                                                                                               __m128 a1 = _mm_shuffle_ps(a, a, 0xC9);                                                     __m128 b1 = _mm_shuffle_ps(b, b, 0xD2);                                                     __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);                                                   __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);                                                   (r) = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));                               }
 
-// FUNCTION: 0x001b2230 (NONMATCHING xmm/GPR numbering and operand load order differ (original loads v0, v2, seg0, seg1, v1 and keeps the 1e-8 constant in XMM3; ours gets the constant in XMM1 and det in XMM6), t is inv*st in the original; instruction forms match; tried: __m128 locals loaded in the original order, lo/hi order, eps local, split compares)
+// FUNCTION: 0x001b2230 (NONMATCHING xmm/GPR numbering and operand load order differ (original loads v0, v2, seg0, seg1, v1 and keeps the 1e-8 constant in XMM3; ours gets the constant in XMM1 and det in XMM6), t is inv*st in the original; instruction forms match; tried: __m128 locals loaded in the original order, lo/hi order, eps local, split compares, inv*su operand order (commutative, same code); remaining: v1 load is sunk after the cross in ours, hoisted to the top in the game, so xmm4/xmm6 and ecx/edx numbering shift; best score 53)
 // Moller-Trumbore: the segment seg[0]..seg[1] against the triangle v0 v1 v2; *t, *u, *v are the
 // fractions along the segment and the barycentric coordinates. seg=EAX, v0=ECX, the rest on the stack.
 bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1, const CVec4 *v2,
@@ -1170,8 +1170,8 @@ bool IntersectSegmentTriangle(const CVec4 *seg, const CVec4 *v0, const CVec4 *v1
         return false;
     float inv = 1.0f / det;
     *t = inv * st;
-    *u = su * inv;
-    *v = sv * inv;
+    *u = inv * su;
+    *v = inv * sv;
     return true;
 }
 #pragma inline_depth()
