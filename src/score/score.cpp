@@ -496,13 +496,11 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 
-// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change)
+// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change; sv56_06: one-expression call without locals also 18; suspect: the stack-param roles look swapped vs the net callers in C_vt_003AC6E8.cpp, which pass the progress pointer as the 3rd arg and 0 as the 4th (last pushed = first stack param), so the declaration may be (flag, racer, CRaceProgress *other, int arg) like TradingPaint; untried __fastcall; best score 18)
 void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
 {
     CONV_STACK(arg);
-    CSlotCar *mine = g_slotCars[racer->progress.slot].car;
-    CSlotCar *theirs = g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car;
-    SlamImpl(theirs, arg, flag, mine);
+    SlamImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, arg, flag, g_slotCars[racer->progress.slot].car);
 }
 
 // FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
