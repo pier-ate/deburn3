@@ -574,56 +574,58 @@ struct SRect2D
     CVec2 pos;
     CVec2 size;
     CVec4 colour;
+    void SetUnit()
+    {
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        SetUnitSize();
+    }
+    void SetUnitSize()
+    {
+        size.x = 1.0f;
+        size.y = 1.0f;
+        colour.x = 1.0f;
+        colour.y = 1.0f;
+        colour.z = 1.0f;
+        colour.w = 1.0f;
+    }
+};
+struct SView2DLink
+{
+    void *m_owner;
+    int   m_next;
+    void Init(void *owner) { m_owner = owner; m_next = 0; }
 };
 // The root of a 2D view: two unit rectangles, then the list links of the node pool.
 struct SView2DRoot
 {
-    SRect2D  a;                         // +0x00
-    SRect2D  b;                         // +0x20
-    void    *m_40;                      // +0x40
-    int      m_44;
-    int      m_48;
-    void    *m_4C;
+    SRect2D     a;                      // +0x00
+    SRect2D     b;                      // +0x20
+    SView2DLink m_link;                 // +0x40
+    int         m_48;
+    void       *m_4C;
 };
 struct SPoolView2D : CPool
 {
     SView2DRoot *m_root;                // +0x14
 };
 
-// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and pushes EDI at entry instead of computing the pool bytes mid-call-setup; the root stores otherwise match except the second rect is not addressed via add eax,0x20; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry)
+// FUNCTION: 0x001c17f0 InitPoolView2D (NONMATCHING ours takes view=ECX/layers=EDX (original layers=ECX, view=EDX), keeps layers in EDI and computes the pool bytes after the call instead of in EDI during call setup; the game's second rect stores pos at [eax+0x20] before `add eax,0x20`, ours adds first; tried: bytes early/late/end var, local root pointers, param order swap, unaligned driver entry, SRect2D::SetUnit + SView2DLink::Init inline helpers (50->42), pos stores outside a size/colour helper (no change); suspect: the param registers decide the rest; best score 42)
 // Gives the view its root node, initialises the node pool behind it and returns the end of the
 // pool memory (size is the address of the root; layers the node count).
 int InitPoolView2D(int size, int layers, CSpriteView *view)
 {
-    int bytes = layers * 0x60 + 0x10;
     SPoolView2D *v = (SPoolView2D *)view;
     SView2DRoot *root = (SView2DRoot *)size;
     v->m_root = root;
-    root->a.pos.x = 0.0f;
-    root->a.pos.y = 0.0f;
-    root->a.size.x = 1.0f;
-    root->a.size.y = 1.0f;
-    root->a.colour.x = 1.0f;
-    root->a.colour.y = 1.0f;
-    root->a.colour.z = 1.0f;
-    root->a.colour.w = 1.0f;
+    root->a.SetUnit();
     char *poolMem = (char *)root + 0x50;
-    SView2DRoot *r2 = v->m_root;
-    r2->b.pos.x = 0.0f;
-    r2->b.pos.y = 0.0f;
-    r2->b.size.x = 1.0f;
-    r2->b.size.y = 1.0f;
-    r2->b.colour.x = 1.0f;
-    r2->b.colour.y = 1.0f;
-    r2->b.colour.z = 1.0f;
-    r2->b.colour.w = 1.0f;
-    SView2DRoot *r3 = v->m_root;
-    r3->m_40 = v;
-    r3->m_44 = 0;
+    v->m_root->b.SetUnit();
+    v->m_root->m_link.Init(v);
     v->m_root->m_48 = 0;
     v->m_root->m_4C = v;
     v->Init(0x50, 0x10, layers, v->m_root, poolMem);
-    return (int)poolMem + bytes;
+    return (int)poolMem + layers * 0x60 + 0x10;
 }
 
 // FUNCTION: 0x001c18a0 ?SetupRect@CFeSpriteDef@@QAEXPBUCVec2@@00PBUCVec4@@@Z
