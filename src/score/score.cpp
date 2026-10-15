@@ -1472,7 +1472,8 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
         RawAt<CRacer *>(p, 0x4D4) = 0;
 }
 
-// FUNCTION: 0x00197260 Func_197260 (NONMATCHING only the second float product: orig loads g_frameTime into XMM0 then mulss [rate], ours loads the rate then mulss [g_frameTime]; everything else identical; tried: ft*rate, rate*ft, boost local *=, dt/rate locals, rate global placed below g_frameTime)
+// FUNCTION: 0x00197260 Func_197260
+// The g_frameTime-first load order of the boost product needs the M5 volatile read (as FxTrackAir 0x17B980).
 // Per-frame step of the near-miss streak: feeds the threshold tracker and the boost bar, pays
 // the streak out when it is over. progress=EAX.
 void Func_197260(CRaceProgress *p)
@@ -1481,9 +1482,7 @@ void Func_197260(CRaceProgress *p)
         float t = g_frameTime + RawAt<float>(p, 0x5C4);
         CThresholdTracker *streak = (CThresholdTracker *)((char *)p + 0x5C4);
         ThresholdUpdate(streak, t);
-        float dt = g_frameTime;
-        float rate = g_comboBoostRate;
-        p->boostBar.Add(dt * rate);
+        p->boostBar.Add(*(volatile float *)&g_frameTime * g_comboBoostRate);
         RawAt<bool>(p, 0x5E4) = false;
         RawAt<bool>(p, 0x5D4) = true;
         CRacer *v = RawAt<CRacer *>(p, 0x5E0);
