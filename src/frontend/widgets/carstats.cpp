@@ -376,7 +376,7 @@ extern CVec4 g_fe_406B70;               // 0x00406B70
 extern CViewCamera g_viewCamera;        // 0x004D6200
 extern float g_invViewWidth;            // 0x004D6290
 
-// FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local)
+// FUNCTION: 0x000c07e0 (NONMATCHING two scheduling diffs: after CamLookAt the game reads rows 1,0 into xmm1,xmm0 (ours xmm0,xmm1; the -1.0 constant then lands in xmm1 vs xmm0) and loads &g_viewCamera/g_audio4AE1FC before the vptr (ours vptr first); rest incl. Rotation/GetQuat/CamLookAt conventions match with driver /d2:-inlT40; tried: inline_depth(0)+intrinsics, ref vs assign, comp/cam locals, step local, Slot4(g_audio4AE1FC) direct, g_viewCamera.Update() direct, separate CMatrix r for the CamLookAt result (assign: same; init: worse); suspect: XMM tie row0/row1 (R8 two-value tie) and vptr-load scheduling; best score 20)
 // Turntable camera of the showroom (this=ESI, dt = float bits on the stack): spins the car
 // around the vertical axis, aims the view at the car and updates the shared view camera.
 void C_vt_003AB4E8::Func_C07E0(int dt)
