@@ -431,7 +431,7 @@ void CSpriteView::Reset()
     ((CPool *)((char *)this + 0x18))->RebuildFreeList();
 }
 
-// FUNCTION: 0x001c67d0 (NONMATCHING only the epilogue differs: the original pops EDI/ESI/EBP/EBX after the final Flush2D/HudEndBatch calls, mine hoists the pops above them; tried: != 0 test, while(count--), leaf and multi-call HudEndBatch stand-in)
+// FUNCTION: 0x001c67d0 (NONMATCHING only `mov ecx,ebp` vs `mov eax,ebp` before the Step2DPool call: our Step2DPool 0x1C63A0 takes acc in ECX, the original EAX; fix that callee's body (see its note); tried: != 0 test, while(count--), leaf and multi-call HudEndBatch stand-in; best score 2)
 // Draws `count` pool records of the view, starting at `firstPool`.
 void CSpriteView::Render(int firstPool, int count)
 {
@@ -1164,7 +1164,7 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 
 // Layer clip node: pos at +0x20, size at +0x28.
 struct SClipNode { char pad[0x20]; CVec2 pos; CVec2 size; };
-// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX; cmp ecx,eax already matches) and the body keeps min/max operands in other slots, the original copies the CVec2 temporaries through ecx/edx; tried: decl order (rec,acc), acc-first compare, size+pos vs pos+size, min/max inline expressions)
+// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX) because our clip takes EAX; the original loads clip into ECX and copies it (mov eax,ecx) for the end sum, and for hi reloads rec->m_0C and walks `add eax,0x20` = a pointer/reference to clip->pos; tried: decl order (rec,acc), acc-first compare, size+pos (pos+size kept: 74 -> 70), min/max inline expressions; suspect: an inline CVec2 min/max helper taking const CVec2& (pos, end); best score 70)
 // Applies the layer's clip rectangle (rec->m_0C) as the scissor when it differs from the previous
 // layer's (acc); returns the layer's clip.
 int Step2DPool(int acc, CFeHeapLayer *rec)
@@ -1172,7 +1172,7 @@ int Step2DPool(int acc, CFeHeapLayer *rec)
     SClipNode *clip = (SClipNode *)rec->m_0C;
     if ((SClipNode *)acc != clip) {
         if (clip) {
-            CVec2 end = clip->size + clip->pos;
+            CVec2 end = clip->pos + clip->size;
             CVec2 lo(MinF(clip->pos.x, end.x), MinF(clip->pos.y, end.y));
             clip = (SClipNode *)rec->m_0C;
             CVec2 hi(MaxF(clip->pos.x, end.x), MaxF(clip->pos.y, end.y));
