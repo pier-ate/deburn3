@@ -977,7 +977,7 @@ void FeDrawCellText(CVec2 *out, int unused, CFeStyledCell *cell)
     *out = spr.size;
 }
 
-// FUNCTION: 0x001c4850 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order)
+// FUNCTION: 0x001c4850 (NONMATCHING 2 instrs: case 3 pushes the pivot address via ECX where the game uses EAX (rest matches); tried: colour pointer local, text local, case-3 local colour, anchor/pivot declaration order, case-3 font local, spr through a pointer, int style local, case-3 own return all 2; if-wrapped body 48; suspect: scratch-register tie, maybe the direct call from the driver, which the game never makes; best score 2)
 // The same for set A (draw callbacks 0x1C2080 / 0x1C23E0); reached through the cell's callback table.
 void FeDrawCellTextA(CVec2 *out, int unused, CFeStyledCell *cell)
 {
