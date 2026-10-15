@@ -154,12 +154,13 @@ void C_vt_003A9EA0::OnQuit()
     m_state = 6;
 }
 
-// FUNCTION: 0x000287f0 (NONMATCHING the game evaluates the two masked pointers in another register order; tried: inline, b-first, < 1)
+// FUNCTION: 0x000287f0
 // Marks which local player's id was reported.
 bool C_vt_003A9EA0::V33(int id)
 {
-    CLocalSlot *a = g_localCountA > 0 ? &g_localSlotA : 0;
-    CLocalSlot *b = g_localCountB > 0 ? &g_localSlotB : 0;
+    int i = 0;
+    CLocalSlot *a = i < g_localCountA ? &g_localSlotA + i : 0;
+    CLocalSlot *b = i < g_localCountB ? &g_localSlotB + i : 0;
     if (a->m_id == id)
         m_6d = true;
     if (b->m_id == id)
