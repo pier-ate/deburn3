@@ -1525,16 +1525,18 @@ void C_vt_003A98A0::V32(int, int selected)
         m_5c = false;
 }
 
-// FUNCTION: 0x00029f30 ?V25@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z (NONMATCHING case 1 returns `mov al,[esp+0x18]` (low byte of param b) where ours has `mov al,1`; everything else identical; tried: return *(char*)&b, *(bool*)&b, (bool)(char)(int)b, (bool)(unsigned char), CONV_STACK/CONV_STACK_ASM on b)
+// FUNCTION: 0x00029f30 ?V25@CModeCOnline@@UAE_NHPAUCCarEntity@@0H@Z
 // Slot 25 base: the score-side reaction to a racer pair event, one callee per event kind; false for
-// an unknown kind. `this` is unused.
+// an unknown kind. `this` is unused. Kind 1 returns an uninitialised result (original bug): the game
+// reads the low byte of b's dead argument slot, which is where VC homed `result`.
 bool CModeCOnline::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
 {
+    bool result;
     switch (kind) {
     case 1:
         ScoreMarkMet(&a->m_racer->progress, b->m_racer);
         ScoreMarkMet(&b->m_racer->progress, a->m_racer);
-        return true;
+        break;
     case 2:
         return Func_197EA0(a->m_racer, b->m_racer);
     case 3:
@@ -1545,8 +1547,10 @@ bool CModeCOnline::V25(int kind, CCarEntity *a, CCarEntity *b, int d)
         return Func_197BE0(a, false, b, d);
     case 6:
         return Func_197BE0(a, true, b, d);
+    default:
+        return false;
     }
-    return false;
+    return result;
 }
 
 extern float g_boostEarnBase;           // 0x003F73FC (720.0)

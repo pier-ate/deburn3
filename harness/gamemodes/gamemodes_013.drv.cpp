@@ -127,7 +127,7 @@ bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
 {
     CONV_STACK(d);
     __asm xor esi, esi
-    g_sink13 = (int)a + (int)b + flag;
+    g_sink13 = ((int)flag << (int)a) + (int)a + (int)b;
     g_fp();
     g_sink13 += (int)b;
     return g_sink13 != 0;
