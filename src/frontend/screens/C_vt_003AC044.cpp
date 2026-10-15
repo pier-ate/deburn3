@@ -44,7 +44,7 @@ static __forceinline void CarShowFillList(int cls, int mode, int sel, int n, boo
 static __forceinline void CarShowPageForward() { g_widgetMgr.m_w61C0.BeginPageForward(); }
 static __forceinline void CarShowPageBack() { g_widgetMgr.m_w61C0.BeginPageBack(); }
 
-// FUNCTION: 0x00071f30 (NONMATCHING structure matches; differs: game pushes ebx+esi at entry (sub esp,0x44) where we shrink-wrap esi only (0x40), and the load order of fmt/heap pointer/arg store in the two formatting arms; tried: shared tail vs per-arm SetText, case 9 vs if(mode!=9), arg/fmt/dst declaration orders)
+// FUNCTION: 0x00071f30 (NONMATCHING frame/prologue now = game; only the FormatOneString arm differs: game loads fmt into ECX then heap into EAX, ours loads heap into ECX, fmt into EAX + extra mov ecx,eax; tried: 5 statement orders of arg/fmt/dst/heap+=, fmt inline in the call, args[1] array, index/bank copy locals, dst+0x29 / byte-pointer heap bump, inline FeFormatHeaderText helper = same 36; suspect: allocation tie on the ECX-bound fmt vs heap temp; best score 36)
 // Sets the page header text (widget g_widgetMgr+0xA98, style 0xE) for the screen opened with `mode`
 // and `id` (Show 0x717B0 stores both): a lobby page title when an id is given, else a per-mode text.
 void __fastcall FeSetScreenHeader(int mode, CgsID id)
