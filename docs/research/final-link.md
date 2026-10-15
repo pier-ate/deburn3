@@ -1134,3 +1134,37 @@ pivot, text), so its final-link callers line up. The reorder cost 5 harness MATC
 - So the reorder was reverted (swapargs.py --order; the tree is HEAD again for every SetText file). Rule: before
   a declaration reorder, check the callee's own entry with the new order (tryfn <callee>), and every harness caller.
 
+## esc75 B3_MVP drafts promoted by fixing their alignment interface (2026-10-15)
+
+Report: `build/reports/esc75_drafts.txt`. Scripts: `build/agent_esc75/chk.py <src-rel> [flags]` runs one TU's
+harness from a private copy of the src file (its own `build/harness/` dir) and compares with the start-of-task
+progress.json. **Use a private copy**: two runs of the same TU from different agents share
+`build/harness/src__<tu>/` and give flaky results (a drafts-on run showed 26/26 and then 25/25 for the same source;
+DrawSparkList looked free and was not).
+
+Promoted (harness-visible real source, no harness MATCH lost):
+
+1. **CHud::Setup 0x52AB0** (holds back 5 in the final link). Two causes, both R7b alignment:
+   - Setup's own CVec2 locals for SetRoot made it W. HudInitLayoutWidgetsA/B 0x53300/0x53420 then re-homed the
+     `player` (EDX) of the widget Inits they call onto the stack (R7b "register parameter re-homed" pad form;
+     game: `push ecx` pad, player in EDX). Fix: the CVec2s live in `static __forceinline HudSetRootRect` (m10).
+   - ResetView 0x538B0 (game: realign8, `and esp,-8`, although Setup is aligned at the call) had a *named*
+     CVec2 local, which makes it W, so Setup aligned for it and it lost its own `and esp,-8`. The game's form
+     is a temporary stored straight into the member (`root->size = CVec2(...)`, esc30): not W, so no caller
+     aligns for it, and the live slot makes it realign itself. ResetView stays MATCH alone and under Setup.
+2. **Func_E8BC0 0xE8BC0** (holds back 3). Its 16-aligned body re-homed the EBX item of 0xE8A70 two levels
+   below (via SetItemsOfType 0xE8B70: `push ebx; call 0xe8a70`). Fix: the three SetItemsOfType calls go
+   through `static __forceinline CallSetItemsOfType` (esc44/esc43_traffic). p570's attempt had linked the draft
+   next to the stub's stand-in (now removed).
+3. **CoronaFxDraw 0x17F7E0**: no cost at all any more; promoted with a driver entry (HarnessEntry4, both
+   arguments pushed as at 0x1AE4CB).
+
+Kept B3_MVP, cause written at the block: **DrawSparkList 0x44170**: in the harness module LTCG inlines the lib's
+D3DDevice_BeginPush into the body, the extra pressure takes EBX, `pool` arrives on the stack and DrawSparks
+0x44860 loses its MATCH. In the final link BeginPush stays out of line (as the game) and only the pool re-home
+(`push ebx; mov ebx,[ebp+8]`) differs: a final-link problem, not the body's.
+
+Rule (esc75): when a function in the game realigns itself (`and esp,-8`) even though its caller is aligned at the
+call (alignscan: caller `at-this-call=A`, callee realign8), its 8-aligned object is a temporary stored into a
+member, not a named local; a named CVec2 makes the caller pad for it and drops the `and esp`.
+
