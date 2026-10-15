@@ -20,8 +20,8 @@ void DrawBox(int layout, int index, float f)
     int i = LayoutBase(layout) + index;
     g_out[4].x = (float)g_layoutBoxes[i].x;
     g_out[4].y = (float)g_layoutBoxes[i].y;
-#pragma inline_depth(0)
-    StoreEnd(GetLayoutBoxEnd(layout, index), f);
+    g_out[2] = GetLayoutBoxEndAt(layout, index);
+    g_out[3].x = f;
 }
 
 #pragma inline_depth(0)

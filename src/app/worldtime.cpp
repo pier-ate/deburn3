@@ -114,7 +114,7 @@ void DrawWorldTime()
     DrawFontString(g_font, wtext, x, y, size, colour);
 }
 
-// FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX)
+// FUNCTION: 0x0001a6a0  (NONMATCHING: the `and esp,-8` frame now matches (esc5 R7b: a provider of four aligned objects: CONV_ALIGN_NEED plus the camera/boost/entity callees, ALIGN_NEED in their stand-ins); DrawRaceMessages now takes racer in EAX as the game; left: the game reuses EDI (&g_viewCamera) for UpdateBoostEffects' camera (mov ebx,edi) and loads mode into ECX, ours rematerialises the constant and uses EAX; tried: fixing DrawRaceMessages' entry 28->26; suspect: a camera pointer local or SetupBoostFx stand-in convention; best score 26)
 void CRaceTask::Render()
 {
     CONV_ALIGN_NEED();
@@ -404,7 +404,7 @@ int CNetRaceTask::GetLapCount() { return m_lapCount; }
 #include <math.h>
 
 // FUNCTION: 0x0001a1e0 DrawRaceMessages (NONMATCHING ~185 diff lines: same
-// branches, constants and calls; the game takes racer in EAX (copied to ESI, our body keeps it in ECX), frame 0xB8 (ours 0xD8: the
+// branches, constants and calls; racer now arrives in EAX->ESI as in the game (field and mode re-read after the vcall, buf = {0}), frame 0xB8 (ours 0xD8: the
 // UTF16 buf sits at [esp+0x34], unaligned, in the game), the g_race.current load is hoisted ahead of the zeroing; not tuned)
 // The centred race message of player `racer`: the countdown digits (255,230,125) while the race
 // start time is ahead (and the mode does not use a rolling start, slot 46), text 0x4A5 fading in over
@@ -413,15 +413,12 @@ int CNetRaceTask::GetLapCount() { return m_lapCount; }
 // scaled from 640x480 to the screen.
 void DrawRaceMessages(CRacer *racer)
 {
-    UTF16 buf[12];
-    for (int i = 0; i < 12; i++)
-        buf[i] = 0;
+    UTF16 buf[12] = { 0 };
     float height = 60.0f;
     float alpha = 255.0f;
     const UTF16 *msg;
-    float start = *(float *)((char *)racer + 0x1350);
-    CTaskMode *mode = ((CTaskLink *)g_race.current)->mode;
-    if (!mode->CanRestart() && start >= g_worldTime) {
+#define start (*(float *)((char *)racer + 0x1350))
+    if (!((CTaskLink *)g_race.current)->mode->CanRestart() && start >= g_worldTime) {
         int n = (int)ceil((double)(start - g_worldTime));
         UTF16 *p = buf;
         if (n < 0) {
@@ -434,7 +431,7 @@ void DrawRaceMessages(CRacer *racer)
     } else {
         float now = g_worldTime;
         float d = start - now;
-        if (mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
+        if (((CTaskLink *)g_race.current)->mode->CanRestart() && d <= 1.2f && d >= 0.0f) {
             msg = (const UTF16 *)g_textBank->strings[0x4A5];
             height = 50.0f;
             float a = (1.2f - d) * 1.0526316f;
@@ -450,6 +447,7 @@ void DrawRaceMessages(CRacer *racer)
         if (msg == 0)
             return;
     }
+#undef start
     if (*msg == 0)
         return;
     CVec4 colour;

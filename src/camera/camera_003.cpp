@@ -22,7 +22,18 @@ CVec2 GetLayoutPointAt(int layout, int index)
 // FUNCTION: 0x00158840 ?GetLayoutBoxPos@@
 HEADER_INLINE(CVec2 GetLayoutBoxPos(int layout, int index))
 
-// FUNCTION: 0x001588a0 ?GetLayoutBoxEnd@@ (NONMATCHING: index passed on the stack, not in EDX; p478 tried: call from HarnessEntry directly instead of the DrawBox helper, result consumed through a __forceinline helper taking const CVec2& (no CVec2 local in the caller): index stays on the stack; sibling GetLayoutBoxPos 0x158840 (index on stack in the game too) MATCHes)
-// The harness keeps the index on the stack (ret slot EAX, layout ECX as in the game), which shifts
-// the register allocation and load order; the multiply split and the arithmetic otherwise agree.
-HEADER_INLINE(CVec2 GetLayoutBoxEnd(int layout, int index))
+// FUNCTION: 0x001588a0 ?GetLayoutBoxEndAt@@ (NONMATCHING index arrives on the stack not in EDX, so XMM numbers/load order shift; tried: plain twin instead of HEADER_INLINE copy, index-first add, swapped decl, pointer to row, CVec2 ctor return, out-pointer form, caller storing straight to a global; suspect: body shape that makes the allocator keep index in EDX, maybe an out-param or different row read; best score 27)
+// The plain twin of the header inline GetLayoutBoxEnd (R6e): 0xE12D0 calls it out of line with
+// layout=ECX, index=EDX, return slot=EAX; a COMDAT copy of the inline would keep index on the stack.
+CVec2 GetLayoutBoxEndAt(int layout, int index)
+{
+    int i = LayoutBase(layout) + index;
+    float x = (float)g_layoutBoxes[i].x;
+    float y = (float)g_layoutBoxes[i].y;
+    float w = (float)g_layoutBoxes[i].w;
+    float sw = w * 400.0f;
+    CVec2 r;
+    r.x = sw * (1.0f / 416.0f) + x;
+    r.y = w + y;
+    return r;
+}
