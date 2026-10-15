@@ -28,7 +28,7 @@ CTrafficCar *CTrafficPath::CarNear(float param)
     return car;
 }
 
-// FUNCTION: 0x0019e430  (NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match)
+// FUNCTION: 0x0019e430  (NONMATCHING: register allocation only (ahead car in ESI vs EDI, curve table in EBX vs ECX); blocks and instruction order match; tried: ahead computed later (167), local curve copy/ref (50), nearest=ahead single return (57); suspect: DistanceAt inline allocation; best score 50)
 // Caller 0x1A0BC3.
 CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTrafficCar *car)
 {
@@ -37,8 +37,9 @@ CTrafficCar *CTraffic::NearestNeighbour(const CTrafficPath *path, const CTraffic
     CTrafficCar *nearest = &g_trafficCars[car->behind];
     if (car->ahead != TRAFFICCAR_NONE) {
         CTrafficCar *ahead = &g_trafficCars[car->ahead];
-        float toBehind = path->curve.DistanceAt(nearest->pathParam) - path->curve.DistanceAt(car->pathParam);
-        float toAhead = path->curve.DistanceAt(car->pathParam) - path->curve.DistanceAt(ahead->pathParam);
+        const CDistancePath &curve = path->curve;
+        float toBehind = curve.DistanceAt(nearest->pathParam) - curve.DistanceAt(car->pathParam);
+        float toAhead = curve.DistanceAt(car->pathParam) - curve.DistanceAt(ahead->pathParam);
         if (toAhead > toBehind)
             return nearest;
         return ahead;
