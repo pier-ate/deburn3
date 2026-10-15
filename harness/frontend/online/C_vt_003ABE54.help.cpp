@@ -96,6 +96,14 @@ void *volatile g_hlEscape[] = { &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_hlSink[12] = (int)spr; }
 #include "../../../src/net/net_004.cpp"
+// sv36_05: another of SetupPanelEx's game callers writes a CVec2 in its own body (R11), so the game's
+// SetupPanelEx takes `this` on the stack (0x98BC0 pushes it); this exported caller reproduces that.
+extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)
+{
+    CVec2 v((float)n, 2.0f);
+    g_hlAlignedPtr = &v;
+    s->SetupPanelEx(&v, &v, &v, n, 0);
+}
 
 // 0x1B2EA0 WStrNCat: dst=EAX, src=ECX, size on the stack (caller-pop); writes through dst, clobbers via g_hlLib.
 #include "cg1/wstring.h"
