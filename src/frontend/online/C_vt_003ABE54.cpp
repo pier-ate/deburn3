@@ -121,7 +121,8 @@ void COnlineScreen3ABE54::Func_983E0()
     }
 }
 
-// FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@ (NONMATCHING game keeps push ebp/and esp,-8 with this in EBX and 988D0 this=EBX; our build has neither the frame nor EBX (988D0 stand-in homes this in EDI/ECX/stack); tried: aligned frames in callees, CScreen* call, dead CVec2 local, asm clobbers of ESI/EDI, 3-4 live locals); tried: aligned frames in HarnessEntry/callees, dead CVec2 local, asm xor esi/edi clobber, 3-4 live locals)
+// FUNCTION: 0x00098370 ?Slot0@COnlineScreen3ABE54@@
+// Each state has its own call (the compiler merges the twins); shared case labels left `this` in ECX.
 void COnlineScreen3ABE54::Slot0()
 {
     if (g_feScreenPhase == 5) {
@@ -130,10 +131,14 @@ void COnlineScreen3ABE54::Slot0()
             Func_983E0();
             break;
         case 1:
+            Func_98680();
+            break;
         case 2:
             Func_98680();
             break;
         case 3:
+            Func_988D0();
+            break;
         case 4:
             Func_988D0();
             break;
