@@ -77,7 +77,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; tried: case order swap, (bool)/(char) cast on XNetLinkTakePending)
+// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; tried: case order swap, (bool)/(char) cast on XNetLinkTakePending, real game_001/002 CInput bodies in the driver instead of stand-ins (no change); suspect: scheduler tie between the AL arg and the shared EBX=1 constant, not the callee; best score 6)
 // Idle splash screen (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
