@@ -528,7 +528,9 @@ static __forceinline void HudSetRootRect(CHudPlayer *p, float x, float y, float 
     p->SetRoot(&pos, &size);
 }
 
-// FUNCTION: 0x00052ab0 ?Setup@CHud@@QAE_NXZ (NONMATCHING all code and stack layout match; only register homes differ: the original keeps the loop counter in EDI and the zero constant in ESI across the whole function (xor esi,esi after each branch, final loop guard cmp [this+0x170],esi), mine swaps EDI/ESI in the first loops and tests eax; tried: pointer/index loops, forceinline list-clear helper, shared/separate counters, 4 vs 2 CVec2 locals then scoped blocks)
+// FUNCTION: 0x00052ab0 ?Setup@CHud@@QAE_NXZ
+// The ResetView loop has its own block-scoped index (`players[j]`): a shared `i` / walked pointer merged the
+// loop's zero with the function-wide zero constant and swapped ESI/EDI (sv74_09).
 // Builds the HUD for the current layout: drops the widgets of the first two views when re-entered
 // (m_178 == 0x17), resets the views, splits the screen for two players (side by side with the wide
 // bar, otherwise top / bottom), then creates the layout widgets and fades every view in.
@@ -539,9 +541,8 @@ bool CHud::Setup()
         for (i = 0; i < 2; i++)
             HudDropWidgets(&players[i]);
     }
-    CHudPlayer *q = players;
-    for (i = 0; i < layoutMode; i++, q++)
-        q->ResetView();
+    for (int j = 0; j < layoutMode; j++)
+        players[j].ResetView();
     if (layoutMode == 2) {
         if (g_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
