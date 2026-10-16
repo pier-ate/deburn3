@@ -141,7 +141,12 @@ def run_variants(va, src, cases, vfile, apply_best):
     body, i, ls = function_body(src, va)
     if not body or body not in text:
         sys.exit(f"{va:#x}: its definition was not found in {src}")
-    ann = ls[i]
+    # the annotation plus the comment lines between it and the definition: a variant without its own
+    # `// FUNCTION:` line keeps them (esc108: --apply-best dropped them and they were put back by hand)
+    k0 = i + 1
+    while k0 < len(ls) and ls[k0].lstrip().startswith("//"):
+        k0 += 1
+    ann = "\n".join(ls[i:k0])
     blocks = re.split(r"^=== *(.*)$", open(vfile, encoding="utf-8").read(), flags=re.M)
     variants = []
     for k in range(1, len(blocks), 2):
