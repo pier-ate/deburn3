@@ -154,7 +154,9 @@ def run_variants(va, src, cases, vfile, apply_best):
         if not b.strip():
             continue
         if not FUNC_RE.search(b.splitlines()[0]):
-            b = ann + "\n" + b
+            # (only the annotation line when the variant already starts with those comments)
+            pre = "\n".join(ls[i + 1:k0])
+            b = (ls[i] if pre and b.lstrip().startswith(pre.strip()) else ann) + "\n" + b
         variants.append((blocks[k].strip() or f"v{len(variants) + 1}", b))
     if not variants:
         sys.exit(f"no `=== name` blocks in {vfile}")
