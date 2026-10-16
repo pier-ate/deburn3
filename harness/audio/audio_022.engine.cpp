@@ -1,81 +1,56 @@
-// Stand-ins for the audio engine core, shaped like the originals' register usage.
+// Stand-ins for the audio engine core, shaped like the originals' register usage
+// (same shapes as harness/audio/soundcore.standins.h).
+#include "common/conv.h"
 #include "audio/soundparams.h"
 
-struct CSoundBank
+static void (*volatile g_coreFp)();
+static volatile int g_coreSink;
+
+// 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
+CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
-    CSoundBank *m_next;
-    int         m_pad;
-    char        m_name[0x3B2 - 8];
-    bool        m_loaded;               // +0x3B2
-};
-
-CSound *LookupSound(const CgsID *id, CSoundBank *bank, int flags);   // 0x1C99D0 (id EAX)
-
-CSound g_found;
-CgsID  g_hashMod = 1600;
-CgsID ReduceId(CgsID a, CgsID b);       // stands in for the CRT 64-bit helper 0x244A20 (cdecl)
-CgsID (*g_reduce)(CgsID, CgsID) = ReduceId;
-CgsID ReduceId(CgsID a, CgsID b) { return a - b; }
-
-// 0x1C99D0: id dereferenced at entry (EAX); bank and flags on the stack.
-CSound *LookupSound(const CgsID *id, CSoundBank *bank, int flags)
-{
-    CgsID key = *id;
-    CgsID slot = key - g_reduce(key, g_hashMod);
-    if (key == 0 || !bank->m_name[0x3A9 - 8])
-        return 0;
-    int last = bank->m_name[0x3A9 - 8] - 1;
-    for (int i = 0; i <= last; i++) {
-        if (*(CgsID *)&bank->m_name[i * 8] == slot && (flags || i == last))
-            return &g_found;
-    }
-    return 0;
+    CONV_STACK(bank);
+    CONV_STACK(flags);
+    g_coreSink = (int)*id;
+    g_coreFp();
+    return (CSound *)((char *)bank + flags);
 }
 
+// 0x1C9E50: this=EAX, id=EBX, flags on the stack, ret 4.
+struct CSoundBankNode
+{
+    CSoundBankNode *next;
+    char            pad04[4];
+    char            bank[0x3B2 - 8];    // +0x08 handed to FindBankSound
+    bool            loaded;             // +0x3B2
+};
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
-    for (CSoundBank *b = *(CSoundBank **)(m_pad + 0x34); b; b = b->m_next) {
-        if (b->m_loaded) {
-            CSound *s = LookupSound(id, (CSoundBank *)&b->m_name, flags);
-            if (s)
-                return s;
+    CONV_STACK(flags);
+    for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
+        if (node->loaded) {
+            CSound *sound = FindBankSound(id, node->bank, flags);
+            if (sound)
+                return sound;
         }
     }
     return 0;
 }
 
-// 0x1CD8D0: params in EDI, this in ESI; 16-byte aligned locals, calls helpers that clobber the
-// scratch registers.
-struct CListener;
-CListener *FindListener(const float *pos, int id);               // 0x1CA270 (ECX, EDX)
-void       StartVoice(CSoundPlayer *player, const CSoundParams *params, int slot);  // 0x1CC910
-void (*g_playHook)(const CSoundParams *);
-CListener *FindListener(const float *pos, int id)
+// 0x1CD8D0: this=ESI, params=EDI (both preserved); params escape (handed to 0x1CC910).
+static const CSoundParams *volatile g_coreEscape;
+static CVoice *PlayImpl(const CSoundParams *params, const CSoundPlayer *player)
 {
-    g_playHook(0);
-    return (CListener *)(pos + id);
+    g_coreFp();
+    g_coreEscape = params;
+    g_coreSink = params->m_voice + player->m_pad[1];
+    g_coreFp();
+    g_coreSink = player->m_pad[4] + player->m_pad[5];
+    g_coreFp();
+    g_coreSink = params->m_priority + player->m_pad[2];
+    return (CVoice *)(params->m_sound + player->m_pad[3]);
 }
-void StartVoice(CSoundPlayer *player, const CSoundParams *params, int slot)
-{
-    g_playHook(params);
-    player->m_pad[slot] = 1;
-}
-
 CVoice *CSoundPlayer::Play(const CSoundParams *params)
 {
-    if (!params->m_looped) {
-        if (params->m_volume != 0.0f && (*(int *)((char *)params->m_sound->m_data + 0x54) & 2)) {
-            __declspec(align(16)) float pos[4];
-            pos[0] = params->m_x;
-            pos[1] = params->m_y;
-            pos[2] = params->m_z;
-            CListener *l = FindListener(pos, *(int *)(m_pad + 0x2880));
-            if (l)
-                return 0;
-        }
-    }
-    int slot = *(int *)(m_pad + 0x2884);
-    *(int *)(m_pad + 0x2884) = slot + 1;
-    StartVoice(this, params, (unsigned char)m_pad[0x2784 + slot]);
-    return (CVoice *)params;
+    return PlayImpl(params, this);
 }
