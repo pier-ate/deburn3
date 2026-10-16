@@ -1689,29 +1689,31 @@ struct CCarForceView
     int      m_1524;                    // +0x1524 state (1 and 2 take the plain path)
 };
 
-// FUNCTION: 0x001206d0 (NONMATCHING prologue, convention and the cross product match; same unsolved layout as 0x1205E0/0x12F8E0: the game falls through the sign test into the plain m_force add and puts the ApplyForce call last, and all abs/sign temporaries share slot +0xC with t.y preloaded into xmm1; ours uses slot +8 for some and the add last; tried: goto form, single union incl. abs, local copies of d.y/t.y in a scoped union, pointer-pun unsigned locals, union reused for abs)
+// +-1 with the sign of f (the sign bit kept, the magnitude bits of 1.0f forced).
+static __forceinline float UnitSign(float f)
+{
+    *(unsigned int *)&f = (*(unsigned int *)&f & 0xbf800000) | 0x3f800000;
+    return f;
+}
+
+static __forceinline bool SameSign(float a, float b)
+{
+    if (UnitSign(a) == UnitSign(b))
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x001206d0 (NONMATCHING prologue, convention and the cross product match; same unsolved layout as 0x1205E0/0x12F8E0: the game falls through the sign test into the plain m_force add and puts the ApplyForce call last, and all abs/sign temporaries share slot +0xC with t.y preloaded into xmm1; ours uses slot +8 for some and the add last; tried: goto form, single union incl. abs, local copies of d.y/t.y in a scoped union, pointer-pun unsigned locals, union reused for abs; sv76: one if/else with ||/&& chains in both polarities, != vs !(==), UnitSign/SameSign forceinline helpers: block layout never changes, ours always jnp to the add with the call falling through; suspect: the sign compare's operand placement (game ucomiss reg,reg with t.y preloaded in xmm1) or an asm-shaped sign helper; best score 58)
 void ApplyForceCapped(CCarForceView *car, const CVec4 &force, const CVec4 &point)
 {
     CVec4 d = car->m_d0;
     CVec4 pos = car->m_matrix->row[3];
     int state = car->m_1524;
     CVec4 t = Vec4Cross(Vec4Sub(point, pos), force);
-    if (state != 2 && state != 1) {
-        if (!(Abs(d.y) > 3.0f))
-            goto full;
-        union { float f; unsigned int u; } s;
-        s.f = d.y;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        float sa = s.f;
-        s.f = t.y;
-        s.u = (s.u & 0xbf800000) | 0x3f800000;
-        if (!(sa == s.f))
-            goto full;
-    }
-    car->m_force = Vec4Add(car->m_force, force);
-    return;
-full:
-    ((CCarEntity *)car)->ApplyForce(force, point);
+    if (state == 2 || state == 1 || (Abs(d.y) > 3.0f && SameSign(d.y, t.y)))
+        car->m_force = Vec4Add(car->m_force, force);
+    else
+        ((CCarEntity *)car)->ApplyForce(force, point);
 }
 
 // ---- p227_veh: 0x11A490 (slot 4), 0x11A8F0 (SetInput helper) and 0x11C490 (multi-step update) ----
