@@ -598,7 +598,7 @@ void CMusicPlayerImpl::Func_153390()
     }
 }
 
-// FUNCTION: 0x00153660 ?NextSong@CMusicPlayer@@QAEHXZ (NONMATCHING case 1/5 loop: the game keeps the try counter in a plain stack slot (load/inc/compare/store, m_4e8 reloaded) and shares the m_d0=1/-1 tail between the cases; ours (volatile counter, the only way found to keep it apart from the index) reloads it after the store and duplicates the tail; tried: plain counter (merged into the index), volatile m_4e8 read, volatile counter)
+// FUNCTION: 0x00153660 ?NextSong@CMusicPlayer@@QAEHXZ
 // Next song index to play for the current mode (m_548: 1/5 = next entry, 2 = shuffled order, 3/4 =
 // the current one); -1 (and m_d0 set) when no entry of the soundtrack suits the race state.
 int CMusicPlayer::NextSong()
@@ -615,41 +615,15 @@ int CMusicPlayer::NextSong()
     case 1:
     case 5: {
         unsigned count = m_4e8;
-        volatile unsigned tries = 0;
-        if (count > 0) {
-            unsigned idx = m_554 + 1;
-            do {
-                song = idx % count;
-                if (!m_538)
-                    break;
-                if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
-                    break;
-                tries++;
-                idx++;
-            } while (tries < *(volatile unsigned *)&m_4e8);
+        unsigned tries;
+        for (tries = 0; tries < m_4e8; tries++) {
+            song = (m_554 + 1 + tries) % count;
+            if (!m_538)
+                break;
+            if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
+                break;
         }
         if (tries == count) {
-            m_d0 = true;
-            song = -1;
-        }
-        break;
-    }
-    case 2: {
-        unsigned tries = 0;
-        if (m_4e8 > 0) {
-            do {
-                if (p->m_4c0 != (int)m_4e8)
-                    p->BuildOrder(m_4e8);
-                song = p->m_d2[p->m_4bc];
-                p->m_4bc = (p->m_4bc + 1) % p->m_4c0;
-                if (!m_538)
-                    break;
-                if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
-                    break;
-                tries++;
-            } while (tries < m_4e8);
-        }
-        if (tries == m_4e8) {
             m_d0 = true;
             song = -1;
         }
@@ -659,6 +633,24 @@ int CMusicPlayer::NextSong()
     case 4:
         song = m_554;
         break;
+    case 2: {
+        unsigned tries;
+        for (tries = 0; tries < m_4e8; tries++) {
+            if (p->m_4c0 != (int)m_4e8)
+                p->BuildOrder(m_4e8);
+            song = p->m_d2[p->m_4bc];
+            p->m_4bc = (p->m_4bc + 1) % p->m_4c0;
+            if (!m_538)
+                break;
+            if (*(unsigned char *)&((CMusicEntry *)m_530)[song].flags & mask)
+                break;
+        }
+        if (tries == m_4e8) {
+            m_d0 = true;
+            song = -1;
+        }
+        break;
+    }
     }
     return song;
 }
