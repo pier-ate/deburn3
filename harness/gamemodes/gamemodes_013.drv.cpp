@@ -527,7 +527,7 @@ CHud g_hud;
 float g_audioTime;
 void UpdateCarParts() { ALIGN_NEED(); g_fp(); g_sink13 = 3; }                          // 0x23DE0: no arguments
 void __stdcall HudInitModeWidgets(CHud *hud) { CONV_STACK(hud); ALIGN_NEED(); g_sink13 = (int)hud; g_fp(); }   // 0x52CE0 (ret 4)
-void *volatile harness_escape3[] = { &g_hud, &g_audioTime };
+void *volatile harness_escape3[] = { &g_hud, &g_audioTime, &g_fe_463C65 };
 
 // Overrides of 0x3A9EA0 / 0x3A98A0 that belong to other TUs.
 bool C_vt_003A9EA0::V01() { return true; }
