@@ -3888,3 +3888,34 @@ Not solved (attempts in the report): 0x16A360's false-epilogue placement is inva
 g_2dTexture compare are scheduler ties that no statement order changes; 0x12F8E0 (the two sign unions pack into
 two slots and the second folds into ucomiss; 9 forms); 0x14F3E0's params.m_sound reload after Jitter is not the
 Play stand-in's const escape (a non-const `CSoundParams *volatile` escape changed nothing).
+
+## esc117: a callee's register-argument order can push a caller's `this` onto the stack
+
+C_vt_003AC0E0::Func_85880 0x85880 (game: this=EAX copied to EDI, a on the stack, ret 4) came out with `this` on
+the stack (loaded into EBP) and a in EAX; its three callers 0x85700, 0x85AC0, 0x85DB0 differed at the call.
+Its last statement is `SetItemEnabled(m_multi, 0)` (0xF0D30: this=ESI, on=AL, item=EDI).
+1. **Cause: the order in which LTCG's IL writes a callee's register arguments.** With `SetItemEnabled(bool on,
+   int item)` the reverse-declaration set-up (esc101) writes item's EDI (`xor edi,edi`) BEFORE it reads `on`
+   (`this->m_multi`), so `this` is live across a write of EDI and cannot be homed there. It got EBP, and a
+   parameter homed in EBP arrives on the stack (no register can carry it). The emitted code hides this: after
+   allocation the scheduler still prints `mov al,[ebp+0xb8]; xor edi,edi`, i.e. the game's order. Bisect in
+   build/agent_esc117/v3.txt: the body without SetItemEnabled had this=EDI direct; without the zero stores
+   (EBX free) this=EBX direct; with both, this on the stack. A `bool multi = m_multi;` local first changed
+   nothing (copy-propagated).
+2. **Fix: `SetItemEnabled(int item, bool on)`** (header, definition 0xF0D30, 20 call sites, 6 stand-ins).
+   `on` is read first, then EDI is written, and `this` gets EDI (arriving in a scratch register and copied,
+   because EDI is written later: R3). 0x85880 96 -> 35. The game's own call sites agree with the new order
+   at 4 of the 5 three-register sites (`eax<edi<esi`: 0xB2DC3, 0x9C20A, 0x8FD55, 0x85AB2; 0x8D2F1 is
+   `edi<eax<esi`); the two-register sites are mixed, which is why esc101 had left it alone.
+   No harness MATCH lost in the 7 TUs; 0x9BF20 220 -> 214, 0x995F0 294 -> 288.
+3. **`a` is an int in the game.** Callers do `movzx ecx,word [..]; push ecx`, the body `mov ax,word ptr
+   [esp+0x14]`. As `unsigned short a` it took EAX (and `this` ECX); CONV_STACK(a) put it on the stack but the
+   callers then built it with `xor edx,edx; mov dx,[..]`. `void Func_85880(int a)` with no CONV_STACK: a stays
+   on the stack by itself (its first use is a word store, R2), `this` takes EAX. 0x85880 35 -> 15; 0x85AC0
+   (72 -> 0) and 0x85DB0 (10 -> 0) MATCH, 0x85700 36 -> 30.
+Recipe: a `this` (or any long-lived param) on the stack in ours while the game has it in a register that the
+function later writes as a callee's register argument: look at the call that writes that register and its
+other register arguments. If one of them is read from the param (a member load) and is declared BEFORE the
+register being written, swap the callee's declaration so the param-reading argument is set up first.
+Left: 0x85880's call set-up of Func_EF170 (two stores before `push ecx` in the game, after in ours) and
+0x85700's shrink-wrapped pushes; both scheduling.

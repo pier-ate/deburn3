@@ -323,8 +323,8 @@ moved:
         }
     }
     *(int *)(p + 0x648) = 0;
-    g_widgetMgr.m_w0B9C.SetItemEnabled(*(int *)(p + 0x170) > 0, 1);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(*(int *)(p + 0x640) > 0, 2);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x170) > 0);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(2, *(int *)(p + 0x640) > 0);
     type = g_widgetMgr.m_w0B9C.Items()[1].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x648), g_fe_572104[type]);

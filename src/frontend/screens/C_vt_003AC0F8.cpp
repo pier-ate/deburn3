@@ -280,7 +280,7 @@ void C_vt_003AC0F8::Func_79590()
     At79590<int>(p, 0x6B8) = 0;
     mode = At79590<int>(p, 0x20);
     if (mode >= 0 && mode <= 1) {
-        g_widgetMgr.m_w0B9C.SetItemEnabled(At79590<int>(p, 0x1E0) > 1, 1);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, At79590<int>(p, 0x1E0) > 1);
         type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(1, At79590<int>(p, 0x6B8), g_fe_572104[type]);

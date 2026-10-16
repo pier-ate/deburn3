@@ -116,7 +116,7 @@ void CInput::GetPads(CPad *out[kNumPads], char player)
     }
 }
 // 0xF0D30: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_sk[9] = on;

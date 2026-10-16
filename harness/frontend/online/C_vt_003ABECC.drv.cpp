@@ -154,7 +154,7 @@ void C_vt_003AB4C8::SetItem(int item, int on, float scale)
     g_eccClob();
 }
 // 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_eccSink[0] = on;

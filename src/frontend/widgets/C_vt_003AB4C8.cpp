@@ -371,7 +371,7 @@ void C_vt_003AB4C8::SetSeparatorOn(int item, bool value)
 
 // FUNCTION: 0x000f0d30
 // Shows an item as disabled (!on) and refreshes its colours.
-void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 {
     Items()[item].disabled = !on;
     Func_EF450(item, *(int *)m_lists[0][item], Raw < int > (0xDC) == item);

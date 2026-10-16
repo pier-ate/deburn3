@@ -158,7 +158,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
     C_vt_003AB4C8 *w = &g_w4C8;
     w->SetItemOn(item, 0);            // 0x7AC02: ecx=item, edx=this, push 0
     w->SetSeparatorOn(item, on);        // 0x8E525
-    w->SetItemEnabled(on, item);        // 0x7983E: esi=this, al, edi
+    w->SetItemEnabled(item, on);        // 0x7983E: esi=this, al, edi
     BarCallerA(t);
     BarCallerB(t);
     ArrowCaller(item, t);

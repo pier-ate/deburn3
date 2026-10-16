@@ -276,7 +276,7 @@ void C_vt_003ABF1C::Func_8D020()
     *(int *)(p + 0x6B8) = 0;
     mode = *(int *)(p + 0x20);
     if (mode >= 0 && mode <= 2) {
-        g_widgetMgr.m_w0B9C.SetItemEnabled(*(int *)(p + 0x1E0) > 1, 1);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, *(int *)(p + 0x1E0) > 1);
         type = g_widgetMgr.m_w0B9C.Items()[1].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(1, *(int *)(p + 0x6B8), g_fe_572104[type]);

@@ -792,7 +792,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
             g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
         on = !BodyDisabled(body, m_mode);
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(on, 3);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(3, on);
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
@@ -966,7 +966,7 @@ void COnlineScreen3ABECC::Func_9B530()
             g_widgetMgr.m_w0B9C.SetItem(3, m_6f0, g_fe_572104[type]);
         on = !BodyDisabled(body, m_mode);
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(on, 3);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(3, on);
     type = g_widgetMgr.m_w0B9C.Items()[4].type;
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(4, m_6f4, g_fe_572104[type]);
@@ -1188,7 +1188,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     body3->m_0e = disabled;
     body3->m_10 = 0;
     body3->m_04 = 0;
-    g_widgetMgr.m_w0B9C.SetItemEnabled(true, 2);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(2, true);
     COptionPair *pairs = (COptionPair *)(p + 0x120);
     COptionPair *pq = pairs + 1;
     for (int i = 1; i < *(int *)(p + 0x210); i++, pq++) {
@@ -1211,12 +1211,12 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode) != 0, 3);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, BodyDisabled((const SMenuBody *)(p + 8), screen->m_mode) != 0);
     } else {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(true, 3);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
     }
 }
 
@@ -1241,12 +1241,12 @@ static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(false, 3);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, false);
     } else {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, screen->m_6f0, g_fe_572104[type]);
-        g_widgetMgr.m_w0B9C.SetItemEnabled(true, 3);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(3, true);
     }
 }
 
@@ -1358,7 +1358,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                         g_widgetMgr.m_w0B9C.SetItem(1, i, g_fe_572104[type]);
                     screen->m_6e8 = i;
                 }
-                g_widgetMgr.m_w0B9C.SetItemEnabled(true, 1);
+                g_widgetMgr.m_w0B9C.SetItemEnabled(1, true);
             } else {
                 Func_9BF20(screen, OnlGameTrack(ONL_FLD(void *, screen, 0xF0)));
             }

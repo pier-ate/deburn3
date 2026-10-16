@@ -31,7 +31,7 @@ void *volatile g_escapeBE84b[] = { &g_trackList};
 // 0x158640 FindTrackIndex: cdecl, id on the stack.
 int FindTrackIndex(CgsID id) { g_onlSink[12] = (int)id; g_onlClob(); return g_onlSink[13]; }
 // 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_onlSink[3] = on;

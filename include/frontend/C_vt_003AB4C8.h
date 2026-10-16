@@ -36,7 +36,10 @@ public:
     // the bool definition (src-other-name), and the alias target kept plain thiscall (esc68 rule 1).
     __forceinline void SetItemOn(int item, bool on) { SetItemOn(item, (int)on); }
     // 0xF0D30 (this=ESI, on=AL, item=EDI; W4C added): shows an item as disabled (!on) and refreshes it.
-    void SetItemEnabled(bool on, int item);
+    // esc117: item before on. Register args are set up in reverse declaration order, so with (on, item)
+    // LTCG wrote item's EDI before reading `on`, which kept a caller's EDI-homed `this` live across the
+    // EDI write and moved it to EBP / the stack (0x85880).
+    void SetItemEnabled(int item, bool on);
     // p12_fe (added; MERGE ITEM, placeholder names):
     // 0xF0CF0 (this=EDX, item=EAX, value on the stack, ret 4): for a separator (type 6) item,
     // SetItem(item, !value, g_fe_572104[6]).

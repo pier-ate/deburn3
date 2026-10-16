@@ -53,7 +53,7 @@ void C_vt_003ABFE4::Slot0()
         At<CFeListPos>(this, 8).Next();
 }
 
-// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@ (NONMATCHING this=EBX and everything else match; the game stores the three pointers' bases (lea esi/ebp, mov edi,table) after the phase store, here they are scheduled before the jne; tried: locals before/after SetCurrentScreen, pointer-walk loop, index loop, uninitialised-then-assigned locals, table-pointer loop (68); also the call to Func_85880 pushes this (game mov eax,ebx) because 0x85880 still takes this on the stack; suspect: shrink-wrapping of the pushes past the inline SetCurrentScreen + 0x85880's convention; best score 33, 36 with the header-first 0x85880 now in the file)
+// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@ (NONMATCHING this=EBX and everything else match; the game stores the three pointers' bases (lea esi/ebp, mov edi,table) after the phase store, here they are scheduled before the jne; tried: locals before/after SetCurrentScreen, pointer-walk loop, index loop, uninitialised-then-assigned locals, table-pointer loop (68); esc117: the Func_85880 call now = game (push 0; mov eax,ebx), 36 -> 30; tried: g_fe_391C8C[10 + i] (the same .rdata table) for kValues (30); suspect: shrink-wrapping of the pushes past the inline SetCurrentScreen; best score 30)
 // Activation (this in EBX; called from the flow state at 0x6B590): formats the three numbers,
 // counts the connected pads and opens the title and widgets.
 bool C_vt_003AC0E0::Activate()
@@ -147,9 +147,9 @@ static __forceinline void SetRowItem(CScreen0E0View *v, int row, int on)
         g_widgetMgr.m_w0B9C.SetItem(row, on, g_fe_572104[type]);
 }
 
-// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXG@Z (NONMATCHING the game takes this in EAX (copied to EDI, header ptr in EBP, ret 4); here this is a stack param too (ret 8) with EBP=this/EDI=header; the rest of the body matches; tried: int vs unsigned short a, count store first/last, title store first, header pointer local, int copy of a. esc81: the game writes the body fields directly off this (edi+0x14..), not through a body pointer, stores count then columns through a header pointer (lea ebp,[edi+0x10]) first, and reads style through the items pointer (lea esi,&m_range[k]; dl=[esi+2]-[esi]); a header-pointer + direct-body variant gets the body offsets right (58 -> 60 lines, this still EBP/stack): next step is the items-pointer form for the two range rows. sv48: items-pointer local `range` for both range rows = game's ESI (102 -> 96); this still EBP (stack) and header EDI where the game has this=EDI, header=EBP; CONV_STACK(a) puts both on the stack; best score 96)
+// FUNCTION: 0x00085880 ?Func_85880@C_vt_003AC0E0@@QAEXH@Z (NONMATCHING only the call set-up of Func_EF170: the game stores body[1].m_0e/m_10 before `push ecx; mov eax,ebp; mov esi,widget` and m_04 after; ours sets up all three args first, then the three stores. esc117 fixed the entry (this=EAX copied to EDI, header EBP, a on the stack, ret 4; was this on the stack, 96 -> 15): SetItemEnabled is (item, on), and a is an int; tried for the tail: m_04 stored first (16), g_k398CC0 for the 240.0f literal (15), ALIGN_NEED in the EF170 stand-in (15); suspect: the scheduler's view of the EF170 call sequence (stand-in effects); best score 15)
 // Lays out the five rows of the screen, hands them to the options widget and sets each row's value.
-void C_vt_003AC0E0::Func_85880(unsigned short a)
+void C_vt_003AC0E0::Func_85880(int a)
 {
     CScreen0E0View *v = (CScreen0E0View *)this;
     v->m_header.count = a;
@@ -215,10 +215,11 @@ void C_vt_003AC0E0::Func_85880(unsigned short a)
     SetRowItem(v, 2, v->m_cursor[3]);
     SetRowItem(v, 3, v->m_cursor[1]);
     SetRowItem(v, 4, v->m_cursor[4]);
-    g_widgetMgr.m_w0B9C.SetItemEnabled(v->m_multi, 0);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(0, v->m_multi);
 }
 
-// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING call to Func_85880 differs: the game passes this in EAX + movzx push, 0x85880 is NONMATCHING with this on the stack; accept block: the game stores +8 before +0xD, ECX/EDX swapped, m_b38 movsx before the sfx flag load; tried: list cast per up/down arm (85 -> 72), named fields for +4..+0xE, bool temp for +0xE, !x form; suspect: fix 0x85880's entry first; best score 72)
+// FUNCTION: 0x00085AC0 ?Func_85AC0@C_vt_003AC0E0@@QAEXXZ
+// (esc117: matched once 0x85880's entry was fixed: SetItemEnabled(item, on) + int a.)
 // Idle input of the row list: tracks the pad count, accept/back leave the screen, up/down move the
 // highlighted row, left/right change its value.
 void C_vt_003AC0E0::Func_85AC0()
@@ -297,7 +298,8 @@ lr:
         Func_85DB0();
 }
 
-// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ (NONMATCHING only the final call to Func_85880 differs: the game passes this in EAX + movzx push of count, ours pushes this and passes count in AX because 0x85880's entry is wrong in our build; frame and body now = game; tried sv48: CONV_STACK on 0x85880's a (both stack, 10 -> 12); suspect: fix 0x85880's entry (its this lands in EBP, game EDI) and this follows; best score 10)
+// FUNCTION: 0x00085db0 ?Func_85DB0@C_vt_003AC0E0@@QAEXXZ
+// (esc117: matched once 0x85880's entry was fixed; the movzx push of count comes from Func_85880(int a).)
 // Left/right on the selected row changes its value (wrapping); on the first row it rebuilds the layout.
 void C_vt_003AC0E0::Func_85DB0()
 {

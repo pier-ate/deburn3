@@ -145,7 +145,7 @@ bool __stdcall EaFormShow(COnlineScreen3AC02C *screen, bool flag)
             g_widgetMgr.m_w0B9C.SetItem(5, on, g_fe_572104[6]);
         }
     }
-    g_widgetMgr.m_w0B9C.SetItemEnabled(((COnlineScreen3AC02C *)s)->IsFormValid(), 6);   // CheckForm, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, ((COnlineScreen3AC02C *)s)->IsFormValid());   // CheckForm, expanded here
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
@@ -523,7 +523,7 @@ ok:
     s->state = 0;
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
 check:
-    g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);       // CheckForm, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());       // CheckForm, expanded here
 }
 
 // FUNCTION: 0x00090a80 ?Slot1@COnlineScreen3ABF3C@@
@@ -597,7 +597,7 @@ bool COnlineScreen3ABF3C::IsEmailValid()
 // FUNCTION: 0x00090f00 ?CheckEmail@COnlineScreen3ABF3C@@
 void COnlineScreen3ABF3C::CheckEmail()
 {
-    g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
 }
 
 // FUNCTION: 0x00090eb0 ?FinishEmail@COnlineScreen3ABF3C@@
@@ -607,7 +607,7 @@ void COnlineScreen3ABF3C::FinishEmail()
         m_state = 6;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
-        g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());
     }
 }
 
@@ -648,7 +648,7 @@ bool COnlineScreen3AC02C::IsFormValid()
 // FUNCTION: 0x0008ef10 ?CheckForm@COnlineScreen3AC02C@@
 void COnlineScreen3AC02C::CheckForm()
 {
-    g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());
 }
 
 // FUNCTION: 0x0008eec0 ?FinishForm@COnlineScreen3AC02C@@
@@ -658,7 +658,7 @@ void COnlineScreen3AC02C::FinishForm()
         m_state = 0;
         g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
         g_widgetMgr.m_w0F40.Raw<bool>(0x1C) = false;
-        g_widgetMgr.m_w0B9C.SetItemEnabled(IsFormValid(), 6);
+        g_widgetMgr.m_w0B9C.SetItemEnabled(6, IsFormValid());
     }
 }
 
@@ -1071,7 +1071,7 @@ void COnlineScreen3ABF3C::Slot0()
             case 7:
                 ((bool *)s->date)[0xD5] = ((bool *)s->date)[0xD5] == 0;
                 g_widgetMgr.m_w0B9C.SetSeparatorOn(7, ((bool *)s->date)[0xD5]);
-                g_widgetMgr.m_w0B9C.SetItemEnabled(((bool *)s->date)[0xD5], 8);
+                g_widgetMgr.m_w0B9C.SetItemEnabled(8, ((bool *)s->date)[0xD5]);
                 return;
             }
         }
@@ -1386,5 +1386,5 @@ prompt: {
         g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
     }
 check:
-    g_widgetMgr.m_w0B9C.SetItemEnabled(IsEmailValid(), 1);      // CheckEmail, expanded here
+    g_widgetMgr.m_w0B9C.SetItemEnabled(1, IsEmailValid());      // CheckEmail, expanded here
 }

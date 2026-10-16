@@ -1218,7 +1218,7 @@ public:
     void Slot0();
     void Slot1();
     bool Activate();                    // 0x85700 (this in EBX)
-    void Func_85880(unsigned short a);           // 0x85880 (this EAX, a on the stack, ret 4; not decompiled)
+    void Func_85880(int a);             // 0x85880 (this EAX, a on the stack, ret 4)
     void Func_85AC0();                  // 0x85AC0 (this EDI; not decompiled)
     void Func_85DB0();                  // 0x85DB0 (this ESI; not decompiled)
 private:

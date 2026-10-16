@@ -79,7 +79,7 @@ void C_vt_003AB4C8::Func_EF170(const SMenuHeader *header, float centreX, const S
     g_onlSink[5] = (int)this;
 }
 // 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).
-void C_vt_003AB4C8::SetItemEnabled(bool on, int item)
+void C_vt_003AB4C8::SetItemEnabled(int item, bool on)
 {
     char *p = (char *)this;
     g_onlSink[3] = on;
@@ -117,7 +117,7 @@ void AlignedCaller1()
 void AlignedCaller2(int n)
 {
     ONL_ALIGNED_FRAME();
-    g_widgetMgr.m_w0B9C.SetItemEnabled(n > 2, n);
+    g_widgetMgr.m_w0B9C.SetItemEnabled(n, n > 2);
     g_screenDob.FinishEmail();
     g_screenDob.CheckEmail();
 }
