@@ -581,8 +581,9 @@ void BreakerHit(char *player, char *car, CBreakerState *state)
 }
 
 // FUNCTION: 0x0017db20 ?BreakerSlotShare@@YGHPAUCBreakerState@@H@Z (NONMATCHING structure/stack slot and loop match; differs in total/pointer register roles (ebx/ebp swapped), (slot==0) lowered via neg/sbb vs xor/cmp-mem/sete, 0.1 constant load order; tried: 2D vs flat index, pointer vs index walk, local for slot==0, volatile slot, decl order)
-int __stdcall BreakerSlotShare(CBreakerState *state, volatile int slot)
+int __stdcall BreakerSlotShare(CBreakerState *state, int slot)
 {
+    CONV_STACK(slot);
     const int *p = state->m_cars;
     int total = 0;
     int i = 0;

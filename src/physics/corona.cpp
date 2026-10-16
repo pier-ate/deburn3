@@ -3265,13 +3265,13 @@ void CCoronaFx::Func_1871E0(SFxCar *carArg)
     }
 }
 
-// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCCoronaFx@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds fx in a volatile local, the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx), volatile fx local)
+// FUNCTION: 0x001839e0 ?FxUpdate_1839E0@@YGXPAUCCoronaFx@@@Z (NONMATCHING p551: flow, calls and conventions follow the game; differs: register homes (game keeps fx only in its stack argument slot [esp+0x10], the slot counts in [esp+0xc]/`push ecx`, car=EBX loaded per case, hit-slot pointer in EBP; ours holds the count in a register and car in EDI) and the jump-table/branch displacements; tried: fx as register param (EBX for the whole body), CONV_STACK(fx) (kept: score 162), volatile fx local (195, removed esc104), plain fx (171))
 // fx on the stack, ret 4. Contact cues -> FxHitContact; every live car slot of kind 0..2/4/6/7 with
 // car+0x198 set -> its effect by kind (7 also gets the cue sound and the scrape sparks; 7 always the
 // trail sparks); then the pending burst requests.
-void __stdcall FxUpdate_1839E0(CCoronaFx *fxArg)
+void __stdcall FxUpdate_1839E0(CCoronaFx *fx)
 {
-    CCoronaFx *volatile fx = fxArg;
+    CONV_STACK(fx);
     int n = g_fxCueSlotCount;
     if (n) {
         SFxCueSlot *c = g_fxCueSlots;

@@ -318,8 +318,9 @@ CVec4 CPartFx::PartPos(int part)
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
 // along the segment.
-void CPartFx::NearestParts(CVec4 *volatile pos, char *nearA, char *nearB, float *t)
+void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
 {
+    CONV_STACK(pos);
     float d1 = 3.402823466e+38f;
     float d2 = 3.402823466e+38f;
     int a = 7;

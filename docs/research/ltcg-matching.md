@@ -3416,3 +3416,29 @@ Findings (2026-10-16 tree, 1010 differing targets with equal call counts):
 Recipe: run storesched, look for `reload:` rows with a `+` count at an EFF-DIFF `R/X` call in a NONMATCHING caller,
 replace the stand-in's g_fp() body by a read-only lookup with the same convention (keep CONV_STACK/PIN_*), and keep it
 only if the caller's score drops.
+
+## esc104: `volatile` in src/ and include/ vs. the CONV_* idioms
+
+Census (non-comment uses, 2026-10-16): 82 = 12 link-escape arrays (`__declspec(selectany) void *volatile
+g_linkEscape*[]`), 38 parameter/cast forms (`T *volatile p` params, `*(volatile T *)&g` reads), 31 locals/members.
+Each param `volatile` in a NONMATCHING function was swapped for CONV_STACK (harness score via tryfn, lower = better):
+- KfsLoadStep 0x161DE0 `void *volatile buf` (CONV_STACK(buf) already present): 266 -> 238, removed.
+- CPartFx::NearestParts 0x128A20 `CVec4 *volatile pos` -> CONV_STACK(pos): 106 -> 85, removed.
+- BreakerSlotShare 0x17DB20 `volatile int slot` -> CONV_STACK(slot): 44 -> 41, removed.
+- FxUpdate_1839E0 0x1839E0 local `CCoronaFx *volatile fx = fxArg` -> param + CONV_STACK(fx): 195 -> 162 (plain 171), removed.
+- Func_2A180 0x2A180 `CModeCOnline *volatile mode`: plain or CONV_STACK 286 -> 720 (ours 295 insns vs 183: without the
+  volatile LTCG inlines the 0x1B8DE0 call into it). Kept.
+- CarMgrCall 0x115130 `volatile bool wide, narrow` (+CONV_STACK): CONV_STACK alone 917 -> 949. Kept.
+- RandPointInRange 0x17E600 (MATCH) `const SFxRandRange *volatile range`: CONV_STACK(range) or CONV_STACK_ASM(range)
+  load range at entry into EDI (`mov edi,[ebp+0xc]`) and push the hidden return slot onto the stack too (ret 8 vs
+  the game's ret 4); plain loses EDI and shrinks the frame 0x24 -> 0x18. The game reads range from its stack slot
+  only at the final `base + scale * s` (`mov ecx,[ebp+8]`) while EDI serves the PRNG temporaries. Only volatile gives
+  "stack param, read once, late, with no register reserved for it". Kept (RandVec4InRange 0x17E6E0, same shape, kept).
+What volatile does that the idioms don't: CONV_STACK/CONV_STACK_ASM only make the parameter address-taken; LTCG then
+still loads it once into a callee-saved register at entry (or, for Func_2A180, the body gets small enough to inline a
+callee). A volatile param is re-read from its slot at each use and never occupies a register, and a volatile
+read also counts as a side effect that changes the inliner's view of the body. No idiom reproduces that; RULES.md's
+"parameter reloaded from its stack slot at every use: volatile" stays the sanctioned exception.
+Note: top-level cv on a pointer param is part of the MSVC mangled name only where the FIRST declaration has it
+(`RBU` vs `PBU` for RandPointInRange); a definition adding `volatile` to a header declaration without it keeps the
+header's name, so dropping it never breaks callers.
