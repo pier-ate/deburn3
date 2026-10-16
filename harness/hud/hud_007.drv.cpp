@@ -15,7 +15,7 @@ extern const float g_k387C04 = 0.06f;
 extern const float g_k3A2D50 = 2.5f;   // 0x003A55F8
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo;
+CHud g_hud;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;

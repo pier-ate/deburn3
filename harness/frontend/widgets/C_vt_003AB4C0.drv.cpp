@@ -13,6 +13,7 @@
 #include "debug/entitymgr.h"
 #include "frontend/fetext.h"
 #include "frontend/C_vt_003AB5D8.h"
+#include "hud/hudplayer_min.h"          // CHud (hudwidget.h's CFont clashes with eatrax.h's)
 
 #include "core/rdataconst.h"
 extern const float g_k3A7950 = 20.0f;
@@ -59,9 +60,9 @@ static volatile float g_sf[16];
 
 // Callees of 0xCA700.
 float g_worldTime, g_audioTime, g_snd_40E12C;
-CVec4 g_hudColourLo, g_hudColourHi;
+CHud g_hud;
 CSfxPlayer g_sfx;
-void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hudColourLo, &g_hudColourHi, &g_sfx };
+void *volatile g_escapeCA700[] = { &g_worldTime, &g_audioTime, &g_snd_40E12C, &g_hud, &g_sfx };   // g_hud: its colourLo/colourHi
 // 0x63F50 FormatMoney: out=EAX, value=EDX.
 void __fastcall FmSink(int a, int b) { g_feSink[11] = a + b; }
 PIN_FUNC(FmSink);

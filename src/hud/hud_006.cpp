@@ -57,7 +57,7 @@ void CButtonWidget::Update(float dt)
         m_sprites[ICON] = view->AllocSprite(pool, root);
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(0.0f, 20.0f);
-        m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kLabelHeight, 1.0f, 0xB, 124.0f,
+        m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kLabelHeight, 1.0f, 0xB, 124.0f,
                                   &pivot, g_textBank->strings[TEXT_BUTTON_PROMPT]);
     }
 
@@ -86,7 +86,7 @@ void CButtonWidget::Update(float dt)
             m_sprites[BONUS] = view->AllocSprite(pool, root);
             CVec2 pivot(1.0f, 0.0f);
             CVec2 pos(0.0f, 404.0f);
-            m_sprites[BONUS]->SetText(&pos, &g_hudWhite, &g_hudWhite, 22.0f, 1.0f, 0xB,
+            m_sprites[BONUS]->SetText(&pos, &g_hud.white, &g_hud.white, 22.0f, 1.0f, 0xB,
                                       kScreenRight - 30.0f, &pivot,
                                       g_textBank->strings[TEXT_BONUS_EVENT]);
         }

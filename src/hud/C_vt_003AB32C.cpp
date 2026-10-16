@@ -20,7 +20,7 @@ void CHudSprite::SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVe
     CVec2 p = *origin - offset;
     pos = p;
     size = *extent;
-    colour = g_hudBarColour;
+    colour = g_hud.barColour;
     draw = HudDrawPopupBar;
 }
 
@@ -230,10 +230,10 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
     at.y = spr->pos.y;
     float lead = sw * 46.0f;
     CVec4 col;
-    col.x = ((g_hudWhite.x - g_hudBarColour.x) * grow + g_hudBarColour.x) * spr->colour.x;
-    col.y = ((g_hudWhite.y - g_hudBarColour.y) * grow + g_hudBarColour.y) * spr->colour.y;
-    col.z = ((g_hudWhite.z - g_hudBarColour.z) * grow + g_hudBarColour.z) * spr->colour.z;
-    col.w = ((g_hudWhite.w - g_hudBarColour.w) * grow + g_hudBarColour.w) * spr->colour.w;
+    col.x = ((g_hud.white.x - g_hud.barColour.x) * grow + g_hud.barColour.x) * spr->colour.x;
+    col.y = ((g_hud.white.y - g_hud.barColour.y) * grow + g_hud.barColour.y) * spr->colour.y;
+    col.z = ((g_hud.white.z - g_hud.barColour.z) * grow + g_hud.barColour.z) * spr->colour.z;
+    col.w = ((g_hud.white.w - g_hud.barColour.w) * grow + g_hud.barColour.w) * spr->colour.w;
     CVec4 shadow;
     shadow.x = 0.0f;
     shadow.y = 0.0f;
@@ -289,10 +289,10 @@ void HudDrawPopupBar(CHudSprite *spr, void *ctxp)
         if (0.0f > at.x)
             return;
         idx--;
-        col.x = g_hudWhite.x * spr->colour.x;
-        col.y = g_hudWhite.y * spr->colour.y;
-        col.z = g_hudWhite.z * spr->colour.z;
-        col.w = g_hudWhite.w * spr->colour.w;
+        col.x = g_hud.white.x * spr->colour.x;
+        col.y = g_hud.white.y * spr->colour.y;
+        col.z = g_hud.white.z * spr->colour.z;
+        col.w = g_hud.white.w * spr->colour.w;
         msg = owner->NextEntry();
     }
 }

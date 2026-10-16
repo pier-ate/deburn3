@@ -4370,3 +4370,36 @@ Report build/reports/esc129.txt; scratch build/agent_esc129/ (variant specs for 
    helper swaps the homes, 20; `mov eax,esi` always follows the store through EDI, whatever its position; the
    arg read back from a member just stored, 8; a store-only ResetModelState stand-in, 8); 0x5FB20 own-pointer
    event stores, 8. 0x8AB50 and 0xBA990 were not retried (their notes list 20+ forms).
+
+## esc130: globals that are members of a bigger object (HUD palette, g_race interiors)
+
+Report build/reports/esc130.txt; scratch build/agent_esc130/ (score.py: `harness --score all` per TU under any
+tree via $B3_SRC_ROOT; before/ = HEAD's sources, exp/ = the g_race experiments). New tool tools/renameident.py
+(whole-word renames across files; drops the old definitions and puts one container definition in their place).
+
+1. **The HUD palette is now CHud members; codegen unchanged.** The six colour globals 0x54FA00..0x54FA5F are
+   g_hud+0x100..0x150 (CHud::Construct 0x526C0 fills this+0xF0..0x160, 8 CVec4s; CHud is players[2] (0xE0),
+   the letterbox byte at 0xE0, the palette at 0xF0, layoutMode 0x170; the old players[3] overlapped the
+   palette). The game's users address them absolutely (`push 0x54FA30`), so they are plain `g_hud.white`
+   members. Converted every user (22 src TUs, 24 harness files): no MATCH lost, no MATCH gained; of 89
+   non-matching functions in those TUs only two scores moved (0x4FCA0 567 -> 562, 0x4B4D0 1336 -> 1334). These
+   functions pass the colours' addresses or read them before any store, so whether the colours alias the
+   other HUD stores never comes up. Keep the member form for correctness (one object in the MVP link instead of
+   six interior aliases), but do not expect matches from such conversions unless the function **stores through a
+   pointer between reads of the interior global** (esc129's 0x5FB20 shape).
+2. **g_race interiors: which members share a base decides, per member, and the game's choice is not
+   uniform (eventrecords harness, src/game/eventrecords.cpp).** Real CRaceObj members (CIdList trackList at
+   +0x2BE60, CRaceSetup tracker/crashSetup1P/crashSetup2P/onlineSetup at +0x2D0F0/+0x2D430/+0x2D5F8/+0x2D7C8)
+   and `*(T *)((char *)&g_race + off)` casts give identical code in every variant tried (the member form is not
+   more "separable" than the cast). Per variant (0x5F4A0 SetupMultiRace / 0x5FB20 SetupTeamCrash scores):
+   all separate (HEAD) 0 / 8; trackList+1P+2P on g_race 2 / 0; trackList only 0 / 8; set-ups only (trackList
+   separate) 2 / 8; trackList+1P 2 / 0; **trackList+2P on g_race, 1P separate: 0 / 0**. So 0x5FB20 needs
+   g_trackList and g_crashSetup2P on one base (the count load stays below the data->event stores), and 0x5F4A0's
+   lo/hi data->track loads come out in the game's order (lo first) only when g_crashSetup1P is its own symbol:
+   with 1P on g_race the two hoisted loop-invariant loads swap (hi first), whatever the trackList base, the
+   FindTrackIndexInList form (pointer local, const&, macro helper), a real SRaceSetupData member for Data(), or
+   escaping &g_race.trackList in the driver. 0x5F4A0 with 1P on g_race and everything else separate is still 2
+   (so it is local to the function, not whole-TU). Note 0x4D4798 (2P) is also raceobj.h's g_special CLink, so
+   the game reaches that set-up as part of g_race; how it reaches 1P (0x4D45D0, inside the same extent) is not
+   known. Not applied tree-wide (budget; ~30 TUs, and raceobj.h would need eventrequest.h's CRaceSetup, which
+   clashes with track/series.h's struct CRaceSetup in the TUs including both): recipe in the report.

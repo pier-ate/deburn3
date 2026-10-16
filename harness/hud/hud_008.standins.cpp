@@ -13,7 +13,7 @@ CSfxPlayer g_sfx;
 CRaceState g_raceState;
 SGameProgress g_progress;
 CTextBank *g_textBank;
-CVec4 g_hudColourHi, g_hudColourLo, g_hudWhite;
+CHud g_hud;
 float g_hudSmall, g_hudHeight;
 
 void CSfxPlayer::PlayCountdownTick5(float left) { g_sink521 = (int)left; g_fp521(); }
@@ -46,7 +46,6 @@ void CHudSprite::SetImage(const CVec2 *pos, const CVec2 *pivot, const CVec2 *siz
 #include "common/conv.h"
 
 float g_hudGridRight, g_hudGridLeft;
-CVec4 g_hudBarColour;
 int g_strikePipLayers[17];
 void HudDrawBar(CHudSprite *spr, void *ctx) { spr->u = *(float *)ctx; }
 

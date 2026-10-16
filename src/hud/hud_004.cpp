@@ -23,7 +23,7 @@ void CDistanceWidget::Init()
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_DISTANCE]);
 
     CHudSprite *bar = m_sprites[BAR];
@@ -33,7 +33,7 @@ void CDistanceWidget::Init()
     bar->u = texScale * (size.y / size.x);
     bar->pos = CVec2(30.0f, 14.0f) - size * CVec2(1.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hudBarColour;
+    bar->colour = g_hud.barColour;
     bar->draw = HudDrawBar;
 
     Refresh();
@@ -96,16 +96,16 @@ void CDistanceWidget::Refresh()
     CVec2 pos(label->pos.x, label->size.y + label->pos.y + 20.0f);
     CVec2 pivot(0.0f, g_hudFont->baseline);
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
-        m_sprites[NUMBER]->SetText(&pos, &colour, &g_hudColourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+        m_sprites[NUMBER]->SetText(&pos, &colour, &g_hud.colourHi, 25.0f, 1.0f, 0x61, FLT_MAX,
                                    &pivot, m_text);
     }
     CHudSprite *number = m_sprites[NUMBER];
     pos.x = number->size.x + number->pos.x + 5.0f;
     pivot = CVec2(0.0f, g_hudFont->baseline);
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudColourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+        m_sprites[UNIT]->SetText(&pos, &colour, &g_hud.colourHi, kUnitHeight, 1.0f, 1, FLT_MAX,
                                  &pivot, g_textBank->strings[unit]);
     }
 }

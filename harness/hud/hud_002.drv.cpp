@@ -9,7 +9,7 @@ CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo, g_hudColourMid;
+CHud g_hud;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;
@@ -23,7 +23,6 @@ unsigned int   g_2dBatchCount;
 CRacerTimer    g_racerTimers[8];        // 0x0064AE18
 CPlayerSlot    g_playerSlots[8];        // 0x0064B380
 char           g_hudFontStyle[16];      // 0x0054F530
-CVec4          g_hudTextColour;         // 0x0054FA10
 void DrawHudFontText(CHudSprite *spr, void *ctx) { spr->v = 4.0f; }   // 0x1C5500
 
 CCountdownWidget g_countdownWidget;     // 0x003FDF70

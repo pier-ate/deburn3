@@ -973,7 +973,7 @@ void __stdcall FeTallySetMode(const wchar_t *text, CFeTallyObj *t, int parent, c
         t->FreeSprites();
         t->FreeAll();
         t->Rebuild(parent, inv);
-        ShowPrompt(t, text, 5, &g_hudWhite);
+        ShowPrompt(t, text, 5, &g_hud.white);
         break;
     case 13:
         t->m_b58 = 1;

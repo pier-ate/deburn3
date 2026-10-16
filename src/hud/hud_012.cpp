@@ -539,7 +539,7 @@ void CBarWidget::Refresh(float dt)
         m_24 = (int)view->AllocSprite(m_poolId + 1, m_root);
         CVec2 pivot(1.0f, 0.5f);
         CVec2 pos(7.0f, kBar_c38 - 22.0f);
-        ((CHudSprite *)m_20)->SetText(&pos, &g_hudWhite, &g_hudWhite, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+        ((CHudSprite *)m_20)->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
                                       g_textBank->strings[0x7DB]);
         CHudSprite *bar = view->AllocSprite(m_poolId + 1, m_root);
         float inv = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
@@ -547,16 +547,16 @@ void CBarWidget::Refresh(float dt)
         m_28 = (int)bar;
         bar->v = inv * 19.0f * 0.14210526f;
         bar->u = inv * 38.0f * 0.14210526f;
-        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hudBarColour, HudDrawBar);
+        bar->Place(CVec2(0.0f, kBar_c58 - 22.0f), CVec2(0.5f, 0.5f), size, g_hud.barColour, HudDrawBar);
     }
-    CVec4 c = g_hudWhite;
+    CVec4 c = g_hud.white;
     c.w = a;
     ((CHudSprite *)m_20)->colour = c;
     wchar_t *text = (wchar_t *)m_padE8;
     wchar_t *end = FormatInt(text, m_108);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(14.0f, kBar_c38 - 22.0f);
-    ((CHudSprite *)m_24)->SetText(&pos, &g_hudBarColour, &g_hudColourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
+    ((CHudSprite *)m_24)->SetText(&pos, &g_hud.barColour, &g_hud.colourLo, 30.0f, 1.0f, 0x41, FLT_MAX,
                                   &pivot, text);
     CVec4 c2;
     c2.x = 1.0f;
@@ -615,9 +615,9 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
         e->sprite->colour.w = 1.0f;
         switch (type) {
         case 1: {
-            CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+            CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
             CVec4 colour2;
-            colour2 = g_hudColourHi;
+            colour2 = g_hud.colourHi;
             CVec2 pos, pivot;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
@@ -634,7 +634,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudBarColour, 4, 2, 0,
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 4, 2, 0,
                                                 128.0f, 0, kBar_bb8);
             break;
         }
@@ -648,7 +648,7 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             pos.y = 0.0f;
             pivot.x = 0.5f;
             pivot.y = 0.0f;
-            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hudBarColour, 1, 2, 0,
+            spr->SetPromptText(g_font, g_barTitleBuf, &pos, &pivot, &g_hud.barColour, 1, 2, 0,
                                                 128.0f, 0, kBar_bb8);
             break;
         }
@@ -669,10 +669,10 @@ void __stdcall ShowBarEntry(const UTF16 *text, CBarEntry *e, CBarWidget *owner, 
             if (lenText > lenBuf) {
                 static SBarBoxParams s_box;
                 CFeSpriteDef *spr = (CFeSpriteDef *)e->m_00;
-                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hudColourHi, text,
+                spr->SetupTextBox(560.0f, &pos, &pivot, (const struct CFeFade *)&g_hud.colourHi, text,
                                                      &s_box, 3, 2);
             } else {
-                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hudColourHi, &g_hudColourHi, 30.0f, 1.25f, 9, kBar_bb8,
+                ((CHudSprite *)e->m_00)->SetText(&pos, &g_hud.colourHi, &g_hud.colourHi, 30.0f, 1.25f, 9, kBar_bb8,
                                               &pivot, buf);
             }
             break;

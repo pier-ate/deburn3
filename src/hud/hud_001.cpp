@@ -40,9 +40,9 @@ void CCrashBreakerWidget::SetButton()
 void CCrashBreakerWidget::SetLabel(bool bonus)
 {
     CVec2 pos(m_icon->size.x + m_icon->pos.x + 5.0f, -10.0f);
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
     CVec4 colour2;
-    colour2 = g_hudColourLo;
+    colour2 = g_hud.colourLo;
     CVec2 pivot(0.0f, 0.6f);
     m_label->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot,
                      g_textBank->strings[0x8A4 + (bonus ? 1 : 0)]);
@@ -69,9 +69,9 @@ void CCrashBreakerWidget::SetCount()
     }
     IntToWStr(text, count, 1, 0);
 
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
     CVec4 colour2;
-    colour2 = g_hudColourHi;
+    colour2 = g_hud.colourHi;
     CVec2 pivot(0.0f, 0.6f);
     CVec2 pos(x, -10.0f);
     m_counter->SetText(&pos, &colour, &colour2, 45.0f, 1.25f, 0x21, FLT_MAX, &pivot, m_text);
@@ -112,7 +112,7 @@ bool CCrashBreakerWidget::Init(int player, int anchor, int flags)
     bar->v = texScale / width * 27.0f;
     bar->pos = CVec2(-30.0f, -10.0f) - CVec2(width, 27.0f) * CVec2(0.0f, 0.6f);
     bar->size = CVec2(width, 27.0f);
-    bar->colour = g_hudBarColour;
+    bar->colour = g_hud.barColour;
     bar->draw = HudDrawBar;
     return true;
 }

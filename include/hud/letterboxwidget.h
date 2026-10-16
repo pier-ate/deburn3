@@ -32,8 +32,8 @@ public:
 // has it in pad124).
 inline int RaceMessageId(const CRaceProgress *p) { return *(const int *)((const char *)p + 0x250); }
 
-// CHud+0xE0: a flag byte the letterbox sets (and hud_009's CHud code clears). It lies inside what
-// hudwidget.h calls players[2], so it is reached through this accessor (MERGE ITEM).
+// CHud+0xE0: a flag byte the letterbox sets (and hud_009's CHud code clears). It is hudwidget.h's
+// CHud::padE0, reached through this accessor (MERGE ITEM: a real bool member).
 inline bool &HudLetterboxFlag(CHud *hud) { return *(bool *)((char *)hud + 0xE0); }
 
 // The texture drawn on the bars (0x00464658) and the unit UV rectangle (0x0056FD98 / 0x0056FDA0).

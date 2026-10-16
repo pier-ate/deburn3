@@ -39,14 +39,14 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     uv[1] = v * size.y / size.x;
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
-    bar->colour = g_hudBarColour;
+    bar->colour = g_hud.barColour;
     bar->draw = HudDrawBar;
 
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
         CVec2 pivot(1.0f, g_hudFont->baseline);
         CVec2 pos(-18.0f, kBarHeight * -0.3f);
-        m_sprites[UNIT]->SetText(&pos, &colour, &g_hudColourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX,
+        m_sprites[UNIT]->SetText(&pos, &colour, &g_hud.colourHi, kUnitHeight, 1.25f, 0x11, FLT_MAX,
                                  &pivot, unitText);
     }
 
@@ -60,9 +60,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     *npy = y;
     np.x = x;
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hudColourLo, &colour, 48.0f, 1.5f, 0x31,
+        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x31,
                                    FLT_MAX, &pivot, m_text);
     }
     m_shownSpeed = 0.0f;
@@ -80,9 +80,9 @@ void CSpeedWidget::Update(float dt)
         else
             speed = car->speed * 3.6f;          // m/s to km/h
         FormatInt(m_text, (int)speed);
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);
-        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hudColourLo, &colour, 48.0f, 1.5f, 0x71,
+        m_sprites[NUMBER]->SetText(&m_numberPos, &g_hud.colourLo, &colour, 48.0f, 1.5f, 0x71,
                                    FLT_MAX, &pivot, m_text);
         m_shownSpeed = m_car->speed;
     }

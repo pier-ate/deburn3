@@ -26,7 +26,7 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
+    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, 27.0f, 1.0f, 9, FLT_MAX, &pivot,
                               g_textBank->strings[TEXT_TIMER_LABEL]);
 
     CHudSprite *label = m_sprites[LABEL];
@@ -35,7 +35,7 @@ bool CTimerWidget::Init(int player, int anchor, int flags, bool blink)
     CHudSprite *bar = m_sprites[BAR];
     bar->v = 0.0f;
     bar->u = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) / size.x * size.y;
-    bar->Place(right, pivot, size, g_hudBarColour, HudDrawBar);
+    bar->Place(right, pivot, size, g_hud.barColour, HudDrawBar);
     Refresh();
     return true;
 }
@@ -77,12 +77,12 @@ void CTimerWidget::Refresh()
     Utf8ToUnicode(text, m_text, 8);
 
     CVec4 colour;
-    colour = g_hudColourLo;
-    CVec4 colour2 = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    colour = g_hud.colourLo;
+    CVec4 colour2 = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
     if (t < 11.0f) {
         float f = t - (int)t;
-        colour = Lerp(colour, g_hudColourHi, f);
-        colour2 = Lerp(colour2, g_hudColourMid, f);
+        colour = Lerp(colour, g_hud.colourHi, f);
+        colour2 = Lerp(colour2, g_hud.colourMid, f);
     }
 
     CVec2 pivot(1.0f, g_hudFont->baseline);

@@ -29,7 +29,7 @@ CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-// g_hudWhite: defined in src/hud/hud_009.cpp (tools/datadefs.py)
+// g_hud.white: defined in src/hud/hud_009.cpp (tools/datadefs.py)
 CVec2          g_hudAnchors[9];
 const int      g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 };
 int            g_language;

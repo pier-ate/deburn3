@@ -10,7 +10,7 @@ CPlayerCar     g_playerCars[2];
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo, g_hudTextColour;
+CHud g_hud;
 CVec2          g_hudAnchors[9];
 int            g_language;
 wchar_t        g_minusSign, g_decimalPoint;

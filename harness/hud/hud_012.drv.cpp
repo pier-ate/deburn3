@@ -11,7 +11,7 @@ extern const float g_k3A7F34 = 10.0f;   // 0x003A7F34
 CTextBank *g_textBank;
 UTF16 g_minusSign;
 CFont *g_hudFont;
-CVec4 g_hudWhite, g_hudBarColour, g_hudColourLo;
+CHud g_hud;
 float g_hudGridRight, g_hudGridLeft;
 static void (*volatile g_hudFp)();
 volatile int g_hudSink;

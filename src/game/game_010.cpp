@@ -148,8 +148,8 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
         cols[1].v = g_strikeColours[1].v;
         break;
     case 4:
-        cols[0].v = g_hudColourMid.v;
-        cols[1].v = g_hudColourLo.v;
+        cols[0].v = g_hud.colourMid.v;
+        cols[1].v = g_hud.colourLo.v;
         break;
     case 0:
         cols[0].v = g_colourWhite.v;
@@ -531,8 +531,8 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     case 5: {
         CVec4 from, to;
         if (style == 4) {
-            from = g_hudColourMid;
-            to = g_hudColourLo;
+            from = g_hud.colourMid;
+            to = g_hud.colourLo;
         } else {
             from = g_strikeColours[0];
             to = g_strikeColours[1];
@@ -577,8 +577,8 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
         cols[1] = g_colourWhite;
         break;
     case 4:
-        cols[0] = g_hudColourMid;
-        cols[1] = g_hudColourLo;
+        cols[0] = g_hud.colourMid;
+        cols[1] = g_hud.colourLo;
         break;
     case 5:
         cols[0] = g_strikeColours[0];

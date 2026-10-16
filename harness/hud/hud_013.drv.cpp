@@ -22,7 +22,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i)
 // ---- stand-ins for Func_58F80 (0x58F80) ----
 int g_language;
 UTF16 g_minusSign, g_decimalPoint;
-CVec4 g_hudColourLo;
+CHud g_hud;
 void *g_fe_4608F4;
 static volatile int g_fmtSink;
 static volatile float g_fmtF;
@@ -53,10 +53,9 @@ void *volatile g_pinDraw2D = (void *)&Draw2DImage;
 // ---- stand-ins for Init (0x58AD0) ----
 CRaceState g_raceState;
 float g_hudGridRight, g_hudGridLeft;
-CVec4 g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourMid;
 CTextBank *g_textBank;
-void *volatile harness_escape13[] = { &g_raceState, &g_hudBarColour, &g_hudColourHi,
-                                      &g_hudWhite, &g_hudColourMid, &g_textBank };
+void *volatile harness_escape13[] = { &g_raceState, &g_hud.barColour, &g_hud.colourHi,
+                                      &g_hud.white, &g_hud.colourMid, &g_textBank };
 static volatile int g_initI;
 static volatile float g_initF;
 static CVec2 *volatile g_initAl;

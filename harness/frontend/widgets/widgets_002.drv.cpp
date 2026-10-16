@@ -17,8 +17,8 @@ extern float g_fe_56FB98, g_fe_56FBC4, g_fe_56FBE8, g_fe_56FC40;
 float         g_audioTime;              // 0x004AE200
 CFont        *g_font;
 CVec4         g_feColourOne;
-CVec4         g_hudWhite;
-void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hudWhite, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
+CHud g_hud;
+void *volatile g_escape002[] = { &g_feTexDict.m_layers, &g_font, &g_feColourOne, &g_hud.white, &g_audioTime, &g_fe_56FB98, &g_fe_56FBC4, &g_fe_56FBE8, &g_fe_56FC40 };
 
 // 0x1C68C0 FeFree out of line (mem=EAX, layer=ECX, this on the stack, ret 4).
 void CFeTexDict::Free(int layer, void *mem)

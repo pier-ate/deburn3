@@ -645,7 +645,7 @@ void CStrikeIcon::CreateScoreObject(int score)
     tex1 = spr;
     CVec2 pivot(0.0f, 0.5f);
     // 0x1C1B20: the 2D library's SetupFontText (the same sprite type as CHudSprite).
-    ((CFeSpriteDef *)spr)->SetupFontText(g_font, &anchor, &pivot, &g_hudTextColour, (const unsigned short *)text,
+    ((CFeSpriteDef *)spr)->SetupFontText(g_font, &anchor, &pivot, &g_hud.textColour, (const unsigned short *)text,
                                          (PFN_FeSpriteDraw)StrikeScoreDraw, 32.0f);
     CStrikeText *t = (CStrikeText *)spr;
     t->timer = 0.0f;

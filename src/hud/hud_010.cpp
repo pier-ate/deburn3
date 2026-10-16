@@ -96,7 +96,7 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
 
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_POSITION]);
 
     float width;
@@ -111,7 +111,7 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
     bar->v = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hudBarColour;
+    bar->colour = g_hud.barColour;
     bar->draw = HudDrawBar;
     Refresh();
 
@@ -127,8 +127,8 @@ bool CPositionWidget::Init(int player, int anchor, int flags, bool flashLead, bo
                     number->size.y * totalPivot.y + number->pos.y);
         m_sprites[LABEL]->pos = CVec2(pos.x, m_sprites[LABEL]->pos.y);
     }
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
-    m_sprites[TOTAL]->SetText(&pos, &colour, &g_hudColourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+    m_sprites[TOTAL]->SetText(&pos, &colour, &g_hud.colourHi, kHudTextHeight, 1.5f, 1, FLT_MAX,
                               &totalPivot, m_totalText);
     return true;
 }
@@ -162,8 +162,8 @@ void CPositionWidget::Refresh()
     CONV_STACK_THIS();
     float scale = m_pulse * 2.5f;
     CVec4 colour;
-    colour = g_hudColourLo;
-    CVec4 colour2 = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    colour = g_hud.colourLo;
+    CVec4 colour2 = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
     CRaceProgress *progress = m_progress;
     if (m_useSlot)
         m_shownPos = *(int *)((char *)progress + 4);
@@ -185,8 +185,8 @@ void CPositionWidget::Refresh()
         }
         m_leadFlash = t;
         scale = f * f * 0.25f;
-        colour = Lerp(colour, g_hudColourHi, f);
-        colour2 = Lerp(colour2, g_hudColourMid, f);
+        colour = Lerp(colour, g_hud.colourHi, f);
+        colour2 = Lerp(colour2, g_hud.colourMid, f);
     }
     m_totalText[1] = (wchar_t)(m_shownCount + '0');
     m_posText[0] = (wchar_t)(m_shownPos + '0');

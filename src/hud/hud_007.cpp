@@ -35,7 +35,7 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
 
     CVec2 pivot(1.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_sprites[LABEL]->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX,
+    m_sprites[LABEL]->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX,
                               &pivot, g_textBank->strings[TEXT_LAP]);
     Refresh();
 
@@ -58,7 +58,7 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     uv[0] = texScale / size.x * size.y;
     CVec2 origin(30.0f, 14.0f);
     CVec2 piv(1.0f, 0.5f);
-    bar->Place(origin, piv, size, g_hudBarColour, HudDrawBar);
+    bar->Place(origin, piv, size, g_hud.barColour, HudDrawBar);
     return true;
 }
 
@@ -98,8 +98,8 @@ void CLapWidget::Refresh()
     m_shownLaps = m_progress->numLaps;
     m_totalText[1] = (wchar_t)(m_shownLaps + '0');
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
-        m_sprites[TOTAL]->SetText(&pos, &colour, &g_hudColourHi, kHudTextHeight, 1.5f, align,
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+        m_sprites[TOTAL]->SetText(&pos, &colour, &g_hud.colourHi, kHudTextHeight, 1.5f, align,
                                   FLT_MAX, &pivot, m_totalText);
     }
 
@@ -117,8 +117,8 @@ void CLapWidget::Refresh()
     m_shownLap = MinInt(MaxInt(0, m_progress->lap), last);
     m_currentText[0] = (wchar_t)(m_shownLap + '1');
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
-        m_sprites[CURRENT]->SetText(&pos, &g_hudColourLo, &colour, height, 1.5f, align,
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
+        m_sprites[CURRENT]->SetText(&pos, &g_hud.colourLo, &colour, height, 1.5f, align,
                                     FLT_MAX, &pivot, m_currentText);
     }
 

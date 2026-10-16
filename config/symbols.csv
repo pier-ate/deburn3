@@ -5798,3 +5798,9 @@ address,name,kind,convention,confidence,source,notes
 0x003A3408,g_k3A3408,data,,high,xbedata,const float 5000.0f (AwardTotal award-1 score)
 0x003A35E4,g_k3A35E4,data,,high,xbedata,const float 20000.0f (AwardTotal award-3 score)
 0x00189150,CEnvironment::SpawnSunFlare,function,this=EAX,medium,sv72_02,calls SetupFlareA 0x32DC0 with EAX=sun-dir block and EDI=entry colour block
+0x0054FA00,g_hud.barColour,data,,likely,src/hud/hud_008.cpp,CHud+0x100 CVec4 (1;1;1;1)
+0x0054FA10,g_hud.textColour,data,,likely,src/hud/hud_008.cpp,CHud+0x110 CVec4 (249;249;128)/255
+0x0054FA20,g_hud.colourHi,data,,likely,src/hud/hud_008.cpp,CHud+0x120 CVec4 (240;120;0)/255
+0x0054FA30,g_hud.white,data,,likely,src/hud/hud_008.cpp,CHud+0x130 CVec4 (141;185;255)/255 light blue
+0x0054FA40,g_hud.colourMid,data,,likely,src/hud/hud_008.cpp,CHud+0x140 CVec4 (194;41;35)/255
+0x0054FA50,g_hud.colourLo,data,,likely,src/hud/hud_008.cpp,CHud+0x150 CVec4 (249;240;40)/255

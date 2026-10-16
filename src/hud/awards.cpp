@@ -52,12 +52,12 @@ bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
     bar->v = texScale / size.x * size.y;
     bar->pos = CVec2(-30.0f, 14.0f) - size * CVec2(0.0f, 0.5f);
     bar->size = size;
-    bar->colour = g_hudBarColour;
+    bar->colour = g_hud.barColour;
     bar->draw = HudDrawBar;
 
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(0.0f, kHudTop - 22.0f);
-    m_label->SetText(&pos, &g_hudWhite, &g_hudWhite, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
+    m_label->SetText(&pos, &g_hud.white, &g_hud.white, kSafeMarginY, 1.0f, 9, FLT_MAX, &pivot,
                      g_textBank->strings[text]);
     Refresh();
     return true;
@@ -95,10 +95,10 @@ void CAwardsWidget::Refresh()
     m_shownThresholds = m_progress->thresholds;
     float x = m_label->size.x + m_label->pos.x;
     {
-        CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+        CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
         CVec2 pivot(0.0f, g_hudFont->baseline);
         CVec2 pos(x + 8.0f, 47.0f);
-        m_count->SetText(&pos, &g_hudColourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
+        m_count->SetText(&pos, &g_hud.colourLo, &colour, kHudTextHeight, 1.5f, 1, FLT_MAX,
                          &pivot, m_countText);
     }
     if (!m_icons)
@@ -133,12 +133,12 @@ void CAwardsWidget::Refresh()
     CVec2 pos(0.0f, m_label->size.y + m_label->pos.y + 2.0f);
     CHudSprite *spr = m_next;
     // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudTextColour,
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hud.textColour,
                                          (const unsigned short *)name, (PFN_FeSpriteDraw)g_hudFontTextDraw, height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);
     spr = m_nextCount;
     pos.x = (float)(int)(m_next->size.x + m_next->pos.x);
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hudTextColour,
+    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &pos, &zero, &g_hud.textColour,
                                          (const unsigned short *)m_nextText, (PFN_FeSpriteDraw)g_hudFontTextDraw,
                                          height);
     spr->textScale = CVec2(2.0f / spr->size.x, 2.0f / spr->size.y);

@@ -1268,8 +1268,8 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
         o.x = -b;  o.y = -sprY;
         Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
     }
-    CVec4 cHi = g_hudTextColour * spr->colour;
-    CVec4 cLo = g_hudColourLo * spr->colour;
+    CVec4 cHi = g_hud.textColour * spr->colour;
+    CVec4 cLo = g_hud.colourLo * spr->colour;
     const float *lastX1 = &g_2dCorners[2 * n - 1].x;
     float x0 = g_2dCorners[0].x;
     float span = *lastX1 - x0;

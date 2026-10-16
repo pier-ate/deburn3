@@ -55,7 +55,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
 
     CVec4 dim, lit;
     dim.v = _mm_mul_ps(_mm_load_ps(s_boostTint), spr->colour.v);
-    lit.v = _mm_mul_ps(g_hudColourLo.v, spr->colour.v);
+    lit.v = _mm_mul_ps(g_hud.colourLo.v, spr->colour.v);
     CVec2 verts[7];
     for (int i = 0; i < 7; i++)
         verts[i] = CVec2(s_boostVerts[i][0] * spr->size.x, spr->size.y * s_boostVerts[i][1]);

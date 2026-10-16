@@ -375,7 +375,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             if (!TAG_PROGRESS((void *)c)->EitherMet(TAG_PROGRESS((void *)b))) {
                 col1 = kTagOrange;
                 if (b != TAG_COMBO((void *)c)->CurrentEvent()) {
-                    col1 = g_hudTextColour;
+                    col1 = g_hud.textColour;
                     col1.x *= kTagDim.x;
                     col1.y *= kTagDim.y;
                     col1.z *= kTagDim.z;
@@ -398,7 +398,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
                 if (mine) {
                     col1 = kTagOrange;
                 } else {
-                    col1 = g_hudTextColour;
+                    col1 = g_hud.textColour;
                     col1.x *= kTagDim.x;
                     col1.y *= kTagDim.y;
                     col1.z *= kTagDim.z;
@@ -437,8 +437,8 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         }
         col1.w = alpha > 1.0f ? 1.0f : alpha;
     } else {
-        col1 = g_hudWhite;
-        if (money < 0x9C5 || (col1 = g_hudColourLo, 10000 < money)) {
+        col1 = g_hud.white;
+        if (money < 0x9C5 || (col1 = g_hud.colourLo, 10000 < money)) {
             col1.x *= kTagDim.x;
             col1.y *= kTagDim.y;
             col1.z *= kTagDim.z;
@@ -521,7 +521,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
             u = 0.5f;
         float base = u * 16.0f + sy;
         if (0.1f < TAG_BUMP((void *)b)) {
-            col2 = g_hudTextColour;
+            col2 = g_hud.textColour;
             col2.x *= kTagDim.x;
             col2.y *= kTagDim.y;
             col2.z *= kTagDim.z;

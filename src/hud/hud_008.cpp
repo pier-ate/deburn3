@@ -33,12 +33,12 @@ void __stdcall ShowRaceTime(CTimeWidget *w, float time)
     FormatRaceTime(time, (UTF16 *)((char *)w + 0x40));
     CHudSprite *bar = w->m_24;
     float bx = bar->pos.x, bw = bar->size.x, by = bar->pos.y;
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
     {
         CVec2 pivot(0.0f, 0.5f);
         {
             CVec2 pos(bw + bx - g_k388E90, g_hudSmall + by - g_k388F08);
-            w->m_20->SetText(&pos, &colour, &g_hudColourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
+            w->m_20->SetText(&pos, &colour, &g_hud.colourHi, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, (const wchar_t *)((char *)w + 0x40));
         }
     }
     if (w->m_cc)
@@ -92,7 +92,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
         bar->v = texScale * (size.y / size.x);
         bar->pos = CVec2(-30.0f, m_d0) - size * CVec2(0.0f, 0.5f);
         bar->size = size;
-        bar->colour = g_hudBarColour;
+        bar->colour = g_hud.barColour;
         bar->draw = HudDrawBar;
         m_d0 += 31.0f;
     } else {
@@ -113,7 +113,7 @@ bool CTimeWidget::Init(int player, int anchor, int flags, bool hasBar, bool b)
     bar2->v = texScale2 * (size2.y / size2.x);
     bar2->pos = CVec2(-30.0f, m_d0) - size2 * CVec2(0.0f, 0.5f);
     bar2->size = size2;
-    bar2->colour = g_hudBarColour;
+    bar2->colour = g_hud.barColour;
     bar2->draw = HudDrawBar;
 
     float t = m_racer->time;
@@ -227,14 +227,14 @@ void __stdcall UpdateRaceTimeView(SRaceTimeView *w)
     }
     FormatRaceTime(time, w->text);
     float x = w->m_30->size.x + w->m_30->pos.x - g_k388E90;
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.75f);
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.75f);
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(x, g_hudSmall - g_k388F08);
-    w->m_2c->SetText(&pos, &g_hudColourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
+    w->m_2c->SetText(&pos, &g_hud.colourLo, &colour, 30.0f, 1.25f, 0x61, FLT_MAX, &pivot, w->text);
     if (showText) {
         CVec2 p2(0.0f, 0.0f);
         CVec2 pv(0.0f, 0.5f);
-        w->m_28->SetText(&p2, &g_hudWhite, &g_hudWhite, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pv,
+        w->m_28->SetText(&p2, &g_hud.white, &g_hud.white, g_hudHeight, 1.0f, 0x49, x - 2.0f, &pv,
                          g_textBank->strings[0x7E7]);
     } else {
         CVec2 pos2(0.0f, 0.0f);
@@ -355,26 +355,26 @@ void CHud::Construct()
     float s;
     v.x = 255.0f; v.y = 255.0f; v.z = 220.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0xF0) = v * s;
+    colourF0 = v * s;
     v.x = 249.0f; v.y = 249.0f; v.z = 128.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0x110) = v * s;
+    textColour = v * s;
     v.x = 240.0f; v.y = 120.0f; v.z = 0.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0x120) = v * s;
+    colourHi = v * s;
     v.x = 0.0f; v.y = 0.0f; v.z = 0.0f; v.w = 0.75f;
-    *(CVec4 *)((char *)this + 0x160) = v;
+    colour160 = v;
     v.x = 1.0f; v.y = 1.0f; v.z = 1.0f; v.w = 1.0f;
-    *(CVec4 *)((char *)this + 0x100) = v;
+    barColour = v;
     v.x = 141.0f; v.y = 185.0f; v.z = 255.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0x130) = v * s;
+    white = v * s;
     v.x = 194.0f; v.y = 41.0f; v.z = 35.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0x140) = v * s;
+    colourMid = v * s;
     v.x = 249.0f; v.y = 240.0f; v.z = 40.0f; v.w = 255.0f;
     s = 1.0f / 255.0f;
-    *(CVec4 *)((char *)this + 0x150) = v * s;
+    colourLo = v * s;
     HudResetSigns();
     m_178 = 1;
 }

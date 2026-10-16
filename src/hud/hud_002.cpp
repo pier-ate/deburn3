@@ -71,7 +71,7 @@ void CCountdownWidget::Refresh()
     int seconds = (int)timeLeft;
     float size = 66.0f;
     CVec4 colour;
-    colour = g_hudTextColour;
+    colour = g_hud.textColour;
     if (seconds <= 5 && seconds >= 1) {
         int value = seconds;
         wchar_t *out = m_text;

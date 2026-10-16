@@ -55,7 +55,7 @@ struct CHudSprite
 
     // 0x0004E3B0 (this on the stack, extent=ECX, scale=EDX, origin=ESI, ctx=EDI, ret 4; C_vt_003AB32C):
     // a pop-up bar: size = extent, pos = origin - extent * scale, u/v/+0x28 hold the draw callback's
-    // context (timer, owner pointer, last value), colour = g_hudBarColour. Parameter order (origin first)
+    // context (timer, owner pointer, last value), colour = g_hud.barColour. Parameter order (origin first)
     // from the caller's set-up order (0x4EDC0); it gives the game's ESI/EDX homes.
     void SetPopupBar(const CVec2 *origin, const CVec2 *extent, const CVec2 *scale, void *ctx);
 
@@ -161,8 +161,19 @@ typedef char CheckSize_CHudPlayer[sizeof(CHudPlayer) == 0x70 ? 1 : -1];
 
 struct CHud
 {
-    CHudPlayer players[3];      // 0x000
-    char       pad150[0x170 - 0x150];
+    CHudPlayer players[2];      // 0x000
+    char       padE0[0xF0 - 0xE0];  // 0x0E0 letterbox flag byte (HudLetterboxFlag, hud/letterboxwidget.h)
+    // The HUD palette, filled by Construct (0x526C0). The widgets read it by absolute address
+    // (push 0x54FA30 = &g_hud.white); as members of g_hud, not separate globals (esc130).
+    // Values as Construct sets them (RGBA / 255); the names come from the users, not the colours.
+    CVec4      colourF0;        // 0x0F0 (255, 255, 220, 255) cream
+    CVec4      barColour;       // 0x100 0x54FA00 (1, 1, 1, 1) white (was g_hudBarColour)
+    CVec4      textColour;      // 0x110 0x54FA10 (249, 249, 128) pale yellow; font text: awards, ... (was g_hudTextColour)
+    CVec4      colourHi;        // 0x120 0x54FA20 (240, 120, 0) orange (was g_hudColourHi)
+    CVec4      white;           // 0x130 0x54FA30 (141, 185, 255) light blue, not white (was g_hudWhite)
+    CVec4      colourMid;       // 0x140 0x54FA40 (194, 41, 35) red; hud_016 timer blink (was g_hudColourMid)
+    CVec4      colourLo;        // 0x150 0x54FA50 (249, 240, 40) yellow (was g_hudColourLo)
+    CVec4      colour160;       // 0x160 (0, 0, 0, 0.75) shadow
     int        layoutMode;      // 0x170 number of player views (2 = split screen: widgets scale to 0.75)
     int        m_174;           // 0x174 the game mode's HUD layout (CTaskMode::HudLayout)
     int        m_178;           // 0x178 set-up stage (0x17 once CHud::Setup has run)
@@ -298,15 +309,7 @@ extern int g_hudMaxSprites;             // 0x004A1D3C
 extern int g_hudMaxPools;               // 0x004A1D40
 extern float g_hudGridRight;            // 0x0054F374
 extern float g_hudGridLeft;             // 0x0054F394
-// The HUD palette is not a set of separate globals: 0x54FA00..0x54FA5F lies inside g_hud (0x54F900, sizeof
-// 0x17C); CHud::Construct 0x526C0 fills this+0xF0..+0x160 and the widgets read the same bytes by absolute
-// address (mvploop35). The MVP link (tools/mvplink.py redirect_interiors, mvploop42) points these names at
-// g_hud+offset. MERGE ITEM: make these CHud members (pad150 -> palette).
-extern CVec4 g_hudBarColour;            // 0x0054FA00
-extern CVec4 g_hudTextColour;           // 0x0054FA10 (font text: awards, ...)
-extern CVec4 g_hudColourHi;            // 0x0054FA20
-extern CVec4 g_hudWhite;                // 0x0054FA30
-extern CVec4 g_hudColourMid;            // 0x0054FA40 (hud_016 timer blink)
-extern CVec4 g_hudColourLo;            // 0x0054FA50
+// The HUD palette (0x54FA00..0x54FA5F) is CHud's colour members (g_hud.barColour ...), not separate globals:
+// it lies inside g_hud (0x54F900, 0x180 bytes), mvploop35, esc130.
 
 #endif

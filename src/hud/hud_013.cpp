@@ -63,7 +63,7 @@ void CHudWidget3AB3C8::Init()
         float y = (float)j * kHud013_90 + 120.0f;
         s->pos = CVec2(-30.0f, y) - size * CVec2(0.0f, 0.0f);
         s->size = size;
-        s->colour = g_hudBarColour;
+        s->colour = g_hud.barColour;
         s->draw = HudDrawBar;
         j++;
     }
@@ -74,16 +74,16 @@ void CHudWidget3AB3C8::Init()
     s->v = 19.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f) * (27.0f / 210.0f);
     s->pos = CVec2(-30.0f, 0.0f) - size * CVec2(0.0f, 0.0f);
     s->size = size;
-    s->colour = g_hudBarColour;
+    s->colour = g_hud.barColour;
     s->draw = HudDrawBar;
     CVec4 colA, colB;
     int id;
     if (g_raceState.racerPool[0].progress.finished) {
-        colA = g_hudColourHi;
-        colB = g_hudColourMid;
+        colA = g_hud.colourHi;
+        colB = g_hud.colourMid;
         id = 0x89c;
     } else {
-        colA = g_hudWhite;
+        colA = g_hud.white;
         CVec4 t;
         t.x = 0.2f;
         t.y = 0.4f;
@@ -207,13 +207,13 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
         CVec4 colA, colB;
         unsigned char flags;
         if (r == &g_raceState.racerPool[0]) {
-            colA = g_hudBarColour;
+            colA = g_hud.barColour;
             flags = 1;
         } else {
-            colA = g_hudWhite;
+            colA = g_hud.white;
             flags = 9;
         }
-        colB = g_hudWhite;
+        colB = g_hud.white;
         float y = (float)slot * kHud013_90 + 120.0f;
 
         if (r->progress.retired || (r->progress.kind == 2 && r->progress.ai->disabled)) {
@@ -235,7 +235,7 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
                 CVec2 anchor(kHud013_8c, y);
                 CVec2 pivot(1.0f, 0.0f);
                 CVec2 size(24.0f, 24.0f);
-                icon->Place(anchor, pivot, size, g_hudBarColour, (HudDrawFn)Draw2DImage);
+                icon->Place(anchor, pivot, size, g_hud.barColour, (HudDrawFn)Draw2DImage);
             }
         } else {
             // Distance text.
@@ -289,14 +289,14 @@ void __stdcall Func_58F80(CHudWidget3AB3C8 *w)
             HudNCat(buf, unitText, 0x20);
 
             if (behind) {
-                colA = g_hudColourHi;
-                colB = g_hudColourMid;
+                colA = g_hud.colourHi;
+                colB = g_hud.colourMid;
             } else if (r == &g_raceState.racerPool[0]) {
-                colA = g_hudBarColour;
-                colB = g_hudColourLo;
+                colA = g_hud.barColour;
+                colB = g_hud.colourLo;
             } else {
-                colA = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
-                colB = g_hudColourHi;
+                colA = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
+                colB = g_hud.colourHi;
             }
             CVec2 tpos(kHud013_8c, y);
             CVec2 tpivot(1.0f, 0.0f);

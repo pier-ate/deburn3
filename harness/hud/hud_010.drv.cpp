@@ -11,7 +11,6 @@ CRaceState     g_raceState;
 CPlayerCar     g_playerCars[2];
 int            g_numPlayers;
 float          g_hudGridRight, g_hudGridLeft;
-CVec4          g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourLo, g_hudColourMid;
 CVec2          g_hudAnchors[9];
 const int      g_hudStateMasks[7] = { 0, 1, 2, 4, 8, 15, 0 };
 int            g_language;

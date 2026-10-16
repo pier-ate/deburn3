@@ -419,9 +419,9 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
     Raw<int>(0x10) = 0;
     Raw<signed char>(0x6d) = -1;
     Raw<signed char>(0x6e) = two + 1;
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, 0.25f);
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, 0.25f);
     CVec4 colour2;
-    colour2 = g_hudColourHi;
+    colour2 = g_hud.colourHi;
     CVec2 pivot(0.0f, 0.5f);
     CVec2 pos(45.0f, g_fe_570848);
     ((CFeSprite *)m_sprites[0])->SetText(&pos, &colour, &colour2, 27.0f, 1.25f, 1, FLT_MAX, &pivot, text);
@@ -569,8 +569,8 @@ void C_vt_003AB4C0::Func_CA700(int pos, bool last)
     CONV_STACK(last);
     UTF16 *text = last ? Raw<UTF16 *>(0x4C) : Raw<UTF16 *>(0x48);
     CVec4 base;
-    base = g_hudColourLo;
-    CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
+    base = g_hud.colourLo;
+    CVec4 colour = Lerp(g_hud.colourLo, g_hud.colourHi, g_k3A55F8);
     FormatMoney(text, pos);
     if (!g_sfx.m_countBusy) {
         g_sfx.Play(0, 0x5B5CED8476000000ui64, 0.25f, 1.0f, false, 0.0f);
