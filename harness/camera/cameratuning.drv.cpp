@@ -250,11 +250,20 @@ float __stdcall AILaneOffset(CAISegHolder *lane, unsigned short seg, const CVec4
     return g_fsink;
 }
 
+// The real 0x1AD4A0 reaches BlockContains 0x19D7F0, which clobbers XMM0..XMM3 (not XMM4+).
+static __declspec(noinline) void WsaXmmBusy4()
+{
+    __asm xorps xmm0, xmm0
+    __asm xorps xmm1, xmm1
+    __asm xorps xmm2, xmm2
+    __asm xorps xmm3, xmm3
+}
 // 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
+    WsaXmmBusy4();
     int r = g_sink2 % (int)stream;        // leaf, but clobbers EAX/ECX/EDX and no XMM
     g_sink3 = (int)pos << r;
     return (char)r;
@@ -266,11 +275,14 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
     CONV_STACK(seg); CONV_STACK(cb); CONV_STACK(range);
     ALIGN_NEED();
     g_sink = (int)seg;
+    int k = g_sink3;
     g_fp();
     range[1] = 1.0f;
-    g_sink2 = (int)this + (int)cb;
+    g_sink2 = (int)this + (int)cb + k;
     g_fp();
-    g_sink3 = (int)this;
+    g_sink3 = (int)this + k;
+    g_fp();
+    g_sink = k;
 }
 
 // 0x175570: ECX unused, id in EDX, idx and ctx on the stack, ret 8 (a plain __fastcall: pinned).

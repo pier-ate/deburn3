@@ -887,7 +887,7 @@ CVec4 CMoveSegment::RecipExtent() const
     return r;
 }
 
-// FUNCTION: 0x001631e0  (NONMATCHING: same as 0x1630D0: hidden return pointer in EBX from the stack and FLT_MAX in XMM4 at entry in the game; see there)
+// FUNCTION: 0x001631e0  (NONMATCHING: return slot/EBX and Cast this=EDI now = game; left: game hoists FLT_MAX into XMM4 at entry and keeps the else-path compare, ours jump-threads it, ws = imul ecx + lea esi vs mov esi,ecx/imul/add; tried: Cast stand-in with a later local (this ESI->EDI, 67->46), WorldSectionAt stand-in clobbering XMM0-3 only, range[1] read directly instead of best; suspect: best/FLT_MAX source shape; best score 46)
 // The short variant of SnapToGroundShort: the segment runs from 5 m above the position down to it.
 CVec4 SnapToGroundShort(const CVec4 *pos, int stream)
 {
