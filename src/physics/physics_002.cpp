@@ -1786,7 +1786,7 @@ void CPartDyn::Func_12C530(float t)
     }
 }
 
-// FUNCTION: 0x0012c670 (NONMATCHING instruction stream and branch layout match; register homes differ: the game has the part table in EDX, the loop counter in ECX and the pose pointer in ESI where we put them in ECX/EDX/ECX-EDI (so SIB order [esi+edi] vs [edi+ecx], and pose+bump add operand order); tried: cached vs re-read pose pointer, *f = *f + bump, int-cast address, counter declared outside, dir declared after src)
+// FUNCTION: 0x0012c670 (NONMATCHING m_pose->m_f90[i] += bump in loop 1 fixed the counter/offset/pose homes (64 -> 45); left: SIB order [edi+esi]/[ecx+edx] vs game [esi+edi]/[edx+ecx], loop 2 loads *f before bump (game bump first), game copies the part table into ECX before the second loop, and ours folds 0.5*0.02 across a (game multiplies 0.5, a, 0.02 in turn); tried: *f += bump / bump + *f in loop 2, (r+1)*0.5 as a separate statement (fixes the fold but flips loop 1's add order, 49), cached vs re-read pose pointer, int-cast address, counter declared outside; suspect: expression canonicalisation order tied between the two loops; best score 45)
 // Wears the part pose: every slot whose face (pose row dot the +0x150 direction) points against it
 // gets a clamped bump from the impact strength a, and once the strength passes the model's mean
 // threshold the second set of slots gets a randomised bump.
@@ -1798,8 +1798,7 @@ void CPartDyn::Func_12C670(float a)
         float d = dir->Dot(*(CVec4 *)((int)m_pose + i * 0x40 + 0x1b0));
         if (d < 0.0f) {
             float bump = MinF(a * 0.002f, 0.1f);
-            float *f = (float *)((char *)m_pose + 0xf90 + i * 4);
-            *f = *f + bump;
+            m_pose->m_f90[i] += bump;
         }
         src = (char *)m_owner->m_40;
     }
