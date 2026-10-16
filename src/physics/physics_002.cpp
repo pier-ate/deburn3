@@ -385,7 +385,7 @@ extern CVec4 g_boxScaleB6;          // 0x0040AF30 (0, 0.7, 0)
 extern CVec4 g_boxScaleOne;         // 0x0040AF90 (1, ...)
 
 // CPartFxEnd::PartAnchor(wide, true) open-coded (the game expands it inside GetBox).
-static __forceinline CVec4 ModelAnchor(SPartModelFx *m, bool wide)
+static __forceinline CVec4 ModelAnchor(CPartFxEnd *e, bool wide, unsigned char fromModel = 1)
 {
     int idx, other;
     if (wide) {
@@ -396,9 +396,18 @@ static __forceinline CVec4 ModelAnchor(SPartModelFx *m, bool wide)
         idx = 0;
     }
     CVec4 v;
-    float s = m->scale[idx];
-    CVec4 t = m->ent[idx].a * s;
-    v = Vec4Add(m->ent[idx].b, t);
+    if (fromModel) {
+        SPartModelFx *m = e->m_model;
+        float s = m->scale[idx];
+        CVec4 t = m->ent[idx].a * s;
+        v.v = _mm_add_ps(m->ent[idx].b.v, t.v);
+    } else {
+        float s = e->m_model->scale[idx];
+        CMatrix *mat = &e->m_pose->mats[0x1C + idx];
+        CVec4 t = mat->row[0] * s;
+        v.v = _mm_add_ps(mat->row[1].v, t.v);
+    }
+    SPartModelFx *m = e->m_model;
     float d = m->ent[other].b.y - m->ent[idx].b.y;
     if (wide)
         d *= 0.4f;
@@ -445,14 +454,14 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
     case 0:
     case 1:
     {
-        CVec4 a = ModelAnchor(e->m_model, true);
+        CVec4 a = ModelAnchor(e, true);
         ext.z = a.z;
         break;
     }
     case 4:
     case 5:
     {
-        CVec4 a = ModelAnchor(e->m_model, false);
+        CVec4 a = ModelAnchor(e, false);
         ext.z = a.z;
         ext.y = (pos.z - a.z) * 0.5f + pos.y;
         break;
@@ -496,7 +505,7 @@ static __forceinline void GetBoxFrom(CPhysicsDebug *self, int part, const CVec4 
 #endif
 }
 
-// FUNCTION: 0x00128D40 (NONMATCHING instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add)
+// FUNCTION: 0x00128D40 (NONMATCHING instruction stream, branch layout and min/max asm match; register homes differ: the game loads pos into xmm1 and the selected scale into xmm0 (we swap them), and copies the model pointer into EDX/EDI around the anchor sums (mov edx,eax; mov edi,eax) where we reuse EAX, which also permutes the tmp.x/y/z integer-move registers; tried: CVec4 vs __m128 scale, pos assign vs construct, open-coded vs helper PartAnchor, Vec4Add, ModelAnchor as a full PartAnchor copy re-reading e->m_model (no change); suspect: frame 0x54 vs 0x44 = GetBoxFrom's const CVec4 &anchor keeps the PartPos temporary live, the game shares that return slot with the anchor CVec4 a at esp+0x40: try anchor by value or GetBox's own body with pos = PartPos(part); best score 67)
 void CPhysicsDebug::GetBox(int part, CDebugBox *out)
 {
     GetBoxFrom(this, part, ((CPartFx *)this)->PartPos(part), out);
