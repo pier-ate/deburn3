@@ -1405,7 +1405,7 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// FUNCTION: 0x00164c80 (NONMATCHING: this=EDI, query=EBX and the call chain match but the Query stand-in takes ctx on the stack (original EDX) and the ctx struct lands at esp+0x40 instead of sharing the negation temporary at esp+0x30; tried: ctx declared first/late, real Query copy, CONV_STACK on args)
+// FUNCTION: 0x00164c80 (NONMATCHING: frame 0x44 and slots = game since ctx moved into a block; left: Reach 0x164DB0 gets this pushed on the stack (game this=ESI, lea esi) so its call set-up and the v copy-back order differ, and ctx.m_best=0 is stored after the m_pos copy; tried: ctx block scope (62->54), CONV_STACK(pa) in Reach (pa had taken ESI), dir load before e in Reach; suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 54)
 // Best flow weight of the entries near the query: the replay path first tries the reversed direction
 // against the owner's key context and returns its non-zero result outright (this=EAX, two stack
 // args, ret 8).
@@ -1415,7 +1415,6 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
     CONV_STACK(b);
     float x = 0.0f;
     CFlowKeyCar *owner;
-    CFlowQueryCtx ctx;
     if (g_race.IsShowingReplay()) {
         CVec4 v = query[1];
         v = -v;
@@ -1425,12 +1424,15 @@ float CFlowRecord::Func_164C80(const CVec4 *query, const void *b)
             return x;
     }
     owner = *(CFlowKeyCar **)pad1000;
-    ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
-    ctx.m_owner = owner;
-    ctx.m_best = 0.0f;
-    ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
-    FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
-    return ctx.m_best + x;
+    {
+        CFlowQueryCtx ctx;
+        ctx.m_pos = *(CVec4 *)((char *)owner->m_live + 0x30);
+        ctx.m_owner = owner;
+        ctx.m_best = 0.0f;
+        ctx.m_live = !g_race.IsShowingReplay() && FLOWREC_BYTE(this, 0x1048);
+        FlowTreeQuery(this, query, (SphereQueryFn)FlowQueryCb, &ctx);
+        return ctx.m_best + x;
+    }
 }
 
 // Table of 20 attractor slots at 0x734FC0 (the slot array that CVehicleModelSet::m_fx1 declares at the same address),
@@ -1458,6 +1460,7 @@ extern float         g_flowReachSqB;        // 0x005A9288
 // distance of the entity from the ray each give a falloff factor; the kind picks the weight (this=ESI, ret 8).
 float CFlowRay::Reach(const void *pa, const void *pb)
 {
+    CONV_STACK(pa);
     float total = 0.0f;
     int count = g_flowSlotCount;
     if (count > 0) {
