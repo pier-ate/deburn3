@@ -1079,7 +1079,7 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
     return arg;
 }
 
-// FUNCTION: 0x00163d60  (NONMATCHING: same operations, but the game loads the three vectors up front into xmm0/xmm2/xmm3 and spills the 3.0 splat first; tried: forceinline DivSplat, locals for the vectors in several orders, named scalar locals, single expression, 7 variants)
+// FUNCTION: 0x00163d60  (NONMATCHING: same operations, but the game loads the three vectors up front into xmm0/xmm2/xmm3 and spills the 3.0 splat first; tried: forceinline DivSplat, locals for the vectors in several orders, named scalar locals, single expression, 7 variants; sv73_06: compound -=/*= chain, `Vec4Sub(..) * 3.0f` in one statement, inline float load1 divide, const-ref p0/p1/m1, raw __m128 all differ (24-36 diff lines); suspect: the game's source had another helper shape (Hermite-style tangent helper shared with BuildTangents/SmoothTangents) that loads all three operands first; best score 59)
 CVec4 CKey::Tangent(int i)
 {
     CKey *k = this + i;
