@@ -490,7 +490,8 @@ void CBootTask::Update()
         char *m = body;
         for (int i = 0; i < *(signed char *)(*(char **)(matrix + 0x40) + 0xd); i++) {
             float ang = (i & 1) ? d->m_228 : -d->m_228;
-            CMatrix rot = CMatrix::Rotation(BtVecAt(m, 0), ang);
+            CMatrix rot;
+            rot = CMatrix::Rotation(BtVecAt(m, 0), ang);
             CVec4 keep = BtVecAt(m, 0x30);
             BtMatAt(m, 0) = BtMatAt(m, 0) * rot;
             BtVecAt(m, 0x30) = keep;
@@ -498,8 +499,10 @@ void CBootTask::Update()
             m += 0x40;
         }
     }
-    CMatrix rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
-    CMatrix rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
+    CMatrix rotX;
+    rotX = CMatrix::Rotation(g_bootAxisX, d->m_220);
+    CMatrix rotY;
+    rotY = CMatrix::Rotation(g_bootAxisY, d->m_224);
     CMatrix both = rotX * rotY;
     both.GetQuat(BtVecAt(this, 0x1f0));
     BtVecAt(this, 0x200) = both.row[2] * -d->m_22c;
@@ -512,7 +515,8 @@ void CBootTask::Update()
             int idx = *(unsigned char *)(model + 0xadc + j);
             CVec4 axis = BtVecAt(this, (idx + 0x26) * 16);
             CVec4 keep = BtVecAt(m, 0x30);
-            CMatrix rot = CMatrix::Rotation(axis, *ang - *fadeOut);
+            CMatrix rot;
+            rot = CMatrix::Rotation(axis, *ang - *fadeOut);
             BtMatAt(m, 0) *= rot;
             BtVecAt(m, 0x30) = keep;
             *ang++ = *fadeOut++;

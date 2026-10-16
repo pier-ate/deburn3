@@ -109,12 +109,23 @@ void C_vt_003AA118::Update(CFlowPoseObj *obj, float dt)
     m.row[1] = g_vecY;
     m.row[2] = g_vecZ;
     m.row[3] = g_vecOrigin;
-    if (rz != 0.0f)
-        m = m * CMatrix::Rotation(m.row[2], rz);
-    if (ry != 0.0f)
-        m = m * CMatrix::Rotation(m.row[1], ry);
-    if (rx != 0.0f)
-        m = m * CMatrix::Rotation(m.row[0], rx);
+    // The game copies each Rotation result into `rot` and the product into `r` (esc119).
+    CMatrix rot;
+    if (rz != 0.0f) {
+        rot = CMatrix::Rotation(m.row[2], rz);
+        CMatrix r = m * rot;
+        m = r;
+    }
+    if (ry != 0.0f) {
+        rot = CMatrix::Rotation(m.row[1], ry);
+        CMatrix r = m * rot;
+        m = r;
+    }
+    if (rx != 0.0f) {
+        rot = CMatrix::Rotation(m.row[0], rx);
+        CMatrix r = m * rot;
+        m = r;
+    }
     m.row[3].x = a20;
     m.row[3].y = a24;
     m.row[3].z = a18;

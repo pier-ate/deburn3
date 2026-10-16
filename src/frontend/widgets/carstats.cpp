@@ -455,7 +455,8 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float y = m + b[2];
         float k = h * 0.3f;
         cam = CMatrix::Rotation(cam.row[1], (g_fe_3EB140[2] - g_fe_3EB140[1]) * u + g_fe_3EB140[1]);
-        CMatrix r2 = CMatrix::Rotation(cam.row[0], -5.0f);
+        CMatrix r2;
+        r2 = CMatrix::Rotation(cam.row[0], -5.0f);
         cam = cam * r2;
         a.x = b[0]; a.y = k; a.z = y;
         c.x = b[0] * -2.0f; c.y = k; c.z = y - 0.5f;
@@ -479,7 +480,8 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float z = b[6] - m;
         float hh = h * 0.9f;
         cam = CMatrix::Rotation(cam.row[1], 15.0f);
-        CMatrix r2 = CMatrix::Rotation(cam.row[0], 10.0f);
+        CMatrix r2;
+        r2 = CMatrix::Rotation(cam.row[0], 10.0f);
         cam = cam * r2;
         c.x = b[4] * -2.0f; c.y = hh; c.z = z;
         a.x = b[4]; a.y = hh; a.z = z;

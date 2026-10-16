@@ -49,8 +49,10 @@ void CGlobeMesh::Build()
             c *= 1.1428572f;
             pos[n] = Vec4Add(g_unitX * (lon * 2.0f), g_unitY * c);
 
-            CMatrix m1 = CMatrix::Rotation(g_unitY, lon * -180.0f);
-            CMatrix m2 = CMatrix::Rotation(m1.row[0], lat * 90.0f - 90.0f);
+            CMatrix m1;
+            m1 = CMatrix::Rotation(g_unitY, lon * -180.0f);
+            CMatrix m2;
+            m2 = CMatrix::Rotation(m1.row[0], lat * 90.0f - 90.0f);
             up[n] = m2.row[1];
             dir[n] = GlobeDirection(lon, lat);
             n++;

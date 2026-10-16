@@ -427,7 +427,8 @@ haveHold:
                 lim = neg;
             if (cap <= lim)
                 lim = cap;
-            CMatrix rot = CMatrix::Rotation(up, lim);
+            CMatrix rot;
+            rot = CMatrix::Rotation(up, lim);
             CVec4 vel;
             vel.x = car->m_B0.x;
             vel.y = car->m_B0.y;
@@ -447,7 +448,8 @@ haveHold:
                 d = 1.2f;
             d = car->m_3A78 + d;
             if (Abs(d) <= 17.0f) {
-                CMatrix rot = CMatrix::Rotation(up, d);
+                CMatrix rot;
+                rot = CMatrix::Rotation(up, d);
                 CVec4 pos;
                 pos = car->m_matrix->row[3];
                 *car->m_matrix *= rot;
@@ -3337,7 +3339,8 @@ void __stdcall Func_11D460(CVehicle *car, float dt)
         // The front wheels' frame: the car rotated about its up axis by the wheel angle (+0x14E0..+0x151C).
         CMatrix &steered = CarAt<CMatrix>(c, 0x14E0);
         steered = M;
-        CMatrix rot = CMatrix::Rotation(upAxis, CarAt<float>(c, 0x1164));
+        CMatrix rot;
+        rot = CMatrix::Rotation(upAxis, CarAt<float>(c, 0x1164));
         steered = rot * steered;
         CVec4 T0 = CarAt<CVec4>(c, 0x100);
         for (int i = 0; i < 4; i++) {

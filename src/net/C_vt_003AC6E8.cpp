@@ -2277,8 +2277,16 @@ CMatrix MatrixSlerp(const CMatrix &a, const CMatrix &b, float t, float *angleOut
         m2.row[3].x = 0.0f;
         m2.row[3].y = 0.0f;
         m2.row[3].z = 0.0f;
+        // The game copies the Rotation result into rot through the returned pointer (EAX):
+        // CMatrix::operator= inlined. Under this inline_depth(0) the assignment would be a call, so
+        // the rows are copied by hand through the temporary's address (a `const CMatrix &` copy
+        // reads the slot off ESP instead; a __forceinline helper drops the copy) (esc119).
         CMatrix rot;
-        rot = CMatrix::Rotation(axis, angle * t);
+        const CMatrix *rt = &CMatrix::Rotation(axis, angle * t);
+        rot.row[0].v = rt->row[0].v;
+        rot.row[1].v = rt->row[1].v;
+        rot.row[2].v = rt->row[2].v;
+        rot.row[3].v = rt->row[3].v;
         CMatrix prod = m2 * rot;
         r.row[0].v = prod.row[0].v;
         r.row[1].v = prod.row[1].v;

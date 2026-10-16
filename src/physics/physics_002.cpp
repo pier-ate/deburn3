@@ -3014,9 +3014,11 @@ void Func_12D640(SCarPartFx *fx)
     CVec4 posC1 = pf->PartMatrix(c).row[3];
     CMatrix ma = pf->PartMatrix(pairA);
     CMatrix mc = pf->PartMatrix(c);
-    CMatrix rotFull = CMatrix::Rotation(axis, angle);
+    CMatrix rotFull;
+    rotFull = CMatrix::Rotation(axis, angle);
     float half = angle * 0.5f;
-    CMatrix rotHalf = CMatrix::Rotation(axis, half);
+    CMatrix rotHalf;
+    rotHalf = CMatrix::Rotation(axis, half);
     HingeApply(fx, pairA, c, ma, mc, anchorA, rotFull, rotHalf);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
     CVec4 posA3 = pf->PartMatrix(pairA).row[3];
@@ -3043,10 +3045,13 @@ void Func_12D640(SCarPartFx *fx)
         axisB = axis3;
         angle = angle3;
     }
-    CMatrix rotFullB = CMatrix::Rotation(axisB, angle);
+    CMatrix rotFullB;
+    rotFullB = CMatrix::Rotation(axisB, angle);
     float halfB = angle * 0.5f;
-    CMatrix rotHalfB = CMatrix::Rotation(axisB, halfB);
-    CMatrix rotHalfC = CMatrix::Rotation(axisB, halfB);
+    CMatrix rotHalfB;
+    rotHalfB = CMatrix::Rotation(axisB, halfB);
+    CMatrix rotHalfC;
+    rotHalfC = CMatrix::Rotation(axisB, halfB);
     HingeApply(fx, pairA, c, ma, mc, anchorA, rotFullB, rotHalfB);
     // The hinge input rows follow with half the swing.
     dmg->partInput[s] = RotateAbout(&dmg->partInput[s], &dmg->partInput[s].row[3], &rotHalfB);
@@ -3239,7 +3244,8 @@ void CPartDyn::Func_12E4D0()
                         t.w = mid.w + d.w * x;
                         CVec4 v;
                         v.x = t.x - qs.x; v.y = t.y - qs.y; v.z = t.z - qs.z; v.w = t.w - qs.w;
-                        CMatrix rot = CMatrix::Rotation(axis, ang);
+                        CMatrix rot;
+                        rot = CMatrix::Rotation(axis, ang);
                         CVec4 r = TransformDirection(rot, v);
                         r.Normalise();
                         dmg->partInput[s].row[2] = r;

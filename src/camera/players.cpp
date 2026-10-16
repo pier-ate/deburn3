@@ -160,7 +160,16 @@ static __forceinline void Turn(CMatrix &m, const CVec4 &axis, float degrees)
     CVec4 saved;
     saved.v = m.row[3].v;
     m.row[3].v = _mm_setzero_ps();
-    CopyMatrix(m, m * CMatrix::Rotation(axis, degrees));
+    // The game copies the Rotation result into rot through the returned pointer (EAX), an inlined
+    // CMatrix::operator=; under this file's inline_depth(0) `rot = ...` is a call, so the rows are
+    // copied through the temporary's address (esc119).
+    CMatrix rot;
+    const CMatrix *rt = &CMatrix::Rotation(axis, degrees);
+    rot.row[0].v = rt->row[0].v;
+    rot.row[1].v = rt->row[1].v;
+    rot.row[2].v = rt->row[2].v;
+    rot.row[3].v = rt->row[3].v;
+    CopyMatrix(m, m * rot);
     m.row[3].v = saved.v;
 }
 // Sign of x as +-1.0 (sign bit with the exponent of 1.0).
@@ -286,15 +295,22 @@ void C_vt_003A9514::V04(CCamOut *out, float dt)
             m_5c = m_5c + pitchIn;
             back = cur.row[2] * (0.0f - m_50);
             cur.row[3].v = back.v;
-            CopyMatrix(cur, cur * CMatrix::Rotation(car->row[1], m_54));
-            CopyMatrix(cur, cur * CMatrix::Rotation(cur.row[0], m_5c));
+            CMatrix rot;
+            rot = CMatrix::Rotation(car->row[1], m_54);
+            CopyMatrix(cur, cur * rot);
+            rot = CMatrix::Rotation(cur.row[0], m_5c);
+            CopyMatrix(cur, cur * rot);
         } else {
             m_58 = m_58 + 3.0f;
             back = cur.row[2] * (0.0f - m_50);
             cur.row[3].v = back.v;
-            CopyMatrix(cur, cur * CMatrix::Rotation(car->row[1], m_54));
-            CopyMatrix(cur, cur * CMatrix::Rotation(cur.row[0], m_5c));
-            CopyMatrix(cur, cur * CMatrix::Rotation(g_camUp, m_58));
+            CMatrix rot;
+            rot = CMatrix::Rotation(car->row[1], m_54);
+            CopyMatrix(cur, cur * rot);
+            rot = CMatrix::Rotation(cur.row[0], m_5c);
+            CopyMatrix(cur, cur * rot);
+            rot = CMatrix::Rotation(g_camUp, m_58);
+            CopyMatrix(cur, cur * rot);
         }
         cur.row[3].v = _mm_add_ps(cur.row[3].v, car->row[3].v);
     } else {

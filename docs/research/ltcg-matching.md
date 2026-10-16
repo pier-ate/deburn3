@@ -3952,3 +3952,43 @@ set up last, and does a declaration swap explain it? (build/reports/esc118.txt)
   order alone moves nothing); RoadRangeClear 0x173C40 (esc101); InitSpriteView 0x1C6660 and FindListener
   0x1CA270 (game ECX before EDX at an explicit `__fastcall` callee: needs a non-fastcall declaration whose
   first-declared parameter still gets EDX, which R3 does not give a free function; untried).
+
+## esc119: a CMatrix returned by value is assigned to a declared local (`CMatrix rot; rot = f(...);`)
+
+Report build/reports/esc119.txt; scratch build/agent_esc119/ (sites.py: every call site of a callee with the
+caller's status and the next instructions). The blockscan cluster "movaps x7 / add esp,4 / lea push lea push lea
+movaps / call 0x116E0" (13 functions) and its "movaps x5 add movaps x2" twin are one source form.
+
+**The game copies every by-value CMatrix result out of the return slot before using it.** All 70 call sites of
+CMatrix::Rotation 0x11900 (sites.py 0x11900) start with `movaps xmm0,[eax]`: the four rows are read through the
+returned pointer (EAX) and stored to a separate local, and that local is passed to operator* (0x116E0). The same
+holds at 13 of 17 CQuatPos::ToMatrix 0x13E50 sites and at radialblur's BuildDirectionMatrix 0x302A0. That is
+CMatrix::operator= (user-defined, matrix.h) inlined with `o` bound to the call result: the written form is
+`CMatrix rot; rot = CMatrix::Rotation(axis, deg);`. Ours had three other forms, each without the copy:
+- the result as a temporary operand, `m = m * CMatrix::Rotation(...)`: the slot itself is passed as `b`;
+- copy-init, `CMatrix rot = CMatrix::Rotation(...)`: RVO, the slot is rot;
+- the assignment under `#pragma inline_depth(0)`: operator= becomes a call (0x11AF0), or, as `const CMatrix &rt =
+  f(); rot.row[i].v = rt.row[i].v;`, the copy reads the slot off ESP (`[esp+N]`, not `[eax]`); a __forceinline
+  copy helper is copy-propagated away entirely (the forms that work under depth 0 are below).
+Evidence (tryfn variants and harness scores):
+- 0x15B750 C_vt_003AA118::Update (no pragma): `m = m * Rotation(..)` x3: 272. `CMatrix rot; rot = ..; m = m *
+  rot;`: 175. Plus `CMatrix r = m * rot; m = r;`: 72; all three Rotation blocks then in the game's shape.
+  Copy-init `CMatrix rot = ..`: 256.
+- 0xFF830 MatrixSlerp (under inline_depth(0)): `rot = ..` (operator= call): 152; `const CMatrix &` row copy: 146
+  (reads ESP); `const CMatrix *rt = &CMatrix::Rotation(..)` then `rot.row[i].v = rt->row[i].v`: 119, block
+  identical except slot offsets. Taking the address of the temporary is the MSVC C4238 extension; it is what
+  makes the copy read through EAX, the call's returned pointer.
+- 0x15C130 (players.cpp V04; five sites in the inline_depth(255) body, three in the forceinline Turn helper
+  defined under depth(0)): 1102 -> 1039 (assign form at the five) -> 992 (pointer form in Turn).
+- copy-init -> assign: 0xC0960 318 -> 191, 0x12AC0 853 -> 810, 0x303D0 1926 -> 1873 (BuildDirectionMatrix),
+  0xF2E70 155 -> 135 (the game then keeps only the rows it uses: `movaps xmm0,[eax+0x10]`), 0x12D640
+  1574 -> 1489, 0x12E4D0 714 -> 689, 0x118410 826 -> 817, 0x11D460 2763 -> 2738.
+- Counter-case: 0x126520 1542 -> 1555 (its body is 76 instructions long already; kept copy-init).
+Where the source already had the assign form (cameratuning 0x15E060 MATCH, 0x160080, 0x15E550, 0x15F5E0;
+fe3d 0xF31E0), the block's instructions agree and only frame slots and the `add esp,4` placement differ: those
+are frame-layout questions of each function, not this rule.
+
+Rule: write a CMatrix (more generally a by-value struct with a user-defined operator=) returned by value as
+`T x; x = f(...);` and pass `x` on, never `f(...)` as an operand or `T x = f(...)`. Under inline_depth(0), spell
+the copy as `const T *p = &f(...); x.row[i].v = p->row[i].v;`. Not yet applied: the CQuatPos::ToMatrix sites
+(sites.py 0x13e50) and other by-value CMatrix callees.
