@@ -177,7 +177,7 @@ static const int kVariantMode23[1] = { 2 };             // 0x3900F4
 
 template <class T> static inline T &At79590(void *base, int offset) { return *(T *)((char *)base + offset); }
 
-// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@ (NONMATCHING all else identical; the game also loads g_goalSet (0x44CFBC) into the lo slot [esp+0x34] right before PickRandomTrackAInRegion (a dead store, then i overwrites it) and ours drops it; tried: lo = (int)g_goalSet (eliminated), switch(mode) order 2/3,default,1, lo set per case, case-3 store orders)
+// FUNCTION: 0x00079590 ?Func_79590@C_vt_003AC0F8@@ (NONMATCHING all else identical; the game also loads g_goalSet (0x44CFBC) into the lo slot [esp+0x34] right before PickRandomTrackAInRegion (a dead store, then i overwrites it) and ours drops it; tried: lo = (int)g_goalSet (eliminated), switch(mode) order 2/3,default,1, lo set per case, case-3 store orders, IsTrackOpen as a member called on g_goalSet with unused this (no change); suspect: [esp+0x34] is the this-param home, the store is a dead value of some removed call arg/param; best score 51)
 // Left/right on the selected row of the event-setup screen (this on the stack, ret 4): changes the
 // row's value (wrapping), refreshes its item and, for the track row, rebuilds the track list.
 void C_vt_003AC0F8::Func_79590()
