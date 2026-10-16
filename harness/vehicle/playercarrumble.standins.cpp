@@ -93,19 +93,16 @@ bool AddContactTri(CMeshItem *item, CVtCar *car)
 #include "unregister_standin.inc"
 
 // 0x132D10 (record=EAX, car=EBX): the locals take ESI/EDI (more uses), car lands in EBX.
-static int g_rtA, g_rtB;
+static int g_rtArr[8], g_rtN;
+static void *volatile g_rtCar0, *volatile g_rtCar1;
 void RegisterTuning(CVehicleTuning *record, CVehicle *car)
 {
     g_s = (int)record;
-    int a = g_rtA, b = g_rtB;
     g_clob(1);
-    g_s += (int)car->m_racer + a + b;
-    g_clob(a);
-    g_s += (int)car->m_racer + a + b;
-    g_clob(b);
-    g_s += (int)car->m_racer + a + b;
-    g_clob(a + b);
-    g_s += a + b;
+    int *p = g_rtArr;
+    for (int n = g_rtN; n; n--, p++) { g_clob(2); *p = n; }
+    g_rtCar0 = car;
+    g_rtCar1 = car;
 }
 
 // 0x134710 (car=EAX, record=ECX): leaf, keeps EAX.

@@ -86,13 +86,18 @@ extern "C" __declspec(dllexport) void HarnessEntry(CVehicle *car, CListCursor *c
     car->ResetNetState();                  // 0x110295: mov eax,esi; call 0x117730
     car->Func_11C720();
     LookCalls();
-    g_tuneSink += (int)AcquireTuning((CVehicleTuning *)&g_tuningBank, car);   // 0x11A91B
     car->InitRacerSlot(&g_racers[n]);      // virtual (0x1177B0), pinned below
     car->ClipVelocity();                   // 0x11DA4E: mov eax,ebx; call 0x11F800
     car->Func_119C90();                    // 0x1941A3: this=EAX
 }
 
 // 0x11A9AE: mov ebx,esi; call 0x1203A0.
+// 0x11A91B: AcquireTuning from its own unaligned entry (R11: no CVec4 above it).
+extern "C" __declspec(dllexport) void HarnessEntryAcq(CVehicle *car)
+{
+    g_tuneSink += (int)AcquireTuning((CVehicleTuning *)&g_tuningBank, car);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry2(CVehicle *car)
 {
     car->Func_1203A0();

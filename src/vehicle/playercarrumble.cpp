@@ -1037,8 +1037,8 @@ CMatrix LookAt(const CVec4 &fwd, const CVec4 &up)
 // Racer record fields read by AcquireTuning: the id at +0x1970.
 struct SRacerId { char pad000[0x1970]; CgsID m_id; };
 
-// FUNCTION: 0x0011a810 (NONMATCHING regalloc: game keeps i=ESI, car=EDI/EBX reloaded from the stack, bank=EBP; ours i=ESI,bank=EBX; Register(0x132D10) stand-in could not get car into EBX (callee EAX=record,EBX=car); tried: PIN_FUNC, volatile car, 3 stand-in shapes)
-CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *volatile car)
+// FUNCTION: 0x0011a810 (NONMATCHING regalloc: game i=ESI, car reloaded into EDI/EBX per path, bank=EBP; RegisterTuning 0x132D10 stand-in takes car in EBX but re-homed from the stack; tried: volatile car (55), plain car + recipe-5 EBX stand-in (42), call from an unaligned driver entry HarnessEntryAcq (R11, 33); suspect: remaining regalloc of i/bank/car homes, check RegisterTuning --dump for direct EBX; best score 33)
+CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *car)
 {
     CTuningBank *b = (CTuningBank *)bank;
     for (int i = 0; i < 6; i++) {
