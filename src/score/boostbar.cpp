@@ -59,7 +59,7 @@ void UnregisterBoostBarTuning()
     UnregisterValue(g_boostRate);
 }
 
-// FUNCTION: 0x0017a3c0  (NONMATCHING: operand order of m_rate * g_minBoostTime (the game loads the global and multiplies by m_rate from memory); esc85: ours hoists the m_rate load above the m_multiplier/m_bonus stores, the game keeps it below them (same shape as audio_014 0x147700/0x147CE0); tried g_minBoostTime * m_rate, a forceinline SetMinFill(bar) helper (no change); sv48: m_minFill = g; m_minFill *= m_rate gives the game's load g / mulss [m_rate] order but reloads m_minFill (score 10); local temp, statement moves, volatile read, m_bonus/m_multiplier order no help; suspect: an inlined level-setter helper; best score 10)
+// FUNCTION: 0x0017a3c0  (NONMATCHING: operand order of m_rate * g_minBoostTime (the game loads the global and multiplies by m_rate from memory); esc85: ours hoists the m_rate load above the m_multiplier/m_bonus stores, the game keeps it below them (same shape as audio_014 0x147700/0x147CE0); tried g_minBoostTime * m_rate, a forceinline SetMinFill(bar) helper (no change); sv48: m_minFill = g; m_minFill *= m_rate gives the game's load g / mulss [m_rate] order but reloads m_minFill (score 10); local temp, statement moves, volatile read, m_bonus/m_multiplier order no help; sv82: g*r and r*g both 11 (same code: VC canonicalises the operand order), float r/t temp copies, (&m_multiplier)[1] bonus store, const-this cast, double cast all no change; suspect: an inlined level-setter helper; best score 10)
 // Caller 0x192EC8 (racer set-up). Level 0 tuning; always succeeds.
 bool CBoostBar::Reset()
 {
