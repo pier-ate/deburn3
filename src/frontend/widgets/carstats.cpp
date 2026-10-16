@@ -200,14 +200,17 @@ void C_vt_003AB4E8::SetSlotFlag(int v)
 
 // The inlined CValueRegistry::RegisterFloat (0x1AEE20) with a zero range.
 static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name, const char *group,
-                                            float *var, const char *cfg)
+                                            float *var, const char *cfg, float min, float max,
+                                            unsigned char count, int flags)
 {
-    CValueEntry *e = r->Register(name, group, cfg, 0);
+    CValueEntry *e = r->Register(name, group, cfg, flags);
     e->var   = var;
     e->type  = VALUE_FLOAT;
-    e->count = 0;
-    e->min   = 0.0f;
-    e->max   = 0.0f;
+    e->count = count;
+    e->min   = min;
+    e->max   = max;
+    if (max != 0.0f || min != 0.0f)
+        e->flags |= VALUEFLAG_RANGE;
     r->Apply(e);
     if (r->IsFileEnabled(cfg) == true) {
         r->Notify(e);
@@ -217,7 +220,7 @@ static __forceinline void RegisterPhysFloat(CValueRegistry *r, const char *name,
     }
 }
 
-// FUNCTION: 0x000c0080 (NONMATCHING orig computes each &widget->m_phys[slot][n] into EBP before the Register call and keeps slot in ESI, reloading widget/slot from the stack for block 2; ours sinks the lea and keeps slot in EBP; stand-in conventions/registers otherwise agree; tried: helper with expression arg, named float* locals, hand-inlined bodies, volatile widget)
+// FUNCTION: 0x000c0080 (NONMATCHING orig computes each &widget->m_phys[slot][n] into EBP before the Register call and keeps slot in ESI, reloading widget/slot from the stack for block 2; ours sinks the lea and keeps slot in EBP; stand-in conventions/registers otherwise agree; tried: helper with expression arg, named float* locals, hand-inlined bodies, volatile widget, full RegisterFloat-shaped helper with min/max/count/flags + range check (no change); suspect: the carstats.valuedb.cpp Register stand-in instead of the real 0x1AEDB0 body (try including src/cg1/valuedb/valuedb.cpp); best score 64)
 void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot)
 {
     char name[16];
@@ -228,9 +231,9 @@ void __stdcall RegisterVehicleValues(C_vt_003AB4E8 *widget, int slot)
         *p-- = 0;
     sprintf(cfg, "../Export/ValueDB/VehiclePhysics/%s.cfg", name);
     CValueRegistry *r = &g_valueDB->m_registry;
-    RegisterPhysFloat(r, "Mass (Kg)", "Physics/Vehicle", &widget->m_phys[slot][0], cfg);
+    RegisterPhysFloat(r, "Mass (Kg)", "Physics/Vehicle", &widget->m_phys[slot][0], cfg, 0.0f, 0.0f, 0, 0);
     r = &g_valueDB->m_registry;
-    RegisterPhysFloat(r, "Max Speed In Boost", "Physics/Race Car/Misc", &widget->m_phys[slot][1], cfg);
+    RegisterPhysFloat(r, "Max Speed In Boost", "Physics/Race Car/Misc", &widget->m_phys[slot][1], cfg, 0.0f, 0.0f, 0, 0);
 }
 
 // FUNCTION: 0x000c01e0
