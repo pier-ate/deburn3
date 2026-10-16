@@ -692,7 +692,8 @@ address,name,kind,convention,confidence,source,notes
 0x00158340,GetEventType,func,event=ecx,matched,assets_011,
 0x00158400,GetRegionCourseStatus,func,cdecl,guess,assets_011,
 0x004D2000,g_vehicleList,data,,likely,vehiclelist,CIdList (pveh/vlist.bin)
-0x004D3000,g_trackList,data,,likely,vehiclelist,CIdList (Tracks/tlist.bin)
+0x004D3000,g_race.trackList,data,,likely,vehiclelist,CIdList (Tracks/tlist.bin); CRaceObj+0x2BE60 (esc131; was g_trackList)
+0x004D4798,g_race.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CRaceObj+0x2D5F8; two-player team-crash set-up (also g_special CLink) (esc131)
 0x0039DF38,g_events,data,,likely,assets_011,73 x CgsID or group index
 0x003ED0F8,g_eventGroups,data,,likely,assets_011,7 pointers
 0x0039E778,g_eventGroupSizes,data,,likely,assets_011,
