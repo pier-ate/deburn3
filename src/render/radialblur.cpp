@@ -807,13 +807,12 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C
 };
 
-// FUNCTION: 0x00031ab0 (NONMATCHING structure, pass-mask arms, shader/constant calls and RS/stage inlines match; round 30: the arm-1 store `movss [esp+0x30]` at 0x31C48 runs with a push live, so it is e.w (PS c14.a), not g.x; fixed (was the chrome-car bug); left: the game keeps the F vector at esp+0x10 / G at +0x30 (ours G +0x10, F +0x30), copies the mask with `mov cl,al` (ours re-reads [ebx+0x18]), hoists the 0.8f/0.25f constants into XMM3 and stores F before SetVertexShaderConstant1; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse), local declaration orders, g at function scope, split 1/d*0.25*b)
+// FUNCTION: 0x00031ab0 (NONMATCHING regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42)
 // Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
 // (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
 void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
 {
     char *gm = (char *)gmObj;
-    CVec4 g;
     CTexture *tex = ((CTexture **)(gm + 0x334))[part->mode];
     if (tex)
         g_2dBoundTexture = tex;
@@ -825,12 +824,15 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
         RwXbSetRenderState(0x3B, 0);
         RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
     } else {
-        CVec4 e, f, h, v;
-        CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
-        e.x = env.x;
-        e.y = env.y;
-        e.z = env.z;
-        float d, w;
+        CVec4 e, g, h, v;
+        {
+            CVec4 env = *(const CVec4 *)((char *)&g_environment + 0x60);
+            e.x = env.x;
+            e.y = env.y;
+            e.z = env.z;
+        }
+        CVec4 f;
+        float d;
         if ((part->mask & 0x300) == 0) {
             RwXbSetRenderStateOOL(0x3B, part->f14);
             float x;
@@ -848,7 +850,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
             d = 1.0f - tune->a[i];
             float r = 1.0f / d;
             float q = r * 0.25f;
-            w = q * tune->b[i];
+            f.w = q * tune->b[i];
         } else {
             g.x = 0.0f;
             g.y = 0.0f;
@@ -858,20 +860,19 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
             BlurSlotSet(0, 0xB, 4);
             RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3D8));
             D3DDevice_SetPixelShaderConstant(0xD, &g, 1);
-            LightDraw(6, part->f10, part->off_c);
+            LightDraw(6, (unsigned short)part->f10, part->off_c);
             RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3DC));
             v = *(const CVec4 *)(gm + 0x350);
             SBlurTuneTab *tune = *(SBlurTuneTab **)(gm + 0x370);
             d = 1.0f - tune->f68;
             float r = 1.0f / d;
             float q = r * 0.25f;
-            w = q * tune->f6c;
+            f.w = q * tune->f6c;
             e.w = 0.8f;
         }
         f.x = 1.0f;
         f.y = 1.0f;
         f.z = d;
-        f.w = w;
         D3DDevice_SetVertexShaderConstant1(0x6F, &v);
         D3DDevice_SetPixelShaderConstant(0xE, &e, 1);
         D3DDevice_SetPixelShaderConstant(0xF, &f, 1);
@@ -881,7 +882,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
         h.w = g_blurConst;
         D3DDevice_SetPixelShaderConstant(3, &h, 1);
     }
-    LightDraw(6, part->f10, part->off_c);
+    LightDraw(6, (unsigned short)part->f10, part->off_c);
 }
 
 // FUNCTION: 0x00031e10
