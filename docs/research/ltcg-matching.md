@@ -3776,3 +3776,43 @@ Where it doesn't help: 0x72600 (lo/hi through the global flips Show's convention
 109; blocked first by the SetupFull stand-in), 0x717B0 (459 -> 463), the out-of-line Open 0xB9620 itself
 (879 -> 892 with the triple through `this`; its +2 goes to a stack slot), 0x64BD0 (unchanged: the game inlines
 FlowStartMovie three times and ours doesn't, 596 vs 378 instructions).
+
+## esc114: block-level matching, sixth batch
+
+Report build/reports/esc114.txt. +2 MATCH (0x1A8220, 0xA4900); 0x29140 38 -> 24, 0x197040 37 -> 31; 0xC9240,
+0xCFA90, 0x85700, 0x71F30 unchanged.
+
+1. **A scaled vector copy: copy first, then scale in place.** 0x1A8220 CTrafficDriver::InitaliseTrailerPosition:
+   the game loads the parent's row 2 into XMM1, `movaps xmm2,xmm1` and multiplies XMM2. `CVec4 prod = at * k;`
+   put `at` in XMM2 and the product in XMM1 (31). `CVec4 prod = at; prod = prod * k;`: MATCH. Making the product
+   from `p->m_matrix.row[2]`, a float `k` local first, no prod local or operand swaps all stay at 31.
+2. **A flag stored and then tested through a second byte register = the test reads the field back.** 0x29140
+   C_vt_003AA240::ResetForRace: game `mov dl,[g_fe_463C65]; mov al,dl; test al,al; mov [bar+m_full],dl`. `bool
+   full = g; bar.m_full = full; if (full)` gives `mov al,[g]; test al,al; mov [..],al` (38). `bar.m_full = g; if
+   (bar.m_full)`: the load is forwarded from the store into a copy, which gives the game's DL/AL pair and also
+   moves the following vcall's vtable register from EDX to EAX (24). `if (full != false)` stays at 38.
+3. **Virtual in the game = address-taken stand-in.** 0xA4900 COnlineScreen3AC08C::Activate: the game sets `mov
+   ecx,&m_lobby` before CLobbyClient::ListBuddies (vtable slot 37). The stand-in, defined but not address-taken,
+   got a custom convention that dropped `this` (R1: virtuals keep the declared convention).
+   `PIN_METHOD(CLobbyClient, ListBuddies, ListBuddiesFn)` with `typedef void (CLobbyClient::*ListBuddiesFn)
+   (CLobbyClient::BuddyListCb, void *)` restores it (36 -> 27; the earlier "type not visible" failure was the
+   nested typedef inside the macro's declarator). Then the help text read into a local and stored in the game's
+   order (pos, text, count), and the list pointer declared after the m_state/m_count stores: MATCH.
+4. **Two walkers vs one induction.** 0x197040 CalculateScoreForTakedowns: the game forms the racer address from
+   the time walker (`ecx = &racers - 0x4D8 - p`, victim `[ecx+eax]`). Separate `fp++`/`rp++` walkers: 37.
+   `float *times = &RawAt<float>(p, 0x4D8);` and `times[i]`, `g_raceState.racers[i]`: 31 (the difference is
+   taken against `times` instead of p). Raw `p + 0x4D8 + i*4` forms index everything off EBX (70-77).
+
+Not solved:
+- 0xC9240 (and the AddChild cluster 0xC4170, 0xC9F50, 0x53AA0, 0xD0150): the inlined AddChild/FeResetRect
+  constant stores. The game emits parent, pos zeros, then ones in source order; ours hoists the ones and sinks the
+  XMM1 zeros. Writing pos through its own `CVec2 *` changes nothing (31).
+- 0xCFA90: the WStrNCat/WStrNCpy calls. The game computes the ECX src argument, then loads and pushes the size;
+  ours loads the size first. 10 forms all give exactly 32 (forceinline wrappers reading the size inside, `text +
+  n`, char* offset, locals first, a size local).
+- 0x85700 (and 0x85AC0, 0x85DB0): the Func_85880 call. The callee 0x85880 (96) takes `a` in EAX and `this` on
+  the stack (EBP home) in ours; the game takes this=EAX and `a` on the stack (word-width first use, R2). The
+  header-pointer count store, columns before count and an int copy of `a` change nothing. Fixing 0x85880's entry
+  would help all three callers.
+- 0x29140's Add tail: the game keeps `amount` in XMM0 at the join after the GetBoostEarnScale arm; ours reloads
+  it from its slot. 9 tail forms give 24-40.

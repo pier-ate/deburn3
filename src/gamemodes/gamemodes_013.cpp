@@ -245,7 +245,7 @@ struct CSessionSlot6View
     virtual int  Slot06();
 };
 
-// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING switch tree, frame and load order match; left: the flag goes through DL then `mov al,dl` in the game (ours AL direct), the GetBoostEarnScale vcall uses EAX not EDX, and the Add tail (game `movaps xmm1,xmm0` + `addss xmm0,[fill]`, ours loads fill/earned into xmm1/xmm2); tried: signed/unsigned switch, ranked local, mode local, fill-first, forceinline Add helper, real bar.Add call (not inlined, 299), amount+field operand order (neutral); kept: &g_fe_463C65 escaped in driver (54->42), bool full local (-> 42), fill temp computed before earned (-> 38); suspect: XMM reference-weight tie in the Add tail; best score 38)
+// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING esc114: 38 -> 24 with `bar.m_full = g_fe_463C65; if (bar.m_full)` (the test reads the stored flag back: forwarded, so DL is stored and copied to AL; this also gave the vcall's EAX); esc114 Add-tail forms all 24-40: Add's own `m_earned += a; m_fill += a` (28), an amount copy, earned/fill locals, in-place amount; the game keeps amount in XMM0 at the join after the vcall arm (ours reloads it from [esp+0x10]); left: the Add tail (game `movaps xmm1,xmm0` + `addss xmm0,[fill]`, ours loads fill/earned into xmm1/xmm2); tried: signed/unsigned switch, ranked local, mode local, fill-first, forceinline Add helper, real bar.Add call (not inlined, 299), amount+field operand order (neutral); kept: &g_fe_463C65 escaped in driver (54->42), bool full local (-> 42), fill temp computed before earned (-> 38); suspect: XMM reference-weight tie in the Add tail; best score 38)
 // Slot 27: picks the start-timer length from the track id (a 64-bit CgsID switch), applies it to every
 // network player's racer, keeps the boost bars topped up in ranked games, then the base reset.
 void C_vt_003AA240::ResetForRace()
@@ -315,9 +315,8 @@ void C_vt_003AA240::ResetForRace()
             racer->progress.finished = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
             CBoostBar &bar = racer->progress.boostBar;
-            bool full = g_fe_463C65;
-            bar.m_full = full;
-            if (full) {
+            bar.m_full = g_fe_463C65;
+            if (bar.m_full) {
                 // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
                 float size = bar.m_size;
                 if (!g_race.IsShowingReplay()) {

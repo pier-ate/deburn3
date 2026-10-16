@@ -167,7 +167,9 @@ void CTrafficDriver::InitalisePosition()
         m_trailer->InitaliseTrailerPosition();
 }
 
-// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ (NONMATCHING one register swap: after the parent-frame copy the game keeps the parent's at row in XMM1 (copy for the multiply in XMM2; base addps after the row2 store) where we keep it in XMM2 and add first; rest identical; tried: store row2 before/after the base sum, at copy-construct (103) vs assignment (31), prod local, Vec4Add operand swap, += form (51 but at = XMM1); suspect: XMM tie R8b/esc51_xmm; best score 31)
+// FUNCTION: 0x001a8220 ?InitaliseTrailerPosition@CTrafficDriver@@QAEXXZ
+// (esc114: the scaled row is `prod = at; prod = prod * k;`, a copy scaled in place; `prod = at * k` swapped
+// the at/prod XMM registers, score 31.)
 // Places every towed vehicle in the chain behind this one (this=EAX): copies the lead's state,
 // derives the trailer's two axles from the lead's frame and refreshes the racer distance lists.
 void CTrafficDriver::InitaliseTrailerPosition()
@@ -185,7 +187,8 @@ void CTrafficDriver::InitaliseTrailerPosition()
         t->m_matrix = p->m_matrix;
         CVec4 at;
         at = p->m_matrix.row[2];
-        CVec4 prod = at * ((CTrafficDriver *)t->m_10c)->m_134;
+        CVec4 prod = at;
+        prod = prod * ((CTrafficDriver *)t->m_10c)->m_134;
         CVec4 base = Vec4Add(p->m_matrix.row[3], prod);
         t->m_matrix.row[2] = at;
         t->m_matrix.row[3] = Vec4Add(base, t->m_matrix.row[2] * t->m_138);

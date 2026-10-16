@@ -1437,18 +1437,18 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
     return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
 }
 
-// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING 16 lines: orig loads numRacers before the pushes and folds the racers base to 0x739cd0-p (ours racers-walker), victim kind lands in ECX not EAX; body/branch shape identical; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp, lim local, !(lim>time))
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78))
 // Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
-    float *fp = &RawAt<float>(p, 0x4D8);
-    CRacer **rp = g_raceState.racers;
-    for (int i = 0; i < g_raceState.numRacers; i++, fp++, rp++) {
+    float *times = &RawAt<float>(p, 0x4D8);
+    for (int i = 0; i < g_raceState.numRacers; i++) {
+        float *fp = &times[i];
         if (*fp >= 0.0f) {
             float stamp = *fp;
             if (p->time >= stamp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
                 if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
-                    CRacer *victim = *rp;
+                    CRacer *victim = g_raceState.racers[i];
                     if (Func_198E60(victim, p)) {
                         if (victim->progress.kind == 0) {
                             CRacer *me = (CRacer *)RacerOf(p);

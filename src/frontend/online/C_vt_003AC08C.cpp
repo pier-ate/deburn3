@@ -21,7 +21,9 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@ (NONMATCHING id==-1 arm: help text loaded into EDX not EAX and stored after `push list`, `lea esi,list` scheduled earlier, the game's `mov ecx,&m_lobby` for ListBuddies missing - the harness ListBuddies stand-in never reads `this`; tried: CFeListPos *list pointer for pos/count (50->36, gives the game's lea esi/[esi]/[esi+2]), help pointer local (neutral), stand-in reading this via shift (pushes this, worse) / PIN_METHOD (BuddyListCb type not visible in act.cpp); suspect: stand-in convention of ListBuddies - use the real body or a pinned thiscall stand-in; best score 36)
+// FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@
+// (esc114: ListBuddies is virtual in the game, so the stand-in is pinned with PIN_METHOD and keeps this=ECX
+// (36 -> 27); the help text read into a local before the pos store, the list pointer after the state stores.)
 // Makes this the current screen: the row text buffers and title, then either lists the buddies
 // (room id -1: the Xbox Live friends), or shows the leave prompt / selects room `a`.
 bool COnlineScreen3AC08C::Activate(int a, bool c)
@@ -52,16 +54,17 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
     g_widgetMgr.m_w0000.Open(0);
     if (a == -1) {
         CFeHelpText *help = &g_fe_46889C;
-        help->text = g_textBank->strings[0x6F];
+        const unsigned short *helpText = g_textBank->strings[0x6F];
         help->list.pos = 0;
+        help->text = helpText;
         help->list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(help, 80.0f, &help->list, 1);
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w5D60.Show();
         g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
-        CFeListPos *list = (CFeListPos *)&m_pos;
         m_state = 1;
         m_count = 0;
+        CFeListPos *list = (CFeListPos *)&m_pos;
         list->pos = 0;
         list->count = 1;
         m_filled = 0;

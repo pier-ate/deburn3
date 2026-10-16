@@ -120,6 +120,9 @@ void CLobbyClient::ListBuddies(BuddyListCb cb, void *ctx)
     g_a8Esc[1] = ctx;
     g_a8Clob();
 }
+// Virtual in the game (slot 37): address-taken, so it keeps the declared thiscall and callers load ECX.
+typedef void (CLobbyClient::*ListBuddiesFn)(CLobbyClient::BuddyListCb, void *);
+PIN_METHOD(CLobbyClient, ListBuddies, ListBuddiesFn);
 // 0x1BC150 CLobbyClient::SelectRoom: this=ECX, id on the stack, ret 4.
 int CLobbyClient::SelectRoom(int id)
 {
