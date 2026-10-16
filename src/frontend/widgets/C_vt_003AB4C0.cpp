@@ -288,7 +288,7 @@ struct CFontView
 // (xcu_snapshot, mvploop10); with 0 the help text never advances and DrawHelpBox loops forever.
 static CVec2 s_helpScale(1.0f / 608.0f, 1.0f / 28.0f);
 
-// FUNCTION: 0x000c9870 (NONMATCHING only scheduling: the game loads g_fe_570868 after `mov ecx,[esp+0xc]` (the 14.0 copy), ours one instruction earlier; sv51_08: computing `off = pivot * size` BEFORE constructing anchor fixed the r.y-first order (14 -> 6); tried after that: anchor temporary, size * 0.5f, size * pivot, named pos, anchor.y set at top + x later (all 6), locals declared at top (worse); suspect: a Place-like inline helper taking const refs (esc51) or a layout struct for the 0x5708xx globals; best score 6)
+// FUNCTION: 0x000c9870 (NONMATCHING only scheduling: the game loads g_fe_570868 after `mov ecx,[esp+0xc]` (the 14.0 copy), ours one instruction earlier; sv51_08: computing `off = pivot * size` BEFORE constructing anchor fixed the r.y-first order (14 -> 6); tried after that: anchor temporary, size * 0.5f, size * pivot, named pos, anchor.y set at top + x later (all 6), locals declared at top (worse); sv68_01 tried (all 6 or worse): anchor.y-then-x members, pos temporary, off.y-first component stores (worse), pivot before the call, cy inlined (worse), per-component box->pos stores (worse), off/anchor in a block, width copy local, a Place-like static inline helper with const refs (14, both pivot*size and size*pivot); suspect: a Place-like inline helper taking const refs (esc51) or a layout struct for the 0x5708xx globals; best score 6)
 void CFeHelpBox::Setup(const unsigned short *text, bool a, bool b, float c)
 {
     CONV_STACK(text);
