@@ -215,7 +215,7 @@ struct SZeroPair
 };
 static inline void ZeroPair(int *pair) { SZeroPair z; *(SZeroPair *)pair = z; }
 
-// FUNCTION: 0x001cb480 PoolElemInit (NONMATCHING the game zeroes m_info then m_handle through separate inlined pair stores (fresh xor edx / xor ecx, this=EAX copy of EBP) after the 0x164 store and stores m_16c before the alloc pushes; ours schedules the pair zeros earlier (plain inline) or merges them into EBX; tried: __forceinline pair, placement-new ctor (null check), Clear() member, non-inline copy (out-of-line call), plain inline ctor+assign)
+// FUNCTION: 0x001cb480 PoolElemInit (NONMATCHING only the m_16c store is scheduled after the alloc pushes instead of before them; memset on the two pairs fixed the zeroing, mov eax,ebp = memset's return; tried: chained float zeros, result local stored after the floats, table local, 0x38*scaled; suspect: scheduler tie; best score 7)
 // Initialises a voice-pool element: effects block, tables and the two RenderWare handles.
 // effects=EAX, scaled=ECX, elem=ESI.
 void PoolElemInit(int effects, int scaled, SPoolElem *elem)
@@ -223,7 +223,7 @@ void PoolElemInit(int effects, int scaled, SPoolElem *elem)
     elem->m_16c = Rw1F9050(effects, 0, 0, 0, 0);
     elem->m_15c = 0.0f;
     elem->m_160 = 0.0f;
-    elem->m_table = g_onlineAlloc(scaled * 0x38, 0);
+    elem->m_table = g_onlineAlloc(0x38 * scaled, 0);
     elem->m_count = scaled;
     elem->m_194 = false;
     elem->m_170 = 0;
@@ -233,8 +233,8 @@ void PoolElemInit(int effects, int scaled, SPoolElem *elem)
     elem->m_138 = 0;
     elem->m_140 = 0;
     elem->m_164 = 0;
-    ZeroPair(elem->m_info);
-    ZeroPair(elem->m_handle);
+    memset(elem->m_info, 0, sizeof(elem->m_info));
+    memset(elem->m_handle, 0, sizeof(elem->m_handle));
     for (int i = 0; i < 2; i++) {
         int h = Rw1F6370(1, 6);
         elem->m_handle[i] = h;
