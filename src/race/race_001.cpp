@@ -1305,29 +1305,21 @@ int CFlowPartState::Func_166790(CFlowEntry *e, CFlowSnapshot *snap, void *out, f
     return 2;
 }
 
-// FUNCTION: 0x00163e70 (NONMATCHING: only scheduling differs: the original emits lea eax,[ecx+0x60] before the 0x2c store and loads 10.0 after it, ours loads 10.0 first, and the last pair-store lea/mov interleave is swapped in three pairs; tried: loop, m_nodes view, raw offsets, pair orders, field store orders)
+// FUNCTION: 0x00163e70 (NONMATCHING scheduling only: the m_nodes store comes before the 0x34/0x38 stores here, after them in the game; xor eax,eax sits one pair earlier; tried: real CSphereTree::Init body in the driver (keeps ECX: 63->34), leaf loop (34->16), m_nodes first (15), radius[4] before counts, literal 10.0f; suspect: m_nodes placed between the counts and radius[4] while still ahead of radius[3]; best score 15)
 // Sets up the record's sphere tree (level radii, ten nodes at +0x60, one leaf slot per node).
 void CFlowRecord::Setup()
 {
+    m_nodes = (SSphereNode *)((char *)this + 0x60);
     m_levelRadius[0] = 0.5f;
     m_levelRadius[1] = 300.0f;
     m_levelRadius[2] = 150.0f;
     m_levelRadius[3] = 75.0f;
     m_numLevels = 1;
     m_numNodes = 10;
-    m_nodes = (SSphereNode *)((char *)this + 0x60);
     m_levelRadius[4] = g_k3A7F34;
     CSphereTree::Init();
-    *(CFlowLeaf **)((char *)this + 0x94) = (CFlowLeaf *)(pad1008 + 0);
-    *(CFlowLeaf **)((char *)this + 0xD4) = (CFlowLeaf *)(pad1008 + 4);
-    *(CFlowLeaf **)((char *)this + 0x114) = (CFlowLeaf *)(pad1008 + 8);
-    *(CFlowLeaf **)((char *)this + 0x154) = (CFlowLeaf *)(pad1008 + 12);
-    *(CFlowLeaf **)((char *)this + 0x194) = (CFlowLeaf *)(pad1008 + 16);
-    *(CFlowLeaf **)((char *)this + 0x1D4) = (CFlowLeaf *)(pad1008 + 20);
-    *(CFlowLeaf **)((char *)this + 0x214) = (CFlowLeaf *)(pad1008 + 24);
-    *(CFlowLeaf **)((char *)this + 0x254) = (CFlowLeaf *)(pad1008 + 28);
-    *(CFlowLeaf **)((char *)this + 0x294) = (CFlowLeaf *)(pad1008 + 32);
-    *(CFlowLeaf **)((char *)this + 0x2D4) = (CFlowLeaf *)(pad1008 + 36);
+    for (int i = 0; i < 10; i++)
+        *(CFlowLeaf **)((char *)this + 0x94 + i * 0x40) = (CFlowLeaf *)(pad1008 + i * 4);
     m_levelRadius[1] = 25.0f;
     m_1049 = false;
     m_numEntries = 0;

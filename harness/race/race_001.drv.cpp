@@ -49,11 +49,29 @@ CRacerSlotRec g_slotCars[8];            // 0x0064B380
 SFxContact g_fxContacts[8];             // 0x00731FC4
 int g_fxContactCount;                   // 0x00734FA0
 static void (*volatile g_fpd)();
-// 0x1BF040 CSphereTree::Init: this=ECX.
+// 0x1BF040 CSphereTree::Init: this=ECX, a leaf that keeps ECX (real body, src/cg1/online/online_010.cpp).
 bool CSphereTree::Init()
 {
-    g_sink <<= (int)this;
-    g_fpd();
+    m_pending.m_next = &m_pending;
+    m_pending.m_prev = &m_pending;
+    m_dirty.m_next = &m_dirty;
+    m_dirty.m_prev = &m_dirty;
+    m_roots.m_next = &m_roots;
+    m_roots.m_prev = &m_roots;
+    m_free.m_next = &m_free;
+    m_free.m_prev = &m_free;
+    m_numFree = m_numNodes;
+    for (int i = 0; i < m_numNodes; i++) {
+        SSphereNode *node = &m_nodes[i];
+        node->m_numChildren = 0;
+        node->m_parent = NULL;
+        node->m_children.m_next = &node->m_children;
+        node->m_children.m_prev = &node->m_children;
+        node->m_link.m_next = m_free.m_next;
+        node->m_link.m_prev = &m_free;
+        m_free.m_next->m_prev = &node->m_link;
+        m_free.m_next = &node->m_link;
+    }
     return true;
 }
 volatile float g_fsink3;
