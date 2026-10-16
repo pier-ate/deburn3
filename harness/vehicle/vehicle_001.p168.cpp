@@ -47,3 +47,13 @@ bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a
     return a->lap > b->lap;
 }
 PIN_FUNC(RaceProgressAhead);
+static int g_p168fsA, g_p168fsB;
+static void __fastcall P168FSink(const void *x, const void *y) { g_p168fsA = (int)x; g_p168fsB = (int)y; }
+PIN_FUNC(P168FSink);
+bool CRaceProgress::IsAheadOf(const CRaceProgress *b) const
+{
+    P168FSink(b, this);
+    if (state == 3 && b->state == 3)
+        return rank < b->rank;
+    return lap > b->lap;
+}

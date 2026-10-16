@@ -1055,7 +1055,9 @@ void CPlayerCar::Func_105BD0()
     }
 }
 
-// FUNCTION: 0x00106370 (NONMATCHING only the schedule of IsAhead's arg setup: game `mov edx; lea ecx; add edx`, ours `mov edx; add edx; lea ecx`; tried: progress locals, if-form for other, cast; suspect: scheduling/stand-in body of RaceProgressAhead; best score 6 after PIN_FUNC of the ECX/EDX stand-in)
+// FUNCTION: 0x00106370
+// IsAhead 0x194200 is called as the member form (this=EDX = our progress, b=ECX): the
+// __fastcall RaceProgressAhead(b, a) view schedules the argument set-up differently.
 void CPlayerCar::Func_106370()
 {
     CFollowState *f = (CFollowState *)this;
@@ -1072,7 +1074,7 @@ void CPlayerCar::Func_106370()
     else
         f->m_1554 = r->m_19BC % 2;
     CRacer *other = g_raceState.numLocal ? &g_raceState.racerPool[f->m_1554] : 0;
-    if (RaceProgressAhead(&other->progress, &f->m_1568->progress))
+    if (f->m_1568->progress.IsAheadOf(&other->progress))
         f->m_1558 = 2;
     else
         f->m_1558 = 3;
