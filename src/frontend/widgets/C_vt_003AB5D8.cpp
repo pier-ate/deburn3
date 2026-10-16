@@ -7,7 +7,7 @@
 #include "core/conv.h"
 
 
-// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes list=EAX, pivot=ECX, anchor at [ebp+0xc]; esc49 (declared (pivot, list, ...) to match the game's call set-up order) gives list=ECX, pivot [ebp+0xc], anchor [ebp+0x10]; tried: `__asm mov edx, this` instead of CONV_STACK_THIS (no change), a second driver call site with different args (no change))
+// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes list=EAX, pivot=ECX, anchor at [ebp+0xc]; esc49 (declared (pivot, list, ...) to match the game's call set-up order) gives list=ECX, pivot [ebp+0xc], anchor [ebp+0x10]; tried: `__asm mov edx, this` instead of CONV_STACK_THIS (no change), a second driver call site with different args (no change); sv80_09: declaration (list, pivot, anchor, height) with no pins = 52 (pivot=ECX ok, but this=EDX and list on the stack: only 2 int regs are given and `this` wins over list), +CONV_STACK(anchor) 52, +CONV_STACK_THIS 56 (any dead asm costs EAX, one reg left), m_list store first 56, no CVec2 in InitCaller no change; reorder not kept (callers in ~6 other TUs use the old order); suspect: something in the original body makes `this` lose its register (not found); best score 52 with the reorder, 57 as left)
 // Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
 // least 10 pixels high).
 bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor,
