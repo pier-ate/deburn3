@@ -608,7 +608,7 @@ int OnlineReadPadChar()
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
-// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING block layout and instruction sequence match; only the callee-saved homes differ: game this=EBX (direct), state=EDI, ref=ESI, ours this=EDI, state=EBX (so the game's `push esi/edi` saves and register names differ); tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms)
+// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING only the state-5 store run differs: game loads m_b38 into ECX and the g_sfx.m_started test after the 557A6C store, ours EAX and the test hoisted; tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms, one shared `m_110 = 5` after if/else SetPromptTexts/SetPrompt (fixed this=EBX homes, 57->23), g_race.input.m_b38 instead of g_onlinePlayers alias (neutral); suspect: store order of the inlined OnlineScreenAccept (557A68 first) or that helper itself; best score 23)
 // Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
 // on an error it shows that error's message prompt (this=EBX).
 void COnlineScreen3ABE34::PollUserState()
@@ -620,7 +620,7 @@ void COnlineScreen3ABE34::PollUserState()
     case 4:
         switch (state) {
         case 5:
-            g_fe_557A6C = g_onlinePlayers[4].m_pad00[0];
+            g_fe_557A6C = g_race.input.m_b38;
             g_fe_557A68 = 1;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
@@ -651,13 +651,11 @@ void COnlineScreen3ABE34::PollUserState()
         if (g_widgetMgr.m_w0E70.m_active)
             g_widgetMgr.m_w0E70.Func_CCC90();
         int prompt = g_onlineMessages[m_114].prompt;
-        if (prompt == 9) {
+        if (prompt == 9)
             g_widgetMgr.m_w0E70.SetPromptTexts(prompt, text, g_textBank->strings[0x8B],
                                                g_textBank->strings[0x13E], 0xE, false);
-            m_110 = 5;
-            return;
-        }
-        g_widgetMgr.m_w0E70.SetPrompt(prompt, text, 0xF, false);
+        else
+            g_widgetMgr.m_w0E70.SetPrompt(prompt, text, 0xF, false);
         m_110 = 5;
         return;
     }
