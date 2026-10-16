@@ -530,7 +530,7 @@ void C_vt_003AB5A8::Func_CFA90(unsigned short key)
     }
 }
 
-// FUNCTION: 0x000cfde0 ?Func_CFDE0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start, while(width-call) loop, `Raw += 1; if (Raw(D0) == Raw(CC))` (registers right but the store moves above the end load: score 12), end local first; suspect: scheduler order of the CC store vs D0 load, maybe a different loop shape; best score 7)
+// FUNCTION: 0x000cfde0 ?Func_CFDE0@C_vt_003AB5A8@@QAEXXZ (NONMATCHING one load/add order in the loop head: the game loads cursor (EDX) then end (EAX) and does add edx,2; ours loads cursor into EAX and uses lea edx,[eax+2]; everything else identical; tried: ++Raw, Raw()++, cur/end locals, cur+1 local, WStrLen on the raw field vs local start, while(width-call) loop, `Raw += 1; if (Raw(D0) == Raw(CC))` (registers right but the store moves above the end load: score 12), end local first; sv68_10: `D0 == ++CC` (this moves to ESI, 59), cur=CC+1 locals passed to CopyText (37), `cur++` local (37: add order right but the copy loop takes end in EDX and indexes [ecx+eax+2]); suspect: scheduler order of the CC store vs D0 load, maybe a different loop shape; best score 7)
 // Shows one more character of the text (scrolling the window start on by up to ten when the
 // cursor sat at its end), then shortens the start of the window until the line fits the limit.
 // this=EBX.
