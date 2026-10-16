@@ -34,6 +34,14 @@ void SeriesAbort()
     ChangeState(&g_menuFlow, kStateLoading, 0);
 }
 
+// The same body as a member: ICF folds it into SeriesAbort, but callers pass `this` in ECX.
+void CSeries::Abort()
+{
+    g_race.state = 7;
+    g_752D32 = false;
+    ChangeState(&g_menuFlow, kStateLoading, 0);
+}
+
 // Slots 3 and 4 are empty (ICF-folded into NullFunction, 0x20CD0).
 void CSeries::Slot3()
 {
@@ -128,14 +136,16 @@ void CSeries::Slot5()
         SeriesFinish();
 }
 
-// FUNCTION: 0x0002d530  (NONMATCHING: the game emits `mov ecx,esi` before the tail jmp to SeriesAbort 0x2D300 (SeriesFinish in Slot5 gets none); m35: SeriesAbort(void *) with this passed gave a stack param and worse (CSingleRace::Slot6 lost its match shape), reverted; sv40_03: SeriesAbort as CSeries::Abort member (unused this) - LTCG drops ECX the same way, CSingleRace::Slot6 got junk, reverted; 0x2D300 is not address-taken (no data refs); suspect: SeriesAbort's original body reads its this/param somewhere deleted late; best score 4)
+// FUNCTION: 0x0002d530
+// Calls Abort, a thiscall twin of SeriesAbort (`mov ecx,esi` before the tail jmp); the twin is
+// address-taken (pinned in the harness), its body ICF-folded into 0x2D300.
 void CSeries::Slot6()
 {
     ResetStandings();
     if (m_stage > 0)
         LoadStage(0);
     else
-        SeriesAbort();
+        Abort();
 }
 
 // FUNCTION: 0x0002d560

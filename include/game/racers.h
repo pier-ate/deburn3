@@ -53,7 +53,9 @@ struct CRaceProgress
     float     boost;                    // 0x5F4 (racer+0x16C4) boost bar fill, 0..1
     char      pad5F8[0x5FC - 0x5F8];
     float     distanceOffset;           // 0x5FC
-    char      pad600[0x850 - 0x600];
+    char      pad600[0x698 - 0x600];
+    int       score;                    // 0x698 (racer+0x1768; racerPool[0]'s = g_73B938) event points
+    char      pad69C[0x850 - 0x69C];
     int       kind;                     // 0x850 (racer+0x1920) 0 = human player?, 2 = AI-controlled
     char      pad854[0x8A0 - 0x854];
     int       snapA;                    // 0x8A0 (racer+0x1970) sent in the net snapshot

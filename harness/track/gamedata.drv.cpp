@@ -6,6 +6,9 @@
 
 CSeries g_series;
 volatile int g_sink;
+// CSeries::Abort's body is ICF-folded into SeriesAbort 0x2D300; something address-takes it
+// (Slot6 passes this in ECX), so keep it standard thiscall.
+void (CSeries::*volatile g_pinAbort)() = &CSeries::Abort;
 
 extern "C" __declspec(dllexport) void HarnessEntry(CSeries *s, int stage, bool undo)
 {

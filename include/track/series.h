@@ -53,6 +53,7 @@ public:
     void ResetStandings();              // 0x0002D3A0 (this=EAX)
     void Restart(bool undo);            // 0x0002D4B0 (undo=AL, this=EDX)
     void LoadStage(int stage);          // 0x0002D5B0 (stage=EAX, this=EDX)
+    void Abort();                       // SeriesAbort's body (ICF-folded into 0x2D300), this=ECX
     void Score();                       // 0x0002D6C0 (this on the stack, ret 4)
 
     int          m_04;                  // +0x04
