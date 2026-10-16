@@ -161,6 +161,7 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *vo
     CONV_STACK(c); CONV_STACK(height); CONV_STACK(d); CONV_STACK(maxWidth);
     g_promptSink = (int)font->baseline;
     g_promptSink += *text;
+    g_promptSinkF = pos->x + pivot->y + colour->z;
     g_promptClobber();
     g_promptSinkF = font->baseline;
     g_promptSinkF = font->baseline + 1.0f;

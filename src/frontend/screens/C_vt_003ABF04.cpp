@@ -160,18 +160,19 @@ void C_vt_003ABF04::Slot3(int arg)
     }
 }
 
-// FUNCTION: 0x0008a610 (NONMATCHING only the schedule of the head differs: orig loads box, compares *text, then stores the four zeros; ours stores the zeros before the compare; tried: local order, zero-branch forms, sprite declared later, result local)
+// FUNCTION: 0x0008a610
 // Text-box size callback: lays the prompt text out and returns its size, (0, 0) for an empty text.
 void FeTextBoxSize(CVec2 *out, int unused, SFeTextBox *box)
 {
-    CHudSprite sprite;
     CVec2 pos(0.0f, 0.0f);
     CVec2 pivot(0.0f, 0.0f);
-    if (*box->text == 0) {
+    const wchar_t *text = box->text;
+    if (*text == 0) {
         *out = CVec2(0.0f, 0.0f);
         return;
     }
-    sprite.SetPromptText(box->font, box->text, &pos, &pivot, &box->colour, box->m_30, box->m_2c, 0,
+    CHudSprite sprite;
+    sprite.SetPromptText(box->font, text, &pos, &pivot, &box->colour, box->m_30, box->m_2c, 0,
                          box->height, 0, 3.4028235e38f);
     *out = sprite.size;
 }
