@@ -957,13 +957,14 @@ void COnlineScreen3ABF34::Func_A1870()
     }
 }
 
-// FUNCTION: 0x000a1560 ?Func_A1560@COnlineScreen3ABF34@@ (NONMATCHING: block layout only: the game branches straight into the locked-game test from the host-id compare and keeps that compare after the function's last block, we materialise the owner test inline and place the compare after IsGameOwner; prologue (dead `push ecx`), registers and every call match; tried: OnlineIsController inline, ternary, nested ifs with goto, do/while-break, &&/|| forms, ok-flag local)
+// FUNCTION: 0x000a1560 ?Func_A1560@COnlineScreen3ABF34@@
 // Locks the game once the controller may start it (state 0x11); a ranked game being set up
 // (flags bit 19) opens the "waiting" prompt instead (state 0xB).
 void COnlineScreen3ABF34::Func_A1560()
 {
     COnlinePlayerInput *player = &g_onlinePlayers[g_onlineActivePlayer];
-    if (OnlineIsController()) {
+    CLobbyClient *lobby = &g_netSession.m_lobby;
+    if ((lobby->IsConnected() || g_fe_5A3759) && IsSessionHost(lobby)) {
         if (player->m_7C != 0 && At<char>(0x13A5) != 0 && At<char>(0x13A4) != 0 &&
             g_netSession.m_numPlayers > 1 && m_state != 0xC && m_state != 0xE && m_state != 0xD) {
             g_netSession.m_lobby.LockGame();

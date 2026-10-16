@@ -77,8 +77,8 @@ void CNetSession::Func_FD6B0()
 {
     ONL_ALIGNED_FRAME();                // 0xFBF50 below it holds aligned locals
     g_onlSink[24] = (int)this;
-    g_onlClob();
     g_onlSink[21] = m_numPlayers;
+    g_onlClob();
 }
 COnlinePlayerInput g_onlinePlayers[4];
 signed char g_onlineActivePlayer;
