@@ -283,12 +283,12 @@ struct CNetMsgPeers : CNetMsgHeader
     SPeerList list;             // +0x10
 };
 
-// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem]; the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); the -1 constant is not hoisted into ECX for the fill loop; tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8] (best: frame and the uninitialised-read slots match), >=/<= orientations, float local for m_30DE4)
+// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem] (4 bytes short, shifts every jump); the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8], >=/<=/!< orientations, float local for m_30DE4 (scoped too), explicit 8 id stores (93, worse); unsigned short clock compare fixed cmp cx,0xffff and the -1 ECX hoist; suspect: m_30DE4 read through an inline helper/float value kept in XMM0 web; best score 39)
 // A peer list arrived (cdecl: msg, unused, session): remember it for every player that is not in
 // it, and if it is newer than the session's own clock drop back to the lobby menu.
 void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
 {
-    if (session->m_30DEC && session->m_30DE4 <= session->m_30D98)
+    if (session->m_30DEC && session->m_30D98 >= session->m_30DE4)
         return;
     int from = msg->seq;
     struct { int id; float time; } list;
@@ -345,7 +345,7 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
             for (int k = 0; k < 8; k++)
                 p->m_peers.ids[k] = ids[k];
             int clock = g_netClock;
-            if ((short)clock == -1)
+            if ((unsigned short)clock == 0xFFFF)
                 clock = 0;
             if (p->m_bd0 & 2)
                 p->m_bd0 &= ~2;
