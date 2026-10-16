@@ -31,14 +31,16 @@ static inline int FindPartId(const SPartModel *m, int id)
     return -1;
 }
 
-static __forceinline void FitBoxX(CVec4 *p, const CVec4 *c0, const CVec4 *c1, float extra)
+static __forceinline void FitBoxX(CVec4 *p, const CVec4 *c0, const CVec4 *c1, float base)
 {
-    float t = (p->z - c0->z) / (c1->z - c0->z);
+    float den = c1->z - c0->z;
+    float num = p->z - c0->z;
+    float t = num / den;
     float lerp = t * (c1->x - c0->x);
-    p->x = lerp + (c0->x - p->x) + p->x + extra;
+    p->x = lerp + (c0->x - p->x) + base;
 }
 
-// FUNCTION: 0x00127cc0 PartBoxFromVerts (NONMATCHING everything up to the four y stores matches (loops, copies, clamps); the x re-interpolations differ only in load order (the game loads the numerator c.z - c0.z before the denominator c1.z - c0.z, we load the denominator first) and so the xmm register roles; tried: inline expression, helper with num/den locals, t/lerp locals, FitBoxX forceinline helper)
+// FUNCTION: 0x00127cc0 PartBoxFromVerts (NONMATCHING only the four divisions differ: the game loads the numerator p.z - c0.z into xmm0 before the denominator c1.z - c0.z, ours loads the denominator first into xmm1; tried: num/den locals both orders, t = num; t /= den, folded (num*dx)/den, -(c0.z - p.z) numerator (num first but extra negate), -c0.z + x forms, dx local first, base + (...) form; suspect: VC evaluates the right operand first on equal weight, so the original numerator was heavier in the IL without costing code; best score 32)
 // Fits the twelve-point box of a part from sixteen vertices (stride 0x20): the box's top is the highest
 // y of the vertices and of the first eight corners; the last four points are the vertices 12..15 pulled
 // inside the corner pairs (z clamped 0.1 clear of the corners, x re-interpolated along the corner edge).
@@ -67,8 +69,8 @@ SPartBoxPts *PartBoxFromVerts(SPartBoxPts *box, const SPartVertRef *src)
     box->c[9].y = top;
     box->c[10].y = top;
     box->c[11].y = top;
-    FitBoxX(&box->c[8], &box->c[0], &box->c[1], 0.0f);
-    FitBoxX(&box->c[9], &box->c[0], &box->c[1], 0.0f);
+    FitBoxX(&box->c[8], &box->c[0], &box->c[1], box->c[8].x);
+    FitBoxX(&box->c[9], &box->c[0], &box->c[1], box->c[9].x);
     CVec4 u = src->verts[13].pos;
     FitBoxX(&box->c[10], &box->c[2], &box->c[3], u.x);
     CVec4 w = src->verts[15].pos;
