@@ -859,7 +859,7 @@ static __forceinline bool HexDigitValueInline(char c, unsigned char *out)
     return false;
 }
 
-// FUNCTION: 0x001cc130 (NONMATCHING: control flow, the inlined digit tests, the random step and the odd tail (d <= 10) are the game's; registers differ: game name=ESI / mode copied to EBX / a loaded straight into EDI, ours name=EBX / mode=ESI / a preloaded into DL; tried: name and p4 swapped in the declaration, the 0x14B6A8 call site in a noinline driver helper)
+// FUNCTION: 0x001cc130 (NONMATCHING: control flow, the inlined digit tests, the random step and the odd tail (d <= 10) are the game's; registers differ: game name=ESI / mode copied to EBX / a loaded straight into EDI, ours name=EBX / mode=ESI / a preloaded into DL; tried: name and p4 swapped in the declaration, the 0x14B6A8 call site in a noinline driver helper, valid-digit arm first (same 62), no CONV_STACK pins (64: a goes to DL); suspect: ours CSEs the load of a into DL at entry (game reloads it with `mov dl,[esp+0x14]` in its own fail block) and the name/mode ESI/EBX homes; best score 62)
 // p4=EAX, name=ESI, buf/a/b on the stack (cdecl).
 // Copies `name` to `buf` and replaces its character at index `a` (a base-36 digit d) by a variant
 // digit: the count is the digit at index `b` (0 counts as 1); mode 1 = (d + 1) % count, mode 2 = a
@@ -869,9 +869,7 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
 {
     CONV_STACK(buf); CONV_STACK(a); CONV_STACK(b);
     unsigned char d;
-    if (!HexDigitValueInline(name[a], &d)) {
-        d = a;
-    } else {
+    if (HexDigitValueInline(name[a], &d)) {
         unsigned char c;
         if (HexDigitValueInline(name[b], &c)) {
             if (c == 0)
@@ -887,6 +885,8 @@ void BuildLangDir(char *buf, unsigned char a, unsigned char b, const char *name,
                 break;
             }
         }
+    } else {
+        d = a;
     }
     strcpy(buf, name);
     if (d >= 10 && d < 36)
