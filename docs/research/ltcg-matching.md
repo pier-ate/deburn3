@@ -3816,3 +3816,43 @@ Not solved:
   would help all three callers.
 - 0x29140's Add tail: the game keeps `amount` in XMM0 at the join after the GetBoostEarnScale arm; ours reloads
   it from its slot. 9 tail forms give 24-40.
+
+## esc115: the AddChild/FeResetRect store order is set by what FOLLOWS the block (alias edges of the next loads)
+
+Report build/reports/esc115.txt; scratch build/agent_esc115/ (run.py: harness on a scratch copy of a TU;
+scanxbe.py: every inlined AddChild in the game's .text, build/agent_esc115/scan.txt).
+
+**The game always emits the 16 node stores in source order** (parent, pos zeros, size/colour ones): all 26
+inlined AddChild copies found by scanxbe.py, and the out-of-line 0x1C1530. Ours hoists the ones above the zeros
+(and in 0xC9240 sinks the parent store too). The helper's own statement order, `inline` vs `__forceinline`, and the
+real `CFeNode::AddChild()` member inlined instead of the static helper all change nothing (0xC4170 stays 24).
+
+**The cause is the code after the block, in the same basic block.** Cut 0xC4170 right after `FeResetRect(m_root)`
+(a branch follows) and ours stores in source order; keep `FeSetPos(m_root, g_fe_570510, 120.0f)` in the block and
+the ones go first. The ones live in XMM0 and the next instruction reloads XMM0 (`movss xmm0,[g]`): the store
+order is a scheduler priority from the following loads. If the next global loads are not alias-dependent on the
+node stores, they can move up, the ones (which free XMM0) gain priority and are scheduled first. If every load
+after the block depends on all the stores, the stores tie and keep source order. Evidence, 0xC9240 (31):
+- the three globals of the following FeSetPos/FeSetSize (g_fe_570710, g_fe_5707f4, g_fe_570774, plain `float`s
+  defined in C_vt_003AB490.cpp, never address-taken) put into a `void *volatile[]` escape array: the whole 16-store
+  block matches (20). Escaping only g_fe_570710: 28; two of the three: 34-36.
+- the same three as elements of a global array (`float t[3]`, read as `t[0]`, `t[1]`, `t[2]`): 20, identical
+  to the escape. An array element is aliasable by a pointer store; a scalar global whose address is never taken
+  is not. Giving the scalars dynamic initialisers (as the game's 0x2A78C0/0x2A78E0/0x2A7900 do) or an exported
+  writer: 31, no change (being written is not what matters).
+- then the tail: `CVec2 pos(t[0], 0.0f); float sx = t[1]; m_18->pos = pos; FeSetSize(m_18, sx, t[2]);`: 18 (each
+  global load one slot earlier than the game's, after the m_18 reload in the game). All 6 MATCHes of the TU
+  kept with every use of g_fe_570710 moved into the array.
+The game's loads of these floats are plain `[abs]` operands (no immediate address anywhere), so in the game they
+are aliasable without being address-taken: most likely members of a table or struct of front-end layout floats
+(0x570700-0x570800 here, each with its own dynamic initialiser), not separate scalars.
+
+0xC4170 (24) is the counter-case: its g_fe_570510 is already escaped (harness C_vt_003AB4B0.prompt.cpp) and the
+load does wait for all the stores (un-escaping it hoists it above the zeros), yet the ones still go first. A
+second priority source remains there (the rdata 120.0f load reusing XMM0, or the m_root reloads); not solved.
+
+Rule: when an inlined block of independent constant stores comes out in a different order from the game's
+source order, look at the loads that FOLLOW it in the same basic block: globals the game treats as aliasable
+(table/struct members) but ours defines as private scalars let our scheduler reorder the stores. Fix the
+globals' declaration (array/struct member), not the block. Not applied in src/ yet: it needs the real layout of
+the 0x5707xx float table.
