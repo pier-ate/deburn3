@@ -59,7 +59,7 @@ void CFeSpriteDef::SetupIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec
     invSize = CVec2(1.0f, 1.0f) / this->size;
 }
 
-// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: only the pos.x store is scheduled after the pos.y temp spill instead of before it; draw-after-colour + `invSize = CVec2(1,1) / size` as in SetupIcon 0xF9240 fixed the draw store (16 -> 8); tried: pos local, pos.x/.y from a local (28), off local, size copy local; suspect: scheduler tie from context, SetupIcon has the same body and matches; best score 8)
+// FUNCTION: 0x000f9320  (NONMATCHING: convention now right (id=EBX direct, ret 0x14: esc10 R7d, unaligned HarnessEntry); remaining: only the pos.x store is scheduled after the pos.y temp spill instead of before it; draw-after-colour + `invSize = CVec2(1,1) / size` as in SetupIcon 0xF9240 fixed the draw store (16 -> 8); tried: pos local, pos.x/.y from a local (28), off local, size copy local, sv81_06: m_30/m_31 order, texture local, size reference, anchor copy block (28), size*pivot, non-constant flag in the driver (all 8 or worse); next to try: declare size before id (game caller 0xBCDC8 sets EBX id up first and EDI size last = R9 esc101 says size is the earlier-declared register param; needs feicons.h + 0xBCBA0 call site + driver); suspect: scheduler tie from context, SetupIcon has the same body and matches; best score 8)
 // Callers 0xBCDC8. size=EDI, id=EBX (kept as a byte at +0x30), this=ESI.
 void CFeSpriteDef::SetupVehicleIcon(const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour, int cls, int id, const CVec2 *size, bool flag)
 {
