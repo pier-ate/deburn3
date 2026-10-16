@@ -30,19 +30,15 @@
 
 extern unsigned short *g_feTextHeap;    // 0x00559278 bump allocator for screen texts
 
-// FUNCTION: 0x000c4620 (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
-// NONMATCHING: register allocation; the game zeroes with EDX (and EDI for the pair, through a copy of the item pointer in EBX), reads the layer counter before saving registers and keeps g_feWidgets' old value in EAX. Body, loop shape and stores match.
-// Called by the widget manager's set-up (0x60A6B). Takes three heap layers.
+// FUNCTION: 0x000c4620 (NONMATCHING loop pointer based on item+0 not &pair with ebx=eax copy, store schedule of m_48 around the pops; tried: pair struct copy/Clear/__int64/ptr, memset of pair = the separate EDI zero, index vs pointer loop, store orders; suspect: pair cleared by an inline member doing memset on this, header Clear change untried; best score 24)
 void C_vt_003AB480::Init()
 {
     Register(3);
-    CFeItem480 *item = m_items;
-    for (int n = 3; n != 0; n--, item++) {
-        item->sprite = 0;
-        item->m_0C = 0;
-        CFePair480 zero = { 0, 0 };
-        item->pair = zero;
-        item->m_10 = 0;
+    for (int i = 0; i < 3; i++) {
+        m_items[i].m_0C = 0;
+        m_items[i].sprite = 0;
+        memset(&m_items[i].pair, 0, sizeof(m_items[i].pair));
+        m_items[i].m_10 = 0;
     }
     m_48[0] = 0;
     m_48[1] = 0;
