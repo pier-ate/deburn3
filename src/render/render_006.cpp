@@ -54,25 +54,52 @@ void MatrixInverse(CMatrix *m)
     m->row[3] = -r;
 }
 
-// FUNCTION: 0x00032c40 (NONMATCHING: the game hoists the three rows into xmm4-6 (loaded via ESI=m) and has an AE EBP frame (push esi/edi, no `and esp`), computes x then y then z; ours reorders z first and realigns with `and esp,-16`; tried: named __m128 rows, single expression, dependent chain, CONV_ALIGN_NEED, CONV_STACK on all four)
+// FUNCTION: 0x00032c40
+// dst[i] = src[i].xyz * m (rotation rows only, no translation). cdecl: everything on the stack,
+// since the asm names the parameters.
+// HAND-ASM: 0x32C40 has an EBP frame with no locals, the rows pinned in XMM4-XMM6 and a
+// `dec ecx; jnz` loop over ESI/EDI (VC 7.1 counts up and compares); sibling of
+// TransformPointsSSE 0x38C00.
 void TransformVec3Array(const CVec4 *m, CVec4 *dst, const CVec4 *src, int n)
 {
-    CONV_STACK(m);
-    CONV_STACK(dst);
-    CONV_STACK(src);
-    CONV_STACK(n);
-    __m128 r0 = m[0].v;
-    __m128 r1 = m[1].v;
-    __m128 r2 = m[2].v;
+#if defined(_M_IX86)
+    __asm {
+        mov     esi, m
+        movaps  xmm4, [esi]
+        movaps  xmm5, [esi + 0x10]
+        movaps  xmm6, [esi + 0x20]
+        mov     esi, src
+        mov     edi, dst
+        mov     ecx, n
+    next:
+        movss   xmm0, [esi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, xmm4
+        movss   xmm1, [esi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm5
+        addps   xmm0, xmm1
+        movss   xmm1, [esi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm6
+        addps   xmm0, xmm1
+        movaps  [edi], xmm0
+        add     edi, 0x10
+        add     esi, 0x10
+        dec     ecx
+        jnz     next
+    }
+#else
     do
     {
-        __m128 t = _mm_mul_ps(_mm_load1_ps(&src->x), r0);
-        t = _mm_add_ps(t, _mm_mul_ps(_mm_load1_ps(&src->y), r1));
-        t = _mm_add_ps(t, _mm_mul_ps(_mm_load1_ps(&src->z), r2));
+        __m128 t = _mm_mul_ps(_mm_load1_ps(&src->x), m[0].v);
+        t = _mm_add_ps(t, _mm_mul_ps(_mm_load1_ps(&src->y), m[1].v));
+        t = _mm_add_ps(t, _mm_mul_ps(_mm_load1_ps(&src->z), m[2].v));
         dst->v = t;
         dst++;
         src++;
     } while (--n);
+#endif
 }
 
 // FUNCTION: 0x00032ca0
