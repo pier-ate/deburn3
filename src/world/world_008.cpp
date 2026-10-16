@@ -336,57 +336,45 @@ unsigned char CTrafficJunction::NextCar(int lane, bool flag)
     return TRAFFICCAR_NONE;
 }
 
-// FUNCTION: 0x0019c3b0 (NONMATCHING register assignment: game has this in EBP, car in ESI, path in EDI; mine has this in ESI, car in EBP; follows from NextCar/LaneClear mismatch; tried: one form only)
+// FUNCTION: 0x0019c3b0
 void CTrafficJunction::UpdateLane(int lane, bool flag)
 {
     CONV_STACK_THIS();
-    const CJunctionLaneSet *l = m_lanes;
-    CTrafficPath *path = &g_trafficPaths[l->path[lane]];
-    int stop = l->maxParam[lane];
-    unsigned char idx;
+    int stop = m_lanes->maxParam[lane];
+    CTrafficPath *path = &g_trafficPaths[m_lanes->path[lane]];
+    CTrafficCar *car = 0;
     if (lane == 3) {
-        idx = m_16;
-        if (idx == TRAFFICCAR_NONE) {
-            idx = NextCar(3, flag);
-            m_16 = idx;
-            if (idx == m_17) {
+        unsigned char c = m_16;
+        if (c == TRAFFICCAR_NONE) {
+            c = NextCar(3, flag);
+            m_16 = c;
+            if (c == m_17) {
                 m_16 = TRAFFICCAR_NONE;
-                goto release;
+                c = TRAFFICCAR_NONE;
             }
-            if (idx == TRAFFICCAR_NONE)
-                goto release;
         }
-        goto attach;
+        car = GetTrafficCar(c);
     } else if (lane == 2) {
-        idx = m_15;
-        if (idx == TRAFFICCAR_NONE) {
-            idx = NextCar(2, flag);
-            m_15 = idx;
-            if (idx == m_17) {
+        unsigned char c = m_15;
+        if (c == TRAFFICCAR_NONE) {
+            c = NextCar(2, flag);
+            m_15 = c;
+            if (c == m_17) {
                 m_15 = TRAFFICCAR_NONE;
-                goto release;
+                c = TRAFFICCAR_NONE;
             }
-            if (idx == TRAFFICCAR_NONE)
-                goto release;
         }
-        goto attach;
+        car = GetTrafficCar(c);
     }
-    goto check;
-attach:
-    {
-        CTrafficCar *car = &g_trafficCars[idx];
-        if (car) {
-            float d = path->curve.DistanceBetween((float)stop, car->pathParam);
-            car->mode = TRAFFICCAR_STOPPING;
-            car->stopDistance = d;
-            m_queued[lane] = car->m_49;
-            return;
-        }
+    if (car) {
+        float d = path->curve.DistanceBetween((float)stop, car->pathParam);
+        car->mode = TRAFFICCAR_STOPPING;
+        car->stopDistance = d;
+        m_queued[lane] = car->m_49;
+        return;
     }
-check:
     if (lane == 1 && !m_1C)
         return;
-release:
     if (m_queued[lane] != TRAFFICCAR_NONE) {
         CTrafficCar *car = &g_trafficCars[m_queued[lane]];
         if (car->mode == TRAFFICCAR_STOPPING) {
