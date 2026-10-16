@@ -80,20 +80,21 @@ void ResetDebugDisplay(CDebugDisplay *d)
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
 }
 
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload; suspect: SCarDamage/CarDamage accessor or char& local; best score 2)
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer = 16; suspect: SCarDamage/CarDamage accessor or char& local; best score 2)
 // Table on the stack (ret 4), slot index in EAX.
 void CEntityTable::ResetRacerSlot(int index)
 {
     CONV_STACK_THIS();
     CCarObject *racer = slots[index].obj;
-    for (int i = 0; i < Count(); i++) {
+    int i;
+    for (i = 0; i < Count(); i++) {
         CEntitySlot *s = &slots[i];
         if (slots[i].IsCar() && s->type == 7 && s->obj->target == racer) {
             s->obj->Reset();
             s->dirty = 1;
         }
     }
-    for (int i = 0; i < racer->model->parts->count; i++) {
+    for (i = 0; i < racer->model->parts->count; i++) {
         if (racer->partState->state[i] == 3)
             racer->partState->state[i] = 4;
     }
