@@ -259,7 +259,7 @@ void CTrackAudio::Func_14E510(int idx, const CVec4 *pos, bool one, float f)
         voice->SetMixLevels(0.8f, 0.8f, 1.0f, 0.7f, 1.0f, 1.0f, 0);
 }
 
-// FUNCTION: 0x00150480 (NONMATCHING esc39: with CgsSoundParams (plain out-of-line ctor) XMM3/XMM4 now live across it as in the game and m_volume/m_20 are stored before FindBankSound (71 -> 54 diffs); left: the game multiplies the volume (sel * level) before the pitch, ours after the ctor, and the game reloads params.m_sound from its slot after Jitter where ours keeps it in EDI; tried: const one local, pitch before volume, scale local, forceinline clamp, inline_depth(0) (kills ClampF's inlining))
+// FUNCTION: 0x00150480 (NONMATCHING the game multiplies the volume (sel * level) before the pitch, ours sinks it past the ctor; the game reloads params.m_sound from its slot after Jitter where ours keeps it in EDI (push edi early, frame 0x54 vs 0x58); tried: const one local, pitch before volume, scale local, forceinline clamp, inline_depth(0), `volume *= level` split, wrapping if (!(k > pitch)), m_frequency = rate; *= jitter (59), Jitter*pitch*rate one expr (62); suspect: params escapes in the game (m_sound not forwarded across Jitter); best score 53 with the jitter local before the rate read)
 // Starts the one-shot fade-in voice: once the fade time has come, ramps volume and pitch along the
 // time between m_680 and m_684 (this=EAX, pos=EDX, t=XMM0, flag on the stack, ret 4).
 void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
@@ -277,8 +277,7 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
     float level = (r->m_68C - r->m_688) * frac + r->m_688;
     float volume = (flag ? r->m_698 : r->m_69C) * level;
     float pitch = (r->m_694 - r->m_690) * frac + r->m_690;
-    if (g_k3A69C4 > pitch)
-        return;
+    if (!(g_k3A69C4 > pitch)) {
     CgsSoundParams params;
     params.m_x = pos->x;
     params.m_y = pos->y;
@@ -286,10 +285,12 @@ void CTrackAudio::Func_150480(const CVec4 *pos, float t, bool flag)
     params.m_volume = volume;
     params.m_20 = 1.0f;
     params.m_sound = FindBankSound(&kFadeSoundId, r->m_bank, 1);
-    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * (Jitter(g_k3A69C4) * pitch);
+    float jitter = Jitter(g_k3A69C4) * pitch;
+    params.m_frequency = (float)params.m_sound->m_data->m_sampleRate * jitter;
     if (!r->m_8DF) {
         params.m_priority = 3;
         g_soundMgr.m_player.Play(&params);
+    }
     }
 }
 
