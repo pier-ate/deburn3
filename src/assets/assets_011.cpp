@@ -2,6 +2,7 @@
 #include "assets/events.h"
 #include "assets/vehicledb.h"
 #include "cg1/cgsid.h"
+#include "core/conv.h"
 
 // The ID of an entry (the first event of a group entry).
 static inline CgsID EventId(int event)
@@ -173,13 +174,15 @@ bool IsEventOnCourse(int event, int region, int course)
     return false;
 }
 
-// FUNCTION: 0x00158120  (NONMATCHING: event in EAX instead of ECX, as 0x158080, and the loop's course-count switch is laid out differently)
+// FUNCTION: 0x00158120 (NONMATCHING lea esi courses ptr scheduled before xor eax i=0, game after; tried: i declared first, comma for-init, indexed g_courses - all worse; suspect: scheduling tie; best score 6)
 int GetEventCourse(int event, int region)
 {
-    CgsID id = CourseOfTrack(GetEventTrack(EventId(event)));
+    CONV_STACK(region);
+    CgsID e = g_events[event];
+    CgsID id = CourseOfTrack(GetEventTrack(e < kNumEventGroups ? g_eventGroups[e][0] : e));
     const CgsID *courses = &g_courses[CourseStart(region)];
-    for (int i = 0; i < CourseCount(region); i++) {
-        if (id == courses[i])
+    for (int i = 0; i < CourseCount(region); i++, courses++) {
+        if (id == *courses)
             return i;
     }
     return -1;
