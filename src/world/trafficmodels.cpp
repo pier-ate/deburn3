@@ -2418,21 +2418,29 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
     }
 }
 
-// FUNCTION: 0x001a5680 (NONMATCHING esc45: the boundary now follows the game (this=EAX copied to EDI, links=EDX) since RefreshTimes 0x1A5790 matches (this=EDI direct); left: the m_scripted store (game branchy `xor eax,eax / mov eax,1` then `mov [edi+0x114],al`, ours setne) and the +0x94 pair zeroed through `lea eax,[edi+0x94]` with ECX=0 (ours EBX immediates), the link loop base (+0x50 vs +0x54); tried: `? 1 : 0`, a zero-pair pointer, base +0x50 with e[-2] (identical output), bool/zero-pair inline helpers)
+static inline int LinksScripted(const CNodeLinks *l)
+{
+    switch (*(const unsigned char *)&l->m_pad0C & 3) {
+    case 0:
+        return 0;
+    default:
+        return 1;
+    }
+}
+
+// FUNCTION: 0x001a5680 (NONMATCHING only the m_scripted value: game branchy `test al,3; jne; xor eax,eax; jmp; mov eax,1`, ours `and al,3; neg al; sbb eax,eax; neg eax`, which also moves xor ebx,ebx and the numLinks load; memset of m_pad94 gives the game's lea+ECX zero pair, m_ring fields give loop base +0x50; tried: setne bool, if/else stores, int helper if-return-1 / if-==0-return-0 / switch (all same neg/sbb); suspect: a bitfield or enum type helper; best score 34)
 bool CRoadNode::Init(const CNodeLinks *links)
 {
     for (int g = 0; g < 4; g++)
         for (int s = 0; s < 7; s++)
             m_9c[g][s] = 0;
     m_links = (CNodeLinks *)links;
-    m_scripted = (*(const unsigned char *)&links->m_pad0C & 3) != 0;
-    ((int *)this)[0x94 / 4] = 0;
-    ((int *)this)[0x98 / 4] = 0;
+    m_scripted = LinksScripted(links);
+    memset(m_pad94, 0, sizeof(m_pad94));
     for (int i = 0; i < links->numLinks; i++) {
-        int *e = &((int *)this)[0x48 / 4 + i * 5];
-        e[0] = 0;
-        e[2] = 0;
-        e[3] = 0;
+        m_ring[i].count = 0;
+        m_ring[i].head = 0;
+        m_ring[i].tail = 0;
         m_cursor[i] = 0;
     }
     if (!g_trafficNoBlink)
