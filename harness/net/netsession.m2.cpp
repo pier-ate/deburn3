@@ -69,16 +69,11 @@ void CNetSession::Func_1B7460(const int *ids, int base, int total, int stride, i
 // 0x1B8AB0: this=ESI, pairs=ECX, session=EDI, count on the stack (ret 4).
 void CNetMsgPairTable::Init(SNetMsgPair *pairs, CNetSession *session, int count)
 {
-    CONV_STACK(count);
-    s_sink[9] = s_sink[9] << (int)pairs;
-    s_fp();
-    s_sink[10] = (int)this + (int)session;
-    s_fp();
-    s_sink[11] = (int)this;
-    s_fp();
-    s_sink[3] = (int)this;
-    s_fp();
-    s_sink[10] = (int)session + count + (int)this;
+    // The real body (online_002.cpp, MATCH): session arrives in EDI.
+    m_pairs = pairs;
+    m_session = session;
+    for (int i = 0; i < count; i++)
+        m_pairs[i].Init(session);
 }
 
 // 0xFE410: this=EAX.

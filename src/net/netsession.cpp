@@ -537,10 +537,7 @@ extern void (*g_netTypeHook)(int);                  // 0x004A1EC0
 bool IsReliableMsgType(int type);                   // 0x000FED70
 bool LeaveOnlineSession(int unused, CNetSession *session);  // 0x000FE5F0
 
-// FUNCTION: 0x000fc420 (NONMATCHING only the schedule of the two clock-slot initialisations (+0x30D10/+0x30D30): the game interleaves b0,b3,b2,f10,f14,i4,i8,b1(DL=0xFF),wC per slot, ours stores the -1 ints and 0xFFFF words of both slots first; everything else, incl. this=EAX->EDI, matches; tried: field store order permuted)
-// Builds the session: the Xbox Live link at +0x92A8, the 8 player records (+0x9A60, 0x4DB0 each) and
-// their ring at +0x307E0, the lobby client, the two clock/rank slots, the message-pair table, and
-// phase 1. Called once from CRaceObj::Init.
+// FUNCTION: 0x000fc420
 void CNetSession::Func_FC420()
 {
     char *self = (char *)this;
@@ -560,24 +557,12 @@ void CNetSession::Func_FC420()
     Func_1B7460((const int *)(self + 0x307E0), (int)g_netBufA468928, 0x8000, 0x400, 8);
     CLobbyClient *lobby = &m_lobby;
     lobby->Reset(8);
-    *(CNetSession **)(self + 0x30D50) = this;
-    for (int k = 0; k < 2; k++) {
-        char *b = self + 0x30D10 + k * 0x20;
-        b[0] = 0;
-        b[3] = (char)0xFF;
-        b[2] = 0;
-        *(float *)(b + 0x10) = 0.0f;
-        *(float *)(b + 0x14) = 0.0f;
-        *(int *)(b + 4) = -1;
-        *(int *)(b + 8) = -1;
-        b[1] = (char)0xFF;
-        *(unsigned short *)(b + 0xC) = 0xFFFF;
-    }
+    ((SNetMsgPair *)(self + 0x30D10))->Init(this);
     ((CNetMsgPairTable *)(self + 0x30D90))->Init((SNetMsgPair *)(self + 0x30A90), this, 8);
     self[0x30DC9] = 0;
     self[0x30DCA] = 0;
     m_phase = 1;
-    lobby->SetPresenceCallback((int)LeaveOnlineSession, (int)this);
+    m_lobby.SetPresenceCallback((int)LeaveOnlineSession, (int)this);
     self[0x30DCC] = 0;
     *(int *)(self + 0x30E08) = 0;
     self[0x30E02] = 0;
