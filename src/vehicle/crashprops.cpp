@@ -31,10 +31,9 @@
 void __stdcall Func_114D10(CEntityTable *table, int index);     // 0x00114D10 (surfaces.cpp)
 extern CEntityTable g_carMgr;                                   // 0x0064B310
 
-// CVec4::NormaliseFast (0xFF030) as the game inlines it here, plus the AngleBetween (0xFF160) body.
-static inline float NormaliseFastInline(CVec4 &vec)
+// CVec4::NormaliseFast (0xFF030) as the game inlines it here, by value (as in AngleBetween 0xFF160).
+static __forceinline __m128 NormFastV(__m128 a)
 {
-    __m128 a = vec.v;
     __m128 sq = _mm_mul_ps(a, a);
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 len = _mm_add_ss(sq, yzwx);
@@ -42,25 +41,29 @@ static inline float NormaliseFastInline(CVec4 &vec)
     len = _mm_add_ss(len, zwxy);
     len = _mm_rsqrt_ss(len);
     len = _mm_shuffle_ps(len, len, 0);
-    vec.v = _mm_mul_ps(a, len);
     float r;
     _mm_store_ss(&r, len);
-    return r;
+    return _mm_mul_ps(a, len);
 }
 
-// FUNCTION: 0x0010c3b0 (NONMATCHING the original loads both vectors (xmm1, xmm2) before normalising either, like AngleBetween 0xFF160, and loads the axis early into xmm3; ours reloads b and loads the axis later; tried: float-returning NormaliseFast, real-body ClampedDot stand-in with clobber, __m128 loads first, axis local, ternary)
+// FUNCTION: 0x0010c3b0
+// Signed angle in degrees from a to b about axis (0..360). The cross product is open-coded with
+// the shuffles in a1, a2, b1, b2 order (Vec4Cross's a1, b1, a2, b2 order schedules differently).
 float SignedAngleAbout(const CVec4 *a, const CVec4 *b, const CVec4 *axis)
 {
-    CVec4 na, nb;
     __m128 va = a->v;
     __m128 vb = b->v;
-    na.v = va;
-    nb.v = vb;
-    NormaliseFastInline(na);
-    NormaliseFastInline(nb);
+    CVec4 na, nb;
+    na.v = NormFastV(va);
+    nb.v = NormFastV(vb);
     float c = ClampedDotR(na, nb);
     float angle = (PI / 2 - ATan2(c, Sqrt(1.0f - c * c))) * RAD_TO_DEG;
-    CVec4 cross = Vec4Cross(na, nb);
+    __m128 a1 = _mm_shuffle_ps(na.v, na.v, 0xC9);
+    __m128 a2 = _mm_shuffle_ps(a1, a1, 0xC9);
+    __m128 b1 = _mm_shuffle_ps(nb.v, nb.v, 0xD2);
+    __m128 b2 = _mm_shuffle_ps(b1, b1, 0xD2);
+    CVec4 cross;
+    cross.v = _mm_sub_ps(_mm_mul_ps(a1, b1), _mm_mul_ps(a2, b2));
     if (cross.Dot(*axis) < 0.0f)
         return 360.0f - angle;
     return angle;
