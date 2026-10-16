@@ -650,7 +650,9 @@ void COnlineScreen3ABF94::PollDialog14()
     }
 }
 
-// FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@ (NONMATCHING only the no-request else arm: the game reloads the whole dword [esp+0x1c] of the IsPending flag (`mov eax,[esp+0x1c]`, a real load, then test) and branches on it, ours knows the flag is false there and jumps straight to the success prompt; everything else (slots, order, switch) identical; tried: `r = pending` (bool), `*(int *)&pending`, union {bool; int}, int slot with (bool *) cast: the dword forms move the three flag slots (game 0x17/0x16/0x1c))
+// FUNCTION: 0x00093f40 ?PollBuddyPrompt@COnlineScreen3ABF94@@
+// Original bug kept: when no request is started, case 0 tests r uninitialised (the game reads
+// the dead stack slot that pending shared, `mov eax,[esp+0x1c]`).
 // The buddy action prompts (sub state in m_pad0f0): the answer to the first prompt starts an
 // uninvite / remove / invite request, each follow-up prompt chains the next request, 4 shows the result.
 void COnlineScreen3ABF94::PollBuddyPrompt()
@@ -679,8 +681,7 @@ void COnlineScreen3ABF94::PollBuddyPrompt()
             } else if (pending) {
                 SubState() = 3;
                 r = g_buddyClient.Invite(m_name, (BuddyDoneT)LobbyPromptCb2, this);
-            } else
-                r = pending;
+            }
             if (r == 0) {
                 g_widgetMgr.m_w0E70.Func_CCC90();
                 FeSetPrompt(0, g_textBank->strings[0x34], 0xF, false);
