@@ -161,7 +161,14 @@ void CEngineDsp::Func_152720()
     RwDspSetValue(*(int *)(self + 0x190), *(int *)(self + 0x164));
 }
 
-// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order)
+static __forceinline void Push(int handle, SDspParam *p, int *slot, int id, int value)
+{
+    *slot = value;
+    p->id = id;
+    RwDspPushParam(handle, p);
+}
+
+// FUNCTION: 0x00152cc0 (NONMATCHING: lea of &value is scheduled before the div (EAX) and the call args take EAX/ECX/EDX in another rotation (game: ECX for lea, handle ECX, value EDX, &param EAX); tried: separate value/param locals, one struct, hoisted due flag, size/data order, due remainder local, id-before-value, forceinline Push helper, store via p.data, aggregate init, kind local, non-LTCG RwDspPushParam stand-in; suspect: allocation tie, maybe a different param-block type/layout; best score 63)
 // Pushes the filter parameters to the DSP every m_5c-th call (this=ESI). Fields past +0x50 are
 // reached through a local view (CDspFilter is padded to 0x54 in SDspFilterSlot).
 void CDspFilter::Commit()
@@ -176,19 +183,20 @@ void CDspFilter::Commit()
     SView *v = (SView *)this;
     if (m_mode != 1)
         return;
-    if (v->kind != 1 && v->kind != 2)
+    int kind = v->kind;
+    if (kind != 1 && kind != 2)
         return;
     struct { int value; SDspParam p; } b;
-    b.p.mode = v->kind;
+    b.p.mode = kind;
     b.p.data = &b.value;
     b.p.size = 4;
     if (v->count % v->period == 0) {
-        b.value = m_param[4]; b.p.id = 0x20; RwDspPushParam(v->handle, &b.p);
-        b.value = m_gainA;    b.p.id = 0x24; RwDspPushParam(v->handle, &b.p);
-        b.value = m_gainB;    b.p.id = 0x28; RwDspPushParam(v->handle, &b.p);
-        b.value = m_param[0]; b.p.id = 0x2C; RwDspPushParam(v->handle, &b.p);
-        b.value = *(int *)((char *)this + 0x44); b.p.id = 0x34; RwDspPushParam(v->handle, &b.p);
-        b.value = m_param[3]; b.p.id = 0x1C; RwDspPushParam(v->handle, &b.p);
+        Push(v->handle, &b.p, &b.value, 0x20, m_param[4]);
+        Push(v->handle, &b.p, &b.value, 0x24, m_gainA);
+        Push(v->handle, &b.p, &b.value, 0x28, m_gainB);
+        Push(v->handle, &b.p, &b.value, 0x2C, m_param[0]);
+        Push(v->handle, &b.p, &b.value, 0x34, *(int *)((char *)this + 0x44));
+        Push(v->handle, &b.p, &b.value, 0x1C, m_param[3]);
         v->period = g_dspJitterBase;
         v->period += g_rand47A078.Int() % g_dspJitterRange;
     }

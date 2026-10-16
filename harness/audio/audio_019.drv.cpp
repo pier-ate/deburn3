@@ -66,6 +66,5 @@ extern "C" __declspec(dllexport) void HarnessEntry(int player, CFxParams *p, flo
 int g_dspJitterBase = 0xF;
 unsigned g_dspJitterRange = 0xA;
 CRandom g_rand47A078;
-void RwDspPushParam(int handle, SDspParam *param) { g_si = handle; g_si = (int)param; g_si = *(int *)param->data; g_fp(); }
-PIN_FUNC(RwDspPushParam);
+// RwDspPushParam: non-LTCG stand-in in audio_019.rwdsp.nogl.cpp.
 extern "C" __declspec(dllexport) void HarnessCommit(CDspFilter *f) { f->Commit(); }
