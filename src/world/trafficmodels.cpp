@@ -517,7 +517,7 @@ void __stdcall StepLaneSpan(const CLaneSpan *span, CTrafficWorldView *world, int
 void AssignLinkCars(CRoadNode *node, int link);
 extern bool g_752D80;                   // 0x00752D80
 
-// FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); tried: stage/section byte locals, section++ cached in a local (worse))
+// FUNCTION: 0x001a3ae0 (NONMATCHING near-miss: stage/section bytes swap EDX/ECX (orig section=DL, stage=CL), StepLaneSpan arg lea is scheduled after push ebp, and stages 3/4/6 differ only through the NONMATCHING callees RefreshTimes/AssignLinkCars/FlushLink (this=EDI vs stack); case 1 span arrives in ECX not EAX = StepLaneSpan 0x1A3470's convention in our build; case 7 cmp folds [eax+0x50] in the game; tried: stage/section byte locals, section++ cached in a local (worse), cached data=world->m_data local in case 7 (93: data goes to ESI); suspect: StepLaneSpan convention + regalloc tie; best score 58)
 void __stdcall StepSectionLoad(CLoadWorld *world, float t)
 {
     unsigned char section = world->m_section;
