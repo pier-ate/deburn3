@@ -591,7 +591,7 @@ address,name,kind,convention,confidence,source,notes
 0x00194200,CRaceProgress::IsAhead,func,b=ecx a=edx ret=al,likely,disasm,
 0x0018FE20,CCarControls::Pack,func,this=edi out=esi ret 4,matched,src/vehicle/vehicle_013.cpp,
 0x0018FE80,CCarControls::PackFull,func,this=edi out=esi ret 4,matched,src/vehicle/vehicle_013.cpp,
-0x0018FEF0,CCarControls::Unpack,func,this=ecx in=eax ret=al,guess,src/vehicle/vehicle_013.cpp,NONMATCHING
+0x0018FEF0,UnpackControls,func,custom(in=EAX c=ECX; ret AL),medium,src/vehicle/vehicle_013.cpp,free function (esc102: set-up order); MATCH
 0x001585A0,IsBonusEvent,func,cdecl,matched,src/camera/camera_001.cpp,
 0x001585F0,GetEventTextId,func,type=eax title=cl,matched,src/camera/camera_001.cpp,
 0x00158610,IsSpecialEvent,func,cdecl,matched,src/camera/camera_001.cpp,
@@ -1738,7 +1738,7 @@ address,name,kind,convention,confidence,source,notes
 0x000FFD20,IsStampNewer,function,custom(eax=obj;cx=stamp),medium,n2_net,wrapped 16-bit stamp compare vs obj+0x26
 0x001010F0,NetClockSinceBase,function,custom(none),medium,n2_net,g_netClock - 0x5A3760 as 16-bit
 0x00102B50,ClearPlayerFlag4B0,function,cdecl,medium,n2_net,no direct callers
-0x00103F50,PushRec,function,fastcall-custom(ecx;edx;esi=queue;stack a b;ret8),medium,n2_net,append 0x16-byte record to queue
+0x00103F50,CNetRecQueue::Push,function,thiscall-custom(this=ESI d=EDX c=ECX; a b stack; ret 8),medium,n2_net,append 0x16-byte record to queue; declared (d c a b) (esc102)
 0x00103F80,PostMsg08,function,custom(eax=msg),high,n2_net,
 0x00102C70,PostMsg0A,function,custom(eax=msg),high,n2_net,
 0x00104370,PostSnapshotMsg,function,custom(eax=msg;edx=snapshot),high,n2_net,
@@ -1773,8 +1773,8 @@ address,name,kind,convention,confidence,source,notes
 0x0017C130,NetPlayersFlag4D9B,function,custom(esi=CNetSession*),medium,n2_fx,sets m_players[i]+0x4D9B=1 and +0x4DA0=5
 0x0017DAB0,BreakerHit,function,custom(ebx=player edi=car esi=state),medium,n2_fx,marks a tracked car hit and floors its time at 0.1
 0x0017DBE0,CBreakerState::AwardTotal,function,custom(ecx=this eax=slot),medium,n2_fx,sums 5000/10000/20000 per award kind
-0x0017DC40,BreakerKind,function,custom(al cl edx=state),medium,n2_fx,maps two flag bytes to a kind 4/5/6/9
-0x0017DCA0,BreakerScale,function,custom(eax ecx edx),medium,n2_fx,(a+b) times 0.5/2/4 by mode; g_breakerState+0xC overrides
+0x0017DC40,BreakerKind,function,custom(al cl edx=state),medium,n2_fx,maps two flag bytes to a kind 4/5/6/9; declared (state a b) (esc102)
+0x0017DCA0,BreakerScale,function,custom(eax ecx edx),medium,n2_fx,(a+b) times 0.5/2/4 by mode; g_breakerState+0xC overrides; declared (b a mode) (esc102)
 0x0017DCF0,CBreakerState::AddAward,function,custom(ecx=this eax=slot)+stack ret 4,medium,n2_fx,appends award kind (max 5) per slot
 0x0017E0C0,BreakerRefresh,function,custom(edi=state),medium,n2_fx,recomputes m_ids via 0x17DF50 for 0x42 cars
 0x0017AB50,FxListAdd,function,custom(eax=list edi=v),medium,n2_fx,adds distinct value to a 0x40-entry list at +0x230
@@ -3708,7 +3708,7 @@ address,name,kind,convention,confidence,source,notes
 0x00142990,AmbientLoopStart,func,stdcall(loop;ret 4),medium,p146_aud,plays 2 pitched voices (2.0x/2.05x rate)
 0x003EC208,g_layerScaleA,data,,medium,p146_aud,float 1.0 in .data (non-const)
 0x003EC20C,g_layerScaleB,data,,medium,p146_aud,float 3.0 in .data
-0x00162350,RecipExtent,function,custom(ecx=ab;eax=ret slot),medium,p150_cam,per-axis 1/(b-a) with FLT_MAX for ~0
+0x00162350,CMoveSegment::RecipExtent,function,custom(this=ECX; ret slot=EAX),medium,p150_cam,per-axis 1/(b-a) with FLT_MAX for ~0; a const member (esc102)
 0x001630D0,SnapToGround,function,custom(eax=pos;ecx=stream;stack ret slot),low,p150_cam,vertical +-30 cast through the lighting block
 0x001631E0,SnapToGroundShort,function,custom(eax=pos;ecx=stream;stack ret slot),low,p150_cam,vertical 5..0 cast
 0x00162D70,SubjectEye,function,custom(eax=s;stack out),low,p150_cam,not decompiled
