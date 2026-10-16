@@ -55,10 +55,10 @@ void DrawFeButtonSprite(CFeSpriteDef *spr, void *ctxp)
     Set2DTexture(g_feButtonTexture);
     corners[0] = spr->pos;
     corners[1] = spr->pos + spr->size;
-    Draw2DRects(corners, (const C2DColour *)&colour, &origin, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
+    Draw2DRects((const C2DColour *)&colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvB[ctx->glyph]);
     corners[0] = spr->pos + inset;
     corners[1] = (spr->pos + spr->size) - inset;
-    Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
+    Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, (const CVec2 *)&g_feGlyphUvA[ctx->glyph]);
 }
 
 // The flag box (0xF24A0 / 0xF2570): a 2x2 grid of glyph cells from g_feFlagBoxTexture, each drawn in the
@@ -120,15 +120,15 @@ void DrawFeFlagBox(CFeSpriteDef *spr, void *ctx)
     CVec2 c[2];
     c[0] = CVec2(s_off1.x, 0.0f);
     c[1] = CVec2(s_off1.x + s_size01.x, s_size01.y);
-    Draw2DRects(c, (const C2DColour *)&colours[flags[0]], &spr->pos, 1, g_feFlagUv0);
+    Draw2DRects((const C2DColour *)&colours[flags[0]], &spr->pos, c, 1, g_feFlagUv0);
     c[0] = CVec2(s_off1.x, s_off1.y);
     c[1] = CVec2(s_off1.x + s_size01.x, s_off1.y + s_size01.y);
-    Draw2DRects(c, (const C2DColour *)&colours[flags[1]], &spr->pos, 1, g_feFlagUv1);
+    Draw2DRects((const C2DColour *)&colours[flags[1]], &spr->pos, c, 1, g_feFlagUv1);
     c[0] = CVec2(0.0f, s_off3.y);
     c[1] = CVec2(s_size23.x, s_off3.y + s_size23.y);
-    Draw2DRects(c, (const C2DColour *)&colours[flags[2]], &spr->pos, 1, g_feFlagUv2);
+    Draw2DRects((const C2DColour *)&colours[flags[2]], &spr->pos, c, 1, g_feFlagUv2);
     c[0] = CVec2(s_off3.x, s_off3.y);
     c[1] = CVec2(s_off3.x + s_size23.x, s_off3.y + s_size23.y);
-    Draw2DRects(c, (const C2DColour *)&colours[flags[3]], &spr->pos, 1, g_feFlagUv3);
+    Draw2DRects((const C2DColour *)&colours[flags[3]], &spr->pos, c, 1, g_feFlagUv3);
 }
 

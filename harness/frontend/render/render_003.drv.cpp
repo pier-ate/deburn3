@@ -28,14 +28,16 @@ int FeTextRectsA(CFeSpriteDef *spr, CFeTextCtx *ctx)
     g_sink2[3] = (int)ctx;
     return g_sink2[4];
 }
-// 0x1C7710: corners=EAX, colour=ECX (both used before the opaque call), three on the stack, caller-pop.
+// 0x1C7710 in the game's order (esc99/esc100): corners=EAX (stored first), colour=ECX (pinned by a
+// shift count), three on the stack, caller-pop.
 static volatile int g_poly[6];
-void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+int g_polyColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     g_poly[0] = (int)corners;
-    g_poly[1] = (int)colour;
+    g_polyColourShift <<= (int)colour;
     g_clob();
     g_poly[2] = (int)origin;
     g_poly[3] = count;

@@ -139,14 +139,16 @@ void DrawFeIconAnchored(const CFeImageBox *icon, const CFeIconXform *xf, const C
     g_feSink[30] = (int)pos + (int)size;
 }
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop; 8-aligned frame.
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+// esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
+int g_flatColourShift;
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
 { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */
     CONV_STACK(origin);
     CONV_STACK(count);
     ALIGN_NEED();
     g_feSink[31] = (int)pts;
+    g_flatColourShift <<= (int)colour;
     g_feClob();
-    g_feSink[28] = (int)colour;
     g_feClob();
     g_feSink[29] = (int)origin + count;
 }

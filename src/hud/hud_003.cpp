@@ -75,7 +75,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
         a = a * 2.0f - a * a;
         fade[k] = a;
         CVec4 colour = Lerp(dim, lit, a);
-        HudDrawPoly(spr, n, uv[k], pos[k], &colour);
+        Draw2DTexturedStrip(&colour, &spr->pos, pos[k], n, uv[k]);
     }
     HudFlush(1);
 
@@ -87,7 +87,7 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx)
             for (int j = 0; j < n; j++)
                 uv[k][j].x = 1.0f - uv[k][j].x;
             glow.w = fade[k] * fade[k];
-            HudDrawPoly(spr, n, uv[k], pos[k], &glow);
+            Draw2DTexturedStrip(&glow, &spr->pos, pos[k], n, uv[k]);
         }
     }
     HudFlush(0);

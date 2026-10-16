@@ -152,8 +152,7 @@ void DrawEATrax(CEATraxSprite *spr, CEATraxInfo *info)
             uv += 2;
         }
         Set2DTexture(info->texture);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &spr->pos, (corner - g_2dCorners) / 2,
-                    g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &spr->pos, g_2dCorners, (corner - g_2dCorners) / 2, g_2dUVs);
 
         if (textAlpha > 0.0f) {
             CFont *font = g_font;
@@ -216,7 +215,7 @@ void DrawFontText(const CVec2 *scale, CFont *font, const C2DColour *colour, cons
         g = font->Find(*p);
     }
     if (corner > g_2dCorners)
-        Draw2DRects(g_2dCorners, colour, pos, (corner - g_2dCorners) / 2, g_2dUVs);
+        Draw2DRects(colour, pos, g_2dCorners, (corner - g_2dCorners) / 2, g_2dUVs);
 }
 
 // FUNCTION: 0x0002ea40

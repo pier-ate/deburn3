@@ -41,7 +41,7 @@ void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, co
 // and the crash screen's DrawFeBar drew nothing (mvploop72).
 #define DrawFeSolidQuad Draw2DStrip
 #endif
-void DrawFeSolidQuad(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count);
+void DrawFeSolidQuad(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count);   // the game's order (esc100)
 
 // FUNCTION: 0x000b53f0 (NONMATCHING the game builds each corner pair through CVec2 temporaries in different order (about 130 lines differ); tried: one natural form)
 // Draws the bar as three quads: the outer colour fades into the centre colour over the outer
@@ -82,7 +82,7 @@ void DrawFeBar(CFeBarSprite *bar, CFeBarData *data)
     q[1] = CVec2(bar->pos.x + margin, bar->pos.y + h);
     q[2] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y);
     q[3] = CVec2(bar->pos.x + margin + fadeW, bar->pos.y + h);
-    DrawFeSolidQuad(q, &ci, &origin, 4);
+    DrawFeSolidQuad(&ci, &origin, q, 4);
 
     cols[0] = ci;
     cols[1] = ci;

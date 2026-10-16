@@ -85,8 +85,9 @@ void CHudSprite::SetPromptText(CFont *font, const wchar_t *text, const CVec2 *po
 }
 
 // 0x1C7710 (corners=EAX, colour=ECX, the rest on the stack): queue a textured polygon (hud/hudwidget.h's
-// HudDrawPoly; frontend/feicons.h declares the same function).
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+// HudDrawPoly; cg1/twod.h declares the same function). Declared in the game's order (esc99/esc100, R9:
+// the callers set up the corners' EAX before a stack colour's ECX).
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs);
 extern CVec4 g_colourWhite;             // 0x003FFB40 (1, 1, 1, 1)
 
@@ -205,16 +206,16 @@ void StrikeSpriteDraw(CHudSprite *spr, void *ctx)
             }
             const CVec2 *uvs = quad + 508;
             CVec2 o0(ex2 + pos.x, ey2 + pos.y);
-            Draw2DTexturedStrip(quad, &shadowA, &o0, 4, uvs);
+            Draw2DTexturedStrip(&shadowA, &o0, quad, 4, uvs);
             CVec2 o1(pos.x + sa, pos.y + ey);
-            Draw2DTexturedStrip(quad, &shadowB, &o1, 4, uvs);
+            Draw2DTexturedStrip(&shadowB, &o1, quad, 4, uvs);
             CVec2 o2(pos.x + sb, pos.y + ey);
-            Draw2DTexturedStrip(quad, &shadowB, &o2, 4, uvs);
+            Draw2DTexturedStrip(&shadowB, &o2, quad, 4, uvs);
             CVec2 o3(pos.x - sa, pos.y - ey);
-            Draw2DTexturedStrip(quad, &shadowB, &o3, 4, uvs);
+            Draw2DTexturedStrip(&shadowB, &o3, quad, 4, uvs);
             CVec2 o4(pos.x - sb, pos.y - ey);
-            Draw2DTexturedStrip(quad, &shadowB, &o4, 4, uvs);
-            Draw2DTexturedStrip(quad, &col, &pos, 4, uvs);
+            Draw2DTexturedStrip(&shadowB, &o4, quad, 4, uvs);
+            Draw2DTexturedStrip(&col, &pos, quad, 4, uvs);
         }
         remaining -= 6;
         quad += 6;
@@ -346,7 +347,7 @@ void DrawFadeQuads(const CVec4 *base, const CVec2 *dir, const CVec2 *span, const
             CVec2 mid = sum * 0.5f;
             float s = ClampF(mid.y * axis.y + mid.x * axis.x, 0.0f, 1.0f);
             CVec4 colour = LerpDirect(colourFrom, colourTo, s);
-            Draw2DTexturedStrip(quad, &colour, origin, 4, uvs);
+            Draw2DTexturedStrip(&colour, origin, quad, 4, uvs);
             quad += 6;
             uvs += 6;
         } while (--n != 0);
@@ -502,24 +503,24 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
     CVec2 o;
     o.x = far2.x + pos.x;
     o.y = far2.y + pos.y;
-    Draw2DTexturedStrip(g_2dCorners, &halfBlack, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&halfBlack, &o, g_2dCorners, count, g_2dUVs);
     o.x = pos.x + offB.x;
     o.y = pos.y + offB.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = pos.x + offA.x;
     o.y = pos.y + offA.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = pos.x - offB.x;
     o.y = pos.y - offB.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = pos.x - offA.x;
     o.y = pos.y - offA.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     char style = (char)view->m_10;
     float fade = (float)view->m_12 * 0.003921569f;
     switch (style) {
     case 0:
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &pos, count, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &pos, g_2dCorners, count, g_2dUVs);
         return;
     case 1:
     case 2:
@@ -650,24 +651,24 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     CVec2 o;
     o.x = far2.x + spr->pos.x;
     o.y = far2.y + spr->pos.y;
-    Draw2DTexturedStrip(g_2dCorners, &halfBlack, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&halfBlack, &o, g_2dCorners, count, g_2dUVs);
     o.x = offBx + spr->pos.x;
     o.y = ey + spr->pos.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = offAx + spr->pos.x;
     o.y = ey + spr->pos.y;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = spr->pos.x - offBx;
     o.y = spr->pos.y - ey;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     o.x = spr->pos.x - offAx;
     o.y = spr->pos.y - ey;
-    Draw2DTexturedStrip(g_2dCorners, &black, &o, count, g_2dUVs);
+    Draw2DTexturedStrip(&black, &o, g_2dCorners, count, g_2dUVs);
     unsigned char style = view->m_10;
     CVec2 dir(spr->size.x, 0.0f);
     CVec2 span(0.0f, spr->size.y);
     if (style == 0)
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &spr->pos, count, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
     else if (style > 3 && style < 6)
         DrawFadeQuads(&spr->colour, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                       (float)view->m_12 * 0.003921569f);
@@ -687,7 +688,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     ghost.w = 1.0f - t;
     Set2DMode(1);
     if (style == 0)
-        Draw2DTexturedStrip(g_2dCorners, &ghost, &spr->pos, count, g_2dUVs);
+        Draw2DTexturedStrip(&ghost, &spr->pos, g_2dCorners, count, g_2dUVs);
     else if (style > 3 && style < 6)
         DrawFadeQuads(&ghost, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                       (float)view->m_12 * 0.003921569f);

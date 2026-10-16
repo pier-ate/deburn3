@@ -41,13 +41,11 @@ void Set2DTextureOutOfLine(C2DTexture *tex);                        // 0x001C6AF
 void Set2DTexelBias(float x, float y);                              // 0x001C8650
 void Flush2D();                                                     // 0x001C69C0
 // 0x001C7430: count axis-aligned rectangles, corners corners[2i]/[2i+1], offset by origin.
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,
-                 const CVec2 *uvs);
-// esc99: the REAL declaration orders of 0x1C7430 and 0x1C7710 (overloads of the old ones above, which
-// are kept until every caller is converted: merge item). colour=ECX (forwarded to Pack2DColour), the
-// corners=EAX, origin/count/uvs on the stack. The declaration order shows in every caller (R9): the
-// corners (EAX) are set up before the colour (ECX) when the colour is a stack local (game: 47/66 and
-// 51/62 call sites `mov eax,corners` before `lea ecx,[esp+x]`).
+// esc99/esc100: the REAL declaration orders of 0x1C7430, 0x1C7710 and 0x1C7C90 (every caller converted
+// in esc100; the old (corners, colour, origin, ...) declarations are gone). colour=ECX (forwarded to
+// Pack2DColour), the corners=EAX, origin/count/uvs on the stack. The declaration order shows in every
+// caller (R9): the corners (EAX) are set up before the colour (ECX) when the colour is a stack local
+// (game: 47/66 and 51/62 call sites `mov eax,corners` before `lea ecx,[esp+x]`).
 void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs);                                                   // 0x001C7430
 struct CVec4;
@@ -85,11 +83,8 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 void Set2DMode(int mode);                                          // 0x001C82E0 (mode=ESI)
 
-// 0x001C7710 (pts=EAX, colour=ECX, origin/count/uvs on the stack; p249_cg1, placeholder name): the textured strip.
-void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs);
-
-// 0x001C7C90 (pts=EAX, colour=ECX; origin and count on the stack): the untextured strip.
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+// 0x001C7710 Draw2DTexturedStrip (pts=EAX, colour=ECX, origin/count/uvs on the stack; p249_cg1, placeholder
+// name) and 0x001C7C90 Draw2DStrip (the untextured strip): declared above in the game's order.
 
 // 0x001C7960 (pts=EAX; origin, count, uvs, colours on the stack): strip with a uv and a colour per point.
 void Draw2DColouredVerts(const CVec2 *pts, const CVec2 *origin, int count, const CVec2 *uvs, const CVec4 *colours);

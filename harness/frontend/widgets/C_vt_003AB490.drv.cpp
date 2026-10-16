@@ -93,14 +93,16 @@ CVec2 g_2dCorners[508], g_2dUVs[508];
 void Flush2D() { g_feClob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
-// 0x1C7710: pts=EAX, colour=ECX, origin/count/uvs on the stack.
+// 0x1C7710: pts=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc99/esc100:
+// pts stored first, colour pinned to ECX by a shift count).
 static void *volatile g_esc2;
-void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+int g_stripColourShift, g_flatColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc2 = (void *)pts;
-    g_esc2 = (void *)colour;
+    g_stripColourShift <<= (int)colour;
     g_feClob();
     g_esc2 = (void *)origin;
     g_esc2 = (void *)uvs;
@@ -108,13 +110,13 @@ void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *ori
 }
 #include "common/pin.h"
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, origin and count on the stack, caller-pop.
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
 { ASM_OPAQUE();
     CONV_STACK(origin); CONV_STACK(count);
     ALIGN_NEED();
     g_feSink[31] = (int)pts;
+    g_flatColourShift <<= (int)colour;
     g_feClob();
-    g_feSink[28] = (int)colour;
     g_feClob();
     g_feSink[29] = (int)origin + count;
 }

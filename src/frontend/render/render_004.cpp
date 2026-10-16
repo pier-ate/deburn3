@@ -203,21 +203,21 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
     if (tail->flags & 2) {
         shadow.w = alpha2 * 0.75f;
         CVec2 off(scale.x * 2.5f, scale.y * 2.5f);
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &off, count, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &off, g_2dCorners, count, g_2dUVs);
     }
     if (tail->flags & 1) {
         shadow.w = alpha2;
         float ox = scale.x * 1.2f, oy = scale.y * 1.2f;
         CVec2 off(ox, oy);
         for (int i = 2; i != 0; i--) {
-            Draw2DTexturedStrip(g_2dCorners, &shadow, &off, count, g_2dUVs);
+            Draw2DTexturedStrip(&shadow, &off, g_2dCorners, count, g_2dUVs);
             CVec2 off2(-off.x, -oy);
-            Draw2DTexturedStrip(g_2dCorners, &shadow, &off2, count, g_2dUVs);
+            Draw2DTexturedStrip(&shadow, &off2, g_2dCorners, count, g_2dUVs);
             off.x = -off.x;
         }
     }
     if (tail->flags & 8) {
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, count, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
         CVec4 k = spr->colour;
         k.x *= 1.0f / 255.0f; k.y *= 1.0f / 255.0f; k.z *= 1.0f / 255.0f; k.w *= 1.0f / 255.0f;
@@ -265,7 +265,7 @@ void FeTextDrawA(CFeSprite *spr, void *ctx)
         Set2DMode(1);
         for (int i = 0; i < 8; i++) {
             CVec2 off(g_feGlowOffsets[i].x * ox, g_feGlowOffsets[i].y * oy);
-            Draw2DTexturedStrip(g_2dCorners, &glow, &off, count, g_2dUVs);
+            Draw2DTexturedStrip(&glow, &off, g_2dCorners, count, g_2dUVs);
         }
         Set2DMode(0);
     }
@@ -333,7 +333,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         CVec4 shadow;
         shadow.x = 0.0f; shadow.y = 0.0f; shadow.z = 0.0f; shadow.w = alpha2 * 0.75f;
         CVec2 off(scale.x * 2.5f, scale.y * 2.5f);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &off, count, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &off, g_2dCorners, count, g_2dUVs);
     }
     if (tail->flags & 1) {
         CVec4 outline;
@@ -341,14 +341,14 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         float ox = scale.x * 1.2f, oy = scale.y * 1.2f;
         CVec2 off(ox, oy);
         for (int i = 2; i != 0; i--) {
-            Draw2DRects(g_2dCorners, (const C2DColour *)&outline, &off, count, g_2dUVs);
+            Draw2DRects((const C2DColour *)&outline, &off, g_2dCorners, count, g_2dUVs);
             CVec2 off2(-off.x, -oy);
-            Draw2DRects(g_2dCorners, (const C2DColour *)&outline, &off2, count, g_2dUVs);
+            Draw2DRects((const C2DColour *)&outline, &off2, g_2dCorners, count, g_2dUVs);
             off.x = -off.x;
         }
     }
     if (tail->flags & 8) {
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, count, g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &zero, g_2dCorners, count, g_2dUVs);
     } else {
         CVec4 k = spr->colour;
         k.x *= 1.0f / 255.0f; k.y *= 1.0f / 255.0f; k.z *= 1.0f / 255.0f; k.w *= 1.0f / 255.0f;
@@ -405,7 +405,7 @@ void FeTextDrawB(CFeSprite *spr, void *ctx)
         Set2DMode(1);
         for (int i = 0; i < 8; i++) {
             CVec2 off(g_feGlowOffsets[i].x * ox, g_feGlowOffsets[i].y * oy);
-            Draw2DRects(g_2dCorners, (const C2DColour *)&glow, &off, count, g_2dUVs);
+            Draw2DRects((const C2DColour *)&glow, &off, g_2dCorners, count, g_2dUVs);
         }
         Set2DMode(0);
     }

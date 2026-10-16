@@ -51,7 +51,8 @@ void Set2DPrimitive(int prim)                           // 0x1C6A20 (prim in ESI
     }
 }
 
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,
+// esc100: the game's declaration order (colour=ECX via PackColour, origin, corners=EAX, count, uvs).
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
     if (g_2dState == 2)

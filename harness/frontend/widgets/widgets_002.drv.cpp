@@ -102,12 +102,14 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
     g_clob();
 }
 PIN_FUNC(D3DDevice_SetPalette);
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
+int g_rectsColourShift;
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_sk[13] = (int)corners;
-    g_sk[13] = (int)colour;
+    g_rectsColourShift <<= (int)colour;
     g_clob();
     g_sk[13] = (int)origin + count + (int)uvs;
 }

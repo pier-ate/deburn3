@@ -115,5 +115,5 @@ void DrawFeIconSprite(CFeSpriteDef *spr, void *ctx)
         g_2dTexture = tex;
     }
     CVec2 origin(0.0f, 0.0f);
-    Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, 4, &g_2dCorners[4]);
+    Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, 4, &g_2dCorners[4]);
 }

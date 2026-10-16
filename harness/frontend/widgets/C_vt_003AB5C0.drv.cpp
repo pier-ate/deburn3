@@ -15,7 +15,7 @@ CFeFade g_feFade;                       // 0x00557880
 CVec4 g_feTextColour, g_feTextColour2;  // 0x005578C0, 0x005578D0
 char g_feCameraTarget[16];              // 0x00557990
 void DrawFeColouredQuad(const CVec2 *, const CVec2 *, int, const CVec4 *) { g_feClob(); }
-void DrawFeSolidQuad(const CVec2 *, const CVec4 *, const CVec2 *, int) { g_feClob(); }
+void DrawFeSolidQuad(const CVec4 *, const CVec2 *, const CVec2 *, int) { g_feClob(); }   // game order (esc100)
 CVec4 g_feListColour;                   // 0x00557980
 CVec2 g_fePivotHalf;                    // 0x004075D0
 CFeUVRect g_feIconUVs[16];              // 0x005576B0

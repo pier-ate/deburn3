@@ -12,10 +12,12 @@ void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, co
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(colours);
     g_sink2 = (int)corners; g_clob(); g_sink2 = (int)origin; g_sink3 = (int)colours + count;
 }
-void DrawFeSolidQuad(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count)
+// esc100: 0x1C7C90 in the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
+int g_flatColourShift;
+void DrawFeSolidQuad(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count)
 {
     CONV_STACK(origin); CONV_STACK(count);
-    g_sink2 = (int)corners; g_clob(); g_sink2 = (int)colour; g_sink3 = (int)origin + count;
+    g_sink2 = (int)corners; g_flatColourShift <<= (int)colour; g_clob(); g_sink3 = (int)origin + count;
 }
 
 

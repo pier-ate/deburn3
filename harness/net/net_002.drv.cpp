@@ -94,12 +94,14 @@ CVec2 g_fePanelUV[2];
 CFeUVRect g_feIconUVs[16];
 C2DTexture *g_feIconTextures[256];
 CVec2 g_2dCorners[508], g_2dUVs[508];
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
+int g_rectsColourShift;
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc2 = (void *)corners;
-    g_esc2 = (void *)colour;
+    g_rectsColourShift <<= (int)colour;
     g_clob();
     g_esc2 = (void *)origin;
     g_esc2 = (void *)uvs;

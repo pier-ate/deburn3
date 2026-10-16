@@ -30,16 +30,10 @@ struct CFeIconCtx
     signed char    palette;             // +0x11 palette index (0 = the texture's own)
 };
 
-// 0x1C7710 (pos=EAX, colour=ECX, the rest on the stack): queue a textured polygon of `count`
-// corners offset by *origin. The same function as the HUD's HudDrawPoly (hud/hudwidget.h), whose
-// first parameter is really the origin.
+// 0x1C7710 Draw2DTexturedStrip (pos=EAX, colour=ECX, the rest on the stack): queue a textured polygon of
+// `count` corners offset by *origin; declared in cg1/twod.h in the game's order (colour, origin, corners,
+// count, uvs) (esc99/esc100; was Draw2DPoly here and HudDrawPoly in hud/hudwidget.h).
 struct C2DColour;
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
-                const CVec2 *uvs);   // 0x001C7710 (cg1/twod.h; was Draw2DPoly here)
-// Transitional: frontend/render/render_003.cpp still calls the old name (esc53 left that file to
-// the agent editing it). Delete once it calls Draw2DTexturedStrip.
-void Draw2DPoly(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
-                const CVec2 *uvs);   // 0x001C7710
 
 // A front-end sprite record as the set-up helpers fill it (0xF9240, 0xF9320, 0xF9C00).
 struct CFont;                           // the bitmap font (include/render/eatrax.h)

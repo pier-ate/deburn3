@@ -27,16 +27,16 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp)
     float sy = spr->size.y * f[5];
     Set2DTexture((C2DTexture *)ctx->font->texture);
     CVec2 off(sx * 3.0f, sy * 3.0f);
-    Draw2DPoly(g_2dCorners, &shadow, &off, n, g_2dUVs);
+    Draw2DTexturedStrip(&shadow, &off, g_2dCorners, n, g_2dUVs);
     CVec2 o(sx, sy);
     for (int i = 2; i != 0; i--) {
-        Draw2DPoly(g_2dCorners, &outline, &o, n, g_2dUVs);
+        Draw2DTexturedStrip(&outline, &o, g_2dCorners, n, g_2dUVs);
         CVec2 o2(-o.x, -sy);
-        Draw2DPoly(g_2dCorners, &outline, &o2, n, g_2dUVs);
+        Draw2DTexturedStrip(&outline, &o2, g_2dCorners, n, g_2dUVs);
         o.x = -o.x;
     }
     CVec2 zero(0.0f, 0.0f);
-    Draw2DPoly(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+    Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     float m = f[3];
     if (0.0f > m)
         return;
@@ -44,9 +44,9 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp)
         CVec4 c = spr->colour;
         c.w = spr->colour.w * ((1.0f - m) * 0.8f);
         CVec2 d(spr->size.x * m, spr->size.y * 0.0f);
-        Draw2DPoly(g_2dCorners, &c, &d, n, g_2dUVs);
+        Draw2DTexturedStrip(&c, &d, g_2dCorners, n, g_2dUVs);
         CVec2 d2(-d.x, -d.y);
-        Draw2DPoly(g_2dCorners, &c, &d2, n, g_2dUVs);
+        Draw2DTexturedStrip(&c, &d2, g_2dCorners, n, g_2dUVs);
         return;
     }
     CVec2 step(spr->size.x * 0.0f, spr->size.y * ((m - 2.0f) * 0.25f));
@@ -57,9 +57,9 @@ void DrawFeMenuText(CFeSpriteDef *spr, void *ctxp)
     CVec2 r = step;
     for (int i = 4; i != 0; i--) {
         CVec2 p1(base.x + r.x, base.y + r.y);
-        Draw2DPoly(g_2dCorners, &c, &p1, n, g_2dUVs);
+        Draw2DTexturedStrip(&c, &p1, g_2dCorners, n, g_2dUVs);
         CVec2 p2(base.x - r.x, base.y - r.y);
-        Draw2DPoly(g_2dCorners, &c, &p2, n, g_2dUVs);
+        Draw2DTexturedStrip(&c, &p2, g_2dCorners, n, g_2dUVs);
         r.x += step.x;
         r.y += step.y;
         c.v = _mm_add_ps(c.v, dc.v);

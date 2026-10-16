@@ -38,13 +38,15 @@ void Flush2D() { g_feClob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
 void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address taken: __stdcall
 // 0x1C7710: corners=EAX, colour=ECX, origin/count/uvs on the stack.
+// esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
 static void *volatile g_esc2;
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+int g_stripColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc2 = (void *)corners;
-    g_esc2 = (void *)colour;
+    g_stripColourShift <<= (int)colour;
     g_feClob();
     g_esc2 = (void *)origin;
     g_esc2 = (void *)uvs;

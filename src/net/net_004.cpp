@@ -106,7 +106,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctxp)
     }
     uv[8] = u4[0]; uv[9] = u4[1];
     CVec2 zero(0.0f, 0.0f);
-    Draw2DRects(c, (const C2DColour *)&fill, &zero, 5, uv);
+    Draw2DRects((const C2DColour *)&fill, &zero, c, 5, uv);
     CVec2 q[4];
     CVec4 col[4];
     if (flags & 8) {

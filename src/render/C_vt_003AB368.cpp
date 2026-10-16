@@ -379,7 +379,7 @@ void DrawBoostFlames(CHudSprite *spr, void *ctx)
             corners[0].y = 0.0f;
             uvs[0].x = 0.0f;
             uvs[1].y = 0.244141f;
-            Draw2DRects(corners, (const C2DColour *)&spr->colour, (const CVec2 *)spr, 1, uvs);
+            Draw2DRects((const C2DColour *)&spr->colour, (const CVec2 *)spr, corners, 1, uvs);
         } else if (t < 0.63f) {
             glow = (0.63f - t) * 3.030303f;
         }
@@ -569,7 +569,7 @@ void DrawBoostSprite(const CHudSprite *spr, unsigned char shade, float alpha)
     uvs[1].y = 1.0f;
     c.w = a;
     Set2DTexture(g_boostSpriteTex);
-    Draw2DRects(corners, (const C2DColour *)&c, &spr->pos, 1, uvs);
+    Draw2DRects((const C2DColour *)&c, &spr->pos, corners, 1, uvs);
 }
 
 // Tuning floats of the flame side strip (.data 0x54F3D0-0x54F4D0; placeholder names).
@@ -674,7 +674,7 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
                 w = w - p6;
             }
         }
-        Draw2DTexturedStrip(corners, &spr->colour, &at, n, uvs);
+        Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
         v = 1.0f;
         w = x;
         n = 0;
@@ -703,7 +703,7 @@ void BoostFlameSide2(CHudSprite *spr, float v4, float v0, float y)
                 w = w - p6;
             }
         }
-        Draw2DTexturedStrip(corners, &spr->colour, &at, n, uvs);
+        Draw2DTexturedStrip(&spr->colour, &at, corners, n, uvs);
         x = (float)(int)((x - 0.001f) * inv7) * p7;
         l10 = l10 * 0.95f;
     } while (x > 0.001f);
@@ -929,7 +929,7 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
     uvs[1].x = x * 6.0f;
     uvs[1].y = 0.244140625f;
     CVec4 col = spr->colour;            // CVec4 (16-byte aligned): Draw2DRects packs it with movaps
-    Draw2DRects(corners, (const C2DColour *)&col, (const CVec2 *)spr, n, uvs);
+    Draw2DRects((const C2DColour *)&col, (const CVec2 *)spr, corners, n, uvs);
     if (glow > 0.0f && n == 2) {
         float k = 5.0f - glow * 4.0f;
         float cx = (corners[3].x - corners[2].x) * 0.6f + corners[2].x;
@@ -943,7 +943,7 @@ void BoostFlameFrame(float glow, unsigned frame, CHudSprite *spr, float x)
         uvs[0] = uvs[2];
         uvs[1] = uvs[3];
         col.w *= glow;
-        Draw2DRects(corners, (const C2DColour *)&col, (const CVec2 *)spr, 2, uvs);
+        Draw2DRects((const C2DColour *)&col, (const CVec2 *)spr, corners, 2, uvs);
     }
 }
 
@@ -1180,7 +1180,7 @@ void BoostFlameDrawA(const float *params, CHudSprite *spr, const CBoostFlamePart
             uvs[1].x = 0.4921875f;  uvs[1].y = 0.001953125f;
             uvs[2].x = 0.0078125f;  uvs[2].y = 0.123046875f;
             uvs[3].x = 0.4921875f;  uvs[3].y = 0.123046875f;
-            Draw2DTexturedStrip(pts, &col, (const CVec2 *)spr, 4, uvs);
+            Draw2DTexturedStrip(&col, (const CVec2 *)spr, pts, 4, uvs);
         }
         p++;
     } while (--count != 0);
@@ -1262,16 +1262,16 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
     for (int k = 0; k < 2; k++) {
         float b = k ? -sprX : sprX;
         o.x = offX + b;  o.y = offY + sprY;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &o, g_2dCorners, n, g_2dUVs);
         o.x = offX - b;  o.y = offY - sprY;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &o, g_2dCorners, n, g_2dUVs);
     }
     for (int k = 0; k < 2; k++) {
         float b = k ? -sprX : sprX;
         o.x = b;  o.y = sprY;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&black, &o, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
         o.x = -b;  o.y = -sprY;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&black, &o, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&black, &o, g_2dCorners, n, g_2dUVs);
     }
     CVec4 cHi = g_hudTextColour * spr->colour;
     CVec4 cLo = g_hudColourLo * spr->colour;
@@ -1346,10 +1346,10 @@ void DrawBoostGlow(CHudSprite *spr, void *ctx)
             CVec2 at(x + spr->pos.x, spr->pos.y + hy0);
             CVec4 sc = col;
             sc.w = spr->colour.w * msg->m_24;
-            Draw2DTexturedStrip(g_2dCorners, &sc, &at, 4, g_2dUVs);
+            Draw2DTexturedStrip(&sc, &at, g_2dCorners, 4, g_2dUVs);
         }
         if (msg->level > 0)
-            Draw2DRects(&g_2dCorners[4], (const C2DColour *)&col, &spr->pos, msg->level, &g_2dUVs[4]);
+            Draw2DRects((const C2DColour *)&col, &spr->pos, &g_2dCorners[4], msg->level, &g_2dUVs[4]);
     }
 }
 
@@ -1455,7 +1455,7 @@ void BoostFlameSide1(float y, float v, CHudSprite *spr)
         uvs[0].x = u0;   uvs[0].y = 0.0f;
         uvs[1].x = 1.0f; uvs[1].y = 1.0f;
         Set2DTexture(g_boostTileTex[(int)(rate * v) % 30]);
-        Draw2DRects(rect, (const C2DColour *)&c, &origin, 1, uvs);
+        Draw2DRects((const C2DColour *)&c, &origin, rect, 1, uvs);
         if (0.015625f < u0) {
             float x1 = x0, u1 = 0.0f;
             if (x0 < 0.0f) {

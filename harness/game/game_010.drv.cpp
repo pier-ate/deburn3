@@ -30,11 +30,14 @@ PIN_METHOD(CEventRequest, Reset, PFN_Reset);
 // come from globals so the driver itself holds no vectors.
 #include "core/vec4.h"
 CVec4 g_colourWhite;
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// 0x1C7710 in the game's order (esc99/esc100): corners=EAX (stored first), colour=ECX (pinned by a shift count).
+int g_g010ColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
-    g_g010Sink = (int)corners + (int)colour;
+    g_g010Sink = (int)corners;
+    g_g010ColourShift <<= (int)colour;
     g_g010Fp();
     g_g010Sink = (int)origin + (int)uvs + count;
 }

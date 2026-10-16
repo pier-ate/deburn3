@@ -466,7 +466,7 @@ void DrawHelpBox(CFeSpriteDef *spr, void *ctxp)
             if (n > 0) {
                 Set2DTexture(((CFontView *)g_font)->texture);
                 CVec2 origin(0.0f, 0.0f);
-                Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
+                Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);   // the strip 0x1C7710 (call 0xC9AD5)
             }
             if (pos.x > box.x)
                 break;

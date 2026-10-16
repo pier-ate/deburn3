@@ -26,10 +26,14 @@ void *volatile g_tagEscape[] = { &g_fe_5A3759, &g_font, &g_graphicsManager, &g_t
                                  &g_hudTextColour, &g_hudWhite, &g_hudColourLo };
 
 void Set2DTexelBias(float x, float y) { g_tagSink += (int)x + (int)y; g_tagFp(); }
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+// esc100: 0x1C7C90 in the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
+int g_flatColourShift;
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
 {
     CONV_STACK(origin); CONV_STACK(count);
-    g_tagSink += (int)pts + (int)colour + (int)origin + count;
+    g_tagSink += (int)pts;
+    g_flatColourShift <<= (int)colour;
+    g_tagSink += (int)origin + count;
     g_tagFp();
 }
 void Draw2DFlatRects(const CVec2 *rects, const CVec4 *colour, const CVec2 *origin, int count)

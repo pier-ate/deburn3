@@ -218,9 +218,8 @@ void HudDrawBoostIcon(CHudSprite *spr, void *ctx);              // 0x0004FCA0 (h
 // inline is in 0x4FCA0 and 0x1C1A60).
 extern CTexture *g_boostTexture;        // 0x004607C0
 
-// Queue a polygon (0x001C7710: pos=EAX, colour=ECX, the rest on the stack, cdecl) and flush the
-// queue in a blend mode (0x001C82E0: mode=ESI).
-void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, const CVec4 *colour);
+// Flush the 2D queue in a blend mode (0x001C82E0: mode=ESI). The polygon 0x001C7710 (was HudDrawPoly here)
+// is Draw2DTexturedStrip (cg1/twod.h, the game's order; esc100).
 void HudFlush(int mode);
 
 // The HUD's texture dictionary (CTexDict, include/track/texdict.h).

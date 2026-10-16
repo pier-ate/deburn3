@@ -245,7 +245,7 @@ struct CSessionSlot6View
     virtual int  Slot06();
 };
 
-// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING 64-bit switch tree and frame match; differs in the g_fe_463C65 load hoisted above the finished/numLaps stores, and the inlined CBoostBar::Add tail (game copies amount to xmm1 and adds fill first, ours loads earned/fill into separate regs); tried: signed/unsigned switch, ranked local, mode local, fill-first, temp fill, forceinline Add helper)
+// FUNCTION: 0x00029140 ?ResetForRace@C_vt_003AA240@@UAEXXZ (NONMATCHING switch tree, frame and load order match; left: the flag goes through DL then `mov al,dl` in the game (ours AL direct), the GetBoostEarnScale vcall uses EAX not EDX, and the Add tail (game `movaps xmm1,xmm0` + `addss xmm0,[fill]`, ours loads fill/earned into xmm1/xmm2); tried: signed/unsigned switch, ranked local, mode local, fill-first, forceinline Add helper, real bar.Add call (not inlined, 299), amount+field operand order (neutral); kept: &g_fe_463C65 escaped in driver (54->42), bool full local (-> 42), fill temp computed before earned (-> 38); suspect: XMM reference-weight tie in the Add tail; best score 38)
 // Slot 27: picks the start-timer length from the track id (a 64-bit CgsID switch), applies it to every
 // network player's racer, keeps the boost bars topped up in ranked games, then the base reset.
 void C_vt_003AA240::ResetForRace()
@@ -315,9 +315,9 @@ void C_vt_003AA240::ResetForRace()
             racer->progress.finished = true;
             racer->progress.numLaps = g_raceState.pointToPoint ? 1 : -1;
             CBoostBar &bar = racer->progress.boostBar;
-            bar.m_full = g_fe_463C65;
-            if (g_fe_463C65) {
-                // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
+            bool full = g_fe_463C65;
+            bar.m_full = full;
+            if (full) {
                 // CBoostBar::Add (0x17A530) expanded, adding the bar's whole size.
                 float size = bar.m_size;
                 if (!g_race.IsShowingReplay()) {
@@ -325,9 +325,10 @@ void C_vt_003AA240::ResetForRace()
                     CGameMode *mode;
                     if (g_race.current && (mode = g_race.current->mode) != 0)
                         amount = mode->GetBoostEarnScale() * amount;
+                    float fill = amount + bar.m_fill;
                     bar.m_earned += amount;
-                    bar.m_fill += amount;
-                    if (bar.m_fill > bar.m_size)
+                    bar.m_fill = fill;
+                    if (fill > bar.m_size)
                         bar.m_fill = bar.m_size;
                 }
             }

@@ -36,11 +36,14 @@ extern "C" void RwXbDrawWithState(int mode, int b, int a, int size)
 }
 PIN_FUNC(RwXbDrawWithState);
 // 0x1C7710: pts=EAX, colour=ECX, origin/count/uvs on the stack (caller-pop)
-void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
+int g_stripColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
-    g_stripSink = (int)pts + (int)colour;
+    g_stripSink = (int)pts;
+    g_stripColourShift <<= (int)colour;
     g_stripFp();
     g_stripSink += (int)origin + count + (int)uvs;
 }

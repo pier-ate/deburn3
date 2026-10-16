@@ -25,12 +25,14 @@ void *volatile g_boostSpriteEsc[] = { &g_boostSpriteTex, &g_spriteTuneA, &g_spri
                                       &g_2dTexture, &g_2dBoundTexture, &g_2dBatchCount, (void *)&D3DDevice_SetPalette };
 void Flush2D() { g_hook(0); g_2dBatchCount = 0; }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *pal) { g_esc = pal; g_hook(stage); }
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// esc100: the game's order (corners stored first = EAX, colour pinned to ECX by a shift count).
+int g_rectsColourShift;
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc = (void *)corners;
-    g_esc = (void *)colour;
+    g_rectsColourShift <<= (int)colour;
     g_hook(0);
     g_esc = (void *)((int)origin + count + (int)uvs);
 }

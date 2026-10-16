@@ -24,13 +24,15 @@ void *volatile g_keepSetPalette = (void *)&D3DDevice_SetPalette;   // address ta
 // 0x1C7710: corners=EAX, colour=ECX (both used before the opaque call), three on the stack,
 // caller-pop.
 #include "core/conv.h"
+// esc100: the game's order (pts stored first = EAX, colour pinned to ECX by a shift count).
 static volatile int g_poly[6];
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count,
+int g_polyColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count,
                 const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     g_poly[0] = (int)corners;
-    g_poly[1] = (int)colour;
+    g_polyColourShift <<= (int)colour;
     g_clob();
     g_poly[2] = (int)origin;
     g_poly[3] = count;

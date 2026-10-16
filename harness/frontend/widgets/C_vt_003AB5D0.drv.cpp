@@ -56,8 +56,8 @@ unsigned int g_2dBatchCount;
 C2DTexture *g_2dBoundTexture;
 void Flush2D() { g_feClob(); }
 extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *palette) { g_feSink[2] = (int)palette + stage; g_feClob(); }
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
-{
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
+{   // the game's order (esc100)
     g_feSink[2] = (int)corners + (int)colour + (int)origin + count + (int)uvs;
     g_feClob();
 }

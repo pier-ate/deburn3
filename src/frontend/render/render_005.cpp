@@ -174,7 +174,7 @@ void DrawTextSpriteCb(CTextSprite *spr, void *ctx)
     Set2DTexture(tex);
     black.w = spr->colour.w;
     for (int i = 0; i < 4; i++)
-        Draw2DTexturedStrip(g_2dCorners, &black, &offs[i], count, g_2dUVs);
+        Draw2DTexturedStrip(&black, &offs[i], g_2dCorners, count, g_2dUVs);
 
     float y0 = spr->pos.y - spr->size.y * 0.005f;
     float invH = 0.990099f / spr->size.y;

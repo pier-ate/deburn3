@@ -190,7 +190,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
         colour.w = (1.0f - ctx->m_08) * colour.w;
         TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
         Set2DTextureOutOfLine(g_feIconTextures[(signed char)ctx->m_15]);
-        Draw2DTexturedStrip(g_2dCorners, &colour, &centre, 4, &g_2dCorners[4]);
+        Draw2DTexturedStrip(&colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     }
     float scale;
     if (0.0f > ctx->m_04) {
@@ -208,7 +208,7 @@ void FeDrawFlash(CFeFlashSprite *spr, void *context)
     g_2dCorners[2] = CVec2(0.0f - hx, hy);
     TransformPoints(g_2dCorners, g_2dCorners, 4, rot);
     Set2DTexture(g_feIconTextures[(signed char)ctx->m_14]);
-    Draw2DTexturedStrip(g_2dCorners, &spr->colour, &centre, 4, &g_2dCorners[4]);
+    Draw2DTexturedStrip(&spr->colour, &centre, g_2dCorners, 4, &g_2dCorners[4]);
     if (ctx->m_16 == 0xFF || ctx->m_14 == 0x35)
         return;
 

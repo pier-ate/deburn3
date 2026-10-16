@@ -487,15 +487,8 @@ void Flush2D()
 {
     g_2dBatchCount = 0;
 }
-void HudDrawPoly(CHudSprite *spr, int n, const CVec2 *uv, const CVec2 *pos, const CVec4 *colour)
-{
-    if (g_polyMode == 2)
-        return;
-    for (int i = 0; i < n; i++)
-        g_polyPos[i] = CVec2(pos[i].x + spr->pos.x + uv[i].x, pos[i].y + spr->pos.y + uv[i].y);
-    g_polyColour = *colour;
-    g_2dBatchCount++;
-}
+// The polygon 0x1C7710 (was HudDrawPoly here) is Draw2DTexturedStrip; esc100 moved its stand-in to the one
+// caller's harness (harness/hud/hud_003.standins.cpp), in the game's declaration order.
 void HudFlush(int mode)
 {
     if (mode == g_polyMode)

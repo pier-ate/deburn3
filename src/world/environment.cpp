@@ -394,7 +394,7 @@ void CEnvironment::PrepareView()
     CVec2 uvs[26];
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
     uvs[0].x = u; uvs[0].y = 0.015625f; uvs[1].x = u; uvs[1].y = 1.015625f;
-    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    Draw2DRects(&colour, &origin, corners, 1, uvs);
     float radial;
     float u0;
     {
@@ -426,11 +426,11 @@ void CEnvironment::PrepareView()
     corners[24].x = 0.0f; corners[24].y = 24.0f; corners[25].x = 64.0f; corners[25].y = 32.0f;
     uvs[24].x = u0; uvs[24].y = g_envSkyBandVLo;
     uvs[25].x = u1; uvs[25].y = g_envSkyBandVHi;
-    Draw2DRects(corners, &colour, &origin, 13, uvs);
+    Draw2DRects(&colour, &origin, corners, 13, uvs);
     Set2DMode(4);
     corners[0].x = 0.0f; corners[0].y = 0.0f; corners[1].x = 64.0f; corners[1].y = 32.0f;
     uvs[0].x = u + 0.5f; uvs[0].y = 0.015625f; uvs[1].x = u + 0.5f; uvs[1].y = 1.015625f;
-    Draw2DRects(corners, &colour, &origin, 1, uvs);
+    Draw2DRects(&colour, &origin, corners, 1, uvs);
     if (g_2dBatchCount)
         Flush2D();
     HudEndBatch();

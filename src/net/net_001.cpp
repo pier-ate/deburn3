@@ -58,7 +58,7 @@ void DrawFeMeter(CFeSpriteDef *spr, void *ctx)
                 CVec2 tl(spr->pos.x + (float)(cell % 6) * cellW, spr->pos.y + (float)(cell / 6) * cellH);
                 corners[0] = tl;
                 corners[1] = CVec2(tl.x + cellW, tl.y + cellH);
-                Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, uv);
+                Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, uv);
                 cell++;
             } while (++i < c->counts[row]);
         }

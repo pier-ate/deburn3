@@ -3286,3 +3286,15 @@ frontend/widgets/C_vt_003AB490/C_vt_003AB4C0/C_vt_003AB4D0/widgets_002, hud/stri
 hud/hud_003, render/C_vt_003AB368, render/eatrax, render/render_026, net/net_001/002/004, world/environment; and
 Draw2DStrip's local declarations in frontend/widgets/C_vt_003AB490, C_vt_003AB5A8, vehicle/vehicle_012);
 convert each with swapcallargs + its harness stand-in, then delete the old declarations.
+**Done in esc100** (build/reports/esc100.txt): all 24 caller TUs converted, the old-order declarations deleted
+(twod.h, feicons.h Draw2DTexturedStrip/Draw2DPoly, hudwidget.h HudDrawPoly); full progress run: no MATCH lost, no
+new build errors. Score moves were small (mostly -2..-48, e.g. render_004 0xF6B40 400->352, 0xF7C20 1118->1075;
+three small rises: hud_003 0x4FCA0 547->567, vehicle_012 0x18F060 1886->1896, environment 0x1891F0 287->289,
+none at the call sites, whose register set-up now follows the game's). Lessons: (1) HudDrawPoly(spr, n, uv, pos,
+colour) was 0x1C7710 with origin=spr, so its real order is `--order 4,0,3,1,2`, not the corners-first one: check
+which stack slot each old parameter really fills before choosing an order. (2) Several harnesses had no stand-in
+for the callee at all (render_004, render_005, hud/C_vt_003AB32C, all `/FORCE:UNRESOLVED`): an unresolved callee
+gets plain cdecl, every argument pushed, so the caller's register set-up can't be compared; add a stand-in.
+(3) Harness files that `#include` another TU's src (C_vt_003AB5C8.meter.cpp -> net_001, C_vt_003AB5D0.drv.cpp ->
+render_001, C_vt_003AB5C0.drv.cpp and hud/C_vt_003AB374.standins.cpp -> widgets_001) carry their own copy of the
+stand-in: grep `#include "../../../src/<tu>.cpp"` when changing a callee's declaration.

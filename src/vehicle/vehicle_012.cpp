@@ -250,7 +250,7 @@ copied:
 #include "render/graphicsmgr.h"
 #include "cg1/fenode.h"
 #include "score/combo.h"
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);     // 0x1C7C90
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);     // 0x1C7C90 (game order, esc100)
 
 extern float g_tagRangeA;               // 0x0060E540 (fe 5A3759 set: far limit of the tags)
 extern float g_tagRangeB;               // 0x0060E560 (far limit otherwise)
@@ -468,7 +468,7 @@ void __stdcall DrawTagSprite(CVec4 *pos, void *tags, unsigned short *text, int a
         tri[0] = CVec2(sx - cw * 0.3f, y0);
         tri[1] = CVec2(sx + cw * 0.3f, y0);
         tri[2] = CVec2(sx, sy + halfBar);
-        Draw2DStrip(tri, &col1, &zero, 3);
+        Draw2DStrip(&col1, &zero, tri, 3);
     } else {
         if (cw < 20.0f)
             cw = 20.0f;

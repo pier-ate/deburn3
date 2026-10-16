@@ -119,7 +119,7 @@ void FeArrowDraw(CFeSpriteDef *spr, void *ctx)
     CTexture *texture = ((CTexture **)ctx)[0];
     Set2DTexture(texture);
     CVec2 origin(0.0f, 0.0f);
-    Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, 4, &g_2dCorners[4]);
+    Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, 4, &g_2dCorners[4]);
 }
 
 // FUNCTION: 0x000c7f10 (NONMATCHING convention right again (this=EAX, pivot=ECX, anchor=EDX, caller-pop) via the esc44 FeTitleSetupFullW wrapper in FeTitleSetStyle, R11; left: the game loads 570704 into xmm2 up front and divides 1/570704 first, temp slots esp+8/+0xc vs ours esp+0x10/+0x14; tried: member, free function (spr,pivot,anchor), invSize as CVec2 temp; suspect: a size local / CVec2(1,1)/size shape that reads both globals before the divides; best score 33)
@@ -132,7 +132,7 @@ void CFeTitleSprite::SetupFull(const CVec2 *anchor, const CVec2 *pivot)
     draw = FeTitleBackDraw;
 }
 
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);   // 0x1C7C90
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // 0x1C7C90 (game order, esc100)
 void DrawFeColouredQuad(const CVec2 *corners, const CVec2 *origin, int count, const CVec4 *colours);   // 0x1C7EC0
 extern CVec4     g_feBackdropColour;    // 0x00557980
 extern CVec4     g_fePanelColourA;      // 0x005579A0
@@ -162,7 +162,7 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     band[1] = CVec2(x + sx * g_fe_570750, y);
     band[2] = CVec2(x + sx * 76.0f, y + sy * 46.0f);
     band[3] = CVec2(x + sx * g_fe_570750, y + sy * 46.0f);
-    Draw2DStrip(band, &tint, &origin, 4);
+    Draw2DStrip(&tint, &origin, band, 4);
 
     CVec2 *q = g_2dCorners + 12;
     CVec4 *cols = (CVec4 *)g_2dCorners;
@@ -198,12 +198,12 @@ void FeTitleBackDraw(CFeSpriteDef *spr, void *ctx)
     q[2] = CVec2(g_fe_407240.x * sx, g_fe_407240.y * 0.5f * sy);
     q[3] = CVec2(g_fe_407240.x * 0.0f * sx, g_fe_407240.y * sy);
     Set2DTexture(g_feTitleArcTexture);
-    Draw2DTexturedStrip(q, &spr->colour, &spr->pos, 4, uv);
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 4, uv);
     uv[0] = CVec2(1.0f, 1.0f);
     uv[1] = CVec2(0.0f, 1.0f);
     uv[2] = CVec2(1.0f, 0.5f);
     q[1] = CVec2(sx * g_fe_407240.x + q[0].x, q[0].y);
-    Draw2DTexturedStrip(q, &spr->colour, &spr->pos, 3, uv);
+    Draw2DTexturedStrip(&spr->colour, &spr->pos, q, 3, uv);
 }
 
 extern char g_feScr_559680[];

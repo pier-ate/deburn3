@@ -745,14 +745,14 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     uv.hi = CVec2(1.0f, 1.0f);
     Set2DTexture(tex);
     if (col1.w > 0.0f)
-        Draw2DRects(&rc.lo, (const C2DColour *)&col1, &spr->pos, 1, &uv.lo);
+        Draw2DRects((const C2DColour *)&col1, &spr->pos, &rc.lo, 1, &uv.lo);
     if (glowOn) {
         rc.lo.x = ctr.x - glowSz.x;
         rc.lo.y = ctr.y - glowSz.y;
         rc.hi.x = ctr.x + glowSz.x;
         rc.hi.y = ctr.y + glowSz.y;
         Set2DMode(1);
-        Draw2DRects(&rc.lo, (const C2DColour *)&col3, &spr->pos, 1, &uv.lo);
+        Draw2DRects((const C2DColour *)&col3, &spr->pos, &rc.lo, 1, &uv.lo);
         Set2DMode(0);
     }
     if (ringOn) {
@@ -762,7 +762,7 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
         rc.hi.x = ctr.x + ringSz.x;
         rc.hi.y = ctr.y + ringSz.y;
         Set2DTexture(strike);
-        Draw2DRects(&rc.lo, (const C2DColour *)&col2, &spr->pos, 1, &uv.lo);
+        Draw2DRects((const C2DColour *)&col2, &spr->pos, &rc.lo, 1, &uv.lo);
     }
     if (!textOn)
         return;
@@ -818,13 +818,13 @@ void DrawTallySprite(CFeSpriteDef *spr, void *ctx)
     Set2DTexture(((const SFontView *)g_font)->texture);
     for (int i = 0; i < 4; i++) {
         CVec2 at(ringSz.x + off.x, ringSz.y + off.y);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &at, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &at, g_2dCorners, n, g_2dUVs);
         if (i & 1)
             ringSz.x = 0.0f - ringSz.x;
         else
             ringSz.y = 0.0f - ringSz.y;
     }
-    Draw2DRects(g_2dCorners, (const C2DColour *)&mainCol, &off, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&mainCol, &off, g_2dCorners, n, g_2dUVs);
 }
 
 // FUNCTION: 0x000b79a0 (NONMATCHING the game's Init has an `and esp,-8` frame with no local: esc5 (R7b) its only caller 0xB5770 realigns for itself and gives it no aligned entry; the harness reproduces the frame with an address-taken caller (no aligned helpers) plus field-wise zero stores and a deleted CVec2 (score 16), but then m_layerA/m_layerB are stored after the float zeroes; tried: named CVec2 local (spills, sub esp,0xc), field-wise copies from a named local, dead CVec2 local, aligned caller helpers in the driver (one and two))

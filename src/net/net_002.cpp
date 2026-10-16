@@ -72,7 +72,7 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     g_2dCorners[19] = spr->pos + spr->size;
     CVec2 origin(0.0f, 0.0f);
     Set2DTexture(g_feIconTextures[0x93]);
-    Draw2DRects(&g_2dCorners[18], (const C2DColour *)&c0, &origin, 1, g_fePanelUV);
+    Draw2DRects((const C2DColour *)&c0, &origin, &g_2dCorners[18], 1, g_fePanelUV);
 
     CVec2 *q = &g_2dCorners[12];
     q[0] = spr->pos - v0;
@@ -94,7 +94,7 @@ void DrawFePanel(CFeSpriteDef *spr, void *ctx)
     q[1] = CVec2(q[0].x + v1.x, q[1].y);
     q[0].y = q[1].y - v1.y;
     q[1].y = q[0].y + v1.y;
-    Draw2DRects(q, (const C2DColour *)&c2, &origin, 1, &g_feIconUVs[0].uv0);
+    Draw2DRects((const C2DColour *)&c2, &origin, q, 1, &g_feIconUVs[0].uv0);
 }
 
 

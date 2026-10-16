@@ -425,7 +425,7 @@ void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2
 }
 
 extern CVec4 g_fe_4A33A0;               // 0x004A33A0 (the "text cell" marker colour)
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);  // 0x1C7C90
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);  // 0x1C7C90 (game order, esc100)
 
 // FUNCTION: 0x000cf820 (NONMATCHING structure, branch layout, calls and the pointsRight arms match; ours has frame 0x94 against 0x74 (game shares [esp+0x20..] between the clamped colour / pos*scale / size*arrowScale temporaries and [esp+0x40] between the tint and the points) and a different load order of the products; the 0xCF640 callee arrives with text in EDX (its own NONMATCHING); tried: tint in an inner block, pts brace-init, unnamed scaled/base, tint inline in Vec4Min)
 // A draw callback (no direct callers): draws the cell, then its small arrow triangle.
@@ -467,7 +467,7 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
         pts[2].y += 8.0f;
     }
     CVec2 zero(0.0f, 0.0f);
-    Draw2DStrip(pts, &out.colour, &zero, 3);
+    Draw2DStrip(&out.colour, &zero, pts, 3);
 }
 
 // FUNCTION: 0x000cfa90 ?Func_CFA90@C_vt_003AB5A8@@QAEXG@Z (NONMATCHING only the load schedule of the two WStrNCat/WStrNCpy tails in cases 8 and default: the game loads text, n, lea ecx, then max and pushes it, and pushes max before loading the dst for the final WStrNCpy; ours loads max first; everything else (prologue, case order, calls, conventions) matches; tried: arguments inline, rest local, room local, text/n/room locals, sv25_08: char*/int address arithmetic for rest, unsigned size, nested NCpy-in-NCat call (all no better); suspect: scheduler tie, maybe a size expression the game computed differently; best score 32)

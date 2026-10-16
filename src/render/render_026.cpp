@@ -57,7 +57,7 @@ void DrawSplitBar(CHudElement *e, const float *fill)
     corners[n - 1].y = e->m_size.y;
 
     Set2DTexture(g_hudBarTexture);
-    Draw2DRects(corners, &e->m_colour, &e->m_pos, n / 2, uvs);
+    Draw2DRects(&e->m_colour, &e->m_pos, corners, n / 2, uvs);
 }
 
 // NONMATCHING: the last add loads a.y before storing the temporary's y (4 instructions swapped);

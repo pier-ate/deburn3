@@ -140,8 +140,8 @@ PIN_FUNC(D3DResource_Release);
 static int g_sinkB;
 void Set2DStateA(int index) { g_fp(); g_sink = index; g_fp(); g_sinkB = index; }     // index=ESI
 void Set2DMode(int mode) { g_fp(); g_sink = mode; g_fp(); g_sinkB = mode; }         // mode=ESI
-// 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack.
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// 0x1C7430: corners=EAX, colour=ECX, origin/count/uvs on the stack; the game's declaration order (esc100).
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin);
     CONV_STACK(count);
