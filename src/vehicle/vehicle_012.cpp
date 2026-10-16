@@ -150,7 +150,7 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
     }
 }
 
-// FUNCTION: 0x0018ee10 (NONMATCHING only the prologue/epilogue: original pushes ebx/ebp/esi/edi before the first branch, ours shrink-wraps and duplicates the epilogue; tried: early return, do-while, begun declared inside, no local count)
+// FUNCTION: 0x0018ee10 (NONMATCHING only the prologue/epilogue: original pushes ebx/ebp/esi/edi before the first branch, ours shrink-wraps and duplicates the epilogue; tried: early return, do-while, while, begun declared inside, no local count, count read before the session test, end-batch block outside the session if, function-scope i/car/id; all canonicalise to the same code; suspect: lazy-save heuristic, see rules esc23; best score 56)
 void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;
