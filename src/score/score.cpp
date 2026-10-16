@@ -630,18 +630,17 @@ float CRaceProgress::LapFraction()
     return 0.0f;
 }
 
-// FUNCTION: 0x00198f90 (NONMATCHING param arrives in XMM0 not XMM1 (orig: movaps xmm0,xmm1 temp, constants hoisted into xmm3/xmm4); tried: early-return/single-return, hoisted const locals, named intermediates, unused leading float param)
+// FUNCTION: 0x00198f90
 // Truncates a race time to hundredths of a second (FLT_MAX and 0 pass through).
+// t / 60 and t * (1/60) both compile to a multiply but are not CSE'd: the game recomputes the minutes.
 float TruncateTimeToHundredths(float t)
 {
     if (t == 3.402823466e+38f || t == 0.0f)
         return t;
-    float minutes = (float)(int)(t * (1.0f / 60.0f)) * 60.0f;
-    float rest = t - minutes;
+    float rest = t - (float)(int)(t / 60.0f) * 60.0f;
     int secs = (int)rest;
-    float frac = rest - (float)secs;
-    int cs = (int)(frac * 100.0f) % 100;
-    return (float)cs * 0.01f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
+    int cs = (int)((rest - (float)secs) * 100.0f) % 100;
+    return (float)cs / 100.0f + ((float)(int)(t * (1.0f / 60.0f)) * 60.0f + (float)secs);
 }
 
 
