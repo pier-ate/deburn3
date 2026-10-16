@@ -1234,7 +1234,7 @@ void CVehicle::Func_109BB0()
     Func_109190(a, b, c);
 }
 
-// FUNCTION: 0x00108240 (NONMATCHING prologue, row loads and dots match; left: -0.001/-2 are hoisted into registers together with a third constant (the game keeps only two) and the pos spill/dot-store schedule differs; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper)
+// FUNCTION: 0x00108240 (NONMATCHING structure/dots/stores match; left: constant hoisting - game keeps -2 in XMM7 and -0.001 in XMM2 and reads 2.0/0.001 from memory, ours hoists -2 and 2.0 and reloads -0.001 per axis; tried: rolled loop, CVec4 vs __m128 row copies, CONV_STACK(res), *res vs memcpy, __forceinline per-axis helper, swapped compares/mul operands, -x*2 / 0-x*2 / -(x*2), nested if forms, d array vs scalars, scale locals, Dot operand swap; suspect: hoist-candidate tie, all four are pool literals 0x3B1688-0x3B1A54; best score 69)
 CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *in)
 {
     CONV_STACK(res);
@@ -1243,45 +1243,50 @@ CVec4 *Func_108240(const CBoxLimits *box, float *out6, CVec4 *res, const CVec4 *
     const __m128 r2 = box->m_frame.row[2].v;
     CVec4 pos;
     pos = box->m_frame.row[3];
-    float d[3];
-    d[0] = in->Dot(box->m_frame.row[0]);
-    d[1] = in->Dot(box->m_frame.row[1]);
-    d[2] = in->Dot(box->m_frame.row[2]);
-    if (d[0] < -0.001f) {
+    float d0 = in->Dot(box->m_frame.row[0]);
+    float d1 = in->Dot(box->m_frame.row[1]);
+    float d2 = in->Dot(box->m_frame.row[2]);
+    if (d0 < -0.001f) {
         pos += CVec4(r0) * box->m_limit[0];
-        out6[0] = box->m_limit[0] * -2.0f;
+        out6[0] = -box->m_limit[0] * 2.0f;
         out6[1] = 0.0f;
-    } else if (d[0] > 0.001f) {
-        pos -= CVec4(r0) * box->m_limit[0];
-        out6[0] = 0.0f;
-        out6[1] = box->m_limit[0] * 2.0f;
     } else {
-        out6[0] = 0.0f - box->m_limit[0];
-        out6[1] = box->m_limit[0];
+        if (d0 > 0.001f) {
+            pos -= CVec4(r0) * box->m_limit[0];
+            out6[0] = 0.0f;
+            out6[1] = box->m_limit[0] * 2.0f;
+        } else {
+            out6[0] = 0.0f - box->m_limit[0];
+            out6[1] = box->m_limit[0];
+        }
     }
-    if (d[1] < -0.001f) {
+    if (d1 < -0.001f) {
         pos += CVec4(r1) * box->m_limit[1];
-        out6[2] = box->m_limit[1] * -2.0f;
+        out6[2] = -box->m_limit[1] * 2.0f;
         out6[3] = 0.0f;
-    } else if (d[1] > 0.001f) {
-        pos -= CVec4(r1) * box->m_limit[1];
-        out6[2] = 0.0f;
-        out6[3] = box->m_limit[1] * 2.0f;
     } else {
-        out6[2] = 0.0f - box->m_limit[1];
-        out6[3] = box->m_limit[1];
+        if (d1 > 0.001f) {
+            pos -= CVec4(r1) * box->m_limit[1];
+            out6[2] = 0.0f;
+            out6[3] = box->m_limit[1] * 2.0f;
+        } else {
+            out6[2] = 0.0f - box->m_limit[1];
+            out6[3] = box->m_limit[1];
+        }
     }
-    if (d[2] < -0.001f) {
+    if (d2 < -0.001f) {
         pos += CVec4(r2) * box->m_limit[2];
-        out6[4] = box->m_limit[2] * -2.0f;
+        out6[4] = -box->m_limit[2] * 2.0f;
         out6[5] = 0.0f;
-    } else if (d[2] > 0.001f) {
-        pos -= CVec4(r2) * box->m_limit[2];
-        out6[4] = 0.0f;
-        out6[5] = box->m_limit[2] * 2.0f;
     } else {
-        out6[4] = 0.0f - box->m_limit[2];
-        out6[5] = box->m_limit[2];
+        if (d2 > 0.001f) {
+            pos -= CVec4(r2) * box->m_limit[2];
+            out6[4] = 0.0f;
+            out6[5] = box->m_limit[2] * 2.0f;
+        } else {
+            out6[4] = 0.0f - box->m_limit[2];
+            out6[5] = box->m_limit[2];
+        }
     }
     memcpy(res, &pos, sizeof(CVec4));
     return res;
