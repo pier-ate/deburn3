@@ -1677,7 +1677,7 @@ void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *c
     }
 }
 
-// FUNCTION: 0x00186d50 (NONMATCHING only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read, vel-first copy (worse, 13 lines), operator-= on a newPos copy, raw _mm_sub_ps/_mm_mul_ps, Vec4Sub on car fields directly (worse); suspect: scheduler tie between two independent movaps, maybe a different helper shape for pos - vel*dt; best score 6)
+// FUNCTION: 0x00186d50 (NONMATCHING only the order of the two movaps loads: the game loads car->vel (xmm1) before def->pos (xmm0), we load pos first; everything else (convention, frame, constants, loop, call) matches; tried: pos/vel statement order, scaled temp, constant folding split, dt re-read, vel-first copy (worse, 13 lines), operator-= on a newPos copy, raw _mm_sub_ps/_mm_mul_ps, Vec4Sub on car fields directly (worse); sv67_04: _mm_sub_ps with inline vel*dt, newPos=vel*dt then sub, .v copies, both decls first (all same 6), def-pointer local / vel-first assignment / car->vel*dt (worse); suspect: scheduler tie between two independent movaps, maybe a different helper shape for pos - vel*dt; best score 6)
 // While a crash is under 5 s old, leaves a spark trail along the car's path over the last frame
 // for each of three spark kinds; the trail fades out between 2.5 s and 5 s.
 void __stdcall FxCrashSparks(SFxFlashCar *car, CCoronaFx *fx, const CVec2 *uv)
