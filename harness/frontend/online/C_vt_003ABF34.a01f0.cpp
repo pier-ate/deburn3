@@ -14,8 +14,8 @@ static volatile int g_a01Sink[4];
 
 float g_fe_56EB58, g_fe_56EB20, g_fe_56EBB8;
 CVec2 g_fe_4A2FD8;
-void *volatile g_a01Escape[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14), &g_fe_56EB58, &g_fe_56EB20,
-                                 &g_fe_56EBB8, &g_fe_4A2FD8 };
+void *volatile g_a01Escape[] = { &g_widgetMgr.m_w49D0.m_active, &g_widgetMgr.m_w4A10.m_layer, &g_widgetMgr.m_w4A10.Raw<void *>(0x14),
+                                 &g_fe_4A2FD8 };
 
 extern "C" {
 int BuddyRosterIsPending(BuddyRosterT *e) { g_a01Esc = e; g_a01Clob(); return g_a01Sink[0]; }

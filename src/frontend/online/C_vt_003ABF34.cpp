@@ -2244,12 +2244,10 @@ void COnlineScreen3ABF34::Func_A01F0()
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
 }
 
-// FUNCTION: 0x0009fe30 ?Func_9FE30@COnlineScreen3ABF34@@ (NONMATCHING)
-// Differs only in the schedule of one load: the game reads g_fe_56EB58 (the pop-up width) before the
-// two list word stores, we read it after them. Tried: float local before the list (frame 0x44, worse),
-// pos/count store order swapped (worse), layer hoisted (fixed the panel tail). Suspect: scheduler tie
-// on the Setup arg loads; best score 15 (sv53_03: tryfn's --show rows for this VA print another
-// function's diff; read the real one from --dump around `lea eax,[esi+0x1284]`).
+// FUNCTION: 0x0009fe30 ?Func_9FE30@COnlineScreen3ABF34@@
+// (esc123: the late g_fe_56EB58 load and push came from the harness, which put the three pop-up
+// float globals' addresses in an escape array, so ours treated them as aliased by the list stores;
+// the game never takes their address.)
 // Builds the in-game pop-up (state 3): closes the front end's other widgets, then lists the entries
 // that apply to the joined game (the host-only ones first) and shows them in the pop-up menu.
 void COnlineScreen3ABF34::Func_9FE30()

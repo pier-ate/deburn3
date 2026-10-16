@@ -126,11 +126,12 @@ void CFeLoader::Reset()
     d->m_1c0 = true;
 }
 
-// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@ (NONMATCHING: only the two vcalls differ - game loads the sub-object into EAX then `mov ecx,eax`, ours loads ECX directly; tried: two full FadeOutStream calls for the flag diamond, fastcall-sink stand-in pinning flag=DL; suspect: the sub-objects are reached through a different type/accessor; best score 16)
+// FUNCTION: 0x00014c80 ?Slot2@CFeLoader@@
+// (esc123: the game's `mov eax,[..]; test eax,eax; je; mov ecx,eax` vcalls = the member read twice,
+// test and call (a reference here); a pointer local loads ECX directly.)
 void CFeLoader::Slot2()
 {
     SFeLoaderData *d = (SFeLoaderData *)this;
-    CFeSubObject *subA, *subB;
     if (g_race.flag && g_app.paused) {
         if (d->m_state == MOVIESTATE_DONE) {
             d->m_movie.Update();
@@ -143,12 +144,10 @@ void CFeLoader::Slot2()
                     FadeOutStream(d->m_voice, 0, false);
             }
         }
-        subA = *(CFeSubObject **)((char *)this + 0x1B8);
-        if (subA)
-            subA->V2();
-        subB = *(CFeSubObject **)((char *)this + 0x1BC);
-        if (subB)
-            subB->V4();
+        if (*(CFeSubObject **)((char *)this + 0x1B8))
+            (*(CFeSubObject **)((char *)this + 0x1B8))->V2();
+        if (*(CFeSubObject **)((char *)this + 0x1BC))
+            (*(CFeSubObject **)((char *)this + 0x1BC))->V4();
     }
 }
 

@@ -433,7 +433,8 @@ void C_vt_003AB488::FreeRows()
     }
 }
 
-// FUNCTION: 0x000b6bb0 (NONMATCHING only the two AddTallyRow call sites: the game passes first in AL and this in ECX, ours this=EAX/first=ECX because the NONMATCHING callee 0xB6D00 has that convention; everything else in the body equals the original; tried: 1 run, sv53_08: AddTallyRow body variants; suspect: fix 0xB6D00's entry (this=ECX, first=AL), this body then follows; best score 16)
+// FUNCTION: 0x000b6bb0
+// (esc123: matched by fixing the callee 0xB6D00's body, which now takes this=ECX, first=AL.)
 // Adds a tally row for each non-zero mode (A to the first column, B to the second, both with the
 // points step of mode A), plays the row cue and then the cue for each mode (4..7).
 void FeTallyAwardRows(int modeA, int modeB, C_vt_003AB488 *w)
@@ -476,7 +477,10 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
     ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, invX, invY);
 }
 
-// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; slot index is now &m_rows[col][n] as in the game (n+col*5; score 48, the old 44 used the wrong [0][n+col]); tried: member, free __stdcall (w,first) and (first,w), unsigned char flag, no self copy (no change), col computed by ternary (worse), slot before parent (65); suspect: GetCount 0xB6DC0 MATCHes with this=ECX/mode=EAX, so look for what in this body makes this coalesce with the Alloc layer arg in EAX; best score 48 with correct index)
+// FUNCTION: 0x000b6d00
+// (esc123: this=ECX/first=AL once `this` is last used by the slot address, after the layer read:
+// layer local after parent, slot after the CVec2s (48 -> 12); col before sign in each arm (-> MATCH).
+// The convention fix also matches the caller 0xB6BB0.)
 // Adds a row sprite to the first or second tally column (the column's counter steps up).
 void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 {
@@ -484,22 +488,23 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
     int n, col, sign;
     if (first) {
         n = *(int *)((char *)self + 0xc4);
-        sign = n;
         col = 0;
+        sign = n;
         *(int *)((char *)self + 0xc4) = n + 1;
     } else {
         n = *(int *)((char *)self + 0xc8);
-        sign = -n;
         col = 1;
+        sign = -n;
         *(int *)((char *)self + 0xc8) = n + 1;
     }
     int parent = *(int *)((char *)self + 0x74 + col * 4);
-    CFeSprite **slot = &self->m_rows[col][n];
+    int layer = *(short *)((char *)self + 8);
     CVec2 size(38.0f, 38.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)sign * 40.0f, 0.0f);
+    CFeSprite **slot = &self->m_rows[col][n];
     CFeTexDict *dict = &g_feTexDict;
-    CFeSpriteDef *spr = dict->Alloc(parent, *(short *)((char *)self + 8));
+    CFeSpriteDef *spr = dict->Alloc(parent, layer);
     *slot = (CFeSprite *)spr;
     SetupTallySprite(spr, &anchor, &pivot, &size, count, points);
     char *tail = (char *)*slot + 0x20;

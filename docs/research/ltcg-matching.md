@@ -4128,3 +4128,41 @@ whatever the declaration order, the driver's constant, or a flag copy: the body'
 EF170 set-up order, 0x97520's frame slot order (dead CVec2 in four positions, a name temporary, CVec4 copies:
 all invariant), 0x9C910's (i, j) stores (int index, row struct, pinned params: invariant), 0x59850's g_hudFont
 in ESI, 0x1C1060 (not attempted).
+
+## esc123: harness escapes, a callee's convention from its last `this` use, compound release, unnamed reads
+
+Block-level batch, eight functions at score 15-16. Results: +5 MATCH (0x31800, 0x9FE30, 0x14C80, 0xB6BB0, and
+the callee 0xB6D00, which was not assigned), 0xA01F0 57 -> 43 as a side effect; 0x509B0, 0x18C510, 0x1B09C0 and
+0x8DCA0 unchanged.
+
+1. **A harness escape array can cause the mismatch.** `harness/frontend/online/C_vt_003ABF34.a01f0.cpp` defined
+   the pop-up float globals `g_fe_56EB58/56EB20/56EBB8` and put their addresses in a `void *volatile` escape
+   array. Ours then treated them as aliased by the `CFeListPos` word stores through `this`, so the width load
+   and its `push edx` came after the stores. The game loads it before them. With the addresses removed from the
+   array, 0x9FE30 15 -> 8 (load moved up) -> MATCH (all three gone; the push also moved up). The sibling
+   0xA01F0, with the same block, went 57 -> 43. Before blaming the scheduler for a global load that sits too late
+   past stores through a pointer, grep the harness for `&global` in escape arrays. Escape a global only when the
+   game really takes its address.
+2. **The register a callee gets for `this` comes from where its body last uses `this`.** AddTallyRow 0xB6D00:
+   the game has this=ECX and first=AL. Ours had this=EAX and first=ECX, because ours used `this` last in the Alloc
+   layer argument (`movsx eax,[this+8]`), so `this` coalesced with EAX. The game's last use is the slot address
+   `lea edi,[ecx+esi*4+0x7C]`, after the layer read. The fix: read the layer into a local after `parent`, and
+   compute `slot = &m_rows[col][n]` after the three CVec2 constructors (48 -> 12, only moves left). Then put
+   `col = k` before `sign = n` in each arm (-> MATCH). Its only caller, 0xB6BB0 (16), matched with no edit of its
+   own. The esc117 reverse-order rule covers the caller's set-up order; this rule covers the callee side: which
+   register LTCG gives a parameter depends on the body's last use of it.
+3. **D3D refcount release:** the game's `mov ecx,[r]; add ecx,0xFFF80000; mov eax,ecx; test eax,0x78FFFF;
+   mov [r],ecx` is the compound assignment tested in place, `if (((*r -= 0x80000) & 0x78ffff) == 0)`
+   (0x31800 MATCH). A local (`common -= 0x80000; *r = common; if (common & ..)`), `*r + 0xFFF80000` and a signed
+   local all give `sub eax,0x80000` (15).
+4. **A vcall on a member pointer with a null test:** game `mov eax,[this+0x1B8]; test eax,eax; je; mov ecx,eax;
+   mov edx,[ecx]; call [edx+8]` = the member expression written twice with no named variable:
+   `if (*(T **)(p + 0x1B8)) (*(T **)(p + 0x1B8))->V2();` (0x14C80 MATCH). A pointer local or a `T *&` reference
+   loads ECX directly (16). Note that CBootTask::Update 0x12AC0 loads ECX directly in the game for the same
+   shape, so treat this as a candidate to try, not a law.
+
+Not solved (attempts in the annotations): 0x509B0's pool+2 spill (eleven forms, including the real Alloc body
+as the stand-in: all 15 or worse); 0x18C510's `xor ecx,ecx` byte push after Func_10A960 (a returning, opaque or
+real-body stand-in: no change); 0x1B09C0's n in ESI (an `if (n > 0)` guard moves the dst load below the guard as
+in the game but scores 19); 0x8DCA0's Func_EF170 push placement (a stand-in that reads body[0] costs 0x8F080 its
+MATCH, so it was reverted; an if/else title: no change).

@@ -766,7 +766,9 @@ void BlurSlotSet(int slot, int id, int value)
 extern void *g_pD3DDevice;              // 0x0035FB48
 void D3D_DestroyResource(D3DResource *res);    // 0x0034C750 (resource in EDI)
 
-// FUNCTION: 0x00031800 (NONMATCHING only the refcount decrement differs: game does ecx=[edi]; add ecx,-0x80000; mov eax,ecx; test eax; ours uses eax/sub; tried: open-coded release with EDI-convention D3D_DestroyResource stand-in (harness/render/radialblur.destroy.cpp), extra local for the count; suspect: refcount local shape; best score 15)
+// FUNCTION: 0x00031800
+// (esc123: the D3D refcount release is the compound assignment tested in place,
+// `if (((*r2 -= 0x80000) & 0x78ffff) == 0)`, which gives the game's add ecx,-0x80000 / mov eax,ecx.)
 // Unbinds the index buffer and both vertex streams and puts the RenderWare stage-0/1 texture
 // states back to the plain (untextured) defaults (the d3d8ltcg.lib SetIndices release is inlined).
 void ResetBlurDeviceState()
@@ -776,11 +778,7 @@ void ResetBlurDeviceState()
     if (res) {
         res[2] = *(unsigned int *)(dev + 0x2c);
         unsigned int *r2 = *(unsigned int **)(dev + 0xf98);
-        unsigned int common = *r2;
-        common -= 0x80000;
-        unsigned int cnt = common;
-        *r2 = common;
-        if ((cnt & 0x78ffff) == 0)
+        if (((*r2 -= 0x80000) & 0x78ffff) == 0)
             D3D_DestroyResource((D3DResource *)r2);
     }
     *(unsigned int *)(dev + 0xf98) = 0;

@@ -16,7 +16,7 @@ static CVec2 s_lineSize(kScreenWidth, 2.0f);                        // 0x003FD17
 
 void Draw2DSprite(CHudSprite *spr, void *ctx);                      // 0x001C1930
 
-// FUNCTION: 0x000509b0  (NONMATCHING the game computes pool+2 early and spills it to the push-ecx slot, ours rematerialises `lea eax,[ebx+2]` at the last Alloc; flag-store regs differ; tried: promptPool local, late m_progress, pools record pointer, promptPool-2 index; suspect: spill/remat heuristic, maybe a real Alloc callee body; best score 7. Driver now calls Init from an aligned provider as 0x53300 does: that removed the and-esp frame)
+// FUNCTION: 0x000509b0  (NONMATCHING the game computes pool+2 early and spills it to the push-ecx slot, ours rematerialises `lea eax,[ebx+2]` at the last Alloc; flag-store regs differ; tried: promptPool local, late m_progress, pools record pointer, promptPool-2 index; suspect: spill/remat heuristic, maybe a real Alloc callee body; best score 7. Driver now calls Init from an aligned provider as 0x53300 does: that removed the and-esp frame; esc123 (score 15) also tried: promptPool local at the top / after m_progress, a CHudPoolRec* for the flag store, a bar-pool copy, a `const int &` inline helper for the prompt Alloc, an array local, short pool, m_poolId re-read per call (76), the real 0x1C6850 Alloc body as the stand-in: all 15 or worse)
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(3, player, 6, 0, anchor, flags);
