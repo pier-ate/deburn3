@@ -1322,7 +1322,7 @@ void DrawModel(CModelDrawView *m);                                  // 0x18DE00 
 struct SCarDrawSort { char *car; float dist; };
 struct SVec4Raw { int x, y, z, w; };   // dword-wise copy of the camera position (no SSE load)
 
-// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCEntityMgr@@HH@Z (NONMATCHING the game keeps the car count of the manager in a register across the CanContinue call (second loop bound uses the spilled copy) and has a 0x54 frame (6-car list + 16-byte camera copy); ours reloads it and the frame/registers drift from there; CanContinue stand-in is not the real body (its clobber set unknown); tried: list[6], dword camera copy, store-free CanContinue stand-in, real PrepareTrafficView body, per-iteration stream)
+// FUNCTION: 0x001aaf00 ?EntityMgr_RenderRaceCars@@YGXPAVCEntityMgr@@HH@Z (NONMATCHING only the second loop's entry test: the game tests the spilled first-loop count (ecx) and reloads the field at the bottom, ours reloads the field before the loop, plus the ecx/esi reload order after CanContinue; tried: list[6], dword camera copy, store-free CanContinue stand-in, real CanContinue body with leaf Elapsed (223), real PrepareTrafficView body, per-iteration stream; suspect: loop-entry form of the second loop or CanContinue stand-in clobbers; best score 15)
 void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
 {
     char *m = (char *)mgr;
@@ -1343,9 +1343,9 @@ void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
             continue;
         CWorldStream *stream = (CWorldStream *)(m + view * 0x1CC + 0x12ADC8);
         Field<signed char>(car, 0x6A) = (signed char)WorldSectionAt(stream, (const CVec4 *)(car + 0x40));
+        int section = Field<signed char>(list[i].car, 0x6A);
         if (!Field<char>(stream, 0x44))
             continue;
-        int section = Field<signed char>(list[i].car, 0x6A);
         if (section == -1) {
             list[i].car = 0;
             continue;
@@ -1372,16 +1372,19 @@ void __stdcall EntityMgr_RenderRaceCars(CEntityMgr *mgr, int player, int view)
     n = Field<int>(m, 0x12B79C);
     for (int i = 0; i < n; i++) {
         char *car = list[i].car;
-        if (!car)
-            list[i].dist = 0.0f;
-        else
+        if (car)
             list[i].dist = LengthSq(Vec4Sub(Field<CVec4>(car, 0x40), camPos));
+        else
+            list[i].dist = 0.0f;
     }
     qsort(list, n, 8, VehicleDistanceQSortCallback);
     for (int i = 0; i < Field<int>(m, 0x12B79C); i++) {
         char *car = list[i].car;
-        if (car && Field<char>(m, view * 0x1CC + 0x12AE0C) && Field<signed char>(car, 0x6A) >= 0) {
-            CWorldStream *ls = &g_worldStreams[Field<int>(&Field<char>(m, view * 0x1CC + 0x12ADC8), 0x1C)];
+        if (!car)
+            continue;
+        char *vs = m + view * 0x1CC + 0x12ADC8;
+        if (Field<char>(vs, 0x44) && Field<signed char>(car, 0x6A) >= 0) {
+            CWorldStream *ls = &g_worldStreams[Field<int>(vs, 0x1C)];
             ls->SampleLight(Field<signed char>(car, 0x6A), (const CVec4 *)(car + 0x40), (SLight *)(car + 0x6C), 20.0f);
         }
     }

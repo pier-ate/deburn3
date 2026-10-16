@@ -31,6 +31,7 @@ bool CPlayerFlow::CanContinue()
 {
     // Tried a store-free, call-free leaf instead (the game keeps the manager's car count in a register across
     // this call): then `this` arrives in EAX and the frame shrinks; the opaque-call form keeps this=ESI.
+    // Also tried the real body with a store-free leaf Elapsed (sv73_05): score 31 -> 223.
     g_fpC();
     g_sC = ((volatile int *)this)[0];
     g_sC = ((volatile int *)this)[1];
