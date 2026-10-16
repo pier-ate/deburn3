@@ -404,7 +404,7 @@ bool StrikeIconFadeOut(CStrikeIcon *icon)
     return true;
 }
 
-// FUNCTION: 0x00054630 ?Init@CStrikeWidget@@QAE_NHHHH@Z (NONMATCHING prologue and call set-up match; the game's store order differs (0x2C/0x38/0x30/0x34 then the icon zeroes, then 0x48, 0x18C, 0x40, 0x44; the view address is computed late); tried: 5 store orders, view local)
+// FUNCTION: 0x00054630 ?Init@CStrikeWidget@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
 bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
 {
     CHudWidget::Init(2, player, 3, 0, anchor, flags);
@@ -418,6 +418,9 @@ bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
     m_award = 0;
     m_30 = -1;
     m_timer = 0.0f;
+    m_icon.dict = (CFeTexDict *)&m_owner->players[CHudWidget::m_player].view;
+    m_icon.layerA = m_poolId + 1;
+    m_icon.layerB = m_poolId;
     m_icon.tex0 = 0;
     m_icon.tex2 = 0;
     m_icon.tex1 = 0;
@@ -425,9 +428,6 @@ bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
     m_icon.stage[1] = 0;
     m_icon.stage[2] = 0;
     m_icon.state = 3;
-    m_icon.layerB = m_poolId;
-    m_icon.layerA = m_poolId + 1;
-    m_icon.dict = (CFeTexDict *)&m_owner->players[CHudWidget::m_player].view;
     return true;
 }
 
