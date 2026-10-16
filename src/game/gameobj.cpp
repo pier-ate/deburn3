@@ -169,11 +169,12 @@ static inline CTaskLink *TaskOf(CRaceObj *race)
     return reinterpret_cast<CTaskLink *>(race->current);
 }
 
-// FUNCTION: 0x00015900 (NONMATCHING orig stores the vtable words in plain address order with immediates (3A9AEC never in a register, edx=3A975C x5, ecx=3A9C28/3AA118/3A93D0/3A9384 per run, 0x930 array as ecx pointer walk); ours reorders/hoists 3A9AEC into EDX and unrolls 0x930..0xA20 off EAX; tried: straight stores, extern vtable symbols vs raw constants, constant-stride loops, pointer-walk loop))
+// FUNCTION: 0x00015900 ?Construct@CPlayerFlowStorage@@ (NONMATCHING entry now = game: member returning this, address-taken by the caller's member pointer = standard thiscall like an inlined eh-vector-ctor iterator; left: 3A9AEC hoisted into EDX and the 0x930 x4 array unrolled off EAX where the game has an ECX pointer walk; tried: straight stores, extern symbols vs raw constants, constant-stride loops, pointer-walk loop; suspect: the 0x930 array and 0x7104 array in 0x15790 are real class arrays built by vector-ctor iterators of an inline ctor reached through its address; best score 57)
 // Sets the vtables of the two per-player flow objects (the CPlayerFlow constructor's inlined member
 // constructors; this=ECX). Raw stores: the member classes are not typed yet (MERGE ITEM).
-void ConstructPlayerFlow(char *p)
+CPlayerFlowStorage *CPlayerFlowStorage::Construct()
 {
+    char *p = reinterpret_cast<char *>(this);
     VT(0x0, 3AA0E0);
     VT(0x70, 3A9514);
     VT(0x100, 3A9D4C);
@@ -221,7 +222,7 @@ void ConstructPlayerFlow(char *p)
     VT(0xB60, 3A9AB8);
     VT(0xB90, 3A975C);
     VT(0xBD0, 3A93BC);
-
+    return this;
 }
 
 // FUNCTION: 0x00015790 (NONMATCHING same store clustering as 0x15900: orig keeps imm stores in address order with pointer-walk (add eax,0x120) for the 4 vtables at 0x7104 and a loop calling 0x15900 with EBX counter; ours hoists 3A9B04 into EAX and loads it once; tried: straight stores, loops with int/pointer strides, raw constants vs symbols))
@@ -237,8 +238,11 @@ CRaceObj *ConstructRaceObj(CRaceObj *self)
             *reinterpret_cast<const void *const **>(q) = vtbl_3A9B04;
     }
     VT(0x83F0, 3A9FA4);
-    for (int i = 0; i < 2; i++)
-        ConstructPlayerFlow(p + 0x28980 + i * 0xC50);
+    {
+        CPlayerFlowStorage *(CPlayerFlowStorage::*ctor)() = &CPlayerFlowStorage::Construct;
+        for (int i = 0; i < 2; i++)
+            (reinterpret_cast<CPlayerFlowStorage *>(p + 0x28980 + i * 0xC50)->*ctor)();
+    }
     VT(0x2CE68, 3A9E7C);
     *reinterpret_cast<int *>(p + 0x2D0E0) = 4;
     *reinterpret_cast<int *>(p + 0x2D0D0) = 0;

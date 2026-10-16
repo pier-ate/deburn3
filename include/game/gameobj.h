@@ -59,6 +59,8 @@ extern void *g_audioBufC;               // 0x003FA6B4
 // 0x00015900: vtable stores of one CPlayerFlow (this=ECX); 0x00015790 CRaceObj's constructor body.
 struct CRaceObj;
 void ConstructPlayerFlow(char *p);
+// 0x00015900 as a member (this=ECX like the original); raw storage of one CPlayerFlow.
+struct CPlayerFlowStorage { CPlayerFlowStorage *Construct(); };
 CRaceObj *ConstructRaceObj(CRaceObj *self);     // this=ESI
 
 #endif
