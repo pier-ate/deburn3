@@ -6,7 +6,7 @@
 void NullFunction();
 void DrawTextSpriteCb(CTextSprite *spr, void *ctx);     // 0xF8B90
 
-// FUNCTION: 0x000f8480 (NONMATCHING: body identical but our frame is AE (`sub esp,8`) where the original has `and esp,-8; sub esp,0xc`: the only caller 0xF8590 (and esp,-16, matching) is treated as aligning for it; tried: ALIGN-free driver, named CVec2 copy, local order)
+// FUNCTION: 0x000f8480 (NONMATCHING only the frame differs: ours is AE `sub esp,8` with ts at [ebp-8], the game has `and esp,-8; sub esp,0xc` with ts at [esp+0x10]; the loop body now = game (sum before Find, 63->26); tried: ALIGN-free driver, named CVec2 copy, local order, CVec2 in an inline helper, caller reaching it via an inline wrapper (no change); suspect: the caller 0xF8590 (and esp,-16) is treated as aligning for it in ours but not in the game; best score 26)
 float MeasureFontText(const wchar_t *text)
 {
     CFont *font = g_font;
@@ -19,9 +19,8 @@ float MeasureFontText(const wchar_t *text)
     text++;
     while (*text)
     {
-        float adv = g->advance;
+        sum = g->advance + sum + kern;
         g = font->Find(*text);
-        sum = adv + sum + kern;
         visible = visible || g->uv.x >= 0.0f;
         text++;
     }
