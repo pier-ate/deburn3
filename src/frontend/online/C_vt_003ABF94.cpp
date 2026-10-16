@@ -550,7 +550,7 @@ void COnlineScreen3ABF94::PollDialog4()
     }
 }
 
-// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@ (NONMATCHING block layout only, same as COnlineScreen3ABE14::State1: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jmp back to Play); we place the Play tail after the Up arm; tried: hit variable + goto, goto into an `if (0)` block after the Right arm)
+// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@ (NONMATCHING block layout only: Right arm, pad-hit CE080 arm then Play tail = game; the game puts the Up test + CE200 arm AFTER the Play tail and jumps back, ours puts the Play tail after the Up arm; tried: hit variable + goto, goto into an `if (0)` block, inline bool helper for the pad loop, flag + else-if chain, Up arm with its own Play / an inline Play helper / a channel copy, `if (left || Right)` nested arm - 192; suspect: esc33 late merge of source-different tails; best score 59)
 // The page list's navigation of the 0xF40 widget by the pads and the menu buttons; back closes the
 // busy dialog.
 void COnlineScreen3ABF94::PollPageInput()
