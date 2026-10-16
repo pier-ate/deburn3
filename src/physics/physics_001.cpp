@@ -29,7 +29,10 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
                                 CgsID owner, int two, int one, const CVec4 *pos, const CVec4 *dir,
                                 float dist, int one2);
 
-// FUNCTION: 0x001270d0 (NONMATCHING esc52: frame now 0x3c as the game (the SpawnDebrisPiece stand-in no longer pins pos/dir with CONV_STACK, which escaped them and stopped the return-slot sharing). Left: the TransformPoint return slot is shared with pos here but with d in the game; the game loads *a first and m_matrix before the first push; damage is pushed here but passed in EAX (via EDI) in the game; tried: copy-construct vs assign, direct init (drops the copies), __m128 frac, d/pos declaration orders, d reused as the point temp, block-scoped local, const& binding, inlT65)
+// Aligned 3-vector local: the original frame is realigned (and esp,-16).
+struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
+
+// FUNCTION: 0x001270d0 (NONMATCHING best score 21; sv62_05: SpawnDebrisPiece stand-in now takes damage in EAX (used before the ECX shift), 36 -> 21; operand-order variants of the lerp, decl orders, block scope: no change; suspect: the out-of-line TransformPoint/TransformDirection COMDAT copies or the CallPiece driver shape decide the frac-first load order and EAX for m_matrix. esc52: frame now 0x3c as the game (the SpawnDebrisPiece stand-in no longer pins pos/dir with CONV_STACK, which escaped them and stopped the return-slot sharing). Left: the TransformPoint return slot is shared with pos here but with d in the game; the game loads *a first and m_matrix before the first push; damage is pushed here but passed in EAX (via EDI) in the game; tried: copy-construct vs assign, direct init (drops the copies), __m128 frac, d/pos declaration orders, d reused as the point temp, block-scoped local, const& binding, inlT65)
 // Spawns one debris piece at a point of the car given as fractions (a) between its two corner
 // points (+0x1D0 / +0x1E0), moving along dir, both taken to world space by the car's matrix.
 void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
@@ -47,9 +50,6 @@ void CCarView::Func_1270D0(const CVec3 &a, const CVec3 *dir, float dist)
     if (owner != 0)
         SpawnDebrisPiece(m_damage, 0xC, (char *)m_damage + 0x300, this, m_def, owner, 2, 1, &pos, &d, dist, 1);
 }
-
-// Aligned 3-vector local: the original frame is realigned (and esp,-16).
-struct __declspec(align(16)) CVec3A : CVec3 { CVec3A(float a, float b, float c) : CVec3(a, b, c) {} };
 
 // FUNCTION: 0x00127180
 // Spawns five debris pieces from points on the car's faces, each travelling along a face normal.

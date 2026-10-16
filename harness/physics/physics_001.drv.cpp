@@ -15,6 +15,7 @@ volatile CgsID g_sink;
 
 static void (*volatile g_fp)();
 static int g_sinkI;
+static CCarDamageView *volatile g_sinkP;
 static CVec4 g_pieceVec[2];
 // 0x12FA40: damage=EAX, c=ECX, eleven-dword stack tail, ret 0x2C.
 void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCarView *car, CCarDef *def,
@@ -25,8 +26,8 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
     CONV_STACK(one); CONV_STACK(dist); CONV_STACK(one2);
     // esc52: hand pos/dir to an opaque reader like 0x12FA40's callees; CONV_STACK on a pointer param
     // escapes the caller's locals and stops it sharing its return-value slot with d (frame 0x4C, game 0x3C).
+    g_sinkP = damage;
     g_sinkI <<= c;
-    g_sink = (CgsID)damage;
     g_fp();
     g_pieceVec[0] = *pos;
     g_pieceVec[1] = *dir;
