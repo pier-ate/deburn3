@@ -102,7 +102,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x183]);
         a = 0x18A;
         C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-        int layer = fader.m_layer;
+        int lo = g_widgetMgr.m_w0000.m_layer + 1;
+        int hi = g_widgetMgr.m_w0000.m_layer + 2;
         fader.m_64 = g_feFlag_55927D;
         fader.m_active = true;
         fader.m_0B = false;
@@ -110,8 +111,8 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
         fader.m_fade = -1.0f;
         fader.m_fadeTime = -1.0f;
         fader.m_68 = false;
-        g_feTexDict.m_layers[layer + 2].mode = 16;
-        g_feTexDict.m_layers[layer + 1].mode = 8;
+        g_feTexDict.m_layers[hi].mode = 16;
+        g_feTexDict.m_layers[lo].mode = 8;
         g_sfx.StartEffectsTest();
         break;
     }

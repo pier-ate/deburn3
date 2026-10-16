@@ -65,7 +65,7 @@ bool C_vt_003ABE6C::Activate()
     return true;
 }
 
-// FUNCTION: 0x00076110 ?Func_76110@C_vt_003ABE6C@@QAEXXZ (NONMATCHING only the frame differs: the game has `push ebp; mov ebp,esp; and esp,-16; sub esp,8` where ours (an aligned-entry callee of Activate) pads with `push ecx`; body, call order and store order are the same; tried: dead CVec4 local, CVec4-holding stand-ins for Start/Func_C4170, ALIGN_NEED in the other stand-ins, HarnessEntry provider, CONV_ALIGN16_OBJ (61: frame vanishes), CONV_ALIGN_OBJ (52, no change), layer re-read per index (57); also left: layer+1 is formed by lea before layer+2 in the game, ours inc after; suspect: alignscan says entry not aligned (16 provider), so Activate must not align for it: the ebp8 callee stand-ins (SetText/FeTitleSetStyle/Refresh/Update, SS_NEED = W) make it NEED in ours; best score 52)
+// FUNCTION: 0x00076110 ?Func_76110@C_vt_003ABE6C@@QAEXXZ (NONMATCHING only the frame differs: the game has `push ebp; mov ebp,esp; and esp,-16; sub esp,8` where ours (an aligned-entry callee of Activate) pads with `push ecx`; body, call order and store order are the same; tried: dead CVec4 local, CVec4-holding stand-ins for Start/Func_C4170, ALIGN_NEED in the other stand-ins, HarnessEntry provider, CONV_ALIGN16_OBJ (61: frame vanishes), CONV_ALIGN_OBJ (52, no change), layer re-read per index (57); also left: layer+1 is formed by lea before layer+2 in the game, ours inc after; suspect: alignscan says entry not aligned (16 provider), so Activate must not align for it: the ebp8 callee stand-ins (SetText/FeTitleSetStyle/Refresh/Update, SS_NEED = W) make it NEED in ours; best score 52; esc113: fader lo/hi reads through the global at the top (esc112 rule) match the fader block, 52 -> 36, only the frame (B0, epilogue) is left)
 // Arms the leave timer, shows the caption for the pending request and opens the widgets.
 void C_vt_003ABE6C::Func_76110()
 {
@@ -103,7 +103,8 @@ void C_vt_003ABE6C::Func_76110()
     g_widgetMgr.m_w0A60.Func_C4170();
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;
     fader.m_0B = false;
@@ -111,8 +112,8 @@ void C_vt_003ABE6C::Func_76110()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

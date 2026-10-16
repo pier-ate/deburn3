@@ -256,7 +256,8 @@ void C_vt_003AC0D8::Slot0()
         }
     case 1:
         if (g_fe_4A1D46) {
-            int layer = g_widgetMgr.m_w0000.m_layer;
+            int lo = g_widgetMgr.m_w0000.m_layer + 1;
+            int hi = g_widgetMgr.m_w0000.m_layer + 2;
             g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
             g_widgetMgr.m_w0000.m_active = true;
             g_widgetMgr.m_w0000.m_0B = false;
@@ -264,8 +265,8 @@ void C_vt_003AC0D8::Slot0()
             g_widgetMgr.m_w0000.m_fade = -1.0f;
             g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
             g_widgetMgr.m_w0000.m_68 = false;
-            g_feTexDict.m_layers[layer + 2].mode = 0x10;
-            g_feTexDict.m_layers[layer + 1].mode = 8;
+            g_feTexDict.m_layers[hi].mode = 0x10;
+            g_feTexDict.m_layers[lo].mode = 8;
             g_widgetMgr.m_w0000.Start(0);
             g_widgetMgr.m_w0000.Update();
             g_fe_4A1D46 = false;

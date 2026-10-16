@@ -71,7 +71,8 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         g_widgetMgr.m_w0A98.SetText(5, g_textBank->strings[0x2B8 / 4]);
         // Open (0xB9620), expanded.
         CONV_ALIGN16_OBJ();
-        short layer = g_widgetMgr.m_w0000.m_layer;
+        int lo = g_widgetMgr.m_w0000.m_layer + 1;
+        int hi = g_widgetMgr.m_w0000.m_layer + 2;
         g_widgetMgr.m_w0000.m_64 = g_feFlag_55927D;
         g_widgetMgr.m_w0000.m_active = true;
         g_widgetMgr.m_w0000.m_0B = false;
@@ -79,8 +80,8 @@ void C_vt_003AC0D0::Func_82FC0(bool x)
         g_widgetMgr.m_w0000.m_fade = -1.0f;
         g_widgetMgr.m_w0000.m_fadeTime = -1.0f;
         g_widgetMgr.m_w0000.m_68 = false;
-        g_feTexDict.m_layers[layer + 2].mode = 0x10;
-        g_feTexDict.m_layers[layer + 1].mode = 8;
+        g_feTexDict.m_layers[hi].mode = 0x10;
+        g_feTexDict.m_layers[lo].mode = 8;
         g_widgetMgr.m_w0D80.Func_D4700(0x18A, 0xF);
         m_mode = 1;
     } else {

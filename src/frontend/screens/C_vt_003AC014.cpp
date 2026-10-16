@@ -47,7 +47,9 @@ bool C_vt_003AC014::Activate()
         break;
     case 1:
     case 3: {
-        int layer = w->m_layer;
+        int layer = g_widgetMgr.m_w0000.m_layer;
+        int lo = g_widgetMgr.m_w0000.m_layer + 1;
+        int hi = g_widgetMgr.m_w0000.m_layer + 2;
         int texId = g_feTexDict.m_textureId;
         CFeHeapLayer *layers = g_feTexDict.m_layers;
         g_feFlag_55927D = true;
@@ -58,8 +60,8 @@ bool C_vt_003AC014::Activate()
         w->m_fade = -1.0f;
         w->m_fadeTime = -1.0f;
         w->m_68 = false;
-        layers[layer + 2].mode = 0x10;
-        layers[layer + 1].mode = 8;
+        layers[hi].mode = 0x10;
+        layers[lo].mode = 8;
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
@@ -70,7 +72,9 @@ bool C_vt_003AC014::Activate()
         break;
     }
     case 2: {
-        int layer = w->m_layer;
+        int layer = g_widgetMgr.m_w0000.m_layer;
+        int lo = g_widgetMgr.m_w0000.m_layer + 1;
+        int hi = g_widgetMgr.m_w0000.m_layer + 2;
         int texId = g_feTexDict.m_textureId;
         CFeHeapLayer *layers = g_feTexDict.m_layers;
         w->m_64 = g_feFlag_55927D;
@@ -81,8 +85,8 @@ bool C_vt_003AC014::Activate()
         w->m_fade = -1.0f;
         w->m_fadeTime = -1.0f;
         w->m_68 = false;
-        layers[layer + 2].mode = 0x10;
-        layers[layer + 1].mode = 8;
+        layers[hi].mode = 0x10;
+        layers[lo].mode = 8;
         CFeSpriteDef *spr = g_feTexDict.Alloc(texId, layer);
         CVec2 size(g_fe_56FD58, g_fe_56FDE8);
         CVec2 pivot(0.0f, 0.0f);
@@ -128,7 +132,10 @@ static const int kTextIdsA[8] = { 0x44160000, 0x8CE, 0x8CF, 0x8CD, 0x8D0, 0x8D1,
 static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
                                       0x931, 0x943, 0x925, 0x928 };
 
-// FUNCTION: 0x00077bc0 (NONMATCHING left: root (m_textureId) kept in ECX not EDI, so the layer+1 mode store sinks past the Alloc push and the flag/index temps take other regs; pos.y store scheduled before m_handle; tried: root local before the flag store or flag+root locals (load order = game but root ESI, 54), root at the call (49), dead CVec4 local (gives the frame), kind=0 at top (EBX zero); arg = textId = K and textId per arm (49 -> 36); suspect: an inline helper wrapping the two mode stores + Alloc; best score 36)
+// FUNCTION: 0x00077bc0
+// esc113: matched with the fader block in the esc112 form (layer, layer+1, layer+2 each read through
+// g_widgetMgr.m_w0000, in that order, 36 -> 23), m_textureId read before them (23 -> 6) and m_handle stored
+// before the pos vector is built (6 -> 0).
 // Starts the loading overlay: shows the fader with the loaded car's image and its hint text.
 void Func_77BC0()
 {
@@ -136,7 +143,10 @@ void Func_77BC0()
     C_vt_003AB4F0 *w = &g_widgetMgr.m_w0000;
     w->m_active = false;
     w->Close();
-    int layer = w->m_layer;
+    int root = g_feTexDict.m_textureId;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
@@ -144,16 +154,15 @@ void Func_77BC0()
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    int root = g_feTexDict.m_textureId;
-    g_feTexDict.m_layers[layer + 2].mode = 0x10;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
     CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(root, layer);
     CVec4 tint;                         // dead: only gives the game's 16-aligned frame
     tint = *(const CVec4 *)g_feCameraTarget;
     CVec2 size(g_fe_56FD58, 384.0f);
     CVec2 pivot(0.0f, 0.0f);
-    CVec2 pos(0.0f, 64.0f);
     w->m_handle = (int)spr;
+    CVec2 pos(0.0f, 64.0f);
     spr->SetImage(&pos, &pivot, &size, (const CVec4 *)g_feCameraTarget, (CTexture *)g_carSlots.m_image,
                   &g_feIconUVs[0].uv0, &g_feIconUVs[0].uv1, 0);
     w->FadeTo(-1.0f);

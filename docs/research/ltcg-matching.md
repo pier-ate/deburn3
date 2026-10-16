@@ -3753,3 +3753,26 @@ screens_026.cpp 17 -> 19 of 24 (progress.py, no other function changed). Still t
 0x72600, 0x89DC0, 0x828F0, 0x871D0, 0x769F0, 0x54700, flow_003's 0x64BD0/0x655A0/0x65BF0 (FlowBFaderSetup and the
 inline copy at line ~652), 0x67EB0 (flow_007 StartStep, `FieldAt` form), and the other fader copies in
 build/agent_esc112/scan.txt.
+
+## esc113: the fader rule applied across the copies; the layer-kept-live variant
+
+Report build/reports/esc113.txt. The esc112 form (lo/hi through g_widgetMgr.m_w0000 at the block top) improved
+every copy where the rest of the function is close: 0x89DC0 43 -> 31, 0x76110 52 -> 36, 0x787C0 405 -> 167,
+0x82FC0 238 -> 186, 0x83500 154 -> 132, 0x778D0 173 -> 122, flow_003 0x655A0 307 -> 294, 0x65BF0 319 -> 270,
+flow_007 0x67EB0 257 -> 228. The fader block itself then matches in 0x89DC0, 0x76110, 0x83500 and 0x787C0's
+second copy. Two new MATCHes (below).
+
+**When the function uses the layer after the block** (an `Alloc(textureId, layer)` follows; the game keeps
+`movsx eax,[m_layer]` live and forms `lea esi,[eax+2]` early and `lea ecx,[eax+1]` late), write three reads
+through the global, in this order: `int layer = G.m_layer; int lo = G.m_layer + 1; int hi = G.m_layer + 2;`
+(G = g_widgetMgr.m_w0000). Also read `g_feTexDict.m_textureId` into a local BEFORE the block when the game loads
+it ahead of the fader stores (it does in every Alloc copy seen: the m_layers stores might alias it). Evidence:
+- 0x86F70 (C_vt_003AC06C Show, helper FeFaderBegin used twice): 48 -> MATCH. Reads through the inline helper's
+  `w->m_layer` parameter instead of the global: 54-82; layer then `layer + 1`: 20; the triple through the
+  global: 0. The same triple serves the call whose layer is dead.
+- 0x77BC0 (C_vt_003AC014): 36 -> 23 (triple) -> 6 (m_textureId read before the triple) -> MATCH (m_handle stored
+  before `CVec2 pos` is built).
+Where it doesn't help: 0x72600 (lo/hi through the global flips Show's convention from this=EBX to this=EAX, 27 ->
+109; blocked first by the SetupFull stand-in), 0x717B0 (459 -> 463), the out-of-line Open 0xB9620 itself
+(879 -> 892 with the triple through `this`; its +2 goes to a stack slot), 0x64BD0 (unchanged: the game inlines
+FlowStartMovie three times and ours doesn't, 596 vs 378 instructions).

@@ -65,7 +65,8 @@ bool C_vt_003ABED4::Activate()
         g_widgetMgr.m_w0D80.Func_D4700(PromptMask(g_soundtrackModeTextIds[mode], 0), 3);
     }
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;
     fader.m_0B = false;
@@ -73,8 +74,8 @@ bool C_vt_003ABED4::Activate()
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 0x10;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
     fader.FadeTo(fader.m_64 ? 1.0f : 0.8f);
     fader.Update();
     g_widgetMgr.m_w0A7C.Refresh();

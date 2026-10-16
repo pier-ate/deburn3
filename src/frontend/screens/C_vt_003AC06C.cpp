@@ -43,9 +43,9 @@ struct SNoticeScreen
 static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    int layer = w->m_layer;
-    int l2 = layer + 2;
-    int l1 = layer + 1;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int l1 = g_widgetMgr.m_w0000.m_layer + 1;
+    int l2 = g_widgetMgr.m_w0000.m_layer + 2;
     w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
@@ -54,13 +54,15 @@ static inline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
     g_feTexDict.m_layers[l2].mode = 16;
-    g_feTexDict.m_layers[l1].mode = 8;    return layer;
+    g_feTexDict.m_layers[l1].mode = 8;
+    return layer;
 }
 
-// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@ (NONMATCHING only the fader block's heap-layer indices are
-// scheduled differently: the game computes layer+2 (ESI) and layer+1 (EAX) right after the m_layer load, we
-// compute layer+1 late with `inc eax`; frame, convention (this=ECX copied to EBX), returns and calls match.
-// Tried: inner/outer locals in both orders, no locals (m_layers[layer + 2], [layer + 1] in FeFaderBegin; p591, same 23 diff lines). this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC)
+// FUNCTION: 0x00086f70 ?Show@C_vt_003AC06C@@
+// esc113: matched once FeFaderBegin reads the fader's m_layer through the global separately for the layer,
+// layer+1 and layer+2, in that order (esc112's rule), and Show reads g_feTexDict.m_textureId before the fader
+// block (the game loads it into EDI ahead of the fader stores). Through `w->m_layer` the block stays different.
+// this=ECX, textId=EAX, style/arg/value on the stack, ret 0xC.
 // Becomes the current screen. Text 0xF90 opens the full-screen backdrop for the intro movies; any other text
 // is shown as a message in the caption widget. Returns true. The backdrop's rectangle is three plain float
 // pairs: CVec2 locals (forced 8-alignment) in this body would move CB5F0's this=EBX onto the stack (R11).
@@ -90,8 +92,9 @@ bool C_vt_003AC06C::Show(int textId, int style, bool arg, float value)
         if (s->needButton)
             g_widgetMgr.m_w0D80.Func_D4700(0x10, 3);
     } else {
+        int tex = g_feTexDict.m_textureId;
         int layer = FeFaderBegin(w, 3);
-        CFeSpriteDef *spr = g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+        CFeSpriteDef *spr = g_feTexDict.Alloc(tex, layer);
         w->m_handle = (int)spr;
         float size[2] = { g_fe_56FD58, g_fe_56FDE8 };
         float pivot[2] = { 0.0f, 0.0f };

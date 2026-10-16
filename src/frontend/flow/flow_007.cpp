@@ -66,8 +66,9 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
         g_feLoader.Func_154A0();
         g_feLoader.StopMovie();
     }
-    int layer = FieldAt<short>(&g_widgetMgr, 8);
     FieldAt<float>(MOVIESCREEN, 8) = g_feMovieFadeB;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;          // esc112: one read per index, +1 first
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     FieldAt<char>(&g_widgetMgr, 0x64) = g_feFlag_55927D;
     FieldAt<char>(&g_widgetMgr, 0xA) = 1;
     FieldAt<char>(&g_widgetMgr, 0xB) = 0;
@@ -75,8 +76,8 @@ static __forceinline void StartStep(SFlowState11C *s, int tag, int caption)
     FieldAt<float>(&g_widgetMgr, 0x5C) = -1.0f;
     FieldAt<float>(&g_widgetMgr, 0x60) = -1.0f;
     FieldAt<char>(&g_widgetMgr, 0x68) = 0;
-    FieldAt<int>(g_feTexDict.m_layers, (layer + 2) << 4) = 0x10;
-    FieldAt<int>(g_feTexDict.m_layers, (layer + 1) << 4) = 8;
+    g_feTexDict.m_layers[hi].mode = 0x10;
+    g_feTexDict.m_layers[lo].mode = 8;
     g_widgetMgr.m_w0000.Start(0);
     g_widgetMgr.m_w0000.Update();
     FieldAt<int>(&g_race, 0x2D0A8) = tag;                                           // 0x4D4248

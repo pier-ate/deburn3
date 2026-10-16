@@ -49,7 +49,9 @@ static __forceinline bool ActivateSessionBool(void *obj, int offset)
 static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
 {
     CONV_ALIGN16_OBJ();
-    int layer = w->m_layer;
+    int layer = g_widgetMgr.m_w0000.m_layer;
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     w->m_64 = g_feFlag_55927D;
     w->m_active = true;
     w->m_0B = false;
@@ -57,8 +59,8 @@ static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     return layer;
 }
 
