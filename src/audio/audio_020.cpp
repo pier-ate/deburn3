@@ -946,7 +946,7 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
-// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; the `sete al; test al,al` for m_62c==0 now matches (esc49_setcc: `idle` is tested a second time, `if (idle) goto step;` after its block, a test jump threading removes after the bool was materialised); left: the game loads the PickTrackBank path lea before keeping the track in ESI, tests m_flags618 via `mov ecx,[+0x618]; test cl,2` (ours test byte ptr mem) and lays out the LoadBank arm differently; tried: forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode)
+// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; `idle` tested twice gives the game's sete (esc49_setcc); the flags618 `mov ecx; test cl,2` + shared tail now match (IsNotPlaying stand-in made an EAX-only leaf), the pick store-then-compare matches; left: PickTrackBank arg set-up order (game lea ecx path/push before `mov esi,eax`), `mulss` scheduled before the m_5e0 load, jge vs jns on the (signed char)flags<0 test; tried: forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode, swapped mulss operands - no change; suspect: scheduling ties; best score 20)
 // Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
 // 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
 void CMusicPlayerImpl::Func_1544C0()
@@ -986,9 +986,8 @@ void CMusicPlayerImpl::Func_1544C0()
                             int idx = (MP_RAW(char, 0x615) + 1) % 0x26;
                             MP_RAW(char, 0x615) = (char)idx;
                             int old = MP_RAW(int, 0x600);
-                            int pick = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
-                            MP_RAW(int, 0x600) = pick;
-                            if (old == pick) {
+                            MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;
+                            if (old == MP_RAW(int, 0x600)) {
                                 idx = ((char)idx + 1) % 0x26;
                                 MP_RAW(char, 0x615) = (char)idx;
                                 MP_RAW(int, 0x600) = MP_RAW(int, 0x608) + m_order[(char)idx] % range;

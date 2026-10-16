@@ -256,7 +256,13 @@ bool CAudioStream::LoadBank(const char *path)
 }
 
 // p290_aud: 0x1CED90 (this=EAX; caller-pop).
-bool CAudioStream::IsNotPlaying() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
+// Leaf like the original (clobbers only EAX): callers keep ECX across it.
+bool CAudioStream::IsNotPlaying()
+{
+    if (m_state != 0xB && m_state != 0xA)
+        return true;
+    return false;
+}
 // r93: callees and globals of CMusicPlayerImpl::Func_154A70 (0x154A70).
 // 0x1CED70: this=EAX, returns AL.
 bool CAudioStream::IsLoading() { g_mpSink = m_state; g_mpFp(); return g_mpSink != 0; }
