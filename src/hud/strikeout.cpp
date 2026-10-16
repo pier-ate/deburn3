@@ -706,7 +706,7 @@ bool StrikeIconSpinIn(CStrikeIcon *icon)
     return true;
 }
 
-// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING 42 lines: XMM allocation of the 0.56 threshold/1.0/0.75 constants (game xmm3/xmm4/xmm2, ours xmm4/xmm5/xmm3) and the sx spill slot (game esp+0x20, ours 0x18); tried: rem/span locals, size.x/size.y stores, clamp ternary, k folded, sy-first)
+// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
 bool StrikeIconHold(CStrikeIcon *icon)
@@ -721,14 +721,11 @@ bool StrikeIconHold(CStrikeIcon *icon)
             sx = (d - kStrike_80) * 23.333334f + 1.0f;
             ramp = 0.0f;
         } else {
-            float span = kStrike_84 - e;
             float rem = kStrike_84 - d;
-            float inv = 1.0f / span;
-            float k = inv * 2.0f;
-            float u = (d - e) * inv;
-            sx = rem * k + 0.4f;
-            ramp = u;
-            if (u > 1.0f)
+            float inv = 1.0f / (kStrike_84 - e);
+            sx = rem * (inv * 2.0f) + 0.4f;
+            ramp = (d - e) * inv;
+            if (ramp > 1.0f)
                 ramp = 1.0f;
         }
         ((CStrikeSprite *)icon->tex0)->m_32 = (unsigned char)(int)(ramp * 255.99f);
