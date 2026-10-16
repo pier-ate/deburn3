@@ -7,7 +7,7 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"          // Vec4Min
 
-// FUNCTION: 0x000f67b0 (NONMATCHING logic and branches match; XMM allocation differs: the original keeps the 0.0f constant in xmm0 (kern = copy of it, result 0 returns it) and loads glyph temps into xmm1/xmm3, ours keeps zero in xmm3; tried: unsigned flags vs unsigned char (char right), result var vs early return)
+// FUNCTION: 0x000f67b0 (NONMATCHING loop now = game; left: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_font;
@@ -21,21 +21,23 @@ float MeasureFeText(const unsigned short *text, unsigned char flags)
         sum = 0.0f - g->offset.x;
     text++;
     while (*text) {
-        float adv = g->advance;
+        sum = g->advance + sum + kern;
         g = font->Find(*text);
-        sum = adv + sum + kern;
-        visible = visible || g->uv.x >= 0.0f;
+        if (!visible && g->uv.x >= 0.0f)
+            visible = true;
         text++;
     }
-    if (!visible)
-        return 0.0f;
-    float ext;
-    if (!(flags & 0x40))
-        ext = g->offset.x + g->uvSize.x;
-    else
-        ext = g->advance;
-    CVec2 ts = font->texSize;
-    return ts.x * (ext + sum);
+    float result = 0.0f;
+    if (visible) {
+        float ext;
+        if (!(flags & 0x40))
+            ext = g->offset.x + g->uvSize.x;
+        else
+            ext = g->advance;
+        CVec2 ts = font->texSize;
+        result = ts.x * (ext + sum);
+    }
+    return result;
 }
 
 // The text-sprite fields SetText fills after the common ones (+0x20 .. +0x37).
