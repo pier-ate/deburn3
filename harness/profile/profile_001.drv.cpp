@@ -26,9 +26,25 @@ void SelectEventOrVehicle(int level, SProfileRecord *record);
 CVehicleDb *g_vehicleDb;
 CLobbySlot *g_fe_463C08;
 bool g_goalDoneCopy[20];
-int FindEvent(CgsID id) { g_fp(); return (int)id; }
+// esc103: FindEvent 0x157E60 and FindVehicleIndex 0x157720 only read tables (no calls, no stores), so they are
+// read-only lookups here too (an opaque g_fp() stand-in tells LTCG they write memory).
+CgsID g_esc103EventIds[8], g_esc103VehicleIds[100];
+void *volatile harness_escape_esc103[] = { g_esc103EventIds, g_esc103VehicleIds };
+int FindEvent(CgsID id)
+{
+    for (int i = 0; i < 8; i++)
+        if (g_esc103EventIds[i] == id)
+            return i;
+    return -1;
+}
 void *volatile g_pinFindEvent = (void *)(int (*)(CgsID))&FindEvent;
-int FindVehicleIndex(CgsID id) { g_fp(); return (int)id + 1; }
+int FindVehicleIndex(CgsID id)
+{
+    for (int i = 0; i < 100; i++)
+        if (g_esc103VehicleIds[i] == id)
+            return i;
+    return -1;
+}
 PIN_FUNC(FindVehicleIndex);
 extern int g_trackOpenCount;
 extern int g_numGoalsDone;

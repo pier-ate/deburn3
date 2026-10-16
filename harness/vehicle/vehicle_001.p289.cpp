@@ -45,12 +45,15 @@ void CallNear105FC0(CPlayerCar *car, CRacer *nearest, float best)
 }
 
 CWorldStream g_worldStreams[2];         // 0x007397C8
-// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL). Read-only like the game's (esc103: it only reads the
+// stream and calls a point-in-box leaf; an opaque body made the callers reload globals after the call).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    g_p289 = (int)stream + (int)pos;
-    g_p289fp();
-    return (char)g_p289;
+    const int *s = (const int *)stream;
+    for (int i = s[3]; i < s[19]; i++)
+        if (pos->x < ((const float *)s)[i + 0x5F])
+            return (char)i;
+    return -1;
 }

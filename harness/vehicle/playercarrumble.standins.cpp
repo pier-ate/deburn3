@@ -40,12 +40,17 @@ PIN_METHOD(CVehicle, Func_11FC60, PFN_11FC60);
 typedef void (CVehicle::*PFN_11FE90)();
 PIN_METHOD(CVehicle, Func_11FE90, PFN_11FE90);
 
-// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL).
+// 0x1AD4A0 (stream, pos on the stack, ret 8; returns AL). Read-only like the game's (esc103: it only reads the
+// stream and calls a point-in-box leaf; an opaque g_clob() body would tell the callers it writes memory).
 int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 {
     CONV_STACK(stream);
     CONV_STACK(pos);
-    return (char)g_clob((int)stream + (int)pos);
+    const int *s = (const int *)stream;
+    for (int i = s[3]; i < s[19]; i++)
+        if (pos->x < ((const float *)s)[i + 0x5F])
+            return (char)i;
+    return -1;
 }
 
 // 0x1239C0: real now (src/vehicle/playercarrumble.cpp, p563; this on the stack, ret 4 via CONV_STACK_THIS).

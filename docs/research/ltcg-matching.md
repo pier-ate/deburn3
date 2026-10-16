@@ -3376,3 +3376,43 @@ MATCH and its registers, every paired site's register order now agrees with the 
 - Not the declaration: a register-SET difference at the call (ours EAX/ECX swapped against the game's, e.g. the
   Func_10E580 0x10E580 stand-in in harness/vehicle/surfaces.drv.cpp) is a stand-in convention (argorder CONV);
   int-vs-XMM relative order (FxFadeByte 0x1805B0) does not follow the declaration rule.
+
+## esc103: callee memory effects vs. store/load scheduling around calls (tools/storesched.py)
+
+Question: how many NONMATCHING diffs are stores/loads scheduled across a call because a stand-in's memory effects
+(pure / reads / writes) differ from the original callee's (the esc95 mechanism)? **Tool** `python tools/storesched.py
+[--tu S] [--all-calls] [--max-score N]` (~15 s tree-wide, reads progress.py's harness builds): cuts both listings of
+every differing target into segments at its `call`s (equal call counts only), keys each non-stack memory access
+(mnemonic, R/W, operand shape with registers and image addresses masked), and reports a key that sits in different
+segments as MOVED across the calls between (same total count), or as `reload:` when one side loads it again after
+a call and the other does not (load present before the call on both sides). Each crossed call gets its callee's
+**emitted** effects on both sides, transitively over direct calls: `-` pure, `R`, `W`/`RW`, `X` (indirect call or
+non-LTCG code; CRT helpers like _ftol2/_allmul count as pure). Classes for scheduling: `-` < `R` < `W`=`RW`=`X`.
+`--effects 0xVA` prints one original function's class. Output build/reports/storesched.tsv.
+
+Findings (2026-10-16 tree, 1010 differing targets with equal call counts):
+- **Moves across a call are rare.** Pure moves of a memory access across a call: 717 crossed calls in 160 functions,
+  12 of them with score <= 60; most of those are block-layout or call-order differences that carry accesses with
+  them (0x122500, 0x9F7D0, 0x5FB20/0x5FD30, 0x1CD620, 0x85DB0 is a callee convention). esc99's "store scheduling"
+  class is mostly order WITHIN a block (no call between), handled by the store-order rules, not by effects.
+- **Effect mismatches are mostly R/X:** over every paired call of a differing target, 237 calls have a different class;
+  151 are `R/X`: the game's callee only reads (a table lookup: FindVehicleIndex 0x157720, FindCarIndex 0x158A60,
+  FindEvent 0x157E60, FindTrackIndex 0x158640, GetCarId 0x158AA0, WorldSectionAt 0x1AD4A0, CountKind1 0x1CC110,
+  CDistancePath::ParamAt 0x19E160, ...), ours is the stock opaque stand-in `g_sink = x; g_fp(); return g_sink;`.
+  Next: X/R 24 (orig calls CRT/virtuals, ours reads only), -/X 20, R/RW 15.
+- **An R/X fix helps only where the caller shows a `reload:+n` at that call** (ours loads a field/global again after
+  the call, the game reuses the value): WorldSectionAt made read-only (loop over the stream reading `pos`, no calls,
+  no stores, CONV_STACK kept) -> vehicle_001 0x105BD0 370 -> 328 (two `reload:movss [G]` rows), playercarrumble
+  0x11F890 432 -> 425 (its `reload:movsx [r+0x217]` row gone; 0x11A490 182 -> 184, a call-order case); FindEvent +
+  FindVehicleIndex read-only in profile_001 -> 0x1C340 1195 -> 1179. Where the caller showed no reload, the same
+  change was score-neutral everywhere and was reverted (vehicle_005, vehicle_006, vehiclemodel, C_vt_003B1108
+  WorldSectionAt; audio_020 CountKind1; the IsReady 0x153A40 callee 0x17310 made opaque in flow_013.music.cpp, 11
+  TUs, 0 score change). So a faithful effect class is necessary but rarely sufficient: the remaining scheduling
+  differences come from block layout, call order and register pressure.
+- Tool limits: the class is the emitted body (esc95: LTCG uses the pre-optimisation summary, so an orig `-` can be
+  `R` for its callers); `jmp [table]` dispatch is skipped, so a forwarder into one reads as `-` (RwSoundSetParam
+  0x1FBB40); a naked-asm stand-in (CTexDict::Find's `_stricmp` in C_vt_003AB568) reads as R though LTCG treats asm
+  as opaque; call pairing is by index, so a different call order shows false EFF-DIFF rows (0x11A490).
+Recipe: run storesched, look for `reload:` rows with a `+` count at an EFF-DIFF `R/X` call in a NONMATCHING caller,
+replace the stand-in's g_fp() body by a read-only lookup with the same convention (keep CONV_STACK/PIN_*), and keep it
+only if the caller's score drops.
