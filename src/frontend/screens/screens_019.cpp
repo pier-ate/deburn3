@@ -305,7 +305,9 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
 // FUNCTION: 0x0007ec80 ?Slot0@C_vt_003AC09C@@UAEXXZ (NONMATCHING)
 // Only the block layout of the shared left/right cue differs: the game places it right after the CE080 call
 // (the CE140 arm jumps back to it), we place it after the CE140 arm (same as 0xABB90); all else agrees.
-// Tried: goto label, cue written in each arm.
+// Tried: goto label (forward and backward into the left arm), cue written in each arm, if/else-if + one cue,
+// `CSfxPlayer *s = &g_sfx` copy in either arm, float local in one arm: all score 52 (IL-identical tails, esc33).
+// Suspect: copies that differed in the original source until late (esc33); best score 52.
 // The page menu of the name-entry keyboard (screen phase 5): the d-pad moves the page cursor,
 // accept selects, the page buttons switch pages and back leaves the screen.
 void C_vt_003AC09C::Slot0()
