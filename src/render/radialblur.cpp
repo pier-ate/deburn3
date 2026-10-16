@@ -379,10 +379,23 @@ struct SGmView
     int        height;                  // +0x10C
     int        depth;                   // +0x110
 };
+struct SGmViewSlot
+{
+    char       pad00[0x60];
+    RwRaster  *raster0;                 // +0x60 (+0xF0 in the manager)
+    RwRaster  *raster1;                 // +0x64
+    char       pad68[0x70 - 0x68];
+    float      aspect;                  // +0x70
+    float      ratio;                   // +0x74
+    int        width;                   // +0x78
+    int        height;                  // +0x7C
+    int        depth;                   // +0x80
+    char       pad84[0xA0 - 0x84];
+};
 // View slot n is this + 0x90 + n*0xA0; the fields above are named for slot 0 and reached through
 // `this + n*0xA0`.
 
-// FUNCTION: 0x0002f380 (NONMATCHING scheduling/regalloc only: the game computes this+view*0xA0 into ESI before the first push and loads the raster fields early, stores w,h,depth then the flag in EAX; mine loads fields late, flag in ECX, flag store after depth; tried: raw offsets, SGmView struct at this+0x90 and at this, locals for second raster, flag/store order variants)
+// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); suspect: the real slot struct/member array type in CGraphicsManager; best score 36)
 // Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
 // records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
 void CGraphicsManager::SetView(int view)
@@ -401,7 +414,7 @@ void CGraphicsManager::SetView(int view)
         ratio = 4.0f / 3.0f;
         aspect = 1.0f;
     }
-    SGmView *v = (SGmView *)(self + view * 0xA0);
+    SGmViewSlot *v = &((SGmViewSlot *)(self + 0x90))[view];
     RwRasterSubRaster(v->raster0, *(RwRaster **)(self + 0x370), &rect);
     RwRaster *second = *(RwRaster **)(self + 0x374);
     if (second)
@@ -409,9 +422,9 @@ void CGraphicsManager::SetView(int view)
     v->width = rect.w;
     v->height = rect.h;
     v->depth = *(int *)(self + 0x390);
-    *(int *)(self + 0x50) = (view != 0);
     v->ratio = ratio;
     v->aspect = aspect;
+    *(int *)(self + 0x50) = (view != 0);
 }
 
 // FUNCTION: 0x0002f480 ?SetSplitViews@CGraphicsManager@@QAEXXZ (NONMATCHING frame/scheduling only, ~80 diff lines: logic, constants, call order and slot offsets match; the game keeps ratio/aspect at [esp+4]/[esp+8] and rects at [esp+0xc]/[esp+0x1c], zeroes first.x/y before the branch with no push edi, and stores the aspect before the depth in view 0; ours pushes edi earlier and orders the locals differently; tried: rect declaration order, float locals first, RwRect[2] array (best), x/y store order)
