@@ -684,22 +684,20 @@ void CBreakerState::AddAward(int slot, int kind)
     }
 }
 
-// FUNCTION: 0x0017dd20 ?Func_17DD20@CBreakerState@@QAEXPADMM0@Z (NONMATCHING convention/ret 0xC and structure agree; float register allocation differs: game keeps 1.0f in XMM5 and loads T1[ib],T0[ib] first, ours puts 1.0f in XMM1 and reassociates the first mul chain; tried: local load order x3/x4 swap, CONV_STACK(other))
+// FUNCTION: 0x0017dd20 ?Func_17DD20@CBreakerState@@QAEXPADMM0@Z
 void CBreakerState::Func_17DD20(char *car, float a, float b, char *other)
 {
     CONV_STACK(other);
     int ia = BreakerFindCar(this, (int)car);
     int ib = BreakerFindCar(this, (int)other);
-    float x3 = m_times[0][ib];
-    float x4 = m_times[1][ib];
     float x1 = m_times[0][ia];
     float x2 = m_times[1][ia];
-    float rb = 1.0f / (x4 + x3);
-    m_times[1][ia] = rb * x4 * a + x2;
-    float ra = 1.0f / (x2 + x1);
-    m_times[0][ia] = rb * x3 * a + x1;
-    m_times[1][ib] = ra * x2 * b + x4;
-    m_times[0][ib] = ra * x1 * b + x3;
+    float x3 = m_times[0][ib];
+    float x4 = m_times[1][ib];
+    m_times[0][ia] = 1.0f / (x4 + x3) * x3 * a + x1;
+    m_times[1][ia] = 1.0f / (x4 + x3) * x4 * a + x2;
+    m_times[0][ib] = 1.0f / (x2 + x1) * x1 * b + x3;
+    m_times[1][ib] = 1.0f / (x2 + x1) * x2 * b + x4;
     if (m_times[0][ia] > 0.0f && 0.1f > m_times[0][ia])
         m_times[0][ia] = 0.1f;
     if (m_times[1][ia] > 0.0f && 0.1f > m_times[1][ia])
