@@ -32,7 +32,7 @@ extern float g_fe_5701F0;               // 0x005701F0 (runtime-initialised)
 extern float g_fe_5701FC;               // 0x005701FC (runtime-initialised)
 extern CVec4 g_feListColour;            // 0x00557980
 
-// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING the four style arms match except case 2/3 movss position (game loads the float after the 2nd dword); tail: game frame 0x18 with the root/panel temporaries bounced through two stack CVec2 slots, ours 0x20; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0)
+// FUNCTION: 0x000c1630 ?Func_C1630@C_vt_003AB540@@QAEXH@Z (NONMATCHING case 2/3 movss of the height loads before the 1st dword store, game after the 2nd; pivot*size y component loads size.y first, game pivot.y; frame and slots = game; tried: named off/p temps, one-expression p, CVec2(x,y) temps for root pos/size, ALIGN_NEED in callee stand-in + ALIGN_PROVIDER in C1BD0, operand swap of the product with and without ref locals; fixed: p.y += 2 then store p, anchor in its own block; suspect: per-component commutative operand canonicalisation, height via a different expression; best score 21)
 // Lays the log box out for one of four styles (this=EDI, style=EAX): copies the style's four
 // rectangles to +0x840, then sets up the clip node and the two sprites from them and re-wraps.
 void C_vt_003AB540::Func_C1630(int style)
@@ -77,10 +77,15 @@ void C_vt_003AB540::Func_C1630(int style)
         Raw<float>(0xA8) = h;
         break;
     }
-    CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
-    m_860->SetupAnchoredRect(&Raw<CVec2>(0x858), &Raw<CVec2>(0x848), &Raw<CVec2>(0x10), &anchor, &g_feListColour);
-    CVec2 p = Raw<CVec2>(0x840) - Raw<CVec2>(0x848) * Raw<CVec2>(0x850);
-    m_root->pos = CVec2(p.x, p.y + 2.0f);
+    {
+        CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
+        m_860->SetupAnchoredRect(&Raw<CVec2>(0x858), &Raw<CVec2>(0x848), &Raw<CVec2>(0x10), &anchor, &g_feListColour);
+    }
+    const CVec2 &pivot = Raw<CVec2>(0x848);
+    const CVec2 &size = Raw<CVec2>(0x850);
+    CVec2 p = Raw<CVec2>(0x840) - size * pivot;
+    p.y += 2.0f;
+    m_root->pos = p;
     m_root->size = CVec2(Raw<float>(0x850), Raw<float>(0x854));
     ((CFeSpriteSetup *)m_864)->SetupPanelEx(&Raw<CVec2>(0x840), &Raw<CVec2>(0x848), &Raw<CVec2>(0x850), mode, 0);
     Func_C21F0(9);
