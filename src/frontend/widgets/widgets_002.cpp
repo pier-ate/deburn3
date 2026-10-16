@@ -476,7 +476,7 @@ static __forceinline void SetupTallySprite(CFeSpriteDef *spr, const CVec2 *ancho
     ((CFeTallySprite *)spr)->Setup(anchor, pivot, size, invX, invY);
 }
 
-// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; tried: member, free __stdcall (w,first) and (first,w), unsigned char flag, no self copy (no change), col computed by ternary (worse); suspect: the game's slot is `lea esi,[n+col*4]; add esi,col; lea edi,[this+esi*4+0x7c]` = &m_rows[col][n] (stride 5), ours &m_rows[0][n+col]: fix the index first, then recheck the this/first registers; best score 44)
+// FUNCTION: 0x000b6d00 (NONMATCHING the game has the bool in EAX and this in ECX; here this takes EAX and the bool ECX, the rest of the body follows that swap; slot index is now &m_rows[col][n] as in the game (n+col*5; score 48, the old 44 used the wrong [0][n+col]); tried: member, free __stdcall (w,first) and (first,w), unsigned char flag, no self copy (no change), col computed by ternary (worse), slot before parent (65); suspect: GetCount 0xB6DC0 MATCHes with this=ECX/mode=EAX, so look for what in this body makes this coalesce with the Alloc layer arg in EAX; best score 48 with correct index)
 // Adds a row sprite to the first or second tally column (the column's counter steps up).
 void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
 {
@@ -494,7 +494,7 @@ void C_vt_003AB488::AddTallyRow(bool first, int count, int points)
         *(int *)((char *)self + 0xc8) = n + 1;
     }
     int parent = *(int *)((char *)self + 0x74 + col * 4);
-    CFeSprite **slot = &self->m_rows[0][n + col];
+    CFeSprite **slot = &self->m_rows[col][n];
     CVec2 size(38.0f, 38.0f);
     CVec2 pivot(0.0f, 0.0f);
     CVec2 anchor((float)sign * 40.0f, 0.0f);
