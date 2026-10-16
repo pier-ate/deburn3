@@ -857,14 +857,14 @@ struct CKeyCtxY
 // BlendKeys (0x163440) as the inline the game builds here.
 static inline CVec4 BlendKeysInline(unsigned short i, CKeyIndex *tbl, int base, float t)
 {
-    int k = base + i * 2;
-    unsigned short *idx = tbl->m_idx;
-    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[k]];
-    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[k + 2]];
+    struct SPair { unsigned short k[2]; };
+    SPair *idx = (SPair *)tbl->m_idx + i;
+    const CVec4 &a = ((CVec4 *)g_pickupState[4])[idx[0].k[base]];
+    const CVec4 &b = ((CVec4 *)g_pickupState[4])[idx[1].k[base]];
     return Vec4Add(a, Vec4Sub(b, a) * t);
 }
 
-// FUNCTION: 0x00166c90 (NONMATCHING: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped (same as the out-of-line 0x163440) and computes the index pair from a different base; the final true/false block layout also differs; tried: pointer-indexed copy, return !(..), nested if)
+// FUNCTION: 0x00166c90 (NONMATCHING: the inlined BlendKeys keeps a in XMM1 and b-a in XMM0 where the game has them swapped, keeps a's address live (extra add), regs after KeyLookup differ, and the false block sits after ret instead of before the join; index pair base now = game ([p+2]/[p+6]); tried: pointer-indexed copy, return !(..), nested if, SPair index (kept), __m128 value copies of a/b-a (worse 69); suspect: Vec4Add/Vec4Sub shape vs the game's operator form, plus the -3 compare written as a bool result; best score 63)
 // True while the current car is not more than 3 units above the key point it is on (this=EAX,
 // ctx=ESI; false for keys that are unused).
 bool CFlowPartState::Func_166C90(CKeyCtx *ctx)
