@@ -92,7 +92,7 @@ void CSaveGame::Save(int slot, const unsigned short *name, int resetAll, int res
     }
 }
 
-// FUNCTION: 0x00018440 ?Load@CSaveGame@@  (NONMATCHING: `mov ecx,0x127` and `add esi,0xe390` swapped before the profile copy; tried: slot pointer local at top/after ResetProfile, memcpy, g_profile, char* base, dword loop, profile local after the copies; suspect: scheduler tie, maybe the ResetProfile/ApplyProfile stand-ins in the driver, try the real profile_001 bodies; best score 6)
+// FUNCTION: 0x00018440 ?Load@CSaveGame@@  (NONMATCHING: `mov ecx,0x127` and `add esi,0xe390` swapped before the profile copy; tried: slot pointer local at top/after ResetProfile, memcpy, g_profile, char* base, dword loop, profile local after the copies, SSaveSlot ref/ptr local (6), rec ptr before ResetProfile (7), g_goalSet reloaded per use (10), driver ResetProfile stand-in simplified (Save/others regress); suspect: scheduler tie, maybe the ResetProfile/ApplyProfile stand-ins in the driver, try the real profile_001 bodies; best score 6)
 // Copy a slot back into the live game.
 void CSaveGame::Load(int slot)
 {
