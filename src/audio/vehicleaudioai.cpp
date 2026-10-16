@@ -108,7 +108,7 @@ inline void CVehicleAudioAI::StopIdle()
     m_idleFrames = 0;
 }
 
-// FUNCTION: 0x00135900  (NONMATCHING: ECX/EDX swapped between the zero register and the temporaries (game zero=ECX, loop ptr/wheels=EDX); tried: numLocal local, hoisted loop pointer)
+// FUNCTION: 0x00135900  (NONMATCHING ECX/EDX swapped between the zero register and the temporaries: game zero=ECX, loop ptr/wheels/`4`=EDX/DL, and `or bl,4` scheduled before the fades; tried: numLocal local, hoisted loop pointer, indexed loop, StopIdle call in the tail, flags-first stores, char wheels, voice load before m_idleFrames=0; suspect: regalloc tie from the byte constant 4 wanting DL; best score 40)
 void CVehicleAudioAI::Update(int a)
 {
     CRacer *racer = (CRacer *)a;
@@ -116,9 +116,8 @@ void CVehicleAudioAI::Update(int a)
     UpdateCommon(racer);
     int numLocal = g_raceState.numLocal;
     if (numLocal > 0) {
-        const CRacerAudioView *r = (const CRacerAudioView *)&g_raceState.racerPool[0];
-        for (int i = numLocal; i != 0; i--, r = (const CRacerAudioView *)((const char *)r + sizeof(CRacer))) {
-            if (muted || r->m_muteAudio)
+        for (int i = 0; i < numLocal; i++) {
+            if (muted || ((const CRacerAudioView *)&g_raceState.racerPool[i])->m_muteAudio)
                 muted = true;
             else
                 muted = false;
@@ -148,15 +147,23 @@ void CVehicleAudioAI::Update(int a)
         }
     }
 stop:
-    m_idleFrames = 0;
-    for (int v = 0; v < 2; v++) {
-        CVoice *voice = m_idleVoices[v];
+    {
+        CVoice *voice = m_idleVoices[0];
+        m_idleFrames = 0;
         if (voice) {
             voice->m_fadeA = 0.5f;
             voice->m_fadeB = 0.5f;
             voice->flags37 |= 4;
-            m_idleIds[v] = 0;
-            m_idleVoices[v] = 0;
+            m_idleIds[0] = 0;
+            m_idleVoices[0] = 0;
+        }
+        voice = m_idleVoices[1];
+        if (voice) {
+            voice->m_fadeA = 0.5f;
+            voice->m_fadeB = 0.5f;
+            voice->flags37 |= 4;
+            m_idleIds[1] = 0;
+            m_idleVoices[1] = 0;
         }
     }
     m_idleFrames = 0;
