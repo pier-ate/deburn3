@@ -73,7 +73,7 @@ void CPlayerCar::FUN_10EF80()
     m_1446 = m_input->m_1A26 != 0;
 }
 
-// FUNCTION: 0x0010efb0 (NONMATCHING the false-return block is laid out last, not first; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, direct/ref/local matrix, ternary bool)
+// FUNCTION: 0x0010efb0 (NONMATCHING the false-return block is laid out last, not first; edi holds &m_matrix->row[3] instead of the matrix; tried: nested ifs, early returns, goto fail label, result variable, return-expression forms, _mm_sub_ps direct, row copies, forceinline dist/section/tail helpers, ref/cast matrix, int sec local, input local; suspect: game keeps mat live for a use we lack, or the fail block came from a source-different copy merged late; best score 64)
 bool CPlayerCar::FUN_10EFB0()
 {
     CMatrix *mat = m_matrix;
