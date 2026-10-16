@@ -80,7 +80,7 @@ void StrikePipDrawNear(CHudSprite *spr, void *vctx)
             corners[0] = CVec2(0.0f - h.x, 0.0f - h.y);
             corners[1] = h;
             CVec2 origin(x, centre.y);
-            Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+            Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
         }
     }
 }
@@ -115,9 +115,9 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
             if (u <= 0.5f && u > 0.0f) {
                 col.w = w;
                 origin.x = sideA * 2.0f * u * spr->size.x + spr->pos.x;
-                Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
                 origin.x = sideB * 2.0f * u * spr->size.x + spr->pos.x;
-                Draw2DRects(corners, (const C2DColour *)&col, &origin, 1, uv);
+                Draw2DRects((const C2DColour *)&col, &origin, corners, 1, uv);
             }
             u = u + g_k3A69BC;
             w = w * 0.8f;
@@ -125,7 +125,7 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
     }
     if (t >= 0.5f) {
         col = spr->colour;
-        Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         if (t < 1.0f) {
             float k = 0.8f - (t - 0.5f) * 1.6f;
             float m = 3.0f - k * k * 2.0f;
@@ -134,13 +134,13 @@ void StrikePipDrawFar(CHudSprite *spr, void *vctx)
             float p = (m + 1.0f) * 0.5f;
             corners[0] = CVec2(spr->size.x * q, spr->size.y * q);
             corners[1] = CVec2(spr->size.x * p, spr->size.y * p);
-            Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+            Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
         }
     }
     if (ctx->flag && t >= 0.95f) {
         Set2DTexture(g_hudTextures->Find("HUD_Strikeout"));
         col = spr->colour;
-        Draw2DRects(corners, (const C2DColour *)&col, &spr->pos, 1, uv);
+        Draw2DRects((const C2DColour *)&col, &spr->pos, corners, 1, uv);
     }
 }
 
@@ -489,17 +489,17 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     col.w = spr->colour.w;
     Set2DTexture(ctx->font->texture);
     CVec2 off(ctx->invWidth * kStrike_64 * spr->size.x, spr->size.y * kStrike_64);
-    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     float nx = 0.0f - off.x;
     float ny = 0.0f - off.y;
     CVec2 t(nx, ny);
-    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &t, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&col, &t, g_2dCorners, n, g_2dUVs);
     off.x = nx;
-    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     t = CVec2(0.0f - off.x, ny);
-    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &t, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&col, &t, g_2dCorners, n, g_2dUVs);
     off = CVec2(0.0f, 0.0f);
-    Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &off, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&spr->colour, &off, g_2dCorners, n, g_2dUVs);
     CVec2 centre = spr->pos + spr->size * 0.5f;
     CVec2 *p = g_2dCorners;
     for (int i = 0; i < n; i++, p++)
@@ -509,11 +509,11 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     col.z = 1.0f;
     col.w = ctx->timer * col.w;
     Set2DMode(1);
-    Draw2DRects(g_2dCorners, (const C2DColour *)&col, &off, n, g_2dUVs);
+    Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     Set2DMode(0);
 }
 
-// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCStrikeIcon@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING instruction sequence, registers and constants match; only the stack-slot assignment differs: the game keeps pivot/org at [esp+0x38] (shared with the first CVec2 temp) and the spilled entry at 0x2c, ours puts pivot at 0x28, spill 0x24 and the temps at 0x10/0x38 swapped; also h*sy is multiplied before w*sx is copied in ours; tried: separate pivot+org locals, one shared CVec2 p, p declared before/after maxWidth)
+// FUNCTION: 0x00055c90 ?StrikeIconStart@@YGXHPAUCStrikeIcon@@PBUCVec2@@PAUCHudSprite@@PBGHH_N44@Z (NONMATCHING stack slots only: game keeps pivot/org p and every CVec2 operator r temp at [esp+0x38], def spill at 0x2c, base-add r at 0x20; ours p at 0x28, spill 0x24, first product r at 0x10; named product local o fixed the instruction order 52->35; tried: separate pivot+org locals, p reused for half 75, half folded into one expression 52, base+prod swapped 52; suspect: variable structure of p/half; best score 35)
 void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CHudSprite *root,
                                const unsigned short *text, int slot, int extra, bool flagB, bool zero, bool flagA)
 {
@@ -572,10 +572,10 @@ void __stdcall StrikeIconStart(int mode, CStrikeIcon *icon, const CVec2 *pos, CH
     CHudSprite *t0 = (CHudSprite *)icon->tex0;
     icon->width = t0->size.x;
     icon->height = t0->size.y;
-    CVec2 half = *(CVec2 *)&icon->width * 0.5f;
-    icon->base = t0->pos + half;
+    icon->base = t0->pos + *(CVec2 *)&icon->width * 0.5f;
     if (pipLayer) {
-        p = *(CVec2 *)&icon->width * scale + icon->base;
+        CVec2 o = *(CVec2 *)&icon->width * scale;
+        p = o + icon->base;
         p.x = p.x + off;
         CStrikePip *pip = (CStrikePip *)icon->dict->Alloc((int)root, icon->layerB);
         icon->tex2 = pip;
