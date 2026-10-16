@@ -31,13 +31,15 @@ extern CFeHelpText g_fe_46889C;         // 0x0046889C
 // The one-entry help box of this screen (no aligned object: keeps SetHelp's help in EBX, esc44).
 static __forceinline void ShowHelpOne(const unsigned short *text)
 {
-    g_fe_46889C.text = text;
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
+    g_fe_46889C.text = text;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
 }
 
-// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@ (NONMATCHING 3 operand/2 moved/1 regalloc left in the g_feTextBoxParams store interleave; SetHelp help=EBX now right via the ShowHelpOne forceinline wrapper in both callers (esc44: StartConnect's CVec2 re-homed EBX); tried: tex local before the stores, SetHelp stand-in shapes; suspect: store order inside the inlined BuildText; best score 9)
+// FUNCTION: 0x00095F10 ?Activate@COnlineScreen3ABE44@@
+// (sv82_06: SetHelp help=EBX via the ShowHelpOne forceinline wrapper, esc44; the help text is stored after
+// the list fields, which lets it reuse the dead this register)
 // Makes this the current screen, shows the title, and the text box on a panel (the screen without a connect).
 bool COnlineScreen3ABE44::Activate()
 {
