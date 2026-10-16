@@ -1059,7 +1059,7 @@ CVehicleTuning * __stdcall AcquireTuning(CVehicleTuning *bank, CVehicle *volatil
     return 0;
 }
 
-// FUNCTION: 0x001177b0 (NONMATCHING one swap: the game stores [+0x3A78]=0.0 before [+0x4ACC]=(int)m_217, ours after; tried: local slot, int copy local, 4ACC after 3A78/after memset/after 13FC, 3A78 before 3A7C/first/next to 3A74, 3A78 as int, memset before 3A78 - every late 4ACC store also moves the movsx late (21+); suspect: memset vs explicit clear loop or a struct-typed block at 0x3A78; best score 6)
+// FUNCTION: 0x001177b0 (NONMATCHING one swap: the game stores [+0x3A78]=0.0 before [+0x4ACC]=(int)m_217, ours after; tried: local slot, int copy local, 4ACC after 3A78/after memset/after 13FC/between 3A7C and 3A78 (39), int slot copy right after the if stored after 3A78, 3A78 before 3A7C/first/next to 3A74, 3A78 as int, memset before 3A78 - every late 4ACC store also moves the movsx late (21+); suspect: memset vs explicit clear loop or a struct-typed block at 0x3A78; best score 6)
 bool CVehicle::InitRacerSlot(void *racer)
 {
     extern char g_racers[];
