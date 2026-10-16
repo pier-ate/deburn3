@@ -574,6 +574,30 @@ def annotate_nonmatch(tu, va):
     return True
 
 
+def session_headers(outdir, name):
+    """Shared headers (include/, harness/*.h) a session edited that still differ from HEAD. landbatch stages only
+    the batch's TU files, so an additive header edit a match depends on stayed uncommitted (sv63_03 used externs it
+    added to rdataconst.h; HEAD then had the use without the declaration). Passed to landbatch as extra paths; the
+    gate still judges them (a changed existing line is a merge item)."""
+    edited = set()
+    for log in glob.glob(os.path.join(outdir, f"{name}*.jsonl")):
+        for line in open(log, encoding="utf-8", errors="replace"):
+            if '"tool_use"' not in line:
+                continue
+            try:
+                o = json.loads(line)
+            except ValueError:
+                continue
+            for c in (o.get("message") or {}).get("content") or []:
+                if c.get("type") == "tool_use" and c.get("name") in ("Edit", "Write", "MultiEdit"):
+                    p = (c.get("input") or {}).get("file_path") or ""
+                    p = os.path.relpath(os.path.abspath(p), ROOT).replace("\\", "/") if p else ""
+                    if p.startswith("include/") or (p.startswith("harness/") and p.endswith(".h")):
+                        edited.add(p)
+    changed = set(git("diff", "--name-only", "--", "include", "harness").split())
+    return sorted(edited & changed)
+
+
 def undo_whitespace_headers():
     """Put back any changed header (include/, harness/) that differs from HEAD only in whitespace or line breaks.
     Sessions that try a header edit and undo it by hand leave such damage (two declarations joined on one line,
@@ -738,10 +762,11 @@ def session(k, tu, group, a, outdir, live=None):
         matched = [r[0] for r in rows if r[3] == "MATCH"]
         msg = (f"{name} ({model_used}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
                if matched else "no match: " + ", ".join(hex(v) for v in vas) + " notes") + f" ({tu})")
+        headers = session_headers(outdir, name)
         with LAND_LOCK:   # (landbatch.py takes the cross-process lock itself: tools/landlock.py)
             for attempt in range(3):
-                r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg],
-                                   capture_output=True, text=True, cwd=ROOT)
+                r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg,
+                                    *headers], capture_output=True, text=True, cwd=ROOT)
                 out = r.stdout + r.stderr
                 # a git commit from outside the supervisors (a person, another session) still holds the index; or the
                 # gate's progress run raced another build ("missing from results", "annotated as matching but ...
