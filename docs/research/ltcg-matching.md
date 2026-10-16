@@ -3627,3 +3627,50 @@ XMM numbers are still left: the game has y=XMM0, x=XMM1, ours the reverse, and t
 - 0x1BB6B0: a test-before-pointer form (`if (*(int *)(g + i*0x64 + 0x1c0)) { char *player = ..`) reorders the
   blocks (136) or worsens the registers (76).
 - 0xC5670: moving `m_active = false` or re-reading m_layer did not change the prologue order (48-52).
+
+## esc110: block-level matching, fifth batch
+
+Yield: 0x1A3EA0 CTrafficWorld::Init MATCH (27 -> 12 -> 0); 0x6D100 25 -> 22. Six others unchanged (0x97B40,
+0xED140, 0xF8480, 0x1B6310, 0x87900, 0x141D0); build/reports/esc110.txt has the attempts.
+
+**A fresh zero register for one group of stores = that group was a narrower-typed loop the compiler widened.**
+0x1A3EA0 clears `unsigned char m_removedRing[0x20]`. The game emits `xor edx,edx` and then 8 dword stores of EDX,
+while the stores around it (the pointers m_removedHead/Tail, the byte fields) keep using the ECX zero set up at
+the top. A dword loop (`unsigned *ring; ring[i] = 0` for 8 trips) or explicit dword stores share ECX (27), and
+memset(ring, 0, 0x20) comes out worse (51). A byte loop `for (i = 0; i < 0x20; i++) m_removedRing[i] = 0;`
+gives the game's fresh EDX zero and dword stores (27 -> 12).
+
+**Constant stores the game emits before the prologue's zero setup = stores through their own pointer.**
+0x1A3EA0 starts `push esi; mov [eax+0x3634C],imm; mov [eax+0x36348],imm; xor ecx,ecx; push edi`. With plain member
+stores (`m_seedB = ..; m_seedA = ..;`) ours sinks the two immediate stores below `xor ecx,ecx; push edi` (score
+12). An __int64 store, swapped order and unsigned casts all stay at 12. `int *seed = &m_seedA; seed[1] = ..;
+seed[0] = ..;` (the generator state written through one pointer, as an inline Seed would) puts them first: MATCH.
+This is the esc107 two-pointer rule seen from the other side: stores through a second pointer variable keep
+their place against the surrounding `this` stores, and here that includes the zero register's setup.
+
+**Two 64-bit copies in a row use only EAX/ECX.** The game's 0x6D100 state-1 arm loads 9C and B0, stores lo, loads
+B4, stores hi, loads B8, then stores the event pair: two CgsID copies back to back. Building the track in a
+`CgsID track` local from its two halves (they are not adjacent in the request) and assigning it whole goes 25 ->
+22. With `m_mode = 2` moved up to where the game stores it (just after g_fe_463B00), the mode store lands right
+but the copies spread to EDX again (26; 35 together with the local, which also moves the msg-0 arm's registers).
+
+**Not solved.**
+- 0xF8480 MeasureFontText: the game realigns (`and esp,-8; sub esp,0xc`) although its only caller 0xF8590
+  `and esp,-16`s and calls it at an aligned esp. Ours treats the entry as aligned (`sub esp,8`). alignscan says
+  "entry not aligned". Calling 0xF8590 from an ALIGN_PROVIDER helper in the driver (so it enters aligned, as from
+  0xC8F10 in the game) changes nothing (26). It is not address-taken (no dword 0x000F8480 in the XBE). So a
+  realign16 caller does not make an 8-class callee aligned in the game, and does in ours. Open.
+- 0x1B6310 RecvFrom: the game keeps a zero in EBX (`xor ebx,ebx` at entry, push ebx for every 0/NULL argument,
+  `cmp edi,ebx`, final `mov eax,ebx`) and gives the n path its own tail-duplicated epilogue (`mov eax,edi`). Every
+  form that returns n directly (return 0 / return n / return result, early `!= 1` return, a `zero` variable for
+  every 0 use, if/else on n >= 0) loses the zero register and drops to immediates (83-93). Only `result = n`
+  falling into one `return result` keeps EBX (26), and it merges the epilogues.
+- 0x87900 (and every FeFaderBegin-like block: 0x76110, 0x8B210, 0x828F0, 0x871D0, 0x72600, 0x769F0, 0x88890,
+  0x89DC0, 0x54700): the block is C_vt_003AB4F0::Open(8) (case 8 = `if (m_64) { Start(0); Update(); }`)
+  expanded inline. The game loads m_layer after the `m_active = true` (CL=1) store, with both layer+1/+2 leas up
+  front. Six store/load orders, a pointer or reference, Open's own statement order and the dead texId read all
+  give the same 28, so the source order is not what decides it.
+- 0xED140: `not cl; movzx edi,cl; shr edi,4; and edi,1` (the game keeps the byte zero-extension). A bitfield view
+  of the inverted byte, an int start local and `/16%2` give 25-45. The fold to `shr ecx,4` stays.
+- 0x97B40, 0x141D0: register choice only. Moving or splitting the help-text store, or using operator+= (which
+  returns by value) for the line endpoints, leaves the score where it was.

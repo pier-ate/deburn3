@@ -286,11 +286,17 @@ void CTrafficCar::Unlink()
 // ---------------------------------------------------------------------------------------------
 // CTrafficWorld
 
-// FUNCTION: 0x001a3ea0 (NONMATCHING near-miss, every loop/store sequence identical: ours pushes ebx/ebp/esi at entry where the game pushes only esi first and ebx/ebp lazily, and zeroes m_removedRing through an LEA ESI base where the game stores [eax+off] directly; best score 27 with explicit dword stores or an 8-trip loop for the ring (memset scored 51); both still give an ECX zero where the game uses a separate EDX zero; tried: memset vs dword loop for the ring, laneMask loop as i<N vs the n/i double IV (double IV matches the game))
+// FUNCTION: 0x001a3ea0
+// esc110: the seeds go through their own pointer (the random generator's state, as an inline Seed
+// would write it): stored first, before the zero register is set up; the removed ring is cleared one
+// byte at a time (the compiler widens it to dword stores of a fresh EDX zero).
 void CTrafficWorld::Init()
 {
-    m_seedB = 0x02B9D6F8;
-    m_seedA = (int)0xFD462907;
+    {
+        int *seed = &m_seedA;               // {a, b}
+        seed[1] = 0x02B9D6F8;
+        seed[0] = (int)0xFD462907;
+    }
     m_363A0 = 0.0f;
     m_363A4 = 0;
     m_363A6 = 0;
@@ -318,11 +324,8 @@ void CTrafficWorld::Init()
     }
     m_removedHead = 0;
     m_removedTail = 0;
-    {
-        unsigned *ring = (unsigned *)m_removedRing;
-        for (int i = 0; i < 8; i++)
-            ring[i] = 0;
-    }
+    for (int i = 0; i < 0x20; i++)
+        m_removedRing[i] = 0;
     m_routeCursor = (CTrafficCar *)m_cars[0];
     m_pad36398 = 0;
     m_removedRingPos = 0;
