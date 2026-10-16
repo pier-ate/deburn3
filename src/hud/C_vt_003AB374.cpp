@@ -16,21 +16,20 @@ static CVec2 s_lineSize(kScreenWidth, 2.0f);                        // 0x003FD17
 
 void Draw2DSprite(CHudSprite *spr, void *ctx);                      // 0x001C1930
 
-// FUNCTION: 0x000509b0  (NONMATCHING: Init gets an EBP frame with `and esp,-8` once Rebuild calls SetImage/Setup (the game has none, so `parent` is in EBP there and pool+2 is spilled); tried: promptPool local, Rebuild without CONV_STACK_THIS, trivial Rebuild bodies)
+// FUNCTION: 0x000509b0  (NONMATCHING the game computes pool+2 early and spills it to the push-ecx slot, ours rematerialises `lea eax,[ebx+2]` at the last Alloc; flag-store regs differ; tried: promptPool local, late m_progress, pools record pointer, promptPool-2 index; suspect: spill/remat heuristic, maybe a real Alloc callee body; best score 7. Driver now calls Init from an aligned provider as 0x53300 does: that removed the and-esp frame)
 bool CLetterboxWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(3, player, 6, 0, anchor, flags);
     CHudView *view = &m_owner->players[m_player].view;
     CHudSprite *parent = (CHudSprite *)view->layer;
     int pool = m_poolId;
-    int promptPool = pool + 2;
     m_progress = &g_raceState.racerPool[player].progress;
     view->pools[pool].flags = 8;
     m_topBar = view->AllocSprite(pool, parent);
     m_topLine = view->AllocSprite(pool, parent);
     m_bottomBar = view->AllocSprite(pool, parent);
     m_bottomLine = view->AllocSprite(pool, parent);
-    m_prompt = view->AllocSprite(promptPool, parent);
+    m_prompt = view->AllocSprite(pool + 2, parent);
     Rebuild(2);
     HudLetterboxFlag(m_owner) = true;
     return true;

@@ -1,5 +1,6 @@
 // Harness driver for src/hud/C_vt_003AB374.cpp (letterbox widget).
 #include "hud/letterboxwidget.h"
+#include "common/align.h"
 
 // Stand-ins for globals owned by other TUs.
 CRaceObj       g_race;                  // 0x004A71A0 (current, sub)
@@ -31,9 +32,17 @@ float g_t;
 bool g_in;
 int g_a, g_b;
 
+// 0x53300 (HudInitLayoutWidgetsA) is aligned and pads for Init (alignscan): call it from a provider so
+// Init gets an aligned entry instead of realigning itself.
+static __declspec(noinline) void InitLetterbox()
+{
+    ALIGN_PROVIDER();
+    g_letterbox.Init(0, 0, 6);          // 0x5332F: push 0; eax=6; ecx=0; esi=this
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     if (i)
-        g_letterbox.Init(0, 0, 6);      // 0x5332F: push 0; eax=6; ecx=0; esi=this
+        InitLetterbox();
     g_widget->SetFade(g_t, g_in, g_a, g_b);     // the vtable's slot 1
 }
