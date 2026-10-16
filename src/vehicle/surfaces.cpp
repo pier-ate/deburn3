@@ -1852,13 +1852,15 @@ struct CSlotBoundsView
     const CVec4   *m_box;               // +0x08 [0] = min, [1] = max
 };
 
-// FUNCTION: 0x00114270 InitCrashSlot (NONMATCHING only the six product temporaries' stack slots (game xlo 0x40, xhi 0x50, ylo 0x70, yhi 0x30, zlo 0x60, zhi 0x20, ours xlo 0x60, xhi 0x30 ..) and the box lo/hi register roles (game xmm0=lo, xmm1=hi); the hand-asm min/max shape, the column build, sums and tail match; tried: lo/hi as copies or references, hi-first order, products as call-argument temporaries)
+// FUNCTION: 0x00114270 InitCrashSlot (NONMATCHING only some product temporaries' stack slots (game xlo 0x40, xhi 0x50, ylo 0x70, yhi 0x30, zlo 0x60, zhi 0x20); fixed: sums written x+y+z, hi product before lo, products/results declared up front; tried: 24 declaration orders of the products (build/agent_sv72_06/v2.txt; this one and zhi_xlo_zlo_yhi_xhi_ylo best), interleaved per-axis, reused mn/mx results; suspect: declaration order of the result locals or cx/cy/cz vs products; best score ~9)
 // Fits the slot's x/z rectangle (+0x10/+0x20) around its local box transformed by its matrix, then moves
 // both corners to the matrix position (the standard "transform an AABB" sum of the per-axis min/max).
 void InitCrashSlot(CEntitySlot *slot)
 {
     const CMatrix *m = ((CSlotBoundsView *)slot)->m_model;
     const CVec4 *box = ((CSlotBoundsView *)slot)->m_box;
+    CVec4 xlo, xhi, ylo, zlo, yhi, zhi;
+    CVec4 minX, maxX, minY, maxY, minZ, maxZ;
     __m128 lo = box[0].v;
     __m128 hi = box[1].v;
     CVec4 cx, cy, cz;                   // the matrix columns
@@ -1871,24 +1873,24 @@ void InitCrashSlot(CEntitySlot *slot)
     cz.x = m->row[0].z;
     cz.y = m->row[1].z;
     cz.z = m->row[2].z;
-    CVec4 xlo = _mm_mul_ps(cx.v, lo);
-    CVec4 xhi = _mm_mul_ps(cx.v, hi);
-    CVec4 ylo = _mm_mul_ps(cy.v, lo);
-    CVec4 yhi = _mm_mul_ps(cy.v, hi);
-    CVec4 zlo = _mm_mul_ps(cz.v, lo);
-    CVec4 zhi = _mm_mul_ps(cz.v, hi);
-    CVec4 minX = SlotMin(xhi, xlo);
-    CVec4 maxX = SlotMax(xhi, xlo);
-    CVec4 minY = SlotMin(yhi, ylo);
-    CVec4 maxY = SlotMax(yhi, ylo);
-    CVec4 minZ = SlotMin(zhi, zlo);
-    CVec4 maxZ = SlotMax(zhi, zlo);
-    slot->x0 = minX.z + minX.y + minX.x;
-    slot->x1 = maxX.z + maxX.y + maxX.x;
-    slot->f14 = minY.z + minY.y + minY.x;
-    slot->f24 = maxY.z + maxY.y + maxY.x;
-    slot->z0 = minZ.z + minZ.y + minZ.x;
-    slot->z1 = maxZ.z + maxZ.y + maxZ.x;
+    xhi.v = _mm_mul_ps(cx.v, hi);
+    xlo.v = _mm_mul_ps(cx.v, lo);
+    yhi.v = _mm_mul_ps(cy.v, hi);
+    ylo.v = _mm_mul_ps(cy.v, lo);
+    zhi.v = _mm_mul_ps(cz.v, hi);
+    zlo.v = _mm_mul_ps(cz.v, lo);
+    minX = SlotMin(xhi, xlo);
+    maxX = SlotMax(xhi, xlo);
+    minY = SlotMin(yhi, ylo);
+    maxY = SlotMax(yhi, ylo);
+    minZ = SlotMin(zhi, zlo);
+    maxZ = SlotMax(zhi, zlo);
+    slot->x0 = minX.x + minX.y + minX.z;
+    slot->x1 = maxX.x + maxX.y + maxX.z;
+    slot->f14 = minY.x + minY.y + minY.z;
+    slot->f24 = maxY.x + maxY.y + maxY.z;
+    slot->z0 = minZ.x + minZ.y + minZ.z;
+    slot->z1 = maxZ.x + maxZ.y + maxZ.z;
     CVec4 *lowCorner = (CVec4 *)&slot->x0;
     CVec4 *highCorner = (CVec4 *)&slot->x1;
     lowCorner->v = _mm_add_ps(lowCorner->v, m->row[3].v);
