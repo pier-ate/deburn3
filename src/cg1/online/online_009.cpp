@@ -221,7 +221,7 @@ void CPeerJoin::OnPacket(int type, int from, unsigned short value, unsigned shor
     }
 }
 
-// FUNCTION: 0x001bed80  (NONMATCHING: memset set-up order only (lea edi before mov ecx, 15 in the game); esc80 tried: memset(&m_8128), pointer local, inline/forceinline clear helpers (all same), a 15-store loop (worse); sv42_05 tried: memset first/later/after 811c, m_host before m_target, memset((char*)this+0x8128,0,60), &m_8128[0], 60 literal, do/for/pointer loops (17), chained -1/0 stores, float store order (all >= base); suspect: scheduler tie-break, not source; best score 6)
+// FUNCTION: 0x001bed80  (NONMATCHING: memset set-up order only (lea edi before mov ecx, 15 in the game); esc80 tried: memset(&m_8128), pointer local, inline/forceinline clear helpers (all same), a 15-store loop (worse); sv42_05 tried: memset first/later/after 811c, m_host before m_target, memset((char*)this+0x8128,0,60), &m_8128[0], 60 literal, do/for/pointer loops (17), chained -1/0 stores, float store order (all >= base); sv65_10 tried: int zero var as fill, void* local, (float)(int)port, m_8164 = m_host, state/time order swap, unsigned loop, permuter 873 variants (all >= base); suspect: scheduler tie-break, not source; best score 6)
 void CPeerJoin::Restart(int host, unsigned short port)
 {
     m_target = host;
