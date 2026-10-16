@@ -20,7 +20,7 @@ bool           g_hudShowIcon;
 CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
-CTimerWidget g_timerWidget;             // 0x003FDFA8 (owned by the HUD manager TU)
+CTimerWidget g_timerWidget;            // 0x003FDFA8 (owned by the HUD manager TU)
 
 CHudWidget *g_widget = &g_timerWidget;
 float g_dt;
