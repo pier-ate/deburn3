@@ -28,22 +28,20 @@ struct CNetMsgBlocks : CNetMsgHeader
     bool Receive(int *outA, int *outB);
 };
 
-// FUNCTION: 0x000fdb40 (NONMATCHING register allocation: original keeps the session in ESI and the player index/pointer in ECX; mine puts the session in EAX; tried: goto-found form, break form, inline lookup)
+static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
+{
+    if (id == session->m_localPlayerId)
+        return 0;
+    for (int i = 0; i < session->m_numPlayers; i++)
+        if (session->m_players[i] && session->m_players[i]->id == id)
+            return session->m_players[i];
+    return 0;
+}
+
+// FUNCTION: 0x000fdb40
 void HandleHello(CNetMsgHeader *msg, int unused, CNetSession *session)
 {
-    CNetPlayer *player = 0;
-    if (msg->seq != session->m_localPlayerId) {
-        int i;
-        for (i = 0; i < session->m_numPlayers; i++) {
-            CNetPlayer *p = session->m_players[i];
-            if (p && p->id == msg->seq) {
-                player = session->m_players[i];
-                goto found;
-            }
-        }
-        player = 0;
-    }
-found:
+    CNetPlayer *player = FindSender(session, msg->seq);
     if (!player->m_gotHello) {
         session->m_numHello++;
         player->m_gotHello = true;
@@ -104,16 +102,6 @@ struct CNetMsgData : CNetMsgHeader
 
 // 0x004D5148: the incoming snapshot buffer.
 extern char *g_snapshotInData;
-
-static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
-{
-    if (id == session->m_localPlayerId)
-        return 0;
-    for (int i = 0; i < session->m_numPlayers; i++)
-        if (session->m_players[i] && session->m_players[i]->id == id)
-            return session->m_players[i];
-    return 0;
-}
 
 // FUNCTION: 0x000fe170
 // Copies a snapshot block into the shared buffer, once per newer offset from the sender.
