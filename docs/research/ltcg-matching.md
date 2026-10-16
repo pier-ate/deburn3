@@ -3442,3 +3442,33 @@ read also counts as a side effect that changes the inliner's view of the body. N
 Note: top-level cv on a pointer param is part of the MSVC mangled name only where the FIRST declaration has it
 (`RBU` vs `PBU` for RandPointInRange); a definition adding `volatile` to a header declaration without it keeps the
 header's name, so dropping it never breaks callers.
+
+## esc105: "game passes in a register, ours on the stack" (build/scan/conv_game_passes_in_a_register_ours_on_the_st.txt)
+
+73 NONMATCHING functions where the game takes an argument in a register that ours takes on the stack. 10 looked at
+(smallest first), 4 improved, none matched. Causes found:
+1. **A callee-saved (EBX) param re-homed on the stack by a 16-aligned caller TWO levels up** (esc43/esc44 shape, but
+   through an intermediate function that is not itself aligned). CTrackAudio::Func_150040/Func_150260 take pos in
+   EBX direct in the game; ours did `push ebx; mov ebx,[esp+0x5c]` (ret 8). Their only caller 0x14E780 is not
+   aligned, but ITS caller 0x14E960 is `and esp,-16` with its own CVec4 pos copy. Calling 0x14E780 from 0x14E960
+   through a `static __forceinline` wrapper with no aligned object (CueDispatch, src/audio/audio_015.cpp) gave
+   pos=EBX in both callees (108 -> 92 each), and 0x14E780's own stack layout/ret 0xc (36 -> 9) and 0x14E960
+   (17 -> 15). So when an EBX/ESI/EDI param is re-homed and the direct callers are clean, walk up the call graph
+   to the first aligned-body caller and wrap THAT edge. FeRowSetLabel 0xE4340 (24 callers, `push ebx;
+   mov ebx,[ebp+8]` against the game's EBX direct) has the same signature: not yet done.
+2. **CONV_STACK on a word-width param shifts `this` instead** (LaneState 0x178520): with CONV_STACK(node) both
+   `this` and node were on the stack (ret 8); without it (24 -> 20) node arrives in ECX and `this` on the stack,
+   the game has this=ECX and node on the stack. The unsigned short's first use (`movzx ecx, word ptr [esp+8]`)
+   should keep it on the stack by itself (R2); ours still wants ECX for the scaled index, so the allocator
+   swaps them. Open.
+3. **`this` on the stack in the game with pos/vel in registers** (CSparkPool::Add 0x43FC0: this +4, pos=EAX,
+   vel=EDI, height=XMM5): CONV_STACK_THIS (225 -> 216) gets `this`; pos/vel still arrive on the stack. Removing the
+   driver's `__declspec(align(16)) float tmp[4]` (an R11 candidate) made it worse (221), reverted.
+Not caused by the convention (skipped): 0xFC3D0 (LTCG expands the `vector constructor iterator` ??_H call of a
+tiny constructor; the game keeps `call 0x11000`; see match_m13), 0x179FD0 (depends on ComputeBoostFx 0x179C90,
+a 344-score draft).
+Driver experiments that did NOT change the convention (all reverted): calling Func_E47B0's provider from
+HarnessEntry instead of the FE_ALIGNED_FRAME AlignedHelper (C_vt_003AB500: E47B0/E48E0 keep the third param on
+the stack, the game has this=EDX, index=ECX, third=EAX), and moving camera_003's CVec2 locals out of HarnessEntry
+(GetLayoutBoxEndAt 0x1588A0 keeps index on the stack; its game caller 0xE12D0 is 16-aligned too, so R11 as
+"any aligned caller above limits to two scratch params" does not hold for W-class callees).

@@ -314,7 +314,7 @@ extern float g_trackAudioConeCos;       // 0x003EC414 (data, placeholder name): 
 extern int g_numLocalRacers;            // 0x0073A1C0
 extern int g_clockState;                // 0x0060EA18 (+0x18 of the entity manager; 1 = running)
 
-// FUNCTION: 0x00150040 (NONMATCHING body, calls and the replay/cone tail follow 0x150480 but the convention differs: the game takes pos in EBX with only the char flag on the stack (ret 4), ours puts pos on the stack too (ret 8, push ebx; mov ebx,[esp+0x5c]); also the same XMM/volume scheduling gap as 0x150480 (1.0 hoisted into XMM4, volume kept in XMM3); tried: bool then char flag (the game passes CL via 0x14E780))
+// FUNCTION: 0x00150040 (NONMATCHING body, calls and the replay/cone tail follow 0x150480 but the convention differs: the game takes pos in EBX with only the char flag on the stack (ret 4), ours puts pos on the stack too (ret 8, push ebx; mov ebx,[esp+0x5c]); also the same XMM/volume scheduling gap as 0x150480 (1.0 hoisted into XMM4, volume kept in XMM3); tried: bool then char flag (the game passes CL via 0x14E780); esc105: the EBX re-homing came from the 16-aligned caller 0x14E960 two levels up; with its call wrapped (CueDispatch, esc44) pos arrives in EBX, 108 -> 92; left: the XMM/volume scheduling)
 // Starts the one-shot fade sound of the cue window at +0x640 (like 0x150480): once its start time has come
 // ramps the volume and pitch along the window, and plays it at `pos` (this=EAX, pos=EBX, t=XMM0, flag on
 // the stack, ret 4). In a replay it only plays when a local racer's listener faces the position, louder and farther.
@@ -359,7 +359,7 @@ void CTrackAudio::Func_150040(const CVec4 *pos, float t, char flag)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x00150260 (NONMATCHING same as 0x150040: pos on the stack (ret 8) instead of EBX (ret 4), volume/XMM scheduling as 0x150480; twin of 0x150040 with the window at +0x660, state byte +0x8CF = 10, sound 0x5950A10FD894A380)
+// FUNCTION: 0x00150260 (NONMATCHING same as 0x150040: volume/XMM scheduling as 0x150480 (esc105: pos now EBX direct, ret 4, 108 -> 92, via the CueDispatch wrapper); twin of 0x150040 with the window at +0x660, state byte +0x8CF = 10, sound 0x5950A10FD894A380)
 // Starts the one-shot fade sound of the cue window at +0x660 (like 0x150480): once its start time has come
 // ramps the volume and pitch along the window, and plays it at `pos` (this=EAX, pos=EBX, t=XMM0, flag on
 // the stack, ret 4). In a replay it only plays when a local racer's listener faces the position, louder and farther.
@@ -676,7 +676,7 @@ void CAudioGame1150::Init()
         g_audio3EC42C = 0;
 }
 
-// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first; esc33: block layout now equal to the game with one goto label per handler placed in the LAST test that reaches it (types 5 and 6); left: the convention, game flag=ECX/type=EDX/3 stack dwords, ours type=ECX and flag on the stack (ret 0x10); with the || chain it was type=ESI/flag=DL; sv61_03: block layout and the 3 stack dwords are now right, the rest is the callee entries: ours calls Func_150040/150260 with pos+flag on the stack (push esi; push edx; ret 8 in the callees: `push ebx; mov ebx,[esp+0x5c]`), the game passes pos in EBX and only flag (push ecx); suspect: fix 0x150040/0x150260's own convention (pos must arrive in EBX direct, R7d/R11), then flag/type registers here follow; best score 35)
+// FUNCTION: 0x0014e780  (NONMATCHING: block layout; the game's compare chain keeps the shared handler's body right after the type==5 test, ours puts it at the end; tried: switch, if-chains in 4 shapes, gotos, ordering of the handlers; esc22: the cmp chain is an if-chain (a switch gives a jump table), and the calls here convert flag with setne because Func_150040/150260 take bool: making them char moves pos to the stack in the stand-ins, so fix the callee stand-in conventions first; esc33: block layout now equal to the game with one goto label per handler placed in the LAST test that reaches it (types 5 and 6); left: the convention, game flag=ECX/type=EDX/3 stack dwords, ours type=ECX and flag on the stack (ret 0x10); with the || chain it was type=ESI/flag=DL; sv61_03: block layout and the 3 stack dwords are now right, the rest is the callee entries: ours calls Func_150040/150260 with pos+flag on the stack (push esi; push edx; ret 8 in the callees: `push ebx; mov ebx,[esp+0x5c]`), the game passes pos in EBX and only flag (push ecx); suspect: fix 0x150040/0x150260's own convention (pos must arrive in EBX direct, R7d/R11), then flag/type registers here follow; best score 35; esc105: fixed by calling this from the 16-aligned 0x14E960 through the CueDispatch forceinline wrapper (pos now EBX in the callees, 3 stack dwords, ret 0xc): 36 -> 9, left only flag/type in EDX/ECX where the game has ECX/EDX; tried: local flag copy, CONV_STACK(t) (both 9))
 // Dispatches on the cue type (0,1,4,5 one handler; 2,3,6 the other).
 void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
 {
@@ -703,7 +703,14 @@ void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
     }
 }
 
-// FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack), int flag on 0x14E780 (this fn 17->15 but 0x14E780 worse, reverted); sv54_07: the other diff is the Func_14E510 call, game pos=EAX (lea eax), ours pos=EDX: also the callee's own NONMATCHING convention; suspect: fix 0x14E510/0x14E780 entries first, this body is right; best score 17)
+// esc105: the 16-aligned Func_14E960 (its own CVec4 pos copy) calls the dispatcher through a wrapper with no
+// aligned object, so 0x150040/0x150260 below keep pos in EBX (esc44).
+static __forceinline void CueDispatch(CTrackAudio *ta, char flag, int type, const CVec4 *pos, float t)
+{
+    ta->Func_14E780(flag, type, pos, t);
+}
+
+// FUNCTION: 0x0014e960 (NONMATCHING only the Func_14E780 call differs: the game passes flag=CL, type=EDX, ours (that callee's own convention is NONMATCHING: type in ESI, flag in DL) type=ESI, flag=DL; everything else, incl. the two jump tables and the pos copy, matches; tried: type local before the pos copy, bool flag on 0x14E780 (moves flag to the stack), int flag on 0x14E780 (this fn 17->15 but 0x14E780 worse, reverted); sv54_07: the other diff is the Func_14E510 call, game pos=EAX (lea eax), ours pos=EDX: also the callee's own NONMATCHING convention; suspect: fix 0x14E510/0x14E780 entries first, this body is right; best score 17; esc105: 0x14E780 called through CueDispatch (no aligned object) 17 -> 15)
 // Starts the sound of a cue from the types of its two emitters (0-4 / 5-6 / car).
 void CTrackAudio::Func_14E960(const CTrackCue *cue)
 {
@@ -728,7 +735,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
             if (!car->m_2BA)
                 Func_150480(&car->m_matrix->row[3], car->m_194, 0);
             else
-                Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+                CueDispatch(this, 0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
             return;
         }
         }
@@ -750,7 +757,7 @@ void CTrackAudio::Func_14E960(const CTrackCue *cue)
             if (!car->m_2BA)
                 Func_150480(&car->m_matrix->row[3], car->m_194, 0);
             else
-                Func_14E780(0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
+                CueDispatch(this, 0, car->m_2B8, &car->m_matrix->row[3], car->m_194);
             return;
         }
         }
