@@ -1900,7 +1900,17 @@ static __forceinline bool PartMoved(const CVec4 *a, const CVec4 *b)
     return d.Length() > 0.5f;
 }
 
-// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING re-enabled esc44: frame, call set-ups and Func_14ECB0's pos=EBX now as in the game; differs: the game computes a*(1-w)/b*(1-w) and the s1 in {0,1} block products in another order (a first into [esp+0x18]), keeps idx in EDI with the pose reloaded (ours caches it), so branch offsets shift; tried: pose reload per use, bw/b1 hoisted before the call; not tried: a2/b2 named in game order)
+static __forceinline int PartIndexOf4(CPartDyn *d)
+{
+    SPartModel *model = (SPartModel *)d->m_model;
+    for (int i = 0; i < ((SPartModel *)d->m_model)->count; i++) {
+        if (model->ids[i] == 4)
+            return i;
+    }
+    return -1;
+}
+
+// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING one tiny diff left; sv75_06: early-return index helper PartIndexOf4 (or edi,-1 after the loop) and b2 declared before a2 in the m_185 4/5 arm took it 60 -> 1; suspect: one store/schedule detail; best score 1)
 // Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
 // the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
 void CPartDyn::Func_12BEB0(float a, float b)
@@ -1914,14 +1924,7 @@ void CPartDyn::Func_12BEB0(float a, float b)
         fx->Func_12A8B0(2, m_184, 0, 1, a * m_178);
         if (bw > 0.0f && g_ambientBank)
             g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], bw);
-        SPartModel *model = (SPartModel *)m_model;
-        int idx = -1;
-        for (int i = 0; i < ((SPartModel *)m_model)->count; i++) {
-            if (model->ids[i] == 4) {
-                idx = i;
-                break;
-            }
-        }
+        int idx = PartIndexOf4(this);
         unsigned char st = ((SPartSndPose *)m_pose)->state[idx];
         if (st == 0 || st == 1) {
             fx->Func_12A210(a * m_178, b * m_178, 1);
@@ -1969,8 +1972,8 @@ void CPartDyn::Func_12BEB0(float a, float b)
         if (b1 > 0.0f && g_ambientBank)
             g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], b1);
         fx->Func_12AC00(m_185, (1.0f - m_178) * a, (1.0f - m_178) * b);
-        float a2 = (1.0f - m_178) * a;
         float b2 = (1.0f - m_178) * b;
+        float a2 = (1.0f - m_178) * a;
         fx->Func_12A8B0(3, m_185, 4, 5, a2);
         if (b2 > 0.0f && g_ambientBank)
             g_trackAudio.Func_14ECB0(&fx->m_matrix->row[3], a2);
