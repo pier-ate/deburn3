@@ -2,6 +2,7 @@
 #include "frontend/C_vt_003AB478.h"
 #include "frontend/femisc.h"
 #include "core/textbank.h"
+#include "common/align.h"
 #define FE_W3B_SET
 #include "frontend/widgets/widget_standins.h"
 
@@ -21,7 +22,7 @@ CTrailDef g_trailDefs[7];
 void *volatile g_trailEsc[] = { g_trailDefs, &g_fe_56FCA4 };
 C_vt_003AB478 g_w478;
 
-static __declspec(noinline) void CallSetup() { g_w478.Setup(g_feSink[0], g_feSink[1]); }
+static __declspec(noinline) void CallSetup() { ALIGN_PROVIDER(); g_w478.Setup(g_feSink[0], g_feSink[1]); }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, int dt)
 {
