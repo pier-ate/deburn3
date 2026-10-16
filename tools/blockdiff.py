@@ -121,6 +121,8 @@ def scan(out_path, jobs=4):
                 continue   # matches now (scores.tsv is older than the tree)
             nsame, nb_o, nb_n = r["same"], r["ob"], r["nb"]
             flag = "mapping-only" if nsame == nb_o == nb_n else ""
+            if r.get("tail_lost"):
+                flag = (flag + " " if flag else "") + f"tail-call-lost:{r['tail_lost']}"
             rows.append(f"{va:#010x}\t{r['score']}\t{size}\t{nsame}\t{nb_o}\t{flag}\t{tu}")
         return rows
 
@@ -132,6 +134,7 @@ def scan(out_path, jobs=4):
     lines.sort(key=key)
     with open(out_path, "w") as f:
         f.write("va\tscore\tsize\tblocks_same\tblocks\tflag\ttu\n" + "\n".join(lines) + "\n")
+    print(f"{sum('tail-call-lost' in l for l in lines)} with a tail call the game makes and ours doesn't")
     mo = sum("mapping-only" in l for l in lines)
     half = sum(1 for l in lines if key(l) <= -0.5)
     print(f"{len(lines)} functions: {mo} mapping-only (every block identical), {half} with at least half their blocks "
@@ -175,6 +178,11 @@ def analyze(va, ctx, orig, ostarts):
     total = harness.score(o, n, oimg, nimg)   # the current status: scores.tsv may be stale (esc106)
     if total == 0:
         return dict(same=0, ob=0, nb=0, name=cand[0], score=0)
+    # tail calls the game makes and ours doesn't (a `jmp` to another function where ours has call + ret): esc109
+    # found a stand-in that made a frame pointer look captured, which blocks the tail call
+    ext_jmp = lambda ins, lo, hi: sum(1 for x in ins if x.mnemonic == "jmp" and x.operands
+                                     and x.operands[0].type == capstone.x86.X86_OP_IMM
+                                     and not lo <= x.operands[0].imm < hi)
     ob, nb = blocks(o), blocks(n)
     sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
     sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
@@ -183,14 +191,15 @@ def analyze(va, ctx, orig, ostarts):
         for i, j in zip(range(i1, i2), range(j1, j2)):
             if block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
                 same += 1
-    return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0], score=total)
+    return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0], score=total,
+                tail_lost=max(0, ext_jmp(o, olo, ohi) - ext_jmp(n, nlo, nhi)))
 
 
 def main():
     if "--scan" in sys.argv:
-        out = sys.argv[sys.argv.index("--scan") + 1] if len(sys.argv) > sys.argv.index("--scan") + 1 else \
-            os.path.join(ROOT, "build", "reports", "blockscan.tsv")
-        return scan(out)
+        nxt = sys.argv[sys.argv.index("--scan") + 1:sys.argv.index("--scan") + 2]
+        out = nxt[0] if nxt and not nxt[0].startswith("--") else os.path.join(ROOT, "build", "reports", "blockscan.tsv")
+        return scan(out, int(sys.argv[sys.argv.index("--jobs") + 1]) if "--jobs" in sys.argv else 4)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else None
     if src:
