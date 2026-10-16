@@ -822,17 +822,16 @@ static inline void ReleaseFadeVoice(CVoice *&slot)
     }
 }
 
-// FUNCTION: 0x0014cec0 (NONMATCHING only scheduling: the game hoists each next loop's voice load/compare above the previous loop's two m_sounds zero stores (zeros land between cmp and je); everything else matches; tried: zeros between the two releases, after both, chained, memset (rolls into a loop))
+// FUNCTION: 0x0014cec0 (NONMATCHING only scheduling: the game hoists each next loop's voice load/compare above the previous loop's two m_sounds zero stores (zeros land between cmp and je); alarm stores fixed by active/level/flags order; tried: zeros between the two releases, after both, chained, memset (rolls into a loop), nested j loop (384), indexed t->m_loops[i] (same), no v local in ReleaseFadeVoice (177), ReleaseVoice helper (49); suspect: IL-level alias/order of the m_sounds stores; best score 44)
 // CAudioGame1150 is the track audio object g_trackAudio (this=EAX): fades the six layered loops out,
 // unloads the per-track bank, stops the car alarm voices and the crash streams.
 void CAudioGame1150::Release()
 {
     CTrackAudio *t = (CTrackAudio *)this;
     for (int i = 0; i < 6; i++) {
-        CLayeredLoop &l = t->m_loops[i];
-        ReleaseFadeVoice(l.m_voices[0]);
-        ReleaseFadeVoice(l.m_voices[1]);
-        l.m_sounds[1] = l.m_sounds[0] = 0;
+        ReleaseFadeVoice(t->m_loops[i].m_voices[0]);
+        ReleaseFadeVoice(t->m_loops[i].m_voices[1]);
+        t->m_loops[i].m_sounds[1] = t->m_loops[i].m_sounds[0] = 0;
     }
     if (t->m_bank) {
         g_soundMgr.m_banks.Unload(t->m_bank);
@@ -843,9 +842,9 @@ void CAudioGame1150::Release()
         if (v) {
             RwSoundStop(v->sound, 0);
             RwSoundSetCallback(v->sound, 0);
-            v->flags &= 1;
             v->active = false;
             v->level = 0.0f;
+            v->flags &= 1;
         }
         t->m_alarmVoices[i] = 0;
         t->m_alarmCars[i] = 0;
