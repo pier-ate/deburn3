@@ -1977,8 +1977,10 @@ struct COnlineButtons
     short m_AC;                         // +0xAC
 };
 
-// FUNCTION: 0x0009f7d0 (NONMATCHING only the block layout of the shared Play tail: the game places it right after the CE080 call (m_1C arm jumps back to it), we place it after the m_1C arm; tried: duplicated arms, nested if, goto out of/into the first block, bool locals for the pad test; suspect: esc33 late tail merge - the two Play calls differed in the original source but optimise to the same code, e.g. an inline helper or a local id/channel copy in one arm, untested; best score 41)
+// FUNCTION: 0x0009f7d0
 // Lobby menu buttons: back, the widget's own navigation and select, then any pad's page-4 button.
+// One if/else-if chain with no returns (esc108): the m_10 and m_1C arms' identical Play tails then
+// merge at the m_10 copy, as in the game (early returns and a goto put it after the m_1C arm).
 void COnlineScreen3ABF34::Func_9F7D0()
 {
     COnlineButtons *in = (COnlineButtons *)&g_onlinePlayers[g_onlineActivePlayer];
@@ -1991,55 +1993,41 @@ void COnlineScreen3ABF34::Func_9F7D0()
             m_state = 3;
             g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
         }
-        return;
-    }
-    if (in->m_10) {
+    } else if (in->m_10) {
         g_widgetMgr.m_w0F40.Func_CE080();
-    playBack:
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (in->m_1C) {
+    } else if (in->m_1C) {
         g_widgetMgr.m_w0F40.Func_CE140();
-        goto playBack;
-    }
-    if (in->m_28) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (in->m_28) {
         g_widgetMgr.m_w0F40.Func_CE200();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (in->m_34) {
+    } else if (in->m_34) {
         g_widgetMgr.m_w0F40.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (OnlineConfirmPressed()) {
+    } else if (OnlineConfirmPressed()) {
         C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (in->m_A0) {
+    } else if (in->m_A0) {
         g_widgetMgr.m_w0F40.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (in->m_AC) {
+    } else if (in->m_AC) {
         g_widgetMgr.m_w0F40.SelectPage2();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool hit = false;
-        if (p)
-            hit = p->menu.rep[15].pressed != 0;
-        if (hit) {
-            g_sfx.PlayKbSelect();
-            g_widgetMgr.m_w0F40.SelectPage4();
-            return;
+    } else {
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool hit = false;
+            if (p)
+                hit = p->menu.rep[15].pressed != 0;
+            if (hit) {
+                g_sfx.PlayKbSelect();
+                g_widgetMgr.m_w0F40.SelectPage4();
+                return;
+            }
         }
     }
 }

@@ -154,13 +154,11 @@ struct COnlineMenuKeys
     short m_B8;                         // +0xB8 page 3
 };
 
-// FUNCTION: 0x000abb90 ?Func_ABB90@COnlineScreen3AC0F0@@QAEXXZ (NONMATCHING)
-// Only the block layout of the shared left/right cue differs: the game places it right after the CE080 call
-// (the CE140 arm jumps back to it), we place it after the CE140 arm; everything else agrees.
-// Tried: goto label, cue written in each arm, nested if (m_10 || m_1C) with if/else (much worse),
-// page3 test via `if (in)` (this fixed the setne).
+// FUNCTION: 0x000abb90 ?Func_ABB90@COnlineScreen3AC0F0@@QAEXXZ
 // State 3 (the page menu): back returns to the menu (state 1), the d-pad moves the page cursor,
 // accept selects, and the page buttons of the active player (or of any pad, page 4) switch pages.
+// One if/else-if chain with no returns (esc108): the CE080 and CE140 arms' identical cue tails then
+// merge at the CE080 copy, as in the game (early returns put the shared tail after the CE140 arm).
 void COnlineScreen3AC0F0::Func_ABB90()
 {
     COnlineMenuKeys *in = (COnlineMenuKeys *)&g_onlinePlayers[g_onlineActivePlayer];
@@ -170,64 +168,49 @@ void COnlineScreen3AC0F0::Func_ABB90()
             m_state = STATE_MENU;
             g_widgetMgr.m_w0F40.Func_CDDD0(false, 1);
         }
-        return;
-    }
-    if (in->m_10) {
+    } else if (in->m_10) {
         g_widgetMgr.m_w0F40.Func_CE080();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (in->m_1C) {
+    } else if (in->m_1C) {
         g_widgetMgr.m_w0F40.Func_CE140();
-        CSfxPlayer *s = &g_sfx;
-        s->Play(s->m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (in->m_28) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (in->m_28) {
         g_widgetMgr.m_w0F40.Func_CE200();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (in->m_34) {
+    } else if (in->m_34) {
         g_widgetMgr.m_w0F40.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (in->m_40) {
+    } else if (in->m_40) {
         C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (in->m_A0) {
+    } else if (in->m_A0) {
         g_widgetMgr.m_w0F40.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (in->m_AC) {
+    } else if (in->m_AC) {
         g_widgetMgr.m_w0F40.SelectPage2();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    bool page3 = false;
-    if (in)
-        page3 = in->m_B8 != 0;
-    if (page3) {
-        g_widgetMgr.m_w0F40.SelectPage3();
-        g_sfx.PlayKbSelect();
-        return;
-    }
-    CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool hit = false;
-        if (p)
-            hit = p->menu.rep[15].pressed != 0;
-        if (hit) {
+    } else {
+        bool page3 = false;
+        if (in)
+            page3 = in->m_B8 != 0;
+        if (page3) {
+            g_widgetMgr.m_w0F40.SelectPage3();
             g_sfx.PlayKbSelect();
-            g_widgetMgr.m_w0F40.SelectPage4();
-            return;
+        } else {
+            CPad *pads[kNumPads];
+            g_race.input.GetPads(pads, 0);
+            for (char i = 0; i < kNumPads; i++) {
+                CPad *p = pads[i];
+                bool hit = false;
+                if (p)
+                    hit = p->menu.rep[15].pressed != 0;
+                if (hit) {
+                    g_sfx.PlayKbSelect();
+                    g_widgetMgr.m_w0F40.SelectPage4();
+                    return;
+                }
+            }
         }
     }
 }

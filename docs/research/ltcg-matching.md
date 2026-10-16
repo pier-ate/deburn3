@@ -3549,3 +3549,37 @@ inlines with fewer instructions); 0x86F70: reading g_feTexDict.m_textureId up fr
 
 Tool note: tryfn --variants could not replace a function whose `// FUNCTION:` line sits above a static helper
 (0xE1AF0: every variant "no score"); move the helper above the annotation.
+
+## esc108: block-level matching, third batch
+
+Result: +2 MATCH (0x9F7D0, 0xABB90), 0x9C910 40 -> 16; 5 others unchanged (report build/reports/esc108.txt).
+
+1. **Identical tails of an if / else-if chain merge at the FIRST copy; with early `return`s they merge at the
+   last.** The lobby button handlers 0x9F7D0 (COnlineScreen3ABF34) and 0xABB90 (COnlineScreen3AC0F0) have two arms
+   ending in the same `g_sfx.Play(channelB, 0x880224A458A40000, 0.3, 1, false, 0)` + epilogue. The game puts the
+   shared tail right after the first arm (m_10/CE080), and the second arm (m_1C/CE140) does `call; jmp` back to it.
+   Written as `if (..) { ..; return; } if (..) { ..; return; }` (and with a `goto` into the first arm's tail) ours
+   kept the tail after the second arm (2 MOVED blocks, score 41). One `if / else if / ... / else` chain with no
+   `return` in the arms (the pad loop's own `return` may stay) gives the game's layout: both MATCH. This refines
+   esc106's rule ("identical tails merge at the last copy when none has its own return"): that holds for sibling
+   if/else blocks that fall to the function end; in an else-if chain where every arm falls to one join, the merge
+   lands at the first copy. `if (m_10 || m_1C) { if (m_10) A(); else B(); Play(); }` is far worse (187).
+2. **A bool callback whose exits share one `mov al,1; ret` = early `return true`s, not nested ifs.** 0x9C910
+   OnlineListGameCb: the game's three exits (before any push, after `push ebx/ebp`, after all pushes) fall through
+   `pop esi / pop ebp / pop ebx / mov al,1 / ret` in turn. Nested `if (..) { if (..) { .. } } return true;`
+   tail-duplicated `mov al,1; ret` into each exit (40); `if (!..) return true;` guards: 16, the epilogue blocks all
+   identical.
+3. Not a fix, but evidence: a by-value 8-byte parameter (CgsID or a two-int struct) for 0x9C910's (i, j) gives the
+   game's `mov eax,[arg]; mov [esi+edx*8],eax; mov eax,[arg+4]; ...` copy addressing, but the scheduler then hoists
+   j instead of `players` (41 vs 16), so the pair stays two ints.
+
+Tried and not kept: 0xE53E0/0xE4340 (FeRowSetLabel's string in EBX in the game, on the stack here): moving the
+driver's direct FeRowSetLabel call out of the ALIGN_PROVIDER helper into a plain one, and dropping `__fastcall`
+from the declaration (plain cdecl), both left the `push ebx; mov ebx,[ebp+8]` re-home (27-29); the frame is also
+8 bytes larger (0x18 vs 0x10). 0xBFCB0: per-arm `dist` (50, branch inverted), a forceinline
+SetView(turn, 1, 1, 9.0f) helper (42, constants fold, no right-to-left hoist). 0x117240 PackQuat: the game
+computes `polar * 2/pi * 511` as two mulss and `t * 2k` as `fld az; fmul 2/pi; fimul [2k]`; t before k (46),
+no t local (54), `(float)(k * 2)` (46).
+
+Tool note: `tryfn --variants --apply-best` drops the comment lines between the `// FUNCTION:` line and the
+definition (it replaces the whole annotated block); re-add the description after applying.

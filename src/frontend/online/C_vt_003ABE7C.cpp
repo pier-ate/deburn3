@@ -208,7 +208,7 @@ void COnlineScreen3ABE7C::ShowLobbyError(int code)
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(code)], 0, false);
 }
 
-// FUNCTION: 0x0009c910 (NONMATCHING only scheduling of the (i, j) pair stores and the players load: the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64: the pair matched but address-taken params cost the m_34/m_44 tail); also ours tail-duplicates `mov al,1; ret` into 3 exits where the game shares one; suspect: (i, j) is one 8-byte struct passed by value (needs a header signature change, untested); best score 40)
+// FUNCTION: 0x0009c910 (NONMATCHING only scheduling of the (i, j) pair stores and the players load (block B22): the game stores i then j through EAX one after the other and loads `players` (+0x34) before the pair, ours loads both into ECX/EDX first and takes a lea; tried: CgsID member, int pair, pair pointer local, index local, diff local vs value reused, info pointer local, `*(SPair *)&i` struct copy (64); esc108: the shared `mov al,1; ret` tail is fixed by early returns (40 -> 16); a by-value CgsID or 8-byte struct parameter for (i, j) (header change) gives the game's [esi+edx*8] stores but hoists j instead of players (41), a local `SPair pr = {i, j}` copy 45, `list[..].m_08/m_0C` fields 27, `m_34 <= players` 19; best score 16)
 // Lobby game-list callback (cdecl; `screen` = the user pointer): for a game of kind 4 (the low three
 // bits of `kind`) on a known track, appends an entry to the screen's first table. The entry is usable
 // (valid) unless its value is too far from the lobby's "fles" value for the difficulty class (g & 0xFF:
@@ -217,57 +217,57 @@ bool OnlineListGameCb(const char *name, int id, int idLo, int value, int c, int 
                       unsigned char kind, unsigned int g, int idHi, int i, int j, int flags,
                       COnlineScreen3ABE7C *screen)
 {
-    if ((kind & 7) == 4) {
-        if (kind & 0x10)
-            flags |= 0x10;
-        else
-            flags |= 0x20;
-        union { CgsID q; struct { int lo, hi; } d; } track;
-        track.d.lo = idLo;
-        track.d.hi = idHi;
-        if (FindTrackIndex(track.q) != -1) {
-            unsigned int cls = g & 0xFF;
-            int *info = (int *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66);
-            int fles = info[9];
-            if (fles > value)
-                value = fles - value;
-            else
-                value = value - fles;
-            SOnlineListEntry1 *list = (SOnlineListEntry1 *)((char *)screen + 0x15E8);
-            list[screen->m_count].valid = 1;
-            switch (cls) {
-            case 1:
-                if (value > 1000 || fles == 0)
-                    list[screen->m_count].valid = 0;
-                break;
-            case 2:
-                if (value > 2000 || fles == 0)
-                    list[screen->m_count].valid = 0;
-                break;
-            case 3:
-                if (value > 5000 || fles == 0)
-                    list[screen->m_count].valid = 0;
-                break;
-            default:
-                list[screen->m_count].valid = 1;
-                break;
-            }
-            list[screen->m_count].m_3C = id;
-            strncpy(list[screen->m_count].name, name, 0x20);
-            list[screen->m_count].id = track.q;
-            int n = screen->m_count + 0x4E;
-            *(int *)((char *)screen + n * 0x48) = i;
-            *(int *)((char *)screen + n * 0x48 + 4) = j;
-            if (players >= list[screen->m_count].m_34)
-                list[screen->m_count].m_34 = players;
-            list[screen->m_count].m_44 = (unsigned char)flags;
-            list[screen->m_count].m_38 = d;
-            list[screen->m_count].m_30 = c;
-            list[screen->m_count].m_40 = (g >> 8) & 0xFF;
-            screen->m_count++;
-            *((char *)screen + 0x1B14) = 1;
-        }
+    if ((kind & 7) != 4)
+        return true;
+    if (kind & 0x10)
+        flags |= 0x10;
+    else
+        flags |= 0x20;
+    union { CgsID q; struct { int lo, hi; } d; } track;
+    track.d.lo = idLo;
+    track.d.hi = idHi;
+    if (FindTrackIndex(track.q) == -1)
+        return true;
+    unsigned int cls = g & 0xFF;
+    int *info = (int *)LobbyApiGetInfo(g_netSession.m_lobby.m_lobby, 0x73656C66);
+    int fles = info[9];
+    if (fles > value)
+        value = fles - value;
+    else
+        value = value - fles;
+    SOnlineListEntry1 *list = (SOnlineListEntry1 *)((char *)screen + 0x15E8);
+    list[screen->m_count].valid = 1;
+    switch (cls) {
+    case 1:
+        if (value > 1000 || fles == 0)
+            list[screen->m_count].valid = 0;
+        break;
+    case 2:
+        if (value > 2000 || fles == 0)
+            list[screen->m_count].valid = 0;
+        break;
+    case 3:
+        if (value > 5000 || fles == 0)
+            list[screen->m_count].valid = 0;
+        break;
+    default:
+        list[screen->m_count].valid = 1;
+        break;
     }
+    list[screen->m_count].m_3C = id;
+    strncpy(list[screen->m_count].name, name, 0x20);
+    list[screen->m_count].id = track.q;
+    int n = screen->m_count + 0x4E;
+    *(int *)((char *)screen + n * 0x48) = i;
+    *(int *)((char *)screen + n * 0x48 + 4) = j;
+    if (players >= list[screen->m_count].m_34)
+        list[screen->m_count].m_34 = players;
+    list[screen->m_count].m_44 = (unsigned char)flags;
+    list[screen->m_count].m_38 = d;
+    list[screen->m_count].m_30 = c;
+    list[screen->m_count].m_40 = (g >> 8) & 0xFF;
+    screen->m_count++;
+    *((char *)screen + 0x1B14) = 1;
     return true;
 }
 
