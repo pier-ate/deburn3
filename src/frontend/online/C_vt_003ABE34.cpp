@@ -662,7 +662,7 @@ void COnlineScreen3ABE34::PollUserState()
     }
 }
 
-// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@ (NONMATCHING all of the body matches except: the game puts the g_feCurrentScreen compare first (cmp [mem],imm) and sets ebx=0 separately in each arm, ours hoists xor ebx above it; push 1 / count=1 are separate immediates in the game (ours shares EDI=1); SetHelp stand-in convention not reproduced (this=EAX, help=EBX): harness issue; tried: text-heap loop forms (now matches), store order of g_fe_46889C)
+// FUNCTION: 0x000b3020 ?Activate@COnlineScreen3ABE34@@ (NONMATCHING all of the body matches except: the game puts the g_feCurrentScreen compare first (cmp [mem],imm) and sets ebx=0 separately in each arm, ours hoists xor ebx above it; push 1 / count=1 are separate immediates in the game (ours shares EDI=1); SetHelp stand-in convention not reproduced (this=EAX, help=EBX): harness issue; tried: text-heap loop forms (now matches), store order of g_fe_46889C, own SetHelp stand-in with help in EBX (help re-homed to the stack under the aligned driver helper, 77); suspect: SetHelp stand-in convention + aligned driver context (R7d); best score 70)
 // Makes this the current screen: text buffers, the title widgets and help line, then either
 // continues the connection (a session message is pending) or shows the sign-in text, and plays the
 // front-end cue once.

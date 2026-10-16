@@ -19,4 +19,6 @@ void *volatile g_b34WEsc[] = { &g_feTextHeap, &g_fe_46889C };
 void C_vt_003AB490::Release() { ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB490::Slot0(int arg) { g_ssSink[1] = arg; }
 // NOTE: the shared SetHelp stand-in (SS_CA090) takes help in EDI and three stack words; the original is this=EAX, help=EBX
-// with two stack words (convprobe DIFF). Not solved (p49_hot ran out of budget).
+// with two stack words (convprobe DIFF). Not solved (p49_hot ran out of budget). sv85_08: an own copy with the
+// C_vt_003ABE74.activate.cpp shape (x/y locals in ESI/EDI) re-homed help on the stack (`push ebx; mov ebx,[esp+8]`,
+// R7d: Activate is called from the aligned AlignedHelper in the driver), score 70 -> 77; reverted.
