@@ -53,7 +53,6 @@ int CLoadQueue::Load(const char *name, bool *done, void *buffer, int size)
 }
 
 C_vt_003AC034 g_langScreen;
-
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
     // 0x6781E calls Activate with this in EBX; the slots are virtual.
