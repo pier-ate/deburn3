@@ -860,7 +860,7 @@ void CB3AIAvoidanceMap::AddTrafficCars()
     }
 }
 
-// FUNCTION: 0x00170100 (NONMATCHING the multiply chains are scheduled interleaved (and the scale reloaded instead of kept in XMM2), so register use differs from `push edi` on; tried: row/array fixes, five sum forms with and without a local copy of the scale)
+// FUNCTION: 0x00170100
 // Sets how much of the car's width is covered, per side, from how far the car is tilted.
 void CB3AIAvoidanceMap::CalculateCarCoverage()
 {
@@ -871,15 +871,15 @@ void CB3AIAvoidanceMap::CalculateCarCoverage()
     float sb = b * 0.3f;
     sb *= m_racer->m_2448;
     float sum = sb + sa;
-    float s = g_aiRiskScale * sum;
+    float k = g_aiRiskScale;
+    float s = k * sum;
     int t = (int)s;
-    int l, r;
-    if (t + 0x81 >= 0x100) {
+    int l = t + 0x81, r;
+    if (l >= 0x100) {
         l = 0xFF;
-        r = 0xFF - 2 * t;
+        r = l - 2 * t;
     } else {
-        r = (int)(-sum * g_aiRiskScale) + 0x7F;
-        l = t + 0x81;
+        r = (int)((0.0f - sum) * k) + 0x7F;
         if (r < 0) {
             r = 0;
             l = 2 * t;
