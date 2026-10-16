@@ -1944,16 +1944,25 @@ void C_vt_003AB4D0::Func_DD9C0()
     FeLoaderRaw<bool>(0x232) = true;
 }
 
-// FUNCTION: 0x000e1af0 ?Func_E1AF0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING two causes: the table index is `shl eax,2; [eax+table]` in the game, ours [eax*4+table] (the same unsolved GetLayoutPoint index addressing as camera_003 0x1587E0); and the game merges the two inlined lookups into one tail that reloads the point into XMM0/XMM1 (jmp 0xe1bbd) while ours keeps two full tails; everything else (switch, operator chain, stores, DA910 call) is the same shape; tried: if/else assign, ternary (worse))
+// FUNCTION: 0x000e1af0 ?Func_E1AF0@C_vt_003AB4D0@@QAEXM@Z (NONMATCHING index addressing now = game via the byte-offset lookup LayoutPointOff (as GetLayoutPointAt 0x1587E0); left: the game loads p.x/p.y into XMM0/XMM1 at the end of each arm and does both subss before storing (p - corner), ours stores the x difference first; p slots swapped; tried: if/else assign, ternary (worse), CVec2(p.x-c.x, p.y-c.y) ctor temp or named local (subs right but the *t folds into it, 89); suspect: operator- shape or p's copy in each arm; best score 41)
 // Blends the box corner at +0x28 towards the layout point of the current entry by t and puts the
 // two edge sprites (+0x30, +0x34) on the blended x / y, then updates the rest (DA910).
+static inline CVec2 LayoutPointOff(int layout, int index)
+{
+    int off = (LayoutBase(layout) + index) << 2;
+    CVec2 r;
+    r.x = (float)*(const short *)((const char *)&g_layoutPoints[0].x + off);
+    r.y = (float)*(const short *)((const char *)&g_layoutPoints[0].y + off);
+    return r;
+}
+
 void C_vt_003AB4D0::Func_E1AF0(float t)
 {
     CVec2 p;
     if (m_isVehicle)
-        p = GetLayoutPoint(m_region, m_pos);
+        p = LayoutPointOff(m_region, m_pos);
     else
-        p = GetLayoutPoint(m_region, m_pos);
+        p = LayoutPointOff(m_region, m_pos);
     CVec2 r = Raw<CVec2>(0x28) + (p - Raw<CVec2>(0x28)) * t;
     Raw<CFeSpriteDef *>(0x30)->pos = CVec2(r.x - 6.0f, 0.0f);
     Raw<CFeSpriteDef *>(0x34)->pos = CVec2(0.0f, r.y - 3.0f);
