@@ -51,11 +51,12 @@ void CLobbyClient::GetBuddyServer(char *host, int size, int *port)
 }
 
 // 0x1BA620 CLobbyClient::SendSpam: this=ESI (kept), a=ECX, b=EDX; calls out.
+static void __fastcall TcSpamSink(bool a, bool b) { g_tcSink[5] += a; g_tcSink[6] += b; }
+PIN_FUNC(TcSpamSink);
 void CLobbyClient::SendSpam(bool a, bool b)
 {
     char *p = (char *)this;
-    g_tcSink[5] <<= a;
-    g_tcSink[6] = b;
+    TcSpamSink(a, b);
     g_tcLib(3);
     g_tcSink[7] = p[8];
     g_tcSink[8] = p[9];

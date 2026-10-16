@@ -187,7 +187,7 @@ void COnlineScreen3AC0C0::PollDownload()
     }
 }
 
-// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING match_m24: the text-box block is now the ShowTextPanel twin (score 78 -> 53); left: the SendSpam call takes a=CL, b=DL in the game, ours pushes one byte (`xor eax,eax; mov al,..; push eax`) and the register homes after it follow; a stand-in with SendSpam's real body shape (0x1BA620) didn't fix it (a pushed, b in AL))
+// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING sv71_01: SendSpam stand-in now forwards a/b to a pinned __fastcall sink (CL/DL, 53 -> 15); left: the game loads CL (m_accepted) before DL, ours DL first, and the inlined ShowTextPanel tail keeps text/root in ESI/EDI/EBX homes and the SetupTextBox sprite in ESI (`mov esi,eax`) and pushes the panel for SetupPanelEx, ours doesn't; tried: declaring SendSpam(b, a) + call (agreed, accepted) gave 13 (load order fixed; needs the real 0x1BA620 definition swapped too, merge item); suspect: SetupTextBox/SetupPanelEx stand-in conventions in the harness (net_004 real SetupPanelEx takes this in a register, the game's call pushes it); best score 15)
 // The accept / decline answer: report it to the lobby, then replace the entry widget by the text box
 // and its panel again.
 void COnlineScreen3AC0C0::PollTermsPrompt()
