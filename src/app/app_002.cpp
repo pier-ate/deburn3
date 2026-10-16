@@ -248,7 +248,7 @@ advance:
     }
 }
 
-// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z (NONMATCHING: the colour set-up; the game keeps both arms of `flag` separate (xorps xmm1 arm, jmp to the Utf8ToUnicode call) while ours tail-merges the arm stores into the call setup; frame (0x230), buffers, call sequence and bar loop shape follow the game; tried: if/else, ternary, init-then-override, split ifs, negated test)
+// FUNCTION: 0x00014470 ?AppCallback14470@@YAXPBDMMM_N@Z (NONMATCHING only the epilogue differs: the game reloads X at g_app+0x2600 and stores it back before `Y += 16`, and ours drops that self-store; tried: X*=1, X=X, X-=0, a copy local, (float)(double)X, member-wise CVec2 ref, a 2-float struct copy (score 28), a CVec2 ctor or operator+ assign (52-92, bigger frame); suspect: a cursor struct/helper whose X write the optimiser can't see as a no-op, e.g. a clamp or a write through another type; best score 8)
 // Debug text readout at (g_app+0x2600, +0x2604): the label, three numbers in a row and a bar
 // of up to ten '*' for the ratio of the last two. The cursor moves down 16 per call.
 #define APP_DEBUG_X (*(float *)((char *)&g_app + 0x2600))
