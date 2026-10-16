@@ -13,8 +13,7 @@
 bool __stdcall Func_72A30(void *screen);
 
 CSnapSession *g_session;
-CRaceSetup g_crashSetup2P;
-void *volatile g_s005Esc[] = { &g_session, &g_crashSetup2P };
+void *volatile g_s005Esc[] = { &g_session, &g_race.crashSetup2P };
 
 static CVec4 *volatile g_s005Align16;
 // 0xB9C30 / 0xBA100 C_vt_003AB4F0::Start / Update (this=ESI); Start holds a 16-aligned local.

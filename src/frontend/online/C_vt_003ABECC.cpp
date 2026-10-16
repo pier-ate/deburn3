@@ -86,11 +86,11 @@ CgsID PickRandomTrackB()
     CgsID id;
     int count = 0;
     int i;
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_trackList.count; j++) {
-            if (g_trackList.ids[j] == id) {
+        for (int j = 0; j < g_race.trackList.count; j++) {
+            if (g_race.trackList.ids[j] == id) {
                 f = j;
                 break;
             }
@@ -109,11 +109,11 @@ CgsID PickRandomTrackB()
     }
     int pick = g_feRandom.Int() % count;
     int n = 0;
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_trackList.count; j++) {
-            if (g_trackList.ids[j] == id) {
+        for (int j = 0; j < g_race.trackList.count; j++) {
+            if (g_race.trackList.ids[j] == id) {
                 f = j;
                 break;
             }
@@ -156,12 +156,12 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     CgsID id;
     int count = 0;
     int i;
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         if (TrackRegionOf(id) == region) {
             int f = -1;
-            for (int j = 0; j < g_trackList.count; j++) {
-                if (g_trackList.ids[j] == id) {
+            for (int j = 0; j < g_race.trackList.count; j++) {
+                if (g_race.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -181,12 +181,12 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     }
     int pick = g_feRandom.Int() % count;
     int n = 0;
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         if (TrackRegionOf(id) == region) {
             int f = -1;
-            for (int j = 0; j < g_trackList.count; j++) {
-                if (g_trackList.ids[j] == id) {
+            for (int j = 0; j < g_race.trackList.count; j++) {
+                if (g_race.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -489,9 +489,9 @@ void COnlineScreen3ABECC::Func_9A3A0()
             m_pairs[0].a = (int)pick;
             m_pairs[0].b = (int)(pick >> 32);
             *(int *)((char *)this + 0x210) = 1;
-            for (int i = 0; i < g_trackList.count; i++) {
-                CgsID id = g_trackList.ids[i];
-                if (IsTrackOpen(id) && g_trackList.GetRegion(id) == region) {
+            for (int i = 0; i < g_race.trackList.count; i++) {
+                CgsID id = g_race.trackList.ids[i];
+                if (IsTrackOpen(id) && g_race.trackList.GetRegion(id) == region) {
                     *(CgsID *)&m_pairs[*(int *)((char *)this + 0x210)] = id;
                     int t = FindTrackIndex(id);
                     int text = t > -1 ? g_optionTextIds[t] : 0x4e9;
@@ -674,11 +674,11 @@ void COnlineScreen3ABECC::Func_9AFE0()
     *(int *)(p + 0x10c) = 0x2cb;
     *(int *)(p + 0x11c) = 1;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
             int f = -1;
-            for (int j = 0; j < g_trackList.count; j++) {
-                if (g_trackList.ids[j] == id) {
+            for (int j = 0; j < g_race.trackList.count; j++) {
+                if (g_race.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -781,7 +781,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
     bool on;
-    if (g_trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
+    if (g_race.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -814,7 +814,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
 
 // FUNCTION: 0x0009b530 ?Func_9B530@COnlineScreen3ABECC@@ (NONMATCHING)
 // NONMATCHING: the game holds the constant 0 in ESI from entry (cmp eax,esi in the region loops, so
-// g_trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
+// g_race.trackList.count is reloaded each pass; ours hoists it into ESI), re-reads the body style byte from
 // [ebx+0xc] in BodyDisabled where ours folds the constant 5, and computes the disabled byte before the
 // title/style stores of the body3 then-arm; same unresolved pattern as 0x9AFE0/0x9BBA0.
 // tried: volatile style read inside BodyDisabled (no gain); 9AFE0's region loop shape.
@@ -828,11 +828,11 @@ void COnlineScreen3ABECC::Func_9B530()
     *(int *)(p + 0x10c) = 0x2cb;
     *(int *)(p + 0x11c) = 1;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
             int f = -1;
-            for (int j = 0; j < g_trackList.count; j++) {
-                if (g_trackList.ids[j] == id) {
+            for (int j = 0; j < g_race.trackList.count; j++) {
+                if (g_race.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -955,7 +955,7 @@ void COnlineScreen3ABECC::Func_9B530()
     if (type != 0 && type != 6)
         g_widgetMgr.m_w0B9C.SetItem(2, m_6ec, g_fe_572104[type]);
     bool on;
-    if (g_trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
+    if (g_race.trackList.IsEnabled(*(CgsID *)&m_pairs[m_6ec])) {
         type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1142,11 +1142,11 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     *(int *)(p + 0x210) = 1;
     CgsID tid;
     int i;
-    for (i = 0; i < g_trackList.count; i++) {
-        tid = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        tid = g_race.trackList.ids[i];
         int f = -1;
-        for (int j = 0; j < g_trackList.count; j++) {
-            if (g_trackList.ids[j] == tid) {
+        for (int j = 0; j < g_race.trackList.count; j++) {
+            if (g_race.trackList.ids[j] == tid) {
                 f = j;
                 break;
             }
@@ -1201,13 +1201,13 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
         }
     }
     int idx = -1;
-    for (int j = 0; j < g_trackList.count; j++) {
-        if (g_trackList.ids[j] == id) {
+    for (int j = 0; j < g_race.trackList.count; j++) {
+        if (g_race.trackList.ids[j] == id) {
             idx = j;
             break;
         }
     }
-    if (idx < 0 || g_trackList.enabled[idx] != 0) {
+    if (idx < 0 || g_race.trackList.enabled[idx] != 0) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1237,7 +1237,7 @@ static __forceinline CgsID OnlGameTrack(void *game)
 // The tail shared by the first-open paths: the picked track against the unlocked list, then the pick bar item.
 static __forceinline void OpenScreenPickTail(COnlineScreen3ABECC *screen)
 {
-    if (g_trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
+    if (g_race.trackList.IsEnabled(*(CgsID *)&screen->m_pairs[screen->m_6ec])) {
         unsigned char type = g_widgetMgr.m_w0B9C.Items()[3].type;
         if (type != 0 && type != 6)
             g_widgetMgr.m_w0B9C.SetItem(3, 1, g_fe_572104[type]);
@@ -1348,7 +1348,7 @@ bool __stdcall OpenOnlineScreen995F0(void *request, void *screenArg, bool flag)
                 int i = 0;
                 const int *regions = &ONL_FLD(int, screen, 0xFC);
                 do {
-                    if (regions[i] == g_trackList.GetRegion(pick))
+                    if (regions[i] == g_race.trackList.GetRegion(pick))
                         break;
                     i++;
                 } while (i < 4);

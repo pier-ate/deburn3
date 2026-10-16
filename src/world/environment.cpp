@@ -22,6 +22,7 @@
 
 // The block at m_98 is a packed texture: CPackedTexture::Fixup (0x001C8E20, this=ECX) relocates it.
 #include "cg1/packedtexture.h"
+#include "game/raceobj.h"               // g_race.trackList
 
 // 0x00032DC0 (eax = position, edi = colour, stack: size, id): spawns a lens flare.
 void SpawnFlare(const CVec4 *colour, const CVec4 *pos, float size, int id);
@@ -117,9 +118,9 @@ bool CEnvironment::LoadStep()
         if (!buffer)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
-            g_trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+            g_race.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_trackList.GetTrackPath(path, g_trackList.ids[g_trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_race.trackList.GetTrackPath(path, g_race.trackList.ids[g_race.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "enviro.dat");
         (*(int *)((char *)this + 0x144)) = g_loadQueue.Load(path, &m_14C, (void *)(*(int *)((char *)this + 0x148)), g_statusTable.GetValue(4));
         (*(int *)((char *)this + 0x140)) = 3;
@@ -493,7 +494,7 @@ void UpdateRacerTint(CEnvironment *env, int racer)
     CVec4 pos;
     pos = *(const CVec4 *)((char *)&g_raceState.racerPool[racer] + 0x40);
     // f0c, f10: the track ID (read in the call: a CgsID local loads the words in the other order)
-    switch (g_trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
+    switch (g_race.trackList.GetRegion(*(const CgsID *)&g_raceState.f0c)) {
     case REGION_AS: {
         float t = (pos.z - 3290.0f) * 0.00714285718f;
         BlendEnvSun(g_envSunKeys[7], g_envSunKeys[8], t, entry);

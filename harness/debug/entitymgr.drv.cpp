@@ -29,7 +29,6 @@ extern D3DSurface *g_effectTarget, *g_effectSavedTarget;
 __declspec(align(16)) char g_entityMgrStorage[0x150000];
 CGraphicsManager g_graphicsManager;
 CEnvironment g_environment;
-CIdList g_trackList;
 CRaceObj g_race;
 CSnapSession *g_session;
 int g_numLocalRacers;
@@ -39,7 +38,7 @@ bool g_fe_5A3759;
 SStreamIndex *g_streamIndex;
 CMeshRenderer g_meshRenderer;
 SCrashPropTable g_crashPropTable;       // 0x737674
-void *volatile harness_escape[] = { &g_graphicsManager, &g_trackList, &g_race, &g_session,
+void *volatile harness_escape[] = { &g_graphicsManager, &g_race.trackList, &g_race, &g_session,
                                     &g_numLocalRacers, &g_hudHidden, &g_752D33, &g_fe_5A3759,
                                     &g_streamIndex, &g_meshRenderer, &g_environment, &g_effectTarget, &g_effectSavedTarget, g_entityMgrStorage };
 

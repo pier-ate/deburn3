@@ -10,6 +10,7 @@
 #include <xmmintrin.h>
 #include "core/conv.h"
 #include "core/matrix.h"
+#include "game/raceobj.h"               // g_race.crashSetup2P
 #include "cg1/lightconsts.h"
 #include "game/eventrequest.h"
 #include "render/graphicsmgr.h"
@@ -648,7 +649,7 @@ void FeViewPassB(CFeViewRecord *recp)
 // two-player crash set-up.
 void FeViewDrawPasses(CFeViewRecord *rec)
 {
-    if (g_feViewPasses && (void *)g_session != (void *)&g_crashSetup2P) {
+    if (g_feViewPasses && (void *)g_session != (void *)&g_race.crashSetup2P) {
         FeViewPassA(rec);
         FeViewPassB(rec);
     }
@@ -725,7 +726,7 @@ void CGraphicsManager::CompositeView(const float *view)
 {
     char *self = (char *)this;
     RestoreBackBuffer(this);
-    bool split = (void *)g_session == (void *)&g_crashSetup2P && !g_752D80;
+    bool split = (void *)g_session == (void *)&g_race.crashSetup2P && !g_752D80;
     g_rwXbStageTexture[0] = self + 0x890;
     RwXbSetStageState(0, 0, 3);
     RwXbSetStageState(0, 1, 3);

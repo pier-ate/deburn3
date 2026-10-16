@@ -4403,3 +4403,27 @@ tree via $B3_SRC_ROOT; before/ = HEAD's sources, exp/ = the g_race experiments).
    the game reaches that set-up as part of g_race; how it reaches 1P (0x4D45D0, inside the same extent) is not
    known. Not applied tree-wide (budget; ~30 TUs, and raceobj.h would need eventrequest.h's CRaceSetup, which
    clashes with track/series.h's struct CRaceSetup in the TUs including both): recipe in the report.
+   (Applied by esc131, below.)
+
+## esc131: g_trackList and g_crashSetup2P as g_race members, tree-wide
+
+Report build/reports/esc131.txt; scratch build/agent_esc131/ (before/ = HEAD sources, sc_*.json = `harness
+--score all` per TU via build/agent_esc130/score.py, cmpscore.py compares them).
+
+1. **Applied esc130's recipe.** include/game/raceobj.h: `CIdList trackList` at +0x2BE60 (0x4D3000, was
+   `char trackList[0x1000]` plus the separate global g_trackList) and `CRaceSetup crashSetup2P` at +0x2D5F8
+   (0x4D4798), with layout checks; raceobj.h now includes assets/idlist.h and game/eventrequest.h. The
+   externs `g_trackList` (idlist.h) and `g_crashSetup2P` (eventrequest.h) are gone; g_crashSetup1P,
+   g_tracker and g_onlineSetup stay separate symbols. track/series.h's placeholder `struct CRaceSetup`
+   (the bytes at CRaceObj::current + 8) is now `CLinkSetup`. 30 src TUs and 31 harness files converted
+   with tools/renameident.py (harness definitions -> `CRaceObj g_race;`, then by hand: 9 files where a shared
+   stand-in header or another case file already defined g_race lost the inserted definition; 9 src/harness
+   files gained `#include "game/raceobj.h"`).
+2. **Result: +2 MATCH, none lost** (full progress, 2885 -> 2887 of 4250 attempted): 0x5FB20 SetupTeamCrash
+   (8 -> 0, as esc130 predicted) and **0x2D5B0 CSeries::LoadStage (20 -> 0, not predicted)**: the game keeps
+   `current + 8` in ECX (`add ecx,8`) and uses small offsets; with g_trackList as its own symbol ours folded
+   the 8 into every offset. With the track list on the same base as g_race.current it matches. 0x5F4A0 stays
+   MATCH. Other score moves in the 34 TUs: 0x1AE340 281 -> 279, 0x1A13F0 973 -> 968, 0x19AE10 74 -> 76.
+3. Rule: when a NONMATCHING function reads an interior global next to a member of the same container
+   (g_race.current and g_trackList here), make it a member before trying source variants: the base symbol
+   decides how the compiler forms the pointer arithmetic, not only the alias order (esc129/esc130).

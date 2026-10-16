@@ -51,6 +51,6 @@ struct CIdList
 int GetVehicleClass(CgsID id);                          // 0x00157300 (cdecl)
 
 extern CIdList g_vehicleList;           // 0x004D2000
-extern CIdList g_trackList;             // 0x004D3000
+// The track list 0x004D3000 is the member g_race.trackList (game/raceobj.h, esc131).
 
 #endif

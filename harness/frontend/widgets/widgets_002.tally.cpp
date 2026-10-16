@@ -24,7 +24,6 @@
 static void (*volatile g_tClob)();
 static volatile int g_tSink[24];
 
-CRaceSetup g_crashSetup2P;              // 0x004D4798
 float g_worldTime;                      // 0x0060EA20
 float g_engineDuckTime;                 // 0x0040E12C
 CRaceObj g_race;                        // 0x004A71A0
@@ -39,7 +38,7 @@ int g_73B938;                           // 0x0073B938
 unsigned short *g_feTextHeap;           // 0x00559278
 CRaceState g_raceState;                 // 0x0073A184
 CSnapSession *g_session;                // 0x004D5370
-void *volatile g_escapeTally[] = { &g_crashSetup2P, &g_worldTime, &g_engineDuckTime, &g_race, &g_feWidget550C38,
+void *volatile g_escapeTally[] = { &g_race.crashSetup2P, &g_worldTime, &g_engineDuckTime, &g_race, &g_feWidget550C38,
                                    &g_textBank, &g_breakerState, &g_73B938, &g_feTextHeap, &g_raceState,
                                    &g_session };
 

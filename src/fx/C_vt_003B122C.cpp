@@ -137,7 +137,7 @@ void CEnvSlot::Update(float time)
                 float radius;
                 if (pt->kind == 4)
                     radius = 1.3f;
-                else if ((g_session && (void *)g_session == (void *)&g_crashSetup2P) || g_fe_5A3759)
+                else if ((g_session && (void *)g_session == (void *)&g_race.crashSetup2P) || g_fe_5A3759)
                     radius = 2.7f;
                 else
                     radius = 2.5f;

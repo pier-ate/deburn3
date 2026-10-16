@@ -163,15 +163,18 @@ void CSeries::Slot7()
     }
 }
 
-// FUNCTION: 0x0002d5b0  (NONMATCHING the original keeps current+8 in ECX via `add ecx,8` and uses small offsets, ours folds the 8 into each offset; tried: int arithmetic, statement order, path local, Find on setup->track, multiple-inheritance base reference cast = add ecx,8 kept but with a null check, score 37; suspect: an inline member of the link class converting `this` to a base at +8 so no null check; best score 20)
+// FUNCTION: 0x0002d5b0
+// esc131: matches since the track list is the member g_race.trackList (one base symbol with
+// g_race.current); as a separate global g_trackList the 8 was folded into every offset instead of
+// the original's `add ecx,8` (score 20).
 void CSeries::LoadStage(int stage)
 {
-    CRaceSetup *setup = (CRaceSetup *)((char *)g_race.current + 8);
+    CLinkSetup *setup = (CLinkSetup *)((char *)g_race.current + 8);
     m_stage = stage;
     CSeriesStage *s = &m_info->stages[stage];
     setup->track = s->track;
     setup->event = s->event;
-    g_trackList.GetTrackPath(setup->path, g_trackList.ids[g_trackList.Find(s->track)]);
+    g_race.trackList.GetTrackPath(setup->path, g_race.trackList.ids[g_race.trackList.Find(s->track)]);
     strcat(setup->path, g_gamedataName);
     ChangeState(&g_menuFlow, kStateLoading, 0);
     g_race.state = 8;

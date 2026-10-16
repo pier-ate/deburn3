@@ -690,8 +690,8 @@ bool CStreamPool::Open(CgsID track)
     }
     if (m_open && m_file == 0) {
         char path[0x100];
-        int index = g_trackList.Find(m_track);
-        g_trackList.GetTrackPath(path, g_trackList.ids[index]);
+        int index = g_race.trackList.Find(m_track);
+        g_race.trackList.GetTrackPath(path, g_race.trackList.ids[index]);
         strcat(path, "streamed.dat");
         m_file = (CStreamFile *)g_fileDevice->OpenFile(path, FILEOPEN_READ | FILEOPEN_ASYNC);
         if (m_file == 0)

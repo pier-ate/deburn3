@@ -130,14 +130,13 @@ float g_worldTime;
 signed char g_onlineActivePlayer;
 COnlinePlayerInput g_onlinePlayers[2];
 CPlayerCar g_playerCars[2];
-CRaceSetup g_crashSetup2P;
 CGraphicsManager g_graphicsManager;
 char g_64ACE8[16];
 char g_463C78[16];
 __declspec(align(16)) char g_menuFlowStorage[0x4000];
 #pragma comment(linker, "/ALTERNATENAME:?g_menuFlow@@3VCMenuFlow@@A=?g_menuFlowStorage@@3PADA")
 void *volatile harness_escape2[] = { &g_752D81, &g_raceOver, &g_752D33, &g_worldTime, &g_onlineActivePlayer,
-                                     g_onlinePlayers, g_playerCars, &g_crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
+                                     g_onlinePlayers, g_playerCars, &g_race.crashSetup2P, &g_graphicsManager, g_menuFlowStorage };
 static volatile float g_padv;
 
 // 0x146E0: this and the id on the stack, arg=EDI, ret 0xC.

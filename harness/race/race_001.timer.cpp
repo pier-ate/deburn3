@@ -46,6 +46,5 @@ void CShotTree::Cast(const CVec4 *seg, bool (*cb)(CShotPick *, float *), float *
 
 bool g_fe_5A3759;                       // 0x005A3759
 CSnapSession *g_session;                // 0x004D5370
-CRaceSetup g_crashSetup2P;              // 0x004D4798
 CAppState g_app;                        // 0x004A4B90
-void *volatile g_tmEscape[] = { &g_fe_5A3759, &g_session, &g_crashSetup2P, &g_app };
+void *volatile g_tmEscape[] = { &g_fe_5A3759, &g_session, &g_race.crashSetup2P, &g_app };

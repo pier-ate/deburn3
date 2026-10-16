@@ -28,7 +28,6 @@ __declspec(align(16)) char g_statusTableStorage[0x990];
 CRaceObj      g_race;                   // 0x004A71A0 (current, 0x4D5370)
 CLink         g_special;                // 0x004D4798
 CIdList       g_vehicleList;            // 0x004D2000
-CIdList       g_trackList;              // 0x004D3000
 CFileDevice  *g_fileDevice;             // 0x004AED9C
 CFileDevice **volatile g_fileDeviceAddr = &g_fileDevice;
 void CLink::V00() {}

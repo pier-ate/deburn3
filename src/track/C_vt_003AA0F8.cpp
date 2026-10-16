@@ -190,12 +190,12 @@ void CTournament::Slot6()
 // FUNCTION: 0x0002db60
 void CTournament::LoadRace()
 {
-    CRaceSetup *setup = (CRaceSetup *)((char *)g_race.current + 8);
+    CLinkSetup *setup = (CLinkSetup *)((char *)g_race.current + 8);
     setup->event = m_events[m_round];
     setup->track = m_tracks[m_round];
     g_tourEvent = setup->event;
     g_tourTrack = setup->track;
-    g_trackList.GetTrackPath(setup->path, g_trackList.ids[g_trackList.Find(m_tracks[m_round])]);
+    g_race.trackList.GetTrackPath(setup->path, g_race.trackList.ids[g_race.trackList.Find(m_tracks[m_round])]);
     strcat(setup->path, g_gamedataName);
     if (g_tourPairs) {
         unsigned char k = m_race * 2;

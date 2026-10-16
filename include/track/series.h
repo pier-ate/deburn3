@@ -24,8 +24,9 @@ struct CSeriesInfo
 };
 
 // The race set-up block at CRaceObj::current + 8 (placeholder; CLink in game/raceobj.h keeps
-// these bytes opaque).
-struct CRaceSetup
+// these bytes opaque). esc131: was `struct CRaceSetup`, renamed because that name is the set-up
+// class of game/eventrequest.h, which game/raceobj.h now includes (g_race.crashSetup2P).
+struct CLinkSetup
 {
     CgsID track;                        // +0x00 (link +0x08)
     CgsID raceId[2];                    // +0x08 (tournament races)

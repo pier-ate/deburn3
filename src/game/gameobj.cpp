@@ -326,7 +326,7 @@ void CRaceObj::Init()
     headBankLoaded = false;
     *reinterpret_cast<int *>(vehicleList + 4) = 0;
     vehicleListLoaded = false;
-    *reinterpret_cast<int *>(trackList + 4) = 0;
+    trackList.count = 0;
     trackListLoaded = false;
     RaceField<bool>(this, 0x2E20A) = false;
     RaceField<CgsID>(this, 0x2AE38) = 0x02B9D6F8FD462907ui64;

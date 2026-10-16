@@ -632,7 +632,7 @@ void C_vt_003A9170::Func_26C20()
         Func_61FC0(&g_463C78);
         g_menuFlow.SetState(0x94413EA3518C496Cui64, 0);
     }
-    if (g_session && (void *)g_session == (void *)&g_crashSetup2P)
+    if (g_session && (void *)g_session == (void *)&g_race.crashSetup2P)
         g_graphicsManager.SetSplitViews();
     g_752D80 = false;
     g_752D81 = false;

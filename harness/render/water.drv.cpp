@@ -15,6 +15,7 @@
 #include "vehicle/netsnapshot.h"
 #include "world/environment.h"
 #include "game/racers.h"
+#include "game/raceobj.h"               // g_race.crashSetup2P
 #include "vehicle/vehiclesim.h"
 
 // 0x1C8F70 (real callee, this=EAX, out=ECX)
@@ -22,11 +23,11 @@
 
 CGraphicsManager g_graphicsManager;
 CSnapSession    *g_session;
-CRaceSetup       g_crashSetup2P;
+CRaceObj g_race;
 struct CFeViewRecord { char pad[0x2C]; int m_2C; };
 CFeViewRecord   *g_feViewRecord;
 bool             g_feViewPasses;
-void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_crashSetup2P, &g_feViewRecord,
+void *volatile g_pinWater[] = { &g_graphicsManager, &g_session, &g_race.crashSetup2P, &g_feViewRecord,
                                 &g_feViewPasses };
 
 static void (*volatile g_fp)();

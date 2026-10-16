@@ -10,6 +10,8 @@
 #define GAME_RACEOBJ_H
 
 #include "core/defs.h"                 // CgsID
+#include "assets/idlist.h"              // CIdList (trackList)
+#include "game/eventrequest.h"          // CRaceSetup (crashSetup2P)
 #include "app/feloader.h"
 #include "game/input.h"
 #include "gamemodes/task.h"
@@ -109,11 +111,20 @@ struct CRaceObj
     bool        icoLoaded;              // 0x2AE4F Data/EALogin.ico
     char        pad2AE50[0x10];
     char        vehicleList[0x1000];    // 0x2AE60 pveh/vlist.bin
-    char        trackList[0x1000];      // 0x2BE60 Tracks/tlist.bin
+    // esc131: the track list as a member (was the separate global g_trackList 0x004D3000). The game
+    // addresses it and crashSetup2P from the one base 0x4A71A0: 0x5FB20 schedules its loads only
+    // when both are members (esc130 experiment).
+    CIdList     trackList;              // 0x2BE60 (0x004D3000) Tracks/tlist.bin
+    char        pad2CA68[0x2CE60 - 0x2BE60 - sizeof(CIdList)];
     bool        vehicleListLoaded;      // 0x2CE60
     bool        trackListLoaded;        // 0x2CE61
     bool        b2CE62;                 // 0x2CE62
-    char        pad2CE63[0x2e070 - 0x2CE63];
+    // Still separate symbols inside this range: g_tracker (0x2D0F0, 0x004D4290), g_crashSetup1P
+    // (0x2D430, 0x004D45D0; 0x5F4A0 matches only while it is its own symbol, esc130) and
+    // g_onlineSetup (0x2D7C8, 0x004D4968). g_special (CLink, 0x004D4798) is crashSetup2P's address.
+    char        pad2CE63[0x2D5F8 - 0x2CE63];
+    CRaceSetup  crashSetup2P;           // 0x2D5F8 (0x004D4798) two-player team-crash set-up
+    char        pad2D7B8[0x2e070 - 0x2D5F8 - sizeof(CRaceSetup)];
     CSeriesView series;                 // 0x2e070 (0x004D5210)
     char        pad3[0x2e0d0 - 0x2e070 - sizeof(CSeriesView)];
     CLapCounter lapCounter;             // 0x2e0d0 (0x004D5270)
@@ -187,7 +198,9 @@ struct CRaceObj
 // Layout checks (compile-time; a wrong offset gives a negative array size).
 typedef char CRaceObj_check_input[((unsigned)&((CRaceObj *)0)->input == 0x706C) ? 1 : -1];
 typedef char CRaceObj_check_slot1[((unsigned)&((CRaceObj *)0)->slot1Active == 0x28974) ? 1 : -1];
+typedef char CRaceObj_check_trackList[((unsigned)&((CRaceObj *)0)->trackList == 0x2BE60) ? 1 : -1];
 typedef char CRaceObj_check_b2CE62[((unsigned)&((CRaceObj *)0)->b2CE62 == 0x2CE62) ? 1 : -1];
+typedef char CRaceObj_check_setup2P[((unsigned)&((CRaceObj *)0)->crashSetup2P == 0x2D5F8) ? 1 : -1];
 typedef char CRaceObj_check_series[((unsigned)&((CRaceObj *)0)->series == 0x2E070) ? 1 : -1];
 typedef char CRaceObj_check_headBank[((unsigned)&((CRaceObj *)0)->headBank == 0x2E190) ? 1 : -1];
 typedef char CRaceObj_check_current[((unsigned)&((CRaceObj *)0)->current == 0x2E1D0) ? 1 : -1];

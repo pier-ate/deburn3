@@ -86,7 +86,6 @@ bool CIdList::IsEnabled(CgsID id)
     }
     return true;
 }
-CIdList g_trackList;
 CgsID g_tourEvent, g_tourTrack;
 int   g_fe_463B00, g_fe_4D4B34;
 bool  g_fe_463C65;

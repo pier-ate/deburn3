@@ -54,7 +54,7 @@ bool __stdcall Func_72A30(void *screen)
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    s[0x178] = g_session && (void *)g_session == (void *)&g_crashSetup2P;
+    s[0x178] = g_session && (void *)g_session == (void *)&g_race.crashSetup2P;
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
     int layer = FeFaderBegin(&fader, 8);

@@ -10,11 +10,10 @@
 #include "cg1/cgsid.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-CIdList g_trackList;                    // 0x004D3000
 CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 const CgsID g_trackVariants[kNumTrackVariants] = { 3, 4 };
-void *volatile g_escapeECC[] = { &g_trackList, &g_feRandom, g_trackOpen };
+void *volatile g_escapeECC[] = { &g_race.trackList, &g_feRandom, g_trackOpen };
 bool __stdcall OpenOnlineScreen995F0(void *request, void *screen, bool flag);
 unsigned short *g_feTextHeap;           // 0x00559278
 char g_eccGame[0x30];                  // the lobby game record handed to 0x995F0

@@ -66,8 +66,7 @@ static __declspec(noinline) void Call86B50(C_vt_003ABEEC *s) { s->Func_86B50(0);
 static volatile bool g_eecFlagA, g_eecFlagB;
 static __declspec(noinline) void CallActivate() { g_screen.Activate(g_eecFlagA, g_eecFlagB); }
 unsigned short *g_feTextHeap;
-CRaceSetup g_crashSetup2P;
-void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_crashSetup2P, &g_textBank };
+void *volatile g_eecEsc4[] = { &g_feTextHeap, &g_race.crashSetup2P, &g_textBank };
 // 0x6FC90 CScreen::MakeCurrent: this and instant on the stack, ret 8.
 bool CScreen::MakeCurrent(bool instant)
 {

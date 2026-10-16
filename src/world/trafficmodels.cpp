@@ -2923,7 +2923,7 @@ bool CTrafficWorld::UpdateLoad()
             } else {
                 TW_AT(unsigned char, 0x363B8) = 0;
             }
-            tw->m_hasEdgeBits = ((void *)g_race.current == (void *)&g_crashSetup2P);
+            tw->m_hasEdgeBits = ((void *)g_race.current == (void *)&g_race.crashSetup2P);
             TW_AT(unsigned char, 0x363BE) = 0;
             TrafficLoad_SetLanes(tw);
             TW_AT(unsigned char, 0x363BD) = 1;

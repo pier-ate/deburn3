@@ -251,7 +251,7 @@ void __stdcall UpdatePlayerControls(CCtlCarView *car)
     bool replay = g_race.IsShowingReplay();
     bool twoPlayerCrash = false;
     bool showIcon;
-    if (g_session && (void *)g_session == (void *)&g_crashSetup2P)
+    if (g_session && (void *)g_session == (void *)&g_race.crashSetup2P)
         twoPlayerCrash = true;
     if (!replay) {
         showIcon = false;
@@ -1740,7 +1740,7 @@ void CVehicle::Func_11A490()
     if (head != -1) {
         p = &m_matrix->row[3];
         m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
-        if ((void *)g_session == (void *)&g_crashSetup2P && m_216 == -1) {
+        if ((void *)g_session == (void *)&g_race.crashSetup2P && m_216 == -1) {
             m_217 = 1 - m_217;
             m_216 = WorldSectionAt(&g_worldStreams[m_217], p);
         }
@@ -2241,7 +2241,7 @@ extern CVec4 g_40ADE0;              // 0x0040ADE0 (1,0,0,0)
 void CVehicle::Func_119D60(int arg)
 {
     CRumbleCarView *c = (CRumbleCarView *)this;
-    float amount = g_session && (void *)g_session == (void *)& g_crashSetup2P ? 1.0f : 0.75f;
+    float amount = g_session && (void *)g_session == (void *)& g_race.crashSetup2P ? 1.0f : 0.75f;
     CRacerInputView *ri = c->m_racerIn;
     __m128 dv;
     int player = CarAt < int > (ri, 0x27D0);

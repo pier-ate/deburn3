@@ -16,7 +16,7 @@
 #include "fx/fxtypes.h"                 // g_breakerState
 #include "game/raceobj.h"               // g_race.Is390
 #include "game/racers.h"                // g_raceState
-#include "game/eventrequest.h"          // g_crashSetup2P
+#include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "vehicle/netsnapshot.h"        // g_session
 #include "debug/entitymgr.h"            // g_worldTime
 #include "frontend/fetext.h"            // FormatMoney
@@ -178,7 +178,7 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
             if (count > 0)
                 g_feWidget550C38.Func_CA700(*(int *)((char *)&g_raceState.racerPool[i] + 0x1754) + count, idx == 1);
         }
-        if (g_session && (void *)g_session == (void *)&g_crashSetup2P) {
+        if (g_session && (void *)g_session == (void *)&g_race.crashSetup2P) {
             t->m_parent = t->m_layerW;
             if (!t->m_0c)
                 t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);

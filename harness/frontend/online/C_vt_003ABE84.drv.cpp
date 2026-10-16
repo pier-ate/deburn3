@@ -25,9 +25,8 @@ const CgsID g_vehicleIds[kNumVehicleIds] = { 0x1111, 0x2222 };
 extern const CgsID g_trackVariants[kNumTrackVariants];
 const CgsID g_trackVariants[kNumTrackVariants] = { 0x3333, 0x4444 };
 void *volatile g_escapeBE84c[] = { (void *)g_vehicleIds};
-CIdList g_trackList;
 extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0x525 };
-void *volatile g_escapeBE84b[] = { &g_trackList};
+void *volatile g_escapeBE84b[] = { &g_race.trackList};
 // 0x158640 FindTrackIndex: cdecl, id on the stack.
 int FindTrackIndex(CgsID id) { g_onlSink[12] = (int)id; g_onlClob(); return g_onlSink[13]; }
 // 0xF0D30 C_vt_003AB4C8::SetItemEnabled: this=ESI, on=AL, item=EDI (both kept across calls).

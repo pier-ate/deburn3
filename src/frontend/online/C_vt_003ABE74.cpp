@@ -236,7 +236,7 @@ bool OnlineAddGame(SOnlineGameInfo g, COnlineScreen3ABE74 *screen)
             return true;
     }
     CgsID id = ((CgsID)g.idHi << 32) | g.idLo;
-    if (g_trackList.Find(id) < 0)
+    if (g_race.trackList.Find(id) < 0)
         return true;
     SOnlineGameEntry e;
     e.m_30 = g.m_30;

@@ -22,12 +22,11 @@ unsigned int g_2dBatchCount;
 int          g_breakerTotals[2];
 bool         g_752D80;
 float        g_audioTime;
-CRaceSetup   g_crashSetup2P;
 CRaceState   g_raceState;
 CSnapSession *g_session;
 C_vt_003B122C g_breakerObj;
 char         g_hitCar[0x10];
-void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_crashSetup2P };
+void *volatile harness_escape[] = { &g_breakerObj, g_breakerTotals, &g_raceState, &g_752D80, &g_audioTime, &g_session, &g_race.crashSetup2P };
 
 static void (*volatile g_opaque)();
 static volatile int g_sink;

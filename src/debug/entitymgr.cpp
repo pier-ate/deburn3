@@ -379,12 +379,12 @@ void __stdcall EntityMgr_SetTrack(CEntityMgr *mgr, CgsID track)
         char name[16];
         CgsIDToString(track, name);
         Field<bool>(mgr, 0x12B799) = name[3] == 'M';
-        Field<bool>(mgr, 0x12B798) = g_trackList.IsEnabled(track);
+        Field<bool>(mgr, 0x12B798) = g_race.trackList.IsEnabled(track);
         bool v;
-        if (g_trackList.Find(track) < 0)
+        if (g_race.trackList.Find(track) < 0)
             v = true;
         else
-            v = g_trackList.enabled[g_trackList.Find(track) + 0x80] != 0;
+            v = g_race.trackList.enabled[g_race.trackList.Find(track) + 0x80] != 0;
         Field<bool>(mgr, 0x12B79A) = v;
     }
 }
@@ -1534,7 +1534,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
     void *blurView = (char *)g_currentView2 + 0x60;
     if (Prep_459C0(flag, blurView)) {
         CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_crashSetup2P) {
+        if (sess && (void *)sess == (void *)&g_race.crashSetup2P) {
             if (Prep_IsShowingReplay()) {
                 if (!CallSessionSlot(*(void **)((char *)g_session + 0x1B8), 41)) {
                     if ((void *)g_session == (void *)&g_tracker)
@@ -1544,7 +1544,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
             sess = g_session;
         }
         blurView = (char *)g_currentView2 + 0x60;
-        if (g_feViewPasses && (void *)sess != (void *)&g_crashSetup2P) {
+        if (g_feViewPasses && (void *)sess != (void *)&g_race.crashSetup2P) {
             Prep_461C0(blurView);
             Prep_474D0();
         }
@@ -2377,7 +2377,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
         // 0x1AE629-0x1AE698: while a 2P crash setup is current and a replay is showing with session slot 41
         // false, the original can skip the blur passes (its g_tracker compare there is a compiler artifact).
         CSnapSession *sess = g_session;
-        if (sess && (void *)sess == (void *)&g_crashSetup2P) {
+        if (sess && (void *)sess == (void *)&g_race.crashSetup2P) {
             if (g_race.IsShowingReplay()) {
                 if (!((PFN)(*(void ***)Field<void *>(g_session, 0x1B8))[41])(Field<void *>(g_session, 0x1B8), 0)) {
                     if ((void *)g_session == (void *)&g_tracker)
@@ -2386,7 +2386,7 @@ void __stdcall EntityMgr_Prepare(CEntityMgr *mgr, int flag)
             }
             sess = g_session;
         }
-        if (g_feViewPasses && (void *)sess != (void *)&g_crashSetup2P) {
+        if (g_feViewPasses && (void *)sess != (void *)&g_race.crashSetup2P) {
             DrawScreenBlur((const float *)((char *)g_currentView2 + 0x60));
             DrawScreenBlur2((const float *)((char *)g_currentView2 + 0x60));
         }

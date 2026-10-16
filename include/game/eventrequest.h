@@ -141,8 +141,9 @@ extern CRaceSetup    g_tracker;         // 0x004D4290 (= g_race+0x2D0F0)
 
 // The team-crash set-ups for one and two local players (0x004D45D0; 0x004D4798, which is also
 // game/raceobj.h's g_special) and their rules objects; the online set-up (0x004D4968).
+// esc131: the two-player set-up is the member g_race.crashSetup2P (game/raceobj.h), as in the
+// game; the one-player set-up stays its own symbol (0x5F4A0 matches only that way, esc130).
 extern CRaceSetup g_crashSetup1P;       // 0x004D45D0
-extern CRaceSetup g_crashSetup2P;       // 0x004D4798
 extern CRaceSetup g_onlineSetup;        // 0x004D4968
 extern const char *g_gameDataFile;      // 0x003EAF30 "Gamedata.bgd"
 

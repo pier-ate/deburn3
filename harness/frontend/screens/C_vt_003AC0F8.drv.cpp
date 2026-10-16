@@ -22,7 +22,6 @@ extern const float g_k398CC0 = 240.0f;
 // Real callees: CgsIDToString 0x1AECC0 (valuedb_001), CIdList::IsEnabled/Find 0x1575A0/0x1575F0 (assets_007).
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-CIdList g_trackList;                    // 0x004D3000
 CRandom g_feRandom;                     // 0x004D1FD8
 bool    g_trackOpen[36];                // 0x0044D0CC
 float   g_fe_572104[9];                 // 0x00572104
@@ -40,7 +39,7 @@ extern const int g_optionTextIds[36]; const int g_optionTextIds[36] = { 0x524, 0
 // 0x1BCC0 IsTrackOpen: the real body (profile_001).
 bool __stdcall IsTrackOpen(CgsID id)
 {
-    if (g_trackList.Find(id) < 0)
+    if (g_race.trackList.Find(id) < 0)
         return false;
     int t = FindTrackIndex(id);
     if (t == -1)
@@ -48,7 +47,7 @@ bool __stdcall IsTrackOpen(CgsID id)
     return g_trackOpen[t];
 }
 struct CGoalSet *g_goalSet;
-void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
+void *volatile g_escape0F8[] = { &g_goalSet, &g_textBank, &g_race.trackList, &g_feRandom, g_trackOpen, g_fe_572104 };
 
 // 0xC9240: this=ECX, style=EAX, text on the stack, ret 4.
 bool C_vt_003AB490::SetText(int style, const unsigned short *text)

@@ -124,9 +124,9 @@ int C_vt_003AB568::BuildList()
     } else {
         {
             int i = 0;
-            while (i < g_trackList.count) {
-                CgsID id = g_trackList.ids[i];
-                if (g_trackList.GetRegion(id) == m_region) {
+            while (i < g_race.trackList.count) {
+                CgsID id = g_race.trackList.ids[i];
+                if (g_race.trackList.GetRegion(id) == m_region) {
                     m_tracks[n] = id;
                     m_trackText[n] = GetTrackVariantNameId(FindTrackIndex(id));
                     n++;

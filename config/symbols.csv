@@ -5804,3 +5804,4 @@ address,name,kind,convention,confidence,source,notes
 0x0054FA30,g_hud.white,data,,likely,src/hud/hud_008.cpp,CHud+0x130 CVec4 (141;185;255)/255 light blue
 0x0054FA40,g_hud.colourMid,data,,likely,src/hud/hud_008.cpp,CHud+0x140 CVec4 (194;41;35)/255
 0x0054FA50,g_hud.colourLo,data,,likely,src/hud/hud_008.cpp,CHud+0x150 CVec4 (249;240;40)/255
+0x004D4798,g_race.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CRaceObj+0x2D5F8; two-player team-crash set-up (also g_special CLink)

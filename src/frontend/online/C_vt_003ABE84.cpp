@@ -78,8 +78,8 @@ bool COnlineScreenSelection::Func_B2520()
         vehiclePick = 0;
     regionCount = 0;
     for (int region = 0; region < 3; region++) {
-        for (int i = 0; i < g_trackList.count; i++) {
-            if (TrackRegion(g_trackList.ids[i], name) == region) {
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            if (TrackRegion(g_race.trackList.ids[i], name) == region) {
                 regions[regionCount] = region;
                 int text;
                 switch (region) {
@@ -106,8 +106,8 @@ bool COnlineScreenSelection::Func_B2520()
         regionPick = 0;
     int pickedRegion = regions[regionPick];
     trackCount = 0;
-    for (int i = 0; i < g_trackList.count; i++) {
-        CgsID id = g_trackList.ids[i];
+    for (int i = 0; i < g_race.trackList.count; i++) {
+        CgsID id = g_race.trackList.ids[i];
         if (TrackRegion(id, name) == pickedRegion) {
             trackIds[trackCount] = id;
             int variant = -1;
@@ -299,8 +299,8 @@ moved:
         return;
     int region = *(int *)(p + 0x58 + *(int *)(p + 0x644) * 4);
     *(int *)(p + 0x170) = 0;
-    for (int i = 0; i < g_trackList.count; i++) {
-        CgsID id = g_trackList.ids[i];
+    for (int i = 0; i < g_race.trackList.count; i++) {
+        CgsID id = g_race.trackList.ids[i];
         char name[CGSID_MAX_CHARS + 1];
         CgsIDToString(id, name);
         int r;

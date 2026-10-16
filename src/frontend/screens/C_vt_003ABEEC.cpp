@@ -17,7 +17,7 @@
 #include "frontend/online/onlinefe.h"
 #include "frontend/online/screens_C_vt_003ABF04.h"      // g_feTextHeap
 #include "score/scoremessage.h"                         // FormatInt
-#include "game/eventrequest.h"                          // g_crashSetup2P
+#include "game/eventrequest.h"                          // g_race.crashSetup2P
 
 // The screen as Activate builds it: the menu (list position and count at +0x04, rows at +0x08), the
 // state (+0x40), the per-row action table of the non-local mode (+0x44), three flags (+0x60 local, +0x61,
@@ -156,7 +156,7 @@ bool C_vt_003ABEEC::Activate(bool a, bool instant)
         v->m_list.count = n;
     }
     const unsigned short *title = g_textBank->strings[0x464 / 4];
-    if (!v->m_local && g_session == (CSnapSession *)&g_crashSetup2P) {
+    if (!v->m_local && g_session == (CSnapSession *)&g_race.crashSetup2P) {
         unsigned short *buf = g_feTextHeap;
         g_feTextHeap += 0x40;
         int count = Max(0, g_race.feLocalPlayer);

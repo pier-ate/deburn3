@@ -709,7 +709,7 @@ void OnlineLoadGameInfo()
     g_fe_463B00 = info.m_mode;
     g_tourTrack = track.id;
     g_fe_463C65 = info.m_ranked == 1;
-    if (g_trackList.IsEnabled(track.id) && (info.m_mode == 0 || info.m_mode == 1)) {
+    if (g_race.trackList.IsEnabled(track.id) && (info.m_mode == 0 || info.m_mode == 1)) {
         g_fe_4D4B34 = 1;
         return;
     }
@@ -1483,7 +1483,7 @@ void COnlineScreen3ABF34::BuildGameOptionsText()
     }
     p = WStrNCat(p, name, 0x100);
     p = WStrNCat(p, g_textBank->strings[0xE9C / 4], 0x100);
-    bool trackEnabled = g_trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
+    bool trackEnabled = g_race.trackList.IsEnabled(InfoId(info.m_trackLo, info.m_trackHi));
     if (trackEnabled && (mode == 0 || mode == 1)) {
     } else if (mode != 2) {
         int laps = info.m_1f;

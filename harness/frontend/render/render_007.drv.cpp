@@ -4,12 +4,13 @@
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "assets/idlist.h"
+#include "game/raceobj.h"               // g_race.trackList
 
 C2DTexture *g_feIconTextures[200];
 int       g_feIconRemap[64];
 CTexDict *g_feTextures;                 // 0x004D41D0
 CIdList   g_vehicleList;                // 0x004D2000
-CIdList   g_trackList;                  // 0x004D3000
+CRaceObj g_race;
 
 C2DTexture  *g_2dTexture;
 unsigned int g_2dBatchCount;

@@ -14,7 +14,7 @@
 #include "debug/entitymgr.h"            // g_frameTime
 #include "game/raceobj.h"
 #include "game/racers.h"
-#include "game/eventrequest.h"          // g_crashSetup2P
+#include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "gamemodes/gamemode.h"
 #include "net/netsession_min.h"
 #include "score/combo.h"
@@ -260,8 +260,8 @@ void __stdcall StepBarWidget(CBarWidget *widget, float dt)
         }
     }
 
-    if (!g_race.current || g_race.current != (CLink *)&g_crashSetup2P ||
-        ((CLink *)&g_crashSetup2P)->mode == &g_teamRules1) {
+    if (!g_race.current || g_race.current != (CLink *)&g_race.crashSetup2P ||
+        ((CLink *)&g_race.crashSetup2P)->mode == &g_teamRules1) {
         float boost = widget->m_progress->boost;
         if (boost < 0.1f != widget->m_11c[3]) {
             if (boost < 0.1f)

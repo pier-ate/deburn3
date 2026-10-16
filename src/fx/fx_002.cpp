@@ -54,7 +54,7 @@ void BreakerAddHit(C_vt_003B122C *state, char *car)
         state->m_recentHead = 0;
     int idx = BreakerFindCarIdx(state, (int)car);
     int id = state->m_ids[idx];
-    if ((void *)g_session != 0 && (void *)g_session == (void *)&g_crashSetup2P) {
+    if ((void *)g_session != 0 && (void *)g_session == (void *)&g_race.crashSetup2P) {
         float f0, f1;
         if (0.1f > state->m_times[0][idx])
             f0 = 0.0f;

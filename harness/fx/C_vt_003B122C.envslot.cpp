@@ -27,9 +27,8 @@ CSfxPlayer g_sfx;                       // 0x00411560
 char g_64ACE8[0x40];                    // 0x0064ACE8
 bool g_fe_5A3759;                       // 0x005A3759
 float g_worldTime;                      // 0x0060EA20
-CRaceSetup g_crashSetup2P;              // 0x004D4798
 CEnvSlot g_envSlot;
-void *volatile harness_escape_envslot[] = { &g_sfx, g_64ACE8, &g_fe_5A3759, &g_worldTime, &g_crashSetup2P, &g_envSlot };
+void *volatile harness_escape_envslot[] = { &g_sfx, g_64ACE8, &g_fe_5A3759, &g_worldTime, &g_race.crashSetup2P, &g_envSlot };
 
 static void (*volatile g_esOp)();
 static volatile int g_esSink;

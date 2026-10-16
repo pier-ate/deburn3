@@ -259,17 +259,17 @@ void C_vt_003AC0F8::Func_79590()
         int region = At79590<int>(p, 0xCC + At79590<int>(p, 0x6B4) * 4);
         At79590<CgsID>(p, 0xF0) = PickRandomTrackAInRegion(region);
         At79590<int>(p, 0x1E0) = 1;
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
             char name[CGSID_MAX_CHARS + 1];
             CgsIDToString(id, name);
             if (name[3] == 'M')
                 continue;
-            if (g_trackList.IsEnabled(id))
+            if (g_race.trackList.IsEnabled(id))
                 continue;
             if (!IsTrackOpen(id))
                 continue;
-            if (g_trackList.GetRegion(id) != region)
+            if (g_race.trackList.GetRegion(id) != region)
                 continue;
             At79590<CgsID>(p, 0xF0 + At79590<int>(p, 0x1E0) * 8) = id;
             int index = FindTrackIndex(id);
@@ -395,14 +395,14 @@ CgsID PickRandomTrackA()
     int i;
     char nameA[16];
     char nameB[16];
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         CgsIDToString(id, nameA);
         if (nameA[3] == 'M')
             continue;
-        if (g_trackList.IsEnabled(id))
+        if (g_race.trackList.IsEnabled(id))
             continue;
-        if (g_trackList.Find(id) < 0)
+        if (g_race.trackList.Find(id) < 0)
             continue;
         int t = FindTrackIndex(id);
         if (t == -1 || g_trackOpen[t])
@@ -410,16 +410,16 @@ CgsID PickRandomTrackA()
     }
     int pick = g_feRandom.Int() % count;
     count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         CgsIDToString(id, nameB);
         if (nameB[3] == 'M')
             continue;
-        if (g_trackList.IsEnabled(id))
+        if (g_race.trackList.IsEnabled(id))
             continue;
         int f = -1;
-        for (int j = 0; j < g_trackList.count; j++) {
-            if (g_trackList.ids[j] == id) {
+        for (int j = 0; j < g_race.trackList.count; j++) {
+            if (g_race.trackList.ids[j] == id) {
                 f = j;
                 break;
             }
@@ -464,15 +464,15 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
     int i;
     char nameA[16];
     char nameB[16];
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         if (TrackRegionOf(id) == region) {
             CgsIDToString(id, nameA);
             if (nameA[3] == 'M')
                 continue;
-            if (g_trackList.IsEnabled(id))
+            if (g_race.trackList.IsEnabled(id))
                 continue;
-            if (g_trackList.Find(id) < 0)
+            if (g_race.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
             if (t == -1 || g_trackOpen[t])
@@ -481,17 +481,17 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
     }
     int pick = g_feRandom.Int() % count;
     count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
-    for (i = 0; i < g_trackList.count; i++) {
-        id = g_trackList.ids[i];
+    for (i = 0; i < g_race.trackList.count; i++) {
+        id = g_race.trackList.ids[i];
         if (TrackRegionOf(id) == region) {
             CgsIDToString(id, nameB);
             if (nameB[3] == 'M')
                 continue;
-            if (g_trackList.IsEnabled(id))
+            if (g_race.trackList.IsEnabled(id))
                 continue;
             int f = -1;
-            for (int j = 0; j < g_trackList.count; j++) {
-                if (g_trackList.ids[j] == id) {
+            for (int j = 0; j < g_race.trackList.count; j++) {
+                if (g_race.trackList.ids[j] == id) {
                     f = j;
                     break;
                 }
@@ -528,9 +528,9 @@ static __forceinline bool TrackAvailable(CgsID id)
     CgsIDToString(id, name);
     if (name[3] == 'M')
         return false;
-    if (g_trackList.IsEnabled(id))
+    if (g_race.trackList.IsEnabled(id))
         return false;
-    if (g_trackList.Find(id) < 0)
+    if (g_race.trackList.Find(id) < 0)
         return false;
     int t = FindTrackIndex(id);
     return t == -1 || g_trackOpen[t];
@@ -574,8 +574,8 @@ bool CScreenView2A08::Func_78DD0(int value)
     F(int, 0xDC) = 0x2CB;
     F(int, 0xEC) = 1;
     for (int k = 0; k < 3; k++) {
-        for (int t = 0; t < g_trackList.count; t++) {
-            CgsID id = g_trackList.ids[t];
+        for (int t = 0; t < g_race.trackList.count; t++) {
+            CgsID id = g_race.trackList.ids[t];
             if (!TrackAvailable(id))
                 continue;
             if (TrackRegionOf(id) == k) {
@@ -603,8 +603,8 @@ bool CScreenView2A08::Func_78DD0(int value)
         int region = F(int, 0xCC + F(int, 0x6B4) * 4);
         F(CgsID, 0xF0) = PickRandomTrackAInRegion(region);
         F(int, 0x1E0) = 1;
-        for (int t = 0; t < g_trackList.count; t++) {
-            CgsID id = g_trackList.ids[t];
+        for (int t = 0; t < g_race.trackList.count; t++) {
+            CgsID id = g_race.trackList.ids[t];
             if (!TrackAvailable(id))
                 continue;
             if (TrackRegionOf(id) == region) {

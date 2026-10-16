@@ -92,7 +92,7 @@ void C_vt_003AB580::Release()
 }
 
 extern UTF16  g_playerNames[][18];      // 0x004CFAD4 (g_race+0x28934), 0x24 bytes per player
-extern int    g_fe_4D4960[2];           // 0x004D4960 (g_crashSetup2P+0x1C8) the two numbers shown
+extern int    g_fe_4D4960[2];           // 0x004D4960 (g_race.crashSetup2P+0x1C8) the two numbers shown
 extern CVec4  g_feColourSelected;       // 0x00557890
 extern CVec4  g_feCaptionColour;        // 0x00557A00 (g_feFade+0x180)
 extern CVec2  g_fe_407880;              // 0x00407880 (1.2, 1.2)

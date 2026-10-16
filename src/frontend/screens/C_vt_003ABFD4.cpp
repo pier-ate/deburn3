@@ -61,7 +61,7 @@ bool C_vt_003ABFD4::Func_828F0(bool x)
     body->m_04 = 0;
     v->m_rows[0] = 0;
     int count = 1;
-    if (!g_race.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_crashSetup2P)) {
+    if (!g_race.IsShowingReplay() && !(g_session && (void *)g_session == (void *)&g_race.crashSetup2P)) {
         v->m_mode = 1;
         v->m_body1.title = g_textBank->strings[0x186];
         v->m_body1.kind = 7;

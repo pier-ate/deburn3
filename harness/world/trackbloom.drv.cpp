@@ -6,6 +6,7 @@
 #include "world/trackbloom.h"
 #include "world/staticworld.h"
 #include "assets/idlist.h"
+#include "game/raceobj.h"               // g_race.trackList
 #include "game/locks.h"
 #include "game/racers.h"
 #include "cg1/cgsid.h"
@@ -16,7 +17,7 @@ CValueDB *g_valueDB;                    // 0x004A1E94
 int       g_localOwnerId;               // 0x003FA644
 int       g_3FA5F4, g_3FA154, g_3F9E34;
 CRaceState g_raceState;
-CIdList    g_trackList;
+CRaceObj g_race;
 const char *g_cfgPathPrefix;
 char       g_cfgPath[100];
 static void (*volatile g_fp)();
@@ -26,7 +27,7 @@ static volatile float g_gf;
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile g_bloomEsc[] = { &g_raceState, &g_trackList, g_cfgPath, g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
+void *volatile g_bloomEsc[] = { &g_raceState, &g_race.trackList, g_cfgPath, g_loadQueueStorage, &g_localOwnerId, &g_3FA5F4, &g_3FA154, &g_3F9E34 };
 
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)

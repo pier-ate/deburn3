@@ -258,14 +258,14 @@ void C_vt_003ABF1C::Func_8D020()
         int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
         *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
         *(int *)(p + 0x1E0) = 1;
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
-            if (g_trackList.Find(id) < 0)
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
+            if (g_race.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_trackList.GetRegion(id) != region)
+            if (g_race.trackList.GetRegion(id) != region)
                 continue;
             *(CgsID *)(p + 0xF0 + *(int *)(p + 0x1E0) * 8) = id;
             int index = FindTrackIndex(id);
@@ -389,14 +389,14 @@ void C_vt_003ABF1C::Start(int mode)
     *(int *)(p + 0xDC) = 0x2CB;
     countB = 1;
     for (int r = 0; r < 3; r++) {
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
-            if (g_trackList.Find(id) < 0)
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
+            if (g_race.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_trackList.GetRegion(id) != r)
+            if (g_race.trackList.GetRegion(id) != r)
                 continue;
             *(int *)(p + 0xCC + countB * 4) = r;
             *(int *)(p + 0xDC + countB * 4) = r == 0 ? 0x2CC : r == 1 ? 0x2CD : r == 2 ? 0x2CE : 0;
@@ -416,14 +416,14 @@ void C_vt_003ABF1C::Start(int mode)
         int region = *(int *)(p + 0xCC + *(int *)(p + 0x6B4) * 4);
         *(CgsID *)(p + 0xF0) = PickRandomTrackInRegion(region);
         countC = 1;
-        for (int i = 0; i < g_trackList.count; i++) {
-            CgsID id = g_trackList.ids[i];
-            if (g_trackList.Find(id) < 0)
+        for (int i = 0; i < g_race.trackList.count; i++) {
+            CgsID id = g_race.trackList.ids[i];
+            if (g_race.trackList.Find(id) < 0)
                 continue;
             int t = FindTrackIndex(id);
             if (t != -1 && !g_trackOpen[t])
                 continue;
-            if (g_trackList.GetRegion(id) != region)
+            if (g_race.trackList.GetRegion(id) != region)
                 continue;
             *(CgsID *)(p + 0xF0 + countC * 8) = id;
             int index = FindTrackIndex(id);

@@ -9,6 +9,7 @@
 #include "assets/idlist.h"
 #include "game/locks.h"
 #include "game/racers.h"
+#include "game/raceobj.h"               // g_race.trackList
 #include "cg1/cgsid.h"
 #include <string.h>
 
@@ -71,9 +72,9 @@ bool __stdcall UpdateTrackBloom(CTrackBloom *bloom)
         if (!bloom->m_04)
             return false;
         if ((g_raceState.f10 | g_raceState.f0c) == 0)
-            g_trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
+            g_race.trackList.GetTrackPath(path, 0xC4BD5916359D4000ui64);
         else
-            g_trackList.GetTrackPath(path, g_trackList.ids[g_trackList.Find(*(CgsID *)&g_raceState.f0c)]);
+            g_race.trackList.GetTrackPath(path, g_race.trackList.ids[g_race.trackList.Find(*(CgsID *)&g_raceState.f0c)]);
         strcat(path, "static.dat");
         int size;
         if (g_localOwnerId == 0)

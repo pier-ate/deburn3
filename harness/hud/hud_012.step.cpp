@@ -14,7 +14,6 @@ static volatile int g_stepSink2;
 CRaceObj       g_race;
 CRaceState     g_raceState;
 CSfxPlayer     g_sfx;
-CRaceSetup     g_crashSetup2P;
 // CNetSession holds a polymorphic CLobbyClient: raw storage under its name.
 __declspec(align(16)) char g_netSessionStorage[sizeof(CNetSession)];
 #pragma comment(linker, "/ALTERNATENAME:?g_netSession@@3UCNetSession@@A=?g_netSessionStorage@@3PADA")

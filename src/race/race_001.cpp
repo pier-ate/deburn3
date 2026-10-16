@@ -16,7 +16,7 @@
 #include "camera/cameratuning.h"        // CShotTree (0x1659A0)
 #include "vehicle/vehiclesim.h"         // WorldSectionAt, g_worldStreams
 #include "vehicle/netsnapshot.h"        // g_session
-#include "game/eventrequest.h"          // g_crashSetup2P
+#include "game/eventrequest.h"          // g_race.crashSetup2P
 #include "app/appstate.h"               // g_app
 #include "app/racetask.h"               // g_fe_5A3759
 #include "core/maths.h"
@@ -350,7 +350,7 @@ void CFlowPartState::Func_1659A0(float dt)
             flag = false;
             goto noted;
         }
-    } else if ((void *)g_session == (void *)&g_crashSetup2P) {
+    } else if ((void *)g_session == (void *)&g_race.crashSetup2P) {
         flag = false;
         goto noted;
     }

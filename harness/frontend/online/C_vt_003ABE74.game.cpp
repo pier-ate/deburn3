@@ -5,5 +5,4 @@
 #include "cg1/cgsid.h"
 #include "../../../src/cg1/valuedb/valuedb_001.cpp"
 #include "../../../src/assets/assets_007.cpp"
-CIdList g_trackList;                    // 0x004D3000
 CGraphicsManager g_graphicsManager;     // 0x004D6170

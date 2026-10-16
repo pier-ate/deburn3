@@ -32,7 +32,7 @@ bool C_vt_003AB598::Func_D5DD0()
     int layer = m_layer;
     int root = g_feTexDict.m_textureId;
     int top = layer + 1;
-    if (!(g_session && (void *)g_session == &g_crashSetup2P)) {
+    if (!(g_session && (void *)g_session == &g_race.crashSetup2P)) {
         m_barA = g_feTexDict.Alloc(root, layer);
         m_barB = g_feTexDict.Alloc(root, layer);
     }
@@ -61,7 +61,7 @@ bool C_vt_003AB598::Func_D5DD0()
 // Slides the two bars in from the top and bottom; phase 0 = fully in.
 void C_vt_003AB598::SlideBars(float phase)
 {
-    if (g_session && (void *)g_session == &g_crashSetup2P)
+    if (g_session && (void *)g_session == &g_race.crashSetup2P)
         return;
     float w = g_fe_571474;
     {

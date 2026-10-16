@@ -12,6 +12,7 @@ extern const float g_k3A340C = 10000.0f;
 #include <xtl.h>
 #include "assets/vehicledb.h"
 #include "frontend/flowscreens.h"
+#include "game/raceobj.h"               // g_race.trackList
 #include "common/conv.h"
 #include "common/pin.h"
 
@@ -85,7 +86,7 @@ bool g_goalDone[20];
 int  g_numGoalsDone;
 extern const CgsID g_carIds[NUM_CARS] = { 1 };
 extern const CgsID g_trackVariants[NUM_TRACKS] = { 2 };
-CIdList g_trackList;
+CRaceObj g_race;
 int CIdList::Find(CgsID id)
 {
     CONV_STACK(id);

@@ -13,7 +13,6 @@ static volatile int g_s;
 CRaceObj      g_race;
 CFeLoader     g_feLoader;
 CRaceState    g_raceState;
-CIdList       g_trackList;
 bool          g_752D32;
 const char   *g_gamedataName = "Gamedata.bgd";
 extern const int g_seriesPoints[8] = { 40, 6, 4, 3, 2, 1, 0 };

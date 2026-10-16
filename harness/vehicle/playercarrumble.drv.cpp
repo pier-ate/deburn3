@@ -183,12 +183,11 @@ extern "C" __declspec(dllexport) void HarnessEntry10(CVehicle *dst, CVehicle *sr
 float g_rumbleAnchorPad = 0.5f;             // 0x003EBF5C
 int   g_3EBF60 = -1;                        // 0x003EBF60
 CVehicleTuning g_vehicleTuning[6];          // 0x00478A50
-CRaceSetup g_crashSetup2P;                  // 0x004D4798
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));         // 0x003F8110
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));         // 0x003F8120
 const CVec4 g_vecZ = CVec4(_mm_set_ps(0, 1, 0, 0));         // 0x003F8130
 CVec4 g_vecOrigin;                          // 0x004A1F70
-void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_crashSetup2P };
+void *volatile harness_escape_p227[] = { &g_3EBF60, g_vehicleTuning, &g_race.crashSetup2P };
 
 // 0x11A490: virtual slot 4 of C_vt_003B1120 (no direct callers): pinned.
 PIN_METHOD(CVehicle, Func_11A490, PFN_v);

@@ -90,10 +90,9 @@ RULES_STORAGE(g_teamRules2)
 RULES_STORAGE(g_teamRules3)
 
 // ---- SetupTeamCrash (0x5FB20) / SetupOnlineRace (0x5FD30).
-CRaceSetup g_crashSetup1P, g_crashSetup2P, g_onlineSetup;
+CRaceSetup g_crashSetup1P, g_onlineSetup;
 const char *g_gameDataFile = "Gamedata.bgd";
-CIdList g_trackList;
-void *volatile g_trackListAddr = &g_trackList;     // the game takes its address (loader)
+void *volatile g_trackListAddr = &g_race.trackList;     // the game takes its address (loader)
 __declspec(align(16)) char g_crashRulesStorage1[0x80];
 #pragma comment(linker, "/ALTERNATENAME:?g_crashRules1P@@3VCGameMode@@A=?g_crashRulesStorage1@@3PADA")
 __declspec(align(16)) char g_crashRulesStorage2[0x80];

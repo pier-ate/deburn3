@@ -75,11 +75,11 @@ struct CLapEvents
     CgsID tracks[5];                    // +0x30 (0x004D52A0)
 };
 
-// g_trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
+// g_race.trackList.Find (0x1575F0), inlined here: the index of a track id, or -1.
 static __forceinline int FindTrackIndexInList(CgsID id)
 {
-    for (int i = 0; i < g_trackList.count; i++) {
-        if (g_trackList.ids[i] == id)
+    for (int i = 0; i < g_race.trackList.count; i++) {
+        if (g_race.trackList.ids[i] == id)
             return i;
     }
     return -1;
@@ -463,8 +463,8 @@ CRaceSetup *__stdcall SetupSingleRace(CEventRequest *request, int stage)
         data->cars[2 + i] = request->m_cars[request->m_used + i];
         data->colours[2 + i] = request->m_colours[request->m_used + i];
     }
-    g_trackList.GetTrackPath(data->trackPath,
-        g_trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->id)]);
+    g_race.trackList.GetTrackPath(data->trackPath,
+        g_race.trackList.ids[FindTrackIndexInList(StageTable(request)[5 + stage]->id)]);
     sprintf(data->trackPath + strlen(data->trackPath), "%s", g_gameDataFile);
     data->event = StageTable(request)[5 + stage]->track;
     return &g_crashSetup1P;
@@ -519,7 +519,7 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
         data->event = request->m_firstEvent;
         break;
     }
-    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(data->track)]);
+    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_crashSetup1P;
 }
@@ -528,9 +528,9 @@ CRaceSetup *SetupMultiRace(CEventRequest *request)
 // The two-player race set-up (mode 2, rules other than the team crash): two local cars as team A.
 CRaceSetup *SetupTeamRace(CEventRequest *request)
 {
-    SRaceSetupData *data = g_crashSetup2P.Data();
+    SRaceSetupData *data = g_race.crashSetup2P.Data();
     memset(data, 0, sizeof(*data));
-    g_crashSetup2P.m_owner = g_onlineOwner;
+    g_race.crashSetup2P.m_owner = g_onlineOwner;
     request->m_used = 2;
     data->numA = 2;
     data->cars[0] = request->m_cars[0];
@@ -541,7 +541,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     CgsID track;
     switch (request->m_rules[1]) {
     case 0:
-        g_crashSetup2P.m_mode = &g_teamRules0;
+        g_race.crashSetup2P.m_mode = &g_teamRules0;
         data->numB = request->NumOpponents();
         if (data->numB > 4)
             data->numB = 4;
@@ -556,7 +556,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
                              request->WorldEnvValue(), true);
         break;
     case 1:
-        g_crashSetup2P.m_mode = &g_teamRules1;
+        g_race.crashSetup2P.m_mode = &g_teamRules1;
         data->numB = Min(request->NumOpponents(), 4);
         for (int i = 0; i < data->numB; i++) {
             data->cars[2 + i] = request->m_cars[request->m_used + i];
@@ -567,7 +567,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         data->event = CgsIDFromString("OffRRgeF");
         break;
     case 2:
-        g_crashSetup2P.m_mode = &g_teamRules2;
+        g_race.crashSetup2P.m_mode = &g_teamRules2;
         data->numB = 0;
         data->flag = true;
         track = request->m_track;
@@ -575,7 +575,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         data->event = request->m_firstEvent;
         break;
     case 3:
-        g_crashSetup2P.m_mode = &g_teamRules3;
+        g_race.crashSetup2P.m_mode = &g_teamRules3;
         data->numB = 0;
         data->flag = true;
         track = request->m_track;
@@ -586,20 +586,24 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
         track = data->track;
         break;
     }
-    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(track)]);
+    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(track)]);
     strcat(data->trackPath, g_gameDataFile);
-    return &g_crashSetup2P;
+    return &g_race.crashSetup2P;
 }
 
-// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address; sv47_03 also tried: escaping g_crashSetup1P/2P in the driver, g_trackList defined in a non-/GL file (both no change), event stored before track (worse); esc129: CONFIRMED the alias cause: the set-up addressed as `(CRaceSetup *)((char *)&g_trackList + (0x4D4798 - 0x4D3000))` (one base symbol with the count) gives MATCH, but costs SetupMultiRace 0x5F4A0 its MATCH (lo/hi track loads swap, score 2; rebasing 0x5F4A0's data too: 10), so not kept; the real fix is probably g_trackList and the set-ups as members of g_race (0x4A71A0 spans them); own-pointer event stores, int pairs: 8; best score 8)
+// FUNCTION: 0x0005fb20
+// esc131: matches with the track list and the two-player set-up as members of g_race
+// (g_race.trackList, g_race.crashSetup2P), as in the game. As separate globals g_trackList.count
+// was loaded between the two halves of the data->event store (score 8; esc129 found the alias
+// cause, esc130 the member recipe). g_crashSetup1P must stay its own symbol for 0x5F4A0.
 // The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
 // the first one's track is loaded.
 CRaceSetup *SetupTeamCrash(CEventRequest *request)
 {
     CRaceSetup *setup;
     if (request->m_twoPlayers) {
-        setup = &g_crashSetup2P;
-        g_crashSetup2P.m_mode = &g_crashRules2P;
+        setup = &g_race.crashSetup2P;
+        g_race.crashSetup2P.m_mode = &g_crashRules2P;
         request->m_used = 2;
     } else {
         setup = &g_crashSetup1P;
@@ -634,7 +638,7 @@ CRaceSetup *SetupTeamCrash(CEventRequest *request)
     data->numB = 0;
     data->track = request->m_track;
     data->event = request->m_firstEvent;
-    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(data->track)]);
+    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return setup;
 }
@@ -698,7 +702,7 @@ CRaceSetup *SetupOnlineRace(CEventRequest *request)
         request->m_177 = false;
         g_onlineSetup.m_mode->V51();
     }
-    g_trackList.GetTrackPath(data->trackPath, g_trackList.ids[FindTrackIndexInList(data->track)]);
+    g_race.trackList.GetTrackPath(data->trackPath, g_race.trackList.ids[FindTrackIndexInList(data->track)]);
     strcat(data->trackPath, g_gameDataFile);
     return &g_onlineSetup;
 }
