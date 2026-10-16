@@ -204,25 +204,32 @@ void FlowState170_Mode3(int result, C_vt_003AC170 *state)
     }
 }
 
-// FUNCTION: 0x0006e370 (NONMATCHING block order, see below)
-// Not a convention problem: block order differs (game: dec/je case1; sub 2/jne end; case-3 body falls through; then the m_18 memory-compare chain, jne back to case 3).
-// Ours (volatile compares match the chain form) puts case 3 after `je` to the end. tried: switch fallthrough, if/else-if, volatile reads, nested switch, goto into case 3, regrouped ifs, case-3-first switch + goto, if(result==1) form.
+static inline bool FlowState170_LinkDown()
+{
+    volatile int &state = g_xnetLink.m_18;
+    if (state == 4) return true;
+    if (state == 6) return true;
+    if (state == 3) return true;
+    if (state == 5) return true;
+    return false;
+}
+
+// FUNCTION: 0x0006e370 (NONMATCHING default `jne` lands on the case-3 ret copy, game's on the final ret; tried: inline bool helper with returns + switch fallthrough (63 -> 1), return/break per arm, default: break, if/else in case 1 (7), if/else-if form (79); suspect: which identical ret copy the default edge picks; best score 1)
+// The m_18 chain is an inlined bool helper with per-test returns (esc23) reading the field as volatile (the game reloads it per compare).
 // Sub-state 4.
 void FlowState170_Mode4(int result)
 {
     switch (result) {
+    case 1:
+        if (FlowState170_LinkDown()) {
+            g_netSession.Func_FC9F0();
+            reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
+            reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
+            break;
+        }
     case 3:
-    lbl3:
         g_netSession.Func_FC9F0();
         g_menuFlow.SetState(kState_610, 0);
-        break;
-    case 1:
-        if (!(*(volatile int *)&g_xnetLink.m_18 == 4 || *(volatile int *)&g_xnetLink.m_18 == 6 ||
-              *(volatile int *)&g_xnetLink.m_18 == 3 || *(volatile int *)&g_xnetLink.m_18 == 5))
-            goto lbl3;
-        g_netSession.Func_FC9F0();
-        reinterpret_cast<char *>(&g_race)[0x2E1D8] = 1;                  // 0x4D5378
-        reinterpret_cast<char *>(&g_netSession)[0x30DCB] = 1;            // 0x5A374B
         break;
     }
 }
