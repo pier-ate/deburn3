@@ -940,9 +940,7 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
 }
 
-// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING g_feTextureId loaded before the byte stores (as 0xED090) and the anchor pointer is reloaded from its stack slot instead of kept in EDI after SetupAnchoredRect; frame size, stack slots, call args and return match; tried: separate vs scoped locals, head.x before the CharPos call, back = *size, bool return)
-// Builds the text box: a text sprite plus two panels (a backdrop below the first character row
-// and a one-row strip), sized from the laid-out text.
+// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING scheduling only: push root before its [ebp+8] spill, and the second `back = *size` stores y before x; tried: explicit x/y copy, CVec2 ctor copy, cs/back/head scopes, text local, root load first; suspect: scheduler tie; best score 8)
 bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     const CVec2 *anchor = (const CVec2 *)a;
@@ -953,30 +951,31 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
     int root = g_feTexDict.m_textureId;
     m_flags = 5;
     Raw<int>(0x1C) = 0;
-    CFeSpriteDef *text = g_feTexDict.Alloc(root, m_layer + 1);
-    m_0c = text;
-    text->SetupAnchoredRect(size, pivot, d, anchor, &g_feBackdropColour);
+    m_0c = g_feTexDict.Alloc(root, m_layer + 1);
+    ((CFeSpriteDef *)m_0c)->SetupAnchoredRect(size, pivot, d, anchor, &g_feBackdropColour);
+    CVec2 cs;
+    CVec2 back;
     {
         CVec2 head;
         head.x = anchor->x;
         CVec2 pos;
-        FeTextCharPos(text, &pos, 1);
-        head.y = pos.y;
-        CVec2 back = *size;
-        back.y = back.y - (pos.y - anchor->y);
-        CVec2 zero(0.0f, 0.0f);
+        head.y = FeTextCharPos((CFeSpriteDef *)m_0c, &pos, 1)->y;
+        back = *size;
+        back.y = back.y - (head.y - anchor->y);
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         m_10 = (int)panel;
-        panel->SetupPanelEx(&head, &zero, &back, 0x1E, 0);
+        pos.x = 0.0f;
+        pos.y = 0.0f;
+        panel->SetupPanelEx(&head, &pos, &back, 0x1E, 0);
     }
     {
-        CVec2 row = *size;
-        CVec2 cs;
-        row.y = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0)->y;
+        back = *size;
+        CVec2 *r = FeTextCharSize((CFeSpriteDef *)m_0c, &cs, 0);
+        back.y = r->y;
         CFeSpriteSetup *strip = (CFeSpriteSetup *)g_feTexDict.Alloc(root, m_layer);
         Raw<CFeSpriteSetup *>(0x14) = strip;
         CVec2 zero(0.0f, 0.0f);
-        strip->SetupPanelEx(anchor, &zero, &row, 0x1D, 0);
+        strip->SetupPanelEx(anchor, &zero, &back, 0x1D, 0);
     }
     return true;
 }
