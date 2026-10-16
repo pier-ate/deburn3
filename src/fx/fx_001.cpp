@@ -301,7 +301,7 @@ static inline float FxSignOne(float x)
     return *(float *)&u;
 }
 
-// FUNCTION: 0x0017a8b0 (NONMATCHING only the store schedule: ours moves the 0x22E/0x330.. integer stores above the 0x1C0..0x21C float stores (the game keeps source order); convention, registers and the rep stosd tail match; tried: memset tail (gives fx=EDX: the zeroing loop must stay a loop), loops for the runs, a shared zero CVec4)
+// FUNCTION: 0x0017a8b0
 // Resets the crash-summary recorder (fx=EAX): the 16-record ring (type 0x1F = empty), the counters, the
 // timers (-1 = not started) and the per-axis/landing statistics.
 void Func_17A8B0(CModelFx *obj)
@@ -365,16 +365,8 @@ void Func_17A8B0(CModelFx *obj)
     FXF(float, 0x1D4) = 0.0f;
     FXF(float, 0x1D8) = 0.0f;
     FXF(CVec4, 0x1E0).v = _mm_setzero_ps();
-    FXF(float, 0x1F8) = 0.0f;
-    FXF(float, 0x1FC) = 0.0f;
-    FXF(float, 0x200) = 0.0f;
-    FXF(float, 0x204) = 0.0f;
-    FXF(float, 0x208) = 0.0f;
-    FXF(float, 0x20C) = 0.0f;
-    FXF(float, 0x210) = 0.0f;
-    FXF(float, 0x214) = 0.0f;
-    FXF(float, 0x218) = 0.0f;
-    FXF(float, 0x21C) = 0.0f;
+    for (int i = 0; i < 10; i++)
+        FXF(float, 0x1F8 + i * 4) = 0.0f;
     FXF(char, 0x22E) = 0;
     FXF(int, 0x330) = 0;
     FXF(int, 0x334) = 0;
