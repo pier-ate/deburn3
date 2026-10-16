@@ -115,16 +115,16 @@ static __forceinline CNetPlayer *FindSender(CNetSession *session, int id)
     return 0;
 }
 
-// FUNCTION: 0x000fe170 (NONMATCHING only lea edx,[edi+ecx] vs ours [ecx+edi] for the Receive buffer; tried: g+off / off+g both score 1, block/nested/early-return forms; FindSender in FindPlayer 0x1B7E70 for-loop shape fixed the ESI/EDI swap 7->1; suspect: buffer address expression form; best score 1)
+// FUNCTION: 0x000fe170
 // Copies a snapshot block into the shared buffer, once per newer offset from the sender.
 void HandleSnapBlock(CNetMsgData *msg, int unused, CNetSession *session)
 {
-    int off;
     CNetPlayer *player = FindSender(session, msg->seq);
-    if (g_snapshotInData && player) {
-        off = msg->offset;
+    char *buf = g_snapshotInData;
+    if (buf && player) {
+        int off = msg->offset;
         if (off > player->m_4FC) {
-            msg->Receive(g_snapshotInData + off);
+            msg->Receive(buf + off);
             player->m_4FC = off;
         }
     }
