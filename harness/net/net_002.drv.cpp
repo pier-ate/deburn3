@@ -35,6 +35,7 @@ CGraphicsManager g_graphicsManager;
 C2DTexture    *g_2dTexture;
 unsigned int   g_2dBatchCount;
 C2DTexture    *g_2dBoundTexture;
+void *volatile harness_escape_view[] = { &g_feViewPasses, &g_feViewRecord, &g_feView };
 void CLink::V00() {}
 void CLink::V01() {}
 void CLink::V02() {}

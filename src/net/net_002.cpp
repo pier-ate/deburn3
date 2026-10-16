@@ -16,7 +16,7 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = DrawFePanel;
 }
 
-// FUNCTION: 0x000fac70 (NONMATCHING boundary now fixed (bounds on the stack: driver PIN_FUNC, the game stores the address as a draw callback; PassA record in EBX, RenderWater this=ESI/pass=EDI stand-ins); only the entry push of EBX remains: the game pushes EBX/ESI/EDI up front, ours pushes EBX lazily around the two pass calls (Lazy saves); tried: memcpy/struct copy/float loop, CONV_STACK)
+// FUNCTION: 0x000fac70 (NONMATCHING only the EBX save differs: the game pushes EBX at entry, ours pushes it lazily around the FeViewPassA/B calls; the six explicit bounds stores and the escaped g_feViewPasses/g_feViewRecord/g_feView in the driver fixed everything else; tried: memcpy, struct copy, nested ifs, aligned PassA stand-in; suspect: shrink-wrapping (Lazy saves, unexplained); best score 20)
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;
@@ -25,7 +25,12 @@ void FeEndView(int unused, const CFeBounds *bounds)
     Finish2D();
     rec->header[0] = g_feViewHeader[0];
     rec->header[1] = g_feViewHeader[1];
-    memcpy(&rec->bounds, bounds, sizeof(rec->bounds));
+    rec->bounds.v[0] = bounds->v[0];
+    rec->bounds.v[1] = bounds->v[1];
+    rec->bounds.v[2] = bounds->v[2];
+    rec->bounds.v[3] = bounds->v[3];
+    rec->bounds.v[4] = bounds->v[4];
+    rec->bounds.v[5] = bounds->v[5];
     rec->m_20 = 0.0f;
     rec->m_24 = 0.0f;
     rec->m_28 = 0.0f;
