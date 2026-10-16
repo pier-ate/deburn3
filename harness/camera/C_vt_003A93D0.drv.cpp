@@ -92,11 +92,15 @@ unsigned KeyUpdate(CKeyObj *o, unsigned arg, CKeyCtx *ctx)
 // 0x1630D0: pos in EAX, stream in ECX, hidden return slot on the stack, caller-pop.
 CVec4 SnapToGround(const CVec4 *pos, int stream)
 {
-    ALIGN_NEED();
-    g_sink = stream;
-    g_fp();
     CVec4 r;
     r.v = pos->v;
+    g_sink <<= stream;
+    ALIGN_NEED();
+    int a = g_sink2, b = g_sink3, c = g_sink;
+    g_fp();
+    g_sink2 = a; g_sink3 = b; g_sink = c;
+    g_fp();
+    g_sink2 = a; g_sink3 = b; g_sink = c;
     return r;
 }
 void C_vt_003A93D0::V01() { g_sink = 1; }

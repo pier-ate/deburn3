@@ -71,7 +71,7 @@ void Solve(const CMatrix *basis, CVec4 *out, const CVec4 *dir, float f, float g)
     out->v = TransformPoint(m, p).v;
 }
 
-// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING: registers, stack args, callees and calls match; the game keeps &m_a0 in EBX and takes &m_mat.row[3] into ESI only after the TransformPoint call, ours hoists that pointer into EBX/ESI before the call and drops the m_a0 pointer, which shifts the register moves and scheduling around the stores; tried: owner/mode declaration order (no effect: mode lands in EAX once m_owner is volatile), pointer local p for row[3] with/without an a0 pointer, direct &m_mat.row[3] at each use)
+// FUNCTION: 0x00159d60 ?Start@CCamRig@@QAEXPAUCRigOwner@@HPBUCVec4@@HMHH_N@Z (NONMATCHING: only the lea ebx,&m_a0 / lea esi,&row[3] placement differs: ours forms them before the first store through them, the game after; tried: owner/mode declaration order, pointer locals for a0/row[3], rp-pointer join of both arms (worse); kept: c4 copy local before the branch, SnapToGround result copied straight from the call, harness SnapToGround stand-in fixed to pos=EAX/stream=ECX/stack slot; suspect: scheduling of the lea vs the store, maybe m_a0/row[3] written through a helper; best score 22)
 // Starts the rig on a subject: stores the mode, owner and look point, builds the basis through the
 // camera control (Select), puts the rig matrix at the transformed look point, and drops that point to
 // the ground (through the key line when `flag` is set); then hands `b` on.
@@ -102,20 +102,19 @@ void CCamRig::Start(CRigOwner *owner, int mode, const CVec4 *pos, int a, float f
     m_mat.row[1].v = g_vecY.v;
     m_mat.row[2].v = g_vecZ.v;
     m_mat.row[3].v = g_vecOrigin.v;
-    CVec4 *a0 = &m_a0;
-    m_mat.row[3].v = TransformPoint(m_look, *a0).v;
     CVec4 *p = &m_mat.row[3];
+    p->v = TransformPoint(m_look, m_a0).v;
+    int c4 = v->m_c4;
     CVec4 r;
     if (v->m_d0) {
-        CFlowRecord *rec = &g_flowRecords[v->m_c4];
+        CFlowRecord *rec = &g_flowRecords[c4];
         CKeyObj *ko = rec->m_entries[rec->m_cur].m_car->m_driver;
         CVec4 tmp;
         r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
     } else {
-        CVec4 g = SnapToGround(p, v->m_c4);
-        r.v = g.v;
+        r.v = SnapToGround(p, c4).v;
     }
-    p->y = a0->y + r.y;
+    m_mat.row[3].y = m_a0.y + r.y;
     Resume(*(float *)&b);
 }
 
