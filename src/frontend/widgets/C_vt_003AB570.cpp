@@ -60,7 +60,7 @@ const unsigned short * __stdcall ModeTextOff(int index, int mode, C_vt_003AB570 
     return (const unsigned short *)(tmp2);
 }
 
-// FUNCTION: 0x000d6250 (NONMATCHING two loads swapped: orig loads the text id (g_modeTextIdsOn0[10+i]) before g_textBank->strings, ours the strings pointer first; tried: id local, bank local before id, strings local, index order, pointer base, inline TextString(id), ModeTextOn call, forceinline switch copy of ModeTextOn, separate const/non-const id table at 0x39DE18, bigger harness table, id load before the slot store (7: the store pins the g_textBank load); suspect: scheduler tie-break, maybe the driver/escape context; best score 6; needs PIN_METHOD for this=ECX in the driver)
+// FUNCTION: 0x000d6250 (NONMATCHING two loads swapped: orig loads the text id (g_modeTextIdsOn0[10+i]) before g_textBank->strings, ours the strings pointer first; tried: id local, bank local before id, strings local, index order, pointer base, inline TextString(id), ModeTextOn call, forceinline switch copy of ModeTextOn, separate const/non-const id table at 0x39DE18, bigger harness table, id load before the slot store (7: the store pins the g_textBank load), sv66_06: swapped-operand index `*(id + strings)`, int address arithmetic, i=10..19 loop, need local first, format declared early, slot computed after the guard (all 6), slots++ in the store / slots[i] (worse); suspect: scheduler tie-break, maybe the driver/escape context; best score 6; needs PIN_METHOD for this=ECX in the driver)
 // Formats the ten milestone texts (text id of the list at g_modeTextIdsOn0 + 10, the needed amount
 // as its argument) into one block of the text heap, once.
 void C_vt_003AB570::BuildMilestoneTexts()
