@@ -22,7 +22,7 @@ enum { NAME_CAPACITY = 9 };
 
 extern CViewSlot g_viewSlots[2];                // 0x004CFAD0 (stride 0x24)
 
-// FUNCTION: 0x0007a6c0 (NONMATCHING the first 230 lines match (frame via CONV_ALIGN_NEED, keyboard arms, Up arm); the Down arm's `Func_141400(); return` is jump-threaded into the Up arm's identical block (`jne` back to it) where the game keeps its own copy with its own epilogue, shifting the rest by 12 bytes; tried: && vs nested ifs, CONV_ALIGN_OBJ (wrong frame: ebp not allocatable), movzx byte switch)
+// FUNCTION: 0x0007a6c0 (NONMATCHING the first 230 lines match (frame via CONV_ALIGN_NEED, keyboard arms, Up arm); the Down arm's `Func_141400(); return` is cross-jumped into the tail of the Up arm's block (`jne` back to its `mov eax,g_sfx`) where the game keeps its own copy with its own epilogue, shifting the rest by 12 bytes; tried: && vs nested ifs, if/else-if chain over Up/Down/rest (same 63), CONV_ALIGN_OBJ (wrong frame: ebp not allocatable), movzx byte switch; untested: bool flag `moved = Next(); if (moved)`, copy local in the Up arm, goto to a shared end label, two ICF-folded sound functions; suspect: the two arms' tails differed at IL level in the original; best score 63)
 // Slot 0 (phase 5): drives the on-screen keyboard (widget g_widgetMgr+0xF40) while it is up,
 // else the two name fields: up/down choose the field, accept starts editing it (or, on the last
 // one, copies the names into the view slots and the profile and leaves), back leaves.
