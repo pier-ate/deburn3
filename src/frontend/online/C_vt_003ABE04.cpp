@@ -195,7 +195,7 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
     TagFieldSetString(buf, size, tag, value);
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper; sv62_02: TagFieldSetString(TagFieldClear(rec),..) 55 and cost 0x977D0, arms swapped `m_mode != 1` 68, plain `g_lobbyRecord[0] = 0;` statement 79/79 insns but this=EBX + cost 0x977D0 MATCH 55; suspect: the hoisted push is IL head-merging the inline form allows; best score 27. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {
