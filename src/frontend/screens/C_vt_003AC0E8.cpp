@@ -61,7 +61,7 @@ void CPopupView::Notify(int id)
     }
 }
 
-// FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ (NONMATCHING: one adjacent-instruction order: the game sets edx=3 before `push this` (0x550CB0) for Func_D4700, ours pushes this first; everything else identical; tried: default: return, local pointer to the widget (worse), int c local, 0x108ULL, static __forceinline release+show helper (18); suspect: scheduler tie, the same edx-first order appears only at 0x70937/0x709AA in 0x709E0's TU; best score 8)
+// FUNCTION: 0x00070ed0 ?Start@CPopupView@@QAEXXZ
 // Shows the current prompt text for m_result (0/1 the question, 2 and 3 the results, 4 the
 // not-enough-space message with the missing amount) in the big prompt widget.
 void CPopupView::Start()
@@ -77,23 +77,27 @@ void CPopupView::Start()
         return;
     case 2:
         g_widgetMgr.m_w68F0.Func_D0890(false, 4, g_textBank->strings[0x8B8], 0, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
         break;
     case 3: {
         int missing = g_saveSpaceNeeded - g_saveDevice.m_freeClusters;
         g_saveSpaceFree = g_saveDevice.m_freeClusters;
         FormatInt(&missing, g_fe_467730[1], g_textBank->strings[0x84]);
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_fe_467730[1], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
         break;
     }
     case 4:
         g_widgetMgr.m_w68F0.Func_D0890(false, 1, g_textBank->strings[0x86], 1, 0);
+        if (g_widgetMgr.m_w0D80.m_active)
+            g_widgetMgr.m_w0D80.Release();
+        g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
         break;
-    default:
-        return;
     }
-    if (g_widgetMgr.m_w0D80.m_active)
-        g_widgetMgr.m_w0D80.Release();
-    g_widgetMgr.m_w0D80.Func_D4700(0x108, 3);
 }
 
 // FUNCTION: 0x00070cb0 ?Slot0@C_vt_003AC0E8@@UAEXXZ

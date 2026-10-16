@@ -1,4 +1,5 @@
 // Harness driver for src/frontend/screens/C_vt_003AC0E8.cpp.
+#define SS_R7B
 #define SS_GLOBALS
 #define SS_FADE
 #define SS_OPEN
@@ -82,19 +83,9 @@ void FormatInt(const int *value, UTF16 *dst, const UTF16 *fmt)
     g_ssSink[25] = (int)dst + (int)fmt;
 }
 // 0xD1440 C_vt_003AB538::Release (virtual slot 1, called directly: this=ECX).
-void C_vt_003AB538::Release()
-{
-    g_ssSink[3] = g_ssSink[4] << (int)this;     // this=ECX (shift count)
-    m_active = false;
-    g_ssClob();
-}
+void C_vt_003AB538::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }
 // 0xD5AD0 C_vt_003AB5D0::Release (this=ECX).
-void C_vt_003AB5D0::Release()
-{
-    g_ssSink[3] = g_ssSink[4] << (int)this;     // this=ECX (shift count)
-    m_active = false;
-    g_ssClob();
-}
+void C_vt_003AB5D0::Release() { ALIGN_NEED(); g_ssSink[4] = 1; ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB538::Slot0(int arg) {}
 void C_vt_003AB5D0::Slot0(int arg) {}
 // 0xD0890 C_vt_003AB538::Func_D0890: this=EBX, flag=CL, four arguments on the stack, ret 0x10.
