@@ -104,6 +104,7 @@ def scan(out_path, jobs=4):
             by_tu[p[3].replace("\\", "/")].append((int(p[1], 16), int(p[0]), int(p[2])))
     orig = Xbe(repo_paths.orig("default.xbe"))
     ostarts = harness.original_function_starts()
+    shapes = {}   # differing block shape -> [(function va, block va, tu)]
 
     def one(tu):
         src = os.path.join(ROOT, "src", tu)
@@ -120,6 +121,8 @@ def scan(out_path, jobs=4):
             if r["score"] == 0:
                 continue   # matches now (scores.tsv is older than the tree)
             nsame, nb_o, nb_n = r["same"], r["ob"], r["nb"]
+            for sh, addr in r["diff_shapes"]:
+                shapes.setdefault(sh, []).append((va, addr, tu))
             flag = "mapping-only" if nsame == nb_o == nb_n else ""
             if r.get("tail_lost"):
                 flag = (flag + " " if flag else "") + f"tail-call-lost:{r['tail_lost']}"
@@ -135,6 +138,16 @@ def scan(out_path, jobs=4):
     with open(out_path, "w") as f:
         f.write("va\tscore\tsize\tblocks_same\tblocks\tflag\ttu\n" + "\n".join(lines) + "\n")
     print(f"{sum('tail-call-lost' in l for l in lines)} with a tail call the game makes and ours doesn't")
+    # clusters: a differing block shape (>= 5 instructions) in 3+ functions = one inlined helper or idiom that
+    # differs the same way everywhere; one fix may close them all
+    cl = sorted(((sh, v) for sh, v in shapes.items() if len({x[0] for x in v}) >= 3), key=lambda kv: -len(kv[1]))
+    cpath = os.path.splitext(out_path)[0] + "_clusters.txt"
+    with open(cpath, "w") as f:
+        for sh, v in cl:
+            f.write(f"{len({x[0] for x in v})} functions, {len(sh)} insns: {' '.join(s.split(':')[0] for s in sh)}\n")
+            for va, addr, tu in v:
+                f.write(f"    {va:#010x} block {addr:#x}  {tu}\n")
+    print(f"{len(cl)} differing block shapes shared by 3+ functions -> {os.path.relpath(cpath, ROOT)}")
     mo = sum("mapping-only" in l for l in lines)
     half = sum(1 for l in lines if key(l) <= -0.5)
     print(f"{len(lines)} functions: {mo} mapping-only (every block identical), {half} with at least half their blocks "
@@ -186,13 +199,22 @@ def analyze(va, ctx, orig, ostarts):
     ob, nb = blocks(o), blocks(n)
     sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
     sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
-    same = 0
+    same, differing = 0, []
+    paired = set()
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         for i, j in zip(range(i1, i2), range(j1, j2)):
+            paired.add(i)
             if block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
                 same += 1
+            else:
+                differing.append(i)
+    differing += [i for i in range(len(ob)) if i not in paired]
+    # the original's differing blocks by instruction shape (mnemonics + operand kinds): the same inlined helper
+    # differs the same way in many functions (esc112's fader block: ~10), and --clusters groups them
+    shape = lambda i: tuple(f"{x.mnemonic}:{','.join(str(op.type) for op in x.operands)}" for x in o[ob[i][0]:ob[i][1]])
     return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0], score=total,
-                tail_lost=max(0, ext_jmp(o, olo, ohi) - ext_jmp(n, nlo, nhi)))
+                tail_lost=max(0, ext_jmp(o, olo, ohi) - ext_jmp(n, nlo, nhi)),
+                diff_shapes=[(shape(i), o[ob[i][0]].address) for i in differing if ob[i][1] - ob[i][0] >= 5])
 
 
 def main():
