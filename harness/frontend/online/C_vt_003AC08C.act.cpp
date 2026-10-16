@@ -144,12 +144,14 @@ void CNetSession::Func_1B7CC0()
     g_a8Sink[8] = m_localPlayerId;
 }
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX, size on the stack.
+static void __fastcall U8Sink(int a, int b) { g_a8Sink[10] = a + b; g_a8Clob(); }
+PIN_FUNC(U8Sink);
 void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
 {
     ALIGN_NEED();
     CONV_STACK(size);
-    g_a8Esc[2] = (void *)src;
     g_a8Esc[3] = dst;
+    g_a8Esc[2] = (void *)src;
     g_a8Sink[9] = size;
-    g_a8Clob();
+    U8Sink(size, (int)src);
 }

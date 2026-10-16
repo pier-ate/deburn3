@@ -99,7 +99,7 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
     return true;
 }
 
-// FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z (NONMATCHING the game has a dead `push ecx`/`pop ecx` pad (aligned mode) and reads m_filled back for m_count after the m_last store (m_last from the register); ours has no pad; tried: ALIGN_NEED in the Utf8ToUnicode stand-in, CFeListPos view of m_pos/m_last)
+// FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z (NONMATCHING the game reloads m_filled for m_count and for the ==100 test, ours keeps it in EAX; pad and Utf8ToUnicode regs fixed in the harness - ALIGN_TAKE + dst=EAX/src=EDX stand-in; tried: CFeListPos view, n = ++m_filled local; suspect: m_pos/m_last stored through an aliasing helper/pointer; best score 10)
 // ListBuddies callback: appends one entry; stops (false) when the list is full.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
@@ -109,10 +109,10 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
     s->m_entries[s->m_filled].a = a;
     s->m_entries[s->m_filled].b = b;
     Utf8ToUnicode(name, s->m_rows[s->m_filled], 0x10);
-    s->m_filled++;
-    if (s->m_filled > s->m_count) {
+    int n = ++s->m_filled;
+    if (n > s->m_count) {
         s->m_pos = 0;
-        s->m_last = (unsigned short)s->m_filled;
+        s->m_last = (unsigned short)n;
         s->m_count = s->m_filled;
     }
     if (s->m_filled == 100) {

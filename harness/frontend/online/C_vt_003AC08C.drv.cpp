@@ -23,6 +23,7 @@ unsigned short g_minusStorage[2] = { '-', 0 };
 #define ONL_LIST_PREV
 #define ONL_REL_AB5D0
 #include "online_standins.h"
+#include "common/align.h"
 
 // 0xA4CB0's input queries (as harness/frontend/online/C_vt_003ABF9C.input.cpp): MenuAccept
 // this=ESI player=AL; MenuBack/Up/Down/Pressed10 this=EDX player=AL.
@@ -57,6 +58,7 @@ __declspec(noinline) void ActivateCaller()
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     ActivateCaller();
+    ALIGN_TAKE(g_alignTaken = (void *)&OnlineListEntryCb);   // R7c: the game takes it in aligned mode (pad)
     g_screenAC08C.RefreshCounts();      // this in ESI: called from 0xA4CB0 and the callback
     CScreen *s = &g_screenAC08C;
     s->Slot0();                         // 0xA4CB0: virtual
