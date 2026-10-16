@@ -763,6 +763,11 @@ def session(k, tu, group, a, outdir, live=None):
     if syms:
         rep += ["", "Proposed config/symbols.csv rows:"] + syms
     os.makedirs(os.path.join(ROOT, "build", "reports"), exist_ok=True)
+    # shared headers the session edited: the gate fences a batch to its TUs plus the files its report names, so
+    # passing them to landbatch alone still failed as "outside the fence" (sv83: soundcore.standins.h blocked all 5)
+    headers = session_headers(outdir, name)
+    if headers:
+        rep += ["", "Files changed:"] + headers
     open(os.path.join(ROOT, "build", "reports", f"{name}.txt"), "w", encoding="utf-8").write("\n".join(rep) + "\n")
     landed = ""
     if live:
@@ -782,7 +787,6 @@ def session(k, tu, group, a, outdir, live=None):
         matched = [r[0] for r in rows if r[3] == "MATCH"]
         msg = (f"{name} ({model_used}, supervisor session): " + (f"+{len(matched)} MATCH: " + ", ".join(hex(v) for v in matched)
                if matched else "no match: " + ", ".join(hex(v) for v in vas) + " notes") + f" ({tu})")
-        headers = session_headers(outdir, name)
         with LAND_LOCK:   # (landbatch.py takes the cross-process lock itself: tools/landlock.py)
             for attempt in range(3):
                 r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "landbatch.py"), name, "-m", msg,
