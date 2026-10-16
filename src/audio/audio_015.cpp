@@ -1391,9 +1391,7 @@ static __forceinline void TrackLoopUpdate(CLayeredLoop *loop, bool active)
     loop->Update(active);
 }
 
-// FUNCTION: 0x0014c880  (NONMATCHING: CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT70, esc9) and MakeListenerMatrix reads it through EAX (`t = q.ToMatrix()`); left: the three row copies are scheduled as load/store pairs in the game, ours loads all three first, and a later voice block keeps the voice in EAX not ESI)
-// The per-frame update of the track audio (this=EBX): ticks the cue timers, copies the local
-// players' cameras to the listener table, and runs the crash/ambience voices.
+// FUNCTION: 0x0014c880  (NONMATCHING: CQuat::ToMatrix is called out of line as in the game under the driver's inlining budget (HARNESS-LINK /d2:-inlT70, esc9) and MakeListenerMatrix reads it through EAX (`t = q.ToMatrix()`); left: the three row copies are scheduled as load/store pairs in the game, ours loads all three first; the !active tail pushes 0 where the game pushes the active local; tried: voice re-read for SetParams + mode local (64->35), CLayeredLoop::Update stand-in this=ECX (35->31); suspect: the final Func_150E80 is one call the compiler tail-duplicated (try if/else-if + one call); best score 31)
 void CTrackAudio::Update()
 {
     CLink *cur = g_race.current;
@@ -1423,9 +1421,11 @@ void CTrackAudio::Update()
     Tick(At<unsigned char>(0x519));
     Tick(At<unsigned char>(0x51A));
     Tick(At<unsigned char>(0x51B));
-    if (cur && g_race.current->mode
-        && ((CModeSlot36 *)g_race.current->mode)->Slot36() == 3)
-        modeThree = true;
+    if (cur) {
+        CModeSlot36 *mode = (CModeSlot36 *)g_race.current->mode;
+        if (mode && mode->Slot36() == 3)
+            modeThree = true;
+    }
     for (int i = 0; i < g_raceState.numLocal; i++) {
         CRacer &racer = g_raceState.racerPool[i];
         if (*((char *)&racer + 0x18FA))
@@ -1459,7 +1459,7 @@ void CTrackAudio::Update()
                 params.m_x = carPos->x;
                 params.m_y = carPos->y;
                 params.m_z = carPos->z;
-                voice->SetParams(&params);
+                At<CVoice *>(0x874)->SetParams(&params);
             } else {
                 At<CVoice *>(0x874) = 0;
             }

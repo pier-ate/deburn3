@@ -139,10 +139,11 @@ void CTrackAudio::UpdateCarAlarms() { g_cs11 = m_numAlarms; g_fp(); g_cs11 = m_a
 void CLayeredLoop::Update(bool up)
 {
     g_cs9 = up;
+    g_cs13 <<= (int)this;             // pins this=ECX (game: mov ecx,esi at Update's call)
     extern const float g_k3A69C4;     // 0x3A69C4 object (core/rdataconst.h; defined in audio_015.drv.cpp)
     m_fade += g_k3A69C4;
-    g_fp();
     m_value = m_fade;
+    g_fp();
 }
 
 // 0x14E510 is defined in src/audio/audio_015.cpp.
