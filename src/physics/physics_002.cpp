@@ -1838,7 +1838,7 @@ static __forceinline float UnitSign(float x)
     return s.f;
 }
 
-// FUNCTION: 0x0012f8e0 (NONMATCHING the game spills abs/sign temporaries all through one slot ([esp+0xc]) with the 0.150 load before the first sign op and both signs in registers; we use two slots ([esp+8]/[esp+0xc]); convention, frame size and flow match; tried: asm abs + union, UnitSign helper, single union, single float via pointer, Abs() helper)
+// FUNCTION: 0x0012f8e0 (NONMATCHING the game spills abs/sign temporaries all through one slot ([esp+0xc]) with the 0.150 load before the first sign op and both signs in registers; we use two slots ([esp+8]/[esp+0xc]); convention, frame size and flow match; tried: asm abs + union, UnitSign helper, single union, single float via pointer, Abs() helper; esc116: sc before sd 39 -> 37; in-place pointer casts on d/cur 43, one union reused 39, a float[1] reused 39, by-value param in-place helper 39, nested calls in the compare 44: ours always folds the second sign into ucomiss's memory operand and packs the two unions into two slots)
 // For the four part types with a pose/model slot: when the slot's pose-vs-model offset is at
 // least 0.01 and its sign differs from the sign of the current direction (+0x150), the direction
 // block is cleared. True when it was cleared.
@@ -1850,8 +1850,8 @@ bool CPartDyn::Func_12F8E0(int type)
         if (0.01f > Abs(d))
             return false;
         float cur = m_150[0];
-        float sd = UnitSign(d);
         float sc = UnitSign(cur);
+        float sd = UnitSign(d);
         if (!(sd == sc)) {
             ((CVec4 *)m_150)->v = _mm_setzero_ps();
             return true;

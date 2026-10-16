@@ -283,7 +283,7 @@ struct CNetMsgPeers : CNetMsgHeader
     SPeerList list;             // +0x10
 };
 
-// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem] (4 bytes short, shifts every jump); the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8], >=/<=/!< orientations, float local for m_30DE4 (scoped too), explicit 8 id stores (93, worse); unsigned short clock compare fixed cmp cx,0xffff and the -1 ECX hoist; suspect: m_30DE4 read through an inline helper/float value kept in XMM0 web; best score 39)
+// FUNCTION: 0x000fde90 (NONMATCHING entry compare loads m_30DE4 into XMM0 then m_30D98 into XMM1 (comiss xmm1,xmm0) where mine does comiss xmm0,[mem] (4 bytes short, shifts every jump); the player stores of ids[] are scheduled in a different order (orig: load/store pairs ascending); tried: SPeerList struct local, scalar locals, struct{id,time}+int ids[8], >=/<=/!< orientations, float local for m_30DE4 (scoped too), explicit 8 id stores (93, worse); unsigned short clock compare fixed cmp cx,0xffff and the -1 ECX hoist; suspect: m_30DE4 read through an inline helper/float value kept in XMM0 web; esc116: the ids copy through `int *d = dst->ids` keeps the game's ascending load/store pairs (39 -> 24); entry compare still folds: both-float locals with !(now < last) 41, a forceinline by-value helper 39, !(DE4 > D98) 41)
 // A peer list arrived (cdecl: msg, unused, session): remember it for every player that is not in
 // it, and if it is newer than the session's own clock drop back to the lobby menu.
 void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
@@ -340,10 +340,12 @@ void HandlePeerList(CNetMsgPeers *msg, int unused, CNetSession *session)
             j++;
         } while (j < 8);
         if (!(p->m_bd0 & 1)) {
-            p->m_peers.id = list.id;
-            p->m_peers.time = list.time;
+            SPeerList *dst = &p->m_peers;
+            dst->id = list.id;
+            dst->time = list.time;
+            int *d = dst->ids;
             for (int k = 0; k < 8; k++)
-                p->m_peers.ids[k] = ids[k];
+                d[k] = ids[k];
             int clock = g_netClock;
             if ((unsigned short)clock == 0xFFFF)
                 clock = 0;

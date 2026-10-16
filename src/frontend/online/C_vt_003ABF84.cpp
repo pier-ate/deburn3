@@ -350,7 +350,7 @@ void __stdcall Func_96FE0(int row, int column)
     }
 }
 
-// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING prologue, calls, branch structure and all globals follow the disassembly; differs in: the m_49 test layout (game: test/je to the search loop placed after `xor eax,eax; jmp`, ours hoists `xor edx,edx` and jumps over the search), 0x96FE0's row arrives in EDX in the stand-in (game EAX), and the text-record copy is scheduled differently (game loads m_00 first and interleaves int moves of +0x10..+0x1C with the stores; the centre CVec2 lives at esp+0x18); tried: pointer loops with int-cast compares (jl now matches), int-typed copies of +0x10..+0x1C, if/else for the m_49 search)
+// FUNCTION: 0x00097520 ?Refresh@COnlineScreen3ABF84@@QAEXXZ (NONMATCHING esc116 94 -> 15: the text record's m_40 is copied as a float (game movss) and the copy is written in the game's store order; left: the game leaves the frame's lowest 8 bytes (q+8) unused and puts centre/name at q+0x10 sharing pivot's slot (ours q+8), and pushes Alloc's root before the pos stores; tried esc116: name in its own scope, pivot/pos declared first (69), centre at arm/function top (78), root before/between pivot and pos (15), pos after the widget flags (22), a dead CVec2 local (15); earlier: pointer loops with int-cast compares, int-typed copies of +0x10..+0x1C, if/else for the m_49 search)
 // Lays the sorted table out: the local player's row is shown first, and with the totals flag the
 // caption gets the sum of the first two scores, otherwise the first two players' names.
 void COnlineScreen3ABF84::Refresh()
@@ -391,21 +391,22 @@ void COnlineScreen3ABF84::Refresh()
         IntToWStr(dst, total, 0, g_thousandSep);
         CFeTextRecord &rec = g_fe_56D250;
         const CFeTextRecord &tmpl = g_fe_56D850;
+        // m_40 is copied as a float (movss) in the game; the store order is the game's.
         rec.m_00 = tmpl.m_00;
         *(int *)&rec.m_10 = *(const int *)&tmpl.m_10;
+        *(float *)&rec.m_40 = *(const float *)&tmpl.m_40;
         *(int *)&rec.m_14 = *(const int *)&tmpl.m_14;
         *(int *)&rec.m_18 = *(const int *)&tmpl.m_18;
         *(int *)&rec.m_1c = *(const int *)&tmpl.m_1c;
-        rec.m_40 = tmpl.m_40;
         CVec2 centre(0.0f, 0.5f);
         rec.m_38 = tmpl.m_38;
         rec.m_3c = tmpl.m_3c;
         rec.m_44 = tmpl.m_44;
         rec.m_4c = tmpl.m_4c;
+        rec.m_text = (const char *)g_fe_4682E8;
         *(int *)&rec.m_30 = *(const int *)&centre.x;
         *(int *)&rec.m_34 = *(const int *)&centre.y;
         rec.m_20 = g_feCaptionColour;
-        rec.m_text = (const char *)g_fe_4682E8;
         g_fe_4678E0.draw = (void *)DrawFeCellTextXformA;
         g_fe_4678E0.record = &rec;
         g_fe_4678E0.xform = (void *)FeDrawCellTextA;

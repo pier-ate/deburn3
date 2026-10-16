@@ -3856,3 +3856,35 @@ source order, look at the loads that FOLLOW it in the same basic block: globals 
 (table/struct members) but ours defines as private scalars let our scheduler reorder the stores. Fix the
 globals' declaration (array/struct member), not the block. Not applied in src/ yet: it needs the real layout of
 the 0x5707xx float table.
+
+## esc116: block-level matching, seventh batch
+
+Report build/reports/esc116.txt. +1 MATCH (0x1706A0); 0x97520 94 -> 15, 0xFDE90 39 -> 24, 0x12F8E0 39 -> 37;
+0x16A360, 0x1C2110, 0x87F40, 0x14F3E0 unchanged.
+
+1. **esc110's byte-loop rule, a second case, on a float array.** C_vt_003B1204::Slot0 0x1706A0 clears
+   `float m_19e0[8]` with eight dword stores of a fresh `xor ecx,ecx` while every other zero store uses BL/EBX. A
+   float 0.0f loop gives movss stores (38); int/pointer/__int64 loops, eight statements, memset and struct copies
+   were all tried before. `for (i = 0; i < 0x20; i++) ((unsigned char *)m_19e0)[i] = 0;` (or a 0x10 short loop):
+   MATCH. So the fresh zero register marks a widened narrow loop whatever the field's declared type.
+2. **`a | b` of two globals: ours loads the SECOND operand first.** Same function: `(g_raceState.f0c |
+   g_raceState.f10) == 0` matched in instructions but tryfn's DATA? check showed `mov eax,[f10]; or eax,[f0c]`
+   where the game has `mov eax,[0x73A190 = f0c]; or eax,[f10]`. Writing `(f10 | f0c)` fixes it. Masked-address
+   diffs can't see this; read the DATA? lines on every MATCH.
+3. **A 4-byte field the game copies with movss is a float.** COnlineScreen3ABF84::Refresh 0x97520: the template
+   copy of CFeTextRecord (`g_fe_56D850` -> `g_fe_56D250`) moves m_40 by `movss xmm0,[0x56D890]`, the other dwords by
+   integer registers. CFeTextRecord declares `int m_40`. `*(float *)&rec.m_40 = *(const float *)&tmpl.m_40;`
+   plus the game's store order (m_00, m_10, m_40, m_14, m_18, m_1c, m_38, m_3c, m_44, m_4c, m_text, m_30, m_34,
+   m_20) gives 94 -> 23 -> 15. BoardShow 0x8BD20 also moves m_40 by movss (`movss xmm1,[0x56D890]; movss
+   [eax+0x40],xmm1`): the field is a float (merge item; 0x88CC0 MATCHes with the int copy, so the header type change
+   has to be checked against it).
+4. **An unrolled copy loop keeps ascending load/store pairs only through its own pointer.** HandlePeerList
+   0xFDE90: the game copies the eight peer ids `load k+1, store k` in ascending order; `p->m_peers.ids[k] = ids[k]`
+   let ours reorder the stores (same base, esc107 rule 1). `SPeerList *dst = &p->m_peers; int *d = dst->ids;
+   d[k] = ids[k];`: the block matches (39 -> 24).
+
+Not solved (attempts in the report): 0x16A360's false-epilogue placement is invariant over 14 source forms
+(early returns, chains, do/while break, nested ifs, `||` returns); 0x87F40's load order and 0x1C2110's
+g_2dTexture compare are scheduler ties that no statement order changes; 0x12F8E0 (the two sign unions pack into
+two slots and the second folds into ucomiss; 9 forms); 0x14F3E0's params.m_sound reload after Jitter is not the
+Play stand-in's const escape (a non-const `CSoundParams *volatile` escape changed nothing).

@@ -689,14 +689,14 @@ struct CAIDriverStartView
     int            m_2464;              // +0x2464
 };
 
-// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ (NONMATCHING the eight 0x19E0 dword stores: the game stores a separate xor ecx,ecx zero through [edi+disp]; best = float 0.0f loop: movss xmm0 stores, session load then in ECX not EDX; tried: int/ptr/__int64/int-cast loops, 8 statements, memset of field or pad = lea edx base, struct copy of {0} local or S8 value-init = and esp frame, if/else session arm, goto done, switch fallthrough; suspect: an inline helper or a type whose zero is a distinct constant from the BL/EBX int zero; best score 38)
+// FUNCTION: 0x001706a0 ?Slot0@C_vt_003B1204@@UAE_NXZ
 // Loads the model, then (once a race is set up) resets the driver's steering state and the
 // lane/boost tuning. Returns false if the model failed or the planner could not start.
 bool C_vt_003B1204::Slot0()
 {
     if (!((C_vt_003B11C8 *)this)->Func_18D0E0())
         return false;
-    if ((g_raceState.f0c | g_raceState.f10) == 0)
+    if ((g_raceState.f10 | g_raceState.f0c) == 0)
         goto done;
     CAIDriverStartView *v = (CAIDriverStartView *)this;
     switch (m_2464) {
@@ -720,8 +720,9 @@ bool C_vt_003B1204::Slot0()
     v->m_2454 = 0.0f;
     v->m_2458 = 0xFFFF;
     v->m_245a = 0xFFFF;
-    for (int i = 0; i < 8; i++)
-        v->m_19e0[i] = 0.0f;
+    // Cleared byte by byte (the compiler widens it to eight dword stores of a fresh zero: esc110/esc116).
+    for (int i = 0; i < 0x20; i++)
+        ((unsigned char *)v->m_19e0)[i] = 0;
     CSessionSlotObj *obj = ((CSnapSessionView *)g_session)->m_obj;
     if (obj)
         v->m_2450 = obj->Slot14();
