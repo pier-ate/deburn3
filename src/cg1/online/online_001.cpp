@@ -501,7 +501,7 @@ void CNetSession::Func_1B80C0(int key, const unsigned char *data, int size)
     e->done = false;
 }
 
-// FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 and keeps the pool pointer in ESI, the zero in EBP, -1 in EDI; ours bases at +0xA4 with other registers; tried: store orders (5), pointer walk, do-while)
+// FUNCTION: 0x001b81b0 (NONMATCHING the original strength-reduces to a base at +0xA8 = m_08, keeps stores in source order m_00,msg,m_04,m_08,done, zero in EBP, -1 in EDI; ours bases at +0xA4 and emits stores in field order; tried: store orders (5), pointer walk, do-while, direct s->m_out[i] indexing (not unrolled, this=EDX, 154), m_08-first/msg-first/chained -1 (worse); suspect: entry type or an inline per-entry reset helper; best score 54)
 void CNetSession::Func_1B81B0()
 {
     CNetSessionView *s = (CNetSessionView *)this;
