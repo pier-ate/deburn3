@@ -1461,7 +1461,7 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, co
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001309f0 (NONMATCHING 4 regalloc: TriProject's n arg set up in ECX not EAX, and the loop's next-normal reload uses EDX not ECX; tried: increments in the for header, `n = *normal++` (42), copy styles, stand-in clobber/register orders; suspect: our real TriProject 0x130700 loads its v0 stack param into EAX (game ECX), so n moves to ECX; fix TriProject's opener; best score 4)
+// FUNCTION: 0x001309f0 (NONMATCHING 4 regalloc: TriProject's n arg set up in ECX not EAX, and the loop's next-normal reload uses EDX not ECX; tried: increments in the for header, `n = *normal++` (42), copy styles, stand-in clobber/register orders; suspect: our real TriProject 0x130700 loads its v0 stack param into EAX (game ECX), so n moves to ECX; fix TriProject's opener; sv67_01 also tried: TriProject declared (n, v1, v2, out, ...) = 9, one-expression vertex sum and CONV_STACK after the sum = 4; best score 4)
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
 {
     float bestSq = 3.4028235e38f;
