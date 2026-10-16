@@ -28,7 +28,7 @@ public:
     float m_wait;                       // +0x1C time until the next pick
 };
 
-// FUNCTION: 0x00168d60  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX; tried: b70/b80 store order, m_wait stored per arm, int copy local, > instead of !<=, real Func_167CE0 body as stand-in; suspect: allocator tie, maybe a free-function/param-order shape; best score 2)
+// FUNCTION: 0x00168d60  (NONMATCHING: one register: the game reloads m_racer into EAX, this build into EDX; tried: b70/b80 store order, m_wait stored per arm, int copy local, > instead of !<=, real Func_167CE0 body as stand-in, free function (flow, self), racer/wait in an inner block, ternary store of m_wait; suspect: allocator tie, maybe IsNearZero helper (untried); best score 2)
 void C_vt_003A964C::PickNext(CPlayerFlow *flow)
 {
     CRacer *racer = g_raceState.racers[flow->m_racer];
