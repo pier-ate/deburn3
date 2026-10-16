@@ -117,7 +117,7 @@ struct SMovieGainData
     const char *cfg;                    // 0x3EAF50
     const char *group;                  // 0x3EAF54
 };
-SMovieGainData s_itemArg = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };
+SMovieGainData s_movieGainData = { "ovid\\movie.xwb", 0.5f, 0.5f, "../export/ValueDB/Sound/Movie.cfg", "Sound/Front End" };  // 0x3EAF44
 bool g_feGainsRegistered;               // 0x004A1D45 (g_fe_4A1D44+1: the two gains are registered once)
 
 extern const int g_carDescIds[NUM_CARS];    // 0x003A0508 (per car, the text bank id of its description)
@@ -131,9 +131,9 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
 {
     CCarUnlockView *v = (CCarUnlockView *)this;
     if (!g_feGainsRegistered) {
-        g_valueDB->m_registry.RegisterFloat("Intro Gain", s_itemArg.group, &s_itemArg.introGain, s_itemArg.cfg,
+        g_valueDB->m_registry.RegisterFloat("Intro Gain", s_movieGainData.group, &s_movieGainData.introGain, s_movieGainData.cfg,
                                             0, 0, 0, 0);
-        g_valueDB->m_registry.RegisterFloat("Movie Gain", s_itemArg.group, &s_itemArg.movieGain, s_itemArg.cfg,
+        g_valueDB->m_registry.RegisterFloat("Movie Gain", s_movieGainData.group, &s_movieGainData.movieGain, s_movieGainData.cfg,
                                             0, 0, 0, 0);
         g_feGainsRegistered = true;
     }
@@ -150,10 +150,10 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
         v->m_stream8 = g_audioStreamPool.Allocate();
     do {
         g_soundMgr.Service();
-    } while (!v->m_stream4->Play(s_itemArg.bank, 1, 0));
+    } while (!v->m_stream4->Play(s_movieGainData.bank, 1, 0));
     do {
         g_soundMgr.Service();
-    } while (!v->m_stream8->Play(s_itemArg.bank, 0x21, 0));
+    } while (!v->m_stream8->Play(s_movieGainData.bank, 0x21, 0));
 
     if (g_feCurrentScreen == (void *)g_fe_559F8C) {
         g_feFade.Reset();
@@ -204,21 +204,21 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     return true;
 }
 
-// FUNCTION: 0x000714a0 (NONMATCHING instructions agree, score 2 left = one small operand/encoding difference not yet inspected; tried: mask read twice - test then copy - fixed hi-dword load 19->10, open-coded BeginScreenExit with the 557A6C store last fixed store order 10->2, 6c first worse, CFeWidget base Release worse; suspect: an operand in the tail; best score 2)
+// FUNCTION: 0x000714a0
 void C_vt_003ABFF4::Slot0()
 {
     CMovieGainsView *v = (CMovieGainsView *)this;
     if (!g_widgetMgr.m_w60C0.m_0c) {
         if (v->m_stream8) {
             v->m_stream8->Resume();
-            v->m_stream8->m_volume = 0.5f;
+            v->m_stream8->m_volume = s_movieGainData.introGain;
         }
     } else {
         if (v->m_stream8)
             v->m_stream8->Stop();
         if (v->m_stream4) {
             v->m_stream4->Resume();
-            v->m_stream4->m_volume = 0.5f;
+            v->m_stream4->m_volume = s_movieGainData.movieGain;
         }
     }
     if (g_feScreenPhase == 5 && g_widgetMgr.m_w6868.m_time > At<float>(&g_widgetMgr.m_w6868, 0x74)) {
