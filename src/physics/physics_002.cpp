@@ -2666,7 +2666,9 @@ bool SCarPartFx::Func_1318F0(SCarDefinition *def_, SCarDamage *damage_)
 // slots, calls and both copies match (score 21); left: the game stores the k temporary for row2*k after the three
 // row copies (ours before them) and computes pos+off in XMM0 with the product moved to XMM1 (ours: sum in XMM1);
 // tried (M6): r = r * rot (copy read via EAX), back from t vs r, back *= k, pos += off / -= back, Vec4Add/Vec4Sub,
-// (r = t).row[2] * k; a 15-minute permuter run found nothing better)
+// (r = t).row[2] * k; a 15-minute permuter run found nothing better; sv62: named back local + _mm_add/_mm_sub in
+// one or two statements, Vec4Add(off, pos), separate sum local, r = r * rot: all 21 or worse; suspect: the
+// product's XMM0->XMM1 move is the out-of-line operator* temp shape of the original, not reproducible inline)
 // m's rotation part times Rotation(axis, angle); the translation is m's, moved by k along m's row 2 and back by
 // k along the result's row 2 (a turn about the point k ahead on row 2). The src callers pass k = 0.
 CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, float k)
@@ -2683,7 +2685,9 @@ CMatrix __stdcall Func_129640(const CMatrix *m, float angle, const CVec4 *axis, 
     r.row[3].v = _mm_setzero_ps();
     CMatrix t = r * rot;
     r = t;
-    r.row[3] = Vec4Sub(Vec4Add(pos, off), r.row[2] * k);
+    CVec4 back = r.row[2] * k;
+    r.row[3].v = _mm_add_ps(pos.v, off.v);
+    r.row[3].v = _mm_sub_ps(r.row[3].v, back.v);
     return r;
 }
 
