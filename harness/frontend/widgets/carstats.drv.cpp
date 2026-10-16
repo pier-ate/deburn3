@@ -156,7 +156,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     g_w4E8.SetSelection(((CgsID)a << 32) | flag, a != 0);    // 0x71EDE: eax=this, three pushed
     g_w4E8.SetSlotFlag(flag);                  // 0x71E91
     g_w4E8.StartFlash(len);                // 0xC0A57: push 0.5; mov eax,esi
-    g_w4E8.UpdateFlash(*(float *)&a);                  // 0xC1508: push edi; mov eax,esi
+    g_w4E8.UpdateFlash(*(float *)&a);            // 0xC1508: push edi; mov eax,esi
     RegisterVehicleValues(&g_w4E8, a);      // 0xC046D: push slot; push this
     g_w4E8.UnregisterValues(a);             // 0xC028B: this pushed, slot in ESI
     g_w4E8.UnregisterValues(a + 1);
