@@ -77,7 +77,7 @@ bool __stdcall Func_8D790(C_vt_003ABF14 *screen)
     return true;
 }
 
-// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; tried: case order swap, (bool)/(char) cast on XNetLinkTakePending, real game_001/002 CInput bodies in the driver instead of stand-ins (no change); suspect: scheduler tie between the AL arg and the shared EBX=1 constant, not the callee; best score 6)
+// FUNCTION: 0x0008da30 ?Slot0@C_vt_003ABF14@@ (NONMATCHING state-0 arm: game sets `or al,0xff` before `mov ebx,1`, we load ebx first; everything else matches; sv67_09: MATCHED with ButtonAPressed declared `(bool edge, char player)` (R9 arg set-up order) - a pending merge of input.h/game_002/all callers; tried: case order swap, (bool)/(char) cast, `&&` guard, real CInput bodies; best score 6)
 // Idle splash screen (phase 5 only): after 90 s without input it leaves with the back cue; in
 // state 0 accept (any pad, edge) after a 2 s delay either asks the link prompt (a pending link
 // event) or leaves forward; in state 1 accept does the forward exit directly.
@@ -119,10 +119,10 @@ void C_vt_003ABF14::Slot0()
             const unsigned short *text = *(const unsigned short *const *)((char *)strings + 0x278);
             const unsigned short *button1 = 0;
             const unsigned short *button2 = 0;
-            if (g_promptButtons[0].first <= 9)
-                button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-            if (g_promptButtons[0].second <= 9)
-                button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
+            if (g_promptButtons[2].first <= 9)
+                button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
+            if (g_promptButtons[2].second <= 9)
+                button2 = strings[g_buttonTextIds[g_promptButtons[2].second]];
             g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0xF, false);
             *state = 1;
             return;
