@@ -50,7 +50,23 @@ def blocks(ins):
                 if x.operands[0].imm in addr:
                     leaders.add(addr[x.operands[0].imm])
     ls = sorted(leaders)
-    return [(a, b) for a, b in zip(ls, ls[1:] + [len(ins)])]
+    out = []
+    for a, b in zip(ls, ls[1:] + [len(ins)]):
+        # a long straight-line block is split after its calls, so it pairs piece by piece (esc106: one 70-instruction
+        # block hid where 0x162D70 and 0x1CA350 differ)
+        if b - a > LONG:
+            s = a
+            for k in range(a, b - 1):
+                if ins[k].mnemonic == "call" and k + 1 - s >= 4:
+                    out.append((s, k + 1))
+                    s = k + 1
+            out.append((s, b))
+        else:
+            out.append((a, b))
+    return out
+
+
+LONG = 16
 
 
 def norm(x, lo, hi):
@@ -101,9 +117,11 @@ def scan(out_path, jobs=4):
             if r is None:
                 rows.append(f"{va:#010x}\t{sc}\t{size}\t?\t?\tnot found\t{tu}")
                 continue
+            if r["score"] == 0:
+                continue   # matches now (scores.tsv is older than the tree)
             nsame, nb_o, nb_n = r["same"], r["ob"], r["nb"]
             flag = "mapping-only" if nsame == nb_o == nb_n else ""
-            rows.append(f"{va:#010x}\t{sc}\t{size}\t{nsame}\t{nb_o}\t{flag}\t{tu}")
+            rows.append(f"{va:#010x}\t{r['score']}\t{size}\t{nsame}\t{nb_o}\t{flag}\t{tu}")
         return rows
 
     with ThreadPoolExecutor(jobs) as ex:
@@ -154,6 +172,9 @@ def analyze(va, ctx, orig, ostarts):
     nlo, nhi = n[0].address, n[-1].address + n[-1].size
     oa = [(norm(x, olo, ohi), x.mnemonic, x.size) for x in o]
     na = [(norm(x, nlo, nhi), x.mnemonic, x.size) for x in n]
+    total = harness.score(o, n, oimg, nimg)   # the current status: scores.tsv may be stale (esc106)
+    if total == 0:
+        return dict(same=0, ob=0, nb=0, name=cand[0], score=0)
     ob, nb = blocks(o), blocks(n)
     sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
     sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
@@ -162,7 +183,7 @@ def analyze(va, ctx, orig, ostarts):
         for i, j in zip(range(i1, i2), range(j1, j2)):
             if block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
                 same += 1
-    return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0])
+    return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0], score=total)
 
 
 def main():
@@ -222,7 +243,25 @@ def main():
             k = min(i2 - i1, j2 - j1)
             pairs += list(zip(range(i1, i1 + k), range(j1, j1 + k)))
             pairs += [(i, None) for i in range(i1 + k, i2)] + [(None, j) for j in range(j1 + k, j2)]
+    total = harness.score(o, n, oimg, nimg)
+    if total == 0:
+        print(f"{va:#x} {cand[0]}: MATCH (score 0)")
+        return
+    # a block the original has at one place and ours at another: an unpaired original block whose instructions
+    # equal an unpaired block of ours is "moved", not missing + extra (esc106: mostly epilogue placement)
+    lone_o = [i for i, j in pairs if j is None]
+    lone_n = [j for i, j in pairs if i is None]
+    moved = {}
+    for i in lone_o:
+        for j in lone_n:
+            if j not in moved.values() and block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
+                moved[i] = j
+                break
+    pairs = [(i, j) for i, j in pairs if not (i is None and j in moved.values()) and not (j is None and i in moved)]
     out, nsame, bad = [], 0, []
+    for i, j in moved.items():
+        out.append(f"  > B{i:<3} +{o[ob[i][0]].address - va:<5x} {ob[i][1] - ob[i][0]:3} insns  MOVED: ours has it at "
+                   f"+{n[nb[j][0]].address - sva:x} (block order; often epilogue placement: RULES esc106)")
     for i, j in pairs:
         if i is not None and j is not None:
             a, b = oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]]
@@ -239,8 +278,9 @@ def main():
         else:
             out.append(f"  +       ours +{n[nb[j][0]].address - sva:<5x} {nb[j][1] - nb[j][0]:3} insns  (extra, no original block)")
             bad.append((INDEL * (nb[j][1] - nb[j][0]), None, j))
-    print(f"{va:#x} {cand[0]}: {len(o)} vs {len(n)} instructions, {len(ob)} vs {len(nb)} blocks; "
-          f"{nsame} of {len(ob)} original blocks identical (address-masked)")
+    out.sort(key=lambda l: int(re.search(r"\+([0-9a-f]+)", l).group(1), 16) if re.search(r"\+([0-9a-f]+)", l) else 0)
+    print(f"{va:#x} {cand[0]}: score {total}; {len(o)} vs {len(n)} instructions, {len(ob)} vs {len(nb)} blocks; "
+          f"{nsame} of {len(ob)} original blocks identical (address-masked), {len(moved)} moved")
     if nsame == len(ob) and len(ob) == len(nb):
         print("  every block is identical: what differs is the address mapping (two globals or callees swapped, or one "
               "of ours standing for two of the game's); `python tools/tryfn.py 0x%x` prints the inconsistent pairs" % va)
