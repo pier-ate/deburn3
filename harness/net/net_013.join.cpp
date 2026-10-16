@@ -55,7 +55,7 @@ void UnpackPeer(const struct SPeerMsg *m, struct SPeerRec *r) { g_joinSink2 = *(
 
 // 0x17DC40 (a=AL, b=CL, state=EDX) and 0x17DCA0 (a=EAX, mode=ECX, b=EDX).
 // The real bodies (src/fx/C_vt_003B122C.cpp).
-int BreakerKind(unsigned char a, unsigned char b, const CBreakerState *state)
+int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -72,7 +72,7 @@ int BreakerKind(unsigned char a, unsigned char b, const CBreakerState *state)
         return 6;
     return (a & 2) == 2 ? 5 : 9;
 }
-int BreakerScale(int a, int mode, int b)
+int BreakerScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {

@@ -30,13 +30,13 @@ void CCarControls::PackFull(CControlPacket *out, char extra)
 }
 
 // FUNCTION: 0x0018fef0
-unsigned char CCarControls::Unpack(const CControlPacket *in)
+unsigned char UnpackControls(const CControlPacket *in, CCarControls *c)
 {
-    unsigned tmp0 = UnpackBasic(in);
-    value = in->value;
+    unsigned tmp0 = c->UnpackBasic(in);
+    c->value = in->value;
     tmp0;
-    aux = in->aux * (1.0f / 127.0f);
-    unsigned tmp1 = UnpackBasic(in);
+    c->aux = in->aux * (1.0f / 127.0f);
+    unsigned tmp1 = c->UnpackBasic(in);
     return tmp1;
 }
 

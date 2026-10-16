@@ -9,9 +9,9 @@ static void (*volatile g_fp)();
 static volatile int g_kdS;
 
 // 0x162350 (src/camera/cameratuning.cpp, matching): copy of the real body.
-CVec4 RecipExtent(const CVec4 *ab)
+CVec4 CMoveSegment::RecipExtent() const
 {
-    CVec4 d = Vec4Sub(ab[1], ab[0]);
+    CVec4 d = Vec4Sub(to, from);
     CVec4 r;
     if (Abs(d.x) <= 1.52588e-05f) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
     if (Abs(d.y) <= 1.52588e-05f) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;

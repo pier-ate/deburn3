@@ -2,6 +2,7 @@
 // HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "audio/sound3d.h"
 #include "camera/cameratuning.h"
+#include "score/scoregate.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B8 = 0.95f;   // 0x003A69B8
 extern const float g_k39B2B0 = 0.35f;   // 0x0039B2B0
@@ -336,7 +337,7 @@ static __declspec(noinline) void CallVecs(CKey *keys, CKeyIndex *ki, float t, in
     CMatrix mm;
     CVec4 e = TransformVec4(&mm, &d.x);
     g_fsink = e.x;
-    CVec4 rc = RecipExtent(&keys->pos);
+    CVec4 rc = ((const CMoveSegment *)&keys->pos)->RecipExtent();
     g_fsink = rc.x;
     mm = HermiteBasis(&mm, &g_hermiteK);      // 0x1636E7 (CKey::Hermite, disabled)
     g_fsink = mm.row[0].x;

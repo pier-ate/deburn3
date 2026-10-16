@@ -14,6 +14,7 @@
 #include "render/water.h"
 #include "core/maths.h"
 #include "core/conv.h"
+#include "score/scoregate.h"           // CMoveSegment::RecipExtent
 #include <string.h>
 #include "core/valuedb.h"
 #include "cg1/cgsid.h"
@@ -873,11 +874,12 @@ CVec4 SnapToGround(const CVec4 *pos, int stream)
     return out;
 }
 
-// FUNCTION: 0x00162350
-// Per-axis reciprocal of the extent between two points (ab[0], ab[1]); a near-zero extent gives FLT_MAX.
-CVec4 RecipExtent(const CVec4 *ab)
+// FUNCTION: 0x00162350 ?RecipExtent@CMoveSegment@@QBE?AUCVec4@@XZ
+// Per-axis reciprocal of the segment's extent (to - from); a near-zero extent gives FLT_MAX. A member (esc102):
+// both game call sites (0x1AFA8C, 0x1AFD91) set up the hidden return slot before `this`.
+CVec4 CMoveSegment::RecipExtent() const
 {
-    CVec4 d = Vec4Sub(ab[1], ab[0]);
+    CVec4 d = Vec4Sub(to, from);
     CVec4 r;
     if (Abs(d.x) <= g_k384208) r.x = 3.402823466e+38f; else r.x = 1.0f / d.x;
     if (Abs(d.y) <= g_k384208) r.y = 3.402823466e+38f; else r.y = 1.0f / d.y;

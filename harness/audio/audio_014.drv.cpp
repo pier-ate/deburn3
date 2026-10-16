@@ -132,7 +132,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CAmbientSlots *audio, CVehicle
     AmbientSlotStartB(slot);            // 0x147005
     AmbientSlotStartHorn(slot);         // 0x1471C8
     float jitter = 0.0f;
-    AccumulateVoiceJitter((CRacer *)slot, (CVoiceJitter *)loop, &jitter);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
+    AccumulateVoiceJitter((CVoiceJitter *)loop, &jitter, (CRacer *)slot);   // 0x1498D4 (racer=EDI, state=ECX, acc=EBX)
     r += (int)jitter;
     r += (int)((CSoundCurve *)slot)->Eval(*g_updVol, g_curveB);   // 0x148BEC (this=ESI, a=XMM0, b pushed)
     {

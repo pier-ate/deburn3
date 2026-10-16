@@ -72,7 +72,7 @@ int ClipSegmentsByPlane(const CVec4 *plane, int count, CVec4 *dst, const CVec4 *
 int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *planes, unsigned int numPlanes);
 
 // 0x0010BE70: plane out in EDI, dir in ECX, start in ESI, numPlanes in DL, planes on the stack (caller-pop).
-float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned char numPlanes, const CVec4 *planes);
+float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned char numPlanes, const CVec4 *planes);
 
 // 0x0010BCC0: hull in EDX, start in EDI, plane index out and direction on the stack (caller-pop).
 float ClipRayToHull(int *plane, const CVec4 *dir, const CHull *hull, const CVec4 *start);

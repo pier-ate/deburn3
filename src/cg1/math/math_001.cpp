@@ -78,7 +78,7 @@ int CCollMesh::Query(const void *a, void *b)
     CVec4 from;
     from = seg->from;
     CVec4 invDir;
-    invDir = RecipExtent(&seg->from);
+    invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
     SKdEntry *e = stack + 1;
@@ -180,7 +180,7 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     CVec4 from;
     from = seg->from;
     CVec4 invDir;
-    invDir = RecipExtent(&seg->from);
+    invDir = seg->RecipExtent();
     const float eps = 1e-05f;
     SKdEntry stack[64];
     SKdEntry *e = stack + 1;

@@ -885,7 +885,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         params.throttle[0] = y;
     }
     LimitParamChange(&r->prev, &params, r->cfg->limits);
-    AccumulateVoiceJitter((CRacer *)src, (CVoiceJitter *)this, &params.rpm);
+    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
@@ -946,7 +946,7 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
     CEngineAudioParams params;
     GetEngineParamsOf(&params, *src, *(float *)&c);
     LimitParamChange(&r->prev, &params, r->cfg->limits);
-    AccumulateVoiceJitter((CRacer *)src, (CVoiceJitter *)this, &params.rpm);
+    AccumulateVoiceJitter((CVoiceJitter *)this, &params.rpm, (CRacer *)src);
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
@@ -1213,7 +1213,7 @@ static inline CSfxVoice *AllocVoiceRec()
 // FUNCTION: 0x00149150
 // Jitters the engine voice while the car is in the air: re-rolls the level when the car's counter
 // moves past the stored one, then adds a sine wobble scaled by the level to *acc and decays it.
-void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc)
+void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer)
 {
     struct Car { char pad000[0x14A4]; int m_airborne; char pad14A8[0x14C8 - 0x14A8]; int m_counter; };
     struct Racer { char pad000[0x11EE]; unsigned char m_flag; char pad11EF[0x19BC - 0x11EF]; signed char m_slot; };

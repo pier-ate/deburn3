@@ -268,8 +268,8 @@ bool CollideHulls(CCollisionPair *pair)
 
     int iA;
     int iB;
-    ClipRayToPlanes(&iA, &c2, &r1, hullA->numPlanes, planesA);
-    ClipRayToPlanes(&iB, &c1, &r2, hullB->numPlanes, planesB);
+    ClipRayToPlanes(&iA, &r1, &c2, hullA->numPlanes, planesA);
+    ClipRayToPlanes(&iB, &r2, &c1, hullB->numPlanes, planesB);
     float dotA = r1.Dot(planesA[iA]);
     float dotB = r2.Dot(planesB[iB]);
     float depthA = hullA->planes[iA].w - dotA;
@@ -593,7 +593,7 @@ int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *p
 // match_m27: same two forms as ClipRayToHull 0x10BCC0 (`end = dir * 100; end += start`, `delta *= t`).
 // ClipRayToHull's body over an explicit plane array: plane out in EDI, dir in ECX, start in ESI,
 // numPlanes in DL, planes on the stack (caller-pop).
-float ClipRayToPlanes(int *plane, const CVec4 *dir, const CVec4 *start, unsigned char numPlanes, const CVec4 *planes)
+float ClipRayToPlanes(int *plane, const CVec4 *start, const CVec4 *dir, unsigned char numPlanes, const CVec4 *planes)
 {
     CONV_STACK(planes);
     float depth[39];

@@ -2356,7 +2356,7 @@ CFeSpriteDef * __stdcall FeFindRowSprite(int index, C_vt_003AB500 *w, unsigned b
             }
             a = (unsigned char)res[0x94];
         }
-        return RowText(FeTextIdForType(BreakerKind(a, b, (const CBreakerState *)g_739C60)));
+        return RowText(FeTextIdForType(BreakerKind((const CBreakerState *)g_739C60, a, b)));
     }
     case 0x100: {
         if (mode != 0)

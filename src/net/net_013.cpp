@@ -240,7 +240,7 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
     if (ModeKind(Mode()) == 5 && Mode()->m_72) {
         if (g_73B8A8) {
             int v;
-            switch (BreakerKind(g_73B934, ns->m_3C, &g_breakerState)) {
+            switch (BreakerKind(&g_breakerState, g_73B934, ns->m_3C)) {
             case 4:
                 v = -2;
                 break;
@@ -258,8 +258,8 @@ void HandleJoinInfo(CNetMsgJoin *msg, int unused, CNetSession *session)
             g_73B92C = v;
             ns->m_34 = v;
         scaled:
-            g_73B938 = BreakerScale(g_73B930, g_73B92C, g_73B924);
-            ns->m_40 = BreakerScale(ns->m_38, ns->m_34, ns->m_2C);
+            g_73B938 = BreakerScale(g_73B924, g_73B930, g_73B92C);
+            ns->m_40 = BreakerScale(ns->m_2C, ns->m_38, ns->m_34);
         }
         ModeAddScore(Mode(), ns->m_40);
         ModeAddScore(Mode(), g_73B938);

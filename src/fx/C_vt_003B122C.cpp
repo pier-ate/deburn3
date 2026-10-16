@@ -637,7 +637,7 @@ int CBreakerState::AwardTotal(int slot)
 }
 
 // FUNCTION: 0x0017dc40
-int BreakerKind(unsigned char a, unsigned char b, const CBreakerState *state)
+int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b)
 {
     if (a & 1)
         return 4;
@@ -656,7 +656,7 @@ int BreakerKind(unsigned char a, unsigned char b, const CBreakerState *state)
 }
 
 // FUNCTION: 0x0017dca0
-int BreakerScale(int a, int mode, int b)
+int BreakerScale(int b, int a, int mode)
 {
     int r = a + b;
     switch (mode) {

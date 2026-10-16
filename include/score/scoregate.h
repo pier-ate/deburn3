@@ -25,6 +25,11 @@ struct CMoveSegment
 {
     CVec4 from;                         // +0x00
     CVec4 to;                           // +0x10
+
+    // 0x162350 (src/camera/cameratuning.cpp): per-axis 1 / (to - from), FLT_MAX for a near-zero extent.
+    // this=ECX, hidden return in EAX. A member (esc102): every game call site sets up the return slot
+    // before `this` (a member's slot follows `this`; a free function's comes first and is set up last).
+    CVec4 RecipExtent() const;
 };
 
 // 0x1B0500 (cg1 maths, math_001): 0 = misses, 1 = crosses, 2 = both ends inside the sphere

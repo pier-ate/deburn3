@@ -26,7 +26,7 @@ struct CCarControls                     // 0x20 bytes
 
     void Pack(CControlPacket *out, char extra);     // 0x0018FE20 (this=EDI, out=ESI, ret 4)
     void PackFull(CControlPacket *out, char extra); // 0x0018FE80 (this=EDI, out=ESI, ret 4)
-    unsigned char Unpack(const CControlPacket *in); // 0x0018FEF0 (this=ECX, in=EAX)
+    unsigned char Unpack(const CControlPacket *in);
     bool Receive(CSnapshotBuffer *snap, bool full); // 0x0018FFB0 (this=EAX, ret 8): read one packet from the snapshot stream
 
     unsigned char UnpackBasic(const CControlPacket *in)
@@ -38,5 +38,10 @@ struct CCarControls                     // 0x20 bytes
         return in->buttons >> 5;
     }
 };
+
+// 0x0018FEF0 (in=EAX, c=ECX): a free function with the packet first (esc102: both game call sites set up
+// the controls in ECX before the packet in EAX; a CCarControls member set `this` up last).
+unsigned char UnpackControls(const CControlPacket *in, CCarControls *c);
+inline unsigned char CCarControls::Unpack(const CControlPacket *in) { return UnpackControls(in, this); }
 
 #endif

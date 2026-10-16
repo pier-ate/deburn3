@@ -84,8 +84,8 @@ void CNetPlayer::Reset(int owner)
 struct CNetRecQueue
 {
     char pad[0x2b]; unsigned char m_count; char pad2c[4]; char m_recs[0x18][0x16];
+    void Push(const SRec16 *d, const SRec16 *c, int a, int b);     // 0x103F50
 };
-void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b);
 // ExtractRotationBytes (0x102CA0) is now defined in src (p437_mix).
 float g_netAngleToByte;     // 0x5A3900
 
@@ -341,8 +341,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     p->Func_FFF00(s, *(int *)(obj + 0x10));
     ((CPoseMatrixFull *)obj)->PackFull((SCarFullMsg *)m, (CVec4 *)h, (CVec4 *)(obj + 0x100), (SByte3 *)(obj + 0x200), (SPoseTailPack *)p, s);
     SRec16 r1 = r, r2 = r;
-    PushRec(&r1, &r2, (CNetRecQueue *)obj, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
-    PushRec(&r1, &r2, (CNetRecQueue *)obj, 0, *(int *)(obj + 0x208));
+    ((CNetRecQueue *)obj)->Push(&r2, &r1, ((unsigned char *)obj)[0x2429], *(int *)(obj + 0x204));
+    ((CNetRecQueue *)obj)->Push(&r2, &r1, 0, *(int *)(obj + 0x208));
     AlignedCalls(obj, p);
     SetMasterMatrix((SMatHolder *)p, (SMat4 *)obj);
     ((SMatPair *)obj)->Init();

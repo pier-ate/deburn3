@@ -165,7 +165,7 @@ struct CVoiceJitter
     unsigned char m_racerFlag;          // +0x61 copy of the racer's byte at +0x11EE
 };
 // 0x00149150 (racer=EDI, state=ECX, acc=EBX; called from 0x149730 and 0x14A0D0).
-void AccumulateVoiceJitter(CRacer *racer, CVoiceJitter *state, float *acc);
+void AccumulateVoiceJitter(CVoiceJitter *state, float *acc, CRacer *racer);
 struct CEngineAudioSource;
 struct CEngineAudioParams;
 // 0x00149270 (not decompiled; src=EAX, slot=EDI, params=EBX; p112_aud): one step of a vehicle sound slot's engine update.

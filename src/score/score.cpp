@@ -1706,15 +1706,10 @@ static __forceinline int ScaleInline(int a, int mode, int b)
     return r;
 }
 
-// FUNCTION: 0x00198390 ?ProgressReplayHook@@YAXPAUCRaceProgress@@@Z (NONMATCHING)
-// Only the register set-up order of the BreakerKind/BreakerScale calls differs (game: b,a,state and
-// mode,a,b; ours state first / b,mode,a); a reorder of those declarations would move their
-// registers (0x17DC40/0x17DCA0 match as declared). tried: goto-shared call tail, st pointer local.
-// sv59_03: all 4 game BreakerKind sites (0xE5FDA, 0xFDD4D, here x2) set b, a, state (state last,
-// `this`-like) and all 4 BreakerScale sites set mode(ECX), a(EAX), b(EDX): consistent (R9b), so
-// the suspect is the shared declarations: BreakerKind as a CBreakerState member (this=EDX) and
-// BreakerScale(b, a, mode). Also the final g_fe_5A3759 test is jne/jmp inverted (1 different).
-// best score 22.
+// FUNCTION: 0x00198390 ?ProgressReplayHook@@YAXPAUCRaceProgress@@@Z
+// esc102: matched once BreakerKind was declared (state, a, b) and BreakerScale (b, a, mode) (register
+// arguments are set up in reverse declaration order; sv59_03 found the sites) and the linked arm's
+// g_fe_5A3759 test jumps to the shared tail (`if (g_fe) goto done; goto swap;`: game jne done / jmp swap).
 // Fills the Crash Breaker part of the end-of-race block (shares, award total, flags, scale) of this
 // progress object and, in a linked session, of the other racer's, then swaps via Func_198250.
 // progress=EAX (EDI inside).
@@ -1744,12 +1739,13 @@ void ProgressReplayHook(CRaceProgress *p)
         CRacer *oc = g_raceState.racers[slot == 0];
         CRacerEndBlock *o = (CRacerEndBlock *)((char *)oc + 0x16D0);
         if (o->f08 != 0) {
-            SetBreakerMode(e, BreakerKind(e->f94, o->f94, &g_breakerState));
-            e->f98 = BreakerScale(e->f90, e->f8c, e->f84);
-            SetBreakerMode(o, BreakerKind(o->f94, e->f94, &g_breakerState));
-            o->f98 = BreakerScale(o->f90, o->f8c, o->f84);
-            if (!g_fe_5A3759)
-                goto swap;
+            SetBreakerMode(e, BreakerKind(&g_breakerState, e->f94, o->f94));
+            e->f98 = BreakerScale(e->f84, e->f90, e->f8c);
+            SetBreakerMode(o, BreakerKind(&g_breakerState, o->f94, e->f94));
+            o->f98 = BreakerScale(o->f84, o->f90, o->f8c);
+            if (g_fe_5A3759)
+                goto done;
+            goto swap;
         } else {
             e->f8c = 0;
             e->f98 = 0;
@@ -1762,6 +1758,7 @@ void ProgressReplayHook(CRaceProgress *p)
             e->Func_198250(false, RawAt<CRacer *>(p, 0xC8));
         }
     }
+done:
     e->pad88 = BreakerPlayedCount(&g_breakerState, RawAt<CRacer *>(p, 0xC8)->progress.slot);
 }
 

@@ -100,8 +100,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int i, unsigned char a, unsig
     // 0x112187: ebx = player, edi = car, esi = state
     BreakerHit(g_player, g_car + i, &g_breakerState);
     g_sink = g_breakerState.AwardTotal(i);
-    g_sink += BreakerKind(a, b, &g_breakerState);
-    g_sink += BreakerScale(g_scaleA, g_scaleMode, g_scaleB);
+    g_sink += BreakerKind(&g_breakerState, a, b);
+    g_sink += BreakerScale(g_scaleB, g_scaleA, g_scaleMode);
     g_breakerState.AddAward(i, g_sink);
     BreakerRefresh(&g_breakerState);
     g_sink += BreakerIdBody(&g_breakerState, (int)g_car);

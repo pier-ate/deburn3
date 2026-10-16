@@ -3346,3 +3346,33 @@ because src/fx/C_vt_003B122C.cpp and src/net/net_013.cpp had other sessions' unc
 0x188600 (4/4), InitSpriteView 0x1C6660 (3/3; __fastcall, untried), AddPoints (3/3). Mixed, look before acting:
 CMatrix::GetQuat 0x11B10 (game 20/24 eax*<ecx, ours 9 of 22), C_vt_003AB4C8::SetItemEnabled 0xF0D30,
 SetupAnchoredRect 0x1C32C0 (esc99: scheduling).
+
+## esc102: more set-up-order fixes; `this`/slot placement decides member vs free; explicit __fastcall
+
+Seven more callees converted from tools/argorder.py findings (build/reports/esc102.txt), every callee kept its
+MATCH and its registers, every paired site's register order now agrees with the game's:
+- BreakerScale 0x17DCA0 declared (b, a, mode) and BreakerKind 0x17DC40 (state, a, b) (game state=EDX last at 4/4):
+  ProgressReplayHook 0x198390 22 -> 4 -> MATCH (the last 4 were the linked arm's `if (g_fe) goto done; goto swap;`,
+  game `jne done; jmp swap`); HandleJoinInfo 0xFDBA0 148 -> 138.
+- AccumulateVoiceJitter 0x149150 (state=ECX, acc=EBX, racer=EDI): game edi<ebx<ecx: 0x149730 169->163, 0x14A0D0 75->68.
+- ClipRayToPlanes 0x10BE70 (plane=EDI, start=ESI, dir=ECX, numPlanes=DL, planes): 0x10AC20 484->483.
+- **Where `this` / the hidden return slot sits tells member from free function.** A member's `this` is the first
+  parameter (set up last, nearest the call); a member's hidden return slot comes after `this` (set up before it); a
+  free function's slot comes first (set up last). Three opposite cases converted:
+  RecipExtent 0x162350 (`lea eax,[slot]` BEFORE `mov ecx,seg` at 2/2 sites) is a member,
+  `CVec4 CMoveSegment::RecipExtent() const` (math_001 0x1AF980 324->319, 0x1AFC90 289->284);
+  CCarControls::Unpack 0x18FEF0 (`mov ecx,controls` BEFORE `lea eax,[pkt]` at 2/2) is not a CCarControls member but
+  a free `UnpackControls(in, controls)` (sites agree; 0x118410);
+  PushRec 0x103F50 is `CNetRecQueue::Push(d, c, a, b)` (this=ESI).
+- **Explicit `__fastcall` sets EDX up before ECX** (the first-declared ECX parameter last, the same reverse
+  order). Game call sites that set up ECX before EDX for an ECX/EDX callee mean the game's callee was not
+  `__fastcall (ecx-param, edx-param, ...)`: PushRec was `__fastcall (c=ECX, d=EDX, q=ESI, ...)`; as a member with no
+  `__fastcall` and d declared before c, LTCG still put d in EDX and c in ECX (by use) and both sites agree
+  (0x1020A0 318->313). Not every case converts: KeyNodeFlags 0x174050 (node=CX, seg=EDX) as `__stdcall` with seg first
+  went all-stack (node's first use is word-width, R2), callers worse; its "ecx<edx" game sites were only
+  reg-to-reg copies (`mov ecx,ebp; mov edx,esi`) while the one computed site sets EDX first like ours. Check that
+  the late writes are computed values, not copies, before acting. InitSpriteView 0x1C6660 (game ecx<edx 3/3, all
+  constants) is the best remaining __fastcall candidate (its harness target is "symbol not found" today).
+- Not the declaration: a register-SET difference at the call (ours EAX/ECX swapped against the game's, e.g. the
+  Func_10E580 0x10E580 stand-in in harness/vehicle/surfaces.drv.cpp) is a stand-in convention (argorder CONV);
+  int-vs-XMM relative order (FxFadeByte 0x1805B0) does not follow the declaration rule.

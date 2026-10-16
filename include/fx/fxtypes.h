@@ -32,8 +32,8 @@ struct CBreakerState
 
 extern CBreakerState g_breakerState;     // 0x00739C60
 
-int BreakerScale(int a, int mode, int b);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
-int BreakerKind(unsigned char a, unsigned char b, const CBreakerState *state);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
+int BreakerScale(int b, int a, int mode);           // 0x0017DCA0 (a=EAX, mode=ECX, b=EDX)
+int BreakerKind(const CBreakerState *state, unsigned char a, unsigned char b);   // 0x0017DC40 (a=AL, b=CL, state=EDX)
 void BreakerHit(char *player, char *car, CBreakerState *state);                  // 0x0017DAB0 (player=EBX, car=EDI, state=ESI)
 void BreakerRefresh(CBreakerState *state);          // 0x0017E0C0 (state=EDI)
 int BreakerId(CBreakerState *state, int car);       // 0x0017DF50 (state=EAX, car=ECX); stand-in only

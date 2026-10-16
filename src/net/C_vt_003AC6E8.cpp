@@ -190,8 +190,11 @@ struct CNetRecQueue
     unsigned char m_count;              // +0x2B
     char          pad2c[4];
     char          m_recs[0x18][0x16];   // +0x30
+
+    // 0x103F50: this=ESI, d=EDX, c=ECX, a/b on the stack (ret 8). esc102: a member with d declared before c
+    // (game call sites set up ECX, then EDX, then `this`: reverse declaration order).
+    void Push(const SRec16 *d, const SRec16 *c, int a, int b);
 };
-void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b);
 
 // Packed car pose as sent over the network (0x16 bytes).
 struct SCarPoseMsg
@@ -209,15 +212,15 @@ struct CPoseMatrix : CMatrix
     void Pack(SCarPoseMsg *msg, char tag, const CVec4 *vel1, const CVec4 *vel2);    // 0x103150 (this=EAX, ret 0x10)
 };
 
-// FUNCTION: 0x00103f50
+// FUNCTION: 0x00103f50 ?Push@CNetRecQueue@@QAEXPBUSRec16@@0HH@Z
 // Appends a record built from (c, d, a, b) unless the queue is full (this in ESI).
-void __fastcall PushRec(const SRec16 *c, const SRec16 *d, CNetRecQueue *q, int a, int b)
+void CNetRecQueue::Push(const SRec16 *d, const SRec16 *c, int a, int b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
-    if (q->m_count < 0x18) {
-        ((CPoseMatrix *)b)->Pack((SCarPoseMsg *)q->m_recs[q->m_count], (char)a, (const CVec4 *)d, (const CVec4 *)c);
-        q->m_count++;
+    if (m_count < 0x18) {
+        ((CPoseMatrix *)b)->Pack((SCarPoseMsg *)m_recs[m_count], (char)a, (const CVec4 *)d, (const CVec4 *)c);
+        m_count++;
     }
 }
 
@@ -2653,10 +2656,10 @@ void CNetPlayer::Func_1020A0()
                 rec2 = *(CVec4 *)&rs2;
                 if (count + 1 >= cap)
                     break;
-                PushRec((const SRec16 *)&rec2, (const SRec16 *)&pos2, msg, NRAW(unsigned char, tow, 0x2429), NRAW(int, tow, 0x204));
+                msg->Push((const SRec16 *)&pos2, (const SRec16 *)&rec2, NRAW(unsigned char, tow, 0x2429), NRAW(int, tow, 0x204));
                 count++;
             }
-            PushRec((const SRec16 *)&rec, (const SRec16 *)&pos, msg, tag, tick);
+            msg->Push((const SRec16 *)&pos, (const SRec16 *)&rec, tag, tick);
             count++;
         }
         PostMsg08((CNetMsgHeader *)msg);

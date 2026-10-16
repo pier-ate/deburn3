@@ -123,7 +123,7 @@ public:
     void Select(CShotSubject *s);                                   // 0x162EF0
 };
 void Emit(CCamCtl *ctl, CShotSubject *s, const CVec4 *pos);        // 0x162F60 (ctl in ESI)
-CVec4 RecipExtent(const CVec4 *ab);                                // 0x162350 (ab in ECX, hidden return in EAX)
+// 0x162350 RecipExtent: CMoveSegment::RecipExtent() (score/scoregate.h; this in ECX, hidden return in EAX).
 void SubjectEye(CShotSubject *s, CVec4 *out);                       // 0x162D70 (not decompiled; s in EAX, out on the stack)
 
 bool Place(CCamPath *p, int a, float s, int b);                     // 0x162A30
