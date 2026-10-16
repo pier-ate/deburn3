@@ -155,13 +155,14 @@ struct CBoostEffectView;
 extern CBoostEffectView g_boostEffectView;  // 0x004D6340 (g_graphicsManager+0x1D0)
 struct CRacer;
 // 0x00179FD0 SetupBoostFx (ai_018, score/boostfx.h): racer=EAX, view=EBX, fx on the stack (cdecl).
+// Declared (view, racer, fx) (esc101): the game's call sites set up EAX before EBX (tools/argorder.py).
 // The race tasks pass the view camera and the boost effect block; this is that call.
 struct CBoostView;
 struct CBoostFx;
-void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx);
+void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx);
 inline void UpdateBoostEffects(CRacer *racers, CViewCamera *camera, CBoostEffectView *view)
 {
-    SetupBoostFx(racers, (const CBoostView *)camera, (CBoostFx *)view);
+    SetupBoostFx((const CBoostView *)camera, racers, (CBoostFx *)view);
 }
 
 // The entity manager at 0x0060EA00 (debug/entitymgr.h declares only its clock).

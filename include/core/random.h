@@ -24,11 +24,9 @@ struct CRandom
     // into hi+((a<<16)+b) (b loaded first). On a register-homed `this` (0x15510, 0x48760) both
     // forms give the same code. A (short) cast on the high half changes nothing. See
     // docs/research/ltcg-matching.md "CRandom step".
-    // 0x0017E600 (physics/corona.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
-    CVec4 PointInRange(const SFxRandRange *volatile range);
-
-    // 0x0017E6E0 (physics/corona.cpp, p165_phys): as PointInRange with four steps (w from the first), ret 4.
-    CVec4 Vec4InRange(const SFxRandRange *volatile range);
+    // RandPointInRange 0x0017E600 / RandVec4InRange 0x0017E6E0 (below): free functions in the game.
+    __forceinline CVec4 PointInRange(const SFxRandRange *range);
+    __forceinline CVec4 Vec4InRange(const SFxRandRange *range);
 
     unsigned Int()
     {
@@ -38,5 +36,18 @@ struct CRandom
         return (unsigned)a;
     }
 };
+
+// 0x0017E600 (physics/corona.cpp, p103_phys): range->base + range->scale * (three steps scaled to [0,1)).
+// rng=ECX, return slot=EAX, range on the stack, ret 4. A free function, not a CRandom member (esc101): all 25
+// game call sites set up `mov ecx,rng` BEFORE `lea eax,[slot]`; a member function's hidden return slot comes
+// after `this` and was set up first at every site (ours 25/25 reversed). As a free function the return slot
+// is the first parameter and is set up last, as in the game.
+// __stdcall keeps the member's callee-pop `ret 4` (only range stays on the stack).
+CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range);
+// 0x0017E6E0 (physics/corona.cpp, p165_phys): as RandPointInRange with four steps (w from the first), ret 4.
+CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range);
+
+__forceinline CVec4 CRandom::PointInRange(const SFxRandRange *range) { return RandPointInRange(this, range); }
+__forceinline CVec4 CRandom::Vec4InRange(const SFxRandRange *range) { return RandVec4InRange(this, range); }
 
 #endif

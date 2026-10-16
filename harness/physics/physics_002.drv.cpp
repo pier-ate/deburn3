@@ -101,7 +101,7 @@ float g_axAngle;
 static __declspec(noinline) void CallAxisAngle()
 {
     CVec4 loc;
-    loc = *AxisAngleBetween(&g_axA, &g_axAngle, &g_axOut, &g_axB);
+    loc = *AxisAngleBetween(&g_axOut, &g_axA, &g_axAngle, &g_axB);
     g_sinkV = loc;
 }
 

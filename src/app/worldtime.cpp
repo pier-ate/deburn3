@@ -360,7 +360,9 @@ void CNetRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x0001ad00  (NONMATCHING: only `mov eax,racers`/`mov ebx,edi` set-up order swapped; tried: camera pointer local gives mov ebx,edi 11->6, direct SetupBoostFx call no change; FIX FOUND sv66_09: declaring SetupBoostFx as (view, racer, fx), all 4 game call sites set EAX before EBX (R9b), gives MATCH here and 0x1a6a0 26->22; needs the header/ai_018/stand-in change (merge item); best score 6)
+// FUNCTION: 0x0001ad00
+// (esc101: matches with SetupBoostFx declared (view, racer, fx), the sv66_09 fix: all 4 game call sites set up
+// EAX=racer before EBX=view, i.e. view is declared first.)
 void CNetRaceTask::Render()
 {
     CONV_ALIGN_NEED();

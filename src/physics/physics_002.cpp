@@ -1185,7 +1185,7 @@ void __stdcall EdgeDots(const CVec4 *a, const CVec4 *b, const CVec4 *c, float *o
 // degenerate arm's own copy + return gives out its register home (one shared copy put it on the stack).
 // The axis and signed angle (-180..180 degrees, stored to *angle) that turn direction a onto b; a
 // degenerate pair gives the Y axis and no angle.
-CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, const CVec4 *b)
+CVec4 *__stdcall AxisAngleBetween(CVec4 *out, const CVec4 *a, float *angle, const CVec4 *b)
 {
     CVec4 axis;
     // the first near-zero test is expanded in the game while the later ones are calls
@@ -2994,7 +2994,7 @@ void Func_12D640(SCarPartFx *fx)
     }
     float angle;
     CVec4 axis, scratch;
-    axis = *AxisAngleBetween(&d1, &angle, &scratch, &d2);
+    axis = *AxisAngleBetween(&scratch, &d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
     CVec4 posA2 = pf->PartMatrix(pairA).row[3];
     CVec4 posC1 = pf->PartMatrix(c).row[3];
@@ -3015,14 +3015,14 @@ void Func_12D640(SCarPartFx *fx)
     }
     float angle2, angle3;
     CVec4 axis2, axis3;
-    axis2 = *AxisAngleBetween(&e1, &angle2, &scratch, &e2);
+    axis2 = *AxisAngleBetween(&scratch, &e1, &angle2, &e2);
     CVec4 f1 = Vec4Sub(posC1, anchorB);
     CVec4 f2 = Vec4Sub(posC3, anchorB);
     if (fx->m_038) {
         f1.y *= 0.75f;
         f2.y *= 0.75f;
     }
-    axis3 = *AxisAngleBetween(&f1, &angle3, &scratch, &f2);
+    axis3 = *AxisAngleBetween(&scratch, &f1, &angle3, &f2);
     CVec4 axisB = axis2;
     angle = angle2;
     if (angle2 > angle3) {

@@ -177,7 +177,7 @@ void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *v
 // FUNCTION: 0x00179fd0  (NONMATCHING: not compared in detail; depends on ComputeBoostFx's convention)
 // Boost blur parameters for a racer: the live values while the racer is boosting (or its player
 // flow is in the right state), the neutral ones otherwise.
-void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx)
+void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx)
 {
     fx->m_50 = g_boostFxA;
     fx->m_54 = g_boostFxB;

@@ -176,7 +176,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(C_vt_003AB488 *w, int parent,
     w->FreeRows();
     g_sk[0] = w->GetCount(mode);
     g_sk[1] = FeTallyPoints(mode);
-    g_sk[2] = w->AddPoints(idx, mode);
+    g_sk[2] = w->AddPoints(mode, idx);
     InitCaller(t);
     InitCaller2(t);
     t->FreeSprites();

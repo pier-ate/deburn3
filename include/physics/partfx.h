@@ -194,7 +194,7 @@ struct CPartFxEnd
 
 // ---- added by p215_phys ----
 // 0x12D310 (a=EAX, b on the stack, angle=EDI, return slot=ESI, ret 4): axis and signed angle from a to b.
-CVec4 *__stdcall AxisAngleBetween(const CVec4 *a, float *angle, CVec4 *out, const CVec4 *b);
+CVec4 *__stdcall AxisAngleBetween(CVec4 *out, const CVec4 *a, float *angle, const CVec4 *b);
 
 // 0x1309F0 / 0x130B40 / 0x130700: closest-point queries on a part's collision mesh.
 struct SPartMesh                        // the mesh block the queries walk

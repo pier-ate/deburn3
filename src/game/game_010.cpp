@@ -323,12 +323,12 @@ void DrawGradientQuads(const CVec2 *dir, const CVec2 *span, const CVec2 *uvs, co
     }
 }
 
-// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals)
+// FUNCTION: 0x0005dd40 ?DrawFadeQuads@@YAXPBUCVec4@@PBUCVec2@@100111HM@Z (NONMATCHING right shape, register params (dir=EAX, span=ECX) and frame size 0x94 vs 0xA4: the game keeps the loop Lerp result in its own slot [esp+0xA0] and the prologue/loop colours in different slots, and schedules the det loads differently; tried: LerpDirect hand-asm, driver caller with a CVec4, declaration order, unsigned do/while, named tint locals; esc101: span declared before dir, as the game's 3 call sites set up dir=EAX before span=ECX (tools/argorder.py), 217->196)
 // Draw a run of quads whose colour fades along an axis: each group of corners takes the colour
 // between `to` and `from` (both tinted by `base`, then faded towards white by `fade`) given by
 // where the quad's mid-point falls along the axis (dir, span; axisA=EAX, axisB=ECX, the rest on
 // the stack).
-void DrawFadeQuads(const CVec4 *base, const CVec2 *dir, const CVec2 *span, const CVec4 *from,
+void DrawFadeQuads(const CVec4 *base, const CVec2 *span, const CVec2 *dir, const CVec4 *from,
                    const CVec4 *to, const CVec2 *origin, const CVec2 *corners, const CVec2 *uvs,
                    int count, float fade)
 {
@@ -537,7 +537,7 @@ void PromptDrawA(CHudSprite *spr, void *ctx)
             from = g_strikeColours[0];
             to = g_strikeColours[1];
         }
-        DrawFadeQuads(&spr->colour, &dir, &span, &from, &to, &pos, g_2dCorners, g_2dUVs, count, fade);
+        DrawFadeQuads(&spr->colour, &span, &dir, &from, &to, &pos, g_2dCorners, g_2dUVs, count, fade);
         return;
     }
     }
@@ -670,7 +670,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     if (style == 0)
         Draw2DTexturedStrip(&spr->colour, &spr->pos, g_2dCorners, count, g_2dUVs);
     else if (style > 3 && style < 6)
-        DrawFadeQuads(&spr->colour, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+        DrawFadeQuads(&spr->colour, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                       (float)view->m_12 * 0.003921569f);
     // the ghost: scaled by 1 + t about the (grown) text centre
     float k = t + 1.0f;
@@ -690,7 +690,7 @@ void PromptDrawB(CHudSprite *spr, void *ctx)
     if (style == 0)
         Draw2DTexturedStrip(&ghost, &spr->pos, g_2dCorners, count, g_2dUVs);
     else if (style > 3 && style < 6)
-        DrawFadeQuads(&ghost, &dir, &span, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
+        DrawFadeQuads(&ghost, &span, &dir, &cols[0], &cols[1], &spr->pos, g_2dCorners, g_2dUVs, count,
                       (float)view->m_12 * 0.003921569f);
     Set2DMode(0);
 }

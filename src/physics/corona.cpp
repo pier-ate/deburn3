@@ -1216,12 +1216,12 @@ void CCoronaFx::EndUpdate()
 // FUNCTION: 0x0017e600
 // A random point in a box: three generator steps (z first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 CRandom::PointInRange(const SFxRandRange *volatile range)
+CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)
 {
     CVec4 v;
-    unsigned r1 = Int();
-    unsigned r2 = Int();
-    unsigned r3 = Int();
+    unsigned r1 = rng->Int();
+    unsigned r2 = rng->Int();
+    unsigned r3 = rng->Int();
     v.x = (float)r3;
     v.y = (float)r2;
     v.z = (float)r1;
@@ -1266,13 +1266,13 @@ void __fastcall FxGlowStreaks(int, int index, SFxGlowOwner *owner, SFxMatCar *ca
 // FUNCTION: 0x0017e6e0
 // A random 4-vector in a box: four generator steps (w first) scaled to [0,1), then range->base +
 // range->scale * v.
-CVec4 CRandom::Vec4InRange(const SFxRandRange *volatile range)
+CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *volatile range)
 {
     CVec4 v;
-    unsigned r1 = Int();
-    unsigned r2 = Int();
-    unsigned r3 = Int();
-    unsigned r4 = Int();
+    unsigned r1 = rng->Int();
+    unsigned r2 = rng->Int();
+    unsigned r3 = rng->Int();
+    unsigned r4 = rng->Int();
     v.x = (float)r4;
     v.y = (float)r3;
     v.z = (float)r2;

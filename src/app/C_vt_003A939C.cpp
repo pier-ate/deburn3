@@ -89,7 +89,9 @@ void CSplitRaceTask::Update()
         mode->Render();
 }
 
-// FUNCTION: 0x00020b30 (NONMATCHING only the order of the two SetupBoostFx register set-ups: game `mov eax,racer` before `mov ebx,view`, ours EBX first; the camera2 pointer local fixed `mov ebx,edi`; tried: racers local, direct SetupBoostFx call; suspect: same as 0x1ad00 - SetupBoostFx stand-in/declaration order; best score 8)
+// FUNCTION: 0x00020b30
+// (esc101: matches with SetupBoostFx declared (view, racer, fx): the game sets up `mov eax,racer` before
+// `mov ebx,view`, so view is declared first; the camera2 pointer local gives `mov ebx,edi`.)
 void CSplitRaceTask::Render()
 {
     g_viewCamera.Update();

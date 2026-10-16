@@ -70,7 +70,7 @@ void CViewCamera::Update()
 }
 
 // 0x179FD0 UpdateBoostEffects: racers=EAX, camera=EBX, view on the stack.
-void SetupBoostFx(CRacer *racers, const CBoostView *boostView, CBoostFx *fx)
+void SetupBoostFx(const CBoostView *boostView, CRacer *racers, CBoostFx *fx)
 {
     CViewCamera *camera = (CViewCamera *)boostView;
     CBoostEffectView *view = (CBoostEffectView *)fx;

@@ -179,7 +179,8 @@ struct SFxBurstReq
     char         pad0B[5];
     void Burst(struct CCoronaFx *fx);   // 0x00186E70 (this=ECX, fx on the stack, ret 4)
 };
-// 0x17E600 is CRandom::PointInRange (core/random.h): this=ECX, range on the stack, return slot=EAX, ret 4.
+// 0x17E600 is RandPointInRange (core/random.h; CRandom::PointInRange is its inline wrapper): rng=ECX, range on the
+// stack, return slot=EAX, ret 4.
 
 // The car as 0x1879E0 sees it: the matrix at +0, and at +0x40 the definition holding, per slot, a list
 // of glow points (position and direction, 0x30 bytes each) at +0x1664 and the list lengths at +0x16AC.

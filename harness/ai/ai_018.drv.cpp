@@ -44,8 +44,8 @@ CBoostView g_view[2];
 extern "C" __declspec(dllexport) void HarnessBoostFx(CFlameRacer *r, int i)
 {
     // 0x1A6DA: eax = racer, ebx = view, the fx block pushed
-    SetupBoostFx((CRacer *)r, &g_view[i], &g_fx[i]);
-    SetupBoostFx(0, &g_view[1], &g_fx[0]);
+    SetupBoostFx(&g_view[i], (CRacer *)r, &g_fx[i]);
+    SetupBoostFx(&g_view[1], 0, &g_fx[0]);
 }
 
 // 0x17A480 (Update) tail-calls UpdateEffects: this=ECX, racer=EAX.

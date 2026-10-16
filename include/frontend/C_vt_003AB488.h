@@ -22,7 +22,7 @@ public:
     void ResetTally();                  // 0xB69A0 (this=EAX; p13_fe)
     void FreeRows();                    // 0xB69E0 (this=EAX; p243_fe)
     int  GetCount(int mode);            // 0xB6DC0 (mode=EAX, this=ECX)
-    int  AddPoints(int idx, int mode);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX)
+    int  AddPoints(int mode, int idx);  // 0xB6E70 (idx=EAX, this=ECX, mode=EDX; mode declared first, esc101)
     void AddTallyRow(bool first, int count, int points);   // 0xB6D00 (first=AL, this=ECX, ret 8; p125_fe)
 
     char          m_0c[4];

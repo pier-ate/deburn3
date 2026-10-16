@@ -112,7 +112,7 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
     case 4: {
         const wchar_t *text = (const wchar_t *)g_feTextHeap;
         g_feTextHeap += 0x10;
-        FormatMoney((UTF16 *)text, w->AddPoints(0, arg));
+        FormatMoney((UTF16 *)text, w->AddPoints(arg, 0));
         t->m_parent = t->m_layerW;
         if (!t->m_0c)
             t->m_0c = t->m_dict->Alloc(t->m_layerW, t->m_layerA);
@@ -135,12 +135,12 @@ void __stdcall TallyStartRow(int type, int arg, C_vt_003AB488 *w, int extra)
         if (arg || counts[0] > 0) {
             textL = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
-            FormatMoney((UTF16 *)textL, w->AddPoints(0, arg));
+            FormatMoney((UTF16 *)textL, w->AddPoints(arg, 0));
         }
         if (extra || counts[1] > 0) {
             textR = (const wchar_t *)g_feTextHeap;
             g_feTextHeap += 0x10;
-            FormatMoney((UTF16 *)textR, w->AddPoints(1, extra));
+            FormatMoney((UTF16 *)textR, w->AddPoints(extra, 1));
         }
         t->m_parent = t->m_layerW;
         if (!t->m_0c)
@@ -595,7 +595,7 @@ int FeTallyPoints(int mode)
 
 // FUNCTION: 0x000b6e70
 // Adds the mode's points to a slot's running score and returns it.
-int C_vt_003AB488::AddPoints(int idx, int mode)
+int C_vt_003AB488::AddPoints(int mode, int idx)
 {
     int *score = (int *)((char *)this + 0xcc) + idx;
     switch (mode) {

@@ -3298,3 +3298,51 @@ gets plain cdecl, every argument pushed, so the caller's register set-up can't b
 (3) Harness files that `#include` another TU's src (C_vt_003AB5C8.meter.cpp -> net_001, C_vt_003AB5D0.drv.cpp ->
 render_001, C_vt_003AB5C0.drv.cpp and hud/C_vt_003AB374.standins.cpp -> widgets_001) carry their own copy of the
 stand-in: grep `#include "../../../src/<tu>.cpp"` when changing a callee's declaration.
+
+## esc101: argument set-up order, tree-wide (tools/argorder.py)
+
+**Rule: a call's register arguments are set up in reverse declaration order; the first-declared register parameter
+is written last, next to the `call`.** (Stack arguments are pushed right to left as usual; the register writes
+interleave with the pushes where the scheduler puts them.) Evidence, every case a callee re-declared and the
+callers re-diffed with the harness:
+- Draw2DRects/Draw2DTexturedStrip (esc99): (colour=ECX, origin, corners=EAX, ...) -> EAX set up first, ECX last.
+- SetupBoostFx 0x179FD0 (racer=EAX, view=EBX, fx on the stack): all 4 game sites `mov eax,racer` before
+  `mov ebx,view`; declared (view, racer, fx) the callers 0x1AD00 (6->0) and 0x20B30 (8->0) MATCH, 0x1A6A0 26->25.
+  (sv66_09 had found it from 0x1AD00 alone.)
+- AxisAngleBetween 0x12D310 (out=ESI, a=EAX, angle=EDI, b on the stack): game `lea edi; lea eax; lea esi` at
+  3/3 sites; declared (out, a, angle, b) the three sites in 0x12D640 agree (1579->1574), the callee stays MATCH.
+- C_vt_003AB488::AddPoints 0xB6E70 (idx=EAX, this=ECX, mode=EDX): game eax, edx, ecx(this) at 3/3 sites;
+  declared AddPoints(mode, idx) (this is first, so last): 0xB5D80 1541->1525, all three sites agree.
+- DrawFadeQuads 0x5DD40 (dir=EAX, span=ECX): declared (base, span, dir, ...): the callee itself 217->196 (its
+  body's register homes follow the declaration too), the 3 sites agree.
+- **The hidden return slot is a parameter.** CRandom::PointInRange 0x17E600 / Vec4InRange 0x17E6E0 return a CVec4
+  (slot=EAX, rng=ECX, range on the stack, ret 4). As members, the hidden slot follows `this`, so ours set up the slot
+  first at 25/25 and 6/6 sites; the game sets up `mov ecx,rng` first and `lea eax,[slot]` last at all of them. Made
+  free functions `CVec4 __stdcall RandPointInRange(CRandom *rng, const SFxRandRange *volatile range)` (the slot is
+  then the first parameter), every site agrees and the callers drop (corona 0x181A80 670->656, 0x182920 231->220,
+  0x1834E0 477->467; world_001 0x189D50 386->375). `__stdcall` is needed to keep `ret 4` (plain cdecl lost it: the
+  callee went 0->3). The member names stay as `__forceinline` wrappers in core/random.h, with a NON-volatile
+  parameter (a volatile wrapper parameter adds a store and a reload at every site).
+When not to act: the order has to be unanimous (or nearly) in the original. FeFitText 0xEC920 (2 of 5 sites
+change, the other 3 hoist EDX early) and RoadRangeClear 0x173C40 moved no score and were reverted; NextList2
+0x628D0 (current order) and NextList3/4/6 (reverse) disagree with each other with the same body, because EDI is
+still busy at the NextList3 sites (`mov [ecx+0x20],edi` just before): scheduling (R9b), not the declaration.
+TransformPoints 0x48090 is a false positive: the EAX/ECX writes before its calls copy CVec2 floats through integer
+registers, they are not its arguments. CONV rows (our callee takes a different register set, e.g.
+FxGlassSpray183140 0x183140: tbl in EDX, game EAX) are convention problems for `tools/standinaudit.py --conv`.
+
+**Tool.** `python tools/argorder.py [--jobs 8] [--top 40] [--tu SUBSTR] [--min-sites N]` reads progress.py's
+harness builds (build/harness/src__<tu>/case.dll + case.map), pairs each target's direct calls with the original's
+(k-th call of a callee <-> k-th; our symbol -> original VA learned by voting over targets whose call lists have the
+same length), and writes each site's set-up order: the last write of every argument register of the original
+callee (convprobe analyse) and its stack pushes (s1 = last push = [esp+4]), `*` = a `lea r,[esp+k]` stack address.
+It prints callees ranked by the number of NONMATCHING callers with a REG-DIFF site, with the original's order over
+ALL its call sites (raw E8 scan) next to ours; every paired site goes to build/reports/argorder.tsv. `--callee 0xVA`
+prints both slices of every paired site (the quickest way to judge a candidate). ~40 s tree-wide.
+First run (2026-10-16, before the conversions; 521 TUs, 626 callees with >= 3 original sites): unanimous reversals
+were PointInRange (25/25), Vec4InRange (6/6), SetupBoostFx (4/4), DrawFadeQuads (3/3), AxisAngleBetween (3/3),
+BreakerScale 0x17DCA0 (4/4: game ecx<eax<edx, i.e. BreakerScale(b, a, mode), sv59_03's suspicion; not converted
+because src/fx/C_vt_003B122C.cpp and src/net/net_013.cpp had other sessions' uncommitted edits), FxSub188600
+0x188600 (4/4), InitSpriteView 0x1C6660 (3/3; __fastcall, untried), AddPoints (3/3). Mixed, look before acting:
+CMatrix::GetQuat 0x11B10 (game 20/24 eax*<ecx, ours 9 of 22), C_vt_003AB4C8::SetItemEnabled 0xF0D30,
+SetupAnchoredRect 0x1C32C0 (esc99: scheduling).

@@ -42,6 +42,6 @@ extern float g_boostFxB;                // 0x007397C4
 void ComputeBoostFx(CPlayerFlow *flow, const CBoostBar *bar, const CBoostView *view, CRacer *racer,
                     CBoostFx *fx);
 // 0x179FD0: racer=EAX (or 0), view=EBX, fx on the stack (caller-pop).
-void SetupBoostFx(CRacer *racer, const CBoostView *view, CBoostFx *fx);
+void SetupBoostFx(const CBoostView *view, CRacer *racer, CBoostFx *fx);
 
 #endif
