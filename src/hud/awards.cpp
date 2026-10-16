@@ -11,7 +11,7 @@
 #include "core/rdataconst.h"
 #include "frontend/feicons.h"           // CFeSpriteDef::SetupFontText 0x1C1B20
 
-// FUNCTION: 0x00059d20  (NONMATCHING: the game reloads m_root after storing each AllocSprite result; the bar u/v/pos scheduling)
+// FUNCTION: 0x00059d20  (NONMATCHING player/pool web EDI vs view EBX swapped, ours EBX/EDI; bar u store scheduled late and v store after size; tried: Place helper for the bar, u before size, u/v after Place 130, pool/view order swap 74, m_progress first 82; suspect: regalloc tie plus store scheduling of the bar block, compare look-alike hud_010 0x53ED0; best score 56)
 bool CAwardsWidget::Init(int player, int anchor, int flags, bool alt)
 {
     CHudWidget::Init(2, player, 5, 1, anchor, flags);
