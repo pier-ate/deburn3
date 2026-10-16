@@ -128,7 +128,7 @@ static const int kTextIdsA[8] = { 0x44160000, 0x8CE, 0x8CF, 0x8CD, 0x8D0, 0x8D1,
 static const int kTextIdsCars[13] = { 0x8D4, 0x94C, 0x958, 0x95B, 0x937, 0x93A, 0x946, 0x940, 0x92E,
                                       0x931, 0x943, 0x925, 0x928 };
 
-// FUNCTION: 0x00077bc0 (NONMATCHING frame (and esp,-16, sub 0x24), zero kept in EBX, all calls/pushes/tables match; left: the game loads g_55927D/g_feTextureId (EDI) and g_feHeapLayers up front and homes textId in EDI / arg in ESI (ours swaps the two, texture id in a scratch reg, heap-layer loads scheduled later); tried: dead CVec4 local (gives the frame), kind=0 at top (gives EBX zero), texId local, escaping g_feTextureId/flag in the harness)
+// FUNCTION: 0x00077bc0 (NONMATCHING left: root (m_textureId) kept in ECX not EDI, so the layer+1 mode store sinks past the Alloc push and the flag/index temps take other regs; pos.y store scheduled before m_handle; tried: root local before the flag store or flag+root locals (load order = game but root ESI, 54), root at the call (49), dead CVec4 local (gives the frame), kind=0 at top (EBX zero); arg = textId = K and textId per arm (49 -> 36); suspect: an inline helper wrapping the two mode stores + Alloc; best score 36)
 // Starts the loading overlay: shows the fader with the loaded car's image and its hint text.
 void Func_77BC0()
 {
@@ -144,9 +144,10 @@ void Func_77BC0()
     w->m_fade = -1.0f;
     w->m_fadeTime = -1.0f;
     w->m_68 = false;
+    int root = g_feTexDict.m_textureId;
     g_feTexDict.m_layers[layer + 2].mode = 0x10;
     g_feTexDict.m_layers[layer + 1].mode = 8;
-    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(g_feTexDict.m_textureId, layer);
+    CFeSprite *spr = (CFeSprite *)g_feTexDict.Alloc(root, layer);
     CVec4 tint;                         // dead: only gives the game's 16-aligned frame
     tint = *(const CVec4 *)g_feCameraTarget;
     CVec2 size(g_fe_56FD58, 384.0f);
@@ -161,17 +162,18 @@ void Func_77BC0()
     int textId, arg;
     if (strncmp(name, "GNRL", 4) == 0) {
         if (g_feRandom.Int() & 1) {
-            textId = arg = 0x903;
+            arg = textId = 0x903;
             kind = 1;
         } else {
-            textId = arg = 0x8D5;
+            arg = textId = 0x8D5;
         }
     } else {
-        textId = 0x8CC;
         if (strncmp(name, "CARS", 4) == 0) {
+            textId = 0x8CC;
             arg = kTextIdsCars[atol(name + 4)];
             kind = 3;
         } else {
+            textId = 0x8CC;
             arg = kTextIdsA[atol(name + 4)];
             kind = 2;
         }
