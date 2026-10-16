@@ -80,17 +80,31 @@ bool CEngineDecel::Init(const char *name)
 }
 
 // Takes a voice record from the free list (inlined at 0x13DBC0).
+// The voice pool inside g_soundMgr.m_player (0x0040B844): records at +4 (0x0040B848), the free
+// stack at +0x2784 (0x0040DFC8) and its depth at +0x2884 (0x0040E0C8). One aggregate: the game
+// reloads the depth after the flag store.
+struct CSoundPlayerVoices
+{
+    char          pad0000[4];
+    CVoiceRec     records[158];         // +0x0004
+    unsigned char freeList[256];        // +0x2784
+    unsigned int  numFree;              // +0x2884
+    char          pad2888[0x2890 - 0x2888];
+};
+
 static inline CSfxVoice *AllocVoice()
 {
-    if (g_numFreeVoices > 0) {
-        g_numFreeVoices--;
-        g_voiceRecords[g_freeVoiceList[g_numFreeVoices]].flags |= 1;
-        return (CSfxVoice *)&g_voiceRecords[g_freeVoiceList[g_numFreeVoices]];
+    CSoundPlayerVoices *pool = (CSoundPlayerVoices *)&g_soundMgr.m_player;
+    if (pool->numFree > 0) {
+        pool->numFree--;
+        CVoiceRec *rec = &pool->records[pool->freeList[pool->numFree]];
+        rec->flags |= 1;
+        return (CSfxVoice *)&pool->records[pool->freeList[pool->numFree]];
     }
     return 0;
 }
 
-// FUNCTION: 0x0013dbc0  (NONMATCHING: the voice record's flags are or-ed through [eax+0x37] after `add eax, base`; ours folds the base into the displacement; tried: pointer local, CSfxVoice cast, memset vs stores)
+// FUNCTION: 0x0013dbc0  (NONMATCHING: layer-sound loop has ESI/EDI swapped for this/cfg; the closing zero stores use ebp-direct for the first 4 and lea eax for the 6, ours the reverse; tried: 4 explicit stores + memset worse; suspect: loop/store form; best score 29 - voice pool as one aggregate in g_soundMgr.m_player + rec pointer local fixed AllocVoice)
 // Loads the generic bank, takes six voices and looks up the three layer sounds (this on the stack).
 bool CEngineLayers::Load()
 {
