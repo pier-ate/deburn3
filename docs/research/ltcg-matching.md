@@ -3674,3 +3674,40 @@ but the copies spread to EDX again (26; 35 together with the local, which also m
   of the inverted byte, an int start local and `/16%2` give 25-45. The fold to `shr ecx,4` stays.
 - 0x97B40, 0x141D0: register choice only. Moving or splitting the help-text store, or using operator+= (which
   returns by value) for the line endpoints, leaves the score where it was.
+
+## esc111: the inlined fader block (C_vt_003AB4F0::Open(8)) is register allocation, and source-invariant
+
+No match (0x87900 28, best attempt 25; 0x8B210 19). Report build/reports/esc111.txt. What is known now:
+
+**The difference is one allocation decision, the same in every copy.** The game puts `layer + 1` in EAX through its
+own `lea`, and `layer + 2` in the layer register (`add ecx,2` when nothing else needs the register, otherwise
+`lea esi,[ecx+2]`). `layer` itself never gets EAX in an inlined copy: it gets ECX in 0x8B210, 0x88890, 0x76110 and
+0x649E0, ESI in 0x72600, and ECX in 0x87900 even though CL still holds the `m_active = 1` constant there. Ours gives
+`layer` EAX, `lea edx/ecx,[eax+2]` and then `inc eax` for +1 (+1 is layer's last use). Everything else in the block
+follows from that choice through anti-dependences: in 0x87900 the game cannot load m_layer before the CL store,
+nor g_feTexDict.m_layers before the flag's CL store. Those are register reuses, not aliasing (the m_layers load
+still comes before the other fader stores). So esc110's reading ("the game loads m_layer after m_active")
+describes a symptom. 0x8B210 shows the same preference after the block: the game reloads `screen` into EDX, ours
+into EAX.
+
+**The source does not change it (34 builds, harness tryfn variants, build/agent_esc111/).** In 0x8B210 every one of
+these gives 19 with the same block: index forms `m_layers[layer + 2]`, `(m_layers + layer + 2)`, a byte offset
+`((layer + 2) << 4)`, unsigned indices, `lo`/`hi` locals declared at the top in either order, `int lo = layer + 1;
+layer += 2;` (an in-place web for +2), `layer += 1` for +1, a pointer local per layer entry, an m_layers local
+reloaded per store, Start/Update unconditional or behind `goto`, the condition read straight from
+`g_widgetMgr.m_w0000`, a forceinline helper taking (hi, lo) or (lo, hi), and a forceinline copy of Open with a
+`switch (mode)` (cases 2/7/8/default/11, an extra dead `sub = layer + 1` CSE, the texId read) called with 8. In 0x87900
+the same forms give 28 (`layer + 1` as the base with `[l + 1]` folds the two shl into one `[eax+ecx+0x10]`: 30).
+Only a `short layer` local moves the score (0x87900 25, 0x8B210 23), by changing the load (`mov eax,dword; movsx
+eax,ax`), not the allocation. It is not applied.
+**Nor does the harness context we could reach.** Start/Update stand-ins with the real memory effects (read
+m_layer and g_feTexDict.m_textureId, write +0x24/+0x38 instead of m_style/m_fade) or in flow_003's shape (no CVec4,
+sink `this`), or no SetText/Refresh call before the block, all leave 0x8B210 at the same allocation. The only copy
+where ours gets the game's allocation is FlowBOnMessage 0x649E0 (flow_003, MATCH), with the same source text. The
+cause is therefore outside the block's own source and outside the Start/Update/Refresh stand-ins. Dropping ABF04's
+`// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"` (flow_003's driver has no inliner options) changes nothing either.
+Still untested: SS_ALIGNED_CALLEE (defined in ABF04's driver, not in flow_003's; undefining it needs
+SS_ALIGNED_FRAME replaced in 8 stand-ins) and the function-wide live ranges (0x649E0 keeps ESI/EDI/EBX/XMM6 busy
+across the block).
+Next step: put 0x8B210's body, renamed, into a copy of flow_003's TU under build/, and swap driver properties one
+at a time until the allocation flips.
