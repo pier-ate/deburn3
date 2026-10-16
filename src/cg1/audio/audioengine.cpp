@@ -785,7 +785,7 @@ struct SVoicePoolView
     int         m_30;
 };
 
-// FUNCTION: 0x001cbe00 (NONMATCHING register homes and constant hoisting: the game keeps this in EBP, count in EDI, count*scale in EBX, and only hoists zero (ESI) after the table alloc; ours hoists zero into EBP for the whole body and homes this in EBX; tried: act local with duplicated next store, inline-free-list forms)
+// FUNCTION: 0x001cbe00 (NONMATCHING table alloc size: game shl edi in place, ours lea eax,[edi*8]; memset/release-loop scratch regs ECX/EDX swapped; tried: node->m_next = 0 in the null arm (61->36), m_table store before memset, alloc size from m_count, memset through v->m_table; suspect: release tail is an inline list helper with a different load order; best score 36)
 void CVoicePool::Init(int count, void *effects, int unitScale)
 {
     CONV_STACK_THIS();
@@ -803,7 +803,7 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
                 node->m_next->m_prev = 0;
             SPoolNode *act = v->m_active;
             if (!act) {
-                node->m_next = act;
+                node->m_next = 0;
             } else {
                 node->m_next = act;
                 act->m_prev = node;
@@ -813,9 +813,8 @@ void CVoicePool::Init(int count, void *effects, int unitScale)
         PoolElemInit((int)effects, count * unitScale, (SPoolElem *)(node + 1));
     }
     v->m_count = count;
-    void *table = g_onlineAlloc(count << 3, 0);
-    memset(table, 0, v->m_count << 3);
-    v->m_table = table;
+    v->m_table = g_onlineAlloc(count << 3, 0);
+    memset(v->m_table, 0, v->m_count << 3);
     SPoolNode *head = v->m_active;
     if (head) {
         SPoolNode *tail = head;
