@@ -1293,7 +1293,7 @@ void C_vt_003A9170::V02()
         ScoreUpdate(&g_raceState.racers[i]->progress);
 }
 
-// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, jump table and all calls match; differs only in prologue scheduling (orig keeps the g_sfxMixFlagsB byte in DL and reuses BL=1 for the g_musicFlag_40FBAE store, ours uses BL for the byte and an immediate), ours reloads ESI=this right after each IsReady call where the original does it once at the join, and the two loops initialise EDI/ESI in swapped order; tried: rest/stop declaration order x2, clear order, flags hoisted before the declarations)
+// FUNCTION: 0x00025050 ?V02@C_vt_003A99A8@@UAEXXZ (NONMATCHING control flow, jump table and all calls match; differs only in prologue scheduling (orig keeps the g_sfxMixFlagsB byte in DL and reuses BL=1 for the g_musicFlag_40FBAE store, ours uses BL for the byte and an immediate), ours reloads ESI=this right after each IsReady call where the original does it once at the join, and the two loops initialise EDI/ESI in swapped order; tried: rest/stop declaration order x2, clear order, flags hoisted before the declarations; sv84_09 ran out of turns before it could score the musicplayer.h inline SetMode(5), because the variant build failed; suspect: g_sfxMixFlagsB is CMusicPlayer::m_paused, bit 2 of +0x564, so it is the inlined SetMode(5) and should be tried next; best score 68)
 // Slot 2 (the mode's per-frame state machine; shared with 0x3A9B18). State 2 (starting): switches the
 // music to mode 5, then arms the racers' timers and, once every local racer has finished (state 3),
 // ends the race (or lets a pad press pick the local player); state 1 (finished): back to the front
