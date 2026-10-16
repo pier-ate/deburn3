@@ -564,7 +564,7 @@ void COnlineScreen3ABF34::PollPrompt()
     }
 }
 
-// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@COnlineScreen3ABF34@@ (NONMATCHING ~36 lines of 185 differ, all in the final kick-prompt block and the tail: the game loads g_promptButtons[7].first into ESI before the IsGameOwner branch (the text pick is an else-arm placed after the join) and ends with lea edx,[eax-1] / add ecx,edx on the 16-bit selection; ours loads it after and swaps the registers; tried: if/else vs ternary text, FeSetPrompt inline vs open-coded, first-index local, tail word-arith vs int locals)
+// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the tail differs: game lea edx,[eax-1] / add ecx,edx on the 16-bit selection, ours dec eax / add edx,ecx; kick prompt fixed by one FeSetPrompt call per IsGameOwner arm, tail-merged; tried: tail min/direct/count-only forms; suspect: tail expression shape; best score 7)
 // The player list's input: the active player's up / down move the selection (scrolling the window
 // at the ends), accept copies the chosen player's name and runs the pop-up; also the host's
 // kick prompt and the page footer.
@@ -628,16 +628,10 @@ void COnlineScreen3ABF34::UpdateSelectPlayerPageMode()
     CLobbyClient *lobby = &g_netSession.m_lobby;
     if (input->m_58 != 0 && lobby->GetRequestStatus() == 2) {
         m_state = 9;
-        bool owner = g_netSession.IsGameOwner();
-        int first = g_promptButtons[7].first;
-        const unsigned short *text = owner == true ? g_textBank->strings[0x64] : g_textBank->strings[0x3A1];
-        const unsigned short *button1 = 0;
-        const unsigned short *button2 = 0;
-        if (first <= 9)
-            button1 = g_textBank->strings[g_buttonTextIds[first]];
-        if (g_promptButtons[7].second <= 9)
-            button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[7].second]];
-        g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+        if (g_netSession.IsGameOwner() == true)
+            FeSetPrompt(7, g_textBank->strings[0x64], 5, false);
+        else
+            FeSetPrompt(7, g_textBank->strings[0x3A1], 5, false);
     } else if (input->m_88 != 0) {
         Func_9FE30();
     }
