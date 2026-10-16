@@ -58,7 +58,10 @@ if os.path.exists(bj):
     for tu in sorted({r["tu"] for r in batch}):
         # filter by the exact path under src/ (a bare stem like "score" ran and printed every score TU)
         relp = tu[4:] if tu.startswith("src/") else tu
-        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), relp], cwd=ROOT,
+        # --force: the cache is keyed by the sources' hash, so a wrong result cached by a racing build for exactly
+        # this source ("differs" for a function tryfn calls MATCH) would otherwise fail every landing retry
+        # (sv47_05, sv65_05, sv73_10, 2026-10-16). A batch's own TUs are few; rebuilding them is cheap.
+        out = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "progress.py"), "--force", relp], cwd=ROOT,
                              capture_output=True, text=True).stdout
         lines = [l for l in out.splitlines() if l.replace("\\", "/").startswith(relp + " ") or l.startswith("DRIFT")]
         print("\n".join(lines) if lines else f"{tu}: no harness result (TU not created?)")
