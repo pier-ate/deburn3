@@ -194,7 +194,7 @@ def run_variants(va, src, cases, vfile, apply_best):
             summary = "build failed: " + err[:160]
         note = record(va, score, b, ctx)
         print(f"=== {name}: " + ("MATCH" if score == 0 else f"score {score}" if score is not None else "no score")
-              + (f"  [{summary}]" if summary and score else "") + f"  ({note})")
+              + (f"  [{summary}]" if summary and score != 0 else "") + f"  ({note})")
         if score is not None and (best_k is None or score < results[best_k][1]):
             best_k = k
     if best_k is None:

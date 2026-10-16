@@ -218,15 +218,15 @@ struct SLightTypeB
     char           pad11[0x0B];
     float          scroll;              // +0x1C
     float          factor;              // +0x20
-    unsigned char  flags;               // +0x24 (1: 0x3B on, 2: stage bit, 0x20: 0x93 off)
-    unsigned char  flags2;              // +0x25 (2: scroll about the fraction)
+    unsigned short flags;               // +0x24 (1: 0x3B on, 2: stage bit, 0x20: 0x93 off, 0x200: scroll
+                                        //  about the fraction; one word, as SLightTypeA's: esc124)
 };
 
 struct SRgba { float x, y, z, w; };
 
 static inline DWORD GmShader(int off) { return *(DWORD *)((char *)&g_graphicsManager + off); }
 
-// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING stage-state 0xB block takes EDX for the dirty flag/ECX for the value (game: ECX/EDX), and `mov ecx,0x63` follows `lea edx` (game: before); tried: CVec4 col/c/v locals per arm, stage value in a local, value as *2 / ?4:0 / ((f>>1)&1)<<2, (f2>>1)&1, (f&1)==1, v.y=v.z=0, D3DDevice_SetVertexShaderConstant(3,&v,1) inline (NotInline unresolved in harness); suspect: the game has one more integer use of constant 1 (EBX): permuter's wrong `flags2 & (bool)2` (test [esi+0x25],bl) fixes the whole stage block, score 11; best score 17)
+// FUNCTION: 0x0003a3c0 ?SetTypeB@CLightVolume@@QAEXPAH@Z (NONMATCHING only `mov ecx,0x63` follows `lea edx` (game: before; the game's other 0x34F840 sites set EDX first); esc124: flags is one unsigned short (the scroll test `flags & 0x200`, not a byte flags2) fixed the stage-state block's ECX/EDX, 17 -> 6; esc124 also tried: the D3DDevice_SetVertexShaderConstant(3,&v,1) dispatcher with a NotInline stand-in (10), v.y before v.z (8), float x local (17), pointer/INT locals for the args (6); earlier: CVec4 col/c/v locals per arm, stage value in a local, value as *2 / ?4:0 / ((f>>1)&1)<<2, (f2>>1)&1, (f&1)==1, v.y=v.z=0, D3DDevice_SetVertexShaderConstant(3,&v,1) inline (NotInline unresolved in harness); suspect: the game has one more integer use of constant 1 (EBX): permuter's wrong `flags2 & (bool)2` (test [esi+0x25],bl) fixes the whole stage block, score 11; best score 17)
 // Binds the shaders, constants and render state a light-volume type needs (sibling of SetType).
 void CLightVolume::SetTypeB(int *t)
 {
@@ -297,7 +297,7 @@ void CLightVolume::SetTypeB(int *t)
     else
         RwXbSetRenderState(0x93, g_rsDefault93);
     CVec4 v;
-    if (ty->flags2 & 2)
+    if (ty->flags & 0x200)
         v.x = 1.0f - (ty->scroll - floor(ty->scroll));
     else
         v.x = 0.0f;

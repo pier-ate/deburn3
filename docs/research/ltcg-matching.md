@@ -4166,3 +4166,28 @@ as the stand-in: all 15 or worse); 0x18C510's `xor ecx,ecx` byte push after Func
 real-body stand-in: no change); 0x1B09C0's n in ESI (an `if (n > 0)` guard moves the dst load below the guard as
 in the game but scores 19); 0x8DCA0's Func_EF170 push placement (a stand-in that reads body[0] costs 0x8F080 its
 MATCH, so it was reverted; an if/else title: no change).
+
+## esc124: a store pair through its own pointer stays above a loop guard; a stand-in's last use picks EDX; one flags word
+
+1. **Two member stores the game emits BEFORE the loop guard's load (ours sinks them below the `cmp`) = the
+   pair written through its own pointer.** CSoundBankList::Init 0x1C9B30: game `xor edx,edx; mov [edi+0x30],esi;
+   mov [edi+0x34],edx; mov eax,[edi+0x14]; xor ebx,ebx; cmp eax,edx; jle`, ours loaded the count first and sank
+   both stores below the compare. `SBankFree **fl = &list->free; fl[0] = pool; fl[1] = 0;` (or
+   `int *fl = &self[0xC]`) matches; storing the head first (18) or a second struct-pointer copy (7) does not.
+   Same family as esc107/esc110 (stores through the base pointer get scheduled freely; through their own
+   pointer they keep their place), here against a following load rather than other stores.
+2. **A stand-in that uses an argument after its opaque call gets that argument in a callee-saved register.**
+   surfaces.drv.cpp's SetCarMatrix (game 0x10A440: m=EAX, car=EDX) copied the matrix into `car` after
+   `g_clob`, so LTCG gave car ESI and 0x114D10 lost `mov edx,esi` (16). The vehicle_001.standins.cpp form (read
+   m, pass car to a fastcall sink, nothing after) gives EDX: 0x114D10 MATCH. When a stand-in for the same callee
+   exists in several drivers, check they agree with the original's convention (`tools/standinaudit.py --conv`).
+3. **A byte flag `flags2` at +0x25 next to `flags` at +0x24 may be one `unsigned short`.** SetTypeB 0x3A3C0
+   tested `test byte [esi+0x25],2`; with `flags2 & 2` the inlined stage-state block allocated ECX/EDX swapped
+   (17). Declaring flags as `unsigned short` (as the sibling SLightTypeA already did) and testing
+   `flags & 0x200` emits the same byte test and fixes the block: 17 -> 6.
+
+Not solved: 0x1CE9F0 (`and [mem]` tail, 9 more forms), 0x117520 (XMM temp choice), 0x12C530 (0.25 split-edge
+block; a goto to a block after the return scores 19), 0x9FC20 (stack slots; inline helper forms all 18),
+0x17D1F0 (4th set's xmm3/ECX), 0x3A3C0 (`mov ecx,0x63` before `lea edx`; the D3D8.h dispatcher scores 10).
+Attempts are in each annotation.
+Tool fix: `tryfn.py --variants` now prints the build error of a variant that fails to compile.

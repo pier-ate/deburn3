@@ -148,11 +148,10 @@ static void __fastcall FSinkMat(int a, int b) { g_s += a ^ b; }
 static void (__fastcall *volatile g_fsinkMat)(int, int) = FSinkMat;
 void SetCarMatrix(CVtCar *car, const CMatrix *m)
 {
-    g_matCopy = *m;
+    // esc124: car=EDX needs car dead after the sink (a use after g_clob gave ESI: 0x114D10)
+    g_s = (int)m;
     g_fsinkMat(0, (int)car);
-    *car->m_matrix = g_matCopy;
-    car->m_70 = g_matCopy;
-    g_clob((int)car);
+    g_clob(0);
 }
 // ---- 0x110280 callees (stand-ins) ----
 CVehicleTuning g_vehicleTuning[6];          // 0x00478A50

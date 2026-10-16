@@ -377,7 +377,7 @@ void CAudioStream::SetPaused(bool pause)
     ApplyPause(pause);
 }
 
-// FUNCTION: 0x001ce9f0  (NONMATCHING: the inlined pause tail uses a load/modify/store where the game uses `and [mem]` shared by both arms' flushed paths; tried: flags copy local, joined bool + one ApplyPause, ternary bool, hand-inlined goto tail, state store per arm; suspect: game's tail block merges paths with different EAX values so it does RMW, ours forwards EAX; best score 16)
+// FUNCTION: 0x001ce9f0  (NONMATCHING: the inlined pause tail uses a load/modify/store where the game uses `and [mem]` shared by both arms' flushed paths; tried: flags copy local, joined bool + one ApplyPause, ternary bool, hand-inlined goto tail, state store per arm; esc124 also: early-return helper, `m_flags = m_flags | x`, `DWORD *flags` pointer (55), separate flushed bool (116), a duplicated clear per path (17), one ApplyPause(p) (111), return per arm (49), false arm written out with the flushed test and final clear through `DWORD *f = &m_flags` (34); suspect: game's tail block merges paths with different EAX values so it does RMW, ours forwards EAX; best score 16)
 void CAudioStream::Resume()
 {
     if (m_flags & STREAMF_FLUSHED) {

@@ -2857,7 +2857,9 @@ static inline SBankNode *BankNodeTake(SBankListRaw *list)
     return node;
 }
 
-// FUNCTION: 0x001c9b30 (NONMATCHING 6 lines, scheduling only: the game stores the list's free/head (+0x30/+0x34) before it loads the count [edi+0x14] for the loop guard, ours loads the count first; everything else equal. Fixed on the way: CPool::Init params are (size, align), BankNodeTake's `return 0` path, head local; tried: i declared early/late/at top, do-while/while guards, self[] vs list stores, 1800 s of permuter (best = this); sv56_09: inline BankListReset helper 20, int self[0xC]/[0xD] stores 18, cached count param in guard 100; best score 18)
+// FUNCTION: 0x001c9b30
+// esc124: matched by writing the free/head pair through its own pointer (`fl = &list->free; fl[0]; fl[1]`):
+// stores through the base pointer were sunk below the guard's count load (esc107/esc110 pattern).
 // Sets up the bank list (this=EDI, count=EAX, effects=ECX, table=EDX): a pool of `count` 0x3B0-byte bank
 // nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
 void CSoundBankList::Init(int count, void *effects, const void *table)
@@ -2874,8 +2876,9 @@ void CSoundBankList::Init(int count, void *effects, const void *table)
     CPool *pool = (CPool *)(self + 7);
     pool->Init(0x3B0, 16, self[5], 0, mem);
     int i = 0;
-    list->free = (SBankFree *)pool;
-    list->head = 0;
+    SBankFree **fl = &list->free;       // esc124: the pair through its own pointer keeps both stores above
+    fl[0] = (SBankFree *)pool;          // the count load of the loop guard (plain list-> stores sink below it)
+    fl[1] = 0;
     for (; i < self[5]; i++) {
         SBankNode *node = BankNodeTake(list);
         char *n = (char *)node;

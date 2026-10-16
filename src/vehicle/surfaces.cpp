@@ -2233,7 +2233,9 @@ void CEntityTable::Func_114910(CEntitySlot *other, int racerPoolSlot, int racerS
     old->m_174 = 0;
 }
 
-// FUNCTION: 0x00114d10 (NONMATCHING only `mov edx,esi` before call SetCarMatrix is missing: the driver's SetCarMatrix stand-in takes car in ESI, the game's 0x10a440 takes it in EDX; the type re-read now matches via mgr->slots[j].IsCar(); tried: type local, != 1 else-order, switch; suspect: harness stand-in convention - use the real body from C_vt_003B1108.cpp; best score 16)
+// FUNCTION: 0x00114d10
+// esc124: matched by the driver's SetCarMatrix stand-in taking car=EDX (car dead after the sink, as in
+// vehicle_001.standins.cpp); the old stand-in used car after g_clob and so took it in ESI.
 // Releases every car of racer `index` from the session host, then (when the host is still active for it)
 // resets that racer's cars in the entity table: the crash kinds are reset and flagged dirty, a plain car
 // is moved far off the track, anything else is just reset; finally the host re-attaches the released cars.
