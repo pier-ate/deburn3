@@ -13254,5 +13254,23 @@
   "functions": 4269,
   "matched_bytes": 542941,
   "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-17_055223.svg",
+  "date": "2026-10-17",
+  "time": "2026-10-17 05:52:23",
+  "matched": 2869,
+  "functions": 4269,
+  "matched_bytes": 543567,
+  "game_bytes": 1704406
+ },
+ {
+  "svg": "2026-10-17_055912.svg",
+  "date": "2026-10-17",
+  "time": "2026-10-17 05:59:12",
+  "matched": 2870,
+  "functions": 4269,
+  "matched_bytes": 543825,
+  "game_bytes": 1704406
  }
 ]

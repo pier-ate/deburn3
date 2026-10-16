@@ -8,7 +8,7 @@
 static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
 
-// FUNCTION: 0x00059850  (NONMATCHING: esc109 59 -> 19: the bar u/v stores through their own `float *uv` pointer keep source order (esc107 rule, B12 now identical), numberPos.y through `float *npy` with x/y computed first keeps the y-then-x stores; left (B13): g_hudFont goes to ESI (game ECX) and x takes XMM0 (game y=XMM0, x=XMM1, the 0x3A55F8 load between the two stores); tried: x/y declaration order, y local only, x local only (20), one CVec2 ctor (76), u/v store swap, CHudSprite::Place for the bar)
+// FUNCTION: 0x00059850  (NONMATCHING: esc122 tried: a `font` local with y first, a `const CVec2 &up` / `const float *up` for unit->pos, x written straight into np.x (19-20); esc109 59 -> 19: the bar u/v stores through their own `float *uv` pointer keep source order (esc107 rule, B12 now identical), numberPos.y through `float *npy` with x/y computed first keeps the y-then-x stores; left (B13): g_hudFont goes to ESI (game ECX) and x takes XMM0 (game y=XMM0, x=XMM1, the 0x3A55F8 load between the two stores); tried: x/y declaration order, y local only, x local only (20), one CVec2 ctor (76), u/v store swap, CHudSprite::Place for the bar)
 bool CSpeedWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(1, player, 3, 1, anchor, flags);

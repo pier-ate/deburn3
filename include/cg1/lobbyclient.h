@@ -287,7 +287,7 @@ public:
     bool GetPlayerPing(const char *name, int *out);                     // 0x1BB530 (this=EDI, ret 8; W4C: added, placeholder name)
     void GetConfigUrl(char *buf, int size);                             // 0x1BA710 (this=ESI, ret 8; 'conf' text; W4C: added)
     void GetTosUrl(char *buf, int size);                                // 0x1BA6A0 (this=ESI, ret 8; r2_cg1: added, 'TOSAC_URL' of the 'conf' text)
-    void SendSpam(bool a, bool b);                                      // 0x1BA620 (this=ESI, ECX/EDX; r2_cg1: added, placeholder name)
+    void SendSpam(bool agreed, bool accepted);                          // 0x1BA620 (this=ESI, agreed=EDX, accepted=ECX; esc122: declared in the SPAM flag order, the only call site sets ECX up first)
     bool HandleSessionDrop();                                           // 0x1B9A60 (this=ESI; r2_cg1: added, placeholder name)
     bool CheckSelfPresent();                                            // 0x1B9AD0 (this=ESI; r2_cg1: added, placeholder name)
     bool DispatchListDone();                                            // 0x1B9C10 (this=ESI; r2_cg1: added, placeholder name)

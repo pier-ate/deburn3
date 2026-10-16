@@ -294,7 +294,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(CLobbyClient *c, char *buf, ch
     if (c->HandleSessionDrop()) r++;
     if (c->CheckSelfPresent()) r++;
     if (c->DispatchListDone()) r++;
-    c->SendSpam(buf[0] != 0, buf[1] != 0);
+    c->SendSpam(buf[1] != 0, buf[0] != 0);
     g_lobbyClient.CancelRequest();
     r += g_lobbyClient.GetFreeSlots();
     g_pairTable.Reply(true, g_netTime, (unsigned short)a);

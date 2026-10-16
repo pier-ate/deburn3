@@ -1051,11 +1051,11 @@ bool CLobbyClient::DispatchListDone()
 }
 
 // FUNCTION: 0x001ba620
-void CLobbyClient::SendSpam(bool a, bool b)
+void CLobbyClient::SendSpam(bool agreed, bool accepted)
 {
     char flags[3];
-    flags[0] = b ? 'Y' : 'N';
-    flags[1] = a ? 'Y' : 'N';
+    flags[0] = agreed ? 'Y' : 'N';
+    flags[1] = accepted ? 'Y' : 'N';
     flags[2] = 0;
     int id = LobbySessionGetId(m_session);
     char *record = g_lobbyRecord;

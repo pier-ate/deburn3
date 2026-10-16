@@ -67,7 +67,7 @@ void CFeSprite::SetText(const CVec2 *pos, const CVec4 *colour, const CVec4 *colo
     CONV_STACK(flags);
     CONV_STACK(maxWidth);
     g_sk[0] = (int)text;
-    g_sk[1] = (int)pivot;
+    g_sk[1] = *(const int *)&pivot->y;
     g_clob();
     this->pos = *pos;
     this->colour = *colour;

@@ -4092,3 +4092,39 @@ drafts had one `texture` local and their own store orders.
 Rule: the 0x571DA0 store block with a `mov reg,ecx` copy of the texture id is ShowTextPanel; call it, or where
 the inliner declines write it out with the two m_textureId reads and BuildText's store order. A SetupTextBox
 stand-in must give this=ESI (check with standinaudit.py --conv).
+
+## esc122: stand-ins that read the pointee; argument-list reads; a product in its own local
+
+Report build/reports/esc122.txt; scratch build/agent_esc122/ (mkvar.py: a tryfn --variants file from
+old/new replacement pairs in a JSON spec). +2 MATCH (0x149270, 0xD2C40); 0xA5EE0 6 -> 4, 0xECA20 8 -> 6.
+
+1. **A stand-in that never reads the object passed by pointer lets the caller schedule (or reorder) the stores
+   that fill it.** The real callees read them. BuildPanel 0xD2C40: the game stores the title's `tpivot` (x, y)
+   right before `call 0xF68E0` (CFeSprite::SetText); with the stand-in only storing the pointer
+   (`g_sk[1] = (int)pivot`) ours put the two stores before the pushes. `g_sk[1] = *(const int *)&pivot->y;`:
+   MATCH. Func_ECA20 0xECA20: the second `back = *size` copy (x then y in the game, overwritten y after the call)
+   stored y first while the leaf stand-in of FeTextCharSize 0x1C34A0 read no memory at all; reading
+   `text + 0x10` (the real one is a leaf that reads the text sprite) gave the game's order, 8 -> 6. Counter-case:
+   in screens_024 the Func_EF170 stand-in reading `body[1].m_04` moved its own register parameters (header
+   EAX -> ECX; 15 -> 46, or 80 with the read after the opaque call), so the read must not change the stand-in's
+   first-use order; reverted there.
+2. **A value read in the argument list loads into its register after the pushes; a named local loads before
+   them.** BuildPanel's `const unsigned short *text = g_textBank->strings[0x9AB];` before the call gave
+   `mov ecx,[edx+0x26ac] ... push eax; mov eax,ecx` (title still in EAX for its push); passing
+   `g_textBank->strings[0x9AB]` as the argument gives the game's `push eax; mov eax,[edx+0x26ac]`.
+3. **`g * w * wob` and `gw = g * w; gw * wob` differ in the multiply operands.** VehicleSlotEngineStep 0x149270:
+   the game's `mulss xmm2,xmm0 (w); mulss xmm2,xmm1 (wob)` after `movss xmm2,[gain]` came out with the operands
+   swapped for every single-expression form (`g*w*wob`, `g*wob*w`, `w*g*wob`, `+=`); a separate
+   `float gw = g_slotStepGain * w;` then `params->rpm = gw * wob + params->rpm;`: MATCH. Before that, the
+   else-arm's `wob = sinCur` had to be the first statement of the arm (R8b: the copy at the top of the arm,
+   13 -> 2).
+4. **A one-site register callee is declared in the order its only call site sets the registers up.**
+   CLobbyClient::SendSpam 0x1BA620 (this=ESI, ECX, EDX): its only caller 0xA5EE0 loads CL (m_accepted) then
+   DL (m_agreed), and the body writes the DL flag first ('SPAM' = agreed, accepted). Declared
+   `SendSpam(bool agreed, bool accepted)` (esc101: first-declared set up last): 0xA5EE0 6 -> 4, 0x1BA620 kept.
+
+Not solved (attempts in the report): 0x14E780's flag/type registers (ECX/EDX in the game; ours swaps them
+whatever the declaration order, the driver's constant, or a flag copy: the body's allocation decides), 0x85880's
+EF170 set-up order, 0x97520's frame slot order (dead CVec2 in four positions, a name temporary, CVec4 copies:
+all invariant), 0x9C910's (i, j) stores (int index, row struct, pinned params: invariant), 0x59850's g_hudFont
+in ESI, 0x1C1060 (not attempted).

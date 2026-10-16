@@ -187,7 +187,7 @@ void COnlineScreen3AC0C0::PollDownload()
     }
 }
 
-// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING sv71_01: SendSpam stand-in now forwards a/b to a pinned __fastcall sink (CL/DL, 53 -> 15); left: the game loads CL (m_accepted) before DL, ours DL first, and the inlined ShowTextPanel tail keeps text/root in ESI/EDI/EBX homes and the SetupTextBox sprite in ESI (`mov esi,eax`) and pushes the panel for SetupPanelEx, ours doesn't; tried: declaring SendSpam(b, a) + call (agreed, accepted) gave 13 (load order fixed; needs the real 0x1BA620 definition swapped too, merge item); suspect: SetupTextBox/SetupPanelEx stand-in conventions in the harness (net_004 real SetupPanelEx takes this in a register, the game's call pushes it); best score 15)
+// FUNCTION: 0x000a5ee0 ?PollTermsPrompt@COnlineScreen3AC0C0@@ (NONMATCHING esc122: SendSpam declared (agreed, accepted) everywhere, CL/DL order fixed, 6 -> 4; left: text EDI / texture copy EBX in the game, ours ESI / EDI (esc121 residual); tried esc122: m_state after CCC90, text local, if/else, box pointer; older notes: sv71_01: SendSpam stand-in now forwards a/b to a pinned __fastcall sink (CL/DL, 53 -> 15); left: the game loads CL (m_accepted) before DL, ours DL first, and the inlined ShowTextPanel tail keeps text/root in ESI/EDI/EBX homes and the SetupTextBox sprite in ESI (`mov esi,eax`) and pushes the panel for SetupPanelEx, ours doesn't; tried: declaring SendSpam(b, a) + call (agreed, accepted) gave 13 (load order fixed; needs the real 0x1BA620 definition swapped too, merge item); suspect: SetupTextBox/SetupPanelEx stand-in conventions in the harness (net_004 real SetupPanelEx takes this in a register, the game's call pushes it); best score 15)
 // The accept / decline answer: report it to the lobby, then replace the entry widget by the text box
 // and its panel again.
 void COnlineScreen3AC0C0::PollTermsPrompt()
@@ -202,7 +202,7 @@ void COnlineScreen3AC0C0::PollTermsPrompt()
     default:
         return;
     }
-    g_netSession.m_lobby.SendSpam(m_accepted, m_agreed);
+    g_netSession.m_lobby.SendSpam(m_agreed, m_accepted);
     m_state = 0;
     g_widgetMgr.m_w0E70.Func_CCC90();
     g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_boxPos, &s_boxPivot, &s_panelAnchor, &g_fe_4A3000, &s_panelSize,

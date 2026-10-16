@@ -185,7 +185,7 @@ CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
     g_ssSink[28] <<= g_ssSink[29];      // busy ECX: index takes EDX
     g_ssSink[30] = index;
     out->x = (float)index;
-    out->y = (float)g_ssSink[31];
+    out->y = (float)g_ssSink[31] + *(const float *)((const char *)text + 0x10);
     return out;
 }
 

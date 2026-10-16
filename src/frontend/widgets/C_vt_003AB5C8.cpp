@@ -78,7 +78,9 @@ static __forceinline void WriteSigned(UTF16 *p, int v)
     IntToWStr(p, v, 1, 0);
 }
 
-// FUNCTION: 0x000d2c40 (NONMATCHING only the title SetText set-up differs: the game loads the string straight into EAX after `push eax`, ours via ECX with a text local and the colour2 push moves; tried: decl-order permutations, pivot reuse, text/strings locals, compound literal pivot; suspect: text expression placement or SetText stand-in; best score 15)
+// FUNCTION: 0x000d2c40
+// esc122: the title text is read in the argument list (a `text` local loads it before the pushes, into ECX),
+// and the SetText stand-in reads *pivot (without that, the tpivot stores were scheduled before the pushes).
 void C_vt_003AB5C8::BuildPanel()
 {
     int root = g_feTexDict.m_textureId;
@@ -96,10 +98,9 @@ void C_vt_003AB5C8::BuildPanel()
     CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
     m_title = title;
     {
-    const unsigned short *text = g_textBank->strings[0x9AB];
     CVec2 tpivot(1.0f, 0.0f);
     title->SetText(&s_titlePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, 3.4028235e38f,
-                   &tpivot, text);
+                   &tpivot, g_textBank->strings[0x9AB]);
     }
 }
 

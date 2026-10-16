@@ -940,7 +940,7 @@ void C_vt_003AB520::FeListScroll(int cur)
     }
 }
 
-// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING scheduling only: push root before its [ebp+8] spill, and the second `back = *size` stores y before x; tried: explicit x/y copy, CVec2 ctor copy, cs/back/head scopes, text local, root load first; suspect: scheduler tie; best score 8)
+// FUNCTION: 0x000eca20 ?Func_ECA20@C_vt_003AB4A8@@QAE_NPBX000@Z (NONMATCHING scheduling only: push root before its [ebp+8] spill (esc122: the second `back = *size` x/y store order was the FeTextCharSize stand-in not reading memory; it now reads text->+0x10, 8 -> 6); tried esc122: Alloc result local, FeTextCharSize on a sprite local, no `r` local; tried: explicit x/y copy, CVec2 ctor copy, cs/back/head scopes, text local, root load first; suspect: scheduler tie; best score 8)
 bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, const void *d)
 {
     const CVec2 *anchor = (const CVec2 *)a;

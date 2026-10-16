@@ -1271,7 +1271,10 @@ struct CCarStepView
     float        m_limit;               // +0x13D4
 };
 
-// FUNCTION: 0x00149270 (NONMATCHING only the else-arm XMM numbers differ (game loads [esp] into xmm1 early and g_slotStepBlend into xmm2); the wheel type read as an unsigned short :8 bitfield gave the game's xor/mov cl/and 0xff load AND params=EBX direct, counter EBP; tried: uchar/uint/int bitfields (:5 :7 :8), helper functions, continue-loop; suspect: R8b copy order in the else arm; best score 13)
+// FUNCTION: 0x00149270
+// esc122: `wob = sinCur` first in the else arm (R8b) and the gain product in its own local (`gw`) gave the
+// game's XMM numbers. The wheel type is read as an unsigned short :8 bitfield (xor/mov cl/and 0xff load,
+// params=EBX direct, counter EBP).
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
     struct W { unsigned short type : 8; unsigned short hi : 8; char pad02[0xBE]; };
@@ -1313,13 +1316,14 @@ void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngi
     if (st->m_blend > 0.0f) {
         wob = (1.0f - st->m_blend / g_slotStepBlend) * (sinCur - sinPrev) + sinPrev;
     } else {
+        wob = sinCur;
         st->m_prevPeriod = st->m_period;
         st->m_blend = g_slotStepBlend;
         float rnd = (float)(unsigned)g_rand4A1BE0.Int() * g_breakerRandScale;
         st->m_period = rnd * (g_slotStepPeriodMax - g_slotStepPeriodMin) + g_slotStepPeriodMin;
-        wob = sinCur;
     }
-    params->rpm = g_slotStepGain * w * wob + params->rpm;
+    float gw = g_slotStepGain * w;
+    params->rpm = gw * wob + params->rpm;
 }
 
 // FUNCTION: 0x00149fe0
