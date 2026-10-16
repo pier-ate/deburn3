@@ -65,7 +65,7 @@ bool C_vt_003ABE6C::Activate()
     return true;
 }
 
-// FUNCTION: 0x00076110 ?Func_76110@C_vt_003ABE6C@@QAEXXZ (NONMATCHING only the frame differs: the game has `push ebp; mov ebp,esp; and esp,-16; sub esp,8` where ours (an aligned-entry callee of Activate) pads with `push ecx`; body, call order and store order are the same; tried: dead CVec4 local, CVec4-holding stand-ins for Start/Func_C4170, ALIGN_NEED in the other stand-ins, HarnessEntry provider)
+// FUNCTION: 0x00076110 ?Func_76110@C_vt_003ABE6C@@QAEXXZ (NONMATCHING only the frame differs: the game has `push ebp; mov ebp,esp; and esp,-16; sub esp,8` where ours (an aligned-entry callee of Activate) pads with `push ecx`; body, call order and store order are the same; tried: dead CVec4 local, CVec4-holding stand-ins for Start/Func_C4170, ALIGN_NEED in the other stand-ins, HarnessEntry provider, CONV_ALIGN16_OBJ (61: frame vanishes), CONV_ALIGN_OBJ (52, no change), layer re-read per index (57); also left: layer+1 is formed by lea before layer+2 in the game, ours inc after; suspect: alignscan says entry not aligned (16 provider), so Activate must not align for it: the ebp8 callee stand-ins (SetText/FeTitleSetStyle/Refresh/Update, SS_NEED = W) make it NEED in ours; best score 52)
 // Arms the leave timer, shows the caption for the pending request and opens the widgets.
 void C_vt_003ABE6C::Func_76110()
 {
