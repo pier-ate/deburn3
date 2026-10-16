@@ -29,7 +29,7 @@ bool CMovieFrame::Create(SMovieHeap *heap, UINT width, UINT height)
     return true;
 }
 
-// FUNCTION: 0x001c92c0  (NONMATCHING: register allocation: with the real XDK libs linked (esc15) this now arrives in EDI as in the game; left: the game keeps 2 in EBX for the flag test and the frame loop)
+// FUNCTION: 0x001c92c0
 // One step of opening `file`; true once the movie has shown its first frame (or failed).
 bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float frameTime)
 {
@@ -38,7 +38,9 @@ bool CXmvMovie::Open(SMovieHeap *heap, DWORD flags, const char *file, float fram
     case MOVIESTATE_CLOSED: {
         m_44 = frameTime;
         m_flags = flags;
-        DWORD decoderFlags = (flags & 2) ? 1 : 0;
+        DWORD decoderFlags = 0;
+        if (flags & 2)
+            decoderFlags = 1;
         if (flags & 1)
             decoderFlags |= 2;
         XMVDecoder_CreateDecoderForFile(decoderFlags, file, &m_decoder);
