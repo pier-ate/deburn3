@@ -210,7 +210,9 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     return id;
 }
 
-// FUNCTION: 0x00099b90 (NONMATCHING only the g_fe_557A6C store is scheduled before the timer/phase stores, game puts it after them; fixed: COptionPair pr copy + sink local for SetPair, OrLang, mode local before the second disabled check (38->8); tried: SetPair helper, split loads, per-group helpers, m_14 store order; suspect: scheduler tie, 0x99E20 has the opposite order with the same inline OnlineScreenAccept; best score 8)
+// FUNCTION: 0x00099b90 ?Func_99B90@COnlineScreen3ABECC@@
+// The accept tail is written out with the g_fe_557A6C store after the timer/phase stores (OnlineScreenAccept's
+// order gives the store before them); same in 0x9A0D0.
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
 // leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
 void COnlineScreen3ABECC::Func_99B90()
@@ -227,7 +229,12 @@ void COnlineScreen3ABECC::Func_99B90()
             m_sink->OrHi(m_6f0);
             m_sink->OrMid(m_optionIds[m_6f4]);
             m_sink->OrLang(g_language);
-            OnlineScreenAccept();
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
             return;
         }
     }
@@ -294,7 +301,7 @@ void COnlineScreen3ABECC::Func_99E20()
         Func_9A8D0();
 }
 
-// FUNCTION: 0x0009a0d0 ?Func_9A0D0@COnlineScreen3ABECC@@ (NONMATCHING accept path register choice only, same family as 0x99B90/0x99E20: idx/pair in EDX/ECX/EDX vs ours EAX/EDX/EAX, language OR through ESI, g_fe_557838 load position, 0x1a store arms; tried: sink local, explicit lang statement, a/b locals, reordered a/b, COptionPair copy (kept, fewest diffs))
+// FUNCTION: 0x0009a0d0 ?Func_9A0D0@COnlineScreen3ABECC@@
 // Option list input (mode 1): like 0x99B90 with two more selection fields (m_6f8, m_6fc) in the sink.
 void COnlineScreen3ABECC::Func_9A0D0()
 {
@@ -311,12 +318,18 @@ void COnlineScreen3ABECC::Func_9A0D0()
             m_sink->OrMid18(m_optionIds[m_6f8]);
             m_sink->OrLang(g_language);
             if (m_6fc == 1) {
-                m_sink->b18[2] = 0;
-                m_sink->m_18 |= 0x10000;
+                COptionSink *s = m_sink;
+                s->b18[2] = 0;
+                s->m_18 |= 0x10000;
             } else {
                 m_sink->b18[2] = 0;
             }
-            OnlineScreenAccept();
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_feScreenTimer = g_fe_557838;
+            g_feScreenPhase = 3;
+            g_fe_557A6C = g_race.input.m_b38;
+            PlayFeStartSound();
             return;
         }
     }
@@ -324,7 +337,8 @@ void COnlineScreen3ABECC::Func_9A0D0()
         OnlineScreenBack(3);
         return;
     }
-    if (!(m_disabled && m_mode >= 0 && m_mode <= m_maxDisabled && m_disabled[m_mode])) {
+    int cmode = m_mode;
+    if (!(m_disabled && cmode >= 0 && cmode <= m_maxDisabled && m_disabled[cmode])) {
         if (g_race.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
