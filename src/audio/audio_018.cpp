@@ -22,7 +22,7 @@ static inline float Saturate(float x)
     return MinF(MaxF(x, 0.0f), 1.0f);
 }
 
-// FUNCTION: 0x00152290  (NONMATCHING: callee conventions: the game's Start takes the sound in EDX and UpdateLayer this=ESI, layer=EDX; the body lines up)
+// FUNCTION: 0x00152290  (NONMATCHING: ours keeps this in EBX for the whole body, game in ESI with `mov ebx,esi` before each Start; tried: nothing in this body, the cause is UpdateLayer's entry; suspect: UpdateLayer 0x152400 takes this=EDX/layer=ESI in our build (game this=ESI, layer=EDX), so ESI is busy and this moves to EBX: fix 0x152400 first; best score 60)
 void CLayeredLoop::Update(bool up)
 {
     if (up) {
@@ -64,7 +64,7 @@ void CLayeredLoop::Start(int layer, CSound *sound)
     }
 }
 
-// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap); suspect: R3 order: a free function (layer, loop) would give the last-declared loop ESI, test pending (sv71_02); best score 53)
+// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap), free function UpdateLoopLayer(layer, loop) (sv83_02: identical, param order is not the lever); flags37 |= 4 before the fade stores fixed the fail-path schedule (53 -> 45); suspect: allocation tie between this and layer across the ctor; best score 45)
 void CLayeredLoop::UpdateLayer(int layer)
 {
     if (!(s_fadeInStart[layer] > m_value) && !(s_bendStart[layer] > m_value) && m_life > 0) {
@@ -92,8 +92,8 @@ void CLayeredLoop::UpdateLayer(int layer)
     }
     CVoice *voice = m_voices[layer];
     if (voice) {
-        voice->m_fadeA = voice->m_fadeB = 0.1f;
         voice->flags37 |= 4;
+        voice->m_fadeA = voice->m_fadeB = 0.1f;
         m_voices[layer] = 0;
         m_fade = 0.0f;
     }
