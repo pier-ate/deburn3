@@ -1594,7 +1594,7 @@ static __forceinline void BankNodeMove(SBankListRaw *list, SBankNode *node)
     list->free->head = node;
 }
 
-// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper, open-coded unlink+push as in CVoicePool (sv40_04), node->next = free->head with node->next reread, &free->head pointer local; suspect: allocator tie at the if/else join, not source shape; best score 4)
+// FUNCTION: 0x001c9de0 ?Unload@CSoundBankList@@QAEXPAX@Z (NONMATCHING free-list push loads [this+0x30] into EDX then ECX where the game uses ECX for both; tried: Free/Raw structs, local prev/old, direct list->free->head, self-referential struct, forceinline unlink+push helper, open-coded unlink+push as in CVoicePool (sv40_04), node->next = free->head with node->next reread, &free->head pointer local, sv64_05 variants: next/prev copy locals, SBankFree *f local, this-cast member chains -- variants.py printed no scores, unverified; suspect: allocator tie at the if/else join, not source shape; best score 4)
 void CSoundBankList::Unload(void *bank)
 {
     CSoundBank *b = (CSoundBank *)bank;
