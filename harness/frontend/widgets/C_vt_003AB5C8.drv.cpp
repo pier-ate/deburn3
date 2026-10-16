@@ -117,7 +117,8 @@ float g_meterPosY[3];
 float g_meterPosX[3];
 unsigned short *g_feTextHeap;
 unsigned short g_minusSign = '-';
-void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTexDict.m_textureId };
+void *volatile harness_escape_tables[] = { g_settingsCol0, g_settingsCol12, &g_feTextHeap, &g_feTexDict.m_textureId,
+                                           &g_feSettingsTexture, &g_textBank };     // inside g_carSlots (0x464018)
 
 // 0x1B2EF0 IntToWStr stand-in: dst=EAX, value=ECX, minDigits/separator on the stack, cdecl; a leaf.
 UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)

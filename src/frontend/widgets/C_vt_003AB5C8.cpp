@@ -78,25 +78,29 @@ static __forceinline void WriteSigned(UTF16 *p, int v)
     IntToWStr(p, v, 1, 0);
 }
 
-// FUNCTION: 0x000d2c40 (NONMATCHING the game's frame is `push ebp; mov ebp,esp` with no `and esp,-8` (its only caller, 0xD3590, is not decompiled so the harness can't give it an aligned caller); the body order also differs: texture is loaded with the root before the first Alloc; tried: CVec2f locals, aligned dummy callers)
-// Builds the panel (a textured quad) and the title above it.
+// FUNCTION: 0x000d2c40 (NONMATCHING only the title SetText set-up differs: the game loads the string straight into EAX after `push eax`, ours via ECX with a text local and the colour2 push moves; tried: decl-order permutations, pivot reuse, text/strings locals, compound literal pivot; suspect: text expression placement or SetText stand-in; best score 15)
 void C_vt_003AB5C8::BuildPanel()
 {
     int root = g_feTexDict.m_textureId;
     CTexture *texture = g_feSettingsTexture;
     CFeSprite *panel = (CFeSprite *)g_feTexDict.Alloc(root, m_layer);
-    CVec2 size(kPanelWidth, kPanelHeight);
-    CVec2 pos(kPanelX, kPanelY);
-    CVec2 uv0(0.0f, 0.0f);
-    CVec2 uv1(1.0f, 1.0f);
-    CVec2 pivot(0.0f, 0.0f);
     m_panel = panel;
+    {
+    CVec2 size(kPanelWidth, kPanelHeight);
+    CVec2 uv1(1.0f, 1.0f);
+    CVec2 uv0(0.0f, 0.0f);
+    CVec2 pivot(0.0f, 0.0f);
+    CVec2 pos(kPanelX, kPanelY);
     panel->SetImage(&pos, &pivot, &size, &g_feWhite, texture, &uv0, &uv1, 0);
+    }
     CFeSprite *title = (CFeSprite *)g_feTexDict.Alloc(root, m_layer + 2);
     m_title = title;
-    pivot = CVec2(1.0f, 0.0f);
+    {
+    const unsigned short *text = g_textBank->strings[0x9AB];
+    CVec2 tpivot(1.0f, 0.0f);
     title->SetText(&s_titlePos, &g_feTextColour, &g_feTextColour2, 26.0f, 1.5f, 0x21, 3.4028235e38f,
-                   &pivot, g_textBank->strings[0x9AB]);
+                   &tpivot, text);
+    }
 }
 
 // FUNCTION: 0x000d3860
