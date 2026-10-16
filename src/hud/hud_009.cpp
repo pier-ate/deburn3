@@ -313,7 +313,7 @@ void CHud::Render()
     }
 }
 
-// FUNCTION: 0x00053700 (NONMATCHING instruction set and branches match; only the store/XMM scheduling differs: the game stores rectMin (30, 22) before the computed halves and shares one load of g_hudSafeBottom/Right, ours sinks the constant stores and keeps 22 in another XMM; tried: per-field stores, CVec2 assignments (worse: stack temporaries), left/top locals, escaping the safe-area globals in the driver, bottom/right locals)
+// FUNCTION: 0x00053700 (NONMATCHING instruction set and branches match; only the store/XMM scheduling differs: the game stores rectMin (30, 22) before the computed halves and shares one load of g_hudSafeBottom/Right, ours sinks the constant stores and keeps 22 in another XMM; tried: per-field stores, CVec2 assignments (worse: stack temporaries), left/top locals, escaping the safe-area globals in the driver, bottom/right locals; sv69_05: reading them as g_hud+0x194/+0x198 puts the constant stores first like the game, but reloads every use, score 50 again; that plus bottom/right locals scored 56; suspect: 0x54FA88/0x54FA94/0x54FA98 are members of g_hud at +0x188/+0x194/+0x198, so the game's this-> stores alias them. Model the CHud fields and keep the loads shared; best score 50)
 // Lays out one or two player views: split screen divides the safe area down the middle (wide bar)
 // or across it. The halves are cached in function statics.
 void CHud::SetViews(int count)
