@@ -632,9 +632,38 @@ int ClipTriangleToBox(const CVec4 *tri, CVec4 *out, const CAabb *box)
     return n;
 }
 
-// FUNCTION: 0x001b0ea0 (NONMATCHING the original keeps this=ECX with box on the stack but spills this to a slot and homes this/box in EDI/ESI (push ecx/esi/edi, no frame); ours gets an EBP frame with `and esp,-16` and the corners in other xmm registers; tried: plain expressions, locals then stores, return-by-value, constructor (custom convention), forceinline helper, Vec4Add helper, volatile out pointer, CONV_STACK(box), PIN_METHOD)
+// FUNCTION: 0x001b0ea0
 void CBoxCorners::Build(const CBoxBasis *box)
 {
+#if defined(_M_IX86)
+    // HAND-ASM: the original is Criterion's inline asm (this spilled to a slot and read back
+    // into EDI, box in ESI, hand-scheduled SSE; EAX/EDX unused).
+    __asm
+    {
+        mov     esi, box
+        mov     edi, this
+        movaps  xmm0, [esi+0x30]
+        movaps  xmm1, [esi+0x20]
+        addps   xmm1, xmm0
+        movaps  xmm2, [esi]
+        movaps  xmm3, xmm2
+        addps   xmm2, xmm1
+        addps   xmm3, xmm0
+        movaps  [edi], xmm0
+        movaps  [edi+0x10], xmm1
+        movaps  [edi+0x20], xmm2
+        movaps  [edi+0x30], xmm3
+        movaps  xmm4, [esi+0x10]
+        addps   xmm0, xmm4
+        movaps  [edi+0x40], xmm0
+        addps   xmm1, xmm4
+        movaps  [edi+0x50], xmm1
+        addps   xmm2, xmm4
+        movaps  [edi+0x60], xmm2
+        addps   xmm3, xmm4
+        movaps  [edi+0x70], xmm3
+    }
+#else
     __m128 c0 = box->origin.v;
     __m128 c1 = _mm_add_ps(box->edge[2].v, c0);
     __m128 c2 = _mm_add_ps(box->edge[0].v, c1);
@@ -648,6 +677,7 @@ void CBoxCorners::Build(const CBoxBasis *box)
     corner[5].v = _mm_add_ps(c1, e1);
     corner[6].v = _mm_add_ps(c2, e1);
     corner[7].v = _mm_add_ps(c3, e1);
+#endif
 }
 
 // FUNCTION: 0x001b0f00
