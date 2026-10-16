@@ -3711,3 +3711,45 @@ SS_ALIGNED_FRAME replaced in 8 stand-ins) and the function-wide live ranges (0x6
 across the block).
 Next step: put 0x8B210's body, renamed, into a copy of flow_003's TU under build/, and swap driver properties one
 at a time until the allocation flips.
+(Superseded by esc112: 0x649E0 has no fader block, and the cause is the block's source form.)
+
+## esc112: the fader block is a source form after all (separate `m_layer + 1` / `m_layer + 2` reads, +1 first)
+
+Report build/reports/esc112.txt; scratch build/agent_esc112/ (mk.py variant runner, gen*.py, scanlayer.py).
+
+**esc111's reference was a false positive.** FlowBOnMessage 0x649E0 contains no fader block. esc111's source scan
+matched the static forceinline FlowBFaderSetup, whose text follows 0x649E0's `// FUNCTION:` line. Every fader copy
+our tree compiles has the INC shape, including flow_003's 0x64BD0, 0x655A0 and 0x65BF0. A scan of the game's .text
+(build/agent_esc112/scanlayer.py: every block storing through `[0x557A4C]` near a `+1`) finds about 45 copies,
+all in the game shape. So there was no context to bisect. The body reduced to just `layer = m_layer;
+m_layers[layer+2].mode = 16; m_layers[layer+1].mode = 8;` also keeps the INC shape, which rules out the context.
+
+**The cause.** The game reads the member once per index, at the top of the block, +1 first:
+
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
+    fader.m_64 = ...; fader.m_active = true; ...           // the fader stores, through the reference as before
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
+
+Both reads CSE to one `movsx`. Because each local's value contains a memory read, it can't be forward-substituted
+past the stores (the m_layers store might alias m_layer), so `lo` stays computed at the top. The +1 is then a
+long-lived value with its own register (EAX, `lea`), and the +2 is the last use of the loaded value (`add ecx,2`
+in place). Measured on 0x8B210 in its real harness (Func_8B210 variants, mk.py):
+- `int layer = fader.m_layer;` then `[layer + 2]`, `[layer + 1]` (the old form): 19.
+- lo then hi through the global or a `C_vt_003AB4F0 *` pointer: 0 (MATCH).
+- lo then hi through `fader.m_layer` (the `C_vt_003AB4F0 &` local): 7. The allocation is right but `add ecx,2`
+  is scheduled two instructions later.
+- hi before lo through the global: 19, the old shape. lo alone (+2 written inline at its store), or `layer` plus a
+  separate lo: 7. hi alone with `[hi - 1]`: 35, folded into a displacement. `short` lo/hi: 32.
+
+**Placement.** Put lo/hi where the game's `movsx` is. 0x87900 stores `m_active` (the shared CL=1) first: lo/hi
+after that store gives MATCH, before it 79. 0x88890's game store order is m_active, m_0B, m_style, m_64, the fades,
+m_68 (C_vt_003AB4F0::Open's own order); with that order and lo/hi at the top: MATCH (34 -> 8 with lo/hi alone).
+Read the store order off the game's block before writing it.
+
+Results: 0x8B210 19 -> MATCH, 0x87900 28 -> MATCH, 0x88890 34 -> MATCH. C_vt_003ABF04.cpp 15 -> 16 of 21 and
+screens_026.cpp 17 -> 19 of 24 (progress.py, no other function changed). Still to apply, same rule: 0x76110,
+0x72600, 0x89DC0, 0x828F0, 0x871D0, 0x769F0, 0x54700, flow_003's 0x64BD0/0x655A0/0x65BF0 (FlowBFaderSetup and the
+inline copy at line ~652), 0x67EB0 (flow_007 StartStep, `FieldAt` form), and the other fader copies in
+build/agent_esc112/scan.txt.

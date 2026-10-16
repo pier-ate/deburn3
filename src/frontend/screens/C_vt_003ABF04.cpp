@@ -416,7 +416,7 @@ void COnlineScreen3ABF84::Func_8B0B0()
     }
 }
 
-// FUNCTION: 0x0008b210 (NONMATCHING regalloc of the fader/heap-layer block only: game layer=ECX (lea eax,[ecx+1]; add ecx,2), flag DL, m_layers EDX, final screen push via EDX; ours layer=EAX (lea edx,[eax+2]; inc eax), flag CL, push EAX; frame, calls, stores identical; tried: forceinline fader helper (FeFaderBegin shape), next=layer+1 local (worse, folds), helper(layer+2, layer+1) args, flag local first, dead CVec4 at the end / removed (removed = and esp,-8), g_feFlag_55927D escaped, dead CallBoardOpen caller removed: all score 19 = source-insensitive; suspect: harness context (same body gives the game's ECX/DL in 0x76110's harness, and 0x88890 screens_026 has the identical diff); best score 19)
+// FUNCTION: 0x0008b210
 // Opens the board screen with the widget mask `mask`: empties the first six rows, sets the caption
 // and starts the fade-in.
 bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
@@ -430,7 +430,9 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     g_widgetMgr.m_w0A98.SetText(14, g_textBank->strings[0x241]);
     g_widgetMgr.m_w0A7C.Refresh();
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
+    // esc112: the two layer numbers are separate member reads, +1 first (the game's `lea eax,[ecx+1]; add ecx,2`).
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
     fader.m_active = true;
     fader.m_0B = false;
@@ -438,8 +440,8 @@ bool __stdcall Func_8B210(int mask, C_vt_003ABF04 *screen)
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();

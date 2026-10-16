@@ -189,7 +189,7 @@ void CMaskScreenView::RefreshButtons()
 #include "frontend/feheap.h"            // g_feHeapLayers
 #include "game/racers.h"                // g_raceState
 
-// FUNCTION: 0x00087900 (NONMATCHING 13 lines, fader block scheduling only: the game loads m_layer after the m_active store and g_feHeapLayers after the m_64 store, with layer+1/layer+2 leas up front; ours loads both first; tried: l1/l2 locals (also outer/inner declared before the stores: same 28), the block as a forceinline helper on a fader pointer (no change), layer load before m_active as in Func_8B210 (65), 600 s permuter; suspect: the game keeps layer in ECX after the shared cl=1 m_active store (allocation, not aliasing; 0x8B210 shows the same late m_layers load); best score 28. Fixed in match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local)
+// FUNCTION: 0x00087900 (match_m20: m_49 branch = `else if (flag) {49=1; 4c=1} else {49=0; 4c=1}` (if/else inside one arm gave setne), caption bump allocation through a local; esc112: the fader block's lo/hi member reads)
 // The dead CVec4 gives the game's realign16 frame (alignscan: provider, entry not aligned); without it the
 // callers 0x87AD0/0x87B40/0x87BA0 pad and Init's this moves from EBX to the stack (R7d/esc43).
 // (0xC8F10 FeTitleSetStyle (frontend/widgetmgr.h) sets the caption style without a text.)
@@ -242,15 +242,17 @@ void CMaskScreenView::Init(bool a, const unsigned short *list, int id)
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
     fader.m_active = true;
-    int layer = fader.m_layer;
+    // esc112: the layer numbers are separate member reads, +1 first, here after the m_active store (the game's order).
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_64 = g_feFlag_55927D;
     fader.m_0B = false;
     fader.m_style = 8;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
@@ -664,7 +666,7 @@ struct SBoardRowReset
 };
 typedef char CheckSize_SBoardRowReset[sizeof(SBoardRowReset) == sizeof(SOnlineBoardRow) ? 1 : -1];
 
-// FUNCTION: 0x00088890 (NONMATCHING only the fader tail schedule: the game keeps the layer in ECX, computes layer+1/+2 first and loads the 55927D flag after them (mov cl); ours loads the flag first so the layer lands in EAX/EDX; board reset, prologue and calls match; tried: store orders, outer/inner locals, flag local, FeFaderBegin shape (m_64 first, inline layer+2/+1, same 34); suspect: harness context: ABE6C's driver (0x76110 gets the game's ECX/DL) escapes &g_feFlag_55927D and has a provider/ALIGN_UNTRUSTED_CALL entry, try those in this driver; best score 34)
+// FUNCTION: 0x00088890
 // Opens a leaderboard screen with the widget mask `mask`: clears the eight board rows, shows the
 // title text and starts the fade (Open 0x89FE0, then Func_89330 lays the screen out).
 bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
@@ -697,16 +699,18 @@ bool __stdcall Func_88890(int mask, C_vt_003ABEA4 *screen)
     g_widgetMgr.m_w0A7C.Refresh();
 
     C_vt_003AB4F0 &fader = g_widgetMgr.m_w0000;
-    int layer = fader.m_layer;
-    fader.m_64 = g_feFlag_55927D;
+    // esc112: the layer numbers are separate member reads, +1 first; the stores in Open's order (m_64 after m_style).
+    int lo = g_widgetMgr.m_w0000.m_layer + 1;
+    int hi = g_widgetMgr.m_w0000.m_layer + 2;
     fader.m_active = true;
     fader.m_0B = false;
     fader.m_style = 8;
+    fader.m_64 = g_feFlag_55927D;
     fader.m_fade = -1.0f;
     fader.m_fadeTime = -1.0f;
     fader.m_68 = false;
-    g_feTexDict.m_layers[layer + 2].mode = 16;
-    g_feTexDict.m_layers[layer + 1].mode = 8;
+    g_feTexDict.m_layers[hi].mode = 16;
+    g_feTexDict.m_layers[lo].mode = 8;
     if (fader.m_64) {
         fader.Start(0);
         fader.Update();
