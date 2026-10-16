@@ -2,6 +2,13 @@
 
 usage: python tools/tryfn.py <va> [<va> ...] [--src FILE] [--quiet] [--no-log]
        python tools/tryfn.py --best <va>        (print the best attempt's source and score)
+       python tools/tryfn.py <va> --variants FILE [--apply-best]
+           FILE holds several versions of the function, each after a line `=== <name>` (the definition, with or
+           without its `// FUNCTION:` line; without it the current annotation is kept). Each is built in its own
+           copy of the TU under build/variants/ (src/ is never touched), up to 4 at a time, scored and logged as an
+           attempt; one line per variant, then the full diff of the best one. --apply-best writes the best variant
+           into the src file when it scores at least as well as the best attempt so far. Several hypotheses then
+           cost one turn of a session instead of one each (2026-10-16: sessions tested ~6 per 15-turn session).
 
 Finds the src/ file annotated `// FUNCTION: <va>`, its harness driver and stand-ins (harness/<tu>.drv.cpp and
 harness/<tu>.*.cpp, as progress.py does), runs tools/harness.py with the project flags, and prints the diff
@@ -112,6 +119,101 @@ def record(va, score, body, ctx):
     return f"attempt {n}: score {score}, WORSE than the best {prev[0]} (attempt {prev[1]['n']}, {rel}){note}"
 
 
+def parse_scores(out):
+    """{va: score} from harness output: a "diff: score N" line comes before its function's status line; MATCH is 0."""
+    scores, pending = {}, None
+    for l in out:
+        m = re.match(r"\s+diff: score (\d+)", l)
+        if m:
+            pending = int(m.group(1))
+            continue
+        m = re.match(r"\s+(0x[0-9a-fA-F]+) \S+: (MATCH|differs)", l)
+        if m:
+            scores[int(m.group(1), 16)] = 0 if m.group(2) == "MATCH" else pending
+            pending = None
+    return scores
+
+
+def run_variants(va, src, cases, vfile, apply_best):
+    """--variants: build and score each version of the function in its own TU copy; returns the exit code."""
+    from concurrent.futures import ThreadPoolExecutor
+    text = open(src, encoding="utf-8", errors="replace").read()
+    body, i, ls = function_body(src, va)
+    if not body or body not in text:
+        sys.exit(f"{va:#x}: its definition was not found in {src}")
+    ann = ls[i]
+    blocks = re.split(r"^=== *(.*)$", open(vfile, encoding="utf-8").read(), flags=re.M)
+    variants = []
+    for k in range(1, len(blocks), 2):
+        b = blocks[k + 1].strip("\n")
+        if not b.strip():
+            continue
+        if not FUNC_RE.search(b.splitlines()[0]):
+            b = ann + "\n" + b
+        variants.append((blocks[k].strip() or f"v{len(variants) + 1}", b))
+    if not variants:
+        sys.exit(f"no `=== name` blocks in {vfile}")
+    ctx = context_hash(cases, src, va)
+    root = os.path.join(ROOT, "build", "variants", f"tryfn_{os.getpid()}")
+
+    def one(k):
+        name, b = variants[k]
+        d = os.path.join(root, str(k))
+        os.makedirs(d, exist_ok=True)
+        copy = os.path.join(d, os.path.basename(src))   # its own harness build dir (named after the first case)
+        open(copy, "w", encoding="utf-8").write(text.replace(body, b, 1))
+        cmd = [sys.executable, os.path.join(ROOT, "tools", "harness.py"), copy, *cases[1:], "--flags", FLAGS,
+               "--show", "--only", f"{va:#x}"]
+        r = subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT)
+        out = (r.stdout + r.stderr).splitlines()
+        return out, parse_scores(out).get(va)
+
+    import shutil
+    try:
+        with ThreadPoolExecutor(min(4, len(variants))) as ex:
+            results = list(ex.map(one, range(len(variants))))
+    finally:   # the copies and their harness build dirs (build/harness/<copy path with __>) are scratch
+        for k in range(len(variants)):
+            rel = os.path.relpath(os.path.join(root, str(k), os.path.basename(src)), ROOT)
+            shutil.rmtree(os.path.join(ROOT, "build", "harness",
+                                       os.path.splitext(rel)[0].replace(os.sep, "__").replace("/", "__")),
+                          ignore_errors=True)
+        shutil.rmtree(root, ignore_errors=True)
+    best_k = None
+    for k, ((name, b), (out, score)) in enumerate(zip(variants, results)):
+        summary = next((l.strip() for l in out if re.match(r"\s+diff: score", l)), "")
+        if score is None:
+            err = next((l.strip() for l in reversed(out) if "error" in l.lower()), (out or ["?"])[-1].strip())
+            summary = "build failed: " + err[:160]
+        note = record(va, score, b, ctx)
+        print(f"=== {name}: " + ("MATCH" if score == 0 else f"score {score}" if score is not None else "no score")
+              + (f"  [{summary}]" if summary and score else "") + f"  ({note})")
+        if score is not None and (best_k is None or score < results[best_k][1]):
+            best_k = k
+    if best_k is None:
+        return 1
+    name, b = variants[best_k]
+    print(f"\nbest variant: {name} (score {results[best_k][1]})")
+    print("\n".join(l for l in results[best_k][0] if not l.startswith("flags:")))
+    if apply_best:
+        prev = best_attempt(va)
+        if prev is None or results[best_k][1] <= prev[0]:
+            # read before opening for write (an open(src, "w") evaluated first truncates the file); keep CRLF files
+            # CRLF (function_body reads with newline translation)
+            raw = open(src, encoding="utf-8", errors="replace", newline="").read()
+            nl = "\r\n" if "\r\n" in raw else "\n"
+            old, new = body.replace("\n", nl), b.replace("\r\n", "\n").replace("\n", nl)
+            if old not in raw:
+                print(f"not applied: the definition in {os.path.relpath(src, ROOT)} changed while the variants ran")
+            else:
+                with open(src, "w", encoding="utf-8", newline="") as f:
+                    f.write(raw.replace(old, new, 1))
+                print(f"applied: {name} is now in {os.path.relpath(src, ROOT)}")
+        else:
+            print(f"not applied: the best attempt so far scores {prev[0]} (`python tools/tryfn.py --best {va:#x}`)")
+    return 0 if results[best_k][1] == 0 else 1
+
+
 def main():
     if "--best" in sys.argv:
         va = int(sys.argv[sys.argv.index("--best") + 1], 16)
@@ -125,6 +227,9 @@ def main():
     src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else None
     if src:
         args.remove(src)
+    vfile = sys.argv[sys.argv.index("--variants") + 1] if "--variants" in sys.argv else None
+    if vfile:
+        args.remove(vfile)
     vas = [int(a, 16) for a in args]
     if not vas:
         sys.exit(__doc__)
@@ -133,6 +238,8 @@ def main():
     base = os.path.join(ROOT, "harness", os.path.splitext(rel)[0])
     cases = [src, base + ".drv.cpp"] + sorted(glob.glob(base + ".*.cpp"))
     cases = [c for i, c in enumerate(cases) if os.path.exists(c) and c not in cases[:i]]
+    if vfile:
+        sys.exit(run_variants(vas[0], src, cases, vfile, "--apply-best" in sys.argv))
     cmd = [sys.executable, os.path.join(ROOT, "tools", "harness.py")] + cases + ["--flags", FLAGS]
     if "--quiet" not in sys.argv:
         cmd += ["--show"] + sum((["--only", f"{v:#x}"] for v in vas), [])
@@ -140,17 +247,7 @@ def main():
     out = (r.stdout + r.stderr).splitlines()
     print(f"[{os.path.relpath(src, ROOT)} + {len(cases) - 1} harness file(s)]")
     print("\n".join(l for l in out if not l.startswith("flags:")))
-    # scores: a "diff: score N" line comes before its function's status line; MATCH is 0
-    scores, pending = {}, None
-    for l in out:
-        m = re.match(r"\s+diff: score (\d+)", l)
-        if m:
-            pending = int(m.group(1))
-            continue
-        m = re.match(r"\s+(0x[0-9a-fA-F]+) \S+: (MATCH|differs)", l)
-        if m:
-            scores[int(m.group(1), 16)] = 0 if m.group(2) == "MATCH" else pending
-            pending = None
+    scores = parse_scores(out)
     if "--no-log" not in sys.argv and "--quiet" not in sys.argv:
         for va in vas:
             body, _, _ = function_body(src, va)

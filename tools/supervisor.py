@@ -349,7 +349,23 @@ def pick(a):
     return sessions
 
 
-def prompt(name, tu, group, soft_turns):
+def current_diffs(tu, group):
+    """The functions' current tryfn diffs (40 rows each), run by the supervisor before the session starts: a
+    session spent its first one or two turns getting this (2026-10-16), and it points the first hypothesis."""
+    out = []
+    for va, _, sc in group:
+        if sc == FRESH:
+            continue
+        r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "tryfn.py"), f"{va:#x}", "--src",
+                            os.path.join(ROOT, "src", tu), "--no-log"], capture_output=True, text=True, cwd=ROOT,
+                           env=dict(os.environ, HARNESS_MAX_ROWS="40"))
+        lines = [l for l in (r.stdout + r.stderr).splitlines() if l.strip()]
+        out.append(f"### Current diff of {va:#x} (`python tools/tryfn.py {va:#x}`, run before this session)\n```\n"
+                   + "\n".join(lines[:120]) + "\n```")
+    return "\n\n".join(out)
+
+
+def prompt(name, tu, group, soft_turns, diffs=""):
     pack = open(os.path.join(ROOT, "build", f"ctxpack_{name}.md"), encoding="utf-8").read()
     if all(sc == FRESH for _, _, sc in group):   # --fresh: nothing written yet
         fns = "\n".join(f"- {va:#x}, {size:#x} bytes, to go in src/{tu}" for va, size, _ in group)
@@ -370,8 +386,10 @@ def prompt(name, tu, group, soft_turns):
     # writes were half of a short session's cost).
     return (f"Session {name}. Make these functions match. Budget: about {soft_turns} turns in all; a SUPERVISOR "
             f"message tells you when to finish, so spend the turns on the most promising changes first:\n{fns}\n\n"
-            f"Scratch: build/agent_{name}/. The matching rules are in your system prompt; the context pack follows. "
-            f"End with the RESULT lines your agent definition describes.\n\n{pack}")
+            f"Scratch: build/agent_{name}/. The matching rules are in your system prompt; the current diff and the "
+            f"context pack follow. Test several hypotheses per turn with `python tools/tryfn.py 0x<va> --variants "
+            f"build/agent_{name}/v.txt --apply-best` (your agent definition says how). "
+            f"End with the RESULT lines your agent definition describes.\n\n" + (diffs + "\n\n" if diffs else "") + pack)
 
 
 def user_msg(text):
@@ -635,7 +653,7 @@ def session(k, tu, group, a, outdir, live=None):
         batch = [{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group]
         json.dump(batch, open(os.path.join(ROOT, "build", f"batch_{name}.json"), "w"), indent=1)
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "ctxpack.py"), name], capture_output=True, cwd=ROOT)
-    text = prompt(name, tu, group, a.soft_turns)
+    text = prompt(name, tu, group, a.soft_turns, "" if a.dry else current_diffs(tu, group))
     if a.dry:
         open(os.path.join(outdir, f"{name}.prompt.txt"), "w", encoding="utf-8").write(text)
         os.remove(os.path.join(ROOT, "build", f"batch_{name}.json"))   # a dry run claims nothing

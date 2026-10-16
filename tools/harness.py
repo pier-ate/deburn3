@@ -289,7 +289,7 @@ def mapping_conflicts(pairs):
     return fatal, notes
 
 
-def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pairs=None):
+def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pairs=None, quiet=False):
     """`unresolved` (lo, hi): new-side addresses that are /FORCE:UNRESOLVED references (tools/ltcgfull.py). They all
     land at the image base, so they are wildcards: excluded from the 1:1 address mapping check.
     `out_pairs`: a list that receives the (original, ours) address pairs (tools/datacheck.py)."""
@@ -312,7 +312,9 @@ def compare(orig_ins, new_ins, orig_img, new_img, show, unresolved=None, out_pai
         print("    !! instructions agree but addresses map inconsistently (swapped globals/callees, or folding differs):")
         for c in sorted(set(conflicts))[:8]:
             print(f"         {c}")
-    if show or not ok:
+    # quiet: a function --only did not ask for. Its diff was printed anyway until 2026-10-16, so every tryfn call
+    # carried the diff of every other differing function in the TU (188 KB for physics_002) into a session's context.
+    if show or (not ok and not quiet):
         # the score (as --score and the permuter compute it) only when asked to show: it costs O(n*m) per function
         sc = score(orig_ins, new_ins, orig_img, new_img) if show else None
         print(render_diff(diff_rows(orig_ins, new_ins, a, b, orig_img, new_img), full=show == "full", score=sc))
@@ -604,7 +606,8 @@ def main():
         only = {int(x, 16) for x in args.only}
         pairs = []
         want_show = args.show and (not only or va in only)
-        ok = compare(o, n, orig_img, new_img, ("full" if args.full else True) if want_show else False, out_pairs=pairs)
+        ok = compare(o, n, orig_img, new_img, ("full" if args.full else True) if want_show else False, out_pairs=pairs,
+                     quiet=bool(only) and va not in only)
         matched += ok
         # esc62: a MATCH masks addresses, so check that each data operand is the game's object (tools/datacheck.py).
         # Reported as `  0x<va> DATA? <kind> ...` lines after the status line; MATCH still counts as MATCH.
