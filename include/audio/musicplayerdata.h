@@ -84,8 +84,10 @@ public:
     // 0x001532D0 (this=EAX): requests a resume.
     void Func_1532D0();
     // 0x00155630 (this on the stack, unused; `a` in EAX, `b` in EDI, path on the stack; ret 8): picks
-    // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70).
-    void PickTrackBank(int *a, char *path, int *b);
+    // the bank for the current track of the event/vehicle picker (g_widgetMgr+0x70). Declared
+    // (path, b, a) (esc125): the caller sets a (EAX) up before b (EDI) = b declared before a, and the
+    // stack param declared first keeps the a=EAX/b=EDI split; (a, path, b) had the reverse set-up order.
+    void PickTrackBank(char *path, int *b, int *a);
     // 0x00153500 (this=EAX): resumes playback (sets the resume request, un-pauses the stream).
     void Func_153500();
     // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded (p96_aud).

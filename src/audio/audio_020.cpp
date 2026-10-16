@@ -418,7 +418,7 @@ void CMusicPlayerImpl::Func_155590(int *b, int *a, char *volatile path)
 }
 
 // FUNCTION: 0x00155630
-void CMusicPlayerImpl::PickTrackBank(int *a, char *path, int *b)
+void CMusicPlayerImpl::PickTrackBank(char *path, int *b, int *a)
 {
     CONV_STACK_THIS();
     CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
@@ -938,7 +938,7 @@ bool CMusicPlayerImpl::Func_1543B0()
     return true;
 }
 
-// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING structure and calls match; `idle` tested twice gives the game's sete (esc49_setcc); the flags618 `mov ecx; test cl,2` + shared tail now match (IsNotPlaying stand-in made an EAX-only leaf), the pick store-then-compare matches; left: PickTrackBank arg set-up order (game lea ecx path/push before `mov esi,eax`), `mulss` scheduled before the m_5e0 load, jge vs jns on the (signed char)flags<0 test; tried: forceinline bool helpers, flipped flags&2 arms, early break on g_gameMode, swapped mulss operands - no change; suspect: scheduling ties; best score 20)
+// FUNCTION: 0x001544c0 ?Func_1544C0@CMusicPlayerImpl@@QAEXXZ (NONMATCHING only B28: the game loads m_5e0 into ECX between the movss and the mulss of the volume, ours after the mulss (the same in 0x154800); esc125 fixed: `flags618 & 0x80` byte test gives jns, PickTrackBank declared (path, b, a) gives the game's set-up order, the volume scale is g_sfxScaleDefaults[9] (0x3EC95C), not [0]; tried esc125: vol local, vol *= k, k *= vol, stream pointer local, SetVolume helper, unescaping g_sfxScaleDefaults - all 6; best score 6)
 // Mode 1/2 (menu music from the stream pool) step of CMusicPlayer::Update: modes 0-2 reset the stream,
 // 3/4 pick the bank of the current track and start a song of it, then m_5f4 steps the resume request.
 void CMusicPlayerImpl::Func_1544C0()
@@ -958,7 +958,7 @@ void CMusicPlayerImpl::Func_1544C0()
     case 4:
         if (!m_56c) {
             CgsID track = g_widgetMgr.m_w0070.CurrentTrack();
-            PickTrackBank(&MP_RAW(int, 0x60C), (char *)&m_56c, &MP_RAW(int, 0x608));
+            PickTrackBank((char *)&m_56c, &MP_RAW(int, 0x608), &MP_RAW(int, 0x60C));
             *(CgsID *)((char *)this + 0x5D8) = track;
         }
         if (g_gameMode != 0)
@@ -990,7 +990,7 @@ void CMusicPlayerImpl::Func_1544C0()
                             m_flags618 |= 2;
                             m_streamObj2->SetMixVolumes(1.0f, 0.0f, 0.125f, 0.0f);
                             m_streamObj2->Resume();
-                            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[0];
+                            m_streamObj2->m_volume = MP_RAW(float, 0x620) * g_sfxScaleDefaults[9];
                             m_streamObj2->m_group = 14;
                             MP_RAW(bool, 0x62D) = true;
                         }
@@ -1020,7 +1020,7 @@ step:
             return;
         MP_RAW(int, 0x5F4) = 1;
     case 1:
-        if ((signed char)m_flags618 < 0) {
+        if (MP_RAW(unsigned char, 0x618) & 0x80) {
             Func_153500();
             m_flags618 &= ~0x80u;
         } else {

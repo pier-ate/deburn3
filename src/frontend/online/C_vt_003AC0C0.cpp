@@ -158,7 +158,9 @@ void COnlineScreen3AC0C0::ShowTermsText()
     g_widgetMgr.m_w0D08.Release();
 }
 
-// FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@ (NONMATCHING only the success arm differs: the game loads g_fe_57C1C4 into EDX, copies it to EAX and stores EDX to m_download, and sets `mov ebx,eax` right after SkipBlockHeader with the size computed in EAX, where ours loads it into EAX and computes the size in EDX; tried: SkipBlockHeader stand-in with the real strstr body, no change; suspect: a copy local for the buffer or the order of the size/alloc statements; best score 22)
+// FUNCTION: 0x000a5890 ?PollDownload@COnlineScreen3AC0C0@@
+// esc125: SkipBlockHeader reads the buffer back from m_download (just stored): the forwarded value is
+// its own web, hence the game's `mov edx,[g]; mov eax,edx; mov [edi+18h],edx` copy (22 -> MATCH).
 // The terms text download: nothing yet, failed (a prompt) or done (convert it and show it).
 void COnlineScreen3AC0C0::PollDownload()
 {
@@ -171,7 +173,7 @@ void COnlineScreen3AC0C0::PollDownload()
         FeSetPrompt(2, g_textBank->strings[g_netSession.ErrorTextId(LobbyTranslateError('down'))], 0xf, false);
     } else {
         m_download = g_fe_57C1C4;
-        char *text = SkipBlockHeader((char *)g_fe_57C1C4);
+        char *text = SkipBlockHeader((char *)m_download);
         m_state = 0xa;
         m_text = g_onlineAlloc(length * 2 + 2, 0);
         Utf8ToUnicode(text, (unsigned short *)m_text, length + 1);

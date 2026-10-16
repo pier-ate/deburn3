@@ -4191,3 +4191,41 @@ block; a goto to a block after the return scores 19), 0x9FC20 (stack slots; inli
 0x17D1F0 (4th set's xmm3/ECX), 0x3A3C0 (`mov ecx,0x63` before `lea edx`; the D3D8.h dispatcher scores 10).
 Attempts are in each annotation.
 Tool fix: `tryfn.py --variants` now prints the build error of a variant that fails to compile.
+
+## esc125: x87 offset in its own statement, a forwarded member re-read, the pushed parameter declared first
+
+Eight near-misses (scores 19-22). +2 MATCH (0x11A020, 0xA5890), 0x1544C0 20 -> 6; five unchanged. Report
+build/reports/esc125.txt.
+
+1. **An x87 `fsub`/`fmul` constant scheduled one integer op too early = the offset is its own statement.**
+   CCrashObj::Init 0x11A020: three random velocity components, each `(float)(unsigned)rng.Int() * scale - 0.5f`
+   (and `* 0.5f` for y). The game issues the `fsub 0.5` after the NEXT generator step's `add eax,edx; add eax,ecx`,
+   ours before them (3 blocks, 6 moved rows, score 21). Writing `vel.x = (float)(unsigned)rng.Int() * scale;
+   vel.x -= 0.5f;` (and `vel.y *= 0.5f;`) matches. Component locals stored afterwards were far worse (179), and a
+   `CRandom *` local / dropping the `(unsigned)` cast changed nothing. The same family as esc114's copy-then-scale
+   (`prod = at; prod = prod * k;`), on x87 this time.
+2. **`mov edx,[g]; mov eax,edx; mov [obj+N],edx; call f` = the argument is read back from the member just
+   stored.** PollDownload 0xA5890: `m_download = g_fe_57C1C4; text = SkipBlockHeader(g_fe_57C1C4);` loads once into
+   EAX (22). `SkipBlockHeader((char *)m_download)` is store-to-load forwarded: the forwarded value is a separate
+   web, so the allocator copies it into EAX, and the rest of the block (`mov ebx,eax` before the size `lea eax`)
+   falls into place: MATCH. A plain `buf` local, an assignment inside the call, a size local all stayed 22.
+3. **Which parameter LTCG pushes is set by declaration order: keep the stack one first, then order the
+   register ones by the set-up order (esc101).** PickTrackBank 0x155630 (a=EAX, b=EDI, path on the stack; one
+   caller, 0x1544C0) was declared (a, path, b): the caller set up EDI before EAX, the game EAX before EDI.
+   Declaring (b, path, a) or (b, a, path) moves `path` into EDI and pushes b (the callee then differs, 48);
+   (path, b, a) keeps the game's split, gives the game's set-up order and keeps 0x155630 MATCH: 0x1544C0 17 -> 6.
+   In these three builds `a` (the first one the body writes) kept EAX each time, and the pushed parameter was the
+   first-declared one that was not `a`.
+4. Applied again: p606's `x & 0x80` (test al,al / jns) instead of `(signed char)x < 0` (jge) on 0x1544C0's
+   flags byte (20 -> 17).
+5. Data fix found by reading addresses: 0x1544C0's volume scale reads 0x3EC95C = `g_sfxScaleDefaults[9]`
+   (base 0x3EC938); the source had `[0]`. The harness masks data addresses, so check them with tryfn's DATA?
+   lines or by hand when a table index is a guess.
+
+Not solved: 0xD1440 (EDI pushed at entry and popped after the last call in the game, shrink-wrapped in ours:
+"Lazy saves"), 0x1481A0 (FindListener ECX/EDX set-up order and one `lea` in the inlined Dot), 0x7C060 (list
+pointer kept in ESI for the inlined Prev), 0x18EF10 (DrawTagSprite 0x18F060 takes pos in EDX in the game, EAX in
+ours; that callee scores 1882), 0x29DF0 (level index copied EAX->EDX->ECX across the three table reads),
+0x1544C0/0x154800 (`mov ecx,[m_5e0]` between the movss and the mulss of the volume in the game; six forms tried).
+Tool note: a `=== variant` block that defines a helper before the function must repeat the `// FUNCTION:` line
+right above the definition, or tryfn reports "symbol not found".

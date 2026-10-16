@@ -1588,7 +1588,7 @@ void CModeCOnline::OnQuit()
     g_40FC80 = false;
 }
 
-// FUNCTION: 0x00029df0 ?V23@CModeCOnline@@UAEXPAUCRacer@@0@Z (NONMATCHING body and frame identical except register choice: orig copies the level through edx/ecx for the rate/multiplier indices and loads the Add argument via eax (ours: eax index, ecx); tried: bar reference vs direct, local size float, bar pointer, set-level helper with level param x2, m_30 re-read as each index; suspect: each table read through its own inline accessor taking the level (the copies are inline-param copies), ours also stores m_30 after the size load; best score 21)
+// FUNCTION: 0x00029df0 ?V23@CModeCOnline@@UAEXPAUCRacer@@0@Z (NONMATCHING body and frame identical except register choice: orig copies the level through edx/ecx for the rate/multiplier indices and loads the Add argument via eax (ours: eax index, ecx); tried: bar reference vs direct, local size float, bar pointer, set-level helper with level param x2, m_30 re-read as each index; suspect: each table read through its own inline accessor taking the level (the copies are inline-param copies), ours also stores m_30 after the size load; esc125: nested/sequential inline setters taking the level (23-49), `sizes[++m_30]`, an `int lvl` for all three or for the first only (all 21), a rate local (27); best score 21)
 // Slot 23 of the group C modes: the race-event bookkeeping, then the boost bar steps up a level
 // (at the top level it is filled and an award is posted instead) and earns boost for the event.
 // CBoostBar::Add (0x17A530) is inlined for the 720-unit earning, so it is written out.

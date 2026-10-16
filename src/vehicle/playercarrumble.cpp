@@ -1529,7 +1529,10 @@ static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
     h->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
 }
 
-// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING only 6 moved: the x87 fsub/fmul 0.5 of the three random velocity components is scheduled one int op earlier than the game; fixed: esc44 MakeBox wrapper, buffer init through a reloaded m_200 pointer keeps the dead -1 store, head/lo/hi order, top copy local; tried: CMatrix copy-construct vs row assignment; suspect: CRandom::Int vs float-convert expression shape; best score 21)
+// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z
+// esc125: each random velocity component is assigned scaled and then offset in its own statement
+// (`vel.x = r * scale; vel.x -= 0.5f;`): the one-expression form scheduled the x87 fsub/fmul 0.5 one
+// integer op too early (21 -> MATCH). Also esc44's MakeBox wrapper and the reloaded m_200 buffer init.
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CCrashObjView *o = (CCrashObjView *)this;
@@ -1571,9 +1574,12 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     p->m_hi = (char *)p + 0x310;
     CRandom &rng = *(CRandom *)g_64ACE8;
     CVec4 vel;
-    vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
-    vel.y = (float)(unsigned)rng.Int() * g_breakerRandScale * 0.5f;
-    vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
+    vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale;
+    vel.x -= 0.5f;
+    vel.y = (float)(unsigned)rng.Int() * g_breakerRandScale;
+    vel.y *= 0.5f;
+    vel.z = (float)(unsigned)rng.Int() * g_breakerRandScale;
+    vel.z -= 0.5f;
     float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
     vel *= t;
     ((CVehicle *)this)->SetVelocity(vel);
