@@ -4229,3 +4229,39 @@ ours; that callee scores 1882), 0x29DF0 (level index copied EAX->EDX->ECX across
 0x1544C0/0x154800 (`mov ecx,[m_5e0]` between the movss and the mulss of the volume in the game; six forms tried).
 Tool note: a `=== variant` block that defines a helper before the function must repeat the `// FUNCTION:` line
 right above the definition, or tryfn reports "symbol not found".
+
+## esc126: real leaf bodies for register stand-ins, a provider for an aligned-mode target, helper store order
+
+Report build/reports/esc126.txt. +3 MATCH (0xB23F0, 0xB3A80, 0x1788A0); 0xA6EE0 26 -> 1; 0xD3D00, 0x189040,
+0x106F20, 0x56570 unchanged.
+
+1. **A sink stand-in for a register-argument leaf can come out with the wrong register; use the real body.**
+   FormatRankField 0xB23F0 (22) calls IntToWStr 0x1B2EF0 (dst=EAX, value=ECX in the game). The harness stand-in
+   (`sink = dst; sink2 = value + minDigits + separator; clob();`) came out value=EDX, which moved the caller's
+   `mov ecx,edx` copy and minus-sign load. IntToWStr is a self-contained MATCHing leaf (src/cg1/string/
+   string_001.cpp): pasting its body into harness/frontend/online/C_vt_003ABF9C.rank.cpp gave MATCH. When a
+   callee is a matched leaf, prefer its body to a sink stand-in before tuning the stand-in.
+2. **A target whose game frame is the aligned-mode kind (fixed `sub esp`, no `and esp`) needs an aligned caller,
+   and a provider works where esc50 feared it would not.** COnlineScreen3ABDF4::Open 0xA6EE0: the game's caller
+   0x6EEE0 is realign8 and Open is NEED (it calls Func_A86D0, which holds a CVec2). HarnessOpen (kept outside
+   HarnessEntry's CVec2 frame for esc50's EBX zero) now starts with `ALIGN_PROVIDER();`: the realign prologue goes
+   and WStrFormat's arg4 stays in EBX (26 -> 3). The leftover frame 0x1E8 vs 0x1E0 with every slot offset equal
+   was an array 2 elements too long (`wide[102]` -> `[100]`, -> 1). Equal offsets + a bigger frame = the top
+   local is too big.
+3. **The emitted store order of an inlined screen-exit block is not the source order.** PollUserState 0xB3A80:
+   the game stores 557A6C first, then 557A68, 55927F, the timer, the phase, and loads g_sfx.m_started after the
+   first store. Writing the stores in that order by hand (and every other order tried) hoists the m_started load
+   above the 557A6C store (23). Calling the header's OnlineScreenAccept() (source order 557A68, 55927F, 557A6C)
+   gives MATCH. Escaping g_sfx / g_fe_557A6C in the harness changed nothing (esc123 does not apply here).
+   Other hand-inlined copies (0x9D580 ABE7C Slot0, 0xB2860 ABE84) may want the helper too.
+4. **`out->v = src.v` versus `*out = src` (CVec4::operator= returns `*this` by value).** Direction 0x1788A0: the
+   game reloads `racer = [this+0x154]` right before `movaps [out]`; with `*out = racer->m_1c50` ours reused the
+   condition's EDX, with `out->v = racer->m_1c50.v` it reloads (14 -> MATCH). Same function: `out->v =
+   _mm_add_ps((*out * 80.0f).v, d.v)` forwards *out where the game reloads it; `*out = *out * 80.0f; out->v =
+   _mm_add_ps(out->v, d.v);` (27 -> 14).
+
+Not solved: 0xD3D00 (the game's `p` copy has no home slot: the int->float move of p.x uses the result's [esp];
+every `p - CVec2(0, off)` form gives the exact instruction shape but a second slot pair, frame 0x10 vs 8),
+0x189040 with 0x188EE0/0x188F80 (the flare entry address: game `shl; add esi; ...; add 0xb0`, ours one fused
+`lea [eax+esi+0xb0]` in every address form tried), 0x56570 (two CVec2 slot pairs swapped), 0x106F20 (scheduler
+ties in the matrix copy and InitBoxHull's leas).

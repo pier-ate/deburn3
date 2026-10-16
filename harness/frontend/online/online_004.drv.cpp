@@ -157,5 +157,6 @@ extern "C" __declspec(dllexport) void HarnessFormat(UTF16 *dst, const UTF16 *fmt
 // and then Open loses its constant-zero EBX (esc50, lab build/agent_esc50/lab5.cpp).
 extern "C" __declspec(dllexport) void HarnessOpen()
 {
+    ALIGN_PROVIDER();
     g_screenBDF4.Open();
 }

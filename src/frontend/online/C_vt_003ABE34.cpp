@@ -610,7 +610,9 @@ int OnlineReadPadChar()
 struct SOnlineMessage { int textId; int prompt; };
 extern SOnlineMessage g_onlineMessages[];   // 0x003EB0D0
 
-// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@ (NONMATCHING only the state-5 store run differs: game loads m_b38 into ECX and the g_sfx.m_started test after the 557A6C store, ours EAX and the test hoisted; tried: switch(err)/switch(state) layouts, local group vs m_114 reload, retry-count forms, one shared `m_110 = 5` after if/else SetPromptTexts/SetPrompt (fixed this=EBX homes, 57->23), g_race.input.m_b38 instead of g_onlinePlayers alias (neutral); suspect: store order of the inlined OnlineScreenAccept (557A68 first) or that helper itself; best score 23)
+// FUNCTION: 0x000b3a80 ?PollUserState@COnlineScreen3ABE34@@
+// esc126: MATCH with the OnlineScreenAccept() helper (source order 557A68, 55927F, 557A6C); the game emits the
+// 557A6C store first anyway, so the emitted store order is not the source order (hand-inlined 6C-first: 23).
 // Polls the Live user: when signed in (state 5) it leaves for the screen phase and plays the cue,
 // on an error it shows that error's message prompt (this=EBX).
 void COnlineScreen3ABE34::PollUserState()
@@ -622,18 +624,7 @@ void COnlineScreen3ABE34::PollUserState()
     case 4:
         switch (state) {
         case 5:
-            g_fe_557A6C = g_race.input.m_b38;
-            g_fe_557A68 = 1;
-            g_feFlag_55927F = false;
-            g_feScreenTimer = g_fe_557838;
-            g_feScreenPhase = 3;
-            if (!g_sfx.m_started) {
-                g_sfx.m_started = true;
-                if (g_sfx.m_enabled)
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, true, 0.0f);
-                else
-                    g_sfx.Play(0, 0xB701A7E2A9E00000ui64, 0.4f, 1.0f, false, 0.0f);
-            }
+            OnlineScreenAccept();
             break;
         case 4:
             Func_B3E70();

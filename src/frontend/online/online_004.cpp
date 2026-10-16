@@ -23,7 +23,7 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING zero in EBX and the heap loop now follow the game (esc50: real WStrFormat with arg4 in EBX, called outside the CVec2 HarnessEntry); left: ours realigns (push ebp/and esp,-8, frame 0x1e4) where the game has a fixed 0x1e0 aligned-mode frame: its caller 0x6EEE0 is realign8 and aligns for it; A86D0 gets this in EDX; tried: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT, C1970 stand-in without aligned frame (kept, 27->26), D4700 stand-in not W (no realign but loses the aligned-mode frame/pops, 78); suspect: HarnessOpen must call Open from an aligned (realign8) caller without a W object above WStrFormat, e.g. ALIGN_PROVIDER/ALIGN_UNTRUSTED_CALL helper; best score 26)
+// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING one register only: Func_A86D0 (real body, itself NONMATCHING at 483) takes this in EDX, the game's in EAX; everything else agrees since esc126: HarnessOpen calls Open after ALIGN_PROVIDER() (the game's caller 0x6EEE0 is realign8 and aligns for it: 26 -> 3, no realign, EBX zero kept) and `wide` is [100] (frame 0x1E0, -> 1); fix A86D0's convention and this matches; earlier tries: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT, C1970 stand-in without aligned frame, D4700 stand-in not W; best score 1)
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.
@@ -71,7 +71,7 @@ bool COnlineScreen3ABDF4::Open()
     const unsigned short *name = lobbyName.override;
     if (name == 0)
         name = lobbyName.text;
-    unsigned short wide[102];
+    unsigned short wide[100];
     WStrFormat(wide, format, name, 0, 0, 0);
     char user[104];
     char password[104];

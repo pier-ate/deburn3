@@ -2987,7 +2987,10 @@ struct CAIPathView
     CAIPathRacerView *m_racer;          // +0x154
 };
 
-// FUNCTION: 0x001788a0 (NONMATCHING ops, branches, Dot/Length/Normalise expansion all match; storing out->v in each arm of the m_151 select (no `a` local) fixed the second path's XMM homes (37 -> 27); left: the game reloads racer=[this+0x154] before the first-path `*out` store as well as after it (ours reuses the condition's EDX), and the *80 step reloads *out (movaps xmm1,[ecx]) where ours forwards it (mulps/addps register swap); tried: racer local vs p->m_racer at every use, pointer-selected a/b, mode hoisted; suspect: the lane-shortcut condition is an inline bool helper on the racer (separate block keeps the reload); best score 27)
+// FUNCTION: 0x001788a0
+// esc126: MATCH. The *80 step is two statements (`*out = *out * 80.0f; out->v = _mm_add_ps(out->v, d.v);`: the
+// game reloads *out, 27 -> 14) and the lane point is stored as `out->v = ...m_1c50.v` (the game reloads the racer
+// before the store; `*out = ...` through CVec4::operator= reused the condition's EDX, 14 -> 0).
 // The direction the planner steers along (written to out, normalised unless the lane-following
 // shortcut applies) and its distance term (XMM0): the shortcut returns the projection of the
 // next lane point onto the lane direction, scaled by speed and clamped to 0.1..0.5.
@@ -2997,7 +3000,7 @@ float CAIPlannerPath::Direction(CVec4 *out)
     if (p->m_racer->m_1bfc == 0 && p->m_racer->m_1bf8 == 2) {
         int mode = *(int *)((char *)p->m_racer->m_car + 0x1524);
         if ((mode == 2 || mode == 1) && p->m_racer->m_1c62 != 0xFF) {
-            *out = p->m_racer->m_1c50;
+            out->v = p->m_racer->m_1c50.v;
             CVec4 d = Vec4Sub(p->m_racer->m_1c40, p->m_racer->m_pos);
             float speed = p->m_racer->m_car->m_speed;
             float len;
@@ -3023,7 +3026,8 @@ float CAIPlannerPath::Direction(CVec4 *out)
         len = d.Length() / speed;
     else
         len = d.Length();
-    out->v = _mm_add_ps((*out * 80.0f).v, d.v);
+    *out = *out * 80.0f;
+    out->v = _mm_add_ps(out->v, d.v);
     out->Normalise();
     return len;
 }
