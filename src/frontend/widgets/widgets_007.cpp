@@ -36,7 +36,7 @@ extern CVec4 g_feBackdropColour;        // 0x00557980
 extern int g_feArrowsEnabled;           // 0x004A1D70 (widgets_009)
 
 // Frees a node's children, then the node itself from its parent's list (FeFreeRootSprite's body).
-static __forceinline void FreeRootNodeInline(CFeNode *node)
+static inline void FreeRootNodeInline(CFeNode *node)
 {
     node->FreeChildren();
     CFeBlock *block = (CFeBlock *)node - 1;
@@ -49,13 +49,14 @@ static __forceinline void FreeRootNodeInline(CFeNode *node)
     } else {
         list->used = block->next;
     }
-    block->next = list->heap->freeList;
-    if (block->next)
-        block->next->prev = block;
+    CFeBlock *head = list->heap->freeList;
+    block->next = head;
+    if (head)
+        head->prev = block;
     list->heap->freeList = block;
 }
 
-// FUNCTION: 0x000ea640?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING 4 regalloc in the root node's unlink: game loads list->heap into ECX then EDX, ours EDX then ECX; the trailing zero stores as a k<5 loop fixed pop edi placement; tried: count local vs reload, nested row loops, node->parent direct vs list local, freeList local, forceinline FreeRootNodeInline helper; suspect: tie between ECX/EDX for the two heap loads; best score 4)
+// FUNCTION: 0x000ea640?Release@C_vt_003AB520@@UAEXXZ (NONMATCHING 4 regalloc in the root node's unlink: game loads list->heap into ECX then EDX, ours EDX then ECX; the trailing zero stores as a k<5 loop fixed pop edi placement; tried: count local vs reload, nested row loops, node->parent direct vs list local, freeList local, forceinline FreeRootNodeInline helper, plain inline helper, head local for list->heap->freeList (all 4), list declared before block (24); suspect: tie between ECX/EDX for the two heap loads; best score 4)
 // Slot 1: frees the list's sprites (two with the out-of-line FeFree, the rest inlined), the row
 // pointers and the root node's block, then clears the node pointers.
 void C_vt_003AB520::Release()
