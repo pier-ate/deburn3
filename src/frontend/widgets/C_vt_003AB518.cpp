@@ -142,7 +142,7 @@ void C_vt_003AB518::Slot0(int arg)
     }
 }
 
-// FUNCTION: 0x000c3620 (NONMATCHING two register choices in the inlined root-block unlink: ecx reused for heap->freeList, mine edx then ecx; tried: loop forms, helper inline, heap local, freeList local, FeFreeNodeInline helper as in C_vt_003AB488 with FreeChildren inside, list-before-block order = 24, d.root member access = 84; suspect: allocator tie in the join after the prev/next arms; best score 4)
+// FUNCTION: 0x000c3620 (NONMATCHING two register choices in the inlined root-block unlink: ecx reused for heap->freeList, mine edx then ecx; tried: loop forms, helper inline, heap local, freeList local, FeFreeNodeInline helper as in C_vt_003AB488 with FreeChildren inside, list-before-block order = 24, d.root member access = 84; sv64_07 all 4: list-less node->parent->kids (21), next/prev/heap/freeList-slot locals, assignment-in-if, separate (list,mem) helper, node local, else-arm first (7); untried: real FreeChildren 0x1C1740 (render2d_005) instead of the driver stand-in; suspect: allocator tie in the join after the prev/next arms; best score 4)
 void C_vt_003AB518::Release()
 {
     C518Data &d = *(C518Data *)m_data;
