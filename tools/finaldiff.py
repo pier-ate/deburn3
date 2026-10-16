@@ -242,6 +242,15 @@ def main():
                 r["code_moved"] = sum(1 for x, y in cp if x != y)
         rows.append(r)
 
+    # per-function table (finaldiff_funcs.csv): which functions sit in each cell of the cross-tab below, e.g. the
+    # harness MATCHes the whole-program link loses (2026-10-16: 312 of them, only counted until now)
+    keys = ["va", "kind", "harness", "state", "size", "our_size", "data_refs", "data_moved", "code_refs", "code_moved"]
+    with open(os.path.join(D, "finaldiff_funcs.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, keys, extrasaction="ignore")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: (f"0x{r[k]:08X}" if k == "va" and isinstance(r.get(k), int) else r.get(k, "")) for k in keys})
+
     # ---- cross-tab
     out("\nper game function: harness status x final-link state (count / original bytes)")
     states = ["identical", "masked-equal", "differs", "not emitted"]
