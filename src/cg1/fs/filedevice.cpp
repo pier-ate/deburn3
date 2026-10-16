@@ -109,21 +109,24 @@ int CFileDevice::Init(unsigned int numFiles, const char *drive)
     return 1;
 }
 
-// FUNCTION: 0x001b33a0  (NONMATCHING: the game keeps a zero result in EBP and lays out the success path last)
+// FUNCTION: 0x001b33a0  (NONMATCHING success tail: ours copies file into EBP (`mov ebp,edi` + `mov eax,ebp`), game returns EDI directly; tried: plain early returns 56, result var returned in loop 35, if/else or early-return tails after the loop 10/37; suspect: success path written as a direct `return file` the game keeps apart from the result web; best score 10)
 CFile *CFileDevice::OpenFile(const char *path, unsigned int flags)
 {
+    CFile *result = NULL;
     for (unsigned int i = 0; i < m_numFiles; i++) {
         CFile *file = GetFile(i);
         if (file->Poll() == FILESTATE_CLOSED) {
             m_status = file->Open((int)this, path, flags);
-            if (m_status)
+            if (m_status != 0)
                 return NULL;
             file->m_2C = 2;
-            return file;
+            result = file;
+            break;
         }
     }
-    m_status = 3;
-    return NULL;
+    if (result == NULL)
+        m_status = 3;
+    return result;
 }
 
 // FUNCTION: 0x001b3410
