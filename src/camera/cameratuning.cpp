@@ -190,8 +190,7 @@ void C_vt_003A9AB8::V04(CCamOut *out, float dt)
     a = a * rot;
     a.row[3].v = saved.v;
     Orthonormalise(&a);
-    GetQuatOf(out->quat, a);
-    out->pos = a.row[3];
+    out->Pose().FromMatrix(a);
 }
 
 // mvp_loop52 draft constants (.rdata of 0x15F5E0).
@@ -305,8 +304,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         from.row[3] = m;
         from.row[3].y = m.y + kShotEyeHeight;
         CMatrix look = CamLookAt(&from, &t, &g_camUp);
-        GetQuatOf(out->quat, look);
-        out->pos = look.row[3];
+        out->Pose().FromMatrix(look);
         out->m_10 = kShotFovAhead;
     } else if (m_20 == 0) {
         m_18 = *(unsigned short *)(rc + 0x18C8);
@@ -396,8 +394,7 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
     a = a * rot;
     a.row[3].v = saved.v;
     Orthonormalise(&a);
-    GetQuatOf(out->quat, a);
-    out->pos = a.row[3];
+    out->Pose().FromMatrix(a);
     Place((CCamPath *)out, (int)out->m_40, 5.0f, m_14);
     return true;
 }
@@ -1254,8 +1251,7 @@ void C_vt_003A9C28::V04(CCamOut *out, float dt)
     out->m_10 = fov;
     float pull = g_camMountPull - (1.0f / Tan(fov * 0.5f * DEG_TO_RAD)) * g_camMountPull;
     b.row[3].v = _mm_add_ps(b.row[3].v, _mm_mul_ps(b.row[2].v, _mm_set1_ps(pull)));
-    GetQuatOf(out->quat, b);
-    out->pos = b.row[3];
+    out->Pose().FromMatrix(b);
     if (speed * 2.2369363f < g_camMountSpeedMax) {
         CVec4 d;
         d.v = _mm_sub_ps(out->pos.v, ((CMountCarFull *)car)->m_live->m_pos.v);
@@ -1301,8 +1297,7 @@ bool C_vt_003A94FC::V02(CCamOut *out)
     m = LookBasis(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
-    GetQuatOf(out->quat, r);
-    out->pos.v = r.row[3].v;
+    out->Pose().FromMatrix(r);
     return true;
 }
 
@@ -1340,8 +1335,7 @@ void C_vt_003A94FC::Update(CCamOut *out, float dt)
     m = LookBasis(d, g_camUp);
     m.row[3] = q;
     CMatrix r = m;
-    GetQuatOf(out->quat, r);
-    out->pos.v = r.row[3].v;
+    out->Pose().FromMatrix(r);
     out->m_10 = 60.0f;
     Place((CCamPath *)out, (int)out->m_40, Sqrt(LengthSq(p)) - car->m_radius, m_stream);
 }

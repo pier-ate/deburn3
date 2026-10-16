@@ -25,6 +25,12 @@ struct __declspec(align(16)) CCamOut
     int         m_44;           // +0x44
     int         m_48;           // +0x48
     bool        m_4c;           // +0x4C
+
+    // quat and pos as one CQuatPos. The game writes the pose with CQuatPos::FromMatrix through
+    // &out->quat: it keeps out+0x20 in a callee-saved register across the GetQuat call and stores pos
+    // through it (+0x10), which is why its GetQuat sites set up ECX (a copy of that register) last
+    // (esc118: 0x15DA10 38 -> 23).
+    CQuatPos &Pose() { return *(CQuatPos *)&quat; }
 };
 typedef char CheckSize_CCamOut[sizeof(CCamOut) == 0x50 ? 1 : -1];
 

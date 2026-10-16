@@ -3919,3 +3919,36 @@ other register arguments. If one of them is read from the param (a member load) 
 register being written, swap the callee's declaration so the param-reading argument is set up first.
 Left: 0x85880's call set-up of Func_EF170 (two stores before `push ecx` in the game, after in ours) and
 0x85700's shrink-wrapped pushes; both scheduling.
+
+## esc118: argorder.py's top callees revisited after esc117
+
+Each candidate from `python tools/argorder.py --top 80` (2026-10-17) re-judged by esc117's test: at the game's
+sites where an argument is a memory load or computed (not a register copy or a constant), which register is
+set up last, and does a declaration swap explain it? (build/reports/esc118.txt)
+- **NextList0..6 0x62830-0x62A10 (req=ESI, plain=AL, cur=EDI): converted to (req, cur, plain).** All 11 game
+  call sites, over all seven functions, are the same three instructions `mov al,[0x4A1D44]; mov edi,[ebx+0x28];
+  mov esi,0x463C78`: plain first, cur next, req last = declared (req, cur, plain) by the reverse-order rule.
+  esc101 had rejected it as scheduling because OUR NextList2 sites agreed and NextList3/4/6 did not; the game's
+  own sites are unanimous, and that is what counts. flow_003 0x655A0 294 -> 287, 0x65BF0 270 -> 261, 0x64BD0
+  1371 -> 1364; the seven callees keep MATCH (loadscreen 39/44 kept). Lesson: judge by the game's sites over
+  the whole family of same-bodied callees, not by which of OUR sites happen to agree.
+- **CMatrix::GetQuat 0x11B10 (mixed, 20/24 matrix-EAX first): not the declaration; the caller writes the pose
+  through the quat pointer.** At every REG-DIFF site the game computes `lea esi,[out+0x20]` (or `add esi,0x20`)
+  into a callee-saved register and copies it to ECX last (`mov ecx,esi`), then stores pos through that
+  register (+0x10). Ours computes `lea ecx,[out+0x20]` directly and re-derives out->pos after the call. The
+  quat pointer is live across the call, i.e. the game wrote `CQuatPos::FromMatrix` (core/matrix.h, inlined)
+  with `this = &out->quat`. Added `CQuatPos &CCamOut::Pose()` (camera/C_vt_003A93D0.h) and wrote
+  `out->Pose().FromMatrix(m)`: 0x15DA10 38 -> 23, 0x159A80 126 -> 123, 0x160080 327 -> 319, 0x15F5E0
+  1141 -> 1126, 0x15F0A0 155 -> 154, 0x15E550 641 -> 640, 0x15F270 255 (=). FillPose 0x15DB50 (MATCH) and
+  0x15DCB0 (MATCH, `CQuatPos *pose = (CQuatPos *)&out->quat`) already had this shape. Not everywhere: the game's
+  0x15B270 (MATCH) does `lea ecx,[esi+0x20]` directly, and 0x15C130 was neutral (reverted). So a "mixed" order
+  where the late register is a COPY of a callee-saved register means: that value is used after the call.
+- Rejected (scheduling or not a declaration question): CHudSprite::SetPromptText 0x5AA60 (the two memory-load
+  sites disagree: 0xE44B4 ECX last, 0xB9095 EAX last; ~90 files would change); SetPromptTexts 0xCBE40 (109/138
+  agree with ours; the 4 REG-DIFF sites all have the constant `push 2` scheduled after `mov ecx,0x550DA0; xor
+  al,al`); SetText 0xC9240 (94/109 agree); CMatrix::Rotation 0x11900 and SetFontText 0x1C1B20 (int-vs-XMM
+  order, esc102); FeFitText 0xEC920 (5/5 game sites row-EAX first: (table, row, ...) trialled again: 0xEAC60
+  1237 = and 0xEC920 18 =, reverted as in esc101: the caller keeps k and `this` in different registers, so the
+  order alone moves nothing); RoadRangeClear 0x173C40 (esc101); InitSpriteView 0x1C6660 and FindListener
+  0x1CA270 (game ECX before EDX at an explicit `__fastcall` callee: needs a non-fastcall declaration whose
+  first-declared parameter still gets EDX, which R3 does not give a free function; untried).

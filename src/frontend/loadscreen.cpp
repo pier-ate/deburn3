@@ -189,7 +189,7 @@ void __stdcall RefreshMenuLists(CFrontEndRequest *req)
 // FUNCTION: 0x00062830
 // Menu list 0: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 4 instead of the list.
-int NextList0(CFrontEndRequest *req, bool plain, int cur)
+int NextList0(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 4)
@@ -207,7 +207,7 @@ int NextList0(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x00062880
 // Menu list 1: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 20 instead of the list.
-int NextList1(CFrontEndRequest *req, bool plain, int cur)
+int NextList1(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 20)
@@ -225,7 +225,7 @@ int NextList1(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x000628d0
 // Menu list 2: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 10 instead of the list.
-int NextList2(CFrontEndRequest *req, bool plain, int cur)
+int NextList2(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
@@ -243,7 +243,7 @@ int NextList2(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x00062920
 // Menu list 3: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 10 instead of the list.
-int NextList3(CFrontEndRequest *req, bool plain, int cur)
+int NextList3(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
@@ -261,7 +261,7 @@ int NextList3(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x00062970
 // Menu list 6: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 3 instead of the list.
-int NextList6(CFrontEndRequest *req, bool plain, int cur)
+int NextList6(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 3)
@@ -279,7 +279,7 @@ int NextList6(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x000629c0
 // Menu list 4: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 10 instead of the list.
-int NextList4(CFrontEndRequest *req, bool plain, int cur)
+int NextList4(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 10)
@@ -297,7 +297,7 @@ int NextList4(CFrontEndRequest *req, bool plain, int cur)
 // FUNCTION: 0x00062a10
 // Menu list 5: the entry after `cur` (cur -1 = the first; -1 result = none).
 // `plain` set: a plain counter below 5 instead of the list.
-int NextList5(CFrontEndRequest *req, bool plain, int cur)
+int NextList5(CFrontEndRequest *req, int cur, bool plain)
 {
     if (plain) {
         if (cur + 1 < 5)

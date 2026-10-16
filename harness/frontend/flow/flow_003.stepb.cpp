@@ -156,10 +156,10 @@ static volatile int g_sbN[16];
     g_sbClob();                                     \
     g_sbN[(base) + 1] = *(volatile int *)req;       \
     return g_sbN[(base) + 2] + cur;
-int NextList3(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(0) }
-int NextList2(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(4) }
-int NextList6(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(8) }
-int NextList4(CFrontEndRequest *req, bool plain, int cur) { NEXTLIST_BODY(12) }
+int NextList3(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(0) }
+int NextList2(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(4) }
+int NextList6(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(8) }
+int NextList4(CFrontEndRequest *req, int cur, bool plain) { NEXTLIST_BODY(12) }
 
 // 0x1E180 (profile_001.cpp): stdcall, the record on the stack, ret 4.
 int __stdcall Func_1E180(int unused)

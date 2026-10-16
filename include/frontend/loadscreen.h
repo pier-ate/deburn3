@@ -67,13 +67,13 @@ void __stdcall ApplyPendingProfile(CFrontEndRequest *req, int delta, int a, int 
 void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst);   // 0x62B00
 void LoadFeSlotTextures(SCarSlotTextures *slots);                  // 0x62D60 (slots=EAX)
 void __stdcall LoadHudSlotTextures(SCarSlotTextures *slots);       // 0x62DA0
-int NextList0(CFrontEndRequest *req, bool plain, int cur);         // 0x62830
-int NextList1(CFrontEndRequest *req, bool plain, int cur);         // 0x62880
-int NextList2(CFrontEndRequest *req, bool plain, int cur);         // 0x628D0
-int NextList3(CFrontEndRequest *req, bool plain, int cur);         // 0x62920
-int NextList6(CFrontEndRequest *req, bool plain, int cur);         // 0x62970
-int NextList4(CFrontEndRequest *req, bool plain, int cur);         // 0x629C0
-int NextList5(CFrontEndRequest *req, bool plain, int cur);         // 0x62A10
+int NextList0(CFrontEndRequest *req, int cur, bool plain);         // 0x62830
+int NextList1(CFrontEndRequest *req, int cur, bool plain);         // 0x62880
+int NextList2(CFrontEndRequest *req, int cur, bool plain);         // 0x628D0
+int NextList3(CFrontEndRequest *req, int cur, bool plain);         // 0x62920
+int NextList6(CFrontEndRequest *req, int cur, bool plain);         // 0x62970
+int NextList4(CFrontEndRequest *req, int cur, bool plain);         // 0x629C0
+int NextList5(CFrontEndRequest *req, int cur, bool plain);         // 0x62A10
 
 // The block 0x60EE0 configures (this=EAX; p120_fe, placeholder layout).
 struct CLoadScreenBlock

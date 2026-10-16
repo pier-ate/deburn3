@@ -118,8 +118,7 @@ void C_vt_003A93BC::Update(CCamOut *out, float dt)
         m.row[1].v = r.row[1].v;
         m.row[2].v = r.row[2].v;
         m.row[3].v = r.row[3].v;
-        GetQuatOf(out->quat, m);
-        out->pos.v = m.row[3].v;
+        out->Pose().FromMatrix(m);
     }
 }
 #pragma inline_depth()

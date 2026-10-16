@@ -157,13 +157,13 @@ static __declspec(noinline) void Call636D0() { g_feObject.Func_636D0(); }
 void __stdcall Func_61FC0(const void *request);
 extern "C" __declspec(dllexport) void HarnessEntry(int a, int b)
 {
-    g_out[0] = NextList0(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list0[0]);
-    g_out[1] = NextList1(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list1[0]);
-    g_out[2] = NextList2(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list2[0]);
-    g_out[3] = NextList3(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list3[0]);
-    g_out[4] = NextList4(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list4[0]);
-    g_out[5] = NextList5(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list5[0]);
-    g_out[6] = NextList6(&g_frontEndRequest, g_hudPlainMode, g_frontEndRequest.m_list6[0]);
+    g_out[0] = NextList0(&g_frontEndRequest, g_frontEndRequest.m_list0[0], g_hudPlainMode);
+    g_out[1] = NextList1(&g_frontEndRequest, g_frontEndRequest.m_list1[0], g_hudPlainMode);
+    g_out[2] = NextList2(&g_frontEndRequest, g_frontEndRequest.m_list2[0], g_hudPlainMode);
+    g_out[3] = NextList3(&g_frontEndRequest, g_frontEndRequest.m_list3[0], g_hudPlainMode);
+    g_out[4] = NextList4(&g_frontEndRequest, g_frontEndRequest.m_list4[0], g_hudPlainMode);
+    g_out[5] = NextList5(&g_frontEndRequest, g_frontEndRequest.m_list5[0], g_hudPlainMode);
+    g_out[6] = NextList6(&g_frontEndRequest, g_frontEndRequest.m_list6[0], g_hudPlainMode);
     ApplyPendingProfile(&g_frontEndRequest, g_delta, a, b);
     RefreshMenuLists(&g_frontEndRequest);
     FormatWithText(&g_text, g_text, g_buf);

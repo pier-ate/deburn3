@@ -423,7 +423,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
 
     switch (s->m_stepB) {
     case 0:
-        i = NextList6(req, g_fe_4A1D44, s->m_28);
+        i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
             bool setup = true;
@@ -459,7 +459,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         if ((s->m_28 = FindCar(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepB = 6;
     case 6:
-        s->m_28 = NextList3(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = NextList3(req, s->m_28, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 4, 0);
             return;
@@ -477,7 +477,7 @@ void __stdcall FlowStepB(C_vt_003AC15C *state)
         s->m_stepB = 10;
     case 10: {
         int prev = s->m_28;
-        s->m_28 = NextList2(req, g_fe_4A1D44, prev);
+        s->m_28 = NextList2(req, prev, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 3, 0);
             return;
@@ -539,7 +539,7 @@ void __stdcall FlowStepC(C_vt_003AC15C *state)
 
     switch (s->m_stepC) {
     case 0:
-        i = NextList6(req, g_fe_4A1D44, s->m_28);
+        i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
             bool setup = true;
@@ -573,7 +573,7 @@ void __stdcall FlowStepC(C_vt_003AC15C *state)
         if ((s->m_28 = FindCar(req, g_fe_4A1D44, 0xA, s->m_28)) >= 0) { kind = 7; goto unlock; }
         s->m_stepC = 5;
     case 5:
-        s->m_28 = NextList4(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = NextList4(req, s->m_28, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 5, 0);
             return;
@@ -696,7 +696,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
 
     switch (s->m_stepA) {
     case 0:
-        i = NextList6(req, g_fe_4A1D44, s->m_28);
+        i = NextList6(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
             FlowStartMovie(kFlowMovieA[i], kFlowMovieTextA[i], g_feMovieFadeA, i == 2,
@@ -706,7 +706,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         s->m_stepA = 1;
         // fall through
     case 1:
-        i = NextList5(req, g_fe_4A1D44, s->m_28);
+        i = NextList5(req, s->m_28, g_fe_4A1D44);
         s->m_28 = i;
         if (i >= 0) {
             FlowStartMovie(kFlowMovieB[i], kFlowMovieTextB[i], g_feMovieFadeB, false, 0, -1, 0);
@@ -733,7 +733,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         if ((s->m_28 = FindCar(req, g_fe_4A1D44, 6, s->m_28)) >= 0) { kind = 6; goto unlock; }
         s->m_stepA = 8;
     case 8:
-        s->m_28 = NextList3(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = NextList3(req, s->m_28, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 4, 0);
             return;
@@ -757,7 +757,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         if ((s->m_28 = FindCar(req, g_fe_4A1D44, 5, s->m_28)) >= 0) { kind = 9; goto unlock; }
         s->m_stepA = 0xE;
     case 0xE:
-        s->m_28 = NextList1(req, g_fe_4A1D44, s->m_28);
+        s->m_28 = NextList1(req, s->m_28, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 2, 0);
             return;
@@ -773,7 +773,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
                 s->m_2c = 1;
                 return;
             }
-            if (NextList0(req, g_fe_4A1D44, s->m_28) == next) {
+            if (NextList0(req, s->m_28, g_fe_4A1D44) == next) {
                 ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(next, 1, 0);
                 s->m_28++;
                 s->m_2c = 0;
@@ -789,7 +789,7 @@ void __stdcall FlowStepA(C_vt_003AC15C *state)
         s->m_stepA = 0x12;
     case 0x12: {
         int prev = s->m_28;
-        s->m_28 = NextList2(req, g_fe_4A1D44, prev);
+        s->m_28 = NextList2(req, prev, g_fe_4A1D44);
         if (s->m_28 >= 0) {
             ((CMovieScreen *)&g_screenMgr.m_s37E4)->Play(s->m_28, 3, 0);
             return;
