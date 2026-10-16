@@ -177,7 +177,7 @@ extern CVec4 g_feListColour;            // 0x00557980 (placeholder name)
 extern CVec2 g_feScrollAnchor;          // 0x0056EEF0 (placeholder name)
 extern float g_feScrollHeight;          // 0x0056EF10 (placeholder name)
 
-// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING only the EAX/ECX arg set-up order of SetupAnchoredRect: game mov eax,size before lea ecx,pivot; tried: do-while loop, real Alloc body, dropping g_feScrollHeight from the stand-in escape array fixed the schedule 30->6; suspect: SetupAnchoredRect declared (size, pivot) but 8 game sites set EAX first = declared (pivot, size), esc45 swap; best score 6)
+// FUNCTION: 0x000a8330 ?Func_A8330@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING only the EAX/ECX arg set-up order of SetupAnchoredRect: game mov eax,size before lea ecx,pivot; tried: do-while loop, real Alloc body, dropping g_feScrollHeight from the stand-in escape array fixed the schedule 30->6; sv68_02 also tried: text kept only in box.m_0c, size via a local pointer, &m_pad58[0], zero built by two stores (all score 6); suspect: the box block is an inline expansion of C_vt_003AB4A8::Func_ED090 0xED090 (same Alloc/SetupAnchoredRect/SetupPanelEx shape, MATCHing), so try box.Func_ED090(true, &s_listAnchor, &zero, &s_listSize, m_pad58, false) through an inline copy, else the esc45 (pivot, size) declaration swap; best score 6)
 // Opens the game list (state 2): a framed text box with a background panel, the scroll bar and
 // the page hint, and clears the nine row styles to the fade colour (this EDI).
 void COnlineScreen3ABDF4::Func_A8330()
