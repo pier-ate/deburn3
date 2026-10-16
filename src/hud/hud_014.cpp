@@ -8,7 +8,7 @@
 static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
 
-// FUNCTION: 0x00059850  (NONMATCHING: scheduling only: the bar u/v stores around the pos computation, numberPos.x computed before the y store, and g_hudFont kept in ESI instead of reloaded)
+// FUNCTION: 0x00059850  (NONMATCHING: scheduling only: the bar u/v stores around the pos computation, numberPos.x computed before the y store, and g_hudFont kept in ESI instead of reloaded; tried: u/v store swap, CHudSprite::Place for the bar (both neutral), one CVec2 ctor for numberPos (worse 76); suspect: the game reloads g_hudFont after the second Lerp asm, ours CSEs it across: Lerp/asm shape or numberPos written through another helper; best score 59)
 bool CSpeedWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(1, player, 3, 1, anchor, flags);
