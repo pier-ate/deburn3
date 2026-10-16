@@ -128,7 +128,7 @@ void CALLBACK StreamPacketDone(LPVOID context, LPVOID packet, DWORD status)
     stream->m_packetsDone++;
 }
 
-// FUNCTION: 0x001ce290  (NONMATCHING: register allocation of the wrap copy differs)
+// FUNCTION: 0x001ce290  (NONMATCHING the available update after the first wrap memcpy: game loads m_wrap before sub/store of m_available, ECX vs EDI; tried: if/else instead of early return 60->8, dst local, Consume-helper shape, statement reorders; suspect: scheduling/regalloc tie; best score 8)
 // WMA decoder input: hands out `size` bytes at `offset` from the ring (copying a wrapping request
 // into the scratch area after the ring); 0 if the data isn't buffered.
 DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *data)
@@ -147,23 +147,24 @@ DWORD CALLBACK StreamReadData(LPVOID context, DWORD offset, DWORD size, LPVOID *
     if (stream->m_readOffset + size > STREAM_RING_SIZE) {
         DWORD first = STREAM_RING_SIZE - stream->m_readOffset;
         memcpy(stream->m_wrap, stream->m_ring + stream->m_readOffset, first);
+        BYTE *dst = stream->m_wrap + first;
         stream->m_available -= first;
         stream->m_readPos += first;
         DWORD rest = size - first;
         stream->m_readOffset = 0;
-        memcpy(stream->m_wrap + first, stream->m_ring, rest);
+        memcpy(dst, stream->m_ring, rest);
         stream->m_readOffset += rest;
         stream->m_readPos += rest;
         stream->m_available -= rest;
         *data = stream->m_wrap;
-        return size;
+    } else {
+        *data = stream->m_ring + stream->m_readOffset;
+        stream->m_readOffset += size;
+        stream->m_readPos += size;
+        stream->m_available -= size;
+        if (stream->m_readOffset == STREAM_RING_SIZE)
+            stream->m_readOffset = 0;
     }
-    *data = stream->m_ring + stream->m_readOffset;
-    stream->m_readOffset += size;
-    stream->m_readPos += size;
-    stream->m_available -= size;
-    if (stream->m_readOffset == STREAM_RING_SIZE)
-        stream->m_readOffset = 0;
     return size;
 }
 
