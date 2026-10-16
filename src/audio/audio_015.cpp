@@ -2155,7 +2155,7 @@ void CTrackAudio::Func_14EB00(const CVec4 *pos, float t)
     g_soundMgr.m_player.Play(&params);
 }
 
-// FUNCTION: 0x0014ecb0 (NONMATCHING the game stores the x87 pitch ((m60C-m608)*t+m608) to a stack slot before the out-of-line CSoundParams ctor call; ours keeps it in ST0 across our helper (LTCG knows the helper leaves x87 alone) and so the Jitter/rate multiplies are ordered differently; convention (this=EAX, pos=EBX, t=XMM0) and the replay loop now match; tried: inline_depth(0) (breaks At<> inlining), /d2:-inlT 45-60, noinline ctor helper, found = found || call, call from a noinline CVec-free helper)
+// FUNCTION: 0x0014ecb0 (NONMATCHING sv83: replay with nobody in the cone now returns without playing, as the game's jle/je to the epilogue; best score 59; untested: #define SOUNDCORE_FINDBANK_NOGL in the driver (FindBankSound stand-in then calls harness/audio/audio_015.findbank.nogl.cpp, like the real 0x244A20 call) to make the pitch spill; the game stores the x87 pitch ((m60C-m608)*t+m608) to a stack slot before the out-of-line CSoundParams ctor call; ours keeps it in ST0 across our helper (LTCG knows the helper leaves x87 alone) and so the Jitter/rate multiplies are ordered differently; convention (this=EAX, pos=EBX, t=XMM0) and the replay loop now match; tried: inline_depth(0) (breaks At<> inlining), /d2:-inlT 45-60, noinline ctor helper, found = found || call, call from a noinline CVec-free helper)
 // Starts the one-shot track sound (the 0x3B16A8 pitch-shifted cue) at `pos` when its time window
 // (m_5F8..m_5FC) holds `t`: volume and pitch are interpolated across the window. In a replay
 // it is louder and reaches farther when a local racer's listener faces the position.
@@ -2186,8 +2186,8 @@ void CTrackAudio::Func_14ECB0(const CVec4 *pos, float t)
             params.m_maxDistance = 105.0f;
             params.m_volume = params.m_volume * g_k39CC00;
             g_soundMgr.m_player.Play(&params);
-            return;
         }
+        return;
     }
     params.m_maxDistance = 35.0f;
     g_soundMgr.m_player.Play(&params);
