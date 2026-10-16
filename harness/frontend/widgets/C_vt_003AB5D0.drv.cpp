@@ -85,9 +85,43 @@ CVec2 g_feFlagCellK0, g_feFlagCellK1, g_feFlagCellK2, g_feFlagCellK3;
 CVec4 g_feFadeColour3;
 float g_fe_57132c;
 // 0x1BE4E0 / 0x1BE530 / 0x1BE580: this=EDI, caller-pop, return a bool.
-bool CBuddyClient::HasMessages() { g_feClob(); return *(volatile bool *)this; }
-bool CBuddyClient::HasInvites() { g_feClob(); return *((volatile bool *)this + 1); }
-bool CBuddyClient::HasGameInvites() { g_feClob(); return *((volatile bool *)this + 2); }
+// Shaped like the real bodies (online_008.cpp): m_ref re-read after every roster call keeps this in EDI.
+static void *(*volatile g_buddyRoster)(void *ref, int i);
+static int (*volatile g_buddyTestA)(void *e);
+static int (*volatile g_buddyTestB)(void *e);
+static int (*volatile g_buddyTestC)(void *e);
+bool CBuddyClient::HasMessages()
+{
+    if (!m_connected)
+        return false;
+    int i = 0;
+    for (void *e = g_buddyRoster(m_ref, i); e; e = g_buddyRoster(m_ref, ++i))
+        if (g_buddyTestA(e) > 0)
+            return true;
+    return false;
+}
+bool CBuddyClient::HasInvites()
+{
+    if (!m_connected)
+        return false;
+    int i = 0;
+    for (void *e = g_buddyRoster(m_ref, i); e; e = g_buddyRoster(m_ref, ++i))
+        if (g_buddyTestB(e) == 1)
+            return true;
+    return false;
+}
+bool CBuddyClient::HasGameInvites()
+{
+    if (!m_connected)
+        return false;
+    int i = 0;
+    for (void *e = g_buddyRoster(m_ref, i); e; e = g_buddyRoster(m_ref, ++i)) {
+        unsigned f = g_buddyTestC(e);
+        if ((f & 0x400000) && !(f & 8))
+            return true;
+    }
+    return false;
+}
 
 void BuildPromptLabelFlag(C_vt_003AB5D0 *w, bool flag);
 void BuildPromptLabelLeft(C_vt_003AB5D0 *w);

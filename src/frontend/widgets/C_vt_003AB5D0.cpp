@@ -454,7 +454,7 @@ void C_vt_003AB5D0::Func_D5DA0(unsigned __int64 flags, int c)
     Func_D4700(flags, c);
 }
 
-// FUNCTION: 0x000d4700 ?Func_D4700@C_vt_003AB5D0@@QAE_N_KH@Z (NONMATCHING only the tail differs: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
+// FUNCTION: 0x000d4700 ?Func_D4700@C_vt_003AB5D0@@QAE_N_KH@Z (NONMATCHING sv62_04 best score 10: only the Func_D4C80 call differs: the game passes this in ECX (`mov ecx,ebx` before the +0xB2 store), ours in EAX, so the fix is D4C80's own convention (its body is NONMATCHING). sv62_04 fixed: `Has*() ? true : false` gives the game's test/setne; Has* stand-ins shaped like the real bodies give this=EDI. Older note: the game calls the three CBuddyClient::Has* queries with this=EDI (0x57C1CC, loaded once) and normalises each result (`test al,al / setne`) before the +0xB0..+0xB2 stores; the harness stand-ins take this on the stack and store al directly; everything before (entry, the 64-bit flag tests, xmm7 = -1.0f, the fade switch, all hint chains) matches since esc67's (unsigned __int64 flags, int c) signature. Earlier tries: {a,b} combined by shifts vs a 64-bit view of &a, fade if-chain forms)
 // Opens the button-prompt overlay for the 64-bit prompt-flag mask (c is stored with it): adds a
 // hint for each flag that is set. (this and flags on the stack, c in EDX, ret 0xC)
 bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
@@ -578,9 +578,9 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 flags, int c)
         AddHint(0x20, 10, -1.0f);
     if (Raw<unsigned __int64>(0x10) & 0x800000000ULL)
         AddHint(0xBE2, 9, -1.0f);
-    Raw<bool>(0xB0) = g_buddyClient.HasMessages();
-    Raw<bool>(0xB1) = g_buddyClient.HasGameInvites();
-    Raw<bool>(0xB2) = g_buddyClient.HasInvites();
+    Raw<bool>(0xB0) = g_buddyClient.HasMessages() ? true : false;
+    Raw<bool>(0xB1) = g_buddyClient.HasGameInvites() ? true : false;
+    Raw<bool>(0xB2) = g_buddyClient.HasInvites() ? true : false;
     Func_D4C80();
     Slot0(0);
     return true;
