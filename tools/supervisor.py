@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(__file__))
 import tryfn  # noqa: E402
-from rules import worker_rules  # noqa: E402
+from rules import session_rules  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 LAND_LOCK = threading.Lock()
@@ -404,7 +404,9 @@ def run_claude(name, text, a, outdir, live=None, vas=(), model=None, log_name=No
     # Headless sessions write their cache with a 1 h TTL (2x input price; subagents use 5 min, 1.25x). A session's
     # turns are seconds apart and the shared prefix is reused within minutes, so 5 min is enough (2026-10-15: the
     # per-agent `cacheTtl` key is not honoured by `claude -p --agent`; this variable is).
-    env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m")
+    # HARNESS_MAX_ROWS: tryfn/harness diffs stop at 40 rows (80 by default): every printed row is re-read on each
+    # later turn, and a session fixes the first mismatches first anyway
+    env = dict(os.environ, CLAUDE_CODE_PROMPT_CACHE_TTL="5m", HARNESS_MAX_ROWS="40")
     p = subprocess.Popen(cmd, cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                          text=True, encoding="utf-8", errors="replace", env=env)
     p.stdin.write(user_msg(text))
@@ -941,7 +943,7 @@ def main():
             json.dump([{"tu": f"src/{tu}", "va": f"0x{va:08X}", "size": size, "name": ""} for va, size, _ in group],
                       open(os.path.join(ROOT, "build", f"batch_{a.round}_{k:02d}.json"), "w"), indent=1)
     with open(os.path.join(outdir, "rules.txt"), "w", encoding="utf-8") as f:
-        f.write(worker_rules())
+        f.write(session_rules())
     print(f"round {a.round}: {len(plan)} sessions, {a.slots} slots, model {a.model}"
           + (f", escalating to {a.escalate}" + (f" at score <= {a.escalate_max}" if a.escalate_max is not None else "")
              if a.escalate else ""), flush=True)

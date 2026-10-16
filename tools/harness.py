@@ -368,10 +368,13 @@ def diff_rows(orig_ins, new_ins, a, b, orig_img, new_img):
             for m, off, t, u in rows]
 
 
-def render_diff(rows, full=False, context=2, max_rows=80, run=6, score=None):
+def render_diff(rows, full=False, context=2, max_rows=None, run=6, score=None):
     """A summary line (the score when given, counts per kind), then the mismatching rows with `context` rows around
     them; runs of more than `run` missing/extra rows are shortened, and output stops after `max_rows` rows (fix
-    those first). full=True prints every row."""
+    those first; default 80, or $HARNESS_MAX_ROWS: supervisor sessions use 40, since every printed row is re-read on
+    each later turn). full=True prints every row."""
+    if max_rows is None:
+        max_rows = int(os.environ.get("HARNESS_MAX_ROWS") or 80)
     counts = collections.Counter(m for m, *_ in rows if m != " ")
     n_o = sum(1 for r in rows if r[1] is not None)
     n_n = sum(1 for r in rows if r[3])
