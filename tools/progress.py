@@ -296,7 +296,18 @@ def main():
     with Lock(LEDGER):
         # the ledger: a whole-tree run replaces it; a filtered run merges into it (files that no longer exist
         # drop out). Read inside the lock so parallel runs (integrate.py's re-checks) don't lose updates.
-        ledger = report if not a.filter else {k: v for k, v in load_json(LEDGER, "files").items() if k in live} | report
+        old = load_json(LEDGER, "files")
+        if a.filter:
+            # A build that failed (an error, results missing) in a filtered run is usually a race with another
+            # session's build or a vanishing scratch file; writing its empty results let every other landing's
+            # gate see that TU's matches as lost (esc104 failed on 124 "missing" gamemodes_013 results it never
+            # touched, 2026-10-16). Keep the previous results, flagged stale; the run itself still prints the
+            # ERROR, which is what integrate checks for the batch's own TUs.
+            for rel, e in report.items():
+                prev = old.get(rel) or {}
+                if e.get("error") and len(e.get("results") or {}) < len(prev.get("results") or {}):
+                    report[rel] = dict(prev, error=e["error"], stale=True)
+        ledger = report if not a.filter else {k: v for k, v in old.items() if k in live} | report
         write_json(LEDGER, payload(ledger))
         c = load_json(CACHE, "tus")
         c = {k: v for k, v in c.items() if k in live} | newcache
