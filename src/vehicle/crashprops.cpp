@@ -734,15 +734,20 @@ CFlowEntry *FlowFastestEntry(CFlowRecord *rec);     // 0x00164830 (src/race/race
 extern int g_numLocalRacers;                        // 0x0073A1C0
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0010d1c0 (NONMATCHING only the slot-car loop pointer reload at the loop latch is EDX, game EDI; tried: skip as one || chain fixed the flag store, racer read before car fixed racer/angVel regs, named/accessor CVec4 copies worse; suspect: live range of the slot-car pointer; best score 3)
+// FUNCTION: 0x0010d1c0
 // Per-frame update of the crash-prop timers of every racer's slot record, then of every flow car's mark.
 // table = the record table at 0x64ACE8 (g_64ACE8, caller 0x110ECB); ret 8.
 void __stdcall Func_10D1C0(CRecordTable *table, float dt)
 {
+    CRecordTable *tbl = table;
     int numRacers = g_raceState.numRacers;
-    for (int i = 0; i < g_numLocalRacers; i++) {
-        if (FlowFastestEntry(&g_flowRecords[i]))
-            table->rec[g_raceState.racerPool[i].progress.slot].f[2] = 0.75f;
+    {
+        long i = 0;
+        while (i < g_numLocalRacers) {
+            if (FlowFastestEntry(&g_flowRecords[i]))
+                tbl->rec[g_raceState.racerPool[i].progress.slot].f[2] = 0.75f;
+            i++;
+        }
     }
     bool skip;
     if (!g_session) {
@@ -758,29 +763,32 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
                 skip = false;
         }
     }
+    float t = dt;
+    float step = t;
     for (int i = 0; i < numRacers; i++) {
-        CCrashRecord *r = &table->rec[i];
-        if (r->f[0] > 0.0f) {
+        if ((&tbl->rec[i])->f[0] > 0.0f) {
             CRacer *racer = g_raceState.racers[i];
             SCarBody *car = (SCarBody *)g_slotCars[i].car;
             ((CPartDyn *)((char *)car->damage + 0x300))->Func_12F820();
-            float t;
-            t = r->f[0] - dt;
-            r->f[0] = t;
-            if (r->f[2] > 0.0f)
-                r->f[2] = r->f[2] - dt;
-            if (!skip && 0.5f >= t && !*((char *)table + 0xD)) {
-                if (!(2.0f > r->f[1]) || (!(r->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
-                    if (racer->progress.kind == 0) {
-                        *((char *)table + 0xD) = 1;
-                        *((char *)&g_trackAudio + 0x8DD) = 1;
+            (&tbl->rec[i])->f[0] = t = (&tbl->rec[i])->f[0] - step;
+            if ((&tbl->rec[i])->f[2] > 0.0f)
+                (&tbl->rec[i])->f[2] = ((&tbl->rec[i])->f[2]) - dt;
+            if (!skip) {
+                if (t <= 0.5f) {
+                    if (!((char *)tbl)[0xD]) {
+                        if (!((&tbl->rec[i])->f[1] < 2.0f) || (!((&tbl->rec[i])->f[2] > 0.0f) && !(car->vel.w > 5.0f) && !(CVec4(car->angVel).Length() > 1.0f))) {
+                            if (racer->progress.kind == 0) {
+                                *((char *)table + 0xD) = 1;
+                                *((char *)&g_trackAudio + 0x8DD) = 1;
+                            }
+                        } else {
+                            (&tbl->rec[i])->f[1] += 1.0f;
+                            (&tbl->rec[i])->f[0] = t + 1.0f;
+                        }
                     }
-                } else {
-                    r->f[1] = r->f[1] + 1.0f;
-                    r->f[0] = t + 1.0f;
                 }
             }
-            if (0.0f >= r->f[0]) {
+            if ((&tbl->rec[i])->f[0] <= 0.0f) {
                 int slot = car->slotNumber;
                 table->rec[slot].f[0] = -1.0f;
                 Func_114D10(&g_carMgr, slot);
@@ -789,8 +797,13 @@ void __stdcall Func_10D1C0(CRecordTable *table, float dt)
             }
         }
     }
-    for (int i = 0; i < g_numFlowCars; i++)
-        Func_10D490((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
+    {
+        int i = 0;
+        while (i < g_numFlowCars) {
+            Func_10D490((CFlowCarView *)g_flowCars[i], &table->marks[i], (CRandom *)table, dt);
+            i++;
+        }
+    }
 }
 #pragma inline_depth()
 
