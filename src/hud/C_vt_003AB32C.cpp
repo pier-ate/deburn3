@@ -126,24 +126,17 @@ bool CHudWidget3AB32C::Init(int player, int anchor, int flags)
     return true;
 }
 
-// FUNCTION: 0x0004ed40 (NONMATCHING convention matches; the two string copy loops differ: the original walks one induction variable with src-dst kept in ECX (`mov dx,[ecx+eax+2]`), mine keeps two pointers; tried: pointer pair, index, do-while post-increment, explicit pointer difference)
+// FUNCTION: 0x0004ed40
 void FormatScoreLine(int index, UTF16 *buf, int size, const CScoreMessage *msg)
 {
     CONV_STACK(size);
-    if (index) {
-        const UTF16 *s = (const UTF16 *)L"+ ";
-        *buf = *s;
-        while (*s) {
-            s++;
-            buf++;
-            *buf = *s;
-        }
-    }
+    if (index)
+        buf = WStrCpy(buf, (const UTF16 *)L"+ ");
     GetScoreMessageText(msg, buf);
+    const UTF16 *s = (const UTF16 *)L" ";
     UTF16 *p = buf;
     while (*p)
         p++;
-    const UTF16 *s = (const UTF16 *)L" ";
     *p = *s;
     while (*s) {
         s++;
