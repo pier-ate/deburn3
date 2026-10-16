@@ -1329,7 +1329,7 @@ void StartEaTosDownload()
 extern float g_fe_572104[];                     // 0x00572104 the scale per item type
 extern unsigned short *g_feTextHeap;            // 0x00559278
 
-// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING block layout now equal; differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts)
+// FUNCTION: 0x00090c50 ?Func_90C50@COnlineScreen3ABF3C@@ (NONMATCHING block layout now equal; differs only in register allocation: shared prompt tail has text in EBX/button idx in EDI (game: EDI/EBX), strchr args in EAX (game EDX); tried: CheckEmail call vs expanded, text local shared vs duplicated, goto layouts, button2 declared before button1 in the tail (51 -> 49); suspect: the prompt arms are separate copies merged late, or FeSetPrompt-style helper expansion; best score 49)
 // The e-mail was typed: copies it into the date record and checks it. Too short, no '.' or '@', or ending
 // in one of them shows a message; otherwise the form can go on.
 void COnlineScreen3ABF3C::Func_90C50()
@@ -1388,8 +1388,8 @@ void COnlineScreen3ABF3C::Func_90C50()
     text = g_textBank->strings[0x3D9];
 prompt: {
         const unsigned short *const *strings = g_textBank->strings;
-        const unsigned short *button1 = 0;
         const unsigned short *button2 = 0;
+        const unsigned short *button1 = 0;
         if (g_promptButtons[2].first <= 9)
             button1 = strings[g_buttonTextIds[g_promptButtons[2].first]];
         if (g_promptButtons[2].second <= 9)
