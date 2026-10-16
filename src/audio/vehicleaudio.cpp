@@ -104,7 +104,7 @@ static inline CSfxVoice *AllocVoice()
     return 0;
 }
 
-// FUNCTION: 0x0013dbc0  (NONMATCHING: layer-sound loop has ESI/EDI swapped for this/cfg; the closing zero stores use ebp-direct for the first 4 and lea eax for the 6, ours the reverse; tried: 4 explicit stores + memset worse; suspect: loop/store form; best score 29 - voice pool as one aggregate in g_soundMgr.m_player + rec pointer local fixed AllocVoice)
+// FUNCTION: 0x0013dbc0  (NONMATCHING: layer-sound loop has ESI/EDI swapped for this/cfg; the closing zero stores use ebp-direct for the first 4 and lea eax for the 6, ours the reverse; tried: 4 explicit stores + memset worse; esc128: cfg declared before sound (33), memset(m_slip)/memset(m_row) (29), reversed memset order (32: the intrinsic always takes a lea'd base), 4 int stores (82: zero CSE'd with the cmp), float stores (33, xorps), pair-struct zero assigns (worse), a row pointer local (29), a 4..9 loop (87); the game's first block (own xor edx, ebp+disp) fits no memset form tried; suspect: loop/store form; best score 29 - voice pool as one aggregate in g_soundMgr.m_player + rec pointer local fixed AllocVoice)
 // Loads the generic bank, takes six voices and looks up the three layer sounds (this on the stack).
 bool CEngineLayers::Load()
 {

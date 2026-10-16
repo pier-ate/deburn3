@@ -1970,7 +1970,7 @@ void C_vt_003AB500::Func_E6320(int index, int textA, int textB, int count)
     spr->draw = (PFN_FeSpriteDraw)HudDrawBar;
 }
 
-// FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
+// FUNCTION: 0x000e66b0 ?Func_E66B0@C_vt_003AB500@@QAEXXZ (NONMATCHING only the load/add schedule of the third count sum (game loads the three ints before the movsx bytes and ends with `sub eax,[0x463fe0]`) - ours reassociates into all adds then all subs; convention, pad and the two other rows match; tried: one expression in both index orders, stepwise += / -= both orders, parenthesised differences, sum-minus-sum, five named diffs, rolled loop skipping i==3 (best of these, 16 diff lines vs 18); esc128: descending loop skipping 3 (28, two loads fewer), an inline cnt-used helper per term (29), `+ -used[i]` terms (29), unsigned used (40); suspect: the game's terms come from separate named fields/globals or an unrolled descending loop, so c2 keeps the left-to-right chain; best score 29)
 // Adds a row for each non-zero tally count (this=ESI).
 void C_vt_003AB500::Func_E66B0()
 {

@@ -4301,3 +4301,39 @@ build/standinrank.py), scored per TU with `harness --score all` (build/agent_esc
 5. Tool note: standinaudit takes a stand-in's VA from the first address on the line above it, so a comment naming a
    caller (online_standins.h `// Not W: ... CloseMenuWidget 0xA8B80`) made C_vt_003AB558::Release a false DIFF
    ranked #6 (5 callers); the comment lines are now ordered so 0xF1DB0 is directly above.
+
+## esc128: a local's address passed through a pointer local; `this` kept in EAX by `this`-relative tables
+
+Report build/reports/esc128.txt. +2 MATCH (0x1654F0, 0xA6EE0); 0xA76D0 29 -> 16, 0xA86D0 483 -> 407,
+0x165750/0x165840 12 -> 8, 0x1664E0 87 -> 84; 0x1CB5B0, 0xE66B0, 0x13DBC0, 0x1C5230 unchanged (attempts in their
+annotations), 0x1A000 not attempted beyond reading (its sibling 0x1A930 has the same block order).
+
+1. **`mov eax,esi; push eax` where ESI still holds a local's address from an earlier call = a pointer local.**
+   CFlowEntryShot::StartShot 0x1654F0: CCamCtl::Select 0x162EF0 takes this=ESI (= &ctl); the game later passes
+   &ctl to FlowShotSetup as `mov eax,esi; push eax`, ours as `lea eax,[esp+0x74]`. `CFlowShotCtl *pc = &ctl;
+   ((CCamCtl *)pc)->Select(..); FlowShotSetup(.., pc, ..)`: MATCH (also a `CCamCtl *` or `CCamCtl &` local, or reading
+   the look matrix through pc: all MATCH). `&ctl` written twice is two address computations; one named pointer is
+   one value that stays in the callee-saved register, and the copy to EAX is its push.
+2. **A callee's `this` register is decided by its body: pointer locals to `this`'s own tables moved `this` from EAX
+   to EDX.** Func_A86D0 0xA86D0 (this=EAX in the game) kept `cols`, `extra`, `fns`, `styles` as pointer locals and
+   came out this=EDX; its caller COnlineScreen3ABDF4::Open 0xA6EE0 differed only in that `mov edx,esi` (score 1).
+   Addressing every table from `this` (`RawAt<SMenuCol>(this, 0x78).a = ..`, `(&RawAt<SMenuStyle>(this, 0x160))[i]`)
+   gives this=EAX and the game's this-relative stores ([eax+0x180], [eax+0x1a0], ...): 0xA86D0 483 -> 407 and
+   0xA6EE0 MATCH. Pointer locals for only cols/extra/fns: 480. Same family as esc123 rule 2 (the body's uses of
+   `this` pick its register); check the callee's body before its declaration or stand-in.
+3. **`mov eax,[p+0x204]; lea esi,[eax+0x30]` (ours `mov esi,[p+0x204]; add esi,0x30`) = the loaded pointer in its own
+   local, the member address formed in the argument list.** CFlowSnapshot::Build 0x165750 / Build2 0x165840:
+   `CFlowKeyLive *live = car->m_live; ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);` 12 -> 8 each (a `kc`
+   local or the whole chain in the argument: 12), and Func_1664E0 87 -> 84 with the same edit. Compare esc122 rule 2
+   (an argument-list read loads after the pushes).
+4. **An inline helper whose result the game reuses from a register returns it.** Func_A76D0 0xA76D0: the game adds the
+   clamped list position still in CX (`mov dx,cx; add dx,[m_scroll]`); with a void SetCount helper ours re-read
+   m_gameList.pos. Returning `p` from the helper and writing `m_24 = p + m_scroll`: 29 -> 16 (the Release vcall's
+   regalloc fixed too). The remaining `mov ax,[m_scroll]; add ax,cx` and the m_24/m_26 store order were invariant
+   across eight forms.
+5. Tool note: with static helpers between the `// FUNCTION:` line and the function (0xA76D0 had two), tryfn
+   `--variants` builds failed with "identifier not found" for a helper whether or not the variant repeated them.
+   Keep helpers above the `// FUNCTION:` line (done for 0xA76D0); then variants work.
+6. Negative results: a /GL stand-in that never reads the request block was suspected for 0x1CB5B0's store order;
+   moving Rw1F9350 to a .nogl.cpp changed nothing (reverted). 0x13DBC0's first zero block (own `xor edx`, ebp+disp
+   stores) fits no memset/store form tried; the memset intrinsic always takes a lea'd base.

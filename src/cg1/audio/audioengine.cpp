@@ -2110,7 +2110,7 @@ struct SStreamVoiceFile
 };
 
 
-// FUNCTION: 0x001cb5b0(NONMATCHING only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
+// FUNCTION: 0x001cb5b0(NONMATCHING only the order of the three loads/stores from +0x130..+0x138 into +0x114/+0x118/+0x11c (game: loads 138,134,130; stores 11c first, 114 after the self store, 118 late; game pushes &self before loading handle); tried: source orders ascending, descending, game order, temporaries, field-order inline reads, static inline init helper with value params (same code), desc sub-struct pointer (57, worse); esc128: Rw1F9350 stand-in moved to a .nogl.cpp (27, no change), the request block written through an int pointer (57/68), only self through it (37), &self or handle read first (27), a second this copy (27); suspect: the game loads all three before any store, as if the stores went through a pointer the compiler could not prove distinct; best score 27)
 bool CStreamVoice::Func_1CB5B0(const char *path, int b)
 {
     SStreamVoiceFile *v = (SStreamVoiceFile *)this;

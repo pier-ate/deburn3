@@ -23,7 +23,9 @@
 #include "game/raceobj.h"
 #include "core/conv.h"
 
-// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ (NONMATCHING one register only: Func_A86D0 (real body, itself NONMATCHING at 483) takes this in EDX, the game's in EAX; everything else agrees since esc126: HarnessOpen calls Open after ALIGN_PROVIDER() (the game's caller 0x6EEE0 is realign8 and aligns for it: 26 -> 3, no realign, EBX zero kept) and `wide` is [100] (frame 0x1E0, -> 1); fix A86D0's convention and this matches; earlier tries: for vs do-while loop, struct local for the name buffer, CVec4 stand-in for A86D0, ONL_WSTRFORMAT, C1970 stand-in without aligned frame, D4700 stand-in not W; best score 1)
+// FUNCTION: 0x000a6ee0 ?Open@COnlineScreen3ABDF4@@QAE_NXZ
+// (esc126: HarnessOpen calls Open after ALIGN_PROVIDER(), the game's caller 0x6EEE0 being realign8; `wide` is [100];
+// esc128: the last register, Func_A86D0's this in EAX, came from addressing A86D0's tables from `this`.)
 // Becomes the current screen: reserves the row texts, shows the lobby's name and the page widgets,
 // resets the menu and (unless the buddy client is in state 6) logs the player in to the buddy service
 // under the lobby name.
@@ -385,7 +387,6 @@ void COnlineScreen3ABDF4::Func_A7410()
     }
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING m_24 = pos + m_scroll: game adds the clamped pos register (mov dx,cx; add dx,[m_scroll]) and reloads pos for Style(), ours reloads pos for m_24 and keeps it for Style; small regalloc in the Release vcall; tried: pos local, direct members, ternary clamp, m_24/m_26 order; inline Next/SetCount helpers took 61 -> 29; suspect: the clamp helper returns p and the caller writes m_24 = helper(..) + m_scroll; best score 29)
 // CFeListPos::Next 0xCBDC0 as LTCG expanded it here.
 static inline bool ListNextInline(CFeListPos *l)
 {
@@ -395,15 +396,19 @@ static inline bool ListNextInline(CFeListPos *l)
     return true;
 }
 
-static inline void ListSetCountInline(CFeListPos *l, int n)
+// CFeListPos::SetCount as LTCG expanded it here; returns the clamped position, which the caller adds to the
+// scroll (the game adds the register: mov dx,cx; add dx,[m_scroll]).
+static inline unsigned short ListSetCountInline(CFeListPos *l, int n)
 {
     unsigned short p = l->pos;
     l->count = (unsigned short)n;
     if (p >= n)
         p = (unsigned short)(n - 1);
     l->pos = p;
+    return p;
 }
 
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING esc128: the SetCount helper returns the clamped p and m_24 = p + m_scroll (29 -> 16, the Release vcall regalloc went with it); left: game `mov dx,cx; add dx,[m_scroll]` and stores m_26 before m_24, ours `mov ax,[m_scroll]; add ax,cx`, m_24 first; tried (all 16): q = p; q += scroll, short add, m_scroll + p, m_24 = p; m_24 += .., int p, the call inside the sum, a sum local, a short total local; m_26 before the call 19; best score 16)
 // State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()
@@ -421,9 +426,9 @@ void COnlineScreen3ABDF4::Func_A76D0()
     int shown = total - m_scroll;
     if (shown >= 9)
         shown = 9;
-    ListSetCountInline(&m_gameList, shown);
+    unsigned short p = ListSetCountInline(&m_gameList, shown);
     m_26 = (short)total;
-    m_24 = (unsigned short)(m_gameList.pos + m_scroll);
+    m_24 = (unsigned short)(p + m_scroll);
     unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10) | 4;
     Style(m_gameList.pos) = g_feFade.colour;
     if (g_widgetMgr.m_w0D80.m_active) {
@@ -996,44 +1001,41 @@ struct SMenuStyle                                           // 0x50
     int             m_4c;
 };
 
-// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING this arrives in EDX not EAX, frame 0x14 vs 8, the 9 style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; tried: nothing beyond the first natural draft)
+// FUNCTION: 0x000a86d0 ?Func_A86D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING frame 0x14 vs 8, the 9 unrolled style/callback records are interleaved differently (game: colour copy, floats via [esp+8]/[esp+0xc] temps, table words in between) and the column tables are written in another order; behaviour is the same; esc128: every table addressed from `this` (no cols/extra/fns/styles pointer locals) gives this=EAX as in the game (was EDX, which cost the caller 0xA6EE0 its MATCH) and 483 -> 407; pointer locals for cols/extra/fns only: 480)
 // Fills the menu's row styles: every row gets the normal colour, the small font and its text slot; the
 // column tables start at 8 / 26 (and 216 for the extra column).
 void COnlineScreen3ABDF4::Func_A86D0()
 {
     RawAt<unsigned short *>(this, 0x74) = m_454;
     RawAt<CVec2>(this, 0x58) = CVec2(-1.0f, -1.0f);
-    SMenuCol *cols = &RawAt<SMenuCol>(this, 0x78);
-    SMenuCol *extra = &RawAt<SMenuCol>(this, 0xE4);
-    SMenuCellFns *fns = &RawAt<SMenuCellFns>(this, 0xF0);
-    RawAt<SMenuCol *>(this, 0x68) = cols;
-    RawAt<SMenuCol *>(this, 0x6C) = extra;
-    RawAt<SMenuCellFns *>(this, 0x70) = fns;
+    RawAt<SMenuCol *>(this, 0x68) = &RawAt<SMenuCol>(this, 0x78);
+    RawAt<SMenuCol *>(this, 0x6C) = &RawAt<SMenuCol>(this, 0xE4);
+    RawAt<SMenuCellFns *>(this, 0x70) = &RawAt<SMenuCellFns>(this, 0xF0);
     RawAt<int>(this, 0x60) = 9;
     RawAt<int>(this, 0x64) = 1;
-    extra->a = 8.0f;
-    extra->b = 216.0f;
-    extra->flag = false;
-    cols[0].a = 8.0f;
-    cols[0].b = 26.0f;
-    cols[0].flag = false;
+    RawAt<SMenuCol>(this, 0xE4).a = 8.0f;
+    RawAt<SMenuCol>(this, 0xE4).b = 216.0f;
+    RawAt<SMenuCol>(this, 0xE4).flag = false;
+    RawAt<SMenuCol>(this, 0x78).a = 8.0f;
+    RawAt<SMenuCol>(this, 0x78).b = 26.0f;
+    RawAt<SMenuCol>(this, 0x78).flag = false;
     for (int i = 1; i < 9; i++) {
-        cols[i].a = 0.0f;
-        cols[i].b = 26.0f;
-        cols[i].flag = false;
+        (&RawAt<SMenuCol>(this, 0x78))[i].a = 0.0f;
+        (&RawAt<SMenuCol>(this, 0x78))[i].b = 26.0f;
+        (&RawAt<SMenuCol>(this, 0x78))[i].flag = false;
     }
-    SMenuStyle *styles = &RawAt<SMenuStyle>(this, 0x160);
     for (int i = 0; i < 9; i++) {
-        SMenuStyle *s = &styles[i];
-        s->colour = g_feFade.colour;
-        s->size = 26.0f;
-        s->font = g_fontSmall;
-        s->text = m_rows[i];
-        s->m_4c = 0;
-        s->pos = CVec2(0.0f, 0.5f);
-        fns[i].fit = (void *)DrawFeCellFitB;
-        fns[i].text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
-        fns[i].style = s;
+        SMenuStyle &s = (&RawAt<SMenuStyle>(this, 0x160))[i];
+        s.colour = g_feFade.colour;
+        s.size = 26.0f;
+        s.font = g_fontSmall;
+        s.text = m_rows[i];
+        s.m_4c = 0;
+        s.pos = CVec2(0.0f, 0.5f);
+        SMenuCellFns &f = (&RawAt<SMenuCellFns>(this, 0xF0))[i];
+        f.fit = (void *)DrawFeCellFitB;
+        f.text = (void *)(void (*)(CVec2 *, int, CFeStyledCell *))FeDrawCellText;
+        f.style = &s;
     }
 }
 
