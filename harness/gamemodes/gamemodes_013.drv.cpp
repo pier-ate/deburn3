@@ -554,7 +554,7 @@ int  (*volatile g_pCompare)(const SRankEntry *, const SRankEntry *) = CompareRan
 int  (*volatile g_pCompareF)(const SRankEntryF *, const SRankEntryF *) = CompareRankEntriesF;
 void *volatile harness_escape2[] = { &g_5A3764, &g_5A3718, &g_5A3768, &g_5A376C, &g_73B8A8, &g_snapshot,
                                      &g_localOwnerId, &g_73B938, &g_fe_567822, &g_minBoostTime, &g_boostEarnBase, g_boostBarSizes,
-                                     g_boostEarningMult, g_boostRate, &g_localPlayerKey };
+                                     g_boostEarningMult, g_boostRate, &g_localPlayerKey, &g_snapshotInHeader, &g_snapshotInData };
 
 extern "C" __declspec(dllexport) int HarnessEntry(CGameMode *mode, int a, int b, CRacer *racer, CCarEntity *car, CCarEntity *car2)
 {
