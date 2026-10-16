@@ -169,7 +169,7 @@ void CGraphicsManager::ReflectView(float height)
     view->dirty = 0x901;
 }
 
-// FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z (NONMATCHING only push esi is scheduled before the field170 store, game after; tried: cached vs reloaded desc pointer, pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first/after GetTransform, dev local, pos copy as loop (14 -> 6) int/unsigned/float/do-while, struct copy, desc local for cam loop; suspect: scheduler tie; best score 6)
+// FUNCTION: 0x00040660 ?UpdateViewBlock@@YGXPAVCGraphicsManager@@PAX@Z (NONMATCHING only push esi is scheduled before the field170 store, game after; tried: cached vs reloaded desc pointer, pointer to cam rows, param order of 0x40310, p0..p2 temporaries, field170 first/after GetTransform, dev local, pos copy as loop (14 -> 6) int/unsigned/float/do-while, struct copy, desc local for cam loop, field170 as float copy / int local / between or after the GetTransforms / after Multiply, pos copy after the device reads, view/proj pointer locals (all same or worse); suspect: scheduler tie; best score 6)
 // Refreshes the view block of the manager from the active render target: its clip values, the
 // device's view/projection matrices and viewport, their product (and its transpose, the shader
 // constants), the texture-projection matrix of the camera, and the shader lighting of the rig.
