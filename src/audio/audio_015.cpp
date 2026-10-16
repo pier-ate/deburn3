@@ -58,24 +58,27 @@ static __forceinline void StartCone150D40(CTrackAudio *ta, const CVec4 *pos)
     ta->Func_150D40(pos);
 }
 
-// FUNCTION: 0x0014d0f0 (NONMATCHING structure, calls, ret 8 and the aligned frame match; the game keeps `ta` (stack arg) in EBX where ours uses EDI and loads/stores the position copy in a different order; tried: no pin (ta came in a register), CONV_STACK(ta))
-// Per-frame audio step of a car (this=ESI; ta and t on the stack, ret 8, realigned frame): records
-// the car's position in the loop slot of the opponent's racer, plays the one-shots while the car is
-// being tracked, then forwards the frame time to the fade/scrape sounds.
+// Refreshes the layered loop of a racer slot (position, level, volume, life).
+static __forceinline void SetTrackLoop(CTrackAudio *ta, int slot, const CVec4 *pos, float level, float scale)
+{
+    CLayeredLoop *loop = &ta->m_loops[slot];
+    int life = loop->m_life;
+    loop->m_value = level;
+    loop->m_volume = scale;
+    *(int *)loop->pad34 = 0;
+    *(CVec4 *)loop = *pos;
+    if (life < 25)
+        loop->m_life = life + 2;
+    loop->m_trigger = true;
+}
+
+// FUNCTION: 0x0014d0f0 (NONMATCHING the game copies m_speed through XMM0 (movss) where ours uses an EDX int copy, which then swaps ECX/EDX in the later m_racer reloads; tried: no pin, CONV_STACK(ta), level/scale locals, m_life read first (64->40), helper SetTrackLoop, level*scale, level hoisted to the top; suspect: the original level value crosses something (a branch or a float use) that keeps it in XMM; best score 40)
 void CTrackCar::Func_14D0F0(CTrackAudio *ta, float t)
 {
     CONV_STACK(ta);
     CVec4 pos = m_matrix->row[3];
-    if (m_racer->m_kind == 0) {
-        CLayeredLoop &loop = ta->m_loops[m_racer->m_slot];
-        loop.m_value = m_speed;
-        loop.m_volume = 1.0f;
-        *(CVec4 *)&loop = pos;
-        *(int *)((char *)&loop + 0x34) = 0;
-        if (loop.m_life < 0x19)
-            loop.m_life += 2;
-        loop.m_trigger = true;
-    }
+    if (m_racer->m_kind == 0)
+        SetTrackLoop(ta, m_racer->m_slot, &pos, m_speed, 1.0f);
     if (m_210) {
         if (m_racer->m_kind == 0 && ta->At<bool>(0x8DB) && !ta->At<bool>(0x8E0)) {
             bool play = true;
