@@ -8,45 +8,7 @@
 
 struct CCarEntity;
 
-// dst[i] = src[i].xyz * m, in SSE asm. The same function as render_008's TransformPointsSSE
-// (out-of-line copy 0x00038C00), which the game inlines here: MERGE ITEM, it belongs in
-// core/matrix.h as one `inline` definition.
-inline void DebugTransformPoints(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
-{
-#if defined(_M_IX86)
-    __asm {
-        mov     esi, m
-        movaps  xmm4, [esi]
-        movaps  xmm5, [esi + 0x10]
-        movaps  xmm6, [esi + 0x20]
-        movaps  xmm7, [esi + 0x30]
-        mov     esi, src
-        mov     edi, dst
-        mov     ecx, count
-    next:
-        movss   xmm0, [esi]
-        shufps  xmm0, xmm0, 0
-        mulps   xmm0, xmm4
-        addps   xmm0, xmm7
-        movss   xmm1, [esi + 4]
-        shufps  xmm1, xmm1, 0
-        mulps   xmm1, xmm5
-        addps   xmm0, xmm1
-        movss   xmm1, [esi + 8]
-        shufps  xmm1, xmm1, 0
-        mulps   xmm1, xmm6
-        addps   xmm0, xmm1
-        movaps  [edi], xmm0
-        add     edi, 0x10
-        add     esi, 0x10
-        dec     ecx
-        jnz     next
-    }
-#else
-    for (int i = 0; i < count; i++)
-        dst[i] = TransformPoint(*m, src[i]);
-#endif
-}
+// The point transform the debug passes inline is core/matrix.h's TransformPointsInline (esc120).
 
 // A plain three-float point, as stored by the collision debug buffers.
 struct CDebugPoint

@@ -10,6 +10,17 @@
 
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 
+// FindTrackIndex (0x158640) expanded: the game's copies fall through to `or ecx,-1` with the loop
+// counter as the index, i.e. the function's own return form (esc120).
+static __forceinline int FindTrackIndexInl(CgsID track)
+{
+    for (int t = 0; t < kNumTrackVariants; t++) {
+        if (g_trackVariants[t] == track)
+            return t;
+    }
+    return -1;
+}
+
 // GetEventTrack (0x1582D0), FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded:
 // "0A0000USC3V1" -> "US_C3_V1" -> its index in g_trackVariants -> the region of that variant.
 static __forceinline int EventRegionOf(CgsID event)
@@ -26,13 +37,7 @@ static __forceinline int EventRegionOf(CgsID event)
     name[7] = name[11];
     name[8] = 0;
     CgsID track = CgsIDFromString(name);
-    int index = -1;
-    for (int t = 0; t < kNumTrackVariants; t++) {
-        if (g_trackVariants[t] == track) {
-            index = t;
-            break;
-        }
-    }
+    int index = FindTrackIndexInl(track);
     char vname[16];
     CgsIDToString(g_trackVariants[index], vname);
     switch (vname[0]) {
@@ -59,49 +64,53 @@ static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, boo
     w->m_id = course;
 }
 
-// FUNCTION: 0x000e21d0 ?PrevEntry@C_vt_003AB4D0@@QAE_NXZ (NONMATCHING control flow and calls equal; register homes differ: game this=EBP, region=EBX (loaded once after the pos guard), i=ESI, pos in the dead `this` arg slot [esp+0x4c], list pointer and course spilled; ours this=EBX, i=EBP, region spilled; tried: m_region read everywhere, region local at function top / after guard / in the loop, pointer-walk local, SelectEntry reloading m_region)
-// M32: the harness IsEventOnCourse/IsOnCourse stand-ins were PIN_FUNC'd (all-stack convention, 3 pushes, wrong
-// loop-variable home); now unpinned with event=ECX like the game (call sites match). Still open: the allocator
-// gives this=EBX, event i=EBP, vehicle i=ESI and spills region, the game has region=EBX, this=EBP, one i=ESI.
+// FUNCTION: 0x000e21d0 ?PrevEntry@C_vt_003AB4D0@@QAE_NXZ
+// esc120: matched by FindTrackIndex in its return form (FindTrackIndexInl), m_region read once inside a
+// `pos >= 0` guard (the game loads it after the js; a plain `for` hoists it above the guard, a
+// `return false` guard duplicates the exit), and the vehicle-region cases written `if (c == X) break;
+// continue;` as in NextEntry 0xE2480.
 // Walks the region's list of courses backwards from the current position; for each course it
 // looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
 bool C_vt_003AB4D0::PrevEntry()
 {
     CONV_STACK_THIS();
-    for (int pos = m_pos - 1; pos >= 0; pos--) {
-        int *pc = &m_ids[m_region][pos];
-        int course = *pc;
+    int pos = m_pos - 1;
+    if (pos >= 0) {
         int region = m_region;
-        int i;
-        for (i = 0; i < kNumEvents; i++) {
-            CgsID event = EventFirstId(i);
-            if (region == EventRegionOf(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
-                SelectEntry(this, region, pos, false, i, course);
-                return true;
+        for (; pos >= 0; pos--) {
+            int *pc = &m_ids[region][pos];
+            int course = *pc;
+            int i;
+            for (i = 0; i < kNumEvents; i++) {
+                CgsID event = EventFirstId(i);
+                if (region == EventRegionOf(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
+                    SelectEntry(this, region, pos, false, i, course);
+                    return true;
+                }
             }
-        }
-        for (i = 0; i < kNumVehicleIds; i++) {
-            char name[16];
-            CgsIDToString(g_vehicleIds[i], name);
-            switch (region) {
-            case 0:
-                if (name[6] != 'U')
+            for (i = 0; i < kNumVehicleIds; i++) {
+                char name[16];
+                CgsIDToString(g_vehicleIds[i], name);
+                switch (region) {
+                case 0:
+                    if (name[6] == 'U')
+                        break;
                     continue;
-                break;
-            case 1:
-                if (name[6] != 'E')
+                case 1:
+                    if (name[6] == 'E')
+                        break;
                     continue;
-                break;
-            case 2:
-                if (name[6] != 'A')
+                case 2:
+                    if (name[6] == 'A')
+                        break;
                     continue;
-                break;
-            default:
-                continue;
-            }
-            if (IsOnCourse(region, i, course) && !IsLocked(i)) {
-                SelectEntry(this, region, pos, true, i, course);
-                return true;
+                default:
+                    continue;
+                }
+                if (IsOnCourse(region, i, course) && !IsLocked(i)) {
+                    SelectEntry(this, region, pos, true, i, course);
+                    return true;
+                }
             }
         }
     }

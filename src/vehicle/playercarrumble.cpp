@@ -785,7 +785,7 @@ struct CContactAccum
     unsigned short surface;             // +0xDC
 };
 
-// FUNCTION: 0x0011ac30 (NONMATCHING prologue and the replay check match; the game addresses locals from an EBP frame (push ebx; mov ebx,esp; push ecx; and esp,-16; push ebp; mov ebp,esp; sub esp,0x158) where ours uses ESP, the transform loop in the game walks esi/edi pointers (destination pointer spilled to [ebp-4]) with rows in xmm4-7 and ours schedules the three loads differently; the clip/sum/min-max tail was not compared; tried: x/y/z float locals, pointer walk with hoisted row registers)
+// FUNCTION: 0x0011ac30 (NONMATCHING esc120: the EBP frame and the transform block are the inlined asm TransformPointsInline (core/matrix.h), now matching with the ClipTriangleToBox stand-in's tri=EAX/out=EDI/box=ESI; left: p sits at ebp-0x50 where the game has ebp-0x60 (one more 16-byte local above it), `flat` in AL where the game keeps it in EDI, the sum/min-max tail; best score 116)
 // Adds one world-mesh triangle to the car's contact sums: skipped in the replay when the surface or any wheel is
 // surface 0x26, when its corners are all close together, or when the clip against the box leaves less than a triangle.
 void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigned short surface, CContactAccum *acc)
@@ -799,14 +799,7 @@ void __stdcall AddContactTriangle(CVehicle *car, const CContactTri *tri, unsigne
         }
     }
     CVec4 p[3];
-    __m128 r0 = acc->m.row[0].v, r1 = acc->m.row[1].v, r2 = acc->m.row[2].v, r3 = acc->m.row[3].v;
-    const CVec4 *src = tri->v;
-    CVec4 *dst = p;
-    for (int i = 0; i < 3; i++, src++, dst++) {
-        dst->v = _mm_add_ps(_mm_add_ps(_mm_add_ps(_mm_mul_ps(_mm_load1_ps(&src->x), r0), r3),
-                                       _mm_mul_ps(_mm_load1_ps(&src->y), r1)),
-                            _mm_mul_ps(_mm_load1_ps(&src->z), r2));
-    }
+    TransformPointsInline(&acc->m, p, tri->v, 3);       // the game inlines the SSE asm transform
     if (Abs(tri->n.y) < g_k3A69B4) {
         CVec4 d = Vec4Sub(p[0], p[1]);
         if (Abs(d.y) < 0.5f && d.x * d.x + d.z * d.z < g_k3A69B4)
@@ -2377,11 +2370,8 @@ void CVehicle::Func_1239C0()
         if (ps[0x4AC + w] == 2)
             bot[w].y += rad * 0.25f;
     }
-    const CMatrix *m = m_matrix;
-    for (int w = 0; w < n; w++)
-        top[w] = MvpTransformFull(m, top[w]);
-    for (int w = 0; w < n; w++)
-        bot[w] = MvpTransformFull(m, bot[w]);
+    TransformPointsInline(m_matrix, top, top, m_numWheels);
+    TransformPointsInline(m_matrix, bot, bot, m_numWheels);
     float hi = topY[n - 1] > topY[1] ? topY[n - 1] : topY[1];
     float lo = botY[n - 1] < botY[1] ? botY[n - 1] : botY[1];
     CVec4 dir = up0 * (0.0f - (hi - lo));

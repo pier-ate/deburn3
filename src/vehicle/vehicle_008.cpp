@@ -12,7 +12,7 @@ void CDebugDisplay::DrawHulls()
     CVec4 pts[22];
     for (unsigned int i = 0; i < numHulls; i++) {
         CDebugHullEntry &e = hulls[i];
-        DebugTransformPoints(&e.matrix, pts, e.hull->verts, e.hull->numVerts);
+        TransformPointsInline(&e.matrix, pts, e.hull->verts, e.hull->numVerts);
         for (unsigned char t = 0; t < e.numTris; t++) {
             unsigned char k = 1;
             for (int j = 0; j < 3; j++) {

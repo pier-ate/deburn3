@@ -130,13 +130,8 @@ void __stdcall LightVolumeDrawInstancesLit(char count, const float *m, CLightVol
             }
         }
         if (!all) {
-            __declspec(align(16)) float corners[8][4];
-            for (int c = 0; c < 8; c++) {
-                const CVec4 &p = lv->corners[c];
-                for (int k = 0; k < 4; k++)
-                    corners[c][k] = p.x * (&C.row[0].x)[k] + C.row[3].v.m128_f32[k] + p.y * (&C.row[1].x)[k]
-                                  + p.z * (&C.row[2].x)[k];
-            }
+            CVec4 corners[8];
+            TransformPointsInline(&C, corners, lv->corners, 8);     // the game inlines the SSE asm transform
             if (!FrustumTest((void *)(gm + 0x680), corners))
                 continue;
         }

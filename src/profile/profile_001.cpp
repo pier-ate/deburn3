@@ -1654,11 +1654,13 @@ void __stdcall Profile_1C340(SProfileRecord *record)
     }
 }
 
-// The region of a track variant from its id's first letter: U 0, E 1, A 2, else 3.
-static int TrackRegion(CgsID track)
+// The region of a track variant from its id's first letter: U 0, E 1, A 2, else 3. GetTrackRegion
+// (0x1586A0) inlined: the game reads g_trackVariants[variant] at the call (esc120: `inline`, since /Ob1
+// expands only functions marked inline).
+static inline int TrackRegion(int variant)
 {
     char buf[16];
-    CgsIDToString(track, buf);
+    CgsIDToString(g_trackVariants[variant], buf);
     if (buf[0] == 0x41)                 // A
         return 2;
     if (buf[0] == 0x45)                 // E
@@ -1696,7 +1698,7 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 int t = TrackVariantSlot(info->track);
                 if (t == -1)
                     continue;
-                int region = TrackRegion(g_trackVariants[t]);
+                int region = TrackRegion(t);
                 if (region < 3) {
                     g_regionSplit[region * 2].total++;
                     g_regionCounts[region].total++;
@@ -1738,7 +1740,7 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 int t = TrackVariantSlot(info->track);
                 if (t == -1)
                     continue;
-                int region = TrackRegion(g_trackVariants[t]);
+                int region = TrackRegion(t);
                 if (region < 3) {
                     g_regionSplit[region * 2 + 1].total++;
                     g_regionCounts[region].total++;

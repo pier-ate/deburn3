@@ -11,6 +11,16 @@
 
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 
+// FindTrackIndex (0x158640) expanded in its own return form (the game falls through to `or ecx,-1`; esc120).
+static __forceinline int FindTrackIndexInl5(CgsID track)
+{
+    for (int t = 0; t < kNumTrackVariants; t++) {
+        if (g_trackVariants[t] == track)
+            return t;
+    }
+    return -1;
+}
+
 // GetEventTrack (0x1582D0), FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded.
 static __forceinline int EventRegionOf5(CgsID event)
 {
@@ -26,13 +36,7 @@ static __forceinline int EventRegionOf5(CgsID event)
     name[7] = name[11];
     name[8] = 0;
     CgsID track = CgsIDFromString(name);
-    int index = -1;
-    for (int t = 0; t < kNumTrackVariants; t++) {
-        if (g_trackVariants[t] == track) {
-            index = t;
-            break;
-        }
-    }
+    int index = FindTrackIndexInl5(track);
     char vname[16];
     CgsIDToString(g_trackVariants[index], vname);
     switch (vname[0]) {
@@ -59,7 +63,10 @@ static __forceinline void SelectEntry5(C_vt_003AB4D0 *w, int region, int pos, bo
     w->m_id = course;
 }
 
-// FUNCTION: 0x000e2480 ?NextEntry@C_vt_003AB4D0@@QAE_NXZ (NONMATCHING control flow and calls equal (twin of PrevEntry); register homes differ: game this=EBP, region=EBX loaded once at entry, i=ESI, count stored in the dead this arg slot [esp+0x50] (frame 0x3c), pos/list pointer/course spilled; ours this=EBX, region spilled, frame 0x40; tried: region local at top, m_region everywhere, pointer-walk list pointer, no CONV_STACK_THIS)
+// FUNCTION: 0x000e2480 ?NextEntry@C_vt_003AB4D0@@QAE_NXZ
+// esc120: matched by FindTrackIndex in its return form (FindTrackIndexInl5) and the vehicle-region cases
+// written `if (c == X) break; continue;` (`if (c != X) continue; break;` lets VC cross-jump the A/E
+// compares into the U case's jne).
 // Walks the region's list of courses forwards from the current position; for each course it
 // looks for an event (then a vehicle) on that course that is unlocked, and parks the picker on it.
 bool C_vt_003AB4D0::NextEntry()
@@ -96,17 +103,17 @@ bool C_vt_003AB4D0::NextEntry()
             CgsIDToString(g_vehicleIds[i], name);
             switch (region) {
             case 0:
-                if (name[6] != 'U')
-                    continue;
-                break;
+                if (name[6] == 'U')
+                    break;
+                continue;
             case 1:
-                if (name[6] != 'E')
-                    continue;
-                break;
+                if (name[6] == 'E')
+                    break;
+                continue;
             case 2:
-                if (name[6] != 'A')
-                    continue;
-                break;
+                if (name[6] == 'A')
+                    break;
+                continue;
             default:
                 continue;
             }

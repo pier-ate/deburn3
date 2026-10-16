@@ -391,6 +391,48 @@ inline CVec4 TransformPoint(const CMatrix &m, const CVec4 &p)
 #endif
 }
 
+// dst[i] = src[i].xyz * m (with translation) for i < count, in SSE asm: the body of render_008's
+// TransformPointsSSE 0x38C00, which the game also inlines (matrix rows in XMM4-XMM7, `dec ecx; jnz`
+// loop over ESI/EDI, the pointers read from EBP-frame locals): 0x1170B0 (MATCH), 0x156F20, 0x3AAD0,
+// 0x107950, 0x11AC30 and twice in 0x1239C0 (esc120). dst may be src (in place).
+// HAND-ASM: Criterion's inline asm (the loop shape and XMM4-XMM7 pinning are not VC 7.1 output).
+inline void TransformPointsInline(const CMatrix *m, CVec4 *dst, const CVec4 *src, int count)
+{
+#if defined(_M_IX86)
+    __asm {
+        mov     esi, m
+        movaps  xmm4, [esi]
+        movaps  xmm5, [esi + 0x10]
+        movaps  xmm6, [esi + 0x20]
+        movaps  xmm7, [esi + 0x30]
+        mov     esi, src
+        mov     edi, dst
+        mov     ecx, count
+    next:
+        movss   xmm0, [esi]
+        shufps  xmm0, xmm0, 0
+        mulps   xmm0, xmm4
+        addps   xmm0, xmm7
+        movss   xmm1, [esi + 4]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm5
+        addps   xmm0, xmm1
+        movss   xmm1, [esi + 8]
+        shufps  xmm1, xmm1, 0
+        mulps   xmm1, xmm6
+        addps   xmm0, xmm1
+        movaps  [edi], xmm0
+        add     edi, 0x10
+        add     esi, 0x10
+        dec     ecx
+        jnz     next
+    }
+#else
+    for (int i = 0; i < count; i++)
+        dst[i] = TransformPoint(*m, src[i]);
+#endif
+}
+
 // 0x00031330 (radialblur): p * m for a direction (no translation): x*right + y*up + z*at. Same shape
 // as TransformPoint without the translation add (cdecl, matrix and vector on the stack, slot in EAX).
 inline CVec4 TransformDirection(const CMatrix &m, const CVec4 &p)

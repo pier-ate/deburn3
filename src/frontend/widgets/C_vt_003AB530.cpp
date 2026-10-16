@@ -80,8 +80,19 @@ static __forceinline void FeCountText(CFeSpriteDef *spr, int n, const char *fmt,
     spr->textScale.y = scaleY / spr->size.y;
 }
 
-// The track variant region of an event or vehicle id: the first letter of its variant name.
-static int FeRegionOfVariant(CgsID id)
+// Index of a track variant id in g_trackVariants, or -1 (FindTrackIndex 0x158640 inlined).
+static inline int FeFindVariant(CgsID variant)
+{
+    for (int k = 0; k < 36; k++) {
+        if (g_trackVariants[k] == variant)
+            return k;
+    }
+    return -1;
+}
+
+// The track variant region of an event or vehicle id: the first letter of its variant name. The game
+// inlines it (esc120: `inline`, since /Ob1 expands only functions marked inline).
+static __forceinline int FeRegionOfVariant(CgsID id)
 {
     char name[16];
     CgsIDToString(id, name);
@@ -96,18 +107,13 @@ static int FeRegionOfVariant(CgsID id)
     key[7] = name[11];
     key[8] = 0;
     CgsID variant = CgsIDFromString(key);
-    int k = 0;
-    while (k < 36 && g_trackVariants[k] != variant)
-        k++;
-    if (k == 36)
-        k = -1;
+    int k = FeFindVariant(variant);
     CgsIDToString(g_trackVariants[k], name);
-    char c = name[0];
-    if (c == 'A')
+    if (name[0] == 'A')
         return 2;
-    if (c == 'E')
+    if (name[0] == 'E')
         return 1;
-    return c == 'U' ? 0 : 3;
+    return name[0] == 'U' ? 0 : 3;
 }
 
 // FUNCTION: 0x000c5b20 ?Func_C5B20@C_vt_003AB530@@QAE_NH@Z (NONMATCHING convention: game this=EBX with sel on the stack, ours receives this on the stack too (ret 8, frame 0x54 vs 0x48), which shifts every register; flow, call order and field stores follow the disassembly; tried: driver caller with and without FE_ALIGNED_FRAME; sprite blocks and the region lookup are written through helpers, not compared past the prologue)

@@ -277,16 +277,20 @@ float FeBlend(float t, int step)
     return (c - lo) * g_feBlendScale;
 }
 
+// FindTrackIndex (0x158640) expanded in its own return form (the game falls through to `or ecx,-1`; esc120).
+static __forceinline int FindTrackIndexInl(CgsID track)
+{
+    for (int t = 0; t < kNumTrackVariants; t++) {
+        if (g_trackVariants[t] == track)
+            return t;
+    }
+    return -1;
+}
+
 // FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded: the game inlines both here.
 static __forceinline int TrackRegionOf(CgsID track)
 {
-    int index = -1;
-    for (int t = 0; t < kNumTrackVariants; t++) {
-        if (g_trackVariants[t] == track) {
-            index = t;
-            break;
-        }
-    }
+    int index = FindTrackIndexInl(track);
     char name[16];
     CgsIDToString(g_trackVariants[index], name);
     switch (name[0]) {

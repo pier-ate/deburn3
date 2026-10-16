@@ -3992,3 +3992,61 @@ Rule: write a CMatrix (more generally a by-value struct with a user-defined oper
 `T x; x = f(...);` and pass `x` on, never `f(...)` as an operand or `T x = f(...)`. Under inline_depth(0), spell
 the copy as `const T *p = &f(...); x.row[i].v = p->row[i].v;`. Not yet applied: the CQuatPos::ToMatrix sites
 (sites.py 0x13e50) and other by-value CMatrix callees.
+
+## esc120: the SSE asm point transform inlined; inline find/region helpers; cross-jumped switch cases
+
+Report build/reports/esc120.txt; scratch build/agent_esc120/. Two blockscan clusters (build/reports/blockscan_clusters.txt).
+
+**Cluster A (`movss shufps mulps addps` x3, `movaps add add dec jne`; 5 functions, 6 copies) is hand asm.** Every copy
+is the body of render_008's TransformPointsSSE 0x38C00 (`mov esi,m; movaps xmm4..xmm7,[esi..]; mov esi,src; mov
+edi,dst; mov ecx,n; ...; dec ecx; jnz`) with the pointers loaded from EBP-frame locals. An `__asm` block that
+names locals forces the `push ebx; mov ebx,esp; push ecx; and esp,-16; add esp,4; push ebp; mov ebp,esp` frame,
+which is why each member's prologue differed too. VC 7.1 does not emit this loop from C (it counts up and
+compares), so the C loops and intrinsics forms the drafts had could never match. vehicle_008's DrawHulls 0x1170B0
+(MATCH) already used it through an `inline` helper in vehicle/debugdisplay.h. That helper is now
+`TransformPointsInline(m, dst, src, n)` in core/matrix.h (HAND-ASM, the asm-original exception), and every member
+calls it:
+- 0x156F20 DrawMeshNormals: in place on `ends` (`dst == src`, both `[ebp-0xc]`/`[ebp-8]` = &ends), then
+  `line.a = ends[0]; line.b = ends[1];`. With the frame fixed, the rest followed by the usual forms: `CMatrix view;
+  view = ...ToMatrix();` (esc119), `Vec4Sub` + `LengthSq` for the range test, `CVec4 zero` hoisted, `ends[0] +=`,
+  `* (1.0f / 3.0f)` / `n * 0.5f` (CVec4::operator*(float), the `lea reg,[t]; movss` loads), and the normal read
+  first as `n.v = normals[t].v`. 389 -> 244 (block only) -> 88.
+- 0x11AC30 AddContactTriangle: `TransformPointsInline(&acc->m, p, tri->v, 3)`: 341 -> 174; the
+  ClipTriangleToBox stand-in then had to be rewritten to give tri=EAX, out=EDI, box=ESI (tri read once before
+  the first call, out and box used after the calls): 116.
+- 0x1239C0 CVehicle::Func_1239C0: twice in place, `(m_matrix, top, top, m_numWheels)` and the same for bot (the
+  game re-reads m_numWheels with movsx as the count): 2333 -> 612. Both blocks identical.
+- 0x107950 BoxContactTriangles: `(&inv, poly, tri, 3)`: 1615 -> 1122, block identical.
+- 0x3AAD0 LightVolumeDrawInstancesLit: `(&C, corners, lv->corners, 8)` before FrustumTest: 862 -> 691, prologue
+  and block identical.
+vehicle_004's CollideHulls 0x10AC20 still uses its own TRANSFORM_POINTS_ASM macro (labels per site); it could call
+the helper too (untried).
+
+**Cluster B (`mov mov push push lea call mov add cmp je`; 10 functions) is GetTrackRegion 0x1586A0 inlined**:
+`CgsIDToString(g_trackVariants[k], buf); if (buf[0] == 'A') ...`. In most members the block itself already
+agreed except for slot offsets and register names (whole-function frame and allocation). Three causes where it
+did not:
+1. **Not inlined at all: /Ob1 expands only functions marked inline.** profile_001's `static int TrackRegion` and
+   C_vt_003AB530's `static int FeRegionOfVariant` were out-of-line calls. `static inline` (TrackRegion, now taking
+   the variant index as the game does) and `static __forceinline` (FeRegionOfVariant; plain `inline` was still
+   declined): 0x1D4C0 1120 -> 1022, 0xC5B20 1410 -> 1288, block present in both.
+2. **FindTrackIndex 0x158640 inlined in its own return form.** The game's copies fall out of the loop into
+   `or ecx,-1` with the loop counter as the index, and `found` jumps past it. `int index = -1; for (..) if (eq)
+   { index = t; break; }` adds a jmp and a second register. A forceinline `for (..) if (eq) return t; return -1;`
+   (FindTrackIndexInl in widgets_004/C_vt_003AB4D0, FindTrackIndexInl5 in widgets_005, FeFindVariant in
+   C_vt_003AB530): 0xE21D0 265 -> 181, 0xE2480 237 -> 22, 0xD8530 1586 -> 1538, 0xD80E0 496 -> 497 (block now
+   identical, 17 -> 24 identical blocks; the +1 is elsewhere).
+3. **Cross-jumped switch cases.** NextEntry 0xE2480's vehicle loop switches on the region and compares name[6]
+   with U/E/A. The game lays out A and E as `cmp; je ok; jmp skip` and U as `cmp; jne skip` falling into ok. With
+   `case 2: if (name[6] != 'A') continue; break;` VC jumps from the A compare to the U case's `jne` (the flags
+   are equal), dropping two `je`. `case 2: if (name[6] == 'A') break; continue;`: MATCH (22 -> 0). The `bool
+   match = ...` form gives setcc (32). camera_004 and C_vt_003AB4D0 already had the mixed form (U `!=`, E/A `==`).
+4. PrevEntry 0xE21D0 (twin) with the same switch, and m_region read once: 181 -> 166 -> 8 (`int region =
+   m_region` before the for) -> MATCH with the read inside `if (pos >= 0) { ... for (; pos >= 0; pos--) }`: the
+   game does `dec; js` on m_pos - 1 first and loads m_region after it. A plain `for` lets ours hoist the load
+   above the guard; an early `return false` guard duplicates the exit (85).
+
+Rules: (a) the TransformPointsSSE block shape = call TransformPointsInline (core/matrix.h); (b) a helper the game
+inlines must be marked inline under /Ob1; (c) an inlined lookup that falls through to `or reg,-1` is the
+function's `return t; ... return -1;` form; (d) switch cases that the game lays out as `je ok; jmp skip` are
+`if (c == X) break; continue;`.

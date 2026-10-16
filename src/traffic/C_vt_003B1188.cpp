@@ -12,6 +12,7 @@
 #include "fx/fxtypes.h"
 #include "ai/airoad.h"
 #include "world/worldenv.h"
+#include "core/matrix.h"                    // TransformPointsInline: the game inlines the SSE asm transform
 
 // FUNCTION: 0x00121bc0
 CMatrix MakeMatrix(const CVec4 &fwd, const CVec4 &pos, const CVec4 &up)
@@ -910,8 +911,7 @@ bool BoxContactTriangles(void *boxp, CMatrix *m, void *invp, void *listp, CVec4 
     for (int i = 0; i < list->m_0; i++) {
         const CVec4 *tri = (const CVec4 *)(list->m_4 + i * 0x40);
         CVec4 poly[3];
-        for (int k = 0; k < 3; k++)
-            poly[k] = MvpXformPt(inv, tri[k]);
+        TransformPointsInline(&inv, poly, tri, 3);
         CVec4 clip[32];
         int n = ClipTriangleToBox(poly, clip, box);
         if (n < 3)

@@ -4,6 +4,7 @@
 // (assets_004), whose code runs to 0x156F1C. This TU starts at 0x156F20.
 #include <stdio.h>
 #include "assets/skeldebug.h"
+#include "core/matrix.h"                    // TransformPointsInline: the game inlines the SSE asm transform
 
 // A triangle mesh as the debug view sees it (placeholder).
 struct CDebugMesh
@@ -13,35 +14,32 @@ struct CDebugMesh
     unsigned char  numTris;             // +0x19
 };
 
-// FUNCTION: 0x00156f20  (NONMATCHING: first draft; aligned frame and callee conventions unverified)
+// FUNCTION: 0x00156f20  (NONMATCHING esc120: the inlined asm transform block (TransformPointsInline, in place on `ends`) and the frame now match; left: the ToMatrix return slot sits below `view` in ours (slot offsets), the CLine3D::Draw stand-in takes this in ESI where the game has EDI; tried: view declared first; best score 88)
 // Draws each triangle's normal from its centre (with the triangle number when `labels` is set),
 // when the camera is within 50 units.
 void __stdcall DrawMeshNormals(CDebugMesh *mesh, const CMatrix *model, const CVec4 *normals,
                                const CVec4 *verts, bool labels)
 {
     CColourF lineColour = { 1.0f, 0.0f, 0.0f, 1.0f };
-    CMatrix view = g_cameraHolder->camera->view.ToMatrix();
-    CVec4 d;
-    d.v = _mm_sub_ps(model->row[3].v, view.row[3].v);
-    d.v = _mm_mul_ps(d.v, d.v);
-    if (d.x + d.y + d.z < 2500.0f) {
-        __m128 third = _mm_set1_ps(1.0f / 3.0f);
-        __m128 half = _mm_set1_ps(0.5f);
+    CMatrix view;
+    view =g_cameraHolder->camera->view.ToMatrix();
+    CVec4 d = Vec4Sub(model->row[3], view.row[3]);
+    if (LengthSq(d) < 2500.0f) {
+        CVec4 zero;
+        zero.v = _mm_setzero_ps();
         for (unsigned char t = 0; t < mesh->numTris; t++) {
             CVec4 ends[2];
-            ends[0].v = _mm_setzero_ps();
+            ends[0] = zero;
+            CVec4 n;
+            n.v = normals[t].v;
             for (int k = 0; k < 3; k++)
-                ends[0].v = _mm_add_ps(ends[0].v, verts[mesh->tris[t * 3 + k]].v);
-            ends[0].v = _mm_mul_ps(ends[0].v, third);
-            ends[1].v = _mm_add_ps(ends[0].v, _mm_mul_ps(normals[t].v, half));
+                ends[0] += verts[mesh->tris[t * 3 + k]];
+            ends[0] = ends[0] * (1.0f / 3.0f);
+            ends[1] = Vec4Add(ends[0], n * 0.5f);
+            TransformPointsInline(model, ends, ends, 2);
             CLine3D line;
-            for (int k = 0; k < 2; k++) {
-                const CVec4 &p = ends[k];
-                (&line.a)[k].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(
-                    _mm_mul_ps(_mm_set1_ps(p.x), model->row[0].v), model->row[3].v),
-                    _mm_mul_ps(_mm_set1_ps(p.y), model->row[1].v)),
-                    _mm_mul_ps(_mm_set1_ps(p.z), model->row[2].v));
-            }
+            line.a = ends[0];
+            line.b = ends[1];
             line.Draw(&lineColour);
             if (labels) {
                 CColourF textColour = { 1.0f, 1.0f, 1.0f, 1.0f };
