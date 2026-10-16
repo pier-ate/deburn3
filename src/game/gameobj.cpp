@@ -225,17 +225,21 @@ CPlayerFlowStorage *CPlayerFlowStorage::Construct()
     return this;
 }
 
-// FUNCTION: 0x00015790 (NONMATCHING same store clustering as 0x15900: orig keeps imm stores in address order with pointer-walk (add eax,0x120) for the 4 vtables at 0x7104 and a loop calling 0x15900 with EBX counter; ours hoists 3A9B04 into EAX and loads it once; tried: straight stores, loops with int/pointer strides, raw constants vs symbols))
+// FUNCTION: 0x00015790 (NONMATCHING game: 4 vtable stores at +0x7104 unrolled as a pointer walk (add eax,0x120) with the immediate re-stored each time, and the 0x2CE68/0x2D0E0 stores before the zeroed 0x2D0D0/0x2D0CC; ours hoists 3A9B04 into a register / keeps a rolled loop, and stores the zeros first; tried: straight stores, for/do-while pointer loops, member-pointer loop over an inline ctor; suspect: an inlined vector-ctor iterator of a real CXInputPad array member; best score 48)
 // Constructor of the game object g_race (called from its .CRT$XCU initialiser, this=ESI): installs
 // the vtables of the embedded task/mode objects. Not a real constructor in this tree (CRaceObj stays
 // trivially constructible so that harnesses can define g_race).
+
 CRaceObj *ConstructRaceObj(CRaceObj *self)
 {
     char *p = reinterpret_cast<char *>(self);
     {
         char *q = p + 0x7104;
-        for (int i = 0; i < 4; i++, q += 0x120)
+        int n = 4;
+        do {
             *reinterpret_cast<const void *const **>(q) = vtbl_3A9B04;
+            q += 0x120;
+        } while (--n);
     }
     VT(0x83F0, 3A9FA4);
     {
