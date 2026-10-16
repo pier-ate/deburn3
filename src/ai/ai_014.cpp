@@ -1038,10 +1038,7 @@ void CB3AIAvoidanceMap::CheckNoGoZones()
 }
 
 #pragma inline_depth(0)
-// FUNCTION: 0x0016fb50 (NONMATCHING mvploop75: entry, frame, slots ([esp+0xc] queried-lane length, [esp+4] Abs then the racer-lane length), the IsNearZero-shaped test and the AILanePoint set-up now match; left: the game reloads `mov ecx,ebx` before AILaneRight 0x174880 (ours keeps ECX), stores the dot product before computing (m_444-m_44c)/m_444 (ours interleaves it), and multiplies by the racer length before g_aiRiskScale (ours the reverse); tried: a separate frac local (no change). Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
-// Risk (and its two side components) of a position in lane `lane` at segment `seg`; the result
-// is the map's risk byte for that channel. The game inlines Abs and Dot here but calls
-// Normalise, Min and Max out of line, so those two are expanded by hand inside inline_depth(0).
+// FUNCTION: 0x0016fb50 (NONMATCHING sv85_04: AILanePoint stand-in now clobbers ECX (not XMM4+), Max/Min as two statements, `v *= g_aiRiskScale` as its own statement and the pos-p difference in a named CVec4: 69 -> 43. Left: the game stores the dot product before computing frac = (m_444-m_44c)/m_444 into XMM0 (ours hoists frac above the store, into XMM1), and GetChannelRisk's stack args are loaded in another order; tried: frac local before/after the dot, -frac + d/len, pointer store of d, diff via two statements, sq in a CVec4 (all 43); suspect: the dot was an inline helper (Dot's own `r`) whose store the game cannot hoist past, best score 43. mvploop75: entry, frame, slots and the AILanePoint set-up match. Earlier: param order lane/seg swapped, seg as unsigned int, Clamp vs Min(Max()), hand-expanded Abs/Dot under inline_depth(0), XMM-clobbering stand-ins)
 int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg, const CVec4 *pos,
                                           float *a, float *b, float *c)
 {
@@ -1076,15 +1073,20 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
     AILaneRight(lane, seg, &dir);
     dir.y = 0.0f;
     dir.Normalise();
-    __m128 sq = _mm_mul_ps(_mm_sub_ps(pos->v, p.v), dir.v);       // Dot(pos - p, dir)
+    float frac = (m_444 - m_44c) / m_444;
+    CVec4 diff;
+    diff.v = _mm_sub_ps(pos->v, p.v);
+    __m128 sq = _mm_mul_ps(diff.v, dir.v);       // Dot(pos - p, dir)
     __m128 yzwx = _mm_shuffle_ps(sq, sq, 0x39);
     __m128 sum3 = _mm_add_ss(sq, yzwx);
     __m128 zwxy = _mm_shuffle_ps(yzwx, yzwx, 0x39);
     sum3 = _mm_add_ss(sum3, zwxy);
     float d;
     _mm_store_ss(&d, sum3);
-    float v = (d / len - (m_444 - m_44c) / m_444) * racerLen * g_aiRiskScale;
-    int idx = Min(Max((int)(-v - -128.0f), 0), 255);
+    float v = (d / len - frac) * racerLen;
+    v *= g_aiRiskScale;
+    int idx = Max((int)(-v - -128.0f), 0);
+    idx = Min(idx, 255);
     GetChannelRisk(idx, a, b, c);
     return m_a[idx];
 }
