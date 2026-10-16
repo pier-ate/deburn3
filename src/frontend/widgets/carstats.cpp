@@ -108,9 +108,7 @@ static __forceinline void SetFadeImage(CFeSprite *spr, CTexture *texture, float 
                   &g_fe_406B90, 0);
 }
 
-// FUNCTION: 0x000bfcb0 (NONMATCHING EBX this/AL/CL and the body shape match (driver helper without vector locals); left: the SetImage stand-in takes uv1 in EAX and size on the stack here (game: size=ECX, uv1=EDX, pivot=EDI; R11 limit from this frame's CVec4 colour local, which the game also has) and the head stores/zero-edi are scheduled differently; tried: tex local, CgsID halves, colour in __forceinline helper, ternary vs if for 180, aligned caller helper (re-homes EBX))
-// Opens the view (this=EBX, flash=AL, m90=CL): allocates the fade image sprite (flash == false) or
-// the flash sprite, looks up the five "Camchange" textures, resets the showroom slots and the viewer.
+// FUNCTION: 0x000bfcb0 (NONMATCHING left: push edi/xor edi/test al scheduled before the +0xB4..+0xBC stores, Place's movaps colour load scheduled late, the 9.0f dist load not hoisted into XMM1 before the m_88..m_84 stores; sv84_07 fixed: SetImage stand-in out of inline_depth(0) (size=ECX/uv1=EDX as game), one function-scope CVec4 colour shared by both arms (slots = game); tried: block-scoped colours, fade via __forceinline helper, tex local, CgsID halves, ternary vs if for 180; suspect: statement order of the head stores / dist; best score 42)
 bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
 {
     m_b4 = 0.0f;
@@ -138,10 +136,14 @@ bool C_vt_003AB4E8::Func_BFCB0(bool flash, char m90)
     m_d0[2] = (int)g_feTextures->Find("Camchange3");
     m_d0[3] = (int)g_feTextures->Find("Camchange4");
     m_d0[4] = (int)g_feTextures->Find("Camchange5");
-    if (m_fade)
-        SetFadeImage(m_fade, (CTexture *)m_d0[0], m_c0);
+    CVec4 colour;
+    if (m_fade) {
+        colour = *(const CVec4 *)g_feCameraTarget;
+        colour.w = m_c0;
+        m_fade->SetImage(&g_fe_406B50, &g_fe_4A3250, &g_fe_406B58, &colour, (CTexture *)m_d0[0],
+                         &g_fe_4A3258, &g_fe_406B90, 0);
+    }
     if (m_flash) {
-        CVec4 colour;
         colour = *(const CVec4 *)g_feCameraTarget;
         colour.w = 0.0f;
         m_flash->Place(g_fe_406B50, g_fe_4A3250, g_fe_406B58, colour, Draw2DSprite);

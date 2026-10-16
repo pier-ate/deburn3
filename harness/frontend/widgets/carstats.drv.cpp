@@ -204,4 +204,5 @@ void CFeLoader::Func_154A0()
 void CFeLoader::StopMovie() { CONV_STACK_THIS(); g_feClob(); g_bfSink[4] = 1; }
 #include "common/pin.h"
 void Draw2DSprite(CFeSprite *spr, void *ctx) { ASM_OPAQUE(); g_bfSink[5] = (int)spr; }
+#pragma inline_depth()   // the SetImage stand-in needs its CVec2 operators inline (game body, size=ECX/uv1=EDX)
 #include "frontend/widgets/fe_setimage.h"
