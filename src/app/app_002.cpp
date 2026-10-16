@@ -123,43 +123,38 @@ struct SDebugVertex
     float          pad1C;
 };
 
-// FUNCTION: 0x00014090 ?Draw@CLine3D@@QAEXPBUCColourF@@@Z (NONMATCHING register homes: `and esp,-16` frame, flush path, call sequence and store order agree; game has the line (this) in EDI and the vertex index in EBX, ours the reverse (this=EBX direct, index=EDI), and the game stores through absolute [index*32+0x4a4390] while ours forms a lea base; tried: plain, CONV_STACK(colour), line built in a forceinline helper in CText3D::Draw (moved this from stack to EBX), CONV_ALIGN16_OBJ, copy local of this)
+// FUNCTION: 0x00014090 ?Draw@CLine3D@@QAEXPBUCColourF@@@Z
 // Queues a coloured 3D line (two vertices) in the debug vertex buffer; when the buffer is full it first
 // flushes the queued lines with the same pass as CAppState::DrawDebug. Callers: CText3D::Draw 0x141D0,
 // the skeleton/hull/entity debug passes. The out-of-line CRGBA::Set 0x11F10 packs the colour.
 #pragma inline_depth(0)
 void CLine3D::Draw(const CColourF *colour)
 {
-    CONV_STACK(colour);
-    CONV_ALIGN16_OBJ();             // the game's `and esp,-16` frame (the out-of-line CRGBA::Set is a realign16 callee)
-    int n = g_420C60;
-    if (n > g_420C5C - 1) {
-        if (n % 2 > 0) {
-            n--;
-            g_420C60 = n;
-        }
+    CONV_ALIGN16_OBJ();            // the game's `and esp,-16` frame (the out-of-line CRGBA::Set is a realign16 callee)
+    if (g_420C60 > g_420C5C - 1) {
+        if (g_420C60 % 2 > 0)
+            g_420C60--;
         BeginDebugDraw();
         BindShadowTexture(0);
         D3DDevice_SetVertexShaderConstant4(0x70, (char *)&g_graphicsManager + 0x5C0);
         RwXbDrawWithState(2, g_420C60, (int)g_debugVerts4A4390, 0x20);
         ResetAlphaBlend();
-        n = 0;
+        g_420C60 = 0;
     }
     CRGBA rgba;
     rgba.Set(*(const CVec4 *)colour);
-    SDebugVertex *verts = (SDebugVertex *)g_debugVerts4A4390;
-    const CLine3D *ln = this;
-    verts[n].x = ln->a.x;
-    verts[n].y = ln->a.y;
-    verts[n].z = ln->a.z;
-    verts[n].colour = *(unsigned int *)&rgba;
-    n++;
-    verts[n].x = ln->b.x;
-    verts[n].y = ln->b.y;
-    verts[n].z = ln->b.z;
-    n++;
-    g_420C60 = n;
-    verts[n - 1].colour = *(unsigned int *)&rgba;
+#define DV ((SDebugVertex *)g_debugVerts4A4390)
+    DV[g_420C60].x = a.x;
+    DV[g_420C60].y = a.y;
+    DV[g_420C60].z = a.z;
+    DV[g_420C60].colour = *(unsigned int *)&rgba;
+    g_420C60++;
+    DV[g_420C60].x = b.x;
+    DV[g_420C60].y = b.y;
+    DV[g_420C60].z = b.z;
+    DV[g_420C60].colour = *(unsigned int *)&rgba;
+    g_420C60++;
+#undef DV
 }
 #pragma inline_depth()
 
