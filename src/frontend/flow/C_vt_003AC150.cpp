@@ -202,31 +202,30 @@ unsigned __int64 C_vt_003AC150::StatusMaskA(CFlowModeView *mode)
     }
 }
 
-// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: same default-block placement as 0x6B240 (the uninitialised-result block is last in the game, right after the dispatch in ours) and the shared return 0; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000 (neg/sbb), if-return order, break-style cases)
+// FUNCTION: 0x0006b2d0 ?StatusMaskB@C_vt_003AC150@@ (NONMATCHING: case bodies and the inline return-0 after case 1's flag test now match; left: the uninitialised-result default block sits right after the dispatch (game: last) and case 0's return 0 merges at the end instead of jumping back to case 1's copy; tried: the 0x6B240 shapes, ternary for 0x40010/0x40000, if-chains, default first/last/after switch, case 2/3 labels, result variable + break (puts default last but merges every return 0 at the end, score 40), mixed early-return/result forms; suspect: a result-variable form with some other zero-return shape; best score 35)
 unsigned __int64 C_vt_003AC150::StatusMaskB(CFlowModeView *mode)
 {
     unsigned __int64 result;
     switch (m_mode) {
     case 1:
-        if (g_4D538C) {
-            if (!mode->Slot52())
-                return 0x80000;
+        if (!g_4D538C)
+            return 0;
+        if (mode->Slot52()) {
             if (mode->Slot62() >= g_race.current->GetLapCount())
                 return 0x280000;
             return 0x8000080000;
         }
-        break;
+        return 0x80000;
     case 0:
         if (g_4D538C) {
             if (mode->Slot61())
                 return 0x40010;
             return 0x40000;
         }
-        break;
+        return 0;
     default:
         return result;
     }
-    return 0;
 }
 
 // Slot 38 read as the byte the 0x6A480 screen takes: the game pushes the result without a bool conversion
