@@ -1095,7 +1095,17 @@ void ResetFrontEndRequest(CFrontEndRequest *request)
     request->m_dirty = false;
 }
 
-// FUNCTION: 0x00061e40 (NONMATCHING orig keeps g_fe_5A3759 in cl/dl and lays the d9/6f tails false-first (xor al,al arm falls through after the last je); tried: char/bool local, chained assign, if/else both orders, ternary stores, bool special)
+static inline bool IsTeamModeSession_61E40()
+{
+    if (!g_session)
+        return false;
+    char *m = *(char **)((char *)g_session + 0x1B8);
+    if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
+        return true;
+    return false;
+}
+
+// FUNCTION: 0x00061e40
 // Caches session-dependent flags in the request block (this=ESI).
 void CFrontEndRequest::Func_61E40()
 {
@@ -1103,9 +1113,8 @@ void CFrontEndRequest::Func_61E40()
     CGameMode *mode = *(CGameMode **)((char *)g_session + 0x1B8);
     c[0xD0] = *(void **)((char *)g_session + 0x1BC) == (void *)&g_race.series;
     c[0xD5] = ((g_session && (void *)g_session == (void *)&g_special) || mode->V39() || mode->V40()) ? 1 : 0;
-    char v = g_fe_5A3759;
-    c[0xD6] = v;
-    c[0xD3] = v;
+    c[0xD6] = g_fe_5A3759;
+    c[0xD3] = c[0xD6];
     bool b;
     if (!g_session)
         b = false;
@@ -1117,13 +1126,7 @@ void CFrontEndRequest::Func_61E40()
             b = gm->V38();
     }
     c[0xD7] = b;
-    bool special = false;
-    if (g_session) {
-        char *m = *(char **)((char *)g_session + 0x1B8);
-        if (m == (char *)&g_race + 0x2DB54 || m == (char *)&g_race + 0x2DC04 || m == g_modeA)
-            special = true;
-    }
-    c[0xD9] = special;
+    c[0xD9] = IsTeamModeSession_61E40();
     c[0x6F] = 1;
 }
 
