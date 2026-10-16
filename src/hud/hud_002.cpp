@@ -31,7 +31,7 @@ void CCountdownWidget::Update(float dt)
     Refresh();
 }
 
-// FUNCTION: 0x0004fa10  (NONMATCHING: stack-slot layout only: the game has timeLeft at esp+0x14 and the Floor/CVec2 temporaries 12 bytes higher; convention (this=EBX), code shape, loop and constants match. Tried loop forms, local declaration orders, colour copy forms)
+// FUNCTION: 0x0004fa10  (NONMATCHING regalloc only: constant 1.0 in XMM5 vs game XMM4, size loaded early into XMM3; tried: block-scoped pivot/anchor (50->24), size stored after colour (->20), anchor-before-pivot (worse); suspect: harness stand-in SetupFontText 0x1C1B20 in hud_text_standins.h clobbers XMM4 where the game's body uses XMM0-3 only; best score 20)
 // Shows the soonest finishing timer's last five seconds as a big digit: the string is rebuilt
 // every frame, and a tick plays when the second changes.
 void CCountdownWidget::Refresh()
@@ -84,11 +84,11 @@ void CCountdownWidget::Refresh()
         float alpha = fraction * 2.0f - 1.0f;
         if (alpha < 0.0f)
             alpha = 0.0f;
-        size = (1.0f - alpha) * 40.0f + 66.0f;
         colour.x = 1.0f;
         colour.y = 0.0f;
         colour.z = 0.0f;
         colour.w = alpha;
+        size = (1.0f - alpha) * 40.0f + 66.0f;
         if (seconds > 0 && seconds < g_sfx.m_lastTick) {
             g_sfx.Play(g_sfx.m_channelA, 0xBD69B91E81C00000ui64, 1.0f, 1.0f, false, 0.0f);
             g_sfx.m_lastTick = seconds;
@@ -99,11 +99,13 @@ void CCountdownWidget::Refresh()
     }
 
     CHudSprite *spr = m_sprite;
-    CVec2 pivot(0.5f, 0.5f);
-    CVec2 anchor(0.0f, rowY);
-    // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
-    ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &anchor, &pivot, &colour,
-                                         (const unsigned short *)m_text, (PFN_FeSpriteDraw)DrawHudFontText, size);
+    {
+        CVec2 pivot(0.5f, 0.5f);
+        CVec2 anchor(0.0f, rowY);
+        // 0x1C1B20: the 2D library's SetupFontText (CHudSprite is the same sprite as CFeSpriteDef).
+        ((CFeSpriteDef *)spr)->SetupFontText((CFont *)g_hudFont, &anchor, &pivot, &colour,
+                                             (const unsigned short *)m_text, (PFN_FeSpriteDraw)DrawHudFontText, size);
+    }
     spr->textScale = CVec2(1.0f / spr->size.x, 1.0f / spr->size.y);
     *(char **)((char *)spr + 0x2C) = g_hudFontStyle;
 }
