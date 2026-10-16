@@ -2518,20 +2518,26 @@ void CPoseMatrixFull::PackFull(SCarFullMsg *msg, const CVec4 *vel1, const CVec4 
     msg->m_26 = extra;
 }
 
-// FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@ (NONMATCHING only scheduling: all 161 instructions and registers agree, but the original emits `lea eax,[esi+0x6f8]` (the ResetBoundsAndMsg argument) before the 0x1740 header stores where mine emits it after them; tried: arg local before/after the block, 0x1750 store before the block, hoisted pointer local at function top, 0x1750 as a float 0.0f store (score 20); suspect: a different struct shape around +0x6F8..+0x1754 (header+dword at 0x1740 may be a member of an object whose init is inlined); best score 8)
+// The snapshot state at +0x6F8: its trailing header (+0x1048) and counter (+0x1058) are cleared,
+// then the bounds and the leading header.
+static __forceinline void InitSnapState(CNetMsgHeader *s, char *b)
+{
+    ((CNetMsgHeader *)(b + 0x1740))->Reset();
+    *(int *)(b + 0x1750) = 0;
+    ResetBoundsAndMsg(s);
+}
+
+// FUNCTION: 0x000fff00 ?Func_FFF00@CNetPlayer@@ (NONMATCHING only scheduling: all 161 instructions and registers agree, but the original emits `lea eax,[esi+0x6f8]` (the ResetBoundsAndMsg argument) before the 0x1740 header stores where mine emits it after them; tried: arg local before/after the block, 0x1750 store before the block, hoisted pointer local at function top, 0x1750 as a float 0.0f store (score 20), a forceinline InitSnapState(s) storing through s (lea moves up as in the game but the stores then use EAX as base: 16), InitSnapState(s, b) storing through b either arg order (8), the 0x1654 store after the header (24); suspect: a different struct shape around +0x6F8..+0x1754 (header+dword at 0x1740 may be a member of an object whose init is inlined); best score 8)
 // Constructs a player record in place (called for the eight records at session+0x9A60): clears the
 // record (owner forwarded to Reset), stores `value` at +0x1654 and puts every message header slot
 // into the "none" state.
 void CNetPlayer::Func_FFF00(int owner, int value)
 {
     char *b = (char *)this;
-    CNetMsgHeader *bounds = (CNetMsgHeader *)(b + 0x6f8);
     m_5D4 = 0;
     Reset(owner);
     *(int *)(b + 0x1654) = value;
-    ((CNetMsgHeader *)(b + 0x1740))->Reset();
-    *(int *)(b + 0x1750) = 0;
-    ResetBoundsAndMsg(bounds);
+    InitSnapState((CNetMsgHeader *)(b + 0x6f8), b);
     ResetBoundsAndMsg((CNetMsgHeader *)(b + 0x938));
     ((CNetMsgHeader *)(b + 0xb78))->Reset();
     ((CNetMsgHeader *)(b + 0xbc0))->Reset();
