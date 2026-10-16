@@ -23,7 +23,7 @@ CTexture      *g_2dTexture, *g_2dBoundTexture, *g_boostTexture;
 unsigned int   g_2dBatchCount;
 
 CVec2          g_2dCorners[508], g_2dUVs[508];
-void *volatile harness_escape_pop[] = { &g_hudFont, g_2dCorners, g_2dUVs };
+void *volatile harness_escape_pop[] = { g_2dCorners, g_2dUVs };
 
 CHudWidget3AB32C g_widget;
 CHudWidget *g_widgets[1] = { &g_widget };

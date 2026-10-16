@@ -55,7 +55,7 @@ CRaceState g_raceState;
 float g_hudGridRight, g_hudGridLeft;
 CVec4 g_hudBarColour, g_hudColourHi, g_hudWhite, g_hudColourMid;
 CTextBank *g_textBank;
-void *volatile harness_escape13[] = { &g_raceState, &g_hudGridRight, &g_hudGridLeft, &g_hudBarColour, &g_hudColourHi,
+void *volatile harness_escape13[] = { &g_raceState, &g_hudBarColour, &g_hudColourHi,
                                       &g_hudWhite, &g_hudColourMid, &g_textBank };
 static volatile int g_initI;
 static volatile float g_initF;

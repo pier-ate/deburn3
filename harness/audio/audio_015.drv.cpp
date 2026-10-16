@@ -35,7 +35,7 @@ const char *g_trkGroup3EC3B4 = "grpB4";
 const char *g_trkGroup3EC3B8 = "grpB8";
 const char *g_trkGroup3EC3BC = "grpBC";
 const char *g_trkGroup3EC3C0 = "grpC0";
-void *volatile harness_escape_vdb[] = {&g_audio3EC418};
+void *volatile harness_escape_vdb[] = { 0 };
 // 0x3EC414 is only ever read in the game (initialised data): not escaped, so LTCG knows no call writes it and
 // callers keep it in a register across calls (EBP in 0x14D5F0/0x14D8A0) (esc32).
 float g_trackAudioConeCos = 0.17364818f;

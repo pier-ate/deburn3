@@ -91,7 +91,7 @@ void *volatile harness_escape_boost[] = {&g_engineDuckTime, &g_boostVolumesRegis
 // CEngineLayers::Clear (0x13B480) is the real body in src/audio/vehicleaudio.cpp.
 bool g_skidTuned;
 extern const char *g_skidCfg, *g_skidGroup[7];
-void *volatile harness_escape_skid[] = {&g_skidTuned, &g_skidCfg, g_skidGroup};
+void *volatile harness_escape_skid[] = { &g_skidCfg, g_skidGroup};
 // g_vehicleTuned479EC0: defined in src/audio/vehicleaudio.cpp (tools/datadefs.py)
 int g_numVehicleCfgs;
 void *volatile harness_escape_vdb[] = {&g_surroundTuned, &g_vehicleTuned479EC0, (void *)&g_numVehicleCfgs, &g_valueDB};

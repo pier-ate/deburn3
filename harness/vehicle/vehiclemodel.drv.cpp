@@ -82,7 +82,7 @@ int g_localOwnerId;                     // 0x003FA644
 extern "C" char g_loadQueueStorage[0x800];
 char g_loadQueueStorage[0x800];
 #pragma comment(linker, "/alternatename:?g_loadQueue@@3VCLoadQueue@@A=_g_loadQueueStorage")
-void *volatile harness_escape3[] = { g_loadQueueStorage, &g_localOwnerId, g_slotStateA, g_slotStateB, g_slotStateC, g_roadSegs };
+void *volatile harness_escape3[] = { g_loadQueueStorage, g_slotStateA, g_slotStateB, g_slotStateC, g_roadSegs };
 // 0x113F0 CLoadQueue::Cancel: this=ESI, id=EDI (both kept), calls out.
 bool CLoadQueue::Cancel(int id)
 {

@@ -41,7 +41,7 @@ bool __fastcall RaceProgressAhead(const CRaceProgress *b, const CRaceProgress *a
 }
 PIN_FUNC(RaceProgressAhead);
 
-void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_currentView, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F, &g_2dBatchCount };
+void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F, &g_2dBatchCount };
 
 // 0x1AE570: add edi,0x126b50; push edi; call
 extern "C" __declspec(dllexport) void HarnessEntry(void *arg, int view)

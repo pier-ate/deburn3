@@ -17,7 +17,7 @@ CRandom g_rand4A1BE0;
 const char *g_bankDjWww, *g_bankDjGen, *g_bankDjRace;
 const char *g_bankDir, *g_bankExt, *g_bankRegion[3], *g_bankLanguage[9];
 int g_language;
-void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0, &g_language};
+void *volatile harness_escape_mp[] = {&g_audioStreamPool, &g_rand4A1BE0};
 
 // 0x1CB210: this=ECX, returns AL (a jump-table leaf).
 bool CSoundHandle::IsActive() { bool r = ((char *)this)[0x2e] != 0; g_mpFp(); return r; }

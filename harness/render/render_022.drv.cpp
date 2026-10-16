@@ -61,7 +61,7 @@ bool CPlayerFlow::TestFlag(int bit) const
 static void (*volatile g_fp)();
 static void *volatile g_normEscape;
 void __stdcall NormaliseLook(CMatrix *m) { CONV_STACK(m); ALIGN_NEED(); g_normEscape = m; g_fp(); }
-void *volatile harness_escape[] = { &g_blurDir, &g_blurOne, &g_currentView, &g_audioTime, &g_worldTime, &g_raceState, g_playerFlowsStorage };
+void *volatile harness_escape[] = { &g_blurDir, &g_blurOne, &g_audioTime, &g_worldTime, &g_raceState, g_playerFlowsStorage };
 extern "C" __declspec(dllexport) bool HarnessBlur(SBlurParams *p, int player)
 {
     return BlurSetup(player, p);

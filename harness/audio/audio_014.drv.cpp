@@ -41,7 +41,7 @@ int g_activeAmbientSlots;
 CVoiceRec g_voiceRecords[158];
 unsigned char g_freeVoiceList[256];
 unsigned int g_numFreeVoices;
-void *volatile harness_escape_slot[] = {&g_activeAmbientSlots, &g_752D80, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
+void *volatile harness_escape_slot[] = { &g_752D80, &g_voiceRecords, &g_freeVoiceList, &g_numFreeVoices};
 static char g_bankObjStorage[0xC8];
 static CVehicleSoundBank *volatile g_bankObj;
 CRacerSlotRec g_slotCars[16];
@@ -60,7 +60,7 @@ const char *g_esmCfgPath = "../export/ValueDB/Sound/Esm.cfg", *g_esmGroup = "Sou
 int g_esmId1 = -1, g_esmId2 = -1;
 bool g_esmRegistered;
 float g_esmAirSatTime, g_esmAirSatScalar, g_esmLandModTime, g_esmOffroadPeriod;
-void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmRegistered, &g_valueDB, &g_esmAirSatTime, &g_esmAirSatScalar, &g_esmLandModTime, &g_esmOffroadPeriod};
+void *volatile harness_escape_esm[] = {&g_esmCfgPath, &g_esmGroup, &g_esmRegistered, &g_esmAirSatTime, &g_esmAirSatScalar, &g_esmLandModTime, &g_esmOffroadPeriod};
 float g_slotStepScale = 2.0f, g_slotStepGain = 250.0f, g_slotStepLoFrac = 0.3f, g_slotStepHiFrac = 0.8f,
       g_slotStepBlend = 0.5f, g_slotStepPeriodMin = 10.0f, g_slotStepPeriodMax = 40.0f;
 void *volatile harness_escape_step[] = {&g_slotStepScale, &g_slotStepGain, &g_slotStepLoFrac, &g_slotStepHiFrac, &g_slotStepBlend, &g_slotStepPeriodMin, &g_slotStepPeriodMax};
