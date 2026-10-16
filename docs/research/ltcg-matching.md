@@ -3239,3 +3239,50 @@ direct call in the source and not through an inline wrapper.
   bytes, so the game needs a pad and ours does not, even though both are NEED and aligned. Before you look for a W
   callee, compare the count of callee-saved pushes. alignaudit also reports `push ebp` as "ebp" when EBP is only used
   as a register (0x85700, no `mov ebp,esp`), so check the EBP class by hand.
+
+## esc99: the "suspect: inlining" cluster is mostly not inlining
+
+70 NONMATCHING annotations named an inline helper in `suspect:` (grep `NONMATCHING.*suspect: [^;)]*inlin`). Every one
+was re-diffed with tryfn (build/agent_esc99/diffs/). Grouped by what the diff shows, not by the note:
+- **Argument set-up order at a register-convention call (14):** the game sets up the EAX argument before the ECX one
+  (or a `lea eax,[esi+k]` argument above a run of stores) and ours the reverse: 0x1C2110, 0x1C5230, 0xA8330, 0x1705F0,
+  0xFFF00, 0x9E880, 0x165750, 0x165840, 0x99B90, 0xB6ED0, 0x6AE80, 0x89A20, 0x2EBE0, 0x95F10. Two of them were a
+  callee's declaration order (below); the rest are scheduler ties with no source lever found yet.
+- **Store-run / load scheduling (12):** 0x122500, 0x17A3C0, 0x85700, 0x18C2C0, 0x1A8C90, 0x11A8F0, 0x53AA0, 0x188CF0,
+  0x9F7D0, 0xD1E10, 0x12B280, 0x10E610.
+- **Frame-slot layout of temporaries (7, the esc51/esc47 class):** 0x1C4320 (27 stack-slot), 0x1C1B20, 0x4E1B0,
+  0xE8A70, 0x35A80, 0x86D90, 0x1C63A0.
+- **Register-allocation ties only (11):** 0x19E430 (49 regalloc), 0xBF860, 0x175930, 0x152F30, 0xAFC00, 0x1C0890,
+  0x109BB0, 0x739F0, 0x29DF0, 0x6AC10, 0xCD560.
+- **Control flow / instruction count (the rest, 26):** a branch, block or one instruction more or less (0x1706A0,
+  0x175860, 0x1788A0, 0x14B3D0, 0x151B70, 0x15B100, 0x6A7C0, 0x98BC0, 0x7C060, 0x89DC0, 0xB8690, 0x279C0, 0x12C530,
+  0x188EE0, 0x189040, 0x1A4150, 0x1A8EE0, 0x2D5B0, 0x1C4510, 0x1C57C0, 0xC9870, 0x1C72F0, 0x164830, 0x97EE0,
+  0xEC920). None of the diffs shows a call the game inlines and we don't (or the reverse): `inlin` in a suspect field
+  is a guess, not an observation. Look at the diff kind before trying helper shapes.
+
+**Rule found: a callee's declaration order shows in every caller's register-argument set-up, and the callers that
+set up EAX first are the ones whose ECX argument is a stack address.** Draw2DTexturedStrip 0x1C7710 and Draw2DRects
+0x1C7430 take colour in ECX (forwarded to Pack2DColour 0x1C6920, c=ECX, which pins it) and the corners in EAX. In the
+game, 51 of 62 call sites of 0x1C7710 and 47 of 66 of 0x1C7430 set up `mov eax,corners` BEFORE `lea ecx,[esp+x]`; the
+exceptions all have a colour that does not depend on ESP (`lea ecx,[esi+0x10]` member colour, `mov ecx,[ebp+8]`),
+which the scheduler hoists above the pushes. Ours, declared (corners, colour, origin, count, uvs), set up ECX first
+(R9: right to left), and every game function with a stack colour was NONMATCHING (25 of 25 sites; the only MATCHes
+were member-colour callers 0x1C2080 and 0xC9990). Declared (colour, origin, corners, count, uvs) (only origin, count,
+uvs are on the stack, so their order is fixed by the pushes; colour keeps ECX because of its first use), the callers
+come out right: render2d_005 0x1C2110 39->33, 0x1C5230 39->33, 0x1C2210 144->129, 0x1C5330 144->129, 0x1C23E0
+371->360, 0x1C5500 268->252, 0x1C3020 225->216, 0x1C2D90 253->250, all 23 MATCHes kept; the callee Draw2DRects 0x1C7430
+itself 209->204 (render2d_006 17/35 kept; Draw2DTexturedStrip's body had already shown it: its addss operand order
+follows the declaration order). The untextured Draw2DStrip 0x1C7C90 is the same (4/4 game sites EAX first):
+declared (colour, origin, pts, count) its own body went 12->6, and render2d_004's 0x1C0BD0 (one call to each)
+256->244. The stand-in pins colour in ECX with a shift-count use (`g_s <<= (int)colour`) after
+a store of the corners, so the corners take EAX. How to spot it: survey all call sites (`xbedis --callers`, then the
+esc99 scratch script build/agent_esc99/argorder.py, untracked) (last write of EAX vs ECX before the call); a majority EAX-first where the ECX argument is
+`lea ecx,[esp+x]` = the EAX parameter is declared AFTER the ECX one. Mixed orders where the late argument is a
+memory load (SetupAnchoredRect 0x1C32C0: 6/3, the ECX-first ones load `[ebp+0x10]`) are scheduling, not the
+declaration (R9b). Tool: `python tools/swapcallargs.py --name F --order 1,2,0,3,4 FILE...` rewrites every call.
+Not done (merge item): the other callers still use the old-order overloads kept in include/cg1/twod.h and
+include/frontend/feicons.h (game_010, render2d_004, frontend/render/render_001/003/004/005/007,
+frontend/widgets/C_vt_003AB490/C_vt_003AB4C0/C_vt_003AB4D0/widgets_002, hud/strikeout, hud/C_vt_003AB32C,
+hud/hud_003, render/C_vt_003AB368, render/eatrax, render/render_026, net/net_001/002/004, world/environment; and
+Draw2DStrip's local declarations in frontend/widgets/C_vt_003AB490, C_vt_003AB5A8, vehicle/vehicle_012);
+convert each with swapcallargs + its harness stand-in, then delete the old declarations.

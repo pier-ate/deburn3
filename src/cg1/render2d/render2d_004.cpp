@@ -190,9 +190,9 @@ void UiItemDrawLeaf(SUiItem *item, SUiView *view, CTexture *a, SUiState *state, 
         Set2DStateA(1);
         Set2DTexture(a);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip(corners, (const CVec4 *)sub, &zero, 4, uvs);
+        Draw2DTexturedStrip((const CVec4 *)sub, &zero, corners, 4, uvs);
     } else {
         CVec2 zero(0.0f, 0.0f);
-        Draw2DStrip(corners, (const CVec4 *)sub, &zero, 4);
+        Draw2DStrip((const CVec4 *)sub, &zero, corners, 4);
     }
 }

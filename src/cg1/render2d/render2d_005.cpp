@@ -274,7 +274,7 @@ void Draw2DImage(CFeSprite *spr, CFeImageCtx *ctx)
         g_2dBoundTexture = tex;
         g_2dTexture = tex;
     }
-    Draw2DRects(rect, (const C2DColour *)&spr->colour, &g_2dZero, 1, (const CVec2 *)ctx);
+    Draw2DRects((const C2DColour *)&spr->colour, &g_2dZero, rect, 1, (const CVec2 *)ctx);
 }
 
 // FUNCTION: 0x001c1cb0 (NONMATCHING structure, frame size (0x70) and the 10 strength-reduced corner/uv pointers match; float register allocation differs (original keeps slant/bottom/w/x/scale.y/top/0.0 in XMM0-XMM7, ours spills and compares against memory 0.0) and the first glyph lookup is xor/mov di instead of movzx; tried: CVec2 array writes, scalar component copies, unsigned n (ja), font local for the first lookup)
@@ -371,25 +371,25 @@ void DrawFeCaptionText(CFeSpriteDef *spr, void *vctx)
         col.w = style->colour.w * a2;
         Set2DTexture(ctx->font->texture);
         CVec2 o = outline + shadow;
-        Draw2DTexturedStrip(g_2dCorners, &col, &o, n, g_2dUVs);
+        Draw2DTexturedStrip(&col, &o, g_2dCorners, n, g_2dUVs);
         CVec2 o2 = shadow - outline;
-        Draw2DTexturedStrip(g_2dCorners, &col, &o2, n, g_2dUVs);
+        Draw2DTexturedStrip(&col, &o2, g_2dCorners, n, g_2dUVs);
         outline.x = 0.0f - outline.x;
         CVec2 o3 = outline + shadow;
-        Draw2DTexturedStrip(g_2dCorners, &col, &o3, n, g_2dUVs);
+        Draw2DTexturedStrip(&col, &o3, g_2dCorners, n, g_2dUVs);
         CVec2 o4 = shadow - outline;
-        Draw2DTexturedStrip(g_2dCorners, &col, &o4, n, g_2dUVs);
-        Draw2DTexturedStrip(g_2dCorners, &black, &outline, n, g_2dUVs);
+        Draw2DTexturedStrip(&col, &o4, g_2dCorners, n, g_2dUVs);
+        Draw2DTexturedStrip(&black, &outline, g_2dCorners, n, g_2dUVs);
         float nx = 0.0f - outline.x;
         float ny = 0.0f - outline.y;
         CVec2 o5(nx, ny);
-        Draw2DTexturedStrip(g_2dCorners, &black, &o5, n, g_2dUVs);
+        Draw2DTexturedStrip(&black, &o5, g_2dCorners, n, g_2dUVs);
         outline.x = nx;
-        Draw2DTexturedStrip(g_2dCorners, &black, &outline, n, g_2dUVs);
+        Draw2DTexturedStrip(&black, &outline, g_2dCorners, n, g_2dUVs);
         CVec2 o6(0.0f - outline.x, ny);
-        Draw2DTexturedStrip(g_2dCorners, &black, &o6, n, g_2dUVs);
+        Draw2DTexturedStrip(&black, &o6, g_2dCorners, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -402,7 +402,7 @@ void Draw2DTextA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin(0.0f, 0.0f);
         // FeTextRectsA lays out a triangle strip (5 points per glyph), so this is the strip 0x1C7710, not the
         // rectangle list 0x1C7430 of set B (call 0x1C20F5; mvp_loop7: Draw2DRects drew the garbled title texts).
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -413,11 +413,11 @@ void Draw2DTextB(CFeSpriteDef *spr, CFeTextCtx *ctx)
     if (n > 0) {
         Set2DTexture(ctx->font->texture);
         CVec2 origin(0.0f, 0.0f);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
     }
 }
 
-// FUNCTION: 0x001c5230 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: ours loads g_2dTexture into EAX and does `cmp edi,eax` after the origin copy, game does `mov edi,[font+4]` and `cmp edi,[g_2dTexture]` between the copy stores; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp, named temp, font local first, scalar ctor, separate zero local (kept); suspect: Set2DTexture inline shape / g_2dTexture escape in the driver; best score 39)
+// FUNCTION: 0x001c5230 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: ours loads g_2dTexture into EAX and does `cmp edi,eax` after the origin copy, game does `mov edi,[font+4]` and `cmp edi,[g_2dTexture]` between the copy stores; tried: copy-init, assign from temp, origin declared first, CVec2[2] array, operator* temp, named temp, font local first, scalar ctor, separate zero local (kept), esc99: Draw2DRects declaration order (colour, origin, corners, ...) fixed the lea ecx/mov eax set-up order (39 -> 33), `g_2dTexture != tex` (worse); suspect: a scheduler tie between the origin copy and the inlined Set2DTexture compare; best score 33)
 // Text sprite with a drop shadow: the rectangles first in black (own alpha) at the scaled offset,
 // then in the sprite colour.
 void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
@@ -432,9 +432,9 @@ void Draw2DTextShadowB(CFeSpriteDef *spr, CFeTextCtx *ctx)
         shadow.w = spr->colour.w;
         CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
         Set2DTexture(ctx->font->texture);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -462,27 +462,27 @@ void DrawFeCaptionTextB(CFeSpriteDef *spr, void *vctx)
         CVec2 o, o2;
         for (int i = 0; i < 2; i++) {
             o = outline + shadow;
-            Draw2DRects(g_2dCorners, (const C2DColour *)&col, &o, n, g_2dUVs);
+            Draw2DRects((const C2DColour *)&col, &o, g_2dCorners, n, g_2dUVs);
             o2 = shadow - outline;
-            Draw2DRects(g_2dCorners, (const C2DColour *)&col, &o2, n, g_2dUVs);
+            Draw2DRects((const C2DColour *)&col, &o2, g_2dCorners, n, g_2dUVs);
             outline.x = 0.0f - outline.x;
         }
         float ny = 0.0f - outline.y;
         for (int i = 0; i < 2; i++) {
-            Draw2DRects(g_2dCorners, (const C2DColour *)&black, &outline, n, g_2dUVs);
+            Draw2DRects((const C2DColour *)&black, &outline, g_2dCorners, n, g_2dUVs);
             float nx = 0.0f - outline.x;
             o2.x = nx;
             o2.y = ny;
-            Draw2DRects(g_2dCorners, (const C2DColour *)&black, &o2, n, g_2dUVs);
+            Draw2DRects((const C2DColour *)&black, &o2, g_2dCorners, n, g_2dUVs);
             outline.x = nx;
         }
         o2.x = 0.0f;
         o2.y = 0.0f;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &o2, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &o2, g_2dCorners, n, g_2dUVs);
     }
 }
 
-// FUNCTION: 0x001c2110 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: g_2dTexture loaded into EAX and `cmp edi,eax` after the origin stores, game does `mov edi,[font+4]; cmp edi,[g_2dTexture]` between them + one lea ecx scheduled early; tried: zero local (kept), origin assign, font local, origin first, scalar origin, &g_2dTexture in driver escape (no change); suspect: same as 0x1c5230, Set2DTexture inline shape; best score 39)
+// FUNCTION: 0x001c2110 (NONMATCHING slots now = game with a separate `zero` CVec2 for the 2nd draw; left: g_2dTexture loaded into EAX and `cmp edi,eax` after the origin stores, game does `mov edi,[font+4]; cmp edi,[g_2dTexture]` between them; the `lea ecx` scheduled early was the Draw2DTexturedStrip declaration order (esc99: (colour, origin, pts, ...), 39 -> 33); tried: zero local (kept), origin assign, font local, origin first, scalar origin, &g_2dTexture in driver escape (no change), esc99: `g_2dTexture != tex` in Set2DTexture (worse, +1 in 6 matched callers); suspect: same as 0x1c5230, a scheduler tie between the origin copy and the inlined Set2DTexture compare; best score 33)
 void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
 {
     int n = FeTextRectsA(spr, ctx);
@@ -495,9 +495,9 @@ void Draw2DTextShadowA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         shadow.w = spr->colour.w;
         CVec2 origin = spr->size * *(const CVec2 *)(scale + 4);
         Set2DTexture(ctx->font->texture);
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -534,7 +534,7 @@ void __stdcall DrawFontString(CFont *font, const wchar_t *text, float x, float y
             uvs[1].x = g->uv.x + g->uvSize.x;
             uvs[1].y = g->uvSize.y + g->uv.y;
             Set2DTexture(font->texture);
-            Draw2DRects(corners, (const C2DColour *)colour, &origin, 1, uvs);
+            Draw2DRects((const C2DColour *)colour, &origin, corners, 1, uvs);
         }
         text++;
         if (!*text)
@@ -1242,15 +1242,15 @@ void HudDrawFontText(CHudSprite *hudSpr, void *hudCtx)
         shadow.w = spr->colour.w;
         CVec2 origin = *(const CVec2 *)(scale + 4) * spr->size;
         Set2DTexture(ctx->font->texture);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 mirror(-origin.x, -origin.y);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &mirror, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &mirror, g_2dCorners, n, g_2dUVs);
         origin.x = -origin.x;
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 flip(-origin.x, -origin.y);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &flip, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&shadow, &flip, g_2dCorners, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &zero, n, g_2dUVs);
+        Draw2DRects((const C2DColour *)&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -1269,15 +1269,15 @@ void Draw2DTextOutlineA(CFeSpriteDef *spr, CFeTextCtx *ctx)
         CVec2 origin;
         origin = *(const CVec2 *)(scale + 4) * spr->size;
         Set2DTexture(ctx->font->texture);
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 mirror(-origin.x, -origin.y);
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &mirror, n, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &mirror, g_2dCorners, n, g_2dUVs);
         origin.x = -origin.x;
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &origin, n, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &origin, g_2dCorners, n, g_2dUVs);
         CVec2 flip(-origin.x, -origin.y);
-        Draw2DTexturedStrip(g_2dCorners, &shadow, &flip, n, g_2dUVs);
+        Draw2DTexturedStrip(&shadow, &flip, g_2dCorners, n, g_2dUVs);
         CVec2 zero(0.0f, 0.0f);
-        Draw2DTexturedStrip(g_2dCorners, &spr->colour, &zero, n, g_2dUVs);
+        Draw2DTexturedStrip(&spr->colour, &zero, g_2dCorners, n, g_2dUVs);
     }
 }
 
@@ -1379,7 +1379,7 @@ void Draw2DTextBoxA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
         if (last == -1 || (line >= first && line <= last)) {
             if (n != -1) {
                 origin = CVec2(0.0f, y);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+                Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
         }
         if (last != -1 && line > last)
@@ -1424,9 +1424,9 @@ void Draw2DTextBoxShadowA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
         if (first == -1 || (line >= first && line <= last)) {
             if (n != -1) {
                 origin = CVec2(off.x, off.y + y);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &origin, n, g_2dUVs);
+                Draw2DRects((const C2DColour *)&shadow, &origin, g_2dCorners, n, g_2dUVs);
                 origin = CVec2(0.0f, y);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &origin, n, g_2dUVs);
+                Draw2DRects((const C2DColour *)&spr->colour, &origin, g_2dCorners, n, g_2dUVs);
             }
         }
         y += lineH;
@@ -1468,12 +1468,12 @@ void Draw2DTextBoxOutlineA(CFeSpriteDef *spr, CFeTextBoxCtx *ctx)
             float ym = y - off.y;
             for (int k = 2; k != 0; k--) {
                 o1 = CVec2(off.x, yp);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o1, n, g_2dUVs);
+                Draw2DRects((const C2DColour *)&shadow, &o1, g_2dCorners, n, g_2dUVs);
                 o2 = CVec2(-off.x, ym);
-                Draw2DRects(g_2dCorners, (const C2DColour *)&shadow, &o2, n, g_2dUVs);
+                Draw2DRects((const C2DColour *)&shadow, &o2, g_2dCorners, n, g_2dUVs);
                 off.x = -off.x;
             }
-            Draw2DRects(g_2dCorners, (const C2DColour *)&spr->colour, &base, n, g_2dUVs);
+            Draw2DRects((const C2DColour *)&spr->colour, &base, g_2dCorners, n, g_2dUVs);
         }
         y += lineH;
     }

@@ -86,25 +86,28 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 PIN_FUNC(D3DDevice_SetPalette);
 // 0x1C8470 Set2DStateA (index=ESI)
 void Set2DStateA(int index) { g_sink = index; g_fp(); g_sink += index; }
-// 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame.
-void Draw2DTexturedStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// 0x1C7710 Draw2DTexturedStrip: pts=EAX, colour=ECX, three on the stack; 8-aligned frame. Real declaration
+// order (colour, origin, pts, count, uvs) (esc99); colour pinned to ECX by a shift-count use.
+int g_stripColourShift;
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc = (void *)pts;
-    g_esc = (void *)colour;
+    g_stripColourShift <<= (int)colour;
     g_fp();
     g_esc = (void *)origin;
     g_esc = (void *)uvs;
     g_esc = (void *)count;
 }
 // 0x1C7C90 Draw2DStrip: pts=EAX, colour=ECX, two on the stack; 8-aligned frame.
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+int g_plainStripColourShift;
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)   // esc99 order
 {
     CONV_STACK(origin); CONV_STACK(count);
     ALIGN_NEED();
     g_esc = (void *)pts;
-    g_esc = (void *)colour;
+    g_plainStripColourShift <<= (int)colour;
     g_fp();
     g_esc = (void *)origin;
     g_esc = (void *)count;

@@ -172,7 +172,7 @@ int g_rsQueued, g_rsCount, g_rsList[64], g_rsValue;
 static __declspec(noinline) void DrawRectsAligned(CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
-    Draw2DRects(g_2dCorners, (const C2DColour *)col, origin, count, g_2dUVs);
+    Draw2DRects((const C2DColour *)col, origin, g_2dCorners, count, g_2dUVs);
 }
 
 static __declspec(noinline) void FlatRectsAligned(const CVec2 *rects, const CVec4 *col, const CVec2 *origin, int count)
@@ -187,7 +187,7 @@ static __declspec(noinline) void GradientAligned(const CVec4 *c0, CFeSpriteDef *
     SetupGradientRect(c0, spr, v2, v2 + 1, v2 + 2, c1, style);
 }
 
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count);
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count);   // esc99 order
 // 0x1C7710 with origin declared before pts (pending the include/cg1/twod.h merge; see the src note).
 void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count, const CVec2 *uvs);
 static __declspec(noinline) void TexStripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count, const CVec2 *uvs)
@@ -209,7 +209,7 @@ static __declspec(noinline) void QuadAligned(const CVec2 *pts, const CVec4 *col,
 static __declspec(noinline) void StripAligned(const CVec2 *pts, const CVec4 *col, const CVec2 *origin, int count)
 {
     ALIGN_PROVIDER();
-    Draw2DStrip(pts, col, origin, count);
+    Draw2DStrip(col, origin, pts, count);
 }
 
 // 0x1C7EC0 DrawFeColouredQuad is defined in src (p292_cg1).

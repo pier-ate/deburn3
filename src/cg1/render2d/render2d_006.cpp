@@ -159,7 +159,7 @@ void DrawFeCameraSprite(CFeSpriteDef *spr, void *vctx)
     HudEndBatch();
     g_2dBoundTexture = (C2DTexture *)vp;
     Present2D();
-    Draw2DRects(corners, (const C2DColour *)&spr->colour, &origin, 1, uvs);
+    Draw2DRects((const C2DColour *)&spr->colour, &origin, corners, 1, uvs);
     if (g_2dBatchCount > 0)
         Flush2D();
     SetTexelBiasInline(0.1f, 0.1f);
@@ -942,9 +942,10 @@ void HudBeginBatch()
     Present2D();
 }
 
-// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver)
+// FUNCTION: 0x001c7430 (NONMATCHING the original addresses vertex 0 pos through EDX and the other fields through a second pointer EAX = v+0x54 and keeps the origin in ESI, uvs on the stack; mine uses one base register and keeps argb in EDI; tried: scalar stores, CVec2 temps for all corners, CVec2(x,y) temps for v1/v3 (worse), field copies for v1/v3, aligned provider helper in the driver; esc99: declared (colour, origin, corners, count, uvs) as the callers show, 209 -> 204)
 // Queues `count` axis-aligned textured rectangles, corners[2i]/[2i+1] offset by origin.
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count,
+// Declaration order (colour, origin, corners, count, uvs) as Draw2DTexturedStrip's (esc99, R9).
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count,
                  const CVec2 *uvs)
 {
     if (g_2dState == 2)
@@ -1280,7 +1281,8 @@ void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *
 // batch is joined by a degenerate pair (the last vertex is repeated, then the first new one is written
 // twice); the batch is flushed when its 256-vertex buffer fills and the last two vertices are carried over.
 // eax=pts, ecx=colour (to Pack2DColour), origin and count on the stack.
-void Draw2DStrip(const CVec2 *pts, const CVec4 *colour, const CVec2 *origin, int count)
+// Declaration order (colour, origin, pts, count): all 4 game call sites set up EAX (pts) before ECX (esc99, R9).
+void Draw2DStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *pts, int count)
 {
     CONV_STACK(origin);
     CONV_STACK(count);

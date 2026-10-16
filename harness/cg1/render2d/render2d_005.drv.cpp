@@ -33,25 +33,27 @@ unsigned int g_2dBatchCount;
 CVec2 g_2dCorners[508], g_2dUVs[508];
 CVec2 g_2dZero;                         // 0x004A42C0
 void Flush2D() { g_fp(); g_2dBatchCount = 0; }
-// 0x1C7430: corners=EAX, colour=ECX, three on the stack.
-void Draw2DRects(const CVec2 *corners, const C2DColour *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// 0x1C7430: corners=EAX, colour=ECX, three on the stack. Real declaration order (colour, origin, corners,
+// count, uvs) (esc99: R9, callers set up EAX before a stack colour's ECX); colour pinned to ECX by a shift.
+int g_rectsColourShift, g_stripColourShift;
+void Draw2DRects(const C2DColour *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc2 = (void *)corners;
-    g_esc2 = (void *)colour;
+    g_rectsColourShift <<= (int)colour;
     g_fp();
     g_esc2 = (void *)origin;
     g_esc2 = (void *)uvs;
     g_esc2 = (void *)count;
 }
-// 0x1C7710: corners=EAX, colour=ECX, three on the stack.
-void Draw2DTexturedStrip(const CVec2 *corners, const CVec4 *colour, const CVec2 *origin, int count, const CVec2 *uvs)
+// 0x1C7710: corners=EAX, colour=ECX, three on the stack; same order as Draw2DRects (esc99).
+void Draw2DTexturedStrip(const CVec4 *colour, const CVec2 *origin, const CVec2 *corners, int count, const CVec2 *uvs)
 {
     CONV_STACK(origin); CONV_STACK(count); CONV_STACK(uvs);
     ALIGN_NEED();
     g_esc2 = (void *)corners;
-    g_esc2 = (void *)colour;
+    g_stripColourShift <<= (int)colour;
     g_fp();
     g_esc2 = (void *)origin;
     g_esc2 = (void *)uvs;
