@@ -170,7 +170,9 @@ void COnlineScreen3ABE14::State0()
     }
 }
 
-// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@ (NONMATCHING block layout: the original lays out the Right (CE140) arm, then the pad-hit CE080 arm, then the shared Play tail, then the Up arm (jumping back to Play); we place CE080+Play first; tried: hit||right merged, hit-first with goto, goto-left at the end, else-if chain with tail, !hit nesting; esc33: inline AnyPad bool helper (threaded) puts the Right arm before the hit arm like the game but the Play tail then follows the Up arm; toy build/agent_esc33/toy t3-t6: 12 source forms (gotos, per-arm calls, else-if, for(;;)+break, forceinline wrapper) all compile to the same code, IL-identical tails keep the LAST copy in source order; the game keeps the earlier copy, i.e. its Up copy was IL-different and cross-jumped late (see ltcg-matching esc33))
+// FUNCTION: 0x000aff30 ?State1@COnlineScreen3ABE14@@
+// Layout: the pad-hit arm returns inside its loop; Right..Back form one else-if chain with no
+// returns, so the hit arm's Play+return tail is IL-different from the chain's and cross-jumped late.
 // State 1 (the page list is shown): navigation of the 0xF40 widget by the pads and the menu
 // buttons, back returns to state 0.
 void COnlineScreen3ABE14::State1()
@@ -179,48 +181,33 @@ void COnlineScreen3ABE14::State1()
     C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
     CPad *pads[kNumPads];
     g_race.input.GetPads(pads, 0);
-    bool hit = false;
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[0].pressed) {
-            hit = true;
-            break;
+            w.Func_CE080();
+            g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+            return;
         }
-    }
-    if (hit) {
-        w.Func_CE080();
-    playBack:
-        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
     }
     if (g_race.input.MenuRight(0)) {
         w.Func_CE140();
-        goto playBack;
-    }
-    if (g_race.input.MenuUp(0)) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_race.input.MenuUp(0)) {
         w.Func_CE200();
-        goto playBack;
-    }
-    if (g_race.input.MenuDown(0)) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_race.input.MenuDown(0)) {
         w.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_race.input.MenuAccept(0)) {
+    } else if (g_race.input.MenuAccept(0)) {
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed12(0)) {
+    } else if (g_race.input.MenuPressed12(0)) {
         w.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed13(0)) {
+    } else if (g_race.input.MenuPressed13(0)) {
         w.SelectPage2();
         g_sfx.PlayKbSelect();
-        return;
-    }
+    } else {
     g_race.input.GetPads(pads, 0);
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
@@ -248,6 +235,7 @@ void COnlineScreen3ABE14::State1()
     if (g_race.input.MenuBack(0)) {
         m_state = 0;
         w.Func_CDDD0(false, 0);
+    }
     }
 }
 
