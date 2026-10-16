@@ -2493,7 +2493,7 @@ void AssignLinkCars(CRoadNode *node, int link)
 #include "core/matrix.h"
 #include "core/maths.h"
 
-// FUNCTION: 0x001a4540 (NONMATCHING same instructions; orig loads the 1.0 constant first (XMM1) and computes t=1-cos before the negation, then the scheduling/XMM homes of the later 1-diag terms follow; mine loads 1.0 into XMM0 after the negation; tried: -axis+1 in one expression, split neg/add/mul, t before/after the vector copy, += with set1)
+// FUNCTION: 0x001a4540 (NONMATCHING same instructions; orig loads the 1.0 constant first (XMM1) and computes t=1-cos before the negation, then the scheduling/XMM homes of the later 1-diag terms follow; mine loads 1.0 into XMM0 after the negation; tried: -axis+1 in one expression, split neg/add/mul, t before/after the vector copy, += with set1, (-axis+1)*(1-v.y) one expression (92), `float one` local, t from sc, s local, 0.0f-ns, diag rows first; suspect: t/1.0 scheduled across the operator- asm block - orig keeps t live across it; best score 60)
 // Rotation by `radians` about an axis-aligned unit axis (the cross terms of a general axis rotation are
 // dropped, so `axis` must have a single non-zero component). Returned by value (hidden slot in EAX).
 CMatrix AxisAlignedRotation(const CVec4 &axis, float radians)
