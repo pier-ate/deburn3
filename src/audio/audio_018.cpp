@@ -64,7 +64,7 @@ void CLayeredLoop::Start(int layer, CSound *sound)
     }
 }
 
-// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for the cvtsi2ss schedule and the flags37 |= 4 position. tried: <= guard, member pos copy (esc39))
+// FUNCTION: 0x00152400 (NONMATCHING this/layer swapped: the game has this=ESI, layer=EDX (kept across the out-of-line CgsSoundParams ctor), ours this=EDX, layer=ESI; the rest lines up but for one mulss xmm1 schedule. tried: <= guard, member pos copy (esc39), pos before params, if/else fail arm (worse 67), early-return fail path, sound ternary, voice slot pointer, m_voices[layer] in fail arm, life computed before gain (31 diff lines vs 33, same swap); suspect: R3 order: a free function (layer, loop) would give the last-declared loop ESI, test pending (sv71_02); best score 53)
 void CLayeredLoop::UpdateLayer(int layer)
 {
     if (!(s_fadeInStart[layer] > m_value) && !(s_bendStart[layer] > m_value) && m_life > 0) {
