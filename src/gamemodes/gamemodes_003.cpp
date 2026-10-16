@@ -46,9 +46,7 @@ void DetachNextPart(CRacer *racer)
     }
 }
 
-// FUNCTION: 0x00023de0 (NONMATCHING only scratch-register naming (eax/ecx/edx) differs in the phase-1/2 loops and the effect-call set-up; tried: hoisted type/count locals, state read forms, stand-in this registers)
-// Per frame: sheds the parts of every car as its racer's boost bar fills (the fuller the bar,
-// the more parts stay intact), first loosening whole structural parts, then marking the rest.
+// FUNCTION: 0x00023de0 (NONMATCHING phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; suspect: the phase-1 store form, the phase-2 loop's alignment padding follows the byte size; best score 44)
 void UpdateCarParts()
 {
     for (int slot = 0; slot < g_raceState.numRacers; slot++) {
@@ -67,7 +65,6 @@ void UpdateCarParts()
         CPartLayout *layout = CarDef(car)->m_layout;
         numParts = layout->m_numParts;
 
-        // Parts still on the car that count towards the loss.
         for (int i = 0; i < numParts; i++) {
             char state = CarDamage(car)->m_partState[i];
             if (state != PART_GONE3 && state != PART_GONE4) {
@@ -79,7 +76,6 @@ void UpdateCarParts()
         int kept = (int)((float)numParts * keep);
         int excess = count - kept;
 
-        // Phase 1: detach structural parts, in priority order.
         while (excess > 0) {
             for (int k = 0; k < 7; k++) {
                 CPartLayout *l = CarDef(car)->m_layout;
@@ -97,8 +93,11 @@ void UpdateCarParts()
                         if (car->m_control == 1)
                             CarEffects(car)->FlashPart(car, part, 1.0f, 0.5f);
                         CarEffects(car)->PlayEffect(car, car->m_racer->progress.snapA, car->m_racer->progress.snapB, 1.0f, 0.5f);
-                        if (CarDamage(car)->m_partState[part] == PART_ATTACHED || CarDamage(car)->m_partState[part] == PART_LOOSE)
-                            CarDamage(car)->m_partState[part] = PART_DETACHED;
+                        CCarDamage *d = CarDamage(car);
+                        char s2 = d->m_partState[part];
+                        char *p = &d->m_partState[part];
+                        if (s2 == PART_ATTACHED || s2 == PART_LOOSE)
+                            *p = PART_DETACHED;
                     }
                     if (CarDamage(car)->m_partState[part] == PART_DETACHED) {
                         if (IsStructuralPart(CarDef(car)->m_layout->m_partType[part])) {
@@ -109,10 +108,8 @@ void UpdateCarParts()
                     }
                 }
             }
-            // (the game re-tests excess after each detach, restarting the priority walk)
         }
 
-        // Phase 2: mark intact parts as detached until only `kept` remain.
         int loose = 0;
         for (int i = 0; i < numParts; i++) {
             char state = CarDamage(car)->m_partState[i];
@@ -120,7 +117,7 @@ void UpdateCarParts()
                 loose++;
         }
         excess = loose - kept;
-        while (excess > 0) {
+        if (excess > 0) do {
             CPartLayout *l = CarDef(car)->m_layout;
             int n = l->m_numParts;
             for (int k = 0; k < 7; k++) {
@@ -145,6 +142,6 @@ void UpdateCarParts()
                     }
                 }
             }
-        }
+        } while (excess > 0);
     }
 }
