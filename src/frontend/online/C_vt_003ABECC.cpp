@@ -210,7 +210,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     return id;
 }
 
-// FUNCTION: 0x00099b90 (NONMATCHING block structure matches; accept path differs in register choice for the pair copy (idx EDX/a ECX/b EDX vs ours EAX/EDX/EAX), hoisted g_fe_557838 load position and a call-this reg of 9A3A0 stub; tried: SetPair helper, split loads, per-group helpers, local sink pointer, m_14 store order)
+// FUNCTION: 0x00099b90 (NONMATCHING only the g_fe_557A6C store is scheduled before the timer/phase stores, game puts it after them; fixed: COptionPair pr copy + sink local for SetPair, OrLang, mode local before the second disabled check (38->8); tried: SetPair helper, split loads, per-group helpers, m_14 store order; suspect: scheduler tie, 0x99E20 has the opposite order with the same inline OnlineScreenAccept; best score 8)
 // Option list input (mode 0): accept stores the choice into the output block and fades out, back
 // leaves, up/down move the cursor, left/right open the value picker 0x9A3A0.
 void COnlineScreen3ABECC::Func_99B90()
@@ -221,12 +221,12 @@ void COnlineScreen3ABECC::Func_99B90()
             m_701 = m_6e8 == 0;
             m_702 = m_6ec == 0;
             m_sink->m_14 = mode;
-            m_sink->SetPair(m_pairs[m_6ec].a, m_pairs[m_6ec].b);
+            COptionPair pr = ((COptionPair *)m_pairs)[m_6ec];
+            COptionSink *sink = m_sink;
+            sink->SetPair(pr.a, pr.b);
             m_sink->OrHi(m_6f0);
             m_sink->OrMid(m_optionIds[m_6f4]);
-            COptionSink *s = m_sink;
-            s->b18[3] = 0;
-            s->m_18 |= (unsigned char)g_language << 24;
+            m_sink->OrLang(g_language);
             OnlineScreenAccept();
             return;
         }
@@ -235,7 +235,8 @@ void COnlineScreen3ABECC::Func_99B90()
         OnlineScreenBack(3);
         return;
     }
-    if (!(m_disabled && m_mode >= 0 && m_mode <= m_maxDisabled && m_disabled[m_mode])) {
+    int cmode = m_mode;
+    if (!(m_disabled && cmode >= 0 && cmode <= m_maxDisabled && m_disabled[cmode])) {
         if (g_race.input.MenuUp(0) && m_list.pos != 0) {
             m_list.pos--;
             return;
