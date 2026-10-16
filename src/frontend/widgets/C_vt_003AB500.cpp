@@ -429,7 +429,7 @@ extern CTexture *g_feIconSlotTextures[8];  // 0x004646D4 (= g_feIconTextures[0xA
 extern int g_feIconFlags[8];            // 0x004646F4
 extern float g_fe_571A24;               // 0x00571A24
 
-// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z (NONMATCHING body shape right, convention differs: game this=EDX, index=ECX, icon=EAX (copied to EDI), ret 8; here icon is left on the stack (first use is a table index memory operand, R2) and this=ECX, ret 0xc; tried: member with (icon,index) and (index,icon) order, free __stdcall (icon,index,w), hoisting the table loads)
+// FUNCTION: 0x000e48e0 ?Func_E48E0@C_vt_003AB500@@QAEXHHHM@Z (NONMATCHING body shape right, convention differs: game this=EDX, index=ECX, icon=EAX (copied to EDI), ret 8; here icon is left on the stack (first use is a table index memory operand, R2) and this=ECX, ret 0xc; tried: member with (icon,index) and (index,icon) order, free __stdcall (icon,index,w), hoisting the table loads; sv80_01: esc44 forceinline wrapper at E5570's calls (no change), dropping the driver's direct call (no change), float arrays instead of CVec2 locals (icon still on the stack, 85); suspect: icon's stack home comes from a caller-side/whole-TU cause (E53E0/E5570 bodies), not this body; best score 48)
 // Gives item `index` a 40 high icon sprite (texture and flags of icon `icon`) at x, as slot `slot`.
 void C_vt_003AB500::Func_E48E0(int index, int icon, int slot, float x)
 {
