@@ -911,7 +911,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     r->prev = params;
 }
 
-// FUNCTION: 0x0014a0d0 (NONMATCHING the registers of the prologue/body match (this=EBP, src=ESI); the game calls GetEngineParams with src set before out (lea edx last) and keeps the second-set walker in EDI with the first-set voice reloaded into EBX and the gain pointer/counter on the stack, ours homes the walker in EBX and the voice in EDI (depends on which callee-saved regs the Update3D stand-in preserves); tried: out[11] vs out[12] (frame 0x3E8 needs 12), unsigned counter, LimitParamChange stand-in clobbering ECX, VehicleSlotEngineStep arg order (params, slot, src), Update3D stand-ins with a third callee-saved local)
+// FUNCTION: 0x0014a0d0 (NONMATCHING best score 57 after VehicleSlotEngineStep 0x149270 took params in EBX (extra push gone); left: the voice loop homes, game walker lea edi,[ebp+0x98] + gain ptr on stack, ours walker on stack + gain in EBX. Older note: the registers of the prologue/body match (this=EBP, src=ESI); the game calls GetEngineParams with src set before out (lea edx last) and keeps the second-set walker in EDI with the first-set voice reloaded into EBX and the gain pointer/counter on the stack, ours homes the walker in EBX and the voice in EDI (depends on which callee-saved regs the Update3D stand-in preserves); tried: out[11] vs out[12] (frame 0x3E8 needs 12), unsigned counter, LimitParamChange stand-in clobbering ECX, VehicleSlotEngineStep arg order (params, slot, src), Update3D stand-ins with a third callee-saved local)
 // Per-frame engine sound of the slot: while the source car is audible, gathers its engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d unused.
@@ -1271,17 +1271,16 @@ struct CCarStepView
     float        m_limit;               // +0x13D4
 };
 
-// FUNCTION: 0x00149270 (NONMATCHING body, switch table, constants and x87/SSE schedule match; ours takes params on the stack (loaded into EBP) and counts wheels in EBX where the game gets params=EBX direct and the counter in EBP, and loads the record type as movzx where the game has xor ecx,ecx; mov cl,[edx]; and ecx,0xff; tried: declaration order (src,slot,params), type & 0xFF through a char, unsigned counter, pointer-walk loop)
-// One step of the engine sound's wobble for a vehicle sound slot: counts the wheel records that take part,
-// grows or resets the slot's level, and adds the sine wobble to the engine rpm (src=EAX, slot=EDI, params=EBX).
+// FUNCTION: 0x00149270 (NONMATCHING only the else-arm XMM numbers differ (game loads [esp] into xmm1 early and g_slotStepBlend into xmm2); the wheel type read as an unsigned short :8 bitfield gave the game's xor/mov cl/and 0xff load AND params=EBX direct, counter EBP; tried: uchar/uint/int bitfields (:5 :7 :8), helper functions, continue-loop; suspect: R8b copy order in the else arm; best score 13)
 void VehicleSlotEngineStep(CEngineAudioParams *params, CVoiceJitter *slot, CEngineAudioSource *src)
 {
+    struct W { unsigned short type : 8; unsigned short hi : 8; char pad02[0xBE]; };
     CVoiceJitterTail *st = (CVoiceJitterTail *)slot;
     CCarStepView *car = (CCarStepView *)g_slotCars[src->m_player].car;
     float frame = (float)(unsigned)g_frameCount;
     int count = 0;
     for (int i = 0; i < car->m_numWheels; i++) {
-        switch (car->m_wheels[i].m_type) {
+        switch (((W *)car->m_wheels)[i].type) {
         case 1: case 2: case 3: case 6: case 7: case 8: case 9: case 10: case 11: case 12:
         case 13: case 17: case 19: case 20:
             break;
