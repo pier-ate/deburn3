@@ -591,7 +591,7 @@ CRaceSetup *SetupTeamRace(CEventRequest *request)
     return &g_crashSetup2P;
 }
 
-// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address; sv47_03 also tried: escaping g_crashSetup1P/2P in the driver, g_trackList defined in a non-/GL file (both no change), event stored before track (worse); suspect: in the game the set-ups and g_trackList are all members of g_race, so the compiler cannot prove data->event disjoint from count; best score 8)
+// FUNCTION: 0x0005fb20  (NONMATCHING: g_trackList.count is loaded between the two halves of the data->event store, the game loads it after both; tried a CIdList* helper, a const& id, an index local, a 2-dword copy and taking g_trackList's address; sv47_03 also tried: escaping g_crashSetup1P/2P in the driver, g_trackList defined in a non-/GL file (both no change), event stored before track (worse); esc129: CONFIRMED the alias cause: the set-up addressed as `(CRaceSetup *)((char *)&g_trackList + (0x4D4798 - 0x4D3000))` (one base symbol with the count) gives MATCH, but costs SetupMultiRace 0x5F4A0 its MATCH (lo/hi track loads swap, score 2; rebasing 0x5F4A0's data too: 10), so not kept; the real fix is probably g_trackList and the set-ups as members of g_race (0x4A71A0 spans them); own-pointer event stores, int pairs: 8; best score 8)
 // The team crash set-up (mode 2, rule 4): the request's events become the lap counter's list,
 // the first one's track is loaded.
 CRaceSetup *SetupTeamCrash(CEventRequest *request)

@@ -93,7 +93,8 @@ public:
     // 0x00154270 (this=ESI): starts the looped cue voice once the cue bank is loaded (p96_aud).
     void Func_154270();
     // 0x001554A0 (this on the stack, unused; a=EAX, path=ECX, b=EDX; ret 4): picks a random bank path (p96_aud).
-    void Func_1554A0(int *a, char *path, int *b);
+    // Declared (b, path, a): that order gives the game's a=EAX/b=EDX (esc129).
+    void Func_1554A0(int *b, char *path, int *a);
     // 0x00154370 (this=EDI): drops the cue handle.
     void ReleaseHandle();
     // 0x00154460 (this=ESI): drops the cue's sound bank; false while the cue is still busy.

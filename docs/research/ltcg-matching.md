@@ -4337,3 +4337,36 @@ annotations), 0x1A000 not attempted beyond reading (its sibling 0x1A930 has the 
 6. Negative results: a /GL stand-in that never reads the request block was suspected for 0x1CB5B0's store order;
    moving Rw1F9350 to a .nogl.cpp changed nothing (reverted). 0x13DBC0's first zero block (own `xor edx`, ebp+disp
    stores) fits no memset/store form tried; the memset intrinsic always takes a lea'd base.
+
+## esc129: block-level matching, thirteenth batch (score-8 near-misses)
+
+Report build/reports/esc129.txt; scratch build/agent_esc129/ (variant specs for build/agent_esc122/mkvar.py, cmp.py).
++1 MATCH (0x1554A0); one cause confirmed but not kept (0x5FB20); eight unchanged.
+
+1. **Two register params swapped (game a=EAX/b=EDX, ours a=EDX/b=EAX) = swap them in the declaration.**
+   CMusicPlayerImpl::Func_1554A0 (this pushed, a/path/b in EAX/ECX/EDX in the game, one caller 0x154A70 that
+   sets up EAX, EDX, ECX, all `lea`s) was declared (a, path, b) and LTCG gave a=EDX, b=EAX. Declared
+   (b, path, a) (header, definition, the call site, the driver): MATCH, the caller unchanged at 212. The register
+   each pointer got followed its declared position, not its name, with `path` kept in the middle; the
+   sv56/esc89 work on stores and helpers could not move it. Check the param registers first when a
+   function's whole diff is a swap of two callee-saved homes copied at entry (`mov ebx,edx; mov esi,eax`).
+2. **A global load hoisted above stores through a set-up pointer: the base symbol decides (confirmed, not kept).**
+   SetupTeamCrash 0x5FB20 loads g_trackList.count (0x4D3004) after both halves of the data->event store in the
+   game; ours loads it between the halves. Addressing the set-up from the same symbol,
+   `setup = (CRaceSetup *)((char *)&g_trackList + (0x4D4798 - 0x4D3000))`, gives MATCH (the masked harness
+   accepts it, and the final address is the same): with one base symbol the compiler can no longer prove the
+   stores and the count disjoint. In the game g_trackList and both set-ups lie inside g_race (0x4A71A0, which
+   spans 0x4D3000-0x4D5400). Not kept: it costs SetupMultiRace 0x5F4A0 its MATCH (its lo/hi data->track loads
+   swap registers, score 2; rebasing that function's data the same way: 10), with either form of the offset
+   (taking &g_crashSetup1P or a constant), so the effect is whole-program (g_trackList written through a
+   pointer). A count read rebased on the set-up symbol instead (129-139) is worse. The real fix is probably
+   g_trackList and the set-ups as members of one object for every user; that is a header-wide change.
+3. Unchanged, with new negative results (tryfn attempt logs): 0x14470 (the X self-store: `+= 0.0f`, `/= 1.0f`,
+   pointer pairs fold away; under inline_depth(0) even __forceinline helpers stay calls, and without the pragma
+   the frame grows by 0x10; Clamp 0x13B80 is a call in the game, so the pragma is right); 0x84CF0 (screen
+   local, int/bool mode forms, a reference to m_9B8: always 8); 0xAB850 (short/int/wchar/signed-char count
+   casts: always 8); 0x104A90 (pulse/blend split, inline pulse: the g_worldTime load stays after the first
+   addss); 0x111230 (NormaliseLook's real hand-asm body as the stand-in: no change); 0x1705F0 (a planner-relative
+   helper swaps the homes, 20; `mov eax,esi` always follows the store through EDI, whatever its position; the
+   arg read back from a member just stored, 8; a store-only ResetModelState stand-in, 8); 0x5FB20 own-pointer
+   event stores, 8. 0x8AB50 and 0xBA990 were not retried (their notes list 20+ forms).
