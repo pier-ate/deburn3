@@ -978,7 +978,9 @@ struct CDefTable { char pad00[0xC]; signed char m_count; };     // the table at 
 // unsigned i, struct member arrays. Loading ps before the branch gives the game's SIB but hoists the load (27 lines). See
 // ltcg-matching.md esc46_sib. sv39_01 also tried, all score >= 1: i at function scope + for, m_racer member condition (2),
 // early return (5), `0 < count`/`count > i` (3), ps+0x4B2+i, (int)(i+0x4B2+ps), reused ps local (10), per-pass dmg local (18),
-// forced-inline loop helper (breaks other functions); best score 1)
+// forced-inline loop helper (breaks other functions); sv63_02 also tried, all >= 1: no sub/ps locals (3), for with
+// indexed compare+store, racer pointer local, `p = ps + 0x4B2; p += i`, (char *)(i + int + 0x4B2), while loop, `!= 0`
+// condition + `++i <` test, `p = ps + 0x4B2; p[i]` (14); best score 1)
 void CVehicle::Func_119C00()
 {
     if (CarAt<char>(CarAt<void *>(this, 0x1580), 0x19BE)) {
