@@ -15,7 +15,25 @@ static inline void ClampRef(float &value, const float &lo, const float &hi)
         value = hi;
 }
 
-// FUNCTION: 0x0013e640  (NONMATCHING: XMM register numbering: the game computes rpm and the change in XMM0 and keeps the clamp bounds in XMM1/XMM2; the instruction sequence otherwise lines up)
+static inline float ClampVal(float value, float lo, float hi)
+{
+    if (value < lo)
+        return lo;
+    if (value > hi)
+        return hi;
+    return value;
+}
+
+static inline float ClampRise(float value, float lo, float hi)
+{
+    if (value < lo)
+        return lo;
+    if (value >= hi)
+        return hi;
+    return value;
+}
+
+// FUNCTION: 0x0013e640  (NONMATCHING XMM numbering: game keeps rpm/change in XMM0, trigger in XMM2, maxFall in XMM1; rise branch keeps minRise in a reg and the final add is change+[m_rpm]; tried: by-ref ClampRef, plain if/else, by-value ClampVal with a trigger local (the compiler threads away the >hi test), ClampRise helper and a minRise local for the rise branch, m_rpm = change + m_rpm; suspect: the rise-branch clamp shape / the variable structure of change; best score 55)
 void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 {
     CCarEntity *car = g_playerSlots[racer->progress.slot].car;
@@ -35,7 +53,7 @@ void CEngineDecel::Update(CRacer *racer, const CEngineDecelCfg *cfg)
 
     float change = rpm - m_rpm;
     if (change < cfg->m_trigger) {
-        ClampRef(change, cfg->m_maxFall, cfg->m_trigger);
+        change = ClampVal(change, cfg->m_maxFall, cfg->m_trigger);
         Start(racer, cfg, change / cfg->m_maxFall * m_level);
     } else if (change < cfg->m_minRise) {
         change = cfg->m_minRise;
