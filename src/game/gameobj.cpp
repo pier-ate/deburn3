@@ -1217,7 +1217,7 @@ static __forceinline void FillCarSlot(SCarSlotView *slot, const SCarId &car, con
     slot->flag = (char)colour;
 }
 
-// FUNCTION: 0x00017450 ?StartRace@CTaskLink@@QAE_NXZ (NONMATCHING only the first loop's pointer increments swap (add edx,8 / add eax,0x27E0 order); loops 2 and 3 match; tried: racerPool cast, CRacer* local with per-element cast, &racerPool[0], colour by reference, &racerPool[i] per element, CRacer* walked (37), cars pointer walked (14), open-coded body with slot/id read order swapped, char* + i*0x27E0; suspect: IV creation order in loop 1 (counter in EDI, unlike loops 2/3) comes from something outside the loop body, maybe a different original source shape for the racer loop; best score 6)
+// FUNCTION: 0x00017450 ?StartRace@CTaskLink@@QAE_NXZ (NONMATCHING only the first loop's pointer increments swap (add edx,8 / add eax,0x27E0 order); loops 2 and 3 match; tried: racerPool cast, CRacer* local with per-element cast, &racerPool[0], colour by reference, &racerPool[i] per element, CRacer* walked (37), cars pointer walked (14), open-coded body with slot/id read order swapped, char* + i*0x27E0, racers as (char *)&g_raceState + 0x4C (6), cars[0 + i] (6), loop-1 open-coded with a car local (49); suspect: IV creation order in loop 1 (counter in EDI, unlike loops 2/3) comes from something outside the loop body, maybe a different original source shape for the racer loop; best score 6)
 // Start the race a task was set up for: copy the set-up's cars into the car slots, hand the track
 // and event to the world environment and entity manager, then start the mode and its owner.
 // (this is a CRaceSetup: the task classes derive from the set-up's layout.)
