@@ -5795,3 +5795,5 @@ address,name,kind,convention,confidence,source,notes
 0x003EC23C,g_bankElim,data,,likely,esc61_data,src/audio/C_vt_003AD188.cpp
 0x003EC264,g_bankFrontEnd,data,,likely,esc61_data,src/audio/C_vt_003AD188.cpp
 0x000287F0,C_vt_003A9EA0::V33,method,thiscall,medium,harness-match,marks m_6d/m_6e when local slot A/B id equals the given id; returns false
+0x003A3408,g_k3A3408,data,,high,xbedata,const float 5000.0f (AwardTotal award-1 score)
+0x003A35E4,g_k3A35E4,data,,high,xbedata,const float 20000.0f (AwardTotal award-3 score)

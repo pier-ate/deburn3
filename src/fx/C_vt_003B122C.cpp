@@ -614,7 +614,9 @@ int __stdcall BreakerSlotShare(CBreakerState *state, volatile int slot)
     return total;
 }
 
-// FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z (NONMATCHING the layout is now the game's; left: the constants' XMM numbers (game 5000=XMM1, 20000=XMM3; ours the reverse), insensitive to all 6 case orders, an if-chain and const locals (esc78); earlier: the order of the three addss blocks; tried: switch with case orders 1-2-3/3-2-1/2-3-1/3-1-2/2-1-3, default label, if-chain, for loop, unsigned/int count; sv39: indexed for, continue per case, per-case float local, total = total + k, 2*5000 forms, forceinline float helper all stay 2; inline value helper 20, uchar count 12, separate ifs 32, *p++/--n 9; suspect: hoisted-constant order follows case-block layout - unsolved tie; best score 2)
+// FUNCTION: 0x0017dbe0 ?AwardTotal@CBreakerState@@QAEHH@Z
+// The scores are the named .rdata const objects 0x3A3408/0x3A340C/0x3A35E4 (outside the LTCG float pool), not
+// literals: with literals the hoisted loads took XMM1/XMM3 the other way round (sv63_03).
 int CBreakerState::AwardTotal(int slot)
 {
     float total = 0.0f;
@@ -623,9 +625,9 @@ int CBreakerState::AwardTotal(int slot)
         const int *p = m_awards[slot];
         do {
             switch (*p) {
-            case 1: total += 5000.0f; break;
-            case 2: total += 10000.0f; break;
-            case 3: total += 20000.0f; break;
+            case 1: total += g_k3A3408; break;
+            case 2: total += g_k3A340C; break;
+            case 3: total += g_k3A35E4; break;
             }
             p++;
             n--;
