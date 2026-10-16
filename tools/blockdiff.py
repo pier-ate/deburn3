@@ -1,0 +1,171 @@
+"""Block-level diff of one function: which basic blocks already match the original, and which differ.
+
+usage: python tools/blockdiff.py <va> [--src FILE] [--rows N] [--all]
+
+A big NONMATCHING function's instruction diff runs to hundreds of rows, and a short session fixes the first
+mismatch and runs out of turns (2026-10-16: 812 of 1392 NONMATCHING functions differ in instruction count). This
+splits the original and our build into basic blocks (leaders: the entry, every in-function branch target, the
+instruction after a branch/ret), pairs our blocks with the original's in order by their instruction shapes
+(difflib over the mnemonic sequences), and scores each pair with harness.py's weights (3 per different mnemonic or
+size, 1 per operand, 4 per missing/extra instruction; in-function branch targets are masked, since block offsets
+shift). It prints one line per original block (= same, ~ close, x different, - missing in ours) and ours that pair
+with none (+ extra), then the instructions of the first --rows differing blocks side by side. The harness build is
+the same as tryfn's (src file, harness/<tu>.drv.cpp and harness/<tu>.*.cpp, the project flags).
+"""
+import difflib
+import glob
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+import capstone  # noqa: E402
+import harness  # noqa: E402
+import repo_paths  # noqa: E402
+import tryfn  # noqa: E402
+from xbe import Xbe  # noqa: E402
+
+ROOT = harness.ROOT
+OPERAND, MNEMONIC, INDEL = harness.SCORE_OPERAND, harness.SCORE_MNEMONIC, harness.SCORE_INDEL
+
+
+def is_branch(i):
+    return i.mnemonic.startswith("j") or i.mnemonic.startswith("ret")
+
+
+def blocks(ins):
+    """[(start index, end index)] basic blocks of an instruction list."""
+    if not ins:
+        return []
+    lo, hi = ins[0].address, ins[-1].address + ins[-1].size
+    addr = {x.address: k for k, x in enumerate(ins)}
+    leaders = {0}
+    for k, x in enumerate(ins):
+        if is_branch(x):
+            if k + 1 < len(ins):
+                leaders.add(k + 1)
+            if x.operands and x.operands[0].type == capstone.x86.X86_OP_IMM and lo <= x.operands[0].imm < hi:
+                if x.operands[0].imm in addr:
+                    leaders.add(addr[x.operands[0].imm])
+    ls = sorted(leaders)
+    return [(a, b) for a, b in zip(ls, ls[1:] + [len(ins)])]
+
+
+def norm(x, lo, hi):
+    if (x.mnemonic == "call" or x.mnemonic.startswith("j")) and x.operands and \
+            x.operands[0].type == capstone.x86.X86_OP_IMM:
+        t = x.operands[0].imm
+        return f"{x.mnemonic} " + ("<local>" if lo <= t < hi else f"ext {t:#x}")
+    return f"{x.mnemonic} {x.op_str}"
+
+
+def block_score(a, b, ao, bo, oimg, nimg):
+    """Weighted edit distance between two blocks of (text, mnemonic, size)."""
+    def sub(x, y):
+        if x[1] != y[1] or x[2] != y[2]:
+            return MNEMONIC
+        return 0 if x[0] == y[0] or harness.same(x[0], y[0], oimg, nimg, []) else OPERAND
+    d = [[j * INDEL for j in range(len(b) + 1)]]
+    for i in range(1, len(a) + 1):
+        row = [i * INDEL]
+        for j in range(1, len(b) + 1):
+            row.append(min(d[i - 1][j] + INDEL, row[j - 1] + INDEL, d[i - 1][j - 1] + sub(a[i - 1], b[j - 1])))
+        d.append(row)
+    return d[-1][-1]
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else None
+    if src:
+        args.remove(src)
+    rows = int(sys.argv[sys.argv.index("--rows") + 1]) if "--rows" in sys.argv else 6
+    if "--rows" in sys.argv:
+        args.remove(str(rows))
+    if not args:
+        sys.exit(__doc__)
+    va = int(args[0], 16)
+    src = os.path.abspath(src) if src else tryfn.find_src(va)
+    rel = os.path.relpath(src, os.path.join(ROOT, "src"))
+    base = os.path.join(ROOT, "harness", os.path.splitext(rel)[0])
+    cases = [src, base + ".drv.cpp"] + sorted(glob.glob(base + ".*.cpp"))
+    cases = [c for i, c in enumerate(cases) if os.path.exists(c) and c not in cases[:i]]
+    targets = harness.find_targets(cases)
+    name = next((n for v, n in targets if int(v, 16) == va), None)
+    if name is None:
+        sys.exit(f"{va:#x}: not a harness target in {rel}")
+    relc = os.path.relpath(os.path.abspath(cases[0]), ROOT)
+    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(relc)[0].replace(os.sep, "__").replace("/", "__"))
+    dll, mapf = harness.build(cases, tryfn.FLAGS, outdir)
+    pbase, tva, text = harness.pe_text(dll)
+    syms = harness.map_symbols(mapf)
+    cand = [s for s in syms if name in s]
+    if len(cand) > 1 and name in syms:
+        cand = [name]
+    if len(cand) != 1:
+        sys.exit(f"{va:#x} {name}: symbol {'not found' if not cand else 'ambiguous'}")
+    orig = Xbe(repo_paths.orig("default.xbe"))
+    ostarts = harness.original_function_starts()
+    nstarts = sorted(set(syms.values()))
+    sva = syms[cand[0]]
+    o_end = next((f for f in ostarts if f > va), None)
+    o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
+    n = harness.func_insns(text[sva - tva:], sva, next((v for v in nstarts if v > sva), None))
+    oimg, nimg = (orig.base, orig.base + orig.hdr["size_image"]), (pbase, pbase + 0x1000000)
+    olo, ohi = o[0].address, o[-1].address + o[-1].size
+    nlo, nhi = n[0].address, n[-1].address + n[-1].size
+    oa = [(norm(x, olo, ohi), x.mnemonic, x.size) for x in o]
+    na = [(norm(x, nlo, nhi), x.mnemonic, x.size) for x in n]
+    ob, nb = blocks(o), blocks(n)
+    sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
+    sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
+    pairs = []   # (orig block index or None, ours or None)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal" or (tag == "replace" and i2 - i1 == j2 - j1):
+            pairs += list(zip(range(i1, i2), range(j1, j2)))
+        else:   # pair the overlap in order, the rest is missing/extra
+            k = min(i2 - i1, j2 - j1)
+            pairs += list(zip(range(i1, i1 + k), range(j1, j1 + k)))
+            pairs += [(i, None) for i in range(i1 + k, i2)] + [(None, j) for j in range(j1 + k, j2)]
+    out, nsame, bad = [], 0, []
+    for i, j in pairs:
+        if i is not None and j is not None:
+            a, b = oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]]
+            s = block_score(a, b, o, n, oimg, nimg)
+            mark = "=" if s == 0 else "~" if s <= 4 else "x"
+            nsame += s == 0
+            out.append(f"  {mark} B{i:<3} +{o[ob[i][0]].address - va:<5x} {len(a):3} insns  ours +{n[nb[j][0]].address - sva:<5x}"
+                       f" {len(b):3}  score {s}")
+            if s:
+                bad.append((s, i, j))
+        elif i is not None:
+            out.append(f"  - B{i:<3} +{o[ob[i][0]].address - va:<5x} {ob[i][1] - ob[i][0]:3} insns  (no block of ours)")
+            bad.append((INDEL * (ob[i][1] - ob[i][0]), i, None))
+        else:
+            out.append(f"  +       ours +{n[nb[j][0]].address - sva:<5x} {nb[j][1] - nb[j][0]:3} insns  (extra, no original block)")
+            bad.append((INDEL * (nb[j][1] - nb[j][0]), None, j))
+    print(f"{va:#x} {cand[0]}: {len(o)} vs {len(n)} instructions, {len(ob)} vs {len(nb)} blocks; "
+          f"{nsame} of {len(ob)} original blocks identical (address-masked)")
+    if nsame == len(ob) and len(ob) == len(nb):
+        print("  every block is identical: what differs is the address mapping (two globals or callees swapped, or one "
+              "of ours standing for two of the game's); `python tools/tryfn.py 0x%x` prints the inconsistent pairs" % va)
+    if "--all" in sys.argv or len(out) <= 60:
+        print("\n".join(out))
+    else:
+        print("\n".join(l for l in out if not l.startswith("  =")))
+        print(f"  ({nsame} identical blocks not listed; --all lists them)")
+    for s, i, j in sorted(bad, key=lambda t: t[1] if t[1] is not None else 1e9)[:rows]:
+        print(f"\n  -- B{i if i is not None else '?'} (score {s}) original | ours")
+        a = o[ob[i][0]:ob[i][1]] if i is not None else []
+        b = n[nb[j][0]:nb[j][1]] if j is not None else []
+        for k in range(max(len(a), len(b))):
+            x = f"{a[k].mnemonic} {a[k].op_str}" if k < len(a) else ""
+            y = f"{b[k].mnemonic} {b[k].op_str}" if k < len(b) else ""
+            eq = k < len(a) and k < len(b) and a[k].mnemonic == b[k].mnemonic and a[k].size == b[k].size and (
+                norm(a[k], olo, ohi) == norm(b[k], nlo, nhi)
+                or harness.same(norm(a[k], olo, ohi), norm(b[k], nlo, nhi), oimg, nimg, []))
+            print(f"    {'  ' if eq else '! '}{x[:44]:44} | {y[:44]}")
+
+
+if __name__ == "__main__":
+    main()
