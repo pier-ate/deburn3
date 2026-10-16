@@ -42,7 +42,7 @@ inline void COnlineScreen3ABF94::AddEntry(int textId, int value, bool enabled)
 // The list's scroll bar height (a dynamically initialised value, 0x56E4C0).
 static float s_scrollHeight = (float)kScreenWidth * 0.0f;
 
-// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@ (NONMATCHING: this now arrives in EAX like the game (esc29: stand-in conventions fixed); left: the game is entry-aligned (`push ecx` pad, then push esi/edi at entry), ours has no pad, so the push order and the Alloc argument registers differ. No driver caller gives it an aligned entry yet (alignscan: its callers 0x923F0/0x92B30/0x931B0 align at the call))
+// FUNCTION: 0x00095430 ?EnterBrowse@COnlineScreen3ABF94@@
 void COnlineScreen3ABF94::EnterBrowse()
 {
     m_state = 2;
@@ -56,13 +56,13 @@ void COnlineScreen3ABF94::EnterBrowse()
         g_widgetMgr.m_w0C8C.Func_E3980();
     if (!g_widgetMgr.m_w6078.m_active)
         g_widgetMgr.m_w6078.Init(&g_feListPivot, &m_view, &g_feListAnchor, s_scrollHeight);
-    int style = 6;
+    unsigned __int64 flags = PromptMask(0x105, 6);
     if (g_buddyClient.m_state != BUDDYSTATE_6)
-        style = 5;
+        flags = PromptMask(0x105, 5);
     CFeWidget *prompt = &g_widgetMgr.m_w0D80;  // released through the vtable (`call [edx+4]`)
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
-    g_widgetMgr.m_w0D80.Func_D4700(PromptMask(0x105, style), 3);
+    g_widgetMgr.m_w0D80.Func_D4700(flags, 3);
 }
 
 extern const char g_lobbyRequestData[];         // 0x003830E0 (screens_C_vt_003ABE74.h)
