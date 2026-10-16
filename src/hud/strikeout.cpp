@@ -654,16 +654,18 @@ void CStrikeIcon::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING all instructions match except the EAX/ECX/EDX rotation of the CVec2 temporaries (game: half copy via ECX/EDX, pos via EAX/ECX, tex0 store via EAX; ours one step rotated) and the order of the 0.5f / t reloads after SinCosVec2; tried: float locals vs CVec2 half local vs one-expression, CVec4 d vs in-place sc, ge/lt return form; untried: a top-of-function `CVec2 half;` assigned later, which fixed the temp-copy slots in 0x568A0)
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; suspect: rematerialisation order after the call; best score 6)
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
 bool StrikeIconSpinIn(CStrikeIcon *icon)
 {
     float t = icon->time;
-    CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     float rise = 0.0f;
-    if (t < 0.25f)
-        rise = kStrike_74 * 4.0f * (0.25f - t);
+    if (t < 0.25f) {
+        rise = kStrike_74 * 4.0f;
+        rise *= 0.25f - t;
+    }
+    CStrikeSprite *front = (CStrikeSprite *)icon->tex0;
     front->alpha = rise;
     float fade = 1.0f;
     if (t < 0.2f)
