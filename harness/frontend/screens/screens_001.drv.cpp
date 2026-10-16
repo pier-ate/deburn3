@@ -10,6 +10,7 @@
 
 const int g_feStepTextIds[4] = { 0xCB2, 0xCB3, 0xCB4, 0xCB5 };
 volatile int g_drvSink;
+void *volatile g_drvEscape[] = { &g_feCurrentScreen, &g_feFlag_55927F, &g_feScreenTimer, &g_feScreenPhase, &g_feFlag_55927D };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int n)
 {
