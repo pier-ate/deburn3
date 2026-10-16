@@ -57,11 +57,20 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     ALIGN_NEED();
     g_jnEsc[3] = (void *)pos;
     g_jnEsc[2] = (void *)pivot;
+    // esc121: `this` read only after the opaque call and every argument stored on its own (no sum
+    // expression needing extra registers), so `this` arrives directly in ESI as in the game.
     char *p = (char *)this;
-    g_jnSink[10] = p[8];
     g_jnLib(8);
+    g_jnSink[10] = p[8];
     g_jnSink[14] = p[10];
-    g_jnSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+    g_jnSink[11] = p[9];
+    g_jnSink[0] = (int)pos;
+    g_jnSink[2] = (int)pivot;
+    g_jnSink[3] = (int)fade;
+    g_jnSink[4] = (int)text;
+    g_jnSink[5] = (int)params;
+    g_jnSink[6] = a;
+    g_jnSink[7] = b;
 }
 
 CVec2 g_fe_4A3050;

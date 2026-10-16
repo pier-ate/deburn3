@@ -140,11 +140,19 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     CVec4 v16;
     v16.v = _mm_setzero_ps();
     g_e7V16 = &v16;
+    // esc121: every argument stored on its own (the sum form gave this=EAX; the game's is ESI).
     char *p = (char *)this;
     g_e7Clob();
     g_e7Sink[18] = p[8];
     g_e7Sink[19] = p[9];
-    g_e7Sink[20] = (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+    g_e7Sink[20] = p[10];
+    g_e7Sink[21] = (int)pos;
+    g_e7Sink[22] = (int)pivot;
+    g_e7Sink[23] = (int)fade;
+    g_e7Sink[24] = (int)text;
+    g_e7Sink[25] = (int)params;
+    g_e7Sink[26] = a;
+    g_e7Sink[27] = b;
 }
 // 0xFAD30 SetupPanelEx: the real body.
 CVec4 g_feWhite;

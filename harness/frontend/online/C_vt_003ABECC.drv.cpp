@@ -212,7 +212,10 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     ALIGN_NEED();
     char *p = (char *)this;
     g_eccClob();
+    // esc121: three reads of `this` after the opaque call give this=ESI (one read left it on the stack).
     g_eccSink[0] = p[8];
+    g_eccSink[0] = p[9];
+    g_eccSink[0] = p[10];
     g_eccSink[1] = (int)pos;
     g_eccSink[2] = (int)pivot;
     g_eccSink[3] = (int)fade;

@@ -23,6 +23,7 @@
 #include "frontend/felobby.h"
 #include "net/fesprites.h"
 #include "net/netsession_min.h"
+#include "frontend/textpanel.h"
 
 extern char g_fe_559F8C[];                      // 0x00559F8C
 extern CFeHelpText g_fe_46889C;                 // 0x0046889C the single help entry
@@ -65,27 +66,11 @@ bool __stdcall OpenOnlineScreen98E80(void *screen, void *volatile request)
     name[0x40] = 0;
     WStrFormat(RawAt<UTF16 *>(screen, 4), fmt, name, 0, 0, 0);
 
-    const unsigned short *boxText = RawAt<unsigned short *>(screen, 4);
-    int texture = g_feTexDict.m_textureId;
-    // Scalar stores, not a CVec2 local: an 8-aligned local takes EBX away from WStrFormat (its arg4) in the
-    // whole program (esc57/esc72; the game's WStrFormat callers pass arg4 in EBX).
-    g_feTextBoxParams.offset.x = 0.0f;
-    g_feTextBoxParams.offset.y = 0.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_feTextBoxParams.scale = 1.0f;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    g_feTextBoxParams.size = 32.0f;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-    box->SetupTextBox(g_feJoinUnused, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feFade, boxText,
-                      &g_feTextBoxParams, 0x67, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&g_feJoinAnchor, &g_feJoinPivot, &g_feJoinSize, 0x1B, 0);
+    // esc121: the header-inline ShowTextPanel (frontend/textpanel.h); its CVec2 offset temporary sits in
+    // the inline helper, so it doesn't take EBX from WStrFormat (R11).
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor, &g_feJoinPivot,
+                                      &g_feJoinSize, (int)RawAt<unsigned short *>(screen, 4), 32.0f, true,
+                                      g_feJoinUnused, 0x67, 0);
 
     g_fe_46889C.text = RawAt<unsigned short *>(screen, 4);
     g_fe_46889C.list.pos = 0;

@@ -16,6 +16,7 @@ CVec4 g_feColourHighlight;
 #include "online_standins.h"
 // The ABE7C "enter" stand-ins: SetText, Open, Refresh, SetHelp, Alloc, SetupTextBox, SetupPanelEx.
 #include "C_vt_003ABE7C.enter.cpp"
+#include "textpanel_stubs.h"            // esc121: 0x98E80 expands the ShowTextPanel twin
 
 CFeTexDict g_feTexDict;
 void *volatile g_escapeText[] = { &g_widgetMgr.m_w4A30.Raw<void *>(0x34), &g_widgetMgr.m_w4A30.Raw<void *>(0x30), &g_widgetMgr.m_w4A30.m_layer, &g_widgetMgr.m_w4A30.m_active };

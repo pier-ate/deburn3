@@ -26,6 +26,7 @@
 #include "frontend/fescreen.h"
 #include "frontend/menuflow.h"
 #include "frontend/felist.h"
+#include "frontend/textpanel.h"
 
 extern const int g_onlineRowTexts[];            // 0x00394158 text ids of the table's captions
 
@@ -90,24 +91,9 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     g_fe_46889C.list.pos = 0;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
-    const unsigned short *text = g_textBank->strings[0x6F];
-    int texture = g_feTexDict.m_textureId;
-    g_feTextBoxParams.offset.x = 0.0f;  // esc66: scalar stores (the game does not realign; see ShowJoinProgress)
-    g_feTextBoxParams.offset.y = 0.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.size = 32.0f;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-    box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
+                                      &s_joinPanelSize, (int)g_textBank->strings[0x6F], 32.0f, true,
+                                      g_fe_56F024, 0x67, 0);
     m_state = 0;
     m_sel = 0;
     m_selCount = 1;
@@ -531,23 +517,26 @@ void COnlineScreen3ABE74::Slot0()
         m_state = 1;
         g_widgetMgr.m_w0E70.Func_CCC90();
         g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x6F], false, false, 80.0f);
+        // esc121: ShowTextPanel (frontend/textpanel.h) written out; the header inline is declined in this
+        // large function (call 0x..., 409), the game expanded it: the panel's texture read, then
+        // BuildText's own read (`root`, kept as the `mov ebx,ecx` copy) and BuildText's store order.
         const unsigned short *text = g_textBank->strings[0x6F];
         int texture = g_feTexDict.m_textureId;
-        CVec2 offset(0.0f, 0.0f);
-        g_feTextBoxParams.offset = offset;
-        g_feTextBoxParams.font = g_font;
-        g_feTextBoxParams.a = -1;
-        g_feTextBoxParams.b = -1;
-        g_feTextBoxParams.scale = 1.0f;
-        g_feTextBoxParams.size = 32.0f;
         g_widgetMgr.m_w4A30.m_active = true;
         g_widgetMgr.m_w4A30.m_0B = false;
-        CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
+        int root = g_feTexDict.m_textureId;
+        g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+        g_feTextBoxParams.scale = 1.0f;
+        g_feTextBoxParams.font = g_font;
+        g_feTextBoxParams.size = 32.0f;
+        g_feTextBoxParams.a = -1;
+        g_feTextBoxParams.b = -1;
+        CFeSpriteDef *box = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+        g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = box;
         box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
         g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
         CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-        g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
+        g_widgetMgr.m_w4A30.Raw<CFeSpriteSetup *>(0x34) = panel;
         panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
         return;
     }
@@ -866,25 +855,9 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     spare[0] = 0;
     WStrFormat(JoinText(), g_textBank->strings[0x72], name, 0, 0, 0);
     g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
-    unsigned short *text = JoinText();
-    int texture = g_feTexDict.m_textureId;
-    // esc66: scalar stores, not a CVec2 local: the game's frame is not realigned (an 8-aligned local made ours
-    // `and esp,-8` and took EBX from WStrFormat 0x1B2FF0 in the final link, esc57 rule)
-    g_feTextBoxParams.offset.x = 0.0f;
-    g_feTextBoxParams.offset.y = 0.0f;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.size = 32.0f;
-    g_feTextBoxParams.font = g_font;
-    g_widgetMgr.m_w4A30.m_active = true;
-    g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
-    box->SetupTextBox(g_fe_56F024, &s_joinBoxPos, &s_joinBoxPivot, &g_feFade, text, &g_feTextBoxParams, 0x67, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
-    CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;
-    panel->SetupPanelEx(&s_joinPanelAnchor, &g_fe_4A3050, &s_joinPanelSize, 0x1b, 0);
+    // esc121: the header-inline ShowTextPanel (frontend/textpanel.h); its CVec2 offset temporary sits in
+    // the inline helper (esc66 had scalar stores here to keep the frame unaligned).
+    g_widgetMgr.m_w4A30.ShowTextPanel(3, &s_joinBoxPos, &s_joinBoxPivot, &s_joinPanelAnchor, &g_fe_4A3050,
+                                      &s_joinPanelSize, (int)JoinText(), 32.0f, true, g_fe_56F024, 0x67, 0);
     return true;
 }

@@ -446,21 +446,23 @@ void OnlineEnterWait()
         }
         g_widgetMgr.m_w4A30.Raw<void *>(0x30) = 0;
     }
-    int texture = g_feTexDict.m_textureId;
+    // esc121: ShowTextPanel (frontend/textpanel.h) written out: the panel's texture read, then BuildText's
+    // own read (`root`) and its store order.
     const unsigned short *text = g_textBank->strings[0x12];
-    CVec2 offset(0.0f, 0.0f);
-    g_feTextBoxParams.offset = offset;
-    g_feTextBoxParams.size = 32.0f;
-    g_feTextBoxParams.scale = 1.0f;
-    g_feTextBoxParams.font = g_font;
-    g_feTextBoxParams.a = -1;
-    g_feTextBoxParams.b = -1;
+    int texture = g_feTexDict.m_textureId;
     g_widgetMgr.m_w4A30.m_active = true;
     g_widgetMgr.m_w4A30.m_0B = false;
-    CFeSpriteDef *box = g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer + 1);
+    int root = g_feTexDict.m_textureId;
+    g_feTextBoxParams.offset = CVec2(0.0f, 0.0f);
+    g_feTextBoxParams.scale = 1.0f;
+    g_feTextBoxParams.font = g_font;
+    g_feTextBoxParams.size = 32.0f;
+    g_feTextBoxParams.a = -1;
+    g_feTextBoxParams.b = -1;
+    CFeSpriteDef *box = g_feTexDict.Alloc(root, g_widgetMgr.m_w4A30.m_layer + 1);
+    g_widgetMgr.m_w4A30.Raw<CFeSpriteDef *>(0x30) = box;
     box->SetupTextBox(g_fe_56F598, &s_waitPos, &s_waitPivot, &g_feFade, text,
                       &g_feTextBoxParams, 3, 0);
-    g_widgetMgr.m_w4A30.Raw<void *>(0x30) = box;
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;

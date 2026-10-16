@@ -4050,3 +4050,45 @@ Rules: (a) the TransformPointsSSE block shape = call TransformPointsInline (core
 inlines must be marked inline under /Ob1; (c) an inlined lookup that falls through to `or reg,-1` is the
 function's `return t; ... return -1;` form; (d) switch cases that the game lays out as `je ok; jmp skip` are
 `if (c == X) break; continue;`.
+
+## esc121: the online text-box block is ShowTextPanel inlined (two texture reads); SetupTextBox stand-ins
+
+Report build/reports/esc121.txt; scratch build/agent_esc121/ (tb.py: only the text-box blocks of a blockdiff;
+sites.py: every 0x1C2790 call site with its function's status). Blockscan clusters "mov mov mov xorps ... movss
+call" (28 insns, 5 functions) and "movss push x7 mov mov call" (11 insns, 13 functions) are one source form.
+
+**The game's 28-instruction block is the same in every copy** (0xB3840, 0xAA4D0, 0x9D580, 0xA5AA0, 0x962C0,
+0xA5EE0, and the MATCHing 0x95F10/0x96120): text load, `mov ecx,[g_feTexDict.m_textureId]`, the offset
+stores, `mov ebx|edi, ecx` (a copy of the texture id), `push ecx` for the text Alloc, and stores in the order
+offset.y, a, b, offset.x, scale, font, size. The copy is the signature: two variables hold the same value, the
+panel's `root` read in ShowTextPanel (live to the second Alloc) and BuildText's own `root` (pushed at once).
+That is C_vt_003AB550::ShowTextPanel (include/frontend/textpanel.h) expanded with BuildText inside it. Our
+drafts had one `texture` local and their own store orders.
+- Where the header inline expands, call it: `g_widgetMgr.m_w4A30.ShowTextPanel(3, &pos, &pivot, &anchor,
+  &panelPivot, &size, (int)text, 32.0f, true, height, a9, 0)` (flags | 0x18 = the 0x1B pushed). 0x962C0
+  144 -> 94, 0x98E80 229 -> 132, 0xA9590 554 -> 234, 0x9C360 307 -> 195, 0xAA2F0 139 -> 128. It also moves the
+  CVec2 offset temporary into the inline helper: the esc66 "scalar stores to keep the frame unaligned"
+  workaround is not needed.
+- In the large Slot0 functions (0xAA4D0, 0x9D580) the inliner declines it (a call; 200 -> 409, 144 -> 326, also
+  with `-inlT56 -inlfcsw20`), although the game expanded it. There, write it out in its order: `text = ..;
+  int texture = tex.m_textureId; m_active = true; m_0B = false; int root = tex.m_textureId; offset =
+  CVec2(0,0); scale; font; size; a; b; box = Alloc(root, layer + 1); Raw30 = box; box->SetupTextBox(..);
+  Raw34 = 0; panel = Alloc(texture, layer); ...`. 0xAA4D0 288 -> 200, 0x9D580 210 -> 144, 0xB3840 105 -> 98:
+  the block is then identical except register names.
+- Harness side, found on the way. (1) SetupTextBox 0x1C2790 is this=ESI, height=XMM6, seven stack args, ret
+  0x1C; stand-ins that read `this` once, or before the opaque call next to a long sum of the arguments, got
+  this=EAX (ABE74, AC0C0, ABE7C) or a stack `this` (ABECC): read `p = this` after the call two or three times
+  and store each argument on its own (the ABE34 form). (2) SetupPanelEx 0xFAD30 takes `this` on the stack in
+  the game (R11: some caller writes a CVec2 in its own body). When a TU's last such caller moves its CVec2
+  into ShowTextPanel, its other functions lose the `push eax` (xblserver 0x95F10/0x96120 lost MATCH until
+  fixed): put the `HarnessPanelAligned` exported caller (C_vt_003ABE54.help.cpp) into the harness.
+- Left (all copies): the game homes text in EDI and the texture copy in EBX, ours text in ESI (shared with the
+  box, `mov esi,eax`) and the copy in EDI; with EBX then free, ours makes one function-wide zero register
+  (`xor ebx,ebx` at entry, `cmp al,bl`, `push ebx`), where the game has regional zeros only (`xor esi,esi`
+  inside the Release block after its first Free, `xor edi,edi` after the SetupTextBox call). The out-of-line
+  Release 0xEDD80 has a function-wide EBX zero, so the regional form comes from the caller's allocation, not
+  from the release's source. Unsolved; it is the main residual of 0xB3840, 0x962C0, 0x977D0, 0x98BC0.
+
+Rule: the 0x571DA0 store block with a `mov reg,ecx` copy of the texture id is ShowTextPanel; call it, or where
+the inliner declines write it out with the two m_textureId reads and BuildText's store order. A SetupTextBox
+stand-in must give this=ESI (check with standinaudit.py --conv).

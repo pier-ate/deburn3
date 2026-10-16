@@ -199,14 +199,32 @@ void CFeSpriteDef::SetupTextBox(float height, const CVec2 *pos, const CVec2 *piv
     CONV_STACK(a);
     CONV_STACK(b);
     ALIGN_NEED();
+    // esc121: `this` read only after the opaque call and every argument stored on its own, so `this`
+    // arrives directly in ESI as in the game (the sum form gave this=EAX).
     char *p = (char *)this;
-    g_tcSink[10] = p[8];
     g_tcLib(8);
+    g_tcSink[10] = p[8];
     g_tcSink[14] = p[10];
-    g_tcSink[11] = p[9] + (int)pos + (int)pivot + (int)fade + (int)text + (int)params + a + b;
+    g_tcSink[11] = p[9];
+    g_tcSink[0] = (int)pos;
+    g_tcSink[2] = (int)pivot;
+    g_tcSink[3] = (int)fade;
+    g_tcSink[4] = (int)text;
+    g_tcSink[5] = (int)params;
+    g_tcSink[6] = a;
+    g_tcSink[7] = b;
 }
 
 CVec4 g_feWhite;
 void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_tcSink[12] = (int)spr; }
 #include "textpanel_stubs.h"
 #include "../../../src/net/net_004.cpp"
+// esc121 (as sv36_05 in C_vt_003ABE54.help.cpp): another of SetupPanelEx's game callers writes a CVec2 in
+// its own body (R11), so the game's SetupPanelEx takes `this` on the stack (`push eax`); this exported
+// caller reproduces that.
+extern "C" __declspec(dllexport) void HarnessPanelAligned(CFeSpriteSetup *s, int n)
+{
+    CVec2 v((float)n, 2.0f);
+    g_tcEsc[7] = &v;
+    s->SetupPanelEx(&v, &v, &v, n, 0);
+}
