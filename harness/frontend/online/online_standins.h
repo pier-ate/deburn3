@@ -470,8 +470,8 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 
 #ifdef ONL_REL_AB558
+// Not W: a W Release cost CloseMenuWidget (0xA8B80, a plain tail jump in the game; esc97).
 // 0xF1DB0 C_vt_003AB558::Release (slot 1): this=ECX, calls out.
-// Not W: a W Release cost CloseMenuWidget 0xA8B80 (a plain tail jump in the game; esc97).
 void C_vt_003AB558::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[27] = 1; }
 #endif
 

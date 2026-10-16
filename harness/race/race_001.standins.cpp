@@ -178,10 +178,28 @@ void __fastcall FlowShotSetup(int one, const CVec4 *pos, float fov, CMatrix *out
     ALIGN_NEED();
     CONV_STACK(out); CONV_STACK(six); CONV_STACK(e); CONV_STACK(a); CONV_STACK(b); CONV_STACK(c); CONV_STACK(d);
     CONV_STACK(ctl); CONV_STACK(look); CONV_STACK(x74); CONV_STACK(idx); CONV_STACK(one1); CONV_STACK(one2);
+#ifndef FLOWSHOT_OLD
+    // esc127: like the game's body (0x159E80), store `one` (ECX) and copy the look matrix and *pos (EDX) into
+    // out before the opaque call, so the callers' CVec4 temporary / look stores are read (esc122).
+    char *o = (char *)out;
+    *(int *)(o + 0xCC) = 1 << one;   // shift count: pins one to ECX (a plain store swaps one/pos to EDX/ECX)
+    *(float *)(o + 0xB0) = fov;
+    *(float *)(o + 0xC0) = fov + 1.0f;
+    *(int *)(o + 0x90) = ((const int *)pos)[0];
+    *(int *)(o + 0x94) = ((const int *)pos)[1];
+    *(int *)(o + 0x98) = ((const int *)pos)[2];
+    ((CVec4 *)o)[0].v = ((const CVec4 *)look)[0].v;
+    ((CVec4 *)o)[1].v = ((const CVec4 *)look)[1].v;
+    ((CVec4 *)o)[2].v = ((const CVec4 *)look)[2].v;
+    ((CVec4 *)o)[3].v = ((const CVec4 *)look)[3].v;
+    g_fp();
+    *(int *)(o + 0xA0) = 0;     // out used after the call, as in the game (out in EDI)
+#else
     g_fsink = fov;
     g_fsinkA = fov + 1.0f;
     g_fsinkFS(one, (int)pos);
     g_fp();
+#endif
 }
 
 // 0x175570 with its real signature (idxHint in ECX unused by the callee, id in EDX, ret 8).

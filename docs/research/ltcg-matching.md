@@ -4265,3 +4265,39 @@ every `p - CVec2(0, off)` form gives the exact instruction shape but a second sl
 0x189040 with 0x188EE0/0x188F80 (the flare entry address: game `shl; add esi; ...; add 0xb0`, ours one fused
 `lea [eax+esi+0xb0]` in every address form tried), 0x56570 (two CVec2 slot pairs swapped), 0x106F20 (scheduler
 ties in the matrix copy and InitBoxHull's leas).
+
+## esc127: stand-ins shaped like the game's body; aligned-mode callers re-home a register param
+
+Report build/reports/esc127.txt. Convention-DIFF stand-ins of the top-ranked callees (`standinaudit --conv`,
+build/standinrank.py), scored per TU with `harness --score all` (build/agent_esc127/sc.py). 0 MATCH gained, none lost
+(full progress before/after: no status change); three callees now SAME with lower scores:
+
+1. **A stand-in that does the original's first memory work with its register parameters gets the original's
+   registers.** FlowShotSetup 0x159E80 (race_001; game ECX=one, EDX=pos, XMM0=fov, 13 stack, ret 0x34): the old
+   body forwarded ECX/EDX to a fastcall sink untouched. Storing `one` (as a shift count `1 << one`: a plain store
+   swapped one/pos to EDX/ECX), copying `*pos` and the look matrix into `out`, and using `out` after the opaque call
+   (game: out in EDI) gives the game's set: 0x1654F0 28 -> 3, 0x1664E0 121 -> 87 (race_001 3516 -> 3457).
+   C_vt_003AB478::Setup 0xB8850 (flow_003): stores of mode/arg/flags through this, then a call, this unused after:
+   EAX/ECX/EDX like the game (the leaf `arg << mode` pushed arg, ret 4): 0x655A0 287 -> 279, 0x65BF0 261 -> 246.
+2. **A recursive original keeps its declared thiscall (R1); recurse in the stand-in too.** CTrafficDriver::Remove
+   0x1A75A0 (this=ECX, recursive through +0x110): the opaque stand-in came out this=EAX, a tail jump. A body that
+   sets +0x17A, calls out, recurses on +0x110 and clears +0x174 gives ECX (copied to a callee-saved register as in
+   the game): trafficmodels 8716 -> 8705 (0x1A3110 205 -> 197). The same body in surfaces.drv.cpp: SAME but
+   score-neutral (8505), not kept.
+3. **One aligned-mode caller re-homes a register parameter of a non-aligned leaf (IntToWStr).** esc126's real
+   IntToWStr body gives dst=EAX only where no caller is aligned-mode (C_vt_003ABF9C). In worldtime, ABED4, AB500,
+   AB580, widgets_002 every caller is a realign16/ebp8 frame (0x1A1E0, 0x84570, 0xE68F0, 0xB6F90, 0xCD5E0) and LTCG
+   gives the callee three stack dwords: the real body pushes dst (`push ebx; mov ebx,[esp+0x28]`), a no-loop
+   shift-count stand-in pushes value. Standalone repro build/agent_esc127/exp2.cpp (EXP=0..3: a caller with an
+   escaping `__m128` local re-homes it; adding an unaligned caller with varied minDigits/separator does not undo it).
+   The game keeps EAX/ECX + 2 stack slots with the same realign16 callers (alignscan: callee "-", call sites ":A"),
+   so the harness differs from the game in how it classifies the callee; open (R7d family). The no-loop stand-in
+   (harness/common/inttowstr_leaf.h) is kept only in C_vt_003AB500 (7544 -> 7509).
+4. Negative results: CFeSpriteDef::SetupFontText 0x1C1B20 in widgets_007: the C_vt_003AB588 real-body form (SAME)
+   costs 0xE9DA0 598 -> 705; an XmmBusy2 form (XMM2) is neutral; neither kept. hud_text_standins.h's HudFontTextWidth
+   noinline (height XMM3 -> XMM2): all 8 includer TUs score-neutral, not kept. C_vt_003AB4A0::Refresh in flow_007:
+   this stays ESI with the esc77 later-local recipe and the caller 0x67EB0 is unaffected. LookBasis 0xBFB50 not
+   attempted (esc77: alignment-context problem).
+5. Tool note: standinaudit takes a stand-in's VA from the first address on the line above it, so a comment naming a
+   caller (online_standins.h `// Not W: ... CloseMenuWidget 0xA8B80`) made C_vt_003AB558::Release a false DIFF
+   ranked #6 (5 callers); the comment lines are now ordered so 0xF1DB0 is directly above.

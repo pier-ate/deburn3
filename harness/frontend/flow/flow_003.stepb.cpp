@@ -98,8 +98,14 @@ void C_vt_003AB4C0::SetHelpOne(const unsigned short *text, int b, float width)
 // 0xB8850: this=EAX, mode=ECX (shift count), arg=EDX.
 bool C_vt_003AB478::Setup(int mode, int arg)
 {
+    // esc127: stores like the game's body (mode -> +0x7C, the two flags, arg -> +0x78), then calls out with
+    // this unused afterwards (the old leaf `arg << mode` came out arg on the stack, ret 4).
+    *(int *)((char *)this + 0x7C) = mode;
+    *((char *)this + 0xA) = 1;
+    *((char *)this + 0xB) = 0;
+    *(int *)((char *)this + 0x78) = arg;
     g_sbSink[22] = (int)this;
-    g_sbSink[23] = arg << mode;
+    g_sbClob();
     return true;
 }
 // 0x158AA0 GetCarId: index=ECX, returns EDX:EAX.

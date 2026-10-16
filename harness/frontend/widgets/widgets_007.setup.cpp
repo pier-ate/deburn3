@@ -57,6 +57,9 @@ extern const int g_goalCarTable[20] = { 0 };
 void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *pivot, const CVec4 *colour,
                                  const unsigned short *text, PFN_FeSpriteDraw draw, float height)
 {
+    // esc127: this stand-in takes height on the stack (ret 0x18; the game: XMM2, ret 0x14) and is still the
+    // best for this TU: the AB588 real-body form (convention SAME) scored 5471 -> 5563 (0xE9DA0 598 -> 705),
+    // an XmmBusy2 form (XMM2) 5479.
     g_suFSink[0] = height;
     CONV_STACK(anchor);
     CONV_STACK(pivot);
