@@ -1527,7 +1527,14 @@ struct CCrashObjView
     CRumbleBufB  m_570;                 // +0x570
 };
 
-// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING body, conventions (this=EAX, model=EDI, vec=EBX) and the call set-up match; esc49: the SetCarMatrix args now set up eax before edx (declared (car, m), as at all five game call sites); left: the real MakeBox callee in the harness takes this on the stack, the game keeps the dead [a]=-1 store of the buffer head and loads lea ecx/edx for the buffer in the other order; tried: CMatrix copy-construct (rep movsd, wrong convention) vs row assignment (fixed it))
+// The box set-up of Init without an aligned object in the direct caller (esc44: keeps MakeBox's
+// this in EAX; Init's own CVec4/CMatrix locals would push it to the stack, R11).
+static __forceinline void CrashMakeBox(CHull *h, const CVec4 *v)
+{
+    h->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
+}
+
+// FUNCTION: 0x0011a020 ?Init@CCrashObj@@QAE_NPBUCMatrix@@PBMPAI@Z (NONMATCHING only 6 moved: the x87 fsub/fmul 0.5 of the three random velocity components is scheduled one int op earlier than the game; fixed: esc44 MakeBox wrapper, buffer init through a reloaded m_200 pointer keeps the dead -1 store, head/lo/hi order, top copy local; tried: CMatrix copy-construct vs row assignment; suspect: CRandom::Int vs float-convert expression shape; best score 21)
 bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
 {
     CCrashObjView *o = (CCrashObjView *)this;
@@ -1556,16 +1563,17 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     b->m_c = (char *)b + 0x180;
     b->m_10 = (char *)b + 0x1A4;
     o->pad20c = 1;
-    ((CHull *)b)->MakeBox(*(const CHullVec *)&v[1], *(const CHullVec *)&v[0]);
+    CrashMakeBox((CHull *)b, v);
     o->m_1f0 = MaxF((o->m_1d0.x - o->m_1e0.x) * (o->m_1d0.z - o->m_1e0.z) * 200.0f, 100.0f);
     ((CVehicle *)this)->Func_109BB0();
     o->m_224 = g_worldTime + 10.0f;
     CRumbleBufA *a = &o->m_230;
     a->m_head = -1;
     o->m_200 = a;
-    a->m_hi = (char *)a + 0x310;
-    a->m_head = 0;
-    a->m_lo = (char *)a + 0x10;
+    CRumbleBufA *p = o->m_200;
+    p->m_head = 0;
+    p->m_lo = (char *)p + 0x10;
+    p->m_hi = (char *)p + 0x310;
     CRandom &rng = *(CRandom *)g_64ACE8;
     CVec4 vel;
     vel.x = (float)(unsigned)rng.Int() * g_breakerRandScale - 0.5f;
@@ -1574,7 +1582,8 @@ bool CCrashObj::Init(const CMatrix *model, const float *vec, unsigned *cue)
     float t = ((float)(unsigned)rng.Int() * g_breakerRandScale + 1.0f) * 5.0f;
     vel *= t;
     ((CVehicle *)this)->SetVelocity(vel);
-    o->m_1f4 = o->m_1d0.y - (o->m_1d0.y - o->m_1e0.y) * 0.5f;
+    float top = o->m_1d0.y;
+    o->m_1f4 = top - (top - o->m_1e0.y) * 0.5f;
     return true;
 }
 
