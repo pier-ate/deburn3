@@ -42,31 +42,32 @@ void CSplitRaceTask::Reset()
     m_1cc = 0;
 }
 
-// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING m29: same unsolved block layout as CRaceTask::Start 0x1A000 (worldtime.cpp): the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` (al already 0) and the delay `xor al,al; pop ebp; ret` second; ours merges them into one xor/ret block, which shifts the owner constant 2 from ESI to EAX; a const-int alias for the 2 changes nothing)
+// FUNCTION: 0x000209a0 ?Start@CSplitRaceTask@@ (NONMATCHING the game has two return copies, StartRace-failure `pop esi; pop ebp; ret` and the delay `xor al,al; pop ebp; ret`; ours merges them, so the constant 2 lands in EAX instead of ESI for the whole function; tried: int local for the 2, `bool started` returned as-is, const alias; sv76_05: writing the view globals as g_race.slot0/slot1 members keeps the game's first, dead slot0Time store, 62 -> 55; suspect: block layout same as CRaceTask::Start 0x1A000; best score 55)
 bool CSplitRaceTask::Start()
 {
     g_fe_5A3759 = false;
     if (g_raceStartDelay > 0)
         return false;
-    if (g_localOwnerId != 2)
-        g_localOwnerId = 2;
+    int owner = 2;
+    if (g_localOwnerId != owner)
+        g_localOwnerId = owner;
     if (!StartRace())
         return false;
     float now = g_timeNow;
-    g_raceStartTime = now;
-    g_racePad = &g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
-    g_racePad2 = &g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer2]];
-    g_raceViewReset = true;
-    g_raceStartTime = now;
-    g_raceViewFlag = true;
-    g_raceStartTime2 = now;
+    g_race.slot0Time = now;
+    g_race.slot0Entry = (char *)&g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer]];
+    g_race.slot1Entry = (char *)&g_race.input.pads[g_race.input.padOfPlayer[g_raceLocalPlayer2]];
+    g_race.slot0Active = true;
+    g_race.slot0Time = now;
+    g_race.slot1Active = true;
+    g_race.slot1Time = now;
     if (g_race.IsShowingReplay())
         g_graphicsManager.SetView(0);
     else
         g_graphicsManager.SetSplitViews();
     g_hud.m_174 = mode->HudLayout();
-    g_hud.SetViews(2);
-    g_40E128 = 2;
+    g_hud.SetViews(owner);
+    g_40E128 = owner;
     g_raceMusicId = 0x94413FC035B0F871ui64;
     g_race2E1ED = true;
     g_race2E1F0 = 0;
