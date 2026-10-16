@@ -1775,7 +1775,7 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 
 static __forceinline bool HandleBusy(void *handle) { return RwSoundHandleBusy(handle) != 0; }
 
-// FUNCTION: 0x001cd620 (NONMATCHING the game walks the channels through a pointer to handleB (esi=+0x2324, Update gets lea eax,[esi-0x20]), tests the busy handle as setne/test al and the keep flag as test/ja; ours anchors on the channel base, and the free-stack stores come out [edi+ecx] vs [ecx+edi]; tried: switch with continue vs keep bool, HandleBusy bool helper, ja form (moves this to ESI), SPlayerView struct (this to ESI), CONV_STACK(time) kept for ret 0xC)
+// FUNCTION: 0x001cd620 (NONMATCHING the game walks the channels through a pointer to handleB (esi=+0x2324, Update gets lea eax,[esi-0x20]), tests the busy handle as setne/test al and the keep flag as test/ja; ours anchors on the channel base, and the free-stack stores come out [edi+ecx] vs [ecx+edi]; tried: switch with continue vs keep bool, HandleBusy bool helper, ja form (moves this to ESI), SPlayerView struct (this to ESI), CONV_STACK(time) kept for ret 0xC; sv71_04: bool/uchar busy + default + `(flags & 1) > 0` gives the game's test/ja but case 2 seta/and al instead of test+jmp to shared jne, 56-59; best score 54)
 // Per-frame update of the one-shot player: refreshes the stream volumes, recycles finished
 // channels and voices onto their free stacks, then runs the 3D update.
 // this=EDI, b=XMM0, the rest on the stack.
