@@ -3395,7 +3395,7 @@ address,name,kind,convention,confidence,source,notes
 0x00210A80,XlUserFn_210A80,function,cdecl,low,p102_cg1,EA user lib: sets the user's record from a tagged buffer
 0x0012C530,CPartDyn::Func_12C530,func,member(this=EAX; ret 4),medium,p103_phys,rand step then part wear level/flags thresholds
 0x0012F8E0,CPartDyn::Func_12F8E0,func,member(type=EAX this=ECX),medium,p103_phys,clears dir block when pose/model offset sign differs
-0x0017E600,CRandom::PointInRange,func,member(this=ECX slot=EAX; ret 4),high,p103_phys,base + scale * 3 rand values in [0 1)
+0x0017E600,RandPointInRange,func,__stdcall(rng=ECX slot=EAX; range on stack; ret 4),high,p103_phys,base + scale * 3 rand values in [0 1); free function (esc101: hidden return slot first)
 0x001879E0,FxGlowStreaks,func,fastcall(index=EDX; ret 0x14),medium,p103_phys,glow streak per point of one slot
 0x005A8284,g_partWearHi,data,float,low,p103_phys,.data wear threshold (0x12C530)
 0x005A82A4,g_partWearLo,data,float,low,p103_phys,.data wear threshold (0x12C530)
@@ -3871,7 +3871,7 @@ address,name,kind,convention,confidence,source,notes
 0x0047A028,g_boostChainVolume,data,,medium,p164_aud,ValueDB "Boost Chain Volume"
 0x0047A02C,g_aiBoostInVolume,data,,medium,p164_aud,ValueDB "AI Boost In Volume"
 0x0047A018,g_aiBoostLoopVolume,data,,medium,p164_aud,ValueDB "AI Boost Loop Volume"
-0x0017E6E0,CRandom::Vec4InRange,func,thiscall,medium,p165_phys,"4-step random box point; this=ECX range on stack ret 4"
+0x0017E6E0,RandVec4InRange,func,__stdcall,medium,p165_phys,"4-step random box point; free function (esc101); rng=ECX range on stack ret 4"
 0x00128C30,CPartFxEnd::PartAnchor,func,custom,medium,p165_phys,"this=EDX fromModel=EAX(uchar) wide stack ret 8"
 0x00184AD0,FxImpact,func,custom,medium,p165_phys,"car=EAX kind=EDI three stack ret 0xC"
 0x00186D50,FxCrashSparks,func,custom,medium,p165_phys,"car=EAX fx uv stack ret 8"
