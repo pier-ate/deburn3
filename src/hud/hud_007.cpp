@@ -7,7 +7,11 @@
 #include <float.h>
 #include "core/rdataconst.h"
 
-// FUNCTION: 0x00051650  (NONMATCHING: stack-slot packing; the AllocSprite loop order is fixed by a per-iteration root local)
+// FUNCTION: 0x00051650
+// esc107 (43 -> 16 -> 0): &g_textBank escaped in the driver (the game loads g_textBank->strings after the
+// m_totalText stores, R6g), and the bar's u/v written through a float pointer (as an inline SetUV would): a
+// store through another pointer may alias the inlined Place's stores, so it stays before them as in the game
+// (bar->u straight off `bar` was sunk past them: 16). The AllocSprite loop order is fixed by a per-iteration root local.
 bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
 {
     CHudWidget::Init(1, player, 4, 1, anchor, flags);
@@ -49,8 +53,9 @@ bool CLapWidget::Init(int player, int anchor, int flags, bool compact)
     CHudSprite *bar = m_sprites[BAR];
     CVec2 size(width, 27.0f);
     float texScale = 38.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
-    bar->v = 0.0f;
-    bar->u = texScale / size.x * size.y;
+    float *uv = &bar->u;
+    uv[1] = 0.0f;
+    uv[0] = texScale / size.x * size.y;
     CVec2 origin(30.0f, 14.0f);
     CVec2 piv(1.0f, 0.5f);
     bar->Place(origin, piv, size, g_hudBarColour, HudDrawBar);

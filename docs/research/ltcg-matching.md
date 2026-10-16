@@ -3508,3 +3508,44 @@ Blockdiff itself: useful when the function has many blocks (all four of the gain
 1-3 differing blocks); not useful when one block holds most of the code (SubjectEye 0x162D70: one 69-instruction
 block, InitEngine: 83 of 95 instructions in B0; there the diff is the plain instruction diff). Its
 "mapping-only" flag came from a stale build/reports/scores.tsv: 0x170100, 0xB31D0, 0xFC420 were harness MATCH.
+
+## esc107: block-level matching, second batch
+
+Eight near-misses (scores 40-50, 2-4 differing blocks each). 3 MATCH, 3 improved, 2 unchanged.
+
+1. **Store order follows the pointer variables, not the fields.** The scheduler may reorder stores through ONE
+   base (same pointer, different offsets: they cannot alias) and sinks constant stores below computed ones; stores
+   through two different pointer variables may alias, so they stay in source order even when both pointers end
+   up in the same register. When the game stores in plain source order where ours has sunk or hoisted stores of
+   one object, write each group through its own pointer (what an inline member like `rect.Set(x, y)` or
+   `SetUV(u, v)` gives after inlining):
+   - CHud::SetViews 0x53700 (50 -> 23 -> 0): `CHudPlayer *a = &players[0], *b = &players[1]` (23), then
+     `CVec2 *amin = &a->rectMin, *amax = &a->rectMax` for player 0 (MATCH). Stores straight off `this`
+     (`players[0].rectMin.x = 30.0f`) let the scheduler sink rectMin below the computed rectMax.
+   - CLapWidget::Init 0x51650 (16 -> 0): `float *uv = &bar->u; uv[1] = 0; uv[0] = ...;` keeps the u store
+     before the inlined Place's pos/size stores (through `bar`); `bar->u = ...` was sunk past them.
+   - Same family as esc106 rule 3 (a store through a second base stops forwarding) and sv81_04's note on
+     0x1705F0 (scheduling follows the store base register).
+2. **Global loaded after this-> stores = R6g escape.** CLapWidget::Init 0x51650 43 -> 16: the game loads
+   `g_textBank` / `->strings` after the m_totalText stores, ours hoisted it; `void *volatile harness_escape[] =
+   {&g_textBank};` in the driver (harness/hud/hud_007.drv.cpp).
+3. **XMM loads at the end of each if/else arm, subtract at the join = float scalar locals set in each arm.**
+   C_vt_003AB4D0::Func_E1AF0 0xE1AF0 (41 -> 0): `float x, y; if (..) { CVec2 p = LayoutPointOff(..); x = p.x;
+   y = p.y; } else {..same..}` then `(CVec2(x, y) - corner) * t`. A CVec2 p assigned in each arm stores p to
+   its slot and reloads it after the join (41).
+4. **A sum built in the x register = reassign x.** FeWrapLine 0x1C1060 B39 (40 -> 15): the game's flag/limit
+   return computes `x - advance + offset + uvSize` into x's own XMM2; `x = (x - g->advance) + g->offset.x +
+   g->uvSize.x; *next = text - 1; return x * texSize;` instead of one return expression (XMM0).
+5. **Mask test kept in AX = no casts.** DrawPart 0x31AB0 (42 -> 32): `((unsigned char)mask & (unsigned
+   char)arg) & 0xFC` re-reads the byte from memory; `(part->mask & (unsigned)arg) & 0xFC` reuses AX from the
+   earlier `mask & 2` test (game `mov cl,al`). The game still ANDs in CL (byte) where ours ANDs ECX; byte casts on
+   either operand re-read the byte (77-78).
+
+Tried and not kept: 0x14F130 (and its family 0x14EEA0/0x14F3E0/0x150480/0x14F690: params.m_sound reloaded after
+Jitter): passing a non-constant `this` to the callers in the driver changed nothing; 0x16FB50: frac after the dot
+store, frac inlined, a `float *pd` store, a `static __forceinline` Dot helper (68, under inline_depth(0) it
+inlines with fewer instructions); 0x86F70: reading g_feTexDict.m_textureId up front in FeFaderBegin (as Open
+0xB9620 does) puts the load early but in ECX (game EDI), 48 -> 53.
+
+Tool note: tryfn --variants could not replace a function whose `// FUNCTION:` line sits above a static helper
+(0xE1AF0: every variant "no score"); move the helper above the annotation.

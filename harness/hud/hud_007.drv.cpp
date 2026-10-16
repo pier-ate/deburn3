@@ -31,6 +31,8 @@ CLapWidget g_lapWidget0;                // 0x003FD4F8
 CLapWidget g_lapWidget1;                // 0x003FE648
 
 CHudWidget *g_widgets[2] = { &g_lapWidget0, &g_lapWidget1 };
+// The game reloads g_textBank after the m_totalText stores (R6g).
+void *volatile harness_escape[] = { &g_textBank };
 float g_dt;
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)

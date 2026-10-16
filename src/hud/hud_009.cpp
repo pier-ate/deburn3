@@ -313,33 +313,43 @@ void CHud::Render()
     }
 }
 
-// FUNCTION: 0x00053700 (NONMATCHING instruction set and branches match; only the store/XMM scheduling differs: the game stores rectMin (30, 22) before the computed halves and shares one load of g_hudSafeBottom/Right, ours sinks the constant stores and keeps 22 in another XMM; tried: per-field stores, CVec2 assignments (worse: stack temporaries), left/top locals, escaping the safe-area globals in the driver, bottom/right locals; sv69_05: reading them as g_hud+0x194/+0x198 puts the constant stores first like the game, but reloads every use, score 50 again; that plus bottom/right locals scored 56; suspect: 0x54FA88/0x54FA94/0x54FA98 are members of g_hud at +0x188/+0x194/+0x198, so the game's this-> stores alias them. Model the CHud fields and keep the loads shared; best score 50)
-// Lays out one or two player views: split screen divides the safe area down the middle (wide bar)
-// or across it. The halves are cached in function statics.
+// FUNCTION: 0x00053700
+// esc107 (50 -> 0): in split screen each player's rect is written through its own pointers (a/b per player,
+// then &a->rectMin / &a->rectMax for player 0): the game keeps the stores in source order per base pointer,
+// so rectMin (30, 22) is stored before the computed rectMax. players[n].x stores straight off `this` let the
+// scheduler sink the constant stores (50); a/b player pointers alone gave 23.
 void CHud::SetViews(int count)
 {
     layoutMode = count;
     if (count == 2) {
         if (g_hudWideBar) {
             static float halfWidth = g_hudViewWidth * 0.5f;
-            players[0].rectMin.x = 30.0f;
-            players[0].rectMin.y = 22.0f;
-            players[0].rectMax.x = halfWidth - 30.0f;
-            players[0].rectMax.y = g_hudSafeBottom;
-            players[1].rectMin.x = halfWidth + 30.0f;
-            players[1].rectMin.y = 22.0f;
-            players[1].rectMax.y = g_hudSafeBottom;
-            players[1].rectMax.x = g_hudSafeRight;
+            CHudPlayer *a = &players[0];
+            CVec2 *amin = &a->rectMin;
+            amin->x = 30.0f;
+            amin->y = 22.0f;
+            CVec2 *amax = &a->rectMax;
+            amax->x = halfWidth - 30.0f;
+            amax->y = g_hudSafeBottom;
+            CHudPlayer *b = &players[1];
+            b->rectMin.x = halfWidth + 30.0f;
+            b->rectMin.y = 22.0f;
+            b->rectMax.y = g_hudSafeBottom;
+            b->rectMax.x = g_hudSafeRight;
         } else {
             static float halfHeight = g_hudViewHeight * 0.5f;
-            players[0].rectMin.x = 30.0f;
-            players[0].rectMin.y = 22.0f;
-            players[0].rectMax.x = g_hudSafeRight;
-            players[0].rectMax.y = halfHeight - 22.0f;
-            players[1].rectMin.y = halfHeight + 22.0f;
-            players[1].rectMin.x = 30.0f;
-            players[1].rectMax.x = g_hudSafeRight;
-            players[1].rectMax.y = g_hudSafeBottom;
+            CHudPlayer *a = &players[0];
+            CVec2 *amin = &a->rectMin;
+            amin->x = 30.0f;
+            amin->y = 22.0f;
+            CVec2 *amax = &a->rectMax;
+            amax->x = g_hudSafeRight;
+            amax->y = halfHeight - 22.0f;
+            CHudPlayer *b = &players[1];
+            b->rectMin.y = halfHeight + 22.0f;
+            b->rectMin.x = 30.0f;
+            b->rectMax.x = g_hudSafeRight;
+            b->rectMax.y = g_hudSafeBottom;
         }
     } else {
         players[0].rectMin.x = 30.0f;

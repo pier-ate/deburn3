@@ -807,6 +807,10 @@ struct SBlurTuneTab
     float f68, f6c;                     // +0x68, +0x6C
 };
 
+// (esc107: 42 -> 32: the pass-mask test is `(part->mask & (unsigned)arg) & 0xFC` with no byte casts, so the mask
+// stays in AX from the `& 2` test (game `mov cl,al`); ours still does the AND in ECX/dword (game CL/byte; byte casts
+// on either side re-read the byte: 77-78). f.x/f.y = 1.0f before the if (58) fixes the XMM ties below but moves
+// the stores to the top; `float one`, one-expression f.w (56), f.z = d in the arms (73) are worse; best score 32)
 // FUNCTION: 0x00031ab0 (NONMATCHING regalloc; stack slots now = game (f.w stored inside each arm, g/env block-scoped, LightDraw arg is the low word of f10: movzx); round 30: the arm-1 store at 0x31C48 is e.w (PS c14.a); left: XMM ties in 1/(1-a)*0.25*b (game 1.0=XMM2, d=XMM1, result XMM0; ours 1.0=XMM1, d=XMM0, result XMM2), mask copy `mov cl,al` (ours re-reads [ebx+0x18]), arm-1 tune pointer reuses ESI; tried: shader handles via g_graphicsManager vs gm, arm order, mask local (worse, before slot fix), local declaration orders, g at function scope, split 1/d*0.25*b (before slot fix); suspect: one-expression `f.w = 1.0f/d*0.25f*b` or a mask local now that slots match; best score 42)
 // Draws one part of a blur set: binds its texture, picks the pixel shader and constants by the part's pass mask
 // (gm and part on the stack, arg = the pass mask being drawn; ret 0xC).
@@ -820,7 +824,7 @@ void __stdcall DrawPart(CGraphicsManager *gmObj, SBlurPart *part, void *arg)
     if (part->mask & 2) {
         RwXbSetRenderState(0x3B, part->f14);
         RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3E8));
-    } else if (((unsigned char)part->mask & (unsigned char)(unsigned)arg) & 0xFC) {
+    } else if ((part->mask & (unsigned)arg) & 0xFC) {
         RwXbSetRenderState(0x3B, 0);
         RwXbSetPixelShader(*(DWORD *)((char *)&g_graphicsManager + 0x3EC));
     } else {

@@ -1052,6 +1052,10 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
 // (sv11_09: score 40; storing *next before *cursor in the early exit fixed that exit; left: the newline and flag/limit
 // returns still pick ECX for `next` (game EAX) and XMM0 vs XMM2 for the flag-return sum; a local `r`/`w` before the
 // *next store made it worse (43/52))
+// (esc107: 40 -> 15: the flag/limit return folds its sum into x first (`x = (x - g->advance) + ...; *next = text - 1;
+// return x * texSize`), which gives the game's XMM2 sum; left: only the scratch register `next` is loaded into at the
+// four returns (game EAX/EAX/ECX/ECX at +0x157/+0x182/+0x19a/+0x1d1, ours ECX/ECX/EDX/EAX) and the early exit's two
+// stores (game *cursor then *next; that source order gave 47 here); best score 15)
 // FUNCTION: 0x001c1060 FeWrapLine (NONMATCHING convention, block layout and arithmetic follow the game (score 47,
 // from 265 as drafted); left: register picks only: the early exit and the newline return load `next` into ECX
 // (game EAX), and the flag/limit return builds its sum in XMM0 (game XMM2, the x register); tried (M6): text
@@ -1109,8 +1113,9 @@ float __stdcall FeWrapLine(const unsigned short **cursor, const unsigned short *
             x = g->advance + x;
             g = font->Find(c);
             if (flag && !sawSpace && x >= limit) {
+                x = (x - g->advance) + g->offset.x + g->uvSize.x;
                 *next = text - 1;
-                return ((x - g->advance) + g->offset.x + g->uvSize.x) * font->texSize.x;
+                return x * font->texSize.x;
             }
             c = *++text;
         } while (c);
