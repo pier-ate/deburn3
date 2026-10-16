@@ -1614,7 +1614,7 @@ struct CRoadTrackView
     bool            m_loops;            // +0x0E
 };
 #define TRK(seg) ((CRoadTrackView *)(seg)->m_track)
-// FUNCTION: 0x001634a0 (NONMATCHING: XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop)
+// FUNCTION: 0x001634a0 (NONMATCHING: XMM registers and both loops match (the old XMM0/XMM1 shift was the missing dist < 0 loop); left: i lives in CX (game DX), the backward loop's m_dist load is not hoisted above the i == 0 test, and the forward node path reuses no track register (game reloads seg->m_track); tried: n pointer, 16-bit seg temp, per-use node expressions (kept), hoisted m_dist local in the backward loop (CSEs the track, sends lane to the stack, 60->88), i declared before seg (same code); suspect: forward seg/i ECX<->EDX swap is a regalloc tie, backward m_dist hoist needs a shape that does not CSE m_track; best score 60. NB the harness --show rows for this VA print the next function's window, use --dump RoadWalk to compare)
 // Walks `dist` metres along a lane of the road graph from position *frac (0..1) of segment *idx of
 // *road. Forwards (dist > 0) whole segments are consumed by stepping to the next node, wrapping a
 // looped track or crossing onto the neighbouring road through the node's link for `lane`; backwards
