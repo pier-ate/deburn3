@@ -18,7 +18,7 @@ inline void CTrafficDriver::StartHorn(int i)
     m_hornRacer = (signed char)i;
 }
 
-// FUNCTION: 0x001a9170  (NONMATCHING: register allocation; the game keeps this in ESI (copied from EAX) and i*254 in EBX, this build this in ESI directly and i*254 in a stack slot)
+// FUNCTION: 0x001a9170  (NONMATCHING: game this=EAX copied to ESI, now kept in XMM5 and the 0.4 store not tail-merged; ours this direct in ESI, now in XMM2; tried: named CVec4 d in loop 1, dropping the driver inliner-threshold line - both score-neutral; suspect: R3f - our DodgeBehind 0x1A9600 takes this on the stack - push esi - where the game passes ESI; game DodgeBehind re-reads m_route with no route local and keeps dodged in a stack byte, so drop its route local first; best score 63)
 // Caller 0x1A6E20 (0x1A6B40).
 void CTrafficDriver::ReactToRacers(CTrafficRacer *racers, int count)
 {
