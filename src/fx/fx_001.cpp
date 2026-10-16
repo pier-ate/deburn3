@@ -657,7 +657,9 @@ void FxTrackAir(char *fx)
     }
 }
 
-// FUNCTION: 0x0017af50 (NONMATCHING: since the real Fx17B0A0/Fx17B690 bodies replaced their stand-ins (match_m12) ours also pushes EBX, passes fx to one callee in EBX (`mov ebx,edi`) and uses EBX as a zero register for the record stores (game: immediates, fx=ESI/ECX only); M5 had only the `pop esi` placement left. Likely blocker: Fx17B0A0 0x17B0A0 is still a far-off NONMATCHING draft whose shape sets its convention; fix it first. tried: _mm_store_ps tail, CFxSlot NewRecord, car/axes locals, nested if)
+// FUNCTION: 0x0017af50
+// sv71_06: matched with the game inliner thresholds in the driver (TransformDirection out of line in
+// Fx17B0A0, so fx stays in ESI) and a CVec4 operator= tail (`.v = .v` moved the `pop esi` up).
 // Per-frame step while the crash summary is active (+0x11A; fx=EDI): classifies the car's orientation
 // from its matrix (car+0x204), runs the trackers, flushes queued takedown items, adds the "wrecked"
 // record (0x1B) once, closes an expired slide, and on +0x119 ends the summary. Keeps the car's
@@ -687,5 +689,5 @@ void Func_17AF50(char *fx)
         FxRawAt<float>(fx, 0x124) = g_worldTime;
         Func_17BBC0(fx);
     }
-    FxRawAt<CVec4>(fx, 0x140).v = o->m_car->m_vecs->v30.v;
+    FxRawAt<CVec4>(fx, 0x140) = o->m_car->m_vecs->v30;
 }

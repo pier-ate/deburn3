@@ -1,4 +1,5 @@
 // Harness driver for src/fx/fx_001.cpp.
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20"
 #include "fx/fxtypes.h"
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A69B4 = 0.2f;    // 0x003A69B4
