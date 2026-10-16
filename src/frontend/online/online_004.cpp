@@ -385,7 +385,25 @@ void COnlineScreen3ABDF4::Func_A7410()
     }
 }
 
-// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING register roles in the row-count/cursor-clamp block: game has shown=EAX and pos=CX (mov cx,[ebx+0x28]; lea ecx,[eax-1]) and reloads m_gameList.pos for Style(); ours has shown=ECX, pos=AX; everything else (ListPlayers/Vfn17 conventions, flag loads before the style store, pad loops) matches; tried: pos local after/before shown, direct m_gameList.pos accesses, flags loads before the Style store)
+// FUNCTION: 0x000a76d0 ?Func_A76D0@COnlineScreen3ABDF4@@QAEXXZ (NONMATCHING m_24 = pos + m_scroll: game adds the clamped pos register (mov dx,cx; add dx,[m_scroll]) and reloads pos for Style(), ours reloads pos for m_24 and keeps it for Style; small regalloc in the Release vcall; tried: pos local, direct members, ternary clamp, m_24/m_26 order; inline Next/SetCount helpers took 61 -> 29; suspect: the clamp helper returns p and the caller writes m_24 = helper(..) + m_scroll; best score 29)
+// CFeListPos::Next 0xCBDC0 as LTCG expanded it here.
+static inline bool ListNextInline(CFeListPos *l)
+{
+    if (l->pos + 1 >= l->count)
+        return false;
+    l->pos++;
+    return true;
+}
+
+static inline void ListSetCountInline(CFeListPos *l, int n)
+{
+    unsigned short p = l->pos;
+    l->count = (unsigned short)n;
+    if (p >= n)
+        p = (unsigned short)(n - 1);
+    l->pos = p;
+}
+
 // State 2 (the game list): refreshes the nine rows from the lobby list, then handles the pads: up/down
 // move the cursor (scrolling at the ends), accept asks for the picked name, back returns to the menu.
 void COnlineScreen3ABDF4::Func_A76D0()
@@ -403,13 +421,9 @@ void COnlineScreen3ABDF4::Func_A76D0()
     int shown = total - m_scroll;
     if (shown >= 9)
         shown = 9;
-    unsigned short pos = m_gameList.pos;
-    m_gameList.count = (unsigned short)shown;
-    if (pos >= shown)
-        pos = (unsigned short)(shown - 1);
-    m_gameList.pos = pos;
-    m_24 = (unsigned short)(pos + m_scroll);
+    ListSetCountInline(&m_gameList, shown);
     m_26 = (short)total;
+    m_24 = (unsigned short)(m_gameList.pos + m_scroll);
     unsigned __int64 flags = g_widgetMgr.m_w0D80.Raw<unsigned __int64>(0x10) | 4;
     Style(m_gameList.pos) = g_feFade.colour;
     if (g_widgetMgr.m_w0D80.m_active) {
@@ -436,10 +450,8 @@ void COnlineScreen3ABDF4::Func_A76D0()
     for (char i = 0; i < kNumPads; i++) {
         CPad *p = pads[i];
         if (p && p->menu.rep[kMenuDown].pressed) {
-            if (m_gameList.pos + 1 < m_gameList.count) {
-                m_gameList.pos++;
+            if (ListNextInline(&m_gameList))
                 return;
-            }
             if (m_gameList.pos < total - m_scroll - 1) {
                 m_scroll++;
                 return;
