@@ -1473,7 +1473,7 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
-// FUNCTION: 0x00149db0 (NONMATCHING parameter homes: the game takes src in EAX (copied to ESI), the two out pointers in EBX/EDI and only slot on the stack (ret 4); ours puts src in EDI, gainOut on the stack (ret 8); the first |dist*cos| is x87 fabs() as in the game (fld/fmul/fabs/fstp), the later two are the Abs() helper (match); also the game interleaves the listener-vector copies and the vel*s / relative-length SSE with the x87 ops differently; tried: src first or last in the declaration, named slot/curve locals, no `s` copy local, Abs vs fabs)
+// FUNCTION: 0x00149db0 (NONMATCHING scheduling only: convention/frame now = game; left: game loads m_vel (xmm3) and listenerVel (xmm1) before the x87 fmul and loads m_speed twice (scale + xmm5 kept), ours loads speed once into xmm5 early; plus 2 moved movss in the listener copies; tried: ClampedDotR arg swap (60), `speed` local for Abs (49); suspect: speed local should only feed Abs while the scale reads the field, order of vel*speed operand loads; best score 49)
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.
@@ -1510,15 +1510,16 @@ void __stdcall EngineListenerResponse(float *gainOut, float *pitchOut, CVehicleS
     d.v = _mm_sub_ps(SRC->m_pos.v, listenerPos.v);
     float dist = d.Length();
     d.NormaliseFast();
-    float cosAngle = ClampedDotR(listenerDir, d);
+    float cosAngle = ClampedDotR(d, listenerDir);
     float along = (float)fabs(dist * cosAngle);
+    float speed = SRC->m_speed;
     CVec4 rel;
     rel.v = _mm_sub_ps((SRC->m_vel * SRC->m_speed).v, listenerVel.v);
     float relSpeed = rel.Length();
     CSoundCurve *curve = &((SlotView *)slot)->m_curve;
     curve->m_08 = 1.0f;
     *pitchOut = curve->EvalPitch(relSpeed * cosAngle, along);
-    *gainOut = curve->Eval(Abs(along), Abs(SRC->m_speed));
+    *gainOut = curve->Eval(Abs(along), Abs(speed));
 #undef SRC
 }
 
