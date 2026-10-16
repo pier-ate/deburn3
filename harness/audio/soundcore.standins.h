@@ -20,13 +20,21 @@ void CSoundMgr::LoadEffects() { g_coreSink = 4; }
 void CSoundMgr::DisableEffects() { m_effectsOn = false; }
 #endif
 
+#ifdef SOUNDCORE_FINDBANK_NOGL
+extern "C" void __cdecl SoundcoreNoglCall();
+#endif
 // 0x1C99D0: id=EAX, bank and flags on the stack, ret 8.
 CSound *__stdcall FindBankSound(const CgsID *id, void *bank, int flags)
 {
     CONV_STACK(bank);
     CONV_STACK(flags);
     g_coreSink = (int)*id;
+#ifdef SOUNDCORE_FINDBANK_NOGL
+    // The real body calls 0x244A20 (outside LTCG).
+    SoundcoreNoglCall();
+#else
     g_coreFp();
+#endif
     return (CSound *)((char *)bank + flags);
 }
 

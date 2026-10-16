@@ -859,7 +859,9 @@ extern char g_mode_4D4C28[];            // 0x004D4C28 a game-mode rules object (
 // (mvploop61: a trap hit at every award cue; MVP-tested.) Harness-visible since esc59: it used to cost Play
 // 0x141010 and StartTakeLoop 0x13F2C0 their match only because the driver's aligned caller held a CVec4 (EBX
 // taken from 0x1C9E50 below Play, esc57); the game's caller 0x54700 realigns to 8, now CONV_ALIGN_NEED.
-// FUNCTION: 0x001407b0 (NONMATCHING prologue, first switch dword table and all case bodies match; differs in the kind-4 takedown-level tail: the game has the PlayTakedownHit call (0x140d30) right after the d<5 test with `jg 97c; 97a: mov eax,edi` as a shared tail for d<=0/no-session and a branch where we emit cmovle, then the d>=5 PlayTakedown block, then the DING block; ours puts hit(level) last; tried: ternary/if/else-if/break variants of the d block, noop/separate case arms for the dword table)
+// FUNCTION: 0x001407b0
+// The single PlayTakedownHit call is shared through a `hit:` label: d < 5 && d > level jumps to it
+// with d, every other path sets d = level first (the game's `jg 97c; 97a: mov eax,edi`).
 // The award/cue sound for a result kind (and, for kind 4, the takedown level from the award id).
 // Kinds 9, 14 and 10-12 play one cue; kind 4 plays the takedown sting; then the award id picks the
 // bonus cue chain (CASH/DING pairs by medal, speed-up, count cues). `this` in EAX, ret 0xC.
@@ -886,6 +888,7 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
         }
         {
             int level = 0;
+            int d;
             if (award == 0x93)
                 level = 0;
             else if (award == 0xA3 || award == 0x9F)
@@ -898,21 +901,24 @@ void CSfxPlayer::PlayAward(int kind, int award, int extra)
                 level = 4;
             if (g_session && g_race.Is370() && *(char **)((char *)g_session + 0x1B8) == g_mode_4D4C28) {
                 int *other = *(int **)((char *)&g_raceState.racerPool[0] + 0x1150);
-                int d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
+                d = *(int *)((char *)&g_raceState.racerPool[0] + 0x1138) - other[2];
                 if (d > 0) {
                     if (d < 5) {
-                        PlayTakedownHit(d > level ? d : level);
-                        return;
+                        if (d > level)
+                            goto hit;
+                    } else {
+                        if (d > 4) {
+                            int l = d - 5;
+                            PlayTakedown(l > 4 ? 4 : l);
+                            return;
+                        }
+                        break;
                     }
-                    if (d > 4) {
-                        int l = d - 5;
-                        PlayTakedown(l > 4 ? 4 : l);
-                        return;
-                    }
-                    break;
                 }
             }
-            PlayTakedownHit(level);
+            d = level;
+        hit:
+            PlayTakedownHit(d);
             return;
         }
     case 10:
