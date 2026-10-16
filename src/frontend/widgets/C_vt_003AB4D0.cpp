@@ -397,7 +397,7 @@ int C_vt_003AB4D0::IndexOfId(int id)
     return -1;
 }
 
-// FUNCTION: 0x000d8400 ?RefreshStatus@C_vt_003AB4D0@@QAEXXZ (NONMATCHING regressed by p374: matched while no src function called it; since Func_E0E80 (0xE0E80, which calls it as the game does) was added the allocation differs (game: this=EBP, g_profile=EBX, full spilled; ours this=EBX, profile in EDX spilled); tried: HarnessEntry call direct / CVec4 helper / ALIGN_PROVIDER helper / ALIGN_UNTRUSTED_CALL, dropping the harness call)
+// FUNCTION: 0x000d8400 ?RefreshStatus@C_vt_003AB4D0@@QAEXXZ (NONMATCHING regressed by p374: matched while no src function called it; since Func_E0E80 (0xE0E80, which calls it as the game does) was added the allocation differs (game: this=EBP, g_profile=EBX, full spilled; ours this=EBX, profile in EDX spilled); tried: HarnessEntry call direct / CVec4 helper / ALIGN_PROVIDER helper / ALIGN_UNTRUSTED_CALL, dropping the harness call, sv85: forceinline wrapper for the call in Func_E0E80 (no change); suspect: the GetCourseStatus stand-in (drv.cpp) is all-stack cdecl in our build (--dump: profile read from [esp+4]), the game passes profile in EBX: fix the stand-in to take EBX first, then the allocation should follow; best score 69)
 void C_vt_003AB4D0::RefreshStatus()
 {
     CONV_STACK_THIS();
