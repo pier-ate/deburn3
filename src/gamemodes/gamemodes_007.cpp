@@ -621,7 +621,7 @@ bool C_vt_003A9170::V01()
     return true;
 }
 
-// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr - all 7; suspect: the +0x1BC read is a typed CSnapSession member/accessor in the original, CSnapSession here is only a pad view; best score 7)
+// FUNCTION: 0x00026c20 ?Func_26C20@C_vt_003A9170@@QAEXXZ (NONMATCHING g_session loaded into EAX where the original uses EDX (vtable then in EAX); everything else identical; tried: local mode ptr, ModeIface, volatile local, CSessionView cast, typed owner local, session local, bool paused local, chained m_51/b2E21E store, session local for the second test, CTask base ptr, typed CRaceSetup::m_owner, CRaceSetup locals for both tests, one bool true local, goto skip, nested ifs - all 7; note the sibling copies 0x25271/0x26F51 take session=EAX/vtable=EDX, here vtable=EAX so session avoids EAX: something live in EAX across the session load in the original; suspect: harness PIN_METHOD on this function (game has one direct caller 0x675F5) or the AL web; best score 7)
 void C_vt_003A9170::Func_26C20()
 {
     m_51 = true;
