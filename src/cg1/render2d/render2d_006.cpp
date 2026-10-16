@@ -1164,7 +1164,7 @@ void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 
 // Layer clip node: pos at +0x20, size at +0x28.
 struct SClipNode { char pad[0x20]; CVec2 pos; CVec2 size; };
-// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX) because our clip takes EAX; the original loads clip into ECX and copies it (mov eax,ecx) for the end sum, and for hi reloads rec->m_0C and walks `add eax,0x20` = a pointer/reference to clip->pos; tried: decl order (rec,acc), acc-first compare, size+pos (pos+size kept: 74 -> 70), min/max inline expressions; suspect: an inline CVec2 min/max helper taking const CVec2& (pos, end); best score 70)
+// FUNCTION: 0x001c63a0 Step2DPool (NONMATCHING acc arrives in ECX (original EAX) because our clip takes EAX; the original loads clip into ECX and copies it (mov eax,ecx) for the end sum, and for hi reloads rec->m_0C and walks `add eax,0x20` = a pointer/reference to clip->pos; tried: decl order (rec,acc), acc-first compare, size+pos (pos+size kept: 74 -> 70), min/max inline expressions, static inline MinV2/MaxV2(const CVec2&,const CVec2&) helpers (73, worse); suspect: an inline CVec2 min/max helper taking const CVec2& (pos, end); best score 70)
 // Applies the layer's clip rectangle (rec->m_0C) as the scissor when it differs from the previous
 // layer's (acc); returns the layer's clip.
 int Step2DPool(int acc, CFeHeapLayer *rec)
