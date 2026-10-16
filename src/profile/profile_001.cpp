@@ -561,28 +561,10 @@ struct SVehicleFlagView
     unsigned char members[4];           // +0x24
 };
 
-// Whether event `event` is linked to the current pick through its member list or its class.
-static __forceinline bool EventLinked(const SVehicleFlagView *v, unsigned flags, const SSelectView *p, int event)
-{
-    if (flags & 8) {
-        for (int k = 0; k < 4; k++) {
-            if (v->members[k] != 0xFF) {
-                CgsID id = FindVehicleIdByKey(v->members[k]);
-                if (id != 0) {
-                    int index = FindEvent(id);
-                    if (index != -1 && index == p->eventIndex)
-                        return true;
-                }
-            }
-        }
-    }
-    if ((flags & 0x20) && FindEventClass(p->eventIndex) == FindEventClass(event))
-        return true;
-    return false;
-}
-
-// FUNCTION: 0x0001e1a0 Func_1E1A0 (NONMATCHING only block layout: the game keeps the flags&1 'return false' epilogue (edi popped) inline after its test and the class/loop exits jump back to it; ours puts that false epilogue after the true one at the end, plus a loop-align lea; tried: split ifs vs ||, goto label to the first false, wrapping if around the tail, inline/forceinline EventLinked helper with return-expr/goto forms; suspect: source-different false copies merged late (esc33), same as look-alike 0x1E2B0; best score 64)
-// Whether event `event` is still open to this profile and fits its current pick (best = ECX).
+// FUNCTION: 0x0001e1a0 Func_1E1A0
+// Whether event `event` is still open to this profile and fits its current pick (best = ECX). esc106: the
+// last statement is `return true` (the game's final block is the true epilogue; a trailing `return false` puts
+// the false epilogue last), the member-loop hit jumps to it, and every other exit is an early `return false`.
 bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
 {
     const SSelectView *p = (const SSelectView *)profile;
@@ -603,13 +585,26 @@ bool __stdcall Func_1E1A0(int best, SProfileRecord *profile, int event)
     } else if (p->prevEventLevel > 0) {
         return false;
     }
-    if (flags & 1) {
-        if (p->eventIndex != event - 1)
-            return 0;
+    if ((flags & 1) && p->eventIndex != event - 1)
+        return false;
+    if (flags & 8) {
+        for (int k = 0; k < 4; k++) {
+            if (v->members[k] != 0xFF) {
+                CgsID id = FindVehicleIdByKey(v->members[k]);
+                if (id != 0) {
+                    int index = FindEvent(id);
+                    if (index != -1 && index == p->eventIndex)
+                        goto linked;
+                }
+            }
+        }
     }
-    if (EventLinked(v, flags, p, event))
-        return true;
-    return false;
+    if (!(flags & 0x20))
+        return false;
+    if (FindEventClass(p->eventIndex) != FindEventClass(event))
+        return false;
+linked:
+    return true;
 }
 
 // FUNCTION: 0x0001e5c0
@@ -989,7 +984,8 @@ int Func_1E050()
 }
 
 struct SVehKeys { char pad00[0x1C]; unsigned flags; char pad20[4]; unsigned char keys[4]; };
-// FUNCTION: 0x0001e2b0 Func_1E2B0 (NONMATCHING only block layout and the key loop: the game keeps the flags&1 mismatch `return false` epilogue inline and walks the keys with a pointer plus a -(veh+0x24) offset register (lea eax,[edi+esi]; cmp eax,4); the head up to the flags tests matches; tried: split first ifs (fixed the head), pointer/index/hoisted key loops, merged flags&1 condition, nested body)
+// FUNCTION: 0x0001e2b0 Func_1E2B0
+// Same shape as Func_1E1A0 (esc106): index loop over the keys, final statement `return true`.
 bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
 {
     const signed char *p = (const signed char *)profile;
@@ -1018,22 +1014,23 @@ bool __stdcall Func_1E2B0(SProfileRecord *profile, int entry, int x)
             return false;
     }
     if (flags & 8) {
-        for (const unsigned char *k = veh->keys; k < veh->keys + 4; k++) {
-            if (*k != 0xFF) {
-                CgsID id = FindVehicleIdByKey(*k);
+        for (int k = 0; k < 4; k++) {
+            if (veh->keys[k] != 0xFF) {
+                CgsID id = FindVehicleIdByKey(veh->keys[k]);
                 if (id != 0) {
                     int idx = FindVehicleIndex(id);
                     if (idx != -1 && idx == p[0x495])
-                        return true;
+                        goto linked;
                 }
             }
         }
     }
-    if (flags & 0x20) {
-        if (FindVehicleClass(p[0x495]) == FindVehicleClass(entry))
-            return true;
-    }
-    return false;
+    if (!(flags & 0x20))
+        return false;
+    if (FindVehicleClass(p[0x495]) != FindVehicleClass(entry))
+        return false;
+linked:
+    return true;
 }
 
 // FUNCTION: 0x0001d090

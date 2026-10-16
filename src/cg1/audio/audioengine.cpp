@@ -2512,7 +2512,7 @@ extern int g_audio3F7B84;                              // 0x003F7B84 (-1 = unset
 extern int g_audio3F7B88;                              // 0x003F7B88
 extern int g_audio3F7B8C;                              // 0x003F7B8C
 
-// FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z (NONMATCHING register homes match (this ESI, listener EDI, config EBP, effects EBX) but scratch-register choice differs: the game reloads effects into EDX for the player-init stores and builds the call args in other scratch registers (callees CVoicePool::Init is the NONMATCHING real body); tried: effects local, config cast local vs inline, CONV_STACK(config), stand-in this homes)
+// FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z (NONMATCHING register homes match (this ESI, listener EDI, config EBP, effects EBX) but scratch-register choice differs: the game reloads effects into EDX for the player-init stores and builds the call args in other scratch registers (callees CVoicePool::Init is the NONMATCHING real body); tried: effects local, config cast local vs inline, CONV_STACK(config), stand-in this homes; esc106 (80 -> 42): the listener head zeroed through a this-based int pointer (not `ls`), so the game's reload of ls->m_obj for AudioAttachEffects appears (a different base defeats store-to-load forwarding); left: the m_player.Init set-up (game `lea ecx,this` before `lea eax,pi`, stores [eax] and [ebp+0x24]) and the m_banks/m_voicePool/m_streams arg loads order; tried there: config-relative +0x20/+0x24 stores (46); best score 42)
 // Brings the engine core up from the config block built by CSoundMgr::Init (this=ESI, ret 4).
 void CSoundMgr::InitEngine(const SSoundConfig *config)
 {
@@ -2526,8 +2526,9 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     SListenerView *ls = (SListenerView *)((char *)this + 0x520);
     void *fx = m_effects;
     ls->m_obj = AudioCreateListenerObj(4, 0, 0);
-    ls->m_00 = 0;
-    ls->m_04 = 0;
+    int *head = (int *)((char *)this + 0x520);
+    head[0] = 0;
+    head[1] = 0;
     AudioAttachEffects(fx, ls->m_obj);
     ls->m_obj->m_gain = 0.01f;
     ls->m_obj->m_flags |= 0x10;

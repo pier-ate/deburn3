@@ -37,7 +37,8 @@ static void *volatile g_sink;
 // 0x1BE60 ApplyProfile (record=EAX).
 void ApplyProfile(SProfileRecord *record) { g_sink = record; g_clob(); }
 // 0x5E8C0 CEventRequest::Start (this=EAX).
-void CEventRequest::Start() { g_sink = this; g_clob(); }
+static void *volatile g_sinkStart;     // own sink: identical bodies fold (ICF) with ApplyProfile
+void CEventRequest::Start() { g_sinkStart = this; g_clob(); }
 // 0x64BD0 / 0x655A0 / 0x65BF0: the step machines (stack argument, ret 4; each realigns to 16).
 // 0x64BD0 FlowStepA: the real body is in src/frontend/flow/flow_003.cpp (p568).
 C_vt_003AC15C g_state260;

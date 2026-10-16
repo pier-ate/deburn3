@@ -105,7 +105,7 @@ __declspec(noinline) void FeProfileMenuSetup(int mode, C_vt_003ABEF4 *screen)
     }
 }
 
-// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant)
+// FUNCTION: 0x0007dbd0 ?FeProfileMenuKey@@YAXPAVC_vt_003ABEF4@@H@Z (NONMATCHING all blocks, tables, registers match except state 5: the game's `key==0x31` there is `jmp 0x7dc09` into the state-0/0x31 block (state=2; close prompt), ours a 0x20-byte inline copy; so later offsets shift; tried: goto into the 0x31 label (compiler moves the shared block to the end and hoists state=2), goto to a shared close-prompt label for state 6/0x32, separate vs grouped 0x32/0x36-0x39 arms (dword table needs separate), mode local for the EDI constant; esc106: switch(key) form for case 5, `state = key - 0x2F`, case 5 falling into case 0 / goto to the case-0 key switch (score 42: jump threaded but the check is laid out before the dispatch, not after case 0); ours DOES cross-jump case 6/0x32's partial tail into the 0x31 block, only the whole-block copy stays; fixed: slot byte loaded before the state=9/0xF stores (B33/B38); best score 59 with this natural form)
 // Profile/save menu key handler (key=EAX, screen=ECX; called with g_screenMgr.m_s1810 from
 // 0x68620): a two-level switch on the screen's state and the key, moving to the next state, opening
 // the prompt boxes and calling the state setup (0x7D8B0).
@@ -171,11 +171,11 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
         }
         return;
     case 5:
-        if (key == 0x31) {
-            state = 2;
-            if (g_widgetMgr.m_w68F0.m_active)
-                g_widgetMgr.m_w68F0.Release();
-        }
+        if (key != 0x31)
+            return;
+        state = 2;
+        if (g_widgetMgr.m_w68F0.m_active)
+            g_widgetMgr.m_w68F0.Release();
         return;
     case 2:
         switch (key) {
@@ -192,12 +192,14 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
         case 0x35:
             state = 7;
             return;
-        case 0x34:
+        case 0x34: {
+            char slot = *((char *)screen + 0x1C);
             state = 9;
-            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            ((char *)&g_options)[0x3F] = slot;
             mode = 5;
             FeProfileMenuSetup(mode, screen);
             return;
+        }
         case 0x32:
             state = 0xD;
             if (g_widgetMgr.m_w68F0.m_active)
@@ -213,12 +215,14 @@ void FeProfileMenuKey(C_vt_003ABEF4 *screen, int key)
             FeProfileMenuSetup(mode, screen);
             SwitchSaveFlow();
             return;
-        case 0x3B:
+        case 0x3B: {
+            char slot = *((char *)screen + 0x1C);
             state = 0xF;
-            ((char *)&g_options)[0x3F] = *((char *)screen + 0x1C);
+            ((char *)&g_options)[0x3F] = slot;
             mode = 0xC;
             FeProfileMenuSetup(mode, screen);
             return;
+        }
         }
         return;
     case 3:

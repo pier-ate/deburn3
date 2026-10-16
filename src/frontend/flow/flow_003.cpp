@@ -217,7 +217,9 @@ void __stdcall FlowStepA(C_vt_003AC15C *state);     // 0x64BD0 (switch on m_step
 void __stdcall FlowStepB(C_vt_003AC15C *state);     // 0x655A0 (switch on m_stepB)
 void __stdcall FlowStepC(C_vt_003AC15C *state);     // 0x65BF0 (switch on m_stepC)
 
-// FUNCTION: 0x000649e0 ?OnMessage@C_vt_003AC15C@@UAEXHHHH@Z (NONMATCHING all code matches except block layout: the game keeps the shared FlowRequestState(this) tail right after the NOTIFY arm (the ENTER arm's !g_fe_463CE5 test jumps back to it), we merge the two calls into the last copy at the end of the ENTER arm; tried: case order swapped, goto label in the NOTIFY copy, trailing call after the switch (moves this to ESI), dispatch if-chain vs switch)
+// FUNCTION: 0x000649e0 ?OnMessage@C_vt_003AC15C@@UAEXHHHH@Z
+// esc106: the ENTER arm's FlowRequestState copy is an if/else arm falling to the end (no `return`), like the
+// NOTIFY copy, so the two merge at the NOTIFY one (laid out first); with `return` ours kept the ENTER copy.
 // The race-award flow state (g_menuFlow+0x260). Entering it (from the awards, +0x948, or from any
 // other state) picks which step machine runs; a finished one applies the profile and moves on.
 void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
@@ -237,30 +239,30 @@ void C_vt_003AC15C::OnMessage(int msg, int a, int b, int c)
         g_fe_464015 = true;
         if (!g_fe_463CE5) {
             FlowRequestState((CFlowCtx2D *)this);
-            return;
-        }
-        if (g_fe_463D50 || g_fe_463CE9)
-            s->m_mode = 2;
-        else if ((g_fe_463C98 & 8) || g_fe_463CE8)
-            s->m_mode = 0;
-        else
-            s->m_mode = 1;
-        s->m_stepA = 0;
-        s->m_stepB = 0;
-        s->m_stepC = 0;
-        s->m_28 = -1;
-        s->m_2c = 0;
-        s->m_2e = 0;
-        switch (s->m_mode) {
-        case 2:
-            FlowStepC(this);
-            break;
-        case 1:
-            FlowStepB(this);
-            break;
-        default:
-            FlowStepA(this);
-            break;
+        } else {
+            if (g_fe_463D50 || g_fe_463CE9)
+                s->m_mode = 2;
+            else if ((g_fe_463C98 & 8) || g_fe_463CE8)
+                s->m_mode = 0;
+            else
+                s->m_mode = 1;
+            s->m_stepA = 0;
+            s->m_stepB = 0;
+            s->m_stepC = 0;
+            s->m_28 = -1;
+            s->m_2c = 0;
+            s->m_2e = 0;
+            switch (s->m_mode) {
+            case 2:
+                FlowStepC(this);
+                break;
+            case 1:
+                FlowStepB(this);
+                break;
+            default:
+                FlowStepA(this);
+                break;
+            }
         }
         break;
 

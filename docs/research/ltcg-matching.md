@@ -3472,3 +3472,39 @@ HarnessEntry instead of the FE_ALIGNED_FRAME AlignedHelper (C_vt_003AB500: E47B0
 the stack, the game has this=EDX, index=ECX, third=EAX), and moving camera_003's CVec2 locals out of HarnessEntry
 (GetLayoutBoxEndAt 0x1588A0 keeps index on the stack; its game caller 0xE12D0 is 16-aligned too, so R11 as
 "any aligned caller above limits to two scratch params" does not hold for W-class callees).
+
+## esc106: block-by-block work on big near-misses (tools/blockdiff.py)
+
+Trial of blockdiff on 8 functions (5 with differing blocks, 3 flagged "mapping-only"). 3 MATCH (+1 look-alike),
+1 halved, 2 unchanged.
+
+1. **Which merged epilogue goes last = the function's last statement.** In a bool function whose `return false`
+   copies are tail-merged, the game laid the merged false epilogue inline at its first user and ended with the
+   true epilogue. Ours put the false epilogue last because the source ended `if (linked) return true; return
+   false;`. Ending with `return true;`, the earlier exits as early `return false`s and the loop's hit as `goto` to
+   that final `return true` matched Func_1E1A0 0x1E1A0 (64 -> 0) and its look-alike Func_1E2B0 0x1E2B0 (5 blocks
+   -> 0; it also needed an index loop `for (k = 0; k < 4; k++) keys[k]`, not a pointer loop). `return a == b` gives
+   setcc and `if (!(a == b)) return false; return true;` lets the compiler fold it the same way: only the goto
+   form keeps the `cmp; jne false` + true epilogue.
+2. **Identical tails: a `return` inside one copy stops the early merge; copies that fall to the end merge at
+   the LAST one in source order.** OnMessage 0x649E0: the ENTER arm's `FlowRequestState(this); return;` and the
+   NOTIFY arm's (falls out of the switch) stayed separate in ours, and the cross-jump then kept the ENTER copy.
+   Writing the ENTER test as `if (!g) FlowRequestState(this); else { ... }` (both copies fall to the end) merged
+   them at the NOTIFY copy, which is laid out first (MATCH, with a stand-in ICF fix: CEventRequest::Start and
+   ApplyProfile folded into one function; tryfn printed "new X <- orig A and B"). The same experiment on
+   FeProfileMenuKey 0x7DBD0 (case 5 `break` instead of `return`) merged the 0x31 copies, but at case 5's position
+   (last in source), where the game keeps case 0's (first): that one is still the late cross-jump of esc33.
+3. **A store through a second base pointer defeats store-to-load forwarding.** InitEngine 0x1CA350: the game
+   reloads `ls->m_obj` after zeroing the listener head (`mov [edi+0x10],eax; mov [edi],0; mov [edi+4],0; mov
+   eax,[edi+0x10]`); ours forwarded EAX and moved the pushes above the stores. Zeroing the head through a
+   this-based pointer (`int *head = (int *)((char *)this + 0x520); head[0] = head[1] = 0`) instead of `ls`
+   produced the reload, and codegen still uses EDI (80 -> 42). Storing m_obj through `this` instead gives the
+   reload but with an `[esi+0x530]` operand (59).
+4. **Load order before stores:** `mov dl,[esi+0x1c]` before `mov [esi+4],9` = the byte read into a local before
+   the state store (`char slot = screen[0x1C]; state = 9; g_options[0x3F] = slot;`): 0x7DBD0 B38 identical, B33
+   still a DL/AL tie.
+
+Blockdiff itself: useful when the function has many blocks (all four of the gains above came from reading
+1-3 differing blocks); not useful when one block holds most of the code (SubjectEye 0x162D70: one 69-instruction
+block, InitEngine: 83 of 95 instructions in B0; there the diff is the plain instruction diff). Its
+"mapping-only" flag came from a stale build/reports/scores.tsv: 0x170100, 0xB31D0, 0xFC420 were harness MATCH.

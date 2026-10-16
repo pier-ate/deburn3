@@ -376,9 +376,7 @@ void *volatile harness_escape_cl[] = {&g_audio3F7B90};
 
 // p137_aud: InitEngine (0x1CA350) callees and globals.
 int g_audio3F7B84 = -1, g_audio3F7B88 = -1, g_audio3F7B8C = -1;
-extern "C" SListenerObj *AudioCreateListenerObj(int a, int b, int c) { g_sink = a + b + c; g_fp(); return (SListenerObj *)g_esc; }
-extern "C" void AudioAttachEffects(void *effects, SListenerObj *l) { g_esc = effects; g_esc = l; g_fp(); }
-PIN_FUNC(AudioCreateListenerObj); PIN_FUNC(AudioAttachEffects);
+// AudioCreateListenerObj / AudioAttachEffects: harness/cg1/audio/audioengine.listener.nogl.cpp (outside LTCG).
 extern "C" void Rw1FBE70(void *effects, void *handles, int count) { g_esc = effects; g_esc = handles; g_cs1 = count; g_fp(); }
 PIN_FUNC(Rw1FBE70);
 // m15: CSoundBankList::Init 0x1C9B30 is the real body (src); its callees.
