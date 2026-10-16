@@ -1130,19 +1130,20 @@ struct CResetCar
     CResetRacer  *m_racer;              // +0x1568
 };
 
-// FUNCTION: 0x00106150 (NONMATCHING scheduling only: the second `m_212 = 0` comes after the flags byte store and `lea edx` in the game, ours hoists it above them (as 0x104840), and `pop edi` sits before the racer's +0x19C0 store; tried: m_212 before/after/between the memset, hoisted p160 local, racer local)
+// FUNCTION: 0x00106150 (NONMATCHING scheduling only: the second `m_212 = 0` is stored after the flags byte store in the game, ours stores it before; sv80_08 fixed the rest with ZeroForcesV, an `int slot` copy of m_218, and an __m128 zero with .v stores (57 -> 7); tried: m_212 before/after/between the memset, p160 local moved after the stores (8), no p160 local; suspect: store-scheduling tie between two byte stores; best score 7)
 void CPlayerCar::Func_106150()
 {
     CResetCar *c = (CResetCar *)this;
     CVtCar *v = (CVtCar *)this;
     c->m_1550 = false;
     if (c->m_210) {
-        g_racerTimers[c->m_218].timeLeft = -1.0f;
-        Func_114D10((CEntityTable *)&g_carMgr, c->m_218);
+        int slot = c->m_218;
+        g_racerTimers[slot].timeLeft = -1.0f;
+        Func_114D10((CEntityTable *)&g_carMgr, slot);
     } else if (((CSessionModeV44 *)*(void **)((char *)g_session + 0x1B8))->Slot44()) {
         ((CEntityTable *)&g_carMgr)->ResetRacerSlot(c->m_racer->m_19BC);
     }
-    ZeroForces();
+    ZeroForcesV();
     m_1160 = 0;
     m_198 = 0;
     m_212 = 0;
@@ -1155,15 +1156,15 @@ void CPlayerCar::Func_106150()
     CVec4 *p160 = &v->m_160;
     m_flags1353 |= 0x1F;
     m_212 = 0;
-    CVec4 z(_mm_setzero_ps());
+    __m128 z = _mm_setzero_ps();
     memset(p160, 0, 0x60);
     v->m_190 = 0;
     v->m_198 = 0;
     m_1524 = 0;
-    v->m_170 = z;
+    v->m_170.v = z;
     v->m_194 = 0.0f;
     CResetRacer *r = c->m_racer;
-    *p160 = z;
-    r->m_19C0 = z;
-    r->m_19D0 = z;
+    p160->v = z;
+    r->m_19C0.v = z;
+    r->m_19D0.v = z;
 }
