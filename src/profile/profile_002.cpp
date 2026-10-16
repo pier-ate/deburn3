@@ -407,7 +407,14 @@ void __stdcall MergeResults(SResultTable *dstTable, int mode, const SResultTable
     }
 }
 
-// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; suspect: typed field access via CRacer progress.slot / +0x1768 field, or caller SubmitRaceRecords shape; best score 4)
+// Points of the player plus the other racer's (team events).
+static inline int TeamScore(int player)
+{
+    CRacer *me = &g_raceState.racerPool[player];
+    return me->progress.score + g_raceState.racers[me->progress.slot == 0]->progress.score;
+}
+
+// FUNCTION: 0x0001edb0 (NONMATCHING only reg choice: racer ptr/sum in edx/ecx vs ecx/edx; tried: add order, locals split, idx hoist, byte vs int index; m35: racer pointer local + racer value first in the sum: unchanged 4 lines; sv40: sum split into two statements, ternary index, named other-index local, two value locals: all score 4; sv64: typed CRaceProgress::score/slot, !slot, other-first sum, TeamScore inline helper: all 4, ternary/if index/bool local/swapped arms worse; suspect: allocator tie or caller SubmitRaceRecords shape; best score 4)
 // Submit this player's result for an event; true if it ranked.
 bool SubmitEventResult(int mode, int player, SEventRecords *ev)
 {
@@ -415,8 +422,7 @@ bool SubmitEventResult(int mode, int player, SEventRecords *ev)
     if (mode == 1) {
         if (g_fe_463D4E)
             return false;
-        InsertResult((SResultTableV *)&ev->results,
-                     *(int *)((char *)&g_73B938 + idx) + *(int *)((char *)g_raceState.racers[((char *)g_raceState.racerPool + 0x19bc)[idx] == 0] + 0x1768), player, 3);
+        InsertResult((SResultTableV *)&ev->results, TeamScore(player), player, 3);
         for (int i = 0; i < 5; i++)
             if (ev->results.rows[i].player == player)
                 return true;
