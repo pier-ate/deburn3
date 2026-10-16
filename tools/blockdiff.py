@@ -1,6 +1,8 @@
 """Block-level diff of one function: which basic blocks already match the original, and which differ.
 
 usage: python tools/blockdiff.py <va> [--src FILE] [--rows N] [--all]
+       python tools/blockdiff.py --scan [OUT.tsv]     (every NONMATCHING function in build/reports/scores.tsv,
+                                                       one build per TU -> build/reports/blockscan.tsv)
 
 A big NONMATCHING function's instruction diff runs to hundreds of rows, and a short session fixes the first
 mismatch and runs out of turns (2026-10-16: 812 of 1392 NONMATCHING functions differ in instruction count). This
@@ -74,7 +76,100 @@ def block_score(a, b, ao, bo, oimg, nimg):
     return d[-1][-1]
 
 
+def scan(out_path, jobs=4):
+    """--scan: one summary line per NONMATCHING function in build/reports/scores.tsv (each TU built once), sorted
+    by the share of identical blocks: va, score, size, blocks identical/total, mapping-only flag, TU."""
+    import collections
+    from concurrent.futures import ThreadPoolExecutor
+    by_tu = collections.defaultdict(list)
+    for l in open(os.path.join(ROOT, "build", "reports", "scores.tsv"), encoding="utf-8"):
+        p = l.rstrip("\n").split("\t")
+        if p and p[0].isdigit():
+            by_tu[p[3].replace("\\", "/")].append((int(p[1], 16), int(p[0]), int(p[2])))
+    orig = Xbe(repo_paths.orig("default.xbe"))
+    ostarts = harness.original_function_starts()
+
+    def one(tu):
+        src = os.path.join(ROOT, "src", tu)
+        rows = []
+        try:
+            ctx = build_ctx(src)
+        except Exception as e:   # (a TU that does not build)
+            return [f"{va:#010x}\t{sc}\t{size}\t?\t?\tbuild failed: {str(e)[:60]}\t{tu}" for va, sc, size in by_tu[tu]]
+        for va, sc, size in by_tu[tu]:
+            r = analyze(va, ctx, orig, ostarts)
+            if r is None:
+                rows.append(f"{va:#010x}\t{sc}\t{size}\t?\t?\tnot found\t{tu}")
+                continue
+            nsame, nb_o, nb_n = r["same"], r["ob"], r["nb"]
+            flag = "mapping-only" if nsame == nb_o == nb_n else ""
+            rows.append(f"{va:#010x}\t{sc}\t{size}\t{nsame}\t{nb_o}\t{flag}\t{tu}")
+        return rows
+
+    with ThreadPoolExecutor(jobs) as ex:
+        lines = [l for rs in ex.map(one, sorted(by_tu)) for l in rs]
+    def key(l):
+        p = l.split("\t")
+        return -(int(p[3]) / int(p[4])) if p[3].isdigit() and p[4].isdigit() and int(p[4]) else 1
+    lines.sort(key=key)
+    with open(out_path, "w") as f:
+        f.write("va\tscore\tsize\tblocks_same\tblocks\tflag\ttu\n" + "\n".join(lines) + "\n")
+    mo = sum("mapping-only" in l for l in lines)
+    half = sum(1 for l in lines if key(l) <= -0.5)
+    print(f"{len(lines)} functions: {mo} mapping-only (every block identical), {half} with at least half their blocks "
+          f"identical -> {os.path.relpath(out_path, ROOT)}")
+
+
+def build_ctx(src):
+    rel = os.path.relpath(src, os.path.join(ROOT, "src"))
+    base = os.path.join(ROOT, "harness", os.path.splitext(rel)[0])
+    cases = [src, base + ".drv.cpp"] + sorted(glob.glob(base + ".*.cpp"))
+    cases = [c for i, c in enumerate(cases) if os.path.exists(c) and c not in cases[:i]]
+    relc = os.path.relpath(os.path.abspath(cases[0]), ROOT)
+    outdir = os.path.join(ROOT, "build", "harness", os.path.splitext(relc)[0].replace(os.sep, "__").replace("/", "__"))
+    dll, mapf = harness.build(cases, tryfn.FLAGS, outdir)
+    pbase, tva, text = harness.pe_text(dll)
+    syms = harness.map_symbols(mapf)
+    return dict(targets=harness.find_targets(cases), pbase=pbase, tva=tva, text=text, syms=syms,
+                nstarts=sorted(set(syms.values())))
+
+
+def analyze(va, ctx, orig, ostarts):
+    """Block pairing and scores for one function in a built TU, or None if it is not there."""
+    name = next((nm for v, nm in ctx["targets"] if int(v, 16) == va), None)
+    syms = ctx["syms"]
+    cand = [s for s in syms if name and name in s]
+    if len(cand) > 1 and name in syms:
+        cand = [name]
+    if len(cand) != 1:
+        return None
+    sva = syms[cand[0]]
+    o_end = next((f for f in ostarts if f > va), None)
+    o = harness.func_insns(harness.orig_code(orig, va, o_end), va, o_end)
+    n = harness.func_insns(ctx["text"][sva - ctx["tva"]:], sva, next((v for v in ctx["nstarts"] if v > sva), None))
+    if not o or not n:
+        return None
+    oimg, nimg = (orig.base, orig.base + orig.hdr["size_image"]), (ctx["pbase"], ctx["pbase"] + 0x1000000)
+    olo, ohi = o[0].address, o[-1].address + o[-1].size
+    nlo, nhi = n[0].address, n[-1].address + n[-1].size
+    oa = [(norm(x, olo, ohi), x.mnemonic, x.size) for x in o]
+    na = [(norm(x, nlo, nhi), x.mnemonic, x.size) for x in n]
+    ob, nb = blocks(o), blocks(n)
+    sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
+    sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
+    same = 0
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        for i, j in zip(range(i1, i2), range(j1, j2)):
+            if block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
+                same += 1
+    return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0])
+
+
 def main():
+    if "--scan" in sys.argv:
+        out = sys.argv[sys.argv.index("--scan") + 1] if len(sys.argv) > sys.argv.index("--scan") + 1 else \
+            os.path.join(ROOT, "build", "reports", "blockscan.tsv")
+        return scan(out)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     src = sys.argv[sys.argv.index("--src") + 1] if "--src" in sys.argv else None
     if src:
