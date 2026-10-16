@@ -21,7 +21,7 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@ (NONMATCHING only store scheduling in the id==-1 arm: the game stores help.list.pos after `push 1` and the text pointer in EAX before `push list`/`mov ebx,help`, and the m_state/m_count/pos/last stores before the ListBuddies argument pushes; ours reorders both; tried: pos/text/count store orders, text local, cell loop as indexed/pointer walk (pointer walk matches))
+// FUNCTION: 0x000a4900 ?Activate@COnlineScreen3AC08C@@ (NONMATCHING id==-1 arm: help text loaded into EDX not EAX and stored after `push list`, `lea esi,list` scheduled earlier, the game's `mov ecx,&m_lobby` for ListBuddies missing - the harness ListBuddies stand-in never reads `this`; tried: CFeListPos *list pointer for pos/count (50->36, gives the game's lea esi/[esi]/[esi+2]), help pointer local (neutral), stand-in reading this via shift (pushes this, worse) / PIN_METHOD (BuddyListCb type not visible in act.cpp); suspect: stand-in convention of ListBuddies - use the real body or a pinned thiscall stand-in; best score 36)
 // Makes this the current screen: the row text buffers and title, then either lists the buddies
 // (room id -1: the Xbox Live friends), or shows the leave prompt / selects room `a`.
 bool COnlineScreen3AC08C::Activate(int a, bool c)
@@ -51,21 +51,23 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x6C]);
     g_widgetMgr.m_w0000.Open(0);
     if (a == -1) {
-        g_fe_46889C.text = g_textBank->strings[0x6F];
-        g_fe_46889C.list.pos = 0;
-        g_fe_46889C.list.count = 1;
-        g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 1);
+        CFeHelpText *help = &g_fe_46889C;
+        help->text = g_textBank->strings[0x6F];
+        help->list.pos = 0;
+        help->list.count = 1;
+        g_widgetMgr.m_w0D08.SetHelp(help, 80.0f, &help->list, 1);
         g_widgetMgr.m_w0A7C.Refresh();
         g_widgetMgr.m_w5D60.Show();
         g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
+        CFeListPos *list = (CFeListPos *)&m_pos;
         m_state = 1;
         m_count = 0;
-        m_pos = 0;
-        m_last = 1;
+        list->pos = 0;
+        list->count = 1;
         m_filled = 0;
         m_timer = 0;
         g_netSession.m_lobby.ListBuddies(OnlineListEntryCb, this);
-        g_widgetMgr.m_w0C8C.Setup((CFeListPos *)&m_pos, (CMenuItem *)m_cells);
+        g_widgetMgr.m_w0C8C.Setup(list, (CMenuItem *)m_cells);
         return true;
     }
     m_04 = a;
