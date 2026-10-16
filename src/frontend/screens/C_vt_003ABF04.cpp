@@ -372,7 +372,7 @@ void COnlineScreen3ABF84::PollPrompts()
     }
 }
 
-// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape, inline &RawAt args, stand-in use order, one __int64 zero store, int vs unsigned stores; suspect: register tie-break from context outside the body, same in PollCountdown 0x8AB50; best score 2)
+// FUNCTION: 0x0008b180 (NONMATCHING two instructions: the lea of this+8 goes through ECX/push ECX where the game uses EDX; tried: pointer locals in all orders incl. the matched PollPrompts c/d/b shape, inline &RawAt args, stand-in use order, one __int64 zero store, int vs unsigned stores, the shared block as a static __forceinline helper (same 2), ECB60 stand-in with an aligned CVec2 frame (4, lost 2 MATCHes); suspect: register tie-break from the real callees' clobber sets (real CCC90/ECB60 not linked), same in PollCountdown 0x8AB50; best score 2)
 // Clears the detail text box of the screen when the player pressed back.
 void COnlineScreen3ABF84::ResetDetail(const COnlinePlayerInput *player)
 {
