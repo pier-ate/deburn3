@@ -3583,3 +3583,47 @@ no t local (54), `(float)(k * 2)` (46).
 
 Tool note: `tryfn --variants --apply-best` drops the comment lines between the `// FUNCTION:` line and the
 definition (it replaces the whole annotated block); re-add the description after applying.
+
+## esc109: block-level matching, fourth batch
+
+Yield: 0x21D60, 0x7EC80, 0x938C0 MATCH; 0x59850 59 -> 19; 0x164DB0 (Reach, the callee of 0x164C80) 84 -> 52.
+
+**Tail calls and pointer capture (0x21D60 C_vt_003AADFC::OnMessage).** The game's two
+`g_saveFlow.m_current->OnMessage(NOTIFY, ctx, 4|0, 0)` arms are tail calls that overwrite the caller's own four
+incoming argument slots (`mov [esp+0x10],0; mov [esp+0xc],4; mov [esp+8],eax; mov [esp+4],5; jmp [edx]`).
+The same function passes `&msg` (an incoming slot) to CSaveDevice::Poll. Ours did `push..; call [edx]; ret 0x10`.
+A tail call that reuses the slots is legal only if no pointer into the frame can still be live, so LTCG has to
+see that Poll does not capture its `outSize` pointer. Experiments (harness/profile/profiles.drv.cpp):
+- passing 0 instead of `&msg` gives the tail calls at once (score 35, register differences only);
+- the Poll stand-in had `CONV_STACK(outSize)` (`const void *p = &outSize`), which counts as capture: no tail call;
+- `CONV_STACK_ASM(outSize)` (dead inline asm naming it) also blocks the tail call;
+- dropping the pin gives the tail calls, but outSize moves to EDX (R3);
+- keeping it on the stack by USE matches: one store `*outSize = r;` after the stand-in's last call (R2 "used
+  once after a call"). The real Poll stores through it on one path after calls. All 9 functions of the TU MATCH.
+Rule: a stand-in pointer parameter that a caller fills with `&local`/`&param` must not be pinned with
+CONV_STACK/asm when the original caller tail-calls (or otherwise treats the frame as non-escaping); shape its
+convention by use instead. Other stand-ins pin pointer params with CONV_STACK in about 2000 places; only
+callers that tail-call after passing a frame address are affected. A batch could look for them: game `jmp [reg]`
+or `jmp <fn>` after a `lea r,[esp+N]` argument in the same function, ours `call; ret`.
+
+**esc108's chain rule, two more matches.** 0x7EC80 C_vt_003AC09C::Slot0 (52 -> 0) and its look-alike 0x938C0
+COnlineScreen3ABF94::PollPageInput (lookalike 0.707, 59 -> 0): the shared `g_sfx.Play(...)` tail sits after the
+first arm and the later arms jump back to it. Write the button dispatch as one if / else if chain, each arm
+with its own Play call and no `return` (the pad loops keep theirs inside the final else). In 0x938C0 this
+replaces a `goto playBack` into the first arm. Chaining only the arms that share the tail matches too.
+
+**Store order through a second pointer, again (0x59850 CSpeedWidget::Init, 59 -> 19).** esc107's rule fixed B12:
+`float *uv = &bar->u; uv[0] = ..; uv[1] = ..;` keeps the u/v stores before the pos/size stores. In B13 the
+`m_numberPos` y-then-x stores need x and y computed into locals first and y stored through `float *npy`. The
+XMM numbers are still left: the game has y=XMM0, x=XMM1, ours the reverse, and the declaration order changes nothing.
+
+**Not solved.**
+- 0x164C80: the callee Reach 0x164DB0 has this=ESI with pa/pb on the stack in the game. Ours gives the register
+  to pa and pushes `this`, with any pin. Without CONV_STACK(pa), and with `m_dir` read in the d3 line instead of
+  the loop's dir copy, Reach goes 84 -> 52 but the swap stays.
+- 0x76110: the game re-aligns (`and esp,-16; sub esp,8`) and ours pads (`push ecx`). The FeFaderBegin helper with
+  CONV_ALIGN16_OBJ removes the frame entirely (61).
+- 0x3A840: _MM_TRANSPOSE4_PS + `((r2 + r3) + r1) + r0` 54 -> 51; the row-0 hoist into XMM7 stays.
+- 0x1BB6B0: a test-before-pointer form (`if (*(int *)(g + i*0x64 + 0x1c0)) { char *player = ..`) reorders the
+  blocks (136) or worsens the registers (76).
+- 0xC5670: moving `m_active = false` or re-reading m_layer did not change the prologue order (48-52).

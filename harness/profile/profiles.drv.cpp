@@ -66,13 +66,12 @@ BOOL CSaveDevice::FindSave(const char *name)
 // 0x1B4CF0 stand-in: this=ECX, mode=EAX (switch on it first), outSize on the stack, ret 4.
 int CSaveDevice::Poll(int mode, DWORD *outSize)
 {
-    CONV_STACK(outSize);
+    // outSize stays on the stack by use (stored once, after a call), not by taking its address:
+    // CONV_STACK/asm make the pointer look captured, which stops the callers' tail calls (0x21D60).
     int r;
     switch (mode) {
     case 0:
         r = m_current->m_state;
-        if (outSize)
-            *outSize = m_current->m_size;
         break;
     case 1:
         r = m_current->m_error;
@@ -84,6 +83,7 @@ int CSaveDevice::Poll(int mode, DWORD *outSize)
     }
     m_state = r;
     g_fpS();                        // the real Poll calls out (clobbers ECX): callers reload it (0x22121)
+    *outSize = r;                   // compiled only, never run (Poll(1, 0) would write through null)
     return r;
 }
 void *volatile g_flowEscape[] = { &g_saveFlow, &g_saveDevice };

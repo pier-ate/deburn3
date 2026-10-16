@@ -302,12 +302,9 @@ void ShowSaveMessage(SNameEntryFlow *s, int kind)
     g_widgetMgr.m_w0D80.Func_D4700(0x109, 3);
 }
 
-// FUNCTION: 0x0007ec80 ?Slot0@C_vt_003AC09C@@UAEXXZ (NONMATCHING)
-// Only the block layout of the shared left/right cue differs: the game places it right after the CE080 call
-// (the CE140 arm jumps back to it), we place it after the CE140 arm (same as 0xABB90); all else agrees.
-// Tried: goto label (forward and backward into the left arm), cue written in each arm, if/else-if + one cue,
-// `CSfxPlayer *s = &g_sfx` copy in either arm, float local in one arm: all score 52 (IL-identical tails, esc33).
-// Suspect: copies that differed in the original source until late (esc33); best score 52.
+// FUNCTION: 0x0007ec80 ?Slot0@C_vt_003AC09C@@UAEXXZ
+// The game merges the left/right cue tails at the FIRST copy (the CE140 arm jumps back): one if / else if
+// chain with no `return` in the arms (esc108 rule; esc109).
 // The page menu of the name-entry keyboard (screen phase 5): the d-pad moves the page cursor,
 // accept selects, the page buttons switch pages and back leaves the screen.
 void C_vt_003AC09C::Slot0()
@@ -317,67 +314,55 @@ void C_vt_003AC09C::Slot0()
     if (g_race.input.MenuLeft(0)) {
         g_widgetMgr.m_w0F40.Func_CE080();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (g_race.input.MenuRight(0)) {
+    } else if (g_race.input.MenuRight(0)) {
         g_widgetMgr.m_w0F40.Func_CE140();
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (g_race.input.MenuUp(0)) {
+    } else if (g_race.input.MenuUp(0)) {
         g_widgetMgr.m_w0F40.Func_CE200();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_race.input.MenuDown(0)) {
+    } else if (g_race.input.MenuDown(0)) {
         g_widgetMgr.m_w0F40.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_race.input.MenuAccept(0)) {
+    } else if (g_race.input.MenuAccept(0)) {
         C_vt_003AB5A8 &w = g_widgetMgr.m_w0F40;
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed12(0)) {
+    } else if (g_race.input.MenuPressed12(0)) {
         g_widgetMgr.m_w0F40.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed13(0)) {
+    } else if (g_race.input.MenuPressed13(0)) {
         g_sfx.PlayKbSelect();
         g_widgetMgr.m_w0F40.SelectPage2();
-        return;
-    }
-    CPad *pads[kNumPads];
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool hit = false;
-        if (p)
-            hit = p->menu.rep[14].pressed != 0;
-        if (hit) {
-            g_sfx.PlayKbSelect();
-            g_widgetMgr.m_w0F40.SelectPage3();
-            return;
+    } else {
+        CPad *pads[kNumPads];
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool hit = false;
+            if (p)
+                hit = p->menu.rep[14].pressed != 0;
+            if (hit) {
+                g_sfx.PlayKbSelect();
+                g_widgetMgr.m_w0F40.SelectPage3();
+                return;
+            }
         }
-    }
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool hit = false;
-        if (p)
-            hit = p->menu.rep[15].pressed != 0;
-        if (hit) {
-            g_sfx.PlayKbSelect();
-            g_widgetMgr.m_w0F40.SelectPage4();
-            return;
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool hit = false;
+            if (p)
+                hit = p->menu.rep[15].pressed != 0;
+            if (hit) {
+                g_sfx.PlayKbSelect();
+                g_widgetMgr.m_w0F40.SelectPage4();
+                return;
+            }
         }
-    }
-    if (g_race.input.MenuBack(0)) {
-        g_sfx.PlayKbDelete();
-        Func_7EF80();
+        if (g_race.input.MenuBack(0)) {
+            g_sfx.PlayKbDelete();
+            Func_7EF80();
+        }
     }
 }
 

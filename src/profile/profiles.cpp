@@ -17,7 +17,10 @@ void C_vt_003AAE18::OnMessage(int, int, int, int)
 {
 }
 
-// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z (NONMATCHING only the two `m_current->OnMessage(NOTIFY, ctx, 4|0, 0)` arms: the game tail-calls them (patches the four incoming argument slots, `jmp [edx]`), here push + call + ret; block layout, jump table and the Notify calls match; tried: return-form, pointer local for the out-size, if/else order)
+// FUNCTION: 0x00021d60 ?OnMessage@C_vt_003AADFC@@UAEXHHHH@Z
+// The two m_current->OnMessage arms are tail calls that patch the four incoming argument slots
+// (`jmp [edx]`): only legal because LTCG sees that Poll does not capture &msg (esc109: the Poll
+// stand-in's CONV_STACK(outSize) made it look captured).
 // Save-flow state that polls the device (the poll's out-size reuses the message argument): the
 // flow is told how a failed poll ended.
 void C_vt_003AADFC::OnMessage(int msg, int context, int a, int b)

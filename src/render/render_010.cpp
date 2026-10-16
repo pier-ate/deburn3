@@ -39,7 +39,7 @@ static __forceinline T &F(const void *base, int offset)
     return *(T *)((char *)base + offset);
 }
 
-// FUNCTION: 0x0003A840 (NONMATCHING prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for)
+// FUNCTION: 0x0003A840 (NONMATCHING prologue, range tests, calls and loop shape match; the 4x4 product loop hoists matrix rows 0,2,3 into XMM5-7 where the game hoists only rows 2,3 (XMM6/7) and keeps row 0/1 loads in the loop, so the shuffle registers and the loop-head pad differ; tried: lo/hi shuffle order x2, a0..a3 mul order, zero-store order, dir/eye slot sharing (block scope), guard-then-for vs for; esc109: _MM_TRANSPOSE4_PS + ((r2 + r3) + r1) + r0 54 -> 51, r0 + (r1 + (r2 + r3)) 54, a0-first mul order 56; the row-0 hoist stays)
 // CLightVolume::DrawInstances. Draw `count` instances of the volume's mesh, one 4x4 world matrix each.
 // stdcall (lv, count, mats, all), ret 0x10. Range test against the eye gm+0x660 (rangeMode 1: only
 // within near, 2: only beyond near; always within far), a half-space test against the view axis
@@ -83,17 +83,8 @@ void __stdcall LightVolumeDrawInstances(CLightVolume *lv, char count, const floa
             __m128 a0 = _mm_mul_ps(M.row[0].v, vp.v);
             __m128 a2 = _mm_mul_ps(M.row[2].v, vp.v);
             __m128 a3 = _mm_mul_ps(M.row[3].v, vp.v);
-            __m128 lo01 = _mm_shuffle_ps(a0, a1, 0x44);
-            __m128 hi01 = _mm_shuffle_ps(a0, a1, 0xEE);
-            __m128 lo23 = _mm_shuffle_ps(a2, a3, 0x44);
-            __m128 hi23 = _mm_shuffle_ps(a2, a3, 0xEE);
-            __m128 z = _mm_shuffle_ps(hi01, hi23, 0x88);
-            __m128 w = _mm_shuffle_ps(hi01, hi23, 0xDD);
-            __m128 y = _mm_shuffle_ps(lo01, lo23, 0xDD);
-            __m128 zw = _mm_add_ps(z, w);
-            __m128 x = _mm_shuffle_ps(lo01, lo23, 0x88);
-            __m128 yzw = _mm_add_ps(y, zw);
-            out[i].v = _mm_add_ps(x, yzw);
+            _MM_TRANSPOSE4_PS(a0, a1, a2, a3);
+            out[i].v = _mm_add_ps(_mm_add_ps(_mm_add_ps(a2, a3), a1), a0);
         }
         D3DDevice_SetVertexShaderConstant4(0x70, out);
         const char *vb = (const char *)lv->vertexBuffer;

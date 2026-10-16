@@ -8,7 +8,7 @@
 static float kBarHeight = 27.0f;        // 0x0054FCCC
 static float kUnitHeight = 27.0f;       // 0x0054FCDC
 
-// FUNCTION: 0x00059850  (NONMATCHING: scheduling only: the bar u/v stores around the pos computation, numberPos.x computed before the y store, and g_hudFont kept in ESI instead of reloaded; tried: u/v store swap, CHudSprite::Place for the bar (both neutral), one CVec2 ctor for numberPos (worse 76); suspect: the game reloads g_hudFont after the second Lerp asm, ours CSEs it across: Lerp/asm shape or numberPos written through another helper; best score 59)
+// FUNCTION: 0x00059850  (NONMATCHING: esc109 59 -> 19: the bar u/v stores through their own `float *uv` pointer keep source order (esc107 rule, B12 now identical), numberPos.y through `float *npy` with x/y computed first keeps the y-then-x stores; left (B13): g_hudFont goes to ESI (game ECX) and x takes XMM0 (game y=XMM0, x=XMM1, the 0x3A55F8 load between the two stores); tried: x/y declaration order, y local only, x local only (20), one CVec2 ctor (76), u/v store swap, CHudSprite::Place for the bar)
 bool CSpeedWidget::Init(int player, int anchor, int flags)
 {
     CHudWidget::Init(1, player, 3, 1, anchor, flags);
@@ -34,8 +34,9 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     float texel = 1.0f / ((g_hudGridRight - g_hudGridLeft) * 32.0f);
     float u = texel * 38.0f;
     float v = texel * 19.0f;
-    bar->u = u * size.y / size.x;
-    bar->v = v * size.y / size.x;
+    float *uv = &bar->u;
+    uv[0] = u * size.y / size.x;
+    uv[1] = v * size.y / size.x;
     bar->pos = CVec2(0.0f, 0.0f) - size * CVec2(1.0f, 1.0f);
     bar->size = size;
     bar->colour = g_hudBarColour;
@@ -53,8 +54,11 @@ bool CSpeedWidget::Init(int player, int anchor, int flags)
     m_text[1] = 0;
     CHudSprite *unit = m_sprites[UNIT];
     CVec2 &np = m_numberPos;
-    np.y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
-    np.x = unit->pos.x - 6.0f;
+    float x = unit->pos.x - 6.0f;
+    float y = g_hudFont->baseline * kUnitHeight + unit->pos.y;
+    float *npy = &np.y;
+    *npy = y;
+    np.x = x;
     {
         CVec4 colour = Lerp(g_hudColourLo, g_hudColourHi, g_k3A55F8);
         CVec2 pivot(1.0f, g_hudFont->baseline);

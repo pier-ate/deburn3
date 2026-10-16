@@ -1397,7 +1397,7 @@ static __forceinline void FlowTreeQuery(void *tree, const CVec4 *query, SphereQu
     ((CSphereQueryTree *)tree)->Query(query, fn, ctx);
 }
 
-// FUNCTION: 0x00164c80 (NONMATCHING: frame 0x44 and slots = game since ctx moved into a block; left: Reach 0x164DB0 gets this pushed on the stack (game this=ESI, lea esi) so its call set-up and the v copy-back order differ, and ctx.m_best=0 is stored after the m_pos copy; tried: ctx block scope (62->54), CONV_STACK(pa) in Reach (pa had taken ESI), dir load before e in Reach; suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 54)
+// FUNCTION: 0x00164c80 (NONMATCHING: frame 0x44 and slots = game since ctx moved into a block; left: Reach 0x164DB0 gets this pushed on the stack (game this=ESI, lea esi) so its call set-up and the v copy-back order differ, and ctx.m_best=0 is stored after the m_pos copy; tried: ctx block scope (62->54), CONV_STACK(pa) in Reach (pa had taken ESI), dir load before e in Reach; suspect: Reach's own body allocation decides its this register (esc58), fix Reach's entry first; best score 54, 56 since esc109's Reach change: this still pushed, pa is now the register arg)
 // Best flow weight of the entries near the query: the replay path first tries the reversed direction
 // against the owner's key context and returns its non-zero result outright (this=EAX, two stack
 // args, ret 8).
@@ -1446,13 +1446,12 @@ extern unsigned char g_flowSlotCount;       // 0x0073554C
 extern float         g_flowReachSqA;        // 0x005A9278
 extern float         g_flowReachSqB;        // 0x005A9288
 
-// FUNCTION: 0x00164db0 (NONMATCHING: convention (this=ESI direct, ret 8), prologue, loop and switch table agree; xmm register allocation and scheduling differ: the original loads the ray direction into XMM4 right after the slot pointer and keeps d1 in XMM2, ours loads the position argument first and uses XMM3/XMM1; tried: Vec4Sub on the entry vs a CVec4 copy (copy matches the integer-move temp), CONV_STACK on both args (puts this on the stack), count/n copy, dir as local copy-construct/assign)
+// FUNCTION: 0x00164db0 (NONMATCHING: esc109 84 -> 52 (no CONV_STACK(pa), m_dir read in the d3 line instead of the dir copy): prologue, loop and switch table agree; left: the game has this=ESI and re-reads pa from [ebp+8] each pass, ours has pa in ESI and this on the stack ([ebp+8]), hence the XMM numbering; tried: CONV_STACK(pa) / CONV_STACK_ASM(pa) / both args pinned (84), a `const CVec4 *dir = &m_dir` local (52), Vec4Sub on the entry vs a CVec4 copy, count/n copy, dir as local copy-construct/assign)
 // Sums the weights of the attractors that lie ahead of the ray (this = direction) and close to it: for every
 // enabled slot with positive projection t on the direction from `a`, the squared distance from `b` and the squared
 // distance of the entity from the ray each give a falloff factor; the kind picks the weight (this=ESI, ret 8).
 float CFlowRay::Reach(const void *pa, const void *pb)
 {
-    CONV_STACK(pa);
     float total = 0.0f;
     int count = g_flowSlotCount;
     if (count > 0) {
@@ -1471,7 +1470,7 @@ float CFlowRay::Reach(const void *pa, const void *pb)
                     CVec4 d2 = Vec4Sub(p2, *(const CVec4 *)pb);
                     float f = 1.0f - d2.Dot(d2) * g_flowReachSqA;
                     if (f > 0.0f) {
-                        CVec4 d3 = Vec4Sub(d1, dir * t);
+                        CVec4 d3 = Vec4Sub(d1, m_dir * t);
                         float g = 1.0f - d3.Dot(d3) * g_flowReachSqB;
                         if (g > 0.0f) {
                             float w = 0.0f;

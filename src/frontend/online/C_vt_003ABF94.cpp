@@ -550,7 +550,9 @@ void COnlineScreen3ABF94::PollDialog4()
     }
 }
 
-// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@ (NONMATCHING block layout only: Right arm, pad-hit CE080 arm then Play tail = game; the game puts the Up test + CE200 arm AFTER the Play tail and jumps back, ours puts the Play tail after the Up arm; tried: hit variable + goto, goto into an `if (0)` block, inline bool helper for the pad loop, flag + else-if chain, Up arm with its own Play / an inline Play helper / a channel copy, `if (left || Right)` nested arm - 192; suspect: esc33 late merge of source-different tails; best score 59)
+// FUNCTION: 0x000938c0 ?PollPageInput@COnlineScreen3ABF94@@
+// The three Play tails (CE080/CE140/CE200 arms) merge at the first copy: one if / else if chain with no
+// `return` in the arms (esc108 rule; esc109, was 59 with returns + goto).
 // The page list's navigation of the 0xF40 widget by the pads and the menu buttons; back closes the
 // busy dialog.
 void COnlineScreen3ABF94::PollPageInput()
@@ -569,65 +571,54 @@ void COnlineScreen3ABF94::PollPageInput()
     }
     if (hit) {
         w.Func_CE080();
-    playBack:
         g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
-        return;
-    }
-    if (g_race.input.MenuRight(0)) {
+    } else if (g_race.input.MenuRight(0)) {
         w.Func_CE140();
-        goto playBack;
-    }
-    if (g_race.input.MenuUp(0)) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_race.input.MenuUp(0)) {
         w.Func_CE200();
-        goto playBack;
-    }
-    if (g_race.input.MenuDown(0)) {
+        g_sfx.Play(g_sfx.m_channelB, 0x880224A458A40000ui64, 0.3f, 1.0f, false, 0.0f);
+    } else if (g_race.input.MenuDown(0)) {
         w.Func_CE250();
         g_sfx.PlayKbMove();
-        return;
-    }
-    if (g_race.input.MenuAccept(0)) {
+    } else if (g_race.input.MenuAccept(0)) {
         w.Func_CF2E0(w.m_page.type, w.m_page.index);
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed12(0)) {
+    } else if (g_race.input.MenuPressed12(0)) {
         w.Func_CDF80();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    if (g_race.input.MenuPressed13(0)) {
+    } else if (g_race.input.MenuPressed13(0)) {
         w.SelectPage2();
         g_sfx.PlayKbSelect();
-        return;
-    }
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[14].pressed != 0;
-        if (pressed) {
-            w.SelectPage3();
-            g_sfx.PlayKbSelect();
-            return;
+    } else {
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[14].pressed != 0;
+            if (pressed) {
+                w.SelectPage3();
+                g_sfx.PlayKbSelect();
+                return;
+            }
         }
-    }
-    g_race.input.GetPads(pads, 0);
-    for (char i = 0; i < kNumPads; i++) {
-        CPad *p = pads[i];
-        bool pressed = false;
-        if (p)
-            pressed = p->menu.rep[15].pressed != 0;
-        if (pressed) {
-            g_sfx.PlayKbSelect();
-            w.SelectPage4();
-            return;
+        g_race.input.GetPads(pads, 0);
+        for (char i = 0; i < kNumPads; i++) {
+            CPad *p = pads[i];
+            bool pressed = false;
+            if (p)
+                pressed = p->menu.rep[15].pressed != 0;
+            if (pressed) {
+                g_sfx.PlayKbSelect();
+                w.SelectPage4();
+                return;
+            }
         }
-    }
-    if (g_race.input.MenuBack(0)) {
-        CloseBusyDialog();
-        g_sfx.PlayKbDelete();
+        if (g_race.input.MenuBack(0)) {
+            CloseBusyDialog();
+            g_sfx.PlayKbDelete();
+        }
     }
 }
 
