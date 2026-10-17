@@ -34,11 +34,10 @@ void CCarView::Func_1253C0(bool arg)
 
 // 0x48760 (render/C_vt_003AB368.cpp): this in EAX, result on x87.
 #include "core/random.h"
-float CRandom::Float()
+#include "core/hconst/h1.h"
+float CRandom::Float()          // esc186: the real leaf body (was g_clob)
 {
-    g_s2 = a;
-    g_clob(3);
-    return (float)(unsigned)g_s2;
+    return (float)Int() * kRandScale;
 }
 
 // 0x115130: stdcall, four stack arguments.

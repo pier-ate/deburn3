@@ -49,7 +49,7 @@ __declspec(noinline) void CCarEntity::ApplyForce(const CVec4 &force, const CVec4
     g_s = (int)this;
     g_s2 = (int)&force;
     g_s3 = (int)&point;
-    g_clob(1);
+    g_clob(1);      // esc186: kept: the game's leaf writes this->m_force/m_torque; LEAF_CLOBBER (no store) cost 0x125100 13->118, 0x125380 MATCH
 }
 // 0x151490: pos=EAX, flag=CL, this and t on the stack, ret 8.
 __declspec(noinline) void CTrackAudio::Func_151490(const CVec3f *pos, bool flag, float t)
@@ -92,7 +92,7 @@ void __stdcall NormaliseLook(CMatrix *m)
 void Mat3Transpose(CMat3 *m)
 {
     g_esc = &m->row[0];
-    g_clob(1);
+    g_clob(1);      // esc186: kept: LEAF_CLOBBER and the real body + LEAF_CLOBBER both cost 0x121EB0 16->20
 }
 
 // 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4 (a leaf: a 3x3 product).

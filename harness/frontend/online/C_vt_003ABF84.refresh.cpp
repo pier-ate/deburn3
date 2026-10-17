@@ -175,7 +175,16 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
     CONV_STACK(separator);
     g_rfSink[7] = (int)dst;
     g_rfSink[8] = value;
-    g_rfClob();
+    __asm { xorps xmm0, xmm0 }  // esc186: the game's 0x1B2EF0 is a leaf: asm clobbers, no call
+    __asm { xorps xmm1, xmm1 }
+    __asm { xorps xmm2, xmm2 }
+    __asm { xorps xmm3, xmm3 }
+    __asm { xorps xmm4, xmm4 }
+    __asm { xorps xmm5, xmm5 }
+    __asm { xorps xmm6, xmm6 }
+    __asm { xorps xmm7, xmm7 }
+    __asm { xor ecx, ecx }
+    __asm { xor edx, edx }
     g_rfSink[9] = minDigits + separator;
     return (UTF16 *)g_rfSink[7];
 }

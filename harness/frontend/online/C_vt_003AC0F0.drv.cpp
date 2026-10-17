@@ -51,14 +51,8 @@ bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[11] 
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[12] += *src + a; }
 PIN_FUNC(Utf8Sink);
 static void *volatile g_utfEsc;
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
-{
-    CONV_STACK(size);
-    g_utfEsc = dst;
-    Utf8Sink(1, src);
-    g_onlClob();
-    g_onlSink[12] += size;
-}
+#define UTF8_REAL_XMM_CLOBBER
+#include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 void *volatile g_onlEscapeAC[] = { &g_widgetMgr.m_w4A10.Raw<void *>(0x14) };
 
 // 0xED140 C_vt_003AB4A8::Func_ED140: this=ECX, calls out.

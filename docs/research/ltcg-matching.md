@@ -6533,3 +6533,40 @@ Not matched (all register or schedule ties; forms tried are in each NONMATCHING 
   NONMATCHING, so the real-body lever is not available yet), 0x1C4750 / 0x1C4850 (pivot `lea` ECX vs EAX before
   SetupCaptionTextB, whose real body already MATCHes in the harness), 0x13FA60, 0xB4B10, 0x732E0: no new lever.
 
+## esc186: fixing the standinaudit --leaf rows (how reliable the flag is)
+
+Report build/reports/esc186.txt (score snapshots build/agent_esc186/{base,base2,base3,r1..r11}.json, written by
+build/agent_esc175/scores.py; build/agent_esc186/cmp.py compares them; fpcheck.py = the false-positive count below).
+Result: 0xD6250 MATCH (6 -> 0), 0xECE60 119 -> 83, 0xECB60 263 -> 250, 0x5A010 200 -> 197, 0x9CB60 780 -> 777;
+no MATCH lost (full progress.py before/after).
+
+- **The game's callers keep nothing in XMM0-7 (or ECX/EDX) across a leaf call, even a leaf that uses no XMM.**
+  The real Utf8ToUnicode 0x1B2C60 body (integer only) as the hud stand-in cost 0x5A010 200 -> 294 and 0x5A640
+  6 -> 40 (the callers kept float values in XMM across the call); the same body followed by `xorps xmm0..7` asm
+  gave 0x5A640 6 and 0x5A010 197. IntToWStr 0x1B2EF0's opaque stand-in with only `xor ecx/edx` asm cost 0x4FA10
+  20 -> 80; with XMM0-7 too it is score-neutral. NormaliseLook's real body (asm, XMM0-2 only) cost 0x166790
+  375 -> 399, + XMM3-7 neutral. So the esc184 form (full XMM + ECX/EDX asm clobber, no call) is the leaf stand-in;
+  now `LEAF_CLOBBER()` in harness/common/leafclob.h. (Why the game's LTCG does not use a leaf's real register
+  usage is open; the evidence says callers assume the full caller-saved set.)
+- **The memory side still matters: keep the opaque call when the leaf writes what the caller reads.** AIResetShared
+  0x16A9F0 (writes 0x3F7290/0x3F72D8/0x3F72C0 and g_aiRandom) and ResetModelState 0x18D020 (writes the model) with
+  LEAF_CLOBBER instead of g_fp: 0x1705F0 8 -> 55. CCarEntity::ApplyForce 0x106500 (writes this->m_force/m_torque):
+  0x125100 13 -> 118 and 0x125380 MATCH lost. Mat3Transpose 0x108F90: LEAF_CLOBBER and the real body +
+  LEAF_CLOBBER both 0x121EB0 16 -> 20 (kept g_clob). The tsv's game_writes column (gwrite/ptrwrite) is the warning.
+- **A real-body copy can get a different convention in another harness.** IntToWStr's matched body in the hud
+  harness took dst on the stack (game: EAX; `harness.py --dump IntToWStr`), also with CONV_STACK on its two stack
+  params: 0x4F630 MATCH lost. Utf8ToUnicode kept the game's (dst=EAX, src=EDX). Check `--dump` before keeping one.
+- **Kept, neutral** (no caller score moved): real NormaliseLook in surfaces/C_vt_003AC6E8, real FeTextCharPos in
+  widgets_010, real Utf8ToUnicode (+XMM) in eatos/C_vt_003AC0F0/C_vt_003AB560, real UnicodeToUtf8 in
+  C_vt_003ABE7C, real CRandom::Float in traffic_001, LEAF_CLOBBER in EntityMgr_StartRace / ResetMenuSelection
+  (gameobj), CNetMsgVoiceState::Post (C_vt_003ABF34), C_vt_003B1204::Func_1711B0 (vehiclemodel), ScrollDown
+  (C_vt_003AC0C0), MeasurePromptText's esc184 asm in C_vt_003AB500/C_vt_003AB478, full asm IntToWStr in hud and
+  C_vt_003ABF84 (its real body there: 0x97520 15 -> 24).
+- **Flag reliability.** Of 21 LEAF-OPAQUE stand-ins changed, 3 improved callers (Utf8ToUnicode x2 incl. the MATCH,
+  FeTextCharPos), 14 were neutral, 4 had to stay opaque (writes: AIResetShared/ResetModelState, ApplyForce;
+  Mat3Transpose). CALLS-PLAIN: 409 of 849 rows (198 of the 253 with NONMATCHING callers) are stand-ins that DO
+  call out, through a function pointer whose name the audit's regex (`g_fp*`, `g_*clob*`, `*FnPtr*`) misses:
+  g_mpFp (audio_020: CAudioStream::Play/Resume), g_rwHook (rw.standins.cpp: RwXbSetVertexShader/PixelShader,
+  which already have the game's shape: compare, store, call). Those rows are not faults; standinaudit's
+  standin_class should treat any call through a `(*name)(...)` pointer declared in the file as opaque-call.
+

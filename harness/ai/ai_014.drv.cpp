@@ -106,6 +106,8 @@ void __stdcall AILaneRight(CAISegHolder *lane, unsigned short seg, CVec4 *out)
 }
 
 // 0x16A9F0: ECX is the only register convprobe saw read.
+// esc186: kept opaque although both are leaves in the game: they write globals (0x3F7290, 0x3F72D8, 0x3F72C0,
+// g_aiRandom) / the model's fields, and LEAF_CLOBBER without those stores cost 0x1705F0 8->55.
 void AIResetShared()
 {
     g_fp();

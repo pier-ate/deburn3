@@ -118,8 +118,7 @@ void UnpackPeer(const SPeerMsg *m, SPeerRec *r);
 struct CNetMsgBlob : CNetMsgHeader { unsigned size; int m_14; char data[1]; void Post(unsigned n, const void *src, int v); };
 
 // NormaliseLook (0x40AE0, matched in water.cpp; ret 4): stand-in
-void __stdcall NormaliseLook(struct CMatrix *m) { CONV_STACK(m); g_escape = m; g_fp(); }
-PIN_FUNC(NormaliseLook);
+#include "render/normaliselook_real.h"     // esc186: the real leaf body (was g_fp)
 CVec4 g_vecOrigin;
 const CVec4 g_vecX = CVec4(_mm_set_ps(0, 0, 0, 1));
 const CVec4 g_vecY = CVec4(_mm_set_ps(0, 0, 1, 0));

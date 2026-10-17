@@ -207,7 +207,8 @@ bool CVehicle::Func_11F890(int a, int b)
 }
 struct CModelSlot1 { void Func_18D790(); };
 // 0x1711B0 (this=ECX)
-void C_vt_003B1204::Func_1711B0() { g_sink = g_sink >> (int)this; g_fp(); }
+#include "common/leafclob.h"
+void C_vt_003B1204::Func_1711B0() { g_sink = g_sink >> (int)this; LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_fp())
 // C_vt_003B11C8's other slots (the vtable must stay alive).
 void C_vt_003B11C8::Slot3(int a) { CONV_STACK(a); g_fp(); g_sink = a + 3; }
 CVec4 C_vt_003B11C8::Slot5() { g_fp(); return CVec4(_mm_setzero_ps()); }

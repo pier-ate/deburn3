@@ -36,8 +36,7 @@ static int (*volatile g_clob)(int) = Sink;
 // (real now: src/vehicle/surfaces.cpp)
 // 0x40AE0 NormaliseLook and 0x11F890 (this=EDI, aligned frame, ret 8) stand-ins for 0x111230.
 static CMatrix *volatile g_nlSink;
-void __stdcall NormaliseLook(CMatrix *m) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ CONV_STACK(m); g_nlSink = m; g_clob(3); }
-PIN_FUNC(NormaliseLook);
+#include "render/normaliselook_real.h"     // esc186: the real leaf body (was ASM_OPAQUE + g_clob)
 bool CVehicle::Func_11F890(int a, int b)
 {
     CONV_STACK(a);

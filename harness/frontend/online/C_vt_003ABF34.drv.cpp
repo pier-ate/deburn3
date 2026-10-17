@@ -128,7 +128,8 @@ void CNetComms::ForEachTalker(TalkerCb cb, void *user)
 int CNetComms::CycleVoiceMode() { g_onlSink[17] = (int)this; g_onlClob(); return g_onlSink[16]; }
 int CNetComms::GetVoiceIcon() { g_onlClob(); g_onlSink[17] = m_numVoicePeers; g_onlSink[16] = m_voiceMode; return g_onlSink[15]; }
 // 0xFBD90 CNetMsgVoiceState::Post: this=EAX, st=DL.
-void CNetMsgVoiceState::Post(unsigned char st) { g_onlSink[14] = (int)this; OnlFast(0, st); g_onlClob(); }
+#include "common/leafclob.h"
+void CNetMsgVoiceState::Post(unsigned char st) { g_onlSink[14] = (int)this; OnlFast(0, st); LEAF_CLOBBER(); }   // esc186: a leaf in the game (was g_onlClob())
 // 0x1BAF70: this=ECX, calls out.
 void CLobbyClient::Func_1BAF70() { ((COnlPinned *)this)->Touch(); g_onlSink[25] = 1; }
 // 0x1BC900 CLobbyClient slot 50: this=ECX, record and mode on the stack, ret 8.

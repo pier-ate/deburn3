@@ -10,18 +10,7 @@ static volatile int g_tpSink[8];
 static volatile float g_tpF, g_tpF2;
 
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out.
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
-{
-    CONV_STACK(text);
-    CONV_STACK(out);
-    ALIGN_NEED();                       // 0x1C3380 has an 8-aligned frame (esc36)
-    g_tpSink[0] = index;
-    g_tpClob();
-    g_tpSink[1] = index;
-    out->x = (float)g_tpSink[2];
-    out->y = (float)g_tpSink[3];
-    return out;
-}
+#include "fetextcharpos_real.h"     // esc186: the real leaf body (was a g_tpClob stand-in)
 
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)

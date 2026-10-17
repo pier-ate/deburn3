@@ -66,14 +66,8 @@ void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loo
 // 0x1B2C60 (dst=EAX, src=EDX, size on the stack).
 static void __fastcall Utf8Sink560(int a, const char *src) { g_s560Sink[28] = *src + a; }
 PIN_FUNC(Utf8Sink560);
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
-{
-    CONV_STACK(size);
-    g_s560Esc[0] = dst;
-    Utf8Sink560(1, src);
-    g_s560Clob();
-    g_s560Sink[29] = size;
-}
+#define UTF8_REAL_XMM_CLOBBER
+#include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink560 + g_s560Clob)
 // 0x1C4A60 (sprite=ESI, 8-aligned frame).
 void FeSpriteFunc_1C4A60(CFeSpriteDef *spr) { ALIGN_NEED(); g_s560Clob(); spr->m_28 = 0; g_s560Clob(); spr->m_2C = 0; }
 

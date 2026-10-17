@@ -157,6 +157,7 @@ bool CNetComms::VoiceInit()
 void C_vt_003AB498::Release() { ((COnlPinned *)this)->Touch(); g_onlSink[20] = 1; }
 // 0xD0560 ScrollUp: this=ECX, returns AL.  0xD0440 ScrollDown: this=EAX, returns AL.
 bool C_vt_003AB498::ScrollUp() { ONL_ALIGNED_FRAME(); ((COnlPinned *)this)->Touch(); return g_onlSink[21] != 0; }
+#include "common/leafclob.h"
 // esc151: reads two members first like the real body (this=EAX; the plain store gave ECX, standinaudit DIFF).
 bool C_vt_003AB498::ScrollDown()
 {
@@ -164,7 +165,7 @@ bool C_vt_003AB498::ScrollDown()
     int a = ((int *)this)[12], b = ((int *)this)[13];
     g_onlSink[22] = a;
     g_onlSink[24] = b;
-    g_onlClob();
+    LEAF_CLOBBER();     // esc186: a leaf in the game (was g_onlClob())
     return g_onlSink[23] != 0;
 }
 // 0xD06D0 C_vt_003AB4D8::NumRows (the shared body): this=EAX.

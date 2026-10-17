@@ -165,18 +165,7 @@ void DrawFePanelEx(CFeSpriteDef *spr, void *ctx) { ASM_OPAQUE(); g_ssSink[11] = 
 #include "../../../src/net/net_004.cpp"
 
 // 0x1C3380: text and out on the stack, index=EDI, ret 8; returns out (8-aligned frame in the game).
-CVec2 * __stdcall FeTextCharPos(CFeSpriteDef *text, CVec2 *out, int index)
-{
-    CONV_STACK(text);
-    CONV_STACK(out);
-    ALIGN_NEED();
-    g_ssSink[24] = index;
-    g_ssClob();
-    g_ssSink[25] = index;
-    out->x = (float)g_ssSink[26];
-    out->y = (float)g_ssSink[27];
-    return out;
-}
+#include "fetextcharpos_real.h"     // esc186: the real leaf body (was a g_ssClob stand-in)
 // 0x1C34A0: out=EAX, index=EDX, text on the stack, ret 4; returns out.
 CVec2 * __stdcall FeTextCharSize(CFeSpriteDef *text, CVec2 *out, int index)
 {

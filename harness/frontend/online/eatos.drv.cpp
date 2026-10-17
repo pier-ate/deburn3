@@ -37,14 +37,8 @@ void *volatile g_eaEsc2[] = { g_menuFlowStorage, &g_feTextHeap };
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall EaUtf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(EaUtf8Sink);
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
-{
-    CONV_STACK(size);
-    g_onlEsc3[3] = dst;
-    EaUtf8Sink(1, src);
-    g_onlClob();
-    g_onlSink[24] += size;
-}
+#define UTF8_REAL_XMM_CLOBBER
+#include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was EaUtf8Sink + g_onlClob)
 // 0xCD7F0: this=ECX (kept), calls out.
 bool C_vt_003AB5A8::Func_CD7F0() { ((COnlPinned *)this)->Touch(); g_onlSink[10] = 1; return true; }
 float g_fe_572104[16];

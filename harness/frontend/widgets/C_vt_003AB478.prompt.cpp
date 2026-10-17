@@ -55,7 +55,17 @@ int MeasurePromptText(const CVec2 *scale, CPromptTextView *view)
     CONV_STACK(view);
     ALIGN_NEED();
     g_p478Sink[3] = (int)scale;
-    g_p478Clob();
+    // esc186: the game's 0x5DFD0 is a leaf: asm clobbers instead of g_p478Clob() (esc184's form)
+    __asm { xorps xmm0, xmm0 }
+    __asm { xorps xmm1, xmm1 }
+    __asm { xorps xmm2, xmm2 }
+    __asm { xorps xmm3, xmm3 }
+    __asm { xorps xmm4, xmm4 }
+    __asm { xorps xmm5, xmm5 }
+    __asm { xorps xmm6, xmm6 }
+    __asm { xorps xmm7, xmm7 }
+    __asm { xor ecx, ecx }
+    __asm { xor edx, edx }
     g_p478Sink[4] = (int)view;
     return g_p478Sink[5];
 }

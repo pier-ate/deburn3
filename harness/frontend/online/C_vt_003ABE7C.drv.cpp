@@ -37,14 +37,8 @@ PIN_FUNC(_snprintf);
 // 0x1B2C60 Utf8ToUnicode: dst=EAX, src=EDX (second argument of a pinned __fastcall sink), size on the stack.
 static void __fastcall Utf8Sink(int a, const char *src) { g_onlSink[24] += *src + a; }
 PIN_FUNC(Utf8Sink);
-void Utf8ToUnicode(const char *src, UTF16 *dst, int size)
-{
-    CONV_STACK(size);
-    g_crtEsc[5] = dst;
-    Utf8Sink(1, src);
-    g_onlClob();
-    g_onlSink[24] += size;
-}
+#define UTF8_REAL_XMM_CLOBBER
+#include "cg1/string/utf8_real.h"     // esc186: the real leaf body (was Utf8Sink + g_onlClob)
 // Layout constants UpdateList (0x9CB60) reads from .data (dynamic initialisers so LTCG cannot fold them).
 static volatile int g_ulDyn = 1;
 float g_fe_56EA80 = (float)g_ulDyn, g_fe_56EA4C = (float)g_ulDyn + 1.0f, g_fe_56EAB4 = (float)g_ulDyn + 2.0f, g_fe_56EB0C = (float)g_ulDyn + 3.0f;
@@ -142,14 +136,7 @@ float g_feJoinUnused;
 void *volatile g_escapeJoinVecs[] = { &g_widgetMgr.m_w0F40.Raw<const unsigned short *>(0x30D4), &g_feJoinTextPos, &g_feJoinTextPivot, &g_feJoinAnchor,
                                       &g_feJoinSize, &g_feJoinPivot, &g_feJoinUnused };
 // 0x1B2B90 UnicodeToUtf8: src=EAX, dst=ECX, size on the stack.
-void UnicodeToUtf8(const UTF16 *src, char *dst, int size)
-{
-    CONV_STACK(size);
-    g_crtEsc[6] = (void *)src;
-    g_crtEsc[5] = dst;
-    g_onlClob();
-    g_onlSink[20] += size;
-}
+#include "cg1/string/utf16to8_real.h"     // esc186: the real leaf body (was g_onlClob)
 // 0x62B00 FormatWithText: text=EAX, fmt=ECX, dst on the stack (cdecl).
 void FormatWithText(const UTF16 *const *text, const UTF16 *fmt, UTF16 *dst)
 {

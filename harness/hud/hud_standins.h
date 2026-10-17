@@ -342,13 +342,25 @@ volatile unsigned g_fmtVal;
 volatile int g_fmtMin;
 volatile wchar_t g_fmtSep;
 void (*volatile g_fmtClobber)();
+// esc186: a leaf in the game, so no opaque call; the clobbers must be the FULL set (XMM0-7 + ECX/EDX, score-
+// neutral against g_fmtClobber()): ECX/EDX only cost 0x4FA10 20->80, the real body (cg1/string/inttowstr_real.h)
+// took dst on the stack in this harness and lost 0x4F630 MATCH (0->54).
 wchar_t *IntToWStr(wchar_t *out, unsigned value, int minDigits, wchar_t separator)
 {
     CONV_STACK(minDigits);
     CONV_STACK(separator);
     g_fmtOut = out;
     g_fmtVal = value;
-    g_fmtClobber();
+    __asm { xorps xmm0, xmm0 }  // esc186: no call (the game's 0x1B2EF0 is a leaf), the full XMM0-7/ECX/EDX clobber
+    __asm { xorps xmm1, xmm1 }
+    __asm { xorps xmm2, xmm2 }
+    __asm { xorps xmm3, xmm3 }
+    __asm { xorps xmm4, xmm4 }
+    __asm { xorps xmm5, xmm5 }
+    __asm { xorps xmm6, xmm6 }
+    __asm { xorps xmm7, xmm7 }
+    __asm { xor ecx, ecx }
+    __asm { xor edx, edx }
     g_fmtMin = minDigits;
     g_fmtSep = separator;
     return g_fmtOut;

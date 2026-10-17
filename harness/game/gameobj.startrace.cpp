@@ -8,6 +8,7 @@
 #include "frontend/online/screens_C_vt_003ABECC.h"
 #include "world/worldenv.h"
 #include "common/conv.h"
+#include "common/leafclob.h"
 
 static void (*volatile g_fp)();
 static volatile int g_sinkStart, g_sinkA, g_sinkB, g_sinkC;
@@ -24,7 +25,7 @@ void __stdcall EntityMgr_StartRace(CEntityMgr *mgr, int numB, int numOpponents, 
     g_sinkA = (int)mgr;
     g_sinkB = numOpponents;
     g_sinkC = numB;
-    g_fp();
+    LEAF_CLOBBER();     // esc186: a leaf in the game (was g_fp())
     g_sinkStart = numA;
 }
 
