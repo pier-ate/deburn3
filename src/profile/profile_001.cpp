@@ -31,6 +31,7 @@ extern int  g_numGoalsDone;             // 0x0044D158
 #include <string.h>
 #include "gamemodes/racestats.h"
 #include "game/raceobj.h"               // g_race.trackList
+#include "assets/trackregion.h"         // TrackRegionAt (Func_1D4C0)
 int FindTrackIndex(CgsID id);                                   // 0x158640 (cdecl)
 bool IsCarEarned(const SProfileRecord *record, int car);        // 0x1CBC0 (car=EAX, record=ECX)
 bool IsGoalDone(const SProfileRecord *record, int goal);        // 0x1D1D0 (record=EDX, goal=EDI)
@@ -827,15 +828,8 @@ bool IsGoalMet(const CGoalSet *set, int goal)
     return met;
 }
 
-// Index of a track variant (the inlined copy of FindTrackIndex, 0x158640).
-static inline int FindVariantIdx(CgsID id)
-{
-    for (int i = 0; i < kNumTrackVariants; i++) {
-        if (g_trackVariants[i] == id)
-            return i;
-    }
-    return -1;
-}
+// Index of a track variant (the inlined copy of FindTrackIndex, 0x158640): TrackIndexOf in
+// assets/trackregion.h (esc167 replaced this TU's private FindVariantIdx and TrackVariantSlot).
 
 // FUNCTION: 0x0001e3d0 Func_1E3D0
 // Whether a vehicle (flag) or event of this profile belongs to `region` (flag=EAX, record=EBX, region on the stack).
@@ -859,7 +853,7 @@ bool __stdcall Func_1E3D0(bool flag, SProfileRecord *record, int region)
             CgsID id = g_events[i];
             if (id < kNumEventGroups)
                 id = g_eventGroups[id][0];
-            if (region == GetTrackRegion(FindVariantIdx(GetEventTrack(id))))
+            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))))
                 return true;
         }
     }
@@ -890,7 +884,7 @@ bool __stdcall Func_1E4C0(bool flag, SProfileRecord *record, int region)
             CgsID id = g_events[i];
             if (id < kNumEventGroups)
                 id = g_eventGroups[id][0];
-            if (region == GetTrackRegion(FindVariantIdx(GetEventTrack(id))) && !g_44D50F[i])
+            if (region == GetTrackRegion(TrackIndexOf(GetEventTrack(id))) && !g_44D50F[i])
                 return true;
         }
     }
@@ -1178,7 +1172,7 @@ void __stdcall Profile_1C9D0(SProfileRecord *record)
             name[6] = name[10];
             name[7] = name[11];
             name[8] = 0;
-            int track = FindVariantIdx(CgsIDFromString(name));
+            int track = TrackIndexOf(CgsIDFromString(name));
             if (track != -1)
                 g_trackOpen[track] = true;
         }
@@ -1509,13 +1503,6 @@ static inline int VehicleSlot(CgsID id)
             return i;
     return -1;
 }
-static inline int TrackVariantSlot(CgsID id)
-{
-    for (int i = 0; i < kNumTrackVariants; i++)
-        if (g_trackVariants[i] == id)
-            return i;
-    return -1;
-}
 static inline bool UnlockPlayed(char level, unsigned flags)
 {
     return (flags & 4) ? level == 3 : level > 0;
@@ -1656,18 +1643,8 @@ void __stdcall Profile_1C340(SProfileRecord *record)
 }
 
 // The region of a track variant from its id's first letter: U 0, E 1, A 2, else 3. GetTrackRegion
-// (0x1586A0) inlined: the game reads g_trackVariants[variant] at the call (esc120: `inline`, since /Ob1
-// expands only functions marked inline).
-static inline int TrackRegion(int variant)
-{
-    char buf[16];
-    CgsIDToString(g_trackVariants[variant], buf);
-    if (buf[0] == 0x41)                 // A
-        return 2;
-    if (buf[0] == 0x45)                 // E
-        return 1;
-    return buf[0] == 0x55 ? 0 : 3;      // U
-}
+// (0x1586A0) inlined: the game reads g_trackVariants[variant] at the call. It is TrackRegionAt in
+// assets/trackregion.h (esc167 replaced this TU's private TrackRegion).
 static void CountLevel(int region, int kind, int level)
 {
     g_regionCounts[region].byLevel[level]++;
@@ -1696,10 +1673,10 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 int ev = FindEvent(info->id);
                 if (ev == -1)
                     continue;
-                int t = TrackVariantSlot(info->track);
+                int t = TrackIndexOf(info->track);
                 if (t == -1)
                     continue;
-                int region = TrackRegion(t);
+                int region = TrackRegionAt(t);
                 if (region < 3) {
                     g_regionSplit[region * 2].total++;
                     g_regionCounts[region].total++;
@@ -1738,10 +1715,10 @@ void __stdcall Profile_1D4C0(SProfileRecord *record)
                 int v = VehicleSlot(info->id);
                 if (v == -1)
                     continue;
-                int t = TrackVariantSlot(info->track);
+                int t = TrackIndexOf(info->track);
                 if (t == -1)
                     continue;
-                int region = TrackRegion(t);
+                int region = TrackRegionAt(t);
                 if (region < 3) {
                     g_regionSplit[region * 2 + 1].total++;
                     g_regionCounts[region].total++;

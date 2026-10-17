@@ -5742,3 +5742,45 @@ our last harness DLL. Output build/reports/loopcmp.tsv; `--va` lists every head 
 `--padrule` prints the game's statistics above. First run: 1304 NONMATCHING functions, ROT 16 (0x16D420,
 0x16F6C0, 0x1742F0, 0x175190, 0x175390, 0x175B10, 0x176290, 0x178630, 0x1B7EF0, 0x93B60, the five
 C_vt_003AB4D0 waits, 0xEAC60), PAD 143, NOPAD 149; after this batch ROT 14, PAD 143, NOPAD 148.
+
+## esc167: trackregion.h consolidation and the loader wait loops
+
+Report build/reports/esc167.txt (docs/research/batches/esc167.md).
+
+**trackregion.h takes every private copy without a score change.** widgets_004/005 (EventRegionOf ->
+EventTrackRegion), C_vt_003AB4D0 (TrackRegionOf -> TrackVariantRegion), C_vt_003ABECC and C_vt_003AC0F8
+(TrackRegionOf -> TrackIdRegion), profile_001 (TrackRegion -> TrackRegionAt, FindVariantIdx/TrackVariantSlot
+-> TrackIndexOf) and camera_004 (`GetTrackRegion(FindTrackIndex(GetEventTrack(e)))` with harness inline
+copies -> `CgsID track = GetEventTrack(e); TrackVariantRegion(track)`, GetEventTrack stays a call there):
+every MATCH kept, every score equal (0x1D4C0 1022 -> 1021). The switch-form TrackIdRegion and the
+`default:`-inside-switch or if-chain private bodies compile the same; `inline` vs `__forceinline` too.
+
+**The game's unrotated wait loops are rotated loops whose two tests were cross-jumped.** Evidence in the
+game: 0xD97DC, 0xDA05F and 0xDDCBC load the constant into a register first (`mov edi,0x17; cmp
+[0x4D4244],edi; je out; mov esi,..; call StreamReady; jmp back`). c2 puts a constant in a register only
+when it is used more than once at register allocation (as with 0x1A in ESI in the same functions, used by
+the `!= 0x1A` test and the store), so these loops had two `cmp [g],0x17` (peeled + bottom) that a late
+pass merged. 0xDB891 (Func_DB4E0) is the same loop left rotated: the guard `cmp [g],0x17; jne` jumps
+straight into the body, and the peeled test has other instructions scheduled between it and its `je`.
+0xDB080 (Func_DAED0) is reached only by jumps from both if/else arms and is padded (`lea ebx,[ebx]`), so
+esc164's "the game never pads these heads" does not hold there. In our builds the rotated forms
+(`while`, explicit peel `if (g != K) do Poll(); while (g != K);`, a `while` on a separate symbol for the
+state) keep `mov edi,0x17` too, but the peeled load is scheduled above the preceding 0x1A store (`mov
+eax,[g]; mov edi,0x17; cmp eax,edi; mov [+0x240],esi; je`), so the two tests differ and nothing merges
+(0xD9730 28). Why the game's scheduler kept `cmp [g],edi` behind the store (it does at all four sites) is
+open; it is not volatile in our forms, nor the store through a separate symbol.
+
+So esc164's do-while is the closest form, not the original one: 0xD9730 28 -> 11, 0xD9860 208 -> 154,
+0xDD9C0 141 -> 133. What is left in each is the same three-row tail: the game's `mov edi,0x17` (5 bytes)
+where ours has the immediate in the cmp, and therefore head padding in ours (esc166: the 5 missing bytes
+move the head to need <= 8). 0xDAED0's wait loop already matched (its head is a join point).
+
+Side finding (0xDAED0 568 -> 455): the movie chosen for the picked vehicle was inverted in our draft (the
+game stores 0x80 for a LOCKED entry: `movzx edx,[sel]; ..; cmp eax,-1; je m08; mov dl,[eax+g_unlocked];
+test dl,dl; sete al; test al,al; jne 0x80` = `if (!IsLocked(entry re-read)) m_08 else 0x80`, the
+re-read because two calls intervene); `CVec2 box = GetLayoutBoxPos(..)` before the quotient sum (the
+game calls first); the 0x571740 and 0x571750 pairs are stored as CVec2 copies (integer moves). Left: the
+game also copies the call result and the quotient pair into temporaries with integer moves before the
+`addss` (a by-value sum; by-value CVec2 parameters do not compile, C2719 align(8)). The padding register
+also differs at 0xDB07A (game `lea ebx,[ebx]` 6 bytes, ours `lea ecx,[ecx]` 3 bytes after a 3-byte-larger
+block), i.e. a size difference in front, per esc166.

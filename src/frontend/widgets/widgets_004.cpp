@@ -7,47 +7,9 @@
 #include "camera/tracktables.h"
 #include "cg1/cgsid.h"
 #include "core/conv.h"
+#include "assets/trackregion.h"      // EventTrackRegion: GetEventTrack + FindTrackIndex + GetTrackRegion expanded
 
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
-
-// FindTrackIndex (0x158640) expanded: the game's copies fall through to `or ecx,-1` with the loop
-// counter as the index, i.e. the function's own return form (esc120).
-static __forceinline int FindTrackIndexInl(CgsID track)
-{
-    for (int t = 0; t < kNumTrackVariants; t++) {
-        if (g_trackVariants[t] == track)
-            return t;
-    }
-    return -1;
-}
-
-// GetEventTrack (0x1582D0), FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded:
-// "0A0000USC3V1" -> "US_C3_V1" -> its index in g_trackVariants -> the region of that variant.
-static __forceinline int EventRegionOf(CgsID event)
-{
-    char name[16];
-    CgsIDToString(event, name);
-    name[0] = name[6];
-    name[1] = name[7];
-    name[2] = '_';
-    name[3] = name[8];
-    name[4] = name[9];
-    name[5] = '_';
-    name[6] = name[10];
-    name[7] = name[11];
-    name[8] = 0;
-    CgsID track = CgsIDFromString(name);
-    int index = FindTrackIndexInl(track);
-    char vname[16];
-    CgsIDToString(g_trackVariants[index], vname);
-    switch (vname[0]) {
-    case 'A':
-        return REGION_A;
-    case 'E':
-        return REGION_E;
-    }
-    return vname[0] == 'U' ? REGION_U : REGION_OTHER;
-}
 
 // Parks the picker on entry `index` of the course `course` at list position `pos`.
 static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, bool isVehicle, int index, int course)
@@ -65,7 +27,7 @@ static __forceinline void SelectEntry(C_vt_003AB4D0 *w, int region, int pos, boo
 }
 
 // FUNCTION: 0x000e21d0 ?PrevEntry@C_vt_003AB4D0@@QAE_NXZ
-// esc120: matched by FindTrackIndex in its return form (FindTrackIndexInl), m_region read once inside a
+// esc120: matched by FindTrackIndex in its return form (now TrackIndexOf in assets/trackregion.h, esc167), m_region read once inside a
 // `pos >= 0` guard (the game loads it after the js; a plain `for` hoists it above the guard, a
 // `return false` guard duplicates the exit), and the vehicle-region cases written `if (c == X) break;
 // continue;` as in NextEntry 0xE2480.
@@ -83,7 +45,7 @@ bool C_vt_003AB4D0::PrevEntry()
             int i;
             for (i = 0; i < kNumEvents; i++) {
                 CgsID event = EventFirstId(i);
-                if (region == EventRegionOf(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
+                if (region == EventTrackRegion(event) && IsEventOnCourse(i, region, course) && !IsEventLocked(i)) {
                     SelectEntry(this, region, pos, false, i, course);
                     return true;
                 }

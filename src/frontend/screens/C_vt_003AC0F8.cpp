@@ -18,6 +18,7 @@
 #include "frontend/fecommon.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"   // g_onlinePlayers
 #include "frontend/p17_fe.h"                         // CScreenView2A08 (0x78DD0)
+#include "assets/trackregion.h"                      // TrackIdRegion
 
 // FUNCTION: 0x00078d50
 void COption::InitChoice(int textId, const void *choices, char count, char b, int c)
@@ -442,17 +443,8 @@ CgsID PickRandomTrackA()
     return id;
 }
 
-// Region of a track id from the first character of its name: 'U' 0, 'E' 1, 'A' 2, anything else 3.
-static __forceinline int TrackRegionOf(CgsID id)
-{
-    char name[16];
-    CgsIDToString(id, name);
-    switch (name[0]) {
-    case 'A': return 2;
-    case 'E': return 1;
-    default:  return name[0] == 'U' ? 0 : 3;
-    }
-}
+// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
+// assets/trackregion.h (esc167 replaced this TU's private copy).
 
 // FUNCTION: 0x00079db0
 // Same as PickRandomTrackA but only counts/picks tracks of the given region.
@@ -466,7 +458,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
     char nameB[16];
     for (i = 0; i < g_race.trackList.count; i++) {
         id = g_race.trackList.ids[i];
-        if (TrackRegionOf(id) == region) {
+        if (TrackIdRegion(id) == region) {
             CgsIDToString(id, nameA);
             if (nameA[3] == 'M')
                 continue;
@@ -483,7 +475,7 @@ CgsID __stdcall PickRandomTrackAInRegion(int region)
     count = 0;      // the pick counter reuses count: two variables would swap its stack slot with i (esc46)
     for (i = 0; i < g_race.trackList.count; i++) {
         id = g_race.trackList.ids[i];
-        if (TrackRegionOf(id) == region) {
+        if (TrackIdRegion(id) == region) {
             CgsIDToString(id, nameB);
             if (nameB[3] == 'M')
                 continue;
@@ -578,7 +570,7 @@ bool CScreenView2A08::Func_78DD0(int value)
             CgsID id = g_race.trackList.ids[t];
             if (!TrackAvailable(id))
                 continue;
-            if (TrackRegionOf(id) == k) {
+            if (TrackIdRegion(id) == k) {
                 F(int, 0xCC + F(int, 0xEC) * 4) = k;
                 int text;
                 switch (k) {
@@ -607,7 +599,7 @@ bool CScreenView2A08::Func_78DD0(int value)
             CgsID id = g_race.trackList.ids[t];
             if (!TrackAvailable(id))
                 continue;
-            if (TrackRegionOf(id) == region) {
+            if (TrackIdRegion(id) == region) {
                 F(CgsID, 0xF0 + F(int, 0x1E0) * 8) = id;
                 int v = FindTrackIndex(id);
                 F(int, 0x190 + F(int, 0x1E0) * 4) = v > -1 ? g_optionTextIds[v] : 0x4E9;

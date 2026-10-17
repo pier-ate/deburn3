@@ -19,6 +19,7 @@
 #include "frontend/online/screens_C_vt_003ABF04.h"
 #include "camera/tracktables.h"
 #include "frontend/textpanel.h"
+#include "assets/trackregion.h"         // TrackIdRegion
 
 // FUNCTION: 0x00099510 ?BuildOptionList@COnlineScreen3ABECC@@
 // Builds the list of selectable categories: two fixed entries, then every vehicle category (2-8)
@@ -137,17 +138,8 @@ CgsID PickRandomTrackB()
     return id;
 }
 
-// Region of a track id from the first character of its name: 'U' 0, 'E' 1, 'A' 2, anything else 3.
-static __forceinline int TrackRegionOf(CgsID id)
-{
-    char name[16];
-    CgsIDToString(id, name);
-    switch (name[0]) {
-    case 'A': return 2;
-    case 'E': return 1;
-    default:  return name[0] == 'U' ? 0 : 3;
-    }
-}
+// The region of a track id (CIdList::GetRegion 0x157630, first letter of its name) is TrackIdRegion in
+// assets/trackregion.h (esc167 replaced this TU's private copy).
 
 // FUNCTION: 0x0009adb0
 // Same as PickRandomTrackB but only counts/picks tracks of the given region.
@@ -159,7 +151,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     int i;
     for (i = 0; i < g_race.trackList.count; i++) {
         id = g_race.trackList.ids[i];
-        if (TrackRegionOf(id) == region) {
+        if (TrackIdRegion(id) == region) {
             int f = -1;
             for (int j = 0; j < g_race.trackList.count; j++) {
                 if (g_race.trackList.ids[j] == id) {
@@ -184,7 +176,7 @@ CgsID __stdcall PickRandomTrackInRegion(int region)
     int n = 0;
     for (i = 0; i < g_race.trackList.count; i++) {
         id = g_race.trackList.ids[i];
-        if (TrackRegionOf(id) == region) {
+        if (TrackIdRegion(id) == region) {
             int f = -1;
             for (int j = 0; j < g_race.trackList.count; j++) {
                 if (g_race.trackList.ids[j] == id) {
@@ -720,7 +712,7 @@ void COnlineScreen3ABECC::Func_9AFE0()
                 }
             }
             if (t == -1 || g_trackOpen[t]) {
-                if (TrackRegionOf(id) == region) {
+                if (TrackIdRegion(id) == region) {
                     *(int *)(p + 0xfc + *(int *)(p + 0x11c) * 4) = region;
                     int text;
                     switch (region) {
@@ -874,7 +866,7 @@ void COnlineScreen3ABECC::Func_9B530()
                 }
             }
             if (t == -1 || g_trackOpen[t]) {
-                if (TrackRegionOf(id) == region) {
+                if (TrackIdRegion(id) == region) {
                     *(int *)(p + 0xfc + *(int *)(p + 0x11c) * 4) = region;
                     int text;
                     switch (region) {
@@ -1157,7 +1149,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
     int *langs = (int *)(p + 0xfc);
     int *lq = langs;
     for (int k = 0; k < 4; k++, lq++) {
-        if (*lq == TrackRegionOf(id)) {
+        if (*lq == TrackIdRegion(id)) {
             unsigned char type = g_widgetMgr.m_w0B9C.Items()[1].type;
             if (type != 0 && type != 6)
                 g_widgetMgr.m_w0B9C.SetItem(1, k, g_fe_572104[type]);
@@ -1188,7 +1180,7 @@ void __stdcall Func_9BF20(COnlineScreen3ABECC *screen, CgsID id)
             }
         }
         if (t == -1 || g_trackOpen[t]) {
-            if (TrackRegionOf(tid) == region) {
+            if (TrackIdRegion(tid) == region) {
                 COptionPair *pairs = (COptionPair *)(p + 0x120);
                 int n = *(int *)(p + 0x210);
                 pairs[n].a = (int)tid;

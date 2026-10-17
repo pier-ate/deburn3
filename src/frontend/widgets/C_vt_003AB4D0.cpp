@@ -278,30 +278,8 @@ float FeBlend(float t, int step)
     return (c - lo) * g_feBlendScale;
 }
 
-// FindTrackIndex (0x158640) expanded in its own return form (the game falls through to `or ecx,-1`; esc120).
-static __forceinline int FindTrackIndexInl(CgsID track)
-{
-    for (int t = 0; t < kNumTrackVariants; t++) {
-        if (g_trackVariants[t] == track)
-            return t;
-    }
-    return -1;
-}
-
-// FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) expanded: the game inlines both here.
-static __forceinline int TrackRegionOf(CgsID track)
-{
-    int index = FindTrackIndexInl(track);
-    char name[16];
-    CgsIDToString(g_trackVariants[index], name);
-    switch (name[0]) {
-    case 'A':
-        return REGION_A;
-    case 'E':
-        return REGION_E;
-    }
-    return name[0] == 'U' ? REGION_U : REGION_OTHER;
-}
+// FindTrackIndex (0x158640) and GetTrackRegion (0x1586A0) are expanded here: TrackVariantRegion
+// (assets/trackregion.h; esc167 replaced this TU's private copies).
 bool IsOnCourse(int region, int entry, int course);   // 0x1579A0 (assets_010: region=EAX, entry=ECX, course on the stack)
 CVehicle *FindVehicle(int index);                       // 0x157760 (assets_008)
 
@@ -366,7 +344,7 @@ int C_vt_003AB4D0::Func_D80E0(int region, int slot)
             if (event < kNumEventGroups)
                 event = *g_eventGroups[(int)event];
             CgsID track = GetEventTrack(event);
-            if (region != TrackRegionOf(track))
+            if (region != TrackVariantRegion(track))
                 continue;
             if (!IsEventOnCourse(i, region, cur))
                 continue;
@@ -522,7 +500,7 @@ void __stdcall Func_D6D20(void *entry, float alpha, bool selected);   // 0xD6D20
 template <class T> static inline T &FeLoaderRaw(int offset) { return *(T *)((char *)&g_feLoader + offset); }
 extern void *g_fe4A1D58;                // 0x004A1D58 (placeholder name: a block of the texture heap, layer + 8)
 
-// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@ (NONMATCHING only the loader wait loop and what follows: the game keeps a non-rotated loop (`mov [+0x240],0x1a; cmp [+0x23C],0x17; je out; call StreamReady; jmp top`), ours peels the first test (load hoisted above the 0x1A store, bottom test); frame, switch table, callee set-ups, CVec4 copy all match; tried: while, for(;;)+break, volatile load, goto loop, forceinline idle-test helper, volatile read inside it, the whole wait loop in a forceinline helper (all score 28); esc144: an `int *state` pointer for the test, the 0x1A store through an `int *` and the test as flag[-1], an SFeLoaderData view, `for (;;) { if (==) break; poll; continue; }` (all 28), `#pragma optimize("s", on)` around Slot0 (160); suspect: systematic: the game's other wait loops (0xDA064, 0xDB080, 0xDB891, 0xDDCC1) are all unrotated and ours rotate, so look for a common source form or a compiler setting; best score 28)
+// FUNCTION: 0x000d9730 ?Slot0@C_vt_003AB4D0@@ (NONMATCHING esc167: 28 -> 11 with the wait loop as a do-while whose `state != 0x17` is settled by the in-body `break` (esc164 rule; loop now unrotated). Left: the game holds 0x17 in EDI (`mov edi,0x17; cmp [g],edi`), ours `cmp [g],0x17` after head padding `lea esp,[esp]`, and the game reuses EBX for this+0x228. The EDI constant means the game had two live compares at register allocation: its loop is a rotated loop whose peeled and bottom tests came out identical and were cross-jumped (our rotated forms hoist the peeled load above the 0x1A store, so they never merge: 28). Tried esc167: explicit peel `if (g != K) do Poll(); while (g != K);` (28), while on g_fe_4D4244 (28), do-while re-reading g in the bottom test (27), sprite local for the colour (11). Earlier: only the loader wait loop and what follows: the game keeps a non-rotated loop (`mov [+0x240],0x1a; cmp [+0x23C],0x17; je out; call StreamReady; jmp top`), ours peels the first test (load hoisted above the 0x1A store, bottom test); frame, switch table, callee set-ups, CVec4 copy all match; tried: while, for(;;)+break, volatile load, goto loop, forceinline idle-test helper, volatile read inside it, the whole wait loop in a forceinline helper (all score 28); esc144: an `int *state` pointer for the test, the 0x1A store through an `int *` and the test as flag[-1], an SFeLoaderData view, `for (;;) { if (==) break; poll; continue; }` (all 28), `#pragma optimize("s", on)` around Slot0 (160); suspect: systematic: the game's other wait loops (0xDA064, 0xDB080, 0xDB891, 0xDDCC1) are all unrotated and ours rotate, so look for a common source form or a compiler setting; best score 28)
 // Per-frame update (virtual slot 0; the argument is the frame time, a float in an int slot). Idle
 // until m_8e4; then by screen phase: 5 -> E1F10, 3/4 -> E0440 and, once, the movie stop and the
 // wait for the loader, then (also phase 2) the fade colour's alpha at the entry's sprite is reset.
@@ -547,8 +525,13 @@ void C_vt_003AB4D0::Slot0(int arg)
             g_feLoader.Func_154A0();
             g_feLoader.StopMovie();
             FeLoaderRaw<int>(0x240) = 0x1A;
-            while (FeLoaderRaw<int>(0x23C) != 0x17)
+            int state;
+            do {
+                state = FeLoaderRaw<int>(0x23C);
+                if (state == 0x17)
+                    break;
                 WidgetStreamPoll();
+            } while (state != 0x17);
         }
         FeLoaderRaw<bool>(0x232) = false;
         // fall through
@@ -882,7 +865,7 @@ extern void *g_fe4A1D50;                // 0x004A1D50 (a block of the texture he
 extern void (*g_onlineFree)(void *mem);                // 0x007593D8
 extern CFeStreamBuffer *g_memHookOwner;                // 0x004A1ED8
 
-// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines))
+// FUNCTION: 0x000d9860 ?Release@C_vt_003AB4D0@@UAEXXZ (NONMATCHING esc167: 208 -> 154 with the final wait loop as the esc164 do-while (the game keeps 0x17 in EDI there, ours an immediate after a padded head, as in Slot0); ours also pads the pair loop's head (`jmp; lea esp,[esp]`, the game does not); prologue sums, the free blocks, the root-sprite free and the loader tail match in shape; the game's two-iteration pair loop at +0x30/+0x34 keeps edi = layer<<4 and adds the 4 in each lea, ours hoists the +4 into edi (add edi,4 before the loop), which shifts every later register/offset; also the root free swaps ecx/edx in its tail; tried: sums in declared order (fixed), cached next pointer, n0 local before the list (kept), index form for the pair loop (worse, 562 vs 518 diff lines))
 // Virtual slot 1: frees every heap block of the picker (texture heap and sprite layers), then
 // stops the loader's movie (CFeLoader::Func_154A0 and CFeStreamBuffer::Release expanded) and waits
 // for the loader to reach state 0x17.
@@ -1009,8 +992,13 @@ void C_vt_003AB4D0::Release()
         ld_->m_state = 0x18;
         g_feLoader.StopMovie();
         ld_->m_240 = 0x1A;
-        while (ld_->m_state != 0x17)
+        int state;
+        do {
+            state = ld_->m_state;
+            if (state == 0x17)
+                break;
             WidgetStreamPoll();
+        } while (state != 0x17);
     }
     FeLoaderRaw<bool>(0x232) = false;
     Raw<bool>(0x8E7) = false;
@@ -1445,7 +1433,7 @@ bool C_vt_003AB4D0::Func_D8530(int kind, int sel, int b)
                 }
                 for (int e = 0; e < kNumEvents; e++) {
                     CgsID track = GetEventTrack(EventFirstId(e));
-                    if (m_region != TrackRegionOf(track))
+                    if (m_region != TrackVariantRegion(track))
                         continue;
                     if (!Func_1E1A0(best, profile, e))
                         continue;
@@ -1859,7 +1847,7 @@ void C_vt_003AB4D0::Func_DD850(float dt)
     }
 }
 
-// FUNCTION: 0x000dd9c0 ?Func_DD9C0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
+// FUNCTION: 0x000dd9c0 ?Func_DD9C0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc167: 141 -> 133 with the wait loop as the esc164 do-while; its tail is now Slot0's (game `mov edi,0x17; cmp [g],edi`, ours a jmp over head padding and `cmp [g],0x17`); structure, prologue sums, spill slots and all free blocks match; the callee-saved homes differ: the game keeps the zero in EBX and layer+0x10 in EBP, ours the reverse, which shifts every later register; tried: named sums in the game's lea order, sums declared in reversed order (fixed the spill slots), g_feHeapLayers-based inline free, no layer local)
 // Tears the picker's sprites down (p452):clears the layer modes, frees the root sprite and the
 // heap blocks of the bar, flash and entry sprites, then (once) stops the movie and waits for the
 // loader to reach state 0x17.
@@ -1917,8 +1905,13 @@ void C_vt_003AB4D0::Func_DD9C0()
         g_feLoader.Func_154A0();
         g_feLoader.StopMovie();
         FeLoaderRaw<int>(0x240) = 0x1A;
-        while (FeLoaderRaw<int>(0x23C) != 0x17)
+        int state;
+        do {
+            state = FeLoaderRaw<int>(0x23C);
+            if (state == 0x17)
+                break;
             WidgetStreamPoll();
+        } while (state != 0x17);
     }
     FeLoaderRaw<bool>(0x232) = true;
 }
@@ -2898,7 +2891,7 @@ extern CVec2 g_fe4080E8;                // 0x004080E8 (2.0, 2.0)
 extern CVec2 g_fe4131C8[];              // 0x004131C8 per picker kind: (120, 180)-style panel offset
 extern int   g_fe_4D4248;               // 0x004D4248 (g_race+0x2D0A8)
 
-// FUNCTION: 0x000daed0 ?Func_DAED0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
+// FUNCTION: 0x000daed0 ?Func_DAED0@C_vt_003AB4D0@@QAEXXZ (NONMATCHING esc167: 568 -> 455: the movie choice was inverted (the game plays 0x80 for a locked entry: `if (!IsLocked(sel entry re-read)) m_08 else 0x80`, sete/test from IsLocked), the box position is fetched before the quotients (`CVec2 box = GetLayoutBoxPos(..)`), the two 0x571740/0x571750 pairs are stored as CVec2 copies; the wait loop (do-while) and its padded head match except the pad register (game `lea ebx,[ebx]`, ours `lea ecx,[ecx]`). Left: the game copies the box result and the quotient pair into temporaries with integer moves before adding (a by-value sum; CVec2 is align(8), so by-value parameters do not compile: C2719); frame 0x64 vs 0x54: the game overlaps the CVec2/CVec4 temporaries (pt/anchor/anchor2/tint) in fewer slots, so every later [esp+N] differs; prologue, l8/l5 order, call sequence, Init pushes (0x40,0x40,0xFF) and SetupScaled/SUiPanel::Init set-ups follow the game; tried: shared zero/half, operator+ chains instead of box locals, declaration scope of zero/half)
 // Opens the picker's hand-over: for a vehicle entry a flash sprite and a scaled point list panel, for an
 // event entry the five track-record blink sprites at +0x1F0 (freed again when the record row is negative).
 void C_vt_003AB4D0::Func_DAED0()
@@ -2924,18 +2917,24 @@ void C_vt_003AB4D0::Func_DAED0()
         g_fe4A1D6C = false;
         g_feLoader.Func_154A0();
         g_feLoader.StopMovie();
-        if (entry == -1 || g_unlocked[entry] == 0)
+        // A locked entry plays movie 0x80, any other its own (the game re-reads the selection here).
+        if (!IsLocked(Raw<int>((g_widgetMgr.m_w0070.m_sel + 11) << 4)))
             g_fe_4D4248 = pl->m_08;
         else
             g_fe_4D4248 = 0x80;
-        while (g_fe_4D4244 != 0x17)
+        int state;
+        do {
+            state = g_fe_4D4244;
+            if (state == 0x17)
+                break;
             WidgetStreamPoll();
+        } while (state != 0x17);
+        CVec2 box = GetLayoutBoxPos(m_region, m_pos);
         CVec2 anchor2 = CVec2(g_fe4131C8[pl->m_04].x / Raw<float>(0x18), g_fe4131C8[pl->m_04].y / Raw<float>(0x1C)) +
-                        GetLayoutBoxPos(m_region, m_pos);
-        g_fe57173C_14 = anchor2.x;
-        g_fe57173C_18 = anchor2.y;
-        g_fe57173C_4 = (float)((short *)pl)[0];
-        g_fe57173C_8 = (float)((short *)pl)[1];
+                        box;
+        // The game copies both pairs as CVec2s (integer moves): 0x571740 and 0x571750 are CVec2 fields.
+        *(CVec2 *)&g_fe57173C_14 = anchor2;
+        *(CVec2 *)&g_fe57173C_4 = CVec2((float)((short *)pl)[0], (float)((short *)pl)[1]);
         if (!g_fe4A1D58)
             g_fe4A1D58 = g_feTexDict.Alloc(Raw<int>(0x228), l8);
         g_feCamera.SetupScaled((CFeSpriteDef *)g_fe4A1D58, &anchor2, (const CVec4 *)g_feCameraTarget, &zero,

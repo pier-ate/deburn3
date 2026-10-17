@@ -5,11 +5,12 @@
 #include "cg1/cgsid.h"
 #include "frontend/randomunlock.h"
 #include "camera/tracktables.h"
+#include "assets/trackregion.h"         // TrackVariantRegion
 
 // FUNCTION: 0x00158920
 // FindTrackIndex and GetTrackRegion (0x158640/0x1586A0) are expanded here: they were header inlines that
-// the game calls out of line elsewhere (inlining budget, esc9). The harness carries inline copies
-// (harness/camera/camera_004.tables.cpp).
+// the game calls out of line elsewhere (inlining budget, esc9). The expanded copies are
+// TrackVariantRegion (assets/trackregion.h, esc167); GetEventTrack stays a call.
 // Whether any unlocked career event, or any unlocked bonus item, belongs to the region (by the
 // first letter of the track name, or the 7th letter of the item name).
 bool IsRegionAvailable(int region)
@@ -18,7 +19,8 @@ bool IsRegionAvailable(int region)
         CgsID event = g_events[i];
         if (event < kNumEventGroups)
             event = *g_eventGroups[(int)event];
-        if (region == GetTrackRegion(FindTrackIndex(GetEventTrack(event))) && !IsEventLocked(i))
+        CgsID track = GetEventTrack(event);
+        if (region == TrackVariantRegion(track) && !IsEventLocked(i))
             return true;
     }
     for (int i = 0; i < kNumUnlockables; i++) {
