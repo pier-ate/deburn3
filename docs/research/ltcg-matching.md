@@ -7284,6 +7284,22 @@ either way); the other seven TUs (cameratuning:1320, C_vt_003AB4D0, C_vt_003AB50
 render_014, playercarrumble) are left for a batch agent. cameratuning:985 (`0.5f * 0.017453292f`) is folded in the
 game too: leave it.
 
+**Tool: `python tools/floatlits.py [--degrad]`** (promoted from the esc208 scratch roundlit.py/degscan.py). It scans
+`src/` and `include/` (code only, comments stripped; `// floatlits-ok` skips a line) for float literals whose exact
+f32 bits (either sign) occur nowhere in .rdata/.data while a float-pool value lies within `--ulps` (default 4) or
+within the literal's printed precision (4+ digits). `ROUNDED` rows name the pool value, its address and, when it
+recognises one, the rational or k*pi/q that produces it exactly, plus the 9-digit literal to paste. `FOLDED` rows
+(1-2 ULPs off a literal of 3 digits or fewer) search for a short-decimal difference/sum whose f32 arithmetic gives
+the pool value (`1.0f - 1.3f`). Output: build/reports/floatlits.tsv. A positive pi hit shows up as "-pi" (the pool
+only holds -pi at 0x3B1874; positive pi is the object 0x39BF24, g_k39BF24). `--degrad` also lists every positive
+deg->rad site with its enclosing `// FUNCTION:` and the `[0x3a1248]` operand the original function really reads
+(or "no operand": folded in the game, leave the literal), and which TUs already use `g_k3A1248`.
+State after esc208 (2026-10-18): 6 ROUNDED rows (widgets_002:988 `0.496f` is 1 ulp off 0x3B22A0 = 0.496000022;
+net/C_vt_003AC6E8.cpp:2325 3.14159f x3 vs 0x3B1874 -pi; include/core/hconst/h2.h:6-7 `98.4985f`, `123.7237f` vs
+0x3B2108/0x3B210C) and no FOLDED rows. `--degrad`: 18 literal sites in 7 TUs still unconverted (cameratuning:1320,
+C_vt_003AB4D0 x4, C_vt_003AB500 x6, corona x2, vehiclephysics:257, render_014:63, playercarrumble x2); cameratuning:985
+is the folded one; already on g_k3A1248: C_vt_003AB478, C_vt_003AB530, widgets_007, race_001.
+
 ## esc203: race/race_001 (flow camera): stand-ins first, then .rdata const objects
 
 Report build/reports/esc203.txt (docs/research/batches/esc203.md); variant files build/agent_esc203/*.txt. TU
