@@ -6111,6 +6111,40 @@ Test for "is this out-of-line function a COMDAT?": run build/agent_esc175/livexm
 any XMM register (other than the result) live across the call, and the function is large enough that a plain
 callee would leave registers free, give its stand-in the COMDAT form.
 
+## esc176: the 2D text-draw cluster (offsets passed by reference to draw helpers)
+
+Report build/reports/esc176.txt. Cluster from blockscan: a 20-insn block (`xorps mov movss x6 mulss ... cmp
+movss mov mov je`: shadow colour, offset product, inlined Set2DTexture) and an 11-insn draw block shared by
+render2d_005 0x1C2110/0x1C5230 (shadow text), 0x1C2210/0x1C5330 (4-way outline text), 0x1C23E0 (caption) and
+hud/strikeout 0x55400.
+
+- **Slot evidence for reference temporaries.** In the game every draw after the first passes a CVec2 that lives
+  in ONE slot shared by all the draws' offsets: 0x1C2110's zero origin reuses the first offset's slot
+  ([esp+0x18]); in 0x1C2210 the two ring offsets and the zero share [esp+0x28], while `origin` (modified in
+  place, `origin.x = nx`) keeps its own. Ring offsets are built in a separate slot and copied in with two
+  integer moves. Named CVec2 locals (src before) give the wrong sharing (a named ring offset shares the product
+  temp's slot). Passing the offsets as rvalues to `inline` helpers taking `const CVec2 &` reproduces every slot:
+  the CVec2 ctor `CVec2(0, 0)` builds directly in the reference temporary, and a maker that returns through a
+  named local (`inline CVec2 Vec2(float x, float y) { CVec2 r; r.x = x; r.y = y; return r; }`, no NRVO in VC7.1)
+  gives the build-then-copy. Helpers in include/cg1/twodtext.h (DrawStripRef/DrawTexStrip for 0x1C7710,
+  DrawRectsRef/DrawTexRects for 0x1C7430; the Tex variants call Set2DTexture inside, after the offset argument is
+  evaluated, so the product stays before the compare). Results: 0x1C2110 33 -> 30, 0x1C5230 33 -> 30, 0x1C5330
+  129 -> 54, 0x1C2210 129 -> 56 (every slot now equal), 0x55400 1030 -> 1021. No MATCH lost (progress.py on
+  render2d_005, strikeout, flow_003).
+- **Ruled out: callee mod/ref.** A Draw2DTexturedStrip/Draw2DRects stand-in that only reads `*origin` (no
+  `g_esc2 = origin` escape) changed no score in render2d_005 with either named-float or recomputed negations;
+  VC7.1 LTCG does not CSE a local's fields across a call that received its address. The game's reuse of
+  `0 - origin.x` / `0 - origin.y` after the calls is named floats (`nx`, `ny`) in the source. Reading `colour->w`
+  in that stand-in even cost three MATCHes (it moved colour off ECX): keep the shift pin as the first use.
+- **Open (shared by all four): the Set2DTexture compare schedule.** Game: `mov edi,[font+4]` between the product
+  and the offset copy, then `cmp edi,[g_2dTexture]` folded; ours keeps the fold off (`mov eax,[g_2dTexture]`
+  hoisted, `cmp edi,eax` last). Not moved by: tex param first/last in the helper, early-return Set2DTexture, a tex
+  local (folds, but tex lands in EAX and is spilled: 46), `g_2dTexture != tex` (esc99, worse), a read-only callee.
+  Also open in 0x1C2210/0x1C5330: the product's operand loads (game x loads scale first, y loads size first);
+  source operand order and an explicit ctor don't move it.
+- flow_003 0x655A0/0x65BF0/0x64BD0 are not part of this helper (their shared block is a `call 0xC9F10` text
+  set-up with table loads the game hoists above the branch); not attempted.
+
 ## esc177: the `mov mov mov mov xor xor cmp jg` cluster is FeSetPrompt, and has no shared cause
 
 **The block** (0x97F71, 0x98A92, 0x9C602, 0x93375, 0xB0CC1) is FeSetPrompt (include/frontend/online/onlinefe.h),

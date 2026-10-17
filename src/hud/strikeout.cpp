@@ -9,6 +9,7 @@
 #include "frontend/feicons.h"
 #include "frontend/fesprite.h"
 #include "cg1/twod.h"
+#include "cg1/twodtext.h"   // esc176: DrawRectsRef / Vec2 (StrikeScoreDraw's ring draws)
 #include "core/maths.h"
 #include "hud/barwidget.h"
 #include "cg1/fenode.h"
@@ -475,7 +476,7 @@ struct CStrikeTextCtx
     float  scale;                       // +0x10
 };
 
-// FUNCTION: 0x00055400 (NONMATCHING semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
+// FUNCTION: 0x00055400 (NONMATCHING esc176: the two ring offsets as Vec2(...) reference temporaries through cg1/twodtext.h's DrawRectsRef (the game copies them through a temp into one slot, [esp+0x58]): 1030 -> 1021, the ring-draw blocks 0x554BE-0x55586 now nearly equal; the bulk of the score is the scale-about-centre corner loop (game 258 insns at 0x55650, ours a 128-insn loop) and the frame (0x74 vs 0x54); earlier notes: semantics follow the Ghidra pseudo-C (5 draws, scale about centre, additive pass) and the frame/prologue/ctx-spr homes are close, but the game frame is 0x74 (ours 0x54-0x44): its CVec2 operator temporaries for the offset/negation chain and the corner loop occupy more slots, ESI/EDI are swapped (game ESI=ctx, EDI=spr) and the first offset is (inv*K)*size.x where ours reassociates to (inv*size.x)*K; tried: CVec4 col zero via _mm_setzero_ps vs scalars, operator- negation vs float locals, index vs pointer loop, stepwise d=*p-c, ctx-first declaration)
 // Draw callback of the score text (cdecl): the digits are drawn four times offset to the corners (black, the
 // outline), once in the sprite colour, then scaled about their centre and drawn again in additive mode.
 void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
@@ -492,12 +493,10 @@ void StrikeScoreDraw(CHudSprite *vspr, void *vctx)
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
     float nx = 0.0f - off.x;
     float ny = 0.0f - off.y;
-    CVec2 t(nx, ny);
-    Draw2DRects((const C2DColour *)&col, &t, g_2dCorners, n, g_2dUVs);
+    DrawRectsRef(&col, Vec2(nx, ny), n);
     off.x = nx;
     Draw2DRects((const C2DColour *)&col, &off, g_2dCorners, n, g_2dUVs);
-    t = CVec2(0.0f - off.x, ny);
-    Draw2DRects((const C2DColour *)&col, &t, g_2dCorners, n, g_2dUVs);
+    DrawRectsRef(&col, Vec2(0.0f - off.x, ny), n);
     off = CVec2(0.0f, 0.0f);
     Draw2DRects((const C2DColour *)&spr->colour, &off, g_2dCorners, n, g_2dUVs);
     CVec2 centre = spr->pos + spr->size * 0.5f;
