@@ -7854,3 +7854,34 @@ The one real function, FeDrawListBar 0xF9850 (render_008.cpp, a CFeSpriteDef dra
 3. Writing each x into its `pts[i].x` and reading the next from there (`pts[4].x = mid + pts[2].x`) beat
    x1..x4 locals (108 -> 69). The rest is register choice in the x-column block (left XMM2 vs the game's XMM3).
 
+## esc221: TriProject's entry tie (register param after the stack param), an SSE intrinsic compare
+
+Follow-ups to esc219; +2 MATCH (MeshClosest 0x1309F0, SFxCrashCarEx::UpdateEffects 0x1803C0). Report build/reports/esc221.txt.
+
+1. **The esc152 tie is the esc219 one: declare the register param after the stack pointer it ties with.** TriProject
+   0x130700 (game n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack; the stack v0 is loaded into ECX at entry)
+   was declared (v1, v2, n, out, p, v0, maxSq) and took v0 -> EAX, n -> ECX. Eleven orders scored in one batch (a
+   `TRIP_P(...)` macro over the declaration, definition and the one call, `/DTRIP_ORDER=k` through
+   `harness.py --flags ... --score all`; build/agent_esc221/o0..o11.txt): every order with n (or all the register
+   params) after v0 gives the game's entry (82 -> 78). The orders differ only in the caller: MeshClosest 0x1309F0 is 3
+   for (p, v0, v1, v2, n, out, maxSq), (p, v0, maxSq, v1, v2, n, out) and (v1, v2, p, v0, n, out, maxSq) (kept: the
+   smallest change), 5-9 for the others. The relative order of the stack params (p, v0, maxSq) is kept in all.
+   Method: knob macros + `--flags "<project flags> /DKNOB=k"` score any number of signature orders without
+   touching the variants tool, which only swaps one definition.
+2. **Loop-step order picks the scratch register of a spilled pointer.** MeshClosest's last 3 (the spilled `normal`
+   reloaded and stepped in EDX, game ECX) went with `tri += 3; normal++;` instead of `normal++; tri += 3;`: MATCH.
+3. **A `comiss` with both operands in registers is an SSE intrinsic compare.** UpdateEffects' final
+   `racer->m_16c4 < 0.1f` (game `movss xmm0,[m_16c4]; movss xmm1,[k]; comiss xmm1,xmm0; jbe`) stayed at
+   `movss xmm0,[k]; comiss xmm0,[m_16c4]` under every C form (float locals, `k > x`, `!(x >= k)`, Less helpers: 9-10).
+   `_mm_comigt_ss(_mm_set_ss(k), _mm_set_ss(x))` is the game's code (9 -> MATCH): `_mm_set_ss` loads each value
+   into a register (x first, right to left), comigt(a, b) = `comiss a, b`. `_mm_load_ss(&x)` operands kept the
+   addresses in registers (`add eax,0x16c4; mov ecx,k; movss xmm1,[ecx]`, 12); `_mm_set_ps1` 9. Candidate elsewhere:
+   net_013 0xFDE90 (its note: entry compare `comiss xmm1,xmm0` with both loaded).
+4. Not moved: TriProject's remaining 78 (the 0.333 constant is loaded before the vertex sum, whose second add sinks to
+   the mulps; b gets XMM2 where the game reuses a's XMM3, so the two `out->v = a/b; return true` tails are not
+   merged; goto/nested shared-pt tails 82, `a = b` reuse 78, sum in a CVec4 object 82 (puts the constant after the
+   adds but shifts registers)); FxImpact 0x184AD0 (3: the return temp of both VelocityAt calls sits at 0x50, the game's
+   at vel2's 0x40; `.v` copies, an `__m128` local, a static inline `*out = c->VelocityAt(q)` helper: 3; per-call
+   blocks with a named temp 12); FxCrashUpdate 0x180520 (2: our frame has 4 spare bytes; callsiteaudit --padshape
+   only covers the reverse case; `int i` hoisted, dmg assigned after pts, no wheel local: 2-3).
+

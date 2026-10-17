@@ -1380,10 +1380,10 @@ CMatrix __stdcall RotateAbout(const CMatrix *m, const CVec4 *origin, const CMatr
 #define TRI_CROSS(res, a, b) { __m128 a1_ = _mm_shuffle_ps((a), (a), 0xC9); __m128 b1_ = _mm_shuffle_ps((b), (b), 0xD2);     __m128 a2_ = _mm_shuffle_ps(a1_, a1_, 0xC9); __m128 b2_ = _mm_shuffle_ps(b1_, b1_, 0xD2);     res = _mm_sub_ps(_mm_mul_ps(a1_, b1_), _mm_mul_ps(a2_, b2_)); }
 #define TRI_SCALE(res, a, s) { float t_ = (s); res = _mm_mul_ps((a), _mm_load1_ps(&t_)); }
 
-// FUNCTION: 0x00130700 TriProject (NONMATCHING convention (n=EAX, v2=EDX, v1=ESI, out=EDI, three stack args via CONV_STACK) and the whole maths match; only scheduling/regs: the game's two vertex returns share one `movaps [edi],xmm3` tail with the picked vertex kept in xmm3, we store a and b separately (xmm2 for b) and the first sum loads the 0.333 constant earlier; tried: shared pt variable with nested ifs / goto store (shifts every xmm number), c-sum in two statements, 0.0f >= d forms; esc152: TRI_DOT through a per-dot address-taken temporary (91 -> 82, the game's per-dot `lea reg,[esp+0xc]`); the entry tie is unchanged (game n=EAX, stack v0 loaded into ECX; ours v0 -> EAX, n=ECX) under: declaration orders (v1,n,v2,out) and (n,v1,v2,out) (both 82), CONV_STACK order / CONV_STACK_ASM / none (82-85), v0 or n read into a local first or late (82-192), sum operand orders (82-98), separate t0/nd/c locals (82); shared-pt tails with the new dots 86-187; best score 82)
+// FUNCTION: 0x00130700 TriProject (NONMATCHING convention (n=EAX, v2=EDX, v1=ESI, out=EDI, three stack args via CONV_STACK) and the whole maths match; only scheduling/regs: the game's two vertex returns share one `movaps [edi],xmm3` tail with the picked vertex kept in xmm3, we store a and b separately (xmm2 for b) and the first sum loads the 0.333 constant earlier; tried: shared pt variable with nested ifs / goto store (shifts every xmm number), c-sum in two statements, 0.0f >= d forms; esc152: TRI_DOT through a per-dot address-taken temporary (91 -> 82, the game's per-dot `lea reg,[esp+0xc]`); the entry tie is unchanged (game n=EAX, stack v0 loaded into ECX; ours v0 -> EAX, n=ECX) under: declaration orders (v1,n,v2,out) and (n,v1,v2,out) (both 82), CONV_STACK order / CONV_STACK_ASM / none (82-85), v0 or n read into a local first or late (82-192), sum operand orders (82-98), separate t0/nd/c locals (82); shared-pt tails with the new dots 86-187; esc221: the entry tie is fixed by declaring n after the stack v0 ((v1, v2, p, v0, n, out, maxSq); 11 orders scored, all with n or the register params after v0 give 78; build/agent_esc221/o*.txt): 82 -> 78; left: (1) the 0.333 constant is loaded before the vertex sum and the second add sinks to the mulps (game: sum, then the constant), (2) b takes XMM2 at +0x20d (game XMM3, a's register), so the two `out->v = a/b; return true` tails are not merged and the last dot's registers shift; tried with the new entry: goto/nested shared pt (82), `a = b` reuse (78), one-expression sum, sum into named locals / `k` local (78), the sum in a CVec4 object (82: the constant then follows the adds but the regs shift), (q - b) into q (78); best score 78)
 // Projects p onto the plane of triangle (v0,v1,v2) with normal n (written to *out); false when p is
 // further than sqrt(maxSq) from the plane, otherwise moves *out onto the nearest point of the triangle.
-bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq)
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq)
 {
     CONV_STACK(p);
     CONV_STACK(v0);
@@ -1451,7 +1451,9 @@ bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, co
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001309f0 (NONMATCHING 4 regalloc: TriProject's n arg set up in ECX not EAX, and the loop's next-normal reload uses EDX not ECX; tried: increments in the for header, `n = *normal++` (42), copy styles, stand-in clobber/register orders; suspect: our real TriProject 0x130700 loads its v0 stack param into EAX (game ECX), so n moves to ECX; fix TriProject's opener; sv67_01 also tried: TriProject declared (n, v1, v2, out, ...) = 9, one-expression vertex sum and CONV_STACK after the sum = 4; esc149: the cause is in TriProject's own body: in our build its stack v0 is loaded into EAX at entry so n takes ECX (game: v0 -> ECX, n = EAX; the two pointers have identical live ranges up to `a0 = v0->v`), so MeshClosest sets n up in ECX; fix TriProject (score 91) first; esc152: TriProject 91 -> 82 left its entry tie as is and this stays 4; TriProject declared (n, v1, v2, out, ...) is 9 here and does not move the tie; best score 4)
+// FUNCTION: 0x001309f0
+// esc221: MATCH once TriProject was declared (v1, v2, p, v0, n, out, maxSq) (n now EAX: 4 -> 3) and the loop
+// steps `tri += 3;` before `normal++;` (the next-normal reload then takes ECX, 3 -> 0).
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out)
 {
     float bestSq = 3.4028235e38f;
@@ -1465,7 +1467,7 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
         v1 = verts[tri[1]];
         v2 = verts[tri[2]];
         CVec4 hit;
-        if (TriProject(&v1, &v2, &n, &hit, p, &v0, bestSq)) {
+        if (TriProject(&v1, &v2, p, &v0, &n, &hit, bestSq)) {
             CVec4 d = Vec4Sub(*p, hit);
             float dSq = LengthSq(d);
             if (bestSq > dSq) {
@@ -1473,8 +1475,8 @@ float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVe
                 bestPt = hit;
             }
         }
-        normal++;
         tri += 3;
+        normal++;
     }
     if (bestSq < 3.4028235e38f) {
         *out = bestPt;

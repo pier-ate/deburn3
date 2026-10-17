@@ -226,9 +226,12 @@ void PartProbeExtents(float *out, CPartProbe *probe, const SPartMesh *mesh);
 // 0x1309F0 (mesh=EAX, three stack args, caller-pop): distance from p to the nearest triangle whose plane
 // projection lands inside it; *out = that projected point. FLT_MAX when none.
 float MeshClosest(const SPartMesh *mesh, const CVec4 *verts, const CVec4 *p, CVec4 *out);
-// 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; not yet decompiled): projects p
-// onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
-bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *n, CVec4 *out, const CVec4 *p, const CVec4 *v0, float maxSq);
+// 0x130700 (n=EAX, v2=EDX, v1=ESI, out=EDI, p/v0/maxSq on the stack, caller-pop; src/physics/physics_002.cpp):
+// projects p onto the plane of triangle (v0,v1,v2) with normal n; true when within maxSq of the plane and inside.
+// Declared with n after the stack pointer v0 (esc221): n and v0 tie for the scratch registers at entry and the
+// later-declared one wins EAX, as in the game (the esc210/esc219 rule); (v1, v2, n, out, p, v0, maxSq) gave the
+// reverse (TriProject 82 -> 78, MeshClosest 0x1309F0 4 -> 3, then MATCH).
+bool TriProject(const CVec4 *v1, const CVec4 *v2, const CVec4 *p, const CVec4 *v0, const CVec4 *n, CVec4 *out, float maxSq);
 
 // ---- added by p323_phys ----
 // 0x129640 (m=EAX, angle=XMM0, return slot/axis/k on the stack, ret 0xC; src/physics/physics_002.cpp): the
