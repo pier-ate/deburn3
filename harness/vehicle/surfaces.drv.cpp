@@ -57,7 +57,7 @@ static volatile int g_t2, g_t3, g_t4, g_t5;
 // 0x1084E0 (a=EAX, c=ECX, b=EDX, three stack args): not decompiled.
 static void __fastcall FSink84E0(int x, int y) { ASM_OPAQUE();   /* esc35: original is opaque (asm, tools/standinaudit.py) */ g_s += x ^ y; }
 static void (__fastcall *volatile g_fsink84E0)(int, int) = FSink84E0;
-bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
+bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     CONV_STACK(s1);
     CONV_STACK(pt);

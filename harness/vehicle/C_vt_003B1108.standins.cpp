@@ -61,28 +61,44 @@ void CVehicle::Func_109560(int a)
     g_clob(9);
 }
 
-// 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt (same shape as playercarrumble.standins.cpp).
+// 0xFFC80 (v=EAX, this=ESI): the matched body from src/net/C_vt_003AC6E8.cpp (esc225: the old
+// clobber stand-in built as a plain function with a stack slot and no `and esp,-16`; the original is
+// an aligned leaf calling the NormaliseLength COMDAT).
+#include "common/normaliselength.h"
 void CVehicle::SetVelocity(const CVec4 &v)
 {
-    float x = v.x;
-    g_clob(1);
-    m_speed = x;
-    g_clob(2);
-    m_220 = (int)this;
+    char *raw = (char *)this;
+    float *vel = (float *)(raw + 0xB0);
+    vel[0] = v.x;
+    vel[1] = v.y;
+    vel[2] = v.z;
+    float lenSq = v.Dot(v);
+    if (lenSq < 2.3283064e-10f) {
+        m_speed = 0.0f;
+        *(CVec4 *)(raw + 0xC0) = *(CVec4 *)((char *)m_matrix + 0x20);
+        return;
+    }
+    CVec4 *dir = (CVec4 *)(raw + 0xC0);
+    *dir = v;
+    m_speed = dir->NormaliseLength();
 }
 
 // 0x1B1050 TriangleBoxTest (b=ECX, a=EDX, box=EDI, c and out on the stack, caller-pop).
 #include "cg1/math_001.h"
+static void __fastcall TbtFast(int, int a) { g_s ^= a; }
+static void (__fastcall *volatile g_tbtFast)(int, int) = TbtFast;
 bool TriangleBoxTest(const CVec4 *b, const CVec4 *a, const CAabb *box, const CVec4 *c, CVec4 *out)
 {
     CONV_STACK(c);
     CONV_STACK(out);
-    g_s = (int)b;
-    g_s ^= (int)a;
-    g_clob((int)c);
-    out->x = box->a.x;
-    out->y = box->a.y;
-    out->z = box->a.z;
-    out->w = box->b.x;
+    g_s = g_s << (int)b;
+    g_tbtFast(0, (int)a);
+    int k = g_clob((int)c);
+    g_s = *(const int *)&box->a.x + k;
+    g_clob(k);
+    g_s = *(const int *)&box->a.y + k;
+    g_clob(k);
+    g_s = k;
+    *out = *(const CVec4 *)&box->a;
     return box->b.y > 0.0f;
 }

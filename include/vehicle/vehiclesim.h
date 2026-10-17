@@ -186,8 +186,9 @@ void Func_107E90(const CMatrix *box, const CVec4 *axis, float *lo, float *hi);
 // separated on the axis, else stores the overlap length and returns false.
 bool Func_107FD0(const CVec4 *axis, const CMatrix *a, const CMatrix *b, float *overlap);
 
-// 0x001084E0 (matrix copy=EAX, c=ECX, b=EDX, three stack arguments, caller-pop, returns AL): box-box test (not decompiled).
-bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir);
+// 0x001084E0 (matrix copy=EAX, b=EDX, c=ECX, three stack arguments, caller-pop, returns AL): box-box test
+// (src/vehicle/C_vt_003B1108.cpp). esc225: declared (a, b, c): callers set up c, b, a (R9), 0x108EF0 MATCH.
+bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir);
 // 0x00108EF0 (a=EAX, pt=ESI, dir=EDI, five stack arguments, caller-pop): runs the box test on M*A and transforms
 // the optional point and direction results by the matrix p4.
 bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1);

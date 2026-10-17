@@ -96,6 +96,8 @@ void Mat3Transpose(CMat3 *m)
 }
 
 // 0x109040: a=EDX, b on the stack, return slot in EAX, ret 4 (a leaf: a 3x3 product).
+// esc225: a COMDAT copy of the real body (inline __declspec(noinline)) cost 0x121D70 MATCH (48) and
+// 0x121EB0 16 -> 42 here, although the src copy is a COMDAT now; this plain stand-in stays.
 CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
 {
     CONV_STACK(b);
@@ -150,8 +152,14 @@ void CFlowRecord::Func_164080(CFlowCar *car)
 }
 
 // 0xFF270 Orthonormalise (matrix=ESI; PartIntegrate 0x122270 calls it with the matrix in ESI).
+// esc225: the original is an aligned frame (`and esp,-16`) keeping m in ESI; the old one-store body
+// built with m on the stack (standinaudit --conv).
 void Orthonormalise(CMatrix *m)
 {
+    CVec4 t = m->row[0];
+    g_esc = &t;
     g_clob(1);
-    m->row[0].x = 1.0f;
+    m->row[0] = t;
+    g_clob(2);
+    m->row[1].y = 1.0f;
 }

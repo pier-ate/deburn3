@@ -333,7 +333,7 @@ static const signed char s_satAxisOrder[3] = { 0, 2, 1 };  // 0x0039A99C (.rdata
 // returns false). With pt given, the axis of least overlap (per unit length) is the contact normal, pointing
 // from C to B; the contact point is C's deepest corner (a B face), B's deepest corner (a C face) or the closest
 // point of the two edges, and *depth gets the overlap.
-bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *pt, CVec4 *dir)
+bool Func_1084E0(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
 {
     const CVec4 *bb = (const CVec4 *)b;
     const CVec4 *cc = (const CVec4 *)c;
@@ -422,11 +422,19 @@ bool Func_1084E0(const CMatrix *a, int c, const void *b, const void *s1, CVec4 *
     return true;
 }
 
-// Both transforms and the matrix product are called out of line here (the header copies are COMDAT).
-#pragma inline_depth(0)
+// esc225: the box test is called through a forceinline wrapper with no aligned object (esc44): called
+// straight from this aligned body (the prod copy) it got two register params (R11), the game has three.
+// The wrapper needs depth 1 to inline; the transforms and the matrix product stay out of line at depth 1.
+static __forceinline bool SatTest(const CMatrix *a, const void *b, int c, const void *s1, CVec4 *pt, CVec4 *dir)
+{
+    return Func_1084E0(a, b, c, s1, pt, dir);
+}
+#pragma inline_depth(1)
 // The returned temporary is read through the address the callee returns in EAX.
 #define AddrOf(e) (&(const CVec4 &)(e))
-// FUNCTION: 0x00108ef0 (NONMATCHING only the call to 0x1084E0 differs: our real 0x1084E0 draft (score 1766) takes a on the stack, b=ECX, c=EDX where the game has a=EAX, c=ECX, b=EDX, so the push/load schedule and add esp differ; rest of the body = game; tried: CMatrix operator= vs __m128 rows, AddrOf for the EAX read, 4 stand-in shapes; suspect: fix 0x1084E0's entry (its a param goes to the stack, maybe R11 from the aligned prod copy here); best score 28)
+// FUNCTION: 0x00108ef0
+// esc225: MATCH once 0x1084E0 got its three register params (SatTest wrapper above) and its declaration
+// order (a, b, c) (game sets up ECX=c, EDX=b, EAX=a: R9).
 bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const CMatrix *m, int c, const CMatrix *p4, const void *s1)
 {
     // CVec4/CMatrix assignment would be out of line under inline_depth(0): copy the rows as __m128.
@@ -436,7 +444,7 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
     ((__m128 *)&prod)[1] = ((const __m128 *)&t)[1];
     ((__m128 *)&prod)[2] = ((const __m128 *)&t)[2];
     ((__m128 *)&prod)[3] = ((const __m128 *)&t)[3];
-    bool hit = Func_1084E0(&prod, c, b, s1, pt, dir);
+    bool hit = SatTest(&prod, b, c, s1, pt, dir);
     if (pt) {
         *(__m128 *)pt = *(const __m128 *)AddrOf(TransformPoint(*p4, *pt));
     }
@@ -449,6 +457,10 @@ bool Func_108EF0(const CMatrix *a, CVec4 *pt, CVec4 *dir, const void *b, const C
 
 // FUNCTION: 0x00109040 Mat3Mul
 // b stays on the stack in the game (result slot EAX, a EDX): CONV_STACK_ASM(b) pins it.
+// esc225: an out-of-line copy of an inline helper (COMDAT): the game's callers keep no XMM value across
+// the call (0x109270 reloads its 0.0f/1.0f after it) although the body leaves XMM7 free; as a plain
+// function LTCG let the callers keep XMM7 live (0x109270 73 -> 19, 0x10A490 365 -> 339; R8/esc174).
+inline __declspec(noinline)
 CMat3 __stdcall Mat3Mul(const CMat3 &a, const CMat3 &b)
 {
     CONV_STACK_ASM(b);
@@ -522,7 +534,7 @@ static __forceinline CVec4 HitAngular(const CMat3 &m, const CVec4 &r, const CVec
     return Vec4Cross(w, r);
 }
 
-// FUNCTION: 0x0010a490 (NONMATCHING body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the two out-of-line Mat3Mul calls use the build's own NONMATCHING 0x109040 convention (game: ret slot EAX, a=EDX, b pushed; ours ECX/pushed slot), the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
+// FUNCTION: 0x0010a490 (NONMATCHING esc225: Mat3Mul 0x109040 MATCHes with the game's convention now and is a COMDAT (365 -> 339); body is the 0x10F8D0 formula plus the inline R*D*R^T and its structure/ops match the game; differs: the game keeps the zero constant in XMM1 (ours XMM7) with the MaxF temporaries in other slots (x/y/z at esp+0xc/0x18/0x14) and frame 0xEC vs 0xFC; tried: x2/y2/z2 locals vs inline squares; permuter candidate)
 // The two-body impulse of 0x10F8D0 with the second body's inverse inertia built here from its box extents
 // (R * diag * R^T, mass of the first car) instead of read: returns j and writes n * -|j| to force. The game passes the
 // restitution in the `stamp` slot (a float's bits).
@@ -985,7 +997,7 @@ struct CVtCarBody
     bool           m_213;               // +0x213
 };
 
-// FUNCTION: 0x001073e0 (NONMATCHING body shape and callees right (stack car, same call set-up and constants) but the allocation differs: the game keeps the car in EBX and the contact list in ESI with the entry zero in XMM0/EDX, ours hoists the float zero into XMM7 for the whole function and homes the car in EDI/list on the stack; tried: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK)
+// FUNCTION: 0x001073e0 (NONMATCHING esc225: the TriangleBoxTest stand-in now has the game's b=ECX/a=EDX/box=EDI convention (was EAX/EDX/ESI) and the car is in EBX, list in ESI like the game (287 -> 235); a row-3 reference for the position copy (`add eax,0x30`) 229; left: the game keeps list->count in ECX for both the early return and the loop guard (ours re-reads it) with the entry zero in EDX for the byte stores, the triangle walk by a byte offset at [esp+0x1C] and XMM numbering in the hit arm; tried before: separate zero stores, list reload placement, loop condition through car->m_contacts, per-use list->tris[i] expressions vs a triangle pointer, CONV_STACK; esc225: do-while under a count guard (333); best score 229)
 // Sphere-vs-contact-triangle response: accumulates the touching triangles, then pushes the car out
 // and applies the impulse along the averaged normal.
 void __stdcall Func_1073E0(CVtCar *carIn)
@@ -1009,9 +1021,10 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     if (list->count == 0)
         return;
     CVec4 pos;
-    pos.x = car->m_matrix->row[3].x;
-    pos.y = car->m_matrix->row[3].y;
-    pos.z = car->m_matrix->row[3].z;
+    const CVec4 &mp = car->m_matrix->row[3];
+    pos.x = mp.x;
+    pos.y = mp.y;
+    pos.z = mp.z;
     pos.w = car->m_radius;
     for (int i = 0; i < car->m_contacts->count; i++) {
         if (car->m_up.Dot(list->tris[i].row[3]) < 0.1f) {
@@ -1328,7 +1341,7 @@ struct CBodyReset
 typedef char CheckOff_BodyReset[offsetof(CBodyReset, m_218) == 0x218 ? 1 : -1];
 typedef char CheckOff_BodyReset2[offsetof(CBodyReset, m_1f0) == 0x1f0 && offsetof(CBodyReset, m_160) == 0x160 ? 1 : -1];
 
-// FUNCTION: 0x00109270 (NONMATCHING body shape and store order match; the real in-TU Mat3Mul (NONMATCHING, takes b in ECX and never clobbers XMM7) changes the registers: xmm7/xmm1 hold hoisted 0.0/1.0 across the calls and the identity stores/call set-up differ, whereas the game reloads xmm0/xmm2 after the call; tried: for-loop vs unrolled zero stores (loop became an int copy loop), local zero4 vector)
+// FUNCTION: 0x00109270 (NONMATCHING esc225: 73 -> 14 by making Mat3Mul a COMDAT (`inline __declspec(noinline)`, the callers reload 0.0/1.0 after it like the game) and writing m_20c/m_208 before m_150; left: 4 moved rows, the m_150 movaps after the two integer stores and `pop edi` after the m_1e0/m_1d0 stores (game: source order, pop first); tried before: for-loop vs unrolled zero stores (loop became an int copy loop), local zero4 vector; esc225: m_208 before m_20c (19); best score 14)
 bool __stdcall Func_109270(CRumbleSlot *slot)
 {
     CBodyReset *s = (CBodyReset *)slot;
@@ -1378,9 +1391,9 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     s->m_170 = zero4;
     s->m_190 = 0;
     s->m_198 = 0;
-    s->m_150 = zero4;
-    s->m_20c = 0;
+    s->m_20c = 0;       // esc225: written before the m_150 store, c2 sinks that movaps below them (19 -> 14)
     s->m_208 = 0;
+    s->m_150 = zero4;
     s->m_1c0 = 0.0f;
     s->m_1c4 = 0.0f;
     s->m_1c8 = 0.0f;

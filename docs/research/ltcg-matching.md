@@ -7956,3 +7956,39 @@ Three whole-TU sessions (world/environment 10/17, hud/strikeout 13/23, score/sco
    stack-slot permutation: a CVec2 scale vector 59, size declared before c 23); CStrikeWidget::Init 0x54630 (49:
    an icon-set helper as a local class static 86, tail stores through an icon pointer 67).
 
+## esc225: vehicle C_vt_003B1108 and traffic C_vt_003B1188 (Mat3Mul is a COMDAT; 0x1084E0's register params)
+
+vehicle 19 -> 20/31 (+0x108EF0), TU score 3238 -> 3052; traffic 17/28 unchanged (3952 -> 3972, all in the
+0x126520 draft). Harness: `harness.py ... --score all` before/after each change, compared per function.
+
+1. **Mat3Mul 0x109040 is an out-of-line inline (COMDAT).** Its body uses XMM0-6 only, but the game's callers keep
+   nothing in XMM across it: Func_109270 0x109270 materialises 0.0/1.0 at entry and reloads them after the calls
+   (`xorps xmm0,xmm0`, `movss xmm2,[1.0]`), where ours kept them in XMM7/XMM1 across the plain function. Marking
+   the src definition `inline __declspec(noinline)` (esc172/esc174/esc207) keeps 0x109040 MATCH and gives
+   0x109270 73 -> 19 (-> 14 with m_20c/m_208 written before the m_150 vector store) and 0x10A490 365 -> 339. In
+   the traffic harness a COMDAT stand-in with the real body cost 0x121D70 MATCH (48) and 0x121EB0 16 -> 42, so the
+   old plain stand-in with `__asm xorps xmm7,xmm7` stays there (the stand-in shape is per harness; R6f esc41).
+2. **0x1084E0's three register params (0x108EF0 28 -> MATCH).** The box test is called from 0x108EF0's aligned
+   body (the CMatrix product copied into `prod` as four `__m128` rows), so by R11 it got only two register params
+   (`a` on the stack). Calling it through a `static __forceinline` wrapper with no aligned object (esc44) needs
+   inlining depth: the region was `#pragma inline_depth(0)` (to keep the transforms and the matrix product out of
+   line), where a forceinline wrapper is not expanded; `inline_depth(1)` expands the wrapper and still leaves
+   TransformPoint/TransformDirection/operator* out of line. Then the last two stack-slot rows were R9: the game sets
+   up ECX=c (`[ebp+0x10]`) before EDX=b (`[ebp+8]`), so the declaration is `(a, b, c, s1, pt, dir)`, not
+   `(a, c, b, ...)` (include/vehicle/vehiclesim.h; surfaces.cpp's one call and stand-in swapped with it, surfaces
+   scores unchanged).
+3. **standinaudit --conv rows fixed.** CVehicle::SetVelocity 0xFFC80: the clobber stand-in built plain with a stack
+   slot; the game's is an aligned leaf calling the NormaliseLength COMDAT: the matched body from
+   src/net/C_vt_003AC6E8.cpp plus harness/common/normaliselength.h (0x1084E0 1766 -> 1753, no other change).
+   TriangleBoxTest 0x1B1050 (b=ECX, a=EDX, box=EDI, aligned): ECX by a shift count, EDX by the pinned `__fastcall`
+   sink's second argument, box=EDI by giving a later local (the first call's result, used three times) ESI, and a
+   CVec4 copy for the `and esp`: Func_1073E0 0x1073E0 287 -> 235 (car in EBX, list in ESI like the game), 229 with a
+   `const CVec4 &mp = m_matrix->row[3]` reference for the position copy (the game's `add eax,0x30`).
+   Orthonormalise 0xFF270 (traffic): matrix=ESI in an aligned frame now (was stack); 0x122270 603 -> 597, 0x126520
+   1057 -> 1083 (a far draft; kept for the right convention).
+4. Not moved: the Mat3Mul result-slot sharing in 0x109190/0x121EB0 (the game's two products share one result slot,
+   frame 0x98; a forceinline `Mat3MulTo(d, a, b)` helper 39, block scopes 31, `const CMat3 *t = &Mat3Mul(..)` 31,
+   a `.row[0].v =` partial read 50); the MaxF result slots of 0x121F80 (the inlined MaxF params share 0xC/0x10 in
+   both builds, only the three results ascend in ours and descend in the game); 0x1073E0 do-while under a count
+   guard (333).
+

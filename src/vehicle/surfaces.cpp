@@ -1213,7 +1213,7 @@ void __stdcall HandleCrashedPair(void *world, CSlotContact *pair)
     CMatrix prod;
     for (int i = 0; i < 4; i++)
         *(__m128 *)&prod.row[i] = *(__m128 *)&tmp.row[i];
-    if (Func_1084E0(&prod, hullA, hullB, 0, 0, 0)) {
+    if (Func_1084E0(&prod, hullB, hullA, 0, 0, 0)) {
         char type = pair->a->type;
         if (type == 2 || type == 0 || type == 1)
             ScoreTakedownEvent(&objA->racer->progress);
