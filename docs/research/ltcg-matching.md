@@ -7791,3 +7791,41 @@ Report build/reports/esc218.txt. TU 29/58 before and after (no MATCH gained or l
 3. Not attempted this session: the score-1..54 near-misses (0x119C00 1, 0x1177B0 6, 0x11A8F0 6, 0x11FE90 10,
    0x11FC60 14, 0x117520 17); their NONMATCHING notes already list 8-40 tried forms each.
 
+## esc219: physics/corona (crash effects): stand-in `this` homes, register params after stack ones, an x87 fold
+
+Whole-TU session, 17 -> 19/54 MATCH (progress.py --no-map --force corona before/after, no MATCH lost); summed score
+of the changed functions -258 (build/agent_esc219/scores_before.txt / scores_after.txt). Report build/reports/esc219.txt.
+
+1. **Stand-ins that keep `this` in a callee-saved register starve the caller's register params.** FxUpdatePoints
+   0x181900 (game car=EAX, pts=EDI direct, fx on the stack) took pts on the stack in every earlier attempt
+   (declaration orders, cast locals: no change). Its two callees' stand-ins were the cause (standinaudit --conv
+   DIFF rows): SFxCarRows::Func18A170 (game this=ECX, ours ESI) and CTrackAudio::Func_14D580 (game this=ECX/car=ESI,
+   ours ESI/EDI). With `this` read only before the stand-in's first call, as a shift count
+   (`g_s4 = g_s4 << (int)this;`, R6h recipe 3), and car used twice after calls, both arrive as in the game and
+   0x181900 130 -> MATCH; its callers FxCrashUpdate 0x180520 53 -> 13 and UpdateEffects 0x1803C0 35 -> 15. The same
+   shift-count form fixed Func_14D2C0 (this was on the stack) and Func_14E960 (cue EDX -> ECX): -3 / -1.
+2. **CONV_STACK on a reference parameter pins nothing.** `CONV_STACK(pos)` with `const CVec4 &pos` takes the
+   referent's address, so CTrail::AddPoint 0x365D0's stand-in moved pos into EDX and dropped the unused `this`
+   (ret 0xC, game ret 0x10; standinaudit DIFF:ret). CONV_STACK_ASM(pos/vel) plus one use of `this`: ret 0x10,
+   0x17FFF0 134 -> 118, 0x182CB0 356 -> 345 (0x182920 +3). Grep stand-ins for CONV_STACK of `&` params.
+3. **Register params declared after the stack params (esc210 rule) solved a scratch-register tie.** FxSub188600
+   0x188600 (arg=ESI, vel2=ECX, tbl=EAX, p/vel1/h/f/flag on the stack): with `(arg, vel2, tbl, p, vel1, ...)` the
+   stack pointer vel1 loaded at entry took ECX and vel2 EDX; nine declaration orders scored in one batch
+   (`#define FXSUB_PARAMS` knob over the 4 call sites + header): `(arg, p, vel1, vel2, tbl, h, f, flag)` = MATCH,
+   (arg, tbl, p, vel1, vel2, ...) and two others also 0 for 0x188600 but cost FxImpact 0x184AD0 +5. esc152 put
+   TriProject 0x130700 down to the same unsolved tie: try moving its register param after the stack pointer param.
+4. **Argument set-up order (R9) for FxUpdatePoints.** Both callers set up pts (EDI) before car (EAX): declaring
+   `(fx, car, pts)` (first-declared register param set up last) gave 0x180520 8 -> 2 and 0x1803C0 15 -> 9, after
+   plain `dmg`/`pts` locals replaced the `struct { dmg; pts; }` frame trick (13 -> 8).
+5. **x87 `x * c + c` is factored.** FxSpawnImpact 0x182920's `(float)Int() * scale * 0.25f + 0.25f` compiled to
+   `fadd 1.0; fmul 0.25` ((x + 1) * c); the game has `fmul 0.25; fadd 0.25`. Two statements
+   (`s = x * 0.25f; s = s + 0.25f;`) keep the game's form (211 -> 206); LerpF(0.25f, 0.5f, r) 214. fieldcheck's FLOAT
+   row (0.25 vs 1) is the sign.
+6. **A .rdata object, not a literal:** UpdateEffects reads 0.1f from 0x3A69C4 (g_k3A69C4, defined in
+   harness/physics/corona.rdata.nogl.cpp); the remaining compare shape (both operands in registers) did not move.
+7. Not moved: FxImpact 0x184AD0 (3: the game's VelocityAt return slot is vel2's slot; dropping CONV_STACK of vel2 /
+   up in FxSpawnImpact, CONV_STACK_ASM in FxGlassSpray183140, the matched VelocityAt body as stand-in: no change),
+   FxCrashUpdate (2: frame 0x10 vs 0xC, a spare 4 bytes; a non-aligned driver helper, local orders: no change),
+   CStreak::AddSegment's pos (game EDX; ours ECX whatever the stand-in body: shift-count this, fastcall sink first),
+   Func_14D0F0 this=ESI (stand-in with two uses after calls: 0x185360 +7, reverted).
+

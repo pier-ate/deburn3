@@ -214,25 +214,31 @@ void SFxCarRows::Func18A170(SFxFireSys *sys, const SFxCarVec30 *vecs, CVec4 *v)
 {
     CONV_STACK(sys); CONV_STACK(vecs); CONV_STACK(v);
     ALIGN_NEED();
+    // esc219: this read only before the call, first as a shift count, so it arrives in ECX as in the
+    // game (it was ESI: 0x181900 130 -> 25, 0x1803C0 35 -> 27).
+    g_s4 = g_s4 << (int)this;
+    g_s2 = (int)(a.x + b.x);
     g_s1 = (int)sys + (int)vecs + (int)v;
     g_fp();
-    g_s2 = (int)(a.x + b.x);
 }
 // FxGlassSpray183140 (0x183140) is the real body in src/physics/corona.cpp (p407_phys).
 // 0x14D2C0: this=ECX, car=EAX (used before the call, so it stays in the caller-saved register).
 void CTrackAudio::Func_14D2C0(CCarEntity *car)
 {
-    g_s2 = (int)car + m_randA;
+    g_s2 = (int)car + (g_s4 << (int)this);   // esc219: this as a shift count = ECX (was on the stack)
+    g_s3 = m_randA;
     g_fp();
 }
 // 0x14D580: this=ECX, car=ESI.
 void CTrackAudio::Func_14D580(CCarEntity *car)
 {
-    g_s2 = m_randA;
+    // esc219: this only before the first call, as a shift count (ECX); car twice after calls (ESI).
+    // It was this=ESI/car=EDI: 0x181900 25 -> MATCH, 0x180520 50 -> 13, 0x1803C0 27 -> 15.
+    g_s2 = (g_s4 << (int)this) + m_randA + m_randB;
     g_fp();
     g_s3 = (int)car;
     g_fp();
-    g_s1 = (int)car + m_randB;
+    g_s1 = (int)car;
 }
 // 0x1462B0: snd=EBX, car=EDI.
 int *g_p72end;

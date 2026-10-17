@@ -140,7 +140,8 @@ extern float g_fxPtsScaleA;             // 0x0041A558
 // 0x1807C0 (all on the stack, ret 0x1C; not yet decompiled).
 void __stdcall FxWheelEffect(CCoronaFx *fx, SFxCrashCar *car, int wheel, const CMatrix *mat, SFxPoints *pts, bool flag, signed char sel);
 // 0x181900 (car=EAX, pts=EDI, fx on the stack, ret 4; CB3EffectsManager::UpdateCrashingVehicleEffectsPoints; not yet decompiled).
-void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxPoints *pts, SFxCrashCar *car);
+// esc219: car before pts (both callers set up pts=EDI before car=EAX: R9 reverse declaration order).
+void __stdcall FxUpdatePoints(CCoronaFx *fx, SFxCrashCar *car, SFxPoints *pts);
 // 0x1462B0 (snd=EBX, car=EDI; audio_014, not yet decompiled).
 void FxSoundSub(char *snd, SFxCrashCar *car);
 // 0x180520 (fx=EAX, car=ESI): per-car crash effects update.
@@ -206,7 +207,9 @@ struct SFxImpCar                         // CPlayerCar seen by 0x184AD0
     SFxImpRacer *racer;                 // +0x13F4
 };
 // 0x188600 (tbl=EAX, vel2=ECX, arg=ESI, five stack dwords, ret 0x14; not yet decompiled).
-void __stdcall FxSub188600(void *arg, CVec4 *vel2, const char *tbl, const CVec4 *p, const CVec4 *vel1, float h, float f, bool flag);
+// esc219: vel2/tbl declared after the stack params p/vel1 (esc210 rule): vel2 then takes ECX and the
+// stack vel1 EDX, as in the game; (arg, vel2, tbl, p, vel1, ...) gave vel2=EDX (0x188600 10 -> MATCH).
+void __stdcall FxSub188600(void *arg, const CVec4 *p, const CVec4 *vel1, CVec4 *vel2, const char *tbl, float h, float f, bool flag);
 // 0x184AD0 (car=EAX, kind=EDI, arg/car2/pos on the stack, ret 0xC).
 void __stdcall FxImpact(int kind, SFxImpCar *car, void *arg, const CPlayerCar *car2, const CVec4 *pos);
 

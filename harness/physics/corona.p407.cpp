@@ -57,7 +57,7 @@ void CTrackAudio::Func_14E780(char flag, int type, const CVec4 *pos, float t)
 // 0x14E960: this=EAX, cue=ECX, caller-pop.
 void CTrackAudio::Func_14E960(const CTrackCue *cue)
 {
-    g_s407 = m_randA;
+    g_s407 = m_randA << (int)cue;          // esc219: cue as a shift count = ECX (was EDX)
     g_s407 += (int)cue->m_t;
     g_fp407();
 }

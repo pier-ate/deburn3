@@ -25,11 +25,13 @@ float CRandom::Float()
 // 0x365D0: this, pos, vel and time on the stack, big in AL, height in XMM5, ret 0x10.
 void CTrail::AddPoint(bool big, float height, const CVec4 &pos, const CVec4 &vel, float time)
 {
-    CONV_STACK_THIS(); CONV_STACK(pos); CONV_STACK(vel); CONV_STACK(time);
+    // esc219: pos/vel are references, so CONV_STACK (the referent's address) pinned nothing: pos went
+    // to EDX and the unused `this` was dropped (ret 0xC). CONV_STACK_ASM + a use of this: ret 0x10.
+    CONV_STACK_THIS(); CONV_STACK_ASM(pos); CONV_STACK_ASM(vel); CONV_STACK(time);
     g_tpSink = big;
     g_tpSinkF = height;
     XmmBusy5();
     g_tpSinkF = height;
-    g_tpSink = (int)&pos + (int)&vel + (int)time;
+    g_tpSink = (int)&pos + (int)&vel + (int)time + (int)this;
     g_tpFp();
 }
