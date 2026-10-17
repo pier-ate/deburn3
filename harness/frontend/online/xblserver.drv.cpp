@@ -20,6 +20,11 @@ static void *volatile g_xblEsc4[4];
 
 void COnlineScreen3ABE44::Slot1() {}
 // 0x96520 PollAuth stand-in: this=EBX (declared first plus two locals used 3+ times after calls).
+// With /DXBL_POLLAUTH_DRAFT (experiments only) the src draft is built instead.
+#if defined(XBL_POLLAUTH_DRAFT)
+float g_audioTime;                      // 0x004AE200
+static float *volatile g_xblEscAudio = &g_audioTime;
+#else
 void COnlineScreen3ABE44::PollAuth()
 {
     int a = g_xblA, b = g_xblB;
@@ -30,6 +35,7 @@ void COnlineScreen3ABE44::PollAuth()
     g_onlClob();
     g_onlSink[4] = ((int *)this)[2] + a + b;
 }
+#endif
 // 0x1C68C0 CFeTexDict::Free: mem=EAX, layer=ECX, this on the stack (ret 4); the FeFree body.
 void CFeTexDict::Free(int layer, void *mem)
 {
@@ -104,6 +110,8 @@ PIN_FUNC(NetConnIdle);
 bool CLobbyClient::Func_1B9480(int port, void (*cbA)(void *), void *userA, void (*cbB)(void *),
                                void *userB, int language)
 {
+    CONV_STACK(port); CONV_STACK(cbA); CONV_STACK(userA); CONV_STACK(cbB); CONV_STACK(userB);
+    CONV_STACK(language);
     g_onlSink[1] = port + language;
     g_onlEsc3[0] = (void *)cbA; g_onlEsc3[1] = userA; g_onlEsc3[2] = (void *)cbB; g_onlEsc3[3] = userB;
     g_onlClob();
@@ -121,10 +129,10 @@ bool CNetSession::Func_1B7A40(int a, int b, float time, CXNetLink *link)
 {
     CONV_STACK(b);
     CONV_STACK(time);
-    g_onlSink[2] = a;
-    g_onlEsc3[4] = link;
+    g_onlSink[2] = a + m_numPlayers;
     g_onlClob();
-    return b + (int)time != m_numPlayers;
+    g_onlEsc3[4] = link;                // live across the call: link stays in a callee-saved register (EDI)
+    return b + (int)time != 0;
 }
 void NetSessionLobbyCallbackA(void *session) { g_onlSink[26] = (int)session; g_onlClob(); }
 void NetSessionLobbyCallbackB(void *session) { g_onlSink[27] = (int)session; g_onlClob(); }

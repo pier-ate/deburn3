@@ -14,6 +14,7 @@ CVec4 g_fxModelExtent;                  // 0x00415EC0
 CVec4 g_fxModelColour;                  // 0x00415EF0
 CVec4 g_fxModel2Colour;                 // 0x00416010
 bool g_752D81;                          // 0x00752D81
-float g_fxModelUV[6];                   // 0x00415ED0
-float g_fxModelUV2[2];                  // 0x004A3ED0
+struct SModelFxUV { float u, v; };     // as in src/fx/C_vt_003B122C.cpp
+SModelFxUV g_fxModelUV[3];              // 0x00415ED0
+SModelFxUV g_fxModelUV2;                // 0x004A3ED0
 float g_debugQuadAlpha;                 // 0x004A1D34

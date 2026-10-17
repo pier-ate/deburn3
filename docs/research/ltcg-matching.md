@@ -6822,3 +6822,47 @@ yet another order (amount first), so the order follows each caller's schedule, n
 Rule: a rumble tail with `mov ecx,[racer+0x27D0]` (dword) + `sub eax,0; je; dec eax; jne` + `movsx eax,cl` is
 CInput::Jolt expanded: call an inline Jolt with the int player, one call per tuning set, never a merged tail.
 
+## esc194: the `push ebp; mov; and esp; sub; mov; test; push; push; jne` entry cluster (four causes, not one)
+
+Report build/reports/esc194.txt (docs/research/batches/esc194.md); scratch build/agent_esc194/. Blockscan flagged the
+same 9-instruction entry block in 0x176150, 0x96520, 0x76110 and 0x17CBB0. Each has a different cause; no MATCH was
+gained or lost (scores in the table).
+
+| va | entry difference | cause | score |
+|---|---|---|---|
+| 0x176150 CAIPlanner::UpdateBrakeDistance | `sub esp,0x28` vs 0x18 | `#pragma inline_depth(0)` placed for the next function (ApplyLaneChoice 0x1769E0) started above this one, so MinF (core/maths.h asm block: a, b, r stack slots) was called out of line | 75 -> 43 (pragma moved) -> 28 (`d = span - LateralOffset(..)` local) |
+| 0x17CBB0 CModelFx1::Update | `mov ecx,[ebp+8]` in the entry block | `CONV_STACK(player)`: the pin forces an early load of a parameter that is on the stack anyway (game: ret 4, read at its use) | 254 -> 163 (no CONV_STACK, `.v` copies, `right * 1.4f`) -> 135 (UV pairs as 8-byte structs) -> 35 (named CMatrix, stores in index order) |
+| 0x96520 COnlineScreen3ABE44::PollAuth | none of it (ours 25 instructions) | the body is `#if defined(B3_FINAL_DRAFTS)`; the harness built the driver's stand-in | draft 244 -> 85 under `/DXBL_POLLAUTH_DRAFT` |
+| 0x76110 C_vt_003ABE6C::Func_76110 | `push ecx` pad vs `and esp,-16; sub esp,8` | open: the game function realigns 16 although both callers align for it | 36 (unchanged) |
+
+1. **A pragma region that starts too early.** The `inline_depth(0)` comment named a tail jump to Normalise that
+   0x176150 does not have; the pragma was one function too high. Under inline_depth(0) every header inline is a
+   call, so the asm MinF went out of line (cdecl, two pushes) and the frame lost its three 4-byte slots. Rule: when
+   the game expands an asm-block helper (`movss [esp+a]; movss [esp+b]; movss xmm0,[a]; minss xmm0,[b]; movss [r];
+   movss xmm0,[r]`) and ours calls it, look for an `inline_depth(0)` around the function first.
+2. **CONV_STACK on a stack parameter is not free.** It takes the parameter's address; VC7.1 then loads the value
+   right after the frame set-up (inside the entry block, before the first `push`), where the game reads `[ebp+8]` at
+   its first use. Use CONV_STACK only to stop a register convention, never on a parameter that is already on the
+   stack (`convprobe.py xbe` shows `stack[+4]` and the function still uses it). Two more body facts from 0x17CBB0:
+   `right * 1.4f` (CVec4::operator*: `float t = s` stored, `lea; movss; shufps`) is the game's form, not
+   `_mm_mul_ps(v, _mm_set1_ps(..))`; floats that the game copies with integer moves (`mov eax,[uv]; mov [v+0x10],eax`)
+   are struct copies (an 8-byte `{u, v}` pair), not float members.
+3. **A disabled draft looks like a total entry mismatch.** The xblserver driver defines a PollAuth stand-in because
+   the real body breaks Slot0 0x964F0 (this=EBX). The block is now also enabled by `XBL_POLLAUTH_DRAFT`, and the
+   driver drops its stand-in under the same macro, so the body can be scored without touching the normal build
+   (`harness.py ... --flags "... /DXBL_POLLAUTH_DRAFT"`; B3_FINAL_DRAFTS itself cannot be used in a harness: other
+   included src files have their own drafts, net_004.cpp's DrawFePanelEx clashes). Body fixes: an inline
+   `PollLinkState()` (unsigned short clock, returns g_fe_57BC3C) gives both the `dec eax; je` switch of phase 0 and
+   the dead g_fe_57BC3C read in phase 1 (0x966BF); `CONV_ALIGN_OBJ()` gives the `and esp,-8; sub esp,8` frame; the
+   0x1B9480 stand-in needed CONV_STACK on all six parameters (game pushes them all, this=ECX). Left: `this` in EAX
+   (body EDI, `started` in BL) where the game has EBX and spills `started` to [esp+0xf]: the game's 0x1B7A40 takes
+   `link` in EDI (`regs[eax ecx ebx edi]`), which keeps `this` out of EDI; our stand-in takes link on the stack. A
+   stand-in with link live across its clobber call still put link on the stack (g_onlClob is an indirect call).
+4. **0x76110 stays open.** alignscan: realign16, mode=ALIGNED (callers 0x76010 plain and 0x76270 realign8 align for
+   it), no stack use in the body at all (`sub esp,8` + two pushes = 16). The match_m22 FeFaderBegin form (fader block
+   in a `static __forceinline` helper with CONV_ALIGN16_OBJ) removes our pad and does not realign (45, reverted).
+   PollAuth has the same shape at 8 (`and esp,-8` while Slot0 aligns for it). Both are "aligned-entry functions that
+   still realign", which R7b says does not happen; the callees of both (0xC9240/0xC8F10/0xBA100/0xD3AF0 ebp8,
+   0xB9C30/0xC4170 realign16, all mode=ALIGNED themselves) show it is common in the game. Worth a lab: which object
+   (live CVec4 in an inlined helper? 16-byte by-value argument?) makes an AE function keep `and esp,-16`.
+

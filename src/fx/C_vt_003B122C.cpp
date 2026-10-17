@@ -271,13 +271,15 @@ extern float g_shadowConst[4];          // 0x004D6730 (vertex shader constant 0x
 extern float g_debugQuadAlpha;          // 0x004A1D34
 extern CVec4 g_fxModelExtent;           // 0x00415EC0 (half extents of the box)
 extern CVec4 g_fxModelColour;           // 0x00415EF0 (vertex colour, set through CRGBA::Set)
-extern float g_fxModelUV[6];            // 0x00415ED0 (u, v of the lo and left/right corners)
-extern float g_fxModelUV2[2];           // 0x004A3ED0
+// A texture coordinate pair; the game copies whole pairs (two integer moves), not the floats.
+struct SModelFxUV { float u, v; };
+extern SModelFxUV g_fxModelUV[3];       // 0x00415ED0 (u, v of the lo and left/right corners)
+extern SModelFxUV g_fxModelUV2;         // 0x004A3ED0
 
 struct SModelFxVert                     // 0x20 bytes
 {
     float x, y, z, pad0;
-    float u, v;                         // +0x10
+    SModelFxUV uv;                      // +0x10
     CRGBA colour;                       // +0x18
     int   pad1;
 };
@@ -285,35 +287,39 @@ struct SModelFxVert                     // 0x20 bytes
 // The effect object: +0x00 position, +0x08 disabled flag, +0x0C texture.
 struct SModelFxData { const CVec4 *m_pos; int m_04; bool m_disabled; char m_09[3]; void *m_texture; };
 
-// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING)
+// FUNCTION: 0x0017cbb0 ?Update@CModelFx1@@QAEXH@Z (NONMATCHING esc194 254 -> 35: CONV_STACK(player) loaded the
+// parameter in the entry block (the game reads it at its use; it is on the stack anyway, ret 4); centre/right as `.v`
+// copies (movaps); `right * 1.4f` (CVec4::operator*, the `float t` store + load1) instead of _mm_set1_ps; the UV
+// pairs are 8-byte structs (the game copies them with integer moves); the ToMatrix result in a named CMatrix; vertex
+// stores in index order; left: the game copies row 0 onto the matrix's own slot (+0x110) where ours reads the matrix,
+// and the first 1.4f store sits earlier (xmm3/xmm4 swap); tried: right declared first, _mm_store_ps copies,
+// CMatrix assigned, CVec4 copy-ctor forms, initialised hi/lo/left/rgt, the old v0,v3,v1,v2,v4,v5 order (31-46 lines vs 19))
 // Draws two triangles (box corners hi/lo and the player's right vector +-1.4) with the debug-draw states.
-// Written from the disassembly; one compare done: structure and all callees agree, but (1) the game copies *m_pos and
-// the ToMatrix row 0 with movaps (ours uses integer moves), (2) it takes this=EBX and player on the stack with ret 4,
-// (3) it reads the g_fxModel* tables at their .data addresses and orders the vertex stores differently (the game
-// interleaves them with the xmm reloads). Not tried: CONV_STACK, .v copies, store orders (budget).
 void CModelFx1::Update(int player)
 {
-    CONV_STACK(player);
     SModelFxData *fx = (SModelFxData *)this;
     if (fx->m_disabled || !fx->m_pos)
         return;
-    CVec4 centre = *fx->m_pos;
+    CVec4 centre;
+    centre.v = fx->m_pos->v;
     CQuatPos *qp = (CQuatPos *)((char *)&g_playerFlows[player] + 0x270);
-    CVec4 right = qp->ToMatrix().row[0];
+    CMatrix m = qp->ToMatrix();
+    CVec4 right;
+    right.v = m.row[0].v;
     SModelFxVert v[6];
     for (int i = 0; i < 6; i++)
         v[i].colour.Set(g_fxModelColour);
     CVec4 hi, lo, left, rgt;
     hi.v = _mm_add_ps(centre.v, g_fxModelExtent.v);
     lo.v = _mm_sub_ps(centre.v, g_fxModelExtent.v);
-    left.v = _mm_sub_ps(centre.v, _mm_mul_ps(right.v, _mm_set1_ps(1.4f)));
-    rgt.v = _mm_add_ps(centre.v, _mm_mul_ps(right.v, _mm_set1_ps(1.4f)));
-    v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].u = g_fxModelUV2[0]; v[0].v = g_fxModelUV2[1];
-    v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].u = g_fxModelUV2[0]; v[3].v = g_fxModelUV2[1];
-    v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].u = g_fxModelUV[4]; v[1].v = g_fxModelUV[5];
-    v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].u = g_fxModelUV[0]; v[2].v = g_fxModelUV[1];
-    v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].u = g_fxModelUV[0]; v[4].v = g_fxModelUV[1];
-    v[5].x = rgt.x; v[5].y = rgt.y; v[5].z = rgt.z; v[5].u = g_fxModelUV[2]; v[5].v = g_fxModelUV[3];
+    left = Vec4Sub(centre, right * 1.4f);
+    rgt = Vec4Add(centre, right * 1.4f);
+    v[0].x = hi.x; v[0].y = hi.y; v[0].z = hi.z; v[0].uv = g_fxModelUV2;
+    v[1].x = left.x; v[1].y = left.y; v[1].z = left.z; v[1].uv = g_fxModelUV[2];
+    v[2].x = lo.x; v[2].y = lo.y; v[2].z = lo.z; v[2].uv = g_fxModelUV[0];
+    v[3].x = hi.x; v[3].y = hi.y; v[3].z = hi.z; v[3].uv = g_fxModelUV2;
+    v[4].x = lo.x; v[4].y = lo.y; v[4].z = lo.z; v[4].uv = g_fxModelUV[0];
+    v[5].x = rgt.x; v[5].y = rgt.y; v[5].z = rgt.z; v[5].uv = g_fxModelUV[1];
     BeginDebugDraw();
     g_debugQuadAlpha = 0.078125f;
     RwXbSetRenderState(0x3D, 0x13);
@@ -420,7 +426,7 @@ struct SModelFx2Data { CVec4 m_p[6]; SModelFx2Target *m_target; };
 static __forceinline void Fx2Vert(SModelFxVert &d, const CVec4 &p, float u, float v)
 {
     d.x = p.x; d.y = p.y; d.z = p.z;
-    d.u = u; d.v = v;
+    d.uv.u = u; d.uv.v = v;
 }
 
 // FUNCTION: 0x0017d1f0 ?Update@CModelFx2@@QAEXH@Z (NONMATCHING 15 diff lines in the 4th draw's set-up only: the game keeps xmm3 as the temp (ours xmm2) and interleaves the mode load, v2/v0 stores differently; header, first three draws, callees, aligned frame match; tried: CONV_ALIGN16_OBJ (needed for and esp,-16), v[3].u hoisted out of the branches (78 lines), mode local before the stores (15, kept), per-branch Fx2Vert; sv57: target-pointer local + direct compare 42, v[2] before v[0] 31, bool flat local 36, explicit v[3].u store before the if 18 (no change); suspect: the game's mode web takes ECX and p[3] takes xmm3, so another value is live there = a different variable structure for the 4th set; best score 18)

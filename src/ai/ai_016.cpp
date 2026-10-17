@@ -2285,8 +2285,7 @@ float __stdcall RoadSpanBetween(CRoadSeg *seg, float a, float b)
     return r;
 }
 
-#pragma inline_depth(0)             // the game tail-jumps to CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00176150 ?UpdateBrakeDistance@CAIPlanner@@QAEXXZ (NONMATCHING MinF at the end is called out of line here (cdecl, args pushed) where the game expands the asm block inline with stack slots, and this lands in EBX/seg in EDI where the game has this=EDI/seg=EBX; body ops otherwise the same; tried: forceinline MinF wrapper, cur/lim locals, lim hoisted to the top, seg local at the top, CVec4Raw pos (loses the aligned frame, MinF still out of line), inlT 56/90)
+// FUNCTION: 0x00176150?UpdateBrakeDistance@CAIPlanner@@QAEXXZ (NONMATCHING esc194 75 -> 28: the `#pragma inline_depth(0)` meant for ApplyLaneChoice started above this function and kept MinF out of line (frame 0x18 vs 0x28: MinF's three slots); moved below it, MinF expands as in the game and the entry block matches; `d = span - LateralOffset(..)` as its own local gives the game's movaps/subss/mulss order; left: f is stored once before the 1.02 test where the game stores it in each arm, and the pos copy's last store is scheduled after the span spill in the game; tried (esc194): if/else f, ternary f, `f *= 1.02f`, speed local, node local, inverted branches, src pointer for pos, d inlined, `d * factor` (all 16-23 lines vs 16); earlier: forceinline MinF wrapper, cur/lim locals, lim hoisted to the top, seg local at the top, CVec4Raw pos)
 // Sets the distance the planner brakes for (+0x1D0) from the speed at +0x298 (scaled 1.02 when the flag at
 // +0x213 is set), plus the tuning factor times how far the car is across the node's span when no lane
 // change is pending; otherwise the driver's own value (+0x2408). Never more than the driver's value. this=EDI.
@@ -2302,8 +2301,8 @@ void CAIPlanner::UpdateBrakeDistance()
             float span = seg->Span((unsigned short)m_214, (unsigned short)m_node);
             char *car = *(char **)((char *)m_driver + 0x2440);
             CVec4 pos = *(CVec4 *)(*(char **)(car + 0x204) + 0x30);
-            float lat = seg->LateralOffset(&pos, (unsigned short)m_node);
-            m_1d0 = g_aiTuning.m_distToBrakeSpeedFactor * (span - lat) + f;
+            float d = span - seg->LateralOffset(&pos, (unsigned short)m_node);
+            m_1d0 = g_aiTuning.m_distToBrakeSpeedFactor * d + f;
         } else
             m_1d0 = f;
     } else
@@ -2311,6 +2310,7 @@ void CAIPlanner::UpdateBrakeDistance()
     m_1d0 = MinF(m_1d0, *(float *)((char *)m_driver + 0x2408));
 }
 
+#pragma inline_depth(0)             // the game tail-jumps to CVec4::Normalise (0x11640) out of line here
 // FUNCTION: 0x001769e0
 // The copies go through _mm_store_ps on a float pointer: `m_200.v = ...` let the word load of the node hoist above the movaps store.
 // Latches the lane chosen by the lane picker (m_1f8 = which of the three candidates; m_1fc = 0: take the

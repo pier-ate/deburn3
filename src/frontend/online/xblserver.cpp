@@ -149,34 +149,45 @@ void COnlineScreen3ABE44::Slot0()
 // against a callee with this in EBX (the harness driver has a stand-in). Best attempt follows.
 // esc64: built in the final link only (tools/finallink.py defines B3_FINAL_DRAFTS): as a carried-over blob its
 // call to CSfxPlayer::Play 0x141010 forced Play's standard convention on all of Play's ~140 src callers.
-#if defined(B3_FINAL_DRAFTS)
-// FUNCTION: 0x00096520 ?PollAuth@COnlineScreen3ABE44@@ (NONMATCHING (p264: passing g_audioTime (non-volatile float, 0x4AE200) to Func_1B7A40 gives the game's `mov edx,[g]; push edx`, not g_timeNow; a dead CVec2 local does not create the frame): the game has an EBP frame with `and esp,-8` and this in EBX, a bool spilled to [esp+0xf] (EBX is this, so no byte register); ours has no frame, this in EDI and the bool in BL; tried: u/int clock, started-first order; stand-ins for 0x1B7A40/0xFC5D0/0x1B9480 guessed)
+#if defined(B3_FINAL_DRAFTS) || defined(XBL_POLLAUTH_DRAFT)    // the second: harness experiments only
+// FUNCTION: 0x00096520 ?PollAuth@COnlineScreen3ABE44@@ (NONMATCHING esc194, measured with /DXBL_POLLAUTH_DRAFT (the driver then drops its stand-in; Slot0 0x964F0 is 25 there, MATCH with the stand-in): 244 -> 85: PollLinkState helper (unsigned short clock, the switch on its result: the game's dec/je chain and the dead g_fe_57BC3C read in phase 1), g_audioTime, CONV_ALIGN_OBJ gives the `and esp,-8` frame, the 0x1B9480 stand-in all-stack; left: this arrives in EAX (kept in EDI, started in BL) where the game has this=EBX and started spilled to [esp+0xf], because the game's 0x1B7A40 takes link in EDI (regs eax ecx ebx edi) and our stand-in takes it on the stack; next: a 0x1B7A40 stand-in with link=EDI; (p264: passing g_audioTime (non-volatile float, 0x4AE200) to Func_1B7A40 gives the game's `mov edx,[g]; push edx`, not g_timeNow; a dead CVec2 local does not create the frame): the game has an EBP frame with `and esp,-8` and this in EBX, a bool spilled to [esp+0xf] (EBX is this, so no byte register); ours has no frame, this in EDI and the bool in BL; tried: u/int clock, started-first order; stand-ins for 0x1B7A40/0xFC5D0/0x1B9480 guessed)
 // Authentication: phase 0 waits for the Xbox Live link and starts the lobby connection, 1 starts
 // the session and waits for it, 2 waits for the lobby connection.
+// Polls the network link: stamps the low 16 bits of the net clock (0 while it reads 0xFFFF) and returns
+// the link state. Phase 1 discards the result, but the game still reads g_fe_57BC3C there (0x966BF).
+extern float g_audioTime;               // 0x004AE200 (audio/soundmgr.h)
+
+static __forceinline int PollLinkState()
+{
+    unsigned short clock = (unsigned short)g_netClock;
+    if (clock == 0xFFFF)
+        clock = 0;
+    NetConnIdle();
+    g_fe_57BC38 = clock;
+    return g_fe_57BC3C;
+}
+
 void COnlineScreen3ABE44::PollAuth()
 {
+    CONV_ALIGN_OBJ();
     if (m_phase == 0) {
-        int clock = g_netClock;
-        if ((short)clock == -1)
-            clock = 0;
-        NetConnIdle();
-        g_fe_57BC38 = clock & 0xFFFF;
-        if (g_fe_57BC3C == 1)
+        switch (PollLinkState()) {
+        case 1:
             return;
-        if (g_fe_57BC3C == 2) {
+        case 2:
             g_fe_5A3749 = false;
             g_netSession.m_lobby.Func_1B9480(0x4D2, NetSessionLobbyCallbackA, &g_netSession,
                                              NetSessionLobbyCallbackB, &g_netSession, g_language);
             m_phase = 2;
             return;
-        }
-        if (g_fe_57BC3C == 3) {
+        case 3:
             g_fe_5A3749 = false;
             g_fe_557A68 = 0x14;
             g_feFlag_55927F = false;
             g_feScreenTimer = g_fe_557838;
             g_feScreenPhase = 3;
             PlayFeStartSound();
+            return;
         }
     } else if (m_phase == 2) {
         if (g_netSession.Func_FC5D0(0)) {
@@ -184,12 +195,8 @@ void COnlineScreen3ABE44::PollAuth()
             g_widgetMgr.m_w0D08.SetText(g_textBank->strings[0x68], 0, 0, 80.0f);
         }
     } else if (m_phase == 1) {
-        bool started = g_netSession.Func_1B7A40(0x102B50, 0, g_timeNow, &g_xnetLink);
-        int clock = g_netClock;
-        if ((short)clock == -1)
-            clock = 0;
-        NetConnIdle();
-        g_fe_57BC38 = clock & 0xFFFF;
+        bool started = g_netSession.Func_1B7A40(0x102B50, 0, g_audioTime, &g_xnetLink);
+        PollLinkState();
         if (started) {
             m_phase = 3;
             g_fe_5A3749 = false;
