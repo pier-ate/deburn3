@@ -119,7 +119,7 @@ void CCarView::ReleaseTowed()
     }
 }
 
-// FUNCTION: 0x00121b50 NONMATCHING
+// FUNCTION: 0x00121b50 (NONMATCHING)
 // Convention here: this=ECX, x=XMM2, y on stack, ret 4. Ours: this=EDX (loop pointer takes ECX), y loaded to a register before the divss instead of used as a memory operand.
 // Game body: count read first (cmp edx,eax before push esi), count RELOADED in each loop iteration (esi), pointer walks in EDX, loop entered by jmp.
 // tried: stack y via CONV_STACK/volatile, a,b dummy float params to put x in XMM2 (works), y reused as the loop variable, while vs do-while, for(;i<m_count;) with indexed m_ratio (this->EAX, worse)
@@ -209,7 +209,7 @@ extern float g_engineIdleTune[2];       // 0x0041A4F8 (16.0 idle jitter, 0.1 idl
 
 template <class T> static inline T &At(void *p, int off) { return *(T *)((char *)p + off); }
 
-// FUNCTION: 0x00121560 NONMATCHING
+// FUNCTION: 0x00121560 (NONMATCHING)
 // Differs: boost arrives on the stack (game: EDI direct, this=ESI); the game keeps the 0.10472 constant, idle/down/shiftUp
 // in XMM3/6/1/2 and pedal/wheel in XMM7/XMM5, ours allocates differently (about 350 diff lines).
 // tried: driver call from a noinline helper outside the aligned frame, shiftUp hoisted, m_5C branch order as the game,
