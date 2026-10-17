@@ -1780,7 +1780,7 @@ struct CLaneTable
 };
 struct CLaneHolder { char pad00[4]; CLaneTable *m_table; };
 
-// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane)
+// FUNCTION: 0x0015ef20 ?Setup@CChaseState@@QAEXHH@Z (NONMATCHING: convention (this=EBX, slot=EAX, mode=EDX), registers (idx=ESI, lane=EDI), blocks and branches match; the compiler schedules the idx*5 computation after the table loads (game: before) and uses ECX-first/DL-temp in the segment tests; tried: ternary vs if for the 90/35 pitch, member vs free function, goto vs flag for the corner result, declaration order of idx/lane; esc148 79 -> 71: the corner walk decrements its counter first (ClearAhead's `count--` at the top, `while (n != 0)`), so `add ecx,0xffff` sits before the cmp as in the game; the corner decision as a __forceinline bool helper scored 108)
 // Sets the chase camera up behind racer `slot`: mode 0/1/2 pick the pitch (90 / 0 / 90 or 35) and which side
 // of the lane the camera swings to (the lane's corner direction one segment ahead decides).
 void CChaseState::Setup(int slot, int mode)
@@ -1816,6 +1816,7 @@ void CChaseState::Setup(int slot, int mode)
         CLaneSeg *segs = t->m_segs;
         unsigned short n = 1;
         do {
+            n--;
             if ((segs[idx].m_type & 7) == 5) {
                 inner = 0.5f > d;
                 goto done;
@@ -1826,7 +1827,7 @@ void CChaseState::Setup(int slot, int mode)
                     break;
                 idx = 0;
             }
-        } while (--n);
+        } while (n != 0);
         inner = d > 0.5f;
     }
 done:

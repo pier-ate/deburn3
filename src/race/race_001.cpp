@@ -284,7 +284,7 @@ struct CFlowRoute
 };
 
 // Looks `ahead` route nodes on from `idx` for a type-5 node (stops at the end of an open route).
-static __forceinline bool FlowRouteHasType5(CFlowRoute *r, unsigned short idx, short ahead)
+static __forceinline bool FlowRouteHasType5(CFlowRoute *r, unsigned short idx, unsigned short ahead)
 {
     do {
         ahead--;
@@ -456,7 +456,7 @@ static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, voi
     return part->Func_1666A0(snap, ctl, e, a, b);
 }
 
-// FUNCTION: 0x00165fa0(NONMATCHING: convention, frame and calls agree; ours keeps the constant 6 in ESI for both `m_2C = 6` stores (the game uses immediates and loads 5 into ESI later), which shifts the rest; the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
+// FUNCTION: 0x00165fa0(NONMATCHING: convention, frame and calls agree; esc148 165 -> 63: the route helper's counter is `unsigned short` (a `short` counter gives `dec edx`, the game's ClearAhead copy `add edx,0xffff`), which also fixed the ESI-held 6; left: EAX/ECX/EDX choice in three blocks (+0x98, +0x151 loads idx before the route, +0x1C5); tried: idx read into a local before the route (no change); the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
 // Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's
 // current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
 // again. When the followed car is off the camera's key track (or the camera says so) it switches to the

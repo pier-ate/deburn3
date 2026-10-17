@@ -249,6 +249,24 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
     return true;
 }
 
+// CRoadTrack::ClearAhead (0x173C60) expanded in place: AILanePoint, AILaneLength and UpdateCurrentSegment's
+// lane hop inline it (the copy in ai_014.cpp serves that TU).
+static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
+{
+    while (count != 0) {
+        count--;
+        if ((t->m_nodes[from].m_flags & 7) == 5)
+            return false;
+        from++;
+        if (from >= t->m_count) {
+            if (!t->m_loops)
+                return true;
+            from = 0;
+        }
+    }
+    return true;
+}
+
 // FUNCTION: 0x00178190
 // The planner's current road segment (+0x1D4) and node (+0x210); caller set: 0x176E33.. (this=EBX).
 void CAIPlanner::UpdateRoadDistance()
@@ -895,7 +913,7 @@ static inline CRoadSeg *MvpLinkSeg(CRoadSeg *s, unsigned short n, int link, unsi
     return nd.m_seg[link] == 0xFF ? 0 : &g_roadSegs[nd.m_seg[link]];
 }
 
-// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING harness-visible draft from the disassembly (mvploop50, p556); ret 4, planner on the stack; not tuned)
+// FUNCTION: 0x00176290 UpdateCurrentSegment (NONMATCHING harness-visible draft from the disassembly (mvploop50, p556); ret 4, planner on the stack; not tuned; esc148 1227 -> 1169: the lane hop's node test is the whole ClearAheadInline(track, next, 1) loop, as the game expands it at 0x1765A0/0x176651)
 // CB3AITarget::UpdateCurrentSegment. Keeps the planner's segment/node (+0x1D4/+0x1D8) on the car:
 // - no node yet: the driver's segment/node if clear, else the clear neighbour along link 0/1 (both clear: the
 //   side of the lane centre the driver is on), else the nearest drivable segment (0x173CB0);
@@ -968,7 +986,7 @@ bool UpdateCurrentSegment(CAIPlanner *pl)
                 CRoadSeg *t = MvpLinkSeg(seg, n, link, &next);
                 bool hopped = false;
                 while (t) {
-                    if ((t->m_track->m_nodes[next].m_flags & 7) == 5)
+                    if (!ClearAheadInline(t->m_track, next, 1))
                         break;
                     if (!RoadLaneCheck((unsigned char)(t - g_roadSegs), (int)pl, next, (unsigned short)(next + 8))) {
                         seg = t;
@@ -1222,23 +1240,6 @@ void CAIPlanner::ResetLanes()
     m_250.v = _mm_setzero_ps();
 }
 
-// CRoadTrack::ClearAhead (0x173C60) expanded in place: AILanePoint and AILaneLength inline it (the copy
-// in ai_014.cpp serves that TU).
-static __forceinline bool ClearAheadInline(CRoadTrack *t, unsigned short from, unsigned short count)
-{
-    while (count != 0) {
-        count--;
-        if ((t->m_nodes[from].m_flags & 7) == 5)
-            return false;
-        from++;
-        if (from >= t->m_count) {
-            if (!t->m_loops)
-                return true;
-            from = 0;
-        }
-    }
-    return true;
-}
 
 // FUNCTION: 0x00175390 ?AILanePoint@@YGXPAUCAISegHolder@@GHPAUCVec4@@@Z (NONMATCHING (match_m12: harness score 189 -> 108) entry, link/pt slots and the expanded ClearAhead loop match; left: the game keeps `next` in a word stack slot ([esp+0x14]) and reloads g_roadSegs[id].m_track after the ClearAhead loop (EBX there), ours keeps next in EBX and the track in EDX, and rotates the loop (duplicated head); tried (m12): track/nodes/segment loop variable, next/id at function scope, writing next into seg/node directly, RoadNextOnLink(&n, s, link) call (worse), the ClearAhead member call (worse). Earlier: SLaneEdge helper, clear flag)
 // The road point at a node's left (side == 1) or right edge, after following the node's link
@@ -2742,7 +2743,7 @@ bool __stdcall RoadLinkReaches(CRoadSeg *seg, CRoadSeg *target, unsigned short n
     return true;
 }
 
-// FUNCTION: 0x00178b80 (NONMATCHING first draft, one compare only: the game has an `and esp,-16` frame (movaps at the pass-through arm), calls CRoadTrack::ClearAhead 0x173C60 out of line for the first step (edi=track, edx=1) but expands it in the loop, and keeps node=EDI, view=EBX, at=ESI; ours is frameless with ClearAhead expanded everywhere; tried: nothing beyond the draft; the 0x178AD0 caller now sees this real body instead of the old stand-in)
+// FUNCTION: 0x00178b80 (NONMATCHING esc148 315 -> 192: the first step is peeled (out-of-line ClearAhead call, the loop's copy expanded), the k&1 arm re-reads the node through the saved n and the other arm through nd->m_next[side], and `*out = *at` (CVec4 copy) gives the game's `and esp,-16` frame; left: node arrives on the stack and at in EAX (game: node=EAX, view=ECX, at=EDX, copied to EDI/EBX/ESI), probably the AILaneLerp 0x178AD0 caller's shape (its own note); tried: nothing else)
 // Walks the lane from `node` of the view (a road segment) along the side (link 0 or 1) that KeyNodeFlags(at)
 // selects, one node at a time while the next node is clear and its lane state (0x178520) has bit 4 clear; with
 // neither side selected the position is passed through unchanged (*out = *at).
@@ -2757,21 +2758,28 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
     } else if (f & 2) {
         side = 1;
     } else {
-        out->v = at->v;
+        *out = *at;
         return;
     }
     CRoadNode *nd = &seg->m_track->m_nodes[node];
-    for (;;) {
-        unsigned char id = nd->m_seg[side];
-        unsigned short n = nd->m_next[side];
-        unsigned k;
+    unsigned char id = nd->m_seg[side];
+    unsigned short n = nd->m_next[side];
+    unsigned k;
+    if (id == 0xFF || !g_roadSegs[id].m_track->ClearAhead(n, 1))
+        k = 4;
+    else
+        k = g_roadSegs[id].LaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
+    while (!(k & 4)) {
+        if (k & 1)
+            nd = &g_roadSegs[nd->m_seg[side]].m_track->m_nodes[n];
+        else
+            nd = &g_roadSegs[nd->m_seg[side]].m_track->m_nodes[nd->m_next[side]];
+        id = nd->m_seg[side];
+        n = nd->m_next[side];
         if (id == 0xFF || !LaneClearAhead(g_roadSegs[id].m_track, n, 1))
             k = 4;
         else
             k = g_roadSegs[id].LaneState((CAIPlanner *)(*(char **)((char *)unk + 0x154) + 0x1A00), n);
-        if (k & 4)
-            return;
-        nd = &g_roadSegs[id].m_track->m_nodes[n];
     }
 }
 
@@ -3667,7 +3675,10 @@ struct CAIEdgeView
 };
 static inline bool EdgeNodeClear(unsigned char slot, unsigned short node)
 {
-    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;     // ClearAhead(node, 1), inlined
+    // ClearAhead(node, 1), inlined. The game expands the whole ClearAhead loop here (0x177CB4, 0x177DA0);
+    // ClearAheadInline(g_roadSegs[slot].m_track, node, 1) in a __forceinline EdgeNodeClear reproduces the
+    // loop but scores worse (858 -> 896, esc148) until the walks' loop shape (not rotated in the game) is fixed.
+    return (g_roadSegs[slot].m_track->m_nodes[node].m_flags & 7) != 5;
 }
 void CAIPlanner::CalculateEdgePosition(unsigned short node216, unsigned short node214, int side, CVec4 *out,
                                        unsigned char *outSeg, unsigned short *outNode)

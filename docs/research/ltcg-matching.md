@@ -4955,3 +4955,35 @@ reload), 0x14D2C0 132 -> 122, 0x14E510 156 -> 145, 0x14DDF0 474 -> 455 from the 
 Rule: when the game reloads a local struct field after a call that ours forwards across, look at what the
 callee writes: a store through a plain pointer (not a named member) in the callee is what makes LTCG assume
 the call may modify the caller's escaped locals. Check the callee still matches with the pointer form.
+
+## esc148: the ClearAhead block (`movzx lea mov and add cmp je`): an unsigned short counter decremented first
+
+The blockscan cluster "movzx lea mov and add cmp je" (15 blocks in 9 functions) is one inlined function:
+CRoadTrack::ClearAhead 0x173C60 (MATCH, ai_016.cpp), the "no type-5 node in the next `count` nodes" walk
+over 10-byte road nodes:
+
+    movzx eax, cx / lea eax,[eax+eax*4] / mov al,[nodes+eax*2+3] / and al,7 / add edx,0xffff / cmp al,5 / je
+
+Its source form is `while (count != 0) { count--; if ((nodes[from].m_flags & 7) == 5) return false; from++;
+if (from >= m_count) { if (!m_loops) return true; from = 0; } } return true;` with `unsigned short count`.
+Two details make the block:
+- `add reg,0xffff` is an `unsigned short` decrement; a `short` counter gives `dec reg` in the same slot
+  (race_001 FlowRouteHasType5 had `short ahead`: 0x165FA0 165 -> 63, which also removed the ESI-held
+  constant 6 its note blamed).
+- The decrement sits between `and` and `cmp` because it is the first statement of the body. A
+  `do { ... } while (--n)` puts it at the loop bottom (0x15EF20 CChaseState::Setup had that: 79 -> 71).
+  With a constant count (1 at every call site) the entry test folds away and `mov edx,1` precedes the block.
+- Where the game shows the whole loop, the source is ClearAhead (inline copy or call), not a single
+  `(flags & 7) == 5` test, even with count 1 (same semantics, different code): UpdateCurrentSegment
+  0x176290's lane hop 1227 -> 1169 with ClearAheadInline. CalculateEdgePosition 0x177B90 has two expanded
+  copies too (0x177CB4, 0x177DA0), but its EdgeNodeClear with the full loop scored 858 -> 896 (its walks'
+  loop shape is still wrong: the game's loop is not rotated), so it keeps the one-test form for now.
+- Inline vs call per site: the game mixes them in one function (AILaneAfter 0x178B80 calls ClearAhead
+  for the peeled first step, 0x178BEF, and expands it in the loop; 0x16D420 calls it 5 times and expands
+  it 3 times). Write each site as the game has it: AILaneAfter rewritten that way (first step peeled, the
+  pass-through as `*out = *at` for the game's `and esp,-16` frame) 315 -> 192.
+
+In C_vt_003B1204 0x170B30, ai_014 0x16F6C0/0x16D420, ai_016 0x1742F0/0x178B80 the block already had the
+game's shape; their remaining differences in it are register names (counter in ESI/EDX vs the game's
+EDI/ESI) from the rest of the function, plus layout in 0x16D420/0x1742F0 (the copies exist in ours at
+other offsets).
