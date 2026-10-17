@@ -1130,16 +1130,14 @@ void ResetAIDriver(C_vt_003B1204 *self)
 float g_aiRiskScale;                                     // 0x005a96ec
 // ==== end datadefs ====
 
-// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration; sv47_07: the colouring is the game's ({v loop1, i loop2} share one home, {cur loop1, v loop2} the other), only the two classes' homes are swapped; MaxF(*c, v) without the cur copy: no change; sv82_07: swapping the arms (`channel >= 0x80` first) flips the block layout, 177; permuter 450 s reached 7 with a contorted body (float *c_0 = c copy, chained `*a = *c_0 = 0.0f`, int i_0 hoisted for loop 2: build/agent_sv82_07/perm), not applied; lead: a copy of c or the zeroing order may decide which dead param home each class gets; best score 9)
+// FUNCTION: 0x0016fcd0 (NONMATCHING only the stack slots of the two inline MaxF operand spills differ ([esp+0x1c]/[0x24] swapped in the first loop, 0x24/0x1c in the second); every other instruction matches; tried: width!=0 arm first, MaxF through a named copy, direct *a stores; esc46: per-loop float v, one shared int i, *c straight into MaxF, swapped-param MaxF2 (no change); esc50_slots: 0x1C and 0x24 are not locals but the caller's dead incoming stack-parameter homes (probably a at +0x1C and c at +0x24 after the pushes; not verified): the game homes MaxF's first operand (*c) at 0x1C and v at 0x24, ours the reverse, so the knob is which parameter slot frees first, not any local's declaration; sv47_07: the colouring is the game's ({v loop1, i loop2} share one home, {cur loop1, v loop2} the other), only the two classes' homes are swapped; MaxF(*c, v) without the cur copy: no change; sv82_07: swapping the arms (`channel >= 0x80` first) flips the block layout, 177; permuter 450 s reached 7 with a contorted body (float *c_0 = c copy, chained `*a = *c_0 = 0.0f`, int i_0 hoisted for loop 2: build/agent_sv82_07/perm), not applied; lead: a copy of c or the zeroing order may decide which dead param home each class gets; esc133: the MaxF spill homes follow the IL order of the three zero stores: chained `*a = *b = *c = 0.0f` (c stored first) gives the game's homes (9 -> 6), but then the stores come out c, b, a (game a, b, c; separate statements a, b, c give the swapped homes; *c = *b = *a, a then c=b, b=a then c, a c0 copy: all 9); the game's source references c first yet stores a first, form unknown; best score 6)
 // Risk summary of one channel: *a = average risk over the car's width (the m_440 channels from `channel`
 // outwards; a blocked (7) channel counts as 0), *b = the sum of the risk of free channels beyond the car's
 // edge, *c = the largest per-channel risk inside the width.
 void __fastcall CB3AIAvoidanceMap::GetChannelRisk(int channel, float *a, float *b, float *c)
 {
     const float k = 8.0f / 255.0f;
-    *a = 0.0f;
-    *b = 0.0f;
-    *c = 0.0f;
+    *a = *b = *c = 0.0f;
     if (m_444 == 0.0f)
         return;
     unsigned char width = m_440;

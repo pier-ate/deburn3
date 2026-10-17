@@ -4427,3 +4427,66 @@ Report build/reports/esc131.txt; scratch build/agent_esc131/ (before/ = HEAD sou
 3. Rule: when a NONMATCHING function reads an interior global next to a member of the same container
    (g_race.current and g_trackList here), make it a member before trying source variants: the base symbol
    decides how the compiler forms the pointer arithmetic, not only the alias order (esc129/esc130).
+
+## esc132: more interior globals as members (g_menuFlow, g_localPlayerKey, g_sfx)
+
+Report build/reports/esc132.txt; scratch build/agent_esc132/ (users.py: src functions naming a global and
+their status; sc_*.json: `harness --score all` per TU via build/agent_esc130/score.py).
+
+1. **g_menuFlow's interiors are its members (converted tree-wide, codegen unchanged).** g_netEventSink 0x567174
+   and g_netEventArg 0x567178 are CStateMachine::m_current / m_context of g_menuFlow (CMenuFlow 0x567170): the
+   "event sink" call is the current state's OnMessage(kind, m_context, code, value) (kind 5 is
+   CStateMachine::Notify 0x1B4230 inlined). Users now write `g_menuFlow.m_current->OnMessage(...)`;
+   class CNetEventSink is gone and net/netsession_min.h includes frontend/menuflow.h. g_fe_567820 / 0x567821 /
+   g_fe_567822 are m_state630 (C_vt_003AC170) +0x80/+0x81/+0x82: real bool members m_80/m_81/m_82, m_state630
+   public, with layout checks. The game addresses all of them with absolute operands. Scores in the 20 affected
+   TUs: every total identical (e.g. gameobj 1324, loadscreen 2669, C_vt_003AB4D0 13973). Kept for faithfulness:
+   as separate globals they were separate objects in the non-MVP final link (menuflow.cpp's MVP comment: the
+   per-frame message 4 was never delivered when m_current lived in another copy).
+2. **g_fe_57C3CA is g_localPlayerKey.m_32** (CPlayerKey already had the member): C_vt_003ABF34 3461 and
+   flow_019 504, unchanged. **g_feSfxChannel 0x4115DC is g_sfx.m_channelB** (CSfxPlayer +0x7C):
+   0xD5180 1212 -> 1210, 0xD4C80 unchanged (both pass it beside `this = &g_sfx` to Play).
+3. **Skipped:** g_raceKfsLoad's six interiors (race_003 only; trial with g_47A100/g_flow47A104/105 as
+   `&g_raceKfsLoad + off`: 0x1674B0 502 -> 504, the rest unchanged; the owner probably spans 0x47A0D0-0x47A138
+   with g_raceCamStep/g_raceCamData, since CKfsLoad's own fields stop at +0x48). g_flareCorners is a false
+   positive of tools/nestedglobals.py: it is a view of the u,v of the vertices at 0x4D9198 (+0x10), so its
+   declared extent (4 x 0x18 from 0x4D91A8) overshoots the real array (ends 0x4D91F8) and g_flareScreenW/H
+   (0x4D9200/4) are separate.
+4. Rule (confirms esc130): converting an interior global that the game reads with absolute operands and with no
+   store through a pointer between its reads changes nothing; do it for the final link's sake (one object, no
+   interior aliases), not for scores. Only the esc129/esc131 shapes (a pointer store between reads, or pointer
+   arithmetic off the container) move scores.
+
+## esc133: block-level matching, fourteenth batch (score 9-11 near-misses)
+
+1. **A pointer stored into a member and then null-tested: test and use the member, not a local.**
+   CPartEffects::FlashPart 0x12B280 (11 -> MATCH): the game's `mov eax,ecx` before
+   `mov byte [eax+ebp+0x101C],1` (damage copied into a fresh register) and the loop-head padding without a
+   `jmp` came from `m_b = CarDamage(car); if (!m_b) return; m_a = CarDef(car); if (!m_a) return;
+   m_c = ((CCarDef *)m_a)->m_layout; ... ((unsigned char *)m_b)[part + 0x101C] = 1;`. With
+   `damage`/`def` locals for the tests, re-reading only m_b in the store stayed at 11: the forwarded member
+   read has to be the only path to the value (tests included). This is the esc125 "argument re-reads the
+   member just stored" shape, for a chain of `m_x = f(); if (!m_x) return;` guards. Look-alikes:
+   PlayEffect 0x12AD60 and Func_12FEE0 0x12FEE0 (same guard chain, still far off for other reasons).
+2. **Dead incoming parameter homes reused as spill slots follow the IL order of the parameters' first
+   reference.** GetChannelRisk 0x16FCD0 (`__fastcall`, stack params a, b, c): the two inline MaxF asm
+   spills reuse a's home (+0x1C) and c's (+0x24). Separate `*a = 0; *b = 0; *c = 0;` swaps them against
+   the game; chained `*a = *b = *c = 0.0f;` (c stored first) gives the game's homes, 9 -> 6, but then the
+   stores come out c, b, a (the game's are a, b, c). `*c = *b = *a`, `*a; *c = *b`, `*b = *a; *c`,
+   `*c = *a; *b`, a `float *c0 = c` copy: 9 or worse. So the game's source references c before a without
+   storing through it first; the form is open (the permuter's 6 is the same trade).
+3. **Open, shared cause (GetTrafficCar after a join):** the game keeps `add eax,0x63DCB0; test eax,eax; je`
+   (no flag reuse) wherever the car index comes from `c != NONE ? g_trafficCars[c].ahead : path->firstCar`
+   (0x1A8F76 in UpdateLink 0x1A8EE0, 0x19C2AC in FirstCar 0x19C250, 0x19E9CA in QueueCars 0x19E860), and
+   folds it in the walk loop (`car = GetTrafficCar(car->ahead)`, 0x19EB27). Ours folds all of them. Tried
+   in esc133 on 0x1A8EE0 (each 10 or worse): early `return` on !car, `if (CTrafficCar *car = ...)`,
+   `car && gap < 3` in one condition, a pointer chain from the lane car, and four local GetTrafficCar
+   shapes (ternary both ways, if/else into a local, `__forceinline` ternary), each for the final lookup only
+   and for both lookups. Whatever fixes one should fix all three.
+4. **Ties left as found** (each ~10 variants plus earlier permuter runs): 0xCB040 (XMM numbering of the
+   hoisted 1.0/0.5/Y across SetImage, whose real body only touches XMM0, so the clobber set is right),
+   0x1EFE0 (EBX/EBP swap in time rows 4-5 only; a per-event `int base` local moves the swap to other
+   rows, 12), 0x11FE90 (the replay block's EAX/ECX/EDX are ours rotated by one; 8 variants around and
+   before the block: none moved it), 0x169D70 (slot-car pointer EAX vs ECX; replacing inline_depth(0) +
+   hand asm with AbsInt and a member-pointer Dot call leaves the registers as they are and pins Dot to
+   the standard convention, 29), 0xB5AE0 (ECX/EDX tie).

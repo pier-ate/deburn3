@@ -1680,7 +1680,7 @@ void CPartEffects::PlayEffect(CCarEntity *car, int a, int b, float intensity, fl
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x0012b280 (NONMATCHING entry and switch match; game copies damage `mov eax,ecx` for the 0x101C byte store and loads m_c into ECX in the loop, ours stores via ECX, loads m_c into EAX and adds a jmp over the loop-head padding; tried: this-cast local vs inline casts, layout via m_c reload, 0.0f<x vs early return, CONV_STACK(part), do-while vs for; suspect: the store goes through a forwarded m_b or an inline helper (copy web); best score 11)
+// FUNCTION: 0x0012b280
 // Flashes a part of the car: binds the effects to the car's parts, marks the part and fires
 // the effect its layout type selects (eight times in a row, as the game does).
 void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float duration)
@@ -1691,21 +1691,21 @@ void CPartEffects::FlashPart(CCarEntity *car, int part, float intensity, float d
     m_car = car;
     if (!car)
         return;
-    CCarDamage *damage = CarDamage(car);
-    m_b = damage;
-    if (!damage)
+    // Each pointer is stored and then re-read from its member (the game's `mov eax,ecx` copy for
+    // the 0x101C store is the forwarded m_b read, esc133).
+    m_b = CarDamage(car);
+    if (!m_b)
         return;
-    CCarDef *def = CarDef(car);
-    m_a = def;
-    if (!def)
+    m_a = CarDef(car);
+    if (!m_a)
         return;
-    m_c = def->m_layout;
+    m_c = ((CCarDef *)m_a)->m_layout;
     if (!m_c)
         return;
     if (intensity <= 0.0f)
         return;
     {
-        ((unsigned char *)damage)[part + 0x101C] = 1;
+        ((unsigned char *)m_b)[part + 0x101C] = 1;
         for (int n = 8; n; n--) {
             switch (((CPartLayout *)m_c)->m_partType[part]) {
             case 0:

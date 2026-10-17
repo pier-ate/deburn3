@@ -5806,3 +5806,9 @@ address,name,kind,convention,confidence,source,notes
 0x0054FA40,g_hud.colourMid,data,,likely,src/hud/hud_008.cpp,CHud+0x140 CVec4 (194;41;35)/255
 0x0054FA50,g_hud.colourLo,data,,likely,src/hud/hud_008.cpp,CHud+0x150 CVec4 (249;240;40)/255
 0x004D4798,g_race.crashSetup2P,data,,likely,src/game/eventrecords.cpp,CRaceSetup at CRaceObj+0x2D5F8; two-player team-crash set-up (also g_special CLink)
+0x00567174,g_menuFlow.m_current,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_current of g_menuFlow; was g_netEventSink (esc132)
+0x00567178,g_menuFlow.m_context,data,,likely,src/frontend/flow/menuflow.cpp,CStateMachine::m_context of g_menuFlow; was g_netEventArg (esc132)
+0x00567820,g_menuFlow.m_state630.m_80,data,,likely,src/frontend/flow/C_vt_003AC170.cpp,C_vt_003AC170 +0x80 gamertag copied flag; was g_fe_567820 (esc132)
+0x00567822,g_menuFlow.m_state630.m_82,data,,likely,src/frontend/flow/C_vt_003AC170.cpp,C_vt_003AC170 +0x82; was g_fe_567822 (esc132)
+0x0057C3CA,g_localPlayerKey.m_32,data,,likely,disasm,CPlayerKey +0x32; was g_fe_57C3CA (esc132)
+0x004115DC,g_sfx.m_channelB,data,,likely,include/audio/sfxplayer.h,CSfxPlayer +0x7C sound bank; was g_feSfxChannel (esc132)
