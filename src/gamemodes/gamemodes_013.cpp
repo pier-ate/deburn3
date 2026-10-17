@@ -1820,7 +1820,10 @@ public:
     virtual const char *Name();
 };
 
-// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ (NONMATCHING one register: the local-player path loads the format string into EAX, orig ECX; nested if/else with one shared return of the buffer fixed the no-player path; tried: fmt inline, fmt after name store, single shared FormatWithText call, per-arm name locals with initialisers (8), ctor temporary CUtf8Text at the call (score 50); suspect: fmt temp lifetime vs name store; best score 2)
+// FUNCTION: 0x0002bcb0 ?V17@C_vt_003A98A0@@UAEPBGXZ
+// (nested if/else with one shared return of the buffer fixed the no-player path; esc185: the fmt load's register
+// came from the harness: with FormatWithText 0x2C080's real body linked (gamemodes_013.fmt.cpp) it is ECX, as in
+// the game; the shift-count stand-in that pinned name=ECX gave EAX)
 // Slot 17: the status line of the online lobby for the current state: "waiting for everyone"
 // style strings, or the "<name> is choosing" line built in the mode's text buffer (+0x74).
 const UTF16 *C_vt_003A98A0::V17()

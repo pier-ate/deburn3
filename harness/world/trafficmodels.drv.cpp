@@ -2,6 +2,7 @@
 #include "world/trafficnet.h"
 #include "world/trafficnode.h"
 #include "world/roadnet.h"
+struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 extern const float g_k3A69C4 = 0.1f;    // 0x003A69C4 (rdataconst.h)
 extern const float g_k3A5A58 = 0.28f;   // 0x003A5A58 (rdataconst.h)
 extern const float g_k3A7ED8 = 0.01f;   // 0x003A7ED8 (rdataconst.h)
@@ -112,7 +113,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(CTrafficCar *c, CTrafficDrive
     UpdateRacerSection(idx, (CTrafficWorldView *)&g_trafficWorld, (float)side, side);   // 0x1A26EC
     g_trafficWorld.FreeRoute(c);
     g_trafficWorld.ReleaseCar(d, side != 0);
-    g_trafficWorld.SetLaneByKey(side, idx, side + 1);
+    struct SLaneKey key = { side, idx };
+    g_trafficWorld.SetLaneByKey(key, side + 1);
     CRoadNode *node = (CRoadNode *)d;
     unsigned __int64 ti = node->GetTypeInfo();
     g_sink += (int)ti + (int)(ti >> 32);

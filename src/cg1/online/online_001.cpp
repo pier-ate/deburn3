@@ -13,7 +13,7 @@ typedef void (*PFN_NetMsgHandler)(int isReliable, CNetMsgHeader *msg, int arg);
 void NetSendHook(const void *buf);             // 0x1B7450 (not decompiled)
 unsigned int IpFromString(const char *text);   // 0xFBDD0 (src/net/net_009.cpp)
 void IpToString(char *text, unsigned int ip);  // 0xFBE20 (src/net/net_009.cpp)
-void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);   // 0x1B7100
+void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg);   // 0x1B7100
 
 // FUNCTION: 0x001b7450
 // Send hook of the link (the packet's first byte is a flag byte; the hook clears its low bit).
@@ -692,7 +692,7 @@ void CNetSession::Func_1B86A0()
 }
 
 // FUNCTION: 0x001b7100
-void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player)
+void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg)
 {
     for (int i = 0; i < player->m_numMsgSlots; i++) {
         if (msg->type == player->m_outSlots[i].state) {
@@ -1225,7 +1225,9 @@ struct CNetSessionRx                    // the session fields the pump reads (th
 };
 struct CNetPlayerAddr { char pad[0x24]; DWORD addr; };    // CNetPlayer +0x24: the peer's address
 
-// FUNCTION: 0x001b7ef0 (NONMATCHING block order, frame 0x24 and the per-branch call set-up match; the loop is peeled (first RecvFrom before the loop, a copy at the bottom, zero held in EBX) where the original is one loop with a reload head `mov edi,[esp+0x38]` that the entry jumps over and zero in EAX; tried: return vs break, if/else nesting for the block order (fixed it), one shared text buffer (fixed frame), this reloaded inside the loop, chained zero stores; esc171: the pump as a done-flag loop (esc164's do-while same) is the game's top-tested loop with the reload head, and the harness's CheckPacketParity stand-in now has the real body (the g_sink stand-in took pkt=EAX/len=ECX instead of ECX/ESI): 158 -> 59 -> 2; left: the DispatchMsgSlot arm sets ESI (player) before EBX (msg) where the game sets EBX first (`if (CNetPlayer *p = ..)`, a msg copy local: 2; buf re-cast: 10))
+// FUNCTION: 0x001b7ef0
+// esc171: the pump is a done-flag loop; esc185: DispatchMsgSlot is declared (player, msg), so the call sets msg
+// (EBX) first, right to left, as the game does (R9; the registers stay msg=EBX, player=ESI).
 // Takes every queued datagram off the transport and routes it: acknowledgements, messages for
 // another slot (echoed back), messages from known players (echoed, filtered, stored) and from
 // unknown ones.
@@ -1283,7 +1285,7 @@ void CNetSession::Func_1B7EF0()
         } else {
             CNetPlayer *p = FindPlayer(msg->ack);
             if (p)
-                DispatchMsgSlot(msg, p);
+                DispatchMsgSlot(p, msg);
         }
     }
 }

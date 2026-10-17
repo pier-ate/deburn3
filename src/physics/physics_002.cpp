@@ -1925,7 +1925,7 @@ static __forceinline int PartIndexOf4(CPartDyn *d)
     return -1;
 }
 
-// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING one tiny diff left; sv75_06: early-return index helper PartIndexOf4 (or edi,-1 after the loop) and b2 declared before a2 in the m_185 4/5 arm took it 60 -> 1; suspect: one store/schedule detail; best score 1)
+// FUNCTION: 0x0012beb0 ?Func_12BEB0@CPartDyn@@QAEXMM@Z (NONMATCHING one tiny diff left; sv75_06: early-return index helper PartIndexOf4 (or edi,-1 after the loop) and b2 declared before a2 in the m_185 4/5 arm took it 60 -> 1; suspect: one store/schedule detail; the one row is the SIB `[edi+eax+0x4b2]` (idx base, as in 0x119C00's same state array); esc185: char* + 0x4B2 + idx, idx[state], a states local, a pose local, int arithmetic all 1: the address form does not move it (esc46_sib); best score 1)
 // Per-part effect update: starts the sound/effect pair for the parts at +0x184/+0x185 (scaled by
 // the blend at +0x178), re-arms the 0xF78 timers of parts that moved, and plays the follow-ups.
 void CPartDyn::Func_12BEB0(float a, float b)

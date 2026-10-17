@@ -448,12 +448,14 @@ void CInput::SetRumbleEnabled(bool on)
 }
 // 0x2C080: name=ECX (a reference to the stack local), dst and fmt on the stack (cdecl).
 CTextBank *g_textBank;
+#if 0   // esc185: the real body is in gamemodes_013.fmt.cpp
 void FormatWithText(const CUtf8Text &name, UTF16 *dst, const UTF16 *fmt)
 {
     g_sink13 = g_sink14 << (int)&name;
     g_fp();
     g_sink13 = (int)dst + (int)fmt;
 }
+#endif
 // CRT qsort (0x2434C0, outside LTCG): cdecl, pointer arguments escape.
 static void *volatile g_crtEsc13[4];
 extern "C" void __cdecl qsort(void *base, size_t n, size_t size, int (__cdecl *cmp)(const void *, const void *))

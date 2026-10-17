@@ -20,7 +20,7 @@ void *volatile harness_escape[] = { g_netSessionStorage };
 // CRT (non-LTCG).
 extern "C" char *strncpy(char *d, const char *s, size_t n) { ESC(d); ESC(s); g_clob(); d[0] = *s; return d; }
 PIN_FUNC(strncpy);
-void DispatchMsgSlot(CNetMsgHeader *msg, CNetPlayer *player);
+void DispatchMsgSlot(CNetPlayer *player, CNetMsgHeader *msg);
 
 // 0x992EF / 0x9DB0B: `mov ecx, 0x572980; call; cmp eax,-1; jle`.
 extern "C" __declspec(dllexport) int HarnessFreeSlot()
@@ -98,7 +98,7 @@ extern "C" __declspec(dllexport) int HarnessClose(char *obj)
 // 0x1B80AA: `mov ebx,ebp; mov esi,eax; call`.
 extern "C" __declspec(dllexport) void HarnessDispatch(CNetMsgHeader *msg, CNetPlayer *p)
 {
-    DispatchMsgSlot(msg, p);
+    DispatchMsgSlot(p, msg);
 }
 // 0x1024AF: `mov edi,this; call`.
 extern "C" __declspec(dllexport) void HarnessPlayerClear(CNetPlayer *p)

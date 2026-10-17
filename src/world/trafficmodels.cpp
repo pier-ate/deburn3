@@ -678,16 +678,15 @@ extern unsigned char g_trafficFrozenFlag;    // 0x00752D80
 extern const float kTrafficFixedStep;        // 0x003B1770
 extern int g_laneKeys[128][2];
 extern int g_laneValues[128];
+struct SLaneKey { int lo, hi; };             // fx/fxtypes.h
 
 // FUNCTION: 0x001a2860
-void CTrafficWorld::SetLaneByKey(int keyA, int keyB, int slot)
+void CTrafficWorld::SetLaneByKey(SLaneKey key, int slot)
 {
     CONV_STACK_THIS();
-    CONV_STACK(keyA);
-    CONV_STACK(keyB);
     CONV_STACK(slot);
     for (int i = 0; i < 128; i++) {
-        if (keyA == g_laneKeys[i][0] && keyB == g_laneKeys[i][1]) {
+        if (key.lo == g_laneKeys[i][0] && key.hi == g_laneKeys[i][1]) {
             ((int *)this)[0x34420 / 4 + slot] = g_laneValues[i];
             return;
         }
@@ -1795,43 +1794,37 @@ static __forceinline CTrafficPath *LinkPath(int index)
     return (index == 0xFF) ? 0 : &g_trafficPaths[index];
 }
 
-// FUNCTION: 0x001a2770 (NONMATCHING only the SIB order of the two key loads: game [eax+ebx], ours [ebx+eax]; esc90:
-// an `entries` local per iteration drops the dead `add eax,ebx` the doubly written member chain left, and
-// `numFixed > 0` gives the game's `jbe`; tried for the SIB: int address arithmetic both ways, a key pointer,
-// an entry pointer/copy, keyB first, `tables->entries`; suspect: the game's entry type or key pair differs (e.g. a
-// two-int key struct read by value); sv39_09 also tried (all 2 or worse): do-while with guard, (e+slot)/slot[e],
-// e[(unsigned)slot], a second IV for the index, a/b key locals in both orders, int (*)[6] rows view, a reference
-// or forceinline helper taking the entry (8), a two-int key struct copy (4), a byte-offset IV (15-16); sv63_10 also
-// tried: int* [slot*6] (2), int(*)[2] [slot*3] (2), while + ++slot (2), no entries local (8), CSpawnTable *t (8);
-// untested idea: SetLaneByKey 0x1A2860 taking the key BY VALUE as SLaneKey {lo,hi} (fx/fxtypes.h, g_laneKeys'
-// real type); best score 2)
+// FUNCTION: 0x001a2770
+// esc90: an `entries` local per iteration drops the dead `add eax,ebx`; `numFixed > 0` gives the game's `jbe`.
+// esc185: SetLaneByKey takes the key BY VALUE (SLaneKey {lo,hi}, g_laneKeys' real type): the by-value copy gives the
+// game's SIB order [entries+offset] (int pair arguments gave [offset+entries] in every form tried, best score 2).
 void CTrafficWorld::SetLanesFromData()
 {
 #define DATA ((CTrafficDataEx *)m_data)
     int slot = 0;
     for (; slot < ((signed char *)this)[0x34450] - DATA->numFixed; slot++) {
         CSpawnEntry *e = DATA->tables[0].entries;
-        SetLaneByKey(e[slot].keyA, e[slot].keyB, slot);
+        SetLaneByKey(*(SLaneKey *)&e[slot].keyA, slot);
     }
     if (DATA->numFixed > 0) {
         if (DATA->fixedMask & 1) {
-            SetLaneByKey(DATA->fixedKeys[0][0], DATA->fixedKeys[0][1], slot);
+            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[0], slot);
             slot++;
         }
         if (DATA->fixedMask & 2) {
-            SetLaneByKey(DATA->fixedKeys[1][0], DATA->fixedKeys[1][1], slot);
+            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[1], slot);
             slot++;
         }
         if (DATA->fixedMask & 4) {
-            SetLaneByKey(DATA->fixedKeys[2][0], DATA->fixedKeys[2][1], slot);
+            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[2], slot);
             slot++;
         }
         if (DATA->fixedMask & 8) {
-            SetLaneByKey(DATA->fixedKeys[3][0], DATA->fixedKeys[3][1], slot);
+            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[3], slot);
             slot++;
         }
         if (DATA->fixedMask & 0x10)
-            SetLaneByKey(DATA->fixedKeys[4][0], DATA->fixedKeys[4][1], slot);
+            SetLaneByKey(*(SLaneKey *)DATA->fixedKeys[4], slot);
     }
 #undef DATA
 }
