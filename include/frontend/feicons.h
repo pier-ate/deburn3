@@ -101,7 +101,10 @@ struct CFeSpriteDef
     // size=EAX, pivot=ECX, then data, anchor and colour on the stack (ret 0x10).
     // Declared (pivot, size) (esc139): register arguments are set up in reverse declaration order
     // (R9) and the game's callers load EAX (size) before ECX (pivot) (0xA83A3, 0xBADCA, 0xA822F).
-    void SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour);
+    // esc224: the register params go after the stack ones (esc210/esc219 rule): declared
+    // (pivot, size, data, anchor, colour) LTCG gave size=EDX; (data, anchor, colour, pivot, size)
+    // gives the game's size=EAX, pivot=ECX, anchor in EDX (0x1C32C0 24 -> 2, callers unchanged).
+    void SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size);
 
     // 0x1C5E70 (render2d_006): like SetupRect (white), but with the inverse size taken from the
     // caller and the draw callback g_2dRectDraw[style]. this, anchor, invX, invY, style on the
@@ -192,6 +195,10 @@ struct SFeTextStyle                     // the draw parameters (size >= 0x40)
 // 0xCF640 (text=EAX, scale=ECX, pos and style on the stack, caller-pop; `and esp,-16` frame): lays
 // the text out with SetupText at pos + scale * pivot, then draws it through the sprite's callback
 // with offset/scale/colour applied (colour clamped to 1).
-void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2 *pos, const SFeTextStyle *style);
+// 0xCF640: text=EAX, scale=ECX, pos/style on the stack (caller-pop). esc224: the register params are
+// declared after the stack ones, the last-declared taking EAX: (text, scale, pos, style) gave text=EDX,
+// scale=ECX; (pos, style, text, scale) text=ECX, scale=EAX; (pos, style, scale, text) the game's
+// (0xCF640 121 -> 78, callers 0xCF510 110 -> 106, 0xCF820 196 -> 186).
+void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *scale, const SFeScaledText *text);
 
 #endif

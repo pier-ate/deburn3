@@ -79,7 +79,7 @@ void C_vt_003AB540::Func_C1630(int style)
     }
     {
         CVec2 anchor(Raw<CVec2>(0x840).x, Raw<CVec2>(0x840).y - 1.0f);
-        m_860->SetupAnchoredRect(&Raw<CVec2>(0x848), &Raw<CVec2>(0x858), &Raw<CVec2>(0x10), &anchor, &g_feListColour);
+        m_860->SetupAnchoredRect(&Raw<CVec2>(0x10), &anchor, &g_feListColour, &Raw<CVec2>(0x848), &Raw<CVec2>(0x858));
     }
     const CVec2 &pivot = Raw<CVec2>(0x848);
     const CVec2 &size = Raw<CVec2>(0x850);

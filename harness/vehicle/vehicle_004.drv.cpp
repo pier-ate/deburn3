@@ -58,7 +58,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(const CVec4 *pts, int n, CVec
     g_sink = SetupPair(pair, flag, a, b);
     // 0x109F4D: mov ecx, esi; lea eax, [esp+0x40]
     SetupPairFromBody(pair, a);
-    g_sink = ClipSegmentsByPlane(mn, n, out, pts);
+    g_sink = ClipSegmentsByPlane(out, pts, mn, n);
     g_sink = (int)ClipRayToHull(cnt, mx, hull, mn);
     g_sink = ClipSegmentsToPlanes(pts, n, out, mn, (unsigned int)*cnt);
     g_sink = (int)ClipRayToPlanes(cnt, mn, mx, hull->numPlanes, hull->planes);

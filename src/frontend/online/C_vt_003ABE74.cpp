@@ -346,7 +346,7 @@ bool COnlineScreen3ABE74::ShowResults()
         g_widgetMgr.m_w4A10.Raw<int>(0x1C) = 1;
         g_widgetMgr.m_w4A10.Raw<void *>(0x10) = g_widgetMgr.m_w49D0.m_0c;
         g_widgetMgr.m_w49D0.Func_ED6C0();
-        g_widgetMgr.m_w6078.Init(&s_listPivot, (CFeListPos *)&m_sel, &g_fe_56EFD8, g_fe_56EFF0);
+        g_widgetMgr.m_w6078.Init(&g_fe_56EFD8, &s_listPivot, (CFeListPos *)&m_sel, g_fe_56EFF0);
     }
     qsort(m_entries, m_count, sizeof(SOnlineGameEntry), CompareGameEntries);
     int i;

@@ -8027,3 +8027,57 @@ vehicle 19 -> 20/31 (+0x108EF0), TU score 3238 -> 3052; traffic 17/28 unchanged 
    CEnvEntry::m_color / CEnvironment::m_sunDir is probably misnamed. The B3_MVP wrapper `SpawnFlare` in
    render_006.cpp maps its first parameter to SetupFlareA's `a`, the reverse of the game (merge item).
 
+## esc224: register params after the stack params, tree-wide (the order among them: EAX last)
+
+Sweep of the esc210/esc219/esc221 rule. +1 MATCH (C_vt_003AB5D8::Init 0xE2880), three functions down, no MATCH
+lost (progress.py before/after). Report build/reports/esc224.txt.
+
+**Finding candidates mechanically** (build/agent_esc224/mixconv.py, ~4 min tree-wide, a tool candidate): for every
+`// FUNCTION:` target of every src TU with a progress.py harness build (build/harness/src__<tu>/case.dll + map),
+run `convprobe.analyse` on the original and on our build; keep the targets whose ORIGINAL convention has both
+register inputs (`reg_in`) and stack argument slots (`arg_slots`), and print those whose register set, ret or slots
+differ from ours (152 rows, 115 NONMATCHING, 2026-10-18). The useful class is "same number of scratch register
+params, different registers" (game EAX/ECX, ours ECX/EDX or EAX/EDX), and "one register short, one stack slot
+extra". Then score each candidate's signature orders with a knob macro over the declaration, the definition,
+every call and every stand-in definition (`#define X_ARGS(a, b, c) ...` per `X_K` value), building with
+`harness.py first.cpp <tu files> --flags "<flags> -DX_K=k" --score all` (a per-k empty first file gives each build
+its own directory, so the values run in parallel: build/agent_esc224/knob.py). Use `-D`, not `/D`, in an
+environment variable: MSYS rewrote `/DX_K=1` and every value silently built the default. Give the FUNCTION line an
+explicit symbol while the knob is in the definition (the symbol hint reads up to the last `(`, i.e. `X_ARGS`).
+
+**The order rule, sharpened.** With the register params declared after all the stack params, the *later*-declared
+scratch param takes the *lower* register (last = EAX, the one before = ECX); every case so far agrees:
+- C_vt_003AB5D8::Init 0xE2880 (game this/anchor stack, list=EAX, pivot=ECX, height=XMM0, ret 8): (pivot, list,
+  anchor, height) 57 (list=ECX, pivot on the stack); (anchor, pivot, list, height) 12; (anchor, list, pivot, height)
+  23. The last 12 was `m_step -= perEntry * 10.0f; thumb = 10.0f;` where the game re-reads m_step after the store:
+  `thumb = 10.0f; m_step -= perEntry * thumb;` = MATCH. Its 12 call sites (9 TUs) and 9 stand-ins re-ordered,
+  every caller TU's per-function scores unchanged.
+- CFeSpriteDef::SetupAnchoredRect 0x1C32C0 (this/data/anchor/colour stack, size=EAX, pivot=ECX): (pivot, size,
+  data, anchor, colour) 24 (size=EDX); (data, anchor, colour, pivot, size) and (data, anchor, pivot, size, colour)
+  2; with size before pivot 17. Left: the y product's operands (game pivot.y*size.y, ours size.y*pivot.y while x
+  agrees; `*size * *pivot`, component forms, copies: 2-55).
+- FeDrawScaledText 0xCF640 (text=EAX, scale=ECX, pos/style stack): (text, scale, pos, style) 121 (text=EDX);
+  (pos, style, text, scale) 99 (text=ECX, scale=EAX: exactly swapped); (pos, style, scale, text) 78 = the game's
+  entry, callers 0xCF510 110->106, 0xCF820 196->186.
+- esc219 FxSub188600 (..., vel2=ECX, tbl=EAX, ...) and esc221 TriProject (..., v2=EDX, n=EAX, ...) also have the
+  EAX param after the ECX/EDX one.
+Callee-saved register params follow R3's reverse order already (esc210 AILaneLerp node/out).
+
+**When it does nothing.** All orders scoring the same means the register comes from the body, not the
+declaration; stop there: C_vt_003AB500::Func_E47B0 0xE47B0 (6 orders, 42), LayoutSlantedText 0x4E960 (ECX/EDX in
+every order: EAX is busy in the body), BuildUiStrip 0x1C0430 (5 orders, 135: the `and esp,-8` frame first),
+FxGlassSpray183140 0x183140 (4 orders, 244), BuildRouteFrame 0x19F030 (6 orders, 126-130), ClipSegmentsByPlane
+0x10C220 (5 orders, 160: its `n = 0` result holds EAX at entry). For the last one the order still helped the
+caller: (dst, src, plane, count) took ClipSegmentsToPlanes 0x10C0D0 113 -> 59 (kept).
+
+**SSE compare (esc221 rule) at net_013 HandlePeerList 0xFDE90: not the source.** `_mm_comige_ss(_mm_set_ss(D98),
+_mm_set_ss(DE4))` gives the game's two loads and `comiss xmm1,xmm0`, but the `__m128` temporaries make the frame
+16-aligned (`push ebp; and esp,-16`: 24 -> 126; inside a `static __forceinline` helper 144). UpdateEffects 0x1803C0
+was already an aligned frame, so the rule holds only where the game function realigns. Reverted.
+
+Other candidates from the scan, not tried (a ready list for batch agents): KeyLookupSeg 0x1756E0 (fastcall, game
+EDX, ours EAX), BuildLangDir 0x1CC130 (ESI vs EBX), CNetClockSync::Update 0x1B8960 (EDI vs EBX), CVehicle 0x126D40 /
+0x18BF70 (ESI vs EBX), StepLaneSpan 0x1A3470 (EAX vs ECX), PickOffset 0x1A6680 (EDI vs EAX), and the
+one-register-short class: 0xC3E90, 0x3C0D0, 0x53ED0, 0x1BF130, 0x103660, 0x1824C0, 0x12FA40, 0x3AAD0, 0x1084E0,
+0xB7A30, 0xECB60 (game one more register param than ours; try the register params last, EAX last).
+

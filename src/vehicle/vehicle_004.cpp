@@ -290,8 +290,8 @@ bool CollideHulls(CCollisionPair *pair)
     pair->f1E4 = 1;
     return true;
 }
-// FUNCTION: 0x0010c220  (NONMATCHING: body matches; the game takes plane in ECX and count in EDX (EAX is taken by the result at entry) with the plane vector held in XMM3; ours homes plane in EAX then copies it; tried: CONV_STACK on dst/src, local plane copy)
-int ClipSegmentsByPlane(const CVec4 *plane, int count, CVec4 *dst, const CVec4 *src)
+// FUNCTION: 0x0010c220 (NONMATCHING: body matches; the game takes plane in ECX and count in EDX (EAX is taken by the result at entry) with the plane vector held in XMM3; ours homes plane in EAX then copies it; tried: CONV_STACK on dst/src, local plane copy; esc224: five declaration orders (register params before/after dst/src, swapped): 160 in all, plane stays EAX)
+int ClipSegmentsByPlane(CVec4 *dst, const CVec4 *src, const CVec4 *plane, int count)
 {
     CONV_STACK(dst); CONV_STACK(src);
     int n = 0;
@@ -553,16 +553,16 @@ static __forceinline CVec4 AbsOfV(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x0010c0d0 (NONMATCHING register homes only: ours calls ClipSegmentsByPlane with plane in EAX/count in ECX (that callee is itself NONMATCHING; the game passes plane ECX, count EDX and keeps count in EDX), so n/numPlanes/loop counters land in other registers; body shape (ping-pong, dedupe loop, AbsOfV asm) agrees; tried: int vs unsigned n)
+// FUNCTION: 0x0010c0d0 (NONMATCHING esc224: ClipSegmentsByPlane declared (dst, src, plane, count) 113 -> 59; register homes only: ours calls ClipSegmentsByPlane with plane in EAX/count in ECX (that callee is itself NONMATCHING; the game passes plane ECX, count EDX and keeps count in EDX), so n/numPlanes/loop counters land in other registers; body shape (ping-pong, dedupe loop, AbsOfV asm) agrees; tried: int vs unsigned n)
 // Clips the segment list `src` (count vertices) against the planes in turn, then copies the surviving
 // vertices to `out`, dropping any within 1e-7 of one already kept. Returns how many were kept.
 // src in EAX, count in EDX; out, planes and numPlanes on the stack (caller-pop).
 int ClipSegmentsToPlanes(const CVec4 *src, int count, CVec4 *out, const CVec4 *planes, unsigned int numPlanes)
 {
-    unsigned int n = ClipSegmentsByPlane(planes, count, g_clipBuf[0], src);
+    unsigned int n = ClipSegmentsByPlane(g_clipBuf[0], src, planes, count);
     int cur = 0;
     for (unsigned char i = 1; i < numPlanes && n > 1; i++) {
-        n = ClipSegmentsByPlane(&planes[i], n, g_clipBuf[1 - cur], g_clipBuf[cur]);
+        n = ClipSegmentsByPlane(g_clipBuf[1 - cur], g_clipBuf[cur], &planes[i], n);
         cur = 1 - cur;
     }
     unsigned int kept = 0;

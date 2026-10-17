@@ -70,7 +70,7 @@ static __declspec(noinline) void InitCaller()
     CVec2 aligned(1.0f, 2.0f);
     g_sink5D8[1] = (int)&aligned;
     g_sink5D8[2] = (int)&g_feTexDict.m_textureId;
-    g_scrollBar.Init(&g_v1, &g_scrollList, &g_v2, 300.0f);
+    g_scrollBar.Init(&g_v2, &g_v1, &g_scrollList, 300.0f);
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(int arg)

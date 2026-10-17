@@ -196,7 +196,7 @@ void COnlineScreen3ABF34::ShowRows()
     w = MaxF(w, 21.0f);
     At<float>(0xFC) = w;
     g_widgetMgr.m_w49D0.Func_ED6C0();
-    g_widgetMgr.m_w6078.Init(&g_fe_405490, &At<CFeListPos>(0x1280), &g_fe_56EB68, g_fe_56EB54);
+    g_widgetMgr.m_w6078.Init(&g_fe_56EB68, &g_fe_405490, &At<CFeListPos>(0x1280), g_fe_56EB54);
 }
 
 // FUNCTION: 0x000a1ab0 ?Slot1@COnlineScreen3ABF34@@

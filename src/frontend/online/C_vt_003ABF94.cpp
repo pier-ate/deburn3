@@ -55,7 +55,7 @@ void COnlineScreen3ABF94::EnterBrowse()
     if (g_widgetMgr.m_w0C8C.m_active)
         g_widgetMgr.m_w0C8C.Func_E3980();
     if (!g_widgetMgr.m_w6078.m_active)
-        g_widgetMgr.m_w6078.Init(&g_feListPivot, &m_view, &g_feListAnchor, s_scrollHeight);
+        g_widgetMgr.m_w6078.Init(&g_feListAnchor, &g_feListPivot, &m_view, s_scrollHeight);
     unsigned __int64 flags = PromptMask(0x105, 6);
     if (g_buddyClient.m_state != BUDDYSTATE_6)
         flags = PromptMask(0x105, 5);
@@ -96,7 +96,7 @@ bool COnlineScreen3ABF94::Activate()
     CFeListPos *view = &m_view;
     view->pos = 0;
     view->count = 1;
-    g_widgetMgr.m_w6078.Init(&g_feListPivot, view, &g_feListAnchor, s_scrollHeight);
+    g_widgetMgr.m_w6078.Init(&g_feListAnchor, &g_feListPivot, view, s_scrollHeight);
     g_widgetMgr.m_w0F40.Func_CD7F0();
     m_state = 2;
     g_widgetMgr.m_w4BF0.Raw<bool>(0xE84) = true;

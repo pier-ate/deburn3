@@ -197,7 +197,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     box.Raw<int>(0x1C) = 0;
     CFeSpriteDef *text = g_feTexDict.Alloc(root, box.m_layer + 1);
     box.m_0c = text;
-    text->SetupAnchoredRect(&zero, &s_listSize, m_pad58, &s_listAnchor, &g_feListColour);
+    text->SetupAnchoredRect(m_pad58, &s_listAnchor, &g_feListColour, &zero, &s_listSize);
     if (box.m_flags & 1) {
         CFeSpriteSetup *back = (CFeSpriteSetup *)g_feTexDict.Alloc(root, box.m_layer);
         box.m_10 = (int)back;
@@ -219,7 +219,7 @@ void COnlineScreen3ABDF4::Func_A8330()
     CFeListPos *scrollList = (CFeListPos *)&m_24;
     scrollList->pos = 0;
     scrollList->count = 9;
-    g_widgetMgr.m_w6078.Init(&s_listPivot, scrollList, &g_feScrollAnchor, g_feScrollHeight);
+    g_widgetMgr.m_w6078.Init(&g_feScrollAnchor, &s_listPivot, scrollList, g_feScrollHeight);
     g_widgetMgr.m_w0D80.Release();
     g_widgetMgr.m_w0D80.Func_D4700(0x145, 3);
     CVec4 *style = &Style(0);
@@ -699,7 +699,7 @@ void Func_A8BA0()
     w.Raw<float>(0xA8) = 9.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x10), &anchor, &g_feListColour);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feListColour, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
     w.m_root->pos = CVec2(off.x, off.y + 2.0f);
@@ -1063,7 +1063,7 @@ void COnlineScreen3ABDF4::Func_A80F0()
     w.Raw<float>(0xA8) = 16.0f;
     {
         CVec2 anchor(w.Raw<float>(0x840), w.Raw<float>(0x844) - 1.0f);
-        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858), &w.Raw<CVec2>(0x10), &anchor, &g_feListColour);
+        w.m_860->SetupAnchoredRect(&w.Raw<CVec2>(0x10), &anchor, &g_feListColour, &w.Raw<CVec2>(0x848), &w.Raw<CVec2>(0x858));
     }
     CVec2 off = w.Raw<CVec2>(0x840) - w.Raw<CVec2>(0x848) * w.Raw<CVec2>(0x850);
     w.m_root->pos = CVec2(off.x, off.y + 2.0f);

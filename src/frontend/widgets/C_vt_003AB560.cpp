@@ -172,7 +172,7 @@ bool C_vt_003AB560::Func_BAB00(int arg)
         // esc184: block-scoped (254 -> 250: the pair's slots move towards the game's 0x40/0x48)
         CVec2 listPivot(0.0f, 0.0f);
         CVec2 listAnchor(0.0f, 1.0f);
-        m_E6C->SetupAnchoredRect(&listPivot, (const CVec2 *)&g_fe_406788, &m_table, &listAnchor, &g_feListColour);
+        m_E6C->SetupAnchoredRect(&m_table, &listAnchor, &g_feListColour, &listPivot, (const CVec2 *)&g_fe_406788);
     }
 
     m_table.cells = &m_hdrRow;

@@ -153,7 +153,7 @@ void COnlineScreen3AC0C0::ShowTermsText()
     if (g_widgetMgr.m_w0D80.m_active)
         prompt->Release();
     g_widgetMgr.m_w0D80.Func_D4700(9, 3);
-    g_widgetMgr.m_w6078.Init(&s_scrollPivot, list, &g_fe_56ECD8, g_fe_56ED58);
+    g_widgetMgr.m_w6078.Init(&g_fe_56ECD8, &s_scrollPivot, list, g_fe_56ED58);
     g_widgetMgr.m_w4A70.PlaceCursor();
     g_widgetMgr.m_w0D08.Release();
 }

@@ -54,7 +54,7 @@ struct SPopFont
 // TU-local constant (the .CRT$XCU initialiser 0x2655C0 copies 0.6f from .rdata).
 static float kPop_5ac = 0.6f;
 
-// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late)
+// FUNCTION: 0x0004e960 (NONMATCHING semantics and frame style reproduced (ebp frame, memory round-trips of the CVec2 temporaries) but the pointer homes differ: the game keeps induction pointers for c[-1],c[0..3] and uv[-1..3] (c[4]/uv[4] via c[0]/uv[0]+0x20), ours keeps ~12 and a 0x94 frame vs 0x68; the game compares n unsigned (ja); tried: texSize local, unsigned n, += vs a=b+a stores, off declared late; esc224: game scale/offset=EAX/ECX, ours ECX/EDX under every declaration order (register params last, swapped: 435-439), so EAX is taken by the body, not the declaration)
 int LayoutSlantedText(const CVec2 *scale, const CVec2 *offset, const UTF16 *text, const CHudSprite *spr)
 {
     CVec2 off = *offset;

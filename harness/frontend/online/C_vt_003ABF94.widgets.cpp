@@ -30,7 +30,7 @@ void C_vt_003AB588::Func_E3980() { ((CLstPinned *)this)->Touch(); g_lstSink[3] =
 // to 16 (the a8330 stand-in's shape: pivot as a shift count keeps it in ECX, height stored before the call).
 static volatile float g_lstF;
 static CVec4 *volatile g_lstAligned16;
-bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor, float height)
+bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

@@ -29,7 +29,7 @@ void DrawUiItem(SUiState *state, SUiView *view, SUiItem *item, CTexture *a, void
     DrawUiItem(state, view, &second, a, state->m_10, c, d);
 }
 
-// FUNCTION: 0x001c0430 (NONMATCHING mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
+// FUNCTION: 0x001c0430 (NONMATCHING esc224: five declaration orders with count/uvs first all 135, the and-esp-8 frame comes first; mine gets an `and esp,-8` frame with thickness in XMM4 and the loop uses unrolled index addressing; the original is an entry-aligned EBP frame, thickness in XMM3, pointer-walk with segs+4/uvs+4 bases and the count param slot reused; tried: sqrtf vs Sqrt asm, CVec2 uv temps vs raw floats, CONV_STACK count/uvs, aligned helper caller in the driver)
 void BuildUiStrip(const SUiSegment *segs, CVec2 *corners, int count, CVec2 *uvs, float thickness)
 {
     CONV_STACK(count);

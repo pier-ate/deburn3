@@ -377,7 +377,7 @@ bool COnlineScreen3ABE7C::UpdateList()
         *(int *)((char *)&g_widgetMgr.m_w4A10 + 0x1C) = 1;
         *(void **)((char *)&g_widgetMgr.m_w4A10 + 0x10) = RawAt<void *>(&g_widgetMgr.m_w49D0, 0xC);
         g_widgetMgr.m_w49D0.Func_ED6C0();
-        g_widgetMgr.m_w6078.Init(&g_feJoinListPivot, (CFeListPos *)((char *)this + 0x1AFC), &g_fe_56EA90, g_fe_56EACC);
+        g_widgetMgr.m_w6078.Init(&g_fe_56EA90, &g_feJoinListPivot, (CFeListPos *)((char *)this + 0x1AFC), g_fe_56EACC);
     }
     SOnlineListEntry1 *listA = (SOnlineListEntry1 *)((char *)this + 0x15E8);
     SOnlineListEntry1 *listB = (SOnlineListEntry1 *)((char *)this + 0x1870);

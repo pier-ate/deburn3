@@ -31,7 +31,7 @@ bool C_vt_003AB4A8::Func_ECA20(const void *a, const void *b, const void *c, cons
 // 0xED6C0 C_vt_003AB4A8::Func_ED6C0: this on the stack (ret 4), calls out; realigns the frame.
 void C_vt_003AB4A8::Func_ED6C0() { CONV_STACK_THIS(); ROWS_ALIGNED_FRAME(); g_rowsSink[1] = m_10; g_rowsClob(); }
 // 0xE2880 C_vt_003AB5D8::Init: this and anchor on the stack, list=EAX, pivot=ECX, height=XMM0, ret 8; realigns to 16.
-bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor, float height)
+bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list, float height)
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);

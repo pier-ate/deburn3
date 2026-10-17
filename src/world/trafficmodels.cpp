@@ -2536,7 +2536,7 @@ CMatrix AxisAlignedRotation(const CVec4 &axis, float radians)
 }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x0019f030 (NONMATCHING convention matches (w=EAX, a=EDX, b=ECX, out=ESI, ref on the stack) and Normalise is out of line, but the open-coded operator*(float) terms schedule differently: orig loads the three matrix rows up front and reuses one float slot, mine hoists all four w components; with the real header inlines (no inline_depth(0)) the multiply part matches but Normalise is then inlined; tried: Vec4Add/operator* inlines, single reused t, per-term row locals, row-load-first)
+// FUNCTION: 0x0019f030 (NONMATCHING esc224: our build has w on the stack (ecx/edx/esi + 2 stack); ref first in five declaration orders 126-130, so not the declaration; earlier: convention matches (w=EAX, a=EDX, b=ECX, out=ESI, ref on the stack) and Normalise is out of line, but the open-coded operator*(float) terms schedule differently: orig loads the three matrix rows up front and reuses one float slot, mine hoists all four w components; with the real header inlines (no inline_depth(0)) the multiply part matches but Normalise is then inlined; tried: Vec4Add/operator* inlines, single reused t, per-term row locals, row-load-first)
 // Builds a route frame: the position row is the weighted sum of `a`'s rows, the forward row the weighted sum
 // of `b`'s rows (normalised); then up = forward x ref and right = up x forward, each normalised.
 // The header inlines (operator*(float), Vec4Add, Vec4Cross) are written out because inline_depth(0) is in force.

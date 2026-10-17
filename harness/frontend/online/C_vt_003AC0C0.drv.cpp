@@ -78,7 +78,7 @@ extern float g_fe_56ECCC;
 static CVec2 g_tcPivot2;
 __declspec(noinline) void InitSecondSite()
 {
-    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init(&g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], (const CVec2 *)g_onlEsc3[1], g_fe_56ECCC);
+    ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init((const CVec2 *)g_onlEsc3[1], &g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], g_fe_56ECCC);
 }
 // esc188: OnlineTermsShow 0xA52F0 is called from its own helper with a dead double (CONV_ALIGN_NEED), not
 // under ONL_ALIGNED_FRAME's CVec2: a CVec2 anywhere above it re-homes SetHelp's help=EBX onto the stack (esc57)

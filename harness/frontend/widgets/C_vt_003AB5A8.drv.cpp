@@ -82,7 +82,7 @@ void DrawFeIcon(CVec2 *pos, const CVec2 *size, int a, int b, CFeIconRow *row) { 
 void *volatile g_escapeMore[] = { &g_feCurrentScreen, &g_feScreenPhase, &g_widgetMgrStorage, &g_screenMgrStorage };
 
 // 0x1C32C0: this on the stack, size=EAX, pivot=ECX, then data, anchor, colour on the stack (ret 0x10).
-void CFeSpriteDef::SetupAnchoredRect(const CVec2 *pivot, const CVec2 *size, const void *data, const CVec2 *anchor, const CVec4 *colour)
+void CFeSpriteDef::SetupAnchoredRect(const void *data, const CVec2 *anchor, const CVec4 *colour, const CVec2 *pivot, const CVec2 *size)
 {
     CONV_STACK_THIS();
     CONV_STACK(data);
@@ -186,7 +186,7 @@ void *volatile g_keyCellFns[] = { (void *)FeKeyCellMeasure, (void *)FeKeyCellDra
 PIN_FUNC(FeDrawArrowCell);
 extern "C" __declspec(dllexport) void HarnessEntry2(const SFeScaledText *t, const SFeTextStyle *st)
 {
-    FeDrawScaledText(t, g_scaleArg, g_scaleArg + 1, st);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
+    FeDrawScaledText(g_scaleArg + 1, st, g_scaleArg, t);    // 0xCF54E: from 0xCF510 (and esp,-16 frame)
 }
 // esc30: the provider frame lives in its own helper so the ALIGN_UNTRUSTED_CALL above is not an aligned edge (esc29).
 static __declspec(noinline) void ProviderCDDD0(int v)

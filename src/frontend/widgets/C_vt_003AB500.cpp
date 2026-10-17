@@ -393,7 +393,7 @@ void C_vt_003AB500::Func_E44D0(int index, int a, int b)
                        g_k3A7964, 0, FLT_MAX);
 }
 
-// FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot))
+// FUNCTION: 0x000e47b0 (NONMATCHING: uv stays a stack param (ret 8, game: uv=EAX copied to EDI, ret 4) and the frame is 0x18 not 0x1c; this=EDX/index=ECX do match; tried: layer-first, hoisted uv0/uv1 pointers, local copy of uv, param order (index, uv, slot); esc224: all six orders of (uv, index, slot) score 42, so uv's stack home is a body/frame cause, not the declaration)
 // Gives item `index` a 64x64 image sprite (uv rectangle `uv`) under its first sprite, as slot `slot`.
 void C_vt_003AB500::Func_E47B0(const CFeUVRect *uv, int index, int slot)
 {

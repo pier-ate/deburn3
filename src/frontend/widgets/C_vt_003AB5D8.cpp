@@ -7,10 +7,14 @@
 #include "core/conv.h"
 
 
-// FUNCTION: 0x000e2880  (NONMATCHING: frame, stores and blocks line up; the SetImage stand-in convention is now right (esc15 check); left: the game passes list=EAX, pivot=ECX, anchor at [ebp+0xc]; esc49 (declared (pivot, list, ...) to match the game's call set-up order) gives list=ECX, pivot [ebp+0xc], anchor [ebp+0x10]; tried: `__asm mov edx, this` instead of CONV_STACK_THIS (no change), a second driver call site with different args (no change); sv80_09: declaration (list, pivot, anchor, height) with no pins = 52 (pivot=ECX ok, but this=EDX and list on the stack: only 2 int regs are given and `this` wins over list), +CONV_STACK(anchor) 52, +CONV_STACK_THIS 56 (any dead asm costs EAX, one reg left), m_list store first 56, no CVec2 in InitCaller no change; reorder not kept (callers in ~6 other TUs use the old order); suspect: something in the original body makes `this` lose its register (not found); best score 52 with the reorder, 57 as left)
+// FUNCTION: 0x000e2880
+// (esc224: declared (anchor, pivot, list, height), the register params after the stack one with the EAX one
+// last, gives the game's entry (57 -> 12); the clamp then steps back by perEntry * the clamped thumb, which
+// re-reads m_step as the game does: MATCH. Earlier: esc49's (pivot, list, ...) gave list=ECX, pivot on the
+// stack; sv80_09's (list, pivot, anchor, height) 52.)
 // Sets the scroll bar up beside a list: two arrow sprites and a thumb sized to one entry (at
 // least 10 pixels high).
-bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2 *anchor,
+bool C_vt_003AB5D8::Init(const CVec2 *anchor, const CVec2 *pivot, const CFeListPos *list,
                          float height)
 {
     CONV_STACK_THIS();
@@ -34,8 +38,8 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
     float thumb = (m_height - 32.0f) * perEntry;
     m_step = thumb;
     if (thumb < 10.0f) {
-        m_step -= perEntry * 10.0f;
-        thumb = 10.0f;
+        thumb = 10.0f;                  // clamp first, then step back by perEntry * the clamped size
+        m_step -= perEntry * thumb;
     }
     m_thumb->Place(CVec2(m_left, m_list->pos * m_step + m_top + 16.0f), CVec2(0.0f, 0.0f),
                    CVec2(10.0f, thumb), g_feColourHighlight, Draw2DSprite);

@@ -228,7 +228,7 @@ bool COnlineScreen3ABFA4::Activate()
     g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xB8], 0x65);
     m_view.count = (short)ceil(g_widgetMgr.m_w4A70.m_text->size.y * (1.0f / 27.0f));
     m_view.pos = 0;
-    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &m_view, (const CVec2 *)&s_scrollAnchor,
+    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &m_view,
                              s_scrollHeight);
     m_list.pos = 0;
     m_list.count = 2;

@@ -982,7 +982,7 @@ void COnlineScreen3ABF3C::Slot0()
                     g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, text, 0x65);
                     s->view.pos = 0;
                     s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
-                    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+                    g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
                     g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
                     g_widgetMgr.m_w4A70.PlaceCursor();
                     return;
@@ -991,7 +991,7 @@ void COnlineScreen3ABF3C::Slot0()
                 g_widgetMgr.m_w4A70.Setup(&s_boxPos, &s_boxSize, g_textBank->strings[0xBF7], 0x65);
                 s->view.pos = 0;
                 s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
-                g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+                g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
                 g_widgetMgr.m_w0D80.Func_D5DA0(1, 3);
                 return;
             }
@@ -1157,7 +1157,7 @@ void COnlineScreen3ABF3C::Slot0()
             s->view.pos = 0;
             s->view.count = ((C_vt_003AB4D8 *)&g_widgetMgr.m_w4A70)->NumRows();
             g_widgetMgr.m_w6078.Release();
-            g_widgetMgr.m_w6078.Init((const CVec2 *)&s_boxPivot, &s->view, (const CVec2 *)&s_scrollAnchor, s_scrollHeight);
+            g_widgetMgr.m_w6078.Init((const CVec2 *)&s_scrollAnchor, (const CVec2 *)&s_boxPivot, &s->view, s_scrollHeight);
             g_widgetMgr.m_w0D80.Func_D5DA0(0x109, 3);
         }
         return;

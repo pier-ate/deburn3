@@ -398,11 +398,11 @@ void C_vt_003AB5A8::Func_D0120(int value)
 extern CFont *g_fontSmall;              // 0x004D6188
 extern float g_feTextRightEdge;         // 0x00570E18 (NOT g_feTextLimit 0x571BC8: same name before dataaudit1 linked both to 0x571BC8)
 
-// FUNCTION: 0x000cf640 ?FeDrawScaledText@@YAXPBUSFeScaledText@@PBUCVec2@@1PBUSFeTextStyle@@@Z (NONMATCHING structure right (SetupText, rect copy, in-place offset/scale, Vec4Min, draw callback) but with pos/style on the stack our text arrives in EDX and the CVec2 temporaries are scheduled differently (game: text=EAX, scale=ECX; temps through [esp+0x10..0x18]); tried: natural params, CONV_STACK(pos,style), rect built from products directly vs copied then modified)
+// FUNCTION: 0x000cf640 ?FeDrawScaledText@@ (NONMATCHING esc224: declared (pos, style, scale, text), register params after the stack ones with the EAX one last, the entry registers are the game's (121 -> 78); left: the rect offset/scale block's schedule (game interleaves the size products with the position sums); before: structure right (SetupText, rect copy, in-place offset/scale, Vec4Min, draw callback) but with pos/style on the stack our text arrives in EDX and the CVec2 temporaries are scheduled differently (game: text=EAX, scale=ECX; temps through [esp+0x10..0x18]); tried: natural params, CONV_STACK(pos,style), rect built from products directly vs copied then modified)
 // Lays the text out at pos + scale * pivot (SetupText), then calls the sprite's draw callback with
 // a rectangle whose position, size and colour have the style's offset/scale/colour applied (the
 // colour clamped to 1). The scale is the 2D-library convention: CVec2 products as in 0x1C4510.
-void FeDrawScaledText(const SFeScaledText *text, const CVec2 *scale, const CVec2 *pos, const SFeTextStyle *style)
+void FeDrawScaledText(const CVec2 *pos, const SFeTextStyle *style, const CVec2 *scale, const SFeScaledText *text)
 {
     CONV_STACK(pos);
     CONV_STACK(style);
@@ -440,7 +440,7 @@ void FeDrawArrowCell(const CVec2 *pos, const CVec2 *size, int unused, const CFeI
     if (!cell->visible)
         return;
     if (FeVec4Equal(g_fe_4A33A0, cell->colour))
-        FeDrawScaledText((const SFeScaledText *)cell, size, pos, (const SFeTextStyle *)xf);
+        FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)cell);
     else
         DrawFeIconAnchored((const CFeImageBox *)cell, xf, pos, size);
     CVec2 scaled = *pos * xf->scale;
@@ -664,7 +664,7 @@ bool C_vt_003AB5A8::Func_CDAD0(char arg)
         pivot.y = 0.0f;
         anchor.x = kBarX;
         anchor.y = y;
-        bar->SetupAnchoredRect(&pivot, &size, &Raw<char>(0x28), &anchor, &colour);
+        bar->SetupAnchoredRect(&Raw<char>(0x28), &anchor, &colour, &pivot, &size);
     }
     UTF16 *text = Raw<UTF16 *>(0x30D4);
     Raw<bool>(0x1E) = true;
@@ -899,7 +899,7 @@ void FeKeyCellDraw(CVec2 *pos, CVec2 *size, int arg, CFeIconXform *xf, void *dat
         return;
     CFeImageBox *box = &cell->box;
     if (FeVec4Equal(g_fe_4A33A0, box->colour))
-        FeDrawScaledText((const SFeScaledText *)box, size, pos, (const SFeTextStyle *)xf);
+        FeDrawScaledText(pos, (const SFeTextStyle *)xf, size, (const SFeScaledText *)box);
     else
         DrawFeIconAnchored(box, xf, pos, size);
     CVec2 p = *pos;
