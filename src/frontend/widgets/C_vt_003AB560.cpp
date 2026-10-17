@@ -45,6 +45,30 @@ static inline void ResetSprite(CFeSpriteDef *s)
 }
 // The texture index of a car-slot icon (g_carSlots+0x5F0..0x60C hold one per state).
 static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots + offset); }
+// Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same body; esc164: the do-while keeps the loop
+// unrotated like the game's).
+static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
+{
+    UTF16 c, d;
+    do {
+        c = *a;
+        if (!c) {
+            if (*b)
+                return -1;
+            return 0;
+        }
+        d = *b;
+        if (!d)
+            return 1;
+        if (c < d)
+            return -1;
+        if (c > d)
+            return 1;
+        a++;
+        b++;
+    } while (c <= d);
+    return 1;
+}
 
 // FUNCTION: 0x000bab00 ?Func_BAB00@C_vt_003AB560@@QAE_NH@Z NONMATCHING
 // NONMATCHING (esc162: 691 -> 254). Fixed: returns bool (true), the list anchor is (0, 1) and the
@@ -418,12 +442,15 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@C_vt_003AB560@@QAEX_N@Z NONMATCHING
-// NONMATCHING (esc162: 713 -> 70): everything but the name comparison at the end of the page loop
-// matches up to jump offsets. The game's comparison loop (WStrCmp 0x1B3150's shape, == 0) is not
-// rotated (test at the top, `jmp` back, the row reloaded from [esp+0x20] each pass, the walk on the
-// roster name with saved as an offset); ours peels the first test and walks `saved`. WStrCmp itself is
-// NONMATCHING for the same reason (string_001.cpp). Tried: pointer and index WStrCmp twins, the hand
-// loop below (best), result variable, while/goto, q++ before p++, an index k. What made the rest:
+// NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61): everything but the name comparison at the end of
+// the page loop matches up to jump offsets. esc164: the comparison is WStrCmpInline (WStrCmp 0x1B3150's
+// matching do-while body): the loop is now unrotated like the game's, the `== 0` folds to the game's
+// `cmp word [mem],0`. Left: (a) c2 pads the loop head (`jmp; lea ebx,[ebx]`, the game does not align
+// it) and (b) ours walks `saved` with the name as an offset, the game walks the name (eax) with saved
+// as the offset (esi). Tried for (a)/(b): hand do-while loop 61, d loaded before the c test 64-66
+// (no pad, right walk, but the hoisted d load and a neg/sbb or test dx), ternary `d ? -1 : 0` 66-69,
+// a bool WStrEq twin 71, index form 74, q/p copies, increment and declaration order (all 61). Before
+// esc164: pointer and index WStrCmp twins, result variable, while/goto, an index k. What made the rest:
 // the real GetBuddyState body in the stand-in (this=ECX), keepCursor bool, WStrNCpy inline, the
 // GetBuddyFlag / status-text inlines, `i - m_scroll` written at every use, the state==0 arm as the
 // last `else`, and the count clamp as if/else (shares the `= 9` store).
@@ -515,21 +542,8 @@ void C_vt_003AB560::Func_BBB90(bool keepCursor)
             }
             if (!keepCursor) {
                 int row = i - m_scroll;
-                const UTF16 *p = m_nameB[row];
-                const UTF16 *q = saved;
-                for (;;) {
-                    unsigned short x = *p;
-                    if (x == 0) {
-                        if (*q == 0)
-                            newPos = row;
-                        break;
-                    }
-                    unsigned short y = *q;
-                    if (y == 0 || x < y || x > y)
-                        break;
-                    p++;
-                    q++;
-                }
+                if (WStrCmpInline(m_nameB[row], saved) == 0)
+                    newPos = row;
             }
             i++;
         } while (i < count);

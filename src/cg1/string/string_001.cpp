@@ -173,19 +173,33 @@ fail:
     return dst;
 }
 
-// FUNCTION: 0x001b3150  (NONMATCHING: header and compares now = game; VC still rotates the loop, preloading the next chars and testing at the bottom, and strength-reduces the index to esi-edx; the game tests at the top and jmps back with two pointer adds. Tried: ptr for/while/goto/do-while/tail-recursion, break-then-decide, result variable, ternary/else-if/eq-first chains, int/unsigned index; suspect: a loop shape VC7.1 does not rotate, not found; best score 22)
+// FUNCTION: 0x001b3150
+// esc164: the game's loop is not rotated (test at the top, `jmp` back) because it is a do-while whose
+// condition `c <= d` is already known true at the bottom (the `c > d` return precedes it): c2 folds the
+// bottom test into an unconditional jmp. A `for (;;)`/`while` loop is always rotated (score 22).
+// *b is read after the c test (and again in the `!c` arm, as two returns): with `d = *b` loaded
+// before the test LTCG swaps the two pointers' registers (a=EDX, b=EAX->ESI; score 4). The inlined
+// copy in 0xBBB90 (cmp word [esi+eax],0 in the `!c` arm) shows the same order.
 // Code-unit comparison: -1, 0 or 1 (a=EAX, b=EDX).
 int WStrCmp(const UTF16 *a, const UTF16 *b)
 {
-    for (int i = 0;; i++) {
-        unsigned short c = a[i], d = b[i];
-        if (!c)
-            return d ? -1 : 0;
+    UTF16 c, d;
+    do {
+        c = *a;
+        if (!c) {
+            if (*b)
+                return -1;
+            return 0;
+        }
+        d = *b;
         if (!d)
             return 1;
         if (c < d)
             return -1;
         if (c > d)
             return 1;
-    }
+        a++;
+        b++;
+    } while (c <= d);
+    return 1;
 }

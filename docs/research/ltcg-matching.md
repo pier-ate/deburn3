@@ -5601,3 +5601,49 @@ the top, `jmp` back), ours always is (pointer, index, hand-written, while/goto, 
 for both. (2) 0xBAB00's panel invSize: the game divides x, stores and copies it out, then divides y; every
 CVec2-building form divides y first. (3) 0xBAB00's strength-reduction bases in the row loop (names+0x20,
 icons+0x30, rows+0x28 in the game) and its EBX zero re-materialised per j iteration.
+
+## esc164: loop rotation
+
+Report build/reports/esc164.txt; labs build/agent_esc164/ (vv.cpp: WStrCmp variants selected with
+`/DV=n` in `--flags`; wait.cpp: a wait loop, read with `--dump _Wait`; loopscan.py / loopcmp.py: scanners).
+
+**c2 rotates every `while`, `for` and `for (;;)` loop**, and goto loops too: the head test is copied in
+front of the loop and the loop ends in a backward conditional jump. Flags do not change it (/O1, /Os,
+/O2 /Os, /Og alone, /Ox, /G5, /Op: WStrCmp lab, all rotated, 22-36). `do { } while (1)` rotates as well
+(38). **A loop stays unrotated (test at the top, `jmp` back) when it is a `do { } while (cond)` whose
+`cond` is already decided by an exit inside the body**: the bottom test folds into an unconditional
+`jmp` to the top. WStrCmp 0x1B3150: `do { c = *a; if (!c) {...} d = *b; if (!d) return 1; if (c < d)
+return -1; if (c > d) return 1; a++; b++; } while (c <= d); return 1;` MATCH (`c > d` returned, so
+`c <= d` is true: `ja exit; add; add; jmp top`). `while (c == d)` is NOT folded (27: c2 does not derive
+== from !< and !>); `while (c >= d)` and `while (!(c > d))` fold (4). For a wait loop the same shape is
+`int s; do { s = g; if (s == K) break; Poll(); } while (s != K);` (wait.cpp V2: `cmp [g],0x17; je;
+call; jmp`), where `while (g != K) Poll();` and its goto/for-break forms rotate (V1, V4, V5).
+
+Side findings on WStrCmp:
+- With `d = *b` loaded before the `!c` test (and `return d ? -1 : 0`), LTCG gives b the EAX home
+  (copied to ESI) and a EDX, the reverse of the game (score 4). Loading d after the test, with
+  `if (*b) return -1; return 0;` in the `!c` arm, gives the game's a=EAX->ESI, b=EDX: MATCH (vv.cpp
+  V21; a `const UTF16 *q = b` copy for the walk also fixes it, V16/V19/V20). c2 still schedules the
+  single *b load before the `je` out of line.
+- The two returns of the `!c` arm also matter inlined: `(d ? -1 : 0) == 0` after inlining keeps a
+  `neg ax; sbb eax,eax; test eax,eax` (0xBBB90 66), the two-return form folds into the game's
+  `cmp word [esi+eax],0; jne`.
+
+Open (0xBBB90, 70 -> 61 with the do-while WStrCmpInline twin): ours pads the unrotated loop's head
+(`jmp +n; lea ebx,[ebx]`, c2 aligns the head of the folded do-while; the wait lab pads too) and walks
+`saved` with the roster name as the offset; the game neither pads nor walks saved. The do-while form
+with d loaded before the c test walks the right pointer and does not pad (64), so both follow the
+loop-head block's contents. Whether the game's form is a different source shape (no padding in the
+game anywhere in these loops: 0xD97E1, 0xBC1B6) is open. A guess not confirmed: the game's unrotated
+loops are rotated loops whose peeled head test and bottom test came out identical and were
+tail-merged; in our wait lab the two never come out identical (`mov eax,[g]; cmp eax,ecx` vs
+`cmp [g],ecx`), so it could not be tested.
+
+Scanner (build/agent_esc164/loopcmp.py, could become a tool): for each NONMATCHING function, count
+unrotated loops in the game (a backward `jmp` to a head T; no backward conditional jump into [T, jmp);
+a conditional exit inside; no `ret` or outward `jmp` inside, which removes cross-jumped tails) and in
+our harness build (build/harness/src__<tu>/case.dll), and list those where the game has more. Result:
+0x16D420, 0x175B10, 0xD9730, 0xD9860, 0xDD9C0, 0xDAED0, 0xDB4E0, 0xEAC60 (plus 0xBBB90 before this
+batch). loopscan.py lists every game function with an unrotated loop (116, 30 of them MATCH; most of
+the MATCH ones are `for (;;)` loops whose head test is not an exit, e.g. 0x1BEFF0, which c2 does not
+rotate either).
