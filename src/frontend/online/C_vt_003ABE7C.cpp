@@ -36,7 +36,7 @@ extern CVec2 g_feJoinSize;                      // 0x004053C8
 extern CVec2 g_feJoinPivot;                     // 0x004A2FB0
 extern float g_feJoinUnused;                    // 0x0056EA84
 
-// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc153 181 -> 173 from the by-reference ShowTextPanel height; the game keeps this in ESI and a zero in EBX for the whole body (xor ebx,ebx at entry; push ebx / mov [m],bl / cmp word [p],bx) and the 9-slot text-heap loop is rolled with one pointer; ours uses immediate zeros, this in EBX and the strlen loop in EAX/EDX; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS)
+// FUNCTION: 0x0009c360 ?Func_9C360@COnlineScreen3ABE7C@@ (NONMATCHING esc153 181 -> 173 from the by-reference ShowTextPanel height; esc177 173 -> 141: the two name copies are the strcpy intrinsic (`sub ecx,eax; lea esi,[ecx+0x15C4]` pointer-difference loop), and the SelectRoom stand-in now uses this. Left: the text-heap pointer is loaded before the title WStrLen loop (game: after it, EAX; moving the load after the loop, as a statement or via an inline allocator, strength-reduces the loop to a pointer walk, 169); Func_9E160 gets this in ECX (game EAX; that callee is unmatched); the tail reloads this into EAX not EDI. Earlier: the game keeps this in ESI and a zero in EBX for the whole body; tried: do-while pointer walk (rolled the loop), CONV_STACK_THIS; best score 141)
 // Opens the friends list (the "join friend" screen): allocates the screen's text blocks, shows the
 // title, the help bar and the text box with its panel; remembers the host and room names of a game
 // being joined and asks the lobby to move to its room, or else clears both tables and asks the
@@ -92,21 +92,8 @@ bool COnlineScreen3ABE7C::Func_9C360(const char *hostName, int roomId, const cha
     if (hostName) {
         RawAt<int>(this, 0x1B10) = value;
         RawAt<char>(this, 0x1B15) = 3;
-        char *dst = &RawAt<char>(this, 0x15C4);
-        char c;
-        int i = 0;
-        do {
-            c = hostName[i];
-            dst[i] = c;
-            i++;
-        } while (c);
-        dst = &RawAt<char>(this, 0x15A4);
-        i = 0;
-        do {
-            c = roomName[i];
-            dst[i] = c;
-            i++;
-        } while (c);
+        strcpy(&RawAt<char>(this, 0x15C4), hostName);
+        strcpy(&RawAt<char>(this, 0x15A4), roomName);
         const unsigned short *const *strings = g_textBank->strings;
         const unsigned short *prompt = strings[0xA8 / 4];
         const unsigned short *button1 = 0;

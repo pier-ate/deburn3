@@ -172,6 +172,7 @@ int CLobbyClient::SelectRoom(int id)
 {
     CONV_STACK(id);
     g_e7Sink[22] = id;
+    g_e7Sink[24] = (int)this;           // esc177: the game passes this in ECX (0x9C65A, 0xA4BB2)
     g_e7Clob();
     return g_e7Sink[23];
 }

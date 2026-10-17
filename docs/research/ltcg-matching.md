@@ -6110,3 +6110,47 @@ full clobbers). No MATCH status changed (progress.py, 13 TUs).
 Test for "is this out-of-line function a COMDAT?": run build/agent_esc175/livexmm.py on its VA. If no caller keeps
 any XMM register (other than the result) live across the call, and the function is large enough that a plain
 callee would leave registers free, give its stand-in the COMDAT form.
+
+## esc177: the `mov mov mov mov xor xor cmp jg` cluster is FeSetPrompt, and has no shared cause
+
+**The block** (0x97F71, 0x98A92, 0x9C602, 0x93375, 0xB0CC1) is FeSetPrompt (include/frontend/online/onlinefe.h),
+the inlined C_vt_003AB5A0::SetPrompt 0xCBDE0: `mov r,[g_textBank]; mov eax,[r+0xC]; mov esi,[g_promptButtons[n]];
+mov edi,[eax+text]; xor edx,edx; xor ecx,ecx; cmp esi,9; jg`. build/agent_esc177/scan.py lists every site of it in
+the original: 113, about 70 of them in MATCHing functions. The helper is already right. What differs per site is
+only (a) whether the g_textBank temp takes ECX or EDX and (b) whether the text or the button index is loaded
+first. Both variants occur in MATCHing functions, even inside one function (0xA1250: 0xA1355 ECX, 0xA13B3 EDX;
+0xA2DC0, 0xA7D50, 0xAF9E0, 0xAC9A0: first site ECX, second EDX). They are symptoms of each function's register
+state, not of the helper. **Rule:** before working on a blockscan cluster, scan the original for every site of the
+block and check the status of the functions that contain it. If the block matches in many MATCHing functions, it
+is a shared inline that is already right, and the cause is per function.
+
+**0x989F0 MATCH (215 -> 0)**, COnlineScreen3ABE54::Func_989F0 (keyboard text taken into name/password):
+- The game re-reads the keyboard widget's text pointer (m_w0F40 + 0x30D4 = 0x553F44) at every use
+  (`mov ecx,[0x553F44]` before each WStrNCpy). A `name` local kept it in EDI across the calls. With EDI taken,
+  `this` (EDI in the game, R3 direct) went to the stack (ret 4): 215 -> 198. The KBD_TEXT macro re-reads it.
+- The password check is written as the game's fall-through: `if ((len < 4 || len > 0x11) && len != 0)
+  { FeSetPrompt(...); m_e0 = 5; } else {...}`, using FeSetPrompt instead of the hand-expanded prompt: 198 -> 77.
+- The EBX zero register (`xor ebx,ebx; push ebx` at entry, `cmp word [eax],bx`, `mov [edi+0xE0],ebx`) appeared
+  only with `m_e0 = 0` written on each of the three paths (case 0, copy, clear). Tail merging leaves one store in
+  the binary, but before the merge that makes 5 zero stores (the esc50 ">= 4 zero stores, counted before tail
+  merging" rule). The same change also fixed the frame size (0x24 -> 0x28; the buffer moved to esp+4): 77 -> 9.
+- The menu item's type is read straight off the array (`mov cl,[ecx+edx*4+0xD]`). An `item` pointer local gave
+  an extra `lea`: 9 -> 0.
+
+**0x9C360 173 -> 141.** The two name copies into this+0x15C4/0x15A4 are the strcpy intrinsic, which compiles to a
+pointer-difference loop: `mov ecx,this; sub ecx,src; lea esi,[ecx+0x15C4]; l: mov cl,[eax]; mov [eax+esi],cl;
+inc eax`. A hand-written indexed do/while gave `mov cl,[edx+eax]; mov [eax],cl`. (0x9D490 matches with a
+hand-written pointer loop, so check the shape before converting.) The SelectRoom stand-in
+(harness/frontend/online/C_vt_003ABE7C.enter.cpp, which online_002/online_005 also include) did not use `this`;
+it does now, without any change in score. Still open: the text-heap load comes before the title WStrLen loop
+(the game loads it after; moving the load after the loop strength-reduces the loop to a pointer walk, 169), and
+Func_9E160 takes `this` in ECX (the game uses EAX).
+
+**0x97EE0 stays at 22 (head merging is post-RA).** Writing the record start as an inline member that takes the
+record as `this` (`((CTagRec *)g_lobbyRecord)->StartString(size, "PERS", persona)`) gives arm 1 the game's
+registers (persona EAX, record ECX). But arm 2's persona is then EAX as well, and the identical
+`mov eax,[esi+0x4C]; push eax` heads of both arms are hoisted above `cmp m_mode,1` (27). In the game, persona is
+EAX in arm 1 and ECX in arm 2, which is why the game does not hoist it. Identical-instruction head merging runs
+after register allocation, so a hoist of a common first push is a register symptom, not a statement-order one.
+Tried as well: an inline ReportPlayer wrapper (plain or __forceinline, 16-17 diff lines), both arms through
+helpers (45), switch on the result (35), and pos/persona locals (no change).

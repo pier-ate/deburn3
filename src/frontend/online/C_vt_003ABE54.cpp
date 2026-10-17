@@ -226,50 +226,50 @@ void COnlineScreen3ABE54::Func_98680()
     }
 }
 
-// FUNCTION: 0x000989f0 ?Func_989F0@COnlineScreen3ABE54@@QAEXXZ (NONMATCHING body/branch shape written from the disassembly; convention differs: game this=EDI direct, plain ret, name pointer kept in EAX for UnicodeToUtf8; here this arrives on the stack (ret 4) and the name pointer lives in EDI (mov eax,edi before each call); tried: unsigned short page local, dead early this-read, call from a non-aligned noinline helper, name/length computed later)
+// The keyboard widget's typed text (m_w0F40 + 0x30D4 = 0x553F44). The game re-reads it at every use
+// (esc177): a `name` local took EDI and pushed `this` to the stack.
+#define KBD_TEXT (g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4))
+
+// esc177: this=EDI once the typed text is re-read at every use; the EBX zero register (and the frame's
+// spare dword) comes from five zero stores before tail merging (m_e0 = 0 on each of the three paths);
+// the item's type is read straight off the item array (no item pointer); FeSetPrompt for the prompt.
+// FUNCTION: 0x000989f0 ?Func_989F0@COnlineScreen3ABE54@@QAEXXZ
 // Takes what was typed in the keyboard widget: page 0 is the name (copied as UTF-16 and UTF-8), page 1
 // the password (4..17 characters, else a prompt asks again). Then refreshes the page's menu item.
 void COnlineScreen3ABE54::Func_989F0()
 {
     char utf8[0x20];
     g_widgetMgr.m_w0F40.Func_CDDD0(false, 0);
-    const UTF16 *name = g_widgetMgr.m_w0F40.Raw<const UTF16 *>(0x30D4);
     int length = 0;
-    while (name[length] != 0)
+    while (KBD_TEXT[length] != 0)
         length++;
     if (m_40 == 0) {
-        UnicodeToUtf8(name, utf8, 0x20);
+        UnicodeToUtf8(KBD_TEXT, utf8, 0x20);
         if (length != 0) {
-            WStrNCpy(m_98, name, 0x20);
+            WStrNCpy(m_98, KBD_TEXT, 0x20);
             strncpy(m_ac, utf8, 0x20);
         }
         m_e0 = 0;
     } else if (m_40 == 1) {
-        UnicodeToUtf8(name, utf8, 0x11);
-        if ((length >= 4 && length <= 0x11) || length == 0) {
+        UnicodeToUtf8(KBD_TEXT, utf8, 0x11);
+        if ((length < 4 || length > 0x11) && length != 0) {
+            FeSetPrompt(2, g_textBank->strings[0x3C5], 0, false);
+            m_e0 = 5;
+        } else {
             if (length != 0) {
-                WStrNCpy(m_9c, name, 0x11);
+                WStrNCpy(m_9c, KBD_TEXT, 0x11);
                 strncpy(m_cc, utf8, 0x11);
+                m_e0 = 0;
             } else {
                 m_cc[0] = 0;
                 *m_9c = 0;
+                m_e0 = 0;
             }
-            m_e0 = 0;
-        } else {
-            const UTF16 *text = g_textBank->strings[0x3C5];
-            const UTF16 *button1 = 0;
-            const UTF16 *button2 = 0;
-            if (g_promptButtons[2].first <= 9)
-                button1 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].first]];
-            if (g_promptButtons[2].second <= 9)
-                button2 = g_textBank->strings[g_buttonTextIds[g_promptButtons[2].second]];
-            g_widgetMgr.m_w0E70.SetPromptTexts(2, text, button1, button2, 0, false);
-            m_e0 = 5;
         }
     }
-    CItem4C8 *item = &g_widgetMgr.m_w0B9C.Items()[m_40];
-    if (item->type != 0 && item->type != 6)
-        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, g_fe_572104[item->type]);
+    unsigned char type = g_widgetMgr.m_w0B9C.Items()[m_40].type;
+    if (type != 0 && type != 6)
+        g_widgetMgr.m_w0B9C.SetItem(m_40, 0, g_fe_572104[type]);
 }
 
 // FUNCTION: 0x000988d0 ?Func_988D0@COnlineScreen3ABE54@@
