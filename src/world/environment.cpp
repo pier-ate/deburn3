@@ -25,8 +25,12 @@
 #include "cg1/packedtexture.h"
 #include "game/raceobj.h"               // g_race.trackList
 
-// 0x00032DC0 (eax = position, edi = colour, stack: size, id): spawns a lens flare.
-void SpawnFlare(const CVec4 *colour, const CVec4 *pos, float size, int id);
+// 0x00032DC0 = SetupFlareA (src/render/render_006.cpp; edi = dir, eax = colour, stack: height, size): sets up the
+// sun flare. esc226: renamed to SetupFlareA's roles. The callers pass their `colour` local (the entry's m_color)
+// as `dir`, which SetupFlareA transforms by the view matrix, and their `pos` local (m_sunDir, w = m_30) as
+// `colour`, which it scales by 128: one of the two field names (CEnvEntry::m_color / CEnvironment::m_sunDir) is
+// probably wrong.
+void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int size);
 
 // FUNCTION: 0x00188880
 void CEnvironment::FixupPointers()
@@ -49,21 +53,21 @@ void CEnvironment::FixupPointers()
     }
 }
 
-// esc223 (all four SpawnFlare callers 0x189150/0x188EE0/0x188F80/0x189040): the scheduling follows the SpawnFlare
-// stand-in: reading pos's four dwords too gave 52/50/8/42, `__m128` reads like the real SetupFlareA 63/61/23/71
-// (from 33/33/31/26); per render_006.cpp our `pos` (EAX) is SetupFlareA's colour*128 block and `colour` (EDI) its
-// direction. Next: a faithful stand-in or the real 0x32DC0 body.
-// FUNCTION: 0x00189150 (NONMATCHING scheduling only, same as SpawnFlareA 0x188EE0: entry address fused into lea [ecx+eax+0xb0] where the game does shl; add eax early and add 0xb0 late, pos.w stored at once where the game sinks it after the pushes; tried: copy-construct colour instead of assign 56->33, m_entries[m_130] twice 41, colour copy before pos.w 57, inline helper taking colour/w 33; suspect: SpawnFlare stand-in vs real SetupFlareA 0x32DC0, which treats the EAX block as the colour times 128 and EDI as the direction, so our param names may be swapped; best score 33)
+// The four SpawnFlare callers 0x189150/0x188EE0/0x188F80/0x189040: their scheduling (entry address `shl; add`
+// early and `add 0xb0` late, pos.w held in XMM0 past the pushes) follows how SpawnFlare reads its blocks. esc226:
+// with a copy of SetupFlareA's real body as the harness stand-in (out-of-line TransformDirection of `dir` first,
+// `colour` read as __m128 only on the r.z > 0.01 branch) and `m_entries[m_130]` indexed directly (no entry
+// pointer local, as SpawnFlareB already had), all four MATCH.
+// FUNCTION: 0x00189150
 void CEnvironment::SpawnSunFlare()
 {
     if (m_14C && m_13C) {
-        const CEnvEntry *e = &m_entries[m_130];
         CVec4 pos;
         pos.x = m_sunDir[0];
         pos.y = m_sunDir[1];
         pos.z = m_sunDir[2];
-        pos.w = e->m_30;
-        CVec4 colour = e->m_color;
+        pos.w = m_entries[m_130].m_30;
+        CVec4 colour = m_entries[m_130].m_color;
         SpawnFlare(&colour, &pos, 12.0f, m_90);
     }
 }
@@ -555,23 +559,22 @@ void CEnvironment::DrawEffect()
     }
 }
 
-// FUNCTION: 0x00188ee0 (NONMATCHING layout and integer colour copy now = game; left: entry address fused into lea [ecx+eax+0xb0] where the game does shl; add eax early and add 0xb0 late, and pos.w stored at once where the game stores it after the pushes, colour.w load order; tried (sv61): copy-construct colour after pos.w (33, slots fixed), colour copy before pos.w (57), entry as char-arithmetic + 0xB0 (33), field-wise colour with pos.w in between (55), entry reference after pos.xyz (35); suspect: same scheduling as SpawnFlareB 0x188F80 / 0x189040, an inline current-entry accessor shape; best score 33)
+// FUNCTION: 0x00188ee0 (esc226: MATCH with the faithful SpawnFlare stand-in, see 0x189150)
 void CEnvironment::SpawnFlareA()
 {
     if (m_14C && m_13C) {
-        const CEnvEntry *e = &m_entries[m_130];
         CVec4 pos;
         pos.x = m_sunDir[0];
         pos.y = m_sunDir[1];
         pos.z = m_sunDir[2];
-        pos.w = e->m_30;
-        CVec4 colour = e->m_color;
+        pos.w = m_entries[m_130].m_30;
+        CVec4 colour = m_entries[m_130].m_color;
         SpawnFlare(&colour, &pos, 12.0f, m_90);
         FlushFlareA();
     }
 }
 
-// FUNCTION: 0x00188f80 (NONMATCHING scheduling only: the game holds pos.w in XMM0 across the colour copy and loads the green lift late, ours stores pos.w at once and adds the lift early; tried: entry pointer vs direct m_entries[], colour construct orders, += form, SpawnFlare(colour, pos) declaration order per R9b 4/4 sites (33->31, fixed the lea order); suspect: statement order of pos.w vs the colour copy; best score 31)
+// FUNCTION: 0x00188f80 (esc226: MATCH with the faithful SpawnFlare stand-in, see 0x189150)
 void CEnvironment::SpawnFlareB()
 {
     if (m_14C && m_13C) {
@@ -600,7 +603,7 @@ static __forceinline void DrawEffectStripPass(int mode)
 // draws the mirrored sky (ReflectView) into the 128x128 water reflection texture m_blurTextures[1] (gm+0x870,
 // surface gm+0x880). The water mask pass (SetBlurPassStates 0x39D60) samples that texture in screen space. As a
 // trap the texture stayed black, and every lake drew black: the thin black band along the horizon while driving.
-// FUNCTION: 0x00189040 (NONMATCHING only the flare block: slots now = game; left: our entry address fuses into lea [eax+esi+0xb0] where the game does shl; add esi; ... add 0xb0, and pos.w is stored at once where the game stores it after the pushes; tried (m10): pos/colour decl orders, colour as 4-aligned struct, CVec4 temporaries in the call, a 4-float ctor temp, one reused local for c and pos, unscoped c; (sv32): entry pointer e local (35->26), e as int arithmetic, e declared before/after pos.xyz, pos.w after the colour copy or via a float local (42), field-wise colour copy (54); suspect: an inline accessor/helper shape for the current entry, same as SpawnFlareA 0x188EE0; best score 26)
+// FUNCTION: 0x00189040 (esc226: MATCH with the faithful SpawnFlare stand-in, see 0x189150)
 // Screen effect pass (the pulsing overlay strip), then the sun flare quad, then the second strip.
 void CEnvironment::DrawEffectsAndFlare()
 {
@@ -619,9 +622,8 @@ void CEnvironment::DrawEffectsAndFlare()
             pos.x = m_sunDir[0];
             pos.y = m_sunDir[1];
             pos.z = m_sunDir[2];
-            const CEnvEntry *e = &m_entries[m_130];
-            pos.w = e->m_30;
-            CVec4 colour = e->m_color;
+            pos.w = m_entries[m_130].m_30;
+            CVec4 colour = m_entries[m_130].m_color;
             SpawnFlare(&colour, &pos, 12.0f, m_90);
             FlushFlareB();
         }

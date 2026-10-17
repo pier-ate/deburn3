@@ -50,13 +50,13 @@ void CRaceProgress::LinkRacer(struct CRacer *other)
 // `g_escS = racer` form built racer=ECX).
 static void __fastcall FSinkS(int a, const void *b) { g_sS2 = a; g_escS = b; }
 static void (__fastcall *volatile g_fsinkS)(int, const void *) = FSinkS;
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value)
 {
-    CONV_STACK(arg); CONV_STACK(other);
+    CONV_STACK(other); CONV_STACK(value);
     g_sS = flag;
     g_fsinkS(0, racer);
     g_fpS();
-    g_sS2 = arg + (int)other;
+    g_sS2 = value + (int)other;
 }
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg)
 {

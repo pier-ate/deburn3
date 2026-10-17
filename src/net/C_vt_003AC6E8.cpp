@@ -2195,14 +2195,14 @@ void __stdcall DealWithShuntsAndSlams(CNetPlayer *p, SPoseTail *tail)
     }
     case 2: {
         CRacer *other = g_raceState.racers[tail->m_28];
-        if (tail->m_24) RegisterNetworkSlam(true, other, (int)&((CRacer *)p->m_race)->progress, 0);
-        else RegisterNetworkSlam(true, (CRacer *)p->m_race, (int)&other->progress, 0);
+        if (tail->m_24) RegisterNetworkSlam(true, other, &((CRacer *)p->m_race)->progress, 0);
+        else RegisterNetworkSlam(true, (CRacer *)p->m_race, &other->progress, 0);
         break;
     }
     case 1: {
         CRacer *other = g_raceState.racers[tail->m_28];
-        if (tail->m_24) RegisterNetworkSlam(false, other, (int)&((CRacer *)p->m_race)->progress, 0);
-        else RegisterNetworkSlam(false, (CRacer *)p->m_race, (int)&other->progress, 0);
+        if (tail->m_24) RegisterNetworkSlam(false, other, &((CRacer *)p->m_race)->progress, 0);
+        else RegisterNetworkSlam(false, (CRacer *)p->m_race, &other->progress, 0);
         break;
     }
     case 0: {

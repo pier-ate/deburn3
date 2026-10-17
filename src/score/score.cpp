@@ -496,16 +496,17 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 
-// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change; sv56_06: one-expression call without locals also 18; suspect: the stack-param roles look swapped vs the net callers in C_vt_003AC6E8.cpp, which pass the progress pointer as the 3rd arg and 0 as the 4th (last pushed = first stack param), so the declaration may be (flag, racer, CRaceProgress *other, int arg) like TradingPaint; untried __fastcall; esc223: confirmed and fixed the stack roles (other = [esp+4], the body had dereferenced the value slot; stack slots now = game, still 18 with racer=EAX flag=EDX); with SlamImpl(other, arg, mine, flag) the push order and flag=EAX match the game but racer lands in ECX not EDX (22: real types (CRaceProgress*, int), mine/theirs locals, slot local, float arg 34, member function with unused this all keep ECX); suspect: something in the real SlamImpl/convention keeps ECX for the early arg load (the game loads [esp+8] into ECX at entry, as in TradingPaint 0x1976D0); best score 18)
-// esc223: the first stack argument (declared third, `other`) is the other racer's CRaceProgress and the second
-// (`value`) is passed through to SlamImpl, as the net callers at 0x102A86.. push them and as the game reads them
-// ([esp+4] dereferenced at +0xC8, [esp+8] pushed). The types stay (int, pointer) for those callers
-// (src/net/C_vt_003AC6E8.cpp passes `(int)&progress, 0`); the real declaration is
-// (bool flag, CRacer *racer, CRaceProgress *other, int value) like RegisterNetworkTradingPaint.
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int other, CRaceProgress *value)
+// FUNCTION: 0x00197680 RegisterNetworkSlam
+// The first stack argument is the other racer's CRaceProgress ([esp+4], read at +0xC8), the second a value passed
+// through to SlamImpl, as the net callers at 0x102A86.. push them (esc223). esc226: MATCH once SlamImpl is declared
+// (other, mine, arg, flag) with its register param `mine` second (all 12 orders of this declaration kept 18 with
+// the old SlamImpl order; (other, arg, flag, mine) 18, (mine, ...) 29, (other, arg, mine, flag) 22) and `value`
+// pinned to the stack like TradingPaint's `arg` (without it LTCG passes it in ECX: ret 4, 5).
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value)
 {
-    SlamImpl(g_slotCars[RawAt<CRacer *>((CRaceProgress *)other, 0xC8)->progress.slot].car, (int)value, flag,
-             g_slotCars[racer->progress.slot].car);
+    CONV_STACK(value);
+    SlamImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, g_slotCars[racer->progress.slot].car,
+             value, flag);
 }
 
 // FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
@@ -1524,7 +1525,7 @@ bool Func_197BE0(CCarEntity *a, bool flag, CCarEntity *b, int d)
     CRacer *contactB = RecentContact(&oppB->progress);
     if (contactB == oppA || contactA == oppB)
         return false;
-    SlamImpl((CSlotCar *)a, d, flag, (CSlotCar *)b);
+    SlamImpl((CSlotCar *)a, (CSlotCar *)b, d, flag);
     CRacer *ra = ((CRacer *)a)->progress.opponent;
     if (ra->progress.kind == 2) {
         if (((CRacer *)b)->progress.opponent->progress.kind == 0) {
@@ -3307,7 +3308,7 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // to EBX, other/arg/flag on the stack. CONV_STACK(other/arg/flag) goes all-stack (4 args, caller pushes mine too).
 // Also the callees are re-homed by the aligned body (R11): Func_140480/140610 pos=ECX car=EAX (game pos=EAX car=EDX),
 // Func_197F90 likewise; static __forceinline wrappers (esc44) for the three calls did not restore them. The header
-// declaration (other, arg, flag, mine) can't be reordered (shared header).
+// declaration was (other, arg, flag, mine) then; esc226 made it (other, mine, arg, flag) (RegisterNetworkSlam MATCH).
 // A slam by `other` (the attacker, slot 25 kinds 5/6 via Func_197BE0) on `mine` (the victim): each human player
 // gets the HUD message and the sound cue (0x140480 when flag, else 0x140610 with the hit side). The attacker's
 // combo gets kind 5 with points by how the cars met (more if the victim was weak: just hit, slow or flagged),
@@ -3315,7 +3316,7 @@ extern int   g_slamPointsWeak[4];       // 0x003F7458 (.data, 30 x4): the same f
 // capped at +0x11D0) grow; the victim's boost shrinks by the same unit. Each records the other and the time
 // (+0x16BC/+0x16C0, read by the takedown detectors). An AI victim of a human gets angrier (+0x23E0) and may
 // start a headlight flash (+0x1BBC..+0x1BC8, the pattern from g_flashPatterns).
-void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
+void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 {
     float s = *(float *)&arg;
     char *rO = RawAt<char *>(other, 0x13F4);

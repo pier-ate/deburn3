@@ -7992,3 +7992,38 @@ vehicle 19 -> 20/31 (+0x108EF0), TU score 3238 -> 3052; traffic 17/28 unchanged 
    both builds, only the three results ascend in ours and descend in the game); 0x1073E0 do-while under a count
    guard (333).
 
+## esc226: esc223's merge items (+5 MATCH: RegisterNetworkSlam 0x197680 and the four SpawnFlare callers)
+
+1. **RegisterNetworkSlam retyped.** include/score/scoreprogress.h, score.cpp, the net calls in 0x102810
+   (src/net/C_vt_003AC6E8.cpp) and harness/net/C_vt_003AC6E8.shunt.cpp now all use the real declaration
+   `(bool flag, CRacer *racer, CRaceProgress *other, int value)` (the same as RegisterNetworkTradingPaint). No
+   function changed (score, C_vt_003AC6E8, gamemodes_007/013, net_013 rebuilt and compared per function).
+2. **A forwarder's register roles can belong to its callee's declaration.** 0x197680 kept racer=EAX/flag=EDX
+   (game flag=EAX/racer=EDX, score 18) under all 12 orders of its own declaration that keep the stack order
+   (knob macro, `--score all`; the mangled names changed, the code did not). Knobbing the callee SlamImpl
+   0x1989A0 instead (its register param `mine` at each of the 4 positions, the stack params other/arg/flag in
+   order): (other, arg, flag, mine) 18, (mine, other, arg, flag) 29, (other, arg, mine, flag) 22,
+   **(other, mine, arg, flag) 5**: the game's roles and schedule, but `value` became an ECX register param
+   (ret 4). `CONV_STACK(value)`, the pin RegisterNetworkTradingPaint 0x1976D0 already has, then MATCHes.
+   The callee's declaration order decides the order its arguments are evaluated in the forwarder, which decides
+   which forwarder param is consumed first and so which register it is given. Func_197BE0 (the other SlamImpl
+   caller) kept its MATCH. Note on parallel knob sweeps: harness.py's build dir is named after the first case
+   file, so parallel runs need distinct copies (build/agent_esc226/knob.sh copies score.cpp per job); a manual
+   run into the same dir raced a sweep and printed a false MATCH.
+3. **A stand-in whose reads drive the caller's schedule: copy the real body.** SpawnSunFlare 0x189150,
+   SpawnFlareA 0x188EE0, SpawnFlareB 0x188F80, DrawEffectsAndFlare 0x189040 (33/33/31/26) differed only in
+   where the entry address (`shl ecx,6; add ecx,eax` early, `add ecx,0xb0` late) and pos.w (held in XMM0 past
+   the pushes) were scheduled. With the environment driver's SpawnFlare a copy of SetupFlareA 0x32DC0
+   (render_006.cpp) with driver-local globals and TransformDirection called out of line through a noinline
+   wrapper (the game calls 0x31330; inlined, the copy took `dir` on the stack and `colour` in EDX, 56/54/35/58),
+   the stand-in's convention became the game's (colour EAX -> ESI, dir EDI pushed to the transform) and the
+   scores 31/29/0/26; then indexing `m_entries[m_130]` directly (SpawnFlareB's form, no `const CEnvEntry *e`
+   local) MATCHed the other three. Controls: the old dword-reading stand-in 41/39/31/35 with the direct form; a
+   minimal faithful-read stand-in (out-of-line transform of dir, `*colour * height` stored when r.z > 0.01)
+   17/17/17/34. So the whole body (its frame, aligned locals, clobbers) mattered, not only the reads.
+4. **Names.** SpawnFlare's parameters are now SetupFlareA's (`dir` in EDI, `colour` in EAX, then height and
+   size). The callers pass the entry's `m_color` as `dir` (transformed by the view matrix) and the
+   `m_sunDir` block (w = the entry's m_30) as `colour` (scaled by 128 into g_flareSunA), so one of
+   CEnvEntry::m_color / CEnvironment::m_sunDir is probably misnamed. The B3_MVP wrapper `SpawnFlare` in
+   render_006.cpp maps its first parameter to SetupFlareA's `a`, the reverse of the game (merge item).
+

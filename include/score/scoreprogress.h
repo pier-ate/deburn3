@@ -34,12 +34,16 @@ void ScoreGateCheckA(CRaceProgress *s);
 void ScoreGateCheckB(CRaceProgress *s);
 
 // 0x00197680 / 0x001976D0 (CB3Score::RegisterNetworkSlam / RegisterNetworkTradingPaint):
-// flag in AL, racer in EDX, two stack arguments (ret 8).
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other);
+// flag in AL, racer in EDX, two stack arguments (ret 8): the other racer's progress ([esp+4], read at +0xC8)
+// and a value passed through to the impl (esc223/esc226: Slam has the same declaration as TradingPaint).
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, CRaceProgress *other, int value);
 void __stdcall RegisterNetworkTradingPaint(bool flag, CRacer *racer, CRaceProgress *other, int arg);
 
 // Same-TU callees of the registration functions (placeholder names).
-void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine);  // 0x001989A0 (mine=EAX, rest on the stack)
+// 0x001989A0 (mine=EAX, other/arg/flag on the stack, caller-pop). esc226: `mine` is declared between the first
+// stack param and the rest; (other, arg, flag, mine) built RegisterNetworkSlam 0x197680 with racer=EAX/flag=EDX
+// (18), (other, mine, arg, flag) gives the game's flag=EAX/racer=EDX (with CONV_STACK on its value: MATCH).
+void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag);
 bool TradingPaintImpl(CSlotCar *a, CSlotCar *b, int arg, bool flag);    // 0x001987A0
 // 0x00194600 (score object pushed on the stack, ret 4)
 void __stdcall ScoreLapEvent(CRaceProgress *s);

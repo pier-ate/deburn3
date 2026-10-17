@@ -25,22 +25,79 @@ void CPackedTexture::Fixup() { g_fp(); g_sink = (int)this; }
 typedef void (CPackedTexture::*PFN_Fixup)();
 PIN_METHOD(CPackedTexture, Fixup, PFN_Fixup);
 
-// 0x32DC0: position in EAX, colour in EDI (a local living across the calls takes ESI), size and
-// id on the stack.
-void SpawnFlare(const CVec4 *colour, const CVec4 *pos, float size, int id)
+// 0x32DC0 = SetupFlareA (src/render/render_006.cpp): colour in EAX (copied to ESI, read as __m128 and scaled
+// by 128 only when the sun is in front), dir in EDI (transformed by the view matrix first, then crossed for the
+// quad), height and size on the stack. esc226: a copy of the real body with the globals made local to the driver.
+// The old stand-in (two blocks read as dwords around opaque calls) scored the four callers 41/39/31/35; a minimal
+// one (out-of-line transform of dir, colour*height stored when r.z > 0.01) 17/17/17/34; this copy MATCHes all four.
+#include "core/matrix.h"
+static bool  s_flareBehind;
+static float s_flareSizeX, s_flareSizeY, s_flareAspect, s_flareInvFov, s_flareScreenW, s_flareScreenH;
+static float s_flareProjX, s_flareProjY;
+static int   s_flareWidth, s_flareHeight;
+static CVec4 s_flareSunA, s_flareSunB;
+static float s_flareQuad[4][6];
+static __forceinline void SetFlareXYZ(float *q, const CVec4 &v) { q[0] = v.x; q[1] = v.y; q[2] = v.z; }
+static __forceinline CVec4 FlareRight(const CVec4 &p)
 {
-    CONV_STACK(size);
-    CONV_STACK(id);
-    g_sink = (int)pos;
-    const int *c = (const int *)colour;
-    int n = 1;
-    g_fp();
-    n += c[0];
-    g_fp();
-    n += c[1];
-    g_fp();
-    g_sink = n + c[2];
+    CVec4 up;
+    up.x = 0.0f;
+    up.y = 1.0f;
+    up.z = 0.0f;
+    CVec4 right = Vec4Cross(p, up);
+    right.Normalise();
+    return right;
 }
+static inline int   GmInt(int off)   { return *(int *)((char *)&g_graphicsManager + off); }
+static inline float GmFloat(int off) { return *(float *)((char *)&g_graphicsManager + off); }
+// The game calls TransformDirection out of line (0x31330: cdecl, matrix and vector pushed, slot in EAX).
+__declspec(noinline) CVec4 FlareXformDir(const CMatrix &m, const CVec4 &p) { return TransformDirection(m, p); }
+void SpawnFlare(const CVec4 *dir, const CVec4 *colour, float height, int sizeBits)
+{
+    float size = *(float *)&sizeBits;
+    const CVec4 *a = colour;
+    const CVec4 *p = dir;
+    CVec4 r;
+    r = FlareXformDir(*(const CMatrix *)((char *)&g_graphicsManager + 0x620), *p);
+    if (r.z <= 0.01f) {
+        s_flareBehind = true;
+    } else {
+        int w = GmInt(0x998);
+        int h = GmInt(0x99C);
+        s_flareSizeX = size * 2.0f;
+        s_flareSunA = *a * 128.0f;
+        s_flareSunB = *a * 128.0f;
+        s_flareScreenW = (float)w;
+        s_flareScreenH = (float)h;
+        float aspect = s_flareScreenH / s_flareScreenW;
+        float k = 1.0f / GmFloat(0x9A4);
+        aspect = aspect * k;
+        float fov = GmFloat(0x9A0);
+        s_flareAspect = aspect * fov;
+        s_flareInvFov = 1.0f / fov;
+        s_flareSizeY = s_flareInvFov * height;
+        float inv = 1.0f / r.z;
+        s_flareProjX = inv * r.x;
+        s_flareProjY = r.y * inv;
+        s_flareBehind = false;
+        s_flareWidth = w;
+        s_flareHeight = h;
+    }
+    CVec4 right = FlareRight(*p);
+    CVec4 upv = Vec4Cross(*p, right);
+    upv.Normalise();
+    CVec4 c = *(const CVec4 *)((char *)&g_graphicsManager + 0x660);
+    CVec4 far8 = *p * 8000.0f;
+    right *= 6000.0f;
+    upv *= 6000.0f;
+    SetFlareXYZ(s_flareQuad[0], Vec4Add(Vec4Add(Vec4Add(right, upv), c), far8));
+    SetFlareXYZ(s_flareQuad[1], Vec4Add(Vec4Add(Vec4Add(-right, upv), c), far8));
+    SetFlareXYZ(s_flareQuad[2], Vec4Add(Vec4Add(Vec4Sub(-right, upv), c), far8));
+    SetFlareXYZ(s_flareQuad[3], Vec4Add(Vec4Add(Vec4Sub(right, upv), c), far8));
+}
+void *volatile harness_escape_flare[] = { &s_flareBehind, &s_flareSizeX, &s_flareSizeY, &s_flareAspect,
+    &s_flareInvFov, &s_flareScreenW, &s_flareScreenH, &s_flareProjX, &s_flareProjY, &s_flareWidth,
+    &s_flareHeight, &s_flareSunA, &s_flareSunB, s_flareQuad };
 
 // g_environment: defined in src/world/environment.cpp (tools/datadefs.py)
 CScreenFade g_screenFade;

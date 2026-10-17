@@ -44,7 +44,7 @@ int CLock::TryAcquire(int id)
 
 // 0x1989A0: mine=EAX, three stack arguments, caller-pop. (p555: the real draft costs ScoreMarkMet 0x1979E0 and
 // Func_197BE0 0x197BE0 their match, so SlamImpl stays under B3_MVP.)
-void SlamImpl(CSlotCar *other, int arg, bool flag, CSlotCar *mine)
+void SlamImpl(CSlotCar *other, CSlotCar *mine, int arg, bool flag)
 {
     CONV_STACK(other); CONV_STACK(arg); CONV_STACK(flag);
     g_sinkS = (int)mine;
@@ -313,10 +313,10 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 40) UnregisterScoreTuning();       // 0x1564b2: plain call, no arguments
     if (k == 41) RegisterScoreTuning();           // 0x16538: plain call, no arguments
     if (k == 31) SetRaceResult((const CRaceResult *)b, &a->progress);
-    // esc223: the first stack argument is the other racer's progress, the second the value (as the net callers
-    // in 0x102810 push them); the declaration keeps its old types for those callers.
-    if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], (int)&a->progress, 0);
-    if (k == 26) RegisterNetworkSlam(true, a, (int)&g_raceState.racers[slot]->progress, 0);
+    // esc223/esc226: the first stack argument is the other racer's progress, the second the value (as the net
+    // callers in 0x102810 push them).
+    if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], &a->progress, 0);
+    if (k == 26) RegisterNetworkSlam(true, a, &g_raceState.racers[slot]->progress, 0);
     if (k == 27) RegisterNetworkTradingPaint(true, g_raceState.racers[slot], &a->progress, 0);
     if (k == 28) RegisterNetworkTradingPaint(true, a, &g_raceState.racers[slot]->progress, 0);
     if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.finished);
