@@ -214,7 +214,7 @@ void StartTextDownload()
     lobby->m_webText = 0;
 }
 
-// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@ (NONMATCHING: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
+// FUNCTION: 0x000a66a0 ?Activate@COnlineScreen3ABFA4@@ (NONMATCHING esc188 115 -> 91: the Setup 0xD0150 stand-in now gets this=EDI, pos=EBX as the game (a busier local takes ESI), which splits the EBX zero web like the game's, and the Init 0xE2880 stand-in takes C_vt_003AC0C0's matched form; left: the frame below (CONV_ALIGN_NEED in the Setup/Init stand-ins and ONL_ALIGNED_CALLEE in the driver did not bring it). Earlier: the game has an `and esp,-8` EBP frame with an unused 4-byte local, so `this` stays at [ebp+8] and ESI/EBX allocation shifts; same unexplained frame as 0x73AE0/0x7E960/0x85170; tried: dead CVec2 local (removed with the frame), double temp for ceil, named struct)
 // Called by the online flow state 0x6EC49 (this on the stack): shows the text box and the
 // "accept / decline" menu, and starts the download.
 bool COnlineScreen3ABFA4::Activate()

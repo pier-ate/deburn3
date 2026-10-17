@@ -145,7 +145,7 @@ __declspec(noinline) void Slot0Caller() { g_screenBrowser.COnlineScreen3ABE74::S
 // 0xA9590 is called from a flow state that keeps the stack aligned (0x6F0E0).
 __declspec(noinline) void AlignedActivate(int mode, void *filter)
 {
-    ONL_ALIGNED_FRAME();
+    CONV_ALIGN_NEED();      // esc188: a double, not ONL_ALIGNED_FRAME's CVec2 (esc57: a CVec2 re-homes SetHelp's help=EBX below it)
     if (g_screenBrowser.Activate(mode, filter))
         g_onlSink[10] = 1;
 }

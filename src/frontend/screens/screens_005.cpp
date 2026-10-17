@@ -39,7 +39,7 @@ static __forceinline int FeFaderBegin(C_vt_003AB4F0 *w, char style)
     return layer;
 }
 
-// FUNCTION: 0x00072a30 Func_72A30 (NONMATCHING one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
+// FUNCTION: 0x00072a30 Func_72A30 (NONMATCHING esc188 276 -> 161: the Func_CA3A0 stand-in gave this=ECX (game EBX); two locals live across its clobbers now take ESI/EDI and `this` arrives in EBX, which brings back the game's split EBX zero web. Left: register homes after the session test (game `cmp al,bl`, a zero in EBX across the vcall). Earlier note, one attempt only: logic follows the disassembly, but the frame/register homes differ (game and esp,-16 with push ecx, ours and esp,-16 with EBX/EBP pushes and the session test first) and the 16-aligned callee stand-ins/Slot38 vcall are untuned; tried: single compile)
 // Makes the results screen (g_screenMgr.m_s0D90) current (phase 2), opens the fader and the prompt
 // widgets, shows the two-line caption for the local result and clears the row queue
 // (layout: C_vt_003AC0A4.cpp CRowQueue).

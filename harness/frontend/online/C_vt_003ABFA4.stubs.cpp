@@ -35,12 +35,15 @@ bool C_vt_003AB498::Setup(const CVec2f *pos, const CVec2f *size, const unsigned 
     CONV_STACK(size);
     CONV_STACK(text);
     CONV_STACK(mode);
+    CONV_ALIGN_NEED();                  // esc188: 0xD0150 has an 8-aligned EBP frame in the game
     char *p = (char *)this;
+    int k = g_tosSink[6];               // esc188: a busier local takes ESI, so this=EDI and pos=EBX (game)
     g_tosLib(4);
-    g_tosSink[0] = (int)pos->x;
+    g_tosSink[0] = (int)pos->x + k;
     g_tosLib(5);
-    g_tosSink[1] = (int)pos->y;
-    g_tosSink[2] = p[8] + p[9] + p[10];
+    g_tosSink[1] = (int)pos->y + k;
+    g_tosSink[2] = p[8] + p[9] + p[10] + k;
+    g_tosSink[7] = k * k;
     g_tosEsc[3] = (void *)size;
     g_tosEsc[3] = (void *)text;
     g_tosSink[3] = mode;
@@ -52,10 +55,14 @@ bool C_vt_003AB5D8::Init(const CVec2 *pivot, const CFeListPos *list, const CVec2
 {
     CONV_STACK_THIS();
     CONV_STACK(anchor);
+    CONV_ALIGN_NEED();                      // esc188: 0xE2880 realigns in the game (alignscan: W for 0xA66A0)
+    g_tosSink[8] = (int)(height + 1.0f);    // esc188: C_vt_003AC0C0.stubs.cpp's form (height used before the call: XMM0)
+    g_tosEsc[2] = (void *)list;
+    g_tosEsc[3] = (void *)pivot;
     g_tosSink[0] = list->pos;
     g_tosSink[1] = (int)pivot->x;
     g_tosLib(6);
-    g_tosSink[2] = (int)(height + anchor->x);
+    g_tosSink[2] = (int)anchor->x;
     return true;
 }
 

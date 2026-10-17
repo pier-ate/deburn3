@@ -38,9 +38,12 @@ bool C_vt_003AB4C0::Func_CA3A0(const unsigned short *text, const unsigned short 
     CONV_STACK(text);
     CONV_STACK(text2);
     CVec4 v16; g_s005Align16 = &v16;
-    g_ssSink[3] = (int)this;
+    int x = g_ssSink[5] + 1;            // esc188: two locals across the clobbers take ESI/EDI, this=EBX
+    int y = g_ssSink[5] + 2;
     g_ssClob();
-    g_ssSink[4] = (int)text + (int)text2;
+    g_ssSink[3] = x + (int)this;
+    g_ssClob();
+    g_ssSink[4] = (int)text + (int)text2 + x + y + (int)this;
     return true;
 }
 

@@ -75,10 +75,11 @@ bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack (EBP frame, 8-aligned).
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
-    ALIGN_NEED();
     CONV_STACK(list);
     CONV_STACK(b);
-    g_acF[0] = width;
+    g_acF[0] = width;                   // stored first: width stays in XMM0
+    CVec2 v(1.0f, 2.0f);                // esc188: the EBP frame of C_vt_003AC08C.act.cpp's stand-in, which
+    g_alignSink = &v;                   // gets help in EBX (ALIGN_NEED gave help on the stack)
     g_acSink[13] = (int)this + m_layer;
     int x = g_acSink[14] + 1;
     int y = g_acSink[14] + 2;

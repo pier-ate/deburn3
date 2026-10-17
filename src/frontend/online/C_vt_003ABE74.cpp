@@ -37,9 +37,14 @@ bool COnlineScreen3ABE74::IsBelowLimit(int row)
 }
 
 // FUNCTION: 0x000a9590 ?Activate@COnlineScreen3ABE74@@ NONMATCHING
-// NONMATCHING score 193 (esc153, was 201 before the by-reference ShowTextPanel height and the real WStrFormat;
-// blockdiff: 1 of 24 blocks identical, the differences start in the entry block); body written from the whole
-// disassembly.
+// NONMATCHING score 89 (esc188: 193 -> 187 `this` on the stack (CONV_STACK_THIS; mode/filter follow it),
+// -> 99 driver caller with a dead double instead of the ONL_ALIGNED_FRAME CVec2 (it re-homed SetHelp's help=EBX,
+// which hides the game's split EBX zero web: `xor ebx,ebx` per arm of the SetCurrentScreen head), -> 89 the
+// title read through one `strings` local. Left: mode/filter loaded into ECX/EAX swapped; the ShowTextPanel
+// float-pair temporaries at [ebp-8]/[ebp-4] in another order; the entry loop walks &e->m_20 (+0x80) where the
+// game walks e (+0x60). Tried: `m_mode == 1` (same), CONV_STACK(mode) / CONV_STACK_ASM(mode) (same or worse).
+// esc153 was 201 -> 193 by the by-reference ShowTextPanel height and the real WStrFormat.) Body written from
+// the whole disassembly.
 // Opens the lobby game list: makes the screen current, allocates the row text buffers, lays out the
 // help box, the title text box and its panel, clears the nine entries and starts the game-list query.
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
@@ -55,6 +60,7 @@ static CVec2 s_joinPanelAnchor = CVec2(513.0f, 113.0f);    // 0x405948
 
 bool COnlineScreen3ABE74::Activate(int mode, void *filter)
 {
+    CONV_STACK_THIS();
     SetCurrentScreen(this);
     *(bool *)((char *)&g_netSession + 0x9A56) = false;
     for (int i = 0; i < 9; i++) {
@@ -77,11 +83,8 @@ bool COnlineScreen3ABE74::Activate(int mode, void *filter)
     m_1574 = status;
     m_mode = mode;
     m_filter = filter;
-    const unsigned short *title;
-    if (mode == 1)
-        title = g_textBank->strings[0xC46];
-    else
-        title = g_textBank->strings[0xC45];
+    const unsigned short **strings = g_textBank->strings;
+    const unsigned short *title = mode == 1 ? strings[0xC46] : strings[0xC45];
     g_widgetMgr.m_w0A98.SetText(0xE, title);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x41, 0);

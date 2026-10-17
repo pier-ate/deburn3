@@ -22,7 +22,14 @@ static CVec2 s_panelSize  = CVec2(513.0f, 113.0f);      // 0x406108
 CFeHelpText g_feHelp;                                   // 0x0046889C (one help line)
 extern CVec2 g_fe_4A3140;                               // 0x004A3140 (pivot (0, 0))
 
-// FUNCTION: 0x000b4770 (NONMATCHING esc143 118 -> 76: the textScale store is a CVec2 temporary (the game's [ebp-8]/[ebp-4] float-to-int copies; frame now 8 of the game's 0x10), the help text read into a local before the pos store (esc141), SS_CA090_HELPEBX stand-in; left: SetHelp still takes help on the stack in this harness (game: EBX direct, so the game re-zeroes EBX after the call and per entry arm), the texture id spilled to [ebp-0xC] in the game (ours EDI); tried: HarnessEntry without ALIGN_PROVIDER 98, no SS_R7B 76, a second plain SetHelp caller 76)
+// esc188: the textScale CVec2 temporary sits in an inlined helper: in the function's own body the 8-aligned
+// object re-homes SetHelp's help=EBX onto the stack (esc57/esc73), which costs the game's split EBX zero web.
+static __forceinline void FeSetInverseTextScale(CFeSpriteDef *sprite)
+{
+    *(CVec2 *)&sprite->textScale = CVec2(1.0f / sprite->size.x, 1.0f / sprite->size.y);
+}
+
+// FUNCTION: 0x000b4770 (NONMATCHING esc188 76 -> 70: the CVec2 temporary moved into the __forceinline FeSetInverseTextScale above, so SetHelp gets help=EBX and the head's split EBX zero web is the game's; left: text/texture spilled to [ebp-4]/[ebp-0xC] in the game (frame 0x10, ours 8, ours EBX/EDI); a 4-aligned CFeTextScale temporary lost the EBP frame (133), +CONV_ALIGN_NEED the same. esc143 118 -> 76: the textScale store is a CVec2 temporary (the game's [ebp-8]/[ebp-4] float-to-int copies; frame now 8 of the game's 0x10), the help text read into a local before the pos store (esc141), SS_CA090_HELPEBX stand-in; left: SetHelp still takes help on the stack in this harness (game: EBX direct, so the game re-zeroes EBX after the call and per entry arm), the texture id spilled to [ebp-0xC] in the game (ours EDI); tried: HarnessEntry without ALIGN_PROVIDER 98, no SS_R7B 76, a second plain SetHelp caller 76)
 // Makes the stats screen current: the title, one help line and the caption text sprite over a panel.
 bool __stdcall FeStatsScreenStart(void *screen)
 {
@@ -50,7 +57,7 @@ bool __stdcall FeStatsScreenStart(void *screen)
     g_widgetMgr.m_w4A30.Raw<void *>(0x30) = caption;
     caption->SetupFontText(g_font, &s_textAnchor, &s_textPivot, &g_feFade.colour, text,
                            g_2dTextDrawB[1], 32.0f);
-    *(CVec2 *)&caption->textScale = CVec2(1.0f / caption->size.x, 1.0f / caption->size.y);
+    FeSetInverseTextScale(caption);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = 0;
     CFeSpriteSetup *panel = (CFeSpriteSetup *)g_feTexDict.Alloc(texture, g_widgetMgr.m_w4A30.m_layer);
     g_widgetMgr.m_w4A30.Raw<void *>(0x34) = panel;

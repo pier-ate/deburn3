@@ -80,7 +80,16 @@ __declspec(noinline) void InitSecondSite()
 {
     ((C_vt_003AB5D8 *)g_onlEsc3[2])->Init(&g_tcPivot2, (const CFeListPos *)g_onlEsc3[0], (const CVec2 *)g_onlEsc3[1], g_fe_56ECCC);
 }
-extern "C" __declspec(dllexport) void HarnessEntry()
+// esc188: OnlineTermsShow 0xA52F0 is called from its own helper with a dead double (CONV_ALIGN_NEED), not
+// under ONL_ALIGNED_FRAME's CVec2: a CVec2 anywhere above it re-homes SetHelp's help=EBX onto the stack (esc57)
+// and the game's split zero web in EBX (`xor ebx,ebx` per entry arm) is lost (124 -> 89). The rest keeps the
+// aligned frame (without it 0xA5EE0/0xA5500 lose their MATCH), so HarnessEntry itself is plain.
+__declspec(noinline) void TermsShowCaller()
+{
+    CONV_ALIGN_NEED();
+    OnlineTermsShow(&g_screenMgr.m_s6C3C, "a", "b", false);        // 0x6E116
+}
+__declspec(noinline) void AlignedEntry()
 {
     ONL_ALIGNED_FRAME();
     g_screenTos.HandleLobbyStatus();
@@ -91,10 +100,14 @@ extern "C" __declspec(dllexport) void HarnessEntry()
     AlignedCaller1();
     AlignedCaller2();
     g_screenTos.PollDone();
-    OnlineTermsShow(&g_screenMgr.m_s6C3C, "a", "b", false);        // 0x6E116
     CScreen *vs = &g_screenTos;
     vs->Slot0();                        // virtual: no direct callers
     InitSecondSite();
+}
+extern "C" __declspec(dllexport) void HarnessEntry()
+{
+    AlignedEntry();
+    TermsShowCaller();
 }
 CFeTextBoxParams g_feTextBoxParams;
 float g_fe_56ED58, g_fe_56ECCC;
