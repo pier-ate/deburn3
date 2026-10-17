@@ -435,7 +435,8 @@ void Fx17B0A0(char *fx)
     const float kPi = 3.1415927f;
     char *car = FXF(char *, 0x228);
     CVec4 av = FxRawAt<CVec4>(car, 0xD0);
-    CVec4 w = TransformDirection(*(const CMatrix *)(car + 0x70), av);
+    CVec4 w;
+    w.v = TransformDirection(*(const CMatrix *)(car + 0x70), av).v;
     float wv[3] = { w.x, w.y, w.z };
     float *prev = &FXF(float, 0x150);
     float *acc = &FXF(float, 0x18C);

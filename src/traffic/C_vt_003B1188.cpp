@@ -795,7 +795,8 @@ void Func_125E20(CVehicle *car)
         P = (*wheelM)->row[3];
         P.y = CarField<float>(w, 0x18);
         P = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
-        CVec4 V = ((CPlayerCar *)c)->VelocityAt(&P);
+        CVec4 V;
+        V.v = ((CPlayerCar *)c)->VelocityAt(&P).v;
         CVec4 right, fwd;
         if (i < 2) {
             right = A.row[0];
@@ -1022,13 +1023,17 @@ void CVehicle::Func_126D40(int part)
         }
         return;
     }
-    CVec4 v = ((CPlayerCar *)c)->VelocityAt(&point);
+    CVec4 v;
+    v.v = ((CPlayerCar *)c)->VelocityAt(&point).v;
     CVec4 imp;
     float j = PartContactImpulse((CInertiaView *)body, &normal, &point, &v, 0.1f, &imp);
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
-    CVec4 lp = TransformPoint(carInv, point);
-    CVec4 lpush = TransformDirection(carInv, pushv);
-    CVec4 limp = TransformDirection(carInv, imp);
+    CVec4 lp;
+    lp.v = TransformPoint(carInv, point).v;
+    CVec4 lpush;
+    lpush.v = TransformDirection(carInv, pushv).v;
+    CVec4 limp;
+    limp.v = TransformDirection(carInv, imp).v;
     if (j > 0.0f)
         ((CBodyView *)body)->AddTorqueAt(lp, limp);
     CVec4 axis = v;
@@ -1116,8 +1121,10 @@ void PartIntegrate(char *rec, float dt)
     RT.row[1].x = R.row[0].y; RT.row[1].y = R.row[1].y; RT.row[1].z = R.row[2].y; RT.row[1].w = 0.0f;
     RT.row[2].x = R.row[0].z; RT.row[2].y = R.row[1].z; RT.row[2].z = R.row[2].z; RT.row[2].w = 0.0f;
     CInertiaView *iv = (CInertiaView *)rec;
-    iv->m_world = Mat3Mul(iv->m_local, RT);
-    iv->m_world = Mat3Mul(R, iv->m_world);
+    CMat3 t = Mat3Mul(iv->m_local, RT); // initialised: the game reads the result slot (esc182)
+    iv->m_world = t;
+    CMat3 t2 = Mat3Mul(R, iv->m_world);
+    iv->m_world = t2;
     tq.x = 0.0f; tq.y = 0.0f; tq.z = 0.0f; tq.w = 0.0f;
     dl = tq;
 }

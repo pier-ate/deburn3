@@ -168,8 +168,7 @@ void __fastcall FlowShotSetup(int mode, const CVec4 *pos, float fov, CMatrix *ou
             CVec4 tmp;
             r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)p))->v;
         } else {
-            CVec4 g = SnapToGround(p, v->m_c4);
-            r.v = g.v;
+            r.v = SnapToGround(p, v->m_c4).v;
         }
         p->y = rig->m_a0.y + r.y;
     }
@@ -329,8 +328,7 @@ void CCamRig::Refresh()
             CVec4 tmp;
             r.v = ((CVec4 *)KeyUpdate(ko, (unsigned)&tmp, (CKeyCtx *)&m_mat.row[3]))->v;
         } else {
-            CVec4 g = SnapToGround(&m_mat.row[3], v->m_c4);
-            r.v = g.v;
+            r.v = SnapToGround(&m_mat.row[3], v->m_c4).v;
         }
         m_mat.row[3].y = m_a0.y + r.y;
     } else if (m_mode == 1) {

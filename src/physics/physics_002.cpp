@@ -316,7 +316,7 @@ CVec4 CPartFx::PartPos(int part)
     }
 }
 
-// FUNCTION: 0x00128a20 (NONMATCHING esc50_slots: NOT slot-only: after the loop the game re-reads *nearA through ESI (`movsx ecx,[esi]`), copies row[3] straight from PartMatrix's result (movaps [eax+0x30]) and reuses the loop's 0x10 region for a CVec4 temp, ours ~95 non-slot lines differ there; `pa = PartMatrix(*nearA).row[3]` shrank the frame to 0x78 (worse), a block around the loop changed nothing; loop part: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
+// FUNCTION: 0x00128a20 (NONMATCHING esc182: `CVec4 pa; pa = PartMatrix(*nearA).row[3];` reads row 3 through EAX and gives the game's dead `add eax,0x30` (operator= with a reference into the returned temporary), 85 -> 81; esc50_slots: NOT slot-only: after the loop the game re-reads *nearA through ESI (`movsx ecx,[esi]`), copies row[3] straight from PartMatrix's result (movaps [eax+0x30]) and reuses the loop's 0x10 region for a CVec4 temp, ours ~95 non-slot lines differ there; `pa = PartMatrix(*nearA).row[3]` shrank the frame to 0x78 (worse), a block around the loop changed nothing; loop part: the game has the LengthSq temp at [esp+0xc], d1/d2 at 0x10/0x14 and the best index at 0x28, we get 0x18, 0x14/0x1c and 0x10; tried: i!=6 loop (hoists pos), const/non-const/volatile pos, Vec4Sub temporaries, local declaration order abd)
 // Finds the two of parts 0..5 (6 is skipped) whose anchors are nearest pos, and where pos projects
 // onto the segment between them: *t = 1 past the nearest, 0 before the second, else the distance
 // along the segment.
@@ -344,10 +344,10 @@ void CPartFx::NearestParts(CVec4 *pos, char *nearA, char *nearB, float *t)
     }
     *nearA = (char)a;
     *nearB = (char)b;
-    CMatrix ma = PartMatrix(*nearA);
-    CVec4 pa = ma.row[3];
-    CMatrix mb = PartMatrix(*nearB);
-    CVec4 pb = mb.row[3];
+    CVec4 pa;
+    pa = PartMatrix(*nearA).row[3];
+    CVec4 pb;
+    pb = PartMatrix(*nearB).row[3];
     CVec4 dir;
     dir.v = _mm_sub_ps(pa.v, pb.v);
     __m128 sq = _mm_mul_ps(dir.v, dir.v);
@@ -983,11 +983,9 @@ void CPartFx::Func_12A8B0(int id, int part, int a, int b, float dt)
         return;
     float *swing = (float *)((char *)m_pose + 0xF90) + i;
     *swing = dt * 0.25f + *swing;
-    CMatrix m1 = PartMatrix(a);
     CVec4 d;
-    d.v = m1.row[3].v;
-    CMatrix m2 = PartMatrix(b);
-    d.v = _mm_sub_ps(m2.row[3].v, d.v);
+    d.v = PartMatrix(a).row[3].v;       // both results read through EAX (esc182)
+    d.v = _mm_sub_ps(PartMatrix(b).row[3].v, d.v);
     CVec4 span = PartPos(a);
     span.v = _mm_sub_ps(PartPos(b).v, span.v);
     float t = d.Length() / span.Length();
@@ -2470,7 +2468,7 @@ void CPartDyn::Func_12C860()
 }
 
 
-// FUNCTION: 0x0012d460 (NONMATCHING only this/index homes swapped: the game has this=ESI and the pre-shifted edge index in EDI, ours this=EDI and index in ESI, plus the wide flag is loaded one instruction earlier; all instructions, XMM roles and the PartAnchor(wide, false) call match; tried: wide as bool/uchar, a/b declaration order and unsigned)
+// FUNCTION: 0x0012d460 (NONMATCHING esc182: PartAnchor(...) * 0.5f in the expression reads the result through EAX as the game does, 47 -> 42; only this/index homes swapped: the game has this=ESI and the pre-shifted edge index in EDI, ours this=EDI and index in ESI, plus the wide flag is loaded one instruction earlier; all instructions, XMM roles and the PartAnchor(wide, false) call match; tried: wide as bool/uchar, a/b declaration order and unsigned)
 // The point of the part chain's edge (a, b) nearest to the model's reference point (ent[3]),
 // with x blended by the pose's length scale, then moved by the end anchor: (p - pose origin) + anchor / 2.
 CVec4 CPartFxEnd::EdgeAnchor(int edge)
@@ -2511,9 +2509,8 @@ CVec4 CPartFxEnd::EdgeAnchor(int edge)
     SPartPoseFx *pose = m_pose;
     float len = pose->mats[0x1F].row[0].Length();
     d.x = (d.x - pose->mats[0x1F].row[3].x) * len + pose->mats[0x1F].row[3].x;
-    CVec4 anchor = PartAnchor(wide, false);
     CVec4 r;
-    CVec4 half = anchor * 0.5f;
+    CVec4 half = PartAnchor(wide, false) * 0.5f;
     r.v = _mm_add_ps(_mm_sub_ps(d.v, pose->mats[0x1F].row[3].v), half.v);
     return r;
 }
@@ -3003,9 +3000,13 @@ void Func_12D640(SCarPartFx *fx)
         float r = (float)(unsigned)fx->rngSeed * g_breakerRandScale;
         pf->MovePartClamped(pairB, dir, (1.0f - fx->m_178) * r * fx->m_17c * 1.2f, &box1.min);
     }
-    CVec4 anchorA = pe->EdgeAnchor(pairA);
-    CVec4 anchorB = pe->EdgeAnchor(c);                  // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
-    CVec4 posA1 = pf->PartMatrix(pairA).row[3];
+    // esc182: every PartMatrix/EdgeAnchor result here is read through EAX in the game (assigned, not initialised)
+    CVec4 anchorA;
+    anchorA.v = pe->EdgeAnchor(pairA).v;
+    CVec4 anchorB;
+    anchorB.v = pe->EdgeAnchor(c).v;                   // 0x12d89b: mov eax,[esp+0x10] = the link part, not pairB
+    CVec4 posA1;
+    posA1.v = pf->PartMatrix(pairA).row[3].v;
     CVec4 d1 = Vec4Sub(posA0, anchorA);
     CVec4 d2 = Vec4Sub(posA1, anchorA);
     if (fx->m_038) {
@@ -3016,8 +3017,10 @@ void Func_12D640(SCarPartFx *fx)
     CVec4 axis, scratch;
     axis = *AxisAngleBetween(&scratch, &d1, &angle, &d2);
     // The pose of the pair and its link before the swing.
-    CVec4 posA2 = pf->PartMatrix(pairA).row[3];
-    CVec4 posC1 = pf->PartMatrix(c).row[3];
+    CVec4 posA2;
+    posA2.v = pf->PartMatrix(pairA).row[3].v;
+    CVec4 posC1;
+    posC1.v = pf->PartMatrix(c).row[3].v;
     CMatrix ma = pf->PartMatrix(pairA);
     CMatrix mc = pf->PartMatrix(c);
     CMatrix rotFull;
@@ -3027,8 +3030,10 @@ void Func_12D640(SCarPartFx *fx)
     rotHalf = CMatrix::Rotation(axis, half);
     HingeApply(fx, pairA, c, ma, mc, anchorA, rotFull, rotHalf);
     // Re-measure the swing at both hinge edges from the moved poses and keep the smaller angle.
-    CVec4 posA3 = pf->PartMatrix(pairA).row[3];
-    CVec4 posC3 = pf->PartMatrix(c).row[3];
+    CVec4 posA3;
+    posA3.v = pf->PartMatrix(pairA).row[3].v;
+    CVec4 posC3;
+    posC3.v = pf->PartMatrix(c).row[3].v;
     CVec4 e1 = Vec4Sub(posA2, anchorA);
     CVec4 e2 = Vec4Sub(posA3, anchorA);
     if (fx->m_038) {

@@ -216,7 +216,6 @@ struct CAIDriverSplineView
 };
 
 static inline CAISplineTable *SplineTable() { return (CAISplineTable *)g_pickupState[0]; }
-
 // The driver fields Func_170B30 touches: the model matrix (rows right, up, at, position) at +0x10, the road
 // position, the wanted direction and its previous value, and the car (the tuning/physics object at +0x2440).
 struct CAIMoveCar
@@ -258,7 +257,7 @@ struct CAIDriverMoveView
 void Orthonormalise(CMatrix *m);        // 0xFF270 (net/C_vt_003AC6E8.cpp; the matrix in ESI)
 
 #pragma inline_depth(0)
-// FUNCTION: 0x00170b30 (NONMATCHING structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate)
+// FUNCTION: 0x00170b30 (NONMATCHING structure/ops follow the disassembly, this=ECX/EBX and the matrix pointer in ESI-or-EDI, esc31: CMatrix::Rotation (0x11900) now gets the game convention (axis=EAX, pushed slot) from the driver's /d2:"-inlT56 -inlfcsw20", but the frame stays 0xC4 vs the game's 0xA4 (body-level: the opening loads/order differ too); also p0/p1 homes (game: p0 in EDI, p1 spilled, matrix pointer ESI; ours ESI/EDI swapped) and the TransformPoint arg copies; tried: table local vs reloaded g_pickupState[4] (reload is right), unsigned vs ushort p0/p1/node, matrix reference hoisted to the top, rot = Rotation vs const-ref row copy, extra variable-axis Rotation caller in the harness; permuter candidate; esc182: the Rotation result read through a pointer to the temporary gives the game's [eax] read, 475 -> 454)
 // Slot 9 of the driver/model vtables (called through the vtable only): re-aims the model matrix along the road
 // (the previous direction turned towards the wanted one by at most the tuning angle), re-bases the position on
 // the road lane edges and writes the matrix to the car.
@@ -281,12 +280,12 @@ void C_vt_003B1204::Func_170B30()
         V4_DOT(side, c, v->m_21b0)
         float ang = g_aiTuning.m_maxDesDirAngleChangeOOR;
         CMatrix rot;
-        {
-            const CMatrix &t = CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);
-            rot.row[0].v = t.row[0].v;
-            rot.row[1].v = t.row[1].v;
-            rot.row[2].v = t.row[2].v;
-            rot.row[3].v = t.row[3].v;
+        {   // through a pointer to the temporary: the rows are read through EAX (`const CMatrix &t` reads the slot)
+            const CMatrix *t = &CMatrix::Rotation(g_vecUp, side > 0.0f ? 0.0f - ang : ang);
+            rot.row[0].v = t->row[0].v;
+            rot.row[1].v = t->row[1].v;
+            rot.row[2].v = t->row[2].v;
+            rot.row[3].v = t->row[3].v;
         }
         dir.v = TransformPoint(rot, v->m_19d0).v;
     } else {

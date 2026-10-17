@@ -272,7 +272,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         RoadFind(m_18, m_08, 0, &sid, &n, true);
         CRoadSeg *road = &g_roadSegs[sid];
         RoadWalk(ahead, &m_0C, &road, &n, 0);
-        CVec4 p = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C);
+        CVec4 p;
+        p.v = BlendKeys(n, (CKeyIndex *)road->m_track, 1, m_0C).v;
         unsigned char *nd = (unsigned char *)m_08->m_track->m_nodes + m_18 * 10;
         CVec4 q;
         if (nd[5] == 0xFF) {
@@ -323,11 +324,9 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         else if (roadB == m_08)
             m_1C = 1;
         else {
-            CVec4 pa = BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_0C);
-            CVec4 pb = BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_0C);
             CVec4 da, db;
-            da.v = _mm_sub_ps(pa.v, racer->m_pos.v);
-            db.v = _mm_sub_ps(pb.v, racer->m_pos.v);
+            da.v = _mm_sub_ps(BlendKeys(nA, (CKeyIndex *)roadA->m_track, 1, m_0C).v, racer->m_pos.v);
+            db.v = _mm_sub_ps(BlendKeys(nB, (CKeyIndex *)roadB->m_track, 0, m_0C).v, racer->m_pos.v);
             if (da.Length() > db.Length()) {
                 m_18 = nA;
                 m_08 = roadA;
@@ -342,7 +341,8 @@ bool C_vt_003A9AB8::V02(CCamOut *out)
         if (dist < kShotMinDist) dist = kShotMinDist;
         if (dist > kShotMaxDist) dist = kShotMaxDist;
         RoadWalk(dist, &m_0C, &m_08, &m_18, m_1C);
-        CVec4 w = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, m_1C == 0, m_0C);
+        CVec4 w;
+        w.v = BlendKeys(m_18, (CKeyIndex *)m_08->m_track, m_1C == 0, m_0C).v;
         CVec4 r = ShotLanePoint(m_1C, m_18, m_08);
         w.v = _mm_add_ps(_mm_mul_ps(r.v, _mm_set1_ps(1.0f)), w.v);
         w.y = w.y + kShotRoadsideHeight;

@@ -1482,9 +1482,9 @@ void __stdcall Func_1121F0(CSlotContact *pair)
     TrafAt<CVec4>(carB, 0x150) = pair->point;
     float tA = CarLengthParam(carA, pair->point);
     float tB = CarLengthParam(carB, pair->point);
-    CVec4 vA = ((CPlayerCar *)carA)->VelocityAt(&pair->point);
-    CVec4 vB = ((CPlayerCar *)carB)->VelocityAt(&pair->point);
-    CVec4 rel(_mm_sub_ps(vB.v, vA.v));
+    CVec4 vA;
+    vA = ((CPlayerCar *)carA)->VelocityAt(&pair->point);
+    CVec4 rel(_mm_sub_ps(((CPlayerCar *)carB)->VelocityAt(&pair->point).v, vA.v));
     float mph = Abs(rel.Dot(pair->normal) * 2.2369363f);
     CVec4 imp;
     float j = Func_10F8D0((CImpactBody *)carA, (CImpactBody *)carB, &pair->point, &pair->point, &rel, &pair->normal,
@@ -1711,9 +1711,9 @@ void __stdcall Func_113960(void *world, CSlotContact *pair)
     CVec4 ptA = work.contactPoint;
     CVec4 ptB = work.contactPoint;
     CVec4 n = work.contactNormal;
-    CVec4 vA = ((CPlayerCar *)carA)->VelocityAt(&ptA);
-    CVec4 vB = ((CPlayerCar *)carB)->VelocityAt(&ptB);
-    CVec4 rel(_mm_sub_ps(vB.v, vA.v));
+    CVec4 vA;
+    vA = ((CPlayerCar *)carA)->VelocityAt(&ptA);
+    CVec4 rel(_mm_sub_ps(((CPlayerCar *)carB)->VelocityAt(&ptB).v, vA.v));
     if (!IsNearZero(rel)) {
         CVec4 t = rel;
         t.Normalise();

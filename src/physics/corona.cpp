@@ -2471,11 +2471,11 @@ void __stdcall FxHitSparks1868A0(CCoronaFx *fxArg, SCarBody *car)
     CVec4 up;
     up = car->m_170;
     float heat = car->m_194;
-    CVec4 vel = ((CPlayerCar *)car)->VelocityAt(&pos);
-    float speed = vel.Length();
+    float speed = ((CPlayerCar *)car)->VelocityAt(&pos).Length();
     (void)speed;
     if (*((unsigned char *)car + 0x2BA) == 2) {
-        CVec4 vel2 = ((CPlayerCar *)car)->VelocityAt(&pos);
+        CVec4 vel2;
+        vel2 = ((CPlayerCar *)car)->VelocityAt(&pos);
         CVec4 negUp = -up;
         if (0.707f > vel2.Dot(negUp) && heat > 1750.0f) {
             SFxPoints pts;
@@ -2575,8 +2575,10 @@ void __stdcall FxHitContact(CCoronaFx *fx, CTrackCue *cue)
             CCueCar *sc = s->m_car;
             CVec4 pos = cue->m_pos;
             bool slow = *(int *)((char *)pc->racer + 0x1920) == 0;
-            CVec4 vel1 = ((CPlayerCar *)pc)->VelocityAt(&pos);
-            CVec4 vel2 = ((CPlayerCar *)sc)->VelocityAt(&pos);
+            CVec4 vel1;
+            vel1.v = ((CPlayerCar *)pc)->VelocityAt(&pos).v;
+            CVec4 vel2;
+            vel2.v = ((CPlayerCar *)sc)->VelocityAt(&pos).v;
             float h = pos.y - pc->def->m.row[3].y + pc->damage->heat;
             float f = slow ? 1.5f : 1.0f;
             FxSub188600(fx, &vel2, (const char *)&g_fxTable60DFD0, &pos, &vel1, h, f, true);
@@ -2917,7 +2919,8 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
     float t = *(float *)(car + 0x194);
     float h = A.y - *(float *)(*(char **)(car + 0xCC0) + 0x34) + *(float *)(*(char **)(car + 0xCC4) + 0x49C);
     const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
-    CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
+    CVec4 vel;
+    vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
     float speed = sqrtf(FxDot3(vel, vel));
     char flag = car[0x210];
     int count = 0;
@@ -3094,7 +3097,8 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     const CMatrix *mat = *(const CMatrix **)(car + 0x204);
     CVec4 Pm = mat->row[3];
     const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
-    CVec4 vel = ((const CPlayerCar *)car)->VelocityAt(&A);
+    CVec4 vel;
+    vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
     float speed = sqrtf(FxDot3(vel, vel));
     char flag = car[0x210];
     if (!*((const char *)surf + 0xD))

@@ -6202,6 +6202,16 @@ carries its game-wide copy count, how many sit in MATCHing functions (build/prog
 (`shared-cause?` >= 60% of copies in non-MATCHing functions, `already-right`, `mixed`), shared-cause? first. Work only
 on `shared-cause?` clusters. `--clusters-only` redoes the report from the last scan's blockscan_shapes.json in seconds.
 
+**Per-site class (esc182).** The copy count alone still flagged esc181's cluster `shared-cause?`. `--scan` now also
+compares each differing block with our paired block instruction by instruction and stores the class per site in
+blockscan_shapes.json: `frame` (only `[esp+N]`/`[ebp-N]` displacements differ), `reg` (only register choices, plus frame
+offsets), `code` (mnemonic, other operands, order or count differ, or the block has no partner). Cluster verdicts:
+`frame-only` (every site frame), `regalloc` (every site frame or reg), otherwise the copies verdict; `shared-cause?`
+clusters sort with the most `code` sites first, and the txt report shows `[class]` per site (the tsv has
+frame_sites/reg_sites/code_sites columns and `va@block:class` sites). A frame-only or regalloc cluster is a per-function
+frame-layout or register-state symptom: do not look for a shared cause. Needs a --scan made with this version (~13 min,
+--jobs 6); an older shapes file gives the copies-only verdict with sites marked `[?]`.
+
 **0x989F0 MATCH (215 -> 0)**, COnlineScreen3ABE54::Func_989F0 (keyboard text taken into name/password):
 - The game re-reads the keyboard widget's text pointer (m_w0F40 + 0x30D4 = 0x553F44) at every use
   (`mov ecx,[0x553F44]` before each WStrNCpy). A `name` local kept it in EDI across the calls. With EDI taken,
@@ -6390,4 +6400,33 @@ are locals of disjoint block scopes in the source. Put the first group in an inn
 0x94 -> 0x64, 372 -> 283). **Rule (re-read = alias).** If the game re-reads a ctx field from memory at every use
 while stores to an escaped local come in between, the source reads the field each time; it does not keep a float
 local. A float local keeps the value in a register, and the pointer then loses its register.
+
+## esc182: return-slot read forms, applied from retslot.py
+
+retslot.py disagreements went from 219 to 181 (VelocityAt 19 -> 8, PartMatrix 13 -> 6, TransformDirection 11 -> 8,
+Rotation 7 -> 6, PartAnchor 4 -> fixed at 2 functions, BlendKeys 4 -> 0, Mat3Mul 6 -> 0, SnapToGround 3 -> 1).
+None of the callees had a wrapper: every disagreement was a per-site source form. What we found:
+- `CVec4 x = f(...)` (initialised, constructed in place) reads the slot. Where the game reads `[eax]`, write
+  `CVec4 x; x.v = f(...).v;`. `x = f(...)` also works, but only while CVec4::operator= (0x116A0) is inlined. In
+  big functions our build calls it out of line (`call; push eax; call operator=`: FxHitContact 0x183BD0 298 -> 311),
+  and `.v` gives the EAX read without it (298 -> 292).
+- Use inside an expression reads EAX: `f(...).Length()` (0x1868A0 212 -> 205), `PartAnchor(..) * 0.5f` (EdgeAnchor
+  0x12D460 47 -> 42, DrawOverlay 0x131F60 923 -> 915), `_mm_sub_ps(f(...).v, p.v)` (BlendKeys sites in
+  0x15F5E0 1126 -> 1105; VelocityAt pair `vA = ..; rel = sub(VelocityAt(B).v, vA.v)` in 0x113960/0x1121F0).
+- A reference bound to the temporary (`const CMatrix &t = CMatrix::Rotation(..)`) reads the slot. A pointer to it
+  (`const CMatrix *t = &CMatrix::Rotation(..)`, then row copies) reads `[eax]`, and needs no inlining: 0x170B30
+  under inline_depth(0) 475 -> 454 (`rot = Rotation()` there calls operator= 0x11AF0 out of line, 521).
+- `CVec4 pa; pa = PartMatrix(i).row[3];` (inlined operator=, a reference into the returned temporary) reproduces
+  the game's dead `add eax,0x30` after `movaps xmm0,[eax+0x30]` (NearestParts 0x128A20 85 -> 81). The same dead
+  add is in 0x12A8B0 (`.v` form there: 297 -> 282) and in 0x1318F0 after ModelPartMatrix (score 14). For
+  0x1318F0, direct `m_050 = ModelPartMatrix(..)->row[3]` scores 51 and `.v` scores 69, so the helper stays.
+- The reverse form: the game reads Mat3Mul 0x109040's slot at 0x109270, 0x109560 and 0x122270. The fix is
+  `CMat3 t = Mat3Mul(a, b); dst = t;`, as in the matching 0x121D70 (0x109270 115 -> 73, 0x122270 609 -> 603).
+  Where the game reads EAX (0x109190, 0x10A490, 0x121EB0), `dst = Mat3Mul(..)` was already right.
+- Not every agreeing site lowers the score. 0x126D40: all four sites now agree, but 520 -> 537, because of the
+  block layout elsewhere. It was kept for the form. 0xDAED0 (GetLayoutBoxPos `box = ..`): agrees, 455 -> 467;
+  reverted.
+- 0x12E4D0 is the game calling CVec4::operator= out of line 5 times (`push eax; call 0x116A0` after
+  PartAnchor/TransformDirection). Wrapping the draft in inline_depth(0) cost 681 -> 735 (reverted). It needs a
+  rewrite.
 

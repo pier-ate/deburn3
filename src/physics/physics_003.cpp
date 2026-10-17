@@ -129,8 +129,7 @@ static __forceinline void DrawSuspensionTick(CPhysicsDebug *dbg, int lo, int hi,
     pt.v = _mm_add_ps(L.v, (d * t).v);
     float len = VecAt(o, 0x7c0).Length();
     pt.x = (pt.x - VecAt(o, 0x7f0).x) * len + VecAt(o, 0x7f0).x;
-    CVec4 an = ((CPartFxEnd *)dbg)->PartAnchor(false, 0);
-    CVec4 half = an * 0.5f;
+    CVec4 half = ((CPartFxEnd *)dbg)->PartAnchor(false, 0) * 0.5f;   // read through EAX (esc182)
     CVec4 r;
     r.v = _mm_add_ps(_mm_sub_ps(pt.v, VecAt(o, 0x7f0).v), half.v);
     dbg->DrawRect(r.x, r.y - 0.03f, r.z - 0.03f, r.x, r.y + 0.03f, r.z + 0.03f, colour);

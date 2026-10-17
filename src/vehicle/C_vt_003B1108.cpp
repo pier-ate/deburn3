@@ -1038,7 +1038,8 @@ void __stdcall Func_1073E0(CVtCar *carIn)
     else
         sumN.Normalise();
     car->m_normal = sumN;
-    CVec4 v = ((CPlayerCar *)car)->VelocityAt(&car->m_point);
+    CVec4 v;
+    v.v = ((CPlayerCar *)car)->VelocityAt(&car->m_point).v;
     CVec4 imp;
     float j = Func_106720((CImpulseBody *)car, &car->m_normal, &car->m_point, &v, car->m_restitution, &imp);
     if (j > 0.0f) {
@@ -1209,8 +1210,10 @@ void CVehicle::Func_109560(float dt)
     rt.row[0].x = r.row[0].x; rt.row[0].y = r.row[1].x; rt.row[0].z = r.row[2].x;
     rt.row[1].x = r.row[0].y; rt.row[1].y = r.row[1].y; rt.row[1].z = r.row[2].y;
     rt.row[2].x = r.row[0].z; rt.row[2].y = r.row[1].z; rt.row[2].z = r.row[2].z;
-    b->m_invInertia = Mat3Mul(b->m_local, rt);
-    b->m_invInertia = Mat3Mul(r, b->m_invInertia);
+    CMat3 t = Mat3Mul(b->m_local, rt);  // initialised: the game reads the result slot (esc182)
+    b->m_invInertia = t;
+    CMat3 t2 = Mat3Mul(r, b->m_invInertia);
+    b->m_invInertia = t2;
     b->m_70 = *b->m_matrix;
     NormaliseLook(&b->m_70);
     CVec4 vel;
@@ -1341,8 +1344,10 @@ bool __stdcall Func_109270(CRumbleSlot *slot)
     r.row[1].x = 0.0f; r.row[1].y = 1.0f; r.row[1].z = 0.0f;
     r.row[2].x = 0.0f; r.row[2].y = 0.0f; r.row[2].z = 1.0f;
     CMat3 rt(id);
-    s->m_world = Mat3Mul(s->m_local, rt);
-    s->m_world = Mat3Mul(r, s->m_world);
+    CMat3 t = Mat3Mul(s->m_local, rt);  // initialised: the game reads the result slot (esc182)
+    s->m_world = t;
+    CMat3 t2 = Mat3Mul(r, s->m_world);
+    s->m_world = t2;
     s->m_200->m_0 = 0;
     s->m_70 = g_vecX;
     s->m_80 = g_vecY;
