@@ -157,7 +157,7 @@ static __forceinline float KeyCross(const CVec2 &a, const CVec2 &b)
     return a.y * b.x - b.y * a.x;
 }
 
-// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING prologue (EBP frame, entry-aligned via a provider caller) and the quad math right: same ops and branches, but the game keeps the corner points in xmm0-7 with B/D spilled, builds each CVec2 difference in a stack temp copied through EDX/EAX, and does the cross products in SSE (movss/mulss from copy slots) where ours uses x87 fld/fmul/fsubp in the shared tail and different homes (game: arm 1 falls into the tail, arm 2 jumps back to it); tried: CVec2 ctor vs member-wise corner init, one shared tail vs a return in each arm, KeyCross(const CVec2&) vs by-value unaligned struct (worse), else-if chain; permuter candidate)
+// FUNCTION: 0x00173790 ?Score@CKeyHandle@@QAEMGPAUCKeyCtx@@@Z (NONMATCHING prologue (EBP frame, entry-aligned via a provider caller) and the quad math right: same ops and branches, but the game keeps the corner points in xmm0-7 with B/D spilled, builds each CVec2 difference in a stack temp copied through EDX/EAX, and does the cross products in SSE (movss/mulss from copy slots) where ours uses x87 fld/fmul/fsubp in the shared tail and different homes (game: arm 1 falls into the tail, arm 2 jumps back to it); tried: CVec2 ctor vs member-wise corner init, one shared tail vs a return in each arm, KeyCross(const CVec2&) vs by-value unaligned struct (worse), else-if chain; esc190: core/maths.h Sqrt instead of sqrtf (the game's `sqrtss xmm0,[ebp+8]` is the asm Sqrt; returns in XMM0 like the game; 431 -> 342); permuter candidate)
 // Where `ctx` lies across the quad of the key's two segments (corners A, B of the first segment, C, D of
 // the second), as a 0..1 parameter along A->B: the inverse bilinear solve for the quad A + s*u + t*v +
 // s*t*g (u = B-A, v = C-A, g = A-B-C+D). Segments with a repeated end point are triangles and give the
@@ -195,7 +195,7 @@ float CKeyHandle::Score(unsigned short idx, CKeyCtx *ctx)
         float b = KeyCross(p, g) + KeyCross(u, v);
         float c = KeyCross(p, u);
         float disc = b * b - c * a * 4.0f;
-        float root = sqrtf(disc);
+        float root = Sqrt(disc);
         if (Abs(a) < g_k3A7ED8)
             return 0.0f - c / b;
         return (root - b) / (a * 2.0f);
@@ -1809,7 +1809,10 @@ bool CRoadTrack::GetSplineIndices(unsigned short node, int *out)
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x00174960 (NONMATCHING prologue and params now match (hp CONV_STACK, idx compare against int -1, separate lookup idx local); the original keeps the handle in EDX through the stores and the KeyLookup call (no reload from its slot) and loads it before push ebp, ours reloads it from the escaped slot, and ours puts the lookup index store after the handle store; tried: param order (register params last), fh/fi escaped temporaries (worse), 0xFFFF compare; permuter candidate)
+// FUNCTION: 0x00174960
+// esc190: the 4-byte bigger frame was the alignment pad (driver calls it from an ALIGN_PROVIDER helper, as the
+// game's realign16 callers do); the shared `return false` block sits after KeyFind because the zero-ctx test is
+// an early return; Score's XMM0 return needs core/maths.h Sqrt there (sqrtf left it on x87).
 // Keeps a car's key (handle *hp, index *idxp) up to date for the position ctx (its first three
 // floats): finds a key when there is none yet, re-looks it up, and optionally scores it into *out.
 // False when ctx is the zero vector or the key table is empty.
@@ -1819,29 +1822,28 @@ bool KeyAcquire(CKeyHandle **hp, unsigned char *flag, float *out, bool alt, unsi
     unsigned short idx = *idxp;
     CKeyHandle *h = *hp;
     const float *c = (const float *)ctx;
-    if ((c[0] != 0.0f || c[1] != 0.0f || c[2] != 0.0f) && g_pickupState[5] > 0) {
-        if (h == 0 || idx == -1) {
-            KeyFind(&h, &idx, flag, ctx);
-            if (h == 0)
-                return false;
-            *hp = h;
-            *idxp = idx;
-            *flag = 0;
-        }
-        unsigned short found = idx;
-        h = KeyLookup(idx, (unsigned)h, &found, ctx);
+    if ((c[0] == 0.0f && c[1] == 0.0f && c[2] == 0.0f) || g_pickupState[5] <= 0)
+        return false;
+    if (h == 0 || idx == -1) {
+        KeyFind(&h, &idx, flag, ctx);
+        if (h == 0)
+            return false;
         *hp = h;
-        *idxp = found;
+        *idxp = idx;
         *flag = 0;
-        if (out != 0) {
-            if (alt)
-                *out = h->ScoreAlt(found, ctx);
-            else
-                *out = h->Score(found, ctx);
-        }
-        return true;
     }
-    return false;
+    unsigned short found = idx;
+    h = KeyLookup(idx, (unsigned)h, &found, ctx);
+    *hp = h;
+    *idxp = found;
+    *flag = 0;
+    if (out != 0) {
+        if (alt)
+            *out = h->ScoreAlt(found, ctx);
+        else
+            *out = h->Score(found, ctx);
+    }
+    return true;
 }
 
 // FUNCTION: 0x00174050 (NONMATCHING all four sections and the Vec4Sub/Cross/neg/Dot expansions match op for op; allocation differs: the game keeps ctx in EBX (loaded before the pushes), flags in EAX and the node pair through one pointer in ECX (`lea ecx,[edx+ecx*4]`, [ecx],[ecx+4],[ecx+2],[ecx+6]) with g_pickupState[4] in ESI, ours keeps flags in EBX, reloads ctx into EAX and indexes [edx+eax*4+k]; tried: pts local vs reload per use, SRoadPtPair vs ushort walk, pos local vs direct, CONV_STACK(ctx) vs none; permuter candidate)

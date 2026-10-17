@@ -7,7 +7,7 @@
 #include "camera/cameratuning.h"
 #include <math.h>
 
-// FUNCTION: 0x001c0790 (NONMATCHING only the entry `push ecx` alignment pad is missing, the body is the same; tried: no cached list local (reloads view->m_list each iteration as the game does: 16->12), ALIGN_PROVIDER in CallA (UpdateUiList is entry-aligned but still no pad); suspect: our DrawUiItem is not classed NEED; next try CONV_ALIGN_NEED in UpdateUiList or DrawUiItem; best score 12)
+// FUNCTION: 0x001c0790 (NONMATCHING only the entry `push ecx` alignment pad is missing, the body is the same; tried: no cached list local (reloads view->m_list each iteration as the game does: 16->12), ALIGN_PROVIDER in CallA (UpdateUiList is entry-aligned but still no pad); esc190 bisected the cause: our DrawUiItem is not NEED (a probe callback calling it from an ALIGN_TAKE does not pad, one calling UiItemIsLeaf or a CVec2 leaf does); a driver copy of DrawUiItem loses NEED only with both the self-recursion and the UiItemIsLeaf call (drop either and its callers pad); not reproduced in toys with a W leaf + recursion (build/agent_esc190/toy3-5.cpp); also tried: no data pin, call only through m_update (Init's realign16 address-take), ALIGN_TAKE of the address, CONV_ALIGN_NEED in the body (45: and esp,-8, so not AE); best score 12)
 void UpdateUiList(SUiState *state, SUiView *view)
 {
     g_uiClock.Update();

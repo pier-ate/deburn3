@@ -6704,3 +6704,39 @@ Causes found and fixed:
 Not fixed: 0x8D790 (Func_EE710 this=EDI; the two-locals form re-homes it on the stack under 0x8D790's own
 aligned frame: 199 -> 201, reverted) and 0x74940 (Func_C5B20/Func_D8530 this=EBX; not attempted).
 
+## esc190: two callsiteaudit --padshape rows
+
+Report build/reports/esc190.txt (docs/research/batches/esc190.md).
+
+1. **KeyAcquire 0x174960 95 -> MATCH.** padshape said `caller`: frame 8/4, all 13 slots 4 higher; the W callee
+   CKeyHandle::Score was there, the aligned caller was not (both game callers 0x18D0E0/0x18D790 are realign16).
+   Calling it from a noinline `ALIGN_PROVIDER()` helper in harness/ai/ai_016.drv.cpp fixed the whole frame
+   (95 -> 69). Two body differences were left:
+   - The game's `xor al,al; pop...; ret` block sits right after the KeyFind call (`test edx,edx; jne` past it),
+     and the zero-ctx/empty-table guard jumps there too. Ours had it at the end, from
+     `if (ok) { ... return true; } return false;`. Writing the guard as an early return at the top
+     (`if ((c0 == 0 && c1 == 0 && c2 == 0) || n <= 0) return false;`) puts the merged block where the game has it
+     (69 -> 4).
+   - `fstp [edi]` vs `movss [edi],xmm0` after `call Score`: the callee returned on x87 because its body used
+     `sqrtf`. The game's Score has `sqrtss xmm0,[ebp+8]`, which is core/maths.h's asm `Sqrt`; with it Score returns
+     in XMM0 (KeyAcquire 4 -> MATCH; Score 0x173790 itself 431 -> 342). **A caller's diff can come from how its
+     src callee returns a float:** check the callee's tail before you blame the caller.
+2. **UpdateUiList 0x1C0790 stays at 12 (the missing `push ecx` pad).** padshape said the halves were `present`.
+   Probes in the driver (a callback whose address is taken with ALIGN_TAKE, calling one function with global
+   arguments; such a callback pads when its callee is NEED):
+   - a CVec2 leaf, or UiItemIsLeaf 0x1C0890 (W): pads;
+   - DrawUiItem 0x1C07F0 (holds two SUiItem = CVec2 structs, recursive, calls UiItemIsLeaf): **no pad**, so ours
+     does not class DrawUiItem as NEED, and UpdateUiList has no reason to pad;
+   - a driver copy of DrawUiItem: no pad; with the UiItemIsLeaf call replaced by a global test it pads; a
+     non-recursive src DrawUiItem (two leaf draws instead of the self-calls) also makes the probe pad. It takes
+     both the recursion and the UiItemIsLeaf call. Toys with a recursive SItem holder that calls a W leaf with a
+     register convention and asm Sqrt (build/agent_esc190/toy3-5.cpp) all padded, so the trigger is still
+     unidentified (UiItemIsLeaf's asm Abs/MaxF, its EAX convention, or the realign16 co-callees are left to try).
+   - Driver-side forms that changed nothing: no data pin, reaching it only through `m_update` (Init's realign16
+     address-take, the game's only reference), ALIGN_TAKE of its address. CONV_ALIGN_NEED in the body gives
+     `and esp,-8` (45), so in ours it isn't AE either, even with the ALIGN_TAKE.
+   - Even with UpdateUiList AE, ProbeT2 (a driver copy of its body, loop and clock update included) did not pad
+     after the non-recursive DrawUiItem change made the simple probe pad. That variant also moved two of
+     DrawUiItem's arguments into registers, so it does not settle whether a second factor is in UpdateUiList's
+     own body.
+

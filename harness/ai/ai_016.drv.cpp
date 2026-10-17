@@ -344,9 +344,15 @@ PIN_FUNC(KeyLookup);
 PIN_FUNC(KeyNodeFlags);
 
 // 0x18d68f: idxp=EAX, ctx=ESI, push 0, out, flag, handle slot.
+// Both game callers (0x18D0E0, 0x18D790) are realign16 frames: call it from an aligned helper (esc160/esc190).
+static __declspec(noinline) bool KeyAcquireCaller(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
+{
+    ALIGN_PROVIDER();
+    return KeyAcquire(hp, flag, out, false, idxp, ctx);
+}
 extern "C" __declspec(dllexport) bool HarnessEntry32(unsigned short *idxp, CKeyCtx *ctx, CKeyHandle **hp, unsigned char *flag, float *out)
 {
-    return KeyAcquire(hp, flag, out, false, idxp, ctx);
+    return KeyAcquireCaller(idxp, ctx, hp, flag, out);
 }
 
 // p161_ai call sites.
