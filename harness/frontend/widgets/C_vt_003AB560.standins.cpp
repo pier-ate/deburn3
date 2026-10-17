@@ -38,14 +38,22 @@ CVec4 g_feColourHighlight;              // 0x5578A0
 CVec4 g_feColourSelected;               // 0x557890
 CFeFade g_feFade;                       // 0x557880
 void *volatile g_s560Esc2[] = { &g_textBank };
-// 0x1BDCD0 (this=ECX, name=EAX, out=ESI).
+// 0x1BDCD0 (this=ECX, name=EAX, out=ESI): the real body (src/cg1/online/online_007.cpp). esc162: the
+// earlier opaque stand-in took `this` on the stack (the caller pushed &g_buddyClient).
 int CBuddyClient::GetBuddyState(const char *name, int *out)
 {
-    g_s560Sink[22] = *name + (int)this;
-    g_s560Clob();
-    *out = g_s560Sink[23];
-    *out += g_s560Sink[25];
-    return g_s560Sink[24];
+    BuddyRosterT *entry = BuddyApiFind(m_ref, name);
+    if (entry != 0) {
+        switch (BuddyRosterState(entry)) {
+        case 0: *out = 0; return 0;
+        case 1: *out = 1; return 0;
+        case 2: *out = 2; return 0;
+        case 3: *out = 3; return 0;
+        case 4: *out = 4; return 0;
+        case 5: *out = 5; return 0;
+        }
+    }
+    return 5;
 }
 // 0x141010 (channel=EAX, id/volume/pitch/loop/fade on the stack, ret 0x18).
 void CSfxPlayer::Play(int channel, CgsID id, float volume, float pitch, bool loop, float fade)

@@ -62,11 +62,11 @@ class C_vt_003AB560 : public CFeWidget
 public:
     void Slot0(int arg);                // 0xBB320
     void Release();                     // 0xBBB10
-    void Func_BAB00(int arg);           // 0xBAB00 (this ECX, arg EAX) (W4C: added)
+    bool Func_BAB00(int arg);           // 0xBAB00 (this ECX, arg EAX; returns true: `mov al,bl` / `mov al,1` at both exits) (W4C: added)
     void Func_BC3E0();                  // 0xBC3E0 (this EAX) (W4C: added)
     bool Func_BC490(char *out);         // 0xBC490 (this=ECX, ret 4): buddy name of the selected entry
     bool Func_BC2F0();                  // 0xBC2F0 (this=EAX): list navigation by the menu pad
-    void Func_BBB90(int arg);           // 0xBBB90 (this=EDI, ret 4): not decompiled
+    void Func_BBB90(bool keepCursor);   // 0xBBB90 (this=EDI, ret 4; the flag is read as a byte, `mov al,[ebp+8]`)
 
     int           m_online;             // +0x0C number of buddies online at the last refresh
     bool          m_hadMsg;             // +0x10 a buddy had a message at the last poll

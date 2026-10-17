@@ -9,6 +9,7 @@ BuddyRosterT *BuddyApiGetRoster(BuddyApiRefT *r, int n) { g_b560Esc[0] = r; g_b5
 int BuddyApiRosterCount(BuddyApiRefT *r) { g_b560Esc[2] = r; g_b560Fp(); return g_b560R; }
 const char *BuddyRosterName(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return (const char *)g_b560Esc[4]; }
 BuddyRosterT *BuddyApiFind(BuddyApiRefT *r, const char *n) { g_b560Esc[0] = r; g_b560Esc[7] = n; g_b560Fp(); return (BuddyRosterT *)g_b560Esc[1]; }
+int BuddyRosterState(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R; }
 int BuddyRosterFlag(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R; }
 int BuddyRosterMsgCount(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R; }
 int BuddyRosterIsInvited(BuddyRosterT *e) { g_b560Esc[3] = e; g_b560Fp(); return g_b560R; }

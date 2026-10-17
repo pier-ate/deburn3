@@ -15,11 +15,12 @@ static CVec2 *volatile g_lstAligned;
 void CLstPinned::Touch() { CVec2 v(1.0f, 2.0f); g_lstAligned = &v; g_lstSink[31] = (int)this; g_lstClob(); }
 
 // 0xBAB00 C_vt_003AB560::Func_BAB00: this=ECX, arg=EAX.
-void C_vt_003AB560::Func_BAB00(int arg)
+bool C_vt_003AB560::Func_BAB00(int arg)
 {
     g_lstSink[0] = arg << (int)this;    // this in ECX (shift count), arg in EAX; both used before the call
     g_lstSink[1] = m_layer;
     g_lstClob();
+    return true;
 }
 // 0xBC3E0 C_vt_003AB560::Func_BC3E0: this=EAX; calls out.
 void C_vt_003AB560::Func_BC3E0() { ALIGN_NEED(); g_lstSink[2] = (int)this + 1; g_lstClob(); }  // ebp8 frame: W
