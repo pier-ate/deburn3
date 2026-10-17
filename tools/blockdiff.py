@@ -9,8 +9,14 @@ usage: python tools/blockdiff.py <va> [--src FILE] [--rows N] [--all]
 
 Cluster report: a differing block shape in 3+ functions, with its game-wide copy count (every block of every game
 function in the original, cached in blockscan_gameshapes.json) and how many copies sit in MATCHing functions
-(build/progress.json). Verdict: shared-cause? (>= 60% of copies in non-MATCHing functions), already-right (most in
-MATCHing ones: the inline is right, the difference is per function; esc177), mixed. shared-cause? clusters first.
+(build/progress.json). Each site (differing block of one function) is also classified by HOW it differs from our
+paired block, instruction by instruction: frame (only [esp+N]/[ebp-N] displacements differ), reg (only register
+choices, plus frame offsets), code (mnemonic, other operands, order or count differ, or no paired block). Verdict:
+frame-only (every site frame; esc181), regalloc (every site frame or reg), else by copies: shared-cause? (>= 60% of
+copies in non-MATCHing functions), already-right (most in MATCHing ones: the inline is right, the difference is per
+function; esc177), mixed. Order: shared-cause? (most code sites first), mixed, already-right, regalloc, frame-only.
+The per-site class needs a --scan made after 2026-10-17 (blockscan_shapes.json entries carry it; an older file
+gives the copies-only verdict, sites marked [?]).
 
 A big NONMATCHING function's instruction diff runs to hundreds of rows, and a short session fixes the first
 mismatch and runs out of turns (2026-10-16: 812 of 1392 NONMATCHING functions differ in instruction count). This
@@ -133,8 +139,8 @@ def scan(out_path, jobs=4):
             if r["score"] == 0:
                 continue   # matches now (scores.tsv is older than the tree)
             nsame, nb_o, nb_n = r["same"], r["ob"], r["nb"]
-            for sh, addr in r["diff_shapes"]:
-                shapes.setdefault(sh, []).append((va, addr, tu))
+            for sh, addr, c in r["diff_shapes"]:
+                shapes.setdefault(sh, []).append((va, addr, tu, c))
             flag = "mapping-only" if nsame == nb_o == nb_n else ""
             if r.get("tail_lost"):
                 flag = (flag + " " if flag else "") + f"tail-call-lost:{r['tail_lost']}"
@@ -194,6 +200,33 @@ def game_shapes(orig, ostarts):
     return shapes, set(funcs)
 
 
+_FRAME = re.compile(r"(\[(?:esp|ebp)(?: \+ (?!0x)\w+(?:\*\d)?)?)(?: [+-] 0x[0-9a-f]+)?\]")
+_REG = re.compile(r"\b(?:e?[abcd]x|e?[sd]i|e?[sb]p|[abcd][lh]|xmm\d|st\d?)\b")
+
+
+def diff_class(a, b, oimg, nimg):
+    """How a paired block (lists of (text, mnemonic, size) as in analyze()) differs: 'frame' when only [esp+N]/[ebp-N]
+    displacements differ, 'reg' when only register choices (and frame displacements) differ, else 'code' (mnemonic,
+    other operands, instruction count or order)."""
+    if len(a) != len(b):
+        return "code"
+    worst = 0   # 0 frame, 1 reg
+    for x, y in zip(a, b):
+        if x[1] != y[1]:
+            return "code"
+        if x[0] == y[0] or harness.same(x[0], y[0], oimg, nimg, []):
+            continue
+        fx, fy = _FRAME.sub(r"\1]", x[0]), _FRAME.sub(r"\1]", y[0])
+        if fx == fy or harness.same(fx, fy, oimg, nimg, []):
+            continue
+        rx, ry = _REG.sub("R", fx), _REG.sub("R", fy)
+        if rx == ry or harness.same(rx, ry, oimg, nimg, []):
+            worst = 1
+            continue
+        return "code"
+    return "reg" if worst else "frame"
+
+
 def block_shape(ins):
     return tuple(f"{x.mnemonic}:{','.join(str(op.type) for op in x.operands)}" for x in ins)
 
@@ -225,24 +258,34 @@ def report_clusters(shapes, out_path):
         nm = total - m
         share = nm / total if total else 1.0
         verdict = "shared-cause?" if share >= 0.6 else "already-right" if m > nm else "mixed"
-        rows.append((verdict, sh, v, nfn, total, m, nm))
-    order = {"shared-cause?": 0, "mixed": 1, "already-right": 2}
-    rows.sort(key=lambda r: (order[r[0]], -r[3], -r[4]))
+        cc = collections.Counter(x[3] if len(x) > 3 else "?" for x in v)
+        if "?" not in cc:   # per-site classes known (scan from 2026-10-17 on)
+            if cc["code"] == 0 and cc["reg"] == 0:
+                verdict = "frame-only"
+            elif cc["code"] == 0:
+                verdict = "regalloc"
+        rows.append((verdict, sh, v, nfn, total, m, nm, cc))
+    order = {"shared-cause?": 0, "mixed": 1, "already-right": 2, "regalloc": 3, "frame-only": 4}
+    # shared-cause? with code differences first (most code sites), then by function count
+    rows.sort(key=lambda r: (order[r[0]], -r[7]["code"], -r[3], -r[4]))
     base = os.path.splitext(out_path)[0]
     cpath = base + "_clusters.txt"
     with open(cpath, "w") as f, open(base + "_clusters.tsv", "w") as t:
-        t.write("verdict\tfunctions\tinsns\tgame_copies\tin_matching\tin_nonmatching\tshape\tsites\n")
-        for verdict, sh, v, nfn, total, m, nm in rows:
+        t.write("verdict\tfunctions\tinsns\tgame_copies\tin_matching\tin_nonmatching\tframe_sites\treg_sites\tcode_sites"
+                "\tshape\tsites\n")
+        for verdict, sh, v, nfn, total, m, nm, cc in rows:
             words = " ".join(s.split(":")[0] for s in sh)
             f.write(f"[{verdict}] {nfn} functions, {len(sh)} insns: {words}\n"
-                    f"    game-wide {total} copies: {m} in MATCHing functions, {nm} in NONMATCHING/unharnessed\n")
-            for va, addr, tu in v:
-                f.write(f"    {va:#010x} block {addr:#x}  {tu}\n")
-            t.write(f"{verdict}\t{nfn}\t{len(sh)}\t{total}\t{m}\t{nm}\t{words}\t"
-                    + " ".join(f"{va:#x}@{addr:#x}" for va, addr, tu in v) + "\n")
+                    f"    game-wide {total} copies: {m} in MATCHing functions, {nm} in NONMATCHING/unharnessed; "
+                    f"sites: {cc['frame']} frame, {cc['reg']} reg, {cc['code']} code\n")
+            for x in v:
+                f.write(f"    {x[0]:#010x} block {x[1]:#x}  [{x[3] if len(x) > 3 else '?'}]  {x[2]}\n")
+            t.write(f"{verdict}\t{nfn}\t{len(sh)}\t{total}\t{m}\t{nm}\t{cc['frame']}\t{cc['reg']}\t{cc['code']}\t{words}\t"
+                    + " ".join(f"{x[0]:#x}@{x[1]:#x}:{x[3] if len(x) > 3 else '?'}" for x in v) + "\n")
     n = collections.Counter(r[0] for r in rows)
     print(f"{len(rows)} differing block shapes shared by 3+ functions ({n['shared-cause?']} shared-cause?, "
-          f"{n['mixed']} mixed, {n['already-right']} already-right) -> {os.path.relpath(cpath, ROOT)} (+ .tsv)")
+          f"{n['mixed']} mixed, {n['already-right']} already-right, {n['regalloc']} regalloc, "
+          f"{n['frame-only']} frame-only) -> {os.path.relpath(cpath, ROOT)} (+ .tsv)")
 
 
 def block_shape_key(sh):
@@ -295,21 +338,30 @@ def analyze(va, ctx, orig, ostarts):
     sig = lambda xs, bl: tuple(x[1] for x in xs[bl[0]:bl[1]])
     sm = difflib.SequenceMatcher(None, [sig(oa, b) for b in ob], [sig(na, b) for b in nb], autojunk=False)
     same, differing = 0, []
-    paired = set()
+    paired = {}
     for tag, i1, i2, j1, j2 in sm.get_opcodes():
         for i, j in zip(range(i1, i2), range(j1, j2)):
-            paired.add(i)
+            paired[i] = j
             if block_score(oa[ob[i][0]:ob[i][1]], na[nb[j][0]:nb[j][1]], o, n, oimg, nimg) == 0:
                 same += 1
             else:
                 differing.append(i)
     differing += [i for i in range(len(ob)) if i not in paired]
+    # how the paired block differs (frame / reg / code); an unpaired block is a code difference
+    # (a block the pairing put against an unrelated one is re-paired with any block of ours with the same mnemonic
+    # sequence, best class wins: esc181's 0x4B4D0)
+    def cls(i):
+        a = oa[ob[i][0]:ob[i][1]]
+        cands = [paired[i]] if i in paired else []
+        cands += [j for j in range(len(nb)) if j not in cands and sig(na, nb[j]) == sig(oa, ob[i])]
+        rank = {"frame": 0, "reg": 1, "code": 2}
+        return min((diff_class(a, na[nb[j][0]:nb[j][1]], oimg, nimg) for j in cands), key=rank.get, default="code")
     # the original's differing blocks by instruction shape (mnemonics + operand kinds): the same inlined helper
     # differs the same way in many functions (esc112's fader block: ~10), and --clusters groups them
     shape = lambda i: tuple(f"{x.mnemonic}:{','.join(str(op.type) for op in x.operands)}" for x in o[ob[i][0]:ob[i][1]])
     return dict(same=same, ob=len(ob), nb=len(nb), name=cand[0], score=total,
                 tail_lost=max(0, ext_jmp(o, olo, ohi) - ext_jmp(n, nlo, nhi)),
-                diff_shapes=[(shape(i), o[ob[i][0]].address) for i in differing if ob[i][1] - ob[i][0] >= 5])
+                diff_shapes=[(shape(i), o[ob[i][0]].address, cls(i)) for i in differing if ob[i][1] - ob[i][0] >= 5])
 
 
 def main():

@@ -6209,7 +6209,14 @@ offsets), `code` (mnemonic, other operands, order or count differ, or the block 
 `frame-only` (every site frame), `regalloc` (every site frame or reg), otherwise the copies verdict; `shared-cause?`
 clusters sort with the most `code` sites first, and the txt report shows `[class]` per site (the tsv has
 frame_sites/reg_sites/code_sites columns and `va@block:class` sites). A frame-only or regalloc cluster is a per-function
-frame-layout or register-state symptom: do not look for a shared cause. Needs a --scan made with this version (~13 min,
+frame-layout or register-state symptom: do not look for a shared cause. A block whose pairing is wrong is re-paired
+with any block of ours with the same mnemonic sequence (best class wins). Validation (first scan with this version):
+esc181's cluster is 2 frame + 2 reg + 1 code, so it stays `shared-cause?`: the code site is 0x4B4D0, where the function
+is structurally off (our block at that place is a different block, no block of ours has the game's mnemonic sequence);
+the 4 other sites are slot/register differences. esc177's FeSetPrompt cluster (8 insns) is 2 reg + 1 code
+(0x932B0, `already-right` by copies); its 5-insn sub-shape `mov xor xor cmp jg` is `regalloc` (5 reg). Read a
+`shared-cause?` cluster with 1 code site among frame/reg sites as "per-function, plus one structurally different
+site". Needs a --scan made with this version (~13 min,
 --jobs 6); an older shapes file gives the copies-only verdict with sites marked `[?]`.
 
 **0x989F0 MATCH (215 -> 0)**, COnlineScreen3ABE54::Func_989F0 (keyboard text taken into name/password):
