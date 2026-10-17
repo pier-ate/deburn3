@@ -1287,31 +1287,42 @@ CVec4 __stdcall RandVec4InRange(CRandom *rng, const SFxRandRange *MATCH_VOLATILE
 
 // ---- p357_phys: 0x184590 ----
 // CInput::JoltSmall / JoltLarge as the game expands them (header inlines; src/game/game_004.cpp).
-static __forceinline void FxJoltSmall(char player, float time)
+static __forceinline void FxJoltSmall(char player, float time, unsigned mask = 1)
 {
     CInput *in = &g_race.input;
     if (in->rumbleOff || g_752D33 || g_557A70)
         return;
-    if (in->CanRumble(player, 1) && time > in->smallTime[player])
+    if (in->CanRumble(player, mask) && time > in->smallTime[player])
         in->smallTime[player] = time;
 }
-static __forceinline void FxJoltLarge(char player, float amount, float time, float fade)
+static __forceinline void FxJoltLarge(char player, float amount, float time, float fade, unsigned mask = 1)
 {
     CInput *in = &g_race.input;
     if (in->rumbleOff || g_752D33 || g_557A70)
         return;
-    if (in->CanRumble(player, 1) && amount > in->largeAmount[player]) {
+    float *level = &in->largeAmount[player];
+    if (in->CanRumble(player, mask) && amount > *level) {
         in->largeTime[player] = time;
         in->largeFade[player] = fade;
-        in->largeAmount[player] = amount;
-        if (amount > 0.999999f)
-            in->largeAmount[player] = 0.999999f;
+        *level = amount;
+        if (*level > 0.999999f)
+            *level = 0.999999f;
+    }
+}
+// CInput::Jolt (0x17EC0) as the game expands it: player stays an int (a dword load of the racer's index) and
+// becomes a char only at JoltSmall/JoltLarge's parameter (`movsx eax,cl` inside the expansion).
+static __forceinline void FxJolt(int type, int player, float amount, float time, float delay, float fade,
+                                 unsigned mask)
+{
+    switch (type) {
+    case 0: FxJoltSmall(player, time, mask); break;
+    case 1: FxJoltLarge(player, amount, time, fade, mask); break;
     }
 }
 SFxSpeedRamp g_fxTable60DFC0(6.70416689f, 44.6944427f, 90.0f, 360.0f);       // 0x0060dfc0 (XCU 0x2C7560; was `char`)
 struct SFxCarA4 { char pad00[0xA4]; float m_a4; };      // +0xA4 (a car's reference height)
 
-// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCCoronaFx@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers)
+// FUNCTION: 0x00184590 ?FxHitEffects@@YGXPBUSFxHitSrc@@PAUSFxRumbleCar@@PAUCCoronaFx@@PAUSFxHitEnt@@@Z (NONMATCHING convention (src=EAX, car=ECX, ret 8), call set-ups, frame 0x54 and the rumble tail logic are as the game but the register homes differ: game src=EBX (reused for h later), car=EDI, n=ESI, ours src=EDI, car=EBX, n=EDX; game loads dist into XMM0 before each compare (comiss xmm1,xmm0) and keeps 20000 in XMM2, ours compares against memory; the n/k blocks are scheduled differently; vel2 = vel1 - vel2 goes through xmm1 in ours; tried: if (alt) first, ClampF for both clamps; not tried: dist as a local, k/n helpers; esc193: the jolt tail as two FxJolt (CInput::Jolt) expansions with the int player: 350 -> 288, the JoltLarge block keeps the fade-load hoist / missing lea of 0x183EF0; best score 288)
 // Sparks and steam for a contact (scaled by its distance), the kick-up of 0x188600, and the
 // controller jolt for the player's car when the relative speed is high enough.
 void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *fx, SFxHitEnt *e)
@@ -1366,20 +1377,10 @@ void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *
             float amount = ClampF(sp * sp, 0.0f, 1.0f);
             float side = ClampF(-dot, -1.0f, 1.0f);
             (void)side;
-            char player = (char)racer->m_27d0;
-            if (racer->m_18fa != 0) {
-                amount = amount * g_fxJoltScaleB;
-                switch (g_fxJoltModeB) {
-                case 0: FxJoltSmall(player, g_fxJoltTimeB); break;
-                case 1: FxJoltLarge(player, amount, g_fxJoltTimeB, g_fxJoltFadeB); break;
-                }
-            } else {
-                amount = amount * g_fxJoltScaleA;
-                switch (g_fxJoltModeA) {
-                case 0: FxJoltSmall(player, g_fxJoltTimeA); break;
-                case 1: FxJoltLarge(player, amount, g_fxJoltTimeA, g_fxJoltFadeA); break;
-                }
-            }
+            if (racer->m_18fa != 0)
+                FxJolt(g_fxJoltModeB, racer->m_27d0, amount * g_fxJoltScaleB, g_fxJoltTimeB, 0.0f, g_fxJoltFadeB, 1);
+            else
+                FxJolt(g_fxJoltModeA, racer->m_27d0, amount * g_fxJoltScaleA, g_fxJoltTimeA, 0.0f, g_fxJoltFadeA, 1);
         }
     }
 }
@@ -1388,15 +1389,14 @@ void __stdcall FxHitEffects(const SFxHitSrc *src, SFxRumbleCar *car, CCoronaFx *
 // The rumble tail for one racer of 0x183EF0 (both cars use the same mode-0 tuning).
 static __forceinline void FxHitRumble0(float amount, int playerId)
 {
-    amount = amount * g_fxJoltScale0;
-    char player = (char)playerId;
-    switch (g_fxJoltMode0) {
-    case 0: FxJoltSmall(player, g_fxJoltTime0); break;
-    case 1: FxJoltLarge(player, amount, g_fxJoltTime0, g_fxJoltFade0); break;
-    }
+    FxJolt(g_fxJoltMode0, playerId, amount * g_fxJoltScale0, g_fxJoltTime0, 0.0f, g_fxJoltFade0, 1);
 }
 
 // FUNCTION: 0x00183ef0 ?FxHit183EF0@@YGXPBUSFxHitSrcB@@PAUSFxRumbleCar@@PAUCCoronaFx@@1@Z NONMATCHING
+// esc193: the rumble tail is CInput::Jolt expanded (FxJolt, int player: the dword m_27d0 load now matches): 264 -> 258;
+// left in the JoltLarge block: ours loads the fade global before the mode switch and drops the game's
+// `lea ecx,[eax*4+level]` (same with a level pointer before/inside the if, const-ref time/fade, mask/delay params);
+// best score 258.
 // p516_r3f: boundary fixed (src=EAX->ESI, carA=EBX direct): FxHitContact calls it through the CallFxHit183EF0
 // wrapper (esc44). Left: (older note follows) calls and push sets, the Steam/Burst/PlacePos/188600 call set-ups and the rumble tail logic match in shape; differs: frame 0x78 vs 0x68 (the game keeps vel2 at +0x60, d at +0x40; ours vel2 at +0x40, d at +0x60) so every later slot shifts, the k/n block is laid out differently (game: n computed once in a join after both k paths, hit arm placed in the middle), the game loads racer->m_27d0 as a dword where ours loads a byte, and the Jolt tail loads/stores differ in constant order; tried: three k/n layouts, int type, 1500<dist operand order, Length once, Dot(-d) without a named temp, open-coded jolt tail (CanRumble became a call))
 // Sparks, steam and rumble for a contact between two cars: like FxHitEffects (0x184590) but the
@@ -2903,7 +2903,7 @@ extern int   g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;         // 0x004A1C
 extern float g_rumbleCarVWorldCarVWorldFadeTimeS;                    // 0x004A1CCC
 extern float g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;            // 0x004A1CD0
 
-// FUNCTION: 0x00185360 FxCarEffects185360 (NONMATCHING MVP draft from the disassembly; not tried for a match)
+// FUNCTION: 0x00185360 FxCarEffects185360 (NONMATCHING MVP draft from the disassembly; esc193: the merged pad-rumble tail rewritten as the game's two CInput::Jolt expansions (FxJolt per tuning set): 2175 -> 2030; the rest not tried for a match; best score 2030)
 // car=EBX, fx and the player flag on the stack, ret 8 (kinds 0/1: false, kind 2: true). A racer's
 // per-frame effects: the skid trail (scrape manager), surface smoke/dust along the car's path
 // (SpawnSparksAlongLine kinds 2/3/4/surface), the glass spray when sliding hard, 0x187E40, the
@@ -3045,34 +3045,16 @@ void __stdcall FxCarEffects185360(CCoronaFx *fx, bool player, CCueCar *carArg)
         k = 0.0f;
     if (k > 1.0f)
         k = 1.0f;
-    signed char pad = (signed char)*(int *)(racer + 0x27D0);
-    int mode;
-    float strength, fade;
-    if (racer[0x18FA]) {
-        k *= g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10;
-        mode = g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large;
-        strength = g_rumbleCarVWorldCrashingCarVWorldJoltTimeS;
-        fade = g_rumbleCarVWorldCrashingCarVWorldFadeTimeS;
-    } else {
-        k *= g_rumbleCarVWorldCarVWorldJoltAmount00To10;
-        mode = g_rumbleCarVWorldCarVWorldJoltType0Samll1Large;
-        strength = g_rumbleCarVWorldCarVWorldJoltTimeS;
-        fade = g_rumbleCarVWorldCarVWorldFadeTimeS;
-    }
-    if (mode != 0 && mode != 1)
-        return;
-    if (g_fxPadBlocked || g_752D33 || g_557A70 || !g_fxPadEnabled[g_fxPadIndex[pad]])
-        return;
-    if (mode == 0) {
-        if (strength > g_fxPadSmall[pad])
-            g_fxPadSmall[pad] = strength;
-        return;
-    }
-    if (k > g_fxPadLargeLevel[pad]) {
-        g_fxPadLargeTime[pad] = strength;
-        g_fxPadLargeFade[pad] = fade;
-        g_fxPadLargeLevel[pad] = k > 0.999999f ? 0.999999f : k;
-    }
+    // CInput::Jolt once per tuning set (esc193: two expansions in the game, 0x185E13 and 0x185F1A).
+    int pad = *(int *)(racer + 0x27D0);
+    if (racer[0x18FA])
+        FxJolt(g_rumbleCarVWorldCrashingCarVWorldJoltType0Samll1Large, pad,
+               k * g_rumbleCarVWorldCrashingCarVWorldJoltAmount00To10, g_rumbleCarVWorldCrashingCarVWorldJoltTimeS,
+               0.0f, g_rumbleCarVWorldCrashingCarVWorldFadeTimeS, 1);
+    else
+        FxJolt(g_rumbleCarVWorldCarVWorldJoltType0Samll1Large, pad,
+               k * g_rumbleCarVWorldCarVWorldJoltAmount00To10, g_rumbleCarVWorldCarVWorldJoltTimeS,
+               0.0f, g_rumbleCarVWorldCarVWorldFadeTimeS, 1);
 }
 
 #if defined(B3_MVP) || defined(B3_FINAL_DRAFTS)   // esc64: final link too. p565: harness-visible this costs HitSound 0x186BB0 and the 0x1868A0/FxCar callers their match

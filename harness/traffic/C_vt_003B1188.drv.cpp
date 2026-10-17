@@ -1,5 +1,6 @@
 // Harness driver for src/traffic/C_vt_003B1188.cpp. Call sites shaped like the originals.
-// HARNESS-LINK: /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT56 -inlfcsw20" /FORCE:UNRESOLVED
+// (esc193: the game's inliner thresholds, so TransformPoint 0x13CA0 is called out of line as in 0x125E20/0x126520.)
 #include "common/pin.h"
 #include "traffic/carview.h"
 #include "gamemodes/carparts.h"

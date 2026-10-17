@@ -6783,3 +6783,42 @@ No MATCH gained or lost (progress.py --force on both TUs before and after).
    device, not the original's form; the original-looking single load (an nb local, `*(unsigned short *)st.text
    = 0`) gives 308, `m_nameB[i][0] = 0` 250, chained `*m_nameB[i] = st.m_2C = 0` 250, `= nm.m_2C` 185.
 
+## esc193: two blockscan clusters: TransformPoint out of line, and the expanded CInput::Jolt
+
+Report build/reports/esc193.txt (scratch build/agent_esc193/: sweep.sh runs tryfn per `-inlT/-inlfcsw` pair and
+lists the MATCHes a pair loses against a progress.json snapshot). No MATCH gained or lost (C_vt_003B1188 17/28,
+playercarrumble 29/58, corona 17/54 before and after).
+
+**Cluster A, `movaps add lea push lea mov movaps call` (5 sites) = the copy-out of an out-of-line TransformPoint
+0x13CA0** (`call 0x13CA0; movaps xmm0,[eax]; add esp,8; ...` then the next call's set-up). All 5 game sites call
+0x13CA0; the harness expanded the asm inline. Cause: the drivers of C_vt_003B1188 and playercarrumble had no
+inliner thresholds (RULES "Game calls an `inline` helper out of line", esc27). Fix in the drivers only:
+- harness/traffic/C_vt_003B1188.drv.cpp `/d2:"-inlT56 -inlfcsw20"`: 0x125E20 596 -> 400, 0x126520 1542 -> 1316,
+  0x107950 1615 -> 863, 0x126D40 520 -> 537 (far from the game anyway: this=ESI in the game, EBX in ours).
+- harness/vehicle/playercarrumble.drv.cpp `/d2:"-inlT57 -inlfcsw20"`: 0x11AEF0 2038 -> 1798, 0x11D460 2738 ->
+  2576. **-inlT56 loses 0x11A330** (CVec4::Length goes out of line; the game expands it there); T57-T60 keep it,
+  T57 is the lowest that keeps it and gives 0x11AEF0 its best (T58-T65: 1898). So the esc27 pair is a per-TU
+  approximation: sweep T upward from 56 when a TU loses a match with it.
+- 0x120F30 (traffic_001) is not this cause: its site is inside the undrafted tow-link block (ours 64 insns vs
+  274).
+Follow-ups in the same functions: 0x125E20 400 -> 334 (the wheel radius read from the wheel at each use: a
+`radius` local made VC CSE `1/r` into a reciprocal multiply and give it a slot; the wheel pointers computed per
+iteration (`c + 0x87C + i*0xC0`) put their set-up after the count guard, as in the game); 0x126520 1316 -> 1057
+(the MVP draft's per-lane scalar mid point, gravity and three `tq += r x f` written as CVec4 operators:
+`Vec4Add(ha, hb) * 0.5f`, `*(const CVec4 *)kPartGravity * mass` with the table 16-aligned,
+`tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, pos), f))`, `lv.Length()`; the game's code there is all packed).
+
+**Cluster B, `movss movss movss movss movss comiss movss jbe` (7 sites) = CInput::JoltLarge (0x17F60) expanded
+inside an expanded CInput::Jolt (0x17EC0).** The game's corona sites show Jolt's shape: the player is a dword load
+(`mov ecx,[racer+0x27D0]`) that becomes a char only inside (`movsx eax,cl`), the amount is scaled before the
+`sub eax,0; je; dec eax; jne` mode switch, and 0x185360 has two whole expansions (one per tuning set,
+0x185E13/0x185F1A). Ours had `char player` at the call (a byte load) and 0x185360 a hand-merged mode/strength/fade
+tail. corona.cpp now has `FxJolt(type, int player, amount, time, delay, fade, mask)` over FxJoltSmall/FxJoltLarge:
+0x183EF0 264 -> 258, 0x184590 350 -> 288, 0x185360 2175 -> 2030. **Still different in the block itself:** ours
+loads the fade global before the mode switch (the game: each tuning global right before its store) and has no
+`lea ecx,[eax*4+level]`. Neutral (all identical code): a level pointer before or inside the if, `*level` compare,
+const-ref time/fade, the mask/delay parameters. The playercarrumble copies (0x117870, 0x11FC60 score 14) store in
+yet another order (amount first), so the order follows each caller's schedule, not the source.
+Rule: a rumble tail with `mov ecx,[racer+0x27D0]` (dword) + `sub eax,0; je; dec eax; jne` + `movsx eax,cl` is
+CInput::Jolt expanded: call an inline Jolt with the int player, one call per tuning set, never a merged tail.
+

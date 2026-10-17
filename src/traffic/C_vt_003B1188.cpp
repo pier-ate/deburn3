@@ -754,7 +754,12 @@ extern float g_frameTime;                              // 0x0060EA1C
 extern float g_crashWheelLever;                         // 0x003EBF84 (.data, 0.1)
 
 // FUNCTION: 0x00125e20 (NONMATCHING)
-// Differs (first attempt, written from the disassembly): the game takes car in ESI and a stack frame of 0x1e8 with
+// esc193: 596 -> 334. The driver now links with the game's inliner thresholds, so TransformPoint 0x13CA0 is called
+// out of line (the blockscan cluster `movaps add lea push lea mov movaps call`); the wheel radius is read from the
+// wheel at each use (a local gave `1/r` reciprocal-multiply CSE and a slot), and the wheel pointers are indexed per
+// iteration (their set-up then follows the count guard as in the game). Left: register homes of right/fwd in the
+// Dot block, the slip-curve and impulse blocks' scheduling; best score 334.
+// Older note (first attempt, written from the disassembly): the game takes car in ESI and a stack frame of 0x1e8 with
 // the loop's wheel pointer at [esp+0x24]; ours takes car in EBX (0x1f8), the stand-in Rotation 0x11900 is called
 // with the axis in ECX (the game: EAX, slot pushed) and the first spin store/clamp is folded into one store.
 // Not tried yet: separate store of speed/radius before MinF, a stand-in Rotation with the game's convention
@@ -779,16 +784,15 @@ void Func_125E20(CVehicle *car)
     CMatrix B;
     B = CMatrix::Rotation(axis, CarField<float>(c, 0x1164));
     A = B * A;
-    char *w = c + 0x87C;
-    CMatrix **wheelM = (CMatrix **)(c + 0xCC8);
-    for (int i = 0; i < CarField<signed char>(c, 0x1169); i++, wheelM++, w += 0xC0) {
+    for (int i = 0; i < CarField<signed char>(c, 0x1169); i++) {
+        char *w = c + 0x87C + i * 0xC0;
+        CMatrix **wheelM = (CMatrix **)(c + 0xCC8) + i;
         if (!CarField<unsigned char>(w, 0x57))
             continue;
         if (CarField<unsigned char>(CarField<char *>(c, 0xCC4), 0x4AC + i))
             continue;
         float &spin = CarField<float>(w, 0);
-        float radius = CarField<float>(w, -0xC);
-        spin = speed / radius;
+        spin = speed / CarField<float>(w, -0xC);
         spin = MinF(spin, 999.0f);
         float k5 = CarField<float>(c, 0x1F0) * 5.0f;
         CVec4 P;
@@ -808,8 +812,8 @@ void Func_125E20(CVehicle *car)
         }
         float vR = right.Dot(V);
         float vF = fwd.Dot(V);
-        float roll = spin * radius;
-        spin = vF / radius;
+        float roll = spin * CarField<float>(w, -0xC);
+        spin = vF / CarField<float>(w, -0xC);
         spin = MinF(spin, 999.0f);
         float slip = vF - roll;
         float len = Sqrt(vR * vR + slip * slip);
@@ -1069,19 +1073,13 @@ CMatrix LookBasis(const CVec4 &dir, const CVec4 &up);   // 0x000BFB50 (carstats.
 static const float kAxisX[4] = { 1.0f, 0.0f, 0.0f, 0.0f };     // 0x0040ADE0
 static const float kAxisY[4] = { 0.0f, 1.0f, 0.0f, 0.0f };     // 0x0040ADF0
 static const float kAxisZ[4] = { 0.0f, 0.0f, 1.0f, 0.0f };     // 0x0040AE00
-static const float kPartGravity[4] = { 0.0f, -20.0f, 0.0f, 0.0f };     // 0x0040A8A0
+__declspec(align(16)) static const float kPartGravity[4] = { 0.0f, -20.0f, 0.0f, 0.0f };     // 0x0040A8A0
 static const float kPartVelDamp = 40.0f;            // 0x003EBF74
 static const float kPartDrag = 3.0f;                // 0x003EBF70
 static const float kPartSpinKeep = 0.98f;          // 0x003EBF78
 static const float kPartBounce = 0.7f;              // 0x003EBF6C
 static const float kPartBangVolume = 100.0f;        // 0x003A2928
 
-static inline void MvpAddCross(CVec4 &acc, const CVec4 &r, const CVec4 &f)
-{
-    acc.x += r.y * f.z - r.z * f.y;
-    acc.y += r.z * f.x - r.x * f.z;
-    acc.z += r.x * f.y - r.y * f.x;
-}
 
 // (PartIntegrate is harness-built, p535_sym)
 void Orthonormalise(CMatrix *m);                        // 0x000FF270 (matrix=ESI; src/net/C_vt_003AC6E8.cpp)
@@ -1129,7 +1127,7 @@ void PartIntegrate(char *rec, float dt)
     dl = tq;
 }
 
-// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC)
+// FUNCTION: 0x00126520 Func_126520 (NONMATCHING MVP draft from the disassembly, harness-visible (p566); car, part, dt on the stack, ret 0xC; esc193: game inliner thresholds in the driver (TransformPoint out of line) 1542 -> 1316, the torque head (mid, gravity, three tq += cross) as CVec4 operators 1316 -> 1057; the hinge-limit half (from +0x394) is still structurally off; best score 1057)
 // One step of a broken (state 2) part hanging on its hinge: torques at the hinge mid point (model +0xEA0/+0xEB0
 // part boxes) from gravity (0,-20,0) * mass, from the change of the point's velocity (* -40 mass) and a quadratic
 // drag (-3 |v| v), all in car space; the torque off the hinge axis (kind model +0xADC: 0 = x, 1 = y, else z) is
@@ -1144,21 +1142,15 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     int kind = (unsigned char)model[0xADC + part];
     const CVec4 &ha = *(const CVec4 *)(model + (part + 0x75) * 0x20);
     const CVec4 &hb = *(const CVec4 *)(model + 0xEB0 + part * 0x20);
-    CVec4 mid;
-    mid.x = (ha.x + hb.x) * 0.5f; mid.y = (ha.y + hb.y) * 0.5f;
-    mid.z = (ha.z + hb.z) * 0.5f; mid.w = (ha.w + hb.w) * 0.5f;
+    // esc193: CVec4 operators as in the game (packed addps/mulps/cross), not per-lane scalars.
+    CVec4 mid = Vec4Add(ha, hb) * 0.5f;
     CVec4 P = TransformPoint(*CarField<CMatrix *>(body, 0xB8), mid);
     float mass = CarField<float>(body, 0xB4);
-    CVec4 g;
-    g.x = kPartGravity[0] * mass; g.y = kPartGravity[1] * mass; g.z = kPartGravity[2] * mass;
-    g.w = kPartGravity[3] * mass;
+    CVec4 g = *(const CVec4 *)kPartGravity * mass;
     const CMatrix &carInv = CarField<CMatrix>(c, 0x70);
     CVec4 gl = TransformDirection(carInv, g);
     CVec4 &tq = CarField<CVec4>(body, 0x70);
-    CVec4 r;
-    const CVec4 *pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
-    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
-    MvpAddCross(tq, r, gl);
+    tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), gl));
     CVec4 wp = TransformPoint(*CarField<CMatrix *>(c, 0x204), P);
     CVec4 vel = ((CPlayerCar *)c)->VelocityAt(&wp);
     CVec4 lv = TransformDirection(carInv, vel);
@@ -1166,17 +1158,11 @@ void __stdcall Func_126520(CVehicle *car, int part, float dt)
     CVec4 old = pv;
     pv = lv;
     float k = 0.0f - kPartVelDamp * mass;
-    CVec4 f;
-    f.x = (lv.x - old.x) * k; f.y = (lv.y - old.y) * k; f.z = (lv.z - old.z) * k;
-    pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
-    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
-    MvpAddCross(tq, r, f);
-    float len = sqrtf(lv.x * lv.x + lv.y * lv.y + lv.z * lv.z);
-    float d = (0.0f - len) * kPartDrag;
-    f.x = lv.x * d; f.y = lv.y * d; f.z = lv.z * d;
-    pos = &CarField<CMatrix *>(body, 0xB8)->row[3];
-    r.x = P.x - pos->x; r.y = P.y - pos->y; r.z = P.z - pos->z;
-    MvpAddCross(tq, r, f);
+    CVec4 f = Vec4Sub(lv, old) * k;
+    tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
+    float len = lv.Length();
+    f = lv * (0.0f - len) * kPartDrag;
+    tq = Vec4Add(tq, Vec4Cross(Vec4Sub(P, CarField<CMatrix *>(body, 0xB8)->row[3]), f));
     CVec4 axisRow;
     CMatrix *pm = CarField<CMatrix *>(body, 0xB8);
     if (kind == 0) {

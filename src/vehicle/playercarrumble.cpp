@@ -2664,7 +2664,7 @@ struct CMvpWallCrash
     int  zC;            // +C
 };
 
-// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read)
+// FUNCTION: 0x0011aef0 ?Func_11AEF0@CVehicle@@ (NONMATCHING draft from the disassembly, harness-visible since p563; esc183: first VelocityAt .v form 2042 -> 2038, the second (pv) makes it 2046 so it stays a slot read; esc193: driver at the game's inliner thresholds (-inlT57), TransformPoint 0x13CA0 now out of line as in the game: 2038 -> 1798; best score 1798)
 // Body contact: every contact triangle (+0x200 list) and, while the racer is player-driven (racer+0x1920 == 0), the
 // car's extra triangles (+0x1590, count +0x3A50, surface 0x20) are clipped against the body box by AddContactTriangle
 // 0x11AC30. Flat hits (countFlat) give a side contact: kind 1 at +0x198, point +0x160 (box height 1/3), normal +0x170
@@ -3210,7 +3210,7 @@ static inline float MvpAbs(float x) { return x < 0.0f ? -x : x; }
 // dumped from the original at the race start; the .data image holds 0).
 static const float kMvpSlipNorm = 23.8164005279541f;
 
-// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING frame 0x344 vs 0x2f4 and every vector expression differs after the prologue: the game computes the whole body with CVec4 SIMD ops (mulps/addps, Dot expansion), keeps the car's +0xB0 velocity by reference and spills side/mph; the draft keeps scalar per-lane forms in the probe/wheel loops and has no out-of-line Dot (0x13C60 at 0x11E1E9, HEVYCAR block) / CMatrix operator* / Rotation shapes; score 2973 -> 2763; tried: SIMD MvpScale/MvpAddTo, Dot-expansion MvpDot3 macro, hoisted reverse flag, v by reference, xyz-only sumLat/upAxis)
+// FUNCTION: 0x0011D460 Func_11D460 (NONMATCHING esc193: TransformPoint out of line at the game's inliner thresholds (driver -inlT57): 2738 -> 2576; older note: frame 0x344 vs 0x2f4 and every vector expression differs after the prologue: the game computes the whole body with CVec4 SIMD ops (mulps/addps, Dot expansion), keeps the car's +0xB0 velocity by reference and spills side/mph; the draft keeps scalar per-lane forms in the probe/wheel loops and has no out-of-line Dot (0x13C60 at 0x11E1E9, HEVYCAR block) / CMatrix operator* / Rotation shapes; score 2973 -> 2763; tried: SIMD MvpScale/MvpAddTo, Dot-expansion MvpDot3 macro, hoisted reverse flag, v by reference, xyz-only sumLat/upAxis)
 // Draft of 0x0011D460 (car and dt on the stack, ret 8; the body runs on past its `ret 8` at 0x11DB52 into the
 // chunk 0x11DB55..0x11ECEF). Air: rolling drag, then (all wheels off the ground) four damping probes and the
 // air-time bookkeeping; slow (below +0x13AC mph, or in reverse): the bicycle model 0x11C7C0; otherwise the

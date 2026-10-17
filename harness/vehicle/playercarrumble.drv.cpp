@@ -1,5 +1,7 @@
 // Harness driver for src/vehicle/playercarrumble.cpp. Call sites shaped like the originals.
-// HARNESS-LINK: /FORCE:UNRESOLVED
+// HARNESS-LINK: /d2:"-inlT57 -inlfcsw20" /FORCE:UNRESOLVED
+// (esc193: near the game's inliner thresholds, so TransformPoint 0x13CA0 is called out of line in 0x11AEF0 and
+// 0x11D460 as in the game; -inlT56 also out-lines CVec4::Length in 0x11A330, which the game expands: T57 keeps it.)
 #include "common/pin.h"
 // .rdata const objects at their original addresses (core/rdataconst.h)
 extern const float g_k39B2B0 = 0.35f;
