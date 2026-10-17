@@ -236,8 +236,17 @@ bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
     return true;
 }
 
+// 0x1AAB67: the game's second ResetLighting site (after the race-start resets).
+__declspec(noinline) void EnvResetAtRaceStart()
+{
+    g_sink3 = 0x18;
+    g_environment.ResetLighting();
+    g_sink3 = 0;
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
 {
+    EnvResetAtRaceStart();
     g_screenFade.Update();                  // 0x17FAF4: mov eax,ebx
     g_sink = g_environment.LoadStep();      // 0x149D8: mov ebx, 0x60e040
     g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040

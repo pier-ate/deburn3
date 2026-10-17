@@ -232,9 +232,26 @@ __declspec(noinline) int CallWidget(int index, float t)
     return NewestSaveSlot();
 }
 
+// esc158: the game calls Release directly on global widgets (`mov ecx, <global>; call 0xD1440`, 60 sites,
+// e.g. 0x6463E, 0x686FF); two distinct direct callers like those.
+C_vt_003AB538 g_w538b;
+__declspec(noinline) void ReleaseIfShown()
+{
+    if (g_sink[13])
+        g_w538.C_vt_003AB538::Release();
+}
+__declspec(noinline) void ReleaseSecond()
+{
+    g_sink[12] = 1;
+    g_w538b.C_vt_003AB538::Release();
+    g_sink[12] = 2;
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int index, float t, UTF16 *dst, const UTF16 *fmt,
                                                   unsigned *x, unsigned *y, unsigned *z)
 {
+    ReleaseIfShown();
+    ReleaseSecond();
     int slot = CallWidget(index, t);
     CallFormatters(dst, fmt, x, y, z);
     return slot;

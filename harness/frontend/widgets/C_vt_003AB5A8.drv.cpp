@@ -202,8 +202,16 @@ static __declspec(noinline) void ProviderCD7F0()
     ALIGN_PROVIDER();
     g_feSink[2] = g_w5A8.Func_CD7F0();
 }
+// esc158: a second Func_CE140 site (the game has 15, `mov eax, 0x550E70; call`).
+static __declspec(noinline) void CE140Again(int v)
+{
+    g_feSink[3] = v;
+    g_w5A8.Func_CE140();
+    g_feSink[3] = 0;
+}
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w, const char *text, int v)
 {
+    CE140Again(v);
     w->Release();
     C_vt_003AB5A8 *x = &g_w5A8;
     CVec4 *pv = (CVec4 *)g_escape5A8;

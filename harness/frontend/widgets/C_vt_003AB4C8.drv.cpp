@@ -150,6 +150,13 @@ static __declspec(noinline) void MenuOpenCaller(const SMenuHeader *h, float cx, 
     FE_ALIGNED_FRAME();
     g_w4C8.Func_EF170(h, cx, b);
 }
+// esc158: a second site (the game has 22: 0x79965, 0x79AB2, 0x79BB7, ...).
+static __declspec(noinline) void MenuOpenCaller2(const SMenuHeader *h, const SMenuBody *b)
+{
+    FE_ALIGNED_FRAME();
+    g_w4C8.Func_EF170(h, 320.0f, b);
+    g_feSink[2] = 1;
+}
 const SMenuHeader *volatile g_menuHdr;
 const SMenuBody *volatile g_menuBody;
 
@@ -163,6 +170,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int item, bool on, float t)
     BarCallerB(t);
     ArrowCaller(item, t);
     MenuOpenCaller(g_menuHdr, t, g_menuBody);
+    MenuOpenCaller2(g_menuHdr, g_menuBody);
     g_w558.Init();                      // 0x6076E: lea eax,[edi+0xAC4]
     g_mgr4C8.m_w4C8.Init();             // 0x60784: lea eax,[edi+0xB9C]; call (0xEF060)
     return 0;

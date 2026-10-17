@@ -1452,7 +1452,7 @@ static __forceinline CgsID InfoId(unsigned lo, unsigned hi)
     return u.id;
 }
 
-// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@COnlineScreen3ABF34@@ (NONMATCHING register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads)
+// FUNCTION: 0x000a3d80 ?BuildGameOptionsText@COnlineScreen3ABF34@@ (NONMATCHING register homes now follow the game (esc50: this in EBX reloaded after WStrFormat, constant 0 in EBP from the real WStrFormat arg4=EBX plus the zero-filled space[4]; frame 0x148); left: every local sits 4 bytes higher than the game's, the game pops cdecl args after every WStrNCat (ours batches add esp,8) and hoists the common push 0x100 above the first branch; tried: lazy CgsID construction, ternary on string pointers, early vs late info reads; esc157: the game's limit block is the esc155 struct { empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] } overlapping `info` (frame 0x148 = 0x140 + space), but per-arm or function-scope struct, with `info` in its own block, all score the same (306 in tryfn context) with frame 0x184: the harness WStrFormat takes dst/fmt differently here, fix that first)
 // Builds the one-line description of the joined game in the text buffer at +0x1384 (mode, track
 // or vehicle, laps, vehicle limit) and shows it in the info widget.
 void COnlineScreen3ABF34::BuildGameOptionsText()

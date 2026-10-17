@@ -5317,3 +5317,39 @@ causes, one solved.
 - 0xAA2F0's last difference is WStrFormat's arg4 on the stack instead of EBX. It is the harness context: with
   ShowJoinProgress's call removed, the HarnessFormat sites alone give EBX. These did not help: 3 more arg4=0
   sites, ALIGN_PROVIDER in the plain caller, and a separate export outside HarnessEntry's CVec2 frame.
+
+## esc157: the esc155 name struct on the other WStrFormat callers; the IsTrackOpen lead
+
+- **The struct rule carries over where the dead stores are missing.** 0xB3E70 (C_vt_003ABE34): `none[32]` + a
+  `name` scalar became `struct { UTF16 empty[0x1E]; const UTF16 *name; } s` (game `[ebp-0x54]` / `[ebp-0x18]`):
+  the `mov [ebp-0x18],eax` spill is back, 95 -> 89. 0xC8CD0 (C_vt_003AB490 FeTitleApplyStyle): the same struct
+  gives the dead `mov [ebp-0x18],0x73bb54` next to `push 0x73bb54` (the ternary folds the constant, the member
+  store stays): 284 -> 257. Keep `buf` outside the struct when the game's buffer is not adjacent (inside: 263).
+  0xD6250 and 0x615D0 already had the struct (their diffs are elsewhere). 0xA3D80's game layout is the
+  struct `{ empty[0x1E] [esp+0x18]; name [esp+0x54]; buf[0x80] }` overlapping `info`, but its harness WStrFormat
+  takes dst/fmt differently, so no form scores (306 every way); fix the harness first.
+- **An EBP frame without `and` in a WStrFormat caller = CVec2 locals (R7b).** FeTitleApplyStyle's pos/pivot
+  were `CVec2f` (no alignment); as `CVec2` (align 8) the function gets the game's `push ebp; mov ebp,esp`
+  frame: 257 -> 195. `tools/alignscan.py 0x<va> --hint` said so ("EBP frame without and esp: entry-aligned").
+- **A leaf stand-in can pick the wrong argument registers.** The Utf8ToUnicode leaf stand-in in
+  C_vt_003AB490.apply.cpp took src in ECX (game EDX); including the real body (`#include` of
+  src/cg1/string/unicode.cpp in a harness file) gives `lea edx,[eax+4]` like the game.
+- **WStrFormat's arg4 leaves EBX by R7a parity, not by a missing caller.** With the CVec2 frame,
+  FeTitleApplyStyle saves only ESI/EDI (game EBX/ESI/EDI) and our WStrFormat re-homes arg4
+  (`push ebx; mov ebx,[esp+0x1c]`, six pushes at the call). That is R7a: the callee fixes the stack parity of
+  an aligned caller by moving a register parameter onto the stack. Both states are self-consistent (EBX arg4
+  forces the caller to save EBX, which makes the call aligned), so the harness lands in the other one. A
+  HarnessFormat caller with real %1..%4 args (as in C_vt_003ABE74.wstring.cpp) and a second CopyToNextArg
+  caller did not change it. 0xAA2F0's arg4 on the stack (esc155) is likely the same thing. Open.
+- **Tool trap: `tools/harness.py` without `--flags` builds without `/Ob1`.** Its DEFAULT_FLAGS lack `/Ob1`;
+  tryfn and progress pass the project flags. A `--dump` without `--flags "/O2 /Ob1 /G6 /GF /Gy /arch:SSE /GL"`
+  shows inlined callees that the real build keeps out of line (CopyToNextArg inside WStrFormat).
+- **IsTrackOpen lead (0x79590, 0x9A3A0): not reproduced.** Tested in C_vt_003AC0F8's harness with the real
+  body as a member of a struct cast from g_goalSet: (1) `this` passed only to an out-of-line member: kept,
+  passed as a stack argument, loaded inside the loop (49, not the game's hoist+dead spill); (2) the same
+  member `__forceinline`: `this` dropped with its load (51); (3) a folded `self != this` use: dropped (51);
+  (4) g_goalSet not escaped and written in HarnessEntry: still not hoisted, because the loop's stand-ins call
+  through clobber pointers that may write any global. The game's hoist of `[0x44CFBC]` above
+  PickRandomTrack*InRegion needs LTCG to know none of the loop's callees writes g_goalSet, so a harness
+  reproduction needs real (non-clobbering) bodies for every callee in that loop. Reverted.
+- 0x71F30: `FormatOneString(arg, dst, fmt)` parameter order (to evaluate fmt first) left the score at 36.

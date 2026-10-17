@@ -496,7 +496,11 @@ static __forceinline void ClearTextBoxOffset()
 }
 
 // FUNCTION: 0x000b3e70 ?Func_B3E70@COnlineScreen3ABE34@@ NONMATCHING
-// NONMATCHING (best score 95): convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
+// esc157 (95 -> 89): the name spill to [ebp-0x18] is back: `none` and the name are one struct local
+// { empty[0x1E]; name } (esc155 rule), buffer read before the stores; left: the function-wide EBX zero (game:
+// `mov al,[g]; test al,al` and a block-local `xor edi,edi`), which shifts text/texture to ESI/EDI. Tried (worse):
+// buffer read in the call (101), name stored before empty[0] (95), title read before format (115).
+// NONMATCHING (best score 89): convention (this on the stack, ret 4), WStrFormat with arg4=EBX, call order and callees follow
 // the disassembly. Differs: the game spills the name pointer to [ebp-0x18] and keeps the text pointer in EDI
 // (m_370 loaded after the first Free block) with the texture id in EBX; ours homes text in EBX and texture in
 // EDI, the text-box parameter stores are scheduled differently (same family as OnlineEnterWait 0xB3840).
@@ -515,13 +519,11 @@ __declspec(noinline) void COnlineScreen3ABE34::Func_B3E70()
     CSignInScreenView *view = (CSignInScreenView *)this;
     const unsigned short *format = g_textBank->strings[12];
     const unsigned short *title = g_textBank->strings[13];
-    unsigned short none[32];
     unsigned short *buffer = view->m_370;
-    const unsigned short *name = view->m_texts[view->m_374];
-    none[0] = 0;
-    if (!name)
-        name = none;
-    WStrFormat(buffer, format, name, 0, 0, 0);
+    struct { unsigned short empty[0x1E]; const unsigned short *name; } s;   // [ebp-0x54], name [ebp-0x18]
+    s.empty[0] = 0;
+    s.name = view->m_texts[view->m_374];
+    WStrFormat(buffer, format, s.name ? s.name : s.empty, 0, 0, 0);
     if (g_widgetMgr.m_w0E70.m_active)
         g_widgetMgr.m_w0E70.Func_CCC90();
     if (g_widgetMgr.m_w0A98.m_active)

@@ -20,8 +20,16 @@ void COnlineScreen3ABDFC::Slot0() { g_onlSink[24] = m_state; }
 void COnlineScreen3ABDFC::Slot1() {}
 COnlineScreen3ABDFC g_screen4BC0;
 
+// esc158: the game activates this screen from three flow states (0x6E90A, 0x6EA8D, 0x6EAE1); a second site.
+__declspec(noinline) void ActivateFromFlow(int *state)
+{
+    state[6] = 0;
+    g_onlSink[26] = g_screen4BC0.Activate();
+}
+
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
+    ActivateFromFlow((int *)&g_onlSink[0]);
     if (g_screen4BC0.Activate())
         g_onlSink[25] = 1;
     return true;
