@@ -4769,3 +4769,31 @@ build/agent_esc134/mkvar.py). +2 MATCH (0x85440, 0x125BF0), 0xADFE0 84 -> 52, 0x
    ECX, a convention change, so not kept; frac pointer, frac in `local`, a diff local, `.v` assigns: 21);
    0x242E0 (the racer param loaded at entry: the game nests one push per guard level; the racer tests as a
    separate nested `if` (one or two levels) 25, an `if (CRacer *r = racer)` copy 29).
+
+## esc142: the help-bar form across frontend/screens; the shared SetHelp stand-in's convention
+
+Report build/reports/esc142.txt; scratch build/agent_esc142/. No new MATCH; 9 of 14 assigned improved, none lost.
+
+1. **Check the SetHelp 0xCA090 call's register set-up before tuning the help-bar stores.** The shared
+   `SS_CA090` stand-in in harness/frontend/screens/screen_standins.h (body: `help->text + ... + this` in one
+   expression after a clobber) came out as this=EDI, help=EAX in the screens_002, C_vt_003ABEDC,
+   C_vt_003ABEE4 and C_vt_003ABF44 builds (the game: this=EAX `mov eax,0x550c38`, help=EBX
+   `mov ebx,0x46889c`). The body of C_vt_003ABE9C.drv.cpp's own stand-in (`this` used first and dead, help
+   used last after two clobbers) gives this=EAX, help=EBX; it is now the opt-in `SS_CA090_HELPEBX` branch of
+   the shared stand-in (the default branch is unchanged for the other drivers, online_003 among them). On in
+   seven drivers: 0x80290 180 -> 59, 0x77DC0 185 -> 96, 0x722C0 97 -> 62, 0x74750 204 -> 171, 0x7BE00
+   156 -> 149, 0x71000 151 -> 145, 0x72810 123 -> 122, 0x82350 205 -> 202, 0x74C60 956 -> 952; no other
+   function of those TUs moved. In two TUs (C_vt_003ABEDC 0x72810, screens_021 0x82350) it gives this=EAX
+   but help on the STACK (`push 0x46889c`), still not the game's: the game re-zeroes EBX after the call
+   (`xor ebx,ebx` at 0x7289E), i.e. the original SetHelp does not preserve EBX; keeping `this` live to the
+   end of the stand-in made both worse (131, 204). Open: a stand-in that clobbers EBX.
+2. **The help-text local (esc141 rule 3) helps where the game loads the text first, and not elsewhere.**
+   With the right convention it took 0x813B0 32 -> 28 (its help block now matches), 0x722C0 62 -> 54 (the
+   game stores text BEFORE pos there, `mov [0x46889c],eax` ahead of `push 0x4688a0`; the local form gives
+   that too, the block is down to two temp registers), 0x87DE0 128 -> 115, 0x80290 59 -> 53,
+   0x71000 145 -> 128 (moviegains: it already stored pos, text, count but read the text inline).
+   It made 0x72810 193 (it lost the `and esp,-8` frame), 0x7BE00 150, 0x74750 177 (pos, text, count with a
+   text that is already a local `b`) and 0x82350 204 worse: reverted. So try it per site, keep by score.
+3. Help blocks with the constant `kFeBlankText` (C_vt_003ABE4C 0x707E0/0x70400/0x6FDA0, flow_003's
+   OpenSaveFlows in 0x64580) already match block for block; those functions differ elsewhere (0x707E0: the
+   SetHelpOne `b` bool/int merge item; 0x64580: epilogue tail duplication).

@@ -10,6 +10,7 @@ extern int g_language;               // 0x0045B9BC (audio/musicplayerdata.h pull
 #define SS_D4700
 #define SS_E9DA0                        // 0xE9DA0 (Show 0x82350, p458_fe)
 #define SS_CA090                        // 0xCA090 SetHelp
+#define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #include "screen_standins.h"
 #define P23_ICONSETUP                   // 0xCB470 C_vt_003AB5B0::Setup
 #include "p23_standins.h"

@@ -321,6 +321,26 @@ bool C_vt_003AB480::Show(int mode)
 #ifdef SS_CA090
 // 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX (kept in ESI), help=EBX, width=XMM0, list and b on the
 // stack, ret 8.
+#ifdef SS_CA090_HELPEBX
+// esc142 opt-in: `this` used first and dead, help live across the clobbers. In some drivers the body
+// below gives this=EDI, help=EAX instead (screens_002 0x722C0); this one keeps this=EAX, help=EBX (the
+// body of C_vt_003ABE9C.drv.cpp's own stand-in).
+void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
+{
+    CONV_STACK(list);
+    CONV_STACK(b);
+    SS_NEED();
+    g_ssF[11] = width;
+    g_ssSink[0] = (int)this + m_layer;
+    int x = g_ssSink[1] + 1;
+    int y = g_ssSink[1] + 2;
+    g_ssClob();
+    g_ssSink[2] = x + (int)list + b;
+    g_ssSink[3] = y + (int)help->text;
+    g_ssClob();
+    g_ssSink[4] = x + y + (int)help;
+}
+#else
 void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, int b)
 {
     CONV_STACK(list);
@@ -332,7 +352,8 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssClob();
     g_ssSink[3] = (int)help + (int)this;
 }
-#endif
+#endif // SS_CA090_HELPEBX
+#endif // SS_CA090
 
 #ifdef SS_FINDVEHICLE
 // 0x157720 FindVehicleIndex: cdecl (CgsID on the stack), caller-pop.

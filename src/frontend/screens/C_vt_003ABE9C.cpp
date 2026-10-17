@@ -9,7 +9,7 @@
 
 extern CFeHelpText g_fe_46889C;         // 0x0046889C
 
-// FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z (NONMATCHING same instructions; the list/items Setup LEAs: game list=ECX early and items=EAX late, ours both early with EAX/ECX swapped, and the last item's two flag stores land after the pushes; tried: list/items locals at the top or mid-way, list stores moved late, forceinline Setup wrapper, help store order, no cursor cast; suspect: scheduling/regalloc tie also seen in look-alike 0x85170; best score 32 with the driver's own SetHelp stand-in this=EAX help=EBX)
+// FUNCTION: 0x000813b0 ?ExtrasListOpen@@YG_NPAUCExtrasList@@@Z (NONMATCHING same instructions; the list/items Setup LEAs: game list=ECX early and items=EAX late, ours both early with EAX/ECX swapped, and the last item's two flag stores land after the pushes; tried: list/items locals at the top or mid-way, list stores moved late, forceinline Setup wrapper, help store order, no cursor cast; suspect: scheduling/regalloc tie also seen in look-alike 0x85170; best score 28 with the driver's own SetHelp stand-in this=EAX help=EBX; the help block matches since esc142's help-text local)
 // Opens the list on the entry in m_cursor: five text rows, the title, the fader and the help line.
 bool __stdcall ExtrasListOpen(CExtrasList *list)
 {
@@ -46,8 +46,9 @@ bool __stdcall ExtrasListOpen(CExtrasList *list)
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x105, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    g_fe_46889C.text = g_textBank->strings[1776];
+    const unsigned short *help = g_textBank->strings[1776];   // esc142: read first, stored between pos and count
     g_fe_46889C.list.pos = 0;
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     Func_816D0(view->m_cursor);

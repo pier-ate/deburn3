@@ -7,6 +7,7 @@
 #define SS_D4700
 #define SS_C4AC0
 #define SS_CA090
+#define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #define SS_FINDVEHICLE
 #include "screen_standins.h"
 #include "frontend/femode.h"

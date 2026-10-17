@@ -4,6 +4,7 @@
 #define SS_PLAY
 #define SS_POLL
 #define SS_CA090
+#define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #define SS_PROMPTTEXTS
 #include "screen_standins.h"
 #include "frontend/p17_fe.h"

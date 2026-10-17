@@ -8,6 +8,7 @@
 #define SS_REFRESH
 #define SS_F0EA0
 #define SS_CA090
+#define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #include "screen_standins.h"
 #include "frontend/online/screens_C_vt_003ABF34.h"
 #include "frontend/C_vt_003AB5C8.h"

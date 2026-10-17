@@ -196,8 +196,9 @@ bool CCarUnlockScreen::Show(CgsID car, int colour, int kind)
     g_widgetMgr.m_w0000.FadeTo(-1.0f);
     g_widgetMgr.m_w0000.Func_BA1C0(-1.0f);
 
+    const unsigned short *help = g_textBank->strings[nameId];   // esc142 help-bar form
     g_fe_46889C.list.pos = 0;
-    g_fe_46889C.text = g_textBank->strings[nameId];
+    g_fe_46889C.text = help;
     g_fe_46889C.list.count = 1;
     g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     g_widgetMgr.m_w0D80.Func_D4700(0, 3);

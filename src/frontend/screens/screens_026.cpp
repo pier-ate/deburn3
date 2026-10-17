@@ -402,8 +402,9 @@ void C_vt_003ABE3C::Slot0()
         view->m_48 = g_feFlag_55927D;
         if (view->m_48) {
             RawAt<short>(&g_widgetMgr.m_w0A98, 0x24) = 0xC1;
-            g_fe_46889C.text = g_textBank->strings[0xC1];
+            const unsigned short *help = g_textBank->strings[0xC1];   // esc142 help-bar form
             g_fe_46889C.list.pos = 0;
+            g_fe_46889C.text = help;
             g_fe_46889C.list.count = 1;
             g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
         } else {

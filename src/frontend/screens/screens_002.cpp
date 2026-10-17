@@ -69,8 +69,9 @@ bool C_vt_003AC054::Open(bool canRestart, bool b)
     g_widgetMgr.m_w0A7C.Refresh();
     g_widgetMgr.m_w5AD0.Show(mode);
     if (g_fe_5A3759) {
-        g_fe_46889C.text = g_textBank->strings[0x546];
+        const unsigned short *help = g_textBank->strings[0x546];   // esc142 help-bar form
         g_fe_46889C.list.pos = 0;
+        g_fe_46889C.text = help;
         g_fe_46889C.list.count = 1;
         g_widgetMgr.m_w0D08.SetHelp(&g_fe_46889C, 80.0f, &g_fe_46889C.list, 0);
     }

@@ -8,6 +8,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_CA090
+#define SS_CA090_HELPEBX                // esc142: keeps SetHelp's this=EAX, help=EBX
 #include "screen_standins.h"
 #define FE_STANDIN_MENUACCEPT
 #include "../fe_standins.h"
