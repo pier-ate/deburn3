@@ -812,7 +812,7 @@ void Func_125E20(CVehicle *car)
         spin = vF / radius;
         spin = MinF(spin, 999.0f);
         float slip = vF - roll;
-        float len = sqrtf(vR * vR + slip * slip);
+        float len = Sqrt(vR * vR + slip * slip);
         if (roll == 0.0f)
             roll = 1e-6f;
         if (len == 0.0f)

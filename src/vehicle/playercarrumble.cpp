@@ -2396,7 +2396,7 @@ void CVehicle::Func_1239C0()
             int b = id & 0xFF;
             if (b <= 0x14 || (char)b == 0x26)
                 *(unsigned short *)(W + 0xB0) = id;
-            float len = sqrtf(MvpDot3(dir, dir));
+            float len = Sqrt(MvpDot3(dir, dir));
             *(CVec4 *)(W + 0x10) = MvpAdd(top[w], dir * (dist / len));
             *(float *)(W + 0x64) = (topY[w] - dist) + *(float *)(W + 0x50);
         } else {
@@ -2583,7 +2583,7 @@ void CVehicle::Func_123FD0(float dt)
     }
     float s = MvpSinPoly(CarAt<float>(this, 0x1164) * -0.017453292f);
     float c2 = 1.0f - s * s;
-    float cs = sqrtf(c2 >= 0.0f ? c2 : 0.0f);
+    float cs = Sqrt(c2 >= 0.0f ? c2 : 0.0f);
     char st = CarAt<char>(this, 0x215);
     bool driven = st == 1 || st == 2 || st == 3;
     for (int w = 0; w < n; w++) {
@@ -2607,7 +2607,7 @@ void CVehicle::Func_123FD0(float dt)
             r -= 6.2831855f;
         float sa = MvpSinPoly(r);
         float q = 1.0f - sa * sa;
-        float ca = sqrtf(q >= 0.0f ? q : 0.0f);
+        float ca = Sqrt(q >= 0.0f ? q : 0.0f);
         if (r > 1.5707964f || r < -1.5707964f)
             ca = -ca;
         float sy = 0.0f, cy = 1.0f;

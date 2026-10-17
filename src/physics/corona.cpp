@@ -2746,7 +2746,7 @@ void SFxFireSys::Func18AB50(const CVec4 *p, const CVec4 *up, const CVec4 *vel)
         CVec4 w, q;
         w = RandVec4InRange(rng, &rangeD);
         q = RandPointInRange(rng, &rangeA);
-        float len = sqrtf(FxDot3(q, q));
+        float len = Sqrt(FxDot3(q, q));
         float r = FxRand(rng);
         CVec4 s;
         s.v = _mm_add_ps(rangeC.base.v, _mm_mul_ps(rangeC.scale.v, _mm_set1_ps(r)));
@@ -3099,7 +3099,7 @@ void SFxHitCar::Func_187E40(int fxArg, const void *tblArg)
     const SFxSurface *surf = FxSurface(*(unsigned char *)(car + 0x190));
     CVec4 vel;
     vel.v = ((const CPlayerCar *)car)->VelocityAt(&A).v;
-    float speed = sqrtf(FxDot3(vel, vel));
+    float speed = Sqrt(FxDot3(vel, vel));
     char flag = car[0x210];
     if (!*((const char *)surf + 0xD))
         return;

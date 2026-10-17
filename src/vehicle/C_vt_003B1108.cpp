@@ -1190,7 +1190,7 @@ void CVehicle::Func_109560(float dt)
     float len2 = b->m_w.Dot(b->m_w);
     if (len2 > 10000.0f) {
         b->m_w.Normalise();
-        float k = (1.0f / sqrtf(len2)) * 100.0f;
+        float k = (1.0f / Sqrt(len2)) * 100.0f;
         b->m_w *= k;
         b->m_L *= 0.95f;
     }

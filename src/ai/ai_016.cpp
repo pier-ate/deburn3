@@ -1158,7 +1158,7 @@ void CAIPlanner::UpdateTarget()
     const CVec4 *carPos = (const CVec4 *)(*(const char *const *)(car + 0x204) + 0x30);
     CVec4 d;
     d.v = _mm_sub_ps(m_200.v, carPos->v);
-    float len = sqrtf(d.x * d.x + d.y * d.y + d.z * d.z);
+    float len = Sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
     if (g_aiTuning.m_distUpdateTargetPos > len)
         force = true;
     CRoadSeg *s = seg;
