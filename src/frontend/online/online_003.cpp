@@ -5,7 +5,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 
-// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@ (NONMATCHING: annotated as matching but the harness differs (drift check 2026-10-04; never matched at its last edit, tools/driftbisect.py))
+// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@ (NONMATCHING only scheduling in the item block: the game computes `lea ecx,&m_items` after the item-1 text load (ours after item 0) and stores item 4's two flag bytes before the g_fe_57C390 compare (ours after); esc160: the late pushes were the alignment mode (ONL_SETUP_F0EA0_NEED: Setup is W; the driver calls Activate from a provider, as the game's aligned flow states do): 85 -> 29; count-1 read through this, stored through list: 29 -> 15; best score 15)
 // Called (this on the stack) by the online flow states 0x6E90A, 0x6EA8D and 0x6EAE1. Logs the
 // buddy client in with the default persona and leaves any lobby game still open.
 bool COnlineScreen3ABDFC::Activate()
@@ -40,8 +40,9 @@ bool COnlineScreen3ABDFC::Activate()
         m_items[5].enabled = false;
         m_items[5].highlight = false;
     } else {
-        m_list.pos = 0;
-        m_list.count--;
+        int count = m_list.count - 1;
+        list->pos = 0;
+        list->count = count;
     }
     g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, kScreenWidth, false);
 

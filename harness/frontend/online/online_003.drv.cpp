@@ -10,6 +10,8 @@ unsigned char g_fe_57C390;
 #define ONL_WIDGETS
 #define ONL_SHOW_C6690
 #define ONL_SETUP_F0EA0
+#define ONL_SETUP_F0EA0_NEED
+#include "common/align.h"
 #define ONL_LOBBY
 #define ONL_BUDDY
 #define ONL_LEAVEGAME
@@ -20,17 +22,17 @@ void COnlineScreen3ABDFC::Slot0() { g_onlSink[24] = m_state; }
 void COnlineScreen3ABDFC::Slot1() {}
 COnlineScreen3ABDFC g_screen4BC0;
 
-// esc158: the game activates this screen from three flow states (0x6E90A, 0x6EA8D, 0x6EAE1); a second site.
-__declspec(noinline) void ActivateFromFlow(int *state)
+// esc160: the game activates this screen from flow states that are aligned and align for the call (0x6E730
+// realigns, 0x6EA50 pads); a provider like them.
+__declspec(noinline) void ActivateFromFlow()
 {
-    state[6] = 0;
-    g_onlSink[26] = g_screen4BC0.Activate();
+    ALIGN_PROVIDER();
+    if (g_screen4BC0.Activate())
+        g_onlSink[25] = 1;
 }
 
 extern "C" __declspec(dllexport) bool HarnessEntry()
 {
-    ActivateFromFlow((int *)&g_onlSink[0]);
-    if (g_screen4BC0.Activate())
-        g_onlSink[25] = 1;
+    ActivateFromFlow();
     return true;
 }

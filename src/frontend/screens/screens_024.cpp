@@ -53,19 +53,18 @@ void C_vt_003ABFE4::Slot0()
         At<CFeListPos>(this, 8).Next();
 }
 
-// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@ (NONMATCHING this=EBX and everything else match; the game stores the three pointers' bases (lea esi/ebp, mov edi,table) after the phase store, here they are scheduled before the jne; tried: locals before/after SetCurrentScreen, pointer-walk loop, index loop, uninitialised-then-assigned locals, table-pointer loop (68); esc117: the Func_85880 call now = game (push 0; mov eax,ebx), 36 -> 30; tried: g_fe_391C8C[10 + i] (the same .rdata table) for kValues (30); suspect: shrink-wrapping of the pushes past the inline SetCurrentScreen; best score 30)
+// FUNCTION: 0x00085700 ?Activate@C_vt_003AC0E0@@
+// esc160: the entry pushes need an aligned entry (SS_R7B NEED stand-ins + a provider caller in the driver, as
+// the game's 0x6B380 pads for it); then the indexed loop gives the game's edi/ebp/esi order.
 // Activation (this in EBX; called from the flow state at 0x6B590): formats the three numbers,
 // counts the connected pads and opens the title and widgets.
 bool C_vt_003AC0E0::Activate()
 {
-    UTF16 *text;
-    UTF16 **ptrs;
     SetCurrentScreen(this);
 
-    text = &At<UTF16>(this, 0x80);
-    ptrs = &At<UTF16 *>(this, 0x94);
     for (int i = 0; i < 3; i++) {
         int value = kValues[i];
+        UTF16 *text = &At<UTF16>(this, 0x80 + i * 6);
         UTF16 *dst = text;
         if (value < 0) {
             UTF16 sign = g_minusSign;
@@ -73,8 +72,7 @@ bool C_vt_003AC0E0::Activate()
             *dst++ = sign;
         }
         IntToWStr(dst, value, 0, 0);
-        *ptrs++ = text;
-        text += 3;
+        At<UTF16 *>(this, 0x94 + i * 4) = text;
     }
 
     char active = 0;

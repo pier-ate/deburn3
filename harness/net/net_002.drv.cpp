@@ -50,6 +50,7 @@ static int g_passArr[8];
 static int g_passN;
 void FeViewPassA(CFeViewRecord *rec)
 {
+    ALIGN_NEED();
     g_clob();
     int *p = g_passArr;
     for (int n = g_passN; n; n--, p++) { g_clob(); *p = n; }
@@ -57,7 +58,8 @@ void FeViewPassA(CFeViewRecord *rec)
     g_sink2 += rec->m_2C;
 }
 // 0x41EC0: record in ESI
-void FeViewPassB(CFeViewRecord *rec) { g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
+// esc160: 0x41480 and 0x41EC0 are NEED in the game (0x42AD0 pads for them), so FeEndView is NEED too.
+void FeViewPassB(CFeViewRecord *rec) { ALIGN_NEED(); g_clob(); g_sink2 = (int)rec; g_clob(); g_sink2 += rec->m_2C; }
 void FeReleaseHandle(void *handle) { g_sink2 = (int)handle; g_clob(); }
 PIN_FUNC(FeReleaseHandle);
 void Present2D() { g_clob(); g_sink2 = 1; }
@@ -81,10 +83,13 @@ extern "C" void __stdcall D3DDevice_SetPalette(unsigned long stage, D3DPalette *
 }
 PIN_FUNC(D3DDevice_SetPalette);
 
-PIN_FUNC(FeEndView);   // the game stores its address as a sprite draw callback (C_vt_003AB4D0), so it keeps the declared stack convention
+// The game stores FeEndView's address as a sprite draw callback in aligned-mode code (C_vt_003AB4D0), so it
+// keeps the declared stack convention and gets an aligned entry (R7c; esc160: saves EBX at entry).
+void *volatile g_feEndViewTaken;
 extern "C" __declspec(dllexport) void HarnessEndView(int a, const CFeBounds *b)
 {
-    FeEndView(a, b);
+    ALIGN_TAKE(g_feEndViewTaken = (void *)&FeEndView);
+    ((void (*)(int, const CFeBounds *))g_feEndViewTaken)(a, b);
 }
 
 // Panel draw callback dependencies.

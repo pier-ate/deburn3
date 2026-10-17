@@ -10,6 +10,7 @@
 #include "world/envlight.h"
 #include "assets/idlist.h"
 #include "game/racers.h"
+#include "core/conv.h"
 #include "race/playerflow.h"
 #include "render/graphicsmgr.h"
 #include "audio/soundmgr.h"
@@ -210,7 +211,9 @@ CEnvHeader &CEnvHeader::operator=(const CEnvHeader &o)
 
 // The game calls CVec4::Normalise out of line here; inline_depth(0) reproduces that.
 #pragma inline_depth(0)
-// FUNCTION: 0x00188cf0 (NONMATCHING only the push esi placement: the game pushes ESI in the entry block after the first owner compare, ours sinks it past the owner chain (shrink-wrap); body otherwise identical; tried: lea hoisted, local owner, field order, switch, nested else, pointer select, ref dir, chained 1.0 stores, local-class helper (not inlined under inline_depth 0); suspect: the owner chain was an inlined helper (needs inline_depth>0 with Normalise kept out of line) or unexplained lazy-save placement; esc158: a second driver site (0x1AAB67) changed nothing; the game frame is aligned (alignscan mode=ALIGNED, ltcg-matching "esc158"), so next try ALIGN_NEED in the Update/flare stand-ins or a NEED callee here; best score 12)
+// FUNCTION: 0x00188cf0
+// esc160: the entry push esi needs an aligned entry: the function is NEED (CONV_ALIGN_NEED, a deleted 8-aligned
+// temporary) and its game caller 0x14D80 is aligned and aligns for it (the driver's EnvResetProvider).
 void CEnvironment::ResetLighting()
 {
     if (g_localOwnerId == 0)
@@ -219,6 +222,7 @@ void CEnvironment::ResetLighting()
         g_3FA66C = 2;
     else
         g_3FA65C = 2;
+    CONV_ALIGN_NEED(); // deleted 8-aligned temporary: 0x14D80 (aligned) aligns for this call (esc160)
     m_14C = false;
     m_13C = false;
     CVec4 *dir = (CVec4 *)((char *)this + 0x80);

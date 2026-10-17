@@ -16,7 +16,9 @@ void CFeSpriteSetup::SetupPanel(const CVec2 *anchor, const CVec2 *pivot, const C
     draw = DrawFePanel;
 }
 
-// FUNCTION: 0x000fac70 (NONMATCHING only the EBX save differs: the game pushes EBX at entry, ours pushes it lazily around the FeViewPassA/B calls; the six explicit bounds stores and the escaped g_feViewPasses/g_feViewRecord/g_feView in the driver fixed everything else; tried: memcpy, struct copy, nested ifs, aligned PassA stand-in; suspect: shrink-wrapping (Lazy saves, unexplained); best score 20)
+// FUNCTION: 0x000fac70
+// esc160: the entry push ebx needs an aligned entry: FeViewPassA/B are NEED (ALIGN_NEED in their stand-ins) and
+// the address is taken in aligned code (ALIGN_TAKE in the driver), as C_vt_003AB4D0 does in the game.
 void FeEndView(int unused, const CFeBounds *bounds)
 {
     CFeViewRecord *rec = g_feViewRecord;

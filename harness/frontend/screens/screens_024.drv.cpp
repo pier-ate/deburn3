@@ -6,6 +6,7 @@
 #define SS_SETTEXT
 #define SS_REFRESH
 #define SS_D4700
+#define SS_R7B      // esc160: SetText/Refresh/Func_D4700 are NEED, so Activate is NEED (0x6B380 pads for it)
 #include "screen_standins.h"
 #include "cg1/wstring.h"
 #include "frontend/menudesc.h"
@@ -109,6 +110,13 @@ void C_vt_003ABFE4::Slot1() { g_ssClob2(); }
 C_vt_003AC0E0 g_s0E0;
 C_vt_003ABFE4 g_sFE4;
 
+// esc160: the game's caller 0x6B380 realigns (`and esp,-8`) and pads for Activate: a provider like it.
+__declspec(noinline) bool ActivateFromProvider()
+{
+    ALIGN_PROVIDER();
+    return g_s0E0.Activate();
+}
+
 extern "C" __declspec(dllexport) bool HarnessEntry(int n)
 {
     CScreen *s = &g_s0E0;
@@ -118,7 +126,7 @@ extern "C" __declspec(dllexport) bool HarnessEntry(int n)
         return false;
     }
     if (n == 1)
-        return g_s0E0.Activate();
+        return ActivateFromProvider();
     if (n == 2) {
         g_s0E0.Func_85AC0();
         return false;

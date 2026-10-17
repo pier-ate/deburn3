@@ -236,20 +236,25 @@ bool SetFlareTextures(CTexture *tex, int arg, void *tex2)
     return true;
 }
 
-// 0x1AAB67: the game's second ResetLighting site (after the race-start resets).
-__declspec(noinline) void EnvResetAtRaceStart()
+// 0x14DED: the game's ResetLighting caller 0x14D80 is in stack-alignment mode and aligns for the call
+// (alignscan: caller 0x14D80 ALIGNED, at-this-call=A), so ResetLighting is AE and saves ESI at entry (esc160).
+// This helper is NEED (a W leaf) and called from a provider, so it is AE too.
+__declspec(noinline) void EnvResetFromAlignedCaller()
 {
-    g_sink3 = 0x18;
-    g_environment.ResetLighting();
-    g_sink3 = 0;
+    g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
+    AlignNeedLeaf0();
+}
+__declspec(noinline) void EnvResetProvider()
+{
+    ALIGN_PROVIDER();
+    EnvResetFromAlignedCaller();
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry(CEnvHeader *src, float dt)
 {
-    EnvResetAtRaceStart();
     g_screenFade.Update();                  // 0x17FAF4: mov eax,ebx
     g_sink = g_environment.LoadStep();      // 0x149D8: mov ebx, 0x60e040
-    g_environment.ResetLighting();          // 0x14DED: mov edi, 0x60e040
+    EnvResetProvider();
     g_environment.Update(dt);               // 0x1AA7B7: push dt; mov ebx, 0x60e040
     g_environment.DrawEffect();             // 0x1AE46A
     g_environment.DrawEffectsAndFlare();    // 0x1AE3E5

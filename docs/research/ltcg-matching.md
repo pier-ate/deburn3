@@ -5303,6 +5303,36 @@ Report build/reports/esc158.txt; labs build/agent_esc158/lab*.cpp; survey script
   register-allocation difference, not save placement. In high-score functions (0xA6140 85, 0xCE140 136: ours
   pushes 2 registers where the game pushes 1) a late push is usually a missing or extra variable in the body.
 
+## esc160: the alignment fix for late pushes needs both halves
+
+Report build/reports/esc160.txt. The esc158 rule applied to the --pushlate-any list: +5 MATCH.
+
+- **An aligned entry needs two things: the function is NEED, and an aligned caller aligns for it.** R7b: a
+  callee is AE only if an AE (or provider) caller makes an aligned call to it, and callers align only for NEED
+  callees (W itself, or a direct call to a W). So check both in the game: `alignscan.py 0x<va> --callers`
+  shows whether a caller aligns for it (`realign8`/`ebp8` callers, `pad=yes`); `alignscan.py 0x<callee>
+  --callers` with `pad=yes` rows says which callee is W/NEED. Then in the harness: ALIGN_NEED in that callee's
+  stand-in (or CONV_ALIGN_NEED in the body when no callee explains it) AND call the target from an aligned
+  driver helper (`noinline` helper with ALIGN_PROVIDER(), or a NEED helper called from a provider). Either half
+  alone changes nothing (0x188CF0: CONV_ALIGN_NEED alone 12, provider alone 12, both MATCH).
+- Cases: CEnvironment::ResetLighting 0x188CF0 12 -> MATCH (CONV_ALIGN_NEED: no callee explains it, Normalise
+  0x11640 is 16-class; caller 0x14D80 aligned); C_vt_003AB538::Release 0xD1440 19 -> MATCH (CFeTexDict::Free
+  0x1C68C0 stand-in ALIGN_NEED; its callers pad); FeEndView 0xFAC70 20 -> MATCH (FeViewPassA/B 0x41480/0x41EC0
+  NEED: 0x42AD0 pads for both; the address is taken in aligned code, so ALIGN_TAKE instead of PIN_FUNC, R7c);
+  C_vt_003AC0E0::Activate 0x85700 30 -> 6 (SS_R7B) -> MATCH (indexed loop); DrawHudCarTags 0x18EE10 56 -> MATCH
+  (HudBeginBatch 0x1C72F0 NEED: 0x1AD00/0x20B30 pad for it; caller 0x1AE340 realign8); NameEntryActivate
+  0x7A4F0 49 -> 25 -> 8; COnlineScreen3ABDFC::Activate 0xA6140 85 -> 29 -> 15 (ONL_SETUP_F0EA0_NEED, esc98's
+  "Setup is W").
+- **Once the frame is aligned, the rest of a high score is often small.** The late push moves every later
+  instruction; 0x85700, 0x7A4F0 and 0xA6140 were 30-85 and dropped to 6-29 with no source change. Fix the
+  alignment first, then read the remaining blocks (blockdiff.py).
+- **Not alignment:** 0xA0BF0 (pushes already at entry; the pushlate flag comes from a tail register choice),
+  0x6AAC0 (pad present in ours; a CSE'd zero), 0x15790 (alignscan mode=MIS: a constructor loop unrolled in the
+  game, a loop in ours), 0x1C8510 (aligned caller added: 120 unchanged; frame 0x1C vs 0x14, a body difference),
+  0x175190 (leaf, no calls), 0x13B270 (MIS), 0x15C070 (realign16, not AE).
+- Second driver sites that only existed for the site lever (esc156/esc158) were replaced by the aligned
+  callers (0x188CF0, 0xD1440, 0xA6140).
+
 ## esc155: dead stores to stack locals
 
 Three online functions keep stores into stack slots that nothing reads; our sources dropped them. Two different
@@ -5412,3 +5442,48 @@ Ten near-misses (score 19-53); no new MATCH, four improved. Evidence is the tryf
   every exit stays shrink-wrapped in ours, esc23 "Lazy saves" still open); a second driver call site for
   CBoostBar::Update 0x17A480 (game 2 sites, callsiteaudit at-risk, but no push-late shape: 48 -> 48, as esc156
   predicts); string locals loaded before the g_eaTrax stores in 0x1530D0 (the compiler sinks them again, 50).
+
+## esc161: large functions (two front-end functions with a bigger budget)
+
+Report build/reports/esc161.txt; variant files and generators build/agent_esc161/ (gen.py applies a JSON list of
+text substitutions to a base copy of the function and writes a `tryfn.py --variants` file; mkp.py / mkt2.py are
+the generators used here). Results: Func_C0960 0xC0960 (carstats, the showroom intro camera) 191 -> 58,
+C_vt_003AB480::Show 0xC4AC0 626 -> 364 (instruction count 697 -> 715 = the game's). No MATCH; nothing lost.
+
+**Method that worked.** Read the full aligned diff once (`harness.py --show --full --only`, to a file under
+build/), list every differing region by cause, then test several hypotheses per build with `tryfn --variants`
+(three to six variants per run, about a minute each). Ghidra's pseudo-C was decisive for one semantic error (the
+Lerp argument order). Fix causes in order of the regions they touch, re-read the full diff after each kept change:
+a fix early in the function often moves later registers (Show's per-case `extra = 0` changed the footer's whole
+register set).
+
+Rules found:
+- **Product read from its slot = a named copy.** After `call 0x116E0` (CMatrix::operator*, hidden slot) the game
+  reads the product with `movaps xmm0,[esp+k]` (the slot), ours with `movaps xmm0,[eax]` (the returned pointer):
+  `cam = cam * r2;` reads through EAX; `CMatrix r = cam * r2; cam = r;` reads the slot (the matched Fill 0x15E060
+  writes it so: `CMatrix r = b * rot; b = r;`). In 0xC0960 it also gave the game's frame size (0x37C -> 0x33C).
+  Check the callers of a hidden-slot callee with `xbedis --callers` and the instruction after each call: both
+  forms exist in the game (0xC05FB/0xF34C0 through EAX, 0x15E221/0xFF8E9 from the slot).
+- **A load scheduled before inline asm was written before it.** MinF/ClampF are asm blocks; the game loads
+  `b[2]` (`movss xmm3,[edi+0xe88]`) before the MinF slot stores and adds it after, so the source reads it into a
+  local before the MinF call (`float bz = b[2]; ... m = MinF(..); y = m + bz;`), 191 -> 124 -> 72 in three cases.
+- **Constant-zero register = a variable assigned 0 per path.** Show's game code re-zeroes EBX (`xor ebx,ebx`)
+  after FeSplitTitleText and after the row loops, even where EBX was already 0 (case 12, after a loop that compared
+  against BX): that is a fresh `extra = 0;` at the end of each case, and the compiler then uses that register for
+  the case's other zero stores (`mov [esi+0x64],ebx`). With one `extra = 0` at the top, extra was spilled and the
+  zero went to EDI: per-case assignments 545 -> 438 and the footer's `test ebx,ebx` / `push ebx` / `[esi+4],ebx`
+  now match.
+- **A position built twice.** FeTitleLine's shrink reloads `kCentreA` after SetPromptText and the game keeps `y`
+  in a stack slot (`movss [esp+0x18],xmm1` in both arms): the pivot/position are constructed again in the shrink
+  block (block-scoped locals for the call, new ones after), not one pair of locals reused: 438 -> 364.
+- `CVec2 size = (*slot)->size;` + `(*slot)->size = size;` (integer struct copies, a `*slot` reload before the pos
+  store) instead of a sprite local and a two-float constructor: 626 -> 614.
+- A call result passed as an argument after constant pushes in the game (`call AddTime` before `push 0;
+  push str`) = the result was a local first (`s = AddTime(t); BuildRow(i, s, ...)`): 614 -> 594.
+
+Open (recorded in the NONMATCHING notes): 0xC0960's four Lerp result temporaries get frame slots in the reverse
+order of the game's (case 0 at the highest address in the game, lowest in ours; named locals, a wrapper, `.v`
+copies and reordered cases do not change it) and its case-3 zero stays live in XMM2 across the Lerp/StartFlash
+calls (both callees leave XMM2 alone, real bodies), which breaks the shared `m_ec = 0` tail; Show's entry zero
+(EDI vs EBX), and the title loop's text[i], which the game reloads at every use (three loads, one with no call in
+between) while ours caches it: the game behaves as if `text` were globally escaped.

@@ -1,6 +1,7 @@
 // Stand-ins for the callees of src/vehicle/vehicle_012.cpp that live in other TUs.
 #include "common/pin.h"
 #include "core/conv.h"
+#include "common/align.h"
 #include "cg1/twod.h"
 #include "fx/fxtypes.h"
 
@@ -24,7 +25,8 @@ void Set2DState8F(bool enable)
     g_s = enable;
     g_clob(6);
 }
-void HudBeginBatch() { g_clob(1); }
+// 0x1C72F0: NEED in the game (0x1AD00 and 0x20B30 pad for it; esc160).
+void HudBeginBatch() { ALIGN_NEED(); g_clob(1); }
 void HudEndBatch() { g_clob(2); }
 void Flush2D() { g_clob(3); }
 // 0x1C82E0 and 0x1C83D0: index=ESI.

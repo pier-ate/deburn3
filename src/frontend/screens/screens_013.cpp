@@ -46,7 +46,20 @@ void COption::InitAction(int textId, char b, int c)
     m_04 = 0;
 }
 
-// FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z (NONMATCHING instruction stream matches up to callee-saved push placement: the game pushes esi/edi at entry before the first compare (esi then carries the g_textBank loads), ours shrink-wraps esi after the compare and edi around the Refresh call (edx for the text-bank loads); same unexplained lazy-save placement as 0xAB850; tried: __stdcall, early local for the Refresh widget pointer)
+// A menu body's fields in the order InitAction (0x7A4B0) stores a COption's.
+static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, void *items, unsigned char style,
+                               unsigned char kind)
+{
+    body->title = title;
+    body->items = items;
+    body->style = style;
+    body->kind = kind;
+    body->m_0e = 0;
+    body->m_10 = 0;
+    body->m_04 = 0;
+}
+
+// FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z (NONMATCHING only the first body's name[0] load: ours hoists it above the two header stores, the game loads it after the title (6 operands); esc160: the entry pushes were the alignment mode (the driver now calls it from a provider, as the game's aligned 0x6C700 does: 49 -> 25), the SetMenuBody helper and m_4c before Func_CD7F0 25 -> 8; tried: helper param order items-first, title local, separate title/items locals (all 8); suspect: the header written through something the scheduler can't see past (an inline method, a pointer); best score 8)
 // Makes the name entry screen (g_screenMgr+0x3194) the current one: allocates the two name
 // buffers, fills them with the first two player names and sets up the three-body menu.
 bool __stdcall NameEntryActivate(void *screen)
@@ -76,32 +89,11 @@ bool __stdcall NameEntryActivate(void *screen)
     CopyName(view->name[1], g_playerNames[1], 9);
     view->header.count = 0;
     view->header.columns = 3;
-    SMenuBody *body = &view->body[0];
-    body->title = g_textBank->strings[420];
-    body->items = view->name[0];
-    body->style = 1;
-    body->kind = 1;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    body = &view->body[1];
-    body->title = g_textBank->strings[421];
-    body->items = view->name[1];
-    body->style = 1;
-    body->kind = 1;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
-    body = &view->body[2];
-    body->title = g_textBank->strings[286];
-    body->items = 0;
-    body->style = 0;
-    body->kind = 0;
-    body->m_0e = 0;
-    body->m_10 = 0;
-    body->m_04 = 0;
+    SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
+    SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
+    SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);
     g_widgetMgr.m_w0B9C.Func_EF170(&view->header, 240.0f, &view->body[0]);
-    g_widgetMgr.m_w0F40.Func_CD7F0();
     view->m_4c = 0;
+    g_widgetMgr.m_w0F40.Func_CD7F0();
     return true;
 }

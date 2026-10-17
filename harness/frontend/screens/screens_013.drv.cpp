@@ -42,9 +42,16 @@ COption g_items[8];
 extern bool g_flag;
 bool g_flag;
 
+// esc160: the game's caller 0x6C700 is aligned and aligns for this call; a provider like it.
+__declspec(noinline) void NameEntryFromProvider()
+{
+    ALIGN_PROVIDER();
+    NameEntryActivate(&g_screenMgr.m_s3194);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry()
 {
     g_items[0].InitAction(0x3C9, 0, 0);
     g_items[1].InitAction(0x3F9, !g_flag, 0);
-    NameEntryActivate(&g_screenMgr.m_s3194);
+    NameEntryFromProvider();
 }

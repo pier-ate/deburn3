@@ -150,7 +150,9 @@ void __stdcall DrawResultTags(CRaceResults *results, int view)
     }
 }
 
-// FUNCTION: 0x0018ee10 (NONMATCHING only the prologue/epilogue: original pushes ebx/ebp/esi/edi before the first branch, ours shrink-wraps and duplicates the epilogue; tried: early return, do-while, while, begun declared inside, no local count, count read before the session test, end-batch block outside the session if, function-scope i/car/id; all canonicalise to the same code; suspect: lazy-save heuristic, see rules esc23; best score 56)
+// FUNCTION: 0x0018ee10
+// esc160: the entry pushes need an aligned entry: HudBeginBatch 0x1C72F0 is NEED (ALIGN_NEED in its stand-in)
+// and the driver calls this from a provider, as the game's realigning 0x1AE340 does.
 void __stdcall DrawHudCarTags(void *arg)
 {
     bool begun = false;

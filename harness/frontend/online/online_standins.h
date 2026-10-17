@@ -138,6 +138,9 @@ void C_vt_003AB558::Setup(float x, float y, float itemH, float gap, CFeListPos *
 {
     CONV_STACK(x); CONV_STACK(y); CONV_STACK(itemH); CONV_STACK(gap);
     CONV_STACK(list); CONV_STACK(items); CONV_STACK(b1C); CONV_STACK(width);
+#ifdef ONL_SETUP_F0EA0_NEED
+    ALIGN_NEED();                       // esc98/esc160: Setup is W for its callers (opt-in per driver)
+#endif
     g_onlSink[10] = 1 << flag;          // first use as a shift count: flag in ECX
     g_onlClob();
     char *p = (char *)this;

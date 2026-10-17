@@ -10,6 +10,7 @@
 #include "cg1/viewcamera.h"
 #include "app/racetask.h"
 #include "common/pin.h"
+#include "common/align.h"
 
 struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };
 void __stdcall DrawHudCarTags(void *arg);
@@ -52,10 +53,16 @@ PIN_FUNC(RaceProgressAhead);
 
 void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &g_session, &g_tracker, &g_hudCarCount, g_hudCars, &g_2dState8F, &g_2dBatchCount };
 
-// 0x1AE570: add edi,0x126b50; push edi; call
+// 0x1AE570: add edi,0x126b50; push edi; call. esc160: the game's caller 0x1AE340 realigns (`and esp,-8`)
+// and aligns for this call; a provider like it gives DrawHudCarTags its aligned entry.
+static __declspec(noinline) void DrawHudCarTagsFromProvider(void *arg)
+{
+    ALIGN_PROVIDER();
+    DrawHudCarTags(arg);
+}
 extern "C" __declspec(dllexport) void HarnessEntry(void *arg, int view)
 {
-    DrawHudCarTags(arg);
+    DrawHudCarTagsFromProvider(arg);
     DrawTagSite17E46C((char *)arg + 8);
     DrawResultTags((CRaceResults *)arg, view);          // 0x1AE548: push results; mov eax,ebx
 }
