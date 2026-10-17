@@ -11,12 +11,16 @@ float CGearbox::Step(int boost, float pedal, float wheel, int autoBox)
     CONV_STACK(pedal);
     CONV_STACK(wheel);
     CONV_STACK(autoBox);
+    // esc218: this used more often than boost after the calls, so this takes ESI and boost EDI (as the game);
+    // the earlier body left this on the stack (ret 0x10).
     g_fp517();
+    g_s517c = (int)this;
     g_s517a = boost;
     g_fp517();
-    g_s517b = boost + 1;
+    g_s517d = (int)this;
+    g_s517b = boost;
     g_fp517();
-    g_s517a += boost;
+    g_s517c = (int)this;
     m_result = pedal + wheel + (float)autoBox;
     return m_result;
 }

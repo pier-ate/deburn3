@@ -57,12 +57,34 @@ int __stdcall WorldSectionAt(CWorldStream *stream, const CVec4 *pos)
 
 // 0x123FD0 is real now (src/vehicle/playercarrumble.cpp, mvploop88). Its callee 0x106720 (car=EAX, n=ECX, the rest on
 // the stack, ret 0x10; src/vehicle/C_vt_003B1108.cpp) stays out of this TU:
-struct CImpulseBody;
+// esc218: the matched leaf body copied from there (R6h; the opaque stand-in took n in ESI, the game's is ECX).
+struct CImpulseBody
+{
+    char     pad00[0x40];
+    CMat3    m_invInertia;              // +0x40
+    char     pad70[0x1F0 - 0x70];
+    float    m_mass;                    // +0x1F0
+    char     pad1F4[0x204 - 0x1F4];
+    CMatrix *m_matrix;                  // +0x204
+};
 float __stdcall Func_106720(CImpulseBody *car, const CVec4 *n, const CVec4 *point, const CVec4 *vel, float e, CVec4 *out)
 {
-    g_clob((int)car + (int)n);
-    out->v = _mm_add_ps(n->v, point->v);
-    return vel->x * e;
+    __m128 nv = n->v;
+    float vn = n->Dot(*vel);
+    CVec4 r = Vec4Sub(*point, car->m_matrix->row[3]);
+    CVec4 rxn = Vec4Cross(r, *n);
+    float x = rxn.x, y = rxn.y, z = rxn.z;
+    __m128 pz = _mm_mul_ps(car->m_invInertia.row[2].v, _mm_load1_ps(&z));
+    __m128 py = _mm_mul_ps(car->m_invInertia.row[1].v, _mm_load1_ps(&y));
+    __m128 px = _mm_mul_ps(car->m_invInertia.row[0].v, _mm_load1_ps(&x));
+    CVec4 w;
+    w.v = _mm_add_ps(_mm_add_ps(px, py), pz);
+    float denom = 1.0f / car->m_mass + Vec4Cross(w, r).Dot(*n);
+    float num = (e + 1.0f) * vn;
+    float j = (0.0f - num) / denom;
+    float aj = fabsf(j);
+    out->v = _mm_mul_ps(nv, _mm_load1_ps(&aj));
+    return j;
 }
 
 // 0xFFC80 (v=EAX, this=ESI): writes the speed and direction, calls sqrt.
@@ -365,7 +387,7 @@ bool CWorldStream::QueryB(int slot, const void *a, void *b)
 {
     CONV_STACK(a);
     CONV_STACK(b);
-    g_qbS = (int)this;
+    g_qbS <<= (int)this;                // esc218: shift count pins this to ECX (was EAX)
     g_clob(1);
     ((int *)b)[0] = slot;
     g_clob(2);
@@ -387,11 +409,13 @@ void __fastcall CarGatherContacts(CVehicle *car);
 void *volatile harness_keep_gather = (void *)&CarGatherContacts;   // pin (ECX); not PIN_FUNC: its name made the symbol ambiguous
 
 // 0x10ED30 (table=ECX, car=EDX; declared in vehicle/crashprops.h).
+// esc218: forwarded to a __fastcall sink so table/car arrive in ECX/EDX (the plain body took EAX/ECX); the game's calls.
 struct CRecordTable;
+static void __fastcall Sink10ED30(int a, int b) { g_s += a ^ b; }
+static void (__fastcall *volatile g_sink10ED30)(int, int) = Sink10ED30;
 void Func_10ED30(CRecordTable *table, CVehicle *car)
 {
-    g_s = (int)table;
-    g_s += (int)car;
+    g_sink10ED30((int)table, (int)car);
 }
 
 // 0x1B2230: seg=EAX, v0=ECX, five stack arguments, caller-pop (as harness/world/world_009.drv.cpp).

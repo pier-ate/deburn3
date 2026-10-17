@@ -10,6 +10,9 @@ extern const float g_k39B264 = -0.7f;
 extern const float g_k39B260 = -0.9f;
 extern const float g_k39B258 = -1.5f;
 extern const float g_k384208 = 1.5258789e-05f;
+extern const float g_k3A69C4 = 0.1f;
+extern const float g_k3A69C0 = 0.9f;
+extern const float g_k3A55F8 = 0.75f;
 #define CPlayerCar CPlayerCarRaceView
 #include "hud/racestate.h"
 #undef CPlayerCar

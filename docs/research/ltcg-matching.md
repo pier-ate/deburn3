@@ -7747,3 +7747,47 @@ Whole-TU session on src/cg1/render2d/render2d_005.cpp: 25/51 before and after (n
    every form). FeWrapLine 0x1C1060: chained `*cursor = *next = text` (15), cursor-first (22), result locals at the
    returns (18-40). DrawFeIcon 0x1C4320: one-expression, `at` reuse and Vec2 forms of both products (36-64).
 
+## esc218: vehicle/playercarrumble: stand-in conventions, then UpdatePlayerControls 803 -> 447
+
+Report build/reports/esc218.txt. TU 29/58 before and after (no MATCH gained or lost); TU score sum 18423 -> 17922.
+
+1. **standinaudit --conv DIFF rows fixed** (scores from `harness.py --score all`):
+   - Func_106720 0x106720 (car=EAX, n=ECX in the game; the opaque stand-in used n after a call, so ESI): the
+     matched leaf body of src/vehicle/C_vt_003B1108.cpp copied into harness/vehicle/playercarrumble.standins.cpp
+     (R6h). 0x109EA0 949 -> 889, 0x122D00 927 -> 869. **Side effect:** the draft 0x123FD0 (its caller) then took
+     `this` in EAX (the game: on the stack, ret 8), so Refresh 0x11FC10 called it with `mov eax,esi` instead of
+     `push esi` and lost its MATCH. `CONV_STACK_THIS()` in 0x123FD0 restores Refresh. A large draft's convention
+     drifts with its callees' bodies: pin the game's convention in the draft when its callers are MATCHes.
+   - CGearbox::Step 0x121560 (this=ESI, boost=EDI direct): the stand-in used `this` once, so it went to the stack
+     (ret 0x10). `this` used three times and boost twice after the calls gives ESI/EDI, **but only with `this`
+     first in each group**; boost-first in each group gave `push edi; mov edi,eax` (boost arriving in EAX). Use
+     order inside the group, not only the count, decides between direct and copied (0x11BE50 503 -> 495).
+   - QueryB 0x19D360 this EAX -> ECX (shift count; 0x11F890 425 -> 417); Func_10ED30 0x10ED30 EAX/ECX -> ECX/EDX
+     (forwarded to a pinned `__fastcall` sink).
+   - Benign rows: IntersectSegmentTriangle (+8 offsets = the stand-in's own `push ecx`), BreakerAddCar (+4 = a
+     push), SetCarMatrix (car passes through EDX to the fastcall sink unread; the tail `jmp` reads as noreturn).
+2. **UpdatePlayerControls 0x118410, 803 -> 447**, one cause at a time:
+   - retslot rows: `uq.v = UnpackQuat(..).v` (EAX read), `const CMatrix *m = &q.ToMatrix()` then row copies (both
+     ToMatrix sites), `const CVec4 *turned = &TransformDirection(rot, vel)` then `m_B0.x = turned->x` (the game's
+     `mov ecx,[eax]` dword copies), `vel.v = m_B0.v` (803 -> 758 -> 671, then 541 -> 502).
+   - **Clamp threading.** The game's `if (Button17() > 0.1f)` keeps `comiss v,one; jbe; movaps v,one; comiss
+     v,k`; ours with `v = Value(17); if (v > 1) v = 1; if (v > 0.1f)` jumps from the clamp straight to the `or`
+     (the optimiser knows 1 > 0.1). A ternary clamp and the .rdata const object g_k3A69C4 for 0.1 (folded by LTCG
+     in the harness: the driver defines it with an initialiser) changed nothing. Calling the clamp through an
+     inline helper's return blocks the threading: Button16 (header inline) and copies of CPad::Button17/18
+     (0x21080/0x210E0, LTCG-expanded here but called out of line by 0x117F90, so the TU has `PadButton17/18`
+     forceinline copies). 671 -> 650.
+   - `maxss` then `minss` through three stack slots = core/maths.h `ClampF(x, lo, hi)`, both clamps (541, 447).
+   - Smaller: twoPlayerCrash as one bool expression with `hold = false` declared first (the game stores hold's
+     0 before the session test), the replay arm first with the shared clearMark tail last, `char hold` (the
+     game's `hold = m_4AC3` is a plain byte copy, no setne), `car->m_racer` re-read after the pad reads (no spill
+     of a racer local), AddAward's argument is `(signed char)racer[0x19BC]` (a wrong field: the pseudo-C hid it;
+     the old source passed m_27D0), memset of all 0x20 bytes of CCarControls (8 stores), `>= 8`,
+     `boost < 5.0f` (was `<= 5 && != 5`), Abs(steer) + Abs(aux) load order, the packed `want = Vec4Add(fwd * st,
+     want * ax)` and `t = Vec4Add(m_B0, want * (two ? 0.25f : 0.15f))` (the game's load1 in each ternary arm).
+   - Left: frame 0x124 vs ours smaller (the game keeps separate slots for the matrix/quaternion temporaries), the
+     st/ax stores before the products (a named product temporary: same), the row[3] save before `*m_matrix *= rot`
+     (the game's `add eax,0x20`), scratch regalloc.
+3. Not attempted this session: the score-1..54 near-misses (0x119C00 1, 0x1177B0 6, 0x11A8F0 6, 0x11FE90 10,
+   0x11FC60 14, 0x117520 17); their NONMATCHING notes already list 8-40 tried forms each.
+
