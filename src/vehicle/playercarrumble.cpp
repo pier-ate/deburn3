@@ -1798,7 +1798,7 @@ static __forceinline bool IdIs(unsigned lo, unsigned hi, unsigned kLo, unsigned 
     return lo == kLo && hi == kHi;
 }
 
-// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; suspect: an inline helper parameter copy or a separate local; best score 13)
+// FUNCTION: 0x0011a8f0 ?Func_11A8F0@CPlayerCar@@ (NONMATCHING only the [+0x1440] store differs: the game stores it after the 0x152B byte store via a mov ecx,eax copy, ours next to [+0x1430]; the car-id chain matched once written as one unsigned __int64 compare (two 32-bit words were jump-threaded), and moving the 0x1F4 store after 0x1540 fixed its placement; tried for 0x1440: = 0x1390 re-read, = 0x1430, before/after memset; esc135: writing +0x1440 through a pointer taken after the +0x1430 store puts the store after the 0x152B bytes as in the game (13 -> 6; the same store through the late `basis` pointer, 11); left: the game's `mov ecx,eax` copy before it (a local v, a re-read of 0x1390, a forceinline store helper: all 6); best score 6)
 // Attaches the car to its input record: matrices, tuning record, gearbox, per-car steering limits, and
 // clears every per-run state field.
 bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
@@ -1824,6 +1824,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     }
     car->Func_1203A0();
     CarAt<int>(this, 0x1430) = CarAt<int>(this, 0x1390);
+    char *state = (char *)this + 0x14E0;    // esc135: a pointer taken here and used for +0x1440 keeps that store late (13 -> 6)
     CarAt<char>(this, 0x13FC) = 0;
     CarAt<float>(this, 0x1400) = 0.0f;
     CarAt<float>(this, 0x1404) = 0.0f;
@@ -1847,7 +1848,7 @@ bool CPlayerCar::Func_11A8F0(CPlayerInput *in)
     CarAt<char>(this, 0x152A) = 0;
     CarAt<char>(this, 0x152B) = 0;
     char *basis = (char *)this + 0x14E0;
-    CarAt<int>(this, 0x1440) = CarAt<int>(this, 0x1430);
+    *(int *)(state - 0xA0) = CarAt<int>(this, 0x1430);
     memset(basis, 0, 0x40);
     SetIdentityRows(basis);
     CarAt<float>(this, 0x152C) = -1.0f;

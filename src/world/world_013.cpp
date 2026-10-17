@@ -160,7 +160,7 @@ void CTrafficLight::ReleaseCars()
     }
 }
 
-// FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation)
+// FUNCTION: 0x0019e860  (NONMATCHING: same blocks and order, but the int conversion of stopAt is hoisted out of the car loop, which costs a register and shifts the allocation; esc135: the lane car's `ahead` read through GetTrafficCar(last)->ahead, as the game computes the car pointer (290 -> 281))
 // While the light is not in phase 0: on each lane, keep the queued car's distance to the line up
 // to date, or find the first car approaching the line that can still stop and queue it.
 void CTrafficLights::QueueCars(CTrafficLight *light)
@@ -187,7 +187,7 @@ void CTrafficLights::QueueCars(CTrafficLight *light)
         } else {
             int approach = light->m_lanes->approachParam[i];
             unsigned char last = g_laneCars[path->laneBase + approach];
-            unsigned char first = (last != TRAFFICCAR_NONE) ? g_trafficCars[last].ahead : path->firstCar;
+            unsigned char first = (last != TRAFFICCAR_NONE) ? GetTrafficCar(last)->ahead : path->firstCar;
             float stopAt = (float)light->m_lanes->stopParam[i];
             float from = (float)approach;
             for (CTrafficCar *car = GetTrafficCar(first); car; car = GetTrafficCar(car->ahead)) {

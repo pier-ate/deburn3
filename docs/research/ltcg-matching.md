@@ -4522,3 +4522,40 @@ file from the current function plus snippet replacements). +3 MATCH (0x1666A0, 0
    then count, but the add still loads +0xEF0 first, 14; short/pointer/declaration-order forms all 12-14),
    0x168FC0 (the 64-bit `|= 0x400` hi-dword load stays hoisted above the lo store: pointer, cast, signed,
    early pointer all 12; dword halves drop the hi store, 54).
+
+## esc135: the GetTrafficCar `test` cluster narrowed; a store kept late by a pointer local
+
+1. **Where the game keeps `test reg,reg` after `add reg,g_trafficCars`** (all sites, by byte search of
+   `b0 dc 63 00`): 0x19C014/0x19C071 (0x19BF30), 0x19C2AD (FirstCar 0x19C250), 0x19C423 (UpdateLane
+   0x19C3B0, MATCH), 0x19E9CB (QueueCars 0x19E860), 0x1A6122 (RunLink 0x1A6070), 0x1A8F77 (UpdateLink
+   0x1A8EE0). It folds the test into the add's flags at 0x19C1C1, 0x19C386 (NextCar 0x19C2D0), 0x19EB28
+   (QueueCars' loop step), 0x1A6956, 0x1A6A1B. Every unfolded site except 0x19C423 sits right after a
+   join of two INDEX values (`mov al,[car+0x45]; jmp` / `mov al,[path+0x46]`, or the null/non-null join at
+   0x19C05A); every folded one tests an index loaded on one path. 0x19C423 (matching) is a join of POINTER
+   values (`car = 0; if (lane == 3) car = GetTrafficCar(..); else if (lane == 2) car = ...; if (car)`).
+   Ours folds every index-join site. Tried in esc135 on 0x1A8EE0 (all 10 or worse, after esc133's list):
+   two GetTrafficCar calls, one per branch (if/else or ternary; 17-23: the test comes back, because the
+   two copies are tail-merged with the test in the join block, but the null result is no longer threaded
+   to the exit: `xor eax,eax; jmp test`), the same with an early return (17), an `if (next != NONE)` guard
+   around the lookup, `&g_trafficCars[next]` under that guard, `car = 0; if (next != NONE) car = ...`, a
+   pointer ternary chain from the lane car, an `int` index (14), `car && next != NONE`, the m_linkDist read
+   hoisted, and GetTrafficCar defined `inline` in a separate harness module so that LTCG inlines it across
+   files (10, unchanged). Still open; the next things to try are the source of a matching index-join site
+   (none yet) or a compiler-level cause.
+2. **The lane car's `ahead` read is `GetTrafficCar(c)->ahead`, not `g_trafficCars[c].ahead`.** The game
+   computes the car pointer (`lea; shl 4; add r,0x63DCB0; mov al,[r+0x45]`) where the array form folds the
+   table into the displacement (`mov al,[r+0x63DCF5]`): FirstCar 0x19C250 51 -> 41, QueueCars 0x19E860
+   290 -> 281 (UpdateLink already had it). 0x19BF30 does not want it (225 -> 227, left as it was).
+3. **A store that the game keeps late among same-object stores goes through a pointer local taken
+   earlier.** Func_11A8F0 0x11A8F0: `m_1440 = m_1430` came out next to the `m_1430` store; the game has
+   it after the 0x152B byte stores, just before the memset. `char *state = (char *)this + 0x14E0;` right
+   after the `m_1430` store, and `*(int *)(state - 0xA0) = m_1430` in the old place, gives the game's
+   placement (13 -> 6). The same store through the `basis` pointer declared just before the memset: 11;
+   a local copy of the value, a forceinline store helper: no change. What is left is the game's
+   `mov ecx,eax` copy before the store.
+4. **Left as found:** 0xCD560 (the game hoists only `layer*16` and keeps `+4` in the loop's lea; FreeInline,
+   a layer pointer local, a byte-offset list, a `CFeHeapLayer *` local, layer read after m_active: all 13;
+   the inline Free is already in another module (the driver), so cross-module inlining does not explain
+   it), 0x9E880 (the fmt chain is loaded before the dst member; fmt through g_race.textBank (+0x2E18C, the
+   game's actual base) and inline arguments are all 14), 0xED960 (the second index sum's loads; operand order,
+   a sum local, pos.x -= 2 moved: 14 or worse), 0x21790 (not retried: 20+ forms on record).
