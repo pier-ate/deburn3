@@ -6469,4 +6469,60 @@ Report build/reports/esc184.txt (variant specs build/agent_esc184/s*.json / sp*.
   j == 0 arm (`mov [edx],ebx` with EBX = j) with `test` for the compare, so no zero is CSE'd. `nb = m_nameB[i]`
   gives the game's slots (stack-slot rows 58 -> 18) but a function-wide EBX zero (323); r.cell[j], a cell
   pointer, `!j`, hoisting `r`: no gain.
+- **Audit for the stand-in call-shape rule: `standinaudit.py --leaf`.** RULES.md item 6 (original calls -> `g_fp()`,
+  original is a leaf -> a leaf of the same shape) is now checked mechanically, without builds (~10 s). The game
+  side is read from the original bytes (call or tail jmp out = `calls`, else `leaf`; absolute-address stores =
+  gwrite, register-pointer stores = ptrwrite); the stand-in side from its source (`opaque-call` = g_fp / function
+  pointer / .nogl.cpp callee, `asm-clobber`, `plain`, `plain-calls`, `real-body`). LEAF-OPAQUE is the esc184 kind,
+  CALLS-PLAIN the esc172 kind; each row lists the NONMATCHING functions of the TU that call the VA in the original
+  and their best blockscan score (build/reports/standinaudit_leaf.tsv). Check: esc184's fixed MeasurePromptText
+  0x5DFD0 stand-in (C_vt_003AB480.show.cpp) is OK (leaf / asm-clobber), its HEAD~1 form classifies as opaque-call,
+  and the same stand-in in C_vt_003AB500.stubs.cpp and C_vt_003AB478.prompt.cpp still calls through g_fp (flagged).
+  Note the game's 0x5DFD0 gwrites (it stores to 0x7547B4/B8/BC/0x75481C) yet the memory-effect-free asm-clobber
+  matched better: gwrite is information, not a requirement. Rows are "look here" candidates (a stand-in may call
+  because a global it must not cache is written inside the real callee), not proven faults.
+
+## esc185: the last mile (score 1-3): three callee-side causes
+
+Fifteen NONMATCHING functions at score 1-3, most with several earlier sessions of caller-side forms in their notes.
+The three that matched were all fixed on the CALLEE side (its declaration or its harness stand-in), with the
+caller's source unchanged or only its call expression rewritten:
+
+1. **A register callee's argument set-up order is its declaration order (R9), even when the registers come from its
+   body.** 0x1B7EF0 (CNetSession pump) calls DispatchMsgSlot 0x1B7100 with msg=EBX, player=ESI; the game sets EBX
+   first (`mov ebx,ebp; mov esi,eax; call`), ours set ESI first. Declared `(CNetMsgHeader *msg, CNetPlayer *player)`
+   the call is evaluated right to left, player first; declared `(CNetPlayer *player, CNetMsgHeader *msg)` msg is set
+   first and the callee keeps msg=EBX, player=ESI (its body decides the registers). 0x1B7EF0 MATCH (2 -> 0),
+   0x1B7100 still MATCH; esc171's msg-copy local and `if (CNetPlayer *p = ..)` forms could not do it. One caller,
+   so R9b's "all sites agree" is trivially met. Check: `convprobe.py xbe <callee> --callers N` shows the order.
+2. **Two ints read from one array element as `[base+off+4]`, `[base+off]` with the SIB base/index swapped = the
+   callee takes the pair as ONE struct by value.** SetLanesFromData 0x1A2770 pushes `keyA, keyB` of
+   `e[slot]` to SetLaneByKey 0x1A2860; the game has `mov ecx,[eax+ebx+4]; mov edx,[eax+ebx]` (entries pointer as
+   the base), every int-pair form gives `[ebx+eax]` (sv39_09, sv63_10: ~20 forms, best 2). With
+   `SetLaneByKey(SLaneKey key, int slot)` (fx/fxtypes.h's real type of g_laneKeys) and
+   `SetLaneByKey(*(SLaneKey *)&e[slot].keyA, slot)` the by-value copy forms the address the game's way: 0x1A2770
+   MATCH, 0x1A2860 still MATCH (the callee's code is the same: the struct is on the stack either way). Same family as
+   esc46_sib's FeFree: the SIB order follows how the operands were created, here by the aggregate copy.
+3. **A trick stand-in can cost a caller a scratch register even with the right convention.** V17 0x2BCB0 loaded
+   the format string for FormatWithText 0x2C080 into EAX (`mov edx,[g_textBank]; mov eax,[edx+0xc]; mov eax,
+   [eax+0xbb8]; push eax`), the game into ECX (three distinct registers). The stand-in pinned name=ECX with a
+   shift count (`g_sink14 << (int)&name`); its convention was right (standinaudit SAME). Linking the real body
+   (gamemodes_015's FormatWithText, MATCH, with the real Utf8ToUnicode/WStrFormat: harness/gamemodes/
+   gamemodes_013.fmt.cpp) gives ECX: 0x2BCB0 MATCH, 62 -> 63 in the TU, nothing lost. Before more caller forms on a
+   one-register tie right before a call, link the callee's real body when it MATCHes somewhere (esc157/esc174 say
+   the same for leaves and COMDATs; this is a plain out-of-line function). Did not help where tried with other
+   callees: FindCarIndex 0x158A60 real body for 0xB4B10 (3), and earlier sessions' real 0x167CE0 (0x168BF0/0x168D60)
+   and real-shaped 0x17310 (0x13FA60).
+
+Not matched (all register or schedule ties; forms tried are in each NONMATCHING note):
+- 0x135350 ApplyOptions: the g_sfxScaleB load sits above two volume stores in the game. The game never takes the
+  address of g_sfxScaleA/B (0x153B80 writes them directly; 4 plain reads), but unescaping them in the driver (a
+  noinline loader writes them) hoists the load AND the mulss (7); 8 source forms are 3 escaped, 7 unescaped.
+- 0x119C00 / 0x12BEB0: the same `ps->state[i]` array at +0x4B2, the game has the index as the SIB base in both (a
+  loop counter in one, an inlined search result in the other); esc46_sib's branch-context finding stands; the
+  address form does not move it (5 more forms on 0x12BEB0).
+- 0x168BF0 / 0x168D60 (`m_b70 = m_racer` before Func_167CE0: game EAX, ours EDX), 0x6AE80 (vcall vtable EDX vs
+  EAX after a loop), 0x8B180 (ECB60 arg `lea edx` vs `lea ecx`; the real callees 0xCCC90/0xECB60/0xED6C0 are all
+  NONMATCHING, so the real-body lever is not available yet), 0x1C4750 / 0x1C4850 (pivot `lea` ECX vs EAX before
+  SetupCaptionTextB, whose real body already MATCHes in the harness), 0x13FA60, 0xB4B10, 0x732E0: no new lever.
 

@@ -18,6 +18,25 @@ usage:
   python tools/standinaudit.py --all              # also list OK rows (written globals, asm-expanding stand-ins)
   python tools/standinaudit.py --global 0x3EC414  # access summary for one data VA (reads/writes/address-taken sites)
   python tools/standinaudit.py --rebuild          # recompute the XBE cache (build/standinaudit_cache.json)
+  python tools/standinaudit.py --leaf [--tu S] [--top N] [--out F]   # (4) leaf/calls shape vs the game (esc184/esc172)
+
+--leaf (esc184: a leaf game callee whose stand-in calls g_fp() makes LTCG assume any global may change, so the
+caller parks a global in a stack slot instead of re-reading it; esc172/esc174: the reverse). Static, ~10 s, no
+builds. For every stand-in with a known game VA (comment / decl / name, as --conv):
+  game     leaf = no call and no tail jmp out of the function in the original bytes; calls = otherwise. Also
+           game_writes: gwrite (store to an absolute address), ptrwrite (store through a register or rep
+           stos/movs), nowrite (stack-only). Info only: a leaf that gwrites is still a leaf (MeasurePromptText
+           0x5DFD0 gwrites and its asm-clobber stand-in matches better than any memory effect).
+  stand-in opaque-call = g_fp()/volatile fn-pointer call or a call into a *.nogl.cpp function; asm-clobber =
+           `__asm` body (or call of an asm helper) without a call; real-body = va has a src/ FUNCTION and the
+           body is >= 8 statements; plain-calls = C body that calls other harness functions; plain = C, no call.
+  status   LEAF-OPAQUE (game leaf + opaque-call: the esc184 kind), CALLS-PLAIN (game calls + plain with no call at
+           all: the esc172 kind), LIB (VA outside the LTCG regions: non-LTCG stubs follow RULES 8, never flagged),
+           OK. A game function with calls and an asm-clobber / plain-calls stand-in is OK (not judged).
+  callers  NONMATCHING targets of the harness's TU that call the stand-in's VA in the original (calls.csv, direct
+           calls only), best_score = lowest blockscan.tsv score among them. Output
+           build/reports/standinaudit_leaf.tsv; stdout sorted by callers, then best score. Heuristics: the
+           flag says "check", not "wrong" (a shared stand-in header is listed once per defining file).
 
 How it decides:
   * "contains asm" = a src/ FUNCTION body with `__asm` or a call to an asm helper (inline functions/macros in
@@ -50,6 +69,7 @@ XBE = os.path.join(ROOT, 'orig', 'default.xbe')
 CACHE = os.path.join(ROOT, 'build', 'standinaudit_cache.json')
 DATA_LO, DATA_HI = 0x36B7C0, 0x76B940
 INIT_HI = 0x3B2360 + 0x6844C        # end of the initialised part of .data; above it is .bss
+LTCG_REGIONS = [(0x11000, 0x1CF05E), (0x1D7030, 0x20F9AE), (0x257580, 0x2CC200)]   # tools/harness.py
 X87_TRANS = {'fsin', 'fcos', 'fsincos', 'fpatan', 'fptan', 'f2xm1', 'fyl2x', 'fyl2xp1', 'fscale', 'frndint',
              'fxtract', 'fprem', 'fprem1'}
 X87_STORE = {'fst', 'fstp', 'fist', 'fistp', 'fisttp', 'fbstp', 'fnstcw', 'fstcw', 'fnstsw', 'fstsw', 'fnstenv',
@@ -757,11 +777,191 @@ def report_conv(args):
               % (r[7], r[8], r[1][:36], r[2], r[6][5:], r[0][:36], r[10], r[4], r[5]))
 
 
+# ----------------------------------------------------------------------------------------------- (4) leaf / calls
+# esc184/esc172/esc174: whether a stand-in calls out must agree with the game function. A leaf game function
+# with an opaque-call stand-in (g_fp()) makes LTCG assume every global may change (the caller parks globals in
+# stack slots instead of re-reading them); a game function that calls with a call-free plain stand-in lets LTCG
+# cache globals across a call the game treats as opaque. Static: no builds needed.
+
+def game_shape(md, d, secs, va, size):
+    """(calls, gwrites, pwrites, ncalls) of the original function at va: call/tail-jmp-out instructions, direct
+    stores to an absolute address (global), stores through a register pointer (out-param/object)."""
+    import capstone.x86 as X
+    code = read(d, secs, va, size)
+    ncall = gw = pw = 0
+    for ins in md.disasm(code, va):
+        if ins.id == 0:
+            continue
+        m = ins.mnemonic
+        if m == 'call':
+            ncall += 1
+            continue
+        if m == 'jmp' and ins.operands and ins.operands[0].type == X.X86_OP_IMM \
+                and not (va <= (ins.operands[0].imm & 0xFFFFFFFF) < va + size):
+            ncall += 1
+            continue
+        if m in ('lea', 'cmp', 'test', 'push', 'nop') or m.startswith('j'):
+            continue
+        if re.match(r'(rep\w* )?(stos|movs)[bwd]$', m):
+            pw += 1
+            continue
+        ops = ins.operands
+        if not ops or ops[0].type != X.X86_OP_MEM or not (ops[0].access & 2):
+            continue
+        mem = ops[0].mem
+        base = ins.reg_name(mem.base) if mem.base else None
+        if base in ('esp', 'ebp'):
+            continue
+        if not mem.base and not mem.index:
+            gw += 1
+        else:
+            pw += 1
+    return ncall, gw, pw
+
+
+def standin_class(body, opat, defined, hdefs_nonopaque):
+    """opaque-call | asm-clobber | plain | plain-calls for a stand-in body (comments already stripped)."""
+    if re.search(r'\b(g_fp\w*|g_\w*[Cc]lob\w*|\w*[Ff]n[Pp]tr\w*)\s*\(|\(\s*\*\s*\w+\s*\)\s*\(', body):
+        return 'opaque-call'
+    names = {c for c in re.findall(r'\b(\w+)\s*\(', body) if c not in KEYWORDS and c not in NONCALL}
+    if opat and names & opat:
+        return 'opaque-call'   # call into a .nogl.cpp (non-LTCG, external) function
+    if '__asm' in re.sub(r'if \(0\) \{\s*__asm[^}]*\}', '', body):
+        return 'asm-clobber'
+    real = [n for n in names if n in defined]
+    return 'plain-calls' if real else 'plain'
+
+
+def report_leaf(args):
+    import multiprocessing, capstone
+    sfuncs, _ = symbols()
+    names = {}
+    for va, n in sfuncs.items():
+        names.setdefault(n, set()).add(va)
+        names.setdefault(n.split('::')[-1], set()).add(va)
+    sf = src_functions(set())
+    for va, (n, tu, a) in sf.items():
+        if n:
+            names.setdefault(n, set()).add(va)
+            names.setdefault(n.split('::')[-1], set()).add(va)
+    dvas = decl_vas()
+    led = json.load(open(os.path.join(ROOT, 'build', 'progress.json')))['files']
+    score = {}
+    bs = os.path.join(ROOT, 'build', 'reports', 'blockscan.tsv')
+    if os.path.exists(bs):
+        for r in csv.DictReader(open(bs, newline=''), delimiter='\t'):
+            try:
+                score[int(r['va'], 16)] = int(r['score'])
+            except (ValueError, KeyError):
+                pass
+    callers_of = {}
+    for r in rcsv('calls.csv'):
+        callers_of.setdefault(int(r['callee_va'], 16), set()).add(int(r['caller_va'], 16))
+    fsize = {int(r['va'], 16): int(r['size']) for r in rcsv('functions.csv') if r['section'] == '.text'}
+    d, secs = load_xbe()
+    md = capstone.Cs(capstone.CS_ARCH_X86, capstone.CS_MODE_32)
+    md.detail = True
+    md.skipdata = True
+    H = asm_helpers()
+    nogl = set()
+    for p in files('harness/**/*.nogl.cpp'):
+        nogl |= {dd['name'].split('::')[-1] for dd in iter_defs(p)}
+    opat = nogl
+    hpat =re.compile(r'\b(' + '|'.join(sorted(H)) + r')\s*\(') if H else None
+    srcs = [s for s in files('src/**/*.cpp') if not args.tu or args.tu.replace('\\', '/') in rel(s)]
+    rows = {}
+    gcache = {}
+    for src in srcs:
+        cases = tu_case_files(src)
+        hfiles = [p for p in harness_closure(cases) if not p.endswith('.nogl.cpp')]
+        led_e = led.get(os.path.relpath(src, os.path.join(ROOT, 'src')), {}).get('results', {})
+        tvas = {int(v, 16) for v in led_e}
+        nm = {v for v in tvas if led_e['%#010x' % v] != 'MATCH'}
+        defs = []
+        for p in hfiles:
+            defs += [(p, dd) for dd in iter_defs(p)]
+        defined = {dd['name'].split('::')[-1] for p, dd in defs}
+        for p, dd in defs:
+            n = dd['name']
+            if re.match(r'(HarnessEntry|Harness_|Call[A-Z_]|Drive)', n) or n.split('::')[-1] in KEYWORDS:
+                continue
+            raw = dd['raw']
+            ls = raw.rfind('\n', 0, dd['pos'])
+            pl = raw.rfind('\n', 0, max(ls, 0))
+            above = raw[pl + 1:max(ls, 0)]
+            ctx = raw[ls + 1:raw.find('\n', dd['pos'])] + ('\n' + above if above.lstrip().startswith('//') else '')
+            vas = [int(x, 16) for x in re.findall(r'0x0*([0-9A-Fa-f]{5,6})\b', ctx)]
+            vas = [v for v in vas if 0x11000 <= v < 0x2CC200]
+            va = vas[0] if vas else None
+            if va is None:
+                c = (dvas.get(n) if '::' in n else dvas.get(n) or dvas.get(n.split('::')[-1]))
+                if c and len(c) == 1:
+                    va = next(iter(c))
+            if va is None:
+                c = names.get(n) or (names.get(n.split('::')[-1]) if '::' not in n else None)
+                if c and len(c) == 1:
+                    va = next(iter(c))
+            if va is None or va in tvas or va not in fsize:
+                continue
+            if va not in gcache:
+                gcache[va] = game_shape(md, d, secs, va, fsize[va])
+            ncall, gw, pw = gcache[va]
+            body = dd['body']
+            kind = standin_class(body, opat, defined - {n.split('::')[-1]}, None)
+            if kind == 'plain' and hpat and hpat.search(body):
+                kind = 'asm-clobber'
+            if va in sf and body.count(';') >= 8 and kind in ('plain', 'plain-calls'):
+                kind = 'real-body'
+            gcls = 'calls' if ncall else 'leaf'
+            wr = ('gwrite' if gw else '') + ('+' if gw and pw else '') + ('ptrwrite' if pw else '') or 'nowrite'
+            if not any(lo <= va < hi for lo, hi in LTCG_REGIONS):
+                st = 'LIB'      # CRT/XAPI/RW/EA stubs: non-LTCG, rule 8 wants the g_fp clobber and stores
+            elif gcls == 'leaf' and kind == 'opaque-call':
+                st = 'LEAF-OPAQUE'
+            elif gcls == 'calls' and kind == 'plain':
+                st = 'CALLS-PLAIN'
+            else:
+                st = 'OK'
+            cl = sorted(c for c in callers_of.get(va, ()) if c in nm)
+            key = (n, va, rel(p))
+            e = rows.setdefault(key, {'st': st, 'gcls': gcls, 'wr': wr, 'kind': kind, 'tu': set(), 'cl': set(),
+                                      'ncall': ncall, 'line': dd['line']})
+            e['tu'].add(rel(src))
+            e['cl'].update(cl)
+    out = []
+    for (n, va, f), e in rows.items():
+        best = min((score[c] for c in e['cl'] if c in score), default=None)
+        out.append((e['st'], n, va, sfuncs.get(va) or (sf.get(va) or ('',))[0] or '-', e['gcls'], e['ncall'], e['wr'],
+                    e['kind'], len(e['cl']), best, ' '.join('%#x' % c for c in sorted(e['cl'])),
+                    '%s:%d' % (f, e['line']), ' '.join(sorted(e['tu']))))
+    out.sort(key=lambda r: (r[0] in ('OK', 'LIB'),-r[8], r[9] if r[9] is not None else 10**9, r[1]))
+    path = args.out or os.path.join(ROOT, 'build', 'reports', 'standinaudit_leaf.tsv')
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w', encoding='utf-8') as f:
+        f.write('status\tstandin\tva\tgame_name\tgame\tgame_calls\tgame_writes\tstandin_kind\tnm_callers\tbest_score'
+                '\tnm_caller_vas\tdefined\ttus\n')
+        for r in out:
+            f.write('\t'.join(('%#x' % x) if i == 2 else ('-' if x is None else str(x)) for i, x in enumerate(r)) + '\n')
+    cnt = {}
+    for r in out:
+        cnt[r[0]] = cnt.get(r[0], 0) + 1
+    print('%d stand-ins with a known VA: %s -> %s' % (len(out), ' '.join('%s=%d' % kv for kv in sorted(cnt.items())),
+                                                      rel(path)))
+    flagged = [r for r in out if r[0] not in ('OK', 'LIB')]
+    print('%d flagged, %d with NONMATCHING callers (sorted by callers, then best caller score)'
+          % (len(flagged), sum(1 for r in flagged if r[8])))
+    for r in flagged[:args.top]:
+        print('%-12s %-30s %#08x %-26s game=%s/%s stand-in=%s  nm=%d best=%s  %s'
+              % (r[0], r[1][:30], r[2], r[3][:26], r[4], r[6], r[7], r[8], r[9] if r[9] is not None else '-', r[11]))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--asm', action='store_true')
     ap.add_argument('--esc', action='store_true')
     ap.add_argument('--conv', action='store_true', help='stand-in conventions vs the original (esc77), TSV report')
+    ap.add_argument('--leaf', action='store_true',
+                    help='stand-in call shape vs the game function (leaf/calls), esc184/esc172 -> standinaudit_leaf.tsv')
     ap.add_argument('--jobs', type=int, default=4)
     ap.add_argument('--top', type=int, default=30)
     ap.add_argument('--out')
@@ -772,6 +972,8 @@ def main():
     args = ap.parse_args()
     if args.conv:
         return report_conv(args)
+    if args.leaf:
+        return report_leaf(args)
     cache = get_cache(args.rebuild)
     if args.glob:
         va = int(args.glob, 16)
