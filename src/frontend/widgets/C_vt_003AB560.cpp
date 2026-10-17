@@ -84,6 +84,16 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // (3) the strength-reduction bases of the row loop (game: names+0x20 height, icons+0x30 texture,
 // rows+0x28; ours +0x24, +0x30, +0) and the game's EBX zero re-materialised per j iteration; a
 // `nb = m_nameB[i]` local kills the reload but makes EBX a function-wide zero (323).
+// esc184 (254 -> 250): the list pivot/anchor in a `{ }` block (their slots now ascend like the game's).
+// The frame difference left is one slot: the game spills the &m_nameB[i] walker to [esp+0x10] across the
+// j loop (j in ESI, a CSE'd zero in EBX re-zeroed at the inner loop head, `cmp esi,ebx` for j == 0), so the
+// icon white cannot share 0x10 and sits at 0x50; ours keeps the walker in ESI, spills j instead and packs
+// the white at 0x10 (every other temporary is then 0x10 higher). Ours copy-propagates j into the j == 0
+// arm's `draw = 0` (`mov [edx],ebx` with ebx = j) and tests j with `test`, so no zero is CSE'd. Tried
+// without gain: whites block/loop/function scope or declared first (254), invSize flags first (264) or
+// between (259), a named inv (254), `!j` (254), r.cell[j] (254), a cell pointer (309), r hoisted out of the
+// j loop (254), nb local (323, slots right but EBX function-wide), list pair anchor first (254) or at
+// function scope (294).
 // The cell table rows (draw 0x1C3750/0x1C4750, icons 0x1C4A00) follow the disassembly.
 // Activate: lays the nine name buffers out in `arg`, builds the root, the panel and the table of
 // icon/name/state cells, then fills the first page from the buddy library.
@@ -149,9 +159,12 @@ bool C_vt_003AB560::Func_BAB00(int arg)
     }
 
     m_E6C = g_feTexDict.Alloc((int)m_root, m_layer + 2);
-    CVec2 listPivot(0.0f, 0.0f);
-    CVec2 listAnchor(0.0f, 1.0f);
-    m_E6C->SetupAnchoredRect(&listPivot, (const CVec2 *)&g_fe_406788, &m_table, &listAnchor, &g_feListColour);
+    {
+        // esc184: block-scoped (254 -> 250: the pair's slots move towards the game's 0x40/0x48)
+        CVec2 listPivot(0.0f, 0.0f);
+        CVec2 listAnchor(0.0f, 1.0f);
+        m_E6C->SetupAnchoredRect(&listPivot, (const CVec2 *)&g_fe_406788, &m_table, &listAnchor, &g_feListColour);
+    }
 
     m_table.cells = &m_hdrRow;
     m_table.rowDims = &m_rowDims[0];

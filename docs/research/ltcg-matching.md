@@ -6430,3 +6430,43 @@ None of the callees had a wrapper: every disagreement was a per-site source form
   PartAnchor/TransformDirection). Wrapping the draft in inline_depth(0) cost 681 -> 735 (reverted). It needs a
   rewrite.
 
+## esc184: the two large front-end functions, third session
+
+Report build/reports/esc184.txt (variant specs build/agent_esc184/s*.json / sp*.json for build/agent_esc184/mk.py
+`gen`; `mk.py tu` + vfull.sh write one variant's full aligned diff). Results: C_vt_003AB480::Show 0xC4AC0
+298 -> 196, C_vt_003AB560 Func_BAB00 (Prepare) 0xBAB00 254 -> 250. No MATCH; nothing lost.
+
+- **A leaf callee's stand-in must not call through an opaque pointer.** The harness stand-in for MeasurePromptText
+  0x5DFD0 (a leaf in the game: no calls) called `g_show480Clob()` through a `volatile` function pointer. LTCG then
+  assumed the call may write every global, so Show's footer loaded `kCentreB` (a TU static, 0x5705AC) before the
+  call and kept it in a stack slot (`movss [esp+0x48],xmm0` ... `movss xmm0,[esp+0x48]`), where the game re-reads
+  the global after the call (`movss xmm0,[0x5705AC]` at +0xA83). A plain leaf stand-in (no clobber call) then let
+  LTCG keep y in XMM6 across the call (364: it knew the exact clobbers); asm clobbers without a call
+  (`__asm xorps xmm0..xmm7`, `xor ecx/edx`) give both the full XMM clobber and no memory effect: 298 -> 279.
+  Symptom: a global's value parked in a stack slot across a call where the game reloads the global itself.
+- **Inlined setter: the stores follow the source order.** FeInlinePromptText (SetPromptText 0x5AA60 expanded in
+  Show) stores font, text, scale, m_0c, a (+0x10), c (+0x11), m_12, d (+0x13) in the game's Show; the out-of-line
+  0x5AA60 schedules d early, which is where the old order came from (279 -> 267).
+- **A float assigned whole on both arms is stored at each def.** The title loop's `y` is stored to its slot in each
+  arm in the game (`addss xmm1,[140]; movss [esp+0x18],xmm1; jmp` / `addss xmm1,[220]; movss [esp+0x18],xmm1`):
+  `if (m_rows > 0) y = i*36 + 140; else y = i*36 + 220;`. The `y = i*36; if (..) y += 140; else y += 220;` form
+  joins first and spills once before the call (266 -> 202; the ternary forms 279/284). The same shape for a
+  CVec2 member: the footer's `pos.y` set per branch (`if (big) pos.y = 360; else pos.y = 400;`) is stored into
+  pos's own slot ([esp+0x4c]); a `float y` parameter or `pos(kCentreB, big ? 360 : 400)` spills y elsewhere.
+- Small orders: `root` read before the `m_0B`/`m_68` flag stores (202 -> 201); the title loop's slot as
+  `&m_48[i]` inside the loop (or `for (i = 0, slot = ..)`) stores `i = 0` before the slot pointer (201 -> 196).
+- **Show's zero web (open).** The game has one zero register (EBX) for the entry byte stores, the free-list
+  compares and stores, `m_rows = 0` in cases 3/8/9/15/17, case 12's length loop and the case 1/2 loop counters
+  (no `xor` before them); ours has EBX = extra's initial 0 and a second CSE'd zero in EDI, which also takes cases
+  4/5's `i = 0` (the game has `xor edi,edi` there). Without the initialiser and with `extra = 0` in every case the
+  byte stores become immediates and the zero is still EDI (358). Not found: which source shape makes extra's
+  initialiser and the CSE'd zero one web.
+- **Prepare's frame (open, one cause).** With the list pivot/anchor in a block (254 -> 250) the only frame
+  difference left is the icon white at [esp+0x10] (game 0x50), and it follows from the inner j loop's registers:
+  the game spills the &m_nameB[i] walker to [esp+0x10], keeps j in ESI and a CSE'd zero in EBX that it re-zeroes
+  at the inner loop head (`xor esi,esi; jmp test` skips the first `xor ebx,ebx`), testing `cmp esi,ebx` for j == 0
+  and storing EBX for both `draw = 0`. Ours spills j, keeps the walker in ESI, and copy-propagates j into the
+  j == 0 arm (`mov [edx],ebx` with EBX = j) with `test` for the compare, so no zero is CSE'd. `nb = m_nameB[i]`
+  gives the game's slots (stack-slot rows 58 -> 18) but a function-wide EBX zero (323); r.cell[j], a cell
+  pointer, `!j`, hoisting `r`: no gain.
+

@@ -155,12 +155,12 @@ static __forceinline void FeInlinePromptText(CFeSpriteDef *spr, CPromptTextView 
 {
     view->font = font;
     view->text = text;
-    view->m_10 = (unsigned char)a;
-    view->m_13 = (unsigned char)d;
     view->scale = 1.0f;
     view->m_0c = 0.0f;
+    view->m_10 = (unsigned char)a;
     view->type = (char)c;
     view->m_12 = 0;
+    view->m_13 = (unsigned char)d;
     view->tableValue = g_hudPromptTable[b];
     CVec2 size;
     CVec2 unit(1.0f, 1.0f);
@@ -290,10 +290,17 @@ static __forceinline void FeTitleLine(CFeSpriteDef **slot, const unsigned short 
         (*slot)->pos = pos - offset;
     }
 }
-static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, float y)
+// esc184: pos.y is stored straight into the position (the game keeps y in pos's own slot, [esp+0x4c]); a
+// `float y` parameter or `pos(kCentreB, big ? 360 : 400)` spills y to a separate slot.
+static __forceinline void FeFooterLine(CFeSpriteDef *spr, const unsigned short *text, bool big)
 {
     CVec2 pivot(0.5f, 1.0f);
-    CVec2 pos(kCentreB, y);
+    CVec2 pos;
+    pos.x = kCentreB;
+    if (big)
+        pos.y = 360.0f;
+    else
+        pos.y = 400.0f;
     FeInlinePromptText(spr, (CPromptTextView *)((char *)spr + 0x20), g_font, (const wchar_t *)text, &pos, &pivot,
                        (const CVec4 *)g_feCameraTarget, 1, 1, 0, 36.0f, 0, FLT_MAX);
 }
@@ -305,7 +312,7 @@ static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned
     FeFormatByteText(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc172 364 -> 298: `extra = 0` as the declaration's initialiser and no assignment in the call-free cases 3/8/9/17 (the game's entry `xor ebx,ebx` and its `mov [esi+0xb],bl` / `mov [esp+0xf],bl` byte stores and case-3 `m_rows = ebx` are that initial value; removing every per-case `extra = 0` instead: 587), one function-scope `i` for the six row loops (stack slots); left: the free-list compares/stores and the m_rows = 0 of cases 3/9/17/15 still use a separate EDI zero (game: EBX = extra's 0; tried extra declared first, assigned after the flag stores, big assigned late, m_rows late in case 15: no better), text[i] reloads (a global escape of text does not give them: the reloads stay CSE'd), the 1.0f XMM; esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
+// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc184 298 -> 196: the MeasurePromptText stand-in is a leaf with asm register clobbers (the opaque clobber call made kCentreB look writable, so ours kept it in a stack slot where the game re-reads the global after the call; 279), FeInlinePromptText's view stores in the game's order font/text/scale/m_0c/a/c/m_12/d (267), the footer pos.y assigned per branch into pos (266), the title y assigned whole in each arm (`y = i*36 + 140` / `+ 220`: the game stores y at both defs; 202), root read before the flag stores (201), the title slot as &m_48[i] (196); left: the free-list/m_rows/i zero web is EDI in ours, EBX in the game (extra's initial value and the CSE'd zero are one web there; tried no initialiser with extra = 0 in every case, initialiser plus assignments, assignments at the case ends: 358 each; big first/last, `int i = 0`, chained flag stores, int big: no gain), the title loop's i/text[i] registers (EDX vs EAX), the shrink's ratio register, case 15's m_rows store order, the default case's string index load order; esc172 364 -> 298: `extra = 0` as the declaration's initialiser and no assignment in the call-free cases 3/8/9/17 (the game's entry `xor ebx,ebx` and its `mov [esi+0xb],bl` / `mov [esp+0xf],bl` byte stores and case-3 `m_rows = ebx` are that initial value; removing every per-case `extra = 0` instead: 587), one function-scope `i` for the six row loops (stack slots); left: the free-list compares/stores and the m_rows = 0 of cases 3/9/17/15 still use a separate EDI zero (game: EBX = extra's 0; tried extra declared first, assigned after the flag stores, big assigned late, m_rows late in case 15: no better), text[i] reloads (a global escape of text does not give them: the reloads stay CSE'd), the 1.0f XMM; esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
 // Opens the frame for a screen kind (mode 1-20): fills the rows (up to three, through BuildRow), splits the
 // two title lines (or takes them from the text bank), and adds the footer line (a number text) when there is one.
 bool C_vt_003AB480::Show(int mode)
@@ -319,9 +326,9 @@ bool C_vt_003AB480::Show(int mode)
     int layer2 = m_layer + 2;
     CGameMode *gm;
     m_active = true;
+    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_0B = false;
     m_68 = false;
-    CFeNode *root = (CFeNode *)g_feTexDict.m_textureId;
     m_60 = (CFeSpriteDef *)FeAddChildInline(root);
     FeResetRect(m_60);
 
@@ -507,16 +514,16 @@ bool C_vt_003AB480::Show(int mode)
     }
 
     // the two title lines
-    CFeSpriteDef **slot = (CFeSpriteDef **)&m_48[0];
-    for (int i = 0; i < 2; i++, slot++) {
+    for (int i = 0; i < 2; i++) {
+        CFeSpriteDef **slot = (CFeSpriteDef **)&m_48[i];    // esc184: i = 0 stored before the slot pointer
         if (text[i] && *text[i]) {
             CFeSpriteDef *spr = g_feTexDict.Alloc((int)m_60, layer2);
             *slot = spr;
-            float y = (float)i * 36.0f;
+            float y;                    // esc184: assigned whole in each arm (the game stores y at both defs)
             if (m_rows > 0)
-                y += 140.0f;
+                y = (float)i * 36.0f + 140.0f;
             else
-                y += 220.0f;
+                y = (float)i * 36.0f + 220.0f;
             FeTitleLine(slot, text[i], y);
         }
     }
@@ -525,7 +532,7 @@ bool C_vt_003AB480::Show(int mode)
     if (extra) {
         CFeSpriteDef *spr = FeAllocInline((int)m_60, layer2);
         m_48[2] = spr;
-        FeFooterLine(spr, extra, big ? 360.0f : 400.0f);
+        FeFooterLine(spr, extra, big);
     }
     return true;
 }
