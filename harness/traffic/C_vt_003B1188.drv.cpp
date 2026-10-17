@@ -46,6 +46,14 @@ static __declspec(noinline) void CallPartContactImpulse(CInertiaView *rec, CVec4
     g_aligned = &imp;
 }
 
+// Func_122500 has four game sites, all car = ESI, no constants: three in 0x110280's per-car loop
+// (lea esi,[edi-0x116A]) and 0x117733 (mov esi,eax). A second driver site (esc156).
+static __declspec(noinline) void Reset122500Loop(char *base)
+{
+    for (int i = 0; i < 5; i++)
+        Func_122500((CVehicle *)(base + i * 0x1A00));
+}
+
 extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView *rec, const float *box, CVec4 *a,
                                                      CVec4 *b, CVec4 *c, CVec4 *out)
 {
@@ -53,6 +61,7 @@ extern "C" __declspec(dllexport) void HarnessEntryM8(CVehicle *car, CInertiaView
     SetPartInertia(rec, box);                           // 0x122A4A: eax = rec, ecx = box
     CallPartContactImpulse(rec, a, b, c);               // 0x126E6B: eax = part, ecx = n
     Func_122500(car);                                   // 0x1102B9: esi = car
+    Reset122500Loop((char *)b);
     Func_122710(car);                                   // 0x1106DA: esi = car, result ignored
 }
 

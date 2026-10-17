@@ -312,6 +312,13 @@ static __declspec(noinline) void Eb5CallerA(int row)
     Func_EB5E0(3, &g_widgetMgr.m_w5B58, 5, cellA, cellB, carIdx, frames, 0, titles);
 }
 
+// Release 0xEA640 has four game sites, all `mov ecx, 0x555A88` (0x80831, 0x80AA4, 0x80AEA, jmp 0x80BBE):
+// a second driver site, the tail-jump one (esc156).
+__declspec(noinline) void ReleaseTailSite()
+{
+    g_widgetMgr.m_w5B58.C_vt_003AB520::Release();
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
 {
     Eb5CallerA(row);
@@ -323,6 +330,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int row, int flag)
     g_widgetMgr.m_w5B58.SelectNext();
     g_widgetMgr.m_w5B58.C_vt_003AB520::Slot0(flag);   // virtual slot 0 (the game has no direct caller)
     g_widgetMgr.m_w5B58.C_vt_003AB520::Release();    // 0x80831: mov ecx, g_widgetMgr+0x5b58
+    ReleaseTailSite();
     g_ssSink[8] = (int)FeFitText(row, g_table, 0, g_text);
     g_ssSink[9] = (int)FeFitText(row, g_table, 1, g_text);
     g_widgetMgr.m_w49D0.Func_ED140();       // 0x7561b: mov ecx, g_widgetMgr+0x49d0

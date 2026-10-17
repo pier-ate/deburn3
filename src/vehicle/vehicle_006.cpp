@@ -80,7 +80,7 @@ void ResetDebugDisplay(CDebugDisplay *d)
     g_debugDisplay5A7F9C = 5.0f / 6.0f;
 }
 
-// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer = 16; suspect: SCarDamage/CarDamage accessor or char& local; best score 2)
+// FUNCTION: 0x00115fc0 ?ResetRacerSlot@CEntityTable@@ (NONMATCHING only the part-state address operand order differs, game [ecx+eax+0x4b2] i+damage, ours [eax+ecx]; tried: integer address i+base and base+i, unsigned char reload, char& local, i[arr], shared loop counter, unsigned char cast, cached state pointer = 16; suspect: SCarDamage/CarDamage accessor or char& local; esc156: driver calls it from two sites like the game's (0x1061BA, 0x11FEA8, both push 0x64B310): unchanged; best score 2)
 // Table on the stack (ret 4), slot index in EAX.
 void CEntityTable::ResetRacerSlot(int index)
 {

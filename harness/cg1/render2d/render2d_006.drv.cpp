@@ -221,6 +221,51 @@ void Init2DState();
 void *volatile g_pinInit2D = (void *)&Init2DState;
 void *volatile g_pinTwoToneB = (void *)&DrawFeTwoToneRectB;
 
+// Draw2DStrip's game sites (0xB5681, 0xCFA7C: pts a stack array, count 4 / 3; 0xC81BE: pts the global
+// 0x49FB80, count 4) and Draw2DTexturedStrip's (0x4A332: stack arrays; 0x4E8E3: pts 0x49FAD0 global,
+// uvs 0x4A0AB0 global): second driver sites with stack-local points and a constant count (esc156).
+static __declspec(noinline) void StripLocalSite(const CVec4 *col, const CVec2 *origin, const CVec2 *src)
+{
+    ALIGN_PROVIDER();
+    CVec2 pts[4];
+    for (int i = 0; i < 4; i++)
+        pts[i] = src[i];
+    Draw2DStrip(col, origin, pts, 4);
+}
+static __declspec(noinline) void TexStripLocalSite(const CVec4 *col, const CVec2 *origin, const CVec2 *src)
+{
+    ALIGN_PROVIDER();
+    CVec2 pts[4], uvs[4];
+    for (int i = 0; i < 4; i++) {
+        pts[i] = src[i];
+        uvs[i] = src[i + 4];
+    }
+    Draw2DTexturedStrip(col, origin, pts, 4, uvs);
+}
+
+// CSpriteView::Render has three game sites, all Render(0, view->numPools): 0x16C6D (this=0x557A20, a
+// global view), 0x2EBD1 and 0x536E8 (this=ESI). Two driver sites with firstPool = 0 (esc156).
+CSpriteView g_renderSiteView;           // stands in for the global view at 0x557A20
+static __declspec(noinline) void RenderSiteGlobal()
+{
+    g_renderSiteView.Render(0, g_renderSiteView.numPools);
+}
+static __declspec(noinline) void RenderSiteView(CSpriteView *view)
+{
+    view->Render(0, view->numPools);
+}
+
+// CFeTexDict::Alloc has ~380 game sites: 0x163A5 (this=0x45BAD0 constant, layer 0, parent a global),
+// 0x4C051/0x4D28E/0x4EE0B (this = lea [n*0x70 + base + 0x14], layer = movsx word +1, parent [x+8]).
+static __declspec(noinline) void AllocSiteConst(int parent)
+{
+    g_sink = (int)g_feTexDict.Alloc(parent, 0);
+}
+static __declspec(noinline) void AllocSitePtr(CFeTexDict *dict, const short *lay, int parent)
+{
+    g_sink = (int)dict->Alloc(parent, *lay + 1);
+}
+
 void *volatile harness_escape[] = { &g_feTexDict.m_layers, &g_2dTexture, &g_2dBoundTexture, &g_2dTexelBias };
 
 extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, void *mem, short layer, float x, float y,
@@ -232,8 +277,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 1: g_feTexDict.Free(layer, mem); break;
     case 2: Set2DTexelBias(x, y); break;
     case 3: Flush2D(); break;
-    case 4: g_sink = (int)g_feTexDict.Alloc(count, layer); break;
-    case 5: view->Render(layer, count); break;
+    case 4: AllocSiteConst(count); AllocSitePtr((CFeTexDict *)mem, &layer, count); break;
+    case 5: RenderSiteGlobal(); RenderSiteView(view); break;
     case 6: InitSpriteView(0xF0, count, view, layer, count, mem); break;
     case 7: Set2DStateA(count); break;
     case 8: Set2DStateB(count); break;
@@ -250,8 +295,8 @@ extern "C" __declspec(dllexport) void HarnessEntry(int which, C2DTexture *tex, v
     case 13: Set2DPrimitive(count); break;
     case 21: Set2DScissor(v2 + 1, v2); break;
     case 22: g_sink = Step2DPool(count, rec); break;
-    case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
-    case 24: StripAligned(g_2dCorners, col, v2, count); break;
+    case 25: TexStripAligned(g_2dCorners, col, v2, count, g_2dUVs); TexStripLocalSite(col, v2, v2 + 2); break;
+    case 24: StripAligned(g_2dCorners, col, v2, count); StripLocalSite(col, v2, v2 + 2); break;
     case 27: ColVertsAligned(g_2dCorners, col, v2, count, g_2dUVs); break;
     case 26: QuadAligned(g_2dCorners, col, v2, count); break;
     case 23: FlatRectsAligned(g_2dCorners, col, v2, count); break;

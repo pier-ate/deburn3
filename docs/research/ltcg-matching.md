@@ -5197,7 +5197,8 @@ Report build/reports/esc154.txt; variant files build/agent_esc154/v*.cpp.
 ## callsiteaudit.py (single-call-site specialisation)
 
 Under /GL + /LTCG a function with exactly one call site in the linked program is specialised to that site
-(constant stack arguments are copied in, the prologue schedule changes; esc154, 0xCB470 Setup: game 3-4 sites,
+(the prologue schedule changes; esc156 showed the arguments play no part, see "esc156: call-site lever results"
+below; esc154, 0xCB470 Setup: game 3-4 sites,
 driver 1 site, score 28; two noinline driver helpers passing different pointers -> MATCH). `python
 tools/callsiteaudit.py` lists every non-MATCH function in `src/` that the game calls from >= 2 direct sites
 (`build/map/calls.csv`) while our TU build has <= 1: our sites are the E8/E9 targets in the last built
@@ -5210,3 +5211,95 @@ Treat it as a candidate list, not a verdict: a site in the game that was itself 
 the game reaches through a vtable, does not need a second driver site. Validation: `--va 0xcb470 --tu
 widgets/C_vt_003AB5B0 --override harness/frontend/widgets/C_vt_003AB5B0.drv.cpp=<the 3dfb09e8~1 driver>` reports
 game 4 / ours 1, `diff`, AT RISK; HEAD's driver reports ours 2 (DLL and text agree).
+
+## esc156: call-site lever results
+
+Report build/reports/esc156.txt; scratch drivers build/agent_esc156/cb_*.drv.cpp. Twelve of callsiteaudit's top
+candidates (scores 2-20) got game-like second driver sites; **none moved** (0 new MATCHes, every score unchanged).
+A controlled experiment on 0xCB470 then corrected what the lever is:
+
+- **It is the number of call sites, not the arguments.** C_vt_003AB5B0::Setup 0xCB470 (harness
+  `src/frontend/widgets/C_vt_003AB5B0.cpp` + a scratch driver): one site with the game's constant tables 28; one
+  site with every argument a run-time value (this, colours, count, five table pointers all loaded through a
+  parameter) 28; one noinline helper called twice (still one `call Setup` instruction) 28; two distinct helpers
+  with the same all-variable arguments MATCH. So "constant arguments are copied in" (esc154) is not the mechanism:
+  LTCG treats a function with one call site differently whatever it is passed.
+- **The single-site signature is a late callee-saved push.** At one site our Setup pushed ESI/EDI after the
+  first test (`push esi; mov esi,[esp+0x2C]` moved past `test eax,eax`, `push edi` past the loop set-up, every
+  stack slot 4 lower in between: 4 stack-slot, 2 moved, 2 missing/extra); with two sites both are pushed at
+  entry as in the game. Use the lever when ours saves ESI/EDI/EBX later than the game and the driver has one
+  site. Diffs without that shape did not respond in any of the twelve (SIB operand order, ECX/EDX ties, store
+  order, a `push esi` the game schedules *later* than ours).
+- **Identical noinline helpers fold.** Two copies of the same helper (`InitLetterbox` / `InitLetterboxAgain`,
+  0x509B0) were merged by /OPT:ICF and the DLL still had one site; make the second helper's body differ (one
+  extra store) and confirm with `python tools/callsiteaudit.py --all` (our_sites column) after the build.
+- **callsiteaudit's `game_args` over-reports `diff`.** 0x115FC0 (both sites `push 0x64B310`, index from memory),
+  0xEA640 (all four `mov ecx, 0x555A88`) and 0x509B0 (both `push 0; mov eax,6; xor ecx,ecx; mov esi,0x3FF2C8`)
+  are identical but report `diff`: `args()` walks up to 96 bytes back to the previous call/jump and keeps every
+  push and `mov reg, imm` in that window, including the caller's prologue saves (`push edi` before 0x11FEA8),
+  unrelated stores' set-up and register pushes (None), so tuples of different length compare unequal. Its
+  site counts (game and ours) were right for all twelve. Fix: keep only as many pushes as the callee has stack
+  arguments (convprobe's `stack[...]`) and only its argument registers.
+
+| va | function | game sites (constants) | before | after |
+|---|---|---|---|---|
+| 0x115FC0 | CEntityTable::ResetRacerSlot | 2, same (push 0x64B310) | 2 | 2 |
+| 0x1C67D0 | CSpriteView::Render | 3, same (Render(0, numPools)) | 2 | 2 |
+| 0x1C6850 | CFeTexDict::Alloc | 380, differ (layer 0 vs computed) | 2 | 2 |
+| 0x1C7710 | Draw2DTexturedStrip | 67, differ (stack arrays vs globals) | 6 | 6 |
+| 0x1C7C90 | Draw2DStrip | 5, differ (count 4/3, global pts) | 6 | 6 |
+| 0xEA640 | C_vt_003AB520::Release | 4, same (this 0x555A88) | 4 | 4 |
+| 0x1C9DE0 | CSoundBankList::Unload | 16, differ (global vs member list) | 4 | 4 |
+| 0x40660 | UpdateViewBlock | 3, differ (global vs ESI manager) | 6 | 6 |
+| 0x122500 | Func_122500 | 4, none (car = ESI) | 11 | 11 |
+| 0x509B0 | CLetterboxWidget::Init | 2, same (0, 0, 6) | 15 | 15 |
+| 0x1BEF30 | CPool::Init | 4, differ (EBX 0x50/0x40/0x3B0/0x198) | 17 | 17 |
+| 0x18EF10 | CHudCar::DrawTag | 2, differ (0.5 vs memory scale) | 20 | 20 |
+
+The second sites stay in the drivers (they are how the game calls these functions; no MATCH changed in the nine
+TUs). Draw2DStrip 0x1C7C90 was already at 6 (the addss order now matches); it and 0x1C7710 share one leftover,
+the join copy's `[edx+0x14]` load scheduled before the `[+0x10]` store.
+
+## esc155: dead stores to stack locals
+
+Three online functions keep stores into stack slots that nothing reads; our sources dropped them. Two different
+causes, one solved.
+
+- **An aggregate whose address escapes keeps every member store (solved).** The WStrFormat callers' dead
+  `&name` and `spare[0] = 0` stores are members of one struct local. The matched 0x9EA20 (C_vt_003ABF34 Open)
+  already wrote it: `struct { UTF16 empty[0x1E]; UTF16 *name; UTF16 out[0x40]; } s; s.empty[0] = 0;
+  s.name = <text>; WStrFormat(s.out, fmt, s.name ? s.name : s.empty, 0, 0, 0);`. When `name` is the struct's
+  own buffer the ternary folds to the buffer, but the stores to `empty[0]` and `name` stay: a local
+  aggregate whose address escapes to a callee is not dead-store-eliminated member by member, while separate
+  scalars and arrays are (esc153 had `UTF16 name[0x20], spare[0x20]` and lost both stores and the frame
+  size). The member order follows the game's offsets: ShowJoinProgress 0xAA2F0 `[ebp-0x88]` empty (0x3C
+  bytes), `[ebp-0x4C]` name, `[ebp-0x48]` buf[0x20] (frame 0x8C); OpenOnlineScreen98E80 0x98E80
+  `[ebp-0xC8]` buf[0x40], `[ebp-0x48]` empty, `[ebp-0xC]` name (frame 0xCC). The struct alone: 0xAA2F0
+  64 -> 50, 0x98E80 60 -> 93 (worse: the dst load moved). Then read fmt and dst into locals before the stores
+  (`const UTF16 *fmt = ...; UTF16 *dst = ...; s.empty[0] = 0; s.name = s.buf; WStrFormat(dst, fmt, ...)`), as
+  the game loads both before the pushes: 0xAA2F0 50 -> 9, 0x98E80 93 -> 31 (tools/tryfn.py --variants, six
+  orders; build/agent_esc155/alts_wsf.txt). The same block (`mov word [x],0; mov [y],ptr; jne; lea eax,[x]`)
+  shows in 0xB3E70 (C_vt_003ABE34) with a real ternary.
+- **What does not keep a dead store** (0x98E80's two `mov [ebp-8],eax` of g_tourTrack/g_tourEvent's low
+  dwords before CreateIdentGame, slot shared with ShowTextPanel's CVec2 temporary, so a block- or
+  inline-scoped memory local): CgsID locals read through `(unsigned *)&id` casts, `>> 32` shifts, one reused
+  CgsID, an `SIdPair` struct copy, a union, an unsigned local, a CgsID store into the params, const struct
+  references. All are eliminated (none escapes). Open.
+- **A dead store of a hoisted call argument (lead, not solved).** 0x9A3A0 stores `g_profile` into region's
+  home `[ebp-0xC]` just before the region store, and 0x79590 stores g_goalSet (same address 0x44CFBC) into
+  the slot `i` uses later. IsTrackOpen 0x1BCC0 has exactly two callers, 0x9A660 and 0x797A6, which are in these
+  two functions, while 0x8D020 and 0x78DD0 run the same track loop without IsTrackOpen and have no store.
+  So the stored value is IsTrackOpen's dropped profile argument (or `this`): loop-invariant, hoisted into the
+  loop preheader, given a spill slot, then left behind when the argument went away. Harness stand-ins
+  (thiscall and __stdcall members called on g_profile, a stand-in with a dead `*(int *)this` read, a free
+  function with an unused first pointer parameter) all have the argument removed before the caller is
+  optimised, so the load goes too (20 unchanged). Next to try: the real 0x1BCC0 body as a profile member, or
+  a body whose use of `this` dies only late.
+- **A stand-in that clobbers a register the real callee keeps changes the caller.** The game's caller of
+  CNetSession::Func_1B81B0 copies `this` with `mov edi,ecx` after the call (the real body never writes ECX, so
+  LTCG lets the caller reuse it). The stand-in called Touch() and clobbered ECX. A leaf body (one store
+  through `this`) plus `PIN_METHOD` to keep this=ECX gives `mov edi,ecx`: 0x98E80 31 -> 28. Without the pin
+  the leaf took `this` in EAX.
+- 0xAA2F0's last difference is WStrFormat's arg4 on the stack instead of EBX. It is the harness context: with
+  ShowJoinProgress's call removed, the HarnessFormat sites alone give EBX. These did not help: 3 more arg4=0
+  sites, ALIGN_PROVIDER in the plain caller, and a separate export outside HarnessEntry's CVec2 frame.

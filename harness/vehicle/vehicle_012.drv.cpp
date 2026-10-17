@@ -11,8 +11,17 @@
 #include "app/racetask.h"
 #include "common/pin.h"
 
-struct CHudCar;
+struct CHudCar { void DrawTag(int idx, void *tags, int money, float scale, bool flag); };
 void __stdcall DrawHudCarTags(void *arg);
+
+// DrawTag 0x18EF10's second game site, 0x17E46C in 0x17E2F0 (the first, 0x18EED5, is DrawHudCarTags
+// in src): esi = [edi-8], eax = [edi+4], push 0x735550 (a global tag list), money [edi], scale [edi+8]
+// (a float from memory, not 0.5), flag 0 (esc156).
+char g_tagList735550[0x100];            // 0x00735550
+static __declspec(noinline) void DrawTagSite17E46C(char *rec)
+{
+    (*(CHudCar **)(rec - 8))->DrawTag(*(int *)(rec + 4), g_tagList735550, *(int *)rec, *(float *)(rec + 8), false);
+}
 void __stdcall DrawResultTags(CRaceResults *results, int view);
 
 CBreakerState g_breakerState;           // 0x00739C60
@@ -47,5 +56,6 @@ void *volatile harness_escape[] = { &g_raceState, g_slotCars, &g_breakerState, &
 extern "C" __declspec(dllexport) void HarnessEntry(void *arg, int view)
 {
     DrawHudCarTags(arg);
+    DrawTagSite17E46C((char *)arg + 8);
     DrawResultTags((CRaceResults *)arg, view);          // 0x1AE548: push results; mov eax,ebx
 }

@@ -116,8 +116,19 @@ bool g_752D80;                              // 0x00752D80
 float g_compositeView[8];
 float g_bloomView[8];                       // 0x1AE340 pushes (gm, current view + 0x50, the racer's flag byte)
 unsigned char g_bloomFlag;                  // 0x004D0766 (g_playerFlows[0] + 0xC46)
+// UpdateViewBlock 0x40660 has three game sites: 0x3DA87 (inlined RefreshViewBlock in src) and
+// 0x135C7 / 0x1AE7AB (`push 0x4D6170; mov edx, 0x4D6670`: the global manager and its +0x500 block).
+// A second driver site with the constant manager (esc156).
+static __declspec(noinline) void ViewBlockSiteGlobal(const char *target)
+{
+    *(int *)((char *)&g_graphicsManager + 0x998) = *(const int *)(target + 0x78);
+    *(int *)((char *)&g_graphicsManager + 0x99C) = *(const int *)(target + 0x7C);
+    UpdateViewBlock(&g_graphicsManager, (char *)&g_graphicsManager + 0x500);
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
+    ViewBlockSiteGlobal((const char *)&g_views[i]);
     LobbyCubeAligned();
     EnvCubeAligned(i);
 

@@ -39,10 +39,19 @@ static __declspec(noinline) void InitLetterbox()
     ALIGN_PROVIDER();
     g_letterbox.Init(0, 0, 6);          // 0x5332F: push 0; eax=6; ecx=0; esi=this
 }
+// The game's second site, 0x53372 in the same caller, passes the same constants (esc156).
+static __declspec(noinline) void InitLetterboxAgain()
+{
+    ALIGN_PROVIDER();
+    g_letterbox.Init(0, 0, 6);          // 0x53372: push 0; eax=6; ecx=0; esi=this
+    g_a = 1;                            // keeps /OPT:ICF from folding this helper into InitLetterbox
+}
 
 extern "C" __declspec(dllexport) void HarnessEntry(int i)
 {
     if (i)
         InitLetterbox();
+    else
+        InitLetterboxAgain();
     g_widget->SetFade(g_t, g_in, g_a, g_b);     // the vtable's slot 1
 }

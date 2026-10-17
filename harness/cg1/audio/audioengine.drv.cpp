@@ -291,6 +291,17 @@ static __declspec(noinline) int CallSoundPath()
     MakeSoundPath("g_crsh04", "sound\\", ".awd", buf, 2);
     return buf[0];
 }
+// CSoundBankList::Unload 0x1C9DE0 has 16 game sites: this=EBX = 0x40B7F4 (a global list) or
+// lea [esi+0x4E4], bank=EAX loaded from memory, never a constant (esc156: two driver sites).
+__declspec(noinline) void UnloadSiteGlobal(void **slot)
+{
+    g_banks.Unload(*slot);
+}
+__declspec(noinline) void UnloadSiteMember(char *owner, void **slot)
+{
+    ((CSoundBankList *)(owner + 0x4E4))->Unload(*slot);
+}
+
 extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float f, char c, unsigned char *out, const CgsID *id)
 {
     switch (which) {
@@ -323,7 +334,7 @@ extern "C" __declspec(dllexport) int HarnessEntry(int which, int a, int b, float
     case 23: g_voice2.Func_1CB970(); return 0;
     case 24: return g_voice2.Func_1CBB50((float *)out, &a);
     case 25: return g_voice3.IsPlaying();
-    case 26: g_banks.Unload(&g_bank); return 0;
+    case 26: UnloadSiteGlobal((void **)out); UnloadSiteMember((char *)id, (void **)out); return 0;
     case 27: ((CSoundMgr *)g_mgr)->UpdateEngine(f, f + 1.0f, f + 2.0f, f + 3.0f); return 0;
     case 28: ((CSoundMgr *)g_mgr)->ResumeVoices(); return 0;
     case 38: return ((CSoundMgr *)g_mgr)->OpenEngine(a, b, 0, 1);   // 0x1352bc (this=EDI, four pushes)

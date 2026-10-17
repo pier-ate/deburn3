@@ -508,7 +508,7 @@ float __stdcall PartContactImpulse(CInertiaView *part, const CVec4 *n, const CVe
     return j;
 }
 
-// FUNCTION: 0x00122500 (NONMATCHING 3 moved stores: `+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); best score 11)
+// FUNCTION: 0x00122500 (NONMATCHING 3 moved stores: `+0x1352 = 1` comes out first (game: just before +0x1160) and +0x1164 after the +0xCA0 records (game: before +0x1168); the +0xCA0 records as a 2-trip loop + the +0x1164 store after them keep the game's XMM numbers; writing +0x1352 first fixed the constant load order (15 -> 11); tried: +0x1352 at every tail position (before the loop 7, after it 18), +0x1164 at every position with +0x1352 first/after the call, zero in the record loop, float-array/struct views, flat stores; suspect: +0x1352/+0x1164 belong to a different store group (inline helper or other object view); esc156: a second driver site (the game's four all pass car = ESI, no constants): unchanged; best score 11)
 // First-time set-up of a car's physics body (car=ESI; boot, from Func_110280 / ResetNetState): the shared
 // rumble head at +0x200, the body reset, six default wheels and the inertia defaults.
 void Func_122500(CVehicle *car)

@@ -87,6 +87,20 @@ void BindShadowTexture(void *t)  { g_wsSink = (int)t; g_wsFp(); }
 void ResetAlphaBlend()           { g_wsSink = 12; g_wsFp(); }
 void DrawStreamDebug(CDebugDisplay *d);
 
+// ResetRacerSlot has two game call sites (0x1061BA in 0x106150, 0x11FEA8 in 0x11FE90), both
+// push 0x64B310 with the slot index in EAX; one driver site lets LTCG specialise it (esc156).
+__declspec(noinline) void ResetSlotSiteA(CCarObject *car)
+{
+    // 0x1061BA: movsx eax, byte [ecx+0x19BC]; push 0x64B310; call 0x115FC0
+    ((CEntityTable *)0x64B310)->ResetRacerSlot(*(signed char *)((char *)car + 0x19BC));
+}
+__declspec(noinline) void ResetSlotSiteB(char *owner)
+{
+    // 0x11FEA8: mov eax,[edi+0x13F4]; movsx eax, byte [eax+0x19BC]; push 0x64B310; call 0x115FC0
+    CCarObject *car = *(CCarObject **)(owner + 0x13F4);
+    ((CEntityTable *)0x64B310)->ResetRacerSlot(*(signed char *)((char *)car + 0x19BC));
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(char *base, CCarObject *car, CDebugDisplay *dbg)
 {
     // 0x13EB3: lea eax,[esi+0x710]; call 0x116080
@@ -96,6 +110,6 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *base, CCarObject *car, 
     DrawStreamDebug((CDebugDisplay *)(base + 0x710));   // 0x13FDC: mov eax,esi
     // 0x13FC2: push esi; call 0x116270 (esi = app + 0x710)
     ((CDebugDisplay *)(base + 0x710))->DrawSkeletons();
-    // 0x1061BA: movsx eax, byte [ecx+0x19BC]; push 0x64B310; call 0x115FC0
-    ((CEntityTable *)0x64B310)->ResetRacerSlot(*(signed char *)((char *)car + 0x19BC));
+    ResetSlotSiteA(car);
+    ResetSlotSiteB(base);
 }

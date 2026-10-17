@@ -22,13 +22,23 @@ CPool g_pool;
 char g_memory[0x1000];
 
 // 0x14733 (table in EAX); 0x1C188E etc. (pool in ESI, size in EBX, align in EAX, three pushes).
+// esc156: the game's four Init sites all pass EAX = 0x10 and a constant EBX (0x50 at 0x1C188E, 0x40 at
+// 0x1C66AB, 0x3B0 at 0x1C9B6A, 0x198 at 0x1CBE32), count/init/memory vary: two driver sites like them.
+static __declspec(noinline) void PoolSiteA(CPool *pool, int count, const void *init, void *mem)
+{
+    pool->Init(0x10, 0x50, count, init, mem);   // 0x1C188E: push ebp; push [esi+0x14]; push ecx
+}
+static __declspec(noinline) void PoolSiteB(CPool *pool, int count, void *mem)
+{
+    pool->Init(0x10, 0x198, count, 0, mem);     // 0x1CBE32: push eax; push 0; push edi
+}
 extern "C" __declspec(dllexport) void HarnessPool(int size, int count, const void *init)
 {
     g_pick();
     g_table->Fixup();
     CPool *pool = &g_pool;
-    int align = g_pick();
-    pool->Init(align, size, count, init, g_memory);
+    PoolSiteA(pool, count, init, g_memory);
+    PoolSiteB(pool, size, g_memory);
     pool->RebuildFreeList();
 }
 
