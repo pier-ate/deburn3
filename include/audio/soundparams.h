@@ -127,7 +127,7 @@ struct CgsSoundParams : CSoundParams
 struct CSoundBankList
 {
     // 0x1C9B30 (this EDI, a EAX, effects ECX, table EDX): sets up the bank list.
-    void Init(int a, void *effects, const void *table);
+    void Init(void *effects, int a, const void *table);
     CSound *FindSound(const CgsID *id, int flags);     // 0x1C9E50 (this EAX, id EBX, ret 4)
     void Unload(void *bank);                            // 0x1C9DE0 (this EBX, bank EAX)
     // 0x1C9C80 (this and all arguments on the stack, ret 0x10): loads a bank file, 0 on failure.

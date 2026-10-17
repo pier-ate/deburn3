@@ -398,7 +398,7 @@ PIN_FUNC(GetSystemTime);
 void CAudioStreamPool::Init(int totalSize, int count, CFileDevice *device, BYTE *buffers)
 {
     CONV_STACK_THIS(); CONV_STACK(device); CONV_STACK(buffers);
-    g_sink = totalSize / count; g_esc = device; g_esc = buffers; g_fp();
+    g_sink = totalSize / count; g_cs1 <<= count; g_esc = device; g_esc = buffers; g_fp();   // esc201: count=ECX by the shift (was on the stack)
 }
 // 0x1DBB70 RwV3dLength (non-LTCG, cdecl, result in ST0).
 RwReal RwV3dLength(const RwV3d *in) { g_esc = (void *)in; g_fp(); return (RwReal)g_sink; }

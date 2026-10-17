@@ -1282,7 +1282,7 @@ struct SPoolVoiceRaw
     unsigned char  priority;            // +0x3E
 };
 
-// FUNCTION: 0x001cced0 (NONMATCHING block layout: frame/stack slots, jump targets and instruction set equal but the state-3 fade block schedules loads in a different order (step/volume/priority) and the shared RwSoundSetParam tail sits at a different offset; tried: spill volatile bool, step<5 first, nested clear blocks, !(fl&0x80), single fade bool)
+// FUNCTION: 0x001cced0 (NONMATCHING block layout: frame/stack slots, jump targets and instruction set equal but the state-3 fade block schedules loads in a different order (step/volume/priority) and the shared RwSoundSetParam tail sits at a different offset; tried: spill volatile bool, step<5 first, nested clear blocks, !(fl&0x80), single fade bool; esc201: the game frame is `sub esp,8` with a dead `mov [esp+7],dl` store of (sound flags >> 1) & 1 (ours `push ecx`, no store); CONV_ALIGN_NEED (callsiteaudit padshape `both`) leaves 76 and costs 0x1CDB70 MATCH and 0x1CC3E0 100 -> 118; MATCH_VOLATILE spill gives the frame and the store but reshapes the state-3 block (100); best score 76)
 // Per-frame fade of a pooled voice (voice=ESI).
 void PoolVoiceUpdate(CPoolVoice *voice)
 {
@@ -1779,7 +1779,12 @@ void CSoundMgr::UpdateEngine(float sfxVolume, float b, float time, float d)
 
 static __forceinline bool HandleBusy(void *handle) { return RwSoundHandleBusy(handle) != 0; }
 
-// FUNCTION: 0x001cd620 (NONMATCHING the game walks the channels through a pointer to handleB (esi=+0x2324, Update gets lea eax,[esi-0x20]), tests the busy handle as setne/test al and the keep flag as test/ja; ours anchors on the channel base, and the free-stack stores come out [edi+ecx] vs [ecx+edi]; tried: switch with continue vs keep bool, HandleBusy bool helper, ja form (moves this to ESI), SPlayerView struct (this to ESI), CONV_STACK(time) kept for ret 0xC; sv71_04: bool/uchar busy + default + `(flags & 1) > 0` gives the game's test/ja but case 2 seta/and al instead of test+jmp to shared jne, 56-59; best score 54)
+// FUNCTION: 0x001cd620
+// esc201 (54 -> MATCH): both loops index the element inside the body (`channel = base + i`, `voice = self + 4 +
+// i * 0x40`) instead of stepping a pointer in the for-increment: the game's induction pointer then anchors on
+// handleB (+0x20, `lea eax,[esi-0x20]` for Update) and `lea esi` follows `xor bl,bl`. The busy test is a bool
+// assigned in the switch (`setne al; test al,al`), case 2 continues directly (shared jne), and the keep bits
+// read as `(flags & 1) > 0` (test/ja).
 // Per-frame update of the one-shot player: refreshes the stream volumes, recycles finished
 // channels and voices onto their free stacks, then runs the 3D update.
 // this=EDI, b=XMM0, the rest on the stack.
@@ -1790,22 +1795,22 @@ void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
     g_streamBaseVolume = b;
     g_audio4A1EF0 = sfxVolume;
     *(unsigned *)(self + 0x2888) = 0;
-    CPlayerChannel *channel = (CPlayerChannel *)(self + 0x2304);
-    for (unsigned char i = 0; i < 16; i++, channel++) {
+    for (unsigned char i = 0; i < 16; i++) {
+        CPlayerChannel *channel = (CPlayerChannel *)(self + 0x2304) + i;
         channel->Update();
+        bool active = false;
         switch (channel->state) {
         case 0:
         case 1:
         case 3:
-            if (RwSoundHandleBusy(channel->handleA) != 0)
-                continue;
+            active = RwSoundHandleBusy(channel->handleA) != 0;
             break;
         case 2:
             if (channel->flags & 8)
                 continue;
             break;
         }
-        if (channel->flags & 1)
+        if (active || (channel->flags & 1) > 0)
             continue;
         RwSoundStopHandle(channel->handleA, 0);
         RwSoundDetachHandle(channel->handleA, 0);
@@ -1819,10 +1824,10 @@ void CSoundPlayer::Update(float b, float sfxVolume, float time, float d)
         ++*(unsigned *)(self + 0x2888);
     }
     *(unsigned *)(self + 0x2884) = 0;
-    CVoice *voice = (CVoice *)(self + 4);
-    for (unsigned char i = 0; i < 0x8C; i++, voice = (CVoice *)((char *)voice + 0x40)) {
+    for (unsigned char i = 0; i < 0x8C; i++) {
+        CVoice *voice = (CVoice *)(self + 4 + i * 0x40);
         voice->Func_1CC700(d);
-        if (!voice->IsPlaying() && !(voice->flags37 & 1)) {
+        if (!voice->IsPlaying() && !((voice->flags37 & 1) > 0)) {
             self[0x2784 + *(unsigned *)(self + 0x2884)] = i;
             ++*(unsigned *)(self + 0x2884);
         }
@@ -2336,6 +2341,8 @@ extern "C" void Rw20BC60(int handle, float value);                 // 0x0020BC60
 extern "C" void RwSoundSetPan(int handle, float pan);              // 0x0020C290
 extern "C" void RwSoundSetLooped(int handle, int looped);          // 0x0020BDC0
 extern int g_channelSerial;                                        // 0x004A1EE8 (start counter)
+// Next start serial (inlined into StartChannel 0x1CAE30 and StartVoice 0x1CC910).
+static inline int NextChannelSerial() { return g_channelSerial++; }
 
 // FUNCTION: 0x001ca9a0 (NONMATCHING control flow, calls and constants match in shape; the game loads the frequency first and keeps the group level in XMM0 (only the volume spilled), shares ONE float->push temp in the dead arg slot [esp+0x38] (frame 0x28; ours 0x2c with its own temp slots); tried: !(f<0) vs f>=0 compares, level local vs inline, f built in two arms vs conditional *=, level declared first)
 // Re-places a playing channel from the cue's parameters: pitch, velocity, start offset, pan, channel
@@ -2417,15 +2424,13 @@ void __stdcall PlaceVoice(SVoice *voice, const SEmitterPlace *place)
     }
 }
 
-// FUNCTION: 0x001cae30 (NONMATCHING only scheduling/register detail in the prologue: the game copies the serial (mov ecx,eax before the pushes) and loads the second operand pairs earlier; rest not yet compared past the first 60 lines; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares)
+// FUNCTION: 0x001cae30 (NONMATCHING entry now equal (esc201: the serial copy `mov ecx,eax` is the inline NextChannelSerial(), 131 -> 114); left: from +0x102 the hoisted 0.0 sits in XMM1 in the game (ours XMM2), which moves the group-volume product to XMM0 and the clamp's `store 1.0; ja; store v` select; tried: serial local vs ch->serial = g++, sound+8 reloaded per call vs cached, >= 0 compares, esc201: ternary clamp `v < 0 ? 0 : (v > 1 ? 1 : v)` (114, same); best score 114)
 // Starts the cue `params` on the channel: detaches what the handles played, sets the pitch, gain, ranges,
 // velocity and start offset on both handles (a stereo cue has a second one) and leaves the channel idle.
 void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
 {
     SChannelRaw *ch = (SChannelRaw *)channel;
-    int serial = g_channelSerial;
-    ch->serial = serial;
-    g_channelSerial = serial + 1;
+    ch->serial = NextChannelSerial();
     ch->group = params->m_priority;
     unsigned char kept = ch->flags & 1;
     ch->flags = kept;
@@ -2458,10 +2463,7 @@ void __stdcall StartChannel(CPlayerChannel *channel, const CSoundParams *params)
     else
         v = g_audio4A1EF0 * groupVol;
     v *= ch->gain;
-    if (v < 0.0f)
-        v = 0.0f;
-    else if (v > 1.0f)
-        v = 1.0f;
+    v = v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
     RwDspSetValueF(ch->handleA, v);
     if (ch->handleB)
         RwDspSetValueF(ch->handleB, v);
@@ -2517,7 +2519,14 @@ extern int g_audio3F7B84;                              // 0x003F7B84 (-1 = unset
 extern int g_audio3F7B88;                              // 0x003F7B88
 extern int g_audio3F7B8C;                              // 0x003F7B8C
 
-// FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z (NONMATCHING register homes match (this ESI, listener EDI, config EBP, effects EBX) but scratch-register choice differs: the game reloads effects into EDX for the player-init stores and builds the call args in other scratch registers (callees CVoicePool::Init is the NONMATCHING real body); tried: effects local, config cast local vs inline, CONV_STACK(config), stand-in this homes; esc106 (80 -> 42): the listener head zeroed through a this-based int pointer (not `ls`), so the game's reload of ls->m_obj for AudioAttachEffects appears (a different base defeats store-to-load forwarding); left: the m_player.Init set-up (game `lea ecx,this` before `lea eax,pi`, stores [eax] and [ebp+0x24]) and the m_banks/m_voicePool/m_streams arg loads order; tried there: config-relative +0x20/+0x24 stores (46); best score 42)
+// FUNCTION: 0x001ca350 ?InitEngine@CSoundMgr@@QAEXPBUSSoundConfig@@@Z
+// esc201 (42 -> MATCH): three causes. (1) the CAudioStreamPool::Init stand-in had count on the stack (fixed in the
+// driver: shift-count use pins ECX; 42 -> 13); (2) the player-init words are written as config fields, both
+// stores before the call (`cfg->m_20 = ..; cfg->m_24 = ..; Init(&cfg->m_20)`; 13 -> 6); (3) CSoundBankList::Init
+// is declared (effects, count, table): the game sets EDX, EAX, then ECX (R9: right to left = last declared first);
+// the callee 0x1C9B30 keeps count=EAX/effects=ECX by first use.
+// esc106 (80 -> 42): the listener head zeroed through a this-based int pointer (not `ls`), so the game's reload
+// of ls->m_obj for AudioAttachEffects appears (a different base defeats store-to-load forwarding).
 // Brings the engine core up from the config block built by CSoundMgr::Init (this=ESI, ret 4).
 void CSoundMgr::InitEngine(const SSoundConfig *config)
 {
@@ -2539,11 +2548,11 @@ void CSoundMgr::InitEngine(const SSoundConfig *config)
     ls->m_obj->m_flags |= 0x10;
     AudioSetListenerMode(3);
     ls->m_effects = fx;
-    SPlayerInit *pi = (SPlayerInit *)&((SSoundConfig *)config)->m_20;
-    pi->m_effects = m_effects;
-    pi->m_listeners = ls;
-    m_player.Init(pi);
-    m_banks.Init(config->m_00, m_effects, config->m_04);
+    SSoundConfig *cfg = (SSoundConfig *)config;     // esc201: the player-init words written as config fields
+    cfg->m_20 = (int)m_effects;
+    cfg->m_24 = (int)ls;
+    m_player.Init((SPlayerInit *)&cfg->m_20);
+    m_banks.Init(m_effects, config->m_00, config->m_04);
     m_voicePool.Init(config->m_08, m_effects, config->m_0c);
     m_streams.Init(config->m_18, config->m_10, config->m_1c, (BYTE *)config->m_14);
     SYSTEMTIME st;
@@ -2631,7 +2640,7 @@ struct SStartVoiceRaw
     unsigned char   noScale;            // +0x3F
 };
 
-// FUNCTION: 0x001cc910 (NONMATCHING only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local)
+// FUNCTION: 0x001cc910 (NONMATCHING only the entry: the game schedules the serial copy (mov ecx,eax) before the priority load and loads the sound pointer before building `looped` in ECX; zero/one constants sit in XMM1/XMM2 (ours XMM2/XMM1); everything from the frequency compare on is the same instructions; tried: serial local, serial then group, separated increment, snd local, late group loads, bool local; esc201: NextChannelSerial() as in 0x1CAE30 gives the copy but sinks the global's store (164); best score 131)
 // Starts the voice `voice` for the cue of `params`: pitch, volume, ranges, velocity, position and
 // start offset go to the voice and its RenderWare sound object; then the channel mix is reset.
 void __stdcall StartVoice(CVoice *voice, const CSoundParams *params)
@@ -2810,31 +2819,28 @@ static __forceinline void StepGroupFade(SGroupFade *fade, SStreamGroupLevel *out
 {
     if (fade->time >= 0.0f && fade->duration > 0.0f) {
         float k = 1.0f - fade->time / fade->duration;
-        out->master = (fade->target[0] - fade->from[0]) * k + fade->from[0];
-        out->volume = (fade->target[1] - fade->from[1]) * k + fade->from[1];
+        const float *t = fade->target;
+        float f0 = fade->from[0];
+        out->master = (t[0] - f0) * k + f0;
+        float f1 = fade->from[1];
+        out->volume = (t[1] - f1) * k + f1;
         fade->time -= d;
-    } else if (fade->target) {
-        out->master = fade->target[0];
-        out->volume = fade->target[1];
+    } else if (const float *t = fade->target) {
+        out->master = t[0];
+        out->volume = t[1];
     }
 }
 
-// FUNCTION: 0x001cdbc0 (NONMATCHING structure matches (two passes of eight unrolled fades, same loads and compares) but the game addresses all fields from one pointer to the time field (eax=this+0x2654, offsets -0x10..+0x8c) and keeps XMM5/EDX loads of the target shared; ours uses two induction pointers and reloads from[] from memory; tried: rolled 16 loop, nested 2x8 loops, index form, manual x8 unroll, Lerp helper with local target, forceinline step)
+// FUNCTION: 0x001cdbc0
+// esc201 (441 -> MATCH): a rolled 16-iteration loop with an `unsigned` counter, the element indexed in the body;
+// VC unrolls it 8x itself (the game's `mov esi,2` trip counter; an int counter unrolls without it: 73, unsigned
+// char does not unroll: 985). The step caches the target pointer and each `from` in locals (no reload after the
+// out stores).
 // Advances the 16 stream-group level fades by d seconds.
 void CSoundPlayer::Func_1CDBC0(float d)
 {
-    SGroupFade *fade = (SGroupFade *)(m_pad + 0x2644);
-    SStreamGroupLevel *out = g_streamGroupLevels;
-    for (int n = 0; n < 2; n++, fade += 8, out += 8) {
-        StepGroupFade(fade + 0, out + 0, d);
-        StepGroupFade(fade + 1, out + 1, d);
-        StepGroupFade(fade + 2, out + 2, d);
-        StepGroupFade(fade + 3, out + 3, d);
-        StepGroupFade(fade + 4, out + 4, d);
-        StepGroupFade(fade + 5, out + 5, d);
-        StepGroupFade(fade + 6, out + 6, d);
-        StepGroupFade(fade + 7, out + 7, d);
-    }
+    for (unsigned i = 0; i < 16; i++)
+        StepGroupFade((SGroupFade *)(m_pad + 0x2644) + i, &g_streamGroupLevels[i], d);
 }
 
 // ---- CSoundBankList::Init (0x1C9B30) -----------------------------------------------------------------------
@@ -2867,7 +2873,7 @@ static inline SBankNode *BankNodeTake(SBankListRaw *list)
 // stores through the base pointer were sunk below the guard's count load (esc107/esc110 pattern).
 // Sets up the bank list (this=EDI, count=EAX, effects=ECX, table=EDX): a pool of `count` 0x3B0-byte bank
 // nodes, each taken once to reset its state and then all returned to the free list; the owner from RW.
-void CSoundBankList::Init(int count, void *effects, const void *table)
+void CSoundBankList::Init(void *effects, int count, const void *table)
 {
     int *self = (int *)this;
     SBankListRaw *list = (SBankListRaw *)this;
