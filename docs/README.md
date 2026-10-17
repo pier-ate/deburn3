@@ -25,6 +25,7 @@
 | [research/classes.md](research/classes.md) | 298 vtables / C++ class families, constructors, virtual calls, 7 global containers (`config/vtables.csv`, `config/vtable_slots.csv`) |
 | [research/flags-investigation.md](research/flags-investigation.md) | Compiler-flag matrix (21 sets) on 17 game functions; x87/inline-asm, `_ftol2`, NRVO and other matching rules |
 | [research/file-split.md](research/file-split.md) | First split of game code into **561 source files** (`config/tu_split.csv`); anchoring method, proposed `src/` layout, problem areas |
+| [research/frontend-widgets-questions.md](research/frontend-widgets-questions.md) | Question sheet for the user (who knows the game): 26 front-end widget classes identified (text bank `Data/Globalus.bin` decoded, PS2 prototype `CB3*Component` names), 206 field/enum questions with xemu checks |
 | [research/pilot-core.md](research/pilot-core.md), [pilot-frontend](research/pilot-frontend.md), [pilot-render](research/pilot-render.md) | Phase 4 pilot reports: shared `include/core` maths API, matching rules found, workflow friction |
 | [research/bss-order.md](research/bss-order.md) | **`.bss` order solved:** the front-end identifier hash (1,024 buckets) orders zero-initialised globals; `$S<n>` rule for dynamically initialised ones; `research/phase1/bsshash/predict.py` |
 | [research/permuter.md](research/permuter.md) | `tools/permuter.py`: unattended source permuter for NONMATCHING functions; `harness.py --score`; mutation list; throughput (and its contention with agent rounds); validation results |

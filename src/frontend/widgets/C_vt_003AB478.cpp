@@ -211,7 +211,7 @@ void C_vt_003AB478::Func_B8BC0()
                                                  FLT_MAX, &pivot, g_textBank->strings[v2]);
         }
         {
-            ((CHudSprite *)m_sprites[3])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[0xAA6], &g_fe4065A0[3], &pivot,
+            ((CHudSprite *)m_sprites[3])->SetPromptText(g_font, (const wchar_t *)g_textBank->strings[0xB26], &g_fe4065A0[3], &pivot,
                                                        (const CVec4 *)g_feCameraTarget, 1, 1, 1, 26.0f, 0, FLT_MAX);
         }
         CVec2 p(g_fe4065A0[3].x, g_fe4065A0[3].y);
