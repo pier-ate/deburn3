@@ -8081,3 +8081,15 @@ EDX, ours EAX), BuildLangDir 0x1CC130 (ESI vs EBX), CNetClockSync::Update 0x1B89
 one-register-short class: 0xC3E90, 0x3C0D0, 0x53ED0, 0x1BF130, 0x103660, 0x1824C0, 0x12FA40, 0x3AAD0, 0x1084E0,
 0xB7A30, 0xECB60 (game one more register param than ours; try the register params last, EAX last).
 
+**tools/mixconv.py (the scan, promoted from the esc224 scratch script; ~30 s tree-wide).** `python tools/mixconv.py
+[--tu S] [--va 0x..] [--untried] [--all]` reads progress.py's harness builds (run progress.py first; it never
+builds), keeps every src target whose original convention has register inputs and stack slots and differs from
+ours, and writes build/reports/mixconv.tsv: VA, name, TU, status, harness score, class (`scratch` same register
+count in other registers, `short` game one register param more than ours, `saved` callee-saved swap, `other`),
+`tried` (the NONMATCHING note mentions esc224 or a parameter/declaration-order attempt: batches skip these), the
+game's and our register sets and stack-slot counts, the current declaration (CONV_STACK params listed), the
+esc224 shape (N stack params first, then the register params declared EDX, ECX, EAX: the later-declared scratch
+param takes the lower register) and a template labelling the current order that way. The template only guesses
+which parameter is which register (not recoverable from the code); score the real permutations with the knob
+method above. 2026-10-18: 143 differing, 110 NONMATCHING, 80 untried (scratch 18, short 20, saved 7, other 35).
+
