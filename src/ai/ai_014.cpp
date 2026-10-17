@@ -411,7 +411,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate)
+// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit)
 // Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
 // rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
 // p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
@@ -441,8 +441,9 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
                 node -= t->m_count;
         }
     }
-    for (;;) {
-        unsigned f = KeyNodeFlags(node, seg, ctx);
+    unsigned f;
+    do {
+        f = KeyNodeFlags(node, seg, ctx);
         if (f == 0 || ++iter == 0x80)
             break;
         if (f & 4) {
@@ -490,7 +491,7 @@ void __stdcall AIAddSweptBox(CB3AIAvoidanceMap *map, int kind, float side, float
             node = n;
             seg = &g_roadSegs[id];
         }
-    }
+    } while (f != 0);
 
     if (KeyNodeFlags(node, seg, ctx) == 0) {
         CAIAvoidRacer *r = map->m_racer;

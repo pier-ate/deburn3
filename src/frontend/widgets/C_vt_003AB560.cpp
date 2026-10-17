@@ -45,19 +45,23 @@ static inline void ResetSprite(CFeSpriteDef *s)
 }
 // The texture index of a car-slot icon (g_carSlots+0x5F0..0x60C hold one per state).
 static inline int CarSlotIcon(int offset) { return *(int *)((char *)&g_carSlots + offset); }
-// Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same body; esc164: the do-while keeps the loop
-// unrotated like the game's).
+// Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same results; esc164: the do-while keeps the loop
+// unrotated like the game's). esc166: written with one walked pointer and a byte offset to the other
+// string, because c2 always keeps the SECOND string's pointer as the loop's induction variable when it
+// merges the two (`a++; b++` -> b walked, a = [off + b]; walk.cpp lab, 10 forms) and 0xBBB90 walks the
+// first (the name). The out-of-line WStrCmp and 0xEAC60's copies walk b as usual.
 static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 {
+    int off = (int)((const char *)b - (const char *)a);
     UTF16 c, d;
     do {
         c = *a;
         if (!c) {
-            if (*b)
+            if (*(const UTF16 *)((const char *)a + off))
                 return -1;
             return 0;
         }
-        d = *b;
+        d = *(const UTF16 *)((const char *)a + off);
         if (!d)
             return 1;
         if (c < d)
@@ -65,7 +69,6 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
         if (c > d)
             return 1;
         a++;
-        b++;
     } while (c <= d);
     return 1;
 }
@@ -442,7 +445,13 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 }
 
 // FUNCTION: 0x000bbb90 ?Func_BBB90@C_vt_003AB560@@QAEX_N@Z NONMATCHING
-// NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61): everything but the name comparison at the end of
+// NONMATCHING (esc162: 713 -> 70; esc164: 70 -> 61; esc166: 61 -> 9, register choice only: the game
+// keeps m_scroll and the string offset in ESI and the name's character in DX, ours EAX/EDX and SI.
+// esc166: the loop-head padding was a side effect of ours being 2 bytes longer before the loop (c2 pads
+// a loop head to 16 only when <= 8 bytes are needed; the game's head needs 10); walking the name with a
+// byte offset to `saved` (WStrCmpInline) removed the extra `mov` and the pad. Tried for the registers:
+// off declared before/after c,d, `UTF16 d, c`, int-cast offset, `i - m_scroll` inline (all 9); the
+// swapped call WStrCmpInline(saved, name) with the two-pointer body 40). Older notes: everything but the name comparison at the end of
 // the page loop matches up to jump offsets. esc164: the comparison is WStrCmpInline (WStrCmp 0x1B3150's
 // matching do-while body): the loop is now unrotated like the game's, the `== 0` folds to the game's
 // `cmp word [mem],0`. Left: (a) c2 pads the loop head (`jmp; lea ebx,[ebx]`, the game does not align

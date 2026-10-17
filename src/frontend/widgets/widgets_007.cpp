@@ -759,6 +759,31 @@ void __stdcall Func_EB5E0(int count, C_vt_003AB520 *w, int rows, const unsigned 
 
 #define LS_SIGNED(dst, val)     do {                                                UTF16 *p_ = (dst);                              int v_ = (val);                                 if (v_ < 0) {                                       *p_++ = g_minusSign;                            v_ = -v_;                                   }                                               IntToWStr(p_, v_, 1, g_thousandSep);        } while (0)
 
+// Inlined twin of WStrCmp 0x1B3150 (string_001.cpp, same body): FeListScroll 0xEAC60 inlines it twice
+// (esc166: the do-while keeps the loop unrotated, esc164's rule).
+static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
+{
+    UTF16 c, d;
+    do {
+        c = *a;
+        if (!c) {
+            if (*b)
+                return -1;
+            return 0;
+        }
+        d = *b;
+        if (!d)
+            return 1;
+        if (c < d)
+            return -1;
+        if (c > d)
+            return 1;
+        a++;
+        b++;
+    } while (c <= d);
+    return 1;
+}
+
 // The grey strip under the column titles of the list page (shared by the four pages).
 static __forceinline void ListPanel(C_vt_003AB520 *w, CFeNode *owner)
 {
@@ -770,7 +795,7 @@ static __forceinline void ListPanel(C_vt_003AB520 *w, CFeNode *owner)
     SetupGradientRect(&g_fePanelColourB, spr, &anchor, &pivot, &size, &g_fePanelColourA, 0);
 }
 
-// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING first draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, inline WStrCmp, ListPanel inline vs open-coded)
+// FUNCTION: 0x000eac60 ?FeListScroll@C_vt_003AB520@@QAEXH@Z (NONMATCHING first draft, 2 compiles: logic follows the disassembly (free the 18 row sprites and the strip, then by page mode 1/2: the two progress record tables, 0: the per-track tables by `cur`, 3/4: the text list of Func_EBE20); the build keeps `this` and `cur` on the stack (ret 8, frame 0x9c vs the game's this=ESI, ret 4, frame 0xa4) so every later line is shifted; the game also inlines the default-name test as a WStrCmp loop in modes 1 and 2 and calls 0x1B3150 in mode 0; tried: Select calls it through a static __forceinline wrapper (esc44), no change; not tried: register homes, array order, ListPanel inline vs open-coded; esc166: the two inlined copies are the mode 1/2 tests (they precede the L"$ " copy), written WStrCmpInline(g_defaultRecordName, name): loops unrotated like the game's, 1237 -> 1190; the same twin in mode 3/4 instead was 1350)
 // Rebuilds the sprites of the list page after the selection moved to row `cur` (this=ESI, ret 4).
 void C_vt_003AB520::FeListScroll(int cur)
 {
@@ -814,7 +839,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             cellA[k] = name;
             carIdx[k] = (unsigned char)rec[0x12];
             UTF16 *dst = (UTF16 *)(buf + k * 0x20);
-            if (WStrCmp(name, g_defaultRecordName) == 0) {
+            if (WStrCmpInline(g_defaultRecordName, name) == 0) {
                 WStrCpy(dst, (const UTF16 *)L"$ ");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];
@@ -843,7 +868,7 @@ void C_vt_003AB520::FeListScroll(int cur)
             cellA[k] = name;
             carIdx[k] = (unsigned char)rec[0x12];
             UTF16 *dst = (UTF16 *)(buf + k * 0x20);
-            if (WStrCmp(name, g_defaultRecordName) == 0) {
+            if (WStrCmpInline(g_defaultRecordName, name) == 0) {
                 WStrCpy(dst, (const UTF16 *)L"$ ");
                 WStrCpy(g_feRowNames[k], (const UTF16 *)L"-");
                 cellA[k] = g_feRowNames[k];

@@ -679,7 +679,7 @@ address,name,kind,convention,confidence,source,notes
 0x00157A60,GetCourse,func,region=eax entry=ecx,matched,assets_010,
 0x00157B40,GetCourseStatus,func,profile=ebx 2 stack,guess,assets_010,
 0x00157C20,EventText,func,cup=eax,matched,assets_011,
-0x00157CE0,CountCourseEvents,func,,guess,assets_011,
+0x00157CE0,CountCourseEvents,func,,matched,assets_011,
 0x00157E60,FindEvent,func,cdecl,matched,assets_011,
 0x00157ED0,FindEventVehicle,func,cdecl,matched,assets_011,
 0x00157F90,FindEventClass,func,cdecl,matched,assets_011,

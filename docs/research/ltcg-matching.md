@@ -5685,3 +5685,60 @@ suspect the `int &` field references); 0x8C920 778 -> 613; 0xD6D20 1468 -> 1328;
 by the helper: 0x158400 keeps the profile in EBP and `best` on the stack, with
 `movsx eax,byte [esi+ebp+0x386]; test eax,eax` where ours tests AL; 0x1D4C0 zeroes its count tables with
 unrolled stores where ours has memset (rep stosd), and adds per region through a switch.
+
+## esc166: loop-head padding and the merged pointer walk
+
+Report build/reports/esc166.txt; labs build/agent_esc166/ (pad.cpp: a wait loop behind P byte stores,
+`/DP=n /DV=1|2`; walk.cpp: an inlined WStrCmp, `/DV=1..10`, read with `--dump Find`; padstats.py).
+
+**Loop-head padding follows the head's offset, not the loop's shape.** pad.cpp moves the esc164 wait loop
+by 7 bytes per step: c2 pads the head to 16 exactly when <= 8 bytes are needed (need 1 `nop`, 3 `lea
+ecx,[ecx]`, 4 `lea esp,[esp]`, 6 `lea ebx,[ebx]`, 7 `lea esp,[esp+0]` (7-byte form), 5 and 8 `jmp head` +
+lea), never at need 9-15; rotated loops (V1) behave the same. Over the game (`python tools/loopcmp.py
+--padrule`, ~4,700 heads in the LTCG regions) the rule is statistical: heads reached by fall-through are
+padded ~95% of the time at need 1-7, 43% at 8, 20-30% at 9-10 and almost never at 14-15; bigger loops
+pad at larger needs more often (padstats.py: loops <= 16 bytes pad 5/43 at need 8, 0/33 at 10; loops >
+64 bytes 51/97 and 27/82), and heads behind a `jmp`/`ret` or also entered by a forward jump are almost
+never padded. So the exact threshold depends on something we have not modelled (loop size/weight), but
+the practical rule holds: **padding in ours that the game lacks means the bytes in front of the loop
+differ.** 0xBBB90 SetupBuddyData: the WStrCmp loop head sits at +0x626 in the game (need 10, no pad);
+ours had one extra `mov ecx,eax` (2 bytes) in front, need 8, `jmp; lea ebx,[ebx]`. Fixing that
+instruction removed the padding. loopcmp.py lists PAD/NOPAD functions; read them as size differences.
+
+**c2 merges two pointers walked in step into one register plus an offset and keeps the SECOND one.**
+WStrCmp's `a++; b++` inlined into a caller becomes `b` in a register, `a` as `[off + b]` (walk.cpp: ten
+forms, all the same: increment order, declaration order, local copies p/q in either order, int c/d,
+both loads at the top, swapped call arguments (then the other string is `b`), reversed parameter
+declaration). The kept pointer is the one the body dereferences second (`d = *b`), whatever its value
+or position in the parameter list. 0xEAC60's two copies follow this (`WStrCmp(g_defaultRecordName,
+name)`: name walked). 0xBBB90's copy walks the FIRST-loaded string (the roster name, `mov dx,[eax]`
+first, `cmp word [esi+eax],0` in the `!c` arm), which no two-pointer form gives (61, or 40 with the
+call swapped). Written with one walked pointer and a byte offset (`int off = (const char *)b - (const
+char *)a; ... d = *(const UTF16 *)((const char *)a + off); a++;`) it gives the game's code with only a
+register swap left (9: off/m_scroll in EDX/EAX vs the game's ESI, c in SI vs DX; off declaration order,
+`UTF16 d, c`, int-cast offset, `i - m_scroll` inline: all 9). Treat the offset form as the recipe for a
+game walk whose first-loaded pointer is the register one; the original source probably differs
+(another string helper), but no natural form was found.
+
+**Applying esc164's do-while to the listed functions.** 0xEAC60 FeListScroll (widgets_007): the two
+inlined copies are the mode 1/2 tests in front of the `L"$ "` copy, not the mode 3/4 ones; with a
+TU-local do-while WStrCmpInline there both loops come out unrotated, 1237 -> 1190 (at mode 3/4: 1350,
+the loops land at the end). 0x16D420 AIAddSweptBox (ai_014): `for (;;) { f = KeyNodeFlags(); if (f == 0
+|| ++iter == 0x80) break; ... }` peeled the call; `do { ... } while (f != 0);` keeps one call at the head
+like the game (1936 -> 1945: the game sets the call's arguments up in a shared latch block, from stack
+slots, ours at the head). Its other three unrotated game loops are `while (id != 0xFF)` walks whose
+condition changes at the end of the body, so the esc164 fold does not apply; open. 0x175B10
+UpdateTarget (ai_016): the draft has 2 of the game's 5 loops (291 vs 363 instructions), so the loop
+shape is not its first problem; not attempted. For C_vt_003AB4D0's loader waits (0xD9730, 0xD9860,
+0xDD9C0, 0xDAED0, 0xDB4E0, held by esc165) use esc164's `int s; do { s = FeLoaderRaw<int>(0x23C); if
+(s == 0x17) break; WidgetStreamPoll(); } while (s != 0x17);`; in 0xD9730 the game loads 0x17 into EDI
+before the loop (`cmp [g],edi`), and any padding there will follow the bytes in front.
+
+**tools/loopcmp.py** (from build/agent_esc164/loopcmp.py): per NONMATCHING function, unrotated loops
+(the LAST backward branch to a head is an unconditional `jmp`, a conditional exit inside, no `ret` or
+outward `jmp` in the range; esc164's version also rejected any backward conditional jump into the
+range, which hid loops with a `continue` edge or an inner loop) and padded heads, in the game and in
+our last harness DLL. Output build/reports/loopcmp.tsv; `--va` lists every head with its pad and need;
+`--padrule` prints the game's statistics above. First run: 1304 NONMATCHING functions, ROT 16 (0x16D420,
+0x16F6C0, 0x1742F0, 0x175190, 0x175390, 0x175B10, 0x176290, 0x178630, 0x1B7EF0, 0x93B60, the five
+C_vt_003AB4D0 waits, 0xEAC60), PAD 143, NOPAD 149; after this batch ROT 14, PAD 143, NOPAD 148.
