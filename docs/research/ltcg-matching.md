@@ -6866,3 +6866,42 @@ gained or lost (scores in the table).
    0xB9C30/0xC4170 realign16, all mode=ALIGNED themselves) show it is common in the game. Worth a lab: which object
    (live CVec4 in an inlined helper? 16-byte by-value argument?) makes an AE function keep `and esp,-16`.
 
+## esc195: the C_vt_003AB500 row set-up clusters are one EBX re-home (FeRowSetLabel 0xE4340)
+
+Report build/reports/esc195.txt. The two blockscan clusters (`mov movss push push mov mov call`, 10 sites, and
+`mov mov mov xorps push push push mov mov call`, 11 sites, all in 0xE6C40/0xE6200/0xE6F60/0xE7640) are the call
+set-ups of FeRowSetLabel 0xE4340 (spr=EBX, index=ECX, w=EDX, scale=XMM2, slot/offset pushed, ret 8) and
+FeRowSetText 0xE41A0. FeRowSetText already matched; FeRowSetLabel took spr on the stack (`push ebx; mov
+ebx,[ebp+8]`, ret 0xC), so every caller pushed it.
+
+- **Bisect first.** Removing callers in a scratch copy (a `#define FeRowSetLabel FeRowSetLabelX` over a line range,
+  harness.py on the copy): with only the driver calling it, FeRowSetLabel MATCHed. Any one of three caller groups
+  brought the re-home back: E6C40 (no aligned object of its own) when it was reached from E6CB0 (CVec4 copies,
+  `and esp,-16`) or from the driver's CVec2 AlignedHelper chain; and the aligned bodies E5570/E68F0/E7640/E6F60
+  (CVec2/CVec4 locals) and E5270 (an align(8) pair). E6C40 called only from an ALIGN_PROVIDER helper under the
+  unaligned HarnessEntry: FeRowSetLabel and E6C40 both MATCH. Removing E6CB0's CVec4 copies, its other calls, or
+  moving its driver call did not help by itself; only all of E6CB0's aligned content gone did.
+- **Fix (esc44 form, at every call site).** `static __forceinline` wrappers that hold no aligned object:
+  FeRowLabel for all 16 FeRowSetLabel calls, FeRowSetup for E6CB0 -> E6C40, and the two direct Func_E6C40 calls
+  removed from the driver's aligned CallerA/AlignedHelper (the game's only caller is E6CB0). The pre-inlining direct
+  caller decides the callee's register params, so a wrapper is enough even though the post-inline code is the same.
+  The same wrapper on FeRowSetNames 0xE79A0 (index=EBX in the game) and FeAddPromptSprite 0xE4410 (this=EBX)
+  helped their callers too.
+- **Then R9 on the declaration.** Every game site sets EBX after the two stack pushes and before ECX/EDX (0xE49E1,
+  0xE4A10, 0xE5337, 0xE5B10's two sites); ours set ECX, EDX, EBX. `FeRowSetLabel(w, index, spr, slot, scale,
+  offset)` (spr third) gives the game's order: 0xE53E0 24 -> 9, 0xE5B10 6 -> 3, 0xE7640 233 -> 213.
+- **Then a stand-in clobber.** The callers hold 1.0f in XMM4 across FeRowSetLabel; ours XMM3. The game's
+  SetupFontText 0x1C1B20 computes `1/w` in XMM3; the harness's real-body copy didn't touch XMM3. `XmmBusy4()` at
+  its end (FE_FONTTEXT_XMM3, only the C_vt_003AB500 stubs define it): 0xE5B10 MATCH, 0xE53E0 9 -> 6.
+
+Results (harness --score all, before -> after): 0xE4340 27 -> MATCH, 0xE6C40 22 -> MATCH, 0xE5B10 35 -> MATCH,
+0xE4990 46 -> 15, 0xE53E0 41 -> 6, 0xE6CB0 31 -> 12, 0xE6200 124 -> 88, 0xE5270 183 -> 141, 0xE7640 263 -> 213,
+0xE6B70 46 -> 37, 0xE79A0 82 -> 75, 0xE68F0 179 -> 171, 0xE5570 416 -> 413, 0xE84E0 209 -> 206, 0xE4410
+103 -> 102, 0xE6F60 1362 -> 1360; 0xE9C50 110 -> 113 (the FeRowNames wrapper). TU 28 -> 31 MATCH, none lost.
+
+**Rule.** An EBX (callee-saved) param re-homed on the stack is decided by the callee's callers, not its body:
+bisect the callers (scratch copy, rename the call over a line range) before touching the callee. When the
+re-homing callers are aligned bodies, or functions reached from aligned bodies, route every call through a
+`static __forceinline` wrapper with no aligned object, at the call sites in those callers. Then fix the
+register set-up order by the declaration (R9) and the stand-ins' XMM clobbers.
+

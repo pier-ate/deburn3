@@ -102,7 +102,8 @@ void __fastcall FeRowSetText(C_vt_003AB500 *w, int index, int slot, const unsign
 void __stdcall FeRowUpdateText(int index, const unsigned short *text, float scale, C_vt_003AB500 *w, int slot);
 
 void __fastcall FeRowSetCaption(C_vt_003AB500 *w, int index, int slot, int textId);   // 0xE4270 (w=EDX, index=ECX, ret 8)
-void __fastcall FeRowSetLabel(CFeSpriteDef *spr, C_vt_003AB500 *w, int index, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
+// spr third (esc195, R9): every game call site sets EBX (spr) after the two stack pushes and before ECX/EDX.
+void __fastcall FeRowSetLabel(C_vt_003AB500 *w, int index, CFeSpriteDef *spr, int slot, float scale, float offset);   // 0xE4340 (w=EDX, index=ECX, spr=EBX, scale=XMM2, ret 8)
 
 void FeRowSetNames(int a, C_vt_003AB500 *w, int index);   // 0xE79A0 (a=EAX, w=ECX, index=EBX; caller-pop)
 

@@ -2,6 +2,8 @@
 // Stand-ins for the callees of src/frontend/widgets/C_vt_003AB500.cpp.
 #define FE_ALLOC
 #define FE_FONTTEXT
+#define FE_FONTTEXT_XMM3
+#include "common/xmmparam.h"
 #include "frontend/widgets/widget_standins.h"
 #include "audio/sfxplayer.h"
 #include "frontend/fetext.h"

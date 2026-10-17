@@ -74,7 +74,6 @@ static void CallerA(int type, float f, int flag)
 {
     FE_ALIGNED_FRAME();
     g_w500.CentreItemY(type, f);
-    g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, flag + 1);
 }
 static void CallerB(int type, float f, int flag)
 {
@@ -105,7 +104,7 @@ static __declspec(noinline) void ProviderRow(int index, int slot, float f)
     ALIGN_PROVIDER();
     FeRowSetText(&g_w500, index, slot, g_textBank->strings[slot], f, 30.0f);
     FeRowSetCaption(&g_w500, index, slot, slot + 1);
-    FeRowSetLabel((CFeSpriteDef *)g_feWidgets, &g_w500, index, slot, f, g_fe_571A54);
+    FeRowSetLabel(&g_w500, index, (CFeSpriteDef *)g_feWidgets, slot, f, g_fe_571A54);
 }
 static __declspec(noinline) void CallerSwap(int a, int b)
 {
@@ -198,7 +197,6 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     g_feSink[5] = FeTextIdForBit(flag);
     g_w500.Func_E5390();
     g_w500.Func_E81C0(flag);
-    g_w500.Func_E6C40(type, flag, (CFeSpriteDef *)g_feWidgets, f > 1.0f ? 3 : 4);
     ProviderE5B10(type, flag);
     g_w500.SetCameraTarget();
     g_w500.Func_E7DB0(f, f * 2.0f);
@@ -211,7 +209,6 @@ static __declspec(noinline) void AlignedHelper(int type, float f, int flag)
     ProviderE46D0(type, flag, f);
     ProviderE4CF0(type, f, f * 3.0f);
     ProviderE5270();
-    ProviderE6200();
     ProviderE6780();
     ProviderE59A0();
     CallE7C40(f);
@@ -225,6 +222,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(int type, float f, int flag)
     AlignedHelper(type, f, flag);
     ProviderE8B70(type, f, flag);
     ProviderRow(type, flag, f);
+    ProviderE6200();
     CallerSwap(type, flag);
     ProviderE6B70();
     CallRelease();

@@ -235,6 +235,9 @@ void CFeSpriteDef::SetupFontText(CFont *font, const CVec2 *anchor, const CVec2 *
     size = sz;
     this->colour = *colour;
     this->draw = draw;
+#ifdef FE_FONTTEXT_XMM3
+    XmmBusy4();   // esc195: the game's body computes 1/w in XMM3; callers keep 1.0 in XMM4 across it
+#endif
 }
 #endif
 
