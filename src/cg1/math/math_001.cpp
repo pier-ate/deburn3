@@ -50,7 +50,7 @@ struct CCollMesh
 };
 typedef char CheckSize_CCollMesh[sizeof(CCollMesh) == 0x30 ? 1 : -1];
 
-// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but the SlabClip callee here is the NONMATCHING 0x1B0330 (tMax/tMin arrive in EAX/ECX, game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first))
+// FUNCTION: 0x001af980 ?Query@CCollMesh@@QAEHPBXPAX@Z (NONMATCHING the kd walk (pop, node descent, split push, leaf dispatch, result |=) is in the game's shape, but (before esc134 matched SlabClip 0x1B0330: 319 -> 304, re-check) the SlabClip callee had tMax/tMin in EAX/ECX (game ECX/EDX), so the three clip call sites, the frame (0x348 vs 0x358) and every slot differ; the game also keeps `result` in ESI for the early returns and passes lo/hi through int moves; tried: nothing beyond the first build (callee convention blocks it; fix SlabClip first))
 // Casts the segment against the kd-tree, visiting the cells it crosses in order, and keeps the nearest hit
 // in out (out->t starts at 1). Returns whether any leaf mesh was hit.
 int CCollMesh::Query(const void *a, void *b)
@@ -61,11 +61,11 @@ int CCollMesh::Query(const void *a, void *b)
     float tMax = 1.0f;
     float tMin = 0.0f;
     int result = 0;
-    if (!SlabClip(&tMax, &tMin, seg->to.x, seg->from.x, m_box.b.x, m_box.a.x))
+    if (!SlabClip(&tMin, &tMax,seg->to.x, seg->from.x, m_box.b.x, m_box.a.x))
         return result;
-    if (!SlabClip(&tMax, &tMin, seg->to.y, seg->from.y, m_box.b.y, m_box.a.y))
+    if (!SlabClip(&tMin, &tMax,seg->to.y, seg->from.y, m_box.b.y, m_box.a.y))
         return result;
-    if (!SlabClip(&tMax, &tMin, seg->to.z, seg->from.z, m_box.b.z, m_box.a.z))
+    if (!SlabClip(&tMin, &tMax,seg->to.z, seg->from.z, m_box.b.z, m_box.a.z))
         return result;
     SKdChild root;
     root.index = 0;
@@ -163,11 +163,11 @@ void CShotTree::Cast(const CVec4 *segArg, bool (*cbArg)(CShotPick *, float *), f
     PFN_MeshHit cb = (PFN_MeshHit)cbArg;
     float tMax = 1.0f;
     float tMin = 0.0f;
-    if (!SlabClip(&tMax, &tMin, seg->to.x, seg->from.x, tree->m_box.b.x, tree->m_box.a.x))
+    if (!SlabClip(&tMin, &tMax,seg->to.x, seg->from.x, tree->m_box.b.x, tree->m_box.a.x))
         return;
-    if (!SlabClip(&tMax, &tMin, seg->to.y, seg->from.y, tree->m_box.b.y, tree->m_box.a.y))
+    if (!SlabClip(&tMin, &tMax,seg->to.y, seg->from.y, tree->m_box.b.y, tree->m_box.a.y))
         return;
-    if (!SlabClip(&tMax, &tMin, seg->to.z, seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
+    if (!SlabClip(&tMin, &tMax,seg->to.z, seg->from.z, tree->m_box.b.z, tree->m_box.a.z))
         return;
     SKdChild root;
     root.index = 0;
@@ -418,8 +418,10 @@ inline CVec4 MaxZeroVec4(const CVec4 &a)
 #endif
 }
 
-// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z (NONMATCHING block layout now = game; left: tMin arrives in EAX, tMax in ECX (game tMax=ECX, tMin=EDX, EAX unused) and `mov al,1` is not scheduled above the final stores; tried: __fastcall (not pinned under LTCG), swapped (tMin,tMax) decl alone (tMin=ECX/tMax=EAX), `bool hit=false` result local (EAX busy, so tMin=ECX/tMax=EDX, but hoists `xor al,al` to entry, score 29), `bool hit=true` before the stores (folded, 11), hit assigned per branch with no init (45); note the game call sites set ECX (tMax) before EDX (tMin), which by R9 hints decl (tMin, tMax); suspect: params take scratch regs in REVERSE decl order here, so the swapped (tMin,tMax) decl plus some form that keeps EAX busy without the early `xor al,al` should give the game's ECX/EDX; best score 11)
-bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi)
+// FUNCTION: 0x001b0330 ?SlabClip@@YG_NPAM0MMMM@Z
+// esc134: declared (tMin, tMax) and the result held in `bool hit = <test>; if (hit) {...} return hit;`: the
+// live result keeps EAX out of the parameter set (tMax=ECX, tMin=EDX as in the game) and sets AL before the stores.
+bool __stdcall SlabClip(float *tMin, float *tMax, float p1, float p0, float lo, float hi)
 {
     float d = p1 - p0;
     if (IsNearZero(d)) {
@@ -438,11 +440,12 @@ bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, 
         }
         float t1 = (b - p0) * inv;
         float t0 = (a - p0) * inv;
-        if (t1 >= *tMin && *tMax >= t0) {
+        bool hit = t1 >= *tMin && *tMax >= t0;
+        if (hit) {
             *tMin = MaxF(*tMin, t0);
             *tMax = MinF(*tMax, t1);
-            return true;
         }
+        return hit;
     }
     return false;
 }

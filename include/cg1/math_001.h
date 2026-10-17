@@ -88,7 +88,7 @@ CVec4 __stdcall DequantVertex(int index, const SQuantMesh *mesh);
 
 // 0x001B0330 (tMax=ECX, tMin=EDX, p1=XMM0, p0=XMM3, lo/hi on the stack, ret 8; p99_cg1): clips the parameter
 // range [*tMin, *tMax] of the segment p0 -> p1 against the slab lo..hi on one axis; false when nothing is left.
-bool __stdcall SlabClip(float *tMax, float *tMin, float p1, float p0, float lo, float hi);
+bool __stdcall SlabClip(float *tMin, float *tMax, float p1, float p0, float lo, float hi);
 
 
 // A set of clip planes (p102_cg1; placeholder names): `count` plane vectors (xyz normal, w offset).

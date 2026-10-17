@@ -451,7 +451,12 @@ done:
 }
 #endif // B3_MVP
 
-// FUNCTION: 0x00165fa0 (NONMATCHING: convention, frame and calls agree; ours keeps the constant 6 in ESI for both `m_2C = 6` stores (the game uses immediates and loads 5 into ESI later), which shifts the rest; the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
+static __forceinline int PickShot(CFlowPartState *part, CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
+{
+    return part->Func_1666A0(snap, ctl, e, a, b);
+}
+
+// FUNCTION: 0x00165fa0(NONMATCHING: convention, frame and calls agree; ours keeps the constant 6 in ESI for both `m_2C = 6` stores (the game uses immediates and loads 5 into ESI later), which shifts the rest; the route helper must be __forceinline (a plain inline stays out of line and costs Update 0x165940 its match); not yet tried: m_2C stores through a local state, reordering the 6 branches)
 // Live (non-replay) flow (this=EDI, dt on the stack, ret 4). On the first frame it frames the record's
 // current entry (sub-state 6); later, once the clock has run out, a check of the camera may switch to 6
 // again. When the followed car is off the camera's key track (or the camera says so) it switches to the
@@ -462,7 +467,7 @@ void CFlowPartState::Func_165FA0(float dt)
     if (m_18 == 0.0f) {
         CFlowSnapshot snap;
         int ctl;
-        Func_1666A0(&snap, &ctl, &m_record->m_entries[m_record->m_cur], 0, false);
+        PickShot(this, &snap, &ctl, &m_record->m_entries[m_record->m_cur], 0, false);
         snap.Func_1664E0(this);
         m_2C = 6;
         m_1C = 0.0f;
@@ -1128,7 +1133,7 @@ void CFlowSnapshot::Build(CFlowPartState *part, CFlowLeaf *leaf)
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
-    part->Func_1666A0(this, &ok, entry, 0, true);
+    PickShot(part, this, &ok, entry, 0, true);
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
     ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
@@ -1151,7 +1156,7 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
     CMatrix look;
     look = ctl.m_look;
     NormaliseLook(&look);
-    part->Func_1666A0(this, &ok, entry, 0, false);
+    PickShot(part, this, &ok, entry, 0, false);
     CFlowKeyLive *live = ((CFlowKeyCar *)entry->m_car)->m_live;
     ok = part->Func_166C90((CKeyCtx *)&live->m_ctx);
     int x74 = *(int *)(*(char **)((char *)part->m_context + 0x40) + 0x74);
@@ -1161,7 +1166,9 @@ void CFlowSnapshot::Build2(CFlowPartState *part, CFlowLeaf *leaf)
     snap->m_c8 = 2;
 }
 
-// FUNCTION: 0x001666a0 (NONMATCHING: the A block 2.5/8/60 follows the compare chain in the game, after the B block 1.5/6/60 in ours; plus an extra push of e because our Func_166790 takes e on the stack, game EAX; tried: A-first inverted condition, nested if, goto close label, B-overrides-A defaults 74, inline bool helper with returns 52, sv82_05: inverted ||-chain / A duplicated in both arms / !m_30&&state<=5 wrapping if / goto done all give the same layout, hoisting e->m_car above the keep branch in 166790 leaves e on the stack; suspect: block layout canonicalised, needs the 166790 convention fixed first; best score 9)
+// FUNCTION: 0x001666a0
+// esc134: the callers reach it through PickShot (a __forceinline wrapper with no aligned object: esc44/esc105),
+// which gives Func_166790 e=EAX as in the game; the A-after-chain layout is a `wide` flag set false by the test.
 // Picks the distance triple for the part's state (close-ups while the flow is in an early state or
 // the replay is showing, wide otherwise) and forwards to Func_166790 (this=EAX, five stack args).
 int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, int a, bool b)
@@ -1177,19 +1184,24 @@ int CFlowPartState::Func_1666A0(CFlowSnapshot *snap, void *ctl, CFlowEntry *e, i
         f1 = 4.5f;
         f2 = 14.0f;
         f3 = 45.0f;
-    } else if (state < 3 && (g_race.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048))) {
-        f1 = 1.5f;
-        f2 = 6.0f;
-        f3 = 60.0f;
     } else {
-        f1 = 2.5f;
-        f2 = 8.0f;
-        f3 = 60.0f;
+        bool wide = true;
+        if (state < 3 && (g_race.IsShowingReplay() || !FLOWREC_BYTE(m_record, 0x1048)))
+            wide = false;
+        if (wide) {
+            f1 = 2.5f;
+            f2 = 8.0f;
+            f3 = 60.0f;
+        } else {
+            f1 = 1.5f;
+            f2 = 6.0f;
+            f3 = 60.0f;
+        }
     }
     return Func_166790(e, snap, ctl, f1, f2, f3, a, b);
 }
 
-// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, but ours takes e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers)
+// FUNCTION: 0x00166790 (NONMATCHING: 299 diff lines; body, calls and frame size agree, esc134: e=EAX now (callers through PickShot), 412 -> 375, the rest is body allocation; earlier: ours took e on the stack (ret 0x20 shape, this=EDI) where the game has e in EAX, which shifts every frame offset; not yet tried: CONV shaping of e, a 1666A0 driver call site with e in a register, R11 vector objects in the callers)
 // Builds 16 candidate shots of the entry's car, 22.5 degrees apart from 0 (or, with `keep`, 360/17
 // degrees apart starting one step past the current shot's angle +0xB0), marks the ones whose key point is
 // not a type-5 key, scores those (Func_166DA0; doubled near 180 degrees while the record's +0x1048 is
@@ -1624,7 +1636,7 @@ bool CFlowPartState::Func_1662A0(void *p)
     CFlowSnapshot snap;
     cur->Apply(&snap);
     float score;
-    int r = Func_1666A0(&snap, &score, *(CFlowEntry **)((char *)p + 0x94), 1, false);
+    int r = PickShot(this, &snap, &score, *(CFlowEntry **)((char *)p + 0x94), 1, false);
     if (!r)
         return false;
     score = snap.Func_1664E0(this);

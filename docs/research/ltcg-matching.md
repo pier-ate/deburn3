@@ -4490,3 +4490,35 @@ their status; sc_*.json: `harness --score all` per TU via build/agent_esc130/sco
    before the block: none moved it), 0x169D70 (slot-car pointer EAX vs ECX; replacing inline_depth(0) +
    hand asm with AbsInt and a member-pointer Dot call leaves the registers as they are and pins Dot to
    the standard convention, 29), 0xB5AE0 (ECX/EDX tie).
+
+## esc134: block-level matching, fifteenth batch (score 8-12 near-misses)
+
+Report build/reports/esc134.txt; scratch build/agent_esc134/ (mkvar.py / mkvar2.py: build a tryfn --variants
+file from the current function plus snippet replacements). +3 MATCH (0x1666A0, 0xA4BC0, 0x1B0330), none lost.
+
+1. **A register param of a callee's callee pushed to the stack: wrap the calls one level further up.**
+   Func_166790 (realign16, this=EDI, e=EAX in the game) took e on the stack in ours; its only caller
+   Func_1666A0 is a plain function, but every caller of 1666A0 (0x165750, 0x165840, 0x165FA0, 0x1662A0) is
+   realign16 with its own aligned locals. Calling 1666A0 from them through
+   `static __forceinline int PickShot(CFlowPartState *, ...)` (no aligned object; esc44/esc105) gives e=EAX:
+   1666A0 9 -> 5, 166790 412 -> 375. Declaring e last instead: still on the stack (398).
+2. **"A after the compare chain" (else-if canonicalised to the wrong order) = a flag the test clears.**
+   1666A0's `else if (state < 3 && (replay || !byte)) B else A` always placed B first (inverted ||, goto,
+   `== 0`: 5). `bool wide = true; if (state < 3 && (...)) wide = false; if (wide) A else B` gives the game's
+   `je B` / fall into A: MATCH.
+3. **A reload after short stores = the shorts are stored through a view pointer.** OnlineListEntryCb 0xA4BC0:
+   the game reloads m_filled (+0x1784) after storing m_pos/m_last (+0x177C/E, two unsigned shorts) and again
+   before the `== 100` test. `CFeListPos *l = (CFeListPos *)&s->m_pos; l->pos = 0; l->count = n;` (keeping the
+   `int n = ++s->m_filled` local) gives both reloads: MATCH. Member stores forward the value. Same family as
+   esc129/131: a store through a pointer with another base stops the forwarding.
+4. **A returned bool live across the last stores keeps EAX out of the parameter set.** SlabClip 0x1B0330
+   (game tMax=ECX, tMin=EDX, EAX unused, `mov al,1` scheduled above the asm MaxF/MinF stores):
+   `bool hit = t1 >= *tMin && *tMax >= t0; if (hit) { stores } return hit;` with the two float* declared
+   (tMin, tMax): MATCH. With the old (tMax, tMin) order the hit form is 6 (registers only); `return true`
+   inside the if gives tMin=EAX (11). The swap keeps the type signature, so it is a names-only header change.
+5. Unchanged: 0x1CE290 (m_wrap load vs m_available sub, ECX vs EDI temp; 8 variants: 8 or worse), 0x1C72F0
+   (the real d3d8ltcg.lib cannot join this harness: LNK1179 duplicate COMDAT with d3d.standins.cpp), 0xB0E50
+   (an inline `SetListPos(list, *start + *first, *total = rows)` gives the game's store order, total then pos
+   then count, but the add still loads +0xEF0 first, 14; short/pointer/declaration-order forms all 12-14),
+   0x168FC0 (the 64-bit `|= 0x400` hi-dword load stays hoisted above the lo store: pointer, cast, signed,
+   early pointer all 12; dword halves drop the hi store, 54).

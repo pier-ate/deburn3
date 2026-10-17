@@ -104,7 +104,9 @@ bool COnlineScreen3AC08C::Activate(int a, bool c)
     return true;
 }
 
-// FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z (NONMATCHING the game reloads m_filled for m_count and for the ==100 test, ours keeps it in EAX; pad and Utf8ToUnicode regs fixed in the harness - ALIGN_TAKE + dst=EAX/src=EDX stand-in; tried: CFeListPos view, n = ++m_filled local; suspect: m_pos/m_last stored through an aliasing helper/pointer; best score 10)
+// FUNCTION: 0x000a4bc0 ?OnlineListEntryCb@@YA_NHPBDHH_NPAX@Z
+// esc134: m_pos/m_last are stored through a CFeListPos pointer local; the game then reloads m_filled for m_count
+// and the ==100 test (the stores may alias it), which plain member stores do not.
 // ListBuddies callback: appends one entry; stops (false) when the list is full.
 bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *ctx)
 {
@@ -116,8 +118,9 @@ bool OnlineListEntryCb(int id, const char *name, int a, int b, bool last, void *
     Utf8ToUnicode(name, s->m_rows[s->m_filled], 0x10);
     int n = ++s->m_filled;
     if (n > s->m_count) {
-        s->m_pos = 0;
-        s->m_last = (unsigned short)n;
+        CFeListPos *l = (CFeListPos *)&s->m_pos;
+        l->pos = 0;
+        l->count = (unsigned short)n;
         s->m_count = s->m_filled;
     }
     if (s->m_filled == 100) {
