@@ -206,6 +206,8 @@ struct CSoundBankNode
 CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
 {
     CONV_STACK(flags);
+    // esc211: id arrives on the stack here (game: EBX) because of 0x146530's and 0x146FA0's bodies, not
+    // this stand-in (the matched real body 0x1C9E50 gives the same); see ltcg-matching.md "esc211".
     for (CSoundBankNode *node = *(CSoundBankNode **)&m_pad[0x34]; node; node = node->next) {
         if (node->loaded) {
             CSound *sound = FindBankSound(id, node->bank, flags);
@@ -216,6 +218,8 @@ CSound *CSoundBankList::FindSound(const CgsID *id, int flags)
     return 0;
 }
 
+// esc211: the real bodies of these two leaves (src/camera/camera_010.cpp, camera_011.cpp) cost
+// 0x14A0D0 58 -> 65 and 0x149730 nothing, so the opaque stand-ins stay.
 // 0x1594E0: this=EAX, out=EDX, f18 on the stack (ret 4).
 void __stdcall GetEngineParamsOf(CEngineAudioParams *out, const CEngineAudioSource &src, float f18)
 {
@@ -231,30 +235,8 @@ void LimitParamChange(const CEngineAudioParams *prev, CEngineAudioParams *cur, c
     cur->gear = prev->gear + limits->max;
     g_abFp();
 }
-// 0x158E30: this dropped, three stack arguments, ret 0xC.
-void CEngineSoundEval::EvaluateCurves(const CEngineSoundCfg *cfg, const float *inputs, float (*out)[CURVE_OUTPUTS])
-{
-    CONV_STACK(cfg);
-    CONV_STACK(inputs);
-    CONV_STACK(out);
-    g_abEscape = out;
-    g_abSink = (int)cfg->numGroups + (int)inputs[0];
-    out[0][0] = inputs[1];
-    g_abFp();
-}
-// 0x159330: this=ESI, gain=EAX, voice=EBX, scale on the stack (ret 4). (Here the voice lands in EDI:
-// the game's caller keeps its second-set walker in EDI and reloads EBX; see 0x14A0D0.)
-void CEngineVoice::Update3D(const float *gain, CSound3D *voice, float scale)
-{
-    CONV_STACK(scale);
-    g_abSink = (int)gain[0];
-    g_abFp();
-    g_abSink = ((int *)this)[0] + (int)scale + (int)((float *)voice)[0];
-    g_abFp();
-    g_abSink = ((int *)this)[1] + (int)((float *)voice)[1];
-    g_abFp();
-    g_abSink = ((int *)this)[2];
-}
+// 0x158E30 CEngineSoundEval::EvaluateCurves and 0x159330 CEngineVoice::Update3D: the matched real
+// bodies, in harness/audio/audio_014.engparams.cpp (esc211: 0x149730 117 -> 84).
 
 // 0x1C9C80: this, name, flags and size on the stack, ret 0x10.
 void *CSoundBankList::Load(const char *name, int flags, int size)

@@ -7486,3 +7486,39 @@ playercarrumble) link that TU's code: vehicle_001 went 0/0 (LNK2001 g_k3A1248) u
 `vehicle_001.rdata.nogl.cpp`; after adding a g_k* use to a src file, grep harness for includers of it. Report
 build/reports/esc212.txt.
 
+## esc211: audio_014 (vehicle/ambient sound): missing pads, real callee bodies, and an EBX param lost to two CVec4 callers
+
+Whole-TU session, 34 -> 35/53 (report build/reports/esc211.txt, docs/research/batches/esc211.md).
+
+- **A struct without its pad.** CVehicleSoundSlot::Set 0x14A0D0 and CVehicleSoundBank::Set 0x149730 declared
+  `CSound3D *voiceA[4]; // +0x68` directly followed by `voiceB // +0x98`: the field sat at +0x78 and the later
+  `voiceBOn` at +0xA8. The harness masks displacements in `!i` rows, so the scores barely moved (57 -> 58), but
+  the loop's walker base (`lea edi,[ebp+0x98]`) cannot come out right with the wrong offset. Check every
+  `// +0xNN` comment against the running offset when a local `struct Raw` has no pad between two fields.
+- **The index form again (esc201).** 0x14A0D0's `float *gain = out[0]; ... gain += 20` walker took EDI from
+  the voiceB walker; `Update3D(out[i], ...)` with no gain pointer MATCHes (the game keeps i*0x50 on the stack and
+  `&voiceB[i]` in EDI). 0x149730 the same form: 79 -> 62.
+- **Real callee bodies (R6h).** The opaque Update3D 0x159330 stand-in received `voice` in EDI (game EBX);
+  including the matched src/camera/camera_009.cpp (and camera_006.cpp for EvaluateCurves 0x158E30) in
+  harness/audio/audio_014.engparams.cpp: 0x149730 117 -> 84. The matched real bodies of GetEngineParamsOf 0x1594E0
+  and LimitParamChange 0x1595A0 (standinaudit --leaf LEAF-OPAQUE-WRITES) cost 0x14A0D0 7 points and stayed
+  stand-ins; CVoiceSlotPool::Alloc 0x1CD880 and FindSound 0x1C9E50 real bodies: neutral.
+- **UpdateEngineDsp stand-in (standinaudit --conv DIFF).** `player + settings->m_mix` as the first statement
+  sent settings to the stack (R2); `player + (int)settings` put settings in EAX; `player << (int)settings` pins
+  ECX: 0x149730 123 -> 117.
+- **fieldcheck FIELD row:** AssignAmbientSlot 0x147800 case 7 stores the squeak gap to +0x129 (src had m_128).
+- **Open, the big one: FindSound 0x1C9E50 `id` re-homed to the stack** (`push ebx; mov ebx,[esp+8]`, ret 8;
+  game id=EBX direct). Not the stand-in (the matched real body does the same). Bisected with knobs: removing the
+  three FindSound calls of AmbientSlotUpdate 0x146530 AND the AmbientSlotStartHorn call of UpdateSlot 0x146FA0
+  gives EBX back (either alone: no). Both callers are realign16 bodies with CVec4 locals compiled under
+  `#pragma inline_depth(0)` (every CVec4 helper an out-of-line COMDAT taking aligned objects by address).
+  Routing those two calls through `static __forceinline` wrappers (esc44) gave 0x147800 127 -> 57, 0x149B30
+  161 -> 60, 0x148080 88 -> 59, 0x146360 111 -> 76, BUT under inline_depth(0) the wrappers stay out of line
+  (extra functions, not game code), and dropping the pragma costs 0x146530 368 -> 504 / 0x146FA0 145 -> 384. Not
+  kept. The game's own 0x146530/0x146FA0 are realign16 with vector locals and still leave FindSound EBX, so the
+  fix is in those two bodies (which CVec4 temporaries are passed by address to out-of-line helpers), and it is
+  worth ~260 score points over four functions. 0x146FA0's note already says Dot is inlined in the game and
+  Length/IsNearZero are not: the inline_depth(0) region is broader than the game's out-of-line set.
+- Tried for 0x149730 with no change (62-63): typed `groups[i]` kind read, `gain*(b*d)`, `d*b*gain` (emits
+  b,d,gain: VC reorders the commutative SSE multiplies of stack args), split `vol *= d`, float locals for b/d.
+

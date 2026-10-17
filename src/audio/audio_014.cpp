@@ -828,7 +828,7 @@ bool CAmbientSlots::IsAnyAudible()
 struct CCarEntity;
 extern CCarEntity *g_playerCar;
 
-// FUNCTION: 0x00149730 (NONMATCHING frame 0x3FC vs 0x400: our build gives the NONMATCHING callee VehicleSlotEngineStep (0x149270) its params on the stack (push + add esp,4) where the game keeps params=EBX, which also moves the later temporaries; the flow, FE rev block, group switch and copy-out follow the game; tried: one natural shape only (batch budget; the permuter can take it))
+// FUNCTION: 0x00149730 (NONMATCHING esc211 123 -> 62: voiceB at +0x98 (missing pad), real Update3D/EvaluateCurves bodies and an UpdateEngineDsp stand-in with settings in ECX, gain row indexed out[i]; left: the loop's i*0x10 and gain slots swapped ([esp+0x18]/[esp+0x1C]), the steer load scheduled early (XMM1), UpdateEngineDsp args set up ECX before EAX, gain*b*d loaded d-first, PlaceEmitter this reloaded from the arg slot instead of mov edi,esi; tried: typed groups[i] kind read, gain*(b*d), d*b*gain (emits b,d,gain), split vol/=, float locals for b/d (all 62-63); best score 62)
 // Per-frame engine sound of the wave-dictionary bank (the player's own car): the slot version
 // (0x14A0D0) plus the front-end rev display (the car's revs follow a randomised ramp) and the
 // listener Doppler response, driving each curve group by its kind (0 emitter, 1 DSP filter, 2 3D voice).
@@ -848,6 +848,7 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
         bool                m_60;               // +0x60
         char                pad61[0x68 - 0x61];
         CSound3D           *voiceA[4];          // +0x68
+        char                pad78[0x98 - 0x78];
         CSound3D           *voiceB;             // +0x98
     };
     Raw *r = (Raw *)this;
@@ -893,8 +894,8 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
     float gain, pitch;
     int dspCount = 0;
     EngineListenerResponse(&gain, &pitch, (CVehicleSoundSlot *)this, src);
-    float *g = &out[0][0];
     for (unsigned i = 0; i < r->cfg->numGroups; i++) {
+        float *g = out[i];
         switch (((unsigned char *)r->cfg->groups)[i * 0x10 + 0xD] & 0xF) {
         case 0:
             ((CEngineEmitterPlayer *)src)->PlaceEmitter((SVoice *)r->voiceA[i], gain * *(float *)&b * *(float *)&d, pitch, (const SBalance *)g);
@@ -907,12 +908,13 @@ void CVehicleSoundBank::Set(int a, int b, int c, int d)
             ((CEngineVoice *)src)->Update3D(g, r->voiceB, *(float *)&b);
             break;
         }
-        g += CURVE_OUTPUTS;
     }
     r->prev = params;
 }
 
-// FUNCTION: 0x0014a0d0 (NONMATCHING best score 57 after VehicleSlotEngineStep 0x149270 took params in EBX (extra push gone); left: the voice loop homes, game walker lea edi,[ebp+0x98] + gain ptr on stack, ours walker on stack + gain in EBX. Older note: the registers of the prologue/body match (this=EBP, src=ESI); the game calls GetEngineParams with src set before out (lea edx last) and keeps the second-set walker in EDI with the first-set voice reloaded into EBX and the gain pointer/counter on the stack, ours homes the walker in EBX and the voice in EDI (depends on which callee-saved regs the Update3D stand-in preserves); tried: out[11] vs out[12] (frame 0x3E8 needs 12), unsigned counter, LimitParamChange stand-in clobbering ECX, VehicleSlotEngineStep arg order (params, slot, src), Update3D stand-ins with a third callee-saved local)
+// FUNCTION: 0x0014a0d0
+// esc211: voiceB sits at +0x98 (a missing pad had it at +0x78), Update3D is the real body (voice=EBX), and the
+// gain row is indexed out[i] in the loop (a walking gain pointer took EDI from the voiceB walker).
 // Per-frame engine sound of the slot: while the source car is audible, gathers its engine
 // parameters, limits their change, evaluates the layer curves and drives every layer's voices.
 // a = the engine audio source (the racer), b = layer volume scale (float), c = f18 (float), d unused.
@@ -929,6 +931,7 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
         bool                m_60;               // +0x60
         char                pad61[0x68 - 0x61];
         CSound3D           *voiceA[4];          // +0x68
+        char                pad78[0x98 - 0x78];
         CSound3D           *voiceB[4];          // +0x98 (the second set, when m_c8)
         char                padA8[0xC8 - 0xA8];
         bool                voiceBOn;           // +0xC8
@@ -951,12 +954,10 @@ void CVehicleSoundSlot::Set(int a, int b, int c, int d)
     VehicleSlotEngineStep(&params, (CVoiceJitter *)this, src);
     float out[12][CURVE_OUTPUTS];
     ((CEngineSoundEval *)0)->EvaluateCurves(r->cfg, &params.rpm, out);
-    float *gain = &out[0][0];
     for (unsigned i = 0; i < r->cfg->numGroups; i++) {
-        ((CEngineVoice *)src)->Update3D(gain, r->voiceA[i], *(float *)&b);
+        ((CEngineVoice *)src)->Update3D(out[i], r->voiceA[i], *(float *)&b);
         if (r->voiceBOn)
-            ((CEngineVoice *)src)->Update3D(gain, r->voiceB[i], *(float *)&b);
-        gain += CURVE_OUTPUTS;
+            ((CEngineVoice *)src)->Update3D(out[i], r->voiceB[i], *(float *)&b);
     }
     r->prev = params;
 }
@@ -2023,7 +2024,7 @@ extern float g_ambSqueakBaseVolume, g_ambRailsVolume;          // 0x003EC2A8 / 2
 static const CgsID kSqueakSoundA = 0xBEADEA07CF400000ULL;   // 0x0039C770
 static const CgsID kSqueakSoundB = 0xB8C9123D315C0000ULL;   // 0x0039C778
 
-// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order)
+// FUNCTION: 0x00147800 AssignAmbientSlot (NONMATCHING body, float/x87 math, switch and jump table match; the game keeps the zero constant in EDI (byte zero stores are imm) and ours in EBX (bl byte stores, EDI as the flags temp), and ours has a 0x1c frame (game 0x18: an extra 8-byte CgsID temp); tried: char/bool byte fields, id as {lo,hi} dword pair, name[12]/[16], local order; esc211: case 7 stores +0x129 (was m_128), 127; the frame/EDI differences are FindSound 0x1C9E50 taking id on the stack in our build (game EBX), caused by 0x146530's and 0x146FA0's bodies: with their calls bypassed this scores 57, ltcg-matching.md "esc211")
 // Hands a traffic car to a free ambient slot: driver=EAX, carId=ECX, racer=EDX, slot=ESI. Randomises the
 // slot's flags and rate and, by the car's type (+0x173 of the driver), picks its tuning and bank sounds.
 void AssignAmbientSlot(CTrafficDriver *driver, int carId, int racer, CAmbientSlot *slot)
@@ -2132,7 +2133,7 @@ void AssignAmbientSlot(CTrafficDriver *driver, int carId, int racer, CAmbientSlo
         r->m_108 = 1.0f;
         r->soundD0 = g_soundMgr.m_banks.FindSound(&kSqueakSoundA, 0);
         r->soundCC = g_soundMgr.m_banks.FindSound(&kSqueakSoundB, 0);
-        r->m_128 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);
+        r->m_129 = (unsigned char)(g_random40FBB8.Int() % g_ambSqueakGap);   // +0x129 (esc211: was m_128)
         r->m_114 &= ~7;
         if (g_activeAmbientSlots % 3 == 0)
             r->m_114 |= 7;

@@ -14,7 +14,10 @@ void *volatile harness_escape_bs[] = {&g_playerCar};
 // 0x159240: player=EAX, settings=ECX.
 void UpdateEngineDsp(int player, const SDspSettings *settings)
 {
-    g_bsSink = player + (int)settings->m_mix;
+    // esc211: settings as a shift count pins it to ECX (as a plain first use it went to the stack, R2,
+    // or took EAX).
+    g_bsSink = player << (int)settings;
+    g_bsSink = (int)settings->m_mix;
     g_bsFp();
 }
 // 0x159060: this=EDI, balance=ESI (both kept across calls), voice and two floats on the stack (ret 0xC).
