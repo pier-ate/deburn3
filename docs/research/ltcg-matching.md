@@ -5092,3 +5092,34 @@ the panel texture in EBX, ours pushed ESI / held the texture in EDI, and in seve
   load `pos` before NumRows and store pos/count after it: `int pos = m_list.pos; int n = NumRows();
   m_list.pos = pos - 1; m_list.count = n;`. Left: the game releases m_w0D80 through the vtable; the
   `CFeWidget *w` form gives the call but a function-wide EBX zero.
+
+## esc152: callee-first on three blocked callers (TriProject, PickOffset, FxSub188600)
+
+No MATCH; one rule, two open ties recorded with what does not move them.
+
+- **One address-taken temporary per dot store.** TriProject 0x130700 expands its dots by hand
+  (`TRI_DOT`) and stores each through `_mm_store_ss(&d, x)`. The game re-forms the address before every
+  store, `lea eax,[esp+0xc]` / `lea ecx,[esp+0xc]` / `lea edx,[esp+0xc]` in rotation (all dots share one
+  slot), where one reused `float d1` let our build keep `&d1` in EAX and copy it (`mov ecx,eax`, +0x147).
+  Storing through a fresh block-local temporary inside the macro (`float r_; _mm_store_ss(&r_, ln_); out =
+  r_;`, the shape an inlined `float Dot()` returns) gives the game's per-store `lea` (91 -> 82, harness
+  physics_002). A `static __forceinline float TriDot()` instead was far worse (412: the function's own
+  `#pragma inline_depth(0)` keeps it out of line). Rule: rotating `lea reg,[same slot]` before each store =
+  distinct address-taken temporaries sharing one slot, not one variable.
+- **Open tie: register pointer param vs a stack pointer param loaded at entry.** TriProject (game n=EAX, the
+  stack v0 loaded into ECX; ours v0 -> EAX, n=ECX) and FxSub188600 0x188600 (game vel2=ECX, stack vel1 ->
+  EDX; ours vel2=EDX, vel1 -> ECX) are the same tie: the two pointers have identical live ranges, the game
+  gives the register parameter the lower scratch register, ours gives it to the stack load. On TriProject
+  none of these moved it (scores with the new dots): declaration (v1,n,v2,out) and (n,v1,v2,out) (82; the
+  second makes MeshClosest 0x1309F0 9), CONV_STACK order, CONV_STACK_ASM, no pin at all (82-85), v0 or n
+  read into a local early or late (82-192), sum operand order (82-98), separate locals for each vector
+  temporary (82). MeshClosest stays 4 until the tie moves.
+- **PickOffset 0x1A6680: `this` arrives in EAX and is copied to EDI; the game takes it in EDI direct and
+  never saves EDI.** The extra `push edi` shifts every stack slot (33 of the stack-slot rows). Ruled out by
+  probes (build/agent_esc152/probe.py, `--dump` of a TU copy): the CRandom::Float stand-in (an opaque
+  noinline function-pointer call in its place still copies), the driver's second direct call (removed:
+  same), and six tail forms (ternary, return local, `k = 0` reset, `<`/`>=`, count local). Removing the
+  arms' third Float call does not change it either; removing the tail moves `this` to the stack (different
+  shape). The condition chain written as `numLinks == 1 || m_scripted || t >= *pos || rnd * r <= t` with
+  `*pos = t` as the then-arm gives the game's block layout (fall-through into `*pos = t`, the loop after;
+  208 -> 201).

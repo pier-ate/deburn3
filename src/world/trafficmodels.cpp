@@ -2664,7 +2664,7 @@ bool CTrafficWorld::UpdateModelLoad()
     return true;
 }
 
-// FUNCTION: 0x001a6680 (NONMATCHING this arrives in EAX (copied to EDI) instead of EDI direct, so +0x26 bytes; the game lays the spread loop out after the `*pos = t` fall-through (jb to the loop) where ours puts `*pos = t` last, and keeps r/t/a/b in other stack slots; the x87 compares and loop body are otherwise the same; tried: rnd*r > t operand order, k != count return, OR-chain / spread flag / goto layouts)
+// FUNCTION: 0x001a6680 (NONMATCHING this arrives in EAX (copied to EDI) instead of EDI direct, so +0x26 bytes; the game lays the spread loop out after the `*pos = t` fall-through (jb to the loop) where ours puts `*pos = t` last, and keeps r/t/a/b in other stack slots; the x87 compares and loop body are otherwise the same; tried: rnd*r > t operand order, k != count return, OR-chain / spread flag / goto layouts; esc152: the EAX copy costs the extra `push edi` and so all 33 stack-slot rows (game saves only EBX/EBP/ESI); it is not the CRandom::Float stand-in (an opaque noinline function-pointer call in its place still copies), not the driver's second direct call (removed: same), not the tail form (ternary, ret local, `k = 0` reset, `<`/`>=` forms, n local: all copy or move this off EDI); OR-chain `numLinks == 1 || m_scripted || t >= *pos || rnd*r <= t` with *pos = t first is 201 (layout as the game's, kept); best score 201)
 // Picks how many points away from `point` a car moves: with the chance given by the node's times it
 // stays on the current point's time, otherwise it spreads the remainder over the neighbouring
 // points (below and above) and picks one, giving back its direction in *dir and the time left in *pos.
@@ -2673,7 +2673,9 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
     float r = *pos;
     float t = m_times[point][v];
     int k = 0;
-    if (m_links->numLinks != 1 && !m_scripted && t < *pos && g_trafficRandom.Float() * r > t) {
+    if (m_links->numLinks == 1 || m_scripted || t >= *pos || g_trafficRandom.Float() * r <= t) {
+        *pos = t;       // stays: the game lays this out as the fall-through of the condition chain
+    } else {
         r -= t;
         for (k = 1; k < m_links->numLinks; k++) {
             float a = (point - k >= 0) ? m_times[point - k][v] : 0.0f;
@@ -2699,8 +2701,6 @@ unsigned char CRoadNode::PickOffset(unsigned char *dir, int v, int point, float 
                 r -= s;
             }
         }
-    } else {
-        *pos = t;
     }
     if (k != m_links->numLinks)
         return (unsigned char)k;
