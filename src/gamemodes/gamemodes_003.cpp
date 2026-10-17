@@ -46,7 +46,7 @@ void DetachNextPart(CRacer *racer)
     }
 }
 
-// FUNCTION: 0x00023de0 (NONMATCHING phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; suspect: the phase-1 store form, the phase-2 loop's alignment padding follows the byte size; best score 44)
+// FUNCTION: 0x00023de0 (NONMATCHING phase-1 detach block: game loads the state through ECX=[car+0xCC4] then `lea ecx` and stores via [ecx], ours stores [eax+ebp+0x4B2] (1 byte shorter), plus eax/ecx/edx naming at the PlayEffect set-up and the IsStructuralPart table; tried: hoisted type/count locals, state read forms, char&/char* state locals, damage local before/after the effects, do-while phase 2; esc154: a forceinline `DetachIfOn(char *p)` / `(char &s)` helper for the phase-1 store 68 (the game's phase 2 is the lea-first form, phase 1 loads [ecx+ebp+0x4B2] before its lea); the PlayEffect set-up and the d load are an EAX/ECX rename (game racer=ECX, d=ECX; ours EAX); suspect: the phase-1 store form, the phase-2 loop's alignment padding follows the byte size; best score 44)
 void UpdateCarParts()
 {
     for (int slot = 0; slot < g_raceState.numRacers; slot++) {

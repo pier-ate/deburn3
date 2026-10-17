@@ -2422,15 +2422,13 @@ void CTrafficRoute::Attach(CTrafficPath *path, bool scripted, int flags)
 
 static inline int LinksScripted(const CNodeLinks *l)
 {
-    switch (*(const unsigned char *)&l->m_pad0C & 3) {
-    case 0:
-        return 0;
-    default:
-        return 1;
-    }
+    return (l->m_pad0C & 1) || (l->m_pad0C & 2);
 }
 
-// FUNCTION: 0x001a5680 (NONMATCHING only the m_scripted value: game branchy `test al,3; jne; xor eax,eax; jmp; mov eax,1`, ours `and al,3; neg al; sbb eax,eax; neg eax`, which also moves xor ebx,ebx and the numLinks load; memset of m_pad94 gives the game's lea+ECX zero pair, m_ring fields give loop base +0x50; tried: setne bool, if/else stores, int helper if-return-1 / if-==0-return-0 / switch (all same neg/sbb); suspect: a bitfield or enum type helper; best score 34)
+// FUNCTION: 0x001a5680
+// (esc154: the game's branchy `test al,3; jne; xor eax,eax; jmp; mov eax,1` is an int-valued `(f & 1) || (f & 2)`
+// (LinksScripted); `(f & 3) != 0`, a switch or if/return forms all gave neg/sbb (34). Memset of m_pad94 gives the
+// lea+ECX zero pair, the m_ring fields the loop base +0x50.)
 bool CRoadNode::Init(const CNodeLinks *links)
 {
     for (int g = 0; g < 4; g++)

@@ -670,7 +670,7 @@ __declspec(noinline) void __stdcall Func_84570(C_vt_003ABED4 *screen)
     }
 }
 
-// FUNCTION: 0x00084ba0 (NONMATCHING frame and structure now match; ours CSEs &g_widgetMgr.m_w0A98 into ESI for Release + the first SetText where the game reloads the constant, plus scratch-register swaps for the Load arg, the m_938 reload, the textbank load and the vtable loads; tried sv61_02: index=0 before the preset copy 35->29, no info local, local caption pointer in one arm (both neutral); suspect: the SetText/Release stand-in shapes or one more use of a callee-saved value in the game; best score 29)
+// FUNCTION: 0x00084ba0 (NONMATCHING frame and structure now match; ours CSEs &g_widgetMgr.m_w0A98 into ESI for Release + the first SetText where the game reloads the constant, plus scratch-register swaps for the Load arg, the m_938 reload, the textbank load and the vtable loads; tried sv61_02: index=0 before the preset copy 35->29, no info local, local caption pointer in one arm (both neutral); esc154: the Release stand-in had this=ESI (a virtual override never address-taken in the harness; the game's is a vtable slot, this=ECX): the widgets stand-in file now builds an instance to emit the vtable, so &m_w0A98 is reloaded for SetText as in the game (29 -> 25); left: scratch rotation only (Load arg ECX vs EAX, m_938 EDX vs ECX, textbank chain EAX/ECX/EDX vs EDX/EAX/ECX, vtable loads); best score 25)
 // Steps to the next soundtrack that has songs (wrapping to the built-in one), selects it, restarts
 // the preview and refreshes the soundtrack name in the caption widget.
 void __stdcall NextSoundtrack(C_vt_003ABED4 *screen)

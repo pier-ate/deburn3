@@ -24,8 +24,26 @@ const float kTabC[8] = {3, 4, 5, 6, 7, 8, 9, 10};
 const float kTabD[8] = {4, 5, 6, 7, 8, 9, 10, 11};
 const float kTabE[8] = {5, 6, 7, 8, 9, 10, 11, 12};
 
+float g_tabD2[8];
+int g_idSrc[4];
+static __declspec(noinline) void SetupIconsA()
+{
+    int ids[1];
+    ids[0] = g_idSrc[0];
+    g_w5B0.Setup(&kColours[0][0], 1, ids, kTabA, kTabB, kTabC, kTabD, kTabE);  // 0x7CC63 (count=EAX, colours=EDX)
+}
+static __declspec(noinline) void SetupIconsB()
+{
+    int ids[1];
+    ids[0] = g_idSrc[1];
+    g_w5B0.Setup(&kColours[0][0], 1, ids, kTabB, kTabC, kTabA, g_tabD2, kTabD);  // 0x817A9
+}
+
 extern "C" __declspec(dllexport) void HarnessEntry(CFeWidget *w)
 {
     w->Release();
-    g_w5B0.Setup(&kColours[0][0], 1, kIds, kTabA, kTabB, kTabC, kTabD, kTabE);  // 0x7CC63 (count=EAX, colours=EDX)
+    // Two sites with different pointer arguments, as in the game (0x7CC63, 0x817A9, 0x82695): with one site
+    // LTCG propagates the constant arguments into Setup and the prologue schedule changes (esc154: 28 -> 0).
+    SetupIconsA();
+    SetupIconsB();
 }

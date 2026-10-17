@@ -395,7 +395,7 @@ struct SGmViewSlot
 // View slot n is this + 0x90 + n*0xA0; the fields above are named for slot 0 and reached through
 // `this + n*0xA0`.
 
-// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); suspect: the real slot struct/member array type in CGraphicsManager; best score 36)
+// FUNCTION: 0x0002f380 (NONMATCHING regalloc/scheduling of the view-slot base and raster loads; tried: raw offsets, SGmView at this, int-arithmetic slot address, flag store last (57->53), SGmViewSlot array at this+0x90 (53->36); esc154: the slot written out at every use, `((SGmViewSlot *)(self + 0x90))[view].f`, gives the game's base ESI = this + view*0xA0 with +0x90 folded into each displacement (36 -> 17; a `views` array-pointer local stays 36); left: the tail schedule (game: h store and depth load before `xor eax,eax; test ebp,ebp`, ours after; flag first 27, `view ? 1 : 0` and re-reading +0x374 17); best score 17)
 // Sets up view `view`'s sub-rasters (the full back buffer, plus the second one if present) and
 // records its size, aspect ratios and depth value; remembers whether it is a split (non-zero) view.
 void CGraphicsManager::SetView(int view)
@@ -414,16 +414,15 @@ void CGraphicsManager::SetView(int view)
         ratio = 4.0f / 3.0f;
         aspect = 1.0f;
     }
-    SGmViewSlot *v = &((SGmViewSlot *)(self + 0x90))[view];
-    RwRasterSubRaster(v->raster0, *(RwRaster **)(self + 0x370), &rect);
+    RwRasterSubRaster(((SGmViewSlot *)(self + 0x90))[view].raster0, *(RwRaster **)(self + 0x370), &rect);
     RwRaster *second = *(RwRaster **)(self + 0x374);
     if (second)
-        RwRasterSubRaster(v->raster1, second, &rect);
-    v->width = rect.w;
-    v->height = rect.h;
-    v->depth = *(int *)(self + 0x390);
-    v->ratio = ratio;
-    v->aspect = aspect;
+        RwRasterSubRaster(((SGmViewSlot *)(self + 0x90))[view].raster1, second, &rect);
+    ((SGmViewSlot *)(self + 0x90))[view].width = rect.w;
+    ((SGmViewSlot *)(self + 0x90))[view].height = rect.h;
+    ((SGmViewSlot *)(self + 0x90))[view].depth = *(int *)(self + 0x390);
+    ((SGmViewSlot *)(self + 0x90))[view].ratio = ratio;
+    ((SGmViewSlot *)(self + 0x90))[view].aspect = aspect;
     *(int *)(self + 0x50) = (view != 0);
 }
 

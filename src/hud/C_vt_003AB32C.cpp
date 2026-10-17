@@ -163,7 +163,7 @@ void CHudWidget3AB32C::Update(float dt)
     }
 }
 
-// FUNCTION: 0x0004ef50 (NONMATCHING only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); suspect: t's first use comes after the constants in the original (a copy/derived value), or pos is built through a CVec2 helper/operator; best score 26)
+// FUNCTION: 0x0004ef50 (NONMATCHING only the XMM allocation: the original keeps t in XMM2 and the shared zero in XMM1 with the constants loaded k5b4-32, t*0, k58c; mine swaps t/zero (XMM1/XMM2) and loads in another order; tried: local rest/slide, u copy (t then XMM2 but the branch layout changes), temp CVec2, mul order, p.y first, literal-first compares (30), named zero local (26); esc154: a `CVec2 base(0, bottom - 32)` local declared after the fadeIn flip gives the game's order (base.y sub first, then t*0, then height*t): 26 -> 16, left: t/zero/base in XMM1/XMM3/XMM2 vs the game's XMM2/XMM1/XMM3 (pure regalloc; base declared at the top or before the flip 31-35, x as base.x*t, a dir vector, ctor form all 16); best score 16)
 // Slides the bar sprite in from below and fades the root sprite's alpha.
 void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
 {
@@ -171,7 +171,10 @@ void CHudWidget3AB32C::SetFade(float t, bool fadeIn, int state, int prevState)
         SetVisible(fadeIn);
     if (fadeIn)
         t = 1.0f - t;
-    CVec2 p(t * 0.0f, kLetterboxHeight * t + (kLetterboxBottom - 32.0f));
+    CVec2 base(0.0f, kLetterboxBottom - 32.0f);
+    CVec2 p;
+    p.x = t * 0.0f;
+    p.y = kLetterboxHeight * t + base.y;
     m_spriteB->pos = p;
     CVec4 colour;
     colour.x = 1.0f;

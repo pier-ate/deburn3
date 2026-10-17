@@ -21,7 +21,9 @@ void C_vt_003AB5B0::Release()
     }
 }
 
-// FUNCTION: 0x000cb470 (NONMATCHING convention matches (this stack, count EAX, colours EDX, ret 0x1C); prologue schedule differs: the game loads d (ESI) before the three widget stores and pushes edi after them; tried: m_count loop bound, d pinned, loop pointers, cast order, uv0 first, CONV_STACK_ASM, do-while, locals before stores, walked uv0; suspect: d stays on the stack by R11 (game callers 0x7CB90/0x816D0 hold a CVec4 local `lea eax,[esp+0x14]`): drop CONV_STACK(d) and call Setup from a driver helper with an escaping CVec4 local - unpinned, d goes to ECX and the entry `push esi; mov esi,d` schedule = game; best score 28)
+// FUNCTION: 0x000cb470
+// (esc154: matched by the driver: two call sites with different pointer arguments, as the game has three;
+// one site let LTCG propagate the constant stack arguments and moved the prologue schedule, score 28.)
 // Builds `count` icon sprites: icon i is texture g_feIconTextures[ids[i]] placed at a[i] (CVec2)
 // with pivot b[i], size c[i] and the UV rectangle d[i]..e[i], tinted colours[i] (CVec4).
 bool C_vt_003AB5B0::Setup(const float *colours, int count, const int *ids, const float *a,
