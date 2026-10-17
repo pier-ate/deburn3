@@ -7640,3 +7640,39 @@ Whole-TU session, 31 -> 34 MATCH (0x14D2C0, 0x14C880, 0x150D40); 0x14E510 145 ->
    In 0x14E510 the source order of `g_breakerRandScale * At<float>(0x7B0)` does not change the emitted fmul
    order (VC7.1 without /Op reassociates).
 
+## esc214: audio_014: FindSound's EBX id is three R11 edges, and inline_depth(2) helpers replace inline_depth(0)
+
+Follow-up to esc211 (report build/reports/esc214.txt, docs/research/batches/esc214.md). TU 35/53 -> 35/53 (no
+MATCH lost, no new one); harness --score all before/after (build/agent_esc214/score0.txt, final.txt): 0x146530
+368 -> 163, 0x146FA0 145 -> 121, 0x147800 127 -> 57, 0x148080 88 -> 59, 0x146360 111 -> 76, 0x149B30 161 -> 54
+(-560 points over six functions, all others unchanged).
+
+- **Three edges, each needed.** FindSound 0x1C9E50 (this=EAX, id=EBX, flag pushed, ret 4 in the game) took id on
+  the stack. Knob bisection with the bodies restructured: (KX1) 0x146530's own CVec4s moved into a helper, (KX2)
+  0x146FA0's own CVec4s moved into helpers, (KX4) the call UpdateVoice 0x147DF0 -> AmbientSlotUpdate 0x146530
+  through an esc44 wrapper. Any two of the three leave FindSound on the stack; all three give EBX. UpdateVoice
+  is a MATCH whose `CVec4 a, b` are passed by address to 0x146530: an aligned *grand*-caller of FindSound, so
+  R11 is transitive in our build through a plain intermediate exactly as esc19 wrote, and a caller that
+  passes vector addresses can still be fixed by a wrapper (the wrapper makes the call, holds no object).
+  esc211 had seen only the first two because removing 0x146530's FindSound calls also cut the UpdateVoice path.
+- **inline_depth(2) + depth-3 wrappers instead of inline_depth(0).** The game's 0x146530 expands CVec4
+  operator*(float) (`movss [t]; lea eax,[t]; movss xmm0,[eax]; shufps`), Vec4Add/Vec4Sub, Abs, ClampF and
+  CRandom::Int, but calls Dot 0x13C60 and NormaliseFast 0xFF030. Under inline_depth(0) none of the expansions
+  can be written as calls and every helper stays out of line. Under `#pragma inline_depth(2)`: the body calls
+  a `static __forceinline AmbSlotMeasure(..)` (depth 1) holding every vector object; inside it the header
+  inlines sit at depth 2 and are expanded; `AmbDot(a, b) { return a.Dot(b); }` (forceinline) puts Dot at depth 3,
+  so it stays `call 0x13C60`. With inline_depth(1) and the old HAND-ASM spellings 0x146530 was 210; the
+  depth-2 form with the real header helpers is 185, and `CVec4 d2; d2.v = d.v;` instead of `CVec4 d2 = d`
+  (a memberwise integer copy of the union) 163. `v->pos = Vec4Add(..)` then `Vec4Sub(*pos, v->pos)` gives the
+  game's store-then-reload of [esi+0x10] (the `.v = _mm_add_ps` form forwards the register).
+- **A missed else arm found by the restructure (0x146FA0).** The game sets the horn level to 0 when the car's
+  speed is <= 15 (0x147223 `jbe 0x1472AE`: `xorps xmm1,xmm1; movss [esp+0x18],xmm1`); the source left the dot
+  product in `along`. `else along = 0.0f;` plus the header ClampF at depth 1: 188 -> 121.
+- **0x149B30:** with FindSound fixed, `m_looped = true` before `m_priority = 4` gives the game's byte-store
+  order (60 -> 54). The dead counter still needs MATCH_VOLATILE (plain or CONV_STACK-pinned: 110).
+- Not solved: 0x146FA0 hoists the car-velocity copy for its speed test to the entry (one load CSE'd with vel's
+  copy, own slot at 0x70; the game re-copies [car+0xB0] into the geometry p's slot), neither `CVec4 p =`,
+  `CVec4(..).Length()` nor an inline_depth(2) operator= form changes it; 0x147800 keeps a 0x1C frame (game 0x18)
+  with the zero in EBX (game EDI) whatever the id type; 0x148080 keeps FindSound's result in EDX across the
+  CgsSoundParams ctor where the game stores and reloads it.
+
