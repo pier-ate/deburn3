@@ -23,8 +23,28 @@ extern float g_fe_572104[];             // 0x00572104 the scale per item type
 
 #include "frontend/flow_p15.h"          // COnlineScreenSelection
 
+// The selection screen's lists (g_screenMgr+0xC9C0, the same object as COnlineScreen3ABE84).
+struct SSelectionView
+{
+    char  m_00[0x58];
+    int   regions[4];                   // +0x58
+    int   regionText[4];                // +0x68
+    int   regionCount;                  // +0x78
+    int   m_7c;
+    CgsID trackIds[20];                 // +0x80
+    int   trackText[20];                // +0x120
+    int   trackCount;                   // +0x170
+    int   m_174;
+    CgsID vehicleIds[102];              // +0x178
+    int   vehicleText[102];             // +0x4A8
+    int   vehicleCount;                 // +0x640
+    int   regionPick;                   // +0x644
+    int   trackPick;                    // +0x648
+    int   vehiclePick;                  // +0x64C
+    int   state;                        // +0x650
+};
 
-// FUNCTION: 0x000b2520 (NONMATCHING only the frame: 0x20 vs the game's 0x18, ours has a dead dword below the spills and one above the name buffer, every other instruction is the game's (12 stack-slot, best score 12); esc165: 83 -> 12 from the trackregion.h twins (TrackIdRegion, TrackIndexOf) and the text as one `variant > -1 ? .. : 0x4E9` ternary; tried before: for vs do-while vehicle loop, one shared name buffer, per-site buffers, ALIGN_PROVIDER entry, the second loop's id read twice instead of a local (worse); suspect: the 13 `int &` field references (dead pointer slots?): try real members of COnlineScreenSelection)
+// FUNCTION: 0x000b2520 (NONMATCHING only the frame: 0x20 vs the game's 0x18, ours has a dead dword below the spills and one above the name buffer, every other instruction is the game's (12 stack-slot, best score 12); esc165: 83 -> 12 from the trackregion.h twins (TrackIdRegion, TrackIndexOf) and the text as one `variant > -1 ? .. : 0x4E9` ternary; tried before: for vs do-while vehicle loop, one shared name buffer, per-site buffers, ALIGN_PROVIDER entry, the second loop's id read twice instead of a local (worse); esc168: the 13 `int &` field references were not it (SSelectionView members: 12, kept as the readable form), nor TrackIdRegion's by-value CgsID (a `const CgsID &` twin in both loops: 12); `const CgsID &id` in the second loop 114; without the TrackIndexOf line the frame grows to 0x28, so the dead dwords are spill-allocation leftovers, not a named local; frame layout game i/pickedRegion/name at 0/4/8, ours 4/8/0xC with dead dwords at 0 and 0x1C)
 // Entering the lobby's selection screen: lists the vehicles, one entry per region that has tracks
 // and the tracks of the chosen region, then shows the menu.
 bool COnlineScreenSelection::Func_B2520()
@@ -37,36 +57,23 @@ bool COnlineScreenSelection::Func_B2520()
     g_feFlag_55927F = false;
     g_feScreenTimer = 0.0f;
     g_feScreenPhase = 2;
-    char *p = (char *)this;
-    int *regions = (int *)(p + 0x58);
-    int *regionText = (int *)(p + 0x68);
-    int &regionCount = *(int *)(p + 0x78);
-    CgsID *trackIds = (CgsID *)(p + 0x80);
-    int *trackText = (int *)(p + 0x120);
-    int &trackCount = *(int *)(p + 0x170);
-    CgsID *vehicleIds = (CgsID *)(p + 0x178);
-    int *vehicleText = (int *)(p + 0x4a8);
-    int &vehicleCount = *(int *)(p + 0x640);
-    int &regionPick = *(int *)(p + 0x644);
-    int &trackPick = *(int *)(p + 0x648);
-    int &vehiclePick = *(int *)(p + 0x64c);
-    int &state = *(int *)(p + 0x650);
+    SSelectionView *s = (SSelectionView *)this;
 
-    vehicleCount = 0;
+    s->vehicleCount = 0;
     int v = 0;
     do {
-        vehicleIds[vehicleCount] = g_vehicleIds[v];
-        vehicleText[vehicleCount] = (v >= 0) ? 0x5ad + v : 0x47b;
-        vehicleCount++;
+        s->vehicleIds[s->vehicleCount] = g_vehicleIds[v];
+        s->vehicleText[s->vehicleCount] = (v >= 0) ? 0x5ad + v : 0x47b;
+        s->vehicleCount++;
         v++;
     } while (v < kNumVehicleIds);
-    if (vehiclePick >= vehicleCount)
-        vehiclePick = 0;
-    regionCount = 0;
+    if (s->vehiclePick >= s->vehicleCount)
+        s->vehiclePick = 0;
+    s->regionCount = 0;
     for (int region = 0; region < 3; region++) {
         for (int i = 0; i < g_race.trackList.count; i++) {
             if (TrackIdRegion(g_race.trackList.ids[i]) == region) {
-                regions[regionCount] = region;
+                s->regions[s->regionCount] = region;
                 int text;
                 switch (region) {
                 case 0:
@@ -82,33 +89,33 @@ bool COnlineScreenSelection::Func_B2520()
                     text = 0;
                     break;
                 }
-                regionText[regionCount] = text;
-                regionCount++;
+                s->regionText[s->regionCount] = text;
+                s->regionCount++;
                 break;
             }
         }
     }
-    if (regionPick >= regionCount)
-        regionPick = 0;
-    int pickedRegion = regions[regionPick];
-    trackCount = 0;
+    if (s->regionPick >= s->regionCount)
+        s->regionPick = 0;
+    int pickedRegion = s->regions[s->regionPick];
+    s->trackCount = 0;
     for (int i = 0; i < g_race.trackList.count; i++) {
         CgsID id = g_race.trackList.ids[i];
         if (TrackIdRegion(id) == pickedRegion) {
-            trackIds[trackCount] = id;
+            s->trackIds[s->trackCount] = id;
             int variant = TrackIndexOf(id);
-            trackText[trackCount] = variant > -1 ? g_optionTextIds[variant] : 0x4E9;
-            trackCount++;
+            s->trackText[s->trackCount] = variant > -1 ? g_optionTextIds[variant] : 0x4E9;
+            s->trackCount++;
         }
     }
-    if (trackPick >= trackCount)
-        trackPick = 0;
+    if (s->trackPick >= s->trackCount)
+        s->trackPick = 0;
     g_widgetMgr.m_w0A98.SetText(0xE, g_textBank->strings[0x283]);
     ((COnlineScreen3ABE84 *)this)->ShowMenu(0);
     g_widgetMgr.m_w0000.Open(0);
     g_widgetMgr.m_w0D80.Func_D4700(0x141, 3);
     g_widgetMgr.m_w0A7C.Refresh();
-    state = 0;
+    s->state = 0;
     return true;
 }
 

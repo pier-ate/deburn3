@@ -1477,7 +1477,7 @@ void CVehicleSoundBank::Release()
     r->m_5f = false;
 }
 
-// FUNCTION: 0x00149db0 (NONMATCHING scheduling only, best score 12 (esc159, 49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32))
+// FUNCTION: 0x00149db0 (NONMATCHING scheduling only, best score 12 (esc159, 49 -> 12): `CVec4 rel = m_vel * m_speed;` as its own statement, then the subtract, and the `speed` local read after rel.Length() (the game loads m_speed twice); left: 2 moved `movss xmm0,[esp+0x10]` in the listener pos/dir CVec3f copies (game loads all three dwords first); tried: ClampedDotR arg swap (60), speed local before rel (49), no speed local (60/25), speed after the sub (32); esc168: a by-value `SetVec3(CVec4 &, CVec3f)` forceinline helper 12, one CVec3f temp reassigned per vector 12, `const CVec3f *` then copy 49)
 // Doppler/distance response of a vehicle sound slot (see audio014.h). The listener control at the
 // manager's first listener slot gives the listener's position (+0x30), velocity (+0x3C) and facing
 // (+0x54); the pitch side uses |relative velocity| x cos(angle), the gain side the slot's curve at +0x9C.

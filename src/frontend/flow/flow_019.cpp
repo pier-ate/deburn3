@@ -345,7 +345,11 @@ Joined:
     }
 }
 
-// FUNCTION: 0x0006d9c0 (NONMATCHING esc158: push ebx now at entry (Open stand-in ALIGN_NEED: the game's frame is aligned, alignscan) and the frame is 0x40 with a plain `SLobbyGameInfo info` (the pad struct only compensated for the unaligned frame); left: the three tour globals g_fe_463B70/74 and g_tourRaceArgs are reloaded into other registers (address-mapping inconsistency only, score 12, was 21). Older note: the game pushes ebx at entry before the jl; ours shrink-wraps the push past it (Lazy saves); all else matches; tried: early return, `if (result != 3) return;`; suspect: original was a switch with case 0..2 / case 3 (range lowering gives this test/jl, cmp 2/jle, cmp 3/jne tree; untried), same push issue in look-alike 0x6DD70; best score 21)
+// FUNCTION: 0x0006d9c0 ?ApplyHostResult@CLobbyFlowState@@
+// esc168: the three staged copies are written b70, b74, tourRaceArgs: c2 emits the last of the three
+// independent global copies first (written tourRaceArgs first, the game's order came out b74, tour, b70:
+// score 12, address mapping only). esc158: push ebx at entry (Open stand-in ALIGN_NEED: the game's frame
+// is aligned) and a plain `SLobbyGameInfo info` (frame 0x40).
 // Applies a hosted-lobby request's result: 0..2 takes the staged settings, 3 reads the game parameters;
 // both then open the lobby screen.
 void CLobbyFlowState::ApplyHostResult(int result)
@@ -365,9 +369,9 @@ void CLobbyFlowState::ApplyHostResult(int result)
         } else {
             m_done = 1;
             void *staged = &g_screenMgr.m_s02B8;
-            g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
             g_fe_463B70 = FieldAt<int>(staged, 8);
             g_fe_463B74 = FieldAt<int>(staged, 0xC);
+            g_tourRaceArgs[0] = FieldAt<int>(staged, 0x28);
             SLobbyGameParams *p = (SLobbyGameParams *)&scr->At<char>(0x131C);
             g_netSession.m_lobby.GetGameParams(p);
             p->m_params[0] = g_fe_463B70;

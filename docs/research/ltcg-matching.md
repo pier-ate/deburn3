@@ -5784,3 +5784,40 @@ game also copies the call result and the quotient pair into temporaries with int
 `addss` (a by-value sum; by-value CVec2 parameters do not compile, C2719 align(8)). The padding register
 also differs at 0xDB07A (game `lea ebx,[ebx]` 6 bytes, ours `lea ecx,[ecx]` 3 bytes after a 3-byte-larger
 block), i.e. a size difference in front, per esc166.
+
+## esc168: three scheduling/convention near-misses closed
+
+Report build/reports/esc168.txt (docs/research/batches/esc168.md). Three MATCHes from three different causes.
+
+**A pointer made from raw byte arithmetic is an alias barrier; a member access is not.** NameEntryActivate
+0x7A4F0 (score 8): the game loads `view->name[0]` (+0x40) after the two word stores to the menu header
+(+0x48/+0x4A) and the title chain; ours hoisted the load above the stores. Written as `view->header.count =
+0` the compiler knows the stores and the load are different fields of one object and may reorder them.
+Written through `SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);` (the form the look-alike
+ShowMenu functions 0x8D330/0xB2E50 use, `header = (SMenuHeader *)(p + 0x18)`), the stores go through an
+unrelated pointer, the load can't pass them, and the function MATCHes. `SMenuHeader *header =
+&view->header` (a typed member address) was worse (31): the address-of keeps the field identity. Use it when
+the game keeps a load below stores that ours hoists above them (the reverse of the "store forwarded" cases).
+
+**c2 emits the last of a run of independent global copies first.** ApplyHostResult 0x6D9C0 (12, all
+instructions agree, only "addresses map inconsistently" over three globals): the source `tour = s[0x28]; b70
+= s[8]; b74 = s[0xC];` came out in the order b74, tour, b70; the game's order tour, b70, b74 comes from
+writing `b70; b74; tour` (MATCH). When only the address mapping of a block of `g = x` copies disagrees, rotate
+the statements: the game's first copy is the source's last.
+
+**esc44's wrapper also covers a non-aligned callee's EBX param under a body-local CVec2 temporary.**
+ShowJoinProgress 0xAA2F0 (9): WStrFormat's arg in EBX (`xor ebx,ebx` before the call) went to the stack
+in ours; esc155 had shown that the HarnessFormat call sites alone give EBX. The cause was ShowJoinProgress's
+own body: the inline ShowTextPanel's CVec2 temporary makes it an aligned caller (R11/esc43). Calling
+WStrFormat through `static __forceinline void JoinFormat(dst, fmt, name) { WStrFormat(dst, fmt, name, 0, 0,
+0); }` (no aligned object) gives the game's code (MATCH, the other 9 MATCHes in the TU kept). Other
+WStrFormat callers with an inline CVec2/CVec4 and `push ebx`-style arg setup (the "ebxhunt" final-link
+losses) are candidates for the same wrapper.
+
+Not closed: 0xBBB90 (9, pure register swap off/m_scroll ESI vs EDX/EAX; a name local and split c/d
+declarations: 9); 0xB2520 (12, frame 0x20 vs 0x18: the `int &` field references were not the cause, a
+TU-local SSelectionView struct gives the same 12; without the TrackIndexOf line the frame grows to 0x28, so
+the two dead dwords are spill-allocation leftovers); 0x12C670 (9, SIB base/index order does not follow the
+source's operand order: three address forms all 9); 0x149DB0 (12, a by-value CVec3f helper and a reused temp
+both 12); 0xA6140 (15 -> 14 with C_vt_003ABDEC's named `items = m_items` copy after item 0; the list/items
+EAX/ECX swap remains); 0xC0960 (58) not attempted.

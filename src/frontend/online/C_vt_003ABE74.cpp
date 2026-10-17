@@ -833,7 +833,18 @@ void COnlineScreen3ABE74::SetRowHeader(int row, int kind)
     }
 }
 
-// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@ (NONMATCHING score 9 (esc155, was 64): the dead [ebp-0x88]/[ebp-0x4c] stores are the 0x9EA20 name struct `{ UTF16 empty[0x1E]; UTF16 *name; UTF16 buf[0x20]; } s` (an aggregate whose address escapes keeps its member stores; frame 0x8C) passed as `s.name ? s.name : s.empty` (64 -> 50), with fmt and dst read into locals first, as the game loads them before the pushes (50 -> 9). Left: only WStrFormat's arg4 on the stack (game EBX): a harness-context problem, not the source; with ShowJoinProgress's call removed the HarnessFormat sites alone give EBX; tried esc155: HarnessFormat (3 sites) and 3 more arg4=0 sites, ALIGN_PROVIDER in PlainJoinCaller, ShowJoinProgress from its own export outside HarnessEntry's CVec2 frame (all still stack). esc153 notes: the convention is now the game's (this=ECX->ESI, row=EAX, ret) since the harness uses the real WStrFormat body (C_vt_003ABE74.wstring.cpp) instead of the ONL_WSTRFORMAT stand-in that took dst/fmt/arg1 in registers; the box height is read after the Alloc (ShowTextPanel's height by const reference). Left: WStrFormat's arg4 goes on the stack in ours (game: EBX = 0, `xor ebx,ebx` before the call; the same EBX loss shows in the final link, ebxhunt), the game keeps a dead `spare[0]=0` store at [ebp-0x88] and a dead &name store at [ebp-0x4c] (frame 0x8C vs 0x4C), and the g_font/params store order follows from those. tried: member vs free(row, screen), plain noinline caller + aligned caller, esc153: no direct call from the aligned HarnessEntry (no change))
+static __forceinline void JoinFormat(UTF16 *dst, const UTF16 *fmt, const UTF16 *name)
+{
+    WStrFormat(dst, fmt, name, 0, 0, 0);
+}
+
+// FUNCTION: 0x000aa2f0 ?ShowJoinProgress@COnlineScreen3ABE74@@
+// esc168: WStrFormat's EBX argument went to the stack because this body holds an aligned CVec2 (the
+// inline ShowTextPanel's temporary): R11/esc43, an aligned caller re-homes its callees' EBX params. The
+// call through JoinFormat (a `static __forceinline` wrapper with no aligned object, RULES esc44) gives
+// the game's `xor ebx,ebx` (9 -> MATCH). esc155: the dead [ebp-0x88]/[ebp-0x4c] stores are the 0x9EA20
+// name struct (an aggregate whose address escapes keeps its member stores; frame 0x8C), passed as
+// `s.name ? s.name : s.empty`, with fmt and dst read into locals first.
 // Selects the row's session, closes the front end's text widgets and shows the "joining <name>" text box
 // with its panel (state 7).
 bool COnlineScreen3ABE74::ShowJoinProgress(int row)
@@ -860,7 +871,7 @@ bool COnlineScreen3ABE74::ShowJoinProgress(int row)
     UTF16 *dst = JoinText();
     s.empty[0] = 0;
     s.name = s.buf;
-    WStrFormat(dst, fmt, s.name ? s.name : s.empty, 0, 0, 0);
+    JoinFormat(dst, fmt, s.name ? s.name : s.empty);
     g_widgetMgr.m_w0D08.SetText(JoinText(), false, false, 80.0f);
     // esc121: the header-inline ShowTextPanel (frontend/textpanel.h); its CVec2 offset temporary sits in
     // the inline helper (esc66 had scalar stores here to keep the frame unaligned).

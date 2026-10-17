@@ -59,7 +59,11 @@ static inline void SetMenuBody(SMenuBody *body, const unsigned short *title, voi
     body->m_04 = 0;
 }
 
-// FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z (NONMATCHING only the first body's name[0] load: ours hoists it above the two header stores, the game loads it after the title (6 operands); esc160: the entry pushes were the alignment mode (the driver now calls it from a provider, as the game's aligned 0x6C700 does: 49 -> 25), the SetMenuBody helper and m_4c before Func_CD7F0 25 -> 8; tried: helper param order items-first, title local, separate title/items locals (all 8); suspect: the header written through something the scheduler can't see past (an inline method, a pointer); best score 8)
+// FUNCTION: 0x0007a4f0 ?NameEntryActivate@@YG_NPAX@Z
+// esc168: the header is written through a pointer made from the raw screen pointer plus 0x48 (the look-alike
+// ShowMenu functions' `header = (SMenuHeader *)(p + 0x18)` form). Through view->header the compiler proves the
+// two word stores can't alias view->name[0] and hoists that load above them (6 operands); through `&view->header`
+// as a local it changes more (31).
 // Makes the name entry screen (g_screenMgr+0x3194) the current one: allocates the two name
 // buffers, fills them with the first two player names and sets up the three-body menu.
 bool __stdcall NameEntryActivate(void *screen)
@@ -87,8 +91,9 @@ bool __stdcall NameEntryActivate(void *screen)
     g_widgetMgr.m_w0A7C.Refresh();
     CopyName(view->name[0], g_playerNames[0], 9);
     CopyName(view->name[1], g_playerNames[1], 9);
-    view->header.count = 0;
-    view->header.columns = 3;
+    SMenuHeader *header = (SMenuHeader *)((char *)screen + 0x48);   // view->header
+    header->count = 0;
+    header->columns = 3;
     SetMenuBody(&view->body[0], g_textBank->strings[420], view->name[0], 1, 1);
     SetMenuBody(&view->body[1], g_textBank->strings[421], view->name[1], 1, 1);
     SetMenuBody(&view->body[2], g_textBank->strings[286], 0, 0, 0);

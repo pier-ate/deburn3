@@ -5812,3 +5812,4 @@ address,name,kind,convention,confidence,source,notes
 0x00567822,g_menuFlow.m_state630.m_82,data,,likely,src/frontend/flow/C_vt_003AC170.cpp,C_vt_003AC170 +0x82; was g_fe_567822 (esc132)
 0x0057C3CA,g_localPlayerKey.m_32,data,,likely,disasm,CPlayerKey +0x32; was g_fe_57C3CA (esc132)
 0x004115DC,g_sfx.m_channelB,data,,likely,include/audio/sfxplayer.h,CSfxPlayer +0x7C sound bank; was g_feSfxChannel (esc132)
+0x000A6140,COnlineScreen3ABDFC::Activate,function,this=stack,likely,esc168,online menu screen activation; logs the buddy client in with the default persona; leaves any open lobby game

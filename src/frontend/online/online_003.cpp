@@ -5,7 +5,7 @@
 #include "frontend/online/onlinescreens.h"
 #include "cg1/unicode.h"
 
-// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@ (NONMATCHING only scheduling in the item block: the game computes `lea ecx,&m_items` after the item-1 text load (ours after item 0) and stores item 4's two flag bytes before the g_fe_57C390 compare (ours after); esc160: the late pushes were the alignment mode (ONL_SETUP_F0EA0_NEED: Setup is W; the driver calls Activate from a provider, as the game's aligned flow states do): 85 -> 29; count-1 read through this, stored through list: 29 -> 15; best score 15)
+// FUNCTION: 0x000a6140 ?Activate@COnlineScreen3ABDFC@@ (NONMATCHING only scheduling in the item block: the game computes `lea ecx,&m_items` after the item-1 text load (ours after item 0) and stores item 4's two flag bytes before the g_fe_57C390 compare (ours after); esc160: the late pushes were the alignment mode (ONL_SETUP_F0EA0_NEED: Setup is W; the driver calls Activate from a provider, as the game's aligned flow states do): 85 -> 29; count-1 read through this, stored through list: 29 -> 15; esc168: a named `CMenuItem *items = m_items` after item 0 (C_vt_003ABDEC's form) used for item 1 and the Setup argument: 15 -> 14 (lea of the items now after item 1 like the game); left: list/items swap EAX/ECX and the g_fe_57C390 compare is scheduled before item 4's flag stores; tried: copy after item 1 (24), at the top for every item (43), raw `(char *)this + 8` (14), `items` declared first (14), `&m_list` in Setup (14), list re-assigned after item 1 (14), item 4 through items (25); best score 14)
 // Called (this on the stack) by the online flow states 0x6E90A, 0x6EA8D and 0x6EAE1. Logs the
 // buddy client in with the default persona and leaves any lobby game still open.
 bool COnlineScreen3ABDFC::Activate()
@@ -23,9 +23,10 @@ bool COnlineScreen3ABDFC::Activate()
     m_items[0].text = g_textBank->strings[0xC46];
     m_items[0].enabled = false;
     m_items[0].highlight = false;
-    m_items[1].text = g_textBank->strings[0xC45];
-    m_items[1].enabled = false;
-    m_items[1].highlight = false;
+    CMenuItem *items = m_items;
+    items[1].text = g_textBank->strings[0xC45];
+    items[1].enabled = false;
+    items[1].highlight = false;
     m_items[2].text = g_textBank->strings[0x6C];
     m_items[2].enabled = false;
     m_items[2].highlight = false;
@@ -44,7 +45,7 @@ bool COnlineScreen3ABDFC::Activate()
         list->pos = 0;
         list->count = count;
     }
-    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, m_items, false, kScreenWidth, false);
+    g_widgetMgr.m_w0AC4.Setup(84.0f, 240.0f, 30.0f, 40.0f, list, items, false, kScreenWidth, false);
 
     char user[104];
     char password[104];

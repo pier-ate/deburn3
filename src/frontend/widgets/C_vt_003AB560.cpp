@@ -451,7 +451,8 @@ static inline int BuddyGetStatusText(CBuddyClient *c, const char *name, char *te
 // a loop head to 16 only when <= 8 bytes are needed; the game's head needs 10); walking the name with a
 // byte offset to `saved` (WStrCmpInline) removed the extra `mov` and the pad. Tried for the registers:
 // off declared before/after c,d, `UTF16 d, c`, int-cast offset, `i - m_scroll` inline (all 9); the
-// swapped call WStrCmpInline(saved, name) with the two-pointer body 40). Older notes: everything but the name comparison at the end of
+// swapped call WStrCmpInline(saved, name) with the two-pointer body 40; esc168: a `nm = m_nameB[row]` local
+// before the call, `UTF16 d; UTF16 c;` as two declarations: 9). Older notes: everything but the name comparison at the end of
 // the page loop matches up to jump offsets. esc164: the comparison is WStrCmpInline (WStrCmp 0x1B3150's
 // matching do-while body): the loop is now unrotated like the game's, the `== 0` folds to the game's
 // `cmp word [mem],0`. Left: (a) c2 pads the loop head (`jmp; lea ebx,[ebx]`, the game does not align
