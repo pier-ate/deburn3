@@ -7918,3 +7918,41 @@ build/reports/esc222.txt; variant files build/agent_esc222/*.txt.
    aliased u64 13 kept); Func_C07E0 0xC07E0 (row0 product local, camera pointer first: 20); the CFeLobby::SlotIndex
    stand-in (game this=ECX, slot=EAX, leaf) corrected with a shift-count `this`, no score change in the TU.
 
+## esc223: environment, strikeout, score (no new MATCH; 0x197040 31 -> 27, a real stack-role bug in 0x197680)
+
+Three whole-TU sessions (world/environment 10/17, hud/strikeout 13/23, score/score 54/73, all unchanged).
+
+1. **A re-test after a failed inner condition = one `&&` condition per arm, not nested ifs.** CalculateScoreForTakedowns
+   0x197040: when the game's `me->kind == 2` test fails it jumps to `cmp ecx,2` (the victim's kind compared again), so
+   the source is `if (victim->kind == 0 && me->kind == 2) A; else if (victim->kind == 2 && me->kind == 0) B;`; the
+   nested `if (v == 0) { if (me == 2) A; } else if (v == 2) {...}` form skips the re-test and keeps the kind in EAX
+   (game ECX). Together with dropping a `float stamp = *fp` copy (with it the window add flips to
+   `movss [g]; addss [eax]`), 31 -> 27. Left: the entry schedule (numRacers into EAX before the pushes; the racer
+   table offset formed against p, `sub ecx,ebp`, ours against the times pointer). A member-array overlay or a raw
+   index of the times array is 67 (everything indexed off EBX, as esc114 found).
+2. **Read the pushes before trusting the declared stack roles.** RegisterNetworkSlam 0x197680 dereferences its FIRST
+   stack argument at +0xC8 (`mov edx,[esp+8]` after one push) and pushes the second; our body dereferenced the
+   declared 4th parameter (the second stack slot) and passed the 3rd through. The net callers (0x102A86..) push the
+   progress pointer last, as `(int)&progress, 0` in C_vt_003AC6E8.cpp says. Fixed in score.cpp with the old types
+   kept for that caller (`int other, CRaceProgress *value`); the stack slots now equal the game, score 18 (register
+   roles only). Reordering SlamImpl to (other, arg, mine, flag) gives the game's push order and flag=EAX but puts
+   racer in ECX, not EDX (22); the real types, locals, a float value, and a member function with an unused `this` all
+   keep ECX. The game loads the value slot into ECX at entry (as TradingPaint 0x1976D0 does), which our build never
+   schedules that early.
+3. **Sensitive to the stand-in: the SpawnFlare callers.** SpawnSunFlare 0x189150, SpawnFlareA 0x188EE0, SpawnFlareB
+   0x188F80 and DrawEffectsAndFlare 0x189040 all differ only in where the entry address (`shl; add this; ... add 0xB0`)
+   and the pos.w store are scheduled. The scheduling follows how the SpawnFlare (0x32DC0) stand-in reads its
+   blocks. When it also read pos's four dwords, the scores went 33/50/8/42 (from 33/33/31/26). Reading both blocks
+   as `__m128`, like the real SetupFlareA, gave 63/61/23/71. Both are reverted. Per render_006.cpp, the real
+   function's EAX block (our `pos`) is the colour times 128 and its EDI block (our `colour`) is the direction, so
+   the two names in environment.cpp are swapped. A faithful stand-in (or the real SetupFlareA once it matches) is
+   the next step for all four.
+4. **SinCosVec2's stand-in needs its XMM clobber helper.** StrikeIconSpinIn 0x56300 (6, the 0.5/t reload order
+   after the call): without `XmmBusy8()` it scores 69, with `g_fp()` 45, and with an inline-asm subset clobber 108.
+   The game's caller reloads XMM5-7 after a callee that only writes XMM0, so the real 0x486E0 must look clobber-all
+   to LTCG for some other reason. Not resolved.
+5. Not moved: ScoreTakedownEvent 0x197A20 (6; the [0x590]/[0xC] load order: an SCount struct pointer, `++c[2]` in
+   the compare and a time store after the counters were 6/6/20, a streak local 28); StrikeIconHold 0x56570 (23,
+   stack-slot permutation: a CVec2 scale vector 59, size declared before c 23); CStrikeWidget::Init 0x54630 (49:
+   an icon-set helper as a local class static 86, tail stores through an icon pointer 67).
+

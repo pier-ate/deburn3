@@ -49,6 +49,10 @@ void CEnvironment::FixupPointers()
     }
 }
 
+// esc223 (all four SpawnFlare callers 0x189150/0x188EE0/0x188F80/0x189040): the scheduling follows the SpawnFlare
+// stand-in: reading pos's four dwords too gave 52/50/8/42, `__m128` reads like the real SetupFlareA 63/61/23/71
+// (from 33/33/31/26); per render_006.cpp our `pos` (EAX) is SetupFlareA's colour*128 block and `colour` (EDI) its
+// direction. Next: a faithful stand-in or the real 0x32DC0 body.
 // FUNCTION: 0x00189150 (NONMATCHING scheduling only, same as SpawnFlareA 0x188EE0: entry address fused into lea [ecx+eax+0xb0] where the game does shl; add eax early and add 0xb0 late, pos.w stored at once where the game sinks it after the pushes; tried: copy-construct colour instead of assign 56->33, m_entries[m_130] twice 41, colour copy before pos.w 57, inline helper taking colour/w 33; suspect: SpawnFlare stand-in vs real SetupFlareA 0x32DC0, which treats the EAX block as the colour times 128 and EDI as the direction, so our param names may be swapped; best score 33)
 void CEnvironment::SpawnSunFlare()
 {

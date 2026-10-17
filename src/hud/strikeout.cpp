@@ -405,7 +405,7 @@ bool StrikeIconFadeOut(CStrikeIcon *icon)
     return true;
 }
 
-// FUNCTION: 0x00054630 ?Init@CStrikeWidget@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
+// FUNCTION: 0x00054630 ?Init@CStrikeWidget@@QAE_NHHHH@Z (NONMATCHING store schedule only: game loads m_owner after the m_progress store and stores 0x48/0x18C/0x40/0x44 last, ours hoists the m_owner load and the view/layer stores; tried: 9 store orders incl. icon-first, dict-early, game order; esc223: icon set-up in a local-class static helper 86, game store order through an icon pointer 67; suspect: the icon fields set by an inline helper or through a pointer the compiler cannot disambiguate from this; best score 49)
 bool CStrikeWidget::Init(int player, int anchor, int flags, int arg)
 {
     CHudWidget::Init(2, player, 3, 0, anchor, flags);
@@ -653,7 +653,7 @@ void CStrikeIcon::CreateScoreObject(int score)
 
 CVec4 SinCosVec2(float a, float b);     // 0x000486E0 (src/render/C_vt_003AB368.cpp)
 
-// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; suspect: rematerialisation order after the call; best score 6)
+// FUNCTION: 0x00056300 ?StrikeIconSpinIn@@YA_NPAUCStrikeIcon@@@Z (NONMATCHING only the order of the 0.5f / t reloads after SinCosVec2 is swapped (game xmm6=0.5 first, then xmm5=t); fixed: tex0 local after the rise if, rise as two statements; tried: 0.5f<t, k before the call, split f, half local, reload t in score block 67; esc223: icon->time at every use 93, named half / k folded / nested score if 6; SinCosVec2 stand-in without XmmBusy8 69, g_fp 45, asm subset clobber 108; suspect: rematerialisation order after the call; best score 6)
 // First stage of the icon: the back plate drops in while the icon spirals in (sin/cos of two
 // angles), and the score text fades in from half a second on. Runs until 1.5 s.
 bool StrikeIconSpinIn(CStrikeIcon *icon)
@@ -707,7 +707,7 @@ bool StrikeIconSpinIn(CStrikeIcon *icon)
     return true;
 }
 
-// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); best score 23)
+// FUNCTION: 0x00056570 StrikeIconHold (NONMATCHING stack slots only: sx spill game esp+0x20 ours 0x18, CVec2 ctor temp / operator* copy slots [8,c] and [18,1c] swapped; XMM fixed by `rem * (inv * 2.0f)` with no span/k locals; tried: block-scoped size, one-expression pos, sx at top, shared half/pos, size scoped in the if; esc223: CVec2(sx, sy) scale vector 59, size declared before c 23; suspect: CVec2 temporaries structure, maybe a Place-like helper (esc51); best score 23)
 // Hold stage: from half a second after the icon's duration the plate squashes (width and height scale
 // by different curves) while its alpha byte ramps; the score text spins out and is freed at half a second.
 bool StrikeIconHold(CStrikeIcon *icon)

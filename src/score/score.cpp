@@ -496,11 +496,16 @@ void ScoreMarkMet(CRaceProgress *progress, CRacer *other)
     }
 }
 
-// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change; sv56_06: one-expression call without locals also 18; suspect: the stack-param roles look swapped vs the net callers in C_vt_003AC6E8.cpp, which pass the progress pointer as the 3rd arg and 0 as the 4th (last pushed = first stack param), so the declaration may be (flag, racer, CRaceProgress *other, int arg) like TradingPaint; untried __fastcall; best score 18)
-void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int arg, CRaceProgress *other)
+// FUNCTION: 0x00197680 RegisterNetworkSlam (NONMATCHING prologue register roles: original flag=EAX racer=EDX, ours racer=EAX flag=EDX; body/tail identical; tried: stdcall, locals, CONV_STACK(other/arg), param reorder, SlamImpl param reorder so the racer car is evaluated first; m40: SlamImpl(mine, other, arg, flag) with mine FIRST gives flag=EAX racer=EDX push-first exactly like the game but then theirs' slot is computed before mine's (11 lines, worse than the 6 here); SlamImpl(other, arg, mine, flag) gives racer=ECX; slot-index locals / no locals no change; sv56_06: one-expression call without locals also 18; suspect: the stack-param roles look swapped vs the net callers in C_vt_003AC6E8.cpp, which pass the progress pointer as the 3rd arg and 0 as the 4th (last pushed = first stack param), so the declaration may be (flag, racer, CRaceProgress *other, int arg) like TradingPaint; untried __fastcall; esc223: confirmed and fixed the stack roles (other = [esp+4], the body had dereferenced the value slot; stack slots now = game, still 18 with racer=EAX flag=EDX); with SlamImpl(other, arg, mine, flag) the push order and flag=EAX match the game but racer lands in ECX not EDX (22: real types (CRaceProgress*, int), mine/theirs locals, slot local, float arg 34, member function with unused this all keep ECX); suspect: something in the real SlamImpl/convention keeps ECX for the early arg load (the game loads [esp+8] into ECX at entry, as in TradingPaint 0x1976D0); best score 18)
+// esc223: the first stack argument (declared third, `other`) is the other racer's CRaceProgress and the second
+// (`value`) is passed through to SlamImpl, as the net callers at 0x102A86.. push them and as the game reads them
+// ([esp+4] dereferenced at +0xC8, [esp+8] pushed). The types stay (int, pointer) for those callers
+// (src/net/C_vt_003AC6E8.cpp passes `(int)&progress, 0`); the real declaration is
+// (bool flag, CRacer *racer, CRaceProgress *other, int value) like RegisterNetworkTradingPaint.
+void __stdcall RegisterNetworkSlam(bool flag, CRacer *racer, int other, CRaceProgress *value)
 {
-    CONV_STACK(arg);
-    SlamImpl(g_slotCars[RawAt<CRacer *>(other, 0xC8)->progress.slot].car, arg, flag, g_slotCars[racer->progress.slot].car);
+    SlamImpl(g_slotCars[RawAt<CRacer *>((CRaceProgress *)other, 0xC8)->progress.slot].car, (int)value, flag,
+             g_slotCars[racer->progress.slot].car);
 }
 
 // FUNCTION: 0x001976d0 RegisterNetworkTradingPaint
@@ -730,7 +735,7 @@ bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
     return true;
 }
 
-// FUNCTION: 0x00197a20 (NONMATCHING esc144: the counters through one `int *c` (28 -> 6); left: ours loads [0xC] (time) before [590], game the reverse; tried with c: streak local first, c[2]++ first (21), c[0]++ first (20), float pointer for the time (19), int copy of time, `best` pointer (19), 0x590 pointer (30); suspect: the counters are a struct with the time stored through a helper; best score 6)
+// FUNCTION: 0x00197a20 (NONMATCHING esc144: the counters through one `int *c` (28 -> 6); left: ours loads [0xC] (time) before [590], game the reverse; tried with c: streak local first, c[2]++ first (21), c[0]++ first (20), float pointer for the time (19), int copy of time, `best` pointer (19), 0x590 pointer (30); esc223: SCount struct pointer 6, `++c[2] > c[3]` 6, c[0]++ before the time 20, streak local 28; suspect: the counters are a struct with the time stored through a helper; best score 6)
 // A takedown-style event for the racer: bumps the counters, adds boost and (when the mode scores)
 // points. progress=EDI.
 void ScoreTakedownEvent(CRaceProgress *p)
@@ -1437,7 +1442,7 @@ static __forceinline bool MarkWithin(CRaceProgress *q, int off)
     return (RawAt<float>(RacerOf(q), off) < 0.0f || RawAt<float>(RacerOf(q), 0x10DC) > RawAt<float>(RacerOf(q), off) + 1.0f) ? false : true;
 }
 
-// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78))
+// FUNCTION: 0x00197040 ?CalculateScoreForTakedowns@@YGXPAUCRaceProgress@@@Z (NONMATCHING esc114: 37 -> 31 with `times[i]` / `racers[i]` indexed off a loop-invariant `times` (the game then derives the racer address from the time walker, `racers - 0x4D8 - p`); left: the game forms that difference against p (`sub ecx,ebp`) after the jle and loads numRacers into EAX before the pushes, ours against times (`sub ecx,eax`) before the jle; victim kind lands in ECX not EAX; tried: >= 0 form, char/bool/RacerNoAwards forms, stamp as local, pointer-walk fp/rp (37), lim local, !(lim>time); esc114: raw `p + 0x4D8 + i*4` / float-index / cast forms (70-77, everything indexed off EBX), an `n` local (78); esc223: 31 -> 27: the game re-tests the victim's kind after the first arm's `me` test fails (`jne` to `cmp ecx,2`), so the net-flag block is `if (victim kind 0 && me kind 2) A; else if (victim kind 2 && me kind 0) B;` (kind now in ECX like the game) with no `stamp` local (`*fp + window`; with the local the add operands flip); left: the entry (numRacers into EAX before the pushes, racer offset formed against p); a member-array overlay / raw index of the times is 67; best score 27)
 // Pays out the takedowns whose window has closed (or that were confirmed) against every racer.
 void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
 {
@@ -1445,20 +1450,14 @@ void __stdcall CalculateScoreForTakedowns(CRaceProgress *p)
     for (int i = 0; i < g_raceState.numRacers; i++) {
         float *fp = &times[i];
         if (*fp >= 0.0f) {
-            float stamp = *fp;
-            if (p->time >= stamp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
+            if (p->time >= *fp + g_takedownWindow || RawAt<bool>(p, 0x4F0 + i)) {
                 if (!RawAt<bool>(RacerOf(p), 0x18FA) || RawAt<bool>(p, 0x4F0 + i)) {
                     CRacer *victim = g_raceState.racers[i];
                     if (Func_198E60(victim, p)) {
-                        if (victim->progress.kind == 0) {
-                            CRacer *me = (CRacer *)RacerOf(p);
-                            if (me->progress.kind == 2)
-                                NetFlag01_A(&g_netSession, RawAt<signed char>(me, 0x19BC));
-                        } else if (victim->progress.kind == 2) {
-                            CRacer *me = (CRacer *)RacerOf(p);
-                            if (me->progress.kind == 0)
-                                NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
-                        }
+                        if (victim->progress.kind == 0 && ((CRacer *)RacerOf(p))->progress.kind == 2)
+                            NetFlag01_A(&g_netSession, RawAt<signed char>(RacerOf(p), 0x19BC));
+                        else if (victim->progress.kind == 2 && ((CRacer *)RacerOf(p))->progress.kind == 0)
+                            NetFlag01_B(&g_netSession, RawAt<signed char>(victim, 0x19BC));
                     }
                 }
                 *fp = -1.0f;

@@ -139,8 +139,7 @@ bool Func_198E60(CRacer *victim, CRaceProgress *p);
 void ScoreComboUpdate(CScoreCombo *c);
 void ScoreCrashEscapeAward(CScoreCombo *combo, int idx);
 struct CB3FinishedScore { char raw[0xC8]; bool Prepare(short id); };
-struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)
-// Score-event vtables read by CB3Score::Prepare (addresses are masked).
+struct CB3Score { bool Prepare(int slot); };   // 0x192EA0 (slot=EAX, this=EDI)// Score-event vtables read by CB3Score::Prepare (addresses are masked).
 char g_scoreEvtVt3F7550_[16], g_scoreEvtVt3F7560_[16], g_scoreEvtVt3F7570_[16], g_scoreEvtVt3A4A0C_[16];
 char g_scoreEvtVt3F75A4_[16], g_scoreEvtVt3F758C_[16], g_scoreEvtVt3F7580_[16], g_scoreEvtVt3F7598_[16];
 void *volatile harness_escape_p113[] = { &g_comboBoostRate, &g_shuntBoost, &g_shuntPoints, &g_frameTime };
@@ -314,8 +313,10 @@ extern "C" __declspec(dllexport) float HarnessEntry(CRacer *a, CRacer *b, int k)
     if (k == 40) UnregisterScoreTuning();       // 0x1564b2: plain call, no arguments
     if (k == 41) RegisterScoreTuning();           // 0x16538: plain call, no arguments
     if (k == 31) SetRaceResult((const CRaceResult *)b, &a->progress);
-    if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], 0, &a->progress);
-    if (k == 26) RegisterNetworkSlam(true, a, 0, &g_raceState.racers[slot]->progress);
+    // esc223: the first stack argument is the other racer's progress, the second the value (as the net callers
+    // in 0x102810 push them); the declaration keeps its old types for those callers.
+    if (k == 25) RegisterNetworkSlam(true, g_raceState.racers[slot], (int)&a->progress, 0);
+    if (k == 26) RegisterNetworkSlam(true, a, (int)&g_raceState.racers[slot]->progress, 0);
     if (k == 27) RegisterNetworkTradingPaint(true, g_raceState.racers[slot], &a->progress, 0);
     if (k == 28) RegisterNetworkTradingPaint(true, a, &g_raceState.racers[slot]->progress, 0);
     if (k == 29) NetFlagSet_A(&g_netSession, slot, b->progress.finished);
