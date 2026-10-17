@@ -8140,3 +8140,39 @@ stand-in) re-ordered; no MATCH lost.
 - `t * -0.55f + 1.0f` against the game's `mulss [-0.55]; addss xmm2(1.0)` = LerpF(1.0f, 0.45f, t) (score-neutral
   in ComputeBoostFx, but the game's -0.55/-0.00999999 constants are a lerp's).
 
+## esc231: physics_002 round 2 and ai_014: a store through a second base pointer orders the stores around it
+
+Report build/reports/esc231.txt (docs/research/batches/esc231.md). +1 MATCH (ResetAIDriver 0x1705F0); physics_002
+25/58 unchanged, ai_014 10/20 -> 11/20.
+
+1. **A store through a sub-object pointer is a scheduling barrier for the stores of its parent.** ResetAIDriver
+   0x1705F0 makes nine pointer stores into the driver (`[esi+0x21a0]`, `[esi+0x2160]`, ..., and planner+0 as `[edi]`
+   after `lea edi,[esi+0x1a00]`) and then calls ResetModelState(self=EAX). The game sets up `mov eax,esi` before
+   all nine stores; ours put it after the fourth, `*(void **)planner = planner`. With that store written self-based
+   (`raw[0x1A00 / 4] = planner`, same base as the other eight, distinct displacements) the scheduler sees nine
+   disjoint stores and hoists the copy above them: MATCH. c2 still emits the zero-displacement store as `[edi]`
+   (the planner register it already has), so the instruction text does not show which base the source used.
+   Signature: a register copy (call argument, return value) that rises past only the stores AFTER one particular
+   store = that store's base pointer may alias the others; write it through the same base. sv81_04's all-planner
+   form (24) had the same effect but moved the homes.
+2. **Wrong fields found by fieldcheck.** SpawnDebrisPiece 0x12FA40 read `anchorA.y - anchorB.y`; the game reads
+   +0xE88/+0xE98 (`.z`), 307 -> 305. AIAddSweptBox 0x16D420's span clamps (fieldcheck IMM rows `cmp esi,0x100` vs
+   `cmp eax,0xff`, `add edi,0x80` vs `add esi,0x7f`) are `x = (int)(..) + 0x80; if (x >= 0)`, `lo < 0x100`,
+   `lo--; hi++;`, `if (hi >= 0x100) hi = 0xFF;` (the draft folded the +0x80 into +0x7F/+0x81): 1789 -> 1745.
+3. **ModelPartMatrix by value reproduces 0x1318F0's dead `add eax,0x30` but loses the EBX slot.** Declaring 0x128680
+   `CMatrix ModelPartMatrix(int part)` (it does return through a hidden slot in EBX) and writing the caller
+   `m_050 = ModelPartMatrix(2).row[3];` gives the game's `movaps xmm0,[eax+0x30]; add eax,0x30` (esc182's
+   reference-into-the-returned-temporary rule), but the hidden slot is then pushed (`push edx`), PartProbeExtents and
+   ModelPartMatrix lose their MATCH (25 -> 23/58) and 0x1318F0 goes 14 -> 54. This is the same open problem as
+   LookBasis 0xBFB50 and MakeBasis 0x121C00 (a hidden CMatrix return slot that the game passes in EBX, ours always
+   on the stack); reverted. Solving the hidden-slot-in-EBX convention would fix 0x1318F0, the LookBasis stand-in
+   (standinaudit DIFF, 2 NONMATCHING callers 0x1293D0/0x12B390) and carstats' 0xBFB50.
+4. **GetChannelRisk 0x16FCD0 confirms esc133.** Separate `*a = 0; *b = 0; *c = 0;` stores (or `*c = *b = *a = 0`)
+   give the game's store order (a, b, c) and registers, but swap the two MaxF spill homes (9); the chain `*a = *b =
+   *c = 0` (c stored first) keeps the homes and swaps the store registers (6). Kept 6.
+5. Not moved: CalcRiskOfPosition 0x16FB50 (43): frac written inline after the dot (`(d / len - (m_444 - m_44c) /
+   m_444)`) is still hoisted above the dot's store to `d`; the game keeps the store first, so its d was not a
+   provably-local float (open). SpawnDebrisPiece's c (game ECX) with esc224's order (ten stack params, then c,
+   damage) sent damage to the stack as well (no gain). A shift-count KeyNodeFlags stand-in (to get the game's
+   node=ECX) put node on the stack (1789 -> 1753 relative to the clamp fix's 1745).
+

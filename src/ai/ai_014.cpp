@@ -411,7 +411,7 @@ static __forceinline void SweepFill(CB3AIAvoidanceMap *map, int lo, int hi, int 
     }
 }
 
-// FUNCTION: 0x0016d420 (NONMATCHING semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
+// FUNCTION: 0x0016d420 (NONMATCHING esc231: the span clamps in the game's form (`hi = (int)(..) + 0x80; if (hi >= 0)`, `lo = (int)(..) + 0x80; if (lo < 0x100) { lo--; hi++; .. if (hi >= 0x100) hi = 0xFF; }`; fieldcheck IMM rows cmp 0x100 / add 0x80) 1789 -> 1745; a shift-pinned KeyNodeFlags stand-in (node as the shift count) put node on the stack (1753), reverted; best score 1745. Earlier: semantics follow the original (1066 vs 1074 instructions) but the frame is 0x94 vs 0x64 (extra CVec4 spill slots) and the walk loop keeps node/seg in registers where the game keeps them in stack slots (esp+0xC/0x10) with dir in ESI; tried: __m128 dirA instead of a CVec4 copy, .v assignments instead of CVec4 operator=, _mm_sub_ps for the differences, volatile node (worse); not tried: node as unsigned int with 16-bit casts, per-site Normalise inlining (game calls 0x11640 out of line in the Common path and the s>half arm only); permuter candidate; esc166: the node walk is now the esc164 do-while (`do { f = KeyNodeFlags(); if (f == 0 || ...) break; ... } while (f != 0);`), unrotated like the game's (the for(;;) peeled the call); score 1936 -> 1945 because the game sets up the call's arguments in a shared latch block (node/seg reloaded from stack slots) and ours at the loop head; also KeyNodeFlags' stand-in takes node in EAX in our build (game ECX; a `<<= node` use sent every arg to the stack, reverted); three more unrotated `while (id != 0xFF)` loops (+0x2A2, +0x350, +0x4D5) are not converted: their bottom test cannot be folded from an in-body exit; esc171: they are done-flag loops (`bool done = false; while (!done) { if (id == 0xFF) done = true; else {..} }`) with &g_roadSegs[id] taken after the ClearAhead test: 1945 -> 1789 (done-flag alone 1837, late address alone 1953))
 // Adds the box swept by a car (the two world rows p0/p1, at0/at1 the matching directions, `box` its two corner
 // rows) to the map's channels: finds the road node holding p0 (walking the lanes from the racer node), turns
 // p0/p1 into offsets along the road, and lowers the free-space (m_b, with its kind in m_a) and cover (m_c)
@@ -707,30 +707,30 @@ Fill:
     cover = (8.0f - cover) * map->m_450 + cover;
     dist = (g_k3A2808 - dist) * map->m_450 + dist;
     if (A <= B) {
-        int hi = (int)((E1 + B) * g_aiRiskScale);
-        if (hi + 0x80 >= 0) {
-            int lo = (int)((A - E0) * g_aiRiskScale);
-            if (lo + 0x80 < 0x100) {
-                lo += 0x7F;
-                hi += 0x81;
+        int hi = (int)((E1 + B) * g_aiRiskScale) + 0x80;
+        if (hi >= 0) {
+            int lo = (int)((A - E0) * g_aiRiskScale) + 0x80;
+            if (lo < 0x100) {
+                lo--;
+                hi++;
                 if (lo < 0)
                     lo = 0;
-                if (hi > 0xFF)
+                if (hi >= 0x100)
                     hi = 0xFF;
                 if (lo <= hi)
                     SweepFill(map, lo, hi, kind, cover, dist);
             }
         }
     } else {
-        int hi = (int)((E0 + A) * g_aiRiskScale);
-        if (hi + 0x80 >= 0) {
-            int lo = (int)((B - E1) * g_aiRiskScale);
-            if (lo + 0x80 < 0x100) {
-                lo += 0x7F;
-                hi += 0x81;
+        int hi = (int)((E0 + A) * g_aiRiskScale) + 0x80;
+        if (hi >= 0) {
+            int lo = (int)((B - E1) * g_aiRiskScale) + 0x80;
+            if (lo < 0x100) {
+                lo--;
+                hi++;
                 if (lo < 0)
                     lo = 0;
-                if (hi > 0xFF)
+                if (hi >= 0x100)
                     hi = 0xFF;
                 if (lo <= hi)
                     SweepFill(map, lo, hi, kind, cover, dist);
@@ -1121,7 +1121,12 @@ int CB3AIAvoidanceMap::CalcRiskOfPosition(CAISegHolder *lane, unsigned short seg
 }
 #pragma inline_depth()
 
-// FUNCTION: 0x001705f0 (NONMATCHING one instruction scheduled differently: the game sets up `mov eax,esi` (ResetModelState's argument) before the nine pointer stores, this build after the fourth; tried: planner local before/after the compares and after AIResetShared, local copy of self, copy before the first store; esc85: stores + call in a forceinline LinkAIDriver(self, planner) helper (no change); suspect: list-scheduler priority, maybe a planner Init inline (stores +0x760/+0x764/+0/+4/+8/+0x750-0x758 = m_racer etc.) or another store order; sv81_04: all nine stores through a planner-based `void **pp` (pp[0x7A0/4], pp[0x760/4]...) puts `mov eax,esi` first as in the game but swaps the homes (planner=ESI, self=EDI, score 24): the scheduling follows the store base register, so look for a source where the stores are planner-relative but self stays ESI; best score 8. Note: harness --show --full prints each function's header AFTER its diff block)
+// FUNCTION: 0x001705f0
+// esc231: matched by writing planner+0 as `raw[0x1A00 / 4] = planner` (self-based, like the other eight) instead of
+// `*(void **)planner = planner`: a store through a second base pointer may alias the self-based ones, so the
+// scheduler chained them and `mov eax,esi` could only rise past the stores after it (score 8). c2 still emits the
+// zero-displacement store as `[edi]` (the lea'd planner). Earlier tries: planner local placement, self copy,
+// LinkAIDriver forceinline helper, planner-based `void **pp` (24).
 // Callers 0x1A9EC0 / 0x1A9F00 (CB3World::Construct): resets one AI driver (this=ESI).
 void ResetAIDriver(C_vt_003B1204 *self)
 {
@@ -1142,7 +1147,7 @@ void ResetAIDriver(C_vt_003B1204 *self)
     raw[0x21A0 / 4] = self;
     raw[0x2160 / 4] = self;
     raw[0x2164 / 4] = planner;
-    *(void **)planner = planner;
+    raw[0x1A00 / 4] = planner;
     raw[0x1A04 / 4] = self;
     raw[0x1A08 / 4] = planner;
     raw[0x2150 / 4] = planner;

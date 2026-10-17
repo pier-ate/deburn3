@@ -2148,7 +2148,7 @@ void __stdcall PartMeshRefit(SPartRefitHull *hull, CPartBoxProbe *probe, const C
 extern CVec4 g_debrisScaleA;            // 0x0040AF40
 extern CVec4 g_debrisScaleB;            // 0x0040AF50
 
-// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK)
+// FUNCTION: 0x0012fa40 ?SpawnDebrisPiece@@YGXPAUCCarDamageView@@HPAXPAUCCarView@@PAUCCarDef@@_KHHPBUCVec4@@5MH@Z (NONMATCHING esc231: height reads anchorA.z/anchorB.z (+0xE88/+0xE98, fieldcheck; was .y), 307 -> 305; esc224 order (ten stack params, then c, damage) puts damage on the stack too (no gain), reverted. Earlier: body flow matches; the game keeps c in ECX (copied to EDI at entry, ret 0x2c, fx=ESI, def=EBX, dist at [ebp+0x2c]) while ours puts c on the stack (ret 0x30) and preloads `one` into EDI, shifting every later offset and the ESI/EBX homes; tried: def stack pin, all ten tail params CONV_STACK)
 // Starts one flying debris piece in the part-effects slot `block`: binds it to the car's damage block,
 // definition and model, normalises the launch direction (flattened when it is mostly vertical and the
 // piece is close), picks the size class (3 for part types 6..10, else 1 for tall models, with a few
@@ -2187,7 +2187,7 @@ void __stdcall SpawnDebrisPiece(CCarDamageView *damage, int c, void *block, CCar
             return;
         d.Normalise();
     }
-    float height = fx->def->model->anchorA.y - fx->def->model->anchorB.y;
+    float height = fx->def->model->anchorA.z - fx->def->model->anchorB.z;   // esc231: +0xE88/+0xE98 (was .y)
     if (c >= 6 && c <= 10) {
         fx->m_038 = 3;
     } else {
