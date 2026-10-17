@@ -54,7 +54,7 @@ void CFeTexDict::Free(int layer, void *mem)
     list->heap->freeList = block;
 }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -68,6 +68,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_onlSink[16] = y + (int)help->text;
     g_onlClob();
     g_onlSink[17] = x + y + (int)help;
+    return true;
 }
 CFeHelpText g_fe_46889C;
 void *volatile g_xblEscape2[] = { &g_fe_46889C };

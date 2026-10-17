@@ -28,7 +28,7 @@ unsigned __int64 CFeLobby::SlotCar(int slot)
 // 0x158A60: cdecl, CgsID on the stack.
 int FindCarIndex(CgsID id) { ALIGN_NEED(); g_ssSink[2] = (int)id + (int)(id >> 32); g_ssClob(); return g_ssSink[3]; }
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -42,6 +42,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssSink[14] = y + (int)help->text;
     g_ssClob();
     g_ssSink[15] = x + y + (int)help;
+    return true;
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }

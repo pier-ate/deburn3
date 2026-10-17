@@ -190,7 +190,7 @@ CFeHelpText g_fe_46889C;
 CFrontEndRequest g_frontEndRequest;
 void *volatile g_026Escape2[] = { &g_fe_46889C, &g_frontEndRequest, &g_race, &g_onlinePlayers, &g_onlineActivePlayer };
 // 0xCA090 SetHelp: this=EAX, help=EBX (two longer-lived locals take ESI/EDI), width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -204,6 +204,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssSink[14] = y + (int)help->text;
     g_ssClob();
     g_ssSink[15] = x + y + (int)help;
+    return true;
 }
 // 0xCAD90 (virtual slot 1, called directly): this=ECX.
 void C_vt_003AB4C0::Release() { ALIGN_NEED(); ((CSsPinned *)this)->Touch(); }

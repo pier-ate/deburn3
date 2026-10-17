@@ -335,7 +335,7 @@ void C_vt_003AB4C0::SetText(const unsigned short *text, bool a, bool b, float wi
 
 // FUNCTION: 0x000ca090 ?SetHelp@C_vt_003AB4C0@@ (NONMATCHING; entry (this=EAX, help=EBX, width=XMM0, ret 8), frame and the Alloc call match (esc76: promoted out of B3_MVP, SetHelpOne 0xC9F10 keeps MATCH with this body; the old R7d re-homing is gone). Left: the inlined AddChild: the game stores the parent and the first two colour floats block-relative, then the rest through n (after `add eax,8`), and loads 0x570868 earlier; the tail: the game returns true (`mov al,1`: `bool SetHelp`, needs every SetHelp stand-in changed with it; esc146 made `b` bool, which fixed the raw push of b: 43 -> 24); tried: parent store between pos and size, n->colour = CVec4 temp, CVec4 *c = &n->colour, colour through a CFeSpriteDef cast, FeAddChildInlineC (worse 59: EAX/ECX swap of block/list), FeAddChildInlineE = C with `block++` before the colour (59, same swap); suspect: the original helper's node/block variable structure; best score 24)
 // Lays out a help box: a root node placed above the help text, and the text box sprite on it.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     m_active = true;
     m_0B = false;
@@ -353,6 +353,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     Raw<signed char>(0x6d) = -1;
     Raw<bool>(0x6e) = false;
     ((CFeHelpBox *)m_sprites[0])->Setup(help->text, true, b, Raw<float>(0x50));
+    return true;                        // esc204/esc206: the game ends `mov al,1`, like Func_CA200
 }
 
 // FUNCTION: 0x000ca200 ?Func_CA200@C_vt_003AB4C0@@QAE_NPBG@Z (NONMATCHING ebp frame, convention and the SetPromptText call match; left: the inlined AddChild null arm (game `jne body; xor eax,eax; jmp tail`, same as Func_C9F50/SetHelp) and its colour stores through n after `add eax,8`, plus which of 570868/570848/0.5/28.0 stay in XMM registers; tried: AddChildInlineB, block-relative raw stores + n colour (FeAddChildInlineC), px/py locals, px only)

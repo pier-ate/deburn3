@@ -82,7 +82,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     return true;
 }
 // 0xCA090 C_vt_003AB4C0::SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -97,6 +97,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_a8Sink[15] = y + (int)help->text;
     g_a8Clob();
     g_a8Sink[0] = x + y + (int)help;
+    return true;
 }
 // 0xE2D80 C_vt_003AB588::Setup: this=ESI (kept), list=ECX, items=EDX; `and esp,-16` frame.
 void __fastcall A8Fast2(int a, int b) { g_a8Sink[1] = a + b; g_a8Clob(); }

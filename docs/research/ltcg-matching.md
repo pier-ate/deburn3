@@ -7342,3 +7342,12 @@ homes. Not moved: 0x1C7710/0x1C7C90 (6, the join copy's last load scheduled one 
 and a literal 0 in memory: `cmovl ebx,[esp+0x18]`), 0x1C6660 (94, totalSize - poolBytes spilled into the dead
 `view` argument slot and never read).
 
+## esc206: SetHelp 0xCA090 returns bool (esc204's merge item)
+
+The game ends SetHelp with `mov al,1` (like its sibling Func_CA200), so it is `bool SetHelp(..., bool b)` with
+`return true;` (include/frontend/C_vt_003AB4C0.h, src/frontend/widgets/C_vt_003AB4C0.cpp). Every harness
+stand-in (shared SS_CA090 in screen_standins.h, 13 per-driver copies) became `bool ... { ...; return true; }`
+with the register/clobber body unchanged. Result: SetHelp itself 24 -> 20 (still NONMATCHING), no MATCH lost in
+any TU (the callers ignore the result). Rule: a function whose original sets AL at the end and whose siblings
+return bool is declared bool, with the stand-ins returning true. Report build/reports/esc206.txt.
+

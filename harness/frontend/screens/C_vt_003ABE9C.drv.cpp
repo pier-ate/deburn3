@@ -30,7 +30,7 @@ C_vt_003ABE9C g_screen;
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
 static volatile int g_9CSink[8];
 static volatile float g_9CF;
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -43,6 +43,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_9CSink[3] = y + (int)help->text;
     g_ssClob();
     g_9CSink[4] = x + y + (int)help;
+    return true;
 }
 
 extern "C" __declspec(dllexport) void HarnessEntry()

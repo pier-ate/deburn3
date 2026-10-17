@@ -28,7 +28,7 @@ bool C_vt_003AB4F0::Open(int mode)
     m_style = (char)mode;
 }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack.
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -42,6 +42,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_ssSink[14] = y + (int)help->text;
     g_ssClob();
     g_ssSink[15] = x + y + (int)help;
+    return true;
 }
 void C_vt_003AB4C0::Release() { ALIGN_NEED(); g_ssSink[6] = 2; ((CSsPinned *)this)->Touch(); }
 void C_vt_003AB4C0::Slot0(int arg) { g_ssSink[4] = arg; }

@@ -85,7 +85,7 @@ typedef void (CE7Pinned::*PFN_E7Touch)();
 PIN_METHOD(CE7Pinned, Touch, PFN_E7Touch);
 bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CE7Pinned *)this)->Touch(); g_e7Sink[12] = 1; return true; }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack (EBP frame, 8-aligned).
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -99,6 +99,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_e7Sink[16] = y + (int)help->text;
     g_e7Clob();
     g_e7Sink[17] = x + y + (int)help;
+    return true;
 }
 // 0x1C6850 CFeTexDict::Alloc: the real body, a leaf.
 CFeSpriteDef *CFeTexDict::Alloc(int parent, int layer)

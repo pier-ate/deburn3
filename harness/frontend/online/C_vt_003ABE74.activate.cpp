@@ -73,7 +73,7 @@ typedef void (CAcPinned::*PFN_AcTouch)();
 PIN_METHOD(CAcPinned, Touch, PFN_AcTouch);
 bool C_vt_003AB5A8::Func_CD7F0() { ALIGN_NEED(); ((CAcPinned *)this)->Touch(); g_acSink[12] = 1; return true; }
 // 0xCA090 SetHelp: this=EAX, help=EBX, width=XMM0, list and b on the stack (EBP frame, 8-aligned).
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     CONV_STACK(list);
     CONV_STACK(b);
@@ -88,6 +88,7 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_acSink[16] = y + (int)help->text;
     g_acClob();
     g_acSink[17] = x + y + (int)help;
+    return true;
 }
 // 0x1BB1E0 StartListGames: this=ECX, five stack arguments, ret 0x14 (a direct call in the game).
 int CLobbyClient::StartListGames(int count, int room, bool async, void *cb, int arg)

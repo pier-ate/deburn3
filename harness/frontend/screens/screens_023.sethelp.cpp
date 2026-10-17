@@ -9,7 +9,7 @@ static volatile float g_s23F[2];
 static volatile int g_s23Sink[8];
 static void (*volatile g_s23Clob)();
 
-void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
+bool C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *list, bool b)
 {
     ALIGN_NEED();
     CONV_STACK(list);
@@ -23,4 +23,5 @@ void C_vt_003AB4C0::SetHelp(const CFeHelpText *help, float width, CFeListPos *li
     g_s23Sink[3] = y + (int)help->text;
     g_s23Clob();
     g_s23Sink[4] = x + y + (int)help;
+    return true;
 }
