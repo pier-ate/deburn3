@@ -566,7 +566,7 @@ void COnlineScreen3ABF34::PollPrompt()
     }
 }
 
-// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the tail differs: game lea edx,[eax-1] / add ecx,edx on the 16-bit selection, ours dec eax / add edx,ecx; kick prompt fixed by one FeSetPrompt call per IsGameOwner arm, tail-merged; tried: tail min/direct/count-only forms; suspect: tail expression shape; best score 7)
+// FUNCTION: 0x000a0bf0 ?UpdateSelectPlayerPageMode@COnlineScreen3ABF34@@ (NONMATCHING 2 regalloc: the else arm's 16-bit sum is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; esc213: the 0x1282 count store after the if/else (hoisted back by c2) gave the game's `lea edx,[eax-1]` (7 -> 2); tried at 2: top+sel / ushort casts / sel += top / CFeListPos reference / count <= sum / ternary (12) / one local v (9-12) / m_top or At<>(4) re-read (6-14) / top declared first (4); best score 2)
 // The player list's input: the active player's up / down move the selection (scrolling the window
 // at the ends), accept copies the chosen player's name and runs the pop-up; also the host's
 // kick prompt and the page footer.
@@ -640,11 +640,13 @@ void COnlineScreen3ABF34::UpdateSelectPlayerPageMode()
     unsigned short sel = At<unsigned short>(4);
     int top = m_top;
     int count = At<int>(0x1388);
-    At<unsigned short>(0x1282) = (unsigned short)count;
+    // esc213: the count store comes after the clamp (keeps count live across it: `lea edx,[eax-1]`);
+    // c2 hoists the identical store above the branch.
     if (sel + top >= count)
         At<unsigned short>(0x1280) = (unsigned short)(count - 1);
     else
         At<unsigned short>(0x1280) = (unsigned short)(sel + top);
+    At<unsigned short>(0x1282) = (unsigned short)count;
 }
 
 // FUNCTION: 0x000a4800 ?OnlineAveragePing@@
@@ -1588,7 +1590,7 @@ static __forceinline void LobbyStartForward(int result, bool flag)
     }
 }
 
-// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; best score 6)
+// FUNCTION: 0x0009ee60 ?Slot0@COnlineScreen3ABF34@@UAEXXZ (NONMATCHING 2 moved: cmp of m_state scheduled before the dt load; tried: see below, sv45_03 no new attempts; suspect: scheduler tie, maybe volatile-read `x = g + x` form or a switch on m_state; esc213: `timer = g + timer` once before the test (6), a `float *timer` local (90), an int state local (6); best score 6)
 // 2 lines of 644 differ: the game loads g_audio4AE1FC, then `cmp byte [this+0x13ac],0x10`, then the timer
 // addss/store; ours has the cmp first. The timer update is written in both arms (state 0x10 and the rest,
 // the compiler hoists the shared add/store before the branch), which got 3 lines down to 2.
@@ -1813,7 +1815,7 @@ void COnlineScreen3ABF34::Slot0()
     }
 }
 
-// FUNCTION: 0x000a05b0 ?UpdateNATData@COnlineScreen3ABF34@@ (NONMATCHING register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms)
+// FUNCTION: 0x000a05b0 ?UpdateNATData@COnlineScreen3ABF34@@ (NONMATCHING register homes and block layout: the game keeps this in EBP and the first player count in EBX (the re-read count in EDI), compares the state with an immediate 3 (ours hoists 3 into ESI and keeps this in EBX), and shares one `push 3` before the i>j choice; structure and calls agree; tried: CONV_STACK_THIS, who-pointer vs ternary slot-2 call, per-arm Func_1BC900 calls, found-flag vs break forms; esc213: AllPeersReady pinned (__stdcall) and SendPlayerList's dummy dropped (p=EDX) in the driver: 330 -> 302; left: the second loop's `!= 3` hoisted into EDX in ours and the g_fe_5A375A/host-id block order; best score 302)
 // Per-frame NAT check of the lobby: sends every player the player list, notes (+0x13A4) whether
 // all are ready, and when this machine is the host and not everyone is, reports every pair of
 // players that has no confirmed link yet to the lobby.
@@ -1888,7 +1890,7 @@ void COnlineScreen3ABF34::UpdateNATData()
     }
 }
 
-// FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; best score 10)
+// FUNCTION: 0x0009fa60 ?Func_9FA60@COnlineScreen3ABF34@@ (NONMATCHING: the loop guard's jle goes straight to the pops in the game, ours repeats `test ebx,ebx; jle` after the loop before testing posted; tried: `count > 0 &&` on the posted test (25->10), plain bool (60), early return on count<=0 (20), block/float temporary, count local forms, struct/array instead of volatile; suspect: the loop + posted test sit inside one `if (count > 0)` block, or a different loop form; esc213: do-while inside `if (count > 0)` with the posted test inside (62) or after (62), for inside `if (count > 0)` (78, posted goes to BL), `i > 0 &&` (63), `posted && count > 0` (65), `count >= 1 &&` (39); best score 10)
 // Per-frame voice chat upkeep: routes the voice to the TV speakers while no headset is plugged
 // in (and back when one is), reports the talkers, cycles the voice mode on request and posts every
 // player's voice state about once a second.
@@ -2342,18 +2344,20 @@ void COnlineScreen3ABF34::Func_9FE30()
     panel->SetupPanelEx(&s_popupAnchor, &g_fe_4A2FD8, &s_popupSize, 0x1F, 0);
 }
 
-// FUNCTION: 0x000a07f0?UpdateNormalPageMode@COnlineScreen3ABF34@@ (NONMATCHING two diffs: the 0x3C-byte lobby-info/params scratch sits at esp+0x10 here but at esp+0xC in the game (the game keeps the spare 4 bytes above it), and case 6 (kick prompt) loads g_textBank/g_promptButtons[7].first before the `cmp al,1` owner test with the else-arm after the join, ours tests first; rest of the switch incl. jump table matches; tried: separate locals / cast / union / union first / 0x40 pad, flags if-arms, ternary vs if-else text; suspect: case 6 = `if (owner) FeSetPrompt(7, strings[0x64], 5, false); else FeSetPrompt(7, strings[0x3A1], 5, false);` (onlinefe.h inline per arm, tail-merged: the game's else-arm is one `mov edi,[eax+0xE84]; jmp` back into the shared tail), not yet tried; best score 49)
+// FUNCTION: 0x000a07f0 ?UpdateNormalPageMode@COnlineScreen3ABF34@@
+// (formerly NONMATCHING 49; esc213: the head's lobby info and case 5's params are locals of disjoint
+// blocks (they share the frame's bottom slot, the 4 spare bytes above), not one union; the kick
+// prompt is one inline FeSetPrompt per owner arm, tail-merged)
 // The pop-up list's input: up / down move the selection, accept runs the chosen entry (join, ask a
 // confirmation about the game's settings, cycle the voice mode, ...); also the kick prompt request.
 void COnlineScreen3ABF34::UpdateNormalPageMode()
 {
-    union {
-        SLobbyGameInfo info;
-        SLobbyGameParams params;
-    } scratch;
     COnlinePlayerInput *input = &g_onlinePlayers[g_onlineActivePlayer];
     CLobbyClient *lobby = &g_netSession.m_lobby;
-    lobby->GetGameInfo(&scratch.info);
+    {
+        SLobbyGameInfo info;
+        lobby->GetGameInfo(&info);
+    }
     CFeListPos &list = At<CFeListPos>(0x1284);
     if (input->m_28 != 0) {
         unsigned short pos = list.pos;
@@ -2383,17 +2387,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
                 At<int>(0x1330) &= ~1;
                 lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
-            {
-                const unsigned short *const *strings = g_textBank->strings;
-                const unsigned short *text = strings[0x39E];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (g_promptButtons[0].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-                if (g_promptButtons[0].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            }
+                FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x1E;
                 return;
             case 2:
@@ -2402,17 +2396,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
                 At<int>(0x1330) &= ~1;
                 lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
-            {
-                const unsigned short *const *strings = g_textBank->strings;
-                const unsigned short *text = strings[0x39E];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (g_promptButtons[0].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-                if (g_promptButtons[0].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            }
+                FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x23;
                 return;
             case 3: {
@@ -2425,17 +2409,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
                 At<unsigned>(0x1330) = flags;
                 lobby->SetGameParams(&At<SLobbyGameParams>(0x131C));
                 m_state = 0xD;
-            {
-                const unsigned short *const *strings = g_textBank->strings;
-                const unsigned short *text = strings[0x39E];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (g_promptButtons[0].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-                if (g_promptButtons[0].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
-            }
+                FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x4E;
                 return;
             }
@@ -2444,42 +2418,24 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
                 ShowRows();
                 return;
             case 5:
-                lobby->GetGameParams(&scratch.params);
-                scratch.params.m_params[2] &= ~1;
-                lobby->SetGameParams(&scratch.params);
-                m_state = 0xD;
             {
-                const unsigned short *const *strings = g_textBank->strings;
-                const unsigned short *text = strings[0x39E];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (g_promptButtons[0].first <= 9)
-                    button1 = strings[g_buttonTextIds[g_promptButtons[0].first]];
-                if (g_promptButtons[0].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[0].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(0, text, button1, button2, 0xF, false);
+                SLobbyGameParams params;
+                lobby->GetGameParams(&params);
+                params.m_params[2] &= ~1;
+                lobby->SetGameParams(&params);
             }
+                m_state = 0xD;
+                FeSetPrompt(0, g_textBank->strings[0x39E], 0xF, false);
                 At<int>(0x13A0) = 0x24;
                 return;
-            case 6: {
+            case 6:
+                // Kick prompt: one inline FeSetPrompt per owner arm, tail-merged by c2 (esc213: 49 -> 5).
                 m_state = 9;
-                bool owner = g_netSession.IsGameOwner();
-                const unsigned short *const *strings = g_textBank->strings;
-                int first = g_promptButtons[7].first;
-                const unsigned short *text;
-                if (owner == true)
-                    text = strings[0x64];
+                if (g_netSession.IsGameOwner() == true)
+                    FeSetPrompt(7, g_textBank->strings[0x64], 5, false);
                 else
-                    text = strings[0x3A1];
-                const unsigned short *button1 = 0;
-                const unsigned short *button2 = 0;
-                if (first <= 9)
-                    button1 = strings[g_buttonTextIds[first]];
-                if (g_promptButtons[7].second <= 9)
-                    button2 = strings[g_buttonTextIds[g_promptButtons[7].second]];
-                g_widgetMgr.m_w0E70.SetPromptTexts(7, text, button1, button2, 5, false);
+                    FeSetPrompt(7, g_textBank->strings[0x3A1], 5, false);
                 return;
-            }
             default:
                 return;
             }
@@ -2491,7 +2447,7 @@ void COnlineScreen3ABF34::UpdateNormalPageMode()
 
 void PromptCallbackA(char flag, void *user);        // 0xADF10 (src/frontend/online/C_vt_003AC0F0.cpp)
 
-// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons, sv38: `text` local + label inside case 10 with case 12 `goto` = 51 (stub still jumps forward, ECX/EDX zeroing swapped); suspect: esc33 late merge of source-different copies; best score 42)
+// FUNCTION: 0x000a0ea0 ?UpdateBuddyDetailsPageMode@COnlineScreen3ABF34@@ (NONMATCHING only the kick-prompt arms 10/12: the game keeps the FIRST copy of the shared FeSetPrompt(7,..,5) tail inside case 10 and case 12 jumps back into it; we merge at the last copy (case 12 body followed by the tail), so case 10 jumps forward; tried: separate full copies, shared goto label after case 10, FeSetPrompt helper vs open-coded buttons, sv38: `text` local + label inside case 10 with case 12 `goto` = 51 (stub still jumps forward, ECX/EDX zeroing swapped); suspect: esc33 late merge of source-different copies; esc213: cases 10/12 swapped in the source (42, layout unchanged), case-10/12 goto with a text local (51), one `case 10: case 12:` arm with an `m_ids[pos] == 10` if/else (22: game layout, plus one extra cmp/jne, kept); best score 22)
 // The buddy details page's input (state at +0x50 is the buddy name): up / down move the selection,
 // accept runs the entry (block the buddy, report text, game-parameter prompts, ...).
 void COnlineScreen3ABF34::UpdateBuddyDetailsPageMode()
@@ -2541,12 +2497,16 @@ void COnlineScreen3ABF34::UpdateBuddyDetailsPageMode()
                     At<int>(0x13A0) = 0x2C;
                     return;
                 case 10:
-                    m_state = 7;
-                    FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
-                    return;
                 case 12:
-                    m_state = 8;
-                    FeSetPrompt(7, g_textBank->strings[0x3A4], 5, false);
+                    // esc213 best form (42 -> 22): the game's layout (case 10 keeps the shared prompt
+                    // tail, case 12 jumps back) but one extra `cmp ecx,0xa; jne`; separate cases are 42.
+                    if (m_ids[list.pos] == 10) {
+                        m_state = 7;
+                        FeSetPrompt(7, g_textBank->strings[0x47], 5, false);
+                    } else {
+                        m_state = 8;
+                        FeSetPrompt(7, g_textBank->strings[0x3A4], 5, false);
+                    }
                     return;
                 case 11:
                     g_netSession.m_lobby.GetGameParams(&params);

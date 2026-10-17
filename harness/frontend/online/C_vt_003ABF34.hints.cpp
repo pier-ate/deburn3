@@ -28,6 +28,8 @@ bool C_vt_003AB550::Func_EDC70(const CVec2 *anchor, const CVec2 *pivot, int text
     return g_hnSink[5] != 0;
 }
 
+void __fastcall HnFast(int a, int b) { g_hnSink[6] = a + b; }
+void *volatile g_hnPinFast = (void *)&HnFast;
 // 0xD4700 C_vt_003AB5D0::Func_D4700: this, a, b on the stack, c in EDX, ret 0xC.
 bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
 {
@@ -35,19 +37,20 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     CONV_STACK_THIS();
     CONV_STACK(ab);
     ALIGN_NEED();       // esc163: NEED in the game (its plain callers 0x70400/0x70ED0 pad for it)
-    g_hnSink[6] = c;
+    HnFast(0, c);       // esc213: c in EDX (2nd arg of a pinned __fastcall sink); `g_hnSink[6] = c` built c=EAX
     g_hnClob();
     g_hnSink[7] = a + b + m_data[0];
     return true;
 }
 
 // 0xF1F90 C_vt_003AB558::SetItemDisabled: this=EAX, disabled=CL, index=EDX.
+// esc213: the matched body (src/frontend/widgets/C_vt_003AB558.cpp) with raw offsets; the old sink
+// stand-in built index on the stack, callee-pop (standinaudit DIFF).
 void C_vt_003AB558::SetItemDisabled(int index, bool disabled)
 {
-    g_hnSink[10] = index;
-    g_hnSink[8] = (int)this;
-    g_hnSink[9] <<= (int)disabled;
-    g_hnClob();
+    char *items = *(char **)(m_data + 4);                       // +0x10
+    items[index * 8 + 4] = !disabled;
+    RefreshItem(index, *(int *)(m_data + 0x98) == index, *(float *)(m_data + 0xB0));
 }
 
 // 0xF1160 C_vt_003AB558::RefreshItem: this and index on the stack, selected=CL, width=XMM5, ret 8.

@@ -7562,3 +7562,41 @@ Whole-TU session, 53 -> 56 MATCH (harness), no MATCH lost.
    game has plain declaration order: open item. LaneState 0x178520 (this=ECX/pl=EDX/node stack in the game,
    ours node=ECX/this stack) is the same pattern one level down.
 
+## esc213: frontend/online C_vt_003ABF34 (lobby screen): block-scoped scratch structs, stores after a clamp
+
+Whole-TU session, 29 -> 30 MATCH (harness, progress.py --force), no function lost.
+
+1. **Disjoint block locals, not a union** (UpdateNormalPageMode 0xA07F0, 49 -> 5 -> MATCH). The game's frame
+   is 0x40 with the head's GetGameInfo buffer and case 5's GetGameParams buffer both at `lea [esp+0xc]` (the
+   frame bottom, after three pushes) and 4 unused bytes above. A `union { SLobbyGameInfo info;
+   SLobbyGameParams params; } scratch` gave the same frame size but the union one slot higher (spare bytes
+   below it); making `raw[0x40]` the union's size gave frame 0x48, so ours also had a 4-byte dead slot of its
+   own. `{ SLobbyGameInfo info; lobby->GetGameInfo(&info); }` at the top plus a `{ SLobbyGameParams params;
+   ... }` block in case 5 matches. Tried in UpdateHints 0xA30D0 (block-scoped info): no change; its spare
+   bytes come from somewhere else.
+2. **Kick prompt = one inline FeSetPrompt per IsGameOwner arm** (0xA07F0 49 -> 5), the form the
+   UpdateSelectPlayerPageMode note already recorded. The open-coded SetPromptTexts blocks (strings local,
+   button1/button2) and `FeSetPrompt(0, strings[0x39E], 0xF, false)` score the same here.
+3. **A store written after a clamp** (UpdateSelectPlayerPageMode 0xA0BF0 7 -> 2). Game:
+   `mov word [edi+0x1282],ax` before `jl`, then `lea edx,[eax-1]` in the clamp arm; ours (store first in the
+   source) `dec eax`. Writing `At<ushort>(0x1282) = count` after the if/else keeps count live across the
+   clamp, so the arm uses `lea` into a free register, and c2 hoists the identical store above the branch
+   again (it also comes out when the store is duplicated into both arms). Left: the else arm's 16-bit sum
+   is `add ecx,edx` (sel's register) in the game, ours `add edx,ecx`; 12 operand/declaration forms tried.
+4. **One `case 10: case 12:` arm** (UpdateBuddyDetailsPageMode 0xA0EA0 42 -> 22): the game keeps the first
+   copy of the shared FeSetPrompt(7) tail in case 10 and case 12 jumps back to it. Swapping the cases in the
+   source changed nothing (42), a goto into case 10 is 51, and an `if (m_ids[pos] == 10)` inside one
+   two-label arm gives the game's layout plus one extra `cmp ecx,0xa; jne` (22, kept as best).
+5. **Stand-ins** (standinaudit --conv DIFF rows): AllPeersReady 0x102730 was unpinned (LTCG: p=EAX,
+   caller-pop; game __stdcall ret 4): PIN_FUNC + LEAF_CLOBBER (a leaf in the game). SendPlayerList 0x102610
+   (`__fastcall (int unused, CNetPlayer *p)`, game p=EDX, nothing in ECX): pinning keeps the caller's
+   `xor ecx,ecx` for the dummy; unpinned with p routed into the pinned OnlFast sink LTCG drops the dummy and
+   p arrives in EDX. SetItemDisabled 0xF1F90: the matched body with raw offsets (the sink built index on the
+   stack, ret 4). Func_D4700 0xD4700: c through a pinned `__fastcall` sink (EDX; was EAX). UpdateNATData
+   0xA05B0 330 -> 302, UpdateHints 0xA30D0 203 -> 191.
+6. Open: Slot0 0x9EE60 (6: cmp/load schedule; `g + x` form, timer pointer and int state local tried), Func_9FA60
+   0x9FA60 (10: the posted test after the loop; do-while in `if (count > 0)` 62, posted test inside the
+   guard 78, `i > 0` 63, `count >= 1` 39), ShowRows 0x9FC20 (18, slots), Func_A01F0 0xA01F0 (43: the id-8
+   `sete cl` from the test's flags, unfolded in the game), UpdateNATData (the `!= 3` constant hoisted into
+   EDX in ours and the host-check block order).
+

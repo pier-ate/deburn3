@@ -256,8 +256,10 @@ UTF16 *IntToWStr(UTF16 *dst, unsigned value, int minDigits, UTF16 separator)
 }
 
 // 0x102610 SendPlayerList: p=EDX (fastcall dummy first), esi kept; 0x102730 AllPeersReady: __stdcall.
-void __fastcall SendPlayerList(int unused, CNetPlayer *p) { g_onlSink[30] = p->id; g_onlClob(); }
-bool __stdcall AllPeersReady(CNetPlayer *p) { g_onlSink[31] = (int)p; g_onlClob(); return g_onlSink[30] != 0; }
+void __fastcall SendPlayerList(int unused, CNetPlayer *p) { OnlFast(0, (int)p); }   // esc213: unpinned (dead ECX dummy dropped), p=EDX via the fastcall sink
+bool __stdcall AllPeersReady(CNetPlayer *p) { g_onlSink[31] = (int)p; LEAF_CLOBBER(); return g_onlSink[30] != 0; }
+// esc213: pinned so LTCG keeps the declared conventions (unpinned: SendPlayerList p=EAX, AllPeersReady p=EAX caller-pop).
+PIN_FUNC(AllPeersReady);
 extern "C" __declspec(dllexport) int HarnessEntry(int a, int b, int c)
 {
     g_onlSink[0] = g_screenLobby.Open(a);       // 0x6D69A: push arg; mov eax,screen; call
