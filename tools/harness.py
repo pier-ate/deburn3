@@ -480,7 +480,7 @@ def score(orig_ins, new_ins, orig_img, new_img):
 
 
 # "// FUNCTION: 0x<va> [symbol] [(NONMATCHING: note)]": the symbol is optional and must not start with "(".
-FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\()(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
+FUNC_RE = re.compile(r"//\s*FUNCTION:\s*(0x[0-9a-fA-F]+)(?:[ \t]+(?!\(|NONMATCHING\b)(\S+))?[^\n]*\n((?:[ \t]*//[^\n]*\n|[ \t]*\n)*)([^\n{;]*\()")
 
 
 def symbol_hint(decl):
