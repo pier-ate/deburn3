@@ -1132,7 +1132,10 @@ struct CResetCar
     CResetRacer  *m_racer;              // +0x1568
 };
 
-// FUNCTION: 0x00106150 (NONMATCHING scheduling only: the second `m_212 = 0` is stored after the flags byte store in the game, ours stores it before; sv80_08 fixed the rest with ZeroForcesV, an `int slot` copy of m_218, and an __m128 zero with .v stores (57 -> 7); tried: m_212 before/after/between the memset, p160 local moved after the stores (8), no p160 local; suspect: store-scheduling tie between two byte stores; best score 7)
+// FUNCTION: 0x00106150
+// sv80_08: ZeroForcesV, an `int slot` copy of m_218 and an __m128 zero with .v stores. esc138: the flags
+// read-modify-write goes through a pointer local, which keeps the second `m_212 = 0` after it (as a
+// member store it was hoisted above the `or`).
 void CPlayerCar::Func_106150()
 {
     CResetCar *c = (CResetCar *)this;
@@ -1156,7 +1159,8 @@ void CPlayerCar::Func_106150()
         m_wheels[i].m_28 = 0;
     }
     CVec4 *p160 = &v->m_160;
-    m_flags1353 |= 0x1F;
+    unsigned char *flags = &m_flags1353;
+    *flags |= 0x1F;
     m_212 = 0;
     __m128 z = _mm_setzero_ps();
     memset(p160, 0, 0x60);

@@ -215,12 +215,15 @@ struct SZeroPair
 };
 static inline void ZeroPair(int *pair) { SZeroPair z; *(SZeroPair *)pair = z; }
 
-// FUNCTION: 0x001cb480 PoolElemInit (NONMATCHING only the m_16c store is scheduled after the alloc pushes instead of before them; memset on the two pairs fixed the zeroing, mov eax,ebp = memset's return; tried: chained float zeros, result local stored after the floats, table local, 0x38*scaled; suspect: scheduler tie; best score 7)
+// FUNCTION: 0x001cb480 PoolElemInit
+// memset on the two pairs gives the zeroing (mov eax,ebp = memset's return); the m_16c store goes
+// through a pointer local, which keeps it above the alloc's pushes (esc138).
 // Initialises a voice-pool element: effects block, tables and the two RenderWare handles.
 // effects=EAX, scaled=ECX, elem=ESI.
 void PoolElemInit(int effects, int scaled, SPoolElem *elem)
 {
-    elem->m_16c = Rw1F9050(effects, 0, 0, 0, 0);
+    int *effectsOut = &elem->m_16c;
+    *effectsOut = Rw1F9050(effects, 0, 0, 0, 0);
     elem->m_15c = 0.0f;
     elem->m_160 = 0.0f;
     elem->m_table = g_onlineAlloc(0x38 * scaled, 0);

@@ -257,7 +257,9 @@ void COnlineScreen3ABECC::Func_99B90()
         Func_9A3A0();
 }
 
-// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@ (NONMATCHING accept path only: g_fe_557838 movss scheduled 2 insns early, above the OrMid 0x1d byte store; pair copy fixed by a COptionPair ev local + COptionSink *sink local (16->7); tried for the movss: block scope, id local, explicit OrMid/OrHi bodies, timer local, SetEvent(ev.a, ev.b), sink-before-ev; suspect: scheduler tie, same movss shift in 0x99B90; best score 7)
+// FUNCTION: 0x00099e20 ?Func_99E20@COnlineScreen3ABECC@@
+// The pair copy goes through a COptionPair ev local + COptionSink *sink local; the timer store in the
+// accept tail through a float* local (esc138).
 // Option list input (the other modes): like 0x99B90, but the accept stores a second pair table and the
 // event track of the picked entry; left/right open the picker 0x9A8D0.
 void COnlineScreen3ABECC::Func_99E20()
@@ -278,7 +280,15 @@ void COnlineScreen3ABECC::Func_99E20()
             m_sink->OrHi(m_6f0);
             m_sink->OrMid(m_optionIds[m_6f4]);
             m_sink->OrLang(g_language);
-            OnlineScreenAccept();
+            // OnlineScreenAccept written out, the timer stored through a pointer local: that keeps
+            // the g_fe_557838 load below OrMid's byte store (esc138).
+            float *timer = &g_feScreenTimer;
+            g_fe_557A68 = 1;
+            g_feFlag_55927F = false;
+            g_fe_557A6C = g_race.input.m_b38;
+            *timer = g_fe_557838;
+            g_feScreenPhase = 3;
+            PlayFeStartSound();
             return;
         }
     }

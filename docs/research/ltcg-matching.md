@@ -4628,3 +4628,43 @@ build/agent_esc134/mkvar.py, the generated variant files v*.txt). +1 MATCH (0x1A
    0xD6250 (`((CTextBank *)g_race.textBank)->strings[id]` with g_race in the driver: 6, no change);
    0x158120 (while form 28, `courses[i]` 19, count local 65, start local 6, courses before the id call
    136). 0x137F50 not retried (13 kB; its note lists 12 neutral forms).
+
+## esc138: block-level matching, eighteenth batch (score 6-7 near-misses)
+
+Report build/reports/esc138.txt; scratch build/agent_esc138/ (s*.txt specs; mkmulti.py applies several
+old/new snippet pairs per variant, for a change that touches two places). +3 MATCH (0x106150, 0x99E20,
+0x1CB480), none lost.
+
+1. **A store (or a neighbouring read-modify-write) that the scheduler moves past independent work: write
+   it through a pointer local.** This is esc134 rule 3 / esc135 rule 3 / esc136 rule 2 made general, and it
+   works in both directions. A store through a pointer local stays where it is in the IL; a plain member
+   or global store is free to move, and the scheduler moves it.
+   - CPlayerCar::Func_106150 0x106150 (7 -> MATCH): the game stores the second `m_212 = 0` after the
+     `m_flags1353 |= 0x1F` byte store, but ours hoisted it above the `or`. `unsigned char *flags =
+     &m_flags1353; *flags |= 0x1F;` matches. So does `char *p212 = &m_212;` taken earlier, with `*p212 = 0`
+     in the old place. `((char *)p160)[0xB2] = 0` scores 1; `v->m_212` (another view) stays at 7.
+   - COnlineScreen3ABECC::Func_99E20 0x99E20 (7 -> MATCH): the game loads g_fe_557838 below OrMid's byte
+     store, but ours hoisted the load two instructions higher. The fix is OnlineScreenAccept written out
+     with `float *timer = &g_feScreenTimer;` as its first statement and `*timer = g_fe_557838;` in place of
+     the store. The pointer is on the timer store's destination, not on the load: a `const float *` to
+     g_fe_557838 scores 8, and moving the tail statements around scores 7-31.
+   - PoolElemInit 0x1CB480 (7 -> MATCH): the game stores m_16c (the Rw1F9050 result) before g_onlineAlloc's
+     two pushes, but ours put it after them. `int *effectsOut = &elem->m_16c; *effectsOut = Rw1F9050(...)`
+     matches. So does `float *f = &elem->m_15c; f[0] = f[1] = ...`, which puts the two float zeros
+     through a pointer instead. A table local or a function-pointer local scores 14-25.
+   Limits: the pointer has to cost no register. Where the pointer stays live (CTimerWidget::Refresh
+   0x5A640: `float *shown = &m_shown` at any position scores 81; 0xCFDE0's `UTF16 **pcc` scores 26), the
+   rule does not apply. Pointer locals on the destination of a vector copy do not reorder loads
+   (FxCrashSparks 0x186D50: 6).
+2. **Left as found** (new negative results; each note keeps the older list): 0x5A640 (the m_shown store
+   one instruction early; a float `rem` local, the store between `text[]` and _snprintf, a 1/60 split: all
+   6, and the source order has no effect); 0x186D50 (the vel/pos movaps order: `CVec4 x = ...` copy-init
+   105, declarations first then vel 26 (the load order is right but XMM0/XMM1 swap), pointer locals on the
+   source or destination 6, `length` first 66); 0x89A20 (the down-arm movzx register: chained `m_68 = m_0c =
+   row`, `l->pos = ++row`, member `m_0c++` 7-20); 0xCFDE0 (the loop-head add: assignment inside the compare
+   59, `cur + 1 == D0` 8, `D0 - 1 == cur` 38, pointer locals 26-32); 0x101790 (EAX/ECX/EDX rotated; the
+   +0x210 byte read as uchar, bool, a NET_FIELD index or `== 0`: all 7); 0x9EE60 (the m_state cmp vs the dt
+   load; a timer pointer in both arms 90, one update through a pointer 12, the state through a uchar* 6);
+   0x26C20 (session EDX vs EAX: the driver call written like the game's 0x675F5 site
+   (`g_session->+0x1B8` as `this`) without PIN_METHOD gives 9 (vtable in EDX); with the pin, 7; pointer
+   locals on the mode slot, m_51 or b2E21E: 7-9).
