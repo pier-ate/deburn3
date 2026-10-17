@@ -110,7 +110,7 @@ void SetMasterMatrix(SMatHolder *h, const SMat4 *src);
 struct SMatPair { SMat4 a; SMat4 b; CVec4 z[3]; unsigned char m_b0; unsigned char m_b1; void Init(); SMatPair &operator=(const SMatPair &o); };
 struct SRingEntry { char data[0x26]; unsigned short m_stamp; char rest[0x240 - 0x28]; };
 struct SEntryRing { char pad[0x5dc]; int m_5dc; char pad5e0[0x176c - 0x5e0]; SRingEntry m_e[16]; int m_count; void Push(const SRingEntry *e); SRingEntry *FindAndPrune(unsigned short stamp); };
-void RemoveEntry(SRingEntry *e, SEntryRing *r);
+void RemoveEntry(SEntryRing *r, SRingEntry *e);
 struct SPeerRec { char pad[0xa3]; };
 struct SPeerMsg { char pad[0x30]; };
 void PackPeer(SPeerMsg *m, const SPeerRec *r);
@@ -348,7 +348,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(char *obj, CNetPlayer *p, CMs
     ((SMatPair *)obj)->Init();
     SEntryRing *ring = (SEntryRing *)obj;
     ring->Push((SRingEntry *)p);
-    RemoveEntry((SRingEntry *)h, ring);
+    RemoveEntry(ring, (SRingEntry *)h);
     g_sink += ring->m_count;
     g_sink += (int)ring->FindAndPrune(s);
     SPeerMsg msg;

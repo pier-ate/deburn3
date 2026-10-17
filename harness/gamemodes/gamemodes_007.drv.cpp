@@ -57,6 +57,7 @@ void *volatile harness_escape[] = { &g_audio4AE1FC, &g_race, &g_raceState, &g_4D
 static void (*volatile g_fp)();
 static int g_sink;
 static int g_sink2, g_sink3, g_sink4;
+static int g_sink5, g_sink6;            // esc144: Func_111750's EBP/EDI locals
 
 // 0x197750 stand-in: result=EAX, progress on the stack, ret 4.
 const CRaceResult *volatile g_lastResult;
@@ -339,12 +340,18 @@ void Func_17ACE0(void *effect) { g_sink = (int)effect; g_fp(); }
 CSlotCar *__stdcall Func_111750(CRacer *racer, CCarMgr *mgr, CRacer *other, int zero)
 {
     CONV_STACK(other); CONV_STACK(zero);
+    // esc144: the game never writes EBX/ESI (racer/mgr direct) and keeps two values in EBP/EDI across calls.
+    int a = g_sink5;
+    int b = g_sink6;
     g_fp();
     g_sink = (int)racer;
     g_sink2 = (int)mgr;
+    g_sink5 = a;
     g_fp();
     g_sink3 = (int)racer;
     g_sink4 = (int)mgr;
+    g_sink6 = b + a;
+    g_sink9 = (int)mgr;
     return (CSlotCar *)g_sink2;
 }
 // 0x27700 / 0x276C0 need no pin: CModeSlots's own virtual V02/V09 (esc56).

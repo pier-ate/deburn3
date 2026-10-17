@@ -7,7 +7,7 @@
 #include "core/conv.h"
 #include "vehicle/collisionhull.h"          // Vec4Min
 
-// FUNCTION: 0x000f67b0 (NONMATCHING loop now = game; left: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
+// FUNCTION: 0x000f67b0 (NONMATCHING loop now = game; left: the first visible flag is built in CL and copied to BL (ours BL directly), and the tail loads ts.x into xmm0 then mulss xmm0,(ext+sum in xmm2) where ours adds into xmm0 and mulss with memory; tried: sum before Find in the loop (62->30), if(!visible&&..) visible=true (29), result var vs early return, float r=ts.x; r*=w, CVec2 operator* (93, worse); esc144: tail forms `w = ext + sum; result = ts.x; result = result * w`, `ext += sum`, `size.x = ts.x; size.x *= ..` and an if/else visible all 29 (unchanged), `visible = false` + if 73, a `noOffset` bool local 96, the multiply per arm 68; the game keeps the 0.0f zero in XMM0 as the not-visible result, so ext goes to XMM2; suspect: an inline bool helper `IsVisible(g)` with return true/false for the first flag, tail shape; best score 29)
 float MeasureFeText(const unsigned short *text, unsigned char flags)
 {
     CFont *font = g_font;

@@ -188,10 +188,11 @@ struct CGearbox
         m_40 = m_38;
         m_6C = 0x02B9D6F8;
         m_68 = 0xFD462907;
-        m_74 = 0;
-        m_78 = 0;
-        m_7C = 0;
-        m_80 = 0;
+        int *z = &m_74;                 // esc144: the four zeros through a pointer (game order, 0x1214A0)
+        z[0] = 0;
+        z[1] = 0;
+        z[2] = 0;
+        z[3] = 0;
     }
     // 0x00121B50 (this=ECX, one stack argument, ret 4; XMM2 = a float).
     void Select(float a, float b, float x, float y);

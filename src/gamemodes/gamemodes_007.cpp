@@ -883,7 +883,18 @@ void C_vt_003A99A8::V19(CCarEntity *car)
     }
 }
 
-// FUNCTION: 0x00026a70 ?OnV21@C_vt_003A9170@@QAEXPAUCRacer@@0@Z (NONMATCHING body identical modulo registers: harness stand-in for 0x111750 cannot get racer into EBX, so this/racer = EBX/EDI vs orig EDI/EBX; tried: stand-ins with asm xor edi, extra locals, memory-operand first use, store orders, sv52_10: recipe-5 EBX loop stand-in -> all-stack under this aligned caller 27, esc44 forceinline wrapper on the 0x111750 call -> racer EBX direct but mgr const-folded off ESI 19, also with a second driver caller; suspect: stand-in convention, try the real 0x111750 body; best score 16)
+// The kick of OnV21: its CVec4 sits in an inlined helper, so OnV21's own body holds no aligned object
+// (esc44) and Func_111750 keeps racer=EBX (without it: 27).
+static __forceinline void KickSlotCar(CSlotCar *car)
+{
+    CVec4 dir;
+    dir = g_40ADF0;
+    car->Func_125100(0x10, 0.5f, &dir);
+    car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
+}
+
+// FUNCTION: 0x00026a70 ?OnV21@C_vt_003A9170@@QAEXPAUCRacer@@0@Z
+// esc144: MATCH once the 0x111750 stand-in has the game's registers (racer=EBX, mgr=ESI, two own values in EDI/EBP).
 // Slot 21 (ret 8): the other car's flags say it was hit hard; flag the racer and kick the slot car.
 void C_vt_003A9170::OnV21(CRacer *racer, CRacer *other)
 {
@@ -895,10 +906,7 @@ void C_vt_003A9170::OnV21(CRacer *racer, CRacer *other)
         RawField<unsigned char>(racer, 0x1353) = state;
         RawField<float>(racer, 0x1538) = g_worldTime;
         CSlotCar *car = Func_111750(racer, &g_carMgr, other, 0);
-        CVec4 dir;
-        dir = g_40ADF0;
-        car->Func_125100(0x10, 0.5f, &dir);
-        car->Func_125100(0x80, 1.6f, RawField<char *>(car, 0x204) + 0x20);
+        KickSlotCar(car);
         m_44 = g_worldTime + 0.05f;
         m_52 = true;
     }

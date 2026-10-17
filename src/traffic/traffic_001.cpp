@@ -188,7 +188,8 @@ void CopySnapshot(const CCarSnapshot *src, CCarSnapshot *dst)
     memcpy(r.m_5C, p->m_5C, sizeof(r.m_5C));
 }
 
-// FUNCTION: 0x001214a0 (NONMATCHING the second reset block's stores are scheduled 5C,60,74..80 then 54,58,40,6C,68 where the original has 5C,60,54,58,40,6C,68,74..80, and the first block loads m_38 after xorps; tried: loop forms (while/for/do), ClearState helper, explicit store orders, volatile/non-volatile/float/local copy of m_38, owner/m_8C store order, plain out-of-line reset function (not inlined: score 124); suspect: scheduler input differs from the original IL, maybe a differently shaped reset helper; best score 32)
+// FUNCTION: 0x001214a0
+// esc144: ClearState writes m_74..m_80 through an `int *` (carview.h); member stores sank them above 54/58/40 (32 -> MATCH).
 bool CGearbox::Init(CCarView *owner)
 {
     ClearState();

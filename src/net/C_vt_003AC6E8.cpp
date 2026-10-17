@@ -494,8 +494,8 @@ void CNetMsgBlob::Post(unsigned n, const void *src, int v)
 }
 
 // FUNCTION: 0x00101080
-// Removes an entry by moving the last one into its place.
-void RemoveEntry(SRingEntry *e, SEntryRing *r)
+// Removes an entry by moving the last one into its place. (r, e): the caller sets e=EAX before r=EBX (esc144).
+void RemoveEntry(SEntryRing *r, SRingEntry *e)
 {
     int idx = (int)(e - r->m_e);
     if (idx == r->m_count - 1) {
@@ -1238,7 +1238,7 @@ void __stdcall Func_1019B0(CNetPlayer *p)
     }
 }
 
-// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only two things differ: an extra `movzx eax,ax` before Func_100BB0(now) (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX) and `old` is loaded into ECX (original: EAX, then `mov cx,ax`) for IsStampNewer; tried: int/ushort now, ushort Func_100BB0 param (sv24_07: 34, and 100BB0 itself 67 with id=ECX/this=EAX), ++field vs local counter, cached vs reloaded m_race; suspect: 100BB0's param really is ushort (orig 0x100BC1 `mov bp,di`, NetClockSinceBase returns only AX, 100BB0's sole caller is here) but its member/ushort entry needs fixing first; best score 32)
+// FUNCTION: 0x00101c90 ?Func_101C90@CNetPlayer@@ (NONMATCHING only the extra `movzx eax,ax` before Func_100BB0(now) is left (original passes the raw AX result, as if the param were a ushort; declaring it ushort flips 100BB0's id/this to ECX/EAX); esc144: 32 -> 18 from RemoveEntry declared (ring, e) (the game sets e=EAX before ring=EBX), the old stamp read twice from the field (`*(int *)` for the -1 test, `*(unsigned short *)` for IsStampNewer; gives the game's `mov cx,ax` copy) and the 0x4D8C clear before the m_179c restore; ushort Func_100BB0 retried with these: 101C90 20, 100BB0 37 -> 67; suspect: 100BB0's param really is ushort (orig 0x100BC1 `mov bp,di`, NetClockSinceBase returns only AX, 100BB0's sole caller is here) but its body's entry needs fixing first; best score 18)
 // Per-tick receive step (this=EAX): stamps the player, then (when the lobby clock runs and the
 // player is a live remote) feeds the entry ring, applies the oldest due entry, and watches the
 // age of the last arrival: more than 180 ticks quiet switches the race record to state 2.
@@ -1259,10 +1259,9 @@ void CNetPlayer::Func_101C90()
         SEntryRing *ring = (SEntryRing *)this;
         SRingEntry *e = ring->FindAndPrune(d);
         if (e) {
-            int old = *(int *)(b + 0x5dc);
-            if (old == -1 || IsStampNewer((const char *)e, (unsigned short)old))
+            if (*(int *)(b + 0x5dc) == -1 || IsStampNewer((const char *)e, *(unsigned short *)(b + 0x5dc)))
                 Func_101790(e);
-            RemoveEntry(e, ring);
+            RemoveEntry(ring, e);
         }
         Func_1019B0(this);
         unsigned short last = *(unsigned short *)(b + 0x4d84);
@@ -1283,8 +1282,8 @@ void CNetPlayer::Func_101C90()
                 if (*(int *)(b + 0x4d88) > 60)
                     *(int *)(b + 0x4d88) = 0;
             } else if (b[0x4d8c]) {
-                ((SNetRaceRec *)m_race)->m_179c = *(int *)(b + 0x4d80);
                 b[0x4d8c] = 0;
+                ((SNetRaceRec *)m_race)->m_179c = *(int *)(b + 0x4d80);
             }
         }
     }

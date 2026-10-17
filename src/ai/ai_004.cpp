@@ -35,7 +35,8 @@ void CAIBehaviour::StartFlash(int mode)
     m_flashTime = time;
 }
 
-// FUNCTION: 0x0016a8c0  (NONMATCHING: the game keeps the redundant `and edx,1` of the rotate and tests/stores the bit with immediates; this build folds both and keeps 1 in CL; tried: *0x80000000u, ternary, bool/uchar bit local, split statements, generic shift-count rotate, bitfield view, copy local; suspect: rotate came from a non-folding helper or another type; best score 26)
+// FUNCTION: 0x0016a8c0
+// esc144: the rotate is three statements (bit local, `>>= 1`, `|= bit << 31`); one expression folds the `and 1`.
 // Caller 0x169582. Steps the pattern; when the flashing ends, waits 25 s before the next.
 void CAIBehaviour::UpdateFlash()
 {
@@ -52,7 +53,9 @@ void CAIBehaviour::UpdateFlash()
         m_flashStep -= g_frameTime;
         if (m_flashStep <= 0.0f) {
             m_flashStep += g_k3A69BC;
-            m_flashPattern = (m_flashPattern >> 1) | ((m_flashPattern & 1) << 31);
+            unsigned bit = m_flashPattern & 1;
+            m_flashPattern >>= 1;
+            m_flashPattern |= bit << 31;
         }
         if (m_flashPattern & 1)
             m_owner->m_flash = true;

@@ -730,7 +730,7 @@ bool RacerAhead(CRaceProgress *x, CRaceProgress *y)
     return true;
 }
 
-// FUNCTION: 0x00197a20 (NONMATCHING register/schedule of the counter updates: orig keeps [588]+1 in ESI (push esi early), loads [590] before [0xC] and compares a copy `mov eax,edx`; tried: statement orders, ++ forms, local streak, copy local, reread fields, ternary max (cmov), inline KeepMax(int&,int) helper 35, hoisted float/int locals; suspect: counters are a sub-struct or set through a helper we lack; best score 28)
+// FUNCTION: 0x00197a20 (NONMATCHING esc144: the counters through one `int *c` (28 -> 6); left: ours loads [0xC] (time) before [590], game the reverse; tried with c: streak local first, c[2]++ first (21), c[0]++ first (20), float pointer for the time (19), int copy of time, `best` pointer (19), 0x590 pointer (30); suspect: the counters are a struct with the time stored through a helper; best score 6)
 // A takedown-style event for the racer: bumps the counters, adds boost and (when the mode scores)
 // points. progress=EDI.
 void ScoreTakedownEvent(CRaceProgress *p)
@@ -739,12 +739,12 @@ void ScoreTakedownEvent(CRaceProgress *p)
         return;
     if (RacerNoAwards((CRacer *)RacerOf(p)))
         return;
-    int streak = RawAt<int>(p, 0x590) + 1;
-    RawAt<float>(p, 0x58C) = p->time;
-    RawAt<int>(p, 0x588) = RawAt<int>(p, 0x588) + 1;
-    RawAt<int>(p, 0x590) = streak;
-    if (streak > RawAt<int>(p, 0x594))
-        RawAt<int>(p, 0x594) = streak;
+    int *c = &RawAt<int>(p, 0x588);
+    *(float *)&c[1] = p->time;
+    c[0]++;
+    c[2]++;
+    if (c[2] > c[3])
+        c[3] = c[2];
     p->boostBar.Add(g_takedownBoost);
     int n = RawAt<int>(p, 0x590) * g_takedownPointMul;
     if (g_race.current->mode->ScoreFlags() & 1) {
