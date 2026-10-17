@@ -305,14 +305,15 @@ static __forceinline void FeFormatByteTextW(const unsigned char *value, unsigned
     FeFormatByteText(value, dst, fmt);
 }
 
-// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
+// FUNCTION: 0x000c4ac0 ?Show@C_vt_003AB480@@QAE_NH@Z (NONMATCHING esc172 364 -> 298: `extra = 0` as the declaration's initialiser and no assignment in the call-free cases 3/8/9/17 (the game's entry `xor ebx,ebx` and its `mov [esi+0xb],bl` / `mov [esp+0xf],bl` byte stores and case-3 `m_rows = ebx` are that initial value; removing every per-case `extra = 0` instead: 587), one function-scope `i` for the six row loops (stack slots); left: the free-list compares/stores and the m_rows = 0 of cases 3/9/17/15 still use a separate EDI zero (game: EBX = extra's 0; tried extra declared first, assigned after the flag stores, big assigned late, m_rows late in case 15: no better), text[i] reloads (a global escape of text does not give them: the reloads stay CSE'd), the 1.0f XMM; esc161 626 -> 364, instruction count now equal: `extra = 0` written at the end of each case (the game's EBX re-zeroing after FeSplitTitleText and the loops is that per-case assignment, and it puts extra in EBX for the footer), the AddTime result in a local before BuildRow, case 15/20 reading the game mode inside each arm with an int kind, FeTitleLine's size as a struct copy of (*slot)->size and its pivot/pos built again for the shrink; left: (a) the entry zero is EDI in ours, EBX in the game (game `xor ebx,ebx` first, `push edi` late; ours EBX goes to the free-list `next` temp), (b) the title loop reloads text[i] at each use in the game (three loads; ours caches it in EDI across Alloc: text looks globally escaped in the game; tried an inline taking `const unsigned short *const &`, `!= 0` forms), (c) case 2's buf/i registers swapped (game buf=EDI, i=EBX), (d) the hoisted 1.0f in XMM0 vs ours XMM1; tried also: extra declared with its initialiser, extra = 0 first, statement orders of the head stores; best score 364)
 // Opens the frame for a screen kind (mode 1-20): fills the rows (up to three, through BuildRow), splits the
 // two title lines (or takes them from the text bank), and adds the footer line (a number text) when there is one.
 bool C_vt_003AB480::Show(int mode)
 {
     const unsigned short *text[2];
-    unsigned short *extra;
+    unsigned short *extra = 0;
     int count;
+    int i;                              // the row loops' counter (the title loop has its own)
     int stats[3];
     bool big = false;
     int layer2 = m_layer + 2;
@@ -326,14 +327,13 @@ bool C_vt_003AB480::Show(int mode)
 
     switch (mode) {
     case 3:
-        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x2590 / 4];
         text[1] = g_textBank->strings[0x2594 / 4];
         break;
     case 4:
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feTextHeap;
             g_feTextHeap += 10;
             FeWriteSigned(buf, i + 1);
@@ -345,7 +345,7 @@ bool C_vt_003AB480::Show(int mode)
         break;
     case 5:
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feTextHeap;
             g_feTextHeap += 10;
             FeWriteSigned(buf, i + 1);
@@ -357,7 +357,7 @@ bool C_vt_003AB480::Show(int mode)
         break;
     case 2:
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feTextHeap;
             g_feTextHeap += 10;
             int v = (*(int **)((char *)&g_raceState + 0x119c))[kRacerOrder[i]];
@@ -369,7 +369,7 @@ bool C_vt_003AB480::Show(int mode)
         break;
     case 1:
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             g_feTextHeap += 10;
             float t = (*(float **)((char *)&g_raceState + 0x1198))[kRacerOrder[i]];
             unsigned short *s = g_feStrings.AddTime(t);
@@ -386,7 +386,7 @@ bool C_vt_003AB480::Show(int mode)
         else
             count = *(int *)((char *)g_735524 + 0x3ac);
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feTextHeap;
             g_feTextHeap += 10;
             FormatMoney(buf, stats[i]);
@@ -406,7 +406,6 @@ bool C_vt_003AB480::Show(int mode)
         m_rows = 0;
         break;
     case 9:
-        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25c0 / 4];
         text[1] = g_textBank->strings[0x25c4 / 4];
@@ -425,13 +424,11 @@ bool C_vt_003AB480::Show(int mode)
         break;
     }
     case 17:
-        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25e8 / 4];
         text[1] = g_textBank->strings[0x25ec / 4];
         break;
     case 8:
-        extra = 0;
         m_rows = 0;
         text[0] = g_textBank->strings[0x25b8 / 4];
         text[1] = g_textBank->strings[0x25bc / 4];
@@ -498,7 +495,7 @@ bool C_vt_003AB480::Show(int mode)
     }
     default:
         m_rows = 3;
-        for (int i = 0; i < m_rows; i++) {
+        for (i = 0; i < m_rows; i++) {
             unsigned short *buf = g_feTextHeap;
             g_feTextHeap += 10;
             FeWriteSigned(buf, i + 1);

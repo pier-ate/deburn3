@@ -104,9 +104,12 @@ CVec4 g_vecOrigin;                      // 0x004A1F70
 float g_fe_3EB140[3] = { 145.0f, 185.0f, 145.0f };          // 0x003EB140
 extern const CVec4 g_fe_406BA0 = CVec4(_mm_set_ps(0, 0, 0, 12.0f));   // 0x00406BA0
 extern const CVec4 g_fe_406BB0 = CVec4(_mm_set_ps(0, 0, 0, 8.0f));    // 0x00406BB0
-CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
+// The real 0x340E0 is the out-of-line COMDAT copy of vec4.h's Lerp (asm naming its parameters; stack
+// args, result slot in EAX). esc172: it must be a COMDAT here too (`inline __declspec(noinline)`,
+// emitted by EmitLerp), so Func_C0960 assumes the full XMM clobber set (ltcg-conventions R8); a plain
+// definition lets LTCG see that only XMM0/XMM1 are written and case 3 keeps its zero in XMM2 (58 vs 28).
+inline __declspec(noinline) CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
 {
-    // The real 0x340E0 is hand asm naming its parameters (stack args, result slot in EAX).
     CVec4 r;
     __asm
     {
@@ -122,6 +125,8 @@ CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t)
     }
     return r;
 }
+CVec4 g_lerpOut;
+static __declspec(noinline) void EmitLerp() { g_lerpOut = Vec4LerpPlain(g_vecX, g_vecY, 0.5f); }
 void *volatile g_escapeC0960[] = { &g_fe_3EB140, &g_vecOrigin };
 void C_vt_003A9AEC::Reset() {}
 void C_vt_003A9AEC::ClearFlag() {}
@@ -161,6 +166,7 @@ extern "C" __declspec(dllexport) void HarnessEntry(float t, int a, char flag, fl
     g_w4E8.UnregisterValues(a);             // 0xC028B: this pushed, slot in ESI
     g_w4E8.UnregisterValues(a + 1);
     VecWork(t);
+    EmitLerp();
     CFeWidget *w = &g_w4E8;
     w->Slot0(a);                            // vtable slot 0
     CallOpen(flag);

@@ -5966,3 +5966,39 @@ Limits seen:
   ours; `if (CNetPlayer *p = ..)` and a msg copy local: same).
 - 0x93B60: with the loop right, ours pads the loop's exit block (`lea esp,[esp]` before the m_150 test) and
   the game pads a later loop head (+0x14F); one EDX/EAX choice in the 0x4D text arm.
+
+## esc172: the two esc161 large functions, second session
+
+Report build/reports/esc172.txt (variant specs build/agent_esc172/*.json for build/agent_esc161/gen.py).
+Results: Func_C0960 0xC0960 (carstats, showroom intro camera) 58 -> 0 MATCH; C_vt_003AB480::Show 0xC4AC0
+364 -> 298. Nothing lost (progress.py on both TUs: only 0xC0960 changed).
+
+- **An out-of-line header inline needs a COMDAT stand-in (R8 applied to a harness).** 0x340E0 is the out-of-line
+  copy of vec4.h's asm `Lerp`, so the game's callers assume it clobbers every XMM register (R8 "COMDAT callees
+  hide their clobbers"). The carstats driver defined the stand-in as a plain function; LTCG then knew it writes
+  only XMM0/XMM1, and 0xC0960 kept case 3's `c.z = 0.0f` in XMM2 across Lerp and StartFlash and reused it for
+  `m_ec = 0` (so case 3's tail was not shared with cases 1/2, and the zero sat in XMM2 instead of XMM0). Defining
+  the stand-in `inline __declspec(noinline)` (with one driver call so the COMDAT is emitted) gave the game's code:
+  58 -> 28. A quick diagnostic was `xorps xmm2..xmm7` in the stand-in's asm (also 28; only xmm2: 91, the zero moved
+  to XMM3). Symptom to look for: a float constant or value kept in XMMn (n >= 2) across a call where the game
+  re-materialises it, with the callee being an out-of-line header inline (Lerp 0x340E0, CVec4 operators, ...).
+- **A scaled member assigned in two statements.** Case 4's `cam.row[3].y = (s*0.4f + 0.75f) * (lo - hi);` gave
+  `mulss xmm0,xmm1` and the s/lo/hi spills in other slots; `cam.row[3].y = s*0.4f + 0.75f; cam.row[3].y *= lo - hi;`
+  (or a local `y` with `y *= ...`) gives the game's `mulss xmm1,xmm0` and all three slots: 28 -> 4. The operand
+  swap, `hi` first, folding the scale into s and a `k` local (esc161) all gave identical code.
+- **Block-scoped vector locals reorder the call-result temporaries.** The last 4 points were the four Lerp result
+  temporaries (no direct reference, only `lea eax,[esp+k]`) in the reverse order of the game's (game: case 2 lowest,
+  then 1, 3, 0). The a/c argument vectors were function-scope; declaring `CVec4 a, c;` inside each of cases 1-3
+  gives the game's order: MATCH. Neither the temporaries' own form (named, assigned, wrapper, case order: esc161)
+  nor `c, a` order or a/c before `cam` moves them; the scope of *other* locals does.
+- **Show: a variable's initial value is the entry's constant register.** The game zeroes EBX first and stores
+  `m_0B`, `m_68` and `big` from BL, then uses EBX for `m_rows = 0` in the call-free cases. That is `extra`'s
+  initialiser: `unsigned short *extra = 0;` with no assignment in cases 3/8/9/17 (which reach the footer with the
+  initial 0) and the per-case `extra = 0;` (esc161) kept only after loops/calls: 364 -> 304. Removing every per-case
+  assignment instead: 587. One function-scope `int i` for the six row loops (the title loop keeps its own): 298.
+  Left: a separate constant-zero web in EDI (free-list compares/stores, m_rows = 0 in 3/9/17/15) where the game
+  uses EBX; extra declared first, assigned after the flag stores, `big` assigned late: no change.
+- **Show's text[i] reloads are not an escape.** Storing `text` into a global (a hard escape) keeps the reloads
+  CSE'd (`lea edi,&text[i]`, then `cmp word [eax],0` on the loaded value), while the game reloads `text[i]` even
+  between `test` and `cmp` with nothing in between. So the escape idea of esc161 is ruled out; the two loads are
+  separate expressions to the compiler (a source shape not yet found).

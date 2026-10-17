@@ -415,14 +415,18 @@ extern float g_fe_3EB140[3];            // 0x003EB140: 145, 185, 145 (camera swi
 CVec4 Vec4LerpPlain(const CVec4 &a, const CVec4 &b, float t);       // 0x340E0 (ret slot EAX, caller-pop)
 extern const CVec4 g_fe_406BA0, g_fe_406BB0;   // 0x00406BA0, 0x00406BB0 (shot-in start and end offsets)
 
-// FUNCTION: 0x000c0960 (NONMATCHING esc161 191 -> 58: frame now 0x33c as the game (`CMatrix r = cam * r2; cam = r;` reads the product from its slot, not through EAX), the b[2]/b[6]/b[0] term read into a local before MinF (the game loads it before the asm), and the Lerp arguments fixed (case 1 passes the high-address vector first, case 2 starts at -2*b[4]: the old source had case 2 reversed); left: (a) the four Lerp result temporaries get slots in the reverse order of the game's (case 0 highest in the game; tried named/assigned/function-scope pos locals, a Lerp wrapper inline/forceinline, `.v` copies, case order 43210/40123: none move them), (b) case 3's c.z zero stays in XMM2 across Lerp/StartFlash and is reused for m_ec = 0, so its tail is not shared with cases 1/2 (game: fresh xorps; tried six store orders of a/c, c = a copy), (c) case 4's s/lo/hi spill slots and the final mulss operand order (tried operand swap, hi first, scale folded into s, k local: identical code); best score 58)
+// FUNCTION: 0x000c0960
 // Camera of the showroom's intro (this=ESI, dt = float bits on the stack): m_e8 is the shot
 // (0..3 swing the camera in on the selected car, 4 is the turntable), m_ec its clock.
+// Matching notes (esc161, esc172): `CMatrix r = cam * r2; cam = r;` reads the product from its slot;
+// the b[] term is read into a local before the MinF asm; a/c are block locals per case (function-scope
+// a/c reverse the four Lerp result slots); case 4's y is scaled in place (`y = ..; y *= lo - hi;`). The
+// harness Lerp (0x340E0) is a COMDAT (`inline __declspec(noinline)`), as vec4.h's Lerp is in the game,
+// so this caller assumes it clobbers every XMM register (case 3 re-zeroes for m_ec = 0).
 void C_vt_003AB4E8::Func_C0960(int dt)
 {
     float ft = *(float *)&dt;
     CMatrix cam;
-    CVec4 a, c;
     cam.row[0].v = g_vecX.v;
     cam.row[1].v = g_vecY.v;
     cam.row[2].v = g_vecZ.v;
@@ -447,6 +451,7 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         break;
     }
     case 1: {
+        CVec4 a, c;
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
@@ -474,6 +479,7 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         break;
     }
     case 2: {
+        CVec4 a, c;
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
@@ -501,6 +507,7 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         break;
     }
     case 3: {
+        CVec4 a, c;
         float u = m_ec * 0.5f;
         float *b = (float *)(*(char **)(ShowCar(m_slotB) + 0x50) + 0xE80);
         float h = b[1] - b[5];
@@ -533,7 +540,8 @@ void C_vt_003AB4E8::Func_C0960(int dt)
         float hi = b[5];
         cam = CMatrix::Rotation(g_fe_406B70, m_88);
         cam.row[3] = cam.row[2] * -m_84;
-        cam.row[3].y = (s * 0.4f + 0.75f) * (lo - hi);
+        cam.row[3].y = s * 0.4f + 0.75f;
+        cam.row[3].y *= lo - hi;
         cam = CamLookAt(&cam, (const CVec4 *)m_70, &g_fe_406B70);
         break;
     }
