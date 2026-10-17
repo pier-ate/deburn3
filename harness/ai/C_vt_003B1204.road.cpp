@@ -26,22 +26,22 @@ bool CRoadTrack::ClearAhead(unsigned short from, unsigned short count)
     return true;
 }
 
-bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)
+bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     unsigned idx = i;
-    const CAILaneLink *l = v->m_links->m_links + idx;
+    const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
 }
 
-bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
+bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     unsigned idx = i;
-    const CAILaneLink *l = v->m_links->m_links + idx;
+    const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;

@@ -338,7 +338,7 @@ void C_vt_003B1204::Func_170B30()
         CRoadTrack *t = seg->m_track;
         const CRoadNode *nd = &t->m_nodes[node];
         if (nd->m_seg[0] == 0xFF || !g_roadSegs[nd->m_seg[0]].m_track->ClearAhead(nd->m_next[0], 1)) {
-            AILaneRight0(node, (CAILaneView *)seg, &right);
+            ((CAILaneView *)seg)->Right0(node, &right);
             right.Normalise();
             float dot;
             CVec4 diff;
@@ -353,7 +353,7 @@ void C_vt_003B1204::Func_170B30()
         CRoadTrack *t = seg->m_track;
         const CRoadNode *nd = &t->m_nodes[node];
         if (nd->m_seg[1] == 0xFF || !g_roadSegs[nd->m_seg[1]].m_track->ClearAhead(nd->m_next[1], 1)) {
-            AILaneRight1(node, (CAILaneView *)seg, &right);
+            ((CAILaneView *)seg)->Right1(node, &right);
             right.Normalise();
             float dot;
             CVec4 diff;

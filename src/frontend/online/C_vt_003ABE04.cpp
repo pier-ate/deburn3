@@ -189,7 +189,7 @@ static __forceinline void TagFieldStartString(char *buf, int size, const char *t
     TagFieldSetString(buf, size, tag, value);
 }
 
-// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper; sv62_02: TagFieldSetString(TagFieldClear(rec),..) 55 and cost 0x977D0, arms swapped `m_mode != 1` 68, plain `g_lobbyRecord[0] = 0;` statement 79/79 insns but this=EBX + cost 0x977D0 MATCH 55; suspect: the hoisted push is IL head-merging the inline form allows; best score 27. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
+// FUNCTION: 0x00097ee0 ?PollPrompt@COnlineScreen3ABE04@@ (NONMATCHING: esc79: registers now right (this=ESI) since the record start is an inlined TagFieldStartString whose args are read before the clear; left: both arms' first push (m_persona) is hoisted above `cmp m_mode,1`, the game loads it in each arm; tried: persona local, SendReportByHand(persona) helper; sv62_02: TagFieldSetString(TagFieldClear(rec),..) 55 and cost 0x977D0, arms swapped `m_mode != 1` 68, plain `g_lobbyRecord[0] = 0;` statement 79/79 insns but this=EBX + cost 0x977D0 MATCH 55; suspect: the hoisted push is IL head-merging the inline form allows; best score 27. esc149: a `char *rec = g_lobbyRecord;` local for the first field only stops the hoist (22; arm heads now differ), left: arm 1 loads rec into EAX and persona into ECX (game the reverse), arm 2 pushes persona before the movzx of m_list.pos (game holds it in ECX), FeSetPrompt's g_textBank load in ECX (game EDX); tried with it: persona local before rec (22), rec for all three uses (40), persona local in arm 2 (22), Func_CCC90 in each arm (30); best score 22. Earlier: the padding slot (esc36: CONV_ALIGN_NEED + ONL_ALIGNED_CALLEE, 0x97FF0 still MATCH); tried: local references, branch orders)
 // The "send report?" prompt: 4 sends the report (by hand for mode 1), 5 goes back to the list.
 void COnlineScreen3ABE04::PollPrompt()
 {
@@ -198,7 +198,8 @@ void COnlineScreen3ABE04::PollPrompt()
     if (result == 4) {
         g_widgetMgr.m_w0E70.Func_CCC90();
         if (m_mode == 1) {
-            TagFieldStartString(g_lobbyRecord, LOBBY_RECORD_SIZE, "PERS", m_persona);
+            char *rec = g_lobbyRecord;
+            TagFieldStartString(rec, LOBBY_RECORD_SIZE, "PERS", m_persona);
             TagFieldSetString(g_lobbyRecord, LOBBY_RECORD_SIZE, "TYPE", "language");
             LobbyApiSend(g_netSession.m_lobby.m_lobby, LOBBYCMD_REPORT, g_lobbyRecord, 0, 0);
         } else {

@@ -470,24 +470,24 @@ float CRoadSeg::DistanceAtNode(float t)
     return lo;
 }
 
-// FUNCTION: 0x00174610
-bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)
+// FUNCTION: 0x00174610 ?Right0@CAILaneView@@
+bool CAILaneView::Right0(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     unsigned idx = i;
-    const CAILaneLink *l = v->m_links->m_links + idx;
+    const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[0].m_a], ((const CVec4 *)g_pickupState[4])[l[1].m_a]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
     return true;
 }
 
-// FUNCTION: 0x00174680
-bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out)
+// FUNCTION: 0x00174680 ?Right1@CAILaneView@@
+bool CAILaneView::Right1(unsigned short i, CVec4 *out)
 {
     CONV_STACK(out);
     unsigned idx = i;
-    const CAILaneLink *l = v->m_links->m_links + idx;
+    const CAILaneLink *l = m_links->m_links + idx;
     CVec4 d = Vec4Sub(((const CVec4 *)g_pickupState[4])[l[1].m_b], ((const CVec4 *)g_pickupState[4])[l[0].m_b]);
     CVec4 r = Vec4Cross(d, g_vecUp);
     *out = r;
@@ -557,7 +557,9 @@ int CRoadSeg::LanesAreSideBySide(unsigned short from, CAIPlanner *pl, unsigned s
 #define SIDE_DOT(r, a, b, n)     {         __m128 sq_ = _mm_mul_ps(_mm_sub_ps((a)->v, (b).v), (n).v);         __m128 yzwx_ = _mm_shuffle_ps(sq_, sq_, 0x39);         __m128 sum_ = _mm_add_ss(sq_, yzwx_);         __m128 zwxy_ = _mm_shuffle_ps(yzwx_, yzwx_, 0x39);         sum_ = _mm_add_ss(sum_, zwxy_);         _mm_store_ss(&(r), sum_);     }
 
 #pragma inline_depth(0)             // the game calls CVec4::Normalise (0x11640) out of line here
-// FUNCTION: 0x00173e40 (NONMATCHING m31: AILaneRight2/3 now MATCH (real bodies) and the homes/frame match; declaring `flags = 0` before b0/a1 fixed the init-store order; left 4 lines: before the AILaneRight0/AILaneRight1 calls the game does `mov eax,ebx` then `mov ecx,esi`, ours the reverse (callee-side (i=EAX, v=ECX) are the same, only the set-up order; the other 0x174610/0x174680 callers match with the same prototypes); tried: bool result locals, `this` copy local, flags before the locals, dropping CONV_STACK(node) (36), swapping the 0x174610/0x174680 declarations to (v, i, out) (callees then take v=EAX/i=EDX, set-up still right-to-left; score 4, callees break); suspect: 0x174610/0x174680 were CAILaneView member functions (thiscall `this` pinned in ECX and set up last = the game's `mov eax,ebx; mov ecx,esi`, callee-pop ret 4): try `bool CAILaneView::Right0(unsigned short i, CVec4 *out)` + update the callers in C_vt_003B1204.cpp/cameratuning.cpp; sv65_08: the 6 other game call sites of 0x174610/0x174680 set up eax/ecx in mixed orders (0x15F74F ecx last, 0x15FB65 ecx last, 0x170EEB ecx last, 0x15F787 eax last), so not a pure R9b declaration order; also tried a `CVec4 *pr = &right` local (15), a `node` copy local (4), `thr < d` compares + casts (4); best score 4)
+// FUNCTION: 0x00173e40
+// esc149: MATCH once 0x174610/0x174680 became CAILaneView members (Right0/Right1): a member call sets `this`
+// (ECX) up last, the game's `mov eax,ebx; mov ecx,esi`.
 // Which of the four lane edges around link `node` of the view the position `pos` is on the outer side of
 // (further than `thr` along the edge's normalised right vector): 4 = next link's start edge, 1 / 2 = this link's
 // start / end edges, 8 = the end edge's mirror. Caller 0x170b30.
@@ -576,14 +578,14 @@ unsigned CAILaneView::SideFlags(CVec4 *pos, unsigned short node, float thr)
         if (d > thr)
             flags = 4;
     }
-    if (AILaneRight0(node, this, &right)) {
+    if (Right0(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[a1], right)
         if (d > thr)
             flags |= 1;
     }
-    if (AILaneRight1(node, this, &right)) {
+    if (Right1(node, &right)) {
         right.Normalise();
         float d;
         SIDE_DOT(d, pos, ((const CVec4 *)g_pickupState[4])[b0], right)

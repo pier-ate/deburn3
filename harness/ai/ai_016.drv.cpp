@@ -179,8 +179,8 @@ extern "C" __declspec(dllexport) float HarnessEntry12(CRoadSeg *seg, float t)
 
 extern "C" __declspec(dllexport) void HarnessEntry13(CAILaneView *v, unsigned short i, CVec4 *out)
 {
-    AILaneRight0(i, v, out);
-    AILaneRight1(i, v, out);
+    v->Right0(i, out);
+    v->Right1(i, out);
 }
 
 extern "C" __declspec(dllexport) int HarnessEntry14(unsigned char slot, int a, unsigned short f, unsigned short t)

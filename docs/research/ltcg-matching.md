@@ -4987,3 +4987,69 @@ In C_vt_003B1204 0x170B30, ai_014 0x16F6C0/0x16D420, ai_016 0x1742F0/0x178B80 th
 game's shape; their remaining differences in it are register names (counter in ESI/EDX vs the game's
 EDI/ESI) from the rest of the function, plus layout in 0x16D420/0x1742F0 (the copies exist in ours at
 other offsets).
+
+## esc149: a register `this` set up last = a member function; one source-invariant free-list tie
+
+Block batch of ten score-4 near-misses (plus 0x97EE0 at 27). One MATCH plus its two callees:
+
+- **Member call, `this` set up last.** SideFlags 0x173E40 differed only in the set-up of its calls to
+  0x174610/0x174680: game `push out; mov eax,ebx; mov ecx,esi; call` (i in EAX first, the view in ECX last),
+  ours the reverse with `bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out)`.
+  R9 (right to left in declaration order) would want `(v, i, out)`, but that declaration moved the callee's
+  registers (v=EAX, i=EDX). Declared as members, `bool CAILaneView::Right0(unsigned short i, CVec4 *out)`,
+  the callee keeps this=ECX, i=EAX, out on the stack (ret 4) and every call sets `this` up last: SideFlags,
+  Right0 and Right1 all MATCH (tryfn). Precedent in the same class: SegLength 0x1748D0 (this=ECX, i=EAX).
+  The six other game call sites (sv65_08) were mixed (three ECX last, one EAX last), so read the set-up
+  order off the function you are matching, not a vote over all sites, when one of the registers is the
+  object. Rule: an ECX pointer param set up *after* a lower-numbered scratch param, with R9's swap breaking
+  the callee, is a `this`: make the function a member.
+  Merge item: C_vt_003B1204.cpp (0x170B30, one call each) and
+  cameratuning.cpp (2 + 2 calls) still call the free forms; they compile against the transitional free
+  declarations in include/ai/airoad.h (no address, nothing defines them) and their harness stand-ins.
+  Switch them to `v->Right0(i, out)` / `v->Right1(i, out)` (stand-ins too) and delete the free declarations.
+- **The free-list push tie (four functions, source-invariant).** 0xC3620, 0xEA640, 0xB5AE0 and 0x1C9DE0 all
+  end with the same inlined push `block->next = list->heap->freeList; if (block->next) block->next->prev =
+  block; list->heap->freeList = block;`: the game loads the heap into ECX and the head into ECX again
+  (`mov ecx,[x]; mov ecx,[ecx+0x10]`), then the final store's heap into EDX; ours EDX/ECX then ECX. Scored
+  with tryfn --variants on 0x1C9DE0 (40 instructions): `old` declared at the top, a heap local, next/prev
+  copy locals, assignment inside the `if` - all 4; on 0xC3620 the real FreeChildren 0x1C1740 body in the
+  driver instead of the stand-in - 4. The matched FeFreeRootSprite 0x1C1610 has the same source but a
+  list pointer in ECX, so it never meets the choice. Treat it as an allocator tie until something outside
+  the function is found to move it.
+- **Head-merged first pushes.** PollPrompt 0x97EE0: both arms of `if (m_mode == 1)` start by pushing
+  m_persona and ours hoisted the push above the compare. A `char *rec = g_lobbyRecord;` local used only by
+  the first (inlined TagFieldStartString) call makes the arms' first IL differ and the game's per-arm loads
+  come back (27 -> 22); rec used for all three calls is worse (40).
+- **Callee-side causes found, not fixed.** MeshClosest 0x1309F0 (4): TriProject 0x130700's own body loads
+  its stack v0 into EAX at entry so n takes ECX (game v0=ECX, n=EAX; identical live ranges); fix TriProject
+  (91) first. FxSub188600 0x188600: all four game call sites set tbl (EAX) then vel2 (ECX) last, but the
+  R9 declaration `(vel2, tbl, arg, ...)` scored worse (10 -> 12, FxImpact 4 -> 12), so that order is
+  scheduling, not the declaration.
+
+## esc150 (block batch of near-misses)
+
+- **A float constant the game compares from memory without folding is opaque to LTCG.** SnapToGround
+  0x1630D0 and SnapToGroundShort 0x1631E0 keep `best = FLT_MAX` in XMM4 from entry and still run
+  `ucomiss xmm4, [0x3B172C]` on the no-hit path; with the literal `3.402823466e+38f` (or an `extern const
+  float` defined in the /GL driver, which LTCG folds the same way) our build jump-threads the no-hit path
+  past the compare (46). Declaring `extern const float g_k3B172C;` and defining it in a harness file built
+  without /GL (`harness/camera/cameratuning.fltmax.nogl.cpp`) brought 46 -> 27; a mutable `float` in the
+  driver gave the same 27. Rule: when the game compares a register against a .rdata float it also loaded
+  that register from, and our build folds the compare away, the constant is a symbol LTCG cannot see.
+- **`&g[i]` written in each call vs one pointer local.** The rest of the same two functions (27 -> 0):
+  `WorldSectionAt(&g_worldStreams[stream], pos)` and `g_worldStreams[stream].ReadyB(slot)` give the game's
+  `imul ecx, ecx, 0x1cc` in place + `lea esi, [ecx + base]`; a `CWorldStream *ws = &g_worldStreams[stream]`
+  local gives `mov esi, ecx; imul esi; add esi, base`.
+- **A dead store kept by the game = the overwriting store goes through another access path.** Func_86D90
+  0x86D90 has `mov word [esi], 0; mov word [esi+2], 7; ...; mov word [esi], bp` (the first store is dead).
+  Writing all three through `list` (= `&view->m_list`) lets our build drop the dead store and swap the
+  this/list registers (40); writing the last one as `view->m_list.pos = pos` keeps the dead store and the
+  registers (40 -> 4).
+- **Clamp of a global against a cap: read the cap into a local after the add.** BreakerAddHit 0x17E150:
+  `g += n; int cap = Cap(p); if (g > cap) g = cap;` gives the game's `add total, n; mov cap; cmp; store total;
+  jle; store cap` with total in the first register (40 -> MATCH). `if (g > Cap(p)) g = Cap(p);` (re-read in the
+  store) and `int t = g; t += n; g = t; if (t > Cap) ...` both swap the total/cap registers.
+- **float -> signed char store = cvttss2si; float -> unsigned char = x87 + _ftol2.** Func_117F90 0x117F90:
+  the steer byte `((signed char *)m_pack)[1] = (signed char)(m_1408 * 127.0f)` gives the game's
+  `mulss; cvttss2si` (33 -> 27); the same store into an `unsigned char` field with an `(int)` cast goes
+  through `_ftol2`.

@@ -3267,8 +3267,8 @@ address,name,kind,convention,confidence,source,notes
 0x001B88F0,SNetMsgPair::Func_1B88F0,function,thiscall(eax),medium,p83_cg1,removes slot-1 message of the host-id player
 0x001B7450,NetSendHook,function,cdecl,low,p83_cg1,CXNetLink send hook installed by 0x1B7A40 (not decompiled)
 0x00174E70,CRoadSeg::DistanceAtNode,func,thiscall-eax,medium,p87_ai,distance at fractional node t; this=EAX t on stack ret 4
-0x00174610,AILaneRight0,func,stdcall-reg,medium,p87_ai,lane edge cross up from link a halves; v=ECX i=EAX out stack
-0x00174680,AILaneRight1,func,stdcall-reg,medium,p87_ai,same for b halves
+0x00174610,CAILaneView::Right0,func,custom,high,esc149,lane edge cross up from link a halves; this=ECX i=EAX out stack; ret 4
+0x00174680,CAILaneView::Right1,func,custom,high,esc149,same for b halves; this=ECX i=EAX out stack; ret 4
 0x001785C0,RoadLaneCheck,func,stdcall-reg,low,p87_ai,slot=AL; ClearAhead then LanesAreSideBySide else 4
 0x00174F70,RoadAdvanceNode,func,custom,low,p87_ai,seg=ESI node=EDI delta=DL; wrap or step to neighbour seg
 0x00178830,CAIPathReset,func,custom,medium,p87_ai,this=EAX v=ECX zeroes path state returns true

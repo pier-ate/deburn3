@@ -115,6 +115,8 @@ struct CAILaneView
     CAILaneLinks *m_links;              // +0x04
     float SegLength(unsigned short i);  // 0x1748D0 (this=ECX, i=EAX): horizontal length of link i
     unsigned SideFlags(CVec4 *pos, unsigned short node, float thr);   // 0x173E40 (this=EAX, three stack args; ret 0xC; aligned frame)
+    bool Right0(unsigned short i, CVec4 *out);  // 0x174610 (this=ECX, i=EAX, out on the stack; ret 4)
+    bool Right1(unsigned short i, CVec4 *out);  // 0x174680 (same shape, the b halves)
 };
 // 0x178AD0 (ai_016): node=EDI, out=ESI, three stack args (ret 0xC): a value forwarded to 0x178B80,
 // the lane view and the fraction t; the point t of the way along the link, stored in *out.
@@ -124,8 +126,12 @@ void __stdcall AILaneAfter(unsigned short node, CAILaneView *v, CVec4 *at, int u
 // 0x1744F0 / 0x174580 (ai_016): i=EAX, v=ESI, out=EDI, caller-pop; true when the link has distinct ends.
 bool AILaneRight2(unsigned short i, CAILaneView *v, CVec4 *out);
 bool AILaneRight3(unsigned short i, CAILaneView *v, CVec4 *out);
-bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174610 (v=ECX, i=EAX, out on the stack; ret 4)
-bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out);  // 0x174680 (same shape, the b halves)
+// TRANSITIONAL (esc149): 0x174610/0x174680 are CAILaneView::Right0/Right1 (members: the game's call sites set
+// `this` up last, SideFlags 0x173E40 MATCH). Only C_vt_003B1204.cpp and cameratuning.cpp still call these free
+// forms (their harness stand-ins define them); switch them to v->Right0(i, out) / v->Right1(i, out) and delete
+// these two declarations. No address on purpose: nothing defines them now.
+bool __stdcall AILaneRight0(unsigned short i, CAILaneView *v, CVec4 *out);
+bool __stdcall AILaneRight1(unsigned short i, CAILaneView *v, CVec4 *out);
 
 // 0x1785C0 (ai_016): slot=AL, three stack args (ret 0xC).
 int __stdcall RoadLaneCheck(unsigned char slot, int a, unsigned short from, unsigned short to);
