@@ -1782,9 +1782,15 @@ static void SetViewName(char *view, const char *utf8)
 // head (state=2 stores, g_numLocalRacers == 2 compares) and a zero register (EDI/EBX) only in the finish block,
 // with `push 0`/`mov [..],0` immediates before it; ours hoists zero into EBX at entry (push ebx, cmp eax,ebx) and
 // leaves 2 as an immediate; the case-8 entry pointer is also 1 byte lower (e = m+0x273 vs 0x274). Callee
-// stand-ins: harness/debug/entitymgr.prepare.cpp. Tried: none beyond the first compile.
+// stand-ins: harness/debug/entitymgr.prepare.cpp. esc163: entry pushes now as the game's (all four before the
+// g_feFlag test) with both alignment halves: CONV_ALIGN_NEED() here AND the aligned driver caller FrameStepAligned
+// (game caller 0x165F0 is ALIGNED); either alone stays 377. EntityMgr_ComputeBounds is realign16, not W, so it does
+// not make this NEED. The two 0x12B790 tests as one CgsID (64-bit) compare give the game's `mov [790]; or [794]`
+// order: 377 -> 368. Left: the hoisted zero register (ours EBX at entry, the game immediates until the finish block)
+// and the constant 2 in ESI; best score 368.
 bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
 {
+    CONV_ALIGN_NEED();
     char *m = (char *)mgr;
     if (g_feFlag_55927C)
         return false;
@@ -1818,7 +1824,7 @@ bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr)
         }
         state = 6;
     case 6:
-        if ((Field<int>(m, 0x12B790) | Field<int>(m, 0x12B794)) == 0) {
+        if (Field<CgsID>(m, 0x12B790) == 0) {
             if (g_raceMode4D5370 != (void *)g_mode4D4290) {
                 char *a = m + 0x130790, *b = m + 0x132C00;
                 Field<char *>(m, 0x12B7AC) = b;
@@ -1931,7 +1937,7 @@ finish:
             break;
         }
     }
-    bool track = (Field<int>(m, 0x12B790) | Field<int>(m, 0x12B794)) != 0;
+    bool track = Field<CgsID>(m, 0x12B790) != 0;
     if (track) {
         ResetEntityTable((CVehicleBank *)(m + 0x3C910));
         g_hud.Setup();
@@ -2160,25 +2166,32 @@ struct CRetireView;                                             // defined in ve
 void RetireFinishedSlots(CRetireView *bank);                    // 0x00111850 (bank=ESI; vehicle/surfaces.cpp)
 struct IEntUpdate { virtual void v0(); virtual void Update(); };   // the entities at +0x12B7A8, slot 1
 
-// FUNCTION: 0x001aa720 ?Func_1AA720@CEntityMgr@@ (NONMATCHING p561 promoted draft from the disassembly)
+// Paused: keeps one player's pads' timestamps current (the game expands it once per player, AL = 0 then 1).
+static inline void EntityMgr_TouchPads(char player)
+{
+    CPad *pads[kNumPads];
+    g_race.input.GetPads(pads, player);
+    CPad **p = pads;
+    for (int i = 0; i < kNumPads; i++, p++)
+        if (*p)
+            Field<float>(*p, 0x184) = g_timeNow;
+}
+
+// FUNCTION: 0x001aa720 ?Func_1AA720@CEntityMgr@@ (NONMATCHING p561 promoted draft from the disassembly; esc163: CONV_ALIGN_NEED() here + the aligned driver caller UpdateCurrentAligned (game caller 0x17060 pads) = the game's entry pushes (235 -> 224; either half alone 235); GetPads / CEnvironment::Update / CTexAnimator::Update stand-ins (harness/debug/entitymgr.update.cpp, were undefined externals) 224 -> 203; pointer-walk pad loop 183; 64-bit `!Field<__int64>(0x12B790)` test gives the game's `mov edx,[790]; or edx,[794]` (an int `a | b` loads 794 first in either order) 181. Left: this in EBX (game EBP) because the CEnvironment::Update stand-in takes ESI (game EBX: two live volatiles did not move it); the game unrolls the 2-player pad loop (AL = 0 then 1; an inline helper called twice gives that shape but scores 191) and lays the paused block first (an inverted `if` compiles the same); best score 181)
 void CEntityMgr::Func_1AA720()
 {
     CONV_STACK_THIS();
+    CONV_ALIGN_NEED();
     char *m = (char *)this;
-    if (Field<char>(m, 0x144331) || Field<char>(m, 0x144330)) {
-        // Paused: keep the pads' timestamps current.
-        for (char player = 0; player < 2; player++) {
-            CPad *pads[kNumPads];
-            g_race.input.GetPads(pads, player);
-            for (int i = 0; i < kNumPads; i++)
-                if (pads[i])
-                    Field<float>(pads[i], 0x184) = g_timeNow;
-        }
-    } else {
+    if (!Field<char>(m, 0x144331) && !Field<char>(m, 0x144330)) {
         g_environment.Update(Field<float>(m, 0x1C));
         ((CTexAnimator *)0)->Update((CTexAnimOwner *)(m + 0x12ADB0));
+    } else {
+        // Paused: keep the pads' timestamps current.
+        for (char player = 0; player < 2; player++)
+            EntityMgr_TouchPads(player);
     }
-    if (!Field<int>(m, 0x12B790) && !Field<int>(m, 0x12B794))
+    if (!Field<CgsID>(m, 0x12B790))
         return;
     if (g_race.feLocalPlayer == -1)
         EntityMgr_Clock(this);

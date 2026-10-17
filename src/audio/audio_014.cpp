@@ -330,13 +330,14 @@ void CAmbientLoop::UpdateVoices()
     }
 }
 
-// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; the game emits the CSoundParams default stores in a different order around `push ebx`/`push ebp` and the CRandom step (z/volume/looped stores after the division), ours schedules them earlier; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params)
+// FUNCTION: 0x00142cd0 (NONMATCHING instruction set, sound pick and call match; esc163: CONV_ALIGN_NEED() (callsiteaudit alignfix `callee`) 201 -> 191, the frame total now agrees (game sub 0x48 + 4 pushes, ours sub 0x4c + 3 pushes). Left: the game keeps the CSoundParams ctor's dead stores (x/y/z = FLT_MIN, volume = -1, looped = 0, all later overwritten) with a zero in EBX (4th push) for the byte/dword zero stores, and pushes EBX/EBP between those stores and ESI/EDI after the CRandom division; ours drops the dead stores (no EBX); suspect: params' address escapes earlier in the original (an out-of-line/visible use before the position loads) so its DSE is blocked; tried: store order x4 variants, CVec3f copy, m_24/m_2c before the params; best score 191)
 // Starts one skid voice of an ambient loop at the owner's position: picks a small or large skid
 // sound by the owner's kind and a random length of 30..59 frames (loop on the stack, ret 4).
 void __stdcall AmbientLoopStartSkid(CAmbientLoop *loop)
 {
     struct Raw { char *owner; char pad04[8]; CSound *smallA; CSound *smallB; CSound *large; CVoice *voice; int id; char pad20[4]; float m_24; int m_28; int m_2c; };
     CONV_STACK(loop);
+    CONV_ALIGN_NEED();
     Raw *r = (Raw *)loop;
     CSoundParams params;
     const float *pos = (const float *)(*(char **)(r->owner + 0x204) + 0x30);

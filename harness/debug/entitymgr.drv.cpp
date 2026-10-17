@@ -13,6 +13,7 @@ extern const float g_k3A5FF4 = 2400.0f;     // 0x003A5FF4 (rdataconst.h)
 #include "world/worldstream.h"
 #include "vehicle/netsnapshot.h"
 #include "common/pin.h"
+#include "common/align.h"
 #include "rw/rwcore.h"
 #include "world/environment.h"
 #include <new>
@@ -107,15 +108,27 @@ extern "C" __declspec(dllexport) void HarnessEntry4()
     ((CEntityMgr *)g_entityMgrStorage)->Func_1A9C50();
 }
 // 0x1AA720: CRaceObj::UpdateCurrent 0x17083 pushes &g_entityMgr (this on the stack, ret 4; p561).
-extern "C" __declspec(dllexport) void HarnessEntry9()
+// esc163: the game caller 0x17060 is aligned (push ecx pad), so the call comes from an aligned helper.
+static __declspec(noinline) void UpdateCurrentAligned()
 {
+    ALIGN_PROVIDER();
     ((CEntityMgr *)g_entityMgrStorage)->Func_1AA720();
 }
+extern "C" __declspec(dllexport) void HarnessEntry9()
+{
+    UpdateCurrentAligned();
+}
 // 0x1AA100 CB3World::Prepare: CRaceObj::FrameStep 0x16958 (push &g_entityMgr; call; test al,al).
+// esc163: FrameStep 0x165F0 is aligned in the game, so the call comes from an aligned helper.
 bool __stdcall EntityMgr_LoadStep(CEntityMgr *mgr);
+static __declspec(noinline) void FrameStepAligned()
+{
+    ALIGN_PROVIDER();
+    g_sink = EntityMgr_LoadStep((CEntityMgr *)g_entityMgrStorage);
+}
 extern "C" __declspec(dllexport) void HarnessEntry5()
 {
-    g_sink = EntityMgr_LoadStep((CEntityMgr *)g_entityMgrStorage);
+    FrameStepAligned();
 }
 #include "ai/airoad.h"
 #include "world/worldenv.h"

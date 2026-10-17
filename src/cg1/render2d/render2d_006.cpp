@@ -1120,9 +1120,10 @@ void Draw2DTriangles(int tris, const CVec4 *colour, const CVec2 *origin, const C
 
 // Sets the scissor rectangle from the (lo, hi) corners, clipped to the viewport; an empty or
 // off-screen rectangle disables drawing (mode 2). hi=EAX, lo=ECX.
-// FUNCTION: 0x001c8510 (NONMATCHING cmov clamps match the original but it spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (x0 in EAX, x1 in EDX) while mine keeps them in EBX/EDI/ESI/EBP; tried: ternary clamps, MaxI/MinI helpers, if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order)
+// FUNCTION: 0x001c8510 (NONMATCHING esc163: CONV_ALIGN_NEED() gives the game's aligned entry (all four pushes at entry; 120 -> 108): the game caller Step2DPool 0x1C63A0 is ebp8 and aligns for it, but neither callee (Flush2D MIS, D3DDevice_SetScissors MIS) is W. Left: the original spills y0/y1 to [esp+0x10/0x14] and a zero to [esp+0x18] (`cmovl ebx,[esp+0x18]`, x0 in EAX, x1 in EDX, top's zero hoisted as `xor edi,edi`) while mine keeps them in EBX/EDI/ESI/EBP and clamps left with jge/xor; tried: ternary clamps, MaxI/MinI helpers, const-reference max/min helpers (156), if-assign clamps with a zero local, swapped decl (lo,hi) for the EAX/ECX roles, hi-first evaluation order, vpH loaded before vpW (no change); best score 108)
 void Set2DScissor(const CVec2 *lo, const CVec2 *hi)
 {
+    CONV_ALIGN_NEED();
     if (g_2dBatchCount > 0)
         Flush2D();
     int x0 = (int)(lo->x + 0.5f);

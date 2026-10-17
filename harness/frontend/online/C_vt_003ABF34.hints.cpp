@@ -3,6 +3,7 @@
 #include "frontend/widgetmgr.h"
 #include "common/conv.h"
 #include "common/xmmparam.h"
+#include "common/align.h"
 
 static void (*volatile g_hnClob)();
 static volatile int g_hnSink[24];
@@ -33,6 +34,7 @@ bool C_vt_003AB5D0::Func_D4700(unsigned __int64 ab, int c)
     int a = (int)ab, b = (int)(ab >> 32);
     CONV_STACK_THIS();
     CONV_STACK(ab);
+    ALIGN_NEED();       // esc163: NEED in the game (its plain callers 0x70400/0x70ED0 pad for it)
     g_hnSink[6] = c;
     g_hnClob();
     g_hnSink[7] = a + b + m_data[0];

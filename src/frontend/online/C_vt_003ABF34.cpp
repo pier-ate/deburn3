@@ -789,7 +789,7 @@ int COnlineScreen3ABF34::VehicleClass(CgsID id)
     return (int)id;
 }
 
-// FUNCTION: 0x000a30d0 ?UpdateHints@COnlineScreen3ABF34@@ (NONMATCHING register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm)
+// FUNCTION: 0x000a30d0 ?UpdateHints@COnlineScreen3ABF34@@ (NONMATCHING register homes and frame: the game keeps this in EBP, flagsB in EBX and base in EDI, flagsA at [esp+0x10] and kind in the dead `this` argument slot (frame 0x48, the 0x3C-byte lobby info above 12 spare bytes); ours puts flagsA in EBX/EBP and frames 0x3C-0x44, so the registers, the status==2 compare (game: xor edx,edx / sete dl / cmp ecx,edx; ours bool or sbb idiom) and the extra test al,al after the entry test differ; structure, calls and conventions agree; tried: separate base local, volatile flagsA/kind (slots swapped, frame 0x40), unsigned short selector, bool vs int locked, one EDC70 call per arm. esc163: ALIGN_NEED() in the Func_D4700 stand-in (callsiteaudit alignfix `callee`; its plain callers 0x70400/0x70ED0 pad for it) gives the game's entry pushes, 248 -> 218; the status==2 compare written inline twice (`enabled == (GetRequestStatus() == 2)`, then SetItemDisabled(idx, GetRequestStatus() == 2)) gives the game's sete form, 203. Left: the frame (0x48 vs 0x40: kind in the dead `this` slot, flagsA at [esp+0x10]) and the selector test (game: m_state, enabled, then m_state again, `test al,al; je` to the m_state == 1 test); best score 203)
 // Chooses the button hints (flags A/B and a caption kind C) for the lobby's state and shows them on the hint
 // widget at g_widgetMgr+0xD80 (rebuilt only when they changed); in a game with two or more players the host
 // also gets the "start" caption and the Start entry enabled or disabled by the countdown (+0xC).
@@ -826,11 +826,8 @@ void COnlineScreen3ABF34::UpdateHints()
             if (m_state == 0) {
                 int idx = FindEntry(6);
                 if (idx != -1) {
-                    int locked = lobby->GetRequestStatus() == 2;
-                    if ((int)m_items[idx].enabled == locked) {
-                        locked = lobby->GetRequestStatus() == 2;
-                        g_widgetMgr.m_w0AC4.SetItemDisabled(idx, locked);
-                    }
+                    if (m_items[idx].enabled == (lobby->GetRequestStatus() == 2))
+                        g_widgetMgr.m_w0AC4.SetItemDisabled(idx, lobby->GetRequestStatus() == 2);
                 }
             }
             flagsA = base | 1;

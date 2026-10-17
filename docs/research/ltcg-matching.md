@@ -5358,6 +5358,45 @@ Report build/reports/esc160.txt. The esc158 rule applied to the --pushlate-any l
 - Second driver sites that only existed for the site lever (esc156/esc158) were replaced by the aligned
   callers (0x188CF0, 0xD1440, 0xA6140).
 
+## esc163: validating callsiteaudit --alignfix on its five flagged rows
+
+Report build/reports/esc163.txt. Each flagged function got the half the tool named, was rebuilt, and was
+re-checked with `callsiteaudit.py --va <va> --alignfix`. All five late pushes went away (the entry pushes now
+agree with the game's) and every score went down, but the named half was right in only 3 of 5:
+
+| va | tool said | what fixed the entry | score |
+|---|---|---|---|
+| 0x1C8510 Set2DScissor | callee, mark Flush2D 0x1C69C0 | CONV_ALIGN_NEED in the body | 120 -> 108 |
+| 0x142CD0 AmbientLoopStartSkid | callee, CONV_ALIGN_NEED body (weak) | as said | 201 -> 191 |
+| 0x1AA720 CEntityMgr::Func_1AA720 | both | as said (NEED alone: 235, tested) | 235 -> 224 -> 181 |
+| 0xA30D0 UpdateHints | callee, mark 0xD4700 | as said | 248 -> 218 -> 203 |
+| 0x1AA100 EntityMgr_LoadStep | caller (weak) | both halves (caller alone and NEED alone: 377, tested) | 377 -> 370 -> 368 |
+
+- **A realign16 callee is not W.** The tool counts any callee whose DLL frame is `realign16` as W
+  (`W_KINDS = ('ebp8', 'realign8', 'realign16')`). R7b says W is an 8-aligned object (CVec2/double), not a 16-byte
+  one, and the test agrees: EntityMgr_ComputeBounds 0x1AB1A0 (CONV_ALIGN16_OBJ, `and esp,-16`, also realign16 in
+  the game) did not make 0x1AA100 NEED. With the aligned driver caller added the late pushes stayed (377); with
+  CONV_ALIGN_NEED in the body as well they went (370). So `realign16` should come out of the tool's W kinds for the
+  callee test, which turns 0x1AA100 into `both`. (It can stay in the caller test: a realign16 frame aligns its
+  calls.)
+- **"Game callees with padding callers" names the wrong callee when a co-callee explains the pad.** Flush2D's
+  padding callers 0x1AD00/0x20B30 pad for HudBeginBatch 0x1C72F0 (NEED since esc160), which they also call;
+  Flush2D itself is mode MIS in the game and a src body that matches, so it was not marked. The callee half
+  was still the missing half: CONV_ALIGN_NEED in Set2DScissor's body moved its pushes to the entry. Before
+  naming a callee, the tool should check that the padding caller has no other NEED/W callee (or that its pad
+  falls at that callee's call).
+- **A late push in the game too.** 0x142CD0's game frame pushes EBX at +0x35, EBP at +0x46 and ESI/EDI at
+  +0x102, so not "all saves at entry". After CONV_ALIGN_NEED the frame totals agree (game sub 0x48 + 4 pushes,
+  ours sub 0x4c + 3); the remaining push difference is a body difference (the game keeps the CSoundParams ctor's
+  dead x/y/z/volume/looped stores and a zero in EBX for them).
+- Body findings on the way: two dword fields read as `a | b` for a zero test load in the game's order only as
+  one 64-bit compare (`Field<CgsID>(m, 0x12B790) == 0`: `mov edx,[+790]; or edx,[+794]`; the int form loads
+  +794 first whichever way round it is written; 0x1AA720, 0x1AA100). A bool member compared with
+  `status == 2` (`xor edx,edx; cmp eax,2; sete dl; cmp ecx,edx`) is the comparison written inline, not an int local
+  (ours used the `sub/neg/sbb/inc` idiom; 0xA30D0 218 -> 203). Undefined externals in a harness keep default
+  conventions: three stand-ins for 0x1AA720's callees (GetPads this=EDX/out=EDI/player=AL as a copy of the matched
+  body, CEnvironment::Update, CTexAnimator::Update; harness/debug/entitymgr.update.cpp) took it 224 -> 203.
+
 ## esc155: dead stores to stack locals
 
 Three online functions keep stores into stack slots that nothing reads; our sources dropped them. Two different
@@ -5512,3 +5551,53 @@ copies and reordered cases do not change it) and its case-3 zero stays live in X
 calls (both callees leave XMM2 alone, real bodies), which breaks the shared `m_ec = 0` tail; Show's entry zero
 (EDI vs EBX), and the title loop's text[i], which the game reloads at every use (three loads, one with no call in
 between) while ours caches it: the game behaves as if `text` were globally escaped.
+
+## esc162: the buddy list (C_vt_003AB560) Prepare and SetupBuddyData
+
+Report build/reports/esc162.txt; variant files and the generator specs build/agent_esc162/ (s*.json / sb*.json
+for build/agent_esc161/gen.py; promote.sh applies one variant and writes its full diff). Results: Func_BAB00
+0xBAB00 691 -> 254, Func_BBB90 0xBBB90 713 -> 70 (all but one loop), Slot0 0xBB320 1240 -> 1235 (stand-in only).
+No MATCH; nothing lost.
+
+- **A stand-in with the wrong convention costs a whole function.** The harness GetBuddyState 0x1BDCD0 stand-in
+  (this=ECX, name=EAX, out=ESI in the game) used `this` in arithmetic and took it on the stack; the game's
+  callers do `lea esi,&state; lea eax,name; mov ecx,0x57C1CC; call`. The real body (online_007.cpp) in the
+  stand-in file fixed the call sites (713 -> 698 alone, and the rest of the work only scored once it was in).
+  standinaudit flags these; read every call site's set-up in the full diff first.
+- **Row index written at every use.** 0xBBB90 recomputes `i - m_scroll` from a fresh `[edi+0xE80]` load before
+  every row access (`mov edx,[edi+0xe80]; mov eax,ebx; sub eax,edx; lea/shl`): the source indexes
+  `m_names[i - m_scroll]` each time, no `row` local (the stores through `this` may alias m_scroll). Where the
+  game keeps the row in a stack slot (`mov [esp+0x20],ecx` before the name comparison) that block has a local.
+- **Bool locals in stack bytes = address-taken outs of an inlined helper.** `pending` lives in `[esp+0xB]`
+  (`mov [esp+0xb],al` on both arms) because it is GetBuddyFlag 0x1BDD50's `bool *out`, inlined here and called
+  out of line from 0x93FA4 (R6e twin: a static inline copy in the TU). The `known` byte (`sete [esp+0x1f]`) is
+  the result of a second inlined helper (status text + GetBuddyState + "Offline" fallback).
+- **WStrNCpy inlined.** The `saved` name copy (`mov cx,[edx]; ... sub edx,esi; ... cmp eax,ebx; mov [eax],cx;
+  jb`) is WStrNCpy 0x1B2E20's body (`*dst = *src; while (dst < last) { if (!*src) return; *++dst = *++src; }
+  *last = 0;`), not a for loop with the bound test first (713 -> 698 together with the stand-in).
+- **An else-if arm the game lays out last.** `test eax,eax; je <state0>; jle; cmp 5; jg` with the state==0
+  block after the 1..5 block = `else if (state != 0) { if (state > 0 && state <= 5) ... } else { state 0 }`.
+  The plain `else if (state == 0) ... else if (1..5)` chain lays it out first, and listing the 1..5 arm first
+  tests it first (176 -> 78; that order 109).
+- **A clamp whose constant store the game shares** (`cmp eax,9; mov pos,cx; jge <the other branch's
+  mov word [..],9>`) is `if (count < 9) m_list.count = count; else m_list.count = 9;`, not `count < 9 ? count :
+  9` (182 -> 176).
+- **Kept dead stores through the same register.** 0xBAB00 initialises the new root node twice (pos, size,
+  colour) and the game keeps both sets of stores through EAX. Two `ResetSprite(root)` drop the first pos/size
+  (dead-store elimination); `ResetSprite(root); m_root = root; ResetSprite(m_root);` keeps them, because the
+  load of m_root (forwarded to EAX, no instruction) may alias the first stores (392 -> 349). esc150's
+  "another access path" rule, with the path folded away after DSE.
+- **Hoisted white temporaries.** `movss [esp+0x60..0x6c],1.0` x4 before the loop and `movaps xmm2,[esp+0x60]`
+  / `movaps [eax+0x210],xmm2` inside = a block-local `CVec4 white; SetWhite(white); ic.colour = white;`
+  (the constant stores are loop-invariant and hoisted; operator= copies `.v`). Four scalar stores into the
+  member (349) or a function returning CVec4 (int copies through EBX/ESI, 377) are other code (349 -> 269).
+- **Data fixed by reading the stores:** the table anchor is (0, 1) (`movss [esp+0x5c],xmm0` with XMM0 = 1.0,
+  Ghidra `local_44 = 1.0`), the name/state text pivots are (0, 0.5), and `name` is `char[0x10]` (the slot
+  ends at the frame top; 269 -> 254). Func_BAB00 returns bool true (`mov al,bl` / `mov al,1` at its exits)
+  and Func_BBB90's flag is a bool (`mov al,[ebp+8]`).
+
+Open: (1) the name comparison in 0xBBB90 and WStrCmp 0x1B3150 itself: the game's loop is not rotated (test at
+the top, `jmp` back), ours always is (pointer, index, hand-written, while/goto, result-variable forms); one cause
+for both. (2) 0xBAB00's panel invSize: the game divides x, stores and copies it out, then divides y; every
+CVec2-building form divides y first. (3) 0xBAB00's strength-reduction bases in the row loop (names+0x20,
+icons+0x30, rows+0x28 in the game) and its EBX zero re-materialised per j iteration.
