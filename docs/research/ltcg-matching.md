@@ -6740,3 +6740,46 @@ Report build/reports/esc190.txt (docs/research/batches/esc190.md).
      DrawUiItem's arguments into registers, so it does not settle whether a second factor is in UpdateUiList's
      own body.
 
+## esc192: labs for the zero registers of Show 0xC4AC0 and Prepare 0xBAB00
+
+Report build/reports/esc192.txt (docs/research/batches/esc192.md). Labs: build/agent_esc192/lab1.cpp (Show's
+shape: switch, `extra = 0`, inlined free-list pop with null compares, call loops), lab2.cpp (Prepare's inner j
+loop); `lab.sh <lab>` builds one with harness.py --dump and zsum.py counts `xor r,r` per function. Variant specs
+show*.py / prep*.py for gen.py (tryfn --variants files; note that Git Bash turns a `//`-leading argument into `/`:
+set MSYS_NO_PATHCONV=1 when you pass `// FUNCTION:` markers). Result: Show 196 (unchanged), Prepare 250 -> 178.
+No MATCH gained or lost (progress.py --force on both TUs before and after).
+
+1. **Show's callees take no EBX argument.** convprobe of all 11 callees (IntToWStr 0x1B2EF0 EAX/ECX, AddTime
+   0x64180 EDI, FormatMoney 0x63F50 EAX/EDX, FormatInt 0x589E0 EAX, GetStats 0x18C280 EAX, FeSplitTitleText
+   0xC5A20 ECX, FeFormatByteText 0xC5AC0 EAX, Alloc 0x1C6850 EAX/ECX, SetPromptText 0x5AA60 EAX/ECX/EDI,
+   MeasurePromptText 0x5DFD0 EAX, BuildRow 0xC4690 EAX) and `standinaudit.py --conv --tu C_vt_003AB480` (SAME,
+   the DIFFs are stack-subset rows) rule esc188's cause out. In the game EBX holds `extra` the whole function:
+   the case 1/2 row-loop counters start from it (no `xor`), the `xor ebx,ebx` after FeSplitTitleText (0xC51EA)
+   is the per-case `extra = 0`, and the zero is not used after the switch (the title loop's `i = 0` and all its
+   `push 0` are immediates). Ours: EBX = extra, EDI = a separate CSE'd zero (cases 4/5 then take EDI's 0 for i,
+   where the game has `xor edi,edi`).
+2. **Lab 1: the local's 0 and the CSE'd zero merge only if the local is not live across a loop after the
+   switch.** ShowA (Show's shape) gives two webs (EDI zero, EBP extra). One web (a single `xor` at the head, the
+   per-case `extra = 0` as a re-`xor` of the same register, exactly the game's pattern) with: the tail in a
+   noinline call (E), the footer before the title loop (G), the title loop unrolled into two blocks (H, M), a
+   Show-like high-pressure title loop that spills extra (R). Two webs with every title-loop form: `for (int j)`,
+   function-scope i (I), do-while (J), slot pointer with a derived index (K), counter started from a global (L,
+   so it is not the loop's own constant 0). On Show itself: footer first gives one web, but in EDI (905: layout
+   changes); unrolled stays two (952). So the game's EBX web is not reproduced: whatever the game's allocator
+   did to merge them across its title loop, no source form here found it.
+3. **Lab 2: `cmp j, zeroreg` needs the zero register to exist already.** In an if-chain `j == 3 / 2 / 0 / 1`
+   whose 0 and 1 arms store `draw = 0`, c2 emits `test j,j` and stores j itself in the `j == 0` arm (it knows
+   j == 0 there) and an immediate in the `j == 1` arm, unless a zero register exists for other reasons: with two
+   more dword zero stores in the row body (InG/InH) it emits `xor esi,esi`, `cmp edx,esi` and `mov [eax],esi` in
+   both arms, the game's shape. `const int zero = 0`, a `void *none = 0` local and `unsigned j` are folded to
+   the same code as the literal (InB/InC/InE); `j <= 0` gives `jg` and an immediate store (InD). In Prepare the
+   game has the same zero stores as our source (nm/st m_2C are immediates there too), so the remaining
+   difference is the allocator's, not the zero-store count.
+4. **Prepare: the walker spilled across the j loop.** The game loads m_nameB[i] once (`mov esi,[esi]`: the
+   &m_nameB[i] walker's last use), keeps j in ESI and restores the walker from [esp+0x10] after the j loop; ours
+   reloaded m_nameB[i] twice through the walker, so the walker stayed live and j was spilled. Writing the
+   terminator as `*m_nameB[i] = (unsigned short)st.m_2C;` (the 0 just stored) makes the second load the walker's
+   last use: walker spilled, j = ESI, frame and slots right (stack-slot rows 54 -> 1; 250 -> 178). It is a scoring
+   device, not the original's form; the original-looking single load (an nb local, `*(unsigned short *)st.text
+   = 0`) gives 308, `m_nameB[i][0] = 0` 250, chained `*m_nameB[i] = st.m_2C = 0` 250, `= nm.m_2C` 185.
+

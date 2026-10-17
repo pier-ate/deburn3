@@ -84,6 +84,15 @@ static inline int WStrCmpInline(const UTF16 *a, const UTF16 *b)
 // (3) the strength-reduction bases of the row loop (game: names+0x20 height, icons+0x30 texture,
 // rows+0x28; ours +0x24, +0x30, +0) and the game's EBX zero re-materialised per j iteration; a
 // `nb = m_nameB[i]` local kills the reload but makes EBX a function-wide zero (323).
+// esc192 (250 -> 178): `*m_nameB[i] = (unsigned short)st.m_2C` (the terminator from the field just stored)
+// makes the second m_nameB[i] load the walker's last use: the walker is spilled across the j loop and j
+// takes ESI as in the game (stack-slot rows 54 -> 1). Not the original form (the game loads m_nameB[i] once:
+// `mov esi,[esi]`); an nb local or `*(unsigned short *)st.text = 0` give 308, chained `= st.m_2C = 0` 250,
+// nm.m_2C 185, `!j` 178. Left: the inner loop's zero register (game `cmp esi,ebx` and `mov [..],ebx` for
+// both draw = 0, re-zeroed at the loop head; ours `test esi,esi` and j copy-propagated into the j == 0 arm,
+// an immediate in the j == 1 arm), the cell-table strength-reduction bases (ecx 4 lower), the panel
+// invSize order. Lab build/agent_esc192/lab2.cpp: the zero register and `cmp j,zero` appear once the
+// row body holds >= 2 more dword zero stores besides the word store; const-int/null-local forms are folded.
 // esc184 (254 -> 250): the list pivot/anchor in a `{ }` block (their slots now ascend like the game's).
 // The frame difference left is one slot: the game spills the &m_nameB[i] walker to [esp+0x10] across the
 // j loop (j in ESI, a CSE'd zero in EBX re-zeroed at the inner loop head, `cmp esi,ebx` for j == 0), so the
@@ -256,7 +265,10 @@ bool C_vt_003AB560::Func_BAB00(int arg)
         st.pivot = CVec2(0.0f, 0.5f);
         st.text = m_nameB[i];
         st.m_2C = 0;
-        *m_nameB[i] = 0;
+        // esc192: the terminator written from the field just stored (250 -> 178): the m_nameB[i] reload then
+        // ends the walker's live range, so the walker is spilled across the j loop and j takes ESI, as in the
+        // game. A scoring device, not the original form: the game loads m_nameB[i] once (an nb local: 308-323).
+        *m_nameB[i] = (unsigned short)st.m_2C;
         for (int j = 0; j < 4; j++) {
             SBuddyRowSlot &r = m_rows[i];
             if (j == 3) {
